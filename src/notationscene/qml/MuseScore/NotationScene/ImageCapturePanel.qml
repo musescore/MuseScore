@@ -65,6 +65,7 @@ Item {
             spacing: 12
 
             StyledTextLabel {
+                id: captureModeLabel
                 text: qsTrc("notation", "Capture mode:")
                 horizontalAlignment: Text.AlignLeft
             }
@@ -78,6 +79,7 @@ Item {
 
                 navigation.panel: navPanel
                 navigation.order: 1
+                navigation.accessible.name: captureModeLabel.text
 
                 onToggled: {
                     panelModel.captureModeEnabled = !panelModel.captureModeEnabled
@@ -93,6 +95,41 @@ Item {
                   : qsTrc("notation", "Shift+drag from an empty spot on the score to select a region")
             horizontalAlignment: Text.AlignLeft
             wrapMode: Text.WordWrap
+        }
+
+        // Format selection
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+
+            StyledTextLabel {
+                id: formatLabel
+                text: qsTrc("notation", "Format:")
+                horizontalAlignment: Text.AlignLeft
+            }
+
+            Item { Layout.fillWidth: true }
+
+            StyledDropdown {
+                id: formatDropdown
+
+                Layout.preferredWidth: 100
+
+                navigation.panel: navPanel
+                navigation.order: 2
+                navigation.accessible.name: formatLabel.text + " " + currentText
+
+                model: [
+                    { text: "PNG", value: "png" },
+                    { text: "SVG", value: "svg" }
+                ]
+
+                currentIndex: panelModel.exportFormatIndex
+
+                onActivated: function(index, value) {
+                    panelModel.exportFormatIndex = index
+                }
+            }
         }
 
         // Info text
@@ -128,11 +165,11 @@ Item {
 
                 Layout.fillWidth: true
 
-                text: qsTrc("notation", "Export as PNG...")
+                text: panelModel.exportButtonText
                 enabled: panelModel.hasCapture
 
                 navigation.panel: navPanel
-                navigation.order: 2
+                navigation.order: 3
 
                 onClicked: {
                     panelModel.exportCapture()
@@ -148,7 +185,7 @@ Item {
                 enabled: panelModel.hasCapture
 
                 navigation.panel: navPanel
-                navigation.order: 3
+                navigation.order: 4
 
                 onClicked: {
                     panelModel.clearCapture()

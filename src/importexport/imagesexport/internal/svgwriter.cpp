@@ -65,11 +65,6 @@ Ret SvgWriter::writeSync(INotationPtr notation, io::IODevice& destinationDevice,
         return make_ret(Ret::Code::UnknownError);
     }
 
-    score->setPrinting(true); // don’t print page break symbols etc.
-
-    mu::engraving::MScore::pdfPrinting = true;
-    mu::engraving::MScore::svgPrinting = true;
-
     const std::vector<mu::engraving::Page*>& pages = score->pages();
 
     const size_t PAGE_NUMBER = muse::value(options, OptionKey::PAGE_NUMBER, Val(0)).toInt();
@@ -78,6 +73,25 @@ Ret SvgWriter::writeSync(INotationPtr notation, io::IODevice& destinationDevice,
     }
 
     mu::engraving::Page* page = pages.at(PAGE_NUMBER);
+
+    const RectF captureRect = captureRectFromOptions(options);
+    const bool isCapture = !captureRect.isEmpty();
+    const std::vector<mu::engraving::Page*> exportPages = isCapture ? pagesInRect(pages, captureRect)
+                                                          : std::vector<mu::engraving::Page*> { page };
+    if (exportPages.empty()) {
+        return make_ret(Ret::Code::UnknownError);
+    }
+
+    // A capture thinner than a unit would truncate to an empty image
+    if (isCapture && QSize(captureRect.width(), captureRect.height()).isEmpty()) {
+        LOGE() << "Cannot create an image of " << captureRect.width() << " x " << captureRect.height();
+        return make_ret(Ret::Code::UnknownError);
+    }
+
+    score->setPrinting(true); // don’t print page break symbols etc.
+
+    mu::engraving::MScore::pdfPrinting = true;
+    mu::engraving::MScore::svgPrinting = true;
 
     QByteArray qdata;
     QBuffer buf(&qdata);
@@ -93,7 +107,9 @@ Ret SvgWriter::writeSync(INotationPtr notation, io::IODevice& destinationDevice,
     const int TRIM_MARGIN_SIZE = configuration()->trimMarginPixelSize();
 
     RectF pageRect = page->pageBoundingRect();
-    if (TRIM_MARGIN_SIZE >= 0) {
+    if (isCapture) {
+        pageRect = captureRect;
+    } else if (TRIM_MARGIN_SIZE >= 0) {
         pageRect = page->tbbox().adjusted(-TRIM_MARGIN_SIZE, -TRIM_MARGIN_SIZE, TRIM_MARGIN_SIZE, TRIM_MARGIN_SIZE);
     }
 
@@ -104,7 +120,8 @@ Ret SvgWriter::writeSync(INotationPtr notation, io::IODevice& destinationDevice,
 
     muse::draw::Painter painter(&printer, "svgwriter");
     painter.setAntialiasing(true);
-    if (TRIM_MARGIN_SIZE >= 0) {
+
+    if (isCapture || TRIM_MARGIN_SIZE >= 0) {
         painter.translate(-pageRect.topLeft());
     }
 
@@ -118,87 +135,100 @@ Ret SvgWriter::writeSync(INotationPtr notation, io::IODevice& destinationDevice,
     eopt.isPrinting = true;
 
     // 1st pass: StaffLines
-    for (const mu::engraving::System* system : page->systems()) {
-        size_t stavesCount = system->staves().size();
+    for (const mu::engraving::Page* exportPage : exportPages) {
+        // Elements are painted in page coordinates, a capture is in canvas coordinates
+        const PointF offset = isCapture ? exportPage->pos() : PointF();
+        const RectF localCaptureRect = captureRect.translated(-offset);
+        painter.translate(offset);
 
-        for (size_t staffIndex = 0; staffIndex < stavesCount; ++staffIndex) {
-            if (!score->staff(staffIndex)->show()) {
-                continue; // ignore invisible staves
-            }
-
-            if (system->staves().empty() || !system->staff(staffIndex)->show()) {
+        for (const mu::engraving::System* system : exportPage->systems()) {
+            if (isCapture && !system->ldata()->bbox().translated(system->pagePos()).intersects(localCaptureRect)) {
                 continue;
             }
 
-            mu::engraving::Measure* firstMeasure = system->firstMeasure();
-            if (!firstMeasure) { // only boxes, hence no staff lines
-                continue;
-            }
+            size_t stavesCount = system->staves().size();
 
-            // The goal here is to draw SVG staff lines more efficiently.
-            // MuseScore draws staff lines by measure, but for SVG they can
-            // generally be drawn once for each system. This makes a big
-            // difference for scores that scroll horizontally on a single
-            // page.
+            for (size_t staffIndex = 0; staffIndex < stavesCount; ++staffIndex) {
+                if (!score->staff(staffIndex)->show()) {
+                    continue; // ignore invisible staves
+                }
 
-            mu::engraving::StaffLines* concatenatedSL = nullptr;
-            mu::engraving::Shape concatenatedShape;
-            mu::engraving::Shape concatenatedMask;
-            mu::engraving::StaffType* prevStaffType = nullptr;
-            for (mu::engraving::MeasureBase* measure = firstMeasure; measure; measure = system->nextMeasure(measure)) {
-                if (!measure->isMeasure()) {
-                    if (concatenatedSL != nullptr) {
-                        printer.setElement(concatenatedSL);
-                        scoreRenderer()->paintItem(painter, concatenatedSL, eopt);
-                        concatenatedSL = nullptr;
-                        prevStaffType = nullptr;
-                    }
+                if (system->staves().empty() || !system->staff(staffIndex)->show()) {
                     continue;
                 }
 
-                Measure* m = mu::engraving::toMeasure(measure);
-                mu::engraving::StaffLines* sl = m->staffLines(static_cast<int>(staffIndex));
+                mu::engraving::Measure* firstMeasure = system->firstMeasure();
+                if (!firstMeasure) { // only boxes, hence no staff lines
+                    continue;
+                }
 
-                if ((!m->visible(staffIndex) && !m->isCutawayClef(staffIndex)) || !sl->visible()
-                    || (score->staff(staffIndex)->staffType(m->tick()) != prevStaffType)) {
-                    if (concatenatedSL != nullptr) {
-                        printer.setElement(concatenatedSL);
-                        scoreRenderer()->paintItem(painter, concatenatedSL, eopt);
-                        concatenatedSL = nullptr;
-                        prevStaffType = nullptr;
+                // The goal here is to draw SVG staff lines more efficiently.
+                // MuseScore draws staff lines by measure, but for SVG they can
+                // generally be drawn once for each system. This makes a big
+                // difference for scores that scroll horizontally on a single
+                // page.
+
+                mu::engraving::StaffLines* concatenatedSL = nullptr;
+                mu::engraving::Shape concatenatedShape;
+                mu::engraving::Shape concatenatedMask;
+                mu::engraving::StaffType* prevStaffType = nullptr;
+                for (mu::engraving::MeasureBase* measure = firstMeasure; measure; measure = system->nextMeasure(measure)) {
+                    if (!measure->isMeasure()) {
+                        if (concatenatedSL != nullptr) {
+                            printer.setElement(concatenatedSL);
+                            scoreRenderer()->paintItem(painter, concatenatedSL, eopt);
+                            concatenatedSL = nullptr;
+                            prevStaffType = nullptr;
+                        }
+                        continue;
+                    }
+
+                    Measure* m = mu::engraving::toMeasure(measure);
+                    mu::engraving::StaffLines* sl = m->staffLines(static_cast<int>(staffIndex));
+
+                    if ((!m->visible(staffIndex) && !m->isCutawayClef(staffIndex)) || !sl->visible()
+                        || (score->staff(staffIndex)->staffType(m->tick()) != prevStaffType)) {
+                        if (concatenatedSL != nullptr) {
+                            printer.setElement(concatenatedSL);
+                            scoreRenderer()->paintItem(painter, concatenatedSL, eopt);
+                            concatenatedSL = nullptr;
+                            prevStaffType = nullptr;
+                        }
+                    }
+
+                    if (concatenatedSL == nullptr) {
+                        if ((m->visible(staffIndex) || m->isCutawayClef(staffIndex)) && sl->visible()) {
+                            concatenatedSL = sl->clone();
+                            concatenatedShape.add(sl->ldata()->shape());
+                            concatenatedMask.add(sl->ldata()->mask());
+                            prevStaffType = score->staff(staffIndex)->staffType(m->tick());
+                        }
+                    } else {
+                        qreal lastX = sl->ldata()->bbox().right()
+                                      + sl->pagePos().x()
+                                      - concatenatedSL->pagePos().x();
+                        std::vector<muse::LineF> lines = concatenatedSL->lines();
+                        for (size_t l = 0, c = lines.size(); l < c; l++) {
+                            lines[l].setP2(muse::PointF(lastX, lines[l].p2().y()));
+                        }
+                        concatenatedSL->setLines(lines);
+                        concatenatedShape.add(sl->ldata()->shape().translated(sl->pagePos() - concatenatedSL->pagePos()));
+                        concatenatedMask.add(sl->ldata()->mask().translated(sl->pagePos() - concatenatedSL->pagePos()));
                     }
                 }
 
-                if (concatenatedSL == nullptr) {
-                    if ((m->visible(staffIndex) || m->isCutawayClef(staffIndex)) && sl->visible()) {
-                        concatenatedSL = sl->clone();
-                        concatenatedShape.add(sl->ldata()->shape());
-                        concatenatedMask.add(sl->ldata()->mask());
-                        prevStaffType = score->staff(staffIndex)->staffType(m->tick());
-                    }
-                } else {
-                    qreal lastX = sl->ldata()->bbox().right()
-                                  + sl->pagePos().x()
-                                  - concatenatedSL->pagePos().x();
-                    std::vector<muse::LineF> lines = concatenatedSL->lines();
-                    for (size_t l = 0, c = lines.size(); l < c; l++) {
-                        lines[l].setP2(muse::PointF(lastX, lines[l].p2().y()));
-                    }
-                    concatenatedSL->setLines(lines);
-                    concatenatedShape.add(sl->ldata()->shape().translated(sl->pagePos() - concatenatedSL->pagePos()));
-                    concatenatedMask.add(sl->ldata()->mask().translated(sl->pagePos() - concatenatedSL->pagePos()));
+                if (concatenatedSL != nullptr) {
+                    concatenatedSL->mutldata()->setShape(concatenatedShape);
+                    concatenatedSL->mutldata()->setMask(concatenatedMask);
+                    printer.setElement(concatenatedSL);
+                    scoreRenderer()->paintItem(painter, concatenatedSL, eopt);
+                    concatenatedSL = nullptr;
+                    prevStaffType = nullptr;
                 }
-            }
-
-            if (concatenatedSL != nullptr) {
-                concatenatedSL->mutldata()->setShape(concatenatedShape);
-                concatenatedSL->mutldata()->setMask(concatenatedMask);
-                printer.setElement(concatenatedSL);
-                scoreRenderer()->paintItem(painter, concatenatedSL, eopt);
-                concatenatedSL = nullptr;
-                prevStaffType = nullptr;
             }
         }
+
+        painter.translate(-offset);
     }
 
     BeatsColors beatsColors = parseBeatsColors(muse::value(options, OptionKey::BEATS_COLORS, Val()).toQVariant());
@@ -234,35 +264,47 @@ Ret SvgWriter::writeSync(INotationPtr notation, io::IODevice& destinationDevice,
     }
 
     // 3rd pass: the rest of the elements
-    std::vector<mu::engraving::EngravingItem*> elements = page->elements();
-    std::sort(elements.begin(), elements.end(), mu::engraving::elementLessThan);
+    for (const mu::engraving::Page* exportPage : exportPages) {
+        const PointF offset = isCapture ? exportPage->pos() : PointF();
+        const RectF localCaptureRect = captureRect.translated(-offset);
+        painter.translate(offset);
 
-    for (const mu::engraving::EngravingItem* element : elements) {
-        // Always exclude invisible elements
-        if (!element->collectForDrawing()) {
-            continue;
+        std::vector<mu::engraving::EngravingItem*> elements = exportPage->elements();
+        std::sort(elements.begin(), elements.end(), mu::engraving::elementLessThan);
+
+        for (const mu::engraving::EngravingItem* element : elements) {
+            // Always exclude invisible elements
+            if (!element->collectForDrawing()) {
+                continue;
+            }
+
+            // Match BspTree::items, which checks for bbox intersection
+            // and empty RectF intersects with nothing
+            if (element->ldata()->bbox().isEmpty()) {
+                continue;
+            }
+
+            if (isCapture && !element->ldata()->bbox().translated(element->pagePos()).intersects(localCaptureRect)) {
+                continue;
+            }
+
+            mu::engraving::ElementType type = element->type();
+            switch (type) { // In future sub-type code, this switch() grows, and eType gets used
+            case mu::engraving::ElementType::STAFF_LINES: // Handled in the 1st pass above
+                continue; // Exclude from 2nd pass
+                break;
+            default:
+                break;
+            }
+
+            // Set the EngravingItem pointer inside SvgGenerator/SvgPaintEngine
+            printer.setElement(element);
+
+            // Paint it
+            scoreRenderer()->paintItem(painter, element, eopt);
         }
 
-        // Match BspTree::items, which checks for bbox intersection
-        // and empty RectF intersects with nothing
-        if (element->ldata()->bbox().isEmpty()) {
-            continue;
-        }
-
-        mu::engraving::ElementType type = element->type();
-        switch (type) { // In future sub-type code, this switch() grows, and eType gets used
-        case mu::engraving::ElementType::STAFF_LINES: // Handled in the 1st pass above
-            continue; // Exclude from 2nd pass
-            break;
-        default:
-            break;
-        }
-
-        // Set the EngravingItem pointer inside SvgGenerator/SvgPaintEngine
-        printer.setElement(element);
-
-        // Paint it
-        scoreRenderer()->paintItem(painter, element, eopt);
+        painter.translate(-offset);
     }
 
     painter.endDraw();

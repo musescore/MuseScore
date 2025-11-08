@@ -54,6 +54,8 @@ class ImageCapturePanelModel : public QObject, public QQmlParserStatus, public m
     Q_PROPERTY(bool hasCapture READ hasCapture NOTIFY hasCaptureChanged)
     Q_PROPERTY(bool noteInputMode READ isNoteInputMode NOTIFY noteInputModeChanged)
     Q_PROPERTY(QString captureInfo READ captureInfo NOTIFY captureInfoChanged)
+    Q_PROPERTY(int exportFormatIndex READ exportFormatIndex WRITE setExportFormatIndex NOTIFY exportFormatIndexChanged)
+    Q_PROPERTY(QString exportButtonText READ exportButtonText NOTIFY exportButtonTextChanged)
 
 public:
     explicit ImageCapturePanelModel(QObject* parent = nullptr);
@@ -67,20 +69,27 @@ public:
 
     QString captureInfo() const;
 
+    int exportFormatIndex() const;
+    void setExportFormatIndex(int index);
+
+    QString exportButtonText() const;
+
     Q_INVOKABLE void exportCapture();
     Q_INVOKABLE void clearCapture();
 
 signals:
     void captureModeEnabledChanged();
     void hasCaptureChanged();
-    void noteInputModeChanged();
     void captureInfoChanged();
+    void noteInputModeChanged();
+    void exportFormatIndexChanged();
+    void exportButtonTextChanged();
 
 private:
     void classBegin() override;
     void componentComplete() override {}
 
-    void writeCapture(const muse::io::path_t& path, const muse::RectF& bounds);
+    void writeCapture(const muse::io::path_t& path, const muse::RectF& bounds, const std::string& formatId, bool useTransparentBackground);
 
     INotationPtr currentNotation() const;
     INotationInteractionPtr currentInteraction() const;
@@ -91,6 +100,6 @@ private:
 
     bool m_captureModeEnabled = false;
     std::vector<std::weak_ptr<INotationInteraction> > m_capturingInteractions; // one per tab that got capture mode
-    muse::io::path_t m_lastExportPath; // Remember last export location
+    int m_exportFormatIndex = 0; // 0 = PNG, 1 = SVG
 };
 }
