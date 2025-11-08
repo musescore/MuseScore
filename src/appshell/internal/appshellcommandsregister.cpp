@@ -58,6 +58,7 @@ static const std::vector<CommandInfo>& s_commandInfos()
         makeCommandInfo<ToggleTimelineDockCommand>(),
         makeCommandInfo<ToggleMixerDockCommand>(),
         makeCommandInfo<TogglePianoKeyboardDockCommand>(),
+        makeCommandInfo<ToggleImageCaptureDockCommand>(),
         makeCommandInfo<TogglePercussionDockCommand>(),
         makeCommandInfo<ToggleStatusBarDockCommand>(),
     };

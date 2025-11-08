@@ -22,7 +22,12 @@
 
 #pragma once
 
+#include "draw/types/geometry.h"
 #include "project/inotationwriter.h"
+
+namespace mu::engraving {
+class Page;
+}
 
 namespace mu::iex::imagesexport {
 class AbstractImageWriter : public project::INotationWriter
@@ -37,5 +42,10 @@ public:
 
 protected:
     UnitType unitTypeFromOptions(const Options& options) const;
+
+    //! NOTE The capture rectangle is in canvas coordinates, where the pages are laid out next to each other.
+    //! Empty if the options don't ask for a capture
+    static muse::RectF captureRectFromOptions(const Options& options);
+    static std::vector<mu::engraving::Page*> pagesInRect(const std::vector<mu::engraving::Page*>& pages, const muse::RectF& canvasRect);
 };
 }

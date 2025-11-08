@@ -21,6 +21,8 @@
  */
 #include "abstractimagewriter.h"
 
+#include "engraving/dom/page.h"
+
 #include "log.h"
 
 using namespace muse;
@@ -83,4 +85,30 @@ INotationWriter::UnitType AbstractImageWriter::unitTypeFromOptions(const Options
     }
 
     return unitType;
+}
+
+RectF AbstractImageWriter::captureRectFromOptions(const Options& options)
+{
+    for (OptionKey key : { OptionKey::CAPTURE_RECT_X, OptionKey::CAPTURE_RECT_Y,
+                           OptionKey::CAPTURE_RECT_W, OptionKey::CAPTURE_RECT_H }) {
+        if (!muse::contains(options, key)) {
+            return RectF();
+        }
+    }
+
+    return RectF(options.at(OptionKey::CAPTURE_RECT_X).toDouble(), options.at(OptionKey::CAPTURE_RECT_Y).toDouble(),
+                 options.at(OptionKey::CAPTURE_RECT_W).toDouble(), options.at(OptionKey::CAPTURE_RECT_H).toDouble());
+}
+
+std::vector<mu::engraving::Page*> AbstractImageWriter::pagesInRect(const std::vector<mu::engraving::Page*>& pages,
+                                                                   const RectF& canvasRect)
+{
+    std::vector<mu::engraving::Page*> result;
+    for (mu::engraving::Page* page : pages) {
+        if (page->ldata()->bbox().translated(page->pos()).intersects(canvasRect)) {
+            result.push_back(page);
+        }
+    }
+
+    return result;
 }

@@ -26,9 +26,12 @@
 #include <QImage>
 #include <QBuffer>
 
+#include "engraving/dom/masterscore.h"
 #include "engraving/dom/mscore.h"
+#include "engraving/dom/page.h"
 
 #include "notation/inotation.h"
+#include "notation/inotationelements.h"
 #include "notation/inotationpainting.h"
 
 #include "log.h"
@@ -52,6 +55,9 @@ Ret PngWriter::writeSync(INotationPtr notation, io::IODevice& destinationDevice,
 
     const float CANVAS_DPI = configuration()->exportPngDpiResolution();
 
+    const RectF captureRect = captureRectFromOptions(options);
+    const bool isCapture = !captureRect.isEmpty();
+
     INotationPainting::Options opt;
     opt.fromPage = muse::value(options, OptionKey::PAGE_NUMBER, Val(0)).toInt();
     opt.toPage = opt.fromPage;
@@ -59,12 +65,31 @@ Ret PngWriter::writeSync(INotationPtr notation, io::IODevice& destinationDevice,
     opt.deviceDpi = CANVAS_DPI;
     opt.printPageBackground = false; // Printed by us using image.fill
 
-    const SizeF pageSizeInch = notation->painting()->pageSizeInch(opt);
+    int width = 0;
+    int height = 0;
+    if (isCapture) {
+        opt.frameRect = captureRect;
+        opt.trimMarginPixelSize = -1;
+        width = std::lrint(captureRect.width() * CANVAS_DPI / mu::engraving::DPI);
+        height = std::lrint(captureRect.height() * CANVAS_DPI / mu::engraving::DPI);
+    } else {
+        const SizeF pageSizeInch = notation->painting()->pageSizeInch(opt);
+        width = std::lrint(pageSizeInch.width() * CANVAS_DPI);
+        height = std::lrint(pageSizeInch.height() * CANVAS_DPI);
+    }
 
-    int width = std::lrint(pageSizeInch.width() * CANVAS_DPI);
-    int height = std::lrint(pageSizeInch.height() * CANVAS_DPI);
+    const std::vector<mu::engraving::Page*> capturedPages
+        = isCapture ? pagesInRect(notation->elements()->msScore()->pages(), captureRect) : std::vector<mu::engraving::Page*> {};
+    if (isCapture && capturedPages.empty()) {
+        LOGE() << "The capture region is outside every page";
+        return make_ret(Ret::Code::UnknownError);
+    }
 
     QImage image(width, height, QImage::Format_ARGB32_Premultiplied);
+    if (image.isNull()) {
+        LOGE() << "Cannot create an image of " << width << " x " << height << " px";
+        return make_ret(Ret::Code::UnknownError);
+    }
     image.setDotsPerMeterX(std::lrint((CANVAS_DPI * 1000) / mu::engraving::INCH));
     image.setDotsPerMeterY(std::lrint((CANVAS_DPI * 1000) / mu::engraving::INCH));
 
@@ -74,7 +99,19 @@ Ret PngWriter::writeSync(INotationPtr notation, io::IODevice& destinationDevice,
 
     muse::draw::Painter painter(&image, "pngwriter");
 
-    notation->painting()->paintPng(&painter, opt);
+    if (isCapture) {
+        for (const mu::engraving::Page* page : capturedPages) {
+            opt.fromPage = static_cast<int>(page->pageNumber());
+            opt.toPage = opt.fromPage;
+
+            const PointF offset = page->pos() - captureRect.topLeft();
+            painter.translate(offset);
+            notation->painting()->paintPng(&painter, opt);
+            painter.translate(-offset);
+        }
+    } else {
+        notation->painting()->paintPng(&painter, opt);
+    }
 
     if (configuration()->exportPngWithGrayscale()) {
         convertImageToGrayscale(image);
@@ -84,7 +121,10 @@ Ret PngWriter::writeSync(INotationPtr notation, io::IODevice& destinationDevice,
     QBuffer buf(&qdata);
     buf.open(QIODevice::WriteOnly);
 
-    image.save(&buf, "png");
+    if (!image.save(&buf, "png")) {
+        LOGE() << "Failed to encode the image as PNG";
+        return make_ret(Ret::Code::UnknownError);
+    }
 
     ByteArray data = ByteArray::fromQByteArrayNoCopy(qdata);
     destinationDevice.write(data);

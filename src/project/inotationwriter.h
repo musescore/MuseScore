@@ -55,6 +55,12 @@ public:
 
         LEADING_SILENCE_SEC,
         TRAILING_SILENCE_SEC,
+
+        CAPTURE_RECT,
+        CAPTURE_RECT_X,
+        CAPTURE_RECT_Y,
+        CAPTURE_RECT_W,
+        CAPTURE_RECT_H
     };
 
     using Options = std::map<OptionKey, muse::Val>;
