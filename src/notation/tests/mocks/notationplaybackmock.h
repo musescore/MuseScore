@@ -44,6 +44,8 @@ public:
     MOCK_METHOD(std::optional<std::string>, trackName, (const engraving::InstrumentTrackId& trackId), (const, override));
 
     MOCK_METHOD(const muse::mpe::PlaybackData&, trackPlaybackData, (const engraving::InstrumentTrackId& trackId), (const, override));
+    MOCK_METHOD(std::vector<muse::midi::note_idx_t>, activePlaybackPitches,
+                (muse::audio::secs_t position, const engraving::InstrumentTrackIdSet& includedTracks), (const, override));
 
     MOCK_METHOD(void, triggerEventsForItems, (const std::vector<const engraving::EngravingItem*>& items, muse::mpe::duration_t duration,
                                               bool flushSound), (override));
