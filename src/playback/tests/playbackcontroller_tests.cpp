@@ -59,7 +59,7 @@ InstrumentTrackIdSet audibleTrackIds(
 }
 }
 
-TEST(PlaybackControllerTests, UnmutedPlaybackTracksAreAudible)
+TEST(PlaybackControllerAudibleTracksTests, UnmutedPlaybackTracksAreAudible)
 {
     const InstrumentTrackId firstTrackId = makeTrackId(1);
     const InstrumentTrackId secondTrackId = makeTrackId(2);
@@ -74,7 +74,7 @@ TEST(PlaybackControllerTests, UnmutedPlaybackTracksAreAudible)
     EXPECT_TRUE(result.contains(secondTrackId));
 }
 
-TEST(PlaybackControllerTests, PersistentOrExcerptMuteMakesTrackInaudible)
+TEST(PlaybackControllerAudibleTracksTests, PersistentOrExcerptMuteMakesTrackInaudible)
 {
     const InstrumentTrackId mutedTrackId = makeTrackId(1);
     const InstrumentTrackId audibleTrackId = makeTrackId(2);
@@ -88,7 +88,7 @@ TEST(PlaybackControllerTests, PersistentOrExcerptMuteMakesTrackInaudible)
     EXPECT_TRUE(result.contains(audibleTrackId));
 }
 
-TEST(PlaybackControllerTests, SoloMakesNonSoloTracksInaudible)
+TEST(PlaybackControllerAudibleTracksTests, SoloMakesNonSoloTracksInaudible)
 {
     const InstrumentTrackId soloTrackId = makeTrackId(1);
     const InstrumentTrackId nonSoloTrackId = makeTrackId(2);
@@ -102,7 +102,7 @@ TEST(PlaybackControllerTests, SoloMakesNonSoloTracksInaudible)
     EXPECT_FALSE(result.contains(nonSoloTrackId));
 }
 
-TEST(PlaybackControllerTests, DisabledChordSymbolsTrackIsInaudible)
+TEST(PlaybackControllerAudibleTracksTests, DisabledChordSymbolsTrackIsInaudible)
 {
     const InstrumentTrackId notationTrackId = makeTrackId(1);
     const InstrumentTrackId chordSymbolsTrackId = makeTrackId(2);
@@ -119,7 +119,7 @@ TEST(PlaybackControllerTests, DisabledChordSymbolsTrackIsInaudible)
     EXPECT_TRUE(enabledResult.contains(chordSymbolsTrackId));
 }
 
-TEST(PlaybackControllerTests, RangePlaybackOnlyAllowsSelectedTracks)
+TEST(PlaybackControllerAudibleTracksTests, RangePlaybackOnlyAllowsSelectedTracks)
 {
     const InstrumentTrackId selectedTrackId = makeTrackId(1);
     const InstrumentTrackId outsideRangeTrackId = makeTrackId(2);
@@ -134,7 +134,7 @@ TEST(PlaybackControllerTests, RangePlaybackOnlyAllowsSelectedTracks)
     EXPECT_FALSE(result.contains(outsideRangeTrackId));
 }
 
-TEST(PlaybackControllerTests, MetronomeIsExcludedAndDoesNotActivateSolo)
+TEST(PlaybackControllerAudibleTracksTests, MetronomeIsExcludedAndDoesNotActivateSolo)
 {
     const InstrumentTrackId notationTrackId = makeTrackId(1);
     const InstrumentTrackId metronomeTrackId = makeTrackId(2);
@@ -148,7 +148,7 @@ TEST(PlaybackControllerTests, MetronomeIsExcludedAndDoesNotActivateSolo)
     EXPECT_FALSE(result.contains(metronomeTrackId));
 }
 
-TEST(PlaybackControllerTests, TrackWithoutPlaybackChannelIsInaudible)
+TEST(PlaybackControllerAudibleTracksTests, TrackWithoutPlaybackChannelIsInaudible)
 {
     const InstrumentTrackId loadedTrackId = makeTrackId(1);
     const InstrumentTrackId unloadedTrackId = makeTrackId(2);
@@ -160,4 +160,18 @@ TEST(PlaybackControllerTests, TrackWithoutPlaybackChannelIsInaudible)
 
     EXPECT_TRUE(result.contains(loadedTrackId));
     EXPECT_FALSE(result.contains(unloadedTrackId));
+}
+
+TEST(PlaybackControllerAudibleTracksTests, SoloTrackWithoutPlaybackChannelDoesNotMuteLoadedTracks)
+{
+    const InstrumentTrackId loadedTrackId = makeTrackId(1);
+    const InstrumentTrackId unloadedSoloTrackId = makeTrackId(2);
+
+    const InstrumentTrackIdSet result = audibleTrackIds({
+        makeTrackState(loadedTrackId),
+        makeTrackState(unloadedSoloTrackId, false, true, false)
+    });
+
+    EXPECT_TRUE(result.contains(loadedTrackId));
+    EXPECT_FALSE(result.contains(unloadedSoloTrackId));
 }
