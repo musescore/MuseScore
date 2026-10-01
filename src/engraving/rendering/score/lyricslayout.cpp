@@ -671,13 +671,15 @@ SkylineLine LyricsLayout::createSkylineForVerse(int verse, bool north, const Lyr
         const LyricsVerse& lyricsVerse = lyricsVerses.at(verse);
         for (Lyrics* lyrics : lyricsVerse.lyrics()) {
             if (lyrics->addToSkyline()) {
-                Shape lyricsShape = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
+                Shape lyricsShape
+                    = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX - lyrics->offset().x(),
+                                                               lyrics->yRelativeToStaff()));
                 lyricsSkyline.add(lyricsShape);
             }
         }
         for (LyricsLineSegment* lyricsLineSeg : lyricsVerse.lines()) {
             if (lyricsLineSeg->lyricsAddToSkyline()) {
-                lyricsSkyline.add(lyricsLineSeg->shape().translate(lyricsLineSeg->pos()));
+                lyricsSkyline.add(lyricsLineSeg->shape().translate(lyricsLineSeg->ldata()->pos()));
             }
         }
     }
@@ -713,7 +715,8 @@ void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutCont
         for (Lyrics* lyrics : lyricsVerse.lyrics()) {
             if (lyrics->addToSkyline()) {
                 Shape lyricsShape
-                    = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
+                    = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX,
+                                                               lyrics->yRelativeToStaff() + lyrics->offset().y()));
                 skyline.north().add(lyricsShape.adjust(0.0, -lyricsVerticalPadding, 0.0, 0.0));
             }
         }
@@ -729,7 +732,8 @@ void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutCont
         for (Lyrics* lyrics : lyricsVerse.lyrics()) {
             if (lyrics->addToSkyline()) {
                 Shape lyricsShape
-                    = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
+                    = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX,
+                                                               lyrics->yRelativeToStaff() + lyrics->offset().y()));
                 skyline.south().add(lyricsShape.adjust(0.0, 0.0, 0.0, lyricsVerticalPadding));
             }
         }

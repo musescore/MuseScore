@@ -2654,7 +2654,7 @@ static Shape shapeRelativeToStaff(const EngravingItem* item, double systemX)
 {
     // Offsets are applied after centering, so measure from the non-offset position
     const double x = item->pageX() - systemX - item->offset().x();
-    const double y = item->isLyrics() ? toLyrics(item)->yRelativeToStaff() - item->offset().y() : item->ldata()->pos().y();
+    const double y = item->isLyrics() ? toLyrics(item)->yRelativeToStaff() : item->ldata()->pos().y();
     return item->ldata()->shape().translated(PointF(x, y));
 }
 
@@ -3114,8 +3114,7 @@ double SystemLayout::gapConvergeDistance(const std::vector<const CenterableItem*
                 // The distance between the top-staff and bottom-staff lyrics blocks will be like between verses:
                 const double verseSpace = std::max(upperLyrics->lineSpacing(), lowerLyrics->lineSpacing())
                                           * upperItem->style().styleD(Sid::lyricsLineHeight);
-                const double spaceBetweenLyrics = (lowerLyrics->yRelativeToStaff() - lowerLyrics->offset().y()) + yStaffDiff
-                                                  - (upperLyrics->yRelativeToStaff() - upperLyrics->offset().y());
+                const double spaceBetweenLyrics = lowerLyrics->yRelativeToStaff() + yStaffDiff - upperLyrics->yRelativeToStaff();
                 slack = std::min(slack, spaceBetweenLyrics - verseSpace);
                 continue;
             }
