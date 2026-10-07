@@ -23,10 +23,15 @@
 
 #include "types/translatablestring.h"
 
+#include "modularity/ioc.h"
+
+#include "engraving/dom/instrtemplate.h"
 #include "engraving/dom/instrument.h"
+#include "engraving/dom/masterscore.h"
 #include "engraving/dom/sharedpart.h"
 #include "engraving/editing/editstavesharing.h"
 #include "engraving/editing/transaction/transaction.h"
+#include "engraving/iscoretexttranslator.h"
 
 #include "igetscore.h"
 #include "inotationinteraction.h"
@@ -604,6 +609,41 @@ void NotationParts::replacePart(const ID& partId, Part* newPart)
     notifyAboutPartReplaced(part, newPart);
 }
 
+//! If the score has its own language, returns the instrument with its default names in that language
+static Instrument instrumentInScoreLanguage(const Score* score, const Instrument& instrument)
+{
+    static muse::GlobalInject<IScoreTextTranslator> scoreTextTranslator;
+    const String language = score->masterScore()->metaTag(SCORE_TEXT_LANGUAGE_META_TAG);
+    if (language.empty() || !scoreTextTranslator()) {
+        return instrument;
+    }
+
+    const InstrumentTemplate* templ = searchTemplate(instrument.id());
+    if (!templ) {
+        return instrument;
+    }
+
+    InstrumentTemplate translatedTemplate = *templ;
+    scoreTextTranslator()->translateInstrumentNames(language, translatedTemplate);
+
+    // Only replace the names that are the default names (in the language of the interface)
+    Instrument result = instrument;
+    if (instrument.longName() == templ->instrumentName.longName()) {
+        result.setLongName(translatedTemplate.instrumentName.longName());
+    }
+    if (instrument.shortName() == templ->instrumentName.shortName()) {
+        result.setShortName(translatedTemplate.instrumentName.shortName());
+    }
+    if (instrument.trait().name == templ->trait.name) {
+        result.setTrait(translatedTemplate.trait);
+        if (!instrument.transposition().empty() && instrument.transposition() == templ->trait.name) {
+            result.setTransposition(translatedTemplate.trait.isHiddenOnScore ? String() : translatedTemplate.trait.name);
+        }
+    }
+
+    return result;
+}
+
 void NotationParts::replaceInstrument(const InstrumentKey& instrumentKey, const Instrument& newInstrument, const StaffType* newStaffType)
 {
     TRACEFUNC;
@@ -613,10 +653,14 @@ void NotationParts::replaceInstrument(const InstrumentKey& instrumentKey, const 
         return;
     }
 
+    // Only another instrument gets its names in the language of the score: edits of the current one
+    // (e.g. in the Staff/Part properties) keep its names
+    const bool isOtherInstrument = instrumentKey.instrumentId != newInstrument.id();
+    const Instrument instrument = isOtherInstrument ? instrumentInScoreLanguage(score(), newInstrument) : newInstrument;
     bool replaced = false;
 
     transaction(TranslatableString("undoableAction", "Replace instrument"), [&](engraving::Transaction& tx) {
-        replaced = EditPart::replaceInstrument(tx, score(), part, instrumentKey.tick, newInstrument, newStaffType);
+        replaced = EditPart::replaceInstrument(tx, score(), part, instrumentKey.tick, instrument, newStaffType);
     });
 
     if (replaced) {
