@@ -3278,6 +3278,7 @@ struct MoveSystemToPrevPageCommand {
     cprop_decl id = Command("command://notation/move-system-to-page/previous");
     cprop_decl title = MnemonicString("action", "Move system to previous page");
     cprop_decl description = TranslatableString("action", "Move system to previous page");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::ARROW_UP);
     cprop_decl availabilities = Availability::UI;
     cprop_decl redirect = MoveSystemToPageCommand(AdjacentDirection::Previous);
 };
@@ -3286,6 +3287,7 @@ struct MoveSystemToNextPageCommand {
     cprop_decl id = Command("command://notation/move-system-to-page/next");
     cprop_decl title = MnemonicString("action", "Move system to next page");
     cprop_decl description = TranslatableString("action", "Move system to next page");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::ARROW_DOWN);
     cprop_decl availabilities = Availability::UI;
     cprop_decl redirect = MoveSystemToPageCommand(AdjacentDirection::Next);
 };
