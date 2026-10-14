@@ -74,7 +74,6 @@ void SystemPageLayoutSettingsModel::loadProperties()
 {
     updateAllSystemsAreLocked();
     updateAllPagesAreLocked();
-    updateScoreIsInPageView();
 
     const QSet<BoxType> boxTypes = boxTypesInSelection();
     updateIsBoxOnlySelection(boxTypes);
@@ -245,11 +244,6 @@ void SystemPageLayoutSettingsModel::updateAllPagesAreLocked()
     }
 }
 
-bool SystemPageLayoutSettingsModel::scoreIsInPageView() const
-{
-    return m_scoreIsInPageView;
-}
-
 bool SystemPageLayoutSettingsModel::isBoxOnlySelection() const
 {
     return m_isBoxOnlySelection;
@@ -298,20 +292,6 @@ bool SystemPageLayoutSettingsModel::isMoveNextPrevPageEnabled() const
 bool SystemPageLayoutSettingsModel::isMakeIntoPageEnabled() const
 {
     return muse::value(m_commandsEnabledMap, MakeIntoPageCommand::id);
-}
-
-void SystemPageLayoutSettingsModel::updateScoreIsInPageView()
-{
-    if (!currentNotation()) {
-        return;
-    }
-
-    bool isInPageView = currentNotation()->viewMode() != LayoutMode::LINE;
-
-    if (m_scoreIsInPageView != isInPageView) {
-        m_scoreIsInPageView = isInPageView;
-        emit scoreIsInPageViewChanged(m_scoreIsInPageView);
-    }
 }
 
 void SystemPageLayoutSettingsModel::updateIsBoxOnlySelection(const QSet<BoxType>& boxTypes)
