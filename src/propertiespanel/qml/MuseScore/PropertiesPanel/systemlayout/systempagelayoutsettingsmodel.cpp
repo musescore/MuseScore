@@ -32,6 +32,7 @@
 #include "engraving/dom/system.h"
 
 #include "notation/notationcommands.h"
+#include "notation/types/viewmode.h"
 
 using namespace mu::propertiespanel;
 using namespace mu::notation;
@@ -78,6 +79,8 @@ void SystemPageLayoutSettingsModel::loadProperties()
     const QSet<BoxType> boxTypes = boxTypesInSelection();
     updateIsBoxOnlySelection(boxTypes);
     updateIsSystemTabAvailable(boxTypes);
+
+    updateIsSystemLayoutAvailable();
 
     updateSystemCount();
     updatePageCount();
@@ -133,6 +136,11 @@ void SystemPageLayoutSettingsModel::makeIntoPage()
     }
 
     currentNotation()->interaction()->makeIntoPage();
+}
+
+void SystemPageLayoutSettingsModel::switchToPageView()
+{
+    commandDispatcher()->dispatch(VIEW_MODE_PAGE_COMMAND);
 }
 
 bool SystemPageLayoutSettingsModel::isEmpty() const
@@ -252,6 +260,11 @@ bool SystemPageLayoutSettingsModel::isBoxOnlySelection() const
 bool SystemPageLayoutSettingsModel::isSystemTabAvailable() const
 {
     return m_isSystemTabAvailable;
+}
+
+bool SystemPageLayoutSettingsModel::isSystemLayoutAvailable() const
+{
+    return m_isSystemLayoutAvailable;
 }
 
 int SystemPageLayoutSettingsModel::systemCount() const
@@ -382,4 +395,17 @@ void SystemPageLayoutSettingsModel::makeIntoSystem()
 QString SystemPageLayoutSettingsModel::shortcutMakeIntoSystem() const
 {
     return shortcutsForCommand(MakeIntoSystemCommand::id);
+}
+
+void SystemPageLayoutSettingsModel::updateIsSystemLayoutAvailable()
+{
+    if (!currentNotation()) {
+        return;
+    }
+
+    const bool available = mu::notation::isSystemLayoutAvailable(currentNotation()->viewMode());
+    if (m_isSystemLayoutAvailable != available) {
+        m_isSystemLayoutAvailable = available;
+        emit isSystemLayoutAvailableChanged(m_isSystemLayoutAvailable);
+    }
 }

@@ -59,6 +59,8 @@ class SystemPageLayoutSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(bool isMoveNextPrevPageEnabled READ isMoveNextPrevPageEnabled NOTIFY commandStatesChanged)
     Q_PROPERTY(bool isMakeIntoPageEnabled READ isMakeIntoPageEnabled NOTIFY commandStatesChanged)
 
+    Q_PROPERTY(bool isSystemLayoutAvailable READ isSystemLayoutAvailable NOTIFY isSystemLayoutAvailableChanged)
+
     muse::ContextInject<muse::rcommand::ICommandsState> commandsState = { this };
 
 public:
@@ -97,6 +99,9 @@ public:
     bool isBoxOnlySelection() const;
     bool isSystemTabAvailable() const;
 
+    bool isSystemLayoutAvailable() const;
+    Q_INVOKABLE void switchToPageView();
+
     int systemCount() const;
     int pageCount() const;
 
@@ -115,6 +120,7 @@ private:
     void updateAllPagesAreLocked();
     void updateIsBoxOnlySelection(const QSet<mu::notation::BoxType>& boxTypes);
     void updateIsSystemTabAvailable(const QSet<mu::notation::BoxType>& boxTypes);
+    void updateIsSystemLayoutAvailable();
 
     QSet<mu::notation::BoxType> boxTypesInSelection() const;
 
@@ -126,6 +132,7 @@ signals:
     void allPagesAreLockedChanged(bool allLocked);
     void isBoxOnlySelectionChanged(bool isBoxOnlySelection);
     void isSystemTabAvailableChanged(bool isSystemTabAvailable);
+    void isSystemLayoutAvailableChanged(bool available);
     void systemCountChanged(int count);
     void pageCountChanged(int count);
     void commandStatesChanged();
@@ -135,6 +142,7 @@ private:
     bool m_allPagesAreLocked = false;
     bool m_isBoxOnlySelection = false;
     bool m_isSystemTabAvailable = false;
+    bool m_isSystemLayoutAvailable = false;
 
     size_t m_systemCount = 0;
     size_t m_pageCount = 0;
