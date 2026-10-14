@@ -39,15 +39,13 @@ PropertiesPanelSection {
 
     readonly property bool isSystemTabAvailable: root.model ? root.model.isSystemTabAvailable : false
 
-    implicitHeight: contentColumn.visible ? contentColumn.implicitHeight : 0
+    implicitHeight: contentColumn.implicitHeight
 
     Column {
         id: contentColumn
 
         width: parent.width
         spacing: 12
-
-        visible: root.model ? root.model.scoreIsInPageView : false
 
         PropertiesPanelTabBar {
             id: tabBar
