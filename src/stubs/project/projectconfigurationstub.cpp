@@ -310,6 +310,11 @@ QUrl ProjectConfigurationStub::supportForumUrl() const
     return QUrl();
 }
 
+QUrl ProjectConfigurationStub::dotComUrl(const QString&) const
+{
+    return QUrl();
+}
+
 QUrl ProjectConfigurationStub::dotComBugReportUrl() const
 {
     return QUrl();

@@ -119,6 +119,7 @@ public:
 
     QUrl supportForumUrl() const override;
 
+    QUrl dotComUrl(const QString& utmContent) const override;
     QUrl dotComBugReportUrl() const override;
 
     QUrl scoreUploadingGuidelinesUrl() const override;

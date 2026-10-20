@@ -144,6 +144,7 @@ public:
 
     virtual QUrl supportForumUrl() const = 0;
 
+    virtual QUrl dotComUrl(const QString& utmContent) const = 0;
     virtual QUrl dotComBugReportUrl() const = 0;
 
     virtual QUrl scoreUploadingGuidelinesUrl() const = 0;

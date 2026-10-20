@@ -117,6 +117,7 @@ public:
 
     MOCK_METHOD(QUrl, supportForumUrl, (), (const, override));
 
+    MOCK_METHOD(QUrl, dotComUrl, (const QString&), (const, override));
     MOCK_METHOD(QUrl, dotComBugReportUrl, (), (const, override));
 
     MOCK_METHOD(QUrl, scoreUploadingGuidelinesUrl, (), (const, override));
