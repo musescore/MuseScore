@@ -707,7 +707,7 @@ std::vector<PointF> Dynamic::gripsPositions(const EditData&) const
         case AlignV::BOTTOM:
             return -0.5 * bbox.height();
         case AlignV::BASELINE:
-            return -0.46 * spatium() * symbolScale(); // approximated half x-height of dynamic
+            return -halfXHeight();
         }
         return 0.0;
     }();

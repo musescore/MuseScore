@@ -112,6 +112,9 @@ public:
     static int dynamicVelocity(DynamicType t);
     static const std::vector<Dyn>& dynamicList() { return DYN_LIST; }
 
+    // Approximated, as dynamics are music font glyphs
+    double halfXHeight() const { return 0.46 * spatium() * symbolScale(); }
+
     bool hasVoiceAssignmentProperties() const override { return true; }
 
     void startEdit(EditData&) override;
