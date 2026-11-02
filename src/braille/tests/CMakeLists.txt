@@ -39,3 +39,6 @@ set(MODULE_TEST_LINK
 set(MODULE_TEST_DATA_ROOT ${CMAKE_CURRENT_LIST_DIR})
 
 include(SetupGTest)
+
+# Configuration tests also exercise the module-internal configuration header.
+target_include_directories(${MODULE_TEST} PRIVATE ${CMAKE_CURRENT_LIST_DIR}/..)

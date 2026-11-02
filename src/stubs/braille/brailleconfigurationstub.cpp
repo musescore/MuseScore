@@ -98,4 +98,19 @@ BrailleBarAlignment BrailleConfigurationStub::barAlignment() const
 void BrailleConfigurationStub::setBarAlignment(const BrailleBarAlignment)
 {
 }
+
+bool BrailleConfigurationStub::showMeasureNumbers() const
+{
+	return true;
+}
+
+void BrailleConfigurationStub::setShowMeasureNumbers(bool)
+{
+}
+
+muse::async::Notification BrailleConfigurationStub::showMeasureNumbersChanged() const
+{
+	return muse::async::Notification();
+}
+
 }

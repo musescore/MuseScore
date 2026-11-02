@@ -39,11 +39,13 @@ BaseSection {
 
     property var barAlignmentOptions: null
     property int barAlignment: 0
+	property bool showMeasureNumbers: true
 
     signal brailleTableChangeRequested(string table)
     signal intervalDirectionChangeRequested(int direction)
     signal barsToShowChangeRequested(int value)
     signal barAlignmentChangeRequested(int value)
+	signal showMeasureNumbersChangeRequested(bool value)
 
     ComboBoxWithTitle {
         title: qsTrc("preferences", "Braille table for lyrics")
@@ -108,4 +110,23 @@ BaseSection {
             root.barAlignmentChangeRequested(newValue);
         }
     }
+
+	CheckBox {
+		width: parent.width
+		text: qsTrc("preferences", "Show measure numbers")
+		checked: root.showMeasureNumbers
+
+		navigation.name: "ShowMeasureNumbersBox"
+		navigation.panel: root.navigation
+		navigation.row: 5
+
+		onClicked: root.showMeasureNumbersChangeRequested(!checked)
+	}
+
+	StyledTextLabel {
+		width: parent.width
+		text: qsTrc("preferences", "Measure numbers apply to the braille panel and BRF export. A number sign is used for one staff and omitted for multiple staves. Turn off Show measure numbers to hide them. In the panel, route the cursor to a number to select its measure. Page Up and Page Down move between measure groups.")
+		horizontalAlignment: Qt.AlignLeft
+		wrapMode: Text.WordWrap
+	}
 }

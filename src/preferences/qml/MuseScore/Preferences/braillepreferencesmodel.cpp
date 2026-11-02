@@ -52,6 +52,10 @@ void BraillePreferencesModel::load()
         emit barsToShowChanged(barsToShow());
     });
 
+	brailleConfiguration()->showMeasureNumbersChanged().onNotify(this, [this]() {
+		emit showMeasureNumbersChanged(showMeasureNumbers());
+	});
+
     brailleConfiguration()->barAlignmentChanged().onNotify(this, [this]() {
         emit barAlignmentChanged(barAlignment());
     });
@@ -189,4 +193,16 @@ void BraillePreferencesModel::setBarAlignment(int value)
 
     brailleConfiguration()->setBarAlignment(static_cast<BrailleBarAlignment>(value));
     emit barAlignmentChanged(value);
+}
+
+bool BraillePreferencesModel::showMeasureNumbers() const
+{
+	return brailleConfiguration()->showMeasureNumbers();
+}
+
+void BraillePreferencesModel::setShowMeasureNumbers(bool value)
+{
+	if (value != showMeasureNumbers()) {
+		brailleConfiguration()->setShowMeasureNumbers(value);
+	}
 }

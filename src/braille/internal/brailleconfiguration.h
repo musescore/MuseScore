@@ -50,6 +50,10 @@ public:
     braille::BrailleBarsToShow barsToShow() const override;
     void setBarsToShow(const braille::BrailleBarsToShow barsToShow) override;
 
+	bool showMeasureNumbers() const override;
+	void setShowMeasureNumbers(bool show) override;
+	muse::async::Notification showMeasureNumbersChanged() const override;
+
     muse::async::Notification barAlignmentChanged() const override;
     braille::BrailleBarAlignment barAlignment() const override;
     void setBarAlignment(const braille::BrailleBarAlignment barAlignment) override;
@@ -59,6 +63,7 @@ private:
     muse::async::Notification m_brailleTableChanged;
     muse::async::Notification m_intervalDirectionChanged;
     muse::async::Notification m_barsToShowChanged;
+	muse::async::Notification m_showMeasureNumbersChanged;
     muse::async::Notification m_barAlignmentChanged;
 };
 }

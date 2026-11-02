@@ -24,10 +24,14 @@
 #define MU_BRAILLE_BRAILLEWRITER_H
 
 #include "project/inotationwriter.h"
+#include "modularity/ioc.h"
+#include "braille/ibrailleconfiguration.h"
 
 namespace mu::engraving {
 class BrailleWriter : public project::INotationWriter
 {
+	muse::GlobalInject<braille::IBrailleConfiguration> brailleConfiguration;
+
 public:
     std::vector<UnitType> supportedUnitTypes() const override;
     bool supportsUnitType(UnitType unitType) const override;

@@ -36,8 +36,14 @@ static const Settings::Key BRAILLE_INTERVAL_DIRECTION(module_name, "score/braill
 static const Settings::Key BRAILLE_BARS_TO_SHOW(module_name, "score/braille/barsToShow");
 static const Settings::Key BRAILLE_BAR_ALIGNMENT(module_name, "score/braille/barAlignment");
 
+static const Settings::Key BRAILLE_SHOW_MEASURE_NUMBERS(module_name, "score/braille/showMeasureNumbers");
+
 void BrailleConfiguration::init()
 {
+	settings()->setDefaultValue(BRAILLE_SHOW_MEASURE_NUMBERS, Val(true));
+	settings()->valueChanged(BRAILLE_SHOW_MEASURE_NUMBERS).onReceive(this, [this](const Val&) {
+		m_showMeasureNumbersChanged.notify();
+	});
     settings()->setDefaultValue(BRAILLE_STATUS, Val(false));
     settings()->valueChanged(BRAILLE_STATUS).onReceive(this, [this](const Val&) {
         m_braillePanelEnabledChanged.notify();
@@ -341,4 +347,20 @@ QStringList BrailleConfiguration::brailleTableList() const
         "isiZulu contracted braille [zu-za-g2.ctb]",
     };
 }
+
+bool BrailleConfiguration::showMeasureNumbers() const
+{
+	return settings()->value(BRAILLE_SHOW_MEASURE_NUMBERS).toBool();
+}
+
+void BrailleConfiguration::setShowMeasureNumbers(bool show)
+{
+	settings()->setSharedValue(BRAILLE_SHOW_MEASURE_NUMBERS, Val(show));
+}
+
+muse::async::Notification BrailleConfiguration::showMeasureNumbersChanged() const
+{
+	return m_showMeasureNumbersChanged;
+}
+
 }

@@ -90,6 +90,10 @@ void NotationBraille::init()
         doBraille(true);
     });
 
+	brailleConfiguration()->showMeasureNumbersChanged().onNotify(this, [this]() {
+		doBraille(true);
+	});
+
     brailleConfiguration()->barAlignmentChanged().onNotify(this, [this]() {
         current_group.clear();
         doBraille(true);
@@ -147,6 +151,12 @@ void NotationBraille::updateTableForLyricsFromPreferences()
 
 void NotationBraille::doBraille(bool force)
 {
+	if (m_updatingBraille || !notation()) {
+		return;
+	}
+	// Text updates can synchronously move the editor cursor to cell zero.
+	// Those programmatic movements must not route to a measure or note.
+	m_updatingBraille = true;
     if (brailleConfiguration()->braillePanelEnabled()) {
         EngravingItem* e = nullptr;
         Measure* m = nullptr;
@@ -177,7 +187,7 @@ void NotationBraille::doBraille(bool force)
 
             if (!m) {
                 brailleEngravingItemList()->clear();
-                Braille lb(score());
+                Braille lb(score(), brailleConfiguration()->showMeasureNumbers());
                 bool res = lb.convertItem(e, brailleEngravingItemList());
                 if (!res) {
                     QString txt = e->accessibleInfo();
@@ -195,7 +205,7 @@ void NotationBraille::doBraille(bool force)
                 bool inGroup = std::find(current_group.begin(), current_group.end(), m) != current_group.end();
                 if (!inGroup || force) {
                     brailleEngravingItemList()->clear();
-                    Braille lb(score());
+                    Braille lb(score(), brailleConfiguration()->showMeasureNumbers());
 
                     BrailleBarsToShow barsToShow = brailleConfiguration()->barsToShow();
                     if (barsToShow == BrailleBarsToShow::One) {
@@ -219,6 +229,7 @@ void NotationBraille::doBraille(bool force)
             }
         }
     }
+	m_updatingBraille = false;
 }
 
 std::vector<Measure*> NotationBraille::currentMeasureGroup(Measure* m, BrailleBarsToShow barsToShow) const
@@ -410,17 +421,24 @@ void NotationBraille::setBrailleInfo(const QString& info)
 
 void NotationBraille::setCursorPosition(const int pos)
 {
-    if (!isNavigationMode()) {
+    if (m_updatingBraille || !notation() || !isNavigationMode()) {
         return;
     }
 
-    if (m_cursorPosition.val == pos || pos == 0) {
+    if (pos < 0) {
         return;
     }
 
     m_cursorPosition.set(pos);
 
     current_bei = brailleEngravingItemList()->getItem(pos);
+	if (current_bei && current_bei->type() == BEIType::MeasureNumber && current_bei->el()) {
+		// Routing a number selects the original measure without playing it.
+		Measure* measure = toMeasure(current_bei->el());
+		setCurrentEngravingItem(measure, false);
+		interaction()->select({ measure });
+		return;
+	}
     if (current_bei != NULL && current_bei->el() != NULL
         && (current_bei->type() == BEIType::EngravingItem
             || current_bei->type() == BEIType::LyricItem)) {

@@ -70,6 +70,7 @@ enum class BEIType
     VoiceInAccord,
     EndOfLine,
     TrackerDot,
+	MeasureNumber,
 };
 
 class BrailleEngravingItem
@@ -164,7 +165,7 @@ struct BrailleContext {
 class Braille
 {
 public:
-    Braille(Score* s);
+	Braille(Score* s, bool showMeasureNumbers = true);
     bool write(QIODevice& device);
     bool convertMeasure(Measure* m, BrailleEngravingItemList* beis);
     bool convertMeasures(const std::vector<Measure*>& measures, BrailleEngravingItemList* beis);
@@ -176,6 +177,12 @@ private:
 
     Score* m_score = nullptr;
     BrailleContext m_context;
+	bool m_showMeasureNumbers = true;
+	int m_measureNumberWidth = 0;
+
+	QString measureNumberBraille(Measure* measure) const;
+	void setMeasureNumberWidth(const std::vector<Measure*>& measures);
+	void appendMeasureNumber(BrailleEngravingItemList* out, Measure* measure, int staff);
 
     void resetOctave(size_t stave);
     void resetOctaves();
