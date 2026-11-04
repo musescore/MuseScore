@@ -2009,7 +2009,7 @@ void StaveSharingLayout::makeSharedAnnotations(StaveSharingContext& ctx)
             if (sharedItem->isInstrumentChange()) {
                 InstrumentChange* originChange = toInstrumentChange(originItem);
                 InstrumentChange* sharedChange = toInstrumentChange(sharedItem);
-                String text = formatInstrumentChangeLable(originChange, sharedChange, ctx);
+                String text = formatInstrumentChangeLabel(originChange, sharedChange, ctx);
 
                 sharedChange->setXmlText(text);
             }
@@ -2233,7 +2233,7 @@ String StaveSharingLayout::formatUnisonLabel(Note* unisonNote, const SharedTrack
     return result;
 }
 
-String StaveSharingLayout::formatInstrumentChangeLable(const InstrumentChange* originChange, const InstrumentChange* sharedChange,
+String StaveSharingLayout::formatInstrumentChangeLabel(const InstrumentChange* originChange, const InstrumentChange* sharedChange,
                                                        const StaveSharingContext& ctx)
 {
     // Prefix the number to the string shown
