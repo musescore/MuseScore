@@ -125,7 +125,7 @@ BaseSection {
 
 	StyledTextLabel {
 		width: parent.width
-		text: qsTrc("preferences", "Measure numbers apply to the braille panel and BRF export. A number sign is used for one staff and omitted for multiple staves. Turn off Show measure numbers to hide them. In the panel, route the cursor to a number to select its measure. Page Up and Page Down move between measure groups.")
+		text: qsTrc("preferences", "Bar alignment applies to the braille panel and BRF export. Section-by-section gives each staff in full after a heading with section number, measure range and available print references. Route to either end of the range to select that measure. Show measure numbers also controls these headings. One-bar display keeps a single measure number. Page Up and Page Down move between groups.")
 		horizontalAlignment: Qt.AlignLeft
 		wrapMode: Text.WordWrap
 	}

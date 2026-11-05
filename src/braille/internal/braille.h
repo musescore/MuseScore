@@ -22,6 +22,7 @@
 #pragma once
 
 #include <vector>
+#include "brailletypes.h"
 
 #include <QIODevice>
 
@@ -158,6 +159,16 @@ struct BrailleContext {
     std::vector<Key> currentKey;
 };
 
+// Original measures (including all measures represented by a multi-measure rest).
+// A zero firstSystem means that no reliable print reference is available.
+struct BrailleSection {
+	int number = 1;
+	std::vector<Measure*> measures;
+	int page = 0;
+	int firstSystem = 0;
+	int lastSystem = 0;
+};
+
 // Braille export is implemented according to Music Braille Code 2015
 // published by the Braille Authority of North America
 // http://www.brailleauthority.org/music/Music_Braille_Code_2015.pdf
@@ -166,10 +177,11 @@ class Braille
 {
 public:
 	Braille(Score* s, bool showMeasureNumbers = true);
-    bool write(QIODevice& device);
+	bool write(QIODevice& device, braille::BrailleBarAlignment alignment = braille::BrailleBarAlignment::BarOverBar);
     bool convertMeasure(Measure* m, BrailleEngravingItemList* beis);
     bool convertMeasures(const std::vector<Measure*>& measures, BrailleEngravingItemList* beis);
-    bool convertMeasuresSectionBySection(const std::vector<Measure*>& measures, BrailleEngravingItemList* beis);
+	static std::vector<BrailleSection> sections(Score* score, braille::BrailleBarsToShow grouping);
+	bool convertSections(const std::vector<BrailleSection>& sections, BrailleEngravingItemList* beis);
     bool convertItem(EngravingItem* el, BrailleEngravingItemList* beis);
 
 private:
@@ -180,7 +192,10 @@ private:
 	bool m_showMeasureNumbers = true;
 	int m_measureNumberWidth = 0;
 
+	int measureNumberValue(Measure* measure) const;
 	QString measureNumberBraille(Measure* measure) const;
+	void appendSectionHeading(const BrailleSection& section, BrailleEngravingItemList* out);
+	bool writeSections(QIODevice& device);
 	void setMeasureNumberWidth(const std::vector<Measure*>& measures);
 	void appendMeasureNumber(BrailleEngravingItemList* out, Measure* measure, int staff);
 

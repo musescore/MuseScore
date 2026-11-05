@@ -214,7 +214,24 @@ void NotationBraille::doBraille(bool force)
                     } else {
                         current_group = currentMeasureGroup(m, barsToShow);
                         if (brailleConfiguration()->barAlignment() == BrailleBarAlignment::SectionBySection) {
-                            lb.convertMeasuresSectionBySection(current_group, brailleEngravingItemList());
+							auto allSections = Braille::sections(score(), barsToShow);
+							std::vector<BrailleSection> displayed;
+							Measure* display = m->coveringMMRestOrThis();
+							Measure* first = display->isMMRest() ? display->mmRestFirst() : m;
+							for (const auto& section : allSections) {
+								Measure* sectionFirst = section.measures.front();
+								bool sameGroup = barsToShow == BrailleBarsToShow::System
+									? sectionFirst->coveringMMRestOrThis()->system() == display->system()
+									: sectionFirst->measureIndex() / int(barsToShow) == first->measureIndex() / int(barsToShow);
+								if (sameGroup) {
+									displayed.push_back(section);
+								}
+							}
+							current_group.clear();
+							for (const auto& section : displayed) {
+								current_group.insert(current_group.end(), section.measures.begin(), section.measures.end());
+							}
+							lb.convertSections(displayed, brailleEngravingItemList());
                         } else {
                             lb.convertMeasures(current_group, brailleEngravingItemList());
                         }
@@ -294,6 +311,10 @@ void NotationBraille::jumpToAdjacentGroup(bool forward)
     std::vector<Measure*> group = (barsToShow == BrailleBarsToShow::One)
                                    ? std::vector<Measure*> { m }
                                    : currentMeasureGroup(m, barsToShow);
+	if (barsToShow != BrailleBarsToShow::One
+		&& brailleConfiguration()->barAlignment() == BrailleBarAlignment::SectionBySection && !current_group.empty()) {
+		group = current_group;
+	}
     if (group.empty()) {
         return;
     }
@@ -308,11 +329,21 @@ void NotationBraille::jumpToAdjacentGroup(bool forward)
     }
 
     Measure* seed = toMeasure(mb);
+	if (brailleConfiguration()->barAlignment() == BrailleBarAlignment::SectionBySection) {
+		Measure* display = seed->coveringMMRestOrThis();
+		if (display->isMMRest()) {
+			seed = display->mmRestFirst();
+		}
+	}
     std::vector<Measure*> targetGroup = (barsToShow == BrailleBarsToShow::One)
                                          ? std::vector<Measure*> { seed }
                                          : currentMeasureGroup(seed, barsToShow);
     Measure* target = targetGroup.empty() ? seed : targetGroup.front();
 
+	if (barsToShow != BrailleBarsToShow::One
+		&& brailleConfiguration()->barAlignment() == BrailleBarAlignment::SectionBySection) {
+		target = seed;
+	}
     track_idx_t track = currentEngravingItem() ? currentEngravingItem()->track() : 0;
     ChordRest* cr = target->firstChordRest(track);
     if (cr) {
