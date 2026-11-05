@@ -90,9 +90,9 @@ void NotationBraille::init()
         doBraille(true);
     });
 
-	brailleConfiguration()->showMeasureNumbersChanged().onNotify(this, [this]() {
-		doBraille(true);
-	});
+    brailleConfiguration()->showMeasureNumbersChanged().onNotify(this, [this]() {
+        doBraille(true);
+    });
 
     brailleConfiguration()->barAlignmentChanged().onNotify(this, [this]() {
         current_group.clear();
@@ -100,13 +100,25 @@ void NotationBraille::init()
     });
 
     globalContext()->currentNotationChanged().onNotify(this, [this]() {
+        // The previous score's elements are gone: drop all cached pointers and
+        // the item list first, so routing cannot reach freed measures/items.
+        brailleEngravingItemList()->clear();
+        current_measure = nullptr;
+        current_engraving_item = nullptr;
+        current_bei = nullptr;
+        current_group.clear();
         if (notation()) {
             notation()->interaction()->selectionChanged().onNotify(this, [this]() {
                 doBraille();
             }, Mode::SetReplace);
 
             notation()->notationChanged().onReceive(this, [this](const muse::RectF&) {
+                // The item list is still stale at this point. Suppress routing while the
+                // highlight is reset programmatically, otherwise cell 0 would be routed
+                // against the old list and spuriously select/play an item from it.
+                m_updatingBraille = true;
                 setCurrentItemPosition(0, 0);
+                m_updatingBraille = false;
                 doBraille(true);
             }, Mode::SetReplace);
 
@@ -151,12 +163,12 @@ void NotationBraille::updateTableForLyricsFromPreferences()
 
 void NotationBraille::doBraille(bool force)
 {
-	if (m_updatingBraille || !notation()) {
-		return;
-	}
-	// Text updates can synchronously move the editor cursor to cell zero.
-	// Those programmatic movements must not route to a measure or note.
-	m_updatingBraille = true;
+    if (m_updatingBraille || !notation()) {
+        return;
+    }
+    // Text updates can synchronously move the editor cursor to cell zero.
+    // Those programmatic movements must not route to a measure or note.
+    m_updatingBraille = true;
     if (brailleConfiguration()->braillePanelEnabled()) {
         EngravingItem* e = nullptr;
         Measure* m = nullptr;
@@ -181,6 +193,14 @@ void NotationBraille::doBraille(bool force)
         } else if (selection()->isList()) {
             e = selection()->elements().front();
             m = e->findMeasure();
+        }
+        if (!e) {
+            // No selection: drop cached pointers into the score so later routing
+            // (cursor moves, PageUp/PageDown) cannot dereference freed items.
+            current_measure = nullptr;
+            current_engraving_item = nullptr;
+            current_bei = nullptr;
+            current_group.clear();
         }
         if (e) {
             setCurrentEngravingItem(e, false);
@@ -214,24 +234,24 @@ void NotationBraille::doBraille(bool force)
                     } else {
                         current_group = currentMeasureGroup(m, barsToShow);
                         if (brailleConfiguration()->barAlignment() == BrailleBarAlignment::SectionBySection) {
-							auto allSections = Braille::sections(score(), barsToShow);
-							std::vector<BrailleSection> displayed;
-							Measure* display = m->coveringMMRestOrThis();
-							Measure* first = display->isMMRest() ? display->mmRestFirst() : m;
-							for (const auto& section : allSections) {
-								Measure* sectionFirst = section.measures.front();
-								bool sameGroup = barsToShow == BrailleBarsToShow::System
-									? sectionFirst->coveringMMRestOrThis()->system() == display->system()
-									: sectionFirst->measureIndex() / int(barsToShow) == first->measureIndex() / int(barsToShow);
-								if (sameGroup) {
-									displayed.push_back(section);
-								}
-							}
-							current_group.clear();
-							for (const auto& section : displayed) {
-								current_group.insert(current_group.end(), section.measures.begin(), section.measures.end());
-							}
-							lb.convertSections(displayed, brailleEngravingItemList());
+                            auto allSections = Braille::sections(score(), barsToShow);
+                            std::vector<BrailleSection> displayed;
+                            Measure* display = m->coveringMMRestOrThis();
+                            Measure* first = display->isMMRest() ? display->mmRestFirst() : m;
+                            for (const auto& section : allSections) {
+                                Measure* sectionFirst = section.measures.front();
+                                bool sameGroup = barsToShow == BrailleBarsToShow::System
+                                    ? display->system() && sectionFirst->coveringMMRestOrThis()->system() == display->system()
+                                    : sectionFirst->measureIndex() / int(barsToShow) == first->measureIndex() / int(barsToShow);
+                                if (sameGroup) {
+                                    displayed.push_back(section);
+                                }
+                            }
+                            current_group.clear();
+                            for (const auto& section : displayed) {
+                                current_group.insert(current_group.end(), section.measures.begin(), section.measures.end());
+                            }
+                            lb.convertSections(displayed, brailleEngravingItemList());
                         } else {
                             lb.convertMeasures(current_group, brailleEngravingItemList());
                         }
@@ -246,7 +266,7 @@ void NotationBraille::doBraille(bool force)
             }
         }
     }
-	m_updatingBraille = false;
+    m_updatingBraille = false;
 }
 
 std::vector<Measure*> NotationBraille::currentMeasureGroup(Measure* m, BrailleBarsToShow barsToShow) const
@@ -311,10 +331,10 @@ void NotationBraille::jumpToAdjacentGroup(bool forward)
     std::vector<Measure*> group = (barsToShow == BrailleBarsToShow::One)
                                    ? std::vector<Measure*> { m }
                                    : currentMeasureGroup(m, barsToShow);
-	if (barsToShow != BrailleBarsToShow::One
-		&& brailleConfiguration()->barAlignment() == BrailleBarAlignment::SectionBySection && !current_group.empty()) {
-		group = current_group;
-	}
+    if (barsToShow != BrailleBarsToShow::One
+        && brailleConfiguration()->barAlignment() == BrailleBarAlignment::SectionBySection && !current_group.empty()) {
+        group = current_group;
+    }
     if (group.empty()) {
         return;
     }
@@ -329,21 +349,21 @@ void NotationBraille::jumpToAdjacentGroup(bool forward)
     }
 
     Measure* seed = toMeasure(mb);
-	if (brailleConfiguration()->barAlignment() == BrailleBarAlignment::SectionBySection) {
-		Measure* display = seed->coveringMMRestOrThis();
-		if (display->isMMRest()) {
-			seed = display->mmRestFirst();
-		}
-	}
+    if (brailleConfiguration()->barAlignment() == BrailleBarAlignment::SectionBySection) {
+        Measure* display = seed->coveringMMRestOrThis();
+        if (display->isMMRest()) {
+            seed = display->mmRestFirst();
+        }
+    }
     std::vector<Measure*> targetGroup = (barsToShow == BrailleBarsToShow::One)
                                          ? std::vector<Measure*> { seed }
                                          : currentMeasureGroup(seed, barsToShow);
     Measure* target = targetGroup.empty() ? seed : targetGroup.front();
 
-	if (barsToShow != BrailleBarsToShow::One
-		&& brailleConfiguration()->barAlignment() == BrailleBarAlignment::SectionBySection) {
-		target = seed;
-	}
+    if (barsToShow != BrailleBarsToShow::One
+        && brailleConfiguration()->barAlignment() == BrailleBarAlignment::SectionBySection) {
+        target = seed;
+    }
     track_idx_t track = currentEngravingItem() ? currentEngravingItem()->track() : 0;
     ChordRest* cr = target->firstChordRest(track);
     if (cr) {
@@ -456,20 +476,20 @@ void NotationBraille::setCursorPosition(const int pos)
         return;
     }
 
-    if (pos < 0) {
+    if (pos < 0 || m_cursorPosition.val == pos) {
         return;
     }
 
     m_cursorPosition.set(pos);
 
     current_bei = brailleEngravingItemList()->getItem(pos);
-	if (current_bei && current_bei->type() == BEIType::MeasureNumber && current_bei->el()) {
-		// Routing a number selects the original measure without playing it.
-		Measure* measure = toMeasure(current_bei->el());
-		setCurrentEngravingItem(measure, false);
-		interaction()->select({ measure });
-		return;
-	}
+    if (current_bei && current_bei->type() == BEIType::MeasureNumber && current_bei->el()) {
+        // Routing a number selects the original measure without playing it.
+        Measure* measure = toMeasure(current_bei->el());
+        setCurrentEngravingItem(measure, false);
+        interaction()->select({ measure });
+        return;
+    }
     if (current_bei != NULL && current_bei->el() != NULL
         && (current_bei->type() == BEIType::EngravingItem
             || current_bei->type() == BEIType::LyricItem)) {

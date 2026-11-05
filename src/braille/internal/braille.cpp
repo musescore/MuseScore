@@ -483,6 +483,13 @@ void BrailleEngravingItemList::insert(int pos, BrailleEngravingItem bei)
         return;
     }
 
+    // Callers pass MAX_LIVE_BRAILLE_LENGTH as an "append" sentinel; clamp it so
+    // a list longer than the sentinel still takes the insert-back branch
+    // instead of the middle branch (which rebuilds the string incorrectly).
+    if (pos > m_braille_str.length()) {
+        pos = m_braille_str.length();
+    }
+
     if (pos == 0) { // insert front
         QString buff = bei.braille();
         int len = bei.braille().length();
@@ -800,7 +807,7 @@ QString TextToUEBBraille::braille(const QString& text)
 }
 
 Braille::Braille(Score* s, bool showMeasureNumbers)
-	: m_showMeasureNumbers(showMeasureNumbers)
+    : m_showMeasureNumbers(showMeasureNumbers)
 {
     m_score = s;
     for (size_t i = 0; i < m_score->staves().size(); ++i) {
@@ -814,54 +821,54 @@ Braille::Braille(Score* s, bool showMeasureNumbers)
 // layouts retain their existing structure rather than implementing chapter 40.
 int Braille::measureNumberValue(Measure* measure) const
 {
-	int number = measure->measureNumber() + 1;
-	if (number == 1 && measure->isAnacrusis()
-		&& (measure == m_score->firstMeasure()
-			|| (measure->isFirstInSection() && measure->prevMeasure()
-				&& measure->prevMeasure()->sectionBreakElement()
-				&& measure->prevMeasure()->sectionBreakElement()->startWithMeasureOne()))) {
-		number = 0;
-	}
-	return number;
+    int number = measure->measureNumber() + 1;
+    if (number == 1 && measure->isAnacrusis()
+        && (measure == m_score->firstMeasure()
+            || (measure->isFirstInSection() && measure->prevMeasure()
+                && measure->prevMeasure()->sectionBreakElement()
+                && measure->prevMeasure()->sectionBreakElement()->startWithMeasureOne()))) {
+        number = 0;
+    }
+    return number;
 }
 
 QString Braille::measureNumberBraille(Measure* measure) const
 {
-	QString result = TextToUEBBraille().braille(QString::number(measureNumberValue(measure)));
-	if (m_score->nstaves() > 1) {
-		result.remove('#');
-	}
-	return result;
+    QString result = TextToUEBBraille().braille(QString::number(measureNumberValue(measure)));
+    if (m_score->nstaves() > 1) {
+        result.remove('#');
+    }
+    return result;
 }
 
 void Braille::setMeasureNumberWidth(const std::vector<Measure*>& measures)
 {
-	m_measureNumberWidth = 0;
-	if (m_showMeasureNumbers) {
-		for (Measure* measure : measures) {
-			m_measureNumberWidth = std::max(m_measureNumberWidth, int(measureNumberBraille(measure).size()));
-		}
-	}
+    m_measureNumberWidth = 0;
+    if (m_showMeasureNumbers) {
+        for (Measure* measure : measures) {
+            m_measureNumberWidth = std::max(m_measureNumberWidth, int(measureNumberBraille(measure).size()));
+        }
+    }
 }
 
 void Braille::appendMeasureNumber(BrailleEngravingItemList* out, Measure* measure, int staff)
 {
-	if (!m_showMeasureNumbers) {
-		return;
-	}
-	auto appendSpaces = [out](int count) {
-		out->insert(MAX_LIVE_BRAILLE_LENGTH,
-			BrailleEngravingItem(BEIType::Undefined, nullptr, QString(count, QChar(' '))));
-	};
-	if (staff == 0) {
-		QString number = measureNumberBraille(measure);
-		appendSpaces(m_measureNumberWidth - int(number.size()));
-		QString unicode = QString::fromStdString(braille_long_translate(table_ascii_to_unicode.c_str(), number.toStdString()));
-		out->insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(BEIType::MeasureNumber, measure, unicode));
-		appendSpaces(1);
-	} else {
-		appendSpaces(m_measureNumberWidth + 1);
-	}
+    if (!m_showMeasureNumbers) {
+        return;
+    }
+    auto appendSpaces = [out](int count) {
+        out->insert(MAX_LIVE_BRAILLE_LENGTH,
+            BrailleEngravingItem(BEIType::Undefined, nullptr, QString(count, QChar(' '))));
+    };
+    if (staff == 0) {
+        QString number = measureNumberBraille(measure);
+        appendSpaces(m_measureNumberWidth - int(number.size()));
+        QString unicode = QString::fromStdString(braille_long_translate(table_ascii_to_unicode.c_str(), number.toStdString()));
+        out->insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(BEIType::MeasureNumber, measure, unicode));
+        appendSpaces(1);
+    } else {
+        appendSpaces(m_measureNumberWidth + 1);
+    }
 }
 
 // Alignment gaps of this many cells or more are filled with dot-3 "tracker"
@@ -874,21 +881,21 @@ static QString brailleAlignmentFiller(int gap);
 
 bool Braille::write(QIODevice& device, braille::BrailleBarAlignment alignment)
 {
-	if (alignment == braille::BrailleBarAlignment::SectionBySection) {
-		return writeSections(device);
-	}
+    if (alignment == braille::BrailleBarAlignment::SectionBySection) {
+        return writeSections(device);
+    }
     credits(device);
     instruments(device);
     size_t nrStaves = m_score->staves().size();
     std::vector<QString> measureBraille(nrStaves);
     std::vector<QString> line(nrStaves + 1);
     std::vector<QString> lyrics(nrStaves + 1);
-	std::vector<Measure*> measures;
-	for (Measure* measure = m_score->firstMeasure(); measure; measure = measure->nextMeasure()) {
-		measures.push_back(measure);
-	}
-	setMeasureNumberWidth(measures);
-	bool lineHasMeasures = false;
+    std::vector<Measure*> measures;
+    for (Measure* measure = m_score->firstMeasure(); measure; measure = measure->nextMeasure()) {
+        measures.push_back(measure);
+    }
+    setMeasureNumberWidth(measures);
+    bool lineHasMeasures = false;
     int currentLineLength = 0;
     int currentMeasureMaxLength = 0;
     bool measureAboveMax = false;
@@ -902,7 +909,7 @@ bool Braille::write(QIODevice& device, braille::BrailleBarAlignment alignment)
         // if we are at the beginning of the line
         // we write the measure number
         if (currentLineLength == 0 && m_showMeasureNumbers) {
-			QString measureNumber = measureNumberBraille(m).rightJustified(m_measureNumberWidth, QChar(' ')) + " ";
+            QString measureNumber = measureNumberBraille(m).rightJustified(m_measureNumberWidth, QChar(' ')) + " ";
             int measureNumberLen = measureNumber.size();
             line[0] += measureNumber;
             for (size_t i = 1; i < nrStaves; i++) {
@@ -937,7 +944,7 @@ bool Braille::write(QIODevice& device, braille::BrailleBarAlignment alignment)
             }
             out.flush();
             currentLineLength = 0;
-			lineHasMeasures = false;
+            lineHasMeasures = false;
             // We need to re-render the current measure
             // as it will be on a new line.
             mb = mb->prev();
@@ -947,8 +954,8 @@ bool Braille::write(QIODevice& device, braille::BrailleBarAlignment alignment)
             continue;
         }
 
-		lineHasMeasures = true;
-		measureAboveMax = currentLineLength + currentMeasureMaxLength > MAX_CHARS_PER_LINE;
+        lineHasMeasures = true;
+        measureAboveMax = currentLineLength + currentMeasureMaxLength > MAX_CHARS_PER_LINE;
         currentLineLength += currentMeasureMaxLength;
         for (size_t i = 0; i < nrStaves; ++i) {
             line[i] += measureBraille[i] + brailleAlignmentFiller(currentMeasureMaxLength - measureBraille[i].size());
@@ -965,7 +972,7 @@ bool Braille::write(QIODevice& device, braille::BrailleBarAlignment alignment)
                 line[i] = lyrics[i] = QString();
             }
             currentLineLength = 0;
-			lineHasMeasures = false;
+            lineHasMeasures = false;
             // 3.2.1. Page 53. Music Braille Code 2015.
             // The octave is always marked for the first note of a braille line
             resetOctaves();
@@ -993,9 +1000,11 @@ static QString brailleAlignmentFiller(int gap)
     if (gap <= 0) {
         return QString();
     }
-    QChar fill = (gap >= TRACKER_DOT_MIN_GAP)
-                 ? QString::fromStdString(getBraillePattern("3")).at(0)
-                 : QChar(' ');
+    // This filler is only used by write(), whose output is ASCII BRF. Per
+    // tables/ascii-us-patterns.cti ("sign \x0027 3") the dot-3 cell is the single
+    // byte 0x27; getBraillePattern() would return the unicode cell U+2804 and
+    // corrupt the ASCII export with 3-byte UTF-8 sequences.
+    QChar fill = (gap >= TRACKER_DOT_MIN_GAP) ? QChar(0x27) : QChar(' ');
     return QString(gap, fill);
 }
 
@@ -1012,7 +1021,7 @@ void Braille::brailleMeasureStaff(Measure* measure, int staffCount, BrailleEngra
 
 void Braille::convertMeasureInto(Measure* measure, BrailleEngravingItemList* beis)
 {
-	Measure* originalMeasure = measure;
+    Measure* originalMeasure = measure;
     int nrStaves = static_cast<int>(m_score->staves().size());
 
     if (measure->hasMMRest() && m_score->style().styleB(Sid::createMultiMeasureRests)) {
@@ -1021,7 +1030,7 @@ void Braille::convertMeasureInto(Measure* measure, BrailleEngravingItemList* bei
 
     for (int i = 0; i < nrStaves; ++i) {
         BrailleEngravingItemList staffContent;
-		appendMeasureNumber(&staffContent, originalMeasure, i);
+        appendMeasureNumber(&staffContent, originalMeasure, i);
         brailleMeasureStaff(measure, i, &staffContent);
         beis->join(&staffContent, true, false);
     }
@@ -1029,7 +1038,7 @@ void Braille::convertMeasureInto(Measure* measure, BrailleEngravingItemList* bei
 
 bool Braille::convertMeasure(Measure* measure, BrailleEngravingItemList* beis)
 {
-	setMeasureNumberWidth({ measure });
+    setMeasureNumberWidth({ measure });
     convertMeasureInto(measure, beis);
     return true;
 }
@@ -1048,8 +1057,19 @@ bool Braille::convertMeasures(const std::vector<Measure*>& measures, BrailleEngr
     // between printed lines rather than between every measure.
     resetOctaves();
 
-	setMeasureNumberWidth(measures);
+    setMeasureNumberWidth(measures);
+    Measure* previousDisplay = nullptr;
     for (Measure* measure : measures) {
+        // Render a multi-measure rest only once: convertMeasureInto maps every
+        // measure covered by the same mmRest to that mmRest, so without this
+        // dedup the rest block (and its number) would repeat once per covered
+        // measure. convertSections() has the same dedup via previousDisplay.
+        Measure* display = (measure->hasMMRest() && m_score->style().styleB(Sid::createMultiMeasureRests))
+            ? measure->mmRest() : measure;
+        if (display == previousDisplay) {
+            continue;
+        }
+        previousDisplay = display;
         convertMeasureInto(measure, beis);
     }
 
@@ -1060,281 +1080,281 @@ bool Braille::convertMeasures(const std::vector<Measure*>& measures, BrailleEngr
 // therefore do not depend on the direction in which the reader navigates.
 std::vector<BrailleSection> Braille::sections(Score* score, braille::BrailleBarsToShow grouping)
 {
-	std::vector<BrailleSection> result;
-	System* previousSystem = nullptr;
-	Page* previousPage = nullptr;
-	int previousBucket = -1;
-	Measure* previousLast = nullptr;
-	const bool printLayout = score->isLayoutMode(LayoutMode::PAGE);
-	const int count = static_cast<int>(grouping);
-	for (Measure* original = score->firstMeasure(); original;) {
-		Measure* display = original->coveringMMRestOrThis();
-		Measure* first = display->isMMRest() ? display->mmRestFirst() : original;
-		Measure* last = display->isMMRest() ? display->mmRestLast() : original;
-		System* system = display->system();
-		Page* page = printLayout && system ? system->page() : nullptr;
-		const int bucket = count > 0 ? first->measureIndex() / count : 0;
-		const bool boundary = result.empty()
-			|| (count > 0 ? bucket != previousBucket : system != previousSystem)
-			|| page != previousPage || (previousLast && previousLast->sectionBreak())
-			|| (first->isFirstInSection() && previousLast);
-		if (boundary) {
-			result.push_back({ int(result.size()) + 1, {}, 0, 0, 0 });
-		}
-		BrailleSection& section = result.back();
-		int systemNumber = 0;
-		if (page) {
-			for (System* candidate : page->systems()) {
-				if (candidate->firstMeasure()) {
-					++systemNumber;
-				}
-				if (candidate == system) {
-					break;
-				}
-			}
-			section.page = page->getDisplayPageNumber();
-			if (!section.firstSystem) {
-				section.firstSystem = systemNumber;
-			}
-			section.lastSystem = systemNumber;
-		}
-		for (Measure* measure = first; measure; measure = measure->nextMeasure()) {
-			section.measures.push_back(measure);
-			if (measure == last) {
-				break;
-			}
-		}
-		previousBucket = bucket;
-		previousSystem = system;
-		previousPage = page;
-		previousLast = last;
-		original = last->nextMeasure();
-	}
-	return result;
+    std::vector<BrailleSection> result;
+    System* previousSystem = nullptr;
+    Page* previousPage = nullptr;
+    int previousBucket = -1;
+    Measure* previousLast = nullptr;
+    const bool printLayout = score->isLayoutMode(LayoutMode::PAGE);
+    const int count = static_cast<int>(grouping);
+    for (Measure* original = score->firstMeasure(); original;) {
+        Measure* display = original->coveringMMRestOrThis();
+        Measure* first = display->isMMRest() ? display->mmRestFirst() : original;
+        Measure* last = display->isMMRest() ? display->mmRestLast() : original;
+        System* system = display->system();
+        Page* page = printLayout && system ? system->page() : nullptr;
+        const int bucket = count > 0 ? first->measureIndex() / count : 0;
+        const bool boundary = result.empty()
+            || (count > 0 ? bucket != previousBucket : system != previousSystem)
+            || page != previousPage || (previousLast && previousLast->sectionBreak())
+            || (first->isFirstInSection() && previousLast);
+        if (boundary) {
+            result.push_back({ int(result.size()) + 1, {}, 0, 0, 0 });
+        }
+        BrailleSection& section = result.back();
+        int systemNumber = 0;
+        if (page) {
+            for (System* candidate : page->systems()) {
+                if (candidate->firstMeasure()) {
+                    ++systemNumber;
+                }
+                if (candidate == system) {
+                    break;
+                }
+            }
+            section.page = page->getDisplayPageNumber();
+            if (!section.firstSystem) {
+                section.firstSystem = systemNumber;
+            }
+            section.lastSystem = systemNumber;
+        }
+        for (Measure* measure = first; measure; measure = measure->nextMeasure()) {
+            section.measures.push_back(measure);
+            if (measure == last) {
+                break;
+            }
+        }
+        previousBucket = bucket;
+        previousSystem = system;
+        previousPage = page;
+        previousLast = last;
+        original = last->nextMeasure();
+    }
+    return result;
 }
 
 static QString sectionNumber(int number, bool lower, bool indicator)
 {
-	QString result = indicator ? "#" : "";
-	for (QChar digit : QString::number(number)) {
-		if (digit.isDigit()) {
-			// BRF cells for upper/lower decimal digits, zero first.
-			result += QString(lower ? ")123456789" : "jabcdefghi").at(digit.digitValue());
-		} else {
-			result += digit;
-		}
-	}
-	return result;
+    QString result = indicator ? "#" : "";
+    for (QChar digit : QString::number(number)) {
+        if (digit.isDigit()) {
+            // BRF cells for upper/lower decimal digits, zero first.
+            result += QString(lower ? ")123456789" : "jabcdefghi").at(digit.digitValue());
+        } else {
+            result += digit;
+        }
+    }
+    return result;
 }
 
 static QString unicodeBraille(const QString& ascii)
 {
-	return QString::fromStdString(braille_long_translate(table_ascii_to_unicode.c_str(), ascii.toStdString()));
+    return QString::fromStdString(braille_long_translate(table_ascii_to_unicode.c_str(), ascii.toStdString()));
 }
 
 static void appendPlain(BrailleEngravingItemList* out, const QString& text)
 {
-	out->insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(BEIType::Undefined, nullptr, text));
+    out->insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(BEIType::Undefined, nullptr, text));
 }
 
 void Braille::appendSectionHeading(const BrailleSection& section, BrailleEngravingItemList* out)
 {
-	if (!m_showMeasureNumbers || section.measures.empty()) {
-		return;
-	}
-	using Token = std::pair<QString, Measure*>;
-	using Field = std::vector<Token>;
-	Measure* first = section.measures.front();
-	Measure* last = section.measures.back();
-	auto boundaryNumber = [this](Measure* measure, bool indicator) {
-		int value = measureNumberValue(measure);
-		QString number = sectionNumber(value, true, indicator);
-		// The opening pickup is represented by zero without a partial suffix
-		// (MBC 40.1.1, example 40.1.1-3).
-		if (value != 0 && measure->ticks() < measure->timesig()) {
-			number += "'";
-		}
-		return number;
-	};
-	std::vector<Field> fields {
-		{ { sectionNumber(section.number, false, true), nullptr } },
-		{ { boundaryNumber(first, true), first } }
-	};
-	if (first != last) {
-		fields[1].push_back({ "-", nullptr });
-		fields[1].push_back({ boundaryNumber(last, false), last });
-	}
-	if (section.firstSystem > 0) {
-		QString reference = "\"3" + sectionNumber(section.page, false, true)
-			+ "'" + sectionNumber(section.firstSystem, false, false);
-		if (section.lastSystem != section.firstSystem) {
-			reference += "-" + sectionNumber(section.lastSystem, false, false);
-		}
-		fields.push_back({ { reference, nullptr } });
-	}
-	// Wrap only between fields. Center each resulting heading line.
-	std::vector<Token> tokens;
-	int length = 0;
-	auto flush = [&]() {
-		if (tokens.empty()) {
-			return;
-		}
-		BrailleEngravingItemList heading;
-		appendPlain(&heading, QString(std::max(0, (MAX_CHARS_PER_LINE - length) / 2), QChar(' ')));
-		for (const auto& token : tokens) {
-			heading.insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(
-				token.second ? BEIType::MeasureNumber : BEIType::Undefined, token.second, unicodeBraille(token.first)));
-		}
-		out->join(&heading, true, false);
-		tokens.clear();
-		length = 0;
-	};
-	for (const auto& field : fields) {
-		int fieldLength = 0;
-		for (const auto& token : field) {
-			fieldLength += int(token.first.size());
-		}
-		if (length && length + 1 + fieldLength > MAX_CHARS_PER_LINE) {
-			flush();
-		}
-		if (length) {
-			tokens.push_back({ " ", nullptr });
-			++length;
-		}
-		tokens.insert(tokens.end(), field.begin(), field.end());
-		length += fieldLength;
-	}
-	flush();
+    if (!m_showMeasureNumbers || section.measures.empty()) {
+        return;
+    }
+    using Token = std::pair<QString, Measure*>;
+    using Field = std::vector<Token>;
+    Measure* first = section.measures.front();
+    Measure* last = section.measures.back();
+    auto boundaryNumber = [this](Measure* measure, bool indicator) {
+        int value = measureNumberValue(measure);
+        QString number = sectionNumber(value, true, indicator);
+        // The opening pickup is represented by zero without a partial suffix
+        // (MBC 40.1.1, example 40.1.1-3).
+        if (value != 0 && measure->ticks() < measure->timesig()) {
+            number += "'";
+        }
+        return number;
+    };
+    std::vector<Field> fields {
+        { { sectionNumber(section.number, false, true), nullptr } },
+        { { boundaryNumber(first, true), first } }
+    };
+    if (first != last) {
+        fields[1].push_back({ "-", nullptr });
+        fields[1].push_back({ boundaryNumber(last, false), last });
+    }
+    if (section.firstSystem > 0) {
+        QString reference = "\"3" + sectionNumber(section.page, false, true)
+            + "'" + sectionNumber(section.firstSystem, false, false);
+        if (section.lastSystem != section.firstSystem) {
+            reference += "-" + sectionNumber(section.lastSystem, false, false);
+        }
+        fields.push_back({ { reference, nullptr } });
+    }
+    // Wrap only between fields. Center each resulting heading line.
+    std::vector<Token> tokens;
+    int length = 0;
+    auto flush = [&]() {
+        if (tokens.empty()) {
+            return;
+        }
+        BrailleEngravingItemList heading;
+        appendPlain(&heading, QString(std::max(0, (MAX_CHARS_PER_LINE - length) / 2), QChar(' ')));
+        for (const auto& token : tokens) {
+            heading.insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(
+                token.second ? BEIType::MeasureNumber : BEIType::Undefined, token.second, unicodeBraille(token.first)));
+        }
+        out->join(&heading, true, false);
+        tokens.clear();
+        length = 0;
+    };
+    for (const auto& field : fields) {
+        int fieldLength = 0;
+        for (const auto& token : field) {
+            fieldLength += int(token.first.size());
+        }
+        if (length && length + 1 + fieldLength > MAX_CHARS_PER_LINE) {
+            flush();
+        }
+        if (length) {
+            tokens.push_back({ " ", nullptr });
+            ++length;
+        }
+        tokens.insert(tokens.end(), field.begin(), field.end());
+        length += fieldLength;
+    }
+    flush();
 }
 
 bool Braille::convertSections(const std::vector<BrailleSection>& sections, BrailleEngravingItemList* out)
 {
-	if (sections.empty()) {
-		return false;
-	}
-	for (const BrailleSection& section : sections) {
-		if (section.measures.empty()) {
-			continue;
-		}
-		appendSectionHeading(section, out);
-		resetOctaves();
-		for (int staff = 0; staff < int(m_score->nstaves()); ++staff) {
-			BrailleEngravingItemList line;
-			std::vector<BrailleEngravingItemList> lyrics(MAX_LYRICS_NUM);
-			bool continuation = false;
-			bool hasMusic = false;
-			auto flush = [&]() {
-				if (!hasMusic) {
-					return;
-				}
-				out->join(&line, true, false);
-				line.clear();
-				for (auto& verse : lyrics) {
-					if (!verse.isEmpty()) {
-						BrailleEngravingItemList lyricLine;
-						lyricLine.insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(BEIType::LineIndicator, nullptr,
-							QString::fromStdString(translate2Braille(Braille_LyricLineIndicator.code))));
-						int sourcePosition = 0;
-						for (auto item : *verse.items()) {
-							QString gap = verse.brailleStr().mid(sourcePosition, item.start() - sourcePosition);
-							sourcePosition = item.end() + 1;
-							if (lyricLine.brailleStr().size() + gap.size() + item.braille().size() > MAX_CHARS_PER_LINE
-								&& lyricLine.items()->size() > 1) {
-								out->join(&lyricLine, true, false);
-								lyricLine.clear();
-								appendPlain(&lyricLine, "  ");
-								gap.clear();
-							}
-							appendPlain(&lyricLine, gap);
-							lyricLine.insert(MAX_LIVE_BRAILLE_LENGTH, item);
-						}
-						out->join(&lyricLine, true, false);
-						verse.clear();
-					}
-				}
-				hasMusic = false;
-				continuation = true;
-				resetOctave(staff);
-			};
-			Measure* previousDisplay = nullptr;
-			for (Measure* original : section.measures) {
-				Measure* measure = original->coveringMMRestOrThis();
-				if (measure == previousDisplay) {
-					continue;
-				}
-				BrailleContext before = m_context;
-				BrailleEngravingItemList music;
-				brailleMeasureItems(&music, measure, staff);
-				if (hasMusic && line.brailleStr().size() + music.brailleStr().size() > MAX_CHARS_PER_LINE) {
-					m_context = before;
-					flush();
-					music.clear();
-					brailleMeasureItems(&music, measure, staff);
-				}
-				if (!hasMusic && continuation) {
-					appendPlain(&line, "  ");
-				}
-				line.join(&music, false, false);
-				hasMusic = true;
-				previousDisplay = measure;
-				for (Segment* segment = measure->first(); segment; segment = segment->next()) {
-					if (!segment->isChordRestType()) {
-						continue;
-					}
-					for (voice_idx_t voice = 0; voice < VOICES; ++voice) {
-						if (ChordRest* cr = segment->cr(staff * VOICES + voice)) {
-							for (Lyrics* lyric : cr->lyrics()) {
-								if (lyric->verse() >= 0 && lyric->verse() < MAX_LYRICS_NUM) {
-									lyrics[lyric->verse()].addLyricsItem(lyric);
-								}
-							}
-						}
-					}
-				}
-				if (line.brailleStr().size() > MAX_CHARS_PER_LINE) {
-					flush();
-				}
-			}
-			flush();
-		}
-	}
-	return true;
+    if (sections.empty()) {
+        return false;
+    }
+    for (const BrailleSection& section : sections) {
+        if (section.measures.empty()) {
+            continue;
+        }
+        appendSectionHeading(section, out);
+        resetOctaves();
+        for (int staff = 0; staff < int(m_score->nstaves()); ++staff) {
+            BrailleEngravingItemList line;
+            std::vector<BrailleEngravingItemList> lyrics(MAX_LYRICS_NUM);
+            bool continuation = false;
+            bool hasMusic = false;
+            auto flush = [&]() {
+                if (!hasMusic) {
+                    return;
+                }
+                out->join(&line, true, false);
+                line.clear();
+                for (auto& verse : lyrics) {
+                    if (!verse.isEmpty()) {
+                        BrailleEngravingItemList lyricLine;
+                        lyricLine.insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(BEIType::LineIndicator, nullptr,
+                            QString::fromStdString(translate2Braille(Braille_LyricLineIndicator.code))));
+                        int sourcePosition = 0;
+                        for (auto item : *verse.items()) {
+                            QString gap = verse.brailleStr().mid(sourcePosition, item.start() - sourcePosition);
+                            sourcePosition = item.end() + 1;
+                            if (lyricLine.brailleStr().size() + gap.size() + item.braille().size() > MAX_CHARS_PER_LINE
+                                && lyricLine.items()->size() > 1) {
+                                out->join(&lyricLine, true, false);
+                                lyricLine.clear();
+                                appendPlain(&lyricLine, "  ");
+                                gap.clear();
+                            }
+                            appendPlain(&lyricLine, gap);
+                            lyricLine.insert(MAX_LIVE_BRAILLE_LENGTH, item);
+                        }
+                        out->join(&lyricLine, true, false);
+                        verse.clear();
+                    }
+                }
+                hasMusic = false;
+                continuation = true;
+                resetOctave(staff);
+            };
+            Measure* previousDisplay = nullptr;
+            for (Measure* original : section.measures) {
+                Measure* measure = original->coveringMMRestOrThis();
+                if (measure == previousDisplay) {
+                    continue;
+                }
+                BrailleContext before = m_context;
+                BrailleEngravingItemList music;
+                brailleMeasureItems(&music, measure, staff);
+                if (hasMusic && line.brailleStr().size() + music.brailleStr().size() > MAX_CHARS_PER_LINE) {
+                    m_context = before;
+                    flush();
+                    music.clear();
+                    brailleMeasureItems(&music, measure, staff);
+                }
+                if (!hasMusic && continuation) {
+                    appendPlain(&line, "  ");
+                }
+                line.join(&music, false, false);
+                hasMusic = true;
+                previousDisplay = measure;
+                for (Segment* segment = measure->first(); segment; segment = segment->next()) {
+                    if (!segment->isChordRestType()) {
+                        continue;
+                    }
+                    for (voice_idx_t voice = 0; voice < VOICES; ++voice) {
+                        if (ChordRest* cr = segment->cr(staff * VOICES + voice)) {
+                            for (Lyrics* lyric : cr->lyrics()) {
+                                if (lyric->verse() >= 0 && lyric->verse() < MAX_LYRICS_NUM) {
+                                    lyrics[lyric->verse()].addLyricsItem(lyric);
+                                }
+                            }
+                        }
+                    }
+                }
+                if (line.brailleStr().size() > MAX_CHARS_PER_LINE) {
+                    flush();
+                }
+            }
+            flush();
+        }
+    }
+    return true;
 }
 
 bool Braille::writeSections(QIODevice& device)
 {
-	// Serialize the selected score, not its master: this preserves excerpt
-	// instrumentation/styles without linking the copy back to the open score.
-	auto buffer = muse::io::Buffer::opened(muse::io::IODevice::WriteOnly);
-	if (!rw::RWRegister::writer()->writeScore(m_score, &buffer)) {
-		return false;
-	}
-	buffer.close();
-	std::unique_ptr<MasterScore> copy(compat::ScoreAccess::createMasterScore(m_score->iocContext(), m_score->style()));
-	XmlReader xml(buffer.data());
-	if (!xml.readNextStartElement() || xml.name() != "museScore") {
-		return false;
-	}
-	auto version = xml.attribute("version").split(u'.');
-	if (version.size() < 2) {
-		return false;
-	}
-	copy->setMscVersion(version[0].toInt() * 100 + version[1].toInt());
-	copy->checkChordList();
-	if (!rw::RWRegister::reader()->readScoreFile(copy.get(), xml, nullptr)) {
-		return false;
-	}
-	copy->setLayoutMode(LayoutMode::PAGE);
-	copy->doLayout();
-	Braille converter(copy.get(), m_showMeasureNumbers);
-	converter.credits(device);
-	converter.instruments(device);
-	BrailleEngravingItemList content;
-	converter.convertSections(sections(copy.get(), braille::BrailleBarsToShow::System), &content);
-	QTextStream stream(&device);
-	stream << QString::fromStdString(braille_multi_line_translate(table_unicode_to_ascii.c_str(), content.brailleStr().toStdString()));
-	stream.flush();
-	return stream.status() == QTextStream::Ok;
+    // Serialize the selected score, not its master: this preserves excerpt
+    // instrumentation/styles without linking the copy back to the open score.
+    auto buffer = muse::io::Buffer::opened(muse::io::IODevice::WriteOnly);
+    if (!rw::RWRegister::writer()->writeScore(m_score, &buffer)) {
+        return false;
+    }
+    buffer.close();
+    std::unique_ptr<MasterScore> copy(compat::ScoreAccess::createMasterScore(m_score->iocContext(), m_score->style()));
+    XmlReader xml(buffer.data());
+    if (!xml.readNextStartElement() || xml.name() != "museScore") {
+        return false;
+    }
+    auto version = xml.attribute("version").split(u'.');
+    if (version.size() < 2) {
+        return false;
+    }
+    copy->setMscVersion(version[0].toInt() * 100 + version[1].toInt());
+    copy->checkChordList();
+    if (!rw::RWRegister::reader()->readScoreFile(copy.get(), xml, nullptr)) {
+        return false;
+    }
+    copy->setLayoutMode(LayoutMode::PAGE);
+    copy->doLayout();
+    Braille converter(copy.get(), m_showMeasureNumbers);
+    converter.credits(device);
+    converter.instruments(device);
+    BrailleEngravingItemList content;
+    converter.convertSections(sections(copy.get(), braille::BrailleBarsToShow::System), &content);
+    QTextStream stream(&device);
+    stream << QString::fromStdString(braille_multi_line_translate(table_unicode_to_ascii.c_str(), content.brailleStr().toStdString()));
+    stream.flush();
+    return stream.status() == QTextStream::Ok;
 }
 
 bool Braille::convertItem(EngravingItem* el, BrailleEngravingItemList* beis)
@@ -1854,7 +1874,9 @@ void Braille::brailleMeasureLyrics(BrailleEngravingItemList* beiz, Measure* meas
                 if (cr && !cr->lyrics().empty()) {
                     for (Lyrics* l : cr->lyrics()) {
                         int verse = l->verse();
-                        lyrics[verse].addLyricsItem(l);
+                        if (verse >= 0 && verse < MAX_LYRICS_NUM) {
+                            lyrics[verse].addLyricsItem(l);
+                        }
                     }
                 }
             }
