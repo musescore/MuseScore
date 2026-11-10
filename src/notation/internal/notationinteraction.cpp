@@ -1453,6 +1453,7 @@ bool NotationInteraction::updateDropSingle(const PointF& pos, engraving::Keyboar
     case ElementType::PEDAL:
     case ElementType::LET_RING:
     case ElementType::VIBRATO:
+    case ElementType::BOXLINE:
     case ElementType::PALM_MUTE:
     case ElementType::OTTAVA:
     case ElementType::TRILL:
@@ -1819,6 +1820,7 @@ bool NotationInteraction::doDropSingle(const PointF& pos, engraving::KeyboardMod
     case ElementType::PEDAL:
     case ElementType::LET_RING:
     case ElementType::VIBRATO:
+    case ElementType::BOXLINE:
     case ElementType::PALM_MUTE:
     case ElementType::HAIRPIN:
     case ElementType::WHAMMY_BAR:
