@@ -31,6 +31,7 @@
 #include "internal/musesoundscheckupdateservice.h"
 #include "internal/musesamplercheckstatusservice.h"
 #include "internal/musesamplercheckstatusscenario.h"
+#include "internal/musehublauncher.h"
 
 using namespace mu::musesounds;
 using namespace muse;
@@ -52,6 +53,7 @@ void MuseSoundsModule::registerExports()
     globalIoc()->registerExport<IMuseSoundsRepository>(mname, m_repository);
     globalIoc()->registerExport<IMuseSamplerCheckStatusService>(mname, new MuseSamplerCheckStatusService());
     globalIoc()->registerExport<IMuseSoundsCheckUpdateService>(mname, new MuseSoundsCheckUpdateService());
+    globalIoc()->registerExport<IMuseHubLauncher>(mname, new MuseHubLauncher());
 }
 
 void MuseSoundsModule::resolveImports()

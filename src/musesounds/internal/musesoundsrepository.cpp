@@ -176,7 +176,6 @@ SoundCatalogInfoList MuseSoundsRepository::parseSounds(const JsonDocument& sound
             soundLibrary.subtitle = productObj.value("subtitle").toString();
             soundLibrary.thumbnail = correctThumbnailSize(UriQuery(soundItemObj.value("iconImageUrl").toStdString()));
             soundLibrary.code = productObj.value("code").toString();
-            soundLibrary.uri = configuration()->soundPageUri(soundLibrary.code);
 
             catalog.soundLibraries.emplace_back(soundLibrary);
         }
