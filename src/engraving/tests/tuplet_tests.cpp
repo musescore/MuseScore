@@ -37,6 +37,7 @@
 #include "engraving/dom/stringdata.h"
 #include "engraving/dom/timesig.h"
 #include "engraving/dom/tuplet.h"
+#include "engraving/editing/editcrossstaff.h"
 #include "engraving/editing/editerror.h"
 #include "engraving/editing/editmeasurerepeat.h"
 #include "engraving/editing/edittie.h"
@@ -1783,6 +1784,66 @@ TEST_F(Engraving_TupletTests, nestedTupletsAvoidEachOther)
     ASSERT_FALSE(outer->hasBracket());
     ASSERT_TRUE(outer->number());
     expectOuterClear();
+
+    delete score;
+}
+
+// moves to the staff below the chords from index `from` up to, but not including, index `to`
+static void moveToStaffBelow(Measure* measure, size_t from, size_t to)
+{
+    Score* score = measure->score();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        for (size_t i = from; i < to; ++i) {
+            EditCrossStaff::moveDown(tx, score, chordRestAt(measure, i));
+        }
+    });
+}
+
+//-----------------------------------------
+//    nestedTupletsOuterBracketInvisible
+//     invisible nested tuplets don't give the outer tuplet a bracket
+//-----------------------------------------
+
+TEST_F(Engraving_TupletTests, nestedTupletsOuterBracketInvisible)
+{
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    // E4 F4 G4: stems up, all nine notes under one beam
+    Tuplet* outer = addNestedTriplets(score->firstMeasure(), { 64, 65, 67 });
+    ASSERT_TRUE(outer);
+    ASSERT_TRUE(outer->hasBracket());
+
+    for (DurationElement* e : outer->elements()) {
+        changeProperty(toTuplet(e), Pid::VISIBLE, false);
+    }
+    EXPECT_FALSE(outer->hasBracket());
+
+    delete score;
+}
+
+//-----------------------------------------
+//    nestedTupletsOuterBracketCrossStaff
+//     where a nested note is cross-staff, the nested tuplets
+//     don't give the outer tuplet a bracket
+//-----------------------------------------
+
+TEST_F(Engraving_TupletTests, nestedTupletsOuterBracketCrossStaff)
+{
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    addSecondStaff(score, false);
+    // D4 E4 F4: stems up, all nine notes under one beam
+    Measure* m1 = score->firstMeasure();
+    Tuplet* outer = addNestedTriplets(m1, { 62, 64, 65 });
+    ASSERT_TRUE(outer);
+
+    // the second and third nested triplets moved to the staff below, still above their notes
+    moveToStaffBelow(m1, 3, 9);
+    ASSERT_TRUE(outer->cross());
+    ASSERT_EQ(toChord(chordRestAt(m1, 0))->beam(), toChord(chordRestAt(m1, 8))->beam());
+    ASSERT_TRUE(outer->isUp());
+    ASSERT_TRUE(toTuplet(outer->elements().at(2))->isUp());
+    EXPECT_FALSE(outer->hasBracket());
 
     delete score;
 }
