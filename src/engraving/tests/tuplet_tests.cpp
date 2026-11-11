@@ -1944,6 +1944,46 @@ TEST_F(Engraving_TupletTests, nestedTupletsOuterDirectionCrossStaffBeam)
     delete score;
 }
 
+//-----------------------------------------
+//    nestedTupletsOppositeSideVoiceAfter
+//     the style still applies where another voice
+//     starts only after the outer tuplet
+//-----------------------------------------
+
+TEST_F(Engraving_TupletTests, nestedTupletsOppositeSideVoiceAfter)
+{
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    // E4 F4 G4: stems up, in the first half of the bar
+    Measure* m1 = score->firstMeasure();
+    Tuplet* outer = addNestedTriplets(m1, { 64, 65, 67 });
+    ASSERT_TRUE(outer);
+
+    // a note in voice 2 in the second half, and no voice 2 rests before it
+    Segment* afterTuplets = m1->findSegment(SegmentType::ChordRest, m1->tick() + outer->ticks());
+    ASSERT_TRUE(afterTuplets);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
+        score->undoChangeStyleVal(Sid::tupletNestedOppositeSide, true);
+        score->setNoteRest(afterTuplets, 1, NoteVal(60), Fraction(1, 4));
+    });
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
+        for (Segment* s = m1->first(SegmentType::ChordRest); s != afterTuplets; s = s->next(SegmentType::ChordRest)) {
+            if (EngravingItem* rest = s->element(1)) {
+                score->deleteItem(rest);
+            }
+        }
+    });
+    ASSERT_TRUE(m1->hasVoices(0));
+    ASSERT_FALSE(m1->hasVoices(0, outer->tick(), outer->ticks()));
+
+    EXPECT_TRUE(outer->isUp());
+    for (const DurationElement* e : outer->elements()) {
+        EXPECT_FALSE(toTuplet(e)->isUp());
+    }
+
+    delete score;
+}
+
 //! A measure of four quarters
 static Measure* measureWithQuarters(MasterScore* score)
 {
