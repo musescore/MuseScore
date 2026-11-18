@@ -201,7 +201,6 @@ void NotationActionController::init()
     registerCommand<MoveHorizontalCommand>(&Controller::moveHorizontal);
     registerCommand<MoveToStaffCommand>(&Controller::moveToStaff);
     registerCommand<ChangePitchCommand>(&Controller::changePitch);
-    registerCommand<ChangeDiatonicPitchCommand>(&Controller::changeDiatonicPitch);
     registerCommand<MoveMeasureToSystemCommand>(&Controller::moveMeasureToSystem);
     registerCommand<MoveSystemToPageCommand>(&Controller::moveSystemToPage);
 
@@ -1660,6 +1659,21 @@ muse::Ret NotationActionController::changePitch(const ChangePitchCommand& comman
     }
 
     const MoveDirection direction = static_cast<MoveDirection>(command.direction);
+
+    if (command.step == PitchStep::Diatonic) {
+        if (command.alterations == DiatonicAlterationMode::KeepAlterations) {
+            const auto transposeDirection = command.direction == VerticalDirection::Up
+                                            ? mu::engraving::TransposeDirection::UP
+                                            : mu::engraving::TransposeDirection::DOWN;
+            interaction->transposeDiatonicAlterations(transposeDirection);
+            seekSelectedElement();
+            playSelectedElement(false);
+        } else {
+            movePitchDiatonic(direction, false);
+        }
+        return muse::make_ok();
+    }
+
     const bool octave = command.step == PitchStep::Octave;
 
     INotationNoteInputPtr noteInput = interaction->noteInput();
@@ -1691,28 +1705,6 @@ muse::Ret NotationActionController::changePitch(const ChangePitchCommand& comman
     }
 
     seekAndPlaySelectedElement(false);
-    return muse::make_ok();
-}
-
-muse::Ret NotationActionController::changeDiatonicPitch(const ChangeDiatonicPitchCommand& command)
-{
-    auto interaction = currentNotationInteraction();
-    if (!interaction) {
-        return muse::make_ret(Ret::Code::InternalError);
-    }
-
-    const MoveDirection direction = static_cast<MoveDirection>(command.direction);
-    if (command.alterations == DiatonicAlterationMode::KeepAlterations) {
-        const auto transposeDirection = command.direction == VerticalDirection::Up
-                                        ? mu::engraving::TransposeDirection::UP
-                                        : mu::engraving::TransposeDirection::DOWN;
-        interaction->transposeDiatonicAlterations(transposeDirection);
-        seekSelectedElement();
-        playSelectedElement(false);
-    } else {
-        movePitchDiatonic(direction, false);
-    }
-
     return muse::make_ok();
 }
 
