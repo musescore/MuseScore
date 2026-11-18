@@ -325,7 +325,6 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<PitchDownOctaveCommand>(),
     makeCommandInfo<GotoStringAboveCommand>(),
     makeCommandInfo<GotoStringBelowCommand>(),
-    makeCommandInfo<ChangeDiatonicPitchCommand>(),
     makeCommandInfo<PitchUpDiatonicCommand>(),
     makeCommandInfo<PitchDownDiatonicCommand>(),
     makeCommandInfo<PitchUpDiatonicAlterationsCommand>(),

@@ -216,7 +216,6 @@ private:
     muse::Ret swapChordRest(const SwapChordRestCommand& command);
     muse::Ret moveHorizontal(const MoveHorizontalCommand& command);
     muse::Ret changePitch(const ChangePitchCommand& command);
-    muse::Ret changeDiatonicPitch(const ChangeDiatonicPitchCommand& command);
     muse::Ret moveToStaff(const MoveToStaffCommand& command);
     muse::Ret moveMeasureToSystem(const MoveMeasureToSystemCommand& command);
     muse::Ret moveSystemToPage(const MoveSystemToPageCommand& command);
