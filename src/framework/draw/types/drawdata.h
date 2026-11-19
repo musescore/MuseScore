@@ -23,6 +23,7 @@
 #define MUSE_DRAW_BUFFEREDDRAWTYPES_H
 
 #include <memory>
+#include <optional>
 
 #include "brush.h"
 #include "drawtypes.h"
@@ -108,6 +109,15 @@ struct DrawData
 {
     static const int CANVAS_DPI = 360;
 
+    struct Mask {
+        RectF background;
+        std::vector<RectF> rects;
+        Transform transform;
+
+        bool operator==(const Mask& o) const { return background == o.background && rects == o.rects && transform == o.transform; }
+        bool operator!=(const Mask& o) const { return !this->operator==(o); }
+    };
+
     struct State {
         Pen pen;
         Brush brush;
@@ -115,11 +125,12 @@ struct DrawData
         Transform transform;
         bool isAntialiasing = false;
         CompositionMode compositionMode = CompositionMode::SourceOver;
+        std::optional<Mask> mask;
 
         bool operator==(const State& o) const
         {
             return pen == o.pen && brush == o.brush && font == o.font && transform == o.transform
-                   && isAntialiasing == o.isAntialiasing && compositionMode == o.compositionMode;
+                   && isAntialiasing == o.isAntialiasing && compositionMode == o.compositionMode && mask == o.mask;
         }
 
         bool operator!=(const State& o) const { return !this->operator==(o); }

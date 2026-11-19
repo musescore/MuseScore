@@ -361,8 +361,8 @@ void BufferedPaintProvider::setClipRect(const RectF& rect)
 
 void BufferedPaintProvider::setMask(const RectF& background, const std::vector<RectF>& maskRects)
 {
-    UNUSED(background);
-    UNUSED(maskRects);
+    DrawData::State& state = editableState();
+    state.mask = DrawData::Mask { background, maskRects, state.transform };
 }
 
 void BufferedPaintProvider::setClipping(bool enable)

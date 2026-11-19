@@ -55,3 +55,22 @@ TEST_F(Draw_BufferedPaintProviderTests, Restore_DrawingAfterRestoreHasTheStateOf
     const DrawData::State& afterRestore = drawData->states.at(drawData->item.datas.back().state);
     EXPECT_EQ(afterRestore, beforeSave);
 }
+
+TEST_F(Draw_BufferedPaintProviderTests, SetMask_KeepsTheTransformItIsSetUnder)
+{
+    auto provider = std::make_shared<BufferedPaintProvider>();
+    Painter painter(provider, "test");
+
+    painter.translate(10.0, 20.0);
+    const Transform maskTransform = provider->transform();
+    painter.setMask(RectF(0.0, 0.0, 100.0, 40.0), { RectF(30.0, 10.0, 20.0, 20.0) });
+
+    painter.scale(0.5, 0.5);
+    painter.drawLine(LineF(0.0, 0.0, 0.0, 1.0));
+
+    const DrawDataPtr drawData = provider->drawData();
+    const DrawData::State& state = drawData->states.at(drawData->item.datas.back().state);
+    ASSERT_TRUE(state.mask);
+    EXPECT_EQ(state.mask->transform, maskTransform);
+    EXPECT_NE(state.transform, maskTransform);
+}

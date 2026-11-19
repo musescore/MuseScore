@@ -189,6 +189,20 @@ static JsonObject toObj(const DrawData::State& st)
     obj["isAntialiasing"] = st.isAntialiasing;
     obj["transform"] = toArr(st.transform);
     obj["compositionMode"] = static_cast<int>(st.compositionMode);
+
+    if (st.mask) {
+        JsonArray rects;
+        for (const RectF& rect : st.mask->rects) {
+            rects.append(toArr(rect));
+        }
+
+        JsonObject mask;
+        mask["background"] = toArr(st.mask->background);
+        mask["rects"] = rects;
+        mask["transform"] = toArr(st.mask->transform);
+        obj["mask"] = mask;
+    }
+
     return obj;
 }
 
@@ -200,6 +214,20 @@ static void fromObj(const JsonObject& obj, DrawData::State& st)
     st.isAntialiasing = obj["isAntialiasing"].toBool();
     fromArr(obj["transform"].toArray(), st.transform);
     st.compositionMode = static_cast<CompositionMode>(obj["compositionMode"].toInt());
+
+    if (obj.contains("mask")) {
+        const JsonObject maskObj = obj["mask"].toObject();
+        DrawData::Mask& mask = st.mask.emplace();
+        fromArr(maskObj["background"].toArray(), mask.background);
+
+        const JsonArray rects = maskObj["rects"].toArray();
+        mask.rects.resize(rects.size());
+        for (size_t i = 0; i < rects.size(); ++i) {
+            fromArr(rects.at(i).toArray(), mask.rects[i]);
+        }
+
+        fromArr(maskObj["transform"].toArray(), mask.transform);
+    }
 }
 
 static JsonObject toObj(const PainterPath& path)
