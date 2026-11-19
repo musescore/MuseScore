@@ -427,7 +427,7 @@ TEST(Engraving_ApiCursorTests, addSpanner)
                               ElementType::TRILL, ElementType::VIBRATO, ElementType::LET_RING, ElementType::PALM_MUTE,
                               ElementType::WHAMMY_BAR, ElementType::RASGUEADO, ElementType::HARMONIC_MARK,
                               ElementType::PICK_SCRAPE, ElementType::GRADUAL_TEMPO_CHANGE, ElementType::SLUR,
-                              ElementType::HAIRPIN, ElementType::OTTAVA, ElementType::NOTELINE }) {
+                              ElementType::HAIRPIN, ElementType::OTTAVA, ElementType::NOTELINE, ElementType::BOXLINE }) {
         SCOPED_TRACE(static_cast<int>(type));
         rewindTo(cursor, 1);
         auto* spanner = toSpanner(Factory::createItem(type, score->dummy()));

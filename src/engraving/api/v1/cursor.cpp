@@ -33,12 +33,10 @@
 #include "engraving/dom/slur.h"
 #include "engraving/dom/spanner.h"
 #include "engraving/dom/repeatlist.h"
-#include "engraving/dom/stafftext.h"
 #include "engraving/dom/tempotimeline.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/page.h"
 #include "engraving/dom/score.h"
-#include "engraving/dom/system.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/timesig.h"
 #include "engraving/dom/tuplet.h"
@@ -290,6 +288,7 @@ static bool prepareCursorSpanner(mu::engraving::Spanner* spanner, mu::engraving:
     case ElementType::RASGUEADO:
     case ElementType::HARMONIC_MARK:
     case ElementType::PICK_SCRAPE:
+    case ElementType::BOXLINE:
         break;
     default:
         return false;
