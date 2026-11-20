@@ -29,6 +29,7 @@
 #include "rcommand/icommanddispatcher.h"
 #include "musesounds/imusesamplercheckstatusservice.h"
 #include "musesounds/imusesoundsconfiguration.h"
+#include "musesounds/imusehublauncher.h"
 #include "global/iprocess.h"
 #include "global/iglobalconfiguration.h"
 #include "interactive/iinteractive.h"
@@ -47,6 +48,7 @@ public:
     muse::GlobalInject<IMuseSoundsConfiguration> configuration;
     muse::GlobalInject<IMuseSamplerCheckStatusService> service;
     muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
+    muse::GlobalInject<IMuseHubLauncher> museHubLauncher;
     muse::ContextInject<muse::IInteractive> interactive = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
 
@@ -63,7 +65,6 @@ private:
     void showNewVersionNotification();
 
     void openMuseHub(bool quit);
-    void openMuseHubWebsite(bool quit);
 
     bool m_alreadyChecked = false;
 };

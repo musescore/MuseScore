@@ -32,6 +32,7 @@
 #include "mocks/musesoundsconfigurationmock.h"
 #include "interactive/tests/mocks/interactivemock.h"
 #include "interactive/tests/mocks/platforminteractivemock.h"
+#include "mocks/musehublaunchermock.h"
 #include "global/tests/mocks/processmock.h"
 #include "global/tests/mocks/globalconfigurationmock.h"
 #include "rcommand/tests/mocks/commanddispatchermock.h"
@@ -102,6 +103,7 @@ protected:
         m_process = std::make_shared<NiceMock<ProcessMock> >();
         m_configuration = std::make_shared<NiceMock<MuseSoundsConfigurationMock> >();
         m_service = std::make_shared<NiceMock<MuseSamplerCheckStatusServiceMock> >();
+        m_museHubLauncher = std::make_shared<NiceMock<MuseHubLauncherMock> >();
         m_interactive = std::make_shared<NiceMock<InteractiveMock> >();
         m_platformInteractive = std::make_shared<NiceMock<PlatformInteractiveMock> >();
         m_commandDispatcher = std::make_shared<NiceMock<muse::rcommand::CommandDispatcherMock> >();
@@ -111,6 +113,7 @@ protected:
         m_scenario->process.set(m_process);
         m_scenario->configuration.set(m_configuration);
         m_scenario->service.set(m_service);
+        m_scenario->museHubLauncher.set(m_museHubLauncher);
         m_scenario->interactive.set(m_interactive);
         m_scenario->platformInteractive.set(m_platformInteractive);
         m_scenario->commandDispatcher.set(m_commandDispatcher);
@@ -161,6 +164,7 @@ protected:
     std::shared_ptr<ProcessMock> m_process;
     std::shared_ptr<MuseSoundsConfigurationMock> m_configuration;
     std::shared_ptr<MuseSamplerCheckStatusServiceMock> m_service;
+    std::shared_ptr<MuseHubLauncherMock> m_museHubLauncher;
     std::shared_ptr<InteractiveMock> m_interactive;
     std::shared_ptr<PlatformInteractiveMock> m_platformInteractive;
     std::shared_ptr<muse::rcommand::CommandDispatcherMock> m_commandDispatcher;
@@ -245,8 +249,7 @@ TEST_F(MuseSounds_MuseSamplerCheckStatusScenarioTest, CheckAndShowStatus_LibInit
     EXPECT_CALL(*m_process, startDetached("muse-sounds-manager", _))
     .WillOnce(Return(true));
 #else
-    ON_CALL(*m_platformInteractive, canOpenApp(_)).WillByDefault(Return(make_ok()));
-    EXPECT_CALL(*m_platformInteractive, openApp(_))
+    EXPECT_CALL(*m_museHubLauncher, open(MuseHubPage::MuseSamplerUpdate, "musesampler_update"))
     .WillOnce(Invoke([](auto&&...) {
         return resolvedPromise<Ret>(make_ok());
     }));
@@ -258,7 +261,7 @@ TEST_F(MuseSounds_MuseSamplerCheckStatusScenarioTest, CheckAndShowStatus_LibInit
     // [WHEN] Checking the status
     m_scenario->checkAndShowStatusIfNeed();
     muse::async::processMessages(); // warning
-    muse::async::processMessages(); // openApp
+    muse::async::processMessages(); // open
 }
 
 TEST_F(MuseSounds_MuseSamplerCheckStatusScenarioTest, CheckAndShowStatus_LibInitFailed_CloseClicked_DoesNotOpenUrl)
@@ -450,4 +453,42 @@ TEST_F(MuseSounds_MuseSamplerCheckStatusScenarioTest, CheckAndShowStatus_UpdateD
     m_scenario->checkAndShowStatusIfNeed();
     muse::async::processMessages(); // checkForUpdate
     muse::async::processMessages(); // info
+}
+
+TEST_F(MuseSounds_MuseSamplerCheckStatusScenarioTest, CheckAndShowStatus_UpdateAccepted_QuitsAfterMuseHubOpened)
+{
+    // [GIVEN] A newer MuseSampler version is available
+    ON_CALL(*m_service, checkForUpdate())
+    .WillByDefault(Invoke([] {
+        return resolvedPromise<RetVal<bool> >(RetVal<bool>::make_ok(true));
+    }));
+
+    // [GIVEN] The user clicks "Quit & launch"
+    EXPECT_CALL(*m_interactive, info("An update for MuseSounds is available", _, _, _, _, _))
+    .WillOnce(Invoke([](auto&&...) {
+        return resolvedResultPromise(IInteractive::Result(int(IInteractive::Button::CustomButton) + 2));
+    }));
+
+    // [THEN] MuseHub is opened on the update page
+#ifdef Q_OS_LINUX
+    EXPECT_CALL(*m_process, startDetached("muse-sounds-manager", _))
+    .WillOnce(Return(true));
+#else
+    EXPECT_CALL(*m_museHubLauncher, open(MuseHubPage::MuseSamplerUpdate, "musesampler_update"))
+    .WillOnce(Invoke([](auto&&...) {
+        return resolvedPromise<Ret>(make_ok());
+    }));
+#endif
+
+    // [THEN] The app quits
+    EXPECT_CALL(*m_commandDispatcher, dispatch(Field(&muse::rcommand::Request::command, muse::rcommand::Command("command://app/quit")), _))
+    .WillOnce(Invoke([](const muse::rcommand::Request& request, bool) {
+        return resolvedPromise<muse::rcommand::Response>(muse::rcommand::make_response(request, make_ok()));
+    }));
+
+    // [WHEN] Checking the status
+    m_scenario->checkAndShowStatusIfNeed();
+    muse::async::processMessages(); // checkForUpdate
+    muse::async::processMessages(); // info
+    muse::async::processMessages(); // open
 }
