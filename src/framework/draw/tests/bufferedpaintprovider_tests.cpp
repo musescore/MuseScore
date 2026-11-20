@@ -1,0 +1,57 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-only
+ * MuseScore-CLA-applies
+ *
+ * MuseScore Studio
+ * Music Composition & Notation
+ *
+ * Copyright (C) 2026 MuseScore Limited and others
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+#include <gtest/gtest.h>
+
+#include <memory>
+
+#include "draw/bufferedpaintprovider.h"
+#include "draw/painter.h"
+
+using namespace muse;
+using namespace muse::draw;
+
+class Draw_BufferedPaintProviderTests : public ::testing::Test
+{
+public:
+};
+
+TEST_F(Draw_BufferedPaintProviderTests, Restore_DrawingAfterRestoreHasTheStateOfSave)
+{
+    auto provider = std::make_shared<BufferedPaintProvider>();
+    Painter painter(provider, "test");
+
+    painter.setPen(Pen(Color::BLACK, 2.0));
+    painter.translate(10.0, 20.0);
+    painter.drawLine(LineF(0.0, 0.0, 1.0, 0.0));
+
+    painter.save();
+    painter.scale(0.5, 0.5);
+    painter.setPen(Pen(Color::RED, 7.0));
+    painter.restore();
+
+    painter.drawLine(LineF(0.0, 0.0, 0.0, 1.0));
+
+    const DrawDataPtr drawData = provider->drawData();
+    const DrawData::State& beforeSave = drawData->states.at(drawData->item.datas.front().state);
+    const DrawData::State& afterRestore = drawData->states.at(drawData->item.datas.back().state);
+    EXPECT_EQ(afterRestore, beforeSave);
+}

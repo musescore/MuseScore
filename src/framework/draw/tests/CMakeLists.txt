@@ -21,6 +21,7 @@
 set(MODULE_TEST muse_draw_tests)
 
 set(MODULE_TEST_SRC
+    ${CMAKE_CURRENT_LIST_DIR}/bufferedpaintprovider_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/painter_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/fontfacext_tests.cpp
 )

@@ -27,6 +27,9 @@
 #include "types/pen.h"
 #include "types/brush.h"
 
+#include <stack>
+#include <vector>
+
 namespace muse::draw {
 class DrawObjectsLogger;
 class BufferedPaintProvider : public IPaintProvider
@@ -112,6 +115,7 @@ private:
     int m_itemLevel = -1;
     bool m_stateIsUsed = false;
     int m_currentStateNo = 0;
+    std::stack<DrawData::State> m_savedStates;
     bool m_isActive = false;
     DrawObjectsLogger* m_drawObjectsLogger = nullptr;
 };

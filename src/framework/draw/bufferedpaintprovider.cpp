@@ -250,10 +250,20 @@ const Brush& BufferedPaintProvider::brush() const
 
 void BufferedPaintProvider::save()
 {
+    m_savedStates.push(currentState());
 }
 
 void BufferedPaintProvider::restore()
 {
+    if (m_savedStates.empty()) {
+        return;
+    }
+
+    if (currentState() != m_savedStates.top()) {
+        editableState() = std::move(m_savedStates.top());
+    }
+
+    m_savedStates.pop();
 }
 
 double BufferedPaintProvider::deviceLogicalDpi() const
@@ -369,4 +379,5 @@ void BufferedPaintProvider::clear()
 {
     m_buf = std::make_shared<DrawData>();
     m_itemLevel = -1;
+    m_savedStates = {};
 }
