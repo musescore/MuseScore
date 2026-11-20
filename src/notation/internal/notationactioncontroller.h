@@ -229,6 +229,7 @@ private:
 
     muse::Ret addDynamic();
     muse::Ret addNoteLine();
+    muse::Ret addBoxLine();
     muse::Ret addImage();
     muse::Ret addFiguredBass();
     muse::Ret addGuitarBend(const AddGuitarBendCommand& command);
