@@ -33,8 +33,6 @@
 #include "interactive/tests/mocks/interactivemock.h"
 #include "interactive/tests/mocks/platforminteractivemock.h"
 #include "mocks/musehublaunchermock.h"
-#include "global/tests/mocks/processmock.h"
-#include "global/tests/mocks/globalconfigurationmock.h"
 #include "rcommand/tests/mocks/commanddispatchermock.h"
 #include "multiwindows/tests/mocks/multiwindowsprovidermock.h"
 
@@ -99,8 +97,6 @@ protected:
         m_scenario = std::make_shared<MuseSamplerCheckStatusScenario>(muse::modularity::globalCtx());
 
         m_multiwindowsProvider = std::make_shared<NiceMock<muse::mi::MultiWindowsProviderMock> >();
-        m_globalConfiguration = std::make_shared<NiceMock<GlobalConfigurationMock> >();
-        m_process = std::make_shared<NiceMock<ProcessMock> >();
         m_configuration = std::make_shared<NiceMock<MuseSoundsConfigurationMock> >();
         m_service = std::make_shared<NiceMock<MuseSamplerCheckStatusServiceMock> >();
         m_museHubLauncher = std::make_shared<NiceMock<MuseHubLauncherMock> >();
@@ -109,8 +105,6 @@ protected:
         m_commandDispatcher = std::make_shared<NiceMock<muse::rcommand::CommandDispatcherMock> >();
 
         m_scenario->multiwindowsProvider.set(m_multiwindowsProvider);
-        m_scenario->globalConfiguration.set(m_globalConfiguration);
-        m_scenario->process.set(m_process);
         m_scenario->configuration.set(m_configuration);
         m_scenario->service.set(m_service);
         m_scenario->museHubLauncher.set(m_museHubLauncher);
@@ -160,8 +154,6 @@ protected:
 
     std::shared_ptr<MuseSamplerCheckStatusScenario> m_scenario;
     std::shared_ptr<muse::mi::MultiWindowsProviderMock> m_multiwindowsProvider;
-    std::shared_ptr<GlobalConfigurationMock> m_globalConfiguration;
-    std::shared_ptr<ProcessMock> m_process;
     std::shared_ptr<MuseSoundsConfigurationMock> m_configuration;
     std::shared_ptr<MuseSamplerCheckStatusServiceMock> m_service;
     std::shared_ptr<MuseHubLauncherMock> m_museHubLauncher;
@@ -245,15 +237,10 @@ TEST_F(MuseSounds_MuseSamplerCheckStatusScenarioTest, CheckAndShowStatus_LibInit
     expectLoadingFailedWarning(IInteractive::Result(OPEN_MUSEHUB_BUTTON));
 
     // [THEN] MuseHub is opened
-#ifdef Q_OS_LINUX
-    EXPECT_CALL(*m_process, startDetached("muse-sounds-manager", _))
-    .WillOnce(Return(true));
-#else
     EXPECT_CALL(*m_museHubLauncher, open(MuseHubPage::MuseSamplerUpdate, "musesampler_update"))
     .WillOnce(Invoke([](auto&&...) {
         return resolvedPromise<Ret>(make_ok());
     }));
-#endif
 
     // [THEN] The app keeps running
     EXPECT_CALL(*m_commandDispatcher, dispatch(_, _)).Times(0);
@@ -470,15 +457,10 @@ TEST_F(MuseSounds_MuseSamplerCheckStatusScenarioTest, CheckAndShowStatus_UpdateA
     }));
 
     // [THEN] MuseHub is opened on the update page
-#ifdef Q_OS_LINUX
-    EXPECT_CALL(*m_process, startDetached("muse-sounds-manager", _))
-    .WillOnce(Return(true));
-#else
     EXPECT_CALL(*m_museHubLauncher, open(MuseHubPage::MuseSamplerUpdate, "musesampler_update"))
     .WillOnce(Invoke([](auto&&...) {
         return resolvedPromise<Ret>(make_ok());
     }));
-#endif
 
     // [THEN] The app quits
     EXPECT_CALL(*m_commandDispatcher, dispatch(Field(&muse::rcommand::Request::command, muse::rcommand::Command("command://app/quit")), _))
