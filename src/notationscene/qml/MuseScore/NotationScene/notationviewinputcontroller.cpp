@@ -22,6 +22,7 @@
 
 #include "notationviewinputcontroller.h"
 
+#include <algorithm>
 #include <map>
 #include <set>
 
@@ -115,15 +116,29 @@ void NotationViewInputController::onScrubbingChanged()
     m_scrubShortcutKeys.clear();
     m_scrubShortcutModifiers = {};
 
+    //! NOTE The shortcut that started the scrub is the one whose modifiers are held now
+    //! (if several shortcuts are assigned, the keys of the others are not part of it)
+    std::vector<QKeyCombination> combinations;
     for (const std::string& sequence : commandShortcutsRegister()->shortcut(playback::SCRUB_COMMAND).sequences) {
         const QKeySequence keySequence = QKeySequence::fromString(QString::fromStdString(sequence), QKeySequence::PortableText);
-        if (keySequence.isEmpty()) {
+        if (!keySequence.isEmpty()) {
+            combinations.push_back(keySequence[0]);
+        }
+    }
+
+    const engraving::KeyboardModifiers heldModifiers = m_view->keyboardModifiers();
+    const bool anyMatches = std::any_of(combinations.cbegin(), combinations.cend(), [heldModifiers](const QKeyCombination& c) {
+        return fromQtModifiers(c.keyboardModifiers()) == heldModifiers;
+    });
+
+    for (const QKeyCombination& combination : combinations) {
+        const engraving::KeyboardModifiers modifiers = fromQtModifiers(combination.keyboardModifiers());
+        if (anyMatches && modifiers != heldModifiers) {
             continue;
         }
 
-        const QKeyCombination combination = keySequence[0];
         m_scrubShortcutKeys.insert(combination.key());
-        m_scrubShortcutModifiers |= fromQtModifiers(combination.keyboardModifiers());
+        m_scrubShortcutModifiers |= modifiers;
     }
 
     //! NOTE The scrub follows the mouse pointer, also when it does not hover the score
