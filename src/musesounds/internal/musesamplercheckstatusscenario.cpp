@@ -179,21 +179,10 @@ void MuseSamplerCheckStatusScenario::showNewVersionNotification()
 
 void MuseSamplerCheckStatusScenario::openMuseHub(bool quit)
 {
-#ifdef Q_OS_LINUX
-    if (!process()->startDetached("muse-sounds-manager",
-                                  { "--show-sampler-update", "--show-hidden-statuses" })) {
-        platformInteractive()->openUrl(updateConfiguration()->appWebSiteUrl());
-    }
-
-    if (quit) {
-        commandDispatcher()->dispatch(muse::rcommand::Command("command://app/quit"));
-    }
-#else
     museHubLauncher()->open(MuseHubPage::MuseSamplerUpdate, "musesampler_update")
     .onResolve(this, [this, quit](const muse::Ret&) {
         if (quit) {
             commandDispatcher()->dispatch(muse::rcommand::Command("command://app/quit"));
         }
     });
-#endif
 }

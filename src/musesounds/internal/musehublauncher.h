@@ -21,11 +21,15 @@
  */
 #pragma once
 
+#include <string>
+#include <vector>
+
 #include "musesounds/imusehublauncher.h"
 
 #include "global/async/asyncable.h"
 #include "global/modularity/ioc.h"
 #include "interactive/iplatforminteractive.h"
+#include "global/iprocess.h"
 #include "musesounds/imusesoundsconfiguration.h"
 
 namespace mu::musesounds {
@@ -33,6 +37,7 @@ class MuseHubLauncher : public IMuseHubLauncher, public muse::async::Asyncable
 {
 public:
     muse::GlobalInject<IMuseSoundsConfiguration> configuration;
+    muse::GlobalInject<muse::IProcess> process;
     muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
 
 public:
@@ -45,6 +50,7 @@ private:
     using Resolve = muse::async::Promise<muse::Ret>::Resolve;
 
     muse::async::Promise<muse::Ret> tryOpenMuseHub(const MuseHubUrls& urls);
+    muse::async::Promise<muse::Ret> tryOpenMuseSoundsManager(const std::vector<std::string>& args, const std::string& webUrl);
     void openMuseHubApp(const muse::UriQuery& museHubUri, const std::string& webUrl, const Resolve& resolve);
     void openWebUrl(const std::string& webUrl, const Resolve& resolve);
 };

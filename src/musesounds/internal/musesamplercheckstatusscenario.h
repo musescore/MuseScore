@@ -30,21 +30,15 @@
 #include "musesounds/imusesamplercheckstatusservice.h"
 #include "musesounds/imusesoundsconfiguration.h"
 #include "musesounds/imusehublauncher.h"
-#include "global/iprocess.h"
-#include "global/iglobalconfiguration.h"
 #include "interactive/iinteractive.h"
 #include "interactive/iplatforminteractive.h"
 #include "multiwindows/imultiwindowsprovider.h"
-#include "update/iupdateconfiguration.h"
 
 namespace mu::musesounds {
 class MuseSamplerCheckStatusScenario : public IMuseSamplerCheckStatusScenario, public muse::Contextable, public muse::async::Asyncable
 {
 public:
     muse::GlobalInject<muse::mi::IMultiWindowsProvider> multiwindowsProvider;
-    muse::GlobalInject<muse::IGlobalConfiguration> globalConfiguration;
-    muse::GlobalInject<muse::update::IUpdateConfiguration> updateConfiguration;
-    muse::GlobalInject<muse::IProcess> process;
     muse::GlobalInject<IMuseSoundsConfiguration> configuration;
     muse::GlobalInject<IMuseSamplerCheckStatusService> service;
     muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
