@@ -50,6 +50,7 @@
 #include "notationscene/iselectinstrumentscenario.h"
 
 #include "playback/iplaybackcontroller.h"
+#include "shortcuts_v2/icommandshortcutsregister.h"
 
 #include "global/iglobalconfiguration.h"
 #include "ui/iuiconfiguration.h"
@@ -123,6 +124,7 @@ public:
     muse::GlobalInject<INotationConfiguration> configuration;
     muse::GlobalInject<IPlatformUiSettings> platformUiSettings;
     muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
+    muse::GlobalInject<muse::shortcuts::ICommandShortcutsRegister> commandShortcutsRegister;
     muse::ContextInject<INotationContextConfiguration> contextConfiguration = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
     muse::ContextInject<playback::IPlaybackController> playbackController = { this };
@@ -231,7 +233,7 @@ private:
 
     void onScrubbingChanged();
     void scrubAtPosition(const muse::PointF& logicalPos);
-    bool isScrubShortcutKeyReleased(const KeyEvent& event);
+    bool isScrubShortcutKeyReleased(const KeyEvent& event) const;
 
     float hitWidth() const;
 
@@ -269,9 +271,9 @@ private:
 
     bool m_readonly = false;
 
-    //! NOTE The modifiers held when the scrub started (part of its shortcut), and the keys pressed afterwards (not part of it)
-    engraving::KeyboardModifiers m_scrubModifiers;
-    std::set<int> m_keysPressedWhileScrubbing;
+    //! NOTE The keys and the modifiers of the scrub shortcut
+    std::set<int> m_scrubShortcutKeys;
+    engraving::KeyboardModifiers m_scrubShortcutModifiers;
 
     bool m_isCanvasDragged = false;
     bool isTripleClickPending() const;

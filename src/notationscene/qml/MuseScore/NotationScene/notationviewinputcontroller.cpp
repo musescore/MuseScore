@@ -25,6 +25,7 @@
 #include <map>
 #include <set>
 
+#include <QKeySequence>
 #include <QtMath>
 
 #include "defer.h"
@@ -49,6 +50,8 @@
 #include "notation/inotationviewstate.h" // IWYU pragma: keep
 
 #include "notation/notationcommands.h"
+#include "notationscene/internal/qt/qtconvert.h"
+#include "playback/playbackcommands.h"
 
 using namespace muse::rcommand;
 using namespace mu;
@@ -104,15 +107,24 @@ void NotationViewInputController::init()
 void NotationViewInputController::onScrubbingChanged()
 {
     if (!playbackController()->isScrubbing()) {
-        m_keysPressedWhileScrubbing.clear();
-
         m_view->setHoverTrackingEnabled(false);
         m_view->setViewCursor(ViewCursor::Default);
         return;
     }
 
-    m_scrubModifiers = m_view->keyboardModifiers();
-    m_keysPressedWhileScrubbing.clear();
+    m_scrubShortcutKeys.clear();
+    m_scrubShortcutModifiers = {};
+
+    for (const std::string& sequence : commandShortcutsRegister()->shortcut(playback::SCRUB_COMMAND).sequences) {
+        const QKeySequence keySequence = QKeySequence::fromString(QString::fromStdString(sequence), QKeySequence::PortableText);
+        if (keySequence.isEmpty()) {
+            continue;
+        }
+
+        const QKeyCombination combination = keySequence[0];
+        m_scrubShortcutKeys.insert(combination.key());
+        m_scrubShortcutModifiers |= fromQtModifiers(combination.keyboardModifiers());
+    }
 
     //! NOTE The scrub follows the mouse pointer, also when it does not hover the score
     m_view->setHoverTrackingEnabled(true);
@@ -131,7 +143,7 @@ void NotationViewInputController::viewDeactivated()
     }
 }
 
-bool NotationViewInputController::isScrubShortcutKeyReleased(const KeyEvent& event)
+bool NotationViewInputController::isScrubShortcutKeyReleased(const KeyEvent& event) const
 {
     static const std::map<int, engraving::KeyboardModifier> MODIFIER_KEYS {
         { engraving::Key_Shift, engraving::ShiftModifier },
@@ -140,19 +152,19 @@ bool NotationViewInputController::isScrubShortcutKeyReleased(const KeyEvent& eve
         { engraving::Key_Meta, engraving::MetaModifier },
     };
 
-    const int key = event.key;
-
-    //! NOTE A key pressed while scrubbing is not part of the shortcut
-    if (m_keysPressedWhileScrubbing.erase(key) > 0) {
-        return false;
+    //! NOTE Without a known shortcut, the release of any key stops the scrub
+    if (m_scrubShortcutKeys.empty()) {
+        return true;
     }
+
+    const int key = event.key;
 
     auto it = MODIFIER_KEYS.find(key);
     if (it != MODIFIER_KEYS.end()) {
-        return m_scrubModifiers.testFlag(it->second);
+        return m_scrubShortcutModifiers.testFlag(it->second);
     }
 
-    return true;
+    return muse::contains(m_scrubShortcutKeys, key);
 }
 
 void NotationViewInputController::scrubAtPosition(const PointF& logicalPos)
@@ -1554,10 +1566,6 @@ bool NotationViewInputController::shortcutOverrideEvent(const KeyEvent& event)
 void NotationViewInputController::keyPressEvent(KeyEvent& event)
 {
     auto key = event.key;
-
-    if (!m_readonly && !event.isAutoRepeat && playbackController()->isScrubbing()) {
-        m_keysPressedWhileScrubbing.insert(key);
-    }
 
     if (startTextEditingAllowed() && (event.key == engraving::Key_Return || event.key == engraving::Key_Enter)) {
         commandDispatcher()->dispatch(SCREEN_EDIT_TEXT_COMMAND);
