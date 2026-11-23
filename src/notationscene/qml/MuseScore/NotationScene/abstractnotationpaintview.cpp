@@ -118,6 +118,17 @@ void AbstractNotationPaintView::load()
     m_loadCalled = true;
     m_inputController = std::make_unique<NotationViewInputController>(this, iocContext());
 
+    connect(this, &QQuickItem::activeFocusChanged, this, [this](bool hasFocus) {
+        if (!hasFocus && m_inputController) {
+            m_inputController->viewDeactivated();
+        }
+    });
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state != Qt::ApplicationActive && m_inputController) {
+            m_inputController->viewDeactivated();
+        }
+    });
+
     // Clip automation lines to the view bounds
     m_automationLinesContainer = new QQuickItem(this);
     m_automationLinesContainer->setClip(true);
@@ -684,6 +695,11 @@ void AbstractNotationPaintView::setHoverTrackingEnabled(bool enabled)
 {
     m_hoverTrackingEnabled = enabled;
     setAcceptHoverEvents(m_hoverTrackingEnabled || isNoteEnterMode());
+}
+
+engraving::KeyboardModifiers AbstractNotationPaintView::keyboardModifiers() const
+{
+    return fromQtModifiers(QGuiApplication::queryKeyboardModifiers());
 }
 
 INotationNoteInputPtr AbstractNotationPaintView::notationNoteInput() const

@@ -23,6 +23,7 @@
 
 #include <chrono>
 #include <optional>
+#include <set>
 
 #include <QtEvents>
 
@@ -105,6 +106,9 @@ public:
     //! Receive the hover events also outside the note input mode
     virtual void setHoverTrackingEnabled(bool enabled) = 0;
 
+    //! The keyboard modifiers held now
+    virtual engraving::KeyboardModifiers keyboardModifiers() const = 0;
+
     virtual void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) = 0;
     virtual bool isOutgoingDragStarted() const = 0;
     virtual void endOutgoingDrag() = 0;
@@ -185,6 +189,9 @@ public:
     //! The cursor of the edited text in the view coordinates, if the text is being edited
     std::optional<muse::RectF> textCursorRect() const;
 
+    //! The view has lost the focus, or the application is no longer active
+    void viewDeactivated();
+
     bool ignoreNextMouseContextMenuEvent() const { return m_ignoreNextMouseContextMenuEvent; }
 
     void dragEnterEvent(DragDropEvent& event);
@@ -224,6 +231,7 @@ private:
 
     void onScrubbingChanged();
     void scrubAtPosition(const muse::PointF& logicalPos);
+    bool isScrubShortcutKeyReleased(const KeyEvent& event);
 
     float hitWidth() const;
 
@@ -260,6 +268,11 @@ private:
     QList<int> m_possibleZoomPercentages;
 
     bool m_readonly = false;
+
+    //! NOTE The modifiers held when the scrub started (part of its shortcut), and the keys pressed afterwards (not part of it)
+    engraving::KeyboardModifiers m_scrubModifiers;
+    std::set<int> m_keysPressedWhileScrubbing;
+
     bool m_isCanvasDragged = false;
     bool isTripleClickPending() const;
     std::chrono::steady_clock::time_point m_lastDoubleClickTime;

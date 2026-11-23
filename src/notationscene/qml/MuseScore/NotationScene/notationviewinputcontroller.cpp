@@ -22,6 +22,7 @@
 
 #include "notationviewinputcontroller.h"
 
+#include <map>
 #include <set>
 
 #include <QtMath>
@@ -103,10 +104,15 @@ void NotationViewInputController::init()
 void NotationViewInputController::onScrubbingChanged()
 {
     if (!playbackController()->isScrubbing()) {
+        m_keysPressedWhileScrubbing.clear();
+
         m_view->setHoverTrackingEnabled(false);
         m_view->setViewCursor(ViewCursor::Default);
         return;
     }
+
+    m_scrubModifiers = m_view->keyboardModifiers();
+    m_keysPressedWhileScrubbing.clear();
 
     //! NOTE The scrub follows the mouse pointer, also when it does not hover the score
     m_view->setHoverTrackingEnabled(true);
@@ -115,6 +121,38 @@ void NotationViewInputController::onScrubbingChanged()
     if (const std::optional<PointF> pos = m_view->pointerPosition()) {
         scrubAtPosition(m_view->toLogical(pos.value()));
     }
+}
+
+void NotationViewInputController::viewDeactivated()
+{
+    //! NOTE The release of the scrub shortcut may be missed when the focus moves elsewhere
+    if (!m_readonly && playbackController()->isScrubbing()) {
+        playbackController()->stopScrub();
+    }
+}
+
+bool NotationViewInputController::isScrubShortcutKeyReleased(const KeyEvent& event)
+{
+    static const std::map<int, engraving::KeyboardModifier> MODIFIER_KEYS {
+        { engraving::Key_Shift, engraving::ShiftModifier },
+        { engraving::Key_Control, engraving::ControlModifier },
+        { engraving::Key_Alt, engraving::AltModifier },
+        { engraving::Key_Meta, engraving::MetaModifier },
+    };
+
+    const int key = event.key;
+
+    //! NOTE A key pressed while scrubbing is not part of the shortcut
+    if (m_keysPressedWhileScrubbing.erase(key) > 0) {
+        return false;
+    }
+
+    auto it = MODIFIER_KEYS.find(key);
+    if (it != MODIFIER_KEYS.end()) {
+        return m_scrubModifiers.testFlag(it->second);
+    }
+
+    return true;
 }
 
 void NotationViewInputController::scrubAtPosition(const PointF& logicalPos)
@@ -1517,6 +1555,10 @@ void NotationViewInputController::keyPressEvent(KeyEvent& event)
 {
     auto key = event.key;
 
+    if (!m_readonly && !event.isAutoRepeat && playbackController()->isScrubbing()) {
+        m_keysPressedWhileScrubbing.insert(key);
+    }
+
     if (startTextEditingAllowed() && (event.key == engraving::Key_Return || event.key == engraving::Key_Enter)) {
         commandDispatcher()->dispatch(SCREEN_EDIT_TEXT_COMMAND);
         event.accept();
@@ -1547,7 +1589,7 @@ void NotationViewInputController::keyPressEvent(KeyEvent& event)
 void NotationViewInputController::keyReleaseEvent(KeyEvent& event)
 {
     //! NOTE The scrub lasts while its shortcut is held
-    if (!m_readonly && !event.isAutoRepeat && playbackController()->isScrubbing()) {
+    if (!m_readonly && !event.isAutoRepeat && playbackController()->isScrubbing() && isScrubShortcutKeyReleased(event)) {
         playbackController()->stopScrub();
     }
 

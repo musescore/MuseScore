@@ -151,6 +151,7 @@ public:
 
     std::optional<muse::PointF> pointerPosition() const override;
     void setHoverTrackingEnabled(bool enabled) override;
+    engraving::KeyboardModifiers keyboardModifiers() const override;
 
     void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
     bool isOutgoingDragStarted() const override;
