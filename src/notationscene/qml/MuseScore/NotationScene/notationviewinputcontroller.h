@@ -99,6 +99,12 @@ public:
 
     virtual void setViewCursor(ViewCursor cursor) = 0;
 
+    //! The position of the mouse pointer in the view coordinates, if the pointer is over the view
+    virtual std::optional<muse::PointF> pointerPosition() const = 0;
+
+    //! Receive the hover events also outside the note input mode
+    virtual void setHoverTrackingEnabled(bool enabled) = 0;
+
     virtual void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) = 0;
     virtual bool isOutgoingDragStarted() const = 0;
     virtual void endOutgoingDrag() = 0;
@@ -215,6 +221,9 @@ private:
     void startDragElements(ElementType elementsType, const muse::PointF& elementsOffset, engraving::KeyboardModifiers modifiers);
 
     void updateShadowNotePopupVisibility(bool forceHide = false);
+
+    void onScrubbingChanged();
+    void scrubAtPosition(const muse::PointF& logicalPos);
 
     float hitWidth() const;
 

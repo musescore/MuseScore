@@ -34,6 +34,7 @@
 #include "engraving/dom/drumset.h"
 #include "engraving/dom/fret.h"
 #include "engraving/dom/harmony.h"
+#include "engraving/dom/measure.h"
 #include "engraving/dom/mscore.h"
 #include "engraving/dom/shadownote.h"
 #include "engraving/dom/staff.h"
@@ -92,7 +93,52 @@ void NotationViewInputController::init()
         projectSession()->currentNotationChanged().onNotify(this, [this]() {
             onNotationChanged();
         });
+
+        playbackController()->isScrubbingChanged().onNotify(this, [this]() {
+            onScrubbingChanged();
+        });
     }
+}
+
+void NotationViewInputController::onScrubbingChanged()
+{
+    if (!playbackController()->isScrubbing()) {
+        m_view->setHoverTrackingEnabled(false);
+        m_view->setViewCursor(ViewCursor::Default);
+        return;
+    }
+
+    //! NOTE The scrub follows the mouse pointer, also when it does not hover the score
+    m_view->setHoverTrackingEnabled(true);
+    m_view->setViewCursor(ViewCursor::Scrub);
+
+    if (const std::optional<PointF> pos = m_view->pointerPosition()) {
+        scrubAtPosition(m_view->toLogical(pos.value()));
+    }
+}
+
+void NotationViewInputController::scrubAtPosition(const PointF& logicalPos)
+{
+    const INotationPtr notation = currentNotation();
+    const mu::engraving::Score* score = notation ? notation->elements()->msScore() : nullptr;
+    if (!score) {
+        return;
+    }
+
+    mu::engraving::staff_idx_t staffIdx = 0;
+    mu::engraving::Measure* measure = score->pos2measure(logicalPos, &staffIdx, nullptr, nullptr, nullptr);
+    if (!measure) {
+        return;
+    }
+
+    //! NOTE The segment is searched on all the staves, so that the changes of every instrument are heard
+    const double x = logicalPos.x() - measure->canvasPos().x();
+    const mu::engraving::Segment* segment = measure->searchSegment(x, mu::engraving::SegmentType::ChordRest, 0, score->ntracks());
+    if (!segment) {
+        return;
+    }
+
+    playbackController()->scrubAt(segment->tick());
 }
 
 void NotationViewInputController::deinit()
@@ -629,6 +675,10 @@ void NotationViewInputController::wheelEvent(const WheelEvent& event)
 
 void NotationViewInputController::mousePressEvent(const PointerEvent& event)
 {
+    if (!m_readonly && playbackController()->isScrubbing()) {
+        playbackController()->stopScrub();
+    }
+
     m_pressedButtons = event.buttons;
     PointF logicPos = m_view->toLogical(event.position);
     const engraving::MouseButton button = event.button;
@@ -1388,6 +1438,10 @@ void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& even
 
 void NotationViewInputController::hoverMoveEvent(const HoverEvent& event)
 {
+    if (!m_readonly && playbackController()->isScrubbing()) {
+        scrubAtPosition(m_view->toLogical(event.position));
+    }
+
     if (!m_view->isNoteEnterMode()) {
         return;
     }
@@ -1492,6 +1546,11 @@ void NotationViewInputController::keyPressEvent(KeyEvent& event)
 
 void NotationViewInputController::keyReleaseEvent(KeyEvent& event)
 {
+    //! NOTE The scrub lasts while its shortcut is held
+    if (!m_readonly && !event.isAutoRepeat && playbackController()->isScrubbing()) {
+        playbackController()->stopScrub();
+    }
+
     if (event.key != engraving::Key_Shift) {
         return;
     }

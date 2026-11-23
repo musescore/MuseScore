@@ -26,6 +26,7 @@ namespace mu::notation {
 enum class ViewCursor {
     Default,
     DragCopy,
-    Forbidden
+    Forbidden,
+    Scrub
 };
 }
