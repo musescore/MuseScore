@@ -3038,6 +3038,9 @@ void TWrite::write(const StaveSharingLabel* item, XmlWriter& xml, WriteContext& 
 
     xml.startElement(item);
 
+    if (item->isNonUnison()) {
+        xml.tag("nonUnison", true);
+    }
     writeProperties(static_cast<const StaffTextBase*>(item), xml, ctx);
 
     xml.endElement();

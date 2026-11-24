@@ -79,6 +79,105 @@ static bool isSystemHeaderSegment(const Segment* seg, const Fraction& systemStar
     return m->tick() == systemStartTick || (prev && prev->isHBox() && toHBox(prev)->createSystemHeader());
 }
 
+Note* StaveSharingLayout::findUnisonNote(const Chord* chord)
+{
+    for (Note* note : chord->notes()) {
+        if (note->originItems().size() > 1) {
+            return note;
+        }
+    }
+    return nullptr;
+}
+
+String StaveSharingLayout::formatOnStaffNumerals(const std::vector<const Instrument*>& instruments, const MStyle& style)
+{
+    const bool followInstrumentNumerals = style.styleB(Sid::sharedOnStaffNumeralsFollowInstrumentNumerals);
+    const bool trailingDotSingle = followInstrumentNumerals ? style.styleB(Sid::instrumentNumeralsTrailingDotSingle)
+                                   : style.styleB(Sid::sharedOnStaffNumeralsTrailingDotSingle);
+    const bool trailingDotMultiple = followInstrumentNumerals ? style.styleB(Sid::instrumentNumeralsTrailingDotMultiple)
+                                     : style.styleB(Sid::sharedOnStaffNumeralsTrailingDotMultiple);
+    const bool hyphenEnabled = followInstrumentNumerals ? style.styleB(Sid::instrumentNumeralsHyphenEnable)
+                               : style.styleB(Sid::sharedOnStaffNumeralsHyphenEnable);
+    const int hyphenThreshold = followInstrumentNumerals ? style.styleI(Sid::instrumentNumeralsHyphenThreshold)
+                                : style.styleI(Sid::sharedOnStaffNumeralsHyphenThreshold);
+
+    return SystemHeaderLayout::formatSharedVoiceLabel(instruments, trailingDotSingle, trailingDotMultiple,
+                                                      hyphenEnabled ? hyphenThreshold : INT_MAX);
+}
+
+bool StaveSharingLayout::hasUnisonLabel(const Segment* seg, track_idx_t track)
+{
+    return muse::contains_if(seg->annotations(), [track](const EngravingItem* item) {
+        return item->isStaveSharingLabel() && item->track() == track && !toStaveSharingLabel(item)->isNonUnison();
+    });
+}
+
+Note* StaveSharingLayout::findNonUnisonLabelSource(const Segment* seg, track_idx_t track, track_idx_t otherTrack,
+                                                   const SharedPart* sharedPart, bool placeOnFirstNote)
+{
+    // Return the labelled unison note in otherTrack that the element in track at seg must answer with a non-unison label
+
+    const EngravingItem* el = seg->element(track);
+    if (!el || (el->isRest() && toRest(el)->isGap())) {
+        return nullptr;
+    }
+
+    // A chord with a unison note gets a unison label instead
+    if (el->isChord() && findUnisonNote(toChord(el))) {
+        return nullptr;
+    }
+
+    if (!placeOnFirstNote) {
+        const EngravingItem* otherEl = seg->element(otherTrack);
+        Note* unisonNote = otherEl && otherEl->isChord() ? findUnisonNote(toChord(otherEl)) : nullptr;
+        return unisonNote && hasUnisonLabel(seg, otherTrack) ? unisonNote : nullptr;
+    }
+
+    // Label the first chord after the unison started, so walk back to this voice's previous chord
+    if (!el->isChord()) {
+        return nullptr;
+    }
+
+    const SharedTrackMap& trackMap = sharedPart->staveSharingStateAtTick(seg->tick()).sharedTrackMap();
+    const Measure* lastMeasure = seg->measure();
+
+    for (const Segment* s = seg; s; s = s->prev1(SegmentType::ChordRest)) {
+        // Treat a section break or track map change like the start of the score
+        const Measure* measure = s->measure();
+        if (measure != lastMeasure) {
+            if (lastMeasure->isFirstInSection()) {
+                break;
+            }
+            lastMeasure = measure;
+        }
+        if (sharedPart->staveSharingStateAtTick(s->tick()).sharedTrackMap() != trackMap) {
+            break;
+        }
+
+        // An earlier chord in this voice already answered any unison before it
+        const EngravingItem* prevEl = s->element(track);
+        if (s != seg && prevEl && prevEl->isChord()) {
+            break;
+        }
+
+        const EngravingItem* otherEl = s->element(otherTrack);
+        if (!otherEl || !otherEl->isChord()) {
+            continue;
+        }
+
+        // A chord without a unison note ends the unison, so no label applies after it
+        Note* unisonNote = findUnisonNote(toChord(otherEl));
+        if (!unisonNote) {
+            break;
+        }
+        if (hasUnisonLabel(s, otherTrack)) {
+            return unisonNote;
+        }
+    }
+
+    return nullptr;
+}
+
 void StaveSharingLayout::updateStaveSharingForFullSystem(MeasureBase* firstMB, MeasureBase* lastMB, LayoutContext& ctx)
 {
     StaveSharingContext ssctx(firstMB, lastMB, ctx);
@@ -249,7 +348,7 @@ void StaveSharingLayout::removeStaleRestateLabels(System* system, LayoutContext&
         for (Segment* seg = toMeasure(mb)->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
             std::vector<StaveSharingLabel*> staleLabels;
             for (EngravingItem* item : seg->annotations()) {
-                if (!item->isStaveSharingLabel()) {
+                if (!item->isStaveSharingLabel() || toStaveSharingLabel(item)->isNonUnison()) {
                     continue;
                 }
                 const Part* part = item->part();
@@ -257,19 +356,8 @@ void StaveSharingLayout::removeStaleRestateLabels(System* system, LayoutContext&
                     continue;
                 }
 
-                EngravingItem* el = seg->element(item->track());
-                if (!el || !el->isChord()) {
-                    continue;
-                }
-
-                Note* unisonNote = nullptr;
-                for (Note* note : toChord(el)->notes()) {
-                    if (note->originItems().size() > 1) {
-                        unisonNote = note;
-                        break;
-                    }
-                }
-
+                const EngravingItem* el = seg->element(item->track());
+                Note* unisonNote = el && el->isChord() ? findUnisonNote(toChord(el)) : nullptr;
                 if (unisonNote && unisonNoteLabelState(unisonNote, style) == UnisonLabelState::POSSIBLE_RESTATE) {
                     staleLabels.push_back(toStaveSharingLabel(item));
                 }
@@ -277,6 +365,85 @@ void StaveSharingLayout::removeStaleRestateLabels(System* system, LayoutContext&
 
             for (StaveSharingLabel* label : staleLabels) {
                 score->undoRemoveElement(label);
+            }
+        }
+    }
+}
+
+void StaveSharingLayout::updateNonUnisonLabels(System* system, LayoutContext& ctx)
+{
+    // Non-unison labels depend on unison labels before them, so they're made once the system's unison labels are final.
+    // Must be called after removeStaleRestateLabels
+    const MStyle& style = ctx.conf().style();
+    const bool makeLabels = style.styleB(Sid::makeNonUnisonLabel);
+    const bool placeOnFirstNote = style.styleB(Sid::placeNonUnisonLabelOnFirstNote);
+    Score* score = system->score();
+
+    for (Part* p : ctx.dom().parts()) {
+        if (!p->isSharedPart() || !toSharedPart(p)->show()) {
+            continue;
+        }
+        const SharedPart* sharedPart = toSharedPart(p);
+        const TrackRange range = sharedPart->trackRange();
+
+        for (MeasureBase* mb : system->measures()) {
+            if (!mb->isMeasure()) {
+                continue;
+            }
+            for (Segment* seg = toMeasure(mb)->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
+                const SharedTrackMap& trackMap = sharedPart->staveSharingStateAtTick(seg->tick()).sharedTrackMap();
+
+                for (staff_idx_t staffIdx = track2staff(range.startTrack); staffIdx < track2staff(range.endTrack); ++staffIdx) {
+                    for (voice_idx_t voice = 0; voice <= 1; ++voice) {
+                        const track_idx_t track = staff2track(staffIdx, voice);
+                        const track_idx_t otherTrack = staff2track(staffIdx, voice == 0 ? 1 : 0);
+
+                        // Does this segment need a non-unison label?
+                        // Check if there is a non-unison in this voice and if there is a complementary unison label
+                        String labelText;
+                        Note* source
+                            = makeLabels ? findNonUnisonLabelSource(seg, track, otherTrack, sharedPart, placeOnFirstNote) : nullptr;
+                        if (source) {
+                            const bool restated = unisonNoteLabelState(source, style) == UnisonLabelState::NEEDS_RESTATE;
+                            labelText = formatNonUnisonLabel(track, trackMap, restated, score, style);
+                        }
+
+                        // Find existing non-unison labels
+                        std::vector<StaveSharingLabel*> labels;
+                        for (EngravingItem* item : seg->annotations()) {
+                            if (item->isStaveSharingLabel() && item->track() == track && toStaveSharingLabel(item)->isNonUnison()) {
+                                labels.push_back(toStaveSharingLabel(item));
+                            }
+                        }
+
+                        // Create non-unison label or update text if an existing label was found
+                        StaveSharingLabel* kept = nullptr;
+                        if (!labelText.isEmpty()) {
+                            if (labels.empty()) {
+                                kept = Factory::createStaveSharingLabel(seg);
+                                kept->setOwnershipParent(seg);
+                                kept->setTrack(track);
+                                kept->setGenerated(true);
+                                kept->setNonUnison(true);
+                                kept->setXmlText(labelText);
+                                score->undoAddElement(kept, /*addToLinkedStaves*/ false);
+                                manageVoicePropertyAndTrackForSharedItems({ kept }, range.startTrack, range.endTrack, trackMap);
+                            } else {
+                                kept = labels.front();
+                                if (kept->xmlText() != labelText) {
+                                    kept->undoChangeProperty(Pid::TEXT, labelText);
+                                }
+                            }
+                        }
+
+                        // Remove stale non-unison labels
+                        for (StaveSharingLabel* label : labels) {
+                            if (label != kept) {
+                                score->undoRemoveElement(label);
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1235,7 +1402,8 @@ void StaveSharingLayout::disconnectAll(StaveSharingContext& ctx)
             if (!item->systemFlag() && item->track() >= range.startTrack && item->track() < range.endTrack) {
                 EngravingItem::disconnectAllOriginItems(item);
 
-                if (item->isStaveSharingLabel()) {
+                // Non-unison labels are managed by updateNonUnisonLabels
+                if (item->isStaveSharingLabel() && !toStaveSharingLabel(item)->isNonUnison()) {
                     ctx.oldStaveSharingLabels.push_back(toStaveSharingLabel(item));
                 }
                 if (item->isStaveSharingChange()) {
@@ -2127,78 +2295,21 @@ void StaveSharingLayout::makeSharedSpanners(StaveSharingContext& ctx)
     }
 }
 
-void StaveSharingLayout::makeNonUnisonLabel(Note* unisonNote, const SharedTrackMap& trackMap, bool needsRestateOnNewSystem,
-                                            StaveSharingContext& ctx)
-{
-    const track_idx_t nonUnisonTrack = unisonNote->voice() == 0 ? unisonNote->track() + 1 : unisonNote->track() - 1;
-    if (!nonUnisonNoteNeedsLabel(unisonNote, nonUnisonTrack, ctx)) {
-        return;
-    }
-
-    const String text = formatNonUnisonLabel(nonUnisonTrack, trackMap, needsRestateOnNewSystem, ctx);
-    makeStaveSharingLabel(unisonNote->chord()->segment(), nonUnisonTrack, text, trackMap, ctx);
-}
-
-bool StaveSharingLayout::nonUnisonNoteNeedsLabel(const Note* unisonNote, track_idx_t nonUnisonTrack, const StaveSharingContext& ctx)
-{
-    if (!ctx.style.styleB(Sid::makeNonUnisonLabel)) {
-        return false;
-    }
-
-    const EngravingItem* nonUnisonElement = unisonNote->chord()->segment()->element(nonUnisonTrack);
-    if (!nonUnisonElement) {
-        return false;
-    }
-
-    if (nonUnisonElement->isRest() && toRest(nonUnisonElement)->isGap()) {
-        return false;
-    }
-
-    if (nonUnisonElement->isChord()) {
-        const Chord* nonUnisonChord = toChord(nonUnisonElement);
-        Note* nonUnisonNote = nonUnisonChord->upNote();
-        // If the chord contains more than one note it can't be a unison
-        if (nonUnisonChord->notes().size() == 1 && muse::contains(ctx.sharedUnisonNotes, nonUnisonNote)) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
 String StaveSharingLayout::formatNonUnisonLabel(track_idx_t nonUnisonTrack, const SharedTrackMap& trackMap,
-                                                bool needsRestateOnNewSystem, const StaveSharingContext& ctx)
+                                                bool needsRestateOnNewSystem, const Score* score, const MStyle& style)
 {
-    const MStyle& style = ctx.style;
-
-    bool trailingDotSingle;
-    bool trailingDotMultiple;
-    int hyphenLimit;
-    if (style.styleB(Sid::sharedOnStaffNumeralsFollowInstrumentNumerals)) {
-        trailingDotSingle = style.styleB(Sid::instrumentNumeralsTrailingDotSingle);
-        trailingDotMultiple = style.styleB(Sid::instrumentNumeralsTrailingDotMultiple);
-        hyphenLimit = style.styleB(Sid::instrumentNumeralsHyphenEnable) ? style.styleI(
-            Sid::instrumentNumeralsHyphenThreshold) : INT_MAX;
-    } else {
-        trailingDotSingle = style.styleB(Sid::sharedOnStaffNumeralsTrailingDotSingle);
-        trailingDotMultiple = style.styleB(Sid::sharedOnStaffNumeralsTrailingDotMultiple);
-        hyphenLimit = style.styleB(Sid::sharedOnStaffNumeralsHyphenEnable)
-                      ? style.styleI(Sid::sharedOnStaffNumeralsHyphenThreshold) : INT_MAX;
-    }
-
     std::vector<const Instrument*> originInstruments;
 
     for (auto [originTrack, sharedTrack] : trackMap) {
         if (sharedTrack == nonUnisonTrack) {
-            originInstruments.push_back(ctx.score->staff(track2staff(originTrack))->part()->instrument());
+            originInstruments.push_back(score->staff(track2staff(originTrack))->part()->instrument());
         }
     }
 
-    String text = SystemHeaderLayout::formatSharedVoiceLabel(originInstruments, trailingDotSingle, trailingDotMultiple,
-                                                             hyphenLimit);
+    String text = formatOnStaffNumerals(originInstruments, style);
 
     bool addParenthesis = needsRestateOnNewSystem
-                          && ctx.style.styleV(Sid::unisonLabelRestateOnNewSystem).value<AutoOnOff>() == AutoOnOff::AUTO;
+                          && style.styleV(Sid::unisonLabelRestateOnNewSystem).value<AutoOnOff>() == AutoOnOff::AUTO;
 
     if (addParenthesis) {
         text.prepend('(');
@@ -2210,6 +2321,7 @@ String StaveSharingLayout::formatNonUnisonLabel(track_idx_t nonUnisonTrack, cons
 
 void StaveSharingLayout::makeStaveSharingLabels(StaveSharingContext& ctx)
 {
+    // Unison labels only: non-unison labels are made by updateNonUnisonLabels once the system is final
     for (Note* unisonNote : ctx.sharedUnisonNotes) {
         const SharedTrackMap& trackMap = ctx.curStaveSharingState(unisonNote->tick()).sharedTrackMap();
         Segment* segment = unisonNote->chord()->segment();
@@ -2221,15 +2333,14 @@ void StaveSharingLayout::makeStaveSharingLabels(StaveSharingContext& ctx)
             // This measure may be moved to the next system
             // Decide whether to remove the restate label when we know the system's full set of measures
             for (EngravingItem* item : segment->annotations()) {
-                if (item->isStaveSharingLabel() && item->track() == unisonNote->track()) {
+                if (item->isStaveSharingLabel() && item->track() == unisonNote->track() && !toStaveSharingLabel(item)->isNonUnison()) {
                     ctx.updatedStaveSharingLabels.push_back(toStaveSharingLabel(item));
                 }
             }
             continue;
         }
-        bool needsRestateOnNewSystem = need == UnisonLabelState::NEEDS_RESTATE;
-        makeUnisonLabel(unisonNote, trackMap, needsRestateOnNewSystem, ctx);
-        makeNonUnisonLabel(unisonNote, trackMap, needsRestateOnNewSystem, ctx);
+
+        makeUnisonLabel(unisonNote, trackMap, need == UnisonLabelState::NEEDS_RESTATE, ctx);
     }
 }
 
@@ -2237,15 +2348,13 @@ void StaveSharingLayout::makeUnisonLabel(Note* unisonNote, const SharedTrackMap&
                                          StaveSharingLayout::StaveSharingContext& ctx)
 {
     const String text = formatUnisonLabel(unisonNote, trackMap, needsRestateOnNewSystem, ctx);
-    makeStaveSharingLabel(unisonNote->chord()->segment(), unisonNote->track(), text, trackMap, ctx);
-}
+    Segment* segment = unisonNote->chord()->segment();
+    const track_idx_t track = unisonNote->track();
 
-void StaveSharingLayout::makeStaveSharingLabel(Segment* segment, track_idx_t track, const String& text, const SharedTrackMap& trackMap,
-                                               StaveSharingContext& ctx)
-{
     StaveSharingLabel* label = nullptr;
     for (EngravingItem* item : segment->annotations()) {
-        if (item->isStaveSharingLabel() && item->track() == track && toStaveSharingLabel(item)->xmlText() == text) {
+        if (item->isStaveSharingLabel() && item->track() == track && !toStaveSharingLabel(item)->isNonUnison()
+            && toStaveSharingLabel(item)->xmlText() == text) {
             label = toStaveSharingLabel(item);
             break;
         }
@@ -2367,21 +2476,7 @@ String StaveSharingLayout::formatUnisonLabel(Note* unisonNote, const SharedTrack
         return result;
     }
 
-    bool trailingDotSingle;
-    bool trailingDotMultiple;
-    int hyphenLimit;
-    if (style.styleB(Sid::sharedOnStaffNumeralsFollowInstrumentNumerals)) {
-        trailingDotSingle = style.styleB(Sid::instrumentNumeralsTrailingDotSingle);
-        trailingDotMultiple = style.styleB(Sid::instrumentNumeralsTrailingDotMultiple);
-        hyphenLimit = style.styleB(Sid::instrumentNumeralsHyphenEnable) ? style.styleI(Sid::instrumentNumeralsHyphenThreshold) : INT_MAX;
-    } else {
-        trailingDotSingle = style.styleB(Sid::sharedOnStaffNumeralsTrailingDotSingle);
-        trailingDotMultiple = style.styleB(Sid::sharedOnStaffNumeralsTrailingDotMultiple);
-        hyphenLimit = style.styleB(Sid::sharedOnStaffNumeralsHyphenEnable)
-                      ? style.styleI(Sid::sharedOnStaffNumeralsHyphenThreshold) : INT_MAX;
-    }
-
-    String prefix = SystemHeaderLayout::formatSharedVoiceLabel(originInstruments, trailingDotSingle, trailingDotMultiple, hyphenLimit);
+    String prefix = formatOnStaffNumerals(originInstruments, style);
 
     result.prepend(prefix + ' ');
 
@@ -2404,29 +2499,13 @@ String StaveSharingLayout::formatInstrumentChangeLabel(const InstrumentChange* o
         return originChange->xmlText();
     }
 
-    bool trailingDotSingle;
-    bool trailingDotMultiple;
-    int hyphenLimit;
-    if (style.styleB(Sid::sharedOnStaffNumeralsFollowInstrumentNumerals)) {
-        trailingDotSingle = style.styleB(Sid::instrumentNumeralsTrailingDotSingle);
-        trailingDotMultiple = style.styleB(Sid::instrumentNumeralsTrailingDotMultiple);
-        hyphenLimit = style.styleB(Sid::instrumentNumeralsHyphenEnable) ? style.styleI(
-            Sid::instrumentNumeralsHyphenThreshold) : INT_MAX;
-    } else {
-        trailingDotSingle = style.styleB(Sid::sharedOnStaffNumeralsTrailingDotSingle);
-        trailingDotMultiple = style.styleB(Sid::sharedOnStaffNumeralsTrailingDotMultiple);
-        hyphenLimit = style.styleB(Sid::sharedOnStaffNumeralsHyphenEnable)
-                      ? style.styleI(Sid::sharedOnStaffNumeralsHyphenThreshold) : INT_MAX;
-    }
-
     String prefix;
     std::vector<const Instrument*> originInstruments;
     for (const EngravingItem* sharedOriginChange : sharedChange->originItems()) {
         const Part* originPart = sharedOriginChange->part();
         originInstruments.push_back(originPart->instrument());
     }
-    prefix = SystemHeaderLayout::formatSharedVoiceLabel(originInstruments, trailingDotSingle, trailingDotMultiple,
-                                                        hyphenLimit);
+    prefix = formatOnStaffNumerals(originInstruments, style);
 
     return prefix + u" " + originChange->xmlText();
 }

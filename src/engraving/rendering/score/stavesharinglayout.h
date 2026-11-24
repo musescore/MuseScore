@@ -38,6 +38,7 @@ public:
 
     static void updateEndOfSystemClefs(System* system, LayoutContext& ctx);
     static void removeStaleRestateLabels(System* system, LayoutContext& ctx);
+    static void updateNonUnisonLabels(System* system, LayoutContext& ctx);
 
     static void relayoutMeasuresOnTrackMapChanged(System* system, LayoutContext& ctx);
 
@@ -143,13 +144,13 @@ private:
     static String formatUnisonLabel(Note* unisonNote, const SharedTrackMap& trackMap, bool isForNewSystem, const StaveSharingContext& ctx);
     static String formatInstrumentChangeLabel(const InstrumentChange* originChange, const InstrumentChange* sharedChange,
                                               const StaveSharingContext& ctx);
-    static void makeNonUnisonLabel(Note* unisonNote, const SharedTrackMap& trackMap, bool needsRestateOnNewSystem,
-                                   StaveSharingContext& ctx);
-    static bool nonUnisonNoteNeedsLabel(const Note* unisonNote, track_idx_t nonUnisonTrack, const StaveSharingContext& ctx);
+    static Note* findUnisonNote(const Chord* chord);
+    static bool hasUnisonLabel(const Segment* seg, track_idx_t track);
+    static Note* findNonUnisonLabelSource(const Segment* seg, track_idx_t track, track_idx_t otherTrack, const SharedPart* sharedPart,
+                                          bool placeOnFirstNote);
+    static String formatOnStaffNumerals(const std::vector<const Instrument*>& instruments, const MStyle& style);
     static String formatNonUnisonLabel(track_idx_t nonUnisonTrack, const SharedTrackMap& trackMap, bool needsRestateOnNewSystem,
-                                       const StaveSharingContext& ctx);
-    static void makeStaveSharingLabel(Segment* segment, track_idx_t track, const String& text, const SharedTrackMap& trackMap,
-                                      StaveSharingContext& ctx);
+                                       const Score* score, const MStyle& style);
 
     static void makeStaveSharingChanges(StaveSharingContext& ctx);
 
