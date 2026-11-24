@@ -92,6 +92,7 @@ enum class Sid : short {
 
     textForUnisonLabel,
     unisonLabelRestateOnNewSystem,
+    makeNonUnisonLabel,
     sharedOnStaffNumeralsFollowInstrumentNumerals,
     sharedOnStaffNumeralsTrailingDotSingle,
     sharedOnStaffNumeralsTrailingDotMultiple,

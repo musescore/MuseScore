@@ -139,9 +139,17 @@ private:
         NEEDS_LABEL,        // Different track from the previous unison, or no previous unison
     };
     static UnisonLabelState unisonNoteLabelState(Note* unisonNote, const MStyle& style);
+    static void makeUnisonLabel(Note* unisonNote, const SharedTrackMap& trackMap, bool needsRestateOnNewSystem, StaveSharingContext& ctx);
     static String formatUnisonLabel(Note* unisonNote, const SharedTrackMap& trackMap, bool isForNewSystem, const StaveSharingContext& ctx);
     static String formatInstrumentChangeLabel(const InstrumentChange* originChange, const InstrumentChange* sharedChange,
                                               const StaveSharingContext& ctx);
+    static void makeNonUnisonLabel(Note* unisonNote, const SharedTrackMap& trackMap, bool needsRestateOnNewSystem,
+                                   StaveSharingContext& ctx);
+    static bool nonUnisonNoteNeedsLabel(const Note* unisonNote, track_idx_t nonUnisonTrack, const StaveSharingContext& ctx);
+    static String formatNonUnisonLabel(track_idx_t nonUnisonTrack, const SharedTrackMap& trackMap, bool needsRestateOnNewSystem,
+                                       const StaveSharingContext& ctx);
+    static void makeStaveSharingLabel(Segment* segment, track_idx_t track, const String& text, const SharedTrackMap& trackMap,
+                                      StaveSharingContext& ctx);
 
     static void makeStaveSharingChanges(StaveSharingContext& ctx);
 
