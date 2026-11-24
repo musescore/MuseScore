@@ -39,6 +39,7 @@ StaveSharingPageModel::StaveSharingPageModel(QObject* parent)
                                          StyleId::sharedOnStaffNumeralsHyphenThreshold,
                                          StyleId::unisonLabelRestateOnNewSystem,
                                          StyleId::makeNonUnisonLabel,
+                                         StyleId::placeNonUnisonLabelOnFirstNote,
                                          StyleId::staveSharingInstrChangePlayerNum,
                                })
 {
@@ -102,6 +103,11 @@ StyleItem* StaveSharingPageModel::unisonLabelRestateOnNewSystem() const
 StyleItem* StaveSharingPageModel::makeNonUnisonLabel() const
 {
     return styleItem(StyleId::makeNonUnisonLabel);
+}
+
+StyleItem* StaveSharingPageModel::placeNonUnisonLabelOnFirstNote() const
+{
+    return styleItem(StyleId::placeNonUnisonLabelOnFirstNote);
 }
 
 StyleItem* StaveSharingPageModel::staveSharingInstrChangePlayerNum() const

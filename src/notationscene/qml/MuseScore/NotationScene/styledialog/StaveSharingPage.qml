@@ -116,6 +116,13 @@ StyledFlickable {
                                 onClicked: staveSharingModel.makeNonUnisonLabel.value = !checked
                             }
 
+                            CheckBox {
+                                enabled: staveSharingModel.makeNonUnisonLabel.value === true
+                                text: qsTrc("notation/editstyle/stavesharing", "Place non-unison label on first note")
+                                checked: staveSharingModel.placeNonUnisonLabelOnFirstNote.value === true
+                                onClicked: staveSharingModel.placeNonUnisonLabelOnFirstNote.value = !checked
+                            }
+
                             StyledTextLabel {
                                 text: qsTrc("notation/editstyle/instrumentnames", "When continuing onto a new system:")
                             }

@@ -81,6 +81,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(textForUnisonLabel,                             String(u"a ")),
     styleDef(unisonLabelRestateOnNewSystem,                  AutoOnOff::AUTO),
     styleDef(makeNonUnisonLabel,                             true),
+    styleDef(placeNonUnisonLabelOnFirstNote,                 false),
     styleDef(sharedOnStaffNumeralsFollowInstrumentNumerals,  true),
     styleDef(sharedOnStaffNumeralsTrailingDotSingle,         false),
     styleDef(sharedOnStaffNumeralsTrailingDotMultiple,       false),
