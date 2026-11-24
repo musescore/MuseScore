@@ -3646,6 +3646,13 @@ void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack
     writeSegments(xml, ctx, strack, etrack, segments, writeSystemElements, forceTimeSig);
 }
 
+static bool isSharedStaffTimeSig(const EngravingItem* item, const Segment* segment)
+{
+    // Timesigs on shared staves must always be written so shared staves do not register as corrupt on read
+    // They must be marked as generated for shared staves layout
+    return item->isTimeSig() && segment->isType(SegmentType::TimeSig) && item->part() && item->part()->isSharedPart();
+}
+
 void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack, track_idx_t etrack, const std::vector<Segment*>& segments,
                            bool writeSystemElements, bool forceTimeSig)
 {
@@ -3737,7 +3744,7 @@ void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack
             if (!e || !ctx.canWrite(e)) {
                 continue;
             }
-            if (e->generated()) {
+            if (e->generated() && !isSharedStaffTimeSig(e, segment)) {
                 continue;
             }
             if (forceTimeSig && track2voice(track) == 0 && segment->segmentType() == SegmentType::ChordRest && !timeSigWritten
