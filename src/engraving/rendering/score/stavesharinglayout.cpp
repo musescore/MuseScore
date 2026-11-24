@@ -1329,6 +1329,17 @@ void StaveSharingLayout::removeStaleClefKeyTimeSigs(StaveSharingContext& ctx)
     }
 }
 
+static Segment* getGeneratedItemSegment(Measure* m, SegmentType type, const Fraction& tick)
+{
+    // A segment created here isn't on the undo stack, so mark it generated so that undoRemoveElement removes it without recording it
+    Segment* seg = m->findSegment(type, tick);
+    if (!seg) {
+        seg = m->getSegment(type, tick);
+        seg->setGenerated(true);
+    }
+    return seg;
+}
+
 void StaveSharingLayout::makeAllClefKeyTimeSigs(StaveSharingContext& ctx)
 {
     // Create clefs, key and time signatures where needed. There are 3 kinds of these items
@@ -1392,8 +1403,7 @@ void StaveSharingLayout::makeAllClefKeyTimeSigs(StaveSharingContext& ctx)
                 Segment* inMeasureSeg = m->findSegment(SegmentType::Clef, tick);
                 const bool hasClef = (endOfPrevSeg && endOfPrevSeg->element(track)) || (inMeasureSeg && inMeasureSeg->element(track));
                 if (!hasClef) {
-                    Segment* seg = atMeasureStart && prevMeasure ? prevMeasure->getSegment(SegmentType::Clef, tick)
-                                   : m->getSegment(SegmentType::Clef, tick);
+                    Segment* seg = getGeneratedItemSegment(atMeasureStart && prevMeasure ? prevMeasure : m, SegmentType::Clef, tick);
                     Clef* clef = Factory::createClef(seg);
                     clef->setTrack(track);
                     clef->setGenerated(true);
@@ -1406,7 +1416,7 @@ void StaveSharingLayout::makeAllClefKeyTimeSigs(StaveSharingContext& ctx)
 
             const bool keyChanged = sharedStaff->keySigEvent(prevTick) != sharedStaff->keySigEvent(tick);
             if (!atSystemStart && sharedStaff->isPitchedStaff(tick) && keyChanged) {
-                Segment* seg = m->getSegment(SegmentType::KeySig, tick);
+                Segment* seg = getGeneratedItemSegment(m, SegmentType::KeySig, tick);
                 const bool headerShowsKey = isSystemHeaderSegment(seg, ctx.systemStartTick);
                 if (seg->header() && !headerShowsKey) {
                     MeasureLayout::removeHeaderKeySigs(seg);
@@ -1426,7 +1436,7 @@ void StaveSharingLayout::makeAllClefKeyTimeSigs(StaveSharingContext& ctx)
             const TimeSig* timeSig = originStaff->timeSig(tick);
             const bool timeSigChanged = timeSig && prevTimeSig != timeSig && (!prevTimeSig || *prevTimeSig != *timeSig);
             if (atMeasureStart && timeSigChanged) {
-                Segment* seg = m->getSegment(SegmentType::TimeSig, tick);
+                Segment* seg = getGeneratedItemSegment(m, SegmentType::TimeSig, tick);
                 if (!seg->element(track)) {
                     TimeSig* sharedTimeSig = timeSig->clone();
                     sharedTimeSig->setTrack(track);
