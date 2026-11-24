@@ -3308,3 +3308,86 @@ TEST_F(Engraving_StaveSharingTests, testKeySigsAtSharingChangeAfterTogglingStave
 
     delete score;
 }
+
+static void setTrackMappingStave(MasterScore* score, Segment* seg, SharedPart* sharedPart, track_idx_t originTrack,
+                                 staff_idx_t sharedStaffIdx)
+{
+    // Like StaveSharingChangePopupModel::setTrackMappingStave: keep the voice, change the staff, in its own command
+    const SharedTrackMap& trackMap = sharedPart->staveSharingStateAtTick(seg->tick()).sharedTrackMap();
+    const track_idx_t currentSharedTrack = trackMap.at(originTrack);
+    const track_idx_t newSharedTrack = staff2track(sharedPart->staff(sharedStaffIdx)->idx(), track2voice(currentSharedTrack));
+
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Change stave sharing mapping"),
+                                             [&](Transaction& tx) {
+        EditStaveSharing::setTrackMapping(tx, seg, sharedPart, originTrack, newSharedTrack);
+    });
+    score->doLayout();
+}
+
+TEST_F(Engraving_StaveSharingTests, testRedoSharingChangeMappingEdits)
+{
+    // PR #35482 comment 7127781349: redoing a stave sharing change with mapping edits may crash
+
+    // [GIVEN] Three clarinets, with Cl.2 in tenor clef, and stave sharing enabled
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"sharing-change-clefs.mscx");
+    ASSERT_TRUE(score);
+    toggleStaveSharing(score, true);
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 3);
+    ASSERT_GE(sharedPart->nstaves(), 3);
+
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+
+    Measure* m2 = score->crMeasure(1);
+    ASSERT_TRUE(m2);
+    Segment* seg = m2->first(SegmentType::ChordRest);
+    ASSERT_TRUE(seg);
+
+    // [WHEN] A stave sharing change is added at bar 2
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Add stave sharing change"), [&](Transaction& tx) {
+        EditStaveSharing::addStaveSharingChange(tx, seg, sharedPart, false);
+    });
+    score->doLayout();
+    ASSERT_TRUE(sharedPart->exactStaveSharingStateAtTick(m2->tick()));
+    const SharedTrackMap trackMapAfterAdd = sharedPart->staveSharingStateAtTick(m2->tick()).sharedTrackMap();
+
+    // [WHEN] Cl.2 is put on staff 3, then Cl.3 on staff 2, each as a separate command
+    setTrackMappingStave(score, seg, sharedPart, origin2, 2);
+    setTrackMappingStave(score, seg, sharedPart, origin3, 1);
+
+    const SharedTrackMap trackMapAfterEdits = sharedPart->staveSharingStateAtTick(m2->tick()).sharedTrackMap();
+    EXPECT_EQ(track2staff(trackMapAfterEdits.at(origin2)), sharedPart->staff(2)->idx()) << dump(trackMapAfterEdits);
+    EXPECT_EQ(track2staff(trackMapAfterEdits.at(origin3)), sharedPart->staff(1)->idx()) << dump(trackMapAfterEdits);
+    EXPECT_TRUE(score->sanityCheck());
+
+    // [WHEN] Both mapping edits are undone
+    score->undoRedo(true, nullptr);
+    score->doLayout();
+    score->undoRedo(true, nullptr);
+    score->doLayout();
+
+    // [THEN] The track map is back to how it was after adding the change
+    ASSERT_TRUE(sharedPart->exactStaveSharingStateAtTick(m2->tick()));
+    EXPECT_EQ(sharedPart->staveSharingStateAtTick(m2->tick()).sharedTrackMap(), trackMapAfterAdd)
+        << dump(sharedPart->staveSharingStateAtTick(m2->tick()).sharedTrackMap());
+    EXPECT_TRUE(score->sanityCheck());
+
+    // [WHEN] Both mapping edits are redone
+    score->undoRedo(false, nullptr);
+    score->doLayout();
+    score->undoRedo(false, nullptr);
+    score->doLayout();
+
+    // [THEN] The edited track map is restored, and the score is not corrupt
+    ASSERT_TRUE(sharedPart->exactStaveSharingStateAtTick(m2->tick()));
+    EXPECT_EQ(sharedPart->staveSharingStateAtTick(m2->tick()).sharedTrackMap(), trackMapAfterEdits)
+        << dump(sharedPart->staveSharingStateAtTick(m2->tick()).sharedTrackMap());
+    EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
