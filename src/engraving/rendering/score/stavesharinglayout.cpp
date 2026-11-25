@@ -79,18 +79,16 @@ static bool isSystemHeaderSegment(const Segment* seg, const Fraction& systemStar
     return m->tick() == systemStartTick || (prev && prev->isHBox() && toHBox(prev)->createSystemHeader());
 }
 
-bool StaveSharingLayout::updateStaveSharingForFullSystem(MeasureBase* firstMB, MeasureBase* lastMB, LayoutContext& ctx)
+void StaveSharingLayout::updateStaveSharingForFullSystem(MeasureBase* firstMB, MeasureBase* lastMB, LayoutContext& ctx)
 {
     StaveSharingContext ssctx(firstMB, lastMB, ctx);
     if (ssctx.crSegments.empty()) {
-        return false;
+        return;
     }
 
     ssctx.updateForLastAdded = false;
 
     updateStaveSharing(ssctx);
-
-    return ssctx.trackMapChanged;
 }
 
 bool StaveSharingLayout::updateStaveSharingForLastAddedMeasure(System* system, LayoutContext& ctx)
