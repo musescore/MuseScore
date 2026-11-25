@@ -60,6 +60,8 @@ qt_add_qml_module(notationscene_qml
         internal/undohistorymodel.h
         internal/undoredotoolbarmodel.cpp
         internal/undoredotoolbarmodel.h
+        automation/notationautomationdisplaymapping.h
+        automation/notationautomationdisplaymapping.cpp
         notationautomationcontroller.h
         notationautomationcontroller.cpp
         notationcontextmenumodel.cpp
