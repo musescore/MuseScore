@@ -193,7 +193,10 @@ Item {
             id: tree
 
             Layout.fillWidth: true
+            // With hidden instruments, no taller than its rows, so the button sits right below them
             Layout.fillHeight: true
+            Layout.preferredHeight: treeModel.hasHiddenOtherInstruments ? tree.contentHeight : -1
+            Layout.maximumHeight: treeModel.hasHiddenOtherInstruments ? tree.contentHeight : contentColumn.height
 
             visible: !treeModel.isEmpty
 
@@ -205,10 +208,39 @@ Item {
             sideMargin: contentColumn.sideMargin
         }
 
+        NavigationPanel {
+            id: otherInstrumentsNavigationPanel
+
+            name: "LayoutPanelOtherInstruments"
+            section: root.navigationSection
+            enabled: showOtherInstrumentsButton.visible
+            order: tree.navigationOrder + 1
+        }
+
+        FlatButton {
+            id: showOtherInstrumentsButton
+
+            Layout.fillWidth: true
+            Layout.leftMargin: contentColumn.sideMargin
+            Layout.rightMargin: contentColumn.sideMargin
+
+            visible: treeModel.hasHiddenOtherInstruments
+
+            navigation.name: "ShowOtherInstruments"
+            navigation.panel: otherInstrumentsNavigationPanel
+            navigation.order: 0
+
+            text: qsTrc("layoutpanel", "Show other instruments")
+
+            onClicked: {
+                treeModel.showOtherInstruments()
+            }
+        }
+
         Item {
             Layout.fillHeight: true
 
-            visible: !treeModel.isAddingAvailable
+            visible: !treeModel.isAddingAvailable || treeModel.hasHiddenOtherInstruments
         }
     }
 }
