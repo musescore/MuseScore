@@ -32,7 +32,7 @@ namespace mu::engraving::rendering::score {
 class StaveSharingLayout
 {
 public:
-    static bool updateStaveSharingForFullSystem(MeasureBase* firstMB, MeasureBase* lastMB, LayoutContext& ctx);
+    static void updateStaveSharingForFullSystem(MeasureBase* firstMB, MeasureBase* lastMB, LayoutContext& ctx);
     static bool updateStaveSharingForLastAddedMeasure(System* system, LayoutContext& ctx);
     static void updateNotationWithoutRecomputingTrackMap(Measure* measure, LayoutContext& ctx);
 

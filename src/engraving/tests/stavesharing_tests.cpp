@@ -2585,6 +2585,14 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapValidAfterLocalTimeSig)
     delete score;
 }
 
+static void expectLaidOut(const Segment* seg, const EngravingItem* item)
+{
+    EXPECT_TRUE(seg->enabled()) << item->typeName() << " segment disabled on track " << item->track() << " at tick "
+                                << seg->tick().toString().toStdString();
+    EXPECT_FALSE(item->ldata()->bbox().isEmpty()) << item->typeName() << " not laid out on track " << item->track() << " at tick "
+                                                  << seg->tick().toString().toStdString();
+}
+
 static void expectClefAt(const Measure* measure, const Fraction& tick, track_idx_t track, ClefType expectedType)
 {
     const Segment* seg = measure->findSegment(SegmentType::Clef, tick);
@@ -2592,18 +2600,24 @@ static void expectClefAt(const Measure* measure, const Fraction& tick, track_idx
     EXPECT_TRUE(clef && clef->isClef()) << "No clef on track " << track << " at tick " << tick.toString().toStdString();
     if (clef && clef->isClef()) {
         EXPECT_EQ(toClef(clef)->clefType(), expectedType) << "Track " << track << " at tick " << tick.toString().toStdString();
+        expectLaidOut(seg, clef);
+    }
+}
+
+static void expectKeySigAt(const Measure* measure, const Fraction& tick, track_idx_t track, Key expectedKey)
+{
+    const Segment* seg = measure->findSegment(SegmentType::KeySig, tick);
+    const EngravingItem* keySig = seg ? seg->element(track) : nullptr;
+    EXPECT_TRUE(keySig && keySig->isKeySig()) << "No key signature on track " << track << " at tick " << tick.toString().toStdString();
+    if (keySig && keySig->isKeySig()) {
+        EXPECT_EQ(toKeySig(keySig)->key(), expectedKey) << "Track " << track << " at tick " << tick.toString().toStdString();
+        expectLaidOut(seg, keySig);
     }
 }
 
 static void expectKeySigAt(const Measure* measure, track_idx_t track, Key expectedKey)
 {
-    const Segment* seg = measure->findSegment(SegmentType::KeySig, measure->tick());
-    const EngravingItem* keySig = seg ? seg->element(track) : nullptr;
-    EXPECT_TRUE(keySig && keySig->isKeySig()) << "No key signature on track " << track << " at tick "
-                                              << measure->tick().toString().toStdString();
-    if (keySig && keySig->isKeySig()) {
-        EXPECT_EQ(toKeySig(keySig)->key(), expectedKey) << "Track " << track << " at tick " << measure->tick().toString().toStdString();
-    }
+    expectKeySigAt(measure, measure->tick(), track, expectedKey);
 }
 
 TEST_F(Engraving_StaveSharingTests, testClefAtSharingChangeMovingPlayerInOtherClef)
@@ -2847,16 +2861,7 @@ static void expectTimeSigAt(const Measure* measure, track_idx_t track, const Fra
                                                  << measure->tick().toString().toStdString();
     if (timeSig && timeSig->isTimeSig()) {
         EXPECT_EQ(toTimeSig(timeSig)->sig(), expectedSig) << "Track " << track << " at tick " << measure->tick().toString().toStdString();
-    }
-}
-
-static void expectKeySigAt(const Measure* measure, const Fraction& tick, track_idx_t track, Key expectedKey)
-{
-    const Segment* seg = measure->findSegment(SegmentType::KeySig, tick);
-    const EngravingItem* keySig = seg ? seg->element(track) : nullptr;
-    EXPECT_TRUE(keySig && keySig->isKeySig()) << "No key signature on track " << track << " at tick " << tick.toString().toStdString();
-    if (keySig && keySig->isKeySig()) {
-        EXPECT_EQ(toKeySig(keySig)->key(), expectedKey) << "Track " << track << " at tick " << tick.toString().toStdString();
+        expectLaidOut(seg, timeSig);
     }
 }
 
@@ -3388,6 +3393,46 @@ TEST_F(Engraving_StaveSharingTests, testRedoSharingChangeMappingEdits)
     EXPECT_EQ(sharedPart->staveSharingStateAtTick(m2->tick()).sharedTrackMap(), trackMapAfterEdits)
         << dump(sharedPart->staveSharingStateAtTick(m2->tick()).sharedTrackMap());
     EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testKeySigsAtMidMeasureSharingChange)
+{
+    // [GIVEN] Two B flat clarinets, Cl.1 in concert C and Cl.2 in concert A, with stave sharing enabled
+    // and a stave sharing change half way through bar 3 swapping the players
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"missingMidMeasureSigs.mscx");
+    ASSERT_TRUE(score);
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 2);
+
+    const Fraction changeTick(5, 2);
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+    const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
+    std::optional<StaveSharingState> state = sharedPart->exactStaveSharingStateAtTick(changeTick);
+    ASSERT_TRUE(state && state->userTrackMap());
+    ASSERT_EQ(*state->userTrackMap(), SharedTrackMap({ { origin1, shared2 }, { origin2, shared1 } }));
+    EXPECT_EQ(sharedPart->staveSharingStateAtTick(changeTick).sharedTrackMap(),
+              SharedTrackMap({ { origin1, shared2 }, { origin2, shared1 } }));
+
+    Measure* m3 = score->tick2measure(changeTick);
+    ASSERT_TRUE(m3);
+    ASSERT_NE(m3->tick(), changeTick);
+
+    // [THEN] Each shared staff has a key signature at the change with the swapped players' written key
+    expectKeySigAt(m3, changeTick, shared1, Key::B);
+    expectKeySigAt(m3, changeTick, shared2, Key::D);
+
+    // [THEN] The key signature segment takes up space
+    const Segment* keySigSeg = m3->findSegment(SegmentType::KeySig, changeTick);
+    ASSERT_TRUE(keySigSeg);
+    EXPECT_GT(keySigSeg->width(), 0.0);
 
     delete score;
 }
