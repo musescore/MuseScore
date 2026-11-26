@@ -34,10 +34,10 @@ FocusableControl {
 
     required property AbstractLayoutPanelTreeItem item
     required property TreeView treeView
-    required property var modelIndex
     required property int row
     required property int depth
     required property bool isExpanded
+    property var modelIndex: null
     property bool isDragged: false
 
     property bool isInCombinedGroup: false
