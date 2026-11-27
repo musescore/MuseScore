@@ -39,6 +39,8 @@ public:
 
     void applyDrop(const AbstractLayoutPanelTreeItem* dragged) override;
 
+    bool isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const override;
+
 private:
     void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
 

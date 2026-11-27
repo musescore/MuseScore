@@ -47,13 +47,7 @@ public:
 
     void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
 
-    struct RowMove {
-        int sourceRow = 0;
-        int count = 0;
-        int destinationRow = 0;
-    };
-
-    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow) const;
+    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow) const override;
 
 private:
     struct RowRange {

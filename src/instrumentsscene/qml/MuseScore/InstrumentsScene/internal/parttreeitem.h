@@ -70,6 +70,14 @@ public:
     AbstractLayoutPanelTreeItem* dropTarget(const AbstractLayoutPanelTreeItem* dragged,
                                             LayoutPanelItemType::DropPosition position) const override;
 
+    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow) const override;
+
+    bool needsRemovalConfirmation() const override;
+
+    bool isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const override;
+
+    bool isHiddenByCollapse() const override;
+
     Q_INVOKABLE QString instrumentId() const;
     Q_INVOKABLE void replaceInstrument();
     Q_INVOKABLE void resetAllFormatting();
