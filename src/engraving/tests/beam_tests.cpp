@@ -33,6 +33,7 @@
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/segment.h"
 #include "engraving/dom/symbol.h"
 #include "engraving/dom/tremolotwochord.h"
 
@@ -282,6 +283,76 @@ static void expectJianpuBeamClearance(const Chord* chord, const Articulation* ar
     EXPECT_GT(overlappingSegments, 0);
 }
 
+TEST_F(Engraving_BeamTests, jianpuArticulationAutoPlacement)
+{
+    for (SymId symbol : { SymId::articStaccatoAbove, SymId::articAccentAbove, SymId::articLaissezVibrerAbove }) {
+        for (DirectionV stemDirection : { DirectionV::UP, DirectionV::DOWN }) {
+            for (ArticulationAnchor anchor : { ArticulationAnchor::AUTO, ArticulationAnchor::TOP, ArticulationAnchor::BOTTOM }) {
+                SCOPED_TRACE(static_cast<int>(symbol));
+                SCOPED_TRACE(static_cast<int>(stemDirection));
+                SCOPED_TRACE(static_cast<int>(anchor));
+                std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
+                ASSERT_TRUE(score);
+                Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+                ASSERT_TRUE(chord);
+                chord->setStemDirection(stemDirection);
+                Articulation* articulation = Factory::createArticulation(chord);
+                articulation->setSymId(symbol);
+                articulation->setAnchor(anchor);
+                chord->add(articulation);
+                score->setLayoutAll();
+                score->doLayout();
+                EXPECT_EQ(articulation->anchor(), anchor);
+                EXPECT_EQ(articulation->up(), anchor != ArticulationAnchor::BOTTOM);
+            }
+        }
+    }
+}
+
+TEST_F(Engraving_BeamTests, standardArticulationAutoPlacement)
+{
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"flatBeams.mscx"));
+    ASSERT_TRUE(score);
+    Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+    ASSERT_TRUE(chord);
+    ASSERT_FALSE(chord->onJianpuStaff());
+    Articulation* articulation = Factory::createArticulation(chord);
+    articulation->setSymId(SymId::articStaccatoAbove);
+    chord->add(articulation);
+    for (DirectionV direction : { DirectionV::UP, DirectionV::DOWN }) {
+        chord->setStemDirection(direction);
+        score->setLayoutAll();
+        score->doLayout();
+        const bool multipleVoices = chord->measure()->hasVoices(chord->staffIdx(), chord->tick(), chord->actualTicks());
+        EXPECT_EQ(articulation->up(), multipleVoices ? chord->up() : !chord->up());
+    }
+}
+
+TEST_F(Engraving_BeamTests, jianpuArticulationAutoPlacementMultipleVoices)
+{
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
+    ASSERT_TRUE(score);
+    Chord* first = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+    ASSERT_TRUE(first);
+    Chord* second = first->clone();
+    second->setTrack(1);
+    first->segment()->add(second);
+    score->setLayoutAll();
+    score->doLayout();
+    for (track_idx_t track : { 0, 1 }) {
+        Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), track);
+        ASSERT_TRUE(chord);
+        ASSERT_TRUE(chord->measure()->hasVoices(chord->staffIdx(), chord->tick(), chord->actualTicks()));
+        Articulation* articulation = Factory::createArticulation(chord);
+        articulation->setSymId(SymId::articStaccatoAbove);
+        chord->add(articulation);
+        score->setLayoutAll();
+        score->doLayout();
+        EXPECT_EQ(articulation->anchor(), ArticulationAnchor::AUTO);
+        EXPECT_TRUE(articulation->up());
+    }
+}
+
 TEST_F(Engraving_BeamTests, jianpuArticulationsClearDurationLines)
 {
     for (PlacementV placement : { PlacementV::BELOW, PlacementV::ABOVE }) {
@@ -408,8 +479,8 @@ TEST_F(Engraving_BeamTests, jianpuStandaloneArticulationsClearDurationLines)
                     score->endCmd();
                     score->doLayout();
                     ASSERT_EQ(articulation->anchor(), ArticulationAnchor::AUTO);
-                    ASSERT_FALSE(articulation->up());
-                    expectJianpuBeamClearance(chord, articulation, PlacementV::BELOW,
+                    ASSERT_TRUE(articulation->up());
+                    expectJianpuBeamClearance(chord, articulation, PlacementV::ABOVE,
                                               score->style().styleAbsolute(Sid::articulationMinDistance) * chord->mag());
                 }
             }
@@ -438,6 +509,8 @@ TEST_F(Engraving_BeamTests, jianpuArticulationsClearOctaveDots)
                     if (above) {
                         articulation->setAnchor(ArticulationAnchor::TOP);
                         score->style().set(Sid::jianpuDiminutionBeamPlacement, PlacementV::ABOVE);
+                    } else {
+                        articulation->setAnchor(ArticulationAnchor::BOTTOM);
                     }
                     chord->add(articulation);
                     score->setLayoutAll();
@@ -473,6 +546,7 @@ TEST_F(Engraving_BeamTests, jianpuChordBoundaryTracksOctaveDots)
     Note* note = chord->upNote();
     Articulation* articulation = Factory::createArticulation(chord);
     articulation->setSymId(SymId::articTenutoAbove);
+    articulation->setAnchor(ArticulationAnchor::BOTTOM);
     chord->add(articulation);
     double noDotsY = 0.0;
     bool savedNoDotsY = false;
@@ -543,6 +617,7 @@ TEST_F(Engraving_BeamTests, jianpuArticulationClearsStackedNotes)
     chord->add(lower);
     Articulation* articulation = Factory::createArticulation(chord);
     articulation->setSymId(SymId::articStaccatoAbove);
+    articulation->setAnchor(ArticulationAnchor::BOTTOM);
     chord->add(articulation);
     score->setLayoutAll();
     score->doLayout();
@@ -592,6 +667,9 @@ TEST_F(Engraving_BeamTests, jianpuLoureSplitArticulationsClearDurationLines)
     ASSERT_TRUE(EditChord::toggleArticulation(score.get(), chord, loure.get()));
     score->endCmd();
     ASSERT_EQ(chord->articulations().size(), 2);
+    for (Articulation* articulation : chord->articulations()) {
+        articulation->setAnchor(ArticulationAnchor::BOTTOM);
+    }
 
     for (int pass = 0; pass < 2; ++pass) {
         score->setLayoutAll();

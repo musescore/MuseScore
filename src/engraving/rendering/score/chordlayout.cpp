@@ -773,7 +773,10 @@ void ChordLayout::layoutLvArticulation(Chord* item, LayoutContext& ctx)
     for (Articulation* a : item->articulations()) {
         if (a->isLaissezVib()) {
             // Must set direction before laying out
-            if (item->measure()->hasVoices(a->staffIdx(), item->tick(), item->actualTicks()) && a->anchor() == ArticulationAnchor::AUTO) {
+            if (a->anchor() == ArticulationAnchor::AUTO && item->onJianpuStaff()) {
+                a->setUp(true);
+            } else if (item->measure()->hasVoices(a->staffIdx(), item->tick(), item->actualTicks())
+                       && a->anchor() == ArticulationAnchor::AUTO) {
                 a->setUp(item->up());         // if there are voices place articulation at stem
             } else if (a->anchor() == ArticulationAnchor::AUTO) {
                 a->setUp(!item->up());         // place articulation at note head
@@ -890,7 +893,10 @@ void ChordLayout::layoutArticulations(Chord* item, LayoutContext& ctx)
 
     Articulation* prevVisibleArticulation = nullptr;
     for (Articulation* a : item->articulations()) {
-        if (item->measure()->hasVoices(a->staffIdx(), item->tick(), item->actualTicks()) && a->anchor() == ArticulationAnchor::AUTO) {
+        if (a->anchor() == ArticulationAnchor::AUTO && item->onJianpuStaff()) {
+            a->setUp(true);
+        } else if (item->measure()->hasVoices(a->staffIdx(), item->tick(), item->actualTicks())
+                   && a->anchor() == ArticulationAnchor::AUTO) {
             a->setUp(item->up());         // if there are voices place articulation at stem
         } else if (a->anchor() == ArticulationAnchor::AUTO) {
             if (a->isOrnament()) {
