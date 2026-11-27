@@ -273,3 +273,17 @@ TEST_F(InstrumentsScene_StaffTreeItemTests, SetVisible_ShowsHiddenPart)
     EXPECT_TRUE(partItem->isVisible());
     EXPECT_FALSE(partItem->childAtRow(1)->isVisible());
 }
+
+TEST_F(InstrumentsScene_StaffTreeItemTests, CanAcceptDrop_StaffOnStaff_True)
+{
+    // [GIVEN] An instrument with two staves
+    PartTreeItem* partItem = buildPartTreeItem(addPart(2));
+
+    // [WHEN] The first staff is dragged onto the second
+    const AbstractLayoutPanelTreeItem* dragged = partItem->childAtRow(0);
+    const AbstractLayoutPanelTreeItem* target = partItem->childAtRow(1);
+
+    // [THEN] It moves onto the second staff's row, and there is no drop target
+    EXPECT_TRUE(target->canAcceptDrop(dragged, LayoutPanelItemType::ON_ITEM));
+    EXPECT_EQ(target->dropTarget(dragged, LayoutPanelItemType::ON_ITEM), nullptr);
+}

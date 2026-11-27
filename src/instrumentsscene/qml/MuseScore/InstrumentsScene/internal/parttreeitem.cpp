@@ -245,20 +245,35 @@ void PartTreeItem::removeChildren(int row, int count, bool deleteChild)
     }
 }
 
-bool PartTreeItem::canAcceptDrop(const QVariant& obj) const
+bool PartTreeItem::canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition) const
 {
-    if (auto item = dynamic_cast<const AbstractLayoutPanelTreeItem*>(obj.value<QObject*>())) {
-        if (item->type() == LayoutPanelItemType::SYSTEM_OBJECTS_LAYER) {
-            return true;
-        }
+    // Only from above: resolveMove() puts it after the group
+    return !groupToJoin(dragged) || dragged->row() < row();
+}
 
-        const bool isPartOrGroup = item->type() == LayoutPanelItemType::PART || item->type() == LayoutPanelItemType::SHARED_PART;
-        if (isPartOrGroup && item->parentItem() == parentItem()) {
-            return true;
-        }
+AbstractLayoutPanelTreeItem* PartTreeItem::dropTarget(const AbstractLayoutPanelTreeItem* dragged,
+                                                      LayoutPanelItemType::DropPosition position) const
+{
+    return position == LayoutPanelItemType::ON_ITEM ? groupToJoin(dragged) : nullptr;
+}
+
+PartTreeItem* PartTreeItem::groupToJoin(const AbstractLayoutPanelTreeItem* dragged) const
+{
+    if (dragged->type() != LayoutPanelItemType::PART) {
+        return nullptr;
     }
 
-    return AbstractLayoutPanelTreeItem::canAcceptDrop(obj);
+    const PartTreeItem* draggedPart = static_cast<const PartTreeItem*>(dragged);
+    if (!notation()->parts()->canShareStaves(draggedPart->part())) {
+        return nullptr;
+    }
+
+    PartTreeItem* group = sharedGroupHeader();
+    if (!group || draggedPart->sharedGroupHeader() == group) {
+        return nullptr;
+    }
+
+    return group;
 }
 
 QString PartTreeItem::instrumentId() const

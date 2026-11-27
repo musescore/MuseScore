@@ -689,6 +689,11 @@ void NotationParts::toggleStaveSharing(bool on)
     });
 }
 
+bool NotationParts::canShareStaves(const Part* part) const
+{
+    return part && EditStaveSharing::canShareStaves(part);
+}
+
 const SharedPart* NotationParts::movePartsToNewSharedPart(const IDList& partIds)
 {
     std::vector<Part*> parts = this->parts(partIds);
