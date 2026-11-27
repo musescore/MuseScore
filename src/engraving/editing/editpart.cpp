@@ -907,6 +907,10 @@ SharedPart* EditPart::movePartsToNewSharedPart(Transaction& tx, Score* score, co
         return nullptr;
     }
 
+    if (!score->style().styleB(Sid::enableStaveSharing)) {
+        score->undoChangeStyleVal(Sid::enableStaveSharing, true);
+    }
+
     Part* firstPart = movingParts.front();
     Part* lastRemainingMember = nullptr;
 
