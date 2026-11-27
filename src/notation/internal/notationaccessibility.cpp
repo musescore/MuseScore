@@ -33,6 +33,7 @@
 
 #include "igetscore.h"
 #include "inotationinteraction.h" // IWYU pragma: keep
+#include "inotationnoteinput.h" // IWYU pragma: keep
 #include "notation.h"
 
 using namespace mu::notation;
