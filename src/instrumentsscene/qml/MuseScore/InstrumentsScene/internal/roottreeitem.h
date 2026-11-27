@@ -47,7 +47,7 @@ public:
 
     void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
 
-    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow) const override;
+    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow, bool isDrag) const override;
 
 private:
     struct RowRange {
@@ -59,5 +59,7 @@ private:
     void updateSharedGroupRoles();
 
     std::optional<RowRange> sharedGroupRange(int row) const;
+    int partItemCount(const RowRange& range) const;
+    static bool crossesGroupEdge(const std::optional<RowRange>& group, int firstRow, int lastRow);
 };
 }

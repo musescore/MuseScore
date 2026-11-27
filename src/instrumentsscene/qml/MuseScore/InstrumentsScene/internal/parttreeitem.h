@@ -70,7 +70,7 @@ public:
     AbstractLayoutPanelTreeItem* dropTarget(const AbstractLayoutPanelTreeItem* dragged,
                                             LayoutPanelItemType::DropPosition position) const override;
 
-    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow) const override;
+    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow, bool isDrag) const override;
 
     bool needsRemovalConfirmation() const override;
 
