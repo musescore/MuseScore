@@ -24,6 +24,7 @@
 #include <algorithm>
 
 #include "engraving/dom/sharedpart.h"
+#include "engraving/dom/score.h"
 
 #include "notation/inotation.h"
 

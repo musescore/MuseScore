@@ -37,13 +37,13 @@ using namespace mu::notation;
 using namespace mu::engraving;
 
 static const std::vector<muse::rcommand::Command> SYSTEM_PAGE_COMMANDS = {
-    TOGGLE_SYSTEM_LOCK_COMMAND,
+    ToggleSystemLockCommand::id,
     MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND,
-    MAKE_INTO_SYSTEM_COMMAND,
-    TOGGLE_PAGE_LOCK_COMMAND,
+    MakeIntoSystemCommand::id,
+    TogglePageLockCommand::id,
     MOVE_SYSTEM_TO_PREV_PAGE_COMMAND,
     MOVE_SYSTEM_TO_NEXT_PAGE_COMMAND,
-    MAKE_INTO_PAGE_COMMAND
+    MakeIntoPageCommand::id
 };
 
 SystemPageLayoutSettingsModel::SystemPageLayoutSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx,
@@ -123,7 +123,7 @@ QString SystemPageLayoutSettingsModel::shortcutMoveSystemDownPage() const
 
 QString SystemPageLayoutSettingsModel::shortcutMakeIntoPage() const
 {
-    return shortcutsForCommand(MAKE_INTO_PAGE_COMMAND);
+    return shortcutsForCommand(MakeIntoPageCommand::id);
 }
 
 void SystemPageLayoutSettingsModel::makeIntoPage()
@@ -189,7 +189,7 @@ void SystemPageLayoutSettingsModel::toggleSystemLock()
 
 QString SystemPageLayoutSettingsModel::shortcutToggleSystemLock() const
 {
-    return shortcutsForCommand(TOGGLE_SYSTEM_LOCK_COMMAND);
+    return shortcutsForCommand(ToggleSystemLockCommand::id);
 }
 
 void SystemPageLayoutSettingsModel::togglePageLock()
@@ -203,7 +203,7 @@ void SystemPageLayoutSettingsModel::togglePageLock()
 
 QString SystemPageLayoutSettingsModel::shortcutTogglePageLock() const
 {
-    return shortcutsForCommand(TOGGLE_PAGE_LOCK_COMMAND);
+    return shortcutsForCommand(TogglePageLockCommand::id);
 }
 
 bool SystemPageLayoutSettingsModel::allSystemsAreLocked() const
@@ -287,7 +287,7 @@ int SystemPageLayoutSettingsModel::pageCount() const
 
 bool SystemPageLayoutSettingsModel::isToggleSystemLockEnabled() const
 {
-    return muse::value(m_commandsEnabledMap, TOGGLE_SYSTEM_LOCK_COMMAND);
+    return muse::value(m_commandsEnabledMap, ToggleSystemLockCommand::id);
 }
 
 bool SystemPageLayoutSettingsModel::isMoveNextPrevSystemEnabled() const
@@ -297,12 +297,12 @@ bool SystemPageLayoutSettingsModel::isMoveNextPrevSystemEnabled() const
 
 bool SystemPageLayoutSettingsModel::isMakeIntoSystemEnabled() const
 {
-    return muse::value(m_commandsEnabledMap, MAKE_INTO_SYSTEM_COMMAND);
+    return muse::value(m_commandsEnabledMap, MakeIntoSystemCommand::id);
 }
 
 bool SystemPageLayoutSettingsModel::isTogglePageLockEnabled() const
 {
-    return muse::value(m_commandsEnabledMap, TOGGLE_PAGE_LOCK_COMMAND);
+    return muse::value(m_commandsEnabledMap, TogglePageLockCommand::id);
 }
 
 bool SystemPageLayoutSettingsModel::isMoveNextPrevPageEnabled() const
@@ -312,7 +312,7 @@ bool SystemPageLayoutSettingsModel::isMoveNextPrevPageEnabled() const
 
 bool SystemPageLayoutSettingsModel::isMakeIntoPageEnabled() const
 {
-    return muse::value(m_commandsEnabledMap, MAKE_INTO_PAGE_COMMAND);
+    return muse::value(m_commandsEnabledMap, MakeIntoPageCommand::id);
 }
 
 void SystemPageLayoutSettingsModel::updateScoreIsInPageView()
@@ -416,5 +416,5 @@ void SystemPageLayoutSettingsModel::makeIntoSystem()
 
 QString SystemPageLayoutSettingsModel::shortcutMakeIntoSystem() const
 {
-    return shortcutsForCommand(MAKE_INTO_SYSTEM_COMMAND);
+    return shortcutsForCommand(MakeIntoSystemCommand::id);
 }

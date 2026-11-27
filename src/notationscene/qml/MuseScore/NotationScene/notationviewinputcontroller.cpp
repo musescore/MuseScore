@@ -30,8 +30,8 @@
 #include <QTimer>
 #include <QtMath>
 
-#include "defer.h"
-#include "log.h"
+#include "global/defer.h"
+#include "global/types/ret.h"
 
 #include "abstractelementpopupmodel.h"
 
@@ -52,6 +52,9 @@
 
 #include "notation/notationcommands.h"
 
+#include "log.h"
+
+using namespace muse;
 using namespace muse::rcommand;
 using namespace mu;
 using namespace mu::notation;
