@@ -582,6 +582,9 @@ bool propertyLinkSameScore(Pid id)
 {
     assert(id < Pid::END);
     switch (id) {
+    case Pid::BARLINE_SPAN:
+    case Pid::BARLINE_SPAN_FROM:
+    case Pid::BARLINE_SPAN_TO:
     case Pid::JIANPU_NUMBERING:
     case Pid::JIANPU_TONIC_KEY:
     case Pid::JIANPU_TONIC_MODE:
