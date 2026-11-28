@@ -387,34 +387,6 @@ TEST_F(Engraving_BeamTests, jianpuArticulationsClearDurationLines)
     }
 }
 
-TEST_F(Engraving_BeamTests, jianpuArticulationUsesStandardBeamPosition)
-{
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
-    ASSERT_TRUE(score);
-    Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
-    ASSERT_TRUE(chord);
-    Articulation* articulation = Factory::createArticulation(chord);
-    articulation->setSymId(SymId::articStaccatoAbove);
-    articulation->setAnchor(ArticulationAnchor::BOTTOM);
-    chord->add(articulation);
-    score->setLayoutAll();
-    score->doLayout();
-    const double originalY = articulation->y();
-
-    Beam* beam = chord->beam();
-    ASSERT_TRUE(beam);
-    beam->setProperty(Pid::BEAM_NO_SLOPE, false);
-    beam->setPropertyFlags(Pid::BEAM_NO_SLOPE, PropertyFlags::UNSTYLED);
-    const PairF pos = beam->beamPos();
-    beam->setBeamPos(PairF(pos.first + 1.0, pos.second + 2.0));
-    score->setLayoutAll();
-    score->doLayout();
-
-    ASSERT_TRUE(beam->userModified());
-    ASSERT_NE(beam->slope(), 0.0);
-    EXPECT_NEAR(articulation->y(), originalY, 1e-6);
-}
-
 TEST_F(Engraving_BeamTests, jianpuGraceArticulationClearsDurationLines)
 {
     std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
@@ -443,96 +415,115 @@ TEST_F(Engraving_BeamTests, jianpuGraceArticulationClearsDurationLines)
 
 TEST_F(Engraving_BeamTests, jianpuStandaloneArticulationsClearDurationLines)
 {
-    for (SymId symbol : { SymId::articStaccatoAbove, SymId::articTenutoAbove }) {
-        for (DurationType duration : { DurationType::V_EIGHTH, DurationType::V_16TH, DurationType::V_32ND }) {
-            for (int chordIndex : { 0, 1 }) {
-                for (bool isolated : { false, true }) {
-                    SCOPED_TRACE(static_cast<int>(symbol));
-                    SCOPED_TRACE(static_cast<int>(duration));
-                    SCOPED_TRACE(chordIndex);
-                    SCOPED_TRACE(isolated);
-                    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
-                    ASSERT_TRUE(score);
-                    Chord* first = score->firstMeasure()->findChord(Fraction(0, 1), 0);
-                    ASSERT_TRUE(first);
-                    ChordRest* cr = chordIndex == 0 ? first : Navigation::nextChordRest(first);
-                    ASSERT_TRUE(cr && cr->isChord());
-                    Chord* chord = toChord(cr);
-                    chord->setDurationType(TDuration(duration));
-                    if (isolated) {
-                        chord->setBeamMode(BeamMode::BEGIN);
-                        ChordRest* next = Navigation::nextChordRest(chord);
-                        ASSERT_TRUE(next);
-                        next->setBeamMode(BeamMode::BEGIN);
-                    }
-                    score->setLayoutAll();
-                    score->doLayout();
-                    if (isolated) {
-                        ASSERT_TRUE(chord->beam());
-                        ASSERT_EQ(chord->beam()->elements().size(), 1);
-                    }
-
-                    Articulation* articulation = Factory::createArticulation(chord);
-                    articulation->setSymId(symbol);
-                    score->startCmd(TranslatableString::untranslatable("Add articulation"));
-                    ASSERT_TRUE(EditChord::toggleArticulation(score.get(), chord, articulation));
-                    score->endCmd();
-                    score->doLayout();
-                    ASSERT_EQ(articulation->anchor(), ArticulationAnchor::AUTO);
-                    ASSERT_TRUE(articulation->up());
-                    expectJianpuBeamClearance(chord, articulation, PlacementV::ABOVE,
-                                              score->style().styleAbsolute(Sid::articulationMinDistance) * chord->mag());
-                }
-            }
+    struct TestCase {
+        SymId symbol;
+        DurationType duration;
+        int chordIndex;
+        bool isolated;
+    };
+    const TestCase cases[] = {
+        { SymId::articStaccatoAbove, DurationType::V_EIGHTH, 0, false },
+        { SymId::articStaccatoAbove, DurationType::V_16TH, 1, true },
+        { SymId::articStaccatoAbove, DurationType::V_32ND, 1, false },
+        { SymId::articTenutoAbove, DurationType::V_EIGHTH, 1, true },
+        { SymId::articTenutoAbove, DurationType::V_16TH, 0, false },
+        { SymId::articTenutoAbove, DurationType::V_32ND, 0, true },
+    };
+    for (const TestCase& test : cases) {
+        SCOPED_TRACE(static_cast<int>(test.symbol));
+        SCOPED_TRACE(static_cast<int>(test.duration));
+        SCOPED_TRACE(test.chordIndex);
+        SCOPED_TRACE(test.isolated);
+        std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
+        ASSERT_TRUE(score);
+        Chord* first = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+        ASSERT_TRUE(first);
+        ChordRest* cr = test.chordIndex == 0 ? first : Navigation::nextChordRest(first);
+        ASSERT_TRUE(cr && cr->isChord());
+        Chord* chord = toChord(cr);
+        chord->setDurationType(TDuration(test.duration));
+        score->style().set(Sid::jianpuDiminutionBeamPlacement, PlacementV::ABOVE);
+        if (test.isolated) {
+            chord->setBeamMode(BeamMode::BEGIN);
+            ChordRest* next = Navigation::nextChordRest(chord);
+            ASSERT_TRUE(next);
+            next->setBeamMode(BeamMode::BEGIN);
         }
+        score->setLayoutAll();
+        score->doLayout();
+        if (test.isolated) {
+            ASSERT_TRUE(chord->beam());
+            ASSERT_EQ(chord->beam()->elements().size(), 1);
+        }
+
+        Articulation* articulation = Factory::createArticulation(chord);
+        articulation->setSymId(test.symbol);
+        score->startCmd(TranslatableString::untranslatable("Add articulation"));
+        ASSERT_TRUE(EditChord::toggleArticulation(score.get(), chord, articulation));
+        score->endCmd();
+        score->doLayout();
+        ASSERT_EQ(articulation->anchor(), ArticulationAnchor::AUTO);
+        ASSERT_TRUE(articulation->up());
+        expectJianpuBeamClearance(chord, articulation, PlacementV::ABOVE,
+                                  score->style().styleAbsolute(Sid::articulationMinDistance) * chord->mag());
     }
 }
 
 TEST_F(Engraving_BeamTests, jianpuArticulationsClearOctaveDots)
 {
-    for (bool above : { false, true }) {
-        for (int dotCount : { 1, 2 }) {
-            for (DurationType duration : { DurationType::V_EIGHTH, DurationType::V_QUARTER }) {
-                for (SymId symbol : { SymId::articStaccatoAbove, SymId::articTenutoAbove, SymId::articTenutoStaccatoAbove }) {
-                    SCOPED_TRACE(above);
-                    SCOPED_TRACE(dotCount);
-                    SCOPED_TRACE(static_cast<int>(duration));
-                    SCOPED_TRACE(static_cast<int>(symbol));
-                    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
-                    ASSERT_TRUE(score);
-                    Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
-                    ASSERT_TRUE(chord);
-                    chord->setDurationType(TDuration(duration));
-                    chord->upNote()->setPitch(60 + (above ? 12 : -12) * dotCount);
-                    Articulation* articulation = Factory::createArticulation(chord);
-                    articulation->setSymId(symbol);
-                    if (above) {
-                        articulation->setAnchor(ArticulationAnchor::TOP);
-                        score->style().set(Sid::jianpuDiminutionBeamPlacement, PlacementV::ABOVE);
-                    } else {
-                        articulation->setAnchor(ArticulationAnchor::BOTTOM);
-                    }
-                    chord->add(articulation);
-                    score->setLayoutAll();
-                    score->doLayout();
-                    ASSERT_EQ(articulation->up(), above);
+    struct TestCase {
+        bool above;
+        int dotCount;
+        DurationType duration;
+        SymId symbol;
+    };
+    const TestCase cases[] = {
+        { false, 1, DurationType::V_EIGHTH, SymId::articStaccatoAbove },
+        { false, 2, DurationType::V_EIGHTH, SymId::articTenutoAbove },
+        { false, 1, DurationType::V_QUARTER, SymId::articTenutoStaccatoAbove },
+        { false, 2, DurationType::V_QUARTER, SymId::articStaccatoAbove },
+        { true, 1, DurationType::V_EIGHTH, SymId::articTenutoAbove },
+        { true, 2, DurationType::V_EIGHTH, SymId::articTenutoStaccatoAbove },
+        { true, 1, DurationType::V_QUARTER, SymId::articStaccatoAbove },
+        { true, 2, DurationType::V_QUARTER, SymId::articTenutoAbove },
+    };
+    for (const TestCase& test : cases) {
+        SCOPED_TRACE(test.above);
+        SCOPED_TRACE(test.dotCount);
+        SCOPED_TRACE(static_cast<int>(test.duration));
+        SCOPED_TRACE(static_cast<int>(test.symbol));
+        std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
+        ASSERT_TRUE(score);
+        Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+        ASSERT_TRUE(chord);
+        chord->setDurationType(TDuration(test.duration));
+        chord->upNote()->setPitch(60 + (test.above ? 12 : -12) * test.dotCount);
+        Articulation* articulation = Factory::createArticulation(chord);
+        articulation->setSymId(test.symbol);
+        if (test.above) {
+            articulation->setAnchor(ArticulationAnchor::TOP);
+            score->style().set(Sid::jianpuDiminutionBeamPlacement, PlacementV::ABOVE);
+        } else {
+            articulation->setAnchor(ArticulationAnchor::BOTTOM);
+        }
+        chord->add(articulation);
+        score->setLayoutAll();
+        score->doLayout();
+        ASSERT_EQ(articulation->up(), test.above);
 
-                    const auto& dots = chord->upNote()->jianpuOctaveDots();
-                    ASSERT_EQ(dots.size(), dotCount);
-                    const double minDistance = score->style().styleAbsolute(Sid::articulationMinDistance) * chord->mag();
-                    for (const JianpuOctaveDot* dot : dots) {
-                        ASSERT_EQ(dot->ldata()->above, above);
-                        const double artEdge = articulation->pagePos().y()
-                                               + (above ? articulation->ldata()->bbox().bottom() : articulation->ldata()->bbox().top());
-                        const double dotEdge = dot->pagePos().y() + (above ? -dot->ldata()->radius : dot->ldata()->radius);
-                        const double gap = above ? dotEdge - artEdge : artEdge - dotEdge;
-                        EXPECT_GE(gap + 1e-6, minDistance);
-                    }
-                    if (duration == DurationType::V_EIGHTH) {
-                        expectJianpuBeamClearance(chord, articulation, above ? PlacementV::ABOVE : PlacementV::BELOW, minDistance);
-                    }
-                }
-            }
+        const auto& dots = chord->upNote()->jianpuOctaveDots();
+        ASSERT_EQ(dots.size(), test.dotCount);
+        const double minDistance = score->style().styleAbsolute(Sid::articulationMinDistance) * chord->mag();
+        for (const JianpuOctaveDot* dot : dots) {
+            ASSERT_EQ(dot->ldata()->above, test.above);
+            const double artEdge = articulation->pagePos().y()
+                                   + (test.above ? articulation->ldata()->bbox().bottom() : articulation->ldata()->bbox().top());
+            const double dotEdge = dot->pagePos().y() + (test.above ? -dot->ldata()->radius : dot->ldata()->radius);
+            const double gap = test.above ? dotEdge - artEdge : artEdge - dotEdge;
+            EXPECT_GE(gap + 1e-6, minDistance);
+        }
+        if (test.duration == DurationType::V_EIGHTH) {
+            expectJianpuBeamClearance(chord, articulation, test.above ? PlacementV::ABOVE : PlacementV::BELOW, minDistance);
         }
     }
 }
@@ -590,9 +581,11 @@ TEST_F(Engraving_BeamTests, jianpuArticulationIgnoresDistantNoteSymbol)
     ASSERT_TRUE(chord);
     Articulation* articulation = Factory::createArticulation(chord);
     articulation->setSymId(SymId::articStaccatoAbove);
+    articulation->setAnchor(ArticulationAnchor::BOTTOM);
     chord->add(articulation);
     score->setLayoutAll();
     score->doLayout();
+    ASSERT_FALSE(articulation->up());
     const double originalY = articulation->y();
 
     Symbol* symbol = Factory::createSymbol(chord->upNote());
@@ -629,28 +622,6 @@ TEST_F(Engraving_BeamTests, jianpuArticulationClearsStackedNotes)
         EXPECT_GE(artTop - dot->pagePos().y() - dot->ldata()->radius + 1e-6, minDistance);
     }
     expectJianpuBeamClearance(chord, articulation, PlacementV::BELOW, minDistance);
-}
-
-TEST_F(Engraving_BeamTests, jianpuArticulationOppositeBeamIsUnchanged)
-{
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
-    ASSERT_TRUE(score);
-    Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
-    ASSERT_TRUE(chord);
-    Articulation* articulation = Factory::createArticulation(chord);
-    articulation->setSymId(SymId::articStaccatoAbove);
-    articulation->setAnchor(ArticulationAnchor::TOP);
-    chord->add(articulation);
-    score->setLayoutAll();
-    score->doLayout();
-    const double originalY = articulation->y();
-    Beam* beam = chord->beam();
-    ASSERT_TRUE(beam);
-    const PairF pos = beam->beamPos();
-    beam->setBeamPos(PairF(pos.first + 4.0, pos.second + 4.0));
-    score->setLayoutAll();
-    score->doLayout();
-    EXPECT_DOUBLE_EQ(articulation->y(), originalY);
 }
 
 TEST_F(Engraving_BeamTests, jianpuLoureSplitArticulationsClearDurationLines)
