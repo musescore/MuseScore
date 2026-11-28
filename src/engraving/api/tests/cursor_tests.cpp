@@ -32,6 +32,7 @@
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/part.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/timesig.h"
@@ -471,9 +472,15 @@ TEST(Engraving_ApiCursorTests, addSpanner)
 
 TEST(Engraving_ApiCursorTests, retryInvalidSpanner)
 {
-    std::unique_ptr<MasterScore> score(readScoreWithEighths());
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(CURSOR_DATA_DIR + u"empty.mscx"));
     ASSERT_TRUE(score);
+    auto* part = new Part(score.get());
+    score->appendPart(part);
+    score->startCmd(TranslatableString::untranslatable("Add staff"));
+    score->undoInsertStaff(Factory::createStaff(part), 0, true);
+    score->endCmd();
     apiv1::Cursor cursor(score.get());
+    cursor.setStaffIdx(1);
     rewindTo(cursor, 0);
     auto* line = toSpanner(Factory::createItem(ElementType::TEXTLINE, score->dummy()));
     apiv1::Spanner wrapped(line);
@@ -485,7 +492,9 @@ TEST(Engraving_ApiCursorTests, retryInvalidSpanner)
     cursor.add(&wrapped);
     score->endCmd();
     ASSERT_EQ(wrapped.ownership(), apiv1::Ownership::SCORE);
-    EXPECT_EQ(line->tick2(), Fraction(1, 8));
+    EXPECT_EQ(line->track(), 4u);
+    EXPECT_EQ(line->track2(), 4u);
+    EXPECT_EQ(line->tick2(), score->firstMeasure()->endTick());
 }
 
 TEST(Engraving_ApiCursorTests, reopenPickScrape)

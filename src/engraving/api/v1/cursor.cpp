@@ -301,7 +301,7 @@ static bool prepareCursorSpanner(mu::engraving::Spanner* spanner, mu::engraving:
         return false;
     }
     auto* start = toChordRest(item);
-    const auto endTrack = spanner->track2() == muse::nidx ? track : spanner->track2();
+    const auto endTrack = spanner->canBeCrossStaff() && spanner->track2() != muse::nidx ? spanner->track2() : track;
     if (endTrack >= score->ntracks() || score->staff(track2staff(endTrack))->part() != start->part()) {
         return false;
     }
