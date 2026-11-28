@@ -29,7 +29,7 @@ namespace Ms {
 
 Score::FileError importTef(MasterScore* score, const QString& path)
       {
-      qDebug("Score::importTef(%s)", qPrintable(path));
+      //qDebug("Score::importTef(%s)", qPrintable(path));
 
       QFile file(path);
       if(!file.exists())
@@ -38,8 +38,8 @@ Score::FileError importTef(MasterScore* score, const QString& path)
             return Score::FileError::FILE_OPEN_ERROR;
       tabledit::TablEdit tablEdit{ &file, score };
       Score::FileError err = tablEdit.import();
-      qDebug("Score::importTef() done result %d", static_cast<int>(err));
-      return Score::FileError::FILE_NO_ERROR;      // OK
+      //qDebug("Score::importTef() done result %d", static_cast<int>(err));
+      return err;
       }
 
 } // namespace Ms

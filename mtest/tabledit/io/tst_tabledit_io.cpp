@@ -83,8 +83,9 @@ void TestTablEditIO::tefReadTest(const char* file)
       {
       MasterScore* score = readScore(DIR + file + ".tef");
       QVERIFY(score);
+      score->setMetaTag("originalFormat", "tef");
       QVERIFY(saveCompareScore(score, QString("%1.tef.mscx").arg(file),
-                               DIR + QString("%1.tef-ref.mscx").arg(file)));
+                               DIR + QString("%1.ref.mscx").arg(file)));
       delete score;
       }
 

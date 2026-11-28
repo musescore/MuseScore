@@ -132,6 +132,8 @@ MasterScore* MTest::readCreatedScore(const QString& name)
             rv = importMusicXml(score, name);
       else if (csl == "gp3" || csl == "gp4" || csl == "gp5" || csl == "gpx" || csl == "gp" || csl == "ptb")
             rv = importGTP(score, name);
+      else if (csl == "tef")
+            rv = importTef(score, name);
       else
             rv = Score::FileError::FILE_UNKNOWN_TYPE;
 

@@ -117,8 +117,8 @@ int TablEdit::partIdx(size_t stringIdx, bool& ok) const
 {
     ok = true;
     int result { 0 };
-    int lowerBound { 1 };
-    int upperBound { 0 };
+    unsigned int lowerBound { 1 };
+    unsigned int upperBound { 0 };
 
     for (const auto& instrument : tefInstruments) {
         upperBound += instrument.stringNumber;
@@ -834,7 +834,7 @@ void TablEdit::readTefInstruments()
     _file->seek(OFFSET_INSTRUMENTS);
     uint32_t position = readUInt32();
     _file->seek(position);
-    uint16_t structSize = readUInt16();
+    /* uint16_t structSize = */ readUInt16();
     uint16_t numberOfInstruments = readUInt16();
     //uint32_t zero = readUInt16();
     // qDebug("structSize %d numberOfInstruments %d", structSize, numberOfInstruments);
@@ -972,8 +972,8 @@ void TablEdit::readTefHeader()
 
 Score::FileError TablEdit::import()
 {
-    qDebug("TablEdit::import()");
     readTefHeader();
+#if 0
      qDebug() << "version " << Qt::hex << tefHeader.version << " subversion " << tefHeader.subVersion;
      qDebug("tempo %d chorus %d reverb %d", tefHeader.tempo, tefHeader.chorus, tefHeader.reverb);
      qDebug("securityCode %d securityFlags %d", tefHeader.securityCode, tefHeader.securityFlags);
@@ -984,6 +984,7 @@ Score::FileError TablEdit::import()
      qDebug("internetLink '%s'", tefHeader.internetLink.c_str());
      qDebug("copyright '%s'", tefHeader.copyright.c_str());
      qDebug() << Qt::hex << "tbed " << tefHeader.tbed << " wOldNum " << tefHeader.wOldNum << " wFormat " << tefHeader.wFormat;
+#endif
     if ((tefHeader.wFormat >> 8) < 10) {
         return Score::FileError::FILE_BAD_FORMAT;
         //return Err::FileTooOld; // TODO: message is too specific for MuseScore format
@@ -996,24 +997,25 @@ Score::FileError TablEdit::import()
         return Score::FileError::FILE_BAD_FORMAT; // todo "file is protected" message ?
     }
     readTefTexts();
+    readTefMeasures();
+    readTefInstruments();
+    readTefReadingList();
+    readTefContents();
+#if 0
     for (const auto& text : tefTexts) {
          qDebug("text: '%s'", text.c_str());
     }
-    readTefMeasures();
     for (const auto& measure : tefMeasures) {
          qDebug("measure: flag %d key %d size %d numerator %d denominator %d",
              measure.flag, measure.key, measure.size, measure.numerator, measure.denominator);
     }
-    readTefInstruments();
     for (const auto& instrument : tefInstruments) {
          qDebug("instrument: stringNumber %d firstString %d midiVoice %d midiBank %d",
              instrument.stringNumber, instrument.firstString, instrument.midiVoice, instrument.midiBank);
     }
-    readTefReadingList();
     for (const auto& item : tefReadingList) {
          qDebug("reading list item: firstMeasure %d lastMeasure %d", item.firstMeasure, item.lastMeasure);
     }
-    readTefContents();
     for (const auto& note : tefContents) {
          qDebug("note/rest: position %d rest %d string %d fret %d duration %d length %d dots %d tie %d triplet %d voice %d",
              note.position, note.rest, note.string, note.fret,
@@ -1021,10 +1023,10 @@ Score::FileError TablEdit::import()
              note.tie, note.triplet, static_cast<int>(note.voice));
     }
     for (const auto& textMarker : tefTextMarkers) {
-        // qDebug("text marker: position %d string %d text marker %d", textMarker.position, textMarker.string, textMarker.index);
+        qDebug("text marker: position %d string %d text marker %d", textMarker.position, textMarker.string, textMarker.index);
     }
+#endif
     createScore();
-    qDebug("TablEdit::import() done");
     return Score::FileError::FILE_NO_ERROR;
 }
 } // namespace tabledit
