@@ -353,9 +353,15 @@ std::vector<ShapedGlyph> FontFaceXT::glyphs(const char32_t* text, int text_lengt
         result.push_back({ idx, 0, static_cast<uint32_t>(i) });
     }
 
-    if (!m_isSymbolMode) {
-        applyLigatures(result, m_ligatures);
+    if (m_isSymbolMode) {
+        for (ShapedGlyph& glyph : result) {
+            glyph.x_advance = glyphAdvance(glyph.idx);
+        }
+
+        return result;
     }
+
+    applyLigatures(result, m_ligatures);
 
     muse::remove_if(result, [](const ShapedGlyph& glyph) { return glyph.idx == 0; });
 
