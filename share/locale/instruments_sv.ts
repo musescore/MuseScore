@@ -10849,21 +10849,21 @@
         <source>Acoustic Bass Guitar</source>
         <comment>acoustic-bass-guitar trackName</comment>
         <extracomment>trackName for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation type="unfinished"/>
+        <translation>Akustisk basgitarr</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="5845"/>
         <source>Acoustic Bass Guitar</source>
         <comment>acoustic-bass-guitar longName</comment>
         <extracomment>longName for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation type="unfinished"/>
+        <translation>Akustisk basgitarr</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="5847"/>
         <source>Ac. B. Guit.</source>
         <comment>acoustic-bass-guitar shortName</comment>
         <extracomment>shortName for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation type="unfinished"/>
+        <translation>Ak. basgit.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="5849"/>
