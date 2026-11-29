@@ -133,15 +133,17 @@ void VoiceAllocator::appendNoteToVoice(const TefNote* const note, int voice)
 
 void VoiceAllocator::dump()
 {
+#ifdef TEF_DEBUG
     for (size_t i = 0; i < VOICES; ++i) {
-        // qDebug("- voice %zu", i);
+        qDebug("- voice %zu", i);
         for (size_t j = 0; j < voiceContents.at(i).size(); ++j) {
-            // qDebug("  - chord %zu", j);
+            qDebug("  - chord %zu", j);
             for (const auto note : voiceContents.at(i).at(j)) {
-                // qDebug("    - position %d string %d fret %d", note->position, note->string, note->fret);
+                qDebug("    - position %d string %d fret %d", note->position, note->string, note->fret);
             }
         }
     }
+#endif
 }
 
 void VoiceAllocator::allocateVoice(const TefNote* const note, int voice)
