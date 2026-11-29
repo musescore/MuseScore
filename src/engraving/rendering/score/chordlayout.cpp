@@ -1226,12 +1226,12 @@ void ChordLayout::layoutArticulations2(Chord* item, LayoutContext& ctx, bool lay
             if (a->up()) {
                 a->setPos(!item->up() || !a->isBasicArticulation() ? headSideX : stemSideX, staffTopY + kearnHeight - yOffset);
                 if (const auto edge = computeJianpuArticulationEdge(item, true, ctx)) {
-                    a->setPos(a->x(), std::min(a->y(), *edge - minDist - a->ldata()->bbox().bottom()));
+                    a->mutldata()->setPosY(std::min(a->ldata()->pos().y(), *edge - minDist - a->ldata()->bbox().bottom()));
                 }
             } else {
                 a->setPos(item->up() || !a->isBasicArticulation() ? headSideX : stemSideX, staffBotY - kearnHeight - yOffset);
                 if (const auto edge = computeJianpuArticulationEdge(item, false, ctx)) {
-                    a->setPos(a->x(), std::max(a->y(), *edge + minDist - a->ldata()->bbox().top()));
+                    a->mutldata()->setPosY(std::max(a->ldata()->pos().y(), *edge + minDist - a->ldata()->bbox().top()));
                 }
             }
             a->mutldata()->moveX(-a->ldata()->opticalCenter());
@@ -4097,7 +4097,7 @@ std::optional<double> ChordLayout::computeJianpuArticulationEdge(const Chord* ch
             }
         }
         const double beamEdge = chord->upNote()->pos().y() + (above ? -(halfHeight + stack + halfThickness)
-                                                                    : halfHeight + stack + halfThickness);
+                                                              : halfHeight + stack + halfThickness);
         edge = edge ? (above ? std::min(*edge, beamEdge) : std::max(*edge, beamEdge)) : beamEdge;
     }
     return edge;

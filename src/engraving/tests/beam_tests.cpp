@@ -353,6 +353,56 @@ TEST_F(Engraving_BeamTests, jianpuArticulationAutoPlacementMultipleVoices)
     }
 }
 
+TEST_F(Engraving_BeamTests, articulationDragKeepsPositionAfterLayout)
+{
+    for (bool jianpu : { false, true }) {
+        for (SymId symbol : { SymId::articStaccatoAbove, SymId::articAccentAbove }) {
+            for (ArticulationAnchor anchor : { ArticulationAnchor::TOP, ArticulationAnchor::BOTTOM }) {
+                SCOPED_TRACE(jianpu);
+                SCOPED_TRACE(static_cast<int>(symbol));
+                SCOPED_TRACE(static_cast<int>(anchor));
+                std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + (jianpu ? u"jianpuBeam.mscx" : u"flatBeams.mscx")));
+                ASSERT_TRUE(score);
+                Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+                ASSERT_TRUE(chord);
+                Articulation* articulation = Factory::createArticulation(chord);
+                articulation->setSymId(symbol);
+                articulation->setAnchor(anchor);
+                chord->add(articulation);
+                score->setLayoutAll();
+                score->doLayout();
+                const PointF originalPos = articulation->pos();
+
+                EditData ed;
+                score->startCmd(TranslatableString::untranslatable("Drag articulation"));
+                articulation->startDrag(ed);
+                ed.evtDelta = PointF(2.0 * chord->spatium(),
+                                     (anchor == ArticulationAnchor::TOP ? -2.0 : 2.0) * chord->spatium());
+                articulation->drag(ed);
+                const PointF draggedPos = articulation->pos();
+                articulation->endDrag(ed);
+                score->endCmd();
+                score->doLayout();
+
+                EXPECT_NEAR(articulation->pos().x(), draggedPos.x(), 1e-6);
+                EXPECT_NEAR(articulation->pos().y(), draggedPos.y(), 1e-6);
+                score->setLayoutAll();
+                score->doLayout();
+                EXPECT_NEAR(articulation->pos().x(), draggedPos.x(), 1e-6);
+                EXPECT_NEAR(articulation->pos().y(), draggedPos.y(), 1e-6);
+                score->undoRedo(true, &ed);
+                score->doLayout();
+                EXPECT_NEAR(articulation->pos().x(), originalPos.x(), 1e-6);
+                EXPECT_NEAR(articulation->pos().y(), originalPos.y(), 1e-6);
+                score->undoRedo(false, &ed);
+                score->doLayout();
+                EXPECT_NEAR(articulation->pos().x(), draggedPos.x(), 1e-6);
+                EXPECT_NEAR(articulation->pos().y(), draggedPos.y(), 1e-6);
+            }
+        }
+    }
+}
+
 TEST_F(Engraving_BeamTests, jianpuArticulationsClearDurationLines)
 {
     for (PlacementV placement : { PlacementV::BELOW, PlacementV::ABOVE }) {
