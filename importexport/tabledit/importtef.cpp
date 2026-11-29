@@ -300,7 +300,7 @@ void TablEdit::createContents()
     initializeVoiceAllocators(voiceAllocators);
     allocateVoices(voiceAllocators);
 
-    for (size_t part = 0; part < tefInstruments.size(); ++part) {
+    for (int part = 0; part < static_cast<int>(tefInstruments.size()); ++part) {
         // qDebug("part %zu", part);
         for (int voice = 0; voice < VOICES; ++voice) {
             // qDebug("- voice %zu", voice);
@@ -444,7 +444,7 @@ void TablEdit::createMeasures()
 
         if (tick == Fraction { 0, 1 }) {
             auto s1 = measure->getSegment(SegmentType::KeySig, tick);
-            for (size_t i = 0; i < tefInstruments.size(); ++i) {
+            for (int i = 0; i < static_cast<int>(tefInstruments.size()); ++i) {
                 KeySig* keysig = new KeySig(score);
                 keysig->setKey(Key(tefMeasure.key));
                 keysig->setTrack(i * VOICES);
@@ -453,7 +453,7 @@ void TablEdit::createMeasures()
             lastKey = tefMeasure.key;
 
             auto s2 = measure->getSegment(SegmentType::TimeSig, tick);
-            for (size_t i = 0; i < tefInstruments.size(); ++i) {
+            for (int i = 0; i < static_cast<int>(tefInstruments.size()); ++i) {
                 TimeSig* timesig = new TimeSig(score);
                 timesig->setSig(length);
                 timesig->setTrack(i * VOICES);
@@ -464,7 +464,7 @@ void TablEdit::createMeasures()
         } else {
             if (tefMeasure.key != lastKey) {
                 auto s1 = measure->getSegment(SegmentType::KeySig, tick);
-                for (size_t i = 0; i < tefInstruments.size(); ++i) {
+                for (int i = 0; i < static_cast<int>(tefInstruments.size()); ++i) {
                     KeySig* keysig = new KeySig(score);
                     keysig->setKey(Key(tefMeasure.key));
                     keysig->setTrack(i * VOICES);
@@ -474,7 +474,7 @@ void TablEdit::createMeasures()
             }
             if (length != lastTimeSig) {
                 auto s2 = measure->getSegment(SegmentType::TimeSig, tick);
-                for (size_t i = 0; i < tefInstruments.size(); ++i) {
+                for (int i = 0; i < static_cast<int>(tefInstruments.size()); ++i) {
                     TimeSig* timesig = new TimeSig(score);
                     timesig->setSig(length);
                     timesig->setTrack(i * VOICES);
