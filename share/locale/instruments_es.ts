@@ -6013,21 +6013,21 @@ Afinada en Do.</translation>
         <source>Horn in high C.</source>
         <comment>c-horn-alto description</comment>
         <extracomment>description for Horn; transposition: C alto; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa en Do agudo.</translation>
+        <translation>Corno en Do agudo.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2138"/>
         <source>Horn</source>
         <comment>c-horn-alto trackName</comment>
         <extracomment>trackName for Horn; transposition: C alto; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2140"/>
         <source>Horn</source>
         <comment>c-horn-alto longName</comment>
         <extracomment>longName for Horn; transposition: C alto; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2142"/>
@@ -6062,21 +6062,21 @@ Afinada en Do.</translation>
         <source>Horn in high B♭.</source>
         <comment>bb-horn-alto description</comment>
         <extracomment>description for Horn; transposition: B♭ alto; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa en Si♭ agudo.</translation>
+        <translation>Corno en Si♭ agudo.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2153"/>
         <source>Horn</source>
         <comment>bb-horn-alto trackName</comment>
         <extracomment>trackName for Horn; transposition: B♭ alto; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2155"/>
         <source>Horn</source>
         <comment>bb-horn-alto longName</comment>
         <extracomment>longName for Horn; transposition: B♭ alto; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2157"/>
@@ -6111,21 +6111,21 @@ Afinada en Do.</translation>
         <source>Horn in A.</source>
         <comment>a-horn description</comment>
         <extracomment>description for Horn; transposition: A; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa en La.</translation>
+        <translation>Corno en La.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2168"/>
         <source>Horn</source>
         <comment>a-horn trackName</comment>
         <extracomment>trackName for Horn; transposition: A; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2170"/>
         <source>Horn</source>
         <comment>a-horn longName</comment>
         <extracomment>longName for Horn; transposition: A; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2172"/>
@@ -6160,21 +6160,21 @@ Afinada en Do.</translation>
         <source>Horn in A♭.</source>
         <comment>ab-horn description</comment>
         <extracomment>description for Horn; transposition: A♭; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa en La♭.</translation>
+        <translation>Corno en La♭.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2183"/>
         <source>Horn</source>
         <comment>ab-horn trackName</comment>
         <extracomment>trackName for Horn; transposition: A♭; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2185"/>
         <source>Horn</source>
         <comment>ab-horn longName</comment>
         <extracomment>longName for Horn; transposition: A♭; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2187"/>
@@ -6209,21 +6209,21 @@ Afinada en Do.</translation>
         <source>Horn in G.</source>
         <comment>g-horn description</comment>
         <extracomment>description for Horn; transposition: G; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa en Sol.</translation>
+        <translation>Corno en Sol.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2198"/>
         <source>Horn</source>
         <comment>g-horn trackName</comment>
         <extracomment>trackName for Horn; transposition: G; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2200"/>
         <source>Horn</source>
         <comment>g-horn longName</comment>
         <extracomment>longName for Horn; transposition: G; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2202"/>
@@ -6258,21 +6258,21 @@ Afinada en Do.</translation>
         <source>Horn in E.</source>
         <comment>e-horn description</comment>
         <extracomment>description for Horn; transposition: E; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa en Mi.</translation>
+        <translation>Corno en Mi.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2213"/>
         <source>Horn</source>
         <comment>e-horn trackName</comment>
         <extracomment>trackName for Horn; transposition: E; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2215"/>
         <source>Horn</source>
         <comment>e-horn longName</comment>
         <extracomment>longName for Horn; transposition: E; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2217"/>
@@ -6307,21 +6307,21 @@ Afinada en Do.</translation>
         <source>Horn in E♭.</source>
         <comment>eb-horn description</comment>
         <extracomment>description for Horn; transposition: E♭; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa en Mi♭.</translation>
+        <translation>Corno en Mi♭.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2228"/>
         <source>Horn</source>
         <comment>eb-horn trackName</comment>
         <extracomment>trackName for Horn; transposition: E♭; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2230"/>
         <source>Horn</source>
         <comment>eb-horn longName</comment>
         <extracomment>longName for Horn; transposition: E♭; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2232"/>
@@ -6356,21 +6356,21 @@ Afinada en Do.</translation>
         <source>Horn in D.</source>
         <comment>d-horn description</comment>
         <extracomment>description for Horn; transposition: D; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa en Re.</translation>
+        <translation>Corno en Re.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2243"/>
         <source>Horn</source>
         <comment>d-horn trackName</comment>
         <extracomment>trackName for Horn; transposition: D; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2245"/>
         <source>Horn</source>
         <comment>d-horn longName</comment>
         <extracomment>longName for Horn; transposition: D; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2247"/>
@@ -6412,14 +6412,14 @@ Afinada en Do.</translation>
         <source>Horn</source>
         <comment>horn trackName</comment>
         <extracomment>trackName for Horn; transposition: F; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2260"/>
         <source>Horn</source>
         <comment>horn longName</comment>
         <extracomment>longName for Horn; transposition: F; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2262"/>
@@ -6454,21 +6454,21 @@ Afinada en Do.</translation>
         <source>Horn in low C.</source>
         <comment>c-horn description</comment>
         <extracomment>description for Horn; transposition: C; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa en Do grave</translation>
+        <translation>Corno en Do grave</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2273"/>
         <source>Horn</source>
         <comment>c-horn trackName</comment>
         <extracomment>trackName for Horn; transposition: C; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2275"/>
         <source>Horn</source>
         <comment>c-horn longName</comment>
         <extracomment>longName for Horn; transposition: C; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2277"/>
@@ -6503,21 +6503,21 @@ Afinada en Do.</translation>
         <source>Horn in low C (notated in bass clef).</source>
         <comment>c-horn-bass description</comment>
         <extracomment>description for Horn (bass clef); transposition: C; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa en Do grave (escrita en clave de Fa)</translation>
+        <translation>Corno en Do grave (escrita en clave de Fa)</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2288"/>
         <source>Horn (bass clef)</source>
         <comment>c-horn-bass trackName</comment>
         <extracomment>trackName for Horn (bass clef); transposition: C; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa (clave de Fa)</translation>
+        <translation>Corno (clave de Fa)</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2290"/>
         <source>Horn</source>
         <comment>c-horn-bass longName</comment>
         <extracomment>longName for Horn (bass clef); transposition: C; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2292"/>
@@ -6552,21 +6552,21 @@ Afinada en Do.</translation>
         <source>Horn in low B♭.</source>
         <comment>bb-horn-basso description</comment>
         <extracomment>description for Horn; transposition: B♭ basso; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa en Si♭ grave.</translation>
+        <translation>Corno en Si♭ grave.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2303"/>
         <source>Horn</source>
         <comment>bb-horn-basso trackName</comment>
         <extracomment>trackName for Horn; transposition: B♭ basso; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2305"/>
         <source>Horn</source>
         <comment>bb-horn-basso longName</comment>
         <extracomment>longName for Horn; transposition: B♭ basso; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Trompa</translation>
+        <translation>Corno</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="2307"/>
@@ -13810,21 +13810,21 @@ Afinada en Do.</translation>
         <source>Splash cymbal.</source>
         <comment>splash-cymbal description</comment>
         <extracomment>description for Splash Cymbal; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Splash en plato.</translation>
+        <translation>Platillo Splash.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4464"/>
         <source>Splash Cymbal</source>
         <comment>splash-cymbal trackName</comment>
         <extracomment>trackName for Splash Cymbal; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Splash en Plato</translation>
+        <translation>Platillo Splash.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4466"/>
         <source>Splash Cymbal</source>
         <comment>splash-cymbal longName</comment>
         <extracomment>longName for Splash Cymbal; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Splash en Plato</translation>
+        <translation>Platillo Splash</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4468"/>
@@ -14874,7 +14874,7 @@ Afinada en Do.</translation>
         <source>Marching cymbals.</source>
         <comment>marching-cymbals description</comment>
         <extracomment>description for Marching Cymbals; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Platillos de marcha.</translation>
+        <translation>Platillos de Marcha.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4809"/>
@@ -20967,7 +20967,7 @@ Afinada en Do.</translation>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="128"/>
         <source>Horns</source>
-        <translation>Trompas</translation>
+        <translation>Cornos</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="129"/>
@@ -20987,7 +20987,7 @@ Afinada en Do.</translation>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="132"/>
         <source>Alto Horns</source>
-        <translation>Trompa alto</translation>
+        <translation>Cornos altos</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="133"/>
