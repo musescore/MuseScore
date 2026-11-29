@@ -21,23 +21,28 @@
  */
 
 #include <gtest/gtest.h>
+#include <memory>
 
+#include "engraving/dom/articulation.h"
 #include "engraving/dom/barline.h"
 #include "engraving/dom/chord.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/hammeronpulloff.h"
 #include "engraving/dom/jump.h"
+#include "engraving/dom/layoutbreak.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/slur.h"
 #include "engraving/editing/editbarline.h"
+#include "engraving/editing/editchord.h"
 #include "engraving/editing/editslur.h"
 #include "engraving/editing/edittie.h"
 #include "engraving/editing/noteinput.h"
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transaction/undostack.h"
+#include "engraving/rendering/single/singlerenderer.h"
 
 #include "utils/scorerw.h"
 
@@ -86,6 +91,108 @@ static std::vector<EditSlur::AddedSlur> addSlurs(Score* score, const Slur* slurT
         added = EditSlur::addSlurs(tx, score, slurTemplate);
     });
     return added;
+}
+
+TEST_F(Engraving_SlurTests, paletteSlurClearsArticulationsAtBothEndpoints)
+{
+    struct TestCase {
+        bool palette;
+        int startPitch;
+        int endPitch;
+    };
+    const TestCase cases[] = {
+        { false, 60, 60 },
+        { true, 60, 60 },
+        { false, 5, 16 },
+        { true, 5, 16 },
+    };
+    for (const TestCase& test : cases) {
+        SCOPED_TRACE(test.palette);
+        SCOPED_TRACE(test.startPitch);
+        SCOPED_TRACE(test.endPitch);
+        std::unique_ptr<MasterScore> score(ScoreRW::readScore(u"beam_data/jianpuBeam.mscx"));
+        ASSERT_TRUE(score);
+        Measure* measure = score->firstMeasure();
+        Chord* start = toChord(chordRestAt(measure, 0));
+        Chord* end = toChord(chordRestAt(measure, 1));
+        ASSERT_TRUE(start && end);
+        start->upNote()->setPitch(test.startPitch);
+        end->upNote()->setPitch(test.endPitch);
+        score->select(start->upNote(), SelectType::SINGLE);
+        score->select(end->upNote(), SelectType::ADD);
+
+        std::unique_ptr<Slur> slurTemplate;
+        if (test.palette) {
+            slurTemplate.reset(Factory::createSlur(score->dummy()));
+            rendering::single::SingleRenderer().layoutItem(slurTemplate.get());
+            ASSERT_EQ(slurTemplate->spannerSegments().size(), 1);
+        }
+        const auto added = addSlurs(score.get(), slurTemplate.get());
+        ASSERT_EQ(added.size(), 1);
+        Slur* slur = added.front().slur;
+        ASSERT_TRUE(slur);
+        EXPECT_EQ(slur->spannerSegments().size(), 1);
+        score->doLayout();
+
+        std::vector<Articulation*> articulations;
+        for (Chord* chord : { start, end }) {
+            Articulation* articulation = Factory::createArticulation(chord);
+            articulation->setSymId(SymId::articAccentAbove);
+            score->startCmd(TranslatableString::untranslatable("Add articulation"));
+            const bool addedArticulation = EditChord::toggleArticulation(score.get(), chord, articulation);
+            score->endCmd();
+            ASSERT_TRUE(addedArticulation);
+            articulations.push_back(articulation);
+            score->doLayout();
+            ASSERT_TRUE(slur->up());
+            for (Articulation* placed : articulations) {
+                SCOPED_TRACE(placed == articulations.front() ? "start" : "end");
+                ASSERT_TRUE(placed->up());
+                const SlurSegment* segment = slur->frontSegment();
+                ASSERT_TRUE(segment);
+                const Shape articulationShape = placed->shape().translated(placed->pagePos());
+                const Shape slurShape = segment->shape().translated(segment->pagePos());
+                ASSERT_LT(articulationShape.bbox().left(), slurShape.bbox().right());
+                ASSERT_GT(articulationShape.bbox().right(), slurShape.bbox().left());
+                EXPECT_GE(articulationShape.verticalClearance(slurShape) + 1e-6,
+                          score->style().styleAbsolute(Sid::articulationMinDistance));
+            }
+        }
+        EXPECT_EQ(slur->spannerSegments().size(), 1);
+    }
+}
+
+TEST_F(Engraving_SlurTests, paletteSlurCanSpanSystems)
+{
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    Measure* first = score->firstMeasure();
+    Measure* second = first->nextMeasure();
+    ASSERT_TRUE(second);
+    LayoutBreak* lineBreak = Factory::createLayoutBreak(first);
+    lineBreak->setLayoutBreakType(LayoutBreakType::LINE);
+    lineBreak->setTrack(0);
+    score->undoAddElement(lineBreak);
+    score->doLayout();
+    ASSERT_NE(first->system(), second->system());
+
+    score->select(noteAt(first, 0), SelectType::SINGLE);
+    score->select(noteAt(second, 0), SelectType::ADD);
+    std::unique_ptr<Slur> slurTemplate(Factory::createSlur(score->dummy()));
+    rendering::single::SingleRenderer().layoutItem(slurTemplate.get());
+    const PointF offset(0.0, -0.5 * noteAt(first, 0)->spatium());
+    slurTemplate->frontSegment()->setSlurOffset(Grip::START, offset);
+    const auto added = addSlurs(score.get(), slurTemplate.get());
+    ASSERT_EQ(added.size(), 1);
+    Slur* slur = added.front().slur;
+    ASSERT_TRUE(slur);
+    ASSERT_FALSE(slur->segmentsEmpty());
+    EXPECT_EQ(slur->frontSegment()->ups(Grip::START).off, offset);
+    score->doLayout();
+    ASSERT_EQ(slur->spannerSegments().size(), 2);
+    EXPECT_EQ(slur->frontSegment()->system(), first->system());
+    EXPECT_EQ(slur->backSegment()->system(), second->system());
+    EXPECT_EQ(slur->frontSegment()->ups(Grip::START).off, offset);
 }
 
 // Adds four quarters in voice 2 of a measure; returns them
