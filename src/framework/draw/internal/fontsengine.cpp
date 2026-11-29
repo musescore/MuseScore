@@ -78,13 +78,12 @@ static inline RectF scaleRect(const RectF& r, double scale)
 
 static const IFontFace* findSubtitutionFont(char32_t ch, const std::vector<IFontFace*>& subtitutionFaces)
 {
-    const IFontFace* founded = nullptr;
     for (const IFontFace* subFace : subtitutionFaces) {
         if (subFace->glyphIndex(ch) != 0) {
-            founded = subFace;
+            return subFace;
         }
     }
-    return founded;
+    return nullptr;
 }
 
 static bool fitsQtGlyphCacheMetrics(const FBBox& bbox, f26dot6_t advance)
