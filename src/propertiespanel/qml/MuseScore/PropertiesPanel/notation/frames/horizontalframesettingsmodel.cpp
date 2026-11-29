@@ -21,6 +21,8 @@
  */
 #include "horizontalframesettingsmodel.h"
 
+#include <algorithm>
+
 #include "translation.h"
 #include "dataformatter.h"
 
@@ -43,6 +45,7 @@ void HorizontalFrameSettingsModel::createProperties()
     m_leftGap = buildPropertyItem(Pid::TOP_GAP);
     m_rightGap = buildPropertyItem(Pid::BOTTOM_GAP);
     m_shouldDisplayKeysAndBrackets = buildPropertyItem(Pid::CREATE_SYSTEM_HEADER);
+    m_beforeInstrumentNames = buildPropertyItem(Pid::HBOX_BEFORE_INSTRUMENT_NAMES);
     m_isSizeSpatiumDependent = buildPropertyItem(Pid::SIZE_SPATIUM_DEPENDENT);
 }
 
@@ -58,6 +61,7 @@ void HorizontalFrameSettingsModel::loadProperties()
         Pid::TOP_GAP,
         Pid::BOTTOM_GAP,
         Pid::CREATE_SYSTEM_HEADER,
+        Pid::HBOX_BEFORE_INSTRUMENT_NAMES,
         Pid::SIZE_SPATIUM_DEPENDENT
     };
 
@@ -87,6 +91,15 @@ void HorizontalFrameSettingsModel::loadProperties(const PropertyIdSet& propertyI
         loadPropertyItem(m_shouldDisplayKeysAndBrackets);
     }
 
+    if (muse::contains(propertyIdSet, Pid::HBOX_BEFORE_INSTRUMENT_NAMES)) {
+        const bool topLevelFrames = std::none_of(m_elementList.cbegin(), m_elementList.cend(), [](const EngravingItem* frame) {
+            const EngravingItem* parent = frame->ownershipParentItem();
+            return parent && parent->isBox();
+        });
+        loadPropertyItem(m_beforeInstrumentNames);
+        m_beforeInstrumentNames->setIsVisible(topLevelFrames);
+    }
+
     if (muse::contains(propertyIdSet, Pid::SIZE_SPATIUM_DEPENDENT)) {
         loadPropertyItem(m_isSizeSpatiumDependent);
     }
@@ -110,6 +123,11 @@ PropertyItem* HorizontalFrameSettingsModel::rightGap() const
 PropertyItem* HorizontalFrameSettingsModel::shouldDisplayKeysAndBrackets() const
 {
     return m_shouldDisplayKeysAndBrackets;
+}
+
+PropertyItem* HorizontalFrameSettingsModel::beforeInstrumentNames() const
+{
+    return m_beforeInstrumentNames;
 }
 
 PropertyItem* HorizontalFrameSettingsModel::isSizeSpatiumDependent() const

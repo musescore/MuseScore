@@ -25,6 +25,7 @@
 #include "systemlayout.h"
 #include "tlayout.h"
 
+#include "dom/box.h"
 #include "dom/bracket.h"
 #include "dom/factory.h"
 #include "dom/part.h"
@@ -960,11 +961,12 @@ void SystemHeaderLayout::setInstrumentNamesHorizontalPos(System* system)
     }
 }
 
-void SystemHeaderLayout::setGroupBracketsHorizontalPos(System* system)
+void SystemHeaderLayout::setGroupBracketsHorizontalPos(System* system, double namesX)
 {
+    const Measure* firstMeasure = system->firstMeasure();
     std::vector<Bracket*> groupBrackets;
     for (Bracket* b : system->brackets()) {
-        if (b->bracketType() == BracketType::GROUP) {
+        if (b->bracketType() == BracketType::GROUP && b->measure() == firstMeasure) {
             groupBrackets.push_back(b);
         }
     }
@@ -976,7 +978,7 @@ void SystemHeaderLayout::setGroupBracketsHorizontalPos(System* system)
     double bracketsDist = style.styleAbsolute(Sid::groupBracketDistanceToGroupBracket);
 
     for (Bracket* b : groupBrackets) {
-        b->mutldata()->setPosX(intoMargin ? 0.0 : -b->mutldata()->bbox().left());
+        b->mutldata()->setPosX(namesX + (intoMargin ? 0.0 : -b->mutldata()->bbox().left()));
         for (Bracket* bb : groupBrackets) {
             if (bb == b) {
                 break;
@@ -986,6 +988,53 @@ void SystemHeaderLayout::setGroupBracketsHorizontalPos(System* system)
             }
         }
     }
+}
+
+void SystemHeaderLayout::positionLeadingHBoxes(System* system)
+{
+    if (system->ldata()->totalNamesWidth() <= 0.0 || !system->firstMeasure()) {
+        return;
+    }
+
+    // Layout order: boxes before instrument names, instrument names, boxes after instrument names
+    double namesX = 0.0;
+    bool hasFramesBeforeNames = false;
+    for (MeasureBase* mb : system->measures()) {
+        if (!mb->isHBox()) {
+            break;
+        }
+        HBox* frame = toHBox(mb);
+        if (frame->beforeInstrumentNames()) {
+            frame->mutldata()->setPosX(namesX);
+            namesX += frame->spacingWidth();
+            hasFramesBeforeNames = true;
+        }
+    }
+    if (!hasFramesBeforeNames) {
+        return;
+    }
+
+    double afterNamesX = namesX + system->leftMargin();
+    for (MeasureBase* mb : system->measures()) {
+        if (!mb->isHBox()) {
+            break;
+        }
+        HBox* frame = toHBox(mb);
+        if (!frame->beforeInstrumentNames()) {
+            frame->mutldata()->setPosX(afterNamesX);
+            afterNamesX += frame->spacingWidth();
+        }
+    }
+
+    for (const SysStaff* staff : system->staves()) {
+        for (InstrumentNameRole role : { InstrumentNameRole::STAFF, InstrumentNameRole::SHARED_STAFF,
+                                         InstrumentNameRole::PART, InstrumentNameRole::GROUP }) {
+            if (InstrumentName* name = staff->name(role)) {
+                name->mutldata()->moveX(namesX);
+            }
+        }
+    }
+    setGroupBracketsHorizontalPos(system, namesX);
 }
 
 InstrumentName* SystemHeaderLayout::updateName(System* system, staff_idx_t staffIdx, LayoutContext& ctx, const String& name,
