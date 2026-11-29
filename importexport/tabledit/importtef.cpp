@@ -277,7 +277,7 @@ static void addGraceNotesToChord(Chord* chord, int pitch, int fret, int string, 
     chord->add(cr);
 }
 
-static void addRest(Segment* segment, int track, TDuration tDuration, Fraction length, QColor color)
+static Rest* addRest(Segment* segment, int track, TDuration tDuration, Fraction length, QColor color)
 {
     Rest* rest = new Rest(segment->score());
     if (rest) {
@@ -287,6 +287,7 @@ static void addRest(Segment* segment, int track, TDuration tDuration, Fraction l
         rest->setColor(color);
         segment->add(rest);
     }
+    return rest;
 }
 
 void TablEdit::createContents()
@@ -358,7 +359,9 @@ void TablEdit::createContents()
 
                 if (firstNote->rest) {
                     // qDebug("    - rest position %d string %d fret %d", firstNote->position, firstNote->string, firstNote->fret);
-                    addRest(segment, track, tDuration, length, toColor(voice));
+                    Rest* rest = addRest(segment, track, tDuration, length, toColor(voice));
+                    if (rest)
+                        tupletHandler.addCr(measure, rest);
                 } else {
                     // qDebug("    - note(s) position %d string %d fret %d", firstNote->position, firstNote->string, firstNote->fret);
                     Chord* chord = new Chord(score);
