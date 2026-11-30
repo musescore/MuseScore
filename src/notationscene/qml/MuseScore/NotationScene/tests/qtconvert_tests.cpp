@@ -78,7 +78,9 @@ TEST(NotationScene_QtConvertTests, FromQtMouseEvent_ButtonsThatEngravingDoesNotK
 {
     //! [GIVEN] A mouse event of the back button, the left and the forward buttons are pressed too
     const Qt::MouseButtons pressed = Qt::LeftButton | Qt::ForwardButton;
-    QMouseEvent qevent(QEvent::MouseButtonPress, QPointF(10, 20), Qt::BackButton, pressed, Qt::NoModifier);
+    const QPointF position(10, 20);
+    QMouseEvent qevent(QEvent::MouseButtonPress, position, position, position,
+                       Qt::BackButton, pressed, Qt::NoModifier);
 
     //! [WHEN] Converting it
     const PointerEvent event = fromQtMouseEvent(&qevent);
@@ -92,7 +94,9 @@ TEST(NotationScene_QtConvertTests, FromQtMouseEvent_ButtonsThatEngravingDoesNotK
 TEST(NotationScene_QtConvertTests, FromQtMouseEvent_LeftButton_IsConverted)
 {
     //! [GIVEN] A mouse event of the left button with a modifier
-    QMouseEvent qevent(QEvent::MouseButtonPress, QPointF(10, 20), Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
+    const QPointF position(10, 20);
+    QMouseEvent qevent(QEvent::MouseButtonPress, position, position, position,
+                       Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
 
     //! [WHEN] Converting it
     const PointerEvent event = fromQtMouseEvent(&qevent);
