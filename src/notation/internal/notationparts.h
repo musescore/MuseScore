@@ -65,10 +65,10 @@ public:
     bool setVoiceVisible(const muse::ID& staffId, int voiceIndex, bool visible) override;
     void setStaffVisible(const muse::ID& staffId, bool visible) override;
     void setPartSharpFlat(const muse::ID& partId, const SharpFlat& sharpFlat) override;
-    void setInstrumentName(const InstrumentKey& instrumentKey, const QString& name) override;
-    void setInstrumentAbbreviature(const InstrumentKey& instrumentKey, const QString& abbreviature) override;
-    void setInstrumentGroupNameOptions(const std::vector<InstrumentKey>& instruments, bool useCustom, const QString& longName,
-                                       const QString& shortName) override;
+    void setInstrumentName(const InstrumentKey& instrumentKey, const muse::String& name) override;
+    void setInstrumentAbbreviature(const InstrumentKey& instrumentKey, const muse::String& abbreviature) override;
+    void setInstrumentGroupNameOptions(const std::vector<InstrumentKey>& instruments, bool useCustom, const muse::String& longName,
+                                       const muse::String& shortName) override;
     void setInstrumentNumber(const InstrumentKey& instrumentKey, int v) override;
     void setStaffType(const muse::ID& staffId, StaffTypeId type) override;
     void setStaffConfig(const muse::ID& staffId, const StaffConfig& config, engraving::Fraction tick = engraving::Fraction(0, 1)) override;
