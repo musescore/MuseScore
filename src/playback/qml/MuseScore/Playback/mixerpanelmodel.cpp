@@ -54,6 +54,51 @@ static const QString VCA_ADD_MENU_ID_PREFIX("vca-add-");
 static const QString VCA_REMOVE_MENU_ID("vca-remove");
 static const QString VCA_RENAME_MENU_ID("vca-rename");
 static const QString VCA_DELETE_MENU_ID("vca-delete");
+static const QString VCA_COLOR_MENU_ID("vca-color");
+static const QString VCA_COLOR_MENU_ID_PREFIX("vca-color-");
+
+struct VcaColorPreset {
+    const char* key;
+    const char* hex;
+};
+
+// The first colour is the default. New groups take the next colour in turn, so neighbouring groups differ.
+static const std::vector<VcaColorPreset> VCA_COLOR_PRESETS = {
+    { "orange", "#F5A742" },
+    { "red", "#F25D5D" },
+    { "yellow", "#E8D24A" },
+    { "teal", "#3EC4C4" },
+    { "blue", "#5B8DF5" },
+    { "purple", "#A57BF5" },
+    { "grey", "#9AA3AE" },
+};
+
+static QString vcaColorTitle(const std::string& key)
+{
+    if (key == "orange") {
+        return muse::qtrc("playback", "Orange");
+    } else if (key == "red") {
+        return muse::qtrc("playback", "Red");
+    } else if (key == "yellow") {
+        return muse::qtrc("playback", "Yellow");
+    } else if (key == "teal") {
+        return muse::qtrc("playback", "Teal");
+    } else if (key == "blue") {
+        return muse::qtrc("playback", "Blue");
+    } else if (key == "purple") {
+        return muse::qtrc("playback", "Purple");
+    } else if (key == "grey") {
+        return muse::qtrc("playback", "Grey");
+    }
+
+    return QString();
+}
+
+static QColor vcaGroupColor(const VcaGroup& group)
+{
+    const QColor color(group.color.toQString());
+    return color.isValid() ? color : QColor(VCA_COLOR_PRESETS.front().hex);
+}
 
 static ControlParams withEnvelopesOf(ControlParams params, const ControlParams& current)
 {
@@ -704,6 +749,7 @@ MixerChannelItem* MixerPanelModel::buildVcaChannelItem(size_t groupIndex, const 
     MixerChannelItem* item = new MixerChannelItem(this, MixerChannelItem::Type::Vca, true /*outputOnly*/, trackId);
     item->setPanelSection(m_navigationSection);
     item->setTitle(group.name.toQString());
+    item->setColor(vcaGroupColor(group));
 
     AudioOutputParams outParams;
     outParams.volume = group.volume;
@@ -1089,6 +1135,7 @@ void MixerPanelModel::addToVcaGroup(const InstrumentTrackId& instrumentTrackId, 
     } else {
         VcaGroup group;
         group.name = newVcaGroupName(groups);
+        group.color = QString::fromLatin1(VCA_COLOR_PRESETS.at(groups.size() % VCA_COLOR_PRESETS.size()).hex);
         group.members.push_back(instrumentTrackId);
         groups.push_back(std::move(group));
     }
@@ -1200,10 +1247,29 @@ QVariantList MixerPanelModel::channelContextMenuItems(int index) const
         }
         break;
     }
-    case MixerChannelItem::Type::Vca:
+    case MixerChannelItem::Type::Vca: {
         result << buildMenuItem(VCA_RENAME_MENU_ID, muse::qtrc("playback", "Rename VCA group"));
+
+        const std::optional<size_t> groupIndex = vcaGroupIndexOf(item);
+        if (groupIndex && *groupIndex < groups.size()) {
+            const QColor currentColor = vcaGroupColor(groups.at(*groupIndex));
+
+            QVariantList colorItems;
+            for (const VcaColorPreset& preset : VCA_COLOR_PRESETS) {
+                QVariantMap colorItem = buildMenuItem(VCA_COLOR_MENU_ID_PREFIX + QString::fromLatin1(preset.key),
+                                                      vcaColorTitle(preset.key));
+                colorItem["selectable"] = true;
+                colorItem["selected"] = QColor(preset.hex) == currentColor;
+                colorItems << colorItem;
+            }
+
+            //: The colour of a VCA group's strip in the mixer
+            result << buildMenuItem(VCA_COLOR_MENU_ID, muse::qtrc("playback", "Colour"), colorItems);
+        }
+
         result << buildMenuItem(VCA_DELETE_MENU_ID, muse::qtrc("playback", "Delete VCA group"));
         break;
+    }
     default:
         break;
     }
@@ -1229,6 +1295,16 @@ void MixerPanelModel::handleChannelContextMenuItem(int index, const QString& ite
         }
     } else if (itemId == VCA_REMOVE_MENU_ID) {
         removeFromVcaGroup(item->instrumentTrackId());
+    } else if (itemId.startsWith(VCA_COLOR_MENU_ID_PREFIX)) {
+        const std::string key = itemId.mid(VCA_COLOR_MENU_ID_PREFIX.size()).toStdString();
+        const std::optional<size_t> groupIndex = vcaGroupIndexOf(item);
+
+        for (const VcaColorPreset& preset : VCA_COLOR_PRESETS) {
+            if (groupIndex && key == preset.key) {
+                setVcaGroupColor(*groupIndex, QString::fromLatin1(preset.hex));
+                break;
+            }
+        }
     } else if (itemId == VCA_DELETE_MENU_ID) {
         if (const std::optional<size_t> groupIndex = vcaGroupIndexOf(item)) {
             deleteVcaGroup(*groupIndex);
@@ -1258,6 +1334,21 @@ void MixerPanelModel::renameVcaGroup(int index, const QString& name)
     audioSettings()->setVcaGroups(groups);
 
     item->setTitle(trimmedName);
+}
+
+void MixerPanelModel::setVcaGroupColor(size_t groupIndex, const QString& color)
+{
+    VcaGroupList groups = audioSettings()->vcaGroups();
+    IF_ASSERT_FAILED(groupIndex < groups.size()) {
+        return;
+    }
+
+    groups.at(groupIndex).color = color;
+    audioSettings()->setVcaGroups(groups);
+
+    if (MixerChannelItem* vcaItem = findVcaChannelItem(groupIndex)) {
+        vcaItem->setColor(vcaGroupColor(groups.at(groupIndex)));
+    }
 }
 
 int MixerPanelModel::masterChannelIndex() const

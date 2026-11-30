@@ -132,6 +132,7 @@ protected:
     {
         VcaGroup rhythm;
         rhythm.name = u"Rhythm";
+        rhythm.color = u"#3EC4C4";
         rhythm.volume = -6.5f;
         rhythm.balance = -0.25f;
         rhythm.muted = true;
@@ -163,7 +164,7 @@ TEST_F(ProjectAudioSettingsTests, VcaGroups_SaveAndOpen)
     //! WHEN The settings are saved and opened again
     std::shared_ptr<ProjectAudioSettings> reopened = readFromJson(writeToJson(*settings));
 
-    //! THEN Every group comes back with its name, volume, pan, mute, solo and members
+    //! THEN Every group comes back with its name, colour, volume, pan, mute, solo and members
     EXPECT_EQ(reopened->vcaGroups(), groups);
 }
 
@@ -210,6 +211,7 @@ TEST_F(ProjectAudioSettingsTests, VcaGroups_InvalidMembersAreSkipped)
 
     const VcaGroup& group = settings->vcaGroups().front();
     EXPECT_EQ(group.name, u"Rhythm");
+    EXPECT_TRUE(group.color.isEmpty());
     EXPECT_FLOAT_EQ(group.volume.raw(), -3.f);
     EXPECT_FLOAT_EQ(group.balance.raw(), 0.f);
     EXPECT_FALSE(group.muted);

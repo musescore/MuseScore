@@ -80,7 +80,7 @@ MixerPanelSection {
             case MixerChannelItem.Master:
                 return "#F87BDC"
             case MixerChannelItem.Vca:
-                return "#F5A742"
+                return channelItem.color
             }
 
             return ui.theme.accentColor

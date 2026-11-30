@@ -653,6 +653,7 @@ VcaGroupList ProjectAudioSettings::vcaGroupsFromJson(const QJsonArray& array) co
 
         VcaGroup group;
         group.name = groupObject.value("name").toString();
+        group.color = groupObject.value("color").toString();
         group.volume = groupObject.value("volumeDb").toVariant().toFloat();
         group.balance = groupObject.value("balance").toVariant().toFloat();
         group.muted = groupObject.value("mute").toBool();
@@ -692,6 +693,9 @@ QJsonArray ProjectAudioSettings::vcaGroupsToJson(const VcaGroupList& groups) con
 
         QJsonObject groupObject;
         groupObject.insert("name", group.name.toQString());
+        if (!group.color.isEmpty()) {
+            groupObject.insert("color", group.color.toQString());
+        }
         groupObject.insert("volumeDb", group.volume.raw());
         groupObject.insert("balance", group.balance.raw());
         groupObject.insert("mute", group.muted);

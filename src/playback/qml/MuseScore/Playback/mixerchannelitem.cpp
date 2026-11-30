@@ -111,6 +111,11 @@ QString MixerChannelItem::title() const
     return m_title;
 }
 
+QColor MixerChannelItem::color() const
+{
+    return m_color;
+}
+
 float MixerChannelItem::leftChannelPressure() const
 {
     return m_leftChannelPressure;
@@ -475,6 +480,16 @@ void MixerChannelItem::setTitle(QString title)
 
     m_title = title;
     emit titleChanged(m_title);
+}
+
+void MixerChannelItem::setColor(const QColor& color)
+{
+    if (m_color == color) {
+        return;
+    }
+
+    m_color = color;
+    emit colorChanged();
 }
 
 void MixerChannelItem::setLeftChannelPressure(float leftChannelPressure)

@@ -84,6 +84,7 @@ struct AudioOutputParams {
 //! without changing their own mute and solo buttons.
 struct VcaGroup {
     muse::String name;
+    muse::String color; // "#RRGGBB", or empty for the default colour
     muse::audio::volume_db_t volume = 0.f;
     muse::audio::balance_t balance = 0.f;
     bool muted = false;
@@ -93,6 +94,7 @@ struct VcaGroup {
     bool operator ==(const VcaGroup& other) const
     {
         return name == other.name
+               && color == other.color
                && muse::is_equal(volume, other.volume)
                && muse::is_equal(balance, other.balance)
                && muted == other.muted
