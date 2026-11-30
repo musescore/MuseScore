@@ -168,7 +168,7 @@ case $TARGET in
         # Generate compile_commands.json file (https://clang.llvm.org/docs/JSONCompilationDatabase.html)
         mkdir -p build/compile_commands
         cd build/compile_commands
-        cmake .. -GNinja \
+        cmake ../.. -GNinja \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=1 \
             -DMUSE_COMPILE_USE_UNITY=OFF \
             -DCMAKE_BUILD_TYPE="Debug" \
