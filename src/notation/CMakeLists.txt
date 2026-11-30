@@ -36,6 +36,7 @@ target_sources(notation PRIVATE
     inotationselectionfilter.h
     inotationselectionrange.h
     inotationautomation.h
+    iclipboard.h
     inotationinteraction.h
     inotationstyle.h
     inotationundostack.h
@@ -54,17 +55,26 @@ target_sources(notation PRIVATE
     notationcommands.h
     notationcommandsenums.h
     notationtypes.h
+    viewtransform.cpp
+    viewtransform.h
     types/automationlane.h
+    types/editinputtypes.h
     types/instrumentstypes.h
+    types/mimedata.h
     types/loopboundaries.h
     types/noteinputtypes.h
+    types/outgoingdrag.h
     types/propertystyletypes.h
     types/scorecreateoptions.h
     types/staffparttypes.h
     types/stringtunings.h
     types/tempo.h
+    types/viewcursor.h
     types/viewmode.h
     types/zoomtype.h
+
+    view/iplatformuisettings.h
+    view/viewtypes.h
 
     internal/excerptnotation.cpp
     internal/excerptnotation.h

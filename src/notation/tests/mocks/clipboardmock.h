@@ -13,24 +13,23 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
 
 #include <gmock/gmock.h>
 
-#include "ui/idragcontroller.h"
+#include "notation/iclipboard.h"
 
-namespace muse::ui {
-class DragControllerMock : public IDragController
+namespace mu::notation {
+class ClipboardMock : public IClipboard
 {
 public:
-    MOCK_METHOD(void, setCurrentData, (const DragDataPtr&), (override));
-    MOCK_METHOD(const DragDataPtr&, dragData, (), (const, override));
-    MOCK_METHOD(const QMimeData*, mimeData, (const QDropEvent*), (const, override));
+    MOCK_METHOD(std::shared_ptr<engraving::IMimeData>, mimeData, (), (const, override));
+    MOCK_METHOD(void, setMimeData, (const engraving::IMimeData&), (override));
 };
 }

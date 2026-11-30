@@ -49,7 +49,8 @@ public:
     MOCK_METHOD(const HitElementContext&, hitElementContext, (), (const, override));
     MOCK_METHOD(void, setHitElementContext, (const HitElementContext&), (override));
 
-    MOCK_METHOD(muse::Ret, select, (const std::vector<EngravingItem*>&, SelectType, engraving::staff_idx_t), (override));
+    MOCK_METHOD(muse::Ret, select, (const std::vector<EngravingItem*>&, SelectType, engraving::staff_idx_t, engraving::KeyboardModifiers),
+                (override));
     MOCK_METHOD(muse::Ret, select, (SelectionTarget), (override));
     MOCK_METHOD(muse::Ret, addToSelection, (SelectionTarget), (override));
     MOCK_METHOD(void, selectAndStartEditIfNeeded, (EngravingItem*), (override));
@@ -61,34 +62,34 @@ public:
     MOCK_METHOD(INotationSelectionFilterPtr, selectionFilter, (), (const, override));
 
     MOCK_METHOD(bool, isDragStarted, (), (const, override));
-    MOCK_METHOD(void, startDrag, (const std::vector<EngravingItem*>&, const muse::PointF&, const IsDraggable&), (override));
-    MOCK_METHOD(void, drag, (const muse::PointF&, const muse::PointF&, DragMode), (override));
+    MOCK_METHOD(void, startDrag, (const std::vector<EngravingItem*>&, const muse::PointF&, const IsDraggable&,
+                                  engraving::KeyboardModifiers), (override));
+    MOCK_METHOD(void, drag, (const muse::PointF&, const muse::PointF&, DragMode, engraving::KeyboardModifiers), (override));
     MOCK_METHOD(void, endDrag, (), (override));
     MOCK_METHOD(muse::async::Notification, dragChanged, (), (const, override));
 
     MOCK_METHOD(bool, isOutgoingDragElementAllowed, (const EngravingItem*), (const, override));
-    MOCK_METHOD(void, startOutgoingDragElement, (const EngravingItem*, QObject*, const muse::PointF&), (override));
-    MOCK_METHOD(void, startOutgoingDragRange, (QObject*), (override));
-    MOCK_METHOD(bool, isOutgoingDragStarted, (), (const, override));
-    MOCK_METHOD(void, endOutgoingDrag, (), (override));
+    MOCK_METHOD(std::optional<OutgoingDrag>, outgoingDragElement, (const EngravingItem*), (const, override));
+    MOCK_METHOD(std::optional<OutgoingDrag>, outgoingDragRange, (), (const, override));
 
-    MOCK_METHOD(bool, startDropSingle, (const QByteArray&), (override));
-    MOCK_METHOD(bool, startDropRange, (const QByteArray&), (override));
+    MOCK_METHOD(bool, startDropSingle, (const muse::ByteArray&), (override));
+    MOCK_METHOD(bool, startDropRange, (const muse::ByteArray&), (override));
     MOCK_METHOD(bool, startDropRange, (const Fraction&, const Fraction&, engraving::staff_idx_t, size_t, bool), (override));
-    MOCK_METHOD(bool, startDropImage, (const QUrl&), (override));
-    MOCK_METHOD(bool, updateDropSingle, (const muse::PointF&, Qt::KeyboardModifiers), (override));
+    MOCK_METHOD(bool, startDropImage, (const muse::io::path_t&), (override));
+    MOCK_METHOD(bool, updateDropSingle, (const muse::PointF&, engraving::KeyboardModifiers), (override));
     MOCK_METHOD(bool, updateDropRange, (const muse::PointF&, std::optional<bool>), (override));
     MOCK_METHOD(muse::Ret, canDropSingle, (const muse::PointF&), (override));
     MOCK_METHOD(bool, isDroppingInstrumentChange, (), (const, override));
-    MOCK_METHOD(bool, dropSingle, (const muse::PointF&, Qt::KeyboardModifiers, const std::optional<InstrumentTemplate>&), (override));
-    MOCK_METHOD(bool, dropRange, (const QByteArray&, const muse::PointF&, bool), (override));
+    MOCK_METHOD(bool, dropSingle, (const muse::PointF&, engraving::KeyboardModifiers, const std::optional<InstrumentTemplate>&),
+                (override));
+    MOCK_METHOD(bool, dropRange, (const muse::ByteArray&, const muse::PointF&, bool), (override));
     MOCK_METHOD(void, setDropTarget, (EngravingItem*, bool), (override));
     MOCK_METHOD(void, setDropRects, (const std::vector<muse::RectF>&), (override));
     MOCK_METHOD(void, endDrop, (), (override));
     MOCK_METHOD(muse::async::Notification, dropChanged, (), (const, override));
 
     MOCK_METHOD(muse::Ret, canApplyPaletteElement, (mu::engraving::EngravingItem*), (const, override));
-    MOCK_METHOD(bool, applyPaletteElement, (mu::engraving::EngravingItem*, Qt::KeyboardModifiers), (override));
+    MOCK_METHOD(bool, applyPaletteElement, (mu::engraving::EngravingItem*, engraving::KeyboardModifiers), (override));
 
     MOCK_METHOD(void, undo, (), (override));
     MOCK_METHOD(void, redo, (), (override));
@@ -109,7 +110,7 @@ public:
     MOCK_METHOD(bool, isTextEditingStarted, (), (const, override));
     MOCK_METHOD(bool, textEditingAllowed, (const EngravingItem*), (const, override));
     MOCK_METHOD(void, startEditText, (EngravingItem*, const muse::PointF&), (override));
-    MOCK_METHOD(void, editText, (QInputMethodEvent*), (override));
+    MOCK_METHOD(bool, editText, (const EditTextInput&), (override));
     MOCK_METHOD(void, endEditText, (), (override));
     MOCK_METHOD(void, changeTextCursorPosition, (const muse::PointF&), (override));
     MOCK_METHOD(void, selectText, (mu::engraving::SelectTextType), (override));
@@ -130,12 +131,12 @@ public:
     MOCK_METHOD(muse::async::Notification, isEditingElementChanged, (), (const, override));
     MOCK_METHOD(void, startEditElement, (EngravingItem*), (override));
     MOCK_METHOD(void, changeEditElement, (EngravingItem*), (override));
-    MOCK_METHOD(bool, isEditAllowed, (QKeyEvent*), (override));
-    MOCK_METHOD(void, editElement, (QKeyEvent*), (override));
+    MOCK_METHOD(bool, isEditAllowed, (const EditKeyInput&), (override));
+    MOCK_METHOD(bool, editElement, (const EditKeyInput&), (override));
     MOCK_METHOD(void, endEditElement, (), (override));
 
-    MOCK_METHOD(void, updateTimeTickAnchors, (QKeyEvent*), (override));
-    MOCK_METHOD(void, moveElementAnchors, (QKeyEvent*), (override));
+    MOCK_METHOD(void, updateTimeTickAnchors, (const EditKeyInput&), (override));
+    MOCK_METHOD(void, moveElementAnchors, (const EditKeyInput&), (override));
 
     MOCK_METHOD(void, splitSelectedMeasure, (), (override));
     MOCK_METHOD(void, joinSelectedMeasures, (), (override));

@@ -24,10 +24,6 @@
 
 #include <set>
 
-#include <QApplication>
-#include <QMimeData>
-#include <QQuickItem>
-#include <QTimer>
 #include <QtMath>
 
 #include "defer.h"
@@ -132,7 +128,7 @@ void NotationViewInputController::onNotationChanged()
         m_view->hideContextMenu();
         m_view->hideElementPopup();
 
-        if (!(QApplication::mouseButtons() & Qt::RightButton)
+        if (!(m_pressedButtons & engraving::RightButton)
             && AbstractElementPopupModel::hasElementEditPopup(selectedItem)) {
             m_view->showElementPopup(type);
         }
@@ -484,7 +480,7 @@ void NotationViewInputController::setViewMode(ViewMode viewMode)
 
 void NotationViewInputController::openContextMenuOfSelection()
 {
-    m_view->showContextMenu(selectionType(), m_view->fromLogical(selectionElementPos()).toQPointF());
+    m_view->showContextMenu(selectionType(), m_view->fromLogical(selectionElementPos()));
 }
 
 constexpr qreal scrollStep = .8;
@@ -500,7 +496,7 @@ void NotationViewInputController::moveScreen(int direction)
     if (notation->viewMode() == ViewMode::LINE) {
         m_view->moveCanvasHorizontal(m_view->width() * direction * scrollStep / scale);
     } else {
-        auto offset = m_view->toLogical(QPoint());
+        auto offset = m_view->toLogical(PointF());
         auto rect = m_view->notationContentRect();
         if (direction > 0 && offset.y() <= 0.0) {
             if (offset.x() >= -notationScreenPadding) {
@@ -531,11 +527,11 @@ void NotationViewInputController::movePage(int direction)
     Page* page = notation->elements()->msScore()->pages().back();
     if (configuration()->canvasOrientation().val == muse::Orientation::Vertical) {
         qreal offset = std::min((page->height() + notationScreenPadding) * direction,
-                                m_view->toLogical(QPoint()).y() + notationScreenPadding);
+                                m_view->toLogical(PointF()).y() + notationScreenPadding);
         m_view->moveCanvasVertical(offset);
     } else {
         qreal offset = std::min((page->width() + notationScreenPadding) * direction,
-                                m_view->toLogical(QPoint()).x() + notationScreenPadding);
+                                m_view->toLogical(PointF()).x() + notationScreenPadding);
         m_view->moveCanvasHorizontal(offset);
     }
 }
@@ -562,7 +558,7 @@ void NotationViewInputController::previousPage()
 
 void NotationViewInputController::startOfScore()
 {
-    auto offset = m_view->toLogical(QPoint());
+    auto offset = m_view->toLogical(PointF());
     m_view->moveCanvas(offset.x() + notationScreenPadding, offset.y() + notationScreenPadding);
 }
 
@@ -578,58 +574,51 @@ void NotationViewInputController::endOfScore()
     qreal desiredX = std::max(-notationScreenPadding, lmRect.right() + notationScreenPadding - m_view->width() / scale);
     qreal desiredY = std::max(-notationScreenPadding, lmRect.bottom()
                               + lastMeasure->score()->style().styleD(mu::engraving::Sid::spatium) * 5 - m_view->height() / scale);
-    auto offset = m_view->toLogical(QPoint());
+    auto offset = m_view->toLogical(PointF());
     m_view->moveCanvas(offset.x() - desiredX, offset.y() - desiredY);
 }
 
-void NotationViewInputController::pinchToZoom(qreal scaleFactor, const QPointF& pos)
+void NotationViewInputController::pinchToZoom(qreal scaleFactor, const PointF& pos)
 {
     double scale = m_view->currentScaling() * scaleFactor;
-    setScaling(scale, PointF::fromQPointF(pos));
+    setScaling(scale, pos);
 }
 
-void NotationViewInputController::wheelEvent(QWheelEvent* event)
+void NotationViewInputController::wheelEvent(const WheelEvent& event)
 {
-    QPoint pixelsScrolled = event->pixelDelta();
-    QPoint stepsScrolled = event->angleDelta();
+    const muse::Point pixelsScrolled = event.pixelDelta;
+    const muse::Point stepsScrolled = event.angleDelta;
+    const bool hasPixelsScrolled = pixelsScrolled.x() != 0 || pixelsScrolled.y() != 0;
+    const bool hasStepsScrolled = stepsScrolled.x() != 0 || stepsScrolled.y() != 0;
 
     int dx = 0;
     int dy = 0;
     qreal stepsX = 0.0;
     qreal stepsY = 0.0;
 
-// pixelDelta is unreliable on X11
-#ifdef Q_OS_LINUX
-    if (std::getenv("WAYLAND_DISPLAY") == NULL) {
-        // Ignore pixelsScrolled unless Wayland is used
-        pixelsScrolled.setX(0);
-        pixelsScrolled.setY(0);
-    }
-#endif
-
-    if (!pixelsScrolled.isNull()) {
+    if (hasPixelsScrolled) {
         dx = pixelsScrolled.x();
         dy = pixelsScrolled.y();
         stepsX = dx / static_cast<qreal>(PIXELSSTEPSFACTOR);
         stepsY = dy / static_cast<qreal>(PIXELSSTEPSFACTOR);
-    } else if (!stepsScrolled.isNull()) {
-        dx = (stepsScrolled.x() * qMax(2.0, m_view->width() / 10.0)) / static_cast<qreal>(QWheelEvent::DefaultDeltasPerStep);
-        dy = (stepsScrolled.y() * qMax(2.0, m_view->height() / 10.0)) / static_cast<qreal>(QWheelEvent::DefaultDeltasPerStep);
-        stepsX = static_cast<qreal>(stepsScrolled.x()) / static_cast<qreal>(QWheelEvent::DefaultDeltasPerStep);
-        stepsY = static_cast<qreal>(stepsScrolled.y()) / static_cast<qreal>(QWheelEvent::DefaultDeltasPerStep);
+    } else if (hasStepsScrolled) {
+        dx = (stepsScrolled.x() * qMax(2.0, m_view->width() / 10.0)) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
+        dy = (stepsScrolled.y() * qMax(2.0, m_view->height() / 10.0)) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
+        stepsX = static_cast<qreal>(stepsScrolled.x()) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
+        stepsY = static_cast<qreal>(stepsScrolled.y()) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
     }
 
-    Qt::KeyboardModifiers keyState = event->modifiers();
+    engraving::KeyboardModifiers keyState = event.modifiers;
 
     // Windows touch pad pinches also execute this
-    if (keyState & Qt::ControlModifier) {
+    if (keyState & engraving::ControlModifier) {
         double zoomSpeed = qPow(2.0, 1.0 / configuration()->mouseZoomPrecision());
         qreal absSteps = sqrt(stepsX * stepsX + stepsY * stepsY) * (stepsY > -stepsX ? 1 : -1);
         double scale = m_view->currentScaling() * qPow(zoomSpeed, absSteps);
-        setScaling(scale, PointF::fromQPointF(event->position()));
+        setScaling(scale, event.position);
     } else {
         qreal correction = 1.0 / m_view->currentScaling();
-        if (keyState & Qt::ShiftModifier) {
+        if (keyState & engraving::ShiftModifier) {
             int abs = sqrt(dx * dx + dy * dy) * (dy > -dx ? 1 : -1);
             m_view->moveCanvasHorizontal(abs * correction);
         } else {
@@ -638,14 +627,15 @@ void NotationViewInputController::wheelEvent(QWheelEvent* event)
     }
 }
 
-void NotationViewInputController::mousePressEvent(QMouseEvent* event)
+void NotationViewInputController::mousePressEvent(const PointerEvent& event)
 {
-    PointF logicPos = m_view->toLogical(event->pos());
-    Qt::MouseButton button = event->button();
+    m_pressedButtons = event.buttons;
+    PointF logicPos = m_view->toLogical(event.position);
+    const engraving::MouseButton button = event.button;
 
     m_mouseDownInfo = {
         /*.dragAction =*/ MouseDownInfo::Other,
-        /*.physicalBeginPoint =*/ event->pos(),
+        /*.physicalBeginPoint =*/ event.position,
         /*.logicalBeginPoint =*/ logicPos
     };
 
@@ -653,7 +643,7 @@ void NotationViewInputController::mousePressEvent(QMouseEvent* event)
     m_ignoreNextMouseContextMenuEvent = false;
 
     // When using MiddleButton, just start moving the canvas
-    if (button == Qt::MiddleButton) {
+    if (button == engraving::MiddleButton) {
         return;
     }
 
@@ -677,7 +667,7 @@ void NotationViewInputController::mousePressEvent(QMouseEvent* event)
     }
 
     // triple click
-    if (m_tripleClickPending) {
+    if (isTripleClickPending()) {
         if (viewInteraction()->isTextEditingStarted()) {
             viewInteraction()->selectText(mu::engraving::SelectTextType::All);
             return;
@@ -694,7 +684,7 @@ void NotationViewInputController::mousePressEvent(QMouseEvent* event)
     ctx.hitElement = hitElement;
     ctx.hitStaff = hitStaffIndex;
     ctx.isHitGrip = viewInteraction()->isHitGrip(logicPos);
-    ctx.event = event;
+    ctx.event = &event;
 
     // Grip
     bool consumed = mousePress_considerGrip(ctx);
@@ -732,27 +722,27 @@ void NotationViewInputController::mousePressEvent(QMouseEvent* event)
     mousePress_seekSelection(ctx);
 
     // Misc
-    if (button == Qt::LeftButton) {
+    if (button == engraving::LeftButton) {
         handleLeftClick(ctx);
-    } else if (button == Qt::RightButton) {
+    } else if (button == engraving::RightButton) {
         handleRightClick();
     }
 }
 
-void NotationViewInputController::handleClickInNoteInputMode(QMouseEvent* event)
+void NotationViewInputController::handleClickInNoteInputMode(const PointerEvent& event)
 {
-    const PointF logicPos = m_view->toLogical(event->pos());
+    const PointF logicPos = m_view->toLogical(event.position);
 
-    if (event->button() == Qt::RightButton) {
+    if (event.button == engraving::RightButton) {
         m_ignoreNextMouseContextMenuEvent = true;
         muse::rcommand::CommandQuery query(SCREEN_REMOVE_NOTE_COMMAND);
         query.set("pos_x", muse::Val(logicPos.x()));
         query.set("pos_y", muse::Val(logicPos.y()));
         commandDispatcher()->dispatch(query);
     } else {
-        const Qt::KeyboardModifiers keyState = event->modifiers();
-        const bool replace = keyState & Qt::ShiftModifier;
-        const bool insert = keyState & Qt::ControlModifier;
+        const engraving::KeyboardModifiers keyState = event.modifiers;
+        const bool replace = keyState & engraving::ShiftModifier;
+        const bool insert = keyState & engraving::ControlModifier;
 
         muse::rcommand::CommandQuery query(SCREEN_PUT_NOTE_COMMAND);
         query.set("pos_x", muse::Val(logicPos.x()));
@@ -765,7 +755,7 @@ void NotationViewInputController::handleClickInNoteInputMode(QMouseEvent* event)
 
 bool NotationViewInputController::mousePress_considerGrip(const ClickContext& ctx)
 {
-    if (ctx.isHitGrip && ctx.event->button() == Qt::LeftButton) {
+    if (ctx.isHitGrip && ctx.event->button == engraving::LeftButton) {
         viewInteraction()->startEditGrip(ctx.logicClickPos);
         return true;
     } else if (viewInteraction()->isGripEditStarted()) {
@@ -777,8 +767,8 @@ bool NotationViewInputController::mousePress_considerGrip(const ClickContext& ct
 
 bool NotationViewInputController::mousePress_considerDragOutgoingElement(const ClickContext& ctx)
 {
-    if (ctx.event->button() != Qt::LeftButton
-        || ctx.event->modifiers() != (Qt::ShiftModifier | Qt::ControlModifier)) {
+    if (ctx.event->button != engraving::LeftButton
+        || ctx.event->modifiers != (engraving::ShiftModifier | engraving::ControlModifier)) {
         return false;
     }
 
@@ -796,7 +786,7 @@ bool NotationViewInputController::mousePress_considerDragOutgoingElement(const C
 bool NotationViewInputController::mousePress_considerStartPasteRangeOnRelease(const ClickContext& ctx)
 {
     // Check if this is a left click with Alt modifier
-    if (ctx.event->button() != Qt::LeftButton || !(ctx.event->modifiers() & Qt::AltModifier)) {
+    if (ctx.event->button != engraving::LeftButton || !(ctx.event->modifiers & engraving::AltModifier)) {
         return false;
     }
 
@@ -821,7 +811,7 @@ bool NotationViewInputController::mousePress_considerStartPasteRangeOnRelease(co
     m_mouseDownInfo.dragAction = MouseDownInfo::PasteRangeOnRelease;
 
     const bool canDrop = viewInteraction()->updateDropRange(ctx.logicClickPos);
-    m_view->asItem()->setCursor(canDrop ? Qt::DragCopyCursor : Qt::ForbiddenCursor);
+    m_view->setViewCursor(canDrop ? ViewCursor::DragCopy : ViewCursor::Forbidden);
 
     return true;
 }
@@ -834,24 +824,24 @@ void NotationViewInputController::mousePress_considerSelect(const ClickContext& 
 
     m_hitElementWasAlreadySingleSelected = ctx.hitElement == viewInteraction()->selection()->element();
 
-    if (ctx.event->button() == Qt::LeftButton) {
-        if (ctx.event->modifiers() & Qt::ControlModifier) {
+    if (ctx.event->button == engraving::LeftButton) {
+        if (ctx.event->modifiers & engraving::ControlModifier) {
             const std::vector<EngravingItem*> overlappingHitElements = viewInteraction()->hitElements(ctx.logicClickPos, hitWidth());
             if (overlappingHitElements.size() > 1) {
-                cycleOverlappingHitElements(overlappingHitElements, ctx.hitStaff);
+                cycleOverlappingHitElements(overlappingHitElements, ctx.hitStaff, ctx.event->modifiers);
                 return;
             }
         }
-    } else if (ctx.event->button() == Qt::RightButton) {
+    } else if (ctx.event->button == engraving::RightButton) {
         if (ctx.hitElement->selected()) {
             return;
         }
     }
 
     SelectType selectType = SelectType::SINGLE;
-    if (ctx.event->modifiers() & Qt::ShiftModifier) {
+    if (ctx.event->modifiers & engraving::ShiftModifier) {
         selectType = SelectType::RANGE;
-    } else if (ctx.event->modifiers() & Qt::ControlModifier) {
+    } else if (ctx.event->modifiers & engraving::ControlModifier) {
         selectType = SelectType::ADD;
     } else {
         const INotationSelectionPtr selection = viewInteraction()->selection();
@@ -869,7 +859,7 @@ void NotationViewInputController::mousePress_considerSelect(const ClickContext& 
         }
     }
 
-    viewInteraction()->select({ ctx.hitElement }, selectType, ctx.hitStaff);
+    viewInteraction()->select({ ctx.hitElement }, selectType, ctx.hitStaff, ctx.event->modifiers);
 }
 
 void NotationViewInputController::mousePress_seekSelection(const ClickContext& ctx)
@@ -907,7 +897,7 @@ void NotationViewInputController::mousePress_seekSelection(const ClickContext& c
 }
 
 void NotationViewInputController::cycleOverlappingHitElements(const std::vector<EngravingItem*>& hitElements,
-                                                              staff_idx_t hitStaffIndex)
+                                                              staff_idx_t hitStaffIndex, engraving::KeyboardModifiers modifiers)
 {
     const size_t numHitElements = hitElements.size();
     size_t currTop = numHitElements - 1;
@@ -936,13 +926,13 @@ void NotationViewInputController::cycleOverlappingHitElements(const std::vector<
         for (EngravingItem* selectedElem : selectedAtPosition) {
             selectedElem->score()->deselect(selectedElem);
         }
-        viewInteraction()->select({ e }, SelectType::ADD, hitStaffIndex);
+        viewInteraction()->select({ e }, SelectType::ADD, hitStaffIndex, modifiers);
     }
 }
 
 bool NotationViewInputController::mousePress_considerDragOutgoingRange(const ClickContext& ctx)
 {
-    if (ctx.event->button() != Qt::LeftButton) {
+    if (ctx.event->button != engraving::LeftButton) {
         return false;
     }
 
@@ -1006,7 +996,7 @@ void NotationViewInputController::updateTextCursorPosition()
     }
 }
 
-bool NotationViewInputController::tryPercussionShortcut(QKeyEvent* event)
+bool NotationViewInputController::tryPercussionShortcut(const KeyEvent& event)
 {
     INotationNoteInputPtr noteInput = viewInteraction()->noteInput();
     const mu::engraving::Drumset* drumset = noteInput ? noteInput->state().drumset() : nullptr;
@@ -1014,20 +1004,21 @@ bool NotationViewInputController::tryPercussionShortcut(QKeyEvent* event)
         return false;
     }
 
-    const QKeyCombination noModifiers(Qt::Key(event->key()));
+    const QKeyCombination noModifiers(Qt::Key(event.key));
     const int pitchToWrite = drumset->pitchForShortcut(QKeySequence(noModifiers).toString());
     if (pitchToWrite < 0) {
         return false;
     }
 
-    const Qt::KeyboardModifiers mods = event->modifiers();
+    const engraving::KeyboardModifiers mods = event.modifiers;
     NoteAddingMode addingMode = NoteAddingMode::NextChord;
 
-    if (mods & Qt::ShiftModifier && (mods & Qt::ControlModifier || mods & Qt::MetaModifier)) {
+    if (mods & engraving::ShiftModifier
+        && (mods & engraving::ControlModifier || mods & engraving::MetaModifier)) {
         addingMode = NoteAddingMode::InsertChord;
-    } else if (mods & Qt::ShiftModifier) {
+    } else if (mods & engraving::ShiftModifier) {
         addingMode = NoteAddingMode::CurrentChord;
-    } else if (mods & ~Qt::NoModifier) {
+    } else if (mods & ~engraving::NoModifier) {
         // Not a supported modifier combination...
         return false;
     }
@@ -1037,17 +1028,18 @@ bool NotationViewInputController::tryPercussionShortcut(QKeyEvent* event)
     return true;
 }
 
-void NotationViewInputController::mouseMoveEvent(QMouseEvent* event)
+void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
 {
+    m_pressedButtons = event.buttons;
     if (m_mouseDownInfo.dragAction == MouseDownInfo::Nothing) {
         return;
     }
 
-    const QPointF physicalDragDelta = event->pos() - m_mouseDownInfo.physicalBeginPoint;
+    const PointF physicalDragDelta = event.position - m_mouseDownInfo.physicalBeginPoint;
 
     const bool isDragStarted = m_isCanvasDragged
                                || viewInteraction()->isDragStarted()
-                               || viewInteraction()->isOutgoingDragStarted();
+                               || m_view->isOutgoingDragStarted();
     if (!isDragStarted) {
         // only start drag operations after a minimum of movement:
         const bool canStartDrag = physicalDragDelta.manhattanLength() > 4;
@@ -1062,18 +1054,22 @@ void NotationViewInputController::mouseMoveEvent(QMouseEvent* event)
             const EngravingItem* element = viewInteraction()->hitElementContext().element;
             const PointF hotSpot = m_mouseDownInfo.logicalBeginPoint - element->canvasBoundingRect().topLeft();
 
-            viewInteraction()->startOutgoingDragElement(element, m_view->asItem(), hotSpot);
+            if (const std::optional<OutgoingDrag> drag = viewInteraction()->outgoingDragElement(element)) {
+                m_view->startOutgoingDrag(*drag, hotSpot);
+            }
         }
         return;
     }
     case MouseDownInfo::DragOutgoingRange: {
         if (!isDragStarted) {
-            viewInteraction()->startOutgoingDragRange(m_view->asItem());
+            if (const std::optional<OutgoingDrag> drag = viewInteraction()->outgoingDragRange()) {
+                m_view->startOutgoingDrag(*drag, PointF());
+            }
         }
         return;
     }
     case MouseDownInfo::PasteRangeOnRelease: {
-        const PointF logicPos = m_view->toLogical(event->pos());
+        const PointF logicPos = m_view->toLogical(event.position);
 
         std::optional<bool> preserveMeasureAlignment;
         if (physicalDragDelta.manhattanLength() > 4) {
@@ -1081,7 +1077,7 @@ void NotationViewInputController::mouseMoveEvent(QMouseEvent* event)
         }
 
         const bool canDrop = viewInteraction()->updateDropRange(logicPos, preserveMeasureAlignment);
-        m_view->asItem()->setCursor(canDrop ? Qt::DragCopyCursor : Qt::ForbiddenCursor);
+        m_view->setViewCursor(canDrop ? ViewCursor::DragCopy : ViewCursor::Forbidden);
         return;
     }
     case MouseDownInfo::Nothing:
@@ -1090,17 +1086,17 @@ void NotationViewInputController::mouseMoveEvent(QMouseEvent* event)
         break;
     }
 
-    const Qt::KeyboardModifiers keyState = event->modifiers();
+    const engraving::KeyboardModifiers keyState = event.modifiers;
 
     m_view->hideContextMenu();
     if (!viewInteraction()->isTextEditingStarted()) {
         m_view->hideElementPopup();
     }
 
-    const PointF logicPos = m_view->toLogical(event->pos());
+    const PointF logicPos = m_view->toLogical(event.position);
 
     const bool isNoteEnterMode = m_view->isNoteEnterMode();
-    const bool isMiddleButton  = (event->buttons() & Qt::MiddleButton);
+    const bool isMiddleButton  = (event.buttons & engraving::MiddleButton);
     const bool isDragObjectsAllowed = !(readonly() || isNoteEnterMode || playbackController()->isPlaying() || isMiddleButton);
     if (isDragObjectsAllowed) {
         const EngravingItem* hitElement = hitElementContext().element;
@@ -1109,35 +1105,35 @@ void NotationViewInputController::mouseMoveEvent(QMouseEvent* event)
         if ((hitElement && (hitElement->isMovable() || viewInteraction()->isEditingElement()))
             || viewInteraction()->isGripEditStarted()) {
             if (hitElement && !viewInteraction()->isDragStarted()) {
-                startDragElements(hitElement->type(), hitElement->offset());
+                startDragElements(hitElement->type(), hitElement->offset(), keyState);
             }
 
             if (viewInteraction()->isGripEditStarted() && !viewInteraction()->isDragStarted()) {
                 const EngravingItem* selectedElement = viewInteraction()->selection()->element();
                 ElementType type = selectedElement ? selectedElement->type() : ElementType::INVALID;
-                startDragElements(type, selectedElement->offset());
+                startDragElements(type, selectedElement->offset(), keyState);
             }
 
             DragMode mode = DragMode::BothXY;
-            if (keyState & Qt::ShiftModifier) {
+            if (keyState & engraving::ShiftModifier) {
                 mode = DragMode::OnlyY;
-            } else if (keyState & Qt::ControlModifier) {
+            } else if (keyState & engraving::ControlModifier) {
                 mode = DragMode::OnlyX;
             }
 
             const std::vector<int> oldPitches = pitchesBeingDragged();
-            viewInteraction()->drag(m_mouseDownInfo.logicalBeginPoint, logicPos, mode);
+            viewInteraction()->drag(m_mouseDownInfo.logicalBeginPoint, logicPos, mode, keyState);
 
             if (!oldPitches.empty() && oldPitches != pitchesBeingDragged()) {
                 playbackController()->playElements(m_notesBeingDragged);
             }
 
             return;
-        } else if (hitElement == nullptr && (keyState & Qt::ShiftModifier)) {
+        } else if (hitElement == nullptr && (keyState & engraving::ShiftModifier)) {
             if (!viewInteraction()->isDragStarted()) {
-                viewInteraction()->startDrag(std::vector<EngravingItem*>(), PointF(), [](const EngravingItem*) { return false; });
+                viewInteraction()->startDrag(std::vector<EngravingItem*>(), PointF(), [](const EngravingItem*) { return false; }, keyState);
             }
-            viewInteraction()->drag(m_mouseDownInfo.logicalBeginPoint, logicPos, DragMode::BothXY);
+            viewInteraction()->drag(m_mouseDownInfo.logicalBeginPoint, logicPos, DragMode::BothXY, keyState);
 
             return;
         }
@@ -1152,7 +1148,8 @@ void NotationViewInputController::mouseMoveEvent(QMouseEvent* event)
     }
 }
 
-void NotationViewInputController::startDragElements(ElementType elementsType, const PointF& elementsOffset)
+void NotationViewInputController::startDragElements(ElementType elementsType, const PointF& elementsOffset,
+                                                    engraving::KeyboardModifiers modifiers)
 {
     if (elementsType == ElementType::INVALID) {
         return;
@@ -1168,7 +1165,7 @@ void NotationViewInputController::startDragElements(ElementType elementsType, co
         return element && element->selected() && (!isFilterType || elementsType == element->type());
     };
 
-    viewInteraction()->startDrag(elements, elementsOffset, isDraggable);
+    viewInteraction()->startDrag(elements, elementsOffset, isDraggable, modifiers);
 
     if (!viewInteraction()->isDragStarted()) {
         return;
@@ -1181,8 +1178,9 @@ void NotationViewInputController::startDragElements(ElementType elementsType, co
     }
 }
 
-void NotationViewInputController::mouseReleaseEvent(QMouseEvent* event)
+void NotationViewInputController::mouseReleaseEvent(const PointerEvent& event)
 {
+    m_pressedButtons = event.buttons;
     if (m_mouseDownInfo.dragAction == MouseDownInfo::Nothing) {
         return;
     }
@@ -1193,7 +1191,7 @@ void NotationViewInputController::mouseReleaseEvent(QMouseEvent* event)
 
     DEFER {
         m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
-        m_view->asItem()->setCursor(QCursor());
+        m_view->setViewCursor(ViewCursor::Default);
     };
 
     if (m_mouseDownInfo.dragAction == MouseDownInfo::PasteRangeOnRelease) {
@@ -1207,20 +1205,20 @@ void NotationViewInputController::mouseReleaseEvent(QMouseEvent* event)
             viewInteraction()->endDrop();
             return;
         }
-        PointF logicPos = m_view->toLogical(event->pos());
-        viewInteraction()->dropRange(rangeData.toQByteArrayNoCopy(), logicPos, false);
+        PointF logicPos = m_view->toLogical(event.position);
+        viewInteraction()->dropRange(rangeData, logicPos, false);
         return;
     }
 
-    if (event->modifiers() != Qt::ControlModifier && event->modifiers() != Qt::ShiftModifier) {
+    if (event.modifiers != engraving::ControlModifier && event.modifiers != engraving::ShiftModifier) {
         if (!hitElement && !m_isCanvasDragged && !interaction->isGripEditStarted()
             && !interaction->isDragStarted() && !noteInput->isNoteInputMode()) {
             interaction->clearSelection();
         }
     }
 
-    if (event->button() == Qt::LeftButton && event->modifiers() == Qt::NoModifier) {
-        handleLeftClickRelease(event->pos());
+    if (event.button == engraving::LeftButton && event.modifiers == engraving::NoModifier) {
+        handleLeftClickRelease(event.position);
     }
 
     m_isCanvasDragged = false;
@@ -1241,14 +1239,14 @@ void NotationViewInputController::mouseReleaseEvent(QMouseEvent* event)
         }
     }
 
-    if (interaction->isOutgoingDragStarted()) {
-        interaction->endOutgoingDrag();
+    if (m_view->isOutgoingDragStarted()) {
+        m_view->endOutgoingDrag();
     }
 
     m_notesBeingDragged.clear();
 }
 
-void NotationViewInputController::handleLeftClickRelease(const QPointF& releasePoint)
+void NotationViewInputController::handleLeftClickRelease(const PointF& releasePoint)
 {
     if (m_view->isNoteEnterMode() || playbackController()->isPlaying()) {
         return;
@@ -1301,18 +1299,13 @@ void NotationViewInputController::handleLeftClickRelease(const QPointF& releaseP
     }
 }
 
-void NotationViewInputController::mouseDoubleClickEvent(QMouseEvent* event)
+void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& event)
 {
     if (m_view->isNoteEnterMode()) {
         return;
     }
 
-    // Can't pass `this` as the second argument, because not QObject. But `m_view` works as well.
-    QTimer::singleShot(QApplication::doubleClickInterval(), m_view->asItem(), [this]() {
-        m_tripleClickPending = false;
-    });
-
-    m_tripleClickPending = true;
+    m_lastDoubleClickTime = std::chrono::steady_clock::now();
 
     if (viewInteraction()->isTextEditingStarted()) {
         viewInteraction()->selectText(mu::engraving::SelectTextType::Word);
@@ -1329,15 +1322,15 @@ void NotationViewInputController::mouseDoubleClickEvent(QMouseEvent* event)
         return;
     }
 
-    const Qt::KeyboardModifiers modifiers = event->modifiers();
+    const engraving::KeyboardModifiers modifiers = event.modifiers;
 
     std::optional<SelectType> selectType;
     switch (modifiers) {
-    case Qt::NoModifier: {
+    case engraving::NoModifier: {
         selectType = SelectType::REPLACE;
         break;
     }
-    case Qt::ControlModifier: {
+    case engraving::ControlModifier: {
         selectType = SelectType::ADD;
         break;
     }
@@ -1349,14 +1342,14 @@ void NotationViewInputController::mouseDoubleClickEvent(QMouseEvent* event)
 
     switch (hitElement->type()) {
     case ElementType::INSTRUMENT_NAME: {
-        if (modifiers != Qt::NoModifier) {
+        if (modifiers != engraving::NoModifier) {
             break;     // Doesn't support modifiers...
         }
         m_shouldStartEditOnLeftClickRelease = true;
         break;
     }
     case ElementType::MEASURE: {
-        if (modifiers != Qt::NoModifier) {
+        if (modifiers != engraving::NoModifier) {
             break;     // Doesn't support modifiers...
         }
         commandDispatcher()->dispatch(ToggleNoteInputDefaultCommand {});
@@ -1376,7 +1369,7 @@ void NotationViewInputController::mouseDoubleClickEvent(QMouseEvent* event)
                 n->score()->deselect(n);
             }
         } else {
-            viewInteraction()->select({ notes.begin(), notes.end() }, selectType.value());
+            viewInteraction()->select({ notes.begin(), notes.end() }, selectType.value(), 0, modifiers);
         }
         break;
     }
@@ -1385,7 +1378,7 @@ void NotationViewInputController::mouseDoubleClickEvent(QMouseEvent* event)
             return;     // Unsupported modifier(s)...
         }
         if (Harmony* harmony = toFretDiagram(hitElement)->harmony()) {
-            viewInteraction()->select({ hitElement, harmony }, selectType.value());
+            viewInteraction()->select({ hitElement, harmony }, selectType.value(), 0, modifiers);
         }
         break;
     }
@@ -1393,14 +1386,14 @@ void NotationViewInputController::mouseDoubleClickEvent(QMouseEvent* event)
     }
 }
 
-void NotationViewInputController::hoverMoveEvent(QHoverEvent* event)
+void NotationViewInputController::hoverMoveEvent(const HoverEvent& event)
 {
     if (!m_view->isNoteEnterMode()) {
         return;
     }
 
-    const PointF oldPos = m_view->toLogical(event->oldPosF());
-    PointF pos = m_view->toLogical(event->position());
+    const PointF oldPos = m_view->toLogical(event.oldPosition);
+    PointF pos = m_view->toLogical(event.position);
 
     const ShadowNote* shadowNote = viewInteraction()->shadowNote();
     if (shadowNote && m_view->elementPopupIsOpen(shadowNote->type())) {
@@ -1414,39 +1407,49 @@ void NotationViewInputController::hoverMoveEvent(QHoverEvent* event)
 
     viewInteraction()->showShadowNoteForPosition(pos);
 
-    if (event->modifiers() == Qt::ShiftModifier) {
+    if (event.modifiers == engraving::ShiftModifier) {
         updateShadowNotePopupVisibility();
     }
 }
 
-void NotationViewInputController::hoverLeaveEvent(QHoverEvent*)
+void NotationViewInputController::hoverLeaveEvent(const HoverEvent&)
 {
     viewInteraction()->hideShadowNote();
 }
 
-bool NotationViewInputController::isAnchorEditingEvent(QKeyEvent* event) const
+bool NotationViewInputController::isAnchorEditingEvent(const KeyEvent& event) const
 {
-    bool anchorEditingKeyCombo = (event->key() == Qt::Key_Left || event->key() == Qt::Key_Right)
-                                 && event->modifiers() & Qt::ShiftModifier;
+    bool anchorEditingKeyCombo = (event.key == engraving::Key_Left || event.key == engraving::Key_Right)
+                                 && event.modifiers & engraving::ShiftModifier;
     EngravingItem* selectedItem = viewInteraction()->selection()->element();
     return selectedItem && selectedItem->allowTimeAnchor() && anchorEditingKeyCombo;
 }
 
-bool NotationViewInputController::shortcutOverrideEvent(QKeyEvent* event)
+static EditKeyInput toEditKeyInput(const KeyEvent& event)
 {
-    auto key = event->key();
+    EditKeyInput input;
+    input.key = event.key;
+    input.modifiers = event.modifiers;
+    input.text = event.text;
+    input.isRelease = event.type == KeyEvent::Type::Release;
+    return input;
+}
 
-    const bool editTextKeysFound = key == Qt::Key_Return || key == Qt::Key_Enter;
+bool NotationViewInputController::shortcutOverrideEvent(const KeyEvent& event)
+{
+    auto key = event.key;
+
+    const bool editTextKeysFound = key == engraving::Key_Return || key == engraving::Key_Enter;
     if (editTextKeysFound && startTextEditingAllowed()) {
         return true;
     }
 
-    if (key == Qt::Key_Escape && m_mouseDownInfo.dragAction == MouseDownInfo::PasteRangeOnRelease) {
+    if (key == engraving::Key_Escape && m_mouseDownInfo.dragAction == MouseDownInfo::PasteRangeOnRelease) {
         return true;
     }
 
     if (viewInteraction()->isEditingElement()) {
-        return viewInteraction()->isEditAllowed(event);
+        return viewInteraction()->isEditAllowed(toEditKeyInput(event));
     }
 
     if (isAnchorEditingEvent(event)) {
@@ -1456,205 +1459,179 @@ bool NotationViewInputController::shortcutOverrideEvent(QKeyEvent* event)
     return tryPercussionShortcut(event);
 }
 
-void NotationViewInputController::keyPressEvent(QKeyEvent* event)
+void NotationViewInputController::keyPressEvent(KeyEvent& event)
 {
-    auto key = event->key();
+    auto key = event.key;
 
-    if (startTextEditingAllowed() && (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)) {
+    if (startTextEditingAllowed() && (event.key == engraving::Key_Return || event.key == engraving::Key_Enter)) {
         commandDispatcher()->dispatch(SCREEN_EDIT_TEXT_COMMAND);
-        event->accept();
-    } else if (event->key() == Qt::Key_Escape && m_mouseDownInfo.dragAction == MouseDownInfo::PasteRangeOnRelease) {
+        event.accept();
+    } else if (event.key == engraving::Key_Escape && m_mouseDownInfo.dragAction == MouseDownInfo::PasteRangeOnRelease) {
         // Cancel "Alt+click to paste range"
         viewInteraction()->endDrop();
         m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
-        m_view->asItem()->setCursor({});
-        event->accept();
+        m_view->setViewCursor(ViewCursor::Default);
+        event.accept();
     } else if (viewInteraction()->isEditingElement()) {
-        viewInteraction()->editElement(event);
-        if (key == Qt::Key_Shift) {
-            viewInteraction()->updateTimeTickAnchors(event);
+        if (viewInteraction()->editElement(toEditKeyInput(event))) {
+            event.accept();
         }
-    } else if (key == Qt::Key_Shift) {
-        viewInteraction()->updateTimeTickAnchors(event);
+        if (key == engraving::Key_Shift) {
+            viewInteraction()->updateTimeTickAnchors(toEditKeyInput(event));
+        }
+    } else if (key == engraving::Key_Shift) {
+        viewInteraction()->updateTimeTickAnchors(toEditKeyInput(event));
         updateShadowNotePopupVisibility();
         return;
     } else if (isAnchorEditingEvent(event)) {
-        viewInteraction()->moveElementAnchors(event);
+        viewInteraction()->moveElementAnchors(toEditKeyInput(event));
     }
 
     updateShadowNotePopupVisibility(/*forceHide*/ true);
 }
 
-void NotationViewInputController::keyReleaseEvent(QKeyEvent* event)
+void NotationViewInputController::keyReleaseEvent(KeyEvent& event)
 {
-    if (event->key() != Qt::Key_Shift) {
+    if (event.key != engraving::Key_Shift) {
         return;
     }
 
-    viewInteraction()->editElement(event);
+    const EditKeyInput input = toEditKeyInput(event);
+    if (viewInteraction()->editElement(input)) {
+        event.accept();
+    }
     updateShadowNotePopupVisibility(/*forceHide*/ true);
-    viewInteraction()->updateTimeTickAnchors(event);
+    viewInteraction()->updateTimeTickAnchors(input);
 }
 
-void NotationViewInputController::inputMethodEvent(QInputMethodEvent* event)
+void NotationViewInputController::inputMethodEvent(InputMethodEvent& event)
 {
     if (viewInteraction()->isTextEditingStarted()) {
-        viewInteraction()->editText(event);
+        EditTextInput input;
+        input.commitString = event.commitString;
+        input.preeditString = event.preeditString;
+        if (viewInteraction()->editText(input)) {
+            event.accept();
+        }
     }
-}
-
-bool NotationViewInputController::canHandleInputMethodQuery(Qt::InputMethodQuery query) const
-{
-    if (!viewInteraction()->isTextEditingStarted()) {
-        return false;
-    }
-
-    static const QList<Qt::InputMethodQuery> allowedQueries {
-        Qt::ImCursorRectangle,
-        Qt::ImEnabled,
-        Qt::ImHints
-    };
-
-    return allowedQueries.contains(query);
 }
 
 //! NOTE: Copied from ScoreView::inputMethodQuery
-QVariant NotationViewInputController::inputMethodQuery(Qt::InputMethodQuery query) const
+std::optional<RectF> NotationViewInputController::textCursorRect() const
 {
     if (!viewInteraction()->isTextEditingStarted()) {
-        return QVariant();
+        return std::nullopt;
     }
 
-    switch (query) {
-    case Qt::ImCursorRectangle: {
-        const TextBase* editedText = viewInteraction()->editedText();
-        RectF cursorRect = editedText->cursor()->cursorRect().translated(editedText->canvasPos());
+    const TextBase* editedText = viewInteraction()->editedText();
+    RectF cursorRect = editedText->cursor()->cursorRect().translated(editedText->canvasPos());
 
-        QRectF rect = m_view->fromLogical(cursorRect).toQRectF();
-        rect.setWidth(1);     // InputMethod doesn't display properly if width left at 0
-        rect.setHeight(rect.height() + 10);     // add a little margin under the cursor
-
-        return rect;
-    }
-    case Qt::ImEnabled:
-        return true;     // TextBase will always accept input method input
-    case Qt::ImHints:
-        return Qt::ImhNone;     // No hints for now, but maybe in future will give hints
-    default:
-        break;
-    }
-
-    return QVariant();
+    return m_view->fromLogical(cursorRect);
 }
 
-void NotationViewInputController::dragEnterEvent(QDragEnterEvent* event)
+bool NotationViewInputController::isTripleClickPending() const
+{
+    const auto elapsed = std::chrono::steady_clock::now() - m_lastDoubleClickTime;
+    return elapsed < std::chrono::milliseconds(platformUiSettings()->doubleClickIntervalMs());
+}
+
+void NotationViewInputController::dragEnterEvent(DragDropEvent& event)
 {
     //! NOTE Another drop would replace the one that waits for the user's answer
     if (m_readonly || m_pendingDrop) {
-        event->ignore();
+        event.ignore();
         return;
     }
 
-    const QMimeData* mimeData = dragController()->mimeData(event);
-    IF_ASSERT_FAILED(mimeData) {
+    const engraving::IMimeData* mimeData = event.mimeData.get();
+    if (!mimeData) {
+        event.ignore();
         return;
     }
 
     if (mimeData->hasFormat(mimeSymbolFormat)) {
-        event->setDropAction(Qt::CopyAction);
-        if (event->dropAction() != Qt::CopyAction) {
-            event->ignore();
+        event.setDropAction(DropAction::Copy);
+        if (event.dropAction != DropAction::Copy) {
+            event.ignore();
             return;
         }
 
-        QByteArray edata = mimeData->data(mimeSymbolFormat);
-        if (viewInteraction()->startDropSingle(edata)) {
-            event->accept();
+        if (viewInteraction()->startDropSingle(mimeData->data(mimeSymbolFormat))) {
+            event.accept();
             return;
         }
 
-        event->ignore();
+        event.ignore();
         return;
     }
 
     if (mimeData->hasFormat(mimeStaffListFormat)) {
-        bool isInternal = event->source() == m_view->asItem();
-        if (!isInternal || event->modifiers() & Qt::AltModifier) {
-            event->setDropAction(Qt::CopyAction);
-            if (event->dropAction() != Qt::CopyAction) {
-                event->ignore();
+        bool isInternal = event.isFromThisView;
+        if (!isInternal || event.modifiers & engraving::AltModifier) {
+            event.setDropAction(DropAction::Copy);
+            if (event.dropAction != DropAction::Copy) {
+                event.ignore();
                 return;
             }
         } else {
-            event->setDropAction(Qt::MoveAction);
-            if (event->dropAction() != Qt::MoveAction) {
-                event->ignore();
+            event.setDropAction(DropAction::Move);
+            if (event.dropAction != DropAction::Move) {
+                event.ignore();
                 return;
             }
         }
 
-        QByteArray edata = mimeData->data(mimeStaffListFormat);
-        if (viewInteraction()->startDropRange(edata)) {
-            event->accept();
+        if (viewInteraction()->startDropRange(mimeData->data(mimeStaffListFormat))) {
+            event.accept();
             return;
         }
 
-        event->ignore();
+        event.ignore();
         return;
     }
 
-    for (const QUrl& url : mimeData->urls()) {
-        if (viewInteraction()->startDropImage(url)) {
-            event->accept();
+    for (const muse::io::path_t& path : event.localFiles) {
+        if (viewInteraction()->startDropImage(path)) {
+            event.accept();
             return;
         }
     }
 
-    event->ignore();
+    event.ignore();
 }
 
-void NotationViewInputController::dragMoveEvent(QDragMoveEvent* event)
+void NotationViewInputController::dragMoveEvent(DragDropEvent& event)
 {
-    const QMimeData* mimeData = dragController()->mimeData(event);
-    IF_ASSERT_FAILED(mimeData) {
-        return;
-    }
-
-    PointF pos = m_view->toLogical(event->position());
-    Qt::KeyboardModifiers modifiers = event->modifiers();
+    PointF pos = m_view->toLogical(event.position);
+    const engraving::KeyboardModifiers modifiers = event.modifiers;
 
     bool isAccepted = false;
-    if (mimeData->hasFormat(mimeStaffListFormat)) {
-        bool isInternal = event->source() == m_view->asItem();
-        if (!isInternal || modifiers & Qt::AltModifier) {
-            event->setDropAction(Qt::CopyAction);
+    if (event.mimeData->hasFormat(mimeStaffListFormat)) {
+        bool isInternal = event.isFromThisView;
+        if (!isInternal || modifiers & engraving::AltModifier) {
+            event.setDropAction(DropAction::Copy);
         } else {
-            event->setDropAction(Qt::MoveAction);
+            event.setDropAction(DropAction::Move);
         }
 
         isAccepted = viewInteraction()->updateDropRange(pos);
     } else {
-        event->setDropAction(Qt::CopyAction);
+        event.setDropAction(DropAction::Copy);
 
         isAccepted = viewInteraction()->updateDropSingle(pos, modifiers);
     }
 
-    event->setAccepted(isAccepted);
+    event.setAccepted(isAccepted);
 
     if (!uiConfiguration()->isSystemDragSupported()) {
-        m_lastDragMoveEvent = {
-            event->position(),
-            event->modifiers(),
-            event->dropAction(),
-            event->source()
-        };
+        m_lastDragMoveEvent = event;
     }
 }
 
-void NotationViewInputController::dragLeaveEvent(QDragLeaveEvent*)
+void NotationViewInputController::dragLeaveEvent()
 {
     if (!uiConfiguration()->isSystemDragSupported()) {
-        dropEvent(m_lastDragMoveEvent);
+        doDrop(m_lastDragMoveEvent);
     }
 
     //! NOTE The drop that waits for the user's answer is ended after the answer
@@ -1664,54 +1641,37 @@ void NotationViewInputController::dragLeaveEvent(QDragLeaveEvent*)
     m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
 }
 
-void NotationViewInputController::dropEvent(QDropEvent* event)
+void NotationViewInputController::dropEvent(DragDropEvent& event)
 {
     if (!uiConfiguration()->isSystemDragSupported()) {
-        event->setAccepted(false);
+        event.setAccepted(false);
         return;
     }
 
-    DragMoveEvent de = {
-        event->position(),
-        event->modifiers(),
-        event->dropAction(),
-        event->source()
-    };
-
-    bool isAccepted = dropEvent(de, event->mimeData());
-    event->setAccepted(isAccepted);
+    event.setAccepted(doDrop(event));
 }
 
-bool NotationViewInputController::dropEvent(const DragMoveEvent& event, const QMimeData* mimeData)
+bool NotationViewInputController::doDrop(const DragDropEvent& event)
 {
     if (m_readonly) {
         return false;
     }
 
-    if (!mimeData) {
-        mimeData = dragController()->mimeData();
-    }
-
-    IF_ASSERT_FAILED(mimeData) {
-        return false;
-    }
-
     PointF pos = m_view->toLogical(event.position);
-    Qt::KeyboardModifiers modifiers = event.modifiers;
 
     bool isAccepted = false;
-    if (mimeData->hasFormat(mimeStaffListFormat)) {
-        bool isInternal = event.source == m_view->asItem();
-        bool isMove = isInternal && event.dropAction == Qt::MoveAction;
-        isAccepted = viewInteraction()->dropRange(mimeData->data(mimeStaffListFormat), pos, isMove);
+    if (event.mimeData->hasFormat(mimeStaffListFormat)) {
+        bool isInternal = event.isFromThisView;
+        bool isMove = isInternal && event.dropAction == DropAction::Move;
+        isAccepted = viewInteraction()->dropRange(event.mimeData->data(mimeStaffListFormat), pos, isMove);
     } else {
-        isAccepted = dropSingle(pos, modifiers);
+        isAccepted = dropSingle(pos, event.modifiers);
     }
 
     return isAccepted;
 }
 
-bool NotationViewInputController::dropSingle(const PointF& pos, Qt::KeyboardModifiers modifiers)
+bool NotationViewInputController::dropSingle(const PointF& pos, engraving::KeyboardModifiers modifiers)
 {
     INotationInteractionPtr interaction = viewInteraction();
     const Ret canDrop = interaction->canDropSingle(pos);

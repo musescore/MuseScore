@@ -31,6 +31,11 @@ target_sources(notationscene PRIVATE
     internal/notationsceneconfiguration.h
     internal/midiinputoutputcontroller.cpp
     internal/midiinputoutputcontroller.h
+    internal/qt/qtclipboard.cpp
+    internal/qt/qtclipboard.h
+    internal/qt/qtconvert.h
+    internal/qt/qtplatformuisettings.cpp
+    internal/qt/qtplatformuisettings.h
 
     utilities/engravingitempreviewpainter.cpp
     utilities/engravingitempreviewpainter.h
