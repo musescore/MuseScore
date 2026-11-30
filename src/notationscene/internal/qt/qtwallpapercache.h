@@ -21,30 +21,34 @@
  */
 #pragma once
 
+#include <memory>
+
 #include <QPixmap>
 
 #include "draw/types/pixmap.h"
 #include "io/path.h"
 
 namespace mu::notation {
-//! NOTE Loads the wallpaper from the file, keeps it until the path is changed
+//! NOTE Loads the wallpaper from the file, keeps it until the path is changed.
+//! The wallpaper is shared, so it stays valid for the one who is painting with it even if the path is changed meanwhile
 class QtWallpaperCache
 {
 public:
-    const muse::draw::Pixmap& pixmap(const muse::io::path_t& path)
+    std::shared_ptr<const muse::draw::Pixmap> pixmap(const muse::io::path_t& path)
     {
         if (path == m_path) {
             return m_pixmap;
         }
 
         m_path = path;
-        m_pixmap = path.empty() ? muse::draw::Pixmap() : muse::draw::Pixmap::fromQPixmap(QPixmap(path.toQString()));
+        m_pixmap
+            = path.empty() ? nullptr : std::make_shared<muse::draw::Pixmap>(muse::draw::Pixmap::fromQPixmap(QPixmap(path.toQString())));
 
         return m_pixmap;
     }
 
 private:
     muse::io::path_t m_path;
-    muse::draw::Pixmap m_pixmap;
+    std::shared_ptr<const muse::draw::Pixmap> m_pixmap;
 };
 }

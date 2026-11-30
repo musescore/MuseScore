@@ -846,6 +846,7 @@ void AbstractNotationPaintView::paint(QPainter* qp)
     viewOpt.frameRect = toLogical(rect);
     viewOpt.isPrinting = isPrinting;
     viewOpt.isAutomation = isAutomation;
+    viewOpt.pageWallpaper = m_foregroundWallpaper.pixmap(notationConfiguration()->foregroundWallpaperPath());
     notation()->painting()->paintView(painter, viewOpt);
 
     const INotationNoteInputPtr noteInput = notationNoteInput();
@@ -868,6 +869,7 @@ void AbstractNotationPaintView::paint(QPainter* qp)
         nvCtx.yOffset = m_transform.matrix().dy();
         nvCtx.scaling = currentScaling();
         nvCtx.fromLogical = [this](const PointF& pos) -> PointF { return fromLogical(pos); };
+        nvCtx.wallpaper = m_foregroundWallpaper.pixmap(notationConfiguration()->foregroundWallpaperPath());
 
         engraving::rendering::PaintOptions opt;
         opt.invertColors = notationConfiguration()->shouldInvertScore();
@@ -922,12 +924,13 @@ void AbstractNotationPaintView::paintBackground(const RectF& rect, muse::draw::P
 {
     TRACEFUNC;
 
-    const muse::draw::Pixmap& wallpaper = m_backgroundWallpaper.pixmap(notationConfiguration()->backgroundWallpaperPath());
+    const std::shared_ptr<const muse::draw::Pixmap> wallpaper = m_backgroundWallpaper.pixmap(
+        notationConfiguration()->backgroundWallpaperPath());
 
-    if (notationConfiguration()->backgroundUseColor() || wallpaper.isNull()) {
+    if (notationConfiguration()->backgroundUseColor() || !wallpaper || wallpaper->isNull()) {
         painter->fillRect(rect, notationConfiguration()->backgroundColor().toQColor());
     } else {
-        painter->drawTiledPixmap(rect, wallpaper, rect.topLeft() - PointF(m_transform.matrix().m31(), m_transform.matrix().m32()));
+        painter->drawTiledPixmap(rect, *wallpaper, rect.topLeft() - PointF(m_transform.matrix().m31(), m_transform.matrix().m32()));
     }
 }
 

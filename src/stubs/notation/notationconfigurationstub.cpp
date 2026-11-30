@@ -93,12 +93,6 @@ muse::io::path_t NotationConfigurationStub::foregroundWallpaperPath() const
     return muse::io::path_t();
 }
 
-const muse::draw::Pixmap& NotationConfigurationStub::foregroundWallpaper() const
-{
-    static muse::draw::Pixmap p;
-    return p;
-}
-
 void NotationConfigurationStub::setForegroundWallpaperPath(const muse::io::path_t&)
 {
 }

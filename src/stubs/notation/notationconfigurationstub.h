@@ -52,7 +52,6 @@ public:
     void setForegroundColor(const muse::draw::Color& color)  override;
 
     muse::io::path_t foregroundWallpaperPath() const override;
-    const muse::draw::Pixmap& foregroundWallpaper() const override;
     void setForegroundWallpaperPath(const muse::io::path_t& path)  override;
 
     bool foregroundUseColor() const override;

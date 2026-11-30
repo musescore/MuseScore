@@ -306,6 +306,7 @@ private:
     std::unique_ptr<LoopMarker> m_loopOutMarker;
     std::unique_ptr<ContinuousPanel> m_continuousPanel;
     QtWallpaperCache m_backgroundWallpaper;
+    QtWallpaperCache m_foregroundWallpaper;
 
     qreal m_previousVerticalScrollPosition = 0;
     qreal m_previousHorizontalScrollPosition = 0;

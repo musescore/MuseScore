@@ -51,6 +51,7 @@ public:
         muse::RectF frameRect;
         bool isPrinting = false;
         bool isAutomation = false;
+        std::shared_ptr<const muse::draw::Pixmap> pageWallpaper; // the page background is filled with the color if it is not set
     };
 
     virtual void paintView(muse::draw::Painter* painter, const ViewOptions& opt) = 0;

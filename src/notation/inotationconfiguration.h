@@ -67,7 +67,6 @@ public:
     virtual void setForegroundColor(const muse::draw::Color& color) = 0;
 
     virtual muse::io::path_t foregroundWallpaperPath() const = 0;
-    virtual const muse::draw::Pixmap& foregroundWallpaper() const = 0;
     virtual void setForegroundWallpaperPath(const muse::io::path_t& path) = 0;
 
     virtual bool foregroundUseColor() const = 0;

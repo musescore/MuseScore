@@ -111,7 +111,8 @@ bool NotationPainting::isPaintPageBorder() const
     return false;
 }
 
-void NotationPainting::doPaint(Painter* painter, const Options& opt)
+void NotationPainting::doPaint(Painter* painter, const Options& opt,
+                               const std::shared_ptr<const muse::draw::Pixmap>& pageWallpaper)
 {
     TRACEFUNC;
     if (!score()) {
@@ -120,8 +121,8 @@ void NotationPainting::doPaint(Painter* painter, const Options& opt)
 
     Options myopt = opt;
     bool printPageBackground = myopt.printPageBackground;
-    myopt.onPaintPageSheet = [this, printPageBackground](Painter* painter, const Page* page, const RectF& pageRect) {
-        paintPageSheet(painter, page, pageRect, printPageBackground);
+    myopt.onPaintPageSheet = [this, printPageBackground, pageWallpaper](Painter* painter, const Page* page, const RectF& pageRect) {
+        paintPageSheet(painter, page, pageRect, printPageBackground, pageWallpaper);
     };
 
     scoreRenderer()->paintScore(painter, score(), myopt);
@@ -135,7 +136,8 @@ void NotationPainting::doPaint(Painter* painter, const Options& opt)
     }
 }
 
-void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const RectF& pageRect, bool printPageBackground) const
+void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const RectF& pageRect, bool printPageBackground,
+                                      const std::shared_ptr<const muse::draw::Pixmap>& pageWallpaper) const
 {
     TRACEFUNC;
     if (score()->printing()) {
@@ -150,9 +152,8 @@ void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const 
     if (configuration()->foregroundUseColor()) {
         painter->fillRect(pageRect, configuration()->foregroundColor());
     } else {
-        const muse::draw::Pixmap& wallpaper = configuration()->foregroundWallpaper();
-        if (!wallpaper.isNull()) {
-            painter->drawTiledPixmap(pageRect, wallpaper);
+        if (pageWallpaper && !pageWallpaper->isNull()) {
+            painter->drawTiledPixmap(pageRect, *pageWallpaper);
         } else {
             //! NOTE We can use the color from the configuration,
             //! but in this case I believe it is better to use the "unassigned" color
@@ -204,7 +205,7 @@ void NotationPainting::paintView(Painter* painter, const ViewOptions& viewOpt)
         };
     }
 
-    doPaint(painter, opt);
+    doPaint(painter, opt, viewOpt.pageWallpaper);
 }
 
 void NotationPainting::paintPdf(Painter* painter, const Options& opt)

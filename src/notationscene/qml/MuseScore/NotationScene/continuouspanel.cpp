@@ -408,12 +408,12 @@ void ContinuousPanel::paint(Painter& painter, const NotationViewContext& ctx, co
     RectF bg(m_rect);
     bg.setWidth(widthClef + widthKeySig + widthTimeSig + leftMarginTotal + panelRightPadding);
 
-    const muse::draw::Pixmap& wallpaper = notationConfiguration()->foregroundWallpaper();
+    const std::shared_ptr<const muse::draw::Pixmap>& wallpaper = ctx.wallpaper;
 
-    if (notationConfiguration()->foregroundUseColor() || wallpaper.isNull()) {
+    if (notationConfiguration()->foregroundUseColor() || !wallpaper || wallpaper->isNull()) {
         painter.fillRect(bg, notationConfiguration()->foregroundColor());
     } else {
-        painter.drawTiledPixmap(bg, wallpaper, bg.topLeft() - PointF(ctx.xOffset, ctx.yOffset));
+        painter.drawTiledPixmap(bg, *wallpaper, bg.topLeft() - PointF(ctx.xOffset, ctx.yOffset));
     }
 
     const Color color = engravingConfiguration()->invisibleColor();

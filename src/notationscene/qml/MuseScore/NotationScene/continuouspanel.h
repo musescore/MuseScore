@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <memory>
 #include <vector>
 
 #include "modularity/ioc.h"
@@ -64,6 +65,7 @@ public:
         qreal yOffset = 0.;
         qreal scaling = 0.;
         std::function<muse::PointF(const muse::PointF&)> fromLogical;
+        std::shared_ptr<const muse::draw::Pixmap> wallpaper;
     };
 
     qreal width() const;

@@ -21,8 +21,6 @@
  */
 #include "notationconfiguration.h"
 
-#include <QPixmap>
-
 #include "engraving/dom/mscore.h"
 
 #include "io/path.h"
@@ -489,24 +487,6 @@ void NotationConfiguration::setForegroundColor(const muse::draw::Color& color)
 muse::io::path_t NotationConfiguration::foregroundWallpaperPath() const
 {
     return settings()->value(FOREGROUND_WALLPAPER_PATH).toString();
-}
-
-const muse::draw::Pixmap& NotationConfiguration::foregroundWallpaper() const
-{
-    muse::io::path_t path = foregroundWallpaperPath();
-
-    static muse::draw::Pixmap wallpaper;
-    static muse::io::path_t lastPath;
-
-    if (path.empty()) {
-        wallpaper = muse::draw::Pixmap();
-    } else if (path != lastPath) {
-        wallpaper = muse::draw::Pixmap::fromQPixmap(QPixmap(path.toQString()));
-    }
-
-    lastPath = path;
-
-    return wallpaper;
 }
 
 void NotationConfiguration::setForegroundWallpaperPath(const muse::io::path_t& path)

@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <memory>
+
 #include "../inotationpainting.h"
 
 #include "modularity/ioc.h"
@@ -64,10 +66,11 @@ private:
     mu::engraving::Score* score() const;
 
     bool isPaintPageBorder() const;
-    void doPaint(muse::draw::Painter* painter, const Options& opt);
+    void doPaint(muse::draw::Painter* painter, const Options& opt,
+                 const std::shared_ptr<const muse::draw::Pixmap>& pageWallpaper = nullptr);
     void paintPageBorder(muse::draw::Painter* painter, const mu::engraving::Page* page) const;
-    void paintPageSheet(muse::draw::Painter* painter, const engraving::Page* page, const muse::RectF& pageRect,
-                        bool printPageBackground) const;
+    void paintPageSheet(muse::draw::Painter* painter, const engraving::Page* page, const muse::RectF& pageRect, bool printPageBackground,
+                        const std::shared_ptr<const muse::draw::Pixmap>& pageWallpaper) const;
 
     Notation* m_notation = nullptr;
 
