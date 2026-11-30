@@ -46,6 +46,8 @@ private:
     struct StaveSharingContext {
         bool updateForLastAdded = true;
         bool trackMapChanged = false;
+        bool systemStartClefKeyChanged = false;          // A staff first mapped mid-system changed what the system header shows
+        Measure* measureToUpdate = nullptr;              // In last added mode, the measure to update if not the last one
         Fraction sTick = Fraction(0, 1);
         Fraction eTick = Fraction(0, 1);
         Fraction systemStartTick = Fraction(0, 1);
@@ -109,6 +111,8 @@ private:
     static void makeSharedNotation(StaveSharingContext& ctx);
     static void syncSharedClefKeyTimeSigs(StaveSharingContext& ctx);
     static std::vector<std::pair<Fraction, Fraction> > mappingRanges(const StaveSharingContext& ctx);
+    static track_idx_t firstMappingInSystem(staff_idx_t sharedStaffIdx, const Fraction& tick, const StaveSharingContext& ctx);
+    static bool showsFirstMappingAtSystemStart(staff_idx_t sharedStaffIdx, const Fraction& tick, const StaveSharingContext& ctx);
     static void removeStaleClefKeyTimeSigs(StaveSharingContext& ctx);
     static void updateStaffClefKeyMaps(StaveSharingContext& ctx);
     static void makeAllClefKeyTimeSigs(StaveSharingContext& ctx);

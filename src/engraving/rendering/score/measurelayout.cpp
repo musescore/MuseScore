@@ -813,6 +813,14 @@ static const Staff* keySigReferenceStaff(const Staff* staff, const Fraction& tic
     return originStaff ? originStaff : staff;
 }
 
+// A shared staff with no origin mapped at tick takes its key from the origin mapped to it later in the system,
+// which is a change in origin staff allocation, so should NOT receive a courtesy either
+static bool isUnmappedSharedStaff(const Staff* staff, const Fraction& tick)
+{
+    const Part* part = staff->part();
+    return part->isSharedPart() && !toSharedPart(part)->originStaffForStaff(staff->idx(), tick);
+}
+
 void MeasureLayout::createEndBarLines(Measure* m, bool isLastMeasureInSystem, LayoutContext& ctx)
 {
     const size_t nstaves = ctx.dom().nstaves();
@@ -843,7 +851,7 @@ void MeasureLayout::createEndBarLines(Measure* m, bool isLastMeasureInSystem, La
             const Staff* staff     = keySigReferenceStaff(ctx.dom().staff(staffIdx), tick);
             const KeySigEvent key1 = staff->keySigEvent(tick - Fraction::eps());
             const KeySigEvent key2 = staff->keySigEvent(tick);
-            if (key1 == key2) {
+            if (key1 == key2 || isUnmappedSharedStaff(ctx.dom().staff(staffIdx), tick)) {
                 continue;
             }
             // locate a key sig. in next measure and, if found,
@@ -1203,7 +1211,7 @@ void MeasureLayout::setCourtesyKeySig(Measure* m, const Fraction& refSigTick, co
         // Only show courtesy if its real signature has courtesies enabled
         const bool actualShowCourtesy = actualKeySig ? actualKeySig->showCourtesy() : true;
         const bool show = actualShowCourtesy && staffIsPitchedAtNextMeas && needsCourtesy && !hasSigAtTick && ctx.conf().styleB(
-            Sid::genCourtesyKeysig);
+            Sid::genCourtesyKeysig) && !isUnmappedSharedStaff(staff, refSigTick);
 
         if (!courtesySigSeg) {
             if (!show) {
@@ -1762,6 +1770,9 @@ static ClefTypeList getClefType(const Staff* staff, const Measure* measure, cons
     Staff* originStaff = toSharedPart(staff->part())->originStaffForStaff(staff->idx(), measure->tick());
     if (originStaff) {
         cl = originStaff->clefType(measure->tick() - Fraction::eps());
+    } else {
+        // An unmapped staff starts the system with the clef of the first origin mapped to it later in the system
+        cl = staff->clefType(measure->tick());
     }
 
     // A user-set header clef isn't copied to the shared staff, so take its type from the origin
