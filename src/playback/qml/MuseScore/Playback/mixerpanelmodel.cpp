@@ -562,7 +562,13 @@ MixerChannelItem* MixerPanelModel::buildInstrumentChannelItem(const TrackId trac
     connect(item, &MixerChannelItem::controlParamsChanged, this,
             [this, trackId, instrumentTrackId](const AudioOutputParams& params) {
         const ControlParams current = controller()->currentTrackControlParams(instrumentTrackId);
-        playback()->setControlParams(trackId, withEnvelopesOf(params.control(), current));
+        ControlParams control = withEnvelopesOf(params.control(), current);
+
+        // Moving a fader never changes whether the track is heard. The playback controller knows the
+        // actual mute state, which includes a muted VCA group or a solo on another track.
+        control.muted = current.muted;
+
+        playback()->setControlParams(trackId, control);
     });
 
     connect(item, &MixerChannelItem::fxChainParamsChanged, this, [this, trackId](const AudioOutputParams& params) {
@@ -934,8 +940,10 @@ AuxSendsParams MixerPanelModel::vcaAuxSends(const VcaGroup& group) const
     return result;
 }
 
-void MixerPanelModel::onVcaAuxSendsChangeRequested(MixerChannelItem* vcaItem, const AuxSendsParams& requested)
+void MixerPanelModel::onVcaAuxSendsChangeRequested(MixerChannelItem* vcaItem, AuxSendsParams requested)
 {
+    // requested is taken by value: changing a member's send refreshes this VCA strip's own sends,
+    // which would otherwise change the request halfway through
     const std::optional<size_t> groupIndex = vcaGroupIndexOf(vcaItem);
     if (!groupIndex || !audioSettings()) {
         return;

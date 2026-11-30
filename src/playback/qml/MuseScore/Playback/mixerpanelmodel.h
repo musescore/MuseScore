@@ -120,7 +120,7 @@ private:
     bool shiftVcaMembersVolume(project::VcaGroup& group, float requestedVolume) const;
     bool shiftVcaMembersBalance(project::VcaGroup& group, int requestedBalance, float balanceScale) const;
     void onVcaSoloMuteStateChanged(MixerChannelItem* vcaItem, const notation::INotationSoloMuteState::SoloMuteState& state);
-    void onVcaAuxSendsChangeRequested(MixerChannelItem* vcaItem, const muse::audio::AuxSendsParams& requested);
+    void onVcaAuxSendsChangeRequested(MixerChannelItem* vcaItem, muse::audio::AuxSendsParams requested);
     muse::audio::AuxSendsParams vcaAuxSends(const project::VcaGroup& group) const;
     void refreshVcaAuxSends(size_t groupIndex);
     std::vector<MixerChannelItem*> vcaMemberItems(const project::VcaGroup& group) const;
