@@ -21,6 +21,8 @@
  */
 #include "textlinesettingsmodel.h"
 
+#include "engraving/dom/textline.h"
+
 #include "types/commontypes.h"
 #include "types/linetypes.h"
 
@@ -83,6 +85,11 @@ void TextLineSettingsModel::createProperties()
     m_dashGapLength = buildPropertyItem(Pid::DASH_GAP_LEN);
 
     m_placement = buildPropertyItem(Pid::PLACEMENT);
+    m_position = buildPropertyItem(
+        Pid::PLACEMENT,
+        [this](const Pid, const QVariant& newValue) { setPosition(m_position, static_cast<Position>(newValue.toInt())); },
+        nullptr,
+        [this](const Pid) { resetPosition(m_position); });
 
     m_beginningText = buildPropertyItem(Pid::BEGIN_TEXT, applyPropertyValueAndUpdateAvailability);
     m_beginningTextOffset = buildPointFPropertyItem(Pid::BEGIN_TEXT_OFFSET);
@@ -119,6 +126,7 @@ void TextLineSettingsModel::loadProperties()
         Pid::END_FILLED_ARROW_WIDTH,
         Pid::GAP_BETWEEN_TEXT_AND_LINE,
         Pid::PLACEMENT,
+        Pid::CENTER_ON_STAFF,
         Pid::BEGIN_TEXT,
         Pid::BEGIN_TEXT_OFFSET,
         Pid::CONTINUE_TEXT,
@@ -127,6 +135,7 @@ void TextLineSettingsModel::loadProperties()
         Pid::END_TEXT_OFFSET,
     };
 
+    updateIsCenterOnStaffAvailable();
     loadProperties(propertyIdSet);
 
     updateIsSystemObjectBelowBottomStaff();
@@ -233,6 +242,34 @@ PropertyItem* TextLineSettingsModel::gapBetweenTextAndLine() const
 PropertyItem* TextLineSettingsModel::placement() const
 {
     return m_placement;
+}
+
+PropertyItem* TextLineSettingsModel::position() const
+{
+    return m_position;
+}
+
+bool TextLineSettingsModel::isCenterOnStaffAvailable() const
+{
+    return m_isCenterOnStaffAvailable;
+}
+
+void TextLineSettingsModel::updateIsCenterOnStaffAvailable()
+{
+    bool available = !m_elementList.empty();
+    for (const EngravingItem* item : m_elementList) {
+        if (!item->isTextLine() || !toTextLine(item)->canCenterOnStaff()) {
+            available = false;
+            break;
+        }
+    }
+
+    if (m_isCenterOnStaffAvailable == available) {
+        return;
+    }
+
+    m_isCenterOnStaffAvailable = available;
+    emit isCenterOnStaffAvailableChanged(available);
 }
 
 PropertyItem* TextLineSettingsModel::beginningText() const
@@ -512,8 +549,11 @@ void TextLineSettingsModel::loadProperties(const PropertyIdSet& propertyIdSet)
         loadPropertyItem(m_gapBetweenTextAndLine);
     }
 
-    if (muse::contains(propertyIdSet, Pid::PLACEMENT)) {
+    if (muse::contains(propertyIdSet, Pid::PLACEMENT) || muse::contains(propertyIdSet, Pid::CENTER_ON_STAFF)) {
         loadPropertyItem(m_placement);
+        if (m_isCenterOnStaffAvailable) {
+            loadPositionPropertyItem(m_position);
+        }
     }
 
     if (muse::contains(propertyIdSet, Pid::BEGIN_TEXT)) {

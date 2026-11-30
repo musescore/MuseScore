@@ -2320,7 +2320,7 @@ void TRead::read(BoxLine* b, XmlReader& e, ReadContext& ctx)
     while (e.readNextStartElement()) {
         const AsciiStringView tag(e.name());
         if (readProperty(b, tag, e, ctx, Pid::BOXLINE_HEIGHT)) {
-        } else if (readProperty(b, tag, e, ctx, Pid::BOXLINE_CENTER_ON_STAFF)) {
+        } else if (readProperty(b, tag, e, ctx, Pid::CENTER_ON_STAFF)) {
         } else if (!readProperties(static_cast<SLine*>(b), e, ctx)) {
             e.unknown();
         }
@@ -4414,7 +4414,18 @@ void TRead::read(TextLine* l, XmlReader& e, ReadContext& ctx)
     bool system =  e.intAttribute("system", 0) == 1;
     l->setSystemFlag(system);
     l->initStyle();
-    TRead::read(toTextLineBase(l), e, ctx);
+    l->eraseSpannerSegments();
+
+    while (e.readNextStartElement()) {
+        const AsciiStringView tag(e.name());
+        if (readProperty(l, tag, e, ctx, Pid::CENTER_ON_STAFF)) {
+        } else if (!readProperties(toTextLineBase(l), e, ctx)) {
+            e.unknown();
+        }
+    }
+    if (ctx.mscVersion() < 470) {
+        compat::CompatUtils::setTextLineTextPositionFromAlign(l);
+    }
 }
 
 void TRead::read(TextLineBase* b, XmlReader& e, ReadContext& ctx)

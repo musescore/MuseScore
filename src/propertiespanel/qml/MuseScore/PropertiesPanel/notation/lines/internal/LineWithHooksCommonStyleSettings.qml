@@ -87,15 +87,36 @@ Column {
         navigationRowStart: hooksSection.navigationRowEnd + 1
     }
 
-    SeparatorLine { anchors.margins: -12; visible: placementSection.visible }
+    SeparatorLine { anchors.margins: -12; visible: placementSection.visible || positionSection.visible }
 
     PlacementSection {
         id: placementSection
+
+        visible: Boolean(propertyItem && propertyItem.isVisible) && !(root.model && root.model.isCenterOnStaffAvailable)
 
         propertyItem: root.model ? root.model.placement : null
         enabled: root.model ? !root.model.isSystemObjectBelowBottomStaff : null
 
         navigationPanel: root.navigationPanel
         navigationRowStart: lineStyleSection.navigationRowEnd + 1
+    }
+
+    FlatRadioButtonGroupPropertyView {
+        id: positionSection
+
+        visible: Boolean(propertyItem && propertyItem.isVisible) && Boolean(root.model && root.model.isCenterOnStaffAvailable)
+
+        titleText: qsTrc("propertiespanel", "Position")
+        propertyItem: root.model ? root.model.position : null
+
+        navigationName: "Position"
+        navigationPanel: root.navigationPanel
+        navigationRowStart: lineStyleSection.navigationRowEnd + 1
+
+        model: [
+            { text: qsTrc("propertiespanel", "Above"), value: PropertiesPanelAbstractModel.POSITION_ABOVE },
+            { text: qsTrc("propertiespanel", "Center"), value: PropertiesPanelAbstractModel.POSITION_CENTER },
+            { text: qsTrc("propertiespanel", "Below"), value: PropertiesPanelAbstractModel.POSITION_BELOW }
+        ]
     }
 }

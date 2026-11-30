@@ -159,6 +159,14 @@ public:
     };
     Q_ENUM(PropertiesPanelModelType)
 
+    // Combines Pid::PLACEMENT and Pid::CENTER_ON_STAFF into a single choice, for items that support centring on the staff
+    enum class Position {
+        POSITION_ABOVE = int(mu::engraving::PlacementV::ABOVE),
+        POSITION_BELOW = int(mu::engraving::PlacementV::BELOW),
+        POSITION_CENTER
+    };
+    Q_ENUM(Position)
+
     explicit PropertiesPanelAbstractModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx,
                                           IElementRepositoryService* repository = nullptr,
                                           mu::engraving::ElementType elementType = mu::engraving::ElementType::INVALID);
@@ -234,6 +242,10 @@ protected:
     void loadPropertyItem(PropertyItem* propertyItem, ConvertPropertyValueFunc convertElementPropertyValueFunc = nullptr);
     void loadPropertyItem(PropertyItem* propertyItem, const QList<engraving::EngravingItem*>& elements,
                           ConvertPropertyValueFunc convertElementPropertyValueFunc = nullptr);
+
+    void loadPositionPropertyItem(PropertyItem* propertyItem);
+    void setPosition(PropertyItem* propertyItem, Position position);
+    void resetPosition(PropertyItem* propertyItem);
 
     bool isNotationExisting() const;
 

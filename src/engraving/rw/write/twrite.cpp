@@ -1050,7 +1050,7 @@ void TWrite::write(const BoxLine* item, XmlWriter& xml, WriteContext& ctx)
     }
     xml.startElement(item);
     writeProperty(item, xml, Pid::BOXLINE_HEIGHT);
-    writeProperty(item, xml, Pid::BOXLINE_CENTER_ON_STAFF);
+    writeProperty(item, xml, Pid::CENTER_ON_STAFF);
     writeProperties(static_cast<const SLine*>(item), xml, ctx);
     xml.endElement();
 }
@@ -3398,6 +3398,7 @@ void TWrite::write(const TextLine* item, XmlWriter& xml, WriteContext& ctx)
     } else {
         xml.startElement(item);
     }
+    writeProperty(item, xml, Pid::CENTER_ON_STAFF);
     writeProperties(static_cast<const TextLineBase*>(item), xml, ctx);
     xml.endElement();
 }

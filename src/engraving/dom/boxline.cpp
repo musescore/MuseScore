@@ -56,7 +56,7 @@ PropertyDelegate BoxLineSegment::resolvePropertyDelegate(Pid id) const
 {
     switch (id) {
     case Pid::BOXLINE_HEIGHT:
-    case Pid::BOXLINE_CENTER_ON_STAFF:
+    case Pid::CENTER_ON_STAFF:
         return PropertyDelegate(spanner());
     default:
         return LineSegment::resolvePropertyDelegate(id);
@@ -143,7 +143,7 @@ PropertyValue BoxLine::getProperty(Pid propertyId) const
     switch (propertyId) {
     case Pid::BOXLINE_HEIGHT:
         return boxHeight();
-    case Pid::BOXLINE_CENTER_ON_STAFF:
+    case Pid::CENTER_ON_STAFF:
         return centerOnStaff();
     default:
         break;
@@ -157,7 +157,7 @@ bool BoxLine::setProperty(Pid propertyId, const PropertyValue& val)
     case Pid::BOXLINE_HEIGHT:
         setBoxHeight(val.value<Spatium>());
         break;
-    case Pid::BOXLINE_CENTER_ON_STAFF:
+    case Pid::CENTER_ON_STAFF:
         setCenterOnStaff(val.toBool());
         break;
     case Pid::DIAGONAL:
@@ -176,7 +176,7 @@ PropertyValue BoxLine::propertyDefault(Pid propertyId) const
     switch (propertyId) {
     case Pid::BOXLINE_HEIGHT:
         return 2.0_sp;
-    case Pid::BOXLINE_CENTER_ON_STAFF:
+    case Pid::CENTER_ON_STAFF:
         return false;
     case Pid::PLACEMENT:
         return PlacementV::ABOVE;
@@ -198,7 +198,7 @@ void BoxLine::reset()
 {
     SLine::reset();
     undoResetProperty(Pid::BOXLINE_HEIGHT);
-    undoResetProperty(Pid::BOXLINE_CENTER_ON_STAFF);
+    undoResetProperty(Pid::CENTER_ON_STAFF);
 }
 
 void BoxLine::setBoxHeight(const Spatium& v)

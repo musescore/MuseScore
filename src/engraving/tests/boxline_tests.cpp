@@ -83,7 +83,7 @@ TEST_F(Engraving_BoxLineModelTests, defaults)
     EXPECT_EQ(m_box->propertyDefault(Pid::PLACEMENT).value<PlacementV>(), PlacementV::ABOVE);
     EXPECT_FALSE(m_box->diagonal());
     EXPECT_FALSE(m_box->centerOnStaff());
-    EXPECT_FALSE(m_box->propertyDefault(Pid::BOXLINE_CENTER_ON_STAFF).toBool());
+    EXPECT_FALSE(m_box->propertyDefault(Pid::CENTER_ON_STAFF).toBool());
 }
 
 TEST_F(Engraving_BoxLineModelTests, heightIsClamped)
