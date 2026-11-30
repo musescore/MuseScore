@@ -292,12 +292,12 @@ muse::async::Notification NotationConfigurationStub::currentAutomationLaneChange
     return n;
 }
 
-qreal NotationConfigurationStub::scalingFromZoomPercentage(int) const
+double NotationConfigurationStub::scalingFromZoomPercentage(int) const
 {
     return 0.0;
 }
 
-int NotationConfigurationStub::zoomPercentageFromScaling(qreal) const
+int NotationConfigurationStub::zoomPercentageFromScaling(double) const
 {
     return 1;
 }

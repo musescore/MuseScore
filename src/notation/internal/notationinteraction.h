@@ -280,7 +280,7 @@ public:
 
     void addFiguredBass() override;
 
-    void addStretch(qreal value) override;
+    void addStretch(double value) override;
 
     Measure* selectedMeasure() const override;
     void addTimeSignature(Measure* measure, engraving::staff_idx_t staffIndex, TimeSignature* timeSignature) override;

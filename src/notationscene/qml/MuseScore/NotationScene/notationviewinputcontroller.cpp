@@ -459,12 +459,12 @@ void NotationViewInputController::doSetZoom(int zoomPercentage, const PointF& po
     m_view->setScaling(scaling, pos);
 }
 
-qreal NotationViewInputController::scalingFromZoomPercentage(int zoomPercentage) const
+double NotationViewInputController::scalingFromZoomPercentage(int zoomPercentage) const
 {
     return contextConfiguration()->scalingFromZoomPercentage(zoomPercentage);
 }
 
-int NotationViewInputController::zoomPercentageFromScaling(qreal scaling) const
+int NotationViewInputController::zoomPercentageFromScaling(double scaling) const
 {
     return contextConfiguration()->zoomPercentageFromScaling(scaling);
 }

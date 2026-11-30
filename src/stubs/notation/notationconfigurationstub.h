@@ -113,8 +113,8 @@ public:
     void setCurrentAutomationLane(AutomationLane lane) override;
     muse::async::Notification currentAutomationLaneChanged() const override;
 
-    qreal scalingFromZoomPercentage(int zoomPercentage) const override;
-    int zoomPercentageFromScaling(qreal scaling) const override;
+    double scalingFromZoomPercentage(int zoomPercentage) const override;
+    int zoomPercentageFromScaling(double scaling) const override;
 
     int mouseZoomPrecision() const override;
     void setMouseZoomPrecision(int precision)  override;

@@ -6344,7 +6344,7 @@ void NotationInteraction::addFiguredBass()
     }
 }
 
-void NotationInteraction::addStretch(qreal value)
+void NotationInteraction::addStretch(double value)
 {
     TranslatableString name = value >= 0
                               ? TranslatableString("undoableAction", "Increase layout stretch")

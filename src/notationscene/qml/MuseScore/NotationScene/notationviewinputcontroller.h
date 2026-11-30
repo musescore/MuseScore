@@ -204,8 +204,8 @@ private:
     int currentZoomPercentage() const;
     muse::PointF findZoomFocusPoint() const;
     void doSetZoom(int zoomPercentage, const muse::PointF& pos);
-    qreal scalingFromZoomPercentage(int zoomPercentage) const;
-    int zoomPercentageFromScaling(qreal scaling) const;
+    double scalingFromZoomPercentage(int zoomPercentage) const;
+    int zoomPercentageFromScaling(double scaling) const;
 
     void moveScreen(int direction);
     void movePage(int direction);
