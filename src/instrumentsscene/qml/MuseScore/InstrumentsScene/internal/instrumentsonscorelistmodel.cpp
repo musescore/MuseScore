@@ -306,7 +306,7 @@ int InstrumentsOnScoreListModel::addInstruments(const QStringList& instrumentIdL
         InstrumentItem* instrument = new InstrumentItem(this);
 
         instrument->id = templ.id;
-        instrument->name = formatInstrumentTitle(templ.trackName, templ.trait);
+        instrument->name = formatInstrumentTitle(templ.trackName, templ.trait).toQString();
         instrument->description = templ.description.toQString();
         instrument->hasTablatureVersion = mu::engraving::searchTablatureTemplate(templ.id) != nullptr;
 
