@@ -22,7 +22,6 @@
 
 #pragma once
 
-#include <QPixmap>
 #include <QDate>
 #include <string>
 

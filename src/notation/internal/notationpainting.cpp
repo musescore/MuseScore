@@ -150,7 +150,7 @@ void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const 
     if (configuration()->foregroundUseColor()) {
         painter->fillRect(pageRect, configuration()->foregroundColor());
     } else {
-        const QPixmap& wallpaper = configuration()->foregroundWallpaper();
+        const muse::draw::Pixmap& wallpaper = configuration()->foregroundWallpaper();
         if (!wallpaper.isNull()) {
             painter->drawTiledPixmap(pageRect, wallpaper);
         } else {

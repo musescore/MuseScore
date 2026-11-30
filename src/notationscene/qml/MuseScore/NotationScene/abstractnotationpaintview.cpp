@@ -918,7 +918,7 @@ void AbstractNotationPaintView::paintBackground(const RectF& rect, muse::draw::P
 {
     TRACEFUNC;
 
-    const QPixmap& wallpaper = notationConfiguration()->backgroundWallpaper();
+    const muse::draw::Pixmap& wallpaper = notationConfiguration()->backgroundWallpaper();
 
     if (notationConfiguration()->backgroundUseColor() || wallpaper.isNull()) {
         painter->fillRect(rect, notationConfiguration()->backgroundColor().toQColor());

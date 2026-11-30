@@ -21,6 +21,8 @@
  */
 #include "notationconfiguration.h"
 
+#include <QPixmap>
+
 #include "engraving/dom/mscore.h"
 
 #include "io/path.h"
@@ -434,17 +436,17 @@ muse::io::path_t NotationConfiguration::backgroundWallpaperPath() const
     return settings()->value(BACKGROUND_WALLPAPER_PATH).toString();
 }
 
-const QPixmap& NotationConfiguration::backgroundWallpaper() const
+const muse::draw::Pixmap& NotationConfiguration::backgroundWallpaper() const
 {
     muse::io::path_t path = backgroundWallpaperPath();
 
-    static QPixmap wallpaper;
+    static muse::draw::Pixmap wallpaper;
     static muse::io::path_t lastPath;
 
     if (path.empty()) {
-        wallpaper = QPixmap();
+        wallpaper = muse::draw::Pixmap();
     } else if (path != lastPath) {
-        wallpaper = QPixmap(path.toQString());
+        wallpaper = muse::draw::Pixmap::fromQPixmap(QPixmap(path.toQString()));
     }
 
     lastPath = path;
@@ -507,17 +509,17 @@ muse::io::path_t NotationConfiguration::foregroundWallpaperPath() const
     return settings()->value(FOREGROUND_WALLPAPER_PATH).toString();
 }
 
-const QPixmap& NotationConfiguration::foregroundWallpaper() const
+const muse::draw::Pixmap& NotationConfiguration::foregroundWallpaper() const
 {
     muse::io::path_t path = foregroundWallpaperPath();
 
-    static QPixmap wallpaper;
+    static muse::draw::Pixmap wallpaper;
     static muse::io::path_t lastPath;
 
     if (path.empty()) {
-        wallpaper = QPixmap();
+        wallpaper = muse::draw::Pixmap();
     } else if (path != lastPath) {
-        wallpaper = QPixmap(path.toQString());
+        wallpaper = muse::draw::Pixmap::fromQPixmap(QPixmap(path.toQString()));
     }
 
     lastPath = path;

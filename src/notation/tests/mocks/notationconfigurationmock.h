@@ -39,7 +39,7 @@ public:
     MOCK_METHOD(void, setBackgroundColor, (const muse::draw::Color& color), (override));
 
     MOCK_METHOD(muse::io::path_t, backgroundWallpaperPath, (), (const, override));
-    MOCK_METHOD(const QPixmap&, backgroundWallpaper, (), (const, override));
+    MOCK_METHOD(const muse::draw::Pixmap&, backgroundWallpaper, (), (const, override));
     MOCK_METHOD(void, setBackgroundWallpaperPath, (const muse::io::path_t& path), (override));
 
     MOCK_METHOD(bool, backgroundUseColor, (), (const, override));
@@ -53,7 +53,7 @@ public:
     MOCK_METHOD(void, setForegroundColor, (const muse::draw::Color&), (override));
 
     MOCK_METHOD(muse::io::path_t, foregroundWallpaperPath, (), (const, override));
-    MOCK_METHOD(const QPixmap&, foregroundWallpaper, (), (const, override));
+    MOCK_METHOD(const muse::draw::Pixmap&, foregroundWallpaper, (), (const, override));
     MOCK_METHOD(void, setForegroundWallpaperPath, (const muse::io::path_t&), (override));
 
     MOCK_METHOD(bool, foregroundUseColor, (), (const, override));

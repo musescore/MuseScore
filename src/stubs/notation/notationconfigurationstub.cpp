@@ -56,9 +56,9 @@ muse::io::path_t NotationConfigurationStub::backgroundWallpaperPath() const
     return muse::io::path_t();
 }
 
-const QPixmap& NotationConfigurationStub::backgroundWallpaper() const
+const muse::draw::Pixmap& NotationConfigurationStub::backgroundWallpaper() const
 {
-    static QPixmap p;
+    static muse::draw::Pixmap p;
     return p;
 }
 
@@ -99,9 +99,9 @@ muse::io::path_t NotationConfigurationStub::foregroundWallpaperPath() const
     return muse::io::path_t();
 }
 
-const QPixmap& NotationConfigurationStub::foregroundWallpaper() const
+const muse::draw::Pixmap& NotationConfigurationStub::foregroundWallpaper() const
 {
-    static QPixmap p;
+    static muse::draw::Pixmap p;
     return p;
 }
 

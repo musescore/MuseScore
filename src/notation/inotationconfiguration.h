@@ -27,6 +27,7 @@
 
 #include "modularity/imoduleinterface.h"
 #include "async/channel.h"
+#include "draw/types/pixmap.h"
 #include "types/color.h"
 #include "types/retval.h"
 #include "io/path.h"
@@ -53,7 +54,7 @@ public:
     virtual void setBackgroundColor(const muse::draw::Color& color) = 0;
 
     virtual muse::io::path_t backgroundWallpaperPath() const = 0;
-    virtual const QPixmap& backgroundWallpaper() const = 0;
+    virtual const muse::draw::Pixmap& backgroundWallpaper() const = 0;
     virtual void setBackgroundWallpaperPath(const muse::io::path_t& path) = 0;
 
     virtual bool backgroundUseColor() const = 0;
@@ -67,7 +68,7 @@ public:
     virtual void setForegroundColor(const muse::draw::Color& color) = 0;
 
     virtual muse::io::path_t foregroundWallpaperPath() const = 0;
-    virtual const QPixmap& foregroundWallpaper() const = 0;
+    virtual const muse::draw::Pixmap& foregroundWallpaper() const = 0;
     virtual void setForegroundWallpaperPath(const muse::io::path_t& path) = 0;
 
     virtual bool foregroundUseColor() const = 0;
