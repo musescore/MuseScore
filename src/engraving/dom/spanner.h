@@ -189,6 +189,7 @@ public:
     void setTicks(const Fraction&);
 
     bool isVoiceSpecific() const;
+    bool canBeCrossStaff() const;
     track_idx_t track2() const;
     void setTrack2(track_idx_t v);
     track_idx_t effectiveTrack2() const;
@@ -295,8 +296,6 @@ protected:
     virtual bool isInSpannerMap() const { return true; }
 
 private:
-    bool canBeCrossStaff() const;
-
     friend class SpannerSegment;
 
     EngravingItem* m_startElement = nullptr;
