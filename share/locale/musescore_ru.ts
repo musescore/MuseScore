@@ -67,7 +67,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/breaksdialog.ui" line="24"/>
         <source>Lock layout with X measures per system</source>
-        <translation>Размещение замков с X-тактами на систему</translation>
+        <translation>Зафиксировать разметку: X тактов на систему</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/breaksdialog.ui" line="34"/>
@@ -78,7 +78,7 @@
         <location filename="../../src/notationscene/widgets/breaksdialog.ui" line="69"/>
         <location filename="../../src/notationscene/widgets/breaksdialog.ui" line="72"/>
         <source>Add system locks to each system</source>
-        <translation>Добавить системные замки́ для каждой системы</translation>
+        <translation>Заблокировать каждую систему</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/breaksdialog.ui" line="79"/>
@@ -1218,7 +1218,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="192"/>
         <source>Hammer-ons, pull-offs &amp; tapping</source>
-        <translation>Подтяжки, срывы и тэппинг</translation>
+        <translation>Хаммер-оны, пулл-оффы и тэппинг</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="197"/>
@@ -2468,7 +2468,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4820"/>
         <source>Reset &apos;Repeat barline to dots distance&apos; value</source>
-        <translation>Сбросить значение «Расстояние от линии репризы до ее точек»</translation>
+        <translation>Сбросить значение «Расстояние от линии репризы до её точек»</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4843"/>
@@ -9196,12 +9196,12 @@ followed by dashes</source>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="2608"/>
         <source>Hammer-on/pull-off</source>
-        <translation>Подтяжка/срыв</translation>
+        <translation>Хаммер-он/пулл-офф</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="2609"/>
         <source>Add hammer-on/pull-off</source>
-        <translation>Добавить подтяжку/срыв</translation>
+        <translation>Добавить хаммер-он/пулл-офф</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="2617"/>
@@ -10021,7 +10021,7 @@ This action will not delete any of your scores.</source>
         <source>This action will reset all your app preferences and delete all custom shortcuts. It will not delete any of your scores.
 
 This action cannot be undone.</source>
-        <translation>Это действие сбросит все настройки вашего приложения и удалит все пользовательские сочетания клавиш. Это не приведет к удалению ваших партитур.
+        <translation>Это действие сбросит все настройки вашего приложения и удалит все пользовательские сочетания клавиш. Это не приведёт к удалению ваших партитур.
 
 Это действие нельзя отменить.</translation>
     </message>
@@ -10972,7 +10972,7 @@ Fret %1 on strings %2</source>
         <location filename="../../src/engraving/dom/fret.cpp" line="1274"/>
         <source>%n dot(s) on fret(s) %1</source>
         <extracomment>Omit the &quot;%n &quot; for the singular translation (and the &quot;(s)&quot; too)</extracomment>
-        <translation><numerusform>Точка на ладу %1</numerusform><numerusform>%n точки на лад(у/ах) %1</numerusform><numerusform>%n точек на лад(у/ах) %1</numerusform><numerusform>%n точк(и/ек) на лад(у/ах) %1</numerusform></translation>
+        <translation><numerusform>%n точка на ладах: %1</numerusform><numerusform>%n точки на ладах: %1</numerusform><numerusform>%n точек на ладах: %1</numerusform><numerusform>%n точек на ладах: %1</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/fret.cpp" line="1286"/>
@@ -11159,7 +11159,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/dom/noteentry.cpp" line="390"/>
         <source>This measure contains a measure repeat. If you enter notes here, it will be deleted. Do you want to continue?</source>
-        <translation>Этот такт содержит тактовый повтор. Если вы введете здесь ноты, он будет удален. Вы хотите продолжить?</translation>
+        <translation>Этот такт содержит тактовый повтор. Если вы введёте здесь ноты, он будет удалён. Вы хотите продолжить?</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/ornament.cpp" line="101"/>
@@ -11300,7 +11300,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/dom/stafftype.cpp" line="1144"/>
         <source>Tab. dulcimer</source>
-        <translation>Таб. дульсимер</translation>
+        <translation>Таб. дульцимер</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/stafftype.cpp" line="1145"/>
@@ -11591,25 +11591,25 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="185"/>
         <source>invalid</source>
-        <translation><numerusform>неверный</numerusform><numerusform>неверных</numerusform><numerusform>неверные</numerusform><numerusform>неверный</numerusform></translation>
+        <translation><numerusform>неверный</numerusform><numerusform>неверных</numerusform><numerusform>неверных</numerusform><numerusform>неверных</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="186"/>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2073"/>
         <source>Invalid</source>
-        <translation><numerusform>Неверный</numerusform><numerusform>Неверных</numerusform><numerusform>Неверные</numerusform><numerusform>Неверный</numerusform></translation>
+        <translation><numerusform>Неверный</numerusform><numerusform>Неверных</numerusform><numerusform>Неверных</numerusform><numerusform>Неверных</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="188"/>
         <location filename="../../src/engraving/types/typesconv.cpp" line="548"/>
         <source>bracket(s)</source>
-        <translation><numerusform>скобка</numerusform><numerusform>скобок</numerusform><numerusform>скобки</numerusform><numerusform>скобки</numerusform></translation>
+        <translation><numerusform>скобка</numerusform><numerusform>скобки</numerusform><numerusform>скобок</numerusform><numerusform>скобок</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="189"/>
         <location filename="../../src/engraving/types/typesconv.cpp" line="549"/>
         <source>Bracket(s)</source>
-        <translation><numerusform>Скобка</numerusform><numerusform>Скобки</numerusform><numerusform>Скобок</numerusform><numerusform>Скобки</numerusform></translation>
+        <translation><numerusform>Скобка</numerusform><numerusform>Скобки</numerusform><numerusform>Скобок</numerusform><numerusform>Скобок</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="191"/>
@@ -11649,8 +11649,7 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="201"/>
         <source>Text</source>
-        <translation><numerusform>Текст</numerusform><numerusform>Текста
-Текста</numerusform><numerusform>Текстов</numerusform><numerusform>Текстов</numerusform></translation>
+        <translation><numerusform>Текст</numerusform><numerusform>Текста</numerusform><numerusform>Текстов</numerusform><numerusform>Текстов</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="203"/>
@@ -11675,7 +11674,7 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="209"/>
         <source>instrument name(s)</source>
-        <translation><numerusform>название инструмента</numerusform><numerusform>названия инструментов</numerusform><numerusform>названия инструментов</numerusform><numerusform>названия инструментов</numerusform></translation>
+        <translation><numerusform>название инструмента</numerusform><numerusform>названия инструментов</numerusform><numerusform>названий инструментов</numerusform><numerusform>названий инструментов</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="210"/>
@@ -11705,12 +11704,12 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="218"/>
         <source>laissez vibrer segment(s)</source>
-        <translation><numerusform>сегмент laissez vibrer</numerusform><numerusform>сегмента laissez vibrer</numerusform><numerusform>сегменты laissez vibrer</numerusform><numerusform>сегмент(ы) laissez vibrer</numerusform></translation>
+        <translation><numerusform>сегмент laissez vibrer</numerusform><numerusform>сегмента laissez vibrer</numerusform><numerusform>сегментов laissez vibrer</numerusform><numerusform>сегментов laissez vibrer</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="219"/>
         <source>Laissez vibrer segment(s)</source>
-        <translation><numerusform>Сегмент laissez vibrer</numerusform><numerusform>Сегмента laissez vibrer</numerusform><numerusform>Сегменты laissez vibrer</numerusform><numerusform>Сегмент(ы) laissez vibrer</numerusform></translation>
+        <translation><numerusform>Сегмент laissez vibrer</numerusform><numerusform>Сегмента laissez vibrer</numerusform><numerusform>Сегментов laissez vibrer</numerusform><numerusform>Сегментов laissez vibrer</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="221"/>
@@ -11755,12 +11754,12 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="233"/>
         <source>stem slash(es)</source>
-        <translation><numerusform>наклонная черта штиля</numerusform><numerusform>наклонные черты штилей</numerusform><numerusform>наклонных черт штилей</numerusform><numerusform>наклонных черт штилей</numerusform></translation>
+        <translation><numerusform>наклонная черта штиля</numerusform><numerusform>наклонные черты штиля</numerusform><numerusform>наклонных черт штиля</numerusform><numerusform>наклонных черт штиля</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="234"/>
         <source>Stem slash(es)</source>
-        <translation><numerusform>Наклонная черта штиля</numerusform><numerusform>Наклонные черты штилей</numerusform><numerusform>Наклонных черт штилей</numerusform><numerusform>Наклонных черт штилей</numerusform></translation>
+        <translation><numerusform>Наклонная черта штиля</numerusform><numerusform>Наклонные черты штиля</numerusform><numerusform>Наклонных черт штиля</numerusform><numerusform>Наклонных черт штиля</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="236"/>
@@ -11780,17 +11779,17 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="240"/>
         <source>Chord bracket(s)</source>
-        <translation><numerusform>скобка аккорда</numerusform><numerusform>скобки аккорда</numerusform><numerusform>скобок аккорда</numerusform><numerusform>скобок аккорда</numerusform></translation>
+        <translation><numerusform>Скобка аккорда</numerusform><numerusform>Скобки аккорда</numerusform><numerusform>Скобок аккорда</numerusform><numerusform>Скобок аккорда</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="242"/>
         <source>accidental(s)</source>
-        <translation><numerusform>знак альтерации</numerusform><numerusform>знаки альтерации</numerusform><numerusform>знаки альтерации</numerusform><numerusform>знаки альтерации</numerusform></translation>
+        <translation><numerusform>знак альтерации</numerusform><numerusform>знака альтерации</numerusform><numerusform>знаков альтерации</numerusform><numerusform>знаков альтерации</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="243"/>
         <source>Accidental(s)</source>
-        <translation><numerusform>Знак альтерации</numerusform><numerusform>Знаки альтерации</numerusform><numerusform>Знаки альтерации</numerusform><numerusform>Знаки альтерации</numerusform></translation>
+        <translation><numerusform>Знак альтерации</numerusform><numerusform>Знака альтерации</numerusform><numerusform>Знаков альтерации</numerusform><numerusform>Знаков альтерации</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="245"/>
@@ -11835,32 +11834,32 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="257"/>
         <source>clef(s)</source>
-        <translation><numerusform>ключ</numerusform><numerusform>ключа</numerusform><numerusform>ключи</numerusform><numerusform>ключи</numerusform></translation>
+        <translation><numerusform>ключ</numerusform><numerusform>ключа</numerusform><numerusform>ключей</numerusform><numerusform>ключей</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="258"/>
         <source>Clef(s)</source>
-        <translation><numerusform>Ключ</numerusform><numerusform>Ключа</numerusform><numerusform>Ключи</numerusform><numerusform>Ключи</numerusform></translation>
+        <translation><numerusform>Ключ</numerusform><numerusform>Ключа</numerusform><numerusform>Ключей</numerusform><numerusform>Ключей</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="260"/>
         <source>key signature(s)</source>
-        <translation><numerusform>ключевой знак</numerusform><numerusform>ключевых знака</numerusform><numerusform>ключевые знаки</numerusform><numerusform>ключевые знаки</numerusform></translation>
+        <translation><numerusform>ключевой знак</numerusform><numerusform>ключевых знака</numerusform><numerusform>ключевых знаков</numerusform><numerusform>ключевых знаков</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="261"/>
         <source>Key signature(s)</source>
-        <translation><numerusform>Ключевой знак</numerusform><numerusform>Ключевые знаки</numerusform><numerusform>Ключевые знаки</numerusform><numerusform>Ключевые знаки</numerusform></translation>
+        <translation><numerusform>Ключевой знак</numerusform><numerusform>Ключевых знака</numerusform><numerusform>Ключевых знаков</numerusform><numerusform>Ключевых знаков</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="263"/>
         <source>ambitus</source>
-        <translation><numerusform>диапазон голоса</numerusform><numerusform>диапазоны голоса</numerusform><numerusform>диапазоны голоса</numerusform><numerusform>диапазоны голоса</numerusform></translation>
+        <translation><numerusform>диапазон голоса</numerusform><numerusform>диапазона голоса</numerusform><numerusform>диапазонов голоса</numerusform><numerusform>диапазонов голоса</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="264"/>
         <source>Ambitus</source>
-        <translation><numerusform>Диапазон голоса</numerusform><numerusform>Диапазоны голоса</numerusform><numerusform>Диапазоны голоса</numerusform><numerusform>Диапазоны голоса</numerusform></translation>
+        <translation><numerusform>Диапазон голоса</numerusform><numerusform>Диапазона голоса</numerusform><numerusform>Диапазонов голоса</numerusform><numerusform>Диапазонов голоса</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="266"/>
@@ -11870,7 +11869,7 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="267"/>
         <source>Time signature(s)</source>
-        <translation><numerusform>Тактовые размеры</numerusform><numerusform>Тактовых размера</numerusform><numerusform>Тактовых размеров</numerusform><numerusform>Тактовых размеров</numerusform></translation>
+        <translation><numerusform>Тактовый размер</numerusform><numerusform>Тактовых размера</numerusform><numerusform>Тактовых размеров</numerusform><numerusform>Тактовых размеров</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="269"/>
@@ -11895,12 +11894,12 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="275"/>
         <source>dead slapped</source>
-        <translation><numerusform>глухой шлепок</numerusform><numerusform>глухих шлепка</numerusform><numerusform>глухих шлепков</numerusform><numerusform>глухих шлепков</numerusform></translation>
+        <translation><numerusform>глухой шлёпок</numerusform><numerusform>глухих шлёпка</numerusform><numerusform>глухих шлёпков</numerusform><numerusform>глухих шлёпков</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="276"/>
         <source>Dead slapped</source>
-        <translation><numerusform>Глухой шлепок</numerusform><numerusform>Глухих шлепка</numerusform><numerusform>Глухих шлепков</numerusform><numerusform>Глухих шлепков</numerusform></translation>
+        <translation><numerusform>Глухой шлёпок</numerusform><numerusform>Глухих шлёпка</numerusform><numerusform>Глухих шлёпков</numerusform><numerusform>Глухих шлёпков</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="278"/>
@@ -11975,12 +11974,12 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="299"/>
         <source>ornament(s)</source>
-        <translation><numerusform>орнаментика</numerusform><numerusform>орнаментика</numerusform><numerusform>орнаментика</numerusform><numerusform>орнаментика</numerusform></translation>
+        <translation><numerusform>украшение</numerusform><numerusform>украшения</numerusform><numerusform>украшений</numerusform><numerusform>украшений</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="300"/>
         <source>Ornament(s)</source>
-        <translation><numerusform>Орнаментика</numerusform><numerusform>Орнаментика</numerusform><numerusform>Орнаментика</numerusform><numerusform>Орнаментика</numerusform></translation>
+        <translation><numerusform>Украшение</numerusform><numerusform>Украшения</numerusform><numerusform>Украшений</numerusform><numerusform>Украшений</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="302"/>
@@ -12206,7 +12205,7 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="368"/>
         <source>instrument change(s)</source>
-        <translation><numerusform>смена инструмента</numerusform><numerusform>смены инструмента</numerusform><numerusform>Смен инструмента</numerusform><numerusform>Смен инструмента</numerusform></translation>
+        <translation><numerusform>смена инструмента</numerusform><numerusform>смены инструмента</numerusform><numerusform>смен инструмента</numerusform><numerusform>смен инструмента</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="369"/>
@@ -12226,12 +12225,12 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="374"/>
         <source>chord symbol(s)</source>
-        <translation><numerusform>символ аккорда</numerusform><numerusform>символа аккордов</numerusform><numerusform>символов аккордов</numerusform><numerusform>символов аккордов</numerusform></translation>
+        <translation><numerusform>символ аккорда</numerusform><numerusform>символа аккорда</numerusform><numerusform>символов аккорда</numerusform><numerusform>символов аккорда</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="375"/>
         <source>Chord symbol(s)</source>
-        <translation><numerusform>Символ аккорда</numerusform><numerusform>Символа аккордов</numerusform><numerusform>Символов аккордов</numerusform><numerusform>Символов аккордов</numerusform></translation>
+        <translation><numerusform>Символ аккорда</numerusform><numerusform>Символа аккорда</numerusform><numerusform>Символов аккорда</numerusform><numerusform>Символов аккорда</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="377"/>
@@ -12296,12 +12295,12 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="395"/>
         <source>ottava segment(s)</source>
-        <translation><numerusform>сегмент линии октавы</numerusform><numerusform>сегмента линии октавы</numerusform><numerusform>сегментов линии октавы</numerusform><numerusform>сегменты линии октавы</numerusform></translation>
+        <translation><numerusform>сегмент линии октавы</numerusform><numerusform>сегмента линии октавы</numerusform><numerusform>сегментов линии октавы</numerusform><numerusform>сегментов линии октавы</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="396"/>
         <source>Ottava segment(s)</source>
-        <translation><numerusform>Сегмент линии октавы</numerusform><numerusform>Сегментов линии октавы</numerusform><numerusform>Сегментов линии октавы</numerusform><numerusform>Сегменты линии октавы</numerusform></translation>
+        <translation><numerusform>Сегмент линии октавы</numerusform><numerusform>Сегмента линии октавы</numerusform><numerusform>Сегментов линии октавы</numerusform><numerusform>Сегментов линии октавы</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="398"/>
@@ -12672,7 +12671,7 @@ Fret %1 on strings %2</source>
         <location filename="../../src/engraving/types/typesconv.cpp" line="507"/>
         <location filename="../../src/engraving/types/typesconv.cpp" line="1767"/>
         <source>Let ring</source>
-        <translation><numerusform>Долгозвучащая нота</numerusform><numerusform>Долгозвучащие ноты</numerusform><numerusform>Долгозвучащах нот</numerusform><numerusform>Долгозвучащах нот</numerusform></translation>
+        <translation><numerusform>Долгозвучащая нота</numerusform><numerusform>Долгозвучащие ноты</numerusform><numerusform>Долгозвучащих нот</numerusform><numerusform>Долгозвучащих нот</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="509"/>
@@ -12747,7 +12746,7 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="530"/>
         <source>text line(s)</source>
-        <translation><numerusform>текстовая линия</numerusform><numerusform>текстовых линии</numerusform><numerusform>текстовых линий</numerusform><numerusform>текстовых линий</numerusform></translation>
+        <translation><numerusform>текстовая линия</numerusform><numerusform>текстовые линии</numerusform><numerusform>текстовых линий</numerusform><numerusform>текстовых линий</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="531"/>
@@ -12872,7 +12871,7 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="570"/>
         <source>Text frame(s)</source>
-        <translation><numerusform>текстовая рамка</numerusform><numerusform>Текстовые рамки</numerusform><numerusform>Текстовых рамок</numerusform><numerusform>Текстовых рамок</numerusform></translation>
+        <translation><numerusform>Текстовая рамка</numerusform><numerusform>Текстовые рамки</numerusform><numerusform>Текстовых рамок</numerusform><numerusform>Текстовых рамок</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="572"/>
@@ -12979,32 +12978,32 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="611"/>
         <source>hammer-on / pull-off(s)</source>
-        <translation><numerusform>подтяжка / срыв</numerusform><numerusform>подтяжки / срыва</numerusform><numerusform>подтяжек / срывов</numerusform><numerusform>подтяжек / срывов</numerusform></translation>
+        <translation><numerusform>хаммер-он / пулл-офф</numerusform><numerusform>хаммер-она / пулл-оффа</numerusform><numerusform>хаммер-онов / пулл-оффов</numerusform><numerusform>хаммер-онов / пулл-оффов</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="612"/>
         <source>Hammer-on / pull-off(s)</source>
-        <translation><numerusform>Подтяжка / срыв</numerusform><numerusform>Подтяжки / срыва</numerusform><numerusform>Подтяжек / срывов</numerusform><numerusform>Подтяжек / срывов</numerusform></translation>
+        <translation><numerusform>Хаммер-он / пулл-офф</numerusform><numerusform>Хаммер-она / пулл-оффа</numerusform><numerusform>Хаммер-онов / пулл-оффов</numerusform><numerusform>Хаммер-онов / пулл-оффов</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="614"/>
         <source>hammer-on / pull-off segment(s)</source>
-        <translation><numerusform>сегмент подтяжки / срыва</numerusform><numerusform>сегмента подтяжки / срыва</numerusform><numerusform>сегментов подтяжки / срыва</numerusform><numerusform>сегментов подтяжки / срыва</numerusform></translation>
+        <translation><numerusform>сегмент хаммер-она / пулл-оффа</numerusform><numerusform>сегмента хаммер-она / пулл-оффа</numerusform><numerusform>сегментов хаммер-она / пулл-оффа</numerusform><numerusform>сегментов хаммер-она / пулл-оффа</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="615"/>
         <source>Hammer-on / pull-off segment(s)</source>
-        <translation><numerusform>Сегмент подтяжки / срыва</numerusform><numerusform>Сегмента подтяжки / срыва</numerusform><numerusform>Сегментов подтяжки / срыва</numerusform><numerusform>Сегментов подтяжки / срыва</numerusform></translation>
+        <translation><numerusform>Сегмент хаммер-она / пулл-оффа</numerusform><numerusform>Сегмента хаммер-она / пулл-оффа</numerusform><numerusform>Сегментов хаммер-она / пулл-оффа</numerusform><numerusform>Сегментов хаммер-она / пулл-оффа</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="617"/>
         <source>hammer-on / pull-off text(s)</source>
-        <translation><numerusform>текст подтяжки / срыва</numerusform><numerusform>текста подтяжки / срыва</numerusform><numerusform>текстов подтяжки / срыва</numerusform><numerusform>текстов подтяжки / срыва</numerusform></translation>
+        <translation><numerusform>текст хаммер-она / пулл-оффа</numerusform><numerusform>текста хаммер-она / пулл-оффа</numerusform><numerusform>текстов хаммер-она / пулл-оффа</numerusform><numerusform>текстов хаммер-она / пулл-оффа</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="618"/>
         <source>Hammer-on / pull-off text(s)</source>
-        <translation><numerusform>Текст подтяжки / срыва</numerusform><numerusform>Текста подтяжки / срыва</numerusform><numerusform>Текстов подтяжки / срыва</numerusform><numerusform>Текстов подтяжки / срыва</numerusform></translation>
+        <translation><numerusform>Текст хаммер-она / пулл-оффа</numerusform><numerusform>Текста хаммер-она / пулл-оффа</numerusform><numerusform>Текстов хаммер-она / пулл-оффа</numerusform><numerusform>Текстов хаммер-она / пулл-оффа</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="620"/>
@@ -13300,7 +13299,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="1748"/>
         <source>Hammer-ons, pull-offs, and tapping</source>
-        <translation>Подтяжки, срывы и тэппинг</translation>
+        <translation>Хаммер-оны, пулл-оффы и тэппинг</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="1752"/>
@@ -15010,7 +15009,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2961"/>
         <source>Slap</source>
-        <translation>Шлепок</translation>
+        <translation>Шлёпок</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2962"/>
@@ -19727,7 +19726,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4396"/>
         <source>Mallet lift</source>
-        <translation>Подъем молоточком</translation>
+        <translation>Подъём молоточком</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4397"/>
@@ -19737,17 +19736,17 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4398"/>
         <source>Martellato lift</source>
-        <translation>Подъем с мартеллато</translation>
+        <translation>Подъём с мартеллато</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4399"/>
         <source>Muted martellato</source>
-        <translation>Приглушенное мартеллато</translation>
+        <translation>Приглушённое мартеллато</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4400"/>
         <source>Pluck lift</source>
-        <translation>Подъем щипком</translation>
+        <translation>Подъём щипком</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4595"/>
@@ -20342,7 +20341,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="3250"/>
         <source>Slap</source>
-        <translation>Шлепок</translation>
+        <translation>Шлёпок</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="3251"/>
@@ -20810,7 +20809,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/framework/midiremote/qml/Muse/MidiRemote/internal/MidiMappingBottomPanel.qml" line="83"/>
         <source>Clear all</source>
-        <translation>Очистить все</translation>
+        <translation>Очистить всё</translation>
     </message>
     <message>
         <location filename="../../src/framework/ui/qml/Muse/Ui/Dialogs/ErrorDetailsView.qml" line="129"/>
@@ -21228,7 +21227,7 @@ Fret %1 on strings %2</source>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/internal/PartsBottomPanel.qml" line="66"/>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/PartsDialog.qml" line="110"/>
         <source>Open all</source>
-        <translation>Открыть все</translation>
+        <translation>Открыть всё</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/internal/PartsBottomPanel.qml" line="78"/>
@@ -21343,7 +21342,7 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/framework/global/dataformatter.cpp" line="53"/>
         <source>%n day(s) ago</source>
-        <translation><numerusform>1 день назад</numerusform><numerusform>%n дня назад</numerusform><numerusform>%n дней назад</numerusform><numerusform>%n дн(я/ей) назад</numerusform></translation>
+        <translation><numerusform>%n день назад</numerusform><numerusform>%n дня назад</numerusform><numerusform>%n дней назад</numerusform><numerusform>%n дней назад</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/framework/global/dataformatter.cpp" line="59"/>
@@ -21353,7 +21352,7 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/framework/global/dataformatter.cpp" line="63"/>
         <source>%n week(s) ago</source>
-        <translation><numerusform>Неделю назад</numerusform><numerusform>%n недели назад</numerusform><numerusform>%n недель назад</numerusform><numerusform>%n недел(и/ь) назад</numerusform></translation>
+        <translation><numerusform>%n неделю назад</numerusform><numerusform>%n недели назад</numerusform><numerusform>%n недель назад</numerusform><numerusform>%n недель назад</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/framework/global/dataformatter.cpp" line="71"/>
@@ -21363,12 +21362,12 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/framework/global/dataformatter.cpp" line="75"/>
         <source>%n month(s) ago</source>
-        <translation><numerusform>Месяц назад</numerusform><numerusform>%n месяца назад</numerusform><numerusform>%n месяцев назад</numerusform><numerusform>%n месяц(а/ев) назад</numerusform></translation>
+        <translation><numerusform>%n месяц назад</numerusform><numerusform>%n месяца назад</numerusform><numerusform>%n месяцев назад</numerusform><numerusform>%n месяцев назад</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/framework/global/dataformatter.cpp" line="80"/>
         <source>%n year(s) ago</source>
-        <translation><numerusform>Год назад</numerusform><numerusform>%n года назад</numerusform><numerusform>%n лет назад</numerusform><numerusform>%n лет назад</numerusform></translation>
+        <translation><numerusform>%n год назад</numerusform><numerusform>%n года назад</numerusform><numerusform>%n лет назад</numerusform><numerusform>%n лет назад</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/framework/global/dataformatter.cpp" line="88"/>
@@ -23546,7 +23545,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/general/playback/internal/GlissandoExpandableBlank.qml" line="64"/>
         <source>Black keys</source>
-        <translation>Черные клавиши</translation>
+        <translation>Чёрные клавиши</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/general/playback/internal/GlissandoExpandableBlank.qml" line="65"/>
@@ -26049,7 +26048,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/lines/slurandtiesettingsmodel.cpp" line="65"/>
         <source>Hammer-on/pull-off</source>
-        <translation>Подтяжка/срыв</translation>
+        <translation>Хаммер-он/пулл-офф</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/lines/slurandtiesettingsmodel.cpp" line="115"/>
@@ -26650,12 +26649,12 @@ pickup measure</source>
     <message numerus="yes">
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/layoutpaneltreemodel.cpp" line="1035"/>
         <source>Are you sure you want to delete the selected instrument(s)?</source>
-        <translation><numerusform>Вы уверены, что хотите удалить выбранный инструмент?</numerusform><numerusform>Вы уверены, что хотите удалить выбранных инструмента?</numerusform><numerusform>Вы уверены, что хотите удалить выбранных инструментов?</numerusform><numerusform>Вы уверены, что хотите удалить выбранных инструментов?</numerusform></translation>
+        <translation><numerusform>Вы уверены, что хотите удалить выбранный инструмент?</numerusform><numerusform>Вы уверены, что хотите удалить выбранные инструменты?</numerusform><numerusform>Вы уверены, что хотите удалить выбранные инструменты?</numerusform><numerusform>Вы уверены, что хотите удалить выбранные инструменты?</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/layoutpaneltreemodel.cpp" line="1036"/>
         <source>This will remove the instrument(s) from the full score and all part scores.</source>
-        <translation><numerusform>Это удалит инструмент(ы) из общей партитуры и всех партитур частей.</numerusform><numerusform>Это удалит инструмент(ы) из общей партитуры и всех партитур частей.</numerusform><numerusform>Это удалит инструмент(ы) из общей партитуры и всех партитур частей.</numerusform><numerusform>Это удалит инструмент(ы) из общей партитуры и всех партитур частей.</numerusform></translation>
+        <translation><numerusform>Инструмент будет удалён из полной партитуры и всех партий.</numerusform><numerusform>Инструменты будут удалены из полной партитуры и всех партий.</numerusform><numerusform>Инструменты будут удалены из полной партитуры и всех партий.</numerusform><numerusform>Инструменты будут удалены из полной партитуры и всех партий.</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/parttreeitem.cpp" line="258"/>
@@ -26879,7 +26878,7 @@ In addition, Mastering MuseScore features a supportive community of musicians, w
 (Note: Mastering MuseScore is available in English only)</source>
         <translation>Добро пожаловать в Освоение MuseScore — самый полный ресурс для изучения самого популярного в мире программного обеспечения для нотной записи! Меня зовут Марк Сабателла, и я помогаю разрабатывать, поддерживать и продвигать MuseScore с момента его первого выпуска более десяти лет назад.  
 
-Независимо от того, начинаете ли вы работать с нотным программным обеспечением или являетесь опытным пользователем, стремящимся изучить передовые технологии гравировки и воспроизведения, мой ведущий онлайн-курс Освоение MuseScore охватывает все, что вам нужно знать, чтобы получить максимум от MuseScore. 
+Независимо от того, начинаете ли вы работать с нотным программным обеспечением или являетесь опытным пользователем, стремящимся изучить передовые технологии гравировки и воспроизведения, мой ведущий онлайн-курс Освоение MuseScore охватывает всё, что вам нужно знать, чтобы получить максимум от MuseScore.
 
 Кроме того, Освоение MuseScore — это сообщество музыкантов, поддерживающих вас, с площадками для дискуссий, живыми трансляциями и другими сопутствующими курсами и услугами, которые помогут вам создавать свою лучшую музыку. Воспользуйтесь этой возможностью и изучите MuseScore у одного из самых признанных экспертов!
 
@@ -27535,7 +27534,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/SelectionFilterPanel.qml" line="262"/>
         <source>Clear all</source>
-        <translation>Очистить все</translation>
+        <translation>Очистить всё</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/SelectionFilterPanel.qml" line="281"/>
@@ -27610,7 +27609,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BeamsPage.qml" line="152"/>
         <source>Draw inner stems to nearest beam (“French” style)</source>
-        <translation>Рисовать внутренние штили до ближайшего рёбра (французский стиль)</translation>
+        <translation>Рисовать внутренние штили до ближайшего ребра (французский стиль)</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BendsPage.qml" line="263"/>
@@ -28157,7 +28156,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="78"/>
         <source>Please select a measure and retry</source>
-        <translation>Пожалуйста выберите такт и попробуйте еще раз</translation>
+        <translation>Пожалуйста, выберите такт и повторите попытку</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="81"/>
@@ -29011,7 +29010,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
         <location filename="../../src/notationscene/widgets/breaksdialog.cpp" line="43"/>
         <source>Lock layout with %1 measure(s) per system</source>
         <extracomment>`%1` will be replaced with a number input field. Text before it will appear before that number field, text after will appear after the field.</extracomment>
-        <translation>Заблокировать формат c %1 тактами на систему</translation>
+        <translation>Зафиксировать разметку (тактов на систему: %1)</translation>
     </message>
 </context>
 <context>
@@ -29704,7 +29703,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/HammerOnPullOffTappingPage.qml" line="157"/>
         <source>Consecutive hammer-ons/pull-offs</source>
-        <translation>Последовательные подтяжки/срывы</translation>
+        <translation>Последовательные хаммер-оны/пулл-оффы</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/HammerOnPullOffTappingPage.qml" line="168"/>
@@ -29993,8 +29992,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="386"/>
         <source>Vertical placement:</source>
-        <translation>Вертикальное 
-размещение:</translation>
+        <translation>Вертикальное размещение:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="405"/>
@@ -30019,7 +30017,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="438"/>
         <source>Inset barline</source>
-        <translation>Смещать (внутрь) тактовую черты</translation>
+        <translation>Смещать тактовую черту внутрь</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="459"/>
@@ -30064,7 +30062,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="610"/>
         <source>At repeats, only show changes before the barline</source>
-        <translation>При репризами показывать изменения только перед тактовой чертой</translation>
+        <translation>При репризах показывать изменения только перед тактовой чертой</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="616"/>
@@ -31047,7 +31045,7 @@ failed.</source>
         <location filename="../../src/palette/internal/palettecompat.cpp" line="335"/>
         <location filename="../../src/palette/internal/palettecreator.cpp" line="1813"/>
         <source>Hammer-on / pull-off</source>
-        <translation>Подтяжка / срыв</translation>
+        <translation>Хаммер-он / пулл-офф</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/palettecompat.cpp" line="393"/>
@@ -34286,7 +34284,7 @@ failed: %2</source>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/NoteInput/NoteColorsSection.qml" line="58"/>
         <source>Color guitar bends and hammer-ons/pull-offs outside of playable range</source>
-        <translation>Подцветка бендов и подтяжек/срывов за пределами диапазона</translation>
+        <translation>Выделять цветом бенды и хаммер-оны/пулл-оффы за пределами диапазона инструмента</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/NoteInput/NoteInputSection.qml" line="33"/>
@@ -35139,7 +35137,7 @@ failed: %2</source>
         <location filename="../../src/notationscene/internal/notationactioncontroller.cpp" line="2366"/>
         <location filename="../../src/project/internal/projectactionscontroller.cpp" line="1817"/>
         <source>File “%1” is corrupted</source>
-        <translation>Файл «% 1» повреждён</translation>
+        <translation>Файл «%1» повреждён</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationactioncontroller.cpp" line="2368"/>
@@ -35211,7 +35209,7 @@ failed: %2</source>
     <message>
         <location filename="../../src/project/internal/projectactionscontroller.cpp" line="1598"/>
         <source>You can continue saving it locally, although the file may become unusable. To preserve your score, revert to the last saved version, or fix the errors manually. You can also get help for this issue on MuseScore.org.</source>
-        <translation>Вы можете продолжить сохранять его локально, хотя файл может стать непригодным для использования. Чтобы сохранить партитуру, вернитесь к последней сохраненной версии или исправьте ошибки вручную. Вы также можете получить справку по этой проблеме на сайте MuseScore.org.</translation>
+        <translation>Вы можете продолжить сохранять его локально, хотя файл может стать непригодным для использования. Чтобы сохранить партитуру, вернитесь к последней сохранённой версии или исправьте ошибки вручную. Вы также можете получить справку по этой проблеме на сайте MuseScore.org.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/projectactionscontroller.cpp" line="1606"/>
@@ -35274,7 +35272,7 @@ failed: %2</source>
     <message>
         <location filename="../../src/project/internal/projectactionscontroller.cpp" line="1834"/>
         <source>File “%1” is corrupted and cannot be opened</source>
-        <translation>Файл «% 1» повреждён и не может быть открыт</translation>
+        <translation>Файл «%1» повреждён и не может быть открыт</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/projectactionscontroller.cpp" line="1836"/>
@@ -35556,13 +35554,13 @@ failed: %2</source>
     </message>
     <message>
         <source>Please try again later, or get help for this problem on MuseScore.org.</source>
-        <translation>Пожалуйста, попробуйте еще раз позже или обратитесь за помощью по этой проблеме на MuseScore.org.</translation>
+        <translation>Пожалуйста, попробуйте ещё раз позже или обратитесь за помощью по этой проблеме на MuseScore.org.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/opensaveprojectscenario.cpp" line="483"/>
         <location filename="../../src/project/internal/opensaveprojectscenario.cpp" line="615"/>
         <source>Please try again later, or get help for this problem on MuseScore.com.</source>
-        <translation>Пожалуйста, попробуйте еще раз позже или обратитесь за помощью по этой проблеме на MuseScore.org.</translation>
+        <translation>Пожалуйста, попробуйте ещё раз позже или обратитесь за помощью по этой проблеме на MuseScore.com.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/opensaveprojectscenario.cpp" line="499"/>
@@ -35573,7 +35571,7 @@ failed: %2</source>
         <location filename="../../src/project/internal/opensaveprojectscenario.cpp" line="502"/>
         <location filename="../../src/project/internal/opensaveprojectscenario.cpp" line="569"/>
         <source>Your MuseScore.com account needs to be verified first. Please activate your account via the link in the activation email.</source>
-        <translation>Сначала необходимо подтвердить вашу учетную запись MuseScore.com. Пожалуйста, активируйте свою учетную запись по ссылке в электронном письме для активации.</translation>
+        <translation>Сначала необходимо подтвердить вашу учётную запись MuseScore.com. Пожалуйста, активируйте свою учётную запись по ссылке в электронном письме для активации.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/opensaveprojectscenario.cpp" line="506"/>
@@ -36279,7 +36277,7 @@ failed: %2</source>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/MultipleFilesPanel.qml" line="268"/>
         <source>%1/%n file(s) max.</source>
         <extracomment>%1 is the number of files currently selected, %n is the maximum allowed, e.g. &quot;3/5 max files&quot;</extracomment>
-        <translation><numerusform>%1/%n file(s) max.</numerusform><numerusform>%1/%n — максимальное количество файлов</numerusform><numerusform>%1/%n — максимальное количество файлов</numerusform><numerusform>%1/%n — максимальное количество файлов</numerusform></translation>
+        <translation><numerusform>%1/%n — максимальное количество файлов</numerusform><numerusform>%1/%n — максимальное количество файлов</numerusform><numerusform>%1/%n — максимальное количество файлов</numerusform><numerusform>%1/%n — максимальное количество файлов</numerusform></translation>
     </message>
     <message>
         <source>%1/%2 max files</source>
@@ -37386,7 +37384,7 @@ failed: %2</source>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/PublishPage/publishtoolbarmodel.cpp" line="48"/>
         <source>Share this score and its audio on MuseScore.com</source>
-        <translation>Поделиться партитурой и ее аудиозаписью на MuseScore.com</translation>
+        <translation>Поделиться партитурой и её аудиозаписью на MuseScore.com</translation>
     </message>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/PublishPage/publishtoolbarmodel.cpp" line="49"/>
@@ -37606,7 +37604,7 @@ failed: %2</source>
         <location filename="../../src/project/internal/projectactionscontroller.cpp" line="488"/>
         <location filename="../../src/project/internal/projectactionscontroller.cpp" line="581"/>
         <source>Log in or create a free account on MuseScore.com to open this score.</source>
-        <translation>Войдите в систему или создайте бесплатную учетную запись на MuseScore.com, чтобы открыть эту партитуру.</translation>
+        <translation>Войдите в систему или создайте бесплатную учётную запись на MuseScore.com, чтобы открыть эту партитуру.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/projectactionscontroller.cpp" line="1423"/>

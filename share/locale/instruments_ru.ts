@@ -1469,7 +1469,7 @@
         <source>Alto (sometimes called tenor) ocarina in C.</source>
         <comment>c-alto-ocarina description</comment>
         <extracomment>description for Alto Ocarina; transposition: C; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Альтовая (иногда называемая теноровая) окарина в строе до.</translation>
+        <translation>Альтовая (иногда называемая теноровой) окарина в строе до.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="683"/>
@@ -1504,7 +1504,7 @@
         <source>Alto (sometimes called tenor) ocarina in B♭.</source>
         <comment>bb-alto-ocarina description</comment>
         <extracomment>description for Alto Ocarina; transposition: B♭; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Альтовая (иногда называемая теноровая) окарина в строе си ♭.</translation>
+        <translation>Альтовая (иногда называемая теноровой) окарина в строе си ♭.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="694"/>
@@ -1539,7 +1539,7 @@
         <source>Alto (sometimes called tenor) ocarina in G.</source>
         <comment>g-alto-ocarina description</comment>
         <extracomment>description for Alto Ocarina; transposition: G; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Альтовая (иногда называемая теноровая) окарина в строе соль.</translation>
+        <translation>Альтовая (иногда называемая теноровой) окарина в строе соль.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="705"/>
@@ -1574,7 +1574,7 @@
         <source>Alto (sometimes called tenor) ocarina in F.</source>
         <comment>f-alto-ocarina description</comment>
         <extracomment>description for Alto Ocarina; transposition: F; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Альтовая (иногда называемая теноровая) окарина в строе фа.</translation>
+        <translation>Альтовая (иногда называемая теноровой) окарина в строе фа.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="716"/>
@@ -2463,7 +2463,7 @@
         <source>French baroque reed instrument of uncertain identity. Not to be confused with the crumhorn.</source>
         <comment>cromorne description</comment>
         <extracomment>description for Cromorne; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Французский барочный тростниковый инструмент неопределенной идентичности. Не следует путать с крумгорном.</translation>
+        <translation>Французский барочный тростниковый инструмент неопределённой идентичности. Не следует путать с крумгорном.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="1000"/>
@@ -12265,7 +12265,7 @@
         <source>Small Korean drum held by an attached stick.</source>
         <comment>sogo description</comment>
         <extracomment>description for Sogo; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Маленький корейский барабан, удерживаемый прикрепленной палочкой.</translation>
+        <translation>Маленький корейский барабан, удерживаемый прикреплённой палочкой.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="3951"/>
@@ -12601,7 +12601,7 @@
         <source>Brazilian friction drum played by rubbing a stick permanently fastened to the drum membrane on the inside. Applying pressure to the outside increases the pitch.</source>
         <comment>cuica description</comment>
         <extracomment>description for Cuíca; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>На бразильском фрикционном барабане играют, потирая палочку, прочно прикрепленную к мембране барабана с внутренней стороны. Давление снаружи увеличивает высоту звука.</translation>
+        <translation>На бразильском фрикционном барабане играют, потирая палочку, прочно прикреплённую к мембране барабана с внутренней стороны. Давление снаружи увеличивает высоту звука.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4059"/>
@@ -12993,7 +12993,7 @@
         <source>Robust, barrel-shaped Japanese drum. Also known as nagadou, they are the most common taiko.</source>
         <comment>miya-daiko description</comment>
         <extracomment>description for Miya-Daiko; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Прочный японский барабан бочкообразной формы. Также известен как нагаду, это самый распространенный тайко.</translation>
+        <translation>Прочный японский барабан бочкообразной формы. Также известен как нагаду, это самый распространённый тайко.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4203"/>
@@ -14953,21 +14953,21 @@
         <source>Hand slap.</source>
         <comment>slap description</comment>
         <extracomment>description for Slap; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Шлепок по руке.</translation>
+        <translation>Шлёпок по руке.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4839"/>
         <source>Slap</source>
         <comment>slap trackName</comment>
         <extracomment>trackName for Slap; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Шлепок</translation>
+        <translation>Шлёпок</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4841"/>
         <source>Slap</source>
         <comment>slap longName</comment>
         <extracomment>longName for Slap; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Шлепок</translation>
+        <translation>Шлёпок</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4843"/>
@@ -15373,7 +15373,7 @@
         <source>Voice (unspecified type).</source>
         <comment>voice description</comment>
         <extracomment>description for Voice; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Голос (неопределенный тип).</translation>
+        <translation>Голос (неопределённый тип).</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4977"/>
@@ -16573,7 +16573,7 @@
         <source>warm</source>
         <comment>pad-synth channel</comment>
         <extracomment>channel for Pad Synthesizer; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>теплый</translation>
+        <translation>тёплый</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="5367"/>
@@ -18613,7 +18613,7 @@
         <source>Larger version of the mountain or Appalachian dulcimer. (Staff notation).</source>
         <comment>mtn-dulcimer-baritone description</comment>
         <extracomment>description for Mtn. Dulcimer - Baritone; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Увеличенная версия горной цимбалы или цимбалы Аппалачей. (Нотоносец.)</translation>
+        <translation>Увеличенная версия горного, или аппалачского, дульцимера (нотная запись).</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="6050"/>
@@ -18662,7 +18662,7 @@
         <source>Very large mountain or Appalachian dulcimer, an octave lower than the regular dulcimer. (Staff notation).</source>
         <comment>mtn-dulcimer-bass description</comment>
         <extracomment>description for Mtn. Dulcimer - Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Очень большая горная или аппалачская цимбала, на октаву ниже обычной цимбалы. (Нотоносец.)</translation>
+        <translation>Очень большой горный, или аппалачский, дульцимер, звучащий на октаву ниже обычного дульцимера (нотная запись).</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="6066"/>
@@ -18970,7 +18970,7 @@
         <source>13-course Baroque lute.</source>
         <comment>baroque-lute-13-course description</comment>
         <extracomment>description for Tenor Lute; course: 13-course; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>13-хоровая теноровая лютня эпохи Возрождения.</translation>
+        <translation>13-хоровая барочная лютня.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="6164"/>
@@ -19383,7 +19383,7 @@
         <source>Short-neck lute-type fretless stringed instrument, common in the Middle East and North Africa.</source>
         <comment>oud description</comment>
         <extracomment>description for Oud; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Безладовый струнный инструмент типа лютни с коротким грифом, распространен на Ближнем Востоке и в Северной Африке.</translation>
+        <translation>Безладовый струнный инструмент типа лютни с коротким грифом, распространён на Ближнем Востоке и в Северной Африке.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="6332"/>
@@ -19712,7 +19712,7 @@
         <source>String section notated on a grand staff.</source>
         <comment>strings description</comment>
         <extracomment>description for Strings; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Группа струнных инструментов, нотируемая на большом нотоносце.</translation>
+        <translation>Группа струнных инструментов, нотируемая на фортепианной системе.</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="6455"/>
@@ -21589,17 +21589,17 @@
     <message>
         <location filename="../instruments/instrumentsxml.h" line="35"/>
         <source>Voice + Piano</source>
-        <translation>Голос + фортепиано </translation>
+        <translation>Голос + фортепиано</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="36"/>
         <source>Barbershop Quartet (Men)</source>
-        <translation>Парикмахерский квартет (мужской)</translation>
+        <translation>Барбершоп-квартет (мужской)</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="37"/>
         <source>Barbershop Quartet (Women)</source>
-        <translation>Парикмахерский квартет (женский)</translation>
+        <translation>Барбершоп-квартет (женский)</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="38"/>
