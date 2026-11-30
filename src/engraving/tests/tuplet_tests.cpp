@@ -2104,7 +2104,7 @@ TEST_F(Engraving_TupletTests, pendingTupletBeyondScore)
         InputState& is = score->inputState();
 
         // past the last measure, the tuplet goes in a new measure
-        const int measures = score->nmeasures();
+        const size_t measures = score->nmeasures();
         is.setSegment(score->lastMeasure()->first(SegmentType::ChordRest));
         is.setBeyondScore(true);
         setPendingTriplet(score, true);
@@ -2130,7 +2130,7 @@ TEST_F(Engraving_TupletTests, pendingTupletBeyondShortLastMeasure)
     ASSERT_EQ(score->lastMeasure()->ticks(), Fraction(1, 4));
 
     // a quarter-note triplet doesn't fit in the last measure, but fits in the new one
-    const int measures = score->nmeasures();
+    const size_t measures = score->nmeasures();
     is.setSegment(score->lastMeasure()->first(SegmentType::ChordRest));
     is.setBeyondScore(true);
     setPendingTriplet(score, true);
@@ -2156,7 +2156,7 @@ TEST_F(Engraving_TupletTests, pendingTupletBeyondLocalTimeSig)
     });
 
     // a half-note triplet doesn't fit in 3/4: refused, no measure added, and the tuplet still waits
-    const int measures = score->nmeasures();
+    const size_t measures = score->nmeasures();
     is.setSegment(score->lastMeasure()->first(SegmentType::ChordRest));
     is.setBeyondScore(true);
     setPendingTriplet(score, true);
@@ -2615,7 +2615,7 @@ TEST_F(Engraving_TupletTests, pendingTupletTakenUpByNoteBeyondScore)
     MasterScore* score = pendingTupletScore(NoteEntryMethod::RHYTHM);
     ASSERT_TRUE(score);
     InputState& is = score->inputState();
-    const int measures = score->nmeasures();
+    const size_t measures = score->nmeasures();
     is.setSegment(score->lastMeasure()->first(SegmentType::ChordRest));
     is.setBeyondScore(true);
 
