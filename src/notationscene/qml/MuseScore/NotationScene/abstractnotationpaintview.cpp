@@ -842,7 +842,11 @@ void AbstractNotationPaintView::paint(QPainter* qp)
 
     const bool isPrinting = publishMode() || m_inputController->readonly();
     const bool isAutomation = automationMode();
-    notation()->painting()->paintView(painter, toLogical(rect), isPrinting, isAutomation);
+    INotationPainting::ViewOptions viewOpt;
+    viewOpt.frameRect = toLogical(rect);
+    viewOpt.isPrinting = isPrinting;
+    viewOpt.isAutomation = isAutomation;
+    notation()->painting()->paintView(painter, viewOpt);
 
     const INotationNoteInputPtr noteInput = notationNoteInput();
     if (noteInput->isNoteInputMode() && !publishMode()) {

@@ -184,17 +184,17 @@ void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const 
     }
 }
 
-void NotationPainting::paintView(Painter* painter, const RectF& frameRect, bool isPrinting, bool isAutomation)
+void NotationPainting::paintView(Painter* painter, const ViewOptions& viewOpt)
 {
     Options opt;
     opt.isSetViewport = false;
     opt.isMultiPage = true;
-    opt.frameRect = frameRect;
+    opt.frameRect = viewOpt.frameRect;
     opt.deviceDpi = uiConfiguration()->logicalDpi();
-    opt.isPrinting = isPrinting;
+    opt.isPrinting = viewOpt.isPrinting;
     opt.invertColors = configuration()->shouldInvertScore();
 
-    if (isAutomation) {
+    if (viewOpt.isAutomation) {
         opt.overrideItemColor = [](const EngravingItem* item, Color defaultColor) {
             if (item->isDynamic() || item->isHairpinSegment()) {
                 return defaultColor;
