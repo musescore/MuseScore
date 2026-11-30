@@ -423,7 +423,8 @@ void TablEdit::createLinkedTabs()
 
         Fraction fr = Fraction(0, 1);
         size_t lines = part->instrument()->stringData()->strings();
-        size_t index = (lines >= 4 && lines <= 10) ? lines - 4 : 2;
+        // default to staff type TAB_6SIMPLE (seems to work OK for any line size)
+        size_t index = (lines >= 4 && lines <= 6) ? lines - 4 : 2;
 
         dstStaff->setStaffType(fr, *StaffType::preset(types.at(index)));
         dstStaff->setLines(fr, static_cast<int>(lines));

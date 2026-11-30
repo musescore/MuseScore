@@ -39,6 +39,11 @@ private slots:
       void tefCmaj_alternatives() { tefReadTest("cmaj_alternatives"); }
       void tefGrace_1() { tefReadTest("grace_1"); }
       void tefGuitar() { tefReadTest("guitar"); }
+      void tefGuitar_1_string() { tefReadTest("guitar_1_string"); }
+      void tefGuitar_3_strings() { tefReadTest("guitar_3_strings"); }
+      void tefGuitar_7_strings() { tefReadTest("guitar_7_strings"); }
+      void tefGuitar_11_strings() { tefReadTest("guitar_11_strings"); }
+      void tefGuitar_12_strings() { tefReadTest("guitar_12_strings"); }
       void tefGuitar_bass() { tefReadTest("guitar_bass"); }
       void tefGuitar_drop_D() { tefReadTest("guitar_drop_D"); }
       void tefGuitar_new_standard_tuning() { tefReadTest("guitar_new_standard_tuning"); }
