@@ -54,7 +54,6 @@ public:
     virtual void setBackgroundColor(const muse::draw::Color& color) = 0;
 
     virtual muse::io::path_t backgroundWallpaperPath() const = 0;
-    virtual const muse::draw::Pixmap& backgroundWallpaper() const = 0;
     virtual void setBackgroundWallpaperPath(const muse::io::path_t& path) = 0;
 
     virtual bool backgroundUseColor() const = 0;

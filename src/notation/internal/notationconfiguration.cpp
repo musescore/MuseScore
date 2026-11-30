@@ -436,24 +436,6 @@ muse::io::path_t NotationConfiguration::backgroundWallpaperPath() const
     return settings()->value(BACKGROUND_WALLPAPER_PATH).toString();
 }
 
-const muse::draw::Pixmap& NotationConfiguration::backgroundWallpaper() const
-{
-    muse::io::path_t path = backgroundWallpaperPath();
-
-    static muse::draw::Pixmap wallpaper;
-    static muse::io::path_t lastPath;
-
-    if (path.empty()) {
-        wallpaper = muse::draw::Pixmap();
-    } else if (path != lastPath) {
-        wallpaper = muse::draw::Pixmap::fromQPixmap(QPixmap(path.toQString()));
-    }
-
-    lastPath = path;
-
-    return wallpaper;
-}
-
 void NotationConfiguration::setBackgroundWallpaperPath(const muse::io::path_t& path)
 {
     settings()->setSharedValue(BACKGROUND_WALLPAPER_PATH, Val(path.toStdString()));

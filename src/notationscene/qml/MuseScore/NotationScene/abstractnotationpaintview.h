@@ -36,6 +36,7 @@
 #include "notation/inotationcontextconfiguration.h"
 #include "notation/viewtransform.h"
 #include "notation/types/outgoingdrag.h"
+#include "notationscene/internal/qt/qtwallpapercache.h"
 #include "project/iprojectsession.h"
 #include "ui/idragcontroller.h"
 #include "ui/imainwindow.h"
@@ -304,6 +305,7 @@ private:
     std::unique_ptr<LoopMarker> m_loopInMarker;
     std::unique_ptr<LoopMarker> m_loopOutMarker;
     std::unique_ptr<ContinuousPanel> m_continuousPanel;
+    QtWallpaperCache m_backgroundWallpaper;
 
     qreal m_previousVerticalScrollPosition = 0;
     qreal m_previousHorizontalScrollPosition = 0;
