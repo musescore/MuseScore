@@ -720,7 +720,7 @@ Notification NotationConfiguration::defaultZoomChanged() const
     return m_defaultZoomChanged;
 }
 
-QList<int> NotationConfiguration::possibleZoomPercentageList() const
+std::vector<int> NotationConfiguration::possibleZoomPercentageList() const
 {
     return {
         5, 10, 15, 25, 50, 75, 100, 150, 200, 400, 800, 1600

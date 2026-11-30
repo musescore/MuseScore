@@ -122,7 +122,7 @@ public:
     void setDefaultZoom(int zoomPercentage) override;
     muse::async::Notification defaultZoomChanged() const override;
 
-    QList<int> possibleZoomPercentageList() const override;
+    std::vector<int> possibleZoomPercentageList() const override;
 
     AutomationLane currentAutomationLane() const override;
     void setCurrentAutomationLane(AutomationLane lane) override;

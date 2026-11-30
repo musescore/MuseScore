@@ -272,9 +272,9 @@ muse::async::Notification NotationConfigurationStub::defaultZoomChanged() const
     return n;
 }
 
-QList<int> NotationConfigurationStub::possibleZoomPercentageList() const
+std::vector<int> NotationConfigurationStub::possibleZoomPercentageList() const
 {
-    return QList<int>();
+    return {};
 }
 
 AutomationLane NotationConfigurationStub::currentAutomationLane() const

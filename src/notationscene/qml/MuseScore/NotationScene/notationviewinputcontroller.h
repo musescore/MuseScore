@@ -23,6 +23,7 @@
 
 #include <chrono>
 #include <optional>
+#include <vector>
 
 #include <QtEvents>
 
@@ -248,7 +249,7 @@ private:
 
     IControlledView* m_view = nullptr;
 
-    QList<int> m_possibleZoomPercentages;
+    std::vector<int> m_possibleZoomPercentages;
 
     bool m_readonly = false;
     bool m_isCanvasDragged = false;

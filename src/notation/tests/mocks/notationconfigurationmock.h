@@ -108,7 +108,7 @@ public:
     MOCK_METHOD(void, setDefaultZoom, (int), (override));
     MOCK_METHOD(muse::async::Notification, defaultZoomChanged, (), (const, override));
 
-    MOCK_METHOD(QList<int>, possibleZoomPercentageList, (), (const, override));
+    MOCK_METHOD(std::vector<int>, possibleZoomPercentageList, (), (const, override));
 
     MOCK_METHOD(AutomationLane, currentAutomationLane, (), (const, override));
     MOCK_METHOD(void, setCurrentAutomationLane, (AutomationLane), (override));

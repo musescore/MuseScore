@@ -23,6 +23,7 @@
 #pragma once
 
 #include <optional>
+#include <vector>
 
 #include "modularity/imoduleinterface.h"
 #include "async/channel.h"
@@ -121,7 +122,7 @@ public:
     virtual void setDefaultZoom(int zoomPercentage) = 0;
     virtual muse::async::Notification defaultZoomChanged() const = 0;
 
-    virtual QList<int> possibleZoomPercentageList() const = 0;
+    virtual std::vector<int> possibleZoomPercentageList() const = 0;
 
     virtual AutomationLane currentAutomationLane() const = 0;
     virtual void setCurrentAutomationLane(AutomationLane lane) = 0;
