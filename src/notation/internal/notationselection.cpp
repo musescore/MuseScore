@@ -21,8 +21,6 @@
  */
 #include "notationselection.h"
 
-#include <QMimeData>
-
 #include "engraving/dom/score.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/measure.h"
@@ -91,17 +89,9 @@ muse::ByteArray NotationSelection::mimeData() const
     return score()->selection().mimeData();
 }
 
-QMimeData* NotationSelection::qMimeData() const
+muse::String NotationSelection::mimeType() const
 {
-    QString mimeType = score()->selection().mimeType();
-    if (mimeType.isEmpty()) {
-        return nullptr;
-    }
-
-    QMimeData* mimeData = new QMimeData();
-    mimeData->setData(mimeType, score()->selection().mimeData().toQByteArray());
-
-    return mimeData;
+    return score()->selection().mimeType();
 }
 
 EngravingItem* NotationSelection::element() const
@@ -397,7 +387,8 @@ void NotationSelection::expandSelection(SelectionTarget target)
     }
 }
 
-muse::Ret NotationSelection::select(const std::vector<EngravingItem*>& elements, SelectType type, staff_idx_t staffIndex)
+muse::Ret NotationSelection::select(const std::vector<EngravingItem*>& elements, SelectType type, staff_idx_t staffIndex,
+                                    engraving::KeyboardModifiers modifiers)
 {
     TRACEFUNC;
 
@@ -414,7 +405,7 @@ muse::Ret NotationSelection::select(const std::vector<EngravingItem*>& elements,
     const Box* oldStartBox = selection.startBox();
     const Box* oldEndBox = selection.endBox();
 
-    doSelect(elements, type, staffIndex);
+    doSelect(elements, type, staffIndex, modifiers);
 
     bool rangeChanged = false;
     if (selection.isRange()) {
@@ -433,11 +424,12 @@ muse::Ret NotationSelection::select(const std::vector<EngravingItem*>& elements,
     return make_ret(Ret::Code::Ok);
 }
 
-void NotationSelection::doSelect(const std::vector<EngravingItem*>& elements, SelectType type, staff_idx_t staffIndex)
+void NotationSelection::doSelect(const std::vector<EngravingItem*>& elements, SelectType type, staff_idx_t staffIndex,
+                                 engraving::KeyboardModifiers modifiers)
 {
     TRACEFUNC;
 
-    if (elements.size() == 1 && type == SelectType::ADD && QGuiApplication::keyboardModifiers() == Qt::KeyboardModifier::ControlModifier) {
+    if (elements.size() == 1 && type == SelectType::ADD && modifiers == engraving::ControlModifier) {
         if (score()->selection().isRange()) {
             score()->selection().setState(mu::engraving::SelState::LIST);
             score()->setUpdateAll();
