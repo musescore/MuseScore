@@ -105,11 +105,11 @@ TEST(Engraving_ApiSpannerTests, boxLineProperties)
 
     apiv1::EngravingItem* apiBox = apiv1::wrap(box, apiv1::Ownership::SCORE);
     EXPECT_DOUBLE_EQ(apiBox->property("boxLineHeight").toDouble(), 2.0);
-    EXPECT_FALSE(apiBox->property("boxLineCenterOnStaff").toBool());
+    EXPECT_FALSE(apiBox->property("centerOnStaff").toBool());
 
     score->startCmd(TranslatableString::untranslatable("API spanner tests"));
     EXPECT_TRUE(apiBox->setProperty("boxLineHeight", 4.5));
-    EXPECT_TRUE(apiBox->setProperty("boxLineCenterOnStaff", true));
+    EXPECT_TRUE(apiBox->setProperty("centerOnStaff", true));
     score->endCmd();
     EXPECT_EQ(box->boxHeight(), Spatium(4.5));
     EXPECT_TRUE(box->centerOnStaff());

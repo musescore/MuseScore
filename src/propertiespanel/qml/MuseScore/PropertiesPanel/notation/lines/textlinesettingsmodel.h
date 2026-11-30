@@ -60,6 +60,8 @@ class TextLineSettingsModel : public ModelWithVoiceAndPositionOptions
     Q_PROPERTY(mu::propertiespanel::PropertyItem * gapBetweenTextAndLine READ gapBetweenTextAndLine CONSTANT)
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * placement READ placement CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * position READ position CONSTANT)
+    Q_PROPERTY(bool isCenterOnStaffAvailable READ isCenterOnStaffAvailable NOTIFY isCenterOnStaffAvailableChanged)
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * beginningText READ beginningText CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * beginningTextOffset READ beginningTextOffset CONSTANT)
@@ -111,6 +113,9 @@ public:
     PropertyItem* gapBetweenTextAndLine() const;
 
     PropertyItem* placement() const;
+    // Combines placement and centring on the staff (a Position); only for lines that can be centred
+    PropertyItem* position() const;
+    bool isCenterOnStaffAvailable() const;
 
     PropertyItem* beginningText() const;
     PropertyItem* beginningTextOffset() const;
@@ -178,13 +183,18 @@ signals:
     void startFilledArrowChanged(bool startFilledArrow);
     void endFilledArrowChanged(bool endFilledArrow);
 
+    void isCenterOnStaffAvailableChanged(bool isCenterOnStaffAvailable);
+
 private:
     QVariantList hookTypesToObjList(const QList<HookTypeInfo>& types, bool start) const;
 
     void loadProperties(const mu::engraving::PropertyIdSet& propertyIdSet);
+    void updateIsCenterOnStaffAvailable();
 
     PropertyItem* m_lineStyle = nullptr;
     PropertyItem* m_placement = nullptr;
+    PropertyItem* m_position = nullptr;
+    bool m_isCenterOnStaffAvailable = false;
 
     PropertyItem* m_thickness = nullptr;
     PropertyItem* m_dashLineLength = nullptr;

@@ -142,10 +142,18 @@ TextLineSegment::TextLineSegment(TextLine* sp, bool system)
 
 PropertyDelegate TextLineSegment::resolvePropertyDelegate(Pid pid) const
 {
-    if (pid == Pid::SYSTEM_FLAG) {
+    switch (pid) {
+    case Pid::SYSTEM_FLAG:
+    case Pid::CENTER_ON_STAFF:
         return PropertyDelegate(static_cast<TextLine*>(spanner()));
+    default:
+        return TextLineBaseSegment::resolvePropertyDelegate(pid);
     }
-    return TextLineBaseSegment::resolvePropertyDelegate(pid);
+}
+
+bool TextLineSegment::autoplaceApplies() const
+{
+    return textLine()->autoplaceApplies();
 }
 
 //---------------------------------------------------------
@@ -191,6 +199,7 @@ TextLine::TextLine(DummyParentOr<Note> parent, bool system)
 TextLine::TextLine(const TextLine& tl)
     : TextLineBase(tl)
 {
+    m_centerOnStaff = tl.m_centerOnStaff;
 }
 
 //---------------------------------------------------------
@@ -258,6 +267,8 @@ PropertyValue TextLine::propertyDefault(Pid propertyId) const
         return TextPlace::LEFT;
     case Pid::TEXT_STYLE:
         return systemFlag() ? TextStyleType::SYSTEM_TEXTLINE : TextStyleType::TEXTLINE;
+    case Pid::CENTER_ON_STAFF:
+        return false;
     default:
         return TextLineBase::propertyDefault(propertyId);
     }
@@ -283,10 +294,24 @@ bool TextLine::setProperty(Pid id, const engraving::PropertyValue& v)
     case Pid::PLACEMENT:
         setPlacement(v.value<PlacementV>());
         break;
+    case Pid::CENTER_ON_STAFF:
+        if (!setCenterOnStaff(v.toBool())) {
+            return false;
+        }
+        break;
     default:
         return TextLineBase::setProperty(id, v);
     }
     triggerLayout();
+    return true;
+}
+
+bool TextLine::setCenterOnStaff(bool v)
+{
+    if (v && !canCenterOnStaff()) {
+        return false;
+    }
+    m_centerOnStaff = v;
     return true;
 }
 
@@ -299,10 +324,34 @@ PropertyValue TextLine::getProperty(Pid id) const
     switch (id) {
     case Pid::PLAY:
         return PropertyValue();
+    case Pid::CENTER_ON_STAFF:
+        return centerOnStaff();
     default:
         break;
     }
     return TextLineBase::getProperty(id);
+}
+
+//---------------------------------------------------------
+//   reset
+//---------------------------------------------------------
+
+void TextLine::reset()
+{
+    TextLineBase::reset();
+    undoResetProperty(Pid::CENTER_ON_STAFF);
+}
+
+//---------------------------------------------------------
+//   defaultPos
+//---------------------------------------------------------
+
+PointF TextLine::defaultPos() const
+{
+    if (centerOnStaff()) {
+        return PointF();
+    }
+    return TextLineBase::defaultPos();
 }
 
 //---------------------------------------------------------
