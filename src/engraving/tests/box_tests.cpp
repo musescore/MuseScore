@@ -234,6 +234,69 @@ TEST_F(Engraving_BoxTests, autoSizedVBoxAccountsForTextOffset)
 }
 
 //---------------------------------------------------------
+//   resizingAutoVBoxIsUndoable
+///   Resizing an autoSize VBox and then undoing it should result in the
+///   same previous height and autoSize being enabled again.
+//---------------------------------------------------------
+TEST_F(Engraving_BoxTests, resizingAutoVBoxIsUndoable)
+{
+    std::unique_ptr<MasterScore> score(compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr));
+    Part* part = new Part(score.get());
+    score->appendPart(part);
+    score->appendStaff(Factory::createStaff(part));
+
+    score->startCmd(TranslatableString::untranslatable("Engraving box tests"));
+    score->appendMeasures(1);
+    VBox* box = toVBox(score->insertBox(ElementType::VBOX, score->firstMeasure()));
+    Text* text = Factory::createText(box, TextStyleType::FRAME);
+    text->setXmlText(u"One\nTwo\nThree\nFour\nFive\nSix\nSeven");
+    box->add(text);
+    score->endCmd();
+    score->doLayout();
+
+    constexpr double tolerance = 1e-6;
+    const Spatium storedHeight = box->boxHeight();
+    const double autoHeight = box->height();
+    const double staffSpace = box->absoluteFromSpatium(1.0_sp);
+    ASSERT_TRUE(box->isAutoSizeEnabled());
+    ASSERT_GT(box->renderedBoxHeight().val(), storedHeight.val());
+
+    // Drag the vertical frame downward to make it larger.
+    EditData ed;
+    ed.curGrip = Grip::START;
+    ed.delta = PointF(0, staffSpace);
+    score->startCmd(TranslatableString::untranslatable("Resize vertical frame"));
+    box->startEdit(ed);
+    box->startDragGrip(ed);
+    box->dragGrip(ed);
+    box->endDragGrip(ed);
+    box->endEdit(ed);
+    score->endCmd();
+    EXPECT_FALSE(box->isAutoSizeEnabled());
+    EXPECT_NEAR(box->height(), autoHeight + staffSpace, tolerance);
+
+    // Check that undo restores both the mode and height in one step.
+    score->undoStack()->undo(nullptr);
+    score->doLayout();
+    EXPECT_TRUE(box->isAutoSizeEnabled());
+    EXPECT_EQ(box->boxHeight(), storedHeight);
+    EXPECT_NEAR(box->height(), autoHeight, tolerance);
+
+    // Check that redo also works in one step.
+    score->undoStack()->redo();
+    score->doLayout();
+    EXPECT_FALSE(box->isAutoSizeEnabled());
+    EXPECT_NEAR(box->height(), autoHeight + staffSpace, tolerance);
+
+    // Re-enabling autoSize should shrink back to fit the text.
+    score->startCmd(TranslatableString::untranslatable("Adjust vertical frame height automatically"));
+    box->undoChangeProperty(Pid::BOX_AUTOSIZE, true);
+    score->endCmd();
+    EXPECT_TRUE(box->isAutoSizeEnabled());
+    EXPECT_NEAR(box->height(), autoHeight, tolerance);
+}
+
+//---------------------------------------------------------
 //   editVBoxKeepsNextSystemLayout
 ///   Typing into a frame's text relays out the frame and the system after it; the system after that is
 ///   kept and restored. Restoring it must not add its ties to its skyline again, nor give its volta
