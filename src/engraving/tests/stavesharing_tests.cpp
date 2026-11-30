@@ -40,6 +40,7 @@
 #include "engraving/dom/timesig.h"
 
 #include "engraving/editing/editclef.h"
+#include "engraving/editing/editkeysig.h"
 #include "engraving/editing/editstavesharing.h"
 #include "engraving/editing/edittimesig.h"
 #include "engraving/editing/flip.h"
@@ -2771,8 +2772,8 @@ TEST_F(Engraving_StaveSharingTests, testKeySigsAtSharingChangeSwappingTransposit
 
 TEST_F(Engraving_StaveSharingTests, testKeySigOnStaffBroughtInBySharingChange)
 {
-    // PR #35482 review comment 6913617268: a shared staff brought in by a stave sharing change mid-system
-    // must draw its key signature at the change
+    // PR #35482 review comments 6913617268 & 7105375641: a shared staff brought in by a stave sharing change mid-system
+    // must start the system with the clef and key signature of the player it is brought in for, and not restate them at the change
 
     // [GIVEN] Three clarinets in unison in written D major, and stave sharing enabled
     MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"sharingChangeClarinets.mscx");
@@ -2818,9 +2819,22 @@ TEST_F(Engraving_StaveSharingTests, testKeySigOnStaffBroughtInBySharingChange)
     ASSERT_EQ(m3TrackMap, SharedTrackMap({ { origin1, shared1 }, { origin2, shared1 }, { origin3, shared2 } })) << dump(m3TrackMap);
     ASSERT_TRUE(m3->system()->staff(sharedStaff2)->show());
     ASSERT_EQ(score->staff(sharedStaff2)->key(m3->tick()), Key::D);
+    ASSERT_EQ(score->staff(sharedStaff2)->key(m1->tick()), Key::D);
+    ASSERT_TRUE(m1->isFirstInSystem());
 
-    // [THEN] The second shared staff shows Cl.3's key signature at the change
-    expectKeySigAt(m3, shared2, Key::D);
+    // [THEN] The second shared staff starts the system with Cl.3's clef and key signature
+    expectKeySigAt(m1, shared2, Key::D);
+    const ClefType cl3Clef = score->staff(track2staff(origin3))->clef(m3->tick());
+    const Segment* headerClefSeg = m1->findSegment(SegmentType::HeaderClef, m1->tick());
+    const EngravingItem* headerClef = headerClefSeg ? headerClefSeg->element(shared2) : nullptr;
+    ASSERT_TRUE(headerClef && headerClef->isClef());
+    EXPECT_EQ(toClef(headerClef)->clefType(), cl3Clef);
+
+    // [THEN] They aren't restated at the change
+    const Segment* m3KeySigSeg = m3->findSegment(SegmentType::KeySig, m3->tick());
+    EXPECT_FALSE(m3KeySigSeg && m3KeySigSeg->enabled() && m3KeySigSeg->element(shared2));
+    const Segment* m3ClefSeg = m3->prevMeasure()->findSegment(SegmentType::Clef, m3->tick());
+    EXPECT_FALSE(m3ClefSeg && m3ClefSeg->element(shared2));
 
     delete score;
 }
@@ -3017,6 +3031,195 @@ TEST_F(Engraving_StaveSharingTests, testTimeSigsAtSharingChangeSwappingLocalTime
     EXPECT_EQ(sharedPart->staff(1)->timeStretch(m3->tick()), Fraction(1, 1));
 
     EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+static void stretchBars1And2OntoFirstSystem(MasterScore* score)
+{
+    // Bars 1 & 2 on the first system, bars 3 & 4 on the second
+    Measure* m1 = score->crMeasure(0);
+    Measure* m2 = score->crMeasure(1);
+    Measure* m3 = score->crMeasure(2);
+    Measure* m4 = score->crMeasure(3);
+    for (double stretch : { 3.0, 4.0, 5.0, 6.0, 8.0 }) {
+        score->startCmd(muse::TranslatableString::untranslatable("Stretch bars 1 & 2"));
+        m1->undoChangeProperty(Pid::USER_STRETCH, stretch);
+        m2->undoChangeProperty(Pid::USER_STRETCH, stretch);
+        score->endCmd();
+        if (m3->isFirstInSystem() && m1->system() == m2->system() && m3->system() == m4->system()) {
+            break;
+        }
+    }
+    ASSERT_TRUE(m3->isFirstInSystem() && m1->system() == m2->system() && m3->system() == m4->system());
+}
+
+TEST_F(Engraving_StaveSharingTests, testNextSystemUnchangedAfterPartialRelayoutOfPreviousSystem)
+{
+    // [GIVEN] Three clarinets in unison sharing the first shared staff, bars 1 & 2 on the first system and bars 3 & 4 on the second
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"sharingChangeClarinets.mscx");
+    ASSERT_TRUE(score);
+    toggleStaveSharing(score, true);
+    ASSERT_NO_FATAL_FAILURE(stretchBars1And2OntoFirstSystem(score));
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+    Measure* m1 = score->crMeasure(0);
+    Measure* m4 = score->crMeasure(3);
+    const Segment* m4FirstSeg = m4->first(SegmentType::ChordRest);
+    ASSERT_TRUE(m4FirstSeg && m4FirstSeg->element(shared1) && m4FirstSeg->element(shared1)->isChord());
+
+    // [WHEN] Only bar 1 is relaid out, so layout stops after the first system
+    score->doLayoutRange(m1->tick(), m1->tick());
+
+    // [THEN] The second system's shared notation is unchanged
+    m4FirstSeg = m4->first(SegmentType::ChordRest);
+    ASSERT_TRUE(m4FirstSeg);
+    const EngravingItem* m4Shared = m4FirstSeg->element(shared1);
+    EXPECT_TRUE(m4Shared && m4Shared->isChord());
+    EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testSystemStartKeyKeptAfterPartialRelayoutOfPreviousSystem)
+{
+    // [GIVEN] Three clarinets in unison in written D major, bars 1 & 2 on the first system and bars 3 & 4 on the second
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"sharingChangeClarinets.mscx");
+    ASSERT_TRUE(score);
+    toggleStaveSharing(score, true);
+    ASSERT_NO_FATAL_FAILURE(stretchBars1And2OntoFirstSystem(score));
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+    const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
+    const Staff* sharedStaff2 = sharedPart->staff(1);
+    Measure* m1 = score->crMeasure(0);
+    Measure* m3 = score->crMeasure(2);
+    Measure* m4 = score->crMeasure(3);
+
+    // [GIVEN] A user change keeping all clarinets on the first shared staff at the start of the second system
+    addSharingChange(score, m3->first(SegmentType::ChordRest), sharedPart,
+                     { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared1 } });
+
+    // [GIVEN] Cl.3 moved onto the second shared staff at bar 4, so that staff starts the second system in Cl.3's D major
+    addSharingChange(score, m4->first(SegmentType::ChordRest), sharedPart,
+                     { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared2 } });
+    ASSERT_TRUE(m3->isFirstInSystem() && m3->system() == m4->system());
+    ASSERT_TRUE(m4->system()->staff(sharedStaff2->idx())->show());
+    ASSERT_EQ(sharedStaff2->key(m3->tick()), Key::D);
+    expectKeySigAt(m3, shared2, Key::D);
+
+    // [WHEN] Only bar 1 is relaid out, so layout stops after the first system
+    score->doLayoutRange(m1->tick(), m1->tick());
+
+    // [THEN] The second system still starts with Cl.3's key on the second shared staff
+    ASSERT_TRUE(m3->isFirstInSystem());
+    EXPECT_EQ(sharedStaff2->key(m3->tick()), Key::D);
+    expectKeySigAt(m3, shared2, Key::D);
+
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testNoCourtesyKeySigForStaffBroughtInOnNextSystem)
+{
+    // [GIVEN] Cl.1 and Cl.2 in B flat in unison, Cl.3 in A, in concert C, bars 1 & 2 on the first system and bars 3 & 4 on the second
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"sharingChangeTranspositions.mscx");
+    ASSERT_TRUE(score);
+    toggleStaveSharing(score, true);
+    ASSERT_NO_FATAL_FAILURE(stretchBars1And2OntoFirstSystem(score));
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_EQ(sharedPart->nstaves(), 3);
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+    const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
+    const track_idx_t shared3 = staff2track(sharedPart->staff(2)->idx());
+    Measure* m1 = score->crMeasure(0);
+    Measure* m2 = score->crMeasure(1);
+    Measure* m3 = score->crMeasure(2);
+    Measure* m4 = score->crMeasure(3);
+
+    const SharedTrackMap& m1TrackMap = sharedPart->staveSharingStateAtTick(m1->tick()).sharedTrackMap();
+    ASSERT_EQ(m1TrackMap, SharedTrackMap({ { origin1, shared1 }, { origin2, shared1 }, { origin3, shared2 } })) << dump(m1TrackMap);
+
+    // [WHEN] Cl.3 moves off the second shared staff at the start of the second system, and Cl.2 moves onto it at bar 4
+    addSharingChange(score, m3->first(SegmentType::ChordRest), sharedPart,
+                     { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared3 } });
+    addSharingChange(score, m4->first(SegmentType::ChordRest), sharedPart,
+                     { { origin1, shared1 }, { origin2, shared2 }, { origin3, shared3 } });
+    ASSERT_TRUE(m3->isFirstInSystem() && m3->system() == m4->system());
+
+    auto expectNoCourtesyKeySig = [&]() {
+        const Segment* courtesySeg = m2->findSegment(SegmentType::KeySigAnnounce, m3->tick());
+        const EngravingItem* courtesy = courtesySeg && courtesySeg->enabled() ? courtesySeg->element(shared2) : nullptr;
+        EXPECT_FALSE(courtesy) << "Courtesy key signature " << int(toKeySig(courtesy)->key());
+    };
+
+    // [THEN] The end of the first system has no courtesy key signature on the second shared staff for a change of player
+    ASSERT_EQ(sharedPart->staff(1)->key(m3->tick()), Key::D);
+    expectNoCourtesyKeySig();
+
+    // [WHEN] Only the first system is relaid out, after the second system has set its start
+    score->doLayoutRange(m1->tick(), m1->tick());
+
+    // [THEN] There's still no courtesy key signature
+    expectNoCourtesyKeySig();
+
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testKeyChangeBetweenSystemStartAndStaffBroughtIn)
+{
+    // [GIVEN] Three clarinets in unison in written D major, changing to written G major at bar 2 on every staff
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"sharingChangeClarinets.mscx");
+    ASSERT_TRUE(score);
+    Measure* m1 = score->crMeasure(0);
+    Measure* m2 = score->crMeasure(1);
+    Measure* m3 = score->crMeasure(2);
+    toggleStaveSharing(score, true);
+    score->startCmd(muse::TranslatableString::untranslatable("Change key"));
+    for (Staff* staff : score->staves()) {
+        KeySigEvent key;
+        key.setConcertKey(Key::F);
+        EditKeySig::undoChangeKeySig(score->transactionManager()->currentOrDummyTransaction(), score, staff, m2->tick(), key);
+    }
+    score->endCmd();
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+    const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
+    ASSERT_EQ(score->staff(track2staff(origin3))->key(m1->tick()), Key::D);
+    ASSERT_EQ(score->staff(track2staff(origin3))->key(m3->tick()), Key::G);
+
+    // [WHEN] A stave sharing change at bar 3 moves Cl.3 onto the second shared staff
+    addSharingChange(score, m3->first(SegmentType::ChordRest), sharedPart,
+                     { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared2 } });
+    ASSERT_EQ(m1->system(), m3->system());
+    ASSERT_TRUE(m3->system()->staff(sharedPart->staff(1)->idx())->show());
+
+    // [THEN] The second shared staff starts the system in bar 1's key, not the key Cl.3 has at bar 3
+    EXPECT_EQ(score->staff(track2staff(shared2))->key(m1->tick()), Key::D);
+    expectKeySigAt(m1, shared2, Key::D);
+
+    // [THEN] It shows Cl.3's key at the change
+    expectKeySigAt(m3, shared2, Key::G);
 
     delete score;
 }

@@ -105,11 +105,14 @@ bool StaveSharingLayout::updateStaveSharingForLastAddedMeasure(System* system, L
     ssctx.updateForLastAdded = true;
 
     updateStaveSharing(ssctx);
-    if (ssctx.trackMapChanged) {
+    // A system with only the added measure gets that laid out with its header next anyway
+    const bool systemStartChanged = ssctx.systemStartClefKeyChanged && system->measures().size() > 1;
+    const bool changed = ssctx.trackMapChanged || systemStartChanged;
+    if (changed) {
         relayoutMeasuresOnTrackMapChanged(system, ctx);
     }
 
-    return ssctx.trackMapChanged;
+    return changed;
 }
 
 void StaveSharingLayout::relayoutMeasuresOnTrackMapChanged(System* system, LayoutContext& ctx)
@@ -140,10 +143,13 @@ void StaveSharingLayout::relayoutMeasuresOnTrackMapChanged(System* system, Layou
 
 void StaveSharingLayout::updateNotationWithoutRecomputingTrackMap(Measure* measure, LayoutContext& ctx)
 {
-    StaveSharingContext ssctx(measure, measure, ctx);
+    // Take the rest of the measure's system into account, as a staff first mapped later in it can set the system start
+    MeasureBase* systemLast = measure->system() ? measure->system()->last() : nullptr;
+    StaveSharingContext ssctx(measure, systemLast && systemLast->tick() >= measure->tick() ? systemLast : measure, ctx);
     if (ssctx.crSegments.empty()) {
         return;
     }
+    ssctx.measureToUpdate = measure;
     const Measure* systemFirstMeasure = measure->system() ? measure->system()->firstMeasure() : nullptr;
     ssctx.systemStartTick = systemFirstMeasure ? systemFirstMeasure->tick() : ssctx.sTick;
 
@@ -1023,8 +1029,8 @@ void StaveSharingLayout::computeSegmentsToUpdate(StaveSharingContext& ctx)
 
     ctx.segmentsToUpdate.clear();
     ctx.crSegmentsToUpdate.clear();
-    Measure* lastMeasure = ctx.crSegments.back()->measure();
-    for (Segment& seg : lastMeasure->segments()) {
+    Measure* measure = ctx.measureToUpdate ? ctx.measureToUpdate : ctx.crSegments.back()->measure();
+    for (Segment& seg : measure->segments()) {
         ctx.segmentsToUpdate.push_back(&seg);
         if (seg.isChordRestType()) {
             ctx.crSegmentsToUpdate.push_back(&seg);
@@ -1181,10 +1187,61 @@ std::vector<std::pair<Fraction, Fraction> > StaveSharingLayout::mappingRanges(co
     return ranges;
 }
 
+track_idx_t StaveSharingLayout::firstMappingInSystem(staff_idx_t sharedStaffIdx, const Fraction& tick, const StaveSharingContext& ctx)
+{
+    // The origin track mapped to the shared staff at tick, if nothing is mapped to it from the system start up to tick
+
+    if (tick <= ctx.systemStartTick) {
+        return muse::nidx;
+    }
+
+    auto originTrackForStaff = [sharedStaffIdx](const StaveSharingState& state) {
+        for (const auto& [originTrack, sharedTrack] : state.sharedTrackMap()) {
+            if (track2staff(sharedTrack) == sharedStaffIdx) {
+                return originTrack;
+            }
+        }
+        return muse::nidx;
+    };
+
+    if (originTrackForStaff(ctx.curStaveSharingState(ctx.systemStartTick)) != muse::nidx) {
+        return muse::nidx;
+    }
+    for (const auto& [stateTick, state] : ctx.curSharedPart->staveSharingStatesBetweenTicks(ctx.systemStartTick, tick)) {
+        if (originTrackForStaff(state) != muse::nidx) {
+            return muse::nidx;
+        }
+    }
+    return originTrackForStaff(ctx.curStaveSharingState(tick));
+}
+
+bool StaveSharingLayout::showsFirstMappingAtSystemStart(staff_idx_t sharedStaffIdx, const Fraction& tick, const StaveSharingContext& ctx)
+{
+    // True if the shared staff is first mapped in the system at tick, and that origin has no clef or key change
+    // since the system start, so the system start can show its clef and key at tick
+
+    const track_idx_t originTrack = firstMappingInSystem(sharedStaffIdx, tick, ctx);
+    if (originTrack == muse::nidx) {
+        return false;
+    }
+    const Staff* originStaff = ctx.score->staff(track2staff(originTrack));
+    auto changesBefore = [&](const auto& list) {
+        auto it = list.upper_bound(ctx.systemStartTick.ticks());
+        return it != list.end() && it->first < tick.ticks();
+    };
+    return !changesBefore(originStaff->clefList()) && !changesBefore(originStaff->keyList());
+}
+
 void StaveSharingLayout::updateStaffClefKeyMaps(StaveSharingContext& ctx)
 {
     // Rebuild the shared staves' clef and key lists over sTick -> eTick from their origin staves.
     // Erase the range first so we don't hold stale entries from a previous mapping.
+
+    // Snapshot the system start, so we can tell whether the header needs updating
+    std::vector<std::pair<ClefTypeList, KeySigEvent> > oldSystemStart;
+    for (const Staff* sharedStaff : ctx.curSharedPart->staves()) {
+        oldSystemStart.emplace_back(sharedStaff->clefType(ctx.systemStartTick), sharedStaff->keySigEvent(ctx.systemStartTick));
+    }
 
     for (Staff* sharedStaff : ctx.curSharedPart->staves()) {
         ClefList& sharedClefList = sharedStaff->clefList();
@@ -1192,6 +1249,9 @@ void StaveSharingLayout::updateStaffClefKeyMaps(StaveSharingContext& ctx)
         sharedClefList.erase(sharedClefList.lower_bound(ctx.sTick.ticks()), sharedClefList.lower_bound(ctx.eTick.ticks()));
         sharedKeyList.erase(sharedKeyList.lower_bound(ctx.sTick.ticks()), sharedKeyList.lower_bound(ctx.eTick.ticks()));
     }
+
+    // A staff first mapped mid-system starts the system with the clef & key of its first origin
+    std::set<staff_idx_t> stavesWithSystemStartSet;
 
     // Copy each range from the origin staves mapped in it
     for (const auto& [rangeStart, rangeEnd] : mappingRanges(ctx)) {
@@ -1203,12 +1263,32 @@ void StaveSharingLayout::updateStaffClefKeyMaps(StaveSharingContext& ctx)
             Staff* originStaff = ctx.score->staff(track2staff(originTrack));
             Staff* sharedStaff = ctx.score->staff(track2staff(sharedTrack));
 
+            if (!muse::contains(stavesWithSystemStartSet, sharedStaff->idx())
+                && firstMappingInSystem(sharedStaff->idx(), rangeStart, ctx) != muse::nidx) {
+                // Take the clef & key the origin has at rangeStart, or at the system start if it changes them in between
+                const Fraction originTick = showsFirstMappingAtSystemStart(sharedStaff->idx(), rangeStart, ctx)
+                                            ? rangeStart : ctx.systemStartTick;
+                // The system start may be outside the erased range, so overwrite it
+                sharedStaff->clefList().insert_or_assign(ctx.systemStartTick.ticks(), originStaff->clefType(originTick));
+                sharedStaff->keyList().insert_or_assign(ctx.systemStartTick.ticks(), originStaff->keySigEvent(originTick));
+                stavesWithSystemStartSet.insert(sharedStaff->idx());
+            }
+
             // Always set clef & key signature when a new mapping occurs
             sharedStaff->clefList().try_emplace(rangeStart.ticks(), originStaff->clefType(rangeStart));
             sharedStaff->keyList().try_emplace(rangeStart.ticks(), originStaff->keySigEvent(rangeStart));
 
             copyRange(sharedStaff->clefList(), originStaff->clefList());
             copyRange(sharedStaff->keyList(), originStaff->keyList());
+        }
+    }
+
+    for (size_t i = 0; i < ctx.curSharedPart->nstaves(); ++i) {
+        const Staff* sharedStaff = ctx.curSharedPart->staff(i);
+        const std::pair<ClefTypeList, KeySigEvent> newSystemStart { sharedStaff->clefType(ctx.systemStartTick),
+                                                                    sharedStaff->keySigEvent(ctx.systemStartTick) };
+        if (newSystemStart != oldSystemStart.at(i)) {
+            ctx.systemStartClefKeyChanged = true;
         }
     }
 }
@@ -1315,6 +1395,10 @@ void StaveSharingLayout::removeStaleClefKeyTimeSigs(StaveSharingContext& ctx)
                 return originItem && !originItem->generated();
             });
             if (originHasItem) {
+                // The system start already shows the origin's clef & key at the tick a staff is first mapped at
+                if (!item->isTimeSig() && showsFirstMappingAtSystemStart(track2staff(track), seg->tick(), ctx)) {
+                    ctx.score->undoRemoveElement(item);
+                }
                 continue;
             }
             // Keep key and time signatures applying to all staves
@@ -1366,6 +1450,10 @@ void StaveSharingLayout::makeAllClefKeyTimeSigs(StaveSharingContext& ctx)
             Staff* originStaff = ctx.score->staff(track2staff(originTrack));
             Staff* sharedStaff = ctx.score->staff(track2staff(track));
 
+            // A staff first mapped mid-system starts the system with its first origin's clef and key, even at the start of the score,
+            // so they aren't restated at tick. Not if the origin changes either of them in between
+            const bool arrivalShownAtSystemStart = showsFirstMappingAtSystemStart(sharedStaff->idx(), tick, ctx);
+
             // Copy the origin's items in this range
             std::set<Fraction> itemTicks { tick };
             auto addListTicks = [&](const auto& list) {
@@ -1385,8 +1473,10 @@ void StaveSharingLayout::makeAllClefKeyTimeSigs(StaveSharingContext& ctx)
                 }
             };
             for (const Fraction& itemTick : itemTicks) {
-                copyOriginItem(SegmentType::Clef, itemTick, clefsEqual);
-                copyOriginItem(SegmentType::KeySig, itemTick, keySigsEqual);
+                if (!arrivalShownAtSystemStart || itemTick != tick) {
+                    copyOriginItem(SegmentType::Clef, itemTick, clefsEqual);
+                    copyOriginItem(SegmentType::KeySig, itemTick, keySigsEqual);
+                }
                 copyOriginItem(SegmentType::TimeSig, itemTick, timeSigsEqual);
             }
 
@@ -2247,6 +2337,8 @@ void StaveSharingLayout::cleanup(StaveSharingContext& ctx)
 void StaveSharingLayout::fillRestsIfNeed(StaveSharingContext& ctx)
 {
     // Make sure voice 1 is filled with rests
+    // Only as far as the measures being updated, which may end before eTick
+    const Fraction fillEnd = std::min(ctx.eTick, ctx.crSegmentsToUpdate.back()->measure()->endTick());
     const TrackRange trackRange = ctx.curSharedPart->trackRange();
     for (track_idx_t track = trackRange.startTrack; track < trackRange.endTrack; track += VOICES) {
         Fraction filledUntil = ctx.crSegmentsToUpdate.front()->tick();
@@ -2273,8 +2365,8 @@ void StaveSharingLayout::fillRestsIfNeed(StaveSharingContext& ctx)
             filledUntil = std::max(filledUntil, seg->tick() + cr->actualTicks());
             prevCr = cr;
         }
-        if (filledUntil < ctx.eTick) {
-            ctx.score->setRest(filledUntil, track, ctx.eTick - filledUntil, false, nullptr);
+        if (filledUntil < fillEnd) {
+            ctx.score->setRest(filledUntil, track, fillEnd - filledUntil, false, nullptr);
         }
     }
 }
