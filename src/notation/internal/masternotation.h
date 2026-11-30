@@ -53,7 +53,7 @@ public:
     INotationPtr notation() override;
     int mscVersion() const override;
 
-    IExcerptNotationPtr createEmptyExcerpt(const QString& name = QString()) const override;
+    IExcerptNotationPtr createEmptyExcerpt(const muse::String& name = muse::String()) const override;
 
     const ExcerptNotationList& excerpts() const override;
     muse::async::Notification excerptsChanged() const override;

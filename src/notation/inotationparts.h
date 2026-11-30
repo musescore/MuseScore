@@ -25,6 +25,7 @@
 #include <optional>
 
 #include "async/notification.h"
+#include "types/string.h"
 
 #include "types/instrumentstypes.h"
 #include "types/staffparttypes.h"

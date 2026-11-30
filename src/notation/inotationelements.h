@@ -24,6 +24,8 @@
 
 #include <vector>
 
+#include "types/string.h"
+
 #include "notationtypes.h"
 
 namespace mu::notation {
@@ -34,7 +36,7 @@ public:
 
     virtual mu::engraving::Score* msScore() const = 0;
 
-    virtual std::vector<EngravingItem*> search(const QString& searchText) const = 0;
+    virtual std::vector<EngravingItem*> search(const muse::String& searchText) const = 0;
     virtual std::vector<EngravingItem*> elements(const FilterElementsOptions& elementOptions = FilterElementsOptions()) const = 0;
 
     virtual Measure* measure(const int measureIndex) const = 0;

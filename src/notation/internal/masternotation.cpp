@@ -717,7 +717,7 @@ void MasterNotation::onPartsChanged()
     m_potentialExcerptsForcedDirty = true;
 }
 
-IExcerptNotationPtr MasterNotation::createEmptyExcerpt(const QString& name) const
+IExcerptNotationPtr MasterNotation::createEmptyExcerpt(const String& name) const
 {
     auto excerptNotation
         = std::make_shared<ExcerptNotation>(const_cast<MasterNotation*>(this), new mu::engraving::Excerpt(masterScore()), iocContext());

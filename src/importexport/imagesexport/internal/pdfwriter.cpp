@@ -59,7 +59,7 @@ Ret PdfWriter::writeSync(INotationPtr notation, io::IODevice& destinationDevice,
     buf.open(QIODevice::WriteOnly);
 
     QPdfWriter pdfWriter(&buf);
-    preparePdfWriter(pdfWriter, notation->projectWorkTitleAndPartName(), notation->painting()->pageSizeInch().toQSizeF());
+    preparePdfWriter(pdfWriter, notation->projectWorkTitleAndPartName().toQString(), notation->painting()->pageSizeInch().toQSizeF());
 
     Painter painter(&pdfWriter, "pdfwriter");
     if (!painter.isActive()) {
@@ -111,7 +111,7 @@ Ret PdfWriter::writeListSync(const INotationPtrList& notations, io::IODevice& de
     buf.open(QIODevice::WriteOnly);
 
     QPdfWriter pdfWriter(&buf);
-    preparePdfWriter(pdfWriter, firstNotation->projectWorkTitle(), firstNotation->painting()->pageSizeInch().toQSizeF());
+    preparePdfWriter(pdfWriter, firstNotation->projectWorkTitle().toQString(), firstNotation->painting()->pageSizeInch().toQSizeF());
 
     Painter painter(&pdfWriter, "pdfwriter");
     if (!painter.isActive()) {

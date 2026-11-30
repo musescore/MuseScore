@@ -34,9 +34,9 @@ public:
     MOCK_METHOD(bool, isCustom, (), (const, override));
     MOCK_METHOD(bool, isEmpty, (), (const, override));
 
-    MOCK_METHOD(QString, name, (), (const, override));
-    MOCK_METHOD(void, setName, (const QString& name), (override));
-    MOCK_METHOD(void, undoSetName, (const QString& name), (override));
+    MOCK_METHOD(muse::String, name, (), (const, override));
+    MOCK_METHOD(void, setName, (const muse::String& name), (override));
+    MOCK_METHOD(void, undoSetName, (const muse::String& name), (override));
     MOCK_METHOD(muse::async::Notification, nameChanged, (), (const, override));
 
     MOCK_METHOD(bool, hasFileName, (), (const, override));
