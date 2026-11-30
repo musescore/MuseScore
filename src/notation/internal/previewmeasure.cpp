@@ -106,7 +106,7 @@ void PreviewMeasure::paint(Painter* painter)
         if (color.isValid() && color != configuration()->selectionColor()) {
             return color.toQColor();
         } else {
-            return configuration()->selectionColor(m_score->inputState().voice());
+            return configuration()->selectionColor(m_score->inputState().voice()).toQColor();
         }
     }();
 

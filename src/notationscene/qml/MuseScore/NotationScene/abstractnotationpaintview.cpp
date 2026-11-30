@@ -182,10 +182,10 @@ void AbstractNotationPaintView::load()
 
 void AbstractNotationPaintView::initBackground()
 {
-    emit backgroundColorChanged(notationConfiguration()->backgroundColor());
+    emit backgroundColorChanged(notationConfiguration()->backgroundColor().toQColor());
 
     notationConfiguration()->backgroundChanged().onNotify(this, [this]() {
-        emit backgroundColorChanged(notationConfiguration()->backgroundColor());
+        emit backgroundColorChanged(notationConfiguration()->backgroundColor().toQColor());
         scheduleRedraw();
     }, async::Asyncable::Mode::SetReplace);
 }
@@ -921,7 +921,7 @@ void AbstractNotationPaintView::paintBackground(const RectF& rect, muse::draw::P
     const QPixmap& wallpaper = notationConfiguration()->backgroundWallpaper();
 
     if (notationConfiguration()->backgroundUseColor() || wallpaper.isNull()) {
-        painter->fillRect(rect, notationConfiguration()->backgroundColor());
+        painter->fillRect(rect, notationConfiguration()->backgroundColor().toQColor());
     } else {
         painter->drawTiledPixmap(rect, wallpaper, rect.topLeft() - PointF(m_transform.matrix().m31(), m_transform.matrix().m32()));
     }
@@ -1731,7 +1731,7 @@ void AbstractNotationPaintView::setPlaybackCursorItem(QQuickItem* cursor)
     if (m_playbackCursorItem) {
         m_playbackCursorItem->setVisible(playbackState()->isPlaying());
         m_playbackCursorItem->setEnabled(false); // ignore mouse & keyboard events
-        m_playbackCursorItem->setProperty("color", notationConfiguration()->playbackCursorColor());
+        m_playbackCursorItem->setProperty("color", notationConfiguration()->playbackCursorColor().toQColor());
 
         connect(m_playbackCursorItem, &QObject::destroyed, this, [this]() {
             m_playbackCursorItem = nullptr;

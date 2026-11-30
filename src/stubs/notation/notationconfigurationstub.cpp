@@ -23,12 +23,12 @@
 
 using namespace mu::notation;
 
-QColor NotationConfigurationStub::notationColor() const
+muse::draw::Color NotationConfigurationStub::notationColor() const
 {
-    return QColor();
+    return muse::draw::Color();
 }
 
-void NotationConfigurationStub::setNotationColor(const QColor&)
+void NotationConfigurationStub::setNotationColor(const muse::draw::Color&)
 {
 }
 
@@ -42,12 +42,12 @@ void NotationConfigurationStub::resetNotationColor()
 {
 }
 
-QColor NotationConfigurationStub::backgroundColor() const
+muse::draw::Color NotationConfigurationStub::backgroundColor() const
 {
-    return QColor();
+    return muse::draw::Color();
 }
 
-void NotationConfigurationStub::setBackgroundColor(const QColor&)
+void NotationConfigurationStub::setBackgroundColor(const muse::draw::Color&)
 {
 }
 
@@ -85,12 +85,12 @@ muse::async::Notification NotationConfigurationStub::backgroundChanged() const
     return n;
 }
 
-QColor NotationConfigurationStub::foregroundColor() const
+muse::draw::Color NotationConfigurationStub::foregroundColor() const
 {
-    return QColor();
+    return muse::draw::Color();
 }
 
-void NotationConfigurationStub::setForegroundColor(const QColor&)
+void NotationConfigurationStub::setForegroundColor(const muse::draw::Color&)
 {
 }
 
@@ -168,9 +168,9 @@ muse::async::Notification NotationConfigurationStub::isOnlyInvertInDarkThemeChan
     return n;
 }
 
-QColor NotationConfigurationStub::borderColor() const
+muse::draw::Color NotationConfigurationStub::borderColor() const
 {
-    return QColor();
+    return muse::draw::Color();
 }
 
 int NotationConfigurationStub::borderWidth() const
@@ -178,14 +178,14 @@ int NotationConfigurationStub::borderWidth() const
     return 1;
 }
 
-QColor NotationConfigurationStub::playbackCursorColor() const
+muse::draw::Color NotationConfigurationStub::playbackCursorColor() const
 {
-    return QColor();
+    return muse::draw::Color();
 }
 
-QColor NotationConfigurationStub::loopMarkerColor() const
+muse::draw::Color NotationConfigurationStub::loopMarkerColor() const
 {
-    return QColor();
+    return muse::draw::Color();
 }
 
 int NotationConfigurationStub::cursorOpacity() const
@@ -198,19 +198,19 @@ bool NotationConfigurationStub::thinNoteInputCursor() const
     return false;
 }
 
-QColor NotationConfigurationStub::selectionColor(engraving::voice_idx_t) const
+muse::draw::Color NotationConfigurationStub::selectionColor(engraving::voice_idx_t) const
 {
-    return QColor();
+    return muse::draw::Color();
 }
 
-QColor NotationConfigurationStub::highlightSelectionColor(engraving::voice_idx_t) const
+muse::draw::Color NotationConfigurationStub::highlightSelectionColor(engraving::voice_idx_t) const
 {
-    return QColor();
+    return muse::draw::Color();
 }
 
-QColor NotationConfigurationStub::dropRectColor() const
+muse::draw::Color NotationConfigurationStub::dropRectColor() const
 {
-    return QColor();
+    return muse::draw::Color();
 }
 
 muse::draw::Color NotationConfigurationStub::noteInputPreviewColor() const
