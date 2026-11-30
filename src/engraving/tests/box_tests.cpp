@@ -185,6 +185,55 @@ TEST_F(Engraving_BoxTests, textAlignmentInFixedHeightVBox)
 }
 
 //---------------------------------------------------------
+//   autoSizedVBoxAccountsForTextOffset
+///   An auto-sized VBox should account for styles and offsets.
+//---------------------------------------------------------
+TEST_F(Engraving_BoxTests, autoSizedVBoxAccountsForTextOffset)
+{
+    std::unique_ptr<MasterScore> score(compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr));
+    Part* part = new Part(score.get());
+    score->appendPart(part);
+    score->appendStaff(Factory::createStaff(part));
+
+    score->style().set(Sid::subTitleOffset, PointF());
+    score->startCmd(TranslatableString::untranslatable("Engraving box tests"));
+    score->appendMeasures(1);
+    VBox* box = toVBox(score->insertBox(ElementType::VBOX, score->firstMeasure()));
+    box->setAutoSizeEnabled(true);
+    box->setTopMargin(2.0);
+    box->setBottomMargin(3.0);
+    Text* subtitle = Factory::createText(box, TextStyleType::SUBTITLE);
+    subtitle->setXmlText(u"One\nTwo\nThree\nFour\nFive\nSix");
+    box->add(subtitle);
+    score->endCmd();
+    score->doLayout();
+
+    const double initialHeight = box->height();
+    constexpr double tolerance = 1e-6;
+
+    // Converts bottom edge to frame coords, leaving room for bottom margin.
+    auto heightNeeded = [&]() {
+        return subtitle->ldata()->bbox().bottom() + subtitle->pos().y() + box->bottomMargin() * DPMM;
+    };
+
+    // Make sure content correctly influences initial height.
+    ASSERT_GT(heightNeeded(), box->minHeight());
+    EXPECT_NEAR(initialHeight, heightNeeded(), tolerance);
+
+    // Make sure frame grows with style change.
+    score->style().set(Sid::subTitleOffset, PointF(0, 5.0));
+    score->doLayout();
+    EXPECT_NEAR(box->height(), initialHeight + 5.0 * DPMM, tolerance);
+    EXPECT_NEAR(box->height(), heightNeeded(), tolerance);
+
+    // Make sure frame grows with offset change.
+    subtitle->setOffset(PointF(0, 2.0 * DPMM));
+    score->doLayout();
+    EXPECT_NEAR(box->height(), initialHeight + 7.0 * DPMM, tolerance);
+    EXPECT_NEAR(box->height(), heightNeeded(), tolerance);
+}
+
+//---------------------------------------------------------
 //   editVBoxKeepsNextSystemLayout
 ///   Typing into a frame's text relays out the frame and the system after it; the system after that is
 ///   kept and restored. Restoring it must not add its ties to its skyline again, nor give its volta
