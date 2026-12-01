@@ -144,33 +144,6 @@ LayoutPanelTreeModel::~LayoutPanelTreeModel()
     deleteItems();
 }
 
-bool LayoutPanelTreeModel::removeRows(int row, int count, const QModelIndex& parent)
-{
-    if (!m_isRemovingAvailable) {
-        return false;
-    }
-
-    AbstractLayoutPanelTreeItem* parentItem = modelIndexToItem(parent);
-
-    if (!parentItem) {
-        parentItem = m_rootItem;
-    }
-
-    setLoadingBlocked(true);
-    beginRemoveRows(parent, row, row + count - 1);
-
-    parentItem->removeChildren(row, count, true);
-
-    endRemoveRows();
-    setLoadingBlocked(false);
-
-    emit isEmptyChanged();
-
-    updateSystemObjectLayers();
-
-    return true;
-}
-
 bool LayoutPanelTreeModel::shouldShowSystemObjectLayers() const
 {
     // Only show system object staves in master score
@@ -259,7 +232,7 @@ void LayoutPanelTreeModel::setupStavesConnections(const muse::ID& partId)
         int staffRow = staffItem->row();
 
         beginRemoveRows(partIndex, staffRow, staffRow);
-        partItem->removeChildren(staffRow, 1, false);
+        partItem->removeChildren(staffRow, 1);
         endRemoveRows();
     }, Mode::SetReplace);
 
@@ -631,23 +604,68 @@ void LayoutPanelTreeModel::removeSelectedRows()
         return;
     }
 
-    const QModelIndex firstIndex = selectedIndexList.first();
-    const int count = selectedIndexList.size();
-
     const bool needsConfirmation = std::any_of(selectedIndexList.cbegin(), selectedIndexList.cend(), [this](const QModelIndex& index) {
         return modelIndexToItem(index)->needsRemovalConfirmation();
     });
 
     if (!needsConfirmation) {
-        removeRows(firstIndex.row(), count, firstIndex.parent());
+        removeChildRows(selectedIndexList);
         return;
     }
 
-    askAboutRemovingInstruments(count).onResolve(this, [this, first = QPersistentModelIndex(firstIndex), count](bool remove) {
-        if (remove && first.isValid()) {
-            removeRows(first.row(), count, first.parent());
+    const QList<QPersistentModelIndex> persistentIndexes(selectedIndexList.cbegin(), selectedIndexList.cend());
+    const int count = selectedIndexList.size();
+
+    askAboutRemovingInstruments(count).onResolve(this, [this, persistentIndexes](bool remove) {
+        if (!remove || !m_isRemovingAvailable) {
+            return;
+        }
+
+        QModelIndexList indexes;
+        for (const QPersistentModelIndex& index : persistentIndexes) {
+            if (index.isValid()) {
+                indexes << index;
+            }
+        }
+
+        if (!indexes.isEmpty()) {
+            removeChildRows(indexes);
         }
     });
+}
+
+void LayoutPanelTreeModel::removeChildRows(const QModelIndexList& indexes)
+{
+    const QModelIndex parent = indexes.first().parent();
+    AbstractLayoutPanelTreeItem* parentItem = itemOrRoot(parent);
+
+    QList<AbstractLayoutPanelTreeItem*> children;
+    children.reserve(indexes.size());
+    for (const QModelIndex& index : indexes) {
+        children << modelIndexToItem(index);
+    }
+
+    setLoadingBlocked(true);
+
+    for (AbstractLayoutPanelTreeItem* child : children) {
+        const int row = child->row();
+        beginRemoveRows(parent, row, row);
+        parentItem->removeChildren(row, 1);
+        endRemoveRows();
+    }
+
+    // After the rows, so the score's notifications don't find them
+    parentItem->removeChildrenFromScore(children);
+
+    for (AbstractLayoutPanelTreeItem* child : children) {
+        child->deleteLater();
+    }
+
+    setLoadingBlocked(false);
+
+    emit isEmptyChanged();
+
+    updateSystemObjectLayers();
 }
 
 QVariantList LayoutPanelTreeModel::rowContextMenuItems() const
@@ -1547,7 +1565,7 @@ void LayoutPanelTreeModel::updateSystemObjectLayers()
 
         int row = layerItem->row();
         beginRemoveRows(QModelIndex(), row, row);
-        m_rootItem->removeChildren(row, 1, false);
+        m_rootItem->removeChildren(row, 1);
         endRemoveRows();
     }
 
@@ -1625,7 +1643,7 @@ void LayoutPanelTreeModel::updateAddStaffControls()
             AbstractLayoutPanelTreeItem* control = partItem->childAtRow(lastRow);
 
             beginRemoveRows(partIndex, lastRow, lastRow);
-            partItem->removeChildren(lastRow, 1, false);
+            partItem->removeChildren(lastRow, 1);
             endRemoveRows();
 
             control->deleteLater();

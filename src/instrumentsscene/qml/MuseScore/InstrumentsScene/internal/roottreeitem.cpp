@@ -125,25 +125,19 @@ void RootTreeItem::applyToScore()
     }
 }
 
-void RootTreeItem::removeChildren(int row, int count, bool deleteChild)
+void RootTreeItem::removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children)
 {
-    if (deleteChild) {
-        INotationParts::ItemsRemoval removal;
+    INotationParts::ItemsRemoval removal;
 
-        for (int i = row; i < row + count; ++i) {
-            const AbstractLayoutPanelTreeItem* child = childAtRow(i);
-
-            if (isPartItem(child)) {
-                removal.partIds.push_back(child->id());
-            } else if (child->type() == LayoutPanelItemType::SYSTEM_OBJECTS_LAYER) {
-                removal.systemObjectStaffIds.push_back(child->id());
-            }
+    for (const AbstractLayoutPanelTreeItem* child : children) {
+        if (isPartItem(child)) {
+            removal.partIds.push_back(child->id());
+        } else if (child->type() == LayoutPanelItemType::SYSTEM_OBJECTS_LAYER) {
+            removal.systemObjectStaffIds.push_back(child->id());
         }
-
-        masterNotation()->notation()->parts()->removeItems(removal);
     }
 
-    AbstractLayoutPanelTreeItem::removeChildren(row, count, deleteChild);
+    masterNotation()->notation()->parts()->removeItems(removal);
 }
 
 void RootTreeItem::onScoreChanged(const mu::engraving::ScoreChanges& changes)

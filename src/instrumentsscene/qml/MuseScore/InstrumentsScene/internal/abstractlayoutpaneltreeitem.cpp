@@ -142,9 +142,21 @@ std::optional<AbstractLayoutPanelTreeItem::RowMove> AbstractLayoutPanelTreeItem:
     return RowMove { firstRow, lastRow - firstRow + 1, targetRow };
 }
 
+void AbstractLayoutPanelTreeItem::applyToScore()
+{
+}
+
 bool AbstractLayoutPanelTreeItem::needsRemovalConfirmation() const
 {
     return false;
+}
+
+void AbstractLayoutPanelTreeItem::removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>&)
+{
+}
+
+void AbstractLayoutPanelTreeItem::onScoreChanged(const mu::engraving::ScoreChanges&)
+{
 }
 
 bool AbstractLayoutPanelTreeItem::isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>&) const
@@ -178,48 +190,11 @@ void AbstractLayoutPanelTreeItem::moveChildren(int sourceRow, int count,
         childToRemoveIndex = sourceRow + count;
     }
 
-    doRemoveChildren(childToRemoveIndex, count, false);
+    removeChildren(childToRemoveIndex, count);
 
-    onChildrenChanged();
     if (destinationParent != this) {
         destinationParent->onChildrenChanged();
     }
-}
-
-void AbstractLayoutPanelTreeItem::applyToScore()
-{
-}
-
-void AbstractLayoutPanelTreeItem::removeChildren(int row, int count, bool deleteChild)
-{
-    doRemoveChildren(row, count, deleteChild);
-    onChildrenChanged();
-}
-
-void AbstractLayoutPanelTreeItem::doRemoveChildren(int row, int count, bool deleteChild)
-{
-    for (int i = row + count - 1; i >= row; --i) {
-        AbstractLayoutPanelTreeItem* child = m_children.at(i);
-
-        child->setIsLastChild(false);
-        m_children.removeAt(i);
-
-        if (deleteChild) {
-            child->deleteLater();
-        }
-    }
-
-    if (!m_children.isEmpty()) {
-        m_children.last()->setIsLastChild(true);
-    }
-}
-
-void AbstractLayoutPanelTreeItem::onScoreChanged(const mu::engraving::ScoreChanges&)
-{
-}
-
-void AbstractLayoutPanelTreeItem::onChildrenChanged()
-{
 }
 
 AbstractLayoutPanelTreeItem* AbstractLayoutPanelTreeItem::parentItem() const
@@ -286,6 +261,20 @@ void AbstractLayoutPanelTreeItem::setChildren(const QList<AbstractLayoutPanelTre
 {
     for (AbstractLayoutPanelTreeItem* child : children) {
         doInsertChild(child, m_children.size());
+    }
+
+    onChildrenChanged();
+}
+
+void AbstractLayoutPanelTreeItem::removeChildren(int row, int count)
+{
+    for (int i = row + count - 1; i >= row; --i) {
+        m_children.at(i)->setIsLastChild(false);
+        m_children.removeAt(i);
+    }
+
+    if (!m_children.isEmpty()) {
+        m_children.last()->setIsLastChild(true);
     }
 
     onChildrenChanged();
@@ -471,4 +460,8 @@ IMasterNotationPtr AbstractLayoutPanelTreeItem::masterNotation() const
 INotationPtr AbstractLayoutPanelTreeItem::notation() const
 {
     return m_notation;
+}
+
+void AbstractLayoutPanelTreeItem::onChildrenChanged()
+{
 }

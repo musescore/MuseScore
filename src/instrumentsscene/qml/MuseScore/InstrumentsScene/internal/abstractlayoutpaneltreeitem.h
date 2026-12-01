@@ -106,7 +106,13 @@ public:
     //! Moves the child rows onto targetRow; nullopt if they can't move there
     virtual std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow, bool isDrag) const;
 
+    //! Puts the children's order on the score to match the panel
+    virtual void applyToScore();
+
     virtual bool needsRemovalConfirmation() const;
+    virtual void removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children);
+
+    virtual void onScoreChanged(const mu::engraving::ScoreChanges& changes);
 
     //! Whether the row follows these selected score elements
     virtual bool isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const;
@@ -116,13 +122,6 @@ public:
 
     virtual void moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent, int destinationRow,
                               bool updateNotation);
-
-    //! Puts the children's order on the score to match the panel
-    virtual void applyToScore();
-
-    virtual void removeChildren(int row, int count = 1, bool deleteChild = false);
-
-    virtual void onScoreChanged(const mu::engraving::ScoreChanges& changes);
 
     AbstractLayoutPanelTreeItem* parentItem() const;
     void setParentItem(AbstractLayoutPanelTreeItem* parent);
@@ -134,6 +133,7 @@ public:
     LayoutPanelItemType::ItemType childType(int row) const;
 
     void setChildren(const QList<AbstractLayoutPanelTreeItem*>& children);
+    void removeChildren(int row, int count = 1);
     void appendChild(AbstractLayoutPanelTreeItem* child);
     void insertChild(AbstractLayoutPanelTreeItem* child, int beforeRow);
 
@@ -179,7 +179,6 @@ private:
     int indexOf(const AbstractLayoutPanelTreeItem* item) const;
     void setIsLastChild(bool isLast);
     void doInsertChild(AbstractLayoutPanelTreeItem* child, int beforeRow);
-    void doRemoveChildren(int row, int count, bool deleteChild);
 
     QList<AbstractLayoutPanelTreeItem*> m_children;
     AbstractLayoutPanelTreeItem* m_parent = nullptr;

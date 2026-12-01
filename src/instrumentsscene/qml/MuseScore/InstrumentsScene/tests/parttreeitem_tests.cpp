@@ -393,7 +393,7 @@ TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_DragBackToStart)
     EXPECT_EQ(childIds(), (IDList { s0, s1, ID() }));
 }
 
-TEST_F(InstrumentsScene_PartTreeItemTests, RemoveChildren_RemovesStaves)
+TEST_F(InstrumentsScene_PartTreeItemTests, RemoveChildrenFromScore_Staves)
 {
     // [GIVEN] An instrument with three staves
     const Part* part = addPart(3);
@@ -402,17 +402,17 @@ TEST_F(InstrumentsScene_PartTreeItemTests, RemoveChildren_RemovesStaves)
     const ID s2 = part->staff(2)->id();
     buildPartTreeItem(part);
 
-    // [THEN] The middle staff is removed from the main score
-    EXPECT_CALL(*m_masterParts, removeItems(INotationParts::ItemsRemoval { {}, IDList { s1 }, {} }));
+    // [THEN] The first and last staves are removed from the main score, in one step
+    EXPECT_CALL(*m_masterParts, removeItems(INotationParts::ItemsRemoval { {}, IDList { s0, s2 }, {} })).Times(1);
 
-    // [WHEN] The middle staff's row is deleted
-    m_partItem->removeChildren(1, 1, true);
+    // [WHEN] They are removed from the score
+    m_partItem->removeChildrenFromScore({ m_partItem->childAtRow(0), m_partItem->childAtRow(2) });
 
-    // [THEN] Its row is gone
-    EXPECT_EQ(childIds(), (IDList { s0, s2, ID() }));
+    // [THEN] The rows are left to the caller
+    EXPECT_EQ(childIds(), (IDList { s0, s1, s2, ID() }));
 }
 
-TEST_F(InstrumentsScene_PartTreeItemTests, RemoveChildren_KeepsStavesWhenRowsOnlyRemoved)
+TEST_F(InstrumentsScene_PartTreeItemTests, RemoveChildren_ScoreKeepsStaves)
 {
     // [GIVEN] An instrument with two staves
     const Part* part = addPart(2);
@@ -422,8 +422,8 @@ TEST_F(InstrumentsScene_PartTreeItemTests, RemoveChildren_KeepsStavesWhenRowsOnl
     // [THEN] The score keeps the staff
     EXPECT_CALL(*m_masterParts, removeItems(_)).Times(0);
 
-    // [WHEN] The first staff's row is removed without deleting it
-    m_partItem->removeChildren(0, 1, false);
+    // [WHEN] The first staff's row is removed
+    m_partItem->removeChildren(0, 1);
 
     // [THEN] Its row is gone
     EXPECT_EQ(childIds(), (IDList { s1, ID() }));

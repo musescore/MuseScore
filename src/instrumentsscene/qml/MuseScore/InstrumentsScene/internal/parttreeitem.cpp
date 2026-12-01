@@ -231,21 +231,21 @@ void PartTreeItem::applyToScore()
     notation()->parts()->reorderStaves(staffIds);
 }
 
-void PartTreeItem::removeChildren(int row, int count, bool deleteChild)
+bool PartTreeItem::needsRemovalConfirmation() const
+{
+    // Also removed from the part scores
+    return !masterNotation()->excerpts().empty();
+}
+
+void PartTreeItem::removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children)
 {
     INotationParts::ItemsRemoval removal;
 
-    for (int i = row; i < row + count; ++i) {
-        removal.staffIds.push_back(childAtRow(i)->id());
+    for (const AbstractLayoutPanelTreeItem* child : children) {
+        removal.staffIds.push_back(child->id());
     }
 
-    // Remove the children first, then remove the staves
-    // so we don't try to remove them twice when notified by removeItems()
-    AbstractLayoutPanelTreeItem::removeChildren(row, count, deleteChild);
-
-    if (deleteChild) {
-        masterNotation()->parts()->removeItems(removal);
-    }
+    masterNotation()->parts()->removeItems(removal);
 }
 
 bool PartTreeItem::canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition) const
@@ -286,12 +286,6 @@ std::optional<AbstractLayoutPanelTreeItem::RowMove> PartTreeItem::resolveMove(in
     }
 
     return AbstractLayoutPanelTreeItem::resolveMove(firstRow, lastRow, targetRow, isDrag);
-}
-
-bool PartTreeItem::needsRemovalConfirmation() const
-{
-    // Also removed from the part scores
-    return !masterNotation()->excerpts().empty();
 }
 
 bool PartTreeItem::isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const

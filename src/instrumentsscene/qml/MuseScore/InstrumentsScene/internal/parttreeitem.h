@@ -63,7 +63,8 @@ public:
 
     void applyToScore() override;
 
-    void removeChildren(int row, int count, bool deleteChild) override;
+    bool needsRemovalConfirmation() const override;
+    void removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children) override;
 
     bool canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition position) const override;
 
@@ -71,8 +72,6 @@ public:
                                             LayoutPanelItemType::DropPosition position) const override;
 
     std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow, bool isDrag) const override;
-
-    bool needsRemovalConfirmation() const override;
 
     bool isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const override;
 

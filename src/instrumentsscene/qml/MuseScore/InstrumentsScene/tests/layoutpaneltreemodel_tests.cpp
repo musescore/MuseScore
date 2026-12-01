@@ -1166,6 +1166,52 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_ScoreRemov
     EXPECT_EQ(*resets, 0);
 }
 
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_NotAdjacent)
+{
+    // [GIVEN] Three instruments
+    const Part* a = addPart(u"A");
+    addPart(u"B");
+    const Part* c = addPart(u"C");
+    createModel(); // [A:0] A B C
+
+    // [THEN] They are removed in one step
+    EXPECT_CALL(*m_parts, removeItems(ItemsRemoval { { a->id(), c->id() }, {}, {} })).Times(1);
+
+    // [WHEN] A and C are removed
+    selectRows({ row(1), row(3) });
+    m_model->removeSelectedRows();
+
+    // [THEN] Only their rows are gone
+    EXPECT_EQ(rowNames(), "[A:0] B");
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_NotAdjacent_Confirmed)
+{
+    // [GIVEN] Three instruments and a part score
+    const Part* a = addPart(u"A");
+    addPart(u"B");
+    const Part* c = addPart(u"C");
+    addExcerpt();
+    createModel(); // [A:0] A B C
+
+    ON_CALL(*m_interactive, buttonData(_)).WillByDefault([](IInteractive::Button button) {
+        return IInteractive::ButtonData(button, "");
+    });
+
+    // [THEN] The user is asked, says yes, and they are removed in one step
+    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _))
+    .WillOnce(Return(dialogResult(IInteractive::Button::Yes)));
+    EXPECT_CALL(*m_parts, removeItems(ItemsRemoval { { a->id(), c->id() }, {}, {} })).Times(1);
+
+    // [WHEN] A and C are removed
+    selectRows({ row(1), row(3) });
+    m_model->removeSelectedRows();
+    async::processMessages(); // the answer
+
+    // [THEN] Only their rows are gone
+    EXPECT_EQ(rowNames(), "[A:0] B");
+}
+
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RowContextMenuItems_Instruments)
 {
     // [GIVEN] Two instruments

@@ -665,26 +665,7 @@ TEST_F(InstrumentsScene_RootTreeItemTests, ApplyPanelOrderToScore_MemberOutOfGro
     dragRow(4, 5);
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_Instrument)
-{
-    // [GIVEN] Three instruments, system markings only on the top staff
-    addPart(u"A");
-    const Part* b = addPart(u"B");
-    addPart(u"C");
-    buildTree(); // [A:0] A B C
-
-    // [THEN] B is removed from the score
-    EXPECT_CALL(*m_parts, removeItems(INotationParts::ItemsRemoval { IDList { b->id() }, {}, {} }));
-
-    // [WHEN] B is removed
-    m_root->removeChildren(2, 1, true);
-
-    // [THEN] B's row is gone
-    EXPECT_EQ(m_root->childCount(), 3);
-    EXPECT_EQ(childNames(), "[A:0] A C");
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_Markings)
+TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildrenFromScore_Markings)
 {
     // [GIVEN] Three instruments, system markings above A and C
     addPart(u"A");
@@ -696,15 +677,11 @@ TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_Markings)
     // [THEN] C's markings are removed from the score
     EXPECT_CALL(*m_parts, removeItems(INotationParts::ItemsRemoval { {}, {}, IDList { c->staff(0)->id() } }));
 
-    // [WHEN] The markings row above C is removed
-    m_root->removeChildren(3, 1, true);
-
-    // [THEN] The markings row is gone
-    EXPECT_EQ(m_root->childCount(), 4);
-    EXPECT_EQ(childNames(), "[A:0] A B C");
+    // [WHEN] The markings row above C is removed from the score
+    m_root->removeChildrenFromScore({ m_root->childAtRow(3) });
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_MarkingsAndInstrument)
+TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildrenFromScore_MarkingsAndInstrument)
 {
     // [GIVEN] Three instruments, system markings above A and C
     addPart(u"A");
@@ -716,15 +693,29 @@ TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_MarkingsAndInstrument)
     // [THEN] C and its markings are removed from the score in one step
     EXPECT_CALL(*m_parts, removeItems(INotationParts::ItemsRemoval { IDList { c->id() }, {}, IDList { c->staff(0)->id() } })).Times(1);
 
-    // [WHEN] The markings row above C and C are removed together
-    m_root->removeChildren(3, 2, true);
-
-    // [THEN] Both rows are gone
-    EXPECT_EQ(m_root->childCount(), 3);
-    EXPECT_EQ(childNames(), "[A:0] A B");
+    // [WHEN] The markings row above C and C are removed from the score together
+    m_root->removeChildrenFromScore({ m_root->childAtRow(3), m_root->childAtRow(4) });
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_WithoutDeleting)
+TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildrenFromScore_NotAdjacent)
+{
+    // [GIVEN] Three instruments
+    const Part* a = addPart(u"A");
+    addPart(u"B");
+    const Part* c = addPart(u"C");
+    buildTree(); // [A:0] A B C
+
+    // [THEN] Only A and C are removed from the score, in one step
+    EXPECT_CALL(*m_parts, removeItems(INotationParts::ItemsRemoval { IDList { a->id(), c->id() }, {}, {} })).Times(1);
+
+    // [WHEN] A and C are removed from the score
+    m_root->removeChildrenFromScore({ m_root->childAtRow(1), m_root->childAtRow(3) });
+
+    // [THEN] The rows are left to the caller
+    EXPECT_EQ(childNames(), "[A:0] A B C");
+}
+
+TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_ScoreUnchanged)
 {
     // [GIVEN] Three instruments, system markings above A and C
     addPart(u"A");
@@ -737,7 +728,7 @@ TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_WithoutDeleting)
     EXPECT_CALL(*m_parts, removeItems(_)).Times(0);
 
     // [WHEN] The markings row above C and C are removed from the panel only
-    m_root->removeChildren(3, 2, false);
+    m_root->removeChildren(3, 2);
 
     // [THEN] The rows are gone
     EXPECT_EQ(m_root->childCount(), 3);
@@ -982,7 +973,7 @@ TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild_LastInstrumentRemoved)
     buildTree(); // [A:0] A B C
 
     // [WHEN] C is removed from the panel only
-    m_root->removeChildren(3, 1, false);
+    m_root->removeChildren(3, 1);
 
     // [THEN] B is the last child
     EXPECT_EQ(childNames(), "[A:0] A B");

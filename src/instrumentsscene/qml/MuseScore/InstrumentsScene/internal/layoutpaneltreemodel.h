@@ -178,8 +178,6 @@ private:
     void componentComplete() override {}
     void init();
 
-    bool removeRows(int row, int count, const QModelIndex& parent) override;
-
     enum RoleNames {
         ItemRole = Qt::UserRole + 1
     };
@@ -217,6 +215,7 @@ private:
     void updateExpanded(AbstractLayoutPanelTreeItem* item);
 
     QModelIndexList sortedSelectedIndexes() const;
+    void removeChildRows(const QModelIndexList& indexes);
     bool isMovableSelection(const QModelIndexList& sortedIndexes) const;
     bool moveRowRange(const QModelIndex& parent, int firstRow, int lastRow, int targetRow, bool isDrag);
     AbstractLayoutPanelTreeItem* itemOrRoot(const QModelIndex& index) const;

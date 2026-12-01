@@ -43,7 +43,7 @@ public:
 
     void applyToScore() override;
 
-    void removeChildren(int row, int count, bool deleteChild) override;
+    void removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children) override;
 
     void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
 
