@@ -141,11 +141,9 @@ public:
     Q_INVOKABLE void restoreNavigation();
 
     Q_INVOKABLE void startActiveDrag(const QModelIndex& draggedIndex);
+    Q_INVOKABLE void dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position);
+    Q_INVOKABLE void dragLeave(const QModelIndex& index);
     Q_INVOKABLE void endActiveDrag();
-
-    Q_INVOKABLE bool moveRows(const QModelIndex& sourceParent, int sourceRow, int count, const QModelIndex& destinationParent,
-                              int destinationChild) override;
-    Q_INVOKABLE void dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position);
 
 signals:
     void isMovingUpAvailableChanged(bool isMovingUpAvailable);
@@ -217,8 +215,13 @@ private:
     QModelIndexList sortedSelectedIndexes() const;
     void removeChildRows(const QModelIndexList& indexes);
     bool isMovableSelection(const QModelIndexList& sortedIndexes) const;
+    bool moveRows(const QModelIndex& sourceParent, int sourceRow, int count, const QModelIndex& destinationParent,
+                  int destinationChild) override;
     bool moveRowRange(const QModelIndex& parent, int firstRow, int lastRow, int targetRow, bool isDrag);
     AbstractLayoutPanelTreeItem* itemOrRoot(const QModelIndex& index) const;
+    void queueDragHover();
+    void applyDragHover();
+    void dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position);
     void moveDraggedRow(int targetRow);
     void setDropTarget(AbstractLayoutPanelTreeItem* target);
 
@@ -276,6 +279,9 @@ private:
     AbstractLayoutPanelTreeItem* m_dragSourceParentItem = nullptr;
     QPersistentModelIndex m_draggedIndex;
     AbstractLayoutPanelTreeItem* m_dropTarget = nullptr;
+    QPersistentModelIndex m_dragHoverIndex;
+    LayoutPanelItemType::DropPosition m_dragHoverPosition = LayoutPanelItemType::ON_ITEM;
+    bool m_isDragHoverPending = false;
 
     std::set<muse::ID> m_expandedItems;
 

@@ -873,6 +873,54 @@ bool LayoutPanelTreeModel::moveRows(const QModelIndex& sourceParent, int sourceR
     return true;
 }
 
+void LayoutPanelTreeModel::dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position)
+{
+    if (!m_draggedIndex.isValid()) {
+        return;
+    }
+
+    m_dragHoverIndex = index;
+    m_dragHoverPosition = position;
+    queueDragHover();
+}
+
+void LayoutPanelTreeModel::dragLeave(const QModelIndex& index)
+{
+    // Enter and leave of neighbouring rows can come in either order
+    if (!m_draggedIndex.isValid() || m_dragHoverIndex != index) {
+        return;
+    }
+
+    m_dragHoverIndex = QPersistentModelIndex();
+    queueDragHover();
+}
+
+void LayoutPanelTreeModel::queueDragHover()
+{
+    if (m_isDragHoverPending) {
+        return;
+    }
+
+    // Not from inside the rows' drop handlers: a live move rebuilds them
+    m_isDragHoverPending = true;
+    QMetaObject::invokeMethod(this, &LayoutPanelTreeModel::applyDragHover, Qt::QueuedConnection);
+}
+
+void LayoutPanelTreeModel::applyDragHover()
+{
+    if (!m_isDragHoverPending) {
+        return;
+    }
+
+    m_isDragHoverPending = false;
+
+    if (m_dragHoverIndex.isValid()) {
+        dragOver(m_dragHoverIndex, m_dragHoverPosition);
+    } else {
+        setDropTarget(nullptr);
+    }
+}
+
 void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position)
 {
     AbstractLayoutPanelTreeItem* source = draggedItem();
@@ -920,6 +968,9 @@ void LayoutPanelTreeModel::setDropTarget(AbstractLayoutPanelTreeItem* target)
 
 void LayoutPanelTreeModel::startActiveDrag(const QModelIndex& draggedIndex)
 {
+    m_dragHoverIndex = QPersistentModelIndex();
+    m_isDragHoverPending = false;
+
     m_dragInProgress = true;
     m_draggedIndex = draggedIndex;
     emit draggedIndexChanged();
@@ -934,6 +985,9 @@ void LayoutPanelTreeModel::endActiveDrag()
     if (!m_dragInProgress) {
         return;
     }
+
+    // Released before the last hover was handled
+    applyDragHover();
 
     AbstractLayoutPanelTreeItem* item = draggedItem();
     m_draggedIndex = QPersistentModelIndex();

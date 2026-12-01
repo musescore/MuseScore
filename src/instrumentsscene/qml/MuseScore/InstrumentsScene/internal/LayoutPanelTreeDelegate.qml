@@ -65,6 +65,7 @@ DropArea {
     signal popupOpenedChanged(bool opened)
     signal navigationActivated(string name)
     signal dragMoved(int position)
+    signal dragLeft()
     signal contextMenuRequested(LayoutPanelCard card, real x, real y)
 
     QtObject {
@@ -340,5 +341,9 @@ DropArea {
         if (prv.isGroupBottom) {
             root.dragMoved(root.dropPosition(drag))
         }
+    }
+
+    onExited: {
+        root.dragLeft()
     }
 }

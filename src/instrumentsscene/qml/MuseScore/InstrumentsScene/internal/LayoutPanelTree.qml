@@ -175,7 +175,8 @@ Item {
             y: prv.dragStartY + rowDragHandler.centroid.position.y - rowDragHandler.centroid.pressPosition.y
             z: 2 // above the rows
 
-            Drag.active: rowDragHandler.active
+            // Not rowDragHandler.active: rows must exit after endActiveDrag()
+            Drag.active: Boolean(root.model.draggedItem)
             Drag.source: draggedItemLoader
             Drag.hotSpot.x: draggedItemLoader.width / 2
             Drag.hotSpot.y: draggedItemLoader.height / 2
@@ -250,7 +251,11 @@ Item {
             }
 
             onDragMoved: function(position) {
-                Qt.callLater(root.model.dragOver, treeDelegate.modelIndex, position)
+                root.model.dragEnter(treeDelegate.modelIndex, position)
+            }
+
+            onDragLeft: {
+                root.model.dragLeave(treeDelegate.modelIndex)
             }
 
             onContextMenuRequested: function(card, x, y) {
