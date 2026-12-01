@@ -22,7 +22,9 @@
 
 #include "notationmidiinput.h"
 
+#ifndef NO_QT_SUPPORT
 #include <QGuiApplication>
+#endif
 
 #include "containers.h"
 #include "defer.h"
@@ -362,12 +364,16 @@ Note* NotationMidiInput::addNoteToScore(const muse::midi::Event& e)
     bool addToChord = !m_activeMidiPitches.empty();
 
     // holding shift while inputting midi will add the new pitch to the prior existing chord
+#ifndef NO_QT_SUPPORT
     if (QGuiApplication::queryKeyboardModifiers() & Qt::ShiftModifier) {
         EngravingItem* cr = is.lastSegment()->element(is.track());
         if (cr && cr->isChord()) {
             addToChord = true;
         }
     }
+#else
+    //! TODO Get the Shift state from the host (without Qt), see S2.3 in the plan
+#endif
 
     Note* note = NoteInput::addMidiPitch(sc->transactionManager()->currentOrDummyTransaction(), sc, pitch,
                                          addToChord, configuration()->midiUseWrittenPitch().val);
