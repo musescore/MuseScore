@@ -1203,7 +1203,7 @@ muse::mpe::ArticulationsProfilePtr PlaybackModel::defaultActiculationProfile(con
     return profilesRepository()->defaultProfile(it->second.setupData.category);
 }
 
-void PlaybackModel::applyTiedNotesTickBoundaries(const Note* note, TickBoundaries& tickBoundaries)
+void PlaybackModel::applyTiedNotesTickBoundaries(const Note* note, TickBoundaries& tickBoundaries) const
 {
     const Tie* tie;
     if ((tie = note->tieFor())) {
@@ -1213,7 +1213,7 @@ void PlaybackModel::applyTiedNotesTickBoundaries(const Note* note, TickBoundarie
     }
 }
 
-void PlaybackModel::applyTieTickBoundaries(const Tie* tie, TickBoundaries& tickBoundaries)
+void PlaybackModel::applyTieTickBoundaries(const Tie* tie, TickBoundaries& tickBoundaries) const
 {
     const Note* startNote = tie->startNote();
     const Note* endNote = tie->endNote();
@@ -1227,6 +1227,24 @@ void PlaybackModel::applyTieTickBoundaries(const Tie* tie, TickBoundaries& tickB
         return;
     }
 
-    tickBoundaries.tickFrom = std::min(tickBoundaries.tickFrom, firstTiedNote->tick().ticks());
-    tickBoundaries.tickTo = std::max(tickBoundaries.tickTo, lastTiedNote->tick().ticks());
+    const int firstTick = firstTiedNote->tick().ticks();
+    const int lastTick = lastTiedNote->tick().ticks();
+
+    // In playback, a chain of ties at the edge of a repeat segment can continue across a jump to a note anywhere in the
+    // score, eg. from the note before a D.S. to the note after the segno, so changing it can change how that note plays
+    const bool crossesRepeatSegments = std::ranges::any_of(repeatList(), [firstTick, lastTick](const RepeatSegment* repeatSegment) {
+        return ((firstTick < repeatSegment->tick) && (repeatSegment->tick <= lastTick))
+               || ((firstTick < repeatSegment->endTick()) && (repeatSegment->endTick() <= lastTick));
+    });
+
+    if (crossesRepeatSegments) {
+        const Measure* lastMeasure = m_score->lastMeasure();
+        tickBoundaries.tickFrom = 0;
+        tickBoundaries.tickTo = lastMeasure ? lastMeasure->endTick().ticks() : 0;
+
+        return;
+    }
+
+    tickBoundaries.tickFrom = std::min(tickBoundaries.tickFrom, firstTick);
+    tickBoundaries.tickTo = std::max(tickBoundaries.tickTo, lastTick);
 }

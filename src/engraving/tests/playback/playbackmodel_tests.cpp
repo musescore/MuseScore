@@ -33,7 +33,10 @@
 #include "engraving/dom/part.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/chord.h"
+#include "engraving/dom/masterscore.h"
+#include "engraving/dom/note.h"
 
+#include "engraving/editing/editnote.h"
 #include "engraving/editing/transaction/undoablecommand.h"
 
 #include "engraving/playback/playbackmodel.h"
@@ -951,6 +954,103 @@ TEST_F(Engraving_PlaybackModelTests, SimpleRepeat_Changes_Notification)
 
     // [THEN] Events are sent and received immediately
     EXPECT_EQ(receivedEventCount, expectedEventCount);
+}
+
+/**
+ * @brief PlaybackModelTests_SegnoSharedTie_ChangePitch
+ * @details Notes: 1 (m1) tied to 2 (m2, segno), 3 (m3, D.S. al Coda) tied to 4 (m4) and across the D.S. to 2, all D5.
+ *          Playback order: m1 m2 m3 | m2 m3 m4
+ *          Raising one chain of tied notes a semitone breaks the tie across the D.S., so note 2 must now also be played
+ *          after the D.S., although it's outside the changed chain of tied notes. Lowering it back keeps the tie broken
+ *          See: https://github.com/musescore/MuseScore/issues/35598
+ */
+TEST_F(Engraving_PlaybackModelTests, SegnoSharedTie_ChangePitch)
+{
+    m_defaultProfile->setPattern(ArticulationType::Standard, buildTestArticulationPattern());
+
+    const pitch_level_t d5 = pitchLevel(PitchClass::D, 5);
+    const pitch_level_t dSharp5 = pitchLevel(PitchClass::D_sharp, 5);
+
+    struct Case
+    {
+        Fraction changedNoteTick;
+        pitch_level_t noteBeforeSegnoPitch;
+        pitch_level_t noteBeforeDSPitch;
+    };
+
+    const std::vector<Case> cases {
+        { Fraction(3, 4), dSharp5, d5 }, // note 1, which also changes note 2
+        { Fraction(11, 4), d5, dSharp5 }, // note 3, which also changes note 4
+    };
+
+    for (const Case& testCase : cases) {
+        MasterScore* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "segno_shared_tie.mscx");
+        ASSERT_TRUE(score);
+
+        const Part* part = score->parts().at(0);
+        const InstrumentTrackId trackId { part->id(), part->instrumentId() };
+
+        ON_CALL(*m_repositoryMock, defaultProfile(_)).WillByDefault(Return(m_defaultProfile));
+
+        PlaybackModel model(modularity::globalCtx());
+        model.profilesRepository.set(m_repositoryMock);
+        model.load(score);
+
+        // [GIVEN] 1 -> 2, 3 -> 2 (across the D.S.), 3 -> 4
+        EXPECT_EQ(model.resolveTrackPlaybackData(trackId).originEvents.size(), 3);
+
+        const Chord* chord = score->tick2measure(testCase.changedNoteTick)->findChord(testCase.changedNoteTick, 0);
+        ASSERT_TRUE(chord);
+
+        auto changePitch = [score, chord](bool up) {
+            score->startCmd(TranslatableString::untranslatable("Playback model tests"));
+            score->select(chord->upNote());
+            EditNote::upDown(score, up, UpDownMode::CHROMATIC);
+            score->endCmd();
+        };
+
+        // 1 -> 2, 3, 2 (after the D.S.), 3 -> 4
+        auto expectBrokenTie = [&model, &trackId](pitch_level_t noteBeforeSegnoPitch, pitch_level_t noteBeforeDSPitch) {
+            const PlaybackEventsMap& result = model.resolveTrackPlaybackData(trackId).originEvents;
+            ASSERT_EQ(result.size(), 4);
+
+            const std::vector<std::pair<timestamp_t, pitch_level_t> > expectedEvents {
+                { QUARTER_NOTE_DURATION* 3, noteBeforeSegnoPitch },
+                { QUARTER_NOTE_DURATION* 11, noteBeforeDSPitch },
+                { QUARTER_NOTE_DURATION* 12, noteBeforeSegnoPitch },
+                { QUARTER_NOTE_DURATION* 19, noteBeforeDSPitch },
+            };
+
+            for (const auto& [timestamp, pitch] : expectedEvents) {
+                ASSERT_TRUE(result.find(timestamp) != result.end()) << "timestamp " << timestamp;
+
+                const mpe::PlaybackEventList& events = result.at(timestamp);
+                ASSERT_EQ(events.size(), 1) << "timestamp " << timestamp;
+                ASSERT_TRUE(std::holds_alternative<mpe::NoteEvent>(events.front()));
+
+                const mpe::NoteEvent& noteEvent = std::get<mpe::NoteEvent>(events.front());
+                EXPECT_EQ(noteEvent.pitchCtx().nominalPitchLevel, pitch) << "timestamp " << timestamp;
+            }
+
+            // Note 3 is not held into note 2 after the D.S.
+            EXPECT_EQ(std::get<mpe::NoteEvent>(result.at(QUARTER_NOTE_DURATION * 11).front()).arrangementCtx().actualDuration,
+                      QUARTER_NOTE_DURATION);
+        };
+
+        // [WHEN] Raise the note a semitone
+        changePitch(true);
+
+        // [THEN] The tie across the D.S. is broken
+        expectBrokenTie(testCase.noteBeforeSegnoPitch, testCase.noteBeforeDSPitch);
+
+        // [WHEN] Lower it back
+        changePitch(false);
+
+        // [THEN] The tie across the D.S. stays broken
+        expectBrokenTie(d5, d5);
+
+        delete score;
+    }
 }
 
 /**
