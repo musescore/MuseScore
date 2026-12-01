@@ -425,8 +425,9 @@ private:
     bool canAddTextToItem(TextStyleType type, const EngravingItem* item) const;
 
     void addTextToTopFrame(TextStyleType type);
-    void addTextToItem(TextStyleType type, EngravingItem* item);
-    void doAddText(TextStyleType type, EngravingItem* item = nullptr, const InstrumentTemplate* instrument = nullptr);
+    void addTextToItem(TextStyleType type, EngravingItem* item, std::optional<PlacementV> placement = std::nullopt);
+    void doAddText(TextStyleType type, EngravingItem* item = nullptr, const InstrumentTemplate* instrument = nullptr,
+                   std::optional<PlacementV> placement = std::nullopt);
     void addInstrumentChangeToItem(EngravingItem* item);
 
     void startEditText(mu::engraving::TextBase* text);
