@@ -48,8 +48,6 @@
 #include "notation/inotationundostack.h"
 #include "notation/inotationinteraction.h"
 
-#include "project/inotationproject.h"
-
 #include "../notationcommands.h"
 #include "playback/playbackcommands.h"
 
@@ -3592,14 +3590,15 @@ bool NotationActionController::isNotEditingElement() const
 
 void NotationActionController::checkForScoreCorruptions()
 {
-    project::INotationProjectPtr project = projectSession()->project();
-    if (!project) {
+    IMasterNotationPtr masterNotation = currentMasterNotation();
+    if (!masterNotation) {
         return;
     }
 
-    String fileName = io::filename(project->path()).toString();
+    mu::engraving::MasterScore* masterScore = masterNotation->masterScore();
+    String fileName = masterScore->fileInfo()->fileName().toString();
 
-    Ret ret = project->masterNotation()->masterScore()->sanityCheck();
+    Ret ret = masterScore->sanityCheck();
     if (ret) {
         std::string title = muse::mtrc("project", "File “%1” seems not corrupted").arg(fileName).toStdString();
         std::string body = muse::trc("project", "This file does not seem to contain errors.");
