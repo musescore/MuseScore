@@ -347,7 +347,8 @@ class MusicXmlParserNotations
 public:
     struct TupletDescInformation {
         MusicXmlTupletDesc tupletDescription;
-        engraving::Fraction tupletTimeMod;
+        engraving::Fraction tupletGlobalTimeMod;
+        engraving::Fraction tupletLocalTimeMod;
     };
     using MusicXmlTupletDescList = std::map<unsigned int, TupletDescInformation>;
 
@@ -386,6 +387,8 @@ private:
     void tied();
     void tuplet(const engraving::Fraction noteTimeMod, const unsigned int tupletNumber);
     void otherNotation();
+    unsigned int tupletTypeToNumber(muse::String tupletTypeString);
+
     muse::XmlStreamReader& m_e;
     MusicXmlParserPass2& m_pass2;
     engraving::Score* m_score = nullptr;                         // the score

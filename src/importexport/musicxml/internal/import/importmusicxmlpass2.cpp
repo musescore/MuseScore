@@ -1299,6 +1299,7 @@ static void handleTupletStop(Tuplet*& tuplet, const int normalNotes)
     if (!ticksCorrect) {
         LOGD("MusicXml::import: tuplet stop but uneven note ticks"); // TODO
     }
+
     tuplet = 0;
 }
 
@@ -1889,14 +1890,14 @@ static void resetTuplets(NestedTuplets& nesTuplets)
                     Rest* const extraRest = addRest(firstElement->score(), firstElement->measure(),
                                                     firstElement->tick() + actualDuration, firstElement->track(), 0,
                                                     TDuration { missingDuration* tuplet->ratio() }, missingDuration);
+
                     if (extraRest) {
                         extraRest->setTuplet(tuplet);
                         tuplet->add(extraRest);
                     }
-
-                    const int normalNotes = tuplet->ratio().denominator();
-                    handleTupletStop(tuplet, normalNotes);
                 }
+                const int normalNotes = tuplet->ratio().denominator();
+                handleTupletStop(tuplet, normalNotes);
             }
         }
     }
@@ -7132,6 +7133,7 @@ Note* MusicXmlParserPass2::note(const String& partId,
 
     MusicXmlNoteDuration mnd { m_divs, m_logger, &m_pass1 };
     MusicXmlNotePitch mnp { m_logger };
+
     unsigned int tupletsProcessed = 0;
 
     while (m_e.readNextStartElement()) {
@@ -7300,12 +7302,33 @@ Note* MusicXmlParserPass2::note(const String& partId,
                 currentTupletTimeMod = Fraction(1, 1) / nesTuplets[voice][currentDepth]->ratio();
             }
 
-            // Get information about what to do
+            // Get information about what should be done
             tupletAction[1]
                 = nestedTupletState.determineTupletAction(mnd.duration(), timeMod,
                                                           nestedTupletState.tupletTimeMod(nestedTupletState.currentTupletDepth()),
                                                           notations.tupletDescList()[tupletsProcessed].tupletDescription.type,
-                                                          mnd.normalType(), missingPrev, missingCurr);
+                                                          mnd.normalType(), true, missingPrev, missingCurr);
+
+            // If globalTimeMod isn't (1,1) and localTimeMod is (1,1) we should stop the previous Tuplet
+            {
+                Fraction localNewTupletTimeMod = notations.tupletDescList()[1].tupletGlobalTimeMod;
+                Tuplet* parentTuplet = nullptr;
+
+                const int tupletDepth = tupletNestedStates[voice].currentTupletDepth();
+                if (tupletDepth >= 1) {
+                    for (int tupletDepthNumber = tupletDepth; tupletDepthNumber > 0; --tupletDepthNumber) {
+                        parentTuplet = nesTuplets[voice][tupletDepthNumber];
+                        if (parentTuplet) {
+                            localNewTupletTimeMod *= parentTuplet->ratio();
+                        }
+                    }
+                }
+
+                // We ask to stop previous tuplet
+                if (localNewTupletTimeMod == Fraction(1, 1)) {
+                    tupletAction[1] |= MusicXmlTupletFlag::STOP_PREVIOUS;
+                }
+            }
 
             // If no tupletsProcessed and there are start or stop... we consider that this is an only tuplet (implicit)
             if ((tupletAction[1] & MusicXmlTupletFlag::START_NEW) || (tupletAction[1] & MusicXmlTupletFlag::STOP_CURRENT)
@@ -7333,26 +7356,57 @@ Note* MusicXmlParserPass2::note(const String& partId,
                 }
             }
         } else {
+            // For every tuplet in tthe note
             for (unsigned int tupletInNote = 1; tupletInNote <= tupletsProcessed; ++tupletInNote) {
                 Fraction currentTupletTimeMod;
+
                 // IF START current duration
                 if (notations.tupletDescList()[tupletInNote].tupletDescription.type == MusicXmlStartStop::START) {
-                    // We take the value from the Tuplet
-                    currentTupletTimeMod = notations.tupletDescList()[tupletInNote].tupletTimeMod;
+                    // If we have information about "local" tuplet we use it
+                    if (notations.tupletDescList()[tupletInNote].tupletLocalTimeMod != Fraction(0, 1)) {
+                        currentTupletTimeMod = notations.tupletDescList()[tupletInNote].tupletLocalTimeMod;
+                    } else {
+                        currentTupletTimeMod = notations.tupletDescList()[tupletInNote].tupletGlobalTimeMod;
+
+                        // We get localTimeMod of the Tuplet yet to be created if possible
+                        Tuplet* parentTuplet = nullptr;
+                        const int tupletDepth = tupletNestedStates[voice].currentTupletDepth();
+
+                        if (tupletDepth >= 1) {
+                            for (int tupletDepthNumber = tupletDepth; tupletDepthNumber > 0; --tupletDepthNumber) {
+                                parentTuplet = nesTuplets[voice][tupletDepthNumber];
+                                if (parentTuplet) {
+                                    currentTupletTimeMod *= parentTuplet->ratio();
+                                }
+                            }
+                        }
+                    }
                 }
                 // starts and stops can be implicitly together in the same note.
-                // As it's not a start we could get the currentTupletTimeMod from the previous tuplet
+                // As it's not a start we could get the currentTupletTimeMod from the previous note in the tuplet
                 else {
                     currentTupletTimeMod = nestedTupletState.tupletTimeMod(nestedTupletState.currentTupletDepth());
+                }
+
+                // Determine if we should add current tuplet size to parent tuplet
+                bool addTupletSizeToParent;
+                if (notations.tupletDescList()[tupletInNote].tupletDescription.type == MusicXmlStartStop::START) {
+                    addTupletSizeToParent = (tupletInNote == 1 ? true : false);
+                } else if (notations.tupletDescList()[tupletInNote].tupletDescription.type == MusicXmlStartStop::STOP) {
+                    addTupletSizeToParent = (tupletInNote == tupletsProcessed ? true : false);
+                } else {
+                    addTupletSizeToParent = true;
                 }
 
                 tupletAction[tupletInNote] = nestedTupletState.determineTupletAction(mnd.duration(), timeMod, currentTupletTimeMod,
                                                                                      notations.tupletDescList()[tupletInNote].
                                                                                      tupletDescription.type,
-                                                                                     mnd.normalType(), missingPrev, missingCurr);
+                                                                                     mnd.normalType(), addTupletSizeToParent, missingPrev,
+                                                                                     missingCurr);
 
                 if (tupletAction[tupletInNote] & MusicXmlTupletFlag::STOP_PREVIOUS) {
-                    Tuplet* tuplet = nesTuplets[voice][nestedTupletState.formerTupletDepth()];
+                    // The nested tuplet depth has already been decreased, therefore the previous tuplet
+                    Tuplet* tuplet = nesTuplets[voice][nestedTupletState.currentTupletDepth()];
                     if (tuplet) {
                         // tuplet start while already in tuplet
                         if (missingPrev.isValid() && missingPrev > Fraction(0, 1)) {
@@ -7619,7 +7673,25 @@ Note* MusicXmlParserPass2::note(const String& partId,
                     Tuplet*& tuplet = nesTuplets[voice][tupletDepth];
 
                     if (tupletStart) {
-                        currentTupletTimeMod = notations.tupletDescList()[tupletInNote].tupletTimeMod;
+                        // If we have information about "local" tuplet we use it
+                        if (notations.tupletDescList()[tupletInNote].tupletLocalTimeMod != Fraction(0, 1)) {
+                            currentTupletTimeMod = notations.tupletDescList()[tupletInNote].tupletLocalTimeMod;
+                        } else {
+                            currentTupletTimeMod = notations.tupletDescList()[tupletInNote].tupletGlobalTimeMod;
+
+                            // We get localTimeMod of the Tuplet yet to be created if possible with parent tuplets information
+                            Tuplet* parentTuplet = nullptr;
+                            if (tupletDepth >= 1) {
+                                for (int tupletDepthNumber = (tupletNestedStates[voice].currentTupletDepth() - 1); tupletDepthNumber > 0;
+                                     --tupletDepthNumber) {
+                                    parentTuplet = nesTuplets[voice][tupletDepthNumber];
+                                    if (parentTuplet) {
+                                        currentTupletTimeMod *= parentTuplet->ratio();
+                                    }
+                                }
+                            }
+                        }
+
                         // Initialize just in case this tupletDepth is being reused
                         tuplet = nullptr;
                         // Check if this is an implicit tuplet which has a zero value
@@ -9611,6 +9683,7 @@ MusicXmlParserNotations::MusicXmlParserNotations(XmlStreamReader& e, Score* scor
     // Initializacion
     MusicXmlTupletDesc tupletDesc;
     m_tupletDescList[1] = { tupletDesc, Fraction(0, 1) };
+    // nothing
 }
 
 //---------------------------------------------------------
@@ -9833,46 +9906,66 @@ void MusicXmlParserNotations::fermata()
 /**
  Parse the /score-partwise/part/measure/note/notations/tuplet node.
  */
-
 void MusicXmlParserNotations::tuplet(const Fraction noteTimeMod, const unsigned int tupletNumber)
 {
-    const String tupletType       = m_e.attribute("type");
-    const String tupletPlacement  = m_e.attribute("placement");
-    const String tupletBracket    = m_e.attribute("bracket");
+    const String tupletType = m_e.attribute("type");
+    const String tupletPlacement = m_e.attribute("placement");
+    const String tupletBracket = m_e.attribute("bracket");
     const String tupletShowNumber = m_e.attribute("show-number");
-
-    // ignore possible children (currently not supported)
-    m_e.skipCurrentElement();
 
     if (tupletType == u"start") {
         m_tupletDescList[tupletNumber].tupletDescription.type = MusicXmlStartStop::START;
 
         int tupletActualNumber = 0;
         int tupletNormalNumber = 0;
+        // Default values
+        muse::String tupletNormalType;
+        muse::String tupletActualType;
 
         while (m_e.readNextStartElement()) {
-            if (m_e.name() == "tuplet-actual") {
+            const AsciiStringView tagTuplet(m_e.name());
+
+            if (tagTuplet == "tuplet-actual") {
                 while (m_e.readNextStartElement()) {
-                    if (m_e.name() == "tuplet-number") {
+                    const AsciiStringView tagTupletActual(m_e.name());
+
+                    if (tagTupletActual == "tuplet-number") {
                         tupletActualNumber = m_e.readInt();
+                    } else if (tagTupletActual == "tuplet-type") {
+                        tupletActualType = m_e.readText();
+                    } else {
+                        m_e.skipCurrentElement();
                     }
                 }
-            } else if (m_e.name() == "tuplet-normal") {
+            } else if (tagTuplet == "tuplet-normal") {
                 while (m_e.readNextStartElement()) {
-                    if (m_e.name() == "tuplet-number") {
+                    const AsciiStringView tagTupletNormal(m_e.name());
+                    if (tagTupletNormal == "tuplet-number") {
                         tupletNormalNumber = m_e.readInt();
+                    } else if (tagTupletNormal == "tuplet-type") {
+                        tupletNormalType = m_e.readText();
+                    } else {
+                        m_e.skipCurrentElement();
                     }
                 }
+            } else {
+                // ignore possible children
+                skipLogCurrElem();
             }
-            // ignore possible children
-            m_e.skipCurrentElement();
         }
 
+        // If there is available information
         if ((tupletActualNumber > 0) && (tupletNormalNumber > 0)) {
-            m_tupletDescList[tupletNumber].tupletTimeMod = Fraction(tupletNormalNumber, tupletActualNumber);
+            unsigned int tupletNormalTypeValue = (tupletNormalType.empty() ? 1 : tupletTypeToNumber(tupletNormalType));
+            unsigned int tupletActualTypeValue = (tupletActualType.empty() ? 1 : tupletTypeToNumber(tupletActualType));
+            m_tupletDescList[tupletNumber].tupletLocalTimeMod = Fraction(tupletNormalNumber * tupletNormalTypeValue,
+                                                                         tupletActualNumber * tupletActualTypeValue);
+            m_tupletDescList[tupletNumber].tupletLocalTimeMod.reduce();
         } else {
-            m_tupletDescList[tupletNumber].tupletTimeMod = noteTimeMod;
+            m_tupletDescList[tupletNumber].tupletLocalTimeMod = Fraction(0, 1);
         }
+
+        m_tupletDescList[tupletNumber].tupletGlobalTimeMod = noteTimeMod;
     } else if (tupletType == u"stop") {
         m_tupletDescList[tupletNumber].tupletDescription.type = MusicXmlStartStop::STOP;
         // ignore possible children (currently not supported)
@@ -9927,6 +10020,44 @@ void MusicXmlParserNotations::otherNotation()
         m_notations.push_back(notation);
         m_e.skipCurrentElement();
     }
+}
+
+//---------------------------------------------------------
+//   tupletTypeToNumber
+//---------------------------------------------------------
+unsigned int MusicXmlParserNotations::tupletTypeToNumber(muse::String tupletTypeString)
+{
+    unsigned int result = 0;
+    if (tupletTypeString == "1024th") {
+        result = 1;
+    } else if (tupletTypeString == "512th") {
+        result = 2;
+    } else if (tupletTypeString == "256th") {
+        result = 4;
+    } else if (tupletTypeString == "128th") {
+        result = 8;
+    } else if (tupletTypeString == "64th") {
+        result = 16;
+    } else if (tupletTypeString == "32nd") {
+        result = 32;
+    } else if (tupletTypeString == "16th") {
+        result = 64;
+    } else if (tupletTypeString == "eighth") {
+        result = 128;
+    } else if (tupletTypeString == "quarter") {
+        result = 256;
+    } else if (tupletTypeString == "half") {
+        result = 512;
+    } else if (tupletTypeString == "whole") {
+        result = 1024;
+    } else if (tupletTypeString == "breve") {
+        result = 2048;
+    } else if (tupletTypeString == "longa") {
+        result = 4056;
+    } else {
+        result = 0;
+    }
+    return result;
 }
 
 //---------------------------------------------------------

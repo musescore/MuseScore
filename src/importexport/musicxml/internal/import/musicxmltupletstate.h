@@ -45,9 +45,8 @@ class MusicXmlTupletState
 public:
     MusicXmlTupletFlags determineTupletAction(const engraving::Fraction noteDuration, const engraving::Fraction timeMod,
                                               const MusicXmlStartStop tupletStartStop, const engraving::TDuration normalType,
-                                              const bool falseTuplet, engraving::Fraction& missingPreviousDuration,
-                                              engraving::Fraction& missingCurrentDuration, bool& isImplicit);
-    engraving::Fraction currentTupletDuration();
+                                              engraving::Fraction& missingPreviousDuration, engraving::Fraction& missingCurrentDuration,
+                                              bool& isImplicit);
     static void determineTupletFractionAndFullDuration(const engraving::Fraction duration, engraving::Fraction& fraction,
                                                        engraving::Fraction& fullDuration);
     static engraving::Fraction missingTupletDuration(const engraving::Fraction duration);
@@ -72,14 +71,13 @@ class MusicXmlNestedTupletState
 public:
     MusicXmlTupletFlags determineTupletAction(const engraving::Fraction noteDuration, const engraving::Fraction globalTimeMod,
                                               const engraving::Fraction localTimeMod, const MusicXmlStartStop tupletStartStop,
-                                              const engraving::TDuration normalType, engraving::Fraction& missingPreviousDuration,
-                                              engraving::Fraction& missingCurrentDuration);
+                                              const engraving::TDuration normalType, const bool addTupletSizeToParent,
+                                              engraving::Fraction& missingPreviousDuration, engraving::Fraction& missingCurrentDuration);
     engraving::Fraction tupletTimeMod(const unsigned int tupletDepth);
     unsigned int currentTupletDepth();
     unsigned int formerTupletDepth();
 
 private:
-    bool isTupletFull(unsigned int depth);
     engraving::Fraction workingTimeMode(const engraving::Fraction noteTimeMod, const engraving::Fraction currentTupletTimeMod);
     unsigned int m_tupletNestingDepth = 0;
     unsigned int m_tupletFormerNestingDepth = 0;
