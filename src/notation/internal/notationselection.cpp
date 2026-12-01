@@ -558,23 +558,23 @@ void NotationSelection::moveSelection(MoveDirection d, MoveSelectionType type)
 
     auto typeToString = [](MoveSelectionType type) {
         switch (type) {
-        case MoveSelectionType::Undefined: return QString();
-        case MoveSelectionType::EngravingItem:   return QString();
-        case MoveSelectionType::Chord:     return QString("chord");
-        case MoveSelectionType::Measure:   return QString("measure");
-        case MoveSelectionType::Track:     return QString("track");
-        case MoveSelectionType::Frame:     return QString("frame");
-        case MoveSelectionType::System:    return QString("system");
-        case MoveSelectionType::String:   return QString();
+        case MoveSelectionType::Undefined: return String();
+        case MoveSelectionType::EngravingItem:   return String();
+        case MoveSelectionType::Chord:     return String(u"chord");
+        case MoveSelectionType::Measure:   return String(u"measure");
+        case MoveSelectionType::Track:     return String(u"track");
+        case MoveSelectionType::Frame:     return String(u"frame");
+        case MoveSelectionType::System:    return String(u"system");
+        case MoveSelectionType::String:   return String();
         }
-        return QString();
+        return String();
     };
 
-    QString cmd;
+    String cmd;
     if (MoveDirection::Left == d) {
-        cmd = "prev-";
+        cmd = u"prev-";
     } else if (MoveDirection::Right == d) {
-        cmd = "next-";
+        cmd = u"next-";
     }
 
     cmd += typeToString(type);

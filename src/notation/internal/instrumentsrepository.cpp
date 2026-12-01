@@ -39,7 +39,7 @@ using namespace mu::notation;
 static InstrumentGroup* createAndAddOtherGroup()
 {
     InstrumentGroup* otherGroup = new InstrumentGroup();
-    otherGroup->id = "other_group";
+    otherGroup->id = u"other_group";
     otherGroup->name = mtrc("instruments", "Other");
     mu::engraving::instrumentGroups.push_back(otherGroup);
 

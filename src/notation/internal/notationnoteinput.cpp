@@ -227,7 +227,7 @@ EngravingItem* NotationNoteInput::resolveNoteInputStartPosition() const
         }
 
         if (page) {
-            qreal tlY = 0.0;
+            double tlY = 0.0;
             Fraction tlTick = Fraction(0, 1);
             RectF pageRect  = page->ldata()->bbox().translated(page->x(), page->y());
             RectF intersect = viewRect & pageRect;
@@ -280,7 +280,7 @@ EngravingItem* NotationNoteInput::resolveNoteInputStartPosition() const
                     // compare staff Y position rather than note Y position
                     // to be sure we do not reject earliest note
                     // just because it is lower in pitch than subsequent notes
-                    qreal crY = 0.0;
+                    double crY = 0.0;
                     if (cr->measure() && cr->measure()->system()) {
                         crY = cr->measure()->system()->staffYpage(cr->staffIdx());
                     } else {

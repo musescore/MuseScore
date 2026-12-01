@@ -753,7 +753,7 @@ muse::io::path_t NotationConfiguration::defaultStyleFilePath() const
 
 void NotationConfiguration::setDefaultStyleFilePath(const muse::io::path_t& path)
 {
-    engravingConfiguration()->setDefaultStyleFilePath(path.toQString());
+    engravingConfiguration()->setDefaultStyleFilePath(path);
 }
 
 async::Channel<muse::io::path_t> NotationConfiguration::defaultStyleFilePathChanged() const
@@ -768,7 +768,7 @@ muse::io::path_t NotationConfiguration::partStyleFilePath() const
 
 void NotationConfiguration::setPartStyleFilePath(const muse::io::path_t& path)
 {
-    engravingConfiguration()->setPartStyleFilePath(path.toQString());
+    engravingConfiguration()->setPartStyleFilePath(path);
 }
 
 async::Channel<muse::io::path_t> NotationConfiguration::partStyleFilePathChanged() const

@@ -92,7 +92,7 @@ void NotationPlaybackStub::triggerCountIn(muse::midi::tick_t, muse::secs_t&)
 {
 }
 
-void NotationPlaybackStub::triggerControllers(const muse::mpe::ControllerChangeEventList&, notation::staff_idx_t, int)
+void NotationPlaybackStub::triggerControllers(const muse::mpe::ControllerChangeEventList&, engraving::staff_idx_t, int)
 {
 }
 
@@ -157,6 +157,11 @@ void NotationPlaybackStub::setLoopBoundariesEnabled(bool)
 bool NotationPlaybackStub::isLoopEnabled() const
 {
     return false;
+}
+
+muse::async::Channel<bool> NotationPlaybackStub::loopEnabledChanged() const
+{
+    return {};
 }
 
 const LoopBoundaries& NotationPlaybackStub::loopBoundaries() const

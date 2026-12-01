@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <unordered_map>
+
 #include "modularity/ioc.h"
 #include "importexport/imagesexport/iimagesexportconfiguration.h"
 #include "project/inotationwriter.h"
@@ -55,8 +57,8 @@ public:
     muse::Ret writeListSync(const INotationPtrList& notations, muse::io::IODevice& device, const Options& options = Options()) override;
 
 private:
-    qreal pngDpiResolution() const;
-    QHash<void*, int> elementIds(const mu::engraving::Score* score) const;
+    double pngDpiResolution() const;
+    std::unordered_map<void*, int> elementIds(const mu::engraving::Score* score) const;
 
     void writeElementsPositions(muse::XmlStreamWriter& writer, const mu::engraving::Score* score) const;
     void writeSegmentsPositions(muse::XmlStreamWriter& writer, const mu::engraving::Score* score) const;

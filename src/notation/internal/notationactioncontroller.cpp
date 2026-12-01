@@ -22,6 +22,7 @@
 
 #include "notationactioncontroller.h"
 
+#include "global/containers.h"
 #include "global/io/file.h"
 #include "global/translation.h"
 #include "global/types/ret.h"
@@ -2925,13 +2926,13 @@ muse::Ret NotationActionController::loadStyle()
             return;
         }
 
-        File f(path.toQString());
+        File f(path);
         if (!f.open(IODevice::ReadOnly) || !mu::engraving::MStyle::isValid(&f)) {
             interactive()->error(muse::trc("notation", "The style file could not be loaded."),
                                  f.errorString());
             return;
         }
-        if (!notationStyle()->loadStyle(path.toQString(), false)) {
+        if (!notationStyle()->loadStyle(path, false)) {
             auto promise = interactive()->warning(
                 muse::trc("notation",
                           "Since this style file is from a different version of MuseScore Studio, your score is not guaranteed to display correctly."),
@@ -2940,7 +2941,7 @@ muse::Ret NotationActionController::loadStyle()
 
             promise.onResolve(this, [this, path](const IInteractive::Result& res) {
                 if (res.isButton(IInteractive::Button::Ok)) {
-                    notationStyle()->loadStyle(path.toQString(), true);
+                    notationStyle()->loadStyle(path, true);
                 }
             });
         }
@@ -3012,7 +3013,7 @@ bool NotationActionController::resolveTextNavigationAvailable(TextNavigationType
         return false;
     }
 
-    static const QList<mu::engraving::ElementType> allowedElementsForTextNavigation {
+    static const std::vector<mu::engraving::ElementType> allowedElementsForTextNavigation {
         mu::engraving::ElementType::LYRICS,
         mu::engraving::ElementType::HARMONY,
         mu::engraving::ElementType::FIGURED_BASS,
@@ -3020,11 +3021,11 @@ bool NotationActionController::resolveTextNavigationAvailable(TextNavigationType
         mu::engraving::ElementType::FINGERING
     };
 
-    static const QList<mu::engraving::ElementType> allowedElementsForBeatsNavigation {
+    static const std::vector<mu::engraving::ElementType> allowedElementsForBeatsNavigation {
         mu::engraving::ElementType::HARMONY
     };
 
-    static const QList<mu::engraving::ElementType> allowedElementsForFractionNavigation {
+    static const std::vector<mu::engraving::ElementType> allowedElementsForFractionNavigation {
         mu::engraving::ElementType::HARMONY,
         mu::engraving::ElementType::FIGURED_BASS
     };
@@ -3034,11 +3035,11 @@ bool NotationActionController::resolveTextNavigationAvailable(TextNavigationType
 
     switch (type) {
     case TextNavigationType::NearNoteOrRest:
-        return allowedElementsForTextNavigation.contains(elementType);
+        return muse::contains(allowedElementsForTextNavigation, elementType);
     case TextNavigationType::NearBeat:
-        return allowedElementsForBeatsNavigation.contains(elementType);
+        return muse::contains(allowedElementsForBeatsNavigation, elementType);
     case TextNavigationType::Fraction:
-        return allowedElementsForFractionNavigation.contains(elementType);
+        return muse::contains(allowedElementsForFractionNavigation, elementType);
     }
 
     return false;

@@ -323,10 +323,10 @@ void MasterNotation::applyOptions(mu::engraving::MasterScore* score, const Score
     createMeasures(score, scoreOptions);
 
     {
-        const QString title = score->metaTag(u"workTitle");
-        const QString subtitle = score->metaTag(u"subtitle");
-        const QString composer = score->metaTag(u"composer");
-        const QString lyricist = score->metaTag(u"lyricist");
+        const String title = score->metaTag(u"workTitle");
+        const String subtitle = score->metaTag(u"subtitle");
+        const String composer = score->metaTag(u"composer");
+        const String lyricist = score->metaTag(u"lyricist");
 
         if (!title.isEmpty() || !subtitle.isEmpty() || !composer.isEmpty() || !lyricist.isEmpty()) {
             mu::engraving::MeasureBase* measure = score->measures()->first();
@@ -342,7 +342,7 @@ void MasterNotation::applyOptions(mu::engraving::MasterScore* score, const Score
                 nvb = nullptr;
             }
 
-            auto setText = [score](mu::engraving::TextStyleType textItemId, const QString& text) {
+            auto setText = [score](mu::engraving::TextStyleType textItemId, const String& text) {
                 mu::engraving::TextBase* textItem = score->getText(textItemId);
 
                 if (!textItem) {
@@ -384,42 +384,42 @@ void MasterNotation::applyOptions(mu::engraving::MasterScore* score, const Score
         const bool withDot = scoreOptions.tempo.withDot;
         switch (scoreOptions.tempo.duration) {
         case DurationType::V_WHOLE:
-            text = "<sym>metNoteWhole</sym> = %1";
+            text = u"<sym>metNoteWhole</sym> = %1";
             qpm *= 4.0;
             break;
         case DurationType::V_HALF:
             if (withDot) {
-                text = "<sym>metNoteHalfUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
+                text = u"<sym>metNoteHalfUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
                 qpm *= 3.0;
             } else {
-                text = "<sym>metNoteHalfUp</sym> = %1";
+                text = u"<sym>metNoteHalfUp</sym> = %1";
                 qpm *= 2.0;
             }
             break;
         case DurationType::V_QUARTER:
             if (withDot) {
-                text = "<sym>metNoteQuarterUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
+                text = u"<sym>metNoteQuarterUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
                 qpm *= 1.5;
             } else {
-                text = "<sym>metNoteQuarterUp</sym> = %1";
+                text = u"<sym>metNoteQuarterUp</sym> = %1";
                 //qpm *= 1.0;
             }
             break;
         case DurationType::V_EIGHTH:
             if (withDot) {
-                text = "<sym>metNote8thUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
+                text = u"<sym>metNote8thUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
                 qpm *= 0.75;
             } else {
-                text = "<sym>metNote8thUp</sym> = %1";
+                text = u"<sym>metNote8thUp</sym> = %1";
                 qpm *= 0.5;
             }
             break;
         case DurationType::V_16TH:
             if (withDot) {
-                text = "<sym>metNote16thUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
+                text = u"<sym>metNote16thUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
                 qpm *= 0.375;
             } else {
-                text = "<sym>metNote16thUp</sym> = %1";
+                text = u"<sym>metNote16thUp</sym> = %1";
                 qpm *= 0.25;
             }
             break;

@@ -26,6 +26,7 @@
 
 #include <memory>
 #include <limits>
+#include <unordered_set>
 
 #include "defer.h"
 #include "ptrutils.h"
@@ -504,7 +505,7 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
     }
 
     Fraction tick = segment->tick();
-    qreal mag = staff->staffMag(tick);
+    double mag = staff->staffMag(tick);
 
     const mu::engraving::Instrument* instr = staff->part()->instrument(tick);
 
@@ -577,7 +578,7 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
     // if upscaled, note appears by default a distance away from the segment start,
     // as described in ChordLayout::centreChords
     if (mag > 1.0) {
-        qreal xOffset = (mag - 1.0) * 0.5 * shadowNote.symWidth(symNotehead);
+        double xOffset = (mag - 1.0) * 0.5 * shadowNote.symWidth(symNotehead);
         if (shadowNote.computeUp()) {
             position.pos.rx() += xOffset;
         } else {
@@ -587,8 +588,8 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
 
     // in any empty measure, pos will be right next to barline
     // so pad this by barNoteDistance
-    qreal relX = position.pos.x() - position.segment->measure()->canvasPos().x();
-    position.pos.rx() -= qMin(relX - score()->style().styleAbsolute(mu::engraving::Sid::barNoteDistance), 0.0);
+    double relX = position.pos.x() - position.segment->measure()->canvasPos().x();
+    position.pos.rx() -= std::min(relX - score()->style().styleAbsolute(mu::engraving::Sid::barNoteDistance), 0.0);
 
     score()->renderer()->layoutItem(&shadowNote);
 
@@ -1044,8 +1045,8 @@ bool NotationInteraction::isDragStarted() const
 
 void NotationInteraction::DragData::reset()
 {
-    beginMove = QPointF();
-    elementOffset = QPointF();
+    beginMove = PointF();
+    elementOffset = PointF();
     ed = mu::engraving::EditData(ed.view());
     dragGroups.clear();
 }
@@ -1332,7 +1333,7 @@ bool NotationInteraction::startDropSingle(const ByteArray& edata)
     edd.ed = mu::engraving::EditData(&m_scoreCallbacks);
 
     mu::engraving::XmlReader e(edata);
-    edd.ed.dragOffset = QPointF();
+    edd.ed.dragOffset = PointF();
     Fraction duration;      // dummy
     ElementType type = EngravingItem::readType(e, &edd.ed.dragOffset, &duration);
 
@@ -1417,7 +1418,7 @@ bool NotationInteraction::startDropImage(const muse::io::path_t& path)
     edd.ed = mu::engraving::EditData(&m_scoreCallbacks);
 
     edd.ed.dropElement = image;
-    edd.ed.dragOffset = QPointF();
+    edd.ed.dragOffset = PointF();
     edd.ed.dropElement->setOwnershipParent(nullptr);
 
     engravingRenderer()->layoutItem(edd.ed.dropElement);
@@ -3227,7 +3228,7 @@ bool NotationInteraction::prepareDropTimeAnchorElement(const PointF& pos)
 
     if (measure && seg->element(track)) {
         mu::engraving::System* s = measure->system();
-        qreal y = s->staff(staffIdx)->y() + s->pos().y() + s->page()->pos().y();
+        double y = s->staff(staffIdx)->y() + s->pos().y() + s->page()->pos().y();
         PointF anchor(seg->canvasBoundingRect().x(), y);
         setAnchorLines({ LineF(pos, anchor) });
         setDropRects(dropHighlightRects(edd.ed.dropElement, seg->element(track), edd.ed.modifiers));
@@ -3376,7 +3377,7 @@ double NotationInteraction::gridRaster(const EngravingItem* item, muse::Orientat
 
 double NotationInteraction::currentScaling(Painter* painter) const
 {
-    qreal guiScaling = contextConfiguration()->guiScaling();
+    double guiScaling = contextConfiguration()->guiScaling();
     return painter->worldTransform().m11() / guiScaling;
 }
 
@@ -3524,7 +3525,7 @@ void NotationInteraction::drawAnchorLines(Painter* painter)
         painter->setPen(pen);
         painter->drawLine(anchor);
 
-        qreal d = 4.0 / currentScaling(painter);
+        double d = 4.0 / currentScaling(painter);
         RectF rect(-d, -d, 2 * d, 2 * d);
 
         painter->setBrush(Brush(dropAnchorColor));
@@ -3604,9 +3605,9 @@ void NotationInteraction::drawGripPoints(muse::draw::Painter* painter, const eng
     m_editData.grips = gripsCount;
     m_editData.grip.resize(m_editData.grips);
 
-    constexpr qreal DEFAULT_GRIP_SIZE = 8;
-    qreal scaling = currentScaling(painter);
-    qreal gripSize = DEFAULT_GRIP_SIZE / scaling;
+    constexpr double DEFAULT_GRIP_SIZE = 8;
+    double scaling = currentScaling(painter);
+    double gripSize = DEFAULT_GRIP_SIZE / scaling;
     RectF newRect(-gripSize / 2, -gripSize / 2, gripSize, gripSize);
 
     const EngravingItem* page = editedElement->findAncestor(ElementType::PAGE);
@@ -3731,13 +3732,13 @@ void NotationInteraction::swapChordRest(MoveDirection direction)
     if (!cr) {
         return;
     }
-    QList<ChordRest*> crl;
+    std::vector<ChordRest*> crl;
     if (cr->links()) {
         for (auto* l : *cr->links()) {
-            crl.append(toChordRest(l));
+            crl.push_back(toChordRest(l));
         }
     } else {
-        crl.append(cr);
+        crl.push_back(cr);
     }
     startEdit(TranslatableString("undoableAction", "Move chord/rest"));
     for (ChordRest* cr1 : crl) {
@@ -4505,7 +4506,7 @@ static int findGrip(const std::vector<muse::RectF>& grips, const muse::PointF& c
     if (grips.empty()) {
         return -1;
     }
-    qreal align = grips[0].width() / 2;
+    double align = grips[0].width() / 2;
     for (size_t i = 0; i < grips.size(); ++i) {
         if (grips[i].adjusted(-align, -align, align, align).contains(canvasPos)) {
             return static_cast<int>(i);
@@ -4662,18 +4663,22 @@ bool NotationInteraction::isEditAllowed(const EditKeyInput& input)
         return false;
     }
 
-    static QSet<int> navigationKeys = {
+    static const std::unordered_set<int> navigationKeys = {
         Key_Left,
         Key_Right,
         Key_Up,
         Key_Down
     };
 
-    if (editData.element->hasGrips()) {
-        navigationKeys += { Key_Tab, Key_Backtab };
+    if (muse::contains(navigationKeys, input.key)) {
+        return true;
     }
 
-    return navigationKeys.contains(input.key);
+    if (editData.element->hasGrips()) {
+        return input.key == Key_Tab || input.key == Key_Backtab;
+    }
+
+    return false;
 }
 
 bool NotationInteraction::editElement(const EditKeyInput& input)
@@ -7943,7 +7948,7 @@ void NotationInteraction::showItem(const mu::engraving::EngravingItem* el, int s
     RectF sysRect = mRect;
 
     double _spatium    = score()->style().spatium();
-    const qreal border = _spatium * 3;
+    const double border = _spatium * 3;
     RectF showRect;
     const SysStaff* staff = staffIndex >= 0 ? sys->staff(staffIndex) : nullptr;
     if (!staff) {

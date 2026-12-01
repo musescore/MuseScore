@@ -28,6 +28,7 @@
 
 #include "inotationundostack.h"
 
+using namespace muse;
 using namespace mu::notation;
 
 ExcerptNotation::ExcerptNotation(MasterNotation* master, engraving::Excerpt* excerpt, const muse::modularity::ContextPtr& iocCtx)

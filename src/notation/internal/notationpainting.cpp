@@ -21,6 +21,7 @@
  */
 #include "notationpainting.h"
 
+#include <cassert>
 
 #include "engraving/dom/score.h"
 
@@ -209,7 +210,7 @@ void NotationPainting::paintView(Painter* painter, const ViewOptions& viewOpt)
 
 void NotationPainting::paintPdf(Painter* painter, const Options& opt)
 {
-    Q_ASSERT(opt.deviceDpi > 0);
+    assert(opt.deviceDpi > 0);
     Options myopt = opt;
     myopt.isSetViewport = true;
     myopt.isMultiPage = false;
@@ -219,7 +220,7 @@ void NotationPainting::paintPdf(Painter* painter, const Options& opt)
 
 void NotationPainting::paintPrint(Painter* painter, const Options& opt)
 {
-    Q_ASSERT(opt.deviceDpi > 0);
+    assert(opt.deviceDpi > 0);
     Options myopt = opt;
     myopt.isSetViewport = true;
     myopt.isMultiPage = false;
@@ -229,7 +230,7 @@ void NotationPainting::paintPrint(Painter* painter, const Options& opt)
 
 void NotationPainting::paintPng(Painter* painter, const Options& opt)
 {
-    Q_ASSERT(opt.deviceDpi > 0);
+    assert(opt.deviceDpi > 0);
     Options myopt = opt;
     myopt.isSetViewport = true;
     myopt.isMultiPage = false;
