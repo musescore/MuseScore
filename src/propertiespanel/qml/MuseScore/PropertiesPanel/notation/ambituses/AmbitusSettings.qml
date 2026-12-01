@@ -265,7 +265,7 @@ Column {
                 minValue: 0.1
                 decimals: 2
 
-                enabled: root.model && root.model.hasLine ? Boolean(root.model.hasLine.value) : true
+                enabled: !root.model || !root.model.hasLine || root.model.hasLine.isUndefined || Boolean(root.model.hasLine.value)
 
                 navigationPanel: root.navigationPanel
                 navigationRowStart: hasLineCheckBox.navigationRowEnd + 1
