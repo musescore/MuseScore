@@ -296,9 +296,7 @@ void NotationActionController::init()
     registerCommandWithParams(SCREEN_PUT_NOTE_COMMAND, &Controller::putNote);
     registerCommandWithParams(SCREEN_REMOVE_NOTE_COMMAND, &Controller::removeNote);
     registerCommandWithParams(SCREEN_EDIT_TEXT_COMMAND, &Controller::startEditSelectedText);
-    registerCommandWithParams(SCREEN_EDIT_ELEMENT_COMMAND, &Controller::startEditSelectedElement);
-
-    registerCommandWithParams(EDIT_ELEMENT_COMMAND, &Controller::startEditSelectedElement); // same as screen edit element command, no params
+    registerCommand<ScreenEditElementCommand>(&Controller::startEditSelectedElement);
 
     // others commands
     registerCommand<RegroupRhythmsCommand>(&Controller::regroupRhythms);
@@ -306,20 +304,16 @@ void NotationActionController::init()
     registerCommand<UnrollRepeatsCommand>(&Controller::unrollRepeats);
     registerCommand<RepeatSelectionCommand>(&Controller::repeatSelection);
     registerCommand<TransposeSemitoneCommand>(&Controller::transposeSemitone);
-    registerCommand(TOGGLE_MMREST_COMMAND, &Controller::toggleMmrest);
-    registerCommand(TOGGLE_HIDE_EMPTY_COMMAND, &Controller::toggleHideEmpty);
+    registerCommand<ToggleMmrestCommand>(&Controller::toggleMmrest);
+    registerCommand<ToggleHideEmptyStavesCommand>(&Controller::toggleHideEmptyStaves);
     registerCommand<MirrorNoteheadCommand>(&Controller::mirrorNotehead);
     registerCommand<SetVisibleCommand>(&Controller::setVisible);
-    registerCommand(TOGGLE_AUTOPLACE_COMMAND, &Interaction::toggleAutoplace, false);
-    registerCommand(AUTOPLACE_ENABLED_COMMAND, &Interaction::toggleAutoplace, true);
+    registerCommand<ToggleAutoplaceCommand>(&Controller::toggleAutoplace);
 
-    registerCommand(VOICE_ASSIGNMENT_ALL_IN_INSTR_COMMAND, &Interaction::changeSelectedElementsVoiceAssignment,
-                    VoiceAssignment::ALL_VOICE_IN_INSTRUMENT);
-    registerCommand(VOICE_ASSIGNMENT_ALL_IN_STAFF_COMMAND, &Interaction::changeSelectedElementsVoiceAssignment,
-                    VoiceAssignment::ALL_VOICE_IN_STAFF);
+    registerCommand<ChangeVoiceAssignmentCommand>(&Controller::changeVoiceAssignment);
 
-    registerCommand(TOGGLE_AUTOMATION_COMMAND, &Controller::toggleAutomation);
-    registerCommandWithParams(SELECT_AUTOMATION_TYPE_COMMAND, &Controller::selectAutomationType);
+    registerCommand<ToggleAutomationCommand>(&Controller::toggleAutomation);
+    registerCommand<SelectAutomationTypeCommand>(&Controller::selectAutomationType);
 
     // TAB
     registerCommand(SET_DURATION_WHOLE_TAB_COMMAND, [this]() { setDuration(DurationType::V_WHOLE); });
@@ -2323,7 +2317,7 @@ muse::Ret NotationActionController::showLocation()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::startEditSelectedElement(const muse::rcommand::Params& params)
+muse::Ret NotationActionController::startEditSelectedElement(const ScreenEditElementCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2363,9 +2357,7 @@ muse::Ret NotationActionController::startEditSelectedElement(const muse::rcomman
     }
 
     if (interaction->textEditingAllowed(element)) {
-        float posX = params.at("pos_x").toFloat();
-        float posY = params.at("pos_y").toFloat();
-        PointF cursorPos = PointF(posX, posY);
+        PointF cursorPos = PointF(command.posX, command.posY);
         interaction->startEditText(element, cursorPos);
     } else {
         interaction->startEditElement(element);
@@ -2539,24 +2531,49 @@ muse::Ret NotationActionController::unrollRepeats()
     return muse::make_ret(Ret::Code::NotImplemented);
 }
 
-void NotationActionController::toggleMmrest()
+muse::Ret NotationActionController::toggleMmrest()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
-        return;
+        return muse::make_ret(Ret::Code::InternalError);
     }
 
     interaction->execute(&mu::engraving::Score::cmdToggleMmrest, TranslatableString("undoableAction", "Toggle multimeasure rests"));
+    return muse::make_ok();
 }
 
-void NotationActionController::toggleHideEmpty()
+muse::Ret NotationActionController::toggleHideEmptyStaves()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
-        return;
+        return muse::make_ret(Ret::Code::InternalError);
     }
 
     interaction->execute(&mu::engraving::Score::cmdToggleHideEmpty, TranslatableString("undoableAction", "Toggle empty staves"));
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::toggleAutoplace(const ToggleAutoplaceCommand& command)
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    const bool all = command.scope == AutoplaceScope::All;
+    interaction->toggleAutoplace(all);
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::changeVoiceAssignment(const ChangeVoiceAssignmentCommand& command)
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    interaction->changeSelectedElementsVoiceAssignment(command.assignment);
+    return muse::make_ok();
 }
 
 muse::Ret NotationActionController::addFullMeasureRest()
@@ -3597,28 +3614,23 @@ void NotationActionController::checkForScoreCorruptions()
     }
 }
 
-void NotationActionController::toggleAutomation()
+muse::Ret NotationActionController::toggleAutomation()
 {
     TRACEFUNC;
 
     IMasterNotationPtr masterNotation = currentMasterNotation();
     if (!masterNotation) {
-        return;
+        return muse::make_ret(Ret::Code::InternalError);
     }
 
     const bool isEnabled = masterNotation->automation()->isAutomationModeEnabled();
     masterNotation->automation()->setAutomationModeEnabled(!isEnabled);
+    return muse::make_ok();
 }
 
-muse::Ret NotationActionController::selectAutomationType(const muse::rcommand::Params& params)
+muse::Ret NotationActionController::selectAutomationType(const SelectAutomationTypeCommand& command)
 {
-    const std::optional<AutomationLane> lane = automationLaneFromString(params.at("type").toString());
-    if (!lane) {
-        return muse::make_ret(Ret::Code::BadArgs);
-    }
-
-    configuration()->setCurrentAutomationLane(*lane);
-
+    configuration()->setCurrentAutomationLane(command.type);
     return muse::make_ok();
 }
 

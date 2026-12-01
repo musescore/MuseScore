@@ -27,6 +27,7 @@
 
 #include "rcommand/enumcontract.h"
 #include "notation/notationtypes.h"
+#include "notation/types/automationlane.h"
 #include "notation/types/noteinputtypes.h"
 
 namespace mu::notation {
@@ -314,6 +315,32 @@ struct LayoutBreakModeContract {
     } };
 };
 
+struct AutoplaceScopeContract {
+    static constexpr EnumTable<AutoplaceScope, 2> table { {
+        { "selection", AutoplaceScope::Selection, "selected elements" },
+        { "all", AutoplaceScope::All, "all" },
+    } };
+};
+
+struct VoiceAssignmentContract {
+    static constexpr EnumTable<VoiceAssignment, 3> table { {
+        { "all-in-instrument", VoiceAssignment::ALL_VOICE_IN_INSTRUMENT, "all voices on instrument" },
+        { "all-in-staff", VoiceAssignment::ALL_VOICE_IN_STAFF, "all voices on staff" },
+        { "current-voice-only", VoiceAssignment::CURRENT_VOICE_ONLY, "current voice only" },
+    } };
+};
+
+struct AutomationLaneContract {
+    static constexpr EnumTable<AutomationLane, 6> table { {
+        { "dynamics", AutomationLane::Dynamics, "dynamics" },
+        { "tempo", AutomationLane::Tempo, "tempo" },
+        { "volume", AutomationLane::Volume, "volume" },
+        { "pan", AutomationLane::Pan, "pan" },
+        { "master-volume", AutomationLane::MasterVolume, "master volume" },
+        { "master-pan", AutomationLane::MasterPan, "master pan" },
+    } };
+};
+
 struct OttavaTypeContract {
     static constexpr EnumTable<OttavaType, 6> table { {
         { "8va", OttavaType::OTTAVA_8VA, "8va alta" },
@@ -488,6 +515,9 @@ DECLARE_ENUM_CONTRACT(mu::notation::EnharmonicSpellingModeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::RespellPitchesModeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::AccidentalBracketsModeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::LayoutBreakModeContract);
+DECLARE_ENUM_CONTRACT(mu::notation::AutoplaceScopeContract);
+DECLARE_ENUM_CONTRACT(mu::notation::VoiceAssignmentContract);
+DECLARE_ENUM_CONTRACT(mu::notation::AutomationLaneContract);
 DECLARE_ENUM_CONTRACT(mu::notation::OttavaTypeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::HairpinTypeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::GuitarBendTypeContract);

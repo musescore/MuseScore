@@ -234,15 +234,17 @@ private:
     muse::Ret addGuitarBend(const AddGuitarBendCommand& command);
     muse::Ret addFretboardDiagram();
 
-    muse::Ret startEditSelectedElement(const muse::rcommand::Params& params);
+    muse::Ret startEditSelectedElement(const ScreenEditElementCommand& command);
     muse::Ret startEditSelectedText(const muse::rcommand::Params& params);
 
     muse::Ret changeStretch(const ChangeStretchCommand& command);
 
     muse::Ret unrollRepeats();
 
-    void toggleMmrest();
-    void toggleHideEmpty();
+    muse::Ret toggleMmrest();
+    muse::Ret toggleHideEmptyStaves();
+    muse::Ret toggleAutoplace(const ToggleAutoplaceCommand& command);
+    muse::Ret changeVoiceAssignment(const ChangeVoiceAssignmentCommand& command);
     muse::Ret addFullMeasureRest();
     muse::Ret splitMeasure();
     muse::Ret joinMeasures();
@@ -339,8 +341,8 @@ private:
 
     void checkForScoreCorruptions();
 
-    void toggleAutomation();
-    muse::Ret selectAutomationType(const muse::rcommand::Params& params);
+    muse::Ret toggleAutomation();
+    muse::Ret selectAutomationType(const SelectAutomationTypeCommand& command);
 
     // commands
     template<muse::rcommand::TypedCommand C>

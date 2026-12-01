@@ -442,20 +442,9 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<ToggleTenutoCommand>(),
     makeCommandInfo<ToggleStaccatoCommand>(),
 
-    CommandInfo{
-        VOICE_ASSIGNMENT_ALL_IN_INSTR_COMMAND,
-        TranslatableString("action", "All voices on instrument"),
-        TranslatableString("action", "Use all voices on instrument"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        VOICE_ASSIGNMENT_ALL_IN_STAFF_COMMAND,
-        TranslatableString("action", "All voices on staff"),
-        TranslatableString("action", "Use all voices on staff"),
-        InputSchema(),
-        Decoration()
-    },
+    makeCommandInfo<ChangeVoiceAssignmentCommand>(),
+    makeCommandInfo<VoiceAssignmentAllInInstrumentCommand>(),
+    makeCommandInfo<VoiceAssignmentAllInStaffCommand>(),
 
     makeCommandInfo<FlipCommand>(),
     makeCommandInfo<FlipHorizontallyCommand>(),
@@ -644,20 +633,8 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<TransposeSemitoneCommand>(),
     makeCommandInfo<TransposeSemitoneUpCommand>(),
     makeCommandInfo<TransposeSemitoneDownCommand>(),
-    CommandInfo{
-        TOGGLE_MMREST_COMMAND,
-        TranslatableString("action", "Toggle multimeasure rests"),
-        TranslatableString("action", "Toggle multimeasure rests"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        TOGGLE_HIDE_EMPTY_COMMAND,
-        TranslatableString("action", "Toggle empty staves"),
-        TranslatableString("action", "Show/hide empty staves"),
-        InputSchema(),
-        Decoration()
-    },
+    makeCommandInfo<ToggleMmrestCommand>(),
+    makeCommandInfo<ToggleHideEmptyStavesCommand>(),
     makeCommandInfo<MirrorNoteheadCommand>(),
 
     // clef commands
@@ -668,20 +645,9 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<SetVisibleCommand>(),
     makeCommandInfo<SetVisibleOnCommand>(),
     makeCommandInfo<SetVisibleOffCommand>(),
-    CommandInfo{
-        TOGGLE_AUTOPLACE_COMMAND,
-        TranslatableString("action", "Toggle automatic placement for selected elements"),
-        TranslatableString("action", "Toggle automatic placement for selected elements"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        AUTOPLACE_ENABLED_COMMAND,
-        TranslatableString("action", "Toggle automatic placement for entire score"),
-        TranslatableString("action", "Toggle automatic placement for entire score"),
-        InputSchema(),
-        Decoration()
-    },
+    makeCommandInfo<ToggleAutoplaceCommand>(),
+    makeCommandInfo<ToggleAutoplaceSelectionCommand>(),
+    makeCommandInfo<ToggleAutoplaceAllCommand>(),
     makeCommandInfo<AddFullMeasureRestCommand>(),
 
     // TAB commands
@@ -796,22 +762,8 @@ static const std::vector<CommandInfo> s_commandInfos = {
         Decoration()
     },
 
-    CommandInfo {
-        TOGGLE_AUTOMATION_COMMAND,
-        TranslatableString("action", "Automation"),
-        TranslatableString("action", "Toggle automation"),
-        InputSchema(),
-        Decoration(IconCode::Code::AUTOMATION, rcommand::Checkable::Yes)
-    },
-    CommandInfo {
-        SELECT_AUTOMATION_TYPE_COMMAND,
-        TranslatableString::untranslatable("Automation type"),
-        TranslatableString::untranslatable("Select automation type"),
-        InputSchema({
-            { "type", Arg(DataType::String, u"Automation type (dynamics, volume, pan)") },
-        }),
-        Decoration(rcommand::Checkable::Yes)
-    },
+    makeCommandInfo<ToggleAutomationCommand>(),
+    makeCommandInfo<SelectAutomationTypeCommand>(),
 
     // screen commands
 
@@ -847,24 +799,8 @@ static const std::vector<CommandInfo> s_commandInfos = {
         }),
         Decoration()
     },
-    CommandInfo{
-        EDIT_ELEMENT_COMMAND,
-        TranslatableString("action", "Edit element"),
-        TranslatableString("action", "Edit current element"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        SCREEN_EDIT_ELEMENT_COMMAND,
-        TranslatableString("action", "Edit element"),
-        TranslatableString("action", "Edit screen element"),
-        InputSchema({
-            { "pos_x", Arg(DataType::Float, u"X cursor position") },
-            { "pos_y", Arg(DataType::Float, u"Y cursor position") },
-        }),
-        Decoration(),
-        Availability::Internal  // only dispatch from view
-    },
+    makeCommandInfo<ScreenEditElementCommand>(),
+    makeCommandInfo<EditElementCommand>(),
 
     // view commands
     CommandInfo {

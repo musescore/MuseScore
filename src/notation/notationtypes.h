@@ -144,6 +144,11 @@ enum class LayoutBreakMode : unsigned char {
     Section,
 };
 
+enum class AutoplaceScope : unsigned char {
+    Selection,
+    All,
+};
+
 enum class DragMode : unsigned char
 {
     BothXY = 0,

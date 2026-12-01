@@ -2634,8 +2634,34 @@ struct ToggleStaccatoCommand {
 
 // voice commands
 
-inline static const muse::rcommand::Command VOICE_ASSIGNMENT_ALL_IN_INSTR_COMMAND("command://notation/voice-assignment-all-in-instrument");
-inline static const muse::rcommand::Command VOICE_ASSIGNMENT_ALL_IN_STAFF_COMMAND("command://notation/voice-assignment-all-in-staff");
+struct ChangeVoiceAssignmentCommand {
+    cprop_decl id = Command("command://notation/voice-assignment");
+    cprop_decl title = MnemonicString("action", "Change voice assignment");
+    cprop_decl description = TranslatableString("action", "Change which voices the selection applies to");
+    cprop_decl availabilities = Availability::API;
+
+    VoiceAssignment assignment = VoiceAssignment::ALL_VOICE_IN_INSTRUMENT;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "assignment", &ChangeVoiceAssignmentCommand::assignment, "Voice assignment" },
+    };
+};
+
+struct VoiceAssignmentAllInInstrumentCommand {
+    cprop_decl id = Command("command://notation/voice-assignment/all-in-instrument");
+    cprop_decl title = MnemonicString("action", "All voices on instrument");
+    cprop_decl description = TranslatableString("action", "Use all voices on instrument");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = ChangeVoiceAssignmentCommand(VoiceAssignment::ALL_VOICE_IN_INSTRUMENT);
+};
+
+struct VoiceAssignmentAllInStaffCommand {
+    cprop_decl id = Command("command://notation/voice-assignment/all-in-staff");
+    cprop_decl title = MnemonicString("action", "All voices on staff");
+    cprop_decl description = TranslatableString("action", "Use all voices on staff");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = ChangeVoiceAssignmentCommand(VoiceAssignment::ALL_VOICE_IN_STAFF);
+};
 
 // add commands
 
@@ -2872,8 +2898,6 @@ struct AddFullMeasureRestCommand {
     cprop_decl description = TranslatableString("action", "Insert full measure rest");
     cprop_decl availabilities = Availability::All;
 };
-
-inline static const muse::rcommand::Command EDIT_ELEMENT_COMMAND("command://notation/edit-element");
 
 // move commands
 inline static const muse::rcommand::Command MOVE_RIGHT_COMMAND("command://notation/move-right");
@@ -3441,7 +3465,28 @@ struct ChangeEnharmonicSpellingCurrentCommand {
 inline static const muse::rcommand::Command SCREEN_PUT_NOTE_COMMAND("command://notation/screen-put-note"); // with params
 inline static const muse::rcommand::Command SCREEN_REMOVE_NOTE_COMMAND("command://notation/screen-remove-note"); // with params
 inline static const muse::rcommand::Command SCREEN_EDIT_TEXT_COMMAND("command://notation/screen-edit-text"); // with params
-inline static const muse::rcommand::Command SCREEN_EDIT_ELEMENT_COMMAND("command://notation/screen-edit-element"); // with params
+struct ScreenEditElementCommand {
+    cprop_decl id = Command("command://notation/screen-edit-element");
+    cprop_decl title = MnemonicString("action", "Edit element");
+    cprop_decl description = TranslatableString("action", "Edit screen element");
+    cprop_decl availabilities = Availability::Internal;
+
+    float posX = 0.f;
+    float posY = 0.f;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "pos_x", &ScreenEditElementCommand::posX, "X cursor position" },
+        Field{ "pos_y", &ScreenEditElementCommand::posY, "Y cursor position" },
+    };
+};
+
+struct EditElementCommand {
+    cprop_decl id = Command("command://notation/edit-element");
+    cprop_decl title = MnemonicString("action", "Edit element");
+    cprop_decl description = TranslatableString("action", "Edit current element");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = ScreenEditElementCommand();
+};
 
 // others commands
 
@@ -3502,8 +3547,18 @@ struct TransposeSemitoneDownCommand {
     cprop_decl redirect = TransposeSemitoneCommand(TransposeDirection::DOWN);
 };
 
-inline static const muse::rcommand::Command TOGGLE_MMREST_COMMAND("command://notation/toggle-mmrest");
-inline static const muse::rcommand::Command TOGGLE_HIDE_EMPTY_COMMAND("command://notation/toggle-hide-empty");
+struct ToggleMmrestCommand {
+    cprop_decl id = Command("command://notation/toggle-mmrest");
+    cprop_decl title = MnemonicString("action", "Toggle multimeasure rests");
+    cprop_decl description = TranslatableString("action", "Toggle multimeasure rests");
+    cprop_decl availabilities = Availability::All;
+};
+struct ToggleHideEmptyStavesCommand {
+    cprop_decl id = Command("command://notation/toggle-hide-empty-staves");
+    cprop_decl title = MnemonicString("action", "Toggle empty staves");
+    cprop_decl description = TranslatableString("action", "Show/hide empty staves");
+    cprop_decl availabilities = Availability::All;
+};
 
 struct MirrorNoteheadCommand {
     cprop_decl id = Command("command://notation/mirror-notehead");
@@ -3541,10 +3596,54 @@ struct SetVisibleOffCommand {
     cprop_decl redirect = SetVisibleCommand(false);
 };
 
-inline static const muse::rcommand::Command TOGGLE_AUTOPLACE_COMMAND("command://notation/toggle-autoplace");
-inline static const muse::rcommand::Command AUTOPLACE_ENABLED_COMMAND("command://notation/autoplace-enabled");
-inline static const muse::rcommand::Command TOGGLE_AUTOMATION_COMMAND("command://notation/toggle-automation");
-inline static const muse::rcommand::Command SELECT_AUTOMATION_TYPE_COMMAND("command://notation/select-automation-type"); // with params
+struct ToggleAutoplaceCommand {
+    cprop_decl id = Command("command://notation/toggle-autoplace");
+    cprop_decl title = MnemonicString("action", "Toggle automatic placement");
+    cprop_decl description = TranslatableString("action", "Toggle automatic placement for the selection or all");
+    cprop_decl availabilities = Availability::API;
+
+    AutoplaceScope scope = AutoplaceScope::Selection;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "scope", &ToggleAutoplaceCommand::scope, "Automatic placement scope" },
+    };
+};
+
+struct ToggleAutoplaceSelectionCommand {
+    cprop_decl id = Command("command://notation/toggle-autoplace/selection");
+    cprop_decl title = MnemonicString("action", "Toggle automatic placement for selected elements");
+    cprop_decl description = TranslatableString("action", "Toggle automatic placement for selected elements");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = ToggleAutoplaceCommand(AutoplaceScope::Selection);
+};
+
+struct ToggleAutoplaceAllCommand {
+    cprop_decl id = Command("command://notation/toggle-autoplace/all");
+    cprop_decl title = MnemonicString("action", "Toggle automatic placement for all");
+    cprop_decl description = TranslatableString("action", "Toggle automatic placement for all");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = ToggleAutoplaceCommand(AutoplaceScope::All);
+};
+struct ToggleAutomationCommand {
+    cprop_decl id = Command("command://notation/toggle-automation");
+    cprop_decl title = MnemonicString("action", "Automation");
+    cprop_decl description = TranslatableString("action", "Toggle automation");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::AUTOMATION, Checkable::Yes);
+    cprop_decl availabilities = Availability::All;
+};
+struct SelectAutomationTypeCommand {
+    cprop_decl id = Command("command://notation/select-automation-type");
+    cprop_decl title = MnemonicString(TranslatableString::untranslatable("Automation type"));
+    cprop_decl description = TranslatableString::untranslatable("Select automation type");
+    cprop_decl decoration = Decoration(Checkable::Yes);
+    cprop_decl availabilities = Availability::All;
+
+    AutomationLane type = AutomationLane::Dynamics;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "type", &SelectAutomationTypeCommand::type, "Automation type" },
+    };
+};
 
 // TAB commands
 inline static const muse::rcommand::Command SET_DURATION_WHOLE_TAB_COMMAND("command://notation/set-duration-whole-tab");
