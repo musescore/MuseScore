@@ -1439,8 +1439,6 @@ void TLayout::layoutBracket(const Bracket* item, Bracket::LayoutData* ldata, con
         return;
     }
 
-    const_cast<Bracket*>(item)->setVisible(item->bi()->visible());
-
     ldata->braceSymbol = item->braceSymbol();
 
     switch (item->bracketType()) {

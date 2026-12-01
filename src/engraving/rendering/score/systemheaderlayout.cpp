@@ -132,6 +132,7 @@ Bracket* SystemHeaderLayout::createBracket(System* system, LayoutContext& ctx, B
             b->setTrack(track);
             b->setMeasure(measure);
         }
+        b->setVisible(bi->visible());
         system->add(b);
 
         if (bi->selected()) {
