@@ -662,6 +662,8 @@ void TLayout::layoutAmbitus(const Ambitus* item, Ambitus::LayoutData* ldata, con
     const double spatium = item->spatium();
     const double headWdt = item->headWidth();
 
+    item->topAccidental()->computeMag();
+    item->bottomAccidental()->computeMag();
     Accidental::LayoutData* topAccData = item->topAccidental()->mutldata();
     Accidental::LayoutData* bottomAccData = item->bottomAccidental()->mutldata();
 
@@ -766,7 +768,7 @@ void TLayout::layoutAmbitus(const Ambitus* item, Ambitus::LayoutData* ldata, con
         // shorten line on each side by offsets
         double yDelta = ldata->bottomPos.y() - ldata->topPos.y();
         if (!muse::RealIsNull(yDelta)) {
-            double off = Ambitus::LINEOFFSET_DEFAULT.toAbsolute(spatium);
+            double off = Ambitus::LINEOFFSET_DEFAULT.toAbsolute(spatium) * item->intrinsicMag();
             PointF p1 = fullLine.pointAt(off / yDelta);
             PointF p2 = fullLine.pointAt(1 - (off / yDelta));
             ldata->line = LineF(p1, p2);

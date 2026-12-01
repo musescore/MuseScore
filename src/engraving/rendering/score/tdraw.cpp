@@ -493,7 +493,7 @@ void TDraw::draw(const Ambitus* item, Painter* painter, const PaintOptions& opt)
         int numOfLines = staff->lines(tick);
         double step = lineDist * spatium;
         double stepTolerance = step * 0.1;
-        double ledgerLineLength = item->style().styleS(Sid::ledgerLineLength).val() * spatium;
+        double ledgerLineLength = item->style().styleS(Sid::ledgerLineLength).val() * spatium * item->intrinsicMag();
         double ledgerLineWidth = item->style().styleS(Sid::ledgerLineWidth).val() * spatium;
         painter->setPen(Pen(item->curColor(opt), ledgerLineWidth, PenStyle::SolidLine, PenCapStyle::FlatCap));
 
