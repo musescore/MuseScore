@@ -21,34 +21,46 @@
  */
 #pragma once
 
-#include <memory>
+#include "global/modularity/ioc.h"
+#include "global/io/file.h"
+#include "global/io/path.h"
 
-#include <QPixmap>
-
+#include "draw/iimageprovider.h"
 #include "draw/types/pixmap.h"
-#include "io/path.h"
 
 namespace mu::notation {
-//! NOTE Loads the wallpaper from the file, keeps it until the path is changed.
-//! The wallpaper is shared, so it stays valid for the one who is painting with it even if the path is changed meanwhile
-class QtWallpaperCache
+//! NOTE Loads the wallpaper from the file, keeps the loaded image until the path is changed.
+//! Pixmap holds the shared image data, so it is cheap to copy and stays valid for the one who is painting with it
+class WallpaperLoader
 {
+    muse::GlobalInject<muse::draw::IImageProvider> imageProvider;
+
 public:
-    std::shared_ptr<const muse::draw::Pixmap> pixmap(const muse::io::path_t& path)
+    muse::draw::Pixmap pixmap(const muse::io::path_t& path)
     {
         if (path == m_path) {
             return m_pixmap;
         }
 
         m_path = path;
-        m_pixmap
-            = path.empty() ? nullptr : std::make_shared<muse::draw::Pixmap>(muse::draw::Pixmap::fromQPixmap(QPixmap(path.toQString())));
+        m_pixmap = muse::draw::Pixmap();
+
+        if (path.empty()) {
+            return m_pixmap;
+        }
+
+        muse::ByteArray data;
+        if (muse::io::File::readFile(path, data)) {
+            if (std::shared_ptr<muse::draw::Pixmap> px = imageProvider()->createPixmap(data)) {
+                m_pixmap = *px;
+            }
+        }
 
         return m_pixmap;
     }
 
 private:
     muse::io::path_t m_path;
-    std::shared_ptr<const muse::draw::Pixmap> m_pixmap;
+    muse::draw::Pixmap m_pixmap;
 };
 }

@@ -112,7 +112,7 @@ bool NotationPainting::isPaintPageBorder() const
 }
 
 void NotationPainting::doPaint(Painter* painter, const Options& opt,
-                               const std::shared_ptr<const muse::draw::Pixmap>& pageWallpaper)
+                               const muse::draw::Pixmap& pageWallpaper)
 {
     TRACEFUNC;
     if (!score()) {
@@ -137,7 +137,7 @@ void NotationPainting::doPaint(Painter* painter, const Options& opt,
 }
 
 void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const RectF& pageRect, bool printPageBackground,
-                                      const std::shared_ptr<const muse::draw::Pixmap>& pageWallpaper) const
+                                      const muse::draw::Pixmap& pageWallpaper) const
 {
     TRACEFUNC;
     if (score()->printing()) {
@@ -152,8 +152,8 @@ void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const 
     if (configuration()->foregroundUseColor()) {
         painter->fillRect(pageRect, configuration()->foregroundColor());
     } else {
-        if (pageWallpaper && !pageWallpaper->isNull()) {
-            painter->drawTiledPixmap(pageRect, *pageWallpaper);
+        if (!pageWallpaper.isNull()) {
+            painter->drawTiledPixmap(pageRect, pageWallpaper);
         } else {
             //! NOTE We can use the color from the configuration,
             //! but in this case I believe it is better to use the "unassigned" color

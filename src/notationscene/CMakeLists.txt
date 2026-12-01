@@ -36,7 +36,7 @@ target_sources(notationscene PRIVATE
     internal/qt/qtconvert.h
     internal/qt/qtplatformuisettings.cpp
     internal/qt/qtplatformuisettings.h
-    internal/qt/qtwallpapercache.h
+    internal/wallpaperloader.h
 
     utilities/engravingitempreviewpainter.cpp
     utilities/engravingitempreviewpainter.h
