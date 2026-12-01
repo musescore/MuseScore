@@ -1962,9 +1962,6 @@ void TLayout::layoutJianpuDurationLine(JianpuDurationLine* item, const LayoutCon
     JianpuDurationLine::LayoutData* ldata = item->mutldata();
     ldata->setMag(mag);
     ldata->lineWidth = ctx.conf().styleAbsolute(Sid::jianpuDurationLineThickness) * mag;
-    if (item->staff()) {
-        const_cast<JianpuDurationLine*>(item)->setColor(item->staff()->staffType(item->tick())->color());
-    }
 
     double w2 = ldata->lineWidth * .5;
     ldata->setBbox(0, -w2, ldata->len, 2 * w2);
@@ -3804,9 +3801,6 @@ static void _layoutLedgerLine(const LedgerLine* item, const LayoutContext& ctx, 
     double chordMag = item->chord()->mag();
     ldata->setMag(chordMag);
     ldata->lineWidth = ctx.conf().styleAbsolute(Sid::ledgerLineWidth) * chordMag;
-    if (item->staff()) {
-        const_cast<LedgerLine*>(item)->setColor(item->staff()->staffType(item->tick())->color());
-    }
     double w2 = ldata->lineWidth * .5;
 
     if (item->vertical()) {

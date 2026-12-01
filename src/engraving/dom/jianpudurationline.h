@@ -49,6 +49,7 @@ public:
     PointF pagePos() const override;        ///< position in page coordinates
     ChordRest* chordRest() const;
     double mag() const;
+    Color color() const override;
 
     struct LayoutData : public EngravingItem::LayoutData {
         double lineWidth = 0.0;
