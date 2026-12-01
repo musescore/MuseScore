@@ -568,12 +568,11 @@ void TablEdit::createRepeats()
         && tefReadingList.at(1).firstMeasure == 1 && tefReadingList.at(1).lastMeasure == static_cast<int>(tefMeasures.size())
         ) {
         // qDebug("do it");
-        if (!score->measures()->size()) {
-            qFatal("no measures in score");
-            return;
-        }
         Measure* first { score->firstMeasure() };
         Measure* last { score->lastMeasure() };
+        if (!first || !last) {
+            return;
+        }
         first->setRepeatStart(true);
         last->setRepeatEnd(true);
     } else {
