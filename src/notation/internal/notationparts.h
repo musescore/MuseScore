@@ -74,8 +74,7 @@ public:
     void setStaffConfig(const muse::ID& staffId, const StaffConfig& config, engraving::Fraction tick = engraving::Fraction(0, 1)) override;
     void setSharedPartEnabled(const muse::ID& partId, bool enable) override;
 
-    void removeParts(const muse::IDList& partsIds) override;
-    void removeStaves(const muse::IDList& stavesIds) override;
+    void removeItems(const ItemsRemoval& removal) override;
 
     bool setPartsLayout(const PartsLayout& layout) override;
     void reorderStaves(const muse::IDList& staffIds) override;
@@ -94,7 +93,6 @@ public:
     muse::async::Notification systemObjectStavesChanged() const override;
 
     void addSystemObjects(const muse::IDList& stavesIds) override;
-    void removeSystemObjects(const muse::IDList& stavesIds) override;
 
     void toggleStaveSharing(bool on) override;
     bool canShareStaves(const Part* part) const override;

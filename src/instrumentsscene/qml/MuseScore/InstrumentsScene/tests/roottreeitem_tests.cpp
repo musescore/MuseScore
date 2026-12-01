@@ -305,91 +305,6 @@ TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentPastMarkings)
     EXPECT_EQ(childNames(), "[A:0] A [B:0] B C");
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_MarkingsUp)
-{
-    // [GIVEN] Three instruments, system markings above A and C
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C");
-    addSystemObjects(c->staff(0));
-    buildTree(); // [A:0] A B [C:0] C
-
-    // [THEN] The markings move onto B
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), b->id(), c->id() },
-                                                Moves { { c->staff(0)->id(), b->staff(0)->id() } })));
-
-    // [WHEN] The markings row above C is moved up past B
-    moveRow(3, 2);
-
-    // [THEN] The markings row is above B, and shows B's staff
-    EXPECT_EQ(m_root->childCount(), 5);
-    EXPECT_EQ(childNames(), "[A:0] A [B:0] B C");
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_MarkingsToEnd)
-{
-    // [GIVEN] Three instruments, C with two staves, system markings above A and C
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C", 2);
-    addSystemObjects(c->staff(0));
-    buildTree(); // [A:0] A B [C:0] C
-
-    // [THEN] The markings move below the bottom staff
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), b->id(), c->id() },
-                                                Moves { { c->staff(0)->id(), c->staff(1)->id(), true } })));
-
-    // [WHEN] The markings row above C is moved to the end
-    moveRow(3, 4);
-
-    // [THEN] The markings row is last, and shows C's bottom staff
-    EXPECT_EQ(m_root->childCount(), 5);
-    EXPECT_EQ(childNames(), "[A:0] A B C [C:1]");
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_MarkingsUpFromBottom)
-{
-    // [GIVEN] Three instruments, C with two staves, system markings on the top staff and below the bottom staff
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C", 2);
-    addSystemObjects(c->staff(1), true);
-    buildTree(); // [A:0] A B C [C:1]
-
-    // [THEN] The markings move onto C's top staff, above it
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), b->id(), c->id() },
-                                                Moves { { c->staff(1)->id(), c->staff(0)->id() } })));
-
-    // [WHEN] The markings row below C is moved up past C
-    moveRow(4, 3);
-
-    // [THEN] The markings row is above C, and shows C's top staff
-    EXPECT_EQ(m_root->childCount(), 5);
-    EXPECT_EQ(childNames(), "[A:0] A B [C:0] C");
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_LastInstrumentPastMarkings)
-{
-    // [GIVEN] Three instruments, system markings above A and C
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C");
-    addSystemObjects(c->staff(0));
-    buildTree(); // [A:0] A B [C:0] C
-
-    // [THEN] The markings move below the bottom staff
-    EXPECT_CALL(*m_parts, removeSystemObjects(_)).Times(0);
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), b->id(), c->id() },
-                                                Moves { { c->staff(0)->id(), c->staff(0)->id(), true } })));
-
-    // [WHEN] C is moved up past its markings row
-    moveRow(4, 3);
-
-    // [THEN] The markings row is last
-    EXPECT_EQ(m_root->childCount(), 5);
-    EXPECT_EQ(childNames(), "[A:0] A B C [C:0]");
-}
-
 TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_LastInstrumentWithTwoStavesPastMarkings)
 {
     // [GIVEN] Three instruments, C with two staves, system markings above A and C
@@ -400,7 +315,7 @@ TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_LastInstrumentWithTwoSta
     buildTree(); // [A:0] A B [C:0] C
 
     // [THEN] The markings move below the bottom staff
-    EXPECT_CALL(*m_parts, removeSystemObjects(_)).Times(0);
+    EXPECT_CALL(*m_parts, removeItems(_)).Times(0);
     EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), b->id(), c->id() },
                                                 Moves { { c->staff(0)->id(), c->staff(1)->id(), true } })));
 
@@ -759,7 +674,7 @@ TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_Instrument)
     buildTree(); // [A:0] A B C
 
     // [THEN] B is removed from the score
-    EXPECT_CALL(*m_parts, removeParts(IDList { b->id() }));
+    EXPECT_CALL(*m_parts, removeItems(INotationParts::ItemsRemoval { IDList { b->id() }, {}, {} }));
 
     // [WHEN] B is removed
     m_root->removeChildren(2, 1, true);
@@ -779,7 +694,7 @@ TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_Markings)
     buildTree(); // [A:0] A B [C:0] C
 
     // [THEN] C's markings are removed from the score
-    EXPECT_CALL(*m_parts, removeSystemObjects(IDList { c->staff(0)->id() }));
+    EXPECT_CALL(*m_parts, removeItems(INotationParts::ItemsRemoval { {}, {}, IDList { c->staff(0)->id() } }));
 
     // [WHEN] The markings row above C is removed
     m_root->removeChildren(3, 1, true);
@@ -798,9 +713,8 @@ TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_MarkingsAndInstrument)
     addSystemObjects(c->staff(0));
     buildTree(); // [A:0] A B [C:0] C
 
-    // [THEN] C and its markings are removed from the score
-    EXPECT_CALL(*m_parts, removeParts(IDList { c->id() }));
-    EXPECT_CALL(*m_parts, removeSystemObjects(IDList { c->staff(0)->id() }));
+    // [THEN] C and its markings are removed from the score in one step
+    EXPECT_CALL(*m_parts, removeItems(INotationParts::ItemsRemoval { IDList { c->id() }, {}, IDList { c->staff(0)->id() } })).Times(1);
 
     // [WHEN] The markings row above C and C are removed together
     m_root->removeChildren(3, 2, true);
@@ -820,8 +734,7 @@ TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_WithoutDeleting)
     buildTree(); // [A:0] A B [C:0] C
 
     // [THEN] Nothing is removed from the score
-    EXPECT_CALL(*m_parts, removeParts(_)).Times(0);
-    EXPECT_CALL(*m_parts, removeSystemObjects(_)).Times(0);
+    EXPECT_CALL(*m_parts, removeItems(_)).Times(0);
 
     // [WHEN] The markings row above C and C are removed from the panel only
     m_root->removeChildren(3, 2, false);

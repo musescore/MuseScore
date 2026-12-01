@@ -233,18 +233,18 @@ void PartTreeItem::applyToScore()
 
 void PartTreeItem::removeChildren(int row, int count, bool deleteChild)
 {
-    IDList stavesIds;
+    INotationParts::ItemsRemoval removal;
 
     for (int i = row; i < row + count; ++i) {
-        stavesIds.push_back(childAtRow(i)->id());
+        removal.staffIds.push_back(childAtRow(i)->id());
     }
 
     // Remove the children first, then remove the staves
-    // so we don't try to remove them twice when notified by removeStaves()
+    // so we don't try to remove them twice when notified by removeItems()
     AbstractLayoutPanelTreeItem::removeChildren(row, count, deleteChild);
 
     if (deleteChild) {
-        masterNotation()->parts()->removeStaves(stavesIds);
+        masterNotation()->parts()->removeItems(removal);
     }
 }
 

@@ -403,7 +403,7 @@ TEST_F(InstrumentsScene_PartTreeItemTests, RemoveChildren_RemovesStaves)
     buildPartTreeItem(part);
 
     // [THEN] The middle staff is removed from the main score
-    EXPECT_CALL(*m_masterParts, removeStaves(IDList { s1 }));
+    EXPECT_CALL(*m_masterParts, removeItems(INotationParts::ItemsRemoval { {}, IDList { s1 }, {} }));
 
     // [WHEN] The middle staff's row is deleted
     m_partItem->removeChildren(1, 1, true);
@@ -420,7 +420,7 @@ TEST_F(InstrumentsScene_PartTreeItemTests, RemoveChildren_KeepsStavesWhenRowsOnl
     buildPartTreeItem(part);
 
     // [THEN] The score keeps the staff
-    EXPECT_CALL(*m_masterParts, removeStaves(_)).Times(0);
+    EXPECT_CALL(*m_masterParts, removeItems(_)).Times(0);
 
     // [WHEN] The first staff's row is removed without deleting it
     m_partItem->removeChildren(0, 1, false);

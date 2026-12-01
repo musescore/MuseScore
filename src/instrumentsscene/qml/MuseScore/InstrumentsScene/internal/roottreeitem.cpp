@@ -128,21 +128,19 @@ void RootTreeItem::applyToScore()
 void RootTreeItem::removeChildren(int row, int count, bool deleteChild)
 {
     if (deleteChild) {
-        IDList partIds;
-        IDList stavesIds;
+        INotationParts::ItemsRemoval removal;
 
         for (int i = row; i < row + count; ++i) {
             const AbstractLayoutPanelTreeItem* child = childAtRow(i);
 
             if (isPartItem(child)) {
-                partIds.push_back(child->id());
+                removal.partIds.push_back(child->id());
             } else if (child->type() == LayoutPanelItemType::SYSTEM_OBJECTS_LAYER) {
-                stavesIds.push_back(child->id());
+                removal.systemObjectStaffIds.push_back(child->id());
             }
         }
 
-        masterNotation()->notation()->parts()->removeParts(partIds);
-        masterNotation()->notation()->parts()->removeSystemObjects(stavesIds);
+        masterNotation()->notation()->parts()->removeItems(removal);
     }
 
     AbstractLayoutPanelTreeItem::removeChildren(row, count, deleteChild);

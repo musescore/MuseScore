@@ -69,6 +69,7 @@ using namespace muse;
 
 using ItemType = LayoutPanelItemType::ItemType;
 using ItemTypes = std::vector<ItemType>;
+using ItemsRemoval = INotationParts::ItemsRemoval;
 
 namespace mu::instrumentsscene {
 class InstrumentsScene_LayoutPanelTreeModelTests : public ::testing::Test
@@ -1029,7 +1030,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithoutPar
 
     // [THEN] B is removed without asking
     EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(0);
-    EXPECT_CALL(*m_parts, removeParts(_)).Times(1);
+    EXPECT_CALL(*m_parts, removeItems(_)).Times(1);
 
     // [WHEN] B is removed
     m_model->selectRow(row(2));
@@ -1055,7 +1056,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithParts_
     // [THEN] The user is asked, and says yes
     EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _))
     .WillOnce(Return(dialogResult(IInteractive::Button::Yes)));
-    EXPECT_CALL(*m_parts, removeParts(_)).Times(1);
+    EXPECT_CALL(*m_parts, removeItems(_)).Times(1);
 
     // [WHEN] B is removed
     m_model->selectRow(row(2));
@@ -1081,7 +1082,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithParts_
     // [THEN] The user is asked, and says no
     EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _))
     .WillOnce(Return(dialogResult(IInteractive::Button::No)));
-    EXPECT_CALL(*m_parts, removeParts(_)).Times(0);
+    EXPECT_CALL(*m_parts, removeItems(_)).Times(0);
 
     // [WHEN] B is removed
     m_model->selectRow(row(2));
@@ -1092,18 +1093,19 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithParts_
     EXPECT_EQ(rowNames(), "[A:0] A B");
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_MarkingsWithParts)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_MarkingsAndStavesWithParts)
 {
-    // [GIVEN] Two instruments, system markings above A and B, and a part score
-    addPart(u"A");
+    // [GIVEN] A with two staves and B, system markings above A and B, and a part score
+    const Part* a = addPart(u"A", 2);
     const Part* b = addPart(u"B");
     addSystemObjects(b->staff(0));
     addExcerpt();
     createModel(); // [A:0] A [B:0] B
 
-    // [THEN] Markings are removed without asking
+    // [THEN] Markings and staves are removed without asking
     EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(0);
-    EXPECT_CALL(*m_parts, removeSystemObjects(_)).Times(1);
+    EXPECT_CALL(*m_parts, removeItems(ItemsRemoval { {}, {}, { b->staff(0)->id() } })).Times(1);
+    EXPECT_CALL(*m_masterParts, removeItems(ItemsRemoval { {}, { a->staff(0)->id() }, {} })).Times(1);
 
     // [WHEN] The markings row above B is removed
     m_model->selectRow(row(2));
@@ -1111,20 +1113,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_MarkingsWi
 
     // [THEN] Its row is gone
     EXPECT_EQ(rowNames(), "[A:0] A B");
-}
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_StaffWithParts)
-{
-    // [GIVEN] An instrument with two staves, and a part score
-    addPart(u"A", 2);
-    addExcerpt();
-    createModel(); // [A:0] A
-
-    // [THEN] The staff is removed without asking
-    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(0);
-    EXPECT_CALL(*m_masterParts, removeStaves(_)).Times(1);
-
-    // [WHEN] The first staff is removed
+    // [WHEN] A's first staff is removed
     m_model->selectRow(childRow(1, 0));
     m_model->removeSelectedRows();
 
@@ -1140,8 +1130,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_NotAvailab
     createModel(); // [A:0] A B
 
     // [THEN] Nothing is removed
-    EXPECT_CALL(*m_parts, removeParts(_)).Times(0);
-    EXPECT_CALL(*m_parts, removeSystemObjects(_)).Times(0);
+    EXPECT_CALL(*m_parts, removeItems(_)).Times(0);
 
     // [WHEN] The top markings row is removed
     m_model->selectRow(row(0));
@@ -1163,7 +1152,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_ScoreRemov
     std::shared_ptr<int> resets = countEmits(&QAbstractItemModel::modelReset);
 
     // [THEN] Removing C also removes B's markings from the score
-    EXPECT_CALL(*m_parts, removeParts(_)).WillOnce(InvokeWithoutArgs([this, b]() {
+    EXPECT_CALL(*m_parts, removeItems(_)).WillOnce(InvokeWithoutArgs([this, b]() {
         removeSystemObjects(b->staff(0));
         m_systemObjectStavesChanged.notify();
     }));
@@ -1239,12 +1228,12 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, HandleRowContextMenuItem_Remo
 {
     // [GIVEN] Two instruments, B selected
     addPart(u"A");
-    addPart(u"B");
+    const Part* b = addPart(u"B");
     createModel(); // [A:0] A B
     m_model->selectRow(row(2));
 
     // [THEN] B is removed
-    EXPECT_CALL(*m_parts, removeParts(_)).Times(1);
+    EXPECT_CALL(*m_parts, removeItems(ItemsRemoval { { b->id() }, {}, {} })).Times(1);
 
     // [WHEN] "Remove instrument(s)" is chosen
     m_model->handleRowContextMenuItem(QString("remove"));

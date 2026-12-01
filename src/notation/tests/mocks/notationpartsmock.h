@@ -61,8 +61,7 @@ public:
     MOCK_METHOD(void, setStaffConfig, (const muse::ID& staffId, const StaffConfig& config, engraving::Fraction tick), (override));
     MOCK_METHOD(void, setSharedPartEnabled, (const muse::ID& partId, bool enable), (override));
 
-    MOCK_METHOD(void, removeParts, (const muse::IDList& partsIds), (override));
-    MOCK_METHOD(void, removeStaves, (const muse::IDList& stavesIds), (override));
+    MOCK_METHOD(void, removeItems, (const ItemsRemoval& removal), (override));
 
     MOCK_METHOD(bool, setPartsLayout, (const PartsLayout& layout), (override));
     MOCK_METHOD(void, reorderStaves, (const muse::IDList& staffIds), (override));
@@ -81,7 +80,6 @@ public:
     MOCK_METHOD(muse::async::Notification, systemObjectStavesChanged, (), (const, override));
 
     MOCK_METHOD(void, addSystemObjects, (const muse::IDList& stavesIds), (override));
-    MOCK_METHOD(void, removeSystemObjects, (const muse::IDList& stavesIds), (override));
 
     MOCK_METHOD(void, toggleStaveSharing, (bool on), (override));
     MOCK_METHOD(bool, canShareStaves, (const Part * part), (const, override));
