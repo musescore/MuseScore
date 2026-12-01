@@ -22,11 +22,8 @@
 
 #include "previewmeasure.h"
 
-#include <QPainter>
-#include <QLinearGradient>
-
 #include "draw/painter.h"
-#include "draw/internal/qpainterprovider.h"
+#include "draw/types/brush.h"
 
 #include "engraving/dom/measure.h"
 #include "engraving/dom/score.h"
@@ -101,12 +98,12 @@ void PreviewMeasure::paint(Painter* painter)
     const PointF measurePos = lastMeasure->canvasPos();
     const double startX = measurePos.x() + lastMeasure->width();
 
-    QColor lineColor = [&] {
+    Color lineColor = [&] {
         const Color color = configuration()->noteInputPreviewColor();
         if (color.isValid() && color != configuration()->selectionColor()) {
-            return color.toQColor();
+            return color;
         } else {
-            return configuration()->selectionColor(m_score->inputState().voice()).toQColor();
+            return configuration()->selectionColor(m_score->inputState().voice());
         }
     }();
 
@@ -129,25 +126,22 @@ void PreviewMeasure::paint(Painter* painter)
 }
 
 void PreviewMeasure::paintStaffLines(Painter* painter, const PointF& pos, double width, int lines, double lineDist, double lineWidth,
-                                     QColor lineColor)
+                                     Color lineColor)
 {
     if (lines <= 0 || width <= 0) {
         return;
     }
 
-    QPainterProvider* qpainterProvider = dynamic_cast<QPainterProvider*>(painter->provider().get());
-    QPainter* qpainter = qpainterProvider->qpainter();
-
-    QLinearGradient gradient(pos.x(), pos.y(), pos.x() + width, pos.y());
+    LinearGradient gradient(pos, PointF(pos.x() + width, pos.y()));
     gradient.setColorAt(0, lineColor);
     lineColor.setAlpha(0);
     gradient.setColorAt(1, lineColor);
 
-    qpainter->setBrush(Qt::NoBrush);
-    qpainter->setPen(QPen(gradient, lineWidth, Qt::SolidLine, Qt::FlatCap));
+    const Brush brush(gradient);
 
+    // A staff line is a filled rect, it is the same as a line with the flat caps
     for (int i = 0; i < lines; ++i) {
-        double y = pos.y() + i * lineDist;
-        qpainter->drawLine(QLineF(pos.x(), y, pos.x() + width, y));
+        const double y = pos.y() + i * lineDist;
+        painter->fillRect(RectF(pos.x(), y - lineWidth / 2, width, lineWidth), brush);
     }
 }

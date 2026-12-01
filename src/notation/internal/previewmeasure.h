@@ -23,11 +23,10 @@
 #pragma once
 
 #include "draw/types/geometry.h"
+#include "draw/types/color.h"
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
 
-class QPainter;
-class QColor;
 
 namespace mu::engraving {
 class Score;
@@ -50,7 +49,7 @@ public:
 
 private:
     void paintStaffLines(muse::draw::Painter* painter, const muse::PointF& pos, double width, int lines, double lineDist, double lineWidth,
-                         QColor lineColor);
+                         muse::draw::Color lineColor);
 
     const engraving::Score* m_score = nullptr;
 };
