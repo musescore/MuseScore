@@ -2354,9 +2354,6 @@ void TLayout::layoutFingering(const Fingering* item, Fingering::LayoutData* ldat
 
         double headWidth = note->bboxRightPos();
 
-        // temporarily exclude self from chord shape
-        const_cast<Fingering*>(item)->setAutoplace(false);
-
         if (item->layoutType() == ElementType::CHORD) {
             bool above = item->placeAbove();
             const Stem* stem = chord->stem();
@@ -2458,9 +2455,6 @@ void TLayout::layoutFingering(const Fingering* item, Fingering::LayoutData* ldat
             }
         }
         // for other fingering styles, do not autoplace
-
-        // restore autoplace
-        const_cast<Fingering*>(item)->setAutoplace(true);
     }
 }
 
