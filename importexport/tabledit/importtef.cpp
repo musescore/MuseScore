@@ -832,6 +832,10 @@ void TablEdit::readTefContents()
 // MIDI E2 = 40 E4 = 64
 // todo: check interaction with fMiddleC
 
+// stringNumber must be in the range 1..12
+// the first stringNumber entries in the tuning table must be non-zero
+// the remaining entries in the tuning table must be zero
+
 void TablEdit::readTefInstruments()
 {
     _file->seek(OFFSET_INSTRUMENTS);
@@ -844,6 +848,10 @@ void TablEdit::readTefInstruments()
     for (uint16_t i = 0; i < numberOfInstruments; ++i) {
         TefInstrument instrument;
         instrument.stringNumber = readUInt16();
+        if (instrument.stringNumber == 0 || instrument.stringNumber > 12) {
+            qDebug("invalid number of strings %d", instrument.stringNumber);
+            // TODO: report fatal error
+        }
         instrument.firstString = readUInt16();
         instrument.available16U = readUInt16();
         instrument.verticalSpacing = readUInt16();
@@ -859,6 +867,13 @@ void TablEdit::readTefInstruments()
         for (uint16_t j = 0; j < 12; ++j) {
             auto n = readUInt8();
             instrument.tuning[j] = n;
+        }
+        // check if the first zero tuning value is in the expected location
+        auto index = std::find(instrument.tuning.begin(), instrument.tuning.end(), 0);
+        auto location = std::distance(instrument.tuning.begin(), index);
+        if (location < instrument.stringNumber) {
+            qDebug("unexpected zero value in tuning table for string %ld", location + 1);
+            // TODO: report fatal error
         }
         // name is a zero-terminated utf8 string
         bool atEnd = false;
