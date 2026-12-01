@@ -49,6 +49,8 @@ private slots:
       void tefGuitar_new_standard_tuning() { tefReadTest("guitar_new_standard_tuning"); }
       void tefKey_signatures() { tefReadTest("key_signatures"); }
       void tefKey_signatures_2() { tefReadTest("key_signatures_2"); }
+      void tefMeasure_invalid_length_1() { tefReadTest("measure_invalid_length_1"); }
+      void tefMeasure_invalid_length_2() { tefReadTest("measure_invalid_length_2"); }
       void tefMetadata() { tefReadTest("metadata"); }
       void tefMulti_track_rests() { tefReadTest("multi_track_rests"); }
       void tefNotes_dotted() { tefReadTest("notes_dotted"); }

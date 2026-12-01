@@ -1,4 +1,4 @@
-/*
+﻿/*
  * SPDX-License-Identifier: GPL-3.0-only
  * MuseScore-Studio-CLA-applies
  *
@@ -413,12 +413,12 @@ void TablEdit::createLinkedTabs()
             StaffTypes::TAB_4SIMPLE,
             StaffTypes::TAB_5SIMPLE,
             StaffTypes::TAB_6SIMPLE,
-        /* MuseScore 3.x does not support the following staff types
+            /* MuseScore 3.x does not support the following staff types
             StaffTypes::TAB_7SIMPLE,
             StaffTypes::TAB_8SIMPLE,
             StaffTypes::TAB_9SIMPLE,
             StaffTypes::TAB_10SIMPLE,
-         */
+             */
         };
 
         Fraction fr = Fraction(0, 1);
@@ -894,7 +894,21 @@ void TablEdit::readTefMeasures()
         measure.denominator = readUInt8();
         measure.numerator = readUInt8();
         /* uint16_t margins = */ readUInt16();
-        tefMeasures.push_back(measure);
+        // Skip malformed measures, add only correct ones
+        // this prevents MuseScore from crashing (but leads
+        // to data loss).
+        // As no instances of malformed measures have been
+        // seen in real TablEdit files, a more structural
+        // solution seems a waste of effort.
+        if (measure.denominator == 0) {
+            qDebug("measure %d: invalid denominator (%d)", i + 1, measure.denominator);
+        }
+        else if (measure.numerator == 0) {
+            qDebug("measure %d: invalid numerator (%d)", i + 1, measure.numerator);
+        }
+        else {
+            tefMeasures.push_back(measure);
+        }
     }
 }
 
@@ -978,16 +992,16 @@ Score::FileError TablEdit::import()
 {
     readTefHeader();
 #if 0
-     qDebug() << "version " << Qt::hex << tefHeader.version << " subversion " << tefHeader.subVersion;
-     qDebug("tempo %d chorus %d reverb %d", tefHeader.tempo, tefHeader.chorus, tefHeader.reverb);
-     qDebug("securityCode %d securityFlags %d", tefHeader.securityCode, tefHeader.securityFlags);
-     qDebug("title '%s'", tefHeader.title.c_str());
-     qDebug("subTitle '%s'", tefHeader.subTitle.c_str());
-     qDebug("comment '%s'", tefHeader.comment.c_str());
-     qDebug("notes '%s'", tefHeader.notes.c_str());
-     qDebug("internetLink '%s'", tefHeader.internetLink.c_str());
-     qDebug("copyright '%s'", tefHeader.copyright.c_str());
-     qDebug() << Qt::hex << "tbed " << tefHeader.tbed << " wOldNum " << tefHeader.wOldNum << " wFormat " << tefHeader.wFormat;
+    qDebug() << "version " << Qt::hex << tefHeader.version << " subversion " << tefHeader.subVersion;
+    qDebug("tempo %d chorus %d reverb %d", tefHeader.tempo, tefHeader.chorus, tefHeader.reverb);
+    qDebug("securityCode %d securityFlags %d", tefHeader.securityCode, tefHeader.securityFlags);
+    qDebug("title '%s'", tefHeader.title.c_str());
+    qDebug("subTitle '%s'", tefHeader.subTitle.c_str());
+    qDebug("comment '%s'", tefHeader.comment.c_str());
+    qDebug("notes '%s'", tefHeader.notes.c_str());
+    qDebug("internetLink '%s'", tefHeader.internetLink.c_str());
+    qDebug("copyright '%s'", tefHeader.copyright.c_str());
+    qDebug() << Qt::hex << "tbed " << tefHeader.tbed << " wOldNum " << tefHeader.wOldNum << " wFormat " << tefHeader.wFormat;
 #endif
     if ((tefHeader.wFormat >> 8) < 10) {
         return Score::FileError::FILE_BAD_FORMAT;
@@ -1007,24 +1021,24 @@ Score::FileError TablEdit::import()
     readTefContents();
 #if 0
     for (const auto& text : tefTexts) {
-         qDebug("text: '%s'", text.c_str());
+        qDebug("text: '%s'", text.c_str());
     }
     for (const auto& measure : tefMeasures) {
-         qDebug("measure: flag %d key %d size %d numerator %d denominator %d",
-             measure.flag, measure.key, measure.size, measure.numerator, measure.denominator);
+        qDebug("measure: flag %d key %d size %d numerator %d denominator %d",
+               measure.flag, measure.key, measure.size, measure.numerator, measure.denominator);
     }
     for (const auto& instrument : tefInstruments) {
-         qDebug("instrument: stringNumber %d firstString %d midiVoice %d midiBank %d",
-             instrument.stringNumber, instrument.firstString, instrument.midiVoice, instrument.midiBank);
+        qDebug("instrument: stringNumber %d firstString %d midiVoice %d midiBank %d",
+               instrument.stringNumber, instrument.firstString, instrument.midiVoice, instrument.midiBank);
     }
     for (const auto& item : tefReadingList) {
-         qDebug("reading list item: firstMeasure %d lastMeasure %d", item.firstMeasure, item.lastMeasure);
+        qDebug("reading list item: firstMeasure %d lastMeasure %d", item.firstMeasure, item.lastMeasure);
     }
     for (const auto& note : tefContents) {
-         qDebug("note/rest: position %d rest %d string %d fret %d duration %d length %d dots %d tie %d triplet %d voice %d",
-             note.position, note.rest, note.string, note.fret,
-             note.duration, note.length, note.dots,
-             note.tie, note.triplet, static_cast<int>(note.voice));
+        qDebug("note/rest: position %d rest %d string %d fret %d duration %d length %d dots %d tie %d triplet %d voice %d",
+               note.position, note.rest, note.string, note.fret,
+               note.duration, note.length, note.dots,
+               note.tie, note.triplet, static_cast<int>(note.voice));
     }
     for (const auto& textMarker : tefTextMarkers) {
         qDebug("text marker: position %d string %d text marker %d", textMarker.position, textMarker.string, textMarker.index);
