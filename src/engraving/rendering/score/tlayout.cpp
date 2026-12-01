@@ -1776,6 +1776,7 @@ void TLayout::layoutClef(const Clef* item, Clef::LayoutData* ldata, const Layout
     Spatium lineDist = 1.0_sp;
     int stepOffset = 0;
     Spatium staffOffsetY = 0_sp;
+    ClefType clefType = item->clefType();
 
     Segment* clefSeg  = item->segment();
 
@@ -1807,13 +1808,14 @@ void TLayout::layoutClef(const Clef* item, Clef::LayoutData* ldata, const Layout
         }
 
         // check clef is compatible with staff type group:
-        if (ClefInfo::staffGroup(item->clefType()) != staffGroup) {
+        if (ClefInfo::staffGroup(clefType) != staffGroup) {
             if (tick > Fraction(0, 1) && (!item->generated() || hideClef)) {     // if clef is not generated, hide it
                 show = false;
             } else {                            // if generated, replace with initial clef type
                 // TODO : instead of initial staff clef (which is assumed to be compatible)
                 // use the last compatible clef previously found in staff
-                const_cast<Clef*>(item)->setClefType(item->staff()->clefType(Fraction(0, 1)));
+                const ClefTypeList initialClef = item->staff()->clefType(Fraction(0, 1));
+                clefType = item->concertPitch() ? initialClef.concertClef : initialClef.transposingClef;
             }
         }
 
@@ -1837,14 +1839,14 @@ void TLayout::layoutClef(const Clef* item, Clef::LayoutData* ldata, const Layout
 
     double _spatium = item->spatium();
     Spatium yoff     = 0.0_sp;
-    if (item->clefType() != ClefType::INVALID && item->clefType() != ClefType::MAX) {
-        ldata->symId = ClefInfo::symId(item->clefType());
-        yoff = lineDist * (5 - ClefInfo::line(item->clefType()));
+    if (clefType != ClefType::INVALID && clefType != ClefType::MAX) {
+        ldata->symId = ClefInfo::symId(clefType);
+        yoff = lineDist * (5 - ClefInfo::line(clefType));
     } else {
         ldata->symId = SymId::noSym;
     }
 
-    switch (item->clefType()) {
+    switch (clefType) {
     case ClefType::C_19C:                                    // 19th C clef is like a G clef
         yoff = lineDist * 1.5;
         break;
