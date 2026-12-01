@@ -18,7 +18,7 @@ jobs:
         id: check_author
         run: |
           PR_AUTHOR="${{ github.event.pull_request.user.login }}"
-          if ! grep -Fqxi "$PR_AUTHOR" .github/team_members.txt; then
+          if ! grep -Fqxi "$PR_AUTHOR" muse/.github/team_members.txt; then
             echo "should_add=true" >> $GITHUB_OUTPUT
           fi
       - name: "Add community PR to triaging project"
