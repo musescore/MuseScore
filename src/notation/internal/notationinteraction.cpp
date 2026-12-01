@@ -27,11 +27,6 @@
 #include <memory>
 #include <limits>
 
-#include <QKeySequence>
-#include <QRectF>
-#include <QRegularExpression>
-#include <QRegularExpressionMatch>
-
 #include "defer.h"
 #include "ptrutils.h"
 #include "containers.h"
@@ -210,29 +205,43 @@ static AccidentalType accidentalType(const InputState& is, const NoteVal& nval, 
     return AccidentalType::NONE;
 }
 
-inline QString extractSyllable(const QString& text)
+inline String extractSyllable(const String& text)
 {
-    QString _text = text;
-
-    static const QRegularExpression lineBreaks("(\r|\n)+");
-    _text.replace(lineBreaks, "\n");
-    if (_text.startsWith(u"\n")) {
-        _text.remove("\n");
+    // Collapse the sequences of line breaks into one
+    String _text;
+    bool prevIsLineBreak = false;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const Char ch = text.at(i);
+        const bool isLineBreak = (ch == u'\r' || ch == u'\n');
+        if (!isLineBreak) {
+            _text.append(ch);
+        } else if (!prevIsLineBreak) {
+            _text.append(u'\n');
+        }
+        prevIsLineBreak = isLineBreak;
     }
 
-    static const QRegularExpression nonWhitespace("\\S");
-    int textPos = _text.indexOf(nonWhitespace);
-    if (textPos == -1) {
-        return QString();
+    if (_text.startsWith(u'\n')) {
+        _text.remove(u'\n');
     }
 
-    static const QRegularExpression separators("(_| |-|\n)");
-    QRegularExpressionMatch match;
-    int splitPos = _text.indexOf(separators, textPos, &match);
-    if (splitPos == -1) {
-        splitPos = _text.size();
-    } else {
-        splitPos += match.capturedLength();
+    size_t textPos = 0;
+    while (textPos < _text.size() && _text.at(textPos).isSpace()) {
+        ++textPos;
+    }
+
+    if (textPos == _text.size()) {
+        return String();
+    }
+
+    size_t splitPos = textPos;
+    while (splitPos < _text.size()) {
+        const Char ch = _text.at(splitPos);
+        if (ch == u'_' || ch == u' ' || ch == u'-' || ch == u'\n') {
+            ++splitPos; // the separator belongs to the syllable
+            break;
+        }
+        ++splitPos;
     }
 
     return _text.mid(textPos, splitPos - textPos);
@@ -4669,11 +4678,6 @@ bool NotationInteraction::isEditAllowed(const EditKeyInput& input)
 
 bool NotationInteraction::editElement(const EditKeyInput& input)
 {
-#if 0
-    static int index = 0;
-    LOGDA() << "[" << ++index << "] " << QKeySequence(event->keyCombination()).toString();
-#endif
-
     if (!m_editData.element) {
         return false;
     }
@@ -5214,9 +5218,9 @@ void NotationInteraction::pasteIntoTextEdit()
         return;
     }
 
-    QString clipboardText = clipboard()->text().toQString();
-    QString textForPaste = clipboardText;
-    if ((!clipboardText.startsWith('<') || !clipboardText.contains('>')) && m_editData.element->isLyrics()) {
+    const String clipboardText = clipboard()->text();
+    String textForPaste = clipboardText;
+    if ((!clipboardText.startsWith(u'<') || !clipboardText.contains(u'>')) && m_editData.element->isLyrics()) {
         textForPaste = extractSyllable(clipboardText);
     }
 
@@ -5227,16 +5231,17 @@ void NotationInteraction::pasteIntoTextEdit()
         return;
     }
 
-    if (textForPaste.endsWith('-')) {
+    if (textForPaste.endsWith(u'-')) {
         navigateToNextSyllable();
-    } else if (textForPaste.endsWith('_')) {
+    } else if (textForPaste.endsWith(u'_')) {
         addMelisma();
     } else {
         navigateToLyrics(false, false, false);
     }
 
-    const QString textForNextPaste = clipboardText.remove(0, clipboardText.indexOf(textForPaste) + textForPaste.size());
-    clipboard()->setText(String::fromQString(textForNextPaste));
+    String textForNextPaste = clipboardText;
+    textForNextPaste.remove(0, clipboardText.indexOf(textForPaste) + textForPaste.size());
+    clipboard()->setText(textForNextPaste);
 }
 
 void NotationInteraction::swapSelection()
