@@ -118,7 +118,7 @@ MuseHubUrls MuseSoundsConfiguration::museHubUrls(MuseHubPage page, const std::st
         return { "musehub://musesounds?" + museHubAppParams(utmContent),
                  baseUrl + "muse-sounds?" + museHubParams(utmContent) };
     case MuseHubPage::FreeMuseSounds:
-        return { "musehub://musesounds?" + museHubAppParams(utmContent),
+        return { "musehub://product/store?type=bundle&id=musesounds-core&" + museHubAppParams(utmContent),
                  baseUrl + "free-musesounds?" + museHubParams(utmContent) };
     case MuseHubPage::MuseSoundsCore:
         return { "musehub://product/store?type=bundle&id=musesounds-core&" + museHubAppParams(utmContent),
