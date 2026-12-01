@@ -21,6 +21,9 @@
  */
 #pragma once
 
+#include <optional>
+
+#include <QCursor>
 #include <QDrag>
 #include <QPointer>
 #include <QTimer>
@@ -146,6 +149,10 @@ public:
 
     void setViewCursor(ViewCursor cursor) override;
 
+    std::optional<muse::PointF> pointerPosition() const override;
+    void setHoverTrackingEnabled(bool enabled) override;
+    engraving::KeyboardModifiers keyboardModifiers() const override;
+
     void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
     bool isOutgoingDragStarted() const override;
     void endOutgoingDrag() override;
@@ -244,6 +251,8 @@ private:
     void onCurrentNotationChanged();
     bool isInited() const;
 
+    QCursor scrubCursor() const;
+
     bool doMoveCanvas(qreal dx, qreal dy);
 
     muse::RectF correctDrawRect(const muse::RectF& rect) const;
@@ -313,6 +322,7 @@ private:
 
     bool m_readonly = false;
     bool m_publishMode = false;
+    bool m_hoverTrackingEnabled = false;
     int m_lastAcceptedKey = -1;
 
     QPointer<QDrag> m_outgoingDrag;

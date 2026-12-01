@@ -23,6 +23,7 @@
 
 #include <chrono>
 #include <optional>
+#include <set>
 
 #include <QtEvents>
 
@@ -49,6 +50,7 @@
 #include "notationscene/iselectinstrumentscenario.h"
 
 #include "playback/iplaybackcontroller.h"
+#include "shortcuts_v2/icommandshortcutsregister.h"
 
 #include "global/iglobalconfiguration.h"
 #include "ui/iuiconfiguration.h"
@@ -99,6 +101,15 @@ public:
 
     virtual void setViewCursor(ViewCursor cursor) = 0;
 
+    //! The position of the mouse pointer in the view coordinates, if the pointer is over the view
+    virtual std::optional<muse::PointF> pointerPosition() const = 0;
+
+    //! Receive the hover events also outside the note input mode
+    virtual void setHoverTrackingEnabled(bool enabled) = 0;
+
+    //! The keyboard modifiers held now
+    virtual engraving::KeyboardModifiers keyboardModifiers() const = 0;
+
     virtual void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) = 0;
     virtual bool isOutgoingDragStarted() const = 0;
     virtual void endOutgoingDrag() = 0;
@@ -113,6 +124,7 @@ public:
     muse::GlobalInject<INotationConfiguration> configuration;
     muse::GlobalInject<IPlatformUiSettings> platformUiSettings;
     muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
+    muse::GlobalInject<muse::shortcuts::ICommandShortcutsRegister> commandShortcutsRegister;
     muse::ContextInject<INotationContextConfiguration> contextConfiguration = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
     muse::ContextInject<playback::IPlaybackController> playbackController = { this };
@@ -179,6 +191,9 @@ public:
     //! The cursor of the edited text in the view coordinates, if the text is being edited
     std::optional<muse::RectF> textCursorRect() const;
 
+    //! The view has lost the focus, or the application is no longer active
+    void viewDeactivated();
+
     bool ignoreNextMouseContextMenuEvent() const { return m_ignoreNextMouseContextMenuEvent; }
 
     void dragEnterEvent(DragDropEvent& event);
@@ -216,6 +231,10 @@ private:
 
     void updateShadowNotePopupVisibility(bool forceHide = false);
 
+    void onScrubbingChanged();
+    void scrubAtPosition(const muse::PointF& logicalPos);
+    bool isScrubShortcutKeyReleased(const KeyEvent& event) const;
+
     float hitWidth() const;
 
     struct ClickContext {
@@ -251,6 +270,11 @@ private:
     QList<int> m_possibleZoomPercentages;
 
     bool m_readonly = false;
+
+    //! NOTE The keys and the modifiers of the scrub shortcut
+    std::set<int> m_scrubShortcutKeys;
+    engraving::KeyboardModifiers m_scrubShortcutModifiers;
+
     bool m_isCanvasDragged = false;
     bool isTripleClickPending() const;
     std::chrono::steady_clock::time_point m_lastDoubleClickTime;

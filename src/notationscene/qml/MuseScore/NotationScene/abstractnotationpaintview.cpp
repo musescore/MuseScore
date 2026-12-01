@@ -49,6 +49,8 @@
 
 #include "notationscene/internal/qt/qtconvert.h"
 
+#include "ui/view/iconcodes.h"
+
 #include "log.h"
 
 using namespace mu;
@@ -115,6 +117,17 @@ void AbstractNotationPaintView::load()
 
     m_loadCalled = true;
     m_inputController = std::make_unique<NotationViewInputController>(this, iocContext());
+
+    connect(this, &QQuickItem::activeFocusChanged, this, [this](bool hasFocus) {
+        if (!hasFocus && m_inputController) {
+            m_inputController->viewDeactivated();
+        }
+    });
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state != Qt::ApplicationActive && m_inputController) {
+            m_inputController->viewDeactivated();
+        }
+    });
 
     // Clip automation lines to the view bounds
     m_automationLinesContainer = new QQuickItem(this);
@@ -628,7 +641,65 @@ void AbstractNotationPaintView::setViewCursor(ViewCursor cursor)
     case ViewCursor::Forbidden:
         QQuickItem::setCursor(Qt::ForbiddenCursor);
         break;
+    case ViewCursor::Scrub:
+        QQuickItem::setCursor(scrubCursor());
+        break;
     }
+}
+
+QCursor AbstractNotationPaintView::scrubCursor() const
+{
+    static constexpr int SIZE = 32;
+    static constexpr int ICON_SIZE = 24;
+
+    QPixmap pixmap(SIZE, SIZE);
+    pixmap.fill(Qt::transparent);
+
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+
+    QFont font(QString::fromStdString(uiConfiguration()->iconsFontFamily()));
+    font.setPixelSize(ICON_SIZE);
+    painter.setFont(font);
+
+    const QString icon = QChar(static_cast<char16_t>(muse::ui::IconCode::Code::AUDIO));
+
+    //! NOTE A white outline keeps the icon visible on the dark parts of the score
+    painter.setPen(Qt::white);
+    for (int dx = -1; dx <= 1; ++dx) {
+        for (int dy = -1; dy <= 1; ++dy) {
+            if (dx != 0 || dy != 0) {
+                painter.drawText(pixmap.rect().translated(dx, dy), Qt::AlignCenter, icon);
+            }
+        }
+    }
+
+    painter.setPen(Qt::black);
+    painter.drawText(pixmap.rect(), Qt::AlignCenter, icon);
+    painter.end();
+
+    return QCursor(pixmap, SIZE / 2, SIZE / 2);
+}
+
+std::optional<PointF> AbstractNotationPaintView::pointerPosition() const
+{
+    const QPointF pos = mapFromGlobal(QCursor::pos());
+    if (!contains(pos)) {
+        return std::nullopt;
+    }
+
+    return PointF::fromQPointF(pos);
+}
+
+void AbstractNotationPaintView::setHoverTrackingEnabled(bool enabled)
+{
+    m_hoverTrackingEnabled = enabled;
+    setAcceptHoverEvents(m_hoverTrackingEnabled || isNoteEnterMode());
+}
+
+engraving::KeyboardModifiers AbstractNotationPaintView::keyboardModifiers() const
+{
+    return fromQtModifiers(QGuiApplication::queryKeyboardModifiers());
 }
 
 INotationNoteInputPtr AbstractNotationPaintView::notationNoteInput() const
@@ -660,7 +731,7 @@ void AbstractNotationPaintView::onNoteInputStateChanged()
 {
     TRACEFUNC;
 
-    setAcceptHoverEvents(isNoteEnterMode());
+    setAcceptHoverEvents(m_hoverTrackingEnabled || isNoteEnterMode());
     updateLoopMarkers();
     updateShadowNoteVisibility();
     scheduleRedraw();

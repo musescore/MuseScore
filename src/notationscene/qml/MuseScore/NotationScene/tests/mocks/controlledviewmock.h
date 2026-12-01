@@ -66,6 +66,10 @@ public:
 
     MOCK_METHOD(void, setViewCursor, (ViewCursor), (override));
 
+    MOCK_METHOD(std::optional<muse::PointF>, pointerPosition, (), (const, override));
+    MOCK_METHOD(void, setHoverTrackingEnabled, (bool), (override));
+    MOCK_METHOD(engraving::KeyboardModifiers, keyboardModifiers, (), (const, override));
+
     MOCK_METHOD(void, startOutgoingDrag, (const OutgoingDrag&, const muse::PointF&), (override));
     MOCK_METHOD(bool, isOutgoingDragStarted, (), (const, override));
     MOCK_METHOD(void, endOutgoingDrag, (), (override));

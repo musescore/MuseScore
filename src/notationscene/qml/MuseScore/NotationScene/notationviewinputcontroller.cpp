@@ -22,8 +22,11 @@
 
 #include "notationviewinputcontroller.h"
 
+#include <algorithm>
+#include <map>
 #include <set>
 
+#include <QKeySequence>
 #include <QtMath>
 
 #include "defer.h"
@@ -34,6 +37,7 @@
 #include "engraving/dom/drumset.h"
 #include "engraving/dom/fret.h"
 #include "engraving/dom/harmony.h"
+#include "engraving/dom/measure.h"
 #include "engraving/dom/mscore.h"
 #include "engraving/dom/shadownote.h"
 #include "engraving/dom/staff.h"
@@ -47,6 +51,8 @@
 #include "notation/inotationviewstate.h" // IWYU pragma: keep
 
 #include "notation/notationcommands.h"
+#include "notationscene/internal/qt/qtconvert.h"
+#include "playback/playbackcommands.h"
 
 using namespace muse::rcommand;
 using namespace mu;
@@ -92,7 +98,112 @@ void NotationViewInputController::init()
         projectSession()->currentNotationChanged().onNotify(this, [this]() {
             onNotationChanged();
         });
+
+        playbackController()->isScrubbingChanged().onNotify(this, [this]() {
+            onScrubbingChanged();
+        });
     }
+}
+
+void NotationViewInputController::onScrubbingChanged()
+{
+    if (!playbackController()->isScrubbing()) {
+        m_view->setHoverTrackingEnabled(false);
+        m_view->setViewCursor(ViewCursor::Default);
+        return;
+    }
+
+    m_scrubShortcutKeys.clear();
+    m_scrubShortcutModifiers = {};
+
+    //! NOTE The shortcut that started the scrub is the one whose modifiers are held now
+    //! (if several shortcuts are assigned, the keys of the others are not part of it)
+    std::vector<QKeyCombination> combinations;
+    for (const std::string& sequence : commandShortcutsRegister()->shortcut(playback::SCRUB_COMMAND).sequences) {
+        const QKeySequence keySequence = QKeySequence::fromString(QString::fromStdString(sequence), QKeySequence::PortableText);
+        if (!keySequence.isEmpty()) {
+            combinations.push_back(keySequence[0]);
+        }
+    }
+
+    const engraving::KeyboardModifiers heldModifiers = m_view->keyboardModifiers();
+    const bool anyMatches = std::any_of(combinations.cbegin(), combinations.cend(), [heldModifiers](const QKeyCombination& c) {
+        return fromQtModifiers(c.keyboardModifiers()) == heldModifiers;
+    });
+
+    for (const QKeyCombination& combination : combinations) {
+        const engraving::KeyboardModifiers modifiers = fromQtModifiers(combination.keyboardModifiers());
+        if (anyMatches && modifiers != heldModifiers) {
+            continue;
+        }
+
+        m_scrubShortcutKeys.insert(combination.key());
+        m_scrubShortcutModifiers |= modifiers;
+    }
+
+    //! NOTE The scrub follows the mouse pointer, also when it does not hover the score
+    m_view->setHoverTrackingEnabled(true);
+    m_view->setViewCursor(ViewCursor::Scrub);
+
+    if (const std::optional<PointF> pos = m_view->pointerPosition()) {
+        scrubAtPosition(m_view->toLogical(pos.value()));
+    }
+}
+
+void NotationViewInputController::viewDeactivated()
+{
+    //! NOTE The release of the scrub shortcut may be missed when the focus moves elsewhere
+    if (!m_readonly && playbackController()->isScrubbing()) {
+        playbackController()->stopScrub();
+    }
+}
+
+bool NotationViewInputController::isScrubShortcutKeyReleased(const KeyEvent& event) const
+{
+    static const std::map<int, engraving::KeyboardModifier> MODIFIER_KEYS {
+        { engraving::Key_Shift, engraving::ShiftModifier },
+        { engraving::Key_Control, engraving::ControlModifier },
+        { engraving::Key_Alt, engraving::AltModifier },
+        { engraving::Key_Meta, engraving::MetaModifier },
+    };
+
+    //! NOTE Without a known shortcut, the release of any key stops the scrub
+    if (m_scrubShortcutKeys.empty()) {
+        return true;
+    }
+
+    const int key = event.key;
+
+    auto it = MODIFIER_KEYS.find(key);
+    if (it != MODIFIER_KEYS.end()) {
+        return m_scrubShortcutModifiers.testFlag(it->second);
+    }
+
+    return muse::contains(m_scrubShortcutKeys, key);
+}
+
+void NotationViewInputController::scrubAtPosition(const PointF& logicalPos)
+{
+    const INotationPtr notation = currentNotation();
+    const mu::engraving::Score* score = notation ? notation->elements()->msScore() : nullptr;
+    if (!score) {
+        return;
+    }
+
+    mu::engraving::staff_idx_t staffIdx = 0;
+    mu::engraving::Measure* measure = score->pos2measure(logicalPos, &staffIdx, nullptr, nullptr, nullptr);
+    if (!measure) {
+        return;
+    }
+
+    //! NOTE The segment is searched on all the staves, so that the changes of every instrument are heard
+    const double x = logicalPos.x() - measure->canvasPos().x();
+    const mu::engraving::Segment* segment = measure->searchSegment(x, mu::engraving::SegmentType::ChordRest, 0, score->ntracks());
+    if (!segment) {
+        return;
+    }
+
+    playbackController()->scrubAt(segment->tick());
 }
 
 void NotationViewInputController::deinit()
@@ -629,6 +740,10 @@ void NotationViewInputController::wheelEvent(const WheelEvent& event)
 
 void NotationViewInputController::mousePressEvent(const PointerEvent& event)
 {
+    if (!m_readonly && playbackController()->isScrubbing()) {
+        playbackController()->stopScrub();
+    }
+
     m_pressedButtons = event.buttons;
     PointF logicPos = m_view->toLogical(event.position);
     const engraving::MouseButton button = event.button;
@@ -1388,6 +1503,10 @@ void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& even
 
 void NotationViewInputController::hoverMoveEvent(const HoverEvent& event)
 {
+    if (!m_readonly && playbackController()->isScrubbing()) {
+        scrubAtPosition(m_view->toLogical(event.position));
+    }
+
     if (!m_view->isNoteEnterMode()) {
         return;
     }
@@ -1492,6 +1611,11 @@ void NotationViewInputController::keyPressEvent(KeyEvent& event)
 
 void NotationViewInputController::keyReleaseEvent(KeyEvent& event)
 {
+    //! NOTE The scrub lasts while its shortcut is held
+    if (!m_readonly && !event.isAutoRepeat && playbackController()->isScrubbing() && isScrubShortcutKeyReleased(event)) {
+        playbackController()->stopScrub();
+    }
+
     if (event.key != engraving::Key_Shift) {
         return;
     }
