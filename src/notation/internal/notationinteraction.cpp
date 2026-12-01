@@ -136,8 +136,6 @@
 
 #include "utilities/scorerangeutilities.h"
 
-#include "app_config.h"
-
 using namespace mu::notation;
 using namespace mu::engraving;
 using namespace muse;

@@ -364,8 +364,6 @@ public:
 
     void toggleDebugShowGapRests() override;
 
-private slots:
-
 private:
     mu::engraving::Score* score() const;
     void onScoreInited();

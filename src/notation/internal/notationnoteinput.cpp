@@ -196,7 +196,7 @@ void NotationNoteInput::startNoteInput(NoteInputMethod method, bool focusNotatio
     notifyAboutStateChanged();
 
     m_interaction->showItem(el);
-    accessibilityController()->announce(nameOfNoteInputMethod(method).translated());
+    announce(nameOfNoteInputMethod(method).translated());
 }
 
 EngravingItem* NotationNoteInput::resolveNoteInputStartPosition() const
@@ -445,7 +445,7 @@ void NotationNoteInput::endNoteInput(bool resetState)
 
     notifyAboutNoteInputEnded();
     updateInputState();
-    accessibilityController()->announce(TranslatableString("noteInputMethod", "Normal mode").translated());
+    announce(TranslatableString("noteInputMethod", "Normal mode").translated());
 }
 
 Channel</*focusNotation*/ bool> NotationNoteInput::noteInputStarted() const
@@ -485,7 +485,7 @@ void NotationNoteInput::setNoteInputMethod(NoteInputMethod method)
                                     + cancelledTupletAnnouncement(*is.pendingTuplet());
         is.setPendingTuplet(std::nullopt);
         m_tupletWasPending = false;
-        accessibilityController()->announce(announcement);
+        announce(announcement);
     }
     if (shouldSetupInputNote()) {
         setupInputNote();
@@ -875,7 +875,7 @@ void NotationNoteInput::setPendingTuplet(const TupletOptions& options)
     is.setPendingTuplet(pending);
 
     m_tupletWasPending = true;
-    accessibilityController()->announce(pendingTupletAnnouncement(pending));
+    announce(pendingTupletAnnouncement(pending));
     notifyAboutStateChanged();
 }
 
@@ -890,7 +890,7 @@ void NotationNoteInput::cancelPendingTuplet()
     is.setPendingTuplet(std::nullopt);
 
     m_tupletWasPending = false;
-    accessibilityController()->announce(announcement);
+    announce(announcement);
     notifyAboutStateChanged();
 }
 
@@ -912,16 +912,25 @@ void NotationNoteInput::cancelPendingTupletIfMoved()
         const String announcement = cancelledTupletAnnouncement(*is.pendingTuplet());
         is.setPendingTuplet(std::nullopt);
         m_tupletWasPending = false;
-        accessibilityController()->announce(announcement);
+        announce(announcement);
         notifyAboutStateChanged();
     }
+}
+
+void NotationNoteInput::announce(const String& announcement)
+{
+#ifndef ENGRAVING_NO_ACCESSIBILITY
+    accessibilityController()->announce(announcement);
+#else
+    (void)announcement;
+#endif
 }
 
 void NotationNoteInput::announcePendingTupletChange()
 {
     const bool pending = tupletPending();
     if (pending && !m_tupletWasPending) {
-        accessibilityController()->announce(pendingTupletAnnouncement(*score()->inputState().pendingTuplet()));
+        announce(pendingTupletAnnouncement(*score()->inputState().pendingTuplet()));
     }
     m_tupletWasPending = pending;
 }

@@ -32,6 +32,15 @@ MScoreErrorsController::MScoreErrorsController(const muse::modularity::ContextPt
 {
 }
 
+void MScoreErrorsController::announce(const String& announcement)
+{
+#ifndef ENGRAVING_NO_ACCESSIBILITY
+    accessibilityController()->announce(announcement);
+#else
+    (void)announcement;
+#endif
+}
+
 void MScoreErrorsController::checkAndShowMScoreError()
 {
     TRACEFUNC;
@@ -46,12 +55,12 @@ void MScoreErrorsController::checkAndShowMScoreError()
     if (!configuration()->needToShowMScoreError(MScore::errorToString(err))) {
         // screen reader users still need to know why nothing was entered
         if (err == MsError::NO_SPACE_FOR_TUPLET) {
-            accessibilityController()->announce(muse::mtrc("notation", "No space for the tuplet with this duration. "
-                                                                       "Choose a shorter duration, or press Escape to cancel it."));
+            announce(muse::mtrc("notation", "No space for the tuplet with this duration. "
+                                            "Choose a shorter duration, or press Escape to cancel it."));
         } else if (err == MsError::TUPLET_NOTE_VALUE_TOO_SHORT) {
-            accessibilityController()->announce(muse::mtrc("notation", "Cannot create tuplet: note value is too short"));
+            announce(muse::mtrc("notation", "Cannot create tuplet: note value is too short"));
         } else if (err == MsError::TUPLET_RATIO_NOT_POSSIBLE) {
-            accessibilityController()->announce(muse::mtrc("notation", "This ratio cannot be used for a tuplet of this duration."));
+            announce(muse::mtrc("notation", "This ratio cannot be used for a tuplet of this duration."));
         }
         return;
     }

@@ -24,7 +24,9 @@
 
 #include "translation.h"
 
+#ifndef ENGRAVING_NO_ACCESSIBILITY
 #include "engraving/accessibility/accessibleroot.h"
+#endif
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/part.h"
@@ -32,6 +34,7 @@
 #include "engraving/dom/staff.h"
 
 #include "igetscore.h"
+#include "inotationnoteinput.h" // IWYU pragma: keep
 #include "inotationinteraction.h" // IWYU pragma: keep
 #include "inotationnoteinput.h" // IWYU pragma: keep
 #include "notation.h"
@@ -39,7 +42,9 @@
 using namespace mu::notation;
 using namespace muse::async;
 using namespace mu::engraving;
+#ifndef ENGRAVING_NO_ACCESSIBILITY
 using namespace muse::accessibility;
+#endif
 
 NotationAccessibility::NotationAccessibility(const Notation* notation)
     : m_getScore(notation), m_notation(notation)
