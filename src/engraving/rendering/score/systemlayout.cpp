@@ -2456,7 +2456,7 @@ void SystemLayout::restoreLayout2(System* system, LayoutContext& ctx)
     SystemHeaderLayout::setInstrumentNamesVerticalPos(system, ctx);
 }
 
-void SystemLayout::setMeasureHeight(System* system, double height, const LayoutContext& ctx)
+void SystemLayout::setMeasureHeight(System* system, double height, LayoutContext& ctx)
 {
     double spatium = system->spatium();
     for (MeasureBase* m : system->measures()) {

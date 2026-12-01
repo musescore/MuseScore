@@ -224,10 +224,10 @@ public:
     static void layoutBeam1(Beam* item, LayoutContext& ctx);
     static void layoutBend(const Bend* item, Bend::LayoutData* ldata);
 
-    static void layoutHBox(const HBox* item, HBox::LayoutData* ldata, const LayoutContext& ctx);
-    static void layoutVBox(const VBox* item, VBox::LayoutData* ldata, const LayoutContext& ctx);
-    static void layoutFBox(const FBox* item, FBox::LayoutData* ldata, const LayoutContext& ctx);
-    static void layoutTBox(const TBox* item, TBox::LayoutData* ldata, const LayoutContext& ctx);
+    static void layoutHBox(const HBox* item, HBox::LayoutData* ldata, LayoutContext& ctx);
+    static void layoutVBox(const VBox* item, VBox::LayoutData* ldata, LayoutContext& ctx);
+    static void layoutFBox(const FBox* item, FBox::LayoutData* ldata, LayoutContext& ctx);
+    static void layoutTBox(const TBox* item, TBox::LayoutData* ldata, LayoutContext& ctx);
 
     static void layoutBracket(const Bracket* item, Bracket::LayoutData* ldata, const LayoutConfiguration& conf);
     static void layoutBreath(const Breath* item, Breath::LayoutData* ldata, const LayoutConfiguration& conf);
@@ -293,7 +293,7 @@ public:
 
     static void layoutMarker(Marker* item, Marker::LayoutData* ldata, LayoutContext& ctx);
     static void layoutMeasureBase(MeasureBase* item, LayoutContext& ctx); // factory
-    static void layoutBaseMeasureBase(const MeasureBase* item, MeasureBase::LayoutData* ldata, const LayoutContext& ctx); // base class
+    static void layoutBaseMeasureBase(const MeasureBase* item, MeasureBase::LayoutData* ldata, LayoutContext& ctx); // base class
     static void layoutMeasureNumber(MeasureNumber* item, MeasureNumber::LayoutData* ldata, const LayoutContext& ctx);
     static void layoutMeasureRepeat(const MeasureRepeat* item, MeasureRepeat::LayoutData* ldata, const LayoutContext& ctx);
     static void layoutMeasureRepeatExtender(const MeasureRepeat* item, MeasureRepeat::LayoutData* ldata, const LayoutContext& ctx);
