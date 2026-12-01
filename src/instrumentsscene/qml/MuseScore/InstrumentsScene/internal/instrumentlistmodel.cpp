@@ -407,7 +407,7 @@ void InstrumentListModel::loadInstruments()
         if (templates.size() == 1) {
             // Only one trait option so let's display it in the instrument name.
             const InstrumentTemplate* templ = templates.at(0);
-            instrument.name = formatInstrumentTitle(instrumentName, templ->trait);
+            instrument.name = formatInstrumentTitle(muse::String::fromQString(instrumentName), templ->trait).toQString();
         } else {
             // Multiple traits to choose from so don't add any to instrument name yet.
             instrument.name = instrumentName;

@@ -214,5 +214,5 @@ const muse::RectF& PlaybackCursor::rect() const
 
 QColor PlaybackCursor::color() const
 {
-    return configuration()->playbackCursorColor();
+    return configuration()->playbackCursorColor().toQColor();
 }

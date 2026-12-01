@@ -98,7 +98,7 @@ protected:
         ON_CALL(*m_masterNotation, excerpts()).WillByDefault(ReturnRef(m_excerpts));
 
         ON_CALL(*m_notation, isMaster()).WillByDefault(Return(true));
-        ON_CALL(*m_notation, name()).WillByDefault(Return(QString("Score")));
+        ON_CALL(*m_notation, name()).WillByDefault(Return(muse::String(u"Score")));
         ON_CALL(*m_notation, parts()).WillByDefault(Return(m_parts));
         ON_CALL(*m_notation, interaction()).WillByDefault(Return(m_interaction));
         ON_CALL(*m_notation, undoStack()).WillByDefault(Return(m_undoStack));

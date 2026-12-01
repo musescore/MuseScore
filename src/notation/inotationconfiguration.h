@@ -22,11 +22,13 @@
 
 #pragma once
 
-#include <QColor>
 #include <optional>
+#include <vector>
 
 #include "modularity/imoduleinterface.h"
 #include "async/channel.h"
+#include "draw/types/pixmap.h"
+#include "types/color.h"
 #include "types/retval.h"
 #include "io/path.h"
 #include "global/globaltypes.h"
@@ -43,16 +45,15 @@ class INotationConfiguration : MODULE_GLOBAL_INTERFACE
 public:
     virtual ~INotationConfiguration() = default;
 
-    virtual QColor notationColor() const = 0;
-    virtual void setNotationColor(const QColor& color) = 0;
+    virtual muse::draw::Color notationColor() const = 0;
+    virtual void setNotationColor(const muse::draw::Color& color) = 0;
     virtual muse::async::Notification notationColorChanged() const = 0;
     virtual void resetNotationColor() = 0;
 
-    virtual QColor backgroundColor() const = 0;
-    virtual void setBackgroundColor(const QColor& color) = 0;
+    virtual muse::draw::Color backgroundColor() const = 0;
+    virtual void setBackgroundColor(const muse::draw::Color& color) = 0;
 
     virtual muse::io::path_t backgroundWallpaperPath() const = 0;
-    virtual const QPixmap& backgroundWallpaper() const = 0;
     virtual void setBackgroundWallpaperPath(const muse::io::path_t& path) = 0;
 
     virtual bool backgroundUseColor() const = 0;
@@ -62,11 +63,10 @@ public:
 
     virtual muse::async::Notification backgroundChanged() const = 0;
 
-    virtual QColor foregroundColor() const = 0;
-    virtual void setForegroundColor(const QColor& color) = 0;
+    virtual muse::draw::Color foregroundColor() const = 0;
+    virtual void setForegroundColor(const muse::draw::Color& color) = 0;
 
     virtual muse::io::path_t foregroundWallpaperPath() const = 0;
-    virtual const QPixmap& foregroundWallpaper() const = 0;
     virtual void setForegroundWallpaperPath(const muse::io::path_t& path) = 0;
 
     virtual bool foregroundUseColor() const = 0;
@@ -88,21 +88,21 @@ public:
     virtual void setOnlyInvertInDarkTheme(bool value) = 0;
     virtual muse::async::Notification isOnlyInvertInDarkThemeChanged() const = 0;
 
-    virtual QColor borderColor() const = 0;
+    virtual muse::draw::Color borderColor() const = 0;
     virtual int borderWidth() const = 0;
 
-    virtual QColor playbackCursorColor() const = 0;
-    virtual QColor loopMarkerColor() const = 0;
+    virtual muse::draw::Color playbackCursorColor() const = 0;
+    virtual muse::draw::Color loopMarkerColor() const = 0;
     virtual int cursorOpacity() const = 0;
 
     virtual bool thinNoteInputCursor() const = 0;
 
     virtual bool enableJianpu() const = 0;
 
-    virtual QColor selectionColor(engraving::voice_idx_t voiceIndex = 0) const = 0;
-    virtual QColor highlightSelectionColor(engraving::voice_idx_t voiceIndex = 0) const = 0;
+    virtual muse::draw::Color selectionColor(engraving::voice_idx_t voiceIndex = 0) const = 0;
+    virtual muse::draw::Color highlightSelectionColor(engraving::voice_idx_t voiceIndex = 0) const = 0;
 
-    virtual QColor dropRectColor() const = 0;
+    virtual muse::draw::Color dropRectColor() const = 0;
 
     virtual muse::draw::Color noteInputPreviewColor() const = 0;
 
@@ -121,7 +121,7 @@ public:
     virtual void setDefaultZoom(int zoomPercentage) = 0;
     virtual muse::async::Notification defaultZoomChanged() const = 0;
 
-    virtual QList<int> possibleZoomPercentageList() const = 0;
+    virtual std::vector<int> possibleZoomPercentageList() const = 0;
 
     virtual AutomationLane currentAutomationLane() const = 0;
     virtual void setCurrentAutomationLane(AutomationLane lane) = 0;

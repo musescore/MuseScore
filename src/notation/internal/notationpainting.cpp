@@ -111,7 +111,8 @@ bool NotationPainting::isPaintPageBorder() const
     return false;
 }
 
-void NotationPainting::doPaint(Painter* painter, const Options& opt)
+void NotationPainting::doPaint(Painter* painter, const Options& opt,
+                               const muse::draw::Pixmap& pageWallpaper)
 {
     TRACEFUNC;
     if (!score()) {
@@ -120,8 +121,8 @@ void NotationPainting::doPaint(Painter* painter, const Options& opt)
 
     Options myopt = opt;
     bool printPageBackground = myopt.printPageBackground;
-    myopt.onPaintPageSheet = [this, printPageBackground](Painter* painter, const Page* page, const RectF& pageRect) {
-        paintPageSheet(painter, page, pageRect, printPageBackground);
+    myopt.onPaintPageSheet = [this, printPageBackground, pageWallpaper](Painter* painter, const Page* page, const RectF& pageRect) {
+        paintPageSheet(painter, page, pageRect, printPageBackground, pageWallpaper);
     };
 
     scoreRenderer()->paintScore(painter, score(), myopt);
@@ -135,7 +136,8 @@ void NotationPainting::doPaint(Painter* painter, const Options& opt)
     }
 }
 
-void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const RectF& pageRect, bool printPageBackground) const
+void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const RectF& pageRect, bool printPageBackground,
+                                      const muse::draw::Pixmap& pageWallpaper) const
 {
     TRACEFUNC;
     if (score()->printing()) {
@@ -150,9 +152,8 @@ void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const 
     if (configuration()->foregroundUseColor()) {
         painter->fillRect(pageRect, configuration()->foregroundColor());
     } else {
-        const QPixmap& wallpaper = configuration()->foregroundWallpaper();
-        if (!wallpaper.isNull()) {
-            painter->drawTiledPixmap(pageRect, wallpaper);
+        if (!pageWallpaper.isNull()) {
+            painter->drawTiledPixmap(pageRect, pageWallpaper);
         } else {
             //! NOTE We can use the color from the configuration,
             //! but in this case I believe it is better to use the "unassigned" color
@@ -184,17 +185,17 @@ void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const 
     }
 }
 
-void NotationPainting::paintView(Painter* painter, const RectF& frameRect, bool isPrinting, bool isAutomation)
+void NotationPainting::paintView(Painter* painter, const ViewOptions& viewOpt)
 {
     Options opt;
     opt.isSetViewport = false;
     opt.isMultiPage = true;
-    opt.frameRect = frameRect;
+    opt.frameRect = viewOpt.frameRect;
     opt.deviceDpi = uiConfiguration()->logicalDpi();
-    opt.isPrinting = isPrinting;
+    opt.isPrinting = viewOpt.isPrinting;
     opt.invertColors = configuration()->shouldInvertScore();
 
-    if (isAutomation) {
+    if (viewOpt.isAutomation) {
         opt.overrideItemColor = [](const EngravingItem* item, Color defaultColor) {
             if (item->isDynamic() || item->isHairpinSegment()) {
                 return defaultColor;
@@ -204,7 +205,7 @@ void NotationPainting::paintView(Painter* painter, const RectF& frameRect, bool 
         };
     }
 
-    doPaint(painter, opt);
+    doPaint(painter, opt, viewOpt.pageWallpaper);
 }
 
 void NotationPainting::paintPdf(Painter* painter, const Options& opt)

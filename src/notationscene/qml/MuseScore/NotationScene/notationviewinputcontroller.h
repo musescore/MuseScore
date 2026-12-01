@@ -23,6 +23,7 @@
 
 #include <chrono>
 #include <optional>
+#include <vector>
 
 #include <QtEvents>
 
@@ -204,8 +205,8 @@ private:
     int currentZoomPercentage() const;
     muse::PointF findZoomFocusPoint() const;
     void doSetZoom(int zoomPercentage, const muse::PointF& pos);
-    qreal scalingFromZoomPercentage(int zoomPercentage) const;
-    int zoomPercentageFromScaling(qreal scaling) const;
+    double scalingFromZoomPercentage(int zoomPercentage) const;
+    int zoomPercentageFromScaling(double scaling) const;
 
     void moveScreen(int direction);
     void movePage(int direction);
@@ -248,7 +249,7 @@ private:
 
     IControlledView* m_view = nullptr;
 
-    QList<int> m_possibleZoomPercentages;
+    std::vector<int> m_possibleZoomPercentages;
 
     bool m_readonly = false;
     bool m_isCanvasDragged = false;

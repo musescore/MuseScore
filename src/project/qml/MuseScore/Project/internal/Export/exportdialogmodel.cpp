@@ -239,7 +239,7 @@ QVariant ExportDialogModel::data(const QModelIndex& index, int role) const
 
     switch (role) {
     case RoleTitle:
-        return notation->name();
+        return notation->name().toQString();
     case RoleIsSelected:
         return m_selectionModel->isSelected(index);
     case RoleIsMain:

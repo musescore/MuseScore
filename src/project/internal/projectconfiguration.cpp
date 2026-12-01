@@ -461,7 +461,7 @@ void ProjectConfiguration::setHomeScoresPageViewType(HomeScoresPageViewType type
 
 QColor ProjectConfiguration::templatePreviewBackgroundColor() const
 {
-    return notationConfiguration()->backgroundColor();
+    return notationConfiguration()->backgroundColor().toQColor();
 }
 
 muse::async::Notification ProjectConfiguration::templatePreviewBackgroundChanged() const

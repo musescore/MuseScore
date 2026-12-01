@@ -261,7 +261,7 @@ bool AppearancePreferencesModel::backgroundUseColor() const
 
 QColor AppearancePreferencesModel::backgroundColor() const
 {
-    return notationConfiguration()->backgroundColor();
+    return notationConfiguration()->backgroundColor().toQColor();
 }
 
 QString AppearancePreferencesModel::backgroundWallpaperPath() const
@@ -276,7 +276,7 @@ bool AppearancePreferencesModel::foregroundUseColor() const
 
 QColor AppearancePreferencesModel::foregroundColor() const
 {
-    return notationConfiguration()->foregroundColor();
+    return notationConfiguration()->foregroundColor().toQColor();
 }
 
 QString AppearancePreferencesModel::foregroundWallpaperPath() const
@@ -296,7 +296,7 @@ bool AppearancePreferencesModel::isOnlyInvertInDarkTheme() const
 
 QColor AppearancePreferencesModel::engravingColor() const
 {
-    return notationConfiguration()->notationColor();
+    return notationConfiguration()->notationColor().toQColor();
 }
 
 void AppearancePreferencesModel::setCurrentThemeCode(const QString& themeCode)

@@ -52,10 +52,10 @@ public:
     MOCK_METHOD(bool, setVoiceVisible, (const muse::ID& staffId, int voiceIndex, bool visible), (override));
     MOCK_METHOD(void, setStaffVisible, (const muse::ID& staffId, bool visible), (override));
     MOCK_METHOD(void, setPartSharpFlat, (const muse::ID& partId, const SharpFlat& sharpFlat), (override));
-    MOCK_METHOD(void, setInstrumentName, (const InstrumentKey& instrumentKey, const QString& name), (override));
-    MOCK_METHOD(void, setInstrumentAbbreviature, (const InstrumentKey& instrumentKey, const QString& abbreviature), (override));
+    MOCK_METHOD(void, setInstrumentName, (const InstrumentKey& instrumentKey, const muse::String& name), (override));
+    MOCK_METHOD(void, setInstrumentAbbreviature, (const InstrumentKey& instrumentKey, const muse::String& abbreviature), (override));
     MOCK_METHOD(void, setInstrumentGroupNameOptions, (const std::vector<InstrumentKey>& instruments, bool useCustom,
-                                                      const QString& longName, const QString& shortName), (override));
+                                                      const muse::String& longName, const muse::String& shortName), (override));
     MOCK_METHOD(void, setInstrumentNumber, (const InstrumentKey& instrumentKey, int v), (override));
     MOCK_METHOD(void, setStaffType, (const muse::ID& staffId, StaffTypeId type), (override));
     MOCK_METHOD(void, setStaffConfig, (const muse::ID& staffId, const StaffConfig& config, engraving::Fraction tick), (override));

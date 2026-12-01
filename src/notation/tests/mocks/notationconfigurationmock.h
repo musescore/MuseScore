@@ -30,16 +30,15 @@ namespace mu::notation {
 class NotationConfigurationMock : public INotationConfiguration
 {
 public:
-    MOCK_METHOD(QColor, notationColor, (), (const, override));
-    MOCK_METHOD(void, setNotationColor, (const QColor& color), (override));
+    MOCK_METHOD(muse::draw::Color, notationColor, (), (const, override));
+    MOCK_METHOD(void, setNotationColor, (const muse::draw::Color& color), (override));
     MOCK_METHOD(muse::async::Notification, notationColorChanged, (), (const, override));
     MOCK_METHOD(void, resetNotationColor, (), (override));
 
-    MOCK_METHOD(QColor, backgroundColor, (), (const, override));
-    MOCK_METHOD(void, setBackgroundColor, (const QColor& color), (override));
+    MOCK_METHOD(muse::draw::Color, backgroundColor, (), (const, override));
+    MOCK_METHOD(void, setBackgroundColor, (const muse::draw::Color& color), (override));
 
     MOCK_METHOD(muse::io::path_t, backgroundWallpaperPath, (), (const, override));
-    MOCK_METHOD(const QPixmap&, backgroundWallpaper, (), (const, override));
     MOCK_METHOD(void, setBackgroundWallpaperPath, (const muse::io::path_t& path), (override));
 
     MOCK_METHOD(bool, backgroundUseColor, (), (const, override));
@@ -49,11 +48,10 @@ public:
 
     MOCK_METHOD(muse::async::Notification, backgroundChanged, (), (const, override));
 
-    MOCK_METHOD(QColor, foregroundColor, (), (const, override));
-    MOCK_METHOD(void, setForegroundColor, (const QColor&), (override));
+    MOCK_METHOD(muse::draw::Color, foregroundColor, (), (const, override));
+    MOCK_METHOD(void, setForegroundColor, (const muse::draw::Color&), (override));
 
     MOCK_METHOD(muse::io::path_t, foregroundWallpaperPath, (), (const, override));
-    MOCK_METHOD(const QPixmap&, foregroundWallpaper, (), (const, override));
     MOCK_METHOD(void, setForegroundWallpaperPath, (const muse::io::path_t&), (override));
 
     MOCK_METHOD(bool, foregroundUseColor, (), (const, override));
@@ -75,21 +73,21 @@ public:
     MOCK_METHOD(void, setOnlyInvertInDarkTheme, (bool), (override));
     MOCK_METHOD(muse::async::Notification, isOnlyInvertInDarkThemeChanged, (), (const, override));
 
-    MOCK_METHOD(QColor, borderColor, (), (const, override));
+    MOCK_METHOD(muse::draw::Color, borderColor, (), (const, override));
     MOCK_METHOD(int, borderWidth, (), (const, override));
 
-    MOCK_METHOD(QColor, playbackCursorColor, (), (const, override));
-    MOCK_METHOD(QColor, loopMarkerColor, (), (const, override));
+    MOCK_METHOD(muse::draw::Color, playbackCursorColor, (), (const, override));
+    MOCK_METHOD(muse::draw::Color, loopMarkerColor, (), (const, override));
     MOCK_METHOD(int, cursorOpacity, (), (const, override));
 
     MOCK_METHOD(bool, thinNoteInputCursor, (), (const, override));
 
     MOCK_METHOD(bool, enableJianpu, (), (const, override));
 
-    MOCK_METHOD(QColor, selectionColor, (engraving::voice_idx_t), (const, override));
-    MOCK_METHOD(QColor, highlightSelectionColor, (engraving::voice_idx_t), (const, override));
+    MOCK_METHOD(muse::draw::Color, selectionColor, (engraving::voice_idx_t), (const, override));
+    MOCK_METHOD(muse::draw::Color, highlightSelectionColor, (engraving::voice_idx_t), (const, override));
 
-    MOCK_METHOD(QColor, dropRectColor, (), (const, override));
+    MOCK_METHOD(muse::draw::Color, dropRectColor, (), (const, override));
 
     MOCK_METHOD(muse::draw::Color, noteInputPreviewColor, (), (const, override));
 
@@ -108,7 +106,7 @@ public:
     MOCK_METHOD(void, setDefaultZoom, (int), (override));
     MOCK_METHOD(muse::async::Notification, defaultZoomChanged, (), (const, override));
 
-    MOCK_METHOD(QList<int>, possibleZoomPercentageList, (), (const, override));
+    MOCK_METHOD(std::vector<int>, possibleZoomPercentageList, (), (const, override));
 
     MOCK_METHOD(AutomationLane, currentAutomationLane, (), (const, override));
     MOCK_METHOD(void, setCurrentAutomationLane, (AutomationLane), (override));

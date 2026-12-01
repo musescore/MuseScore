@@ -136,7 +136,7 @@ protected:
 
         for (const QString& name : names) {
             auto notation = std::make_shared<NiceMock<NotationMock> >();
-            ON_CALL(*notation, name()).WillByDefault(Return(name));
+            ON_CALL(*notation, name()).WillByDefault(Return(muse::String::fromQString(name)));
 
             auto excerpt = std::make_shared<NiceMock<ExcerptNotationMock> >();
             ON_CALL(*excerpt, notation()).WillByDefault(Return(notation));

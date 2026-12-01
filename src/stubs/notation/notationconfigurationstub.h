@@ -30,16 +30,15 @@ class NotationConfigurationStub : public INotationConfiguration
 public:
     NotationConfigurationStub() = default;
 
-    QColor notationColor() const override;
-    void setNotationColor(const QColor& color) override;
+    muse::draw::Color notationColor() const override;
+    void setNotationColor(const muse::draw::Color& color) override;
     muse::async::Notification notationColorChanged() const override;
     void resetNotationColor() override;
 
-    QColor backgroundColor() const override;
-    void setBackgroundColor(const QColor& color)  override;
+    muse::draw::Color backgroundColor() const override;
+    void setBackgroundColor(const muse::draw::Color& color)  override;
 
     muse::io::path_t backgroundWallpaperPath() const override;
-    const QPixmap& backgroundWallpaper() const override;
     void setBackgroundWallpaperPath(const muse::io::path_t& path)  override;
 
     bool backgroundUseColor() const override;
@@ -49,11 +48,10 @@ public:
 
     muse::async::Notification backgroundChanged() const override;
 
-    QColor foregroundColor() const override;
-    void setForegroundColor(const QColor& color)  override;
+    muse::draw::Color foregroundColor() const override;
+    void setForegroundColor(const muse::draw::Color& color)  override;
 
     muse::io::path_t foregroundWallpaperPath() const override;
-    const QPixmap& foregroundWallpaper() const override;
     void setForegroundWallpaperPath(const muse::io::path_t& path)  override;
 
     bool foregroundUseColor() const override;
@@ -75,19 +73,19 @@ public:
     void setOnlyInvertInDarkTheme(bool value) override;
     muse::async::Notification isOnlyInvertInDarkThemeChanged() const override;
 
-    QColor borderColor() const override;
+    muse::draw::Color borderColor() const override;
     int borderWidth() const override;
 
-    QColor playbackCursorColor() const override;
-    QColor loopMarkerColor() const override;
+    muse::draw::Color playbackCursorColor() const override;
+    muse::draw::Color loopMarkerColor() const override;
     int cursorOpacity() const override;
 
     bool thinNoteInputCursor() const override;
 
-    QColor selectionColor(engraving::voice_idx_t voiceIndex = 0) const override;
-    QColor highlightSelectionColor(engraving::voice_idx_t voiceIndex = 0) const override;
+    muse::draw::Color selectionColor(engraving::voice_idx_t voiceIndex = 0) const override;
+    muse::draw::Color highlightSelectionColor(engraving::voice_idx_t voiceIndex = 0) const override;
 
-    QColor dropRectColor() const override;
+    muse::draw::Color dropRectColor() const override;
 
     muse::draw::Color noteInputPreviewColor() const override;
 
@@ -107,14 +105,14 @@ public:
 
     muse::async::Notification defaultZoomChanged() const override;
 
-    QList<int> possibleZoomPercentageList() const override;
+    std::vector<int> possibleZoomPercentageList() const override;
 
     AutomationLane currentAutomationLane() const override;
     void setCurrentAutomationLane(AutomationLane lane) override;
     muse::async::Notification currentAutomationLaneChanged() const override;
 
-    qreal scalingFromZoomPercentage(int zoomPercentage) const override;
-    int zoomPercentageFromScaling(qreal scaling) const override;
+    double scalingFromZoomPercentage(int zoomPercentage) const override;
+    int zoomPercentageFromScaling(double scaling) const override;
 
     int mouseZoomPrecision() const override;
     void setMouseZoomPrecision(int precision)  override;

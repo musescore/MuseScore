@@ -775,7 +775,7 @@ void NotationAutomationController::applyPolylineColors(PolylinePlot* polyline, c
     const QColor lineColor = inversionRelativeColor(muse::ui::FONT_PRIMARY_COLOR);
     polyline->setLineColor(lineColor);
 
-    const QColor foregroundColor = notationConfiguration()->foregroundColor();
+    const QColor foregroundColor = notationConfiguration()->foregroundColor().toQColor();
 
     PolylinePointStyle* standard = polyline->standardPointStyle();
     standard->setCenterColor(foregroundColor);

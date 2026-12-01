@@ -408,7 +408,7 @@ void ContinuousPanel::paint(Painter& painter, const NotationViewContext& ctx, co
     RectF bg(m_rect);
     bg.setWidth(widthClef + widthKeySig + widthTimeSig + leftMarginTotal + panelRightPadding);
 
-    const QPixmap& wallpaper = notationConfiguration()->foregroundWallpaper();
+    const muse::draw::Pixmap& wallpaper = ctx.wallpaper;
 
     if (notationConfiguration()->foregroundUseColor() || wallpaper.isNull()) {
         painter.fillRect(bg, notationConfiguration()->foregroundColor());

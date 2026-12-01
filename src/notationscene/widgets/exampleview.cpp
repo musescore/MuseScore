@@ -51,7 +51,7 @@ ExampleView::ExampleView(QWidget* parent)
     m_backgroundColor  = Qt::white;
 
     if (notationConfiguration()->foregroundUseColor()) {
-        m_backgroundColor = notationConfiguration()->foregroundColor();
+        m_backgroundColor = notationConfiguration()->foregroundColor().toQColor();
     } else {
         QString wallpaperPath = notationConfiguration()->foregroundWallpaperPath().toQString();
 

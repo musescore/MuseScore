@@ -38,7 +38,7 @@ void NotationNavigatorCursorView::paint(QPainter* painter)
 {
     TRACEFUNC;
 
-    QColor color(configuration()->selectionColor());
+    QColor color = configuration()->selectionColor().toQColor();
     QPen pen(color, configuration()->borderWidth());
     painter->setPen(pen);
     painter->setBrush(QColor(color.red(), color.green(), color.blue(), configuration()->cursorOpacity()));

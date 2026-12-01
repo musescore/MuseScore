@@ -912,7 +912,7 @@ bool LayoutPanelTreeModel::isHideEmptyStavesEnabled() const
 
 QString LayoutPanelTreeModel::scoreName() const
 {
-    return m_notation ? m_notation->name() : QString();
+    return m_notation ? m_notation->name().toQString() : QString();
 }
 
 QString LayoutPanelTreeModel::addInstrumentsKeyboardShortcut() const

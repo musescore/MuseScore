@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include "types/string.h"
+
 #include "engraving/dom/part.h"
 #include "engraving/dom/staff.h"
 #include "engraving/editing/staffconfig.h"
@@ -35,9 +37,9 @@ using StaffType = mu::engraving::StaffType;
 using StaffTypeId = mu::engraving::StaffTypes;
 using StaffConfig = mu::engraving::StaffConfig;
 
-inline QString staffTypeToString(StaffTypeId type)
+inline muse::String staffTypeToString(StaffTypeId type)
 {
     const StaffType* preset = StaffType::preset(type);
-    return preset ? preset->staffTypeName().toQString() : QString();
+    return preset ? preset->staffTypeName() : muse::String();
 }
 }

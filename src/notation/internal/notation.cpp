@@ -147,37 +147,37 @@ muse::async::Notification Notation::scoreInited() const
     return m_scoreInited;
 }
 
-QString Notation::name() const
+String Notation::name() const
 {
-    return m_score ? m_score->name().toQString() : QString();
+    return m_score ? m_score->name() : String();
 }
 
-QString Notation::projectName() const
+String Notation::projectName() const
 {
-    return m_score ? m_score->masterScore()->name().toQString() : QString();
+    return m_score ? m_score->masterScore()->name() : String();
 }
 
-QString Notation::projectNameAndPartName() const
+String Notation::projectNameAndPartName() const
 {
     if (!m_score) {
-        return QString();
+        return String();
     }
 
-    QString result = m_score->masterScore()->name();
+    String result = m_score->masterScore()->name();
     if (!m_score->isMaster()) {
-        result += " - " + m_score->name().toQString();
+        result += u" - " + m_score->name();
     }
 
     return result;
 }
 
-QString Notation::workTitle() const
+String Notation::workTitle() const
 {
     if (!m_score) {
-        return QString();
+        return String();
     }
 
-    QString workTitle = m_score->metaTag(u"workTitle");
+    String workTitle = m_score->metaTag(u"workTitle");
     if (workTitle.isEmpty()) {
         return m_score->masterScore()->name();
     }
@@ -185,13 +185,13 @@ QString Notation::workTitle() const
     return workTitle;
 }
 
-QString Notation::projectWorkTitle() const
+String Notation::projectWorkTitle() const
 {
     if (!m_score) {
-        return QString();
+        return String();
     }
 
-    QString workTitle = m_score->masterScore()->metaTag(u"workTitle");
+    String workTitle = m_score->masterScore()->metaTag(u"workTitle");
     if (workTitle.isEmpty()) {
         return m_score->masterScore()->name();
     }
@@ -199,15 +199,15 @@ QString Notation::projectWorkTitle() const
     return workTitle;
 }
 
-QString Notation::projectWorkTitleAndPartName() const
+String Notation::projectWorkTitleAndPartName() const
 {
     if (!m_score) {
-        return QString();
+        return String();
     }
 
-    QString result = projectWorkTitle();
+    String result = projectWorkTitle();
     if (!m_score->isMaster()) {
-        result += " - " + name();
+        result += u" - " + name();
     }
 
     return result;

@@ -430,7 +430,7 @@ int NotationViewInputController::currentZoomIndex() const
         }
     }
 
-    return m_possibleZoomPercentages.isEmpty() ? 0 : m_possibleZoomPercentages.size() - 1;
+    return m_possibleZoomPercentages.empty() ? 0 : m_possibleZoomPercentages.size() - 1;
 }
 
 int NotationViewInputController::currentZoomPercentage() const
@@ -440,8 +440,8 @@ int NotationViewInputController::currentZoomPercentage() const
 
 void NotationViewInputController::setScaling(qreal scaling, const PointF& pos, bool overrideZoomType)
 {
-    qreal minScaling = scalingFromZoomPercentage(m_possibleZoomPercentages.first());
-    qreal maxScaling = scalingFromZoomPercentage(m_possibleZoomPercentages.last());
+    qreal minScaling = scalingFromZoomPercentage(m_possibleZoomPercentages.front());
+    qreal maxScaling = scalingFromZoomPercentage(m_possibleZoomPercentages.back());
     qreal correctedScaling = std::clamp(scaling, minScaling, maxScaling);
 
     m_view->setScaling(correctedScaling, pos, overrideZoomType);
@@ -454,20 +454,20 @@ void NotationViewInputController::setZoom(int zoomPercentage)
 
 void NotationViewInputController::doSetZoom(int zoomPercentage, const PointF& pos)
 {
-    int minZoom = m_possibleZoomPercentages.first();
-    int maxZoom = m_possibleZoomPercentages.last();
+    int minZoom = m_possibleZoomPercentages.front();
+    int maxZoom = m_possibleZoomPercentages.back();
     int correctedZoom = std::clamp(zoomPercentage, minZoom, maxZoom);
 
     qreal scaling = scalingFromZoomPercentage(correctedZoom);
     m_view->setScaling(scaling, pos);
 }
 
-qreal NotationViewInputController::scalingFromZoomPercentage(int zoomPercentage) const
+double NotationViewInputController::scalingFromZoomPercentage(int zoomPercentage) const
 {
     return contextConfiguration()->scalingFromZoomPercentage(zoomPercentage);
 }
 
-int NotationViewInputController::zoomPercentageFromScaling(qreal scaling) const
+int NotationViewInputController::zoomPercentageFromScaling(double scaling) const
 {
     return contextConfiguration()->zoomPercentageFromScaling(scaling);
 }

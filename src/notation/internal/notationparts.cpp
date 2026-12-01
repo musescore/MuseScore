@@ -298,7 +298,7 @@ void NotationParts::setPartSharpFlat(const ID& partId, const SharpFlat& sharpFla
     notifyAboutPartChanged(part);
 }
 
-void NotationParts::setInstrumentName(const InstrumentKey& instrumentKey, const QString& name)
+void NotationParts::setInstrumentName(const InstrumentKey& instrumentKey, const String& name)
 {
     TRACEFUNC;
 
@@ -312,8 +312,7 @@ void NotationParts::setInstrumentName(const InstrumentKey& instrumentKey, const 
         return;
     }
 
-    String newName = String::fromQString(name);
-    if (instrument->longName() == newName) {
+    if (instrument->longName() == name) {
         return;
     }
 
@@ -324,7 +323,7 @@ void NotationParts::setInstrumentName(const InstrumentKey& instrumentKey, const 
     notifyAboutPartChanged(part);
 }
 
-void NotationParts::setInstrumentAbbreviature(const InstrumentKey& instrumentKey, const QString& abbreviature)
+void NotationParts::setInstrumentAbbreviature(const InstrumentKey& instrumentKey, const String& abbreviature)
 {
     TRACEFUNC;
 
@@ -349,8 +348,8 @@ void NotationParts::setInstrumentAbbreviature(const InstrumentKey& instrumentKey
     notifyAboutPartChanged(part);
 }
 
-void NotationParts::setInstrumentGroupNameOptions(const std::vector<InstrumentKey>& instruments, bool useCustom, const QString& name,
-                                                  const QString& shortName)
+void NotationParts::setInstrumentGroupNameOptions(const std::vector<InstrumentKey>& instruments, bool useCustom, const String& name,
+                                                  const String& shortName)
 {
     TRACEFUNC;
 

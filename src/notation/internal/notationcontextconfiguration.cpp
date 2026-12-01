@@ -36,12 +36,12 @@ double NotationContextConfiguration::notationScaling() const
     return uiConfiguration() ? uiConfiguration()->physicalDpi() / mu::engraving::DPI : 1.0;
 }
 
-qreal NotationContextConfiguration::scalingFromZoomPercentage(int zoomPercentage) const
+double NotationContextConfiguration::scalingFromZoomPercentage(int zoomPercentage) const
 {
     return zoomPercentage / 100.0 * notationScaling();
 }
 
-int NotationContextConfiguration::zoomPercentageFromScaling(qreal scaling) const
+int NotationContextConfiguration::zoomPercentageFromScaling(double scaling) const
 {
     return std::round(scaling * 100.0 / notationScaling());
 }

@@ -210,7 +210,7 @@ QVariant NotationSwitchListModel::data(const QModelIndex& index, int role) const
     INotationPtr notation = m_notations[index.row()];
 
     switch (role) {
-    case RoleTitle: return QVariant::fromValue(notation->name());
+    case RoleTitle: return QVariant::fromValue(notation->name().toQString());
     case RoleNeedSave: {
         bool needSave = context()->project()->isNeedSave() && isMasterNotation(notation);
         return QVariant::fromValue(needSave);

@@ -38,7 +38,7 @@ public:
     double guiScaling() const override;
     double notationScaling() const override;
 
-    qreal scalingFromZoomPercentage(int zoomPercentage) const override;
-    int zoomPercentageFromScaling(qreal scaling) const override;
+    double scalingFromZoomPercentage(int zoomPercentage) const override;
+    int zoomPercentageFromScaling(double scaling) const override;
 };
 }

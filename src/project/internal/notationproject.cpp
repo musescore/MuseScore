@@ -449,7 +449,7 @@ QString NotationProject::displayName() const
 {
     if (isNewlyCreated()) {
         if (m_path.empty()) {
-            QString workTitle = m_masterNotation->notation()->workTitle();
+            QString workTitle = m_masterNotation->notation()->workTitle().toQString();
             if (workTitle.isEmpty()) {
                 return scoreDefaultTitle();
             }
