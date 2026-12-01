@@ -70,9 +70,14 @@ struct MusicXmlOctaveShiftDesc {
     short size;
     engraving::Fraction time;
     short num;
-    MusicXmlOctaveShiftDesc() : tp(Type::NONE), size(0), num(-1) {
+    MusicXmlOctaveShiftDesc()
+        : tp(Type::NONE), size(0), num(-1)
+    {
     }
-    MusicXmlOctaveShiftDesc(Type _tp, short _size, engraving::Fraction _tm) : tp(_tp), size(_size), time(_tm), num(-1) {
+
+    MusicXmlOctaveShiftDesc(Type _tp, short _size, engraving::Fraction _tm)
+        : tp(_tp), size(_size), time(_tm), num(-1)
+    {
     }
 };
 

@@ -137,9 +137,14 @@ struct MusicXmlSpannerDesc {
     engraving::ElementType tp = engraving::ElementType::INVALID;
     int nr = 0;
 
-    MusicXmlSpannerDesc(engraving::SLine * sp, engraving::ElementType tp, int nr) : sp(sp), tp(tp), nr(nr) {
+    MusicXmlSpannerDesc(engraving::SLine* sp, engraving::ElementType tp, int nr)
+        : sp(sp), tp(tp), nr(nr)
+    {
     }
-    MusicXmlSpannerDesc(engraving::ElementType tp, int nr) : sp(0), tp(tp), nr(nr) {
+
+    MusicXmlSpannerDesc(engraving::ElementType tp, int nr)
+        : sp(0), tp(tp), nr(nr)
+    {
     }
 };
 
@@ -153,8 +158,10 @@ struct MusicXmlExtendedSpannerDesc {
     engraving::track_idx_t track2 = 0;
     bool isStarted = false;
     bool isStopped = false;
-    MusicXmlExtendedSpannerDesc() {
+    MusicXmlExtendedSpannerDesc()
+    {
     }
+
     muse::String toString() const;
 };
 
@@ -175,11 +182,15 @@ struct HarmonyDesc
 
     const engraving::ChordDescription* descr() const;
 
-    HarmonyDesc(engraving::track_idx_t m_track, engraving::Harmony * m_harmony, engraving::FretDiagram * m_fretDiagram) : m_track(m_track),
-        m_harmony(m_harmony), m_fretDiagram(m_fretDiagram) {
+    HarmonyDesc(engraving::track_idx_t m_track, engraving::Harmony* m_harmony, engraving::FretDiagram* m_fretDiagram)
+        : m_track(m_track),
+        m_harmony(m_harmony), m_fretDiagram(m_fretDiagram)
+    {
     }
 
-    HarmonyDesc() : m_track(muse::nidx), m_harmony(nullptr), m_fretDiagram(nullptr) {
+    HarmonyDesc()
+        : m_track(muse::nidx), m_harmony(nullptr), m_fretDiagram(nullptr)
+    {
     }
 };
 using HarmonyMap = std::multimap<int, HarmonyDesc>;
@@ -206,7 +217,9 @@ struct GraceNoteLyrics {
     bool extend = false;
     int no = 0;
 
-    GraceNoteLyrics(engraving::Lyrics * lyric, bool extend, int no) : lyric(lyric), extend(extend), no(no) {
+    GraceNoteLyrics(engraving::Lyrics* lyric, bool extend, int no)
+        : lyric(lyric), extend(extend), no(no)
+    {
     }
 };
 
@@ -216,11 +229,15 @@ struct InferredPercInstr {
     engraving::String name;
     engraving::Fraction tick;
 
-    InferredPercInstr(int pitch, engraving::track_idx_t track, engraving::String name, engraving::Fraction tick) : pitch(pitch),
-        track(track), name(name), tick(tick) {
+    InferredPercInstr(int pitch, engraving::track_idx_t track, engraving::String name, engraving::Fraction tick)
+        : pitch(pitch),
+        track(track), name(name), tick(tick)
+    {
     }
 
-    InferredPercInstr() : pitch(-1), track(muse::nidx), name(u""), tick(engraving::Fraction(0, -1)) {
+    InferredPercInstr()
+        : pitch(-1), track(muse::nidx), name(u""), tick(engraving::Fraction(0, -1))
+    {
     }
 };
 typedef std::vector<InferredPercInstr> InferredPercList;
@@ -305,10 +322,14 @@ struct DelayedArpeggio
     muse::String m_arpeggioType = u"";
     int m_arpeggioNo = 0;
 
-    DelayedArpeggio(muse::String arpType, int no) : m_arpeggioType(arpType), m_arpeggioNo(no) {
+    DelayedArpeggio(muse::String arpType, int no)
+        : m_arpeggioType(arpType), m_arpeggioNo(no)
+    {
     }
 
-    DelayedArpeggio() : m_arpeggioType(muse::String(u"")), m_arpeggioNo(0) {
+    DelayedArpeggio()
+        : m_arpeggioType(muse::String(u"")), m_arpeggioNo(0)
+    {
     }
 
     void clear() { m_arpeggioType = u""; m_arpeggioNo = 0; }
