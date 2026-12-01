@@ -3780,9 +3780,6 @@ void TLayout::layoutSystemIndicatorIcon(const SystemIndicatorIcon* item, Indicat
     x = std::min(x, xOffset - iconBox.right());
 
     ldata->setPos(PointF(x, -2.5 * spatium));
-
-    // Ensure it goes behind notation and LayoutBreak
-    const_cast<SystemIndicatorIcon*>(item)->setZ(-100);
 }
 
 void TLayout::layoutStaveSharingChange(const StaveSharingChange* item, IndicatorIcon::LayoutData* ldata)
@@ -4472,9 +4469,6 @@ void TLayout::layoutPageLockIndicator(const PageLockIndicator* item, PageLockInd
     }
 
     ldata->setShape(shape);
-
-    // Ensure it goes behind notation and LayoutBreak
-    const_cast<PageLockIndicator*>(item)->setZ(-100);
 }
 
 void TLayout::layoutPalmMute(PalmMute* item, LayoutContext& ctx)
