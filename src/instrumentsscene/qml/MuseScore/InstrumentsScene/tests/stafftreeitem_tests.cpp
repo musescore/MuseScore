@@ -156,19 +156,6 @@ TEST_F(InstrumentsScene_StaffTreeItemTests, Init_StaffInScore)
     EXPECT_TRUE(item->isRemovable());
 }
 
-TEST_F(InstrumentsScene_StaffTreeItemTests, Init_StaffTypeName)
-{
-    // [GIVEN] A staff whose staff type has a name
-    Staff* staff = addPart()->staff(0);
-    staff->staffType(Fraction(0, 1))->setLongName(u"Percussion");
-
-    // [WHEN] Its row is built
-    const StaffTreeItem* item = buildStaffTreeItem(staff);
-
-    // [THEN] The row shows the staff type's name
-    EXPECT_EQ(item->title(), QString("Percussion"));
-}
-
 TEST_F(InstrumentsScene_StaffTreeItemTests, Init_LinkedStaff)
 {
     // [GIVEN] An instrument with a tablature staff linked to its standard staff

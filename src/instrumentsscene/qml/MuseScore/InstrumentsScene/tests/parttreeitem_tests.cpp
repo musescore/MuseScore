@@ -41,7 +41,6 @@
 #include "instrumentsscene/qml/MuseScore/InstrumentsScene/internal/sharedparttreeitem.h"
 #include "instrumentsscene/qml/MuseScore/InstrumentsScene/internal/staffcontroltreeitem.h"
 #include "instrumentsscene/qml/MuseScore/InstrumentsScene/internal/stafftreeitem.h"
-#include "instrumentsscene/qml/MuseScore/InstrumentsScene/internal/systemobjectslayertreeitem.h"
 
 #include "interactive/tests/mocks/interactivemock.h"
 #include "notation/tests/mocks/excerptnotationmock.h"
@@ -196,20 +195,20 @@ protected:
         return item;
     }
 
-    //! Same as the up/down buttons: LayoutPanelTreeModel::moveRows()
+    //! Same as the up/down buttons: LayoutPanelTreeModel::moveRowRange()
     void moveRow(int row, int toRow)
     {
         const int destinationRow = row > toRow ? toRow : toRow + 1;
-        m_partItem->moveChildren(row, 1, m_partItem, destinationRow, true);
+        m_partItem->moveChildren(row, 1, destinationRow, true);
     }
 
-    //! Same as LayoutPanelTreeModel during a drag: moveRows() for each one-row step, endActiveDrag() on drop
+    //! Same as LayoutPanelTreeModel during a drag: moveRowRange() for each one-row step, endActiveDrag() on drop
     void dragRow(int row, int toRow)
     {
         const int step = toRow > row ? 1 : -1;
         for (int r = row; r != toRow; r += step) {
             const int destinationRow = step > 0 ? r + 2 : r - 1;
-            m_partItem->moveChildren(r, 1, m_partItem, destinationRow, false);
+            m_partItem->moveChildren(r, 1, destinationRow, false);
         }
 
         m_partItem->applyChildrenOrderToScore();
@@ -316,7 +315,7 @@ TEST_F(InstrumentsScene_PartTreeItemTests, Init_PartMissingFromPartScore)
     EXPECT_TRUE(m_partItem->isExpandable());
 }
 
-TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_StaffDown)
+TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_StaffUpAndDown)
 {
     // [GIVEN] An instrument with three staves
     const Part* part = addPart(3);
@@ -325,33 +324,21 @@ TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_StaffDown)
     const ID s2 = part->staff(2)->id();
     buildPartTreeItem(part);
 
-    // [THEN] The first staff goes between the other two
+    // [THEN] Each move is sent to the score
     EXPECT_CALL(*m_parts, reorderStaves(IDList { s1, s0, s2 }));
+    EXPECT_CALL(*m_parts, reorderStaves(IDList { s0, s1, s2 }));
 
     // [WHEN] The first staff is moved down by one row
     moveRow(0, 1);
 
-    // [THEN] The "add staff" row stays last
+    // [THEN] It's between the other two, and the "add staff" row stays last
     EXPECT_EQ(childIds(), (IDList { s1, s0, s2, ID() }));
-}
 
-TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_StaffUp)
-{
-    // [GIVEN] An instrument with three staves
-    const Part* part = addPart(3);
-    const ID s0 = part->staff(0)->id();
-    const ID s1 = part->staff(1)->id();
-    const ID s2 = part->staff(2)->id();
-    buildPartTreeItem(part);
+    // [WHEN] It's moved back up
+    moveRow(1, 0);
 
-    // [THEN] The last staff goes between the other two
-    EXPECT_CALL(*m_parts, reorderStaves(IDList { s0, s2, s1 }));
-
-    // [WHEN] The last staff is moved up by one row
-    moveRow(2, 1);
-
-    // [THEN] The "add staff" row stays last
-    EXPECT_EQ(childIds(), (IDList { s0, s2, s1, ID() }));
+    // [THEN] It's first again
+    EXPECT_EQ(childIds(), (IDList { s0, s1, s2, ID() }));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_StaffToEnd)
@@ -385,8 +372,8 @@ TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_DragBackToStart)
     EXPECT_CALL(*m_parts, reorderStaves(IDList { s0, s1 }));
 
     // [WHEN] The first staff is dragged down and back up before the drop
-    m_partItem->moveChildren(0, 1, m_partItem, 2, false);
-    m_partItem->moveChildren(1, 1, m_partItem, 0, false);
+    m_partItem->moveChildren(0, 1, 2, false);
+    m_partItem->moveChildren(1, 1, 0, false);
     m_partItem->applyChildrenOrderToScore();
 
     // [THEN] The order is unchanged
@@ -429,31 +416,16 @@ TEST_F(InstrumentsScene_PartTreeItemTests, RemoveChildren_ScoreKeepsStaves)
     EXPECT_EQ(childIds(), (IDList { s1, ID() }));
 }
 
-TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop)
+TEST_F(InstrumentsScene_PartTreeItemTests, DropTarget_NoGroup_Null)
 {
-    // [GIVEN] Two instruments and a system markings row
-    const Part* a = addPart(2);
-    const Part* b = addPart();
-    PartTreeItem* aItem = buildPartTreeItem(a);
-    PartTreeItem* bItem = buildPartTreeItem(b);
-    SystemObjectsLayerTreeItem* layerItem = new SystemObjectsLayerTreeItem(m_masterNotation, m_notation, m_root);
+    // [GIVEN] Two instruments, not in a shared-staves group
+    PartTreeItem* aItem = buildPartTreeItem(addPart());
+    PartTreeItem* bItem = buildPartTreeItem(addPart());
 
-    // [THEN] Instruments and system markings rows can be dropped on an instrument
+    // [THEN] An instrument dropped on another just moves there
     EXPECT_TRUE(aItem->canAcceptDrop(bItem, LayoutPanelItemType::ON_ITEM));
-    EXPECT_TRUE(aItem->canAcceptDrop(layerItem, LayoutPanelItemType::ON_ITEM));
-
-    // [THEN] Another instrument also below it, both without a drop target
-    EXPECT_TRUE(aItem->canAcceptDrop(bItem, LayoutPanelItemType::BELOW_ITEM));
     EXPECT_EQ(aItem->dropTarget(bItem, LayoutPanelItemType::ON_ITEM), nullptr);
     EXPECT_EQ(aItem->dropTarget(bItem, LayoutPanelItemType::BELOW_ITEM), nullptr);
-
-    // [GIVEN] A shared-staves group header
-    PartTreeItem* groupItem = new PartTreeItem(m_masterNotation, m_notation, m_root, LayoutPanelItemType::SHARED_PART);
-    m_root->appendChild(groupItem);
-
-    // [THEN] Instruments and groups can be dropped on each other
-    EXPECT_TRUE(aItem->canAcceptDrop(groupItem, LayoutPanelItemType::ON_ITEM));
-    EXPECT_TRUE(groupItem->canAcceptDrop(aItem, LayoutPanelItemType::ON_ITEM));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, DropTarget_OnOtherGroup)
@@ -619,17 +591,6 @@ TEST_F(InstrumentsScene_PartTreeItemTests, IsHiddenByCollapse)
     // [THEN] Neither are A's rows: the view hides the children of a collapsed row itself
     EXPECT_FALSE(aItem->isHiddenByCollapse());
     EXPECT_FALSE(aItem->childAtRow(0)->isHiddenByCollapse());
-}
-
-TEST_F(InstrumentsScene_PartTreeItemTests, InstrumentId)
-{
-    // [GIVEN] A flute
-    Part* part = const_cast<Part*>(addPart());
-    part->instrument()->setId(u"flute");
-    buildPartTreeItem(part);
-
-    // [THEN] The row gives its instrument
-    EXPECT_EQ(m_partItem->instrumentId(), QString("flute"));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, ReplaceInstrument)

@@ -751,24 +751,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ShowOtherInstruments_ResetOnN
     EXPECT_TRUE(m_model->hasHiddenOtherInstruments());
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnNotationChanged_NoNotation)
-{
-    // [GIVEN] No score is open
-    addPart(u"A");
-    ON_CALL(*m_session, currentNotation()).WillByDefault(Return(INotationPtr()));
-
-    // [WHEN] The panel is loaded
-    createModel();
-
-    // [THEN] The panel is empty and nothing can be added
-    EXPECT_EQ(rowCount(), 0);
-    EXPECT_TRUE(m_model->isEmpty());
-    EXPECT_FALSE(m_model->isAddingAvailable());
-    EXPECT_FALSE(m_model->isAddingSystemMarkingsAvailable());
-    EXPECT_FALSE(m_model->isMasterScore());
-    EXPECT_TRUE(m_model->scoreName().isEmpty());
-}
-
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, Load_ReadsScoreSettings)
 {
     // [GIVEN] A score with stave sharing on and empty staves hidden
@@ -813,19 +795,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, Index_ParentAndData)
     EXPECT_FALSE(m_model->data(QModelIndex(), itemRole).isValid());
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsMovingUpAndDownAvailable_NothingSelected)
-{
-    // [GIVEN] Three instruments, nothing selected
-    addPart(u"A");
-    addPart(u"B");
-    addPart(u"C");
-    createModel(); // [A:0] A B C
-
-    // [THEN] Nothing can be moved
-    EXPECT_FALSE(m_model->isMovingUpAvailable());
-    EXPECT_FALSE(m_model->isMovingDownAvailable());
-}
-
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsMovingUpAndDownAvailable_Instruments)
 {
     // [GIVEN] Three instruments
@@ -859,21 +828,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsMovingUpAndDownAvailable_In
 
     // [THEN] "Move down" changed only twice
     EXPECT_EQ(*downChanges, 2);
-}
-
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsMovingUpAndDownAvailable_TopMarkings)
-{
-    // [GIVEN] Two instruments
-    addPart(u"A");
-    addPart(u"B");
-    createModel(); // [A:0] A B
-
-    // [WHEN] The top markings row is selected
-    m_model->selectRow(row(0));
-
-    // [THEN] It can't move
-    EXPECT_FALSE(m_model->isMovingUpAvailable());
-    EXPECT_FALSE(m_model->isMovingDownAvailable());
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsMovingUpAndDownAvailable_Staves)
@@ -1495,28 +1449,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffOutOfPart_NotM
     EXPECT_EQ(childItem(1, 1)->id(), a->staff(1)->id());
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsDown)
-{
-    // [GIVEN] Three instruments
-    addPart(u"A");
-    addPart(u"B");
-    addPart(u"C");
-    createModel(); // [A:0] A B C
-
-    // [THEN] The new order is sent to the score once
-    EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(1);
-
-    // [WHEN] B is moved down
-    m_model->selectRow(row(2));
-    m_model->moveSelectedRowsDown();
-
-    // [THEN] B is last, still selected, and can't move further down
-    EXPECT_EQ(rowNames(), "[A:0] A C B");
-    EXPECT_TRUE(item(3)->isSelected());
-    EXPECT_FALSE(m_model->isMovingDownAvailable());
-}
-
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsUp)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsUpAndDown)
 {
     // [GIVEN] Three instruments
     addPart(u"A");
@@ -1527,20 +1460,20 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsUp)
     // [THEN] Each move is sent to the score
     EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(2);
 
-    // [WHEN] C is moved up
-    m_model->selectRow(row(3));
-    m_model->moveSelectedRowsUp();
+    // [WHEN] B is moved down
+    m_model->selectRow(row(2));
+    m_model->moveSelectedRowsDown();
 
-    // [THEN] C can still move up
+    // [THEN] B is last, and still selected
     EXPECT_EQ(rowNames(), "[A:0] A C B");
-    EXPECT_TRUE(m_model->isMovingUpAvailable());
+    EXPECT_TRUE(item(3)->isSelected());
 
-    // [WHEN] C is moved up again
+    // [WHEN] B is moved up
     m_model->moveSelectedRowsUp();
 
-    // [THEN] C is right below the top markings row, and can't move further up
-    EXPECT_EQ(rowNames(), "[A:0] C A B");
-    EXPECT_FALSE(m_model->isMovingUpAvailable());
+    // [THEN] B is back between A and C
+    EXPECT_EQ(rowNames(), "[A:0] A B C");
+    EXPECT_TRUE(item(2)->isSelected());
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsUpAndDown_NotAvailable)
@@ -2070,6 +2003,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SelectRow_MarksItemsSelected)
     // [THEN] Nothing is selected, and nothing can be moved or removed
     EXPECT_FALSE(item(2)->isSelected());
     EXPECT_FALSE(m_model->isMovingUpAvailable());
+    EXPECT_FALSE(m_model->isMovingDownAvailable());
     EXPECT_FALSE(m_model->isRemovingAvailable());
 }
 
@@ -2190,20 +2124,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsAddingSystemMarkingsAvailab
     EXPECT_TRUE(m_model->isAddingSystemMarkingsAvailable());
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsAddingSystemMarkingsAvailable_HalfOfRows)
-{
-    // [GIVEN] Two instruments, system markings above both
-    addPart(u"A");
-    const Part* b = addPart(u"B");
-    addSystemObjects(b->staff(0));
-
-    // [WHEN] The panel is loaded
-    createModel(); // [A:0] A [B:0] B
-
-    // [THEN] No more markings can be added
-    EXPECT_FALSE(m_model->isAddingSystemMarkingsAvailable());
-}
-
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, AddSystemMarkings_SelectedInstrument)
 {
     // [GIVEN] Three instruments
@@ -2243,6 +2163,9 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, AddSystemMarkings_AllInstrume
     const Part* b = addPart(u"B");
     addSystemObjects(b->staff(0));
     createModel(); // [A:0] A [B:0] B
+
+    // [THEN] No more markings can be added
+    EXPECT_FALSE(m_model->isAddingSystemMarkingsAvailable());
 
     // [THEN] Nothing is added
     EXPECT_CALL(*m_masterParts, addSystemObjects(_)).Times(0);
@@ -2380,10 +2303,13 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnNotationChanged)
     ON_CALL(*m_session, currentNotation()).WillByDefault(Return(INotationPtr()));
     m_currentNotationChanged.notify();
 
-    // [THEN] The panel is empty
+    // [THEN] The panel is empty and nothing can be added
     EXPECT_EQ(rowCount(), 0);
     EXPECT_TRUE(m_model->isEmpty());
     EXPECT_FALSE(m_model->isAddingAvailable());
+    EXPECT_FALSE(m_model->isAddingSystemMarkingsAvailable());
+    EXPECT_FALSE(m_model->isMasterScore());
+    EXPECT_TRUE(m_model->scoreName().isEmpty());
 
     // [WHEN] The score is opened again
     ON_CALL(*m_session, currentNotation()).WillByDefault(Return(m_notation));

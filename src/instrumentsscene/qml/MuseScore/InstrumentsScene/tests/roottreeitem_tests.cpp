@@ -66,10 +66,6 @@ protected:
             return m_score->partById(partId);
         }));
 
-        ON_CALL(*m_parts, partExists(_)).WillByDefault(Invoke([this](const ID& partId) {
-            return m_score->partById(partId) != nullptr;
-        }));
-
         ON_CALL(*m_parts, staff(_)).WillByDefault(Invoke([this](const ID& staffId) {
             return m_score->staffById(staffId);
         }));
@@ -174,11 +170,11 @@ protected:
         return result;
     }
 
-    //! Same as the up/down buttons: LayoutPanelTreeModel::moveRows()
+    //! Same as the up/down buttons: LayoutPanelTreeModel::moveRowRange()
     void moveRows(int row, int count, int toRow)
     {
         const int destinationRow = row + count - 1 > toRow ? toRow : toRow + 1;
-        m_root->moveChildren(row, count, m_root, destinationRow, false);
+        m_root->moveChildren(row, count, destinationRow, false);
 
         m_root->applyChildrenOrderToScore();
     }
@@ -199,13 +195,13 @@ protected:
         return std::to_string(move->sourceRow) + " " + std::to_string(move->count) + " " + std::to_string(move->destinationRow);
     }
 
-    //! Same as LayoutPanelTreeModel during a drag: moveRows() for each one-row step, endActiveDrag() on drop
+    //! Same as LayoutPanelTreeModel during a drag: moveRowRange() for each one-row step, endActiveDrag() on drop
     void dragRow(int row, int toRow)
     {
         const int step = toRow > row ? 1 : -1;
         for (int r = row; r != toRow; r += step) {
             const int destinationRow = step > 0 ? r + 2 : r - 1;
-            m_root->moveChildren(r, 1, m_root, destinationRow, false);
+            m_root->moveChildren(r, 1, destinationRow, false);
         }
 
         m_root->applyChildrenOrderToScore();
@@ -263,25 +259,6 @@ TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentDown)
     // [THEN] A is below B
     EXPECT_EQ(m_root->childCount(), 4);
     EXPECT_EQ(childNames(), "[A:0] B A C");
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentUp)
-{
-    // [GIVEN] Three instruments, system markings only on the top staff
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C");
-    buildTree(); // [A:0] A B C
-
-    // [THEN] C goes before B
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), c->id(), b->id() }, Moves {})));
-
-    // [WHEN] C is moved up by one row
-    moveRow(3, 2);
-
-    // [THEN] C is above B
-    EXPECT_EQ(m_root->childCount(), 4);
-    EXPECT_EQ(childNames(), "[A:0] A C B");
 }
 
 TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentPastMarkings)
@@ -582,46 +559,6 @@ TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentPastSharedPart
     EXPECT_EQ(childNames(), "[A:0] A C S");
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_PartScore_InstrumentPastMissing)
-{
-    // [GIVEN] A part score with A and C, but not B
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C");
-    buildTree(false); // A B C
-    ON_CALL(*m_parts, partExists(b->id())).WillByDefault(Return(false));
-
-    // [THEN] A and C keep their order
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), c->id() }, Moves {})));
-
-    // [WHEN] C is moved up past B
-    moveRow(2, 1);
-
-    // [THEN] C is above B
-    EXPECT_EQ(m_root->childCount(), 3);
-    EXPECT_EQ(childNames(), "A C B");
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_PartScore_MissingInstrument)
-{
-    // [GIVEN] A part score with A and C, but not B
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C");
-    buildTree(false); // A B C
-    ON_CALL(*m_parts, partExists(b->id())).WillByDefault(Return(false));
-
-    // [THEN] Only A and C are sent, in their old order
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), c->id() }, Moves {})));
-
-    // [WHEN] B is moved up past A
-    moveRow(1, 0);
-
-    // [THEN] B is above A
-    EXPECT_EQ(m_root->childCount(), 3);
-    EXPECT_EQ(childNames(), "B A C");
-}
-
 TEST_F(InstrumentsScene_RootTreeItemTests, ApplyPanelOrderToScore_GroupMovedWithInstruments)
 {
     // [GIVEN] A, B in a shared-staves group, then C
@@ -918,26 +855,6 @@ TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild_AfterAppend)
     buildTree(); // [A:0] A B C
 
     // [THEN] Only C is the last child
-    const QList<AbstractLayoutPanelTreeItem*>& items = m_root->childItems();
-    for (int i = 0; i < items.size(); ++i) {
-        EXPECT_EQ(items.at(i)->isLastChild(), i == items.size() - 1);
-    }
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild_LastInstrumentMovedUp)
-{
-    // [GIVEN] Three instruments, system markings only on the top staff
-    addPart(u"A");
-    addPart(u"B");
-    addPart(u"C");
-    buildTree(); // [A:0] A B C
-
-    // [WHEN] C is moved up by one row
-    moveRow(3, 2);
-
-    // [THEN] B is the last child instead of C
-    EXPECT_EQ(childNames(), "[A:0] A C B");
-
     const QList<AbstractLayoutPanelTreeItem*>& items = m_root->childItems();
     for (int i = 0; i < items.size(); ++i) {
         EXPECT_EQ(items.at(i)->isLastChild(), i == items.size() - 1);

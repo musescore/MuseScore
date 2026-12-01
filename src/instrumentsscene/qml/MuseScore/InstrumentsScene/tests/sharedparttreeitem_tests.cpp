@@ -242,40 +242,31 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, OnScoreChanged_FollowsCombinedS
     EXPECT_FALSE(item->isExpandable());
 }
 
-TEST_F(InstrumentsScene_SharedPartTreeItemTests, OnScoreChanged_UpdatesTitleWhenInstrumentChanged)
-{
-    // [GIVEN] A group of two trumpets
-    SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
-    SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
-
-    // [WHEN] Both trumpets are renamed on the score
-    sharedPart->originParts().at(0)->setLongNameAll(u"Cornet 1");
-    sharedPart->originParts().at(1)->setLongNameAll(u"Cornet 2");
-
-    ScoreChanges changes;
-    changes.changedObjects[sharedPart->originParts().at(0)] = {};
-    notifyScoreChanged(item, changes);
-
-    // [THEN] The title follows
-    EXPECT_EQ(item->title(), QString("Cornet 1–2"));
-}
-
-TEST_F(InstrumentsScene_SharedPartTreeItemTests, OnScoreChanged_KeepsTitleOnOtherChanges)
+TEST_F(InstrumentsScene_SharedPartTreeItemTests, OnScoreChanged_UpdatesTitle)
 {
     // [GIVEN] A group of two trumpets, and another instrument
     SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
     Part* other = addPart(u"Flute");
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
 
-    // [WHEN] A trumpet is renamed, but only the other instrument is reported as changed
+    // [WHEN] Both trumpets are renamed, but only the other instrument is reported as changed
     sharedPart->originParts().at(0)->setLongNameAll(u"Cornet 1");
+    sharedPart->originParts().at(1)->setLongNameAll(u"Cornet 2");
 
-    ScoreChanges changes;
-    changes.changedObjects[other] = {};
-    notifyScoreChanged(item, changes);
+    ScoreChanges otherChanges;
+    otherChanges.changedObjects[other] = {};
+    notifyScoreChanged(item, otherChanges);
 
     // [THEN] The title isn't recomputed
     EXPECT_EQ(item->title(), QString("Trumpet 1–2"));
+
+    // [WHEN] A trumpet is reported as changed
+    ScoreChanges memberChanges;
+    memberChanges.changedObjects[sharedPart->originParts().at(0)] = {};
+    notifyScoreChanged(item, memberChanges);
+
+    // [THEN] The title follows
+    EXPECT_EQ(item->title(), QString("Cornet 1–2"));
 }
 
 TEST_F(InstrumentsScene_SharedPartTreeItemTests, ApplyDrop_JoinsGroup)
