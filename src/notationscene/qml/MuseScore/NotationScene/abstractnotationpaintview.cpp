@@ -350,13 +350,23 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
         onShowItemRequested(request);
     });
 
+    updateTextCursorBlinking();
+
+    interaction->textCursorBlinkingChanged().onNotify(this, [this]() {
+        updateTextCursorBlinking();
+    });
+
     interaction->textEditingStarted().onNotify(this, [this]() {
+        updateTextCursorBlinking();
+
         setFlag(ItemAcceptsInputMethod, true);
         setFocus(false); // Remove focus once so that the IME reloads the state
         forceFocusIn();
     });
 
     interaction->textEditingEnded().onReceive(this, [this](const engraving::TextBase*) {
+        updateTextCursorBlinking();
+
         setFlag(ItemAcceptsInputMethod, false);
         setFocus(false); // Remove focus once so that the IME reloads the state
         forceFocusIn();
@@ -453,8 +463,47 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
     emit automationModeChanged();
 }
 
+void AbstractNotationPaintView::updateTextCursorBlinking()
+{
+    // (Re)starts the blinking, so the cursor is shown for the whole period after it was moved
+    m_textCursorBlinkTicker.stop();
+
+    // Only the main view drives the blinking, otherwise every view of the notation (e.g. the navigator) would toggle the cursor
+    if (!isMainView()) {
+        return;
+    }
+
+    if (!m_notation || !m_notation->interaction()->isTextCursorBlinking()) {
+        return;
+    }
+
+    // The ticker is driven by the ticks of about 16 ms
+    constexpr int tickMs = 16;
+    const int halfPeriodMs = platformUiSettings()->cursorFlashTimeMs() / 2;
+    if (halfPeriodMs <= 0) {
+        return; // the blinking is disabled
+    }
+
+    // The ticker calls a task when its global tick counter is a multiple of the interval,
+    // so the ticks are counted from the restart: the cursor is shown for the whole half period after it was moved
+    const int halfPeriodTicks = std::max(halfPeriodMs / tickMs, 1);
+    m_textCursorBlinkTicker.start(1, [this, halfPeriodTicks, ticksLeft = halfPeriodTicks]() mutable {
+        if (--ticksLeft > 0) {
+            return;
+        }
+
+        ticksLeft = halfPeriodTicks;
+
+        if (m_notation) {
+            m_notation->interaction()->blinkTextCursor();
+        }
+    }, muse::Ticker::Mode::Repeat);
+}
+
 void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
 {
+    m_textCursorBlinkTicker.stop();
+
     m_pageCache.clear();
 
     m_notation->notationChanged().disconnect(this);
@@ -464,6 +513,7 @@ void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
     interaction->noteInput()->noteInputStarted().disconnect(this);
     interaction->selectionChanged().disconnect(this);
     interaction->showItemRequested().disconnect(this);
+    interaction->textCursorBlinkingChanged().disconnect(this);
     interaction->textEditingStarted().disconnect(this);
     interaction->textEditingEnded().disconnect(this);
     interaction->dropChanged().disconnect(this);

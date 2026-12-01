@@ -30,3 +30,8 @@ int QtPlatformUiSettings::doubleClickIntervalMs() const
 {
     return QGuiApplication::styleHints()->mouseDoubleClickInterval();
 }
+
+int QtPlatformUiSettings::cursorFlashTimeMs() const
+{
+    return QGuiApplication::styleHints()->cursorFlashTime();
+}

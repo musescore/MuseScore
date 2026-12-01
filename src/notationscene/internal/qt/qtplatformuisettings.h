@@ -28,5 +28,6 @@ class QtPlatformUiSettings : public IPlatformUiSettings
 {
 public:
     int doubleClickIntervalMs() const override;
+    int cursorFlashTimeMs() const override;
 };
 }

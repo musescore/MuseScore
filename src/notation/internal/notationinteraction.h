@@ -25,7 +25,6 @@
 #include <optional>
 #include <vector>
 
-#include <QTimer>
 
 #include "modularity/ioc.h"
 #include "../iclipboard.h"
@@ -185,6 +184,10 @@ public:
     muse::async::Notification textEditingStarted() const override;
     muse::async::Notification textEditingChanged() const override;
     muse::async::Channel<TextBase*> textEditingEnded() const override;
+
+    bool isTextCursorBlinking() const override;
+    void blinkTextCursor() override;
+    muse::async::Notification textCursorBlinkingChanged() const override;
 
     // Grip edit
     bool isGripEditStarted() const override;
@@ -362,7 +365,6 @@ public:
     void toggleDebugShowGapRests() override;
 
 private slots:
-    void blinkTextCursor();
 
 private:
     mu::engraving::Score* score() const;
@@ -432,8 +434,6 @@ private:
 
     void startEditText(mu::engraving::TextBase* text);
     bool needEndTextEdit() const;
-    void startTextCursorBlinkTimer();
-    void stopTextCursorBlinkTimer();
     void onTextEditingChanged();
     void updateTextCursorVisibility();
     void pasteIntoTextEdit();
@@ -586,6 +586,7 @@ private:
 
     muse::async::Notification m_textEditingStarted;
     muse::async::Notification m_textEditingChanged;
+    muse::async::Notification m_textCursorBlinkingChanged;
     muse::async::Channel<TextBase*> m_textEditingEnded;
     muse::async::Channel<TextBase*> m_textAdded;
 
@@ -607,6 +608,5 @@ private:
 
     muse::async::Channel<ShowItemRequest> m_showItemRequested;
 
-    QTimer m_textCursorBlinkTimer;
 };
 }

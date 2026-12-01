@@ -27,7 +27,6 @@
 #include <memory>
 #include <limits>
 
-#include <QApplication> // for QApplication::cursorFlashTime()
 #include <QKeySequence>
 #include <QPainter>
 #include <QRectF>
@@ -287,7 +286,6 @@ NotationInteraction::NotationInteraction(Notation* notation, INotationUndoStackP
         onViewModeChanged();
     });
 
-    QObject::connect(&m_textCursorBlinkTimer, &QTimer::timeout, [this]() { blinkTextCursor(); });
     textEditingChanged().onNotify(this, [this]() {
         onTextEditingChanged();
     });
@@ -4129,7 +4127,6 @@ void NotationInteraction::startEditText(EngravingItem* element, const PointF& cu
     m_editData.startMove = bindCursorPosToText(cursorPos, m_editData.element);
 
     m_editData.element->startEdit(m_editData);
-    startTextCursorBlinkTimer();
 
     m_isEditingElementChanged.notify();
     notifyAboutTextEditingStarted();
@@ -4330,8 +4327,6 @@ void NotationInteraction::endEditText()
         return;
     }
 
-    stopTextCursorBlinkTimer();
-
     TextBase* editedElement = toTextBase(m_editData.element);
     doEndEditElement();
 
@@ -4345,7 +4340,6 @@ void NotationInteraction::endEditText()
 void NotationInteraction::blinkTextCursor()
 {
     if (!isTextEditingStarted()) {
-        stopTextCursorBlinkTimer();
         return;
     }
 
@@ -4365,22 +4359,21 @@ void NotationInteraction::blinkTextCursor()
     }
 }
 
-void NotationInteraction::startTextCursorBlinkTimer()
+bool NotationInteraction::isTextCursorBlinking() const
 {
-    const int cursorFlashTime = QApplication::cursorFlashTime() / 2;
-    if (cursorFlashTime > 0) {
-        m_textCursorBlinkTimer.start(cursorFlashTime);
-    } else {
-        // text cursor flashing is disabled
-        stopTextCursorBlinkTimer();
+    if (!isTextEditingStarted()) {
+        return false;
     }
+
+    const TextBase* editedElement = editedText();
+    const TextCursor* cursor = editedElement ? editedElement->cursor() : nullptr;
+
+    return cursor && !cursor->hasSelection();
 }
 
-void NotationInteraction::stopTextCursorBlinkTimer()
+muse::async::Notification NotationInteraction::textCursorBlinkingChanged() const
 {
-    if (m_textCursorBlinkTimer.isActive()) {
-        m_textCursorBlinkTimer.stop();
-    }
+    return m_textCursorBlinkingChanged;
 }
 
 void NotationInteraction::onTextEditingChanged()
@@ -4406,13 +4399,9 @@ void NotationInteraction::updateTextCursorVisibility()
     // Whenever the cursor moves, we update its visibility.
     // If it has to be visible, we display it immediately
     // regardless of the blinking, and restart the blinking.
-    bool showCursor = !cursor->hasSelection();
-    cursor->setVisible(showCursor);
-    if (showCursor) {
-        startTextCursorBlinkTimer();
-    } else {
-        stopTextCursorBlinkTimer();
-    }
+    cursor->setVisible(!cursor->hasSelection());
+
+    m_textCursorBlinkingChanged.notify();
 }
 
 void NotationInteraction::changeTextCursorPosition(const PointF& newCursorPos)

@@ -33,5 +33,8 @@ public:
     virtual ~IPlatformUiSettings() = default;
 
     virtual int doubleClickIntervalMs() const = 0;
+
+    //! NOTE The full period of the text cursor blinking, 0 if the blinking is disabled
+    virtual int cursorFlashTimeMs() const = 0;
 };
 }

@@ -30,5 +30,6 @@ class PlatformUiSettingsMock : public IPlatformUiSettings
 {
 public:
     MOCK_METHOD(int, doubleClickIntervalMs, (), (const, override));
+    MOCK_METHOD(int, cursorFlashTimeMs, (), (const, override));
 };
 }
