@@ -21,7 +21,6 @@
  */
 #include "notationpainting.h"
 
-#include <QScreen>
 
 #include "engraving/dom/score.h"
 

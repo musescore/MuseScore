@@ -28,7 +28,6 @@
 #include <limits>
 
 #include <QKeySequence>
-#include <QPainter>
 #include <QRectF>
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>

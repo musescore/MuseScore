@@ -21,9 +21,6 @@
  */
 #include "notation.h"
 
-#include <QGuiApplication>
-#include <QScreen>
-
 #include "engraving/dom/masterscore.h"
 
 #include "imasternotation.h"
