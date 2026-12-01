@@ -52,7 +52,7 @@ Shape::Shape(const std::vector<RectF>& rects, const EngravingItem* p)
 //    above/below other elements of the staff.
 //---------------------------------------------------------
 
-void Shape::addHorizontalSpacing(EngravingItem* item, double leftEdge, double rightEdge)
+void Shape::addHorizontalSpacing(const EngravingItem* item, double leftEdge, double rightEdge)
 {
     constexpr double eps = 100 * std::numeric_limits<double>::epsilon();
     if (leftEdge == rightEdge) { // HACK zero-width shapes collide with everything currently.
