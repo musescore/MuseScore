@@ -116,7 +116,7 @@ static const std::vector<Command> LYRICS_EDITING_COMMANDS = {
 };
 
 static const std::vector<Command> NOT_TEXT_EDITING_COMMANDS = {
-    TOGGLE_MMREST_COMMAND,
+    ToggleMmrestCommand::id,
 };
 
 static const std::vector<Command> NOTE_INPUT_COMMANDS = {
@@ -417,7 +417,7 @@ void NotationCommandsState::init()
     });
 
     controller()->automationModeEnabledChanged().onNotify(this, [this]() {
-        updateCommandStates({ TOGGLE_AUTOMATION_COMMAND });
+        updateCommandStates({ ToggleAutomationCommand::id });
     });
 
     controller()->debuggingOptionsChanged().onNotify(this, [this]() {
@@ -594,7 +594,7 @@ CommandState NotationCommandsState::doCommandState(const Command& command) const
         return CommandState(controller()->isTablatureStaff(), false);
     }
 
-    if (command == TOGGLE_AUTOMATION_COMMAND) {
+    if (command == ToggleAutomationCommand::id) {
         return CommandState(true, controller()->isAutomationModeEnabled());
     }
 

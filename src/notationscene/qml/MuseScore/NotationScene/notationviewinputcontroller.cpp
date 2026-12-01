@@ -1256,10 +1256,10 @@ void NotationViewInputController::handleLeftClickRelease(const PointF& releasePo
     }
 
     if (m_shouldStartEditOnLeftClickRelease) {
-        muse::rcommand::CommandQuery query(SCREEN_EDIT_ELEMENT_COMMAND);
-        query.set("pos_x", muse::Val(m_mouseDownInfo.logicalBeginPoint.x()));
-        query.set("pos_y", muse::Val(m_mouseDownInfo.logicalBeginPoint.y()));
-        commandDispatcher()->dispatch(query);
+        commandDispatcher()->dispatch(ScreenEditElementCommand::id, muse::rcommand::toInputParams(ScreenEditElementCommand {
+            static_cast<float>(m_mouseDownInfo.logicalBeginPoint.x()),
+            static_cast<float>(m_mouseDownInfo.logicalBeginPoint.y()),
+        }));
         m_shouldStartEditOnLeftClickRelease = false;
         return;
     }

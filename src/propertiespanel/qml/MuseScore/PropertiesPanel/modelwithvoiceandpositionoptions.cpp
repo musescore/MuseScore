@@ -158,10 +158,10 @@ QString ModelWithVoiceAndPositionOptions::shortcutUseVoice4() const
 
 QString ModelWithVoiceAndPositionOptions::shortcutUseAllVoicesInstrument() const
 {
-    return shortcutsForCommand(VOICE_ASSIGNMENT_ALL_IN_INSTR_COMMAND);
+    return shortcutsForCommand(VoiceAssignmentAllInInstrumentCommand::id);
 }
 
 QString ModelWithVoiceAndPositionOptions::shortcutUseAllVoicesStaff() const
 {
-    return shortcutsForCommand(VOICE_ASSIGNMENT_ALL_IN_STAFF_COMMAND);
+    return shortcutsForCommand(VoiceAssignmentAllInStaffCommand::id);
 }
