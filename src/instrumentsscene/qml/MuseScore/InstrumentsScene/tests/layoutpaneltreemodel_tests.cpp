@@ -268,14 +268,20 @@ protected:
         return m_model->index(r, 0, row(parentRow));
     }
 
+    AbstractLayoutPanelTreeItem* itemAt(const QModelIndex& index) const
+    {
+        const int itemRole = m_model->roleNames().key("item");
+        return m_model->data(index, itemRole).value<AbstractLayoutPanelTreeItem*>();
+    }
+
     AbstractLayoutPanelTreeItem* item(int r) const
     {
-        return m_model->modelIndexToItem(row(r));
+        return itemAt(row(r));
     }
 
     AbstractLayoutPanelTreeItem* childItem(int parentRow, int r) const
     {
-        return m_model->modelIndexToItem(childRow(parentRow, r));
+        return itemAt(childRow(parentRow, r));
     }
 
     int rowCount() const
@@ -802,7 +808,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, Index_ParentAndData)
 
     // [THEN] Only the "item" role gives the row's item
     const int itemRole = m_model->roleNames().key("item");
-    EXPECT_EQ(m_model->data(staffIndex, itemRole).value<AbstractLayoutPanelTreeItem*>(), m_model->modelIndexToItem(staffIndex));
+    EXPECT_EQ(m_model->data(staffIndex, itemRole).value<AbstractLayoutPanelTreeItem*>(), item(1)->childAtRow(0));
     EXPECT_FALSE(m_model->data(staffIndex, Qt::DisplayRole).isValid());
     EXPECT_FALSE(m_model->data(QModelIndex(), itemRole).isValid());
 }

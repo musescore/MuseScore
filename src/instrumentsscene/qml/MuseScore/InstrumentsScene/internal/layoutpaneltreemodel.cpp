@@ -1499,6 +1499,11 @@ bool LayoutPanelTreeModel::moveRowRange(const QModelIndex& parent, int firstRow,
     return move && moveRows(parent, move->sourceRow, move->count, parent, move->destinationRow);
 }
 
+AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::modelIndexToItem(const QModelIndex& index) const
+{
+    return static_cast<AbstractLayoutPanelTreeItem*>(index.internalPointer());
+}
+
 AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::itemOrRoot(const QModelIndex& index) const
 {
     return index.isValid() ? modelIndexToItem(index) : m_rootItem;
@@ -1573,11 +1578,6 @@ AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::buildAddStaffControlItem(cons
     result->init(partId);
 
     return result;
-}
-
-AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::modelIndexToItem(const QModelIndex& index) const
-{
-    return static_cast<AbstractLayoutPanelTreeItem*>(index.internalPointer());
 }
 
 void LayoutPanelTreeModel::updateSystemObjectLayers()

@@ -204,7 +204,12 @@ AbstractLayoutPanelTreeItem* AbstractLayoutPanelTreeItem::parentItem() const
 
 void AbstractLayoutPanelTreeItem::setParentItem(AbstractLayoutPanelTreeItem* parent)
 {
+    if (m_parent == parent) {
+        return;
+    }
+
     m_parent = parent;
+    emit parentItemChanged();
 }
 
 AbstractLayoutPanelTreeItem* AbstractLayoutPanelTreeItem::childAtId(const ID& id, LayoutPanelItemType::ItemType type) const

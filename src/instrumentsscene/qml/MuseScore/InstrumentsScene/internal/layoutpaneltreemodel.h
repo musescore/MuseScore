@@ -92,8 +92,6 @@ public:
     QVariant data(const QModelIndex& index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    Q_INVOKABLE AbstractLayoutPanelTreeItem* modelIndexToItem(const QModelIndex& index) const;
-
     bool isMovingUpAvailable() const;
     bool isMovingDownAvailable() const;
     bool isRemovingAvailable() const;
@@ -218,6 +216,7 @@ private:
     bool moveRows(const QModelIndex& sourceParent, int sourceRow, int count, const QModelIndex& destinationParent,
                   int destinationChild) override;
     bool moveRowRange(const QModelIndex& parent, int firstRow, int lastRow, int targetRow, bool isDrag);
+    AbstractLayoutPanelTreeItem* modelIndexToItem(const QModelIndex& index) const;
     AbstractLayoutPanelTreeItem* itemOrRoot(const QModelIndex& index) const;
     void queueDragHover();
     void applyDragHover();

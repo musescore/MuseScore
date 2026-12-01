@@ -59,6 +59,7 @@ class AbstractLayoutPanelTreeItem : public QObject
     Q_PROPERTY(bool settingsAvailable READ settingsAvailable NOTIFY settingsAvailableChanged)
     Q_PROPERTY(bool settingsEnabled READ settingsEnabled NOTIFY settingsEnabledChanged)
     Q_PROPERTY(bool isLastChild READ isLastChild NOTIFY isLastChildChanged)
+    Q_PROPERTY(AbstractLayoutPanelTreeItem * parentItem READ parentItem NOTIFY parentItemChanged)
 
     QML_ELEMENT;
     QML_UNCREATABLE("Not creatable as it is an abstract base class")
@@ -167,6 +168,7 @@ signals:
     void settingsAvailableChanged(bool available);
     void settingsEnabledChanged(bool enabled);
     void isLastChildChanged(bool isLast);
+    void parentItemChanged();
 
 protected:
     notation::IMasterNotationPtr masterNotation() const;

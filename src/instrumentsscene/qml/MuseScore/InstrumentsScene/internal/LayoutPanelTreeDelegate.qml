@@ -83,10 +83,7 @@ DropArea {
         readonly property bool isCardBottom: root.depth === 0 ? !prv.isExpanded || prv.isGroupHeader : Boolean(root.item?.isLastChild)
 
         // Staves and "Add staff" rows are in their part's group
-        readonly property PartTreeItem groupPart: {
-            const item = root.depth > 0 ? root.treeModel.modelIndexToItem(root.modelIndex.parent) : root.item
-            return item as PartTreeItem
-        }
+        readonly property PartTreeItem groupPart: (root.depth > 0 ? root.item?.parentItem : root.item) as PartTreeItem
 
         readonly property int groupRole: prv.groupPart?.sharedGroupRole ?? LayoutPanelItemType.NOT_IN_GROUP
 
