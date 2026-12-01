@@ -2651,7 +2651,7 @@ void TLayout::layoutGlissando(Glissando* item, LayoutContext& ctx)
         item->setTick2(item->endElement()->tick());
     }
 
-    TLayout::layoutLine(const_cast<Glissando*>(item), ctx);
+    TLayout::layoutLine(item, ctx);
 
     if (item->spannerSegments().empty()) {
         LOGD("no segments");
