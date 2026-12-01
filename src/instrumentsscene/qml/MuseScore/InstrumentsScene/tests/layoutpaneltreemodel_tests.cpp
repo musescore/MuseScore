@@ -913,6 +913,49 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsMovingUpAndDownAvailable_Ma
     EXPECT_FALSE(m_model->isMovingDownAvailable());
 }
 
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsMovingUpAndDownAvailable_InstrumentBetween)
+{
+    // [GIVEN] Four instruments
+    addPart(u"A");
+    addPart(u"B");
+    addPart(u"C");
+    addPart(u"D");
+    createModel(); // [A:0] A B C D
+
+    // [THEN] Nothing is sent to the score
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(0);
+
+    // [WHEN] B and D are selected
+    selectRows({ row(2), row(4) });
+
+    // [THEN] They can't move, as C between them would move too
+    EXPECT_FALSE(m_model->isMovingUpAvailable());
+    EXPECT_FALSE(m_model->isMovingDownAvailable());
+
+    // [WHEN] They are moved up
+    m_model->moveSelectedRowsUp();
+
+    // [THEN] Nothing moves
+    EXPECT_EQ(rowNames(), "[A:0] A B C D");
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsMovingUpAndDownAvailable_MarkingsBetween)
+{
+    // [GIVEN] Three instruments, system markings above A and C
+    addPart(u"A");
+    addPart(u"B");
+    const Part* c = addPart(u"C");
+    addSystemObjects(c->staff(0));
+    createModel(); // [A:0] A B [C:0] C
+
+    // [WHEN] B and C are selected
+    selectRows({ row(2), row(4) });
+
+    // [THEN] They can move up, with the markings row between them
+    EXPECT_TRUE(m_model->isMovingUpAvailable());
+    EXPECT_FALSE(m_model->isMovingDownAvailable());
+}
+
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsRemovingAvailable_RootRows)
 {
     // [GIVEN] Two instruments, system markings above A and B

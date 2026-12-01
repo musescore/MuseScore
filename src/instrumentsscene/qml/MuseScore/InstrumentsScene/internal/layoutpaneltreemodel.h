@@ -217,6 +217,7 @@ private:
     void updateExpanded(AbstractLayoutPanelTreeItem* item);
 
     QModelIndexList sortedSelectedIndexes() const;
+    bool isMovableSelection(const QModelIndexList& sortedIndexes) const;
     bool moveRowRange(const QModelIndex& parent, int firstRow, int lastRow, int targetRow, bool isDrag);
     AbstractLayoutPanelTreeItem* itemOrRoot(const QModelIndex& index) const;
     void moveDraggedRow(int targetRow);

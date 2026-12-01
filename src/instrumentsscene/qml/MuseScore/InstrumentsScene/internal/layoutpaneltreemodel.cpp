@@ -1231,11 +1231,7 @@ void LayoutPanelTreeModel::updateRearrangementAvailability()
 {
     const QModelIndexList selectedIndexList = sortedSelectedIndexes();
 
-    const auto hasFirstItemType = [this, &selectedIndexList](const QModelIndex& index) {
-        return modelIndexToItem(index)->type() == modelIndexToItem(selectedIndexList.first())->type();
-    };
-
-    if (selectedIndexList.isEmpty() || !std::all_of(selectedIndexList.cbegin(), selectedIndexList.cend(), hasFirstItemType)) {
+    if (selectedIndexList.isEmpty() || !isMovableSelection(selectedIndexList)) {
         setIsMovingUpAvailable(false);
         setIsMovingDownAvailable(false);
         return;
@@ -1247,6 +1243,31 @@ void LayoutPanelTreeModel::updateRearrangementAvailability()
 
     setIsMovingUpAvailable(parentItem->resolveMove(firstRow, lastRow, firstRow - 1, false /*isDrag*/).has_value());
     setIsMovingDownAvailable(parentItem->resolveMove(firstRow, lastRow, lastRow + 1, false /*isDrag*/).has_value());
+}
+
+bool LayoutPanelTreeModel::isMovableSelection(const QModelIndexList& sortedIndexes) const
+{
+    const QModelIndex& first = sortedIndexes.first();
+    const LayoutPanelItemType::ItemType type = modelIndexToItem(first)->type();
+
+    const auto hasFirstParentAndType = [this, &first, type](const QModelIndex& index) {
+        return index.parent() == first.parent() && modelIndexToItem(index)->type() == type;
+    };
+
+    if (!std::all_of(sortedIndexes.cbegin(), sortedIndexes.cend(), hasFirstParentAndType)) {
+        return false;
+    }
+
+    // An unselected row of the same type in between would move along
+    const AbstractLayoutPanelTreeItem* parentItem = itemOrRoot(first.parent());
+    for (int row = first.row(); row <= sortedIndexes.last().row(); ++row) {
+        const AbstractLayoutPanelTreeItem* item = parentItem->childAtRow(row);
+        if (item->type() == type && !item->isSelected()) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 void LayoutPanelTreeModel::updateRemovingAvailability()
