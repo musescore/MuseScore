@@ -113,6 +113,9 @@ Item {
             isAddingAvailable: treeModel.isAddingAvailable
             isAddingSystemMarkingsAvailable: treeModel.isAddingSystemMarkingsAvailable
             isRemovingAvailable: treeModel.isRemovingAvailable
+            isHideEmptyStavesEnabled: treeModel.isHideEmptyStavesEnabled
+            isStaveSharingEnabled: treeModel.isStaveSharingEnabled
+            isStaveSharingAvailable: treeModel.isMasterScore
             selectedItemsType: treeModel.selectedItemsType
 
             onAddInstrumentRequested: {
@@ -134,32 +137,14 @@ Item {
             onRemovingRequested: {
                 treeModel.removeSelectedRows()
             }
-        }
 
-        ToggleButton {
-            Layout.leftMargin: contentColumn.sideMargin
+            onHideEmptyStavesToggled: function(on) {
+                treeModel.toggleHideEmptyStaves(on)
+            }
 
-            navigation.panel: controlPanel.navigation
-            navigation.order: 5
-
-            enabled: treeModel.isAddingAvailable
-
-            text: qsTrc("layoutpanel", "Automatically hide all empty staves")
-            checked: treeModel.isHideEmptyStavesEnabled
-            onToggled: treeModel.toggleHideEmptyStaves(!checked)
-        }
-
-        ToggleButton {
-            Layout.leftMargin: contentColumn.sideMargin
-
-            navigation.panel: controlPanel.navigation
-            navigation.order: 6
-
-            visible: treeModel.isMasterScore
-
-            text: qsTrc("layoutpanel", "Combine instruments onto shared staves")
-            checked: treeModel.isStaveSharingEnabled
-            onToggled: treeModel.toggleStaveSharing(!checked)
+            onStaveSharingToggled: function(on) {
+                treeModel.toggleStaveSharing(on)
+            }
         }
 
         SeparatorLine {
