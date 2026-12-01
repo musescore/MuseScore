@@ -30,6 +30,7 @@
 #include "engraving/dom/note.h"
 #include "engraving/internal/qmimedataadapter.h"
 
+#include "engraving/editing/editnote.h"
 #include "engraving/editing/edittie.h"
 #include "engraving/editing/noteinput.h"
 #include "engraving/editing/paste.h"
@@ -392,10 +393,275 @@ protected:
         ASSERT_NO_FATAL_FAILURE(deleteStartTie());
     }
 
+    //! Opens one of the segno scores, whose notes are all the same pitch: note 1 is before the segno, note 2 is after it,
+    //! note 3 is before the D.S. and note 4 (segno_shared_destination only) is in the measure after the D.S.
+    void openSegnoScore(const String& score, size_t noteCount)
+    {
+        static const std::vector<Fraction> NOTE_TICKS = { Fraction(3, 4), Fraction(4, 4), Fraction(11, 4), Fraction(12, 4) };
+
+        ASSERT_LE(noteCount, NOTE_TICKS.size());
+
+        m_masterScore = ScoreRW::readScore(PARTIALTIE_DATA_DIR + score + u".mscx");
+        ASSERT_TRUE(m_masterScore);
+
+        m_segnoNotes.clear();
+
+        for (size_t i = 0; i < noteCount; ++i) {
+            Note* note = getNoteAtTick(NOTE_TICKS.at(i));
+            ASSERT_TRUE(note);
+            m_segnoNotes.push_back(note);
+        }
+    }
+
+    void tieSegnoNote(size_t noteNumber)
+    {
+        m_masterScore->select(m_segnoNotes.at(noteNumber - 1));
+        ASSERT_TRUE(EditTie::cmdToggleTie(m_masterScore)); // calls startCmd/endCmd internally
+    }
+
+    void raiseSegnoNotePitch(size_t noteNumber, bool up = true)
+    {
+        m_masterScore->startCmd(TranslatableString::untranslatable("Partial tie tests"));
+        m_masterScore->select(m_segnoNotes.at(noteNumber - 1));
+        EditNote::upDown(m_masterScore, up, UpDownMode::CHROMATIC);
+        m_masterScore->endCmd();
+    }
+
+    void lowerSegnoNotePitch(size_t noteNumber)
+    {
+        raiseSegnoNotePitch(noteNumber, false);
+    }
+
+    //! Saves and reopens the 4 note segno score
+    void reloadSegnoScore()
+    {
+        const String fileName = u"segno_shared_destination_reloaded.mscx";
+
+        ASSERT_TRUE(ScoreRW::saveScore(m_masterScore, fileName));
+        delete m_masterScore;
+
+        m_masterScore = ScoreRW::readScore(fileName, true);
+        ASSERT_TRUE(m_masterScore);
+
+        static const std::vector<Fraction> NOTE_TICKS = { Fraction(3, 4), Fraction(4, 4), Fraction(11, 4), Fraction(12, 4) };
+
+        m_segnoNotes.clear();
+
+        for (const Fraction& tick : NOTE_TICKS) {
+            Note* note = getNoteAtTick(tick);
+            ASSERT_TRUE(note);
+            m_segnoNotes.push_back(note);
+        }
+    }
+
+    //! Once the tie 3 -> 2 is broken by a pitch change, it stays broken when the pitches match again, also after
+    //! the score is reloaded, until it's tied again from the partial tie menu
+    void testChangePitchBackKeepsSegnoTieBroken(size_t changedNoteNumber)
+    {
+        ASSERT_NO_FATAL_FAILURE(openSegnoScore(u"segno_shared_destination", 4));
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(3));
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(1));
+        ASSERT_NO_FATAL_FAILURE(expectSegnoTie(true));
+
+        const std::vector<int> originalPitches(4, m_segnoNotes.at(0)->pitch());
+
+        raiseSegnoNotePitch(changedNoteNumber);
+        expectSegnoTie(false);
+
+        lowerSegnoNotePitch(changedNoteNumber);
+        expectSegnoPitches(originalPitches);
+        expectSegnoTie(false);
+        expectSegnoFullTies();
+
+        // Jump points are rebuilt from the notes, eg. when the score is loaded
+        m_segnoNotes.at(2)->tieFor()->updatePossibleJumpPoints();
+        expectSegnoTie(false);
+
+        ASSERT_NO_FATAL_FAILURE(reloadSegnoScore());
+        expectSegnoPitches(originalPitches);
+        expectSegnoTie(false);
+        expectSegnoFullTies();
+
+        // Tie it again from the partial tie menu
+        TieJumpPoint* jumpPoint = segnoJumpPoint();
+        ASSERT_TRUE(jumpPoint);
+        m_segnoNotes.at(2)->tieJumpPoints()->toggleJumpPoint(jumpPoint->id());
+        expectSegnoTie(true);
+        EXPECT_FALSE(m_segnoNotes.at(1)->tieBack()->jumpPointInactive());
+
+        m_masterScore->undoRedo(true, nullptr);
+        expectSegnoTie(false);
+
+        m_masterScore->undoRedo(false, nullptr);
+        expectSegnoTie(true);
+
+        ASSERT_NO_FATAL_FAILURE(reloadSegnoScore());
+        expectSegnoTie(true);
+    }
+
+    void expectSegnoPitches(const std::vector<int>& pitches)
+    {
+        ASSERT_EQ(m_segnoNotes.size(), pitches.size());
+
+        for (size_t i = 0; i < pitches.size(); ++i) {
+            EXPECT_EQ(m_segnoNotes.at(i)->pitch(), pitches.at(i)) << "note " << i + 1;
+        }
+    }
+
+    //! The jump point from note 3 back across the D.S. to note 2
+    TieJumpPoint* segnoJumpPoint() const
+    {
+        Note* noteBeforeDS = m_segnoNotes.at(2);
+
+        if (!noteBeforeDS->tieFor()) {
+            return nullptr;
+        }
+
+        for (TieJumpPoint* jumpPoint : *noteBeforeDS->tieJumpPoints()) {
+            if (jumpPoint->note() == m_segnoNotes.at(1)) {
+                return jumpPoint;
+            }
+        }
+
+        return nullptr;
+    }
+
+    void expectSegnoTie(bool tied)
+    {
+        TieJumpPoint* jumpPoint = segnoJumpPoint();
+        Tie* tieAfterSegno = m_segnoNotes.at(1)->tieBack();
+
+        if (tied) {
+            ASSERT_TRUE(jumpPoint);
+            EXPECT_TRUE(jumpPoint->active());
+            ASSERT_TRUE(tieAfterSegno);
+            EXPECT_EQ(tieAfterSegno->jumpPoint(), jumpPoint);
+        } else {
+            EXPECT_TRUE(!jumpPoint || !jumpPoint->active());
+        }
+    }
+
+    void expectSegnoFullTies()
+    {
+        // 1 -> 2
+        Tie* tieAfterSegno = m_segnoNotes.at(1)->tieBack();
+        ASSERT_TRUE(tieAfterSegno);
+        EXPECT_FALSE(tieAfterSegno->isPartialTie());
+        EXPECT_EQ(tieAfterSegno->startNote(), m_segnoNotes.at(0));
+
+        // 3 -> 4
+        if (m_segnoNotes.size() > 3) {
+            Tie* tieAfterDS = m_segnoNotes.at(3)->tieBack();
+            ASSERT_TRUE(tieAfterDS);
+            EXPECT_EQ(tieAfterDS->startNote(), m_segnoNotes.at(2));
+        }
+    }
+
+    //! Ties 3 -> 2 across the D.S. (and 3 -> 4 if present) and 1 -> 2, so note 2 is tied from two places.
+    //! Changing the pitch of any note should change only the notes in its own chain of ties and break the tie 3 -> 2
+    void testChangePitchWithSharedSegnoTie(const String& score,
+                                           size_t noteCount,
+                                           size_t changedNoteNumber,
+                                           const std::vector<int>& expectedPitches,
+                                           bool tieBeforeSegnoFirst = false)
+    {
+        ASSERT_NO_FATAL_FAILURE(openSegnoScore(score, noteCount));
+
+        if (tieBeforeSegnoFirst) {
+            ASSERT_NO_FATAL_FAILURE(tieSegnoNote(1));
+            ASSERT_NO_FATAL_FAILURE(tieSegnoNote(3));
+        } else {
+            ASSERT_NO_FATAL_FAILURE(tieSegnoNote(3));
+            ASSERT_NO_FATAL_FAILURE(tieSegnoNote(1));
+        }
+
+        ASSERT_NO_FATAL_FAILURE(expectSegnoTie(true));
+        ASSERT_NO_FATAL_FAILURE(expectSegnoFullTies());
+
+        const std::vector<int> originalPitches(noteCount, m_segnoNotes.at(0)->pitch());
+
+        raiseSegnoNotePitch(changedNoteNumber);
+
+        expectSegnoPitches(expectedPitches);
+        expectSegnoTie(false);
+        expectSegnoFullTies();
+
+        // An outgoing partial tie which no longer leads anywhere is removed
+        if (noteCount == 3) {
+            EXPECT_FALSE(m_segnoNotes.at(2)->tieFor());
+        }
+
+        m_masterScore->undoRedo(true, nullptr);
+
+        expectSegnoPitches(originalPitches);
+        expectSegnoTie(true);
+        expectSegnoFullTies();
+
+        m_masterScore->undoRedo(false, nullptr);
+
+        expectSegnoPitches(expectedPitches);
+        expectSegnoTie(false);
+        expectSegnoFullTies();
+
+        // Jump points are rebuilt from the notes' pitches, eg. when the score is loaded. The tie should stay broken
+        if (m_segnoNotes.at(2)->tieFor()) {
+            m_segnoNotes.at(2)->tieFor()->updatePossibleJumpPoints();
+            expectSegnoTie(false);
+        }
+    }
+
+    void testRetieKeepsSegnoTieBroken()
+    {
+        ASSERT_NO_FATAL_FAILURE(openSegnoScore(u"segno_shared_destination", 4));
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(3));
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(1));
+
+        raiseSegnoNotePitch(3);
+        lowerSegnoNotePitch(3);
+        expectSegnoTie(false);
+
+        // Toggling the tie off returns no tie
+        m_masterScore->select(m_segnoNotes.at(0));
+        EditTie::cmdToggleTie(m_masterScore);
+        ASSERT_FALSE(m_segnoNotes.at(1)->tieBack());
+
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(1));
+        expectSegnoFullTies();
+        expectSegnoTie(false);
+
+        m_segnoNotes.at(2)->tieFor()->updatePossibleJumpPoints();
+        expectSegnoTie(false);
+    }
+
+    //! Ties only 3 -> 2 across the D.S., so note 2 has just the incoming partial tie.
+    //! Changing the pitch of either note should change both and keep the tie
+    void testChangePitchWithPartialSegnoTie(size_t changedNoteNumber)
+    {
+        ASSERT_NO_FATAL_FAILURE(openSegnoScore(u"segno", 3));
+
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(3));
+
+        Tie* incomingPartialTie = m_segnoNotes.at(1)->tieBack();
+        ASSERT_TRUE(incomingPartialTie);
+        ASSERT_TRUE(incomingPartialTie->isPartialTie());
+
+        const int pitch = m_segnoNotes.at(0)->pitch();
+
+        raiseSegnoNotePitch(changedNoteNumber);
+
+        expectSegnoPitches({ pitch, pitch + 1, pitch + 1 });
+        EXPECT_EQ(m_segnoNotes.at(1)->tieBack(), incomingPartialTie);
+
+        TieJumpPoint* jumpPoint = segnoJumpPoint();
+        ASSERT_TRUE(jumpPoint);
+        EXPECT_TRUE(jumpPoint->active());
+    }
+
 private:
     MasterScore* m_masterScore = nullptr;
     Note* m_startNote = nullptr;
     std::vector<Note*> m_jumpPoints;
+    std::vector<Note*> m_segnoNotes;
 };
 
 TEST_F(Engraving_PartialTieTests, repeatBarlines)
@@ -439,6 +705,103 @@ TEST_F(Engraving_PartialTieTests, segnoBefore)
 
     // Add tie to 3,4.  Replace incoming partial tie at 4,4 with full tie
     testSegnoPartialTieFirst(Fraction(3, 4), Fraction(4, 4));
+}
+
+//---------------------------------------------------------
+//   changePitchSharedSegno
+//   Note 2 (after the segno) is tied from note 1 (before the segno) and across the D.S. from note 3.
+//   Changing a pitch moves only its own chain of ties and breaks the tie 3 -> 2. See issue #35598
+//---------------------------------------------------------
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoNote1)
+{
+    testChangePitchWithSharedSegnoTie(u"segno", 3, 1, { 75, 75, 74 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoNote2)
+{
+    testChangePitchWithSharedSegnoTie(u"segno", 3, 2, { 75, 75, 74 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoNote3)
+{
+    testChangePitchWithSharedSegnoTie(u"segno", 3, 3, { 74, 74, 75 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoWithFollowingNote1)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 1, { 75, 75, 74, 74 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoWithFollowingNote2)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 2, { 75, 75, 74, 74 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoWithFollowingNote3)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 3, { 74, 74, 75, 75 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoWithFollowingNote4)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 4, { 74, 74, 75, 75 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoTiedBeforeSegnoFirst1)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 1, { 75, 75, 74, 74 }, true);
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoTiedBeforeSegnoFirst3)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 3, { 74, 74, 75, 75 }, true);
+}
+
+//---------------------------------------------------------
+//   changePitchBackSharedSegno
+//   Changing the pitch back doesn't tie 3 -> 2 again, only the partial tie menu does
+//---------------------------------------------------------
+
+TEST_F(Engraving_PartialTieTests, changePitchBackSharedSegnoNote1)
+{
+    testChangePitchBackKeepsSegnoTieBroken(1);
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchBackSharedSegnoNote2)
+{
+    testChangePitchBackKeepsSegnoTieBroken(2);
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchBackSharedSegnoNote3)
+{
+    testChangePitchBackKeepsSegnoTieBroken(3);
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchBackSharedSegnoNote4)
+{
+    testChangePitchBackKeepsSegnoTieBroken(4);
+}
+
+//! Deleting the tie 1 -> 2 and adding it again doesn't tie 3 -> 2 again either
+TEST_F(Engraving_PartialTieTests, retieSharedSegnoKeepsTieBroken)
+{
+    testRetieKeepsSegnoTieBroken();
+}
+
+//---------------------------------------------------------
+//   changePitchPartialSegno
+//   Note 2 (after the segno) is tied only across the D.S. from note 3, so both change pitch together
+//---------------------------------------------------------
+
+TEST_F(Engraving_PartialTieTests, changePitchPartialSegnoNote2)
+{
+    testChangePitchWithPartialSegnoTie(2);
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchPartialSegnoNote3)
+{
+    testChangePitchWithPartialSegnoTie(3);
 }
 
 TEST_F(Engraving_PartialTieTests, segnoAfter)

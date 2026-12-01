@@ -41,6 +41,11 @@ public:
     Note* note() const { return m_note; }
     Tie* endTie() const;
     bool followingNote() const { return m_followingNote; }
+
+    //! True when this jump point's note also has its own full incoming tie, eg. a note after a segno
+    //! which is tied both from the note before the segno and from the note before the D.S.
+    bool isShared() const;
+
     const muse::String& id() const { return m_id; }
     bool active() const { return m_active; }
     void setActive(bool v) { m_active = v; }

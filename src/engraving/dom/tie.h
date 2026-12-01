@@ -141,6 +141,12 @@ public:
     TieJumpPoint* jumpPoint() const { return m_jumpPoint; }
     Tie* startTie() const;
 
+    //! True when this is a full tie whose end note is also the destination of a tie across a jump, eg. a note after a segno
+    //! tied from the note before the segno, and the tie across the jump to it is broken. Jump points are rebuilt from the
+    //! notes, which can't tell that apart from an unbroken tie, so this is saved with the score
+    bool jumpPointInactive() const { return m_jumpPointInactive; }
+    void setJumpPointInactive(bool inactive) { m_jumpPointInactive = inactive; }
+
     static void changeTieType(Tie* oldTie, Note* endNote = nullptr);
 
 protected:
@@ -153,6 +159,7 @@ protected:
 
     // Jump point information for incoming ties after repeats
     TieJumpPoint* m_jumpPoint = nullptr;
+    bool m_jumpPointInactive = false;
     TieJumpPointList* startTieJumpPoints() const;
 };
 } // namespace mu::engraving

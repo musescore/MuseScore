@@ -79,6 +79,60 @@ protected:
         return nullptr;
     }
 
+    //! Renders every chord on track 0 in playback order, following the score's repeat list
+    PlaybackEventsMap renderWithRepeats(Score* score)
+    {
+        m_defaultProfile->setPattern(ArticulationType::Standard, m_dummyPattern);
+
+        PlaybackContextPtr ctx = std::make_shared<PlaybackContext>(score);
+        PlaybackEventsMap result;
+
+        for (const RepeatSegment* repeatSegment : score->repeatList()) {
+            const int tickPositionOffset = repeatSegment->utick - repeatSegment->tick;
+
+            for (const Measure* measure : repeatSegment->measureList()) {
+                for (const Segment* segment = measure->first(SegmentType::ChordRest); segment;
+                     segment = segment->next(SegmentType::ChordRest)) {
+                    const EngravingItem* item = segment->element(0);
+
+                    if (item && item->isChord()) {
+                        m_renderer.render(toChord(item), tickPositionOffset, m_defaultProfile, ctx, result);
+                    }
+                }
+            }
+        }
+
+        return result;
+    }
+
+    void expectNoteEvents(const PlaybackEventsMap& result,
+                          const std::vector<pitch_level_t>& expectedPitchList,
+                          const std::vector<TimestampAndDuration>& expectedTnDList)
+    {
+        ASSERT_EQ(expectedPitchList.size(), expectedTnDList.size());
+
+        size_t eventNum = 0;
+
+        for (const auto& pair : result) {
+            for (const mpe::PlaybackEvent& event : pair.second) {
+                ASSERT_TRUE(std::holds_alternative<mpe::NoteEvent>(event));
+                ASSERT_LT(eventNum, expectedTnDList.size());
+
+                const TimestampAndDuration& expectedTnD = expectedTnDList.at(eventNum);
+                const mpe::NoteEvent& noteEvent = std::get<mpe::NoteEvent>(event);
+
+                EXPECT_EQ(pair.first, expectedTnD.timestamp);
+                EXPECT_EQ(noteEvent.arrangementCtx().actualTimestamp, expectedTnD.timestamp);
+                EXPECT_EQ(noteEvent.arrangementCtx().actualDuration, expectedTnD.duration);
+                EXPECT_EQ(noteEvent.pitchCtx().nominalPitchLevel, expectedPitchList.at(eventNum));
+
+                ++eventNum;
+            }
+        }
+
+        EXPECT_EQ(eventNum, expectedTnDList.size());
+    }
+
     ArticulationsProfilePtr m_defaultProfile = nullptr;
 
     ArticulationPattern m_dummyPattern;
@@ -3185,6 +3239,55 @@ TEST_F(Engraving_PlaybackEventsRendererTests, PartialTie)
     }
 
     EXPECT_EQ(eventNum, expectedTnDList.size());
+
+    delete score;
+}
+
+/**
+ * @brief PlaybackEventsRendererTests_SegnoSharedTie
+ * @details Notes: 1 (m1) tied to 2 (m2, segno), 3 (m3, D.S. al Coda) tied to 4 (m4) and across the D.S. to 2, all D5.
+ *          Playback order: m1 m2 m3 | m2 m3 m4
+ */
+TEST_F(Engraving_PlaybackEventsRendererTests, SegnoSharedTie)
+{
+    Score* score = ScoreRW::readScore(PLAYBACK_EVENTS_RENDERING_DIR + "segno_shared_tie.mscx");
+    ASSERT_TRUE(score);
+
+    const PlaybackEventsMap result = renderWithRepeats(score);
+
+    const pitch_level_t d5 = pitchLevel(PitchClass::D, 5);
+
+    expectNoteEvents(result, { d5, d5, d5 }, {
+        { QUARTER_NOTE_DURATION* 3, HALF_NOTE_DURATION },  // 1 -> 2
+        { QUARTER_NOTE_DURATION* 11, HALF_NOTE_DURATION },  // 3 -> 2 (across the D.S.)
+        { QUARTER_NOTE_DURATION* 19, HALF_NOTE_DURATION },  // 3 -> 4
+    });
+
+    delete score;
+}
+
+/**
+ * @brief PlaybackEventsRendererTests_SegnoSharedTie_Broken
+ * @details As SegnoSharedTie, but notes 1 and 2 are C#5, so the tie from 3 across the D.S. to 2 is broken.
+ *          Note 2 must be played after the D.S. even though it has a full incoming tie from note 1
+ *          See: https://github.com/musescore/MuseScore/issues/35598
+ */
+TEST_F(Engraving_PlaybackEventsRendererTests, SegnoSharedTie_Broken)
+{
+    Score* score = ScoreRW::readScore(PLAYBACK_EVENTS_RENDERING_DIR + "segno_shared_tie_broken.mscx");
+    ASSERT_TRUE(score);
+
+    const PlaybackEventsMap result = renderWithRepeats(score);
+
+    const pitch_level_t cSharp5 = pitchLevel(PitchClass::C_sharp, 5);
+    const pitch_level_t d5 = pitchLevel(PitchClass::D, 5);
+
+    expectNoteEvents(result, { cSharp5, d5, cSharp5, d5 }, {
+        { QUARTER_NOTE_DURATION* 3, HALF_NOTE_DURATION },  // 1 -> 2
+        { QUARTER_NOTE_DURATION* 11, QUARTER_NOTE_DURATION },  // 3
+        { QUARTER_NOTE_DURATION* 12, QUARTER_NOTE_DURATION },  // 2 (after the D.S.)
+        { QUARTER_NOTE_DURATION* 19, HALF_NOTE_DURATION },  // 3 -> 4
+    });
 
     delete score;
 }

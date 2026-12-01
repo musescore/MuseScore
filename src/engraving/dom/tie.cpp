@@ -290,8 +290,13 @@ void Tie::updatePossibleJumpPoints()
         nextNote = searchTieNote(note, firstCrSeg, false);
 
         if (nextNote) {
-            bool hasIncomingTie = nextNote->tieBack();
-            TieJumpPoint* jumpPoint = new TieJumpPoint(nextNote, hasIncomingTie, jumpPointIdx, false);
+            const Tie* incomingTie = nextNote->tieBack();
+
+            // A full incoming tie stands in for the incoming partial tie unless the tie across the jump was broken
+            const bool active = (incomingTie)
+                                && (incomingTie->isPartialTie() || !incomingTie->jumpPointInactive());
+
+            TieJumpPoint* jumpPoint = new TieJumpPoint(nextNote, active, jumpPointIdx, false);
             tieJumpPoints()->add(jumpPoint);
             jumpPointIdx++;
         }
@@ -383,6 +388,7 @@ Tie::Tie(const Tie& t)
     m_tiePlacement = t.m_tiePlacement;
     // Jump points must be recalculated for this tie
     m_jumpPoint = nullptr;
+    m_jumpPointInactive = t.m_jumpPointInactive;
 }
 
 PropertyValue Tie::getProperty(Pid propertyId) const

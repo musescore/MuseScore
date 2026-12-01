@@ -25,6 +25,8 @@
 #include "dom/measure.h"
 #include "dom/note.h"
 #include "dom/repeatlist.h"
+#include "dom/tie.h"
+#include "dom/tiejumppointlist.h"
 
 #include "playback/renderingcontext.h"
 
@@ -35,6 +37,28 @@ struct PartiallyTiedNoteInfo {
 
     bool isValid() const { return repeat && note; }
 };
+
+//! Whether the tie from the outgoing note continues across the jump to the incoming note. When the incoming note also has
+//! its own full incoming tie, eg. a note after a segno which is tied from the note before the segno, the tie across
+//! the jump can be broken on its own, which only the outgoing note's jump point knows (see TieJumpPoint::isShared)
+inline bool tieAcrossJumpIsActive(const Note* outgoingNote, const Note* incomingNote)
+{
+    const Tie* incomingTie = incomingNote->tieBack();
+
+    if ((!incomingTie)
+        || (incomingTie->isPartialTie())
+        || (incomingTie->startNote() == outgoingNote)) {
+        return true;
+    }
+
+    for (const TieJumpPoint* jumpPoint : *outgoingNote->tieJumpPoints()) {
+        if (!jumpPoint->followingNote() && (jumpPoint->note() == incomingNote)) {
+            return jumpPoint->active();
+        }
+    }
+
+    return true;
+}
 
 inline PartiallyTiedNoteInfo findOutgoingNoteInPreviousRepeat(const Note* incomingNote, const RenderingContext& ctx)
 {
@@ -62,7 +86,7 @@ inline PartiallyTiedNoteInfo findOutgoingNoteInPreviousRepeat(const Note* incomi
 
     const Note* outgoingNote = toChord(lastChordRest)->findNote(incomingNote->pitch());
     const Tie* tie = outgoingNote ? outgoingNote->tieFor() : nullptr;
-    if (tie && tie->playSpanner()) {
+    if (tie && tie->playSpanner() && tieAcrossJumpIsActive(outgoingNote, incomingNote)) {
         return { prevRepeat, outgoingNote };
     }
 
@@ -101,7 +125,7 @@ inline PartiallyTiedNoteInfo findIncomingNoteInNextRepeat(const Note* outgoingNo
 
     const Note* incomingNote = toChord(firstChordRest)->findNote(outgoingNote->pitch());
     const Tie* tie = incomingNote ? incomingNote->tieBack() : nullptr;
-    if (tie && tie->playSpanner()) {
+    if (tie && tie->playSpanner() && tieAcrossJumpIsActive(outgoingNote, incomingNote)) {
         return { nextRepeat, incomingNote };
     }
 

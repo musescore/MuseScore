@@ -30,6 +30,7 @@
 
 #include "editmeasures.h"
 #include "editnote.h"
+#include "edittie.h"
 #include "inserttime.h"
 #include "mscoreview.h"
 #include "regroup.h"
@@ -1102,6 +1103,11 @@ Ret NoteInput::putNote(Transaction& tx, Score* score, const Position& p, bool re
                         }
                         int tpc1 = note->firstTiedNote()->tpc1default(nval.pitch);
                         int tpc2 = note->firstTiedNote()->tpc2default(nval.pitch);
+
+                        if (note->pitch() != nval.pitch) {
+                            EditTie::undoBreakSharedJumpPointTies(note->tiedNotes());
+                        }
+
                         for (Note* tiedNote : note->tiedNotes()) {
                             // set fret number (original or combined) in all linked notes
                             EditNote::undoChangeFretting(score, tiedNote, nval.pitch, nval.string, nval.fret, tpc1, tpc2);

@@ -43,6 +43,11 @@ public:
     static Tie* cmdToggleTie(Score* score);
     static void cmdToggleLaissezVib(Score* score);
     static std::vector<Note*> cmdTieNoteList(const Selection& selection, bool noteEntryMode);
+
+    //! Breaks the ties across a jump (eg. from a D.S. back to a segno) that link \p notes to a note outside of them,
+    //! where that note is also tied from elsewhere (see TieJumpPoint::isShared). Call this before changing the pitch
+    //! of \p notes, so that undo restores the pitch before restoring the ties.
+    static void undoBreakSharedJumpPointTies(const std::vector<Note*>& notes);
 };
 
 class ChangeTieJumpPointActive : public UndoableCommand

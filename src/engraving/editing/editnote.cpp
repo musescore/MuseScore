@@ -22,6 +22,7 @@
 
 #include "editnote.h"
 #include "editchord.h"
+#include "edittie.h"
 #include "noteinput.h"
 
 #include <algorithm>
@@ -307,12 +308,24 @@ void EditNote::changeAccidental2(Note* n, int pitch, int tpc)
         //
         if (n->tieBack()) {
             if (pitch != n->pitch()) {
+                EditTie::undoBreakSharedJumpPointTies({ n });
                 score->undoRemoveElement(n->tieBack());
                 if (n->tieFor()) {
                     score->undoRemoveElement(n->tieFor());
                 }
             }
         } else {
+            if (pitch != n->pitch()) {
+                // n and the notes tied after it change pitch together
+                std::vector<Note*> changedNotes { n };
+
+                for (Note* nn = n; nn->tieFor() && nn->tieFor()->endNote(); nn = nn->tieFor()->endNote()) {
+                    changedNotes.push_back(nn->tieFor()->endNote());
+                }
+
+                EditTie::undoBreakSharedJumpPointTies(changedNotes);
+            }
+
             Note* nn = n;
             while (nn && nn->tieFor()) {
                 nn = nn->tieFor()->endNote();
@@ -627,6 +640,11 @@ void EditNote::upDown(Score* score, bool up, UpDownMode mode)
                     }
                 }
             }
+
+            if (oNote->pitch() != newPitch) {
+                EditTie::undoBreakSharedJumpPointTies(oNote->tiedNotes());
+            }
+
             EditNote::undoChangePitch(score, oNote, newPitch, newTpc1, newTpc2);
             if (mode == UpDownMode::DIATONIC) {
                 part->stringData(tick, staff->idx())->convertPitch(newPitch, staff, tick, &string, &fret);

@@ -55,7 +55,9 @@ bool NoteRenderer::shouldRender(const Note* note, const RenderingContext& ctx, c
             return false;
         }
 
-        if (tie->isPartialTie()) {
+        // A full tie whose start note isn't in this repeat, eg. a note after a segno reached via D.S., acts like a partial tie
+        if ((tie->isPartialTie())
+            || (!notesInSameRepeat(ctx.score, note, startNote, ctx.positionTickOffset))) {
             // Play the partially tied note if there is no outgoing note in the previous repeat
             if (!findOutgoingNoteInPreviousRepeat(note, ctx).isValid()) {
                 return true;

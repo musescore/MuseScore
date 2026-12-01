@@ -39,6 +39,7 @@
 #include "../editing/editnote.h"
 #include "../editing/editparentheses.h"
 #include "../editing/editstavesharing.h"
+#include "../editing/edittie.h"
 #include "../editing/noteinput.h"
 #include "../editing/transaction/transaction.h"
 #include "../editing/transpose.h"
@@ -2816,6 +2817,15 @@ void Note::endDrag(EditData& ed)
     IF_ASSERT_FAILED(ned) {
         return;
     }
+
+    const bool pitchChanged = std::ranges::any_of(ned->propertyData, [this](const ElementEditData::PropertyData& propertyData) {
+        return (propertyData.id == Pid::PITCH) && (propertyData.data.toInt() != m_pitch);
+    });
+
+    if (pitchChanged) {
+        EditTie::undoBreakSharedJumpPointTies(tiedNotes());
+    }
+
     for (const auto& [id, data, flags] : ned->propertyData) {
         setPropertyFlags(id, flags); // reset initial property flags state
         if (id == Pid::OFFSET) {
@@ -3892,10 +3902,15 @@ std::vector<Note*> Note::findTiedNotes(Note* startNote, bool followPartialTies)
                 if (!jumpPoint->note() || std::find(notes.begin(), notes.end(), jumpPoint->note()) != notes.end()) {
                     continue;
                 }
-                // ONLY backtrack when end point is a full tie eg. around a segno
-                const bool endTieIsFullTie = jumpPoint->endTie() && !jumpPoint->endTie()->isPartialTie();
-                Note* jumpPointNote = endTieIsFullTie ? jumpPoint->endTie()->startNote()->firstTiedNote() : jumpPoint->note();
-                std::vector<Note*> partialTieNotes = findTiedNotes(jumpPointNote, !endTieIsFullTie);
+
+                // Don't cross into a separate chain of ties that shares this jump destination, eg. a note after a segno
+                // that is also tied from the note before the segno. Changing pitch breaks that tie instead.
+                // See EditTie::undoBreakSharedJumpPointTies
+                if (jumpPoint->isShared()) {
+                    continue;
+                }
+
+                std::vector<Note*> partialTieNotes = findTiedNotes(jumpPoint->note(), false);
                 notes.insert(notes.end(), partialTieNotes.begin(), partialTieNotes.end());
             }
         }
