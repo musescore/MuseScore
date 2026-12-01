@@ -1865,12 +1865,44 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_OtherGroup_JoinsOnD
     EXPECT_EQ(m_model->dropTarget(), item(2));
 
     // [WHEN] C is dropped
-    EXPECT_CALL(*m_parts, movePartsToSharedPart(IDList { c->id() }, s->id())).Times(1);
+    EXPECT_CALL(*m_parts, movePartsToSharedPart(IDList { c->id() }, s->id())).WillOnce(Return(true));
     EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(0);
     m_model->endActiveDrag();
 
     // [THEN] C joins the group, and there is no drop target
     EXPECT_EQ(m_model->dropTarget(), nullptr);
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_BackOntoOwnGroup_RestoresOrder)
+{
+    // [GIVEN] A, B and C in a shared-staves group, then D
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addPart(u"D");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    createModel(); // [A:0] A S B C D
+
+    // [WHEN] C is dragged onto D, out of the group, then back onto B
+    m_model->startActiveDrag(row(4));
+    dragEnter(row(5), LayoutPanelItemType::ON_ITEM);
+    dragEnter(row(3), LayoutPanelItemType::ON_ITEM);
+
+    // [THEN] The group is the drop target
+    EXPECT_EQ(rowNames(), "[A:0] A S B D C");
+    EXPECT_EQ(m_model->dropTarget(), item(2));
+
+    // [THEN] On drop, the score is unchanged
+    EXPECT_CALL(*m_parts, movePartsToSharedPart(IDList { c->id() }, s->id())).WillOnce(Return(false));
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(0);
+
+    // [WHEN] C is dropped
+    m_model->endActiveDrag();
+
+    // [THEN] C is back in its place in the group
+    EXPECT_EQ(rowNames(), "[A:0] A S B C D");
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_BelowGroup_MovesAfterGroup)
@@ -2004,7 +2036,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_PendingDragEnte
     m_model->dragEnter(row(3), LayoutPanelItemType::ON_ITEM);
 
     // [THEN] On drop, C joins the group
-    EXPECT_CALL(*m_parts, movePartsToSharedPart(IDList { c->id() }, s->id())).Times(1);
+    EXPECT_CALL(*m_parts, movePartsToSharedPart(IDList { c->id() }, s->id())).WillOnce(Return(true));
     EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(0);
 
     // [WHEN] C is dropped

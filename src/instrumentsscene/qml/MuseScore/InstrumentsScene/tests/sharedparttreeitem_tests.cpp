@@ -287,10 +287,10 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, ApplyDrop_JoinsGroup)
     const PartTreeItem* partItem = buildPartTreeItem(part);
 
     // [THEN] The third trumpet joins the group on the score
-    EXPECT_CALL(*m_parts, movePartsToSharedPart(IDList { part->id() }, sharedPart->id()));
+    EXPECT_CALL(*m_parts, movePartsToSharedPart(IDList { part->id() }, sharedPart->id())).WillOnce(Return(true));
 
     // [WHEN] It's dropped on the group
-    item->applyDrop(partItem);
+    EXPECT_TRUE(item->applyDrop(partItem));
 }
 
 TEST_F(InstrumentsScene_SharedPartTreeItemTests, IsSelectedInScore_NotSelected)

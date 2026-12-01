@@ -1629,6 +1629,33 @@ TEST_F(Engraving_EditPartTests, MovePartsToSharedPart_MultiStaff_SkipsPart)
     delete score;
 }
 
+TEST_F(Engraving_EditPartTests, MovePartsToSharedPartChangesScore_DetectsNewMembers)
+{
+    // [GIVEN] Flute, piano and flute, the first flute in a shared part
+    MasterScore* score = createMasterScore({ u"flute", u"piano", u"flute" });
+    ASSERT_EQ(score->parts().size(), 3u);
+
+    Part* flute1 = score->parts().at(0);
+    Part* piano = score->parts().at(1);
+    Part* flute2 = score->parts().at(2);
+
+    SharedPart* sharedPart = nullptr;
+    edit(score, [flute1, &sharedPart](Transaction& tx) {
+        sharedPart = EditStaveSharing::createSharedPart(tx, { flute1 });
+    });
+    ASSERT_TRUE(sharedPart);
+
+    // [THEN] Members, the shared part itself and parts that can't share staves change nothing
+    EXPECT_FALSE(EditPart::movePartsToSharedPartChangesScore({ flute1 }, sharedPart));
+    EXPECT_FALSE(EditPart::movePartsToSharedPartChangesScore({ sharedPart, piano }, sharedPart));
+    EXPECT_FALSE(EditPart::movePartsToSharedPartChangesScore({}, sharedPart));
+
+    // [THEN] A part that can join does
+    EXPECT_TRUE(EditPart::movePartsToSharedPartChangesScore({ flute1, flute2 }, sharedPart));
+
+    delete score;
+}
+
 TEST_F(Engraving_EditPartTests, MovePartsToNewSharedPart_MovesAndCreates)
 {
     // [GIVEN] Two flutes, oboe and clarinet, stave sharing off

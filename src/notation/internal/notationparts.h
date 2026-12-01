@@ -97,7 +97,7 @@ public:
     void toggleStaveSharing(bool on) override;
     bool canShareStaves(const Part* part) const override;
     const SharedPart* movePartsToNewSharedPart(const muse::IDList& partIds) override;
-    void movePartsToSharedPart(const muse::IDList& partIds, const muse::ID& sharedPartId) override;
+    bool movePartsToSharedPart(const muse::IDList& partIds, const muse::ID& sharedPartId) override;
     void ungroupSharedPart(const muse::ID& sharedPartId) override;
 
     muse::async::Notification partsChanged() const override;

@@ -858,6 +858,21 @@ void EditPart::moveParts(Transaction& tx, Score* score, const std::vector<Part*>
     score->setBracketsAndBarlines();
 }
 
+bool EditPart::movePartsToSharedPartChangesScore(const std::vector<Part*>& parts, const SharedPart* sharedPart)
+{
+    if (!sharedPart) {
+        return false;
+    }
+
+    for (const Part* part : parts) {
+        if (!part->isSharedPart() && part->sharedPart() != sharedPart && EditStaveSharing::canShareStaves(part)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 void EditPart::movePartsToSharedPart(Transaction& tx, Score* score, const std::vector<Part*>& parts, SharedPart* sharedPart)
 {
     if (!score || !sharedPart || parts.empty()) {

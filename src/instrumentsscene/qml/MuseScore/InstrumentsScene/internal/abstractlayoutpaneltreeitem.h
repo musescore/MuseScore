@@ -95,8 +95,8 @@ public:
     virtual AbstractLayoutPanelTreeItem* dropTarget(const AbstractLayoutPanelTreeItem* dragged,
                                                     LayoutPanelItemType::DropPosition position) const;
 
-    //! Called on release on dropTarget()
-    virtual void applyDrop(const AbstractLayoutPanelTreeItem* dragged);
+    //! Called on release on dropTarget(); false if the score is unchanged
+    virtual bool applyDrop(const AbstractLayoutPanelTreeItem* dragged);
 
     struct RowMove {
         int sourceRow = 0;

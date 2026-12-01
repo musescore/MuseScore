@@ -128,8 +128,9 @@ AbstractLayoutPanelTreeItem* AbstractLayoutPanelTreeItem::dropTarget(const Abstr
     return nullptr;
 }
 
-void AbstractLayoutPanelTreeItem::applyDrop(const AbstractLayoutPanelTreeItem*)
+bool AbstractLayoutPanelTreeItem::applyDrop(const AbstractLayoutPanelTreeItem*)
 {
+    return false;
 }
 
 std::optional<AbstractLayoutPanelTreeItem::RowMove> AbstractLayoutPanelTreeItem::resolveMove(int firstRow, int lastRow,

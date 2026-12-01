@@ -1005,7 +1005,9 @@ void LayoutPanelTreeModel::endActiveDrag()
         m_dragInProgress = false;
 
         // The live moves are dropped: the panel reloads from the score
-        dropTarget->applyDrop(item);
+        if (!dropTarget->applyDrop(item)) {
+            load();
+        }
         return;
     }
 

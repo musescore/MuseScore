@@ -701,22 +701,24 @@ const SharedPart* NotationParts::movePartsToNewSharedPart(const IDList& partIds)
     return ret ? sharedPart : nullptr;
 }
 
-void NotationParts::movePartsToSharedPart(const IDList& partIds, const ID& sharedPartId)
+bool NotationParts::movePartsToSharedPart(const IDList& partIds, const ID& sharedPartId)
 {
     Part* sharedPart = score()->partById(sharedPartId);
     if (!sharedPart || !sharedPart->isSharedPart()) {
-        return;
+        return false;
     }
 
     std::vector<Part*> parts = this->parts(partIds);
-    if (parts.empty()) {
-        return;
+    if (!EditPart::movePartsToSharedPartChangesScore(parts, toSharedPart(sharedPart))) {
+        return false;
     }
 
     endInteractionWithScore();
-    transaction(TranslatableString("undoableAction", "Add to shared staves"), [&](engraving::Transaction& tx) {
+    const muse::Ret ret = transaction(TranslatableString("undoableAction", "Add to shared staves"), [&](engraving::Transaction& tx) {
         EditPart::movePartsToSharedPart(tx, score(), parts, toSharedPart(sharedPart));
     });
+
+    return ret.success();
 }
 
 void NotationParts::ungroupSharedPart(const ID& sharedPartId)

@@ -37,7 +37,7 @@ public:
 
     void init(const notation::Part* part) override;
 
-    void applyDrop(const AbstractLayoutPanelTreeItem* dragged) override;
+    bool applyDrop(const AbstractLayoutPanelTreeItem* dragged) override;
 
     bool isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const override;
 
