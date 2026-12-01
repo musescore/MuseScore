@@ -79,6 +79,11 @@ public:
     Q_INVOKABLE void load() override;
     Q_INVOKABLE bool isGlobalMenuAvailable();
 
+    //! Searches all (nested) menu items whose title, menu path or description
+    //! matches every word of the given text. Returns a list of maps with the keys
+    //! id, title, path, shortcuts, enabled, checkable and checked.
+    Q_INVOKABLE QVariantList searchItems(const QString& text, int maxCount = 50) const;
+
 private:
     void setupConnections();
 

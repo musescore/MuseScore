@@ -76,6 +76,7 @@ qt_add_qml_module(appshell_qml
         NotationReviewPage/ReviewNotationView.qml
         platform/AppButtonBackground.qml
         platform/AppMenuBar.qml
+        platform/FeatureSearchField.qml
         platform/PlatformMenuBar.qml
         PublishPage/PublishPage.qml
         PublishPage/PublishToolBar.qml

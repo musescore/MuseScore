@@ -21,6 +21,11 @@
  */
 #include "appmenumodel.h"
 
+#include <algorithm>
+#include <vector>
+
+#include <QSet>
+
 #include "log.h"
 #include "rcommand/commandtypes.h"
 #include "types/translatablestring.h"
@@ -118,6 +123,126 @@ void AppMenuModel::load()
 bool AppMenuModel::isGlobalMenuAvailable()
 {
     return uiConfiguration()->isGlobalMenuAvailable();
+}
+
+namespace {
+struct SearchHit {
+    const MenuItem* item = nullptr;
+    QString path;
+    int score = 0;
+    int order = 0;
+};
+
+QString normalizedForSearch(const QString& str)
+{
+    QString result = str;
+    result.remove(QChar(u'&'));
+    result.remove(QChar(u'…'));
+    result.remove(QStringLiteral("..."));
+    return result.toCaseFolded().simplified();
+}
+
+void collectSearchHits(const MenuItemList& items, const QStringList& path, const QString& query, const QStringList& tokens,
+                       std::vector<SearchHit>& hits, QSet<QString>& seenIds)
+{
+    for (const MenuItem* item : items) {
+        if (!item) {
+            continue;
+        }
+
+        const QString title = item->translatedTitle();
+        const MenuItemList subitems = item->subitems();
+
+        if (!subitems.empty()) {
+            QStringList subPath = path;
+            subPath << title;
+            collectSearchHits(subitems, subPath, query, tokens, hits, seenIds);
+            continue;
+        }
+
+        if (!item->isValid() || title.isEmpty() || seenIds.contains(item->id())) {
+            continue;
+        }
+
+        const QString normTitle = normalizedForSearch(title);
+        const QString pathStr = path.join(QStringLiteral(" › "));
+        const QString haystack = normTitle + u' ' + normalizedForSearch(pathStr) + u' '
+                                 + normalizedForSearch(item->translatedDescription());
+
+        bool allMatch = true;
+        bool allInTitle = true;
+        for (const QString& token : tokens) {
+            if (!haystack.contains(token)) {
+                allMatch = false;
+                break;
+            }
+            if (!normTitle.contains(token)) {
+                allInTitle = false;
+            }
+        }
+
+        if (!allMatch) {
+            continue;
+        }
+
+        int score = 4;
+        if (normTitle == query) {
+            score = 0;
+        } else if (normTitle.startsWith(query)) {
+            score = 1;
+        } else if (normTitle.contains(query)) {
+            score = 2;
+        } else if (allInTitle) {
+            score = 3;
+        }
+
+        seenIds.insert(item->id());
+        hits.push_back({ item, pathStr, score, static_cast<int>(hits.size()) });
+    }
+}
+}
+
+QVariantList AppMenuModel::searchItems(const QString& text, int maxCount) const
+{
+    const QString query = normalizedForSearch(text);
+    if (query.isEmpty()) {
+        return {};
+    }
+
+    const QStringList tokens = query.split(u' ', Qt::SkipEmptyParts);
+
+    std::vector<SearchHit> hits;
+    QSet<QString> seenIds;
+    collectSearchHits(items(), {}, query, tokens, hits, seenIds);
+
+    std::stable_sort(hits.begin(), hits.end(), [](const SearchHit& a, const SearchHit& b) {
+        if (a.item->enabled() != b.item->enabled()) {
+            return a.item->enabled();
+        }
+        if (a.score != b.score) {
+            return a.score < b.score;
+        }
+        return a.order < b.order;
+    });
+
+    QVariantList result;
+    for (const SearchHit& hit : hits) {
+        if (maxCount > 0 && result.size() >= maxCount) {
+            break;
+        }
+
+        QVariantMap map;
+        map["id"] = hit.item->id();
+        map["title"] = hit.item->translatedTitle();
+        map["path"] = hit.path;
+        map["shortcuts"] = hit.item->shortcutsTitle();
+        map["enabled"] = hit.item->enabled();
+        map["checkable"] = hit.item->checkable();
+        map["checked"] = hit.item->checked();
+        result << map;
+    }
+
+    return result;
 }
 
 void AppMenuModel::setupConnections()

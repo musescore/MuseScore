@@ -33,7 +33,7 @@ Item {
     property int availableWidth: ui.rootItem.width
     property bool truncated: availableWidth < contentRow.childrenRect.width
 
-    implicitWidth: contentRow.width
+    implicitWidth: contentRow.width + (featureSearch.visible ? featureSearch.spacingToMenu + featureSearch.width : 0)
     implicitHeight: contentRow.height
 
     AppMenuModel {
@@ -160,6 +160,19 @@ Item {
                 }
             }
         }
+    }
+
+    FeatureSearchField {
+        id: featureSearch
+
+        readonly property int spacingToMenu: 16
+
+        anchors.verticalCenter: contentRow.verticalCenter
+        x: contentRow.width + spacingToMenu
+
+        visible: root.availableWidth >= contentRow.childrenRect.width + spacingToMenu + width
+
+        menuModel: appMenuModel
     }
 
     StyledMenuLoader {
