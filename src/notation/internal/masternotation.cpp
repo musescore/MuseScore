@@ -22,8 +22,6 @@
 
 #include "masternotation.h"
 
-#include <QFileInfo>
-
 #include "async/notifylist.h"
 #include "log.h"
 #include "realfn.h"
