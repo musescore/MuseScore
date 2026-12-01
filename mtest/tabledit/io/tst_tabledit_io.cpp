@@ -65,6 +65,7 @@ private slots:
       void tefTie_2() { tefReadTest("tie_2"); }
       void tefTime_signatures() { tefReadTest("time_signatures"); }
       void tefTime_signatures_2() { tefReadTest("time_signatures_2"); }
+      void tefTime_signatures_3() { tefReadTest("time_signatures_3"); }
       void tefTriplet_eighths() { tefReadTest("triplet_eighths"); }
       void tefTriplet_quarters() { tefReadTest("triplet_quarters"); }
       void tefTriplets_mixed() { tefReadTest("triplets_mixed"); }

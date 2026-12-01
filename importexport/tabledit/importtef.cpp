@@ -476,7 +476,7 @@ void TablEdit::createMeasures()
                 }
                 lastKey = tefMeasure.key;
             }
-            if (length != lastTimeSig) {
+            if (!length.identical(lastTimeSig)) {
                 auto s2 = measure->getSegment(SegmentType::TimeSig, tick);
                 for (int i = 0; i < static_cast<int>(tefInstruments.size()); ++i) {
                     TimeSig* timesig = new TimeSig(score);
