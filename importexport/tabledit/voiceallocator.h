@@ -37,7 +37,7 @@ public:
     void allocateVoice(const TefNote* const note, int voice);
     bool canAddTefNoteToVoice(const TefNote* const note, const int voice);
     void dump();
-    int findFirstPossibleVoice(const TefNote* const note, const std::array<int, 3> voices);
+    int findFirstPossibleVoice(const TefNote* const note, const std::array<int, 4> voices);
     int stopPosition(const size_t voice);
     int voice(const TefNote* const note);
     const std::vector<std::vector<const TefNote*> >& voiceContent(int voice) const

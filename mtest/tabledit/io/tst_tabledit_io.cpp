@@ -71,6 +71,8 @@ private slots:
       void tefTriplet_quarters() { tefReadTest("triplet_quarters"); }
       void tefTriplets_mixed() { tefReadTest("triplets_mixed"); }
       void tefVoices() { tefReadTest("voices"); }
+      void tefVoices_2() { tefReadTest("voices_2"); }
+      void tefVoices_3() { tefReadTest("voices_3"); }
       void tefVoices_multi_part() { tefReadTest("voices_multi_part"); }
       };
 

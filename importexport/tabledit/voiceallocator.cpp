@@ -45,7 +45,7 @@ bool VoiceAllocator::canAddTefNoteToVoice(const TefNote* const note, const int v
     return false;
 }
 
-int VoiceAllocator::findFirstPossibleVoice(const TefNote* const note, const std::array<int, 3> voices)
+int VoiceAllocator::findFirstPossibleVoice(const TefNote* const note, const std::array<int, 4> voices)
 {
     for (const auto v : voices) {
         if (canAddTefNoteToVoice(note, v)) {
@@ -186,14 +186,14 @@ void VoiceAllocator::addNote(const TefNote* const note, const bool preferVoice0)
     int voice { -1 };
     // qDebug("note position %d voice %d", note->position, static_cast<int>(note->voice));
     if (note->voice == Voice::UPPER) {
-        voice = findFirstPossibleVoice(note, { 0, 2, 3 });
+        voice = findFirstPossibleVoice(note, { 0, 2, 3, 1 });
     } else if (note->voice == Voice::LOWER) {
-        voice = findFirstPossibleVoice(note, { 1, 2, 3 });
+        voice = findFirstPossibleVoice(note, { 1, 2, 3, 0 });
     } else {
         if (preferVoice0) {
-            voice = findFirstPossibleVoice(note, { 0, 1, 2 /* TODO , 3 */ });
+            voice = findFirstPossibleVoice(note, { 0, 1, 2, 3 });
         } else {
-            voice = findFirstPossibleVoice(note, { 1, 0, 2 /* TODO , 3 */ });
+            voice = findFirstPossibleVoice(note, { 1, 0, 2, 3 });
         }
     }
     allocateVoice(note, voice);

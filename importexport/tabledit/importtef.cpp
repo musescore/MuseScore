@@ -750,14 +750,17 @@ static bool duration2triplet(const int duration)
     }
 }
 
+// Note: TablEdit seems to handle cases 1 and 3 as equivalent
+// no sample files have been found that actually use case 1
+
 Voice extractVoice(const uint8_t byte3)
 {
     switch ((byte3 & 0x30) / 0x10) {
     case 0: return Voice::DEFAULT;
+    case 1: return Voice::LOWER;
     case 2: return Voice::UPPER;
     case 3: return Voice::LOWER;
-    default: qFatal("unknown voice");
-        return Voice::DEFAULT;
+    default: return Voice::DEFAULT; // // should be unreachable
     }
 }
 
