@@ -1552,14 +1552,11 @@ void TLayout::layoutGroupBracket(const Bracket* item, Bracket::LayoutData* ldata
     shape.add(RectF(x, y, width, h), item);
     ldata->setShape(shape);
 
-    if (!item->text()) {
-        Text* bracketText = new Text(const_cast<Bracket*>(item), TextStyleType::GROUP_BRACKET);
-        bracketText->setSelected(item->selected());
-        bracketText->setGenerated(true);
-        const_cast<Bracket*>(item)->setText(bracketText);
+    Text* text = item->text();
+    IF_ASSERT_FAILED(text) {
+        return;
     }
 
-    Text* text = item->text();
     text->setVisible(bracketItem->visible() && bracketItem->showText());
     text->setAlign(Align(text->align().horizontal, AlignV::VCENTER));
     text->setPosition(AlignH::HCENTER);
