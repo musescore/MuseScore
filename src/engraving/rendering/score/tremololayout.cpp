@@ -159,6 +159,22 @@ void TremoloLayout::layoutOneNoteTremolo(const TremoloSingleChord* item, Tremolo
     } else {
         y = std::max(y, 0.0);
     }
+
+    // Shortened stems (e.g. on notes next to the middle line) can leave a buzz roll between the usual
+    // half-space positions, so one of its strokes nearly touches a staff line. Inside the staff, move it
+    // outwards, away from the notehead, to the next half-space position.
+    // Flags and beams already shift the buzz roll, so leave those cases as they are.
+    if (item->isBuzzRoll() && item->chord()->stem() && !item->chord()->hook() && !beams
+        && staffType && !staffType->isTabStaff()) {
+        const double halfSpace = item->spatium() * staffType->lineDistance().val() * 0.5;
+        const double staffBottom = (staffType->lines() - 1) * 2 * halfSpace;
+        if (halfSpace > 0.0 && y > -halfSpace && y < staffBottom + halfSpace) {
+            constexpr double EPS = 0.01;
+            const double steps = y / halfSpace;
+            y = (up ? std::floor(steps + EPS) : std::ceil(steps - EPS)) * halfSpace;
+        }
+    }
+
     ldata->setPos(x, y);
 }
 
