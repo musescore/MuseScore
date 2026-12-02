@@ -38,10 +38,7 @@ class RootTreeItem : public AbstractLayoutPanelTreeItem
 public:
     RootTreeItem(notation::IMasterNotationPtr masterNotation, notation::INotationPtr notation, QObject* parent = nullptr);
 
-    void moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent, int destinationRow,
-                      bool updateNotation) override;
-
-    void applyToScore() override;
+    void applyChildrenOrderToScore() override;
 
     void removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children) override;
 

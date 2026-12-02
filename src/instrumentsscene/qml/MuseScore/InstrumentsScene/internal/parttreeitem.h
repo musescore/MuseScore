@@ -58,10 +58,7 @@ public:
     PartTreeItem* sharedGroupHeader() const;
     void setSharedGroup(LayoutPanelItemType::SharedGroupRole role, PartTreeItem* header);
 
-    void moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent, int destinationRow,
-                      bool updateNotation) override;
-
-    void applyToScore() override;
+    void applyChildrenOrderToScore() override;
 
     bool needsRemovalConfirmation() const override;
     void removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children) override;

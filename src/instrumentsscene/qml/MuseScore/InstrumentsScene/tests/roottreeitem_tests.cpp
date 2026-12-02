@@ -180,7 +180,7 @@ protected:
         const int destinationRow = row + count - 1 > toRow ? toRow : toRow + 1;
         m_root->moveChildren(row, count, m_root, destinationRow, false);
 
-        m_root->applyToScore();
+        m_root->applyChildrenOrderToScore();
     }
 
     void moveRow(int row, int toRow)
@@ -208,7 +208,7 @@ protected:
             m_root->moveChildren(r, 1, m_root, destinationRow, false);
         }
 
-        m_root->applyToScore();
+        m_root->applyChildrenOrderToScore();
     }
 
     //! E.g. "[A:0] A B [C:0] C": instrument titles, and "[instrument:staff index]" for system markings rows

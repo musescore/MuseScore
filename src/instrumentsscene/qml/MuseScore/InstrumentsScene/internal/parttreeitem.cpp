@@ -209,17 +209,7 @@ size_t PartTreeItem::resolveNewPartIndex(const ID& partId) const
     return parts.size();
 }
 
-void PartTreeItem::moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent,
-                                int destinationRow, bool updateNotation)
-{
-    AbstractLayoutPanelTreeItem::moveChildren(sourceRow, count, destinationParent, destinationRow, updateNotation);
-
-    if (updateNotation) {
-        applyToScore();
-    }
-}
-
-void PartTreeItem::applyToScore()
+void PartTreeItem::applyChildrenOrderToScore()
 {
     IDList staffIds;
     for (const AbstractLayoutPanelTreeItem* child : childItems()) {

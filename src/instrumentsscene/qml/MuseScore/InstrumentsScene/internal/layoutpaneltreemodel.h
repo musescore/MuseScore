@@ -211,17 +211,18 @@ private:
     void updateExpanded(AbstractLayoutPanelTreeItem* item);
 
     QModelIndexList sortedSelectedIndexes() const;
-    void removeChildRows(const QModelIndexList& indexes);
     bool isMovableSelection(const QModelIndexList& sortedIndexes) const;
-    bool moveRows(const QModelIndex& sourceParent, int sourceRow, int count, const QModelIndex& destinationParent,
-                  int destinationChild) override;
-    bool moveRowRange(const QModelIndex& parent, int firstRow, int lastRow, int targetRow, bool isDrag);
+
+    bool moveRowRange(const QModelIndex& parent, int firstRow, int lastRow, int targetRow);
+    void removeChildRows(const QModelIndexList& indexes);
+
     AbstractLayoutPanelTreeItem* modelIndexToItem(const QModelIndex& index) const;
     AbstractLayoutPanelTreeItem* itemOrRoot(const QModelIndex& index) const;
+
+    bool isDragInProgress() const;
     void queueDragHover();
     void applyDragHover();
     void dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position);
-    void moveDraggedRow(int targetRow);
     void setDropTarget(AbstractLayoutPanelTreeItem* target);
 
     muse::async::Promise<bool> askAboutRemovingInstruments(int count);
@@ -274,9 +275,8 @@ private:
     bool m_scoreChanged = false;
     bool m_shouldUpdateSystemObjectLayers = false;
 
-    bool m_dragInProgress = false;
-    AbstractLayoutPanelTreeItem* m_dragSourceParentItem = nullptr;
     QPersistentModelIndex m_draggedIndex;
+    int m_dragStartRow = -1;
     AbstractLayoutPanelTreeItem* m_dropTarget = nullptr;
     QPersistentModelIndex m_dragHoverIndex;
     LayoutPanelItemType::DropPosition m_dragHoverPosition = LayoutPanelItemType::ON_ITEM;

@@ -107,8 +107,7 @@ public:
     //! Moves the child rows onto targetRow; nullopt if they can't move there
     virtual std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow, bool isDrag) const;
 
-    //! Puts the children's order on the score to match the panel
-    virtual void applyToScore();
+    virtual void applyChildrenOrderToScore();
 
     virtual bool needsRemovalConfirmation() const;
     virtual void removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children);
@@ -121,9 +120,6 @@ public:
     //! Hidden in the view because a row it belongs to is collapsed
     virtual bool isHiddenByCollapse() const;
 
-    virtual void moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent, int destinationRow,
-                              bool updateNotation);
-
     AbstractLayoutPanelTreeItem* parentItem() const;
     void setParentItem(AbstractLayoutPanelTreeItem* parent);
 
@@ -134,6 +130,7 @@ public:
     LayoutPanelItemType::ItemType childType(int row) const;
 
     void setChildren(const QList<AbstractLayoutPanelTreeItem*>& children);
+    void moveChildren(int sourceRow, int count, int destinationRow, bool updateNotation);
     void removeChildren(int row, int count = 1);
     void appendChild(AbstractLayoutPanelTreeItem* child);
     void insertChild(AbstractLayoutPanelTreeItem* child, int beforeRow);

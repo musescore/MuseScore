@@ -143,7 +143,7 @@ std::optional<AbstractLayoutPanelTreeItem::RowMove> AbstractLayoutPanelTreeItem:
     return RowMove { firstRow, lastRow - firstRow + 1, targetRow };
 }
 
-void AbstractLayoutPanelTreeItem::applyToScore()
+void AbstractLayoutPanelTreeItem::applyChildrenOrderToScore()
 {
 }
 
@@ -168,34 +168,6 @@ bool AbstractLayoutPanelTreeItem::isSelectedInScore(const std::vector<mu::engrav
 bool AbstractLayoutPanelTreeItem::isHiddenByCollapse() const
 {
     return m_parent && m_parent->isHiddenByCollapse();
-}
-
-void AbstractLayoutPanelTreeItem::moveChildren(int sourceRow, int count,
-                                               AbstractLayoutPanelTreeItem* destinationParent,
-                                               int destinationRow, bool)
-{
-    QList<AbstractLayoutPanelTreeItem*> childrenToMove;
-    for (int i = sourceRow; i < sourceRow + count; ++i) {
-        childrenToMove << childAtRow(i);
-    }
-
-    int destinationRow_ = destinationRow;
-    for (AbstractLayoutPanelTreeItem* child: childrenToMove) {
-        destinationParent->doInsertChild(child, destinationRow_);
-        destinationRow_++;
-    }
-
-    int childToRemoveIndex = sourceRow;
-
-    if (sourceRow > destinationRow && destinationParent == this) {
-        childToRemoveIndex = sourceRow + count;
-    }
-
-    removeChildren(childToRemoveIndex, count);
-
-    if (destinationParent != this) {
-        destinationParent->onChildrenChanged();
-    }
 }
 
 AbstractLayoutPanelTreeItem* AbstractLayoutPanelTreeItem::parentItem() const
@@ -270,6 +242,27 @@ void AbstractLayoutPanelTreeItem::setChildren(const QList<AbstractLayoutPanelTre
     }
 
     onChildrenChanged();
+}
+
+void AbstractLayoutPanelTreeItem::moveChildren(int sourceRow, int count, int destinationRow, bool updateNotation)
+{
+    QList<AbstractLayoutPanelTreeItem*> childrenToMove;
+    for (int i = sourceRow; i < sourceRow + count; ++i) {
+        childrenToMove << childAtRow(i);
+    }
+
+    int destinationRow_ = destinationRow;
+    for (AbstractLayoutPanelTreeItem* child: childrenToMove) {
+        doInsertChild(child, destinationRow_);
+        destinationRow_++;
+    }
+
+    const int childToRemoveIndex = sourceRow > destinationRow ? sourceRow + count : sourceRow;
+    removeChildren(childToRemoveIndex, count);
+
+    if (updateNotation) {
+        applyChildrenOrderToScore();
+    }
 }
 
 void AbstractLayoutPanelTreeItem::removeChildren(int row, int count)

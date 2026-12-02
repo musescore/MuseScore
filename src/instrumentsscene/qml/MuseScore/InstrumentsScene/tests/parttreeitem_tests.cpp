@@ -212,7 +212,7 @@ protected:
             m_partItem->moveChildren(r, 1, m_partItem, destinationRow, false);
         }
 
-        m_partItem->applyToScore();
+        m_partItem->applyChildrenOrderToScore();
     }
 
     IDList childIds() const
@@ -387,7 +387,7 @@ TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_DragBackToStart)
     // [WHEN] The first staff is dragged down and back up before the drop
     m_partItem->moveChildren(0, 1, m_partItem, 2, false);
     m_partItem->moveChildren(1, 1, m_partItem, 0, false);
-    m_partItem->applyToScore();
+    m_partItem->applyChildrenOrderToScore();
 
     // [THEN] The order is unchanged
     EXPECT_EQ(childIds(), (IDList { s0, s1, ID() }));

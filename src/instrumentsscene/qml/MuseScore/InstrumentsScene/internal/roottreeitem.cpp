@@ -60,36 +60,22 @@ RootTreeItem::RootTreeItem(IMasterNotationPtr masterNotation, INotationPtr notat
 {
 }
 
-void RootTreeItem::moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent,
-                                int destinationRow, bool updateNotation)
-{
-    AbstractLayoutPanelTreeItem::moveChildren(sourceRow, count, destinationParent, destinationRow, updateNotation);
-
-    if (updateNotation) {
-        applyToScore();
-    }
-}
-
-void RootTreeItem::applyToScore()
+void RootTreeItem::applyChildrenOrderToScore()
 {
     INotationParts::PartsLayout layout;
     std::vector<std::pair<SystemObjectsLayerTreeItem*, const Staff*> > layerDestinations;
-    const Part* partBelow = nullptr;
 
-    for (int row = childCount() - 1; row >= 0; --row) {
+    for (int row = 0; row < childCount(); ++row) {
         AbstractLayoutPanelTreeItem* child = childAtRow(row);
         if (isPartItem(child)) {
             const PartTreeItem* partItem = static_cast<const PartTreeItem*>(child);
-            partBelow = partItem->part();
 
-            if (notation()->parts()->partExists(child->id())) {
-                INotationParts::PartPlacement placement { child->id() };
-                const PartTreeItem* header = partItem->sharedGroupHeader();
-                if (header && header != partItem) {
-                    placement.sharedPartId = header->id();
-                }
-                layout.parts.push_back(placement);
+            INotationParts::PartPlacement placement { child->id() };
+            const PartTreeItem* header = partItem->sharedGroupHeader();
+            if (header && header != partItem) {
+                placement.sharedPartId = header->id();
             }
+            layout.parts.push_back(placement);
             continue;
         }
 
@@ -100,6 +86,8 @@ void RootTreeItem::applyToScore()
 
         auto layer = static_cast<SystemObjectsLayerTreeItem*>(child);
         const Staff* staff = layer->staff();
+        const PartTreeItem* partItemBelow = nextPartItemAfter(childItems(), row);
+        const Part* partBelow = partItemBelow ? partItemBelow->part() : nullptr;
         const Staff* destination = nullptr;
 
         if (!partBelow) {
@@ -113,9 +101,6 @@ void RootTreeItem::applyToScore()
         layerDestinations.emplace_back(layer, destination);
         layout.systemObjects.push_back({ staff->id(), destination->id(), !partBelow });
     }
-
-    std::reverse(layout.parts.begin(), layout.parts.end());
-    std::reverse(layout.systemObjects.begin(), layout.systemObjects.end());
 
     notation()->parts()->setPartsLayout(layout);
 

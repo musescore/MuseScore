@@ -60,6 +60,12 @@ static const QString REMOVE_MENU_ITEM_ID("remove");
 static const QString MOVE_TO_GROUP_MENU_ITEM_ID("move-to-group");
 static const QString NEW_GROUP_MENU_ITEM_ID("move-to-new-group");
 
+static bool needsAddStaffRow(const Part* masterPart, const PartTreeItem* partItem)
+{
+    // Instruments in a shared-staves group can't add staves
+    return masterPart && !masterPart->sharedPart() && partItem->existsInScore();
+}
+
 LayoutPanelTreeModel::LayoutPanelTreeModel(QObject* parent)
     : QAbstractItemModel(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
 {
@@ -346,12 +352,11 @@ void LayoutPanelTreeModel::clear()
 
 void LayoutPanelTreeModel::deleteItems()
 {
-    m_dragSourceParentItem = nullptr;
     setDropTarget(nullptr);
 
-    if (m_dragInProgress) {
-        m_dragInProgress = false;
+    if (isDragInProgress()) {
         m_draggedIndex = QPersistentModelIndex();
+        m_dragStartRow = -1;
         emit draggedIndexChanged();
     }
 
@@ -574,7 +579,7 @@ void LayoutPanelTreeModel::moveSelectedRowsUp()
     }
 
     const QModelIndex& first = selectedIndexList.first();
-    moveRowRange(first.parent(), first.row(), selectedIndexList.last().row(), first.row() - 1, false /*isDrag*/);
+    moveRowRange(first.parent(), first.row(), selectedIndexList.last().row(), first.row() - 1);
 }
 
 void LayoutPanelTreeModel::moveSelectedRowsDown()
@@ -590,7 +595,7 @@ void LayoutPanelTreeModel::moveSelectedRowsDown()
 
     const QModelIndex& first = selectedIndexList.first();
     const QModelIndex& last = selectedIndexList.last();
-    moveRowRange(first.parent(), first.row(), last.row(), last.row() + 1, false /*isDrag*/);
+    moveRowRange(first.parent(), first.row(), last.row(), last.row() + 1);
 }
 
 void LayoutPanelTreeModel::removeSelectedRows()
@@ -827,50 +832,56 @@ void LayoutPanelTreeModel::expandSharedGroup(const ID& sharedPartId)
     }
 }
 
-bool LayoutPanelTreeModel::moveRows(const QModelIndex& sourceParent, int sourceRow, int count, const QModelIndex& destinationParent,
-                                    int destinationChild)
+bool LayoutPanelTreeModel::moveRowRange(const QModelIndex& parent, int firstRow, int lastRow, int targetRow)
 {
+    AbstractLayoutPanelTreeItem* parentItem = itemOrRoot(parent);
+    if (!parentItem) {
+        return false;
+    }
+
+    const bool isDrag = isDragInProgress();
+    const std::optional<AbstractLayoutPanelTreeItem::RowMove> move = parentItem->resolveMove(firstRow, lastRow, targetRow, isDrag);
+    if (!move) {
+        return false;
+    }
+
     setLoadingBlocked(true);
     DEFER {
         setLoadingBlocked(false);
     };
 
-    AbstractLayoutPanelTreeItem* parentItem = itemOrRoot(sourceParent);
-    if (!parentItem || count <= 0 || sourceRow == destinationChild) {
-        return false;
-    }
-
-    // Staves stay in their part, instruments stay at the top level
-    if (itemOrRoot(destinationParent) != parentItem) {
-        return false;
-    }
-
-    const int sourceLastRow = sourceRow + count - 1;
-    const int destinationRow = (sourceLastRow > destinationChild) ? destinationChild : destinationChild + 1;
-    if (sourceRow < 0 || destinationChild < 0 || sourceLastRow >= parentItem->childCount()
-        || destinationRow > parentItem->childCount()) {
-        return false;
-    }
+    const int sourceLastRow = move->sourceRow + move->count - 1;
+    const int destinationRow = sourceLastRow > move->destinationRow ? move->destinationRow : move->destinationRow + 1;
 
     // E.g. a destination inside the moved rows, or right below them
-    if (!beginMoveRows(sourceParent, sourceRow, sourceLastRow, destinationParent, destinationRow)) {
+    if (!beginMoveRows(parent, move->sourceRow, sourceLastRow, parent, destinationRow)) {
         return false;
     }
 
-    if (m_dragInProgress) {
-        m_dragSourceParentItem = parentItem;
-    }
-
-    parentItem->moveChildren(sourceRow, count, parentItem, destinationRow, !m_dragInProgress);
+    parentItem->moveChildren(move->sourceRow, move->count, destinationRow, !isDrag);
     endMoveRows();
 
-    if (!m_dragInProgress) {
+    if (!isDrag) {
         updateSystemObjectLayers();
     }
 
     updateRearrangementAvailability();
 
     return true;
+}
+
+void LayoutPanelTreeModel::startActiveDrag(const QModelIndex& draggedIndex)
+{
+    m_dragHoverIndex = QPersistentModelIndex();
+    m_isDragHoverPending = false;
+
+    m_draggedIndex = draggedIndex;
+    m_dragStartRow = draggedIndex.row();
+    emit draggedIndexChanged();
+
+    if (AbstractLayoutPanelTreeItem* item = draggedItem()) {
+        updateExpanded(item);
+    }
 }
 
 void LayoutPanelTreeModel::dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position)
@@ -893,6 +904,11 @@ void LayoutPanelTreeModel::dragLeave(const QModelIndex& index)
 
     m_dragHoverIndex = QPersistentModelIndex();
     queueDragHover();
+}
+
+bool LayoutPanelTreeModel::isDragInProgress() const
+{
+    return m_dragStartRow != -1;
 }
 
 void LayoutPanelTreeModel::queueDragHover()
@@ -942,16 +958,9 @@ void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelI
     AbstractLayoutPanelTreeItem* dropTarget = target->dropTarget(source, position);
     setDropTarget(dropTarget);
 
-    if (!dropTarget && target->canAcceptDrop(source, position)) {
-        moveDraggedRow(target->row());
-    }
-}
-
-void LayoutPanelTreeModel::moveDraggedRow(int targetRow)
-{
-    // m_draggedIndex follows the row
     const int row = m_draggedIndex.row();
-    if (moveRowRange(m_draggedIndex.parent(), row, row, targetRow, true /*isDrag*/)) {
+    if (!dropTarget && target->canAcceptDrop(source, position)
+        && moveRowRange(m_draggedIndex.parent(), row, row, target->row())) {
         emit draggedIndexChanged();
     }
 }
@@ -966,23 +975,9 @@ void LayoutPanelTreeModel::setDropTarget(AbstractLayoutPanelTreeItem* target)
     emit dropTargetChanged();
 }
 
-void LayoutPanelTreeModel::startActiveDrag(const QModelIndex& draggedIndex)
-{
-    m_dragHoverIndex = QPersistentModelIndex();
-    m_isDragHoverPending = false;
-
-    m_dragInProgress = true;
-    m_draggedIndex = draggedIndex;
-    emit draggedIndexChanged();
-
-    if (AbstractLayoutPanelTreeItem* item = draggedItem()) {
-        updateExpanded(item);
-    }
-}
-
 void LayoutPanelTreeModel::endActiveDrag()
 {
-    if (!m_dragInProgress) {
+    if (!isDragInProgress()) {
         return;
     }
 
@@ -990,7 +985,9 @@ void LayoutPanelTreeModel::endActiveDrag()
     applyDragHover();
 
     AbstractLayoutPanelTreeItem* item = draggedItem();
+    const bool isMoved = item && item->row() != m_dragStartRow;
     m_draggedIndex = QPersistentModelIndex();
+    m_dragStartRow = -1;
     emit draggedIndexChanged();
 
     if (item) {
@@ -1001,9 +998,6 @@ void LayoutPanelTreeModel::endActiveDrag()
     setDropTarget(nullptr);
 
     if (item && dropTarget) {
-        m_dragSourceParentItem = nullptr;
-        m_dragInProgress = false;
-
         // The live moves are dropped: the panel reloads from the score
         if (!dropTarget->applyDrop(item)) {
             load();
@@ -1013,12 +1007,9 @@ void LayoutPanelTreeModel::endActiveDrag()
 
     setLoadingBlocked(true);
 
-    if (m_dragSourceParentItem) {
-        m_dragSourceParentItem->applyToScore();
+    if (isMoved) {
+        item->parentItem()->applyChildrenOrderToScore();
     }
-
-    m_dragSourceParentItem = nullptr;
-    m_dragInProgress = false;
 
     setLoadingBlocked(false);
 
@@ -1494,13 +1485,6 @@ QModelIndexList LayoutPanelTreeModel::sortedSelectedIndexes() const
     return indexes;
 }
 
-bool LayoutPanelTreeModel::moveRowRange(const QModelIndex& parent, int firstRow, int lastRow, int targetRow, bool isDrag)
-{
-    const std::optional<AbstractLayoutPanelTreeItem::RowMove> move = itemOrRoot(parent)->resolveMove(firstRow, lastRow, targetRow,
-                                                                                                     isDrag);
-    return move && moveRows(parent, move->sourceRow, move->count, parent, move->destinationRow);
-}
-
 AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::modelIndexToItem(const QModelIndex& index) const
 {
     return static_cast<AbstractLayoutPanelTreeItem*>(index.internalPointer());
@@ -1547,8 +1531,7 @@ AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::buildMasterPartItem(const Par
         partItem->appendChild(staffItem);
     }
 
-    // Instruments in a shared-staves group can't add staves
-    if (!masterPart->sharedPart() && partItem->existsInScore()) {
+    if (needsAddStaffRow(masterPart, partItem)) {
         partItem->appendChild(buildAddStaffControlItem(partItem->id(), partItem));
     }
 
@@ -1602,14 +1585,10 @@ void LayoutPanelTreeModel::updateSystemObjectLayers()
     QList<AbstractLayoutPanelTreeItem*> children = m_rootItem->childItems();
 
     // Remove old system object layers
-    std::vector<const PartTreeItem*> partItems;
     std::vector<SystemObjectsLayerTreeItem*> existingSystemObjectLayers;
 
     for (AbstractLayoutPanelTreeItem* item : children) {
         if (item->type() != LayoutPanelItemType::SYSTEM_OBJECTS_LAYER) {
-            if (item->type() == LayoutPanelItemType::PART || item->type() == LayoutPanelItemType::SHARED_PART) {
-                partItems.push_back(static_cast<const PartTreeItem*>(item));
-            }
             continue;
         }
 
@@ -1640,7 +1619,7 @@ void LayoutPanelTreeModel::updateSystemObjectLayers()
 
         if (layerRow != correctLayerRow) {
             beginMoveRows(QModelIndex(), layerRow, layerRow, QModelIndex(), partRow);
-            m_rootItem->moveChildren(layerRow, 1, m_rootItem, partRow, false /*updateNotation*/);
+            m_rootItem->moveChildren(layerRow, 1, partRow, false /*updateNotation*/);
             endMoveRows();
         }
 
@@ -1649,24 +1628,21 @@ void LayoutPanelTreeModel::updateSystemObjectLayers()
 
     // Create new system object layers
     for (const Staff* staff : newSystemObjectStaves) {
-        for (const PartTreeItem* partItem : partItems) {
-            if (staff->part() != partItem->part()) {
-                continue;
-            }
+        const PartTreeItem* partItem = findPartItemByStaff(staff);
+        if (!partItem) {
+            continue;
+        }
 
-            AbstractLayoutPanelTreeItem* newItem = buildSystemObjectsLayerItem(staff, systemObjects[staff]);
-            int row = staff->hasSystemObjectsBelowBottomStaff() ? partItem->row() + 1 : partItem->row();
+        AbstractLayoutPanelTreeItem* newItem = buildSystemObjectsLayerItem(staff, systemObjects[staff]);
+        const int row = staff->hasSystemObjectsBelowBottomStaff() ? partItem->row() + 1 : partItem->row();
 
-            beginInsertRows(QModelIndex(), row, row);
-            m_rootItem->insertChild(newItem, row);
-            endInsertRows();
+        beginInsertRows(QModelIndex(), row, row);
+        m_rootItem->insertChild(newItem, row);
+        endInsertRows();
 
-            if (row != 0 && m_systemStaffToSelect == staff->id()) {
-                m_selectionModel->select(createIndex(row, 0, newItem));
-                m_systemStaffToSelect = ID();
-            }
-
-            break;
+        if (row != 0 && m_systemStaffToSelect == staff->id()) {
+            m_selectionModel->select(createIndex(row, 0, newItem));
+            m_systemStaffToSelect = ID();
         }
     }
 
@@ -1688,7 +1664,7 @@ void LayoutPanelTreeModel::updateAddStaffControls()
         const Part* masterPart = m_masterNotation->parts()->part(partItem->id());
         const int lastRow = partItem->childCount() - 1;
         const bool hasControl = partItem->childType(lastRow) == LayoutPanelItemType::CONTROL_ADD_STAFF;
-        const bool needsControl = masterPart && !masterPart->sharedPart() && partItem->existsInScore();
+        const bool needsControl = needsAddStaffRow(masterPart, partItem);
         const QModelIndex partIndex = index(row, 0, QModelIndex());
 
         if (needsControl && !hasControl) {
@@ -1715,7 +1691,7 @@ const PartTreeItem* LayoutPanelTreeModel::findPartItemByStaff(const Staff* staff
         }
 
         const PartTreeItem* partItem = static_cast<const PartTreeItem*>(item);
-        if (muse::contains(partItem->part()->staves(), const_cast<Staff*>(staff))) {
+        if (partItem->part() == staff->part()) {
             return partItem;
         }
     }
