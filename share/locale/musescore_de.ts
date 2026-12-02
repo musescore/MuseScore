@@ -67,7 +67,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/breaksdialog.ui" line="24"/>
         <source>Lock layout with X measures per system</source>
-        <translation>Layout bei X Takten pro System verriegeln</translation>
+        <translation>Layout mit X Takten pro System sperren</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/breaksdialog.ui" line="34"/>
@@ -78,13 +78,13 @@
         <location filename="../../src/notationscene/widgets/breaksdialog.ui" line="69"/>
         <location filename="../../src/notationscene/widgets/breaksdialog.ui" line="72"/>
         <source>Add system locks to each system</source>
-        <translation>Systemverriegelungen zu allen Systemen hinzufügen</translation>
+        <translation>Systemsperre zu allen Systemen hinzufügen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/breaksdialog.ui" line="79"/>
         <location filename="../../src/notationscene/widgets/breaksdialog.ui" line="82"/>
         <source>Remove current system locks</source>
-        <translation>Aktuelle Systemverriegelung entfernen</translation>
+        <translation>Aktuelle Systemsperren entfernen</translation>
     </message>
 </context>
 <context>
@@ -6829,7 +6829,7 @@ niemals linksbündig ausrichten</translation>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="649"/>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="650"/>
         <source>Add/remove system lock</source>
-        <translation>Systemverriegelung hinzufügen/entfernen</translation>
+        <translation>Systemsperre hinzufügen/entfernen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="655"/>
@@ -7979,13 +7979,13 @@ niemals linksbündig ausrichten</translation>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="1657"/>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="1658"/>
         <source>Lock/unlock all systems</source>
-        <translation>Alle Systeme ver-/entriegeln</translation>
+        <translation>Alle Systeme sperren/entsperren</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="1663"/>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="1664"/>
         <source>Lock/unlock selected system(s)</source>
-        <translation>Ausgewählte(s) System(e) ver-/entriegeln</translation>
+        <translation>Ausgewählte(s) System(e) sperren/entsperren</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="1670"/>
@@ -10189,17 +10189,21 @@ Veröffentlicht unter der &lt;a href=&quot;%1&quot;&gt;GNU General Public Licens
         <translation>Wirklich abbrechen?</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="104"/>
         <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on &lt;a href=&quot;%1&quot;&gt;MuseHub.com&lt;/a&gt;.</source>
         <translation>Wenn Sie abbrechen, stellen Sie sicher nach unseren freien MuseSounds Wiedergabebiliotheken auf &lt;a href=&quot;%1&quot;&gt;MuseHub.com&lt;/a&gt; zu schauen.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="114"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="104"/>
+        <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on MuseHub.</source>
+        <translation>Falls du dich für Abbrechen entscheidest, schau dir unbedingt unsere kostenlosen MuseSounds-Wiedergabebibliotheken auf MuseHub an.</translation>
+    </message>
+    <message>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="112"/>
         <source>Visit MuseHub</source>
         <translation>MuseHub besuchen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="126"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="124"/>
         <source>Keep going</source>
         <translation>Weiter machen</translation>
     </message>
@@ -10460,37 +10464,37 @@ Veröffentlicht unter der &lt;a href=&quot;%1&quot;&gt;GNU General Public Licens
         <translation>Willkommen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="122"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="115"/>
         <source>Previous item</source>
         <translation>Voriges Element</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="172"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="165"/>
         <source>Next item</source>
         <translation>Nächstes Element</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="263"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="256"/>
         <source>Don’t show welcome dialog on startup</source>
         <translation>Willkommensdialog beim Start nicht anzeigen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="50"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="49"/>
         <source>Enjoy free cloud storage</source>
         <translation>Genießen Sie kostenlosen Cloud-Speicher</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="52"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="51"/>
         <source>Save your scores privately on MuseScore.com to revisit past versions and invite others to view and comment – and when you’re ready, share your music with the world.</source>
         <translation>Speichern Sie Ihre Partituren private auf MuseScore.com um frühere Versionen wiederzuentdecken und andere zum Ansehen und Kommentieren einzuladen – und wenn Sie bereit sind, teilen Sie Ihre Musik mit der Welt.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="54"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="53"/>
         <source>View my scores online</source>
         <translation>Meine Partituren online ansehen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="42"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="41"/>
         <source>What’s new in MuseScore Studio</source>
         <translation>Was gibt&apos;s Neues in MuseScore Studio</translation>
     </message>
@@ -10510,42 +10514,42 @@ Veröffentlicht unter der &lt;a href=&quot;%1&quot;&gt;GNU General Public Licens
         <translation>MuseSounds Pro bekommen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="44"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="43"/>
         <source>Includes essential new engraving tools, major improvements to playback, video export, dive notation for guitar, and features to speed up your workflow.</source>
         <translation>Enthält wichtige neue Notensatzwerkzeuge, bedeutende Verbesserungen bei der Wiedergabe, Videoexport, Dive-Notation für Gitarre und Funktionen zur Beschleunigung Ihres Arbeitsablaufs.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="46"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="45"/>
         <source>Watch video</source>
         <translation>Video anschauen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="59"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="58"/>
         <source>Install our free MuseSounds libraries</source>
         <translation>Installieren Sie unsere freien MuseSounds Biblitheken</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="61"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="60"/>
         <source>Explore our collection of realistic sample libraries, including solo instruments, marching percussion, and full orchestra - available for free on MuseHub.</source>
         <translation>Durchstöbern Sie unsere Sammlung von realistischen Sample-Bibliotheken, einschließlich Soloinstrumente, Marschtrommeln und komplettem Orchester - frei verfügbar auf MuseHub.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="63"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="62"/>
         <source>Get it on MuseHub</source>
         <translation>Auf MuseHub bekommen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="68"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="66"/>
         <source>Explore our tutorials</source>
         <translation>Unsere Tutorien entdecken</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="70"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="68"/>
         <source>We’ve put together a playlist of tutorials to help both beginners and experienced users get the most out of MuseScore Studio.</source>
         <translation>Wir haben eine Playlist mit Tutorien zusammengestellt, die sowohl Anfängern als auch erfahrenen Benutzern helfen das Meiste aus MuseScore Studio herauszuholen.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="72"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="70"/>
         <source>View tutorials</source>
         <translation>Tutorien anschauen</translation>
     </message>
@@ -12484,12 +12488,12 @@ Bund %1 auf Saiten %2</translation>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="452"/>
         <source>system lock(s)</source>
-        <translation><numerusform>Systemverriegelung</numerusform><numerusform>Systemverriegelungen</numerusform></translation>
+        <translation><numerusform>Systemsperre</numerusform><numerusform>Systemsperren</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="453"/>
         <source>System lock(s)</source>
-        <translation><numerusform>Systemverriegelung</numerusform><numerusform>Systemverriegelungen</numerusform></translation>
+        <translation><numerusform>Systemsperre</numerusform><numerusform>Systemsperren</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="455"/>
@@ -16647,7 +16651,7 @@ Bund %1 auf Saiten %2</translation>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="154"/>
         <source>aspect ratio locked</source>
-        <translation>verriegeltes Höhe/Breite-Verhältnis</translation>
+        <translation>festes Höhe/Breite-Verhältnis</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="155"/>
@@ -20728,7 +20732,7 @@ Bund %1 auf Saiten %2</translation>
     <name>global</name>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/AboutDialog.qml" line="158"/>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="286"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="279"/>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/InstrumentsDialog.qml" line="114"/>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/SelectMeasuresCountDialog.qml" line="107"/>
         <location filename="../../src/playback/qml/MuseScore/Playback/SoundProfilesDialog.qml" line="261"/>
@@ -20756,7 +20760,7 @@ Bund %1 auf Saiten %2</translation>
     <message>
         <location filename="../../src/framework/cloud/qml/Muse/Cloud/CloudScoresView.qml" line="248"/>
         <location filename="../../src/framework/learn/qml/Muse/Learn/internal/Playlist.qml" line="142"/>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="202"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="206"/>
         <location filename="../../src/project/internal/deletecloudscorescenario.cpp" line="73"/>
         <location filename="../../src/project/tests/deletecloudscorescenario_tests.cpp" line="248"/>
         <source>Please check your internet connection or try again later.</source>
@@ -21247,7 +21251,7 @@ Bund %1 auf Saiten %2</translation>
         <translation>Dieses Verhalten kann jederzeit in den Einstellungen verändern werden</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="215"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="219"/>
         <location filename="../../src/palette/qml/MuseScore/Palette/PalettesPanel.qml" line="129"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/TitleListView.qml" line="129"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreGridItem.qml" line="384"/>
@@ -23626,27 +23630,27 @@ Leerraum</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/measures/MeasuresInspectorView.qml" line="164"/>
         <source>Unlock selected systems</source>
-        <translation>Ausgewählte Systeme entriegeln</translation>
+        <translation>Ausgewählte Systeme entsprerren</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/measures/MeasuresInspectorView.qml" line="165"/>
         <source>Unlock selected system</source>
-        <translation>Ausgewähltes System entriegeln</translation>
+        <translation>Ausgewähltes System entsperren</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/measures/MeasuresInspectorView.qml" line="166"/>
         <source>Lock selected systems</source>
-        <translation>Ausgewählte Systeme verriegeln</translation>
+        <translation>Ausgewählte Systeme sperren</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/measures/MeasuresInspectorView.qml" line="167"/>
         <source>Lock selected system</source>
-        <translation>Ausgewähltes System verriegeln</translation>
+        <translation>Ausgewähltes System sperren</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/measures/MeasuresInspectorView.qml" line="170"/>
         <source>Lock/unlock selected system(s)</source>
-        <translation>Ausgewählte(s) System(e) ver-/entriegeln</translation>
+        <translation>Ausgewählte(s) System(e) sperren/entsperren</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/measures/MeasuresInspectorView.qml" line="171"/>
@@ -24439,7 +24443,7 @@ Leerraum</translation>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/images/ImageSettings.qml" line="82"/>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/beams/BeamSettings.qml" line="308"/>
         <source>Lock</source>
-        <translation>Verriegeln</translation>
+        <translation>Sperren</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/images/ImageSettings.qml" line="96"/>
@@ -26938,7 +26942,7 @@ Darüber hinaus bietet Mastering MuseScore eine unterstützende Community von Mu
         <translation>Klänge suchen</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="197"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="201"/>
         <source>Sorry, we are unable to load these sounds right now</source>
         <translation>&apos;tschuldigung, wir können diese Klänge im Moment nicht laden</translation>
     </message>
@@ -26962,12 +26966,12 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
 Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Link unten folgen.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="90"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="91"/>
         <source>Open MuseHub</source>
         <translation>MuseHub öffnen</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="92"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="93"/>
         <source>To load MuseSounds, open MuseHub and check that you’re running the latest version. Update if needed and restart your machine.
 
 If the issue persists, follow the steps at the troubleshooting link below.</source>
@@ -26976,55 +26980,55 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
 Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Link unten folgen.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="103"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="104"/>
         <source>MuseSounds could not be loaded</source>
         <translation>MuseSounds konnten nicht geladen werden</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="122"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="150"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="123"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="152"/>
         <source>Not now</source>
         <translation>Nicht jetzt</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="126"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="154"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="127"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="156"/>
         <source>Quit &amp; launch MuseSounds Manager</source>
         <translation>Beenden &amp; MouseSounds Verwaltung starten</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="128"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="129"/>
         <source>To apply this update, MuseScore Studio will need to close briefly and MuseSounds Manager will open. Your MuseSounds libraries won’t work until the update is complete.</source>
         <translation>Um diese Aktualisierung anzuwenden, wird MuseScore Studio sich kurz beenden und die MuseSounds Verwaltung öffnen. Ihre MuseSounds Bibliotheken werden nicht funktionieren bis die Aktualisierung komplett ist.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="132"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="161"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="134"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="163"/>
         <source>Quit &amp; launch MuseHub</source>
         <translation>Beenden &amp; MuseHub starten</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="134"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="136"/>
         <source>To apply this update, MuseScore Studio will need to close briefly and MuseHub will open. Your MuseSounds libraries won’t work until the update is complete.</source>
         <translation>Um diese Aktualisierung anzuwenden, wird MuseScore Studio sich kurz beenden und MuseHub öffnen. Ihre MuseSounds Bibliotheken werden nicht funktionieren bis die Aktualisierung vollständig ist.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="138"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="140"/>
         <source>MuseSounds needs an update</source>
         <translation>MuseSounds benötigt eine Aktualisierung</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="156"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="158"/>
         <source>To keep MuseSounds running smoothly, MuseScore Studio needs to close briefly so MuseSounds Manager can apply the update. You’ll need to restart MuseScore Studio when the update is complete.</source>
         <translation>Damit MuseSounds rund läuft, muss MuseScore Studio such kurz beenden, damit die MuseSounds Verwaltung die Aktualisierung anwenden kann. Sie werden MuseScore Studio neu starten müssen, wenn die Aktualisierung vollständig ist.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="163"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="165"/>
         <source>To keep MuseSounds running smoothly, MuseScore Studio needs to close briefly so MuseHub can apply the update. You’ll be prompted to relaunch MuseScore Studio when it’s ready.</source>
         <translation>Damit MuseSounds rund läuft, muss MuseScore Studio such kurz beenden, damit MuseHub die Aktualisierung anwenden kann. Sobald die Aktualisierung vollständig ist, werden Sie aufgefordert MuseScore Studio neu zu starten.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="168"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="170"/>
         <source>An update for MuseSounds is available</source>
         <translation>Eine Aktualisierung für MuseSounds ist verfügbar</translation>
     </message>
@@ -27039,7 +27043,7 @@ Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Lin
         <translation>Nein danke</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesoundsconfiguration.cpp" line="62"/>
+        <location filename="../../src/musesounds/internal/musesoundsconfiguration.cpp" line="86"/>
         <source>Show occasional MuseHub promotions</source>
         <translation>Gelegentliche MuseHub Werbung anzeigen</translation>
     </message>
@@ -29009,7 +29013,7 @@ Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Lin
         <location filename="../../src/notationscene/widgets/breaksdialog.cpp" line="43"/>
         <source>Lock layout with %1 measure(s) per system</source>
         <extracomment>`%1` will be replaced with a number input field. Text before it will appear before that number field, text after will appear after the field.</extracomment>
-        <translation>Layout bei %s Takt(en) pro System verriegeln</translation>
+        <translation>Layout mit %1 Takt(en) pro System sperren</translation>
     </message>
 </context>
 <context>
@@ -33765,28 +33769,28 @@ fehlgeschlagen: %2</translation>
         <translation>Mehr Klänge bekommen</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="394"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="391"/>
         <source>SoundFonts</source>
         <translation>SoundFonts</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="437"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="434"/>
         <source>Bank %1, preset %2</source>
         <translation>Bank %1, Voreinstellung %2</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="492"/>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="557"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="489"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="554"/>
         <source>Choose automatically</source>
         <translation>Automatisch auswählen</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="538"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="535"/>
         <source>Preset %1</source>
         <translation>Voreinstellung %1</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="548"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="545"/>
         <source>Bank %1</source>
         <translation>Bank %1</translation>
     </message>
@@ -38932,12 +38936,12 @@ musikalische Symbole</translation>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="5972"/>
         <source>Lock/unlock selected system(s)</source>
-        <translation>Ausgewählte(s) System(e) ver-/entriegeln</translation>
+        <translation>Ausgewählte(s) System(e) sperren/entsperren</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="5979"/>
         <source>Lock/unlock all systems</source>
-        <translation>Alle Systeme ver-/entriegeln</translation>
+        <translation>Alle Systeme sperren/entsperren</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="5992"/>
@@ -38947,7 +38951,7 @@ musikalische Symbole</translation>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="5999"/>
         <source>Apply system lock to selection</source>
-        <translation>Systemverriegelung auf Auswahl anwenden</translation>
+        <translation>Systemsperren auf Auswahl anwenden</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="6009"/>
