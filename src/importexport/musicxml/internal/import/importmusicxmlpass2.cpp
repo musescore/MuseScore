@@ -1238,7 +1238,7 @@ static TDuration determineTupletBaseLen(const Tuplet* const t)
            );
      */
 
-    return TDuration(baseLen);
+    return TDuration(baseLen, true);
 }
 
 //---------------------------------------------------------

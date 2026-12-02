@@ -254,7 +254,7 @@ void MusicXmlTupletState::addDurationToTuplet(const Fraction dur, const Fraction
     if (duration <= Fraction(0, 1)) {
         // first note: init variables
         actualNotes = timeMod.denominator();
-        normalNotes = timeMod.numerator();      
+        normalNotes = timeMod.numerator();
         smallestTypeAndCount(TDuration(dur / timeMod, true), smallestNoteType, smallestNoteCount);
     } else {
         int noteType = 0;
