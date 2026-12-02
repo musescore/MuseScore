@@ -58,6 +58,8 @@ add_subdirectory(${MU_ROOT}/src/importexport/guitarpro guitarpro)
 set(MUSICXML_NO_INTERNAL ON)
 add_subdirectory(${MU_ROOT}/src/importexport/musicxml musicxml)
 
+add_subdirectory(${MU_ROOT}/src/notation notation)
+
 add_executable(engraving_app
     fontproviderstub.cpp
     fontproviderstub.h
