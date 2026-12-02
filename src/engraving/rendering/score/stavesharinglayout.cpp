@@ -143,7 +143,7 @@ bool StaveSharingLayout::isValid(const SharedTrackMap& userMap, StaveSharingLayo
         TrackGroup curTrackGroup = { originTracks.front() };
         std::unordered_set<Note*> localUnisonNotes;
         for (size_t i = 1; i < originTracks.size(); ++i) {
-            if (!canGoToSameVoice(originTracks[i - 1], originTracks[i], ctx, curTrackGroup, localUnisonNotes)) {
+            if (!canGoToSameVoice(originTracks[i - 1], originTracks[i], ctx, curTrackGroup, localUnisonNotes, /*allowUnisonChords*/ true)) {
                 return false;
             }
             curTrackGroup.push_back(originTracks[i]);
@@ -315,7 +315,7 @@ SharedTrackMap StaveSharingLayout::computeTrackMap(StaveSharingContext& ctx)
             if (muse::contains(processedTracks, track2)) {
                 continue;
             }
-            if (canGoToSameVoice(lastInThisVoice, track2, ctx, curTrackGroup, localUnisonNotes)) {
+            if (canGoToSameVoice(lastInThisVoice, track2, ctx, curTrackGroup, localUnisonNotes, /*allowUnisonChords*/ false)) {
                 processedTracks.insert(track2);
                 curTrackGroup.push_back(track2);
                 lastInThisVoice = track2;
@@ -433,7 +433,8 @@ bool StaveSharingLayout::isUnison(track_idx_t prevTrack, track_idx_t nextTrack, 
 
             const std::vector<Note*>& notes1 = c1->notes();
             const std::vector<Note*>& notes2 = c2->notes();
-            if (notes1.size() != notes2.size()) {
+            // Chords are only combined into one voice by a user track map
+            if (notes1.size() != 1 || notes2.size() != 1) {
                 return false;
             }
 
@@ -487,7 +488,8 @@ bool StaveSharingLayout::isUnison(track_idx_t prevTrack, track_idx_t nextTrack, 
 }
 
 bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx,
-                                          const TrackGroup& curTrackGroup, std::unordered_set<Note*>& localUnisonNotes)
+                                          const TrackGroup& curTrackGroup, std::unordered_set<Note*>& localUnisonNotes,
+                                          bool allowUnisonChords)
 {
     std::vector<Note*> potentialUnisonNotes;
 
@@ -520,7 +522,8 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
         Chord* c1 = toChord(cr1);
         Chord* c2 = toChord(cr2);
 
-        auto checkChordsForSameVoice = [&](Chord* c1, Chord* c2) {
+        // graceIdx is the index of c1 and c2 in their main chords' grace notes, or nidx for the main chords
+        auto checkChordsForSameVoice = [&](Chord* c1, Chord* c2, size_t graceIdx) {
             if (c1->durationType() != c2->durationType() || c1->noteType() != c2->noteType()) {
                 return false;
             }
@@ -529,6 +532,18 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
             const std::vector<Note*>& notes2 = c2->notes();
             if (notes1.size() != notes2.size()) {
                 return false;
+            }
+
+            // An instrument playing chords has a voice to itself, unless a user track map puts it with identical chords
+            if (notes1.size() > 1) {
+                if (!allowUnisonChords) {
+                    return false;
+                }
+                for (size_t i = 0; i < notes1.size(); ++i) {
+                    if (!notes2[i]->isExactUnison(notes1[i])) {
+                        return false;
+                    }
+                }
             }
 
             for (size_t i = 0; i < notes1.size(); ++i) {
@@ -555,12 +570,18 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
                     if (track == prevTrack) {
                         continue;
                     }
-                    if (ChordRest* cr = toChordRest(segment->element(track)); cr && cr->isChord()) {
-                        for (Note* n : toChord(cr)->notes()) {
-                            if (!n2->isExactUnison(n)) {
-                                return false;
-                            }
-                        }
+                    ChordRest* cr = toChordRest(segment->element(track));
+                    if (!cr || !cr->isChord()) {
+                        continue;
+                    }
+                    // Compare with the chord in the same position: the main chord, or the grace chord at graceIdx
+                    const Chord* chord = toChord(cr);
+                    if (graceIdx != muse::nidx) {
+                        const std::vector<Chord*>& graces = chord->graceNotes();
+                        chord = graceIdx < graces.size() ? graces[graceIdx] : nullptr;
+                    }
+                    if (!chord || chord->notes().size() != notes2.size() || !n2->isExactUnison(chord->notes()[i])) {
+                        return false;
                     }
                 }
 
@@ -570,7 +591,7 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
             return true;
         };
 
-        if (!checkChordsForSameVoice(c1, c2)) {
+        if (!checkChordsForSameVoice(c1, c2, muse::nidx)) {
             return false;
         }
 
@@ -580,7 +601,7 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
             return false;
         }
         for (size_t i = 0; i < grace1.size(); ++i) {
-            if (!checkChordsForSameVoice(grace1[i], grace2[i])) {
+            if (!checkChordsForSameVoice(grace1[i], grace2[i], i)) {
                 return false;
             }
         }
@@ -1246,29 +1267,33 @@ void StaveSharingLayout::makeSharedChordRests(StaveSharingContext& ctx)
             }
 
             auto makeSharedNotes = [&](Chord* originChord, Chord* sharedChord) {
-                Note* originNote = originChord->upNote();
-                Note* sharedNote = nullptr;
-                for (Note* n : sharedChord->notes()) {
-                    if (n->isExactUnison(originNote)) {
-                        sharedNote = n;
-                        break;
+                // Each note of the origin chord needs its own shared note
+                std::unordered_set<Note*> usedSharedNotes;
+                for (Note* originNote : originChord->notes()) {
+                    Note* sharedNote = nullptr;
+                    for (Note* n : sharedChord->notes()) {
+                        if (n->isExactUnison(originNote) && !muse::contains(usedSharedNotes, n)) {
+                            sharedNote = n;
+                            break;
+                        }
                     }
+
+                    if (!sharedNote) {
+                        sharedNote = originNote->clone();
+                        sharedNote->setTrack(sharedTrack);
+                        sharedNote->setOwnershipParent(sharedChord);
+                        score->undoAddElement(sharedNote);
+                    }
+                    usedSharedNotes.insert(sharedNote);
+
+                    EngravingItem::connectSharedItem(sharedNote, originNote);
+
+                    if (sharedNote->originItems().size() > 1) {
+                        ctx.sharedUnisonNotes.insert(sharedNote);
+                    }
+
+                    makeSharedTiesAndNoteSpanners(originNote, sharedNote);
                 }
-
-                if (!sharedNote) {
-                    sharedNote = originNote->clone();
-                    sharedNote->setTrack(sharedTrack);
-                    sharedNote->setOwnershipParent(sharedChord);
-                    score->undoAddElement(sharedNote);
-                }
-
-                EngravingItem::connectSharedItem(sharedNote, originNote);
-
-                if (sharedNote->originItems().size() > 1) {
-                    ctx.sharedUnisonNotes.insert(sharedNote);
-                }
-
-                makeSharedTiesAndNoteSpanners(originNote, sharedNote);
 
                 makeSharedArticulations(originChord, sharedChord);
             };
