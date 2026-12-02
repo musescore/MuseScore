@@ -1136,7 +1136,9 @@ namespace {
 std::string grandStaffMnx(const std::string& measureExtras)
 {
     return R"({
-  "mnx": { "version": )" + std::to_string(mnx::MNX_VERSION) + R"( },
+  "mnx": { "version": )" + std::to_string(mnx::MNX_VERSION)
+           +
+           R"( },
   "global": { "measures": [ { "key": { "fifths": 0 }, "time": { "count": 4, "unit": 4 } } ] },
   "parts": [ { "id": "P1", "staves": 2, "measures": [ {
     "clefs": [ { "clef": { "sign": "G", "staffPosition": -2 } }, { "clef": { "sign": "F", "staffPosition": 2 }, "staff": 2 } ],
@@ -1246,10 +1248,13 @@ TEST_F(Mnx_UnitTests, dynamicsAndTextShareAnchoring)
 
 TEST_F(Mnx_UnitTests, staffTextWithoutStaffUsesPlacement)
 {
-    const std::string json = grandStaffMnx(R"(, "text": [
+    const std::string texts
+        =
+            R"(, "text": [
         { "placement": "below", "text": [ { "text": "Ped." } ] },
         { "placement": "between", "position": { "fraction": [ 1, 2 ] }, "text": [ { "text": "legato" } ] }
-    ])");
+    ])";
+    const std::string json = grandStaffMnx(texts);
     std::unique_ptr<MasterScore> score(importMnxFromJson(json, u"<anchor>/staffText.mnx"));
     ASSERT_TRUE(score);
 
@@ -1305,7 +1310,9 @@ TEST_F(Mnx_UnitTests, noteheadShapesMapBothWays)
 
 TEST_F(Mnx_UnitTests, noteheadsAndEnclosuresRoundTrip)
 {
-    const std::string sequences = R"([{"content":[
+    const std::string sequences
+        =
+            R"([{"content":[
         {"duration":{"base":"quarter"},"notes":[{"pitch":{"step":"C","octave":5},"notehead":{"shape":"slashed"},
             "markings":{"enclosure":{"symbol":"parentheses"}}}]},
         {"duration":{"base":"quarter"},"notes":[{"pitch":{"step":"D","octave":5},"notehead":{"shape":"diamond","glyph":"noteheadDiamondWhole"}}]},
