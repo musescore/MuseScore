@@ -77,6 +77,8 @@ private:
     static bool isValid(const SharedTrackMap& userMap, StaveSharingContext& ctx);
 
     static bool isEmpty(track_idx_t track, StaveSharingContext& ctx);
+    static bool hasMultipleVoices(track_idx_t originTrack, StaveSharingContext& ctx);
+    static SharedTrackMap trackMapWithOtherVoices(const SharedTrackMap& map, StaveSharingContext& ctx);
 
     static bool sameInstrument(track_idx_t prevTrack, track_idx_t nextTrack, const Fraction& tick, StaveSharingContext& ctx);
 

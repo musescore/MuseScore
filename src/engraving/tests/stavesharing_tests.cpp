@@ -884,6 +884,265 @@ TEST_F(Engraving_StaveSharingTests, testTiedChordOnSharedStave)
     delete score;
 }
 
+TEST_F(Engraving_StaveSharingTests, testMultipleVoicesTakeWholeStave)
+{
+    // [GIVEN] 3 flutes, with flute 1 having notes in voices 1 and 2 in measure 4
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_21.mscx");
+    ASSERT_TRUE(score);
+
+    // [WHEN] Stave sharing is enabled
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
+        EditStaveSharing::toggleStaveSharing(tx, score, true);
+    });
+    score->doLayout();
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 3);
+
+    const staff_idx_t originStaff1 = originParts.at(0)->staff(0)->idx();
+    const track_idx_t origin1 = staff2track(originStaff1);
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    const staff_idx_t sharedStaff1 = sharedPart->staff(0)->idx();
+    const track_idx_t shared1 = staff2track(sharedStaff1);
+    const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
+
+    // [THEN] Flute 1 takes the whole first shared stave, with each of its voices in the same shared voice
+    Measure* m4 = score->crMeasure(3);
+    ASSERT_TRUE(m4);
+    const SharedTrackMap expectedTrackMap = {
+        { origin1, shared1 },
+        { staff2track(originStaff1, 1), staff2track(sharedStaff1, 1) },
+        { staff2track(originStaff1, 2), staff2track(sharedStaff1, 2) },
+        { staff2track(originStaff1, 3), staff2track(sharedStaff1, 3) },
+        { origin2, shared2 },
+        { origin3, shared2 },
+    };
+    const SharedTrackMap& trackMap = sharedPart->staveSharingStateAtTick(m4->tick()).sharedTrackMap();
+    EXPECT_EQ(trackMap, expectedTrackMap) << dump(trackMap);
+
+    // [THEN] Voice 2 of flute 1 is copied to the shared stave
+    EXPECT_EQ(chordPitchesInMeasure(m4, shared1), (std::vector<int> { 72 }));
+    EXPECT_EQ(chordPitchesInMeasure(m4, staff2track(sharedStaff1, 1)), (std::vector<int> { 60 }));
+    EXPECT_EQ(chordPitchesInMeasure(m4, shared2), (std::vector<int> { 65, 69 }));
+
+    // [THEN] The score should not be corrupt
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testMultipleVoicesAfterSingleVoice)
+{
+    // [GIVEN] 3 flutes, with flute 2 having notes in voices 1 and 2 in measure 8, and flutes 1 and 3 in one voice
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_21.mscx");
+    ASSERT_TRUE(score);
+
+    // [WHEN] Stave sharing is enabled
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
+        EditStaveSharing::toggleStaveSharing(tx, score, true);
+    });
+    score->doLayout();
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 3);
+
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const staff_idx_t originStaff2 = originParts.at(1)->staff(0)->idx();
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    const staff_idx_t sharedStaff2 = sharedPart->staff(1)->idx();
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+    const track_idx_t shared3 = staff2track(sharedPart->staff(2)->idx());
+
+    // [THEN] Flute 2 moves on from the stave flute 1 is on to a stave of its own, and flute 3 moves on to the next stave
+    Measure* m8 = score->crMeasure(7);
+    ASSERT_TRUE(m8);
+    const SharedTrackMap expectedTrackMap = {
+        { origin1, shared1 },
+        { staff2track(originStaff2, 0), staff2track(sharedStaff2, 0) },
+        { staff2track(originStaff2, 1), staff2track(sharedStaff2, 1) },
+        { staff2track(originStaff2, 2), staff2track(sharedStaff2, 2) },
+        { staff2track(originStaff2, 3), staff2track(sharedStaff2, 3) },
+        { origin3, shared3 },
+    };
+    const SharedTrackMap& trackMap = sharedPart->staveSharingStateAtTick(m8->tick()).sharedTrackMap();
+    EXPECT_EQ(trackMap, expectedTrackMap) << dump(trackMap);
+
+    // [THEN] Both voices of flute 2 are copied to its shared stave
+    EXPECT_EQ(chordPitchesInMeasure(m8, staff2track(sharedStaff2, 0)), (std::vector<int> { 69 }));
+    EXPECT_EQ(chordPitchesInMeasure(m8, staff2track(sharedStaff2, 1)), (std::vector<int> { 60 }));
+
+    // [THEN] The score should not be corrupt
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testBarRestInVoice2IsNotMultipleVoices)
+{
+    // [GIVEN] 3 flutes playing compatible single notes in measure 9, with only a bar rest in voice 2 of flute 1
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_21.mscx");
+    ASSERT_TRUE(score);
+
+    // [WHEN] Stave sharing is enabled
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
+        EditStaveSharing::toggleStaveSharing(tx, score, true);
+    });
+    score->doLayout();
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 3);
+
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+
+    // [THEN] The bar rest doesn't count as a second voice, so all three flutes combine into one voice
+    Measure* m9 = score->crMeasure(8);
+    ASSERT_TRUE(m9);
+    const SharedTrackMap expectedTrackMap = { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared1 } };
+    const SharedTrackMap& trackMap = sharedPart->staveSharingStateAtTick(m9->tick()).sharedTrackMap();
+    EXPECT_EQ(trackMap, expectedTrackMap) << dump(trackMap);
+    EXPECT_EQ(chordPitchesInMeasure(m9, shared1), (std::vector<int> { 65, 69, 72 }));
+
+    // [THEN] The score should not be corrupt
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testItemsOnStaveOfPartWithMultipleVoicesKeepOriginSettings)
+{
+    // [GIVEN] 3 flutes, with flute 1 having notes in voices 1 and 2 and a dynamic in voice 1 in measure 10
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_21.mscx");
+    ASSERT_TRUE(score);
+
+    // [WHEN] Stave sharing is enabled
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
+        EditStaveSharing::toggleStaveSharing(tx, score, true);
+    });
+    score->doLayout();
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 3);
+
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+
+    Measure* m10 = score->crMeasure(9);
+    ASSERT_TRUE(m10);
+    Segment* seg = m10->first(SegmentType::ChordRest);
+    ASSERT_TRUE(seg);
+    const EngravingItem* originDynamic = seg->findAnnotation(ElementType::DYNAMIC, origin1, origin1);
+    const EngravingItem* sharedDynamic = seg->findAnnotation(ElementType::DYNAMIC, shared1, shared1);
+    ASSERT_TRUE(originDynamic && sharedDynamic);
+    ASSERT_EQ(originDynamic->getProperty(Pid::VOICE_ASSIGNMENT).value<VoiceAssignment>(), VoiceAssignment::ALL_VOICE_IN_INSTRUMENT);
+
+    // [THEN] Flute 1 has the stave to itself, so the shared dynamic keeps the voice settings and placement of the origin dynamic
+    EXPECT_EQ(sharedDynamic->getProperty(Pid::VOICE_ASSIGNMENT).value<VoiceAssignment>(), VoiceAssignment::ALL_VOICE_IN_INSTRUMENT);
+    EXPECT_EQ(sharedDynamic->placement(), originDynamic->placement());
+
+    // [THEN] The score should not be corrupt
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testUserTrackMapWithMultipleVoices)
+{
+    // [GIVEN] 3 flutes, with flute 1 having notes in voices 1 and 2 in measure 4, and stave sharing enabled
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_21.mscx");
+    ASSERT_TRUE(score);
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
+        EditStaveSharing::toggleStaveSharing(tx, score, true);
+    });
+    score->doLayout();
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 3);
+
+    const staff_idx_t originStaff1 = originParts.at(0)->staff(0)->idx();
+    const track_idx_t origin1 = staff2track(originStaff1);
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    const staff_idx_t sharedStaff1 = sharedPart->staff(0)->idx();
+    const staff_idx_t sharedStaff2 = sharedPart->staff(1)->idx();
+    const track_idx_t shared1 = staff2track(sharedStaff1);
+    const track_idx_t shared2 = staff2track(sharedStaff2);
+
+    Measure* m4 = score->crMeasure(3);
+    ASSERT_TRUE(m4);
+    Segment* seg = m4->first(SegmentType::ChordRest);
+    ASSERT_TRUE(seg);
+
+    auto setUserTrackMap = [&](const SharedTrackMap& userTrackMap) {
+        score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Stave sharing tests"), [&](Transaction& tx) {
+            if (!sharedPart->exactStaveSharingStateAtTick(m4->tick())) {
+                EditStaveSharing::addStaveSharingChange(tx, seg, sharedPart, false);
+            }
+            for (const auto& [originTrack, sharedTrack] : userTrackMap) {
+                EditStaveSharing::setTrackMapping(tx, seg, sharedPart, originTrack, sharedTrack);
+            }
+        });
+        score->doLayout();
+    };
+
+    // [WHEN] A user track map puts flute 2 on the same stave as flute 1
+    setUserTrackMap({ { origin1, shared1 }, { origin2, staff2track(sharedStaff1, 1) }, { origin3, shared2 } });
+
+    // [THEN] The user track map is invalid, and the computed map is used
+    std::optional<StaveSharingState> state = sharedPart->exactStaveSharingStateAtTick(m4->tick());
+    ASSERT_TRUE(state && state->userTrackMap());
+    EXPECT_FALSE(state->isUserMapValid());
+    const SharedTrackMap computedTrackMap = {
+        { origin1, shared1 },
+        { staff2track(originStaff1, 1), staff2track(sharedStaff1, 1) },
+        { staff2track(originStaff1, 2), staff2track(sharedStaff1, 2) },
+        { staff2track(originStaff1, 3), staff2track(sharedStaff1, 3) },
+        { origin2, shared2 },
+        { origin3, shared2 },
+    };
+    EXPECT_EQ(state->sharedTrackMap(), computedTrackMap) << dump(state->sharedTrackMap());
+
+    // [WHEN] A user track map puts flute 1 alone on the second shared stave
+    const SharedTrackMap userTrackMap = { { origin1, shared2 }, { origin2, shared1 }, { origin3, shared1 } };
+    setUserTrackMap(userTrackMap);
+
+    // [THEN] The user track map is valid, only maps voice 1 of each flute, and the other voices of flute 1 follow it
+    state = sharedPart->exactStaveSharingStateAtTick(m4->tick());
+    ASSERT_TRUE(state && state->userTrackMap());
+    EXPECT_TRUE(state->isUserMapValid());
+    EXPECT_EQ(state->userTrackMap().value(), userTrackMap) << dump(state->userTrackMap().value());
+    const SharedTrackMap expectedTrackMap = {
+        { origin1, shared2 },
+        { staff2track(originStaff1, 1), staff2track(sharedStaff2, 1) },
+        { staff2track(originStaff1, 2), staff2track(sharedStaff2, 2) },
+        { staff2track(originStaff1, 3), staff2track(sharedStaff2, 3) },
+        { origin2, shared1 },
+        { origin3, shared1 },
+    };
+    EXPECT_EQ(state->sharedTrackMap(), expectedTrackMap) << dump(state->sharedTrackMap());
+    EXPECT_EQ(chordPitchesInMeasure(m4, shared2), (std::vector<int> { 72 }));
+    EXPECT_EQ(chordPitchesInMeasure(m4, staff2track(sharedStaff2, 1)), (std::vector<int> { 60 }));
+    EXPECT_EQ(chordPitchesInMeasure(m4, shared1), (std::vector<int> { 65, 69 }));
+
+    // [THEN] The score should not be corrupt
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
 TEST_F(Engraving_StaveSharingTests, testSharedNestedTupletAddedOnce)
 {
     // [GIVEN] Two flutes, each with an eighth triplet nested in a quarter triplet on beat 2, and stave sharing enabled
