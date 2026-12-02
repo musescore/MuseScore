@@ -292,15 +292,16 @@ const INotationInteraction::HitElementContext& NotationViewInputController::hitE
 
 void NotationViewInputController::zoomIn()
 {
-    int maxIndex = m_possibleZoomPercentages.size() > 0 ? m_possibleZoomPercentages.size() - 1 : 0;
-    int currentIndex = std::min(currentZoomIndex() + 1, maxIndex);
+    size_t maxIndex = m_possibleZoomPercentages.size() > 0 ? m_possibleZoomPercentages.size() - 1 : 0;
+    size_t currentIndex = std::min(currentZoomIndex() + 1, maxIndex);
     int zoom = m_possibleZoomPercentages[currentIndex];
     doSetZoom(zoom, findZoomFocusPoint());
 }
 
 void NotationViewInputController::zoomOut()
 {
-    int currentIndex = std::max(currentZoomIndex() - 1, 0);
+    size_t minIndex = currentZoomIndex() > 0 ? currentZoomIndex() - 1 : 0;
+    size_t currentIndex = std::max(minIndex, static_cast<size_t>(0));
     int zoom = m_possibleZoomPercentages[currentIndex];
     doSetZoom(zoom, findZoomFocusPoint());
 }
@@ -422,9 +423,9 @@ void NotationViewInputController::doZoomToTwoPages()
     setScaling(scale, PointF(), false);
 }
 
-int NotationViewInputController::currentZoomIndex() const
+size_t NotationViewInputController::currentZoomIndex() const
 {
-    for (int index = 0; index < m_possibleZoomPercentages.size(); ++index) {
+    for (size_t index = 0; index < m_possibleZoomPercentages.size(); ++index) {
         if (m_possibleZoomPercentages[index] >= currentZoomPercentage()) {
             return index;
         }
