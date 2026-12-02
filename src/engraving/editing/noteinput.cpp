@@ -1280,6 +1280,12 @@ Ret NoteInput::insertChordByInsertingTime(Transaction& tx, Score* score, const P
     //    - check voices
     //    - split chord/rest
 
+    // past the end of the score, there is nothing to insert in front of
+    if (pos.beyondScore) {
+        MScore::setError(MsError::CANNOT_INSERT_PAST_END);
+        return make_ret(Ret::Code::UnknownError);
+    }
+
     EngravingItem* el = score->selection().element();
     if (!el || !(el->isNote() || el->isRest())) {
         return make_ret(Ret::Code::UnknownError);

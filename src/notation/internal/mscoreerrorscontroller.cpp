@@ -61,6 +61,8 @@ void MScoreErrorsController::checkAndShowMScoreError()
             announce(muse::mtrc("notation", "Cannot create tuplet: note value is too short"));
         } else if (err == MsError::TUPLET_RATIO_NOT_POSSIBLE) {
             announce(muse::mtrc("notation", "This ratio cannot be used for a tuplet of this duration."));
+        } else if (err == MsError::CANNOT_INSERT_PAST_END) {
+            announce(muse::mtrc("notation", "Cannot insert past the end of the score"));
         }
         return;
     }
@@ -213,6 +215,9 @@ void MScoreErrorsController::checkAndShowMScoreError()
     case MsError::TUPLET_RATIO_NOT_POSSIBLE:
         title = muse::trc("notation", "Cannot create tuplet");
         message = muse::trc("notation", "This ratio cannot be used for a tuplet of this duration.");
+        break;
+    case MsError::CANNOT_INSERT_PAST_END:
+        title = muse::trc("notation", "Cannot insert past the end of the score");
         break;
     }
 
