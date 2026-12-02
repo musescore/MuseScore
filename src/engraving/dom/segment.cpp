@@ -1922,12 +1922,9 @@ Spanner* Segment::firstSpanner(staff_idx_t activeStaff) const
                 continue;
             }
 
-            EngravingItem* e = s->startElement();
-            if (!e) {
-                continue;
-            }
             if (s->startSegment() == this) {
-                if (e->staffIdx() == activeStaff || (e->isMeasure() && activeStaff == 0)) {
+                EngravingItem* e = s->startElement();
+                if (s->staffIdx() == activeStaff || (e && e->isMeasure() && activeStaff == 0)) {
                     return s;
                 }
             }
@@ -1951,12 +1948,9 @@ Spanner* Segment::lastSpanner(staff_idx_t activeStaff) const
                 continue;
             }
 
-            EngravingItem* e = s->startElement();
-            if (!e) {
-                continue;
-            }
             if (s->startSegment() == this) {
-                if (e->staffIdx() == activeStaff || (e->isMeasure() && activeStaff == 0)) {
+                EngravingItem* e = s->startElement();
+                if (s->staffIdx() == activeStaff || (e && e->isMeasure() && activeStaff == 0)) {
                     return s;
                 }
             }
