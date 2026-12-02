@@ -37,7 +37,6 @@ FocusableControl {
     required property int row
     required property int depth
     required property bool isExpanded
-    property var modelIndex: null
     property bool isDragged: false
 
     property bool isInCombinedGroup: false
@@ -67,6 +66,10 @@ FocusableControl {
 
     signal mousePressed()
     signal mouseReleased()
+
+    function modelIndex() {
+        return root.treeView.index(root.row, 0)
+    }
 
     QtObject {
         id: prv
@@ -171,7 +174,7 @@ FocusableControl {
             if (prv.isSelected) {
                 root.changeVisibilityOfSelectedRowsRequested(visible)
             } else {
-                root.changeVisibilityRequested(root.modelIndex, visible)
+                root.changeVisibilityRequested(root.modelIndex(), visible)
             }
         }
 
@@ -183,7 +186,7 @@ FocusableControl {
             if (prv.isSelected) {
                 root.changeEnabledOfSelectedRowsRequested(enabled)
             } else {
-                root.changeEnabledRequested(root.modelIndex, enabled)
+                root.changeEnabledRequested(root.modelIndex(), enabled)
             }
         }
 

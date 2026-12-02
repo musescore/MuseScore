@@ -68,7 +68,7 @@ Item {
             const isGroupHeader = delegate.type === LayoutPanelItemType.SHARED_PART
             prv.dragStartY = delegate.mapToItem(layoutPanelTreeView.contentItem, 0, 0).y - (isGroupHeader ? prv.groupPadding : 0)
 
-            root.model.startActiveDrag(delegate.modelIndex)
+            root.model.startActiveDrag(delegate.modelIndex())
         }
     }
 
@@ -239,7 +239,7 @@ Item {
             }
 
             onExpandRequested: function(card, expand) {
-                root.model.setExpanded(card.modelIndex, expand)
+                root.model.setExpanded(card.modelIndex(), expand)
             }
 
             onPopupOpenedChanged: function(opened) {
@@ -251,11 +251,11 @@ Item {
             }
 
             onDragMoved: function(position) {
-                root.model.dragEnter(treeDelegate.modelIndex, position)
+                root.model.dragEnter(treeDelegate.modelIndex(), position)
             }
 
             onDragLeft: {
-                root.model.dragLeave(treeDelegate.modelIndex)
+                root.model.dragLeave(treeDelegate.modelIndex())
             }
 
             onContextMenuRequested: function(card, x, y) {

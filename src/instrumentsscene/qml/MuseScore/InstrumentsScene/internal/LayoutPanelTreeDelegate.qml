@@ -52,7 +52,6 @@ DropArea {
     property int groupPadding: 0
     property int groupRadius: 0
 
-    readonly property var modelIndex: root.treeView.index(root.row, root.column)
     readonly property PartTreeItem groupHeader: prv.groupPart?.sharedGroupHeader ?? null
     readonly property bool isGroupCollapsed: Boolean(root.groupHeader) && !root.groupHeader.isExpanded
 
@@ -225,7 +224,6 @@ DropArea {
 
             treeView: root.treeView
             item: root.item
-            modelIndex: root.modelIndex
             row: root.row
             depth: root.depth
             isExpanded: prv.isExpanded
@@ -246,7 +244,7 @@ DropArea {
 
             onClicked: {
                 if (card.isSelectable) {
-                    root.treeModel.selectRow(root.modelIndex)
+                    root.treeModel.selectRow(root.modelIndex())
                 }
             }
 
@@ -286,7 +284,7 @@ DropArea {
 
             onContextMenuRequested: function(x, y) {
                 if (card.isSelectable && !card.item.isSelected) {
-                    root.treeModel.selectRow(root.modelIndex)
+                    root.treeModel.selectRow(root.modelIndex())
                 }
 
                 root.contextMenuRequested(card, x, y)
@@ -323,6 +321,10 @@ DropArea {
                 root.item.appendNewItem()
             }
         }
+    }
+
+    function modelIndex() {
+        return root.treeView.index(root.row, root.column)
     }
 
     // The gap under the group
