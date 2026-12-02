@@ -37,7 +37,7 @@ using namespace mu::engraving;
 using namespace muse;
 
 namespace mu::iex::mnxio {
-/// Returns the last chunk's content if a new run of type T with this style can merge into it.
+// Returns the last chunk's content if a new run of type T with this style can merge into it.
 template<typename T>
 static T* mergeTarget(MnxTextChunks& chunks, const MnxTextStyle& style)
 {
@@ -128,8 +128,8 @@ String mnxTextChunksToXmlText(const MnxTextChunks& chunks)
 //   export side
 //---------------------------------------------------------
 
-/// Maps a character drawn in the music font to its SMuFL glyph, as TextBlock does when it
-/// writes <sym> tags: the score's font first, then the fallback font.
+// Maps a character drawn in the music font to its SMuFL glyph, as TextBlock does when it
+// writes <sym> tags: the score's font first, then the fallback font.
 static SymId symIdForMusicFontChar(const TextBase* textBase, char32_t code)
 {
     SymId symId = SymId::noSym;

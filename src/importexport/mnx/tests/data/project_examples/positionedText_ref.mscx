@@ -128,10 +128,12 @@
               <tpc>14</tpc>
               </Note>
             </Chord>
-          <StaffText>
+          <Expression>
+            <direction>up</direction>
+            <centerBetweenStaves>off</centerBetweenStaves>
             <eid>M_M</eid>
             <text>dolce &amp; &lt;espr.&gt;</text>
-            </StaffText>
+            </Expression>
           <Chord>
             <eid>N_N</eid>
             <durationType>quarter</durationType>
@@ -169,17 +171,48 @@
             <durationType>whole</durationType>
             <Note>
               <eid>V_V</eid>
+              <pitch>67</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <location>
+            <fractions>-3/4</fractions>
+            </location>
+          <Expression>
+            <voiceAssignment>currentVoiceOnly</voiceAssignment>
+            <eid>W_W</eid>
+            <text>espr.</text>
+            </Expression>
+          <location>
+            <fractions>1/4</fractions>
+            </location>
+          <StaffText>
+            <eid>X_X</eid>
+            <text><sym>metNoteQuarterUp</sym><sym>metAugmentationDot</sym> = 60</text>
+            </StaffText>
+          <Expression>
+            <centerBetweenStaves>on</centerBetweenStaves>
+            <eid>Y_Y</eid>
+            <text>cresc. poco a poco</text>
+            </Expression>
+          </voice>
+        <voice>
+          <Expression>
+            <voiceAssignment>currentVoiceOnly</voiceAssignment>
+            <direction>up</direction>
+            <centerBetweenStaves>off</centerBetweenStaves>
+            <eid>Z_Z</eid>
+            <text>dolce</text>
+            </Expression>
+          <Chord>
+            <eid>a_a</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>b_b</eid>
               <pitch>60</pitch>
               <tpc>14</tpc>
               </Note>
             </Chord>
-          <location>
-            <fractions>-1/2</fractions>
-            </location>
-          <StaffText>
-            <eid>W_W</eid>
-            <text><sym>metNoteQuarterUp</sym><sym>metAugmentationDot</sym> = 60</text>
-            </StaffText>
           </voice>
         </Measure>
       </Staff>
@@ -190,22 +223,22 @@
             <concertClefType>F</concertClefType>
             <transposingClefType>F</transposingClefType>
             <isHeader>1</isHeader>
-            <eid>X_X</eid>
+            <eid>c_c</eid>
             </Clef>
           <KeySig>
-            <eid>Y_Y</eid>
+            <eid>d_d</eid>
             <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
-            <eid>Z_Z</eid>
+            <eid>e_e</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Chord>
-            <eid>a_a</eid>
+            <eid>f_f</eid>
             <durationType>whole</durationType>
             <Note>
-              <eid>b_b</eid>
+              <eid>g_g</eid>
               <pitch>48</pitch>
               <tpc>14</tpc>
               </Note>
@@ -214,7 +247,7 @@
             <fractions>-5/8</fractions>
             </location>
           <StaffText>
-            <eid>c_c</eid>
+            <eid>h_h</eid>
             <placement>below</placement>
             <text>una corda</text>
             </StaffText>
@@ -222,20 +255,47 @@
         </Measure>
       <Measure>
         <voice>
+          <Expression>
+            <voiceAssignment>allInStaff</voiceAssignment>
+            <eid>i_i</eid>
+            <text>sotto voce</text>
+            </Expression>
           <StaffText>
-            <eid>d_d</eid>
+            <eid>j_j</eid>
             <placement>below</placement>
             <text>Ped.</text>
             </StaffText>
           <Chord>
-            <eid>e_e</eid>
+            <eid>k_k</eid>
             <durationType>whole</durationType>
             <Note>
-              <eid>f_f</eid>
+              <eid>l_l</eid>
               <pitch>48</pitch>
               <tpc>14</tpc>
               </Note>
             </Chord>
+          <location>
+            <fractions>-1/2</fractions>
+            </location>
+          <StaffText>
+            <eid>m_m</eid>
+            <placement>below</placement>
+            <text>Ped. sempre</text>
+            </StaffText>
+          <location>
+            <fractions>1/4</fractions>
+            </location>
+          <StaffText>
+            <eid>n_n</eid>
+            <placement>below</placement>
+            <text>solo</text>
+            </StaffText>
+          <Expression>
+            <direction>down</direction>
+            <centerBetweenStaves>off</centerBetweenStaves>
+            <eid>o_o</eid>
+            <text>morendo</text>
+            </Expression>
           </voice>
         </Measure>
       </Staff>

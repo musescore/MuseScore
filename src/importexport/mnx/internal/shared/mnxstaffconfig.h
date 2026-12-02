@@ -48,9 +48,9 @@ struct MnxStaffConfigState {
     static MnxStaffConfigState fromMnx(const mnx::StaffConfig& config);
     static MnxStaffConfigState fromStaffType(const engraving::StaffType& staffType);
 
-    /// Applies the state to a staff type, leaving every setting MNX does not describe as it is.
+    // Applies the state to a staff type, leaving every setting MNX does not describe as it is.
     void applyTo(engraving::StaffType& staffType) const;
-    /// Writes the fields that differ from their MNX defaults.
+    // Writes the fields that differ from their MNX defaults.
     void writeTo(mnx::StaffConfig& config) const;
 
     bool operator==(const MnxStaffConfigState&) const = default;

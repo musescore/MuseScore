@@ -210,6 +210,18 @@ static Drumset* createDrumset(const mnx::Part& mnxPart, const mnx::Document& doc
 
         const bool hasDefault = defaultDrumset && defaultDrumset->isValid(entry.midiPitch);
         NoteHeadGroup notehead = hasDefault ? defaultDrumset->noteHead(entry.midiPitch) : NoteHeadGroup::HEAD_NORMAL;
+        if (const auto mnxNotehead = entry.component.notehead()) {
+            notehead = toMuseScoreNoteHeadGroup(mnxNotehead->shape());
+            if (const auto glyph = mnxNotehead->glyph()) {
+                // A drumset has one group per instrument, so only the glyph's group is kept.
+                if (const auto head = findMuseScoreNoteHead(glyph.value(), notehead, NoteHeadType::HEAD_QUARTER)) {
+                    notehead = head->first;
+                } else {
+                    LOGI() << "Kit component \"" << entry.id << "\" notehead glyph \"" << glyph.value()
+                           << "\" is not one MuseScore draws.";
+                }
+            }
+        }
         DirectionV stemDirection = hasDefault ? defaultDrumset->stemDirection(entry.midiPitch) : DirectionV::AUTO;
         int voice = hasDefault ? defaultDrumset->voice(entry.midiPitch) : 0;
         String shortcut = hasDefault ? defaultDrumset->shortcut(entry.midiPitch) : String();
@@ -1121,7 +1133,7 @@ void MnxImporter::createClefs(const mnx::Part& mnxPart, const mnx::Array<mnx::pa
 //   Main entry to import an MNX document into a MuseScore score.
 //---------------------------------------------------------
 
-void MnxImporter::importMnx()
+void MnxImporter::importMnx(const mnx::DocumentIdIndex& ids)
 {
     // Malformed input makes the lookup helpers throw, and NotationMnxReader catches that to
     // report a failed import. TransactionManager::transaction() runs endTransaction() only on
@@ -1135,7 +1147,7 @@ void MnxImporter::importMnx()
                 auto policies = mnx::EntityMapPolicies();
                 policies.ottavasRespectGraceTargets = false;    // MuseScore can't target grace notes with ottavas
                 policies.ottavasRespectVoiceTargets = false;    // MuseScore can't target voices with ottavas
-                m_mnxDocument.buildEntityMap(policies);
+                m_mnxDocument.buildEntityMapFromIndex(ids, policies);
             }
             if (const auto& support = m_mnxDocument.mnx().support()) {
                 m_useBeams = support->useBeams();

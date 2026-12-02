@@ -45,20 +45,20 @@ class TDuration;
 }
 
 namespace mu::iex::mnxio {
-/// How a MuseScore DynamicType is expressed in MNX.
-///
-/// MNX spells an accent out as accentPrefix + value + accentSuffix + residualValue, so a
-/// single MuseScore dynamic type may need up to four MNX properties to describe it.
+// How a MuseScore DynamicType is expressed in MNX.
+//
+// MNX spells an accent out as accentPrefix + value + accentSuffix + residualValue, so a
+// single MuseScore dynamic type may need up to four MNX properties to describe it.
 struct MnxDynamicMapping
 {
-    std::optional<mnx::DynamicValue> value;         ///< the dynamic, or the initial attack of an accent
-    std::optional<mnx::DynamicValue> residualValue; ///< the value remaining after an accent's attack (accents only)
-    bool isAccent = false;                          ///< whether MNX models this as a `DynamicAccent`
-    mnx::DynamicPrefix accentPrefix = mnx::DynamicPrefix::None; ///< meaningful only when #isAccent
-    mnx::DynamicSuffix accentSuffix = mnx::DynamicSuffix::None; ///< meaningful only when #isAccent
+    std::optional<mnx::DynamicValue> value;         // the dynamic, or the initial attack of an accent
+    std::optional<mnx::DynamicValue> residualValue; // the value remaining after an accent's attack (accents only)
+    bool isAccent = false;                          // whether MNX models this as a `DynamicAccent`
+    mnx::DynamicPrefix accentPrefix = mnx::DynamicPrefix::None; // meaningful only when isAccent
+    mnx::DynamicSuffix accentSuffix = mnx::DynamicSuffix::None; // meaningful only when isAccent
 };
 
-/// The MNX description of a MuseScore caesura glyph.
+// The MNX description of a MuseScore caesura glyph.
 struct MnxCaesura {
     mnx::CaesuraShape shape = mnx::CaesuraShape::Normal;
     unsigned marks = 2;
@@ -82,6 +82,12 @@ extern engraving::Fraction toMuseScoreFraction(const mnx::FractionValue& fractio
 extern engraving::JumpType toMuseScoreJumpType(mnx::JumpType jt);
 extern engraving::Key toMuseScoreKey(int fifths);
 extern engraving::LyricsSyllabic toMuseScoreLyricsSyllabic(mnx::LyricLineType llt);
+// The MuseScore notehead group closest to an MNX shape. Custom maps to the normal head.
+extern engraving::NoteHeadGroup toMuseScoreNoteHeadGroup(mnx::NoteheadShape shape);
+// The MuseScore notehead group and type that draw a SMuFL glyph, or std::nullopt if none does.
+// The preferred group and type are tried first, since a glyph may serve more than one of each.
+extern std::optional<std::pair<engraving::NoteHeadGroup, engraving::NoteHeadType> >
+findMuseScoreNoteHead(const std::string& glyphName, engraving::NoteHeadGroup preferredGroup, engraving::NoteHeadType preferredType);
 extern engraving::NoteVal toMuseScoreNoteVal(const mnx::sequence::Pitch::Required& pitch, engraving::Key key, int octaveShift);
 extern engraving::OttavaType toMuseScoreOttavaType(mnx::OttavaAmount ottavaAmount);
 extern engraving::PreferSharpFlat toMuseScorePreferSharpFlat(int keyFifthsFlipAt);
@@ -102,17 +108,17 @@ extern MnxCaesura toMnxCaesura(engraving::SymId sym);
 extern std::optional<mnx::part::Clef::Required> toMnxClef(engraving::ClefType clefType);
 extern std::optional<std::string> toMnxClefGlyph(engraving::ClefType clefType);
 extern MnxDynamicMapping toMnxDynamicType(engraving::DynamicType type);
-/// Recovers an MNX dynamic from the letters that spell it, for dynamics MuseScore renders but
-/// has no DynamicType for. Takes arbitrary text rather than pre-validated letters, and returns
-/// std::nullopt unless the whole of it is a dynamic spelling MNX can describe.
+// Recovers an MNX dynamic from the letters that spell it, for dynamics MuseScore renders but
+// has no DynamicType for. Takes arbitrary text rather than pre-validated letters, and returns
+// std::nullopt unless the whole of it is a dynamic spelling MNX can describe.
 extern std::optional<MnxDynamicMapping> toMnxDynamicFromLetters(const std::string& dynamicLetters);
-/// #toMnxDynamicFromLetters for text set in a music font. Decomposes each glyph into the letters
-/// it spells, so ligatures such as dynamicFFF are read as "fff". Returns std::nullopt if any
-/// glyph is not one MuseScore spells a dynamic with.
+// toMnxDynamicFromLetters for text set in a music font. Decomposes each glyph into the letters
+// it spells, so ligatures such as dynamicFFF are read as "fff". Returns std::nullopt if any
+// glyph is not one MuseScore spells a dynamic with.
 extern std::optional<MnxDynamicMapping> toMnxDynamicFromSymIds(const std::vector<engraving::SymId>& symIds);
-/// The inverse of #toMnxDynamicType. Returns std::nullopt when MuseScore has no type that
-/// means exactly what the mapping describes, in which case the dynamic is unclassifiable
-/// and belongs in DynamicType::OTHER.
+// The inverse of toMnxDynamicType. Returns std::nullopt when MuseScore has no type that
+// means exactly what the mapping describes, in which case the dynamic is unclassifiable
+// and belongs in DynamicType::OTHER.
 extern std::optional<engraving::DynamicType> toMuseScoreDynamicType(const MnxDynamicMapping& mapping);
 extern mnx::FermataDuration toMnxFermataDuration(engraving::FermataType fermataType);
 extern mnx::FermataSymbol toMnxFermataSymbol(engraving::SymId sym);
@@ -125,6 +131,10 @@ extern mnx::Placement toMnxPlacement(engraving::ArticulationAnchor anchor);
 extern mnx::Placement toMnxPlacement(engraving::PlacementV placement);
 extern mnx::Placement toMnxPlacement(engraving::DirectionV direction);
 extern mnx::LineType toMnxSlurLineType(engraving::SlurStyleType sst);
+// The MNX notehead for a MuseScore notehead group drawn with sym. The glyph is engaged when the
+// shape alone would not bring back the same group, or when forceGlyph asks for it.
+extern std::pair<mnx::NoteheadShape, std::optional<std::string> > toMnxNotehead(engraving::NoteHeadGroup group, engraving::SymId sym,
+                                                                                bool forceGlyph);
 extern std::optional<mnx::NoteValue::Required> toMnxNoteValue(const engraving::TDuration& duration);
 extern std::optional<mnx::OttavaAmount> toMnxOttavaAmount(engraving::OttavaType ottavaType);
 extern std::optional<mnx::sequence::Pitch::Required> toMnxPitch(const engraving::Note* note);

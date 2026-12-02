@@ -110,6 +110,20 @@ void MnxExporter::exportDrumsetKit(const Part* part, const Instrument* instrumen
         }
         kitComponent.set_name(name.toStdString());
 
+        // Always write the head: a reader that omits it may choose its own, which for MuseScore
+        // is its default drumset's for this pitch.
+        const NoteHeadGroup headGroup = drumset->noteHead(pitch);
+        const SymId headSym = headGroup == NoteHeadGroup::HEAD_CUSTOM
+                              ? drumset->noteHeads(pitch, NoteHeadType::HEAD_QUARTER)
+                              : Note::noteHead(1, headGroup, NoteHeadType::HEAD_QUARTER);
+        const auto [headShape, headGlyph] = toMnxNotehead(headGroup, headSym, false);
+        if (headShape != mnx::NoteheadShape::Custom || headGlyph) {
+            auto mnxNotehead = kitComponent.ensure_notehead(headShape);
+            if (headGlyph) {
+                mnxNotehead.set_glyph(headGlyph.value());
+            }
+        }
+
         const std::string soundId = "drum-midi-" + std::to_string(pitch);
         kitComponent.set_sound(soundId);
         if (!mnxSounds.contains(soundId)) {
@@ -324,8 +338,22 @@ static const ChordRest* findFirstChordRest(const Slur* s)
     }
 }
 
-static mnx::MultiStaffPlacement mnxMultiStaffPlacementFromDirection(const EngravingItem* item)
+//---------------------------------------------------------
+//   exportAnchor
+//   export the placement, staff, and voice of a dynamic or positioned text
+//---------------------------------------------------------
+
+// MNX gives dynamics and positioned text the same staff, voice, and multi-staff placement, so
+// all of them export through here, as they import through MnxImporter::resolveAnchor and
+// MnxImporter::applyAnchor.
+static mnx::MultiStaffPlacement mnxMultiStaffPlacementFor(const EngravingItem* item)
 {
+    if (!item->hasVoiceAssignmentProperties()) {
+        // Staff text is placed by placement rather than direction. Always write it: MNX's auto
+        // leaves the side to the reader, which may not share MuseScore's default for staff text.
+        return item->placeAbove() ? mnx::MultiStaffPlacement::Above : mnx::MultiStaffPlacement::Below;
+    }
+
     switch (item->getProperty(Pid::DIRECTION).value<DirectionV>()) {
     case DirectionV::UP:
         return mnx::MultiStaffPlacement::Above;
@@ -342,16 +370,32 @@ static mnx::MultiStaffPlacement mnxMultiStaffPlacementFromDirection(const Engrav
     return mnx::MultiStaffPlacement::Auto;
 }
 
-static void exportMnxVoiceAssignment(mnx::part::DynamicGroupBase& mnxDynamic, int mnxStaffNum,
-                                     VoiceAssignment voiceAssignment, track_idx_t curTrackIdx)
+static VoiceAssignment exportedVoiceAssignment(const EngravingItem* item)
 {
-    switch (voiceAssignment) {
+    if (item->hasVoiceAssignmentProperties()) {
+        return item->getProperty(Pid::VOICE_ASSIGNMENT).value<VoiceAssignment>();
+    }
+    // Staff text has only a track. Voice 1 is where it goes by default, so only a later voice
+    // says anything about which voice it applies to. Either way it belongs to its own staff,
+    // which on a one-staff part is the whole instrument.
+    if (item->voice() != 0) {
+        return VoiceAssignment::CURRENT_VOICE_ONLY;
+    }
+    return item->part()->nstaves() > 1 ? VoiceAssignment::ALL_VOICE_IN_STAFF : VoiceAssignment::ALL_VOICE_IN_INSTRUMENT;
+}
+
+// MnxItem is an MNX object with optional staff and voice and a multi-staff placement.
+template<typename MnxItem>
+static void exportAnchor(MnxItem& mnxItem, const EngravingItem* item, int mnxStaffNum)
+{
+    mnxItem.set_or_clear_placement(mnxMultiStaffPlacementFor(item));
+    switch (exportedVoiceAssignment(item)) {
     case VoiceAssignment::CURRENT_VOICE_ONLY:
-        mnxDynamic.set_staff(mnxStaffNum);
-        mnxDynamic.set_voice(makeMnxVoiceIdFromTrack(mnxDynamic.staff_or(1), curTrackIdx));
+        mnxItem.set_staff(mnxStaffNum);
+        mnxItem.set_voice(makeMnxVoiceIdFromTrack(mnxStaffNum, item->track()));
         break;
     case VoiceAssignment::ALL_VOICE_IN_STAFF:
-        mnxDynamic.set_staff(mnxStaffNum);
+        mnxItem.set_staff(mnxStaffNum);
         break;
     case VoiceAssignment::ALL_VOICE_IN_INSTRUMENT:
         break;
@@ -522,8 +566,7 @@ void MnxExporter::createHairpin(const Hairpin* hairpin)
         }
     }
 
-    mnxHairpin.set_or_clear_placement(mnxMultiStaffPlacementFromDirection(hairpin));
-    exportMnxVoiceAssignment(mnxHairpin, mnxStaffNum, hairpin->voiceAssignment(), hairpin->track());
+    exportAnchor(mnxHairpin, hairpin, mnxStaffNum);
 }
 
 //---------------------------------------------------------
@@ -798,7 +841,7 @@ void MnxExporter::createArpeggios(const Part* part, const Measure* measure, mnx:
     }
 }
 
-/// Returns the content of chunks[index] and advances index if that chunk holds a T.
+// Returns the content of chunks[index] and advances index if that chunk holds a T.
 template<typename T>
 static const T* takeChunkContent(const MnxTextChunks& chunks, size_t& index)
 {
@@ -811,9 +854,9 @@ static const T* takeChunkContent(const MnxTextChunks& chunks, size_t& index)
     return nullptr;
 }
 
-/// Splits a dynamic's text into leading text, SMuFL glyphs, and trailing text. Returns false,
-/// leaving all three empty, when the text interleaves glyphs and words in a way MNX cannot
-/// describe -- the caller must not export a partial reading of it.
+// Splits a dynamic's text into leading text, SMuFL glyphs, and trailing text. Returns false,
+// leaving all three empty, when the text interleaves glyphs and words in a way MNX cannot
+// describe -- the caller must not export a partial reading of it.
 static bool splitDynamicText(const Dynamic* dynamic, String& prefix, std::vector<SymId>& symIds, String& suffix)
 {
     prefix.clear();
@@ -947,21 +990,16 @@ static void createDynamic(const Dynamic* dynamic, const Fraction& rTick, int mnx
         }
     }
 
-    mnxDynamic.set_or_clear_placement(mnxMultiStaffPlacementFromDirection(dynamic));
-    exportMnxVoiceAssignment(mnxDynamic, mnxStaffNum, dynamic->voiceAssignment(), dynamic->track());
+    exportAnchor(mnxDynamic, dynamic, mnxStaffNum);
 }
 
 //---------------------------------------------------------
 //   createPositionedText
-//   export staff or expression text as MNX general text
+//   export staff text as MNX general text and an expression as MNX expression text
 //---------------------------------------------------------
 
-// MNX has only "general" text, so StaffText and Expression both export as that and import
-// back as StaffText. Telling them apart would need criteria that other MNX exporters would
-// not share. Lost on export: an Expression's voice assignment and snapping to dynamics, and
-// a StaffText's playback settings.
-static void createPositionedText(const TextBase* text, const Fraction& rTick, int mnxStaffNum, size_t partStaves,
-                                 mnx::part::Measure& mnxMeasure)
+// Lost on export: an Expression's snapping to dynamics and a StaffText's playback settings.
+static void createPositionedText(const TextBase* text, const Fraction& rTick, int mnxStaffNum, mnx::part::Measure& mnxMeasure)
 {
     IF_ASSERT_FAILED(text) {
         return;
@@ -978,13 +1016,10 @@ static void createPositionedText(const TextBase* text, const Fraction& rTick, in
     if (rTick != Fraction(0, 1)) {
         mnxText.ensure_position(toMnxFractionValue(rTick));
     }
-    if (partStaves > 1) {
-        mnxText.set_staff(mnxStaffNum);
+    if (text->isExpression()) {
+        mnxText.set_type(mnx::TextType::Expression);
     }
-    // Always write the resolved placement. StaffText and Expression default to opposite sides
-    // of the staff, so leaving it to the reader would move an Expression that comes back as
-    // StaffText.
-    mnxText.set_placement(toMnxPlacement(text->placement()));
+    exportAnchor(mnxText, text, mnxStaffNum);
 }
 
 //---------------------------------------------------------
@@ -1011,7 +1046,7 @@ static void exportTextAnnotations(const Part* part, const Measure* measure, mnx:
                     break;
                 case ElementType::STAFF_TEXT:
                 case ElementType::EXPRESSION:
-                    createPositionedText(toTextBase(annotation), rTick, int(staffIdx) + 1, staves, mnxMeasure);
+                    createPositionedText(toTextBase(annotation), rTick, int(staffIdx) + 1, mnxMeasure);
                     break;
                 default:
                     break;
@@ -1091,7 +1126,7 @@ bool MnxExporter::createParts()
         }
 
         auto mnxPart = mnxParts.append();
-        mnxPart.set_id(getOrAssignEID(part).toStdString());
+        m_mnxDocument.assignId(mnxPart, getOrAssignEID(part).toStdString());
         hasPart = true;
 
         const String longName = part->longName();
@@ -1143,7 +1178,7 @@ bool MnxExporter::createParts()
             }
             createSequences(part, measure, mnxMeasure);
             exportTextAnnotations(part, measure, mnxMeasure);
-            /// the items below must come after createSequences.
+            // the items below must come after createSequences.
             createArpeggios(part, measure, mnxMeasure);
         }
     }
@@ -1153,7 +1188,7 @@ bool MnxExporter::createParts()
     if (!m_lyricLineIds.empty()) {
         auto mnxLyricsGlobal = mnxDocument().global().ensure_lyrics();
         /// @todo line metadata if MNX spec expands to include anything we can export.
-        auto mnxLineOrder = mnxLyricsGlobal.ensure_lineOrder();
+        auto mnxLineOrder = mnxLyricsGlobal.lineOrder();
         for (const auto& lineId : m_lyricLineIds) {
             mnxLineOrder.push_back(lineId);
         }

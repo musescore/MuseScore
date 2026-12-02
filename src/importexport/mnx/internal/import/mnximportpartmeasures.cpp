@@ -39,6 +39,7 @@
 #include "engraving/dom/chordline.h"
 #include "engraving/dom/drumset.h"
 #include "engraving/dom/dynamic.h"
+#include "engraving/dom/expression.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/hairpin.h"
 #include "engraving/dom/hook.h"
@@ -491,7 +492,7 @@ void MnxImporter::createAccidentals(const mnx::sequence::Note& mnxNote, Note* no
     bool forceAccidental = accidentalDisplay && accidentalDisplay->force();
     bool showAccidental = accidentalDisplay ? accidentalDisplay->show() : false;
     bool hasEnclosure = false;
-    mnx::AccidentalEnclosureSymbol enclosureSymbol = mnx::AccidentalEnclosureSymbol::Parentheses;
+    mnx::BracketEnclosureSymbol enclosureSymbol = mnx::BracketEnclosureSymbol::Parentheses;
     if (accidentalDisplay) {
         if (const auto enclosure = accidentalDisplay->enclosure()) {
             hasEnclosure = true;
@@ -522,7 +523,7 @@ void MnxImporter::createAccidentals(const mnx::sequence::Note& mnxNote, Note* no
     accidental->setRole(AccidentalRole::USER);
     accidental->setVisible(showAccidental);
     if (showAccidental && hasEnclosure) {
-        accidental->setBracket(enclosureSymbol == mnx::AccidentalEnclosureSymbol::Parentheses
+        accidental->setBracket(enclosureSymbol == mnx::BracketEnclosureSymbol::Parentheses
                                ? AccidentalBracket::PARENTHESIS
                                : AccidentalBracket::BRACKET);
     }
@@ -534,11 +535,57 @@ void MnxImporter::createAccidentals(const mnx::sequence::Note& mnxNote, Note* no
 //   Import rest properties.
 //---------------------------------------------------------
 
+//---------------------------------------------------------
+//   importEnclosure
+//   Enclose a note or rest in parentheses. It must already be in the score.
+//---------------------------------------------------------
+
+// MnxItem is an MNX note, kit note, rest, or full-measure rest, whose markings may carry an enclosure.
+template<typename MnxItem>
+static void importEnclosure(const MnxItem& mnxItem, EngravingItem* item)
+{
+    const auto markings = mnxItem.markings();
+    const auto enclosure = markings ? markings->enclosure() : std::nullopt;
+    if (!enclosure) {
+        return;
+    }
+    if (enclosure->symbol() == mnx::BracketEnclosureSymbol::Brackets) {
+        LOGI() << "MuseScore cannot enclose a " << item->typeName() << " in square brackets; using parentheses: "
+               << mnxItem.pointer().to_string();
+    }
+    item->setParenthesesMode(ParenthesesMode::BOTH);
+}
+
+//---------------------------------------------------------
+//   importNotehead
+//   Apply an MNX notehead to a note. It must already be in its chord.
+//---------------------------------------------------------
+
+static void importNotehead(const mnx::sequence::NoteBase& mnxNote, Note* note)
+{
+    const auto mnxNotehead = mnxNote.notehead();
+    if (!mnxNotehead) {
+        return;
+    }
+    const NoteHeadGroup group = toMuseScoreNoteHeadGroup(mnxNotehead->shape());
+    const NoteHeadType autoType = note->chord()->durationType().headType();
+    if (const auto glyph = mnxNotehead->glyph()) {
+        // The glyph names the head exactly, including a head type other than the duration's.
+        if (const auto head = findMuseScoreNoteHead(glyph.value(), group, autoType)) {
+            note->setHeadGroup(head->first);
+            if (head->second != autoType) {
+                note->setHeadType(head->second);
+            }
+            return;
+        }
+        LOGI() << "notehead glyph \"" << glyph.value() << "\" is not one MuseScore draws: " << mnxNote.pointer().to_string();
+    }
+    note->setHeadGroup(group);
+}
+
 void MnxImporter::importRestProperties(const mnx::sequence::Rest& mnxRest, Rest* rest)
 {
-    // nothing to do in this function yet.
-    static_cast<void>(mnxRest);
-    static_cast<void>(rest);
+    importEnclosure(mnxRest, rest);
 
     /// @todo Override rest positioning if MuseScore exposes a straightforward staff-line override for rests.
 }
@@ -852,6 +899,7 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
         }
         rest->setTicks(measure->stretchedLen(staff));
         segment->add(rest);
+        importEnclosure(mnxFullMeasureRest, rest);
         if (mnxFullMeasureRest.fermata()) {
             importFermata(mnxFullMeasureRest.fermata().value(), rest);
         }
@@ -1168,43 +1216,72 @@ static MnxDynamicMapping mnxDynamicMapping(const mnx::part::DynamicGroupBase& mn
     return mapping;
 }
 
-staff_idx_t MnxImporter::resolveDynamicStaff(const mnx::Part& mnxPart, const mnx::part::DynamicGroupBase& mnxDynamic)
+//---------------------------------------------------------
+//   resolveAnchor
+//   Resolve the staff, track, and voice assignment of a dynamic or positioned text.
+//---------------------------------------------------------
+
+template<typename MnxItem>
+std::optional<MnxImporter::MnxAnchor> MnxImporter::resolveAnchor(const mnx::part::Measure& mnxMeasure, const mnx::Part& mnxPart,
+                                                                  const MnxItem& mnxItem)
 {
-    const auto explicitStaff = mnxDynamic.staff();
-    if (explicitStaff) {
-        return muse::value(m_mnxPartStaffToStaff,
-                           std::make_pair(mnxPart.calcArrayIndex(), *explicitStaff),
-                           muse::nidx);
+    MnxAnchor anchor;
+    anchor.placement = mnxItem.placement();
+
+    // Without an explicit staff the item applies to the whole part, but MuseScore still anchors
+    // it to one staff. Placement decides which.
+    const std::optional<int> explicitStaff = mnxItem.staff();
+    const int staffNum = explicitStaff.value_or(anchor.placement == mnx::MultiStaffPlacement::Below ? mnxPart.staves() : 1);
+    anchor.staffIdx = muse::value(m_mnxPartStaffToStaff, std::make_pair(mnxPart.calcArrayIndex(), staffNum), muse::nidx);
+    if (anchor.staffIdx == muse::nidx) {
+        LOGW() << "staff " << staffNum << " is out of range for " << mnxItem.pointer().to_string();
+        return std::nullopt;
     }
+    anchor.track = staff2track(anchor.staffIdx);
 
-    // Placement only decides which staff to anchor to when MNX does not provide an
-    // explicit staff number.
-    const int staffNum = [&]() {
-        switch (mnxDynamic.placement()) {
-        case mnx::MultiStaffPlacement::Above:
-            return 1;
-        case mnx::MultiStaffPlacement::Below:
-            return mnxPart.staves();
-        case mnx::MultiStaffPlacement::Between:
-            return 1;
-        case mnx::MultiStaffPlacement::Auto:
-            return 1;
+    if (const auto mnxVoiceId = mnxItem.voice()) {
+        if (const auto resolvedTrack = resolveVoiceTrack(mnxMeasure, anchor.staffIdx, mnxVoiceId.value())) {
+            anchor.track = resolvedTrack.value();
+            anchor.voiceAssignment = VoiceAssignment::CURRENT_VOICE_ONLY;
+            return anchor;
         }
-        return 1;
-    }();
-
-    return muse::value(m_mnxPartStaffToStaff,
-                       std::make_pair(mnxPart.calcArrayIndex(), staffNum),
-                       muse::nidx);
+        LOGI() << "voice \"" << mnxVoiceId.value() << "\" has no sequence on its staff: " << mnxItem.pointer().to_string();
+    }
+    anchor.voiceAssignment = explicitStaff ? VoiceAssignment::ALL_VOICE_IN_STAFF : VoiceAssignment::ALL_VOICE_IN_INSTRUMENT;
+    return anchor;
 }
 
-void MnxImporter::applyDynamicPlacement(EngravingItem* item, const mnx::Part& mnxPart, mnx::MultiStaffPlacement placement)
+//---------------------------------------------------------
+//   applyAnchor
+//   Apply the placement and voice assignment of a dynamic or positioned text.
+//---------------------------------------------------------
+
+void MnxImporter::applyAnchor(EngravingItem* item, const mnx::Part& mnxPart, const MnxAnchor& anchor)
 {
     IF_ASSERT_FAILED(item) {
         return;
     }
 
-    switch (placement) {
+    if (!item->hasVoiceAssignmentProperties()) {
+        // Staff text belongs to one staff and voice, and is placed by placement rather than direction.
+        switch (anchor.placement) {
+        case mnx::MultiStaffPlacement::Above:
+            setAndStyleProperty(item, Pid::PLACEMENT, PlacementV::ABOVE);
+            break;
+        case mnx::MultiStaffPlacement::Below:
+            setAndStyleProperty(item, Pid::PLACEMENT, PlacementV::BELOW);
+            break;
+        case mnx::MultiStaffPlacement::Between:
+            LOGI() << item->typeName() << " cannot be centered between staves; using its default placement.";
+            break;
+        case mnx::MultiStaffPlacement::Auto:
+            break;
+        }
+        return;
+    }
+
+    // Layout derives these items' placement from their direction.
+    switch (anchor.placement) {
     case mnx::MultiStaffPlacement::Above:
         setAndStyleProperty(item, Pid::DIRECTION, DirectionV::UP);
         setAndStyleProperty(item, Pid::CENTER_BETWEEN_STAVES, AutoOnOff::OFF);
@@ -1222,28 +1299,18 @@ void MnxImporter::applyDynamicPlacement(EngravingItem* item, const mnx::Part& mn
     case mnx::MultiStaffPlacement::Auto:
         break;
     }
-}
-
-static VoiceAssignment resolveDynamicVoiceAssignment(const mnx::part::DynamicGroupBase& mnxDynamic, bool useVoiceAssignment)
-{
-    if (mnxDynamic.voice() && useVoiceAssignment) {
-        return VoiceAssignment::CURRENT_VOICE_ONLY;
-    }
-    if (mnxDynamic.staff()) {
-        return VoiceAssignment::ALL_VOICE_IN_STAFF;
-    }
-    return VoiceAssignment::ALL_VOICE_IN_INSTRUMENT;
+    item->setProperty(Pid::VOICE_ASSIGNMENT, anchor.voiceAssignment);
 }
 
 void MnxImporter::createDynamic(const mnx::part::DynamicGroupBase& mnxDynamic, Segment* segment, const mnx::Part& mnxPart,
-                                track_idx_t curTrackIdx, bool useVoiceAssignment)
+                                const MnxAnchor& anchor)
 {
     IF_ASSERT_FAILED(segment) {
         return;
     }
 
     Dynamic* dyn = Factory::createDynamic(segment);
-    dyn->setTrack(curTrackIdx);
+    dyn->setTrack(anchor.track);
 
     // An accent spells itself out as accentPrefix + value + accentSuffix + residualValue.
     // Only DynamicAccent carries those, and iterating a dynamics array yields the base class
@@ -1314,13 +1381,12 @@ void MnxImporter::createDynamic(const mnx::part::DynamicGroupBase& mnxDynamic, S
             dyn->setDynamicType(type.value());
         }
     }
-    applyDynamicPlacement(dyn, mnxPart, mnxDynamic.placement());
-    dyn->setVoiceAssignment(resolveDynamicVoiceAssignment(mnxDynamic, useVoiceAssignment));
+    applyAnchor(dyn, mnxPart, anchor);
     segment->add(dyn);
 }
 
 void MnxImporter::createHairpin(const mnx::part::DynamicGradual& mnxHairpin, Segment* segment, const mnx::Part& mnxPart,
-                                track_idx_t curTrackIdx, bool useVoiceAssignment)
+                                const MnxAnchor& anchor)
 {
     if (!segment) {
         return;
@@ -1345,6 +1411,7 @@ void MnxImporter::createHairpin(const mnx::part::DynamicGradual& mnxHairpin, Seg
     }
 
     // A hairpin may finish on a different staff of the same part than it started on.
+    const track_idx_t curTrackIdx = anchor.track;
     track_idx_t endTrackIdx = curTrackIdx;
     if (const auto staffEnd = mnxHairpin.staffEnd()) {
         if (staffEnd.value() >= 1 && staffEnd.value() <= mnxPart.staves()) {
@@ -1364,8 +1431,7 @@ void MnxImporter::createHairpin(const mnx::part::DynamicGradual& mnxHairpin, Seg
     hairpin->setTick(segment->tick());
     hairpin->setTick2(endTick);
 
-    applyDynamicPlacement(hairpin, mnxPart, mnxHairpin.placement());
-    hairpin->setVoiceAssignment(resolveDynamicVoiceAssignment(mnxHairpin, useVoiceAssignment));
+    applyAnchor(hairpin, mnxPart, anchor);
 
     m_score->addElement(hairpin);
 }
@@ -1415,31 +1481,21 @@ void MnxImporter::createDynamics(const mnx::part::Measure& mnxMeasure, Measure* 
     const auto part = mnxMeasure.getEnclosingElement<mnx::Part>();
     if (const auto mnxDynamics = mnxMeasure.dynamics()) {
         for (const auto& mnxDynamic : mnxDynamics.value()) {
-            staff_idx_t staffIdx = resolveDynamicStaff(part.value(), mnxDynamic);
-            IF_ASSERT_FAILED(staffIdx != muse::nidx) {
-                LOGE() << "staff idx not found for part " << part->pointer().to_string();
+            const auto anchor = resolveAnchor(mnxMeasure, part.value(), mnxDynamic);
+            if (!anchor) {
                 continue;
-            }
-            const track_idx_t staffTrackIdx = staff2track(staffIdx);
-            bool useVoiceAssignment = false;
-            track_idx_t curTrackIdx = staffTrackIdx;
-            if (const auto mnxVoiceId = mnxDynamic.voice()) {
-                if (const auto resolvedTrack = resolveVoiceTrack(mnxMeasure, staffIdx, mnxVoiceId.value())) {
-                    curTrackIdx = resolvedTrack.value();
-                    useVoiceAssignment = true;
-                }
             }
 
             Fraction rTick = toMuseScoreFraction(mnxDynamic.position().fraction());
             Segment* s = measure->getChordRestOrTimeTickSegment(measure->tick() + rTick);
 
             if (calcHasImmediateText(mnxDynamic)) {
-                createDynamic(mnxDynamic, s, part.value(), curTrackIdx, useVoiceAssignment);
+                createDynamic(mnxDynamic, s, part.value(), anchor.value());
             }
 
             if (mnxDynamic.type() == mnx::part::DynamicGradual::ContentTypeValue) {
                 const auto mnxHairpin = mnxDynamic.get<mnx::part::DynamicGradual>();
-                createHairpin(mnxHairpin, s, part.value(), curTrackIdx, useVoiceAssignment);
+                createHairpin(mnxHairpin, s, part.value(), anchor.value());
             }
         }
     }
@@ -1447,7 +1503,7 @@ void MnxImporter::createDynamics(const mnx::part::Measure& mnxMeasure, Measure* 
 
 //---------------------------------------------------------
 //   createPositionedTexts
-//   Create MuseScore staff text from MNX positioned text.
+//   Create MuseScore staff text and expressions from MNX positioned text.
 //---------------------------------------------------------
 
 void MnxImporter::createPositionedTexts(const mnx::part::Measure& mnxMeasure, Measure* measure)
@@ -1463,30 +1519,26 @@ void MnxImporter::createPositionedTexts(const mnx::part::Measure& mnxMeasure, Me
     }
 
     for (const auto& mnxText : mnxTexts.value()) {
-        const int staffNum = mnxText.staff();
-        if (staffNum < 1 || staffNum > part->staves()) {
-            LOGW() << "text staff " << staffNum << " is out of range for " << mnxText.pointer().to_string();
-            continue;
-        }
         const MnxTextChunks chunks = readMnxFormattedText(mnxText.text());
         if (chunks.empty()) {
             LOGI() << "text has no content that can be imported: " << mnxText.pointer().to_string();
             continue;
         }
+        const auto anchor = resolveAnchor(mnxMeasure, part.value(), mnxText);
+        if (!anchor) {
+            continue;
+        }
 
-        const staff_idx_t staffIdx = mnxPartStaffToStaffIdx(part.value(), staffNum);
         const Fraction rTick = mnxText.position() ? toMuseScoreFraction(mnxText.position()->fraction()) : Fraction(0, 1);
         Segment* segment = measure->getChordRestOrTimeTickSegment(measure->tick() + rTick);
 
         TextBase* text = nullptr;
         switch (mnxText.type()) {
         case mnx::TextType::General:
-            /// @todo Once MNX chunks carry font styling, classify general text the way the
-            /// MusicXML importer does (see isExpressionText in importmusicxmlpass2.cpp): text
-            /// whose chunks are all italic and placed below a non-vocal staff becomes an
-            /// Expression. Placement alone is too weak a signal, and choosing Expression would
-            /// impose italic formatting the source never specified.
             text = Factory::createStaffText(segment);
+            break;
+        case mnx::TextType::Expression:
+            text = Factory::createExpression(segment);
             break;
         }
         if (!text) {
@@ -1494,11 +1546,9 @@ void MnxImporter::createPositionedTexts(const mnx::part::Measure& mnxMeasure, Me
             continue;
         }
 
-        text->setTrack(staff2track(staffIdx));
+        text->setTrack(anchor->track);
         text->setXmlText(mnxTextChunksToXmlText(chunks));
-        if (mnxText.placement() != mnx::Placement::Auto) {
-            setAndStyleProperty(text, Pid::PLACEMENT, toMuseScorePlacementV(mnxText.placement(), text));
-        }
+        applyAnchor(text, part.value(), anchor.value());
         segment->add(text);
     }
 }
@@ -1786,6 +1836,8 @@ void MnxImporter::processSequencePass2(const mnx::Sequence& sequence, Measure* m
                     continue;
                 }
                 createAccidentals(mnxNote, note, measure);
+                importNotehead(mnxNote, note);
+                importEnclosure(mnxNote, note);
                 if (const auto ties = mnxNote.ties()) {
                     createTies(ties.value(), note);
                 }
@@ -1802,6 +1854,8 @@ void MnxImporter::processSequencePass2(const mnx::Sequence& sequence, Measure* m
                 if (const auto ties = kitNote.ties()) {
                     createTies(ties.value(), note);
                 }
+                importNotehead(kitNote, note);
+                importEnclosure(kitNote, note);
             }
         }
         return true;

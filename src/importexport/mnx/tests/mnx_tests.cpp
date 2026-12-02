@@ -169,7 +169,10 @@ static const std::unordered_map<std::string_view, std::vector<std::string_view> 
     { "project_dynamicsKbdVoices", { "MnxImporter::importSequences | Part measure",  "MnxImporter::processSequencePass2 | event" } },
     { "project_key56Wrapped56Edited", { "mnxio::loadInstrument | MNX keyFifthsFlipAt value" } },
     { "project_graceArps", { "MnxImporter::createArpeggios | skipping arpeggio on grace note" } },
-    { "w3c_organ_layout", { "MnxImporter::createTies" } }
+    { "w3c_organ_layout", { "MnxImporter::createTies" } },
+    // These kits give their cymbal no sound, so it gets a fallback MIDI pitch.
+    { "w3c_note_enclosures", { "mnxio::createDrumset | Kit component \"cymbal\" lacks a valid MIDI pitch" } },
+    { "w3c_notehead_shapes", { "mnxio::createDrumset | Kit component \"cymbal\" lacks a valid MIDI pitch" } }
 };
 
 static const std::vector<std::string_view>& allowedWarningsForTest(std::string_view testName)
@@ -247,6 +250,9 @@ static const std::unordered_set<std::string> MNX_NO_ROUNDTRIP {
     "clarinet38MissingTime",
     /// @note multimeasure-rests has an explicit regular barline that is dropped on export, shifting eids.
     "multimeasure-rests",
+    /// @note notehead-shapes restates its time signature in every measure, which import keeps and
+    /// export writes only where it changes.
+    "notehead-shapes",
     /// @note organ-layout is a W3C example missing clefs; we don't change the example, so skip roundtrip.
     "organ-layout",
     /// @note ottavas has overlapping ottavas, which are not exported in the same octave due to MuseScore
@@ -624,6 +630,7 @@ MNX_PROJECT_FILE_TEST(measnumSequences)
 MNX_PROJECT_FILE_TEST(multinoteTremolos)
 MNX_PROJECT_FILE_TEST(multinoteTremolosAdv)
 MNX_PROJECT_FILE_TEST(nonArpeggios)
+MNX_PROJECT_FILE_TEST(noteheadsEnclosures)
 MNX_PROJECT_FILE_TEST(ottavas)
 MNX_PROJECT_FILE_TEST(percussionKit)
 MNX_PROJECT_FILE_TEST(positionedText)
@@ -668,6 +675,8 @@ MNX_W3C_EXAMPLE_TEST(multi_note_tremolos)
 MNX_W3C_EXAMPLE_TEST(multimeasure_rests)
 MNX_W3C_EXAMPLE_TEST(multiple_layouts)
 MNX_W3C_EXAMPLE_TEST(multiple_voices)
+MNX_W3C_EXAMPLE_TEST(note_enclosures)
+MNX_W3C_EXAMPLE_TEST(notehead_shapes)
 MNX_W3C_EXAMPLE_TEST_DISABLED(orchestral_layout)
 MNX_W3C_EXAMPLE_TEST(organ_layout)
 MNX_W3C_EXAMPLE_TEST(ottavas_8va)
@@ -683,6 +692,7 @@ MNX_W3C_EXAMPLE_TEST(slurs)
 MNX_W3C_EXAMPLE_TEST(slurs_chords)
 MNX_W3C_EXAMPLE_TEST(slurs_targeting_specific_notes)
 MNX_W3C_EXAMPLE_TEST_DISABLED(system_layouts)
+MNX_W3C_EXAMPLE_TEST(tablature)
 MNX_W3C_EXAMPLE_TEST(tempo_markings)
 MNX_W3C_EXAMPLE_TEST(three_note_chord_and_half_rest)
 MNX_W3C_EXAMPLE_TEST(tie_target_type)

@@ -31,20 +31,20 @@ class Score;
 }
 
 namespace mu::iex::mnxio {
-//! @brief Helpers shared by the MNX test translation units.
-//! @details These live in the module namespace so that the fixtures, which already pull it in
-//! wholesale, can call them unqualified.
+// Helpers shared by the MNX test translation units.
+// These live in the module namespace so that the fixtures, which already pull it in
+// wholesale, can call them unqualified.
 
-//! @brief Apply the fixups a freshly read or imported score needs before it can be compared.
+// Apply the fixups a freshly read or imported score needs before it can be compared.
 void fixupAndLayoutScore(engraving::MasterScore* score);
 
-//! @brief Export a score to MNX JSON, honouring the current export settings.
-//! @return The serialized document, or an empty string if the export failed.
+// Export a score to MNX JSON, honouring the current export settings.
+// Returns the serialized document, or an empty string if the export failed.
 std::string exportMnxJson(engraving::Score* score);
 
-//! @brief Import MNX JSON into a new score, failing the test if it is not valid MNX.
-//! @param json The document to import.
-//! @param virtualPath The path to report the score under. It need not exist on disk.
-//! @return The imported score, which the caller owns, or nullptr.
+// Import MNX JSON into a new score, failing the test if it is not valid MNX.
+// json is the document to import.
+// virtualPath is the path to report the score under. It need not exist on disk.
+// Returns the imported score, which the caller owns, or nullptr.
 engraving::MasterScore* importMnxFromJson(const std::string& json, const muse::String& virtualPath);
 } // namespace mu::iex::mnxio

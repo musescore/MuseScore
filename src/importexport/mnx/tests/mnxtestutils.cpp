@@ -83,7 +83,8 @@ MasterScore* importMnxFromJson(const std::string& json, const String& virtualPat
 
     try {
         auto doc = mnx::Document::create(json.data(), json.size());
-        if (!mnx::validation::schemaValidate(doc)) {
+        auto validation = mnx::validation::schemaValidate(doc, { .collectIds = true });
+        if (!validation || !validation.ids) {
             ADD_FAILURE() << "MNX is not valid: " << virtualPath.toStdString();
             return nullptr;
         }
@@ -92,7 +93,7 @@ MasterScore* importMnxFromJson(const std::string& json, const String& virtualPat
             return nullptr;
         }
         MnxImporter importer(score.get(), std::move(doc));
-        importer.importMnx();
+        importer.importMnx(*validation.ids);
     } catch (const std::exception& ex) {
         ADD_FAILURE() << "MNX failed to parse: " << ex.what();
         return nullptr;
