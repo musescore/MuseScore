@@ -81,19 +81,17 @@ NotationMidiInput::NotationMidiInput(IGetScore* getScore, INotationInteractionPt
 
 void NotationMidiInput::startTimer(TimerPtr& timer, int intervalMs, std::function<void()> callback, bool singleShot)
 {
-    //! NOTE muse::Timer has a fixed interval and is always repeating, so it is recreated on every start.
-    //!      A single shot timer stops itself in its own callback, so the timer object is never destroyed from there.
-    timer = std::make_unique<muse::Timer>(std::chrono::milliseconds(intervalMs));
+    //! NOTE Each timer always has the same callback, so it is subscribed once.
+    //!      It must not be replaced on restart, because the timer can be restarted from its own callback.
+    if (!timer) {
+        timer = std::make_unique<muse::Timer>(std::chrono::milliseconds(intervalMs));
+        timer->onTimeout(this, std::move(callback));
+    }
 
-    muse::Timer* t = timer.get();
-    t->onTimeout(this, [t, singleShot, callback = std::move(callback)]() {
-        if (singleShot) {
-            t->stop();
-        }
-        callback();
-    });
-
-    t->start();
+    timer->stop();
+    timer->setInterval(std::chrono::milliseconds(intervalMs));
+    timer->setSingleShot(singleShot);
+    timer->start();
 }
 
 void NotationMidiInput::onMidiEventReceived(const muse::midi::Event& event)
