@@ -155,7 +155,7 @@ else()
     )
 endif()
 
-if(NOT OS_IS_WASM)
+if(NOT OS_IS_WASM AND MUSE_QT_SUPPORT)
     target_sources(notation PRIVATE
         internal/engravingfontscontroller.cpp
         internal/engravingfontscontroller.h
