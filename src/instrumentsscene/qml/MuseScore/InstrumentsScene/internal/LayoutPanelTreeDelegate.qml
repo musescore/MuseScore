@@ -164,16 +164,22 @@ DropArea {
         }
     }
 
-    // Where the dragged group will land, the size of the collapsed group
-    Rectangle {
+    Loader {
         anchors.fill: groupBackground
 
-        visible: prv.isDraggedGroup
+        clip: true
 
-        radius: root.groupRadius
-        color: "transparent"
-        border.width: 1.5
-        border.color: ui.theme.accentColor
+        sourceComponent: {
+            if (prv.isDraggedGroup) {
+                return draggedGroupOutlineComponent
+            }
+
+            if (prv.isInGroup && ui.theme.borderWidth > 0) {
+                return groupStrokeComponent
+            }
+
+            return null
+        }
     }
 
     Item {
@@ -319,6 +325,43 @@ DropArea {
 
             onClicked: {
                 root.item.appendNewItem()
+            }
+        }
+    }
+
+    // Where the dragged group will land, the size of the collapsed group
+    Component {
+        id: draggedGroupOutlineComponent
+
+        Rectangle {
+            radius: root.groupRadius
+            color: "transparent"
+            border.width: 1.5
+            border.color: ui.theme.accentColor
+        }
+    }
+
+    // High contrast group stroke
+    Component {
+        id: groupStrokeComponent
+
+        Item {
+            id: groupStroke
+
+            // Extends past inner row edges so the rows' strokes join up
+            Rectangle {
+                id: groupStrokeRect
+
+                readonly property int overflow: -(root.groupRadius + ui.theme.borderWidth)
+
+                anchors.fill: groupStroke
+                anchors.topMargin: prv.isGroupTop ? 0 : groupStrokeRect.overflow
+                anchors.bottomMargin: prv.isGroupBottom ? 0 : groupStrokeRect.overflow
+
+                radius: root.groupRadius
+                color: "transparent"
+                border.width: ui.theme.borderWidth
+                border.color: ui.theme.strokeColor
             }
         }
     }
