@@ -5495,7 +5495,9 @@ void NotationInteraction::putRest(Duration duration)
     }
 
     // Calls `startEdit` internally
-    score()->cmdEnterRest(duration);
+    const muse::Ret ret = score()->cmdEnterRest(duration);
+    // e.g. a waiting tuplet that doesn't fit
+    showError(ret);
 
     notifyAboutNotationChanged();
 }
