@@ -221,6 +221,7 @@ void LayoutPanelTreeModel::setupStavesConnections(const muse::ID& partId)
         }
 
         staffItem->init(m_masterNotation->parts()->staff(staff->id()));
+        static_cast<PartTreeItem*>(partItem)->updateStaffLinks();
     }, Mode::SetReplace);
 
     notationStaves.onItemRemoved(m_partsNotifyReceiver.get(), [this, partId](const Staff* staff) {

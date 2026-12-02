@@ -58,6 +58,11 @@ QString AbstractLayoutPanelTreeItem::title() const
     return m_title;
 }
 
+QString AbstractLayoutPanelTreeItem::accessibleTitle() const
+{
+    return m_accessibleTitle;
+}
+
 int AbstractLayoutPanelTreeItem::typeInt() const
 {
     return static_cast<int>(m_type);
@@ -339,7 +344,18 @@ void AbstractLayoutPanelTreeItem::setTitle(QString title)
     }
 
     m_title = title;
+    setAccessibleTitle(m_title);
     emit titleChanged(m_title);
+}
+
+void AbstractLayoutPanelTreeItem::setAccessibleTitle(const QString& title)
+{
+    if (m_accessibleTitle == title) {
+        return;
+    }
+
+    m_accessibleTitle = title;
+    emit accessibleTitleChanged();
 }
 
 void AbstractLayoutPanelTreeItem::setIsEnabled(bool isEnabled)

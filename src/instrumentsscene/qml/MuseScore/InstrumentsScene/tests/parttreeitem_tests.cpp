@@ -214,6 +214,11 @@ protected:
         m_partItem->applyChildrenOrderToScore();
     }
 
+    StaffTreeItem* staffItem(int row) const
+    {
+        return static_cast<StaffTreeItem*>(m_partItem->childAtRow(row));
+    }
+
     IDList childIds() const
     {
         IDList ids;
@@ -591,6 +596,78 @@ TEST_F(InstrumentsScene_PartTreeItemTests, IsHiddenByCollapse)
     // [THEN] Neither are A's rows: the view hides the children of a collapsed row itself
     EXPECT_FALSE(aItem->isHiddenByCollapse());
     EXPECT_FALSE(aItem->childAtRow(0)->isHiddenByCollapse());
+}
+
+TEST_F(InstrumentsScene_PartTreeItemTests, UpdateStaffLinks_NumbersSameNames)
+{
+    // [GIVEN] An instrument with two standard staves around a tablature staff
+    const Part* part = addPart(3);
+    part->staff(1)->setStaffType(Fraction(0, 1), *StaffType::getDefaultPreset(StaffGroup::TAB));
+
+    // [WHEN] Its rows are built
+    buildPartTreeItem(part);
+
+    // [THEN] The standard staves are numbered, the tablature staff isn't
+    const StaffTreeItem* first = staffItem(0);
+    const StaffTreeItem* second = staffItem(1);
+    const StaffTreeItem* third = staffItem(2);
+
+    const QString standard = first->staffName();
+    const QString tablature = second->staffName();
+    EXPECT_NE(standard, tablature);
+    EXPECT_EQ(first->title(), standard + " (1)");
+    EXPECT_EQ(second->title(), tablature);
+    EXPECT_EQ(third->title(), standard + " (2)");
+}
+
+TEST_F(InstrumentsScene_PartTreeItemTests, UpdateStaffLinks_NumbersFollowMoves)
+{
+    // [GIVEN] An instrument with two staves of the same name
+    const Part* part = addPart(2);
+    const ID s1 = part->staff(1)->id();
+    buildPartTreeItem(part);
+    const QString name = staffItem(0)->staffName();
+
+    // [WHEN] The second staff is moved up
+    moveRow(1, 0);
+
+    // [THEN] It's numbered first
+    const StaffTreeItem* first = staffItem(0);
+    const StaffTreeItem* second = staffItem(1);
+
+    EXPECT_EQ(first->id(), s1);
+    EXPECT_EQ(first->title(), name + " (1)");
+    EXPECT_EQ(second->title(), name + " (2)");
+}
+
+TEST_F(InstrumentsScene_PartTreeItemTests, UpdateStaffLinks_LinkedStaves)
+{
+    // [GIVEN] An instrument with three staves, the first and last linked
+    const Part* part = addPart(3);
+    part->staff(2)->linkTo(part->staff(0));
+
+    // [WHEN] Its rows are built
+    buildPartTreeItem(part);
+
+    const StaffTreeItem* first = staffItem(0);
+    const StaffTreeItem* second = staffItem(1);
+    const StaffTreeItem* third = staffItem(2);
+
+    // [THEN] The linked staves name each other in the tooltip and for screen readers
+    const QString name = first->staffName();
+
+    EXPECT_TRUE(first->isLinked());
+    EXPECT_EQ(first->linkDescription(), QString("Linked to %1 (3)").arg(name));
+    EXPECT_EQ(first->accessibleTitle(), QString("%1 (1). Linked to %1 (3)").arg(name));
+
+    EXPECT_TRUE(third->isLinked());
+    EXPECT_EQ(third->linkDescription(), QString("Linked to %1 (1)").arg(name));
+    EXPECT_EQ(third->accessibleTitle(), QString("%1 (3). Linked to %1 (1)").arg(name));
+
+    // [THEN] The staff between them isn't linked, and is read out by its title
+    EXPECT_FALSE(second->isLinked());
+    EXPECT_TRUE(second->linkDescription().isEmpty());
+    EXPECT_EQ(second->accessibleTitle(), second->title());
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, ReplaceInstrument)

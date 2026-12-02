@@ -80,8 +80,13 @@ RowLayout {
             return margin
         }
 
-        sourceComponent: prv.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER ? systemObjectsLayerTitleComp
-                                                                                : visibilityControlsComp
+        sourceComponent: {
+            if (prv.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER) {
+                return systemObjectsLayerTitleComp
+            }
+
+            return prv.type === LayoutPanelItemType.STAFF ? staffControlsComp : visibilityControlsComp
+        }
     }
 
     FlatButton {
@@ -183,6 +188,31 @@ RowLayout {
             expandableDepth: root.depth
             onExpandButtonClicked: function(expand) {
                 root.expandToggled(expand)
+            }
+        }
+    }
+
+    Component {
+        id: staffControlsComp
+
+        LayoutPanelStaffControls {
+            id: staffControls
+
+            readonly property StaffTreeItem staffItem: root.item as StaffTreeItem
+
+            title: root.title
+            isItemVisible: prv.isItemVisible
+            isLinked: Boolean(staffControls.staffItem) && staffControls.staffItem.isLinked
+            linkDescription: staffControls.staffItem ? staffControls.staffItem.linkDescription : ""
+            depth: root.depth
+            isEnabled: root.isEnabled
+            useVisibilityButton: !prv.isEyeHidden
+
+            navigationPanel: root.navigationPanel
+            navigationRow: root.navigationRow
+
+            onVisibilityToggled: function(visible) {
+                root.visibilityToggled(visible)
             }
         }
     }

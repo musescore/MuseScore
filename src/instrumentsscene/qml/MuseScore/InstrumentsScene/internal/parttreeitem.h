@@ -74,6 +74,8 @@ public:
 
     bool isHiddenByCollapse() const override;
 
+    void updateStaffLinks();
+
     Q_INVOKABLE QString instrumentId() const;
     Q_INVOKABLE void replaceInstrument();
     Q_INVOKABLE void resetAllFormatting();
@@ -84,6 +86,7 @@ signals:
 protected:
     void listenVisibilityChanged();
     void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
+    void onChildrenChanged() override;
     void updateVisibility();
 
 private:

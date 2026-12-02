@@ -26,10 +26,14 @@
 #include "async/notifylist.h"
 
 #include "engraving/dom/engravingitem.h"
+#include "engraving/dom/linkedobjects.h"
 #include "engraving/dom/sharedpart.h"
+#include "engraving/dom/staff.h"
 
 #include "notation/inotation.h"
 #include "notation/inotationparts.h"
+
+#include "stafftreeitem.h"
 
 #include "log.h"
 
@@ -118,6 +122,11 @@ void PartTreeItem::onScoreChanged(const mu::engraving::ScoreChanges&)
     setTitle(m_part->partName().simplified());
     updateVisibility();
     setIsEnabled(!isCombinedOntoSharedStaves(m_part));
+}
+
+void PartTreeItem::onChildrenChanged()
+{
+    updateStaffLinks();
 }
 
 bool PartTreeItem::isCombinedOntoSharedStaves(const Part* part) const
@@ -289,6 +298,49 @@ bool PartTreeItem::isHiddenByCollapse() const
 {
     const PartTreeItem* header = sharedGroupHeader();
     return header && header != this && !header->isExpanded();
+}
+
+void PartTreeItem::updateStaffLinks()
+{
+    struct StaffRow {
+        StaffTreeItem* item = nullptr;
+        const LinkedObjects* links = nullptr;
+    };
+
+    std::vector<StaffRow> rows;
+    QHash<QString, int> nameCounts;
+    for (AbstractLayoutPanelTreeItem* child : childItems()) {
+        if (child->type() != LayoutPanelItemType::STAFF) {
+            continue;
+        }
+
+        const Staff* staff = notation()->parts()->staff(child->id());
+        StaffTreeItem* staffItem = static_cast<StaffTreeItem*>(child);
+        rows.push_back({ staffItem, staff ? staff->links() : nullptr });
+        ++nameCounts[staffItem->staffName()];
+    }
+
+    QHash<QString, int> nameOrdinals;
+    QHash<const LinkedObjects*, std::vector<const StaffTreeItem*> > linkGroups;
+    for (const StaffRow& row : rows) {
+        const QString& name = row.item->staffName();
+        row.item->setTitle(nameCounts[name] > 1 ? QString("%1 (%2)").arg(name).arg(++nameOrdinals[name]) : name);
+
+        if (row.links) {
+            linkGroups[row.links].push_back(row.item);
+        }
+    }
+
+    for (const StaffRow& row : rows) {
+        QStringList linkedTitles;
+        for (const StaffTreeItem* other : linkGroups.value(row.links)) {
+            if (other != row.item) {
+                linkedTitles << other->title();
+            }
+        }
+
+        row.item->setLinkedStaffTitles(linkedTitles);
+    }
 }
 
 QString PartTreeItem::instrumentId() const

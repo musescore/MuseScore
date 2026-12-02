@@ -95,7 +95,7 @@ FocusableControl {
     navigation.column: 0
 
     navigation.accessible.role: MUAccessible.ListItem
-    navigation.accessible.name: cardContent.title
+    navigation.accessible.name: root.item?.accessibleTitle ?? ""
 
     onNavigationTriggered: { root.clicked(null) }
 
