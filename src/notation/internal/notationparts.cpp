@@ -157,6 +157,10 @@ void NotationParts::setParts(const PartInstrumentList& parts, const ScoreOrder& 
 
     transaction(TranslatableString("undoableAction", "Add/remove instruments"), [&](engraving::Transaction& tx) {
         result = EditPart::setParts(tx, score(), partEntries(parts), order);
+
+        if (m_createsExcerptsOfNewParts && score()->isMaster()) {
+            EditPart::createExcerptsOfParts(tx, score()->masterScore(), result.addedParts);
+        }
     });
 
     const std::vector<Part*>& currentParts = score()->parts();
@@ -751,6 +755,11 @@ Notification NotationParts::scoreOrderChanged() const
 Notification NotationParts::sharedPartsChanged() const
 {
     return m_sharedPartsChanged;
+}
+
+void NotationParts::setCreatesExcerptsOfNewParts(bool creates)
+{
+    m_createsExcerptsOfNewParts = creates;
 }
 
 mu::engraving::Score* NotationParts::score() const

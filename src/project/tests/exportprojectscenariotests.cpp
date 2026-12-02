@@ -112,7 +112,7 @@ protected:
         m_main = makeScore("Score");
         ON_CALL(*m_projectSession, masterNotation()).WillByDefault(Return(m_masterNotation));
         ON_CALL(*m_masterNotation, notation()).WillByDefault(Return(m_main->notation));
-        ON_CALL(*m_masterNotation, potentialExcerpts()).WillByDefault(ReturnRef(m_potentialExcerpts));
+        ON_CALL(*m_masterNotation, excerpts()).WillByDefault(ReturnRef(m_uninitialisedExcerpts));
 
         // A writer for any format, which writes successfully and reports no progress, unless a test says otherwise.
         ON_CALL(*m_writers, writer(_)).WillByDefault(Return(m_writer));
@@ -223,13 +223,14 @@ protected:
     }
 
     //! A part that has never been opened, so it is not initialized yet
-    ScorePtr makePotentialPart(const QString& name, size_t pageCount = 1)
+    ScorePtr makeUninitialisedPart(const QString& name, size_t pageCount = 1)
     {
         ScorePtr part = makeScore(name, pageCount);
 
         auto excerpt = std::make_shared<NiceMock<notation::ExcerptNotationMock> >();
         ON_CALL(*excerpt, notation()).WillByDefault(Return(part->notation));
-        m_potentialExcerpts.push_back(excerpt);
+        ON_CALL(*excerpt, isInited()).WillByDefault(Return(false));
+        m_uninitialisedExcerpts.push_back(excerpt);
 
         return part;
     }
@@ -387,7 +388,7 @@ protected:
 
     std::vector<ScorePtr> m_scores;
     ScorePtr m_main;
-    notation::ExcerptNotationList m_potentialExcerpts;
+    notation::ExcerptNotationList m_uninitialisedExcerpts;
 
     std::set<io::path_t> m_existingPaths;
     std::vector<WrittenFile> m_writtenFiles;
@@ -534,7 +535,7 @@ TEST_F(ExportProjectScenarioTests, PerPage_ScoreAndParts_NumbersThePagesOfEachSe
 TEST_F(ExportProjectScenarioTests, PerPage_OnePartNotInitializedYet_NumbersItsPage)
 {
     //! [GIVEN] A part that is not initialized yet, so how many pages it has is not known in advance
-    ScorePtr violin = makePotentialPart("Violin", 1);
+    ScorePtr violin = makeUninitialisedPart("Violin", 1);
 
     //! [WHEN] Exporting it page by page...
     EXPECT_TRUE(exportScores({ violin->notation }, path("Export.png"), INotationWriter::UnitType::PER_PAGE));
@@ -1095,23 +1096,26 @@ TEST_F(ExportProjectScenarioTests, SeveralExports_TheFirstFails_TheNextOneGoesOn
 
 // ─── Parts not initialized yet ───────────────────────────────────────────────
 
-TEST_F(ExportProjectScenarioTests, PotentialParts_OnlyTheExportedOnesAreInitialized)
+TEST_F(ExportProjectScenarioTests, UninitialisedParts_OnlyTheExportedOnesAreInitialized)
 {
     //! [GIVEN] Two parts that are not initialized yet
-    ScorePtr violin = makePotentialPart("Violin");
-    ScorePtr flute = makePotentialPart("Flute");
+    ScorePtr violin = makeUninitialisedPart("Violin");
+    ScorePtr flute = makeUninitialisedPart("Flute");
 
     //! [THEN] Only the exported one is initialized, the score is not changed without need
-    EXPECT_CALL(*m_masterNotation, initExcerpts(notation::ExcerptNotationList { m_potentialExcerpts[0] })).Times(1);
+    EXPECT_CALL(*m_masterNotation, initExcerpts(notation::ExcerptNotationList { m_uninitialisedExcerpts[0] })).Times(1);
+
+    //! [THEN] ...and left uninitialised again once the export is done, so it isn't saved as a full part
+    EXPECT_CALL(*m_masterNotation, deinitExcerpts(notation::ExcerptNotationList { m_uninitialisedExcerpts[0] })).Times(1);
 
     //! [WHEN] Exporting the score with the first part...
     EXPECT_TRUE(exportScores({ m_main->notation, violin->notation }, path("Export.pdf")));
 }
 
-TEST_F(ExportProjectScenarioTests, PotentialParts_NoneExported_NoneIsInitialized)
+TEST_F(ExportProjectScenarioTests, UninitialisedParts_NoneExported_NoneIsInitialized)
 {
     //! [GIVEN] A part that is not initialized yet
-    makePotentialPart("Violin");
+    makeUninitialisedPart("Violin");
 
     //! [THEN] It is left as it is
     EXPECT_CALL(*m_masterNotation, initExcerpts(notation::ExcerptNotationList {})).Times(1);
