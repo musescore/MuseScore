@@ -201,7 +201,7 @@ private:
     void doZoomToPageWidth();
     void doZoomToWholePage();
     void doZoomToTwoPages();
-    int currentZoomIndex() const;
+    size_t currentZoomIndex() const;
     int currentZoomPercentage() const;
     muse::PointF findZoomFocusPoint() const;
     void doSetZoom(int zoomPercentage, const muse::PointF& pos);
