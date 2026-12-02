@@ -9697,12 +9697,12 @@ följda av bindestreck</translation>
     <message>
         <location filename="../../src/project/internal/projectuiactions.cpp" line="110"/>
         <source>Convert &amp;file…</source>
-        <translation type="unfinished"/>
+        <translation>Konvertera &amp;fil …</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/projectuiactions.cpp" line="111"/>
         <source>Convert file</source>
-        <translation type="unfinished"/>
+        <translation>Konvertera fil</translation>
     </message>
     <message>
         <source>Import P&amp;DF…</source>
@@ -10189,17 +10189,21 @@ Utgiven i enlighet med &lt;a href=&quot;%1&quot;&gt;GNU General Public License v
         <translation>Är du säker på att du vill avbryta?</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="104"/>
         <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on &lt;a href=&quot;%1&quot;&gt;MuseHub.com&lt;/a&gt;.</source>
         <translation>Försäkra dig om att kolla våra fria uppspelningsbibliotek MuseSounds på &lt;a href=&quot;%1&quot;&gt;MuseHub.com&lt;/a&gt; om du väljer att avbryta.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="114"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="104"/>
+        <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on MuseHub.</source>
+        <translation>Försäkra dig om att kolla våra fria uppspelningsbibliotek MuseSounds på MuseHub om du väljer att avbryta.</translation>
+    </message>
+    <message>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="112"/>
         <source>Visit MuseHub</source>
         <translation>Besök MuseHub</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="126"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="124"/>
         <source>Keep going</source>
         <translation>Fortsätt arbeta</translation>
     </message>
@@ -10403,7 +10407,7 @@ Utgiven i enlighet med &lt;a href=&quot;%1&quot;&gt;GNU General Public License v
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/appmenumodel.cpp" line="412"/>
         <source>Enharmonic spelling</source>
-        <translation>Enharmonisk stavning</translation>
+        <translation>Enharmonisk notering</translation>
     </message>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/appmenumodel.cpp" line="425"/>
@@ -10460,37 +10464,37 @@ Utgiven i enlighet med &lt;a href=&quot;%1&quot;&gt;GNU General Public License v
         <translation>Välkommen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="122"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="115"/>
         <source>Previous item</source>
         <translation>Föregående objekt</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="172"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="165"/>
         <source>Next item</source>
         <translation>Nästa objekt</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="263"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="256"/>
         <source>Don’t show welcome dialog on startup</source>
         <translation>Visa inte välkomstfönster vid start</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="50"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="49"/>
         <source>Enjoy free cloud storage</source>
         <translation>Njut av gratis molnlagring</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="52"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="51"/>
         <source>Save your scores privately on MuseScore.com to revisit past versions and invite others to view and comment – and when you’re ready, share your music with the world.</source>
         <translation>Spara dina dokument privat på MuseScore.com för att se tidigare versioner och bjuda in andra att titta och kommentera – och dela din musik med världen när du är redo.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="54"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="53"/>
         <source>View my scores online</source>
         <translation>Visa mina dokument på nätet</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="42"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="41"/>
         <source>What’s new in MuseScore Studio</source>
         <translation>Vad är nytt i MuseScore Studio</translation>
     </message>
@@ -10510,42 +10514,42 @@ Utgiven i enlighet med &lt;a href=&quot;%1&quot;&gt;GNU General Public License v
         <translation>Skaffa MuseSounds Pro</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="44"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="43"/>
         <source>Includes essential new engraving tools, major improvements to playback, video export, dive notation for guitar, and features to speed up your workflow.</source>
         <translation>Innefattar nya viktiga notskrivningsverktyg, stora förbättringar av uppspelning, videoexport, dyknotering för gitarr samt funktioner för att snabba upp noteringsarbetet.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="46"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="45"/>
         <source>Watch video</source>
         <translation>Titta på video</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="59"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="58"/>
         <source>Install our free MuseSounds libraries</source>
         <translation>Installera våra fria MuseSounds-bibliotek</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="61"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="60"/>
         <source>Explore our collection of realistic sample libraries, including solo instruments, marching percussion, and full orchestra - available for free on MuseHub.</source>
         <translation>Utforska vår samling av realistiska samplingsbibliotek, inkluderande soloinstrument, marschslagverk och full orkester - fritt tillgängliga på MuseHub.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="63"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="62"/>
         <source>Get it on MuseHub</source>
         <translation>Skaffa det på MuseHub</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="68"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="66"/>
         <source>Explore our tutorials</source>
         <translation>Utforska våra instruktioner</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="70"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="68"/>
         <source>We’ve put together a playlist of tutorials to help both beginners and experienced users get the most out of MuseScore Studio.</source>
         <translation>Vi har sammanställt en spellista med instruktioner för att hjälpa både nybörjare och erfarna användare att få ut det mesta av MuseScore Studio.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="72"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="70"/>
         <source>View tutorials</source>
         <translation>Se instruktioner</translation>
     </message>
@@ -10836,7 +10840,7 @@ Band %1 på strängar %2</translation>
         <location filename="../../src/engraving/dom/check.cpp" line="223"/>
         <source>&lt;b&gt;Element outside measure&lt;/b&gt;: %1, measure %2, staff %3. Found at: %4. Expected between 0 and %5.</source>
         <extracomment>%1 describes in which score the corruption is (either `Full score` or `&quot;[part name]&quot; part score`)</extracomment>
-        <translation type="unfinished"/>
+        <translation>&lt;b&gt;Element utanför takt&lt;/b&gt;: %1, takt %2, system %3. Hittades vid: %4. Förväntades mellan 0 och %5.</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/chordrest.cpp" line="494"/>
@@ -20726,7 +20730,7 @@ Band %1 på strängar %2</translation>
     <name>global</name>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/AboutDialog.qml" line="158"/>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="286"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="279"/>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/InstrumentsDialog.qml" line="114"/>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/SelectMeasuresCountDialog.qml" line="107"/>
         <location filename="../../src/playback/qml/MuseScore/Playback/SoundProfilesDialog.qml" line="261"/>
@@ -20754,7 +20758,7 @@ Band %1 på strängar %2</translation>
     <message>
         <location filename="../../src/framework/cloud/qml/Muse/Cloud/CloudScoresView.qml" line="248"/>
         <location filename="../../src/framework/learn/qml/Muse/Learn/internal/Playlist.qml" line="142"/>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="202"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="206"/>
         <location filename="../../src/project/internal/deletecloudscorescenario.cpp" line="73"/>
         <location filename="../../src/project/tests/deletecloudscorescenario_tests.cpp" line="248"/>
         <source>Please check your internet connection or try again later.</source>
@@ -21245,7 +21249,7 @@ Band %1 på strängar %2</translation>
         <translation>Denna inställning kan när som helst ändras i Inställningar</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="215"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="219"/>
         <location filename="../../src/palette/qml/MuseScore/Palette/PalettesPanel.qml" line="129"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/TitleListView.qml" line="129"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreGridItem.qml" line="384"/>
@@ -21553,7 +21557,7 @@ Band %1 på strängar %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/DeleteCloudScoreDialog.qml" line="121"/>
         <source>Go back</source>
-        <translation type="unfinished"/>
+        <translation>Gå tillbaka</translation>
     </message>
 </context>
 <context>
@@ -26907,7 +26911,7 @@ Därutöver mönstrar Bemästra MuseScore en stödjande gemenskap av musiker, me
     <message>
         <location filename="../../src/framework/musesampler/internal/musesampleractioncontroller.cpp" line="57"/>
         <source>MuseSampler library could not be initialized, version %1</source>
-        <translation type="unfinished"/>
+        <translation>MuseSampler-biblioteket kunde inte initialiseras, version %1</translation>
     </message>
     <message>
         <location filename="../../src/framework/musesampler/internal/musesampleractioncontroller.cpp" line="60"/>
@@ -26933,89 +26937,93 @@ Därutöver mönstrar Bemästra MuseScore en stödjande gemenskap av musiker, me
         <translation>Sök ljud</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="197"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="201"/>
         <source>Sorry, we are unable to load these sounds right now</source>
         <translation>Tyvärr kan vi inte ladda dessa ljud just nu</translation>
     </message>
     <message>
         <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="78"/>
         <source>Troubleshoot</source>
-        <translation type="unfinished"/>
+        <translation>Felsök</translation>
     </message>
     <message>
         <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="83"/>
         <source>Open MuseSounds Manager</source>
-        <translation type="unfinished"/>
+        <translation>Öppna MuseSounds-hanteraren</translation>
     </message>
     <message>
         <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="85"/>
         <source>To load MuseSounds, open MuseSounds Manager and check that you’re running the latest version. Update if needed and restart your machine.
 
 If the issue persists, follow the steps at the troubleshooting link below.</source>
-        <translation type="unfinished"/>
+        <translation>För att ladda MuseSounds, öppna MuseSounds-hanteraren och kontrollera att du kör den senaste versionen. Uppdatera vid behov och starta om din enhet.
+
+Om problemet kvarstår, följ stegen i felsökningslänken nedan.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="90"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="91"/>
         <source>Open MuseHub</source>
-        <translation type="unfinished"/>
+        <translation>Öppna MuseHub</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="92"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="93"/>
         <source>To load MuseSounds, open MuseHub and check that you’re running the latest version. Update if needed and restart your machine.
 
 If the issue persists, follow the steps at the troubleshooting link below.</source>
-        <translation type="unfinished"/>
+        <translation>För att ladda MuseSounds, öppna MuseHub och kontrollera att du kör den senaste versionen. Uppdatera vid behov och starta om din enhet.
+
+Om problemet kvarstår, följ stegen i felsäkningslänken nedan.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="103"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="104"/>
         <source>MuseSounds could not be loaded</source>
-        <translation type="unfinished"/>
+        <translation>MuseSounds kunde inte laddas</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="122"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="150"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="123"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="152"/>
         <source>Not now</source>
         <translation>Inte nu</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="126"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="154"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="127"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="156"/>
         <source>Quit &amp; launch MuseSounds Manager</source>
         <translation>Avsluta &amp; starta MuseSounds-hanteraren</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="128"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="129"/>
         <source>To apply this update, MuseScore Studio will need to close briefly and MuseSounds Manager will open. Your MuseSounds libraries won’t work until the update is complete.</source>
         <translation>För att tillämpa denna uppdatering kommer MuseScore Studio att behöva stängas en kort stund och MuseSounds-hanteraren att öppnas. Dina MuseSounds-bibliotek kommer inte att fungera innan uppdateringen är slutförd.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="132"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="161"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="134"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="163"/>
         <source>Quit &amp; launch MuseHub</source>
         <translation>Avsluta &amp; starta MuseHub</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="134"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="136"/>
         <source>To apply this update, MuseScore Studio will need to close briefly and MuseHub will open. Your MuseSounds libraries won’t work until the update is complete.</source>
         <translation>För att tillämpa denna uppdatering kommer MuseScore Studio att behöva stängas en kort stund och MuseHub kommer att öppnas. Dina MuseSounds-bibliotek kommer inte att fungera innan uppdateringen är slutförd.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="138"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="140"/>
         <source>MuseSounds needs an update</source>
         <translation>MuseSounds behöver en uppdatering</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="156"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="158"/>
         <source>To keep MuseSounds running smoothly, MuseScore Studio needs to close briefly so MuseSounds Manager can apply the update. You’ll need to restart MuseScore Studio when the update is complete.</source>
         <translation>För att MuseSounds ska fungera bra kommer MuseScore Studio att behöva stängas en kort stund så att MuseSounds-hanteraren kan tillämpa uppdateringen. Du kommer att behöva starta om MuseScore Studio när uppdateringen är slutförd.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="163"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="165"/>
         <source>To keep MuseSounds running smoothly, MuseScore Studio needs to close briefly so MuseHub can apply the update. You’ll be prompted to relaunch MuseScore Studio when it’s ready.</source>
         <translation>För att MuseSounds ska fungera bra kommer MuseScore Studio att behöva stängas en kort stund så att MuseHub kan tillämpa uppdateringen. Du kommer att uppmanas att starta om MuseScore Studio när det hela är klart.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="168"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="170"/>
         <source>An update for MuseSounds is available</source>
         <translation>En uppdatering för MuseSounds är tillgänglig</translation>
     </message>
@@ -27030,7 +27038,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
         <translation>Nej tack</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesoundsconfiguration.cpp" line="62"/>
+        <location filename="../../src/musesounds/internal/musesoundsconfiguration.cpp" line="86"/>
         <source>Show occasional MuseHub promotions</source>
         <translation>Visa tillfällig MuseHub-reklam</translation>
     </message>
@@ -33756,28 +33764,28 @@ misslyckades: %2</translation>
         <translation>Skaffa fler ljud</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="394"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="391"/>
         <source>SoundFonts</source>
         <translation>SoundFonts</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="437"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="434"/>
         <source>Bank %1, preset %2</source>
         <translation>Bank %1, förinställning %2</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="492"/>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="557"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="489"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="554"/>
         <source>Choose automatically</source>
         <translation>Välj automatiskt</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="538"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="535"/>
         <source>Preset %1</source>
         <translation>Förinställning %1</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="548"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="545"/>
         <source>Bank %1</source>
         <translation>Bank %1</translation>
     </message>
@@ -35101,7 +35109,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/ScoresPage.qml" line="412"/>
         <source>Convert…</source>
-        <translation type="unfinished"/>
+        <translation>Konvertera …</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/ScoresPage.qml" line="424"/>
@@ -35374,17 +35382,17 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="68"/>
         <source>Show in Explorer</source>
-        <translation type="unfinished"/>
+        <translation>Visa i Utforskaren</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="69"/>
         <source>Show in Finder</source>
-        <translation type="unfinished"/>
+        <translation>Visa i Finder</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="70"/>
         <source>Show in File Manager</source>
-        <translation type="unfinished"/>
+        <translation>Visa i Filhanteraren</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="80"/>
@@ -35395,17 +35403,17 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="84"/>
         <source>View online</source>
-        <translation>Visa online</translation>
+        <translation>Visa på nätet</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="94"/>
         <source>Remove from recent files list</source>
-        <translation type="unfinished"/>
+        <translation>Ta bort från listan med senaste filer</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="98"/>
         <source>Delete score</source>
-        <translation type="unfinished"/>
+        <translation>Radera partitur</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/projectconfiguration.cpp" line="142"/>
@@ -35588,28 +35596,28 @@ misslyckades: %2</translation>
         <location filename="../../src/project/qml/MuseScore/Project/DeleteCloudScoreDialog.qml" line="82"/>
         <source>Are you sure you want to delete “%1”?</source>
         <extracomment>%1 is the name of the score that is about to be deleted</extracomment>
-        <translation type="unfinished"/>
+        <translation>Är du säker på att du vill radera ”%1”?</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/DeleteCloudScoreDialog.qml" line="83"/>
         <source>Are you sure you want to delete this score?</source>
-        <translation type="unfinished"/>
+        <translation>Är du säker på att du vill radera detta partitur?</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/DeleteCloudScoreDialog.qml" line="95"/>
         <source>I understand that deleting is permanent and can’t be undone.</source>
-        <translation type="unfinished"/>
+        <translation>Jag förstår att radering är permanent och inte kan ångras.</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/DeleteCloudScoreDialog.qml" line="130"/>
         <source>Delete score</source>
-        <translation type="unfinished"/>
+        <translation>Radera partitur</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/deletecloudscorescenario.cpp" line="72"/>
         <location filename="../../src/project/tests/deletecloudscorescenario_tests.cpp" line="247"/>
         <source>Unable to delete the score</source>
-        <translation type="unfinished"/>
+        <translation>Kunde inte radera partituret</translation>
     </message>
 </context>
 <context>
@@ -35628,12 +35636,12 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/ConvertFileToScoreDialog.qml" line="62"/>
         <source>Convert PDF to score</source>
-        <translation type="unfinished"/>
+        <translation>Konvertera PDF till partitur</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/ConvertFileToScoreDialog.qml" line="64"/>
         <source>Convert images to score</source>
-        <translation type="unfinished"/>
+        <translation>Konvertera bilder till partitur</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/ConvertFileToScoreDialog.qml" line="69"/>
@@ -35664,7 +35672,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/SelectFilePage.qml" line="125"/>
         <source>Use a PDF, images, or an audio file (beta)</source>
-        <translation type="unfinished"/>
+        <translation>Använd en PDF-fil, bilder, eller en ljudfil (beta)</translation>
     </message>
     <message>
         <source>Use a PDF, images, or MP3 (beta)</source>
@@ -35780,21 +35788,21 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="191"/>
         <source>Continue converting</source>
-        <translation type="unfinished"/>
+        <translation>Fortsätt konvertering</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="198"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1464"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1511"/>
         <source>Are you sure you want to cancel this file conversion?</source>
-        <translation type="unfinished"/>
+        <translation>Är du säker på att du vill avbryta denna filkonvertering?</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="199"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1465"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1512"/>
         <source>Processing will be canceled and this score will be removed from your scores.</source>
-        <translation type="unfinished"/>
+        <translation>Behandlingen kommer att avbrytas och partituret kommer att tas bort från dina partitur.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="427"/>
@@ -35803,37 +35811,37 @@ misslyckades: %2</translation>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="784"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="861"/>
         <source>An internet connection is required for file conversion. Please check your internet connection or try again later.</source>
-        <translation type="unfinished"/>
+        <translation>En internetanslutning krävs för filkonvertering. Kontrollera din internetanslutning eller försök igen senare.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="442"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1123"/>
         <source>One or more files could not be read</source>
-        <translation type="unfinished"/>
+        <translation>En eller flera filer kunde inte läsas</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="443"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1124"/>
         <source>Make sure the files still exist and that you have permission to open them.</source>
-        <translation type="unfinished"/>
+        <translation>Se till att filerna fortfarande finns och att du har tillstånd att öppna dem.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="446"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1088"/>
         <source>This file could not be read</source>
-        <translation type="unfinished"/>
+        <translation>Denna fil kunde inte läsas</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="447"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1089"/>
         <source>Make sure the file still exists and that you have permission to open it.</source>
-        <translation type="unfinished"/>
+        <translation>Se till att filen fortfarande finns och att du har tillstånd att öppna den.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="474"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="574"/>
         <source>Make sure you’re importing a suitable PDF, image or audio file.</source>
-        <translation type="unfinished"/>
+        <translation>Se till att du importerar en passande PDF-fil, bild eller ljudfil.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="484"/>
@@ -35872,48 +35880,48 @@ misslyckades: %2</translation>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="498"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="581"/>
         <source>Per conversion, you may select either one audio file, one PDF file, or multiple image files.</source>
-        <translation type="unfinished"/>
+        <translation>För varje konvertering kan du välja antingen en ljudfil, en PDF-fil, eller ett antal bildfiler.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="528"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1220"/>
         <source>Upload limit reached</source>
-        <translation type="unfinished"/>
+        <translation>Uppladdningsgräns nådd</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="529"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1221"/>
         <source>You’ve reached the limit for file conversions. Please try again later.</source>
-        <translation type="unfinished"/>
+        <translation>Du har nått gränsen för filkonverteringar. Vänligen försök igen senare.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="592"/>
         <source>Try another file</source>
-        <translation type="unfinished"/>
+        <translation>Pröva en annan fil</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="603"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1185"/>
         <source>We weren’t able to upload ‘%1’. Check your internet connection and try again.</source>
-        <translation type="unfinished"/>
+        <translation>Vi kunde inte ladda upp ’%1’. Kontrollera din internetanslutning och försök igen.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="606"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="1184"/>
         <source>Error uploading score</source>
-        <translation type="unfinished"/>
+        <translation>Fel vid uppladdning av partitur</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="621"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="431"/>
         <source>We’re having trouble connecting to MuseScore.com.</source>
-        <translation type="unfinished"/>
+        <translation>Vi har problem med att ansluta till MuseScore.com.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="622"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="432"/>
         <source>We’ll keep trying intermittently.</source>
-        <translation type="unfinished"/>
+        <translation>Vi kommer att försöka igen med jämna mellanrum.</translation>
     </message>
     <message>
         <source>Per conversion, you may select either one MP3 file, one PDF file, or multiple image files.</source>
@@ -35962,7 +35970,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/ConvertFileProcessingDialog.qml" line="39"/>
         <source>Home &gt; Scores &gt; My online scores</source>
-        <translation type="unfinished"/>
+        <translation>Hem &gt; Dokument &gt; Mina nätdokument</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/ConvertFileProcessingDialog.qml" line="44"/>
@@ -36267,7 +36275,7 @@ misslyckades: %2</translation>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/MultipleFilesPanel.qml" line="268"/>
         <source>%1/%n file(s) max.</source>
         <extracomment>%1 is the number of files currently selected, %n is the maximum allowed, e.g. &quot;3/5 max files&quot;</extracomment>
-        <translation type="unfinished"><numerusform></numerusform><numerusform></numerusform></translation>
+        <translation><numerusform>Max %1/%n fil.</numerusform><numerusform>Max %1/%n filer.</numerusform></translation>
     </message>
     <message>
         <source>%1/%2 max files</source>
@@ -36281,53 +36289,53 @@ misslyckades: %2</translation>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/ScoreQualityFeedbackPanel.qml" line="37"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/ScoreQualityFeedbackPanel.qml" line="73"/>
         <source>Help us improve score processing with your thoughts on what went wrong</source>
-        <translation type="unfinished"/>
+        <translation>Hjälp oss att förbättra dokumentbehandlingen med dina tankar om vad som blev fel</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/ScoreQualityFeedbackPanel.qml" line="82"/>
         <source>Tell us how your score could look better</source>
-        <translation type="unfinished"/>
+        <translation>Berätta för oss hur ditt partitur kunde se bättre ut</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/ScoreQualityFeedbackPanel.qml" line="89"/>
         <source>Feedback</source>
-        <translation type="unfinished"/>
+        <translation>Synpunkter</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/ScoreQualityFeedbackPanel.qml" line="114"/>
         <source>%1/%2 characters</source>
         <extracomment>%1 is the current number of characters typed, %2 is the maximum allowed</extracomment>
-        <translation type="unfinished"/>
+        <translation>%1/%2 tecken</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/ScoreQualityFeedbackPanel.qml" line="119"/>
         <source>Submit feedback</source>
-        <translation type="unfinished"/>
+        <translation>Skicka synpunkter</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreGridItem.qml" line="70"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreListItem.qml" line="69"/>
         <source>Processing failed: %1</source>
         <extracomment>%1 is the name of the score whose conversion failed</extracomment>
-        <translation type="unfinished"/>
+        <translation>Behandling misslyckades: %1</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreListItem.qml" line="155"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreProcessingPlaceholder.qml" line="124"/>
         <source>Processing failed</source>
         <extracomment>Status label shown on a score's thumbnail when its conversion failed</extracomment>
-        <translation type="unfinished"/>
+        <translation>Behandling misslyckades</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/TermsOfUseCheckBox.qml" line="32"/>
         <source>Terms of Use</source>
-        <translation type="unfinished"/>
+        <translation>Användarvillkor</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/TermsOfUseCheckBox.qml" line="35"/>
         <source>I agree to the %1 and confirm my use doesn’t infringe anyone’s copyright or other rights.</source>
         <extracomment>%1 is the &quot;Terms of Use&quot; link</extracomment>
-        <translation type="unfinished"/>
+        <translation>Jag godkänner %1 och bekräftar att min användning inte kommer att göra intrång på någons upphovsrätt eller andra rättigheter.</translation>
     </message>
 </context>
 <context>
@@ -37937,7 +37945,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/framework/toast/qml/Muse/Toast/ToastItem.qml" line="98"/>
         <source>%1 of %2</source>
-        <translation type="unfinished"/>
+        <translation>%1 av %2</translation>
     </message>
     <message>
         <location filename="../../src/framework/toast/qml/Muse/Toast/ToastItem.qml" line="264"/>
@@ -37948,19 +37956,19 @@ misslyckades: %2</translation>
         <location filename="../../src/framework/toast/qml/Muse/Toast/ToastProgressBar.qml" line="69"/>
         <source>%n hour(s) remaining</source>
         <comment>amount of time left until the requested operation is finished</comment>
-        <translation type="unfinished"><numerusform></numerusform><numerusform></numerusform></translation>
+        <translation><numerusform>%n timme återstår</numerusform><numerusform>%n timmar återstår</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/framework/toast/qml/Muse/Toast/ToastProgressBar.qml" line="72"/>
         <source>%n minute(s) remaining</source>
         <comment>amount of time left until the requested operation is finished</comment>
-        <translation type="unfinished"><numerusform></numerusform><numerusform></numerusform></translation>
+        <translation><numerusform>%n minut återstår</numerusform><numerusform>%n minuter återstår</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/framework/toast/qml/Muse/Toast/ToastProgressBar.qml" line="75"/>
         <source>%n second(s) remaining</source>
         <comment>amount of time left until the requested operation is finished</comment>
-        <translation type="unfinished"><numerusform></numerusform><numerusform></numerusform></translation>
+        <translation><numerusform>%n sekund återstår</numerusform><numerusform>%n sekunder återstår</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/framework/toast/qml/Muse/Toast/toastlistmodel.cpp" line="43"/>
@@ -37980,12 +37988,12 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/framework/toast/qml/Muse/Toast/toastlistmodel.cpp" line="49"/>
         <source>Success</source>
-        <translation type="unfinished"/>
+        <translation>Lyckades</translation>
     </message>
     <message>
         <location filename="../../src/framework/toast/qml/Muse/Toast/toastlistmodel.cpp" line="106"/>
         <source>Press F6 to go to the notification.</source>
-        <translation type="unfinished"/>
+        <translation>Tryck F6 för att gå till aviseringen.</translation>
     </message>
 </context>
 <context>
@@ -39052,7 +39060,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="6491"/>
         <source>Change enharmonic spelling</source>
-        <translation>Ändra enharmonisk stavning</translation>
+        <translation>Ändra enharmonisk notering</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="6498"/>
