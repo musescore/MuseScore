@@ -713,7 +713,7 @@ public:
     void expandVoice(Segment* s, track_idx_t track);
     void expandVoice();
 
-    void cmdEnterRest(const TDuration& d);
+    muse::Ret cmdEnterRest(const TDuration& d);
     void enterRest(const TDuration& d, InputState* externalInputState = nullptr);
     void addInterval(int, const std::vector<Note*>&);
     void cmdCreateTuplet(ChordRest*, Tuplet*);

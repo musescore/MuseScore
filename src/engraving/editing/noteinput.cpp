@@ -893,6 +893,78 @@ static bool pendingTupletFits(const Score* score, const TDuration& duration)
 }
 
 //---------------------------------------------------------
+//   pendingTupletDuration
+//    The duration that sizes the pending tuplet
+//---------------------------------------------------------
+
+static TDuration pendingTupletDuration(const InputState& is)
+{
+    return is.pendingTuplet()->duration.value_or(is.duration());
+}
+
+//---------------------------------------------------------
+//   pendingTupletFitsHere
+//    Whether the tuplet waiting at the input position fits
+//    there
+//---------------------------------------------------------
+
+bool NoteInput::pendingTupletFitsHere(const Score* score)
+{
+    const InputState& is = score->inputState();
+    return is.pendingTupletHere() && pendingTupletFits(score, pendingTupletDuration(is));
+}
+
+//---------------------------------------------------------
+//   setPendingTuplet
+//    In By note name input, make a tuplet wait at the input
+//    position, sized by the input duration, even where it
+//    doesn't fit. Asked for again, it replaces the waiting
+//    one. Returns the error if it can't divide the duration.
+//---------------------------------------------------------
+
+muse::Ret NoteInput::setPendingTuplet(Score* score, PendingTuplet pending)
+{
+    InputState& is = score->inputState();
+    const std::optional<PendingTuplet> old = is.pendingTuplet();
+    TDuration duration = is.duration();
+    if (is.pendingTupletHere() && old->duration) {
+        const std::optional<PendingTupletShape> oldShape = pendingTupletShape(*old, *old->duration);
+        if (oldShape && oldShape->baseLen == is.duration()) {
+            duration = *old->duration;
+        }
+    }
+
+    const std::optional<PendingTupletShape> shape = pendingTupletShape(pending, duration);
+    if (!shape) {
+        return make_ret(EditError::TUPLET_RATIO_NOT_POSSIBLE);
+    }
+
+    pending.duration = duration;
+    pending.tick = is.tick();
+    pending.track = is.track();
+    pending.beyondScore = is.beyondScore();
+    is.setPendingTuplet(pending);
+
+    // the first note gets the tuplet's note value
+    is.setDuration(shape->baseLen);
+    return muse::make_ok();
+}
+
+//---------------------------------------------------------
+//   cancelPendingTuplet
+//    Cancel the waiting tuplet and restore the input duration
+//---------------------------------------------------------
+
+void NoteInput::cancelPendingTuplet(Score* score)
+{
+    InputState& is = score->inputState();
+    if (is.pendingTuplet() && is.pendingTuplet()->duration) {
+        is.setDuration(*is.pendingTuplet()->duration);
+    }
+    is.setPendingTuplet(std::nullopt);
+}
+
+//---------------------------------------------------------
 //   tupletPreview
 //    The tuplet waiting at the input position for the
 //    duration that sizes it
@@ -907,17 +979,17 @@ std::optional<TupletPreview> NoteInput::tupletPreview(const Score* score)
 
     const PendingTuplet& pending = *is.pendingTuplet();
     TupletPreview preview;
-    // its ratio as if the input duration sized it, also when that duration can't
-    preview.ratio = pendingTupletRatio(pending, is.duration());
+    // its ratio, also where the duration can't size it
+    preview.ratio = pendingTupletRatio(pending, pendingTupletDuration(is));
     preview.numberType = pending.numberType;
     return preview;
 }
 
 //---------------------------------------------------------
 //   addPendingTuplet
-//    Create the tuplet waiting at the input position, sized
-//    by the input duration, and make its note value the input
-//    duration. If it can't, set the error.
+//    Create the tuplet waiting at the input position. In By
+//    duration and Rhythm input, the input duration sizes it
+//    and becomes its note value. If it can't, set the error.
 //---------------------------------------------------------
 
 static bool addPendingTuplet(Transaction& tx, Score* score)
@@ -929,12 +1001,13 @@ static bool addPendingTuplet(Transaction& tx, Score* score)
     }
 
     const PendingTuplet pending = *is.pendingTuplet();
-    const std::optional<PendingTupletShape> shape = pendingTupletShape(pending, is.duration());
+    const TDuration duration = pendingTupletDuration(is);
+    const std::optional<PendingTupletShape> shape = pendingTupletShape(pending, duration);
     if (!shape) {
         tx.fail(EditError::TUPLET_RATIO_NOT_POSSIBLE);
         return false;
     }
-    if (!pendingTupletFits(score, is.duration())) {
+    if (!pendingTupletFits(score, duration)) {
         tx.fail(EditError::NO_SPACE_FOR_TUPLET);
         return false;
     }
@@ -970,15 +1043,18 @@ static bool addPendingTuplet(Transaction& tx, Score* score)
     is.setTrack(tuplet->track());
     is.setPendingTuplet(std::nullopt);
     is.setSegment(toChordRest(tuplet->elements().front())->segment());
-    is.setDuration(shape->baseLen);
+    if (!pending.duration) {
+        is.setDuration(shape->baseLen);
+    }
     return true;
 }
 
 //---------------------------------------------------------
 //   addPendingTupletForNote
-//    A note entered where a tuplet waits takes it up, in a
-//    drum's own voice. False if it can't; it then keeps
-//    waiting. A tuplet waiting elsewhere is dropped.
+//    A note or rest (`pitch` -1) entered where a tuplet waits
+//    takes it up, in a drum's own voice. False if it can't;
+//    it then keeps waiting. A tuplet waiting elsewhere is
+//    dropped.
 //---------------------------------------------------------
 
 bool NoteInput::addPendingTupletForNote(Transaction& tx, Score* score, int pitch)
