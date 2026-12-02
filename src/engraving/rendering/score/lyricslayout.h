@@ -61,6 +61,9 @@ public:
 
     static void computeVerticalPositions(System* system, LayoutContext& ctx);
 
+    // Whether autoplace decides the item's vertical position. A lyrics line takes its y from a lyric, so it follows that lyric's autoplace.
+    static bool effectiveAutoplace(const EngravingItem* item);
+
 private:
     static void createOrRemoveLyricsLine(Lyrics* item, LayoutContext& ctx);
 
