@@ -168,7 +168,7 @@ Item {
                     return qsTrc("layoutpanel", "There are no instruments in your score. To choose some, press <b>Add</b>.")
                 }
             }
-            visible: treeModel.isEmpty && treeModel.isAddingAvailable
+            visible: treeModel.isEmpty && treeModel.isAddingAvailable && !treeModel.hasHiddenOtherInstruments
 
             verticalAlignment: Qt.AlignTop
             wrapMode: Text.WordWrap
