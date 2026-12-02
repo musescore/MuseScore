@@ -225,6 +225,11 @@ void NotationMidiInput::doProcessEvents()
         }
     }
 
+    // e.g. a waiting tuplet that doesn't fit
+    if (isNoteInput) {
+        m_notationInteraction->checkAndShowError();
+    }
+
     if (!controllers.empty()) {
         triggerControllers(controllers);
     }

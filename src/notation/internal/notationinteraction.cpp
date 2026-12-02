@@ -5105,6 +5105,8 @@ void NotationInteraction::repeatSelection()
                     NoteInput::addPitch(tx, score(), nval, note != c->notes()[0]);
                 }
             });
+            // e.g. a waiting tuplet that doesn't fit
+            checkAndShowError();
         }
         return;
     }
