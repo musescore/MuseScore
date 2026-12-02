@@ -80,6 +80,8 @@ private:
     static SharedTrackMap computeTrackMap(StaveSharingContext& ctx);
 
     static bool isValid(const SharedTrackMap& userMap, StaveSharingContext& ctx);
+    static std::optional<SharedTrackMap> layoutMapForUserTrackMap(const SharedTrackMap& userMap, const Fraction& tick,
+                                                                  const StaveSharingContext& ctx);
 
     static bool isEmpty(track_idx_t track, StaveSharingContext& ctx);
     static bool hasMultipleVoices(track_idx_t originTrack, StaveSharingContext& ctx);

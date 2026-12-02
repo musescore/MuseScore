@@ -287,6 +287,33 @@ bool StaveSharingLayout::isValid(const SharedTrackMap& userMap, StaveSharingLayo
     return true;
 }
 
+std::optional<SharedTrackMap> StaveSharingLayout::layoutMapForUserTrackMap(const SharedTrackMap& userMap, const Fraction& tick,
+                                                                           const StaveSharingContext& ctx)
+{
+    // A user change applies until the next one or the end of the score, which can be past the end of this system.
+    // If anything in that range makes it invalid, it is invalid and nullopt is returned
+    SharedPart* sharedPart = ctx.curSharedPart;
+    Score* score = sharedPart->score();
+    const Fraction endTick = sharedPart->nextUserModifiedStaveSharingTick(tick);
+
+    Measure* firstMeasure = score->tick2measure(tick);
+    Measure* lastMeasure = endTick < score->endTick() ? score->tick2measure(endTick) : score->lastMeasure();
+    IF_ASSERT_FAILED(firstMeasure && lastMeasure) {
+        return std::nullopt;
+    }
+
+    StaveSharingContext changeCtx(firstMeasure, lastMeasure, ctx.layoutCtx);
+    changeCtx.curSharedPart = sharedPart;
+    changeCtx.sTick = tick;
+    changeCtx.eTick = endTick;
+
+    if (!isValid(userMap, changeCtx)) {
+        return std::nullopt;
+    }
+
+    return trackMapWithOtherVoices(userMap, changeCtx);
+}
+
 void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
 {
     // 1. Clear all non-user states
@@ -311,34 +338,10 @@ void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
         if (sTick.isZero()) {
             return false;
         }
-        StaveSharingState& prevState = sharedPart->staveSharingStateAtTick(sTick);
-        if (!prevState.isUserModified() || prevState.isReset()) {
-            return false;
-        }
-
-        // Get the tick for the next user state. Check the active change is valid up to this or the end of the system
-        // The active change is on a previous system
-        const Fraction nextUserTick = !states.empty() ? states.begin()->first : eTick;
-
-        ctx.eTick = nextUserTick;
-        const SharedTrackMap& userMap = prevState.userTrackMap().value();
-        const bool valid = isValid(userMap, ctx);
-        if (valid) {
-            // The cached map was made for an earlier system. Add the other voices of parts with multiple voices in this one,
-            // keeping those added for the earlier system
-            SharedTrackMap trackMap = trackMapWithOtherVoices(userMap, ctx);
-            for (const auto& [originTrack, sharedTrack] : prevState.sharedTrackMap()) {
-                const bool sameStave = muse::value(trackMap, trackZeroVoice(originTrack), muse::nidx) == trackZeroVoice(sharedTrack);
-                if (track2voice(originTrack) != 0 && sameStave) {
-                    trackMap.emplace(originTrack, sharedTrack);
-                }
-            }
-            prevState.setSharedTrackMap(trackMap);
-        }
-        ctx.eTick = eTick;
-
-        prevState.setIsUserMapValid(valid);
-        return valid;
+        // A user change on an earlier system was checked up to the next user change when that system was laid out,
+        // and its layout map covers all of that
+        const StaveSharingState& prevState = sharedPart->staveSharingStateAtTick(sTick);
+        return prevState.isUserModified() && !prevState.isReset() && prevState.isUserMapValid();
     };
 
     if (!muse::contains(states, sTick) && !precededByValidUserTrackMap()) {
@@ -355,11 +358,10 @@ void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
 
         if (state.isUserModified() && !state.isReset()) {
             // User track map - copy into the cached layout map if valid
-            const SharedTrackMap& userMap = state.userTrackMap().value();
-            const bool valid = isValid(userMap, ctx);
-            state.setIsUserMapValid(valid);
-            if (valid) {
-                state.setSharedTrackMap(trackMapWithOtherVoices(userMap, ctx));
+            const std::optional<SharedTrackMap> layoutMap = layoutMapForUserTrackMap(state.userTrackMap().value(), tick, ctx);
+            state.setIsUserMapValid(layoutMap.has_value());
+            if (layoutMap) {
+                state.setSharedTrackMap(*layoutMap);
                 sharedPart->setStaveSharingStateAtTick(state, tick);
                 continue;
             }
