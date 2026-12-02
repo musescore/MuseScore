@@ -8,11 +8,23 @@ If you have found a bug or issue, please let us know! You can find the preferred
 
 ## Development: fixing bugs or building features
 
-We see contributing to development as a process of building a working relationship between the contributor and maintainers. The best way of doing this is for contributors to start small (typically with issues tagged “[good first issue](https://github.com/musescore/MuseScore/issues?q=is%3Aopen+label%3A%22good+first+issue%22)”, “[good second issue](https://github.com/musescore/MuseScore/issues?q=is%3Aopen+label%3A%22good+second+issue%22)”, and "[community](https://github.com/musescore/MuseScore/issues?q=is%3Aopen+label%3Acommunity)") demonstrating solid project knowledge as they build up to larger tasks. Generally speaking, large PRs from newer contributors are not accepted as it is hard for maintainers to verify that the changes have been given the proper care and attention.
+### Pull request or issue?
+
+Before jumping into development, it is important to ask yourself whether you should be opening a pull request or an issue. It has never been easier for someone to change the code and open a pull request, but this is not always the preferred approach.
+
+An issue is the first port of call; if you've found a bug or wish to see a new feature added to MuseScore Studio, this is the place where the community and internal team work together to define the expected behaviour and design. With the exception of small, obvious changes, pull requests should always link to an issue that has been discussed and prioritized by the internal team (i.e., it has a priority label - [P0](https://github.com/musescore/MuseScore/issues?q=state%3Aopen+label%3A%22P0%22), [P1](https://github.com/musescore/MuseScore/issues?q=state%3Aopen+label%3A%22P1%22), [P2](https://github.com/musescore/MuseScore/issues?q=state%3Aopen+label%3A%22P2%22), etc).
+
+It is also worth remembering that MuseScore Studio can be extended through its [plugin API](https://handbook.musescore.org/customization/plugins). Instead of opening a pull request to change the application's core functionality, you may find that the functionality you're looking for could be captured by your own custom plugin.
+
+### The development process
+
+We see contributing to development as a process of building a working relationship between the contributor and maintainers. The best way of doing this is for contributors to start small (typically with issues tagged [good first issue](https://github.com/musescore/MuseScore/issues?q=is%3Aopen+label%3A%22good+first+issue%22), [good second issue](https://github.com/musescore/MuseScore/issues?q=is%3Aopen+label%3A%22good+second+issue%22), and [community](https://github.com/musescore/MuseScore/issues?q=is%3Aopen+label%3Acommunity)) demonstrating solid project knowledge as they build up to larger tasks. Generally speaking, large PRs from newer contributors are not accepted as it is hard for maintainers to verify that the changes have been given the proper care and attention.
 
 It is always recommended to comment asking whether a given issue is free before jumping in with an implementation. This gives the maintainers an opportunity to advise the contributor on implementation/design details, and avoids the possibility of multiple people working on an issue at once.
 
 If you're new to the process of fixing bugs and managing pull requests, you can check out our [suggested Git workflow](https://musescore.org/en/handbook/developers-handbook/finding-your-way-around/git-workflow) and our step-by-step guidance on [setting up a developer environment](https://github.com/musescore/MuseScore/wiki/Set-up-developer-environment). Our [Architecture Design Record](https://github.com/musescore/muse_framework/tree/main/docs/adr) provides context around some of the higher-level, "structural" aspects of the codebase.
+
+### Before opening a pull request
 
 When you're ready to open a PR, please ensure that:
 - The [Code Guidelines](https://github.com/musescore/dev-docs/blob/main/CodeGuidelines.md) have been followed
