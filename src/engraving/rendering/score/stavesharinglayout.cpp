@@ -323,6 +323,18 @@ void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
         ctx.eTick = nextUserTick;
         const SharedTrackMap& userMap = prevState.userTrackMap().value();
         const bool valid = isValid(userMap, ctx);
+        if (valid) {
+            // The cached map was made for an earlier system. Add the other voices of parts with multiple voices in this one,
+            // keeping those added for the earlier system
+            SharedTrackMap trackMap = trackMapWithOtherVoices(userMap, ctx);
+            for (const auto& [originTrack, sharedTrack] : prevState.sharedTrackMap()) {
+                const bool sameStave = muse::value(trackMap, trackZeroVoice(originTrack), muse::nidx) == trackZeroVoice(sharedTrack);
+                if (track2voice(originTrack) != 0 && sameStave) {
+                    trackMap.emplace(originTrack, sharedTrack);
+                }
+            }
+            prevState.setSharedTrackMap(trackMap);
+        }
         ctx.eTick = eTick;
 
         prevState.setIsUserMapValid(valid);
@@ -347,7 +359,7 @@ void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
             const bool valid = isValid(userMap, ctx);
             state.setIsUserMapValid(valid);
             if (valid) {
-                state.setSharedTrackMap(userMap);
+                state.setSharedTrackMap(trackMapWithOtherVoices(userMap, ctx));
                 sharedPart->setStaveSharingStateAtTick(state, tick);
                 continue;
             }
@@ -473,7 +485,8 @@ SharedTrackMap StaveSharingLayout::computeTrackMap(StaveSharingContext& ctx)
         track2voice(curSharedTrack) == 0 ? ++curSharedTrack : curSharedTrack = trackZeroVoice(curSharedTrack + VOICES);
     }
 
-    return trackMap;
+    // Origin parts with multiple voices have a stave to themselves, so their other voices go in the same voices of that stave
+    return trackMapWithOtherVoices(trackMap, ctx);
 }
 
 bool StaveSharingLayout::isEmpty(track_idx_t track, StaveSharingContext& ctx)
@@ -486,6 +499,37 @@ bool StaveSharingLayout::isEmpty(track_idx_t track, StaveSharingContext& ctx)
     }
 
     return true;
+}
+
+bool StaveSharingLayout::hasMultipleVoices(track_idx_t originTrack, StaveSharingContext& ctx)
+{
+    const staff_idx_t originStaff = track2staff(originTrack);
+    for (voice_idx_t voice = 1; voice < VOICES; ++voice) {
+        if (!isEmpty(staff2track(originStaff, voice), ctx)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+SharedTrackMap StaveSharingLayout::trackMapWithOtherVoices(const SharedTrackMap& map, StaveSharingContext& ctx)
+{
+    // Adds voices 2-4 of each multi-voice origin part, mapped to the same voices of its shared stave
+    SharedTrackMap result = map;
+    for (const auto& [originTrack, sharedTrack] : map) {
+        if (track2voice(originTrack) != 0 || !hasMultipleVoices(originTrack, ctx)) {
+            continue;
+        }
+
+        const staff_idx_t originStaff = track2staff(originTrack);
+        const staff_idx_t sharedStaff = track2staff(sharedTrack);
+        for (voice_idx_t voice = 1; voice < VOICES; ++voice) {
+            result.emplace(staff2track(originStaff, voice), staff2track(sharedStaff, voice));
+        }
+    }
+
+    return result;
 }
 
 bool StaveSharingLayout::sameInstrument(track_idx_t prevTrack, track_idx_t nextTrack, const Fraction& tick, StaveSharingContext& ctx)
@@ -507,6 +551,10 @@ bool StaveSharingLayout::sameInstrument(track_idx_t prevTrack, track_idx_t nextT
 
 bool StaveSharingLayout::isUnison(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx)
 {
+    if (hasMultipleVoices(prevTrack, ctx) || hasMultipleVoices(nextTrack, ctx)) {
+        return false;
+    }
+
     for (Segment* segment : ctx.crSegmentsInRange()) {
         if (!sameInstrument(prevTrack, nextTrack, segment->tick(), ctx)) {
             return false;
@@ -606,6 +654,11 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
                                           const TrackGroup& curTrackGroup, std::unordered_set<Note*>& localUnisonNotes,
                                           bool allowUnisonChords)
 {
+    // An instrument with multiple voices has a shared stave to itself
+    if (hasMultipleVoices(prevTrack, ctx) || hasMultipleVoices(nextTrack, ctx)) {
+        return false;
+    }
+
     std::vector<Note*> potentialUnisonNotes;
 
     for (Segment* segment : ctx.crSegmentsInRange()) {
@@ -995,6 +1048,11 @@ bool StaveSharingLayout::checkArticulationsForSameVoice(Chord* chord1, Chord* ch
 
 bool StaveSharingLayout::canGoToSameStave(track_idx_t prevTrack, track_idx_t nextTrack, bool allowVoiceCrossing, StaveSharingContext& ctx)
 {
+    // An instrument with multiple voices has a shared stave to itself
+    if (hasMultipleVoices(prevTrack, ctx) || hasMultipleVoices(nextTrack, ctx)) {
+        return false;
+    }
+
     if (!checkClefKeyTimeSigForSameVoice(prevTrack, nextTrack, ctx)) {
         return false;
     }
@@ -2085,7 +2143,7 @@ String StaveSharingLayout::formatUnisonLabel(Note* unisonNote, const SharedTrack
     tracksMappedToThisStave.reserve(originUnisonsCount);
 
     for (auto [originTrack, sharedTrack] : trackMap) {
-        if (track2staff(sharedTrack) == curStaff) {
+        if (track2staff(sharedTrack) == curStaff && track2voice(originTrack) == 0) {
             tracksMappedToThisStave.push_back(originTrack);
         }
         if (sharedTrack == curTrack) {
@@ -2202,12 +2260,27 @@ void StaveSharingLayout::manageVoicePropertyAndTrackForSharedItems(const std::ve
                                                                    const SharedTrackMap& trackMap)
 {
     for (EngravingItem* sharedItem : sharedItems) {
+        // A shared stave whose origin stave has more than 1 voice must keep voice and direction the same
+        const staff_idx_t sharedStaff = track2staff(sharedItem->track());
+        const bool staveOfPartWithMultipleVoices = std::any_of(trackMap.begin(), trackMap.end(), [sharedStaff](const auto& entry) {
+            return track2voice(entry.first) != 0 && track2staff(entry.second) == sharedStaff;
+        });
+        const EngravingItem* originItem = !sharedItem->originItems().empty() ? sharedItem->originItems().front() : nullptr;
+        if (staveOfPartWithMultipleVoices && originItem) {
+            if (sharedItem->hasVoiceAssignmentProperties()) {
+                sharedItem->setProperty(Pid::VOICE_ASSIGNMENT, originItem->getProperty(Pid::VOICE_ASSIGNMENT));
+                sharedItem->setProperty(Pid::DIRECTION, originItem->getProperty(Pid::DIRECTION));
+            }
+            sharedItem->setPlacement(originItem->placement());
+            continue;
+        }
+
         bool refersToVoice2 = track2voice(sharedItem->track()) != 0;
         bool voice2isUsed = refersToVoice2;
         if (!voice2isUsed) {
-            track_idx_t trackOfVoice2 = trackZeroVoice(sharedItem->track()) + 1;
-            for (track_idx_t originTrack = startOriginTrack; originTrack <= endOriginTrack; originTrack += VOICES) {
-                if (trackMap.contains(originTrack) && trackMap.at(originTrack) == trackOfVoice2) {
+            const track_idx_t trackOfVoice2 = staff2track(track2staff(sharedItem->track()), 1);
+            for (const auto& [originTrack, sharedTrack] : trackMap) {
+                if (originTrack >= startOriginTrack && originTrack <= endOriginTrack && sharedTrack == trackOfVoice2) {
                     voice2isUsed = true;
                     break;
                 }
