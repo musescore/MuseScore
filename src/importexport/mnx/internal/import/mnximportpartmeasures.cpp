@@ -1223,7 +1223,7 @@ static MnxDynamicMapping mnxDynamicMapping(const mnx::part::DynamicGroupBase& mn
 
 template<typename MnxItem>
 std::optional<MnxImporter::MnxAnchor> MnxImporter::resolveAnchor(const mnx::part::Measure& mnxMeasure, const mnx::Part& mnxPart,
-                                                                  const MnxItem& mnxItem)
+                                                                 const MnxItem& mnxItem)
 {
     MnxAnchor anchor;
     anchor.placement = mnxItem.placement();
