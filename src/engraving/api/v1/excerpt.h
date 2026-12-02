@@ -23,6 +23,8 @@
 #ifndef MU_ENGRAVING_APIV1_EXCERPT_H
 #define MU_ENGRAVING_APIV1_EXCERPT_H
 
+#include <algorithm>
+
 #include <QQmlEngine>
 #include <QQmlListProperty>
 
@@ -103,14 +105,21 @@ public:
     QmlExcerptsListAccess(QObject* obj, Container& container)
         : QQmlListProperty<T>(obj, &container, &count, &at) {}
 
+    //! NOTE: Only the excerpts that have a score, the uninitialised ones are not parts yet
     static qsizetype count(QQmlListProperty<T>* l)
     {
-        return static_cast<Container*>(l->data)->size();
+        const Container* c = static_cast<Container*>(l->data);
+        return std::count_if(c->cbegin(), c->cend(), [](const auto* e) { return e->inited(); });
     }
 
     static T* at(QQmlListProperty<T>* l, qsizetype i)
     {
-        return excerptWrap<T>(static_cast<Container*>(l->data)->at(i));
+        for (auto* e : *static_cast<Container*>(l->data)) {
+            if (e->inited() && i-- == 0) {
+                return excerptWrap<T>(e);
+            }
+        }
+        return nullptr;
     }
 };
 

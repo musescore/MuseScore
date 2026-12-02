@@ -236,6 +236,13 @@ protected:
     std::shared_ptr<MasterNotationMock> m_masterNotation;
     ExcerptNotationList m_excerpts;
 
+    void addExcerpt(bool inited = true)
+    {
+        auto excerpt = std::make_shared<NiceMock<ExcerptNotationMock> >();
+        ON_CALL(*excerpt, isInited()).WillByDefault(Return(inited));
+        m_excerpts.push_back(excerpt);
+    }
+
 private:
     std::vector<EngravingItem*> m_elements;
 
@@ -596,8 +603,14 @@ TEST_F(InstrumentsScene_PartTreeItemTests, NeedsRemovalConfirmation_OnlyWithPart
     // [THEN] It's removed without asking
     EXPECT_FALSE(m_partItem->needsRemovalConfirmation());
 
+    // [WHEN] There is a part that was never opened
+    addExcerpt(false);
+
+    // [THEN] It's still removed without asking, as that part has no score yet
+    EXPECT_FALSE(m_partItem->needsRemovalConfirmation());
+
     // [WHEN] There is a part score
-    m_excerpts.push_back(std::make_shared<NiceMock<ExcerptNotationMock> >());
+    addExcerpt();
 
     // [THEN] Removing it asks first, as it's also removed from the part score
     EXPECT_TRUE(m_partItem->needsRemovalConfirmation());

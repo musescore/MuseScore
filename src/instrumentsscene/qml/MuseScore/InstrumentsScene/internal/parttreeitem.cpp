@@ -28,6 +28,7 @@
 #include "engraving/dom/part.h"
 #include "engraving/dom/staff.h"
 
+#include "notation/iexcerptnotation.h"
 #include "notation/inotation.h"
 #include "notation/inotationparts.h"
 
@@ -218,8 +219,11 @@ void PartTreeItem::applyChildrenOrderToScore()
 
 bool PartTreeItem::needsRemovalConfirmation() const
 {
-    // Also removed from the part scores
-    return !masterNotation()->excerpts().empty();
+    // Also removed from the part scores. The uninitialised excerpts are not part scores yet
+    const ExcerptNotationList& excerpts = masterNotation()->excerpts();
+    return std::any_of(excerpts.cbegin(), excerpts.cend(), [](const IExcerptNotationPtr& excerpt) {
+        return excerpt->isInited();
+    });
 }
 
 void PartTreeItem::collectRemoval(INotationParts::ItemsRemoval& removal) const

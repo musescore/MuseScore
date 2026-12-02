@@ -26,6 +26,7 @@
 
 #include "engraving/compat/scoreaccess.h"
 #include "engraving/dom/drumset.h"
+#include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/fret.h"
 #include "engraving/dom/harmony.h"
@@ -44,6 +45,9 @@
 #include "engraving/api/v1/elements.h"
 #include "engraving/api/v1/instrument.h"
 #include "engraving/api/v1/apistructs.h"
+#include "engraving/api/v1/excerpt.h"
+
+#include "engraving/tests/utils/scorerw.h"
 
 using namespace mu::engraving;
 
@@ -1884,5 +1888,39 @@ TEST_F(Engraving_ApiScoreTests, fretDiagramGettersApi)
 
     delete apiFd;
     delete domFd;
+    delete domScore;
+}
+
+//---------------------------------------------------------
+//   testExcerptsListsOnlyPartScores
+//   The parts that were never opened have no score, so plugins don't see them
+//---------------------------------------------------------
+
+TEST_F(Engraving_ApiScoreTests, excerptsListsOnlyPartScores)
+{
+    // [GIVEN] An old score with one instrument, which gets an uninitialised part on reading
+    MasterScore* domScore = ScoreRW::readScore("cursor_data/empty.mscx");
+    ASSERT_TRUE(domScore);
+    ASSERT_EQ(domScore->excerpts().size(), 1);
+    Excerpt* excerpt = domScore->excerpts().front();
+    ASSERT_FALSE(excerpt->inited());
+
+    apiv1::Score apiScore(domScore);
+
+    // [THEN] The plugins see no part score
+    QQmlListProperty<apiv1::Excerpt> excerpts = apiScore.excerpts();
+    EXPECT_EQ(excerpts.count(&excerpts), 0);
+
+    // [WHEN] The part is opened
+    domScore->initExcerpt(excerpt);
+
+    // [THEN] The plugins see it, with its score
+    excerpts = apiScore.excerpts();
+    ASSERT_EQ(excerpts.count(&excerpts), 1);
+    apiv1::Excerpt* apiExcerpt = excerpts.at(&excerpts, 0);
+    ASSERT_TRUE(apiExcerpt);
+    EXPECT_EQ(apiExcerpt->title(), excerpt->name().toQString());
+    EXPECT_TRUE(apiExcerpt->partScore());
+
     delete domScore;
 }

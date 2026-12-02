@@ -265,6 +265,7 @@ public:
         std::vector<Part*> removedParts;
     };
 
+    static void createExcerptsOfParts(Transaction& tx, MasterScore* master, const std::vector<Part*>& parts);
     static SetPartsResult setParts(Transaction& tx, Score* score, const std::vector<PartEntry>& entries, const ScoreOrder& order);
     static void setScoreOrder(Transaction& tx, Score* score, const ScoreOrder& order);
 
