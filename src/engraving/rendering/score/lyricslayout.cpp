@@ -693,11 +693,18 @@ void LyricsLayout::moveVerses(int fromVerse, int toVerse, double diff, const Lyr
     auto end = lyricsVerses.upper_bound(std::max(fromVerse, toVerse));
     for (auto it = begin; it != end; ++it) {
         const LyricsVerse& lyricsVerse = it->second;
+        // Items with autoplace off stay at their verse's default position
         for (Lyrics* lyrics : lyricsVerse.lyrics()) {
-            lyrics->move(PointF(0.0, diff));
+            if (lyrics->autoplace()) {
+                lyrics->move(PointF(0.0, diff));
+            }
         }
         for (LyricsLineSegment* lyricsLineSeg : lyricsVerse.lines()) {
-            lyricsLineSeg->move(PointF(0.0, diff));
+            const Lyrics* yLyrics = lyricsLineSeg->ldata()->yLyrics;
+            const bool autoplacedVertically = yLyrics ? yLyrics->autoplace() : lyricsLineSeg->autoplace();
+            if (autoplacedVertically) {
+                lyricsLineSeg->move(PointF(0.0, diff));
+            }
         }
     }
 }
