@@ -99,11 +99,11 @@ void PreviewMeasure::paint(Painter* painter)
     const double startX = measurePos.x() + lastMeasure->width();
 
     Color lineColor = [&] {
-        const Color color = configuration()->noteInputPreviewColor();
-        if (color.isValid() && color != configuration()->selectionColor()) {
+        const Color color = notationViewConfiguration()->noteInputPreviewColor();
+        if (color.isValid() && color != notationViewConfiguration()->selectionColor()) {
             return color;
         } else {
-            return configuration()->selectionColor(m_score->inputState().voice());
+            return notationViewConfiguration()->selectionColor(m_score->inputState().voice());
         }
     }();
 

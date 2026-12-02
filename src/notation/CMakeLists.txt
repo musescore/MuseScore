@@ -73,7 +73,7 @@ target_sources(notation PRIVATE
     types/viewmode.h
     types/zoomtype.h
 
-    view/iplatformuisettings.h
+    view/inotationviewconfiguration.h
     view/viewtypes.h
 
     internal/excerptnotation.cpp

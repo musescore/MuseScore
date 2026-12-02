@@ -24,7 +24,7 @@
 #include "async/processevents.h"
 
 #include "mocks/controlledviewmock.h"
-#include "mocks/platformuisettingsmock.h"
+#include "mocks/notationviewconfigurationmock.h"
 #include "notation/types/mimedata.h"
 #include "interactive/tests/mocks/interactivemock.h"
 #include "ui/tests/mocks/uiconfigurationmock.h"
@@ -79,8 +79,8 @@ public:
         m_configuration = std::make_shared<NiceMock<NotationConfigurationMock> >();
         m_controller->configuration.set(m_configuration);
 
-        m_platformUiSettings = std::make_shared<NiceMock<PlatformUiSettingsMock> >();
-        m_controller->platformUiSettings.set(m_platformUiSettings);
+        m_notationViewConfiguration = std::make_shared<NiceMock<NotationViewConfigurationMock> >();
+        m_controller->notationViewConfiguration.set(m_notationViewConfiguration);
 
         m_playbackController = std::make_shared<NiceMock<playback::PlaybackControllerMock> >();
         m_controller->playbackController.set(m_playbackController);
@@ -106,7 +106,7 @@ public:
     NotationViewInputController* m_controller = nullptr;
     NiceMock<ControlledViewMock> m_view;
     std::shared_ptr<NotationConfigurationMock> m_configuration;
-    std::shared_ptr<PlatformUiSettingsMock> m_platformUiSettings;
+    std::shared_ptr<NotationViewConfigurationMock> m_notationViewConfiguration;
     std::shared_ptr<NotationInteractionMock> m_interaction;
     std::shared_ptr<NotationSelectionMock> m_selection;
     std::shared_ptr<NotationSelectionRangeMock> m_selectionRange;
@@ -1313,7 +1313,7 @@ TEST_F(NotationViewInputControllerTests, TripleClick_PressSoonAfterDoubleClickIn
 {
     //! [GIVEN] The text is being edited, the double click interval is long
     ON_CALL(*m_interaction, isTextEditingStarted()).WillByDefault(Return(true));
-    ON_CALL(*m_platformUiSettings, doubleClickIntervalMs()).WillByDefault(Return(60000));
+    ON_CALL(*m_notationViewConfiguration, doubleClickIntervalMs()).WillByDefault(Return(60000));
 
     {
         InSequence seq;
@@ -1332,7 +1332,7 @@ TEST_F(NotationViewInputControllerTests, TripleClick_PressAfterTheDoubleClickInt
 {
     //! [GIVEN] The text is being edited, the double click interval is over at once
     ON_CALL(*m_interaction, isTextEditingStarted()).WillByDefault(Return(true));
-    ON_CALL(*m_platformUiSettings, doubleClickIntervalMs()).WillByDefault(Return(0));
+    ON_CALL(*m_notationViewConfiguration, doubleClickIntervalMs()).WillByDefault(Return(0));
 
     //! [GIVEN] Nothing is selected, the press goes the usual way
     const std::vector<EngravingItem*> noElements;

@@ -403,15 +403,15 @@ void ContinuousPanel::paint(Painter& painter, const NotationViewContext& ctx, co
     pen.setWidthF(0.0);
     pen.setStyle(PenStyle::NoPen);
     painter.setPen(pen);
-    painter.setBrush(notationConfiguration()->foregroundColor());
+    painter.setBrush(notationViewConfiguration()->foregroundColor());
 
     RectF bg(m_rect);
     bg.setWidth(widthClef + widthKeySig + widthTimeSig + leftMarginTotal + panelRightPadding);
 
     const muse::draw::Pixmap& wallpaper = ctx.wallpaper;
 
-    if (notationConfiguration()->foregroundUseColor() || wallpaper.isNull()) {
-        painter.fillRect(bg, notationConfiguration()->foregroundColor());
+    if (notationViewConfiguration()->foregroundUseColor() || wallpaper.isNull()) {
+        painter.fillRect(bg, notationViewConfiguration()->foregroundColor());
     } else {
         painter.drawTiledPixmap(bg, wallpaper, bg.topLeft() - PointF(ctx.xOffset, ctx.yOffset));
     }

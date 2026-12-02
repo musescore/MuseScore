@@ -25,7 +25,6 @@
 #include <optional>
 #include <vector>
 
-
 #include "modularity/ioc.h"
 #include "../iclipboard.h"
 #include "async/asyncable.h"
@@ -35,6 +34,7 @@
 
 #include "../inotationinteraction.h"
 #include "../inotationconfiguration.h"
+#include "../view/inotationviewconfiguration.h"
 #include "../inotationcontextconfiguration.h"
 #include "notationscene/iselectinstrumentscenario.h"
 #include "inotationundostack.h"
@@ -64,6 +64,7 @@ class NotationInteraction : public INotationInteraction, public IInteractionForS
     public muse::async::Asyncable
 {
     muse::GlobalInject<INotationConfiguration> configuration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<IClipboard> clipboard;
     muse::GlobalInject<engraving::rendering::ISingleRenderer> engravingRenderer;
     muse::GlobalInject<engraving::rendering::IEditModeRenderer> editModeRenderer;
@@ -605,6 +606,5 @@ private:
     HitElementContext m_hitElementContext;
 
     muse::async::Channel<ShowItemRequest> m_showItemRequested;
-
 };
 }

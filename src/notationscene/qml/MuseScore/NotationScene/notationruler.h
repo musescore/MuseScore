@@ -24,13 +24,13 @@
 
 #include "modularity/ioc.h"
 
-#include "notation/inotationconfiguration.h"
+#include "notation/view/inotationviewconfiguration.h"
 #include "ui/iuiconfiguration.h"
 
 namespace mu::notation {
 class NotationRuler : public muse::Contextable
 {
-    muse::GlobalInject<INotationConfiguration> configuration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
 
 public:

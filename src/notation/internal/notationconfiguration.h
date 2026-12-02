@@ -26,7 +26,6 @@
 #include "modularity/ioc.h"
 #include "global/iglobalconfiguration.h"
 #include "io/ifilesystem.h"
-#include "ui/iuiconfiguration.h"
 #include "engraving/iengravingconfiguration.h"
 
 #include "../inotationconfiguration.h"
@@ -36,7 +35,6 @@ class NotationConfiguration : public INotationConfiguration, public muse::async:
 {
     muse::GlobalInject<muse::IGlobalConfiguration> globalConfiguration;
     muse::GlobalInject<muse::io::IFileSystem> fileSystem;
-    muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
     muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
 
 public:
@@ -44,66 +42,7 @@ public:
 
     void init();
 
-    muse::draw::Color notationColor() const override;
-    void setNotationColor(const muse::draw::Color& color) override;
-    muse::async::Notification notationColorChanged() const override;
-    void resetNotationColor() override;
-
-    muse::draw::Color backgroundColor() const override;
-    void setBackgroundColor(const muse::draw::Color& color) override;
-
-    muse::io::path_t backgroundWallpaperPath() const override;
-    void setBackgroundWallpaperPath(const muse::io::path_t& path) override;
-
-    bool backgroundUseColor() const override;
-    void setBackgroundUseColor(bool value) override;
-
-    void resetBackground() override;
-
-    muse::async::Notification backgroundChanged() const override;
-
-    muse::draw::Color foregroundColor() const override;
-    void setForegroundColor(const muse::draw::Color& color) override;
-
-    muse::io::path_t foregroundWallpaperPath() const override;
-    void setForegroundWallpaperPath(const muse::io::path_t& path) override;
-
-    bool foregroundUseColor() const override;
-    void setForegroundUseColor(bool value) override;
-
-    void resetForeground() override;
-
-    muse::async::Notification foregroundChanged() const override;
-
-    muse::io::path_t wallpapersDefaultDirPath() const override;
-
-    bool shouldInvertScore() const override;  // Whether score should be inverted now, based on theme.
-
-    bool scoreInversionEnabled() const override;
-    void setScoreInversionEnabled(bool value) override;
-    muse::async::Notification scoreInversionChanged() const override;
-
-    bool isOnlyInvertInDarkTheme() const override;
-    void setOnlyInvertInDarkTheme(bool value) override;
-    muse::async::Notification isOnlyInvertInDarkThemeChanged() const override;
-
-    muse::draw::Color borderColor() const override;
-    int borderWidth() const override;
-
-    muse::draw::Color playbackCursorColor() const override;
-    muse::draw::Color loopMarkerColor() const override;
-    int cursorOpacity() const override;
-
-    bool thinNoteInputCursor() const override;
-
     bool enableJianpu() const override;
-
-    muse::draw::Color selectionColor(engraving::voice_idx_t voiceIndex = 0) const override;
-    muse::draw::Color highlightSelectionColor(engraving::voice_idx_t voiceIndex = 0) const override;
-
-    muse::draw::Color dropRectColor() const override;
-
-    muse::draw::Color noteInputPreviewColor() const override;
 
     bool useNoteInputCursorInInputByDuration() const override;
     void setUseNoteInputCursorInInputByDuration(bool use) override;
@@ -129,9 +68,6 @@ public:
     int mouseZoomPrecision() const override;
     void setMouseZoomPrecision(int precision) override;
     muse::async::Notification mouseZoomPrecisionChanged() const override;
-
-    std::string fontFamily() const override;
-    int fontSize() const override;
 
     muse::io::path_t userStylesPath() const override;
     void setUserStylesPath(const muse::io::path_t& path) override;
@@ -250,11 +186,6 @@ public:
     muse::async::Channel<std::string> styleFileImportPathChanged() const override;
 
 private:
-    muse::async::Notification m_notationColorChanged;
-    muse::async::Notification m_backgroundChanged;
-    muse::async::Notification m_foregroundChanged;
-    muse::async::Notification m_scoreInversionChanged;
-    muse::async::Notification m_isOnlyInvertInDarkThemeChanged;
 
     muse::async::Notification m_defaultNoteInputMethodChanged;
     muse::async::Notification m_addAccidentalDotsArticulationsToNextNoteEnteredChanged;
@@ -283,7 +214,7 @@ private:
     muse::async::Notification m_playPreviewNotesWithScoreDynamicsChanged;
     muse::async::Notification m_isMetronomeEnabledChanged;
     muse::ValCh<bool> m_midiInputUseWrittenPitch;
-    muse::async::Channel<QColor> m_anchorColorChanged;
+    muse::async::Channel<muse::draw::Color> m_anchorColorChanged;
 
     muse::async::Notification m_isAutomaticallyPanEnabledChanged;
     muse::async::Notification m_isCountInEnabledChanged;

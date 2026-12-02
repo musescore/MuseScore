@@ -25,7 +25,7 @@
 #include "modularity/ioc.h"
 #include "async/asyncable.h"
 
-#include "notation/inotationconfiguration.h"
+#include "notation/view/inotationviewconfiguration.h"
 #include "draw/types/geometry.h"
 #include "midi/miditypes.h"
 
@@ -36,7 +36,7 @@ class QColor;
 namespace mu::notation {
 class PlaybackCursor : public muse::Contextable, public muse::async::Asyncable
 {
-    muse::GlobalInject<INotationConfiguration> configuration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
 
 public:
     PlaybackCursor(const muse::modularity::ContextPtr& iocCtx)

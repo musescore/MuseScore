@@ -166,7 +166,7 @@ void LoopMarker::paint(muse::draw::Painter* painter)
     const double y = m_rect.top();
     const double h = m_notation->style()->styleValue(StyleId::spatium).toDouble() * 2;
 
-    const QColor color = configuration()->loopMarkerColor().toQColor();
+    const QColor color = notationViewConfiguration()->loopMarkerColor().toQColor();
 
     switch (m_type) {
     case LoopBoundaryType::LoopIn: { // draw a right-pointing triangle

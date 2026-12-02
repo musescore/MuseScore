@@ -35,7 +35,7 @@
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/inotationcontextconfiguration.h"
-#include "notation/view/iplatformuisettings.h"
+#include "notation/view/inotationviewconfiguration.h"
 #include "notation/viewtransform.h"
 #include "notation/types/outgoingdrag.h"
 #include "notationscene/internal/wallpaperloader.h"
@@ -80,7 +80,7 @@ class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, p
     Q_PROPERTY(bool readOnly READ readonly WRITE setReadonly NOTIFY readonlyChanged)
 
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
-    muse::GlobalInject<IPlatformUiSettings> platformUiSettings;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<INotationSceneConfiguration> configuration;
     muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
     muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;

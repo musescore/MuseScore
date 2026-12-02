@@ -26,12 +26,12 @@
 
 #include "modularity/ioc.h"
 #include "project/iprojectsession.h"
-#include "notation/inotationconfiguration.h"
+#include "notation/view/inotationviewconfiguration.h"
 
 namespace mu::notation {
 class NoteInputCursor : public muse::Contextable
 {
-    muse::GlobalInject<INotationConfiguration> configuration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::ContextInject<project::IProjectSession> projectSession = { this };
 
 public:

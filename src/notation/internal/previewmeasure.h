@@ -24,9 +24,9 @@
 
 #include "draw/types/geometry.h"
 #include "draw/types/color.h"
+#include "draw/painter.h"
 #include "modularity/ioc.h"
-#include "notation/inotationconfiguration.h"
-
+#include "notation/view/inotationviewconfiguration.h"
 
 namespace mu::engraving {
 class Score;
@@ -35,7 +35,7 @@ class Score;
 namespace mu::notation {
 class PreviewMeasure
 {
-    muse::GlobalInject<INotationConfiguration> configuration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
 
 public:
     PreviewMeasure() = default;

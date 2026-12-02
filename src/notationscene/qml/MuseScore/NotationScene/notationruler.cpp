@@ -145,7 +145,7 @@ NotationRuler::LineType NotationRuler::lineType(int lineTicks, int inputTicks, s
 void NotationRuler::paintLine(Painter* painter, LineType type, const PointF& point, double spatium, voice_idx_t voiceIdx)
 {
     muse::RectF rect;
-    muse::Color color = configuration()->selectionColor(voiceIdx);
+    muse::Color color = notationViewConfiguration()->selectionColor(voiceIdx);
 
     switch (type) {
     case LineType::CurrentPosition:

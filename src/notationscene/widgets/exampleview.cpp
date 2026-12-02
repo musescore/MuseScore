@@ -50,10 +50,10 @@ ExampleView::ExampleView(QWidget* parent)
     m_backgroundPixmap = nullptr;
     m_backgroundColor  = Qt::white;
 
-    if (notationConfiguration()->foregroundUseColor()) {
-        m_backgroundColor = notationConfiguration()->foregroundColor().toQColor();
+    if (notationViewConfiguration()->foregroundUseColor()) {
+        m_backgroundColor = notationViewConfiguration()->foregroundColor().toQColor();
     } else {
-        QString wallpaperPath = notationConfiguration()->foregroundWallpaperPath().toQString();
+        QString wallpaperPath = notationViewConfiguration()->foregroundWallpaperPath().toQString();
 
         m_backgroundPixmap = new QPixmap(wallpaperPath);
         if (m_backgroundPixmap == 0 || m_backgroundPixmap->isNull()) {
@@ -132,7 +132,7 @@ void ExampleView::drawBackground(Painter* p, const RectF& r) const
 void ExampleView::drawElements(Painter& painter, const std::vector<EngravingItem*>& el)
 {
     engraving::rendering::PaintOptions opt;
-    opt.invertColors = notationConfiguration()->shouldInvertScore();
+    opt.invertColors = notationViewConfiguration()->shouldInvertScore();
 
     for (EngravingItem* e : el) {
         e->itemDiscovered = 0;

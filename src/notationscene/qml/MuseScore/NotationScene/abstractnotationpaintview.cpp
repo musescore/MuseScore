@@ -142,7 +142,7 @@ void AbstractNotationPaintView::load()
 
     m_playbackCursor = std::make_unique<PlaybackCursor>(iocContext());
     m_playbackCursor->setVisible(false);
-    m_noteInputCursor = std::make_unique<NoteInputCursor>(iocContext(), notationConfiguration()->thinNoteInputCursor());
+    m_noteInputCursor = std::make_unique<NoteInputCursor>(iocContext(), notationViewConfiguration()->thinNoteInputCursor());
     m_ruler = std::make_unique<NotationRuler>(iocContext());
     m_pendingTupletMarker = std::make_unique<PendingTupletMarker>(iocContext());
 
@@ -197,10 +197,10 @@ void AbstractNotationPaintView::load()
 
 void AbstractNotationPaintView::initBackground()
 {
-    emit backgroundColorChanged(notationConfiguration()->backgroundColor().toQColor());
+    emit backgroundColorChanged(notationViewConfiguration()->backgroundColor().toQColor());
 
-    notationConfiguration()->backgroundChanged().onNotify(this, [this]() {
-        emit backgroundColorChanged(notationConfiguration()->backgroundColor().toQColor());
+    notationViewConfiguration()->backgroundChanged().onNotify(this, [this]() {
+        emit backgroundColorChanged(notationViewConfiguration()->backgroundColor().toQColor());
         scheduleRedraw();
     }, async::Asyncable::Mode::SetReplace);
 }
@@ -479,7 +479,7 @@ void AbstractNotationPaintView::updateTextCursorBlinking()
 
     // The ticker is driven by the ticks of about 16 ms
     constexpr int tickMs = 16;
-    const int halfPeriodMs = platformUiSettings()->cursorFlashTimeMs() / 2;
+    const int halfPeriodMs = notationViewConfiguration()->cursorFlashTimeMs() / 2;
     if (halfPeriodMs <= 0) {
         return; // the blinking is disabled
     }
@@ -911,7 +911,7 @@ void AbstractNotationPaintView::paint(QPainter* qp)
     viewOpt.frameRect = toLogical(rect);
     viewOpt.isPrinting = isPrinting;
     viewOpt.isAutomation = isAutomation;
-    viewOpt.pageWallpaper = m_foregroundWallpaperLoader.pixmap(notationConfiguration()->foregroundWallpaperPath());
+    viewOpt.pageWallpaper = m_foregroundWallpaperLoader.pixmap(notationViewConfiguration()->foregroundWallpaperPath());
     notation()->painting()->paintView(painter, viewOpt);
 
     const INotationNoteInputPtr noteInput = notationNoteInput();
@@ -934,10 +934,10 @@ void AbstractNotationPaintView::paint(QPainter* qp)
         nvCtx.yOffset = m_transform.matrix().dy();
         nvCtx.scaling = currentScaling();
         nvCtx.fromLogical = [this](const PointF& pos) -> PointF { return fromLogical(pos); };
-        nvCtx.wallpaper = m_foregroundWallpaperLoader.pixmap(notationConfiguration()->foregroundWallpaperPath());
+        nvCtx.wallpaper = m_foregroundWallpaperLoader.pixmap(notationViewConfiguration()->foregroundWallpaperPath());
 
         engraving::rendering::PaintOptions opt;
-        opt.invertColors = notationConfiguration()->shouldInvertScore();
+        opt.invertColors = notationViewConfiguration()->shouldInvertScore();
         m_continuousPanel->paint(*painter, nvCtx, opt);
     }
 }
@@ -952,11 +952,11 @@ void AbstractNotationPaintView::onNotationSetup()
         onCurrentNotationChanged();
     });
 
-    notationConfiguration()->foregroundChanged().onNotify(this, [this]() {
+    notationViewConfiguration()->foregroundChanged().onNotify(this, [this]() {
         scheduleRedraw();
     });
 
-    notationConfiguration()->notationColorChanged().onNotify(this, [this]() {
+    notationViewConfiguration()->notationColorChanged().onNotify(this, [this]() {
         scheduleRedraw();
     });
 
@@ -989,10 +989,10 @@ void AbstractNotationPaintView::paintBackground(const RectF& rect, muse::draw::P
 {
     TRACEFUNC;
 
-    const muse::draw::Pixmap wallpaper = m_backgroundWallpaperLoader.pixmap(notationConfiguration()->backgroundWallpaperPath());
+    const muse::draw::Pixmap wallpaper = m_backgroundWallpaperLoader.pixmap(notationViewConfiguration()->backgroundWallpaperPath());
 
-    if (notationConfiguration()->backgroundUseColor() || wallpaper.isNull()) {
-        painter->fillRect(rect, notationConfiguration()->backgroundColor().toQColor());
+    if (notationViewConfiguration()->backgroundUseColor() || wallpaper.isNull()) {
+        painter->fillRect(rect, notationViewConfiguration()->backgroundColor().toQColor());
     } else {
         painter->drawTiledPixmap(rect, wallpaper, rect.topLeft() - PointF(m_transform.matrix().m31(), m_transform.matrix().m32()));
     }
@@ -1802,7 +1802,7 @@ void AbstractNotationPaintView::setPlaybackCursorItem(QQuickItem* cursor)
     if (m_playbackCursorItem) {
         m_playbackCursorItem->setVisible(playbackState()->isPlaying());
         m_playbackCursorItem->setEnabled(false); // ignore mouse & keyboard events
-        m_playbackCursorItem->setProperty("color", notationConfiguration()->playbackCursorColor().toQColor());
+        m_playbackCursorItem->setProperty("color", notationViewConfiguration()->playbackCursorColor().toQColor());
 
         connect(m_playbackCursorItem, &QObject::destroyed, this, [this]() {
             m_playbackCursorItem = nullptr;

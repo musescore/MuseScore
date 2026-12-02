@@ -1535,7 +1535,7 @@ std::optional<RectF> NotationViewInputController::textCursorRect() const
 bool NotationViewInputController::isTripleClickPending() const
 {
     const auto elapsed = std::chrono::steady_clock::now() - m_lastDoubleClickTime;
-    return elapsed < std::chrono::milliseconds(platformUiSettings()->doubleClickIntervalMs());
+    return elapsed < std::chrono::milliseconds(notationViewConfiguration()->doubleClickIntervalMs());
 }
 
 void NotationViewInputController::dragEnterEvent(DragDropEvent& event)

@@ -23,6 +23,8 @@ muse_create_module(notationscene STUB)
 target_sources(notationscene PRIVATE
     notationscenestubmodule.cpp
     notationscenestubmodule.h
+    notationviewconfigurationstub.cpp
+    notationviewconfigurationstub.h
 )
 
 add_subdirectory(qml/MuseScore/NotationScene)

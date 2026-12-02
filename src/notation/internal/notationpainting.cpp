@@ -149,8 +149,8 @@ void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const 
         return;
     }
 
-    if (configuration()->foregroundUseColor()) {
-        painter->fillRect(pageRect, configuration()->foregroundColor());
+    if (notationViewConfiguration()->foregroundUseColor()) {
+        painter->fillRect(pageRect, notationViewConfiguration()->foregroundColor());
     } else {
         if (!pageWallpaper.isNull()) {
             painter->drawTiledPixmap(pageRect, pageWallpaper);
@@ -167,7 +167,7 @@ void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const 
 
     const double strokeWidth = 0.07 * DPMM;
     painter->setBrush(BrushStyle::NoBrush);
-    painter->setPen(Pen(configuration()->borderColor(), strokeWidth));
+    painter->setPen(Pen(notationViewConfiguration()->borderColor(), strokeWidth));
     painter->drawRect(pageRect);
 
     if (!score()->showPageborders()) {
@@ -193,7 +193,7 @@ void NotationPainting::paintView(Painter* painter, const ViewOptions& viewOpt)
     opt.frameRect = viewOpt.frameRect;
     opt.deviceDpi = uiConfiguration()->logicalDpi();
     opt.isPrinting = viewOpt.isPrinting;
-    opt.invertColors = configuration()->shouldInvertScore();
+    opt.invertColors = notationViewConfiguration()->shouldInvertScore();
 
     if (viewOpt.isAutomation) {
         opt.overrideItemColor = [](const EngravingItem* item, Color defaultColor) {

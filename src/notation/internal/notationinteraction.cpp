@@ -546,11 +546,11 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
     shadowNote.setVoice(voice);
     shadowNote.setLineIndex(line);
 
-    const Color color = configuration()->noteInputPreviewColor();
-    if (color.isValid() && color != configuration()->selectionColor()) {
+    const Color color = notationViewConfiguration()->noteInputPreviewColor();
+    if (color.isValid() && color != notationViewConfiguration()->selectionColor()) {
         shadowNote.setColor(color);
     } else {
-        shadowNote.setColor(configuration()->highlightSelectionColor(voice));
+        shadowNote.setColor(notationViewConfiguration()->highlightSelectionColor(voice));
     }
 
     mu::engraving::SymId symNotehead;
@@ -1294,7 +1294,7 @@ std::optional<OutgoingDrag> NotationInteraction::outgoingDragElement(const Engra
     drag.previewRect = element->ldata()->bbox().adjusted(-4.0, -4.0, 4.0, 4.0);
     drag.paintPreview = [this, element](Painter* painter) {
         mu::engraving::rendering::PaintOptions opt;
-        opt.invertColors = configuration()->shouldInvertScore();
+        opt.invertColors = notationViewConfiguration()->shouldInvertScore();
         engravingRenderer()->drawItem(element, painter, opt);
     };
 
@@ -3553,7 +3553,7 @@ void NotationInteraction::drawSelectionRange(muse::draw::Painter* painter)
 
     painter->setBrush(BrushStyle::NoBrush);
 
-    Color selectionColor = configuration()->selectionColor();
+    Color selectionColor = notationViewConfiguration()->selectionColor();
     double penWidth = 3.0 / currentScaling(painter);
     double minPenWidth = 0.20 * m_selection->range()->measureBaseRange().startMeasureBase->spatium();
     penWidth = std::max(penWidth, minPenWidth);
@@ -3635,7 +3635,7 @@ void NotationInteraction::drawDrop(muse::draw::Painter* painter)
 
         for (const RectF& rect : edd.dropRects) {
             if (rect.isValid()) {
-                painter->fillRect(rect, configuration()->dropRectColor());
+                painter->fillRect(rect, notationViewConfiguration()->dropRectColor());
             }
         }
     }
@@ -3643,7 +3643,7 @@ void NotationInteraction::drawDrop(muse::draw::Painter* painter)
     if (m_dropData.rangeDropData.has_value()) {
         const RangeDropData& rdd = m_dropData.rangeDropData.value();
 
-        Color selectionColor = configuration()->selectionColor();
+        Color selectionColor = notationViewConfiguration()->selectionColor();
         double penWidth = 3.0 / currentScaling(painter);
         double minPenWidth = 0.20 * score()->style().spatium();
         penWidth = std::max(penWidth, minPenWidth);
