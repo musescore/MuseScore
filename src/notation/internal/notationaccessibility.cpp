@@ -24,7 +24,9 @@
 
 #include "translation.h"
 
+#ifndef ENGRAVING_NO_ACCESSIBILITY
 #include "engraving/accessibility/accessibleroot.h"
+#endif
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/part.h"
@@ -32,6 +34,7 @@
 #include "engraving/dom/staff.h"
 
 #include "igetscore.h"
+#include "inotationnoteinput.h" // IWYU pragma: keep
 #include "inotationinteraction.h" // IWYU pragma: keep
 #include "inotationnoteinput.h" // IWYU pragma: keep
 #include "notation.h"
@@ -39,7 +42,9 @@
 using namespace mu::notation;
 using namespace muse::async;
 using namespace mu::engraving;
+#ifndef ENGRAVING_NO_ACCESSIBILITY
 using namespace muse::accessibility;
+#endif
 
 NotationAccessibility::NotationAccessibility(const Notation* notation)
     : m_getScore(notation), m_notation(notation)
@@ -120,22 +125,22 @@ void NotationAccessibility::updateAccessibilityInfo()
         return;
     }
 
-    QString newAccessibilityInfo;
+    String newAccessibilityInfo;
 
     if (selection()->isSingle()) {
         newAccessibilityInfo = singleElementAccessibilityInfo();
     } else if (selection()->isRange()) {
         newAccessibilityInfo = rangeAccessibilityInfo();
     } else if (selection()->isList()) {
-        newAccessibilityInfo = muse::qtrc("notation", "List selection");
+        newAccessibilityInfo = muse::mtrc("notation", "List selection");
     }
 
     // first, so that it stays visible in a narrow status bar
     const INotationInteractionPtr interaction = m_notation->interaction();
     const INotationNoteInputPtr noteInput = interaction ? interaction->noteInput() : nullptr;
-    const QString pendingTuplet = noteInput ? noteInput->pendingTupletInfo().toQString() : QString();
+    const String pendingTuplet = noteInput ? noteInput->pendingTupletInfo() : String();
     if (!pendingTuplet.isEmpty()) {
-        newAccessibilityInfo = newAccessibilityInfo.isEmpty() ? pendingTuplet : pendingTuplet + "; " + newAccessibilityInfo;
+        newAccessibilityInfo = newAccessibilityInfo.isEmpty() ? pendingTuplet : pendingTuplet + u"; " + newAccessibilityInfo;
     }
 
     // Simplify whitespace and remove newlines
@@ -144,7 +149,7 @@ void NotationAccessibility::updateAccessibilityInfo()
     setAccessibilityInfo(newAccessibilityInfo);
 }
 
-void NotationAccessibility::setAccessibilityInfo(const QString& info)
+void NotationAccessibility::setAccessibilityInfo(const String& info)
 {
     std::string infoStd = info.toStdString();
 
@@ -155,7 +160,7 @@ void NotationAccessibility::setAccessibilityInfo(const QString& info)
     m_accessibilityInfo.set(infoStd);
 }
 
-QString NotationAccessibility::rangeAccessibilityInfo() const
+String NotationAccessibility::rangeAccessibilityInfo() const
 {
     const mu::engraving::Segment* endSegment = selection()->endSegment();
 
@@ -167,50 +172,49 @@ QString NotationAccessibility::rangeAccessibilityInfo() const
 
     EngravingItem::BarBeat startBarbeat = selection()->startSegment()->barbeat();
 
-    QString start = muse::qtrc("engraving", "Start measure: %1").arg(String::number(startBarbeat.bar));
+    String start = muse::mtrc("engraving", "Start measure: %1").arg(String::number(startBarbeat.bar));
     if (startBarbeat.displayedBar != startBarbeat.bar) {
-        start += "; " + muse::qtrc("engraving", "Start displayed measure: %1").arg(startBarbeat.displayedBar);
+        start += u"; " + muse::mtrc("engraving", "Start displayed measure: %1").arg(startBarbeat.displayedBar);
     }
-    start += "; " + muse::qtrc("engraving", "Start beat: %1").arg(startBarbeat.beat);
+    start += u"; " + muse::mtrc("engraving", "Start beat: %1").arg(startBarbeat.beat);
 
     EngravingItem::BarBeat endBarbeat = endSegment->barbeat();
-    QString end = muse::qtrc("engraving", "End measure: %1").arg(String::number(endBarbeat.bar));
+    String end = muse::mtrc("engraving", "End measure: %1").arg(String::number(endBarbeat.bar));
     if (endBarbeat.displayedBar != endBarbeat.bar) {
-        end += "; " + muse::qtrc("engraving", "End displayed measure: %1").arg(endBarbeat.displayedBar);
+        end += u"; " + muse::mtrc("engraving", "End displayed measure: %1").arg(endBarbeat.displayedBar);
     }
-    end += "; " + muse::qtrc("engraving", "End beat: %1").arg(endBarbeat.beat);
+    end += u"; " + muse::mtrc("engraving", "End beat: %1").arg(endBarbeat.beat);
 
-    return muse::qtrc("notation", "Range selection; %1; %2")
-           .arg(start)
-           .arg(end);
+    return muse::mtrc("notation", "Range selection; %1; %2")
+           .arg(start, end);
 }
 
-QString NotationAccessibility::singleElementAccessibilityInfo() const
+String NotationAccessibility::singleElementAccessibilityInfo() const
 {
     const EngravingItem* element = selection()->element();
     if (!element) {
-        return QString();
+        return String();
     }
 
-    QString accessibilityInfo = element->accessibleInfo();
-    QString barsAndBeats = element->formatBarsAndBeats();
+    String accessibilityInfo = element->accessibleInfo();
+    String barsAndBeats = element->formatBarsAndBeats();
 
     if (!barsAndBeats.isEmpty()) {
-        accessibilityInfo += "; " + barsAndBeats;
+        accessibilityInfo += u"; " + barsAndBeats;
     }
 
     if (element->hasStaff()) {
-        QString staff = muse::qtrc("notation", "Staff %1").arg(QString::number(element->staffIdx() + 1));
+        String staff = muse::mtrc("notation", "Staff %1").arg(element->staffIdx() + 1);
 
-        QString staffName = element->originPart()->longName(element->tick());
+        String staffName = element->originPart()->longName(element->tick());
         if (staffName.isEmpty()) {
             staffName = element->originPart()->partName();
         }
 
         if (staffName.isEmpty()) {
-            accessibilityInfo = QString("%1; %2").arg(accessibilityInfo).arg(staff);
+            accessibilityInfo = String(u"%1; %2").arg(accessibilityInfo, staff);
         } else {
-            accessibilityInfo = QString("%1; %2 (%3)").arg(accessibilityInfo).arg(staff).arg(staffName);
+            accessibilityInfo = String(u"%1; %2 (%3)").arg(accessibilityInfo, staff, staffName);
         }
     }
 

@@ -30,7 +30,9 @@
 #include "inotationinteraction.h"
 #include "inotationundostack.h"
 
+#ifndef ENGRAVING_NO_ACCESSIBILITY
 #include "framework/accessibility/iaccessibilitycontroller.h"
+#endif
 #include "draw/types/geometry.h"
 
 namespace mu::engraving {
@@ -42,7 +44,9 @@ namespace mu::notation {
 class NotationNoteInput : public INotationNoteInput, public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<INotationConfiguration> configuration;
+#ifndef ENGRAVING_NO_ACCESSIBILITY
     muse::ContextInject<muse::accessibility::IAccessibilityController> accessibilityController = { this };
+#endif
 
 public:
     NotationNoteInput(const IGetScore* getScore, INotationInteraction* interaction, INotationUndoStackPtr undoStack,
@@ -118,6 +122,7 @@ private:
     bool shouldSetupInputNote() const;
 
     void cancelPendingTupletIfMoved();
+    void announce(const muse::String& announcement);
     void announcePendingTupletChange();
     void setupInputNote();
 

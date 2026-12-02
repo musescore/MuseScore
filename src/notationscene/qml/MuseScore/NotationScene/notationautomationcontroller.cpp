@@ -378,11 +378,11 @@ void NotationAutomationController::init()
         onCurrentNotationChanged();
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
-    notationConfiguration()->scoreInversionChanged().onNotify(this, [this]() {
+    notationViewConfiguration()->scoreInversionChanged().onNotify(this, [this]() {
         updatePolylinesColors();
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
-    notationConfiguration()->isOnlyInvertInDarkThemeChanged().onNotify(this, [this]() {
+    notationViewConfiguration()->isOnlyInvertInDarkThemeChanged().onNotify(this, [this]() {
         updatePolylinesColors();
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
@@ -775,7 +775,7 @@ void NotationAutomationController::applyPolylineColors(PolylinePlot* polyline, c
     const QColor lineColor = inversionRelativeColor(muse::ui::FONT_PRIMARY_COLOR);
     polyline->setLineColor(lineColor);
 
-    const QColor foregroundColor = notationConfiguration()->foregroundColor().toQColor();
+    const QColor foregroundColor = notationViewConfiguration()->foregroundColor().toQColor();
 
     PolylinePointStyle* standard = polyline->standardPointStyle();
     standard->setCenterColor(foregroundColor);
@@ -894,7 +894,7 @@ QColor NotationAutomationController::inversionRelativeColor(const muse::ui::Them
     const muse::ui::ThemeCode lightTheme = isHighContrast ? muse::ui::HIGH_CONTRAST_WHITE_THEME_CODE : muse::ui::LIGHT_THEME_CODE;
     const muse::ui::ThemeCode darkTheme = isHighContrast ? muse::ui::HIGH_CONTRAST_BLACK_THEME_CODE : muse::ui::DARK_THEME_CODE;
 
-    const bool inverted = notationConfiguration()->shouldInvertScore();
+    const bool inverted = notationViewConfiguration()->shouldInvertScore();
 
     const muse::ui::ThemeList& themes = uiConfiguration()->themes();
     for (const muse::ui::ThemeInfo& theme : themes) {

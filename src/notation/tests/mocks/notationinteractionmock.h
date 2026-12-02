@@ -117,6 +117,9 @@ public:
     MOCK_METHOD(const TextBase*, editedText, (), (const, override));
     MOCK_METHOD(muse::async::Notification, textEditingStarted, (), (const, override));
     MOCK_METHOD(muse::async::Notification, textEditingChanged, (), (const, override));
+    MOCK_METHOD(bool, isTextCursorBlinking, (), (const, override));
+    MOCK_METHOD(void, blinkTextCursor, (), (override));
+    MOCK_METHOD(muse::async::Notification, textCursorBlinkingChanged, (), (const, override));
     MOCK_METHOD(muse::async::Channel<TextBase*>, textEditingEnded, (), (const, override));
 
     MOCK_METHOD(muse::async::Channel<ScoreConfigType>, scoreConfigChanged, (), (const, override));

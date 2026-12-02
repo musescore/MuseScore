@@ -27,6 +27,7 @@
 
 namespace mu::notation {
 class NotationSceneConfiguration;
+class NotationViewConfiguration;
 class MidiInputOutputController;
 class NotationSceneModule : public muse::modularity::IModuleSetup
 {
@@ -40,6 +41,7 @@ public:
 
 private:
     std::shared_ptr<NotationSceneConfiguration> m_configuration;
+    std::shared_ptr<NotationViewConfiguration> m_viewConfiguration;
 };
 
 class NotationSceneContext : public muse::modularity::IContextSetup

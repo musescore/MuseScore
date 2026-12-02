@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include <QTime>
+#include <vector>
 
 #include "global/containers.h"
 
@@ -72,9 +72,9 @@ static inline MixerSectionType str_conv(const std::string& str, MixerSectionType
     return muse::key(MIXER_SECTION_TYPE_STR, str, def);
 }
 
-inline QList<MixerSectionType> allMixerSectionTypes()
+inline std::vector<MixerSectionType> allMixerSectionTypes()
 {
-    static const QList<MixerSectionType> sections {
+    static const std::vector<MixerSectionType> sections {
         MixerSectionType::Labels,
         MixerSectionType::Sound,
         MixerSectionType::AudioFX,
@@ -86,18 +86,6 @@ inline QList<MixerSectionType> allMixerSectionTypes()
     };
 
     return sections;
-}
-
-static const QTime ZERO_TIME(0, 0, 0, 0);
-
-inline QTime timeFromSeconds(muse::audio::secs_t seconds)
-{
-    return ZERO_TIME.addMSecs(muse::secs_to_msecs(seconds));
-}
-
-inline muse::audio::secs_t timeToSeconds(const QTime& time)
-{
-    return muse::msecs_to_secs(ZERO_TIME.msecsTo(time));
 }
 
 enum class SoundProfileType {

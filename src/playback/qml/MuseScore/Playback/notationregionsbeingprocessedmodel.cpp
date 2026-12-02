@@ -176,12 +176,12 @@ bool NotationRegionsBeingProcessedModel::isEmpty() const
 
 QColor NotationRegionsBeingProcessedModel::progressBackgroundColor() const
 {
-    return notationConfiguration()->selectionColor(VOICES).toQColor(); // "all voices" color
+    return notationViewConfiguration()->selectionColor(VOICES).toQColor(); // "all voices" color
 }
 
 QColor NotationRegionsBeingProcessedModel::progressTextColor() const
 {
-    return notationConfiguration()->notationColor().toQColor();
+    return notationViewConfiguration()->notationColor().toQColor();
 }
 
 void NotationRegionsBeingProcessedModel::setNotationViewMatrix(const QVariant& matrix)

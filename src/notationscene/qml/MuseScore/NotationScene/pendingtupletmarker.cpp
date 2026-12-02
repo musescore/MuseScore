@@ -96,9 +96,9 @@ void PendingTupletMarker::paint(Painter* painter, const NoteInputState& state)
                            : staffBottom + DISTANCE_FROM_STAFF * spatium;
 
     // the colour of the input preview notes
-    Color color = configuration()->noteInputPreviewColor();
-    if (!color.isValid() || color == configuration()->selectionColor()) {
-        color = configuration()->highlightSelectionColor(state.voice());
+    Color color = notationViewConfiguration()->noteInputPreviewColor();
+    if (!color.isValid() || color == notationViewConfiguration()->selectionColor()) {
+        color = notationViewConfiguration()->highlightSelectionColor(state.voice());
     }
     painter->setPen(color);
 

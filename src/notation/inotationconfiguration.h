@@ -45,66 +45,7 @@ class INotationConfiguration : MODULE_GLOBAL_INTERFACE
 public:
     virtual ~INotationConfiguration() = default;
 
-    virtual muse::draw::Color notationColor() const = 0;
-    virtual void setNotationColor(const muse::draw::Color& color) = 0;
-    virtual muse::async::Notification notationColorChanged() const = 0;
-    virtual void resetNotationColor() = 0;
-
-    virtual muse::draw::Color backgroundColor() const = 0;
-    virtual void setBackgroundColor(const muse::draw::Color& color) = 0;
-
-    virtual muse::io::path_t backgroundWallpaperPath() const = 0;
-    virtual void setBackgroundWallpaperPath(const muse::io::path_t& path) = 0;
-
-    virtual bool backgroundUseColor() const = 0;
-    virtual void setBackgroundUseColor(bool value) = 0;
-
-    virtual void resetBackground() = 0;
-
-    virtual muse::async::Notification backgroundChanged() const = 0;
-
-    virtual muse::draw::Color foregroundColor() const = 0;
-    virtual void setForegroundColor(const muse::draw::Color& color) = 0;
-
-    virtual muse::io::path_t foregroundWallpaperPath() const = 0;
-    virtual void setForegroundWallpaperPath(const muse::io::path_t& path) = 0;
-
-    virtual bool foregroundUseColor() const = 0;
-    virtual void setForegroundUseColor(bool value) = 0;
-
-    virtual void resetForeground() = 0;
-
-    virtual muse::async::Notification foregroundChanged() const = 0;
-
-    virtual muse::io::path_t wallpapersDefaultDirPath() const = 0;
-
-    virtual bool shouldInvertScore() const = 0;  // Whether score should be inverted now, based on theme.
-
-    virtual bool scoreInversionEnabled() const = 0;
-    virtual void setScoreInversionEnabled(bool value) = 0;
-    virtual muse::async::Notification scoreInversionChanged() const = 0;
-
-    virtual bool isOnlyInvertInDarkTheme() const = 0;
-    virtual void setOnlyInvertInDarkTheme(bool value) = 0;
-    virtual muse::async::Notification isOnlyInvertInDarkThemeChanged() const = 0;
-
-    virtual muse::draw::Color borderColor() const = 0;
-    virtual int borderWidth() const = 0;
-
-    virtual muse::draw::Color playbackCursorColor() const = 0;
-    virtual muse::draw::Color loopMarkerColor() const = 0;
-    virtual int cursorOpacity() const = 0;
-
-    virtual bool thinNoteInputCursor() const = 0;
-
     virtual bool enableJianpu() const = 0;
-
-    virtual muse::draw::Color selectionColor(engraving::voice_idx_t voiceIndex = 0) const = 0;
-    virtual muse::draw::Color highlightSelectionColor(engraving::voice_idx_t voiceIndex = 0) const = 0;
-
-    virtual muse::draw::Color dropRectColor() const = 0;
-
-    virtual muse::draw::Color noteInputPreviewColor() const = 0;
 
     virtual bool useNoteInputCursorInInputByDuration() const = 0;
     virtual void setUseNoteInputCursorInInputByDuration(bool use) = 0;
@@ -130,9 +71,6 @@ public:
     virtual int mouseZoomPrecision() const = 0;
     virtual void setMouseZoomPrecision(int precision) = 0;
     virtual muse::async::Notification mouseZoomPrecisionChanged() const = 0;
-
-    virtual std::string fontFamily() const = 0;
-    virtual int fontSize() const = 0;
 
     virtual muse::io::path_t userStylesPath() const = 0;
     virtual void setUserStylesPath(const muse::io::path_t& path) = 0;

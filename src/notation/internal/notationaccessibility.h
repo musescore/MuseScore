@@ -25,6 +25,7 @@
 #include "inotationaccessibility.h"
 
 #include "async/asyncable.h"
+#include "types/string.h"
 
 namespace mu::engraving {
 class Score;
@@ -51,10 +52,10 @@ private:
 
     void updateAccessibilityInfo();
 
-    void setAccessibilityInfo(const QString& info);
+    void setAccessibilityInfo(const muse::String& info);
 
-    QString rangeAccessibilityInfo() const;
-    QString singleElementAccessibilityInfo() const;
+    muse::String rangeAccessibilityInfo() const;
+    muse::String singleElementAccessibilityInfo() const;
 
     const IGetScore* m_getScore = nullptr;
     const Notation* m_notation = nullptr;

@@ -41,7 +41,7 @@
 #include "notation/inotationconfiguration.h"
 #include "notation/inotationcontextconfiguration.h"
 #include "notation/view/viewtypes.h"
-#include "notation/view/iplatformuisettings.h"
+#include "notation/view/inotationviewconfiguration.h"
 #include "notation/types/outgoingdrag.h"
 #include "notation/types/viewcursor.h"
 #include "notation/types/viewmode.h"
@@ -112,7 +112,7 @@ class NotationViewInputController : public INotationViewController, public muse:
 public:
     muse::GlobalInject<muse::IGlobalConfiguration> globalConfiguration;
     muse::GlobalInject<INotationConfiguration> configuration;
-    muse::GlobalInject<IPlatformUiSettings> platformUiSettings;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
     muse::ContextInject<INotationContextConfiguration> contextConfiguration = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };

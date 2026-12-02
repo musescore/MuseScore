@@ -24,9 +24,12 @@
 
 #include "global/async/asyncable.h"
 
+#include "types/string.h"
 #include "modularity/ioc.h"
 #include "interactive/iinteractive.h"
+#ifndef ENGRAVING_NO_ACCESSIBILITY
 #include "framework/accessibility/iaccessibilitycontroller.h"
+#endif
 #include "../inotationconfiguration.h"
 
 namespace mu::notation {
@@ -34,7 +37,9 @@ class MScoreErrorsController : public muse::Contextable, public muse::async::Asy
 {
     muse::GlobalInject<INotationConfiguration> configuration;
     muse::ContextInject<muse::IInteractive> interactive = { this };
+#ifndef ENGRAVING_NO_ACCESSIBILITY
     muse::ContextInject<muse::accessibility::IAccessibilityController> accessibilityController = { this };
+#endif
 
 public:
     MScoreErrorsController(const muse::modularity::ContextPtr& iocCtx);
@@ -42,6 +47,8 @@ public:
     void checkAndShowMScoreError();
 
 private:
+    void announce(const muse::String& announcement);
+
     mu::engraving::MsError m_currentDialogError = mu::engraving::MsError::MS_NO_ERROR;
 };
 }

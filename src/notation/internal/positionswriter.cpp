@@ -22,8 +22,9 @@
 
 #include "positionswriter.h"
 
+#include <algorithm>
 #include <cmath>
-#include <QBuffer>
+#include <unordered_map>
 
 #include "global/io/buffer.h"
 #include "global/serialization/xmlstreamwriter.h"
@@ -76,12 +77,12 @@ static void writeEventPosition(XmlStreamWriter& writer, const std::string& id, i
     writer.endElement();
 }
 
-static void writeMeasureEvents(XmlStreamWriter& writer, Measure* m, int offset, const QHash<void*, int>& segments)
+static void writeMeasureEvents(XmlStreamWriter& writer, Measure* m, int offset, const std::unordered_map<void*, int>& segments)
 {
     for (mu::engraving::Segment* s = m->first(mu::engraving::SegmentType::ChordRest); s;
          s = s->next(mu::engraving::SegmentType::ChordRest)) {
         int tick = s->tick().ticks() + offset;
-        int id = segments[(void*)s];
+        int id = segments.at((void*)s);
         int time = lrint(m->score()->utick2utime(tick) * 1000);
 
         writeEventPosition(writer, std::to_string(id), time);
@@ -139,14 +140,14 @@ Ret PositionsWriter::writeListSync(const INotationPtrList&, io::IODevice&, const
     return Ret(Ret::Code::NotSupported);
 }
 
-qreal PositionsWriter::pngDpiResolution() const
+double PositionsWriter::pngDpiResolution() const
 {
     return (imagesExportConfiguration()->exportPngDpiResolution() / mu::engraving::DPI) * 12.0;
 }
 
-QHash<void*, int> PositionsWriter::elementIds(const mu::engraving::Score* score) const
+std::unordered_map<void*, int> PositionsWriter::elementIds(const mu::engraving::Score* score) const
 {
-    QHash<void*, int> elementIds;
+    std::unordered_map<void*, int> elementIds;
 
     int id = 0;
     if (m_elementType == ElementType::SEGMENT) {
@@ -183,22 +184,22 @@ void PositionsWriter::writeElementsPositions(XmlStreamWriter& writer, const mu::
 void PositionsWriter::writeSegmentsPositions(XmlStreamWriter& writer, const mu::engraving::Score* score) const
 {
     int id = 0;
-    qreal ndpi = pngDpiResolution();
+    double ndpi = pngDpiResolution();
 
     Measure* measure = score->firstMeasureMM();
     for (mu::engraving::Segment* segment = (measure ? measure->first(mu::engraving::SegmentType::ChordRest) : nullptr);
          segment; segment = segment->next1MM(mu::engraving::SegmentType::ChordRest)) {
-        qreal sx = 0;
+        double sx = 0;
         size_t tracks = score->nstaves() * mu::engraving::VOICES;
         for (size_t track = 0; track < tracks; track++) {
             EngravingItem* e = segment->element(static_cast<int>(track));
             if (e) {
-                sx = qMax(sx, e->width());
+                sx = std::max(sx, e->width());
             }
         }
 
         sx *= ndpi;
-        qreal sy = segment->measure()->system()->height() * ndpi;
+        double sy = segment->measure()->system()->height() * ndpi;
 
         int x = segment->pagePos().x() * ndpi;
         int y = segment->pagePos().y() * ndpi;
@@ -215,13 +216,13 @@ void PositionsWriter::writeSegmentsPositions(XmlStreamWriter& writer, const mu::
 void PositionsWriter::writeMeasuresPositions(XmlStreamWriter& writer, const mu::engraving::Score* score) const
 {
     int id = 0;
-    qreal ndpi = pngDpiResolution();
+    double ndpi = pngDpiResolution();
 
     for (Measure* measure = score->firstMeasureMM(); measure; measure = measure->nextMeasureMM()) {
-        qreal sx = measure->ldata()->bbox().width() * ndpi;
-        qreal sy = measure->system()->height() * ndpi;
-        qreal x = measure->pagePos().x() * ndpi;
-        qreal y = measure->system()->pagePos().y() * ndpi;
+        double sx = measure->ldata()->bbox().width() * ndpi;
+        double sy = measure->system()->height() * ndpi;
+        double x = measure->pagePos().x() * ndpi;
+        double y = measure->system()->pagePos().y() * ndpi;
 
         Page* page = measure->system()->page();
         page_idx_t pageIndex = score->pageIdx(page);
@@ -234,7 +235,7 @@ void PositionsWriter::writeMeasuresPositions(XmlStreamWriter& writer, const mu::
 
 void PositionsWriter::writeEventsPositions(XmlStreamWriter& writer, const mu::engraving::Score* score) const
 {
-    QHash<void*, int> elementIds = this->elementIds(score);
+    std::unordered_map<void*, int> elementIds = this->elementIds(score);
 
     writer.startElement(EVENTS_TAG);
 

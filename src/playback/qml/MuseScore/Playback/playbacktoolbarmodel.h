@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <QTime>
+
 #include "rcommand/commandtypes.h"
 #include "uicomponents/qml/Muse/UiComponents/abstractmenumodel.h"
 

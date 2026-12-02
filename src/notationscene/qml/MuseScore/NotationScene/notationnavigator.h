@@ -31,6 +31,7 @@
 #include "draw/types/geometry.h"
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
+#include "notation/view/inotationviewconfiguration.h"
 #include "project/iprojectsession.h"
 #include "ui/iuiconfiguration.h"
 #include "engraving/iengravingconfiguration.h"
@@ -41,7 +42,7 @@ class NotationNavigatorCursorView : public QQuickPaintedItem, public muse::Conte
 {
     Q_OBJECT
 
-    muse::GlobalInject<INotationConfiguration> configuration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
 
 public:
     NotationNavigatorCursorView(QQuickItem* parent = nullptr);
@@ -63,6 +64,7 @@ class NotationNavigator : public AbstractNotationPaintView
     QML_ELEMENT;
 
     muse::GlobalInject<INotationConfiguration> configuration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
     muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
     muse::ContextInject<project::IProjectSession> projectSession = { this };

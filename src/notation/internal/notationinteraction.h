@@ -25,8 +25,6 @@
 #include <optional>
 #include <vector>
 
-#include <QTimer>
-
 #include "modularity/ioc.h"
 #include "../iclipboard.h"
 #include "async/asyncable.h"
@@ -36,6 +34,7 @@
 
 #include "../inotationinteraction.h"
 #include "../inotationconfiguration.h"
+#include "../view/inotationviewconfiguration.h"
 #include "../inotationcontextconfiguration.h"
 #include "notationscene/iselectinstrumentscenario.h"
 #include "inotationundostack.h"
@@ -65,6 +64,7 @@ class NotationInteraction : public INotationInteraction, public IInteractionForS
     public muse::async::Asyncable
 {
     muse::GlobalInject<INotationConfiguration> configuration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<IClipboard> clipboard;
     muse::GlobalInject<engraving::rendering::ISingleRenderer> engravingRenderer;
     muse::GlobalInject<engraving::rendering::IEditModeRenderer> editModeRenderer;
@@ -185,6 +185,10 @@ public:
     muse::async::Notification textEditingStarted() const override;
     muse::async::Notification textEditingChanged() const override;
     muse::async::Channel<TextBase*> textEditingEnded() const override;
+
+    bool isTextCursorBlinking() const override;
+    void blinkTextCursor() override;
+    muse::async::Notification textCursorBlinkingChanged() const override;
 
     // Grip edit
     bool isGripEditStarted() const override;
@@ -361,9 +365,6 @@ public:
 
     void toggleDebugShowGapRests() override;
 
-private slots:
-    void blinkTextCursor();
-
 private:
     mu::engraving::Score* score() const;
     void onScoreInited();
@@ -432,8 +433,6 @@ private:
 
     void startEditText(mu::engraving::TextBase* text);
     bool needEndTextEdit() const;
-    void startTextCursorBlinkTimer();
-    void stopTextCursorBlinkTimer();
     void onTextEditingChanged();
     void updateTextCursorVisibility();
     void pasteIntoTextEdit();
@@ -586,6 +585,7 @@ private:
 
     muse::async::Notification m_textEditingStarted;
     muse::async::Notification m_textEditingChanged;
+    muse::async::Notification m_textCursorBlinkingChanged;
     muse::async::Channel<TextBase*> m_textEditingEnded;
     muse::async::Channel<TextBase*> m_textAdded;
 
@@ -606,7 +606,5 @@ private:
     HitElementContext m_hitElementContext;
 
     muse::async::Channel<ShowItemRequest> m_showItemRequested;
-
-    QTimer m_textCursorBlinkTimer;
 };
 }

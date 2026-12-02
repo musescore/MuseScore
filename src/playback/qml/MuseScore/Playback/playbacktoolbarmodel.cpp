@@ -23,6 +23,8 @@
 
 #include <vector>
 
+#include <QTime>
+
 #include "global/containers.h"
 #include "types/translatablestring.h"
 
@@ -40,6 +42,18 @@ using namespace muse::uicomponents;
 using namespace muse::audio;
 
 static const QString PLAY_TOGGLE_ID("play-toggle");
+
+static const QTime ZERO_TIME(0, 0, 0, 0);
+
+static QTime timeFromSeconds(muse::audio::secs_t seconds)
+{
+    return ZERO_TIME.addMSecs(muse::secs_to_msecs(seconds));
+}
+
+static muse::audio::secs_t timeToSeconds(const QTime& time)
+{
+    return muse::msecs_to_secs(ZERO_TIME.msecsTo(time));
+}
 
 static const ToolConfig& defaultPlaybackToolConfig()
 {

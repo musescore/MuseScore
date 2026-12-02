@@ -27,7 +27,7 @@
 #include "internal/notationsceneconfiguration.h"
 #include "internal/midiinputoutputcontroller.h"
 #include "internal/qt/qtclipboard.h"
-#include "internal/qt/qtplatformuisettings.h"
+#include "internal/notationviewconfiguration.h"
 
 #include "widgets/breaksdialog.h"
 #include "widgets/editstaff.h"
@@ -59,7 +59,8 @@ void NotationSceneModule::registerExports()
 
     globalIoc()->registerExport<INotationSceneConfiguration>(mname, m_configuration);
     globalIoc()->registerExport<IClipboard>(mname, new QtClipboard());
-    globalIoc()->registerExport<IPlatformUiSettings>(mname, new QtPlatformUiSettings());
+    m_viewConfiguration = std::make_shared<NotationViewConfiguration>();
+    globalIoc()->registerExport<INotationViewConfiguration>(mname, m_viewConfiguration);
 }
 
 void NotationSceneModule::resolveImports()
@@ -90,6 +91,7 @@ void NotationSceneModule::resolveImports()
 void NotationSceneModule::onInit(const IApplication::RunMode&)
 {
     m_configuration->init();
+    m_viewConfiguration->init();
 }
 
 IContextSetup* NotationSceneModule::newContext(const muse::modularity::ContextPtr& ctx) const

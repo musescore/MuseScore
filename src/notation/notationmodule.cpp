@@ -32,7 +32,9 @@
 #include "internal/positionswriter.h"
 #include "internal/mscnotationwriter.h"
 #include "internal/instrumentsrepository.h"
+#ifdef MUE_BUILD_ENGRAVING_FONTSCONTROLLER
 #include "internal/engravingfontscontroller.h"
+#endif
 #include "internal/notationactioncontroller.h"
 #include "internal/notationcommandsregister.h"
 #include "internal/notationcommandsstate.h"

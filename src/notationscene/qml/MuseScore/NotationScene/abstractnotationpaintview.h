@@ -30,10 +30,12 @@
 #include "uicomponents/qml/Muse/UiComponents/quickpaintedview.h"
 
 #include "async/asyncable.h"
+#include "global/ticker.h"
 
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/inotationcontextconfiguration.h"
+#include "notation/view/inotationviewconfiguration.h"
 #include "notation/viewtransform.h"
 #include "notation/types/outgoingdrag.h"
 #include "notationscene/internal/wallpaperloader.h"
@@ -78,6 +80,7 @@ class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, p
     Q_PROPERTY(bool readOnly READ readonly WRITE setReadonly NOTIFY readonlyChanged)
 
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<INotationSceneConfiguration> configuration;
     muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
     muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
@@ -276,6 +279,7 @@ private:
     void onNoteInputStateChanged();
 
     void onShowItemRequested(const INotationInteraction::ShowItemRequest& request);
+    void updateTextCursorBlinking();
 
     void onPlayingChanged();
     void updatePlaybackCursorInterpolated();
@@ -324,6 +328,7 @@ private:
     bool m_autoScrollEnabled = true;
     bool m_isAutomaticallyPanEnabled = false;
     bool m_isSmoothPanningEnabled = false;
+    muse::Ticker m_textCursorBlinkTicker;
     QTimer m_enableAutoScrollTimer;
 
     PopupModelType m_currentElementPopupType = PopupModelType::TYPE_UNDEFINED;

@@ -142,7 +142,7 @@ void AbstractNotationPaintView::load()
 
     m_playbackCursor = std::make_unique<PlaybackCursor>(iocContext());
     m_playbackCursor->setVisible(false);
-    m_noteInputCursor = std::make_unique<NoteInputCursor>(iocContext(), notationConfiguration()->thinNoteInputCursor());
+    m_noteInputCursor = std::make_unique<NoteInputCursor>(iocContext(), notationViewConfiguration()->thinNoteInputCursor());
     m_ruler = std::make_unique<NotationRuler>(iocContext());
     m_pendingTupletMarker = std::make_unique<PendingTupletMarker>(iocContext());
 
@@ -197,10 +197,10 @@ void AbstractNotationPaintView::load()
 
 void AbstractNotationPaintView::initBackground()
 {
-    emit backgroundColorChanged(notationConfiguration()->backgroundColor().toQColor());
+    emit backgroundColorChanged(notationViewConfiguration()->backgroundColor().toQColor());
 
-    notationConfiguration()->backgroundChanged().onNotify(this, [this]() {
-        emit backgroundColorChanged(notationConfiguration()->backgroundColor().toQColor());
+    notationViewConfiguration()->backgroundChanged().onNotify(this, [this]() {
+        emit backgroundColorChanged(notationViewConfiguration()->backgroundColor().toQColor());
         scheduleRedraw();
     }, async::Asyncable::Mode::SetReplace);
 }
@@ -350,13 +350,23 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
         onShowItemRequested(request);
     });
 
+    updateTextCursorBlinking();
+
+    interaction->textCursorBlinkingChanged().onNotify(this, [this]() {
+        updateTextCursorBlinking();
+    });
+
     interaction->textEditingStarted().onNotify(this, [this]() {
+        updateTextCursorBlinking();
+
         setFlag(ItemAcceptsInputMethod, true);
         setFocus(false); // Remove focus once so that the IME reloads the state
         forceFocusIn();
     });
 
     interaction->textEditingEnded().onReceive(this, [this](const engraving::TextBase*) {
+        updateTextCursorBlinking();
+
         setFlag(ItemAcceptsInputMethod, false);
         setFocus(false); // Remove focus once so that the IME reloads the state
         forceFocusIn();
@@ -453,8 +463,47 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
     emit automationModeChanged();
 }
 
+void AbstractNotationPaintView::updateTextCursorBlinking()
+{
+    // (Re)starts the blinking, so the cursor is shown for the whole period after it was moved
+    m_textCursorBlinkTicker.stop();
+
+    // Only the main view drives the blinking, otherwise every view of the notation (e.g. the navigator) would toggle the cursor
+    if (!isMainView()) {
+        return;
+    }
+
+    if (!m_notation || !m_notation->interaction()->isTextCursorBlinking()) {
+        return;
+    }
+
+    // The ticker is driven by the ticks of about 16 ms
+    constexpr int tickMs = 16;
+    const int halfPeriodMs = notationViewConfiguration()->cursorFlashTimeMs() / 2;
+    if (halfPeriodMs <= 0) {
+        return; // the blinking is disabled
+    }
+
+    // The ticker calls a task when its global tick counter is a multiple of the interval,
+    // so the ticks are counted from the restart: the cursor is shown for the whole half period after it was moved
+    const int halfPeriodTicks = std::max(halfPeriodMs / tickMs, 1);
+    m_textCursorBlinkTicker.start(1, [this, halfPeriodTicks, ticksLeft = halfPeriodTicks]() mutable {
+        if (--ticksLeft > 0) {
+            return;
+        }
+
+        ticksLeft = halfPeriodTicks;
+
+        if (m_notation) {
+            m_notation->interaction()->blinkTextCursor();
+        }
+    }, muse::Ticker::Mode::Repeat);
+}
+
 void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
 {
+    m_textCursorBlinkTicker.stop();
+
     m_pageCache.clear();
 
     m_notation->notationChanged().disconnect(this);
@@ -464,6 +513,7 @@ void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
     interaction->noteInput()->noteInputStarted().disconnect(this);
     interaction->selectionChanged().disconnect(this);
     interaction->showItemRequested().disconnect(this);
+    interaction->textCursorBlinkingChanged().disconnect(this);
     interaction->textEditingStarted().disconnect(this);
     interaction->textEditingEnded().disconnect(this);
     interaction->dropChanged().disconnect(this);
@@ -861,7 +911,7 @@ void AbstractNotationPaintView::paint(QPainter* qp)
     viewOpt.frameRect = toLogical(rect);
     viewOpt.isPrinting = isPrinting;
     viewOpt.isAutomation = isAutomation;
-    viewOpt.pageWallpaper = m_foregroundWallpaperLoader.pixmap(notationConfiguration()->foregroundWallpaperPath());
+    viewOpt.pageWallpaper = m_foregroundWallpaperLoader.pixmap(notationViewConfiguration()->foregroundWallpaperPath());
     notation()->painting()->paintView(painter, viewOpt);
 
     const INotationNoteInputPtr noteInput = notationNoteInput();
@@ -884,10 +934,10 @@ void AbstractNotationPaintView::paint(QPainter* qp)
         nvCtx.yOffset = m_transform.matrix().dy();
         nvCtx.scaling = currentScaling();
         nvCtx.fromLogical = [this](const PointF& pos) -> PointF { return fromLogical(pos); };
-        nvCtx.wallpaper = m_foregroundWallpaperLoader.pixmap(notationConfiguration()->foregroundWallpaperPath());
+        nvCtx.wallpaper = m_foregroundWallpaperLoader.pixmap(notationViewConfiguration()->foregroundWallpaperPath());
 
         engraving::rendering::PaintOptions opt;
-        opt.invertColors = notationConfiguration()->shouldInvertScore();
+        opt.invertColors = notationViewConfiguration()->shouldInvertScore();
         m_continuousPanel->paint(*painter, nvCtx, opt);
     }
 }
@@ -902,11 +952,11 @@ void AbstractNotationPaintView::onNotationSetup()
         onCurrentNotationChanged();
     });
 
-    notationConfiguration()->foregroundChanged().onNotify(this, [this]() {
+    notationViewConfiguration()->foregroundChanged().onNotify(this, [this]() {
         scheduleRedraw();
     });
 
-    notationConfiguration()->notationColorChanged().onNotify(this, [this]() {
+    notationViewConfiguration()->notationColorChanged().onNotify(this, [this]() {
         scheduleRedraw();
     });
 
@@ -939,10 +989,10 @@ void AbstractNotationPaintView::paintBackground(const RectF& rect, muse::draw::P
 {
     TRACEFUNC;
 
-    const muse::draw::Pixmap wallpaper = m_backgroundWallpaperLoader.pixmap(notationConfiguration()->backgroundWallpaperPath());
+    const muse::draw::Pixmap wallpaper = m_backgroundWallpaperLoader.pixmap(notationViewConfiguration()->backgroundWallpaperPath());
 
-    if (notationConfiguration()->backgroundUseColor() || wallpaper.isNull()) {
-        painter->fillRect(rect, notationConfiguration()->backgroundColor().toQColor());
+    if (notationViewConfiguration()->backgroundUseColor() || wallpaper.isNull()) {
+        painter->fillRect(rect, notationViewConfiguration()->backgroundColor().toQColor());
     } else {
         painter->drawTiledPixmap(rect, wallpaper, rect.topLeft() - PointF(m_transform.matrix().m31(), m_transform.matrix().m32()));
     }
@@ -1752,7 +1802,7 @@ void AbstractNotationPaintView::setPlaybackCursorItem(QQuickItem* cursor)
     if (m_playbackCursorItem) {
         m_playbackCursorItem->setVisible(playbackState()->isPlaying());
         m_playbackCursorItem->setEnabled(false); // ignore mouse & keyboard events
-        m_playbackCursorItem->setProperty("color", notationConfiguration()->playbackCursorColor().toQColor());
+        m_playbackCursorItem->setProperty("color", notationViewConfiguration()->playbackCursorColor().toQColor());
 
         connect(m_playbackCursorItem, &QObject::destroyed, this, [this]() {
             m_playbackCursorItem = nullptr;

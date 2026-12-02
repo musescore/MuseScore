@@ -22,7 +22,6 @@
 
 #pragma once
 
-#include <QDate>
 #include <string>
 
 #include "global/containers.h"

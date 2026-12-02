@@ -28,6 +28,7 @@
 
 #include "modularity/ioc.h"
 #include "../inotationconfiguration.h"
+#include "../view/inotationviewconfiguration.h"
 #include "engraving/iengravingconfiguration.h"
 #include "engraving/rendering/iscorerenderer.h"
 #include "ui/iuicontextconfiguration.h"
@@ -41,7 +42,7 @@ namespace mu::notation {
 class Notation;
 class NotationPainting : public INotationPainting, public muse::Contextable
 {
-    muse::GlobalInject<INotationConfiguration> configuration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
     muse::GlobalInject<engraving::rendering::IScoreRenderer> scoreRenderer;
     muse::ContextInject<muse::ui::IUiContextConfiguration> uiConfiguration = { this };

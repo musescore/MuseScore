@@ -33,32 +33,13 @@ using namespace mu::notation;
 using namespace muse;
 using namespace muse::async;
 using namespace muse::draw;
-using namespace muse::ui;
 
 static const std::string module_name("notation");
 
-static const Settings::Key LIGHT_SCORE_BACKGROUND_COLOR(module_name, "ui/canvas/background/lightTheme_score_background_color");
-static const Settings::Key DARK_SCORE_BACKGROUND_COLOR(module_name, "ui/canvas/background/darkTheme_score_background_color");
-static const Settings::Key HC_BLACK_SCORE_BACKGROUND_COLOR(module_name, "ui/canvas/background/hc_black_score_background_color");
-static const Settings::Key HC_WHITE_SCORE_BACKGROUND_COLOR(module_name, "ui/canvas/background/hc_white_score_background_color");
-static const Settings::Key BACKGROUND_WALLPAPER_PATH(module_name, "ui/canvas/background/wallpaper");
-static const Settings::Key BACKGROUND_USE_COLOR(module_name, "ui/canvas/background/useColor");
-
-static const Settings::Key FOREGROUND_COLOR(module_name, "ui/canvas/foreground/color");
-static const Settings::Key INVERTED_FOREGROUND_COLOR(module_name, "ui/canvas/foreground/invertedColor");
-static const Settings::Key FOREGROUND_WALLPAPER_PATH(module_name, "ui/canvas/foreground/wallpaper");
-static const Settings::Key FOREGROUND_USE_COLOR(module_name, "ui/canvas/foreground/useColor");
-
 // TODO(5.0): replace "engraving" with module_name
-static const Settings::Key INVERT_SCORE_COLOR("engraving", "engraving/scoreColorInversion");
-static const Settings::Key ONLY_INVERT_IN_DARK_THEME(module_name, "ui/canvas/onlyInvertInDarkTheme");
-
-static const Settings::Key NOTE_INPUT_PREVIEW_COLOR(module_name, "ui/canvas/noteInputPreviewColor");
 
 static const Settings::Key USE_NOTE_INPUT_CURSOR_IN_INPUT_BY_DURATION(module_name,
                                                                       "ui/canvas/useNoteInputCursorInInputByDuration");
-
-static const Settings::Key THIN_NOTE_INPUT_CURSOR(module_name, "ui/canvas/thinNoteInputCursor");
 
 static const Settings::Key ENABLE_JIANPU(module_name, "notation/enableJianpu");
 
@@ -127,100 +108,12 @@ static const std::map<NoteInputMethod, std::string> NOTE_INPUT_METHOD_TO_STR {
 
 void NotationConfiguration::init()
 {
-    engravingConfiguration()->displayedDefaultColorChanged().onReceive(this, [this](bool inverted, const Color&) {
-        if (inverted == shouldInvertScore()) {
-            m_notationColorChanged.notify();
-        }
-    });
-
-    settings()->setDefaultValue(BACKGROUND_USE_COLOR, Val(true));
-    settings()->valueChanged(BACKGROUND_USE_COLOR).onReceive(nullptr, [this](const Val&) {
-        m_backgroundChanged.notify();
-    });
-
-    if (uiConfiguration()) {
-        uiConfiguration()->currentThemeChanged().onNotify(this, [this]() {
-            m_backgroundChanged.notify();
-            if (scoreInversionEnabled() && isOnlyInvertInDarkTheme()) {
-                m_foregroundChanged.notify();
-                m_notationColorChanged.notify();
-            }
-        });
-    }
-
-    settings()->setDefaultValue(LIGHT_SCORE_BACKGROUND_COLOR, Val(QColor("#BCC1CC")));
-    settings()->valueChanged(LIGHT_SCORE_BACKGROUND_COLOR).onReceive(nullptr, [this](const Val&) {
-        m_backgroundChanged.notify();
-    });
-
-    settings()->setDefaultValue(DARK_SCORE_BACKGROUND_COLOR, Val(QColor("#27272B")));
-    settings()->valueChanged(DARK_SCORE_BACKGROUND_COLOR).onReceive(nullptr, [this](const Val&) {
-        m_backgroundChanged.notify();
-    });
-
-    settings()->setDefaultValue(HC_BLACK_SCORE_BACKGROUND_COLOR, Val(QColor("#000000")));
-    settings()->valueChanged(HC_BLACK_SCORE_BACKGROUND_COLOR).onReceive(nullptr, [this](const Val&) {
-        m_backgroundChanged.notify();
-    });
-
-    settings()->setDefaultValue(HC_WHITE_SCORE_BACKGROUND_COLOR, Val(QColor("#000000")));
-    settings()->valueChanged(HC_WHITE_SCORE_BACKGROUND_COLOR).onReceive(nullptr, [this](const Val&) {
-        m_backgroundChanged.notify();
-    });
-
-    settings()->setDefaultValue(BACKGROUND_WALLPAPER_PATH, Val());
-    settings()->valueChanged(BACKGROUND_WALLPAPER_PATH).onReceive(nullptr, [this](const Val&) {
-        m_backgroundChanged.notify();
-    });
-
-    settings()->setDefaultValue(FOREGROUND_USE_COLOR, Val(true));
-    settings()->valueChanged(FOREGROUND_USE_COLOR).onReceive(nullptr, [this](const Val&) {
-        m_foregroundChanged.notify();
-    });
-
-    settings()->setDefaultValue(FOREGROUND_COLOR, Val(QColor("#f9f9f9")));
-    settings()->valueChanged(FOREGROUND_COLOR).onReceive(nullptr, [this](const Val&) {
-        m_foregroundChanged.notify();
-    });
-
-    settings()->setDefaultValue(INVERTED_FOREGROUND_COLOR, Val(QColor("#141416")));
-    settings()->valueChanged(INVERTED_FOREGROUND_COLOR).onReceive(nullptr, [this](const Val&) {
-        m_foregroundChanged.notify();
-    });
-
-    settings()->setDefaultValue(INVERT_SCORE_COLOR, Val(false));
-    settings()->valueChanged(INVERT_SCORE_COLOR).onReceive(nullptr, [this](const Val&) {
-        m_scoreInversionChanged.notify();
-        m_foregroundChanged.notify();
-        m_notationColorChanged.notify();
-    });
-
-    settings()->setDefaultValue(ONLY_INVERT_IN_DARK_THEME, Val(false));
-    settings()->valueChanged(ONLY_INVERT_IN_DARK_THEME).onReceive(nullptr, [this](const Val&) {
-        m_isOnlyInvertInDarkThemeChanged.notify();
-        if (scoreInversionEnabled()) {
-            m_foregroundChanged.notify();
-            m_notationColorChanged.notify();
-        }
-    });
-
-    settings()->setDefaultValue(NOTE_INPUT_PREVIEW_COLOR, Val(selectionColor().toQColor()));
-    settings()->setCanBeManuallyEdited(NOTE_INPUT_PREVIEW_COLOR, true);
-    settings()->setDescription(NOTE_INPUT_PREVIEW_COLOR, muse::trc("notation", "Note input preview note color"));
-
     settings()->setDefaultValue(USE_NOTE_INPUT_CURSOR_IN_INPUT_BY_DURATION, Val(false));
     settings()->valueChanged(USE_NOTE_INPUT_CURSOR_IN_INPUT_BY_DURATION).onReceive(nullptr, [this](const Val&) {
         m_useNoteInputCursorInInputByDurationChanged.notify();
     });
 
-    settings()->setDefaultValue(THIN_NOTE_INPUT_CURSOR, Val(false)); // accessible via DevTools/Settings
-
     settings()->setDefaultValue(ENABLE_JIANPU, Val(false));
-
-    settings()->setDefaultValue(FOREGROUND_WALLPAPER_PATH, Val());
-    settings()->valueChanged(FOREGROUND_WALLPAPER_PATH).onReceive(nullptr, [this](const Val&) {
-        m_foregroundChanged.notify();
-    });
 
     settings()->setDefaultValue(DEFAULT_ZOOM_TYPE, Val(ZoomType::Percentage));
     settings()->valueChanged(DEFAULT_ZOOM_TYPE).onReceive(this, [this](const Val&) {
@@ -383,250 +276,9 @@ void NotationConfiguration::init()
     mu::engraving::MScore::setVRaster(settings()->value(VERTICAL_GRID_SIZE_KEY).toInt());
 }
 
-muse::draw::Color NotationConfiguration::notationColor() const
-{
-    return engravingConfiguration()->displayedDefaultColor(shouldInvertScore());
-}
-
-void NotationConfiguration::setNotationColor(const muse::draw::Color& color)
-{
-    engravingConfiguration()->setDisplayedDefaultColor(color, shouldInvertScore());
-}
-
-muse::async::Notification NotationConfiguration::notationColorChanged() const
-{
-    return m_notationColorChanged;
-}
-
-void NotationConfiguration::resetNotationColor()
-{
-    engravingConfiguration()->resetDisplayedDefaultColors();
-}
-
-muse::draw::Color NotationConfiguration::backgroundColor() const
-{
-    if (uiConfiguration()->currentTheme().codeKey == LIGHT_THEME_CODE) {
-        return settings()->value(LIGHT_SCORE_BACKGROUND_COLOR).toQColor();
-    } else if (uiConfiguration()->currentTheme().codeKey == DARK_THEME_CODE) {
-        return settings()->value(DARK_SCORE_BACKGROUND_COLOR).toQColor();
-    } else if (uiConfiguration()->currentTheme().codeKey == HIGH_CONTRAST_BLACK_THEME_CODE) {
-        return settings()->value(HC_BLACK_SCORE_BACKGROUND_COLOR).toQColor();
-    } else {
-        return settings()->value(HC_WHITE_SCORE_BACKGROUND_COLOR).toQColor();
-    }
-}
-
-void NotationConfiguration::setBackgroundColor(const muse::draw::Color& color)
-{
-    if (uiConfiguration()->currentTheme().codeKey == LIGHT_THEME_CODE) {
-        settings()->setSharedValue(LIGHT_SCORE_BACKGROUND_COLOR, Val(color.toQColor()));
-    } else if (uiConfiguration()->currentTheme().codeKey == DARK_THEME_CODE) {
-        settings()->setSharedValue(DARK_SCORE_BACKGROUND_COLOR, Val(color.toQColor()));
-    } else if (uiConfiguration()->currentTheme().codeKey == HIGH_CONTRAST_BLACK_THEME_CODE) {
-        settings()->setSharedValue(HC_BLACK_SCORE_BACKGROUND_COLOR, Val(color.toQColor()));
-    } else {
-        settings()->setSharedValue(HC_WHITE_SCORE_BACKGROUND_COLOR, Val(color.toQColor()));
-    }
-}
-
-muse::io::path_t NotationConfiguration::backgroundWallpaperPath() const
-{
-    return settings()->value(BACKGROUND_WALLPAPER_PATH).toString();
-}
-
-void NotationConfiguration::setBackgroundWallpaperPath(const muse::io::path_t& path)
-{
-    settings()->setSharedValue(BACKGROUND_WALLPAPER_PATH, Val(path.toStdString()));
-}
-
-bool NotationConfiguration::backgroundUseColor() const
-{
-    return settings()->value(BACKGROUND_USE_COLOR).toBool();
-}
-
-void NotationConfiguration::setBackgroundUseColor(bool value)
-{
-    settings()->setSharedValue(BACKGROUND_USE_COLOR, Val(value));
-}
-
-void NotationConfiguration::resetBackground()
-{
-    settings()->setSharedValue(LIGHT_SCORE_BACKGROUND_COLOR, settings()->defaultValue(LIGHT_SCORE_BACKGROUND_COLOR));
-    settings()->setSharedValue(DARK_SCORE_BACKGROUND_COLOR, settings()->defaultValue(DARK_SCORE_BACKGROUND_COLOR));
-    settings()->setSharedValue(HC_BLACK_SCORE_BACKGROUND_COLOR, settings()->defaultValue(HC_BLACK_SCORE_BACKGROUND_COLOR));
-    settings()->setSharedValue(HC_WHITE_SCORE_BACKGROUND_COLOR, settings()->defaultValue(HC_WHITE_SCORE_BACKGROUND_COLOR));
-
-    settings()->setSharedValue(BACKGROUND_USE_COLOR, settings()->defaultValue(BACKGROUND_USE_COLOR));
-
-    settings()->setSharedValue(BACKGROUND_WALLPAPER_PATH, settings()->defaultValue(BACKGROUND_WALLPAPER_PATH));
-}
-
-muse::async::Notification NotationConfiguration::backgroundChanged() const
-{
-    return m_backgroundChanged;
-}
-
-muse::draw::Color NotationConfiguration::foregroundColor() const
-{
-    if (shouldInvertScore()) {
-        return settings()->value(INVERTED_FOREGROUND_COLOR).toQColor();
-    }
-
-    return settings()->value(FOREGROUND_COLOR).toQColor();
-}
-
-void NotationConfiguration::setForegroundColor(const muse::draw::Color& color)
-{
-    if (shouldInvertScore()) {
-        settings()->setSharedValue(INVERTED_FOREGROUND_COLOR, Val(color.toQColor()));
-    } else {
-        settings()->setSharedValue(FOREGROUND_COLOR, Val(color.toQColor()));
-    }
-}
-
-muse::io::path_t NotationConfiguration::foregroundWallpaperPath() const
-{
-    return settings()->value(FOREGROUND_WALLPAPER_PATH).toString();
-}
-
-void NotationConfiguration::setForegroundWallpaperPath(const muse::io::path_t& path)
-{
-    return settings()->setSharedValue(FOREGROUND_WALLPAPER_PATH, Val(path.toStdString()));
-}
-
-bool NotationConfiguration::foregroundUseColor() const
-{
-    return settings()->value(FOREGROUND_USE_COLOR).toBool();
-}
-
-void NotationConfiguration::setForegroundUseColor(bool value)
-{
-    settings()->setSharedValue(FOREGROUND_USE_COLOR, Val(value));
-}
-
-void NotationConfiguration::resetForeground()
-{
-    settings()->setSharedValue(FOREGROUND_COLOR, settings()->defaultValue(FOREGROUND_COLOR));
-    settings()->setSharedValue(INVERTED_FOREGROUND_COLOR, settings()->defaultValue(INVERTED_FOREGROUND_COLOR));
-    settings()->setSharedValue(FOREGROUND_USE_COLOR, settings()->defaultValue(FOREGROUND_USE_COLOR));
-    settings()->setSharedValue(FOREGROUND_WALLPAPER_PATH, settings()->defaultValue(FOREGROUND_WALLPAPER_PATH));
-    settings()->setSharedValue(INVERT_SCORE_COLOR, settings()->defaultValue(INVERT_SCORE_COLOR));
-    settings()->setSharedValue(ONLY_INVERT_IN_DARK_THEME, settings()->defaultValue(ONLY_INVERT_IN_DARK_THEME));
-}
-
-muse::async::Notification NotationConfiguration::foregroundChanged() const
-{
-    return m_foregroundChanged;
-}
-
-muse::io::path_t NotationConfiguration::wallpapersDefaultDirPath() const
-{
-    return globalConfiguration()->appDataPath() + "/wallpapers";
-}
-
-bool NotationConfiguration::shouldInvertScore() const
-{
-    if (scoreInversionEnabled()) {
-        return !isOnlyInvertInDarkTheme() || (uiConfiguration() && uiConfiguration()->isDarkMode());
-    }
-    return false;
-}
-
-bool NotationConfiguration::scoreInversionEnabled() const
-{
-    return settings()->value(INVERT_SCORE_COLOR).toBool();
-}
-
-void NotationConfiguration::setScoreInversionEnabled(bool value)
-{
-    settings()->setSharedValue(INVERT_SCORE_COLOR, Val(value));
-}
-
-muse::async::Notification NotationConfiguration::scoreInversionChanged() const
-{
-    return m_scoreInversionChanged;
-}
-
-bool NotationConfiguration::isOnlyInvertInDarkTheme() const
-{
-    return settings()->value(ONLY_INVERT_IN_DARK_THEME).toBool();
-}
-
-void NotationConfiguration::setOnlyInvertInDarkTheme(bool value)
-{
-    settings()->setSharedValue(ONLY_INVERT_IN_DARK_THEME, Val(value));
-}
-
-muse::async::Notification NotationConfiguration::isOnlyInvertInDarkThemeChanged() const
-{
-    return m_isOnlyInvertInDarkThemeChanged;
-}
-
-muse::draw::Color NotationConfiguration::borderColor() const
-{
-    if (uiConfiguration()->isHighContrast()) {
-        return muse::draw::Color::WHITE;
-    } else {
-        return muse::draw::Color(0, 0, 0, 102);
-    }
-}
-
-int NotationConfiguration::borderWidth() const
-{
-    if (uiConfiguration()->isHighContrast()) {
-        return 10;
-    } else {
-        return 1;
-    }
-}
-
-muse::draw::Color NotationConfiguration::playbackCursorColor() const
-{
-    muse::draw::Color color = selectionColor();
-    color.setAlpha(178);
-    return color;
-}
-
-int NotationConfiguration::cursorOpacity() const
-{
-    return 50;
-}
-
-bool NotationConfiguration::thinNoteInputCursor() const
-{
-    return settings()->value(THIN_NOTE_INPUT_CURSOR).toBool();
-}
-
 bool NotationConfiguration::enableJianpu() const
 {
     return settings()->value(ENABLE_JIANPU).toBool();
-}
-
-muse::draw::Color NotationConfiguration::loopMarkerColor() const
-{
-    return muse::draw::Color(0x24, 0x56, 0xAA);
-}
-
-muse::draw::Color NotationConfiguration::selectionColor(engraving::voice_idx_t voiceIndex) const
-{
-    return engravingConfiguration()->selectionColor(voiceIndex);
-}
-
-muse::draw::Color NotationConfiguration::highlightSelectionColor(engraving::voice_idx_t voiceIndex) const
-{
-    return engravingConfiguration()->highlightSelectionColor(voiceIndex);
-}
-
-muse::draw::Color NotationConfiguration::dropRectColor() const
-{
-    muse::draw::Color color = selectionColor();
-    color.setAlpha(80);
-    return color;
-}
-
-muse::draw::Color NotationConfiguration::noteInputPreviewColor() const
-{
-    return settings()->value(NOTE_INPUT_PREVIEW_COLOR).toQColor();
 }
 
 bool NotationConfiguration::useNoteInputCursorInInputByDuration() const
@@ -721,16 +373,6 @@ Notification NotationConfiguration::mouseZoomPrecisionChanged() const
     return m_mouseZoomPrecisionChanged;
 }
 
-std::string NotationConfiguration::fontFamily() const
-{
-    return uiConfiguration()->fontFamily();
-}
-
-int NotationConfiguration::fontSize() const
-{
-    return uiConfiguration()->fontSize(FontSizeType::BODY);
-}
-
 muse::io::path_t NotationConfiguration::userStylesPath() const
 {
     return settings()->value(USER_STYLES_PATH).toPath();
@@ -753,7 +395,7 @@ muse::io::path_t NotationConfiguration::defaultStyleFilePath() const
 
 void NotationConfiguration::setDefaultStyleFilePath(const muse::io::path_t& path)
 {
-    engravingConfiguration()->setDefaultStyleFilePath(path.toQString());
+    engravingConfiguration()->setDefaultStyleFilePath(path);
 }
 
 async::Channel<muse::io::path_t> NotationConfiguration::defaultStyleFilePathChanged() const
@@ -768,7 +410,7 @@ muse::io::path_t NotationConfiguration::partStyleFilePath() const
 
 void NotationConfiguration::setPartStyleFilePath(const muse::io::path_t& path)
 {
-    engravingConfiguration()->setPartStyleFilePath(path.toQString());
+    engravingConfiguration()->setPartStyleFilePath(path);
 }
 
 async::Channel<muse::io::path_t> NotationConfiguration::partStyleFilePathChanged() const

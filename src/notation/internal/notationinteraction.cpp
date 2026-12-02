@@ -26,13 +26,7 @@
 
 #include <memory>
 #include <limits>
-
-#include <QApplication> // for QApplication::cursorFlashTime()
-#include <QKeySequence>
-#include <QPainter>
-#include <QRectF>
-#include <QRegularExpression>
-#include <QRegularExpressionMatch>
+#include <unordered_set>
 
 #include "defer.h"
 #include "ptrutils.h"
@@ -142,8 +136,6 @@
 
 #include "utilities/scorerangeutilities.h"
 
-#include "app_config.h"
-
 using namespace mu::notation;
 using namespace mu::engraving;
 using namespace muse;
@@ -212,29 +204,43 @@ static AccidentalType accidentalType(const InputState& is, const NoteVal& nval, 
     return AccidentalType::NONE;
 }
 
-inline QString extractSyllable(const QString& text)
+inline String extractSyllable(const String& text)
 {
-    QString _text = text;
-
-    static const QRegularExpression lineBreaks("(\r|\n)+");
-    _text.replace(lineBreaks, "\n");
-    if (_text.startsWith(u"\n")) {
-        _text.remove("\n");
+    // Collapse the sequences of line breaks into one
+    String _text;
+    bool prevIsLineBreak = false;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const Char ch = text.at(i);
+        const bool isLineBreak = (ch == u'\r' || ch == u'\n');
+        if (!isLineBreak) {
+            _text.append(ch);
+        } else if (!prevIsLineBreak) {
+            _text.append(u'\n');
+        }
+        prevIsLineBreak = isLineBreak;
     }
 
-    static const QRegularExpression nonWhitespace("\\S");
-    int textPos = _text.indexOf(nonWhitespace);
-    if (textPos == -1) {
-        return QString();
+    if (_text.startsWith(u'\n')) {
+        _text.remove(u'\n');
     }
 
-    static const QRegularExpression separators("(_| |-|\n)");
-    QRegularExpressionMatch match;
-    int splitPos = _text.indexOf(separators, textPos, &match);
-    if (splitPos == -1) {
-        splitPos = _text.size();
-    } else {
-        splitPos += match.capturedLength();
+    size_t textPos = 0;
+    while (textPos < _text.size() && _text.at(textPos).isSpace()) {
+        ++textPos;
+    }
+
+    if (textPos == _text.size()) {
+        return String();
+    }
+
+    size_t splitPos = textPos;
+    while (splitPos < _text.size()) {
+        const Char ch = _text.at(splitPos);
+        if (ch == u'_' || ch == u' ' || ch == u'-' || ch == u'\n') {
+            ++splitPos; // the separator belongs to the syllable
+            break;
+        }
+        ++splitPos;
     }
 
     return _text.mid(textPos, splitPos - textPos);
@@ -287,7 +293,6 @@ NotationInteraction::NotationInteraction(Notation* notation, INotationUndoStackP
         onViewModeChanged();
     });
 
-    QObject::connect(&m_textCursorBlinkTimer, &QTimer::timeout, [this]() { blinkTextCursor(); });
     textEditingChanged().onNotify(this, [this]() {
         onTextEditingChanged();
     });
@@ -498,7 +503,7 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
     }
 
     Fraction tick = segment->tick();
-    qreal mag = staff->staffMag(tick);
+    double mag = staff->staffMag(tick);
 
     const mu::engraving::Instrument* instr = staff->part()->instrument(tick);
 
@@ -541,11 +546,11 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
     shadowNote.setVoice(voice);
     shadowNote.setLineIndex(line);
 
-    const Color color = configuration()->noteInputPreviewColor();
-    if (color.isValid() && color != configuration()->selectionColor()) {
+    const Color color = notationViewConfiguration()->noteInputPreviewColor();
+    if (color.isValid() && color != notationViewConfiguration()->selectionColor()) {
         shadowNote.setColor(color);
     } else {
-        shadowNote.setColor(configuration()->highlightSelectionColor(voice));
+        shadowNote.setColor(notationViewConfiguration()->highlightSelectionColor(voice));
     }
 
     mu::engraving::SymId symNotehead;
@@ -571,7 +576,7 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
     // if upscaled, note appears by default a distance away from the segment start,
     // as described in ChordLayout::centreChords
     if (mag > 1.0) {
-        qreal xOffset = (mag - 1.0) * 0.5 * shadowNote.symWidth(symNotehead);
+        double xOffset = (mag - 1.0) * 0.5 * shadowNote.symWidth(symNotehead);
         if (shadowNote.computeUp()) {
             position.pos.rx() += xOffset;
         } else {
@@ -581,8 +586,8 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
 
     // in any empty measure, pos will be right next to barline
     // so pad this by barNoteDistance
-    qreal relX = position.pos.x() - position.segment->measure()->canvasPos().x();
-    position.pos.rx() -= qMin(relX - score()->style().styleAbsolute(mu::engraving::Sid::barNoteDistance), 0.0);
+    double relX = position.pos.x() - position.segment->measure()->canvasPos().x();
+    position.pos.rx() -= std::min(relX - score()->style().styleAbsolute(mu::engraving::Sid::barNoteDistance), 0.0);
 
     score()->renderer()->layoutItem(&shadowNote);
 
@@ -1038,8 +1043,8 @@ bool NotationInteraction::isDragStarted() const
 
 void NotationInteraction::DragData::reset()
 {
-    beginMove = QPointF();
-    elementOffset = QPointF();
+    beginMove = PointF();
+    elementOffset = PointF();
     ed = mu::engraving::EditData(ed.view());
     dragGroups.clear();
 }
@@ -1289,7 +1294,7 @@ std::optional<OutgoingDrag> NotationInteraction::outgoingDragElement(const Engra
     drag.previewRect = element->ldata()->bbox().adjusted(-4.0, -4.0, 4.0, 4.0);
     drag.paintPreview = [this, element](Painter* painter) {
         mu::engraving::rendering::PaintOptions opt;
-        opt.invertColors = configuration()->shouldInvertScore();
+        opt.invertColors = notationViewConfiguration()->shouldInvertScore();
         engravingRenderer()->drawItem(element, painter, opt);
     };
 
@@ -1326,7 +1331,7 @@ bool NotationInteraction::startDropSingle(const ByteArray& edata)
     edd.ed = mu::engraving::EditData(&m_scoreCallbacks);
 
     mu::engraving::XmlReader e(edata);
-    edd.ed.dragOffset = QPointF();
+    edd.ed.dragOffset = PointF();
     Fraction duration;      // dummy
     ElementType type = EngravingItem::readType(e, &edd.ed.dragOffset, &duration);
 
@@ -1411,7 +1416,7 @@ bool NotationInteraction::startDropImage(const muse::io::path_t& path)
     edd.ed = mu::engraving::EditData(&m_scoreCallbacks);
 
     edd.ed.dropElement = image;
-    edd.ed.dragOffset = QPointF();
+    edd.ed.dragOffset = PointF();
     edd.ed.dropElement->setOwnershipParent(nullptr);
 
     engravingRenderer()->layoutItem(edd.ed.dropElement);
@@ -3221,7 +3226,7 @@ bool NotationInteraction::prepareDropTimeAnchorElement(const PointF& pos)
 
     if (measure && seg->element(track)) {
         mu::engraving::System* s = measure->system();
-        qreal y = s->staff(staffIdx)->y() + s->pos().y() + s->page()->pos().y();
+        double y = s->staff(staffIdx)->y() + s->pos().y() + s->page()->pos().y();
         PointF anchor(seg->canvasBoundingRect().x(), y);
         setAnchorLines({ LineF(pos, anchor) });
         setDropRects(dropHighlightRects(edd.ed.dropElement, seg->element(track), edd.ed.modifiers));
@@ -3370,7 +3375,7 @@ double NotationInteraction::gridRaster(const EngravingItem* item, muse::Orientat
 
 double NotationInteraction::currentScaling(Painter* painter) const
 {
-    qreal guiScaling = contextConfiguration()->guiScaling();
+    double guiScaling = contextConfiguration()->guiScaling();
     return painter->worldTransform().m11() / guiScaling;
 }
 
@@ -3518,7 +3523,7 @@ void NotationInteraction::drawAnchorLines(Painter* painter)
         painter->setPen(pen);
         painter->drawLine(anchor);
 
-        qreal d = 4.0 / currentScaling(painter);
+        double d = 4.0 / currentScaling(painter);
         RectF rect(-d, -d, 2 * d, 2 * d);
 
         painter->setBrush(Brush(dropAnchorColor));
@@ -3548,7 +3553,7 @@ void NotationInteraction::drawSelectionRange(muse::draw::Painter* painter)
 
     painter->setBrush(BrushStyle::NoBrush);
 
-    Color selectionColor = configuration()->selectionColor();
+    Color selectionColor = notationViewConfiguration()->selectionColor();
     double penWidth = 3.0 / currentScaling(painter);
     double minPenWidth = 0.20 * m_selection->range()->measureBaseRange().startMeasureBase->spatium();
     penWidth = std::max(penWidth, minPenWidth);
@@ -3598,9 +3603,9 @@ void NotationInteraction::drawGripPoints(muse::draw::Painter* painter, const eng
     m_editData.grips = gripsCount;
     m_editData.grip.resize(m_editData.grips);
 
-    constexpr qreal DEFAULT_GRIP_SIZE = 8;
-    qreal scaling = currentScaling(painter);
-    qreal gripSize = DEFAULT_GRIP_SIZE / scaling;
+    constexpr double DEFAULT_GRIP_SIZE = 8;
+    double scaling = currentScaling(painter);
+    double gripSize = DEFAULT_GRIP_SIZE / scaling;
     RectF newRect(-gripSize / 2, -gripSize / 2, gripSize, gripSize);
 
     const EngravingItem* page = editedElement->findAncestor(ElementType::PAGE);
@@ -3630,7 +3635,7 @@ void NotationInteraction::drawDrop(muse::draw::Painter* painter)
 
         for (const RectF& rect : edd.dropRects) {
             if (rect.isValid()) {
-                painter->fillRect(rect, configuration()->dropRectColor());
+                painter->fillRect(rect, notationViewConfiguration()->dropRectColor());
             }
         }
     }
@@ -3638,7 +3643,7 @@ void NotationInteraction::drawDrop(muse::draw::Painter* painter)
     if (m_dropData.rangeDropData.has_value()) {
         const RangeDropData& rdd = m_dropData.rangeDropData.value();
 
-        Color selectionColor = configuration()->selectionColor();
+        Color selectionColor = notationViewConfiguration()->selectionColor();
         double penWidth = 3.0 / currentScaling(painter);
         double minPenWidth = 0.20 * score()->style().spatium();
         penWidth = std::max(penWidth, minPenWidth);
@@ -3725,13 +3730,13 @@ void NotationInteraction::swapChordRest(MoveDirection direction)
     if (!cr) {
         return;
     }
-    QList<ChordRest*> crl;
+    std::vector<ChordRest*> crl;
     if (cr->links()) {
         for (auto* l : *cr->links()) {
-            crl.append(toChordRest(l));
+            crl.push_back(toChordRest(l));
         }
     } else {
-        crl.append(cr);
+        crl.push_back(cr);
     }
     startEdit(TranslatableString("undoableAction", "Move chord/rest"));
     for (ChordRest* cr1 : crl) {
@@ -4129,7 +4134,6 @@ void NotationInteraction::startEditText(EngravingItem* element, const PointF& cu
     m_editData.startMove = bindCursorPosToText(cursorPos, m_editData.element);
 
     m_editData.element->startEdit(m_editData);
-    startTextCursorBlinkTimer();
 
     m_isEditingElementChanged.notify();
     notifyAboutTextEditingStarted();
@@ -4330,8 +4334,6 @@ void NotationInteraction::endEditText()
         return;
     }
 
-    stopTextCursorBlinkTimer();
-
     TextBase* editedElement = toTextBase(m_editData.element);
     doEndEditElement();
 
@@ -4345,7 +4347,6 @@ void NotationInteraction::endEditText()
 void NotationInteraction::blinkTextCursor()
 {
     if (!isTextEditingStarted()) {
-        stopTextCursorBlinkTimer();
         return;
     }
 
@@ -4365,22 +4366,21 @@ void NotationInteraction::blinkTextCursor()
     }
 }
 
-void NotationInteraction::startTextCursorBlinkTimer()
+bool NotationInteraction::isTextCursorBlinking() const
 {
-    const int cursorFlashTime = QApplication::cursorFlashTime() / 2;
-    if (cursorFlashTime > 0) {
-        m_textCursorBlinkTimer.start(cursorFlashTime);
-    } else {
-        // text cursor flashing is disabled
-        stopTextCursorBlinkTimer();
+    if (!isTextEditingStarted()) {
+        return false;
     }
+
+    const TextBase* editedElement = editedText();
+    const TextCursor* cursor = editedElement ? editedElement->cursor() : nullptr;
+
+    return cursor && !cursor->hasSelection();
 }
 
-void NotationInteraction::stopTextCursorBlinkTimer()
+muse::async::Notification NotationInteraction::textCursorBlinkingChanged() const
 {
-    if (m_textCursorBlinkTimer.isActive()) {
-        m_textCursorBlinkTimer.stop();
-    }
+    return m_textCursorBlinkingChanged;
 }
 
 void NotationInteraction::onTextEditingChanged()
@@ -4406,13 +4406,9 @@ void NotationInteraction::updateTextCursorVisibility()
     // Whenever the cursor moves, we update its visibility.
     // If it has to be visible, we display it immediately
     // regardless of the blinking, and restart the blinking.
-    bool showCursor = !cursor->hasSelection();
-    cursor->setVisible(showCursor);
-    if (showCursor) {
-        startTextCursorBlinkTimer();
-    } else {
-        stopTextCursorBlinkTimer();
-    }
+    cursor->setVisible(!cursor->hasSelection());
+
+    m_textCursorBlinkingChanged.notify();
 }
 
 void NotationInteraction::changeTextCursorPosition(const PointF& newCursorPos)
@@ -4508,7 +4504,7 @@ static int findGrip(const std::vector<muse::RectF>& grips, const muse::PointF& c
     if (grips.empty()) {
         return -1;
     }
-    qreal align = grips[0].width() / 2;
+    double align = grips[0].width() / 2;
     for (size_t i = 0; i < grips.size(); ++i) {
         if (grips[i].adjusted(-align, -align, align, align).contains(canvasPos)) {
             return static_cast<int>(i);
@@ -4665,27 +4661,26 @@ bool NotationInteraction::isEditAllowed(const EditKeyInput& input)
         return false;
     }
 
-    static QSet<int> navigationKeys = {
+    static const std::unordered_set<int> navigationKeys = {
         Key_Left,
         Key_Right,
         Key_Up,
         Key_Down
     };
 
-    if (editData.element->hasGrips()) {
-        navigationKeys += { Key_Tab, Key_Backtab };
+    if (muse::contains(navigationKeys, input.key)) {
+        return true;
     }
 
-    return navigationKeys.contains(input.key);
+    if (editData.element->hasGrips()) {
+        return input.key == Key_Tab || input.key == Key_Backtab;
+    }
+
+    return false;
 }
 
 bool NotationInteraction::editElement(const EditKeyInput& input)
 {
-#if 0
-    static int index = 0;
-    LOGDA() << "[" << ++index << "] " << QKeySequence(event->keyCombination()).toString();
-#endif
-
     if (!m_editData.element) {
         return false;
     }
@@ -5226,9 +5221,9 @@ void NotationInteraction::pasteIntoTextEdit()
         return;
     }
 
-    QString clipboardText = clipboard()->text().toQString();
-    QString textForPaste = clipboardText;
-    if ((!clipboardText.startsWith('<') || !clipboardText.contains('>')) && m_editData.element->isLyrics()) {
+    const String clipboardText = clipboard()->text();
+    String textForPaste = clipboardText;
+    if ((!clipboardText.startsWith(u'<') || !clipboardText.contains(u'>')) && m_editData.element->isLyrics()) {
         textForPaste = extractSyllable(clipboardText);
     }
 
@@ -5239,16 +5234,17 @@ void NotationInteraction::pasteIntoTextEdit()
         return;
     }
 
-    if (textForPaste.endsWith('-')) {
+    if (textForPaste.endsWith(u'-')) {
         navigateToNextSyllable();
-    } else if (textForPaste.endsWith('_')) {
+    } else if (textForPaste.endsWith(u'_')) {
         addMelisma();
     } else {
         navigateToLyrics(false, false, false);
     }
 
-    const QString textForNextPaste = clipboardText.remove(0, clipboardText.indexOf(textForPaste) + textForPaste.size());
-    clipboard()->setText(String::fromQString(textForNextPaste));
+    String textForNextPaste = clipboardText;
+    textForNextPaste.remove(0, clipboardText.indexOf(textForPaste) + textForPaste.size());
+    clipboard()->setText(textForNextPaste);
 }
 
 void NotationInteraction::swapSelection()
@@ -7950,7 +7946,7 @@ void NotationInteraction::showItem(const mu::engraving::EngravingItem* el, int s
     RectF sysRect = mRect;
 
     double _spatium    = score()->style().spatium();
-    const qreal border = _spatium * 3;
+    const double border = _spatium * 3;
     RectF showRect;
     const SysStaff* staff = staffIndex >= 0 ? sys->staff(staffIndex) : nullptr;
     if (!staff) {

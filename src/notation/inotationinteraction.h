@@ -170,6 +170,10 @@ public:
     virtual muse::async::Notification textEditingChanged() const = 0;
     virtual muse::async::Channel<TextBase*> textEditingEnded() const = 0;
 
+    virtual bool isTextCursorBlinking() const = 0;
+    virtual void blinkTextCursor() = 0;
+    virtual muse::async::Notification textCursorBlinkingChanged() const = 0;
+
     // Grip edit
     virtual bool isGripEditStarted() const = 0;
     virtual bool isHitGrip(const muse::PointF& pos) const = 0;

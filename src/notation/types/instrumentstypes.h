@@ -147,7 +147,7 @@ struct PartInstrumentListScoreOrder
 inline const ScoreOrder& customOrder()
 {
     static ScoreOrder order;
-    order.id = "custom";
+    order.id = u"custom";
     order.name = muse::TranslatableString("engraving/scoreorder", "Custom");
 
     return order;

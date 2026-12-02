@@ -73,7 +73,7 @@ target_sources(notation PRIVATE
     types/viewmode.h
     types/zoomtype.h
 
-    view/iplatformuisettings.h
+    view/inotationviewconfiguration.h
     view/viewtypes.h
 
     internal/excerptnotation.cpp
@@ -155,7 +155,7 @@ else()
     )
 endif()
 
-if(NOT OS_IS_WASM)
+if(NOT OS_IS_WASM AND MUSE_QT_SUPPORT)
     target_sources(notation PRIVATE
         internal/engravingfontscontroller.cpp
         internal/engravingfontscontroller.h
@@ -164,7 +164,6 @@ if(NOT OS_IS_WASM)
 endif()
 
 target_link_libraries(notation PRIVATE
-    Qt::Widgets # for QApplication::cursorFlashTime() in notationinteraction.cpp
     muse::draw
     engraving
 )

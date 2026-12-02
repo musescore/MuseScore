@@ -48,12 +48,12 @@ void NoteInputCursor::paint(muse::draw::Painter* painter)
     }
 
     const NoteInputState& state = noteInput->state();
-    const Color fillColor = configuration()->selectionColor(state.voice());
+    const Color fillColor = notationViewConfiguration()->selectionColor(state.voice());
     const RectF cursorRect = noteInput->cursorRect();
 
     if (!m_isThinLine) {
         Color cursorRectColor = fillColor;
-        cursorRectColor.setAlpha(configuration()->cursorOpacity());
+        cursorRectColor.setAlpha(notationViewConfiguration()->cursorOpacity());
         painter->fillRect(cursorRect, cursorRectColor);
     }
 

@@ -38,10 +38,10 @@ void NotationNavigatorCursorView::paint(QPainter* painter)
 {
     TRACEFUNC;
 
-    QColor color = configuration()->selectionColor().toQColor();
-    QPen pen(color, configuration()->borderWidth());
+    QColor color = notationViewConfiguration()->selectionColor().toQColor();
+    QPen pen(color, notationViewConfiguration()->borderWidth());
     painter->setPen(pen);
-    painter->setBrush(QColor(color.red(), color.green(), color.blue(), configuration()->cursorOpacity()));
+    painter->setBrush(QColor(color.red(), color.green(), color.blue(), notationViewConfiguration()->cursorOpacity()));
 
     painter->drawRect(m_cursorRect.toQRectF());
 }
@@ -285,7 +285,7 @@ void NotationNavigator::paintPageNumbers(QPainter* painter)
     TRACEFUNC;
 
     constexpr int PAGE_NUMBER_FONT_SIZE = 2000;
-    QFont font(QString::fromStdString(configuration()->fontFamily()), PAGE_NUMBER_FONT_SIZE);
+    QFont font(QString::fromStdString(notationViewConfiguration()->fontFamily()), PAGE_NUMBER_FONT_SIZE);
 
     painter->setClipping(false);
     painter->setFont(font);

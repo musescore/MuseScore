@@ -52,7 +52,7 @@ std::vector<EngravingItem*> NotationElements::search(const String& searchText) c
 {
     SearchCommandsParser commandsParser;
 
-    SearchCommandsParser::SearchData searchData = commandsParser.parse(searchText.toQString());
+    SearchCommandsParser::SearchData searchData = commandsParser.parse(searchText);
     if (!searchData.isValid()) {
         return {};
     }

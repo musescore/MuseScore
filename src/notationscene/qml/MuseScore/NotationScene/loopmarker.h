@@ -27,13 +27,13 @@
 #include "engraving/dom/score.h"
 
 #include "modularity/ioc.h"
-#include "notation/inotationconfiguration.h"
+#include "notation/view/inotationviewconfiguration.h"
 #include "notation/inotation_fwd.h"
 
 namespace mu::notation {
 class LoopMarker : public muse::Contextable
 {
-    muse::GlobalInject<INotationConfiguration> configuration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
 
 public:
     LoopMarker(engraving::LoopBoundaryType type, const muse::modularity::ContextPtr& iocCtx);
