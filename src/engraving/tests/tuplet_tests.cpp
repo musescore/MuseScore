@@ -3466,8 +3466,8 @@ TEST_F(Engraving_TupletTests, tupletPreviewPending)
         setPendingTriplet(score, true);
         std::optional<TupletPreview> preview = NoteInput::tupletPreview(score);
         ASSERT_TRUE(preview);
-        EXPECT_EQ(preview->ratio, Fraction(3, 2));
-        EXPECT_EQ(preview->numberType, TupletNumberType::SHOW_NUMBER);
+        EXPECT_EQ(preview->levels.back().ratio, Fraction(3, 2));
+        EXPECT_EQ(preview->levels.back().numberType, TupletNumberType::SHOW_NUMBER);
 
         // the next duration adds it
         pressDuration(score, DurationType::V_EIGHTH);
@@ -3483,7 +3483,7 @@ TEST_F(Engraving_TupletTests, tupletPreviewPending)
             is.setPendingTuplet(pending);
             preview = NoteInput::tupletPreview(score);
             ASSERT_TRUE(preview);
-            EXPECT_EQ(preview->numberType, numberType);
+            EXPECT_EQ(preview->levels.back().numberType, numberType);
         }
 
         // moving away cancels it
@@ -3497,7 +3497,7 @@ TEST_F(Engraving_TupletTests, tupletPreviewPending)
         setPendingTriplet(score, false);
         preview = NoteInput::tupletPreview(score);
         ASSERT_TRUE(preview);
-        EXPECT_EQ(preview->ratio, Fraction(3, 3));
+        EXPECT_EQ(preview->levels.back().ratio, Fraction(3, 3));
 
         // a duration it can't divide still shows its number: 7:6 dividing a quarter
         is.setDuration(DurationType::V_QUARTER);
@@ -3507,7 +3507,7 @@ TEST_F(Engraving_TupletTests, tupletPreviewPending)
         is.setPendingTuplet(pending);
         preview = NoteInput::tupletPreview(score);
         ASSERT_TRUE(preview);
-        EXPECT_EQ(preview->ratio, Fraction(7, 6));
+        EXPECT_EQ(preview->levels.back().ratio, Fraction(7, 6));
 
         delete score;
     }
@@ -3525,7 +3525,7 @@ TEST_F(Engraving_TupletTests, tupletPreviewPendingBeyondScore)
     setPendingTriplet(score, true);
     std::optional<TupletPreview> preview = NoteInput::tupletPreview(score);
     ASSERT_TRUE(preview);
-    EXPECT_EQ(preview->ratio, Fraction(3, 2));
+    EXPECT_EQ(preview->levels.back().ratio, Fraction(3, 2));
 
     delete score;
 }
@@ -3996,6 +3996,52 @@ TEST_F(Engraving_TupletTests, pendingTupletNoteNameDoubleDotAfterCommand)
     ASSERT_TRUE(first);
     ASSERT_TRUE(first->tuplet());
     EXPECT_EQ(first->tuplet()->baseLen(), TDuration(DurationType::V_EIGHTH));
+
+    delete score;
+}
+
+//-----------------------------------------
+//    tupletPreview in By note name input
+//     the tuplet waiting for a note, whose length is known
+//-----------------------------------------
+
+TEST_F(Engraving_TupletTests, tupletPreviewPendingNoteName)
+{
+    // [GIVEN] An eighth triplet waiting
+    MasterScore* score = noteNameTupletScore(DurationType::V_EIGHTH);
+    ASSERT_TRUE(score);
+
+    // [WHEN] Its preview is asked for
+    const std::optional<TupletPreview> preview = NoteInput::tupletPreview(score);
+
+    // [THEN] Its length is known while it waits
+    ASSERT_TRUE(preview);
+    ASSERT_EQ(preview->levels.size(), 1u);
+    EXPECT_EQ(preview->levels.back().ticks, Fraction(1, 4));
+    EXPECT_EQ(preview->space, Fraction(1, 1));
+    EXPECT_TRUE(preview->fits);
+    EXPECT_TRUE(preview->sized);
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, tupletPreviewPendingNoteNameDoesNotFit)
+{
+    // [GIVEN] A quarter triplet waiting on beat 4
+    MasterScore* score = noteNameBeat4Score();
+    ASSERT_TRUE(score);
+    ASSERT_TRUE(waitForTuplet(score, true));
+
+    // [WHEN] Its preview is asked for
+    const std::optional<TupletPreview> preview = NoteInput::tupletPreview(score);
+
+    // [THEN] It would cross the barline
+    ASSERT_TRUE(preview);
+    ASSERT_EQ(preview->levels.size(), 1u);
+    EXPECT_EQ(preview->tick, Fraction(3, 4));
+    EXPECT_EQ(preview->levels.back().ticks, Fraction(1, 2));
+    EXPECT_EQ(preview->space, Fraction(1, 4));
+    EXPECT_FALSE(preview->fits);
 
     delete score;
 }

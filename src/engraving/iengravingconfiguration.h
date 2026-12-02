@@ -103,6 +103,7 @@ public:
     virtual Color scoreGreyColor() const = 0;
 
     virtual Color highlightSelectionColor(voice_idx_t voiceIndex = 0) const = 0;
+    virtual Color highlightCriticalColor() const = 0;
 
     struct DebuggingOptions {
         bool showElementBoundingRects = false;
