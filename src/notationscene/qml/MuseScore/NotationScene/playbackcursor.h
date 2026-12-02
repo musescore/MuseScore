@@ -33,6 +33,16 @@
 
 class QColor;
 
+namespace muse::draw {
+class Painter;
+}
+
+namespace mu::engraving {
+class Measure;
+class Segment;
+class System;
+}
+
 namespace mu::notation {
 class PlaybackCursor : public muse::Contextable, public muse::async::Asyncable
 {

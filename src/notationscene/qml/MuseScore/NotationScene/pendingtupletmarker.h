@@ -26,6 +26,14 @@
 
 #include "notation/view/inotationviewconfiguration.h"
 
+namespace muse::draw {
+class Painter;
+}
+
+namespace mu::engraving {
+class InputState;
+}
+
 namespace mu::notation {
 // The number or ratio of a tuplet waiting for its first duration in note input. Like the ruler, it is drawn at a
 // fixed distance from the staff at the input position, over whatever is there: above the staff, between it and the
@@ -38,6 +46,6 @@ public:
     PendingTupletMarker(const muse::modularity::ContextPtr& iocCtx)
         : muse::Contextable(iocCtx) {}
 
-    void paint(muse::draw::Painter* painter, const NoteInputState& state);
+    void paint(muse::draw::Painter* painter, const engraving::InputState& state);
 };
 }

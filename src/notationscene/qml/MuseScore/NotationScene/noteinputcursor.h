@@ -28,6 +28,10 @@
 #include "project/iprojectsession.h"
 #include "notation/view/inotationviewconfiguration.h"
 
+namespace muse::draw {
+class Painter;
+}
+
 namespace mu::notation {
 class NoteInputCursor : public muse::Contextable
 {
