@@ -25,6 +25,7 @@
 #include "draw/types/color.h"
 #include "draw/types/drawtypes.h"
 
+#include "engraving/dom/input.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/score.h"
 #include "engraving/dom/segment.h"
@@ -40,7 +41,7 @@ using namespace mu::notation;
 using namespace mu::engraving;
 using namespace muse::draw;
 
-void NotationRuler::paint(Painter* painter, const NoteInputState& state)
+void NotationRuler::paint(Painter* painter, const InputState& state)
 {
     TRACEFUNC;
 

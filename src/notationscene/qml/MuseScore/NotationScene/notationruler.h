@@ -27,6 +27,14 @@
 #include "notation/view/inotationviewconfiguration.h"
 #include "ui/iuiconfiguration.h"
 
+namespace muse::draw {
+class Painter;
+}
+
+namespace mu::engraving {
+class InputState;
+}
+
 namespace mu::notation {
 class NotationRuler : public muse::Contextable
 {
@@ -37,7 +45,7 @@ public:
     NotationRuler(const muse::modularity::ContextPtr& iocCtx)
         : muse::Contextable(iocCtx) {}
 
-    void paint(muse::draw::Painter* painter, const NoteInputState& state);
+    void paint(muse::draw::Painter* painter, const engraving::InputState& state);
 
 private:
     enum LineType {

@@ -26,6 +26,7 @@
 #include "draw/painter.h"
 #include "draw/types/font.h"
 
+#include "engraving/dom/input.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/score.h"
 #include "engraving/dom/segment.h"
@@ -57,7 +58,7 @@ static SymIdList tupletSymbols(const String& digits)
     return symbols;
 }
 
-void PendingTupletMarker::paint(Painter* painter, const NoteInputState& state)
+void PendingTupletMarker::paint(Painter* painter, const InputState& state)
 {
     if (!state.isValid()) {
         return;
