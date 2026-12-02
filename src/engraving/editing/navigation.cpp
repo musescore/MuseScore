@@ -1117,14 +1117,14 @@ EngravingItem* Score::prevElement()
 
                 EngravingItem* el = startSeg->lastElementOfSegment(staffId);
                 // Nothing on this staff at the start (a note held through it): walk back
-                for (Segment* s = startSeg->prev1MMenabled(); !el && s; s = s->prev1MMenabled()) {
-                    if (Spanner* spanner = s->lastSpanner(staffId)) {
+                for (Segment* seg = startSeg->prev1MMenabled(); !el && seg; seg = seg->prev1MMenabled()) {
+                    if (Spanner* spanner = seg->lastSpanner(staffId)) {
                         return spanner->spannerSegments().front();
                     }
-                    if (EngravingItem* annotation = s->lastAnnotation(staffId)) {
+                    if (EngravingItem* annotation = seg->lastAnnotation(staffId)) {
                         return annotation;
                     }
-                    el = s->lastElementOfSegment(staffId);
+                    el = seg->lastElementOfSegment(staffId);
                 }
                 if (!el) {
                     break;
