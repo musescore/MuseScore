@@ -42,6 +42,12 @@ void MusicXmlTupletState::determineTupletFractionAndFullDuration(const Fraction 
 {
     fraction = duration;
     fullDuration = Fraction(1, 1);
+
+    if (duration == Fraction(0, 1)) {
+        LOGD("Error: Fraction 0");
+        return;
+    }
+
     // move denominator's powers of 2 from fraction to fullDuration
     while (fraction.denominator() % 2 == 0) {
         fraction *= 2;
@@ -249,11 +255,11 @@ void MusicXmlTupletState::addDurationToTuplet(const Fraction dur, const Fraction
         // first note: init variables
         actualNotes = timeMod.denominator();
         normalNotes = timeMod.numerator();
-        smallestTypeAndCount(dur / timeMod, smallestNoteType, smallestNoteCount);
+        smallestTypeAndCount(TDuration(dur / timeMod, true), smallestNoteType, smallestNoteCount);
     } else {
         int noteType = 0;
         int noteCount = 0;
-        smallestTypeAndCount(dur / timeMod, noteType, noteCount);
+        smallestTypeAndCount(TDuration(dur / timeMod, true), noteType, noteCount);
         // match the types
         matchTypeAndCount(noteType, noteCount);
         smallestNoteCount += noteCount;
@@ -286,7 +292,8 @@ MusicXmlTupletFlags MusicXmlTupletState::determineTupletAction(const Fraction no
                                                                const MusicXmlStartStop tupletStartStop,
                                                                const TDuration normalType,
                                                                Fraction& missingPreviousDuration,
-                                                               Fraction& missingCurrentDuration)
+                                                               Fraction& missingCurrentDuration,
+                                                               bool& isImplicit)
 {
     const int actNotes = timeMod.denominator();
     const int norNotes = timeMod.numerator();
@@ -299,6 +306,7 @@ MusicXmlTupletFlags MusicXmlTupletState::determineTupletAction(const Fraction no
             missingPreviousDuration = missingTupletDuration(duration);
             //LOGD("tuplet incomplete, missing %s", muPrintable(missingPreviousDuration.print()));
         }
+        // Duration when ended
         *this = {};
         res |= MusicXmlTupletFlag::STOP_PREVIOUS;
     }
@@ -314,18 +322,23 @@ MusicXmlTupletFlags MusicXmlTupletState::determineTupletAction(const Fraction no
         *this = {};
         res |= MusicXmlTupletFlag::STOP_PREVIOUS;
     }
+    // We have been already stopped and we are asked again to stop. Therefore we should report
     if (tupletStartStop == MusicXmlStartStop::STOP && !inTuplet) {
         LOGD("tuplet stop but no tuplet started");           // TODO
+        *this = {};
+        res |= MusicXmlTupletFlag::STOP_CURRENT;
         // recovery handled later (automatically, no special case needed)
     }
 
     // Tuplet are either started by the tuplet start
     // or when the time modification is first found.
+    // and it's not a false Tuplet
     if (!inTuplet) {
         if (tupletStartStop == MusicXmlStartStop::START
-            || (!inTuplet && (actNotes != 1 || norNotes != 1))) {
+            || (actNotes != 1 || norNotes != 1)) {
             if (tupletStartStop != MusicXmlStartStop::START) {
                 implicit = true;
+                isImplicit = true;
             } else {
                 implicit = false;
             }
@@ -338,7 +351,7 @@ MusicXmlTupletFlags MusicXmlTupletState::determineTupletAction(const Fraction no
     // Add chord to the current tuplet.
     // Must also check for actual/normal notes to prevent
     // adding one chord too much if tuplet stop is missing.
-    if (inTuplet && !(actNotes == 1 && norNotes == 1)) {
+    if (inTuplet) {
         addDurationToTuplet(noteDuration, timeMod);
         res |= MusicXmlTupletFlag::ADD_CHORD;
     }
@@ -351,9 +364,8 @@ MusicXmlTupletFlags MusicXmlTupletState::determineTupletAction(const Fraction no
     // or when the time-modification is not found.
 
     if (inTuplet) {
-        if (tupletStartStop == MusicXmlStartStop::STOP
-            || (implicit && isTupletFilled(normalType, timeMod))
-            || (actNotes == 1 && norNotes == 1)) {           // incorrect ??? check scenario incomplete tuplet w/o start
+        if ((tupletStartStop == MusicXmlStartStop::STOP)
+            || (implicit && isTupletFilled(normalType, timeMod))) {
             if (actNotes > norNotes && !isTupletFilled(normalType, timeMod)) {
                 missingCurrentDuration = missingTupletDuration(duration);
                 LOGD("current tuplet incomplete, missing %s", muPrintable(missingCurrentDuration.toString()));
@@ -365,4 +377,141 @@ MusicXmlTupletFlags MusicXmlTupletState::determineTupletAction(const Fraction no
     }
 
     return res;
+}
+
+//---------------------------------------------------------
+//   determineTupletAction
+//---------------------------------------------------------
+
+MusicXmlTupletFlags MusicXmlNestedTupletState::determineTupletAction(const engraving::Fraction noteDuration,
+                                                                     const engraving::Fraction noteTimeMod,
+                                                                     const engraving::Fraction currentTupletTimeMod,
+                                                                     const MusicXmlStartStop tupletStartStop,
+                                                                     const engraving::TDuration normalType,
+                                                                     const bool addTupletSizeToParent,
+                                                                     engraving::Fraction& missingPreviousDuration,
+                                                                     engraving::Fraction& missingCurrentDuration)
+{
+    MusicXmlTupletFlags tupletAction;
+    MusicXmlTupletState tupletState;
+    Fraction ignoredMissingPreviousDuration = Fraction(0, 1);
+    Fraction ignoredMissingCurrentDuration = Fraction(0, 1);
+    bool isImplicit = false;
+    Fraction timeModTupletAction = workingTimeMode(noteTimeMod, currentTupletTimeMod);
+
+    // Reset default values for missing durations
+    missingPreviousDuration = Fraction(0, 1);
+    missingCurrentDuration = Fraction(0, 1);
+
+    // Check if we should create a new depth of tuplets or not (and ignore result)
+    tupletAction = tupletState.determineTupletAction(noteDuration, timeModTupletAction, tupletStartStop, normalType,
+                                                     ignoredMissingPreviousDuration, ignoredMissingCurrentDuration, isImplicit);
+
+    // If we are no longer in a Tuplet we should stop the previous tuplet
+    if ((currentTupletTimeMod == Fraction(1, 1)) && (noteTimeMod != Fraction(1, 1))) {
+        tupletAction |= MusicXmlTupletFlag::STOP_PREVIOUS;
+    }
+
+    // First tuplet-implicit tuplet OR new tuplet
+    if (((m_tupletNestingDepth == 0) && (isImplicit || (tupletStartStop == MusicXmlStartStop::START)))
+        || ((m_tupletNestingDepth > 0) && (tupletStartStop == MusicXmlStartStop::START))) {
+        // A new tuplet must be created
+        ++m_tupletNestingDepth;
+        m_tupletFormerNestingDepth = m_tupletNestingDepth - 1;
+        m_measureTupletStates[m_tupletNestingDepth].tupletTimeMod = timeModTupletAction;
+        if (m_tupletNestingDepth == 1) {
+            m_measureTupletStates[m_tupletNestingDepth].tupletFullSize = noteDuration * noteTimeMod.denominator();
+        } else {
+            m_measureTupletStates[m_tupletNestingDepth].tupletFullSize = m_measureTupletStates[m_tupletNestingDepth - 1].tupletFullSize
+                                                                         / m_measureTupletStates[m_tupletNestingDepth
+                                                                                                 - 1].tupletTimeMod.denominator();
+        }
+    }
+
+    // No tuplet...
+    if (m_tupletNestingDepth == 0) {
+        tupletAction = MusicXmlTupletFlag::NONE;
+    }
+    // A tuplet does exist --> Let's update it and determine
+    else {
+        // Determine the working TimeMode
+        Fraction tupletTimeMod = workingTimeMode(timeModTupletAction, m_measureTupletStates[m_tupletNestingDepth].tupletTimeMod);
+
+        // We should update the existing tuplet (just created or in previous calls)
+        tupletAction = m_measureTupletStates[m_tupletNestingDepth].tupletState.determineTupletAction(noteDuration, tupletTimeMod,
+                                                                                                     tupletStartStop, normalType,
+                                                                                                     missingPreviousDuration,
+                                                                                                     missingCurrentDuration, isImplicit);
+
+        // If we are no longer in a Tuplet we should stop the previous tuplet
+        if ((currentTupletTimeMod == Fraction(1, 1)) && (noteTimeMod != Fraction(1, 1))) {
+            tupletAction |= MusicXmlTupletFlag::STOP_PREVIOUS;
+        }
+    }
+
+    // We should add this duration to the parent Tuplets if necessary
+    if ((tupletAction & MusicXmlTupletFlag::ADD_CHORD) && addTupletSizeToParent && !(tupletAction & MusicXmlTupletFlag::STOP_PREVIOUS)) {
+        for (int i = (m_tupletNestingDepth - 1); i > 0; --i) {
+            MusicXmlTupletFlags ignoredTupletAction;
+            bool ignoredIsImplicit = false;
+            Fraction localTimeModTupletAction = (noteTimeMod == Fraction(1, 1) ? noteTimeMod : m_measureTupletStates[i].tupletTimeMod);
+
+            // We should update the parent tuplets with the duration and ignore any returned value
+            ignoredTupletAction = m_measureTupletStates[i].tupletState.determineTupletAction(noteDuration, localTimeModTupletAction,
+                                                                                             MusicXmlStartStop::NONE, normalType,
+                                                                                             ignoredMissingPreviousDuration,
+                                                                                             ignoredMissingCurrentDuration,
+                                                                                             ignoredIsImplicit);
+        }
+    }
+
+    // Delete current depth if...
+    if ((tupletAction & MusicXmlTupletFlag::STOP_CURRENT) || (tupletAction & MusicXmlTupletFlag::STOP_PREVIOUS)) {
+        m_measureTupletStates.erase(m_tupletNestingDepth);
+        --m_tupletNestingDepth;
+        m_tupletFormerNestingDepth = m_tupletNestingDepth + 1;
+    }
+
+    return tupletAction;
+}
+
+//---------------------------------------------------------
+//   workingTimeMode
+//---------------------------------------------------------
+
+Fraction MusicXmlNestedTupletState::workingTimeMode(const engraving::Fraction noteTimeMod,
+                                                    const engraving::Fraction currentTupletTimeMod)
+{
+    return (noteTimeMod == Fraction(1, 1) || (currentTupletTimeMod == Fraction(0, 1))) ? noteTimeMod : currentTupletTimeMod;
+}
+
+//---------------------------------------------------------
+//   tupletTimeMod
+//---------------------------------------------------------
+
+Fraction MusicXmlNestedTupletState::tupletTimeMod(const unsigned int tupletDepth)
+{
+    if (tupletDepth > m_tupletNestingDepth) {
+        return Fraction(0, 1);
+    } else {
+        return m_measureTupletStates[tupletDepth].tupletTimeMod;
+    }
+}
+
+//---------------------------------------------------------
+//   currentTupletDepth
+//---------------------------------------------------------
+
+unsigned int MusicXmlNestedTupletState::currentTupletDepth()
+{
+    return m_tupletNestingDepth;
+}
+
+//---------------------------------------------------------
+//   formerTupletDepth
+//---------------------------------------------------------
+
+unsigned int MusicXmlNestedTupletState::formerTupletDepth()
+{
+    return m_tupletFormerNestingDepth;
 }

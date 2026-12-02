@@ -73,6 +73,7 @@ namespace mu::iex::musicxml {
 using GraceChordList = std::vector<engraving::Chord*>;
 using FiguredBassList = std::vector<engraving::FiguredBass*>;
 using Tuplets = std::map<muse::String, engraving::Tuplet*>;
+using NestedTuplets = std::map<muse::String, std::map<unsigned int, engraving::Tuplet*> >;
 using Beams = std::map<muse::String, engraving::Beam*>;
 
 //---------------------------------------------------------
@@ -137,9 +138,14 @@ struct MusicXmlSpannerDesc {
     int nr = 0;
 
     MusicXmlSpannerDesc(engraving::SLine* sp, engraving::ElementType tp, int nr)
-        : sp(sp), tp(tp), nr(nr) {}
+        : sp(sp), tp(tp), nr(nr)
+    {
+    }
+
     MusicXmlSpannerDesc(engraving::ElementType tp, int nr)
-        : sp(0), tp(tp), nr(nr) {}
+        : sp(0), tp(tp), nr(nr)
+    {
+    }
 };
 
 //---------------------------------------------------------
@@ -152,7 +158,10 @@ struct MusicXmlExtendedSpannerDesc {
     engraving::track_idx_t track2 = 0;
     bool isStarted = false;
     bool isStopped = false;
-    MusicXmlExtendedSpannerDesc() {}
+    MusicXmlExtendedSpannerDesc()
+    {
+    }
+
     muse::String toString() const;
 };
 
@@ -174,11 +183,15 @@ struct HarmonyDesc
     const engraving::ChordDescription* descr() const;
 
     HarmonyDesc(engraving::track_idx_t m_track, engraving::Harmony* m_harmony, engraving::FretDiagram* m_fretDiagram)
-        : m_track(m_track), m_harmony(m_harmony),
-        m_fretDiagram(m_fretDiagram) {}
+        : m_track(m_track),
+        m_harmony(m_harmony), m_fretDiagram(m_fretDiagram)
+    {
+    }
 
     HarmonyDesc()
-        : m_track(muse::nidx), m_harmony(nullptr), m_fretDiagram(nullptr) {}
+        : m_track(muse::nidx), m_harmony(nullptr), m_fretDiagram(nullptr)
+    {
+    }
 };
 using HarmonyMap = std::multimap<int, HarmonyDesc>;
 
@@ -205,7 +218,9 @@ struct GraceNoteLyrics {
     int no = 0;
 
     GraceNoteLyrics(engraving::Lyrics* lyric, bool extend, int no)
-        : lyric(lyric), extend(extend), no(no) {}
+        : lyric(lyric), extend(extend), no(no)
+    {
+    }
 };
 
 struct InferredPercInstr {
@@ -215,10 +230,15 @@ struct InferredPercInstr {
     engraving::Fraction tick;
 
     InferredPercInstr(int pitch, engraving::track_idx_t track, engraving::String name, engraving::Fraction tick)
-        : pitch(pitch), track(track), name(name), tick(tick) {}
+        : pitch(pitch),
+        track(track), name(name), tick(tick)
+    {
+    }
 
     InferredPercInstr()
-        : pitch(-1), track(muse::nidx), name(u""), tick(engraving::Fraction(0, -1)) {}
+        : pitch(-1), track(muse::nidx), name(u""), tick(engraving::Fraction(0, -1))
+    {
+    }
 };
 typedef std::vector<InferredPercInstr> InferredPercList;
 
@@ -303,10 +323,14 @@ struct DelayedArpeggio
     int m_arpeggioNo = 0;
 
     DelayedArpeggio(muse::String arpType, int no)
-        : m_arpeggioType(arpType), m_arpeggioNo(no) {}
+        : m_arpeggioType(arpType), m_arpeggioNo(no)
+    {
+    }
 
     DelayedArpeggio()
-        : m_arpeggioType(muse::String(u"")), m_arpeggioNo(0) {}
+        : m_arpeggioType(muse::String(u"")), m_arpeggioNo(0)
+    {
+    }
 
     void clear() { m_arpeggioType = u""; m_arpeggioNo = 0; }
 };
@@ -342,14 +366,21 @@ using MusicXmlTieMap = std::map<TieLocation, engraving::Tie*>;
 class MusicXmlParserNotations
 {
 public:
+    struct TupletDescInformation {
+        MusicXmlTupletDesc tupletDescription;
+        engraving::Fraction tupletGlobalTimeMod;
+        engraving::Fraction tupletLocalTimeMod;
+    };
+    using MusicXmlTupletDescList = std::map<unsigned int, TupletDescInformation>;
+
     MusicXmlParserNotations(muse::XmlStreamReader& e, engraving::Score* score, MusicXmlLogger* logger, MusicXmlParserPass2& pass2);
-    void parse();
+    void parse(const engraving::Fraction noteTimeMod, unsigned int& tupletsProcessed);
     void addToScore(engraving::ChordRest* const cr, engraving::Note* const note, const engraving::Fraction& tick, SlurStack& slurs,
                     engraving::Glissando* glissandi[MAX_NUMBER_LEVEL][2], MusicXmlSpannerMap& spanners, TrillStack& trills,
                     MusicXmlTieMap& ties, std::vector<engraving::Note*>& unstartedTieNotes, std::vector<engraving::Note*>& unendedTieNotes,
                     ArpeggioMap& arpMap, DelayedArpMap& delayedArps);
     muse::String errors() const { return m_errors; }
-    MusicXmlTupletDesc tupletDesc() const { return m_tupletDesc; }
+    MusicXmlTupletDescList tupletDescList() const { return m_tupletDescList; }
     bool hasTremolo() const { return m_hasTremolo; }
     muse::String tremoloType() const { return m_tremoloType; }
     muse::String tremoloSmufl() const { return m_tremoloSmufl; }
@@ -375,14 +406,16 @@ private:
     void technical();
     void otherTechnical();
     void tied();
-    void tuplet();
+    void tuplet(const engraving::Fraction noteTimeMod, const unsigned int tupletNumber);
     void otherNotation();
+    unsigned int tupletTypeToNumber(muse::String tupletTypeString);
+
     muse::XmlStreamReader& m_e;
     MusicXmlParserPass2& m_pass2;
     engraving::Score* m_score = nullptr;                         // the score
     MusicXmlLogger* m_logger = nullptr;                              // the error logger
     muse::String m_errors;                    // errors to present to the user
-    MusicXmlTupletDesc m_tupletDesc;
+    MusicXmlTupletDescList m_tupletDescList;
     engraving::Color m_dynamicsColor;
     muse::String m_dynamicsPlacement;
     engraving::StringList m_dynamicsList;
@@ -464,8 +497,8 @@ private:
     engraving::Note* note(const muse::String& partId, engraving::Measure* measure, const engraving::Fraction sTime,
                           const engraving::Fraction prevTime, engraving::Fraction& missingPrev, engraving::Fraction& dura,
                           engraving::Fraction& missingCurr, muse::String& currentVoice, GraceChordList& gcl, size_t& gac, Beams& currBeams,
-                          FiguredBassList& fbl, int& alt, MusicXmlTupletStates& tupletStates, Tuplets& tuplets, ArpeggioMap& arpMap,
-                          DelayedArpMap& delayedArps);
+                          FiguredBassList& fbl, int& alt, MusicXmlNestedTupletStates& nestedTupletStates, NestedTuplets& nesTuplets,
+                          ArpeggioMap& arpMap, DelayedArpMap& delayedArps);
     void notePrintSpacingNo(engraving::Fraction& dura);
     engraving::FiguredBassItem* figure(const int idx, const bool paren, engraving::FiguredBass* parent);
     engraving::FiguredBass* figuredBass();

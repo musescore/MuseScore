@@ -1430,6 +1430,18 @@ TEST_F(MusicXml_Tests, tuplets8) {
 TEST_F(MusicXml_Tests, tuplets9) {
     musicXmlIoTest("testTuplets9");
 }
+TEST_F(MusicXml_Tests, tuplets10) {
+    musicXmlIoTest("TestsNestedTuplets1");
+}
+TEST_F(MusicXml_Tests, tuplets11) {
+    musicXmlImportTestRef("TestsNestedTuplets2");
+}
+TEST_F(MusicXml_Tests, tuplets12) {
+    musicXmlIoTest("TestsNestedTuplets3");
+}
+TEST_F(MusicXml_Tests, tuplets13) {
+    musicXmlImportTestRef("TestsNestedTuplets4");
+}
 TEST_F(MusicXml_Tests, tupletTie) {
     musicXmlImportTestRef("testTupletTie");
 }

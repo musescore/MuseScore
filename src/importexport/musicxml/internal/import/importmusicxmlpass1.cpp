@@ -2775,7 +2775,8 @@ void MusicXmlParserPass1::measure(const String& partId,
     Fraction mTime;   // current time stamp within measure
     Fraction mDura;   // current total measure duration
     vod.newMeasure();
-    MusicXmlTupletStates tupletStates;
+    MusicXmlNestedTupletStates nestedTupletStates;  // Tuplet state for each voice in the current part
+    VoiceNestedTupletsTimeMod nesTuplets;         // Current tuplet for each voice in the current part
 
     while (m_e.readNextStartElement()) {
         if (m_e.name() == "attributes") {
@@ -2787,7 +2788,7 @@ void MusicXmlParserPass1::measure(const String& partId,
             Fraction dura;
             Fraction missingCurr;
             // note: chord and grace note handling done in note()
-            note(partId, cTime + mTime, missingPrev, dura, missingCurr, vod, tupletStates);
+            note(partId, cTime + mTime, missingPrev, dura, missingCurr, vod, nestedTupletStates, nesTuplets);
             if (missingPrev.isValid()) {
                 mTime += missingPrev;
             }
@@ -2905,6 +2906,8 @@ void MusicXmlParserPass1::measure(const String& partId,
            muPrintable(partId), muPrintable(number), muPrintable(mdur.print()), mdur.ticks());
      */
     m_parts[partId].addMeasureNumberAndDuration(number, mdur);
+
+    nesTuplets.clear();
 
     addError(checkAtEndElement(m_e, u"measure"));
 }
@@ -3335,23 +3338,59 @@ void MusicXmlParserPass1::handleOctaveShift(const Fraction& cTime,
  Parse the /score-partwise/part/measure/note/notations node.
  */
 
-void MusicXmlParserPass1::notations(MusicXmlStartStop& tupletStartStop)
+void MusicXmlParserPass1::notations(MusicXmlStartStop& tupletStartStop, unsigned int& numberOfStartsOrStops,
+                                    NestedTupletsTimeMod& tupletsTimeMod, const Fraction timeModNote)
 {
     //_logger->logDebugTrace("MusicXmlParserPass1::note", &_e);
+    numberOfStartsOrStops = 0;
+    tupletsTimeMod.clear();
 
     while (m_e.readNextStartElement()) {
         if (m_e.name() == "tuplet") {
             String tupletType = m_e.attribute("type");
 
-            // ignore possible children (currently not supported)
-            m_e.skipCurrentElement();
-
             if (tupletType == u"start") {
                 tupletStartStop = MusicXmlStartStop::START;
+                ++numberOfStartsOrStops;
             } else if (tupletType == u"stop") {
                 tupletStartStop = MusicXmlStartStop::STOP;
+                ++numberOfStartsOrStops;
             } else if (!tupletType.empty() && tupletType != u"start" && tupletType != u"stop") {
                 m_logger->logError(String(u"unknown tuplet type '%1'").arg(tupletType), &m_e);
+            }
+
+            if (tupletStartStop == MusicXmlStartStop::START) {
+                int tupletActualNumber = 0;
+                int tupletNormalNumber = 0;
+
+                while (m_e.readNextStartElement()) {
+                    if (m_e.name() == "tuplet-actual") {
+                        while (m_e.readNextStartElement()) {
+                            if (m_e.name() == "tuplet-number") {
+                                tupletActualNumber = m_e.readInt();
+                            }
+                        }
+                    } else if (m_e.name() == "tuplet-normal") {
+                        while (m_e.readNextStartElement()) {
+                            if (m_e.name() == "tuplet-number") {
+                                tupletNormalNumber = m_e.readInt();
+                            }
+                        }
+                    }
+                    // ignore possible children
+                    m_e.skipCurrentElement();
+                }
+
+                if ((tupletActualNumber > 0) && (tupletNormalNumber > 0)) {
+                    tupletsTimeMod[numberOfStartsOrStops] = Fraction(tupletNormalNumber, tupletActualNumber);
+                }
+                // Tuplet number one may not have the information because it' is in't in previous note
+                else if (numberOfStartsOrStops == 1) {
+                    tupletsTimeMod[numberOfStartsOrStops] = timeModNote;
+                }
+            } else {
+                // ignore possible children
+                m_e.skipCurrentElement();
             }
         } else {
             m_e.skipCurrentElement();              // skip but don't log
@@ -3396,7 +3435,8 @@ void MusicXmlParserPass1::note(const String& partId,
                                Fraction& dura,
                                Fraction& missingCurr,
                                VoiceOverlapDetector& vod,
-                               MusicXmlTupletStates& tupletStates)
+                               MusicXmlNestedTupletStates& nestedTupletStates,
+                               VoiceNestedTupletsTimeMod& nesTuplets)
 {
     //_logger->logDebugTrace("MusicXmlParserPass1::note", &_e);
 
@@ -3416,66 +3456,70 @@ void MusicXmlParserPass1::note(const String& partId,
     String voice = u"1";
     String instrId;
     MusicXmlStartStop tupletStartStop { MusicXmlStartStop::NONE };
+    unsigned int numberOfStartsOrStops = 0;
+    NestedTupletsTimeMod tupletsTimeMod;
 
     MusicXmlNoteDuration mnd(m_divs, m_logger, this);
 
     while (m_e.readNextStartElement()) {
         if (mnd.readProperties(m_e)) {
             // element handled
-        } else if (m_e.name() == "accidental") {
-            m_e.skipCurrentElement();        // skip but don't log
-        } else if (m_e.name() == "beam") {
-            m_hasBeamingInfo = true;
-            m_e.skipCurrentElement();        // skip but don't log
-        } else if (m_e.name() == "chord") {
-            chord = true;
-            m_e.skipCurrentElement();  // skip but don't log
-        } else if (m_e.name() == "cue") {
-            m_e.skipCurrentElement();        // skip but don't log
-        } else if (m_e.name() == "grace") {
-            grace = true;
-            m_e.skipCurrentElement();  // skip but don't log
-        } else if (m_e.name() == "instrument") {
-            instrId = m_e.attribute("id");
-            m_e.skipCurrentElement();  // skip but don't log
-        } else if (m_e.name() == "lyric") {
-            const String number = m_e.attribute("number");
-            m_parts[partId].lyricNumberHandler().addNumber(number);
-            m_parts[partId].hasLyrics(true);
-            m_e.skipCurrentElement();
-        } else if (m_e.name() == "notations") {
-            notations(tupletStartStop);
-        } else if (m_e.name() == "notehead") {
-            m_e.skipCurrentElement();        // skip but don't log
-        } else if (m_e.name() == "pitch") {
-            m_e.skipCurrentElement();        // skip but don't log
-        } else if (m_e.name() == "rest") {
-            bRest = true;
-            rest();
-        } else if (m_e.name() == "staff") {
-            bool ok = false;
-            String strStaff = m_e.readText();
-            staff = m_parts[partId].staffNumberToIndex(strStaff.toInt(&ok));
-            m_parts[partId].setMaxStaff(staff);
-            Part* part = muse::value(m_partMap, partId);
-            IF_ASSERT_FAILED(part) {
-                continue;
-            }
-            if (!ok || staff < 0 || staff >= int(part->nstaves())) {
-                m_logger->logError(String(u"illegal or hidden staff '%1'").arg(strStaff), &m_e);
-            }
-        } else if (m_e.name() == "stem") {
-            m_e.skipCurrentElement();        // skip but don't log
-        } else if (m_e.name() == "tie") {
-            m_e.skipCurrentElement();        // skip but don't log
-        } else if (m_e.name() == "type") {
-            type = m_e.readText();
-        } else if (m_e.name() == "unpitched") {
-            m_e.skipCurrentElement();        // skip but don't log
-        } else if (m_e.name() == "voice") {
-            voice = m_e.readText();
         } else {
-            skipLogCurrElem();
+            if (m_e.name() == "accidental") {
+                m_e.skipCurrentElement();        // skip but don't log
+            } else if (m_e.name() == "beam") {
+                m_hasBeamingInfo = true;
+                m_e.skipCurrentElement();        // skip but don't log
+            } else if (m_e.name() == "chord") {
+                chord = true;
+                m_e.skipCurrentElement();  // skip but don't log
+            } else if (m_e.name() == "cue") {
+                m_e.skipCurrentElement();        // skip but don't log
+            } else if (m_e.name() == "grace") {
+                grace = true;
+                m_e.skipCurrentElement();  // skip but don't log
+            } else if (m_e.name() == "instrument") {
+                instrId = m_e.attribute("id");
+                m_e.skipCurrentElement();  // skip but don't log
+            } else if (m_e.name() == "lyric") {
+                const String number = m_e.attribute("number");
+                m_parts[partId].lyricNumberHandler().addNumber(number);
+                m_parts[partId].hasLyrics(true);
+                m_e.skipCurrentElement();
+            } else if (m_e.name() == "notations") {
+                notations(tupletStartStop, numberOfStartsOrStops, tupletsTimeMod, mnd.timeMod());
+            } else if (m_e.name() == "notehead") {
+                m_e.skipCurrentElement();        // skip but don't log
+            } else if (m_e.name() == "pitch") {
+                m_e.skipCurrentElement();        // skip but don't log
+            } else if (m_e.name() == "rest") {
+                bRest = true;
+                rest();
+            } else if (m_e.name() == "staff") {
+                bool ok = false;
+                String strStaff = m_e.readText();
+                staff = m_parts[partId].staffNumberToIndex(strStaff.toInt(&ok));
+                m_parts[partId].setMaxStaff(staff);
+                Part* part = muse::value(m_partMap, partId);
+                IF_ASSERT_FAILED(part) {
+                    continue;
+                }
+                if (!ok || staff < 0 || staff >= int(part->nstaves())) {
+                    m_logger->logError(String(u"illegal or hidden staff '%1'").arg(strStaff), &m_e);
+                }
+            } else if (m_e.name() == "stem") {
+                m_e.skipCurrentElement();        // skip but don't log
+            } else if (m_e.name() == "tie") {
+                m_e.skipCurrentElement();        // skip but don't log
+            } else if (m_e.name() == "type") {
+                type = m_e.readText();
+            } else if (m_e.name() == "unpitched") {
+                m_e.skipCurrentElement();        // skip but don't log
+            } else if (m_e.name() == "voice") {
+                voice = m_e.readText();
+            } else {
+                skipLogCurrElem();
+            }
         }
     }
 
@@ -3515,9 +3559,36 @@ void MusicXmlParserPass1::note(const String& partId,
 
     if (!chord && !grace) {
         // do tuplet
-        Fraction timeMod = mnd.timeMod();
-        MusicXmlTupletState& tupletState = tupletStates[voice];
-        tupletState.determineTupletAction(mnd.duration(), timeMod, tupletStartStop, mnd.normalType(), missingPrev, missingCurr);
+        MusicXmlNestedTupletState& nestedTupletState = nestedTupletStates[voice];
+
+        if (tupletStartStop == MusicXmlStartStop::START) {
+            unsigned int tupletDepth = nestedTupletState.currentTupletDepth();
+            Fraction currentTupletTimeMod;
+
+            for (unsigned int i = 1; i <= numberOfStartsOrStops; ++i) {
+                ++tupletDepth;
+                nesTuplets[voice][tupletDepth] = tupletsTimeMod[i];
+                currentTupletTimeMod = nesTuplets[voice][tupletDepth];
+                nestedTupletState.determineTupletAction(mnd.duration(), mnd.timeMod(), currentTupletTimeMod, tupletStartStop,
+                                                        mnd.normalType(), (i == 1 ? true : false), missingPrev, missingCurr);
+            }
+        } else if (tupletStartStop == MusicXmlStartStop::STOP) {
+            unsigned int tupletDepth;
+            Fraction currentTupletTimeMod;
+
+            for (unsigned int i = numberOfStartsOrStops; i > 0; --i) {
+                tupletDepth = nestedTupletState.currentTupletDepth();
+                currentTupletTimeMod = nesTuplets[voice][tupletDepth];
+                nestedTupletState.determineTupletAction(mnd.duration(), mnd.timeMod(), currentTupletTimeMod, tupletStartStop,
+                                                        mnd.normalType(), (i == numberOfStartsOrStops ? true : false), missingPrev,
+                                                        missingCurr);
+            }
+        } else {
+            unsigned int tupletDepth = nestedTupletState.currentTupletDepth();
+            Fraction currentTupletTimeMod = nesTuplets[voice][tupletDepth];
+            nestedTupletState.determineTupletAction(mnd.duration(), mnd.timeMod(), currentTupletTimeMod, tupletStartStop,
+                                                    mnd.normalType(), true, missingPrev, missingCurr);
+        }
     }
 
     // store result

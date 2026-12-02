@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0">
+  <work>
+    <work-title>TestNestedTuplets4</work-title>
+    </work>
+  <identification>
+    <encoding>
+      <software>MuseScore 0.7.0</software>
+      <encoding-date>2007-09-10</encoding-date>
+      <supports element="accidental" type="yes"/>
+      <supports element="beam" type="yes"/>
+      <supports element="print" attribute="new-page" type="no"/>
+      <supports element="print" attribute="new-system" type="no"/>
+      <supports element="stem" type="yes"/>
+      </encoding>
+    </identification>
+  <part-list>
+    <score-part id="P1">
+      <part-name print-object="no">Oboe</part-name>
+      <part-abbreviation print-object="no">Ob.</part-abbreviation>
+      <score-instrument id="P1-I1">
+        <instrument-name>Oboe</instrument-name>
+        </score-instrument>
+      <midi-device id="P1-I1" port="1"></midi-device>
+      <midi-instrument id="P1-I1">
+        <midi-channel>1</midi-channel>
+        <midi-program>69</midi-program>
+        <volume>78.7402</volume>
+        <pan>0</pan>
+        </midi-instrument>
+      </score-part>
+    </part-list>
+  <part id="P1">
+    <measure number="1">
+	      <attributes>
+        <divisions>1</divisions>
+        <key>
+          <fifths>0</fifths>
+          </key>
+        <time>
+          <beats>2</beats>
+          <beat-type>4</beat-type>
+          </time>
+        <clef>
+          <sign>G</sign>
+          <line>2</line>
+          </clef>
+        </attributes>
+   <note>
+      <pitch>
+         <step>C</step>
+         <octave>5</octave>
+      </pitch>
+      <duration>24</duration>
+      <voice>1</voice>
+      <type>quarter</type>
+      <time-modification>
+         <actual-notes>3</actual-notes>
+         <normal-notes>2</normal-notes>
+      </time-modification>
+      <stem default-y="-50">down</stem>
+      <notations>
+         <tuplet bracket="yes" number="1" placement="above" type="start"/>
+      </notations>
+   </note>
+   <note>
+      <pitch>
+         <step>B</step>
+         <octave>4</octave>
+      </pitch>
+      <duration>24</duration>
+      <voice>1</voice>
+      <type>quarter</type>
+      <time-modification>
+         <actual-notes>3</actual-notes>
+         <normal-notes>2</normal-notes>
+      </time-modification>
+      <stem default-y="-55">down</stem>
+   </note>
+   <note>
+      <pitch>
+         <step>A</step>
+         <octave>4</octave>
+      </pitch>
+      <duration>8</duration>
+      <voice>1</voice>
+      <type>eighth</type>
+      <time-modification>
+         <actual-notes>9</actual-notes>
+         <normal-notes>4</normal-notes>
+         <normal-type>quarter</normal-type>
+      </time-modification>
+      <stem default-y="10">up</stem>
+      <beam number="1">begin</beam>
+      <notations>
+         <tuplet number="2" bracket="no" placement="above" type="start">
+            <tuplet-actual>
+               <tuplet-number>3</tuplet-number>
+               <tuplet-type>eighth</tuplet-type>
+            </tuplet-actual>
+            <tuplet-normal>
+               <tuplet-number>1</tuplet-number>
+               <tuplet-type>quarter</tuplet-type>
+            </tuplet-normal>
+         </tuplet>
+      </notations>
+   </note>
+   <note>
+      <pitch>
+         <step>G</step>
+         <octave>4</octave>
+      </pitch>
+      <duration>8</duration>
+      <voice>1</voice>
+      <type>eighth</type>
+      <time-modification>
+         <actual-notes>9</actual-notes>
+         <normal-notes>4</normal-notes>
+         <normal-type>quarter</normal-type>
+      </time-modification>
+      <stem default-y="8">up</stem>
+      <beam number="1">continue</beam>
+   </note>
+   <note>
+      <pitch>
+         <step>F</step>
+         <octave>4</octave>
+      </pitch>
+      <duration>8</duration>
+      <voice>1</voice>
+      <type>eighth</type>
+      <time-modification>
+         <actual-notes>9</actual-notes>
+         <normal-notes>4</normal-notes>
+         <normal-type>quarter</normal-type>
+      </time-modification>
+      <stem default-y="5">up</stem>
+      <beam number="1">end</beam>
+      <notations>
+         <tuplet number="1" type="stop"/>
+         <tuplet number="2" type="stop"/>
+      </notations>
+   </note>
+   </measure>
+    </part>
+  </score-partwise>
