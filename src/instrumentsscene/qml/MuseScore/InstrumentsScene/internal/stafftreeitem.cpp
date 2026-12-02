@@ -109,6 +109,31 @@ void StaffTreeItem::setLinkedStaffTitles(const QStringList& titles)
     updateAccessibleTitle();
 }
 
+const StaffTreeItem::LinkLines& StaffTreeItem::linkLines() const
+{
+    return m_linkLines;
+}
+
+QVariantMap StaffTreeItem::linkLinesMap() const
+{
+    return {
+        { "up", m_linkLines.up },
+        { "down", m_linkLines.down },
+        { "showsIcon", m_linkLines.showsIcon },
+        { "dimmed", m_linkLines.dimmed },
+    };
+}
+
+void StaffTreeItem::setLinkLines(const LinkLines& lines)
+{
+    if (m_linkLines == lines) {
+        return;
+    }
+
+    m_linkLines = lines;
+    emit linkLinesChanged();
+}
+
 void StaffTreeItem::updateAccessibleTitle()
 {
     if (m_linkedStaffTitles.isEmpty()) {

@@ -78,6 +78,9 @@ FocusableControl {
         readonly property bool isSelected: Boolean(root.item?.isSelected)
         readonly property bool isPressed: root.mouseArea.pressed || root.isDragged
 
+        // staffHover takes the hover from mouseArea, its sibling below
+        readonly property bool isHovered: root.mouseArea.containsMouse || cardContent.isStaffHovered
+
         // A group header's state is drawn on the whole group's background
         readonly property bool usesRowHighlight: root.type !== LayoutPanelItemType.SHARED_PART
 
@@ -159,7 +162,7 @@ FocusableControl {
 
         item: root.item
         isStaveSharingEnabled: root.treeView.model.isStaveSharingEnabled
-        isHovered: root.mouseArea.containsMouse
+        isHovered: prv.isHovered
         isHighlighted: prv.isSelected || prv.isPressed || root.navigation.highlight
 
         navigationPanel: root.navigation.panel
@@ -213,7 +216,7 @@ FocusableControl {
     background.states: [
         State {
             name: "HOVERED"
-            when: prv.usesRowHighlight && root.mouseArea.containsMouse && !prv.isPressed && !prv.isSelected
+            when: prv.usesRowHighlight && prv.isHovered && !prv.isPressed && !prv.isSelected
 
             PropertyChanges {
                 target: root.background
@@ -235,7 +238,7 @@ FocusableControl {
 
         State {
             name: "SELECTED"
-            when: prv.usesRowHighlight && prv.isSelected && !root.mouseArea.containsMouse && !prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && !prv.isHovered && !prv.isPressed
 
             PropertyChanges {
                 target: root.background
@@ -246,7 +249,7 @@ FocusableControl {
 
         State {
             name: "SELECTED_HOVERED"
-            when: prv.usesRowHighlight && prv.isSelected && root.mouseArea.containsMouse && !prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && prv.isHovered && !prv.isPressed
 
             PropertyChanges {
                 target: root.background

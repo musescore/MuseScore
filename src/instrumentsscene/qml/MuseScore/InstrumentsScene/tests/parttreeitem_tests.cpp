@@ -670,6 +670,96 @@ TEST_F(InstrumentsScene_PartTreeItemTests, UpdateStaffLinks_LinkedStaves)
     EXPECT_EQ(second->accessibleTitle(), second->title());
 }
 
+TEST_F(InstrumentsScene_PartTreeItemTests, LinkLines_Selection)
+{
+    // [GIVEN] An instrument with three staves, the first and last linked
+    const Part* part = addPart(3);
+    part->staff(2)->linkTo(part->staff(0));
+    PartTreeItem* partItem = buildPartTreeItem(part);
+
+    StaffTreeItem* first = staffItem(0);
+    StaffTreeItem* second = staffItem(1);
+    StaffTreeItem* third = staffItem(2);
+
+    // [THEN] The linked staves show their icons, without lines
+    EXPECT_TRUE(first->linkLines().showsIcon);
+    EXPECT_FALSE(second->linkLines().showsIcon);
+    EXPECT_TRUE(third->linkLines().showsIcon);
+
+    for (const StaffTreeItem* item : { first, second, third }) {
+        EXPECT_FALSE(item->linkLines().up);
+        EXPECT_FALSE(item->linkLines().down);
+        EXPECT_FALSE(item->linkLines().dimmed);
+    }
+
+    // [WHEN] The staff between them is hovered
+    partItem->setHoveredStaffId(second->id().toQString());
+
+    // [THEN] Nothing changes: it isn't linked
+    EXPECT_FALSE(first->linkLines().down);
+
+    // [WHEN] The first staff is selected
+    first->setIsSelected(true);
+
+    // [THEN] A line joins the linked staves, through the staff between them
+    EXPECT_FALSE(first->linkLines().up);
+    EXPECT_TRUE(first->linkLines().down);
+    EXPECT_TRUE(second->linkLines().up);
+    EXPECT_TRUE(second->linkLines().down);
+    EXPECT_TRUE(third->linkLines().up);
+    EXPECT_FALSE(third->linkLines().down);
+
+    EXPECT_TRUE(first->linkLines().showsIcon);
+    EXPECT_TRUE(third->linkLines().showsIcon);
+
+    // [WHEN] It's deselected
+    first->setIsSelected(false);
+
+    // [THEN] The line is gone
+    EXPECT_FALSE(first->linkLines().down);
+    EXPECT_FALSE(second->linkLines().up);
+}
+
+TEST_F(InstrumentsScene_PartTreeItemTests, LinkLines_HoverOverSelection)
+{
+    // [GIVEN] Four staves: the 1st linked with the 3rd, the 2nd with the 4th
+    const Part* part = addPart(4);
+    part->staff(2)->linkTo(part->staff(0));
+    part->staff(3)->linkTo(part->staff(1));
+    PartTreeItem* partItem = buildPartTreeItem(part);
+
+    StaffTreeItem* first = staffItem(0);
+    StaffTreeItem* second = staffItem(1);
+    const StaffTreeItem* third = staffItem(2);
+    const StaffTreeItem* fourth = staffItem(3);
+
+    // [GIVEN] The 2nd staff is selected
+    second->setIsSelected(true);
+
+    // [WHEN] The 1st staff is hovered
+    partItem->setHoveredStaffId(first->id().toQString());
+
+    // [THEN] The hovered staff's group is shown: its line passes through the 2nd staff, hiding its icon
+    EXPECT_TRUE(first->linkLines().down);
+    EXPECT_FALSE(second->linkLines().showsIcon);
+
+    // [THEN] The other group's icons are dimmed
+    EXPECT_TRUE(fourth->linkLines().showsIcon);
+    EXPECT_TRUE(fourth->linkLines().dimmed);
+    EXPECT_FALSE(first->linkLines().dimmed);
+    EXPECT_FALSE(third->linkLines().dimmed);
+
+    // [WHEN] The hover ends
+    partItem->setHoveredStaffId(QString());
+
+    // [THEN] The selected staff's group is shown instead
+    EXPECT_FALSE(first->linkLines().down);
+    EXPECT_TRUE(first->linkLines().dimmed);
+    EXPECT_TRUE(fourth->linkLines().up);
+    EXPECT_FALSE(fourth->linkLines().dimmed);
+    EXPECT_FALSE(third->linkLines().showsIcon);
+}
+
 TEST_F(InstrumentsScene_PartTreeItemTests, ReplaceInstrument)
 {
     // [GIVEN] A flute

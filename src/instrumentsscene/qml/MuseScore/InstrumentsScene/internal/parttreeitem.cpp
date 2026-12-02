@@ -126,6 +126,13 @@ void PartTreeItem::onScoreChanged(const mu::engraving::ScoreChanges&)
 
 void PartTreeItem::onChildrenChanged()
 {
+    for (AbstractLayoutPanelTreeItem* child : childItems()) {
+        if (child->type() == LayoutPanelItemType::STAFF) {
+            connect(child, &AbstractLayoutPanelTreeItem::isSelectedChanged, this, &PartTreeItem::updateLinkLines,
+                    Qt::UniqueConnection);
+        }
+    }
+
     updateStaffLinks();
 }
 
@@ -300,24 +307,28 @@ bool PartTreeItem::isHiddenByCollapse() const
     return header && header != this && !header->isExpanded();
 }
 
-void PartTreeItem::updateStaffLinks()
+std::vector<PartTreeItem::StaffRow> PartTreeItem::staffRows() const
 {
-    struct StaffRow {
-        StaffTreeItem* item = nullptr;
-        const LinkedObjects* links = nullptr;
-    };
-
     std::vector<StaffRow> rows;
-    QHash<QString, int> nameCounts;
     for (AbstractLayoutPanelTreeItem* child : childItems()) {
         if (child->type() != LayoutPanelItemType::STAFF) {
             continue;
         }
 
         const Staff* staff = notation()->parts()->staff(child->id());
-        StaffTreeItem* staffItem = static_cast<StaffTreeItem*>(child);
-        rows.push_back({ staffItem, staff ? staff->links() : nullptr });
-        ++nameCounts[staffItem->staffName()];
+        rows.push_back({ static_cast<StaffTreeItem*>(child), staff ? staff->links() : nullptr });
+    }
+
+    return rows;
+}
+
+void PartTreeItem::updateStaffLinks()
+{
+    const std::vector<StaffRow> rows = staffRows();
+
+    QHash<QString, int> nameCounts;
+    for (const StaffRow& row : rows) {
+        ++nameCounts[row.item->staffName()];
     }
 
     QHash<QString, int> nameOrdinals;
@@ -340,6 +351,70 @@ void PartTreeItem::updateStaffLinks()
         }
 
         row.item->setLinkedStaffTitles(linkedTitles);
+    }
+
+    updateLinkLines();
+}
+
+QString PartTreeItem::hoveredStaffId() const
+{
+    return m_hoveredStaffId.isValid() ? m_hoveredStaffId.toQString() : QString();
+}
+
+void PartTreeItem::setHoveredStaffId(const QString& staffId)
+{
+    const ID id(staffId);
+    if (m_hoveredStaffId == id) {
+        return;
+    }
+
+    m_hoveredStaffId = id;
+    emit hoveredStaffIdChanged();
+    updateLinkLines();
+}
+
+void PartTreeItem::updateLinkLines()
+{
+    const std::vector<StaffRow> rows = staffRows();
+
+    const LinkedObjects* hoveredLinks = nullptr;
+    const LinkedObjects* selectedLinks = nullptr;
+    for (const StaffRow& row : rows) {
+        if (!row.item->isLinked()) {
+            continue;
+        }
+
+        if (!hoveredLinks && row.item->id() == m_hoveredStaffId) {
+            hoveredLinks = row.links;
+        }
+
+        if (!selectedLinks && row.item->isSelected()) {
+            selectedLinks = row.links;
+        }
+    }
+
+    const LinkedObjects* activeLinks = hoveredLinks ? hoveredLinks : selectedLinks;
+
+    auto isActive = [activeLinks](const StaffRow& row) {
+        return activeLinks && row.links == activeLinks;
+    };
+
+    const auto first = std::find_if(rows.cbegin(), rows.cend(), isActive);
+    const auto last = std::find_if(rows.crbegin(), rows.crend(), isActive);
+    const int firstRow = first != rows.cend() ? static_cast<int>(std::distance(rows.cbegin(), first)) : -1;
+    const int lastRow = last != rows.crend() ? static_cast<int>(std::distance(last, rows.crend())) - 1 : -1;
+
+    for (int i = 0; i < static_cast<int>(rows.size()); ++i) {
+        StaffTreeItem* staffItem = rows[i].item;
+        const bool isConnected = isActive(rows[i]);
+
+        StaffTreeItem::LinkLines lines;
+        lines.up = firstRow >= 0 && i > firstRow && i <= lastRow;
+        lines.down = firstRow >= 0 && i >= firstRow && i < lastRow;
+        lines.showsIcon = staffItem->isLinked() && (isConnected || !lines.up || !lines.down);
+        lines.dimmed = activeLinks && !isConnected;
+
+        staffItem->setLinkLines(lines);
     }
 }
 

@@ -35,7 +35,7 @@ RowLayout {
 
     required property string title
     required property bool isItemVisible
-    required property bool isLinked
+    required property var linkLines
     required property string linkDescription
     required property int depth
     required property bool isEnabled
@@ -68,16 +68,45 @@ RowLayout {
 
     // In place of the expand button, so the name lines up with the instrument's
     Item {
+        id: linkCell
+
+        readonly property int iconGap: 10 // between the line and the middle of the icon
+
         Layout.preferredWidth: ui.theme.defaultButtonSize
         Layout.fillHeight: true
         Layout.leftMargin: 12 * root.depth
 
+        Rectangle {
+            anchors.horizontalCenter: linkCell.horizontalCenter
+            y: 0
+            width: 1
+            height: linkCell.height / 2 - (root.linkLines.showsIcon ? linkCell.iconGap : 0)
+
+            visible: root.linkLines.up ?? false
+            color: ui.theme.fontPrimaryColor
+            opacity: 0.5
+        }
+
+        Rectangle {
+            id: lineDown
+
+            anchors.horizontalCenter: linkCell.horizontalCenter
+            y: linkCell.height / 2 + (root.linkLines.showsIcon ? linkCell.iconGap : 0)
+            width: 1
+            height: linkCell.height - lineDown.y
+
+            visible: root.linkLines.down ?? false
+            color: ui.theme.fontPrimaryColor
+            opacity: 0.5
+        }
+
         FlatButton {
             id: linkButton
 
-            anchors.fill: parent
+            anchors.fill: linkCell
 
-            visible: root.isLinked
+            visible: root.linkLines.showsIcon ?? false
+            opacity: root.linkLines.dimmed ? 0.3 : 1
 
             objectName: "LinkBtn"
             navigation.panel: root.navigationPanel
