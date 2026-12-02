@@ -18,7 +18,15 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-subdirs(testflowscripts icons templates wallpapers locale styles sound manual instruments)
+add_subdirectory(testflowscripts)
+add_subdirectory(icons)
+add_subdirectory(templates)
+add_subdirectory(wallpapers)
+add_subdirectory(locale)
+add_subdirectory(styles)
+add_subdirectory(sound)
+add_subdirectory(manual)
+add_subdirectory(instruments)
 
 install (DIRECTORY
     plugins
