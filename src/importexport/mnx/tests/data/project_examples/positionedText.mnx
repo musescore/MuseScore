@@ -133,6 +133,7 @@
                             ]
                         },
                         {
+                            "type": "expression",
                             "placement": "above",
                             "position": {
                                 "fraction": [
@@ -176,12 +177,33 @@
                                         {
                                             "pitch": {
                                                 "octave": 4,
+                                                "step": "G"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "directionHint": "upper",
+                            "voice": "upper"
+                        },
+                        {
+                            "content": [
+                                {
+                                    "duration": {
+                                        "base": "whole"
+                                    },
+                                    "notes": [
+                                        {
+                                            "pitch": {
+                                                "octave": 4,
                                                 "step": "C"
                                             }
                                         }
                                     ]
                                 }
-                            ]
+                            ],
+                            "directionHint": "lower",
+                            "voice": "lower"
                         },
                         {
                             "content": [
@@ -225,11 +247,104 @@
                             ]
                         },
                         {
+                            "type": "expression",
+                            "voice": "upper",
+                            "position": {
+                                "fraction": [
+                                    1,
+                                    4
+                                ]
+                            },
+                            "text": [
+                                {
+                                    "text": "espr."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "expression",
+                            "voice": "lower",
+                            "placement": "above",
+                            "text": [
+                                {
+                                    "text": "dolce"
+                                }
+                            ]
+                        },
+                        {
+                            "voice": "lower",
+                            "placement": "below",
+                            "position": {
+                                "fraction": [
+                                    3,
+                                    4
+                                ]
+                            },
+                            "text": [
+                                {
+                                    "text": "solo"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "expression",
+                            "staff": 2,
+                            "text": [
+                                {
+                                    "text": "sotto voce"
+                                }
+                            ]
+                        },
+                        {
                             "staff": 2,
                             "placement": "below",
                             "text": [
                                 {
                                     "text": "Ped."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "expression",
+                            "placement": "between",
+                            "position": {
+                                "fraction": [
+                                    1,
+                                    2
+                                ]
+                            },
+                            "text": [
+                                {
+                                    "text": "cresc. poco a poco"
+                                }
+                            ]
+                        },
+                        {
+                            "placement": "below",
+                            "position": {
+                                "fraction": [
+                                    1,
+                                    2
+                                ]
+                            },
+                            "text": [
+                                {
+                                    "text": "Ped. sempre"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "expression",
+                            "placement": "below",
+                            "position": {
+                                "fraction": [
+                                    3,
+                                    4
+                                ]
+                            },
+                            "text": [
+                                {
+                                    "text": "morendo"
                                 }
                             ]
                         }

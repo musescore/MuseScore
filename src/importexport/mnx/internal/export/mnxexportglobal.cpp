@@ -100,8 +100,8 @@ private:
 //   assignTimeSignature
 //---------------------------------------------------------
 
-/// Finds the time signature element that this measure introduces, if any. The
-/// measure's own timesig() is only a fraction, so this is the only source for the glyph.
+// Finds the time signature element that this measure introduces, if any. The
+// measure's own timesig() is only a fraction, so this is the only source for the glyph.
 static const TimeSig* findTimeSigElement(const Measure* measure)
 {
     const Segment* segment = measure->findSegmentR(SegmentType::TimeSig, Fraction(0, 1));
@@ -440,7 +440,7 @@ void MnxExporter::createGlobal()
 
     for (const Measure* measure = m_score->firstMeasure(); measure; measure = measure->nextMeasure()) {
         auto mnxMeasure = mnxMeasures.append();
-        mnxMeasure.set_id(getOrAssignEID(const_cast<Measure*>(measure)).toStdString());
+        m_mnxDocument.assignId(mnxMeasure, getOrAssignEID(const_cast<Measure*>(measure)).toStdString());
         m_measToMnxMeas.emplace(measure, measureIndex);
 
         assignBarline(mnxMeasure, measure);

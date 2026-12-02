@@ -365,7 +365,7 @@ void MnxExporter::createLayout(const std::vector<Staff*>& staves, const std::str
 {
     auto mnxLayout = m_mnxDocument.ensure_layouts().append();
     if (!layoutId.empty()) {
-        mnxLayout.set_id(layoutId);
+        m_mnxDocument.assignId(mnxLayout, layoutId);
     }
 
     const size_t staffCount = staves.size();

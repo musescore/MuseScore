@@ -36,11 +36,13 @@
 #include "engraving/dom/chord.h"
 #include "engraving/dom/chordline.h"
 #include "engraving/dom/chordrest.h"
+#include "engraving/dom/drumset.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/instrument.h"
 #include "engraving/dom/lyrics.h"
 #include "engraving/dom/key.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/parenthesis.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/pitchspelling.h"
 #include "engraving/dom/rest.h"
@@ -76,11 +78,81 @@ static void exportAccidentalDetails(mnx::sequence::Note& mnxNote, const Note* no
             accDisp.set_force(force);
             if (bracket != AccidentalBracket::NONE) {
                 auto mnxAcciBracket = bracket == AccidentalBracket::PARENTHESIS
-                                      ? mnx::AccidentalEnclosureSymbol::Parentheses
-                                      : mnx::AccidentalEnclosureSymbol::Brackets;
+                                      ? mnx::BracketEnclosureSymbol::Parentheses
+                                      : mnx::BracketEnclosureSymbol::Brackets;
                 auto enclosure = accDisp.ensure_enclosure(mnxAcciBracket);
             }
         }
+    }
+}
+
+//---------------------------------------------------------
+//   exportEnclosure
+//   export user-added parentheses around a note or rest
+//---------------------------------------------------------
+
+// MnxItem is an MNX note, kit note, rest, or full-measure rest, whose markings may carry an enclosure.
+template<typename MnxItem>
+static void exportEnclosure(MnxItem& mnxItem, const EngravingItem* item)
+{
+    // Layout adds generated parentheses of its own, so only the ones a user added are exported.
+    // A note keeps its user parentheses in HAS_PARENTHESES.
+    ParenthesesMode mode = ParenthesesMode::NONE;
+    if (item->isNote()) {
+        mode = item->getProperty(Pid::HAS_PARENTHESES).value<ParenthesesMode>();
+    } else {
+        if (item->leftParen() && !item->leftParen()->generated()) {
+            mode |= ParenthesesMode::LEFT;
+        }
+        if (item->rightParen() && !item->rightParen()->generated()) {
+            mode |= ParenthesesMode::RIGHT;
+        }
+    }
+
+    switch (mode) {
+    case ParenthesesMode::BOTH:
+        mnxItem.ensure_markings().ensure_enclosure(mnx::BracketEnclosureSymbol::Parentheses);
+        break;
+    case ParenthesesMode::LEFT:
+    case ParenthesesMode::RIGHT:
+        LOGI() << "A " << item->typeName() << " with a parenthesis on one side only has no MNX representation.";
+        break;
+    case ParenthesesMode::NONE:
+        break;
+    }
+}
+
+//---------------------------------------------------------
+//   exportNotehead
+//   export a notehead that differs from the one a reader would choose
+//---------------------------------------------------------
+
+// MnxItem is an MNX note or kit note.
+// defaultGroup is the group a reader would use without a notehead: normal for a note, and the
+// kit component's for a kit note.
+template<typename MnxItem>
+static void exportNotehead(MnxItem& mnxItem, const Note* note, NoteHeadGroup defaultGroup)
+{
+    const NoteHeadGroup group = note->headGroup();
+    const NoteHeadType type = note->headType();
+    if (group == defaultGroup && type == NoteHeadType::HEAD_AUTO) {
+        return;
+    }
+
+    // Name the glyph from the group itself rather than from the staff's notehead scheme, so
+    // that the reader can recover the group. A custom group is the drumset's, so ask the note.
+    const Chord* chord = note->chord();
+    const NoteHeadType resolvedType = type != NoteHeadType::HEAD_AUTO ? type : chord->durationType().headType();
+    const SymId sym = group == NoteHeadGroup::HEAD_CUSTOM ? note->noteHead() : Note::noteHead(chord->up(), group, resolvedType);
+    // An explicit head type changes the glyph but not the shape, so only the glyph carries it.
+    const auto [shape, glyph] = toMnxNotehead(group, sym, type != NoteHeadType::HEAD_AUTO);
+    if (shape == mnx::NoteheadShape::Custom && !glyph) {
+        LOGI() << "Notehead group " << int(group) << " has no MNX representation.";
+        return;
+    }
+    auto mnxNotehead = mnxItem.ensure_notehead(shape);
+    if (glyph) {
+        mnxNotehead.set_glyph(glyph.value());
     }
 }
 
@@ -492,8 +564,11 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
         }
         const std::string kitId = "drum-midi-" + std::to_string(pitch);
         auto mnxKitNote = mnxKitNotes.append(kitId);
-        mnxKitNote.set_id(getOrAssignEID(note).toStdString());
+        m_mnxDocument.assignId(mnxKitNote, getOrAssignEID(note).toStdString());
+        const Drumset* drumset = note->part()->instrument(note->tick())->drumset();
+        exportNotehead(mnxKitNote, note, drumset ? drumset->noteHead(pitch) : NoteHeadGroup::HEAD_NORMAL);
         createTies(mnxKitNote, note);
+        exportEnclosure(mnxKitNote, note);
         return true;
     };
 
@@ -504,10 +579,12 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
             return false;
         }
         auto mnxNote = mnxNotes.append(*pitch);
-        mnxNote.set_id(getOrAssignEID(note).toStdString());
+        m_mnxDocument.assignId(mnxNote, getOrAssignEID(note).toStdString());
+        exportNotehead(mnxNote, note, NoteHeadGroup::HEAD_NORMAL);
         createTies(mnxNote, note);
         exportAccidentalDetails(mnxNote, note);
         exportNoteMarkings(mnxNote, note);
+        exportEnclosure(mnxNote, note);
         const int delta = calcWrittenDiatonicDelta(note);
         if (delta != 0) {
             mnxNote.ensure_written().set_diatonicDelta(delta);
@@ -525,10 +602,27 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
     const Staff* staff = chord->staff();
     const bool isDrumset = staff && staff->isDrumStaff(chord->tick());
     if (isDrumset) {
-        auto mnxKitNotes = mnxEvent.ensure_kitNotes();
-        bool hasNote = false;
+        // Only the drumset's pitches have kit components. MNX lets a kit part also hold pitched
+        // notes, and that is how the importer brings in any other note, so export it that way.
+        const Drumset* drumset = chord->part()->instrument(chord->tick())->drumset();
+        std::vector<Note*> kitNotes;
+        std::vector<Note*> pitchedNotes;
         for (Note* note : chordNotes) {
-            hasNote = appendKitNote(mnxKitNotes, note) || hasNote;
+            const bool isKitNote = drumset && pitchIsValid(note->pitch()) && drumset->isValid(note->pitch());
+            (isKitNote ? kitNotes : pitchedNotes).push_back(note);
+        }
+        bool hasNote = false;
+        if (!kitNotes.empty()) {
+            auto mnxKitNotes = mnxEvent.ensure_kitNotes();
+            for (Note* note : kitNotes) {
+                hasNote = appendKitNote(mnxKitNotes, note) || hasNote;
+            }
+        }
+        if (!pitchedNotes.empty()) {
+            auto mnxNotes = mnxEvent.ensure_notes();
+            for (Note* note : pitchedNotes) {
+                hasNote = appendNote(mnxNotes, note) || hasNote;
+            }
         }
         if (!hasNote) {
             LOGW() << "Skipping chord event with no valid kit notes.";
@@ -562,6 +656,7 @@ bool MnxExporter::createRest(mnx::sequence::Event& mnxEvent, ChordRest* chordRes
         return false;
     }
     auto mnxRest = mnxEvent.ensure_rest();
+    exportEnclosure(mnxRest, chordRest);
 
     if (m_exportRestPositions) {
         if (Rest* rest = toRest(chordRest)) {
@@ -779,7 +874,6 @@ bool MnxExporter::appendEvent(mnx::sequence::SequenceContent content, ExportCont
     }
     auto mnxEvent = content.appendEvent(noteValue->base, noteValue->dots);
 
-    mnxEvent.set_id(getOrAssignEID(chordRest).toStdString());
     createLyrics(mnxEvent, chordRest, m_lyricLineIds);
     createMarkings(mnxEvent, chordRest);
     if (chordRest->staffMove() != 0) {
@@ -808,6 +902,9 @@ bool MnxExporter::appendEvent(mnx::sequence::SequenceContent content, ExportCont
                          : createNotes(mnxEvent, chordRest);
 
     if (success) {
+        // Assign the id only once the event is kept: assignId maps the event's location, and
+        // erasing it afterwards would leave the mapping pointing at whatever comes next.
+        m_mnxDocument.assignId(mnxEvent, getOrAssignEID(chordRest).toStdString());
         m_crToMnxEvent.emplace(chordRest, mnxEvent.pointer());
         if (m_exportBeams) {
             createBeam(ctx, chordRest);
@@ -1147,6 +1244,7 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
                                     LOGW() << "Skipping MNX fullMeasure staffPosition export; invalid staff step.";
                                 }
                             }
+                            exportEnclosure(fullMeasure, rest);
                             processAnnotations(fullMeasure, rest);
                             staffSequences.emplace_back(mnxSequences.size() - 1, voice);
                         } else {

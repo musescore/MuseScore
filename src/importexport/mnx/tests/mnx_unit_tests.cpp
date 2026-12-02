@@ -30,6 +30,7 @@
 
 #include "engraving/dom/breath.h"
 #include "engraving/dom/chord.h"
+#include "engraving/dom/dynamic.h"
 #include "engraving/dom/expression.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/masterscore.h"
@@ -285,10 +286,12 @@ TEST_F(Mnx_UnitTests, fractionalTempoRoundTrips)
 //---------------------------------------------------------
 
 namespace {
-//! A 4/4 document with one single-staff part whose measures hold the given sequences arrays.
-//! partExtras is spliced into each part measure after its sequences, e.g. `, "staffConfigs": [...]`.
+// A 4/4 document with one single-staff part whose measures hold the given sequences arrays.
+// partExtras is spliced into each part measure after its sequences, e.g. `, "staffConfigs": [...]`.
+// globalExtras is spliced into global after its measures, e.g. `, "lyrics": {...}`.
 std::string singleStaffMnx(const std::vector<std::string>& sequencesPerMeasure,
-                           const std::vector<std::string>& partExtras = {})
+                           const std::vector<std::string>& partExtras = {},
+                           const std::string& globalExtras = {})
 {
     std::string globalMeasures;
     std::string partMeasures;
@@ -312,12 +315,12 @@ std::string singleStaffMnx(const std::vector<std::string>& sequencesPerMeasure,
     }
     return R"({
   "mnx": { "version": )" + std::to_string(mnx::MNX_VERSION) + R"( },
-  "global": { "measures": [ )" + globalMeasures + R"( ] },
+  "global": { "measures": [ )" + globalMeasures + R"( ])" + globalExtras + R"( },
   "parts": [ { "id": "P1", "measures": [ )" + partMeasures + R"( ] } ]
 })";
 }
 
-//! A sequence of one whole note, with an optional direction hint.
+// A sequence of one whole note, with an optional direction hint.
 std::string wholeNoteSequence(const char* step, int octave, const char* hint = nullptr)
 {
     std::string result = R"({ "content": [ { "duration": { "base": "whole" }, "notes": [ { "pitch": { "octave": )"
@@ -328,7 +331,7 @@ std::string wholeNoteSequence(const char* step, int octave, const char* hint = n
     return result + " }";
 }
 
-//! A sequence of four quarter notes on one pitch, with an optional direction hint.
+// A sequence of four quarter notes on one pitch, with an optional direction hint.
 std::string quarterNoteSequence(const char* step, int octave, const char* hint = nullptr)
 {
     const std::string event = R"({ "duration": { "base": "quarter" }, "notes": [ { "pitch": { "octave": )"
@@ -358,7 +361,7 @@ const Measure* nthMeasure(const Score* score, size_t index)
     return measure;
 }
 
-//! The chords on a track in a measure, in order.
+// The chords on a track in a measure, in order.
 std::vector<const Chord*> chordsOnTrack(const Measure* measure, track_idx_t track)
 {
     std::vector<const Chord*> result;
@@ -378,8 +381,8 @@ int firstPitchOnTrack(const Measure* measure, track_idx_t track)
     return chords.empty() ? -1 : chords.front()->notes().front()->pitch();
 }
 
-//! Measures of a document exercising direction-hint voice allocation. Pitches identify the
-//! sequences: C4 = 60, D4 = 62, E4 = 64, C5 = 72, E5 = 76, A5 = 81, C6 = 84.
+// Measures of a document exercising direction-hint voice allocation. Pitches identify the
+// sequences: C4 = 60, D4 = 62, E4 = 64, C5 = 72, E5 = 76, A5 = 81, C6 = 84.
 std::string directionHintMnx()
 {
     return singleStaffMnx({
@@ -645,7 +648,7 @@ TEST_F(Mnx_UnitTests, staffConfigExportWritesChangesAndOmitsDefaults)
 //---------------------------------------------------------
 
 namespace {
-//! An event on C5 with the given note value.
+// An event on C5 with the given note value.
 std::string noteEvent(const char* base)
 {
     return R"({ "duration": { "base": ")" + std::string(base) + R"(" }, "notes": [ { "pitch": { "octave": 5, "step": "C" } } ] })";
@@ -662,7 +665,7 @@ std::string spaceItem(int numerator, int denominator)
     return R"({ "type": "space", "duration": [)" + std::to_string(numerator) + ", " + std::to_string(denominator) + "] }";
 }
 
-//! A tuplet of `innerMultiple` inner note values in the time of `outerMultiple` outer ones.
+// A tuplet of `innerMultiple` inner note values in the time of `outerMultiple` outer ones.
 std::string tupletItem(const char* outerBase, int outerMultiple, const std::string& innerDuration, int innerMultiple,
                        const std::vector<std::string>& content)
 {
@@ -684,8 +687,8 @@ std::string contentSequence(const std::vector<std::string>& content)
     return R"({ "content": [ )" + items + " ] }";
 }
 
-//! A tuplet MuseScore cannot represent: two dotted quarters in the time of one quarter, whose
-//! outer value is not a whole multiple of its inner value.
+// A tuplet MuseScore cannot represent: two dotted quarters in the time of one quarter, whose
+// outer value is not a whole multiple of its inner value.
 std::string unimportableTuplet()
 {
     return tupletItem("quarter", 1, R"({ "base": "quarter", "dots": 1 })", 2,
@@ -837,7 +840,8 @@ TEST_F(Mnx_UnitTests, lyricExtenderUsesActualTupletDuration)
             {"id":"last","duration":{"base":"quarter"},"notes":[{"pitch":{"step":"F","octave":5}}]}
         ]}
     ]}])";
-    std::unique_ptr<MasterScore> score(importMnxFromJson(singleStaffMnx({ sequences }), u"<extender>/lyrics.mnx"));
+    std::unique_ptr<MasterScore> score(importMnxFromJson(singleStaffMnx({ sequences }, {}, R"(, "lyrics": { "lineOrder": [ "1", "2" ] })"),
+                                                         u"<extender>/lyrics.mnx"));
     ASSERT_TRUE(score);
     fixupAndLayoutScore(score.get());
     const ChordRest* first = toChordRest(score->firstMeasure()->first(SegmentType::ChordRest)->element(0));
@@ -845,8 +849,10 @@ TEST_F(Mnx_UnitTests, lyricExtenderUsesActualTupletDuration)
     EXPECT_EQ(first->lyrics()[0]->ticks(), Fraction(5, 6));
     const std::string json = exportMnxJson(score.get());
     auto doc = mnx::Document::create(json.data(), json.size());
-    ASSERT_TRUE(mnx::validation::schemaValidate(doc));
-    doc.buildEntityMap();
+    const auto validation = mnx::validation::schemaValidate(doc, { .collectIds = true });
+    ASSERT_TRUE(validation);
+    ASSERT_TRUE(validation.ids);
+    doc.buildEntityMapFromIndex(*validation.ids);
     const auto event = doc.parts()[0].measures()[0].sequences()[0].content()[0].get<mnx::sequence::Event>();
     ASSERT_TRUE(doc.mnx().support());
     EXPECT_TRUE(doc.mnx().support()->useLyricExtenders());
@@ -868,7 +874,8 @@ TEST_F(Mnx_UnitTests, lyricExtenderInvalidTargetIsIgnored)
             {"duration":{"base":"whole"},"notes":[{"id":"n1","pitch":{"step":"C","octave":5}}],
              "lyrics":{"lines":{"1":{"text":"Ah","extender":{"target":")" + target + R"("}}}}}
         ]}])";
-        std::unique_ptr<MasterScore> score(importMnxFromJson(singleStaffMnx({ sequences }), u"<extender>/invalid-target.mnx"));
+        std::unique_ptr<MasterScore> score(importMnxFromJson(singleStaffMnx({ sequences }, {}, R"(, "lyrics": { "lineOrder": [ "1" ] })"),
+                                                             u"<extender>/invalid-target.mnx"));
         ASSERT_TRUE(score);
         const ChordRest* first = toChordRest(score->firstMeasure()->first(SegmentType::ChordRest)->element(0));
         ASSERT_EQ(first->lyrics().size(), size_t(1));
@@ -925,18 +932,19 @@ TEST_F(Mnx_UnitTests, codaNavigationAndGlobalCaesuraRoundTrip)
 //---------------------------------------------------------
 
 namespace {
-//! The staff texts attached to a segment at the given tick of the first measure, in order.
-std::vector<const StaffText*> staffTextsAt(MasterScore* score, const Fraction& rTick)
+// The texts of type T attached to a segment at the given tick of the first measure, in order.
+template<typename T>
+std::vector<const T*> textsAt(MasterScore* score, const Fraction& rTick)
 {
-    std::vector<const StaffText*> result;
+    std::vector<const T*> result;
     const Measure* measure = score->firstMeasure();
     for (const Segment* seg = measure->first(SegmentType::Duration); seg; seg = seg->next(SegmentType::Duration)) {
         if (seg->rtick() != rTick) {
             continue;
         }
         for (const EngravingItem* annotation : seg->annotations()) {
-            if (annotation->isStaffText()) {
-                result.push_back(toStaffText(annotation));
+            if (T::classof(annotation)) {
+                result.push_back(static_cast<const T*>(annotation));
             }
         }
     }
@@ -980,7 +988,7 @@ TEST_F(Mnx_UnitTests, positionedTextImportsAsStaffText)
     std::unique_ptr<MasterScore> score(importMnxFromJson(singleStaffMnx({ sequence }, { text }), u"<text>/import.mnx"));
     ASSERT_TRUE(score);
 
-    const auto atStart = staffTextsAt(score.get(), Fraction(0, 1));
+    const auto atStart = textsAt<StaffText>(score.get(), Fraction(0, 1));
     ASSERT_EQ(atStart.size(), size_t(1));
     // The unknown glyph is skipped rather than dropping the whole text.
     EXPECT_EQ(atStart[0]->xmlText(), String(u"Allegro <sym>metNoteQuarterUp</sym>"));
@@ -988,13 +996,13 @@ TEST_F(Mnx_UnitTests, positionedTextImportsAsStaffText)
     EXPECT_EQ(startText->placement(), startText->propertyDefault(Pid::PLACEMENT).value<PlacementV>());
 
     // No event starts at 3/8, so the text gets a segment of its own.
-    const auto midMeasure = staffTextsAt(score.get(), Fraction(3, 8));
+    const auto midMeasure = textsAt<StaffText>(score.get(), Fraction(3, 8));
     ASSERT_EQ(midMeasure.size(), size_t(1));
     EXPECT_EQ(midMeasure[0]->xmlText(), String(u"dolce"));
     EXPECT_EQ(midMeasure[0]->placement(), PlacementV::BELOW);
 }
 
-TEST_F(Mnx_UnitTests, staffTextAndExpressionExportAsGeneralText)
+TEST_F(Mnx_UnitTests, staffTextAndExpressionRoundTripByType)
 {
     const std::string sequence = R"([{"content":[{"duration":{"base":"whole"},"notes":[{"pitch":{"step":"C","octave":5}}]}]}])";
     std::unique_ptr<MasterScore> score(importMnxFromJson(singleStaffMnx({ sequence }), u"<text>/export.mnx"));
@@ -1009,9 +1017,13 @@ TEST_F(Mnx_UnitTests, staffTextAndExpressionExportAsGeneralText)
     Expression* expression = Factory::createExpression(segment);
     expression->setTrack(0);
     expression->setXmlText(u"dolce\nespr.");
+    expression->setDirection(DirectionV::UP);
     segment->add(expression);
+    Expression* autoExpression = Factory::createExpression(segment);
+    autoExpression->setTrack(0);
+    autoExpression->setXmlText(u"cantabile");
+    segment->add(autoExpression);
     const PlacementV staffTextPlacement = staffText->placement();
-    const PlacementV expressionPlacement = expression->placement();
     fixupAndLayoutScore(score.get());
 
     const std::string json = exportMnxJson(score.get());
@@ -1019,34 +1031,373 @@ TEST_F(Mnx_UnitTests, staffTextAndExpressionExportAsGeneralText)
     ASSERT_TRUE(mnx::validation::schemaValidate(doc));
     const auto texts = doc.parts()[0].measures()[0].text();
     ASSERT_TRUE(texts);
-    ASSERT_EQ(texts->size(), size_t(2));
-    for (const auto& mnxText : texts.value()) {
-        EXPECT_EQ(mnxText.type(), mnx::TextType::General);
-        EXPECT_FALSE(mnxText.position());
-        // Placement is always written, so an Expression keeps its side of the staff.
-        EXPECT_NE(mnxText.placement(), mnx::Placement::Auto);
-    }
+    ASSERT_EQ(texts->size(), size_t(3));
 
-    const auto staffChunks = texts.value()[0].text();
+    const auto mnxStaffText = texts.value()[0];
+    EXPECT_EQ(mnxStaffText.type(), mnx::TextType::General);
+    EXPECT_FALSE(mnxStaffText.position());
+    EXPECT_FALSE(mnxStaffText.voice());
+    EXPECT_EQ(mnxStaffText.placement(), staffTextPlacement == PlacementV::ABOVE
+              ? mnx::MultiStaffPlacement::Above : mnx::MultiStaffPlacement::Below);
+    const auto staffChunks = mnxStaffText.text();
     ASSERT_EQ(staffChunks.size(), size_t(3));
     EXPECT_EQ(staffChunks[0].get<mnx::text::Text>().text(), "Allegro ");
     EXPECT_EQ(staffChunks[1].get<mnx::text::Smufl>().glyphs().toStdVector(), std::vector<std::string> { "metNoteQuarterUp" });
     EXPECT_EQ(staffChunks[2].get<mnx::text::Text>().text(), " ca.");
-    EXPECT_EQ(texts.value()[0].placement(), toMnxPlacement(staffTextPlacement));
 
+    const auto mnxExpression = texts.value()[1];
+    EXPECT_EQ(mnxExpression.type(), mnx::TextType::Expression);
+    EXPECT_EQ(mnxExpression.placement(), mnx::MultiStaffPlacement::Above);
+    EXPECT_FALSE(mnxExpression.voice());
     // A line break is written once, not once per fragment of the line.
-    const auto expressionChunks = texts.value()[1].text();
+    const auto expressionChunks = mnxExpression.text();
     ASSERT_EQ(expressionChunks.size(), size_t(1));
     EXPECT_EQ(expressionChunks[0].get<mnx::text::Text>().text(), "dolce\nespr.");
-    EXPECT_EQ(texts.value()[1].placement(), toMnxPlacement(expressionPlacement));
 
-    // Both come back as staff text on the side of the staff they were exported from.
+    // An Expression with no direction of its own leaves placement to the reader.
+    EXPECT_EQ(texts.value()[2].type(), mnx::TextType::Expression);
+    EXPECT_EQ(texts.value()[2].placement(), mnx::MultiStaffPlacement::Auto);
+
     std::unique_ptr<MasterScore> roundTrip(importMnxFromJson(json, u"<text>/roundtrip.mnx"));
     ASSERT_TRUE(roundTrip);
-    const auto reimported = staffTextsAt(roundTrip.get(), Fraction(0, 1));
-    ASSERT_EQ(reimported.size(), size_t(2));
-    EXPECT_EQ(reimported[0]->xmlText(), String(u"Allegro <sym>metNoteQuarterUp</sym> ca."));
-    EXPECT_EQ(reimported[0]->placement(), staffTextPlacement);
-    EXPECT_EQ(reimported[1]->xmlText(), String(u"dolce\nespr."));
-    EXPECT_EQ(reimported[1]->placement(), expressionPlacement);
+    const auto reimportedStaffText = textsAt<StaffText>(roundTrip.get(), Fraction(0, 1));
+    ASSERT_EQ(reimportedStaffText.size(), size_t(1));
+    EXPECT_EQ(reimportedStaffText[0]->xmlText(), String(u"Allegro <sym>metNoteQuarterUp</sym> ca."));
+    EXPECT_EQ(reimportedStaffText[0]->placement(), staffTextPlacement);
+    const auto reimportedExpressions = textsAt<Expression>(roundTrip.get(), Fraction(0, 1));
+    ASSERT_EQ(reimportedExpressions.size(), size_t(2));
+    EXPECT_EQ(reimportedExpressions[0]->xmlText(), String(u"dolce\nespr."));
+    EXPECT_EQ(reimportedExpressions[0]->direction(), DirectionV::UP);
+    EXPECT_EQ(reimportedExpressions[1]->xmlText(), String(u"cantabile"));
+    EXPECT_EQ(reimportedExpressions[1]->direction(), DirectionV::AUTO);
+}
+
+TEST_F(Mnx_UnitTests, positionedTextVoiceRoundTrip)
+{
+    const std::string sequences
+        =
+            R"([{"voice":"upper","directionHint":"upper","content":[{"duration":{"base":"whole"},"notes":[{"pitch":{"step":"G","octave":5}}]}]},
+        {"voice":"lower","directionHint":"lower","content":[{"duration":{"base":"whole"},"notes":[{"pitch":{"step":"C","octave":5}}]}]}])";
+    const std::string text
+        =
+            R"(, "text": [
+        { "type": "expression", "voice": "lower", "text": [ { "text": "one voice" } ] },
+        { "type": "expression", "text": [ { "text": "all voices" } ] },
+        { "type": "expression", "voice": "missing", "text": [ { "text": "unknown voice" } ] },
+        { "voice": "lower", "text": [ { "text": "staff text" } ] }
+    ])";
+    std::unique_ptr<MasterScore> score(importMnxFromJson(singleStaffMnx({ sequences }, { text }), u"<text>/voice.mnx"));
+    ASSERT_TRUE(score);
+
+    auto expectImported = [](MasterScore* imported) {
+        const auto expressions = textsAt<Expression>(imported, Fraction(0, 1));
+        ASSERT_EQ(expressions.size(), size_t(3));
+        EXPECT_EQ(expressions[0]->voiceAssignment(), VoiceAssignment::CURRENT_VOICE_ONLY);
+        EXPECT_EQ(expressions[0]->voice(), voice_idx_t(1));
+        EXPECT_EQ(expressions[1]->voiceAssignment(), VoiceAssignment::ALL_VOICE_IN_INSTRUMENT);
+        EXPECT_EQ(expressions[1]->voice(), voice_idx_t(0));
+        // A voice no sequence uses cannot be honored, so the text applies to all voices.
+        EXPECT_EQ(expressions[2]->voiceAssignment(), VoiceAssignment::ALL_VOICE_IN_INSTRUMENT);
+        EXPECT_EQ(expressions[2]->voice(), voice_idx_t(0));
+        const auto staffTexts = textsAt<StaffText>(imported, Fraction(0, 1));
+        ASSERT_EQ(staffTexts.size(), size_t(1));
+        EXPECT_EQ(staffTexts[0]->voice(), voice_idx_t(1));
+    };
+    expectImported(score.get());
+
+    fixupAndLayoutScore(score.get());
+    const std::string json = exportMnxJson(score.get());
+    auto doc = mnx::Document::create(json.data(), json.size());
+    ASSERT_TRUE(mnx::validation::schemaValidate(doc));
+    const auto texts = doc.parts()[0].measures()[0].text();
+    ASSERT_TRUE(texts);
+    ASSERT_EQ(texts->size(), size_t(4));
+    int voiced = 0;
+    for (const auto& mnxText : texts.value()) {
+        if (mnxText.voice()) {
+            EXPECT_EQ(mnxText.voice().value(), makeMnxVoiceIdFromTrack(1, 1));
+            ++voiced;
+        }
+    }
+    EXPECT_EQ(voiced, 2);
+
+    std::unique_ptr<MasterScore> roundTrip(importMnxFromJson(json, u"<text>/voice-roundtrip.mnx"));
+    ASSERT_TRUE(roundTrip);
+    expectImported(roundTrip.get());
+}
+
+//---------------------------------------------------------
+//   anchoring tests
+//---------------------------------------------------------
+
+namespace {
+// A 4/4 grand staff with one measure: staff 1 has voices "upper" and "lower", staff 2 has one.
+// measureExtras is spliced into the part measure after its sequences.
+std::string grandStaffMnx(const std::string& measureExtras)
+{
+    return R"({
+  "mnx": { "version": )" + std::to_string(mnx::MNX_VERSION) + R"( },
+  "global": { "measures": [ { "key": { "fifths": 0 }, "time": { "count": 4, "unit": 4 } } ] },
+  "parts": [ { "id": "P1", "staves": 2, "measures": [ {
+    "clefs": [ { "clef": { "sign": "G", "staffPosition": -2 } }, { "clef": { "sign": "F", "staffPosition": 2 }, "staff": 2 } ],
+    "sequences": [
+      { "voice": "upper", "directionHint": "upper", "content": [ { "duration": { "base": "whole" }, "notes": [ { "pitch": { "step": "G", "octave": 5 } } ] } ] },
+      { "voice": "lower", "directionHint": "lower", "content": [ { "duration": { "base": "whole" }, "notes": [ { "pitch": { "step": "C", "octave": 5 } } ] } ] },
+      { "staff": 2, "content": [ { "duration": { "base": "whole" }, "notes": [ { "pitch": { "step": "C", "octave": 3 } } ] } ] }
+    ])" + measureExtras + R"( } ] } ]
+})";
+}
+
+struct AnchorCase {
+    const char* anchorJson;     // staff, voice, and placement shared by the dynamic and the text
+    Fraction rTick;
+    track_idx_t track;
+    VoiceAssignment voiceAssignment;
+    DirectionV direction;
+    AutoOnOff centerBetweenStaves;
+};
+
+const std::vector<AnchorCase>& anchorCases()
+{
+    static const std::vector<AnchorCase> cases {
+        { R"("staff": 1, "voice": "lower", "placement": "above")", Fraction(0, 1), 1,
+          VoiceAssignment::CURRENT_VOICE_ONLY, DirectionV::UP, AutoOnOff::OFF },
+        // Without a staff, the item applies to the whole part and lands on the staff its placement suggests.
+        { R"("placement": "between")", Fraction(1, 4), 0,
+          VoiceAssignment::ALL_VOICE_IN_INSTRUMENT, DirectionV::AUTO, AutoOnOff::ON },
+        { R"("placement": "below")", Fraction(1, 2), VOICES,
+          VoiceAssignment::ALL_VOICE_IN_INSTRUMENT, DirectionV::DOWN, AutoOnOff::OFF },
+        { R"("staff": 2)", Fraction(3, 4), VOICES,
+          VoiceAssignment::ALL_VOICE_IN_STAFF, DirectionV::AUTO, AutoOnOff::AUTO },
+    };
+    return cases;
+}
+
+std::string fractionJson(const Fraction& f)
+{
+    return "[ " + std::to_string(f.numerator()) + ", " + std::to_string(f.denominator()) + " ]";
+}
+} // namespace
+
+TEST_F(Mnx_UnitTests, dynamicsAndTextShareAnchoring)
+{
+    std::string dynamics;
+    std::string texts;
+    for (const AnchorCase& c : anchorCases()) {
+        const std::string sep = dynamics.empty() ? "" : ", ";
+        const std::string position = R"("position": { "fraction": )" + fractionJson(c.rTick) + " }, ";
+        dynamics += sep + R"({ "type": "immediate", "value": "p", )" + position + c.anchorJson + " }";
+        texts += sep + R"({ "type": "expression", "text": [ { "text": "espr." } ], )" + position + c.anchorJson + " }";
+    }
+    const std::string json = grandStaffMnx(R"(, "dynamics": [ )" + dynamics + R"( ], "text": [ )" + texts + " ]");
+
+    auto expectAnchored = [](MasterScore* score) {
+        for (const AnchorCase& c : anchorCases()) {
+            SCOPED_TRACE(c.anchorJson);
+            const auto dynamicsAt = textsAt<Dynamic>(score, c.rTick);
+            const auto expressionsAt = textsAt<Expression>(score, c.rTick);
+            ASSERT_EQ(dynamicsAt.size(), size_t(1));
+            ASSERT_EQ(expressionsAt.size(), size_t(1));
+            for (const TextBase* item : { static_cast<const TextBase*>(dynamicsAt[0]), static_cast<const TextBase*>(expressionsAt[0]) }) {
+                SCOPED_TRACE(item->typeName());
+                EXPECT_EQ(item->track(), c.track);
+                EXPECT_EQ(item->getProperty(Pid::VOICE_ASSIGNMENT).value<VoiceAssignment>(), c.voiceAssignment);
+                EXPECT_EQ(item->getProperty(Pid::DIRECTION).value<DirectionV>(), c.direction);
+                if (c.centerBetweenStaves != AutoOnOff::AUTO) {
+                    EXPECT_EQ(item->getProperty(Pid::CENTER_BETWEEN_STAVES).value<AutoOnOff>(), c.centerBetweenStaves);
+                }
+            }
+        }
+    };
+
+    std::unique_ptr<MasterScore> score(importMnxFromJson(json, u"<anchor>/import.mnx"));
+    ASSERT_TRUE(score);
+    expectAnchored(score.get());
+
+    // Export writes the same anchor for both, and it comes back unchanged.
+    fixupAndLayoutScore(score.get());
+    const std::string exported = exportMnxJson(score.get());
+    auto doc = mnx::Document::create(exported.data(), exported.size());
+    ASSERT_TRUE(mnx::validation::schemaValidate(doc));
+    const auto mnxMeasure = doc.parts()[0].measures()[0];
+    const auto mnxDynamics = mnxMeasure.dynamics();
+    const auto mnxTexts = mnxMeasure.text();
+    ASSERT_TRUE(mnxDynamics);
+    ASSERT_TRUE(mnxTexts);
+    ASSERT_EQ(mnxDynamics->size(), mnxTexts->size());
+    for (const auto& mnxText : mnxTexts.value()) {
+        const auto position = mnxText.position() ? mnxText.position()->fraction() : mnx::FractionValue(0, 1);
+        bool matched = false;
+        for (const auto& mnxDynamic : mnxDynamics.value()) {
+            if (mnxDynamic.position().fraction() == position) {
+                matched = true;
+                EXPECT_EQ(mnxDynamic.staff(), mnxText.staff());
+                EXPECT_EQ(mnxDynamic.voice(), mnxText.voice());
+                EXPECT_EQ(mnxDynamic.placement(), mnxText.placement());
+            }
+        }
+        EXPECT_TRUE(matched);
+    }
+
+    std::unique_ptr<MasterScore> roundTrip(importMnxFromJson(exported, u"<anchor>/roundtrip.mnx"));
+    ASSERT_TRUE(roundTrip);
+    expectAnchored(roundTrip.get());
+}
+
+TEST_F(Mnx_UnitTests, staffTextWithoutStaffUsesPlacement)
+{
+    const std::string json = grandStaffMnx(R"(, "text": [
+        { "placement": "below", "text": [ { "text": "Ped." } ] },
+        { "placement": "between", "position": { "fraction": [ 1, 2 ] }, "text": [ { "text": "legato" } ] }
+    ])");
+    std::unique_ptr<MasterScore> score(importMnxFromJson(json, u"<anchor>/staffText.mnx"));
+    ASSERT_TRUE(score);
+
+    const auto below = textsAt<StaffText>(score.get(), Fraction(0, 1));
+    ASSERT_EQ(below.size(), size_t(1));
+    EXPECT_EQ(below[0]->track(), track_idx_t(VOICES));
+    EXPECT_EQ(below[0]->placement(), PlacementV::BELOW);
+    // Staff text cannot be centered between staves, so it keeps its default placement on the first staff.
+    const auto between = textsAt<StaffText>(score.get(), Fraction(1, 2));
+    ASSERT_EQ(between.size(), size_t(1));
+    EXPECT_EQ(between[0]->track(), track_idx_t(0));
+    const EngravingItem* betweenText = between[0];
+    EXPECT_EQ(betweenText->placement(), betweenText->propertyDefault(Pid::PLACEMENT).value<PlacementV>());
+}
+
+//---------------------------------------------------------
+//   notehead and enclosure tests
+//---------------------------------------------------------
+
+TEST_F(Mnx_UnitTests, noteheadShapesMapBothWays)
+{
+    using Shape = mnx::NoteheadShape;
+    for (const Shape shape : { Shape::Oval, Shape::BackSlashed, Shape::Circled, Shape::CircleX, Shape::Diamond, Shape::Plus,
+                               Shape::Slash, Shape::Slashed, Shape::Square, Shape::Triangle, Shape::TriangleDown, Shape::X }) {
+        const NoteHeadGroup group = toMuseScoreNoteHeadGroup(shape);
+        const auto [exportedShape, glyph] = toMnxNotehead(group, SymId::noSym, false);
+        EXPECT_EQ(exportedShape, shape);
+        EXPECT_FALSE(glyph);
+    }
+    // SMuFL's "1" slash runs from bottom left to top right, which MNX calls slashed.
+    EXPECT_EQ(toMuseScoreNoteHeadGroup(Shape::Slashed), NoteHeadGroup::HEAD_SLASHED1);
+    EXPECT_EQ(toMuseScoreNoteHeadGroup(Shape::BackSlashed), NoteHeadGroup::HEAD_SLASHED2);
+
+    // A group that shares its shape with another, or has none, also carries its glyph.
+    const auto [oldDiamond, oldDiamondGlyph] = toMnxNotehead(NoteHeadGroup::HEAD_DIAMOND_OLD, SymId::noteheadDiamondBlackOld, false);
+    EXPECT_EQ(oldDiamond, Shape::Diamond);
+    EXPECT_EQ(oldDiamondGlyph, std::optional<std::string>("noteheadDiamondBlackOld"));
+    const auto [shapeNote, shapeNoteGlyph] = toMnxNotehead(NoteHeadGroup::HEAD_DO, SymId::noteShapeTriangleUpBlack, false);
+    EXPECT_EQ(shapeNote, Shape::Custom);
+    EXPECT_EQ(shapeNoteGlyph, std::optional<std::string>("noteShapeTriangleUpBlack"));
+
+    // The glyph brings back the group and, when it names one, a head type.
+    const auto doHead = findMuseScoreNoteHead("noteShapeTriangleUpBlack", NoteHeadGroup::HEAD_NORMAL, NoteHeadType::HEAD_QUARTER);
+    ASSERT_TRUE(doHead);
+    EXPECT_EQ(doHead->first, NoteHeadGroup::HEAD_DO);
+    EXPECT_EQ(doHead->second, NoteHeadType::HEAD_QUARTER);
+    const auto wholeDiamond = findMuseScoreNoteHead("noteheadDiamondWhole", NoteHeadGroup::HEAD_DIAMOND, NoteHeadType::HEAD_QUARTER);
+    ASSERT_TRUE(wholeDiamond);
+    EXPECT_EQ(wholeDiamond->first, NoteHeadGroup::HEAD_DIAMOND);
+    EXPECT_EQ(wholeDiamond->second, NoteHeadType::HEAD_WHOLE);
+    EXPECT_FALSE(findMuseScoreNoteHead("notASmuflGlyph", NoteHeadGroup::HEAD_NORMAL, NoteHeadType::HEAD_QUARTER));
+}
+
+TEST_F(Mnx_UnitTests, noteheadsAndEnclosuresRoundTrip)
+{
+    const std::string sequences = R"([{"content":[
+        {"duration":{"base":"quarter"},"notes":[{"pitch":{"step":"C","octave":5},"notehead":{"shape":"slashed"},
+            "markings":{"enclosure":{"symbol":"parentheses"}}}]},
+        {"duration":{"base":"quarter"},"notes":[{"pitch":{"step":"D","octave":5},"notehead":{"shape":"diamond","glyph":"noteheadDiamondWhole"}}]},
+        {"duration":{"base":"quarter"},"notes":[{"pitch":{"step":"E","octave":5},"markings":{"enclosure":{"symbol":"brackets"}}}]},
+        {"duration":{"base":"quarter"},"rest":{"markings":{"enclosure":{"symbol":"parentheses"}}}}
+    ]}])";
+
+    auto expectImported = [](MasterScore* score) {
+        std::vector<const ChordRest*> crs;
+        for (const Segment* seg = score->firstMeasure()->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
+            crs.push_back(toChordRest(seg->element(0)));
+        }
+        ASSERT_EQ(crs.size(), size_t(4));
+        const Note* slashed = toChord(crs[0])->upNote();
+        EXPECT_EQ(slashed->headGroup(), NoteHeadGroup::HEAD_SLASHED1);
+        EXPECT_EQ(slashed->getProperty(Pid::HAS_PARENTHESES).value<ParenthesesMode>(), ParenthesesMode::BOTH);
+        const Note* diamond = toChord(crs[1])->upNote();
+        EXPECT_EQ(diamond->headGroup(), NoteHeadGroup::HEAD_DIAMOND);
+        EXPECT_EQ(diamond->headType(), NoteHeadType::HEAD_WHOLE);
+        EXPECT_EQ(diamond->getProperty(Pid::HAS_PARENTHESES).value<ParenthesesMode>(), ParenthesesMode::NONE);
+        // MuseScore has no square brackets around notes, so they become parentheses.
+        const Note* bracketed = toChord(crs[2])->upNote();
+        EXPECT_EQ(bracketed->headGroup(), NoteHeadGroup::HEAD_NORMAL);
+        EXPECT_EQ(bracketed->getProperty(Pid::HAS_PARENTHESES).value<ParenthesesMode>(), ParenthesesMode::BOTH);
+        ASSERT_TRUE(crs[3]->isRest());
+        EXPECT_EQ(crs[3]->parenthesesMode(), ParenthesesMode::BOTH);
+    };
+
+    std::unique_ptr<MasterScore> score(importMnxFromJson(singleStaffMnx({ sequences }), u"<noteheads>/import.mnx"));
+    ASSERT_TRUE(score);
+    expectImported(score.get());
+
+    fixupAndLayoutScore(score.get());
+    const std::string json = exportMnxJson(score.get());
+    auto doc = mnx::Document::create(json.data(), json.size());
+    ASSERT_TRUE(mnx::validation::schemaValidate(doc));
+    const auto content = doc.parts()[0].measures()[0].sequences()[0].content();
+    ASSERT_EQ(content.size(), size_t(4));
+    const auto slashed = content[0].get<mnx::sequence::Event>().notes()->at(0);
+    ASSERT_TRUE(slashed.notehead());
+    EXPECT_EQ(slashed.notehead()->shape(), mnx::NoteheadShape::Slashed);
+    EXPECT_FALSE(slashed.notehead()->glyph());
+    ASSERT_TRUE(slashed.markings() && slashed.markings()->enclosure());
+    EXPECT_EQ(slashed.markings()->enclosure()->symbol(), mnx::BracketEnclosureSymbol::Parentheses);
+    const auto diamond = content[1].get<mnx::sequence::Event>().notes()->at(0);
+    ASSERT_TRUE(diamond.notehead());
+    EXPECT_EQ(diamond.notehead()->shape(), mnx::NoteheadShape::Diamond);
+    EXPECT_EQ(diamond.notehead()->glyph(), std::optional<std::string>("noteheadDiamondWhole"));
+    // A normal head is the reader's default, so it is not written.
+    EXPECT_FALSE(content[2].get<mnx::sequence::Event>().notes()->at(0).notehead());
+    const auto rest = content[3].get<mnx::sequence::Event>().rest();
+    ASSERT_TRUE(rest && rest->markings() && rest->markings()->enclosure());
+    EXPECT_EQ(rest->markings()->enclosure()->symbol(), mnx::BracketEnclosureSymbol::Parentheses);
+
+    std::unique_ptr<MasterScore> roundTrip(importMnxFromJson(json, u"<noteheads>/roundtrip.mnx"));
+    ASSERT_TRUE(roundTrip);
+    expectImported(roundTrip.get());
+}
+
+TEST_F(Mnx_UnitTests, fullMeasureRestEnclosuresRoundTrip)
+{
+    // The second measure's brackets have no MuseScore equivalent, so they import as parentheses.
+    auto expectImported = [](MasterScore* score) {
+        size_t measures = 0;
+        for (const Measure* m = score->firstMeasure(); m; m = m->nextMeasure(), ++measures) {
+            const Segment* seg = m->first(SegmentType::ChordRest);
+            ASSERT_TRUE(seg && seg->element(0) && seg->element(0)->isRest());
+            const Rest* rest = toRest(seg->element(0));
+            EXPECT_TRUE(rest->durationType().isMeasure());
+            EXPECT_EQ(rest->parenthesesMode(), ParenthesesMode::BOTH);
+        }
+        EXPECT_EQ(measures, size_t(2));
+    };
+
+    std::unique_ptr<MasterScore> score(importMnxFromJson(singleStaffMnx({
+        R"([{"content":[],"fullMeasure":{"markings":{"enclosure":{"symbol":"parentheses"}}}}])",
+        R"([{"content":[],"fullMeasure":{"markings":{"enclosure":{"symbol":"brackets"}}}}])",
+    }), u"<fullMeasureEnclosures>/import.mnx"));
+    ASSERT_TRUE(score);
+    expectImported(score.get());
+
+    fixupAndLayoutScore(score.get());
+    const std::string json = exportMnxJson(score.get());
+    auto doc = mnx::Document::create(json.data(), json.size());
+    ASSERT_TRUE(mnx::validation::schemaValidate(doc));
+    for (const auto measure : doc.parts()[0].measures()) {
+        const auto fullMeasure = measure.sequences()[0].fullMeasure();
+        ASSERT_TRUE(fullMeasure && fullMeasure->markings() && fullMeasure->markings()->enclosure());
+        EXPECT_EQ(fullMeasure->markings()->enclosure()->symbol(), mnx::BracketEnclosureSymbol::Parentheses);
+    }
+
+    std::unique_ptr<MasterScore> roundTrip(importMnxFromJson(json, u"<fullMeasureEnclosures>/roundtrip.mnx"));
+    ASSERT_TRUE(roundTrip);
+    expectImported(roundTrip.get());
 }

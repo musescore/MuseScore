@@ -66,7 +66,19 @@ class MnxImporter
 public:
     MnxImporter(engraving::Score* s, mnx::Document&& doc)
         : m_score(s), m_mnxDocument(std::move(doc)) {}
-    void importMnx();
+
+    // Where a part-measure annotation (a dynamic or positioned text) lands, and how it is placed.
+    // MNX gives both the same staff, voice, and multi-staff placement, so both resolve through
+    // resolveAnchor and apply through applyAnchor.
+    struct MnxAnchor {
+        engraving::staff_idx_t staffIdx{};
+        engraving::track_idx_t track{};
+        engraving::VoiceAssignment voiceAssignment = engraving::VoiceAssignment::ALL_VOICE_IN_INSTRUMENT;
+        mnx::MultiStaffPlacement placement = mnx::MultiStaffPlacement::Auto;
+    };
+
+    // ids holds the document's IDs, as collected by mnx::validation::schemaValidate.
+    void importMnx(const mnx::DocumentIdIndex& ids);
 
     mnx::Document& mnxDocument() { return m_mnxDocument; }
     const mnx::Document& mnxDocument() const { return m_mnxDocument; }
@@ -134,7 +146,7 @@ private:
     void createClefs(const mnx::Part& mnxPart, const mnx::Array<mnx::part::PositionedClef>& mnxClefs, engraving::Measure* measure);
     void createDynamics(const mnx::part::Measure& mnxMeasure, engraving::Measure* measure);
     void createDynamic(const mnx::part::DynamicGroupBase& mnxDynamic, engraving::Segment* segment, const mnx::Part& mnxPart,
-                       engraving::track_idx_t curTrackIdx, bool useVoiceAssignment);
+                       const MnxAnchor& anchor);
     void createMeasureRepeats(const mnx::Part& mnxPart);
     void createOttavas(const mnx::part::Measure& mnxMeasure, engraving::Measure* measure);
     void createPositionedTexts(const mnx::part::Measure& mnxMeasure, engraving::Measure* measure);
@@ -168,20 +180,26 @@ private:
     engraving::staff_idx_t mnxPartStaffToStaffIdx(const mnx::Part& mnxPart, int staffNum);
     engraving::staff_idx_t mnxLayoutStaffToStaffIdx(const mnx::layout::Staff& mnxStaff); // returns the first corresponding part staff found, or muse::nidx
     engraving::Measure* mnxMeasureToMeasure(const size_t mnxMeasIdx);
-    /// #mnxMeasureToMeasure for indices that may legitimately not resolve, such as one past
-    /// the end of the score. Returns nullptr instead of throwing, so the caller can warn and
-    /// carry on rather than aborting the import.
+    // mnxMeasureToMeasure for indices that may legitimately not resolve, such as one past
+    // the end of the score. Returns nullptr instead of throwing, so the caller can warn and
+    // carry on rather than aborting the import.
     engraving::Measure* tryMnxMeasureToMeasure(const size_t mnxMeasIdx);
     engraving::ChordRest* mnxEventIdToCR(const std::string& eventId);
     engraving::Note* mnxNoteIdToNote(const std::string& noteId);
     static void setAndStyleProperty(engraving::EngravingObject* e, engraving::Pid id, engraving::PropertyValue v);
     engraving::Fraction mnxMeasurePosToTick(const mnx::MeasureRhythmicPosition& measPos);
-    engraving::staff_idx_t resolveDynamicStaff(const mnx::Part& mnxPart, const mnx::part::DynamicGroupBase& mnxDynamic);
     std::optional<engraving::track_idx_t> resolveVoiceTrack(const mnx::part::Measure& mnxMeasure, engraving::staff_idx_t staffIdx,
                                                             const std::string& mnxVoiceId);
-    void applyDynamicPlacement(engraving::EngravingItem* item, const mnx::Part& part, mnx::MultiStaffPlacement placement);
+
+    // MnxItem is an MNX object with optional staff and voice and a multi-staff placement.
+    // Returns std::nullopt if the staff cannot be resolved.
+    template<typename MnxItem>
+    std::optional<MnxAnchor> resolveAnchor(const mnx::part::Measure& mnxMeasure, const mnx::Part& mnxPart, const MnxItem& mnxItem);
+    // Applies the anchor's placement and, where the item has one, its voice assignment.
+    // The caller sets the item's track.
+    void applyAnchor(engraving::EngravingItem* item, const mnx::Part& mnxPart, const MnxAnchor& anchor);
     void createHairpin(const mnx::part::DynamicGradual& mnxHairpin, engraving::Segment* segment, const mnx::Part& mnxPart,
-                       engraving::track_idx_t curTrackIdx, bool useVoiceAssignment);
+                       const MnxAnchor& anchor);
 
     // ordered map avoids need for hash on std::pair
     std::map<std::pair<size_t, int>, engraving::staff_idx_t> m_mnxPartStaffToStaff;

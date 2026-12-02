@@ -44,9 +44,9 @@
         {
             "content": [
                 {
+                    "labelRef": {},
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P1",
                             "staff": 1
                         }
@@ -54,9 +54,9 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {},
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P2",
                             "staff": 1
                         }
@@ -64,9 +64,9 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {},
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P3",
                             "staff": 1
                         }
@@ -74,9 +74,9 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {},
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P4",
                             "staff": 1
                         }
@@ -84,9 +84,9 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {},
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P5",
                             "staff": 1
                         }
@@ -99,9 +99,11 @@
         {
             "content": [
                 {
+                    "labelRef": {
+                        "ref": "name"
+                    },
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P1",
                             "staff": 1
                         }
@@ -109,9 +111,11 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {
+                        "ref": "name"
+                    },
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P2",
                             "staff": 1
                         }
@@ -119,9 +123,11 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {
+                        "ref": "name"
+                    },
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P3",
                             "staff": 1
                         }
@@ -129,9 +135,11 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {
+                        "ref": "name"
+                    },
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P4",
                             "staff": 1
                         }
@@ -139,9 +147,11 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {
+                        "ref": "name"
+                    },
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P5",
                             "staff": 1
                         }
@@ -154,9 +164,11 @@
         {
             "content": [
                 {
+                    "labelRef": {
+                        "ref": "shortName"
+                    },
                     "sources": [
                         {
-                            "labelref": "shortName",
                             "part": "P1",
                             "staff": 1
                         }
@@ -164,9 +176,11 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {
+                        "ref": "shortName"
+                    },
                     "sources": [
                         {
-                            "labelref": "shortName",
                             "part": "P2",
                             "staff": 1
                         }
@@ -174,9 +188,11 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {
+                        "ref": "shortName"
+                    },
                     "sources": [
                         {
-                            "labelref": "shortName",
                             "part": "P3",
                             "staff": 1
                         }
@@ -184,9 +200,11 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {
+                        "ref": "shortName"
+                    },
                     "sources": [
                         {
-                            "labelref": "shortName",
                             "part": "P4",
                             "staff": 1
                         }
@@ -194,9 +212,11 @@
                     "type": "staff"
                 },
                 {
+                    "labelRef": {
+                        "ref": "shortName"
+                    },
                     "sources": [
                         {
-                            "labelref": "shortName",
                             "part": "P5",
                             "staff": 1
                         }
@@ -379,14 +399,14 @@
         "_x": {
             "mnxdom": {
                 "client": {
-                    "commit": "fbcdd1de5f26",
+                    "commit": "588bbe2a19c1",
                     "name": "denigma",
                     "version": "4.0.0"
                 },
-                "createdAt": "2026-09-24T22:51:03Z",
-                "mnxSchema": "https://w3c-cg.github.io/mnx/docs/mnx-schema.json/version/40",
+                "createdAt": "2026-12-02T16:31:18Z",
+                "mnxSchema": "https://w3c-cg.github.io/mnx/docs/mnx-schema.json/version/64",
                 "mnxdom": {
-                    "commit": "8c5056c",
+                    "commit": "62c6507",
                     "version": "3.1.0"
                 },
                 "provenanceSchemaVersion": 1,
@@ -397,9 +417,10 @@
             }
         },
         "support": {
-            "useBeams": true
+            "useBeams": true,
+            "useLyricExtenders": true
         },
-        "version": 40
+        "version": 64
     },
     "parts": [
         {
@@ -1798,10 +1819,12 @@
     ],
     "scores": [
         {
+            "id": "score0",
             "layout": "S0-ScrVw",
             "name": "Score",
             "pages": [
                 {
+                    "id": "score0.page1",
                     "systems": [
                         {
                             "layout": "S0-Sys1",
@@ -1810,6 +1833,7 @@
                     ]
                 },
                 {
+                    "id": "score0.page2",
                     "systems": [
                         {
                             "layout": "S0-Sys2",
@@ -1820,10 +1844,12 @@
             ]
         },
         {
+            "id": "score1",
             "layout": "S1-ScrVw",
             "name": "Cl. B♭ Wrap +5",
             "pages": [
                 {
+                    "id": "score1.page1",
                     "systems": [
                         {
                             "layout": "S1-Sys1",
@@ -1838,10 +1864,12 @@
             ]
         },
         {
+            "id": "score2",
             "layout": "S2-ScrVw",
             "name": "Cl. B♭ Wrap +6",
             "pages": [
                 {
+                    "id": "score2.page1",
                     "systems": [
                         {
                             "layout": "S2-Sys1",
@@ -1856,10 +1884,12 @@
             ]
         },
         {
+            "id": "score3",
             "layout": "S3-ScrVw",
             "name": "Cl. A Wrap -5",
             "pages": [
                 {
+                    "id": "score3.page1",
                     "systems": [
                         {
                             "layout": "S3-Sys1",
@@ -1874,10 +1904,12 @@
             ]
         },
         {
+            "id": "score4",
             "layout": "S4-ScrVw",
             "name": "Cl. A Wrap -6",
             "pages": [
                 {
+                    "id": "score4.page1",
                     "systems": [
                         {
                             "layout": "S4-Sys1",

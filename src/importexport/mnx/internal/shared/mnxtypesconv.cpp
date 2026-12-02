@@ -20,7 +20,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include <algorithm>
+#include <tuple>
 #include <unordered_map>
+#include <vector>
 
 #include "engraving/dom/clef.h"
 #include "engraving/dom/instrument.h"
@@ -504,12 +506,12 @@ MnxDynamicMapping toMnxDynamicType(DynamicType type)
 }
 
 namespace {
-/// Maps each SMuFL dynamic glyph to the letters it spells, derived from MuseScore's own
-/// DynamicType table so that ligatures such as dynamicFFF decompose to "fff" without a
-/// second table to maintain. Several types share a glyph -- SymId::dynamicSforzando belongs
-/// to both S ("s") and SF ("sf") -- and the glyph on its own renders the shortest of them,
-/// so the shortest spelling wins. This is also why TConv::dynamicType(SymId) cannot be used
-/// here: it returns whichever type the table lists first.
+// Maps each SMuFL dynamic glyph to the letters it spells, derived from MuseScore's own
+// DynamicType table so that ligatures such as dynamicFFF decompose to "fff" without a
+// second table to maintain. Several types share a glyph -- SymId::dynamicSforzando belongs
+// to both S ("s") and SF ("sf") -- and the glyph on its own renders the shortest of them,
+// so the shortest spelling wins. This is also why TConv::dynamicType(SymId) cannot be used
+// here: it returns whichever type the table lists first.
 const std::unordered_map<SymId, std::string>& dynamicGlyphLetters()
 {
     static const std::unordered_map<SymId, std::string> letters = []() {
@@ -531,7 +533,7 @@ const std::unordered_map<SymId, std::string>& dynamicGlyphLetters()
     return letters;
 }
 
-/// Consumes the longest dynamic value spelled at @p pos, e.g. "ffff" rather than "f".
+// Consumes the longest dynamic value spelled at pos, e.g. "ffff" rather than "f".
 std::optional<mnx::DynamicValue> takeDynamicValue(const std::string& letters, size_t& pos)
 {
     std::optional<mnx::DynamicValue> result;
@@ -1091,6 +1093,93 @@ int toMnxKeyFifthsFlipValue(PreferSharpFlat prefer, const Interval& keyTransposi
         return keyDelta >= 0 ? absFlipAt : -absFlipAt;
     }
     }
+}
+
+namespace {
+// Each MNX shape and the MuseScore group it imports as. Custom has no group of its own.
+const std::unordered_map<mnx::NoteheadShape, NoteHeadGroup> noteheadShapeTable = {
+    { mnx::NoteheadShape::Oval,         NoteHeadGroup::HEAD_NORMAL },
+    { mnx::NoteheadShape::BackSlashed,  NoteHeadGroup::HEAD_SLASHED2 },      // top left to bottom right
+    { mnx::NoteheadShape::Circled,      NoteHeadGroup::HEAD_CIRCLED },
+    { mnx::NoteheadShape::CircleX,      NoteHeadGroup::HEAD_XCIRCLE },
+    { mnx::NoteheadShape::Diamond,      NoteHeadGroup::HEAD_DIAMOND },
+    { mnx::NoteheadShape::Plus,         NoteHeadGroup::HEAD_PLUS },
+    { mnx::NoteheadShape::Slash,        NoteHeadGroup::HEAD_SLASH },
+    { mnx::NoteheadShape::Slashed,      NoteHeadGroup::HEAD_SLASHED1 },      // bottom left to top right
+    { mnx::NoteheadShape::Square,       NoteHeadGroup::HEAD_LA },
+    { mnx::NoteheadShape::Triangle,     NoteHeadGroup::HEAD_TRIANGLE_UP },
+    { mnx::NoteheadShape::TriangleDown, NoteHeadGroup::HEAD_TRIANGLE_DOWN },
+    { mnx::NoteheadShape::X,            NoteHeadGroup::HEAD_CROSS },
+};
+
+// Groups that share a shape with a group in noteheadShapeTable. They export with their glyph,
+// since the shape alone imports as the other group.
+const std::unordered_map<NoteHeadGroup, mnx::NoteheadShape> noteheadShapeAliasTable = {
+    { NoteHeadGroup::HEAD_CIRCLED_LARGE, mnx::NoteheadShape::Circled },
+    { NoteHeadGroup::HEAD_DIAMOND_OLD,   mnx::NoteheadShape::Diamond },
+    { NoteHeadGroup::HEAD_HEAVY_CROSS,   mnx::NoteheadShape::X },
+};
+}
+
+NoteHeadGroup toMuseScoreNoteHeadGroup(mnx::NoteheadShape shape)
+{
+    return muse::value(noteheadShapeTable, shape, NoteHeadGroup::HEAD_NORMAL);
+}
+
+namespace {
+// Every group and type that draws each notehead glyph, in group order and then type order.
+// Built on first use. Custom heads are left out: Note::noteHead has no table entry for them,
+// since a drumset defines its own.
+const std::unordered_map<SymId, std::vector<std::pair<NoteHeadGroup, NoteHeadType> > >& noteheadsByGlyph()
+{
+    static const auto index = []() {
+        std::unordered_map<SymId, std::vector<std::pair<NoteHeadGroup, NoteHeadType> > > result;
+        for (int g = 0; g < int(NoteHeadGroup::HEAD_CUSTOM); ++g) {
+            for (int t = 0; t < int(NoteHeadType::HEAD_TYPES); ++t) {
+                const auto head = std::make_pair(NoteHeadGroup(g), NoteHeadType(t));
+                for (const bool up : { true, false }) {
+                    auto& heads = result[Note::noteHead(up, head.first, head.second)];
+                    if (heads.empty() || heads.back() != head) {
+                        heads.push_back(head);
+                    }
+                }
+            }
+        }
+        result.erase(SymId::noSym);
+        return result;
+    }();
+    return index;
+}
+}
+
+std::optional<std::pair<NoteHeadGroup, NoteHeadType> >
+findMuseScoreNoteHead(const std::string& glyphName, NoteHeadGroup preferredGroup, NoteHeadType preferredType)
+{
+    const SymId sym = SymNames::symIdByName(glyphName);
+    const auto it = noteheadsByGlyph().find(sym);
+    if (it == noteheadsByGlyph().end()) {
+        return std::nullopt;
+    }
+
+    // Prefer the preferred group over any other, and within a group, the preferred type. Ties
+    // keep the index's order, so the earliest group and type win.
+    const auto rank = [&](const std::pair<NoteHeadGroup, NoteHeadType>& head) {
+        return std::make_tuple(head.first != preferredGroup, int(head.first), head.second != preferredType);
+    };
+    return *std::min_element(it->second.begin(), it->second.end(), [&](const auto& a, const auto& b) {
+        return rank(a) < rank(b);
+    });
+}
+
+std::pair<mnx::NoteheadShape, std::optional<std::string> > toMnxNotehead(NoteHeadGroup group, SymId sym, bool forceGlyph)
+{
+    const auto primaryShape = muse::key(noteheadShapeTable, group, std::optional<mnx::NoteheadShape> {});
+    const mnx::NoteheadShape shape = primaryShape ? *primaryShape : muse::value(noteheadShapeAliasTable, group, mnx::NoteheadShape::Custom);
+    std::optional<std::string> glyph;
+    if ((forceGlyph || !primaryShape) && sym != SymId::noSym) {
+        glyph = SymNames::nameForSymId(sym).ascii();
+    }
+    return { shape, glyph };
 }
 
 NoteType duraTypeToGraceNoteType(DurationType type, bool useLeft)

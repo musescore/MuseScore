@@ -53,7 +53,7 @@ struct MnxTextStyle
     bool operator==(const MnxTextStyle&) const = default;
 };
 
-/// A run of SMuFL glyphs; never empty in a finished chunk list.
+// A run of SMuFL glyphs; never empty in a finished chunk list.
 using MnxTextGlyphs = std::vector<engraving::SymId>;
 
 //---------------------------------------------------------
@@ -70,19 +70,19 @@ struct MnxTextChunk
 
 using MnxTextChunks = std::vector<MnxTextChunk>;
 
-/// Appends a text run, merging it into the last chunk when kind and style match. Empty text is ignored.
+// Appends a text run, merging it into the last chunk when kind and style match. Empty text is ignored.
 void appendMnxTextChunk(MnxTextChunks& chunks, const muse::String& text, const MnxTextStyle& style = {});
-/// Appends a glyph, merging it into the last chunk when kind and style match. noSym is ignored.
+// Appends a glyph, merging it into the last chunk when kind and style match. noSym is ignored.
 void appendMnxGlyphChunk(MnxTextChunks& chunks, engraving::SymId glyph, const MnxTextStyle& style = {});
 
-/// Reads MNX formatted text. Unknown glyph names and empty chunks are skipped.
+// Reads MNX formatted text. Unknown glyph names and empty chunks are skipped.
 MnxTextChunks readMnxFormattedText(const mnx::FormattedText& formattedText);
-/// Converts chunks to MuseScore's xml text, with glyphs as <sym> tags.
+// Converts chunks to MuseScore's xml text, with glyphs as <sym> tags.
 muse::String mnxTextChunksToXmlText(const MnxTextChunks& chunks);
 
-/// Splits a MuseScore text item into chunks. Characters in the music font that do not
-/// map to a SMuFL glyph are dropped.
+// Splits a MuseScore text item into chunks. Characters in the music font that do not
+// map to a SMuFL glyph are dropped.
 MnxTextChunks textBaseToMnxTextChunks(const engraving::TextBase* textBase);
-/// Appends chunks to an MNX formatted text array.
+// Appends chunks to an MNX formatted text array.
 void writeMnxFormattedText(const MnxTextChunks& chunks, mnx::FormattedText formattedText);
 } // namespace mu::iex::mnxio
