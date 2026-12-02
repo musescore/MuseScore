@@ -1087,9 +1087,12 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapWithMultipleVoices)
     Segment* seg = m4->first(SegmentType::ChordRest);
     ASSERT_TRUE(seg);
 
+    // Sets a user track map for measure 4 only: adding the change also adds a reset at the start of measure 5
     auto setUserTrackMap = [&](const SharedTrackMap& userTrackMap) {
         score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Stave sharing tests"), [&](Transaction& tx) {
-            if (!sharedPart->exactStaveSharingStateAtTick(m4->tick())) {
+            // Layout stores a computed state at the start of each system, so check for a user state
+            const std::optional<StaveSharingState> existingState = sharedPart->exactStaveSharingStateAtTick(m4->tick());
+            if (!existingState || !existingState->isUserModified()) {
                 EditStaveSharing::addStaveSharingChange(tx, seg, sharedPart, false);
             }
             for (const auto& [originTrack, sharedTrack] : userTrackMap) {
@@ -1137,6 +1140,112 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapWithMultipleVoices)
     EXPECT_EQ(chordPitchesInMeasure(m4, shared2), (std::vector<int> { 72 }));
     EXPECT_EQ(chordPitchesInMeasure(m4, staff2track(sharedStaff2, 1)), (std::vector<int> { 60 }));
     EXPECT_EQ(chordPitchesInMeasure(m4, shared1), (std::vector<int> { 65, 69 }));
+
+    // [THEN] The score should not be corrupt
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+// Adds a user track map change at the start of the given measure which runs to the end of the score
+static void setUserTrackMapToEndOfScore(MasterScore* score, SharedPart* sharedPart, Measure* m, const SharedTrackMap& userTrackMap)
+{
+    Segment* seg = m->first(SegmentType::ChordRest);
+    const staff_idx_t sharedStartStaff = sharedPart->staff(0)->idx();
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Stave sharing tests"), [&](Transaction& tx) {
+        EditStaveSharing::addStaveSharingChangeToRange(tx, seg, nullptr, sharedStartStaff, sharedStartStaff + sharedPart->nstaves(), false);
+        for (const auto& [originTrack, sharedTrack] : userTrackMap) {
+            EditStaveSharing::setTrackMapping(tx, seg, sharedPart, originTrack, sharedTrack);
+        }
+    });
+    score->doLayout();
+}
+
+TEST_F(Engraving_StaveSharingTests, testUserTrackMapInvalidInLaterSystemIsInvalid)
+{
+    // [GIVEN] 3 flutes, playing single notes in one voice each in measure 9, with flute 1 in two voices in measure 10
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_21.mscx");
+    ASSERT_TRUE(score);
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
+        EditStaveSharing::toggleStaveSharing(tx, score, true);
+    });
+    score->doLayout();
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 3);
+
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+    const track_idx_t shared1Voice2 = staff2track(sharedPart->staff(0)->idx(), 1);
+    const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
+
+    // [WHEN] A user track map from measure 9 to the end of the score puts flute 2 on the same stave as flute 1.
+    // This is valid in measure 9, but not in measure 10, where flute 1 has two voices
+    Measure* m9 = score->crMeasure(8);
+    ASSERT_TRUE(m9);
+    setUserTrackMapToEndOfScore(score, sharedPart, m9, { { origin1, shared1 }, { origin2, shared1Voice2 }, { origin3, shared2 } });
+
+    // [THEN] The change is invalid, so measure 9 uses the computed map, combining all three flutes into one voice
+    std::optional<StaveSharingState> state = sharedPart->exactStaveSharingStateAtTick(m9->tick());
+    ASSERT_TRUE(state && state->userTrackMap());
+    EXPECT_FALSE(state->isUserMapValid());
+    const SharedTrackMap computedTrackMap = { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared1 } };
+    EXPECT_EQ(state->sharedTrackMap(), computedTrackMap) << dump(state->sharedTrackMap());
+    EXPECT_EQ(chordPitchesInMeasure(m9, shared1), (std::vector<int> { 65, 69, 72 }));
+
+    // [THEN] The score should not be corrupt
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testUserTrackMapInvalidInFirstSystemStaysInvalid)
+{
+    // [GIVEN] 3 flutes, with flute 1 in two voices in measure 4, and the same chord in all three flutes in measure 5
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_21.mscx");
+    ASSERT_TRUE(score);
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
+        EditStaveSharing::toggleStaveSharing(tx, score, true);
+    });
+    score->doLayout();
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 3);
+
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+    const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
+    const track_idx_t shared3 = staff2track(sharedPart->staff(2)->idx());
+
+    // [WHEN] A user track map from measure 4 to the end of the score puts flutes 1 and 2 in the same voice,
+    // which is invalid in measure 4, where flute 1 has two voices
+    Measure* m4 = score->crMeasure(3);
+    ASSERT_TRUE(m4);
+    setUserTrackMapToEndOfScore(score, sharedPart, m4, { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared2 } });
+
+    std::optional<StaveSharingState> state = sharedPart->exactStaveSharingStateAtTick(m4->tick());
+    ASSERT_TRUE(state && state->userTrackMap());
+    EXPECT_FALSE(state->isUserMapValid());
+
+    // [THEN] Later systems don't use the user track map either: measure 5 uses its computed map, with each chord in its own voice
+    Measure* m5 = score->crMeasure(4);
+    ASSERT_TRUE(m5);
+    const SharedTrackMap& m5TrackMap = sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap();
+    const SharedTrackMap expectedM5TrackMap = { { origin1, shared1 }, { origin2, shared2 }, { origin3, shared3 } };
+    EXPECT_EQ(m5TrackMap, expectedM5TrackMap) << dump(m5TrackMap);
+
+    // [THEN] The user change is still invalid after measure 5 has been laid out
+    state = sharedPart->exactStaveSharingStateAtTick(m4->tick());
+    ASSERT_TRUE(state);
+    EXPECT_FALSE(state->isUserMapValid());
 
     // [THEN] The score should not be corrupt
     EXPECT_TRUE(score->sanityCheck());
