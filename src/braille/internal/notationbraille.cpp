@@ -59,7 +59,8 @@ void NotationBraille::init()
     setEnabled(brailleConfiguration()->braillePanelEnabled());
     setCurrentItemPosition(-1, -1);
 
-    setMode(BrailleMode::Navigation);
+    setInputMethod(BrailleInputMethod::SixKey);
+    updateCursorColor();
 
     path_t tablesdir = tablesDefaultDirPath();
     setTablesDir(tablesdir.toStdString().c_str());
@@ -96,16 +97,14 @@ void NotationBraille::init()
             }, Mode::SetReplace);
 
             notation()->interaction()->noteInput()->stateChanged().onNotify(this, [this]() {
-                if (interaction()->noteInput()->isNoteInputMode()) {
-                    if (isNavigationMode()) {
-                        setMode(BrailleMode::BrailleInput);
-                    }
-                } else {
-                    if (isBrailleInputMode()) {
-                        setMode(BrailleMode::Navigation);
-                    }
-                }
+                updateNoteInputState();
             }, Mode::SetReplace);
+
+            m_noteInputActive = interaction()->noteInput()->isNoteInputMode();
+            if (m_noteInputActive && m_inputMethod.val == static_cast<int>(BrailleInputMethod::SixKey)) {
+                brailleInput()->initialize();
+            }
+            updateCursorColor();
 
             notation()->interaction()->noteInput()->noteAdded().onNotify(this, [this]() {
                 if (currentEngravingItem() && currentEngravingItem()->isNote()) {
@@ -239,9 +238,9 @@ ValCh<BrailleIntervalDirection> NotationBraille::intervalDirection() const
     return m_intervalDirection;
 }
 
-ValCh<int> NotationBraille::mode() const
+ValCh<int> NotationBraille::inputMethod() const
 {
-    return m_mode;
+    return m_inputMethod;
 }
 
 ValCh<std::string> NotationBraille::cursorColor() const
@@ -442,6 +441,11 @@ void NotationBraille::setKeys(const QString& sequence)
     std::string seq = sequence.toStdString();
     m_keys.set(seq);
 
+    if (!interaction()) {
+        // Without an open score there is nothing to navigate, edit or play.
+        return;
+    }
+
     if (seq == "Left") {
         interaction()->select(SelectionTarget::PrevChord);
     } else if (seq == "Right") {
@@ -466,7 +470,7 @@ void NotationBraille::setKeys(const QString& sequence)
             }
         }
     } else if (seq == "N") {
-        toggleMode();
+        toggleNoteInput();
         brailleInput()->initialize();
     } else if (seq == "Plus") {
         if (isBrailleInputMode()) {
@@ -870,33 +874,48 @@ bool NotationBraille::setVoice(bool new_voice)
     }
 }
 
-void NotationBraille::setMode(const BrailleMode mode)
+void NotationBraille::setInputMethod(const BrailleInputMethod method)
 {
-    switch (mode) {
-    case BrailleMode::Undefined:
-    case BrailleMode::Navigation:
-        setCursorColor("black");
-        break;
-    case BrailleMode::BrailleInput:
-        setCursorColor("green");
-        break;
+    if (m_inputMethod.val == static_cast<int>(method)) {
+        return;
     }
 
-    m_mode.set((int)mode);
+    if (method == BrailleInputMethod::SixKey && !isNavigationMode()) {
+        brailleInput()->initialize();
+    } else {
+        brailleInput()->reset();
+    }
+    m_inputMethod.set(static_cast<int>(method));
+    updateCursorColor();
 }
 
-void NotationBraille::toggleMode()
+void NotationBraille::toggleInputMethod()
 {
-    switch ((BrailleMode)mode().val) {
-    case BrailleMode::Undefined:
-    case BrailleMode::Navigation:
-        setMode(BrailleMode::BrailleInput);
-        break;
-    case BrailleMode::BrailleInput:
-        setMode(BrailleMode::Navigation);
-        break;
-    }
+    const BrailleInputMethod method = m_inputMethod.val == static_cast<int>(BrailleInputMethod::SixKey)
+                                      ? BrailleInputMethod::MuseScoreShortcuts : BrailleInputMethod::SixKey;
+    setInputMethod(method);
 
+    // Use the panel's accessible names, which also tell whether note input is on.
+    const bool noteInput = !isNavigationMode();
+    QString stateTitle;
+    if (method == BrailleInputMethod::SixKey) {
+        stateTitle = noteInput
+                     //: Braille input with 6 keyboard keys (F,D,S & J,K,L) to represent the 6 dots in a braille cell.
+                     ? muse::qtrc("braille/notation", "Six-key input mode")
+                     //: Braille panel state: note input is off and six-key input is selected.
+                     : muse::qtrc("braille/notation", "Navigation mode, six-key selected");
+    } else {
+        stateTitle = noteInput
+                     //: Braille panel state: note input is on and MuseScore's keyboard shortcuts are used.
+                     ? muse::qtrc("braille/notation", "MuseScore shortcuts mode")
+                     //: Braille panel state: note input is off and MuseScore's keyboard shortcuts are used.
+                     : muse::qtrc("braille/notation", "MuseScore shortcuts, note input off");
+    }
+    accessibilityController()->announce(stateTitle);
+}
+
+void NotationBraille::toggleNoteInput()
+{
     commandDispatcher()->dispatch(notation::ToggleNoteInputDefaultCommand {});
 
     const QString stateTitle = interaction()->noteInput()->isNoteInputMode()
@@ -910,16 +929,34 @@ void NotationBraille::toggleMode()
 
 bool NotationBraille::isNavigationMode()
 {
-    return mode().val == (int)BrailleMode::Navigation;
+    return !interaction() || !interaction()->noteInput()->isNoteInputMode();
 }
 
 bool NotationBraille::isBrailleInputMode()
 {
-    return mode().val == (int)BrailleMode::BrailleInput;
+    return m_inputMethod.val == static_cast<int>(BrailleInputMethod::SixKey) && !isNavigationMode();
+}
+
+void NotationBraille::updateNoteInputState()
+{
+    const bool active = !isNavigationMode();
+    if (active && !m_noteInputActive && m_inputMethod.val == static_cast<int>(BrailleInputMethod::SixKey)) {
+        brailleInput()->initialize();
+    }
+    m_noteInputActive = active;
+    updateCursorColor();
+}
+
+void NotationBraille::updateCursorColor()
+{
+    setCursorColor(isNavigationMode() ? "black" : "green");
 }
 
 void NotationBraille::setCursorColor(const QString color)
 {
+    if (m_cursorColor.val == color.toStdString()) {
+        return;
+    }
     m_cursorColor.set(color.toStdString());
 }
 

@@ -27,6 +27,7 @@ using namespace muse::shortcuts;
 using namespace mu::appshell;
 
 static const QString NOTATION_PANEL_NAME("ScoreView");
+static const QString BRAILLE_PANEL_NAME("BrailleView");
 
 void AppShortcutsScopes::init()
 {
@@ -87,7 +88,21 @@ bool AppShortcutsScopes::isNotationActive(Condition condition) const
 bool AppShortcutsScopes::isNotationFocused() const
 {
     auto activePanel = navigationController()->activePanel();
-    return activePanel && activePanel->name() == NOTATION_PANEL_NAME;
+    if (!activePanel) {
+        return false;
+    }
+
+    const QString panelName = activePanel->name();
+    if (panelName == NOTATION_PANEL_NAME) {
+        return true;
+    }
+
+    if (panelName == BRAILLE_PANEL_NAME) {
+        const auto brailleInput = notationBraille();
+        return brailleInput && brailleInput->inputMethod().val == static_cast<int>(braille::BrailleInputMethod::MuseScoreShortcuts);
+    }
+
+    return false;
 }
 
 bool AppShortcutsScopes::isNoteInputMode() const
