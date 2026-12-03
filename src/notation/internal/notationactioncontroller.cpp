@@ -798,6 +798,12 @@ muse::Ret NotationActionController::addNote(const AddNoteCommand& command)
 
 muse::Ret NotationActionController::addNote(NoteName note, NoteAddingMode mode)
 {
+    // Starting input establishes the track and segment used to resolve the pitch.
+    startNoteInput();
+    if (!isNoteInputMode()) {
+        return muse::make_ret(Ret::Code::NotAllowed);
+    }
+
     NoteInputParams params;
     const bool addFlag = mode == NoteAddingMode::CurrentChord;
     bool ok = mu::engraving::NoteInput::resolveNoteInputParams(currentNotationScore(), static_cast<int>(note), addFlag, params);
@@ -817,6 +823,11 @@ muse::Ret NotationActionController::addDrumNote(const AddDrumNoteCommand& comman
     NoteInputParams noteInputParams;
     noteInputParams.drumPitch = command.pitch;
 
+    startNoteInput();
+    if (!isNoteInputMode()) {
+        return muse::make_ret(Ret::Code::NotAllowed);
+    }
+
     doAddNote(noteInputParams, command.mode);
 
     return muse::make_ok();
@@ -830,8 +841,6 @@ void NotationActionController::doAddNote(const NoteInputParams& params, const No
     if (!noteInput) {
         return;
     }
-
-    startNoteInput();
 
     if (addingMode == NoteAddingMode::NextChord) {
         if (noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)) {
