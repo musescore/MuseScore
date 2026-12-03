@@ -337,6 +337,24 @@ constexpr bool autoplaceAppliesToType(ElementType type)
     }
 }
 
+// Items with their own "center between staves" setting. The types centered in
+// SystemLayout::elementShouldBeCenteredBetweenStaves must match these.
+constexpr bool centerBetweenStavesAppliesToType(ElementType type)
+{
+    switch (type) {
+    case ElementType::LYRICS:
+    case ElementType::PARTIAL_LYRICSLINE:
+    case ElementType::PARTIAL_LYRICSLINE_SEGMENT:
+    case ElementType::DYNAMIC:
+    case ElementType::EXPRESSION:
+    case ElementType::HAIRPIN:
+    case ElementType::HAIRPIN_SEGMENT:
+        return true;
+    default:
+        return false;
+    }
+}
+
 const static std::unordered_set<ElementType> TEXTBASE_TYPES {
     ElementType::TEXT,
     ElementType::LYRICS,
