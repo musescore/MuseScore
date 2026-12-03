@@ -3220,7 +3220,7 @@ struct OpenEditStyleCommand {
     cprop_decl availabilities = Availability::UI;
 
     std::string pageCode;
-    std::string subPageCode;
+    std::string subPageCode = {};
 
     cprop_decl input = FieldsScheme {
         Field{ "page_code", &OpenEditStyleCommand::pageCode, "Page code", Presence::Optional },
