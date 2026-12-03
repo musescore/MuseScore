@@ -1678,11 +1678,15 @@ void NotationAutomationController::nudgePosition(MoveDirection direction, bool m
         if (!restricted) {
             const double spatium = staff->spatium(Fraction::fromTicks(oldTick));
             const double deltaX = (towardsEnd ? 1.0 : -1.0) * distanceInSpatiums * spatium / regionRect.width();
-            const double newX = std::clamp(pointData.qPointF.x() + deltaX, xRange->first, xRange->second);
+            double newX = pointData.qPointF.x();
+            while (towardsEnd ? newX < xRange->second : newX > xRange->first) {
+                newX = std::clamp(newX + deltaX, xRange->first, xRange->second);
 
-            const int resolvedTick = tickFromXInPolyline(key, data, newX);
-            if (resolvedTick != -1 && (towardsEnd ? resolvedTick > oldTick : resolvedTick < oldTick)) {
-                newTick = resolvedTick;
+                const int resolvedTick = tickFromXInPolyline(key, data, newX);
+                if (resolvedTick != -1 && (towardsEnd ? resolvedTick > oldTick : resolvedTick < oldTick)) {
+                    newTick = resolvedTick;
+                    break;
+                }
             }
         }
 

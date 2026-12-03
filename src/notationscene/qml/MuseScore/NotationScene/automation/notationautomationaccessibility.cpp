@@ -159,7 +159,7 @@ QString NotationAutomationAccessibility::noSelectionDescription()
 
 QString NotationAutomationAccessibility::cannotMoveDescription()
 {
-    return muse::qtrc("notation/automation", "Can't move node");
+    return muse::qtrc("notation/automation", "Can’t move node");
 }
 
 QString NotationAutomationAccessibility::deletedDescription()
@@ -169,7 +169,7 @@ QString NotationAutomationAccessibility::deletedDescription()
 
 QString NotationAutomationAccessibility::cannotDeleteDescription()
 {
-    return muse::qtrc("notation/automation", "Can't delete node");
+    return muse::qtrc("notation/automation", "Can’t delete node");
 }
 
 QString NotationAutomationAccessibility::noTargetDescription(MoveDirection direction, bool hadSelection)
