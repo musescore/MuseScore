@@ -22,6 +22,8 @@
 
 #include "notationbraille.h"
 
+#include <algorithm>
+
 #include "translation.h"
 
 #include "engraving/dom/factory.h"
@@ -39,6 +41,7 @@
 #include "notation/inotationelements.h" // IWYU pragma: keep
 #include "notation/inotationinteraction.h"
 #include "notation/inotationnoteinput.h" // IWYU pragma: keep
+#include "notation/inotationundostack.h" // IWYU pragma: keep
 #include "notation/notationcommands.h"
 #include "playback/playbackcommands.h"
 
@@ -86,9 +89,26 @@ void NotationBraille::init()
     });
 
     projectSession()->currentNotationChanged().onNotify(this, [this]() {
+        // The cached Braille items and pending ties and slurs refer to the previous notation.
+        const bool hadBraille = !brailleEngravingItemList()->isEmpty();
+        brailleEngravingItemList()->clear();
+        current_measure = nullptr;
+        current_engraving_item = nullptr;
+        current_bei = nullptr;
+        clearPendingInput();
+        setCurrentItemPosition(-1, -1);
+        if (hadBraille) {
+            setBrailleInfo(QString());
+        }
+
         if (notation()) {
             notation()->interaction()->selectionChanged().onNotify(this, [this]() {
                 doBraille();
+            }, Mode::SetReplace);
+
+            notation()->undoStack()->undoRedoNotification().onNotify(this, [this]() {
+                // Undo and redo can remove the notes that pending ties and slurs start from.
+                clearPendingInput();
             }, Mode::SetReplace);
 
             notation()->notationChanged().onReceive(this, [this](const muse::RectF&) {
@@ -100,12 +120,6 @@ void NotationBraille::init()
                 updateNoteInputState();
             }, Mode::SetReplace);
 
-            m_noteInputActive = interaction()->noteInput()->isNoteInputMode();
-            if (m_noteInputActive && m_inputMethod.val == static_cast<int>(BrailleInputMethod::SixKey)) {
-                brailleInput()->initialize();
-            }
-            updateCursorColor();
-
             notation()->interaction()->noteInput()->noteAdded().onNotify(this, [this]() {
                 if (currentEngravingItem() && currentEngravingItem()->isNote()) {
                     LOGD() << "Note added: " << currentEngravingItem()->accessibleInfo();
@@ -113,7 +127,16 @@ void NotationBraille::init()
                     brailleInput()->setOctave(note->octave());
                 }
             }, Mode::SetReplace);
+
+            if (!isNavigationMode() && m_inputMethod.val == static_cast<int>(BrailleInputMethod::SixKey)) {
+                brailleInput()->initialize();
+            }
+            doBraille(true);
         }
+
+        // Also when the last score was closed, so that the panel no longer reports note input.
+        m_noteInputActive = !isNavigationMode();
+        updateCursorColor();
     }, Mode::SetReplace);
 }
 
@@ -466,6 +489,8 @@ void NotationBraille::setKeys(const QString& sequence)
     } else if (seq == "Delete") {
         if (currentEngravingItem()) {
             interaction()->deleteSelection();
+            // Pending ties and slurs may start from the deleted note.
+            clearPendingInput();
             if (!brailleInput()->intervals().empty()) {
                 brailleInput()->removeLastInterval();
             }
@@ -497,7 +522,7 @@ void NotationBraille::setKeys(const QString& sequence)
     } else if (seq == "Space") {
         commandDispatcher()->dispatch(playback::PLAY_TOGGLE_COMMAND);
     } else if (seq == "Escape") {
-        brailleInput()->reset();
+        clearPendingInput();
     } else if (isBrailleInputMode() && !sequence.isEmpty()) {
         QString pattern = parseBrailleKeyInput(sequence);
         if (!pattern.isEmpty()) {
@@ -726,6 +751,19 @@ void NotationBraille::setKeys(const QString& sequence)
     }
 }
 
+// A pending tie or slur can outlive its start note, e.g. after an edit outside the Braille panel.
+static bool isNoteInScore(const Note* note)
+{
+    const Chord* chord = note->chord();
+    if (!chord || std::find(chord->notes().begin(), chord->notes().end(), note) == chord->notes().end()) {
+        return false;
+    }
+    // A grace chord hangs off its main chord, which is what the segment holds.
+    const EngravingObject* chordRest = chord->isGrace() ? chord->ownershipParent() : chord;
+    const Segment* segment = chord->segment();
+    return segment && segment->element(chord->track()) == chordRest;
+}
+
 bool NotationBraille::addTie()
 {
     if (!brailleInput()->tieStartNote()) {
@@ -736,10 +774,16 @@ bool NotationBraille::addTie()
         return false;
     }
 
-    score()->startCmd(TranslatableString("undoableAction", "Add tie"));
-
     Note* startNote = brailleInput()->tieStartNote();
     Note* endNote = toNote(currentEngravingItem());
+
+    // A tie connects a note to the next chord in the same voice.
+    if (!isNoteInScore(startNote) || endNote->track() != startNote->track()
+        || startNote->chord()->segment()->nextCR(startNote->track()) != endNote->chord()->segment()) {
+        return false;
+    }
+
+    score()->startCmd(TranslatableString("undoableAction", "Add tie"));
 
     Tie* tie = Factory::createTie(startNote);
     tie->setStartNote(startNote);
@@ -758,6 +802,11 @@ bool NotationBraille::addSlur()
         && currentEngravingItem() != NULL && currentEngravingItem()->isNote()) {
         Note* note1 = brailleInput()->slurStartNote();
         Note* note2 = toNote(currentEngravingItem());
+
+        // The start note may have been deleted, or the input position moved back before it.
+        if (!isNoteInScore(note1) || note1->chord()->tick() > note2->chord()->tick()) {
+            return false;
+        }
 
         if (note1->parent()->isChordRest() && note2->parent()->isChordRest()) {
             LOGD() << "add slur";
@@ -804,6 +853,11 @@ bool NotationBraille::addLongSlur()
         && currentEngravingItem() != NULL && currentEngravingItem()->isNote()) {
         Note* note1 = brailleInput()->longSlurStartNote();
         Note* note2 = toNote(currentEngravingItem());
+
+        // The start note may have been deleted, or the input position moved back before it.
+        if (!isNoteInScore(note1) || note1->chord()->tick() > note2->chord()->tick()) {
+            return false;
+        }
 
         if (note1->parent()->isChordRest() && note2->parent()->isChordRest()) {
             ChordRest* firstChordRest = toChordRest(note1->parent());
@@ -881,10 +935,9 @@ void NotationBraille::setInputMethod(const BrailleInputMethod method)
         return;
     }
 
+    clearPendingInput();
     if (method == BrailleInputMethod::SixKey && !isNavigationMode()) {
         brailleInput()->initialize();
-    } else {
-        brailleInput()->reset();
     }
     m_inputMethod.set(static_cast<int>(method));
     updateCursorColor();
@@ -941,8 +994,12 @@ bool NotationBraille::isBrailleInputMode()
 void NotationBraille::updateNoteInputState()
 {
     const bool active = !isNavigationMode();
-    if (active && !m_noteInputActive && m_inputMethod.val == static_cast<int>(BrailleInputMethod::SixKey)) {
-        brailleInput()->initialize();
+    if (active && !m_noteInputActive) {
+        // Start each note input session without ties, slurs or tuplets left over from an earlier one.
+        clearPendingInput();
+        if (m_inputMethod.val == static_cast<int>(BrailleInputMethod::SixKey)) {
+            brailleInput()->initialize();
+        }
     }
     m_noteInputActive = active;
     updateCursorColor();
@@ -951,6 +1008,16 @@ void NotationBraille::updateNoteInputState()
 void NotationBraille::updateCursorColor()
 {
     setCursorColor(isNavigationMode() ? "black" : "green");
+}
+
+void NotationBraille::clearPendingInput()
+{
+    // Pending ties, slurs and tuplets only make sense for the next note at the current input position.
+    brailleInput()->reset();
+    brailleInput()->clearTie();
+    brailleInput()->clearSlur();
+    brailleInput()->clearLongSlur();
+    brailleInput()->clearTuplet();
 }
 
 void NotationBraille::setCursorColor(const QString color)
@@ -1003,6 +1070,10 @@ void NotationBraille::setCurrentEngravingItem(EngravingItem* e, bool select)
     }
 
     if (inputChordRest) {
+        if (inputMoves) {
+            // Pending ties, slurs and tuplets belong to the old input position.
+            clearPendingInput();
+        }
         // Selection alone does not move the insertion position during note input.
         // Like MuseScore's own navigation, also leave the position past the end of the score.
         InputState& inputState = score()->inputState();

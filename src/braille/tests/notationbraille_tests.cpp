@@ -202,12 +202,69 @@ TEST_P(NotationBrailleNavigationTests, CurrentItemMovesAStaleInputPosition)
               ? m_first->chord()->segment() : m_second->chord()->segment());
 }
 
+TEST_P(NotationBrailleNavigationTests, MovingTheInputPositionDropsPendingInput)
+{
+    m_braille->setCursorPosition(4);
+    m_braille->brailleInput()->setTieStartNote(m_second);
+    m_braille->brailleInput()->setSlurStartNote(m_second);
+    m_braille->brailleInput()->setTupletNumber(3);
+
+    m_braille->setCursorPosition(1);
+    const bool noteInput = std::get<1>(GetParam());
+    EXPECT_EQ(m_braille->brailleInput()->tieStartNote(), noteInput ? nullptr : m_second);
+    EXPECT_EQ(m_braille->brailleInput()->slurStartNote(), noteInput ? nullptr : m_second);
+    EXPECT_EQ(m_braille->brailleInput()->tupletNumber(), noteInput ? -1 : 3);
+}
+
+TEST_P(NotationBrailleNavigationTests, StayingAtTheInputPositionKeepsPendingInput)
+{
+    // The input position is already at the second note.
+    m_braille->brailleInput()->setTieStartNote(m_first);
+    m_braille->setCursorPosition(4);
+    EXPECT_EQ(m_braille->brailleInput()->tieStartNote(), m_first);
+}
+
+TEST_P(NotationBrailleNavigationTests, EscapeAndInputMethodSwitchDropPendingInput)
+{
+    m_braille->brailleInput()->setTieStartNote(m_first);
+    m_braille->brailleInput()->setLongSlurStartNote(m_first);
+    m_braille->setKeys(QStringLiteral("Escape"));
+    EXPECT_EQ(m_braille->brailleInput()->tieStartNote(), nullptr);
+    EXPECT_EQ(m_braille->brailleInput()->longSlurStartNote(), nullptr);
+
+    m_braille->brailleInput()->setSlurStartNote(m_first);
+    m_braille->setInputMethod(std::get<0>(GetParam()) == BrailleInputMethod::SixKey
+                              ? BrailleInputMethod::MuseScoreShortcuts : BrailleInputMethod::SixKey);
+    EXPECT_EQ(m_braille->brailleInput()->slurStartNote(), nullptr);
+}
+
 TEST_P(NotationBrailleNavigationTests, NavigationLeavesThePositionPastTheEndOfTheScore)
 {
     // As after filling the last beat: the input position is past the end of the score.
     m_score->inputState().setBeyondScore(true);
     m_braille->setCursorPosition(4);
     EXPECT_EQ(m_score->inputState().beyondScore(), !std::get<1>(GetParam()));
+}
+
+TEST_P(NotationBrailleNavigationTests, PendingTieOrSlurNeverConnectsBackwards)
+{
+    // The pending start note lies after the current note, e.g. after navigating back.
+    m_braille->setCursorPosition(1);
+    m_braille->brailleInput()->setTieStartNote(m_second);
+    m_braille->brailleInput()->setSlurStartNote(m_second);
+    m_braille->brailleInput()->setLongSlurStartNote(m_second);
+    EXPECT_FALSE(m_braille->addTie());
+    EXPECT_FALSE(m_braille->addSlur());
+    EXPECT_FALSE(m_braille->addLongSlur());
+}
+
+TEST_P(NotationBrailleNavigationTests, DeleteDropsPendingInput)
+{
+    m_braille->setCursorPosition(1);
+    m_braille->brailleInput()->setTieStartNote(m_first);
+    EXPECT_CALL(*m_interaction, deleteSelection()).Times(1);
+    m_braille->setKeys(QStringLiteral("Delete"));
+    EXPECT_EQ(m_braille->brailleInput()->tieStartNote(), nullptr);
 }
 
 TEST_P(NotationBrailleNavigationTests, KeysWithoutAnOpenScoreDoNothing)

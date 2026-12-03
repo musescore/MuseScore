@@ -119,6 +119,7 @@ private:
     void toggleNoteInput();
     void updateNoteInputState();
     void updateCursorColor();
+    void clearPendingInput();
 
     IntervalDirection currentIntervalDirection();
 
