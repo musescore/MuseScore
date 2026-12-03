@@ -316,6 +316,16 @@ void NotationActionController::init()
 
     registerCommand<ToggleAutomationCommand>(&Controller::toggleAutomation);
     registerCommand<SelectAutomationTypeCommand>(&Controller::selectAutomationType);
+    registerCommand(AutomationNextNodeCommand::id, [this]() { automationNavigationRequested(MoveDirection::Right); });
+    registerCommand(AutomationPrevNodeCommand::id, [this]() { automationNavigationRequested(MoveDirection::Left); });
+    registerCommand(AutomationClosestNodeAboveCommand::id, [this]() { automationNavigationRequested(MoveDirection::Up); });
+    registerCommand(AutomationClosestNodeBelowCommand::id, [this]() { automationNavigationRequested(MoveDirection::Down); });
+    registerCommand(AutomationClosestNodeTopCommand::id, [this]() {
+        automationNavigationRequested(MoveDirection::Up, /*toTopBottom*/ true);
+    });
+    registerCommand(AutomationClosestNodeBottomCommand::id, [this]() {
+        automationNavigationRequested(MoveDirection::Down, /*toTopBottom*/ true);
+    });
 
     registerCommand<EnterRestTabCommand>(&Controller::putRestToSelection);
 
@@ -1589,6 +1599,14 @@ ScoreConfig NotationActionController::scoreConfig() const
 muse::async::Channel<ScoreConfigType> NotationActionController::scoreConfigChanged() const
 {
     return m_scoreConfigChanged;
+}
+
+void NotationActionController::automationNavigationRequested(MoveDirection direction, bool toTopBottom)
+{
+    IF_ASSERT_FAILED(isAutomationModeEnabled()) {
+        return;
+    }
+    automation()->navigateRequested().send(direction, toTopBottom);
 }
 
 muse::Ret NotationActionController::moveWithRet(MoveDirection direction, bool quickly)
