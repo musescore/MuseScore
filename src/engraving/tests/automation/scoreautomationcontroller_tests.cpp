@@ -662,7 +662,7 @@ TEST_F(ScoreAutomationController_Tests, Init_FermataOnTempoText_RestorePointKeep
     // [GIVEN] A playing fermata is added to the same chord (in an undoable command)
     s_tempoScore->startCmd(TranslatableString::untranslatable("ScoreAutomationController tests"));
     Fermata* fermata = Factory::createFermata(segment);
-    fermata->setSymIdAndTimeStretch(SymId::fermataAbove);
+    fermata->setFermataTypeAndTimeStretch(Fermata::fermataTypeFromSymId(SymId::fermataAbove));
     fermata->setTimeStretch(2.0);
     fermata->setTrack(0);
     fermata->setOwnershipParent(segment);
