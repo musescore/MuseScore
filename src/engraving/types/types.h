@@ -278,8 +278,6 @@ constexpr bool autoplaceAppliesToType(ElementType type)
     case ElementType::TEXTLINE_SEGMENT:
     case ElementType::PEDAL:
     case ElementType::PEDAL_SEGMENT:
-    case ElementType::LYRICSLINE:
-    case ElementType::LYRICSLINE_SEGMENT:
     case ElementType::PARTIAL_LYRICSLINE:
     case ElementType::PARTIAL_LYRICSLINE_SEGMENT:
     case ElementType::GLISSANDO:
