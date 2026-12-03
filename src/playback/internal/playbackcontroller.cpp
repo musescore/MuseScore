@@ -377,6 +377,13 @@ ControlParams PlaybackController::currentTrackControlParams(const InstrumentTrac
     ControlParams control = outParams.control();
     control.muted = resolveTrackMuted(trackId, outParams.muted);
 
+    // Work the mute out from the current solo, mute and VCA group settings, as updateSoloMuteStates() does,
+    // rather than from the last state that playback reported back, which can lag behind a change
+    if (m_notation && notationPlayback() && trackId != notationPlayback()->metronomeTrackId()) {
+        const bool muted = m_notation->soloMuteState()->trackSoloMuteState(trackId).mute;
+        control.muted = muted || shouldForceMute(trackId, makeForceMuteContext());
+    }
+
     const auto it = m_automationEnvelopesCache.find(trackId);
     if (it != m_automationEnvelopesCache.end()) {
         applyEnvelopes(it->second, control);
@@ -1905,27 +1912,10 @@ void PlaybackController::updateSoloMuteStates()
     TRACEFUNC;
 
     InstrumentTrackIdSet existingTrackIdSet = notationPlayback()->existingTrackIdSet();
-    bool hasSolo = false;
 
-    updateVcaSoloMuteTrackIds(m_vcaMutedTrackIds, m_vcaSoloedTrackIds);
-
-    auto isSoloed = [this](const InstrumentTrackId& instrumentTrackId) {
-        return m_notation->soloMuteState()->trackSoloMuteState(instrumentTrackId).solo
-               || muse::contains(m_vcaSoloedTrackIds, instrumentTrackId);
-    };
-
-    for (const InstrumentTrackId& instrumentTrackId : existingTrackIdSet) {
-        if (instrumentTrackId == notationPlayback()->metronomeTrackId()) {
-            continue;
-        }
-        if (isSoloed(instrumentTrackId)) {
-            hasSolo = true;
-            break;
-        }
-    }
-
-    InstrumentTrackIdSet allowedInstrumentTrackIdSet = instrumentTrackIdSetForRangePlayback();
-    bool isRangePlaybackMode = !m_isExportingAudio && selection()->isRange() && !allowedInstrumentTrackIdSet.empty();
+    const ForceMuteContext context = makeForceMuteContext();
+    m_vcaMutedTrackIds = context.vcaMutedTrackIds;
+    m_vcaSoloedTrackIds = context.vcaSoloedTrackIds;
 
     for (const InstrumentTrackId& instrumentTrackId : existingTrackIdSet) {
         if (!muse::contains(m_instrumentTrackIdMap, instrumentTrackId)) {
@@ -1940,29 +1930,68 @@ void PlaybackController::updateSoloMuteStates()
         const auto& soloMuteState = m_notation->soloMuteState()->trackSoloMuteState(instrumentTrackId);
 
         // 2. Evaluate "force mute" (disabling the mute button)
-        bool shouldForceMute = hasSolo && !isSoloed(instrumentTrackId);
-        if (!shouldForceMute) {
-            shouldForceMute = muse::contains(m_vcaMutedTrackIds, instrumentTrackId);
-        }
-        if (notationPlayback()->isChordSymbolsTrack(instrumentTrackId) && !shouldForceMute) {
-            shouldForceMute = !notationConfiguration()->isPlayChordSymbolsEnabled();
-        }
-
-        if (isRangePlaybackMode && !shouldForceMute) {
-            shouldForceMute = !muse::contains(allowedInstrumentTrackIdSet, instrumentTrackId);
-        }
+        const bool forceMute = shouldForceMute(instrumentTrackId, context);
 
         // 3. Update params for playback / mixer
         AudioOutputParams params = trackOutputParams(instrumentTrackId);
         params.solo = soloMuteState.solo;
-        params.muted = soloMuteState.mute || shouldForceMute;
-        params.forceMute = shouldForceMute;
+        params.muted = soloMuteState.mute || forceMute;
+        params.forceMute = forceMute;
 
         audio::TrackId trackId = m_instrumentTrackIdMap.at(instrumentTrackId);
         playback()->setControlParams(trackId, trackControlParams(instrumentTrackId, params, /*rebuildVolume*/ false, /*rebuildPan*/ false));
     }
 
     updateAuxMuteStates();
+}
+
+PlaybackController::ForceMuteContext PlaybackController::makeForceMuteContext() const
+{
+    ForceMuteContext context;
+    updateVcaSoloMuteTrackIds(context.vcaMutedTrackIds, context.vcaSoloedTrackIds);
+
+    if (!m_notation || !notationPlayback()) {
+        return context;
+    }
+
+    for (const InstrumentTrackId& instrumentTrackId : notationPlayback()->existingTrackIdSet()) {
+        if (instrumentTrackId == notationPlayback()->metronomeTrackId()) {
+            continue;
+        }
+        if (isTrackSoloed(instrumentTrackId, context)) {
+            context.hasSolo = true;
+            break;
+        }
+    }
+
+    context.rangePlaybackTrackIds = instrumentTrackIdSetForRangePlayback();
+    context.isRangePlaybackMode = !m_isExportingAudio && selection() && selection()->isRange()
+                                  && !context.rangePlaybackTrackIds.empty();
+
+    return context;
+}
+
+bool PlaybackController::isTrackSoloed(const InstrumentTrackId& instrumentTrackId, const ForceMuteContext& context) const
+{
+    return m_notation->soloMuteState()->trackSoloMuteState(instrumentTrackId).solo
+           || muse::contains(context.vcaSoloedTrackIds, instrumentTrackId);
+}
+
+bool PlaybackController::shouldForceMute(const InstrumentTrackId& instrumentTrackId, const ForceMuteContext& context) const
+{
+    if (context.hasSolo && !isTrackSoloed(instrumentTrackId, context)) {
+        return true;
+    }
+
+    if (muse::contains(context.vcaMutedTrackIds, instrumentTrackId)) {
+        return true;
+    }
+
+    if (notationPlayback()->isChordSymbolsTrack(instrumentTrackId) && !notationConfiguration()->isPlayChordSymbolsEnabled()) {
+        return true;
+    }
+
+    return context.isRangePlaybackMode && !muse::contains(context.rangePlaybackTrackIds, instrumentTrackId);
 }
 
 void PlaybackController::updateVcaSoloMuteTrackIds(InstrumentTrackIdSet& mutedTrackIds, InstrumentTrackIdSet& soloedTrackIds) const

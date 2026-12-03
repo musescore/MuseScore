@@ -223,6 +223,19 @@ private:
     void updateAuxMuteStates();
     void updateVcaSoloMuteTrackIds(engraving::InstrumentTrackIdSet& mutedTrackIds, engraving::InstrumentTrackIdSet& soloedTrackIds) const;
 
+    //! What decides whether tracks are force-muted: solos, muted and soloed VCA groups, and range playback
+    struct ForceMuteContext {
+        engraving::InstrumentTrackIdSet vcaMutedTrackIds;
+        engraving::InstrumentTrackIdSet vcaSoloedTrackIds;
+        engraving::InstrumentTrackIdSet rangePlaybackTrackIds;
+        bool hasSolo = false;
+        bool isRangePlaybackMode = false;
+    };
+
+    ForceMuteContext makeForceMuteContext() const;
+    bool isTrackSoloed(const engraving::InstrumentTrackId& instrumentTrackId, const ForceMuteContext& context) const;
+    bool shouldForceMute(const engraving::InstrumentTrackId& instrumentTrackId, const ForceMuteContext& context) const;
+
     using TrackAddFinished = std::function<void ()>;
 
     void addTrack(const engraving::InstrumentTrackId& instrumentTrackId, bool projectHadNoAudioSettings,
