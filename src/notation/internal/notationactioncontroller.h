@@ -74,6 +74,7 @@ public:
     bool selectionHasTie() const override;
     bool selectionHasLaissezVib() const override;
     bool selectionHasSlur() const override;
+    bool selectionIsOnSharedStave() const override;
 
     bool canUndo() const override;
     bool canRedo() const override;
