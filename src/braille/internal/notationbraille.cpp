@@ -40,6 +40,7 @@
 #include "notation/inotationinteraction.h"
 #include "notation/inotationnoteinput.h" // IWYU pragma: keep
 #include "notation/notationcommands.h"
+#include "playback/playbackcommands.h"
 
 #include "braille.h"
 #include "braillecode.h"
@@ -489,6 +490,8 @@ void NotationBraille::setKeys(const QString& sequence)
         brailleInput()->setTupletIndicator(true);
         brailleInput()->resetBuffer();
     } else if (seq == "Space") {
+        commandDispatcher()->dispatch(playback::PLAY_TOGGLE_COMMAND);
+    } else if (seq == "Escape") {
         brailleInput()->reset();
     } else if (isBrailleInputMode() && !sequence.isEmpty()) {
         QString pattern = parseBrailleKeyInput(sequence);
