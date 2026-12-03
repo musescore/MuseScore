@@ -21,7 +21,6 @@
 set(MODULE_TEST iex_audioexport_tests)
 
 set(MODULE_TEST_SRC
-    ${CMAKE_CURRENT_LIST_DIR}/environment.cpp
     ${CMAKE_CURRENT_LIST_DIR}/abstractaudiowriter_tests.cpp
 )
 
