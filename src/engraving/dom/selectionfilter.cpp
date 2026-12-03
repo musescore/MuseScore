@@ -21,6 +21,8 @@
  */
 
 #include "selectionfilter.h"
+
+#include "chord.h"
 #include "tuplet.h"
 
 using namespace mu::engraving;

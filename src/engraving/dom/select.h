@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include "chord.h"
 #include "durationtype.h"
 #include "mscore.h"
 #include "pitchspelling.h"
