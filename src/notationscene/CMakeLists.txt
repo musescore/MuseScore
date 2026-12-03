@@ -30,6 +30,8 @@ target_sources(notationscene PRIVATE
     internal/notationsceneconfiguration.h
     internal/midiinputoutputcontroller.cpp
     internal/midiinputoutputcontroller.h
+    internal/notationsceneactioncontroller.cpp
+    internal/notationsceneactioncontroller.h
     internal/qt/qtclipboard.cpp
     internal/qt/qtclipboard.h
     internal/qt/qtconvert.h

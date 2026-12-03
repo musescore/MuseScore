@@ -348,8 +348,6 @@ void NotationActionController::init()
 
     registerViewCommand(SHOW_SEARCH_COMMAND, &ViewController::showSearch);
 
-    registerCommandWithParams(PIANO_KEYBOARD_SET_NUMBER_OF_KEYS_COMMAND, &Controller::setPianoKeyboardNumberOfKeys);
-
     // diagnostic commands
     registerViewCommand(DIAGNOSTIC_VIEW_REDRAW_COMMAND, &ViewController::redrawView);
 
@@ -3873,16 +3871,5 @@ muse::Ret NotationActionController::zoomToPercent(const muse::rcommand::Params& 
 
     int zoomPercentage = params.at("percent").toInt();
     m_viewController->setZoom(zoomPercentage);
-    return muse::make_ok();
-}
-
-muse::Ret NotationActionController::setPianoKeyboardNumberOfKeys(const muse::rcommand::Params& params)
-{
-    if (!params.contains("keys")) {
-        return muse::make_ret(Ret::Code::BadArgs);
-    }
-
-    int numberOfKeys = params.at("keys").toInt();
-    sceneConfiguration()->setPianoKeyboardNumberOfKeys(numberOfKeys);
     return muse::make_ok();
 }
