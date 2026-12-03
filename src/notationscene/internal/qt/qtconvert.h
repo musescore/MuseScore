@@ -25,6 +25,7 @@
 #include <string>
 #include <vector>
 
+#include <QContextMenuEvent>
 #include <QDropEvent>
 #include <QHoverEvent>
 #include <QImage>
@@ -111,6 +112,28 @@ inline PointerEvent fromQtMouseEvent(const QMouseEvent* event)
     result.position = muse::PointF::fromQPointF(QPointF(event->position().toPoint()));
     result.button = fromQtMouseButton(event->button());
     result.buttons = fromQtMouseButtons(event->buttons());
+    result.modifiers = fromQtModifiers(event->modifiers());
+    result.setAccepted(event->isAccepted());
+    return result;
+}
+
+//! NOTE The position of QContextMenuEvent is relative to the window, so the caller maps it to the view.
+//! The mouse event always has a position, even (0, 0). The other events (e.g. sent by the menu key)
+//! have no position if Qt gives a null one
+inline ContextMenuEvent fromQtContextMenuEvent(const QContextMenuEvent* event, const QPointF& viewPosition)
+{
+    ContextMenuEvent result;
+    switch (event->reason()) {
+    case QContextMenuEvent::Mouse: result.reason = ContextMenuEvent::Reason::Mouse;
+        break;
+    case QContextMenuEvent::Keyboard: result.reason = ContextMenuEvent::Reason::Keyboard;
+        break;
+    default: result.reason = ContextMenuEvent::Reason::Other;
+        break;
+    }
+    if (event->reason() == QContextMenuEvent::Mouse || !event->pos().isNull()) {
+        result.position = muse::PointF::fromQPointF(viewPosition);
+    }
     result.modifiers = fromQtModifiers(event->modifiers());
     result.setAccepted(event->isAccepted());
     return result;

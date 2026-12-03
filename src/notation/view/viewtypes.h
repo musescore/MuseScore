@@ -22,6 +22,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "draw/types/geometry.h"
@@ -80,7 +81,8 @@ struct PointerEvent : public ViewEvent
         Press,
         Move,
         Release,
-        DoubleClick
+        DoubleClick,
+        Cancel // the platform took the pointer away (e.g. a touch became a system gesture): stop the current action
     };
 
     enum class Device {
@@ -113,6 +115,35 @@ struct WheelEvent : public ViewEvent
     muse::PointF position;
     muse::Point pixelDelta; // zero if the device doesn't provide it
     muse::Point angleDelta; // in the eighths of a degree
+    engraving::KeyboardModifiers modifiers;
+};
+
+//! NOTE Zoom gesture (pinch on a touch screen or a touchpad).
+//! The platform recognizes the gesture, the view only applies it
+struct PinchEvent : public ViewEvent
+{
+    enum class Type {
+        Begin,
+        Update,
+        End
+    };
+
+    Type type = Type::Update;
+    muse::PointF position; // the center of the gesture
+    double scaleFactor = 1.0; // relative to the previous event of the gesture
+    engraving::KeyboardModifiers modifiers;
+};
+
+struct ContextMenuEvent : public ViewEvent
+{
+    enum class Reason {
+        Mouse,
+        Keyboard,
+        Other
+    };
+
+    Reason reason = Reason::Mouse;
+    std::optional<muse::PointF> position; // empty: the receiver chooses the position (e.g. at the selection)
     engraving::KeyboardModifiers modifiers;
 };
 
