@@ -2638,6 +2638,94 @@ TEST_F(Engraving_TupletTests, pendingTupletTakenUpByNoteBeyondScore)
     delete score;
 }
 
+TEST_F(Engraving_TupletTests, insertBeyondScoreAddsMeasure)
+{
+    // past the end of the score, Insert input puts the first note in a new measure, and the next note is inserted
+    // into it: whether the last measure ends with an eighth triplet or a plain quarter, with nothing selected, by a
+    // click, or with a triplet waiting there in By duration input (Ctrl+Shift+letter), which the note takes up
+    enum class Case {
+        EndsWithTuplet,
+        EndsWithQuarter,
+        NoSelection,
+        Click,
+        TupletWaits,
+    };
+    for (Case c : { Case::EndsWithTuplet, Case::EndsWithQuarter, Case::NoSelection, Case::Click, Case::TupletWaits }) {
+        SCOPED_TRACE(static_cast<int>(c));
+        MasterScore* score = pendingTupletScore();
+        ASSERT_TRUE(score);
+        InputState& is = score->inputState();
+        Measure* last = score->lastMeasure();
+        is.setSegment(last->first(SegmentType::ChordRest));
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+            for (int pitch : { 60, 62, 64, 65 }) {
+                NoteVal nval(pitch);
+                NoteInput::addPitch(tx, score, nval, false);
+            }
+        });
+        if (c == Case::EndsWithTuplet) {
+            Chord* fourth = toChord(last->findSegment(SegmentType::ChordRest, last->tick() + Fraction(3, 4))->element(0));
+            ASSERT_TRUE(fourth);
+            score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
+                score->addTuplet(fourth, Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+            });
+        }
+        const std::string lastRhythm = c == Case::EndsWithTuplet ? "4 4 4 3:2[8 r8 r8]" : "4 4 4 4";
+        ASSERT_EQ(rhythm(last), lastRhythm);
+
+        const size_t measures = score->nmeasures();
+        Segment* lastSegment = last->last(SegmentType::ChordRest);
+        EngravingItem* lastItem = lastSegment->element(0);
+        if (c == Case::NoSelection) {
+            score->deselectAll();
+        } else {
+            score->select(lastItem->isChord() ? toChord(lastItem)->upNote() : lastItem);
+        }
+        is.setSegment(lastSegment);
+        is.setBeyondScore(true);
+        if (c == Case::TupletWaits) {
+            setPendingTriplet(score, true);
+        } else {
+            is.setNoteEntryMethod(NoteEntryMethod::TIMEWISE);
+        }
+        MScore::setError(MsError::MS_NO_ERROR);
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+            if (c == Case::Click) {
+                Position pos;
+                pos.segment = lastSegment;
+                pos.staffIdx = 0;
+                pos.beyondScore = true;
+                NoteInput::insertChordByInsertingTime(tx, score, pos);
+            } else {
+                NoteInput::addPitch(tx, score, NoteInputParams { 0 }, false, /*insert*/ c == Case::TupletWaits);
+            }
+        });
+        EXPECT_EQ(MScore::_error, MsError::MS_NO_ERROR);
+        EXPECT_TRUE(score->sanityCheck());
+        EXPECT_EQ(rhythm(last), lastRhythm);
+        ASSERT_EQ(score->nmeasures(), measures + 1);
+        Measure* added = score->lastMeasure();
+        EXPECT_EQ(added->ticks(), Fraction(4, 4));
+        EXPECT_EQ(rhythm(added), c == Case::TupletWaits ? "3:2[4 r4 r4] r2" : "4 r4 r2");
+        EXPECT_FALSE(is.beyondScore());
+        EXPECT_FALSE(is.pendingTuplet());
+
+        // the next note is inserted in front of the rests, and the measure grows
+        if (c != Case::TupletWaits) {
+            score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+                NoteInput::addPitch(tx, score, NoteInputParams { 1 }, false, false);
+            });
+            EXPECT_EQ(MScore::_error, MsError::MS_NO_ERROR);
+            EXPECT_TRUE(score->sanityCheck());
+            EXPECT_EQ(score->nmeasures(), measures + 1);
+            EXPECT_EQ(added->ticks(), Fraction(5, 4));
+            EXPECT_EQ(rhythm(added), "4 4 r4 r2");
+        }
+
+        delete score;
+    }
+}
+
 TEST_F(Engraving_TupletTests, pendingTupletMeasureRepeat)
 {
     for (NoteEntryMethod method : { NoteEntryMethod::BY_DURATION, NoteEntryMethod::RHYTHM }) {

@@ -1280,6 +1280,11 @@ Ret NoteInput::insertChordByInsertingTime(Transaction& tx, Score* score, const P
     //    - check voices
     //    - split chord/rest
 
+    // past the end of the score, the first note goes in a new measure, as in the other input methods
+    if (pos.beyondScore) {
+        return putNote(tx, score, pos, true);
+    }
+
     EngravingItem* el = score->selection().element();
     if (!el || !(el->isNote() || el->isRest())) {
         return make_ret(Ret::Code::UnknownError);
