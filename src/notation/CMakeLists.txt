@@ -69,6 +69,8 @@ target_sources(notation PRIVATE
     types/viewmode.h
     types/zoomtype.h
 
+    view/elementpopuptypes.cpp
+    view/elementpopuptypes.h
     view/inotationviewconfiguration.h
     view/outgoingdrag.h
     view/viewcursor.h
