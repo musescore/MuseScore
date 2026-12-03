@@ -43,7 +43,7 @@
 #include "notation/tests/mocks/masternotationmock.h"
 #include "notation/tests/mocks/notationmock.h"
 #include "notation/tests/mocks/notationpartsmock.h"
-#include "notationscene/tests/mocks/selectinstrumentsscenariomock.h"
+#include "notation/tests/mocks/selectinstrumentsscenariomock.h"
 
 using namespace ::testing;
 using namespace mu::instrumentsscene;

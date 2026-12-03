@@ -51,6 +51,7 @@ target_sources(notation PRIVATE
     iinstrumentsrepository.h
     inotationcommandscontroller.h
     inotationviewcontroller.h
+    iselectinstrumentscenario.h
 
     notationcommands.h
     notationcommandsenums.h

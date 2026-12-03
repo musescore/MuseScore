@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include "notationscene/iselectinstrumentscenario.h"
+#include "notation/iselectinstrumentscenario.h"
 
 #include "global/modularity/ioc.h"
 #include "interactive/iinteractive.h"

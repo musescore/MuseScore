@@ -32,7 +32,7 @@
 #include "notation/tests/mocks/notationselectionmock.h"
 #include "notation/tests/mocks/notationselectionrangemock.h"
 #include "playback/tests/mocks/playbackcontrollermock.h"
-#include "notationscene/tests/mocks/selectinstrumentsscenariomock.h"
+#include "notation/tests/mocks/selectinstrumentsscenariomock.h"
 
 #include "engraving/tests/utils/scorerw.h"
 

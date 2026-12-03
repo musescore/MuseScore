@@ -24,7 +24,7 @@
 
 #include <gmock/gmock.h>
 
-#include "notationscene/iselectinstrumentscenario.h"
+#include "notation/iselectinstrumentscenario.h"
 
 namespace mu::notation {
 class SelectInstrumentsScenarioMock : public ISelectInstrumentsScenario

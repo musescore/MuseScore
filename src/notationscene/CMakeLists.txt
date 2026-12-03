@@ -25,7 +25,6 @@ target_sources(notationscene PRIVATE
     notationscenemodule.h
 
     inotationsceneconfiguration.h
-    iselectinstrumentscenario.h
 
     internal/notationsceneconfiguration.cpp
     internal/notationsceneconfiguration.h

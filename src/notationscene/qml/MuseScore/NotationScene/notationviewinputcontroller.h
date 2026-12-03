@@ -47,7 +47,7 @@
 #include "notation/types/viewmode.h"
 
 #include "notation/inotationcommandscontroller.h"
-#include "notationscene/iselectinstrumentscenario.h"
+#include "notation/iselectinstrumentscenario.h"
 
 #include "playback/iplaybackcontroller.h"
 
