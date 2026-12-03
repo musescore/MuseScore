@@ -56,8 +56,12 @@ public:
     //! NOTE: As with selected score elements, the staff/instrument is only spoken when asked for (i.e. when it's
     //! different from that of the previous point), so that stepping along a staff doesn't repeat it every time
     static QString pointDescription(const PointInfo& info, bool includeScope);
+    static QString valueDescription(const PointInfo& info);
+    static QString positionDescription(const PointInfo& info);
 
     static QString noTargetDescription(MoveDirection direction, bool hadSelection);
+    static QString noSelectionDescription();
+    static QString cannotMoveDescription();
 
 private:
     static QString laneTitle(AutomationLane lane);

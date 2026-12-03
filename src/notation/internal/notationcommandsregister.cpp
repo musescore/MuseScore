@@ -675,6 +675,14 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<AutomationClosestNodeBelowCommand>(),
     makeCommandInfo<AutomationClosestNodeTopCommand>(),
     makeCommandInfo<AutomationClosestNodeBottomCommand>(),
+    makeCommandInfo<AutomationNudgeUpCommand>(),
+    makeCommandInfo<AutomationNudgeDownCommand>(),
+    makeCommandInfo<AutomationNudgeUpMoreCommand>(),
+    makeCommandInfo<AutomationNudgeDownMoreCommand>(),
+    makeCommandInfo<AutomationNudgeLeftCommand>(),
+    makeCommandInfo<AutomationNudgeRightCommand>(),
+    makeCommandInfo<AutomationNudgeLeftMoreCommand>(),
+    makeCommandInfo<AutomationNudgeRightMoreCommand>(),
 
     // screen commands
 

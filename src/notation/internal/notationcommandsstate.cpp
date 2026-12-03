@@ -317,6 +317,14 @@ static const std::vector<Command> AUTOMATION_COMMANDS = {
     AutomationClosestNodeBelowCommand::id,
     AutomationClosestNodeTopCommand::id,
     AutomationClosestNodeBottomCommand::id,
+    AutomationNudgeUpCommand::id,
+    AutomationNudgeDownCommand::id,
+    AutomationNudgeUpMoreCommand::id,
+    AutomationNudgeDownMoreCommand::id,
+    AutomationNudgeLeftCommand::id,
+    AutomationNudgeRightCommand::id,
+    AutomationNudgeLeftMoreCommand::id,
+    AutomationNudgeRightMoreCommand::id,
 };
 
 static const std::vector<Command> DEBUG_COMMANDS = {

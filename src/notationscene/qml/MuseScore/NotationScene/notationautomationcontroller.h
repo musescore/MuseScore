@@ -70,6 +70,7 @@ public:
     void setAccessibleParent(muse::ui::AccessibleItem* parent);
     void announceSelectedPoint();
     void releaseAccessibleFocus(bool restoreScoreFocus);
+    void hideValueTooltip();
 
     muse::async::Channel</*viewPos*/ const QPointF&, /*val*/ const QString&> editedPointDataChannel() const;
     muse::async::Channel<muse::RectF> showRectRequested() const;
@@ -135,12 +136,17 @@ private:
 
     void updateEditedPoint(muse::uicomponents::PolylinePlot* polyline, qreal x, qreal y);
     void navigate(MoveDirection direction, bool toTopBottom);
+    void nudge(MoveDirection direction, bool more);
+    void nudgeValue(MoveDirection direction, bool more);
+    void nudgePosition(MoveDirection direction, bool more);
+    QVector<int> reselectPointsAfterEdit(const PolylineKey& key, const std::vector<std::pair<int, PointData::PointType> >& points);
     std::vector<NotationAutomationNavigation::Target> selectedPoints() const;
     void selectPoint(const NotationAutomationNavigation::Target& target);
     void clearSelectedPoints(const muse::uicomponents::PolylinePlot* except = nullptr);
     void showPoint(const NotationAutomationNavigation::Target& target);
     void announcePoint(const NotationAutomationNavigation::Target& target, bool includeScope);
     void announce(const QString& announcement);
+    void showValueTooltip();
     void setScoreAccessibilityEnabled(bool enabled);
     std::optional<muse::real_t> pointValue(const PolylineKey& key, const PointData& pointData) const;
 
@@ -161,6 +167,7 @@ private:
     bool m_updateScheduled = false;
 
     muse::uicomponents::PolylinePlot* m_currentlyEditedPolyline = nullptr;
+    bool m_valueTooltipShown = false;
 
     muse::async::Channel</*viewPos*/ const QPointF&, /*val*/ const QString&> m_editedPointDataChannel;
     muse::async::Channel<muse::RectF> m_showRectRequested;

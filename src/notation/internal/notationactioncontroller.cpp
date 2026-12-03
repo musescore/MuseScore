@@ -326,6 +326,14 @@ void NotationActionController::init()
     registerCommand(AutomationClosestNodeBottomCommand::id, [this]() {
         automationNavigationRequested(MoveDirection::Down, /*toTopBottom*/ true);
     });
+    registerCommand(AutomationNudgeUpCommand::id, [this]() { automationNudgeRequested(MoveDirection::Up); });
+    registerCommand(AutomationNudgeDownCommand::id, [this]() { automationNudgeRequested(MoveDirection::Down); });
+    registerCommand(AutomationNudgeUpMoreCommand::id, [this]() { automationNudgeRequested(MoveDirection::Up, /*more*/ true); });
+    registerCommand(AutomationNudgeDownMoreCommand::id, [this]() { automationNudgeRequested(MoveDirection::Down, /*more*/ true); });
+    registerCommand(AutomationNudgeLeftCommand::id, [this]() { automationNudgeRequested(MoveDirection::Left); });
+    registerCommand(AutomationNudgeRightCommand::id, [this]() { automationNudgeRequested(MoveDirection::Right); });
+    registerCommand(AutomationNudgeLeftMoreCommand::id, [this]() { automationNudgeRequested(MoveDirection::Left, /*more*/ true); });
+    registerCommand(AutomationNudgeRightMoreCommand::id, [this]() { automationNudgeRequested(MoveDirection::Right, /*more*/ true); });
 
     registerCommand<EnterRestTabCommand>(&Controller::putRestToSelection);
 
@@ -1607,6 +1615,14 @@ void NotationActionController::automationNavigationRequested(MoveDirection direc
         return;
     }
     automation()->navigateRequested().send(direction, toTopBottom);
+}
+
+void NotationActionController::automationNudgeRequested(MoveDirection direction, bool more)
+{
+    IF_ASSERT_FAILED(isAutomationModeEnabled()) {
+        return;
+    }
+    automation()->nudgeRequested().send(direction, more);
 }
 
 muse::Ret NotationActionController::moveWithRet(MoveDirection direction, bool quickly)

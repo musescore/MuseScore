@@ -111,20 +111,9 @@ QString NotationAutomationAccessibility::pointDescription(const PointInfo& info,
 
     parts << muse::qtrc("notation/automation", "%1 node").arg(laneTitle(info.lane));
 
-    if (info.value) {
-        const QString value = NotationAutomationDisplayMapping::valueText(automationTypeOf(info.lane), *info.value);
-        switch (info.pointType) {
-        case PointData::PointType::IN:
-            parts << muse::qtrc("notation/automation", "Incoming %1").arg(value);
-            break;
-        case PointData::PointType::OUT:
-            parts << muse::qtrc("notation/automation", "Outgoing %1").arg(value);
-            break;
-        case PointData::PointType::BOTH:
-        case PointData::PointType::UNKNOWN:
-            parts << value;
-            break;
-        }
+    const QString value = valueDescription(info);
+    if (!value.isEmpty()) {
+        parts << value;
     }
 
     if (info.staff && info.staff->score()) {
@@ -132,6 +121,45 @@ QString NotationAutomationAccessibility::pointDescription(const PointInfo& info,
     }
 
     return parts.join(", ");
+}
+
+QString NotationAutomationAccessibility::valueDescription(const PointInfo& info)
+{
+    if (!info.value) {
+        return QString();
+    }
+
+    const QString value = NotationAutomationDisplayMapping::valueText(automationTypeOf(info.lane), *info.value);
+    switch (info.pointType) {
+    case PointData::PointType::IN:
+        return muse::qtrc("notation/automation", "Incoming %1").arg(value);
+    case PointData::PointType::OUT:
+        return muse::qtrc("notation/automation", "Outgoing %1").arg(value);
+    case PointData::PointType::BOTH:
+    case PointData::PointType::UNKNOWN:
+        break;
+    }
+
+    return value;
+}
+
+QString NotationAutomationAccessibility::positionDescription(const PointInfo& info)
+{
+    if (!info.staff || !info.staff->score()) {
+        return QString();
+    }
+
+    return barsAndBeatsText(info.staff->score(), info.tick);
+}
+
+QString NotationAutomationAccessibility::noSelectionDescription()
+{
+    return muse::qtrc("notation/automation", "No node selected");
+}
+
+QString NotationAutomationAccessibility::cannotMoveDescription()
+{
+    return muse::qtrc("notation/automation", "Can't move node");
 }
 
 QString NotationAutomationAccessibility::noTargetDescription(MoveDirection direction, bool hadSelection)

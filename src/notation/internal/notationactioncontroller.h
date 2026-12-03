@@ -214,6 +214,7 @@ private:
     muse::Ret toggleBow(const ToggleBowCommand& command);
 
     void automationNavigationRequested(MoveDirection direction, bool toTopBottom = false);
+    void automationNudgeRequested(MoveDirection direction, bool more = false);
 
     muse::Ret moveWithRet(MoveDirection direction, bool quickly = false);
     void move(MoveDirection direction, bool quickly = false);

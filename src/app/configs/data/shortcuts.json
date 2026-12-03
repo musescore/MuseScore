@@ -348,7 +348,15 @@
             {"command": "command://notation/automation/closest-node-above",  "sequences": ["Alt+Up"]},
             {"command": "command://notation/automation/closest-node-below",  "sequences": ["Alt+Down"]},
             {"command": "command://notation/automation/closest-node-top",  "sequences": ["Ctrl+Alt+Up"]},
-            {"command": "command://notation/automation/closest-node-bottom",  "sequences": ["Ctrl+Alt+Down"]}
+            {"command": "command://notation/automation/closest-node-bottom",  "sequences": ["Ctrl+Alt+Down"]},
+            {"command": "command://notation/automation/nudge-up",  "sequences": ["Up"]},
+            {"command": "command://notation/automation/nudge-down",  "sequences": ["Down"]},
+            {"command": "command://notation/automation/nudge-up-more",  "sequences": ["Ctrl+Up"]},
+            {"command": "command://notation/automation/nudge-down-more",  "sequences": ["Ctrl+Down"]},
+            {"command": "command://notation/automation/nudge-left",  "sequences": ["Left"]},
+            {"command": "command://notation/automation/nudge-right",  "sequences": ["Right"]},
+            {"command": "command://notation/automation/nudge-left-more",  "sequences": ["Ctrl+Left"]},
+            {"command": "command://notation/automation/nudge-right-more",  "sequences": ["Ctrl+Right"]}
         ]
     },
     {
