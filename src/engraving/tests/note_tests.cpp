@@ -868,6 +868,88 @@ TEST_F(Engraving_NoteTests, LongNoteAfterShort_183746)
     EXPECT_TRUE(totalTicks == breveTicks);   // total duration same as a breve
 }
 
+//---------------------------------------------------------
+///   addTieVoice2FillsMeasure_34692
+///    adding a tie in voice 2 that fills the measure must leave the input cursor
+///    at the start of the next measure, not at the next voice-2 element further on
+//---------------------------------------------------------
+
+TEST_F(Engraving_NoteTests, addTieVoice2FillsMeasure_34692)
+{
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    InputState& is = score->inputState();
+    is.setTrack(1);
+    is.setNoteEntryMode(true);
+
+    // a voice-2 note far away, in measure 9
+    is.setSegment(score->tick2segment(Fraction(8, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_QUARTER);
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 35, false, false);
+
+    // a voice-2 half note at the start of measure 1
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_HALF);
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 35, false, false);
+
+    // tie it to a second half note, which fills measure 1
+    Note* note = firstNoteAtTick(score, Fraction(0, 1), 1);
+    ASSERT_TRUE(note);
+    score->select(note);
+    EditTie::cmdAddTie(score);
+
+    EXPECT_TRUE(note->tieFor());
+    EXPECT_EQ(is.tick(), Fraction(1, 1));
+    EXPECT_EQ(is.track(), 1u);
+
+    delete score;
+}
+
+//---------------------------------------------------------
+///   addTieVoice2RepitchMode_34692
+///    in re-pitch mode, adding a tie in voice 2 still moves the input cursor
+///    to the next chord, even when it is several measures later
+//---------------------------------------------------------
+
+TEST_F(Engraving_NoteTests, addTieVoice2RepitchMode_34692)
+{
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    InputState& is = score->inputState();
+    is.setTrack(1);
+    is.setNoteEntryMode(true);
+
+    // a voice-2 note far away, in measure 9
+    is.setSegment(score->tick2segment(Fraction(8, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_QUARTER);
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 35, false, false);
+
+    // two voice-2 half notes filling measure 1
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_HALF);
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 35, false, false);
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 35, false, false);
+
+    // re-pitch the first half note, then tie it: the tie re-pitches the second half note
+    is.setNoteEntryMethod(NoteEntryMethod::REPITCH);
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 37, false, false);
+    Note* note = firstNoteAtTick(score, Fraction(0, 1), 1);
+    ASSERT_TRUE(note);
+    score->select(note);
+    EditTie::cmdAddTie(score);
+
+    EXPECT_TRUE(note->tieFor());
+    EXPECT_EQ(is.tick(), Fraction(8, 1));
+    EXPECT_EQ(is.track(), 1u);
+
+    delete score;
+}
+
 TEST_F(Engraving_NoteTests, PreserveLyricsOnRepitch)
 {
     MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
