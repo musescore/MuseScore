@@ -50,6 +50,12 @@ enum class AccidentalType : unsigned char;
 enum class TupletNumberType : unsigned char;
 enum class SymId;
 
+enum class MidiPitchTarget {
+    NEW_CHORD,
+    HELD_CHORD,
+    PREVIOUS_CHORD
+};
+
 struct NoteInputParams {
     int step = 0;
     int drumPitch = -1;
@@ -80,7 +86,7 @@ public:
     static Note* addPitchToChord(Transaction& tx, Score* score, NoteVal& nval, Chord* chord, InputState* externalInputState = nullptr,
                                  bool forceAccidental = false);
 
-    static Note* addMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, bool allowTransposition);
+    static Note* addMidiPitch(Transaction& tx, Score* score, int pitch, MidiPitchTarget target, bool allowTransposition);
     static Note* addTiedMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, Chord* prevChord, bool allowTransposition);
 
     static std::pair<Note*, Note*> repitchReplaceNote(Transaction& tx, Score* score, Chord* chord, const NoteVal& nval,
