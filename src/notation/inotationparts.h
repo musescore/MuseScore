@@ -88,7 +88,7 @@ public:
     //! A part and its shared part afterwards
     struct PartPlacement {
         muse::ID partId;
-        std::optional<muse::ID> sharedPartId; // nullopt: not in a shared part
+        std::optional<muse::ID> sharedPartId = std::nullopt; // nullopt: not in a shared part
 
         bool operator==(const PartPlacement& other) const
         {
