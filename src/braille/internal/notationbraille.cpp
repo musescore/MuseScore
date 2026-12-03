@@ -189,6 +189,9 @@ void NotationBraille::doBraille(bool force)
                     setCurrentItemPosition(current_bei->start(), current_bei->end());
                 }
             }
+        } else {
+            // Nothing is selected, e.g. after Escape, so moving the caret onto the old item must select it again.
+            current_engraving_item = nullptr;
         }
     }
 }
@@ -292,15 +295,13 @@ void NotationBraille::setBrailleInfo(const QString& info)
 
 void NotationBraille::setCursorPosition(const int pos)
 {
-    if (!isNavigationMode()) {
+    if (!interaction() || pos < 0 || pos > getBrailleStr().size()) {
         return;
     }
 
-    if (m_cursorPosition.val == pos || pos == 0) {
-        return;
+    if (m_cursorPosition.val != pos) {
+        m_cursorPosition.set(pos);
     }
-
-    m_cursorPosition.set(pos);
 
     current_bei = brailleEngravingItemList()->getItem(pos);
     if (current_bei != NULL && current_bei->el() != NULL
@@ -971,19 +972,51 @@ void NotationBraille::setCurrentEngravingItem(EngravingItem* e, bool select)
         return;
     }
 
-    bool play = current_engraving_item != e;
+    EngravingItem* playbackItem = e;
+    if (e->isChord()) {
+        e = toChord(e)->upNote();     // Use the same identity as the score selection.
+    }
+    const bool changed = current_engraving_item != e;
     current_engraving_item = e;
-    if (isNavigationMode()) {
-        if (select) {
-            if (play) {
-                playbackController()->playElements({ e });
+    if (!select) {
+        return;
+    }
+
+    ChordRest* inputChordRest = nullptr;
+    bool inputMoves = false;
+    if (!isNavigationMode()) {
+        ChordRest* chordRest = e->isNote() ? toNote(e)->chord() : (e->isChordRest() ? toChordRest(e) : nullptr);
+        if (chordRest) {
+            // After a note is entered it stays selected while the input position moves past it,
+            // so compare with the input position, not only with the last item.
+            const InputState& inputState = score()->inputState();
+            inputMoves = inputState.beyondScore() || inputState.segment() != chordRest->segment()
+                         || inputState.track() != chordRest->track();
+            if (changed || inputMoves) {
+                inputChordRest = chordRest;
             }
-            if (e->isChord()) {
-                e = toChord(e)->upNote(); // select a note rather than the chord
-            }
-            interaction()->select({ e });
         }
     }
+
+    if (!changed && !inputChordRest) {
+        return;
+    }
+
+    if (inputChordRest) {
+        // Selection alone does not move the insertion position during note input.
+        // Like MuseScore's own navigation, also leave the position past the end of the score.
+        InputState& inputState = score()->inputState();
+        inputState.setBeyondScore(false);
+        inputState.moveInputPos(inputChordRest);
+        interaction()->noteInput()->setCurrentTrack(inputChordRest->track());
+        if (e->isNote()) {
+            brailleInput()->setOctave(toNote(e)->octave());
+        }
+    }
+    if (changed) {
+        playbackController()->playElements({ playbackItem });
+    }
+    interaction()->select({ e });
 }
 
 IntervalDirection NotationBraille::currentIntervalDirection()

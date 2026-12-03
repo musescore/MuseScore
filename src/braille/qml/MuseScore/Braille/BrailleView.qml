@@ -43,21 +43,15 @@ StyledFlickable {
 
     Component.onCompleted: {
         brailleModel.load()
+        brailleTextArea.syncText()
     }
 
     BrailleModel {
         id: brailleModel
         property string keys_buffer: ""
 
-        onCurrentItemChanged: {
-            if(brailleModel.currentItemPositionStart.valueOf() != -1 &&
-                    brailleModel.currentItemPositionEnd.valueOf() != -1) {
-                    //brailleTextArea.select(brailleModel.currentItemPositionStart.valueOf(), brailleModel.currentItemPositionEnd.valueOf());
-                if(brailleTextArea.focus) {
-                    brailleTextArea.cursorPosition = brailleModel.currentItemPositionEnd.valueOf();
-                }
-            }
-        }
+        onBrailleInfoChanged: brailleTextArea.syncText()
+        onCurrentItemChanged: brailleTextArea.syncSelection()
     }
 
     TextArea.flickable: TextArea {
@@ -66,22 +60,48 @@ StyledFlickable {
         font {
             pixelSize: ui.theme.bodyFont.pixelSize
         }
-        text: brailleModel.brailleInfo
         readOnly: true
         selectByKeyboard: true
         // Read-only text areas hide their caret; keep the coloured caret visible while focused.
         cursorVisible: activeFocus
         wrapMode: Text.AlignLeft
 
+        property bool synchronizing: false
+        property bool navigating: false
+        property var caretNavigationKeys: new Set()
         // Keys counted for the current six-key chord. Their releases complete the chord
         // whatever modifiers are held by then.
         property var chordKeys: new Set()
 
         onActiveFocusChanged: {
             if (!activeFocus) {
+                caretNavigationKeys.clear();
                 chordKeys.clear();
                 brailleModel.keys_buffer = "";
             }
+        }
+
+        function syncText() {
+            synchronizing = true;
+            text = brailleModel.brailleInfo;
+            synchronizing = false;
+            syncSelection();
+        }
+
+        function syncSelection() {
+            if (navigating || !focus || brailleModel.currentItemPositionStart < 0
+                    || brailleModel.currentItemPositionEnd < 0) {
+                return;
+            }
+            synchronizing = true;
+            cursorPosition = Math.min(length, brailleModel.currentItemPositionEnd);
+            synchronizing = false;
+        }
+
+        function isCaretNavigation(event) {
+            // macOS reports every arrow key with KeypadModifier, so ignore it here.
+            return (event.key === Qt.Key_Left || event.key === Qt.Key_Right)
+                    && (event.modifiers & ~Qt.KeypadModifier) === Qt.NoModifier;
         }
 
         function isPlainVerticalArrow(event) {
@@ -239,10 +259,7 @@ StyledFlickable {
             onActiveChanged: {
                 if (fakeNavCtrl.active) {
                     brailleTextArea.forceActiveFocus();
-                    if(brailleModel.currentItemPositionStart.valueOf() != -1 &&
-                        brailleModel.currentItemPositionEnd.valueOf() != -1) {
-                            brailleTextArea.cursorPosition = brailleModel.currentItemPositionEnd.valueOf();
-                    }
+                    brailleTextArea.syncSelection();
                 } else {
                     brailleTextArea.focus = false
                 }
@@ -255,7 +272,12 @@ StyledFlickable {
         }
 
         onCursorPositionChanged: {
-            brailleModel.cursorPosition = brailleTextArea.cursorPosition;
+            if (!synchronizing && !navigating && activeFocus) {
+                // Selection notifications must not snap a user-driven caret to the item's end.
+                navigating = true;
+                brailleModel.cursorPosition = cursorPosition;
+                navigating = false;
+            }
         }
 
         Component.onCompleted: {
@@ -269,6 +291,11 @@ StyledFlickable {
         Keys.onShortcutOverride: function(event) {
             if (chordKeys.has(event.key)) {
                 // A key held for the current six-key chord repeats; keep it away from MuseScore's shortcuts.
+                event.accepted = true;
+                return;
+            }
+            if (brailleTextArea.isCaretNavigation(event)) {
+                // Plain arrows always navigate Braille cells, regardless of input method.
                 event.accepted = true;
                 return;
             }
@@ -300,6 +327,12 @@ StyledFlickable {
             if (chordKeys.has(event.key)) {
                 // Auto-repeat of a key held for the current six-key chord; it counts only once.
                 event.accepted = true;
+                return;
+            }
+            if (brailleTextArea.isCaretNavigation(event)) {
+                caretNavigationKeys.add(event.key);
+                // Let TextArea move its caret; these keys are not six-key chord input.
+                event.accepted = false;
                 return;
             }
             if (brailleTextArea.isInputMethodShortcut(event)) {
@@ -402,6 +435,13 @@ StyledFlickable {
                     root.navigationPanel.setActive(true);
                     fakeNavCtrl.setActive(true);
                 }
+                return;
+            }
+            if (caretNavigationKeys.has(event.key)) {
+                if (!event.isAutoRepeat) {
+                    caretNavigationKeys.delete(event.key);
+                }
+                event.accepted = true;
                 return;
             }
 
