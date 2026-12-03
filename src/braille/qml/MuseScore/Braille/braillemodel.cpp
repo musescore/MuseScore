@@ -61,10 +61,6 @@ void BrailleModel::setCursorPosition(int pos)
         return;
     }
 
-    if (notationBraille()->cursorPosition().val == pos) {
-        return;
-    }
-
     notationBraille()->setCursorPosition(pos);
 }
 
