@@ -76,6 +76,23 @@ void ChangeTieJumpPointActive::flip()
     m_active = oldActive;
 }
 
+std::vector<EngravingObject*> ChangeTieJumpPointActive::objectItems() const
+{
+    std::vector<EngravingObject*> result;
+
+    if (Tie* startTie = m_jumpPointList->startTie()) {
+        result.push_back(startTie);
+    }
+
+    const TieJumpPoint* jumpPoint = m_jumpPointList->findJumpPoint(m_id);
+
+    if (Tie* endTie = jumpPoint ? jumpPoint->endTie() : nullptr) {
+        result.push_back(endTie);
+    }
+
+    return result;
+}
+
 std::vector<Note*> EditTie::cmdTieNoteList(const Selection& selection, bool noteEntryMode)
 {
     EngravingItem* el = selection.element();

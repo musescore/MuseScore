@@ -22,6 +22,7 @@
 
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include <cctype>
 #include <cmath>
 #include <memory>
 
@@ -35,8 +36,10 @@
 #include "engraving/dom/chord.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/tiejumppointlist.h"
 
 #include "engraving/editing/editnote.h"
+#include "engraving/editing/edittie.h"
 #include "engraving/editing/transaction/undoablecommand.h"
 
 #include "engraving/playback/playbackmodel.h"
@@ -1048,6 +1051,146 @@ TEST_F(Engraving_PlaybackModelTests, SegnoSharedTie_ChangePitch)
 
         // [THEN] The tie across the D.S. stays broken
         expectBrokenTie(d5, d5);
+
+        delete score;
+    }
+}
+
+/**
+ * @brief PlaybackModelTests_SegnoVoltaCoda_TieEdits
+ * @details One whole note per measure, all the same pitch: R (m1), S (m2, segno, To Coda), U (m3), V (m4, 1st ending,
+ *          end repeat), W (m5, 2nd ending), X (m6, D.S. al Coda), Y (m7, never played), Z (m8, coda).
+ *          Playback order: R S U V | R S U W X | S Z
+ *          Tying or changing a note at one end of a tie across a jump changes how the note at the other end plays,
+ *          so after each edit the playback must be the same as when the whole score is rendered again.
+ *          All edits are made after the playback is loaded, as in the app
+ *          See: https://github.com/musescore/MuseScore/issues/35598
+ */
+TEST_F(Engraving_PlaybackModelTests, SegnoVoltaCoda_TieEdits)
+{
+    m_defaultProfile->setPattern(ArticulationType::Standard, buildTestArticulationPattern());
+
+    ON_CALL(*m_repositoryMock, defaultProfile(_)).WillByDefault(Return(m_defaultProfile));
+
+    struct NoteEventInfo
+    {
+        timestamp_t timestamp = 0;
+        pitch_level_t pitch = 0;
+        duration_t duration = 0;
+
+        bool operator==(const NoteEventInfo& other) const = default;
+    };
+
+    auto noteEvents = [](const PlaybackEventsMap& events) {
+        std::vector<NoteEventInfo> result;
+
+        for (const auto& [timestamp, eventList] : events) {
+            for (const mpe::PlaybackEvent& event : eventList) {
+                if (std::holds_alternative<mpe::NoteEvent>(event)) {
+                    const mpe::NoteEvent& noteEvent = std::get<mpe::NoteEvent>(event);
+                    result.push_back({ timestamp, noteEvent.pitchCtx().nominalPitchLevel, noteEvent.arrangementCtx().actualDuration });
+                }
+            }
+        }
+
+        return result;
+    };
+
+    //! A step ties a note (lower case: raises its pitch a semitone instead), is '<' for undo and '>' for redo,
+    //! or is '!' and two notes to toggle the tie across a jump from the first to the second in the partial tie menu
+    struct Case
+    {
+        std::string description;
+        std::string steps;
+        size_t expectedNoteEvents = 0;
+    };
+
+    const std::vector<Case> cases {
+        // [R S] U V [R S] U W [X S] Z
+        { "X -> S after R -> S", "RX<>", 8 },
+        // X -> S breaks: [R S] U V [R S] U W X S Z
+        { "Raise X after X -> S and R -> S", "XRx<>", 9 },
+        // Y is never played: R [S U] V R [S U] W X [S Z]
+        { "Y -> Z after S -> Z", "SY<>", 8 },
+        // R [S U] V R [S U] W X S Z
+        { "Untick S -> Z when Y -> Z is tied", "SY!SZ<>", 9 },
+    };
+
+    for (const Case& testCase : cases) {
+        SCOPED_TRACE(testCase.description);
+
+        MasterScore* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "segno_volta_coda.mscx");
+        ASSERT_TRUE(score);
+
+        auto noteNamed = [score](char name) {
+            const Fraction tick(static_cast<int>(std::string("RSUVWXYZ").find(name)), 1);
+            const Chord* chord = score->tick2measure(tick)->findChord(tick, 0);
+            return chord ? chord->upNote() : nullptr;
+        };
+
+        const Part* part = score->parts().at(0);
+        const InstrumentTrackId trackId { part->id(), part->instrumentId() };
+
+        PlaybackModel model(modularity::globalCtx());
+        model.profilesRepository.set(m_repositoryMock);
+        model.load(score);
+
+        std::vector<NoteEventInfo> actual;
+
+        for (size_t stepIdx = 0; stepIdx < testCase.steps.size(); ++stepIdx) {
+            const char step = testCase.steps.at(stepIdx);
+            SCOPED_TRACE(std::string("step ") + step);
+
+            // [WHEN] Edit a note, or undo or redo the last edit
+            if (step == '!') {
+                ASSERT_LT(stepIdx + 2, testCase.steps.size());
+
+                Note* fromNote = noteNamed(testCase.steps.at(++stepIdx));
+                Note* toNote = noteNamed(testCase.steps.at(++stepIdx));
+                ASSERT_TRUE(fromNote && toNote && fromNote->tieFor());
+
+                auto jumpPoint = std::ranges::find_if(*fromNote->tieJumpPoints(), [toNote](const TieJumpPoint* jumpPoint) {
+                    return !jumpPoint->followingNote() && (jumpPoint->note() == toNote);
+                });
+                ASSERT_TRUE(jumpPoint != fromNote->tieJumpPoints()->end());
+
+                fromNote->tieJumpPoints()->toggleJumpPoint((*jumpPoint)->id()); // calls startCmd/endCmd internally
+            } else if ((step == '<') || (step == '>')) {
+                score->undoRedo(step == '<', nullptr);
+            } else if (std::isupper(step)) {
+                Note* note = noteNamed(step);
+                ASSERT_TRUE(note);
+
+                score->select(note);
+                ASSERT_TRUE(EditTie::cmdToggleTie(score));
+            } else {
+                Note* note = noteNamed(static_cast<char>(std::toupper(step)));
+                ASSERT_TRUE(note);
+
+                score->startCmd(TranslatableString::untranslatable("Playback model tests"));
+                score->select(note);
+                EditNote::upDown(score, true, UpDownMode::CHROMATIC);
+                score->endCmd();
+            }
+
+            // [THEN] The playback is the same as when the whole score is rendered again
+            PlaybackModel reloadedModel(modularity::globalCtx());
+            reloadedModel.profilesRepository.set(m_repositoryMock);
+            reloadedModel.load(score);
+
+            const std::vector<NoteEventInfo> expected = noteEvents(reloadedModel.resolveTrackPlaybackData(trackId).originEvents);
+            actual = noteEvents(model.resolveTrackPlaybackData(trackId).originEvents);
+
+            ASSERT_EQ(actual.size(), expected.size());
+
+            for (size_t i = 0; i < expected.size(); ++i) {
+                EXPECT_EQ(actual.at(i).timestamp, expected.at(i).timestamp) << "event " << i;
+                EXPECT_EQ(actual.at(i).pitch, expected.at(i).pitch) << "event " << i;
+                EXPECT_EQ(actual.at(i).duration, expected.at(i).duration) << "event " << i;
+            }
+        }
+
+        EXPECT_EQ(actual.size(), testCase.expectedNoteEvents);
 
         delete score;
     }

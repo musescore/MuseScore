@@ -3910,7 +3910,7 @@ std::vector<Note*> Note::findTiedNotes(Note* startNote, bool followPartialTies)
                     continue;
                 }
 
-                std::vector<Note*> partialTieNotes = findTiedNotes(jumpPoint->note(), false);
+                std::vector<Note*> partialTieNotes = findTiedNotes(jumpPoint->note(), true);
                 notes.insert(notes.end(), partialTieNotes.begin(), partialTieNotes.end());
             }
         }

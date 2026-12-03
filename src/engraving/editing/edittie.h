@@ -66,5 +66,9 @@ public:
 
     UNDO_TYPE(CommandType::ChangeTieEndPointActive)
     UNDO_NAME("ChangeTieEndPointActive")
+
+    //! The ties at both ends of the jump, so that eg. playback is updated when the tie across the jump is unticked
+    //! in the partial tie menu while its end note keeps its own full incoming tie, which adds or removes no tie
+    std::vector<EngravingObject*> objectItems() const override;
 };
 }
