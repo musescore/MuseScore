@@ -52,7 +52,6 @@
 #include "playback/iplaybackcontroller.h"
 
 #include "global/iglobalconfiguration.h"
-#include "ui/iuiconfiguration.h"
 #include "rcommand/icommanddispatcher.h"
 
 #include "abstractelementpopupmodel.h"
@@ -113,7 +112,6 @@ public:
     muse::GlobalInject<muse::IGlobalConfiguration> globalConfiguration;
     muse::GlobalInject<INotationConfiguration> configuration;
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
-    muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
     muse::ContextInject<INotationContextConfiguration> contextConfiguration = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
     muse::ContextInject<playback::IPlaybackController> playbackController = { this };

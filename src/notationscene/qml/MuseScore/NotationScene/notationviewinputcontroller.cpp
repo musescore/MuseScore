@@ -1623,14 +1623,14 @@ void NotationViewInputController::dragMoveEvent(DragDropEvent& event)
 
     event.setAccepted(isAccepted);
 
-    if (!uiConfiguration()->isSystemDragSupported()) {
+    if (!notationViewConfiguration()->isSystemDragSupported()) {
         m_lastDragMoveEvent = event;
     }
 }
 
 void NotationViewInputController::dragLeaveEvent()
 {
-    if (!uiConfiguration()->isSystemDragSupported()) {
+    if (!notationViewConfiguration()->isSystemDragSupported()) {
         doDrop(m_lastDragMoveEvent);
     }
 
@@ -1643,7 +1643,7 @@ void NotationViewInputController::dragLeaveEvent()
 
 void NotationViewInputController::dropEvent(DragDropEvent& event)
 {
-    if (!uiConfiguration()->isSystemDragSupported()) {
+    if (!notationViewConfiguration()->isSystemDragSupported()) {
         event.setAccepted(false);
         return;
     }

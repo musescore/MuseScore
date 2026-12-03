@@ -27,7 +27,6 @@
 #include "mocks/notationviewconfigurationmock.h"
 #include "notation/types/mimedata.h"
 #include "interactive/tests/mocks/interactivemock.h"
-#include "ui/tests/mocks/uiconfigurationmock.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
 #include "notation/tests/mocks/notationselectionmock.h"
@@ -85,9 +84,6 @@ public:
         m_playbackController = std::make_shared<NiceMock<playback::PlaybackControllerMock> >();
         m_controller->playbackController.set(m_playbackController);
 
-        m_uiConfiguration = std::make_shared<NiceMock<muse::ui::UiConfigurationMock> >();
-        m_controller->uiConfiguration.set(m_uiConfiguration);
-
         m_interactive = std::make_shared<NiceMock<InteractiveMock> >();
         ON_CALL(*m_interactive, buttonData(_)).WillByDefault([](IInteractive::Button button) {
             return IInteractive::ButtonData(button, "");
@@ -111,7 +107,6 @@ public:
     std::shared_ptr<NotationSelectionMock> m_selection;
     std::shared_ptr<NotationSelectionRangeMock> m_selectionRange;
     std::shared_ptr<playback::PlaybackControllerMock> m_playbackController;
-    std::shared_ptr<muse::ui::UiConfigurationMock> m_uiConfiguration;
     std::shared_ptr<InteractiveMock> m_interactive;
     std::shared_ptr<SelectInstrumentsScenarioMock> m_selectInstrumentScenario;
     playback::IPlaybackController::PlayParams m_playParams;
@@ -120,7 +115,7 @@ public:
     //! leaving drops it at the last position
     void dragOverAndLeave()
     {
-        ON_CALL(*m_uiConfiguration, isSystemDragSupported()).WillByDefault(Return(false));
+        ON_CALL(*m_notationViewConfiguration, isSystemDragSupported()).WillByDefault(Return(false));
 
         DragDropEvent moveEvent = make_dragEvent(m_dragMimeData);
         m_controller->dragMoveEvent(moveEvent);
