@@ -100,6 +100,37 @@ MixerPanelSection {
         border.color: labelColor
         border.width: 1
 
+        readonly property bool hasContextMenu: channelItem.type === MixerChannelItem.PrimaryInstrument
+                                               || channelItem.type === MixerChannelItem.SecondaryInstrument
+                                               || channelItem.type === MixerChannelItem.Vca
+
+        // Lets keyboard users open the channel's menu (VCA group actions) with Enter or Space
+        NavigationControl {
+            id: titleNavigation
+
+            name: "ChannelTitle"
+            panel: content.channelItem.panel
+            row: root.navigationRowStart
+            enabled: content.hasContextMenu && !content.isRenaming
+
+            accessible.role: MUAccessible.Button
+            accessible.name: content.channelItem.title + " " + qsTrc("playback", "Menu")
+
+            onActiveChanged: {
+                if (titleNavigation.active) {
+                    root.navigateControlIndexChanged({row: titleNavigation.row, column: titleNavigation.column})
+                }
+            }
+
+            onTriggered: {
+                content.openContextMenu()
+            }
+        }
+
+        NavigationFocusBorder {
+            navigationCtrl: titleNavigation
+        }
+
         StyledTextLabel {
             id: textLabel
             anchors.centerIn: parent
