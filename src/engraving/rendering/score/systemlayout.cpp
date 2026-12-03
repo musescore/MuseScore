@@ -2881,6 +2881,7 @@ bool SystemLayout::elementShouldBeCenteredBetweenStaves(const EngravingItem* ite
 
     const bool sameInstrument = otherStaff->part() == itemPart;
 
+    // Keep these types in sync with centerBetweenStavesAppliesToType()
     Sid centerStyleId;
     if (item->isLyrics() || item->isLyricsLineSegment()) {
         centerStyleId = sameInstrument ? Sid::lyricsAutoCenterOnGrandStaff : Sid::lyricsAutoCenterOnVocalStaves;
