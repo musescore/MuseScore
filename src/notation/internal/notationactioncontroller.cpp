@@ -832,6 +832,9 @@ void NotationActionController::doAddNote(const NoteInputParams& params, const No
     }
 
     startNoteInput();
+    if (!noteInput->isNoteInputMode()) {
+        return;
+    }
 
     if (addingMode == NoteAddingMode::NextChord) {
         if (noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)) {

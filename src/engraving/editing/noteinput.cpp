@@ -30,6 +30,7 @@
 
 #include "editmeasures.h"
 #include "editnote.h"
+#include "editstavesharing.h"
 #include "inserttime.h"
 #include "mscoreview.h"
 #include "regroup.h"
@@ -953,8 +954,12 @@ Ret NoteInput::putNote(Transaction& tx, Score* score, const PointF& pos, bool re
 
     Score* posScore = p.segment->score();
 
-    //  calculate actual clicked line from staffType offset and stepOffset
     Staff* ss = posScore->staff(p.staffIdx);
+    if (EditStaveSharing::isSharedPartEnabled(ss->part())) {
+        return make_ret(Ret::Code::NotAllowed);
+    }
+
+    //  calculate actual clicked line from staffType offset and stepOffset
     int stepOffset = ss->staffType(p.segment->tick())->stepOffset();
     double stYOffset = ss->staffType(p.segment->tick())->yoffset().val();
     double lineDist = ss->staffType(p.segment->tick())->lineDistance().val();
