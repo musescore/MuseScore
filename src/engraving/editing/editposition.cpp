@@ -100,6 +100,12 @@ void EditPosition::freezeItemsPositions(Transaction&, const std::vector<Engravin
             hairpin->undoChangeProperty(Pid::SNAP_AFTER, false);
         }
 
+        if (item->isLyrics() || item->isPartialLyricsLineSegment() || item->isDynamic() || item->isExpression()
+            || item->isHairpinSegment()) {
+            EngravingObject* centeringDelegate = item->propertyDelegate(Pid::CENTER_BETWEEN_STAVES);
+            (centeringDelegate ? centeringDelegate : item)->undoChangeProperty(Pid::CENTER_BETWEEN_STAVES, AutoOnOff::OFF);
+        }
+
         PropertyFlags autoplacePf = item->propertyFlags(Pid::AUTOPLACE);
         if (autoplacePf == PropertyFlags::STYLED) {
             autoplacePf = PropertyFlags::UNSTYLED;
