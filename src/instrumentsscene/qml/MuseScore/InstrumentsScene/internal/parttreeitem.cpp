@@ -66,7 +66,6 @@ void PartTreeItem::init(const notation::Part* masterPart)
     }
 
     bool visible = m_partExists && part->getProperty(Pid::VISIBLE).toBool();
-    bool enabled = !isCombinedOntoSharedStaves(part);
 
     setId(part->id());
 
@@ -74,7 +73,6 @@ void PartTreeItem::init(const notation::Part* masterPart)
     setTitle(instName.simplified()); // Collapse whitespace...
 
     setIsVisible(visible);
-    setIsEnabled(enabled);
     setIsRemovable(m_partExists);
     setSettingsEnabled(m_partExists);
 
@@ -121,7 +119,6 @@ void PartTreeItem::onScoreChanged(const mu::engraving::ScoreChanges&)
 
     setTitle(m_part->partName().simplified());
     updateVisibility();
-    setIsEnabled(!isCombinedOntoSharedStaves(m_part));
 }
 
 void PartTreeItem::onChildrenChanged()
@@ -134,15 +131,6 @@ void PartTreeItem::onChildrenChanged()
     }
 
     updateStaffLinks();
-}
-
-bool PartTreeItem::isCombinedOntoSharedStaves(const Part* part) const
-{
-    if (!notation()->isMaster()) {
-        return false;
-    }
-
-    return part->sharedPart() && part->sharedPart()->enabled();
 }
 
 void PartTreeItem::updateVisibility()

@@ -101,8 +101,6 @@ protected:
     void updateVisibility();
 
 private:
-    bool isCombinedOntoSharedStaves(const notation::Part* part) const;
-
     struct StaffRow {
         StaffTreeItem* item = nullptr;
         const mu::engraving::LinkedObjects* links = nullptr;

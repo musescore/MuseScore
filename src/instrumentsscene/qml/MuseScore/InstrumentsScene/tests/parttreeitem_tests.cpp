@@ -270,10 +270,9 @@ TEST_F(InstrumentsScene_PartTreeItemTests, Init_PartInScore)
     EXPECT_EQ(m_partItem->part(), part);
     EXPECT_EQ(m_partItem->title(), QString("Flute 1"));
 
-    // [THEN] It's visible, enabled and has its settings
+    // [THEN] It's visible and has its settings
     EXPECT_TRUE(m_partItem->existsInScore());
     EXPECT_TRUE(m_partItem->isVisible());
-    EXPECT_TRUE(m_partItem->isEnabled());
     EXPECT_TRUE(m_partItem->settingsAvailable());
     EXPECT_TRUE(m_partItem->settingsEnabled());
     EXPECT_TRUE(m_partItem->isExpandable());

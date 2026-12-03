@@ -36,7 +36,6 @@ RowLayout {
     required property AbstractLayoutPanelTreeItem item
     required property int depth
     required property bool isExpanded
-    required property bool isEnabled
     required property bool isInCombinedGroup
     required property bool isStaveSharingEnabled
     required property bool isHovered
@@ -51,7 +50,7 @@ RowLayout {
 
     signal visibilityToggled(bool visible)
     signal expandToggled(bool expand)
-    signal enabledToggled(bool enabled)
+    signal combinedToggled(bool combined)
     signal ungroupRequested()
 
     QtObject {
@@ -60,9 +59,10 @@ RowLayout {
         readonly property int type: root.item ? root.item.type : LayoutPanelItemType.UNDEFINED
         readonly property bool isItemVisible: Boolean(root.item) && root.item.isVisible
         readonly property bool isSharedPart: prv.type === LayoutPanelItemType.SHARED_PART
+        readonly property bool isCombined: Boolean((root.item as SharedPartTreeItem)?.isCombined)
 
         // A group that isn't combined and the instruments of one that is
-        readonly property bool isEyeHidden: prv.isSharedPart ? !root.isEnabled : root.isInCombinedGroup
+        readonly property bool isEyeHidden: prv.isSharedPart ? !prv.isCombined : root.isInCombinedGroup
     }
 
     spacing: 2
@@ -188,7 +188,7 @@ RowLayout {
         id: sharedPartToggle
 
         visible: prv.isSharedPart && root.isStaveSharingEnabled
-        checked: Boolean(root.item) && root.item.isEnabled
+        checked: prv.isCombined
 
         navigation.panel: root.navigationPanel
         navigation.row: root.navigationRow
@@ -197,7 +197,7 @@ RowLayout {
         toolTipTitle: qsTrc("layoutpanel", "Combine onto shared staves")
 
         onToggled: function() {
-            root.enabledToggled(!sharedPartToggle.checked)
+            root.combinedToggled(!sharedPartToggle.checked)
         }
     }
 
@@ -213,14 +213,14 @@ RowLayout {
 
             // A group that isn't combined is dimmed
             useVisibilityButton: !prv.isEyeHidden
-            opacity: prv.isSharedPart && !root.isEnabled ? 0.7 : 1
+            opacity: prv.isSharedPart && !prv.isCombined ? 0.7 : 1
 
             isVisible: prv.isItemVisible
             onVisibilityButtonClicked: function(isVisible) {
                 root.visibilityToggled(!isVisible)
             }
 
-            isEnabled: root.isEnabled
+            isEnabled: !prv.isEyeHidden
 
             isExpandable: Boolean(root.item) && root.item.isExpandable
             isExpanded: root.isExpanded
@@ -244,7 +244,6 @@ RowLayout {
             linkLines: staffControls.staffItem?.linkLines ?? ({})
             linkDescription: staffControls.staffItem?.linkDescription ?? ""
             depth: root.depth
-            isEnabled: root.isEnabled
             useVisibilityButton: !prv.isEyeHidden
 
             navigationPanel: root.navigationPanel

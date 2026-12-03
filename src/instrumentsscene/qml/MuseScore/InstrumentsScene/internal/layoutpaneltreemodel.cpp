@@ -485,6 +485,26 @@ void LayoutPanelTreeModel::ungroupSharedGroup(const QString& sharedPartId)
     parts->ungroupSharedPart(ID(sharedPartId));
 }
 
+void LayoutPanelTreeModel::setSelectedSharedGroupsCombined(bool combined)
+{
+    const QModelIndexList selectedIndices = m_selectionModel->selectedIndexes();
+    for (const QModelIndex& index : selectedIndices) {
+        setSharedGroupCombined(index, combined);
+    }
+}
+
+void LayoutPanelTreeModel::setSharedGroupCombined(const QModelIndex& index, bool combined)
+{
+    const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
+    if (!item) {
+        return;
+    }
+
+    setLoadingBlocked(true);
+    m_notation->parts()->setSharedPartEnabled(item->id(), combined);
+    setLoadingBlocked(false);
+}
+
 void LayoutPanelTreeModel::toggleHideEmptyStaves(bool on)
 {
     if (!m_notation || isHideEmptyStavesEnabled() == on) {
@@ -1031,24 +1051,6 @@ void LayoutPanelTreeModel::changeVisibility(const QModelIndex& index, bool visib
 
     AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
     item->setIsVisible(visible);
-
-    setLoadingBlocked(false);
-}
-
-void LayoutPanelTreeModel::changeEnabledOfSelectedRows(bool enable)
-{
-    const QModelIndexList selectedIndices = m_selectionModel->selectedIndexes();
-    for (const QModelIndex& index : selectedIndices) {
-        changeEnabled(index, enable);
-    }
-}
-
-void LayoutPanelTreeModel::changeEnabled(const QModelIndex& index, bool enable)
-{
-    setLoadingBlocked(true);
-
-    AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-    item->setIsEnabled(enable);
 
     setLoadingBlocked(false);
 }

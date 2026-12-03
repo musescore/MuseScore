@@ -57,8 +57,8 @@ FocusableControl {
 
     signal changeVisibilityOfSelectedRowsRequested(bool visible)
     signal changeVisibilityRequested(var modelIndex, bool visible)
-    signal changeEnabledOfSelectedRowsRequested(bool enable)
-    signal changeEnabledRequested(var modelIndex, bool enable)
+    signal selectedGroupsCombinedRequested(bool combined)
+    signal combinedRequested(var modelIndex, bool combined)
 
     signal expandRequested(bool expand)
     signal ungroupRequested()
@@ -74,7 +74,6 @@ FocusableControl {
     QtObject {
         id: prv
 
-        readonly property bool isEnabled: Boolean(root.item?.isEnabled)
         readonly property bool isSelected: Boolean(root.item?.isSelected)
         readonly property bool isPressed: root.mouseArea.pressed || root.isDragged
 
@@ -170,7 +169,6 @@ FocusableControl {
 
         depth: root.depth
         isExpanded: root.isExpanded
-        isEnabled: prv.isEnabled
         isInCombinedGroup: root.isInCombinedGroup
 
         onVisibilityToggled: function(visible) {
@@ -185,11 +183,11 @@ FocusableControl {
             root.expandRequested(expand)
         }
 
-        onEnabledToggled: function(enabled) {
+        onCombinedToggled: function(combined) {
             if (prv.isSelected) {
-                root.changeEnabledOfSelectedRowsRequested(enabled)
+                root.selectedGroupsCombinedRequested(combined)
             } else {
-                root.changeEnabledRequested(root.modelIndex(), enabled)
+                root.combinedRequested(root.modelIndex(), combined)
             }
         }
 

@@ -50,7 +50,6 @@ class AbstractLayoutPanelTreeItem : public QObject
     Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged)
     Q_PROPERTY(QString accessibleTitle READ accessibleTitle NOTIFY accessibleTitleChanged)
     Q_PROPERTY(int type READ typeInt CONSTANT)
-    Q_PROPERTY(bool isEnabled READ isEnabled NOTIFY isEnabledChanged)
     Q_PROPERTY(bool isVisible READ isVisible NOTIFY isVisibleChanged)
     Q_PROPERTY(bool isExpandable READ isExpandable NOTIFY isExpandableChanged)
     Q_PROPERTY(bool isExpanded READ isExpanded NOTIFY isExpandedChanged)
@@ -76,7 +75,6 @@ public:
     QString accessibleTitle() const;
     int typeInt() const;
     LayoutPanelItemType::ItemType type() const;
-    bool isEnabled() const;
     bool isVisible() const;
     bool isExpandable() const;
     bool isExpanded() const;
@@ -145,7 +143,6 @@ public:
 public slots:
     void setTitle(QString title);
     void setAccessibleTitle(const QString& title);
-    void setIsEnabled(bool isEnabled);
     void setIsVisible(bool isVisible, bool setChildren = true);
     void setId(const muse::ID& id);
     void setIsExpandable(bool expandable);
@@ -159,7 +156,6 @@ public slots:
 signals:
     void titleChanged(QString title);
     void accessibleTitleChanged();
-    void isEnabledChanged(bool enabled);
     void isVisibleChanged(bool isVisible);
     void isExpandableChanged(bool isExpandable);
     void isExpandedChanged();
@@ -190,7 +186,6 @@ private:
     QString m_title;
     QString m_accessibleTitle;
     LayoutPanelItemType::ItemType m_type = LayoutPanelItemType::UNDEFINED;
-    bool m_isEnabled = true;
     bool m_isVisible = false;
     bool m_isExpandable = false;
     bool m_isExpanded = false;

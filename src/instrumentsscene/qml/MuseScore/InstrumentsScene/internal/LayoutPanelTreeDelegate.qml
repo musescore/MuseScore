@@ -87,7 +87,8 @@ DropArea {
         readonly property int groupRole: prv.groupPart?.sharedGroupRole ?? LayoutPanelItemType.NOT_IN_GROUP
 
         readonly property bool isInGroup: prv.groupRole !== LayoutPanelItemType.NOT_IN_GROUP
-        readonly property bool isInCombinedGroup: !prv.isGroupHeader && Boolean(root.groupHeader?.isEnabled)
+        readonly property bool isInCombinedGroup: !prv.isGroupHeader
+                                                  && Boolean((root.groupHeader as SharedPartTreeItem)?.isCombined)
         readonly property bool isGroupTop: root.depth === 0 && prv.groupRole === LayoutPanelItemType.GROUP_HEADER
         readonly property bool isCollapsedGroupHeader: prv.isGroupHeader && root.isGroupCollapsed
         readonly property bool isGroupBottom: {
@@ -276,12 +277,12 @@ DropArea {
                 root.treeModel.changeVisibility(modelIndex, visible)
             }
 
-            onChangeEnabledOfSelectedRowsRequested: function(enabled) {
-                root.treeModel.changeEnabledOfSelectedRows(enabled)
+            onSelectedGroupsCombinedRequested: function(combined) {
+                root.treeModel.setSelectedSharedGroupsCombined(combined)
             }
 
-            onChangeEnabledRequested: function(modelIndex, enabled) {
-                root.treeModel.changeEnabled(modelIndex, enabled)
+            onCombinedRequested: function(modelIndex, combined) {
+                root.treeModel.setSharedGroupCombined(modelIndex, combined)
             }
 
             onUngroupRequested: {

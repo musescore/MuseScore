@@ -38,7 +38,6 @@ RowLayout {
     required property var linkLines
     required property string linkDescription
     required property int depth
-    required property bool isEnabled
     required property bool useVisibilityButton
 
     required property NavigationPanel navigationPanel
@@ -53,7 +52,6 @@ RowLayout {
         Layout.preferredWidth: width
 
         visible: root.useVisibilityButton
-        enabled: root.isEnabled
         isVisible: root.isItemVisible
 
         objectName: "VisibleBtn"
