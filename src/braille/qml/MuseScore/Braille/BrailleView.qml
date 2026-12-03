@@ -47,7 +47,6 @@ StyledFlickable {
 
     BrailleModel {
         id: brailleModel
-        property int keys_pressed: 0
         property string keys_buffer: ""
 
         onCurrentItemChanged: {
@@ -68,7 +67,56 @@ StyledFlickable {
             pixelSize: ui.theme.bodyFont.pixelSize
         }
         text: brailleModel.brailleInfo
+        readOnly: true
+        selectByKeyboard: true
+        // Read-only text areas hide their caret; keep the coloured caret visible while focused.
+        cursorVisible: activeFocus
         wrapMode: Text.AlignLeft
+
+        // Keys counted for the current six-key chord. Their releases complete the chord
+        // whatever modifiers are held by then.
+        property var chordKeys: new Set()
+
+        onActiveFocusChanged: {
+            if (!activeFocus) {
+                chordKeys.clear();
+                brailleModel.keys_buffer = "";
+            }
+        }
+
+        function isPlainVerticalArrow(event) {
+            return (event.key === Qt.Key_Up || event.key === Qt.Key_Down)
+                    && (event.modifiers & ~Qt.KeypadModifier) === Qt.NoModifier;
+        }
+
+        function keepFocusAfterNoteInputStart() {
+            // Starting note input moves focus to the score; return it to the Braille panel.
+            if (brailleModel.inputMethod !== 0 && brailleModel.noteInputActive && !activeFocus) {
+                root.navigationPanel.setActive(true);
+                fakeNavCtrl.setActive(true);
+            }
+        }
+
+        function isInputMethodShortcut(event) {
+            return event.key === Qt.Key_B
+                   && event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier)
+        }
+
+        function isPassThroughShortcut(event) {
+            // Six-key input only uses these Control and Alt combinations (see NotationBraille::setKeys);
+            // others, such as Control+S, stay MuseScore shortcuts.
+            const modifiers = event.modifiers & ~Qt.KeypadModifier;
+            if ((modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0) {
+                return false;
+            }
+            if (modifiers === Qt.ControlModifier) {
+                return [Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End].indexOf(event.key) < 0;
+            }
+            if (modifiers === Qt.AltModifier) {
+                return [Qt.Key_Left, Qt.Key_Right].indexOf(event.key) < 0;
+            }
+            return true;
+        }
 
         property var keyMap: new Map([
             [Qt.Key_0, "0"],
@@ -167,11 +215,20 @@ StyledFlickable {
             order: 1
 
             accessible.role: MUAccessible.EditableText
-            accessible.name: brailleModel.mode === 2
-                             //: Braille input with 6 keyboard keys (F,D,S & J,K,L) to represent the 6 dots in a braille cell.
-                             ? qsTrc("braille/view", "Six-key input mode")
-                             //: Braille navigation.
-                             : qsTrc("braille/view", "Navigation mode")
+            accessible.name: brailleModel.inputMethod === 0
+                             ? (brailleModel.noteInputActive
+                                //: Braille input with 6 keyboard keys (F,D,S & J,K,L) to represent the 6 dots in a braille cell.
+                                ? qsTrc("braille/view", "Six-key input mode")
+                                : qsTrc("braille/view", "Navigation mode, six-key selected"))
+                             : (brailleModel.noteInputActive
+                                ? qsTrc("braille/view", "MuseScore shortcuts mode")
+                                : qsTrc("braille/view", "MuseScore shortcuts, note input off"))
+            // Screen readers speak this whenever the panel gets focus, so keep it to one short hint.
+            accessible.description: Qt.platform.os === "osx"
+                                    //: Keyboard hint for the Braille panel on macOS, spoken when the panel gets focus.
+                                    ? qsTrc("braille/view", "Command+Shift+B switches input method.")
+                                    //: Keyboard hint for the Braille panel, spoken when the panel gets focus.
+                                    : qsTrc("braille/view", "Control+Shift+B switches input method.")
             accessible.visualItem: brailleTextArea
             accessible.text: brailleTextArea.text
             accessible.selectedText: brailleTextArea.selectedText
@@ -244,23 +301,56 @@ StyledFlickable {
         // Keys not accepted here will undergo normal shortcut processing and
         // potentially trigger actions assigned by the user in Preferences.
         Keys.onShortcutOverride: function(event) {
-            // Intercept 6-dot Unicode Braille characters from a braille display.
-            if (event.text.length === 1) {
-                var charCode = event.text.charCodeAt(0);
-                if (charCode >= 0x2800 && charCode <= 0x283F) {
-                    event.accepted = true;
-                    return;
-                }
-            }
-            // Intercept keys in the keyMap.
-            if (keyMap.get(event.key) !== "") {
+            if (chordKeys.has(event.key)) {
+                // A key held for the current six-key chord repeats; keep it away from MuseScore's shortcuts.
                 event.accepted = true;
                 return;
             }
-            // Other keys are allowed to trigger actions in Preferences.
+            // Intercept 6-dot Unicode Braille characters from a braille display.
+            if (brailleTextArea.unicodeBrailleToKeys(event.text) !== "") {
+                event.accepted = true;
+                return;
+            }
+            if (brailleTextArea.isInputMethodShortcut(event)) {
+                // This panel-specific shortcut takes precedence over Insert B.
+                event.accepted = true;
+                return;
+            }
+
+            if (brailleModel.inputMethod !== 0 || !keyMap.has(event.key)) {
+                if (brailleModel.inputMethod !== 0 && !brailleModel.noteInputActive) {
+                    // The shortcut may start note input, which moves focus to the score.
+                    Qt.callLater(brailleTextArea.keepFocusAfterNoteInputStart);
+                }
+                // Let MuseScore resolve the user's current shortcut assignments.
+                event.accepted = false;
+                return;
+            }
+            if (brailleTextArea.isPassThroughShortcut(event)) {
+                event.accepted = false;
+                return;
+            }
+
+            // Six-key input owns these keys while this method is selected.
+            event.accepted = true;
         }
 
         Keys.onPressed: function(event) {
+            if (chordKeys.has(event.key)) {
+                // Auto-repeat of a key held for the current six-key chord; it counts only once.
+                event.accepted = true;
+                return;
+            }
+            if (brailleTextArea.isInputMethodShortcut(event)) {
+                if (!event.isAutoRepeat) {
+                    brailleModel.toggleInputMethod();
+                    chordKeys.clear();
+                    brailleModel.keys_buffer = "";
+                }
+                event.accepted = true;
+                return;
+            }
+
             //! NOTE: We must handle Tab here because we don't use Qt's navigation system
             //! and https://doc.qt.io/qt-5/qml-qtquick-controls2-textarea.html#tab-focus
             if (event.key === Qt.Key_Tab
@@ -274,7 +364,6 @@ StyledFlickable {
                     return;
                 }
             }
-            // Note: Subsequent keys must be accepted in Keys.onShortcutOverride (above).
 
             // Handle Unicode Braille characters from braille display.
             if (event.text.length === 1) {
@@ -289,12 +378,32 @@ StyledFlickable {
                 }
             }
 
+            if (brailleModel.inputMethod !== 0 || brailleTextArea.isPassThroughShortcut(event)) {
+                // Unhandled keys remain available to MuseScore's shortcuts.
+                event.accepted = false;
+                return;
+            }
+
+            if (brailleTextArea.isPlainVerticalArrow(event)) {
+                // Let TextArea move its caret between lines; these keys are not six-key chord input.
+                event.accepted = false;
+                return;
+            }
+
+            if (event.isAutoRepeat) {
+                // Holding a key must not repeat six-key chords or toggles such as Space for playback.
+                event.accepted = true;
+                return;
+            }
+
+            // Note: Subsequent keys must be accepted in Keys.onShortcutOverride (above).
+
             // Handle keyboard keys used for braille navigation and 6-key input.
             if (event.key !== Qt.Key_Shift
                 && event.key !== Qt.Key_Alt
                 && event.key !== Qt.Key_Control
             ) {
-                ++brailleModel.keys_pressed;
+                chordKeys.add(event.key);
 
                 var keys = "";
 
@@ -332,21 +441,25 @@ StyledFlickable {
         }
 
         Keys.onReleased: function(event) {
-            if (event.key !== Qt.Key_Shift
-                && event.key !== Qt.Key_Alt
-                && event.key !== Qt.Key_Control
-            ) {
-                brailleModel.keys_pressed--;
-
-                if(brailleModel.keys_pressed <= 0) {
+            if (chordKeys.has(event.key)) {
+                // Judge the release by its press; the modifiers held now do not matter.
+                event.accepted = true;
+                if (event.isAutoRepeat) {
+                    return;
+                }
+                chordKeys.delete(event.key);
+                if (chordKeys.size === 0) {
                     brailleModel.keys = brailleModel.keys_buffer;
                     brailleModel.keys_buffer = "";
-                    brailleModel.keys_pressed = 0;
                     // Set the focus back to braille.
                     root.navigationPanel.setActive(true);
                     fakeNavCtrl.setActive(true);
                 }
+                return;
             }
+
+            // Other releases, such as modifiers or keys left to MuseScore, do not complete a chord.
+            event.accepted = false;
         }
     }
 }
