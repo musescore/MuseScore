@@ -496,7 +496,7 @@ void ConvertFileToScoreModel::confirmCancel()
         muse::trc("project/convert", "Are you sure you want to cancel?"),
         muse::trc("project/convert", "Your current selection will be lost."),
         { stay, cancel }, noBtn, IInteractive::WithIcon)
-    .onResolve(this, [this, yesBtn](const IInteractive::Result& result) {
+    .onResolve(this, [this](const IInteractive::Result& result) {
         if (result.isButton(yesBtn)) {
             emit cancelConfirmed();
         }
@@ -518,7 +518,7 @@ void ConvertFileToScoreModel::confirmGoingBack()
         muse::trc("project/convert", "Are you sure you want to go back?"),
         muse::trc("project/convert", "Your current selection will be lost."),
         { stay, goBack }, noBtn, IInteractive::WithIcon)
-    .onResolve(this, [this, yesBtn](const IInteractive::Result& result) {
+    .onResolve(this, [this](const IInteractive::Result& result) {
         if (result.isButton(yesBtn)) {
             emit goingBackConfirmed();
         }

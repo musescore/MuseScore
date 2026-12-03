@@ -198,7 +198,7 @@ void ConvertFileToScoreScenario::confirmCancel(const std::function<void()>& onCa
         muse::trc("project/convert", "Are you sure you want to cancel this file conversion?"),
         muse::trc("project/convert", "Processing will be canceled and this score will be removed from your scores."),
         { keepConverting, cancel }, keepConvertingBtn, IInteractive::WithIcon)
-    .onResolve(this, [onCancel, cancelBtn](const IInteractive::Result& result) {
+    .onResolve(this, [onCancel](const IInteractive::Result& result) {
         if (result.isButton(cancelBtn)) {
             onCancel();
         }
@@ -328,7 +328,7 @@ void ConvertFileToScoreScenario::confirmConvert(const io::paths_t& paths, Conver
                             muse::trc("project/convert",
                                       "This file needs to be converted online before it can be edited. Would you like to proceed?"),
                             { cancel, proceed }, proceedBtn)
-    .onResolve(this, [this, paths, type, proceedBtn](const IInteractive::Result& result) {
+    .onResolve(this, [this, paths, type](const IInteractive::Result& result) {
         if (!result.isButton(proceedBtn)) {
             m_convertFlowInProgress = false;
             return;
@@ -569,7 +569,7 @@ void ConvertFileToScoreScenario::showScoreReadyNotification(const WatchedScore& 
     {
         { muse::trc("global", "Dismiss"), toast::ToastActionCode::Dismiss },
         { muse::trc("project/convert", "Open score"), openScoreBtn, /*accent*/ true },
-    }).onResolve(this, [this, scoreId, openScoreBtn](const toast::ToastResult& result) {
+    }).onResolve(this, [this, scoreId](const toast::ToastResult& result) {
         if (result.isCode(openScoreBtn)) {
             const QUrl url(QString("musescore://open-score/%1").arg(scoreId));
             commandDispatcher()->dispatch(project::PROJECT_OPEN_COMMAND, { { "url", muse::Val(url.toString()) } });
