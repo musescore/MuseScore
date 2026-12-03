@@ -709,7 +709,7 @@ void LyricsLayout::moveVerses(int fromVerse, int toVerse, double diff, const Lyr
 
 bool LyricsLayout::effectiveAutoplace(const EngravingItem* item)
 {
-    if (item->isLyricsLineSegment()) {
+    if (item->isLyricsLineSegment() && !item->isPartialLyricsLineSegment()) {
         if (const Lyrics* yLyrics = toLyricsLineSegment(item)->ldata()->yLyrics) {
             return yLyrics->autoplace();
         }

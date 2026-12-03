@@ -61,7 +61,8 @@ public:
 
     static void computeVerticalPositions(System* system, LayoutContext& ctx);
 
-    // Whether autoplace decides the item's vertical position. A lyrics line takes its y from a lyric, so it follows that lyric's autoplace.
+    // Whether autoplace decides the item's vertical position. A dash or melisma follows its lyric's
+    // autoplace. A partial lyrics line is independent of the lyrics around it, so it follows its own.
     static bool effectiveAutoplace(const EngravingItem* item);
 
 private:
