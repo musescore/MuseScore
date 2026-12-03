@@ -334,6 +334,8 @@ void NotationActionController::init()
     registerCommand(AutomationNudgeRightCommand::id, [this]() { automationNudgeRequested(MoveDirection::Right); });
     registerCommand(AutomationNudgeLeftMoreCommand::id, [this]() { automationNudgeRequested(MoveDirection::Left, /*more*/ true); });
     registerCommand(AutomationNudgeRightMoreCommand::id, [this]() { automationNudgeRequested(MoveDirection::Right, /*more*/ true); });
+    registerCommand(AutomationDeletePrevNodeCommand::id, [this]() { automationDeleteRequested(MoveDirection::Left); });
+    registerCommand(AutomationDeleteNextNodeCommand::id, [this]() { automationDeleteRequested(MoveDirection::Right); });
 
     registerCommand<EnterRestTabCommand>(&Controller::putRestToSelection);
 
@@ -1623,6 +1625,14 @@ void NotationActionController::automationNudgeRequested(MoveDirection direction,
         return;
     }
     automation()->nudgeRequested().send(direction, more);
+}
+
+void NotationActionController::automationDeleteRequested(MoveDirection selectDirection)
+{
+    IF_ASSERT_FAILED(isAutomationModeEnabled()) {
+        return;
+    }
+    automation()->deleteRequested().send(selectDirection);
 }
 
 muse::Ret NotationActionController::moveWithRet(MoveDirection direction, bool quickly)

@@ -62,6 +62,8 @@ public:
     static QString noTargetDescription(MoveDirection direction, bool hadSelection);
     static QString noSelectionDescription();
     static QString cannotMoveDescription();
+    static QString deletedDescription();
+    static QString cannotDeleteDescription();
 
 private:
     static QString laneTitle(AutomationLane lane);

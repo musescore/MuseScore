@@ -215,6 +215,7 @@ private:
 
     void automationNavigationRequested(MoveDirection direction, bool toTopBottom = false);
     void automationNudgeRequested(MoveDirection direction, bool more = false);
+    void automationDeleteRequested(MoveDirection selectDirection);
 
     muse::Ret moveWithRet(MoveDirection direction, bool quickly = false);
     void move(MoveDirection direction, bool quickly = false);

@@ -41,5 +41,6 @@ public:
 
     MOCK_METHOD((muse::async::Channel<MoveDirection, bool>), navigateRequested, (), (const, override));
     MOCK_METHOD((muse::async::Channel<MoveDirection, bool>), nudgeRequested, (), (const, override));
+    MOCK_METHOD(muse::async::Channel<MoveDirection>, deleteRequested, (), (const, override));
 };
 }

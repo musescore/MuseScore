@@ -3761,6 +3761,20 @@ struct AutomationNudgeDownMoreCommand {
     cprop_decl availabilities = Availability::All;
 };
 
+struct AutomationDeletePrevNodeCommand {
+    cprop_decl id = Command("command://notation/automation/delete-select-prev-node");
+    cprop_decl title = MnemonicString("action", "Delete node and select previous");
+    cprop_decl description = TranslatableString("action", "Delete the selected automation node and select the previous node");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct AutomationDeleteNextNodeCommand {
+    cprop_decl id = Command("command://notation/automation/delete-select-next-node");
+    cprop_decl title = MnemonicString("action", "Delete node and select next");
+    cprop_decl description = TranslatableString("action", "Delete the selected automation node and select the next node");
+    cprop_decl availabilities = Availability::All;
+};
+
 struct AutomationNudgeLeftCommand {
     cprop_decl id = Command("command://notation/automation/nudge-left");
     cprop_decl title = MnemonicString("action", "Nudge node left");

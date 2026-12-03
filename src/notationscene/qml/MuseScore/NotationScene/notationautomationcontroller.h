@@ -139,12 +139,13 @@ private:
     void nudge(MoveDirection direction, bool more);
     void nudgeValue(MoveDirection direction, bool more);
     void nudgePosition(MoveDirection direction, bool more);
+    void deleteSelectedPoints(MoveDirection selectDirection);
     QVector<int> reselectPointsAfterEdit(const PolylineKey& key, const std::vector<std::pair<int, PointData::PointType> >& points);
     std::vector<NotationAutomationNavigation::Target> selectedPoints() const;
     void selectPoint(const NotationAutomationNavigation::Target& target);
     void clearSelectedPoints(const muse::uicomponents::PolylinePlot* except = nullptr);
     void showPoint(const NotationAutomationNavigation::Target& target);
-    void announcePoint(const NotationAutomationNavigation::Target& target, bool includeScope);
+    void announcePoint(const NotationAutomationNavigation::Target& target, bool includeScope, const QString& prefix = QString());
     void announce(const QString& announcement);
     void showValueTooltip();
     void setScoreAccessibilityEnabled(bool enabled);

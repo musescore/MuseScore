@@ -86,6 +86,11 @@ muse::async::Channel<MoveDirection, /*more*/ bool> NotationAutomation::nudgeRequ
     return m_nudgeRequested;
 }
 
+muse::async::Channel<MoveDirection> NotationAutomation::deleteRequested() const
+{
+    return m_deleteRequested;
+}
+
 void NotationAutomation::setMasterScore(engraving::MasterScore* masterScore)
 {
     m_masterScore = masterScore;
