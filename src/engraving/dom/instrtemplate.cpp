@@ -20,6 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <array>
 #include <limits>
 #include "instrtemplate.h"
 
@@ -53,6 +54,8 @@ std::vector<const InstrumentGenre*> instrumentGenres;
 std::vector<const InstrumentFamily*> instrumentFamilies;
 std::vector<MidiArticulation> midiArticulations;            // global articulations
 std::vector<ScoreOrder> instrumentOrders;
+
+static std::array<String, 128> programTemplateIds;
 
 InstrumentIndex::InstrumentIndex(int g, int i, const InstrumentTemplate* it)
     : groupIndex{g}, instrIndex{i}, instrTemplate{it}
@@ -655,6 +658,22 @@ void clearInstrumentTemplates()
     instrumentFamilies.clear();
     midiArticulations.clear();
     instrumentOrders.clear();
+    programTemplateIds.fill(String());
+}
+
+static void readProgramMap(XmlReader& e)
+{
+    while (e.readNextStartElement()) {
+        if (e.name() == "Program") {
+            const int program = e.intAttribute("value", -1);
+            String id = e.readText();
+            if (program >= 0 && program < static_cast<int>(programTemplateIds.size())) {
+                programTemplateIds[program] = std::move(id);
+            }
+        } else {
+            e.unknown();
+        }
+    }
 }
 
 //---------------------------------------------------------
@@ -708,6 +727,8 @@ bool loadInstrumentTemplates(const muse::io::path_t& instrTemplatesPath)
                     ScoreOrder order;
                     order.read(e);
                     instrumentOrders.push_back(order);
+                } else if (tag == "ProgramMap") {
+                    readProgramMap(e);
                 } else {
                     e.unknown();
                 }
@@ -970,8 +991,24 @@ const InstrumentTemplate* searchTemplateForInstrNameList(const std::vector<Strin
     return bestMatch; // nullptr if no matches found
 }
 
+static const InstrumentTemplate* searchPreferredTemplateForMidiProgram(int program)
+{
+    if (program < 0 || program >= static_cast<int>(programTemplateIds.size())) {
+        return nullptr;
+    }
+
+    const String& id = programTemplateIds[program];
+    return id.isEmpty() ? nullptr : searchTemplate(id);
+}
+
 const InstrumentTemplate* searchTemplateForMidiProgram(int bank, int program, bool useDrumset)
 {
+    if (!useDrumset && bank == 0) {
+        if (const InstrumentTemplate* preferred = searchPreferredTemplateForMidiProgram(program)) {
+            return preferred;
+        }
+    }
+
     for (const InstrumentGroup* g : instrumentGroups) {
         for (const InstrumentTemplate* it : g->instrumentTemplates) {
             if (it->useDrumset != useDrumset) {

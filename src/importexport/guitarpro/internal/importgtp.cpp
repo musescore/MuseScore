@@ -2908,7 +2908,7 @@ Err importGTP(MasterScore* score, muse::io::IODevice* io, const muse::modularity
 
     for (Part* part : score->parts()) {
         for (const auto& pair : part->instruments()) {
-            pair.second->updateInstrumentId();
+            pair.second->updateInstrumentId(/*preferProgram*/ true);
         }
     }
 

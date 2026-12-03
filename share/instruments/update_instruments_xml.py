@@ -190,6 +190,19 @@ for articulation in articulation_defaults.values():
     if el.find('*') is not None:
         root.append(el)
 
+# Add the preferred instrument for each GM program to XML tree
+pm_el = ET.Element('ProgramMap')
+for program in gm_programs.values():
+    instrument_id = program.get('instrument')
+    if not instrument_id or instrument_id == null:
+        continue
+    pr_el = ET.SubElement(pm_el, 'Program')
+    pr_el.set('value', program['prog'])
+    pr_el.text = instrument_id
+    to_comment(pm_el, program, 'name')
+if pm_el.find('*') is not None:
+    root.append(pm_el)
+
 # Add groups and instruments to XML tree
 for group in groups.values():
     g_el = ET.SubElement(root, 'InstrumentGroup')
@@ -368,6 +381,8 @@ ET.indent(tree, space='      ')
 for pr_el in root.findall('.//Channel/program'):
     pr_el.tail = ' '
 for pr_el in root.findall('.//Channel/controller'):
+    pr_el.tail = ' '
+for pr_el in root.findall('./ProgramMap/Program'):
     pr_el.tail = ' '
 for dr_el in root.findall('.//Instrument/Drum'):
     if dr_el.get('pitch') in gmgs_percussion:

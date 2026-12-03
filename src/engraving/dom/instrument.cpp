@@ -153,13 +153,8 @@ StaffName::StaffName(const String& xmlText, int pos)
     TextBase::validateText(m_name); // enforce HTML encoding
 }
 
-String Instrument::recognizeMusicXmlId() const
+const InstrumentTemplate* Instrument::templateByName() const
 {
-    // Return a MusicXML "Sound ID", which is essentially an instrument ID.
-    // See https://github.com/w3c/musicxml/blob/gh-pages/schema/sounds.xml
-    static const String defaultMusicXmlId(u"keyboard.piano");
-    static const String defaultMusicXmlPercussionId(u"drum.group"); // our General MIDI Percussion
-
     std::vector<String> nameList;
     nameList.reserve(1 + m_longNames.size() + m_shortNames.size());
 
@@ -171,29 +166,22 @@ String Instrument::recognizeMusicXmlId() const
         nameList.push_back(name.toString());
     }
 
-    const InstrumentTemplate* tmplByName = mu::engraving::searchTemplateForInstrNameList(nameList, m_useDrumset);
-
-    if (tmplByName && !tmplByName->musicXmlId.isEmpty()) {
-        return tmplByName->musicXmlId;
-    }
-
-    const InstrChannel* channel = this->channel(0);
-
-    if (!channel) {
-        return defaultMusicXmlId;
-    }
-
-    const InstrumentTemplate* tmplMidiProgram = mu::engraving::searchTemplateForMidiProgram(channel->bank(), channel->program(),
-                                                                                            m_useDrumset);
-
-    if (tmplMidiProgram && !tmplMidiProgram->musicXmlId.isEmpty()) {
-        return tmplMidiProgram->musicXmlId;
-    }
-
-    return m_useDrumset ? defaultMusicXmlPercussionId : defaultMusicXmlId;
+    const InstrumentTemplate* tmpl = searchTemplateForInstrNameList(nameList, m_useDrumset);
+    return tmpl && !tmpl->musicXmlId.isEmpty() ? tmpl : nullptr;
 }
 
-String Instrument::recognizeId() const
+const InstrumentTemplate* Instrument::templateByProgram() const
+{
+    const InstrChannel* channel = this->channel(0);
+    if (!channel) {
+        return nullptr;
+    }
+
+    const InstrumentTemplate* tmpl = searchTemplateForMidiProgram(channel->bank(), channel->program(), m_useDrumset);
+    return tmpl && !tmpl->musicXmlId.isEmpty() ? tmpl : nullptr;
+}
+
+String Instrument::closestIdForMusicXmlId() const
 {
     // When reading a score created with pre-3.6, MuseScore's instrument ID
     // isn't saved in the score file, so we must try to guess the ID based on
@@ -1250,14 +1238,42 @@ void Instrument::setIsPrimary(bool isPrimary)
     m_isPrimary = isPrimary;
 }
 
-void Instrument::updateInstrumentId()
+void Instrument::updateInstrumentId(bool preferProgram)
 {
-    if (m_musicXmlId.isEmpty()) {
-        m_musicXmlId = recognizeMusicXmlId();
+    if (!m_musicXmlId.isEmpty()) {
+        if (m_id.isEmpty()) {
+            m_id = closestIdForMusicXmlId();
+        }
+        return;
+    }
+
+    const bool programFirst = preferProgram && !m_useDrumset;
+    if (programFirst) {
+        if (const InstrumentTemplate* tmpl = templateByProgram()) {
+            m_musicXmlId = tmpl->musicXmlId;
+            if (m_id.isEmpty()) {
+                m_id = tmpl->id;
+            }
+            return;
+        }
+    }
+
+    const InstrumentTemplate* tmpl = templateByName();
+    if (!tmpl && !programFirst) {
+        tmpl = templateByProgram();
+    }
+
+    static const String DEFAULT_MUSICXML_ID(u"keyboard.piano");
+    static const String DEFAULT_PERCUSSION_MUSICXML_ID(u"drum.group");
+
+    if (tmpl) {
+        m_musicXmlId = tmpl->musicXmlId;
+    } else {
+        m_musicXmlId = m_useDrumset && channel(0) ? DEFAULT_PERCUSSION_MUSICXML_ID : DEFAULT_MUSICXML_ID;
     }
 
     if (m_id.isEmpty()) {
-        m_id = recognizeId();
+        m_id = closestIdForMusicXmlId();
     }
 }
 

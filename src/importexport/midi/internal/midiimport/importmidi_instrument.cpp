@@ -22,12 +22,9 @@
 #include "importmidi_instrument.h"
 
 #include <algorithm>
-#include <array>
-#include <cstdint>
 #include <iterator>
 #include <limits>
 #include <set>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -43,7 +40,6 @@
 #include "engraving/dom/score.h"
 #include "engraving/dom/staff.h"
 
-using namespace std::literals;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -52,157 +48,6 @@ extern std::vector<const InstrumentGroup*> instrumentGroups;
 
 namespace mu::iex::midi {
 namespace MidiInstr {
-namespace {
-struct GM1ProgramData {
-    GM1Program program = {};
-    std::string_view preferredInstrumentId = {};
-};
-
-// General MIDI Level 1
-constexpr std::array GM1_SOUND_DATA {
-    GM1ProgramData{ GM1Program::AcousticGrandPiano, "grand-piano"sv },
-    GM1ProgramData{ GM1Program::BrightAcousticPiano, "piano"sv },
-    GM1ProgramData{ GM1Program::ElectricGrandPiano, "electric-piano"sv },
-    GM1ProgramData{ GM1Program::HonkyTonkPiano, "honky-tonk-piano"sv },
-    GM1ProgramData{ GM1Program::ElectricPiano1, "electric-piano"sv },
-    GM1ProgramData{ GM1Program::ElectricPiano2, "electric-piano"sv },
-    GM1ProgramData{ GM1Program::Harpsichord, "harpsichord"sv },
-    GM1ProgramData{ GM1Program::Clavi, "clavichord"sv },
-    GM1ProgramData{ GM1Program::Celesta, "celesta"sv },
-    GM1ProgramData{ GM1Program::Glockenspiel, "glockenspiel"sv },
-    GM1ProgramData{ GM1Program::MusicBox, "crotales"sv },
-    GM1ProgramData{ GM1Program::Vibraphone, "vibraphone"sv },
-    GM1ProgramData{ GM1Program::Marimba, "marimba"sv },
-    GM1ProgramData{ GM1Program::Xylophone, "xylophone"sv },
-    GM1ProgramData{ GM1Program::TubularBells, "tubular-bells"sv },
-    GM1ProgramData{ GM1Program::Dulcimer, "dulcimer"sv },
-    GM1ProgramData{ GM1Program::DrawbarOrgan, "hammond-organ"sv },
-    GM1ProgramData{ GM1Program::PercussiveOrgan, "percussive-organ"sv },
-    GM1ProgramData{ GM1Program::RockOrgan, "rotary-organ"sv },
-    GM1ProgramData{ GM1Program::ChurchOrgan, "pipe-organ"sv },
-    GM1ProgramData{ GM1Program::ReedOrgan, "reed-organ"sv },
-    GM1ProgramData{ GM1Program::Accordion, "accordion"sv },
-    GM1ProgramData{ GM1Program::Harmonica, "harmonica"sv },
-    GM1ProgramData{ GM1Program::TangoAccordion, "bandoneon"sv },
-    GM1ProgramData{ GM1Program::AcousticGuitarNylon, "guitar-nylon"sv },
-    GM1ProgramData{ GM1Program::AcousticGuitarSteel, "guitar-steel"sv },
-    GM1ProgramData{ GM1Program::ElectricGuitarJazz, "electric-guitar"sv },
-    GM1ProgramData{ GM1Program::ElectricGuitarClean, "electric-guitar"sv },
-    GM1ProgramData{ GM1Program::ElectricGuitarMuted, "electric-guitar"sv },
-    GM1ProgramData{ GM1Program::OverdrivenGuitar, "electric-guitar"sv },
-    GM1ProgramData{ GM1Program::DistortionGuitar, "electric-guitar"sv },
-    GM1ProgramData{ GM1Program::GuitarHarmonics, "electric-guitar"sv },
-    GM1ProgramData{ GM1Program::AcousticBass, "acoustic-bass"sv },
-    GM1ProgramData{ GM1Program::ElectricBassFinger, "electric-bass"sv },
-    GM1ProgramData{ GM1Program::ElectricBassPick, "bass-guitar"sv },
-    GM1ProgramData{ GM1Program::FretlessBass, "fretless-electric-bass"sv },
-    GM1ProgramData{ GM1Program::SlapBass1, "electric-bass"sv },
-    GM1ProgramData{ GM1Program::SlapBass2, "electric-bass"sv },
-    GM1ProgramData{ GM1Program::SynthBass1, "bass-synthesizer"sv },
-    GM1ProgramData{ GM1Program::SynthBass2, "bass-synthesizer"sv },
-    GM1ProgramData{ GM1Program::Violin, "violin"sv },
-    GM1ProgramData{ GM1Program::Viola, "viola"sv },
-    GM1ProgramData{ GM1Program::Cello, "violoncello"sv },
-    GM1ProgramData{ GM1Program::Contrabass, "contrabass"sv },
-    GM1ProgramData{ GM1Program::TremoloStrings, "strings"sv },
-    GM1ProgramData{ GM1Program::PizzicatoStrings, "strings"sv },
-    GM1ProgramData{ GM1Program::OrchestralHarp, "harp"sv },
-    GM1ProgramData{ GM1Program::Timpani, "timpani"sv },
-    GM1ProgramData{ GM1Program::StringEnsemble1, "strings"sv },
-    GM1ProgramData{ GM1Program::StringEnsemble2, "strings"sv },
-    GM1ProgramData{ GM1Program::SynthStrings1, "string-synthesizer"sv },
-    GM1ProgramData{ GM1Program::SynthStrings2, "string-synthesizer"sv },
-    GM1ProgramData{ GM1Program::ChoirAahs, "voice"sv },
-    GM1ProgramData{ GM1Program::VoiceOohs, "voice"sv },
-    GM1ProgramData{ GM1Program::SynthVoice, "voice"sv },
-    GM1ProgramData{ GM1Program::OrchestraHit, "brass-synthesizer"sv },
-    GM1ProgramData{ GM1Program::Trumpet, "trumpet"sv },
-    GM1ProgramData{ GM1Program::Trombone, "trombone"sv },
-    GM1ProgramData{ GM1Program::Tuba, "tuba"sv },
-    GM1ProgramData{ GM1Program::MutedTrumpet, "trumpet"sv },
-    GM1ProgramData{ GM1Program::FrenchHorn, "horn"sv },
-    GM1ProgramData{ GM1Program::BrassSection, "brass"sv },
-    GM1ProgramData{ GM1Program::SynthBrass1, "brass-synthesizer"sv },
-    GM1ProgramData{ GM1Program::SynthBrass2, "brass-synthesizer"sv },
-    GM1ProgramData{ GM1Program::SopranoSax, "soprano-saxophone"sv },
-    GM1ProgramData{ GM1Program::AltoSax, "alto-saxophone"sv },
-    GM1ProgramData{ GM1Program::TenorSax, "tenor-saxophone"sv },
-    GM1ProgramData{ GM1Program::BaritoneSax, "baritone-saxophone"sv },
-    GM1ProgramData{ GM1Program::Oboe, "oboe"sv },
-    GM1ProgramData{ GM1Program::EnglishHorn, "english-horn"sv },
-    GM1ProgramData{ GM1Program::Bassoon, "bassoon"sv },
-    GM1ProgramData{ GM1Program::Clarinet, "clarinet"sv },
-    GM1ProgramData{ GM1Program::Piccolo, "piccolo"sv },
-    GM1ProgramData{ GM1Program::Flute, "flute"sv },
-    GM1ProgramData{ GM1Program::Recorder, "recorder"sv },
-    GM1ProgramData{ GM1Program::PanFlute, "pan-flute"sv },
-    GM1ProgramData{ GM1Program::BlownBottle, "pan-flute"sv },
-    GM1ProgramData{ GM1Program::Shakuhachi, "shakuhachi"sv },
-    GM1ProgramData{ GM1Program::Whistle, "c-tin-whistle"sv },
-    GM1ProgramData{ GM1Program::Ocarina, "ocarina"sv },
-    GM1ProgramData{ GM1Program::Lead1Square, "square-synth"sv },
-    GM1ProgramData{ GM1Program::Lead2Sawtooth, "saw-synth"sv },
-    GM1ProgramData{ GM1Program::Lead3Calliope, ""sv },
-    GM1ProgramData{ GM1Program::Lead4Chiff, ""sv },
-    GM1ProgramData{ GM1Program::Lead5Charang, "tuned-klaxon-horns"sv },
-    GM1ProgramData{ GM1Program::Lead6Voice, "kazoo"sv },
-    GM1ProgramData{ GM1Program::Lead7Fifths, ""sv },
-    GM1ProgramData{ GM1Program::Lead8BassAndLead, ""sv },
-    GM1ProgramData{ GM1Program::Pad1NewAge, "new-age-synth"sv },
-    GM1ProgramData{ GM1Program::Pad2Warm, "warm-synth"sv },
-    GM1ProgramData{ GM1Program::Pad3Polysynth, "poly-synth"sv },
-    GM1ProgramData{ GM1Program::Pad4Choir, "choir-synth"sv },
-    GM1ProgramData{ GM1Program::Pad5Bowed, "bowed-synth"sv },
-    GM1ProgramData{ GM1Program::Pad6Metallic, "metallic-synth"sv },
-    GM1ProgramData{ GM1Program::Pad7Halo, "halo-synth"sv },
-    GM1ProgramData{ GM1Program::Pad8Sweep, "sweep-synth"sv },
-    GM1ProgramData{ GM1Program::FX1Rain, "rain-synth"sv },
-    GM1ProgramData{ GM1Program::FX2Soundtrack, "soundtrack-synth"sv },
-    GM1ProgramData{ GM1Program::FX3Crystal, "crystal-synth"sv },
-    GM1ProgramData{ GM1Program::FX4Atmosphere, "atmosphere-synth"sv },
-    GM1ProgramData{ GM1Program::FX5Brightness, "brightness-synth"sv },
-    GM1ProgramData{ GM1Program::FX6Goblins, "goblins-synth"sv },
-    GM1ProgramData{ GM1Program::FX7Echoes, "echoes-synth"sv },
-    GM1ProgramData{ GM1Program::FX8SciFi, "sci-fi-synth"sv },
-    GM1ProgramData{ GM1Program::Sitar, "sitar"sv },
-    GM1ProgramData{ GM1Program::Banjo, "banjo"sv },
-    GM1ProgramData{ GM1Program::Shamisen, "shamisen"sv },
-    GM1ProgramData{ GM1Program::Koto, "koto"sv },
-    GM1ProgramData{ GM1Program::Kalimba, "kalimba"sv },
-    GM1ProgramData{ GM1Program::BagPipe, "bagpipe"sv },
-    GM1ProgramData{ GM1Program::Fiddle, "violin"sv },
-    GM1ProgramData{ GM1Program::Shanai, "shenai"sv },
-    GM1ProgramData{ GM1Program::TinkleBell, "hand-bells"sv },
-    GM1ProgramData{ GM1Program::Agogo, "hand-bells"sv },
-    GM1ProgramData{ GM1Program::SteelDrums, "steel-drums"sv },
-    GM1ProgramData{ GM1Program::Woodblock, "temple-blocks"sv },
-    GM1ProgramData{ GM1Program::TaikoDrum, ""sv },
-    GM1ProgramData{ GM1Program::MelodicTom, "roto-toms"sv },
-    GM1ProgramData{ GM1Program::SynthDrum, ""sv },
-    GM1ProgramData{ GM1Program::ReverseCymbal, ""sv },
-    GM1ProgramData{ GM1Program::GuitarFretNoise, ""sv },
-    GM1ProgramData{ GM1Program::BreathNoise, ""sv },
-    GM1ProgramData{ GM1Program::Seashore, ""sv },
-    GM1ProgramData{ GM1Program::BirdTweet, ""sv },
-    GM1ProgramData{ GM1Program::TelephoneRing, ""sv },
-    GM1ProgramData{ GM1Program::Helicopter, ""sv },
-    GM1ProgramData{ GM1Program::Applause, ""sv },
-    GM1ProgramData{ GM1Program::Gunshot, "cannon"sv },
-};
-static_assert(GM1_SOUND_DATA.size() == 128);
-
-const InstrumentTemplate* getPreferredInstrument(const GM1Program sound)
-{
-    const std::string_view id = GM1_SOUND_DATA[static_cast<std::uint8_t>(sound)].preferredInstrumentId;
-    InstrumentIndex idx = searchTemplateIndexForId(String::fromUtf8(id));
-    if (idx.groupIndex == -1) {
-        return nullptr;
-    }
-
-    return idx.instrTemplate;
-}
-}
-
 QString instrumentName(GM1Program program, bool isDrumTrack)
 {
     if (isDrumTrack) {
@@ -411,7 +256,7 @@ static std::vector<const InstrumentTemplate*> findInstrumentsForProgram(const MT
     const GM1Program program = track.program;
     const bool isDrumTrack = track.mtrack->drumTrack();
 
-    const InstrumentTemplate* prefInstr = getPreferredInstrument(program);
+    const InstrumentTemplate* prefInstr = searchTemplateForMidiProgram(0, toMidiData(program));
     if (prefInstr && !isDrumTrack) {
         suitableTemplates.push_back(prefInstr);
     }
