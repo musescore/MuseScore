@@ -28,6 +28,7 @@
 #include "engraving/dom/chord.h"
 #include "engraving/dom/chordrest.h"
 #include "engraving/dom/factory.h"
+#include "engraving/dom/input.h"
 #include "engraving/dom/jianpudurationline.h"
 #include "engraving/dom/keysig.h"
 #include "engraving/dom/lyrics.h"
@@ -39,7 +40,9 @@
 #include "engraving/dom/segment.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/stafftype.h"
+#include "engraving/dom/tie.h"
 #include "engraving/dom/tremolosinglechord.h"
+#include "engraving/dom/utils.h"
 #include "engraving/editing/editkeysig.h"
 #include "engraving/editing/editlyrics.h"
 #include "engraving/editing/editnote.h"
@@ -1219,4 +1222,213 @@ TEST_F(Engraving_NoteTests, TabChangePitchTiedNotesKeyChangeFirstNote)
 TEST_F(Engraving_NoteTests, TabChangePitchTiedNotesKeyChangeLastNote)
 {
     testTabChangePitchTiedNotesKeyChange(Fraction(1, 1));
+}
+
+static constexpr int C4_STEP = 5 * 7;
+
+// a letter key in note input, or Shift+letter to add to the chord
+static void enterPitch(Score* score, int step, bool addToChord = false)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving note tests"), [&](Transaction& tx) {
+        NoteInput::addPitch(tx, score, step, addToChord, false);
+    });
+}
+
+// a click in note input
+static void click(Score* score, const Position& pos)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving note tests"), [&](Transaction& tx) {
+        NoteInput::putNote(tx, score, pos, false);
+    });
+}
+
+// a click in note input at the pitch of `step` on staff 0
+static void clickPitch(Score* score, Segment* segment, int step)
+{
+    Position pos;
+    pos.segment = segment;
+    pos.staffIdx = 0;
+    pos.line = relStep(step, score->staff(0)->clef(segment->tick()));
+    click(score, pos);
+}
+
+static void pressDurationKey(Score* score, DurationType duration)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving note tests"), [&](Transaction& tx) {
+        NoteInput::setDuration(tx, score, duration);
+    });
+}
+
+// bar 1 entered as quarters by note name, one note per step: the last note is selected
+static MasterScore* scoreWithQuarters(const std::vector<int>& steps)
+{
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    if (!score) {
+        return nullptr;
+    }
+    InputState& is = score->inputState();
+    is.setTrack(0);
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_QUARTER);
+    is.setNoteEntryMode(true);
+    is.setNoteEntryMethod(NoteEntryMethod::BY_NOTE_NAME);
+    for (int step : steps) {
+        enterPitch(score, step);
+    }
+    return score;
+}
+
+TEST_F(Engraving_NoteTests, clickOnNoteSelectsIt)
+{
+    for (NoteEntryMethod method : { NoteEntryMethod::BY_NOTE_NAME, NoteEntryMethod::BY_DURATION }) {
+        SCOPED_TRACE(method == NoteEntryMethod::BY_NOTE_NAME ? "By note name" : "By duration");
+
+        MasterScore* score = scoreWithQuarters({ C4_STEP, C4_STEP + 1, C4_STEP + 2, C4_STEP + 3 });
+        ASSERT_TRUE(score);
+        score->inputState().setNoteEntryMethod(method);
+
+        Note* e = firstNoteAtTick(score, Fraction(1, 2), 0);
+        ASSERT_TRUE(e);
+        Note* f = firstNoteAtTick(score, Fraction(3, 4), 0);
+        ASSERT_TRUE(f);
+        ASSERT_EQ(score->selection().element(), f);
+
+        // click the E at its own pitch
+        clickPitch(score, e->chord()->segment(), C4_STEP + 2);
+
+        ASSERT_EQ(score->selection().element(), e);
+
+        // T ties the E, not the F
+        EditTie::cmdAddTie(score);
+        ASSERT_TRUE(e->tieFor());
+        EXPECT_EQ(e->tieFor()->endNote()->tick(), Fraction(3, 4));
+
+        delete score;
+    }
+}
+
+TEST_F(Engraving_NoteTests, durationOnSameNoteSelectsIt)
+{
+    for (NoteEntryMethod method : { NoteEntryMethod::BY_DURATION, NoteEntryMethod::RHYTHM }) {
+        SCOPED_TRACE(method == NoteEntryMethod::BY_DURATION ? "By duration" : "Rhythm");
+
+        MasterScore* score = scoreWithQuarters({ C4_STEP, C4_STEP });
+        ASSERT_TRUE(score);
+        InputState& is = score->inputState();
+        is.setNoteEntryMethod(method);
+
+        Note* firstC = firstNoteAtTick(score, Fraction(0, 1), 0);
+        ASSERT_TRUE(firstC);
+        Note* secondC = firstNoteAtTick(score, Fraction(1, 4), 0);
+        ASSERT_TRUE(secondC);
+
+        // note input started on the first C; By duration takes C as the typed pitch, Rhythm from the selected note
+        score->select(firstC, SelectType::SINGLE, 0);
+        is.setSegment(firstC->chord()->segment());
+        if (method == NoteEntryMethod::BY_DURATION) {
+            is.setNotes({ firstC->noteVal() });
+        }
+
+        // over the first C, then over the second
+        pressDurationKey(score, DurationType::V_QUARTER);
+        pressDurationKey(score, DurationType::V_QUARTER);
+
+        ASSERT_EQ(score->selection().element(), secondC);
+        EXPECT_EQ(is.tick(), Fraction(1, 2));
+
+        // T ties the second C
+        EditTie::cmdAddTie(score);
+        ASSERT_TRUE(secondC->tieFor());
+        EXPECT_EQ(secondC->tieFor()->endNote()->tick(), Fraction(1, 2));
+
+        delete score;
+    }
+}
+
+TEST_F(Engraving_NoteTests, durationAfterClickOnNoteKeepsChord)
+{
+    MasterScore* score = scoreWithQuarters({ C4_STEP, C4_STEP + 1, C4_STEP + 2, C4_STEP + 3 });
+    ASSERT_TRUE(score);
+    InputState& is = score->inputState();
+    is.setNoteEntryMethod(NoteEntryMethod::BY_DURATION);
+
+    Note* e = firstNoteAtTick(score, Fraction(1, 2), 0);
+    ASSERT_TRUE(e);
+    const Chord* chord = e->chord();
+
+    clickPitch(score, chord->segment(), C4_STEP + 2);
+
+    // after a click, the input pitch is the selected note's
+    const EngravingItem* selected = score->selection().element();
+    ASSERT_TRUE(selected && selected->isNote());
+    is.setNotes({ toNote(selected)->noteVal() });
+
+    pressDurationKey(score, DurationType::V_QUARTER);
+
+    EXPECT_EQ(chord->notes().size(), 1u);
+    EXPECT_EQ(is.tick(), Fraction(3, 4));
+
+    delete score;
+}
+
+TEST_F(Engraving_NoteTests, durationWithPitchesAlreadyInChordMovesOnce)
+{
+    // C-E-G on beat 1, then D E F
+    MasterScore* score = scoreWithQuarters({ C4_STEP });
+    ASSERT_TRUE(score);
+    enterPitch(score, C4_STEP + 2, true);
+    enterPitch(score, C4_STEP + 4, true);
+    for (int step : { C4_STEP + 1, C4_STEP + 2, C4_STEP + 3 }) {
+        enterPitch(score, step);
+    }
+    ChordRest* cr = chordRestAtTick(score, Fraction(0, 1), 0);
+    ASSERT_TRUE(cr && cr->isChord());
+    Chord* chord = toChord(cr);
+    ASSERT_EQ(chord->notes().size(), 3u);
+
+    // the input position on the chord, with its pitches, as from a MIDI keyboard
+    InputState& is = score->inputState();
+    is.setNoteEntryMethod(NoteEntryMethod::BY_DURATION);
+    is.setSegment(chord->segment());
+    NoteValList pitches;
+    for (const Note* n : chord->notes()) {
+        pitches.push_back(n->noteVal());
+    }
+    is.setNotes(pitches);
+
+    pressDurationKey(score, DurationType::V_QUARTER);
+
+    EXPECT_EQ(is.tick(), Fraction(1, 4));
+    EXPECT_EQ(chord->notes().size(), 3u);
+
+    delete score;
+}
+
+TEST_F(Engraving_NoteTests, clickOnTabNoteSelectsIt)
+{
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"TabChangePitchTiedNotes.mscx");
+    ASSERT_TRUE(score);
+
+    const Fraction tick(1, 2);
+    track_idx_t tabTrack = findTabTrack(score, tick);
+    ASSERT_NE(tabTrack, muse::nidx);
+
+    Note* tabNote = firstNoteAtTick(score, tick, tabTrack);
+    ASSERT_TRUE(tabNote);
+    Note* standardNote = firstNoteAtTick(score, tick, 0);
+    ASSERT_TRUE(standardNote);
+
+    // in note input with the standard staff's note selected, click the TAB note on its string
+    score->select(standardNote, SelectType::SINGLE, 0);
+    setInputStateForFretEntry(score, tabNote);
+
+    Position pos;
+    pos.segment = tabNote->chord()->segment();
+    pos.staffIdx = tabNote->staffIdx();
+    pos.line = tabNote->staff()->staffType(tick)->physStringToVisual(tabNote->string());
+    click(score, pos);
+
+    EXPECT_EQ(score->selection().element(), tabNote);
+
+    delete score;
 }
