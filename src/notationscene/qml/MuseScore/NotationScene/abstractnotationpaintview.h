@@ -30,7 +30,7 @@
 #include "uicomponents/qml/Muse/UiComponents/quickpaintedview.h"
 
 #include "async/asyncable.h"
-#include "global/ticker.h"
+#include "global/timer.h"
 
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
@@ -328,7 +328,7 @@ private:
     bool m_autoScrollEnabled = true;
     bool m_isAutomaticallyPanEnabled = false;
     bool m_isSmoothPanningEnabled = false;
-    muse::Ticker m_textCursorBlinkTicker;
+    muse::Timer m_textCursorBlinkTimer { std::chrono::milliseconds(500) };
     QTimer m_enableAutoScrollTimer;
 
     PopupModelType m_currentElementPopupType = PopupModelType::TYPE_UNDEFINED;
