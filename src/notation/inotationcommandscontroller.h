@@ -53,6 +53,7 @@ public:
     virtual bool selectionHasTie() const = 0;
     virtual bool selectionHasLaissezVib() const = 0;
     virtual bool selectionHasSlur() const = 0;
+    virtual bool selectionIsOnSharedStave() const = 0;
 
     virtual bool canUndo() const = 0;
     virtual bool canRedo() const = 0;

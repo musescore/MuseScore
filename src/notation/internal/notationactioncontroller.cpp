@@ -33,7 +33,9 @@
 #include "engraving/dom/chord.h"
 #include "engraving/dom/text.h"
 #include "engraving/dom/sig.h"
+#include "engraving/dom/staff.h"
 #include "engraving/dom/tuplet.h"
+#include "engraving/editing/editstavesharing.h"
 #include "engraving/editing/noteinput.h"
 
 #include "notation/imasternotation.h"
@@ -1273,6 +1275,36 @@ bool NotationActionController::selectionHasSlur() const
 
     bool hasSlur = interaction->noteInput()->state().slur() != nullptr;
     return hasSlur;
+}
+
+bool NotationActionController::selectionIsOnSharedStave() const
+{
+    const mu::engraving::Score* score = currentNotationScore();
+    if (!score) {
+        return false;
+    }
+
+    if (!score->style().styleB(Sid::enableStaveSharing)) {
+        return false;
+    }
+
+    if (!muse::contains_if(score->parts(), EditStaveSharing::isSharedPartEnabled)) {
+        return false;
+    }
+
+    const mu::engraving::Selection& selection = score->selection();
+    if (selection.isRange()) {
+        for (staff_idx_t staffIdx = selection.staffStart(); staffIdx < selection.staffEnd(); ++staffIdx) {
+            if (EditStaveSharing::isSharedPartEnabled(score->staff(staffIdx)->part())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    return muse::contains_if(selection.elements(), [](const EngravingItem* item) {
+        return EditStaveSharing::isSharedPartEnabled(item->part());
+    });
 }
 
 muse::Ret NotationActionController::putNote(const ScreenPutNoteCommand& command)
@@ -2536,6 +2568,17 @@ muse::Ret NotationActionController::addText(const AddTextCommand& command)
     auto interaction = currentNotationInteraction();
     if (!interaction) {
         return muse::make_ret(muse::Ret::Code::InternalError);
+    }
+
+    static const std::set<TextStyleType> NON_STAFF_TEXT_TYPES {
+        TextStyleType::SYSTEM,
+        TextStyleType::REHEARSAL_MARK,
+        TextStyleType::TEMPO,
+        TextStyleType::FRAME,
+    };
+    const bool isStaffText = !muse::contains(NON_STAFF_TEXT_TYPES, command.type) && !isVerticalBoxTextStyle(command.type);
+    if (isStaffText && selectionIsOnSharedStave()) {
+        return muse::make_ret(muse::Ret::Code::NotAllowed);
     }
 
     interaction->addText(command.type);
