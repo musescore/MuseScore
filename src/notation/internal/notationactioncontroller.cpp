@@ -195,6 +195,9 @@ void NotationActionController::init()
     registerCommand(MOVE_RIGHT_QUICKLY_COMMAND, [this]() { move(MoveDirection::Right, true); });
     registerCommand(MOVE_LEFT_QUICKLY_COMMAND, [this]() { move(MoveDirection::Left, true); });
 
+    registerCommand(GOTO_STRING_ABOVE_COMMAND, [this]() { move(MoveDirection::Up, false); });
+    registerCommand(GOTO_STRING_BELOW_COMMAND, [this]() { move(MoveDirection::Down, false); });
+
     registerCommand(MOVE_UP_COMMAND, &Interaction::moveChordRestToStaff, MoveDirection::Up);
     registerCommand(MOVE_DOWN_COMMAND, &Interaction::moveChordRestToStaff, MoveDirection::Down);
     registerCommand(SWAP_LEFT_COMMAND, &Interaction::swapChordRest, MoveDirection::Left);
@@ -214,6 +217,11 @@ void NotationActionController::init()
                     mu::engraving::TransposeDirection::DOWN,
                     PlayMode::PlayNote);
 
+    registerCommand(MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND, &Interaction::moveMeasureToPrevSystem);
+    registerCommand(MOVE_MEASURE_TO_NEXT_SYSTEM_COMMAND, &Interaction::moveMeasureToNextSystem);
+    registerCommand(MOVE_SYSTEM_TO_PREV_PAGE_COMMAND, &Interaction::moveSystemToPrevPage);
+    registerCommand(MOVE_SYSTEM_TO_NEXT_PAGE_COMMAND, &Interaction::moveSystemToNextPage);
+
     // properties commands
     registerCommand<ToggleVisibleCommand>(&Controller::toggleVisible);
 
@@ -231,11 +239,6 @@ void NotationActionController::init()
 
     registerCommand<MakeIntoSystemCommand>(&Controller::makeIntoSystem);
     registerCommand<MakeIntoPageCommand>(&Controller::makeIntoPage);
-
-    registerCommand(MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND, &Interaction::moveMeasureToPrevSystem);
-    registerCommand(MOVE_MEASURE_TO_NEXT_SYSTEM_COMMAND, &Interaction::moveMeasureToNextSystem);
-    registerCommand(MOVE_SYSTEM_TO_PREV_PAGE_COMMAND, &Interaction::moveSystemToPrevPage);
-    registerCommand(MOVE_SYSTEM_TO_NEXT_PAGE_COMMAND, &Interaction::moveSystemToNextPage);
 
     registerCommand<SplitMeasureCommand>(&Controller::splitMeasure);
     registerCommand<JoinMeasuresCommand>(&Controller::joinMeasures);
@@ -292,9 +295,9 @@ void NotationActionController::init()
     registerCommand<ChangeEnharmonicSpellingCommand>(&Controller::changeEnharmonicSpelling);
 
     // screen commands
-    registerCommandWithParams(SCREEN_PUT_NOTE_COMMAND, &Controller::putNote);
-    registerCommandWithParams(SCREEN_REMOVE_NOTE_COMMAND, &Controller::removeNote);
-    registerCommandWithParams(SCREEN_EDIT_TEXT_COMMAND, &Controller::startEditSelectedText);
+    registerCommand<ScreenPutNoteCommand>(&Controller::putNote);
+    registerCommand<ScreenRemoveNoteCommand>(&Controller::removeNote);
+    registerCommand<ScreenEditTextCommand>(&Controller::startEditSelectedText);
     registerCommand<ScreenEditElementCommand>(&Controller::startEditSelectedElement);
 
     // others commands
@@ -314,27 +317,11 @@ void NotationActionController::init()
     registerCommand<ToggleAutomationCommand>(&Controller::toggleAutomation);
     registerCommand<SelectAutomationTypeCommand>(&Controller::selectAutomationType);
 
-    // TAB
-    registerCommand(SET_DURATION_WHOLE_TAB_COMMAND, [this]() { setDuration(DurationType::V_WHOLE); });
-    registerCommand(SET_DURATION_HALF_TAB_COMMAND, [this]() { setDuration(DurationType::V_HALF); });
-    registerCommand(SET_DURATION_QUARTER_TAB_COMMAND, [this]() { setDuration(DurationType::V_QUARTER); });
-    registerCommand(SET_DURATION_EIGHTH_TAB_COMMAND, [this]() { setDuration(DurationType::V_EIGHTH); });
-    registerCommand(SET_DURATION_16TH_TAB_COMMAND, [this]() { setDuration(DurationType::V_16TH); });
-    registerCommand(SET_DURATION_32ND_TAB_COMMAND, [this]() { setDuration(DurationType::V_32ND); });
-    registerCommand(SET_DURATION_64TH_TAB_COMMAND, [this]() { setDuration(DurationType::V_64TH); });
-    registerCommand(SET_DURATION_128TH_TAB_COMMAND, [this]() { setDuration(DurationType::V_128TH); });
-    registerCommand(SET_DURATION_256TH_TAB_COMMAND, [this]() { setDuration(DurationType::V_256TH); });
-    registerCommand(SET_DURATION_512TH_TAB_COMMAND, [this]() { setDuration(DurationType::V_512TH); });
-    registerCommand(SET_DURATION_1024TH_TAB_COMMAND, [this]() { setDuration(DurationType::V_1024TH); });
-
     registerCommand<EnterRestTabCommand>(&Controller::putRestToSelection);
 
     registerCommand<AddGuitarBendCommand>(&Controller::addGuitarBend);
 
-    registerCommand(ADD_HAMMER_ON_PULL_OFF_COMMAND, [this]() { addHammerOnPullOff(); });
-
-    registerCommand(GOTO_STRING_ABOVE_COMMAND, [this]() { move(MoveDirection::Up, false); });
-    registerCommand(GOTO_STRING_BELOW_COMMAND, [this]() { move(MoveDirection::Down, false); });
+    registerCommand<AddHammerOnPullOffCommand>(&Controller::addHammerOnPullOff);
 
     // view commands
     registerViewCommand(ZOOM_IN_COMMAND, &ViewController::zoomIn);
@@ -1304,7 +1291,7 @@ bool NotationActionController::selectionHasSlur() const
     return hasSlur;
 }
 
-muse::Ret NotationActionController::putNote(const muse::rcommand::Params& params)
+muse::Ret NotationActionController::putNote(const ScreenPutNoteCommand& command)
 {
     TRACEFUNC;
 
@@ -1313,16 +1300,9 @@ muse::Ret NotationActionController::putNote(const muse::rcommand::Params& params
         return muse::make_ret(Ret::Code::NotSupported);
     }
 
-    IF_ASSERT_FAILED(params.contains("pos_x") && params.contains("pos_y")) {
-        return muse::make_ret(Ret::Code::BadArgs);
-    }
-
-    float posX = params.at("pos_x").toFloat();
-    float posY = params.at("pos_y").toFloat();
-    bool replace = params.at("replace", Val(false)).toBool();
-    bool insert = params.at("insert", Val(false)).toBool();
-
-    PointF pos = PointF(posX, posY);
+    const bool replace = command.replace;
+    const bool insert = command.insert;
+    PointF pos = PointF(command.posX, command.posY);
 
     auto putNote = [this, noteInput, pos, replace, insert]() {
         if (noteInput->putNote(pos, replace, insert)) {
@@ -1345,7 +1325,7 @@ muse::Ret NotationActionController::putNote(const muse::rcommand::Params& params
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::removeNote(const muse::rcommand::Params& params)
+muse::Ret NotationActionController::removeNote(const ScreenRemoveNoteCommand& command)
 {
     TRACEFUNC;
 
@@ -1354,14 +1334,7 @@ muse::Ret NotationActionController::removeNote(const muse::rcommand::Params& par
         return muse::make_ret(Ret::Code::NotSupported);
     }
 
-    IF_ASSERT_FAILED(params.contains("pos_x") && params.contains("pos_y")) {
-        return muse::make_ret(Ret::Code::BadArgs);
-    }
-
-    float posX = params.at("pos_x").toFloat();
-    float posY = params.at("pos_y").toFloat();
-
-    PointF pos = PointF(posX, posY);
+    PointF pos = PointF(command.posX, command.posY);
 
     auto removeNote = [this, noteInput, pos]() {
         noteInput->removeNote(pos);
@@ -1988,14 +1961,15 @@ muse::Ret NotationActionController::addSlur()
     return muse::make_ok();
 }
 
-void NotationActionController::addHammerOnPullOff()
+muse::Ret NotationActionController::addHammerOnPullOff()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
-        return;
+        return muse::make_ret(Ret::Code::InternalError);
     }
 
     interaction->addHammerOnPullOffToSelection();
+    return muse::make_ok();
 }
 
 muse::Ret NotationActionController::addFret(const AddFretCommand& command)
@@ -2365,7 +2339,7 @@ muse::Ret NotationActionController::startEditSelectedElement(const ScreenEditEle
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::startEditSelectedText(const muse::rcommand::Params& params)
+muse::Ret NotationActionController::startEditSelectedText(const ScreenEditTextCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2380,9 +2354,7 @@ muse::Ret NotationActionController::startEditSelectedText(const muse::rcommand::
     mu::engraving::EngravingItem* element = selection->element();
 
     if (interaction->textEditingAllowed(element)) {
-        float posX = params.at("pos_x").toFloat();
-        float posY = params.at("pos_y").toFloat();
-        PointF cursorPos = PointF(posX, posY);
+        PointF cursorPos = PointF(command.posX, command.posY);
         interaction->startEditText(element, cursorPos);
     }
 
