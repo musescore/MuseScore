@@ -157,6 +157,7 @@
         {"command": "command://notation/set-duration/16th",  "sequences": ["3","Num+3"]},
         {"command": "command://notation/set-duration/32nd",  "sequences": ["2","Num+2"]},
         {"command": "command://notation/set-duration/64th",  "sequences": ["1","Num+1"]},
+        {"command": "command://notation/set-duration/128th",  "sequences": []},
         {"command": "command://notation/toggle-dots/1",  "sequences": [".","Num+.","Num+,"]},
         {"command": "command://notation/use-voice/1",  "sequences": ["Ctrl+Alt+1"]},
         {"command": "command://notation/use-voice/2",  "sequences": ["Ctrl+Alt+2"]},
@@ -207,14 +208,16 @@
             {"command": "command://notation/add-fret/7",  "sequences": ["7","H"]},
             {"command": "command://notation/add-fret/8",  "sequences": ["8","J"]},
             {"command": "command://notation/add-fret/9",  "sequences": ["9","K"]},
-            {"command": "command://notation/set-duration-whole-tab",  "sequences": ["&","Num+7"]},
-            {"command": "command://notation/set-duration-half-tab",  "sequences": ["^","Num+6"]},
-            {"command": "command://notation/set-duration-quarter-tab",  "sequences": ["%","Num+5"]},
-            {"command": "command://notation/set-duration-eighth-tab",  "sequences": ["$","Num+4"]},
-            {"command": "command://notation/set-duration-16th-tab",  "sequences": ["#","Num+3"]},
-            {"command": "command://notation/set-duration-32nd-tab",  "sequences": ["@","Num+2"]},
-            {"command": "command://notation/set-duration-64th-tab",  "sequences": ["!","Num+1"]},
-            {"command": "command://notation/set-duration-128th-tab",  "sequences": [")","Num+0"]}        
+            {"command": "command://notation/set-duration/longa",  "sequences": ["Num+9"]},
+            {"command": "command://notation/set-duration/breve",  "sequences": ["Num+8"]},
+            {"command": "command://notation/set-duration/whole",  "sequences": ["&","Num+7"]},
+            {"command": "command://notation/set-duration/half",  "sequences": ["^","Num+6"]},
+            {"command": "command://notation/set-duration/quarter",  "sequences": ["%","Num+5"]},
+            {"command": "command://notation/set-duration/eighth",  "sequences": ["$","Num+4"]},
+            {"command": "command://notation/set-duration/16th",  "sequences": ["#","Num+3"]},
+            {"command": "command://notation/set-duration/32nd",  "sequences": ["@","Num+2"]},
+            {"command": "command://notation/set-duration/64th",  "sequences": ["!","Num+1"]},
+            {"command": "command://notation/set-duration/128th",  "sequences": [")","Num+0"]}  
       ]
     },
     {

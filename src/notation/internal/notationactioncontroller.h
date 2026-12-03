@@ -205,8 +205,8 @@ private:
     // Tab
     muse::Ret addFret(const AddFretCommand& command);
 
-    muse::Ret putNote(const muse::rcommand::Params& params);
-    muse::Ret removeNote(const muse::rcommand::Params& params);
+    muse::Ret putNote(const ScreenPutNoteCommand& command);
+    muse::Ret removeNote(const ScreenRemoveNoteCommand& command);
 
     muse::Ret realtimeAdvance();
 
@@ -222,7 +222,7 @@ private:
     muse::Ret addTie();
     muse::Ret addLaissezVib();
     muse::Ret addSlur();
-    void addHammerOnPullOff();
+    muse::Ret addHammerOnPullOff();
 
     muse::Ret insertClef(const AddClefCommand& command);
     muse::Ret toggleSnapTo(const ToggleSnapToCommand& command);
@@ -235,7 +235,7 @@ private:
     muse::Ret addFretboardDiagram();
 
     muse::Ret startEditSelectedElement(const ScreenEditElementCommand& command);
-    muse::Ret startEditSelectedText(const muse::rcommand::Params& params);
+    muse::Ret startEditSelectedText(const ScreenEditTextCommand& command);
 
     muse::Ret changeStretch(const ChangeStretchCommand& command);
 

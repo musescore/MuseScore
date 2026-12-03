@@ -30,17 +30,6 @@ using namespace muse::rcommand;
 using namespace muse::ui;
 using namespace mu::notation;
 
-// avoid translation duplication
-
-// //: This is comment for translator
-
-//: Addition to the name of an action to indicate that this action only applies to tablature notation.
-//: '%1' is the name of the action.
-static const TranslatableString X_TAB = TranslatableString("action", "%1 (TAB)");
-
-static const TranslatableString fret_X_TAB = TranslatableString("action", "Fret %1 (TAB)");
-static const TranslatableString enter_TAB_fret_X = TranslatableString("action", "Enter TAB: fret %1");
-
 static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<CancelCommand>(),
     makeCommandInfo<UndoCommand>(),
@@ -650,84 +639,6 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<ToggleAutoplaceAllCommand>(),
     makeCommandInfo<AddFullMeasureRestCommand>(),
 
-    // TAB commands
-    CommandInfo {
-        SET_DURATION_WHOLE_TAB_COMMAND,
-        X_TAB.arg(TranslatableString("action", "Whole note")),
-        X_TAB.arg(TranslatableString("action", "Set duration: whole note")),
-        InputSchema(),
-        Decoration(IconCode::Code::NOTE_WHOLE)
-    },
-    CommandInfo {
-        SET_DURATION_HALF_TAB_COMMAND,
-        X_TAB.arg(TranslatableString("action", "Half note")),
-        X_TAB.arg(TranslatableString("action", "Set duration: half note")),
-        InputSchema(),
-        Decoration(IconCode::Code::NOTE_HALF)
-    },
-    CommandInfo {
-        SET_DURATION_QUARTER_TAB_COMMAND,
-        X_TAB.arg(TranslatableString("action", "Quarter note")),
-        X_TAB.arg(TranslatableString("action", "Set duration: quarter note")),
-        InputSchema(),
-        Decoration(IconCode::Code::NOTE_QUARTER)
-    },
-    CommandInfo {
-        SET_DURATION_EIGHTH_TAB_COMMAND,
-        X_TAB.arg(TranslatableString("action", "Eighth note")),
-        X_TAB.arg(TranslatableString("action", "Set duration: eighth note")),
-        InputSchema(),
-        Decoration(IconCode::Code::NOTE_8TH)
-    },
-    CommandInfo {
-        SET_DURATION_16TH_TAB_COMMAND,
-        X_TAB.arg(TranslatableString("action", "16th note")),
-        X_TAB.arg(TranslatableString("action", "Set duration: 16th note")),
-        InputSchema(),
-        Decoration(IconCode::Code::NOTE_16TH)
-    },
-    CommandInfo {
-        SET_DURATION_32ND_TAB_COMMAND,
-        X_TAB.arg(TranslatableString("action", "32nd note")),
-        X_TAB.arg(TranslatableString("action", "Set duration: 32nd note")),
-        InputSchema(),
-        Decoration(IconCode::Code::NOTE_32ND)
-    },
-    CommandInfo {
-        SET_DURATION_64TH_TAB_COMMAND,
-        X_TAB.arg(TranslatableString("action", "64th note")),
-        X_TAB.arg(TranslatableString("action", "Set duration: 64th note")),
-        InputSchema(),
-        Decoration(IconCode::Code::NOTE_64TH)
-    },
-    CommandInfo {
-        SET_DURATION_128TH_TAB_COMMAND,
-        X_TAB.arg(TranslatableString("action", "128th note")),
-        X_TAB.arg(TranslatableString("action", "Set duration: 128th note")),
-        InputSchema(),
-        Decoration(IconCode::Code::NOTE_128TH)
-    },
-    CommandInfo {
-        SET_DURATION_256TH_TAB_COMMAND,
-        X_TAB.arg(TranslatableString("action", "256th note")),
-        X_TAB.arg(TranslatableString("action", "Set duration: 256th note")),
-        InputSchema(),
-        Decoration(IconCode::Code::NOTE_256TH)
-    },
-    CommandInfo {
-        SET_DURATION_512TH_TAB_COMMAND,
-        X_TAB.arg(TranslatableString("action", "512th note")),
-        X_TAB.arg(TranslatableString("action", "Set duration: 512th note")),
-        InputSchema(),
-        Decoration(IconCode::Code::NOTE_512TH)
-    },
-    CommandInfo {
-        SET_DURATION_1024TH_TAB_COMMAND,
-        X_TAB.arg(TranslatableString("action", "1024th note")),
-        X_TAB.arg(TranslatableString("action", "Set duration: 1024th note")),
-        InputSchema(),
-        Decoration(IconCode::Code::NOTE_1024TH)
-    },
     makeCommandInfo<EnterRestTabCommand>(),
 
     makeCommandInfo<AddGuitarBendCommand>(),
@@ -739,13 +650,7 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<AddPreDiveCommand>(),
     makeCommandInfo<AddDipCommand>(),
     makeCommandInfo<AddScoopCommand>(),
-    CommandInfo {
-        ADD_HAMMER_ON_PULL_OFF_COMMAND,
-        TranslatableString("action", "Hammer-on/pull-off"),
-        TranslatableString("action", "Add hammer-on/pull-off"),
-        InputSchema(),
-        Decoration()
-    },
+    makeCommandInfo<AddHammerOnPullOffCommand>(),
 
     CommandInfo {
         GOTO_STRING_ABOVE_COMMAND,
@@ -767,38 +672,9 @@ static const std::vector<CommandInfo> s_commandInfos = {
 
     // screen commands
 
-    CommandInfo{
-        SCREEN_PUT_NOTE_COMMAND,
-        TranslatableString("action", "Put note"),
-        TranslatableString("action", "Put note"),
-        InputSchema({
-            { "pos_x", Arg(DataType::Float, u"X position") },
-            { "pos_y", Arg(DataType::Float, u"Y position") },
-            { "replace", Arg(DataType::Bool, u"Replace") },
-            { "insert", Arg(DataType::Bool, u"Insert") },
-        }),
-        Decoration()
-    },
-    CommandInfo{
-        SCREEN_REMOVE_NOTE_COMMAND,
-        TranslatableString("action", "Remove note"),
-        TranslatableString("action", "Remove note"),
-        InputSchema({
-            { "pos_x", Arg(DataType::Float, u"X position") },
-            { "pos_y", Arg(DataType::Float, u"Y position") },
-        }),
-        Decoration()
-    },
-    CommandInfo{
-        SCREEN_EDIT_TEXT_COMMAND,
-        TranslatableString("action", "Edit text"),
-        TranslatableString("action", "Edit text"),
-        InputSchema({
-            { "pos_x", Arg(DataType::Float, u"X cursor position") },
-            { "pos_y", Arg(DataType::Float, u"Y cursor position") },
-        }),
-        Decoration()
-    },
+    makeCommandInfo<ScreenPutNoteCommand>(),
+    makeCommandInfo<ScreenRemoveNoteCommand>(),
+    makeCommandInfo<ScreenEditTextCommand>(),
     makeCommandInfo<ScreenEditElementCommand>(),
     makeCommandInfo<EditElementCommand>(),
 

@@ -738,21 +738,18 @@ void NotationViewInputController::handleClickInNoteInputMode(const PointerEvent&
 
     if (event.button == engraving::RightButton) {
         m_ignoreNextMouseContextMenuEvent = true;
-        muse::rcommand::CommandQuery query(SCREEN_REMOVE_NOTE_COMMAND);
-        query.set("pos_x", muse::Val(logicPos.x()));
-        query.set("pos_y", muse::Val(logicPos.y()));
-        commandDispatcher()->dispatch(query);
+        commandDispatcher()->dispatch(ScreenRemoveNoteCommand { logicPos.x(), logicPos.y() });
     } else {
         const engraving::KeyboardModifiers keyState = event.modifiers;
         const bool replace = keyState & engraving::ShiftModifier;
         const bool insert = keyState & engraving::ControlModifier;
 
-        muse::rcommand::CommandQuery query(SCREEN_PUT_NOTE_COMMAND);
-        query.set("pos_x", muse::Val(logicPos.x()));
-        query.set("pos_y", muse::Val(logicPos.y()));
-        query.set("replace", replace);
-        query.set("insert", insert);
-        commandDispatcher()->dispatch(query);
+        commandDispatcher()->dispatch(ScreenPutNoteCommand {
+            logicPos.x(),
+            logicPos.y(),
+            replace,
+            insert
+        });
     }
 }
 
@@ -1467,7 +1464,7 @@ void NotationViewInputController::keyPressEvent(KeyEvent& event)
     auto key = event.key;
 
     if (startTextEditingAllowed() && (event.key == engraving::Key_Return || event.key == engraving::Key_Enter)) {
-        commandDispatcher()->dispatch(SCREEN_EDIT_TEXT_COMMAND);
+        commandDispatcher()->dispatch(ScreenEditTextCommand {});
         event.accept();
     } else if (event.key == engraving::Key_Escape && m_mouseDownInfo.dragAction == MouseDownInfo::PasteRangeOnRelease) {
         // Cancel "Alt+click to paste range"

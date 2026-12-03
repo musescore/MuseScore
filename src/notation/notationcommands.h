@@ -3462,17 +3462,63 @@ struct ChangeEnharmonicSpellingCurrentCommand {
 };
 
 // screen commands
-inline static const muse::rcommand::Command SCREEN_PUT_NOTE_COMMAND("command://notation/screen-put-note"); // with params
-inline static const muse::rcommand::Command SCREEN_REMOVE_NOTE_COMMAND("command://notation/screen-remove-note"); // with params
-inline static const muse::rcommand::Command SCREEN_EDIT_TEXT_COMMAND("command://notation/screen-edit-text"); // with params
+
+struct ScreenPutNoteCommand {
+    cprop_decl id = Command("command://notation/screen-put-note");
+    cprop_decl title = MnemonicString("action", "Put note");
+    cprop_decl description = TranslatableString("action", "Put note");
+    cprop_decl availabilities = Availability::Internal;
+
+    double posX = 0.0;
+    double posY = 0.0;
+    bool replace = false;
+    bool insert = false;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "pos_x", &ScreenPutNoteCommand::posX, "X position" },
+        Field{ "pos_y", &ScreenPutNoteCommand::posY, "Y position" },
+        Field{ "replace", &ScreenPutNoteCommand::replace, "Replace", Presence::Optional },
+        Field{ "insert", &ScreenPutNoteCommand::insert, "Insert", Presence::Optional },
+    };
+};
+
+struct ScreenRemoveNoteCommand {
+    cprop_decl id = Command("command://notation/screen-remove-note");
+    cprop_decl title = MnemonicString("action", "Remove note");
+    cprop_decl description = TranslatableString("action", "Remove note");
+    cprop_decl availabilities = Availability::Internal;
+
+    double posX = 0.0;
+    double posY = 0.0;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "pos_x", &ScreenRemoveNoteCommand::posX, "X position" },
+        Field{ "pos_y", &ScreenRemoveNoteCommand::posY, "Y position" },
+    };
+};
+
+struct ScreenEditTextCommand {
+    cprop_decl id = Command("command://notation/screen-edit-text");
+    cprop_decl title = MnemonicString("action", "Edit text");
+    cprop_decl description = TranslatableString("action", "Edit text");
+    cprop_decl availabilities = Availability::Internal;
+
+    double posX = 0.0;
+    double posY = 0.0;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "pos_x", &ScreenEditTextCommand::posX, "X cursor position", Presence::Optional },
+        Field{ "pos_y", &ScreenEditTextCommand::posY, "Y cursor position", Presence::Optional },
+    };
+};
 struct ScreenEditElementCommand {
     cprop_decl id = Command("command://notation/screen-edit-element");
     cprop_decl title = MnemonicString("action", "Edit element");
     cprop_decl description = TranslatableString("action", "Edit screen element");
     cprop_decl availabilities = Availability::Internal;
 
-    float posX = 0.f;
-    float posY = 0.f;
+    double posX = 0.0;
+    double posY = 0.0;
 
     cprop_decl input = FieldsScheme {
         Field{ "pos_x", &ScreenEditElementCommand::posX, "X cursor position" },
@@ -3645,19 +3691,6 @@ struct SelectAutomationTypeCommand {
     };
 };
 
-// TAB commands
-inline static const muse::rcommand::Command SET_DURATION_WHOLE_TAB_COMMAND("command://notation/set-duration-whole-tab");
-inline static const muse::rcommand::Command SET_DURATION_HALF_TAB_COMMAND("command://notation/set-duration-half-tab");
-inline static const muse::rcommand::Command SET_DURATION_QUARTER_TAB_COMMAND("command://notation/set-duration-quarter-tab");
-inline static const muse::rcommand::Command SET_DURATION_EIGHTH_TAB_COMMAND("command://notation/set-duration-eighth-tab");
-inline static const muse::rcommand::Command SET_DURATION_16TH_TAB_COMMAND("command://notation/set-duration-16th-tab");
-inline static const muse::rcommand::Command SET_DURATION_32ND_TAB_COMMAND("command://notation/set-duration-32nd-tab");
-inline static const muse::rcommand::Command SET_DURATION_64TH_TAB_COMMAND("command://notation/set-duration-64th-tab");
-inline static const muse::rcommand::Command SET_DURATION_128TH_TAB_COMMAND("command://notation/set-duration-128th-tab");
-inline static const muse::rcommand::Command SET_DURATION_256TH_TAB_COMMAND("command://notation/set-duration-256th-tab");
-inline static const muse::rcommand::Command SET_DURATION_512TH_TAB_COMMAND("command://notation/set-duration-512th-tab");
-inline static const muse::rcommand::Command SET_DURATION_1024TH_TAB_COMMAND("command://notation/set-duration-1024th-tab");
-
 struct AddGuitarBendCommand {
     cprop_decl id = Command("command://notation/add-guitar-bend");
     cprop_decl title = MnemonicString("action", "Add guitar bend");
@@ -3747,7 +3780,12 @@ struct AddScoopCommand {
     cprop_decl redirect = AddGuitarBendCommand(GuitarBendType::SCOOP);
 };
 
-inline static const muse::rcommand::Command ADD_HAMMER_ON_PULL_OFF_COMMAND("command://notation/add-hammer-on-pull-off");
+struct AddHammerOnPullOffCommand {
+    cprop_decl id = Command("command://notation/add-hammer-on-pull-off");
+    cprop_decl title = MnemonicString("action", "Hammer-on/pull-off");
+    cprop_decl description = TranslatableString("action", "Add hammer-on/pull-off");
+    cprop_decl availabilities = Availability::All;
+};
 
 inline static const muse::rcommand::Command GOTO_STRING_ABOVE_COMMAND("command://notation/goto-string-above");
 inline static const muse::rcommand::Command GOTO_STRING_BELOW_COMMAND("command://notation/goto-string-below");
