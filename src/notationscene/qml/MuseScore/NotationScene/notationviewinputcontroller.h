@@ -42,8 +42,8 @@
 #include "notation/inotationcontextconfiguration.h"
 #include "notation/view/viewtypes.h"
 #include "notation/view/inotationviewconfiguration.h"
-#include "notation/types/outgoingdrag.h"
-#include "notation/types/viewcursor.h"
+#include "notation/view/outgoingdrag.h"
+#include "notation/view/viewcursor.h"
 #include "notation/types/viewmode.h"
 
 #include "notation/inotationcommandscontroller.h"

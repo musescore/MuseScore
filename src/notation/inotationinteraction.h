@@ -33,7 +33,7 @@
 #include "types/editinputtypes.h"
 #include "types/instrumentstypes.h"
 #include "types/noteinputtypes.h"
-#include "types/outgoingdrag.h"
+#include "view/outgoingdrag.h"
 
 namespace mu::engraving {
 class EngravingItem;

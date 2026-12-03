@@ -55,25 +55,25 @@ target_sources(notation PRIVATE
     notationcommands.h
     notationcommandsenums.h
     notationtypes.h
-    viewtransform.cpp
-    viewtransform.h
     types/automationlane.h
     types/editinputtypes.h
     types/instrumentstypes.h
     types/mimedata.h
     types/loopboundaries.h
     types/noteinputtypes.h
-    types/outgoingdrag.h
     types/propertystyletypes.h
     types/scorecreateoptions.h
     types/staffparttypes.h
     types/stringtunings.h
     types/tempo.h
-    types/viewcursor.h
     types/viewmode.h
     types/zoomtype.h
 
     view/inotationviewconfiguration.h
+    view/outgoingdrag.h
+    view/viewcursor.h
+    view/viewtransform.cpp
+    view/viewtransform.h
     view/viewtypes.h
 
     internal/excerptnotation.cpp
