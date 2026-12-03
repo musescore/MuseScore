@@ -119,7 +119,7 @@ Item {
             width: gridView.cellWidth
             height: gridView.cellWidth
 
-            enabled: noteInputModel.isInputAllowed
+            enabled: noteInputModel.isInputAllowed && (!Boolean(item) || item.enabled)
 
             accentButton: (Boolean(item) && item.checked) || menuLoader.isMenuOpened
             transparent: !accentButton
