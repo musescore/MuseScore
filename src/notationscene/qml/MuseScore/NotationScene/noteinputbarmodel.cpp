@@ -239,6 +239,7 @@ MenuItem* NoteInputBarModel::makeCommandItem(const muse::rcommand::Command& comm
     const rcommand::CommandInfo info = commandsRegister()->commandInfo(command);
     MenuItem* item = new MenuItem(info, this);
     item->setSection(section);
+    item->setCommandState(commandsState()->commandState(command));
     return item;
 }
 
