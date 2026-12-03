@@ -264,7 +264,8 @@ RowLayout {
             StyledIconLabel {
                 Layout.preferredWidth: ui.theme.defaultButtonSize // same as the eye, so the titles line up
 
-                iconCode: IconCode.MINUS
+                // Below the bottom staff, otherwise above the next one
+                iconCode: Boolean(root.item?.isLastChild) ? IconCode.ARROW_TURN_UP : IconCode.ARROW_TURN_DOWN
             }
 
             StyledTextLabel {
