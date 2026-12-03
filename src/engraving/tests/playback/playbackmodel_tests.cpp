@@ -1096,7 +1096,7 @@ TEST_F(Engraving_PlaybackModelTests, SegnoVoltaCoda_TieEdits)
         return result;
     };
 
-    //! A step ties a note (lower case: raises its pitch a semitone instead), is '<' for undo and '>' for redo,
+    //! A step runs the tie command on a note, which ties or unties it (lower case: raises its pitch a semitone instead), is '<' for undo and '>' for redo,
     //! or is '!' and two notes to toggle the tie across a jump from the first to the second in the partial tie menu
     struct Case
     {
@@ -1114,6 +1114,13 @@ TEST_F(Engraving_PlaybackModelTests, SegnoVoltaCoda_TieEdits)
         { "Y -> Z after S -> Z", "SY<>", 8 },
         // R [S U] V R [S U] W X S Z
         { "Untick S -> Z when Y -> Z is tied", "SY!SZ<>", 9 },
+        // Untying R keeps X -> S, which R -> S stood in for: R S U V R S U W [X S] Z
+        { "X -> S, then R -> S, then untie R", "XRR<>", 10 },
+        // The ties around the repeat and across the D.S. form a cycle, which used to crash.
+        // Untying R keeps X -> S: R [S U V R] [S U W X S Z]
+        { "Tie all, then untie R", "RSUVWXYR<>", 3 },
+        // R [S U V R] [S U W X S Z]
+        { "Tie all but R -> S and W -> X, then tie W", "SUVXYW<>", 3 },
     };
 
     for (const Case& testCase : cases) {
@@ -1162,7 +1169,7 @@ TEST_F(Engraving_PlaybackModelTests, SegnoVoltaCoda_TieEdits)
                 ASSERT_TRUE(note);
 
                 score->select(note);
-                ASSERT_TRUE(EditTie::cmdToggleTie(score));
+                EditTie::cmdToggleTie(score); // calls startCmd/endCmd internally; null when it removes the tie
             } else {
                 Note* note = noteNamed(static_cast<char>(std::toupper(step)));
                 ASSERT_TRUE(note);

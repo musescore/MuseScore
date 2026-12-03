@@ -1218,10 +1218,12 @@ void PlaybackModel::applyTiedNotesTickBoundaries(const Note* note, TickBoundarie
 //! jump leads to its end note too
 static bool tieCrossesJump(const Tie* tie)
 {
+    const TieJumpPointList* jumpPoints = nullptr;
+
     return tie
            && (tie->isPartialTie()
                || tie->jumpPoint()
-               || ((const TieJumpPointList * jumpPoints = tie->tieJumpPoints()) && !jumpPoints->empty())
+               || ((jumpPoints = tie->tieJumpPoints()) && !jumpPoints->empty())
                );
 }
 

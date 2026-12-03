@@ -491,7 +491,9 @@ private:
     int concertPitchIdx() const;
     void updateRelLine(int absLine, bool undoable);
 
-    static std::vector<Note*> findTiedNotes(Note* startNote, bool followPartialTies = true);
+    //! Appends to \p notes the notes ahead of \p startNote in a chain of ties, skipping notes it already contains, so that
+    //! ties across jumps that lead back to an earlier note, eg. around a repeat, don't recurse forever
+    static void findTiedNotes(Note* startNote, std::vector<Note*>& notes, bool followPartialTies = true);
 
     void normalizeLeftDragDelta(Segment* seg, EditData& ed, NoteEditData* ned);
 

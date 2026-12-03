@@ -48,6 +48,12 @@ public:
     //! where that note is also tied from elsewhere (see TieJumpPoint::isShared). Call this before changing the pitch
     //! of \p notes, so that undo restores the pitch before restoring the ties.
     static void undoBreakSharedJumpPointTies(const std::vector<Note*>& notes);
+
+    //! Removes \p tie, eg. when it is deleted or untied with the tie command, along with the ties across jumps from its
+    //! start note. If it is a full tie that stands in for a tie across a jump to its end note (see
+    //! TieJumpPoint::isShared), eg. R -> S for X -> S across a D.S., that tie keeps going with an incoming partial tie.
+    //! If it is an incoming partial tie, the tie across the jump is removed with it.
+    static void undoRemoveTie(Tie* tie);
 };
 
 class ChangeTieJumpPointActive : public UndoableCommand

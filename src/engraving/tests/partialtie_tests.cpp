@@ -701,6 +701,22 @@ protected:
         ASSERT_TRUE(EditTie::cmdToggleTie(m_masterScore)); // calls startCmd/endCmd internally
     }
 
+    //! Runs the tie command on a note and returns its result, which is null when it removes the tie
+    Tie* runTieCommandOnVoltaCodaNote(char name)
+    {
+        m_masterScore->select(m_voltaCodaNotes.at(name));
+        return EditTie::cmdToggleTie(m_masterScore); // calls startCmd/endCmd internally
+    }
+
+    //! Finds the tied notes of every note, which must include the note itself
+    void expectVoltaCodaTiedNotesFound() const
+    {
+        for (const auto& [name, note] : m_voltaCodaNotes) {
+            const std::vector<Note*> tiedNotes = note->tiedNotes();
+            EXPECT_TRUE(std::ranges::find(tiedNotes, note) != tiedNotes.end()) << name;
+        }
+    }
+
     void raiseVoltaCodaNotePitch(char name)
     {
         m_masterScore->startCmd(TranslatableString::untranslatable("Partial tie tests"));
@@ -725,6 +741,41 @@ protected:
         }
 
         return nullptr;
+    }
+
+    //! Deletes the outgoing tie of a note, like selecting the tie and pressing Delete
+    void deleteVoltaCodaTie(char from)
+    {
+        Tie* tie = m_voltaCodaNotes.at(from)->tieFor();
+        ASSERT_TRUE(tie) << from;
+        ASSERT_FALSE(tie->segmentsEmpty()) << from;
+
+        m_masterScore->startCmd(TranslatableString::untranslatable("Partial tie tests"));
+        m_masterScore->deleteItem(tie->frontSegment());
+        m_masterScore->endCmd();
+    }
+
+    void undoVoltaCodaEdit()
+    {
+        m_masterScore->undoRedo(true, nullptr);
+    }
+
+    void redoVoltaCodaEdit()
+    {
+        m_masterScore->undoRedo(false, nullptr);
+    }
+
+    //! Expects the tie from one note across a jump to another, whose own incoming tie is a partial tie for it
+    void expectPartialJumpTie(char from, char to)
+    {
+        TieJumpPoint* jumpPoint = voltaCodaJumpPoint(from, to);
+        ASSERT_TRUE(jumpPoint) << from << " -> " << to;
+        EXPECT_TRUE(jumpPoint->active()) << from << " -> " << to;
+
+        Tie* tieBack = m_voltaCodaNotes.at(to)->tieBack();
+        ASSERT_TRUE(tieBack) << to;
+        EXPECT_TRUE(tieBack->isPartialTie()) << to;
+        EXPECT_EQ(tieBack->jumpPoint(), jumpPoint) << from << " -> " << to;
     }
 
     //! Expects the tie from one note across a jump to another, whose own incoming tie is a full tie from the note before it
@@ -940,6 +991,44 @@ TEST_F(Engraving_PartialTieTests, segnoVoltaCodaTieAcrossDSBeforeFullTie)
     EXPECT_TRUE(!jumpPoint || !jumpPoint->active());
 }
 
+//! X -> S across the D.S., then R -> S, then untie R -> S with the tie command: X -> S keeps going with a partial tie
+TEST_F(Engraving_PartialTieTests, segnoVoltaCodaUntieFullTieKeepsTieAcrossDS)
+{
+    ASSERT_NO_FATAL_FAILURE(openSegnoVoltaCodaScore());
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('X'));
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('R'));
+
+    EXPECT_FALSE(runTieCommandOnVoltaCodaNote('R'));
+    EXPECT_FALSE(voltaCodaNote('R')->tieFor());
+    ASSERT_NO_FATAL_FAILURE(expectPartialJumpTie('X', 'S'));
+
+    undoVoltaCodaEdit();
+    ASSERT_NO_FATAL_FAILURE(expectSharedJumpTie('X', 'S', 'R'));
+
+    redoVoltaCodaEdit();
+    EXPECT_FALSE(voltaCodaNote('R')->tieFor());
+    ASSERT_NO_FATAL_FAILURE(expectPartialJumpTie('X', 'S'));
+}
+
+//! The same, deleting R -> S instead
+TEST_F(Engraving_PartialTieTests, segnoVoltaCodaDeleteFullTieKeepsTieAcrossDS)
+{
+    ASSERT_NO_FATAL_FAILURE(openSegnoVoltaCodaScore());
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('X'));
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('R'));
+
+    ASSERT_NO_FATAL_FAILURE(deleteVoltaCodaTie('R'));
+    EXPECT_FALSE(voltaCodaNote('R')->tieFor());
+    ASSERT_NO_FATAL_FAILURE(expectPartialJumpTie('X', 'S'));
+
+    undoVoltaCodaEdit();
+    ASSERT_NO_FATAL_FAILURE(expectSharedJumpTie('X', 'S', 'R'));
+
+    redoVoltaCodaEdit();
+    EXPECT_FALSE(voltaCodaNote('R')->tieFor());
+    ASSERT_NO_FATAL_FAILURE(expectPartialJumpTie('X', 'S'));
+}
+
 //! Y -> Z when S -> Z is already tied across the To Coda keeps S -> Z
 TEST_F(Engraving_PartialTieTests, segnoVoltaCodaFullTieAfterTieAcrossToCoda)
 {
@@ -953,6 +1042,45 @@ TEST_F(Engraving_PartialTieTests, segnoVoltaCodaFullTieAfterTieAcrossToCoda)
     ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('Y'));
 
     expectSharedJumpTie('S', 'Z', 'Y');
+}
+
+//! Tie every note from R to Y with the tie command, then remove the tie from R again. Ties around the repeat and
+//! across the D.S. form a cycle (R -> S -> U -> V -> R), which used to make finding the tied notes recurse forever
+TEST_F(Engraving_PartialTieTests, segnoVoltaCodaUntieFirstNoteAfterTyingAll)
+{
+    ASSERT_NO_FATAL_FAILURE(openSegnoVoltaCodaScore());
+
+    for (char name : std::string("RSUVWXY")) {
+        ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote(name));
+    }
+
+    ASSERT_NO_FATAL_FAILURE(expectVoltaCodaTiedNotesFound());
+
+    EXPECT_FALSE(runTieCommandOnVoltaCodaNote('R'));
+    EXPECT_FALSE(voltaCodaNote('R')->tieFor());
+
+    // X -> S across the D.S., which R -> S stood in for, keeps going
+    ASSERT_NO_FATAL_FAILURE(expectPartialJumpTie('X', 'S'));
+
+    ASSERT_NO_FATAL_FAILURE(expectVoltaCodaTiedNotesFound());
+}
+
+//! Tie everything except R -> S and W -> X, then add W -> X with the tie command. This used to recurse forever too
+TEST_F(Engraving_PartialTieTests, segnoVoltaCodaTieWToXAfterTyingAllOthers)
+{
+    ASSERT_NO_FATAL_FAILURE(openSegnoVoltaCodaScore());
+
+    for (char name : std::string("SUVXY")) {
+        ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote(name));
+    }
+
+    ASSERT_NO_FATAL_FAILURE(expectVoltaCodaTiedNotesFound());
+
+    ASSERT_TRUE(runTieCommandOnVoltaCodaNote('W'));
+    ASSERT_TRUE(voltaCodaNote('X')->tieBack());
+    EXPECT_EQ(voltaCodaNote('X')->tieBack()->startNote(), voltaCodaNote('W'));
+
+    ASSERT_NO_FATAL_FAILURE(expectVoltaCodaTiedNotesFound());
 }
 
 //---------------------------------------------------------

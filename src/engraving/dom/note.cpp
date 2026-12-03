@@ -3885,12 +3885,11 @@ Note* Note::firstTiedNote(bool ignorePlayback) const
 //   tiedNotes
 //---------------------------------------------------------
 
-std::vector<Note*> Note::findTiedNotes(Note* startNote, bool followPartialTies)
+void Note::findTiedNotes(Note* startNote, std::vector<Note*>& notes, bool followPartialTies)
 {
-    // Returns all notes ahead of startNote in a chain of ties
+    // Collects all notes ahead of startNote in a chain of ties
     // Follows partial tie paths recursively
     Note* note = startNote;
-    std::vector<Note*> notes;
     notes.push_back(note);
 
     while (note->tieFor()) {
@@ -3910,8 +3909,7 @@ std::vector<Note*> Note::findTiedNotes(Note* startNote, bool followPartialTies)
                     continue;
                 }
 
-                std::vector<Note*> partialTieNotes = findTiedNotes(jumpPoint->note(), true);
-                notes.insert(notes.end(), partialTieNotes.begin(), partialTieNotes.end());
+                findTiedNotes(jumpPoint->note(), notes, true);
             }
         }
 
@@ -3922,8 +3920,6 @@ std::vector<Note*> Note::findTiedNotes(Note* startNote, bool followPartialTies)
         note = endNote;
         notes.push_back(note);
     }
-
-    return notes;
 }
 
 std::vector<Note*> Note::tiedNotes() const
@@ -3931,7 +3927,8 @@ std::vector<Note*> Note::tiedNotes() const
     // Backtrack to the first tied note in a chain, then return all notes in the chain ahead of it
     Note* note = firstTiedNote();
 
-    std::vector<Note*> notes = findTiedNotes(note);
+    std::vector<Note*> notes;
+    findTiedNotes(note, notes);
 
     return notes;
 }

@@ -111,6 +111,50 @@ std::vector<Note*> EditTie::cmdTieNoteList(const Selection& selection, bool note
     return selection.noteList();
 }
 
+void EditTie::undoRemoveTie(Tie* tie)
+{
+    Score* score = tie->score();
+
+    if (tie->tieJumpPoints()) {
+        tie->undoRemoveTiesFromJumpPoints();
+    }
+
+    TieJumpPoint* jumpPoint = tie->jumpPoint();
+    Note* endNote = tie->endNote();
+
+    if (tie->isPartialTie()) {
+        if (jumpPoint) {
+            tie->updateStartTieOnRemoval();
+        }
+
+        score->undoRemoveElement(tie);
+        return;
+    }
+
+    if ((!jumpPoint)
+        || (!jumpPoint->active())
+        || (!endNote)) {
+        score->undoRemoveElement(tie);
+        return;
+    }
+
+    // Removing or adding a tie clears its link to the jump point, also on undo and redo, so link the jump point's end
+    // tie again on both sides of the swap: this one links the full tie again on undo
+    TieJumpPointList* jumpPointList = jumpPoint->jumpPointList();
+    const String jumpPointId = jumpPoint->id();
+    score->undo(new ChangeTieJumpPointActive(jumpPointList, jumpPointId, true));
+
+    score->undoRemoveElement(tie);
+
+    PartialTie* partialTie = Factory::createPartialTie(endNote);
+    partialTie->setEndNote(endNote);
+    partialTie->setJumpPoint(jumpPointList->findJumpPoint(jumpPointId));
+    score->undoAddElement(partialTie);
+
+    // ... and this one links the partial tie on redo
+    score->undo(new ChangeTieJumpPointActive(jumpPointList, jumpPointId, true));
+}
+
 void EditTie::undoBreakSharedJumpPointTies(const std::vector<Note*>& notes)
 {
     std::vector<TieJumpPoint*> jumpPointsToBreak;
@@ -446,11 +490,8 @@ Tie* EditTie::cmdToggleTie(Score* score)
         Tie* oldTie = note->tieFor();
         Chord* chord = note->chord();
         if (oldTie) {
-            // Toggle existing tie off
-            if (oldTie->tieJumpPoints()) {
-                oldTie->undoRemoveTiesFromJumpPoints();
-            }
-            score->undoRemoveElement(oldTie);
+            // Toggle existing tie off, like deleting it does
+            undoRemoveTie(oldTie);
             continue;
         }
 
