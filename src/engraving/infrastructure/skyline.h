@@ -48,7 +48,7 @@ public:
         : m_isNorth(n) {}
 
     void add(const ShapeElement& r);
-    void add(const RectF& r, EngravingItem* item) { add(ShapeElement(r, item)); }
+    void add(const RectF& r, const EngravingItem* item) { add(ShapeElement(r, item)); }
     void add(const Shape& s);
 
     template<typename Predicate>
@@ -111,7 +111,7 @@ public:
     void clear();
     void add(const Shape& s);
     void add(const ShapeElement& r);
-    void add(const RectF& r, EngravingItem* item) { add(ShapeElement(r, item)); }
+    void add(const RectF& r, const EngravingItem* item) { add(ShapeElement(r, item)); }
 
     // TODO: avoid passing down minHorizontalClearance (in future it must be done
     // item-by-item similar to what we do for horizontal spacing)

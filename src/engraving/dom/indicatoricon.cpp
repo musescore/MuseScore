@@ -32,6 +32,8 @@ using namespace muse::draw;
 IndicatorIcon::IndicatorIcon(const ElementType& type, EngravingObject* parent, ElementFlags flags)
     : EngravingItem(type, parent, flags)
 {
+    // Ensure it goes behind notation and LayoutBreak
+    setZ(-100);
 }
 
 Font IndicatorIcon::font() const

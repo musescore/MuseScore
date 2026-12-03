@@ -1439,8 +1439,6 @@ void TLayout::layoutBracket(const Bracket* item, Bracket::LayoutData* ldata, con
         return;
     }
 
-    const_cast<Bracket*>(item)->setVisible(item->bi()->visible());
-
     ldata->braceSymbol = item->braceSymbol();
 
     switch (item->bracketType()) {
@@ -1554,14 +1552,11 @@ void TLayout::layoutGroupBracket(const Bracket* item, Bracket::LayoutData* ldata
     shape.add(RectF(x, y, width, h), item);
     ldata->setShape(shape);
 
-    if (!item->text()) {
-        Text* bracketText = new Text(const_cast<Bracket*>(item), TextStyleType::GROUP_BRACKET);
-        bracketText->setSelected(item->selected());
-        bracketText->setGenerated(true);
-        const_cast<Bracket*>(item)->setText(bracketText);
+    Text* text = item->text();
+    IF_ASSERT_FAILED(text) {
+        return;
     }
 
-    Text* text = item->text();
     text->setVisible(bracketItem->visible() && bracketItem->showText());
     text->setAlign(Align(text->align().horizontal, AlignV::VCENTER));
     text->setPosition(AlignH::HCENTER);
@@ -1778,6 +1773,7 @@ void TLayout::layoutClef(const Clef* item, Clef::LayoutData* ldata, const Layout
     Spatium lineDist = 1.0_sp;
     int stepOffset = 0;
     Spatium staffOffsetY = 0_sp;
+    ClefType clefType = item->clefType();
 
     Segment* clefSeg  = item->segment();
 
@@ -1809,13 +1805,14 @@ void TLayout::layoutClef(const Clef* item, Clef::LayoutData* ldata, const Layout
         }
 
         // check clef is compatible with staff type group:
-        if (ClefInfo::staffGroup(item->clefType()) != staffGroup) {
+        if (ClefInfo::staffGroup(clefType) != staffGroup) {
             if (tick > Fraction(0, 1) && (!item->generated() || hideClef)) {     // if clef is not generated, hide it
                 show = false;
             } else {                            // if generated, replace with initial clef type
                 // TODO : instead of initial staff clef (which is assumed to be compatible)
                 // use the last compatible clef previously found in staff
-                const_cast<Clef*>(item)->setClefType(item->staff()->clefType(Fraction(0, 1)));
+                const ClefTypeList initialClef = item->staff()->clefType(Fraction(0, 1));
+                clefType = item->concertPitch() ? initialClef.concertClef : initialClef.transposingClef;
             }
         }
 
@@ -1839,14 +1836,14 @@ void TLayout::layoutClef(const Clef* item, Clef::LayoutData* ldata, const Layout
 
     double _spatium = item->spatium();
     Spatium yoff     = 0.0_sp;
-    if (item->clefType() != ClefType::INVALID && item->clefType() != ClefType::MAX) {
-        ldata->symId = ClefInfo::symId(item->clefType());
-        yoff = lineDist * (5 - ClefInfo::line(item->clefType()));
+    if (clefType != ClefType::INVALID && clefType != ClefType::MAX) {
+        ldata->symId = ClefInfo::symId(clefType);
+        yoff = lineDist * (5 - ClefInfo::line(clefType));
     } else {
         ldata->symId = SymId::noSym;
     }
 
-    switch (item->clefType()) {
+    switch (clefType) {
     case ClefType::C_19C:                                    // 19th C clef is like a G clef
         yoff = lineDist * 1.5;
         break;
@@ -1962,9 +1959,6 @@ void TLayout::layoutJianpuDurationLine(JianpuDurationLine* item, const LayoutCon
     JianpuDurationLine::LayoutData* ldata = item->mutldata();
     ldata->setMag(mag);
     ldata->lineWidth = ctx.conf().styleAbsolute(Sid::jianpuDurationLineThickness) * mag;
-    if (item->staff()) {
-        const_cast<JianpuDurationLine*>(item)->setColor(item->staff()->staffType(item->tick())->color());
-    }
 
     double w2 = ldata->lineWidth * .5;
     ldata->setBbox(0, -w2, ldata->len, 2 * w2);
@@ -2357,9 +2351,6 @@ void TLayout::layoutFingering(const Fingering* item, Fingering::LayoutData* ldat
 
         double headWidth = note->bboxRightPos();
 
-        // temporarily exclude self from chord shape
-        const_cast<Fingering*>(item)->setAutoplace(false);
-
         if (item->layoutType() == ElementType::CHORD) {
             bool above = item->placeAbove();
             const Stem* stem = chord->stem();
@@ -2399,7 +2390,7 @@ void TLayout::layoutFingering(const Fingering* item, Fingering::LayoutData* ldat
                 } else {
                     RectF r = ldata->bbox().translated(measure->pos() + segment->pos() + chord->pos() + note->pos() + item->pos());
                     SkylineLine sk(false);
-                    sk.add(r, const_cast<Fingering*>(item));
+                    sk.add(r, item);
                     double d = sk.minDistance(ss->skyline().north());
                     double yd = 0.0;
                     if (d > 0.0 && item->isStyled(Pid::MIN_DISTANCE)) {
@@ -2429,7 +2420,7 @@ void TLayout::layoutFingering(const Fingering* item, Fingering::LayoutData* ldat
                 } else {
                     RectF r = ldata->bbox().translated(measure->pos() + segment->pos() + chord->pos() + note->pos() + item->pos());
                     SkylineLine sk(true);
-                    sk.add(r, const_cast<Fingering*>(item));
+                    sk.add(r, item);
                     double d = ss->skyline().south().minDistance(sk);
                     double yd = 0.0;
                     if (d > 0.0 && item->isStyled(Pid::MIN_DISTANCE)) {
@@ -2461,9 +2452,6 @@ void TLayout::layoutFingering(const Fingering* item, Fingering::LayoutData* ldat
             }
         }
         // for other fingering styles, do not autoplace
-
-        // restore autoplace
-        const_cast<Fingering*>(item)->setAutoplace(true);
     }
 }
 
@@ -2651,7 +2639,7 @@ void TLayout::layoutGlissando(Glissando* item, LayoutContext& ctx)
         item->setTick2(item->endElement()->tick());
     }
 
-    TLayout::layoutLine(const_cast<Glissando*>(item), ctx);
+    TLayout::layoutLine(item, ctx);
 
     if (item->spannerSegments().empty()) {
         LOGD("no segments");
@@ -3780,9 +3768,6 @@ void TLayout::layoutSystemIndicatorIcon(const SystemIndicatorIcon* item, Indicat
     x = std::min(x, xOffset - iconBox.right());
 
     ldata->setPos(PointF(x, -2.5 * spatium));
-
-    // Ensure it goes behind notation and LayoutBreak
-    const_cast<SystemIndicatorIcon*>(item)->setZ(-100);
 }
 
 void TLayout::layoutStaveSharingChange(const StaveSharingChange* item, IndicatorIcon::LayoutData* ldata)
@@ -3807,9 +3792,6 @@ static void _layoutLedgerLine(const LedgerLine* item, const LayoutContext& ctx, 
     double chordMag = item->chord()->mag();
     ldata->setMag(chordMag);
     ldata->lineWidth = ctx.conf().styleAbsolute(Sid::ledgerLineWidth) * chordMag;
-    if (item->staff()) {
-        const_cast<LedgerLine*>(item)->setColor(item->staff()->staffType(item->tick())->color());
-    }
     double w2 = ldata->lineWidth * .5;
 
     if (item->vertical()) {
@@ -4472,9 +4454,6 @@ void TLayout::layoutPageLockIndicator(const PageLockIndicator* item, PageLockInd
     }
 
     ldata->setShape(shape);
-
-    // Ensure it goes behind notation and LayoutBreak
-    const_cast<PageLockIndicator*>(item)->setZ(-100);
 }
 
 void TLayout::layoutPalmMute(PalmMute* item, LayoutContext& ctx)

@@ -1765,6 +1765,17 @@ Segment* MeasureLayout::addHeaderClef(Measure* m, bool isFirstClef, const Staff*
             showCourtesy = c->showCourtesy();
         }
     }
+
+    // The clef before this measure may not suit this measure's staff type,
+    // e.g. at the start of the score or after a staff type change
+    StaffGroup staffGroup = staffType->group();
+    if (staffGroup != StaffGroup::TAB) {
+        staffGroup = staff->originPart(m->tick())->instrument(m->tick())->useDrumset() ? StaffGroup::PERCUSSION : StaffGroup::STANDARD;
+    }
+    if (ClefInfo::staffGroup(cl.concertClef) != staffGroup) {
+        cl = staff->clefType(m->tick());
+    }
+
     Clef* clef = nullptr;
     if (cSegment) {
         clef = toClef(cSegment->element(track));

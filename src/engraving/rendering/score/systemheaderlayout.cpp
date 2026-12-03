@@ -30,10 +30,22 @@
 #include "dom/part.h"
 #include "dom/staff.h"
 #include "dom/system.h"
+#include "dom/text.h"
 #include "style/defaultstyle.h"
 
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
+
+static void createGroupBracketText(Bracket* bracket)
+{
+    if (bracket->bracketType() != BracketType::GROUP || bracket->text()) {
+        return;
+    }
+
+    Text* text = new Text(bracket, TextStyleType::GROUP_BRACKET);
+    text->setGenerated(true);
+    bracket->setText(text);
+}
 
 double SystemHeaderLayout::layoutBrackets(System* system, LayoutContext& ctx)
 {
@@ -132,6 +144,8 @@ Bracket* SystemHeaderLayout::createBracket(System* system, LayoutContext& ctx, B
             b->setTrack(track);
             b->setMeasure(measure);
         }
+        createGroupBracketText(b);
+        b->setVisible(bi->visible());
         system->add(b);
 
         if (bi->selected()) {
@@ -253,6 +267,7 @@ double SystemHeaderLayout::totalBracketOffset(LayoutContext& ctx)
                 Bracket* dummyBr = Factory::createBracket(ctx.mutDom().dummyParent(), /*isAccessibleEnabled=*/ false);
                 dummyBr->setBracketItem(bi);
                 dummyBr->setStaffSpan(firstStaff, lastStaff);
+                createGroupBracketText(dummyBr);
                 dummyBr->mutldata()->bracketHeight.set_value(3.5 * dummyBr->spatium() * 2); // default
                 TLayout::layoutBracket(dummyBr, dummyBr->mutldata(), ctx.conf());
                 for (staff_idx_t stfIdx = firstStaff; stfIdx <= lastStaff; ++stfIdx) {

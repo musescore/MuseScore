@@ -57,6 +57,8 @@ public:
     void setVertical(bool v) { m_vertical = v; }
     bool vertical() const { return m_vertical; }
 
+    Color color() const override;
+
     void spatiumChanged(double /*oldValue*/, double /*newValue*/) override;
 
     struct LayoutData : public EngravingItem::LayoutData {

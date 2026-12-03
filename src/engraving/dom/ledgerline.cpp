@@ -23,6 +23,8 @@
 #include "ledgerline.h"
 
 #include "chord.h"
+#include "staff.h"
+#include "stafftype.h"
 
 #include "log.h"
 
@@ -42,6 +44,13 @@ LedgerLine::LedgerLine(DummyParentOr<EngravingItem> s)
 
 LedgerLine::~LedgerLine()
 {
+}
+
+Color LedgerLine::color() const
+{
+    const Staff* st = staff();
+    const StaffType* stt = st ? st->staffType(tick()) : nullptr;
+    return stt ? stt->color() : EngravingItem::color();
 }
 
 //---------------------------------------------------------

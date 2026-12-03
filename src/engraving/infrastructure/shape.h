@@ -139,7 +139,7 @@ public:
     void removeInvisibles();
     void removeTypes(const std::set<ElementType>& types);
 
-    void addHorizontalSpacing(EngravingItem* item, double left, double right);
+    void addHorizontalSpacing(const EngravingItem* item, double left, double right);
 
     Shape& translate(const PointF&);
     void translateX(double);

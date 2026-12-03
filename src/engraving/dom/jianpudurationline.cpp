@@ -26,6 +26,7 @@
 #include "measure.h"
 #include "rest.h"
 #include "staff.h"
+#include "stafftype.h"
 #include "system.h"
 
 #include "log.h"
@@ -76,6 +77,13 @@ double JianpuDurationLine::mag() const
     }
     const Staff* st = staff();
     return st ? st->staffMag(this) : 1.0;
+}
+
+Color JianpuDurationLine::color() const
+{
+    const Staff* st = staff();
+    const StaffType* stt = st ? st->staffType(tick()) : nullptr;
+    return stt ? stt->color() : EngravingItem::color();
 }
 
 //---------------------------------------------------------
