@@ -339,6 +339,7 @@ target_include_directories(notationscene_qml PRIVATE
 
 target_link_libraries(notationscene_qml PRIVATE
     Qt::Widgets # for QApplication
+    muse::ui_qml # for AccessibleItem
     muse::uicomponents_qml
     muse::workspace_qml # for the status bar
 )

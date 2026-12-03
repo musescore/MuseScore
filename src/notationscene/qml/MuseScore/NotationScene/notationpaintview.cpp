@@ -62,8 +62,40 @@ void NotationPaintView::onNotationSetup()
         }
         emit showAutomationTooltipRequested(viewPos, val);
     });
+    m_notationAutomationController->showRectRequested().onReceive(this, [this](const muse::RectF& logicRect) {
+        adjustCanvasPosition(logicRect);
+    });
+    m_notationAutomationController->setAccessibleParent(m_accessibleParent);
+
+    connect(this, &QQuickItem::focusChanged, this, [this](bool focused) {
+        if (focused) {
+            m_notationAutomationController->announceSelectedPoint();
+        } else {
+            m_notationAutomationController->releaseAccessibleFocus(/*restoreScoreFocus*/ false);
+        }
+    });
 
     AbstractNotationPaintView::onNotationSetup();
+}
+
+muse::ui::AccessibleItem* NotationPaintView::accessibleParent() const
+{
+    return m_accessibleParent;
+}
+
+void NotationPaintView::setAccessibleParent(muse::ui::AccessibleItem* parent)
+{
+    if (m_accessibleParent == parent) {
+        return;
+    }
+
+    m_accessibleParent = parent;
+
+    if (m_notationAutomationController) {
+        m_notationAutomationController->setAccessibleParent(parent);
+    }
+
+    emit accessibleParentChanged();
 }
 
 void NotationPaintView::onLoadNotation(INotationPtr notation)

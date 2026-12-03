@@ -25,11 +25,14 @@
 #include <map>
 #include <optional>
 #include <vector>
+#include <QPointer>
 #include <QQuickItem>
 
-#include "global/async/channel.h"
 #include "project/iprojectsession.h"
 #include "async/asyncable.h"
+#include "global/async/channel.h"
+#include "draw/types/geometry.h"
+#include "ui/qml/Muse/Ui/qmlaccessible.h"
 #include "ui/iuiconfiguration.h"
 #include "ui/iuicontextconfiguration.h"
 #include "notation/notationtypes.h"
@@ -39,6 +42,7 @@
 #include "engraving/automation/automationdata.h"
 #include "engraving/automation/automationtypes.h"
 
+#include "automation/notationautomationnavigation.h"
 #include "automation/notationautomationtypes.h"
 
 namespace mu::engraving {
@@ -63,7 +67,12 @@ public:
     void init();
     void setViewMatrix(const muse::draw::Transform& viewMatrix);
 
+    void setAccessibleParent(muse::ui::AccessibleItem* parent);
+    void announceSelectedPoint();
+    void releaseAccessibleFocus(bool restoreScoreFocus);
+
     muse::async::Channel</*viewPos*/ const QPointF&, /*val*/ const QString&> editedPointDataChannel() const;
+    muse::async::Channel<muse::RectF> showRectRequested() const;
 
 private:
     struct TickStaffRange {
@@ -126,6 +135,14 @@ private:
 
     void updateEditedPoint(muse::uicomponents::PolylinePlot* polyline, qreal x, qreal y);
     void navigate(MoveDirection direction, bool toTopBottom);
+    std::vector<NotationAutomationNavigation::Target> selectedPoints() const;
+    void selectPoint(const NotationAutomationNavigation::Target& target);
+    void clearSelectedPoints(const muse::uicomponents::PolylinePlot* except = nullptr);
+    void showPoint(const NotationAutomationNavigation::Target& target);
+    void announcePoint(const NotationAutomationNavigation::Target& target, bool includeScope);
+    void announce(const QString& announcement);
+    void setScoreAccessibilityEnabled(bool enabled);
+    std::optional<muse::real_t> pointValue(const PolylineKey& key, const PointData& pointData) const;
 
     INotationAutomationPtr automation() const;
     mu::engraving::AutomationDataConstPtr automationData() const;
@@ -133,6 +150,8 @@ private:
     mu::engraving::Score* score() const;
 
     QQuickItem* m_linesParent = nullptr;
+    QPointer<muse::ui::AccessibleItem> m_accessibleParent;
+    QPointer<muse::ui::AccessibleItem> m_accessibleItem;
 
     PolylineMap m_polylinesDataMap;
     muse::draw::Transform m_viewMatrix;
@@ -144,5 +163,6 @@ private:
     muse::uicomponents::PolylinePlot* m_currentlyEditedPolyline = nullptr;
 
     muse::async::Channel</*viewPos*/ const QPointF&, /*val*/ const QString&> m_editedPointDataChannel;
+    muse::async::Channel<muse::RectF> m_showRectRequested;
 };
 }

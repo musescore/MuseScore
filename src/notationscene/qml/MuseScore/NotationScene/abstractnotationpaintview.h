@@ -215,6 +215,7 @@ protected:
 
     void moveCanvasToCenter();
     bool moveCanvasToPosition(const muse::PointF& logicPos);
+    bool adjustCanvasPosition(const muse::RectF& logicRect, bool adjustVertically = true);
 
     muse::RectF notationContentRect() const override;
 
@@ -272,7 +273,10 @@ private:
 
     bool ensureViewportInsideScrollableArea();
 
-    bool adjustCanvasPosition(const muse::RectF& logicRect, bool adjustVertically = true);
+    muse::RectF scrollableAreaRect() const;
+
+    qreal horizontalScrollableSize() const;
+    qreal verticalScrollableSize() const;
     bool adjustCanvasPositionSmoothPan(const muse::RectF& cursorRect);
 
     void onNoteInputStateChanged();

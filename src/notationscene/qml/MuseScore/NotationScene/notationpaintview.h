@@ -24,6 +24,8 @@
 
 #include <qqmlintegration.h>
 
+#include "ui/qml/Muse/Ui/qmlaccessible.h"
+
 #include "abstractnotationpaintview.h"
 #include "notationautomationcontroller.h"
 
@@ -31,11 +33,19 @@ namespace mu::notation {
 class NotationPaintView : public AbstractNotationPaintView
 {
     Q_OBJECT
+    Q_PROPERTY(muse::ui::AccessibleItem
+               * accessibleParent READ accessibleParent WRITE setAccessibleParent NOTIFY accessibleParentChanged)
     QML_ELEMENT
 
 public:
     explicit NotationPaintView(QQuickItem* parent = nullptr);
     ~NotationPaintView() override;
+
+    muse::ui::AccessibleItem* accessibleParent() const;
+    void setAccessibleParent(muse::ui::AccessibleItem* parent);
+
+signals:
+    void accessibleParentChanged();
 
 private:
     void onNotationSetup() override;
@@ -49,6 +59,8 @@ private:
                          bool overrideZoomType = true) override;
 
     bool m_isLocalMatrixUpdate = false;
+
+    QPointer<muse::ui::AccessibleItem> m_accessibleParent;
 
     QQuickItem* m_automationLinesContainer = nullptr;
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;
