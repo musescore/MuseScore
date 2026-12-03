@@ -864,15 +864,19 @@ void LyricsLayout::adjustLyricsLineYOffset(LyricsLineSegment* item, const Lyrics
 
     LyricsLineSegment::LayoutData* ldata = item->mutldata();
 
+    auto followLyrics = [ldata](const Lyrics* lyrics) {
+        ldata->setPosY(lyrics->defaultPos().y());
+        ldata->yLyrics = lyrics;
+        ldata->yLyricsOffset = lyrics->offset().y();
+    };
+
     // Partial melisma or dashes
     if (lyricsLine->isPartialLyricsLine()) {
         // A partial lyrics line's placement is independent of the lyrics around it, so only
         // take the Y from a lyric which is on the same side of the staff:
         Lyrics* nextLyrics = findNextLyrics(endChordRest, item->verse(), lyricsLine->placement());
         if (nextLyrics) {
-            PointF nextLyricsDefaultPos = nextLyrics->defaultPos();
-            ldata->setPosY(nextLyrics->offset().y() + nextLyricsDefaultPos.y());
-            ldata->yLyrics = nextLyrics;
+            followLyrics(nextLyrics);
         } else {
             PointF lyricsOffset = item->styleValue(Pid::OFFSET,
                                                    item->placeBelow() ? Sid::lyricsPosBelow : Sid::lyricsPosAbove).value<PointF>();
@@ -882,25 +886,16 @@ void LyricsLayout::adjustLyricsLineYOffset(LyricsLineSegment* item, const Lyrics
     }
 
     if (item->isSingleBeginType()) {
-        PointF startLyricsDefaultPos = startLyrics->defaultPos();
-        ldata->setPosY(startLyrics->offset().y() + startLyricsDefaultPos.y());
-        ldata->yLyrics = startLyrics;
+        followLyrics(startLyrics);
         return;
     }
 
     if (melisma || !endLyrics) {
         const Lyrics* nextLyrics = findNextLyrics(endChordRest, item->verse());
 
-        const Lyrics* refLyrics = nextLyrics ? nextLyrics : startLyrics;
-        PointF refLyricsDefaultPos = refLyrics->defaultPos();
-
-        ldata->setPosY(refLyrics->offset().y() + refLyricsDefaultPos.y());
-        ldata->yLyrics = refLyrics;
+        followLyrics(nextLyrics ? nextLyrics : startLyrics);
         return;
     }
 
-    PointF endLyricsDefaultPos = endLyrics->defaultPos();
-
-    ldata->setPosY(endLyrics->offset().y() + endLyricsDefaultPos.y());
-    ldata->yLyrics = endLyrics;
+    followLyrics(endLyrics);
 }

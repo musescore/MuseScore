@@ -191,6 +191,10 @@ public:
     virtual double lineSpacing() const { return lyrics()->lineSpacing(); }
     Color color() const override { return lyrics()->color(); }
 
+    // A lyrics line follows the lyric it takes its y from, so it also gets that lyric's offset on top of its own
+    const PointF pos() const override { return LineSegment::pos() + PointF(0.0, ldata()->yLyricsOffset); }
+    double y() const override { return LineSegment::y() + ldata()->yLyricsOffset; }
+
     PropertyValue getProperty(Pid propertyId) const override;
     bool setProperty(Pid propertyId, const PropertyValue&) override;
     PropertyValue propertyDefault(Pid propertyId) const override;
@@ -210,11 +214,13 @@ public:
         const Lyrics* startXLyrics = nullptr;
         const Lyrics* endXLyrics = nullptr;
         const Lyrics* yLyrics = nullptr;
+        double yLyricsOffset = 0.0;
         void clearReferenceLyrics()
         {
             startXLyrics = nullptr;
             endXLyrics = nullptr;
             yLyrics = nullptr;
+            yLyricsOffset = 0.0;
         }
 
     private:

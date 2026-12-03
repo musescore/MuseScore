@@ -139,7 +139,7 @@ void EditPosition::freezeItemsPositions(Transaction&, const std::vector<Engravin
 
         converged = true;
         for (const auto& [item, oldPos] : frozenItems) {
-            const PointF newOffset = oldPos - item->ldata()->pos();
+            const PointF newOffset = oldPos - (item->pos() - item->offset());
             const PointF& currentOffset = item->offset();
             // Compare with an absolute tolerance (see slur grips below)
             if ((newOffset - currentOffset).isNull()) {
