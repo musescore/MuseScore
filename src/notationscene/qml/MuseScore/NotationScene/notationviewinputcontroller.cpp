@@ -26,6 +26,10 @@
 
 #include <QtMath>
 
+#ifndef NO_QT_SUPPORT
+#include <QKeySequence>
+#endif
+
 #include "global/defer.h"
 #include "global/types/ret.h"
 
@@ -1004,8 +1008,13 @@ bool NotationViewInputController::tryPercussionShortcut(const KeyEvent& event)
         return false;
     }
 
+#ifndef NO_QT_SUPPORT
     const QKeyCombination noModifiers(Qt::Key(event.key));
     const int pitchToWrite = drumset->pitchForShortcut(QKeySequence(noModifiers).toString());
+#else
+    //! TODO The percussion shortcuts don't work without Qt yet
+    const int pitchToWrite = -1;
+#endif
     if (pitchToWrite < 0) {
         return false;
     }
