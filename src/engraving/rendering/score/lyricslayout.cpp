@@ -873,8 +873,12 @@ void LyricsLayout::adjustLyricsLineYOffset(LyricsLineSegment* item, const Lyrics
     // Partial melisma or dashes
     if (lyricsLine->isPartialLyricsLine()) {
         // A partial lyrics line's placement is independent of the lyrics around it, so only
-        // take the Y from a lyric which is on the same side of the staff:
-        Lyrics* nextLyrics = findNextLyrics(endChordRest, item->verse(), lyricsLine->placement());
+        // take the Y from a lyric which is on the same side of the staff. A partial dash ends on the
+        // chord of the syllable it leads into, so look there before searching the following chords:
+        Lyrics* nextLyrics = endChordRest ? endChordRest->lyrics(item->verse(), lyricsLine->placement()) : nullptr;
+        if (!nextLyrics) {
+            nextLyrics = findNextLyrics(endChordRest, item->verse(), lyricsLine->placement());
+        }
         if (nextLyrics) {
             followLyrics(nextLyrics);
         } else {
