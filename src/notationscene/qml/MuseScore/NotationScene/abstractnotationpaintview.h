@@ -83,7 +83,6 @@ class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, p
     muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<muse::ui::IMainWindow> mainWindow = { this };
     muse::ContextInject<muse::ui::IDragController> dragController = { this };
-    muse::ContextInject<playback::IPlaybackState> playbackState = { this };
 
 public:
     explicit AbstractNotationPaintView(QQuickItem* parent = nullptr);
@@ -268,17 +267,13 @@ private:
 
     void onNoteInputStateChanged();
 
-    void updateTextCursorBlinking();
-
-    void onPlayingChanged();
-    void updatePlaybackCursorInterpolated();
-    void movePlaybackCursor(muse::midi::tick_t tick);
+    void onPlayingChanged(bool isPlaying);
 
     void onPlaybackCursorRectChanged();
 
     void paintBackground(const muse::RectF& rect, muse::draw::Painter* painter);
 
-    void onCanvasMoved();
+    void scheduleSceneAdvance();
 
     friend class NotationScene;
     std::unique_ptr<NotationScene> m_scene;
@@ -301,20 +296,11 @@ private:
     QPointer<QDrag> m_outgoingDrag;
     bool m_isMainView = false;
 
-    bool m_autoScrollEnabled = true;
-    bool m_isAutomaticallyPanEnabled = false;
-    bool m_isSmoothPanningEnabled = false;
-    muse::Timer m_textCursorBlinkTimer { std::chrono::milliseconds(500) };
-    QTimer m_enableAutoScrollTimer;
+    QTimer m_advanceTimer;
 
     ElementPopupType m_currentElementPopupType = ElementPopupType::Undefined;
     bool m_isContextMenuOpen = false;
 
     QQuickItem* m_playbackCursorItem = nullptr;
-
-    muse::secs_t m_lastPlaybackPosition = 0.;
-    qint64 m_lastPlaybackPositionUpdateTimeNs = 0;
-    QTimer m_updatePlaybackCursorInterpolatedTimer;
-    QElapsedTimer m_elapsedTimer;
 };
 }

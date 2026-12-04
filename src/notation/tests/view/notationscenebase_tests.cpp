@@ -32,6 +32,7 @@
 #include "notation/view/notationscenebase.h"
 
 #include "notation/tests/mocks/masternotationmock.h"
+#include "notation/tests/mocks/notationconfigurationmock.h"
 #include "notation/tests/mocks/notationelementsmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
 #include "notation/tests/mocks/notationmock.h"
@@ -39,6 +40,7 @@
 #include "notation/tests/mocks/notationstylemock.h"
 #include "notation/tests/mocks/notationnoteinputmock.h"
 #include "notation/tests/mocks/notationviewconfigurationmock.h"
+#include "notation/tests/mocks/notationviewplaybackmock.h"
 #include "notation/tests/mocks/notationviewstatemock.h"
 
 #include "notation/view/controls/playbackcursor.h"
@@ -52,6 +54,7 @@ using namespace mu::notation;
 namespace {
 const String TEST_SCORE_PATH(u"data/test.mscx");
 const std::string TEST_MODULE("notation_utests");
+const modularity::IoCID TEST_CONTEXT_ID = 1;
 
 //! NOTE A control of the host that writes its name to the log when it is painted
 template<typename TInterface>
@@ -64,12 +67,13 @@ public:
     void setNotation(INotationPtr notation) override { this->notation = notation; }
     bool visible() const override { return isVisible; }
     void setVisible(bool visible) override { isVisible = visible; }
-    RectF geometry() const override { return RectF(); }
+    RectF geometry() const override { return rect; }
     void paint(muse::draw::Painter*, const SceneControlContext&) override { m_paintLog.push_back(m_name); }
     async::Notification changed() const override { return m_changed; }
 
     INotationPtr notation;
     bool isVisible = false;
+    RectF rect;
 
 private:
     std::string m_name;
@@ -89,7 +93,8 @@ class FakePlaybackCursor : public FakeControl<IPlaybackCursorControl>
 {
 public:
     using FakeControl::FakeControl;
-    void move(muse::midi::tick_t) override {}
+    void move(muse::midi::tick_t tick) override { lastTick = tick; }
+    std::optional<muse::midi::tick_t> lastTick;
 };
 
 class FakeContinuousPanel : public FakeControl<IContinuousPanelControl>
@@ -106,6 +111,10 @@ public:
     using NotationSceneBase::NotationSceneBase;
 
     void scheduleRedraw(const RectF& viewRect = RectF()) override { redraws.push_back(viewRect); }
+
+    TimePoint now;
+    int advanceSchedules = 0;
+    std::vector<bool> playingChanges;
     void hideElementPopup(ElementPopupType) override { ++popupHides; }
 
     std::vector<RectF> redraws;
@@ -113,7 +122,15 @@ public:
     int canvasMoves = 0;
 
 protected:
-    void onCanvasMoved() override { ++canvasMoves; }
+    void onCanvasMoved() override
+    {
+        ++canvasMoves;
+        NotationSceneBase::onCanvasMoved();
+    }
+
+    TimePoint currentTime() const override { return now; }
+    void scheduleAdvance() override { ++advanceSchedules; }
+    void onPlayingChanged(bool isPlaying) override { playingChanges.push_back(isPlaying); }
 };
 }
 
@@ -130,7 +147,17 @@ protected:
         m_viewConfiguration = std::make_shared<NiceMock<NotationViewConfigurationMock> >();
         modularity::globalIoc()->registerExport<INotationViewConfiguration>(TEST_MODULE, m_viewConfiguration);
 
-        m_scene = std::make_unique<TestScene>(modularity::globalCtx());
+        m_configuration = std::make_shared<NiceMock<NotationConfigurationMock> >();
+        ON_CALL(*m_configuration, isAutomaticallyPanEnabled()).WillByDefault(Return(true));
+        modularity::globalIoc()->registerExport<INotationConfiguration>(TEST_MODULE, m_configuration);
+
+        m_iocCtx = std::make_shared<modularity::Context>(TEST_CONTEXT_ID);
+        m_viewPlayback = std::make_shared<NiceMock<NotationViewPlaybackMock> >();
+        ON_CALL(*m_viewPlayback, isPlayingChanged()).WillByDefault(Return(m_isPlayingChanged));
+        ON_CALL(*m_viewPlayback, playbackPositionChanged()).WillByDefault(Return(m_playbackPositionChanged));
+        modularity::ioc(m_iocCtx)->registerExport<INotationViewPlayback>(TEST_MODULE, m_viewPlayback);
+
+        m_scene = std::make_unique<TestScene>(m_iocCtx);
         m_scene->setViewSize(SizeF(800, 600));
     }
 
@@ -138,6 +165,8 @@ protected:
     {
         m_scene.reset();
         modularity::globalIoc()->unregister<INotationViewConfiguration>(TEST_MODULE);
+        modularity::globalIoc()->unregister<INotationConfiguration>(TEST_MODULE);
+        modularity::removeIoC(m_iocCtx);
         m_notation.reset();
         m_score.reset();
     }
@@ -162,6 +191,7 @@ protected:
         ON_CALL(*interaction, showItemRequested()).WillByDefault(Return(m_showItemRequested));
         ON_CALL(*interaction, noteInput()).WillByDefault(Return(m_noteInput));
         ON_CALL(*interaction, shadowNoteChanged()).WillByDefault(Return(m_shadowNoteChanged));
+        ON_CALL(*interaction, textCursorBlinkingChanged()).WillByDefault(Return(m_textCursorBlinkingChanged));
         m_interactions.push_back(interaction);
 
         auto viewState = std::make_shared<NiceMock<NotationViewStateMock> >();
@@ -176,6 +206,9 @@ protected:
         auto playback = std::make_shared<NiceMock<NotationPlaybackMock> >();
         ON_CALL(*playback, loopBoundaries()).WillByDefault(ReturnRef(m_loop));
         ON_CALL(*playback, loopBoundariesChanged()).WillByDefault(Return(m_loopChanged));
+        ON_CALL(*playback, secToTick(_)).WillByDefault([](secs_t secs) {
+            return static_cast<muse::midi::tick_t>(std::lround(secs.raw() * 1000));
+        });
         m_playbacks.push_back(playback);
 
         auto masterNotation = std::make_shared<NiceMock<MasterNotationMock> >();
@@ -228,6 +261,12 @@ protected:
 
     std::shared_ptr<NotationNoteInputMock> m_noteInput = std::make_shared<NiceMock<NotationNoteInputMock> >();
     std::shared_ptr<NotationViewConfigurationMock> m_viewConfiguration;
+    std::shared_ptr<NotationConfigurationMock> m_configuration;
+    async::Notification m_textCursorBlinkingChanged;
+    modularity::ContextPtr m_iocCtx;
+    std::shared_ptr<NotationViewPlaybackMock> m_viewPlayback;
+    async::Channel<bool> m_isPlayingChanged;
+    async::Channel<secs_t> m_playbackPositionChanged;
     std::unique_ptr<TestScene> m_scene;
 
     //! NOTE The controls of the host in all the slots
@@ -603,4 +642,116 @@ TEST_F(Notation_NotationSceneBaseTests, ShadowNoteChanged_RedrawsTheOldAndTheNew
     ASSERT_EQ(m_scene->redraws.size(), 2u);
     EXPECT_EQ(m_scene->redraws.at(0), m_scene->fromLogical(RectF(10, 10, 5, 5)));
     EXPECT_EQ(m_scene->redraws.at(1), m_scene->fromLogical(RectF(50, 10, 5, 5)));
+}
+
+// Time
+
+using namespace std::chrono_literals;
+
+TEST_F(Notation_NotationSceneBaseTests, Playing_Advance_MovesTheCursorToTheEstimatedPosition)
+{
+    //! [GIVEN] The playback at 1 second started at the time T
+    givenTheControlsOfTheHost();
+    m_scene->now = NotationSceneBase::TimePoint(10s);
+    ON_CALL(*m_viewPlayback, isPlaying()).WillByDefault(Return(true));
+    ON_CALL(*m_viewPlayback, playbackPosition()).WillByDefault(Return(secs_t(1.0)));
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] The cursor is visible at 1 second (1000 ticks in the test), the host knows the playback is started
+    EXPECT_TRUE(m_playbackCursor->isVisible);
+    EXPECT_EQ(m_playbackCursor->lastTick, 1000u);
+    EXPECT_EQ(m_scene->playingChanges.back(), true);
+
+    //! [WHEN] The time goes on by 0.5 second
+    m_scene->advance(NotationSceneBase::TimePoint(10s + 500ms));
+
+    //! [THEN] The cursor is at 1.5 second
+    EXPECT_EQ(m_playbackCursor->lastTick, 1500u);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, Playing_TheSceneNeedsTheNextAdvanceForTheCursor)
+{
+    //! [GIVEN] Nothing is played, no text is edited
+    m_scene->now = NotationSceneBase::TimePoint(10s);
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] The scene doesn't need the time
+    EXPECT_FALSE(m_scene->nextAdvanceTime().has_value());
+
+    //! [WHEN] The playback is started
+    ON_CALL(*m_viewPlayback, isPlaying()).WillByDefault(Return(true));
+    m_isPlayingChanged.send(true);
+
+    //! [THEN] The scene needs the time to move the cursor soon, and asks the host
+    ASSERT_TRUE(m_scene->nextAdvanceTime().has_value());
+    EXPECT_GT(*m_scene->nextAdvanceTime(), m_scene->now);
+    EXPECT_LE(*m_scene->nextAdvanceTime(), m_scene->now + 50ms);
+    EXPECT_GT(m_scene->advanceSchedules, 0);
+
+    //! [WHEN] The playback is stopped
+    ON_CALL(*m_viewPlayback, isPlaying()).WillByDefault(Return(false));
+    m_isPlayingChanged.send(false);
+
+    //! [THEN] The scene doesn't need the time anymore
+    EXPECT_FALSE(m_scene->nextAdvanceTime().has_value());
+}
+
+TEST_F(Notation_NotationSceneBaseTests, Playing_TheUserMovedTheCanvas_TheCanvasFollowsTheCursorOnlyAfter2Seconds)
+{
+    //! [GIVEN] The playback, the cursor is far to the right of the view
+    givenTheControlsOfTheHost();
+    m_scene->setScrollAreaLimited(false);
+    m_scene->now = NotationSceneBase::TimePoint(10s);
+    ON_CALL(*m_viewPlayback, isPlaying()).WillByDefault(Return(true));
+    m_scene->setNotation(m_notation);
+    m_playbackCursor->rect = RectF(5000, 10, 2, 50);
+
+    //! [WHEN] The user moved the canvas
+    ASSERT_TRUE(m_scene->moveCanvas(-1, 0));
+    const RectF viewportAfterTheUser = m_scene->viewport();
+
+    //! [THEN] For 2 seconds the canvas doesn't follow the cursor
+    m_scene->advance(NotationSceneBase::TimePoint(11s));
+    EXPECT_EQ(m_scene->viewport(), viewportAfterTheUser);
+
+    //! [THEN] Then it does
+    m_scene->advance(NotationSceneBase::TimePoint(12s + 100ms));
+    EXPECT_TRUE(m_scene->viewport().contains(m_playbackCursor->rect));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, TextCursorBlinking_MainView_BlinksEveryHalfPeriod)
+{
+    //! [GIVEN] The main view, the text cursor blinks with the period of 1 second
+    m_scene->setIsMainView(true);
+    m_scene->now = NotationSceneBase::TimePoint(10s);
+    ON_CALL(*m_viewConfiguration, cursorFlashTimeMs()).WillByDefault(Return(1000));
+    ON_CALL(*m_interactions.front(), isTextCursorBlinking()).WillByDefault(Return(true));
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] The scene needs the time after the half of the period
+    ASSERT_TRUE(m_scene->nextAdvanceTime().has_value());
+    EXPECT_EQ(*m_scene->nextAdvanceTime(), NotationSceneBase::TimePoint(10s + 500ms));
+
+    //! [THEN] The cursor blinks at the half of the period, not before
+    EXPECT_CALL(*m_interactions.front(), blinkTextCursor()).Times(1);
+    m_scene->advance(NotationSceneBase::TimePoint(10s + 400ms));
+    m_scene->advance(NotationSceneBase::TimePoint(10s + 500ms));
+
+    //! [THEN] The next blink is after the next half of the period
+    EXPECT_EQ(*m_scene->nextAdvanceTime(), NotationSceneBase::TimePoint(11s));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, TextCursorBlinking_NotTheMainView_DoesNotBlink)
+{
+    //! [GIVEN] Not the main view (e.g. the navigator), the text cursor blinks
+    ON_CALL(*m_viewConfiguration, cursorFlashTimeMs()).WillByDefault(Return(1000));
+    ON_CALL(*m_interactions.front(), isTextCursorBlinking()).WillByDefault(Return(true));
+
+    //! [THEN] The view doesn't blink it
+    EXPECT_CALL(*m_interactions.front(), blinkTextCursor()).Times(0);
+
+    //! [WHEN] The time goes on
+    m_scene->setNotation(m_notation);
+    m_scene->advance(NotationSceneBase::TimePoint(100s));
+    EXPECT_FALSE(m_scene->nextAdvanceTime().has_value());
 }

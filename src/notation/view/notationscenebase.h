@@ -25,6 +25,7 @@
 #include "async/notification.h"
 #include "modularity/ioc.h"
 
+#include <chrono>
 #include <optional>
 
 #include "draw/types/pixmap.h"
@@ -38,6 +39,7 @@
 #include "controls/notationscenecontrolslot.h"
 #include "inotationview.h"
 #include "inotationviewconfiguration.h"
+#include "inotationviewplayback.h"
 #include "viewtransform.h"
 
 namespace mu::notation {
@@ -50,8 +52,12 @@ class NotationSceneBase : public INotationView, public muse::Contextable, public
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::ContextInject<INotationContextConfiguration> notationContextConfiguration = { this };
+    muse::ContextInject<INotationViewPlayback> viewPlayback = { this };
 
 public:
+    using Clock = std::chrono::steady_clock;
+    using TimePoint = Clock::time_point;
+
     explicit NotationSceneBase(const muse::modularity::ContextPtr& iocCtx);
     ~NotationSceneBase() override;
 
@@ -111,6 +117,22 @@ public:
     bool isViewSizeEmpty() const;
 
     void setScrollAreaLimited(bool limited);
+
+    //! NOTE The main view drives the blinking of the text cursor (not e.g. the navigator)
+    bool isMainView() const;
+    void setIsMainView(bool isMainView);
+
+    //! NOTE The continuous view follows the playback smoothly, keeping the cursor in the middle
+    void setSmoothPanning(bool smooth);
+
+    bool isPlaying() const;
+
+    //! NOTE The time goes on: the cursor of the playback moves, the canvas follows it, the text cursor blinks.
+    //! The host calls it from its loop (e.g. every frame), or at nextAdvanceTime() (see scheduleAdvance)
+    void advance(TimePoint now);
+
+    //! NOTE When the scene needs advance() next time, nothing if it doesn't need it
+    std::optional<TimePoint> nextAdvanceTime() const;
 
     //! NOTE The readonly or published view paints the notation as printed, the published one doesn't show the note input
     bool readonly() const;
@@ -193,6 +215,18 @@ protected:
     //! NOTE The state of the note input is changed. By default it updates the loop markers, the shadow note and redraws
     virtual void onNoteInputStateChanged();
 
+    //! NOTE The current time, for the moments when the scene starts to wait (e.g. the canvas is moved by the user)
+    virtual TimePoint currentTime() const;
+
+    //! NOTE nextAdvanceTime() is changed. The host that doesn't call advance() every frame calls it at that time
+    virtual void scheduleAdvance();
+
+    //! NOTE The playback is started or stopped
+    virtual void onPlayingChanged(bool isPlaying);
+
+    //! NOTE The geometry of the cursor of the playback is changed. By default it redraws the view
+    virtual void onPlaybackCursorChanged();
+
     //! NOTE The slots in the order of the painting
     std::vector<INotationSceneControl*> controlsInPaintOrder();
 
@@ -204,6 +238,13 @@ private:
 
     void updateShadowNoteVisibility();
     void onShadowNoteChanged(bool visible);
+
+    void subscribeToPlayback();
+    void updatePlayingState();
+    void updatePlaybackCursorInterpolated(TimePoint now);
+    void movePlaybackCursor(muse::midi::tick_t tick, TimePoint now);
+
+    void updateTextCursorBlinking();
 
     const engraving::Page* pageByPoint(const muse::PointF& point) const;
     muse::PointF alignToCurrentPageBorder(const muse::RectF& showRect, const muse::PointF& pos) const;
@@ -217,6 +258,21 @@ private:
     bool m_publishMode = false;
 
     muse::PointF m_lastPointerPosition;
+
+    bool m_isMainView = false;
+    bool m_isSmoothPanningEnabled = false;
+
+    bool m_isPlaybackSubscribed = false;
+    bool m_isPlaying = false;
+    muse::secs_t m_lastPlaybackPosition = 0.0;
+    TimePoint m_lastPlaybackPositionTime;
+    TimePoint m_nextPlaybackCursorUpdate;
+
+    //! NOTE The canvas doesn't follow the playback for a while after the user moved it
+    TimePoint m_autoScrollSuppressedUntil;
+
+    std::optional<TimePoint> m_nextTextCursorBlink;
+    std::chrono::milliseconds m_textCursorBlinkHalfPeriod { 0 };
 
     //! NOTE The areas of the view to redraw when the shadow note is moved
     muse::RectF m_shadowNoteRect;

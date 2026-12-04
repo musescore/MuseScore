@@ -52,7 +52,9 @@ public:
 
 protected:
     void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
-    void onCanvasMoved() override;
+    void scheduleAdvance() override;
+    void onPlayingChanged(bool isPlaying) override;
+    void onPlaybackCursorChanged() override;
     muse::PointF pointerPosition() const override;
     void onNoteInputStateChanged() override;
     muse::draw::Pixmap foregroundWallpaper() const override;

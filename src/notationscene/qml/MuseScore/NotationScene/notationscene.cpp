@@ -104,9 +104,20 @@ void NotationScene::onMatrixChanged(const Transform& oldMatrix, const Transform&
     m_view->onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
 }
 
-void NotationScene::onCanvasMoved()
+void NotationScene::scheduleAdvance()
 {
-    m_view->onCanvasMoved();
+    m_view->scheduleSceneAdvance();
+}
+
+void NotationScene::onPlayingChanged(bool isPlaying)
+{
+    m_view->onPlayingChanged(isPlaying);
+}
+
+void NotationScene::onPlaybackCursorChanged()
+{
+    // The cursor is a separate item, it is moved without the redraw of the view
+    m_view->onPlaybackCursorRectChanged();
 }
 
 PointF NotationScene::pointerPosition() const
