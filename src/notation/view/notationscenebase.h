@@ -149,6 +149,9 @@ public:
     //! NOTE The loop markers follow the loop of the playback of the notation
     void updateLoopMarkers();
 
+    //! NOTE The last position of the pointer over the view (e.g. the shadow note is shown there after the layout)
+    void setLastPointerPosition(const muse::PointF& viewPos);
+
     // The slots of the controls: nullptr puts the base control back (D7)
     void setNoteInputCursorControl(INotationSceneControlPtr control);
     void setNoteInputRulerControl(INotationSceneControlPtr control);
@@ -184,6 +187,12 @@ protected:
     //! NOTE The wallpaper of the pages, if the host has one
     virtual muse::draw::Pixmap foregroundWallpaper() const;
 
+    //! NOTE The position of the pointer in the view, the last one set by default
+    virtual muse::PointF pointerPosition() const;
+
+    //! NOTE The state of the note input is changed. By default it updates the loop markers, the shadow note and redraws
+    virtual void onNoteInputStateChanged();
+
     //! NOTE The slots in the order of the painting
     std::vector<INotationSceneControl*> controlsInPaintOrder();
 
@@ -192,6 +201,9 @@ private:
     void unsubscribeFromNotation();
 
     void onShowItemRequested(const INotationInteraction::ShowItemRequest& request);
+
+    void updateShadowNoteVisibility();
+    void onShadowNoteChanged(bool visible);
 
     const engraving::Page* pageByPoint(const muse::PointF& point) const;
     muse::PointF alignToCurrentPageBorder(const muse::RectF& showRect, const muse::PointF& pos) const;
@@ -203,6 +215,12 @@ private:
     bool m_isLocalMatrixUpdate = false;
     bool m_readonly = false;
     bool m_publishMode = false;
+
+    muse::PointF m_lastPointerPosition;
+
+    //! NOTE The areas of the view to redraw when the shadow note is moved
+    muse::RectF m_shadowNoteRect;
+    muse::RectF m_previewMeasureRect;
 
     NotationSceneControlSlot<INotationSceneControl> m_noteInputCursor;
     NotationSceneControlSlot<INotationSceneControl> m_noteInputRuler;

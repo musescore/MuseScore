@@ -21,6 +21,8 @@
  */
 #include "notationscene.h"
 
+#include <QCursor>
+
 #include "abstractnotationpaintview.h"
 #include "qtplaybackcursor.h"
 
@@ -107,10 +109,15 @@ void NotationScene::onCanvasMoved()
     m_view->onCanvasMoved();
 }
 
-void NotationScene::onNotationChanged(const RectF& logicRect)
+PointF NotationScene::pointerPosition() const
 {
-    m_view->onNotationChanged();
-    NotationSceneBase::onNotationChanged(logicRect);
+    return PointF::fromQPointF(m_view->mapFromGlobal(QCursor::pos()));
+}
+
+void NotationScene::onNoteInputStateChanged()
+{
+    m_view->onNoteInputStateChanged();
+    NotationSceneBase::onNoteInputStateChanged();
 }
 
 Pixmap NotationScene::foregroundWallpaper() const

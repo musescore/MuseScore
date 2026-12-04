@@ -53,7 +53,8 @@ public:
 protected:
     void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
     void onCanvasMoved() override;
-    void onNotationChanged(const muse::RectF& logicRect) override;
+    muse::PointF pointerPosition() const override;
+    void onNoteInputStateChanged() override;
     muse::draw::Pixmap foregroundWallpaper() const override;
 
 private:

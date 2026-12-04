@@ -276,12 +276,9 @@ private:
 
     void onPlaybackCursorRectChanged();
 
-    void updateShadowNoteVisibility();
-
     void paintBackground(const muse::RectF& rect, muse::draw::Painter* painter);
 
     void onCanvasMoved();
-    void onNotationChanged();
 
     friend class NotationScene;
     std::unique_ptr<NotationScene> m_scene;
@@ -312,9 +309,6 @@ private:
 
     ElementPopupType m_currentElementPopupType = ElementPopupType::Undefined;
     bool m_isContextMenuOpen = false;
-
-    muse::RectF m_shadowNoteRect;
-    muse::RectF m_previewMeasureRect;
 
     QQuickItem* m_playbackCursorItem = nullptr;
 

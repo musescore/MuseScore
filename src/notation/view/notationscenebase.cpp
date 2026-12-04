@@ -24,6 +24,7 @@
 #include "global/realfn.h"
 
 #include "engraving/dom/page.h"
+#include "engraving/dom/shadownote.h"
 #include "engraving/dom/system.h"
 
 #include "engraving/dom/masterscore.h"
@@ -145,6 +146,16 @@ void NotationSceneBase::subscribeToNotation()
         ensureViewportInsideScrollableArea();
     });
 
+    m_notation->interaction()->noteInput()->stateChanged().onNotify(this, [this]() {
+        onNoteInputStateChanged();
+    });
+
+    m_notation->interaction()->shadowNoteChanged().onReceive(this, [this](bool visible) {
+        onShadowNoteChanged(visible);
+    });
+
+    onNoteInputStateChanged();
+
     updateLoopMarkers();
     // FIXME: only un-/re-subscribe when master notation changes
     m_notation->masterNotation()->playback()->loopBoundariesChanged().onNotify(this, [this]() {
@@ -163,12 +174,15 @@ void NotationSceneBase::unsubscribeFromNotation()
     m_notation->interaction()->selectionChanged().disconnect(this);
     m_notation->interaction()->showItemRequested().disconnect(this);
     m_notation->viewModeChanged().disconnect(this);
+    m_notation->interaction()->noteInput()->stateChanged().disconnect(this);
+    m_notation->interaction()->shadowNoteChanged().disconnect(this);
     m_notation->masterNotation()->playback()->loopBoundariesChanged().disconnect(this);
 }
 
 void NotationSceneBase::onNotationChanged(const RectF& logicRect)
 {
     updateLoopMarkers();
+    updateShadowNoteVisibility();
     scheduleRedraw(logicRect.isValid() ? fromLogical(logicRect) : RectF());
 }
 
@@ -193,6 +207,81 @@ void NotationSceneBase::updateLoopMarkers()
         m_loopInMarker->updatePosition(loop.loopInTick);
         m_loopOutMarker->updatePosition(loop.loopOutTick);
     }
+}
+
+void NotationSceneBase::setLastPointerPosition(const PointF& viewPos)
+{
+    m_lastPointerPosition = viewPos;
+}
+
+PointF NotationSceneBase::pointerPosition() const
+{
+    return m_lastPointerPosition;
+}
+
+void NotationSceneBase::onNoteInputStateChanged()
+{
+    TRACEFUNC;
+
+    updateLoopMarkers();
+    updateShadowNoteVisibility();
+    scheduleRedraw();
+}
+
+void NotationSceneBase::updateShadowNoteVisibility()
+{
+    INotationInteractionPtr interaction = m_notation ? m_notation->interaction() : nullptr;
+    const ShadowNote* shadowNote = interaction ? interaction->shadowNote() : nullptr;
+    if (!shadowNote || !shadowNote->visible()) {
+        m_shadowNoteRect = RectF();
+        m_previewMeasureRect = RectF();
+        return;
+    }
+
+    if (interaction->noteInput()->isNoteInputMode()) {
+        //! NOTE: The following may actually hide the shadow note
+        //! if the position is no longer valid...
+        interaction->showShadowNoteForPosition(toLogical(pointerPosition()));
+    } else {
+        interaction->hideShadowNote();
+        m_shadowNoteRect = RectF();
+        m_previewMeasureRect = RectF();
+    }
+}
+
+void NotationSceneBase::onShadowNoteChanged(bool visible)
+{
+    if (m_shadowNoteRect.isValid()) {
+        scheduleRedraw(m_shadowNoteRect);
+    }
+
+    if (m_previewMeasureRect.isValid()) {
+        scheduleRedraw(m_previewMeasureRect);
+    }
+
+    if (!visible) {
+        m_shadowNoteRect = RectF();
+        m_previewMeasureRect = RectF();
+        return;
+    }
+
+    INotationInteractionPtr interaction = m_notation->interaction();
+
+    RectF shadowNoteRect = fromLogical(interaction->shadowNoteRect());
+
+    if (shadowNoteRect.isValid()) {
+        scheduleRedraw(shadowNoteRect);
+    }
+
+    m_shadowNoteRect = shadowNoteRect;
+
+    RectF previewMeasureRect = fromLogical(interaction->previewMeasureRect());
+
+    if (previewMeasureRect.isValid()) {
+        scheduleRedraw(previewMeasureRect);
+    }
+
+    m_previewMeasureRect = previewMeasureRect;
 }
 
 Pixmap NotationSceneBase::foregroundWallpaper() const
@@ -709,6 +798,9 @@ void NotationSceneBase::setMatrix(const Transform& matrix)
 
 void NotationSceneBase::resetMatrix()
 {
+    m_shadowNoteRect = RectF();
+    m_previewMeasureRect = RectF();
+
     Transform oldMatrix = m_transform.matrix();
     m_transform.reset();
     onMatrixChanged(oldMatrix, m_transform.matrix(), false);
@@ -763,8 +855,20 @@ muse::async::Notification NotationSceneBase::matrixChanged() const
     return m_matrixChanged;
 }
 
-void NotationSceneBase::onMatrixChanged(const Transform&, const Transform& newMatrix, bool overrideZoomType)
+void NotationSceneBase::onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType)
 {
+    Transform oldMatrixInverted = oldMatrix.inverted();
+
+    if (m_shadowNoteRect.isValid()) {
+        RectF logicRect = oldMatrixInverted.map(m_shadowNoteRect);
+        m_shadowNoteRect = newMatrix.map(logicRect);
+    }
+
+    if (m_previewMeasureRect.isValid()) {
+        RectF logicRect = oldMatrixInverted.map(m_previewMeasureRect);
+        m_previewMeasureRect = newMatrix.map(logicRect);
+    }
+
     if (m_syncMatrixWithViewState && !m_isLocalMatrixUpdate && m_notation) {
         m_notation->viewState()->setMatrix(newMatrix, this);
 
