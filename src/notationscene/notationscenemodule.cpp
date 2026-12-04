@@ -29,6 +29,7 @@
 #include "internal/notationsceneactioncontroller.h"
 #include "internal/qt/qtclipboard.h"
 #include "internal/notationviewconfiguration.h"
+#include "internal/notationviewplayback.h"
 
 #include "widgets/breaksdialog.h"
 #include "widgets/editstaff.h"
@@ -104,6 +105,8 @@ void NotationSceneContext::registerExports()
 {
     m_midiInputOutputController = std::make_shared<MidiInputOutputController>(iocContext());
     m_actionController = std::make_shared<NotationSceneActionController>(iocContext());
+
+    ioc()->registerExport<INotationViewPlayback>(mname, new NotationViewPlayback(iocContext()));
 }
 
 void NotationSceneContext::onInit(const IApplication::RunMode& mode)
