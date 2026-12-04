@@ -60,8 +60,8 @@ void NotationPaintView::onUnloadNotation(INotationPtr notation)
 void NotationPaintView::initZoomAndPosition()
 {
     if (notation() && !notation()->viewState()->isMatrixInited()) {
-        inputController()->initZoom();
-        inputController()->initCanvasPos();
+        viewController()->initZoom();
+        viewController()->initCanvasPos();
     }
 }
 

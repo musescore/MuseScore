@@ -210,6 +210,7 @@ signals:
 protected:
     void setNotation(INotationPtr notation);
 
+    NotationViewController* viewController() const;
     NotationViewInputController* inputController() const;
 
     void setMatrix(const muse::draw::Transform& matrix);
@@ -302,6 +303,7 @@ private:
     ViewTransform m_transform;
 
     bool m_loadCalled = false;
+    std::unique_ptr<NotationViewController> m_viewController;
     std::unique_ptr<NotationViewInputController> m_inputController;
     QQuickItem* m_automationLinesContainer = nullptr;
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;
