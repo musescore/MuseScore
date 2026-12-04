@@ -20,8 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef MU_ENGRAVING_SCORERW_H
-#define MU_ENGRAVING_SCORERW_H
+#pragma once
 
 #include <functional>
 
@@ -39,7 +38,7 @@ public:
     ScoreRW() = default;
 
     static void setRootPath(const muse::io::path_t& path);
-    static muse::io::path_t rootPath();
+    static const muse::io::path_t& rootPath();
 
     using ImportFunc = std::function<Err (MasterScore* score, const muse::io::path_t& path)>;
     using ExportFunc = std::function<Err (Score* score, const muse::io::path_t& path)>;
@@ -56,5 +55,3 @@ private:
     static muse::io::path_t m_rootPath;
 };
 }
-
-#endif // MU_ENGRAVING_SCORERW_H

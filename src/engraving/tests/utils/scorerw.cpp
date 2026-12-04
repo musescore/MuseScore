@@ -25,18 +25,16 @@
 #include "global/io/buffer.h"
 #include "global/io/file.h"
 
-#include "engraving/compat/scoreaccess.h"
 #include "engraving/compat/mscxcompat.h"
-#include "engraving/infrastructure/localfileinfoprovider.h"
-#include "engraving/rw/read400/tread.h"
-#include "engraving/rw/write/twrite.h"
-#include "engraving/rw/rwregister.h"
+#include "engraving/compat/scoreaccess.h"
 #include "engraving/dom/factory.h"
+#include "engraving/infrastructure/localfileinfoprovider.h"
 #include "engraving/rw/rwregister.h"
+#include "engraving/rw/xmlreader.h"
+#include "engraving/rw/xmlwriter.h"
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::io;
 using namespace mu::engraving;
 
@@ -50,7 +48,7 @@ void ScoreRW::setRootPath(const path_t& path)
     m_rootPath = path;
 }
 
-path_t ScoreRW::rootPath()
+const path_t& ScoreRW::rootPath()
 {
     return m_rootPath;
 }

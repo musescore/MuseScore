@@ -22,12 +22,14 @@
 
 #pragma once
 
-#include "global/modularity/ioc.h"
 #include "global/io/ifilesystem.h"
-
-#include "engraving/dom/score.h"
+#include "global/io/path.h"
+#include "global/modularity/ioc.h"
+#include "global/types/bytearray.h"
 
 namespace mu::engraving {
+class Score;
+
 class ScoreComp
 {
     static inline muse::GlobalInject<muse::io::IFileSystem> fileSystem;

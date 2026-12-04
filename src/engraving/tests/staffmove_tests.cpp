@@ -22,7 +22,6 @@
 
 #include <gtest/gtest.h>
 
-#include "engraving/compat/scoreaccess.h"
 #include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/linkedobjects.h"
