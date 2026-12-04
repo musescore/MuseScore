@@ -372,7 +372,7 @@ Staff* Score::appendStaff(Part* destinationPart)
 
     Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
     mu::engraving::Staff* staff = mu::engraving::EditPart::appendStaff(tx, score(), destinationPart->part());
-    return staff ? wrap<Staff>(staff, Ownership::SCORE) : nullptr;
+    return staff ? wrap<Staff>(staff) : nullptr;
 }
 
 Staff* Score::appendLinkedStaff(Staff* sourceStaff, Part* destinationPart)
@@ -388,7 +388,7 @@ Staff* Score::appendLinkedStaff(Staff* sourceStaff, Part* destinationPart)
 
     Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
     mu::engraving::Staff* staff = mu::engraving::EditPart::appendLinkedStaff(tx, score(), sourceStaff->staff(), destinationPart->part());
-    return staff ? wrap<Staff>(staff, Ownership::SCORE) : nullptr;
+    return staff ? wrap<Staff>(staff) : nullptr;
 }
 
 bool Score::setVoiceVisible(Staff* staff, int voiceIndex, bool visible)
@@ -471,7 +471,7 @@ void Score::setScoreOrder(const QString& orderId)
 
 Segment* Score::firstSegment(int segmentType)
 {
-    return wrap<Segment>(score()->firstSegment(engraving::SegmentType(segmentType)), Ownership::SCORE);
+    return wrap<Segment>(score()->firstSegment(engraving::SegmentType(segmentType)));
 }
 
 Measure* Score::tick2measure(Fraction* f)
@@ -491,7 +491,7 @@ Segment* Score::findSegmentAtTick(int segmentTypes, Fraction* f)
     }
     mu::engraving::Measure* measure = score()->tick2measure(tick);
     mu::engraving::Segment* segment = measure->findSegment(engraving::SegmentType(segmentTypes), tick);
-    return segment ? wrap<Segment>(segment, Ownership::SCORE) : nullptr;
+    return segment ? wrap<Segment>(segment) : nullptr;
 }
 
 //---------------------------------------------------------
@@ -500,7 +500,7 @@ Segment* Score::findSegmentAtTick(int segmentTypes, Fraction* f)
 
 Segment* Score::lastSegment()
 {
-    return wrap<Segment>(score()->lastSegment(), Ownership::SCORE);
+    return wrap<Segment>(score()->lastSegment());
 }
 
 //---------------------------------------------------------
@@ -509,7 +509,7 @@ Segment* Score::lastSegment()
 
 Measure* Score::firstMeasure()
 {
-    return wrap<Measure>(score()->firstMeasure(), Ownership::SCORE);
+    return wrap<Measure>(score()->firstMeasure());
 }
 
 //---------------------------------------------------------
@@ -518,7 +518,7 @@ Measure* Score::firstMeasure()
 
 Measure* Score::firstMeasureMM()
 {
-    return wrap<Measure>(score()->firstMeasureMM(), Ownership::SCORE);
+    return wrap<Measure>(score()->firstMeasureMM());
 }
 
 //---------------------------------------------------------
@@ -527,7 +527,7 @@ Measure* Score::firstMeasureMM()
 
 Measure* Score::lastMeasure()
 {
-    return wrap<Measure>(score()->lastMeasure(), Ownership::SCORE);
+    return wrap<Measure>(score()->lastMeasure());
 }
 
 //---------------------------------------------------------
@@ -536,7 +536,7 @@ Measure* Score::lastMeasure()
 
 Measure* Score::lastMeasureMM()
 {
-    return wrap<Measure>(score()->lastMeasureMM(), Ownership::SCORE);
+    return wrap<Measure>(score()->lastMeasureMM());
 }
 
 QString Score::name() const

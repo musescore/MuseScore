@@ -38,8 +38,6 @@ class Score;
 //   This is based on the wrapper in scoreelement.h, which
 //   we cannot use here, because mu::engraving::Excerpt is not derived
 //   from mu::engraving::ScoreElement.
-//   Since a plugin should never need to create an Excerpt
-//   instance by itself, we don't care for Ownership here.
 //---------------------------------------------------------
 
 class Excerpt : public QObject

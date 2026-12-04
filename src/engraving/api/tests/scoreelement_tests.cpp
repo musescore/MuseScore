@@ -44,11 +44,10 @@ TEST(Engraving_ApiScoreElementTests, wrapperOfUnaddedObjectOutlivesScore)
 
     Segment* segment = score->firstSegment(SegmentType::ChordRest);
     ASSERT_TRUE(segment && segment->element(0));
-    apiv1::EngravingItem* original = apiv1::wrap(toEngravingItem(segment->element(0)), apiv1::Ownership::SCORE);
+    apiv1::EngravingItem* original = apiv1::wrap(toEngravingItem(segment->element(0)), true);
     apiv1::EngravingItem* clone = original->clone();
     ASSERT_TRUE(clone);
-    apiv1::EngravingItem* newElement = apiv1::wrap(Factory::createItem(ElementType::STAFF_TEXT, score->dummy()),
-                                                   apiv1::Ownership::PLUGIN);
+    apiv1::EngravingItem* newElement = apiv1::wrap(Factory::createItem(ElementType::STAFF_TEXT, score->dummy()), false);
 
     delete score;
 

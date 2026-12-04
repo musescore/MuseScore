@@ -175,7 +175,7 @@ void ScoreElement::set(mu::engraving::Pid pid, const QVariant& val)
         // Pid::TIMESIG_ACTUAL is only set when we change the time signature,
         // aside from that it's read-only. What the user intends to do here is
         // change the actual length of the measure, so we do that instead.
-        if (pid == Pid::TIMESIG_ACTUAL && e->isMeasure() && m_ownership == Ownership::SCORE) {
+        if (pid == Pid::TIMESIG_ACTUAL && e->isMeasure() && m_addedToScore) {
             mu::engraving::Measure* m = toMeasure(e);
             if (m->ticks() != f->fraction()) {
                 mu::engraving::ScoreRange range;
@@ -216,7 +216,7 @@ void ScoreElement::set(mu::engraving::Pid pid, const QVariant& val)
     const PropertyFlags f = e->propertyFlags(pid);
     const PropertyFlags newFlags = (f == PropertyFlags::NOSTYLE) ? f : PropertyFlags::UNSTYLED;
 
-    if (m_ownership == Ownership::SCORE) {
+    if (m_addedToScore) {
         e->undoChangeProperty(pid, newValue, newFlags);
     } else { // not added to a score so no need (and dangerous) to deal with undo stack
         e->setProperty(pid, newValue);
@@ -230,7 +230,7 @@ void ScoreElement::reset(mu::engraving::Pid pid)
         return;
     }
 
-    if (m_ownership == Ownership::SCORE) {
+    if (m_addedToScore) {
         e->undoResetProperty(pid);
     } else {
         e->resetProperty(pid);
@@ -244,25 +244,25 @@ void ScoreElement::reset(mu::engraving::Pid pid)
 ///   type at runtime based on the actual element type.
 //---------------------------------------------------------
 
-ScoreElement* mu::engraving::apiv1::wrap(mu::engraving::EngravingObject* se, Ownership own)
+ScoreElement* mu::engraving::apiv1::wrap(mu::engraving::EngravingObject* se, bool addedToScore)
 {
     if (!se) {
         return nullptr;
     }
     if (se->isEngravingItem()) {
-        return wrap(toEngravingItem(se), own);
+        return wrap(toEngravingItem(se), addedToScore);
     }
 
     using mu::engraving::ElementType;
     switch (se->type()) {
     case ElementType::SCORE:
-        return wrap<mu::engraving::apiv1::Score>(toScore(se), own);
+        return wrap<mu::engraving::apiv1::Score>(toScore(se), addedToScore);
     case ElementType::PART:
-        return wrap<mu::engraving::apiv1::Part>(toPart(se), own);
+        return wrap<mu::engraving::apiv1::Part>(toPart(se), addedToScore);
     case ElementType::STAFF:
-        return wrap<mu::engraving::apiv1::Staff>(toStaff(se), own);
+        return wrap<mu::engraving::apiv1::Staff>(toStaff(se), addedToScore);
     default:
         break;
     }
-    return wrap<ScoreElement>(se, own);
+    return wrap<ScoreElement>(se, addedToScore);
 }
