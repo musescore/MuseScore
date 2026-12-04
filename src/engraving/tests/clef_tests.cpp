@@ -36,7 +36,7 @@
 
 using namespace mu::engraving;
 
-static const String CLEF_DATA_DIR(u"clef_data/");
+static const muse::io::path_t CLEF_DATA_DIR("clef_data/");
 
 class Engraving_ClefTests : public ::testing::Test
 {
@@ -47,10 +47,10 @@ class Engraving_ClefTests : public ::testing::Test
 //---------------------------------------------------------
 TEST_F(Engraving_ClefTests, clef1)
 {
-    MasterScore* score = ScoreRW::readScore(CLEF_DATA_DIR + u"clef-1.mscx");
+    MasterScore* score = ScoreRW::readScore(CLEF_DATA_DIR + "clef-1.mscx");
     ASSERT_TRUE(score);
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"clef-1.mscx", CLEF_DATA_DIR + u"clef-1-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "clef-1.mscx", CLEF_DATA_DIR + "clef-1-ref.mscx"));
     delete score;
 }
 
@@ -59,7 +59,7 @@ TEST_F(Engraving_ClefTests, clef1)
 //---------------------------------------------------------
 TEST_F(Engraving_ClefTests, clef2)
 {
-    MasterScore* score = ScoreRW::readScore(CLEF_DATA_DIR + u"clef-2.mscx");
+    MasterScore* score = ScoreRW::readScore(CLEF_DATA_DIR + "clef-2.mscx");
     ASSERT_TRUE(score);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Clef tests"), [&](Transaction& tx) {
@@ -71,7 +71,7 @@ TEST_F(Engraving_ClefTests, clef2)
         EditTimeSig::addTimeSig(tx, score, m, 0, ts, false);
     });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"clef-2.mscx", CLEF_DATA_DIR + u"clef-2-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "clef-2.mscx", CLEF_DATA_DIR + "clef-2-ref.mscx"));
     delete score;
 }
 
@@ -80,7 +80,7 @@ TEST_F(Engraving_ClefTests, clef2)
 //---------------------------------------------------------
 TEST_F(Engraving_ClefTests, clef3)
 {
-    MasterScore* score = ScoreRW::readScore(CLEF_DATA_DIR + u"clef-3.mscx");
+    MasterScore* score = ScoreRW::readScore(CLEF_DATA_DIR + "clef-3.mscx");
     ASSERT_TRUE(score);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Clef tests"), [&](Transaction& tx) {
@@ -88,6 +88,6 @@ TEST_F(Engraving_ClefTests, clef3)
         EditClef::undoChangeClef(tx, score, score->staff(0), m, ClefType::F);
     });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"clef-3.mscx", CLEF_DATA_DIR + u"clef-3-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "clef-3.mscx", CLEF_DATA_DIR + "clef-3-ref.mscx"));
     delete score;
 }

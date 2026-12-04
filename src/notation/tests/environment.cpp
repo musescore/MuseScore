@@ -33,7 +33,7 @@ static muse::testing::SuiteEnvironment notation_se
     = muse::testing::SuiteEnvironment()
       .setDependencyModules({ new muse::draw::DrawModule(), new mu::engraving::EngravingModule() })
       .setPostInit([]() {
-    mu::engraving::ScoreRW::setRootPath(muse::String::fromUtf8(notation_tests_DATA_ROOT));
+    mu::engraving::ScoreRW::setRootPath(notation_tests_DATA_ROOT);
 
     mu::engraving::MScore::testMode = true;
     mu::engraving::MScore::testWriteStyleToScore = false;

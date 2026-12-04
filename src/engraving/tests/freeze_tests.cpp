@@ -34,7 +34,7 @@
 
 using namespace mu::engraving;
 
-static const String FREEZE_DATA_DIR(u"freeze_data/");
+static const muse::io::path_t FREEZE_DATA_DIR("freeze_data/");
 
 class Engraving_FreezeTests : public ::testing::Test
 {
@@ -44,7 +44,7 @@ static void freezeArticulationsAndCheckPositions(const Fraction& chordTick, bool
 {
     SCOPED_TRACE(chordTick.toString().toStdString());
 
-    MasterScore* score = ScoreRW::readScore(FREEZE_DATA_DIR + u"articulations.mscx");
+    MasterScore* score = ScoreRW::readScore(FREEZE_DATA_DIR + "articulations.mscx");
     ASSERT_TRUE(score);
     score->doLayout();
 
@@ -121,7 +121,7 @@ static Dynamic* findFirstDynamic(Score* score)
 
 TEST_F(Engraving_FreezeTests, freezeDynamic)
 {
-    MasterScore* score = ScoreRW::readScore(FREEZE_DATA_DIR + u"dynamic.mscx");
+    MasterScore* score = ScoreRW::readScore(FREEZE_DATA_DIR + "dynamic.mscx");
     ASSERT_TRUE(score);
     score->doLayout();
 
@@ -154,7 +154,7 @@ TEST_F(Engraving_FreezeTests, freezeDynamic)
 
 TEST_F(Engraving_FreezeTests, freezeDynamicAndHairpin)
 {
-    MasterScore* score = ScoreRW::readScore(FREEZE_DATA_DIR + u"hairpin.mscx");
+    MasterScore* score = ScoreRW::readScore(FREEZE_DATA_DIR + "hairpin.mscx");
     ASSERT_TRUE(score);
     score->doLayout();
 
@@ -229,7 +229,7 @@ static void expectSlurGripsAt(const SlurSegment* slurSegment, const std::vector<
     }
 }
 
-static void freezeSlurAndCheckPositions(const String& fileName)
+static void freezeSlurAndCheckPositions(const muse::io::path_t& fileName)
 {
     SCOPED_TRACE(fileName.toStdString());
 
@@ -292,10 +292,10 @@ static void freezeSlurAndCheckPositions(const String& fileName)
 
 TEST_F(Engraving_FreezeTests, freezeSlur)
 {
-    freezeSlurAndCheckPositions(u"slur.mscx");
+    freezeSlurAndCheckPositions("slur.mscx");
 }
 
 TEST_F(Engraving_FreezeTests, freezeSlur2)
 {
-    freezeSlurAndCheckPositions(u"slur2.mscx");
+    freezeSlurAndCheckPositions("slur2.mscx");
 }

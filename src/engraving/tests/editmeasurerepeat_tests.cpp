@@ -35,7 +35,7 @@
 
 using namespace mu::engraving;
 
-static const String PARTS_DATA_DIR("parts_data/");
+static const muse::io::path_t PARTS_DATA_DIR("parts_data/");
 
 //! Adding a measure repeat replaces the contents of the measures without asking,
 //! so it tells beforehand whether it would, for the user to be asked
@@ -45,7 +45,7 @@ protected:
     void SetUp() override
     {
         //! The first measure has notes and a quarter rest, the next ones are empty
-        m_score = ScoreRW::readScore(PARTS_DATA_DIR + u"part-empty-parts.mscx");
+        m_score = ScoreRW::readScore(PARTS_DATA_DIR + "part-empty-parts.mscx");
         ASSERT_TRUE(m_score);
 
         m_withNotes = m_score->firstMeasure();

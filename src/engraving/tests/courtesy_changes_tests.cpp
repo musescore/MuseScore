@@ -48,7 +48,7 @@ protected:
 TEST_F(Engraving_CourtesyChangesTests, toggleCourtesies) {
     // Open file with courtesies switched off
     String scoreName(u"courtesy-changes");
-    MasterScore* score = ScoreRW::readScore(COURTESY_CHANGES_DATA + scoreName + u".mscx");
+    MasterScore* score = ScoreRW::readScore(COURTESY_CHANGES_DATA + scoreName + ".mscx");
 
     ASSERT_TRUE(score);
     setStyle(score);
@@ -134,7 +134,7 @@ TEST_F(Engraving_CourtesyChangesTests, toggleCourtesies) {
 
 TEST_F(Engraving_CourtesyChangesTests, placementBetweenRepeats) {
     String scoreName(u"changes-inside-repeats");
-    MasterScore* score = ScoreRW::readScore(COURTESY_CHANGES_DATA + scoreName + u".mscx");
+    MasterScore* score = ScoreRW::readScore(COURTESY_CHANGES_DATA + scoreName + ".mscx");
 
     ASSERT_TRUE(score);
 

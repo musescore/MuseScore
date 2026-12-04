@@ -8980,7 +8980,7 @@ bool saveXml(Score* score, IODevice* device)
     return true;
 }
 
-bool saveXml(Score* score, const String& name)
+bool saveXml(Score* score, const muse::io::path_t& path)
 {
     auto buf = Buffer::opened(IODevice::WriteOnly);
 
@@ -8990,7 +8990,7 @@ bool saveXml(Score* score, const String& name)
     }
     buf.close();
 
-    return File::writeFile(name, buf.data());
+    return File::writeFile(path, buf.data());
 }
 
 //---------------------------------------------------------
@@ -9058,17 +9058,17 @@ bool saveMxl(Score* score, IODevice* device)
     return true;
 }
 
-bool saveMxl(Score* score, const String& name)
+bool saveMxl(Score* score, const muse::io::path_t& path)
 {
     auto outBuf = Buffer::opened(IODevice::WriteOnly);
     muse::ZipWriter zip(&outBuf);
 
-    FileInfo fi(name);
+    FileInfo fi(path);
     String fn = fi.completeBaseName() + u".xml";
     writeMxlArchive(score, zip, fn);
     zip.close();
 
-    return File::writeFile(name, outBuf.data());
+    return File::writeFile(path, outBuf.data());
 }
 
 double ExportMusicXml::getTenthsFromInches(double inches) const

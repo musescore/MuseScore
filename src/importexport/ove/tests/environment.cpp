@@ -43,7 +43,7 @@ static muse::testing::SuiteEnvironment importexport_se(
     []() {
     LOGI() << "ove tests suite post init";
 
-    mu::engraving::ScoreRW::setRootPath(muse::String::fromUtf8(iex_ove_tests_DATA_ROOT));
+    mu::engraving::ScoreRW::setRootPath(iex_ove_tests_DATA_ROOT);
 
     mu::engraving::MScore::testMode = true;
     mu::engraving::MScore::noGui = true;

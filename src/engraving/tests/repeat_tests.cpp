@@ -32,17 +32,17 @@
 
 using namespace mu::engraving;
 
-static const String REPEAT_DATA_DIR("repeat_data/");
+static const muse::io::path_t REPEAT_DATA_DIR("repeat_data/");
 
 class Engraving_RepeatTests : public ::testing::Test
 {
 public:
-    void repeat(const char* path, const String& ref);
+    void repeat(const muse::io::path_t& fileName, const String& ref);
 };
 
-void Engraving_RepeatTests::repeat(const char* path, const String& ref)
+void Engraving_RepeatTests::repeat(const muse::io::path_t& fileName, const String& ref)
 {
-    MasterScore* score = ScoreRW::readScore(REPEAT_DATA_DIR + String::fromUtf8(path));
+    MasterScore* score = ScoreRW::readScore(REPEAT_DATA_DIR + fileName);
     ASSERT_TRUE(score);
 
     score->setExpandRepeats(true);
@@ -66,7 +66,7 @@ void Engraving_RepeatTests::repeat(const char* path, const String& ref)
     String ref1 = ref;
     ref1.replace(u" ", u"");
 
-    LOGD("File <%s> sequence %s", path, muPrintable(s));
+    LOGD("File <%s> sequence %s", fileName.c_str(), muPrintable(s));
 
     EXPECT_EQ(s, ref1);
 

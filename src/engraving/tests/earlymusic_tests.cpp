@@ -35,7 +35,7 @@
 
 using namespace mu::engraving;
 
-static const String EARLYMUSIC_DATA_DIR("earlymusic_data/");
+static const muse::io::path_t EARLYMUSIC_DATA_DIR("earlymusic_data/");
 
 class Engraving_EarlymusicTests : public ::testing::Test
 {
@@ -46,10 +46,10 @@ class Engraving_EarlymusicTests : public ::testing::Test
 //---------------------------------------------------------
 TEST_F(Engraving_EarlymusicTests, earlymusic01)
 {
-    MasterScore* score = ScoreRW::readScore(EARLYMUSIC_DATA_DIR + u"mensurstrich01.mscx");
+    MasterScore* score = ScoreRW::readScore(EARLYMUSIC_DATA_DIR + "mensurstrich01.mscx");
     ASSERT_TRUE(score);
     score->doLayout();
-    EXPECT_TRUE(ScoreRW::saveScore(score, u"mensurstrich01-before.mscx"));
+    EXPECT_TRUE(ScoreRW::saveScore(score, "mensurstrich01-before.mscx"));
 
     // go to first chord and verify crossMeasure values
     Measure* msr   = score->firstMeasure();
@@ -84,7 +84,7 @@ TEST_F(Engraving_EarlymusicTests, earlymusic01)
     dur   = chord->durationType();
     EXPECT_EQ(dur.type(), DurationType::V_LONG);
     // verify score file did not change
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"mensurstrich01.mscx", EARLYMUSIC_DATA_DIR + u"mensurstrich01-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "mensurstrich01.mscx", EARLYMUSIC_DATA_DIR + "mensurstrich01-ref.mscx"));
 
     // UNDO AND VERIFY
     EditData ed;
@@ -97,6 +97,6 @@ TEST_F(Engraving_EarlymusicTests, earlymusic01)
     EXPECT_EQ(acDur.type(), DurationType::V_BREVE);
     dur   = chord->durationType();
     EXPECT_EQ(dur.type(), DurationType::V_BREVE);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"mensurstrich01.mscx", u"mensurstrich01-before.mscx", /*compareWithSavedFile*/ true));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "mensurstrich01.mscx", "mensurstrich01-before.mscx", /*compareWithSavedFile*/ true));
     delete score;
 }

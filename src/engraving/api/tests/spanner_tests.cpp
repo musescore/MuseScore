@@ -36,14 +36,14 @@
 using namespace muse;
 using namespace mu::engraving;
 
-static const String SPANNERS_DATA_DIR("../../tests/spanners_data/");
+static const muse::io::path_t SPANNERS_DATA_DIR("../../tests/spanners_data/");
 
 /// Test Plugin API score.spanners property
 /// Verify that score.spanners exposes all spanners in the score
 TEST(Engraving_ApiSpannerTests, scoreSpanners)
 {
     // Load a score file
-    MasterScore* score = ScoreRW::readScore(SPANNERS_DATA_DIR + u"glissando01.mscx");
+    MasterScore* score = ScoreRW::readScore(SPANNERS_DATA_DIR + "glissando01.mscx");
     ASSERT_TRUE(score);
 
     // Create Plugin API wrapper for the score

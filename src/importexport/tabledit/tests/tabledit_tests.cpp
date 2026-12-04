@@ -31,13 +31,13 @@
 
 using namespace mu::engraving;
 
-static const muse::String TABLEDIT_DIR("data/");
+static const muse::io::path_t TABLEDIT_DIR("data/");
 
 class TablEdit_Tests : public ::testing::Test
 {
 public:
-    void tefReadTest(const char* file);
-    MasterScore* tefRead(const char* file, Err& err);
+    void tefReadTest(const muse::io::path_t& fileName);
+    MasterScore* tefRead(const muse::io::path_t& fileName, Err& err);
 };
 
 //---------------------------------------------------------
@@ -45,19 +45,18 @@ public:
 //   read a TablEdit file, write to a MuseScore file and verify against reference
 //---------------------------------------------------------
 
-void TablEdit_Tests::tefReadTest(const char* file)
+void TablEdit_Tests::tefReadTest(const muse::io::path_t& fileName)
 {
     auto importFunc = [](MasterScore* score, const muse::io::path_t& path) -> Err {
         mu::iex::tabledit::TablEditReader tablEditReader;
         return tablEditReader.import(score, path);
     };
 
-    String fileName = String::fromUtf8(file);
     MasterScore* score = ScoreRW::readScore(TABLEDIT_DIR + fileName + ".tef", false, importFunc);
     EXPECT_TRUE(score);
     score->setMetaTag(u"originalFormat", u"tef");
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + u".mscx", TABLEDIT_DIR + fileName + u".mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + ".mscx", TABLEDIT_DIR + fileName + ".mscx"));
     delete score;
 }
 
@@ -68,7 +67,7 @@ void TablEdit_Tests::tefReadTest(const char* file)
 //   and a laid out score otherwise)
 //---------------------------------------------------------
 
-MasterScore* TablEdit_Tests::tefRead(const char* file, Err& err)
+MasterScore* TablEdit_Tests::tefRead(const muse::io::path_t& fileName, Err& err)
 {
     auto importFunc = [&err](MasterScore* score, const muse::io::path_t& path) -> Err {
         mu::iex::tabledit::TablEditReader tablEditReader;
@@ -76,7 +75,7 @@ MasterScore* TablEdit_Tests::tefRead(const char* file, Err& err)
         return err;
     };
 
-    return ScoreRW::readScore(TABLEDIT_DIR + String::fromUtf8(file) + u".tef", false, importFunc);
+    return ScoreRW::readScore(TABLEDIT_DIR + fileName + ".tef", false, importFunc);
 }
 
 TEST_F(TablEdit_Tests, tef_bass) {

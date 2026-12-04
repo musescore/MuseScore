@@ -44,17 +44,17 @@ extern void convertCapella(Score* score, Capella* cap, bool capxMode);
 
 using namespace mu::iex::capella;
 
-static const String CAPELLA_DIR("data/");
+static const muse::io::path_t CAPELLA_DIR("data/");
 
 class Capella_Tests : public ::testing::Test
 {
 public:
-    void capReadTest(const char* file);
-    void capxReadTest(const char* file);
+    void capReadTest(const muse::io::path_t& fileName);
+    void capxReadTest(const muse::io::path_t& fileName);
 
-    Capella::Error capReadError(const char* file);
-    engraving::Err capImport(const char* file);
-    muse::Ret capImportWithGui(const char* file, bool forceMode);
+    Capella::Error capReadError(const muse::io::path_t& fileName);
+    engraving::Err capImport(const muse::io::path_t& fileName);
+    muse::Ret capImportWithGui(const muse::io::path_t& fileName, bool forceMode);
 };
 
 //---------------------------------------------------------
@@ -62,18 +62,17 @@ public:
 //   read a Capella file, write to a MuseScore file and verify against reference
 //---------------------------------------------------------
 
-void Capella_Tests::capReadTest(const char* file)
+void Capella_Tests::capReadTest(const muse::io::path_t& fileName)
 {
     auto importFunc = [](MasterScore* score, const muse::io::path_t& path) -> engraving::Err {
         return engraving::Err(mu::iex::capella::importCapella(score, path.toQString(), /*forceMode*/ false).code());
     };
 
-    String fileName = String::fromUtf8(file);
     MasterScore* score = ScoreRW::readScore(CAPELLA_DIR + fileName + ".cap", false, importFunc);
     EXPECT_TRUE(score);
     score->setMetaTag(u"originalFormat", u"cap");
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + u".mscx", CAPELLA_DIR + fileName + u".cap-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + ".mscx", CAPELLA_DIR + fileName + ".cap-ref.mscx"));
     delete score;
 }
 
@@ -82,18 +81,17 @@ void Capella_Tests::capReadTest(const char* file)
 //   read a CapellaXML file, write to a MuseScore file and verify against reference
 //---------------------------------------------------------
 
-void Capella_Tests::capxReadTest(const char* file)
+void Capella_Tests::capxReadTest(const muse::io::path_t& fileName)
 {
     auto importFunc = [](MasterScore* score, const muse::io::path_t& path) -> engraving::Err {
         return mu::iex::capella::importCapXml(score, path.toQString());
     };
 
-    String fileName = String::fromUtf8(file);
     MasterScore* score = ScoreRW::readScore(CAPELLA_DIR + fileName + ".capx", false, importFunc);
     EXPECT_TRUE(score);
     score->setMetaTag(u"originalFormat", u"capx");
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + u".mscx", CAPELLA_DIR + fileName + u".capx-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + ".mscx", CAPELLA_DIR + fileName + ".capx-ref.mscx"));
     delete score;
 }
 
@@ -103,12 +101,12 @@ void Capella_Tests::capxReadTest(const char* file)
 //   rejected with, or Error::CAP_NO_ERROR if the importer accepts it
 //---------------------------------------------------------
 
-Capella::Error Capella_Tests::capReadError(const char* file)
+Capella::Error Capella_Tests::capReadError(const muse::io::path_t& fileName)
 {
-    String path = ScoreRW::rootPath() + u"/" + CAPELLA_DIR + String::fromUtf8(file) + u".cap";
+    muse::io::path_t path = ScoreRW::rootPath().appendingComponent(CAPELLA_DIR) + fileName + ".cap";
     QFile fp(path.toQString());
     if (!fp.open(QIODevice::ReadOnly)) {
-        ADD_FAILURE() << "cannot open " << file;
+        ADD_FAILURE() << "cannot open " << fileName.toStdString();
         return Capella::Error::CAP_NO_ERROR;
     }
 
@@ -132,9 +130,9 @@ Capella::Error Capella_Tests::capReadError(const char* file)
 //   run the public entry point over a Capella file
 //---------------------------------------------------------
 
-engraving::Err Capella_Tests::capImport(const char* file)
+engraving::Err Capella_Tests::capImport(const muse::io::path_t& fileName)
 {
-    String path = ScoreRW::rootPath() + u"/" + CAPELLA_DIR + String::fromUtf8(file) + u".cap";
+    muse::io::path_t path = ScoreRW::rootPath().appendingComponent(CAPELLA_DIR) + fileName + ".cap";
     MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
     engraving::Err err = engraving::Err(mu::iex::capella::importCapella(score, path.toQString(), /*forceMode*/ false).code());
     delete score;
@@ -146,12 +144,12 @@ engraving::Err Capella_Tests::capImport(const char* file)
 //   run the public entry point over a Capella file, as when the user opens it
 //---------------------------------------------------------
 
-muse::Ret Capella_Tests::capImportWithGui(const char* file, bool forceMode)
+muse::Ret Capella_Tests::capImportWithGui(const muse::io::path_t& fileName, bool forceMode)
 {
     // The errors are reported to the user only when there is one
     MScore::noGui = false;
 
-    String path = ScoreRW::rootPath() + u"/" + CAPELLA_DIR + String::fromUtf8(file) + u".cap";
+    muse::io::path_t path = ScoreRW::rootPath().appendingComponent(CAPELLA_DIR) + fileName + ".cap";
     MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
     muse::Ret ret = mu::iex::capella::importCapella(score, path.toQString(), forceMode);
     delete score;

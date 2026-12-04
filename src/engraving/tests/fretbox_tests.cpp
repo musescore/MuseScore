@@ -33,14 +33,14 @@
 
 using namespace mu::engraving;
 
-static const String FRET_BOX_DATA_DIR(u"fretbox_data/");
+static const muse::io::path_t FRET_BOX_DATA_DIR("fretbox_data/");
 
 class Engraving_FretBoxTests : public ::testing::Test
 {
 public:
     MasterScore* createEmptyScore()
     {
-        String readFile(FRET_BOX_DATA_DIR + u"empty.mscx");
+        muse::io::path_t readFile(FRET_BOX_DATA_DIR + "empty.mscx");
         MasterScore* score = ScoreRW::readScore(readFile);
         if (!score) {
             ADD_FAILURE() << "score is null";

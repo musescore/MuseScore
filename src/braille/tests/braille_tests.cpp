@@ -32,17 +32,17 @@
 
 using namespace mu::engraving;
 
-static const String BRAILLE_DIR(u"data/");
+static const muse::io::path_t BRAILLE_DIR("data/");
 
 class Braille_Tests : public ::testing::Test
 {
 public:
-    void brailleSaveTest(const char* file);
+    void brailleSaveTest(const muse::io::path_t& fileName);
 };
 
-static bool saveBraille(MasterScore* score, const String& saveName)
+static bool saveBraille(MasterScore* score, const muse::io::path_t& savePath)
 {
-    QFile file(saveName);
+    QFile file(savePath.toQString());
     if (!file.open(QIODevice::WriteOnly)) {
         return false;
     }
@@ -52,16 +52,15 @@ static bool saveBraille(MasterScore* score, const String& saveName)
     return res;
 }
 
-static bool saveCompareBrailleScore(MasterScore* score, const String& saveName, const String& compareWithLocalPath)
+static bool saveCompareBrailleScore(MasterScore* score, const muse::io::path_t& savePath, const muse::io::path_t& compareWithLocalPath)
 {
-    EXPECT_TRUE(saveBraille(score, saveName));
-    return ScoreComp::compareFiles(saveName,  ScoreRW::rootPath() + u"/" + compareWithLocalPath);
+    EXPECT_TRUE(saveBraille(score, savePath));
+    return ScoreComp::compareFiles(savePath, ScoreRW::rootPath().appendingComponent(compareWithLocalPath));
 }
 
-void Braille_Tests::brailleSaveTest(const char* file)
+void Braille_Tests::brailleSaveTest(const muse::io::path_t& fileName)
 {
-    String fileName = String::fromUtf8(file);
-    MasterScore* score = ScoreRW::readScore(BRAILLE_DIR + fileName + u".mscx", false);
+    MasterScore* score = ScoreRW::readScore(BRAILLE_DIR + fileName + ".mscx", false);
     EXPECT_TRUE(score);
     score->doLayout();
     EXPECT_TRUE(saveCompareBrailleScore(score, fileName + ".brf", BRAILLE_DIR + fileName + "_ref.brf"));

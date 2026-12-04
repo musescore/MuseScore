@@ -38,7 +38,7 @@
 
 using namespace mu::engraving;
 
-static const String TIMESIG_DATA_DIR(u"timesig_data/");
+static const muse::io::path_t TIMESIG_DATA_DIR("timesig_data/");
 
 class Engraving_TimesigTests : public ::testing::Test
 {
@@ -63,7 +63,7 @@ TEST_F(Engraving_TimesigTests, timesig01)
     EditTimeSig::addTimeSig(score->transactionManager()->currentOrDummyTransaction(), score, m, staffIdx, ts, local);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"timesig01.mscx", TIMESIG_DATA_DIR + u"timesig01-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "timesig01.mscx", TIMESIG_DATA_DIR + "timesig01-ref.mscx"));
     delete score;
 }
 
@@ -86,7 +86,7 @@ TEST_F(Engraving_TimesigTests, timesig02)
     score->doLayout();
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"timesig-02.mscx", TIMESIG_DATA_DIR + u"timesig-02-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "timesig-02.mscx", TIMESIG_DATA_DIR + "timesig-02-ref.mscx"));
     delete score;
 }
 
@@ -101,7 +101,7 @@ TEST_F(Engraving_TimesigTests, timesig02)
 
 TEST_F(Engraving_TimesigTests, timesig03)
 {
-    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + u"timesig-03.mscx");
+    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + "timesig-03.mscx");
     ASSERT_TRUE(score);
     Measure* m = score->firstMeasure()->nextMeasure();
     TimeSig* ts = Factory::createTimeSig(score->dummy());
@@ -110,7 +110,7 @@ TEST_F(Engraving_TimesigTests, timesig03)
     EditTimeSig::addTimeSig(score->transactionManager()->currentOrDummyTransaction(), score, m, 0, ts, false);
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"timesig-03.mscx", TIMESIG_DATA_DIR + u"timesig-03-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "timesig-03.mscx", TIMESIG_DATA_DIR + "timesig-03-ref.mscx"));
     delete score;
 }
 
@@ -131,7 +131,7 @@ TEST_F(Engraving_TimesigTests, timesig04)
     EditTimeSig::addTimeSig(score->transactionManager()->currentOrDummyTransaction(), score, m, 0, ts, false);
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"timesig-04.mscx", TIMESIG_DATA_DIR + u"timesig-04-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "timesig-04.mscx", TIMESIG_DATA_DIR + "timesig-04-ref.mscx"));
     delete score;
 }
 
@@ -155,7 +155,7 @@ TEST_F(Engraving_TimesigTests, timesig05)
     EditTimeSig::addTimeSig(score->transactionManager()->currentOrDummyTransaction(), score, m, 0, ts, false);
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"timesig-05.mscx", TIMESIG_DATA_DIR + u"timesig-05-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "timesig-05.mscx", TIMESIG_DATA_DIR + "timesig-05-ref.mscx"));
     delete score;
 }
 
@@ -175,7 +175,7 @@ TEST_F(Engraving_TimesigTests, timesig06)
     score->startCmd(TranslatableString::untranslatable("Engraving time signature tests"));
     EditTimeSig::addTimeSig(score->transactionManager()->currentOrDummyTransaction(), score, m, 0, ts, false);
     score->doLayout();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"timesig-06.mscx", TIMESIG_DATA_DIR + u"timesig-06-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "timesig-06.mscx", TIMESIG_DATA_DIR + "timesig-06-ref.mscx"));
     score->endCmd();
 
     // Now undo the change, if it crashes, it will fail
@@ -192,7 +192,7 @@ TEST_F(Engraving_TimesigTests, timesig06)
 
 TEST_F(Engraving_TimesigTests, timesig07)
 {
-    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + u"timesig-07.mscx");
+    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + "timesig-07.mscx");
     ASSERT_TRUE(score);
     Measure* m = score->firstMeasure();
     TimeSig* ts = Factory::createTimeSig(score->dummy());
@@ -201,7 +201,7 @@ TEST_F(Engraving_TimesigTests, timesig07)
     score->startCmd(TranslatableString::untranslatable("Engraving time signature tests"));
     EditTimeSig::addTimeSig(score->transactionManager()->currentOrDummyTransaction(), score, m, 0, ts, false);
     score->doLayout();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"timesig-07.mscx", TIMESIG_DATA_DIR + u"timesig-07-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "timesig-07.mscx", TIMESIG_DATA_DIR + "timesig-07-ref.mscx"));
     score->endCmd();
 
     // Now undo the change, if there is a crash the test will fail
@@ -219,7 +219,7 @@ TEST_F(Engraving_TimesigTests, timesig07)
 
 TEST_F(Engraving_TimesigTests, timesig08)
 {
-    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + u"timesig-08.mscx");
+    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + "timesig-08.mscx");
     score->doLayout();
 
     Measure* m1 = score->firstMeasure();
@@ -246,13 +246,13 @@ TEST_F(Engraving_TimesigTests, DISABLED_timesig09)
     score->startCmd(TranslatableString::untranslatable("Engraving time signature tests"));
     EditTimeSig::addTimeSig(score->transactionManager()->currentOrDummyTransaction(), score, m, 0, ts, false);
     score->doLayout();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"timesig-09-1.mscx", TIMESIG_DATA_DIR + u"timesig-09-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "timesig-09-1.mscx", TIMESIG_DATA_DIR + "timesig-09-ref.mscx"));
     score->endCmd();
 
     // Now undo the change
     score->undoStack()->undo(0);
     score->doLayout();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"timesig-09-2.mscx", TIMESIG_DATA_DIR + u"timesig-09.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "timesig-09-2.mscx", TIMESIG_DATA_DIR + "timesig-09.mscx"));
     delete score;
 }
 
@@ -264,7 +264,7 @@ TEST_F(Engraving_TimesigTests, DISABLED_timesig09)
 
 TEST_F(Engraving_TimesigTests, timesig10)
 {
-    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + u"timesig-10.mscx");
+    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + "timesig-10.mscx");
 
     Measure* m1 = score->firstMeasure();
     TimeSig* ts1 = Factory::createTimeSig(score->dummy());
@@ -284,7 +284,7 @@ TEST_F(Engraving_TimesigTests, timesig10)
     EditTimeSig::addTimeSig(score->transactionManager()->currentOrDummyTransaction(), score, m2, 0, ts3, false);
 
     score->doLayout();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"timesig-10.mscx", TIMESIG_DATA_DIR + u"timesig-10-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "timesig-10.mscx", TIMESIG_DATA_DIR + "timesig-10-ref.mscx"));
     score->endCmd();
     delete score;
 }
@@ -313,7 +313,7 @@ TEST_F(Engraving_TimesigTests, timesig_78216)
 
 TEST_F(Engraving_TimesigTests, timesig_11)
 {
-    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + u"timeSig-11.mscz");
+    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + "timeSig-11.mscz");
     ASSERT_TRUE(score);
     score->doLayout();
 
@@ -421,7 +421,7 @@ TEST_F(Engraving_TimesigTests, timesig_11)
 
 TEST_F(Engraving_TimesigTests, endOfMeasureTimeSigChange)
 {
-    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + u"endOfMeasureChange.mscz");
+    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + "endOfMeasureChange.mscz");
     ASSERT_TRUE(score);
 
     // Check underlying measures in all scores are the lengths expected
@@ -454,7 +454,7 @@ TEST_F(Engraving_TimesigTests, endOfMeasureTimeSigChange)
 
 TEST_F(Engraving_TimesigTests, endOfMeasureMMRTimeSigChange)
 {
-    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + u"endOfMeasureMMRChange.mscz");
+    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + "endOfMeasureMMRChange.mscz");
     ASSERT_TRUE(score);
 
     // Open score
@@ -512,7 +512,7 @@ TEST_F(Engraving_TimesigTests, endOfMeasureMMRTimeSigChange)
 }
 
 TEST_F(Engraving_TimesigTests, endOfMeasureTie) {
-    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + u"endOfMeasureTie.mscx");
+    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + "endOfMeasureTie.mscx");
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
@@ -569,7 +569,7 @@ TEST_F(Engraving_TimesigTests, endOfMeasureTie) {
 TEST_F(Engraving_TimesigTests, deleteMMRTimeSig)
 {
     // Open score
-    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + u"deleteMMRTimeSig.mscx");
+    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + "deleteMMRTimeSig.mscx");
     ASSERT_TRUE(score);
     EXPECT_EQ(score->measures()->size(), 34);
 

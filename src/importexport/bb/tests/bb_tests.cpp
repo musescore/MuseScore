@@ -45,15 +45,15 @@ extern engraving::Err importBB(MasterScore*, const QString& name);
 
 using namespace mu::iex::bb;
 
-static const String BIAB_DIR("data/");
+static const muse::io::path_t BIAB_DIR("data/");
 
 class Bb_Tests : public ::testing::Test
 {
 public:
-    void biabReadTest(const char* file);
+    void biabReadTest(const muse::io::path_t& fileName);
 
-    MasterScore* biabRead(const char* file, engraving::Err& err);
-    size_t biabNoteEventCount(const char* file);
+    MasterScore* biabRead(const muse::io::path_t& fileName, engraving::Err& err);
+    size_t biabNoteEventCount(const muse::io::path_t& fileName);
 };
 
 //---------------------------------------------------------
@@ -89,17 +89,16 @@ static std::vector<EngravingItem*> collect(Score* score, ElementType type)
 //          xxx-ref.mscx is the corresponding (correct) mscore file
 //---------------------------------------------------------
 
-void Bb_Tests::biabReadTest(const char* file)
+void Bb_Tests::biabReadTest(const muse::io::path_t& fileName)
 {
     auto importFunc = [](MasterScore* score, const muse::io::path_t& path) -> engraving::Err {
         return mu::iex::bb::importBB(score, path.toQString());
     };
 
-    String fileName = String::fromUtf8(file);
-    MasterScore* score = ScoreRW::readScore(BIAB_DIR + fileName + u".SGU", false, importFunc);
+    MasterScore* score = ScoreRW::readScore(BIAB_DIR + fileName + ".SGU", false, importFunc);
     EXPECT_TRUE(score);
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + u"-test.mscx", BIAB_DIR + fileName + u"-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + "-test.mscx", BIAB_DIR + fileName + "-ref.mscx"));
     delete score;
 }
 
@@ -109,14 +108,14 @@ void Bb_Tests::biabReadTest(const char* file)
 //   returns nullptr when it is rejected
 //---------------------------------------------------------
 
-MasterScore* Bb_Tests::biabRead(const char* file, engraving::Err& err)
+MasterScore* Bb_Tests::biabRead(const muse::io::path_t& fileName, engraving::Err& err)
 {
     auto importFunc = [&err](MasterScore* score, const muse::io::path_t& path) -> engraving::Err {
         err = mu::iex::bb::importBB(score, path.toQString());
         return err;
     };
 
-    return ScoreRW::readScore(BIAB_DIR + String::fromUtf8(file) + u".SGU", false, importFunc);
+    return ScoreRW::readScore(BIAB_DIR + fileName + ".SGU", false, importFunc);
 }
 
 //---------------------------------------------------------
@@ -124,13 +123,13 @@ MasterScore* Bb_Tests::biabRead(const char* file, engraving::Err& err)
 //   parse a Band-in-a-Box file and count the note events it kept, across all tracks
 //---------------------------------------------------------
 
-size_t Bb_Tests::biabNoteEventCount(const char* file)
+size_t Bb_Tests::biabNoteEventCount(const muse::io::path_t& fileName)
 {
-    String path = ScoreRW::rootPath() + u"/" + BIAB_DIR + String::fromUtf8(file) + u".SGU";
+    muse::io::path_t path = ScoreRW::rootPath().appendingComponent(BIAB_DIR) + fileName + ".SGU";
 
     BBFile bb;
     if (!bb.read(path.toQString())) {
-        ADD_FAILURE() << "BBFile::read rejected " << file;
+        ADD_FAILURE() << "BBFile::read rejected " << fileName.toStdString();
         return 0;
     }
 
@@ -238,7 +237,7 @@ TEST_F(Bb_Tests, biabEventLengthOverflow) {
 // createRest() crash described above.
 TEST_F(Bb_Tests, biabTruncated) {
     muse::ByteArray full;
-    ASSERT_TRUE(muse::io::File::readFile(ScoreRW::rootPath() + u"/" + BIAB_DIR + u"chords.SGU", full));
+    ASSERT_TRUE(muse::io::File::readFile(ScoreRW::rootPath().appendingComponent(BIAB_DIR) + "chords.SGU", full));
     ASSERT_EQ(full.size(), 1975u);
 
     const muse::io::path_t truncated = "chords-truncated.SGU";

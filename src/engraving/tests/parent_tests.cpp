@@ -46,7 +46,7 @@
 
 using namespace mu::engraving;
 
-static const String PARENT_DATA_DIR("all_elements_data/");
+static const muse::io::path_t PARENT_DATA_DIR("all_elements_data/");
 
 //! Tests for the two distinct parent relations an engraving item has:
 //!  - ownership: who the item is attached to (null while it is not attached to anything);
@@ -59,7 +59,7 @@ class Engraving_ParentTests : public ::testing::Test
 public:
     void SetUp() override
     {
-        m_score = ScoreRW::readScore(PARENT_DATA_DIR + u"layout_elements.mscx");
+        m_score = ScoreRW::readScore(PARENT_DATA_DIR + "layout_elements.mscx");
         ASSERT_TRUE(m_score);
     }
 

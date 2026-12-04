@@ -38,7 +38,7 @@
 
 using namespace mu::engraving;
 
-static const String ALL_ELEMENTS_DATA_DIR("all_elements_data/");
+static const muse::io::path_t ALL_ELEMENTS_DATA_DIR("all_elements_data/");
 
 class Engraving_LayoutElementsTests : public ::testing::Test
 {

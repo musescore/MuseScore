@@ -37,7 +37,7 @@
 
 using namespace mu::engraving;
 
-static const String GUITARPRO_DIR(u"data/");
+static const muse::io::path_t GUITARPRO_DIR("data/");
 
 namespace mu::iex::guitarpro {
 extern Err importGTP(MasterScore*, muse::io::IODevice* io, const muse::modularity::ContextPtr& iocCtx, bool experimental = false);
@@ -45,7 +45,7 @@ extern Err importGTP(MasterScore*, muse::io::IODevice* io, const muse::modularit
 class GuitarPro_Tests : public ::testing::Test
 {
 public:
-    void gpReadTest(const char* file,  const char* ext);
+    void gpReadTest(const muse::io::path_t& file, const char* ext);
 
     // Imports data/<file>.<ext> and reports the importer's Err, without
     // comparing against a reference score and without laying the score out.
@@ -53,7 +53,7 @@ public:
     // fixtures, and importer recovery paths can legitimately leave a score
     // that the engraving layout would reject (see ptbTrackWithoutStrings).
     // Returns nullptr when the import failed.
-    MasterScore* gpRead(const char* file, const char* ext, Err& err);
+    MasterScore* gpRead(const muse::io::path_t& file, const char* ext, Err& err);
 };
 
 // Number of elements of the given type across all tracks of a score. Notes are
@@ -88,9 +88,9 @@ static size_t collect(Score* score, ElementType type)
     return count;
 }
 
-void GuitarPro_Tests::gpReadTest(const char* file, const char* ext)
+void GuitarPro_Tests::gpReadTest(const muse::io::path_t& file, const char* ext)
 {
-    String fileName = String::fromUtf8(file) + u'.' + String::fromUtf8(ext);
+    const muse::io::path_t fileName = file + '.' + ext;
 
     auto importFunc = [](MasterScore* score, const muse::io::path_t& path) -> Err {
         muse::io::File file(path);
@@ -99,14 +99,14 @@ void GuitarPro_Tests::gpReadTest(const char* file, const char* ext)
 
     MasterScore* score = ScoreRW::readScore(GUITARPRO_DIR + fileName, false, importFunc);
     EXPECT_TRUE(score);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + u".mscx", GUITARPRO_DIR + fileName + u"-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + ".mscx", GUITARPRO_DIR + fileName + "-ref.mscx"));
     delete score;
 }
 
-MasterScore* GuitarPro_Tests::gpRead(const char* file, const char* ext, Err& err)
+MasterScore* GuitarPro_Tests::gpRead(const muse::io::path_t& file, const char* ext, Err& err)
 {
-    String fileName = String::fromUtf8(file) + u'.' + String::fromUtf8(ext);
-    muse::io::path_t path = ScoreRW::rootPath() + u"/" + GUITARPRO_DIR + fileName;
+    const muse::io::path_t fileName = file + '.' + ext;
+    muse::io::path_t path = ScoreRW::rootPath().appendingComponent(GUITARPRO_DIR) + fileName;
 
     MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
 
