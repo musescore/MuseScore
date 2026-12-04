@@ -916,7 +916,8 @@ void PropertiesPanelAbstractModel::loadPositionPropertyItem(PropertyItem* proper
         }
 
         for (Pid pid : { Pid::PLACEMENT, Pid::CENTER_ON_STAFF }) {
-            if (item->getProperty(pid) != item->propertyDefault(pid)) {
+            if (item->propertyFlags(pid) == PropertyFlags::UNSTYLED
+                || item->getProperty(pid) != item->propertyDefault(pid)) {
                 isModified = true;
             }
         }
