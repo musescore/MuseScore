@@ -24,10 +24,12 @@
 #include "global/realfn.h"
 
 #include "engraving/dom/page.h"
+#include "engraving/dom/system.h"
 
 #include "engraving/dom/masterscore.h"
 
 #include "../inotationelements.h"
+#include "../inotationstyle.h"
 #include "../inotationinteraction.h"
 #include "../inotationviewstate.h"
 
@@ -89,17 +91,23 @@ void NotationSceneBase::subscribeToNotation()
 
     m_notation->notationChanged().onReceive(this, [this](const RectF& logicRect) {
         updateContent();
+        m_pageCache.clear();
         onNotationChanged(logicRect);
     });
 
     // Layout may delete the cached page before notationChanged is sent
     m_notation->elements()->msScore()->changesChannel().onReceive(this, [this](const ScoreChanges&) {
         updateContent();
+        m_pageCache.clear();
         onScoreChanged();
     });
 
     m_notation->interaction()->selectionChanged().onNotify(this, [this]() {
         scheduleRedraw();
+    });
+
+    m_notation->interaction()->showItemRequested().onReceive(this, [this](const INotationInteraction::ShowItemRequest& request) {
+        onShowItemRequested(request);
     });
 
     m_notation->viewModeChanged().onNotify(this, [this]() {
@@ -109,10 +117,13 @@ void NotationSceneBase::subscribeToNotation()
 
 void NotationSceneBase::unsubscribeFromNotation()
 {
+    m_pageCache.clear();
+
     m_notation->viewState()->matrixChanged().disconnect(this);
     m_notation->notationChanged().disconnect(this);
     m_notation->elements()->msScore()->changesChannel().disconnect(this);
     m_notation->interaction()->selectionChanged().disconnect(this);
+    m_notation->interaction()->showItemRequested().disconnect(this);
     m_notation->viewModeChanged().disconnect(this);
 }
 
@@ -123,6 +134,190 @@ void NotationSceneBase::onNotationChanged(const RectF& logicRect)
 
 void NotationSceneBase::onScoreChanged()
 {
+}
+
+double NotationSceneBase::continuousPanelWidth() const
+{
+    return 0.0;
+}
+
+void NotationSceneBase::onShowItemRequested(const INotationInteraction::ShowItemRequest& request)
+{
+    IF_ASSERT_FAILED(request.item) {
+        return;
+    }
+
+    RectF viewRect = viewport();
+
+    RectF showRect = request.showRect;
+    RectF itemBoundingRect = request.item->canvasBoundingRect();
+
+    if (viewRect.width() < showRect.width()) {
+        showRect.setLeft(itemBoundingRect.x());
+        showRect.setWidth(itemBoundingRect.width());
+    }
+
+    if (viewRect.height() < showRect.height()) {
+        showRect.setTop(itemBoundingRect.y());
+        showRect.setHeight(itemBoundingRect.height());
+    }
+
+    adjustCanvasPosition(showRect);
+}
+
+bool NotationSceneBase::adjustCanvasPosition(const RectF& logicRect, bool adjustVertically)
+{
+    TRACEFUNC;
+
+    if (!m_notation) {
+        return false;
+    }
+
+    RectF viewRect = viewport();
+    PointF pos = viewRect.topLeft();
+
+    // Account for continuous panel if panning in continuous view
+    double panelWidth = 0;
+    if (m_notation->viewMode() == engraving::LayoutMode::LINE) {
+        panelWidth = continuousPanelWidth();
+    }
+    viewRect.adjust(panelWidth, 0, 0, 0);
+
+    double viewArea = viewRect.width() * viewRect.height();
+    double logicRectArea = logicRect.width() * logicRect.height();
+
+    if (viewArea < logicRectArea) {
+        return false;
+    }
+
+    if (viewRect.contains(logicRect)) {
+        return false;
+    }
+
+    constexpr int BORDER_SPACING_RATIO = 3;
+
+    double _spatium = m_notation->style()->styleValue(StyleId::spatium).toDouble();
+    double border = _spatium * BORDER_SPACING_RATIO;
+    double _scale = currentScaling();
+    if (muse::RealIsNull(_scale)) {
+        _scale = 1;
+    }
+
+    PointF oldPos = pos;
+
+    RectF showRect = logicRect;
+
+    if (showRect.left() < viewRect.left()) {
+        pos.setX(showRect.left() - border - panelWidth);
+    } else if (showRect.left() > viewRect.right()) {
+        pos.setX(showRect.right() - viewWidth() / _scale + border);
+    } else if (viewRect.width() >= showRect.width() && showRect.right() > viewRect.right()) {
+        pos.setX(showRect.left() - border - panelWidth);
+    }
+
+    if (adjustVertically) {
+        if (showRect.top() < viewRect.top() && showRect.bottom() < viewRect.bottom()) {
+            pos.setY(showRect.top() - border);
+        } else if (showRect.top() > viewRect.bottom()) {
+            pos.setY(showRect.bottom() - viewHeight() / _scale + border);
+        } else if (viewRect.height() >= showRect.height() && showRect.bottom() > viewRect.bottom()) {
+            pos.setY(showRect.top() - border);
+        }
+    }
+
+    pos = alignToCurrentPageBorder(showRect, pos);
+
+    if (pos == oldPos) {
+        return false;
+    }
+
+    return moveCanvasToPosition(pos);
+}
+
+bool NotationSceneBase::adjustCanvasPositionSmoothPan(const RectF& logicRect)
+{
+    RectF viewRect = viewport();
+    PointF pos(logicRect.x() - (viewRect.width() / 2), viewRect.y());
+
+    if (!viewport().intersects(logicRect)) {
+        pos.setY(logicRect.y() - (viewRect.height() / 2));
+    }
+
+    return moveCanvasToPosition(pos);
+}
+
+bool NotationSceneBase::shouldAdjustCanvasVerticallyDuringPlayback(const RectF& cursorRect)
+{
+    if (!viewport().intersects(cursorRect)) {
+        return true;
+    }
+
+    const Page* page = pageByPoint(cursorRect.topRight());
+    if (!page) {
+        return false;
+    }
+
+    if (m_pageCache.adjustVerticallyDuringPlayback.has_value()) {
+        return m_pageCache.adjustVerticallyDuringPlayback.value();
+    }
+
+    int nonEmptySystemCount = 0;
+    m_pageCache.adjustVerticallyDuringPlayback = false;
+
+    for (const System* system : page->systems()) {
+        if (!system->staves().empty()) {
+            nonEmptySystemCount++;
+        }
+
+        if (nonEmptySystemCount > 1) {
+            m_pageCache.adjustVerticallyDuringPlayback = true;
+            break;
+        }
+    }
+
+    return m_pageCache.adjustVerticallyDuringPlayback.value();
+}
+
+const Page* NotationSceneBase::pageByPoint(const PointF& point) const
+{
+    if (m_pageCache.page) {
+        const RectF r = m_pageCache.page->ldata()->bbox().translated(m_pageCache.page->pos());
+        if (r.contains(point)) {
+            return m_pageCache.page;
+        }
+    }
+
+    m_pageCache.clear();
+
+    m_pageCache.page = m_notation ? m_notation->elements()->pageByPoint(point) : nullptr;
+
+    return m_pageCache.page;
+}
+
+PointF NotationSceneBase::alignToCurrentPageBorder(const RectF& showRect, const PointF& pos) const
+{
+    TRACEFUNC;
+
+    PointF result = pos;
+    const Page* page = pageByPoint(showRect.topLeft());
+    if (!page) {
+        return result;
+    }
+
+    RectF viewRect = viewport();
+
+    if (result.x() < page->x() || viewRect.width() >= page->width()) {
+        result.setX(page->x());
+    } else if (viewRect.width() < page->width() && viewRect.width() + pos.x() > page->width() + page->x()) {
+        result.setX((page->width() + page->x()) - viewRect.width());
+    }
+    if (result.y() < page->y() || viewRect.height() >= page->height()) {
+        result.setY(page->y());
+    } else if (viewRect.height() < page->height() && viewRect.height() + pos.y() > page->height() + page->y()) {
+        result.setY((page->height() + page->y()) - viewRect.height());
+    }
+
+    return result;
 }
 
 double NotationSceneBase::viewWidth() const

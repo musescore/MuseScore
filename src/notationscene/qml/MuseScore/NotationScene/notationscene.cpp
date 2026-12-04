@@ -110,7 +110,7 @@ void NotationScene::onNotationChanged(const RectF& logicRect)
     NotationSceneBase::onNotationChanged(logicRect);
 }
 
-void NotationScene::onScoreChanged()
+double NotationScene::continuousPanelWidth() const
 {
-    m_view->onScoreChanged();
+    return m_view->m_continuousPanel->width();
 }

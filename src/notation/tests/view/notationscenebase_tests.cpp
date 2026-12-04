@@ -24,6 +24,8 @@
 #include "modularity/ioc.h"
 
 #include "engraving/dom/masterscore.h"
+#include "engraving/dom/measure.h"
+#include "engraving/dom/page.h"
 #include "engraving/tests/utils/scorerw.h"
 
 #include "notation/view/notationscenebase.h"
@@ -31,6 +33,7 @@
 #include "notation/tests/mocks/notationelementsmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
 #include "notation/tests/mocks/notationmock.h"
+#include "notation/tests/mocks/notationstylemock.h"
 #include "notation/tests/mocks/notationviewstatemock.h"
 
 using namespace ::testing;
@@ -86,10 +89,19 @@ protected:
         auto elements = std::make_shared<NiceMock<NotationElementsMock> >();
         ON_CALL(*elements, msScore()).WillByDefault(Return(m_score.get()));
         ON_CALL(*elements, pages()).WillByDefault(ReturnRef(m_score->pages()));
+        ON_CALL(*elements, pageByPoint(_)).WillByDefault([this](const PointF& point) -> const Page* {
+            for (const Page* page : m_score->pages()) {
+                if (page->ldata()->bbox().translated(page->pos()).contains(point)) {
+                    return page;
+                }
+            }
+            return nullptr;
+        });
         m_elements.push_back(elements);
 
         auto interaction = std::make_shared<NiceMock<NotationInteractionMock> >();
         ON_CALL(*interaction, selectionChanged()).WillByDefault(Return(m_selectionChanged));
+        ON_CALL(*interaction, showItemRequested()).WillByDefault(Return(m_showItemRequested));
         m_interactions.push_back(interaction);
 
         auto viewState = std::make_shared<NiceMock<NotationViewStateMock> >();
@@ -97,7 +109,13 @@ protected:
         ON_CALL(*viewState, matrixChanged()).WillByDefault(Return(m_viewStateMatrixChanged));
         m_viewStates.push_back(viewState);
 
+        auto style = std::make_shared<NiceMock<NotationStyleMock> >();
+        ON_CALL(*style, styleValue(_)).WillByDefault(ReturnRef(m_spatium));
+        m_styles.push_back(style);
+
         auto notation = std::make_shared<NiceMock<NotationMock> >();
+        ON_CALL(*notation, style()).WillByDefault(Return(style));
+        ON_CALL(*notation, viewMode()).WillByDefault(Return(ViewMode::PAGE));
         ON_CALL(*notation, elements()).WillByDefault(Return(elements));
         ON_CALL(*notation, interaction()).WillByDefault(Return(interaction));
         ON_CALL(*notation, viewState()).WillByDefault(Return(viewState));
@@ -122,12 +140,15 @@ protected:
     std::vector<std::shared_ptr<NotationElementsMock> > m_elements;
     std::vector<std::shared_ptr<NotationInteractionMock> > m_interactions;
     std::vector<std::shared_ptr<NotationViewStateMock> > m_viewStates;
+    std::vector<std::shared_ptr<NotationStyleMock> > m_styles;
+    PropertyValue m_spatium = 25.0;
     std::shared_ptr<NotationMock> m_notation;
 
     Transform m_savedMatrix;
     async::Channel<Transform, const void*> m_viewStateMatrixChanged;
     std::vector<async::Channel<RectF> > m_notationChangedChannels;
     async::Notification m_selectionChanged;
+    async::Channel<INotationInteraction::ShowItemRequest> m_showItemRequested;
     async::Notification m_viewModeChanged;
 
     std::unique_ptr<TestScene> m_scene;
@@ -291,4 +312,50 @@ TEST_F(Notation_NotationSceneBaseTests, SetNotation_AnotherNotation_DoesNotFollo
 
     //! [THEN] Only the current one is followed
     EXPECT_TRUE(m_scene->redraws.empty());
+}
+
+TEST_F(Notation_NotationSceneBaseTests, ShowItemRequested_ItemOutsideTheView_MovesTheCanvasToShowIt)
+{
+    //! [GIVEN] The zoom 400% shows only the top left of the score
+    m_scene->setScrollAreaLimited(false);
+    m_scene->setNotation(m_notation);
+    m_scene->setMatrix(Transform().scale(4.0, 4.0));
+
+    const Measure* lastMeasure = m_score->lastMeasure();
+    const RectF measureRect = lastMeasure->canvasBoundingRect();
+    const RectF showRect(measureRect.right() - 10, measureRect.top(), 10, 10);
+    ASSERT_FALSE(m_scene->viewport().contains(showRect));
+
+    //! [WHEN] The end of the last measure is requested to be shown
+    m_showItemRequested.send(INotationInteraction::ShowItemRequest { lastMeasure, showRect });
+
+    //! [THEN] It is visible
+    EXPECT_TRUE(m_scene->viewport().contains(showRect));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, AdjustCanvasPosition_RectIsVisible_DoesNotMoveTheCanvas)
+{
+    //! [GIVEN] The whole page is visible
+    m_scene->setNotation(m_notation);
+    const RectF viewportBefore = m_scene->viewport();
+    const RectF visibleRect(viewportBefore.center(), SizeF(1, 1));
+
+    //! [WHEN] A visible rect is adjusted
+    //! [THEN] The canvas is not moved
+    EXPECT_FALSE(m_scene->adjustCanvasPosition(visibleRect));
+    EXPECT_EQ(m_scene->viewport(), viewportBefore);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, AdjustCanvasPositionSmoothPan_PutsTheRectInTheMiddleOfTheView)
+{
+    //! [GIVEN] The scrolling is not limited
+    m_scene->setScrollAreaLimited(false);
+    m_scene->setNotation(m_notation);
+
+    //! [WHEN] The cursor at x = 1000 is followed smoothly
+    const RectF cursorRect(1000, 0, 2, 100);
+    m_scene->adjustCanvasPositionSmoothPan(cursorRect);
+
+    //! [THEN] It is in the middle of the view horizontally
+    EXPECT_DOUBLE_EQ(m_scene->viewport().center().x(), 1000.0);
 }

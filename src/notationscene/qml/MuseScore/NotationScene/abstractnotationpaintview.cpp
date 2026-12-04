@@ -340,10 +340,6 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
         }
     });
 
-    interaction->showItemRequested().onReceive(this, [this](const INotationInteraction::ShowItemRequest& request) {
-        onShowItemRequested(request);
-    });
-
     updateTextCursorBlinking();
 
     interaction->textCursorBlinkingChanged().onNotify(this, [this]() {
@@ -473,12 +469,9 @@ void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
 {
     m_textCursorBlinkTimer.stop();
 
-    m_pageCache.clear();
-
     INotationInteractionPtr interaction = notation()->interaction();
     interaction->noteInput()->stateChanged().disconnect(this);
     interaction->noteInput()->noteInputStarted().disconnect(this);
-    interaction->showItemRequested().disconnect(this);
     interaction->textCursorBlinkingChanged().disconnect(this);
     interaction->textEditingStarted().disconnect(this);
     interaction->textEditingEnded().disconnect(this);
@@ -500,14 +493,8 @@ void AbstractNotationPaintView::initZoomAndPosition()
 
 void AbstractNotationPaintView::onNotationChanged()
 {
-    m_pageCache.clear();
     updateLoopMarkers();
     updateShadowNoteVisibility();
-}
-
-void AbstractNotationPaintView::onScoreChanged()
-{
-    m_pageCache.clear();
 }
 
 void AbstractNotationPaintView::setMatrix(const Transform& matrix)
@@ -688,30 +675,6 @@ void AbstractNotationPaintView::onNoteInputStateChanged()
     updateLoopMarkers();
     updateShadowNoteVisibility();
     scheduleRedraw();
-}
-
-void AbstractNotationPaintView::onShowItemRequested(const INotationInteraction::ShowItemRequest& request)
-{
-    IF_ASSERT_FAILED(request.item) {
-        return;
-    }
-
-    RectF viewRect = viewport();
-
-    RectF showRect = request.showRect;
-    RectF itemBoundingRect = request.item->canvasBoundingRect();
-
-    if (viewRect.width() < showRect.width()) {
-        showRect.setLeft(itemBoundingRect.x());
-        showRect.setWidth(itemBoundingRect.width());
-    }
-
-    if (viewRect.height() < showRect.height()) {
-        showRect.setTop(itemBoundingRect.y());
-        showRect.setHeight(itemBoundingRect.height());
-    }
-
-    adjustCanvasPosition(showRect);
 }
 
 bool AbstractNotationPaintView::isNoteEnterMode() const
@@ -1008,83 +971,6 @@ qreal AbstractNotationPaintView::startHorizontalScrollPosition() const
 qreal AbstractNotationPaintView::startVerticalScrollPosition() const
 {
     return m_scene->transform().startVerticalScrollPosition();
-}
-
-bool AbstractNotationPaintView::adjustCanvasPosition(const RectF& logicRect, bool adjustVertically)
-{
-    TRACEFUNC;
-
-    RectF viewRect = viewport();
-    PointF pos = viewRect.topLeft();
-
-    // Account for continuous panel if panning in continuous view
-    qreal continuousPanelWidth = 0;
-    if (notation()->viewMode() == engraving::LayoutMode::LINE) {
-        continuousPanelWidth = m_continuousPanel->width();
-    }
-    viewRect.adjust(continuousPanelWidth, 0, 0, 0);
-
-    double viewArea = viewRect.width() * viewRect.height();
-    double logicRectArea = logicRect.width() * logicRect.height();
-
-    if (viewArea < logicRectArea) {
-        return false;
-    }
-
-    if (viewRect.contains(logicRect)) {
-        return false;
-    }
-
-    constexpr int BORDER_SPACING_RATIO = 3;
-
-    double _spatium = notationStyle()->styleValue(StyleId::spatium).toDouble();
-    qreal border = _spatium * BORDER_SPACING_RATIO;
-    qreal _scale = currentScaling();
-    if (qFuzzyIsNull(_scale)) {
-        _scale = 1;
-    }
-
-    PointF oldPos = pos;
-
-    RectF showRect = logicRect;
-
-    if (showRect.left() < viewRect.left()) {
-        pos.setX(showRect.left() - border - continuousPanelWidth);
-    } else if (showRect.left() > viewRect.right()) {
-        pos.setX(showRect.right() - width() / _scale + border);
-    } else if (viewRect.width() >= showRect.width() && showRect.right() > viewRect.right()) {
-        pos.setX(showRect.left() - border - continuousPanelWidth);
-    }
-
-    if (adjustVertically) {
-        if (showRect.top() < viewRect.top() && showRect.bottom() < viewRect.bottom()) {
-            pos.setY(showRect.top() - border);
-        } else if (showRect.top() > viewRect.bottom()) {
-            pos.setY(showRect.bottom() - height() / _scale + border);
-        } else if (viewRect.height() >= showRect.height() && showRect.bottom() > viewRect.bottom()) {
-            pos.setY(showRect.top() - border);
-        }
-    }
-
-    pos = alignToCurrentPageBorder(showRect, pos);
-
-    if (pos == oldPos) {
-        return false;
-    }
-
-    return moveCanvasToPosition(pos);
-}
-
-bool AbstractNotationPaintView::adjustCanvasPositionSmoothPan(const RectF& cursorRect)
-{
-    RectF viewRect = viewport();
-    PointF pos(cursorRect.x() - (viewRect.width() / 2), viewRect.y());
-
-    if (!viewport().intersects(cursorRect)) {
-        pos.setY(cursorRect.y() - (viewRect.height() / 2));
-    }
-
-    return moveCanvasToPosition(pos);
 }
 
 bool AbstractNotationPaintView::ensureViewportInsideScrollableArea()
@@ -1539,49 +1425,17 @@ void AbstractNotationPaintView::movePlaybackCursor(muse::midi::tick_t tick)
 
     if (m_isAutomaticallyPanEnabled) {
         if ((notation()->viewMode() == engraving::LayoutMode::LINE) && m_isSmoothPanningEnabled
-            && adjustCanvasPositionSmoothPan(newCursorRect)) {
+            && m_scene->adjustCanvasPositionSmoothPan(newCursorRect)) {
             return;
         }
 
         if (m_autoScrollEnabled) {
-            bool adjustVertically = shouldAdjustCanvasVerticallyDuringPlayback(newCursorRect);
-            if (adjustCanvasPosition(newCursorRect, adjustVertically)) {
+            bool adjustVertically = m_scene->shouldAdjustCanvasVerticallyDuringPlayback(newCursorRect);
+            if (m_scene->adjustCanvasPosition(newCursorRect, adjustVertically)) {
                 return;
             }
         }
     }
-}
-
-bool AbstractNotationPaintView::shouldAdjustCanvasVerticallyDuringPlayback(const RectF& cursorRect)
-{
-    if (!viewport().intersects(cursorRect)) {
-        return true;
-    }
-
-    const Page* page = pageByPoint(cursorRect.topRight());
-    if (!page) {
-        return false;
-    }
-
-    if (m_pageCache.adjustVerticallyDuringPlayback.has_value()) {
-        return m_pageCache.adjustVerticallyDuringPlayback.value();
-    }
-
-    int nonEmptySystemCount = 0;
-    m_pageCache.adjustVerticallyDuringPlayback = false;
-
-    for (const System* system : page->systems()) {
-        if (!system->staves().empty()) {
-            nonEmptySystemCount++;
-        }
-
-        if (nonEmptySystemCount > 1) {
-            m_pageCache.adjustVerticallyDuringPlayback = true;
-            break;
-        }
-    }
-
-    return m_pageCache.adjustVerticallyDuringPlayback.value();
 }
 
 void AbstractNotationPaintView::onPlaybackCursorRectChanged()
@@ -1599,49 +1453,6 @@ void AbstractNotationPaintView::onPlaybackCursorRectChanged()
     m_playbackCursorItem->setX(newRect.x());
     m_playbackCursorItem->setY(newRect.y());
     m_playbackCursorItem->setSize(newRect.size());
-}
-
-const Page* AbstractNotationPaintView::pageByPoint(const PointF& point) const
-{
-    if (m_pageCache.page) {
-        const RectF r = m_pageCache.page->ldata()->bbox().translated(m_pageCache.page->pos());
-        if (r.contains(point)) {
-            return m_pageCache.page;
-        }
-    }
-
-    m_pageCache.clear();
-
-    INotationElementsPtr elements = notationElements();
-    m_pageCache.page = elements ? elements->pageByPoint(point) : nullptr;
-
-    return m_pageCache.page;
-}
-
-PointF AbstractNotationPaintView::alignToCurrentPageBorder(const RectF& showRect, const PointF& pos) const
-{
-    TRACEFUNC;
-
-    PointF result = pos;
-    const Page* page = pageByPoint(showRect.topLeft());
-    if (!page) {
-        return result;
-    }
-
-    RectF viewRect = viewport();
-
-    if (result.x() < page->x() || viewRect.width() >= page->width()) {
-        result.setX(page->x());
-    } else if (viewRect.width() < page->width() && viewRect.width() + pos.x() > page->width() + page->x()) {
-        result.setX((page->width() + page->x()) - viewRect.width());
-    }
-    if (result.y() < page->y() || viewRect.height() >= page->height()) {
-        result.setY(page->y());
-    } else if (viewRect.height() < page->height() && viewRect.height() + pos.y() > page->height() + page->y()) {
-        result.setY((page->height() + page->y()) - viewRect.height());
-    }
-
-    return result;
 }
 
 bool AbstractNotationPaintView::publishMode() const

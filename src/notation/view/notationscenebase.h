@@ -25,6 +25,9 @@
 #include "async/notification.h"
 #include "modularity/ioc.h"
 
+#include <optional>
+
+#include "../inotationinteraction.h"
 #include "inotationview.h"
 #include "viewtransform.h"
 
@@ -105,6 +108,15 @@ public:
     void moveCanvasToCenter();
     bool ensureViewportInsideScrollableArea();
 
+    //! NOTE Moves the canvas so that the logical rect is visible (aligned to the border of its page), returns true if moved
+    bool adjustCanvasPosition(const muse::RectF& logicRect, bool adjustVertically = true);
+
+    //! NOTE Keeps the logical rect (e.g. the playback cursor) in the middle of the view
+    bool adjustCanvasPositionSmoothPan(const muse::RectF& logicRect);
+
+    //! NOTE Whether the playback follows the cursor vertically: only if the page has more than one system, or the cursor is not visible
+    bool shouldAdjustCanvasVerticallyDuringPlayback(const muse::RectF& cursorRect);
+
     muse::async::Notification matrixChanged() const;
 
 protected:
@@ -121,15 +133,33 @@ protected:
     //! NOTE The score is changed, before the notation is changed (e.g. the layout may delete the pages)
     virtual void onScoreChanged();
 
+    //! NOTE The width of the panel of the continuous view, the canvas is adjusted to be visible to the right of it
+    virtual double continuousPanelWidth() const;
+
 private:
     void subscribeToNotation();
     void unsubscribeFromNotation();
+
+    void onShowItemRequested(const INotationInteraction::ShowItemRequest& request);
+
+    const engraving::Page* pageByPoint(const muse::PointF& point) const;
+    muse::PointF alignToCurrentPageBorder(const muse::RectF& showRect, const muse::PointF& pos) const;
 
     INotationPtr m_notation;
     ViewTransform m_transform;
 
     bool m_syncMatrixWithViewState = false;
     bool m_isLocalMatrixUpdate = false;
+
+    struct PageCache {
+        const engraving::Page* page = nullptr;
+        std::optional<bool> adjustVerticallyDuringPlayback;
+
+        void clear()
+        {
+            *this = PageCache();
+        }
+    } mutable m_pageCache;
 
     muse::async::Notification m_matrixChanged;
 };

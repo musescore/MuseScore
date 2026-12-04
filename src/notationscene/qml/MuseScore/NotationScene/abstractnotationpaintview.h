@@ -270,32 +270,23 @@ private:
 
     bool ensureViewportInsideScrollableArea();
 
-    bool adjustCanvasPosition(const muse::RectF& logicRect, bool adjustVertically = true);
-    bool adjustCanvasPositionSmoothPan(const muse::RectF& cursorRect);
-
     void onNoteInputStateChanged();
 
-    void onShowItemRequested(const INotationInteraction::ShowItemRequest& request);
     void updateTextCursorBlinking();
 
     void onPlayingChanged();
     void updatePlaybackCursorInterpolated();
     void movePlaybackCursor(muse::midi::tick_t tick);
-    bool shouldAdjustCanvasVerticallyDuringPlayback(const muse::RectF& cursorRect);
 
     void onPlaybackCursorRectChanged();
 
     void updateLoopMarkers();
     void updateShadowNoteVisibility();
 
-    const Page* pageByPoint(const muse::PointF& point) const;
-    muse::PointF alignToCurrentPageBorder(const muse::RectF& showRect, const muse::PointF& pos) const;
-
     void paintBackground(const muse::RectF& rect, muse::draw::Painter* painter);
 
     void onCanvasMoved();
     void onNotationChanged();
-    void onScoreChanged();
 
     friend class NotationScene;
     std::unique_ptr<NotationScene> m_scene;
@@ -337,16 +328,6 @@ private:
 
     muse::RectF m_shadowNoteRect;
     muse::RectF m_previewMeasureRect;
-
-    struct PageCache {
-        const Page* page = nullptr;
-        std::optional<bool> adjustVerticallyDuringPlayback;
-
-        void clear()
-        {
-            *this = PageCache();
-        }
-    } mutable m_pageCache;
 
     QQuickItem* m_playbackCursorItem = nullptr;
 
