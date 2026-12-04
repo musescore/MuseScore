@@ -52,19 +52,27 @@ public:
     virtual void init(const notation::Part* masterPart);
 
     const notation::Part* part() const;
+    bool existsInScore() const;
 
     LayoutPanelItemType::SharedGroupRole sharedGroupRole() const;
     PartTreeItem* sharedGroupHeader() const;
     void setSharedGroup(LayoutPanelItemType::SharedGroupRole role, PartTreeItem* header);
 
-    void moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent, int destinationRow,
-                      bool updateNotation) override;
+    void applyChildrenOrderToScore() override;
 
-    void applyToScore() override;
+    bool needsRemovalConfirmation() const override;
+    void removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children) override;
 
-    void removeChildren(int row, int count, bool deleteChild) override;
+    bool canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition position) const override;
 
-    Q_INVOKABLE bool canAcceptDrop(const QVariant& item) const override;
+    AbstractLayoutPanelTreeItem* dropTarget(const AbstractLayoutPanelTreeItem* dragged,
+                                            LayoutPanelItemType::DropPosition position) const override;
+
+    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow, bool isDrag) const override;
+
+    bool isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const override;
+
+    bool isHiddenByCollapse() const override;
 
     Q_INVOKABLE QString instrumentId() const;
     Q_INVOKABLE void replaceInstrument();
@@ -79,6 +87,10 @@ protected:
     void updateVisibility();
 
 private:
+    bool isCombinedOntoSharedStaves(const notation::Part* part) const;
+
+    PartTreeItem* groupToJoin(const AbstractLayoutPanelTreeItem* dragged) const;
+
     void createAndAddPart(const muse::ID& masterPartId);
 
     size_t resolveNewPartIndex(const muse::ID& partId) const;

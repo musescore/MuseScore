@@ -47,6 +47,17 @@ void SharedPartTreeItem::init(const notation::Part* part)
     m_ignoreEnabledChanged = false;
 }
 
+bool SharedPartTreeItem::applyDrop(const AbstractLayoutPanelTreeItem* dragged)
+{
+    return notation()->parts()->movePartsToSharedPart({ dragged->id() }, id());
+}
+
+bool SharedPartTreeItem::isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>&) const
+{
+    // Its instruments follow the selection instead
+    return false;
+}
+
 void SharedPartTreeItem::onScoreChanged(const mu::engraving::ScoreChanges& changes)
 {
     updateVisibility();

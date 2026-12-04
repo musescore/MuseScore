@@ -28,7 +28,7 @@ import Muse.UiComponents
 
 import MuseScore.InstrumentsScene
 
-RowLayout {
+Column {
     id: root
 
     property bool isMovingUpAvailable: false
@@ -36,6 +36,9 @@ RowLayout {
     property bool isRemovingAvailable: false
     property bool isAddingAvailable: false
     property bool isAddingSystemMarkingsAvailable: false
+    property bool isHideEmptyStavesEnabled: false
+    property bool isStaveSharingEnabled: false
+    property bool isStaveSharingAvailable: false
 
     property int selectedItemsType: LayoutPanelItemType.UNDEFINED
 
@@ -46,8 +49,10 @@ RowLayout {
     signal moveUpRequested()
     signal moveDownRequested()
     signal removingRequested()
+    signal hideEmptyStavesToggled(bool on)
+    signal staveSharingToggled(bool on)
 
-    spacing: 6
+    spacing: 12
 
     focus: true
 
@@ -63,96 +68,128 @@ RowLayout {
         enabled: root.enabled && root.visible
     }
 
-    LayoutPanelAddButton {
-        Layout.fillWidth: true
+    RowLayout {
+        width: root.width
+
+        spacing: 6
+
+        LayoutPanelAddButton {
+            Layout.fillWidth: true
+
+            navigation.panel: keynavSub
+            navigation.order: 1
+
+            enabled: root.isAddingAvailable
+            addSystemMarkingsAvailable: root.isAddingSystemMarkingsAvailable
+
+            onAddInstrumentRequested: {
+                root.addInstrumentRequested()
+            }
+
+            onAddSystemMarkingsRequested: {
+                root.addSystemMarkingsRequested()
+            }
+        }
+
+        FlatButton {
+            Layout.preferredWidth: width
+
+            navigation.name: "Up"
+            navigation.panel: keynavSub
+            navigation.order: 2
+
+            toolTipTitle: {
+                switch(root.selectedItemsType) {
+                case LayoutPanelItemType.PART: return qsTrc("layoutpanel", "Move selected instruments up")
+                case LayoutPanelItemType.STAFF: return qsTrc("layoutpanel", "Move selected staves up")
+                case LayoutPanelItemType.SYSTEM_OBJECTS_LAYER: return qsTrc("layoutpanel", "Move selected system markings up")
+                default: return ""
+                }
+            }
+
+            enabled: root.isMovingUpAvailable
+
+            icon: IconCode.ARROW_UP
+
+            onClicked: {
+                root.moveUpRequested()
+            }
+        }
+
+        FlatButton {
+            Layout.preferredWidth: width
+
+            navigation.name: "Down"
+            navigation.panel: keynavSub
+            navigation.order: 3
+
+            toolTipTitle: {
+                switch(root.selectedItemsType) {
+                case LayoutPanelItemType.PART: return qsTrc("layoutpanel", "Move selected instruments down")
+                case LayoutPanelItemType.STAFF: return qsTrc("layoutpanel", "Move selected staves down")
+                case LayoutPanelItemType.SYSTEM_OBJECTS_LAYER: return qsTrc("layoutpanel", "Move selected system markings down")
+                default: return ""
+                }
+            }
+
+            enabled: root.isMovingDownAvailable
+
+            icon: IconCode.ARROW_DOWN
+
+            onClicked: {
+                root.moveDownRequested()
+            }
+        }
+
+        FlatButton {
+            Layout.preferredWidth: width
+
+            navigation.name: "Remove"
+            navigation.panel: keynavSub
+            navigation.order: 4
+
+            toolTipTitle: {
+                switch(root.selectedItemsType) {
+                case LayoutPanelItemType.PART: return qsTrc("layoutpanel", "Remove selected instruments")
+                case LayoutPanelItemType.STAFF: return qsTrc("layoutpanel", "Remove selected staves")
+                case LayoutPanelItemType.SYSTEM_OBJECTS_LAYER: return qsTrc("layoutpanel", "Remove selected system markings")
+                default: return ""
+                }
+            }
+
+            enabled: root.isRemovingAvailable
+
+            icon: IconCode.DELETE_TANK
+
+            onClicked: {
+                root.removingRequested()
+            }
+        }
+    }
+
+    ToggleButton {
+        id: hideEmptyStavesToggle
 
         navigation.panel: keynavSub
-        navigation.order: 1
+        navigation.order: 5
 
         enabled: root.isAddingAvailable
-        addSystemMarkingsAvailable: root.isAddingSystemMarkingsAvailable
 
-        onAddInstrumentRequested: {
-            root.addInstrumentRequested()
-        }
-
-        onAddSystemMarkingsRequested: {
-            root.addSystemMarkingsRequested()
-        }
+        text: qsTrc("layoutpanel", "Automatically hide all empty staves")
+        checked: root.isHideEmptyStavesEnabled
+        onToggled: root.hideEmptyStavesToggled(!hideEmptyStavesToggle.checked)
     }
 
-    FlatButton {
-        Layout.preferredWidth: width
+    ToggleButton {
+        id: staveSharingToggle
 
-        navigation.name: "Up"
         navigation.panel: keynavSub
-        navigation.order: 2
+        navigation.order: 6
 
-        toolTipTitle: {
-            switch(root.selectedItemsType) {
-            case LayoutPanelItemType.PART: return qsTrc("layoutpanel", "Move selected instruments up")
-            case LayoutPanelItemType.STAFF: return qsTrc("layoutpanel", "Move selected staves up")
-            case LayoutPanelItemType.SYSTEM_OBJECTS_LAYER: return qsTrc("layoutpanel", "Move selected system markings up")
-            default: return ""
-            }
-        }
+        visible: root.isStaveSharingAvailable
 
-        enabled: root.isMovingUpAvailable
-
-        icon: IconCode.ARROW_UP
-
-        onClicked: {
-            root.moveUpRequested()
-        }
-    }
-
-    FlatButton {
-        Layout.preferredWidth: width
-
-        navigation.name: "Down"
-        navigation.panel: keynavSub
-        navigation.order: 3
-
-        toolTipTitle: {
-            switch(root.selectedItemsType) {
-            case LayoutPanelItemType.PART: return qsTrc("layoutpanel", "Move selected instruments down")
-            case LayoutPanelItemType.STAFF: return qsTrc("layoutpanel", "Move selected staves down")
-            case LayoutPanelItemType.SYSTEM_OBJECTS_LAYER: return qsTrc("layoutpanel", "Move selected system markings down")
-            default: return ""
-            }
-        }
-
-        enabled: root.isMovingDownAvailable
-
-        icon: IconCode.ARROW_DOWN
-
-        onClicked: {
-            root.moveDownRequested()
-        }
-    }
-
-    FlatButton {
-        Layout.preferredWidth: width
-
-        navigation.name: "Remove"
-        navigation.panel: keynavSub
-        navigation.order: 4
-
-        toolTipTitle: {
-            switch(root.selectedItemsType) {
-            case LayoutPanelItemType.PART: return qsTrc("layoutpanel", "Remove selected instruments")
-            case LayoutPanelItemType.STAFF: return qsTrc("layoutpanel", "Remove selected staves")
-            case LayoutPanelItemType.SYSTEM_OBJECTS_LAYER: return qsTrc("layoutpanel", "Remove selected system markings")
-            default: return ""
-            }
-        }
-
-        enabled: root.isRemovingAvailable
-
-        icon: IconCode.DELETE_TANK
-
-        onClicked: {
-            root.removingRequested()
-        }
+        text: qsTrc("layoutpanel", "Combine instruments onto shared staves")
+        checked: root.isStaveSharingEnabled
+        onToggled: root.staveSharingToggled(!staveSharingToggle.checked)
     }
 }
