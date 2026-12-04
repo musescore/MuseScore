@@ -75,6 +75,7 @@ target_sources(notation PRIVATE
     view/inotationscene.h
     view/inotationview.h
     view/inotationviewconfiguration.h
+    view/inotationviewplayback.h
     view/outgoingdrag.h
     view/viewcursor.h
     view/viewtransform.cpp
