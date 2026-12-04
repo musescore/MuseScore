@@ -70,7 +70,8 @@
         {"command": "command://notation/open-transpose",  "sequences": []},
         {"command": "command://notation/open-parts",  "sequences": []},
         {"command": "command://notation/open-editgridsize",  "sequences": []},
-        {"command": "command://notation/open-realizechordsymbols",  "sequences": []}
+        {"command": "command://notation/open-realizechordsymbols",  "sequences": []},
+        {"command": "command://notation/toggle-automation",  "sequences": ["Alt+A"], "autorepeat": false}
       ]
     },
     {
