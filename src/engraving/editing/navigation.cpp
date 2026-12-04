@@ -48,8 +48,6 @@
 
 #include "mscoreview.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 using ElementPair = std::pair<EngravingItem*, int>; // element and its index as a child
 

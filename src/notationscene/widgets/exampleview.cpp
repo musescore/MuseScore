@@ -36,7 +36,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::notation;
 using namespace mu::engraving;

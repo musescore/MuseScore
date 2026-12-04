@@ -24,7 +24,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 
 namespace mu::engraving {

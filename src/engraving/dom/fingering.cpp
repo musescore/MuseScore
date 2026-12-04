@@ -34,8 +34,6 @@
 #include "stem.h"
 #include "system.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   fingeringStyle

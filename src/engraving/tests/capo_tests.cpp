@@ -30,7 +30,6 @@
 
 #include "utils/scorerw.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 static const String CAPO_DATA_DIR(u"capo_data/");

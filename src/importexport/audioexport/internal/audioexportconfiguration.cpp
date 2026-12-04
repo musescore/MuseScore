@@ -26,7 +26,6 @@
 #include "translation.h"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::iex::audioexport;
 using namespace muse::audio;
 

@@ -35,7 +35,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::project;
 using namespace mu::notation;
 using namespace muse;

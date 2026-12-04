@@ -40,7 +40,6 @@
 
 #include "utils/scorerw.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace {

@@ -27,7 +27,6 @@
 #include "system.h"
 #include "text.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {

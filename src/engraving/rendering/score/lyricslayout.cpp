@@ -37,7 +37,6 @@
 #include "tlayout.h"
 #include "textlayout.h"
 
-using namespace mu;
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
 

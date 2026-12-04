@@ -24,7 +24,6 @@
 
 #include "notation/inotationviewstate.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::notation;
 

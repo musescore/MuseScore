@@ -81,7 +81,6 @@
 #include "log.h"
 #define LOG_PROP() if (0) LOGD()
 
-using namespace mu;
 using namespace muse::io;
 using namespace muse::draw;
 using namespace mu::engraving;

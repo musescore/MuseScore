@@ -54,7 +54,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 #ifdef DEBUG_CLEFS

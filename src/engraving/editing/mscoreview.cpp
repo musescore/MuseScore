@@ -26,8 +26,6 @@
 #include "../dom/score.h"
 #include "../dom/text.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 static bool elementLower(const EngravingItem* e1, const EngravingItem* e2)
 {

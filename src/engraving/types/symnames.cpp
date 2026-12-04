@@ -27,7 +27,6 @@
 #include "log.h"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::engraving;
 
 std::map<AsciiStringView, SymId> SymNames::s_nameToSymIdHash = {};

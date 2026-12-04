@@ -33,7 +33,6 @@
 #include "log.h"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::engraving;
 
 std::shared_ptr<EngravingProject> EngravingProject::create(const modularity::ContextPtr& iocCtx)

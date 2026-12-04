@@ -25,8 +25,6 @@
 #include "bsp.h"
 #include "engravingitem.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   InsertItemBspTreeVisitor

@@ -35,7 +35,6 @@
 #include "../dom/staff.h"
 #include "../dom/utils.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 //---------------------------------------------------------

@@ -35,8 +35,6 @@
 #include "system.h"
 #include "utils.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   LyricsLine

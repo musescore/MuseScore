@@ -38,8 +38,6 @@
 #include "stem.h"
 #include "tuplet.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 class DrumSet;
 

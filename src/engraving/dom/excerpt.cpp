@@ -66,7 +66,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 Excerpt::Excerpt(const Excerpt& ex, bool copyContents)
