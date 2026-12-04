@@ -25,6 +25,7 @@
 #include "dom/chord.h"
 #include "dom/note.h"
 #include "dom/page.h"
+#include "dom/rest.h"
 #include "dom/segment.h"
 #include "dom/staff.h"
 #include "dom/textlinebase.h"
@@ -231,6 +232,14 @@ void TextLayout::textHorizontalLayout(const TextBase* item, Shape& shape, double
                 if (headsRect.isValid() && headsRect.width() > 0.0) {
                     leftMargin = headsRect.left();
                     layoutWidth = headsRect.width();
+                }
+            } else if (el && el->isRest()) {
+                // A rest has no noteheads. Use the box of its symbol.
+                const Rest* rest = toRest(el);
+                const RectF restRect = rest->symBbox(rest->ldata()->sym()).translated(rest->pos());
+                if (restRect.width() > 0.0) {
+                    leftMargin = restRect.left();
+                    layoutWidth = restRect.width();
                 }
             }
         }
