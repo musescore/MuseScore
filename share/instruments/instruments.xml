@@ -462,10 +462,10 @@
             <Program value="24">guitar-nylon</Program> <!--Acoustic Guitar (nylon)-->
             <Program value="25">guitar-steel</Program> <!--Acoustic Guitar (steel)-->
             <Program value="26">electric-guitar</Program> <!--Electric Guitar (jazz)-->
-            <Program value="27">electric-guitar</Program> <!--Electric Guitar (clean)-->
+            <Program value="27">electric-guitar-les-paul</Program> <!--Electric Guitar (clean)-->
             <Program value="28">electric-guitar</Program> <!--Electric Guitar (muted)-->
-            <Program value="29">electric-guitar</Program> <!--Overdriven Guitar-->
-            <Program value="30">electric-guitar</Program> <!--Distortion Guitar-->
+            <Program value="29">electric-guitar-distorted</Program> <!--Overdriven Guitar-->
+            <Program value="30">electric-guitar-distorted</Program> <!--Distortion Guitar-->
             <Program value="31">electric-guitar</Program> <!--Guitar Harmonics-->
             <Program value="32">electric-bass</Program> <!--Acoustic Bass-->
             <Program value="33">electric-bass</Program> <!--Electric Bass (finger)-->
@@ -13934,6 +13934,62 @@
                         <!--MIDI: Bank 0, Prog 27; MS General: Clean Guitar-->
                         <program value="27"/> <!--Electric Guitar (clean)-->
                   </Channel>
+            </Instrument>
+            <Instrument id="electric-guitar-les-paul">
+                  <family>guitars</family>
+                  <trackName>Electric Guitar (Les Paul)</trackName>
+                  <longName>Electric Guitar</longName>
+                  <shortName>El. Guit.</shortName>
+                  <description>Les Paul style solid-body guitar with electrically amplified strings (staff notation, with 8va bassa treble clef).</description>
+                  <musicXMLid>pluck.guitar.electric</musicXMLid>
+                  <StringData>
+                        <frets>24</frets>
+                        <string>40</string>
+                        <string>45</string>
+                        <string>50</string>
+                        <string>55</string>
+                        <string>59</string>
+                        <string>64</string>
+                  </StringData>
+                  <clef>G8vb</clef>
+                  <barlineSpan>1</barlineSpan>
+                  <aPitchRange>40-86</aPitchRange>
+                  <pPitchRange>40-88</pPitchRange>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <glissandoStyle>portamento</glissandoStyle>
+                  <Channel>
+                        <!--MIDI: Bank 0, Prog 27; MS General: Clean Guitar-->
+                        <program value="27"/> <!--Electric Guitar (clean)-->
+                  </Channel>
+                  <genre>popular</genre>
+            </Instrument>
+            <Instrument id="electric-guitar-distorted">
+                  <family>guitars</family>
+                  <trackName>Electric Guitar (distorted)</trackName>
+                  <longName>Electric Guitar</longName>
+                  <shortName>El. Guit.</shortName>
+                  <description>Solid-body guitar with electrically amplified strings, played with distortion (staff notation, with 8va bassa treble clef).</description>
+                  <musicXMLid>pluck.guitar.electric</musicXMLid>
+                  <StringData>
+                        <frets>24</frets>
+                        <string>40</string>
+                        <string>45</string>
+                        <string>50</string>
+                        <string>55</string>
+                        <string>59</string>
+                        <string>64</string>
+                  </StringData>
+                  <clef>G8vb</clef>
+                  <barlineSpan>1</barlineSpan>
+                  <aPitchRange>40-86</aPitchRange>
+                  <pPitchRange>40-88</pPitchRange>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <glissandoStyle>portamento</glissandoStyle>
+                  <Channel>
+                        <!--MIDI: Bank 0, Prog 30; MS General: Distortion Guitar-->
+                        <program value="30"/> <!--Distortion Guitar-->
+                  </Channel>
+                  <genre>popular</genre>
             </Instrument>
             <Instrument id="guitar-steel">
                   <family>guitars</family>

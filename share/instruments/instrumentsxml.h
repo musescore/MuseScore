@@ -5567,6 +5567,24 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "Electric Guitar", "electric-guitar-
 //: shortName for Electric Guitar (treble clef); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "El. Guit.", "electric-guitar-treble-clef shortName"),
 
+//: description for Electric Guitar (Les Paul); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Les Paul style solid-body guitar with electrically amplified strings (staff notation, with 8va bassa treble clef).", "electric-guitar-les-paul description"),
+//: trackName for Electric Guitar (Les Paul); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Electric Guitar (Les Paul)", "electric-guitar-les-paul trackName"),
+//: longName for Electric Guitar (Les Paul); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Electric Guitar", "electric-guitar-les-paul longName"),
+//: shortName for Electric Guitar (Les Paul); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "El. Guit.", "electric-guitar-les-paul shortName"),
+
+//: description for Electric Guitar (distorted); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Solid-body guitar with electrically amplified strings, played with distortion (staff notation, with 8va bassa treble clef).", "electric-guitar-distorted description"),
+//: trackName for Electric Guitar (distorted); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Electric Guitar (distorted)", "electric-guitar-distorted trackName"),
+//: longName for Electric Guitar (distorted); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Electric Guitar", "electric-guitar-distorted longName"),
+//: shortName for Electric Guitar (distorted); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "El. Guit.", "electric-guitar-distorted shortName"),
+
 //: description for Acoustic Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Acoustic steel-string guitar (staff notation, with 8va bassa treble clef).", "guitar-steel description"),
 //: trackName for Acoustic Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names

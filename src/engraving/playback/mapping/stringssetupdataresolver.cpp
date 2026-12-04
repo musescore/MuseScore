@@ -59,6 +59,12 @@ PlaybackSetupData StringsSetupDataResolver::doResolve(const Instrument* instrume
                                                                                       SoundSubCategory::Plucked } } },
         { "electric-guitar-tablature", { SoundId::Guitar, SoundCategory::Strings, { SoundSubCategory::Electric,
                                                                                     SoundSubCategory::Plucked } } },
+        { "electric-guitar-les-paul", { SoundId::Guitar, SoundCategory::Strings, { SoundSubCategory::Electric,
+                                                                                   SoundSubCategory::Plucked,
+                                                                                   SoundSubCategory::Les_Paul } } },
+        { "electric-guitar-distorted", { SoundId::Guitar, SoundCategory::Strings, { SoundSubCategory::Electric,
+                                                                                    SoundSubCategory::Plucked,
+                                                                                    SoundSubCategory::Distorted } } },
 
         { "guitar-steel", { SoundId::Guitar, SoundCategory::Strings, { SoundSubCategory::Acoustic,
                                                                        SoundSubCategory::Steel,
