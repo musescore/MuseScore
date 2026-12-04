@@ -672,7 +672,7 @@ void NotationViewInputController::handleRightClick()
 {
     m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
 
-    // See also AbstractNotationPaintView::event for context menu event handling
+    // The context menu is shown by contextMenuEvent
 }
 
 bool NotationViewInputController::startTextEditingAllowed() const

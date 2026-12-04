@@ -25,6 +25,7 @@
 
 #include "notation/types/mimedata.h"
 #include "interactive/tests/mocks/interactivemock.h"
+#include "rcommand/tests/mocks/commanddispatchermock.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
 #include "notation/tests/mocks/notationmock.h"
@@ -1357,4 +1358,206 @@ TEST_F(NotationViewInputControllerTests, TextCursorRect_TextIsNotEdited_Provides
 
     //! [THEN] There is no cursor of the text
     EXPECT_FALSE(m_controller->textCursorRect().has_value());
+}
+
+// The inputs by the types of the events
+
+namespace {
+class NotationContextConfigurationMock : public INotationContextConfiguration
+{
+public:
+    MOCK_METHOD(double, guiScaling, (), (const, override));
+    MOCK_METHOD(double, notationScaling, (), (const, override));
+    MOCK_METHOD(double, scalingFromZoomPercentage, (int), (const, override));
+    MOCK_METHOD(int, zoomPercentageFromScaling, (double), (const, override));
+};
+}
+
+//! NOTE The pinch scales by the view controller, so it needs the possible zoom and the scaling of the context
+class NotationViewInputControllerPinchTests : public NotationViewInputControllerTests
+{
+public:
+    void SetUp() override
+    {
+        NotationViewInputControllerTests::SetUp();
+
+        m_iocCtx = std::make_shared<modularity::Context>(1);
+
+        auto contextConfiguration = std::make_shared<NiceMock<NotationContextConfigurationMock> >();
+        ON_CALL(*contextConfiguration, scalingFromZoomPercentage(_)).WillByDefault([](int percentage) {
+            return percentage / 100.0;
+        });
+        modularity::ioc(m_iocCtx)->registerExport<INotationContextConfiguration>("tests", contextConfiguration);
+
+        ON_CALL(*m_configuration, possibleZoomPercentageList()).WillByDefault(Return(std::vector<int> { 25, 100, 400 }));
+        modularity::globalIoc()->registerExport<INotationConfiguration>("tests", m_configuration);
+
+        m_pinchViewController = std::make_unique<NotationViewController>(&m_view, m_iocCtx);
+        m_pinchViewController->setReadonly(true);
+        m_pinchViewController->init();
+
+        m_pinchController = std::make_unique<NotationViewInputController>(&m_view, m_pinchViewController.get(), m_iocCtx);
+    }
+
+    void TearDown() override
+    {
+        m_pinchController.reset();
+        m_pinchViewController.reset();
+        modularity::globalIoc()->unregister<INotationConfiguration>("tests");
+        modularity::removeIoC(m_iocCtx);
+
+        NotationViewInputControllerTests::TearDown();
+    }
+
+    static PinchEvent make_pinchEvent(PinchEvent::Type type, double scaleFactor, const PointF& pos)
+    {
+        PinchEvent ev;
+        ev.type = type;
+        ev.scaleFactor = scaleFactor;
+        ev.position = pos;
+        return ev;
+    }
+
+    modularity::ContextPtr m_iocCtx;
+    std::unique_ptr<NotationViewController> m_pinchViewController;
+    std::unique_ptr<NotationViewInputController> m_pinchController;
+};
+
+TEST_F(NotationViewInputControllerPinchTests, Pinch_Update_ScalesTheViewAtTheCenterOfTheGesture)
+{
+    //! [THEN] The view is scaled by the factor at the center of the gesture
+    EXPECT_CALL(m_view, setScaling(1.5, PointF(10, 20), true)).Times(1);
+
+    //! [WHEN] The pinch is updated by 1.5
+    PinchEvent event = make_pinchEvent(PinchEvent::Type::Update, 1.5, PointF(10, 20));
+    m_pinchController->pinchEvent(event);
+
+    EXPECT_TRUE(event.isAccepted());
+}
+
+TEST_F(NotationViewInputControllerPinchTests, Pinch_BeginAndEnd_DoNotScaleTheView)
+{
+    //! [THEN] The view is not scaled
+    EXPECT_CALL(m_view, setScaling(_, _, _)).Times(0);
+
+    //! [WHEN] The pinch begins and ends
+    PinchEvent begin = make_pinchEvent(PinchEvent::Type::Begin, 1.5, PointF(10, 20));
+    PinchEvent end = make_pinchEvent(PinchEvent::Type::End, 1.5, PointF(10, 20));
+    m_pinchController->pinchEvent(begin);
+    m_pinchController->pinchEvent(end);
+}
+
+TEST_F(NotationViewInputControllerPinchTests, Pinch_TooMuch_IsLimitedByThePossibleZoom)
+{
+    //! [THEN] The scaling is limited by the max zoom 400%
+    EXPECT_CALL(m_view, setScaling(4.0, _, true)).Times(1);
+
+    //! [WHEN] The pinch is updated by 10
+    PinchEvent event = make_pinchEvent(PinchEvent::Type::Update, 10.0, PointF(10, 20));
+    m_pinchController->pinchEvent(event);
+}
+
+TEST_F(NotationViewInputControllerTests, ContextMenu_Mouse_ShowsTheMenuAtThePointer)
+{
+    //! [GIVEN] Nothing is hit or selected
+    INotationInteraction::HitElementContext noContext;
+    ON_CALL(*m_interaction, hitElementContext()).WillByDefault(ReturnRef(noContext));
+
+    //! [THEN] The menu is shown at the pointer
+    EXPECT_CALL(m_view, showContextMenu(ElementType::INVALID, PointF(10, 20))).Times(1);
+
+    //! [WHEN] The menu is requested by the mouse
+    ContextMenuEvent event;
+    event.reason = ContextMenuEvent::Reason::Mouse;
+    event.position = PointF(10, 20);
+    m_controller->contextMenuEvent(event);
+
+    EXPECT_TRUE(event.isAccepted());
+}
+
+TEST_F(NotationViewInputControllerTests, ContextMenu_Keyboard_ShowsTheMenuOfTheRangeAtTheRange)
+{
+    //! [GIVEN] The range is selected, its first area is at (0, 0, 10, 10), shown at (50, 60) in the view
+    INotationInteraction::HitElementContext noContext;
+    ON_CALL(*m_interaction, hitElementContext()).WillByDefault(ReturnRef(noContext));
+    ON_CALL(*m_selection, isRange()).WillByDefault(Return(true));
+    ON_CALL(*m_selectionRange, boundingArea()).WillByDefault(Return(std::vector<RectF> { RectF(0, 0, 10, 10) }));
+    ON_CALL(m_view, fromLogical(PointF(5, 5))).WillByDefault(Return(PointF(50, 60)));
+
+    //! [THEN] The menu of the measures is shown at the range
+    EXPECT_CALL(m_view, showContextMenu(ElementType::MEASURE, PointF(50, 60))).Times(1);
+
+    //! [WHEN] The menu is requested by the keyboard (no position)
+    ContextMenuEvent event;
+    event.reason = ContextMenuEvent::Reason::Keyboard;
+    m_controller->contextMenuEvent(event);
+}
+
+TEST_F(NotationViewInputControllerTests, ContextMenu_MouseAfterTheRightClickInTheNoteInput_IsNotShown)
+{
+    //! [GIVEN] The note input, the right click removes the note
+    auto commandDispatcher = std::make_shared<NiceMock<muse::rcommand::CommandDispatcherMock> >();
+    ON_CALL(*commandDispatcher, dispatch(_, _)).WillByDefault([](const muse::rcommand::Request& request, bool) {
+        return async::make_promise<muse::rcommand::Response>([request](auto resolve) {
+            return resolve(muse::rcommand::make_response(request, muse::make_ok()));
+        });
+    });
+    m_controller->commandDispatcher.set(commandDispatcher);
+    ON_CALL(*m_noteInput, isNoteInputMode()).WillByDefault(Return(true));
+    m_controller->mousePressEvent(make_mousePressEvent(engraving::RightButton));
+
+    //! [THEN] The menu of the mouse that follows the click is not shown
+    EXPECT_CALL(m_view, showContextMenu(_, _)).Times(0);
+
+    //! [WHEN] The platform sends the menu of the mouse
+    ContextMenuEvent event;
+    event.reason = ContextMenuEvent::Reason::Mouse;
+    event.position = PointF(100, 100);
+    m_controller->contextMenuEvent(event);
+
+    //! [THEN] The event is still handled
+    EXPECT_TRUE(event.isAccepted());
+}
+
+TEST_F(NotationViewInputControllerTests, PointerCancel_DuringTheDrag_StopsItWithoutTheClick)
+{
+    //! [GIVEN] The touch on the empty place is moved: the canvas is dragged
+    const std::vector<EngravingItem*> noElements;
+    ON_CALL(*m_selection, elements()).WillByDefault(ReturnRef(noElements));
+    INotationInteraction::HitElementContext noContext;
+    ON_CALL(*m_interaction, hitElementContext()).WillByDefault(ReturnRef(noContext));
+
+    PointerEvent press = make_mousePressEvent(engraving::LeftButton);
+    press.device = PointerEvent::Device::Touch;
+    m_controller->pointerEvent(press);
+
+    PointerEvent move = press;
+    move.type = PointerEvent::Type::Move;
+    move.position = PointF(150, 150);
+    EXPECT_CALL(m_view, moveCanvas(_, _)).Times(1);
+    m_controller->pointerEvent(move);
+
+    //! [GIVEN] An element is dragged by the interaction (e.g. the touch started on it)
+    ON_CALL(*m_interaction, isDragStarted()).WillByDefault(Return(true));
+
+    //! [THEN] The drag is finished as it is
+    EXPECT_CALL(*m_interaction, endDrag()).Times(1);
+
+    //! [WHEN] The platform cancels the touch (e.g. it became a system gesture)
+    PointerEvent cancel = press;
+    cancel.type = PointerEvent::Type::Cancel;
+    m_controller->pointerEvent(cancel);
+
+    //! [THEN] The next moves and the release do nothing: no canvas drag, no click
+    ON_CALL(*m_interaction, isDragStarted()).WillByDefault(Return(false));
+    EXPECT_CALL(m_view, moveCanvas(_, _)).Times(0);
+    EXPECT_CALL(*m_interaction, clearSelection()).Times(0);
+    EXPECT_CALL(*m_interaction, select(_, _, _, _)).Times(0);
+
+    move.position = PointF(200, 200);
+    m_controller->pointerEvent(move);
+
+    PointerEvent release = move;
+    release.type = PointerEvent::Type::Release;
+    m_controller->pointerEvent(release);
 }
