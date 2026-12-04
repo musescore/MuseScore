@@ -112,7 +112,7 @@ bool NotationPainting::isPaintPageBorder() const
 }
 
 void NotationPainting::doPaint(Painter* painter, const Options& opt,
-                               const muse::draw::Pixmap& pageWallpaper)
+                               const muse::draw::Pixmap& pageWallpaper, bool isPaintInteraction)
 {
     TRACEFUNC;
     if (!score()) {
@@ -127,13 +127,18 @@ void NotationPainting::doPaint(Painter* painter, const Options& opt,
 
     scoreRenderer()->paintScore(painter, score(), myopt);
 
-    if (!myopt.isPrinting) {
-        rendering::PaintOptions eopt;
-        eopt.isPrinting = myopt.isPrinting;
-        eopt.invertColors = myopt.invertColors;
-
-        static_cast<NotationInteraction*>(m_notation->interaction().get())->paint(painter, eopt);
+    if (isPaintInteraction && !myopt.isPrinting) {
+        doPaintInteraction(painter, myopt.invertColors);
     }
+}
+
+void NotationPainting::doPaintInteraction(Painter* painter, bool invertColors)
+{
+    rendering::PaintOptions eopt;
+    eopt.isPrinting = false;
+    eopt.invertColors = invertColors;
+
+    static_cast<NotationInteraction*>(m_notation->interaction().get())->paint(painter, eopt);
 }
 
 void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const RectF& pageRect, bool printPageBackground,
@@ -205,7 +210,17 @@ void NotationPainting::paintView(Painter* painter, const ViewOptions& viewOpt)
         };
     }
 
-    doPaint(painter, opt, viewOpt.pageWallpaper);
+    doPaint(painter, opt, viewOpt.pageWallpaper, viewOpt.isPaintInteraction);
+}
+
+void NotationPainting::paintInteraction(Painter* painter)
+{
+    TRACEFUNC;
+    if (!score()) {
+        return;
+    }
+
+    doPaintInteraction(painter, notationViewConfiguration()->shouldInvertScore());
 }
 
 void NotationPainting::paintPdf(Painter* painter, const Options& opt)
