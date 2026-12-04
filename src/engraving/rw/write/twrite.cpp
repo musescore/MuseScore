@@ -1389,6 +1389,13 @@ void TWrite::writeProperties(const TextBase* item, XmlWriter& xml, WriteContext&
         }
         writeProperty(item, xml, spp.pid);
     }
+
+    // a default frame colour is not written above, but on read it would then follow the text colour
+    if (!item->isStyled(Pid::FRAME_FG_COLOR) && item->frameColor() != item->color()
+        && item->getProperty(Pid::FRAME_FG_COLOR) == item->propertyDefault(Pid::FRAME_FG_COLOR)) {
+        writeProperty(item, xml, Pid::FRAME_FG_COLOR, true);
+    }
+
     if (writeText) {
         xml.writeXml(u"text", lineBreakToTag(item->xmlText()));
     }

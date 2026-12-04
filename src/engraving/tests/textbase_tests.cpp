@@ -262,3 +262,45 @@ TEST_F(Engraving_TextBaseTests, lineBreakTest)
         EXPECT_EQ(staffText->xmlText(), TEXT);
     }
 }
+
+// a black frame on red text must stay black after write and read
+TEST_F(Engraving_TextBaseTests, frameColourDifferentFromTextColourRoundTrip)
+{
+    MasterScore* score = ScoreRW::readScore("test.mscx");
+    StaffText* staffText = addStaffText(score);
+    const Color red(255, 0, 0);
+
+    score->startCmd(TranslatableString::untranslatable("Engraving text base tests"));
+    staffText->undoChangeProperty(Pid::FRAME_TYPE, PropertyValue(static_cast<int>(FrameType::RECTANGLE)), PropertyFlags::NOSTYLE);
+    staffText->undoChangeProperty(Pid::COLOR, PropertyValue::fromValue(red), PropertyFlags::NOSTYLE);
+    staffText->undoChangeProperty(Pid::FRAME_FG_COLOR, PropertyValue::fromValue(Color::BLACK), PropertyFlags::UNSTYLED);
+    score->endCmd();
+
+    ASSERT_EQ(staffText->color(), red);
+    ASSERT_EQ(staffText->frameColor(), Color::BLACK);
+
+    StaffText* readBack = toStaffText(ScoreRW::writeReadElement(staffText));
+    ASSERT_TRUE(readBack);
+    EXPECT_EQ(readBack->color(), red);
+    EXPECT_EQ(readBack->frameColor(), Color::BLACK);
+}
+
+// while the colours are equal, the frame colour follows the text colour, also after write and read
+TEST_F(Engraving_TextBaseTests, frameColourFollowsTextColourRoundTrip)
+{
+    MasterScore* score = ScoreRW::readScore("test.mscx");
+    StaffText* staffText = addStaffText(score);
+    const Color red(255, 0, 0);
+
+    score->startCmd(TranslatableString::untranslatable("Engraving text base tests"));
+    staffText->undoChangeProperty(Pid::FRAME_TYPE, PropertyValue(static_cast<int>(FrameType::RECTANGLE)), PropertyFlags::NOSTYLE);
+    staffText->undoChangeProperty(Pid::COLOR, PropertyValue::fromValue(red), PropertyFlags::NOSTYLE);
+    score->endCmd();
+
+    ASSERT_EQ(staffText->frameColor(), red);
+
+    StaffText* readBack = toStaffText(ScoreRW::writeReadElement(staffText));
+    ASSERT_TRUE(readBack);
+    EXPECT_EQ(readBack->color(), red);
+    EXPECT_EQ(readBack->frameColor(), red);
+}
