@@ -689,8 +689,8 @@ void NotationViewInputController::mousePressEvent(const PointerEvent& event)
         }
     }
 
-    if (playbackController()->isPlaying()) {
-        playbackController()->seekElement(hitElement);
+    if (viewPlayback()->isPlaying()) {
+        viewPlayback()->seekElement(hitElement);
         return;
     }
 
@@ -789,7 +789,7 @@ bool NotationViewInputController::mousePress_considerDragOutgoingElement(const C
     }
 
     viewInteraction()->select({ ctx.hitElement }, SelectType::SINGLE, ctx.hitStaff);
-    playbackController()->seekElement(ctx.hitElement);
+    viewPlayback()->seekElement(ctx.hitElement);
     m_mouseDownInfo.dragAction = MouseDownInfo::DragOutgoingElement;
 
     return true;
@@ -883,7 +883,7 @@ void NotationViewInputController::mousePress_seekSelection(const ClickContext& c
     }
 
     if (!selection->isRange()) {
-        playbackController()->seekElement(elements.back());
+        viewPlayback()->seekElement(elements.back());
         return;
     }
 
@@ -905,7 +905,7 @@ void NotationViewInputController::mousePress_seekSelection(const ClickContext& c
         elementToSeek = element;
     }
 
-    playbackController()->seekElement(elementToSeek);
+    viewPlayback()->seekElement(elementToSeek);
 }
 
 void NotationViewInputController::cycleOverlappingHitElements(const std::vector<EngravingItem*>& hitElements,
@@ -973,7 +973,7 @@ void NotationViewInputController::handleLeftClick(const ClickContext& ctx)
     }
 
     if (ctx.hitElement->isPlayable()) {
-        playbackController()->playElements({ ctx.hitElement });
+        viewPlayback()->playElements({ ctx.hitElement });
     }
 
     if (viewInteraction()->isTextSelected()) {
@@ -1114,7 +1114,7 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
 
     const bool isNoteEnterMode = isNoteInputMode();
     const bool isMiddleButton  = (event.buttons & engraving::MiddleButton);
-    const bool isDragObjectsAllowed = !(readonly() || isNoteEnterMode || playbackController()->isPlaying() || isMiddleButton);
+    const bool isDragObjectsAllowed = !(readonly() || isNoteEnterMode || viewPlayback()->isPlaying() || isMiddleButton);
     if (isDragObjectsAllowed) {
         const EngravingItem* hitElement = hitElementContext().element;
 
@@ -1142,7 +1142,7 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
             viewInteraction()->drag(m_mouseDownInfo.logicalBeginPoint, logicPos, mode, keyState);
 
             if (!oldPitches.empty() && oldPitches != pitchesBeingDragged()) {
-                playbackController()->playElements(m_notesBeingDragged);
+                viewPlayback()->playElements(m_notesBeingDragged);
             }
 
             return;
@@ -1265,7 +1265,7 @@ void NotationViewInputController::mouseReleaseEvent(const PointerEvent& event)
 
 void NotationViewInputController::handleLeftClickRelease(const PointF& releasePoint)
 {
-    if (isNoteInputMode() || playbackController()->isPlaying()) {
+    if (isNoteInputMode() || viewPlayback()->isPlaying()) {
         return;
     }
 
@@ -1334,7 +1334,7 @@ void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& even
         return;
     }
 
-    if (viewInteraction()->textEditingAllowed(hitElement) && !playbackController()->isPlaying()) {
+    if (viewInteraction()->textEditingAllowed(hitElement) && !viewPlayback()->isPlaying()) {
         viewInteraction()->startEditText(hitElement, m_mouseDownInfo.logicalBeginPoint);
         return;
     }

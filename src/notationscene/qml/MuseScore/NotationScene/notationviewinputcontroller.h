@@ -44,12 +44,11 @@
 #include "notation/view/inotationscene.h"
 #include "notation/view/inotationview.h"
 #include "notation/view/inotationviewconfiguration.h"
+#include "notation/view/inotationviewplayback.h"
 #include "notation/types/viewmode.h"
 
 #include "notation/inotationcommandscontroller.h"
 #include "notation/iselectinstrumentscenario.h"
-
-#include "playback/iplaybackcontroller.h"
 
 #include "global/iglobalconfiguration.h"
 #include "rcommand/icommanddispatcher.h"
@@ -63,7 +62,7 @@ public:
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::ContextInject<INotationContextConfiguration> contextConfiguration = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
-    muse::ContextInject<playback::IPlaybackController> playbackController = { this };
+    muse::ContextInject<INotationViewPlayback> viewPlayback = { this };
     muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
     muse::ContextInject<INotationCommandsController> commandsController = { this };
