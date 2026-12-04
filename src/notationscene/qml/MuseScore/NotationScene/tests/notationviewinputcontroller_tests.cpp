@@ -23,14 +23,16 @@
 
 #include "async/processevents.h"
 
-#include "mocks/controlledviewmock.h"
 #include "notation/types/mimedata.h"
 #include "interactive/tests/mocks/interactivemock.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
+#include "notation/tests/mocks/notationmock.h"
+#include "notation/tests/mocks/notationnoteinputmock.h"
 #include "notation/tests/mocks/notationselectionmock.h"
 #include "notation/tests/mocks/notationselectionrangemock.h"
 #include "notation/tests/mocks/notationviewconfigurationmock.h"
+#include "notation/tests/mocks/notationviewmock.h"
 #include "playback/tests/mocks/playbackcontrollermock.h"
 #include "notation/tests/mocks/selectinstrumentsscenariomock.h"
 
@@ -67,8 +69,18 @@ public:
         ON_CALL(*m_selection, range())
         .WillByDefault(Return(m_selectionRange));
 
-        ON_CALL(m_view, notationInteraction())
+        m_noteInput = std::make_shared<NiceMock<NotationNoteInputMock> >();
+        ON_CALL(*m_noteInput, state())
+        .WillByDefault(ReturnRef(m_noteInputState));
+        ON_CALL(*m_interaction, noteInput())
+        .WillByDefault(Return(m_noteInput));
+
+        m_notation = std::make_shared<NiceMock<NotationMock> >();
+        ON_CALL(*m_notation, interaction())
         .WillByDefault(Return(m_interaction));
+
+        ON_CALL(m_view, notation())
+        .WillByDefault(Return(m_notation));
 
         ON_CALL(m_view, currentScaling())
         .WillByDefault(Return(1));
@@ -100,7 +112,10 @@ public:
     }
 
     NotationViewInputController* m_controller = nullptr;
-    NiceMock<ControlledViewMock> m_view;
+    NiceMock<NotationViewMock> m_view;
+    std::shared_ptr<NotationMock> m_notation;
+    std::shared_ptr<NotationNoteInputMock> m_noteInput;
+    NoteInputState m_noteInputState;
     std::shared_ptr<NotationConfigurationMock> m_configuration;
     std::shared_ptr<NotationViewConfigurationMock> m_notationViewConfiguration;
     std::shared_ptr<NotationInteractionMock> m_interaction;
@@ -299,13 +314,13 @@ TEST_F(NotationViewInputControllerTests, WheelEvent_ScrollVertical)
     m_controller->wheelEvent(make_wheelEvent(muse::Point(0, 80), muse::Point(0, 120)));
 
     //! [GIVEN] pixelDelta is Null
-    //!  dy = (angleDelta.y() * qMax(2.0, m_view->height() / 10.0)) / QWheelEvent::DefaultDeltasPerStep;
+    //!  dy = (angleDelta.y() * qMax(2.0, m_view->viewHeight() / 10.0)) / QWheelEvent::DefaultDeltasPerStep;
 
     //! [THEN] Should be called vertical scroll with value 50  (dy = (120 * 500 / 10) / 120 = 50)
     EXPECT_CALL(m_view, moveCanvas(0, 50))
     .Times(1);
 
-    EXPECT_CALL(m_view, height())
+    EXPECT_CALL(m_view, viewHeight())
     .WillOnce(Return(500));
 
     //! [WHEN] User scrolled mouse wheel
@@ -343,7 +358,7 @@ TEST_F(NotationViewInputControllerTests, DISABLED_WheelEvent_Zoom)
 //    EXPECT_CALL(env.view, setZoom(110, QPoint(100, 100)))
 //    .Times(1);
 
-    EXPECT_CALL(m_view, height())
+    EXPECT_CALL(m_view, viewHeight())
     .WillOnce(Return(500));
 
     EXPECT_CALL(m_view, toLogical(muse::PointF(100, 100)))
@@ -392,7 +407,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Drag_From_Selec
     .WillByDefault(ReturnRef(selectedElements));
 
     //! [GIVEN] No note enter mode, no playing
-    EXPECT_CALL(m_view, isNoteEnterMode())
+    EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
     ON_CALL(*m_playbackController, isPlaying())
@@ -459,7 +474,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Selected_Text_Element)
     .WillByDefault(ReturnRef(selectedElements));
 
     //! [GIVEN] No note enter mode, no playing
-    EXPECT_CALL(m_view, isNoteEnterMode())
+    EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
     ON_CALL(*m_playbackController, isPlaying())
@@ -531,7 +546,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Selected_Non_Text_Elemen
     .WillByDefault(ReturnRef(selectedElements));
 
     //! [GIVEN] No note enter mode, no playing
-    EXPECT_CALL(m_view, isNoteEnterMode())
+    EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
     ON_CALL(*m_playbackController, isPlaying())
@@ -597,7 +612,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Play_From_First
     .WillByDefault(ReturnRef(newContext));
 
     //! [GIVEN] No note enter mode, no playing
-    EXPECT_CALL(m_view, isNoteEnterMode())
+    EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
     ON_CALL(*m_playbackController, isPlaying())
@@ -770,7 +785,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Already_Selected_Element
     .WillByDefault(ReturnRef(selectedElements));
 
     //! [GIVEN] No note enter mode, no playing
-    EXPECT_CALL(m_view, isNoteEnterMode())
+    EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
     ON_CALL(*m_playbackController, isPlaying())
@@ -830,7 +845,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range)
     .WillByDefault(ReturnRef(newContext));
 
     //! [GIVEN] No note enter mode, no playing
-    EXPECT_CALL(m_view, isNoteEnterMode())
+    EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
     ON_CALL(*m_playbackController, isPlaying())
@@ -900,7 +915,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu)
     .WillOnce(Return());
 
     //! [GIVEN] No note enter mode, no playing
-    EXPECT_CALL(m_view, isNoteEnterMode())
+    EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillRepeatedly(Return(false));
 
     EXPECT_CALL(*m_playbackController, isPlaying())
@@ -974,7 +989,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu_New_S
     .WillOnce(Return());
 
     //! [GIVEN] No note enter mode, no playing
-    EXPECT_CALL(m_view, isNoteEnterMode())
+    EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillRepeatedly(Return(false));
 
     EXPECT_CALL(*m_playbackController, isPlaying())
@@ -1123,7 +1138,7 @@ TEST_F(NotationViewInputControllerTests, Drop_NeedsConfirmation_NotationClosedBe
     //! [GIVEN] A drop waits for the user's answer, in a notation that is closed before the answer
     auto closedInteraction = std::make_shared<NiceMock<NotationInteractionMock> >();
     ON_CALL(*closedInteraction, canDropSingle(_)).WillByDefault(Return(Ret(int(Ret::Code::UnknownError), "Drop A?")));
-    ON_CALL(m_view, notationInteraction()).WillByDefault([&closedInteraction]() {
+    ON_CALL(*m_notation, interaction()).WillByDefault([&closedInteraction]() {
         return closedInteraction;
     });
 
@@ -1220,7 +1235,7 @@ TEST_F(NotationViewInputControllerTests, Drop_InstrumentChange_NotationClosedBef
     auto closedInteraction = std::make_shared<NiceMock<NotationInteractionMock> >();
     ON_CALL(*closedInteraction, canDropSingle(_)).WillByDefault(Return(muse::make_ok()));
     ON_CALL(*closedInteraction, isDroppingInstrumentChange()).WillByDefault(Return(true));
-    ON_CALL(m_view, notationInteraction()).WillByDefault([&closedInteraction]() {
+    ON_CALL(*m_notation, interaction()).WillByDefault([&closedInteraction]() {
         return closedInteraction;
     });
 

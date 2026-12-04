@@ -41,9 +41,8 @@
 #include "notation/inotationconfiguration.h"
 #include "notation/inotationcontextconfiguration.h"
 #include "notation/view/viewtypes.h"
+#include "notation/view/inotationview.h"
 #include "notation/view/inotationviewconfiguration.h"
-#include "notation/view/outgoingdrag.h"
-#include "notation/view/viewcursor.h"
 #include "notation/types/viewmode.h"
 
 #include "notation/inotationcommandscontroller.h"
@@ -54,58 +53,7 @@
 #include "global/iglobalconfiguration.h"
 #include "rcommand/icommanddispatcher.h"
 
-#include "abstractelementpopupmodel.h"
-
 namespace mu::notation {
-class IControlledView
-{
-public:
-    virtual ~IControlledView() = default;
-
-    virtual qreal width() const = 0;
-    virtual qreal height() const = 0;
-
-    virtual muse::PointF viewportTopLeft() const = 0;
-
-    //! muse::Returns true if the canvas has been moved
-    virtual bool moveCanvas(qreal dx, qreal dy) = 0;
-    virtual void moveCanvasHorizontal(qreal dx) = 0;
-    virtual void moveCanvasVertical(qreal dy) = 0;
-
-    virtual muse::RectF notationContentRect() const = 0;
-    virtual qreal currentScaling() const = 0;
-    virtual void setScaling(qreal scaling, const muse::PointF& pos, bool overrideZoomType = true) = 0;
-
-    virtual muse::PointF toLogical(const muse::PointF& p) const = 0;
-    virtual muse::PointF fromLogical(const muse::PointF& r) const = 0;
-    virtual muse::RectF fromLogical(const muse::RectF& r) const = 0;
-
-    virtual bool isNoteEnterMode() const = 0;
-
-    virtual void showContextMenu(const ElementType& elementType, const muse::PointF& pos) = 0;
-    virtual void hideContextMenu() = 0;
-
-    virtual void showSearch() = 0;
-
-    virtual void showElementPopup(const ElementType& elementType) = 0;
-    virtual void hideElementPopup(const ElementType& elementType) = 0;
-    virtual void hideElementPopup(PopupModelType modelType = PopupModelType::TYPE_UNDEFINED) = 0;
-    virtual void toggleElementPopup(const ElementType& elementType) = 0;
-
-    virtual bool elementPopupIsOpen(const ElementType& elementType) const = 0;
-
-    virtual INotationInteractionPtr notationInteraction() const = 0;
-    virtual INotationPlaybackPtr notationPlayback() const = 0;
-
-    virtual void setViewCursor(ViewCursor cursor) = 0;
-
-    virtual void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) = 0;
-    virtual bool isOutgoingDragStarted() const = 0;
-    virtual void endOutgoingDrag() = 0;
-
-    virtual void scheduleRedraw(const muse::RectF& rect = muse::RectF()) = 0;
-};
-
 class NotationViewInputController : public INotationViewController, public muse::Contextable, public muse::async::Asyncable
 {
 public:
@@ -121,7 +69,7 @@ public:
     muse::ContextInject<ISelectInstrumentsScenario> selectInstrumentScenario = { this };
 
 public:
-    NotationViewInputController(IControlledView* view, const muse::modularity::ContextPtr& iocCtx);
+    NotationViewInputController(INotationView* view, const muse::modularity::ContextPtr& iocCtx);
     ~NotationViewInputController();
 
     void init();
@@ -192,6 +140,7 @@ private:
     INotationPtr currentNotation() const;
     INotationStylePtr notationStyle() const;
     INotationInteractionPtr viewInteraction() const;
+    bool isNoteInputMode() const;
     const INotationInteraction::HitElementContext& hitElementContext() const;
 
     void onNotationChanged();
@@ -245,7 +194,7 @@ private:
 
     bool tryPercussionShortcut(const KeyEvent& event);
 
-    IControlledView* m_view = nullptr;
+    INotationView* m_view = nullptr;
 
     std::vector<int> m_possibleZoomPercentages;
 

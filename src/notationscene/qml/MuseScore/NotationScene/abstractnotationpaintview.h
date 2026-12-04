@@ -35,6 +35,7 @@
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/inotationcontextconfiguration.h"
+#include "notation/view/inotationview.h"
 #include "notation/view/inotationviewconfiguration.h"
 #include "notation/view/viewtransform.h"
 #include "notation/view/outgoingdrag.h"
@@ -57,7 +58,7 @@
 #include "abstractelementpopupmodel.h"
 
 namespace mu::notation {
-class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, public IControlledView, public muse::Contextable,
+class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, public INotationView, public muse::Contextable,
     public muse::async::Asyncable
 {
     Q_OBJECT
@@ -111,8 +112,10 @@ public:
 
     Q_INVOKABLE void setPlaybackCursorItem(QQuickItem* cursor);
 
-    qreal width() const override;
-    qreal height() const override;
+    INotationPtr notation() const override;
+
+    double viewWidth() const override;
+    double viewHeight() const override;
 
     muse::PointF toLogical(const muse::PointF& point) const override;
     muse::PointF toLogical(const QPointF& point) const;
@@ -121,32 +124,30 @@ public:
     muse::PointF fromLogical(const muse::PointF& point) const override;
     muse::RectF fromLogical(const muse::RectF& rect) const override;
 
-    Q_INVOKABLE bool moveCanvas(qreal dx, qreal dy) override;
-    void moveCanvasVertical(qreal dy) override;
-    void moveCanvasHorizontal(qreal dx) override;
+    Q_INVOKABLE bool moveCanvas(double dx, double dy) override;
+    void moveCanvasVertical(double dy) override;
+    void moveCanvasHorizontal(double dx) override;
 
-    qreal currentScaling() const override;
-    void setScaling(qreal scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
+    double currentScaling() const override;
+    void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
     void scale(qreal factor, const muse::PointF& pos, bool overrideZoomType = true);
 
     Q_INVOKABLE void pinchToZoom(qreal scaleFactor, const QPointF& pos);
 
-    bool isNoteEnterMode() const override;
+    bool isNoteEnterMode() const;
 
-    void showContextMenu(const ElementType& elementType, const muse::PointF& pos) override;
+    void showContextMenu(ElementType elementType, const muse::PointF& pos) override;
     void hideContextMenu() override;
 
     void showSearch() override;
 
-    void showElementPopup(const ElementType& elementType) override;
-    void hideElementPopup(const ElementType& elementType) override;
-    void hideElementPopup(PopupModelType modelType = PopupModelType::TYPE_UNDEFINED) override;
-    void toggleElementPopup(const ElementType& elementType) override;
+    void showElementPopup(ElementType elementType) override;
+    void hideElementPopup(ElementPopupType popupType = ElementPopupType::Undefined) override;
+    void toggleElementPopup(ElementType elementType) override;
+    bool isElementPopupOpen(ElementPopupType popupType) const override;
 
-    bool elementPopupIsOpen(const ElementType& elementType) const override;
-
-    INotationInteractionPtr notationInteraction() const override;
-    INotationPlaybackPtr notationPlayback() const override;
+    INotationInteractionPtr notationInteraction() const;
+    INotationPlaybackPtr notationPlayback() const;
 
     void setViewCursor(ViewCursor cursor) override;
 
@@ -207,7 +208,6 @@ signals:
     void readonlyChanged();
 
 protected:
-    INotationPtr notation() const;
     void setNotation(INotationPtr notation);
 
     NotationViewInputController* inputController() const;
@@ -331,7 +331,7 @@ private:
     muse::Timer m_textCursorBlinkTimer { std::chrono::milliseconds(500) };
     QTimer m_enableAutoScrollTimer;
 
-    PopupModelType m_currentElementPopupType = PopupModelType::TYPE_UNDEFINED;
+    ElementPopupType m_currentElementPopupType = ElementPopupType::Undefined;
     bool m_isContextMenuOpen = false;
 
     muse::RectF m_shadowNoteRect;

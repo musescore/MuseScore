@@ -72,6 +72,7 @@ target_sources(notation PRIVATE
 
     view/elementpopuptypes.cpp
     view/elementpopuptypes.h
+    view/inotationview.h
     view/inotationviewconfiguration.h
     view/outgoingdrag.h
     view/viewcursor.h
