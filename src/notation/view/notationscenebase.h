@@ -27,8 +27,17 @@
 
 #include <optional>
 
+#include "draw/types/pixmap.h"
+
+#include "../inotationconfiguration.h"
+#include "../inotationcontextconfiguration.h"
 #include "../inotationinteraction.h"
+#include "controls/icontinuouspanelcontrol.h"
+#include "controls/iloopmarkercontrol.h"
+#include "controls/iplaybackcursorcontrol.h"
+#include "controls/notationscenecontrolslot.h"
 #include "inotationview.h"
+#include "inotationviewconfiguration.h"
 #include "viewtransform.h"
 
 namespace mu::notation {
@@ -38,6 +47,10 @@ namespace mu::notation {
 //! By default they do nothing, so the scene works without a host (e.g. in the tests)
 class NotationSceneBase : public INotationView, public muse::Contextable, public muse::async::Asyncable
 {
+    muse::GlobalInject<INotationConfiguration> notationConfiguration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
+    muse::ContextInject<INotationContextConfiguration> notationContextConfiguration = { this };
+
 public:
     explicit NotationSceneBase(const muse::modularity::ContextPtr& iocCtx);
     ~NotationSceneBase() override;
@@ -99,6 +112,12 @@ public:
 
     void setScrollAreaLimited(bool limited);
 
+    //! NOTE The readonly or published view paints the notation as printed, the published one doesn't show the note input
+    bool readonly() const;
+    void setReadonly(bool readonly);
+    bool publishMode() const;
+    void setPublishMode(bool publishMode);
+
     //! NOTE The content of the notation is changed (e.g. after the layout), so the scrollable area is updated
     void updateContent();
 
@@ -119,6 +138,35 @@ public:
 
     muse::async::Notification matrixChanged() const;
 
+    // Paint, the painter is in the coordinates of the view
+
+    //! NOTE Paints the notation, its interaction and the controls (without the background, it is the host's)
+    void paint(muse::draw::Painter* painter, const muse::RectF& viewRect);
+    void paintNotation(muse::draw::Painter* painter, const muse::RectF& viewRect);
+    void paintInteraction(muse::draw::Painter* painter);
+    void paintControls(muse::draw::Painter* painter);
+
+    //! NOTE The loop markers follow the loop of the playback of the notation
+    void updateLoopMarkers();
+
+    // The slots of the controls: nullptr puts the base control back (D7)
+    void setNoteInputCursorControl(INotationSceneControlPtr control);
+    void setNoteInputRulerControl(INotationSceneControlPtr control);
+    void setPendingTupletMarkerControl(INotationSceneControlPtr control);
+    void setLoopMarkerControl(engraving::LoopBoundaryType type, ILoopMarkerControlPtr control);
+    void setPlaybackCursorControl(IPlaybackCursorControlPtr control);
+    void setContinuousPanelControl(IContinuousPanelControlPtr control);
+
+    INotationSceneControlPtr noteInputCursorControl();
+    INotationSceneControlPtr noteInputRulerControl();
+    INotationSceneControlPtr pendingTupletMarkerControl();
+    ILoopMarkerControlPtr loopMarkerControl(engraving::LoopBoundaryType type);
+    IPlaybackCursorControlPtr playbackCursorControl();
+    IContinuousPanelControlPtr continuousPanelControl();
+
+    //! NOTE The visible controls in the order of the painting, without the ownership (only for the time of the call)
+    std::vector<INotationSceneControl*> visibleControls();
+
 protected:
     //! NOTE Called on every change of the matrix
     virtual void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType);
@@ -133,8 +181,11 @@ protected:
     //! NOTE The score is changed, before the notation is changed (e.g. the layout may delete the pages)
     virtual void onScoreChanged();
 
-    //! NOTE The width of the panel of the continuous view, the canvas is adjusted to be visible to the right of it
-    virtual double continuousPanelWidth() const;
+    //! NOTE The wallpaper of the pages, if the host has one
+    virtual muse::draw::Pixmap foregroundWallpaper() const;
+
+    //! NOTE The slots in the order of the painting
+    std::vector<INotationSceneControl*> controlsInPaintOrder();
 
 private:
     void subscribeToNotation();
@@ -150,6 +201,16 @@ private:
 
     bool m_syncMatrixWithViewState = false;
     bool m_isLocalMatrixUpdate = false;
+    bool m_readonly = false;
+    bool m_publishMode = false;
+
+    NotationSceneControlSlot<INotationSceneControl> m_noteInputCursor;
+    NotationSceneControlSlot<INotationSceneControl> m_noteInputRuler;
+    NotationSceneControlSlot<INotationSceneControl> m_pendingTupletMarker;
+    NotationSceneControlSlot<ILoopMarkerControl> m_loopInMarker;
+    NotationSceneControlSlot<ILoopMarkerControl> m_loopOutMarker;
+    NotationSceneControlSlot<IPlaybackCursorControl> m_playbackCursor;
+    NotationSceneControlSlot<IContinuousPanelControl> m_continuousPanel;
 
     struct PageCache {
         const engraving::Page* page = nullptr;

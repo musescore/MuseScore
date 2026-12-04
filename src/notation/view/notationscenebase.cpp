@@ -29,7 +29,18 @@
 #include "engraving/dom/masterscore.h"
 
 #include "../inotationelements.h"
+#include "../imasternotation.h"
+#include "../inotationautomation.h"
+#include "../inotationnoteinput.h"
+#include "../inotationpainting.h"
+#include "../inotationplayback.h"
 #include "../inotationstyle.h"
+#include "controls/continuouspanel.h"
+#include "controls/loopmarker.h"
+#include "controls/notationruler.h"
+#include "controls/noteinputcursor.h"
+#include "controls/pendingtupletmarker.h"
+#include "controls/playbackcursor.h"
 #include "../inotationinteraction.h"
 #include "../inotationviewstate.h"
 
@@ -41,8 +52,20 @@ using namespace mu::notation;
 using namespace mu::engraving;
 
 NotationSceneBase::NotationSceneBase(const muse::modularity::ContextPtr& iocCtx)
-    : muse::Contextable(iocCtx)
+    : muse::Contextable(iocCtx),
+    m_noteInputCursor([this]() {
+    return std::make_shared<NoteInputCursor>(iocContext(), notationViewConfiguration()->thinNoteInputCursor());
+}),
+    m_noteInputRuler([this]() { return std::make_shared<NotationRuler>(iocContext()); }),
+    m_pendingTupletMarker([this]() { return std::make_shared<PendingTupletMarker>(iocContext()); }),
+    m_loopInMarker([this]() { return std::make_shared<LoopMarker>(LoopBoundaryType::LoopIn, iocContext()); }),
+    m_loopOutMarker([this]() { return std::make_shared<LoopMarker>(LoopBoundaryType::LoopOut, iocContext()); }),
+    m_playbackCursor([this]() { return std::make_shared<PlaybackCursor>(iocContext()); }),
+    m_continuousPanel([]() { return std::make_shared<ContinuousPanel>(); })
 {
+    // The geometry of the loop markers is changed in the logical coordinates, the scene redraws the whole view
+    m_loopInMarker.setOnChanged([this]() { scheduleRedraw(); });
+    m_loopOutMarker.setOnChanged([this]() { scheduleRedraw(); });
 }
 
 NotationSceneBase::~NotationSceneBase()
@@ -62,6 +85,14 @@ void NotationSceneBase::setNotation(INotationPtr notation)
 
     m_notation = notation;
     updateContent();
+
+    m_noteInputCursor.setNotation(notation);
+    m_noteInputRuler.setNotation(notation);
+    m_pendingTupletMarker.setNotation(notation);
+    m_loopInMarker.setNotation(notation);
+    m_loopOutMarker.setNotation(notation);
+    m_playbackCursor.setNotation(notation);
+    m_continuousPanel.setNotation(notation);
 
     if (m_notation) {
         subscribeToNotation();
@@ -113,6 +144,13 @@ void NotationSceneBase::subscribeToNotation()
     m_notation->viewModeChanged().onNotify(this, [this]() {
         ensureViewportInsideScrollableArea();
     });
+
+    updateLoopMarkers();
+    // FIXME: only un-/re-subscribe when master notation changes
+    m_notation->masterNotation()->playback()->loopBoundariesChanged().onNotify(this, [this]() {
+        updateLoopMarkers();
+        scheduleRedraw();
+    });
 }
 
 void NotationSceneBase::unsubscribeFromNotation()
@@ -125,10 +163,12 @@ void NotationSceneBase::unsubscribeFromNotation()
     m_notation->interaction()->selectionChanged().disconnect(this);
     m_notation->interaction()->showItemRequested().disconnect(this);
     m_notation->viewModeChanged().disconnect(this);
+    m_notation->masterNotation()->playback()->loopBoundariesChanged().disconnect(this);
 }
 
 void NotationSceneBase::onNotationChanged(const RectF& logicRect)
 {
+    updateLoopMarkers();
     scheduleRedraw(logicRect.isValid() ? fromLogical(logicRect) : RectF());
 }
 
@@ -136,9 +176,205 @@ void NotationSceneBase::onScoreChanged()
 {
 }
 
-double NotationSceneBase::continuousPanelWidth() const
+void NotationSceneBase::updateLoopMarkers()
 {
-    return 0.0;
+    TRACEFUNC;
+
+    if (!m_notation) {
+        return;
+    }
+
+    const LoopBoundaries& loop = m_notation->masterNotation()->playback()->loopBoundaries();
+
+    m_loopInMarker.setVisible(loop.enabled);
+    m_loopOutMarker.setVisible(loop.enabled);
+
+    if (loop.enabled) {
+        m_loopInMarker->updatePosition(loop.loopInTick);
+        m_loopOutMarker->updatePosition(loop.loopOutTick);
+    }
+}
+
+Pixmap NotationSceneBase::foregroundWallpaper() const
+{
+    return Pixmap();
+}
+
+bool NotationSceneBase::readonly() const
+{
+    return m_readonly;
+}
+
+void NotationSceneBase::setReadonly(bool readonly)
+{
+    m_readonly = readonly;
+}
+
+bool NotationSceneBase::publishMode() const
+{
+    return m_publishMode;
+}
+
+void NotationSceneBase::setPublishMode(bool publishMode)
+{
+    m_publishMode = publishMode;
+}
+
+// Paint
+
+void NotationSceneBase::paint(Painter* painter, const RectF& viewRect)
+{
+    TRACEFUNC;
+
+    if (!m_notation || isViewSizeEmpty()) {
+        return;
+    }
+
+    const double guiScaling = notationContextConfiguration()->guiScaling();
+    Transform guiScalingCompensation;
+    guiScalingCompensation.scale(guiScaling, guiScaling);
+
+    painter->setWorldTransform(m_transform.matrix() * guiScalingCompensation);
+
+    paintNotation(painter, viewRect);
+    paintInteraction(painter);
+    paintControls(painter);
+}
+
+void NotationSceneBase::paintNotation(Painter* painter, const RectF& viewRect)
+{
+    INotationPainting::ViewOptions viewOpt;
+    viewOpt.frameRect = toLogical(viewRect);
+    viewOpt.isPrinting = m_publishMode || m_readonly;
+    viewOpt.isAutomation = m_notation->masterNotation()->automation()->isAutomationModeEnabled();
+    viewOpt.pageWallpaper = foregroundWallpaper();
+    viewOpt.isPaintInteraction = false;
+    m_notation->painting()->paintView(painter, viewOpt);
+}
+
+void NotationSceneBase::paintInteraction(Painter* painter)
+{
+    if (m_publishMode || m_readonly) {
+        return;
+    }
+
+    m_notation->painting()->paintInteraction(painter);
+}
+
+void NotationSceneBase::paintControls(Painter* painter)
+{
+    const INotationNoteInputPtr noteInput = m_notation->interaction()->noteInput();
+    const bool isNoteInput = noteInput->isNoteInputMode() && !m_publishMode;
+    const bool isRuler = isNoteInput && noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)
+                         && !notationConfiguration()->useNoteInputCursorInInputByDuration();
+    m_noteInputRuler.setVisible(isRuler);
+    m_noteInputCursor.setVisible(isNoteInput && !isRuler);
+    m_pendingTupletMarker.setVisible(isNoteInput);
+
+    const bool isContinuousView = m_notation->viewMode() == engraving::LayoutMode::LINE;
+    m_continuousPanel.setVisible(isContinuousView);
+
+    SceneControlContext ctx;
+    ctx.transform = &m_transform;
+    ctx.paintOptions.invertColors = notationViewConfiguration()->shouldInvertScore();
+    if (isContinuousView) {
+        ctx.foregroundWallpaper = foregroundWallpaper();
+    }
+
+    for (INotationSceneControl* control : controlsInPaintOrder()) {
+        control->paint(painter, ctx);
+    }
+}
+
+std::vector<INotationSceneControl*> NotationSceneBase::controlsInPaintOrder()
+{
+    return {
+        m_noteInputRuler.control(),
+        m_noteInputCursor.control(),
+        m_pendingTupletMarker.control(),
+        m_loopInMarker.control(),
+        m_loopOutMarker.control(),
+        m_playbackCursor.control(),
+        m_continuousPanel.control(),
+    };
+}
+
+std::vector<INotationSceneControl*> NotationSceneBase::visibleControls()
+{
+    std::vector<INotationSceneControl*> result;
+    for (INotationSceneControl* control : controlsInPaintOrder()) {
+        if (control->visible()) {
+            result.push_back(control);
+        }
+    }
+
+    return result;
+}
+
+// The slots of the controls
+
+void NotationSceneBase::setNoteInputCursorControl(INotationSceneControlPtr control)
+{
+    m_noteInputCursor.setControl(control);
+}
+
+void NotationSceneBase::setNoteInputRulerControl(INotationSceneControlPtr control)
+{
+    m_noteInputRuler.setControl(control);
+}
+
+void NotationSceneBase::setPendingTupletMarkerControl(INotationSceneControlPtr control)
+{
+    m_pendingTupletMarker.setControl(control);
+}
+
+void NotationSceneBase::setLoopMarkerControl(LoopBoundaryType type, ILoopMarkerControlPtr control)
+{
+    if (type == LoopBoundaryType::LoopIn) {
+        m_loopInMarker.setControl(control);
+    } else if (type == LoopBoundaryType::LoopOut) {
+        m_loopOutMarker.setControl(control);
+    }
+}
+
+void NotationSceneBase::setPlaybackCursorControl(IPlaybackCursorControlPtr control)
+{
+    m_playbackCursor.setControl(control);
+}
+
+void NotationSceneBase::setContinuousPanelControl(IContinuousPanelControlPtr control)
+{
+    m_continuousPanel.setControl(control);
+}
+
+INotationSceneControlPtr NotationSceneBase::noteInputCursorControl()
+{
+    return m_noteInputCursor.sharedControl();
+}
+
+INotationSceneControlPtr NotationSceneBase::noteInputRulerControl()
+{
+    return m_noteInputRuler.sharedControl();
+}
+
+INotationSceneControlPtr NotationSceneBase::pendingTupletMarkerControl()
+{
+    return m_pendingTupletMarker.sharedControl();
+}
+
+ILoopMarkerControlPtr NotationSceneBase::loopMarkerControl(LoopBoundaryType type)
+{
+    return type == LoopBoundaryType::LoopOut ? m_loopOutMarker.sharedControl() : m_loopInMarker.sharedControl();
+}
+
+IPlaybackCursorControlPtr NotationSceneBase::playbackCursorControl()
+{
+    return m_playbackCursor.sharedControl();
+}
+
+IContinuousPanelControlPtr NotationSceneBase::continuousPanelControl()
+{
+    return m_continuousPanel.sharedControl();
 }
 
 void NotationSceneBase::onShowItemRequested(const INotationInteraction::ShowItemRequest& request)
@@ -179,7 +415,7 @@ bool NotationSceneBase::adjustCanvasPosition(const RectF& logicRect, bool adjust
     // Account for continuous panel if panning in continuous view
     double panelWidth = 0;
     if (m_notation->viewMode() == engraving::LayoutMode::LINE) {
-        panelWidth = continuousPanelWidth();
+        panelWidth = m_continuousPanel->width();
     }
     viewRect.adjust(panelWidth, 0, 0, 0);
 

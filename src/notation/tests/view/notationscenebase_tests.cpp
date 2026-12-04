@@ -30,11 +30,17 @@
 
 #include "notation/view/notationscenebase.h"
 
+#include "notation/tests/mocks/masternotationmock.h"
 #include "notation/tests/mocks/notationelementsmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
 #include "notation/tests/mocks/notationmock.h"
+#include "notation/tests/mocks/notationplaybackmock.h"
 #include "notation/tests/mocks/notationstylemock.h"
+#include "notation/tests/mocks/notationnoteinputmock.h"
+#include "notation/tests/mocks/notationviewconfigurationmock.h"
 #include "notation/tests/mocks/notationviewstatemock.h"
+
+#include "notation/view/controls/playbackcursor.h"
 
 using namespace ::testing;
 using namespace muse;
@@ -44,6 +50,53 @@ using namespace mu::notation;
 
 namespace {
 const String TEST_SCORE_PATH(u"data/test.mscx");
+const std::string TEST_MODULE("notation_utests");
+
+//! NOTE A control of the host that writes its name to the log when it is painted
+template<typename TInterface>
+class FakeControl : public TInterface
+{
+public:
+    FakeControl(const std::string& name, std::vector<std::string>& paintLog)
+        : m_name(name), m_paintLog(paintLog) {}
+
+    void setNotation(INotationPtr notation) override { this->notation = notation; }
+    bool visible() const override { return isVisible; }
+    void setVisible(bool visible) override { isVisible = visible; }
+    RectF geometry() const override { return RectF(); }
+    void paint(muse::draw::Painter*, const SceneControlContext&) override { m_paintLog.push_back(m_name); }
+    async::Notification changed() const override { return m_changed; }
+
+    INotationPtr notation;
+    bool isVisible = false;
+
+private:
+    std::string m_name;
+    std::vector<std::string>& m_paintLog;
+    async::Notification m_changed;
+};
+
+class FakeLoopMarker : public FakeControl<ILoopMarkerControl>
+{
+public:
+    using FakeControl::FakeControl;
+    void updatePosition(Fraction tick) override { position = tick; }
+    Fraction position;
+};
+
+class FakePlaybackCursor : public FakeControl<IPlaybackCursorControl>
+{
+public:
+    using FakeControl::FakeControl;
+    void move(muse::midi::tick_t) override {}
+};
+
+class FakeContinuousPanel : public FakeControl<IContinuousPanelControl>
+{
+public:
+    using FakeControl::FakeControl;
+    double width() const override { return 0.0; }
+};
 
 //! NOTE The scene of a host that remembers what the scene asked from it
 class TestScene : public NotationSceneBase
@@ -73,6 +126,9 @@ protected:
 
         m_notation = makeNotation();
 
+        m_viewConfiguration = std::make_shared<NiceMock<NotationViewConfigurationMock> >();
+        modularity::globalIoc()->registerExport<INotationViewConfiguration>(TEST_MODULE, m_viewConfiguration);
+
         m_scene = std::make_unique<TestScene>(modularity::globalCtx());
         m_scene->setViewSize(SizeF(800, 600));
     }
@@ -80,6 +136,7 @@ protected:
     void TearDown() override
     {
         m_scene.reset();
+        modularity::globalIoc()->unregister<INotationViewConfiguration>(TEST_MODULE);
         m_notation.reset();
         m_score.reset();
     }
@@ -102,6 +159,7 @@ protected:
         auto interaction = std::make_shared<NiceMock<NotationInteractionMock> >();
         ON_CALL(*interaction, selectionChanged()).WillByDefault(Return(m_selectionChanged));
         ON_CALL(*interaction, showItemRequested()).WillByDefault(Return(m_showItemRequested));
+        ON_CALL(*interaction, noteInput()).WillByDefault(Return(m_noteInput));
         m_interactions.push_back(interaction);
 
         auto viewState = std::make_shared<NiceMock<NotationViewStateMock> >();
@@ -113,7 +171,17 @@ protected:
         ON_CALL(*style, styleValue(_)).WillByDefault(ReturnRef(m_spatium));
         m_styles.push_back(style);
 
+        auto playback = std::make_shared<NiceMock<NotationPlaybackMock> >();
+        ON_CALL(*playback, loopBoundaries()).WillByDefault(ReturnRef(m_loop));
+        ON_CALL(*playback, loopBoundariesChanged()).WillByDefault(Return(m_loopChanged));
+        m_playbacks.push_back(playback);
+
+        auto masterNotation = std::make_shared<NiceMock<MasterNotationMock> >();
+        ON_CALL(*masterNotation, playback()).WillByDefault(Return(playback));
+        m_masterNotations.push_back(masterNotation);
+
         auto notation = std::make_shared<NiceMock<NotationMock> >();
+        ON_CALL(*notation, masterNotation()).WillByDefault(Return(masterNotation));
         ON_CALL(*notation, style()).WillByDefault(Return(style));
         ON_CALL(*notation, viewMode()).WillByDefault(Return(ViewMode::PAGE));
         ON_CALL(*notation, elements()).WillByDefault(Return(elements));
@@ -141,6 +209,10 @@ protected:
     std::vector<std::shared_ptr<NotationInteractionMock> > m_interactions;
     std::vector<std::shared_ptr<NotationViewStateMock> > m_viewStates;
     std::vector<std::shared_ptr<NotationStyleMock> > m_styles;
+    std::vector<std::shared_ptr<NotationPlaybackMock> > m_playbacks;
+    std::vector<std::shared_ptr<MasterNotationMock> > m_masterNotations;
+    LoopBoundaries m_loop;
+    async::Notification m_loopChanged;
     PropertyValue m_spatium = 25.0;
     std::shared_ptr<NotationMock> m_notation;
 
@@ -151,7 +223,38 @@ protected:
     async::Channel<INotationInteraction::ShowItemRequest> m_showItemRequested;
     async::Notification m_viewModeChanged;
 
+    std::shared_ptr<NotationNoteInputMock> m_noteInput = std::make_shared<NiceMock<NotationNoteInputMock> >();
+    std::shared_ptr<NotationViewConfigurationMock> m_viewConfiguration;
     std::unique_ptr<TestScene> m_scene;
+
+    //! NOTE The controls of the host in all the slots
+    std::vector<std::string> m_paintLog;
+    std::shared_ptr<FakeControl<INotationSceneControl> > m_noteInputCursor;
+    std::shared_ptr<FakeControl<INotationSceneControl> > m_ruler;
+    std::shared_ptr<FakeControl<INotationSceneControl> > m_tupletMarker;
+    std::shared_ptr<FakeLoopMarker> m_loopIn;
+    std::shared_ptr<FakeLoopMarker> m_loopOut;
+    std::shared_ptr<FakePlaybackCursor> m_playbackCursor;
+    std::shared_ptr<FakeContinuousPanel> m_panel;
+
+    void givenTheControlsOfTheHost()
+    {
+        m_noteInputCursor = std::make_shared<FakeControl<INotationSceneControl> >("noteInputCursor", m_paintLog);
+        m_ruler = std::make_shared<FakeControl<INotationSceneControl> >("ruler", m_paintLog);
+        m_tupletMarker = std::make_shared<FakeControl<INotationSceneControl> >("tupletMarker", m_paintLog);
+        m_loopIn = std::make_shared<FakeLoopMarker>("loopIn", m_paintLog);
+        m_loopOut = std::make_shared<FakeLoopMarker>("loopOut", m_paintLog);
+        m_playbackCursor = std::make_shared<FakePlaybackCursor>("playbackCursor", m_paintLog);
+        m_panel = std::make_shared<FakeContinuousPanel>("panel", m_paintLog);
+
+        m_scene->setNoteInputCursorControl(m_noteInputCursor);
+        m_scene->setNoteInputRulerControl(m_ruler);
+        m_scene->setPendingTupletMarkerControl(m_tupletMarker);
+        m_scene->setLoopMarkerControl(LoopBoundaryType::LoopIn, m_loopIn);
+        m_scene->setLoopMarkerControl(LoopBoundaryType::LoopOut, m_loopOut);
+        m_scene->setPlaybackCursorControl(m_playbackCursor);
+        m_scene->setContinuousPanelControl(m_panel);
+    }
 };
 
 TEST_F(Notation_NotationSceneBaseTests, SetNotation_TheContentIsThePagesOfTheNotation)
@@ -358,4 +461,106 @@ TEST_F(Notation_NotationSceneBaseTests, AdjustCanvasPositionSmoothPan_PutsTheRec
 
     //! [THEN] It is in the middle of the view horizontally
     EXPECT_DOUBLE_EQ(m_scene->viewport().center().x(), 1000.0);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, PaintControls_PaintsTheControlsInTheOrderOfTheSlots)
+{
+    //! [GIVEN] The controls of the host
+    givenTheControlsOfTheHost();
+    m_scene->setNotation(m_notation);
+
+    //! [WHEN] The controls are painted
+    m_scene->paintControls(nullptr);
+
+    //! [THEN] They are painted in the order of the slots
+    const std::vector<std::string> expected {
+        "ruler", "noteInputCursor", "tupletMarker", "loopIn", "loopOut", "playbackCursor", "panel"
+    };
+    EXPECT_EQ(m_paintLog, expected);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, PaintControls_TheSceneDecidesTheVisibility)
+{
+    //! [GIVEN] The note input by the note name in the continuous view
+    givenTheControlsOfTheHost();
+    m_scene->setNotation(m_notation);
+    ON_CALL(*m_noteInput, isNoteInputMode()).WillByDefault(Return(true));
+    ON_CALL(*m_notation, viewMode()).WillByDefault(Return(ViewMode::LINE));
+
+    //! [WHEN] The controls are painted
+    m_scene->paintControls(nullptr);
+
+    //! [THEN] The cursor of the note input, the tuplet marker and the panel are visible, the ruler is not
+    EXPECT_TRUE(m_noteInputCursor->isVisible);
+    EXPECT_FALSE(m_ruler->isVisible);
+    EXPECT_TRUE(m_tupletMarker->isVisible);
+    EXPECT_TRUE(m_panel->isVisible);
+
+    //! [THEN] The visible controls are in the order of the painting
+    const std::vector<INotationSceneControl*> visible = m_scene->visibleControls();
+    const std::vector<INotationSceneControl*> expected { m_noteInputCursor.get(), m_tupletMarker.get(), m_panel.get() };
+    EXPECT_EQ(visible, expected);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, PaintControls_PublishMode_DoesNotShowTheNoteInput)
+{
+    //! [GIVEN] The published view in the note input
+    givenTheControlsOfTheHost();
+    m_scene->setPublishMode(true);
+    m_scene->setNotation(m_notation);
+    ON_CALL(*m_noteInput, isNoteInputMode()).WillByDefault(Return(true));
+
+    //! [WHEN] The controls are painted
+    m_scene->paintControls(nullptr);
+
+    //! [THEN] The note input is not shown
+    EXPECT_FALSE(m_noteInputCursor->isVisible);
+    EXPECT_FALSE(m_tupletMarker->isVisible);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetNotation_TheControlsOfTheHostGetTheNotation)
+{
+    //! [GIVEN] The controls of the host
+    givenTheControlsOfTheHost();
+
+    //! [WHEN] The notation is set
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] All the controls have it
+    EXPECT_EQ(m_noteInputCursor->notation, m_notation);
+    EXPECT_EQ(m_loopIn->notation, m_notation);
+    EXPECT_EQ(m_playbackCursor->notation, m_notation);
+    EXPECT_EQ(m_panel->notation, m_notation);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, LoopBoundariesChanged_TheLoopMarkersFollowTheLoop)
+{
+    //! [GIVEN] The loop markers of the host
+    givenTheControlsOfTheHost();
+    m_scene->setNotation(m_notation);
+    ASSERT_FALSE(m_loopIn->isVisible);
+
+    //! [WHEN] The loop is enabled
+    m_loop.enabled = true;
+    m_loop.loopInTick = Fraction(1, 4);
+    m_loop.loopOutTick = Fraction(3, 4);
+    m_loopChanged.notify();
+
+    //! [THEN] The markers are visible at the boundaries of the loop
+    EXPECT_TRUE(m_loopIn->isVisible);
+    EXPECT_TRUE(m_loopOut->isVisible);
+    EXPECT_EQ(m_loopIn->position, Fraction(1, 4));
+    EXPECT_EQ(m_loopOut->position, Fraction(3, 4));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetPlaybackCursorControl_Nullptr_PutsTheBaseCursorBack)
+{
+    //! [GIVEN] The cursor of the host in the slot
+    givenTheControlsOfTheHost();
+
+    //! [WHEN] It is removed
+    m_scene->setPlaybackCursorControl(nullptr);
+
+    //! [THEN] The base cursor is in the slot
+    EXPECT_NE(dynamic_cast<PlaybackCursor*>(m_scene->playbackCursorControl().get()), nullptr);
 }

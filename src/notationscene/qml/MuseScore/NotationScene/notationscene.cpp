@@ -22,6 +22,7 @@
 #include "notationscene.h"
 
 #include "abstractnotationpaintview.h"
+#include "qtplaybackcursor.h"
 
 using namespace muse;
 using namespace muse::draw;
@@ -31,6 +32,8 @@ using namespace mu::engraving;
 NotationScene::NotationScene(AbstractNotationPaintView* view, const muse::modularity::ContextPtr& iocCtx)
     : NotationSceneBase(iocCtx), m_view(view)
 {
+    // The cursor of the playback is painted by a separate item, the view only moves it
+    setPlaybackCursorControl(std::make_shared<QtPlaybackCursor>(iocCtx));
 }
 
 void NotationScene::scheduleRedraw(const RectF& viewRect)
@@ -110,7 +113,7 @@ void NotationScene::onNotationChanged(const RectF& logicRect)
     NotationSceneBase::onNotationChanged(logicRect);
 }
 
-double NotationScene::continuousPanelWidth() const
+Pixmap NotationScene::foregroundWallpaper() const
 {
-    return m_view->m_continuousPanel->width();
+    return m_view->m_foregroundWallpaperLoader.pixmap(m_view->notationViewConfiguration()->foregroundWallpaperPath());
 }

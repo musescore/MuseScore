@@ -49,10 +49,6 @@
 #include "notationscene/inotationsceneconfiguration.h"
 #include "notationviewinputcontroller.h"
 #include "notationautomationcontroller.h"
-#include "notation/view/controls/icontinuouspanelcontrol.h"
-#include "notation/view/controls/iloopmarkercontrol.h"
-#include "notation/view/controls/iplaybackcursorcontrol.h"
-#include "notation/view/controls/notationscenecontrolslot.h"
 #include "notationscene.h"
 #include "abstractelementpopupmodel.h"
 
@@ -280,7 +276,6 @@ private:
 
     void onPlaybackCursorRectChanged();
 
-    void updateLoopMarkers();
     void updateShadowNoteVisibility();
 
     void paintBackground(const muse::RectF& rect, muse::draw::Painter* painter);
@@ -296,14 +291,6 @@ private:
     std::unique_ptr<NotationViewInputController> m_inputController;
     QQuickItem* m_automationLinesContainer = nullptr;
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;
-    //! NOTE The slots of the controls, temporarily here, until the base scene takes them
-    NotationSceneControlSlot<INotationSceneControl> m_noteInputCursor;
-    NotationSceneControlSlot<INotationSceneControl> m_ruler;
-    NotationSceneControlSlot<INotationSceneControl> m_pendingTupletMarker;
-    NotationSceneControlSlot<ILoopMarkerControl> m_loopInMarker;
-    NotationSceneControlSlot<ILoopMarkerControl> m_loopOutMarker;
-    NotationSceneControlSlot<IPlaybackCursorControl> m_playbackCursor;
-    NotationSceneControlSlot<IContinuousPanelControl> m_continuousPanel;
     WallpaperLoader m_backgroundWallpaperLoader;
     WallpaperLoader m_foregroundWallpaperLoader;
 

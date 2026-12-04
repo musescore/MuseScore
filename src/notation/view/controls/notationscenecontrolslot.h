@@ -83,6 +83,13 @@ public:
         return control();
     }
 
+    //! NOTE The control in the slot with the shared ownership, the base one if nothing is set
+    const ControlPtr& sharedControl()
+    {
+        control();
+        return m_control;
+    }
+
     //! NOTE Whether a control is in the slot already (the base control is created only when it is needed)
     bool hasControl() const
     {
