@@ -70,6 +70,11 @@ target_sources(notation PRIVATE
     types/viewmode.h
     types/zoomtype.h
 
+    view/controls/icontinuouspanelcontrol.h
+    view/controls/iloopmarkercontrol.h
+    view/controls/inotationscenecontrol.h
+    view/controls/iplaybackcursorcontrol.h
+    view/controls/notationscenecontrolslot.h
     view/elementpopuptypes.cpp
     view/elementpopuptypes.h
     view/inotationview.h
