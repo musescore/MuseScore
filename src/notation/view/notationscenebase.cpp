@@ -25,7 +25,11 @@
 
 #include "engraving/dom/page.h"
 
+#include "engraving/dom/masterscore.h"
+
 #include "../inotationelements.h"
+#include "../inotationinteraction.h"
+#include "../inotationviewstate.h"
 
 #include "log.h"
 
@@ -50,8 +54,75 @@ INotationPtr NotationSceneBase::notation() const
 
 void NotationSceneBase::setNotation(INotationPtr notation)
 {
+    if (m_notation) {
+        unsubscribeFromNotation();
+    }
+
     m_notation = notation;
     updateContent();
+
+    if (m_notation) {
+        subscribeToNotation();
+    }
+}
+
+void NotationSceneBase::setSyncMatrixWithViewState(bool sync)
+{
+    m_syncMatrixWithViewState = sync;
+}
+
+void NotationSceneBase::subscribeToNotation()
+{
+    if (m_syncMatrixWithViewState) {
+        m_isLocalMatrixUpdate = true;
+        setMatrix(m_notation->viewState()->matrix());
+        m_isLocalMatrixUpdate = false;
+
+        m_notation->viewState()->matrixChanged().onReceive(this, [this](const Transform& matrix, const void* sender) {
+            if (sender != this) {
+                m_isLocalMatrixUpdate = true;
+                setMatrix(matrix);
+                m_isLocalMatrixUpdate = false;
+            }
+        });
+    }
+
+    m_notation->notationChanged().onReceive(this, [this](const RectF& logicRect) {
+        updateContent();
+        onNotationChanged(logicRect);
+    });
+
+    // Layout may delete the cached page before notationChanged is sent
+    m_notation->elements()->msScore()->changesChannel().onReceive(this, [this](const ScoreChanges&) {
+        updateContent();
+        onScoreChanged();
+    });
+
+    m_notation->interaction()->selectionChanged().onNotify(this, [this]() {
+        scheduleRedraw();
+    });
+
+    m_notation->viewModeChanged().onNotify(this, [this]() {
+        ensureViewportInsideScrollableArea();
+    });
+}
+
+void NotationSceneBase::unsubscribeFromNotation()
+{
+    m_notation->viewState()->matrixChanged().disconnect(this);
+    m_notation->notationChanged().disconnect(this);
+    m_notation->elements()->msScore()->changesChannel().disconnect(this);
+    m_notation->interaction()->selectionChanged().disconnect(this);
+    m_notation->viewModeChanged().disconnect(this);
+}
+
+void NotationSceneBase::onNotationChanged(const RectF& logicRect)
+{
+    scheduleRedraw(logicRect.isValid() ? fromLogical(logicRect) : RectF());
+}
+
+void NotationSceneBase::onScoreChanged()
+{
 }
 
 double NotationSceneBase::viewWidth() const
@@ -261,8 +332,16 @@ muse::async::Notification NotationSceneBase::matrixChanged() const
     return m_matrixChanged;
 }
 
-void NotationSceneBase::onMatrixChanged(const Transform&, const Transform&, bool)
+void NotationSceneBase::onMatrixChanged(const Transform&, const Transform& newMatrix, bool overrideZoomType)
 {
+    if (m_syncMatrixWithViewState && !m_isLocalMatrixUpdate && m_notation) {
+        m_notation->viewState()->setMatrix(newMatrix, this);
+
+        if (overrideZoomType) {
+            m_notation->viewState()->setZoomType(ZoomType::Percentage);
+        }
+    }
+
     m_matrixChanged.notify();
 }
 

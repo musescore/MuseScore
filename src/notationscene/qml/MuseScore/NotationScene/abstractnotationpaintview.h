@@ -294,6 +294,8 @@ private:
     void paintBackground(const muse::RectF& rect, muse::draw::Painter* painter);
 
     void onCanvasMoved();
+    void onNotationChanged();
+    void onScoreChanged();
 
     friend class NotationScene;
     std::unique_ptr<NotationScene> m_scene;

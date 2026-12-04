@@ -83,7 +83,12 @@ public:
 
     const ViewTransform& transform() const;
 
+    //! NOTE Sets the notation and follows its changes: the content, the view mode, the selection
     void setNotation(INotationPtr notation);
+
+    //! NOTE The matrix of the view is kept in the view state of the notation (e.g. the main view, not the navigator):
+    //! it is restored when the notation is set, and the other views of the notation follow it
+    void setSyncMatrixWithViewState(bool sync);
 
     //! NOTE The size of the view, the host sets it
     void setViewSize(const muse::SizeF& size);
@@ -109,9 +114,22 @@ protected:
     //! NOTE The canvas is moved by the user (not by the scene itself, e.g. by the automatic scrolling)
     virtual void onCanvasMoved();
 
+    //! NOTE The notation is changed (the logical rect of the change, or an invalid rect for the whole notation).
+    //! By default it schedules the redraw of the changed area
+    virtual void onNotationChanged(const muse::RectF& logicRect);
+
+    //! NOTE The score is changed, before the notation is changed (e.g. the layout may delete the pages)
+    virtual void onScoreChanged();
+
 private:
+    void subscribeToNotation();
+    void unsubscribeFromNotation();
+
     INotationPtr m_notation;
     ViewTransform m_transform;
+
+    bool m_syncMatrixWithViewState = false;
+    bool m_isLocalMatrixUpdate = false;
 
     muse::async::Notification m_matrixChanged;
 };

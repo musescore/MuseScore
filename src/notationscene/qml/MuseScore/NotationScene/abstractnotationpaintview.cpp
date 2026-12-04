@@ -323,20 +323,6 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
     // The view mode changes the layout, and the subscriptions below that keep the content up to date are not installed yet
     m_scene->updateContent();
 
-    notation()->notationChanged().onReceive(this, [this](const RectF& updateRect) {
-        m_scene->updateContent();
-        m_pageCache.clear();
-        updateLoopMarkers();
-        updateShadowNoteVisibility();
-        scheduleRedraw(updateRect.isValid() ? fromLogical(updateRect) : RectF());
-    });
-
-    // Layout may delete the cached page before notationChanged is sent
-    notation()->elements()->msScore()->changesChannel().onReceive(this, [this](const engraving::ScoreChanges&) {
-        m_scene->updateContent();
-        m_pageCache.clear();
-    });
-
     onNoteInputStateChanged();
     if (isNoteEnterMode()) {
         emit activeFocusRequested();
@@ -352,10 +338,6 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
         if (focusNotation) {
             emit activeFocusRequested();
         }
-    });
-
-    interaction->selectionChanged().onNotify(this, [this]() {
-        scheduleRedraw();
     });
 
     interaction->showItemRequested().onReceive(this, [this](const INotationInteraction::ShowItemRequest& request) {
@@ -429,10 +411,6 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
         scheduleRedraw();
     });
 
-    notation()->viewModeChanged().onNotify(this, [this]() {
-        ensureViewportInsideScrollableArea();
-    });
-
     // FIXME: only un-/re-subscribe when master notation changes
     m_notationAutomationController->init();
     notationAutomation()->automationModeEnabledChanged().onNotify(this, [this]() {
@@ -497,12 +475,9 @@ void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
 
     m_pageCache.clear();
 
-    notation()->notationChanged().disconnect(this);
-    notation()->elements()->msScore()->changesChannel().disconnect(this);
     INotationInteractionPtr interaction = notation()->interaction();
     interaction->noteInput()->stateChanged().disconnect(this);
     interaction->noteInput()->noteInputStarted().disconnect(this);
-    interaction->selectionChanged().disconnect(this);
     interaction->showItemRequested().disconnect(this);
     interaction->textCursorBlinkingChanged().disconnect(this);
     interaction->textEditingStarted().disconnect(this);
@@ -510,7 +485,6 @@ void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
     interaction->dropChanged().disconnect(this);
     interaction->shadowNoteChanged().disconnect(this);
     notationPlayback()->loopBoundariesChanged().disconnect(this);
-    notation()->viewModeChanged().disconnect(this);
     notationAutomation()->automationModeEnabledChanged().disconnect(this);
 
     if (isMainView()) {
@@ -522,6 +496,18 @@ void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
 
 void AbstractNotationPaintView::initZoomAndPosition()
 {
+}
+
+void AbstractNotationPaintView::onNotationChanged()
+{
+    m_pageCache.clear();
+    updateLoopMarkers();
+    updateShadowNoteVisibility();
+}
+
+void AbstractNotationPaintView::onScoreChanged()
+{
+    m_pageCache.clear();
 }
 
 void AbstractNotationPaintView::setMatrix(const Transform& matrix)

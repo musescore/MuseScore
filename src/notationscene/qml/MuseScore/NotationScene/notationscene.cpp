@@ -103,3 +103,14 @@ void NotationScene::onCanvasMoved()
 {
     m_view->onCanvasMoved();
 }
+
+void NotationScene::onNotationChanged(const RectF& logicRect)
+{
+    m_view->onNotationChanged();
+    NotationSceneBase::onNotationChanged(logicRect);
+}
+
+void NotationScene::onScoreChanged()
+{
+    m_view->onScoreChanged();
+}
