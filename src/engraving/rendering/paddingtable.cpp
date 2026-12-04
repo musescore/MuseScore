@@ -248,6 +248,7 @@ void PaddingTable::update(const MStyle& style)
     table[ElementType::LEDGER_LINE][ElementType::STEM] = 0.35 * spatium;
 
     const double articulationAndFermataPadding = 0.35 * spatium;
+    const double stickingPadding = 0.35 * spatium;
     table[ElementType::ARTICULATION].fill(articulationAndFermataPadding);
     for (auto& elem : table) {
         elem[ElementType::ARTICULATION] = articulationAndFermataPadding;
@@ -256,6 +257,8 @@ void PaddingTable::update(const MStyle& style)
     for (auto& elem : table) {
         elem[ElementType::FERMATA] = articulationAndFermataPadding;
     }
+
+    table[ElementType::STICKING][ElementType::STICKING] = stickingPadding;
 
     table[ElementType::TAPPING] = table[ElementType::ARTICULATION];
     for (auto& elem : table) {

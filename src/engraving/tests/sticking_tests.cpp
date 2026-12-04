@@ -24,11 +24,14 @@
 
 #include "engraving/dom/chord.h"
 #include "engraving/dom/masterscore.h"
+#include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/page.h"
 #include "engraving/dom/rest.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/sticking.h"
+#include "engraving/dom/system.h"
 #include "engraving/rendering/score/chordlayout.h"
 
 #include "utils/scorerw.h"
@@ -165,6 +168,70 @@ TEST_F(Engraving_StickingTests, centeredOnTabFretMarks)
 
         EXPECT_NEAR(centerX(sticking), centerX(toChord(item)->upNote()), tolerance());
     }
+}
+
+TEST_F(Engraving_StickingTests, minimumGapBetweenAdjacentStickings)
+{
+    const Segment* first = segmentAt(Fraction(1, 4));
+    const Segment* second = segmentAt(Fraction(2, 4));
+    ASSERT_TRUE(first && second);
+    Sticking* sticking = toSticking(const_cast<EngravingItem*>(stickingAt(first, PERCUSSION_TRACK)));
+    ASSERT_TRUE(sticking);
+
+    // Use a text that is wide enough to touch the next sticking.
+    sticking->undoChangeProperty(Pid::TEXT, String(u"RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"));
+    m_score->doLayout();
+
+    const EngravingItem* next = stickingAt(second, PERCUSSION_TRACK);
+    ASSERT_TRUE(next);
+
+    const double left = sticking->pagePos().x() + sticking->ldata()->bbox().right();
+    const double right = next->pagePos().x() + next->ldata()->bbox().left();
+    EXPECT_GE(right - left, 0.35 * m_score->style().spatium() - tolerance());
+}
+
+//! On the visual test score, two adjacent stickings must keep a minimum gap.
+//! The minimum gap is the padding of the most squeezed system: 0.6 of 0.35sp.
+//! This also applies to systems that layout squeezed to fit the page.
+TEST_F(Engraving_StickingTests, minimumGapOnVisualTestScore)
+{
+    const String path = String::fromUtf8(engraving_tests_DATA_ROOT) + u"/../../../vtest/scores/sticking-wide-heads.mscx";
+    MasterScore* score = ScoreRW::readScore(path, true);
+    ASSERT_TRUE(score);
+
+    // The padding tables depend on the style (spatium). The application refreshes them when it opens a score.
+    score->updatePaddingTables();
+    score->doLayout();
+
+    const double minGap = 0.6 * 0.35 * score->style().spatium();
+    int pairsChecked = 0;
+
+    for (const Page* page : score->pages()) {
+        for (const System* system : page->systems()) {
+            const Sticking* prev = nullptr;
+            for (const MeasureBase* mb : system->measures()) {
+                if (!mb->isMeasure()) {
+                    continue;
+                }
+                for (const Segment* seg = toMeasure(mb)->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
+                    const EngravingItem* item = stickingAt(seg, PERCUSSION_TRACK);
+                    if (!item) {
+                        continue;
+                    }
+                    if (prev) {
+                        const double gap = (item->pagePos().x() + item->ldata()->bbox().left())
+                                           - (prev->pagePos().x() + prev->ldata()->bbox().right());
+                        EXPECT_GE(gap, minGap - tolerance()) << "at tick " << seg->tick().toString().toStdString();
+                        ++pairsChecked;
+                    }
+                    prev = toSticking(item);
+                }
+            }
+        }
+    }
+
+    EXPECT_GT(pairsChecked, 100);
+    delete score;
 }
 
 //! A sticking with left or right position lines up with the edge of the wide notehead.
