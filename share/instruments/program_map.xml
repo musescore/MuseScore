@@ -28,10 +28,10 @@
       <Program value="24">guitar-nylon</Program> <!--Acoustic Guitar (nylon)-->
       <Program value="25">guitar-steel</Program> <!--Acoustic Guitar (steel)-->
       <Program value="26">electric-guitar</Program> <!--Electric Guitar (jazz)-->
-      <Program value="27">electric-guitar</Program> <!--Electric Guitar (clean)-->
+      <Program value="27">electric-guitar-les-paul</Program> <!--Electric Guitar (clean)-->
       <Program value="28">electric-guitar</Program> <!--Electric Guitar (muted)-->
-      <Program value="29">electric-guitar</Program> <!--Overdriven Guitar-->
-      <Program value="30">electric-guitar</Program> <!--Distortion Guitar-->
+      <Program value="29">electric-guitar-distorted</Program> <!--Overdriven Guitar-->
+      <Program value="30">electric-guitar-distorted</Program> <!--Distortion Guitar-->
       <Program value="31">electric-guitar</Program> <!--Guitar Harmonics-->
       <Program value="32">acoustic-bass</Program> <!--Acoustic Bass-->
       <Program value="33">electric-bass</Program> <!--Electric Bass (finger)-->

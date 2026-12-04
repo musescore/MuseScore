@@ -453,6 +453,9 @@ enum class SoundSubCategory
     In_B,
     In_B_flat,
 
+    Les_Paul,
+    Distorted,
+
     Last
 };
 
@@ -925,6 +928,9 @@ inline const std::unordered_map<SoundSubCategory, String> SUBCATEGORY_STRINGS
     { SoundSubCategory::In_A_flat, String(u"in_a_flat") },
     { SoundSubCategory::In_B, String(u"in_b") },
     { SoundSubCategory::In_B_flat, String(u"in_b_flat") },
+
+    { SoundSubCategory::Les_Paul, String(u"les_paul") },
+    { SoundSubCategory::Distorted, String(u"distorted") },
 
     { SoundSubCategory::Last, String(u"last") }
 };
