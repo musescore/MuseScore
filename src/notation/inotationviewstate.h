@@ -41,7 +41,6 @@ class MscWriter;
 }
 
 namespace mu::notation {
-class NotationPaintView;
 class INotationViewState
 {
 public:
@@ -54,8 +53,9 @@ public:
     virtual void setMatrixInited(bool inited) = 0;
 
     virtual const muse::draw::Transform& matrix() const = 0;
-    virtual muse::async::Channel<muse::draw::Transform /*newMatrix*/, NotationPaintView* /*sender*/> matrixChanged() const = 0;
-    virtual void setMatrix(const muse::draw::Transform& matrix, NotationPaintView* sender) = 0;
+    //! NOTE The sender is the view that set the matrix, so it can skip its own change. It is only compared, never dereferenced
+    virtual muse::async::Channel<muse::draw::Transform /*newMatrix*/, const void* /*sender*/> matrixChanged() const = 0;
+    virtual void setMatrix(const muse::draw::Transform& matrix, const void* sender) = 0;
 
     virtual muse::ValCh<int> zoomPercentage() const = 0;
 

@@ -26,6 +26,7 @@
 #include "engraving/dom/staff.h"
 
 #include "notation/inotationinteraction.h" // IWYU pragma: keep
+#include "notation/view/elementpopuptypes.h"
 
 using namespace mu::notation;
 
@@ -36,16 +37,7 @@ ShadowNotePopupModel::ShadowNotePopupModel(QObject* parent)
 
 bool ShadowNotePopupModel::canOpen(const EngravingItem* element)
 {
-    if (!element || !element->isShadowNote() || !element->visible()) {
-        return false;
-    }
-
-    if (element->staff() && element->staff()->isDrumStaff(element->tick())) {
-        // Can open with PERCUSSON_CONTENT type
-        return true;
-    }
-
-    return false;
+    return canOpenShadowNotePopup(element);
 }
 
 void ShadowNotePopupModel::init()

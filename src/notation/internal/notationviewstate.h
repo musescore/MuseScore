@@ -46,8 +46,8 @@ public:
     void setMatrixInited(bool inited) override;
 
     const muse::draw::Transform& matrix() const override;
-    muse::async::Channel<muse::draw::Transform, NotationPaintView*> matrixChanged() const override;
-    void setMatrix(const muse::draw::Transform& matrix, NotationPaintView* sender) override;
+    muse::async::Channel<muse::draw::Transform, const void*> matrixChanged() const override;
+    void setMatrix(const muse::draw::Transform& matrix, const void* sender) override;
 
     muse::ValCh<int> zoomPercentage() const override;
 
@@ -70,7 +70,7 @@ public:
 private:
     bool m_isMatrixInited = false;
     muse::draw::Transform m_matrix;
-    muse::async::Channel<muse::draw::Transform, NotationPaintView*> m_matrixChanged;
+    muse::async::Channel<muse::draw::Transform, const void*> m_matrixChanged;
     muse::ValCh<int> m_zoomPercentage;
     muse::ValCh<ZoomType> m_zoomType;
 

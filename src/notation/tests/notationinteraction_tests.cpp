@@ -42,7 +42,7 @@
 #include "notation/inotationundostack.h"
 #include "notation/internal/notation.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
-#include "notationscene/tests/mocks/selectinstrumentsscenariomock.h"
+#include "notation/tests/mocks/selectinstrumentsscenariomock.h"
 
 using namespace ::testing;
 using namespace muse;

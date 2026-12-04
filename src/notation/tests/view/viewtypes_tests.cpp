@@ -65,3 +65,22 @@ TEST(Notation_ViewTypesTests, DragDropEvent_SetDropAction_Ignore_IsAlwaysApplied
     //! [THEN] The drop action is ignore
     EXPECT_EQ(event.dropAction, DropAction::Ignore);
 }
+
+TEST(Notation_ViewTypesTests, ContextMenuEvent_Default_HasNoPosition)
+{
+    //! [GIVEN] A default context menu event
+    const ContextMenuEvent event;
+
+    //! [THEN] It has no position: the receiver chooses it, e.g. at the selection
+    EXPECT_FALSE(event.position.has_value());
+    EXPECT_EQ(event.reason, ContextMenuEvent::Reason::Mouse);
+}
+
+TEST(Notation_ViewTypesTests, PinchEvent_Default_DoesNotScale)
+{
+    //! [GIVEN] A default pinch event
+    const PinchEvent event;
+
+    //! [THEN] Applying it does not change the scaling
+    EXPECT_DOUBLE_EQ(event.scaleFactor, 1.0);
+}

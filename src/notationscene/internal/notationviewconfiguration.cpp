@@ -151,6 +151,11 @@ int NotationViewConfiguration::cursorFlashTimeMs() const
     return QGuiApplication::styleHints()->cursorFlashTime();
 }
 
+bool NotationViewConfiguration::isSystemDragSupported() const
+{
+    return uiConfiguration()->isSystemDragSupported();
+}
+
 NotationViewConfiguration::Theme NotationViewConfiguration::theme() const
 {
     const muse::ui::ThemeCode& code = uiConfiguration()->currentTheme().codeKey;

@@ -21,7 +21,7 @@
  */
 #include <gtest/gtest.h>
 
-#include "notation/viewtransform.h"
+#include "notation/view/viewtransform.h"
 
 using namespace mu::notation;
 using namespace muse;

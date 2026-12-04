@@ -36,7 +36,7 @@
 #include "../inotationconfiguration.h"
 #include "../view/inotationviewconfiguration.h"
 #include "../inotationcontextconfiguration.h"
-#include "notationscene/iselectinstrumentscenario.h"
+#include "notation/iselectinstrumentscenario.h"
 #include "inotationundostack.h"
 
 #include "mscoreerrorscontroller.h"
