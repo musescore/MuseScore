@@ -139,7 +139,7 @@ MenuItemList NotationContextMenuModel::makeMeasureItems()
 
     MenuItem* clearItem = makeMenuItem(DeleteCommand::id);
     clearItem->setTitle(TranslatableString("notation", "Clear measures"));
-    MenuItem* deleteItem = makeMenuItem(REMOVE_SELECTED_RANGE_COMMAND);
+    MenuItem* deleteItem = makeMenuItem(RemoveSelectedRangeCommand::id);
     deleteItem->setTitle(TranslatableString("notation", "Delete measures"));
     items << clearItem;
     items << deleteItem;

@@ -150,6 +150,8 @@ private:
     muse::Ret copyPasteSwap();
     muse::Ret copyLyrics();
     muse::Ret deleteSelection();
+    muse::Ret removeSelectedRange();
+    muse::Ret removeEmptyTrailingMeasures();
 
     muse::Ret select(const SelectCommand& command);
     muse::Ret select(SelectionTarget target, PlayMode playMode = PlayMode::NoPlay);
@@ -211,6 +213,7 @@ private:
     muse::Ret toggleArticulation(const ToggleArticulationCommand& command);
     muse::Ret toggleBow(const ToggleBowCommand& command);
 
+    muse::Ret swapChordRest(const SwapChordRestCommand& command);
     muse::Ret moveWithRet(MoveDirection direction, bool quickly = false);
     void move(MoveDirection direction, bool quickly = false);
     void moveInputNotes(bool up, PitchMode mode);
@@ -338,7 +341,7 @@ private:
 
     bool elementHasPopup(const EngravingItem* e) const;
 
-    void checkForScoreCorruptions();
+    muse::Ret checkForScoreCorruptions();
 
     muse::Ret toggleAutomation();
     muse::Ret selectAutomationType(const SelectAutomationTypeCommand& command);

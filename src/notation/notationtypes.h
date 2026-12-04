@@ -185,6 +185,15 @@ enum class TextMoveDirection : unsigned char
     Next = static_cast<unsigned char>(MoveDirection::Right),
 };
 
+//! NOTE Direction to swap a chord or rest with its neighbor. Values mirror the
+//! horizontal values of `MoveDirection` so the two convert with a plain cast.
+//! `Up`/`Down` are not valid here.
+enum class SwapDirection : unsigned char
+{
+    Left = static_cast<unsigned char>(MoveDirection::Left),
+    Right = static_cast<unsigned char>(MoveDirection::Right),
+};
+
 //! NOTE Lyrics-specific navigation, separate from `TextNavigateCommand`.
 //! Verse moves vertically between lyric verses; syllable advances with a hyphen.
 enum class LyricsNavigateAction : unsigned char

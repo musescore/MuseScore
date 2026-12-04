@@ -348,20 +348,9 @@ static const std::vector<CommandInfo> s_commandInfos = {
         InputSchema(),
         Decoration()
     },
-    CommandInfo{
-        SWAP_LEFT_COMMAND,
-        TranslatableString("action", "Move chord/rest left"),
-        TranslatableString("action", "Move chord/rest left"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        SWAP_RIGHT_COMMAND,
-        TranslatableString("action", "Move chord/rest right"),
-        TranslatableString("action", "Move chord/rest right"),
-        InputSchema(),
-        Decoration()
-    },
+    makeCommandInfo<SwapChordRestCommand>(),
+    makeCommandInfo<SwapChordRestLeftCommand>(),
+    makeCommandInfo<SwapChordRestRightCommand>(),
 
     CommandInfo{
         PITCH_UP_COMMAND,
@@ -588,20 +577,8 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<EditTextSuperScriptCommand>(),
 
     makeCommandInfo<ExtendToNextNoteCommand>(),
-    CommandInfo{
-        REMOVE_SELECTED_RANGE_COMMAND,
-        TranslatableString("action", "Remove selected ran&ge"),
-        TranslatableString("action", "Delete selected measures"),
-        InputSchema(),
-        Decoration(IconCode::Code::DELETE_TANK)
-    },
-    CommandInfo{
-        REMOVE_EMPTY_TRAILING_MEASURES_COMMAND,
-        TranslatableString("action", "Remove empty trailing meas&ures"),
-        TranslatableString("action", "Remove empty trailing measures"),
-        InputSchema(),
-        Decoration()
-    },
+    makeCommandInfo<RemoveSelectedRangeCommand>(),
+    makeCommandInfo<RemoveEmptyTrailingMeasuresCommand>(),
     makeCommandInfo<SlashFillCommand>(),
     makeCommandInfo<SlashRhythmCommand>(),
     makeCommandInfo<OptimizeEnharmonicSpellingCommand>(),
@@ -923,13 +900,7 @@ static const std::vector<CommandInfo> s_commandInfos = {
         InputSchema(),
         Decoration()
     },
-    CommandInfo {
-        CHECK_FOR_SCORE_CORRUPTIONS_COMMAND,
-        TranslatableString("action", "Check for score corruptions"),
-        TranslatableString("action", "Diagnostic: Check for score corruptions"),
-        InputSchema(),
-        Decoration()
-    }
+    makeCommandInfo<CheckForScoreCorruptionsCommand>()
 };
 
 std::string NotationCommandsRegister::moduleName() const

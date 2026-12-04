@@ -309,8 +309,8 @@
         "scope": "NOTATION_NOTE_INPUT",
         "shortcuts": [
             {"command": "command://notation/realtime-advance", "sequences": ["Enter"] },
-            {"command": "command://notation/swap-left", "sequences": ["Shift+Left"]},
-            {"command": "command://notation/swap-right", "sequences": ["Shift+Right"]},
+            {"command": "command://notation/swap-chord-rest/left", "sequences": ["Shift+Left"]},
+            {"command": "command://notation/swap-chord-rest/right", "sequences": ["Shift+Right"]},
             {"command": "command://none", "sequences": ["Shift+Up","Shift+Down"], "_comment": "Disabled Shift+Up/Down for note input"}
         ]
     },
