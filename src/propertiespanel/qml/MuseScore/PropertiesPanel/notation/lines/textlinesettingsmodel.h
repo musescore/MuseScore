@@ -190,6 +190,7 @@ private:
 
     void loadProperties(const mu::engraving::PropertyIdSet& propertyIdSet);
     void updateIsCenterOnStaffAvailable();
+    bool hasCenteredItem() const;
 
     PropertyItem* m_lineStyle = nullptr;
     PropertyItem* m_placement = nullptr;

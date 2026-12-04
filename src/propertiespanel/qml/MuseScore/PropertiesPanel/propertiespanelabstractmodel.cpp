@@ -946,7 +946,9 @@ void PropertiesPanelAbstractModel::setPosition(PropertyItem* propertyItem, Posit
             continue;
         }
 
-        item->undoChangeProperty(Pid::CENTER_ON_STAFF, center);
+        if (item->getProperty(Pid::CENTER_ON_STAFF).isValid()) {
+            item->undoChangeProperty(Pid::CENTER_ON_STAFF, center);
+        }
         if (!center) {
             const PlacementV placement = position == Position::POSITION_ABOVE ? PlacementV::ABOVE : PlacementV::BELOW;
             PropertyFlags flags = item->propertyFlags(Pid::PLACEMENT);
@@ -975,7 +977,9 @@ void PropertiesPanelAbstractModel::resetPosition(PropertyItem* propertyItem)
             continue;
         }
 
-        item->undoResetProperty(Pid::CENTER_ON_STAFF);
+        if (item->getProperty(Pid::CENTER_ON_STAFF).isValid()) {
+            item->undoResetProperty(Pid::CENTER_ON_STAFF);
+        }
         item->undoResetProperty(Pid::PLACEMENT);
     }
 
