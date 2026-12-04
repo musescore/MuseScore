@@ -126,9 +126,12 @@ protected:
 private:
     void triggerLayout()
     {
+        // Editing a state changes the range of the user change in effect before it
+        // This could change its validity and require a different layout
         const staff_idx_t staff = m_sharedPart->staves().front()->idx();
+        const Fraction tick1 = m_sharedPart->prevUserModifiedStaveSharingTick(m_tick).value_or(m_tick);
         const Fraction& tick2 = m_sharedPart->nextUserModifiedStaveSharingTick(m_tick);
-        m_sharedPart->score()->setLayout(m_tick, tick2, staff, staff);
+        m_sharedPart->score()->setLayout(tick1, tick2, staff, staff);
     }
 };
 

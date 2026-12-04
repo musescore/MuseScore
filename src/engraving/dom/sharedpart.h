@@ -107,6 +107,10 @@ public:
     void removeStaveSharingStatesBetweenTicks(const Fraction& startTick, const Fraction& endTick, bool removeUserChanges);
     std::map<Fraction, StaveSharingState> staveSharingStatesBetweenTicks(const Fraction& startTick, const Fraction& endTick) const;
     Fraction nextUserModifiedStaveSharingTick(const Fraction& tick) const;
+    // The tick of the user track map change in effect at tick, or nullopt if there is none or a reset is in effect
+    std::optional<Fraction> currentUserModifiedStaveSharingTick(const Fraction& tick) const;
+    // As currentUserModifiedStaveSharingTick, but for the change in effect just before tick
+    std::optional<Fraction> prevUserModifiedStaveSharingTick(const Fraction& tick) const;
 
     bool isSameInstrumentsAtTick(const Fraction& tick);
 

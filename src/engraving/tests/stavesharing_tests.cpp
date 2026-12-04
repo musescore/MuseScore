@@ -1331,6 +1331,297 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapInvalidInFirstSystemStaysInv
     delete score;
 }
 
+// Reads a score of 5 measures, each on its own system, with stave sharing enabled. The 2 flutes are in unison
+// from measure 3 to the end of the score, playing quarter notes on pitch 77 in measures 4 and 5
+static MasterScore* readFlutesInUnisonFromMeasure3()
+{
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_15.mscx");
+    if (!score) {
+        return nullptr;
+    }
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
+        EditStaveSharing::toggleStaveSharing(tx, score, true);
+    });
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    if (originParts.size() != 2) {
+        delete score;
+        return nullptr;
+    }
+
+    // In the file, flute 2 rests in measure 4 and flute 1 rests in measure 5
+    const track_idx_t flute1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t flute2 = staff2track(originParts.at(1)->staff(0)->idx());
+    score->startCmd(muse::TranslatableString::untranslatable("Add notes"));
+    for (const auto& [measure, track] : { std::pair { score->crMeasure(3), flute2 }, std::pair { score->crMeasure(4), flute1 } }) {
+        for (int beat = 0; beat < 4; ++beat) {
+            Segment* seg = score->tick2segment(measure->tick() + Fraction(beat, 4), true, SegmentType::ChordRest);
+            score->setNoteRest(seg, track, NoteVal(77), Fraction(1, 4));
+        }
+    }
+    score->endCmd();
+    score->doLayout();
+
+    return score;
+}
+
+// Each origin chord/rest in the measure should be mirrored, with the same duration, on the shared track it is mapped to
+static void expectMirroredOnSharedTracks(const Measure* m, const SharedTrackMap& trackMap)
+{
+    for (const auto& [originTrack, sharedTrack] : trackMap) {
+        for (const Segment* seg = m->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
+            const EngravingItem* originItem = seg->element(originTrack);
+            if (!originItem) {
+                continue;
+            }
+            const EngravingItem* sharedItem = seg->element(sharedTrack);
+            const bool isMirrored = sharedItem && sharedItem->isChordRest();
+            EXPECT_TRUE(isMirrored) << "Origin track " << originTrack << ", tick " << seg->tick().toString().toStdString();
+            if (isMirrored) {
+                EXPECT_EQ(toChordRest(sharedItem)->ticks(), toChordRest(originItem)->ticks())
+                    << "Origin track " << originTrack << ", tick " << seg->tick().toString().toStdString();
+            }
+        }
+    }
+}
+
+TEST_F(Engraving_StaveSharingTests, testEditInLaterSystemInvalidatesUserTrackMap)
+{
+    // [GIVEN] 2 flutes in unison from measure 3 to the end of the score, with each measure on its own system
+    MasterScore* score = readFlutesInUnisonFromMeasure3();
+    ASSERT_TRUE(score);
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 2);
+
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+
+    Measure* m3 = score->crMeasure(2);
+    Measure* m4 = score->crMeasure(3);
+    Measure* m5 = score->crMeasure(4);
+    ASSERT_TRUE(m3 && m4 && m5);
+
+    // [GIVEN] A user track map from measure 3 to the end of the score puts both flutes in the same voice, which is valid
+    const SharedTrackMap userTrackMap = { { origin1, shared1 }, { origin2, shared1 } };
+    setUserTrackMapToEndOfScore(score, sharedPart, m3, userTrackMap);
+
+    std::optional<StaveSharingState> state = sharedPart->exactStaveSharingStateAtTick(m3->tick());
+    ASSERT_TRUE(state && state->userTrackMap());
+    ASSERT_TRUE(state->isUserMapValid());
+    ASSERT_EQ(sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap(), userTrackMap)
+        << dump(sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap());
+
+    // [WHEN] Flute 2's first note in measure 5 is lengthened to a half note.
+    // Layout of an edit starts one measure earlier, so this lays out from measure 4's system, after the user change's system
+    ChordRest* cr = m5->findChordRest(m5->tick(), origin2);
+    ASSERT_TRUE(cr && cr->isChord());
+    score->startCmd(muse::TranslatableString::untranslatable("Change note duration"));
+    score->changeCRlen(cr, TDuration(DurationType::V_HALF));
+    score->endCmd();
+
+    // [THEN] The user change should be invalid, as the flutes no longer have the same rhythm in measure 5
+    state = sharedPart->exactStaveSharingStateAtTick(m3->tick());
+    ASSERT_TRUE(state);
+    EXPECT_FALSE(state->isUserMapValid());
+
+    // [THEN] Measure 5 should use a computed track map, with the flutes in different voices
+    const SharedTrackMap& m5TrackMap = sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap();
+    EXPECT_NE(muse::value(m5TrackMap, origin1, muse::nidx), muse::value(m5TrackMap, origin2, muse::nidx)) << dump(m5TrackMap);
+    expectMirroredOnSharedTracks(m5, m5TrackMap);
+    EXPECT_TRUE(score->sanityCheck());
+
+    // [WHEN] The edit is undone
+    score->undoRedo(true, nullptr);
+
+    // [THEN] The user change should be valid again, and used in measures 4 and 5, with no computed states left after it
+    state = sharedPart->exactStaveSharingStateAtTick(m3->tick());
+    ASSERT_TRUE(state);
+    EXPECT_TRUE(state->isUserMapValid());
+    EXPECT_FALSE(sharedPart->exactStaveSharingStateAtTick(m4->tick()));
+    EXPECT_FALSE(sharedPart->exactStaveSharingStateAtTick(m5->tick()));
+    EXPECT_EQ(sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap(), userTrackMap)
+        << dump(sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap());
+
+    // [THEN] The score should not be corrupt
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testEditInLaterSystemKeepsUserTrackMapValid)
+{
+    // [GIVEN] 2 flutes in unison from measure 3 to the end of the score, with each measure on its own system
+    MasterScore* score = readFlutesInUnisonFromMeasure3();
+    ASSERT_TRUE(score);
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 2);
+
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+
+    Measure* m3 = score->crMeasure(2);
+    Measure* m5 = score->crMeasure(4);
+    ASSERT_TRUE(m3 && m5);
+
+    // [GIVEN] A valid user track map from measure 3 to the end of the score puts both flutes in the same voice
+    const SharedTrackMap userTrackMap = { { origin1, shared1 }, { origin2, shared1 } };
+    setUserTrackMapToEndOfScore(score, sharedPart, m3, userTrackMap);
+    ASSERT_TRUE(sharedPart->staveSharingStateAtTick(m3->tick()).isUserMapValid());
+
+    // [WHEN] Flute 2's first note in measure 5 is lowered, keeping the same rhythm
+    const ChordRest* cr = m5->findChordRest(m5->tick(), origin2);
+    ASSERT_TRUE(cr && cr->isChord());
+    score->startCmd(muse::TranslatableString::untranslatable("Change pitch"));
+    score->setNoteRest(cr->segment(), origin2, NoteVal(72), Fraction(1, 4));
+    score->endCmd();
+
+    // [THEN] The user change should still be valid, and used in measure 5, which shows both notes as a chord
+    const StaveSharingState& state = sharedPart->staveSharingStateAtTick(m3->tick());
+    EXPECT_TRUE(state.isUserMapValid());
+    EXPECT_EQ(sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap(), userTrackMap)
+        << dump(sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap());
+    EXPECT_EQ(chordPitchesInMeasure(m5, shared1), (std::vector<int> { 72, 77 }));
+
+    // [THEN] The score should not be corrupt
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testVoiceAddedInLaterSystemUpdatesUserTrackMap)
+{
+    // [GIVEN] 2 flutes in unison from measure 3 to the end of the score, with each measure on its own system
+    MasterScore* score = readFlutesInUnisonFromMeasure3();
+    ASSERT_TRUE(score);
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 2);
+
+    const staff_idx_t originStaff1 = originParts.at(0)->staff(0)->idx();
+    const track_idx_t origin1 = staff2track(originStaff1);
+    const track_idx_t origin1Voice2 = staff2track(originStaff1, 1);
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const staff_idx_t sharedStaff1 = sharedPart->staff(0)->idx();
+    const track_idx_t shared1 = staff2track(sharedStaff1);
+    const track_idx_t shared1Voice2 = staff2track(sharedStaff1, 1);
+    const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
+
+    Measure* m3 = score->crMeasure(2);
+    Measure* m5 = score->crMeasure(4);
+    ASSERT_TRUE(m3 && m5);
+
+    // [GIVEN] A valid user track map from measure 3 to the end of the score puts the flutes on separate staves
+    const SharedTrackMap userTrackMap = { { origin1, shared1 }, { origin2, shared2 } };
+    setUserTrackMapToEndOfScore(score, sharedPart, m3, userTrackMap);
+    ASSERT_TRUE(sharedPart->staveSharingStateAtTick(m3->tick()).isUserMapValid());
+    ASSERT_EQ(sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap(), userTrackMap)
+        << dump(sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap());
+
+    // [WHEN] A note is added in voice 2 of flute 1 in measure 5
+    score->startCmd(muse::TranslatableString::untranslatable("Add note"));
+    score->setNoteRest(m5->first(SegmentType::ChordRest), origin1Voice2, NoteVal(72), Fraction(1, 4));
+    score->endCmd();
+
+    // [THEN] The user change should still be valid, with flute 1's voice 2 mapped to voice 2 of its shared stave
+    EXPECT_TRUE(sharedPart->staveSharingStateAtTick(m3->tick()).isUserMapValid());
+    const SharedTrackMap& m5TrackMap = sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap();
+    EXPECT_EQ(muse::value(m5TrackMap, origin1Voice2, muse::nidx), shared1Voice2) << dump(m5TrackMap);
+    expectMirroredOnSharedTracks(m5, m5TrackMap);
+    EXPECT_TRUE(score->sanityCheck());
+
+    // [WHEN] The edit is undone
+    score->undoRedo(true, nullptr);
+
+    // [THEN] The user change should be back to the flutes' first voices only
+    EXPECT_TRUE(sharedPart->staveSharingStateAtTick(m3->tick()).isUserMapValid());
+    EXPECT_EQ(sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap(), userTrackMap)
+        << dump(sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap());
+
+    // [THEN] The score should not be corrupt
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testAddingChangeInLaterSystemRechecksPreviousChange)
+{
+    // [GIVEN] 2 flutes in unison from measure 3 to the end of the score, with each measure on its own system
+    MasterScore* score = readFlutesInUnisonFromMeasure3();
+    ASSERT_TRUE(score);
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 2);
+
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+
+    Measure* m3 = score->crMeasure(2);
+    Measure* m4 = score->crMeasure(3);
+    Measure* m5 = score->crMeasure(4);
+    ASSERT_TRUE(m3 && m4 && m5);
+
+    // [GIVEN] Flute 2's first note in measure 5 is a half note, so the flutes have different rhythms there
+    ChordRest* cr = m5->findChordRest(m5->tick(), origin2);
+    ASSERT_TRUE(cr && cr->isChord());
+    score->startCmd(muse::TranslatableString::untranslatable("Change note duration"));
+    score->changeCRlen(cr, TDuration(DurationType::V_HALF));
+    score->endCmd();
+    score->doLayout();
+
+    // [GIVEN] A user track map from measure 3 to the end of the score puts both flutes in the same voice,
+    // which is invalid because of measure 5
+    const SharedTrackMap userTrackMap = { { origin1, shared1 }, { origin2, shared1 } };
+    setUserTrackMapToEndOfScore(score, sharedPart, m3, userTrackMap);
+    ASSERT_FALSE(sharedPart->staveSharingStateAtTick(m3->tick()).isUserMapValid());
+
+    // [WHEN] A reset is added at the start of measure 5, so the user change only applies to measures 3 and 4.
+    // This lays out from measure 4's system, after the user change's system
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Add reset"), [&](Transaction& tx) {
+        EditStaveSharing::addStaveSharingChange(tx, m5->first(SegmentType::ChordRest), sharedPart, true);
+    });
+
+    // [THEN] The user change should now be valid, and used in measures 3 and 4 with no computed states after it
+    std::optional<StaveSharingState> state = sharedPart->exactStaveSharingStateAtTick(m3->tick());
+    ASSERT_TRUE(state);
+    EXPECT_TRUE(state->isUserMapValid());
+    EXPECT_EQ(state->sharedTrackMap(), userTrackMap) << dump(state->sharedTrackMap());
+    EXPECT_FALSE(sharedPart->exactStaveSharingStateAtTick(m4->tick()));
+    expectMirroredOnSharedTracks(m4, userTrackMap);
+    EXPECT_TRUE(score->sanityCheck());
+
+    // [WHEN] Adding the reset is undone
+    score->undoRedo(true, nullptr);
+
+    // [THEN] The user change should be invalid again, with computed states after it
+    EXPECT_FALSE(sharedPart->staveSharingStateAtTick(m3->tick()).isUserMapValid());
+    const std::optional<StaveSharingState> m4State = sharedPart->exactStaveSharingStateAtTick(m4->tick());
+    ASSERT_TRUE(m4State);
+    EXPECT_FALSE(m4State->isUserModified());
+    const SharedTrackMap& m5TrackMap = sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap();
+    EXPECT_NE(muse::value(m5TrackMap, origin1, muse::nidx), muse::value(m5TrackMap, origin2, muse::nidx)) << dump(m5TrackMap);
+    expectMirroredOnSharedTracks(m5, m5TrackMap);
+
+    // [THEN] The score should not be corrupt
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
 TEST_F(Engraving_StaveSharingTests, testSharedNestedTupletAddedOnce)
 {
     // [GIVEN] Two flutes, each with an eighth triplet nested in a quarter triplet on beat 2, and stave sharing enabled

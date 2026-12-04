@@ -287,12 +287,11 @@ bool StaveSharingLayout::isValid(const SharedTrackMap& userMap, StaveSharingLayo
     return true;
 }
 
-std::optional<SharedTrackMap> StaveSharingLayout::layoutMapForUserTrackMap(const SharedTrackMap& userMap, const Fraction& tick,
-                                                                           const StaveSharingContext& ctx)
+std::optional<SharedTrackMap> StaveSharingLayout::layoutMapForUserTrackMap(SharedPart* sharedPart, const SharedTrackMap& userMap,
+                                                                           const Fraction& tick, LayoutContext& ctx)
 {
     // A user change applies until the next one or the end of the score, which can be past the end of this system.
     // If anything in that range makes it invalid, it is invalid and nullopt is returned
-    SharedPart* sharedPart = ctx.curSharedPart;
     Score* score = sharedPart->score();
     const Fraction endTick = sharedPart->nextUserModifiedStaveSharingTick(tick);
 
@@ -302,7 +301,7 @@ std::optional<SharedTrackMap> StaveSharingLayout::layoutMapForUserTrackMap(const
         return std::nullopt;
     }
 
-    StaveSharingContext changeCtx(firstMeasure, lastMeasure, ctx.layoutCtx);
+    StaveSharingContext changeCtx(firstMeasure, lastMeasure, ctx);
     changeCtx.curSharedPart = sharedPart;
     changeCtx.sTick = tick;
     changeCtx.eTick = endTick;
@@ -312,6 +311,48 @@ std::optional<SharedTrackMap> StaveSharingLayout::layoutMapForUserTrackMap(const
     }
 
     return trackMapWithOtherVoices(userMap, changeCtx);
+}
+
+void StaveSharingLayout::extendLayoutRange(Fraction& stick, Fraction& etick, LayoutContext& ctx)
+{
+    // A user change's validity is checked up to the next user change when its own system is laid out, and later systems reuse the result.
+    // If an edit outside that system changed the result, lay out the whole range of the change from its own system
+    // Linear layout doesn't lay out stave sharing
+    if (ctx.state().isLayoutAll() || ctx.conf().isLinearMode()) {
+        return;
+    }
+
+    for (Part* p : ctx.dom().parts()) {
+        SharedPart* sharedPart = p->isSharedPart() && toSharedPart(p)->show() ? toSharedPart(p) : nullptr;
+        if (!sharedPart) {
+            continue;
+        }
+
+        // User changes starting inside the range are checked when their own systems are laid out
+        std::set<Fraction> changeTicks;
+        for (const Fraction& tick : { stick, etick }) {
+            if (const std::optional<Fraction> changeTick = sharedPart->currentUserModifiedStaveSharingTick(tick)) {
+                changeTicks.insert(*changeTick);
+            }
+        }
+
+        for (const Fraction& changeTick : changeTicks) {
+            // A change whose whole range is laid out is checked when its own system is laid out
+            const Fraction nextChangeTick = sharedPart->nextUserModifiedStaveSharingTick(changeTick);
+            if (changeTick >= stick && nextChangeTick <= etick) {
+                continue;
+            }
+
+            const StaveSharingState& state = sharedPart->staveSharingStateAtTick(changeTick);
+            const std::optional<SharedTrackMap> layoutMap
+                = layoutMapForUserTrackMap(sharedPart, state.userTrackMap().value(), changeTick, ctx);
+            const bool isUpToDate = layoutMap ? state.isUserMapValid() && *layoutMap == state.sharedTrackMap() : !state.isUserMapValid();
+            if (!isUpToDate) {
+                stick = std::min(stick, changeTick);
+                etick = std::max(etick, nextChangeTick);
+            }
+        }
+    }
 }
 
 void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
@@ -358,7 +399,8 @@ void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
 
         if (state.isUserModified() && !state.isReset()) {
             // User track map - copy into the cached layout map if valid
-            const std::optional<SharedTrackMap> layoutMap = layoutMapForUserTrackMap(state.userTrackMap().value(), tick, ctx);
+            const std::optional<SharedTrackMap> layoutMap = layoutMapForUserTrackMap(sharedPart, state.userTrackMap().value(), tick,
+                                                                                     ctx.layoutCtx);
             state.setIsUserMapValid(layoutMap.has_value());
             if (layoutMap) {
                 state.setSharedTrackMap(*layoutMap);
