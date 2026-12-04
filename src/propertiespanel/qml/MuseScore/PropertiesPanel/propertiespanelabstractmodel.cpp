@@ -927,6 +927,10 @@ void PropertiesPanelAbstractModel::loadPositionPropertyItem(PropertyItem* proper
         }
     }
 
+    // Above/Below can be saved to the placement style (if any); Center has no style value
+    const bool isCenter = !isUndefined && value.toInt() == static_cast<int>(Position::POSITION_CENTER);
+    propertyItem->setStyleId(isCenter ? Sid::NOSTYLE : styleIdByPropertyId(Pid::PLACEMENT));
+
     propertyItem->setIsEnabled(value.isValid());
     propertyItem->updateCurrentValue(isUndefined ? QVariant() : value);
     propertyItem->setIsModified(isModified);
