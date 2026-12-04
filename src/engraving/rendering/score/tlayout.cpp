@@ -1414,26 +1414,26 @@ void TLayout::layoutBend(const Bend* item, Bend::LayoutData* ldata)
     ldata->setPos(PointF());
 }
 
-void TLayout::layoutHBox(const HBox* item, HBox::LayoutData* ldata, const LayoutContext& ctx)
+void TLayout::layoutHBox(const HBox* item, HBox::LayoutData* ldata, LayoutContext& ctx)
 {
     LAYOUT_CALL_ITEM(item);
     BoxLayout::layoutHBox(item, ldata, ctx);
 }
 
-void TLayout::layoutVBox(const VBox* item, VBox::LayoutData* ldata, const LayoutContext& ctx)
+void TLayout::layoutVBox(const VBox* item, VBox::LayoutData* ldata, LayoutContext& ctx)
 {
     LAYOUT_CALL_ITEM(item);
     BoxLayout::layoutVBox(item, ldata, ctx);
 }
 
-void TLayout::layoutFBox(const FBox* item, FBox::LayoutData* ldata, const LayoutContext& ctx)
+void TLayout::layoutFBox(const FBox* item, FBox::LayoutData* ldata, LayoutContext& ctx)
 {
     LAYOUT_CALL_ITEM(item);
 
     BoxLayout::layoutFBox(item, ldata, ctx);
 }
 
-void TLayout::layoutTBox(const TBox* item, TBox::LayoutData* ldata, const LayoutContext& ctx)
+void TLayout::layoutTBox(const TBox* item, TBox::LayoutData* ldata, LayoutContext& ctx)
 {
     LAYOUT_CALL_ITEM(item);
     BoxLayout::layoutTBox(item, ldata, ctx);
@@ -3958,14 +3958,14 @@ void TLayout::layoutMeasureBase(MeasureBase* item, LayoutContext& ctx)
     layoutItem(item, ctx);
 }
 
-void TLayout::layoutBaseMeasureBase(const MeasureBase* item, MeasureBase::LayoutData* ldata, const LayoutContext& ctx)
+void TLayout::layoutBaseMeasureBase(const MeasureBase* item, MeasureBase::LayoutData* ldata, LayoutContext& ctx)
 {
     LD_CONDITION(ldata->isSetBbox());
 
     double x = ldata->bbox().width();
     for (EngravingItem* e : item->el()) {
         if (e->isLayoutBreak()) {
-            TLayout::layoutItem(e, const_cast<LayoutContext&>(ctx));
+            TLayout::layoutItem(e, ctx);
             EngravingItem::LayoutData* eldata = e->mutldata();
             double spatium = item->spatium();
             double y = 0.0;
@@ -3979,7 +3979,7 @@ void TLayout::layoutBaseMeasureBase(const MeasureBase* item, MeasureBase::Layout
             x += eldata->bbox().left() - 0.5 * spatium;
         } else if (e->isMarker() || e->isJump()) {
         } else {
-            layoutItem(e, const_cast<LayoutContext&>(ctx));
+            layoutItem(e, ctx);
         }
     }
 }

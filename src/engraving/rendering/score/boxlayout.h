@@ -30,18 +30,18 @@ namespace mu::engraving::rendering::score {
 class BoxLayout
 {
 public:
-    static void layoutBox(const Box* item, Box::LayoutData* ldata, const LayoutContext& ctx); // factory
+    static void layoutBox(const Box* item, Box::LayoutData* ldata, LayoutContext& ctx); // factory
 
-    static void layoutHBox(const HBox* item, HBox::LayoutData* ldata, const LayoutContext& ctx);
-    static void layoutHBox2(HBox* item, const LayoutContext& ctx);
+    static void layoutHBox(const HBox* item, HBox::LayoutData* ldata, LayoutContext& ctx);
+    static void layoutHBox2(HBox* item, LayoutContext& ctx);
 
-    static void layoutVBox(const VBox* item, VBox::LayoutData* ldata, const LayoutContext& ctx);
+    static void layoutVBox(const VBox* item, VBox::LayoutData* ldata, LayoutContext& ctx);
 
-    static void layoutTBox(const TBox* item, TBox::LayoutData* ldata, const LayoutContext& ctx);
+    static void layoutTBox(const TBox* item, TBox::LayoutData* ldata, LayoutContext& ctx);
 
-    static void layoutFBox(const FBox* item, FBox::LayoutData* ldata, const LayoutContext& ctx);
+    static void layoutFBox(const FBox* item, FBox::LayoutData* ldata, LayoutContext& ctx);
 
 private:
-    static void layoutBaseBox(const Box* item, Box::LayoutData* ldata, const LayoutContext& ctx); // base class
+    static void layoutBaseBox(const Box* item, Box::LayoutData* ldata, LayoutContext& ctx); // base class
 };
 }
