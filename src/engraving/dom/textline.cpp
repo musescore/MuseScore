@@ -361,6 +361,9 @@ PointF TextLine::defaultPos() const
 void TextLine::undoChangeProperty(Pid id, const engraving::PropertyValue& v, PropertyFlags ps)
 {
     if (id == Pid::SYSTEM_FLAG) {
+        if (v.toBool() && centerOnStaff()) {
+            undoChangeProperty(Pid::CENTER_ON_STAFF, false, PropertyFlags::NOSTYLE);
+        }
         score()->undo(new ChangeTextLineProperty(this, v));
         for (SpannerSegment* s : spannerSegments()) {
             score()->undo(new ChangeTextLineProperty(s, v));
