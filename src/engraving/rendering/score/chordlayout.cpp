@@ -398,6 +398,10 @@ void ChordLayout::layoutPitched(Chord* item, LayoutContext& ctx)
         f->mutldata()->setPosX(xNote);
     }
 
+    if (TremoloSingleChord* tremolo = item->tremoloSingleChord()) {
+        TremoloLayout::layout(tremolo, tremolo->mutldata(), ctx);
+    }
+
     layoutLvArticulation(item, ctx);
 
     createParenGroups(item);
@@ -755,6 +759,10 @@ void ChordLayout::layoutTablature(Chord* item, LayoutContext& ctx)
 
     if (item->stemSlash()) {
         TLayout::layoutStemSlash(item->stemSlash(), item->stemSlash()->mutldata(), ctx.conf());
+    }
+
+    if (TremoloSingleChord* tremolo = item->tremoloSingleChord()) {
+        TremoloLayout::layout(tremolo, tremolo->mutldata(), ctx);
     }
 
     layoutLvArticulation(item, ctx);
