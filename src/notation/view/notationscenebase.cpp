@@ -963,6 +963,40 @@ void NotationSceneBase::setViewSize(const SizeF& size)
     m_transform.setViewSize(size);
 }
 
+void NotationSceneBase::adjustToViewSize()
+{
+    TRACEFUNC;
+
+    if (!m_notation) {
+        return;
+    }
+
+    if (viewport().isValid()) {
+        if (!m_notation->viewState()->isMatrixInited()) {
+            initZoomAndPosition();
+        } else if (m_viewController) {
+            m_viewController->updateZoomAfterSizeChange();
+        }
+    }
+
+    ensureViewportInsideScrollableArea();
+
+    scheduleRedraw();
+}
+
+void NotationSceneBase::initZoomAndPosition()
+{
+    initZoomAndCanvasPosition();
+}
+
+void NotationSceneBase::initZoomAndCanvasPosition()
+{
+    if (m_notation && m_viewController && !m_notation->viewState()->isMatrixInited()) {
+        m_viewController->initZoom();
+        m_viewController->initCanvasPos();
+    }
+}
+
 bool NotationSceneBase::isViewSizeEmpty() const
 {
     return muse::RealIsNull(viewWidth()) || muse::RealIsNull(viewHeight());
@@ -1179,6 +1213,8 @@ void NotationSceneBase::onMatrixChanged(const Transform& oldMatrix, const Transf
             m_notation->viewState()->setZoomType(ZoomType::Percentage);
         }
     }
+
+    scheduleRedraw();
 
     m_matrixChanged.notify();
 }

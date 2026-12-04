@@ -103,6 +103,12 @@ void NotationScene::onMatrixChanged(const Transform& oldMatrix, const Transform&
     m_view->onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
 }
 
+void NotationScene::initZoomAndPosition()
+{
+    // The navigator and the preview of the template don't init the zoom, the main view does
+    m_view->initZoomAndPosition();
+}
+
 void NotationScene::scheduleAdvance()
 {
     m_view->scheduleSceneAdvance();

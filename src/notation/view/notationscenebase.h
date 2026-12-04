@@ -130,8 +130,15 @@ public:
     //! it is restored when the notation is set, and the other views of the notation follow it
     void setSyncMatrixWithViewState(bool sync);
 
-    //! NOTE The size of the view, the host sets it
+    //! NOTE The size of the view, the host sets it (and calls adjustToViewSize when the size is settled)
     void setViewSize(const muse::SizeF& size);
+
+    //! NOTE The view is resized: the first time the zoom and the position are inited, then the zoom of the type
+    //! (e.g. the page width) is kept, and the viewport stays inside the scrollable area
+    void adjustToViewSize();
+
+    //! NOTE Inits the zoom by the default zoom and moves the canvas to the start, if the matrix of the notation is not inited yet
+    void initZoomAndCanvasPosition();
     bool isViewSizeEmpty() const;
 
     void setScrollAreaLimited(bool limited);
@@ -243,6 +250,9 @@ protected:
 
     //! NOTE The text is edited: the view accepts the input of the text (e.g. IME, the keyboard on the screen)
     virtual void setTextInputActive(bool active);
+
+    //! NOTE The view gets the notation or the size the first time. By default it inits the zoom and the position
+    virtual void initZoomAndPosition();
 
     //! NOTE A product can change the policy of the input by its own controller
     virtual std::unique_ptr<NotationViewInputController> createInputController();

@@ -36,8 +36,5 @@ NotationPaintView::NotationPaintView(QQuickItem* parent)
 
 void NotationPaintView::initZoomAndPosition()
 {
-    if (notation() && !notation()->viewState()->isMatrixInited()) {
-        viewController()->initZoom();
-        viewController()->initCanvasPos();
-    }
+    scene()->initZoomAndCanvasPosition();
 }

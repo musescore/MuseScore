@@ -51,6 +51,7 @@ protected:
     void setTextInputActive(bool active) override;
 
     void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
+    void initZoomAndPosition() override;
     void scheduleAdvance() override;
     void onPlayingChanged(bool isPlaying) override;
     void onPlaybackCursorChanged() override;

@@ -358,8 +358,6 @@ void AbstractNotationPaintView::onMatrixChanged(const Transform& oldMatrix, cons
         m_notationAutomationController->setViewMatrix(newMatrix);
     }
 
-    scheduleRedraw();
-
     emit horizontalScrollChanged();
     emit verticalScrollChanged();
     emit matrixChanged();
@@ -376,17 +374,7 @@ void AbstractNotationPaintView::onViewSizeChanged()
         return;
     }
 
-    if (viewport().isValid()) {
-        if (!notation()->viewState()->isMatrixInited()) {
-            initZoomAndPosition();
-        } else {
-            m_scene->viewController()->updateZoomAfterSizeChange();
-        }
-    }
-
-    ensureViewportInsideScrollableArea();
-
-    scheduleRedraw();
+    m_scene->adjustToViewSize();
 
     emit horizontalScrollChanged();
     emit verticalScrollChanged();

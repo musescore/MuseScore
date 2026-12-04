@@ -936,6 +936,15 @@ public:
     using NotationViewInputController::NotationViewInputController;
 };
 
+class NotationContextConfigurationMock : public INotationContextConfiguration
+{
+public:
+    MOCK_METHOD(double, guiScaling, (), (const, override));
+    MOCK_METHOD(double, notationScaling, (), (const, override));
+    MOCK_METHOD(double, scalingFromZoomPercentage, (int), (const, override));
+    MOCK_METHOD(int, zoomPercentageFromScaling, (double), (const, override));
+};
+
 class ProductScene : public NotationSceneBase
 {
 public:
@@ -973,4 +982,36 @@ TEST_F(Notation_NotationSceneBaseTests, Init_CreatesTheControllers_TheViewContro
     //! [THEN] The controllers are readonly too
     EXPECT_TRUE(scene.viewController()->readonly());
     EXPECT_TRUE(scene.inputController()->readonly());
+}
+
+TEST_F(Notation_NotationSceneBaseTests, AdjustToViewSize_TheFirstTime_InitsTheZoomAndThePosition)
+{
+    //! [GIVEN] The inited scene with the notation, its matrix is not inited yet
+    auto commandsController = std::make_shared<NiceMock<NotationCommandsControllerMock> >();
+    modularity::ioc(m_iocCtx)->registerExport<INotationCommandsController>(TEST_MODULE, commandsController);
+    auto contextConfiguration = std::make_shared<NiceMock<NotationContextConfigurationMock> >();
+    ON_CALL(*contextConfiguration, scalingFromZoomPercentage(_)).WillByDefault([](int percentage) { return percentage / 100.0; });
+    modularity::ioc(m_iocCtx)->registerExport<INotationContextConfiguration>(TEST_MODULE, contextConfiguration);
+    ON_CALL(*m_configuration, possibleZoomPercentageList()).WillByDefault(Return(std::vector<int> { 50, 100, 200 }));
+    ON_CALL(*m_configuration, defaultZoomType()).WillByDefault(Return(ZoomType::Percentage));
+    ON_CALL(*m_configuration, defaultZoom()).WillByDefault(Return(200));
+
+    m_scene->init();
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] The default zoom is set and the matrix of the notation becomes inited
+    EXPECT_CALL(viewState(), setMatrixInited(true)).Times(1);
+
+    //! [WHEN] The view gets its size
+    m_scene->adjustToViewSize();
+
+    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 2.0);
+
+    //! [WHEN] The matrix is inited and the view is resized again
+    ON_CALL(viewState(), isMatrixInited()).WillByDefault(Return(true));
+    ON_CALL(viewState(), zoomType()).WillByDefault(Return(ValCh<ZoomType> { ZoomType::Percentage }));
+    m_scene->adjustToViewSize();
+
+    //! [THEN] The zoom is kept (setMatrixInited is called only once)
+    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 2.0);
 }
