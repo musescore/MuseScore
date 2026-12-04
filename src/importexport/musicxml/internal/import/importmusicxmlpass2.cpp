@@ -9757,8 +9757,9 @@ void MusicXmlParserNotations::otherNotation()
                                                              m_e.attributes(), u"notations", id);
         notation.setVisible(m_visible);
         m_notations.push_back(notation);
-        m_e.skipCurrentElement();
     }
+
+    m_e.skipCurrentElement();
 }
 
 //---------------------------------------------------------

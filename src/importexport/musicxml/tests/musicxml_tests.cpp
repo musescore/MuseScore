@@ -1137,6 +1137,9 @@ TEST_F(MusicXml_Tests, octaveShift) {
 TEST_F(MusicXml_Tests, ornaments) {
     musicXmlIoTest("testOrnaments");
 }
+TEST_F(MusicXml_Tests, otherNotationNoSmufl) {
+    musicXmlImportTestRef("testOtherNotationNoSmufl");
+}
 TEST_F(MusicXml_Tests, overlappingSpanners) {
     musicXmlIoTest("testOverlappingSpanners");
 }
