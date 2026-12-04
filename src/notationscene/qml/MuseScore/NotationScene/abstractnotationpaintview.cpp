@@ -735,7 +735,10 @@ void AbstractNotationPaintView::setScaling(double scaling, const PointF& pos, bo
 void AbstractNotationPaintView::pinchToZoom(qreal scaleFactor, const QPointF& pos)
 {
     if (isInited()) {
-        m_viewController->scaleBy(scaleFactor, PointF::fromQPointF(pos));
+        PinchEvent pinchEvent;
+        pinchEvent.position = PointF::fromQPointF(pos);
+        pinchEvent.scaleFactor = scaleFactor;
+        m_inputController->pinchEvent(pinchEvent);
     }
 }
 
@@ -771,7 +774,7 @@ void AbstractNotationPaintView::mousePressEvent(QMouseEvent* event)
     forceFocusIn();
 
     if (isInited()) {
-        m_inputController->mousePressEvent(fromQtMouseEvent(event));
+        m_inputController->pointerEvent(fromQtMouseEvent(event));
     }
 }
 
@@ -779,7 +782,7 @@ void AbstractNotationPaintView::mouseMoveEvent(QMouseEvent* event)
 {
     TRACEFUNC;
     if (isInited()) {
-        m_inputController->mouseMoveEvent(fromQtMouseEvent(event));
+        m_inputController->pointerEvent(fromQtMouseEvent(event));
     }
 }
 
@@ -789,14 +792,14 @@ void AbstractNotationPaintView::mouseDoubleClickEvent(QMouseEvent* event)
     forceFocusIn();
 
     if (isInited()) {
-        m_inputController->mouseDoubleClickEvent(fromQtMouseEvent(event));
+        m_inputController->pointerEvent(fromQtMouseEvent(event));
     }
 }
 
 void AbstractNotationPaintView::mouseReleaseEvent(QMouseEvent* event)
 {
     if (isInited()) {
-        m_inputController->mouseReleaseEvent(fromQtMouseEvent(event));
+        m_inputController->pointerEvent(fromQtMouseEvent(event));
     }
 }
 
@@ -861,15 +864,15 @@ bool AbstractNotationPaintView::event(QEvent* event)
                                || eventType == QEvent::Type::ContextMenu) && hasFocus();
 
     if (isContextMenuEvent) {
-        QContextMenuEvent* contextMenuEvent = dynamic_cast<QContextMenuEvent*>(event);
-        if (contextMenuEvent && contextMenuEvent->reason() == QContextMenuEvent::Mouse
-            && m_inputController->ignoreNextMouseContextMenuEvent()) {
-            return true;
+        ContextMenuEvent contextMenuEvent;
+        if (const QContextMenuEvent* qtEvent = dynamic_cast<QContextMenuEvent*>(event)) {
+            contextMenuEvent = fromQtContextMenuEvent(qtEvent, mapFromGlobal(qtEvent->globalPos()));
+        } else {
+            // The menu key: the menu is at the selection
+            contextMenuEvent.reason = ContextMenuEvent::Reason::Keyboard;
         }
-        PointF pos = contextMenuEvent && !contextMenuEvent->pos().isNull()
-                     ? PointF::fromQPointF(mapFromGlobal(contextMenuEvent->globalPos()))
-                     : fromLogical(m_viewController->selectionElementPos());
-        m_scene->showContextMenu(m_viewController->selectionType(), pos);
+
+        m_inputController->contextMenuEvent(contextMenuEvent);
         return true;
     } else if (eventType == QEvent::Type::ShortcutOverride) {
         bool shouldOverrideShortcut = shortcutOverride(keyEvent);

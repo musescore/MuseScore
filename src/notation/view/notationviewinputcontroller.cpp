@@ -256,6 +256,79 @@ void NotationViewInputController::wheelEvent(const WheelEvent& event)
     }
 }
 
+void NotationViewInputController::pointerEvent(const PointerEvent& event)
+{
+    switch (event.type) {
+    case PointerEvent::Type::Press:
+        mousePressEvent(event);
+        break;
+    case PointerEvent::Type::Move:
+        mouseMoveEvent(event);
+        break;
+    case PointerEvent::Type::Release:
+        mouseReleaseEvent(event);
+        break;
+    case PointerEvent::Type::DoubleClick:
+        mouseDoubleClickEvent(event);
+        break;
+    case PointerEvent::Type::Cancel:
+        cancelPointerAction();
+        break;
+    }
+}
+
+void NotationViewInputController::cancelPointerAction()
+{
+    INotationInteractionPtr interaction = viewInteraction();
+
+    if (interaction && m_mouseDownInfo.dragAction == MouseDownInfo::PasteRangeOnRelease) {
+        interaction->endDrop();
+    }
+
+    if (interaction && interaction->isDragStarted()) {
+        interaction->endDrag();
+    }
+
+    m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
+    m_isCanvasDragged = false;
+    m_pressedButtons = engraving::NoButton;
+    m_shouldSelectOnLeftClickRelease = false;
+    m_shouldStartEditOnLeftClickRelease = false;
+
+    m_view->setViewCursor(ViewCursor::Default);
+}
+
+void NotationViewInputController::pinchEvent(PinchEvent& event)
+{
+    if (event.type == PinchEvent::Type::Update) {
+        m_viewController->scaleBy(event.scaleFactor, event.position);
+    }
+
+    event.accept();
+}
+
+void NotationViewInputController::contextMenuEvent(ContextMenuEvent& event)
+{
+    event.accept();
+
+    // The context menu of the right click in the note input is not shown (the click removes the note)
+    if (event.reason == ContextMenuEvent::Reason::Mouse && m_ignoreNextMouseContextMenuEvent) {
+        return;
+    }
+
+    const PointF viewPos = event.position ? *event.position : m_view->fromLogical(m_viewController->selectionElementPos());
+    m_view->showContextMenu(m_viewController->selectionType(), viewPos);
+}
+
+void NotationViewInputController::keyEvent(KeyEvent& event)
+{
+    if (event.type == KeyEvent::Type::Release) {
+        keyReleaseEvent(event);
+    } else {
+        keyPressEvent(event);
+    }
+}
+
 void NotationViewInputController::mousePressEvent(const PointerEvent& event)
 {
     m_pressedButtons = event.buttons;
