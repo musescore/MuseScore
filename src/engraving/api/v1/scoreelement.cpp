@@ -38,13 +38,6 @@
 
 using namespace mu::engraving::apiv1;
 
-ScoreElement::~ScoreElement()
-{
-    if (m_ownership == Ownership::PLUGIN) {
-        delete e;
-    }
-}
-
 int ScoreElement::apiversion() const
 {
     if (m_apiversion == -1) {
