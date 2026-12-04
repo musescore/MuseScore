@@ -34,11 +34,10 @@ class EngravingObject;
 }
 
 namespace mu::engraving::apiv1 {
-//---------------------------------------------------------
-//   Ownership
-//   Represents ownership policy regarding the underlying
-//   engraving objects.
-//---------------------------------------------------------
+/// Whether the wrapped object has been added to the score (SCORE) or was created by the
+/// plugin and not added yet (PLUGIN). Either way, the wrapper does not own the object:
+/// like any engraving object, it is owned by its parent, which is the score's dummy for
+/// objects that are not attached to anything. It is deleted with its score.
 enum class Ownership {
     PLUGIN,
     SCORE,
@@ -90,7 +89,6 @@ public:
         : QObject(), e(m_e), m_ownership(own) {}
     ScoreElement(const ScoreElement&) = delete;
     ScoreElement& operator=(const ScoreElement&) = delete;
-    virtual ~ScoreElement();
 
     Ownership ownership() const { return m_ownership; }
     void setOwnership(Ownership o) { m_ownership = o; }
