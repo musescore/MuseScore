@@ -92,6 +92,64 @@ NotationSceneBase::NotationSceneBase(const muse::Contextable* contextSource)
 
 NotationSceneBase::~NotationSceneBase()
 {
+    if (m_viewController) {
+        m_viewController->deinit();
+    }
+}
+
+void NotationSceneBase::init()
+{
+    m_viewController = std::make_unique<NotationViewController>(this, iocContext());
+    m_viewController->setReadonly(m_readonly);
+    m_viewController->init();
+
+    m_inputController = createInputController();
+    m_inputController->setReadonly(m_readonly);
+    m_inputController->init();
+
+    // The look of the notation
+    notationViewConfiguration()->foregroundChanged().onNotify(this, [this]() {
+        scheduleRedraw();
+    });
+
+    notationViewConfiguration()->notationColorChanged().onNotify(this, [this]() {
+        scheduleRedraw();
+    });
+
+    engravingConfiguration()->selectionColorChanged().onReceive(this, [this](voice_idx_t, const Color&) {
+        scheduleRedraw();
+    });
+
+    engravingConfiguration()->formattingColorChanged().onReceive(this, [this](const Color&) {
+        scheduleRedraw();
+    });
+
+    engravingConfiguration()->invisibleColorChanged().onReceive(this, [this](const Color&) {
+        scheduleRedraw();
+    });
+
+    engravingConfiguration()->unlinkedColorChanged().onReceive(this, [this](const Color&) {
+        scheduleRedraw();
+    });
+
+    engravingConfiguration()->debuggingOptionsChanged().onNotify(this, [this]() {
+        scheduleRedraw();
+    });
+}
+
+std::unique_ptr<NotationViewInputController> NotationSceneBase::createInputController()
+{
+    return std::make_unique<NotationViewInputController>(this, m_viewController.get(), iocContext());
+}
+
+NotationViewController* NotationSceneBase::viewController() const
+{
+    return m_viewController.get();
+}
+
+NotationViewInputController* NotationSceneBase::inputController() const
+{
+    return m_inputController.get();
 }
 
 INotationPtr NotationSceneBase::notation() const
@@ -534,6 +592,14 @@ bool NotationSceneBase::readonly() const
 void NotationSceneBase::setReadonly(bool readonly)
 {
     m_readonly = readonly;
+
+    if (m_viewController) {
+        m_viewController->setReadonly(readonly);
+    }
+
+    if (m_inputController) {
+        m_inputController->setReadonly(readonly);
+    }
 }
 
 bool NotationSceneBase::publishMode() const

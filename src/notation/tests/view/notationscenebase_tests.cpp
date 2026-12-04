@@ -32,6 +32,7 @@
 #include "notation/view/notationscenebase.h"
 
 #include "notation/tests/mocks/masternotationmock.h"
+#include "notation/tests/mocks/notationcommandscontrollermock.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
 #include "notation/tests/mocks/notationelementsmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
@@ -923,4 +924,53 @@ TEST_F(Notation_NotationSceneBaseTests, SetNotation_NotifiesAfterTheNotationIsSe
 
     //! [THEN] They know it, and the scene already has it
     EXPECT_EQ(notationOnNotify, m_notation);
+}
+
+// The controllers of the view
+
+namespace {
+//! NOTE The input controller of a product
+class ProductInputController : public NotationViewInputController
+{
+public:
+    using NotationViewInputController::NotationViewInputController;
+};
+
+class ProductScene : public NotationSceneBase
+{
+public:
+    using NotationSceneBase::NotationSceneBase;
+
+protected:
+    std::unique_ptr<NotationViewInputController> createInputController() override
+    {
+        return std::make_unique<ProductInputController>(this, viewController(), iocContext());
+    }
+};
+}
+
+TEST_F(Notation_NotationSceneBaseTests, Init_CreatesTheControllers_TheViewControllerReceivesTheCommandsOfTheView)
+{
+    //! [GIVEN] The services of the controllers (the configuration of the engraving is registered by its module)
+    auto commandsController = std::make_shared<NiceMock<NotationCommandsControllerMock> >();
+    modularity::ioc(m_iocCtx)->registerExport<INotationCommandsController>(TEST_MODULE, commandsController);
+    ON_CALL(*m_configuration, possibleZoomPercentageList()).WillByDefault(Return(std::vector<int> { 100 }));
+
+    //! [THEN] The view controller of the scene receives the commands of the view
+    EXPECT_CALL(*commandsController, setViewController(NotNull())).Times(1);
+
+    //! [WHEN] The scene of a product is inited
+    ProductScene scene(m_iocCtx);
+    scene.init();
+
+    //! [THEN] The controllers are created, the input controller is the product's one, both use the scene
+    ASSERT_NE(scene.viewController(), nullptr);
+    EXPECT_NE(dynamic_cast<ProductInputController*>(scene.inputController()), nullptr);
+
+    //! [WHEN] The scene becomes readonly
+    scene.setReadonly(true);
+
+    //! [THEN] The controllers are readonly too
+    EXPECT_TRUE(scene.viewController()->readonly());
+    EXPECT_TRUE(scene.inputController()->readonly());
 }

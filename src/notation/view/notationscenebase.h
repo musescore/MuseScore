@@ -40,6 +40,9 @@
 #include "inotationview.h"
 #include "inotationviewconfiguration.h"
 #include "inotationviewplayback.h"
+#include "notationviewcontroller.h"
+#include "notationviewinputcontroller.h"
+#include "engraving/iengravingconfiguration.h"
 #include "viewtransform.h"
 
 namespace mu::notation {
@@ -53,6 +56,7 @@ class NotationSceneBase : public INotationView, public muse::Contextable, public
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::ContextInject<INotationContextConfiguration> notationContextConfiguration = { this };
     muse::ContextInject<INotationViewPlayback> viewPlayback = { this };
+    muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
 
 public:
     using Clock = std::chrono::steady_clock;
@@ -63,6 +67,16 @@ public:
     //! NOTE The context is taken from the source when it is needed (e.g. the QML item gets its context after its constructor)
     explicit NotationSceneBase(const muse::Contextable* contextSource);
     ~NotationSceneBase() override;
+
+    //! NOTE Creates the controllers of the view and follows the settings of the look.
+    //! The host calls it when the context is available (e.g. the QML item after it is created)
+    void init();
+
+    //! NOTE The zoom and the navigation of the view, it receives the commands of the view (if not readonly)
+    NotationViewController* viewController() const;
+
+    //! NOTE The host passes the events of its platform to it
+    NotationViewInputController* inputController() const;
 
     // INotationView
     INotationPtr notation() const override;
@@ -230,6 +244,9 @@ protected:
     //! NOTE The text is edited: the view accepts the input of the text (e.g. IME, the keyboard on the screen)
     virtual void setTextInputActive(bool active);
 
+    //! NOTE A product can change the policy of the input by its own controller
+    virtual std::unique_ptr<NotationViewInputController> createInputController();
+
     //! NOTE The wallpaper of the pages, if the host has one
     virtual muse::draw::Pixmap foregroundWallpaper() const;
 
@@ -275,6 +292,10 @@ private:
 
     INotationPtr m_notation;
     ViewTransform m_transform;
+
+    //! NOTE The input controller uses the view controller, so it is destroyed first
+    std::unique_ptr<NotationViewController> m_viewController;
+    std::unique_ptr<NotationViewInputController> m_inputController;
 
     bool m_syncMatrixWithViewState = false;
     bool m_isLocalMatrixUpdate = false;

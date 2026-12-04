@@ -269,8 +269,6 @@ private:
     std::unique_ptr<NotationScene> m_scene;
 
     bool m_loadCalled = false;
-    std::unique_ptr<NotationViewController> m_viewController;
-    std::unique_ptr<NotationViewInputController> m_inputController;
     QQuickItem* m_automationLinesContainer = nullptr;
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;
     WallpaperLoader m_backgroundWallpaperLoader;

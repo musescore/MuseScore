@@ -96,8 +96,6 @@ AbstractNotationPaintView::AbstractNotationPaintView(QQuickItem* parent)
 
 AbstractNotationPaintView::~AbstractNotationPaintView()
 {
-    m_viewController->deinit();
-
     if (notation() && isMainView()) {
         notation()->accessibility()->setMapToScreenFunc(nullptr);
         notation()->interaction()->setGetViewRectFunc(nullptr);
@@ -118,8 +116,7 @@ void AbstractNotationPaintView::load()
     // The cursor of the playback is painted by a separate item, the view only moves it
     m_scene->setPlaybackCursorControl(std::make_shared<QtPlaybackCursor>(iocContext()));
 
-    m_viewController = std::make_unique<NotationViewController>(m_scene.get(), iocContext());
-    m_inputController = std::make_unique<NotationViewInputController>(m_scene.get(), m_viewController.get(), iocContext());
+    m_scene->init();
 
     // Clip automation lines to the view bounds
     m_automationLinesContainer = new QQuickItem(this);
@@ -144,12 +141,6 @@ void AbstractNotationPaintView::load()
         }
         emit showAutomationTooltipRequested(viewPos, val);
     });
-
-    m_viewController->setReadonly(m_readonly);
-    m_viewController->init();
-
-    m_inputController->setReadonly(m_readonly);
-    m_inputController->init();
 
     // Before the notation is loaded: the saved matrix is restored with the constraints of the scrollable area
     m_scene->setScrollAreaLimited(configuration()->isLimitCanvasScrollArea());
@@ -226,12 +217,12 @@ void AbstractNotationPaintView::scrollVertical(qreal position)
 
 void AbstractNotationPaintView::zoomIn()
 {
-    m_viewController->zoomIn();
+    m_scene->viewController()->zoomIn();
 }
 
 void AbstractNotationPaintView::zoomOut()
 {
-    m_viewController->zoomOut();
+    m_scene->viewController()->zoomOut();
 }
 
 void AbstractNotationPaintView::selectOnNavigationActive()
@@ -389,7 +380,7 @@ void AbstractNotationPaintView::onViewSizeChanged()
         if (!notation()->viewState()->isMatrixInited()) {
             initZoomAndPosition();
         } else {
-            m_viewController->updateZoomAfterSizeChange();
+            m_scene->viewController()->updateZoomAfterSizeChange();
         }
     }
 
@@ -411,12 +402,12 @@ NotationScene* AbstractNotationPaintView::scene() const
 
 NotationViewController* AbstractNotationPaintView::viewController() const
 {
-    return m_viewController.get();
+    return m_scene->viewController();
 }
 
 NotationViewInputController* AbstractNotationPaintView::inputController() const
 {
-    return m_inputController.get();
+    return m_scene->inputController();
 }
 
 INotationPtr AbstractNotationPaintView::notation() const
@@ -567,37 +558,9 @@ void AbstractNotationPaintView::onNotationSetup()
         onCurrentNotationChanged();
     });
 
-    notationViewConfiguration()->foregroundChanged().onNotify(this, [this]() {
-        scheduleRedraw();
-    });
-
-    notationViewConfiguration()->notationColorChanged().onNotify(this, [this]() {
-        scheduleRedraw();
-    });
-
     uiConfiguration()->currentThemeChanged().onNotify(this, [this]() {
         scheduleRedraw();
     }, async::Asyncable::Mode::SetReplace);
-
-    engravingConfiguration()->selectionColorChanged().onReceive(this, [this](voice_idx_t, const muse::draw::Color&) {
-        scheduleRedraw();
-    });
-
-    engravingConfiguration()->formattingColorChanged().onReceive(this, [this](const Color&) {
-        scheduleRedraw();
-    });
-
-    engravingConfiguration()->invisibleColorChanged().onReceive(this, [this](const Color&) {
-        scheduleRedraw();
-    });
-
-    engravingConfiguration()->unlinkedColorChanged().onReceive(this, [this](const Color&) {
-        scheduleRedraw();
-    });
-
-    engravingConfiguration()->debuggingOptionsChanged().onNotify(this, [this]() {
-        scheduleRedraw();
-    });
 }
 
 void AbstractNotationPaintView::paintBackground(const RectF& rect, muse::draw::Painter* painter)
@@ -738,7 +701,7 @@ void AbstractNotationPaintView::pinchToZoom(qreal scaleFactor, const QPointF& po
         PinchEvent pinchEvent;
         pinchEvent.position = PointF::fromQPointF(pos);
         pinchEvent.scaleFactor = scaleFactor;
-        m_inputController->pinchEvent(pinchEvent);
+        m_scene->inputController()->pinchEvent(pinchEvent);
     }
 }
 
@@ -746,7 +709,7 @@ void AbstractNotationPaintView::wheelEvent(QWheelEvent* event)
 {
     TRACEFUNC;
     if (isInited()) {
-        m_inputController->wheelEvent(fromQtWheelEvent(event));
+        m_scene->inputController()->wheelEvent(fromQtWheelEvent(event));
     }
 }
 
@@ -774,7 +737,7 @@ void AbstractNotationPaintView::mousePressEvent(QMouseEvent* event)
     forceFocusIn();
 
     if (isInited()) {
-        m_inputController->pointerEvent(fromQtMouseEvent(event));
+        m_scene->inputController()->pointerEvent(fromQtMouseEvent(event));
     }
 }
 
@@ -782,7 +745,7 @@ void AbstractNotationPaintView::mouseMoveEvent(QMouseEvent* event)
 {
     TRACEFUNC;
     if (isInited()) {
-        m_inputController->pointerEvent(fromQtMouseEvent(event));
+        m_scene->inputController()->pointerEvent(fromQtMouseEvent(event));
     }
 }
 
@@ -792,35 +755,35 @@ void AbstractNotationPaintView::mouseDoubleClickEvent(QMouseEvent* event)
     forceFocusIn();
 
     if (isInited()) {
-        m_inputController->pointerEvent(fromQtMouseEvent(event));
+        m_scene->inputController()->pointerEvent(fromQtMouseEvent(event));
     }
 }
 
 void AbstractNotationPaintView::mouseReleaseEvent(QMouseEvent* event)
 {
     if (isInited()) {
-        m_inputController->pointerEvent(fromQtMouseEvent(event));
+        m_scene->inputController()->pointerEvent(fromQtMouseEvent(event));
     }
 }
 
 void AbstractNotationPaintView::hoverMoveEvent(QHoverEvent* event)
 {
     if (isInited()) {
-        m_inputController->hoverMoveEvent(fromQtHoverEvent(event));
+        m_scene->inputController()->hoverMoveEvent(fromQtHoverEvent(event));
     }
 }
 
 void AbstractNotationPaintView::hoverLeaveEvent(QHoverEvent* event)
 {
     if (isInited()) {
-        m_inputController->hoverLeaveEvent(fromQtHoverEvent(event));
+        m_scene->inputController()->hoverLeaveEvent(fromQtHoverEvent(event));
     }
 }
 
 bool AbstractNotationPaintView::shortcutOverride(QKeyEvent* event)
 {
     if (isInited()) {
-        return m_inputController->shortcutOverrideEvent(fromQtKeyEvent(event));
+        return m_scene->inputController()->shortcutOverrideEvent(fromQtKeyEvent(event));
     }
 
     return false;
@@ -830,7 +793,7 @@ void AbstractNotationPaintView::keyPressEvent(QKeyEvent* event)
 {
     if (isInited()) {
         KeyEvent keyEvent = fromQtKeyEvent(event);
-        m_inputController->keyPressEvent(keyEvent);
+        m_scene->inputController()->keyPressEvent(keyEvent);
         event->setAccepted(keyEvent.isAccepted());
     }
 
@@ -846,7 +809,7 @@ void AbstractNotationPaintView::keyReleaseEvent(QKeyEvent* event)
 {
     if (isInited()) {
         KeyEvent keyEvent = fromQtKeyEvent(event);
-        m_inputController->keyReleaseEvent(keyEvent);
+        m_scene->inputController()->keyReleaseEvent(keyEvent);
         event->setAccepted(keyEvent.isAccepted());
     }
 }
@@ -872,7 +835,7 @@ bool AbstractNotationPaintView::event(QEvent* event)
             contextMenuEvent.reason = ContextMenuEvent::Reason::Keyboard;
         }
 
-        m_inputController->contextMenuEvent(contextMenuEvent);
+        m_scene->inputController()->contextMenuEvent(contextMenuEvent);
         return true;
     } else if (eventType == QEvent::Type::ShortcutOverride) {
         bool shouldOverrideShortcut = shortcutOverride(keyEvent);
@@ -891,7 +854,7 @@ void AbstractNotationPaintView::inputMethodEvent(QInputMethodEvent* event)
 {
     if (isInited()) {
         InputMethodEvent textEvent = fromQtInputMethodEvent(event);
-        m_inputController->inputMethodEvent(textEvent);
+        m_scene->inputController()->inputMethodEvent(textEvent);
         event->setAccepted(textEvent.isAccepted());
     }
 }
@@ -899,7 +862,7 @@ void AbstractNotationPaintView::inputMethodEvent(QInputMethodEvent* event)
 QVariant AbstractNotationPaintView::inputMethodQuery(Qt::InputMethodQuery query) const
 {
     if (isInited()) {
-        if (const std::optional<RectF> cursorRect = m_inputController->textCursorRect()) {
+        if (const std::optional<RectF> cursorRect = m_scene->inputController()->textCursorRect()) {
             switch (query) {
             case Qt::ImCursorRectangle: {
                 QRectF rect = cursorRect->toQRectF();
@@ -935,7 +898,7 @@ void AbstractNotationPaintView::dragEnterEvent(QDragEnterEvent* event)
         }
 
         DragDropEvent dragEvent = fromQtDragEvent(event, mimeData, this, dragFormats());
-        m_inputController->dragEnterEvent(dragEvent);
+        m_scene->inputController()->dragEnterEvent(dragEvent);
         applyToQtDragEvent(dragEvent, event);
     }
 }
@@ -943,7 +906,7 @@ void AbstractNotationPaintView::dragEnterEvent(QDragEnterEvent* event)
 void AbstractNotationPaintView::dragLeaveEvent(QDragLeaveEvent*)
 {
     if (isInited()) {
-        m_inputController->dragLeaveEvent();
+        m_scene->inputController()->dragLeaveEvent();
     }
 }
 
@@ -956,7 +919,7 @@ void AbstractNotationPaintView::dragMoveEvent(QDragMoveEvent* event)
         }
 
         DragDropEvent dragEvent = fromQtDragEvent(event, mimeData, this, dragFormats());
-        m_inputController->dragMoveEvent(dragEvent);
+        m_scene->inputController()->dragMoveEvent(dragEvent);
         applyToQtDragEvent(dragEvent, event);
     }
 }
@@ -965,7 +928,7 @@ void AbstractNotationPaintView::dropEvent(QDropEvent* event)
 {
     if (isInited()) {
         DragDropEvent dragEvent = fromQtDragEvent(event, event->mimeData(), this, dragFormats());
-        m_inputController->dropEvent(dragEvent);
+        m_scene->inputController()->dropEvent(dragEvent);
         applyToQtDragEvent(dragEvent, event);
     }
 }
@@ -992,12 +955,6 @@ void AbstractNotationPaintView::setReadonly(bool readonly)
 
     m_readonly = readonly;
     m_scene->setReadonly(readonly);
-    if (m_viewController) {
-        m_viewController->setReadonly(m_readonly);
-    }
-    if (m_inputController) {
-        m_inputController->setReadonly(m_readonly);
-    }
 
     emit readonlyChanged();
 }
