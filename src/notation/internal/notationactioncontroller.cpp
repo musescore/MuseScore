@@ -102,6 +102,10 @@ void NotationActionController::init()
     registerCommand<PasteCommand>(&Controller::pasteSelection);
     registerCommand<DeleteCommand>(&Controller::deleteSelection);
 
+    // remove commands
+    registerCommand<RemoveSelectedRangeCommand>(&Controller::removeSelectedRange);
+    registerCommand<RemoveEmptyTrailingMeasuresCommand>(&Controller::removeEmptyTrailingMeasures);
+
     // navigation and selection commands
 
     registerCommand<SelectCommand>(&Controller::select);
@@ -191,6 +195,8 @@ void NotationActionController::init()
 
     registerCommand<AddFullMeasureRestCommand>(&Controller::addFullMeasureRest);
 
+    registerCommand<SwapChordRestCommand>(&Controller::swapChordRest);
+
     // move commands
     registerCommand(MOVE_RIGHT_COMMAND, [this]() { move(MoveDirection::Right, false); });
     registerCommand(MOVE_LEFT_COMMAND, [this]() { move(MoveDirection::Left, false); });
@@ -202,8 +208,6 @@ void NotationActionController::init()
 
     registerCommand(MOVE_UP_COMMAND, &Interaction::moveChordRestToStaff, MoveDirection::Up);
     registerCommand(MOVE_DOWN_COMMAND, &Interaction::moveChordRestToStaff, MoveDirection::Down);
-    registerCommand(SWAP_LEFT_COMMAND, &Interaction::swapChordRest, MoveDirection::Left);
-    registerCommand(SWAP_RIGHT_COMMAND, &Interaction::swapChordRest, MoveDirection::Right);
 
     registerCommand(PITCH_UP_COMMAND, [this]() { move(MoveDirection::Up, false); });
     registerCommand(PITCH_DOWN_COMMAND, [this]() { move(MoveDirection::Down, false); });
@@ -283,10 +287,6 @@ void NotationActionController::init()
     // staff commands
     registerCommand<StaffImplodeExplodeCommand>(&Controller::implodeExplodeStaff);
 
-    // remove commands
-    registerCommand(REMOVE_SELECTED_RANGE_COMMAND, &Interaction::removeSelectedRange);
-    registerCommand(REMOVE_EMPTY_TRAILING_MEASURES_COMMAND, &Interaction::removeEmptyTrailingMeasures);
-
     // slash commands
     registerCommand<SlashFillCommand>(&Controller::slashFill);
     registerCommand<SlashRhythmCommand>(&Controller::slashRhythm);
@@ -353,7 +353,7 @@ void NotationActionController::init()
     // diagnostic commands
     registerViewCommand(DIAGNOSTIC_VIEW_REDRAW_COMMAND, &ViewController::redrawView);
 
-    registerCommand(CHECK_FOR_SCORE_CORRUPTIONS_COMMAND, &Controller::checkForScoreCorruptions);
+    registerCommand<CheckForScoreCorruptionsCommand>(&Controller::checkForScoreCorruptions);
 
     // debugging commands
     for (auto& [command, member] : s_debuggingCommands) {
@@ -1591,6 +1591,17 @@ muse::async::Channel<ScoreConfigType> NotationActionController::scoreConfigChang
     return m_scoreConfigChanged;
 }
 
+muse::Ret NotationActionController::swapChordRest(const SwapChordRestCommand& command)
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    interaction->swapChordRest(static_cast<MoveDirection>(command.direction));
+    return muse::make_ok();
+}
+
 muse::Ret NotationActionController::moveWithRet(MoveDirection direction, bool quickly)
 {
     TRACEFUNC;
@@ -1866,6 +1877,28 @@ muse::Ret NotationActionController::deleteSelection()
 
     seekSelectedElement();
 
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::removeSelectedRange()
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    interaction->removeSelectedRange();
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::removeEmptyTrailingMeasures()
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    interaction->removeEmptyTrailingMeasures();
     return muse::make_ok();
 }
 
@@ -3573,11 +3606,11 @@ bool NotationActionController::isNotEditingElement() const
     return !isEditingElement();
 }
 
-void NotationActionController::checkForScoreCorruptions()
+muse::Ret NotationActionController::checkForScoreCorruptions()
 {
     IMasterNotationPtr masterNotation = currentMasterNotation();
     if (!masterNotation) {
-        return;
+        return muse::make_ret(Ret::Code::InternalError);
     }
 
     mu::engraving::MasterScore* masterScore = masterNotation->masterScore();
@@ -3597,6 +3630,8 @@ void NotationActionController::checkForScoreCorruptions()
 
         interactive()->warning(title, text);
     }
+
+    return muse::make_ok();
 }
 
 muse::Ret NotationActionController::toggleAutomation()

@@ -2913,8 +2913,34 @@ inline static const muse::rcommand::Command MOVE_RIGHT_QUICKLY_COMMAND("command:
 inline static const muse::rcommand::Command MOVE_LEFT_QUICKLY_COMMAND("command://notation/move-left-quickly");
 inline static const muse::rcommand::Command MOVE_UP_COMMAND("command://notation/move-up");
 inline static const muse::rcommand::Command MOVE_DOWN_COMMAND("command://notation/move-down");
-inline static const muse::rcommand::Command SWAP_LEFT_COMMAND("command://notation/swap-left");
-inline static const muse::rcommand::Command SWAP_RIGHT_COMMAND("command://notation/swap-right");
+struct SwapChordRestCommand {
+    cprop_decl id = Command("command://notation/swap-chord-rest");
+    cprop_decl title = MnemonicString("action", "Move chord/rest");
+    cprop_decl description = TranslatableString("action", "Move chord/rest left or right");
+    cprop_decl availabilities = Availability::API;
+
+    SwapDirection direction = SwapDirection::Right;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "direction", &SwapChordRestCommand::direction, "Direction to move the chord or rest" },
+    };
+};
+
+struct SwapChordRestLeftCommand {
+    cprop_decl id = Command("command://notation/swap-chord-rest/left");
+    cprop_decl title = MnemonicString("action", "Move chord/rest left");
+    cprop_decl description = TranslatableString("action", "Move chord/rest left");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = SwapChordRestCommand(SwapDirection::Left);
+};
+
+struct SwapChordRestRightCommand {
+    cprop_decl id = Command("command://notation/swap-chord-rest/right");
+    cprop_decl title = MnemonicString("action", "Move chord/rest right");
+    cprop_decl description = TranslatableString("action", "Move chord/rest right");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = SwapChordRestCommand(SwapDirection::Right);
+};
 
 inline static const muse::rcommand::Command PITCH_UP_COMMAND("command://notation/pitch-up");
 inline static const muse::rcommand::Command PITCH_DOWN_COMMAND("command://notation/pitch-down");
@@ -3382,8 +3408,19 @@ struct StaffImplodeCommand {
 };
 
 // remove commands
-inline static const muse::rcommand::Command REMOVE_SELECTED_RANGE_COMMAND("command://notation/remove-selected-range");
-inline static const muse::rcommand::Command REMOVE_EMPTY_TRAILING_MEASURES_COMMAND("command://notation/remove-empty-trailing-measures");
+struct RemoveSelectedRangeCommand {
+    cprop_decl id = Command("command://notation/remove-selected-range");
+    cprop_decl title = MnemonicString("action", "Remove selected ran&ge");
+    cprop_decl description = TranslatableString("action", "Delete selected measures");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::DELETE_TANK);
+    cprop_decl availabilities = Availability::All;
+};
+struct RemoveEmptyTrailingMeasuresCommand {
+    cprop_decl id = Command("command://notation/remove-empty-trailing-measures");
+    cprop_decl title = MnemonicString("action", "Remove empty trailing meas&ures");
+    cprop_decl description = TranslatableString("action", "Remove empty trailing measures");
+    cprop_decl availabilities = Availability::All;
+};
 
 // slash commands
 
@@ -3840,7 +3877,12 @@ inline static const muse::rcommand::Command MARK_EMPTY_STAFF_COMMAND("command://
 inline static const muse::rcommand::Command MARK_CORRUPTED_MEASURES_COMMAND("command://notation/diagnostic/mark-corrupted-measures");
 inline static const muse::rcommand::Command SHOW_GAP_RESTS_COMMAND("command://notation/diagnostic/show-gap-rests");
 inline static const muse::rcommand::Command SHOW_ORIGIN_AND_COMBINED_COMMAND("command://notation/diagnostic/show-origin-and-combined");
-inline static const muse::rcommand::Command CHECK_FOR_SCORE_CORRUPTIONS_COMMAND("command://notation/diagnostic/check-for-score-corruptions");
+struct CheckForScoreCorruptionsCommand {
+    cprop_decl id = Command("command://notation/diagnostic/check-for-score-corruptions");
+    cprop_decl title = MnemonicString("action", "Check for score corruptions");
+    cprop_decl description = TranslatableString("action", "Diagnostic: Check for score corruptions");
+    cprop_decl availabilities = Availability::All;
+};
 
 //! NOTE "Read" commands for MCP and maybe API
 //inline static const muse::rcommand::Command GET_NOTEINPUT_STATE_COMMAND("command://notation/get-noteinput-state");

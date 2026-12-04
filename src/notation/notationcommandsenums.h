@@ -417,6 +417,13 @@ struct TextMoveDirectionContract {
     } };
 };
 
+struct SwapDirectionContract {
+    static constexpr EnumTable<SwapDirection, 2> table { {
+        { "left", SwapDirection::Left, "left" },
+        { "right", SwapDirection::Right, "right" },
+    } };
+};
+
 struct TextNavigationModeContract {
     static constexpr EnumTable<TextNavigationMode, 3> table { {
         { "element", TextNavigationMode::Element, "element" },
@@ -529,6 +536,7 @@ DECLARE_ENUM_CONTRACT(mu::notation::VerticalAlignmentContract);
 DECLARE_ENUM_CONTRACT(mu::notation::ClefTypeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::SnapDirectionContract);
 DECLARE_ENUM_CONTRACT(mu::notation::TextMoveDirectionContract);
+DECLARE_ENUM_CONTRACT(mu::notation::SwapDirectionContract);
 DECLARE_ENUM_CONTRACT(mu::notation::TextNavigationModeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::LyricsNavigateActionContract);
 }
