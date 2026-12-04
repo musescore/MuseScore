@@ -76,8 +76,6 @@ qt_add_qml_module(notationscene_qml
         notationswitchlistmodel.h
         notationtoolbarmodel.cpp
         notationtoolbarmodel.h
-        notationviewinputcontroller.cpp
-        notationviewinputcontroller.h
         notationscene.cpp
         notationscene.h
         noteinputbarcustomiseitem.cpp

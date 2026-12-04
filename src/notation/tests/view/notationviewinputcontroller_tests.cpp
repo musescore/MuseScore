@@ -38,7 +38,7 @@
 
 #include "engraving/tests/utils/scorerw.h"
 
-#include "notationscene/qml/MuseScore/NotationScene/notationviewinputcontroller.h"
+#include "notation/view/notationviewinputcontroller.h"
 
 using ::testing::_;
 using ::testing::NiceMock;

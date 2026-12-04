@@ -31,7 +31,6 @@ set(MODULE_TEST_SRC
     ${PROJECT_SOURCE_DIR}/src/notation/tests/mocks/notationviewplaybackmock.h
 
     ${CMAKE_CURRENT_LIST_DIR}/environment.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/notationviewinputcontroller_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/notationviewplayback_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/qtconvert_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/editpercussionshortcutmodel_tests.cpp

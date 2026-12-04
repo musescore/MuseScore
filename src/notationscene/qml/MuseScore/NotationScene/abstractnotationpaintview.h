@@ -47,7 +47,7 @@
 #include "playback/iplaybackcontroller.h"
 
 #include "notationscene/inotationsceneconfiguration.h"
-#include "notationviewinputcontroller.h"
+#include "notation/view/notationviewinputcontroller.h"
 #include "notationautomationcontroller.h"
 #include "notationscene.h"
 #include "abstractelementpopupmodel.h"
