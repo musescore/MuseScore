@@ -27,7 +27,7 @@
 #include "modularity/ioc.h"
 #include "rcommand/commandable.h"
 #include "rcommand/icommanddispatcher.h"
-#include "notationscene/iselectinstrumentscenario.h"
+#include "notation/iselectinstrumentscenario.h"
 #include "project/iprojectsession.h"
 #include "interactive/iinteractive.h"
 

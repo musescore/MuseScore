@@ -26,6 +26,7 @@
 
 #include "internal/notationsceneconfiguration.h"
 #include "internal/midiinputoutputcontroller.h"
+#include "internal/notationsceneactioncontroller.h"
 #include "internal/qt/qtclipboard.h"
 #include "internal/notationviewconfiguration.h"
 
@@ -102,10 +103,13 @@ IContextSetup* NotationSceneModule::newContext(const muse::modularity::ContextPt
 void NotationSceneContext::registerExports()
 {
     m_midiInputOutputController = std::make_shared<MidiInputOutputController>(iocContext());
+    m_actionController = std::make_shared<NotationSceneActionController>(iocContext());
 }
 
 void NotationSceneContext::onInit(const IApplication::RunMode& mode)
 {
+    m_actionController->init();
+
     if (mode == IApplication::RunMode::GuiApp) {
         m_midiInputOutputController->init();
     }

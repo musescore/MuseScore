@@ -30,14 +30,14 @@
 #include "uicomponents/qml/Muse/UiComponents/quickpaintedview.h"
 
 #include "async/asyncable.h"
-#include "global/ticker.h"
+#include "global/timer.h"
 
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/inotationcontextconfiguration.h"
 #include "notation/view/inotationviewconfiguration.h"
-#include "notation/viewtransform.h"
-#include "notation/types/outgoingdrag.h"
+#include "notation/view/viewtransform.h"
+#include "notation/view/outgoingdrag.h"
 #include "notationscene/internal/wallpaperloader.h"
 #include "project/iprojectsession.h"
 #include "ui/idragcontroller.h"
@@ -328,7 +328,7 @@ private:
     bool m_autoScrollEnabled = true;
     bool m_isAutomaticallyPanEnabled = false;
     bool m_isSmoothPanningEnabled = false;
-    muse::Ticker m_textCursorBlinkTicker;
+    muse::Timer m_textCursorBlinkTimer { std::chrono::milliseconds(500) };
     QTimer m_enableAutoScrollTimer;
 
     PopupModelType m_currentElementPopupType = PopupModelType::TYPE_UNDEFINED;

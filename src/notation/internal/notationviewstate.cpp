@@ -120,12 +120,12 @@ const Transform& NotationViewState::matrix() const
     return m_matrix;
 }
 
-muse::async::Channel<Transform, NotationPaintView*> NotationViewState::matrixChanged() const
+muse::async::Channel<Transform, const void*> NotationViewState::matrixChanged() const
 {
     return m_matrixChanged;
 }
 
-void NotationViewState::setMatrix(const Transform& matrix, NotationPaintView* sender)
+void NotationViewState::setMatrix(const Transform& matrix, const void* sender)
 {
     if (m_matrix == matrix) {
         return;

@@ -31,7 +31,7 @@
 #include "abstractlayoutpaneltreeitem.h"
 
 #include "modularity/ioc.h"
-#include "notationscene/iselectinstrumentscenario.h"
+#include "notation/iselectinstrumentscenario.h"
 #include "project/iprojectsession.h"
 #include "rcommand/icommanddispatcher.h"
 #include "interactive/iinteractive.h"

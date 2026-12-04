@@ -39,7 +39,7 @@ void NotationPaintView::onLoadNotation(INotationPtr notation)
     setMatrix(notation->viewState()->matrix());
     m_isLocalMatrixUpdate = false;
 
-    notation->viewState()->matrixChanged().onReceive(this, [this](const Transform& matrix, NotationPaintView* sender) {
+    notation->viewState()->matrixChanged().onReceive(this, [this](const Transform& matrix, const void* sender) {
         if (sender != this) {
             m_isLocalMatrixUpdate = true;
             setMatrix(matrix);

@@ -42,17 +42,16 @@
 #include "notation/inotationcontextconfiguration.h"
 #include "notation/view/viewtypes.h"
 #include "notation/view/inotationviewconfiguration.h"
-#include "notation/types/outgoingdrag.h"
-#include "notation/types/viewcursor.h"
+#include "notation/view/outgoingdrag.h"
+#include "notation/view/viewcursor.h"
 #include "notation/types/viewmode.h"
 
 #include "notation/inotationcommandscontroller.h"
-#include "notationscene/iselectinstrumentscenario.h"
+#include "notation/iselectinstrumentscenario.h"
 
 #include "playback/iplaybackcontroller.h"
 
 #include "global/iglobalconfiguration.h"
-#include "ui/iuiconfiguration.h"
 #include "rcommand/icommanddispatcher.h"
 
 #include "abstractelementpopupmodel.h"
@@ -113,7 +112,6 @@ public:
     muse::GlobalInject<muse::IGlobalConfiguration> globalConfiguration;
     muse::GlobalInject<INotationConfiguration> configuration;
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
-    muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
     muse::ContextInject<INotationContextConfiguration> contextConfiguration = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
     muse::ContextInject<playback::IPlaybackController> playbackController = { this };

@@ -83,6 +83,12 @@ AbstractNotationPaintView::AbstractNotationPaintView(QQuickItem* parent)
         m_previousVerticalScrollPosition = startVerticalScrollPosition();
     });
 
+    m_textCursorBlinkTimer.onTimeout(this, [this]() {
+        if (m_notation) {
+            m_notation->interaction()->blinkTextCursor();
+        }
+    });
+
     m_enableAutoScrollTimer.setSingleShot(true);
     connect(&m_enableAutoScrollTimer, &QTimer::timeout, this, [this]() {
         m_autoScrollEnabled = true;
@@ -465,44 +471,23 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
 
 void AbstractNotationPaintView::updateTextCursorBlinking()
 {
-    // (Re)starts the blinking, so the cursor is shown for the whole period after it was moved
-    m_textCursorBlinkTicker.stop();
-
     // Only the main view drives the blinking, otherwise every view of the notation (e.g. the navigator) would toggle the cursor
-    if (!isMainView()) {
-        return;
-    }
-
-    if (!m_notation || !m_notation->interaction()->isTextCursorBlinking()) {
-        return;
-    }
-
-    // The ticker is driven by the ticks of about 16 ms
-    constexpr int tickMs = 16;
     const int halfPeriodMs = notationViewConfiguration()->cursorFlashTimeMs() / 2;
-    if (halfPeriodMs <= 0) {
-        return; // the blinking is disabled
+    const bool blinking = isMainView() && m_notation && m_notation->interaction()->isTextCursorBlinking() && halfPeriodMs > 0;
+    if (!blinking) {
+        m_textCursorBlinkTimer.stop();
+        return;
     }
 
-    // The ticker calls a task when its global tick counter is a multiple of the interval,
-    // so the ticks are counted from the restart: the cursor is shown for the whole half period after it was moved
-    const int halfPeriodTicks = std::max(halfPeriodMs / tickMs, 1);
-    m_textCursorBlinkTicker.start(1, [this, halfPeriodTicks, ticksLeft = halfPeriodTicks]() mutable {
-        if (--ticksLeft > 0) {
-            return;
-        }
-
-        ticksLeft = halfPeriodTicks;
-
-        if (m_notation) {
-            m_notation->interaction()->blinkTextCursor();
-        }
-    }, muse::Ticker::Mode::Repeat);
+    // This is called on every change of the edited text, so the timer is not stopped and started again:
+    // setInterval restarts the active timer (the cursor is shown for the whole period after it was moved)
+    m_textCursorBlinkTimer.setInterval(std::chrono::milliseconds(halfPeriodMs));
+    m_textCursorBlinkTimer.start();
 }
 
 void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
 {
-    m_textCursorBlinkTicker.stop();
+    m_textCursorBlinkTimer.stop();
 
     m_pageCache.clear();
 
