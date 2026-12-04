@@ -37,6 +37,7 @@
 #include "../inotationpainting.h"
 #include "../inotationplayback.h"
 #include "../inotationstyle.h"
+#include "elementpopuptypes.h"
 #include "controls/continuouspanel.h"
 #include "controls/loopmarker.h"
 #include "controls/notationruler.h"
@@ -163,10 +164,18 @@ void NotationSceneBase::subscribeToNotation()
 
     m_notation->interaction()->textEditingStarted().onNotify(this, [this]() {
         updateTextCursorBlinking();
+        setTextInputActive(true);
     });
 
     m_notation->interaction()->textEditingEnded().onReceive(this, [this](const TextBase*) {
         updateTextCursorBlinking();
+        setTextInputActive(false);
+    });
+
+    m_notation->interaction()->noteInput()->noteInputStarted().onReceive(this, [this](bool focusNotation) {
+        if (focusNotation) {
+            requestFocus();
+        }
     });
 
     onNoteInputStateChanged();
@@ -196,6 +205,7 @@ void NotationSceneBase::unsubscribeFromNotation()
     m_notation->interaction()->textCursorBlinkingChanged().disconnect(this);
     m_notation->interaction()->textEditingStarted().disconnect(this);
     m_notation->interaction()->textEditingEnded().disconnect(this);
+    m_notation->interaction()->noteInput()->noteInputStarted().disconnect(this);
 
     m_nextTextCursorBlink.reset();
     m_notation->masterNotation()->playback()->loopBoundariesChanged().disconnect(this);
@@ -1110,31 +1120,110 @@ void NotationSceneBase::endOutgoingDrag()
 {
 }
 
-void NotationSceneBase::showContextMenu(ElementType, const PointF&)
+void NotationSceneBase::showContextMenu(ElementType elementType, const PointF& viewPos)
 {
+    TRACEFUNC;
+
+    if (m_readonly) {
+        return;
+    }
+
+    PointF pos = viewPos;
+    if (pos.isNull()) {
+        pos = PointF(viewWidth() / 2, viewHeight() / 2);
+    }
+
+    openContextMenu(elementType, pos);
 }
 
 void NotationSceneBase::hideContextMenu()
 {
+    TRACEFUNC;
+
+    if (m_isContextMenuOpen) {
+        closeContextMenu();
+    }
+}
+
+void NotationSceneBase::setContextMenuOpen(bool open)
+{
+    m_isContextMenuOpen = open;
 }
 
 void NotationSceneBase::showSearch()
 {
 }
 
-void NotationSceneBase::showElementPopup(ElementType)
+void NotationSceneBase::showElementPopup(ElementType elementType)
+{
+    TRACEFUNC;
+
+    const ElementPopupType popupType = elementPopupType(elementType);
+    if (m_currentElementPopupType == popupType) {
+        // Don't do anything if a popup of this type is already open...
+        return;
+    }
+
+    m_currentElementPopupType = popupType;
+    openElementPopup(popupType);
+}
+
+void NotationSceneBase::hideElementPopup(ElementPopupType popupType)
+{
+    TRACEFUNC;
+
+    if (m_currentElementPopupType == ElementPopupType::Undefined) {
+        // Popup is already hidden...
+        return;
+    }
+
+    // Hide the popup if the type matches the currently open type, or if no type was specified
+    if (popupType == m_currentElementPopupType || popupType == ElementPopupType::Undefined) {
+        m_currentElementPopupType = ElementPopupType::Undefined;
+        closeElementPopup();
+    }
+}
+
+void NotationSceneBase::toggleElementPopup(ElementType elementType)
+{
+    if (m_currentElementPopupType != ElementPopupType::Undefined) {
+        hideElementPopup(elementPopupType(elementType));
+        return;
+    }
+
+    showElementPopup(elementType);
+}
+
+bool NotationSceneBase::isElementPopupOpen(ElementPopupType popupType) const
+{
+    return m_currentElementPopupType == popupType;
+}
+
+void NotationSceneBase::setElementPopupOpen(ElementPopupType popupType)
+{
+    m_currentElementPopupType = popupType;
+}
+
+void NotationSceneBase::openContextMenu(ElementType, const PointF&)
 {
 }
 
-void NotationSceneBase::hideElementPopup(ElementPopupType)
+void NotationSceneBase::closeContextMenu()
 {
 }
 
-void NotationSceneBase::toggleElementPopup(ElementType)
+void NotationSceneBase::openElementPopup(ElementPopupType)
 {
 }
 
-bool NotationSceneBase::isElementPopupOpen(ElementPopupType) const
+void NotationSceneBase::closeElementPopup()
 {
-    return false;
+}
+
+void NotationSceneBase::requestFocus()
+{
+}
+
+void NotationSceneBase::setTextInputActive(bool)
+{
 }

@@ -40,17 +40,16 @@ public:
     bool isOutgoingDragStarted() const override;
     void endOutgoingDrag() override;
 
-    void showContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos) override;
-    void hideContextMenu() override;
-
     void showSearch() override;
 
-    void showElementPopup(engraving::ElementType elementType) override;
-    void hideElementPopup(ElementPopupType popupType = ElementPopupType::Undefined) override;
-    void toggleElementPopup(engraving::ElementType elementType) override;
-    bool isElementPopupOpen(ElementPopupType popupType) const override;
-
 protected:
+    void openContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos) override;
+    void closeContextMenu() override;
+    void openElementPopup(ElementPopupType popupType) override;
+    void closeElementPopup() override;
+    void requestFocus() override;
+    void setTextInputActive(bool active) override;
+
     void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
     void scheduleAdvance() override;
     void onPlayingChanged(bool isPlaying) override;

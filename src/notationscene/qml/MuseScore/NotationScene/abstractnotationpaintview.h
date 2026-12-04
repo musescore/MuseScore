@@ -128,16 +128,6 @@ public:
 
     bool isNoteEnterMode() const;
 
-    void showContextMenu(ElementType elementType, const muse::PointF& pos);
-    void hideContextMenu();
-
-    void showSearch();
-
-    void showElementPopup(ElementType elementType);
-    void hideElementPopup(ElementPopupType popupType = ElementPopupType::Undefined);
-    void toggleElementPopup(ElementType elementType);
-    bool isElementPopupOpen(ElementPopupType popupType) const;
-
     INotationInteractionPtr notationInteraction() const;
     INotationPlaybackPtr notationPlayback() const;
 
@@ -297,9 +287,6 @@ private:
     bool m_isMainView = false;
 
     QTimer m_advanceTimer;
-
-    ElementPopupType m_currentElementPopupType = ElementPopupType::Undefined;
-    bool m_isContextMenuOpen = false;
 
     QQuickItem* m_playbackCursorItem = nullptr;
 };

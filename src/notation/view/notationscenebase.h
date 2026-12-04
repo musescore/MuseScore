@@ -127,6 +127,10 @@ public:
 
     bool isPlaying() const;
 
+    //! NOTE The host tells whether its context menu is open, and which popup is open (e.g. the user closed it)
+    void setContextMenuOpen(bool open);
+    void setElementPopupOpen(ElementPopupType popupType);
+
     //! NOTE The time goes on: the cursor of the playback moves, the canvas follows it, the text cursor blinks.
     //! The host calls it from its loop (e.g. every frame), or at nextAdvanceTime() (see scheduleAdvance)
     void advance(TimePoint now);
@@ -206,6 +210,22 @@ protected:
     //! NOTE The score is changed, before the notation is changed (e.g. the layout may delete the pages)
     virtual void onScoreChanged();
 
+    // The host: the menus, the popups, the focus
+
+    //! NOTE Shows the context menu of the element at the position of the view
+    virtual void openContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos);
+    virtual void closeContextMenu();
+
+    //! NOTE Shows or hides the popup, the scene decides when (e.g. it doesn't open the same popup again)
+    virtual void openElementPopup(ElementPopupType popupType);
+    virtual void closeElementPopup();
+
+    //! NOTE The view takes the keyboard focus (e.g. the note input is started)
+    virtual void requestFocus();
+
+    //! NOTE The text is edited: the view accepts the input of the text (e.g. IME, the keyboard on the screen)
+    virtual void setTextInputActive(bool active);
+
     //! NOTE The wallpaper of the pages, if the host has one
     virtual muse::draw::Pixmap foregroundWallpaper() const;
 
@@ -258,6 +278,9 @@ private:
     bool m_publishMode = false;
 
     muse::PointF m_lastPointerPosition;
+
+    bool m_isContextMenuOpen = false;
+    ElementPopupType m_currentElementPopupType = ElementPopupType::Undefined;
 
     bool m_isMainView = false;
     bool m_isSmoothPanningEnabled = false;

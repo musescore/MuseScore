@@ -63,39 +63,41 @@ void NotationScene::endOutgoingDrag()
     m_view->endOutgoingDrag();
 }
 
-void NotationScene::showContextMenu(ElementType elementType, const PointF& viewPos)
-{
-    m_view->showContextMenu(elementType, viewPos);
-}
-
-void NotationScene::hideContextMenu()
-{
-    m_view->hideContextMenu();
-}
-
 void NotationScene::showSearch()
 {
-    m_view->showSearch();
+    emit m_view->showSearchRequested();
 }
 
-void NotationScene::showElementPopup(ElementType elementType)
+void NotationScene::openContextMenu(ElementType elementType, const PointF& viewPos)
 {
-    m_view->showElementPopup(elementType);
+    emit m_view->showContextMenuRequested(static_cast<int>(elementType), viewPos.toQPointF());
 }
 
-void NotationScene::hideElementPopup(ElementPopupType popupType)
+void NotationScene::closeContextMenu()
 {
-    m_view->hideElementPopup(popupType);
+    emit m_view->hideContextMenuRequested();
 }
 
-void NotationScene::toggleElementPopup(ElementType elementType)
+void NotationScene::openElementPopup(ElementPopupType popupType)
 {
-    m_view->toggleElementPopup(elementType);
+    emit m_view->showElementPopupRequested(static_cast<AbstractElementPopupModel::PopupModelType>(popupType));
 }
 
-bool NotationScene::isElementPopupOpen(ElementPopupType popupType) const
+void NotationScene::closeElementPopup()
 {
-    return m_view->isElementPopupOpen(popupType);
+    emit m_view->hideElementPopupRequested();
+}
+
+void NotationScene::requestFocus()
+{
+    emit m_view->activeFocusRequested();
+}
+
+void NotationScene::setTextInputActive(bool active)
+{
+    m_view->setFlag(QQuickItem::ItemAcceptsInputMethod, active);
+    m_view->setFocus(false); // Remove focus once so that the IME reloads the state
+    m_view->forceFocusIn();
 }
 
 void NotationScene::onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType)

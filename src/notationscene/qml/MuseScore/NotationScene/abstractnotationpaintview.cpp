@@ -284,24 +284,6 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
 
     INotationInteractionPtr interaction = notationInteraction();
 
-    interaction->noteInput()->noteInputStarted().onReceive(this, [this](bool focusNotation) {
-        if (focusNotation) {
-            emit activeFocusRequested();
-        }
-    });
-
-    interaction->textEditingStarted().onNotify(this, [this]() {
-        setFlag(ItemAcceptsInputMethod, true);
-        setFocus(false); // Remove focus once so that the IME reloads the state
-        forceFocusIn();
-    });
-
-    interaction->textEditingEnded().onReceive(this, [this](const engraving::TextBase*) {
-        setFlag(ItemAcceptsInputMethod, false);
-        setFocus(false); // Remove focus once so that the IME reloads the state
-        forceFocusIn();
-    });
-
     interaction->dropChanged().onNotify(this, [this]() {
         if (!hasActiveFocus()) {
             forceFocusIn(); // grab keyboard focus after element added from palette
@@ -353,9 +335,6 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
 void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
 {
     INotationInteractionPtr interaction = notation()->interaction();
-    interaction->noteInput()->noteInputStarted().disconnect(this);
-    interaction->textEditingStarted().disconnect(this);
-    interaction->textEditingEnded().disconnect(this);
     interaction->dropChanged().disconnect(this);
     notationAutomation()->automationModeEnabledChanged().disconnect(this);
 
@@ -501,22 +480,6 @@ bool AbstractNotationPaintView::isNoteEnterMode() const
     return notationNoteInput() ? notationNoteInput()->isNoteInputMode() : false;
 }
 
-void AbstractNotationPaintView::showContextMenu(ElementType elementType, const PointF& pos)
-{
-    TRACEFUNC;
-
-    if (m_readonly) {
-        return;
-    }
-
-    PointF _pos = pos;
-    if (_pos.isNull()) {
-        _pos = PointF(width() / 2, height() / 2);
-    }
-
-    emit showContextMenuRequested(static_cast<int>(elementType), _pos.toQPointF());
-}
-
 void AbstractNotationPaintView::startOutgoingDrag(const OutgoingDrag& drag, const PointF& hotSpot)
 {
     endOutgoingDrag();
@@ -570,65 +533,6 @@ void AbstractNotationPaintView::endOutgoingDrag()
     if (m_outgoingDrag) {
         delete m_outgoingDrag;
     }
-}
-
-void AbstractNotationPaintView::hideContextMenu()
-{
-    TRACEFUNC;
-
-    if (m_isContextMenuOpen) {
-        emit hideContextMenuRequested();
-    }
-}
-
-void AbstractNotationPaintView::showSearch()
-{
-    emit showSearchRequested();
-}
-
-void AbstractNotationPaintView::showElementPopup(ElementType elementType)
-{
-    TRACEFUNC;
-
-    const ElementPopupType popupType = elementPopupType(elementType);
-    if (m_currentElementPopupType == popupType) {
-        // Don't do anything if a popup of this type is already open...
-        return;
-    }
-
-    m_currentElementPopupType = popupType;
-    emit showElementPopupRequested(static_cast<PopupModelType>(popupType));
-}
-
-void AbstractNotationPaintView::hideElementPopup(ElementPopupType popupType)
-{
-    TRACEFUNC;
-
-    if (m_currentElementPopupType == ElementPopupType::Undefined) {
-        // Popup is already hidden...
-        return;
-    }
-
-    // Hide the popup if the type matches the currently open type, or if no type was specified
-    if (popupType == m_currentElementPopupType || popupType == ElementPopupType::Undefined) {
-        m_currentElementPopupType = ElementPopupType::Undefined;
-        emit hideElementPopupRequested();
-    }
-}
-
-void AbstractNotationPaintView::toggleElementPopup(ElementType elementType)
-{
-    if (m_currentElementPopupType != ElementPopupType::Undefined) {
-        hideElementPopup(elementPopupType(elementType));
-        return;
-    }
-
-    showElementPopup(elementType);
-}
-
-bool AbstractNotationPaintView::isElementPopupOpen(ElementPopupType popupType) const
-{
-    return m_currentElementPopupType == popupType;
 }
 
 void AbstractNotationPaintView::paint(QPainter* qp)
@@ -849,12 +753,12 @@ void AbstractNotationPaintView::forceFocusIn()
 
 void AbstractNotationPaintView::onContextMenuIsOpenChanged(bool open)
 {
-    m_isContextMenuOpen = open;
+    m_scene->setContextMenuOpen(open);
 }
 
 void AbstractNotationPaintView::onElementPopupIsOpenChanged(const PopupModelType& popupType)
 {
-    m_currentElementPopupType = static_cast<ElementPopupType>(popupType);
+    m_scene->setElementPopupOpen(static_cast<ElementPopupType>(popupType));
 }
 
 void AbstractNotationPaintView::mousePressEvent(QMouseEvent* event)
@@ -961,7 +865,7 @@ bool AbstractNotationPaintView::event(QEvent* event)
         PointF pos = contextMenuEvent && !contextMenuEvent->pos().isNull()
                      ? PointF::fromQPointF(mapFromGlobal(contextMenuEvent->globalPos()))
                      : fromLogical(m_viewController->selectionElementPos());
-        showContextMenu(m_viewController->selectionType(), pos);
+        m_scene->showContextMenu(m_viewController->selectionType(), pos);
         return true;
     } else if (eventType == QEvent::Type::ShortcutOverride) {
         bool shouldOverrideShortcut = shortcutOverride(keyEvent);
