@@ -40,8 +40,6 @@ var Parts = require("steps/Parts.js")
 var engraving = require("MuseApi.Engraving")
 
 const TOGGLE_CONCERT_PITCH = "command://notation/toggle-concert-pitch"
-const PITCH_UP = "command://notation/pitch-up"
-const PITCH_DOWN = "command://notation/pitch-down"
 const RESPELL_SHARPS = "command://notation/respell-pitches/sharps"
 const RESPELL_FLATS = "command://notation/respell-pitches/flats"
 const ENHARMONIC_CURRENT = "command://notation/enharmonic-spell/current"
@@ -201,11 +199,13 @@ function putPhrase(p)
                    Commands.ENTER_NOTE_B_COMMAND, Commands.ENTER_NOTE_C_COMMAND]
     for (var i = 0; i < letters.length; ++i) {
         NoteInput.putNote(letters[i])
+        //! NOTE Score.pitchUp/pitchDown (the Up/Down shortcuts with the score focused, as in TC6), not
+        //! the pitch commands: their ids were renamed on main (pitch-up -> change-pitch/up)
         if (i === 3) {
-            api.dispatcher.dispatch(PITCH_UP)
+            Score.pitchUp(1)
         }
         if (i === 6) {
-            api.dispatcher.dispatch(PITCH_DOWN)
+            Score.pitchDown(1)
         }
         api.testflow.sleep(50)
     }
