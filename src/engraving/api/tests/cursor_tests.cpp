@@ -436,7 +436,7 @@ TEST(Engraving_ApiCursorTests, addSpanner)
         score->startCmd(TranslatableString::untranslatable("Add spanner"));
         cursor.add(&wrapped);
         score->endCmd();
-        ASSERT_EQ(wrapped.ownership(), apiv1::Ownership::SCORE);
+        ASSERT_TRUE(wrapped.addedToScore());
         EXPECT_EQ(spanner->track(), 0u);
         EXPECT_EQ(spanner->track2(), 0u);
         if (spanner->anchor() == Spanner::Anchor::MEASURE) {
@@ -487,11 +487,11 @@ TEST(Engraving_ApiCursorTests, retryInvalidSpanner)
     score->startCmd(TranslatableString::untranslatable("Add text line"));
     line->setTicks(score->endTick() + Fraction(1, 8));
     cursor.add(&wrapped);
-    ASSERT_EQ(wrapped.ownership(), apiv1::Ownership::PLUGIN);
+    ASSERT_FALSE(wrapped.addedToScore());
     line->setTicks(Fraction(0, 1));
     cursor.add(&wrapped);
     score->endCmd();
-    ASSERT_EQ(wrapped.ownership(), apiv1::Ownership::SCORE);
+    ASSERT_TRUE(wrapped.addedToScore());
     EXPECT_EQ(line->track(), 4u);
     EXPECT_EQ(line->track2(), 4u);
     EXPECT_EQ(line->tick2(), score->firstMeasure()->endTick());

@@ -81,7 +81,7 @@ class Beam;
 //   wrap
 //---------------------------------------------------------
 
-extern EngravingItem* wrap(mu::engraving::EngravingItem* se, Ownership own = Ownership::SCORE);
+extern EngravingItem* wrap(mu::engraving::EngravingItem* se, bool addedToScore = true);
 
 #define API_PROPERTY(name, pid) \
     Q_PROPERTY(QVariant name READ get_##name WRITE set_##name RESET reset_##name) \
@@ -1354,8 +1354,8 @@ class EngravingItem : public apiv1::ScoreElement
 
 public:
     /// \cond MS_INTERNAL
-    EngravingItem(mu::engraving::EngravingItem* e = nullptr, Ownership own = Ownership::PLUGIN)
-        : apiv1::ScoreElement(e, own) {}
+    EngravingItem(mu::engraving::EngravingItem* e = nullptr, bool addedToScore = false)
+        : apiv1::ScoreElement(e, addedToScore) {}
 
     /// \brief muse::Returns the underlying mu::engraving::EngravingItem
     /// \{
@@ -1372,7 +1372,7 @@ public:
     /// \endcond
 
     /// Create a copy of the element
-    Q_INVOKABLE apiv1::EngravingItem* clone() const { return wrap(element()->clone(), Ownership::PLUGIN); }
+    Q_INVOKABLE apiv1::EngravingItem* clone() const { return wrap(element()->clone(), false); }
 
     Q_INVOKABLE QString subtypeName() const { return element()->translatedSubtypeUserName().toQString(); }
     /// Deprecated: same as ScoreElement::name. Left for compatibility purposes.
@@ -1480,8 +1480,8 @@ class Note : public EngravingItem
 
 public:
     /// \cond MS_INTERNAL
-    Note(mu::engraving::Note* c = nullptr, Ownership own = Ownership::PLUGIN)
-        : EngravingItem(c, own) {}
+    Note(mu::engraving::Note* c = nullptr, bool addedToScore = false)
+        : EngravingItem(c, addedToScore) {}
 
     mu::engraving::Note* note() { return toNote(e); }
     const mu::engraving::Note* note() const { return toNote(e); }
@@ -1571,8 +1571,8 @@ class DurationElement : public EngravingItem
 
 public:
     /// \cond MS_INTERNAL
-    DurationElement(mu::engraving::DurationElement* de = nullptr, Ownership own = Ownership::PLUGIN)
-        : EngravingItem(de, own) {}
+    DurationElement(mu::engraving::DurationElement* de = nullptr, bool addedToScore = false)
+        : EngravingItem(de, addedToScore) {}
 
     mu::engraving::DurationElement* durationElement() { return toDurationElement(e); }
     const mu::engraving::DurationElement* durationElement() const { return toDurationElement(e); }
@@ -1583,9 +1583,9 @@ public:
     Fraction* actualDuration() const;
 
     Tuplet* parentTuplet();
-    Tuplet* topTuplet() { return wrap<Tuplet>(durationElement()->topTuplet(), Ownership::SCORE); }
+    Tuplet* topTuplet() { return wrap<Tuplet>(durationElement()->topTuplet()); }
 
-    Measure* parentMeasure() { return wrap<Measure>(durationElement()->measure(), Ownership::SCORE); }
+    Measure* parentMeasure() { return wrap<Measure>(durationElement()->measure()); }
     /// \endcond
 };
 
@@ -1633,8 +1633,8 @@ class Tuplet : public DurationElement
 
 public:
     /// \cond MS_INTERNAL
-    Tuplet(mu::engraving::Tuplet* t = nullptr, Ownership own = Ownership::PLUGIN)
-        : DurationElement(t, own) {}
+    Tuplet(mu::engraving::Tuplet* t = nullptr, bool addedToScore = false)
+        : DurationElement(t, addedToScore) {}
 
     mu::engraving::Tuplet* tuplet() { return toTuplet(e); }
     const mu::engraving::Tuplet* tuplet() const { return toTuplet(e); }
@@ -1681,8 +1681,8 @@ class ChordRest : public DurationElement
 
 public:
     /// \cond MS_INTERNAL
-    ChordRest(mu::engraving::ChordRest* c = nullptr, Ownership own = Ownership::PLUGIN)
-        : DurationElement(c, own) {}
+    ChordRest(mu::engraving::ChordRest* c = nullptr, bool addedToScore = false)
+        : DurationElement(c, addedToScore) {}
 
     mu::engraving::ChordRest* chordRest() { return toChordRest(e); }
     const mu::engraving::ChordRest* chordRest() const { return toChordRest(e); }
@@ -1768,8 +1768,8 @@ class Chord : public ChordRest
 
 public:
     /// \cond MS_INTERNAL
-    Chord(mu::engraving::Chord* c = nullptr, Ownership own = Ownership::PLUGIN)
-        : ChordRest(c, own) {}
+    Chord(mu::engraving::Chord* c = nullptr, bool addedToScore = false)
+        : ChordRest(c, addedToScore) {}
 
     mu::engraving::Chord* chord() { return toChord(e); }
     const mu::engraving::Chord* chord() const { return toChord(e); }
@@ -1835,8 +1835,8 @@ class Beam : public EngravingItem
 
 public:
     /// \cond MS_INTERNAL
-    Beam(mu::engraving::Beam* b = nullptr, Ownership own = Ownership::PLUGIN)
-        : EngravingItem(b, own) {}
+    Beam(mu::engraving::Beam* b = nullptr, bool addedToScore = false)
+        : EngravingItem(b, addedToScore) {}
 
     mu::engraving::Beam* beam() { return toBeam(e); }
     const mu::engraving::Beam* beam() const { return toBeam(e); }
@@ -1902,8 +1902,8 @@ class Segment : public EngravingItem
 
 public:
     /// \cond MS_INTERNAL
-    Segment(mu::engraving::Segment* s = nullptr, Ownership own = Ownership::SCORE)
-        : EngravingItem(s, own) {}
+    Segment(mu::engraving::Segment* s = nullptr, bool addedToScore = true)
+        : EngravingItem(s, addedToScore) {}
 
     mu::engraving::Segment* segment() { return toSegment(e); }
     const mu::engraving::Segment* segment() const { return toSegment(e); }
@@ -1990,8 +1990,8 @@ class MeasureBase : public EngravingItem
 
 public:
     /// \cond MS_INTERNAL
-    MeasureBase(mu::engraving::MeasureBase* mb = nullptr, Ownership own = Ownership::SCORE)
-        : EngravingItem(mb, own) {}
+    MeasureBase(mu::engraving::MeasureBase* mb = nullptr, bool addedToScore = true)
+        : EngravingItem(mb, addedToScore) {}
 
     mu::engraving::MeasureBase* measureBase() { return toMeasureBase(e); }
     const mu::engraving::MeasureBase* measureBase() const { return toMeasureBase(e); }
@@ -1999,15 +1999,15 @@ public:
     Fraction* tick() const;
     Fraction* ticks() const;
 
-    Measure* prevMeasure() { return wrap<Measure>(measureBase()->prevMeasure(), Ownership::SCORE); }
-    Measure* nextMeasure() { return wrap<Measure>(measureBase()->nextMeasure(), Ownership::SCORE); }
-    Measure* prevMeasureMM() { return wrap<Measure>(measureBase()->prevMeasureMM(), Ownership::SCORE); }
-    Measure* nextMeasureMM() { return wrap<Measure>(measureBase()->nextMeasureMM(), Ownership::SCORE); }
+    Measure* prevMeasure() { return wrap<Measure>(measureBase()->prevMeasure()); }
+    Measure* nextMeasure() { return wrap<Measure>(measureBase()->nextMeasure()); }
+    Measure* prevMeasureMM() { return wrap<Measure>(measureBase()->prevMeasureMM()); }
+    Measure* nextMeasureMM() { return wrap<Measure>(measureBase()->nextMeasureMM()); }
 
-    MeasureBase* prev() { return wrap<MeasureBase>(measureBase()->prev(), Ownership::SCORE); }
-    MeasureBase* next() { return wrap<MeasureBase>(measureBase()->next(), Ownership::SCORE); }
-    MeasureBase* prevMM() { return wrap<MeasureBase>(measureBase()->prevMM(), Ownership::SCORE); }
-    MeasureBase* nextMM() { return wrap<MeasureBase>(measureBase()->nextMM(), Ownership::SCORE); }
+    MeasureBase* prev() { return wrap<MeasureBase>(measureBase()->prev()); }
+    MeasureBase* next() { return wrap<MeasureBase>(measureBase()->next()); }
+    MeasureBase* prevMM() { return wrap<MeasureBase>(measureBase()->prevMM()); }
+    MeasureBase* nextMM() { return wrap<MeasureBase>(measureBase()->nextMM()); }
 
     QQmlListProperty<EngravingItem> elements() { return wrapContainerProperty<EngravingItem>(this, measureBase()->el()); }
 
@@ -2127,8 +2127,8 @@ class Measure : public MeasureBase
 
 public:
     /// \cond MS_INTERNAL
-    Measure(mu::engraving::Measure* m = nullptr, Ownership own = Ownership::SCORE)
-        : MeasureBase(m, own) {}
+    Measure(mu::engraving::Measure* m = nullptr, bool addedToScore = true)
+        : MeasureBase(m, addedToScore) {}
 
     mu::engraving::Measure* measure() { return toMeasure(e); }
     const mu::engraving::Measure* measure() const { return toMeasure(e); }
@@ -2137,11 +2137,11 @@ public:
 
     bool showsMeasureNumberInAutoMode() { return measure()->showMeasureNumberInAutoMode(); }
 
-    Segment* firstSegment() { return wrap<Segment>(measure()->firstEnabled(), Ownership::SCORE); }
-    Segment* lastSegment() { return wrap<Segment>(measure()->last(), Ownership::SCORE); }
+    Segment* firstSegment() { return wrap<Segment>(measure()->firstEnabled()); }
+    Segment* lastSegment() { return wrap<Segment>(measure()->last()); }
 
     bool isMMRest() const { return measure()->isMMRest(); }
-    Measure* mmRest() const { return wrap<Measure>(measure()->mmRest(), Ownership::SCORE); }
+    Measure* mmRest() const { return wrap<Measure>(measure()->mmRest()); }
 
     QQmlListProperty<Segment> segments() { return wrapContainerProperty<Segment>(this, measure()->segments()); }
     /// \endcond
@@ -2209,23 +2209,23 @@ class System : public EngravingItem
 
 public:
     /// \cond MS_INTERNAL
-    System(mu::engraving::System* sys = nullptr, Ownership own = Ownership::SCORE)
-        : EngravingItem(sys, own) {}
+    System(mu::engraving::System* sys = nullptr, bool addedToScore = true)
+        : EngravingItem(sys, addedToScore) {}
 
     mu::engraving::System* system() { return toSystem(e); }
     const mu::engraving::System* system() const { return toSystem(e); }
 
     QQmlListProperty<MeasureBase> measures() { return wrapContainerProperty<MeasureBase>(this, system()->measures()); }
 
-    Measure* firstMeasure() { return wrap<Measure>(system()->firstMeasure(), Ownership::SCORE); }
-    Measure* lastMeasure() { return wrap<Measure>(system()->lastMeasure(), Ownership::SCORE); }
-    MeasureBase* first() { return wrap<MeasureBase>(system()->first(), Ownership::SCORE); }
-    MeasureBase* last() { return wrap<MeasureBase>(system()->last(), Ownership::SCORE); }
+    Measure* firstMeasure() { return wrap<Measure>(system()->firstMeasure()); }
+    Measure* lastMeasure() { return wrap<Measure>(system()->lastMeasure()); }
+    MeasureBase* first() { return wrap<MeasureBase>(system()->first()); }
+    MeasureBase* last() { return wrap<MeasureBase>(system()->last()); }
     bool isLocked() { return system()->isLocked(); }
     void setIsLocked(bool locked);
     bool pageBreak() { return system()->pageBreak(); }
-    EngravingItem* systemDividerLeft() { return wrap<EngravingItem>(system()->systemDividerLeft(), Ownership::SCORE); }
-    EngravingItem* systemDividerRight() { return wrap<EngravingItem>(system()->systemDividerRight(), Ownership::SCORE); }
+    EngravingItem* systemDividerLeft() { return wrap<EngravingItem>(system()->systemDividerLeft()); }
+    EngravingItem* systemDividerRight() { return wrap<EngravingItem>(system()->systemDividerRight()); }
     /// \endcond
 
     /// Bounding box for a given staff.
@@ -2276,8 +2276,8 @@ class Page : public EngravingItem
 
 public:
     /// \cond MS_INTERNAL
-    Page(mu::engraving::Page* p = nullptr, Ownership own = Ownership::SCORE)
-        : EngravingItem(p, own) {}
+    Page(mu::engraving::Page* p = nullptr, bool addedToScore = true)
+        : EngravingItem(p, addedToScore) {}
 
     mu::engraving::Page* page() { return toPage(e); }
     const mu::engraving::Page* page() const { return toPage(e); }
@@ -2312,8 +2312,8 @@ class Ornament : public EngravingItem
 
 public:
     /// \cond MS_INTERNAL
-    Ornament(mu::engraving::Ornament* o = nullptr, Ownership own = Ownership::SCORE)
-        : EngravingItem(o, own) {}
+    Ornament(mu::engraving::Ornament* o = nullptr, bool addedToScore = true)
+        : EngravingItem(o, addedToScore) {}
 
     mu::engraving::Ornament* ornament() { return toOrnament(e); }
     const mu::engraving::Ornament* ornament() const { return toOrnament(e); }
@@ -2410,8 +2410,8 @@ class Staff : public ScoreElement
 
 public:
     /// \cond MS_INTERNAL
-    Staff(mu::engraving::Staff* staff, Ownership own = Ownership::PLUGIN)
-        : apiv1::ScoreElement(staff, own) {}
+    Staff(mu::engraving::Staff* staff, bool addedToScore = false)
+        : apiv1::ScoreElement(staff, addedToScore) {}
 
     mu::engraving::Staff* staff() { return toStaff(e); }
     const mu::engraving::Staff* staff() const { return toStaff(e); }
@@ -2566,8 +2566,8 @@ class SpannerSegment : public EngravingItem
     /// \cond MS_INTERNAL
 
 public:
-    SpannerSegment(mu::engraving::SpannerSegment* spannerSegment, Ownership own = Ownership::PLUGIN)
-        : EngravingItem(spannerSegment, own) {}
+    SpannerSegment(mu::engraving::SpannerSegment* spannerSegment, bool addedToScore = false)
+        : EngravingItem(spannerSegment, addedToScore) {}
 
     mu::engraving::SpannerSegment* spannerSegment() { return toSpannerSegment(e); }
     const mu::engraving::SpannerSegment* spannerSegment() const { return toSpannerSegment(e); }
@@ -2607,8 +2607,8 @@ class Spanner : public EngravingItem
     /// \cond MS_INTERNAL
 
 public:
-    Spanner(mu::engraving::Spanner* spanner, Ownership own = Ownership::PLUGIN)
-        : EngravingItem(spanner, own) {}
+    Spanner(mu::engraving::Spanner* spanner, bool addedToScore = false)
+        : EngravingItem(spanner, addedToScore) {}
 
     mu::engraving::Spanner* spanner() { return toSpanner(e); }
     const mu::engraving::Spanner* spanner() const { return toSpanner(e); }
@@ -2646,8 +2646,8 @@ class Tie : public Spanner
     /// \cond MS_INTERNAL
 
 public:
-    Tie(mu::engraving::Tie* tie, Ownership own = Ownership::PLUGIN)
-        : Spanner(tie, own) {}
+    Tie(mu::engraving::Tie* tie, bool addedToScore = false)
+        : Spanner(tie, addedToScore) {}
 
     mu::engraving::Tie* tie() { return toTie(e); }
     const mu::engraving::Tie* tie() const { return toTie(e); }
@@ -2681,8 +2681,8 @@ class Lyrics : public EngravingItem
 
 public:
 
-    Lyrics(mu::engraving::Lyrics* l = nullptr, Ownership own = Ownership::PLUGIN)
-        : EngravingItem(l, own) {}
+    Lyrics(mu::engraving::Lyrics* l = nullptr, bool addedToScore = false)
+        : EngravingItem(l, addedToScore) {}
 
     mu::engraving::Lyrics* lyrics() { return toLyrics(e); }
     const mu::engraving::Lyrics* lyrics() const { return toLyrics(e); }
@@ -2718,8 +2718,8 @@ class Harmony : public EngravingItem
 
 public:
     /// \cond MS_INTERNAL
-    Harmony(mu::engraving::Harmony* h = nullptr, Ownership own = Ownership::PLUGIN)
-        : EngravingItem(h, own) {}
+    Harmony(mu::engraving::Harmony* h = nullptr, bool addedToScore = false)
+        : EngravingItem(h, addedToScore) {}
 
     mu::engraving::Harmony* harmony() { return toHarmony(e); }
     const mu::engraving::Harmony* harmony() const { return toHarmony(e); }
@@ -2760,15 +2760,15 @@ class FretDiagram : public EngravingItem
 
 public:
     /// \cond MS_INTERNAL
-    FretDiagram(mu::engraving::FretDiagram* fd = nullptr, Ownership own = Ownership::PLUGIN)
-        : EngravingItem(fd, own) {}
+    FretDiagram(mu::engraving::FretDiagram* fd = nullptr, bool addedToScore = false)
+        : EngravingItem(fd, addedToScore) {}
 
     mu::engraving::FretDiagram* fretDiagram() { return toFretDiagram(e); }
     const mu::engraving::FretDiagram* fretDiagram() const { return toFretDiagram(e); }
 
     apiv1::Harmony* harmony() const
     {
-        return wrap<apiv1::Harmony>(fretDiagram()->harmony(), Ownership::SCORE);
+        return wrap<apiv1::Harmony>(fretDiagram()->harmony());
     }
 
     QString harmonyPlainText() const { return fretDiagram()->harmonyPlainText().toQString(); }

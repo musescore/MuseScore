@@ -59,7 +59,7 @@ Cursor::Cursor(mu::engraving::Score* s)
 
 Score* Cursor::score() const
 {
-    return wrap<Score>(m_score, Ownership::SCORE);
+    return wrap<Score>(m_score);
 }
 
 //---------------------------------------------------------
@@ -367,8 +367,7 @@ void Cursor::add(EngravingItem* wrapped)
         return;
     }
 
-    // Ensure that the object has the expected ownership
-    if (wrapped->ownership() == Ownership::SCORE) {
+    if (wrapped->addedToScore()) {
         LOGW("Cursor::add: Cannot add this element. The element is already part of the score.");
         return;            // Don't allow operation.
     }
@@ -381,12 +380,12 @@ void Cursor::add(EngravingItem* wrapped)
             LOGW("Cursor::add: Cannot anchor %s at this position", s->typeName());
             return;
         }
-        wrapped->setOwnership(Ownership::SCORE);
+        wrapped->setAddedToScore(true);
         m_score->undoAddElement(s);
         return;
     }
 
-    wrapped->setOwnership(Ownership::SCORE);
+    wrapped->setAddedToScore(true);
     s->setScore(m_score);
     s->setTrack(m_track);
     s->setOwnershipParent(_segment);
@@ -755,7 +754,7 @@ mu::engraving::EngravingItem* Cursor::currentElement() const
 Segment* Cursor::qmlSegment() const
 {
     mu::engraving::Segment* seg = segment();
-    return seg ? wrap<Segment>(seg, Ownership::SCORE) : nullptr;
+    return seg ? wrap<Segment>(seg) : nullptr;
 }
 
 //---------------------------------------------------------
@@ -768,7 +767,7 @@ EngravingItem* Cursor::element() const
     if (!e) {
         return nullptr;
     }
-    return wrap(e, Ownership::SCORE);
+    return wrap(e);
 }
 
 //---------------------------------------------------------
@@ -778,7 +777,7 @@ EngravingItem* Cursor::element() const
 Measure* Cursor::measure() const
 {
     mu::engraving::Segment* seg = segment();
-    return seg ? wrap<Measure>(seg->measure(), Ownership::SCORE) : nullptr;
+    return seg ? wrap<Measure>(seg->measure()) : nullptr;
 }
 
 //---------------------------------------------------------
@@ -837,7 +836,7 @@ int Cursor::staffIdx() const
 
 Staff* Cursor::staff() const
 {
-    return wrap<Staff>(inputState().staff(), Ownership::SCORE);
+    return wrap<Staff>(inputState().staff());
 }
 
 //---------------------------------------------------------
