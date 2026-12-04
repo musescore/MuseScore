@@ -92,6 +92,8 @@ target_sources(notation PRIVATE
     view/inotationview.h
     view/inotationviewconfiguration.h
     view/inotationviewplayback.h
+    view/notationscenebase.cpp
+    view/notationscenebase.h
     view/notationviewcontroller.cpp
     view/notationviewcontroller.h
     view/outgoingdrag.h

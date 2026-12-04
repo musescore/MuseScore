@@ -22,6 +22,8 @@
 
 #include "abstractnotationpaintview.h"
 
+#include "notationscene.h"
+
 #include "notation/view/controls/continuouspanel.h"
 #include "notation/view/controls/loopmarker.h"
 #include "notation/view/controls/notationruler.h"
@@ -76,16 +78,18 @@ AbstractNotationPaintView::AbstractNotationPaintView(QQuickItem* parent)
     m_playbackCursor([this]() { return std::make_shared<PlaybackCursor>(iocContext()); }),
     m_continuousPanel([]() { return std::make_shared<ContinuousPanel>(); })
 {
+    m_scene = std::make_unique<NotationScene>(this, iocContext());
+
     setFlag(ItemHasContents, true);
     setFlag(ItemAcceptsDrops, true);
     setAcceptedMouseButtons(Qt::AllButtons);
 
     // Must be connected before the handlers of the size change, they use the size of the transform
     connect(this, &QQuickPaintedItem::widthChanged, this, [this]() {
-        m_transform.setViewSize(SizeF(width(), height()));
+        m_scene->setViewSize(SizeF(width(), height()));
     });
     connect(this, &QQuickPaintedItem::heightChanged, this, [this]() {
-        m_transform.setViewSize(SizeF(width(), height()));
+        m_scene->setViewSize(SizeF(width(), height()));
     });
 
     connect(this, &QQuickPaintedItem::widthChanged, this, &AbstractNotationPaintView::onViewSizeChanged);
@@ -100,8 +104,8 @@ AbstractNotationPaintView::AbstractNotationPaintView(QQuickItem* parent)
     });
 
     m_textCursorBlinkTimer.onTimeout(this, [this]() {
-        if (m_notation) {
-            m_notation->interaction()->blinkTextCursor();
+        if (notation()) {
+            notation()->interaction()->blinkTextCursor();
         }
     });
 
@@ -119,9 +123,9 @@ AbstractNotationPaintView::~AbstractNotationPaintView()
 {
     m_viewController->deinit();
 
-    if (m_notation && isMainView()) {
-        m_notation->accessibility()->setMapToScreenFunc(nullptr);
-        m_notation->interaction()->setGetViewRectFunc(nullptr);
+    if (notation() && isMainView()) {
+        notation()->accessibility()->setMapToScreenFunc(nullptr);
+        notation()->interaction()->setGetViewRectFunc(nullptr);
     }
 
     if (m_notationAutomationController) {
@@ -136,8 +140,8 @@ void AbstractNotationPaintView::load()
     TRACEFUNC;
 
     m_loadCalled = true;
-    m_viewController = std::make_unique<NotationViewController>(this, iocContext());
-    m_inputController = std::make_unique<NotationViewInputController>(this, m_viewController.get(), iocContext());
+    m_viewController = std::make_unique<NotationViewController>(m_scene.get(), iocContext());
+    m_inputController = std::make_unique<NotationViewInputController>(m_scene.get(), m_viewController.get(), iocContext());
 
     // Clip automation lines to the view bounds
     m_automationLinesContainer = new QQuickItem(this);
@@ -175,7 +179,7 @@ void AbstractNotationPaintView::load()
     m_elapsedTimer.start();
 
     // Before the notation is loaded: the saved matrix is restored with the constraints of the scrollable area
-    m_transform.setScrollAreaLimited(configuration()->isLimitCanvasScrollArea());
+    m_scene->setScrollAreaLimited(configuration()->isLimitCanvasScrollArea());
 
     onNotationSetup();
 
@@ -183,7 +187,7 @@ void AbstractNotationPaintView::load()
     initNavigatorOrientation();
 
     configuration()->isLimitCanvasScrollAreaChanged().onNotify(this, [this]() {
-        m_transform.setScrollAreaLimited(configuration()->isLimitCanvasScrollArea());
+        m_scene->setScrollAreaLimited(configuration()->isLimitCanvasScrollArea());
         ensureViewportInsideScrollableArea();
 
         emit horizontalScrollChanged();
@@ -232,17 +236,7 @@ void AbstractNotationPaintView::initNavigatorOrientation()
 
 void AbstractNotationPaintView::moveCanvasToCenter()
 {
-    TRACEFUNC;
-
-    if (!isInited()) {
-        return;
-    }
-
-    Transform oldMatrix = m_transform.matrix();
-
-    if (m_notation && m_transform.moveCanvasToCenter()) {
-        onMatrixChanged(oldMatrix, m_transform.matrix(), false);
-    }
+    m_scene->moveCanvasToCenter();
 }
 
 void AbstractNotationPaintView::scrollHorizontal(qreal position)
@@ -254,7 +248,7 @@ void AbstractNotationPaintView::scrollHorizontal(qreal position)
         return;
     }
 
-    qreal dx = m_transform.horizontalScrollableSize() * scrollStep;
+    qreal dx = m_scene->transform().horizontalScrollableSize() * scrollStep;
     moveCanvasHorizontal(-dx);
 }
 
@@ -267,7 +261,7 @@ void AbstractNotationPaintView::scrollVertical(qreal position)
         return;
     }
 
-    qreal dy = m_transform.verticalScrollableSize() * scrollStep;
+    qreal dy = m_scene->transform().verticalScrollableSize() * scrollStep;
     moveCanvasVertical(-dy);
 }
 
@@ -301,36 +295,36 @@ void AbstractNotationPaintView::onCurrentNotationChanged()
 {
     TRACEFUNC;
 
-    if (m_notation) {
-        onUnloadNotation(m_notation);
+    if (notation()) {
+        onUnloadNotation(notation());
     }
 
     setNotation(projectSession()->currentNotation());
 
-    if (!m_notation) {
+    if (!notation()) {
         return;
     }
 
-    onLoadNotation(m_notation);
+    onLoadNotation(notation());
 }
 
 void AbstractNotationPaintView::onLoadNotation(INotationPtr)
 {
-    if (viewport().isValid() && !m_notation->viewState()->isMatrixInited()) {
+    if (viewport().isValid() && !notation()->viewState()->isMatrixInited()) {
         initZoomAndPosition();
     }
 
     if (publishMode()) {
-        m_notation->painting()->setViewMode(ViewMode::PAGE);
+        notation()->painting()->setViewMode(ViewMode::PAGE);
     } else {
-        m_notation->painting()->setViewMode(m_notation->viewState()->viewMode());
+        notation()->painting()->setViewMode(notation()->viewState()->viewMode());
     }
 
     // The view mode changes the layout, and the subscriptions below that keep the content up to date are not installed yet
-    updateTransformContent();
+    m_scene->updateContent();
 
-    m_notation->notationChanged().onReceive(this, [this](const RectF& updateRect) {
-        updateTransformContent();
+    notation()->notationChanged().onReceive(this, [this](const RectF& updateRect) {
+        m_scene->updateContent();
         m_pageCache.clear();
         updateLoopMarkers();
         updateShadowNoteVisibility();
@@ -338,8 +332,8 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
     });
 
     // Layout may delete the cached page before notationChanged is sent
-    m_notation->elements()->msScore()->changesChannel().onReceive(this, [this](const engraving::ScoreChanges&) {
-        updateTransformContent();
+    notation()->elements()->msScore()->changesChannel().onReceive(this, [this](const engraving::ScoreChanges&) {
+        m_scene->updateContent();
         m_pageCache.clear();
     });
 
@@ -435,7 +429,7 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
         scheduleRedraw();
     });
 
-    m_notation->viewModeChanged().onNotify(this, [this]() {
+    notation()->viewModeChanged().onNotify(this, [this]() {
         ensureViewportInsideScrollableArea();
     });
 
@@ -485,7 +479,7 @@ void AbstractNotationPaintView::updateTextCursorBlinking()
 {
     // Only the main view drives the blinking, otherwise every view of the notation (e.g. the navigator) would toggle the cursor
     const int halfPeriodMs = notationViewConfiguration()->cursorFlashTimeMs() / 2;
-    const bool blinking = isMainView() && m_notation && m_notation->interaction()->isTextCursorBlinking() && halfPeriodMs > 0;
+    const bool blinking = isMainView() && notation() && notation()->interaction()->isTextCursorBlinking() && halfPeriodMs > 0;
     if (!blinking) {
         m_textCursorBlinkTimer.stop();
         return;
@@ -503,9 +497,9 @@ void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
 
     m_pageCache.clear();
 
-    m_notation->notationChanged().disconnect(this);
-    m_notation->elements()->msScore()->changesChannel().disconnect(this);
-    INotationInteractionPtr interaction = m_notation->interaction();
+    notation()->notationChanged().disconnect(this);
+    notation()->elements()->msScore()->changesChannel().disconnect(this);
+    INotationInteractionPtr interaction = notation()->interaction();
     interaction->noteInput()->stateChanged().disconnect(this);
     interaction->noteInput()->noteInputStarted().disconnect(this);
     interaction->selectionChanged().disconnect(this);
@@ -516,13 +510,13 @@ void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
     interaction->dropChanged().disconnect(this);
     interaction->shadowNoteChanged().disconnect(this);
     notationPlayback()->loopBoundariesChanged().disconnect(this);
-    m_notation->viewModeChanged().disconnect(this);
+    notation()->viewModeChanged().disconnect(this);
     notationAutomation()->automationModeEnabledChanged().disconnect(this);
 
     if (isMainView()) {
         disconnect(this, &QQuickPaintedItem::focusChanged, this, nullptr);
-        m_notation->accessibility()->setMapToScreenFunc(nullptr);
-        m_notation->interaction()->setGetViewRectFunc(nullptr);
+        notation()->accessibility()->setMapToScreenFunc(nullptr);
+        notation()->interaction()->setGetViewRectFunc(nullptr);
     }
 }
 
@@ -532,20 +526,7 @@ void AbstractNotationPaintView::initZoomAndPosition()
 
 void AbstractNotationPaintView::setMatrix(const Transform& matrix)
 {
-    if (m_transform.matrix() == matrix) {
-        return;
-    }
-
-    Transform oldMatrix = m_transform.matrix();
-    m_transform.setMatrix(matrix);
-
-    // If `ensureViewportInsideScrollableArea` returns true, it has already
-    // notified about matrix changed, so no need to do it again.
-    if (ensureViewportInsideScrollableArea()) {
-        return;
-    }
-
-    onMatrixChanged(oldMatrix, m_transform.matrix(), false);
+    m_scene->setMatrix(matrix);
 }
 
 void AbstractNotationPaintView::onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType)
@@ -643,6 +624,11 @@ void AbstractNotationPaintView::updateShadowNoteVisibility()
     }
 }
 
+NotationScene* AbstractNotationPaintView::scene() const
+{
+    return m_scene.get();
+}
+
 NotationViewController* AbstractNotationPaintView::viewController() const
 {
     return m_viewController.get();
@@ -655,7 +641,7 @@ NotationViewInputController* AbstractNotationPaintView::inputController() const
 
 INotationPtr AbstractNotationPaintView::notation() const
 {
-    return m_notation;
+    return m_scene->notation();
 }
 
 INotationInteractionPtr AbstractNotationPaintView::notationInteraction() const
@@ -705,7 +691,7 @@ INotationSelectionPtr AbstractNotationPaintView::notationSelection() const
 
 INotationAutomationPtr AbstractNotationPaintView::notationAutomation() const
 {
-    return m_notation ? m_notation->masterNotation()->automation() : nullptr;
+    return notation() ? notation()->masterNotation()->automation() : nullptr;
 }
 
 void AbstractNotationPaintView::onNoteInputStateChanged()
@@ -897,7 +883,7 @@ void AbstractNotationPaintView::paint(QPainter* qp)
     Transform guiScalingCompensation;
     guiScalingCompensation.scale(guiScaling, guiScaling);
 
-    painter->setWorldTransform(m_transform.matrix() * guiScalingCompensation);
+    painter->setWorldTransform(m_scene->transform().matrix() * guiScalingCompensation);
 
     const bool isPrinting = publishMode() || m_inputController->readonly();
     const bool isAutomation = automationMode();
@@ -920,7 +906,7 @@ void AbstractNotationPaintView::paint(QPainter* qp)
     m_continuousPanel.setVisible(isContinuousView);
 
     SceneControlContext ctx;
-    ctx.transform = &m_transform;
+    ctx.transform = &m_scene->transform();
     ctx.paintOptions.invertColors = notationViewConfiguration()->shouldInvertScore();
     if (isContinuousView) {
         ctx.foregroundWallpaper = m_foregroundWallpaperLoader.pixmap(notationViewConfiguration()->foregroundWallpaperPath());
@@ -988,23 +974,24 @@ void AbstractNotationPaintView::paintBackground(const RectF& rect, muse::draw::P
     if (notationViewConfiguration()->backgroundUseColor() || wallpaper.isNull()) {
         painter->fillRect(rect, notationViewConfiguration()->backgroundColor().toQColor());
     } else {
-        painter->drawTiledPixmap(rect, wallpaper, rect.topLeft() - PointF(m_transform.matrix().m31(), m_transform.matrix().m32()));
+        painter->drawTiledPixmap(rect, wallpaper,
+                                 rect.topLeft() - PointF(m_scene->transform().matrix().m31(), m_scene->transform().matrix().m32()));
     }
 }
 
 QVariant AbstractNotationPaintView::matrix() const
 {
-    return Transform::toQTransform(m_transform.matrix());
+    return Transform::toQTransform(m_scene->transform().matrix());
 }
 
 PointF AbstractNotationPaintView::viewportTopLeft() const
 {
-    return m_transform.viewportTopLeft();
+    return m_scene->viewportTopLeft();
 }
 
 RectF AbstractNotationPaintView::viewport() const
 {
-    return m_transform.viewport();
+    return m_scene->viewport();
 }
 
 QRectF AbstractNotationPaintView::viewport_property() const
@@ -1014,37 +1001,27 @@ QRectF AbstractNotationPaintView::viewport_property() const
 
 RectF AbstractNotationPaintView::notationContentRect() const
 {
-    TRACEFUNC;
-    if (!notationElements()) {
-        return RectF();
-    }
-
-    RectF result;
-    for (const Page* page: notationElements()->pages()) {
-        result.unite(page->ldata()->bbox().translated(page->pos()));
-    }
-
-    return result;
+    return m_scene->notationContentRect();
 }
 
 qreal AbstractNotationPaintView::horizontalScrollbarSize() const
 {
-    return m_transform.horizontalScrollbarSize();
+    return m_scene->transform().horizontalScrollbarSize();
 }
 
 qreal AbstractNotationPaintView::verticalScrollbarSize() const
 {
-    return m_transform.verticalScrollbarSize();
+    return m_scene->transform().verticalScrollbarSize();
 }
 
 qreal AbstractNotationPaintView::startHorizontalScrollPosition() const
 {
-    return m_transform.startHorizontalScrollPosition();
+    return m_scene->transform().startHorizontalScrollPosition();
 }
 
 qreal AbstractNotationPaintView::startVerticalScrollPosition() const
 {
-    return m_transform.startVerticalScrollPosition();
+    return m_scene->transform().startVerticalScrollPosition();
 }
 
 bool AbstractNotationPaintView::adjustCanvasPosition(const RectF& logicRect, bool adjustVertically)
@@ -1126,60 +1103,23 @@ bool AbstractNotationPaintView::adjustCanvasPositionSmoothPan(const RectF& curso
 
 bool AbstractNotationPaintView::ensureViewportInsideScrollableArea()
 {
-    TRACEFUNC;
-
-    if (!m_notation) {
-        return false;
-    }
-
-    Transform oldMatrix = m_transform.matrix();
-    if (!m_transform.ensureViewportInsideScrollableArea()) {
-        return false;
-    }
-
-    onMatrixChanged(oldMatrix, m_transform.matrix(), false);
-    return true;
+    return m_scene->ensureViewportInsideScrollableArea();
 }
 
 bool AbstractNotationPaintView::moveCanvasToPosition(const PointF& logicPos)
 {
-    TRACEFUNC;
-
-    Transform oldMatrix = m_transform.matrix();
-    if (m_notation && m_transform.moveCanvasToPosition(logicPos)) {
-        onMatrixChanged(oldMatrix, m_transform.matrix(), false);
-        return true;
-    }
-
-    return false;
+    return m_scene->moveCanvasToPosition(logicPos);
 }
 
 bool AbstractNotationPaintView::moveCanvas(double dx, double dy)
 {
-    TRACEFUNC;
-
-    Transform oldMatrix = m_transform.matrix();
-    bool moved = doMoveCanvas(dx, dy);
-
-    if (moved) {
-        onMatrixChanged(oldMatrix, m_transform.matrix(), false);
-
-        m_autoScrollEnabled = false;
-        m_enableAutoScrollTimer.start(2000);
-
-        hideElementPopup();
-    }
-
-    return moved;
+    return m_scene->moveCanvas(dx, dy);
 }
 
-bool AbstractNotationPaintView::doMoveCanvas(qreal dx, qreal dy)
+void AbstractNotationPaintView::onCanvasMoved()
 {
-    if (!m_notation) {
-        return false;
-    }
-
-    return m_transform.moveCanvas(dx, dy);
+    m_autoScrollEnabled = false;
+    m_enableAutoScrollTimer.start(2000);
 }
 
 void AbstractNotationPaintView::scheduleRedraw(const muse::RectF& rect)
@@ -1210,47 +1150,22 @@ RectF AbstractNotationPaintView::correctDrawRect(const RectF& rect) const
 
 void AbstractNotationPaintView::moveCanvasVertical(double dy)
 {
-    moveCanvas(0, dy);
+    m_scene->moveCanvasVertical(dy);
 }
 
 void AbstractNotationPaintView::moveCanvasHorizontal(double dx)
 {
-    moveCanvas(dx, 0);
+    m_scene->moveCanvasHorizontal(dx);
 }
 
 double AbstractNotationPaintView::currentScaling() const
 {
-    return m_transform.scaling();
+    return m_scene->currentScaling();
 }
 
 void AbstractNotationPaintView::setScaling(double scaling, const PointF& pos, bool overrideZoomType)
 {
-    TRACEFUNC;
-
-    if (!m_notation) {
-        return;
-    }
-
-    hideElementPopup();
-
-    Transform oldMatrix = m_transform.matrix();
-    if (m_transform.setScaling(scaling, pos)) {
-        onMatrixChanged(oldMatrix, m_transform.matrix(), overrideZoomType);
-    }
-}
-
-void AbstractNotationPaintView::scale(qreal factor, const PointF& pos, bool overrideZoomType)
-{
-    TRACEFUNC;
-
-    if (!m_notation) {
-        return;
-    }
-
-    Transform oldMatrix = m_transform.matrix();
-    if (m_transform.scale(factor, pos)) {
-        onMatrixChanged(oldMatrix, m_transform.matrix(), overrideZoomType);
-    }
+    m_scene->setScaling(scaling, pos, overrideZoomType);
 }
 
 void AbstractNotationPaintView::pinchToZoom(qreal scaleFactor, const QPointF& pos)
@@ -1490,20 +1405,19 @@ void AbstractNotationPaintView::dropEvent(QDropEvent* event)
 
 void AbstractNotationPaintView::setNotation(INotationPtr notation)
 {
-    m_notation = notation;
-    updateTransformContent();
+    m_scene->setNotation(notation);
 
     if (publishMode() && isNoteEnterMode()) {
         notationNoteInput()->endNoteInput(true);
     }
 
-    m_noteInputCursor.setNotation(m_notation);
-    m_ruler.setNotation(m_notation);
-    m_pendingTupletMarker.setNotation(m_notation);
-    m_loopInMarker.setNotation(m_notation);
-    m_loopOutMarker.setNotation(m_notation);
-    m_playbackCursor.setNotation(m_notation);
-    m_continuousPanel.setNotation(m_notation);
+    m_noteInputCursor.setNotation(notation);
+    m_ruler.setNotation(notation);
+    m_pendingTupletMarker.setNotation(notation);
+    m_loopInMarker.setNotation(notation);
+    m_loopOutMarker.setNotation(notation);
+    m_playbackCursor.setNotation(notation);
+    m_continuousPanel.setNotation(notation);
 }
 
 bool AbstractNotationPaintView::readonly() const
@@ -1530,13 +1444,11 @@ void AbstractNotationPaintView::setReadonly(bool readonly)
 
 void AbstractNotationPaintView::clear()
 {
-    Transform oldMatrix = m_transform.matrix();
-    m_transform.reset();
     m_previousHorizontalScrollPosition = 0;
     m_previousVerticalScrollPosition = 0;
     m_shadowNoteRect = RectF();
     m_previewMeasureRect = RectF();
-    onMatrixChanged(oldMatrix, m_transform.matrix(), false);
+    m_scene->resetMatrix();
 }
 
 double AbstractNotationPaintView::viewWidth() const
@@ -1551,7 +1463,7 @@ double AbstractNotationPaintView::viewHeight() const
 
 PointF AbstractNotationPaintView::toLogical(const PointF& point) const
 {
-    return m_transform.toLogical(point);
+    return m_scene->toLogical(point);
 }
 
 PointF AbstractNotationPaintView::toLogical(const QPointF& point) const
@@ -1561,22 +1473,17 @@ PointF AbstractNotationPaintView::toLogical(const QPointF& point) const
 
 RectF AbstractNotationPaintView::toLogical(const RectF& rect) const
 {
-    return m_transform.toLogical(rect);
+    return m_scene->toLogical(rect);
 }
 
 PointF AbstractNotationPaintView::fromLogical(const PointF& point) const
 {
-    return m_transform.fromLogical(point);
+    return m_scene->fromLogical(point);
 }
 
 RectF AbstractNotationPaintView::fromLogical(const RectF& rect) const
 {
-    return m_transform.fromLogical(rect);
-}
-
-void AbstractNotationPaintView::updateTransformContent()
-{
-    m_transform.setContentRect(notationContentRect());
+    return m_scene->fromLogical(rect);
 }
 
 bool AbstractNotationPaintView::isInited() const

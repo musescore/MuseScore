@@ -53,11 +53,11 @@
 #include "notation/view/controls/iloopmarkercontrol.h"
 #include "notation/view/controls/iplaybackcursorcontrol.h"
 #include "notation/view/controls/notationscenecontrolslot.h"
+#include "notationscene.h"
 #include "abstractelementpopupmodel.h"
 
 namespace mu::notation {
-class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, public INotationView, public muse::Contextable,
-    public muse::async::Asyncable
+class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, public muse::Contextable, public muse::async::Asyncable
 {
     Q_OBJECT
     QML_ELEMENT;
@@ -110,50 +110,49 @@ public:
 
     Q_INVOKABLE void setPlaybackCursorItem(QQuickItem* cursor);
 
-    INotationPtr notation() const override;
+    INotationPtr notation() const;
 
-    double viewWidth() const override;
-    double viewHeight() const override;
+    double viewWidth() const;
+    double viewHeight() const;
 
-    muse::PointF toLogical(const muse::PointF& point) const override;
+    muse::PointF toLogical(const muse::PointF& point) const;
     muse::PointF toLogical(const QPointF& point) const;
     muse::RectF toLogical(const muse::RectF& rect) const;
 
-    muse::PointF fromLogical(const muse::PointF& point) const override;
-    muse::RectF fromLogical(const muse::RectF& rect) const override;
+    muse::PointF fromLogical(const muse::PointF& point) const;
+    muse::RectF fromLogical(const muse::RectF& rect) const;
 
-    Q_INVOKABLE bool moveCanvas(double dx, double dy) override;
-    void moveCanvasVertical(double dy) override;
-    void moveCanvasHorizontal(double dx) override;
+    Q_INVOKABLE bool moveCanvas(double dx, double dy);
+    void moveCanvasVertical(double dy);
+    void moveCanvasHorizontal(double dx);
 
-    double currentScaling() const override;
-    void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
-    void scale(qreal factor, const muse::PointF& pos, bool overrideZoomType = true);
+    double currentScaling() const;
+    void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true);
 
     Q_INVOKABLE void pinchToZoom(qreal scaleFactor, const QPointF& pos);
 
     bool isNoteEnterMode() const;
 
-    void showContextMenu(ElementType elementType, const muse::PointF& pos) override;
-    void hideContextMenu() override;
+    void showContextMenu(ElementType elementType, const muse::PointF& pos);
+    void hideContextMenu();
 
-    void showSearch() override;
+    void showSearch();
 
-    void showElementPopup(ElementType elementType) override;
-    void hideElementPopup(ElementPopupType popupType = ElementPopupType::Undefined) override;
-    void toggleElementPopup(ElementType elementType) override;
-    bool isElementPopupOpen(ElementPopupType popupType) const override;
+    void showElementPopup(ElementType elementType);
+    void hideElementPopup(ElementPopupType popupType = ElementPopupType::Undefined);
+    void toggleElementPopup(ElementType elementType);
+    bool isElementPopupOpen(ElementPopupType popupType) const;
 
     INotationInteractionPtr notationInteraction() const;
     INotationPlaybackPtr notationPlayback() const;
 
-    void setViewCursor(ViewCursor cursor) override;
+    void setViewCursor(ViewCursor cursor);
 
-    void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
-    bool isOutgoingDragStarted() const override;
-    void endOutgoingDrag() override;
+    void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot);
+    bool isOutgoingDragStarted() const;
+    void endOutgoingDrag();
 
-    void scheduleRedraw(const muse::RectF& rect = muse::RectF()) override;
+    void scheduleRedraw(const muse::RectF& rect = muse::RectF());
 
     qreal startHorizontalScrollPosition() const;
     qreal horizontalScrollbarSize() const;
@@ -162,7 +161,7 @@ public:
 
     QVariant matrix() const;
 
-    muse::PointF viewportTopLeft() const override;
+    muse::PointF viewportTopLeft() const;
     muse::RectF viewport() const;
     QRectF viewport_property() const;
 
@@ -208,6 +207,7 @@ signals:
 protected:
     void setNotation(INotationPtr notation);
 
+    NotationScene* scene() const;
     NotationViewController* viewController() const;
     NotationViewInputController* inputController() const;
 
@@ -216,7 +216,7 @@ protected:
     void moveCanvasToCenter();
     bool moveCanvasToPosition(const muse::PointF& logicPos);
 
-    muse::RectF notationContentRect() const override;
+    muse::RectF notationContentRect() const;
 
     // Draw
     void paint(QPainter* painter) override;
@@ -246,8 +246,6 @@ private:
 
     void onCurrentNotationChanged();
     bool isInited() const;
-
-    bool doMoveCanvas(qreal dx, qreal dy);
 
     muse::RectF correctDrawRect(const muse::RectF& rect) const;
 
@@ -295,10 +293,10 @@ private:
 
     void paintBackground(const muse::RectF& rect, muse::draw::Painter* painter);
 
-    void updateTransformContent();
+    void onCanvasMoved();
 
-    INotationPtr m_notation;
-    ViewTransform m_transform;
+    friend class NotationScene;
+    std::unique_ptr<NotationScene> m_scene;
 
     bool m_loadCalled = false;
     std::unique_ptr<NotationViewController> m_viewController;
