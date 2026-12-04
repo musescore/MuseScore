@@ -21,6 +21,7 @@
  */
 #pragma once
 
+#include "async/notification.h"
 #include "draw/types/geometry.h"
 #include "engraving/types/types.h"
 
@@ -39,6 +40,7 @@ public:
     virtual ~INotationView() = default;
 
     virtual INotationPtr notation() const = 0;
+    virtual muse::async::Notification notationChanged() const = 0;
 
     virtual double viewWidth() const = 0;
     virtual double viewHeight() const = 0;

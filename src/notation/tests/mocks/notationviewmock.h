@@ -31,6 +31,7 @@ class NotationViewMock : public INotationView
 {
 public:
     MOCK_METHOD(INotationPtr, notation, (), (const, override));
+    MOCK_METHOD(muse::async::Notification, notationChanged, (), (const, override));
 
     MOCK_METHOD(double, viewWidth, (), (const, override));
     MOCK_METHOD(double, viewHeight, (), (const, override));

@@ -66,6 +66,7 @@ public:
 
     // INotationView
     INotationPtr notation() const override;
+    muse::async::Notification notationChanged() const override;
 
     double viewWidth() const override;
     double viewHeight() const override;
@@ -323,5 +324,6 @@ private:
     } mutable m_pageCache;
 
     muse::async::Notification m_matrixChanged;
+    muse::async::Notification m_notationChanged;
 };
 }

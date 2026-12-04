@@ -908,3 +908,19 @@ TEST_F(Notation_NotationSceneBaseTests, NoteInputStarted_WithTheFocus_RequestsTh
     //! [THEN] The focus is requested once
     EXPECT_EQ(m_scene->focusRequests, 1);
 }
+
+TEST_F(Notation_NotationSceneBaseTests, SetNotation_NotifiesAfterTheNotationIsSet)
+{
+    //! [GIVEN] The controllers follow the notation of the scene
+    INotationPtr notationOnNotify;
+    async::Asyncable receiver;
+    m_scene->notationChanged().onNotify(&receiver, [this, &notationOnNotify]() {
+        notationOnNotify = m_scene->notation();
+    });
+
+    //! [WHEN] The notation is set
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] They know it, and the scene already has it
+    EXPECT_EQ(notationOnNotify, m_notation);
+}

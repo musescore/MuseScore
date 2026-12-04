@@ -22,9 +22,8 @@
 
 #include "notationviewinputcontroller.h"
 
+#include <cmath>
 #include <set>
-
-#include <QtMath>
 
 #ifndef NO_QT_SUPPORT
 #include <QKeySequence>
@@ -91,7 +90,7 @@ void NotationViewInputController::init()
 {
     if (!m_readonly) {
         onNotationChanged();
-        projectSession()->currentNotationChanged().onNotify(this, [this]() {
+        m_view->notationChanged().onNotify(this, [this]() {
             onNotationChanged();
         });
     }
@@ -194,7 +193,7 @@ void NotationViewInputController::setReadonly(bool readonly)
 
 INotationPtr NotationViewInputController::currentNotation() const
 {
-    return projectSession()->currentNotation();
+    return m_view->notation();
 }
 
 INotationInteractionPtr NotationViewInputController::viewInteraction() const
@@ -224,30 +223,30 @@ void NotationViewInputController::wheelEvent(const WheelEvent& event)
 
     int dx = 0;
     int dy = 0;
-    qreal stepsX = 0.0;
-    qreal stepsY = 0.0;
+    double stepsX = 0.0;
+    double stepsY = 0.0;
 
     if (hasPixelsScrolled) {
         dx = pixelsScrolled.x();
         dy = pixelsScrolled.y();
-        stepsX = dx / static_cast<qreal>(PIXELSSTEPSFACTOR);
-        stepsY = dy / static_cast<qreal>(PIXELSSTEPSFACTOR);
+        stepsX = dx / static_cast<double>(PIXELSSTEPSFACTOR);
+        stepsY = dy / static_cast<double>(PIXELSSTEPSFACTOR);
     } else if (hasStepsScrolled) {
-        dx = (stepsScrolled.x() * qMax(2.0, m_view->viewWidth() / 10.0)) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
-        dy = (stepsScrolled.y() * qMax(2.0, m_view->viewHeight() / 10.0)) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
-        stepsX = static_cast<qreal>(stepsScrolled.x()) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
-        stepsY = static_cast<qreal>(stepsScrolled.y()) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
+        dx = (stepsScrolled.x() * std::max(2.0, m_view->viewWidth() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+        dy = (stepsScrolled.y() * std::max(2.0, m_view->viewHeight() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+        stepsX = static_cast<double>(stepsScrolled.x()) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+        stepsY = static_cast<double>(stepsScrolled.y()) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
     }
 
     engraving::KeyboardModifiers keyState = event.modifiers;
 
     // Windows touch pad pinches also execute this
     if (keyState & engraving::ControlModifier) {
-        double zoomSpeed = qPow(2.0, 1.0 / configuration()->mouseZoomPrecision());
-        qreal absSteps = sqrt(stepsX * stepsX + stepsY * stepsY) * (stepsY > -stepsX ? 1 : -1);
-        m_viewController->scaleBy(qPow(zoomSpeed, absSteps), event.position);
+        double zoomSpeed = std::pow(2.0, 1.0 / configuration()->mouseZoomPrecision());
+        double absSteps = std::sqrt(stepsX * stepsX + stepsY * stepsY) * (stepsY > -stepsX ? 1 : -1);
+        m_viewController->scaleBy(std::pow(zoomSpeed, absSteps), event.position);
     } else {
-        qreal correction = 1.0 / m_view->currentScaling();
+        double correction = 1.0 / m_view->currentScaling();
         if (keyState & engraving::ShiftModifier) {
             int abs = sqrt(dx * dx + dy * dy) * (dy > -dx ? 1 : -1);
             m_view->moveCanvasHorizontal(abs * correction);

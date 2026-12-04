@@ -120,6 +120,13 @@ void NotationSceneBase::setNotation(INotationPtr notation)
         subscribeToPlayback();
         subscribeToNotation();
     }
+
+    m_notationChanged.notify();
+}
+
+muse::async::Notification NotationSceneBase::notationChanged() const
+{
+    return m_notationChanged;
 }
 
 void NotationSceneBase::setSyncMatrixWithViewState(bool sync)
