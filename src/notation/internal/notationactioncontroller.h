@@ -214,8 +214,12 @@ private:
     muse::Ret toggleBow(const ToggleBowCommand& command);
 
     muse::Ret swapChordRest(const SwapChordRestCommand& command);
-    muse::Ret moveWithRet(MoveDirection direction, bool quickly = false);
-    void move(MoveDirection direction, bool quickly = false);
+    muse::Ret moveHorizontal(const MoveHorizontalCommand& command);
+    muse::Ret changePitch(const ChangePitchCommand& command);
+    muse::Ret changeDiatonicPitch(const ChangeDiatonicPitchCommand& command);
+    muse::Ret moveToStaff(const MoveToStaffCommand& command);
+    muse::Ret moveMeasureToSystem(const MoveMeasureToSystemCommand& command);
+    muse::Ret moveSystemToPage(const MoveSystemToPageCommand& command);
     void moveInputNotes(bool up, PitchMode mode);
     void movePitchDiatonic(MoveDirection direction, bool);
 

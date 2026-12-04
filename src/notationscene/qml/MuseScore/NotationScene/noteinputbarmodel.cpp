@@ -254,8 +254,8 @@ MenuItem* NoteInputBarModel::makeAddItem(const QString& section)
 MenuItemList NoteInputBarModel::makeCrossStaffBeamingItems()
 {
     MenuItemList items {
-        makeMenuItem(MOVE_UP_COMMAND),
-        makeMenuItem(MOVE_DOWN_COMMAND)
+        makeMenuItem(MoveToStaffAboveCommand::id),
+        makeMenuItem(MoveToStaffBelowCommand::id)
     };
 
     return items;

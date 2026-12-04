@@ -38,11 +38,11 @@ using namespace mu::engraving;
 
 static const std::vector<muse::rcommand::Command> SYSTEM_PAGE_COMMANDS = {
     ToggleSystemLockCommand::id,
-    MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND,
+    MoveMeasureToPrevSystemCommand::id,
     MakeIntoSystemCommand::id,
     TogglePageLockCommand::id,
-    MOVE_SYSTEM_TO_PREV_PAGE_COMMAND,
-    MOVE_SYSTEM_TO_NEXT_PAGE_COMMAND,
+    MoveSystemToPrevPageCommand::id,
+    MoveSystemToNextPageCommand::id,
     MakeIntoPageCommand::id
 };
 
@@ -113,12 +113,12 @@ void SystemPageLayoutSettingsModel::moveSystemUpPage()
 
 QString SystemPageLayoutSettingsModel::shortcutMoveSystemUpPage() const
 {
-    return shortcutsForCommand(MOVE_SYSTEM_TO_PREV_PAGE_COMMAND);
+    return shortcutsForCommand(MoveSystemToPrevPageCommand::id);
 }
 
 QString SystemPageLayoutSettingsModel::shortcutMoveSystemDownPage() const
 {
-    return shortcutsForCommand(MOVE_SYSTEM_TO_NEXT_PAGE_COMMAND);
+    return shortcutsForCommand(MoveSystemToNextPageCommand::id);
 }
 
 QString SystemPageLayoutSettingsModel::shortcutMakeIntoPage() const
@@ -161,7 +161,7 @@ void SystemPageLayoutSettingsModel::moveMeasureUpSystem()
 
 QString SystemPageLayoutSettingsModel::shortcutMoveMeasureUpSystem() const
 {
-    return shortcutsForCommand(MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND);
+    return shortcutsForCommand(MoveMeasureToPrevSystemCommand::id);
 }
 
 void SystemPageLayoutSettingsModel::moveMeasureDownSystem()
@@ -175,7 +175,7 @@ void SystemPageLayoutSettingsModel::moveMeasureDownSystem()
 
 QString SystemPageLayoutSettingsModel::shortcutMoveMeasureDownSystem() const
 {
-    return shortcutsForCommand(MOVE_MEASURE_TO_NEXT_SYSTEM_COMMAND);
+    return shortcutsForCommand(MoveMeasureToNextSystemCommand::id);
 }
 
 void SystemPageLayoutSettingsModel::toggleSystemLock()
@@ -292,7 +292,7 @@ bool SystemPageLayoutSettingsModel::isToggleSystemLockEnabled() const
 
 bool SystemPageLayoutSettingsModel::isMoveNextPrevSystemEnabled() const
 {
-    return muse::value(m_commandsEnabledMap, MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND);
+    return muse::value(m_commandsEnabledMap, MoveMeasureToPrevSystemCommand::id);
 }
 
 bool SystemPageLayoutSettingsModel::isMakeIntoSystemEnabled() const
@@ -307,7 +307,7 @@ bool SystemPageLayoutSettingsModel::isTogglePageLockEnabled() const
 
 bool SystemPageLayoutSettingsModel::isMoveNextPrevPageEnabled() const
 {
-    return muse::value(m_commandsEnabledMap, MOVE_SYSTEM_TO_PREV_PAGE_COMMAND);
+    return muse::value(m_commandsEnabledMap, MoveSystemToPrevPageCommand::id);
 }
 
 bool SystemPageLayoutSettingsModel::isMakeIntoPageEnabled() const

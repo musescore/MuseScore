@@ -325,8 +325,8 @@ MenuItemList NotationContextMenuModel::makeInsertMeasuresItems()
 MenuItemList NotationContextMenuModel::makeMoveMeasureItems()
 {
     MenuItemList items {
-        makeMenuItem(MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND, TranslatableString("notation", "To previous system")),
-        makeMenuItem(MOVE_MEASURE_TO_NEXT_SYSTEM_COMMAND, TranslatableString("notation", "To next system"))
+        makeMenuItem(MoveMeasureToPrevSystemCommand::id, TranslatableString("notation", "To previous system")),
+        makeMenuItem(MoveMeasureToNextSystemCommand::id, TranslatableString("notation", "To next system"))
     };
 
     return items;
