@@ -134,7 +134,7 @@ bool MeiImporter::read(const muse::io::path_t& path)
 
     pugi::xml_attribute meiVersion = root.attribute("meiversion");
     if (!meiVersion || String(meiVersion.value()) != String(MEI_BASIC_VERSION)) {
-        Convert::logs.push_back(String("The MEI file does not seem to be a MEI Basic version '%1' file").arg(String(MEI_BASIC_VERSION)));
+        Convert::logs.push_back(String(u"The MEI file does not seem to be a MEI Basic version '%1' file").arg(String(MEI_BASIC_VERSION)));
     }
 
     bool success = true;
@@ -184,10 +184,10 @@ void MeiImporter::addLog(const std::string& msg, pugi::xml_node node)
     String nodeStr = u"&lt;";
     nodeStr += String(node.name());
     for (auto attribute : node.attributes()) {
-        nodeStr += String(" %1='%2'").arg(String(attribute.name()), String(attribute.value()));
+        nodeStr += String(u" %1='%2'").arg(String(attribute.name()), String(attribute.value()));
     }
     nodeStr += u" /&gt;";
-    Convert::logs.push_back(String("Could not convert the %1 from %2").arg(String::fromStdString(msg), nodeStr));
+    Convert::logs.push_back(String(u"Could not convert the %1 from %2").arg(String::fromStdString(msg), nodeStr));
 }
 
 /**
@@ -603,7 +603,7 @@ std::string MeiImporter::xmlIdFrom(std::string dataURI)
 {
     // Basic check for the @stardid validity
     if (dataURI.size() < 1 || dataURI.at(0) != '#') {
-        Convert::logs.push_back(String("Could not convert the data.URI '%1'").arg(String::fromStdString(dataURI)));
+        Convert::logs.push_back(String(u"Could not convert the data.URI '%1'").arg(String::fromStdString(dataURI)));
         return "";
     }
     return dataURI.erase(0, 1);
@@ -627,8 +627,8 @@ ControlElementPosition MeiImporter::findStart(const libmei::Element& meiElement,
         std::string startId = this->xmlIdFrom(startIdAtt->GetStartid());
         // The startid corresponding ChordRest should have been added to the m_startIdChordRests previously
         if (!m_startIdChordRests.count(startId) || !m_startIdChordRests.at(startId)) {
-            Convert::logs.push_back(String("Could not find element for @startid '%1'").arg(String::fromStdString(
-                                                                                               startIdAtt->GetStartid())));
+            Convert::logs.push_back(String(u"Could not find element for @startid '%1'").arg(String::fromStdString(
+                                                                                                startIdAtt->GetStartid())));
             return pos;
         }
         pos.chordRest = m_startIdChordRests.at(startId);
@@ -677,7 +677,7 @@ ControlElementPosition MeiImporter::findEnd(pugi::xml_node controlNode, Spanner*
         std::string endId = this->xmlIdFrom(startEndIdAtt.GetEndid());
         // The @endid corresponding ChordRest should have been added to the m_endIdChordRests previously
         if (!m_endIdChordRests.count(endId) || !m_endIdChordRests.at(endId)) {
-            Convert::logs.push_back(String("Could not find element for @endid '%1'").arg(String::fromStdString(startEndIdAtt.GetEndid())));
+            Convert::logs.push_back(String(u"Could not find element for @endid '%1'").arg(String::fromStdString(startEndIdAtt.GetEndid())));
             return pos;
         }
         pos.chordRest = m_endIdChordRests.at(endId);
@@ -747,7 +747,7 @@ Note* MeiImporter::findStartNote(const libmei::Element& meiElement)
     std::string startId = this->xmlIdFrom(startIdAtt->GetStartid());
     // The startid corresponding Note should have been added to the m_startIdNotes previously
     if (!m_startIdNotes.count(startId) || !m_startIdNotes.at(startId)) {
-        Convert::logs.push_back(String("Could not find note for @startid '%1'").arg(String::fromStdString(startIdAtt->GetStartid())));
+        Convert::logs.push_back(String(u"Could not find note for @startid '%1'").arg(String::fromStdString(startIdAtt->GetStartid())));
         return nullptr;
     }
     return m_startIdNotes.at(startId);
@@ -771,7 +771,7 @@ Note* MeiImporter::findEndNote(pugi::xml_node controlNode)
     std::string endId = this->xmlIdFrom(startEndIdAtt.GetEndid());
     // The endid corresponding Note should have been added to the m_endIdNotes previously
     if (!m_endIdNotes.count(endId) || !m_endIdNotes.at(endId)) {
-        Convert::logs.push_back(String("Could not find note for @endid '%1'").arg(String::fromStdString(startEndIdAtt.GetEndid())));
+        Convert::logs.push_back(String(u"Could not find note for @endid '%1'").arg(String::fromStdString(startEndIdAtt.GetEndid())));
         return nullptr;
     }
     return m_endIdNotes.at(endId);
@@ -797,7 +797,7 @@ const std::vector<ChordRest*> MeiImporter::findPlistChordRests(pugi::xml_node co
         std::string plistValue = this->xmlIdFrom(id);
         // The plist corresponding Note should have been added to the m_plistValueChordRests previously
         if (!m_plistValueChordRests.count(plistValue) || !m_plistValueChordRests.at(plistValue)) {
-            Convert::logs.push_back(String("Could not find note for @plist value '%1'").arg(String::fromStdString(id)));
+            Convert::logs.push_back(String(u"Could not find note for @plist value '%1'").arg(String::fromStdString(id)));
             continue;
         }
         plistChordRests.push_back(m_plistValueChordRests.at(plistValue));
@@ -908,7 +908,7 @@ void MeiImporter::readXmlId(engraving::EngravingItem* item, const std::string& m
         String valStr = xmlIdStr.remove(u"mscore-").replace('.', '/').replace('-', '+');
         EID eid = EID::fromStdString(valStr.toStdString());
         if (!eid.isValid()) {
-            Convert::logs.push_back(String("A valid MuseScore ID could not be extracted from '%1'").arg(xmlIdStr));
+            Convert::logs.push_back(String(u"A valid MuseScore ID could not be extracted from '%1'").arg(xmlIdStr));
         } else {
             item->setEID(eid);
         }
@@ -982,7 +982,7 @@ bool MeiImporter::readMeiHead(pugi::xml_node root)
     // the creator types commonly found in MusicXML
     persNames << u"arranger" << u"composer" << u"lyricist" << u"translator";
     for (String tagName : persNames) {
-        String xpath = String("//meiHead/fileDesc/titleStmt/respStmt/persName[@role='%1']").arg(tagName);
+        String xpath = String(u"//meiHead/fileDesc/titleStmt/respStmt/persName[@role='%1']").arg(tagName);
         pugi::xml_node persNameNode = root.select_node(xpath.toStdString().c_str()).node();
         if (persNameNode) {
             m_score->setMetaTag(tagName, String(persNameNode.text().as_string()));
@@ -1624,7 +1624,7 @@ bool MeiImporter::readLayers(pugi::xml_node parentNode, Measure* measure, int st
     for (pugi::xpath_node xpathNode : layers) {
         // We cannot have more than 4 voices in MuseScore
         if (i >= VOICES) {
-            Convert::logs.push_back(String("More than %1 layers in a staff in not supported. Their content will not be imported.").arg(
+            Convert::logs.push_back(String(u"More than %1 layers in a staff in not supported. Their content will not be imported.").arg(
                                         VOICES));
             break;
         }

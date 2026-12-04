@@ -837,7 +837,7 @@ static String text2syms(const String& t, bool isDolet = false)
 namespace xmlpass2 {
 static String nextPartOfFormattedString(XmlStreamReader& e, bool isDolet = false)
 {
-    //String lang       = e.attribute(String("xml:lang"), "it");
+    //String lang       = e.attribute("xml:lang", "it");
     String fontWeight = e.attribute("font-weight");
     String fontSize   = e.attribute("font-size");
     String fontStyle  = e.attribute("font-style");
@@ -2084,7 +2084,7 @@ int MusicXmlParserPass2::getAndDecMultiMeasureRestCount()
 
 void MusicXmlParserDirection::skipLogCurrElem()
 {
-    //_logger->logDebugInfo(String("skipping '%1'").arg(_e.name().toString()), &_e);
+    //_logger->logDebugInfo(String(u"skipping '%1'").arg(_e.name().toString()), &_e);
     m_e.skipCurrentElement();
 }
 
@@ -2098,7 +2098,7 @@ void MusicXmlParserDirection::skipLogCurrElem()
 
 void MusicXmlParserPass2::skipLogCurrElem()
 {
-    //_logger->logDebugInfo(String("skipping '%1'").arg(_e.name().toString()), &_e);
+    //_logger->logDebugInfo(String(u"skipping '%1'").arg(_e.name().toString()), &_e);
     m_e.skipCurrentElement();
 }
 
@@ -8277,7 +8277,7 @@ MusicXmlParserLyric::MusicXmlParserLyric(const LyricNumberHandler lyricNumberHan
 
 void MusicXmlParserLyric::skipLogCurrElem()
 {
-    //_logger->logDebugInfo(String("skipping '%1'").arg(_e.name().toString()), &_e);
+    //_logger->logDebugInfo(String(u"skipping '%1'").arg(_e.name().toString()), &_e);
     m_e.skipCurrentElement();
 }
 
@@ -9507,7 +9507,7 @@ void MusicXmlParserNotations::addError(const String& error)
 
 void MusicXmlParserNotations::skipLogCurrElem()
 {
-    //_logger->logDebugInfo(String("skipping '%1'").arg(_e.name().toString()), &_e);
+    //_logger->logDebugInfo(String(u"skipping '%1'").arg(_e.name().toString()), &_e);
     m_e.skipCurrentElement();
 }
 

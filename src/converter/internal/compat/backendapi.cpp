@@ -477,8 +477,8 @@ Ret BackendApi::devInfo(const notation::INotationPtr notation, BackendJsonWriter
     TRACEFUNC
 
     QJsonObject infoObj;
-    infoObj["version"] = String("%1(%2)").arg(application()->fullVersion().toString(),
-                                              application()->revision()).toQString();
+    infoObj["version"] = String(u"%1(%2)").arg(application()->fullVersion().toString(),
+                                               application()->revision()).toQString();
 
     jsonWriter.addKey(DEV_INFO_NAME.c_str());
     jsonWriter.addValue(QJsonDocument(infoObj).toJson(), addSeparator, true);

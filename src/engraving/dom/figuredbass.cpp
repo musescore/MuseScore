@@ -1137,7 +1137,7 @@ bool FiguredBass::readConfigFile(const muse::io::path_t& fileName)
     XmlReader e(&fi);
     while (e.readNextStartElement()) {
         if (e.name() == "museScore") {
-            // String version = e.attribute(String("version"));
+            // String version = e.attribute("version");
             // StringList sl = version.split('.');
             // int _mscVersion = sl[0].toInt() * 100 + sl[1].toInt();
 
