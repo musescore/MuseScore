@@ -157,6 +157,7 @@
         <endElement>M_M</endElement>
         <eid>P_P</eid>
         <track>0</track>
+        <up>up</up>
         </Slur>
       </SpannerMap>
     </Score>

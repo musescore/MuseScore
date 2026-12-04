@@ -109,14 +109,14 @@
         "_x": {
             "mnxdom": {
                 "client": {
-                    "commit": "cb7c616c47a7",
+                    "commit": "588bbe2a19c1",
                     "name": "denigma",
                     "version": "4.0.0"
                 },
-                "createdAt": "2026-07-31T22:16:09Z",
-                "mnxSchema": "https://w3c-cg.github.io/mnx/docs/mnx-schema.json/version/27",
+                "createdAt": "2026-12-02T16:31:18Z",
+                "mnxSchema": "https://w3c-cg.github.io/mnx/docs/mnx-schema.json/version/64",
                 "mnxdom": {
-                    "commit": "45bf462",
+                    "commit": "62c6507",
                     "version": "3.1.0"
                 },
                 "provenanceSchemaVersion": 1,
@@ -127,9 +127,10 @@
             }
         },
         "support": {
-            "useBeams": true
+            "useBeams": true,
+            "useLyricExtenders": true
         },
-        "version": 27
+        "version": 64
     },
     "parts": [
         {
@@ -165,7 +166,7 @@
                                     "id": "ev125",
                                     "markings": {
                                         "breath": {
-                                            "orient": "above",
+                                            "placement": "above",
                                             "symbol": "comma"
                                         }
                                     },
@@ -238,6 +239,7 @@
                                     ]
                                 }
                             ],
+                            "directionHint": "upper",
                             "staff": 2,
                             "voice": "s2layer1"
                         },
@@ -280,6 +282,7 @@
                                     ]
                                 }
                             ],
+                            "directionHint": "lower",
                             "staff": 2,
                             "voice": "s2layer2"
                         }
@@ -297,7 +300,7 @@
                                     "id": "ev151",
                                     "markings": {
                                         "breath": {
-                                            "orient": "above",
+                                            "placement": "above",
                                             "symbol": "salzedo"
                                         }
                                     },
@@ -318,7 +321,7 @@
                                     "id": "ev152",
                                     "markings": {
                                         "breath": {
-                                            "orient": "above",
+                                            "placement": "above",
                                             "symbol": "upbow"
                                         }
                                     },
@@ -345,7 +348,7 @@
                                     "id": "ev153",
                                     "markings": {
                                         "breath": {
-                                            "orient": "above",
+                                            "placement": "above",
                                             "symbol": "tick"
                                         }
                                     },
@@ -366,7 +369,7 @@
                                     "id": "ev154",
                                     "markings": {
                                         "breath": {
-                                            "orient": "below",
+                                            "placement": "below",
                                             "symbol": "comma"
                                         }
                                     },
@@ -381,6 +384,7 @@
                                     ]
                                 }
                             ],
+                            "directionHint": "upper",
                             "staff": 2,
                             "voice": "s2layer1"
                         },
@@ -417,6 +421,7 @@
                                     ]
                                 }
                             ],
+                            "directionHint": "lower",
                             "staff": 2,
                             "voice": "s2layer2"
                         }
@@ -428,10 +433,12 @@
     ],
     "scores": [
         {
+            "id": "score0",
             "layout": "S0-ScrVw",
             "name": "SCORE",
             "pages": [
                 {
+                    "id": "score0.page1",
                     "systems": [
                         {
                             "layout": "S0-Sys1",

@@ -34,14 +34,17 @@ else()
     list(PREPEND CMAKE_PREFIX_PATH "${NLOHMANN_JSON_PREFIX}" "${JSON_SCHEMA_VALIDATOR_PREFIX}")
     set(USE_SYSTEM_NLOHMANN_JSON ON CACHE BOOL "" FORCE)
     set(USE_SYSTEM_JSON_SCHEMA_VALIDATOR ON CACHE BOOL "" FORCE)
+    # mnxdom validates with json-schema-cpp by default, but muse_deps provides the legacy
+    # json-schema-validator, so select that one.
+    set(MNXDOM_USE_LEGACY_SCHEMA_VALIDATOR ON CACHE BOOL "" FORCE)
     message(STATUS "Using muse_deps nlohmann_json from ${NLOHMANN_JSON_PREFIX}")
     message(STATUS "Using muse_deps json_schema_validator from ${JSON_SCHEMA_VALIDATOR_PREFIX}")
 
-    set(MNXDOM_GIT_TAG 45bf46221c00411e968c851ff9a1be4e202af5c2)
+    set(MNXDOM_GIT_TAG 62c650765402eff565a0765a51ec337d796ee8b9)
     string(SUBSTRING "${MNXDOM_GIT_TAG}" 0 7 MNXDOM_GIT_COMMIT)
     FetchContent_Declare(
         mnxdom
-        GIT_REPOSITORY https://github.com/rpatters1/mnxdom.git
+        GIT_REPOSITORY https://github.com/mnx-works/mnxdom.git
         GIT_TAG        ${MNXDOM_GIT_TAG}
     )
     set(MNXDOM_GIT_COMMIT "${MNXDOM_GIT_COMMIT}" CACHE STRING "mnxdom source control revision to embed in provenance" FORCE)
@@ -66,6 +69,10 @@ target_sources(iex_mnx PRIVATE
     internal/import/mnximporter.h
     internal/import/mnximportmarkings.cpp
     internal/import/mnximportpartmeasures.cpp
+    internal/shared/mnxformattedtext.cpp
+    internal/shared/mnxformattedtext.h
+    internal/shared/mnxstaffconfig.cpp
+    internal/shared/mnxstaffconfig.h
     internal/shared/mnxtypesconv.cpp
     internal/shared/mnxtypesconv.h
     internal/notationmnxreader.cpp

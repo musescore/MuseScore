@@ -20,7 +20,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include <algorithm>
+#include <tuple>
 #include <unordered_map>
+#include <vector>
 
 #include "engraving/dom/clef.h"
 #include "engraving/dom/instrument.h"
@@ -32,6 +34,7 @@
 #include "engraving/dom/staff.h"
 #include "engraving/dom/utils.h"
 #include "engraving/editing/transpose.h"
+#include "engraving/types/symnames.h"
 #include "engraving/types/typesconv.h"
 #include "framework/global/containers.h"
 
@@ -41,31 +44,51 @@ using namespace mu::engraving;
 
 namespace mu::iex::mnxio {
 namespace {
-const std::unordered_map<mnx::Orientation, ArticulationAnchor> articulationAnchorTable = {
-    { mnx::Orientation::Auto,       ArticulationAnchor::AUTO },
-    { mnx::Orientation::Below,      ArticulationAnchor::BOTTOM },
-    { mnx::Orientation::Above,      ArticulationAnchor::TOP },
+const std::unordered_map<mnx::Placement, ArticulationAnchor> articulationAnchorTable = {
+    { mnx::Placement::Auto,       ArticulationAnchor::AUTO },
+    { mnx::Placement::Below,      ArticulationAnchor::BOTTOM },
+    { mnx::Placement::Above,      ArticulationAnchor::TOP },
 };
 } // namespace
 
-ArticulationAnchor toMuseScoreArticulationAnchor(mnx::Orientation orient)
+ArticulationAnchor toMuseScoreArticulationAnchor(mnx::Placement placement)
 {
-    return muse::value(articulationAnchorTable, orient, ArticulationAnchor::AUTO);
+    return muse::value(articulationAnchorTable, placement, ArticulationAnchor::AUTO);
 }
 
-mnx::Orientation toMnxOrientation(ArticulationAnchor anchor)
+mnx::Placement toMnxPlacement(ArticulationAnchor anchor)
 {
-    return muse::key(articulationAnchorTable, anchor, mnx::Orientation::Auto);
+    return muse::key(articulationAnchorTable, anchor, mnx::Placement::Auto);
 }
 
-mnx::Orientation toMnxOrientation(PlacementV placement)
+mnx::Placement toMnxPlacement(DirectionV direction)
+{
+    switch (direction) {
+    case DirectionV::UP:   return mnx::Placement::Above;
+    case DirectionV::DOWN: return mnx::Placement::Below;
+    case DirectionV::AUTO: break;
+    }
+    return mnx::Placement::Auto;
+}
+
+DirectionV toMuseScoreDirectionV(mnx::Placement placement)
 {
     switch (placement) {
-    case PlacementV::ABOVE: return mnx::Orientation::Above;
-    case PlacementV::BELOW: return mnx::Orientation::Below;
+    case mnx::Placement::Above: return DirectionV::UP;
+    case mnx::Placement::Below: return DirectionV::DOWN;
+    case mnx::Placement::Auto:  break;
+    }
+    return DirectionV::AUTO;
+}
+
+mnx::Placement toMnxPlacement(PlacementV placement)
+{
+    switch (placement) {
+    case PlacementV::ABOVE: return mnx::Placement::Above;
+    case PlacementV::BELOW: return mnx::Placement::Below;
     }
     ASSERT_X("invalid placement value");
-    return mnx::Orientation::Auto;
+    return mnx::Placement::Auto;
 }
 
 namespace {
@@ -212,9 +235,11 @@ std::optional<mnx::part::Clef::Required> toMnxClef(ClefType clefType)
         sign = ClefSign::CClef;
         octave = OttavaAmountOrZero::OctaveDown;
         break;
-    case ClefType::INVALID:
     case ClefType::PERC:
     case ClefType::PERC2:
+        // A percussion clef sits centered on the staff whatever line MuseScore anchors it to.
+        return Required { ClefSign::PercussionClef, 0, octave };
+    case ClefType::INVALID:
     case ClefType::TAB:
     case ClefType::TAB4:
     case ClefType::TAB_SERIF:
@@ -225,6 +250,16 @@ std::optional<mnx::part::Clef::Required> toMnxClef(ClefType clefType)
 
     const int staffPosition = (ClefInfo::line(clefType) - 3) * 2;
     return Required { sign, staffPosition, octave };
+}
+
+std::optional<std::string> toMnxClefGlyph(ClefType clefType)
+{
+    // MNX names no default glyph for a percussion clef. ClefType::PERC draws SMuFL's standard
+    // form, unpitchedPercussionClef1, so only PERC2 needs its glyph spelled out.
+    if (clefType == ClefType::PERC2) {
+        return std::string(SymNames::nameForSymId(ClefInfo::symId(clefType)).ascii());
+    }
+    return std::nullopt;
 }
 
 std::optional<mnx::sequence::Pitch::Required> toMnxPitch(const Note* note)
@@ -290,6 +325,7 @@ const std::unordered_map<mnx::LayoutSymbol, BracketType> layoutSymbolTable = {
     { mnx::LayoutSymbol::NoSymbol,   BracketType::NO_BRACKET },
     { mnx::LayoutSymbol::Brace,      BracketType::BRACE },
     { mnx::LayoutSymbol::Bracket,    BracketType::NORMAL },
+    { mnx::LayoutSymbol::Square,     BracketType::SQUARE },
 };
 } // namespace
 
@@ -312,15 +348,43 @@ const std::unordered_map<mnx::BreathMarkSymbol, SymId> breathMarkTable = {
 };
 } // namespace
 
-SymId toMuseScoreBreathMarkSym(std::optional<mnx::BreathMarkSymbol> brSym)
+SymId toMuseScoreBreathMarkSym(mnx::BreathMarkSymbol brSym)
 {
-    using BreathMark = mnx::BreathMarkSymbol;
-    return muse::value(breathMarkTable, brSym.value_or(BreathMark::Comma), SymId::breathMarkComma);
+    // Auto has no direct MuseScore glyph; preserve the historical default.
+    if (brSym == mnx::BreathMarkSymbol::Auto) {
+        return SymId::breathMarkComma;
+    }
+    return muse::value(breathMarkTable, brSym, SymId::breathMarkComma);
 }
 
-std::optional<mnx::BreathMarkSymbol> toMnxBreathMarkSym(SymId sym)
+mnx::BreathMarkSymbol toMnxBreathMarkSym(SymId sym)
 {
-    return muse::key(breathMarkTable, sym, std::optional<mnx::BreathMarkSymbol> {});
+    return muse::key(breathMarkTable, sym, mnx::BreathMarkSymbol::Auto);
+}
+
+SymId toMuseScoreCaesuraSym(mnx::CaesuraShape shape, unsigned marks)
+{
+    // MuseScore has a single-stroke glyph only for the normal shape; the other shapes keep their
+    // own glyph whatever the stroke count.
+    switch (shape) {
+    case mnx::CaesuraShape::Normal: return marks == 1 ? SymId::caesuraSingleStroke : SymId::caesura;
+    case mnx::CaesuraShape::Curved: return SymId::caesuraCurved;
+    case mnx::CaesuraShape::Short:  return SymId::caesuraShort;
+    case mnx::CaesuraShape::Thick:  return SymId::caesuraThick;
+    }
+    return SymId::caesura;
+}
+
+MnxCaesura toMnxCaesura(SymId sym)
+{
+    switch (sym) {
+    case SymId::caesuraSingleStroke: return { mnx::CaesuraShape::Normal, 1 };
+    case SymId::caesuraCurved:       return { mnx::CaesuraShape::Curved, 2 };
+    case SymId::caesuraShort:        return { mnx::CaesuraShape::Short, 2 };
+    case SymId::caesuraThick:        return { mnx::CaesuraShape::Thick, 2 };
+    default:                         break;
+    }
+    return { mnx::CaesuraShape::Normal, 2 };
 }
 
 MnxDynamicMapping toMnxDynamicType(DynamicType type)
@@ -442,12 +506,12 @@ MnxDynamicMapping toMnxDynamicType(DynamicType type)
 }
 
 namespace {
-/// Maps each SMuFL dynamic glyph to the letters it spells, derived from MuseScore's own
-/// DynamicType table so that ligatures such as dynamicFFF decompose to "fff" without a
-/// second table to maintain. Several types share a glyph -- SymId::dynamicSforzando belongs
-/// to both S ("s") and SF ("sf") -- and the glyph on its own renders the shortest of them,
-/// so the shortest spelling wins. This is also why TConv::dynamicType(SymId) cannot be used
-/// here: it returns whichever type the table lists first.
+// Maps each SMuFL dynamic glyph to the letters it spells, derived from MuseScore's own
+// DynamicType table so that ligatures such as dynamicFFF decompose to "fff" without a
+// second table to maintain. Several types share a glyph -- SymId::dynamicSforzando belongs
+// to both S ("s") and SF ("sf") -- and the glyph on its own renders the shortest of them,
+// so the shortest spelling wins. This is also why TConv::dynamicType(SymId) cannot be used
+// here: it returns whichever type the table lists first.
 const std::unordered_map<SymId, std::string>& dynamicGlyphLetters()
 {
     static const std::unordered_map<SymId, std::string> letters = []() {
@@ -469,7 +533,7 @@ const std::unordered_map<SymId, std::string>& dynamicGlyphLetters()
     return letters;
 }
 
-/// Consumes the longest dynamic value spelled at @p pos, e.g. "ffff" rather than "f".
+// Consumes the longest dynamic value spelled at pos, e.g. "ffff" rather than "f".
 std::optional<mnx::DynamicValue> takeDynamicValue(const std::string& letters, size_t& pos)
 {
     std::optional<mnx::DynamicValue> result;
@@ -712,10 +776,13 @@ mnx::FermataSymbol toMnxFermataSymbol(SymId sym)
 }
 
 namespace {
-/// @todo Grow this table as MNX grows it.
 const std::unordered_map<mnx::JumpType, JumpType> jumpTable = {
     { mnx::JumpType::DsAlFine,      JumpType::DS_AL_FINE },
-    { mnx::JumpType::Segno,         JumpType::DSS },
+    { mnx::JumpType::Segno,         JumpType::DS },
+    { mnx::JumpType::Dc,            JumpType::DC },
+    { mnx::JumpType::DcAlFine,      JumpType::DC_AL_FINE },
+    { mnx::JumpType::DcAlCoda,      JumpType::DC_AL_CODA },
+    { mnx::JumpType::DsAlCoda,      JumpType::DS_AL_CODA },
 };
 } // namespace
 
@@ -809,6 +876,16 @@ SlurStyleType toMuseScoreSlurStyleType(mnx::LineType lineType)
 mnx::LineType toMnxSlurLineType(SlurStyleType sst)
 {
     return muse::key(slurStyleTable, sst, mnx::LineType::Solid);
+}
+
+DirectionV toMuseScoreSlurTieDirection(mnx::SlurTieSide side)
+{
+    switch (side) {
+    case mnx::SlurTieSide::Up:   return DirectionV::UP;
+    case mnx::SlurTieSide::Down: return DirectionV::DOWN;
+    case mnx::SlurTieSide::Auto: break;
+    }
+    return DirectionV::AUTO;
 }
 
 namespace {
@@ -932,6 +1009,19 @@ ClefType toMuseScoreClefType(const mnx::part::Clef& mnxClef)
             return ClefType::C3;
         }
 
+    case ClefSign::PercussionClef:
+        if (const auto glyph = mnxClef.glyph()) {
+            const SymId glyphSym = SymNames::symIdByName(glyph.value());
+            for (const ClefType percussionClef : { ClefType::PERC, ClefType::PERC2 }) {
+                if (glyphSym == ClefInfo::symId(percussionClef)) {
+                    return percussionClef;
+                }
+            }
+            LOGI() << "Percussion clef glyph " << glyph.value() << " is not supported; using "
+                   << SymNames::nameForSymId(ClefInfo::symId(ClefType::PERC)).ascii() << ".";
+        }
+        return ClefType::PERC;
+
     default:
         return ClefType::INVALID;
     }
@@ -972,14 +1062,14 @@ PreferSharpFlat toMuseScorePreferSharpFlat(int keyFifthsFlipAt)
     }
 }
 
-PlacementV toMuseScorePlacementV(const mnx::Orientation orient, const EngravingItem* item)
+PlacementV toMuseScorePlacementV(const mnx::Placement placement, const EngravingItem* item)
 {
-    switch (orient) {
-    case mnx::Orientation::Above:
+    switch (placement) {
+    case mnx::Placement::Above:
         return PlacementV::ABOVE;
-    case mnx::Orientation::Below:
+    case mnx::Placement::Below:
         return PlacementV::BELOW;
-    case mnx::Orientation::Auto:
+    case mnx::Placement::Auto:
         IF_ASSERT_FAILED(item) {
             break;
         }
@@ -1003,6 +1093,93 @@ int toMnxKeyFifthsFlipValue(PreferSharpFlat prefer, const Interval& keyTransposi
         return keyDelta >= 0 ? absFlipAt : -absFlipAt;
     }
     }
+}
+
+namespace {
+// Each MNX shape and the MuseScore group it imports as. Custom has no group of its own.
+const std::unordered_map<mnx::NoteheadShape, NoteHeadGroup> noteheadShapeTable = {
+    { mnx::NoteheadShape::Oval,         NoteHeadGroup::HEAD_NORMAL },
+    { mnx::NoteheadShape::BackSlashed,  NoteHeadGroup::HEAD_SLASHED2 },      // top left to bottom right
+    { mnx::NoteheadShape::Circled,      NoteHeadGroup::HEAD_CIRCLED },
+    { mnx::NoteheadShape::CircleX,      NoteHeadGroup::HEAD_XCIRCLE },
+    { mnx::NoteheadShape::Diamond,      NoteHeadGroup::HEAD_DIAMOND },
+    { mnx::NoteheadShape::Plus,         NoteHeadGroup::HEAD_PLUS },
+    { mnx::NoteheadShape::Slash,        NoteHeadGroup::HEAD_SLASH },
+    { mnx::NoteheadShape::Slashed,      NoteHeadGroup::HEAD_SLASHED1 },      // bottom left to top right
+    { mnx::NoteheadShape::Square,       NoteHeadGroup::HEAD_LA },
+    { mnx::NoteheadShape::Triangle,     NoteHeadGroup::HEAD_TRIANGLE_UP },
+    { mnx::NoteheadShape::TriangleDown, NoteHeadGroup::HEAD_TRIANGLE_DOWN },
+    { mnx::NoteheadShape::X,            NoteHeadGroup::HEAD_CROSS },
+};
+
+// Groups that share a shape with a group in noteheadShapeTable. They export with their glyph,
+// since the shape alone imports as the other group.
+const std::unordered_map<NoteHeadGroup, mnx::NoteheadShape> noteheadShapeAliasTable = {
+    { NoteHeadGroup::HEAD_CIRCLED_LARGE, mnx::NoteheadShape::Circled },
+    { NoteHeadGroup::HEAD_DIAMOND_OLD,   mnx::NoteheadShape::Diamond },
+    { NoteHeadGroup::HEAD_HEAVY_CROSS,   mnx::NoteheadShape::X },
+};
+}
+
+NoteHeadGroup toMuseScoreNoteHeadGroup(mnx::NoteheadShape shape)
+{
+    return muse::value(noteheadShapeTable, shape, NoteHeadGroup::HEAD_NORMAL);
+}
+
+namespace {
+// Every group and type that draws each notehead glyph, in group order and then type order.
+// Built on first use. Custom heads are left out: Note::noteHead has no table entry for them,
+// since a drumset defines its own.
+const std::unordered_map<SymId, std::vector<std::pair<NoteHeadGroup, NoteHeadType> > >& noteheadsByGlyph()
+{
+    static const auto index = []() {
+        std::unordered_map<SymId, std::vector<std::pair<NoteHeadGroup, NoteHeadType> > > result;
+        for (int g = 0; g < int(NoteHeadGroup::HEAD_CUSTOM); ++g) {
+            for (int t = 0; t < int(NoteHeadType::HEAD_TYPES); ++t) {
+                const auto head = std::make_pair(NoteHeadGroup(g), NoteHeadType(t));
+                for (const bool up : { true, false }) {
+                    auto& heads = result[Note::noteHead(up, head.first, head.second)];
+                    if (heads.empty() || heads.back() != head) {
+                        heads.push_back(head);
+                    }
+                }
+            }
+        }
+        result.erase(SymId::noSym);
+        return result;
+    }();
+    return index;
+}
+}
+
+std::optional<std::pair<NoteHeadGroup, NoteHeadType> >
+findMuseScoreNoteHead(const std::string& glyphName, NoteHeadGroup preferredGroup, NoteHeadType preferredType)
+{
+    const SymId sym = SymNames::symIdByName(glyphName);
+    const auto it = noteheadsByGlyph().find(sym);
+    if (it == noteheadsByGlyph().end()) {
+        return std::nullopt;
+    }
+
+    // Prefer the preferred group over any other, and within a group, the preferred type. Ties
+    // keep the index's order, so the earliest group and type win.
+    const auto rank = [&](const std::pair<NoteHeadGroup, NoteHeadType>& head) {
+        return std::make_tuple(head.first != preferredGroup, int(head.first), head.second != preferredType);
+    };
+    return *std::min_element(it->second.begin(), it->second.end(), [&](const auto& a, const auto& b) {
+        return rank(a) < rank(b);
+    });
+}
+
+std::pair<mnx::NoteheadShape, std::optional<std::string> > toMnxNotehead(NoteHeadGroup group, SymId sym, bool forceGlyph)
+{
+    const auto primaryShape = muse::key(noteheadShapeTable, group, std::optional<mnx::NoteheadShape> {});
+    const mnx::NoteheadShape shape = primaryShape ? *primaryShape : muse::value(noteheadShapeAliasTable, group, mnx::NoteheadShape::Custom);
+    std::optional<std::string> glyph;
+    if ((forceGlyph || !primaryShape) && sym != SymId::noSym) {
+        glyph = SymNames::nameForSymId(sym).ascii();
+    }
+    return { shape, glyph };
 }
 
 NoteType duraTypeToGraceNoteType(DurationType type, bool useLeft)
