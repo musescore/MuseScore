@@ -223,7 +223,7 @@ void NotationViewController::doZoomToPageWidth()
         return;
     }
 
-    double pageWidth = notationStyle()->styleValue(Sid::pageWidth).toDouble() * DPI
+    double pageWidth = notationStyle()->styleValue(Sid::pageWidth).toDouble() * engraving::DPI
                        + 2 * MScore::horizontalPageGapOdd;
     double viewWidth = m_view->viewWidth();
 
@@ -247,9 +247,9 @@ void NotationViewController::doZoomToWholePage()
         return;
     }
 
-    double pageWidth = notationStyle()->styleValue(Sid::pageWidth).toDouble() * DPI
+    double pageWidth = notationStyle()->styleValue(Sid::pageWidth).toDouble() * engraving::DPI
                        + 2 * MScore::horizontalPageGapOdd;
-    double pageHeight = notationStyle()->styleValue(Sid::pageHeight).toDouble() * DPI
+    double pageHeight = notationStyle()->styleValue(Sid::pageHeight).toDouble() * engraving::DPI
                         + 2 * MScore::horizontalPageGapOdd;
 
     double viewWidth = m_view->viewWidth();
@@ -280,9 +280,9 @@ void NotationViewController::doZoomToTwoPages()
 
     double viewWidth = m_view->viewWidth();
     double viewHeight = m_view->viewHeight();
-    double pageWidth = notationStyle()->styleValue(Sid::pageWidth).toDouble() * DPI
+    double pageWidth = notationStyle()->styleValue(Sid::pageWidth).toDouble() * engraving::DPI
                        + 2 * MScore::horizontalPageGapOdd;
-    double pageHeight = notationStyle()->styleValue(Sid::pageHeight).toDouble() * DPI
+    double pageHeight = notationStyle()->styleValue(Sid::pageHeight).toDouble() * engraving::DPI
                         + 2 * MScore::horizontalPageGapOdd;
 
     double pageHeightScale = 0.0;
