@@ -33,7 +33,7 @@
 #include "notation/tests/mocks/notationselectionrangemock.h"
 #include "notation/tests/mocks/notationviewconfigurationmock.h"
 #include "notation/tests/mocks/notationviewmock.h"
-#include "playback/tests/mocks/playbackcontrollermock.h"
+#include "notation/tests/mocks/notationviewplaybackmock.h"
 #include "notation/tests/mocks/selectinstrumentsscenariomock.h"
 
 #include "engraving/tests/utils/scorerw.h"
@@ -51,7 +51,6 @@ using namespace mu::notation;
 using namespace muse;
 
 static const String TEST_SCORE_PATH(u"data/test.mscx");
-static constexpr bool FLUSH_SOUND = true;
 
 class NotationViewInputControllerTests : public ::testing::Test
 {
@@ -93,8 +92,8 @@ public:
         m_notationViewConfiguration = std::make_shared<NiceMock<NotationViewConfigurationMock> >();
         m_controller->notationViewConfiguration.set(m_notationViewConfiguration);
 
-        m_playbackController = std::make_shared<NiceMock<playback::PlaybackControllerMock> >();
-        m_controller->playbackController.set(m_playbackController);
+        m_playback = std::make_shared<NiceMock<NotationViewPlaybackMock> >();
+        m_controller->viewPlayback.set(m_playback);
 
         m_interactive = std::make_shared<NiceMock<InteractiveMock> >();
         ON_CALL(*m_interactive, buttonData(_)).WillByDefault([](IInteractive::Button button) {
@@ -121,10 +120,9 @@ public:
     std::shared_ptr<NotationInteractionMock> m_interaction;
     std::shared_ptr<NotationSelectionMock> m_selection;
     std::shared_ptr<NotationSelectionRangeMock> m_selectionRange;
-    std::shared_ptr<playback::PlaybackControllerMock> m_playbackController;
+    std::shared_ptr<NotationViewPlaybackMock> m_playback;
     std::shared_ptr<InteractiveMock> m_interactive;
     std::shared_ptr<SelectInstrumentsScenarioMock> m_selectInstrumentScenario;
-    playback::IPlaybackController::PlayParams m_playParams;
 
     //! An element is dragged over the view and leaves it, where there is no system drag and drop (e.g. the web):
     //! leaving drops it at the last position
@@ -286,13 +284,6 @@ public:
     }
 };
 
-namespace mu::playback {
-inline bool operator==(const IPlaybackController::PlayParams& p1, const IPlaybackController::PlayParams& p2)
-{
-    return p1.duration == p2.duration && p1.flushSound == p2.flushSound;
-}
-}
-
 /**
  * @brief WheelEvent_ScrollVertical
  * @details Received wheel event, without modifiers
@@ -410,7 +401,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Drag_From_Selec
     EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
-    ON_CALL(*m_playbackController, isPlaying())
+    ON_CALL(*m_playback, isPlaying())
     .WillByDefault(Return(false));
 
     //! [THEN] seek to the element before playing it
@@ -418,11 +409,11 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Drag_From_Selec
         InSequence seq;
 
         //! [THEN] We will seek and play selected note, but no select again
-        EXPECT_CALL(*m_playbackController, seekElement(newContext.element, FLUSH_SOUND))
+        EXPECT_CALL(*m_playback, seekElement(newContext.element))
         .Times(1);
 
         std::vector<const EngravingItem*> elements = { newContext.element };
-        EXPECT_CALL(*m_playbackController, playElements(elements, m_playParams, false))
+        EXPECT_CALL(*m_playback, playElements(elements))
         .Times(1);
     }
 
@@ -477,15 +468,15 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Selected_Text_Element)
     EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
-    ON_CALL(*m_playbackController, isPlaying())
+    ON_CALL(*m_playback, isPlaying())
     .WillByDefault(Return(false));
 
     //! [THEN] We will seek and play selected dynamic, but no select again
-    EXPECT_CALL(*m_playbackController, seekElement(newContext.element, FLUSH_SOUND))
+    EXPECT_CALL(*m_playback, seekElement(newContext.element))
     .Times(1);
 
     std::vector<const EngravingItem*> elements = { newContext.element };
-    EXPECT_CALL(*m_playbackController, playElements(elements, m_playParams, false))
+    EXPECT_CALL(*m_playback, playElements(elements))
     .Times(0);
 
     std::vector<EngravingItem*> selectElements = { newContext.element };
@@ -549,15 +540,15 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Selected_Non_Text_Elemen
     EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
-    ON_CALL(*m_playbackController, isPlaying())
+    ON_CALL(*m_playback, isPlaying())
     .WillByDefault(Return(false));
 
     //! [THEN] We will seek and play selected hairpin, but no select again
-    EXPECT_CALL(*m_playbackController, seekElement(newContext.element, FLUSH_SOUND))
+    EXPECT_CALL(*m_playback, seekElement(newContext.element))
     .Times(1);
 
     std::vector<const EngravingItem*> elements = { newContext.element };
-    EXPECT_CALL(*m_playbackController, playElements(elements, m_playParams, false))
+    EXPECT_CALL(*m_playback, playElements(elements))
     .Times(0);
 
     std::vector<EngravingItem*> selectElements = { newContext.element };
@@ -615,7 +606,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Play_From_First
     EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
-    ON_CALL(*m_playbackController, isPlaying())
+    ON_CALL(*m_playback, isPlaying())
     .WillByDefault(Return(false));
 
     //! [THEN] We will select and play selected note, but no seek
@@ -632,15 +623,15 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Play_From_First
         InSequence seq;
 
         //! [THEN] We will seek first note in the range
-        EXPECT_CALL(*m_playbackController, seekElement(oldContext.element, FLUSH_SOUND))
+        EXPECT_CALL(*m_playback, seekElement(oldContext.element))
         .Times(1);
 
         std::vector<const EngravingItem*> playElements = { newContext.element };
-        EXPECT_CALL(*m_playbackController, playElements(playElements, m_playParams, false))
+        EXPECT_CALL(*m_playback, playElements(playElements))
         .Times(1);
     }
 
-    EXPECT_CALL(*m_playbackController, seekElement(newContext.element, FLUSH_SOUND))
+    EXPECT_CALL(*m_playback, seekElement(newContext.element))
     .Times(0);
 
     //! [GIVEN] There is a range selection with two notes
@@ -693,7 +684,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Already_Selected_Range)
     .WillOnce(ReturnRef(selectElements));
 
     //! [THEN] We should seek measure from the range
-    EXPECT_CALL(*m_playbackController, seekElement(context.element, FLUSH_SOUND))
+    EXPECT_CALL(*m_playback, seekElement(context.element))
     .Times(1);
 
     //! [THEN] No selection change
@@ -738,7 +729,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Shift_On_Already_Selected_R
     .WillByDefault(Return(true));
 
     //! [THEN] We should seek measure from the range
-    EXPECT_CALL(*m_playbackController, seekElement(context.element, FLUSH_SOUND))
+    EXPECT_CALL(*m_playback, seekElement(context.element))
     .Times(1);
 
     //! [THEN] Selection is extended/diminished
@@ -788,7 +779,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Already_Selected_Element
     EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
-    ON_CALL(*m_playbackController, isPlaying())
+    ON_CALL(*m_playback, isPlaying())
     .WillByDefault(Return(false));
 
     //! [THEN] We will no select already selected note, but play and seek
@@ -799,11 +790,11 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Already_Selected_Element
     {
         InSequence seq;
 
-        EXPECT_CALL(*m_playbackController, seekElement(newContext.element, FLUSH_SOUND))
+        EXPECT_CALL(*m_playback, seekElement(newContext.element))
         .Times(1);
 
         std::vector<const EngravingItem*> playElements = { newContext.element };
-        EXPECT_CALL(*m_playbackController, playElements(playElements, m_playParams, false))
+        EXPECT_CALL(*m_playback, playElements(playElements))
         .Times(1);
     }
 
@@ -848,7 +839,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range)
     EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillOnce(Return(false));
 
-    ON_CALL(*m_playbackController, isPlaying())
+    ON_CALL(*m_playback, isPlaying())
     .WillByDefault(Return(false));
 
     //! [THEN] We will select new measure
@@ -866,11 +857,11 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range)
 
     //! [THEN] No play measure
     std::vector<const EngravingItem*> playElements = { newContext.element };
-    EXPECT_CALL(*m_playbackController, playElements(playElements, m_playParams, false))
+    EXPECT_CALL(*m_playback, playElements(playElements))
     .Times(0);
 
     //! [THEN] Because it's a range selection, we should start playing from first measure in the range
-    EXPECT_CALL(*m_playbackController, seekElement(oldContext.element, FLUSH_SOUND))
+    EXPECT_CALL(*m_playback, seekElement(oldContext.element))
     .Times(1);
 
     selectElements.push_back(oldContext.element);
@@ -918,7 +909,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu)
     EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillRepeatedly(Return(false));
 
-    EXPECT_CALL(*m_playbackController, isPlaying())
+    EXPECT_CALL(*m_playback, isPlaying())
     .WillRepeatedly(Return(false));
 
     //! [THEN] We will select new measure only one time
@@ -934,10 +925,10 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu)
     .WillOnce(Return(true));
 
     std::vector<const EngravingItem*> playElements = { selectMeasureContext.element };
-    EXPECT_CALL(*m_playbackController, playElements(playElements, m_playParams, false))
+    EXPECT_CALL(*m_playback, playElements(playElements))
     .Times(0);
 
-    EXPECT_CALL(*m_playbackController, seekElement(selectMeasureContext.element, FLUSH_SOUND))
+    EXPECT_CALL(*m_playback, seekElement(selectMeasureContext.element))
     .WillOnce(Return())
     //! right button click
     .WillOnce(Return());
@@ -992,7 +983,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu_New_S
     EXPECT_CALL(*m_noteInput, isNoteInputMode())
     .WillRepeatedly(Return(false));
 
-    EXPECT_CALL(*m_playbackController, isPlaying())
+    EXPECT_CALL(*m_playback, isPlaying())
     .WillRepeatedly(Return(false));
 
     EXPECT_CALL(*m_selection, isRange())
@@ -1015,14 +1006,14 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu_New_S
     EXPECT_CALL(*m_selectionRange, containsItem(contextMenuOnMeasureContext.element, _))
     .WillOnce(Return(false));
 
-    EXPECT_CALL(*m_playbackController, playElements(_, m_playParams, false))
+    EXPECT_CALL(*m_playback, playElements(_))
     .Times(0);
 
     //! [THEN] We will seek each measures
-    EXPECT_CALL(*m_playbackController, seekElement(selectMeasureContext.element, FLUSH_SOUND))
+    EXPECT_CALL(*m_playback, seekElement(selectMeasureContext.element))
     .WillOnce(Return());
 
-    EXPECT_CALL(*m_playbackController, seekElement(contextMenuOnMeasureContext.element, FLUSH_SOUND))
+    EXPECT_CALL(*m_playback, seekElement(contextMenuOnMeasureContext.element))
     .WillOnce(Return());
 
     //! Note: the context menu itself is shown by AbstractNotationPaintView::event
