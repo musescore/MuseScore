@@ -25,7 +25,7 @@
           </StaffType>
         </Staff>
       <trackName>Dis. Rhy.</trackName>
-      <Instrument id="electric-guitar">
+      <Instrument id="electric-guitar-distorted">
         <longName>Dis. Rhy.</longName>
         <shortName>dist.guit.</shortName>
         <trackName></trackName>

@@ -26,10 +26,10 @@
         <defaultClef>G8vb</defaultClef>
         </Staff>
       <trackName>Acoustic (DADGAD)</trackName>
-      <Instrument id="cavaquinho">
+      <Instrument id="guitar-steel">
         <longName>Acoustic (DADGAD)</longName>
         <trackName></trackName>
-        <instrumentId>pluck.guitar</instrumentId>
+        <instrumentId>pluck.guitar.acoustic</instrumentId>
         <singleNoteDynamics>0</singleNoteDynamics>
         <StringData>
           <frets>24</frets>

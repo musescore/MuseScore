@@ -25,10 +25,10 @@
           </StaffType>
         </Staff>
       <trackName>E. Guitar 2</trackName>
-      <Instrument id="grand-piano">
+      <Instrument id="piano">
         <longName>E. Guitar 2</longName>
         <trackName></trackName>
-        <instrumentId>keyboard.piano.grand</instrumentId>
+        <instrumentId>keyboard.piano</instrumentId>
         <singleNoteDynamics>0</singleNoteDynamics>
         <StringData>
           <frets>24</frets>

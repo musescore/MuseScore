@@ -26,10 +26,10 @@
         <defaultClef>G8vb</defaultClef>
         </Staff>
       <trackName>Steel Guitar</trackName>
-      <Instrument id="cavaquinho">
+      <Instrument id="guitar-steel">
         <longName>Steel Guitar</longName>
         <trackName></trackName>
-        <instrumentId>pluck.guitar</instrumentId>
+        <instrumentId>pluck.guitar.acoustic</instrumentId>
         <singleNoteDynamics>0</singleNoteDynamics>
         <StringData>
           <frets>32</frets>

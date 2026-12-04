@@ -56,9 +56,9 @@
           </StaffType>
         </Staff>
       <trackName></trackName>
-      <Instrument id="cavaquinho">
+      <Instrument id="guitar-steel">
         <trackName></trackName>
-        <instrumentId>pluck.guitar</instrumentId>
+        <instrumentId>pluck.guitar.acoustic</instrumentId>
         <StringData>
           <frets>25</frets>
           <string>40</string>

@@ -26,10 +26,10 @@
         <defaultClef>F8vb</defaultClef>
         </Staff>
       <trackName>Bass</trackName>
-      <Instrument id="bass">
+      <Instrument id="electric-bass">
         <longName>Bass</longName>
         <trackName></trackName>
-        <instrumentId>voice.bass</instrumentId>
+        <instrumentId>pluck.bass.electric</instrumentId>
         <singleNoteDynamics>0</singleNoteDynamics>
         <StringData>
           <frets>32</frets>

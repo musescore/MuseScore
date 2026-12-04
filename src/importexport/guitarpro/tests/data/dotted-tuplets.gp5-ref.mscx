@@ -25,10 +25,10 @@
           </StaffType>
         </Staff>
       <trackName>Bells</trackName>
-      <Instrument id="xylomarimba">
+      <Instrument id="marimba">
         <longName>Bells</longName>
         <trackName></trackName>
-        <instrumentId>pitched-percussion.xylomarimba</instrumentId>
+        <instrumentId>pitched-percussion.marimba</instrumentId>
         <singleNoteDynamics>0</singleNoteDynamics>
         <StringData>
           <frets>24</frets>

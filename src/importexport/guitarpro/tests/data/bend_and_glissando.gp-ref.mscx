@@ -25,7 +25,7 @@
           </StaffType>
         </Staff>
       <trackName>Clean Guitar</trackName>
-      <Instrument id="electric-guitar">
+      <Instrument id="electric-guitar-les-paul">
         <longName>Clean Guitar</longName>
         <shortName>el.guit.</shortName>
         <trackName></trackName>

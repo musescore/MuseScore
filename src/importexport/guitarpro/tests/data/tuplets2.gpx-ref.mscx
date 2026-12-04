@@ -25,13 +25,13 @@
           </StaffType>
         </Staff>
       <trackName>Guitar</trackName>
-      <Instrument id="guitar-steel">
+      <Instrument id="guitar-nylon">
         <longName>Guitar</longName>
         <shortName>N-Gt</shortName>
         <trackName></trackName>
         <transposeDiatonic>-7</transposeDiatonic>
         <transposeChromatic>-12</transposeChromatic>
-        <instrumentId>pluck.guitar.acoustic</instrumentId>
+        <instrumentId>pluck.guitar.nylon-string</instrumentId>
         <singleNoteDynamics>0</singleNoteDynamics>
         <StringData>
           <frets>24</frets>

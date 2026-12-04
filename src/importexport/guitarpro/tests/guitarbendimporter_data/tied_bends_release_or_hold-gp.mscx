@@ -25,7 +25,7 @@
           </StaffType>
         </Staff>
       <trackName>Lead Guitar</trackName>
-      <Instrument id="electric-guitar">
+      <Instrument id="electric-guitar-distorted">
         <longName>Lead Guitar</longName>
         <shortName>E-Gt</shortName>
         <trackName></trackName>

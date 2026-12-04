@@ -56,10 +56,10 @@
           </StaffType>
         </Staff>
       <trackName>Acoustic Guitar (steel)</trackName>
-      <Instrument id="cavaquinho">
+      <Instrument id="guitar-steel">
         <longName>Acoustic Guitar (steel)</longName>
         <trackName></trackName>
-        <instrumentId>pluck.guitar</instrumentId>
+        <instrumentId>pluck.guitar.acoustic</instrumentId>
         <StringData>
           <frets>25</frets>
           <string>40</string>
