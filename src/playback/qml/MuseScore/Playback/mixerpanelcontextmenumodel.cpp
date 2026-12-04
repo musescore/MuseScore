@@ -176,7 +176,7 @@ MenuItem* MixerPanelContextMenuModel::buildSectionVisibleItem(MixerSectionType s
 MenuItem* MixerPanelContextMenuModel::buildAuxSendVisibleItem(aux_channel_idx_t index)
 {
     MenuItem* item = new MenuItem(this);
-    item->setTitle(TranslatableString("playback", String("Aux send %1").arg(index + 1)));
+    item->setTitle(TranslatableString("playback", String(u"Aux send %1").arg(index + 1)));
     item->setCheckable(true);
     item->setChecked(configuration()->isAuxSendVisible(index));
     item->setCommandQuery(rcommand::make_query(TOGGLE_AUX_SEND_COMMAND, { { "auxsend-index", Val(index) } }));
@@ -186,7 +186,7 @@ MenuItem* MixerPanelContextMenuModel::buildAuxSendVisibleItem(aux_channel_idx_t 
 MenuItem* MixerPanelContextMenuModel::buildAuxChannelVisibleItem(aux_channel_idx_t index)
 {
     MenuItem* item = new MenuItem(this);
-    item->setTitle(TranslatableString("playback", String("Aux channel %1").arg(index + 1)));
+    item->setTitle(TranslatableString("playback", String(u"Aux channel %1").arg(index + 1)));
     item->setCheckable(true);
     item->setChecked(configuration()->isAuxChannelVisible(index));
     item->setCommandQuery(rcommand::make_query(TOGGLE_AUX_CHANNEL_COMMAND, { { "auxchannel-index", Val(index) } }));

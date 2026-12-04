@@ -1283,7 +1283,7 @@ Promise<int> SaveProjectScenario::warnScoreHasBecomeCorruptedAfterSave(const Ret
 {
     const QString errDetailsMessage = QString::fromStdString(ret.toString()).toHtmlEscaped();
 
-    const QString supportForumLink = String("<a href=\"%1\" style=\"text-decoration: none\">MuseScore.org</a>")
+    const QString supportForumLink = QString(u"<a href=\"%1\" style=\"text-decoration: none\">MuseScore.org</a>")
                                      .arg(configuration()->supportForumUrl().toString());
 
     const std::string title = muse::trc("project/save", "An error occurred while saving your score");

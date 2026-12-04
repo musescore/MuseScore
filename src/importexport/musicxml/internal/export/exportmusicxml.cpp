@@ -3556,9 +3556,9 @@ void ExportMusicXml::chordAttributes(Chord* chord, Notations& notations, TrillHa
         }
         /* For future use if/when implemented font details for articulation
         if (!a->isStyled(Pid::FONT_FACE))
-              attr += String(" font-family=\"%1\"").arg(a->getProperty(Pid::FONT_FACE).toString());
+              attr += String(u" font-family=\"%1\"").arg(a->getProperty(Pid::FONT_FACE).toString());
         if (!a->isStyled(Pid::FONT_SIZE))
-              attr += String(" font-size=\"%1\"").arg(a->getProperty(Pid::FONT_SIZE).toReal());
+              attr += String(u" font-size=\"%1\"").arg(a->getProperty(Pid::FONT_SIZE).toReal());
         if (!a->isStyled(Pid::FONT_STYLE))
               attr += fontStyleToXML(static_cast<FontStyle>(a->getProperty(Pid::FONT_STYLE).toInt()), false);
         */
