@@ -24,13 +24,13 @@
 #include "async/processevents.h"
 
 #include "mocks/controlledviewmock.h"
-#include "mocks/notationviewconfigurationmock.h"
 #include "notation/types/mimedata.h"
 #include "interactive/tests/mocks/interactivemock.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
 #include "notation/tests/mocks/notationselectionmock.h"
 #include "notation/tests/mocks/notationselectionrangemock.h"
+#include "notation/tests/mocks/notationviewconfigurationmock.h"
 #include "playback/tests/mocks/playbackcontrollermock.h"
 #include "notation/tests/mocks/selectinstrumentsscenariomock.h"
 
