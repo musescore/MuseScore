@@ -69,7 +69,9 @@ const WRITTEN_ENTRY = {
 }
 const CONCERT_ENTRY = {
     // typed in concert C major, written A major
-    "Alto": "72/14/17 74/16/19 76/18/21 78/20/23 79/15/18 81/17/20 82/12/15 84/14/17"
+    "Alto": "72/14/17 74/16/19 76/18/21 78/20/23 79/15/18 81/17/20 82/12/15 84/14/17",
+    // sounds an octave above what is shown, in both pitch modes; same spelling either way
+    "Piccolo": "84/14/14 86/16/16 88/18/18 90/20/20 91/15/15 93/17/17 94/12/12 96/14/14"
 }
 
 //! NOTE Key (sharps > 0, flats < 0) at measures 1, 3 and 4, after E♭ major at m3 and B major at m4 (concert)
@@ -110,7 +112,7 @@ function waitForProject(timeoutMsec)
         }
         api.testflow.sleep(100)
     }
-    return false
+    return Project.isOpened() && engraving.curScore !== null
 }
 
 function concertPitchOf(score)
@@ -323,6 +325,7 @@ var testCase = {
             putPhrase(part("Alto"))
             expectEqual(CONCERT_ENTRY["Alto"], notesOf(part("Alto")), "Alto notes entered in concert pitch")
             putPhrase(part("Piccolo"))
+            expectEqual(CONCERT_ENTRY["Piccolo"], notesOf(part("Piccolo")), "Piccolo notes entered in concert pitch")
             piccoloNotes = notesOf(part("Piccolo"))
             var picc = chordsOf(part("Piccolo"))
             expectEqual(8, picc.length, "Piccolo notes")
