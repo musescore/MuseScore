@@ -29,7 +29,6 @@
 #include "engraving/dom/factory.h"
 #include "engraving/dom/instrtemplate.h"
 #include "engraving/dom/masterscore.h"
-#include "engraving/dom/mscore.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/sharedpart.h"
 #include "engraving/dom/staff.h"
@@ -151,13 +150,13 @@ protected:
     }
 
     //! Same rows as LayoutPanelTreeModel::buildMasterPartItem(): the staves, then the "add staff" row
-    PartTreeItem* buildPartTreeItem(const Part* part)
+    PartTreeItem* buildPartTreeItem(const Part* part, AbstractLayoutPanelTreeItem* group = nullptr)
     {
         m_partItem = new PartTreeItem(m_masterNotation, m_notation, m_root);
         m_partItem->interactive.set(m_interactive);
         m_partItem->selectInstrumentsScenario.set(m_selectInstrumentsScenario);
         m_partItem->init(part);
-        m_root->appendChild(m_partItem);
+        (group ? group : m_root)->appendChild(m_partItem);
 
         for (const Staff* staff : part->staves()) {
             StaffTreeItem* staffItem = new StaffTreeItem(m_masterNotation, m_notation, m_partItem);
@@ -185,7 +184,6 @@ protected:
         return sharedPart;
     }
 
-    //! The root works out the group roles from the score's shared parts
     SharedPartTreeItem* buildSharedPartTreeItem(const SharedPart* sharedPart)
     {
         SharedPartTreeItem* item = new SharedPartTreeItem(m_masterNotation, m_notation, m_root);
@@ -198,19 +196,7 @@ protected:
     //! Same as the up/down buttons: LayoutPanelTreeModel::moveRowRange()
     void moveRow(int row, int toRow)
     {
-        const int destinationRow = row > toRow ? toRow : toRow + 1;
-        m_partItem->moveChildren(row, 1, destinationRow, true);
-    }
-
-    //! Same as LayoutPanelTreeModel during a drag: moveRowRange() for each one-row step, endActiveDrag() on drop
-    void dragRow(int row, int toRow)
-    {
-        const int step = toRow > row ? 1 : -1;
-        for (int r = row; r != toRow; r += step) {
-            const int destinationRow = step > 0 ? r + 2 : r - 1;
-            m_partItem->moveChildren(r, 1, destinationRow, false);
-        }
-
+        m_partItem->moveChildren(row, 1, toRow > row ? toRow + 1 : toRow);
         m_partItem->applyChildrenOrderToScore();
     }
 
@@ -358,49 +344,24 @@ TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_StaffToEnd)
     EXPECT_CALL(*m_parts, reorderStaves(IDList { s1, s2, s0 }));
 
     // [WHEN] The first staff is dragged below the last one
-    dragRow(0, 2);
+    moveRow(0, 2);
 
     // [THEN] The "add staff" row stays last
     EXPECT_EQ(childIds(), (IDList { s1, s2, s0, ID() }));
 }
 
-TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_DragBackToStart)
+TEST_F(InstrumentsScene_PartTreeItemTests, CollectRemoval_Instrument)
 {
     // [GIVEN] An instrument with two staves
     const Part* part = addPart(2);
-    const ID s0 = part->staff(0)->id();
-    const ID s1 = part->staff(1)->id();
     buildPartTreeItem(part);
 
-    // [THEN] The panel order is sent once, on drop
-    EXPECT_CALL(*m_parts, reorderStaves(IDList { s0, s1 }));
+    // [WHEN] Its removal is collected
+    INotationParts::ItemsRemoval removal;
+    m_partItem->collectRemoval(removal);
 
-    // [WHEN] The first staff is dragged down and back up before the drop
-    m_partItem->moveChildren(0, 1, 2, false);
-    m_partItem->moveChildren(1, 1, 0, false);
-    m_partItem->applyChildrenOrderToScore();
-
-    // [THEN] The order is unchanged
-    EXPECT_EQ(childIds(), (IDList { s0, s1, ID() }));
-}
-
-TEST_F(InstrumentsScene_PartTreeItemTests, RemoveChildrenFromScore_Staves)
-{
-    // [GIVEN] An instrument with three staves
-    const Part* part = addPart(3);
-    const ID s0 = part->staff(0)->id();
-    const ID s1 = part->staff(1)->id();
-    const ID s2 = part->staff(2)->id();
-    buildPartTreeItem(part);
-
-    // [THEN] The first and last staves are removed from the main score, in one step
-    EXPECT_CALL(*m_masterParts, removeItems(INotationParts::ItemsRemoval { {}, IDList { s0, s2 }, {} })).Times(1);
-
-    // [WHEN] They are removed from the score
-    m_partItem->removeChildrenFromScore({ m_partItem->childAtRow(0), m_partItem->childAtRow(2) });
-
-    // [THEN] The rows are left to the caller
-    EXPECT_EQ(childIds(), (IDList { s0, s1, s2, ID() }));
+    // [THEN] Only the instrument is in it, its staves go with it
+    EXPECT_EQ(removal, (INotationParts::ItemsRemoval { IDList { part->id() }, {}, {} }));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, RemoveChildren_ScoreKeepsStaves)
@@ -440,16 +401,15 @@ TEST_F(InstrumentsScene_PartTreeItemTests, DropTarget_OnOtherGroup)
     const SharedPart* s = addSharedPart({ b });
     PartTreeItem* aItem = buildPartTreeItem(a);
     PartTreeItem* header = buildSharedPartTreeItem(s);
-    PartTreeItem* bItem = buildPartTreeItem(b);
+    buildPartTreeItem(b, header);
     ON_CALL(*m_parts, canShareStaves(a)).WillByDefault(Return(true));
 
-    // [THEN] A dragged onto B or onto the group header joins the group on release
-    EXPECT_EQ(bItem->dropTarget(aItem, LayoutPanelItemType::ON_ITEM), header);
+    // [THEN] A dragged onto the group joins it on release
     EXPECT_EQ(header->dropTarget(aItem, LayoutPanelItemType::ON_ITEM), header);
 
-    // [THEN] A dragged into the gap below the group moves onto B's row, without a drop target
-    EXPECT_EQ(bItem->dropTarget(aItem, LayoutPanelItemType::BELOW_ITEM), nullptr);
-    EXPECT_TRUE(bItem->canAcceptDrop(aItem, LayoutPanelItemType::BELOW_ITEM));
+    // [THEN] A dragged into the gap below the group moves past the group, without a drop target
+    EXPECT_EQ(header->dropTarget(aItem, LayoutPanelItemType::BELOW_ITEM), nullptr);
+    EXPECT_TRUE(header->canAcceptDrop(aItem, LayoutPanelItemType::BELOW_ITEM));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, DropTarget_OnOtherGroupCantShare_Null)
@@ -460,15 +420,14 @@ TEST_F(InstrumentsScene_PartTreeItemTests, DropTarget_OnOtherGroupCantShare_Null
     const SharedPart* s = addSharedPart({ b });
     PartTreeItem* aItem = buildPartTreeItem(a);
     PartTreeItem* header = buildSharedPartTreeItem(s);
-    PartTreeItem* bItem = buildPartTreeItem(b);
+    buildPartTreeItem(b, header);
     ON_CALL(*m_parts, canShareStaves(a)).WillByDefault(Return(false));
 
-    // [THEN] A dragged onto B or onto the group header doesn't join the group
-    EXPECT_EQ(bItem->dropTarget(aItem, LayoutPanelItemType::ON_ITEM), nullptr);
+    // [THEN] A dragged onto the group doesn't join it
     EXPECT_EQ(header->dropTarget(aItem, LayoutPanelItemType::ON_ITEM), nullptr);
 
-    // [THEN] It moves onto B's row instead
-    EXPECT_TRUE(bItem->canAcceptDrop(aItem, LayoutPanelItemType::ON_ITEM));
+    // [THEN] It moves onto the group's row instead
+    EXPECT_TRUE(header->canAcceptDrop(aItem, LayoutPanelItemType::ON_ITEM));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_BelowOtherGroupFromBelow_False)
@@ -477,14 +436,46 @@ TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_BelowOtherGroupFromBelo
     const Part* b = addPart();
     const Part* c = addPart();
     const SharedPart* s = addSharedPart({ b });
-    buildSharedPartTreeItem(s);
-    PartTreeItem* bItem = buildPartTreeItem(b);
+    PartTreeItem* header = buildSharedPartTreeItem(s);
+    buildPartTreeItem(b, header);
     PartTreeItem* cItem = buildPartTreeItem(c);
     ON_CALL(*m_parts, canShareStaves(c)).WillByDefault(Return(true));
 
     // [THEN] C dragged into the gap below the group is already after it: nothing moves, and there is no drop target
-    EXPECT_EQ(bItem->dropTarget(cItem, LayoutPanelItemType::BELOW_ITEM), nullptr);
-    EXPECT_FALSE(bItem->canAcceptDrop(cItem, LayoutPanelItemType::BELOW_ITEM));
+    EXPECT_EQ(header->dropTarget(cItem, LayoutPanelItemType::BELOW_ITEM), nullptr);
+    EXPECT_FALSE(header->canAcceptDrop(cItem, LayoutPanelItemType::BELOW_ITEM));
+}
+
+TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_FromOtherGroup_OnlyFromAbove)
+{
+    // [GIVEN] X, then A, B, C in a shared-staves group, then D in another one; C and D can share staves
+    const Part* x = addPart();
+    const Part* a = addPart();
+    const Part* b = addPart();
+    const Part* c = addPart();
+    const Part* d = addPart();
+
+    const SharedPart* first = addSharedPart({ a, b, c });
+    const SharedPart* second = addSharedPart({ d });
+
+    buildPartTreeItem(x);
+
+    PartTreeItem* firstHeader = buildSharedPartTreeItem(first);
+    buildPartTreeItem(a, firstHeader);
+    buildPartTreeItem(b, firstHeader);
+    PartTreeItem* cItem = buildPartTreeItem(c, firstHeader);
+
+    PartTreeItem* secondHeader = buildSharedPartTreeItem(second);
+    PartTreeItem* dItem = buildPartTreeItem(d, secondHeader);
+
+    ON_CALL(*m_parts, canShareStaves(c)).WillByDefault(Return(true));
+    ON_CALL(*m_parts, canShareStaves(d)).WillByDefault(Return(true));
+
+    // [THEN] C dragged into the gap below the second group moves past it: its group is above
+    EXPECT_TRUE(secondHeader->canAcceptDrop(cItem, LayoutPanelItemType::BELOW_ITEM));
+
+    // [THEN] D dragged into the gap below the first group is already after it: its group is below
+    EXPECT_FALSE(firstHeader->canAcceptDrop(dItem, LayoutPanelItemType::BELOW_ITEM));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_OwnGroup_True)
@@ -493,9 +484,9 @@ TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_OwnGroup_True)
     const Part* b = addPart();
     const Part* c = addPart();
     const SharedPart* s = addSharedPart({ b, c });
-    buildSharedPartTreeItem(s);
-    PartTreeItem* bItem = buildPartTreeItem(b);
-    PartTreeItem* cItem = buildPartTreeItem(c);
+    PartTreeItem* header = buildSharedPartTreeItem(s);
+    PartTreeItem* bItem = buildPartTreeItem(b, header);
+    PartTreeItem* cItem = buildPartTreeItem(c, header);
 
     // [THEN] B dragged onto C moves onto C's row, without a drop target
     EXPECT_EQ(cItem->dropTarget(bItem, LayoutPanelItemType::ON_ITEM), nullptr);
@@ -509,12 +500,38 @@ TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_GroupHeaderOnOtherGroup
     const SharedPart* first = addSharedPart({});
     const SharedPart* second = addSharedPart({ b });
     PartTreeItem* firstHeader = buildSharedPartTreeItem(first);
-    buildSharedPartTreeItem(second);
-    PartTreeItem* bItem = buildPartTreeItem(b);
+    PartTreeItem* secondHeader = buildSharedPartTreeItem(second);
+    buildPartTreeItem(b, secondHeader);
 
-    // [THEN] Only instruments join groups: the first group moves onto B's row, without a drop target
-    EXPECT_EQ(bItem->dropTarget(firstHeader, LayoutPanelItemType::ON_ITEM), nullptr);
-    EXPECT_TRUE(bItem->canAcceptDrop(firstHeader, LayoutPanelItemType::ON_ITEM));
+    // [THEN] Only instruments join groups: the first group moves onto the second one's row, without a drop target
+    EXPECT_EQ(secondHeader->dropTarget(firstHeader, LayoutPanelItemType::ON_ITEM), nullptr);
+    EXPECT_TRUE(secondHeader->canAcceptDrop(firstHeader, LayoutPanelItemType::ON_ITEM));
+}
+
+TEST_F(InstrumentsScene_PartTreeItemTests, SharedGroupHeader)
+{
+    // [GIVEN] A, then B in a shared-staves group
+    const Part* a = addPart();
+    const Part* b = addPart();
+    const SharedPart* s = addSharedPart({ b });
+    PartTreeItem* aItem = buildPartTreeItem(a);
+    PartTreeItem* header = buildSharedPartTreeItem(s);
+    PartTreeItem* bItem = buildPartTreeItem(b, header);
+
+    // [THEN] B and the group's own row belong to the group, A to none
+    EXPECT_EQ(bItem->sharedGroupHeader(), header);
+    EXPECT_EQ(header->sharedGroupHeader(), header);
+    EXPECT_EQ(aItem->sharedGroupHeader(), nullptr);
+}
+
+TEST_F(InstrumentsScene_PartTreeItemTests, CanRemoveChildren_NotAllStaves)
+{
+    // [GIVEN] An instrument with two staves, then the "add staff" row
+    buildPartTreeItem(addPart(2));
+
+    // [THEN] One staff can be removed, not both
+    EXPECT_TRUE(m_partItem->canRemoveChildren({ staffItem(0) }));
+    EXPECT_FALSE(m_partItem->canRemoveChildren({ staffItem(0), staffItem(1) }));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, ResolveMove_StavesAboveAddStaffRow)
@@ -523,16 +540,16 @@ TEST_F(InstrumentsScene_PartTreeItemTests, ResolveMove_StavesAboveAddStaffRow)
     buildPartTreeItem(addPart(2));
 
     // [THEN] The staves swap places
-    const std::optional<AbstractLayoutPanelTreeItem::RowMove> move = m_partItem->resolveMove(0, 0, 1, false /*isDrag*/);
+    const std::optional<AbstractLayoutPanelTreeItem::RowMove> move = m_partItem->resolveMove(0, 0, 1);
     ASSERT_TRUE(move);
     EXPECT_EQ(move->sourceRow, 0);
     EXPECT_EQ(move->count, 1);
-    EXPECT_EQ(move->destinationRow, 1);
+    EXPECT_EQ(move->destinationRow, 2);
 
     // [THEN] Nothing moves onto the "add staff" row, above the first staff, or onto itself
-    EXPECT_FALSE(m_partItem->resolveMove(1, 1, 2, false /*isDrag*/));
-    EXPECT_FALSE(m_partItem->resolveMove(0, 0, -1, false /*isDrag*/));
-    EXPECT_FALSE(m_partItem->resolveMove(0, 0, 0, false /*isDrag*/));
+    EXPECT_FALSE(m_partItem->resolveMove(1, 1, 2));
+    EXPECT_FALSE(m_partItem->resolveMove(0, 0, -1));
+    EXPECT_FALSE(m_partItem->resolveMove(0, 0, 0));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, NeedsRemovalConfirmation_OnlyWithPartScores)
@@ -563,38 +580,6 @@ TEST_F(InstrumentsScene_PartTreeItemTests, IsSelectedInScore)
     // [THEN] But not one with only other elements, or an empty one
     EXPECT_FALSE(aItem->isSelectedInScore({ addElement(b->staff(0)), addElement(nullptr) }));
     EXPECT_FALSE(aItem->isSelectedInScore({}));
-}
-
-TEST_F(InstrumentsScene_PartTreeItemTests, IsHiddenByCollapse)
-{
-    // [GIVEN] A collapsed, then B with two staves in a shared-staves group
-    const Part* a = addPart();
-    const Part* b = addPart(2);
-    const SharedPart* s = addSharedPart({ b });
-    PartTreeItem* aItem = buildPartTreeItem(a);
-    PartTreeItem* header = buildSharedPartTreeItem(s);
-    PartTreeItem* bItem = buildPartTreeItem(b);
-    aItem->setIsExpanded(false);
-
-    // [WHEN] The group is expanded
-    header->setIsExpanded(true);
-
-    // [THEN] Nothing is hidden
-    EXPECT_FALSE(bItem->isHiddenByCollapse());
-    EXPECT_FALSE(bItem->childAtRow(0)->isHiddenByCollapse());
-
-    // [WHEN] The group is collapsed
-    header->setIsExpanded(false);
-
-    // [THEN] B and its staves are hidden, the header and A aren't
-    EXPECT_TRUE(bItem->isHiddenByCollapse());
-    EXPECT_TRUE(bItem->childAtRow(0)->isHiddenByCollapse());
-    EXPECT_TRUE(bItem->childAtRow(1)->isHiddenByCollapse());
-    EXPECT_FALSE(header->isHiddenByCollapse());
-
-    // [THEN] Neither are A's rows: the view hides the children of a collapsed row itself
-    EXPECT_FALSE(aItem->isHiddenByCollapse());
-    EXPECT_FALSE(aItem->childAtRow(0)->isHiddenByCollapse());
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, UpdateStaffLinks_NumbersSameNames)

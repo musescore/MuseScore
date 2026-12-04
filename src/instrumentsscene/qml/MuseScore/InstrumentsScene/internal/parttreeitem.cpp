@@ -23,11 +23,9 @@
 
 #include <algorithm>
 
-#include "async/notifylist.h"
-
 #include "engraving/dom/engravingitem.h"
 #include "engraving/dom/linkedobjects.h"
-#include "engraving/dom/sharedpart.h"
+#include "engraving/dom/part.h"
 #include "engraving/dom/staff.h"
 
 #include "notation/inotation.h"
@@ -90,25 +88,14 @@ bool PartTreeItem::existsInScore() const
     return m_partExists;
 }
 
-LayoutPanelItemType::SharedGroupRole PartTreeItem::sharedGroupRole() const
-{
-    return m_sharedGroupRole;
-}
-
 PartTreeItem* PartTreeItem::sharedGroupHeader() const
 {
-    return m_sharedGroupHeader.data();
-}
-
-void PartTreeItem::setSharedGroup(LayoutPanelItemType::SharedGroupRole role, PartTreeItem* header)
-{
-    if (m_sharedGroupRole == role && m_sharedGroupHeader == header) {
-        return;
+    if (type() == LayoutPanelItemType::SHARED_PART) {
+        return const_cast<PartTreeItem*>(this);
     }
 
-    m_sharedGroupRole = role;
-    m_sharedGroupHeader = header;
-    emit sharedGroupChanged();
+    AbstractLayoutPanelTreeItem* parent = parentItem();
+    return parent && parent->type() == LayoutPanelItemType::SHARED_PART ? static_cast<PartTreeItem*>(parent) : nullptr;
 }
 
 void PartTreeItem::onScoreChanged(const mu::engraving::ScoreChanges&)
@@ -231,21 +218,23 @@ bool PartTreeItem::needsRemovalConfirmation() const
     return !masterNotation()->excerpts().empty();
 }
 
-void PartTreeItem::removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children)
+void PartTreeItem::collectRemoval(INotationParts::ItemsRemoval& removal) const
 {
-    INotationParts::ItemsRemoval removal;
-
-    for (const AbstractLayoutPanelTreeItem* child : children) {
-        removal.staffIds.push_back(child->id());
-    }
-
-    masterNotation()->parts()->removeItems(removal);
+    removal.partIds.push_back(id());
 }
 
 bool PartTreeItem::canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition) const
 {
+    const PartTreeItem* group = groupToJoin(dragged);
+    if (!group) {
+        return true;
+    }
+
     // Only from above: resolveMove() puts it after the group
-    return !groupToJoin(dragged) || dragged->row() < row();
+    const PartTreeItem* draggedGroup = static_cast<const PartTreeItem*>(dragged)->sharedGroupHeader();
+    const AbstractLayoutPanelTreeItem* draggedRootRow = draggedGroup ? draggedGroup : dragged;
+
+    return draggedRootRow->row() < group->row();
 }
 
 AbstractLayoutPanelTreeItem* PartTreeItem::dropTarget(const AbstractLayoutPanelTreeItem* dragged,
@@ -273,13 +262,13 @@ PartTreeItem* PartTreeItem::groupToJoin(const AbstractLayoutPanelTreeItem* dragg
     return group;
 }
 
-std::optional<AbstractLayoutPanelTreeItem::RowMove> PartTreeItem::resolveMove(int firstRow, int lastRow, int targetRow, bool isDrag) const
+std::optional<AbstractLayoutPanelTreeItem::RowMove> PartTreeItem::resolveMove(int firstRow, int lastRow, int targetRow) const
 {
     if (childType(targetRow) == LayoutPanelItemType::CONTROL_ADD_STAFF) {
         return std::nullopt;
     }
 
-    return AbstractLayoutPanelTreeItem::resolveMove(firstRow, lastRow, targetRow, isDrag);
+    return AbstractLayoutPanelTreeItem::resolveMove(firstRow, lastRow, targetRow);
 }
 
 bool PartTreeItem::isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const
@@ -287,12 +276,6 @@ bool PartTreeItem::isSelectedInScore(const std::vector<mu::engraving::EngravingI
     return std::any_of(selection.cbegin(), selection.cend(), [this](const mu::engraving::EngravingItem* element) {
         return element->part() && element->part()->id() == id();
     });
-}
-
-bool PartTreeItem::isHiddenByCollapse() const
-{
-    const PartTreeItem* header = sharedGroupHeader();
-    return header && header != this && !header->isExpanded();
 }
 
 std::vector<PartTreeItem::StaffRow> PartTreeItem::staffRows() const

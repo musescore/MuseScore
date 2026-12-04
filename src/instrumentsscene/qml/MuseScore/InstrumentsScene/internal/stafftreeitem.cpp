@@ -134,6 +134,11 @@ void StaffTreeItem::setLinkLines(const LinkLines& lines)
     emit linkLinesChanged();
 }
 
+void StaffTreeItem::collectRemoval(INotationParts::ItemsRemoval& removal) const
+{
+    removal.staffIds.push_back(id());
+}
+
 void StaffTreeItem::updateAccessibleTitle()
 {
     if (m_linkedStaffTitles.isEmpty()) {

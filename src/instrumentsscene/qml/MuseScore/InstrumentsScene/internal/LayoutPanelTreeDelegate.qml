@@ -35,7 +35,6 @@ DropArea {
     required property TreeView treeView
     required property int row
     required property int column
-    required property int depth
     required property AbstractLayoutPanelTreeItem item
 
     required property LayoutPanelTreeModel treeModel
@@ -52,8 +51,10 @@ DropArea {
     property int groupPadding: 0
     property int groupRadius: 0
 
+    // A staff or "Add staff" row
+    readonly property int cardDepth: root.item?.parentItem?.type === LayoutPanelItemType.PART ? 1 : 0
+
     readonly property PartTreeItem groupHeader: prv.groupPart?.sharedGroupHeader ?? null
-    readonly property bool isGroupCollapsed: Boolean(root.groupHeader) && !root.groupHeader.isExpanded
 
     signal groupHoverChanged(bool hovered)
     signal groupPressChanged(bool pressed)
@@ -80,27 +81,18 @@ DropArea {
         readonly property bool isDropTarget: Boolean(root.groupHeader) && root.groupHeader === root.treeModel.dropTarget
 
         readonly property bool isExpanded: Boolean(root.item?.isExpandable) && root.item.isExpanded
-        //! NOTE A group header has no child rows: its instruments are separate cards
-        readonly property bool isCardBottom: root.depth === 0 ? !prv.isExpanded || prv.isGroupHeader : Boolean(root.item?.isLastChild)
+        //! NOTE A group header's rows are separate cards
+        readonly property bool isCardBottom: root.cardDepth === 0 ? !prv.isExpanded || prv.isGroupHeader : Boolean(root.item?.isLastChild)
 
         // Staves and "Add staff" rows are in their part's group
-        readonly property PartTreeItem groupPart: (root.depth > 0 ? root.item?.parentItem : root.item) as PartTreeItem
+        readonly property PartTreeItem groupPart: (root.cardDepth > 0 ? root.item?.parentItem : root.item) as PartTreeItem
 
-        readonly property int groupRole: prv.groupPart?.sharedGroupRole ?? LayoutPanelItemType.NOT_IN_GROUP
-
-        readonly property bool isInGroup: prv.groupRole !== LayoutPanelItemType.NOT_IN_GROUP
+        readonly property bool isInGroup: Boolean(root.groupHeader)
         readonly property bool isInCombinedGroup: !prv.isGroupHeader
                                                   && Boolean((root.groupHeader as SharedPartTreeItem)?.isCombined)
-        readonly property bool isGroupTop: root.depth === 0 && prv.groupRole === LayoutPanelItemType.GROUP_HEADER
-        readonly property bool isCollapsedGroupHeader: prv.isGroupHeader && root.isGroupCollapsed
-        readonly property bool isGroupBottom: {
-            if (!prv.isCardBottom) {
-                return false
-            }
-
-            // A collapsed group ends at its header
-            return prv.groupRole === LayoutPanelItemType.GROUP_LAST_MEMBER || prv.isCollapsedGroupHeader
-        }
+        // A collapsed group ends at its header
+        readonly property bool isGroupBottom: prv.isCardBottom
+                                              && (prv.isGroupHeader ? !root.item.isExpanded : Boolean(prv.groupPart?.isLastChild))
 
         readonly property bool isSystemMarkingsAbove: root.item?.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER
                                                       && !root.item.isLastChild
@@ -109,7 +101,7 @@ DropArea {
     implicitHeight: {
         let height = content.anchors.topMargin + root.cardHeight
         if (!prv.isCardBottom) {
-            return height + (root.depth === 0 ? prv.expandedPartSpacing : 0)
+            return height + (root.cardDepth === 0 ? prv.expandedPartSpacing : 0)
         }
 
         if (!prv.isInGroup) {
@@ -155,8 +147,8 @@ DropArea {
 
         visible: prv.isInGroup && !prv.isDraggedGroup
 
-        topLeftRadius: prv.isGroupTop ? root.groupRadius : 0
-        topRightRadius: prv.isGroupTop ? root.groupRadius : 0
+        topLeftRadius: prv.isGroupHeader ? root.groupRadius : 0
+        topRightRadius: prv.isGroupHeader ? root.groupRadius : 0
         bottomLeftRadius: prv.isGroupBottom ? root.groupRadius : 0
         bottomRightRadius: prv.isGroupBottom ? root.groupRadius : 0
 
@@ -204,7 +196,7 @@ DropArea {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.topMargin: prv.isGroupTop ? root.groupPadding : 0
+        anchors.topMargin: prv.isGroupHeader ? root.groupPadding : 0
         anchors.leftMargin: root.sideMargin
         anchors.rightMargin: root.sideMargin
 
@@ -247,8 +239,8 @@ DropArea {
             treeView: root.treeView
             item: root.item
             row: root.row
-            depth: root.depth
             isExpanded: prv.isExpanded
+            depth: root.cardDepth
             isInCombinedGroup: prv.isInCombinedGroup
             isInGroup: prv.isInGroup && !prv.isGroupHeader
 
@@ -264,9 +256,9 @@ DropArea {
                 }
             }
 
-            onClicked: {
+            onClicked: function(mouse) {
                 if (card.isSelectable) {
-                    root.treeModel.selectRow(root.modelIndex())
+                    root.treeModel.selectRow(root.modelIndex(), Boolean(mouse) && mouse.modifiers === Qt.ShiftModifier)
                 }
             }
 
@@ -369,7 +361,7 @@ DropArea {
                 readonly property int overflow: -(root.groupRadius + ui.theme.borderWidth)
 
                 anchors.fill: groupStroke
-                anchors.topMargin: prv.isGroupTop ? 0 : groupStrokeRect.overflow
+                anchors.topMargin: prv.isGroupHeader ? 0 : groupStrokeRect.overflow
                 anchors.bottomMargin: prv.isGroupBottom ? 0 : groupStrokeRect.overflow
 
                 radius: root.groupRadius

@@ -206,6 +206,20 @@ TEST_F(InstrumentsScene_StaffTreeItemTests, Init_StaffMissingFromPartScore)
     EXPECT_FALSE(item->isVisible());
 }
 
+TEST_F(InstrumentsScene_StaffTreeItemTests, CollectRemoval_Staff)
+{
+    // [GIVEN] A staff's row
+    const Staff* staff = addPart()->staff(0);
+    const StaffTreeItem* item = buildStaffTreeItem(staff);
+
+    // [WHEN] Its removal is collected
+    INotationParts::ItemsRemoval removal;
+    item->collectRemoval(removal);
+
+    // [THEN] Only the staff is in it
+    EXPECT_EQ(removal, (INotationParts::ItemsRemoval { {}, IDList { staff->id() }, {} }));
+}
+
 TEST_F(InstrumentsScene_StaffTreeItemTests, SetVisible_HidesStaff)
 {
     // [GIVEN] An instrument with two visible staves

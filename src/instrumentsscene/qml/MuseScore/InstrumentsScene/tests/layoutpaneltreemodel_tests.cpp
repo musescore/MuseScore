@@ -35,7 +35,6 @@
 #include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/masterscore.h"
-#include "engraving/dom/mscore.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/sharedpart.h"
 #include "engraving/dom/staff.h"
@@ -266,7 +265,12 @@ protected:
 
     QModelIndex childRow(int parentRow, int r) const
     {
-        return m_model->index(r, 0, row(parentRow));
+        return childRow(row(parentRow), r);
+    }
+
+    QModelIndex childRow(const QModelIndex& parentIndex, int r) const
+    {
+        return m_model->index(r, 0, parentIndex);
     }
 
     AbstractLayoutPanelTreeItem* itemAt(const QModelIndex& index) const
@@ -393,28 +397,44 @@ protected:
         return QString("move-to-group:") + sharedPart->id().toQString();
     }
 
-    //! E.g. "[A:0] A B [C:0] C": instrument titles, and "[instrument:staff index]" for system markings rows
+    //! E.g. "[A:0] A S(B [C:0] C) D": instrument titles, "[instrument:staff index]" for system markings rows,
+    //! and a group's rows in brackets
     std::string rowNames() const
     {
-        StringList names;
-        names.reserve(rowCount());
+        return rowNames(QModelIndex()).toStdString();
+    }
 
-        for (int r = 0; r < rowCount(); ++r) {
-            const AbstractLayoutPanelTreeItem* rowItem = item(r);
+    String rowNames(const QModelIndex& parentIndex) const
+    {
+        const int count = m_model->rowCount(parentIndex);
+
+        StringList names;
+        names.reserve(count);
+
+        for (int r = 0; r < count; ++r) {
+            const QModelIndex index = m_model->index(r, 0, parentIndex);
+            const AbstractLayoutPanelTreeItem* rowItem = itemAt(index);
             if (rowItem->type() == LayoutPanelItemType::SYSTEM_OBJECTS_LAYER) {
                 const Staff* staff = static_cast<const SystemObjectsLayerTreeItem*>(rowItem)->staff();
                 names << u"[" + staff->part()->partName() + u":" + String::number(staff->rstaff()) + u"]";
+            } else if (rowItem->type() == LayoutPanelItemType::SHARED_PART && !rowItem->isEmpty()) {
+                names << String::fromQString(rowItem->title()) + u"(" + rowNames(index) + u")";
             } else {
                 names << String::fromQString(rowItem->title());
             }
         }
 
-        return names.join(u" ").toStdString();
+        return names.join(u" ");
     }
 
     ItemTypes childTypes(int parentRow) const
     {
-        const QList<AbstractLayoutPanelTreeItem*>& children = item(parentRow)->childItems();
+        return childTypes(item(parentRow));
+    }
+
+    static ItemTypes childTypes(const AbstractLayoutPanelTreeItem* parent)
+    {
+        const QList<AbstractLayoutPanelTreeItem*>& children = parent->childItems();
 
         ItemTypes types;
         types.reserve(children.size());
@@ -590,14 +610,14 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, Load_GroupedInstrumentWithout
     createModel();
 
     // [THEN] A has the "add staff" row, B only its staff
-    ASSERT_EQ(rowCount(), 4);
+    ASSERT_EQ(rowCount(), 3);
     EXPECT_EQ(item(2)->type(), ItemType::SHARED_PART);
-    EXPECT_EQ(item(3)->id(), b->id());
+    EXPECT_EQ(childItem(2, 0)->id(), b->id());
     EXPECT_EQ(childTypes(1), (ItemTypes { ItemType::STAFF, ItemType::CONTROL_ADD_STAFF }));
-    EXPECT_EQ(childTypes(3), (ItemTypes { ItemType::STAFF }));
+    EXPECT_EQ(childTypes(childItem(2, 0)), (ItemTypes { ItemType::STAFF }));
 
     // [THEN] B's staff is the last child
-    EXPECT_TRUE(childItem(3, 0)->isLastChild());
+    EXPECT_TRUE(childItem(2, 0)->childAtRow(0)->isLastChild());
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SharedPartsChanged_AddStaffRowFollowsGroup)
@@ -607,7 +627,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SharedPartsChanged_AddStaffRo
     const Part* s = addSharedPart(u"S");
     const Part* b = addPart(u"B");
     addToSharedPart(s, b);
-    createModel(); // [A:0] A S B
+    createModel(); // [A:0] A S(B)
 
     std::shared_ptr<int> resets = countEmits(&QAbstractItemModel::modelReset);
 
@@ -615,7 +635,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SharedPartsChanged_AddStaffRo
     toSharedPart(m_score->partById(s->id()))->removeOriginPart(m_score->partById(b->id()));
     m_sharedPartsChanged.notify();
 
-    // [THEN] B gets the "add staff" row, without reloading the panel
+    // [THEN] B moves out of the group and gets the "add staff" row, without reloading the panel
+    EXPECT_EQ(rowNames(), "[A:0] A S B");
     EXPECT_EQ(childTypes(3), (ItemTypes { ItemType::STAFF, ItemType::CONTROL_ADD_STAFF }));
     EXPECT_EQ(*resets, 0);
 
@@ -623,8 +644,30 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SharedPartsChanged_AddStaffRo
     addToSharedPart(s, b);
     m_sharedPartsChanged.notify();
 
-    // [THEN] The row goes again
-    EXPECT_EQ(childTypes(3), (ItemTypes { ItemType::STAFF }));
+    // [THEN] B is back in the group, and the row goes again
+    EXPECT_EQ(rowNames(), "[A:0] A S(B)");
+    EXPECT_EQ(childTypes(childItem(2, 0)), (ItemTypes { ItemType::STAFF }));
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SharedPartsChanged_FirstMemberLeaves_OthersStay)
+{
+    // [GIVEN] A, and B and C in a shared-staves group
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+
+    createModel(); // [A:0] A S(B C)
+
+    // [WHEN] B leaves the group on the score
+    toSharedPart(m_score->partById(s->id()))->removeOriginPart(m_score->partById(b->id()));
+    m_sharedPartsChanged.notify();
+
+    // [THEN] B moves out after the group, C stays in it
+    EXPECT_EQ(rowNames(), "[A:0] A S(C) B");
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, Load_MarkingsInsideSharedGroup)
@@ -642,16 +685,16 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, Load_MarkingsInsideSharedGrou
     createModel();
 
     // [THEN] The markings row sits inside the group
-    EXPECT_EQ(rowNames(), "[A:0] A S B [C:0] C");
+    EXPECT_EQ(rowNames(), "[A:0] A S(B [C:0] C)");
 
-    // [THEN] B and C both belong to the group, C as its last instrument
-    const PartTreeItem* bItem = qobject_cast<const PartTreeItem*>(item(3));
-    const PartTreeItem* cItem = qobject_cast<const PartTreeItem*>(item(5));
+    // [THEN] B and C both belong to the group, C as its last row
+    const PartTreeItem* bItem = qobject_cast<const PartTreeItem*>(childItem(2, 0));
+    const PartTreeItem* cItem = qobject_cast<const PartTreeItem*>(childItem(2, 2));
     ASSERT_TRUE(bItem && cItem);
 
-    EXPECT_EQ(bItem->sharedGroupRole(), LayoutPanelItemType::GROUP_MEMBER);
-    EXPECT_EQ(cItem->sharedGroupRole(), LayoutPanelItemType::GROUP_LAST_MEMBER);
+    EXPECT_EQ(bItem->sharedGroupHeader(), item(2));
     EXPECT_EQ(cItem->sharedGroupHeader(), item(2));
+    EXPECT_TRUE(cItem->isLastChild());
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, Load_PartScore)
@@ -693,7 +736,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, Load_PartScoreWithoutSharedSt
     // [THEN] B isn't in a group
     const PartTreeItem* bItem = qobject_cast<const PartTreeItem*>(item(1));
     ASSERT_TRUE(bItem);
-    EXPECT_EQ(bItem->sharedGroupRole(), LayoutPanelItemType::NOT_IN_GROUP);
+    EXPECT_EQ(bItem->sharedGroupHeader(), nullptr);
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ShowOtherInstruments)
@@ -982,16 +1025,72 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsRemovingAvailable_Staves)
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsRemovingAvailable_DifferentParents)
 {
-    // [GIVEN] A with two staves, and B
+    // [GIVEN] A with two staves, B and C in a shared-staves group, then D
     addPart(u"A", 2);
-    addPart(u"B");
-    createModel(); // [A:0] A B
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addPart(u"D");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    createModel(); // [A:0] A S(B C) D
 
-    // [WHEN] A staff of A and the instrument B are selected
-    selectRows({ childRow(1, 0), row(2) });
+    // [WHEN] A staff of A and the instrument D are selected
+    selectRows({ childRow(1, 0), row(3) });
 
-    // [THEN] They can't be removed together
+    // [THEN] They can be removed together: each parent decides about its own rows
+    EXPECT_TRUE(m_model->isRemovingAvailable());
+
+    // [WHEN] Both staves of A and the instrument D are selected
+    selectRows({ childRow(1, 0), childRow(1, 1), row(3) });
+
+    // [THEN] They can't: A would have no staves left
     EXPECT_FALSE(m_model->isRemovingAvailable());
+
+    // [THEN] An instrument of the group can be removed, also with one outside it
+    m_model->selectRow(childRow(2, 0));
+    EXPECT_TRUE(m_model->isRemovingAvailable());
+
+    selectRows({ row(1), childRow(2, 0) });
+    EXPECT_TRUE(m_model->isRemovingAvailable());
+
+    // [THEN] Not all of the group's instruments: removing the group does that
+    selectRows({ childRow(2, 0), childRow(2, 1) });
+    EXPECT_FALSE(m_model->isRemovingAvailable());
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_DifferentParents)
+{
+    // [GIVEN] A with two staves, B and C in a shared-staves group, then D
+    const Part* a = addPart(u"A", 2);
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    const Part* d = addPart(u"D");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    createModel(); // [A:0] A S(B C) D
+
+    // [THEN] A's staff and D are removed in one step
+    EXPECT_CALL(*m_masterParts, removeItems(ItemsRemoval { IDList { d->id() }, IDList { a->staff(0)->id() }, {} })).Times(1);
+
+    // [WHEN] A's first staff and D are removed
+    selectRows({ childRow(1, 0), row(3) });
+    m_model->removeSelectedRows();
+
+    // [THEN] Their rows are gone
+    EXPECT_EQ(rowNames(), "[A:0] A S(B C)");
+    EXPECT_EQ(childTypes(1), (ItemTypes { ItemType::STAFF, ItemType::CONTROL_ADD_STAFF }));
+
+    // [THEN] The group goes with all its instruments, B only once
+    EXPECT_CALL(*m_masterParts, removeItems(ItemsRemoval { IDList { s->id(), b->id(), c->id() }, {}, {} })).Times(1);
+
+    // [WHEN] The group and B are removed
+    selectRows({ row(2), childRow(2, 0) });
+    m_model->removeSelectedRows();
+
+    // [THEN] The group's row is gone
+    EXPECT_EQ(rowNames(), "[A:0] A");
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithoutParts)
@@ -1005,7 +1104,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithoutPar
 
     // [THEN] B is removed without asking
     EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(0);
-    EXPECT_CALL(*m_parts, removeItems(_)).Times(1);
+    EXPECT_CALL(*m_masterParts, removeItems(_)).Times(1);
 
     // [WHEN] B is removed
     m_model->selectRow(row(2));
@@ -1031,7 +1130,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithParts_
     // [THEN] The user is asked, and says yes
     EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _))
     .WillOnce(Return(dialogResult(IInteractive::Button::Yes)));
-    EXPECT_CALL(*m_parts, removeItems(_)).Times(1);
+    EXPECT_CALL(*m_masterParts, removeItems(_)).Times(1);
 
     // [WHEN] B is removed
     m_model->selectRow(row(2));
@@ -1057,7 +1156,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithParts_
     // [THEN] The user is asked, and says no
     EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _))
     .WillOnce(Return(dialogResult(IInteractive::Button::No)));
-    EXPECT_CALL(*m_parts, removeItems(_)).Times(0);
+    EXPECT_CALL(*m_masterParts, removeItems(_)).Times(0);
 
     // [WHEN] B is removed
     m_model->selectRow(row(2));
@@ -1079,7 +1178,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_MarkingsAn
 
     // [THEN] Markings and staves are removed without asking
     EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(0);
-    EXPECT_CALL(*m_parts, removeItems(ItemsRemoval { {}, {}, { b->staff(0)->id() } })).Times(1);
+    EXPECT_CALL(*m_masterParts, removeItems(ItemsRemoval { {}, {}, { b->staff(0)->id() } })).Times(1);
     EXPECT_CALL(*m_masterParts, removeItems(ItemsRemoval { {}, { a->staff(0)->id() }, {} })).Times(1);
 
     // [WHEN] The markings row above B is removed
@@ -1105,7 +1204,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_NotAvailab
     createModel(); // [A:0] A B
 
     // [THEN] Nothing is removed
-    EXPECT_CALL(*m_parts, removeItems(_)).Times(0);
+    EXPECT_CALL(*m_masterParts, removeItems(_)).Times(0);
 
     // [WHEN] The top markings row is removed
     m_model->selectRow(row(0));
@@ -1127,7 +1226,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_ScoreRemov
     std::shared_ptr<int> resets = countEmits(&QAbstractItemModel::modelReset);
 
     // [THEN] Removing C also removes B's markings from the score
-    EXPECT_CALL(*m_parts, removeItems(_)).WillOnce(InvokeWithoutArgs([this, b]() {
+    EXPECT_CALL(*m_masterParts, removeItems(_)).WillOnce(InvokeWithoutArgs([this, b]() {
         removeSystemObjects(b->staff(0));
         m_systemObjectStavesChanged.notify();
     }));
@@ -1150,7 +1249,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_NotAdjacen
     createModel(); // [A:0] A B C
 
     // [THEN] They are removed in one step
-    EXPECT_CALL(*m_parts, removeItems(ItemsRemoval { { a->id(), c->id() }, {}, {} })).Times(1);
+    EXPECT_CALL(*m_masterParts, removeItems(ItemsRemoval { { a->id(), c->id() }, {}, {} })).Times(1);
 
     // [WHEN] A and C are removed
     selectRows({ row(1), row(3) });
@@ -1176,7 +1275,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_NotAdjacen
     // [THEN] The user is asked, says yes, and they are removed in one step
     EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _))
     .WillOnce(Return(dialogResult(IInteractive::Button::Yes)));
-    EXPECT_CALL(*m_parts, removeItems(ItemsRemoval { { a->id(), c->id() }, {}, {} })).Times(1);
+    EXPECT_CALL(*m_masterParts, removeItems(ItemsRemoval { { a->id(), c->id() }, {}, {} })).Times(1);
 
     // [WHEN] A and C are removed
     selectRows({ row(1), row(3) });
@@ -1230,7 +1329,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RowContextMenuItems_NoMenu)
     const Part* s = addSharedPart(u"S");
     const Part* b = addPart(u"B");
     addToSharedPart(s, b);
-    createModel(); // [A:0] A S B
+    createModel(); // [A:0] A S(B)
 
     // [WHEN] A staff is selected
     m_model->selectRow(childRow(1, 0));
@@ -1254,7 +1353,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, HandleRowContextMenuItem_Remo
     m_model->selectRow(row(2));
 
     // [THEN] B is removed
-    EXPECT_CALL(*m_parts, removeItems(ItemsRemoval { { b->id() }, {}, {} })).Times(1);
+    EXPECT_CALL(*m_masterParts, removeItems(ItemsRemoval { { b->id() }, {}, {} })).Times(1);
 
     // [WHEN] "Remove instrument(s)" is chosen
     m_model->handleRowContextMenuItem(QString("remove"));
@@ -1271,7 +1370,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RowContextMenuItems_MoveToGro
     addPart(u"P", 2);
     addToSharedPart(s, b);
     addToSharedPart(t, c);
-    createModel(); // [A:0] A S B T C P
+    createModel(); // [A:0] A S(B) T(C) P
 
     // [WHEN] A is selected
     m_model->selectRow(row(1));
@@ -1286,19 +1385,19 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RowContextMenuItems_MoveToGro
     EXPECT_EQ(titles.at(2), QString());
 
     // [WHEN] B is selected
-    m_model->selectRow(row(3));
+    m_model->selectRow(childRow(2, 0));
 
     // [THEN] Not into its own group
     EXPECT_EQ(moveToGroupMenuIds(), QStringList { moveToGroupMenuId(t) });
 
     // [WHEN] A and B are selected
-    selectRows({ row(1), row(3) });
+    selectRows({ row(1), childRow(2, 0) });
 
     // [THEN] Into either group, as they aren't all in S
     EXPECT_EQ(moveToGroupMenuIds(), (QStringList { moveToGroupMenuId(s), moveToGroupMenuId(t) }));
 
     // [WHEN] B and P are selected
-    selectRows({ row(3), row(6) });
+    selectRows({ childRow(2, 0), row(4) });
 
     // [THEN] Not into S: P can't share staves, and B is already in S
     EXPECT_EQ(moveToGroupMenuIds(), QStringList { moveToGroupMenuId(t) });
@@ -1353,13 +1452,13 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, HandleRowContextMenuItem_Move
     const Part* c = addPart(u"C");
     addToSharedPart(s, b);
     m_score->style().set(Sid::enableStaveSharing, true);
-    createModel(); // [A:0] A S B C
+    createModel(); // [A:0] A S(B) C
 
     // [THEN] A and C join S, in the panel's order
     EXPECT_CALL(*m_parts, movePartsToSharedPart(IDList { a->id(), c->id() }, s->id())).Times(1);
 
     // [WHEN] C and A are selected, and S is chosen
-    selectRows({ row(4), row(1) });
+    selectRows({ row(3), row(1) });
     m_model->handleRowContextMenuItem(moveToGroupMenuId(s));
 
     // [THEN] S is open to show its new instruments
@@ -1741,14 +1840,14 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffRow)
     const Part* b = addPart(u"B");
     addPart(u"C");
     addToSharedPart(s, b);
-    createModel(); // [A:0] A S B C
+    createModel(); // [A:0] A S(B) C
 
     // [WHEN] A's first staff is dragged onto its third, which has the group header's row number
     m_model->startActiveDrag(childRow(1, 0));
     dragEnter(childRow(1, 2), LayoutPanelItemType::ON_ITEM);
 
     // [THEN] Only the staff moves, and the dragged row follows it
-    EXPECT_EQ(rowNames(), "[A:0] A S B C");
+    EXPECT_EQ(rowNames(), "[A:0] A S(B) C");
     EXPECT_EQ(childItem(1, 2)->id(), a->staff(0)->id());
     EXPECT_EQ(m_model->draggedItem(), item(1)->childAtRow(2));
 
@@ -1759,28 +1858,28 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffRow)
     dragEnter(childRow(1, 1), LayoutPanelItemType::ON_ITEM);
 
     // [THEN] Same as onto A: the group moves above A, and the dragged row follows the header
-    EXPECT_EQ(rowNames(), "[A:0] S B A C");
+    EXPECT_EQ(rowNames(), "[A:0] S(B) A C");
     EXPECT_EQ(m_model->draggedItem(), item(1));
 
     m_model->endActiveDrag();
 
     // [WHEN] C is dragged onto A's last staff
-    m_model->startActiveDrag(row(4));
-    dragEnter(childRow(3, 2), LayoutPanelItemType::ON_ITEM);
+    m_model->startActiveDrag(row(3));
+    dragEnter(childRow(2, 2), LayoutPanelItemType::ON_ITEM);
 
     // [THEN] Same as onto A: C moves above A, and there is no drop target
-    EXPECT_EQ(rowNames(), "[A:0] S B C A");
-    EXPECT_EQ(m_model->draggedItem(), item(3));
+    EXPECT_EQ(rowNames(), "[A:0] S(B) C A");
+    EXPECT_EQ(m_model->draggedItem(), item(2));
     EXPECT_EQ(m_model->dropTarget(), nullptr);
 
     m_model->endActiveDrag();
 
     // [WHEN] C is dragged onto B's staff
-    m_model->startActiveDrag(row(3));
-    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM);
+    m_model->startActiveDrag(row(2));
+    dragEnter(childRow(childRow(1, 0), 0), LayoutPanelItemType::ON_ITEM);
 
-    // [THEN] Same as onto B: nothing moves, and the group is the drop target
-    EXPECT_EQ(rowNames(), "[A:0] S B C A");
+    // [THEN] Same as onto the group: nothing moves, and the group is the drop target
+    EXPECT_EQ(rowNames(), "[A:0] S(B) C A");
     EXPECT_EQ(m_model->dropTarget(), item(1));
 }
 
@@ -1792,14 +1891,14 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_OtherGroup_JoinsOnD
     const Part* b = addPart(u"B");
     const Part* c = addPart(u"C");
     addToSharedPart(s, b);
-    createModel(); // [A:0] A S B C
+    createModel(); // [A:0] A S(B) C
 
     // [WHEN] C is dragged onto B
-    m_model->startActiveDrag(row(4));
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM);
+    m_model->startActiveDrag(row(3));
+    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM);
 
     // [THEN] Nothing moves, and the group is the drop target
-    EXPECT_EQ(rowNames(), "[A:0] A S B C");
+    EXPECT_EQ(rowNames(), "[A:0] A S(B) C");
     EXPECT_EQ(m_model->dropTarget(), item(2));
 
     // [WHEN] C is dropped
@@ -1821,15 +1920,15 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_BackOntoOwnGrou
     addPart(u"D");
     addToSharedPart(s, b);
     addToSharedPart(s, c);
-    createModel(); // [A:0] A S B C D
+    createModel(); // [A:0] A S(B C) D
 
     // [WHEN] C is dragged onto D, out of the group, then back onto B
-    m_model->startActiveDrag(row(4));
-    dragEnter(row(5), LayoutPanelItemType::ON_ITEM);
+    m_model->startActiveDrag(childRow(2, 1));
     dragEnter(row(3), LayoutPanelItemType::ON_ITEM);
+    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM);
 
     // [THEN] The group is the drop target
-    EXPECT_EQ(rowNames(), "[A:0] A S B D C");
+    EXPECT_EQ(rowNames(), "[A:0] A S(B) D C");
     EXPECT_EQ(m_model->dropTarget(), item(2));
 
     // [THEN] On drop, the score is unchanged
@@ -1840,7 +1939,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_BackOntoOwnGrou
     m_model->endActiveDrag();
 
     // [THEN] C is back in its place in the group
-    EXPECT_EQ(rowNames(), "[A:0] A S B C D");
+    EXPECT_EQ(rowNames(), "[A:0] A S(B C) D");
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_BelowGroup_MovesAfterGroup)
@@ -1851,14 +1950,14 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_BelowGroup_MovesAft
     const Part* s = addSharedPart(u"S");
     const Part* b = addPart(u"B");
     addToSharedPart(s, b);
-    createModel(); // [A:0] A C S B
+    createModel(); // [A:0] A C S(B)
 
     // [WHEN] C is dragged into the gap below the group
     m_model->startActiveDrag(row(2));
-    dragEnter(row(4), LayoutPanelItemType::BELOW_ITEM);
+    dragEnter(childRow(3, 0), LayoutPanelItemType::BELOW_ITEM);
 
     // [THEN] C moves after the group, which isn't the drop target
-    EXPECT_EQ(rowNames(), "[A:0] A S B C");
+    EXPECT_EQ(rowNames(), "[A:0] A S(B) C");
     EXPECT_EQ(m_model->dropTarget(), nullptr);
 
     // [WHEN] C is dropped
@@ -1875,12 +1974,12 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_OffGroup_ClearsDrop
     const Part* b = addPart(u"B");
     addPart(u"C");
     addToSharedPart(s, b);
-    createModel(); // [A:0] A S B C
+    createModel(); // [A:0] A S(B) C
 
     // [WHEN] C is dragged onto B, then back onto its own row
-    m_model->startActiveDrag(row(4));
+    m_model->startActiveDrag(row(3));
+    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM);
     dragEnter(row(3), LayoutPanelItemType::ON_ITEM);
-    dragEnter(row(4), LayoutPanelItemType::ON_ITEM);
 
     // [THEN] The group is no longer the drop target
     EXPECT_EQ(m_model->dropTarget(), nullptr);
@@ -1898,12 +1997,12 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragLeave_NoGroupJoined)
     const Part* b = addPart(u"B");
     addPart(u"C");
     addToSharedPart(s, b);
-    createModel(); // [A:0] A S B C
+    createModel(); // [A:0] A S(B) C
 
     // [WHEN] C is dragged onto B, then off all rows
-    m_model->startActiveDrag(row(4));
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM);
-    dragLeave(row(3));
+    m_model->startActiveDrag(row(3));
+    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM);
+    dragLeave(childRow(2, 0));
 
     // [THEN] The group is no longer the drop target
     EXPECT_EQ(m_model->dropTarget(), nullptr);
@@ -1923,14 +2022,14 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_MemberOutOfGroup)
     addPart(u"D");
     addToSharedPart(s, b);
     addToSharedPart(s, c);
-    createModel(); // [A:0] A S B C D
+    createModel(); // [A:0] A S(B C) D
 
     // [WHEN] C is dragged onto D
-    m_model->startActiveDrag(row(4));
-    dragEnter(row(5), LayoutPanelItemType::ON_ITEM);
+    m_model->startActiveDrag(childRow(2, 1));
+    dragEnter(row(3), LayoutPanelItemType::ON_ITEM);
 
     // [THEN] C moves below D, out of the group, which the up/down buttons can't do
-    EXPECT_EQ(rowNames(), "[A:0] A S B D C");
+    EXPECT_EQ(rowNames(), "[A:0] A S(B) D C");
 
     // [THEN] On drop, the move and the leave are sent to the score at once
     EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(1);
@@ -1938,6 +2037,45 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_MemberOutOfGroup)
 
     // [WHEN] C is dropped
     m_model->endActiveDrag();
+
+    // [WHEN] B, the group's only instrument now, is dragged onto D
+    m_model->startActiveDrag(childRow(2, 0));
+    dragEnter(row(3), LayoutPanelItemType::ON_ITEM);
+
+    // [THEN] B stays in the group
+    EXPECT_EQ(rowNames(), "[A:0] A S(B) D C");
+
+    // [THEN] On drop, nothing is sent to the score
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(0);
+
+    // [WHEN] B is dropped
+    m_model->endActiveDrag();
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsUp_MarkingsOutOfGroup)
+{
+    // [GIVEN] A, B and C in a shared-staves group, system markings above A and B
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    addSystemObjects(b->staff(0));
+    createModel(); // [A:0] A S([B:0] B C)
+
+    // [THEN] The markings can move up
+    m_model->selectRow(childRow(2, 0));
+    EXPECT_TRUE(m_model->isMovingUpAvailable());
+
+    // [THEN] The new order is applied to the score
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(1);
+
+    // [WHEN] The markings are moved up
+    m_model->moveSelectedRowsUp();
+
+    // [THEN] They leave the group, above it
+    EXPECT_EQ(rowNames(), "[A:0] A [B:0] S(B C)");
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragLeave_PreviousRow_KeepsDropTarget)
@@ -1948,12 +2086,12 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragLeave_PreviousRow_KeepsDr
     const Part* b = addPart(u"B");
     addPart(u"C");
     addToSharedPart(s, b);
-    createModel(); // [A:0] A S B C
+    createModel(); // [A:0] A S(B) C
 
     // [WHEN] C is dragged onto B, and C's own row reports the leave after that
-    m_model->startActiveDrag(row(4));
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM);
-    dragLeave(row(4));
+    m_model->startActiveDrag(row(3));
+    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM);
+    dragLeave(row(3));
 
     // [THEN] The group is still the drop target
     EXPECT_EQ(m_model->dropTarget(), item(2));
@@ -1967,11 +2105,11 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_PendingDragEnte
     const Part* b = addPart(u"B");
     const Part* c = addPart(u"C");
     addToSharedPart(s, b);
-    createModel(); // [A:0] A S B C
+    createModel(); // [A:0] A S(B) C
 
     // [GIVEN] C is dragged onto B, and the panel hasn't handled it yet
-    m_model->startActiveDrag(row(4));
-    m_model->dragEnter(row(3), LayoutPanelItemType::ON_ITEM);
+    m_model->startActiveDrag(row(3));
+    m_model->dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM);
 
     // [THEN] On drop, C joins the group
     EXPECT_CALL(*m_parts, movePartsToSharedPart(IDList { c->id() }, s->id())).WillOnce(Return(true));
@@ -2055,19 +2193,57 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SelectedItemsType)
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, UpdateSelectedRows_SelectsInstrumentRows)
 {
-    // [GIVEN] Three instruments
+    // [GIVEN] A, B in a shared-staves group, then C
     addPart(u"A");
+    const Part* s = addSharedPart(u"S");
     const Part* b = addPart(u"B");
     const Part* c = addPart(u"C");
-    createModel(); // [A:0] A B C
+    addToSharedPart(s, b);
+    createModel(); // [A:0] A S(B) C
 
     // [WHEN] Elements of B and C are selected in the score
     m_selectedElements = { addTextElement(b->staff(0)), addTextElement(c->staff(0)) };
     m_selectionChanged.notify();
 
-    // [THEN] B's and C's rows are selected
+    // [THEN] B's and C's rows are selected, not the group's
     EXPECT_FALSE(item(1)->isSelected());
+    EXPECT_TRUE(childItem(2, 0)->isSelected());
+    EXPECT_FALSE(item(2)->isSelected());
+    EXPECT_TRUE(item(3)->isSelected());
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SelectRow_ExtendAcrossGroupEdge)
+{
+    // [GIVEN] A, B and C in a shared-staves group, then D
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addPart(u"D");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    createModel(); // [A:0] A S(B C) D
+
+    // [WHEN] A is selected, then B with Shift
+    m_model->selectRow(row(1));
+    m_model->selectRow(childRow(2, 0), true);
+
+    // [THEN] The rows from A to B are selected, in score order
+    EXPECT_TRUE(item(1)->isSelected());
     EXPECT_TRUE(item(2)->isSelected());
+    EXPECT_TRUE(childItem(2, 0)->isSelected());
+    EXPECT_FALSE(childItem(2, 1)->isSelected());
+    EXPECT_FALSE(item(3)->isSelected());
+
+    // [WHEN] C is selected, then D with Shift
+    m_model->selectRow(childRow(2, 1));
+    m_model->selectRow(row(3), true);
+
+    // [THEN] Only C and D are selected
+    EXPECT_FALSE(item(1)->isSelected());
+    EXPECT_FALSE(item(2)->isSelected());
+    EXPECT_FALSE(childItem(2, 0)->isSelected());
+    EXPECT_TRUE(childItem(2, 1)->isSelected());
     EXPECT_TRUE(item(3)->isSelected());
 }
 
@@ -2294,6 +2470,48 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetLayoutPanelVisible_ScoreCh
 
     // [THEN] It catches up
     EXPECT_TRUE(m_model->isHideEmptyStavesEnabled());
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetLayoutPanelVisible_MarkingsAddedInGroup)
+{
+    // [GIVEN] A, B and C in a shared-staves group, the panel is hidden
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    createModel(); // [A:0] A S(B C)
+    m_model->setLayoutPanelVisible(false);
+
+    // [WHEN] The score adds system markings above C, and the panel is shown
+    addSystemObjects(c->staff(0));
+    m_scoreChanges.send(ScoreChanges());
+    m_model->setLayoutPanelVisible(true);
+
+    // [THEN] The markings row is in the group, above C
+    EXPECT_EQ(rowNames(), "[A:0] A S(B [C:0] C)");
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetLayoutPanelVisible_MarkingsAddedBelowGroup)
+{
+    // [GIVEN] A, B and C in a shared-staves group, the panel is hidden
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    createModel(); // [A:0] A S(B C)
+    m_model->setLayoutPanelVisible(false);
+
+    // [WHEN] The score adds system markings below C's staff, the bottom one, and the panel is shown
+    addSystemObjects(c->staff(0), true);
+    m_scoreChanges.send(ScoreChanges());
+    m_model->setLayoutPanelVisible(true);
+
+    // [THEN] The markings row is after the group
+    EXPECT_EQ(rowNames(), "[A:0] A S(B C) [C:0]");
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnNotationChanged)
