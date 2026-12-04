@@ -22,30 +22,21 @@
 
 #pragma once
 
-#include "modularity/ioc.h"
+#include <gmock/gmock.h>
 
-#include "notation/view/inotationviewconfiguration.h"
-
-namespace muse::draw {
-class Painter;
-}
-
-namespace mu::engraving {
-class InputState;
-}
+#include "notation/view/inotationviewplayback.h"
 
 namespace mu::notation {
-// The number or ratio of a tuplet waiting for its first duration in note input. Like the ruler, it is drawn at a
-// fixed distance from the staff at the input position, over whatever is there: above the staff, between it and the
-// ruler, or below it in voices 2 and 4.
-class PendingTupletMarker : public muse::Contextable
+class NotationViewPlaybackMock : public INotationViewPlayback
 {
-    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
-
 public:
-    PendingTupletMarker(const muse::modularity::ContextPtr& iocCtx)
-        : muse::Contextable(iocCtx) {}
+    MOCK_METHOD(bool, isPlaying, (), (const, override));
+    MOCK_METHOD(muse::async::Channel<bool>, isPlayingChanged, (), (const, override));
 
-    void paint(muse::draw::Painter* painter, const engraving::InputState& state);
+    MOCK_METHOD(muse::secs_t, playbackPosition, (), (const, override));
+    MOCK_METHOD(muse::async::Channel<muse::secs_t>, playbackPositionChanged, (), (const, override));
+
+    MOCK_METHOD(void, seekElement, (const engraving::EngravingItem*), (override));
+    MOCK_METHOD(void, playElements, (const std::vector<const engraving::EngravingItem*>&), (override));
 };
 }

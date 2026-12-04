@@ -22,9 +22,8 @@
 
 #include "notationviewinputcontroller.h"
 
+#include <cmath>
 #include <set>
-
-#include <QtMath>
 
 #ifndef NO_QT_SUPPORT
 #include <QKeySequence>
@@ -32,8 +31,6 @@
 
 #include "global/defer.h"
 #include "global/types/ret.h"
-
-#include "abstractelementpopupmodel.h"
 
 #include "engraving/dom/drumset.h"
 #include "engraving/dom/fret.h"
@@ -49,6 +46,7 @@
 #include "notation/inotationselection.h"
 #include "notation/inotationstyle.h"
 #include "notation/inotationviewstate.h" // IWYU pragma: keep
+#include "notation/view/elementpopuptypes.h"
 
 #include "notation/notationcommands.h"
 
@@ -78,8 +76,9 @@ static bool seekAllowed(const mu::engraving::EngravingItem* element)
     return muse::contains(ALLOWED_TYPES, element->type());
 }
 
-NotationViewInputController::NotationViewInputController(IControlledView* view, const muse::modularity::ContextPtr& iocCtx)
-    : muse::Contextable(iocCtx), m_view(view)
+NotationViewInputController::NotationViewInputController(INotationView* view, NotationViewController* viewController,
+                                                         const muse::modularity::ContextPtr& iocCtx)
+    : muse::Contextable(iocCtx), m_view(view), m_viewController(viewController)
 {
 }
 
@@ -89,22 +88,11 @@ NotationViewInputController::~NotationViewInputController()
 
 void NotationViewInputController::init()
 {
-    m_possibleZoomPercentages = configuration()->possibleZoomPercentageList();
-
     if (!m_readonly) {
-        commandsController()->setViewController(this);
-
         onNotationChanged();
-        projectSession()->currentNotationChanged().onNotify(this, [this]() {
+        m_view->notationChanged().onNotify(this, [this]() {
             onNotationChanged();
         });
-    }
-}
-
-void NotationViewInputController::deinit()
-{
-    if (commandsController()->viewController() == this) {
-        commandsController()->setViewController(nullptr);
     }
 }
 
@@ -135,7 +123,7 @@ void NotationViewInputController::onNotationChanged()
         m_view->hideElementPopup();
 
         if (!(m_pressedButtons & engraving::RightButton)
-            && AbstractElementPopupModel::hasElementEditPopup(selectedItem)) {
+            && hasElementEditPopup(selectedItem)) {
             m_view->showElementPopup(type);
         }
     }, Asyncable::Mode::SetReplace /* FIXME */);
@@ -149,7 +137,7 @@ void NotationViewInputController::onNotationChanged()
         m_view->hideContextMenu();
 
         const TextBase* item = notation->interaction()->editedText();
-        if (AbstractElementPopupModel::hasTextStylePopup(item) && item->selected()) {
+        if (hasTextStylePopup(item) && item->selected()) {
             static const std::set<ElementType> TYPES_NEEDING_STAFF {
                 ElementType::LYRICS,
                 ElementType::FINGERING,
@@ -183,84 +171,14 @@ void NotationViewInputController::onNotationChanged()
         }
 
         const TextBase* item = notation->interaction()->editedText();
-        if (AbstractElementPopupModel::hasTextStylePopup(item) && item->cursor()->hasSelection() && item->selected()) {
+        if (hasTextStylePopup(item) && item->cursor()->hasSelection() && item->selected()) {
             m_view->showElementPopup(item->type());
         }
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
     currNotation->interaction()->textEditingEnded().onReceive(this, [this](const TextBase*) {
-        m_view->hideElementPopup(PopupModelType::TYPE_TEXT);
+        m_view->hideElementPopup(ElementPopupType::Text);
     }, Asyncable::Mode::SetReplace /* FIXME */);
-}
-
-void NotationViewInputController::initZoom()
-{
-    IF_ASSERT_FAILED(currentNotation()) {
-        return;
-    }
-
-    ZoomType defaultZoomType = configuration()->defaultZoomType();
-
-    currentNotation()->viewState()->setZoomType(defaultZoomType);
-
-    switch (defaultZoomType) {
-    case ZoomType::Percentage:
-        doSetZoom(configuration()->defaultZoom(), {});
-        break;
-    case ZoomType::PageWidth:
-        doZoomToPageWidth();
-        break;
-    case ZoomType::WholePage:
-        doZoomToWholePage();
-        break;
-    case ZoomType::TwoPages:
-        doZoomToTwoPages();
-        break;
-    }
-
-    currentNotation()->viewState()->setMatrixInited(true);
-}
-
-void NotationViewInputController::initCanvasPos()
-{
-    RectF notationContentRect = m_view->notationContentRect();
-    double totalScoreWidth = notationContentRect.width();
-    double totalScoreHeight = notationContentRect.height();
-
-    double curScaling = m_view->currentScaling();
-    double viewWidth = m_view->width() / curScaling;
-    double viewHeight = m_view->height() / curScaling;
-
-    const double canvasMargin = MScore::horizontalPageGapOdd;
-
-    bool centerHorizontally = totalScoreWidth < viewWidth - 2 * canvasMargin;
-    bool centerVertically = totalScoreHeight < viewHeight - 2 * canvasMargin;
-
-    double xMove = centerHorizontally ? 0.5 * (viewWidth - totalScoreWidth) : canvasMargin;
-    double yMove = centerVertically ? 0.5 * (viewHeight - totalScoreHeight) : canvasMargin;
-
-    m_view->moveCanvas(xMove, yMove);
-}
-
-void NotationViewInputController::updateZoomAfterSizeChange()
-{
-    IF_ASSERT_FAILED(currentNotation()) {
-        return;
-    }
-
-    switch (currentNotation()->viewState()->zoomType().val) {
-    case ZoomType::Percentage:
-        break;
-    case ZoomType::PageWidth:
-        doZoomToPageWidth();
-        break;
-    case ZoomType::WholePage:
-        doZoomToWholePage();
-        break;
-    case ZoomType::TwoPages:
-        doZoomToTwoPages();
-        break;
-    }
 }
 
 bool NotationViewInputController::readonly() const
@@ -275,320 +193,25 @@ void NotationViewInputController::setReadonly(bool readonly)
 
 INotationPtr NotationViewInputController::currentNotation() const
 {
-    return projectSession()->currentNotation();
-}
-
-INotationStylePtr NotationViewInputController::notationStyle() const
-{
-    return currentNotation() ? currentNotation()->style() : nullptr;
+    return m_view->notation();
 }
 
 INotationInteractionPtr NotationViewInputController::viewInteraction() const
 {
-    return m_view->notationInteraction();
+    const INotationPtr notation = m_view->notation();
+    return notation ? notation->interaction() : nullptr;
+}
+
+bool NotationViewInputController::isNoteInputMode() const
+{
+    const INotationInteractionPtr interaction = viewInteraction();
+    const INotationNoteInputPtr noteInput = interaction ? interaction->noteInput() : nullptr;
+    return noteInput ? noteInput->isNoteInputMode() : false;
 }
 
 const INotationInteraction::HitElementContext& NotationViewInputController::hitElementContext() const
 {
     return viewInteraction()->hitElementContext();
-}
-
-void NotationViewInputController::zoomIn()
-{
-    size_t maxIndex = m_possibleZoomPercentages.size() > 0 ? m_possibleZoomPercentages.size() - 1 : 0;
-    size_t currentIndex = std::min(currentZoomIndex() + 1, maxIndex);
-    int zoom = m_possibleZoomPercentages[currentIndex];
-    doSetZoom(zoom, findZoomFocusPoint());
-}
-
-void NotationViewInputController::zoomOut()
-{
-    size_t minIndex = currentZoomIndex() > 0 ? currentZoomIndex() - 1 : 0;
-    size_t currentIndex = std::max(minIndex, static_cast<size_t>(0));
-    int zoom = m_possibleZoomPercentages[currentIndex];
-    doSetZoom(zoom, findZoomFocusPoint());
-}
-
-PointF NotationViewInputController::findZoomFocusPoint() const
-{
-    double resultX = 0.0;
-    double resultY = 0.0;
-
-    INotationSelectionPtr selection = m_view->notationInteraction()->selection();
-
-    if (selection->isNone()) {
-        // No selection: zoom at the center of the view
-        resultX = m_view->width() / 2;
-        resultY = m_view->height() / 2;
-    } else {
-        // Selection: zoom at the center of the selection
-        PointF result = m_view->fromLogical(selection->canvasBoundingRect().center());
-        resultX = result.x();
-        resultY = result.y();
-    }
-
-    return PointF(std::clamp(resultX, 0.0, m_view->width()),
-                  std::clamp(resultY, 0.0, m_view->height()));
-}
-
-void NotationViewInputController::zoomToPageWidth()
-{
-    IF_ASSERT_FAILED(currentNotation()) {
-        return;
-    }
-
-    currentNotation()->viewState()->setZoomType(ZoomType::PageWidth);
-    doZoomToPageWidth();
-}
-
-void NotationViewInputController::doZoomToPageWidth()
-{
-    if (!notationStyle()) {
-        return;
-    }
-
-    qreal pageWidth = notationStyle()->styleValue(mu::engraving::Sid::pageWidth).toDouble() * mu::engraving::DPI
-                      + 2 * MScore::horizontalPageGapOdd;
-    double viewWidth = m_view->width();
-
-    qreal scale = viewWidth / pageWidth;
-    setScaling(scale, PointF(), false);
-}
-
-void NotationViewInputController::zoomToWholePage()
-{
-    IF_ASSERT_FAILED(currentNotation()) {
-        return;
-    }
-
-    currentNotation()->viewState()->setZoomType(ZoomType::WholePage);
-    doZoomToWholePage();
-}
-
-void NotationViewInputController::doZoomToWholePage()
-{
-    if (!notationStyle()) {
-        return;
-    }
-
-    qreal pageWidth = notationStyle()->styleValue(mu::engraving::Sid::pageWidth).toDouble() * mu::engraving::DPI
-                      + 2 * MScore::horizontalPageGapOdd;
-    qreal pageHeight = notationStyle()->styleValue(mu::engraving::Sid::pageHeight).toDouble() * mu::engraving::DPI
-                       + 2 * MScore::horizontalPageGapOdd;
-
-    double viewWidth = m_view->width();
-    double viewHeight = m_view->height();
-
-    qreal pageWidthScale = viewWidth / pageWidth;
-    qreal pageHeightScale = viewHeight / pageHeight;
-
-    qreal scale = std::min(pageWidthScale, pageHeightScale);
-    setScaling(scale, PointF(), false);
-}
-
-void NotationViewInputController::zoomToTwoPages()
-{
-    IF_ASSERT_FAILED(currentNotation()) {
-        return;
-    }
-
-    currentNotation()->viewState()->setZoomType(ZoomType::TwoPages);
-    doZoomToTwoPages();
-}
-
-void NotationViewInputController::doZoomToTwoPages()
-{
-    if (!notationStyle()) {
-        return;
-    }
-
-    qreal viewWidth = m_view->width();
-    qreal viewHeight = m_view->height();
-    qreal pageWidth = notationStyle()->styleValue(mu::engraving::Sid::pageWidth).toDouble() * mu::engraving::DPI
-                      + 2 * MScore::horizontalPageGapOdd;
-    qreal pageHeight = notationStyle()->styleValue(mu::engraving::Sid::pageHeight).toDouble() * mu::engraving::DPI
-                       + 2 * MScore::horizontalPageGapOdd;
-
-    qreal pageHeightScale = 0.0;
-    qreal pageWidthScale = 0.0;
-
-    if (configuration()->canvasOrientation().val == muse::Orientation::Vertical) {
-        constexpr qreal VERTICAL_PAGE_GAP = 5.0;
-        pageHeightScale = viewHeight / (pageHeight * 2.0 + VERTICAL_PAGE_GAP);
-        pageWidthScale = viewWidth / pageWidth;
-    } else {
-        constexpr qreal HORIZONTAL_PAGE_GAP = 50.0;
-        pageHeightScale = viewHeight / pageHeight;
-        pageWidthScale = viewWidth / (pageWidth * 2.0 + HORIZONTAL_PAGE_GAP);
-    }
-
-    qreal scale = std::min(pageHeightScale, pageWidthScale);
-    setScaling(scale, PointF(), false);
-}
-
-size_t NotationViewInputController::currentZoomIndex() const
-{
-    for (size_t index = 0; index < m_possibleZoomPercentages.size(); ++index) {
-        if (m_possibleZoomPercentages[index] >= currentZoomPercentage()) {
-            return index;
-        }
-    }
-
-    return m_possibleZoomPercentages.empty() ? 0 : m_possibleZoomPercentages.size() - 1;
-}
-
-int NotationViewInputController::currentZoomPercentage() const
-{
-    return zoomPercentageFromScaling(m_view->currentScaling());
-}
-
-void NotationViewInputController::setScaling(qreal scaling, const PointF& pos, bool overrideZoomType)
-{
-    qreal minScaling = scalingFromZoomPercentage(m_possibleZoomPercentages.front());
-    qreal maxScaling = scalingFromZoomPercentage(m_possibleZoomPercentages.back());
-    qreal correctedScaling = std::clamp(scaling, minScaling, maxScaling);
-
-    m_view->setScaling(correctedScaling, pos, overrideZoomType);
-}
-
-void NotationViewInputController::setZoom(int zoomPercentage)
-{
-    doSetZoom(zoomPercentage, findZoomFocusPoint());
-}
-
-void NotationViewInputController::doSetZoom(int zoomPercentage, const PointF& pos)
-{
-    int minZoom = m_possibleZoomPercentages.front();
-    int maxZoom = m_possibleZoomPercentages.back();
-    int correctedZoom = std::clamp(zoomPercentage, minZoom, maxZoom);
-
-    qreal scaling = scalingFromZoomPercentage(correctedZoom);
-    m_view->setScaling(scaling, pos);
-}
-
-double NotationViewInputController::scalingFromZoomPercentage(int zoomPercentage) const
-{
-    return contextConfiguration()->scalingFromZoomPercentage(zoomPercentage);
-}
-
-int NotationViewInputController::zoomPercentageFromScaling(double scaling) const
-{
-    return contextConfiguration()->zoomPercentageFromScaling(scaling);
-}
-
-void NotationViewInputController::setViewMode(ViewMode viewMode)
-{
-    auto notation = projectSession()->currentNotation();
-    if (notation) {
-        notation->viewState()->setViewMode(viewMode);
-        notation->painting()->setViewMode(viewMode);
-    }
-}
-
-void NotationViewInputController::openContextMenuOfSelection()
-{
-    m_view->showContextMenu(selectionType(), m_view->fromLogical(selectionElementPos()));
-}
-
-constexpr qreal scrollStep = .8;
-constexpr qreal notationScreenPadding = 25.0;
-
-void NotationViewInputController::moveScreen(int direction)
-{
-    auto notation = currentNotation();
-    if (!notation || muse::RealIsNull(m_view->width())) {
-        return;
-    }
-    auto scale = m_view->currentScaling();
-    if (notation->viewMode() == ViewMode::LINE) {
-        m_view->moveCanvasHorizontal(m_view->width() * direction * scrollStep / scale);
-    } else {
-        auto offset = m_view->toLogical(PointF());
-        auto rect = m_view->notationContentRect();
-        if (direction > 0 && offset.y() <= 0.0) {
-            if (offset.x() >= -notationScreenPadding) {
-                m_view->moveCanvas(m_view->width() * direction * scrollStep / scale,
-                                   offset.y() - notationScreenPadding - (rect.height() - m_view->height() / scale));
-            }
-        } else if (direction < 0 && offset.y() >= (rect.height() - m_view->height() / scale)) {
-            auto dx = m_view->width() * direction * scrollStep / scale;
-            if (offset.x() < rect.width() + notationScreenPadding + dx) {
-                m_view->moveCanvas(dx, offset.y() + notationScreenPadding);
-            }
-        } else {
-            m_view->moveCanvasVertical(m_view->height() * direction * scrollStep / scale);
-        }
-    }
-}
-
-void NotationViewInputController::movePage(int direction)
-{
-    auto notation = currentNotation();
-    if (!notation) {
-        return;
-    }
-    if (notation->viewMode() != ViewMode::PAGE) {
-        moveScreen(direction);
-        return;
-    }
-    Page* page = notation->elements()->msScore()->pages().back();
-    if (configuration()->canvasOrientation().val == muse::Orientation::Vertical) {
-        qreal offset = std::min((page->height() + notationScreenPadding) * direction,
-                                m_view->toLogical(PointF()).y() + notationScreenPadding);
-        m_view->moveCanvasVertical(offset);
-    } else {
-        qreal offset = std::min((page->width() + notationScreenPadding) * direction,
-                                m_view->toLogical(PointF()).x() + notationScreenPadding);
-        m_view->moveCanvasHorizontal(offset);
-    }
-}
-
-void NotationViewInputController::nextScreen()
-{
-    moveScreen(-1);
-}
-
-void NotationViewInputController::previousScreen()
-{
-    moveScreen(1);
-}
-
-void NotationViewInputController::nextPage()
-{
-    movePage(-1);
-}
-
-void NotationViewInputController::previousPage()
-{
-    movePage(1);
-}
-
-void NotationViewInputController::startOfScore()
-{
-    auto offset = m_view->toLogical(PointF());
-    m_view->moveCanvas(offset.x() + notationScreenPadding, offset.y() + notationScreenPadding);
-}
-
-void NotationViewInputController::endOfScore()
-{
-    auto notation = currentNotation();
-    if (!notation) {
-        return;
-    }
-    mu::engraving::MeasureBase* lastMeasure = notation->elements()->msScore()->lastMeasureMM();
-    auto lmRect = lastMeasure->canvasBoundingRect();
-    auto scale = m_view->currentScaling();
-    qreal desiredX = std::max(-notationScreenPadding, lmRect.right() + notationScreenPadding - m_view->width() / scale);
-    qreal desiredY = std::max(-notationScreenPadding, lmRect.bottom()
-                              + lastMeasure->score()->style().styleD(mu::engraving::Sid::spatium) * 5 - m_view->height() / scale);
-    auto offset = m_view->toLogical(PointF());
-    m_view->moveCanvas(offset.x() - desiredX, offset.y() - desiredY);
-}
-
-void NotationViewInputController::pinchToZoom(qreal scaleFactor, const PointF& pos)
-{
-    double scale = m_view->currentScaling() * scaleFactor;
-    setScaling(scale, pos);
 }
 
 void NotationViewInputController::wheelEvent(const WheelEvent& event)
@@ -600,37 +223,109 @@ void NotationViewInputController::wheelEvent(const WheelEvent& event)
 
     int dx = 0;
     int dy = 0;
-    qreal stepsX = 0.0;
-    qreal stepsY = 0.0;
+    double stepsX = 0.0;
+    double stepsY = 0.0;
 
     if (hasPixelsScrolled) {
         dx = pixelsScrolled.x();
         dy = pixelsScrolled.y();
-        stepsX = dx / static_cast<qreal>(PIXELSSTEPSFACTOR);
-        stepsY = dy / static_cast<qreal>(PIXELSSTEPSFACTOR);
+        stepsX = dx / static_cast<double>(PIXELSSTEPSFACTOR);
+        stepsY = dy / static_cast<double>(PIXELSSTEPSFACTOR);
     } else if (hasStepsScrolled) {
-        dx = (stepsScrolled.x() * qMax(2.0, m_view->width() / 10.0)) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
-        dy = (stepsScrolled.y() * qMax(2.0, m_view->height() / 10.0)) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
-        stepsX = static_cast<qreal>(stepsScrolled.x()) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
-        stepsY = static_cast<qreal>(stepsScrolled.y()) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
+        dx = (stepsScrolled.x() * std::max(2.0, m_view->viewWidth() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+        dy = (stepsScrolled.y() * std::max(2.0, m_view->viewHeight() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+        stepsX = static_cast<double>(stepsScrolled.x()) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+        stepsY = static_cast<double>(stepsScrolled.y()) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
     }
 
     engraving::KeyboardModifiers keyState = event.modifiers;
 
     // Windows touch pad pinches also execute this
     if (keyState & engraving::ControlModifier) {
-        double zoomSpeed = qPow(2.0, 1.0 / configuration()->mouseZoomPrecision());
-        qreal absSteps = sqrt(stepsX * stepsX + stepsY * stepsY) * (stepsY > -stepsX ? 1 : -1);
-        double scale = m_view->currentScaling() * qPow(zoomSpeed, absSteps);
-        setScaling(scale, event.position);
+        double zoomSpeed = std::pow(2.0, 1.0 / configuration()->mouseZoomPrecision());
+        double absSteps = std::sqrt(stepsX * stepsX + stepsY * stepsY) * (stepsY > -stepsX ? 1 : -1);
+        m_viewController->scaleBy(std::pow(zoomSpeed, absSteps), event.position);
     } else {
-        qreal correction = 1.0 / m_view->currentScaling();
+        double correction = 1.0 / m_view->currentScaling();
         if (keyState & engraving::ShiftModifier) {
             int abs = sqrt(dx * dx + dy * dy) * (dy > -dx ? 1 : -1);
             m_view->moveCanvasHorizontal(abs * correction);
         } else {
             m_view->moveCanvas(dx * correction, dy * correction);
         }
+    }
+}
+
+void NotationViewInputController::pointerEvent(const PointerEvent& event)
+{
+    switch (event.type) {
+    case PointerEvent::Type::Press:
+        mousePressEvent(event);
+        break;
+    case PointerEvent::Type::Move:
+        mouseMoveEvent(event);
+        break;
+    case PointerEvent::Type::Release:
+        mouseReleaseEvent(event);
+        break;
+    case PointerEvent::Type::DoubleClick:
+        mouseDoubleClickEvent(event);
+        break;
+    case PointerEvent::Type::Cancel:
+        cancelPointerAction();
+        break;
+    }
+}
+
+void NotationViewInputController::cancelPointerAction()
+{
+    INotationInteractionPtr interaction = viewInteraction();
+
+    if (interaction && m_mouseDownInfo.dragAction == MouseDownInfo::PasteRangeOnRelease) {
+        interaction->endDrop();
+    }
+
+    if (interaction && interaction->isDragStarted()) {
+        interaction->endDrag();
+    }
+
+    m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
+    m_isCanvasDragged = false;
+    m_pressedButtons = engraving::NoButton;
+    m_shouldSelectOnLeftClickRelease = false;
+    m_shouldStartEditOnLeftClickRelease = false;
+
+    m_view->setViewCursor(ViewCursor::Default);
+}
+
+void NotationViewInputController::pinchEvent(PinchEvent& event)
+{
+    if (event.type == PinchEvent::Type::Update) {
+        m_viewController->scaleBy(event.scaleFactor, event.position);
+    }
+
+    event.accept();
+}
+
+void NotationViewInputController::contextMenuEvent(ContextMenuEvent& event)
+{
+    event.accept();
+
+    // The context menu of the right click in the note input is not shown (the click removes the note)
+    if (event.reason == ContextMenuEvent::Reason::Mouse && m_ignoreNextMouseContextMenuEvent) {
+        return;
+    }
+
+    const PointF viewPos = event.position ? *event.position : m_view->fromLogical(m_viewController->selectionElementPos());
+    m_view->showContextMenu(m_viewController->selectionType(), viewPos);
+}
+
+void NotationViewInputController::keyEvent(KeyEvent& event)
+{
+    if (event.type == KeyEvent::Type::Release) {
+        keyReleaseEvent(event);
+    } else {
+        keyPressEvent(event);
     }
 }
 
@@ -668,7 +363,7 @@ void NotationViewInputController::mousePressEvent(const PointerEvent& event)
     }
 
     // note enter mode
-    if (m_view->isNoteEnterMode()) {
+    if (isNoteInputMode()) {
         handleClickInNoteInputMode(event);
         return;
     }
@@ -681,8 +376,8 @@ void NotationViewInputController::mousePressEvent(const PointerEvent& event)
         }
     }
 
-    if (playbackController()->isPlaying()) {
-        playbackController()->seekElement(hitElement);
+    if (viewPlayback()->isPlaying()) {
+        viewPlayback()->seekElement(hitElement);
         return;
     }
 
@@ -781,7 +476,7 @@ bool NotationViewInputController::mousePress_considerDragOutgoingElement(const C
     }
 
     viewInteraction()->select({ ctx.hitElement }, SelectType::SINGLE, ctx.hitStaff);
-    playbackController()->seekElement(ctx.hitElement);
+    viewPlayback()->seekElement(ctx.hitElement);
     m_mouseDownInfo.dragAction = MouseDownInfo::DragOutgoingElement;
 
     return true;
@@ -875,7 +570,7 @@ void NotationViewInputController::mousePress_seekSelection(const ClickContext& c
     }
 
     if (!selection->isRange()) {
-        playbackController()->seekElement(elements.back());
+        viewPlayback()->seekElement(elements.back());
         return;
     }
 
@@ -897,7 +592,7 @@ void NotationViewInputController::mousePress_seekSelection(const ClickContext& c
         elementToSeek = element;
     }
 
-    playbackController()->seekElement(elementToSeek);
+    viewPlayback()->seekElement(elementToSeek);
 }
 
 void NotationViewInputController::cycleOverlappingHitElements(const std::vector<EngravingItem*>& hitElements,
@@ -965,7 +660,7 @@ void NotationViewInputController::handleLeftClick(const ClickContext& ctx)
     }
 
     if (ctx.hitElement->isPlayable()) {
-        playbackController()->playElements({ ctx.hitElement });
+        viewPlayback()->playElements({ ctx.hitElement });
     }
 
     if (viewInteraction()->isTextSelected()) {
@@ -977,7 +672,7 @@ void NotationViewInputController::handleRightClick()
 {
     m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
 
-    // See also AbstractNotationPaintView::event for context menu event handling
+    // The context menu is shown by contextMenuEvent
 }
 
 bool NotationViewInputController::startTextEditingAllowed() const
@@ -993,7 +688,7 @@ void NotationViewInputController::updateTextCursorPosition()
 
         // Show text style popup
         const TextBase* item = viewInteraction()->editedText();
-        if (AbstractElementPopupModel::hasTextStylePopup(item)
+        if (hasTextStylePopup(item)
             && (!item->isLyrics() || !item->empty()) && item->selected()) {
             m_view->showElementPopup(item->type());
         }
@@ -1104,9 +799,9 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
 
     const PointF logicPos = m_view->toLogical(event.position);
 
-    const bool isNoteEnterMode = m_view->isNoteEnterMode();
+    const bool isNoteEnterMode = isNoteInputMode();
     const bool isMiddleButton  = (event.buttons & engraving::MiddleButton);
-    const bool isDragObjectsAllowed = !(readonly() || isNoteEnterMode || playbackController()->isPlaying() || isMiddleButton);
+    const bool isDragObjectsAllowed = !(readonly() || isNoteEnterMode || viewPlayback()->isPlaying() || isMiddleButton);
     if (isDragObjectsAllowed) {
         const EngravingItem* hitElement = hitElementContext().element;
 
@@ -1134,7 +829,7 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
             viewInteraction()->drag(m_mouseDownInfo.logicalBeginPoint, logicPos, mode, keyState);
 
             if (!oldPitches.empty() && oldPitches != pitchesBeingDragged()) {
-                playbackController()->playElements(m_notesBeingDragged);
+                viewPlayback()->playElements(m_notesBeingDragged);
             }
 
             return;
@@ -1257,7 +952,7 @@ void NotationViewInputController::mouseReleaseEvent(const PointerEvent& event)
 
 void NotationViewInputController::handleLeftClickRelease(const PointF& releasePoint)
 {
-    if (m_view->isNoteEnterMode() || playbackController()->isPlaying()) {
+    if (isNoteInputMode() || viewPlayback()->isPlaying()) {
         return;
     }
 
@@ -1304,13 +999,13 @@ void NotationViewInputController::handleLeftClickRelease(const PointF& releasePo
             viewInteraction()->startEditText(ctx.element, m_mouseDownInfo.logicalBeginPoint);
         }
     } else {
-        togglePopupForItemIfSupports(ctx.element);
+        m_viewController->togglePopupForItemIfSupports(ctx.element);
     }
 }
 
 void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& event)
 {
-    if (m_view->isNoteEnterMode()) {
+    if (isNoteInputMode()) {
         return;
     }
 
@@ -1326,7 +1021,7 @@ void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& even
         return;
     }
 
-    if (viewInteraction()->textEditingAllowed(hitElement) && !playbackController()->isPlaying()) {
+    if (viewInteraction()->textEditingAllowed(hitElement) && !viewPlayback()->isPlaying()) {
         viewInteraction()->startEditText(hitElement, m_mouseDownInfo.logicalBeginPoint);
         return;
     }
@@ -1397,7 +1092,7 @@ void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& even
 
 void NotationViewInputController::hoverMoveEvent(const HoverEvent& event)
 {
-    if (!m_view->isNoteEnterMode()) {
+    if (!isNoteInputMode()) {
         return;
     }
 
@@ -1405,7 +1100,7 @@ void NotationViewInputController::hoverMoveEvent(const HoverEvent& event)
     PointF pos = m_view->toLogical(event.position);
 
     const ShadowNote* shadowNote = viewInteraction()->shadowNote();
-    if (shadowNote && m_view->elementPopupIsOpen(shadowNote->type())) {
+    if (shadowNote && m_view->isElementPopupOpen(elementPopupType(shadowNote->type()))) {
         // Lock the X position to the shadow note X (prevents the popup from jumping horizontally to other input positions)
         pos.setX(shadowNote->canvasX());
     }
@@ -1765,80 +1460,13 @@ float NotationViewInputController::hitWidth() const
     return configuration()->selectionProximity() * 0.5 / m_view->currentScaling();
 }
 
-ElementType NotationViewInputController::selectionType() const
-{
-    ElementType type = ElementType::INVALID;
-
-    auto selection = viewInteraction()->selection();
-    if (!selection) {
-        return type;
-    }
-
-    if (auto hitElement = hitElementContext().element) {
-        return hitElement->type();
-    } else if (selection->isRange()) {
-        return ElementType::MEASURE;
-    } else if (auto selectedElement = selection->element()) {
-        return selectedElement->type();
-    }
-
-    return ElementType::PAGE;
-}
-
-muse::PointF NotationViewInputController::selectionElementPos() const
-{
-    auto selection = viewInteraction()->selection();
-    if (!selection) {
-        return muse::PointF();
-    }
-
-    if (auto hitElement = hitElementContext().element) {
-        return hitElement->canvasBoundingRect().center();
-    } else if (selection->isRange()) {
-        auto range = selection->range();
-        return range->boundingArea().front().center();
-    } else if (auto selectedElement = selection->element()) {
-        return selectedElement->canvasBoundingRect().center();
-    }
-
-    return muse::PointF();
-}
-
-bool NotationViewInputController::elementHasEditPopup(const EngravingItem* item) const
-{
-    return AbstractElementPopupModel::hasElementEditPopup(item);
-}
-
-void NotationViewInputController::togglePopupForItemIfSupports(const EngravingItem* item)
-{
-    if (!item) {
-        return;
-    }
-
-    ElementType type = item->type();
-
-    if (elementHasEditPopup(item)) {
-        m_view->toggleElementPopup(type);
-    }
-}
-
-void NotationViewInputController::showSearch()
-{
-    m_view->showSearch();
-}
-
 void NotationViewInputController::updateShadowNotePopupVisibility(bool forceHide)
 {
     const mu::engraving::ShadowNote* shadowNote = viewInteraction()->shadowNote();
-    if (forceHide || !shadowNote || !AbstractElementPopupModel::hasElementEditPopup(shadowNote)) {
-        m_view->hideElementPopup(ElementType::SHADOW_NOTE);
+    if (forceHide || !shadowNote || !hasElementEditPopup(shadowNote)) {
+        m_view->hideElementPopup(ElementPopupType::ShadowNote);
         return;
     }
 
     m_view->showElementPopup(ElementType::SHADOW_NOTE);
-}
-
-void NotationViewInputController::redrawView()
-{
-    m_view->scheduleRedraw();
 }

@@ -5,7 +5,7 @@
  * MuseScore Studio
  * Music Composition & Notation
  *
- * Copyright (C) 2025 MuseScore Limited and others
+ * Copyright (C) 2021 MuseScore Limited and others
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as
@@ -19,43 +19,38 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 #pragma once
 
 #include "modularity/ioc.h"
-
 #include "notation/view/inotationviewconfiguration.h"
-#include "ui/iuiconfiguration.h"
-
-namespace muse::draw {
-class Painter;
-}
-
-namespace mu::engraving {
-class InputState;
-}
+#include "notation/view/controls/inotationscenecontrol.h"
 
 namespace mu::notation {
-class NotationRuler : public muse::Contextable
+//! NOTE The cursor of the note input: the rectangle at the input position and its left line
+class NoteInputCursor : public INotationSceneControl, public muse::Contextable
 {
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
-    muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
 
 public:
-    NotationRuler(const muse::modularity::ContextPtr& iocCtx)
-        : muse::Contextable(iocCtx) {}
+    NoteInputCursor(const muse::modularity::ContextPtr& iocCtx, bool isThinLine = false);
 
-    void paint(muse::draw::Painter* painter, const engraving::InputState& state);
+    void setNotation(INotationPtr notation) override;
+
+    bool visible() const override;
+    void setVisible(bool visible) override;
+
+    muse::RectF geometry() const override;
+
+    void paint(muse::draw::Painter* painter, const SceneControlContext& ctx) override;
+
+    muse::async::Notification changed() const override;
 
 private:
-    enum LineType {
-        CurrentPosition,
-        MainBeat,
-        Subdivision,
-    };
+    INotationNoteInputPtr noteInput() const;
 
-    static LineType lineType(int lineTicks, int inputTicks, size_t lineIdx);
-
-    void paintLine(muse::draw::Painter* painter, LineType type, const muse::PointF& point, double spatium, engraving::voice_idx_t voiceIdx);
+    INotationPtr m_notation;
+    bool m_isThinLine = false;
+    bool m_visible = false;
+    muse::async::Notification m_changed;
 };
 }

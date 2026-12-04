@@ -25,55 +25,16 @@
 #include "notation/inotationviewstate.h"
 
 using namespace mu;
-using namespace muse::draw;
 using namespace mu::notation;
 
 NotationPaintView::NotationPaintView(QQuickItem* parent)
     : AbstractNotationPaintView(parent)
 {
-}
-
-void NotationPaintView::onLoadNotation(INotationPtr notation)
-{
-    m_isLocalMatrixUpdate = true;
-    setMatrix(notation->viewState()->matrix());
-    m_isLocalMatrixUpdate = false;
-
-    notation->viewState()->matrixChanged().onReceive(this, [this](const Transform& matrix, const void* sender) {
-        if (sender != this) {
-            m_isLocalMatrixUpdate = true;
-            setMatrix(matrix);
-            m_isLocalMatrixUpdate = false;
-        }
-    });
-
-    AbstractNotationPaintView::onLoadNotation(notation);
-}
-
-void NotationPaintView::onUnloadNotation(INotationPtr notation)
-{
-    AbstractNotationPaintView::onUnloadNotation(notation);
-
-    notation->viewState()->matrixChanged().disconnect(this);
+    // The main view keeps its matrix in the view state of the notation
+    scene()->setSyncMatrixWithViewState(true);
 }
 
 void NotationPaintView::initZoomAndPosition()
 {
-    if (notation() && !notation()->viewState()->isMatrixInited()) {
-        inputController()->initZoom();
-        inputController()->initCanvasPos();
-    }
-}
-
-void NotationPaintView::onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType)
-{
-    AbstractNotationPaintView::onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
-
-    if (!m_isLocalMatrixUpdate && notation()) {
-        notation()->viewState()->setMatrix(newMatrix, this);
-
-        if (overrideZoomType) {
-            notation()->viewState()->setZoomType(ZoomType::Percentage);
-        }
-    }
+    scene()->initZoomAndCanvasPosition();
 }

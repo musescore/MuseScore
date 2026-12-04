@@ -35,6 +35,7 @@
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/inotationcontextconfiguration.h"
+#include "notation/view/inotationview.h"
 #include "notation/view/inotationviewconfiguration.h"
 #include "notation/view/viewtransform.h"
 #include "notation/view/outgoingdrag.h"
@@ -46,19 +47,13 @@
 #include "playback/iplaybackcontroller.h"
 
 #include "notationscene/inotationsceneconfiguration.h"
-#include "notationviewinputcontroller.h"
+#include "notation/view/notationviewinputcontroller.h"
 #include "notationautomationcontroller.h"
-#include "noteinputcursor.h"
-#include "notationruler.h"
-#include "pendingtupletmarker.h"
-#include "playbackcursor.h"
-#include "loopmarker.h"
-#include "continuouspanel.h"
+#include "notationscene.h"
 #include "abstractelementpopupmodel.h"
 
 namespace mu::notation {
-class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, public IControlledView, public muse::Contextable,
-    public muse::async::Asyncable
+class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, public muse::Contextable, public muse::async::Asyncable
 {
     Q_OBJECT
     QML_ELEMENT;
@@ -88,7 +83,6 @@ class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, p
     muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<muse::ui::IMainWindow> mainWindow = { this };
     muse::ContextInject<muse::ui::IDragController> dragController = { this };
-    muse::ContextInject<playback::IPlaybackState> playbackState = { this };
 
 public:
     explicit AbstractNotationPaintView(QQuickItem* parent = nullptr);
@@ -111,50 +105,39 @@ public:
 
     Q_INVOKABLE void setPlaybackCursorItem(QQuickItem* cursor);
 
-    qreal width() const override;
-    qreal height() const override;
+    INotationPtr notation() const;
 
-    muse::PointF toLogical(const muse::PointF& point) const override;
+    double viewWidth() const;
+    double viewHeight() const;
+
+    muse::PointF toLogical(const muse::PointF& point) const;
     muse::PointF toLogical(const QPointF& point) const;
     muse::RectF toLogical(const muse::RectF& rect) const;
 
-    muse::PointF fromLogical(const muse::PointF& point) const override;
-    muse::RectF fromLogical(const muse::RectF& rect) const override;
+    muse::PointF fromLogical(const muse::PointF& point) const;
+    muse::RectF fromLogical(const muse::RectF& rect) const;
 
-    Q_INVOKABLE bool moveCanvas(qreal dx, qreal dy) override;
-    void moveCanvasVertical(qreal dy) override;
-    void moveCanvasHorizontal(qreal dx) override;
+    Q_INVOKABLE bool moveCanvas(double dx, double dy);
+    void moveCanvasVertical(double dy);
+    void moveCanvasHorizontal(double dx);
 
-    qreal currentScaling() const override;
-    void setScaling(qreal scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
-    void scale(qreal factor, const muse::PointF& pos, bool overrideZoomType = true);
+    double currentScaling() const;
+    void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true);
 
     Q_INVOKABLE void pinchToZoom(qreal scaleFactor, const QPointF& pos);
 
-    bool isNoteEnterMode() const override;
+    bool isNoteEnterMode() const;
 
-    void showContextMenu(const ElementType& elementType, const muse::PointF& pos) override;
-    void hideContextMenu() override;
+    INotationInteractionPtr notationInteraction() const;
+    INotationPlaybackPtr notationPlayback() const;
 
-    void showSearch() override;
+    void setViewCursor(ViewCursor cursor);
 
-    void showElementPopup(const ElementType& elementType) override;
-    void hideElementPopup(const ElementType& elementType) override;
-    void hideElementPopup(PopupModelType modelType = PopupModelType::TYPE_UNDEFINED) override;
-    void toggleElementPopup(const ElementType& elementType) override;
+    void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot);
+    bool isOutgoingDragStarted() const;
+    void endOutgoingDrag();
 
-    bool elementPopupIsOpen(const ElementType& elementType) const override;
-
-    INotationInteractionPtr notationInteraction() const override;
-    INotationPlaybackPtr notationPlayback() const override;
-
-    void setViewCursor(ViewCursor cursor) override;
-
-    void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
-    bool isOutgoingDragStarted() const override;
-    void endOutgoingDrag() override;
-
-    void scheduleRedraw(const muse::RectF& rect = muse::RectF()) override;
+    void scheduleRedraw(const muse::RectF& rect = muse::RectF());
 
     qreal startHorizontalScrollPosition() const;
     qreal horizontalScrollbarSize() const;
@@ -163,7 +146,7 @@ public:
 
     QVariant matrix() const;
 
-    muse::PointF viewportTopLeft() const override;
+    muse::PointF viewportTopLeft() const;
     muse::RectF viewport() const;
     QRectF viewport_property() const;
 
@@ -207,9 +190,10 @@ signals:
     void readonlyChanged();
 
 protected:
-    INotationPtr notation() const;
     void setNotation(INotationPtr notation);
 
+    NotationScene* scene() const;
+    NotationViewController* viewController() const;
     NotationViewInputController* inputController() const;
 
     void setMatrix(const muse::draw::Transform& matrix);
@@ -217,7 +201,7 @@ protected:
     void moveCanvasToCenter();
     bool moveCanvasToPosition(const muse::PointF& logicPos);
 
-    muse::RectF notationContentRect() const override;
+    muse::RectF notationContentRect() const;
 
     // Draw
     void paint(QPainter* painter) override;
@@ -248,8 +232,6 @@ private:
     void onCurrentNotationChanged();
     bool isInited() const;
 
-    bool doMoveCanvas(qreal dx, qreal dy);
-
     muse::RectF correctDrawRect(const muse::RectF& rect) const;
 
     // Input
@@ -273,45 +255,22 @@ private:
 
     bool ensureViewportInsideScrollableArea();
 
-    bool adjustCanvasPosition(const muse::RectF& logicRect, bool adjustVertically = true);
-    bool adjustCanvasPositionSmoothPan(const muse::RectF& cursorRect);
-
     void onNoteInputStateChanged();
 
-    void onShowItemRequested(const INotationInteraction::ShowItemRequest& request);
-    void updateTextCursorBlinking();
-
-    void onPlayingChanged();
-    void updatePlaybackCursorInterpolated();
-    void movePlaybackCursor(muse::midi::tick_t tick);
-    bool shouldAdjustCanvasVerticallyDuringPlayback(const muse::RectF& cursorRect);
+    void onPlayingChanged(bool isPlaying);
 
     void onPlaybackCursorRectChanged();
 
-    void updateLoopMarkers();
-    void updateShadowNoteVisibility();
-
-    const Page* pageByPoint(const muse::PointF& point) const;
-    muse::PointF alignToCurrentPageBorder(const muse::RectF& showRect, const muse::PointF& pos) const;
-
     void paintBackground(const muse::RectF& rect, muse::draw::Painter* painter);
 
-    void updateTransformContent();
+    void scheduleSceneAdvance();
 
-    INotationPtr m_notation;
-    ViewTransform m_transform;
+    friend class NotationScene;
+    std::unique_ptr<NotationScene> m_scene;
 
     bool m_loadCalled = false;
-    std::unique_ptr<NotationViewInputController> m_inputController;
     QQuickItem* m_automationLinesContainer = nullptr;
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;
-    std::unique_ptr<PlaybackCursor> m_playbackCursor;
-    std::unique_ptr<NoteInputCursor> m_noteInputCursor;
-    std::unique_ptr<NotationRuler> m_ruler;
-    std::unique_ptr<PendingTupletMarker> m_pendingTupletMarker;
-    std::unique_ptr<LoopMarker> m_loopInMarker;
-    std::unique_ptr<LoopMarker> m_loopOutMarker;
-    std::unique_ptr<ContinuousPanel> m_continuousPanel;
     WallpaperLoader m_backgroundWallpaperLoader;
     WallpaperLoader m_foregroundWallpaperLoader;
 
@@ -325,33 +284,8 @@ private:
     QPointer<QDrag> m_outgoingDrag;
     bool m_isMainView = false;
 
-    bool m_autoScrollEnabled = true;
-    bool m_isAutomaticallyPanEnabled = false;
-    bool m_isSmoothPanningEnabled = false;
-    muse::Timer m_textCursorBlinkTimer { std::chrono::milliseconds(500) };
-    QTimer m_enableAutoScrollTimer;
-
-    PopupModelType m_currentElementPopupType = PopupModelType::TYPE_UNDEFINED;
-    bool m_isContextMenuOpen = false;
-
-    muse::RectF m_shadowNoteRect;
-    muse::RectF m_previewMeasureRect;
-
-    struct PageCache {
-        const Page* page = nullptr;
-        std::optional<bool> adjustVerticallyDuringPlayback;
-
-        void clear()
-        {
-            *this = PageCache();
-        }
-    } mutable m_pageCache;
+    QTimer m_advanceTimer;
 
     QQuickItem* m_playbackCursorItem = nullptr;
-
-    muse::secs_t m_lastPlaybackPosition = 0.;
-    qint64 m_lastPlaybackPositionUpdateTimeNs = 0;
-    QTimer m_updatePlaybackCursorInterpolatedTimer;
-    QElapsedTimer m_elapsedTimer;
 };
 }

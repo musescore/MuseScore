@@ -22,6 +22,10 @@
 
 #include "pendingtupletmarker.h"
 
+#include "notation/inotation.h"
+#include "notation/inotationinteraction.h"
+#include "notation/inotationnoteinput.h"
+
 #include "draw/fontmetrics.h"
 #include "draw/painter.h"
 #include "draw/types/font.h"
@@ -58,7 +62,41 @@ static SymIdList tupletSymbols(const String& digits)
     return symbols;
 }
 
-void PendingTupletMarker::paint(Painter* painter, const InputState& state)
+void PendingTupletMarker::setNotation(INotationPtr notation)
+{
+    m_notation = notation;
+}
+
+bool PendingTupletMarker::visible() const
+{
+    return m_visible;
+}
+
+void PendingTupletMarker::setVisible(bool visible)
+{
+    m_visible = visible;
+}
+
+muse::RectF PendingTupletMarker::geometry() const
+{
+    return muse::RectF();
+}
+
+muse::async::Notification PendingTupletMarker::changed() const
+{
+    return m_changed;
+}
+
+void PendingTupletMarker::paint(Painter* painter, const SceneControlContext&)
+{
+    if (!m_visible || !m_notation) {
+        return;
+    }
+
+    paintState(painter, m_notation->interaction()->noteInput()->state());
+}
+
+void PendingTupletMarker::paintState(Painter* painter, const InputState& state)
 {
     if (!state.isValid()) {
         return;

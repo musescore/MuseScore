@@ -33,6 +33,7 @@
 
 #include "draw/types/geometry.h"
 #include "notation/inotation.h"
+#include "notation/view/controls/icontinuouspanelcontrol.h"
 
 namespace mu::engraving {
 class Score;
@@ -49,7 +50,8 @@ class Painter;
 }
 
 namespace mu::notation {
-class ContinuousPanel
+//! NOTE The panel of the continuous view: the names of the staves, the clefs, the key and time signatures at the left of the view
+class ContinuousPanel : public IContinuousPanelControl
 {
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
@@ -57,28 +59,31 @@ class ContinuousPanel
 
 public:
     ContinuousPanel() = default;
-    ~ContinuousPanel();
+    ~ContinuousPanel() override;
 
-    void setNotation(INotationPtr notation);
+    void setNotation(INotationPtr notation) override;
 
-    struct NotationViewContext {
-        qreal xOffset = 0.;
-        qreal yOffset = 0.;
-        qreal scaling = 0.;
-        std::function<muse::PointF(const muse::PointF&)> fromLogical;
-        muse::draw::Pixmap wallpaper;
-    };
+    bool visible() const override;
+    void setVisible(bool visible) override;
 
-    qreal width() const;
-    void paint(muse::draw::Painter& painter, const NotationViewContext& ctx, const engraving::rendering::PaintOptions& opt);
+    muse::RectF geometry() const override;
+
+    double width() const override;
+
+    void paint(muse::draw::Painter* painter, const SceneControlContext& ctx) override;
+
+    muse::async::Notification changed() const override;
 
 private:
     void clearCache();
     void ensureCacheSize(size_t staffCount);
 
     INotationPtr m_notation;
-    qreal m_width = 0;
+    bool m_visible = false;
+    double m_width = 0;
     muse::RectF m_rect;
+    muse::RectF m_geometry;
+    muse::async::Notification m_changed;
 
     mu::engraving::Text* m_cachedMeasureNumberText = nullptr;
     std::vector<mu::engraving::Text*> m_cachedStaffNameTexts;

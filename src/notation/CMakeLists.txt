@@ -70,9 +70,34 @@ target_sources(notation PRIVATE
     types/viewmode.h
     types/zoomtype.h
 
+    view/controls/continuouspanel.cpp
+    view/controls/continuouspanel.h
+    view/controls/icontinuouspanelcontrol.h
+    view/controls/iloopmarkercontrol.h
+    view/controls/inotationscenecontrol.h
+    view/controls/iplaybackcursorcontrol.h
+    view/controls/loopmarker.cpp
+    view/controls/loopmarker.h
+    view/controls/notationruler.cpp
+    view/controls/notationruler.h
+    view/controls/notationscenecontrolslot.h
+    view/controls/noteinputcursor.cpp
+    view/controls/noteinputcursor.h
+    view/controls/pendingtupletmarker.cpp
+    view/controls/pendingtupletmarker.h
+    view/controls/playbackcursor.cpp
+    view/controls/playbackcursor.h
     view/elementpopuptypes.cpp
     view/elementpopuptypes.h
+    view/inotationview.h
     view/inotationviewconfiguration.h
+    view/inotationviewplayback.h
+    view/notationscenebase.cpp
+    view/notationscenebase.h
+    view/notationviewcontroller.cpp
+    view/notationviewcontroller.h
+    view/notationviewinputcontroller.cpp
+    view/notationviewinputcontroller.h
     view/outgoingdrag.h
     view/viewcursor.h
     view/viewtransform.cpp
