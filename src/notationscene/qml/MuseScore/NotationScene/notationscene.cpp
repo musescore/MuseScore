@@ -24,18 +24,15 @@
 #include <QCursor>
 
 #include "abstractnotationpaintview.h"
-#include "qtplaybackcursor.h"
 
 using namespace muse;
 using namespace muse::draw;
 using namespace mu::notation;
 using namespace mu::engraving;
 
-NotationScene::NotationScene(AbstractNotationPaintView* view, const muse::modularity::ContextPtr& iocCtx)
-    : NotationSceneBase(iocCtx), m_view(view)
+NotationScene::NotationScene(AbstractNotationPaintView* view)
+    : NotationSceneBase(view), m_view(view)
 {
-    // The cursor of the playback is painted by a separate item, the view only moves it
-    setPlaybackCursorControl(std::make_shared<QtPlaybackCursor>(iocCtx));
 }
 
 void NotationScene::scheduleRedraw(const RectF& viewRect)

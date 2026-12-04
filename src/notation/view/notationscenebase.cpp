@@ -72,6 +72,24 @@ NotationSceneBase::NotationSceneBase(const muse::modularity::ContextPtr& iocCtx)
     m_playbackCursor.setOnChanged([this]() { onPlaybackCursorChanged(); });
 }
 
+NotationSceneBase::NotationSceneBase(const muse::Contextable* contextSource)
+    : muse::Contextable(contextSource),
+    m_noteInputCursor([this]() {
+    return std::make_shared<NoteInputCursor>(iocContext(), notationViewConfiguration()->thinNoteInputCursor());
+}),
+    m_noteInputRuler([this]() { return std::make_shared<NotationRuler>(iocContext()); }),
+    m_pendingTupletMarker([this]() { return std::make_shared<PendingTupletMarker>(iocContext()); }),
+    m_loopInMarker([this]() { return std::make_shared<LoopMarker>(LoopBoundaryType::LoopIn, iocContext()); }),
+    m_loopOutMarker([this]() { return std::make_shared<LoopMarker>(LoopBoundaryType::LoopOut, iocContext()); }),
+    m_playbackCursor([this]() { return std::make_shared<PlaybackCursor>(iocContext()); }),
+    m_continuousPanel([]() { return std::make_shared<ContinuousPanel>(); })
+{
+    // The geometry of the loop markers is changed in the logical coordinates, the scene redraws the whole view
+    m_loopInMarker.setOnChanged([this]() { scheduleRedraw(); });
+    m_loopOutMarker.setOnChanged([this]() { scheduleRedraw(); });
+    m_playbackCursor.setOnChanged([this]() { onPlaybackCursorChanged(); });
+}
+
 NotationSceneBase::~NotationSceneBase()
 {
 }

@@ -59,6 +59,9 @@ public:
     using TimePoint = Clock::time_point;
 
     explicit NotationSceneBase(const muse::modularity::ContextPtr& iocCtx);
+
+    //! NOTE The context is taken from the source when it is needed (e.g. the QML item gets its context after its constructor)
+    explicit NotationSceneBase(const muse::Contextable* contextSource);
     ~NotationSceneBase() override;
 
     // INotationView

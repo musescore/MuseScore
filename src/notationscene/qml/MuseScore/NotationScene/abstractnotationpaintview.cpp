@@ -23,6 +23,7 @@
 #include "abstractnotationpaintview.h"
 
 #include "notationscene.h"
+#include "qtplaybackcursor.h"
 
 #include <QCursor>
 #include <QDrag>
@@ -62,7 +63,7 @@ using namespace muse::draw;
 AbstractNotationPaintView::AbstractNotationPaintView(QQuickItem* parent)
     : muse::uicomponents::QuickPaintedView(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
 {
-    m_scene = std::make_unique<NotationScene>(this, iocContext());
+    m_scene = std::make_unique<NotationScene>(this);
 
     setFlag(ItemHasContents, true);
     setFlag(ItemAcceptsDrops, true);
@@ -114,6 +115,9 @@ void AbstractNotationPaintView::load()
     TRACEFUNC;
 
     m_loadCalled = true;
+    // The cursor of the playback is painted by a separate item, the view only moves it
+    m_scene->setPlaybackCursorControl(std::make_shared<QtPlaybackCursor>(iocContext()));
+
     m_viewController = std::make_unique<NotationViewController>(m_scene.get(), iocContext());
     m_inputController = std::make_unique<NotationViewInputController>(m_scene.get(), m_viewController.get(), iocContext());
 
@@ -1055,7 +1059,7 @@ void AbstractNotationPaintView::onPlayingChanged(bool isPlaying)
 
 void AbstractNotationPaintView::onPlaybackCursorRectChanged()
 {
-    if (!m_playbackCursorItem) {
+    if (!m_loadCalled || !m_playbackCursorItem) {
         return;
     }
 

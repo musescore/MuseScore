@@ -30,7 +30,7 @@ class AbstractNotationPaintView;
 class NotationScene : public NotationSceneBase
 {
 public:
-    NotationScene(AbstractNotationPaintView* view, const muse::modularity::ContextPtr& iocCtx);
+    explicit NotationScene(AbstractNotationPaintView* view);
 
     void scheduleRedraw(const muse::RectF& viewRect = muse::RectF()) override;
 
