@@ -40,12 +40,12 @@ FocusableControl {
     property bool isDragged: false
 
     property bool isInCombinedGroup: false
+    property bool isInGroup: false
 
     readonly property int type: item ? item.type : LayoutPanelItemType.UNDEFINED
     readonly property bool isSelectable: item && item.isSelectable
     readonly property bool isExpandable: item && item.isExpandable
 
-    property int sideMargin: 0
     property int contentPadding: 0
     property int cardRadius: 0
 
@@ -154,10 +154,7 @@ FocusableControl {
         id: cardContent
 
         anchors.fill: parent
-        anchors.topMargin: root.contentPadding
-        anchors.bottomMargin: root.contentPadding
-        anchors.leftMargin: root.sideMargin + root.contentPadding
-        anchors.rightMargin: root.sideMargin + root.contentPadding
+        anchors.margins: root.contentPadding
 
         item: root.item
         isStaveSharingEnabled: root.treeView.model.isStaveSharingEnabled
@@ -279,12 +276,33 @@ FocusableControl {
         },
 
         State {
+            name: "GROUP_HEADER"
+            when: root.type === LayoutPanelItemType.SHARED_PART && !root.isDragged
+
+            PropertyChanges {
+                target: root.background
+                color: "transparent"
+            }
+        },
+
+        State {
             name: "IN_EXPANDED_CARD"
             when: prv.isInExpandedCard && !prv.isSelected
 
             PropertyChanges {
                 target: root.background
                 color: ui.theme.textFieldColor
+                opacity: 1
+            }
+        },
+
+        State {
+            name: "IN_GROUP"
+            when: root.isInGroup && !prv.isSelected
+
+            PropertyChanges {
+                target: root.background
+                color: ui.theme.backgroundPrimaryColor
                 opacity: 1
             }
         }

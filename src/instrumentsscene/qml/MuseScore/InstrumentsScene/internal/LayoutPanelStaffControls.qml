@@ -37,21 +37,20 @@ RowLayout {
     required property bool isItemVisible
     required property var linkLines
     required property string linkDescription
-    required property int depth
-    required property bool useVisibilityButton
+    required property bool canChangeVisibility
 
     required property NavigationPanel navigationPanel
     required property int navigationRow
 
     signal visibilityToggled(bool visible)
 
-    spacing: 2
+    spacing: 4
 
     VisibilityBox {
         Layout.alignment: Qt.AlignLeft
         Layout.preferredWidth: width
 
-        visible: root.useVisibilityButton
+        enabled: root.canChangeVisibility
         isVisible: root.isItemVisible
 
         objectName: "VisibleBtn"
@@ -72,7 +71,6 @@ RowLayout {
 
         Layout.preferredWidth: ui.theme.defaultButtonSize
         Layout.fillHeight: true
-        Layout.leftMargin: 12 * root.depth
 
         Rectangle {
             anchors.horizontalCenter: linkCell.horizontalCenter
@@ -126,11 +124,9 @@ RowLayout {
 
     StyledTextLabel {
         Layout.fillWidth: true
-        Layout.leftMargin: 4
         Layout.rightMargin: 8
 
         text: root.title
         horizontalAlignment: Text.AlignLeft
-        opacity: root.isItemVisible ? 1 : 0.75
     }
 }

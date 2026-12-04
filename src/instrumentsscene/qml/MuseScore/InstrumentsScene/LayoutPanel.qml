@@ -81,7 +81,8 @@ Item {
         anchors.fill: parent
 
         readonly property int sideMargin: 12
-        spacing: sideMargin
+        readonly property int listPadding: 8
+        spacing: 8
 
         StyledTextLabel {
             Layout.fillWidth: true
@@ -206,8 +207,8 @@ Item {
             id: showOtherInstrumentsButton
 
             Layout.fillWidth: true
-            Layout.leftMargin: contentColumn.sideMargin
-            Layout.rightMargin: contentColumn.sideMargin
+            Layout.leftMargin: contentColumn.listPadding
+            Layout.rightMargin: contentColumn.listPadding
 
             visible: treeModel.hasHiddenOtherInstruments
 

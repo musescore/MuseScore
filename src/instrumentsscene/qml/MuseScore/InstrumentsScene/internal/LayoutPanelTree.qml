@@ -169,8 +169,10 @@ Item {
             active: Boolean(root.model.draggedItem)
 
             readonly property bool isGroup: root.model.draggedItem?.type === LayoutPanelItemType.SHARED_PART
+            readonly property int inset: root.sideMargin - (draggedItemLoader.isGroup ? prv.groupPadding : 0)
 
-            width: layoutPanelTreeView.width
+            x: draggedItemLoader.inset
+            width: layoutPanelTreeView.width - 2 * draggedItemLoader.inset
             height: prv.rowContentHeight + (draggedItemLoader.isGroup ? 2 * prv.groupPadding : 0)
             y: prv.dragStartY + rowDragHandler.centroid.position.y - rowDragHandler.centroid.pressPosition.y
             z: 2 // above the rows
@@ -189,7 +191,6 @@ Item {
                 isExpanded: false
                 isDragged: true
 
-                sideMargin: root.sideMargin
                 contentPadding: draggedItemLoader.isGroup ? prv.groupPadding : 0
                 cardRadius: draggedItemLoader.isGroup ? prv.groupRadius : prv.cardRadius
 

@@ -52,7 +52,7 @@ Column {
     signal hideEmptyStavesToggled(bool on)
     signal staveSharingToggled(bool on)
 
-    spacing: 12
+    spacing: 8
 
     focus: true
 

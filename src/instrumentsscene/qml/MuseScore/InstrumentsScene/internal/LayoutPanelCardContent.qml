@@ -61,11 +61,10 @@ RowLayout {
         readonly property bool isSharedPart: prv.type === LayoutPanelItemType.SHARED_PART
         readonly property bool isCombined: Boolean((root.item as SharedPartTreeItem)?.isCombined)
 
-        // A group that isn't combined and the instruments of one that is
-        readonly property bool isEyeHidden: prv.isSharedPart ? !prv.isCombined : root.isInCombinedGroup
+        readonly property bool isEyeHidden: prv.isSharedPart && !prv.isCombined
     }
 
-    spacing: 2
+    spacing: 4
 
     // Also over the row's buttons, unlike isHovered
     HoverHandler {
@@ -108,16 +107,8 @@ RowLayout {
     Loader {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.leftMargin: {
-            // Keeps the title in line while the eye is hidden
-            let margin = prv.isEyeHidden ? ui.theme.defaultButtonSize + root.spacing : 0
-
-            if (root.isInCombinedGroup) {
-                margin += ui.theme.defaultButtonSize / 2
-            }
-
-            return margin
-        }
+        // Keeps the title in line while the eye is hidden
+        Layout.leftMargin: prv.isEyeHidden ? ui.theme.defaultButtonSize + root.spacing : 0
 
         sourceComponent: {
             if (prv.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER) {
@@ -208,21 +199,21 @@ RowLayout {
             navigationPanel: root.navigationPanel
             navigationRow: root.navigationRow
 
-            title: root.title
-            isRootControl: prv.type === LayoutPanelItemType.PART || prv.isSharedPart
+            spacing: root.spacing
 
-            // A group that isn't combined is dimmed
+            title: root.title
+            isRootControl: (prv.type === LayoutPanelItemType.PART || prv.isSharedPart) && !prv.isEyeHidden && !root.isInCombinedGroup
+
             useVisibilityButton: !prv.isEyeHidden
-            opacity: prv.isSharedPart && !prv.isCombined ? 0.7 : 1
+            canChangeVisibility: !root.isInCombinedGroup
 
             isVisible: prv.isItemVisible
             onVisibilityButtonClicked: function(isVisible) {
                 root.visibilityToggled(!isVisible)
             }
 
-            isEnabled: !prv.isEyeHidden
-
             isExpandable: Boolean(root.item) && root.item.isExpandable
+            makeRoomForExpandButton: true
             isExpanded: root.isExpanded
             expandableDepth: root.depth
             onExpandButtonClicked: function(expand) {
@@ -243,8 +234,7 @@ RowLayout {
             isItemVisible: prv.isItemVisible
             linkLines: staffControls.staffItem?.linkLines ?? ({})
             linkDescription: staffControls.staffItem?.linkDescription ?? ""
-            depth: root.depth
-            useVisibilityButton: !prv.isEyeHidden
+            canChangeVisibility: !root.isInCombinedGroup
 
             navigationPanel: root.navigationPanel
             navigationRow: root.navigationRow
@@ -259,7 +249,7 @@ RowLayout {
         id: systemObjectsLayerTitleComp
 
         RowLayout {
-            spacing: 2
+            spacing: root.spacing
 
             StyledIconLabel {
                 Layout.preferredWidth: ui.theme.defaultButtonSize // same as the eye, so the titles line up
