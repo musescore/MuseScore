@@ -33,7 +33,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 static muse::testing::SuiteEnvironment mnx_se(

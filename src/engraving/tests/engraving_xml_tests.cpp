@@ -29,7 +29,6 @@
 #include "engraving/rw/xmlreader.h"
 #include "engraving/rw/xmlwriter.h"
 
-using namespace mu;
 using namespace mu::engraving;
 using namespace muse;
 using namespace muse::io;

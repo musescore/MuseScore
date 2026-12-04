@@ -26,8 +26,6 @@
 #include "score.h"
 #include "system.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   rehearsalMarkStyle

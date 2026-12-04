@@ -41,7 +41,6 @@
 #include "segment.h"
 #include "staff.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {

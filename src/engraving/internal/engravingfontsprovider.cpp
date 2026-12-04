@@ -27,7 +27,6 @@
 #include "io/file.h"
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 void EngravingFontsProvider::deinit()

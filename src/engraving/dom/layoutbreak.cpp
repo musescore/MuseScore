@@ -30,7 +30,6 @@
 #include "measurebase.h"
 #include "score.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 

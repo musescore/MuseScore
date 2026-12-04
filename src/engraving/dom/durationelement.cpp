@@ -29,7 +29,6 @@
 
 #include "editing/transaction/undostack.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {

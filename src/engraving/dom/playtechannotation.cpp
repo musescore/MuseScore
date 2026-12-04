@@ -28,7 +28,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 static const ElementStyle annotationStyle {

@@ -51,7 +51,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::notation;
 using namespace muse;
 using namespace muse::ui;

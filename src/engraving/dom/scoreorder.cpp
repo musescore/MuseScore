@@ -34,8 +34,6 @@
 
 #include "log.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 static const String SOLOISTS_ID(u"<soloists>");
 static const String UNSORTED_ID(u"<unsorted>");

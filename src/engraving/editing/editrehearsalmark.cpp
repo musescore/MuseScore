@@ -28,7 +28,6 @@
 #include "../dom/segment.h"
 #include "../dom/select.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 //---------------------------------------------------------

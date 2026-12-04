@@ -27,8 +27,6 @@
 #include "staff.h"
 #include "system.h"
 
-using namespace mu;
-
 // Anatomy of StaffLines:
 //
 //    step         - The possible vertical positions of a note are counted as steps.

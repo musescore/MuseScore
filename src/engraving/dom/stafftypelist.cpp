@@ -22,8 +22,6 @@
 
 #include "stafftypelist.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   staffType

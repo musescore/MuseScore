@@ -27,8 +27,6 @@
 #include "pitchspelling.h"
 #include "segment.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------
 //   setVoicing

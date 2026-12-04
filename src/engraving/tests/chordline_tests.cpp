@@ -37,7 +37,6 @@
 #include "utils/scorerw.h"
 #include "utils/testutils.h"
 
-using namespace mu;
 using namespace mu::engraving;
 using muse::draw::PainterPath;
 

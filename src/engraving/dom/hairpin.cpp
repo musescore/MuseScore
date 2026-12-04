@@ -38,7 +38,6 @@
 #include "system.h"
 #include "text.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 

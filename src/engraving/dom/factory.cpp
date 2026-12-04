@@ -130,7 +130,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 EngravingItem* Factory::createItem(ElementType type, DummyParentOr<EngravingItem> parent, bool isAccessibleEnabled)

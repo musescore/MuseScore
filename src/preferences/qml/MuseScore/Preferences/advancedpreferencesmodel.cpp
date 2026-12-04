@@ -24,7 +24,6 @@
 #include "settings.h"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::preferences;
 
 AdvancedPreferencesModel::AdvancedPreferencesModel(QObject* parent)

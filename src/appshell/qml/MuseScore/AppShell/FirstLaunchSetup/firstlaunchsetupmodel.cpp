@@ -25,7 +25,6 @@
 #include "global/async/async.h"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::appshell;
 
 FirstLaunchSetupModel::FirstLaunchSetupModel(QObject* parent)

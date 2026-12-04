@@ -15,7 +15,6 @@
 #include "log.h"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::app;
 using namespace mu::appshell;
 

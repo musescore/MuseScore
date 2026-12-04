@@ -32,7 +32,6 @@
 
 #include "utils/scorerw.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 static const String FREEZE_DATA_DIR(u"freeze_data/");
