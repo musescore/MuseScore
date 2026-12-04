@@ -265,7 +265,7 @@ void EngravingModule::onInit(const IApplication::RunMode&)
     MScore::pedalEventsMinTicks = 1;
 
     Drumset::initDrumset();
-    FiguredBass::readConfigFile(String());
+    FiguredBass::readConfigFile({});
 
     MScore::setNudgeStep(0.1);     // cursor key (default 0.1)
     MScore::setNudgeStep10(1.0);     // Ctrl + cursor key (default 1.0)
