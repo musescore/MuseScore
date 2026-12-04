@@ -31,6 +31,7 @@
 #include "notation/inotationnoteinput.h"
 
 using namespace mu::notation;
+using namespace muse;
 using namespace mu::engraving;
 
 static void drawInputStringMarks(const StaffType& staffType, muse::draw::Painter* p, int string, const Color& color, const RectF& rect);
@@ -40,9 +41,39 @@ NoteInputCursor::NoteInputCursor(const muse::modularity::ContextPtr& iocCtx, boo
 {
 }
 
-void NoteInputCursor::paint(muse::draw::Painter* painter)
+void NoteInputCursor::setNotation(INotationPtr notation)
 {
-    const INotationNoteInputPtr noteInput = currentNoteInput();
+    m_notation = notation;
+}
+
+bool NoteInputCursor::visible() const
+{
+    return m_visible;
+}
+
+void NoteInputCursor::setVisible(bool visible)
+{
+    m_visible = visible;
+}
+
+RectF NoteInputCursor::geometry() const
+{
+    const INotationNoteInputPtr noteInput = this->noteInput();
+    return noteInput ? noteInput->cursorRect() : RectF();
+}
+
+muse::async::Notification NoteInputCursor::changed() const
+{
+    return m_changed;
+}
+
+void NoteInputCursor::paint(muse::draw::Painter* painter, const SceneControlContext&)
+{
+    if (!m_visible) {
+        return;
+    }
+
+    const INotationNoteInputPtr noteInput = this->noteInput();
     if (!noteInput) {
         return;
     }
@@ -129,12 +160,7 @@ static void drawInputStringMarks(const StaffType& staffType, muse::draw::Painter
     }
 }
 
-INotationNoteInputPtr NoteInputCursor::currentNoteInput() const
+INotationNoteInputPtr NoteInputCursor::noteInput() const
 {
-    auto notation = projectSession()->currentNotation();
-    if (!notation) {
-        return nullptr;
-    }
-
-    return notation->interaction()->noteInput();
+    return m_notation ? m_notation->interaction()->noteInput() : nullptr;
 }

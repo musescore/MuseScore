@@ -23,9 +23,9 @@
 #pragma once
 
 #include "modularity/ioc.h"
+#include "notation/view/controls/inotationscenecontrol.h"
 
 #include "notation/view/inotationviewconfiguration.h"
-#include "ui/iuiconfiguration.h"
 
 namespace muse::draw {
 class Painter;
@@ -36,18 +36,29 @@ class InputState;
 }
 
 namespace mu::notation {
-class NotationRuler : public muse::Contextable
+class NotationRuler : public INotationSceneControl, public muse::Contextable
 {
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
-    muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
 
 public:
     NotationRuler(const muse::modularity::ContextPtr& iocCtx)
         : muse::Contextable(iocCtx) {}
 
-    void paint(muse::draw::Painter* painter, const engraving::InputState& state);
+    void setNotation(INotationPtr notation) override;
+
+    bool visible() const override;
+    void setVisible(bool visible) override;
+
+    //! NOTE Not used for hitting, the control is painted over the score only during the note input
+    muse::RectF geometry() const override;
+
+    void paint(muse::draw::Painter* painter, const SceneControlContext& ctx) override;
+
+    muse::async::Notification changed() const override;
 
 private:
+    void paintState(muse::draw::Painter* painter, const engraving::InputState& state);
+
     enum LineType {
         CurrentPosition,
         MainBeat,
@@ -57,5 +68,9 @@ private:
     static LineType lineType(int lineTicks, int inputTicks, size_t lineIdx);
 
     void paintLine(muse::draw::Painter* painter, LineType type, const muse::PointF& point, double spatium, engraving::voice_idx_t voiceIdx);
+
+    INotationPtr m_notation;
+    bool m_visible = false;
+    muse::async::Notification m_changed;
 };
 }

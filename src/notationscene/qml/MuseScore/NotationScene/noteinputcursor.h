@@ -19,35 +19,38 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-#ifndef MU_NOTATION_NOTEINPUTCURSOR_H
-#define MU_NOTATION_NOTEINPUTCURSOR_H
-
-#include <QColor>
+#pragma once
 
 #include "modularity/ioc.h"
-#include "project/iprojectsession.h"
 #include "notation/view/inotationviewconfiguration.h"
-
-namespace muse::draw {
-class Painter;
-}
+#include "notation/view/controls/inotationscenecontrol.h"
 
 namespace mu::notation {
-class NoteInputCursor : public muse::Contextable
+//! NOTE The cursor of the note input: the rectangle at the input position and its left line
+class NoteInputCursor : public INotationSceneControl, public muse::Contextable
 {
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
-    muse::ContextInject<project::IProjectSession> projectSession = { this };
 
 public:
     NoteInputCursor(const muse::modularity::ContextPtr& iocCtx, bool isThinLine = false);
 
-    void paint(muse::draw::Painter* painter);
+    void setNotation(INotationPtr notation) override;
+
+    bool visible() const override;
+    void setVisible(bool visible) override;
+
+    muse::RectF geometry() const override;
+
+    void paint(muse::draw::Painter* painter, const SceneControlContext& ctx) override;
+
+    muse::async::Notification changed() const override;
 
 private:
-    INotationNoteInputPtr currentNoteInput() const;
+    INotationNoteInputPtr noteInput() const;
 
+    INotationPtr m_notation;
     bool m_isThinLine = false;
+    bool m_visible = false;
+    muse::async::Notification m_changed;
 };
 }
-
-#endif // MU_NOTATION_NOTEINPUTCURSOR_H

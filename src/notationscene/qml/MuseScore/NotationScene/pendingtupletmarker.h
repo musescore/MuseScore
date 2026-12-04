@@ -23,6 +23,7 @@
 #pragma once
 
 #include "modularity/ioc.h"
+#include "notation/view/controls/inotationscenecontrol.h"
 
 #include "notation/view/inotationviewconfiguration.h"
 
@@ -38,7 +39,7 @@ namespace mu::notation {
 // The number or ratio of a tuplet waiting for its first duration in note input. Like the ruler, it is drawn at a
 // fixed distance from the staff at the input position, over whatever is there: above the staff, between it and the
 // ruler, or below it in voices 2 and 4.
-class PendingTupletMarker : public muse::Contextable
+class PendingTupletMarker : public INotationSceneControl, public muse::Contextable
 {
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
 
@@ -46,6 +47,23 @@ public:
     PendingTupletMarker(const muse::modularity::ContextPtr& iocCtx)
         : muse::Contextable(iocCtx) {}
 
-    void paint(muse::draw::Painter* painter, const engraving::InputState& state);
+    void setNotation(INotationPtr notation) override;
+
+    bool visible() const override;
+    void setVisible(bool visible) override;
+
+    //! NOTE Not used for hitting, the control is painted over the score only during the note input
+    muse::RectF geometry() const override;
+
+    void paint(muse::draw::Painter* painter, const SceneControlContext& ctx) override;
+
+    muse::async::Notification changed() const override;
+
+private:
+    void paintState(muse::draw::Painter* painter, const engraving::InputState& state);
+
+    INotationPtr m_notation;
+    bool m_visible = false;
+    muse::async::Notification m_changed;
 };
 }

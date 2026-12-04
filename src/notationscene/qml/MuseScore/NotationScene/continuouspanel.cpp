@@ -44,6 +44,7 @@
 #include "engraving/rendering/score/tlayout.h"
 
 #include "notation/inotationelements.h" // IWYU pragma: keep
+#include "notation/view/viewtransform.h"
 
 #include "log.h"
 
@@ -111,22 +112,50 @@ void ContinuousPanel::setNotation(INotationPtr notation)
     m_notation = notation;
 }
 
-qreal ContinuousPanel::width() const
+bool ContinuousPanel::visible() const
+{
+    return m_visible;
+}
+
+void ContinuousPanel::setVisible(bool visible)
+{
+    m_visible = visible;
+}
+
+RectF ContinuousPanel::geometry() const
+{
+    return m_geometry;
+}
+
+double ContinuousPanel::width() const
 {
     return m_width;
 }
 
-void ContinuousPanel::paint(Painter& painter, const NotationViewContext& ctx, const engraving::rendering::PaintOptions& opt)
+muse::async::Notification ContinuousPanel::changed() const
+{
+    return m_changed;
+}
+
+void ContinuousPanel::paint(Painter* painterPtr, const SceneControlContext& sceneCtx)
 {
     TRACEFUNC;
 
-    if (!m_notation) {
+    if (!m_visible || !m_notation || !sceneCtx.transform) {
         return;
     }
 
+    Painter& painter = *painterPtr;
+    const ViewTransform& transform = *sceneCtx.transform;
+    const engraving::rendering::PaintOptions& opt = sceneCtx.paintOptions;
+
+    const double xOffset = transform.matrix().dx();
+    const double yOffset = transform.matrix().dy();
+    const double scaling = transform.scaling();
+
     const engraving::Score* score = m_notation->elements()->msScore();
 
-    double offsetPanel = -ctx.xOffset / ctx.scaling;
+    double offsetPanel = -xOffset / scaling;
     double y = 0;
     double oldWidth = 0;          // The last final panel width
     double newWidth = 0;          // New panel width
@@ -204,11 +233,7 @@ void ContinuousPanel::paint(Painter& painter, const NotationViewContext& ctx, co
     }
 
     // Don't show panel if staff names are visible
-    if (!ctx.fromLogical) {
-        return;
-    }
-
-    const double canvasPosX = ctx.fromLogical(currentMeasure->canvasPos()).x();
+    const double canvasPosX = transform.fromLogical(currentMeasure->canvasPos()).x();
     if (currentMeasure == score->firstMeasure() && canvasPosX > 0) {
         return;
     }
@@ -390,6 +415,7 @@ void ContinuousPanel::paint(Painter& painter, const NotationViewContext& ctx, co
     }
 
     m_rect = RectF(0, y, m_width, height);
+    m_geometry = m_rect.translated(offsetPanel, 0);
 
     //====================
 
@@ -408,12 +434,12 @@ void ContinuousPanel::paint(Painter& painter, const NotationViewContext& ctx, co
     RectF bg(m_rect);
     bg.setWidth(widthClef + widthKeySig + widthTimeSig + leftMarginTotal + panelRightPadding);
 
-    const muse::draw::Pixmap& wallpaper = ctx.wallpaper;
+    const muse::draw::Pixmap& wallpaper = sceneCtx.foregroundWallpaper;
 
     if (notationViewConfiguration()->foregroundUseColor() || wallpaper.isNull()) {
         painter.fillRect(bg, notationViewConfiguration()->foregroundColor());
     } else {
-        painter.drawTiledPixmap(bg, wallpaper, bg.topLeft() - PointF(ctx.xOffset, ctx.yOffset));
+        painter.drawTiledPixmap(bg, wallpaper, bg.topLeft() - PointF(xOffset, yOffset));
     }
 
     const Color color = engravingConfiguration()->invisibleColor();

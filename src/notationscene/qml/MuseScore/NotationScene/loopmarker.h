@@ -29,21 +29,30 @@
 #include "modularity/ioc.h"
 #include "notation/view/inotationviewconfiguration.h"
 #include "notation/inotation_fwd.h"
+#include "notation/view/controls/iloopmarkercontrol.h"
 
 namespace mu::notation {
-class LoopMarker : public muse::Contextable
+//! NOTE The marker of the start or the end of the loop: a line with a triangle
+class LoopMarker : public ILoopMarkerControl, public muse::Contextable
 {
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
 
 public:
     LoopMarker(engraving::LoopBoundaryType type, const muse::modularity::ContextPtr& iocCtx);
 
-    void setNotation(INotationPtr notation);
-    void setVisible(bool visible);
+    void setNotation(INotationPtr notation) override;
 
-    void updatePosition(engraving::Fraction tick);
+    bool visible() const override;
+    void setVisible(bool visible) override;
 
-    void paint(muse::draw::Painter* painter);
+    //! NOTE The line of the marker
+    muse::RectF geometry() const override;
+
+    void updatePosition(engraving::Fraction tick) override;
+
+    void paint(muse::draw::Painter* painter, const SceneControlContext& ctx) override;
+
+    muse::async::Notification changed() const override;
 
 private:
     muse::RectF resolveMarkerRectByTick(engraving::Fraction tick) const;
@@ -52,5 +61,6 @@ private:
     muse::RectF m_rect;
     bool m_visible = false;
     INotationPtr m_notation;
+    muse::async::Notification m_changed;
 };
 }

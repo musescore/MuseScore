@@ -22,6 +22,13 @@
 
 #include "abstractnotationpaintview.h"
 
+#include "continuouspanel.h"
+#include "loopmarker.h"
+#include "notationruler.h"
+#include "noteinputcursor.h"
+#include "pendingtupletmarker.h"
+#include "qtplaybackcursor.h"
+
 #include <QCursor>
 #include <QDrag>
 #include <QGuiApplication>
@@ -58,7 +65,16 @@ using namespace muse::ui;
 using namespace muse::draw;
 
 AbstractNotationPaintView::AbstractNotationPaintView(QQuickItem* parent)
-    : muse::uicomponents::QuickPaintedView(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
+    : muse::uicomponents::QuickPaintedView(parent), muse::Contextable(muse::iocCtxForQmlObject(this)),
+    m_noteInputCursor([this]() {
+    return std::make_shared<NoteInputCursor>(iocContext(), notationViewConfiguration()->thinNoteInputCursor());
+}),
+    m_ruler([this]() { return std::make_shared<NotationRuler>(iocContext()); }),
+    m_pendingTupletMarker([this]() { return std::make_shared<PendingTupletMarker>(iocContext()); }),
+    m_loopInMarker([this]() { return std::make_shared<LoopMarker>(LoopBoundaryType::LoopIn, iocContext()); }),
+    m_loopOutMarker([this]() { return std::make_shared<LoopMarker>(LoopBoundaryType::LoopOut, iocContext()); }),
+    m_playbackCursor([this]() { return std::make_shared<PlaybackCursor>(iocContext()); }),
+    m_continuousPanel([]() { return std::make_shared<ContinuousPanel>(); })
 {
     setFlag(ItemHasContents, true);
     setFlag(ItemAcceptsDrops, true);
@@ -147,16 +163,8 @@ void AbstractNotationPaintView::load()
         emit showAutomationTooltipRequested(viewPos, val);
     });
 
-    m_playbackCursor = std::make_unique<PlaybackCursor>(iocContext());
-    m_playbackCursor->setVisible(false);
-    m_noteInputCursor = std::make_unique<NoteInputCursor>(iocContext(), notationViewConfiguration()->thinNoteInputCursor());
-    m_ruler = std::make_unique<NotationRuler>(iocContext());
-    m_pendingTupletMarker = std::make_unique<PendingTupletMarker>(iocContext());
-
-    m_loopInMarker = std::make_unique<LoopMarker>(LoopBoundaryType::LoopIn, iocContext());
-    m_loopOutMarker = std::make_unique<LoopMarker>(LoopBoundaryType::LoopOut, iocContext());
-
-    m_continuousPanel = std::make_unique<ContinuousPanel>();
+    // The cursor of the playback is painted by a separate item, the view only moves it
+    m_playbackCursor.setControl(std::make_shared<QtPlaybackCursor>(iocContext()));
 
     m_viewController->setReadonly(m_readonly);
     m_viewController->init();
@@ -603,8 +611,8 @@ void AbstractNotationPaintView::updateLoopMarkers()
 
     const LoopBoundaries& loop = notationPlayback()->loopBoundaries();
 
-    m_loopInMarker->setVisible(loop.enabled);
-    m_loopOutMarker->setVisible(loop.enabled);
+    m_loopInMarker.setVisible(loop.enabled);
+    m_loopOutMarker.setVisible(loop.enabled);
 
     if (loop.enabled) {
         m_loopInMarker->updatePosition(loop.loopInTick);
@@ -901,31 +909,31 @@ void AbstractNotationPaintView::paint(QPainter* qp)
     notation()->painting()->paintView(painter, viewOpt);
 
     const INotationNoteInputPtr noteInput = notationNoteInput();
-    if (noteInput->isNoteInputMode() && !publishMode()) {
-        if (noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)
-            && !notationConfiguration()->useNoteInputCursorInInputByDuration()) {
-            m_ruler->paint(painter, noteInput->state());
-        } else {
-            m_noteInputCursor->paint(painter);
-        }
-        m_pendingTupletMarker->paint(painter, noteInput->state());
+    const bool isNoteInput = noteInput->isNoteInputMode() && !publishMode();
+    const bool isRuler = isNoteInput && noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)
+                         && !notationConfiguration()->useNoteInputCursorInInputByDuration();
+    m_ruler.setVisible(isRuler);
+    m_noteInputCursor.setVisible(isNoteInput && !isRuler);
+    m_pendingTupletMarker.setVisible(isNoteInput);
+
+    const bool isContinuousView = notation()->viewMode() == engraving::LayoutMode::LINE;
+    m_continuousPanel.setVisible(isContinuousView);
+
+    SceneControlContext ctx;
+    ctx.transform = &m_transform;
+    ctx.paintOptions.invertColors = notationViewConfiguration()->shouldInvertScore();
+    if (isContinuousView) {
+        ctx.foregroundWallpaper = m_foregroundWallpaperLoader.pixmap(notationViewConfiguration()->foregroundWallpaperPath());
     }
 
-    m_loopInMarker->paint(painter);
-    m_loopOutMarker->paint(painter);
-
-    if (notation()->viewMode() == engraving::LayoutMode::LINE) {
-        ContinuousPanel::NotationViewContext nvCtx;
-        nvCtx.xOffset = m_transform.matrix().dx();
-        nvCtx.yOffset = m_transform.matrix().dy();
-        nvCtx.scaling = currentScaling();
-        nvCtx.fromLogical = [this](const PointF& pos) -> PointF { return fromLogical(pos); };
-        nvCtx.wallpaper = m_foregroundWallpaperLoader.pixmap(notationViewConfiguration()->foregroundWallpaperPath());
-
-        engraving::rendering::PaintOptions opt;
-        opt.invertColors = notationViewConfiguration()->shouldInvertScore();
-        m_continuousPanel->paint(*painter, nvCtx, opt);
-    }
+    // The order of the slots
+    m_ruler->paint(painter, ctx);
+    m_noteInputCursor->paint(painter, ctx);
+    m_pendingTupletMarker->paint(painter, ctx);
+    m_loopInMarker->paint(painter, ctx);
+    m_loopOutMarker->paint(painter, ctx);
+    m_playbackCursor->paint(painter, ctx);
+    m_continuousPanel->paint(painter, ctx);
 }
 
 void AbstractNotationPaintView::onNotationSetup()
@@ -1489,12 +1497,13 @@ void AbstractNotationPaintView::setNotation(INotationPtr notation)
         notationNoteInput()->endNoteInput(true);
     }
 
-    if (m_loadCalled) {
-        m_continuousPanel->setNotation(m_notation);
-        m_playbackCursor->setNotation(m_notation);
-        m_loopInMarker->setNotation(m_notation);
-        m_loopOutMarker->setNotation(m_notation);
-    }
+    m_noteInputCursor.setNotation(m_notation);
+    m_ruler.setNotation(m_notation);
+    m_pendingTupletMarker.setNotation(m_notation);
+    m_loopInMarker.setNotation(m_notation);
+    m_loopOutMarker.setNotation(m_notation);
+    m_playbackCursor.setNotation(m_notation);
+    m_continuousPanel.setNotation(m_notation);
 }
 
 bool AbstractNotationPaintView::readonly() const
@@ -1584,7 +1593,7 @@ void AbstractNotationPaintView::onPlayingChanged()
     TRACEFUNC;
 
     bool isPlaying = playbackState()->isPlaying();
-    m_playbackCursor->setVisible(isPlaying);
+    m_playbackCursor.setVisible(isPlaying);
 
     if (m_playbackCursorItem) {
         m_playbackCursorItem->setVisible(isPlaying);
@@ -1623,9 +1632,9 @@ void AbstractNotationPaintView::movePlaybackCursor(muse::midi::tick_t tick)
 {
     TRACEFUNC;
 
-    RectF oldCursorRect = m_playbackCursor->rect();
+    RectF oldCursorRect = m_playbackCursor->geometry();
     m_playbackCursor->move(tick);
-    const RectF& newCursorRect = m_playbackCursor->rect();
+    const RectF newCursorRect = m_playbackCursor->geometry();
 
     if (newCursorRect != oldCursorRect) {
         onPlaybackCursorRectChanged();
@@ -1684,11 +1693,11 @@ bool AbstractNotationPaintView::shouldAdjustCanvasVerticallyDuringPlayback(const
 
 void AbstractNotationPaintView::onPlaybackCursorRectChanged()
 {
-    if (!m_playbackCursor || !m_playbackCursorItem) {
+    if (!m_playbackCursor.hasControl() || !m_playbackCursorItem) {
         return;
     }
 
-    QRectF cursorRect = fromLogical(m_playbackCursor->rect()).toQRectF();
+    QRectF cursorRect = fromLogical(m_playbackCursor->geometry()).toQRectF();
     cursorRect.setWidth(std::max(std::round(cursorRect.width()), 1.0)); // makes it move more smoothly
 
     QRectF viewRect(0.0, 0.0, width(), height());

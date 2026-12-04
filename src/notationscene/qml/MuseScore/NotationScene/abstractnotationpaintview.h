@@ -49,12 +49,10 @@
 #include "notationscene/inotationsceneconfiguration.h"
 #include "notationviewinputcontroller.h"
 #include "notationautomationcontroller.h"
-#include "noteinputcursor.h"
-#include "notationruler.h"
-#include "pendingtupletmarker.h"
-#include "playbackcursor.h"
-#include "loopmarker.h"
-#include "continuouspanel.h"
+#include "notation/view/controls/icontinuouspanelcontrol.h"
+#include "notation/view/controls/iloopmarkercontrol.h"
+#include "notation/view/controls/iplaybackcursorcontrol.h"
+#include "notation/view/controls/notationscenecontrolslot.h"
 #include "abstractelementpopupmodel.h"
 
 namespace mu::notation {
@@ -307,13 +305,14 @@ private:
     std::unique_ptr<NotationViewInputController> m_inputController;
     QQuickItem* m_automationLinesContainer = nullptr;
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;
-    std::unique_ptr<PlaybackCursor> m_playbackCursor;
-    std::unique_ptr<NoteInputCursor> m_noteInputCursor;
-    std::unique_ptr<NotationRuler> m_ruler;
-    std::unique_ptr<PendingTupletMarker> m_pendingTupletMarker;
-    std::unique_ptr<LoopMarker> m_loopInMarker;
-    std::unique_ptr<LoopMarker> m_loopOutMarker;
-    std::unique_ptr<ContinuousPanel> m_continuousPanel;
+    //! NOTE The slots of the controls, temporarily here, until the base scene takes them
+    NotationSceneControlSlot<INotationSceneControl> m_noteInputCursor;
+    NotationSceneControlSlot<INotationSceneControl> m_ruler;
+    NotationSceneControlSlot<INotationSceneControl> m_pendingTupletMarker;
+    NotationSceneControlSlot<ILoopMarkerControl> m_loopInMarker;
+    NotationSceneControlSlot<ILoopMarkerControl> m_loopOutMarker;
+    NotationSceneControlSlot<IPlaybackCursorControl> m_playbackCursor;
+    NotationSceneControlSlot<IContinuousPanelControl> m_continuousPanel;
     WallpaperLoader m_backgroundWallpaperLoader;
     WallpaperLoader m_foregroundWallpaperLoader;
 
