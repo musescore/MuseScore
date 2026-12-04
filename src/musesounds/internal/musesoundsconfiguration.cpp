@@ -39,7 +39,7 @@ static const Settings::Key SHOW_LOADING_FAILED_WARNING_KEY(module_name, "musesou
 
 static const Settings::Key MUSESOUNDS_CHECK_FOR_UPDATE_TEST_MODE(module_name, "musesounds/checkForUpdateTestMode");
 
-static const muse::String OPEN_SOUND_URL("https://www.musehub.com/muse-sounds/");
+static const muse::String OPEN_SOUND_URL(u"https://www.musehub.com/muse-sounds/");
 
 static QString osCode()
 {
@@ -86,7 +86,7 @@ UriQuery MuseSoundsConfiguration::soundsUri() const
 
 UriQuery MuseSoundsConfiguration::soundPageUri(const muse::String& soundCode) const
 {
-    String utm = String("?utm_source=mss-app&utm_medium=mh-cta&utm_campaign=mss-app-home-mh-%1").arg(soundCode);
+    String utm = String(u"?utm_source=mss-app&utm_medium=mh-cta&utm_campaign=mss-app-home-mh-%1").arg(soundCode);
     return UriQuery(OPEN_SOUND_URL + soundCode + utm);
 }
 
