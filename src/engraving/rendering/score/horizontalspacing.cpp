@@ -1633,6 +1633,10 @@ KerningType HorizontalSpacing::computeKerning(const EngravingItem* item1, const 
         return computeArticulationAndFermataKerning(item1, item2);
     }
 
+    if (item1->isSticking() && item2->isSticking()) {
+        return KerningType::NON_KERNING;
+    }
+
     if (ignoreItems(item1, item2)) {
         return KerningType::ALLOW_COLLISION;
     }
