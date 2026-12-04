@@ -194,6 +194,52 @@ enum class SwapDirection : unsigned char
     Right = static_cast<unsigned char>(MoveDirection::Right),
 };
 
+//! NOTE Horizontal navigation. Values mirror `MoveDirection` so they cast.
+enum class HorizontalDirection : unsigned char
+{
+    Left = static_cast<unsigned char>(MoveDirection::Left),
+    Right = static_cast<unsigned char>(MoveDirection::Right),
+};
+
+//! NOTE How far a horizontal move goes. `Quick` is the old `quickly` flag:
+//! a measure (or a beat boundary during playback) instead of the next element.
+enum class HorizontalMoveStep : unsigned char
+{
+    Element = 0,
+    Quick,
+};
+
+//! NOTE Vertical direction. Values mirror `MoveDirection` so they cast.
+enum class VerticalDirection : unsigned char
+{
+    Up = static_cast<unsigned char>(MoveDirection::Up),
+    Down = static_cast<unsigned char>(MoveDirection::Down),
+};
+
+//! NOTE Step of the vertical pitch command. `Chromatic` is the old `quickly = false`
+//! branch (a semitone when notes are selected). `Octave` is `quickly = true`.
+enum class PitchStep : unsigned char
+{
+    Chromatic = 0,
+    Octave,
+};
+
+//! NOTE How a diatonic step treats accidentals.
+//! `Respell` takes the accidental already in force on the destination staff position.
+//! `KeepAlterations` keeps the degree alteration and also transposes keys and chord symbols.
+enum class DiatonicAlterationMode : unsigned char
+{
+    Respell = 0,
+    KeepAlterations,
+};
+
+//! NOTE Previous or next neighbour: a system for a measure, a page for a system.
+enum class AdjacentDirection : unsigned char
+{
+    Previous = 0,
+    Next,
+};
+
 //! NOTE Lyrics-specific navigation, separate from `TextNavigateCommand`.
 //! Verse moves vertically between lyric verses; syllable advances with a hyphen.
 enum class LyricsNavigateAction : unsigned char

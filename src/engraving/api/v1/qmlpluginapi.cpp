@@ -431,9 +431,9 @@ void PluginAPI::cmd(const QString& s)
         { "paste-double", notation::PasteDoubleCommand::id },
         { "select-all", notation::SelectAllCommand::id },
         { "delete", notation::DeleteCommand::id },
-        { "next-chord", notation::MOVE_RIGHT_COMMAND },
-        { "prev-chord", notation::MOVE_LEFT_COMMAND },
-        { "prev-measure", notation::MOVE_LEFT_QUICKLY_COMMAND }
+        { "next-chord", notation::MoveRightCommand::id },
+        { "prev-chord", notation::MoveLeftCommand::id },
+        { "prev-measure", notation::MoveLeftQuicklyCommand::id }
     };
 
     commandDispatcher()->dispatch(COMPAT_CMD_MAP.value(s, muse::rcommand::Command(s.toStdString())));

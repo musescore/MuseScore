@@ -70,8 +70,9 @@ static const std::vector<Command> HAS_SELECTION_REQUIRED_COMMANDS = {
     ToggleSnapToPrevCommand::id,
     ToggleSnapToNextCommand::id,
     MirrorNoteheadCommand::id,
-    MOVE_UP_COMMAND,
-    MOVE_DOWN_COMMAND,
+    MoveToStaffCommand::id,
+    MoveToStaffAboveCommand::id,
+    MoveToStaffBelowCommand::id,
     ChangeDynamicCommand::id,
     IncreaseDynamicCommand::id,
     DecreaseDynamicCommand::id,
@@ -246,13 +247,15 @@ static const std::vector<Command> SYSTEM_SELECTED_COMMANDS = {
 
 // Commands that are disabled when a VBoxBase is present in the selection...
 static const std::vector<Command> NO_VBOXBASE_COMMANDS = {
-    MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND,
-    MOVE_MEASURE_TO_NEXT_SYSTEM_COMMAND
+    MoveMeasureToSystemCommand::id,
+    MoveMeasureToPrevSystemCommand::id,
+    MoveMeasureToNextSystemCommand::id
 };
 
 static const std::vector<Command> MOVE_SYSTEM_PAGE_COMMANDS = {
-    MOVE_SYSTEM_TO_PREV_PAGE_COMMAND,
-    MOVE_SYSTEM_TO_NEXT_PAGE_COMMAND,
+    MoveSystemToPageCommand::id,
+    MoveSystemToPrevPageCommand::id,
+    MoveSystemToNextPageCommand::id,
 };
 
 static const std::map<Command, MoveSelectionType> MOVE_SELECTION_COMMANDS = {
@@ -306,8 +309,8 @@ static const std::vector<Command> TAB_COMMANDS = {
     AddFret13Command::id,
     AddFret14Command::id,
 
-    GOTO_STRING_ABOVE_COMMAND,
-    GOTO_STRING_BELOW_COMMAND
+    GotoStringAboveCommand::id,
+    GotoStringBelowCommand::id
 };
 
 static const std::vector<Command> DEBUG_COMMANDS = {
