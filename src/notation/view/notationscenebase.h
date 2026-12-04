@@ -69,7 +69,7 @@ public:
     ~NotationSceneBase() override;
 
     //! NOTE Creates the controllers of the view and follows the settings of the look.
-    //! The host calls it when the context is available (e.g. the QML item after it is created)
+    //! The host calls it when the context is available (e.g. the QML item after it is created), the next calls do nothing
     void init();
 
     //! NOTE The zoom and the navigation of the view, it receives the commands of the view (if not readonly)

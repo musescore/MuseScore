@@ -99,6 +99,10 @@ NotationSceneBase::~NotationSceneBase()
 
 void NotationSceneBase::init()
 {
+    if (m_viewController) {
+        return;
+    }
+
     m_viewController = std::make_unique<NotationViewController>(this, iocContext());
     m_viewController->setReadonly(m_readonly);
     m_viewController->init();

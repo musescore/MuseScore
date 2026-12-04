@@ -112,9 +112,13 @@ void AbstractNotationPaintView::load()
 {
     TRACEFUNC;
 
+    // The view can be loaded again (e.g. the preview of another template)
+    if (!m_loadCalled) {
+        // The cursor of the playback is painted by a separate item, the view only moves it
+        m_scene->setPlaybackCursorControl(std::make_shared<QtPlaybackCursor>(iocContext()));
+    }
+
     m_loadCalled = true;
-    // The cursor of the playback is painted by a separate item, the view only moves it
-    m_scene->setPlaybackCursorControl(std::make_shared<QtPlaybackCursor>(iocContext()));
 
     m_scene->init();
 
