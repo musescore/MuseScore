@@ -44,7 +44,7 @@
 #include "notation/inotationplayback.h"
 #include "notation/notationtypes.h"
 
-#include "notationscene/qml/MuseScore/NotationScene/playbackcursor.h"
+#include "notation/view/controls/playbackcursor.h"
 
 #include "defer.h"
 #include "log.h"

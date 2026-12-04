@@ -22,11 +22,11 @@
 
 #include "abstractnotationpaintview.h"
 
-#include "continuouspanel.h"
-#include "loopmarker.h"
-#include "notationruler.h"
-#include "noteinputcursor.h"
-#include "pendingtupletmarker.h"
+#include "notation/view/controls/continuouspanel.h"
+#include "notation/view/controls/loopmarker.h"
+#include "notation/view/controls/notationruler.h"
+#include "notation/view/controls/noteinputcursor.h"
+#include "notation/view/controls/pendingtupletmarker.h"
 #include "qtplaybackcursor.h"
 
 #include <QCursor>

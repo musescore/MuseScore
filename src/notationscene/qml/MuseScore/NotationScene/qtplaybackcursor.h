@@ -21,7 +21,7 @@
  */
 #pragma once
 
-#include "playbackcursor.h"
+#include "notation/view/controls/playbackcursor.h"
 
 namespace mu::notation {
 //! NOTE The desktop paints the cursor of the playback by a separate item over the view (it moves without the redraw of the view),
