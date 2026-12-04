@@ -76,6 +76,21 @@ muse::async::Notification NotationAutomation::resetEditStateRequested() const
     return m_resetEditStateRequested;
 }
 
+muse::async::Channel<MoveDirection, /*toTopBottom*/ bool> NotationAutomation::navigateRequested() const
+{
+    return m_navigateRequested;
+}
+
+muse::async::Channel<MoveDirection, /*more*/ bool> NotationAutomation::nudgeRequested() const
+{
+    return m_nudgeRequested;
+}
+
+muse::async::Channel<MoveDirection> NotationAutomation::deleteRequested() const
+{
+    return m_deleteRequested;
+}
+
 void NotationAutomation::setMasterScore(engraving::MasterScore* masterScore)
 {
     m_masterScore = masterScore;

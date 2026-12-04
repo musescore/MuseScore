@@ -310,6 +310,25 @@ static const std::vector<Command> TAB_COMMANDS = {
     GOTO_STRING_BELOW_COMMAND
 };
 
+static const std::vector<Command> AUTOMATION_COMMANDS = {
+    AutomationNextNodeCommand::id,
+    AutomationPrevNodeCommand::id,
+    AutomationClosestNodeAboveCommand::id,
+    AutomationClosestNodeBelowCommand::id,
+    AutomationClosestNodeTopCommand::id,
+    AutomationClosestNodeBottomCommand::id,
+    AutomationNudgeUpCommand::id,
+    AutomationNudgeDownCommand::id,
+    AutomationNudgeUpMoreCommand::id,
+    AutomationNudgeDownMoreCommand::id,
+    AutomationNudgeLeftCommand::id,
+    AutomationNudgeRightCommand::id,
+    AutomationNudgeLeftMoreCommand::id,
+    AutomationNudgeRightMoreCommand::id,
+    AutomationDeletePrevNodeCommand::id,
+    AutomationDeleteNextNodeCommand::id,
+};
+
 static const std::vector<Command> DEBUG_COMMANDS = {
     SHOW_ELEMENT_BOUNDING_RECTS_COMMAND,
     COLOR_ELEMENT_SHAPES_COMMAND,
@@ -407,6 +426,7 @@ void NotationCommandsState::init()
 
     controller()->automationModeEnabledChanged().onNotify(this, [this]() {
         updateCommandStates({ ToggleAutomationCommand::id });
+        updateCommandStates(AUTOMATION_COMMANDS);
     });
 
     controller()->debuggingOptionsChanged().onNotify(this, [this]() {
@@ -585,6 +605,10 @@ CommandState NotationCommandsState::doCommandState(const Command& command) const
 
     if (command == ToggleAutomationCommand::id) {
         return CommandState(true, controller()->isAutomationModeEnabled());
+    }
+
+    if (muse::contains(AUTOMATION_COMMANDS, command)) {
+        return CommandState(controller()->isAutomationModeEnabled(), false);
     }
 
     if (muse::contains(DEBUG_COMMANDS, command)) {

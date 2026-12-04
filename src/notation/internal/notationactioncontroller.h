@@ -211,6 +211,10 @@ private:
     muse::Ret toggleArticulation(const ToggleArticulationCommand& command);
     muse::Ret toggleBow(const ToggleBowCommand& command);
 
+    void automationNavigationRequested(MoveDirection direction, bool toTopBottom = false);
+    void automationNudgeRequested(MoveDirection direction, bool more = false);
+    void automationDeleteRequested(MoveDirection selectDirection);
+
     muse::Ret moveWithRet(MoveDirection direction, bool quickly = false);
     void move(MoveDirection direction, bool quickly = false);
     void moveInputNotes(bool up, PitchMode mode);

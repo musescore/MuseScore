@@ -25,12 +25,14 @@
 #include <map>
 #include <optional>
 #include <vector>
-#include <QPointF>
+#include <QPointer>
 #include <QQuickItem>
 
-#include "global/async/channel.h"
 #include "project/iprojectsession.h"
 #include "async/asyncable.h"
+#include "global/async/channel.h"
+#include "draw/types/geometry.h"
+#include "ui/qml/Muse/Ui/qmlaccessible.h"
 #include "ui/iuiconfiguration.h"
 #include "ui/iuicontextconfiguration.h"
 #include "notation/notationtypes.h"
@@ -40,9 +42,8 @@
 #include "engraving/automation/automationdata.h"
 #include "engraving/automation/automationtypes.h"
 
-namespace muse::uicomponents {
-class PolylinePlot;
-}
+#include "automation/notationautomationnavigation.h"
+#include "automation/notationautomationtypes.h"
 
 namespace mu::engraving {
 class Staff;
@@ -50,8 +51,6 @@ struct ScoreChanges;
 }
 
 namespace mu::notation {
-struct DynamicsDisplayRange;
-
 class NotationAutomationController : public muse::Contextable, public muse::async::Asyncable
 {
     muse::ContextInject<mu::project::IProjectSession> projectSession = { this };
@@ -68,69 +67,15 @@ public:
     void init();
     void setViewMatrix(const muse::draw::Transform& viewMatrix);
 
+    void setAccessibleParent(muse::ui::AccessibleItem* parent);
+    void announceSelectedPoint();
+    void releaseAccessibleFocus(bool restoreScoreFocus);
+    void hideValueTooltip();
+
     muse::async::Channel</*viewPos*/ const QPointF&, /*val*/ const QString&> editedPointDataChannel() const;
+    muse::async::Channel<muse::RectF> showRectRequested() const;
 
 private:
-    // A polyline can be uniquely identified using the system, staff, and startTick...
-    struct PolylineKey {
-        const System* system = nullptr;
-        const staff_idx_t staffIdx = muse::nidx;
-        const int startTick = -1;
-
-        bool isValid() const
-        {
-            return system && !system->measures().empty() && staffIdx != muse::nidx && startTick != -1;
-        }
-
-        bool operator==(const PolylineKey& k) const
-        {
-            IF_ASSERT_FAILED(isValid() && k.isValid()) {
-                return false;
-            }
-            return system == k.system && staffIdx == k.staffIdx && startTick == k.startTick;
-        }
-
-        bool operator<(const PolylineKey& k) const
-        {
-            IF_ASSERT_FAILED(isValid() && k.isValid()) {
-                return false;
-            }
-            if (system != k.system) {
-                // On different systems...
-                return system->first()->measureBaseIndex() < k.system->first()->measureBaseIndex();
-            }
-            if (staffIdx != k.staffIdx) {
-                // On different staves...
-                return staffIdx < k.staffIdx;
-            }
-            // On same staff...
-            return startTick < k.startTick;
-        }
-    };
-
-    struct PointData {
-        enum class PointType : unsigned char {
-            UNKNOWN,
-            IN,
-            OUT,
-            BOTH
-        };
-        int polylinePointIndex = -1;
-        int tick = -1;
-        QPointF qPointF;
-        PointType pointType = PointType::UNKNOWN;
-        bool isPending = false; // true while the user is adding/dragging the point (before committing to the model)
-    };
-
-    struct PolylineData {
-        muse::uicomponents::PolylinePlot* polyline = nullptr;
-        QVector<PointData> pointsData;
-        //! NOTE: Horizontal boxes can break up the staves of a system, so a polyline covers a "region" - a run
-        //! of measures bounded by horizontal boxes and/or the system itself...
-        const Measure* startMeasure = nullptr;
-        const Measure* endMeasure = nullptr;
-    };
-
     struct TickStaffRange {
         int tickFrom = -1;
         int tickTo = -1;
@@ -144,7 +89,6 @@ private:
         std::optional<TickStaffRange> boundary;
     };
 
-    static int tickFromXInPolyline(const PolylineKey& key, const PolylineData& data, qreal x);
     QVector<PointData> pointsDataInStaffRegion(const mu::engraving::Staff* staff, const muse::RectF& regionRect, int startTick,
                                                int endTick) const;
 
@@ -188,13 +132,24 @@ private:
 
     const mu::engraving::AutomationPoint* automationPointAt(const PolylineKey& key, int tick) const;
 
-    const DynamicsDisplayRange& dynamicsDisplayRange(const mu::engraving::Staff* staff, int tick) const;
-    double automationValueToDisplay(mu::engraving::AutomationType type, const mu::engraving::Staff* staff, int tick,
-                                    muse::real_t value) const;
-    muse::real_t automationValueFromDisplay(mu::engraving::AutomationType type, const mu::engraving::Staff* staff, int tick,
-                                            double displayValue, std::optional<muse::real_t> existingValue = std::nullopt) const;
+    bool isMuseSamplerDynamics(const mu::engraving::Staff* staff, int tick) const;
 
     void updateEditedPoint(muse::uicomponents::PolylinePlot* polyline, qreal x, qreal y);
+    void navigate(MoveDirection direction, bool toTopBottom);
+    void nudge(MoveDirection direction, bool more);
+    void nudgeValue(MoveDirection direction, bool more);
+    void nudgePosition(MoveDirection direction, bool more);
+    void deleteSelectedPoints(MoveDirection selectDirection);
+    QVector<int> reselectPointsAfterEdit(const PolylineKey& key, const std::vector<std::pair<int, PointData::PointType> >& points);
+    std::vector<NotationAutomationNavigation::Target> selectedPoints() const;
+    void selectPoint(const NotationAutomationNavigation::Target& target);
+    void clearSelectedPoints(const muse::uicomponents::PolylinePlot* except = nullptr);
+    void showPoint(const NotationAutomationNavigation::Target& target);
+    void announcePoint(const NotationAutomationNavigation::Target& target, bool includeScope, const QString& prefix = QString());
+    void announce(const QString& announcement);
+    void showValueTooltip();
+    void setScoreAccessibilityEnabled(bool enabled);
+    std::optional<muse::real_t> pointValue(const PolylineKey& key, const PointData& pointData) const;
 
     INotationAutomationPtr automation() const;
     mu::engraving::AutomationDataConstPtr automationData() const;
@@ -202,8 +157,10 @@ private:
     mu::engraving::Score* score() const;
 
     QQuickItem* m_linesParent = nullptr;
+    QPointer<muse::ui::AccessibleItem> m_accessibleParent;
+    QPointer<muse::ui::AccessibleItem> m_accessibleItem;
 
-    std::map<PolylineKey, PolylineData> m_polylinesDataMap;
+    PolylineMap m_polylinesDataMap;
     muse::draw::Transform m_viewMatrix;
 
     mu::engraving::AutomationChanges m_pendingChanges;
@@ -211,7 +168,9 @@ private:
     bool m_updateScheduled = false;
 
     muse::uicomponents::PolylinePlot* m_currentlyEditedPolyline = nullptr;
+    bool m_valueTooltipShown = false;
 
     muse::async::Channel</*viewPos*/ const QPointF&, /*val*/ const QString&> m_editedPointDataChannel;
+    muse::async::Channel<muse::RectF> m_showRectRequested;
 };
 }
