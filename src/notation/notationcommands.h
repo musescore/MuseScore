@@ -2773,6 +2773,13 @@ struct AddNoteLineCommand {
     cprop_decl availabilities = Availability::All;
 };
 
+struct AddBoxLineCommand {
+    cprop_decl id = Command("command://notation/add-boxline");
+    cprop_decl title = MnemonicString("action", "Box (staff-attached)");
+    cprop_decl description = TranslatableString("action", "Add box (staff-attached)");
+    cprop_decl availabilities = Availability::All;
+};
+
 struct AddImageCommand {
     cprop_decl id = Command("command://notation/add-image");
     cprop_decl title = MnemonicString("action", "Image");
