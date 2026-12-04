@@ -35,7 +35,7 @@
 
 using namespace mu::engraving;
 
-static const String PARTS_DATA_DIR("parts_data/");
+static const muse::io::path_t PARTS_DATA_DIR("parts_data/");
 
 //! The note input entry points delete a measure repeat without asking,
 //! so they tell beforehand whether they would, for the user to be asked
@@ -44,7 +44,7 @@ class Engraving_NoteInputMeasureRepeatTests : public ::testing::Test
 protected:
     void SetUp() override
     {
-        m_score = ScoreRW::readScore(PARTS_DATA_DIR + u"part-empty-parts.mscx");
+        m_score = ScoreRW::readScore(PARTS_DATA_DIR + "part-empty-parts.mscx");
         ASSERT_TRUE(m_score);
 
         //! A 2-measure repeat in the second and the third measures of the first staff

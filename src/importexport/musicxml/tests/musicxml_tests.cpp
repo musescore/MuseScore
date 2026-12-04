@@ -54,7 +54,7 @@ using namespace muse;
 using namespace mu::iex::musicxml;
 using namespace mu::engraving;
 
-static const String XML_IO_DATA_DIR("data/");
+static const muse::io::path_t XML_IO_DATA_DIR("data/");
 
 static const std::string MODULE_NAME("iex_musicxml");
 
@@ -67,20 +67,20 @@ static const std::string PREF_EXPORT_MUSICXML_EXPORTINVISIBLE("export/musicXml/e
 class MusicXml_Tests : public ::testing::Test
 {
 public:
-    void musicXmlIoTest(const char* file, bool exportLayout = false);
-    void musicXmlIoTestRef(const char* file);
-    void musicXmlIoTestRefBreaks(const char* file);
-    void musicXmlMscxExportTestRef(const char* file, bool exportLayout = false);
-    void musicXmlMscxExportTestRefBreaks(const char* file);
-    void musicXmlMscxExportTestRefInvisibleElements(const char* file);
-    void musicXmlReadTestCompr(const char* file);
-    void musicXmlReadWriteTestCompr(const char* file);
-    void musicXmlImportTestRef(const char* file);
+    void musicXmlIoTest(const muse::io::path_t& fileName, bool exportLayout = false);
+    void musicXmlIoTestRef(const muse::io::path_t& fileName);
+    void musicXmlIoTestRefBreaks(const muse::io::path_t& fileName);
+    void musicXmlMscxExportTestRef(const muse::io::path_t& fileName, bool exportLayout = false);
+    void musicXmlMscxExportTestRefBreaks(const muse::io::path_t& fileName);
+    void musicXmlMscxExportTestRefInvisibleElements(const muse::io::path_t& fileName);
+    void musicXmlReadTestCompr(const muse::io::path_t& fileName);
+    void musicXmlReadWriteTestCompr(const muse::io::path_t& fileName);
+    void musicXmlImportTestRef(const muse::io::path_t& fileName);
 
     void setValue(const std::string& key, const Val& value);
 
-    MasterScore* readScore(const String& fileName, bool isAbsolutePath = false);
-    bool saveCompareMusicXmlScore(MasterScore* score, const String& saveName, const String& compareWith);
+    MasterScore* readScore(const muse::io::path_t& path, bool isAbsolutePath = false);
+    bool saveCompareMusicXmlScore(MasterScore* score, const muse::io::path_t& savePath, const muse::io::path_t& compareWith);
 };
 
 //---------------------------------------------------------
@@ -98,9 +98,9 @@ void MusicXml_Tests::setValue(const std::string& key, const Val& value)
     settings()->setSharedValue(Settings::Key(MODULE_NAME, key), value);
 }
 
-MasterScore* MusicXml_Tests::readScore(const String& fileName, bool isAbsolutePath)
+MasterScore* MusicXml_Tests::readScore(const muse::io::path_t& path, bool isAbsolutePath)
 {
-    String suffix = io::FileInfo::suffix(fileName);
+    const std::string suffix = muse::io::suffix(path);
 
     auto importXml = [](MasterScore* score, const muse::io::path_t& path) -> engraving::Err {
         return static_cast<engraving::Err>(importMusicXml(score, path.toQString(), false).code());
@@ -111,20 +111,21 @@ MasterScore* MusicXml_Tests::readScore(const String& fileName, bool isAbsolutePa
     };
 
     ScoreRW::ImportFunc importFunc = nullptr;
-    if (suffix == u"xml" || suffix == u"musicxml") {
+    if (suffix == "xml" || suffix == "musicxml") {
         importFunc = importXml;
-    } else if (suffix == u"mxl") {
+    } else if (suffix == "mxl") {
         importFunc = importMxl;
     }
 
-    MasterScore* score = ScoreRW::readScore(fileName, isAbsolutePath, importFunc);
+    MasterScore* score = ScoreRW::readScore(path, isAbsolutePath, importFunc);
     return score;
 }
 
-bool MusicXml_Tests::saveCompareMusicXmlScore(MasterScore* score, const String& saveName, const String& compareWithLocalPath)
+bool MusicXml_Tests::saveCompareMusicXmlScore(MasterScore* score, const muse::io::path_t& savePath,
+                                              const muse::io::path_t& compareWithLocalPath)
 {
-    EXPECT_TRUE(saveXml(score, saveName));
-    return ScoreComp::compareFiles(ScoreRW::rootPath() + u"/" + compareWithLocalPath, saveName);
+    EXPECT_TRUE(saveXml(score, savePath));
+    return ScoreComp::compareFiles(ScoreRW::rootPath().appendingComponent(compareWithLocalPath), savePath);
 }
 
 //---------------------------------------------------------
@@ -132,7 +133,7 @@ bool MusicXml_Tests::saveCompareMusicXmlScore(MasterScore* score, const String& 
 //   read a MusicXML file, write to a new file and verify both files are identical
 //---------------------------------------------------------
 
-void MusicXml_Tests::musicXmlIoTest(const char* file, bool exportLayout)
+void MusicXml_Tests::musicXmlIoTest(const muse::io::path_t& fileName, bool exportLayout)
 {
     MScore::debugMode = true;
 
@@ -142,12 +143,11 @@ void MusicXml_Tests::musicXmlIoTest(const char* file, bool exportLayout)
     setValue(PREF_EXPORT_MUSICXML_EXPORTINVISIBLE, Val(false));
     setValue(PREF_IMPORT_MUSICXML_INFERTEXT, Val(true));
 
-    String fileName = String::fromUtf8(file);
-    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + u".xml");
+    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + ".xml");
     ASSERT_TRUE(score);
     fixupScore(score);
     score->doLayout();
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u".xml", XML_IO_DATA_DIR + fileName + u".xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + ".xml", XML_IO_DATA_DIR + fileName + ".xml"));
     delete score;
 }
 
@@ -156,7 +156,7 @@ void MusicXml_Tests::musicXmlIoTest(const char* file, bool exportLayout)
 //   read a MusicXML file, write to a new file and verify against reference
 //---------------------------------------------------------
 
-void MusicXml_Tests::musicXmlIoTestRef(const char* file)
+void MusicXml_Tests::musicXmlIoTestRef(const muse::io::path_t& fileName)
 {
     MScore::debugMode = true;
 
@@ -166,12 +166,11 @@ void MusicXml_Tests::musicXmlIoTestRef(const char* file)
     setValue(PREF_EXPORT_MUSICXML_EXPORTINVISIBLE, Val(true));
     setValue(PREF_IMPORT_MUSICXML_INFERTEXT, Val(true));
 
-    String fileName = String::fromUtf8(file);
-    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + u".xml");
+    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + ".xml");
     ASSERT_TRUE(score);
     fixupScore(score);
     score->doLayout();
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u".xml", XML_IO_DATA_DIR + fileName + u"_ref.xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + ".xml", XML_IO_DATA_DIR + fileName + "_ref.xml"));
     delete score;
 }
 
@@ -181,7 +180,7 @@ void MusicXml_Tests::musicXmlIoTestRef(const char* file)
 //   using all possible settings for PREF_EXPORT_MUSICXML_EXPORTBREAKS
 //---------------------------------------------------------
 
-void MusicXml_Tests::musicXmlIoTestRefBreaks(const char* file)
+void MusicXml_Tests::musicXmlIoTestRefBreaks(const muse::io::path_t& fileName)
 {
     MScore::debugMode = true;
 
@@ -190,23 +189,22 @@ void MusicXml_Tests::musicXmlIoTestRefBreaks(const char* file)
     setValue(PREF_EXPORT_MUSICXML_EXPORTINVISIBLE, Val(true));
     setValue(PREF_IMPORT_MUSICXML_INFERTEXT, Val(true));
 
-    String fileName = String::fromUtf8(file);
-    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + u".xml");
+    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + ".xml");
     ASSERT_TRUE(score);
     fixupScore(score);
     score->doLayout();
 
     setValue(PREF_EXPORT_MUSICXML_EXPORTBREAKS, Val(IMusicXmlConfiguration::MusicXmlExportBreaksType::No));
 
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u"_no.xml", XML_IO_DATA_DIR + fileName + u"_no_ref.xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + "_no.xml", XML_IO_DATA_DIR + fileName + "_no_ref.xml"));
 
     setValue(PREF_EXPORT_MUSICXML_EXPORTBREAKS, Val(IMusicXmlConfiguration::MusicXmlExportBreaksType::Manual));
 
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u"_manual.xml", XML_IO_DATA_DIR + fileName + u"_manual_ref.xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + "_manual.xml", XML_IO_DATA_DIR + fileName + "_manual_ref.xml"));
 
     setValue(PREF_EXPORT_MUSICXML_EXPORTBREAKS, Val(IMusicXmlConfiguration::MusicXmlExportBreaksType::All));
 
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u"_all.xml", XML_IO_DATA_DIR + fileName + u"_all_ref.xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + "_all.xml", XML_IO_DATA_DIR + fileName + "_all_ref.xml"));
     delete score;
 }
 
@@ -215,7 +213,7 @@ void MusicXml_Tests::musicXmlIoTestRefBreaks(const char* file)
 //   read a MuseScore mscx file, write to a MusicXML file and verify against reference
 //---------------------------------------------------------
 
-void MusicXml_Tests::musicXmlMscxExportTestRef(const char* file, bool exportLayout)
+void MusicXml_Tests::musicXmlMscxExportTestRef(const muse::io::path_t& fileName, bool exportLayout)
 {
     MScore::debugMode = true;
 
@@ -224,12 +222,11 @@ void MusicXml_Tests::musicXmlMscxExportTestRef(const char* file, bool exportLayo
     setValue(PREF_EXPORT_MUSICXML_EXPORTINVISIBLE, Val(true));
     setValue(PREF_IMPORT_MUSICXML_INFERTEXT, Val(true));
 
-    String fileName = String::fromUtf8(file);
-    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + u".mscx");
+    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + ".mscx");
     ASSERT_TRUE(score);
     score->doLayout();
 
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u".xml", XML_IO_DATA_DIR + fileName + u"_ref.xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + ".xml", XML_IO_DATA_DIR + fileName + "_ref.xml"));
     delete score;
 }
 
@@ -239,7 +236,7 @@ void MusicXml_Tests::musicXmlMscxExportTestRef(const char* file, bool exportLayo
 //   using all possible settings for PREF_EXPORT_MUSICXML_EXPORTBREAKS
 //---------------------------------------------------------
 
-void MusicXml_Tests::musicXmlMscxExportTestRefBreaks(const char* file)
+void MusicXml_Tests::musicXmlMscxExportTestRefBreaks(const muse::io::path_t& fileName)
 {
     MScore::debugMode = true;
 
@@ -248,26 +245,25 @@ void MusicXml_Tests::musicXmlMscxExportTestRefBreaks(const char* file)
     setValue(PREF_EXPORT_MUSICXML_EXPORTINVISIBLE, Val(true));
     setValue(PREF_IMPORT_MUSICXML_INFERTEXT, Val(true));
 
-    String fileName = String::fromUtf8(file);
-    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + u".mscx");
+    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + ".mscx");
     ASSERT_TRUE(score);
     score->doLayout();
 
     setValue(PREF_EXPORT_MUSICXML_EXPORTBREAKS, Val(IMusicXmlConfiguration::MusicXmlExportBreaksType::No));
 
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u"_no.xml", XML_IO_DATA_DIR + fileName + u"_no_ref.xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + "_no.xml", XML_IO_DATA_DIR + fileName + "_no_ref.xml"));
 
     setValue(PREF_EXPORT_MUSICXML_EXPORTBREAKS, Val(IMusicXmlConfiguration::MusicXmlExportBreaksType::Manual));
 
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u"_manual.xml", XML_IO_DATA_DIR + fileName + u"_manual_ref.xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + "_manual.xml", XML_IO_DATA_DIR + fileName + "_manual_ref.xml"));
 
     setValue(PREF_EXPORT_MUSICXML_EXPORTBREAKS, Val(IMusicXmlConfiguration::MusicXmlExportBreaksType::All));
 
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u"_all.xml", XML_IO_DATA_DIR + fileName + u"_all_ref.xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + "_all.xml", XML_IO_DATA_DIR + fileName + "_all_ref.xml"));
     delete score;
 }
 
-void MusicXml_Tests::musicXmlMscxExportTestRefInvisibleElements(const char* file)
+void MusicXml_Tests::musicXmlMscxExportTestRefInvisibleElements(const muse::io::path_t& fileName)
 {
     MScore::debugMode = true;
 
@@ -275,18 +271,17 @@ void MusicXml_Tests::musicXmlMscxExportTestRefInvisibleElements(const char* file
     setValue(PREF_EXPORT_MUSICXML_EXPORTLAYOUT, Val(false));
     setValue(PREF_IMPORT_MUSICXML_INFERTEXT, Val(true));
 
-    String fileName = String::fromUtf8(file);
-    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + u".mscx");
+    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + ".mscx");
     ASSERT_TRUE(score);
     score->doLayout();
 
     setValue(PREF_EXPORT_MUSICXML_EXPORTINVISIBLE, Val(true));
 
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u"_invisible.xml", XML_IO_DATA_DIR + fileName + u"_invisible_ref.xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + "_invisible.xml", XML_IO_DATA_DIR + fileName + "_invisible_ref.xml"));
 
     setValue(PREF_EXPORT_MUSICXML_EXPORTINVISIBLE, Val(false));
 
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u"_noinvisible.xml", XML_IO_DATA_DIR + fileName + u"_noinvisible_ref.xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + "_noinvisible.xml", XML_IO_DATA_DIR + fileName + "_noinvisible_ref.xml"));
 
     delete score;
 }
@@ -296,7 +291,7 @@ void MusicXml_Tests::musicXmlMscxExportTestRefInvisibleElements(const char* file
 //   read a compressed MusicXML file, write to a new file and verify against reference
 //---------------------------------------------------------
 
-void MusicXml_Tests::musicXmlReadTestCompr(const char* file)
+void MusicXml_Tests::musicXmlReadTestCompr(const muse::io::path_t& fileName)
 {
     MScore::debugMode = true;
 
@@ -305,12 +300,11 @@ void MusicXml_Tests::musicXmlReadTestCompr(const char* file)
     setValue(PREF_EXPORT_MUSICXML_EXPORTINVISIBLE, Val(true));
     setValue(PREF_IMPORT_MUSICXML_INFERTEXT, Val(true));
 
-    String fileName = String::fromUtf8(file);
-    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + u".mxl");
+    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + ".mxl");
     ASSERT_TRUE(score);
     fixupScore(score);
     score->doLayout();
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u"_mxl_read.xml", XML_IO_DATA_DIR + fileName + u".xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + "_mxl_read.xml", XML_IO_DATA_DIR + fileName + ".xml"));
     delete score;
 }
 
@@ -320,7 +314,7 @@ void MusicXml_Tests::musicXmlReadTestCompr(const char* file)
 //   read the compressed MusicXML file, write to a new file and verify files are identical
 //---------------------------------------------------------
 
-void MusicXml_Tests::musicXmlReadWriteTestCompr(const char* file)
+void MusicXml_Tests::musicXmlReadWriteTestCompr(const muse::io::path_t& fileName)
 {
     // read xml
     MScore::debugMode = true;
@@ -330,21 +324,20 @@ void MusicXml_Tests::musicXmlReadWriteTestCompr(const char* file)
     setValue(PREF_EXPORT_MUSICXML_EXPORTINVISIBLE, Val(true));
     setValue(PREF_IMPORT_MUSICXML_INFERTEXT, Val(true));
 
-    String fileName = String::fromUtf8(file);
-    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + u".xml");
+    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + ".xml");
     ASSERT_TRUE(score);
     fixupScore(score);
     score->doLayout();
     // write mxl
-    EXPECT_TRUE(saveMxl(score, fileName + u"_mxl_read_write.mxl"));
+    EXPECT_TRUE(saveMxl(score, fileName + "_mxl_read_write.mxl"));
     delete score;
     // read mxl
-    score = readScore(fileName + u"_mxl_read_write.mxl", true);
+    score = readScore(fileName + "_mxl_read_write.mxl", true);
     EXPECT_TRUE(score);
     fixupScore(score);
     score->doLayout();
     // write and verify
-    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + u"_mxl_read_write.xml", XML_IO_DATA_DIR + fileName + u".xml"));
+    EXPECT_TRUE(saveCompareMusicXmlScore(score, fileName + "_mxl_read_write.xml", XML_IO_DATA_DIR + fileName + ".xml"));
     delete score;
 }
 
@@ -354,19 +347,18 @@ void MusicXml_Tests::musicXmlReadWriteTestCompr(const char* file)
 //   and verify against a MuseScore mscx reference file
 //---------------------------------------------------------
 
-void MusicXml_Tests::musicXmlImportTestRef(const char* file)
+void MusicXml_Tests::musicXmlImportTestRef(const muse::io::path_t& fileName)
 {
     MScore::debugMode = false;
     setValue(PREF_EXPORT_MUSICXML_EXPORTBREAKS, Val(IMusicXmlConfiguration::MusicXmlExportBreaksType::Manual));
     setValue(PREF_EXPORT_MUSICXML_EXPORTLAYOUT, Val(false));
     setValue(PREF_IMPORT_MUSICXML_INFERTEXT, Val(true));
 
-    String fileName = String::fromUtf8(file);
-    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + u".xml");
+    MasterScore* score = readScore(XML_IO_DATA_DIR + fileName + ".xml");
     ASSERT_TRUE(score);
     fixupScore(score);
     score->doLayout();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + u".mscx", XML_IO_DATA_DIR + fileName + u"_ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + ".mscx", XML_IO_DATA_DIR + fileName + "_ref.mscx"));
     delete score;
 }
 
@@ -547,7 +539,7 @@ TEST_F(MusicXml_Tests, dcalFineNoInferTextType) {
 
     setValue(PREF_IMPORT_MUSICXML_INFERTEXT, Val(false));
 
-    MasterScore* score = readScore(XML_IO_DATA_DIR + u"testDCalFine.xml");
+    MasterScore* score = readScore(XML_IO_DATA_DIR + "testDCalFine.xml");
     ASSERT_TRUE(score);
 
     const Jump* jump = nullptr;
@@ -1112,7 +1104,7 @@ TEST_F(MusicXml_Tests, numerals) {
 }
 TEST_F(MusicXml_Tests, octaveShiftPartTime)
 {
-    std::unique_ptr<MasterScore> score(readScore(XML_IO_DATA_DIR + u"testOctaveShiftPartTime.xml"));
+    std::unique_ptr<MasterScore> score(readScore(XML_IO_DATA_DIR + "testOctaveShiftPartTime.xml"));
     ASSERT_TRUE(score);
     ASSERT_TRUE(score->firstMeasure());
     Measure* measure = score->firstMeasure()->nextMeasure();
@@ -1529,7 +1521,7 @@ TEST_F(MusicXml_Tests, words2) {
 }
 TEST_F(MusicXml_Tests, hiddenStaves)
 {
-    String fileName = String::fromUtf8("testHiddenStaves.xml");
+    muse::io::path_t fileName = String::fromUtf8("testHiddenStaves.xml");
     MasterScore* score = readScore(XML_IO_DATA_DIR + fileName);
 
     EXPECT_EQ(score->style().value(Sid::hideEmptyStaves).toBool(), true);

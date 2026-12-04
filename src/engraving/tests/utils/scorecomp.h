@@ -33,8 +33,10 @@ class ScoreComp
     static inline muse::GlobalInject<muse::io::IFileSystem> fileSystem;
 
 public:
-    static bool saveCompareScore(Score*, const String& saveName, const String& compareWith, bool compareWithSavedFile = false);
-    static bool saveCompareMimeData(muse::ByteArray mimeData, const String& saveName, const String& compareWithLocalPath);
-    static bool compareFiles(const String& fullPath1, const String& fullPath2);
+    static bool saveCompareScore(Score*, const muse::io::path_t& saveName, const muse::io::path_t& compareWith,
+                                 bool compareWithSavedFile = false);
+    static bool saveCompareMimeData(muse::ByteArray mimeData, const muse::io::path_t& saveName,
+                                    const muse::io::path_t& compareWithLocalPath);
+    static bool compareFiles(const muse::io::path_t& fullPath1, const muse::io::path_t& fullPath2);
 };
 }

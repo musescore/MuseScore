@@ -33,7 +33,7 @@
 
 using namespace mu::engraving;
 
-static const String EXPRESSION_DATA_DIR(u"expression_data/");
+static const muse::io::path_t EXPRESSION_DATA_DIR("expression_data/");
 
 class Engraving_ExpressionTests : public ::testing::Test
 {
@@ -44,10 +44,10 @@ class Engraving_ExpressionTests : public ::testing::Test
 //---------------------------------------------------------
 TEST_F(Engraving_ExpressionTests, expression1)
 {
-    MasterScore* score = ScoreRW::readScore(EXPRESSION_DATA_DIR + u"expression-1.mscx");
+    MasterScore* score = ScoreRW::readScore(EXPRESSION_DATA_DIR + "expression-1.mscx");
     ASSERT_TRUE(score);
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"expression-1.mscx", EXPRESSION_DATA_DIR + u"expression-1-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "expression-1.mscx", EXPRESSION_DATA_DIR + "expression-1-ref.mscx"));
     delete score;
 }
 
@@ -56,7 +56,7 @@ TEST_F(Engraving_ExpressionTests, expression1)
 //---------------------------------------------------------
 TEST_F(Engraving_ExpressionTests, expression2)
 {
-    MasterScore* score = ScoreRW::readScore(EXPRESSION_DATA_DIR + u"expression-2.mscx");
+    MasterScore* score = ScoreRW::readScore(EXPRESSION_DATA_DIR + "expression-2.mscx");
     ASSERT_TRUE(score);
 
     Measure* measure = score->firstMeasure();
@@ -89,6 +89,6 @@ TEST_F(Engraving_ExpressionTests, expression2)
     expression->setXmlText("<b>expression</b>");
     segment->add(expression);
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"expression-2.mscx", EXPRESSION_DATA_DIR + u"expression-2-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "expression-2.mscx", EXPRESSION_DATA_DIR + "expression-2-ref.mscx"));
     delete score;
 }

@@ -42,7 +42,7 @@
 
 using namespace mu::engraving;
 
-static const String SLUR_DATA_DIR(u"slur_data/");
+static const muse::io::path_t SLUR_DATA_DIR("slur_data/");
 
 class Engraving_SlurTests : public ::testing::Test
 {
@@ -107,7 +107,7 @@ static std::vector<Chord*> addVoice2Quarters(MasterScore* score, Measure* measur
 
 TEST_F(Engraving_SlurTests, addSlurFromNote)
 {
-    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx");
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
 
@@ -140,7 +140,7 @@ TEST_F(Engraving_SlurTests, addSlurFromNote)
 
 TEST_F(Engraving_SlurTests, addSlursToRange)
 {
-    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx");
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
 
@@ -164,7 +164,7 @@ TEST_F(Engraving_SlurTests, addSlursToRange)
 
 TEST_F(Engraving_SlurTests, addSlurFromNoteInVoice2)
 {
-    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx");
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m4 = score->crMeasure(3);
     const std::vector<Chord*> voice2 = addVoice2Quarters(score, m4);
@@ -185,7 +185,7 @@ TEST_F(Engraving_SlurTests, addSlurFromNoteInVoice2)
 
 TEST_F(Engraving_SlurTests, addSlursToRangeInTwoVoices)
 {
-    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx");
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m4 = score->crMeasure(3);
     const std::vector<Chord*> voice2 = addVoice2Quarters(score, m4);
@@ -211,7 +211,7 @@ TEST_F(Engraving_SlurTests, addSlursToRangeInTwoVoices)
 
 TEST_F(Engraving_SlurTests, addSlurToList)
 {
-    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx");
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
 
@@ -235,7 +235,7 @@ TEST_F(Engraving_SlurTests, addSlurToList)
 
 TEST_F(Engraving_SlurTests, addSlurToListOnOneChord)
 {
-    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx");
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
     Chord* chord = toChord(chordRestAt(m1, 2));
@@ -278,7 +278,7 @@ static void tieToNext(MasterScore* score, Chord* chord)
 
 TEST_F(Engraving_SlurTests, addSlurBeforeTiedNotes)
 {
-    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx");
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
     tieToNext(score, toChord(chordRestAt(m1, 2)));
@@ -303,7 +303,7 @@ TEST_F(Engraving_SlurTests, addSlurBeforeTiedNotes)
 
 TEST_F(Engraving_SlurTests, addSlurToListOnTiedChord)
 {
-    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx");
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
     Chord* chord = toChord(chordRestAt(m1, 2));
@@ -342,7 +342,7 @@ static BarLine* endBarLine(Measure* measure)
 
 // A chord and the barline after it, where a repeat or jump follows: a partial slur to the end of the
 // measure, which survives saving and reopening
-static void checkOutgoingSlur(MasterScore* score, const String& saveName)
+static void checkOutgoingSlur(MasterScore* score, const muse::io::path_t& saveName)
 {
     Measure* m1 = score->firstMeasure();
     BarLine* barLine = endBarLine(m1);
@@ -374,7 +374,7 @@ static void checkOutgoingSlur(MasterScore* score, const String& saveName)
 
 TEST_F(Engraving_SlurTests, addOutgoingSlurToEndRepeat)
 {
-    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx");
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving slur tests"), [&](Transaction&) {
@@ -382,14 +382,14 @@ TEST_F(Engraving_SlurTests, addOutgoingSlurToEndRepeat)
     });
     ASSERT_EQ(endBarLine(m1)->barLineType(), BarLineType::END_REPEAT);
 
-    ASSERT_NO_FATAL_FAILURE(checkOutgoingSlur(score, u"addOutgoingSlurToEndRepeat.mscx"));
+    ASSERT_NO_FATAL_FAILURE(checkOutgoingSlur(score, "addOutgoingSlurToEndRepeat.mscx"));
 
     delete score;
 }
 
 TEST_F(Engraving_SlurTests, addOutgoingSlurBeforeJump)
 {
-    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx");
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving slur tests"), [&](Transaction&) {
@@ -399,14 +399,14 @@ TEST_F(Engraving_SlurTests, addOutgoingSlurBeforeJump)
         score->undoAddElement(jump);
     });
 
-    ASSERT_NO_FATAL_FAILURE(checkOutgoingSlur(score, u"addOutgoingSlurBeforeJump.mscx"));
+    ASSERT_NO_FATAL_FAILURE(checkOutgoingSlur(score, "addOutgoingSlurBeforeJump.mscx"));
 
     delete score;
 }
 
 TEST_F(Engraving_SlurTests, hammerOnPullOffReplacesSlur)
 {
-    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + u"addSlurs.mscx");
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
 

@@ -33,14 +33,14 @@
 
 using namespace mu::engraving;
 
-static const String SELRANGE_DATA_DIR("selectionrange_data/");
+static const muse::io::path_t SELRANGE_DATA_DIR("selectionrange_data/");
 
 class Engraving_SelectionRangeTests : public ::testing::Test
 {
 public:
     void verifyDelete(MasterScore* score, size_t spanners);
     void verifyNoDelete(MasterScore* score, size_t spanners);
-    void deleteVoice(int voice, String idx);
+    void deleteVoice(int voice, const muse::io::path_t& filename);
 };
 
 void Engraving_SelectionRangeTests::verifyDelete(MasterScore* score, size_t spanners)
@@ -230,9 +230,9 @@ TEST_F(Engraving_SelectionRangeTests, deleteSegmentWithSpanner)
     delete score;
 }
 
-void Engraving_SelectionRangeTests::deleteVoice(int voice, String idx)
+void Engraving_SelectionRangeTests::deleteVoice(int voice, const muse::io::path_t& filename)
 {
-    MasterScore* score = ScoreRW::readScore(SELRANGE_DATA_DIR + String("selectionrangedelete%1.mscx").arg(idx));
+    MasterScore* score = ScoreRW::readScore(SELRANGE_DATA_DIR + filename + ".mscx");
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
@@ -248,24 +248,24 @@ void Engraving_SelectionRangeTests::deleteVoice(int voice, String idx)
 
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"selectionrangedelete%1.mscx").arg(idx),
-                                            SELRANGE_DATA_DIR + String(u"selectionrangedelete%1-ref.mscx").arg(idx)));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, filename + ".mscx",
+                                            SELRANGE_DATA_DIR + filename + "-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_SelectionRangeTests, deleteVoice1)
 {
-    deleteVoice(0, u"03");
+    deleteVoice(0, "selectionrangedelete03");
 }
 
 TEST_F(Engraving_SelectionRangeTests, deleteVoice2)
 {
-    deleteVoice(1, u"04");
+    deleteVoice(1, "selectionrangedelete04");
 }
 
 TEST_F(Engraving_SelectionRangeTests, deleteSkipAnnotations)
 {
-    MasterScore* score = ScoreRW::readScore(SELRANGE_DATA_DIR + String(u"selectionrangedelete05.mscx"));
+    MasterScore* score = ScoreRW::readScore(SELRANGE_DATA_DIR + "selectionrangedelete05.mscx");
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
@@ -281,8 +281,8 @@ TEST_F(Engraving_SelectionRangeTests, deleteSkipAnnotations)
 
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"selectionrangedelete05.mscx"),
-                                            SELRANGE_DATA_DIR + String(u"selectionrangedelete05-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "selectionrangedelete05.mscx",
+                                            SELRANGE_DATA_DIR + "selectionrangedelete05-ref.mscx"));
     delete score;
 }
 
@@ -292,7 +292,7 @@ TEST_F(Engraving_SelectionRangeTests, deletePartialNestedTuplets)
     // In each measure, some notes have the 'x' notehead.
     // We make a range selection consisting of those 'x' noteheads, and delete the selection.
 
-    MasterScore* score = ScoreRW::readScore(SELRANGE_DATA_DIR + String(u"selectionrangedelete06_partialnestedtuplets.mscx"));
+    MasterScore* score = ScoreRW::readScore(SELRANGE_DATA_DIR + "selectionrangedelete06_partialnestedtuplets.mscx");
     ASSERT_TRUE(score);
 
     for (Measure* measure = score->firstMeasure(); measure; measure = measure->nextMeasure()) {
@@ -324,13 +324,13 @@ TEST_F(Engraving_SelectionRangeTests, deletePartialNestedTuplets)
         }
     }
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"selectionrangedelete06_partialnestedtuplets.mscx"),
-                                            SELRANGE_DATA_DIR + String(u"selectionrangedelete06_partialnestedtuplets-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "selectionrangedelete06_partialnestedtuplets.mscx",
+                                            SELRANGE_DATA_DIR + "selectionrangedelete06_partialnestedtuplets-ref.mscx"));
 }
 
 TEST_F(Engraving_SelectionRangeTests, rangeDeleteBoxes)
 {
-    MasterScore* score = ScoreRW::readScore(SELRANGE_DATA_DIR + u"selectionrangedelete07_boxes.mscx");
+    MasterScore* score = ScoreRW::readScore(SELRANGE_DATA_DIR + "selectionrangedelete07_boxes.mscx");
     EXPECT_TRUE(score);
 
     score->doLayout();
@@ -351,14 +351,14 @@ TEST_F(Engraving_SelectionRangeTests, rangeDeleteBoxes)
 
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"selectionrangedelete07_boxes.mscx"),
-                                            SELRANGE_DATA_DIR + String(u"selectionrangedelete07_boxes-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "selectionrangedelete07_boxes.mscx",
+                                            SELRANGE_DATA_DIR + "selectionrangedelete07_boxes-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_SelectionRangeTests, deleteSelectionListElements)
 {
-    MasterScore* score = ScoreRW::readScore(SELRANGE_DATA_DIR + u"list-delete-crash.mscx");
+    MasterScore* score = ScoreRW::readScore(SELRANGE_DATA_DIR + "list-delete-crash.mscx");
     ASSERT_TRUE(score);
 
     std::vector<EngravingItem*> notes;

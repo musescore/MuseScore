@@ -50,7 +50,7 @@ using namespace mu::engraving;
 using namespace mu::notation;
 
 namespace {
-const String TEST_SCORE_PATH(u"data/test.mscx");
+const muse::io::path_t TEST_SCORE_PATH("data/test.mscx");
 const std::string TEST_MODULE("notation_utests");
 const modularity::IoCID TEST_CONTEXT_ID = 1;
 }

@@ -42,7 +42,7 @@
 
 using namespace mu::engraving;
 
-static const String BEAM_DATA_DIR("beam_data/");
+static const muse::io::path_t BEAM_DATA_DIR("beam_data/");
 
 //---------------------------------------------------------
 //   TestBeam
@@ -51,23 +51,23 @@ static const String BEAM_DATA_DIR("beam_data/");
 class Engraving_BeamTests : public ::testing::Test
 {
 public:
-    void beam(const char* path);
+    void beam(const muse::io::path_t& fileName);
 };
 
 //---------------------------------------------------------
 //   beam
 //---------------------------------------------------------
-void Engraving_BeamTests::beam(const char* path)
+void Engraving_BeamTests::beam(const muse::io::path_t& fileName)
 {
-    MasterScore* score = ScoreRW::readScore(BEAM_DATA_DIR + String::fromUtf8(path));
+    MasterScore* score = ScoreRW::readScore(BEAM_DATA_DIR + fileName);
     ASSERT_TRUE(score);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String::fromUtf8(path), BEAM_DATA_DIR + String::fromUtf8(path)));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName, BEAM_DATA_DIR + fileName));
     delete score;
 }
 
 TEST_F(Engraving_BeamTests, historicalTabGridModes)
 {
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"historical-tab-grid.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + "historical-tab-grid.mscx"));
     ASSERT_TRUE(score);
     ChordRest* first = score->firstMeasure()->firstChordRest(0);
     ASSERT_TRUE(first);
@@ -97,8 +97,8 @@ TEST_F(Engraving_BeamTests, historicalTabGridModes)
     EXPECT_EQ(first->beamMode(), BeamMode::BEGIN);
     EXPECT_EQ(second->beamMode(), BeamMode::MID);
 
-    ASSERT_TRUE(ScoreRW::saveScore(score.get(), u"historicalTabGridModes.mscx"));
-    std::unique_ptr<MasterScore> reopened(ScoreRW::readScore(u"historicalTabGridModes.mscx", true));
+    ASSERT_TRUE(ScoreRW::saveScore(score.get(), "historicalTabGridModes.mscx"));
+    std::unique_ptr<MasterScore> reopened(ScoreRW::readScore("historicalTabGridModes.mscx", true));
     ASSERT_TRUE(reopened);
     ChordRest* restored = Navigation::nextChordRest(reopened->firstMeasure()->firstChordRest(0));
     ASSERT_TRUE(restored);
@@ -123,7 +123,7 @@ TEST_F(Engraving_BeamTests, historicalTabGridModes)
     EXPECT_EQ(first->beamMode(), BeamMode::AUTO);
     EXPECT_EQ(second->beamMode(), BeamMode::AUTO);
 
-    score.reset(ScoreRW::readScore(u"selectionfilter_data/selectionfilter1.mscx"));
+    score.reset(ScoreRW::readScore("selectionfilter_data/selectionfilter1.mscx"));
     ASSERT_TRUE(score);
     ChordRest* quarter = score->firstMeasure()->firstChordRest(0);
     ASSERT_TRUE(quarter);
@@ -196,7 +196,7 @@ TEST_F(Engraving_BeamTests, jianpuBeam)
 
 TEST_F(Engraving_BeamTests, jianpuDraggedBeamKeepsDurationLineStyle)
 {
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + "jianpuBeam.mscx"));
     ASSERT_TRUE(score);
     ChordRest* first = score->firstMeasure()->firstChordRest(0);
     ASSERT_TRUE(first);
@@ -228,7 +228,7 @@ TEST_F(Engraving_BeamTests, jianpuDraggedBeamKeepsDurationLineStyle)
 
 TEST_F(Engraving_BeamTests, jianpuBeamDefaultsToForceHorizontal)
 {
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + "jianpuBeam.mscx"));
     ASSERT_TRUE(score);
     ChordRest* first = score->firstMeasure()->firstChordRest(0);
     ASSERT_TRUE(first);
@@ -250,8 +250,8 @@ TEST_F(Engraving_BeamTests, singleGraceNoteBeam)
     for (bool jianpu : { false, true }) {
         for (int duration : { Constants::DIVISION / 2, Constants::DIVISION / 4 }) {
             std::unique_ptr<MasterScore> score(ScoreRW::readScore(jianpu
-                                                                  ? BEAM_DATA_DIR + u"jianpuBeam.mscx"
-                                                                  : u"note_data/grace.mscx"));
+                                                                  ? BEAM_DATA_DIR + "jianpuBeam.mscx"
+                                                                  : "note_data/grace.mscx"));
             ASSERT_TRUE(score);
             Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
             ASSERT_TRUE(chord);
@@ -283,9 +283,9 @@ TEST_F(Engraving_BeamTests, singleGraceNoteBeam)
 
 TEST_F(Engraving_BeamTests, flatBeams)
 {
-    MasterScore* score = ScoreRW::readScore(BEAM_DATA_DIR + u"flatBeams.mscx");
+    MasterScore* score = ScoreRW::readScore(BEAM_DATA_DIR + "flatBeams.mscx");
     ASSERT_TRUE(score);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"flatBeams.mscx", BEAM_DATA_DIR + u"flatBeams-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "flatBeams.mscx", BEAM_DATA_DIR + "flatBeams-ref.mscx"));
     delete score;
 }
 
@@ -317,7 +317,7 @@ TEST_F(Engraving_BeamTests, DISABLED_beamCrossMeasure4)
 // in the refactored beams code
 TEST_F(Engraving_BeamTests, DISABLED_beamCrossMeasure1)
 {
-    MasterScore* score = ScoreRW::readScore(BEAM_DATA_DIR + u"Beam-CrossM1.mscx");
+    MasterScore* score = ScoreRW::readScore(BEAM_DATA_DIR + "Beam-CrossM1.mscx");
     ASSERT_TRUE(score);
 
     Measure* first_measure = score->firstMeasure();
@@ -352,7 +352,7 @@ TEST_F(Engraving_BeamTests, DISABLED_beamCrossMeasure1)
 
 TEST_F(Engraving_BeamTests, beamStemDir)
 {
-    MasterScore* score = ScoreRW::readScore(BEAM_DATA_DIR + u"beamStemDir.mscx");
+    MasterScore* score = ScoreRW::readScore(BEAM_DATA_DIR + "beamStemDir.mscx");
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
@@ -363,7 +363,7 @@ TEST_F(Engraving_BeamTests, beamStemDir)
     score->update();
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"beamStemDir-01.mscx", BEAM_DATA_DIR + u"beamStemDir-01-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "beamStemDir-01.mscx", BEAM_DATA_DIR + "beamStemDir-01-ref.mscx"));
 
     delete score;
 }
@@ -377,7 +377,7 @@ TEST_F(Engraving_BeamTests, beamStemDir)
 
 TEST_F(Engraving_BeamTests, flipBeamStemDir)
 {
-    MasterScore* score = ScoreRW::readScore(BEAM_DATA_DIR + u"flipBeamStemDir.mscx");
+    MasterScore* score = ScoreRW::readScore(BEAM_DATA_DIR + "flipBeamStemDir.mscx");
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
@@ -393,7 +393,7 @@ TEST_F(Engraving_BeamTests, flipBeamStemDir)
     score->update();
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"flipBeamStemDir-01.mscx", BEAM_DATA_DIR + u"flipBeamStemDir-01-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "flipBeamStemDir-01.mscx", BEAM_DATA_DIR + "flipBeamStemDir-01-ref.mscx"));
 
     delete score;
 }

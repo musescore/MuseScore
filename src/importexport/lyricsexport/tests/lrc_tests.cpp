@@ -29,44 +29,42 @@
 
 using namespace mu::engraving;
 
-static const String LRC_DIR(u"data/");
+static const muse::io::path_t LRC_DIR("data/");
 
 namespace mu::iex::lrcexport {
 class Lrc_Tests : public ::testing::Test
 {
 public:
-    void lrcTest(const char* file, bool enhancedLrc);
+    void lrcTest(const muse::io::path_t& fileName, bool enhancedLrc);
 
     /// Set to true to re-generate the MuseScore reference test files
     static constexpr bool s_generateReferenceFile = false;
 };
 
-void Lrc_Tests::lrcTest(const char* file, bool enhancedLrc)
+void Lrc_Tests::lrcTest(const muse::io::path_t& fileName, bool enhancedLrc)
 {
-    String fileName = String::fromUtf8(file);
-
     auto exportFunc = [](Score* score, const muse::io::path_t& path, bool enhancedLrc) -> bool {
         LRCWriter lrcWriter(nullptr);
         return lrcWriter.writeScore(score, path, enhancedLrc);
     };
 
     // Load the file
-    MasterScore* score = ScoreRW::readScore(LRC_DIR + fileName + u".mscx");
+    MasterScore* score = ScoreRW::readScore(LRC_DIR + fileName + ".mscx");
     EXPECT_TRUE(score);
 
     // Flag to be turned on to generate the test reference lrc files
     if constexpr (s_generateReferenceFile) {
-        bool res = exportFunc(score, ScoreRW::rootPath() + u"/" + LRC_DIR + fileName + u"_ref.lrc", enhancedLrc);
+        bool res = exportFunc(score, ScoreRW::rootPath().appendingComponent(LRC_DIR) + fileName + "_ref.lrc", enhancedLrc);
         EXPECT_TRUE(res);
         return;
     }
 
     // Generate lrc export file
-    EXPECT_TRUE(exportFunc(score, fileName + u".test.lrc", enhancedLrc));
+    EXPECT_TRUE(exportFunc(score, fileName + ".test.lrc", enhancedLrc));
     delete score;
 
     // Compare the lrc files
-    EXPECT_TRUE(ScoreComp::compareFiles(fileName + u".test.lrc", ScoreRW::rootPath() + u"/" + LRC_DIR + fileName + u"_ref.lrc"));
+    EXPECT_TRUE(ScoreComp::compareFiles(fileName + ".test.lrc", ScoreRW::rootPath().appendingComponent(LRC_DIR) + fileName + "_ref.lrc"));
 }
 
 TEST_F(Lrc_Tests, lrc_simple_test1) {

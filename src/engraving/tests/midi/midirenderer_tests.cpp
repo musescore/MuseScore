@@ -33,7 +33,7 @@ class MidiRenderer_Tests : public ::testing::Test
 {
 };
 
-static const String MIDIRENDERER_TESTS_DIR = u"midi/midirenderer_data/";
+static const muse::io::path_t MIDIRENDERER_TESTS_DIR("midi/midirenderer_data/");
 static constexpr int DEFAULT_CHANNEL = 0;
 static constexpr int NOTE_OFF_VOLUME = 0;
 
@@ -99,7 +99,8 @@ static void checkPitchBend(EventsHolder& events, int tick, int pitchValue, MidiI
     events[channel].erase(it);
 }
 
-static EventsHolder renderMidiEvents(const String& fileName, bool eachStringHasChannel = false, bool instrumentsHaveEffects = false)
+static EventsHolder renderMidiEvents(const muse::io::path_t& fileName, bool eachStringHasChannel = false,
+                                     bool instrumentsHaveEffects = false)
 {
     MasterScore* score = ScoreRW::readScore(MIDIRENDERER_TESTS_DIR + fileName);
     if (!score) {
@@ -117,7 +118,7 @@ static EventsHolder renderMidiEvents(const String& fileName, bool eachStringHasC
     return events;
 }
 
-static EventsHolder renderMidiEventsWithPause(const String& fileName,
+static EventsHolder renderMidiEventsWithPause(const muse::io::path_t& fileName,
                                               CompatMidiRendererInternal::Context& ctx)
 {
     MasterScore* score = ScoreRW::readScore(MIDIRENDERER_TESTS_DIR + fileName);
@@ -220,7 +221,7 @@ TEST_F(MidiRenderer_Tests, oneGuitarNote)
 {
     constexpr int defVol = 96; // f
 
-    EventsHolder events = renderMidiEvents(u"one_guitar_note.mscx");
+    EventsHolder events = renderMidiEvents("one_guitar_note.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 2);
@@ -232,7 +233,7 @@ TEST_F(MidiRenderer_Tests, onePercussionNote)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = renderMidiEvents(u"one_percussion_note.mscx");
+    EventsHolder events = renderMidiEvents("one_percussion_note.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 2);
@@ -244,7 +245,7 @@ TEST_F(MidiRenderer_Tests, graceBeforeBeat)
 {
     constexpr int defVol = 96; // f
 
-    EventsHolder events = renderMidiEvents(u"grace_before_beat.mscx");
+    EventsHolder events = renderMidiEvents("grace_before_beat.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 6);
@@ -258,7 +259,7 @@ TEST_F(MidiRenderer_Tests, graceOnBeat)
 {
     constexpr int defVol = 96; // f
 
-    EventsHolder events = renderMidiEvents(u"grace_on_beat.mscx");
+    EventsHolder events = renderMidiEvents("grace_on_beat.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 6);
@@ -272,7 +273,7 @@ TEST_F(MidiRenderer_Tests, graceAfter)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = renderMidiEvents(u"grace_after.mscx");
+    EventsHolder events = renderMidiEvents("grace_after.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 4);
@@ -285,7 +286,7 @@ TEST_F(MidiRenderer_Tests, graceBeforeBeatGroup)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = renderMidiEvents(u"grace_before_beat_group.mscx");
+    EventsHolder events = renderMidiEvents("grace_before_beat_group.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 8);
@@ -300,7 +301,7 @@ TEST_F(MidiRenderer_Tests, graceOnBeatGroup)
 {
     constexpr int defVol = 80; // f
 
-    EventsHolder events = renderMidiEvents(u"grace_on_beat_group.mscx");
+    EventsHolder events = renderMidiEvents("grace_on_beat_group.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 8);
@@ -315,7 +316,7 @@ TEST_F(MidiRenderer_Tests, graceOnBeatAndGlissando)
 {
     constexpr int defVol = 80; // f
 
-    EventsHolder events = renderMidiEvents(u"grace_on_beat_and_glissando.mscx");
+    EventsHolder events = renderMidiEvents("grace_on_beat_and_glissando.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 14);
@@ -333,7 +334,7 @@ TEST_F(MidiRenderer_Tests, graceBeforeBeatShortNote)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = renderMidiEvents(u"grace_before_beat_short_note.mscx");
+    EventsHolder events = renderMidiEvents("grace_before_beat_short_note.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 8);
@@ -349,7 +350,7 @@ TEST_F(MidiRenderer_Tests, ghostNote)
     constexpr int defVol = 96; // f
     constexpr int ghostVol = defVol * NoteEvent::GHOST_VELOCITY_MULTIPLIER;
 
-    EventsHolder events = renderMidiEvents(u"ghost_note.mscx");
+    EventsHolder events = renderMidiEvents("ghost_note.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 4);
@@ -362,7 +363,7 @@ TEST_F(MidiRenderer_Tests, simpleTremolo)
 {
     constexpr int defVol = 96; // f
 
-    EventsHolder events = renderMidiEvents(u"simple_tremolo.mscx");
+    EventsHolder events = renderMidiEvents("simple_tremolo.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 8);
@@ -377,7 +378,7 @@ TEST_F(MidiRenderer_Tests, legatoGlissando)
 {
     constexpr int defVol = 96; // forte
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"simple_glissando_legato.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("simple_glissando_legato.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 10);
@@ -393,7 +394,7 @@ TEST_F(MidiRenderer_Tests, invalidGlissando)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"invalid_glissando.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("invalid_glissando.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 4);
@@ -407,7 +408,7 @@ TEST_F(MidiRenderer_Tests, sameStringNoEffects)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"channels.mscx", false, false));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("channels.mscx", false, false));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 6);
@@ -421,7 +422,7 @@ TEST_F(MidiRenderer_Tests, sameStringWithEffects)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"channels.mscx", false, true));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("channels.mscx", false, true));
 
     EXPECT_EQ(events.size(), 2);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 4);
@@ -436,7 +437,7 @@ TEST_F(MidiRenderer_Tests, diffStringNoEffects)
 {
     constexpr int defVol = 80; // mf
 
-    auto midievents = renderMidiEvents(u"channels.mscx", true, false);
+    auto midievents = renderMidiEvents("channels.mscx", true, false);
     EventsHolder events = getNoteOnEvents(midievents);
 
     EXPECT_EQ(events.size(), 2);
@@ -452,7 +453,7 @@ TEST_F(MidiRenderer_Tests, diffStringWithEffects)
 {
     constexpr int defVol = 80; // mf
 
-    auto midiEvents = renderMidiEvents(u"channels.mscx", true, true);
+    auto midiEvents = renderMidiEvents("channels.mscx", true, true);
     EventsHolder events = getNoteOnEvents(midiEvents);
 
     EXPECT_EQ(events.size(), 3);
@@ -469,7 +470,7 @@ TEST_F(MidiRenderer_Tests, tremoloAndGlissando)
 {
     constexpr int defVol = 96; // f
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"tremolo_and_glissando.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("tremolo_and_glissando.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 14);
@@ -487,7 +488,7 @@ TEST_F(MidiRenderer_Tests, slideInFromBelow)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"slide_in_from_below.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("slide_in_from_below.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 10);
@@ -503,7 +504,7 @@ TEST_F(MidiRenderer_Tests, slideInFromAbove)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"slide_in_from_above.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("slide_in_from_above.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 10);
@@ -519,7 +520,7 @@ TEST_F(MidiRenderer_Tests, slideOutFromAbove)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"slide_out_from_above.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("slide_out_from_above.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 10);
@@ -535,7 +536,7 @@ TEST_F(MidiRenderer_Tests, slideOutFromBelow)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"slide_out_from_below.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("slide_out_from_below.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 10);
@@ -551,7 +552,7 @@ TEST_F(MidiRenderer_Tests, tremoloSlideIn)
 {
     constexpr int defVol = 96; // f
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"tremolo_and_slide_in.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("tremolo_and_slide_in.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 14);
@@ -569,7 +570,7 @@ TEST_F(MidiRenderer_Tests, tremoloSlideOut)
 {
     constexpr int defVol = 96; // f
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"tremolo_and_slide_out.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("tremolo_and_slide_out.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 20);
@@ -590,7 +591,7 @@ TEST_F(MidiRenderer_Tests, slideInAndOut)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"slide_in_and_out.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("slide_in_and_out.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 14);
@@ -608,7 +609,7 @@ TEST_F(MidiRenderer_Tests, sameStringDifferentStaves)
 {
     constexpr int defVol = 80; // mf
 
-    auto midiEvents = renderMidiEvents(u"same_string_diff_staves.mscx", true);
+    auto midiEvents = renderMidiEvents("same_string_diff_staves.mscx", true);
     EventsHolder events = getNoteOnEvents(midiEvents);
 
     EXPECT_EQ(events.size(), 2);
@@ -625,7 +626,7 @@ TEST_F(MidiRenderer_Tests, trillOnHiddenStaff)
     constexpr int mfVol = 80;
     constexpr int fVol = 96;
 
-    auto midiEvents = renderMidiEvents(u"trill_on_hidden_staff.mscx");
+    auto midiEvents = renderMidiEvents("trill_on_hidden_staff.mscx");
     EventsHolder events = getNoteOnEvents(midiEvents);
 
     EXPECT_EQ(events.size(), 2);
@@ -647,7 +648,7 @@ TEST_F(MidiRenderer_Tests, letRingRepeat)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"let_ring_repeat.mscx", true, false));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("let_ring_repeat.mscx", true, false));
 
     EXPECT_EQ(events.size(), 2);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 4);
@@ -663,7 +664,7 @@ TEST_F(MidiRenderer_Tests, letRingLong)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"letring_long.mscx", true, true));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("letring_long.mscx", true, true));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 2);
@@ -675,7 +676,7 @@ TEST_F(MidiRenderer_Tests, slideInLetRing)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"slide_in_letring.mscx", true, true));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("slide_in_letring.mscx", true, true));
 
     EXPECT_EQ(events.size(), 4);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 2);
@@ -695,7 +696,7 @@ TEST_F(MidiRenderer_Tests, slideOutLetRing)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"slide_out_letring.mscx", true, true));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("slide_out_letring.mscx", true, true));
 
     EXPECT_EQ(events.size(), 4);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 2);
@@ -715,7 +716,7 @@ TEST_F(MidiRenderer_Tests, glissandoLetRing)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"glissando_letring.mscx", true, true));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("glissando_letring.mscx", true, true));
 
     EXPECT_EQ(events.size(), 3);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 2);
@@ -733,7 +734,7 @@ TEST_F(MidiRenderer_Tests, slideToTiedNote)
 {
     constexpr int defVol = 96; // f
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"slide_to_tied_note.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("slide_to_tied_note.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 8);
@@ -748,7 +749,7 @@ TEST_F(MidiRenderer_Tests, twoSlides)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"two_slides.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("two_slides.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 16);
@@ -767,7 +768,7 @@ TEST_F(MidiRenderer_Tests, reducedSlides)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"reduced_slides.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("reduced_slides.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 42);
@@ -810,7 +811,7 @@ TEST_F(MidiRenderer_Tests, shortNoteBeforeSlide)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"short_note_before_slide.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("short_note_before_slide.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 20);
@@ -834,7 +835,7 @@ TEST_F(MidiRenderer_Tests, shortNoteWithSlide)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"short_note_with_slide.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("short_note_with_slide.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 16);
@@ -856,7 +857,7 @@ TEST_F(MidiRenderer_Tests, slideInAfterRest)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"slide_in_after_rest.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("slide_in_after_rest.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 8);
@@ -869,7 +870,7 @@ TEST_F(MidiRenderer_Tests, slideInAfterRest)
 
 TEST_F(MidiRenderer_Tests, breathController)
 {
-    EventsHolder events = getControllerEvents(renderMidiEvents(u"breath_controller.mscx"));
+    EventsHolder events = getControllerEvents(renderMidiEvents("breath_controller.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 111);
@@ -889,7 +890,7 @@ TEST_F(MidiRenderer_Tests, caesura)
     constexpr int defVol = 80; // mf
     CompatMidiRendererInternal::Context context;
 
-    EventsHolder events = getNoteOnEvents(renderMidiEventsWithPause(u"caesura.mscx", context));
+    EventsHolder events = getNoteOnEvents(renderMidiEventsWithPause("caesura.mscx", context));
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 4);
 
@@ -911,7 +912,7 @@ TEST_F(MidiRenderer_Tests, caesura)
 
 TEST_F(MidiRenderer_Tests, hairpinSimple)
 {
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"hairpin_simple.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("hairpin_simple.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 8);
@@ -924,7 +925,7 @@ TEST_F(MidiRenderer_Tests, hairpinSimple)
 
 TEST_F(MidiRenderer_Tests, hairpinStartDynamicAway)
 {
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"hairpin_start_dynamic_away.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("hairpin_start_dynamic_away.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 12);
@@ -939,7 +940,7 @@ TEST_F(MidiRenderer_Tests, hairpinStartDynamicAway)
 
 TEST_F(MidiRenderer_Tests, hairpinEndDynamicAway)
 {
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"hairpin_end_dynamic_away.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("hairpin_end_dynamic_away.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 10);
@@ -953,7 +954,7 @@ TEST_F(MidiRenderer_Tests, hairpinEndDynamicAway)
 
 TEST_F(MidiRenderer_Tests, hairpinDynamicJump)
 {
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"hairpin_dynamic_jump.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("hairpin_dynamic_jump.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 20);
@@ -972,7 +973,7 @@ TEST_F(MidiRenderer_Tests, hairpinDynamicJump)
 
 TEST_F(MidiRenderer_Tests, hairpinDynamicInside)
 {
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"hairpin_dynamic_inside.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("hairpin_dynamic_inside.mscx"));
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 14);
@@ -988,7 +989,7 @@ TEST_F(MidiRenderer_Tests, hairpinDynamicInside)
 
 TEST_F(MidiRenderer_Tests, hairpinTwoInstruments)
 {
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"hairpin_two_instruments.mscx"));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("hairpin_two_instruments.mscx"));
 
     EXPECT_EQ(events.size(), 2);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 8);
@@ -1007,7 +1008,7 @@ TEST_F(MidiRenderer_Tests, hairpinTwoInstruments)
 
 TEST_F(MidiRenderer_Tests, hammerOnPullOff)
 {
-    EventsHolder events = getNoteOnEvents(renderMidiEvents(u"hammer_on_pull_off.mscx", false, true));
+    EventsHolder events = getNoteOnEvents(renderMidiEvents("hammer_on_pull_off.mscx", false, true));
 
     EXPECT_EQ(events.size(), 2);
 
@@ -1027,7 +1028,7 @@ TEST_F(MidiRenderer_Tests, vibrato)
 {
     constexpr int defVol = 80; // mf
     constexpr int pwReset = 8192;
-    EventsHolder events = renderMidiEvents(u"vibrato.mscx");
+    EventsHolder events = renderMidiEvents("vibrato.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[DEFAULT_CHANNEL].size(), 68);

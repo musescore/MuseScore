@@ -40,7 +40,7 @@
 
 using namespace mu::engraving;
 
-static const String STAVECENTERING_DATA_DIR("stavecentering_data/");
+static const muse::io::path_t STAVECENTERING_DATA_DIR("stavecentering_data/");
 
 class Engraving_StaveCenteringTests : public ::testing::Test
 {
@@ -58,7 +58,7 @@ public:
          * so that every case is reachable in one score: two staves of one instrument, two adjacent
          * vocal parts, a vocal part next to a non-vocal one, and a single-staff non-vocal part.
          * There is one dynamic on every staff. */
-        m_score = ScoreRW::readScore(STAVECENTERING_DATA_DIR + u"staveCentering.mscx");
+        m_score = ScoreRW::readScore(STAVECENTERING_DATA_DIR + "staveCentering.mscx");
         ASSERT_TRUE(m_score);
     }
 

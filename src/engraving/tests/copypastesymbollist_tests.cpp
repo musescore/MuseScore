@@ -47,22 +47,22 @@
 
 using namespace mu::engraving;
 
-static const String CPSYMBOLLIST_DATA_DIR(u"copypastesymbollist_data/");
+static const muse::io::path_t CPSYMBOLLIST_DATA_DIR("copypastesymbollist_data/");
 
 class Engraving_CopyPasteSymbolListTests : public ::testing::Test
 {
 protected:
-    void copypastecommon(MasterScore*, const char16_t*);
-    void copypaste(const char16_t*, ElementType);
-    void copypastepart(const char16_t*, ElementType);
-    void copypastedifferentvoice(const char16_t*, ElementType);
+    void copypastecommon(MasterScore*, const muse::io::path_t&);
+    void copypaste(const muse::io::path_t&, ElementType);
+    void copypastepart(const muse::io::path_t&, ElementType);
+    void copypastedifferentvoice(const muse::io::path_t&, ElementType);
     void copypasteLyricsAcrossSymbol(const std::function<EngravingItem* (MasterScore*, Chord*)>& addSymbol);
 };
 
 //---------------------------------------------------------
 //   copy and paste to first chord in measure 4
 //---------------------------------------------------------
-void Engraving_CopyPasteSymbolListTests::copypastecommon(MasterScore* score, const char16_t* name)
+void Engraving_CopyPasteSymbolListTests::copypastecommon(MasterScore* score, const muse::io::path_t& filename)
 {
     // copy selection to clipboard
     EXPECT_TRUE(score->selection().canCopy());
@@ -89,88 +89,88 @@ void Engraving_CopyPasteSymbolListTests::copypastecommon(MasterScore* score, con
     score->endCmd();
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypastesymbollist-%1.mscx").arg(name),
-                                            CPSYMBOLLIST_DATA_DIR + String("copypastesymbollist-%1-ref.mscx").arg(name)));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, filename + ".mscx",
+                                            CPSYMBOLLIST_DATA_DIR + filename + "-ref.mscx"));
     delete score;
 }
 
 //---------------------------------------------------------
 //    select all elements of type and copy paste
 //---------------------------------------------------------
-void Engraving_CopyPasteSymbolListTests::copypaste(const char16_t* name, ElementType type)
+void Engraving_CopyPasteSymbolListTests::copypaste(const muse::io::path_t& filename, ElementType type)
 {
-    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + String("copypastesymbollist-%1.mscx").arg(name));
+    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + filename + ".mscx");
     ASSERT_TRUE(score);
 
     EngravingItem* el = Factory::createItem(type, score->dummy());
     score->selectSimilar(el, false);
     delete el;
 
-    copypastecommon(score, name);
+    copypastecommon(score, filename);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteArticulation)
 {
-    copypaste(u"articulation", ElementType::ARTICULATION);
+    copypaste("copypastesymbollist-articulation", ElementType::ARTICULATION);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteOrnament)
 {
-    copypaste(u"ornament", ElementType::ORNAMENT);
+    copypaste("copypastesymbollist-ornament", ElementType::ORNAMENT);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteChordNames)
 {
-    copypaste(u"chordnames", ElementType::HARMONY);
+    copypaste("copypastesymbollist-chordnames", ElementType::HARMONY);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteChordNames1)
 {
-    copypaste(u"chordnames-01", ElementType::HARMONY);
+    copypaste("copypastesymbollist-chordnames-01", ElementType::HARMONY);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, DISABLED_copypasteFiguredBass)
 {
-    copypaste(u"figuredbass", ElementType::FIGURED_BASS);
+    copypaste("copypastesymbollist-figuredbass", ElementType::FIGURED_BASS);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteLyrics)
 {
-    copypaste(u"lyrics", ElementType::LYRICS);
+    copypaste("copypastesymbollist-lyrics", ElementType::LYRICS);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteStaffText)
 {
-    copypaste(u"stafftext", ElementType::STAFF_TEXT);
+    copypaste("copypastesymbollist-stafftext", ElementType::STAFF_TEXT);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSticking)
 {
-    copypaste(u"sticking", ElementType::STICKING);
+    copypaste("copypastesymbollist-sticking", ElementType::STICKING);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteTremoloSingleChord)
 {
-    copypaste(u"tremolo-single-chord", ElementType::TREMOLO_SINGLECHORD);
+    copypaste("copypastesymbollist-tremolo-single-chord", ElementType::TREMOLO_SINGLECHORD);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteArticulationRest)
 {
-    copypaste(u"articulation-rest", ElementType::ARTICULATION);
+    copypaste("copypastesymbollist-articulation-rest", ElementType::ARTICULATION);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, DISABLED_copypasteFermataRest)
 {
-    copypaste(u"fermata-rest", ElementType::ARTICULATION);
+    copypaste("copypastesymbollist-fermata-rest", ElementType::ARTICULATION);
 }
 
 //---------------------------------------------------------
 //    select all elements of type in 2 first measures
 //    in the first staff and copy paste
 //---------------------------------------------------------
-void Engraving_CopyPasteSymbolListTests::copypastepart(const char16_t* name, ElementType type)
+void Engraving_CopyPasteSymbolListTests::copypastepart(const muse::io::path_t& filename, ElementType type)
 {
-    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + String("copypastesymbollist-%1.mscx").arg(name));
+    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + filename + ".mscx");
     ASSERT_TRUE(score);
     score->doLayout();
 
@@ -182,21 +182,21 @@ void Engraving_CopyPasteSymbolListTests::copypastepart(const char16_t* name, Ele
     score->selectSimilarInRange(el);
     delete el;
 
-    copypastecommon(score, name);
+    copypastecommon(score, filename);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteRange)
 {
-    copypastepart(u"range", ElementType::ARTICULATION);
+    copypastepart("copypastesymbollist-range", ElementType::ARTICULATION);
 }
 
 //---------------------------------------------------------
 //    select all elements of type in 2 first measures
 //    in both staves and copy paste
 //---------------------------------------------------------
-void Engraving_CopyPasteSymbolListTests::copypastedifferentvoice(const char16_t* name, ElementType type)
+void Engraving_CopyPasteSymbolListTests::copypastedifferentvoice(const muse::io::path_t& filename, ElementType type)
 {
-    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + String(u"copypastesymbollist-%1.mscx").arg(name));
+    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + filename + ".mscx");
     ASSERT_TRUE(score);
     score->doLayout();
 
@@ -208,12 +208,12 @@ void Engraving_CopyPasteSymbolListTests::copypastedifferentvoice(const char16_t*
     score->selectSimilarInRange(el);
     delete el;
 
-    copypastecommon(score, name);
+    copypastecommon(score, filename);
 }
 
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteRange1)
 {
-    copypastedifferentvoice(u"range-01", ElementType::ARTICULATION);
+    copypastedifferentvoice("copypastesymbollist-range-01", ElementType::ARTICULATION);
 }
 
 //---------------------------------------------------------
@@ -227,7 +227,7 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteRange1)
 void Engraving_CopyPasteSymbolListTests::copypasteLyricsAcrossSymbol(
     const std::function<EngravingItem* (MasterScore*, Chord*)>& addSymbol)
 {
-    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + u"copypastesymbollist-lyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + "copypastesymbollist-lyrics.mscx");
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
@@ -315,7 +315,7 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteLyricsAcrossBreath)
 //---------------------------------------------------------
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSpannerAcrossSystemBreak)
 {
-    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + u"copypastesymbollist-articulation.mscx");
+    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + "copypastesymbollist-articulation.mscx");
     ASSERT_TRUE(score);
 
     // Hairpin over measures 1-3, with a line break after measure 1

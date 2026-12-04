@@ -31,18 +31,18 @@
 
 using namespace mu::engraving;
 
-static const String TRANSPOSE_DATA_DIR("transpose_data/");
+static const muse::io::path_t TRANSPOSE_DATA_DIR("transpose_data/");
 
 class Engraving_TransposeTests : public ::testing::Test
 {
 public:
     void undoTransposeTest(String scoreName, int interval = 4, bool undoRestoresScore = true) //! NOTE: major second by default
     {
-        String readFile(TRANSPOSE_DATA_DIR + scoreName + ".mscx");
-        String beforeFile(scoreName + "-before.mscx");
-        String writeFile1(scoreName + "01-test.mscx");
-        String reference1(TRANSPOSE_DATA_DIR + scoreName + "01-ref.mscx");
-        String writeFile2(scoreName + "02-test.mscx");
+        muse::io::path_t readFile(TRANSPOSE_DATA_DIR + scoreName + ".mscx");
+        muse::io::path_t beforeFile(scoreName + "-before.mscx");
+        muse::io::path_t writeFile1(scoreName + "01-test.mscx");
+        muse::io::path_t reference1(TRANSPOSE_DATA_DIR + scoreName + "01-ref.mscx");
+        muse::io::path_t writeFile2(scoreName + "02-test.mscx");
 
         MasterScore* score = ScoreRW::readScore(readFile);
 
@@ -73,11 +73,11 @@ public:
 
     void undoDiatonicTransposeTest(String scoreName)
     {
-        String readFile(TRANSPOSE_DATA_DIR + scoreName + ".mscx");
-        String beforeFile(scoreName + "-before.mscx");
-        String writeFile1(scoreName + "01-test.mscx");
-        String reference1(TRANSPOSE_DATA_DIR + scoreName + "01-ref.mscx");
-        String writeFile2(scoreName + "02-test.mscx");
+        muse::io::path_t readFile(TRANSPOSE_DATA_DIR + scoreName + ".mscx");
+        muse::io::path_t beforeFile(scoreName + "-before.mscx");
+        muse::io::path_t writeFile1(scoreName + "01-test.mscx");
+        muse::io::path_t reference1(TRANSPOSE_DATA_DIR + scoreName + "01-ref.mscx");
+        muse::io::path_t writeFile2(scoreName + "02-test.mscx");
 
         MasterScore* score = ScoreRW::readScore(readFile);
         score->doLayout();

@@ -33,7 +33,7 @@
 
 using namespace mu::engraving;
 
-static const String DATA_DIR("all_elements_data/");
+static const muse::io::path_t DATA_DIR("all_elements_data/");
 
 class Engraving_EIDTests : public ::testing::Test
 {
@@ -41,7 +41,7 @@ class Engraving_EIDTests : public ::testing::Test
 
 TEST_F(Engraving_EIDTests, testRegisteredItems)
 {
-    MasterScore* score = ScoreRW::readScore(DATA_DIR + u"random_elements.mscx");
+    MasterScore* score = ScoreRW::readScore(DATA_DIR + "random_elements.mscx");
     ASSERT_TRUE(score);
 
     auto checkRegister = [&](EngravingItem* item) {

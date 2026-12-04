@@ -33,7 +33,7 @@
 
 using namespace mu::engraving;
 
-static const String PAGE_LOCKS_DATA_DIR("page_locks_data/");
+static const muse::io::path_t PAGE_LOCKS_DATA_DIR("page_locks_data/");
 
 class Engraving_PageLocksTests : public ::testing::Test
 {
@@ -41,7 +41,7 @@ class Engraving_PageLocksTests : public ::testing::Test
 
 TEST_F(Engraving_PageLocksTests, readLocksFromFile)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     std::vector<const RangeLock*> locks = score->pageLocks()->allLocks();
@@ -68,7 +68,7 @@ TEST_F(Engraving_PageLocksTests, readLocksFromFile)
 
 TEST_F(Engraving_PageLocksTests, lockMeasuresPerPage)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     const RangeLocks* pagelocks = score->pageLocks();
@@ -122,7 +122,7 @@ TEST_F(Engraving_PageLocksTests, lockMeasuresPerPage)
 
 TEST_F(Engraving_PageLocksTests, makeIntoPage)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     MeasureBase* thirdMeasure = score->measure(2);
@@ -148,7 +148,7 @@ TEST_F(Engraving_PageLocksTests, makeIntoPage)
 
 TEST_F(Engraving_PageLocksTests, moveToPreviousNext)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     MeasureBase* thirdMeasure = score->measure(2);
@@ -177,7 +177,7 @@ TEST_F(Engraving_PageLocksTests, moveToPreviousNext)
 
 TEST_F(Engraving_PageLocksTests, togglePageLock)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     EXPECT_TRUE(score->pages().front()->isLocked());
@@ -217,7 +217,7 @@ TEST_F(Engraving_PageLocksTests, togglePageLock)
 
 TEST_F(Engraving_PageLocksTests, removePageLockOnExpandMMRest)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
     score->startCmd(TranslatableString::untranslatable("Enable MM rests"));
     score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
@@ -245,7 +245,7 @@ TEST_F(Engraving_PageLocksTests, removePageLockOnExpandMMRest)
 
 TEST_F(Engraving_PageLocksTests, lockSystemAtStartOfPageLock)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     // The second page lock, and the first two measures in it
@@ -272,7 +272,7 @@ TEST_F(Engraving_PageLocksTests, lockSystemAtStartOfPageLock)
 // Create a new page with a range starting/ending on frames (boxes)...
 TEST_F(Engraving_PageLocksTests, pageLockFrameRange)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-frames.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-frames.mscx");
     EXPECT_TRUE(score);
 
     HBox* startBox = nullptr;

@@ -45,7 +45,7 @@
 using namespace mu::engraving;
 using ECMock = ::testing::NiceMock<EngravingConfigurationMock>;
 
-static const String DATA_DIR("tab_transpose_data/");
+static const muse::io::path_t DATA_DIR("tab_transpose_data/");
 
 struct TabNote {
     int string = -1;
@@ -569,7 +569,7 @@ TEST_F(Engraving_TabTransposeTests, capoTabOnlyDoesNotCascadeNegativeFrets)
 
     // updateCapo must run before doLayout (ScoreRW::readScore doesn't do this).
     static const muse::modularity::ContextPtr ctx = std::make_shared<muse::modularity::Context>(1);
-    muse::io::path_t path = ScoreRW::rootPath() + u"/" + DATA_DIR + u"capo_tab_only_same_string.mscx";
+    muse::io::path_t path = ScoreRW::rootPath().appendingComponent(DATA_DIR) + "capo_tab_only_same_string.mscx";
     MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(ctx);
     score->setFileInfoProvider(std::make_shared<LocalFileInfoProvider>(path));
     {

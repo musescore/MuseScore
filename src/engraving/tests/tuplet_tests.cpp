@@ -48,7 +48,7 @@
 
 using namespace mu::engraving;
 
-static const String TUPLET_DATA_DIR(u"tuplet_data/");
+static const muse::io::path_t TUPLET_DATA_DIR("tuplet_data/");
 
 class Engraving_TupletTests : public ::testing::Test
 {
@@ -62,9 +62,9 @@ public:
     };
 
     bool createTuplet(int n, ChordRest* cr);
-    void tuplet(const char16_t* p1, const char16_t* p2);
-    void split(const char16_t* p1, const char16_t* p2);
-    void enterLongNotes(const String& file, const std::vector<LongNoteEntry>& entries);
+    void tuplet(const char* p1, const char* p2);
+    void split(const char* p1, const char* p2);
+    void enterLongNotes(const muse::io::path_t& file, const std::vector<LongNoteEntry>& entries);
 };
 
 bool Engraving_TupletTests::createTuplet(int n, ChordRest* cr)
@@ -115,7 +115,7 @@ bool Engraving_TupletTests::createTuplet(int n, ChordRest* cr)
     return true;
 }
 
-void Engraving_TupletTests::tuplet(const char16_t* p1, const char16_t* p2)
+void Engraving_TupletTests::tuplet(const char* p1, const char* p2)
 {
     MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + p1);
     Measure* m1 = score->firstMeasure();
@@ -138,10 +138,10 @@ void Engraving_TupletTests::tuplet(const char16_t* p1, const char16_t* p2)
 
 TEST_F(Engraving_TupletTests, join1)
 {
-    tuplet(u"tuplet1.mscx", u"tuplet1-ref.mscx");
+    tuplet("tuplet1.mscx", "tuplet1-ref.mscx");
 }
 
-void Engraving_TupletTests::split(const char16_t* p1, const char16_t* p2)
+void Engraving_TupletTests::split(const char* p1, const char* p2)
 {
     MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + p1);
     Measure* m         = score->firstMeasure();
@@ -163,22 +163,22 @@ void Engraving_TupletTests::split(const char16_t* p1, const char16_t* p2)
 
 TEST_F(Engraving_TupletTests, split1)
 {
-    split(u"split1.mscx",   u"split1-ref.mscx");
+    split("split1.mscx",   "split1-ref.mscx");
 }
 
 TEST_F(Engraving_TupletTests, split2)
 {
-    split(u"split2.mscx",   u"split2-ref.mscx");
+    split("split2.mscx",   "split2-ref.mscx");
 }
 
 TEST_F(Engraving_TupletTests, split3)
 {
-    split(u"split3.mscx",   u"split3-ref.mscx");
+    split("split3.mscx",   "split3-ref.mscx");
 }
 
 TEST_F(Engraving_TupletTests, split4)
 {
-    split(u"split4.mscx",   u"split4-ref.mscx");
+    split("split4.mscx",   "split4-ref.mscx");
 }
 
 //---------------------------------------------------------
@@ -203,7 +203,7 @@ TEST_F(Engraving_TupletTests, addStaff)
     newStaff->setKey(Fraction(0, 1), ke);
     score->undoInsertStaff(newStaff, 0, true);
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"nestedTuplets_addStaff.mscx", TUPLET_DATA_DIR + u"nestedTuplets_addStaff-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "nestedTuplets_addStaff.mscx", TUPLET_DATA_DIR + "nestedTuplets_addStaff-ref.mscx"));
     delete score;
 }
 
@@ -216,7 +216,7 @@ TEST_F(Engraving_TupletTests, saveLoad)
     MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "save-load.mscx");
     ASSERT_TRUE(score);
     //simply load and save
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"save-load.mscx", TUPLET_DATA_DIR + u"save-load.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "save-load.mscx", TUPLET_DATA_DIR + "save-load.mscx"));
     delete score;
 }
 
@@ -270,9 +270,9 @@ static std::string rhythm(Measure* measure)
 //     and continues with ordinary notes or in the next or outer tuplet
 //-----------------------------------------
 
-void Engraving_TupletTests::enterLongNotes(const String& file, const std::vector<LongNoteEntry>& entries)
+void Engraving_TupletTests::enterLongNotes(const muse::io::path_t& file, const std::vector<LongNoteEntry>& entries)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + file + u".mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + file + ".mscx");
     ASSERT_TRUE(score);
 
     for (const LongNoteEntry& e : entries) {
@@ -298,7 +298,7 @@ void Engraving_TupletTests::enterLongNotes(const String& file, const std::vector
 
 TEST_F(Engraving_TupletTests, longNoteIntoSpaceLeft)
 {
-    enterLongNotes(u"spaceLeft_longNote", {
+    enterLongNotes("spaceLeft_longNote", {
         // 16th quintuplet: space left 5/16, two values
         { 0, 0, Fraction(1, 2), "5:4[4~ 16~] 8. r16 r2" },
         // eighth quintuplet: space left 5/8, two values
@@ -333,7 +333,7 @@ TEST_F(Engraving_TupletTests, longNoteIntoSpaceLeft)
 
 TEST_F(Engraving_TupletTests, longNoteIntoNestedSpaceLeft)
 {
-    enterLongNotes(u"spaceLeft_nested", {
+    enterLongNotes("spaceLeft_nested", {
         // half triplet > eighth quintuplet > 16th septuplet, from its 3rd note
         { 0, 2, Fraction(1, 1), "3:2[ 5:4[ 7:4[r16 r16 4~ 16~] 4.~] 4~ 16 r16 r8 r2]" },
         // the same nested tuplets, a rest
@@ -352,7 +352,7 @@ TEST_F(Engraving_TupletTests, longNoteIntoNestedSpaceLeft)
 //-----------------------------------------
 TEST_F(Engraving_TupletTests, nestedTupletsLengthen)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"nestedTuplets_lengthen.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "nestedTuplets_lengthen.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
 
@@ -379,7 +379,7 @@ TEST_F(Engraving_TupletTests, nestedTupletsLengthen)
 TEST_F(Engraving_TupletTests, nestedTupletStartDoesNotSplitTuplet)
 {
     // quarter, a quarter triplet starting with an eighth triplet, quarter
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
     InputState& is = score->inputState();
     is.setTrack(0);
@@ -440,7 +440,7 @@ TEST_F(Engraving_TupletTests, nestedTupletStartDoesNotSplitTuplet)
 TEST_F(Engraving_TupletTests, insertTimeMovesLaterTuplets)
 {
     // voice 1: four quarters; voice 2: an eighth triplet on beat 2
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
     InputState& is = score->inputState();
     is.setTrack(0);
@@ -505,7 +505,7 @@ TEST_F(Engraving_TupletTests, insertTimeMovesLaterTuplets)
 TEST_F(Engraving_TupletTests, insertTimeThenDeleteTupletKeepsMeasureComplete)
 {
     // four quarters, the second made into an eighth triplet
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
     InputState& is = score->inputState();
     is.setTrack(0);
@@ -559,7 +559,7 @@ TEST_F(Engraving_TupletTests, insertTimeThenDeleteTupletKeepsMeasureComplete)
 TEST_F(Engraving_TupletTests, insertMeasureMovesOuterTuplets)
 {
     // a quarter triplet made of three eighth triplets, then a half
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
     InputState& is = score->inputState();
     is.setTrack(0);
@@ -660,7 +660,7 @@ static bool addTuplet(ChordRest* cr, const Fraction& ratio, const TDuration& bas
 
 TEST_F(Engraving_TupletTests, addTupletLongerThanChordRest)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureAt(score, 0);
 
@@ -676,7 +676,7 @@ TEST_F(Engraving_TupletTests, addTupletLongerThanChordRest)
 
 TEST_F(Engraving_TupletTests, addTupletShorterThanChordRest)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m2 = measureAt(score, 1);
 
@@ -692,7 +692,7 @@ TEST_F(Engraving_TupletTests, addTupletShorterThanChordRest)
 
 TEST_F(Engraving_TupletTests, addTupletShorterDotted)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m2 = measureAt(score, 1);
 
@@ -711,7 +711,7 @@ TEST_F(Engraving_TupletTests, addTupletShorterDotted)
 
 TEST_F(Engraving_TupletTests, addTupletNested)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
 
     // 3 eighths in the time of 5, over the last five elements of the 9:8 tuplet in m3 (#18980)
@@ -720,9 +720,9 @@ TEST_F(Engraving_TupletTests, addTupletNested)
     EXPECT_EQ(rhythm(measureAt(score, 2)), "9:8[8 8 8 8 3:5[8 r8 r8]]");
 
     // the nested tuplet survives a save and reload
-    ASSERT_TRUE(ScoreRW::saveScore(score, u"addTuplet-nested.mscx"));
+    ASSERT_TRUE(ScoreRW::saveScore(score, "addTuplet-nested.mscx"));
     delete score;
-    score = ScoreRW::readScore(u"addTuplet-nested.mscx", true);
+    score = ScoreRW::readScore("addTuplet-nested.mscx", true);
     ASSERT_TRUE(score);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(measureAt(score, 2)), "9:8[8 8 8 8 3:5[8 r8 r8]]");
@@ -731,7 +731,7 @@ TEST_F(Engraving_TupletTests, addTupletNested)
 
 TEST_F(Engraving_TupletTests, addTupletKeepsSelection)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureAt(score, 0);
     Note* note = toChord(chordRestAt(m1, 7))->upNote();
@@ -753,7 +753,7 @@ TEST_F(Engraving_TupletTests, addTupletKeepsSelection)
 TEST_F(Engraving_TupletTests, addTupletKeepsTabString)
 {
     // staff 0 as a guitar TAB staff
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
     Staff* staff = score->staff(0);
     staff->setStaffType(Fraction(0, 1), *StaffType::preset(StaffTypes::TAB_6COMMON));
@@ -806,7 +806,7 @@ static void addSecondStaff(Score* score, bool linked)
 
 TEST_F(Engraving_TupletTests, addTuplets)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureAt(score, 0);
 
@@ -835,7 +835,7 @@ TEST_F(Engraving_TupletTests, addTuplets)
 
 TEST_F(Engraving_TupletTests, addTupletsKeepsRange)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureAt(score, 0);
 
@@ -859,7 +859,7 @@ TEST_F(Engraving_TupletTests, addTupletsKeepsRange)
 
 TEST_F(Engraving_TupletTests, addTupletsRangeAcrossStaves)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     addSecondStaff(score, /*linked*/ false);
     Measure* m1 = measureAt(score, 0);
@@ -892,7 +892,7 @@ TEST_F(Engraving_TupletTests, addTupletsRangeAcrossStaves)
 
 TEST_F(Engraving_TupletTests, addTupletsLinkedStaff)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     addSecondStaff(score, /*linked*/ true);
     Measure* m1 = measureAt(score, 0);
@@ -919,7 +919,7 @@ TEST_F(Engraving_TupletTests, addTupletsLinkedStaff)
 
 TEST_F(Engraving_TupletTests, canAddTuplet)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
 
     const TDuration eighth(DurationType::V_EIGHTH);
@@ -940,7 +940,7 @@ TEST_F(Engraving_TupletTests, canAddTuplet)
 
 TEST_F(Engraving_TupletTests, canAddTupletInEmptyVoice)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
 
     // halfway through m1, where voice 2 is empty
@@ -963,7 +963,7 @@ TEST_F(Engraving_TupletTests, canAddTupletInEmptyVoice)
 
 TEST_F(Engraving_TupletTests, canAddTupletInEmptyVoiceDotted)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
 
     TDuration dottedEighth(DurationType::V_EIGHTH);
@@ -987,7 +987,7 @@ TEST_F(Engraving_TupletTests, canAddTupletInEmptyVoiceDotted)
 
 TEST_F(Engraving_TupletTests, canAddTupletInsideLongerChordRest)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureAt(score, 0);
 
@@ -1014,7 +1014,7 @@ TEST_F(Engraving_TupletTests, canAddTupletInsideLongerChordRest)
 
 TEST_F(Engraving_TupletTests, tupletEndTick)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
 
     const TDuration eighth(DurationType::V_EIGHTH);
@@ -1031,7 +1031,7 @@ TEST_F(Engraving_TupletTests, tupletEndTick)
 
 TEST_F(Engraving_TupletTests, tupletEndTickDotted)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
 
     TDuration dottedEighth(DurationType::V_EIGHTH);
@@ -1067,7 +1067,7 @@ static std::vector<Tuplet*> addTupletsWithSelectedDurations(Score* score, const 
 
 TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurations)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureAt(score, 0);
 
@@ -1091,7 +1091,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurations)
 
 TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsInRange)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureAt(score, 0);
 
@@ -1133,7 +1133,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsInRange)
 
 TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsNoSpace)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureAt(score, 0);
 
@@ -1163,7 +1163,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsNoSpace)
 
 TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsInRangeNoSpace)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureAt(score, 0);
 
@@ -1201,7 +1201,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsInRangeNoSpace)
 
 TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsRangeAcrossStaves)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     addSecondStaff(score, /*linked*/ false);
     Measure* m1 = measureAt(score, 0);
@@ -1226,7 +1226,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsRangeAcrossStaves)
 
 TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsMeasureRest)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureAt(score, 0);
 
@@ -1253,7 +1253,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsMeasureRest)
 
 TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsLinkedStaff)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     addSecondStaff(score, /*linked*/ true);
     Measure* m1 = measureAt(score, 0);
@@ -1278,7 +1278,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsLinkedStaff)
 
 TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsDotted)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureAt(score, 0);
 
@@ -1310,7 +1310,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsDotted)
 
 TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsDoubleDotted)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"addTuplet.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
     Measure* m2 = measureAt(score, 1);
 
@@ -1355,7 +1355,7 @@ TEST_F(Engraving_TupletTests, conventionalTupletDenominator)
 //-----------------------------------------
 TEST_F(Engraving_TupletTests, deleteTupletSelection)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"tuplet1.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "tuplet1.mscx");
     ASSERT_TRUE(score);
     Measure* m2 = score->firstMeasure()->nextMeasure();
     ASSERT_TRUE(m2 && m2 != score->lastMeasure());
@@ -1389,7 +1389,7 @@ TEST_F(Engraving_TupletTests, deleteTupletSelection)
 //-----------------------------------------
 TEST_F(Engraving_TupletTests, deleteNestedTupletSelection)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"nestedTuplets_lengthen.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "nestedTuplets_lengthen.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
     ASSERT_EQ(rhythm(m1), "9:8[8 8 8 3:2[8 8 8] 8 8 8 8]");
@@ -1421,7 +1421,7 @@ TEST_F(Engraving_TupletTests, deleteNestedTupletSelection)
 TEST_F(Engraving_TupletTests, removeTimeMovesLaterTuplets)
 {
     // four quarters, the second made into an eighth triplet
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
     InputState& is = score->inputState();
     is.setTrack(0);
@@ -1473,7 +1473,7 @@ TEST_F(Engraving_TupletTests, removeTimeMovesLaterTuplets)
 TEST_F(Engraving_TupletTests, removeInsertedTimeMovesNestedTupletsBack)
 {
     // quarter, a quarter triplet starting with an eighth triplet, quarter
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
     InputState& is = score->inputState();
     is.setTrack(0);
@@ -1585,7 +1585,7 @@ static void changeProperty(EngravingItem* item, Pid pid, const PropertyValue& va
 
 TEST_F(Engraving_TupletTests, nestedTupletsAvoidEachOther)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
     // E4 F4 G4: stems up, all tuplets above
     Measure* m1 = score->firstMeasure();
@@ -1643,7 +1643,7 @@ static Measure* measureWithQuarters(MasterScore* score)
 //! A tuplet that cannot be created is reported through the error, for the caller to show it
 TEST_F(Engraving_TupletTests, addTuplet_RatioNotPossible_ReportsTheError)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureWithQuarters(score);
     ChordRest* quarter = toChordRest(m1->first(SegmentType::ChordRest)->element(0));
@@ -1666,7 +1666,7 @@ TEST_F(Engraving_TupletTests, addTuplet_RatioNotPossible_ReportsTheError)
 
 TEST_F(Engraving_TupletTests, addTuplet_NoSpace_ReportsTheError)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = measureWithQuarters(score);
     ChordRest* lastQuarter = toChordRest(m1->last(SegmentType::ChordRest)->element(0));
@@ -1696,7 +1696,7 @@ TEST_F(Engraving_TupletTests, addTuplet_NoSpace_ReportsTheError)
 
 static MasterScore* pendingTupletScore(NoteEntryMethod method = NoteEntryMethod::BY_DURATION)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
     if (!score) {
         return nullptr;
     }
@@ -2314,7 +2314,7 @@ TEST_F(Engraving_TupletTests, pendingTupletInsideLongerChordRestInTuplet)
 
 TEST_F(Engraving_TupletTests, pendingTupletDrums)
 {
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"tupletDrums.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "tupletDrums.mscx");
     ASSERT_TRUE(score);
     InputState& is = score->inputState();
     is.setTrack(0);
@@ -2396,7 +2396,7 @@ TEST_F(Engraving_TupletTests, pendingTupletDrums)
 TEST_F(Engraving_TupletTests, pendingTupletDrumPad)
 {
     // in Rhythm input, a drum pad key enters a drum: a bass drum takes the tuplet to voice 2
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"tupletDrums.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "tupletDrums.mscx");
     ASSERT_TRUE(score);
     InputState& is = score->inputState();
     is.setTrack(0);
@@ -2428,7 +2428,7 @@ TEST_F(Engraving_TupletTests, pendingTupletDrumPad)
 TEST_F(Engraving_TupletTests, pendingTupletRhythmSelectedDrum)
 {
     // in Rhythm input, the selected note's drum is entered, in its own voice; the tuplet goes with it there
-    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"tupletDrums.mscx");
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "tupletDrums.mscx");
     ASSERT_TRUE(score);
     InputState& is = score->inputState();
     is.setDuration(DurationType::V_QUARTER);
@@ -2496,7 +2496,7 @@ TEST_F(Engraving_TupletTests, pendingTupletDrumVoiceInsideTuplet)
     // as a voice change does, whether the drum is picked first or comes with the duration
     for (bool pickDrumFirst : { true, false }) {
         SCOPED_TRACE(pickDrumFirst ? "drum picked first" : "drum with the duration");
-        MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + u"tupletDrums.mscx");
+        MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "tupletDrums.mscx");
         ASSERT_TRUE(score);
         InputState& is = score->inputState();
         is.setTrack(0);

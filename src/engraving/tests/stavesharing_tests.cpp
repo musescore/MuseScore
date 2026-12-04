@@ -49,7 +49,7 @@
 
 using namespace mu::engraving;
 
-static const String STAVE_SHARING_DIR(u"stavesharing_data/");
+static const muse::io::path_t STAVE_SHARING_DIR("stavesharing_data/");
 
 class Engraving_StaveSharingTests : public ::testing::Test, public muse::async::Asyncable
 {
@@ -112,7 +112,7 @@ static std::vector<Fraction> userModifiedStaveSharingTicks(const Score* score, c
 
 TEST_F(Engraving_StaveSharingTests, testCreateSharedPart)
 {
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
@@ -130,7 +130,7 @@ TEST_F(Engraving_StaveSharingTests, testCreateSharedPart)
 
 TEST_F(Engraving_StaveSharingTests, testCreateSharedPartUndoRedo)
 {
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
@@ -156,7 +156,7 @@ TEST_F(Engraving_StaveSharingTests, testCreateSharedPartUndoRedo)
 
 TEST_F(Engraving_StaveSharingTests, testDeleteSharedStaves)
 {
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
@@ -202,18 +202,18 @@ TEST_F(Engraving_StaveSharingTests, testDeleteSharedStaves)
 
 TEST_F(Engraving_StaveSharingTests, testSaveReloadStaveSharing)
 {
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
         EditStaveSharing::toggleStaveSharing(tx, score, true);
     });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"staveSharing", STAVE_SHARING_DIR + u"staveSharing_00_ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "staveSharing", STAVE_SHARING_DIR + "staveSharing_00_ref.mscx"));
 
     delete score;
 
-    score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00_ref.mscx");
+    score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00_ref.mscx");
     ASSERT_TRUE(score);
 
     score->doLayout();
@@ -230,7 +230,7 @@ TEST_F(Engraving_StaveSharingTests, testSaveReloadStaveSharing)
 TEST_F(Engraving_StaveSharingTests, testChangeDurationAfterUndoingStaveSharing)
 {
     // [GIVEN] A score of 1 measure with 2 staves and stave sharing disabled
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_01.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_01.mscx");
     ASSERT_TRUE(score);
 
     // [THEN] Check rest has no shared item yet
@@ -283,7 +283,7 @@ TEST_F(Engraving_StaveSharingTests, testChangeDurationAfterUndoingStaveSharing)
 TEST_F(Engraving_StaveSharingTests, testChangeChordAfterUndoingStaveSharing)
 {
     // [GIVEN] A score of 1 measure with 2 staves, each starting with a chord with a staccato, and stave sharing disabled
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_02.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_02.mscx");
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
@@ -359,7 +359,7 @@ TEST_F(Engraving_StaveSharingTests, testChangeChordAfterUndoingStaveSharing)
 TEST_F(Engraving_StaveSharingTests, testFlipTieAfterUndoingStaveSharing)
 {
     // [GIVEN] A score of 1 measure with 2 staves, the first containing a tie, and stave sharing disabled
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_03.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_03.mscx");
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
@@ -406,7 +406,7 @@ TEST_F(Engraving_StaveSharingTests, testFlipTieAfterUndoingStaveSharing)
 
 TEST_F(Engraving_StaveSharingTests, testLocalClefKeyTimeSigsCopiedToSharedStaves)
 {
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_04.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_04.mscx");
     ASSERT_TRUE(score);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
@@ -449,7 +449,7 @@ TEST_F(Engraving_StaveSharingTests, testLocalClefKeyTimeSigsCopiedToSharedStaves
 TEST_F(Engraving_StaveSharingTests, testTimeShiftMovesSharedTupletsOnce)
 {
     // [GIVEN] Two flutes, the second with an eighth triplet on beat 2, and stave sharing enabled
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_05.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_05.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
     score->transactionManager()->transaction(muse::TranslatableString("staveSharingTest", "Enable stave sharing"), [&](Transaction& tx) {
@@ -527,7 +527,7 @@ TEST_F(Engraving_StaveSharingTests, testTimeShiftMovesSharedTupletsOnce)
 TEST_F(Engraving_StaveSharingTests, testDefualtStaveSharingPatterns)
 {
     // [GIVEN] A score of 5 measures with 2 flute staves
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_15.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_15.mscx");
     ASSERT_TRUE(score);
 
     // [WHEN] Stave sharing is enabled
@@ -575,7 +575,7 @@ TEST_F(Engraving_StaveSharingTests, testDefualtStaveSharingPatterns)
 TEST_F(Engraving_StaveSharingTests, testSharedNestedTupletAddedOnce)
 {
     // [GIVEN] Two flutes, each with an eighth triplet nested in a quarter triplet on beat 2, and stave sharing enabled
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_20.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_20.mscx");
     ASSERT_TRUE(score);
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
         EditStaveSharing::toggleStaveSharing(tx, score, true);
@@ -606,7 +606,7 @@ TEST_F(Engraving_StaveSharingTests, testSharedNestedTupletAddedOnce)
 TEST_F(Engraving_StaveSharingTests, testInvalidUserTrackMaps)
 {
     // [GIVEN] A score with 3 staves
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_06.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_06.mscx");
     ASSERT_TRUE(score);
 
     SharedPart* sharedPart = nullptr;
@@ -666,7 +666,7 @@ TEST_F(Engraving_StaveSharingTests, testInvalidUserTrackMaps)
 TEST_F(Engraving_StaveSharingTests, testUserTrackMapInvalidInLaterSystem)
 {
     // [GIVEN] A score of 3 measures, each on its own system, with 3 staves in unison in measure 1 only
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_06.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_06.mscx");
     ASSERT_TRUE(score);
 
     // [WHEN] Stave sharing is enabled
@@ -736,7 +736,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapInvalidInLaterSystem)
 TEST_F(Engraving_StaveSharingTests, testFillVoice1WithRests)
 {
     // [GIVEN] A score of 5 measures with 4 staves, 3 of which are grouped for stave sharing
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_07.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_07.mscx");
     ASSERT_TRUE(score);
 
     // [WHEN] Stave sharing is enabled
@@ -787,7 +787,7 @@ TEST_F(Engraving_StaveSharingTests, testFillVoice1WithRests)
 TEST_F(Engraving_StaveSharingTests, testFillVoice1WithRests2)
 {
     // [GIVEN] A score of 5 measures with 4 staves, 3 of which are grouped for stave sharing
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_07.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_07.mscx");
     ASSERT_TRUE(score);
 
     // [WHEN] Stave sharing is enabled
@@ -843,7 +843,7 @@ TEST_F(Engraving_StaveSharingTests, testFillVoice1WithRests2)
 TEST_F(Engraving_StaveSharingTests, testStaveSharingChangeMovesWithMeasure)
 {
     // [GIVEN] A score of 5 measures of 4/4 with 2 staves
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_15.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_15.mscx");
     ASSERT_TRUE(score);
 
     // [WHEN] Stave sharing is enabled
@@ -983,7 +983,7 @@ TEST_F(Engraving_StaveSharingTests, testTieBetweenVoicesAfterStaveSharingChange)
     // Test stale ties don't break links between notes and new ties upon removal
 
     // [GIVEN] A score of 2 measures with 2 shared staves and 2 origin staves, where origin stave 2 has a tie across the barline
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_08.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_08.mscx");
     ASSERT_TRUE(score);
 
     // [WHEN] Stave sharing is enabled
@@ -1054,7 +1054,7 @@ TEST_F(Engraving_StaveSharingTests, testMultipleSharedParts)
     // Test stave sharing doesn't corrupt the score when it creates more than one shared part
 
     // [GIVEN] A score of 5 measures with 2 flute staves and 2 oboe staves
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_16.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_16.mscx");
     ASSERT_TRUE(score);
 
     // [WHEN] Stave sharing is enabled
@@ -1083,7 +1083,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapWithVoiceCrossing)
     // Test a user track map is valid when it causes voice crossing, even if voice crossing is disabled in the style
 
     // [GIVEN] A score of 4 measures with 2 flute staves, in unison in measures 1 and 2, with flute 1 above flute 2 in measures 3 and 4
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_17.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_17.mscx");
     ASSERT_TRUE(score);
     ASSERT_FALSE(score->style().styleB(Sid::allowVoiceCrossing));
 
@@ -1140,7 +1140,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapWithVoiceCrossing)
 TEST_F(Engraving_StaveSharingTests, testTimeDeleteAtStaveSharingChangeUndo)
 {
     // [GIVEN] A score of 5 measures of 4/4 with 2 staves
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_15.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_15.mscx");
     ASSERT_TRUE(score);
 
     // [GIVEN] Stave sharing is enabled, with a stave sharing change at the start of measure 2
@@ -1215,7 +1215,7 @@ TEST_F(Engraving_StaveSharingTests, testTimeDeleteAtStaveSharingChangeUndo)
 TEST_F(Engraving_StaveSharingTests, CreateSharedPart)
 {
     // [GIVEN] Two flutes, not in a shared part
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
 
     Part* flute1 = score->parts().at(0);
@@ -1250,7 +1250,7 @@ TEST_F(Engraving_StaveSharingTests, CreateSharedPart)
 TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_Join)
 {
     // [GIVEN] A shared part with the first flute
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
 
     Part* flute1 = score->parts().at(0);
@@ -1295,7 +1295,7 @@ TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_Join)
 TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_MoveToOther_RemovesEmptied)
 {
     // [GIVEN] Each flute in its own shared part
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
 
     Part* flute1 = score->parts().at(0);
@@ -1325,7 +1325,7 @@ TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_MoveToOther_RemovesEmptied
 TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_Leave)
 {
     // [GIVEN] Both flutes in a shared part
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
@@ -1373,7 +1373,7 @@ TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_Leave)
 TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_AllLeave_RemovesSharedPart)
 {
     // [GIVEN] Both flutes in a shared part
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
@@ -1411,7 +1411,7 @@ TEST_F(Engraving_StaveSharingTests, RemovePart_AboveSharedPart_KeepsCustomVoiceM
 {
     // [GIVEN] A shared part with the second flute
     // Staves: 0 flute 1 (tracks 0-3), 1 shared part (tracks 4-7), 2 flute 2 (tracks 8-11)
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
 
     Part* flute1 = score->parts().at(0);
@@ -1462,7 +1462,7 @@ TEST_F(Engraving_StaveSharingTests, InsertStaff_AboveSharedPart_KeepsCustomVoice
 {
     // [GIVEN] A shared part with the second flute
     // Staves: 0 flute 1 (tracks 0-3), 1 shared part (tracks 4-7), 2 flute 2 (tracks 8-11)
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
 
     Part* flute1 = score->parts().at(0);
@@ -1515,7 +1515,7 @@ TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_Join_MapsNewMemberInCustom
 {
     // [GIVEN] Two flutes playing different notes in measure 2, and a shared part with the first one
     // Staves: 0 shared part (tracks 0-3), 1 flute 1 (tracks 4-7), 2 flute 2 (tracks 8-11)
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_18.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_18.mscx");
     ASSERT_TRUE(score);
     score->style().set(Sid::enableStaveSharing, true);
 
@@ -1599,7 +1599,7 @@ TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_Join_MapsNewMemberInResetV
 {
     // [GIVEN] A shared part with the first flute
     // Staves: 0 shared part (tracks 0-3), 1 flute 1 (tracks 4-7), 2 flute 2 (tracks 8-11)
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
     score->style().set(Sid::enableStaveSharing, true);
 
@@ -1643,7 +1643,7 @@ TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_Leave_ResetsCustomVoiceMap
 {
     // [GIVEN] Both flutes in a shared part
     // Staves: 0-1 shared part (tracks 0-7), 2 flute 1 (tracks 8-11), 3 flute 2 (tracks 12-15)
-    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_00.mscx");
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + "staveSharing_00.mscx");
     ASSERT_TRUE(score);
     score->style().set(Sid::enableStaveSharing, true);
 

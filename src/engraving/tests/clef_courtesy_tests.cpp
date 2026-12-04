@@ -33,7 +33,7 @@
 
 using namespace mu::engraving;
 
-static const String CLEFCOURTESY_DATA_DIR("clef_courtesy_data/");
+static const muse::io::path_t CLEFCOURTESY_DATA_DIR("clef_courtesy_data/");
 
 class Engraving_ClefCourtesyTests : public ::testing::Test
 {
@@ -101,7 +101,7 @@ TEST_F(Engraving_ClefCourtesyTests, clef_courtesy01)
     ASSERT_TRUE(clefCourt) << "No courtesy clef element in measure 6.";
     EXPECT_DOUBLE_EQ(clefCourt->ldata()->bbox().width(), 0.) << "Courtesy clef in measure 6 is NOT hidden.";
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"clef_courtesy01.mscx", CLEFCOURTESY_DATA_DIR + u"clef_courtesy01-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "clef_courtesy01.mscx", CLEFCOURTESY_DATA_DIR + "clef_courtesy01-ref.mscx"));
 
     Clef* clef = nullptr;
     seg = m1->findSegment(SegmentType::HeaderClef, m1->tick());
@@ -186,7 +186,7 @@ TEST_F(Engraving_ClefCourtesyTests, clef_courtesy02)
     ASSERT_TRUE(clefCourt) << "No courtesy clef element in measure 6.";
     EXPECT_DOUBLE_EQ(clefCourt->ldata()->bbox().width(), 0.) << "Courtesy clef in measure 6 is NOT hidden.";
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"clef_courtesy02.mscx", CLEFCOURTESY_DATA_DIR + u"clef_courtesy02-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "clef_courtesy02.mscx", CLEFCOURTESY_DATA_DIR + "clef_courtesy02-ref.mscx"));
     delete score;
 }
 
@@ -221,7 +221,7 @@ TEST_F(Engraving_ClefCourtesyTests, clef_courtesy03)
     ASSERT_TRUE(clefCourt) << "No courtesy clef element in measure 1.";
     EXPECT_DOUBLE_EQ(clefCourt->ldata()->bbox().width(), 0.) << "Courtesy clef in measure 1 is NOT hidden.";
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"clef_courtesy03.mscx", CLEFCOURTESY_DATA_DIR + u"clef_courtesy03-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "clef_courtesy03.mscx", CLEFCOURTESY_DATA_DIR + "clef_courtesy03-ref.mscx"));
     delete score;
 }
 
@@ -398,7 +398,7 @@ TEST_F(Engraving_ClefCourtesyTests, clef_courtesy04)
     score->endCmd();
     EXPECT_GT(clef->ldata()->bbox().width(), 0) << "Clef change in measure 8, track 0, is hidden when showCourtesy is true.";
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"clef_courtesy04.mscx", CLEFCOURTESY_DATA_DIR + u"clef_courtesy04-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "clef_courtesy04.mscx", CLEFCOURTESY_DATA_DIR + "clef_courtesy04-ref.mscx"));
 
     delete score;
 }

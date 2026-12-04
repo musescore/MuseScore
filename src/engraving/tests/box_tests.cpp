@@ -35,7 +35,7 @@
 
 using namespace mu::engraving;
 
-static const String BOX_DATA_DIR(u"box_data/");
+static const muse::io::path_t BOX_DATA_DIR("box_data/");
 
 class Engraving_BoxTests : public ::testing::Test
 {
@@ -47,11 +47,11 @@ class Engraving_BoxTests : public ::testing::Test
 //---------------------------------------------------------
 TEST_F(Engraving_BoxTests, undoRemoveVBox)
 {
-    String readFile(BOX_DATA_DIR + u"undoRemoveVBox.mscx");
-    String beforeFile(u"undoRemoveVBox-before.mscx");
-    String writeFile1(u"undoRemoveVBox1-test.mscx");
-    String reference1(BOX_DATA_DIR + u"undoRemoveVBox1-ref.mscx");
-    String writeFile2(u"undoRemoveVBox2-test.mscx");
+    muse::io::path_t readFile(BOX_DATA_DIR + "undoRemoveVBox.mscx");
+    muse::io::path_t beforeFile("undoRemoveVBox-before.mscx");
+    muse::io::path_t writeFile1("undoRemoveVBox1-test.mscx");
+    muse::io::path_t reference1(BOX_DATA_DIR + "undoRemoveVBox1-ref.mscx");
+    muse::io::path_t writeFile2("undoRemoveVBox2-test.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);
@@ -88,7 +88,7 @@ TEST_F(Engraving_BoxTests, undoRemoveVBox)
 //---------------------------------------------------------
 TEST_F(Engraving_BoxTests, editVBoxKeepsNextSystemLayout)
 {
-    MasterScore* score = ScoreRW::readScore(BOX_DATA_DIR + u"editVBoxNextSystem.mscx");
+    MasterScore* score = ScoreRW::readScore(BOX_DATA_DIR + "editVBoxNextSystem.mscx");
     ASSERT_TRUE(score);
     ASSERT_EQ(score->systems().size(), 4);
 

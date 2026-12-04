@@ -41,7 +41,7 @@
 
 using namespace mu::engraving;
 
-static const String DURATIONTYPE_DATA_DIR("durationtype_data/");
+static const muse::io::path_t DURATIONTYPE_DATA_DIR("durationtype_data/");
 
 class Engraving_DurationTypeTests : public ::testing::Test
 {
@@ -60,7 +60,7 @@ private slots:
 // starts with Whole note and repeatedly applies cmdHalfDuration()
 TEST_F(Engraving_DurationTypeTests, halfDuration)
 {
-    MasterScore* score = ScoreRW::readScore(DURATIONTYPE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(DURATIONTYPE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     score->inputState().setTrack(0);
@@ -89,7 +89,7 @@ TEST_F(Engraving_DurationTypeTests, halfDuration)
 // Starts with 128th note and repeatedly applies cmdDoubleDuration() up to Whole note.
 TEST_F(Engraving_DurationTypeTests, doubleDuration)
 {
-    MasterScore* score = ScoreRW::readScore(DURATIONTYPE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(DURATIONTYPE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     score->inputState().setTrack(0);
@@ -118,7 +118,7 @@ TEST_F(Engraving_DurationTypeTests, doubleDuration)
 // Starts with Whole note and repeatedly applies cmdDecDurationDotted() down to 128th note.
 TEST_F(Engraving_DurationTypeTests, decDurationDotted)
 {
-    MasterScore* score = ScoreRW::readScore(DURATIONTYPE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(DURATIONTYPE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     score->inputState().setTrack(0);
@@ -151,7 +151,7 @@ TEST_F(Engraving_DurationTypeTests, decDurationDotted)
 // Starts with 128th note and repeatedly applies cmdIncDurationDotted() up to Whole note.
 TEST_F(Engraving_DurationTypeTests, incDurationDotted)
 {
-    MasterScore* score = ScoreRW::readScore(DURATIONTYPE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(DURATIONTYPE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     score->inputState().setTrack(0);
@@ -184,7 +184,7 @@ TEST_F(Engraving_DurationTypeTests, incDurationDotted)
 // should change the duration only once.
 TEST_F(Engraving_DurationTypeTests, halfDoubleDurationLinkedStaves)
 {
-    MasterScore* score = ScoreRW::readScore(DURATIONTYPE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(DURATIONTYPE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     score->inputState().setTrack(0);

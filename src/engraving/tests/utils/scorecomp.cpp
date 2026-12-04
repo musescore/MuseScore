@@ -113,24 +113,24 @@ static std::vector<Edit> computeDiff(const std::vector<std::string_view>& lines1
 }
 
 // compareWithSavedFile: compare with a file this test saved earlier, not a reference file in the test data folder
-bool ScoreComp::saveCompareScore(Score* score, const String& saveName, const String& compareWith, bool compareWithSavedFile)
+bool ScoreComp::saveCompareScore(Score* score, const path_t& saveName, const path_t& compareWith, bool compareWithSavedFile)
 {
     if (!ScoreRW::saveScore(score, saveName)) {
         return false;
     }
-    const String comparePath = compareWithSavedFile ? compareWith : ScoreRW::rootPath() + u"/" + compareWith;
+    const path_t comparePath = compareWithSavedFile ? compareWith : ScoreRW::rootPath().appendingComponent(compareWith);
     return ScoreComp::compareFiles(comparePath, saveName);
 }
 
-bool ScoreComp::saveCompareMimeData(muse::ByteArray mimeData, const muse::String& saveName, const muse::String& compareWithLocalPath)
+bool ScoreComp::saveCompareMimeData(muse::ByteArray mimeData, const path_t& saveName, const path_t& compareWithLocalPath)
 {
     if (!ScoreRW::saveMimeData(mimeData, saveName)) {
         return false;
     }
-    return ScoreComp::compareFiles(ScoreRW::rootPath() + u"/" + compareWithLocalPath, saveName);
+    return ScoreComp::compareFiles(ScoreRW::rootPath().appendingComponent(compareWithLocalPath), saveName);
 }
 
-bool ScoreComp::compareFiles(const String& fullPath1, const String& fullPath2)
+bool ScoreComp::compareFiles(const path_t& fullPath1, const path_t& fullPath2)
 {
     TRACEFUNC;
 
@@ -157,8 +157,8 @@ bool ScoreComp::compareFiles(const String& fullPath1, const String& fullPath2)
     buf.open(IODevice::WriteOnly);
     TextStream ts(&buf);
 
-    ts << "--- " << fullPath1 << "\n";
-    ts << "+++ " << fullPath2 << "\n";
+    ts << "--- " << fullPath1.c_str() << "\n";
+    ts << "+++ " << fullPath2.c_str() << "\n";
 
     const std::vector<Edit> edits = computeDiff(lines1, lines2);
     constexpr size_t CTX = 3;

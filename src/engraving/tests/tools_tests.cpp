@@ -35,7 +35,7 @@
 
 using namespace mu::engraving;
 
-static const String TOOLS_DATA_DIR("tools_data/");
+static const muse::io::path_t TOOLS_DATA_DIR("tools_data/");
 
 class Engraving_ToolsTests : public ::testing::Test
 {
@@ -45,11 +45,11 @@ public:
 
 TEST_F(Engraving_ToolsTests, undoSlashFill)
 {
-    String readFile(TOOLS_DATA_DIR + "undoSlashFill.mscx");
-    String beforeFile("undoSlashFill-before.mscx");
-    String writeFile1("undoSlashFill01-test.mscx");
-    String reference1(TOOLS_DATA_DIR + "undoSlashFill01-ref.mscx");
-    String writeFile2("undoSlashFill02-test.mscx");
+    muse::io::path_t readFile(TOOLS_DATA_DIR + "undoSlashFill.mscx");
+    muse::io::path_t beforeFile("undoSlashFill-before.mscx");
+    muse::io::path_t writeFile1("undoSlashFill01-test.mscx");
+    muse::io::path_t reference1(TOOLS_DATA_DIR + "undoSlashFill01-ref.mscx");
+    muse::io::path_t writeFile2("undoSlashFill02-test.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
 
@@ -76,11 +76,11 @@ TEST_F(Engraving_ToolsTests, undoSlashFill)
 
 TEST_F(Engraving_ToolsTests, undoSlashRhythm)
 {
-    String readFile(TOOLS_DATA_DIR + "undoSlashRhythm.mscx");
-    String writeFile1("undoSlashRhythm01-test.mscx");
-    String reference1(TOOLS_DATA_DIR + "undoSlashRhythm01-ref.mscx");
-    String writeFile2("undoSlashRhythm02-test.mscx");
-    String reference2(TOOLS_DATA_DIR + "undoSlashRhythm02-ref.mscx");
+    muse::io::path_t readFile(TOOLS_DATA_DIR + "undoSlashRhythm.mscx");
+    muse::io::path_t writeFile1("undoSlashRhythm01-test.mscx");
+    muse::io::path_t reference1(TOOLS_DATA_DIR + "undoSlashRhythm01-ref.mscx");
+    muse::io::path_t writeFile2("undoSlashRhythm02-test.mscx");
+    muse::io::path_t reference2(TOOLS_DATA_DIR + "undoSlashRhythm02-ref.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     score->doLayout();
@@ -106,11 +106,11 @@ TEST_F(Engraving_ToolsTests, undoSlashRhythm)
 
 TEST_F(Engraving_ToolsTests, undoResequenceAlpha)
 {
-    String readFile(TOOLS_DATA_DIR + "undoResequenceAlpha.mscx");
-    String beforeFile("undoResequenceAlpha-before.mscx");
-    String writeFile1("undoResequenceAlpha01-test.mscx");
-    String reference1(TOOLS_DATA_DIR + "undoResequenceAlpha01-ref.mscx");
-    String writeFile2("undoResequenceAlpha02-test.mscx");
+    muse::io::path_t readFile(TOOLS_DATA_DIR + "undoResequenceAlpha.mscx");
+    muse::io::path_t beforeFile("undoResequenceAlpha-before.mscx");
+    muse::io::path_t writeFile1("undoResequenceAlpha01-test.mscx");
+    muse::io::path_t reference1(TOOLS_DATA_DIR + "undoResequenceAlpha01-ref.mscx");
+    muse::io::path_t writeFile2("undoResequenceAlpha02-test.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     score->doLayout();
@@ -134,11 +134,11 @@ TEST_F(Engraving_ToolsTests, undoResequenceAlpha)
 
 TEST_F(Engraving_ToolsTests, undoResequenceNumeric)
 {
-    String readFile(TOOLS_DATA_DIR + "undoResequenceNumeric.mscx");
-    String beforeFile("undoResequenceNumeric-before.mscx");
-    String writeFile1("undoResequenceNumeric01-test.mscx");
-    String reference1(TOOLS_DATA_DIR + "undoResequenceNumeric01-ref.mscx");
-    String writeFile2("undoResequenceNumeric02-test.mscx");
+    muse::io::path_t readFile(TOOLS_DATA_DIR + "undoResequenceNumeric.mscx");
+    muse::io::path_t beforeFile("undoResequenceNumeric-before.mscx");
+    muse::io::path_t writeFile1("undoResequenceNumeric01-test.mscx");
+    muse::io::path_t reference1(TOOLS_DATA_DIR + "undoResequenceNumeric01-ref.mscx");
+    muse::io::path_t writeFile2("undoResequenceNumeric02-test.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     score->doLayout();
@@ -162,11 +162,11 @@ TEST_F(Engraving_ToolsTests, undoResequenceNumeric)
 
 TEST_F(Engraving_ToolsTests, undoResequenceMeasure)
 {
-    String readFile(TOOLS_DATA_DIR + "undoResequenceMeasure.mscx");
-    String beforeFile("undoResequenceMeasure-before.mscx");
-    String writeFile1("undoResequenceMeasure01-test.mscx");
-    String reference1(TOOLS_DATA_DIR + "undoResequenceMeasure01-ref.mscx");
-    String writeFile2("undoResequenceMeasure02-test.mscx");
+    muse::io::path_t readFile(TOOLS_DATA_DIR + "undoResequenceMeasure.mscx");
+    muse::io::path_t beforeFile("undoResequenceMeasure-before.mscx");
+    muse::io::path_t writeFile1("undoResequenceMeasure01-test.mscx");
+    muse::io::path_t reference1(TOOLS_DATA_DIR + "undoResequenceMeasure01-ref.mscx");
+    muse::io::path_t writeFile2("undoResequenceMeasure02-test.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     score->doLayout();
@@ -190,11 +190,11 @@ TEST_F(Engraving_ToolsTests, undoResequenceMeasure)
 
 TEST_F(Engraving_ToolsTests, undoResequencePart)
 {
-    String readFile(TOOLS_DATA_DIR + "undoResequencePart.mscx");
-    String beforeFile("undoResequencePart-before.mscx");
-    String writeFile1("undoResequencePart01-test.mscx");
-    String reference1(TOOLS_DATA_DIR + "undoResequencePart01-ref.mscx");
-    String writeFile2("undoResequencePart02-test.mscx");
+    muse::io::path_t readFile(TOOLS_DATA_DIR + "undoResequencePart.mscx");
+    muse::io::path_t beforeFile("undoResequencePart-before.mscx");
+    muse::io::path_t writeFile1("undoResequencePart01-test.mscx");
+    muse::io::path_t reference1(TOOLS_DATA_DIR + "undoResequencePart01-ref.mscx");
+    muse::io::path_t writeFile2("undoResequencePart02-test.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     score->doLayout();
@@ -218,7 +218,7 @@ TEST_F(Engraving_ToolsTests, undoResequencePart)
 
 void Engraving_ToolsTests::changeEnharmonic(bool both)
 {
-    String readFile(TOOLS_DATA_DIR + u"change-enharmonic.mscx");
+    muse::io::path_t readFile(TOOLS_DATA_DIR + "change-enharmonic.mscx");
     MasterScore* score = ScoreRW::readScore(readFile);
     String mode = both ? u"both" : u"current";
     score->doLayout();
@@ -228,7 +228,7 @@ void Engraving_ToolsTests::changeEnharmonic(bool both)
         EditEnharmonicSpelling::changeEnharmonicSpelling(score, both);
         score->endCmd();
         String prefix = u"change-enharmonic-" + mode + u"-0" + (u'0' + i);
-        EXPECT_TRUE(ScoreComp::saveCompareScore(score, prefix + u"-test.mscx", TOOLS_DATA_DIR + prefix + u"-ref.mscx"));
+        EXPECT_TRUE(ScoreComp::saveCompareScore(score, prefix + "-test.mscx", TOOLS_DATA_DIR + prefix + "-ref.mscx"));
     }
 }
 
