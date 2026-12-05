@@ -52,6 +52,12 @@ public:
                                            TupletBracketType bracketType, bool autoBaseLen,
                                            TupletSelectedDuration selectedDurationAs = TupletSelectedDuration::TUPLET_LENGTH);
 
+    // Adds a tuplet at the input position, like addTuplets() does for the selection (in Insert input, inserting its time
+    // first: NoteInput::insertTuplet()), and selects where input continues in it. Fails the transaction if it can't
+    static Tuplet* addTupletAtInputPosition(Transaction& tx, Score* score, const Fraction& ratio, TupletNumberType numberType,
+                                            TupletBracketType bracketType, bool autoBaseLen,
+                                            TupletSelectedDuration selectedDurationAs = TupletSelectedDuration::TUPLET_LENGTH);
+
     // Creates a tuplet of ratio.denominator() * baseLen, starting at destinationChordRest and replacing everything in that
     // time in its track. The tuplet can be longer or shorter than destinationChordRest, but must not cross a barline or
     // the end of a parent tuplet
@@ -68,9 +74,6 @@ public:
     static bool canAddTuplet(const Segment* segment, track_idx_t track, const Fraction& ratio, const TDuration& baseLen);
     // Where a tuplet of ratio.denominator() * baseLen that starts at chordRest ends
     static Fraction tupletEndTick(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen);
-
-    // Selects where input continues in a new tuplet, and uses its base length as the input duration
-    static void selectNewTuplet(Score* score, Tuplet* tuplet);
 
     // Replaces chordRest with tuplet, which must be set up already, filling it with a copy of chordRest and rests
     static void createTuplet(Transaction& tx, Score* score, ChordRest* chordRest, Tuplet* tuplet);

@@ -233,9 +233,9 @@ static PendingTuplet tupletCommand(const Fraction& ratio, bool autoBaseLen, bool
 muse::Ret Engraving_TupletTests::insertTuplet(Score* score, const Fraction& ratio, bool autoBaseLen, bool durationAsSubdivision)
 {
     return score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
-        if (Tuplet* inserted = NoteInput::insertTuplet(tx, score, tupletCommand(ratio, autoBaseLen, durationAsSubdivision))) {
-            EditTuplet::selectNewTuplet(score, inserted);
-        }
+        EditTuplet::addTupletAtInputPosition(tx, score, ratio, TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET, autoBaseLen,
+                                             durationAsSubdivision ? TupletSelectedDuration::SUBDIVISION
+                                             : TupletSelectedDuration::TUPLET_LENGTH);
     });
 }
 
@@ -1248,7 +1248,7 @@ TEST_F(Engraving_TupletTests, addTupletKeepsSelection)
     score->select(note);
     score->inputState().setDuration(DurationType::V_QUARTER);
 
-    // the caller decides what to select, e.g. note input calls selectNewTuplet()
+    // the caller decides what to select, e.g. addTupletAtInputPosition() selects where input continues
     Tuplet* tuplet = nullptr;
     score->transactionManager()->transaction(TranslatableString::untranslatable("Add tuplet"), [&](Transaction& tx) {
         tuplet = EditTuplet::addTuplet(tx, score, chordRestAt(m1, 0), Fraction(3, 2),
@@ -2370,6 +2370,74 @@ TEST_F(Engraving_TupletTests, addTuplet_RatioNotPossible_ReportsTheError)
     EXPECT_FALSE(tuplet);
     EXPECT_EQ(editErrorFromRet(ret), EditError::TUPLET_RATIO_NOT_POSSIBLE);
     EXPECT_EQ(rhythm(m1), "4 4 4 4");
+
+    delete score;
+}
+
+// Halves cr and the rests this leaves, up to a 1024th that ends where cr ended
+static ChordRest* shortenToLast1024th(ChordRest* cr)
+{
+    Score* score = cr->score();
+    const Fraction endTick = cr->endTick();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
+        while (cr->durationType() != TDuration(DurationType::V_1024TH)) {
+            score->changeCRlen(cr, cr->ticks() / 2);
+            cr = score->tick2segment(cr->endTick(), false, SegmentType::ChordRest)->cr(cr->track());
+        }
+    });
+    EXPECT_EQ(cr->endTick(), endTick);
+    return cr;
+}
+
+// Re-pitch input at cr, with a quarter chosen: adding a triplet fails and changes nothing
+static void checkInputTupletTooShort(MasterScore* score, ChordRest* cr)
+{
+    score->select(cr);
+    InputState& is = score->inputState();
+    is.setNoteEntryMode(true);
+    is.setNoteEntryMethod(NoteEntryMethod::REPITCH);
+    is.setTrack(cr->track());
+    is.setSegment(cr->segment());
+    is.setDuration(DurationType::V_QUARTER);
+
+    Measure* measure = cr->measure();
+    const std::string rhythmBefore = rhythm(measure);
+    const std::string nextRhythmBefore = rhythm(measure->nextMeasure());
+
+    Tuplet* tuplet = nullptr;
+    const muse::Ret ret = score->transactionManager()->transaction(
+        TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        tuplet = EditTuplet::addTupletAtInputPosition(tx, score, Fraction(3, 2), TupletNumberType::SHOW_NUMBER,
+                                                      TupletBracketType::AUTO_BRACKET, /*autoBaseLen*/ true);
+    });
+
+    EXPECT_FALSE(tuplet);
+    EXPECT_EQ(editErrorFromRet(ret), EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
+    EXPECT_EQ(rhythm(measure), rhythmBefore);
+    EXPECT_EQ(rhythm(measure->nextMeasure()), nextRhythmBefore);
+    EXPECT_TRUE(score->sanityCheck());
+}
+
+TEST_F(Engraving_TupletTests, addTupletAtInputPosition_TooShortAtBarline_ReportsTheError)
+{
+    //! [GIVEN] A 1024th right before a barline: a quarter there continues in the next measure
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
+    ASSERT_TRUE(score);
+    Measure* m1 = score->firstMeasure();
+
+    checkInputTupletTooShort(score, shortenToLast1024th(chordRestAt(m1, 7)));
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, addTupletAtInputPosition_TooShortInTuplet_ReportsTheError)
+{
+    //! [GIVEN] A 1024th at the end of a tuplet: a quarter doesn't fit there
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
+    ASSERT_TRUE(score);
+    Measure* m3 = score->firstMeasure()->nextMeasure()->nextMeasure();
+
+    checkInputTupletTooShort(score, shortenToLast1024th(chordRestAt(m3, 8)));
 
     delete score;
 }

@@ -42,19 +42,27 @@
 #include "../dom/utils.h"
 
 #include "editerror.h"
+#include "noteinput.h"
 #include "transaction/transaction.h"
 
 #include "log.h"
 
 using namespace mu::engraving;
 
-static Fraction dividingRatio(const ChordRest* chordRest, const Fraction& ratio, bool autoBaseLen)
+// The ratio of a tuplet that divides a duration of `ticks`
+static Fraction dividingRatio(const Fraction& ratio, const Fraction& ticks, bool autoBaseLen)
 {
     Fraction result = ratio;
     if (autoBaseLen) {
-        result.setDenominator(Tuplet::computeTupletDenominator(ratio.numerator(), chordRest->ticks()));
+        result.setDenominator(Tuplet::computeTupletDenominator(ratio.numerator(), ticks));
     }
     return result;
+}
+
+// Too short to divide into a tuplet, since the tuplet's notes would be shorter than any note value
+static bool isTooShortToDivide(const TDuration& duration)
+{
+    return duration < TDuration(DurationType::V_512TH) && !duration.isMeasure();
 }
 
 static bool isValidTuplet(const Fraction& ratio, const TDuration& baseLen)
@@ -144,6 +152,26 @@ static void selectTupletStart(Score* score, const Tuplet* tuplet)
     }
 }
 
+// Selects where input continues in a new tuplet, and uses its base length as the input duration
+static void selectNewTuplet(Score* score, Tuplet* tuplet)
+{
+    const std::vector<DurationElement*>& elements = tuplet->elements();
+    DurationElement* elementForSelect = nullptr;
+    if (!elements.empty()) {
+        DurationElement* firstElement = elements.front();
+        if (firstElement->isRest()) {
+            elementForSelect = firstElement;
+        } else if (elements.size() > 1) {
+            elementForSelect = elements[1];
+        }
+    }
+
+    if (elementForSelect) {
+        score->select(elementForSelect, SelectType::SINGLE, 0);
+        score->inputState().setDuration(tuplet->baseLen());
+    }
+}
+
 muse::Ret EditTuplet::checkAddTupletsWithSelectedDurations(const Score* score, const Fraction& ratio)
 {
     if (!selectedTupletChordRests(score).empty() && tupletStarts(score, ratio).empty()) {
@@ -188,7 +216,7 @@ std::vector<Tuplet*> EditTuplet::addTuplets(Transaction& tx, Score* score, const
                 rangeEndTick = std::max(rangeEndTick, tuplet->endTick());
             }
         } else {
-            tuplet = addTuplet(tx, score, chordRest, dividingRatio(chordRest, ratio, autoBaseLen), numberType, bracketType);
+            tuplet = addTuplet(tx, score, chordRest, dividingRatio(ratio, chordRest->ticks(), autoBaseLen), numberType, bracketType);
         }
         if (tuplet) {
             tuplets.push_back(tuplet);
@@ -209,11 +237,61 @@ std::vector<Tuplet*> EditTuplet::addTuplets(Transaction& tx, Score* score, const
     return tuplets;
 }
 
+Tuplet* EditTuplet::addTupletAtInputPosition(Transaction& tx, Score* score, const Fraction& ratio, TupletNumberType numberType,
+                                             TupletBracketType bracketType, bool autoBaseLen, TupletSelectedDuration selectedDurationAs)
+{
+    const InputState& is = score->inputState();
+    const bool asSubdivision = selectedDurationAs == TupletSelectedDuration::SUBDIVISION;
+
+    // Insert input inserts the tuplet's time, so it needn't fit where the input position is
+    if (is.usingNoteEntryMethod(NoteEntryMethod::TIMEWISE)) {
+        PendingTuplet pending;
+        pending.ratio = ratio;
+        pending.numberType = numberType;
+        pending.bracketType = bracketType;
+        pending.autoBaseLen = autoBaseLen;
+        pending.durationAsSubdivision = asSubdivision;
+        Tuplet* tuplet = NoteInput::insertTuplet(tx, score, pending);
+        if (tuplet) {
+            selectNewTuplet(score, tuplet);
+        }
+        return tuplet;
+    }
+
+    if (asSubdivision && !canAddTuplet(is.segment(), is.track(), ratio, is.duration())) {
+        tx.fail(EditError::NO_SPACE_FOR_TUPLET);
+        return nullptr;
+    }
+    if (!asSubdivision && isTooShortToDivide(is.duration())) {
+        tx.fail(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
+        return nullptr;
+    }
+
+    score->expandVoice();
+    ChordRest* chordRest = is.cr();
+    if (!chordRest) {
+        return nullptr;
+    }
+
+    Tuplet* tuplet = nullptr;
+    if (asSubdivision) {
+        tuplet = addTuplet(tx, score, chordRest, ratio, is.duration(), numberType, bracketType);
+    } else {
+        score->changeCRlen(chordRest, is.duration());
+        tuplet = addTuplet(tx, score, chordRest, dividingRatio(ratio, is.ticks(), autoBaseLen), numberType, bracketType);
+    }
+    if (tuplet) {
+        selectNewTuplet(score, tuplet);
+    }
+
+    return tuplet;
+}
+
 Tuplet* EditTuplet::addTuplet(Transaction& tx, Score* score, ChordRest* destinationChordRest, Fraction ratio,
                               TupletNumberType numberType, TupletBracketType bracketType)
 {
-    if (destinationChordRest->durationType() < TDuration(DurationType::V_512TH)
-        && destinationChordRest->durationType() != TDuration(DurationType::V_MEASURE)) {
+    if (isTooShortToDivide(destinationChordRest->durationType())) {
+        tx.fail(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
         return nullptr;
     }
 
@@ -342,25 +420,6 @@ Tuplet* EditTuplet::addTuplet(Transaction& tx, Score* score, ChordRest* destinat
     createTuplet(tx, score, destinationChordRest, tuplet);
 
     return tuplet;
-}
-
-void EditTuplet::selectNewTuplet(Score* score, Tuplet* tuplet)
-{
-    const std::vector<DurationElement*>& elements = tuplet->elements();
-    DurationElement* elementForSelect = nullptr;
-    if (!elements.empty()) {
-        DurationElement* firstElement = elements.front();
-        if (firstElement->isRest()) {
-            elementForSelect = firstElement;
-        } else if (elements.size() > 1) {
-            elementForSelect = elements[1];
-        }
-    }
-
-    if (elementForSelect) {
-        score->select(elementForSelect, SelectType::SINGLE, 0);
-        score->inputState().setDuration(tuplet->baseLen());
-    }
 }
 
 void EditTuplet::createTuplet(Transaction&, Score* score, ChordRest* ocr, Tuplet* tuplet)

@@ -39,7 +39,6 @@
 #include "engraving/dom/tuplet.h"
 #include "engraving/dom/utils.h"
 
-#include "engraving/editing/editerror.h"
 #include "engraving/editing/editnote.h"
 #include "engraving/editing/editstavesharing.h"
 #include "engraving/editing/edittie.h"
@@ -851,56 +850,13 @@ void NotationNoteInput::addTuplet(const TupletOptions& options)
 {
     TRACEFUNC;
 
-    const InputState& inputState = score()->inputState();
-
-    // Insert input inserts the tuplet's time, so it needn't fit where the input position is
-    if (inputState.usingNoteEntryMethod(NoteEntryMethod::TIMEWISE)) {
+    if (score()->inputState().usingNoteEntryMethod(NoteEntryMethod::TIMEWISE)) {
         m_interaction->hideShadowNote();
-        transaction(TranslatableString("undoableAction", "Add tuplet"), [&](Transaction& tx) {
-            if (Tuplet* inserted = NoteInput::insertTuplet(tx, score(), tupletFromOptions(options))) {
-                EditTuplet::selectNewTuplet(score(), inserted);
-            }
-        });
-
-        notifyAboutStateChanged();
-        return;
-    }
-
-    const bool durationAsSubdivision = options.selectedDurationAs == TupletSelectedDuration::SUBDIVISION;
-    if (durationAsSubdivision
-        && !EditTuplet::canAddTuplet(inputState.segment(), inputState.track(), options.ratio, inputState.duration())) {
-        m_interaction->showError(EditError::NO_SPACE_FOR_TUPLET);
-        return;
-    }
-
-    if (!durationAsSubdivision && !m_interaction->canAddTupletToSelectedChordRests()) {
-        m_interaction->showError(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
-        return;
     }
 
     transaction(TranslatableString("undoableAction", "Add tuplet"), [&](Transaction& tx) {
-        score()->expandVoice();
-        ChordRest* chordRest = inputState.cr();
-        if (!chordRest) {
-            return;
-        }
-
-        Tuplet* tuplet = nullptr;
-        if (durationAsSubdivision) {
-            tuplet
-                = EditTuplet::addTuplet(tx, score(), chordRest, options.ratio, inputState.duration(), options.numberType,
-                                        options.bracketType);
-        } else {
-            Fraction ratio = options.ratio;
-            if (options.autoBaseLen) {
-                ratio.setDenominator(Tuplet::computeTupletDenominator(ratio.numerator(), inputState.ticks()));
-            }
-            score()->changeCRlen(chordRest, inputState.duration());
-            tuplet = EditTuplet::addTuplet(tx, score(), chordRest, ratio, options.numberType, options.bracketType);
-        }
-        if (tuplet) {
-            EditTuplet::selectNewTuplet(score(), tuplet);
-        }
+        EditTuplet::addTupletAtInputPosition(tx, score(), options.ratio, options.numberType, options.bracketType, options.autoBaseLen,
+                                             options.selectedDurationAs);
     });
 
     notifyAboutStateChanged();
