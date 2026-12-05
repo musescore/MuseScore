@@ -2372,7 +2372,7 @@ std::vector<ChordRest*> Score::deleteRange(Segment* s1, Segment* s2, track_idx_t
 //   cmdDeleteSelection
 //---------------------------------------------------------
 
-void Score::cmdDeleteSelection()
+void Score::cmdDeleteSelection(Transaction& tx)
 {
     std::vector<ChordRest*> crsSelectedAfterDeletion;              // select something after deleting notes
     EngravingItem* elSelectedAfterDeletion = nullptr;
@@ -2455,7 +2455,7 @@ void Score::cmdDeleteSelection()
             // The correct action is for the user to set an atonal/custom keySig as needed.
             if (e->isKeySig()) {
                 if (e->tick() == Fraction(0, 1) || toKeySig(e)->forInstrumentChange()) {
-                    MScore::setError(EditError::CANNOT_REMOVE_KEY_SIG);
+                    tx.fail(EditError::CANNOT_REMOVE_KEY_SIG);
                     selectCRAtTickAndTrack(tick, track);
                     continue;
                 }

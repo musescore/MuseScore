@@ -96,7 +96,7 @@ TEST_F(Engraving_LinksTests, test3LinkedSameScore_99796)
     EXPECT_TRUE(e->isChord());
 
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);
@@ -200,7 +200,7 @@ TEST_F(Engraving_LinksTests, test3LinkedParts_99796)
     EngravingItem* e = s->element(0);
     EXPECT_TRUE(e->isChord());
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);
@@ -281,7 +281,7 @@ TEST_F(Engraving_LinksTests, DISABLED_test4LinkedParts_94911)
     EngravingItem* e = s->element(0);
     EXPECT_TRUE(e->isChord());
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);
@@ -404,7 +404,7 @@ TEST_F(Engraving_LinksTests, test5LinkedParts_94911)
     EngravingItem* e = s->element(0);
     EXPECT_TRUE(e->isChord());
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);

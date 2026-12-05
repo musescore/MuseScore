@@ -1379,9 +1379,9 @@ TEST_F(Engraving_TupletTests, deleteTupletSelection)
     Fraction tupletTick = tuplet->tick();
 
     score->select(tuplet);
-    score->startCmd(TranslatableString::untranslatable("Engraving tuplet tests"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving tuplet tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     ChordRest* selected = score->selection().firstChordRest();
     ASSERT_TRUE(selected);
@@ -1415,9 +1415,9 @@ TEST_F(Engraving_TupletTests, deleteNestedTupletSelection)
     Fraction nestedTick = nested->tick();
 
     score->select(nested);
-    score->startCmd(TranslatableString::untranslatable("Engraving tuplet tests"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving tuplet tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     EXPECT_EQ(rhythm(m1), "9:8[8 8 8 r4 8 8 8 8]");
     ChordRest* selected = score->selection().firstChordRest();

@@ -421,10 +421,10 @@ TEST_F(Engraving_BarlineTests, deleteSkipBarlines)
     Measure* m1 = score->firstMeasure();
     ASSERT_TRUE(m1);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving barline tests"));
-    score->cmdSelectAll();
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving barline tests"), [&](Transaction& tx) {
+        score->cmdSelectAll();
+        score->cmdDeleteSelection(tx);
+    });
 
     score->doLayout();
 
