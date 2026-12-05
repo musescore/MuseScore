@@ -35,6 +35,7 @@
 #include "engraving/dom/tempotext.h"
 #include "engraving/dom/text.h"
 #include "engraving/editing/editexcerpt.h"
+#include "engraving/editing/transaction/transaction.h"
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
@@ -59,7 +60,7 @@ static void addTitleText(Score* score, const String& title)
 {
     MeasureBase* measure = score->first();
     if (!measure->isVBox()) {
-        score->insertBox(ElementType::VBOX, measure);
+        score->insertBox(score->transactionManager()->currentOrDummyTransaction(), ElementType::VBOX, measure);
         measure = score->first();
     }
 

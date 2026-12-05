@@ -59,10 +59,10 @@ TEST_F(Engraving_MeasureTests, insertMeasureMiddle)
     MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-1.mscx");
     ASSERT_TRUE(score);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
     Measure* m = score->firstMeasure()->nextMeasure();
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-1.mscx", MEASURE_DATA_DIR + "measure-1-ref.mscx"));
     delete score;
@@ -73,10 +73,10 @@ TEST_F(Engraving_MeasureTests, insertMeasureBegin)
     MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-1.mscx");
     ASSERT_TRUE(score);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
     Measure* m = score->firstMeasure();
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-2.mscx", MEASURE_DATA_DIR + "measure-2-ref.mscx"));
     delete score;
@@ -87,9 +87,9 @@ TEST_F(Engraving_MeasureTests, insertMeasureEnd)
     MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-1.mscx");
     ASSERT_TRUE(score);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(0);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, 0);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-3.mscx", MEASURE_DATA_DIR + "measure-3-ref.mscx"));
     delete score;
@@ -100,9 +100,9 @@ TEST_F(Engraving_MeasureTests, insertAtBeginning)
     MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-insert_beginning.mscx");
     ASSERT_TRUE(score);
     Measure* m = score->firstMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_beginning.mscx",
                                             MEASURE_DATA_DIR + "measure-insert_beginning-ref.mscx"));
     delete score;
@@ -117,9 +117,9 @@ TEST_F(Engraving_MeasureTests, insertBfClefChange)
     // 4th measure
     Measure* m = score->firstMeasure()->nextMeasure();
     m = m->nextMeasure()->nextMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_clef.mscx", MEASURE_DATA_DIR + "measure-insert_bf_clef-ref.mscx"));
 
@@ -129,9 +129,9 @@ TEST_F(Engraving_MeasureTests, insertBfClefChange)
                                             /*compareWithSavedFile*/ true));
 
     m = score->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_clef-2.mscx",
                                             MEASURE_DATA_DIR + "measure-insert_bf_clef-2-ref.mscx"));
@@ -152,9 +152,9 @@ TEST_F(Engraving_MeasureTests, insertBfKeyChange)
     // 4th measure
     Measure* m = score->firstMeasure()->nextMeasure();
     m = m->nextMeasure()->nextMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
     EXPECT_TRUE(score->checkKeys());
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_key.mscx", MEASURE_DATA_DIR + "measure-insert_bf_key-ref.mscx"));
@@ -166,9 +166,9 @@ TEST_F(Engraving_MeasureTests, insertBfKeyChange)
                                             /*compareWithSavedFile*/ true));
 
     m = score->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
     EXPECT_TRUE(score->checkKeys());
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_key-2.mscx",
                                             MEASURE_DATA_DIR + "measure-insert_bf_key-2-ref.mscx"));
@@ -195,9 +195,9 @@ TEST_F(Engraving_MeasureTests, spanner_a)
     ASSERT_TRUE(score);
 
     Measure* m = score->firstMeasure()->nextMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-4.mscx", MEASURE_DATA_DIR + "measure-4-ref.mscx"));
     delete score;
@@ -217,9 +217,9 @@ TEST_F(Engraving_MeasureTests, spanner_b)
     ASSERT_TRUE(score);
 
     Measure* m = score->firstMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-5.mscx", MEASURE_DATA_DIR + "measure-5-ref.mscx"));
     delete score;

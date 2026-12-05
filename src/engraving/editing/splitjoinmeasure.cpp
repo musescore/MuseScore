@@ -101,9 +101,9 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
     options.moveStaffTypeChanges = false;
     options.ignoreBarLines = true;
 
-    masterScore->insertMeasure(nm, options);
+    masterScore->insertMeasure(tx, nm, options);
     Measure* m2 = toMeasure(nm ? nm->prev() : masterScore->lastMeasure());
-    masterScore->insertMeasure(m2, options);
+    masterScore->insertMeasure(tx, m2, options);
     Measure* m1 = toMeasure(m2->prev());
 
     for (Score* s : masterScore->scoreList()) {
@@ -256,7 +256,7 @@ void SplitJoinMeasure::joinMeasures(Transaction& tx, MasterScore* masterScore, c
     options.moveSignaturesClef = false;
     options.moveStaffTypeChanges = false;
     options.ignoreBarLines = true;
-    Measure* joinedMeasure = toMeasure(masterScore->insertMeasure(next, options));
+    Measure* joinedMeasure = toMeasure(masterScore->insertMeasure(tx, next, options));
 
     for (auto spannerToFixup : spannersEndingInRange) {
         Spanner* sp = spannerToFixup.first;

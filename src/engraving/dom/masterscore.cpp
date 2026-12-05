@@ -538,7 +538,7 @@ void MasterScore::rebuildAndUpdateExpressive(Synthesizer* synth)
 //    If measure is zero, append new MeasureBase.
 //---------------------------------------------------------
 
-MeasureBase* MasterScore::insertMeasure(MeasureBase* beforeMeasure, const InsertMeasureOptions& options)
+MeasureBase* MasterScore::insertMeasure(Transaction& tx, MeasureBase* beforeMeasure, const InsertMeasureOptions& options)
 {
     Fraction tick;
     if (beforeMeasure) {
@@ -550,7 +550,7 @@ MeasureBase* MasterScore::insertMeasure(MeasureBase* beforeMeasure, const Insert
             }
             for (size_t staffIdx = 0; staffIdx < nstaves(); ++staffIdx) {
                 if (toMeasure(beforeMeasure)->isMeasureRepeatGroupWithPrevM(staffIdx)) {
-                    MScore::setError(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                     return nullptr;
                 }
             }

@@ -872,9 +872,9 @@ TEST_F(Engraving_StaveSharingTests, testStaveSharingChangeMovesWithMeasure)
     ASSERT_EQ(userModifiedStaveSharingTicks(score, sharedPart), originalTicks);
 
     // [WHEN] A measure is inserted before measure 2
-    score->startCmd(muse::TranslatableString::untranslatable("Insert measure"));
-    score->insertMeasure(score->crMeasure(1));
-    score->endCmd();
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Insert measure"), [&](Transaction& tx) {
+        score->insertMeasure(tx, score->crMeasure(1));
+    });
 
     // [THEN] The changes should move with their measures
     EXPECT_EQ(m3->tick(), Fraction(3, 1));
@@ -887,9 +887,9 @@ TEST_F(Engraving_StaveSharingTests, testStaveSharingChangeMovesWithMeasure)
     EXPECT_EQ(userModifiedStaveSharingTicks(score, sharedPart), originalTicks);
 
     // [WHEN] A measure is inserted after measure 4
-    score->startCmd(muse::TranslatableString::untranslatable("Insert measure"));
-    score->insertMeasure(score->crMeasure(4));
-    score->endCmd();
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Insert measure"), [&](Transaction& tx) {
+        score->insertMeasure(tx, score->crMeasure(4));
+    });
 
     // [THEN] The changes should not move
     EXPECT_EQ(userModifiedStaveSharingTicks(score, sharedPart), originalTicks);

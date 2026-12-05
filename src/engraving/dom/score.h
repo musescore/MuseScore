@@ -776,11 +776,11 @@ public:
         bool ignoreBarLines = false;
     };
 
-    MeasureBase* insertMeasure(ElementType type, MeasureBase* beforeMeasure = nullptr,
+    MeasureBase* insertMeasure(Transaction& tx, ElementType type, MeasureBase* beforeMeasure = nullptr,
                                const InsertMeasureOptions& options = InsertMeasureOptions());
-    MeasureBase* insertBox(ElementType type, MeasureBase* beforeMeasure = nullptr,
+    MeasureBase* insertBox(Transaction& tx, ElementType type, MeasureBase* beforeMeasure = nullptr,
                            const InsertMeasureOptions& options = InsertMeasureOptions());
-    MeasureBase* insertBox(MeasureBase* box, MeasureBase* beforeMeasure = nullptr,
+    MeasureBase* insertBox(Transaction& tx, MeasureBase* box, MeasureBase* beforeMeasure = nullptr,
                            const InsertMeasureOptions& options = InsertMeasureOptions());
 
     std::vector<Score*> scoreList();

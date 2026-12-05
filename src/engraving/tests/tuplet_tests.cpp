@@ -741,9 +741,9 @@ TEST_F(Engraving_TupletTests, insertMeasureMovesOuterTuplets)
     }
 
     // a measure inserted before moves the outer triplet along with the inner ones
-    score->startCmd(TranslatableString::untranslatable("Tuplet tests"));
-    score->insertMeasure(score->firstMeasure());
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, score->firstMeasure());
+    });
     EXPECT_EQ(outer->tick(), Fraction(1, 1));
 
     // deleting the outer triplet leaves a half rest in its place

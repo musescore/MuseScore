@@ -223,7 +223,7 @@ static void createMeasures(MasterScore* masterScore, const ScoreCreateOptions& s
 
     const int totalMeasures = scoreOptions.withPickupMeasure ? scoreOptions.totalMeasures + 1 : scoreOptions.totalMeasures;
     for (int i = 0; i < totalMeasures; ++i) {
-        MeasureBase* measureBase = masterScore->insertMeasure();
+        MeasureBase* measureBase = masterScore->insertMeasure(masterScore->transactionManager()->currentOrDummyTransaction());
         Measure* measure = measureBase && measureBase->isMeasure() ? toMeasure(measureBase) : nullptr;
         IF_ASSERT_FAILED(measure) {
             break;

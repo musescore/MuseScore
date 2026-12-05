@@ -205,9 +205,9 @@ TEST_F(Engraving_PartsTests, appendMeasure)
     TestUtils::createParts(score, 2);
     EXPECT_TRUE(ScoreRW::saveScore(score, "part-all-appendmeasures-before.mscx"));
 
-    score->startCmd(TranslatableString::untranslatable("Engraving parts tests"));
-    score->insertMeasure(0);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parts tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, 0);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "part-all-appendmeasures.mscx", PARTS_DATA_DIR + "part-all-appendmeasures.mscx"));
 
@@ -230,10 +230,10 @@ TEST_F(Engraving_PartsTests, insertMeasure)
     TestUtils::createParts(score, 2);
     EXPECT_TRUE(ScoreRW::saveScore(score, "part-all-insertmeasures-before.mscx"));
 
-    score->startCmd(TranslatableString::untranslatable("Engraving parts tests"));
     Measure* m = score->firstMeasure();
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parts tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "part-all-insertmeasures.mscx", PARTS_DATA_DIR + "part-all-insertmeasures.mscx"));
 
