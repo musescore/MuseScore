@@ -377,8 +377,8 @@ TEST_F(Engraving_SlurTests, addOutgoingSlurToEndRepeat)
     MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving slur tests"), [&](Transaction&) {
-        score->undoChangeBarLineType(endBarLine(m1), BarLineType::END_REPEAT, true);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving slur tests"), [&](Transaction& tx) {
+        score->undoChangeBarLineType(tx, endBarLine(m1), BarLineType::END_REPEAT, true);
     });
     ASSERT_EQ(endBarLine(m1)->barLineType(), BarLineType::END_REPEAT);
 
