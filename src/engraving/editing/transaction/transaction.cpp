@@ -169,7 +169,7 @@ void TransactionManager::beginTransaction(const muse::TranslatableString& descri
         return;
     }
 
-    MScore::setError(MsError::MS_NO_ERROR);
+    MScore::setError(EditError::MS_NO_ERROR);
 
     m_masterScore->cmdState().reset();
     stack->beginTransaction(m_masterScore, description);
@@ -190,7 +190,7 @@ muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts,
         return muse::make_ok();
     }
 
-    if (m_masterScore->readOnly() || (MScore::_error != MsError::MS_NO_ERROR && !MScore::_errorIsWarning)) {
+    if (m_masterScore->readOnly() || (MScore::_error != EditError::MS_NO_ERROR && !MScore::_errorIsWarning)) {
         rollback = true;
     }
 

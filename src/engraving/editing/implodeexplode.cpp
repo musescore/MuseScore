@@ -102,7 +102,7 @@ bool ImplodeExplode::explode(Score* score)
                 if (!timeStretch.isValid()) {
                     timeStretch = mTimeStretch;
                 } else if (timeStretch != mTimeStretch) {
-                    MScore::setError(MsError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
+                    MScore::setError(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
                     return false;
                 }
             }
@@ -216,7 +216,7 @@ bool ImplodeExplode::explode(Score* score)
                 if (!timeStretch.isValid()) {
                     timeStretch = mTimeStretch;
                 } else if (timeStretch != mTimeStretch) {
-                    MScore::setError(MsError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
+                    MScore::setError(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
                     return false;
                 }
             }
@@ -263,7 +263,7 @@ bool ImplodeExplode::implode(Score* score)
             if (!timeStretch.isValid()) {
                 timeStretch = mTimeStretch;
             } else if (timeStretch != mTimeStretch) {
-                MScore::setError(MsError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
+                MScore::setError(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
                 return false;
             }
         }

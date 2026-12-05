@@ -49,11 +49,11 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
     Segment* segment = masterScore->tick2segment(tick, false, SegmentType::ChordRest);
 
     if (segment->rtick().isZero()) {
-        MScore::setError(MsError::CANNOT_SPLIT_MEASURE_FIRST_BEAT);
+        MScore::setError(EditError::CANNOT_SPLIT_MEASURE_FIRST_BEAT);
         return;
     }
     if (segment->splitsTuplet()) {
-        MScore::setError(MsError::CANNOT_SPLIT_MEASURE_TUPLET);
+        MScore::setError(EditError::CANNOT_SPLIT_MEASURE_TUPLET);
         return;
     }
 
@@ -61,7 +61,7 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
 
     for (size_t staffIdx = 0; staffIdx < masterScore->nstaves(); ++staffIdx) {
         if (measure->isMeasureRepeatGroup(static_cast<int>(staffIdx))) {
-            MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+            MScore::setError(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
             return;
         }
     }
@@ -141,7 +141,7 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
         }
     }
     if (ticks1.denominator() > 128 || ticks2.denominator() > 128) {
-        MScore::setError(MsError::CANNOT_SPLIT_MEASURE_TOO_SHORT);
+        MScore::setError(EditError::CANNOT_SPLIT_MEASURE_TOO_SHORT);
         return;
     }
 
@@ -198,11 +198,11 @@ void SplitJoinMeasure::joinMeasures(Transaction& tx, MasterScore* masterScore, c
     for (size_t staffIdx = 0; staffIdx < masterScore->nstaves(); ++staffIdx) {
         if (m1->isMeasureRepeatGroupWithPrevM(static_cast<int>(staffIdx))
             || m2->isMeasureRepeatGroupWithNextM(static_cast<int>(staffIdx))) {
-            MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+            MScore::setError(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
             return;
         }
         if (masterScore->staves().at(staffIdx)->staffTypeRange(tick2).first > tick1.ticks()) {
-            MScore::setError(MsError::CANNOT_JOIN_MEASURE_STAFFTYPE_CHANGE);
+            MScore::setError(EditError::CANNOT_JOIN_MEASURE_STAFFTYPE_CHANGE);
             return;
         }
     }

@@ -1240,7 +1240,7 @@ FiguredBass* Score::addFiguredBass()
 {
     EngravingItem* el = selection().element();
     if (!el || (!(el->isNote()) && !(el->isRest()) && !(el->isFiguredBass()))) {
-        MScore::setError(MsError::NO_NOTE_FIGUREDBASS_SELECTED);
+        MScore::setError(EditError::NO_NOTE_FIGUREDBASS_SELECTED);
         return 0;
     }
 

@@ -622,13 +622,13 @@ bool TrackList::write(Score* score, const Fraction& tick) const
         if (e->isDurationElement()) {
             Fraction duration = toDurationElement(e)->ticks();
             if (!checkRest(remains, m, duration)) {     // go to next measure, if necessary
-                MScore::setError(MsError::CORRUPTED_MEASURE);
+                MScore::setError(EditError::CORRUPTED_MEASURE);
                 return false;
             }
             if (duration > remains && e->isTuplet()) {
                 // experimental: allow tuplet split in the middle
                 if (duration != remains * 2) {
-                    MScore::setError(MsError::CANNOT_SPLIT_TUPLET);
+                    MScore::setError(EditError::CANNOT_SPLIT_TUPLET);
                     return false;
                 }
             }
@@ -657,7 +657,7 @@ bool TrackList::write(Score* score, const Fraction& tick) const
                     Fraction du               = std::min(remains, duration);
                     std::vector<TDuration> dl = toDurationList(du, e->isChord());
                     if (dl.empty()) {
-                        MScore::setError(MsError::CORRUPTED_MEASURE);
+                        MScore::setError(EditError::CORRUPTED_MEASURE);
                         return false;
                     }
                     for (const TDuration& k : dl) {
@@ -706,7 +706,7 @@ bool TrackList::write(Score* score, const Fraction& tick) const
                 firstpart = false;
                 if (duration > Fraction(0, 1)) {
                     if (!checkRest(remains, m, duration)) {     // go to next measure, if necessary
-                        MScore::setError(MsError::CORRUPTED_MEASURE);
+                        MScore::setError(EditError::CORRUPTED_MEASURE);
                         return false;
                     }
                 }

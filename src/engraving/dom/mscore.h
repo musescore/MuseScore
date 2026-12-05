@@ -24,6 +24,7 @@
 
 #include "global/containers.h"
 
+#include "engraving/editing/editerror.h"
 #include "engraving/types/constants.h"
 #include "engraving/types/types.h"
 
@@ -115,48 +116,6 @@ enum class OffsetType : unsigned char {
     SPATIUM      ///< offset in staff space units
 };
 
-enum class MsError : unsigned char {
-    MS_NO_ERROR,
-    NO_NOTE_SELECTED,
-    NO_CHORD_REST_SELECTED,
-    NO_LYRICS_SELECTED,
-    NO_NOTE_REST_SELECTED,
-    NO_FLIPPABLE_SELECTED,
-    NO_MEASURE_SELECTED,
-    NO_STAFF_SELECTED,
-    NO_NOTE_FIGUREDBASS_SELECTED,
-    NO_NOTE_REST_HARMONY_SELECTED,
-    CANNOT_INSERT_TUPLET,
-    CANNOT_SPLIT_TUPLET,
-    CANNOT_SPLIT_MEASURE_FIRST_BEAT,
-    CANNOT_SPLIT_MEASURE_TUPLET,
-    INSUFFICIENT_MEASURES,
-    CANNOT_SPLIT_MEASURE_REPEAT,
-    CANNOT_SPLIT_MEASURE_TOO_SHORT,
-    CANNOT_REMOVE_TIME_TUPLET,
-    CANNOT_REMOVE_TIME_MEASURE_REPEAT,
-    NO_DEST,
-    SOURCE_PARTIAL_TUPLET,
-    DEST_TUPLET,
-    TUPLET_CROSSES_BAR,
-    DEST_LOCAL_TIME_SIGNATURE,
-    SOURCE_PARTIAL_TREMOLO,
-    DEST_TREMOLO,
-    NO_MIME,
-    DEST_NO_CR,
-    CANNOT_CHANGE_LOCAL_TIMESIG_MEASURE_NOT_EMPTY,
-    CANNOT_CHANGE_LOCAL_TIMESIG_HAS_EXCERPTS,
-    CORRUPTED_MEASURE,
-    CANNOT_REMOVE_KEY_SIG,
-    CANNOT_JOIN_MEASURE_STAFFTYPE_CHANGE,
-    CANNOT_REPEAT_SELECTION,
-    TRANSPOSE_NO_FRET_DIAGRAM,
-    CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG,
-    NO_SPACE_FOR_TUPLET,
-    TUPLET_NOTE_VALUE_TOO_SHORT,
-    TUPLET_RATIO_NOT_POSSIBLE,
-};
-
 //---------------------------------------------------------
 //   MScore
 //    MuseScore application object
@@ -169,7 +128,7 @@ class MScore
 
 public:
 
-    static MsError _error;
+    static EditError _error;
     static bool _errorIsWarning;
 
     static void registerUiTypes();
@@ -212,8 +171,6 @@ public:
     static double horizontalPageGapEven;
     static double horizontalPageGapOdd;
 
-    static void setError(MsError e, bool warning = false) { _error = e; _errorIsWarning = warning; }
-
-    static std::string errorToString(MsError err);
+    static void setError(EditError e, bool warning = false) { _error = e; _errorIsWarning = warning; }
 };
 } // namespace mu::engraving
