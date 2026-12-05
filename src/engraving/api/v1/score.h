@@ -473,7 +473,7 @@ public:
     * @method
     * @param {Number} n number of measures
     */
-    Q_INVOKABLE void appendMeasures(int n) { score()->appendMeasures(n); }
+    Q_INVOKABLE void appendMeasures(int n);
     /** APIDOC
      * The measure at a given tick in the score.
      * @method

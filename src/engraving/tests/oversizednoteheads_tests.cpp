@@ -65,8 +65,8 @@ protected:
         Part* part = new Part(score.get());
         score->appendPart(part);
         score->appendStaff(Factory::createStaff(part));
-        score->transactionManager()->transaction(TranslatableString::untranslatable("Create score"), [&](Transaction&) {
-            score->appendMeasures(1);
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Create score"), [&](Transaction& tx) {
+            score->appendMeasures(tx, 1);
             score->undoChangeStyleVal(Sid::musicalSymbolFont, fontName);
             Segment* segment = score->firstMeasure()->first(SegmentType::ChordRest);
             score->setNoteRest(segment, 0, NoteVal(60), Fraction(1, 4));

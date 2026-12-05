@@ -3814,13 +3814,13 @@ void Score::appendPart(const InstrumentTemplate* t)
 //   appendMeasures
 //---------------------------------------------------------
 
-void Score::appendMeasures(int n)
+void Score::appendMeasures(Transaction& tx, int n)
 {
     InsertMeasureOptions options;
     options.createMeasureRests = false;
 
     for (int i = 0; i < n; ++i) {
-        insertMeasure(transactionManager()->currentOrDummyTransaction(), ElementType::MEASURE, nullptr, options);
+        insertMeasure(tx, ElementType::MEASURE, nullptr, options);
     }
 }
 

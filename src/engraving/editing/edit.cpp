@@ -2744,7 +2744,7 @@ void Score::enterRest(Transaction& tx, const TDuration& d, InputState* externalI
     }
 
     if (is.beyondScore()) {
-        appendMeasures(1);
+        appendMeasures(tx, 1);
         is.moveToNextInputPos();
     }
 
@@ -3190,7 +3190,7 @@ void Score::cmdTimeDelete(Transaction& tx)
         }
         if (!currentSegment) {
             // no cr found - append a new measure
-            appendMeasures(1);
+            appendMeasures(tx, 1);
             currentSegment = lastMeasureMM()->first(SegmentType::ChordRest);
         }
         m_is.setSegment(currentSegment);

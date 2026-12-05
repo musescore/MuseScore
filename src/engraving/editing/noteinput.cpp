@@ -440,7 +440,7 @@ Note* NoteInput::addPitch(Transaction& tx, Score* score, NoteVal& nval, bool add
     }
 
     if (is.beyondScore()) {
-        score->appendMeasures(1);
+        score->appendMeasures(tx, 1);
         is.moveToNextInputPos();
     }
 
@@ -1116,7 +1116,7 @@ static Tuplet* addTupletAtInput(Transaction& tx, Score* score, const PendingTupl
     }
 
     if (is.beyondScore()) {
-        score->appendMeasures(1);
+        score->appendMeasures(tx, 1);
         is.moveToNextInputPos();
     }
     // like addPitch: remove a measure repeat
@@ -1284,7 +1284,7 @@ Ret NoteInput::putNote(Transaction& tx, Score* score, const Position& p, bool re
     // a tuplet waiting here adds the measure itself, below
     const bool pendingTupletHere = is.pendingTupletHere() && p.beyondScore == is.beyondScore();
     if (p.beyondScore && !pendingTupletHere) {
-        score->appendMeasures(1);
+        score->appendMeasures(tx, 1);
         is.moveToNextInputPos();
     }
 
@@ -2063,7 +2063,7 @@ void NoteInput::setDuration(Transaction& tx, Score* score, DurationType duration
                 is.moveToNextInputPos();
             } else {
                 if (is.beyondScore()) {
-                    score->appendMeasures(1);
+                    score->appendMeasures(tx, 1);
                     is.moveToNextInputPos();
                 }
                 ChordRest* cr = is.cr();
@@ -2425,7 +2425,7 @@ void NoteInput::realtimeAdvance(Transaction& tx, Score* score, bool allowTranspo
 
     ChordRest* prevCR = toChordRest(is.cr());
     if (is.beyondScore()) {
-        score->appendMeasures(1);
+        score->appendMeasures(tx, 1);
     }
 
     is.moveToNextInputPos();

@@ -5193,7 +5193,7 @@ void NotationInteraction::repeatSelection()
     const muse::Ret ret = transaction(TranslatableString("undoableAction", "Repeat selection"), [&](engraving::Transaction& tx) {
         if (endSegment && endSegment->segmentType() != SegmentType::ChordRest) {
             if (!endSegment->next1(SegmentType::ChordRest)) {
-                score()->appendMeasures(1);
+                score()->appendMeasures(tx, 1);
             }
             endSegment = endSegment->next1(SegmentType::ChordRest);
         }

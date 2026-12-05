@@ -75,8 +75,8 @@ protected:
             m_score->appendPart(part);
             m_score->appendStaff(Factory::createStaff(part));
         }
-        ASSERT_TRUE(edit([&](Transaction&) {
-            m_score->appendMeasures(NUM_MEASURES);
+        ASSERT_TRUE(edit([&](Transaction& tx) {
+            m_score->appendMeasures(tx, NUM_MEASURES);
             setPageWidth(m_score.get());
         }));
         ASSERT_EQ(system(1), system(4));

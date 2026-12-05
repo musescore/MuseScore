@@ -68,7 +68,7 @@ public:
             score->appendPart(part);
             score->appendStaff(Factory::createStaff(part));
         }
-        score->appendMeasures(NUM_MEASURES);
+        score->appendMeasures(score->transactionManager()->currentOrDummyTransaction(), NUM_MEASURES);
 
         score->startCmd(TranslatableString::untranslatable("Save hidden parts tests"));
         auto addNote = [score](int measureNumber, staff_idx_t staffIdx) {

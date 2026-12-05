@@ -64,7 +64,9 @@ protected:
             }
         });
 
-        score->appendMeasures(measureCount);
+        edit(score, [score, measureCount](Transaction& tx) {
+            score->appendMeasures(tx, measureCount);
+        });
 
         // ASSERT_* needs a void function, the tests assert the part count themselves
         const std::vector<Part*>& parts = score->parts();

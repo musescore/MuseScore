@@ -785,7 +785,7 @@ public:
 
     std::vector<Score*> scoreList();
 
-    void appendMeasures(int numMeasures);
+    void appendMeasures(Transaction& tx, int numMeasures);
 
     const std::multimap<int, Spanner*>& spanner() const { return m_spanner.map(); }
     SpannerMap& spannerMap() { return m_spanner; }

@@ -29,6 +29,7 @@
 #include "engraving/dom/factory.h"
 #include "engraving/dom/interval.h"
 #include "engraving/dom/masterscore.h"
+#include "engraving/editing/transaction/transaction.h"
 #include "engraving/types/types.h"
 
 #include "notation/inotation.h"
@@ -408,7 +409,7 @@ apiv1::Score* PluginAPI::newScore(const QString& /*name*/, const QString& part, 
     NOT_IMPLEMENTED << "setting path/filename";
 
     score->appendPart(Score::instrTemplateFromName(part));
-    score->appendMeasures(measures);
+    score->appendMeasures(score->transactionManager()->currentOrDummyTransaction(), measures);
     score->doLayout();
 
     // TODO: Open score

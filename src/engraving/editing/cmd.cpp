@@ -1015,7 +1015,7 @@ Segment* Score::setNoteRest(Segment* segment, track_idx_t track, NoteVal nval, F
         }
 
         if (tick >= score()->endTick()) {
-            appendMeasures(1);
+            appendMeasures(transactionManager()->currentOrDummyTransaction(), 1);
         }
         Segment* nseg = tick2segment(tick, false, SegmentType::ChordRest);
         if (!nseg) {
@@ -1616,7 +1616,7 @@ void Score::changeCRlen(ChordRest* cr, const Fraction& dstF, bool fillWithRest)
         const Measure* m  = cr1->measure();
         if (m->nextMeasure() == 0) {
             if (f.isNotZero()) {
-                appendMeasures(1);
+                appendMeasures(transactionManager()->currentOrDummyTransaction(), 1);
             }
         }
         const Measure* m1 = m->nextMeasure();

@@ -884,9 +884,9 @@ TEST_F(Engraving_MeasureTests, mmrestResize)
     Part* part = new Part(score.get());
     score->appendPart(part);
     score->appendStaff(Factory::createStaff(part));
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->appendMeasures(10);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->appendMeasures(tx, 10);
+    });
     ASSERT_EQ(score->nmeasures(), 10u);
 
     Measure* m1 = score->firstMeasure();
@@ -939,7 +939,7 @@ TEST_F(Engraving_MeasureTests, mmrestBeforeHiddenFrame)
     score->appendPart(part);
     score->appendStaff(Factory::createStaff(part));
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
-        score->appendMeasures(16);
+        score->appendMeasures(tx, 16);
         score->insertBox(tx, ElementType::VBOX, score->crMeasure(8));
         score->crMeasure(8)->undoChangeProperty(Pid::BREAK_MMR, true);
         score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
@@ -971,7 +971,7 @@ TEST_F(Engraving_MeasureTests, mmrestTimeSigSaveReload)
         score->appendPart(part);
         score->appendStaff(Factory::createStaff(part));
     }
-    score->appendMeasures(4);
+    score->appendMeasures(score->transactionManager()->currentOrDummyTransaction(), 4);
 
     TimeSig* ts = Factory::createTimeSig(score->dummy());
     ts->setSig(Fraction(3, 4), TimeSigType::NORMAL);
