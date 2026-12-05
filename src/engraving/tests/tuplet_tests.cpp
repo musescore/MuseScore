@@ -1290,8 +1290,9 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsNoSpace)
 
     // the last eighth's tuplet would cross the barline: nothing fits
     score->select(chordRestAt(m1, 7), SelectType::SINGLE);
+    EXPECT_EQ(editErrorFromRet(EditTuplet::checkAddTupletsWithSelectedDurations(score, Fraction(3, 2))),
+              EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_TRUE(addTupletsWithSelectedDurations(score, Fraction(3, 2)).empty());
-    EXPECT_EQ(MScore::_error, EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_EQ(rhythm(m1), "8 8 8 8 8 8 8 8");
 
     // the first one fits, the last one is left out
@@ -1306,8 +1307,9 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsNoSpace)
     // would cross the end of the 9:8 tuplet of m3
     Measure* m3 = measureAt(score, 2);
     score->select(chordRestAt(m3, 8), SelectType::SINGLE);
+    EXPECT_EQ(editErrorFromRet(EditTuplet::checkAddTupletsWithSelectedDurations(score, Fraction(3, 2))),
+              EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_TRUE(addTupletsWithSelectedDurations(score, Fraction(3, 2)).empty());
-    EXPECT_EQ(MScore::_error, EditError::NO_SPACE_FOR_TUPLET);
 
     delete score;
 }
@@ -1343,8 +1345,9 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsInRangeNoSpace)
     ASSERT_EQ(rhythm(m1), "2. 4");
     score->select(chordRestAt(m1, 0), SelectType::RANGE);
     score->select(chordRestAt(m1, 1), SelectType::RANGE);
+    EXPECT_EQ(editErrorFromRet(EditTuplet::checkAddTupletsWithSelectedDurations(score, Fraction(3, 2))),
+              EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_TRUE(addTupletsWithSelectedDurations(score, Fraction(3, 2)).empty());
-    EXPECT_EQ(MScore::_error, EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_EQ(rhythm(m1), "2. 4");
 
     delete score;
@@ -1383,13 +1386,15 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsMeasureRest)
 
     // a measure rest has no duration to use as the subdivision, so it gets no tuplet, alone or in a range
     score->select(chordRestAt(m1, 0), SelectType::SINGLE);
+    EXPECT_EQ(editErrorFromRet(EditTuplet::checkAddTupletsWithSelectedDurations(score, Fraction(3, 2))),
+              EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_TRUE(addTupletsWithSelectedDurations(score, Fraction(3, 2)).empty());
-    EXPECT_EQ(MScore::_error, EditError::NO_SPACE_FOR_TUPLET);
 
     score->select(chordRestAt(m1, 0), SelectType::RANGE);
     score->select(chordRestAt(measureAt(score, 1), 0), SelectType::RANGE);
+    EXPECT_EQ(editErrorFromRet(EditTuplet::checkAddTupletsWithSelectedDurations(score, Fraction(3, 2))),
+              EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_TRUE(addTupletsWithSelectedDurations(score, Fraction(3, 2)).empty());
-    EXPECT_EQ(MScore::_error, EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_EQ(rhythm(m1), "R");
     EXPECT_EQ(rhythm(measureAt(score, 1)), "R");
 
@@ -1453,8 +1458,9 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsDotted)
 
     // 2 dotted quarters in the time of 3: 9/8 would cross the barline
     score->select(chordRestAt(m1, 0), SelectType::SINGLE);
+    EXPECT_EQ(editErrorFromRet(EditTuplet::checkAddTupletsWithSelectedDurations(score, Fraction(2, 3))),
+              EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_TRUE(addTupletsWithSelectedDurations(score, Fraction(2, 3)).empty());
-    EXPECT_EQ(MScore::_error, EditError::NO_SPACE_FOR_TUPLET);
 
     delete score;
 }
@@ -1484,8 +1490,9 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsDoubleDotted)
 
     // 2 double-dotted quarters in the time of 3: 21/16 would cross the barline
     score->select(chordRestAt(m2, 0), SelectType::SINGLE);
+    EXPECT_EQ(editErrorFromRet(EditTuplet::checkAddTupletsWithSelectedDurations(score, Fraction(2, 3))),
+              EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_TRUE(addTupletsWithSelectedDurations(score, Fraction(2, 3)).empty());
-    EXPECT_EQ(MScore::_error, EditError::NO_SPACE_FOR_TUPLET);
 
     delete score;
 }

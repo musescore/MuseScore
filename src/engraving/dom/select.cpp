@@ -27,6 +27,7 @@
 
 #include "global/containers.h"
 
+#include "../editing/editerror.h"
 #include "../types/types.h"
 
 #include "rw/rwregister.h"
@@ -1467,10 +1468,10 @@ std::vector<Note*> Selection::noteList(track_idx_t selTrack) const
 //     return error if element is part of a tuplet/tremolo, but not the start
 //---------------------------------------------------------
 
-static EditError checkStartForPartialCopy(EngravingItem* e)
+static muse::Ret checkStartForPartialCopy(EngravingItem* e)
 {
     if (!e || !e->isChordRest()) {
-        return EditError::MS_NO_ERROR;
+        return muse::make_ok();
     }
 
     const ChordRest* cr = toChordRest(e);
@@ -1479,7 +1480,7 @@ static EditError checkStartForPartialCopy(EngravingItem* e)
         Tuplet* tuplet = cr->tuplet();
         while (tuplet) {
             if (tuplet->elements().front() != e) {
-                return EditError::SOURCE_PARTIAL_TUPLET;
+                return make_ret(EditError::SOURCE_PARTIAL_TUPLET);
             }
             e = tuplet;
             tuplet = tuplet->tuplet();
@@ -1490,11 +1491,11 @@ static EditError checkStartForPartialCopy(EngravingItem* e)
         const Chord* chord = toChord(cr);
         const TremoloTwoChord* ttc = chord ? chord->tremoloTwoChord() : nullptr;
         if (ttc && ttc->chord2() == chord) {
-            return EditError::SOURCE_PARTIAL_TREMOLO;
+            return make_ret(EditError::SOURCE_PARTIAL_TREMOLO);
         }
     }
 
-    return EditError::MS_NO_ERROR;
+    return muse::make_ok();
 }
 
 //---------------------------------------------------------
@@ -1503,10 +1504,10 @@ static EditError checkStartForPartialCopy(EngravingItem* e)
 //     return error if element is part of a tuplet/tremolo, but not the end
 //---------------------------------------------------------
 
-static EditError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
+static muse::Ret checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
 {
     if (!e || !e->isChordRest()) {
-        return EditError::MS_NO_ERROR;
+        return muse::make_ok();
     }
 
     const ChordRest* cr = toChordRest(e);
@@ -1515,7 +1516,7 @@ static EditError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTic
         Tuplet* tuplet = cr->tuplet();
         while (tuplet) {
             if (tuplet->elements().back() != e) {
-                return EditError::SOURCE_PARTIAL_TUPLET;
+                return make_ret(EditError::SOURCE_PARTIAL_TUPLET);
             }
             e = tuplet;
             tuplet = tuplet->tuplet();
@@ -1523,7 +1524,7 @@ static EditError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTic
         // also check that the selection extends to the end of the top-level tuplet
         tuplet = toTuplet(e);
         if (tuplet->endTick() > endTick) {
-            return EditError::SOURCE_PARTIAL_TUPLET;
+            return make_ret(EditError::SOURCE_PARTIAL_TUPLET);
         }
     }
 
@@ -1531,24 +1532,24 @@ static EditError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTic
         const Chord* chord = toChord(cr);
         const TremoloTwoChord* ttc = chord ? chord->tremoloTwoChord() : nullptr;
         if (ttc && ttc->chord1() == chord) {
-            return EditError::SOURCE_PARTIAL_TREMOLO;
+            return make_ret(EditError::SOURCE_PARTIAL_TREMOLO);
         }
     }
 
-    return EditError::MS_NO_ERROR;
+    return muse::make_ok();
 }
 
 //---------------------------------------------------------
 //   canCopy
-//    return false if range selection intersects a tuplet
+//    fails if range selection intersects a tuplet
 //    or a tremolo, or a local time signature, or only part
 //    of a measure repeat group
 //---------------------------------------------------------
 
-bool Selection::canCopy() const
+muse::Ret Selection::canCopy() const
 {
     if (m_state != SelState::RANGE) {
-        return true;
+        return muse::make_ok();
     }
 
     Fraction endTick = m_endSegment ? m_endSegment->tick() : m_score->lastSegment()->tick();
@@ -1564,10 +1565,9 @@ bool Selection::canCopy() const
             // check first cr in track within selection
             ChordRest* check = m_startSegment->nextChordRest(track);
             if (check && check->tick() < endTick) {
-                const EditError err = checkStartForPartialCopy(check);
-                if (err != EditError::MS_NO_ERROR) {
-                    MScore::setError(err);
-                    return false;
+                muse::Ret ret = checkStartForPartialCopy(check);
+                if (!ret) {
+                    return ret;
                 }
             }
 
@@ -1584,10 +1584,9 @@ bool Selection::canCopy() const
                 endSegmentSelection = endSegmentSelection->nextCR(track);
             }
 
-            const EditError err = checkEndForPartialCopy(endSegmentSelection->element(track), endTick);
-            if (err != EditError::MS_NO_ERROR) {
-                MScore::setError(err);
-                return false;
+            muse::Ret ret = checkEndForPartialCopy(endSegmentSelection->element(track), endTick);
+            if (!ret) {
+                return ret;
             }
         }
 
@@ -1598,7 +1597,7 @@ bool Selection::canCopy() const
             if (!timeStretch.isValid()) {
                 timeStretch = mTimeStretch;
             } else if (timeStretch != mTimeStretch) {
-                return false;
+                return muse::make_ret(muse::Ret::Code::NotSupported);
             }
         }
 
@@ -1607,10 +1606,10 @@ bool Selection::canCopy() const
         const ChordRest* lastCR = lastChordRest();
         if ((firstCR && firstCR->measure()->isMeasureRepeatGroupWithPrevM(staffIdx))
             || (lastCR && lastCR->measure()->isMeasureRepeatGroupWithNextM(staffIdx))) {
-            return false;
+            return muse::make_ret(muse::Ret::Code::NotSupported);
         }
     }
-    return true;
+    return muse::make_ok();
 }
 
 //---------------------------------------------------------

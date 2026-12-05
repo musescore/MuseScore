@@ -22,13 +22,20 @@
 
 #pragma once
 
+#include <optional>
 #include <string>
 
+#include "global/types/ret.h"
+
+#include "../engravingerrors.h"
+
 namespace mu::engraving {
-/// Why an edit could not be performed, to be explained to the user
-enum class EditError : unsigned char {
-    MS_NO_ERROR,
-    NO_NOTE_SELECTED,
+/// Why an edit could not be performed, to be explained to the user.
+/// The values are the codes of the muse::Ret that carries the error (see make_ret),
+/// between EDIT_ERROR_CODES_FIRST and EDIT_ERROR_CODES_LAST.
+enum class EditError {
+    MS_NO_ERROR = 0,
+    NO_NOTE_SELECTED = EDIT_ERROR_CODES_FIRST,
     NO_CHORD_REST_SELECTED,
     NO_LYRICS_SELECTED,
     NO_NOTE_REST_SELECTED,
@@ -70,4 +77,9 @@ enum class EditError : unsigned char {
 
 /// A stable identifier, suitable for storing in settings
 std::string editErrorToString(EditError error);
+
+muse::Ret make_ret(EditError error);
+
+/// The error that `ret` carries, if it carries one
+std::optional<EditError> editErrorFromRet(const muse::Ret& ret);
 }

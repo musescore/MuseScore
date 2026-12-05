@@ -36,6 +36,8 @@
 #include "../dom/score.h"
 #include "../dom/select.h"
 
+#include "editerror.h"
+
 #include "log.h"
 
 using namespace mu::engraving;
@@ -119,14 +121,13 @@ static void selectTupletStart(Score* score, const Tuplet* tuplet)
     }
 }
 
-bool EditTuplet::checkAddTupletsWithSelectedDurations(const Score* score, const Fraction& ratio)
+muse::Ret EditTuplet::checkAddTupletsWithSelectedDurations(const Score* score, const Fraction& ratio)
 {
     if (!selectedTupletChordRests(score).empty() && tupletStarts(score, ratio).empty()) {
-        MScore::setError(EditError::NO_SPACE_FOR_TUPLET);
-        return false;
+        return make_ret(EditError::NO_SPACE_FOR_TUPLET);
     }
 
-    return true;
+    return muse::make_ok();
 }
 
 std::vector<Tuplet*> EditTuplet::addTuplets(Transaction&, Score* score, const Fraction& ratio, TupletNumberType numberType,
