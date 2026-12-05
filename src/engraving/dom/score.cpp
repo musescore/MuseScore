@@ -39,7 +39,6 @@
 
 #include "editing/addremoveelement.h"
 #include "editing/editclef.h"
-#include "editing/editkeysig.h"
 #include "editing/editstavesharing.h"
 #include "editing/mscoreview.h"
 #include "editing/splitjoinmeasure.h"
@@ -99,7 +98,6 @@
 #include "select.h"
 #include "shadownote.h"
 #include "sig.h"
-#include "slur.h"
 #include "staff.h"
 #include "stafftextbase.h"
 #include "stafftype.h"
@@ -112,7 +110,6 @@
 #include "tie.h"
 #include "tiemap.h"
 #include "timesig.h"
-#include "tuplet.h"
 #include "utils.h"
 #include "volta.h"
 
@@ -1946,172 +1943,6 @@ bool Score::appendMeasuresFromScore(Score* score, const Fraction& startTick, con
     }
 
     return true;
-}
-
-//---------------------------------------------------------
-//   splitStaff
-//---------------------------------------------------------
-
-void Score::splitStaff(staff_idx_t staffIdx, int splitPoint)
-{
-//      LOGD("split staff %d point %d", staffIdx, splitPoint);
-
-    //
-    // create second staff
-    //
-    Staff* st = staff(staffIdx);
-    Part* p  = st->part();
-    Staff* ns = Factory::createStaff(p);
-    ns->init(st);
-
-    // convert staffIdx from score-relative to part-relative
-    staff_idx_t staffIdxPart = staffIdx - p->staff(0)->idx();
-    undoInsertStaff(ns, staffIdxPart + 1, false);
-
-    Segment* seg = firstMeasure()->getSegment(SegmentType::HeaderClef, Fraction(0, 1));
-    Clef* clef = Factory::createClef(seg);
-    clef->setClefType(ClefType::F);
-    clef->setTrack((staffIdx + 1) * VOICES);
-    undoAddElement(clef);
-
-    Transaction& tx = transactionManager()->currentOrDummyTransaction();
-    EditKeySig::undoChangeKeySig(tx, this, ns, Fraction(0, 1), st->keySigEvent(Fraction(0, 1)));
-
-    masterScore()->rebuildMidiMapping();
-    cmdState().instrumentsChanged = true;
-    doLayout();
-
-    //
-    // move notes
-    //
-    select(0, SelectType::SINGLE, 0);
-    track_idx_t strack = staffIdx * VOICES;
-    track_idx_t dtrack = (staffIdx + 1) * VOICES;
-
-    // Keep track of ties to be reconnected.
-    struct OldTie {
-        Tie* tie;
-        Note* nnote;
-    };
-    std::map<Note*, OldTie> oldTies;
-
-    // Notes under the split point can be part of a tuplet, so keep track
-    // of the tuplet mapping too!
-    std::map<Tuplet*, Tuplet*> tupletMapping;
-    Tuplet* tupletSrc[VOICES] = { };
-    Tuplet* tupletDst[VOICES] = { };
-
-    for (Segment* s = firstSegment(SegmentType::ChordRest); s; s = s->next1(SegmentType::ChordRest)) {
-        for (voice_idx_t voice = 0; voice < VOICES; ++voice) {
-            EngravingItem* e = s->element(strack + voice);
-
-            if (!e) {
-                continue;
-            }
-            if (toDurationElement(e)->tuplet()) {
-                tupletSrc[voice] = toDurationElement(e)->tuplet();
-                if (muse::contains(tupletMapping, tupletSrc[voice])) {
-                    tupletDst[voice] = tupletMapping[tupletSrc[voice]];
-                } else {
-                    tupletDst[voice] = Factory::copyTuplet(*tupletSrc[voice]);
-                    tupletDst[voice]->setTrack(dtrack);
-                    tupletMapping.insert({ tupletSrc[voice], tupletDst[voice] });
-                }
-            } else {
-                tupletSrc[voice] = nullptr;
-                tupletDst[voice] = nullptr;
-            }
-
-            bool createRestDst = true;
-            bool createRestSrc = false;
-            TDuration lengthDst = toChordRest(e)->actualDurationType();
-            TDuration lengthSrc = TDuration();
-
-            if (e->isChord()) {
-                Chord* c = toChord(e);
-                std::list<Note*> removeNotes;
-                for (Note* note : c->notes()) {
-                    if (note->pitch() >= splitPoint) {
-                        continue;
-                    } else {
-                        Chord* chord = toChord(s->element(dtrack + voice));
-                        assert(!chord || (chord->isChord()));
-                        if (!chord) {
-                            chord = Factory::copyChord(*c);
-                            muse::DeleteAll(chord->notes());
-                            chord->notes().clear();
-                            chord->setTuplet(tupletDst[voice]);
-                            chord->setTrack(dtrack + voice);
-                            undoAddElement(chord);
-                        }
-                        Note* nnote = Factory::copyNote(*note);
-                        if (note->tieFor()) {
-                            // Save the note and the tie for processing later.
-                            // Use the end note as index in the map so, when this is found
-                            // we know the tie has to be recreated.
-                            oldTies.insert({ note->tieFor()->endNote(), OldTie { note->tieFor(), nnote } });
-                        }
-                        nnote->setTrack(dtrack + voice);
-                        chord->add(nnote);
-                        nnote->updateLine();
-                        removeNotes.push_back(note);
-                        createRestDst = false;
-                        lengthDst = chord->actualDurationType();
-
-                        // Is the note the last note of a tie?
-                        if (muse::contains(oldTies, note)) {
-                            // Yes! Create a tie between the new notes and remove the
-                            // old tie.
-                            Tie* tie = oldTies[note].tie->clone();
-                            tie->setStartNote(oldTies[note].nnote);
-                            tie->setEndNote(nnote);
-                            tie->setTrack(nnote->track());
-                            undoAddElement(tie);
-                            undoRemoveElement(oldTies[note].tie);
-                            muse::remove(oldTies, note);
-                        }
-                    }
-                }
-                createRestSrc = false;
-                for (Note* note : removeNotes) {
-                    undoRemoveElement(note);
-                    Chord* chord = note->chord();
-                    if (chord->notes().empty()) {
-                        for (auto sp : spanner()) {
-                            Slur* slur = toSlur(sp.second);
-                            if (!slur->isSlur()) {
-                                continue;
-                            }
-                            if (slur->startCR() == chord) {
-                                slur->undoChangeProperty(Pid::TRACK, slur->track() + VOICES);
-                                for (EngravingObject* ee : slur->linkList()) {
-                                    Slur* lslur = toSlur(ee);
-                                    lslur->setStartElement(0);
-                                }
-                            }
-                            if (slur->endCR() == chord) {
-                                slur->undoChangeProperty(Pid::SPANNER_TRACK2, slur->track2() + VOICES);
-                                for (EngravingObject* ee : slur->linkList()) {
-                                    Slur* lslur = toSlur(ee);
-                                    lslur->setEndElement(0);
-                                }
-                            }
-                        }
-                        createRestSrc = true;
-                        lengthSrc = chord->actualDurationType();
-                        undoRemoveElement(chord);
-                    }
-                }
-            }
-
-            if (createRestSrc) {
-                addRest(s, strack + voice, lengthSrc, tupletSrc[voice]);
-            }
-            if (createRestDst) {
-                addRest(s, dtrack + voice, lengthDst, tupletDst[voice]);
-            }
-        }
-    }
 }
 
 //---------------------------------------------------------
