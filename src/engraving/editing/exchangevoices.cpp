@@ -31,6 +31,7 @@
 #include "../types/types.h"
 
 #include "clonevoice.h"
+#include "transaction/transaction.h"
 #include "transaction/undoablecommand.h"
 
 using namespace mu::engraving;
@@ -99,10 +100,10 @@ void ExchangeVoicesInMeasure::doExchange(track_idx_t srcTrack, track_idx_t dstTr
 }
 }
 
-void ExchangeVoices::exchangeVoicesInSelection(Score* score, voice_idx_t srcVoice, voice_idx_t dstVoice)
+void ExchangeVoices::exchangeVoicesInSelection(Transaction& tx, Score* score, voice_idx_t srcVoice, voice_idx_t dstVoice)
 {
     if (!score->selection().isRange()) {
-        MScore::setError(EditError::NO_STAFF_SELECTED);
+        tx.fail(EditError::NO_STAFF_SELECTED);
         return;
     }
     Fraction t1 = score->selection().tickStart();
