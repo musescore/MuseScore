@@ -94,6 +94,7 @@
 #include "engraving/editing/editboxline.h"
 #include "engraving/editing/editerror.h"
 #include "engraving/editing/editdynamic.h"
+#include "engraving/editing/editfiguredbass.h"
 #include "engraving/editing/edithairpin.h"
 #include "engraving/editing/editnote.h"
 #include "engraving/editing/editspanner.h"
@@ -6401,7 +6402,7 @@ void NotationInteraction::addFiguredBass()
 
     mu::engraving::FiguredBass* figuredBass = nullptr;
     transaction(TranslatableString("undoableAction", "Add figured bass"), [&](Transaction& tx) {
-        figuredBass = score()->addFiguredBass(tx);
+        figuredBass = EditFiguredBass::addFiguredBass(tx, score());
     });
     notifyAboutNotationChanged();
 

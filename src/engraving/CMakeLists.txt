@@ -140,6 +140,8 @@ target_sources(engraving PRIVATE
     editing/editerror.h
     editing/editexcerpt.cpp
     editing/editexcerpt.h
+    editing/editfiguredbass.cpp
+    editing/editfiguredbass.h
     editing/editfretboarddiagram.cpp
     editing/editfretboarddiagram.h
     editing/edithairpin.cpp

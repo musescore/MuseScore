@@ -106,7 +106,6 @@ class ChordRest;
 class Element;
 class EventsHolder;
 class Excerpt;
-class FiguredBass;
 class Harmony;
 class InstrumentTemplate;
 class InputState;
@@ -707,7 +706,6 @@ public:
 
     void scanElementsInRange(std::function<void(EngravingItem*)> func);
     int fileDivision() const { return m_fileDivision; }   ///< division of current loading *.msc file
-    FiguredBass* addFiguredBass(Transaction& tx);
     void expandVoice(Segment* s, track_idx_t track);
     void expandVoice();
 
