@@ -2110,9 +2110,7 @@ bool NotationInteraction::dropRange(const ByteArray& data, const PointF& pos, bo
         }
 
         XmlReader e(data);
-        if (!Paste::pasteStaff(tx, score(), e, segment, staffIdx)) {
-            tx.fail();
-        }
+        Paste::pasteStaff(tx, score(), e, segment, staffIdx);
     });
 
     endDrop();
@@ -5120,9 +5118,7 @@ void NotationInteraction::repeatSelection()
             return;
         }
         transaction(TranslatableString("undoableAction", "Repeat selection"), [&](engraving::Transaction& tx) {
-            if (!Paste::repeatListSelection(tx, score())) {
-                tx.fail(EditError::CANNOT_REPEAT_SELECTION);
-            }
+            Paste::repeatListSelection(tx, score());
         });
         notifyAboutNotationChanged();
         return;
@@ -5167,9 +5163,7 @@ void NotationInteraction::repeatSelection()
             }
 
             pasteTarget = toChordRest(e);
-            if (!Paste::pasteStaff(tx, score(), xml, pasteTarget->segment(), pasteTarget->staffIdx())) {
-                tx.fail();
-            }
+            Paste::pasteStaff(tx, score(), xml, pasteTarget->segment(), pasteTarget->staffIdx());
             break;
         }
         if (!pasteTarget) {
@@ -5201,9 +5195,7 @@ void NotationInteraction::pasteSelection(const Fraction& scale)
 
     const std::shared_ptr<IMimeData> mimeData = clipboard()->mimeData();
     const muse::Ret ret = transaction(actionName, [&](engraving::Transaction& tx) {
-        if (!Paste::paste(tx, score(), mimeData.get(), nullptr, scale)) {
-            tx.fail();
-        }
+        Paste::paste(tx, score(), mimeData.get(), nullptr, scale);
         m_editData.element = nullptr;
     });
 
