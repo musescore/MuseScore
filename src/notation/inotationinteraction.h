@@ -352,7 +352,6 @@ public:
 
     virtual void setGetViewRectFunc(const std::function<muse::RectF()>& func) = 0;
 
-    virtual void checkAndShowError() = 0;
     virtual void showError(mu::engraving::EditError error) = 0;
     /// Shows the error that `ret` carries, if it carries an engraving::EditError
     virtual void showError(const muse::Ret& ret) = 0;

@@ -531,8 +531,6 @@ void NotationNoteInput::addNote(const NoteInputParams& params, NoteAddingMode ad
 
     notifyNoteAddedChanged();
     notifyAboutStateChanged();
-
-    m_interaction->checkAndShowError();
     m_interaction->showItem(state().cr());
 }
 
@@ -548,8 +546,6 @@ void NotationNoteInput::applyNoteValueChange(const muse::TranslatableString& act
     apply();
 
     notifyAboutStateChanged();
-
-    m_interaction->checkAndShowError();
 }
 
 void NotationNoteInput::setDuration(DurationType duration)
@@ -599,8 +595,6 @@ Ret NotationNoteInput::putNote(const PointF& pos, bool replace, bool insert)
     notifyNoteAddedChanged();
     notifyAboutStateChanged();
 
-    m_interaction->checkAndShowError();
-
     return ret;
 }
 
@@ -618,8 +612,6 @@ void NotationNoteInput::removeNote(const PointF& pos)
     apply();
 
     notifyAboutStateChanged();
-
-    m_interaction->checkAndShowError();
 }
 
 void NotationNoteInput::setInputNote(const NoteInputParams& params)
@@ -743,8 +735,6 @@ void NotationNoteInput::setAccidental(AccidentalType accidentalType)
     EditNote::toggleAccidental(score(), accidentalType);
 
     notifyAboutStateChanged();
-
-    m_interaction->checkAndShowError();
 }
 
 void NotationNoteInput::setArticulation(SymbolId articulationSymbolId)
@@ -758,8 +748,6 @@ void NotationNoteInput::setArticulation(SymbolId articulationSymbolId)
     inputState.setArticulationIds(articulations);
 
     notifyAboutStateChanged();
-
-    m_interaction->checkAndShowError();
 }
 
 void NotationNoteInput::setDrumNote(int note)
@@ -843,8 +831,6 @@ void NotationNoteInput::addTuplet(const TupletOptions& options)
     apply();
 
     notifyAboutStateChanged();
-
-    m_interaction->checkAndShowError();
 }
 
 bool NotationNoteInput::tupletPending() const
@@ -1100,10 +1086,10 @@ void NotationNoteInput::addTie()
     TRACEFUNC;
 
     // Calls `startEdit` internally
-    EditTie::cmdAddTie(score());
+    const muse::Ret ret = EditTie::cmdAddTie(score());
 
     notifyAboutStateChanged();
-    m_interaction->checkAndShowError();
+    m_interaction->showError(ret);
 }
 
 void NotationNoteInput::addLaissezVib()
@@ -1114,7 +1100,6 @@ void NotationNoteInput::addLaissezVib()
     EditTie::cmdToggleLaissezVib(score());
 
     notifyAboutStateChanged();
-    m_interaction->checkAndShowError();
 }
 
 Notification NotationNoteInput::noteAdded() const
@@ -1144,7 +1129,9 @@ void NotationNoteInput::startEdit(const muse::TranslatableString& actionName)
 
 void NotationNoteInput::apply()
 {
-    m_undoStack->commitChanges();
+    const muse::Ret ret = m_undoStack->commitChanges();
+
+    m_interaction->showError(ret);
 
     if (ChordRest* chordRest = score()->inputState().cr()) {
         m_interaction->showItem(chordRest);
@@ -1196,7 +1183,6 @@ void NotationNoteInput::doubleNoteInputDuration()
     apply();
 
     notifyAboutStateChanged();
-    m_interaction->checkAndShowError();
 }
 
 void NotationNoteInput::halveNoteInputDuration()
@@ -1208,5 +1194,4 @@ void NotationNoteInput::halveNoteInputDuration()
     apply();
 
     notifyAboutStateChanged();
-    m_interaction->checkAndShowError();
 }

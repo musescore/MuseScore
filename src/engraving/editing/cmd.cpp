@@ -295,9 +295,9 @@ void Score::undoRedo(bool undo, EditData* ed)
 ///   and (always) updating the redraw area.
 //---------------------------------------------------------
 
-void Score::endCmd(bool rollback, bool layoutAllParts, bool keepRolledBackElements)
+muse::Ret Score::endCmd(bool rollback, bool layoutAllParts, bool keepRolledBackElements)
 {
-    masterScore()->transactionManager()->endTransaction(rollback, layoutAllParts, keepRolledBackElements);
+    return masterScore()->transactionManager()->endTransaction(rollback, layoutAllParts, keepRolledBackElements);
 }
 
 //---------------------------------------------------------

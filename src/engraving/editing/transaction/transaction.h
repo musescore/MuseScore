@@ -115,7 +115,7 @@ public:
     void push(UndoableCommand* cmd);
     void pushWithoutPerforming(UndoableCommand* cmd);
 
-    /// Fails the transaction: it will be rolled back, and the error shown to the user
+    /// Fails the transaction: it will be rolled back, and ending it returns this error
     void fail(EditError error);
 
 private:
@@ -138,6 +138,9 @@ public:
     muse::Ret transaction(const muse::TranslatableString& description, std::function<void(Transaction&)> func);
 
     void beginTransaction(const muse::TranslatableString& description);
+
+    /// Returns the error set on the transaction, if any (see `Transaction::fail`);
+    /// otherwise `Err::TransactionRolledBack` if it was rolled back.
     muse::Ret endTransaction(bool rollback = false, bool layoutAllParts = false, bool keepRolledBackElements = false);
 
     void reopen();

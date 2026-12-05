@@ -344,7 +344,8 @@ void NotationInteraction::onViewModeChanged()
 
 void NotationInteraction::transaction(const muse::TranslatableString& actionName, std::function<void(mu::engraving::Transaction&)> func)
 {
-    m_undoStack->transaction(actionName, func);
+    const muse::Ret ret = m_undoStack->transaction(actionName, func);
+    showError(ret);
 }
 
 void NotationInteraction::startEdit(const muse::TranslatableString& actionName)
@@ -356,18 +357,21 @@ void NotationInteraction::startEdit(const muse::TranslatableString& actionName)
 
 void NotationInteraction::apply()
 {
-    m_undoStack->commitChanges();
+    const muse::Ret ret = m_undoStack->commitChanges();
 
     if (m_notifyAboutDropChanged) {
         notifyAboutDropChanged();
     } else {
         notifyAboutNotationChanged();
     }
+
+    showError(ret);
 }
 
 void NotationInteraction::rollback()
 {
-    m_undoStack->rollbackChanges();
+    const muse::Ret ret = m_undoStack->rollbackChanges();
+    showError(ret);
 }
 
 void NotationInteraction::notifyAboutDragChanged()
@@ -1250,7 +1254,6 @@ void NotationInteraction::endDrag()
     }
 
     notifyAboutDragChanged();
-    checkAndShowError();
 }
 
 muse::async::Notification NotationInteraction::dragChanged() const
@@ -1934,8 +1937,6 @@ bool NotationInteraction::doDropSingle(const PointF& pos, engraving::KeyboardMod
         notifyAboutDropChanged();
     }
 
-    checkAndShowError();
-
     return accepted;
 }
 
@@ -2113,8 +2114,6 @@ bool NotationInteraction::dropRange(const ByteArray& data, const PointF& pos, bo
         rollback();
     }
 
-    checkAndShowError();
-
     return succeeded;
 }
 
@@ -2257,8 +2256,6 @@ bool NotationInteraction::doApplyPaletteElement(EngravingItem* element, engravin
     apply();
 
     setDropTarget(nullptr);
-
-    checkAndShowError();
 
     return true;
 }
@@ -4845,8 +4842,6 @@ void NotationInteraction::splitSelectedMeasure()
     transaction(TranslatableString("undoableAction", "Split measure"), [&](engraving::Transaction& tx) {
         SplitJoinMeasure::splitMeasure(tx, score()->masterScore(), chordRest->tick());
     });
-
-    checkAndShowError();
 }
 
 void NotationInteraction::joinSelectedMeasures()
@@ -4871,8 +4866,6 @@ void NotationInteraction::joinSelectedMeasures()
     transaction(TranslatableString("undoableAction", "Join measures"), [&](engraving::Transaction& tx) {
         SplitJoinMeasure::joinMeasures(tx, score()->masterScore(), startMeasure->tick(), endMeasure->tick());
     });
-
-    checkAndShowError();
 }
 
 void NotationInteraction::addBoxes(BoxType boxType, int count, AddBoxesTarget target)
@@ -5168,7 +5161,6 @@ void NotationInteraction::repeatSelection()
         ChordRest* cr = toChordRest(e);
         if (!Paste::pasteStaff(score()->transactionManager()->currentOrDummyTransaction(), score(), xml, cr->segment(), cr->staffIdx())) {
             rollback();
-            checkAndShowError();
             return;
         }
         apply();
@@ -5204,8 +5196,6 @@ void NotationInteraction::pasteSelection(const Fraction& scale)
     } else {
         rollback();
     }
-
-    checkAndShowError();
 }
 
 void NotationInteraction::pasteIntoTextEdit()
@@ -5289,7 +5279,6 @@ void NotationInteraction::deleteSelection()
         score()->cmdDeleteSelection(score()->transactionManager()->currentOrDummyTransaction());
     }
 
-    checkAndShowError();
     apply();
     resetHitElementContext();
 }
@@ -5686,8 +5675,6 @@ void NotationInteraction::addTupletToSelectedChordRests(const TupletOptions& opt
                                options.selectedDurationAs);
     });
     notifyAboutNotationChanged();
-
-    checkAndShowError();
 }
 
 void NotationInteraction::addBeamToSelectedChordRests(BeamMode mode)
@@ -5720,10 +5707,10 @@ void NotationInteraction::increaseDecreaseDuration(int steps, bool stepByDots)
         return;
     }
 
-    m_undoStack->transaction(steps > 0 // negative: increase, positive: decrease
-                             ? TranslatableString("undoableAction", "Decrease duration")
-                             : TranslatableString("undoableAction", "Increase duration"),
-                             [&](Transaction& tx) {
+    transaction(steps > 0 // negative: increase, positive: decrease
+                ? TranslatableString("undoableAction", "Decrease duration")
+                : TranslatableString("undoableAction", "Increase duration"),
+                [&](Transaction& tx) {
         EditDuration::incDecDuration(tx, score(), steps, stepByDots);
     });
     notifyAboutNotationChanged();
@@ -6092,7 +6079,6 @@ void NotationInteraction::addFret(int fretIndex)
 
     notifyAboutNotationChanged();
     // e.g. a tuplet waiting here that doesn't fit
-    checkAndShowError();
 }
 
 void NotationInteraction::changeSelectedElementsVoice(voice_idx_t voiceIndex)
@@ -6407,8 +6393,6 @@ void NotationInteraction::explodeSelectedStaff()
     } else {
         rollback();
     }
-
-    checkAndShowError();
 }
 
 void NotationInteraction::implodeSelectedStaff()
@@ -6423,8 +6407,6 @@ void NotationInteraction::implodeSelectedStaff()
     } else {
         rollback();
     }
-
-    checkAndShowError();
 }
 
 void NotationInteraction::realizeSelectedChordSymbols(bool literal, Voicing voicing, HDuration durationType)
@@ -7996,14 +7978,6 @@ muse::async::Channel<NotationInteraction::ShowItemRequest> NotationInteraction::
 void NotationInteraction::setGetViewRectFunc(const std::function<RectF()>& func)
 {
     static_cast<NotationNoteInput*>(m_noteInput.get())->setGetViewRectFunc(func);
-}
-
-void NotationInteraction::checkAndShowError()
-{
-    IF_ASSERT_FAILED(m_errorsController) {
-        return;
-    }
-    m_errorsController->checkAndShowMScoreError();
 }
 
 void NotationInteraction::showError(EditError error)

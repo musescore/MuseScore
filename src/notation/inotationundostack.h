@@ -52,8 +52,8 @@ public:
     virtual muse::Ret transaction(const muse::TranslatableString& actionName, std::function<void(mu::engraving::Transaction&)> func) = 0;
 
     virtual void prepareChanges(const muse::TranslatableString&) = 0;
-    virtual void rollbackChanges() = 0;
-    virtual void commitChanges() = 0;
+    virtual muse::Ret rollbackChanges() = 0;
+    virtual muse::Ret commitChanges() = 0;
 
     virtual void mergeTransactions(const size_t startIdx) = 0;
 

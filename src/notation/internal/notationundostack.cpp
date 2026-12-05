@@ -131,32 +131,34 @@ void NotationUndoStack::prepareChanges(const muse::TranslatableString& actionNam
     transactionManager()->beginTransaction(actionName);
 }
 
-void NotationUndoStack::rollbackChanges()
+muse::Ret NotationUndoStack::rollbackChanges()
 {
     IF_ASSERT_FAILED(score()) {
-        return;
+        return muse::make_ret(muse::Ret::Code::InternalError);
     }
 
     if (isLocked()) {
-        return;
+        return muse::make_ok();
     }
 
-    transactionManager()->endTransaction(true);
+    return transactionManager()->endTransaction(true);
 }
 
-void NotationUndoStack::commitChanges()
+muse::Ret NotationUndoStack::commitChanges()
 {
     IF_ASSERT_FAILED(score()) {
-        return;
+        return muse::make_ret(muse::Ret::Code::InternalError);
     }
 
     if (isLocked()) {
-        return;
+        return muse::make_ok();
     }
 
-    transactionManager()->endTransaction(false);
+    muse::Ret ret = transactionManager()->endTransaction(false);
 
     notifyAboutStateChanged();
+
+    return ret;
 }
 
 bool NotationUndoStack::isStackClean() const

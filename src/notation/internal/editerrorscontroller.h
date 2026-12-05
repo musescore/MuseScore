@@ -46,7 +46,6 @@ class EditErrorsController : public muse::Contextable, public muse::async::Async
 public:
     EditErrorsController(const muse::modularity::ContextPtr& iocCtx);
 
-    void checkAndShowMScoreError();
     void showError(mu::engraving::EditError error);
 
 private:
