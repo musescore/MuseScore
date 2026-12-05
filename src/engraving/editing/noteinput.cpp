@@ -1265,6 +1265,20 @@ Ret NoteInput::repitchNote(Transaction& tx, Score* score, const Position& p, boo
     return muse::make_ok();
 }
 
+// whether a tuplet in any track of the measure starts before tick and ends after it
+static bool tickInTuplet(const Measure* measure, const Fraction& tick)
+{
+    for (const Segment* s = measure->first(SegmentType::ChordRest); s && s->tick() < tick; s = s->next(SegmentType::ChordRest)) {
+        for (const EngravingItem* e : s->elist()) {
+            const Tuplet* t = e && e->isChordRest() ? toChordRest(e)->topTuplet() : nullptr;
+            if (t && t->endTick() > tick) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 //---------------------------------------------------------
 //   insertChordByInsertingTime
 //---------------------------------------------------------
@@ -1283,7 +1297,8 @@ Ret NoteInput::insertChordByInsertingTime(Transaction& tx, Score* score, const P
     }
 
     Segment* seg = pos.segment;
-    if (seg->splitsTuplet()) {
+    // inserting time changes every staff of the main score, also from a part
+    if (tickInTuplet(score->masterScore()->tick2measure(seg->tick()), seg->tick())) {
         MScore::setError(MsError::CANNOT_INSERT_TUPLET);
         return make_ret(Ret::Code::UnknownError);
     }
