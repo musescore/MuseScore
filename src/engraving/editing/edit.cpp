@@ -150,12 +150,7 @@ static ChordRest* chordOrRest(EngravingItem* el)
 
 ChordRest* Score::getSelectedChordRest() const
 {
-    ChordRest* cr = chordOrRest(selection().element());
-    if (!cr) {
-        MScore::setError(EditError::NO_NOTE_REST_SELECTED);
-    }
-
-    return cr;
+    return chordOrRest(selection().element());
 }
 
 //---------------------------------------------------------
@@ -179,9 +174,6 @@ void Score::getSelectedStartEndChordRests(ChordRest*& cr1, ChordRest*& cr2) cons
                 cr2 = cr;
             }
         }
-    }
-    if (cr1 == 0) {
-        MScore::setError(EditError::NO_NOTE_REST_SELECTED);
     }
     if (cr1 == cr2) {
         cr2 = 0;
