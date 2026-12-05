@@ -112,6 +112,8 @@ target_sources(engraving PRIVATE
     editing/editaccidentalbrackets.h
     editing/editautomationpoints.cpp
     editing/editautomationpoints.h
+    editing/editbarline.cpp
+    editing/editbarline.h
     editing/editbeam.cpp
     editing/editbeam.h
     editing/editboxline.cpp

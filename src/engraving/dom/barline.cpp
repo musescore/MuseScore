@@ -24,6 +24,7 @@
 
 #include "translation.h"
 
+#include "../editing/editbarline.h"
 #include "../editing/transaction/transaction.h"
 #include "../types/symnames.h"
 
@@ -435,10 +436,10 @@ EngravingItem* BarLine::drop(Transaction& tx, EditData& data)
                 }
                 // if drop refers to subtype, update this bar line subtype
                 else {
-                    score()->undoChangeBarLineType(tx, this, st, false);
+                    EditBarLine::undoChangeBarLineType(tx, score(), this, st, false);
                 }
             } else {
-                score()->undoChangeBarLineType(tx, this, st, true);
+                EditBarLine::undoChangeBarLineType(tx, score(), this, st, true);
             }
             score()->undoUpdatePlayCountText(m);
         }
@@ -852,7 +853,7 @@ void BarLine::undoChangeProperty(Pid id, const PropertyValue& v, PropertyFlags p
 
     if (id == Pid::BARLINE_TYPE && segment() && segment()->segmentType() != SegmentType::BarLine) {
         Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
-        score()->undoChangeBarLineType(tx, this, v.value<BarLineType>(), true, true);
+        EditBarLine::undoChangeBarLineType(tx, score(), this, v.value<BarLineType>(), true, true);
     } else {
         EngravingObject::undoChangeProperty(id, v, ps);
     }
