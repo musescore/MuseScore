@@ -58,6 +58,7 @@ static Promise<Ret> resolvedPromise(const Ret& ret)
 struct ExportProjectScenario::ExportState {
     INotationPtrList notations;
     std::vector<ViewMode> viewModes;
+    ExcerptNotationList excerptsToDeinit; // initialised only for this export
 
     INotationWriterPtr writer;
     std::vector<ExportFile> files;
@@ -197,16 +198,16 @@ void ExportProjectScenario::startExport(const notation::INotationPtrList& notati
     // Make sure we do this in the same as we did it in `askExportPath`, so before initializing notations
     bool isCreatingOnlyOneFile = guessIsCreatingOnlyOneFile(notations, unitType);
 
-    // The user might have selected not-yet-inited excerpts
+    // The user might have selected uninitialised excerpts that need init for export
     ExcerptNotationList excerptsToInit;
-    ExcerptNotationList potentialExcerpts = masterNotation()->potentialExcerpts();
+    ExcerptNotationList allExcerpts = masterNotation()->excerpts();
 
     for (const INotationPtr& notation : notations) {
-        auto it = std::find_if(potentialExcerpts.cbegin(), potentialExcerpts.cend(), [notation](const IExcerptNotationPtr& excerpt) {
-            return excerpt->notation() == notation;
+        auto it = std::find_if(allExcerpts.cbegin(), allExcerpts.cend(), [notation](const IExcerptNotationPtr& excerpt) {
+            return excerpt->notation() == notation && !excerpt->isInited();
         });
 
-        if (it != potentialExcerpts.cend()) {
+        if (it != allExcerpts.cend()) {
             excerptsToInit.push_back(*it);
         }
     }
@@ -228,6 +229,7 @@ void ExportProjectScenario::startExport(const notation::INotationPtrList& notati
 
     // Backup view modes
     state->viewModes = viewModes(notations);
+    state->excerptsToDeinit = excerptsToInit;
     setViewModes(notations, ViewMode::PAGE);
 
     state->writer = writer;
@@ -282,14 +284,14 @@ bool ExportProjectScenario::guessIsCreatingOnlyOneFile(const notation::INotation
         if (notations.size() == 1) {
             INotationPtr notation = notations.front();
 
-            // Check if it is not a potential (not-yet-initialized) excerpt
-            ExcerptNotationList potentialExcerpts = masterNotation()->potentialExcerpts();
+            // Check if it is an initialised excerpt (not an uninitialised one)
+            ExcerptNotationList allExcerpts = masterNotation()->excerpts();
 
-            auto it = std::find_if(potentialExcerpts.cbegin(), potentialExcerpts.cend(), [notation](const IExcerptNotationPtr& excerpt) {
-                    return excerpt->notation() == notation;
+            auto it = std::find_if(allExcerpts.cbegin(), allExcerpts.cend(), [notation](const IExcerptNotationPtr& excerpt) {
+                    return excerpt->notation() == notation && !excerpt->isInited();
                 });
 
-            if (it == potentialExcerpts.cend()) {
+            if (it == allExcerpts.cend()) {
                 ViewMode viewMode = notation->painting()->viewMode();
                 notation->painting()->setViewMode(ViewMode::PAGE);
 
@@ -444,6 +446,10 @@ void ExportProjectScenario::finishExport(const ExportStatePtr& state, const Ret&
 {
     // Restore view modes
     setViewModes(state->notations, state->viewModes);
+
+    //! NOTE: Keep the excerpts initialised only for the export uninitialised, so they aren't saved as full excerpts
+    masterNotation()->deinitExcerpts(state->excerptsToDeinit);
+    state->excerptsToDeinit.clear();
 
     if (state->writerProgress) {
         m_exportProgress.finish(muse::make_ok());

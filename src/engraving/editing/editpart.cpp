@@ -1738,7 +1738,7 @@ void EditPart::pushSortStaves(Transaction& tx, Score* score, const std::vector<s
     tx.push(new SortStaves(score, staffMapping));
 }
 
-void EditPart::deleteExcerptsOfParts(Transaction&, MasterScore* master, const std::vector<Part*>& parts)
+void EditPart::deleteExcerptsOfParts(Transaction& tx, MasterScore* master, const std::vector<Part*>& parts)
 {
     const std::vector<Excerpt*> excerpts = master->excerpts();
 
@@ -1752,9 +1752,32 @@ void EditPart::deleteExcerptsOfParts(Transaction&, MasterScore* master, const st
             return part->id() == initialPartId;
         }) != parts.cend();
 
-        if (isPartRemoved) {
-            master->deleteExcerpt(excerpt);
+        if (!isPartRemoved) {
+            continue;
         }
+
+        if (excerpt->inited()) {
+            //! NOTE: deleteExcerpt unlinks the staves before removing the excerpt
+            master->deleteExcerpt(excerpt);
+        } else {
+            tx.push(new RemoveExcerpt(excerpt));
+        }
+    }
+}
+
+void EditPart::createExcerptsOfParts(Transaction& tx, MasterScore* master, const std::vector<Part*>& parts)
+{
+    //! NOTE: Shared parts never get an excerpt of their own
+    std::vector<Part*> partsNeedingExcerpt;
+    partsNeedingExcerpt.reserve(parts.size());
+    for (Part* part : parts) {
+        if (!part->isSharedPart()) {
+            partsNeedingExcerpt.push_back(part);
+        }
+    }
+
+    for (Excerpt* excerpt : Excerpt::createExcerptsFromParts(partsNeedingExcerpt, master)) {
+        tx.push(new AddExcerpt(excerpt, false));
     }
 }
 
