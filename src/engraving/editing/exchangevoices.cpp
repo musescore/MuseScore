@@ -31,6 +31,7 @@
 #include "../types/types.h"
 
 #include "clonevoice.h"
+#include "editerror.h"
 #include "transaction/transaction.h"
 #include "transaction/undoablecommand.h"
 

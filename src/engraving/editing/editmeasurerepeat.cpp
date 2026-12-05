@@ -35,6 +35,7 @@
 #include "../dom/staff.h"
 #include "../dom/utils.h"
 
+#include "editerror.h"
 #include "transaction/transaction.h"
 
 using namespace mu::engraving;

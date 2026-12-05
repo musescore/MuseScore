@@ -21,6 +21,7 @@
  */
 #include "read460.h"
 
+#include "../editing/editerror.h"
 #include "../editing/mscoreview.h"
 #include "../editing/noteinput.h"
 #include "../editing/paste.h"

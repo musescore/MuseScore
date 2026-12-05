@@ -28,6 +28,7 @@
 
 #include "translation.h"
 
+#include "editerror.h"
 #include "editmeasures.h"
 #include "editnote.h"
 #include "inserttime.h"

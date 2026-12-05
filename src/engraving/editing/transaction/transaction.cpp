@@ -24,6 +24,7 @@
 
 #include "../../dom/masterscore.h"
 #include "../../engravingerrors.h"
+#include "../editerror.h"
 
 #include "undoablecommand.h"
 #include "undostack.h"
@@ -132,7 +133,12 @@ void Transaction::pushWithoutPerforming(UndoableCommand* cmd)
 
 void Transaction::fail(EditError error)
 {
-    MScore::setError(error);
+    if (m_isDummy) {
+        LOGW() << "Error outside a transaction: " << editErrorToString(error);
+        return;
+    }
+
+    m_error = error;
 }
 
 //---------------------------------------------------------
@@ -174,8 +180,6 @@ void TransactionManager::beginTransaction(const muse::TranslatableString& descri
         return;
     }
 
-    MScore::setError(EditError::MS_NO_ERROR);
-
     m_masterScore->cmdState().reset();
     stack->beginTransaction(m_masterScore, description);
     m_currentTransaction = std::unique_ptr<Transaction>(new Transaction(stack->activeTransaction()));
@@ -196,8 +200,8 @@ muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts,
     }
 
     muse::Ret ret = muse::make_ok();
-    if (MScore::_error != EditError::MS_NO_ERROR && !MScore::_errorIsWarning) {
-        ret = make_ret(MScore::_error);
+    if (m_currentTransaction && m_currentTransaction->m_error) {
+        ret = make_ret(*m_currentTransaction->m_error);
     } else if (rollback || m_masterScore->readOnly()) {
         ret = make_ret(Err::TransactionRolledBack);
     }

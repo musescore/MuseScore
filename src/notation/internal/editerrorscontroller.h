@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "global/async/asyncable.h"
 
 #include "types/string.h"
@@ -51,6 +53,6 @@ public:
 private:
     void announce(const muse::String& announcement);
 
-    mu::engraving::EditError m_currentDialogError = mu::engraving::EditError::MS_NO_ERROR;
+    std::optional<mu::engraving::EditError> m_currentDialogError;
 };
 }

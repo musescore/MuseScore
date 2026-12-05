@@ -29,7 +29,6 @@ static const std::string WARNING_KEY = "editWarning";
 std::string mu::engraving::editErrorToString(EditError error)
 {
     switch (error) {
-    case EditError::MS_NO_ERROR: return "MS_NO_ERROR";
     case EditError::NO_NOTE_SELECTED: return "NO_NOTE_SELECTED";
     case EditError::NO_CHORD_REST_SELECTED: return "NO_CHORD_REST_SELECTED";
     case EditError::NO_LYRICS_SELECTED: return "NO_LYRICS_SELECTED";
@@ -75,28 +74,20 @@ std::string mu::engraving::editErrorToString(EditError error)
 
 muse::Ret mu::engraving::make_ret(EditError error)
 {
-    if (error == EditError::MS_NO_ERROR) {
-        return muse::make_ok();
-    }
-
     return muse::Ret(static_cast<int>(error), editErrorToString(error));
 }
 
 muse::Ret mu::engraving::make_ok_with_warning(EditError warning)
 {
     muse::Ret ret = muse::make_ok();
-    ret.setData(WARNING_KEY, warning);
+    ret.setData(WARNING_KEY, std::optional<EditError>(warning));
     return ret;
 }
 
 std::optional<EditError> mu::engraving::editErrorFromRet(const muse::Ret& ret)
 {
     if (ret.success()) {
-        const EditError warning = ret.data<EditError>(WARNING_KEY, EditError::MS_NO_ERROR);
-        if (warning == EditError::MS_NO_ERROR) {
-            return std::nullopt;
-        }
-        return warning;
+        return ret.data<std::optional<EditError> >(WARNING_KEY, std::nullopt);
     }
 
     if (ret.code() < EDIT_ERROR_CODES_FIRST || ret.code() > EDIT_ERROR_CODES_LAST) {

@@ -43,7 +43,7 @@ void EditErrorsController::showError(EditError err)
 {
     TRACEFUNC;
 
-    if (err == EditError::MS_NO_ERROR || err == m_currentDialogError) {
+    if (err == m_currentDialogError) {
         return;
     }
 
@@ -64,8 +64,6 @@ void EditErrorsController::showError(EditError err)
     std::string message;
 
     switch (err) {
-    case EditError::MS_NO_ERROR:
-        return;
     case EditError::NO_NOTE_SELECTED:
         title = muse::trc("notation", "No note selected");
         message = muse::trc("notation", "Please select a note and retry");
@@ -219,6 +217,6 @@ void EditErrorsController::showError(EditError err)
         if (!res.showAgain()) {
             configuration()->setNeedToShowMScoreError(editErrorToString(err), false);
         }
-        m_currentDialogError = EditError::MS_NO_ERROR;
+        m_currentDialogError.reset();
     });
 }

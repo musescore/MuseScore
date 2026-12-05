@@ -28,6 +28,7 @@
 
 #include "imimedata.h"
 
+#include "editerror.h"
 #include "editmeasures.h"
 #include "editparentheses.h"
 #include "editstaff.h"

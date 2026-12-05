@@ -34,6 +34,7 @@
 #include "../rw/xmlreader.h"
 
 #include "clonevoice.h"
+#include "editerror.h"
 #include "noteinput.h"
 #include "paste.h"
 #include "transaction/transaction.h"
