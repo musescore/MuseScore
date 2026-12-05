@@ -1310,6 +1310,11 @@ void NotationViewInputController::handleLeftClickRelease(const PointF& releasePo
 
 void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& event)
 {
+    if (m_readonly) {
+        event->ignore();
+        return;
+    }
+
     if (m_view->isNoteEnterMode()) {
         return;
     }
