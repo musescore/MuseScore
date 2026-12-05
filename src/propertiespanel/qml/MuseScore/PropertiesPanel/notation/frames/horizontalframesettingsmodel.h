@@ -36,6 +36,7 @@ class HorizontalFrameSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(mu::propertiespanel::PropertyItem * leftGap READ leftGap CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * rightGap READ rightGap CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * shouldDisplayKeysAndBrackets READ shouldDisplayKeysAndBrackets CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * beforeInstrumentNames READ beforeInstrumentNames CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * isSizeSpatiumDependent READ isSizeSpatiumDependent CONSTANT)
 
 public:
@@ -46,6 +47,7 @@ public:
     PropertyItem* leftGap() const;
     PropertyItem* rightGap() const;
     PropertyItem* shouldDisplayKeysAndBrackets() const;
+    PropertyItem* beforeInstrumentNames() const;
     PropertyItem* isSizeSpatiumDependent() const;
 
 private:
@@ -61,6 +63,7 @@ private:
     PropertyItem* m_leftGap = nullptr;
     PropertyItem* m_rightGap = nullptr;
     PropertyItem* m_shouldDisplayKeysAndBrackets = nullptr;
+    PropertyItem* m_beforeInstrumentNames = nullptr;
     PropertyItem* m_isSizeSpatiumDependent = nullptr;
 };
 }

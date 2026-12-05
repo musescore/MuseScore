@@ -51,7 +51,8 @@ public:
     static void computeInstrumentNamesWidth(System* system, LayoutContext& ctx);
     static void setInstrumentNamesVerticalPos(System* system, LayoutContext& ctx);
     static void setInstrumentNamesHorizontalPos(System* system);
-    static void setGroupBracketsHorizontalPos(System* system);
+    static void setGroupBracketsHorizontalPos(System* system, double namesX = 0.0);
+    static void positionLeadingHBoxes(System* system);
     static void setInstrumentNames(System* system, LayoutContext& ctx);
 
     static String formatSharedVoiceLabel(const std::vector<const Instrument*>& instruments, bool trailingDotSingle,

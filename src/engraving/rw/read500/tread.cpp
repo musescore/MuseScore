@@ -2126,6 +2126,7 @@ bool TRead::readProperties(HBox* b, XmlReader& e, ReadContext& ctx)
 {
     const AsciiStringView tag(e.name());
     if (readProperty(b, tag, e, ctx, Pid::CREATE_SYSTEM_HEADER)) {
+    } else if (readProperty(b, tag, e, ctx, Pid::HBOX_BEFORE_INSTRUMENT_NAMES)) {
     } else if (readProperties(static_cast<Box*>(b), e, ctx)) {
     } else {
         return false;
