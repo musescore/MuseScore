@@ -646,7 +646,7 @@ void Cursor::addTuplet(Fraction* ratio, Fraction* duration)
         return;
     }
 
-    // check first: EditTuplet::addTuplet() shows a dialog when it can't, but the Cursor only logs;
+    // check first: EditTuplet::addTuplet() fails the transaction when it can't, but the Cursor only logs;
     // and before expandVoice(), so that a refused tuplet leaves no rests in an empty voice
     if (!EditTuplet::canAddTuplet(inputState().segment(), inputState().track(), fRatio, TDuration(baseLen))) {
         LOGW("Cursor::addTuplet: cannot add tuplet for ratio %s and duration %s",

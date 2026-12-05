@@ -39,6 +39,7 @@
 #include "../dom/score.h"
 #include "../dom/select.h"
 #include "../dom/staff.h"
+#include "../dom/tuplet.h"
 #include "../dom/utils.h"
 
 #include "editerror.h"
@@ -291,7 +292,7 @@ Tuplet* EditTuplet::addTupletAtInputPosition(Transaction& tx, Score* score, cons
     return tuplet;
 }
 
-Tuplet* EditTuplet::addTuplet(Transaction& tx, Score* score, ChordRest* destinationChordRest, Fraction ratio,
+Tuplet* EditTuplet::addTuplet(Transaction& tx, Score* score, ChordRest* destinationChordRest, const Fraction& ratio,
                               TupletNumberType numberType, TupletBracketType bracketType)
 {
     if (isTooShortToDivide(destinationChordRest->durationType())) {
