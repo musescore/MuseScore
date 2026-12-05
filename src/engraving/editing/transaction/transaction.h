@@ -34,6 +34,7 @@ class MasterScore;
 class UndoableCommand;
 class UndoableTransaction;
 class UndoStack;
+enum class EditError;
 
 /// # Transaction and TransactionManager
 ///
@@ -113,6 +114,9 @@ public:
 
     void push(UndoableCommand* cmd);
     void pushWithoutPerforming(UndoableCommand* cmd);
+
+    /// Fails the transaction: it will be rolled back, and the error shown to the user
+    void fail(EditError error);
 
 private:
     friend class TransactionManager;

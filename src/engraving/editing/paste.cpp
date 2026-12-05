@@ -552,7 +552,7 @@ bool Paste::paste(Transaction& tx, Score* score, const IMimeData* ms, MuseScoreV
 
     if (score->selection().isNone()) {
         LOGE() << "No target selection";
-        MScore::setError(EditError::NO_DEST);
+        tx.fail(EditError::NO_DEST);
         return false;
     }
 
@@ -649,7 +649,7 @@ bool Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, Mu
 
     if (targetElements.empty()) {
         LOGE() << "No valid target elements in selection";
-        MScore::setError(EditError::NO_DEST);
+        tx.fail(EditError::NO_DEST);
         return false;
     }
 
@@ -697,18 +697,18 @@ bool Paste::pasteStaffList(Transaction& tx, Score* score, muse::ByteArray& data,
         cr = measure ? measure->findChordRest(e->tick(), e->track()) : nullptr;
         if (!cr) {
             LOGE() << "Cannot paste staff list onto " << e->typeName();
-            MScore::setError(EditError::DEST_NO_CR);
+            tx.fail(EditError::DEST_NO_CR);
             return false;
         }
     }
 
     if (!cr) {
-        MScore::setError(EditError::NO_DEST);
+        tx.fail(EditError::NO_DEST);
         return false;
     }
 
     if (cr->tuplet() && cr->tick() != cr->topTuplet()->tick()) {
-        MScore::setError(EditError::DEST_TUPLET);
+        tx.fail(EditError::DEST_TUPLET);
         return false;
     }
 
@@ -731,13 +731,13 @@ bool Paste::pasteSymbolList(Transaction& tx, Score* score, muse::ByteArray& data
         cr = measure ? measure->findChordRest(e->tick(), e->track()) : nullptr;
         if (!cr) {
             LOGE() << "Cannot paste element list onto " << e->typeName();
-            MScore::setError(EditError::DEST_NO_CR);
+            tx.fail(EditError::DEST_NO_CR);
             return false;
         }
     }
 
     if (!cr) {
-        MScore::setError(EditError::NO_DEST);
+        tx.fail(EditError::NO_DEST);
         return false;
     }
 
