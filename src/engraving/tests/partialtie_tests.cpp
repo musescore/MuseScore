@@ -577,9 +577,9 @@ TEST_F(Engraving_PartialTieTests, toggleTiePartialThenRestore)
     // Clear the second measure
 
     score->select(m2, SelectType::SINGLE, 0);
-    score->startCmd(TranslatableString::untranslatable("Partial tie tests"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Partial tie tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     // Verify the tie is now partial
     Tie* tie = tieFromNote->tieFor();
@@ -637,9 +637,9 @@ static void deleteScoreWithPartialTies(const muse::io::path_t& fileName)
     score->select(lastMeasure, SelectType::RANGE, score->nstaves() - 1);
 
     // Delete selected measures
-    score->startCmd(TranslatableString::untranslatable("Partial tie tests"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Partial tie tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 }
 
 TEST_F(Engraving_PartialTieTests, deleteAllMeasures)

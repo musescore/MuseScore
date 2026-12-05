@@ -5286,7 +5286,7 @@ void NotationInteraction::deleteSelection()
     } else {
         doEndEditElement();
         resetGripEdit();
-        score()->cmdDeleteSelection();
+        score()->cmdDeleteSelection(score()->transactionManager()->currentOrDummyTransaction());
     }
 
     checkAndShowError();

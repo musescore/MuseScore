@@ -28,6 +28,7 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/system.h"
 #include "engraving/dom/text.h"
+#include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transaction/undostack.h"
 
 #include "utils/scorerw.h"
@@ -63,10 +64,10 @@ TEST_F(Engraving_BoxTests, undoRemoveVBox)
     System* s = score->systems()[0];
     VBox* box = toVBox(s->measure(0));
 
-    score->startCmd(TranslatableString::untranslatable("Engraving box tests"));
-    score->select(box);
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving box tests"), [&](Transaction& tx) {
+        score->select(box);
+        score->cmdDeleteSelection(tx);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile1, reference1));
 

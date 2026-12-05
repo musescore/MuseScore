@@ -127,7 +127,7 @@ TEST_F(Engraving_ChordSymbolTests, testClear)
     ASSERT_TRUE(score);
     Measure* m = score->firstMeasure();
     score->select(m, SelectType::SINGLE, 0);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     score->doLayout();
     test_post(score, "clear");
 }

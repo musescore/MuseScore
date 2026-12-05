@@ -347,13 +347,15 @@ TEST_F(Engraving_MeasureTests, gap)
     EngravingItem* tst = 0;
 
     //Select and delete third quarter rest in first Measure (voice 2)
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    Measure* m  = score->firstMeasure();
-    Segment* s  = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(960));
-    EngravingItem* el = s->element(1);
-    score->select(el);
-    score->cmdDeleteSelection();
-    score->endCmd();
+    Measure* m = score->firstMeasure();
+    Segment* s = nullptr;
+    EngravingItem* el = nullptr;
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        s = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(960));
+        el = s->element(1);
+        score->select(el);
+        score->cmdDeleteSelection(tx);
+    });
 
     tst = s->element(1);
     ASSERT_TRUE(tst);
@@ -363,13 +365,13 @@ TEST_F(Engraving_MeasureTests, gap)
     /*&& toRest(tst)->durationType() == DurationType::V_QUARTER*/
 
     //Select and delete second quarter rest in third Measure (voice 4)
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    m  = m->nextMeasure()->nextMeasure();
-    s  = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(4320));
-    el = s->element(3);
-    score->select(el);
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        m  = m->nextMeasure()->nextMeasure();
+        s  = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(4320));
+        el = s->element(3);
+        score->select(el);
+        score->cmdDeleteSelection(tx);
+    });
 
     tst = s->element(3);
     ASSERT_TRUE(tst);
@@ -379,12 +381,12 @@ TEST_F(Engraving_MeasureTests, gap)
     /*&& toRest(tst)->durationType() == DurationType::V_QUARTER*/
 
     //Select and delete first quarter rest in third Measure (voice 4)
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    s  = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(3840));
-    el = s->element(3);
-    score->select(el);
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        s  = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(3840));
+        el = s->element(3);
+        score->select(el);
+        score->cmdDeleteSelection(tx);
+    });
 
     tst = s->element(3);
     ASSERT_TRUE(tst);
@@ -465,11 +467,11 @@ TEST_F(Engraving_MeasureTests, undoDelInitialVBox_269919)
     EXPECT_TRUE(ScoreRW::saveScore(score, "undoDelInitialVBox_269919-before.mscx"));
 
     // 1. delete initial VBox
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
     MeasureBase* initialVBox = score->measure(0);
-    score->select(initialVBox);
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->select(initialVBox);
+        score->cmdDeleteSelection(tx);
+    });
 
     // 2. change duration of first chordrest
     score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
@@ -718,9 +720,9 @@ TEST_F(Engraving_MeasureTests, deleteBreathInMMRest)
     EXPECT_TRUE(breath2->isBreath());
 
     score->select(breath2);
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     Measure* m4 = score->crMeasure(4);
     ASSERT_TRUE(m4);
@@ -828,9 +830,9 @@ TEST_F(Engraving_MeasureTests, breathInPart)
         EngravingItem* b = findBreath(score, 2);
         ASSERT_TRUE(b);
         score->select(b);
-        score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-        score->cmdDeleteSelection();
-        score->endCmd();
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+            score->cmdDeleteSelection(tx);
+        });
     }
 
     {

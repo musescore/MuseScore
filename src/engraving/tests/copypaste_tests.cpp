@@ -288,7 +288,7 @@ TEST_F(Engraving_CopyPasteTests, copypaste2Voice5)
     QMimeData* mimeData = new QMimeData;
     mimeData->setData(mimeType, score->selection().mimeData().toQByteArray());
 
-    score->cmdDeleteSelection();   //cut
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());   //cut
 
     //paste to quarter rest
     EngravingItem* dest = m1->first()->next(segTypeCR)->next(segTypeCR)->next(segTypeCR)->element(0);

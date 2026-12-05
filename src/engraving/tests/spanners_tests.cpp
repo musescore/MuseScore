@@ -630,11 +630,11 @@ void Engraving_SpannersTests::linkedHairpinRangeRoundTrip(bool existingIds)
     score->doLayout();
 
     auto deleteRange = [&](Measure* measure) {
-        score->startCmd(TranslatableString::untranslatable("Shorten linked hairpins"));
-        score->select(measure, SelectType::SINGLE, 0);
-        score->select(measure, SelectType::RANGE, 1);
-        score->cmdDeleteSelection();
-        score->endCmd();
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Shorten linked hairpins"), [&](Transaction& tx) {
+            score->select(measure, SelectType::SINGLE, 0);
+            score->select(measure, SelectType::RANGE, 1);
+            score->cmdDeleteSelection(tx);
+        });
     };
     deleteRange(score->firstMeasure());
     score->undoRedo(true, nullptr);

@@ -194,7 +194,7 @@ bool EditMeasureRepeat::makeMeasureRepeatGroup(Transaction& tx, Score* score, Me
             score->deleteItem(endBarLine); // also takes care of Pid::REPEAT_END
         }
     }
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(tx);
     return true;
 }
 
