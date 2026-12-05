@@ -243,7 +243,6 @@ public:
     void toggleArticulationForSelection(SymbolId articulationSymbolId) override;
     void toggleDotsForSelection(int dots) override;
     void addGraceNotesToSelectedNotes(GraceNoteType type) override;
-    bool canAddTupletToSelectedChordRests() const override;
     void addTupletToSelectedChordRests(const TupletOptions& options) override;
     void addBeamToSelectedChordRests(BeamMode mode) override;
     void beamSelectedRange() override;

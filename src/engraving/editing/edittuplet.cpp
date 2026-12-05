@@ -172,15 +172,6 @@ static void selectNewTuplet(Score* score, Tuplet* tuplet)
     }
 }
 
-muse::Ret EditTuplet::checkAddTupletsWithSelectedDurations(const Score* score, const Fraction& ratio)
-{
-    if (!selectedTupletChordRests(score).empty() && tupletStarts(score, ratio).empty()) {
-        return make_ret(EditError::NO_SPACE_FOR_TUPLET);
-    }
-
-    return muse::make_ok();
-}
-
 std::vector<Tuplet*> EditTuplet::addTuplets(Transaction& tx, Score* score, const Fraction& ratio, TupletNumberType numberType,
                                             TupletBracketType bracketType, bool autoBaseLen, TupletSelectedDuration selectedDurationAs)
 {
@@ -194,9 +185,22 @@ std::vector<Tuplet*> EditTuplet::addTuplets(Transaction& tx, Score* score, const
     Box* startBox = selection.startBox();
     Box* endBox = selection.endBox();
 
+    const std::vector<ChordRest*> selectedChordRests = selectedTupletChordRests(score);
+    const std::vector<ChordRest*> tupletChordRests = asSubdivision ? tupletStarts(score, ratio) : selectedChordRests;
+    if (asSubdivision && !selectedChordRests.empty() && tupletChordRests.empty()) {
+        tx.fail(EditError::NO_SPACE_FOR_TUPLET);
+        return {};
+    }
+    if (!asSubdivision && std::any_of(selectedChordRests.begin(), selectedChordRests.end(), [](const ChordRest* chordRest) {
+        return isTooShortToDivide(chordRest->durationType());
+    })) {
+        tx.fail(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
+        return {};
+    }
+
     // ticks taken before any tuplet is created
     std::vector<std::pair<ChordRest*, Fraction> > starts;
-    for (ChordRest* chordRest : asSubdivision ? tupletStarts(score, ratio) : selectedTupletChordRests(score)) {
+    for (ChordRest* chordRest : tupletChordRests) {
         starts.emplace_back(chordRest, chordRest->tick());
     }
 

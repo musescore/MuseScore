@@ -5694,35 +5694,9 @@ void NotationInteraction::addGraceNotesToSelectedNotes(GraceNoteType type)
     apply();
 }
 
-bool NotationInteraction::canAddTupletToSelectedChordRests() const
-{
-    for (ChordRest* chordRest : score()->selection().chordRests()) {
-        if (chordRest->isGrace() || (chordRest->isChord() && toChord(chordRest)->isTrillCueNote())) {
-            continue;
-        }
-
-        if (chordRest->durationType() < mu::engraving::TDuration(mu::engraving::DurationType::V_512TH)
-            && chordRest->durationType() != mu::engraving::TDuration(mu::engraving::DurationType::V_MEASURE)) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
 void NotationInteraction::addTupletToSelectedChordRests(const TupletOptions& options)
 {
     if (selection()->isNone()) {
-        return;
-    }
-
-    if (options.selectedDurationAs == TupletSelectedDuration::SUBDIVISION) {
-        if (Ret ret = EditTuplet::checkAddTupletsWithSelectedDurations(score(), options.ratio); !ret) {
-            showError(ret);
-            return;
-        }
-    } else if (!canAddTupletToSelectedChordRests()) {
-        showError(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
         return;
     }
 

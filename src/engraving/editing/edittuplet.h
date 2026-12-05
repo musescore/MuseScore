@@ -24,8 +24,6 @@
 
 #include <vector>
 
-#include "global/types/ret.h"
-
 #include "../dom/tuplet.h"
 
 namespace mu::engraving {
@@ -39,15 +37,11 @@ class Transaction;
 class EditTuplet
 {
 public:
-    // Tuplets on the selected chords/rests that use their durations as the subdivision (3:2 on a quarter: 3 quarters
-    // in the time of 2). Tuplets that don't fit are left out, and so are measure rests; fails with
-    // EditError::NO_SPACE_FOR_TUPLET if none does
-    static muse::Ret checkAddTupletsWithSelectedDurations(const Score* score, const Fraction& ratio);
-
-    // Divides each selected chord/rest into a tuplet (3:2 on a quarter: 3 eighths in the time of a quarter). Keeps a range
-    // selection, otherwise selects the start of the first tuplet. Returns the tuplets in score order
-    // With TupletSelectedDuration::SUBDIVISION, call checkAddTupletsWithSelectedDurations() first, so that a message
-    // shows if no tuplet fits
+    // Divides each selected chord/rest into a tuplet (3:2 on a quarter: 3 eighths in the time of a quarter), or with
+    // TupletSelectedDuration::SUBDIVISION, uses its duration as the subdivision (3 quarters in the time of 2); then
+    // tuplets that don't fit are left out, and so are measure rests. Keeps a range selection, otherwise selects the
+    // start of the first tuplet. Returns the tuplets in score order. Fails the transaction, changing nothing, if a
+    // selected chord/rest is too short to divide, or if no subdivision tuplet fits
     static std::vector<Tuplet*> addTuplets(Transaction& tx, Score* score, const Fraction& ratio, TupletNumberType numberType,
                                            TupletBracketType bracketType, bool autoBaseLen,
                                            TupletSelectedDuration selectedDurationAs = TupletSelectedDuration::TUPLET_LENGTH);
