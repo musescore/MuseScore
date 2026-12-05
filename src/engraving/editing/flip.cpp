@@ -56,7 +56,7 @@ void Flip::flip(Transaction&, Score* score)
 {
     const std::vector<EngravingItem*>& el = score->selection().elements();
     if (el.empty()) {
-        MScore::setError(MsError::NO_FLIPPABLE_SELECTED);
+        MScore::setError(EditError::NO_FLIPPABLE_SELECTED);
         return;
     }
 
@@ -295,7 +295,7 @@ void Flip::flipHorizontally(Transaction&, Score* score)
 {
     const std::vector<EngravingItem*>& el = score->selection().elements();
     if (el.empty()) {
-        MScore::setError(MsError::NO_FLIPPABLE_SELECTED);
+        MScore::setError(EditError::NO_FLIPPABLE_SELECTED);
         return;
     }
 

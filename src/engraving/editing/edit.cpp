@@ -152,7 +152,7 @@ ChordRest* Score::getSelectedChordRest() const
 {
     ChordRest* cr = chordOrRest(selection().element());
     if (!cr) {
-        MScore::setError(MsError::NO_NOTE_REST_SELECTED);
+        MScore::setError(EditError::NO_NOTE_REST_SELECTED);
     }
 
     return cr;
@@ -181,7 +181,7 @@ void Score::getSelectedStartEndChordRests(ChordRest*& cr1, ChordRest*& cr2) cons
         }
     }
     if (cr1 == 0) {
-        MScore::setError(MsError::NO_NOTE_REST_SELECTED);
+        MScore::setError(EditError::NO_NOTE_REST_SELECTED);
     }
     if (cr1 == cr2) {
         cr2 = 0;
@@ -256,7 +256,7 @@ Tuplet* Score::addTuplet(ChordRest* destinationChordRest, Fraction ratio, Tuplet
     Fraction fr = f * Fraction(1, _ratio.denominator());
     if (!TDuration::isValid(fr)) {
         LOGD() << "cannot create tuplet with ratio " << _ratio.toString() << " for duration " << f.toString();
-        MScore::setError(MsError::TUPLET_RATIO_NOT_POSSIBLE);
+        MScore::setError(EditError::TUPLET_RATIO_NOT_POSSIBLE);
         return nullptr;
     }
 
@@ -361,7 +361,7 @@ Tuplet* Score::addTuplet(ChordRest* destinationChordRest, const Fraction& ratio,
     if (!canAddTuplet(destinationChordRest, ratio, baseLen)) {
         LOGD() << "cannot create tuplet with ratio " << ratio.toString()
                << " for duration " << (baseLen.fraction() * ratio.denominator()).toString();
-        MScore::setError(isValidTuplet(ratio, baseLen) ? MsError::NO_SPACE_FOR_TUPLET : MsError::TUPLET_RATIO_NOT_POSSIBLE);
+        MScore::setError(isValidTuplet(ratio, baseLen) ? EditError::NO_SPACE_FOR_TUPLET : EditError::TUPLET_RATIO_NOT_POSSIBLE);
         return nullptr;
     }
 
@@ -2462,7 +2462,7 @@ void Score::cmdDeleteSelection()
             // The correct action is for the user to set an atonal/custom keySig as needed.
             if (e->isKeySig()) {
                 if (e->tick() == Fraction(0, 1) || toKeySig(e)->forInstrumentChange()) {
-                    MScore::setError(MsError::CANNOT_REMOVE_KEY_SIG);
+                    MScore::setError(EditError::CANNOT_REMOVE_KEY_SIG);
                     selectCRAtTickAndTrack(tick, track);
                     continue;
                 }
@@ -2905,7 +2905,7 @@ MeasureBase* Score::insertBox(MeasureBase* box, MeasureBase* beforeMeasure, cons
             }
             for (size_t staffIdx = 0; staffIdx < nstaves(); ++staffIdx) {
                 if (m->isMeasureRepeatGroupWithPrevM(staffIdx)) {
-                    MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    MScore::setError(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                     return nullptr;
                 }
             }
@@ -3071,7 +3071,7 @@ bool Score::checkTimeDelete(Segment* startSegment, Segment* endSegment)
             || (endMeasure->isMeasureRepeatGroup(staffIdx) && !endsAtEndOfMeasure)
             || startMeasure->isMeasureRepeatGroupWithPrevM(staffIdx)
             || endMeasure->isMeasureRepeatGroupWithNextM(staffIdx)) {
-            MScore::setError(MsError::CANNOT_REMOVE_TIME_MEASURE_REPEAT);
+            MScore::setError(EditError::CANNOT_REMOVE_TIME_MEASURE_REPEAT);
             return false;
         }
     }
@@ -3110,7 +3110,7 @@ bool Score::checkTimeDelete(Segment* startSegment, Segment* endSegment)
         etick = endTick;
     }
     if (!canDeleteTime) {
-        MScore::setError(MsError::CANNOT_REMOVE_TIME_TUPLET);
+        MScore::setError(EditError::CANNOT_REMOVE_TIME_TUPLET);
         return false;
     }
     return true;
@@ -3804,7 +3804,7 @@ void Score::undoChangeBarLineType(BarLine* bl, BarLineType barType, bool allStav
     case BarLineType::START_REPEAT: {
         for (size_t staffIdx = 0; staffIdx < m2->score()->nstaves(); ++staffIdx) {
             if (m2->isMeasureRepeatGroupWithPrevM(staffIdx)) {
-                MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                MScore::setError(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                 return;
             }
         }
@@ -3823,7 +3823,7 @@ void Score::undoChangeBarLineType(BarLine* bl, BarLineType barType, bool allStav
     case BarLineType::END_REPEAT: {
         for (size_t staffIdx = 0; staffIdx < m2->score()->nstaves(); ++staffIdx) {
             if (m2->isMeasureRepeatGroupWithNextM(staffIdx)) {
-                MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                MScore::setError(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                 return;
             }
         }
@@ -3842,7 +3842,7 @@ void Score::undoChangeBarLineType(BarLine* bl, BarLineType barType, bool allStav
     case BarLineType::END_START_REPEAT: {
         for (size_t staffIdx = 0; staffIdx < m2->score()->nstaves(); ++staffIdx) {
             if (m2->isMeasureRepeatGroupWithNextM(staffIdx)) {
-                MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                MScore::setError(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                 return;
             }
         }

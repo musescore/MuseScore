@@ -550,7 +550,7 @@ MeasureBase* MasterScore::insertMeasure(MeasureBase* beforeMeasure, const Insert
             }
             for (size_t staffIdx = 0; staffIdx < nstaves(); ++staffIdx) {
                 if (toMeasure(beforeMeasure)->isMeasureRepeatGroupWithPrevM(staffIdx)) {
-                    MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    MScore::setError(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                     return nullptr;
                 }
             }

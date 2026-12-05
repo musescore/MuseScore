@@ -584,7 +584,7 @@ void Transpose::transposeFretDiagram(Transaction& tx, FretDiagram* diagram, Scor
         std::vector<DiagramInfo> availableDiagrams = diagram->patternsFromHarmony(harmony->plainText());
         if (availableDiagrams.empty()) {
             diagram->undoFretClear();
-            MScore::setError(MsError::TRANSPOSE_NO_FRET_DIAGRAM, true);
+            MScore::setError(EditError::TRANSPOSE_NO_FRET_DIAGRAM, true);
             return;
         }
         tx.push(new FretDataChange(diagram, harmony->plainText()));
@@ -598,7 +598,7 @@ void Transpose::transposeFretDiagram(Transaction& tx, FretDiagram* diagram, Scor
     std::vector<String> names = diagram->harmoniesFromPattern(pattern);
     if (names.empty()) {
         diagram->undoFretClear();
-        MScore::setError(MsError::TRANSPOSE_NO_FRET_DIAGRAM, true);
+        MScore::setError(EditError::TRANSPOSE_NO_FRET_DIAGRAM, true);
         return;
     }
 
@@ -631,7 +631,7 @@ void Transpose::transposeFretDiagram(Transaction& tx, FretDiagram* diagram, Scor
     std::vector<DiagramInfo> availableDiagrams = diagram->patternsFromHarmony(transposed);
     if (availableDiagrams.empty()) {
         diagram->undoFretClear();
-        MScore::setError(MsError::TRANSPOSE_NO_FRET_DIAGRAM, true);
+        MScore::setError(EditError::TRANSPOSE_NO_FRET_DIAGRAM, true);
         return;
     }
     tx.push(new FretDataChange(diagram, transposed));

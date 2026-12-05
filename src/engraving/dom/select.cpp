@@ -1467,10 +1467,10 @@ std::vector<Note*> Selection::noteList(track_idx_t selTrack) const
 //     return error if element is part of a tuplet/tremolo, but not the start
 //---------------------------------------------------------
 
-static MsError checkStartForPartialCopy(EngravingItem* e)
+static EditError checkStartForPartialCopy(EngravingItem* e)
 {
     if (!e || !e->isChordRest()) {
-        return MsError::MS_NO_ERROR;
+        return EditError::MS_NO_ERROR;
     }
 
     const ChordRest* cr = toChordRest(e);
@@ -1479,7 +1479,7 @@ static MsError checkStartForPartialCopy(EngravingItem* e)
         Tuplet* tuplet = cr->tuplet();
         while (tuplet) {
             if (tuplet->elements().front() != e) {
-                return MsError::SOURCE_PARTIAL_TUPLET;
+                return EditError::SOURCE_PARTIAL_TUPLET;
             }
             e = tuplet;
             tuplet = tuplet->tuplet();
@@ -1490,11 +1490,11 @@ static MsError checkStartForPartialCopy(EngravingItem* e)
         const Chord* chord = toChord(cr);
         const TremoloTwoChord* ttc = chord ? chord->tremoloTwoChord() : nullptr;
         if (ttc && ttc->chord2() == chord) {
-            return MsError::SOURCE_PARTIAL_TREMOLO;
+            return EditError::SOURCE_PARTIAL_TREMOLO;
         }
     }
 
-    return MsError::MS_NO_ERROR;
+    return EditError::MS_NO_ERROR;
 }
 
 //---------------------------------------------------------
@@ -1503,10 +1503,10 @@ static MsError checkStartForPartialCopy(EngravingItem* e)
 //     return error if element is part of a tuplet/tremolo, but not the end
 //---------------------------------------------------------
 
-static MsError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
+static EditError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
 {
     if (!e || !e->isChordRest()) {
-        return MsError::MS_NO_ERROR;
+        return EditError::MS_NO_ERROR;
     }
 
     const ChordRest* cr = toChordRest(e);
@@ -1515,7 +1515,7 @@ static MsError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
         Tuplet* tuplet = cr->tuplet();
         while (tuplet) {
             if (tuplet->elements().back() != e) {
-                return MsError::SOURCE_PARTIAL_TUPLET;
+                return EditError::SOURCE_PARTIAL_TUPLET;
             }
             e = tuplet;
             tuplet = tuplet->tuplet();
@@ -1523,7 +1523,7 @@ static MsError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
         // also check that the selection extends to the end of the top-level tuplet
         tuplet = toTuplet(e);
         if (tuplet->endTick() > endTick) {
-            return MsError::SOURCE_PARTIAL_TUPLET;
+            return EditError::SOURCE_PARTIAL_TUPLET;
         }
     }
 
@@ -1531,11 +1531,11 @@ static MsError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
         const Chord* chord = toChord(cr);
         const TremoloTwoChord* ttc = chord ? chord->tremoloTwoChord() : nullptr;
         if (ttc && ttc->chord1() == chord) {
-            return MsError::SOURCE_PARTIAL_TREMOLO;
+            return EditError::SOURCE_PARTIAL_TREMOLO;
         }
     }
 
-    return MsError::MS_NO_ERROR;
+    return EditError::MS_NO_ERROR;
 }
 
 //---------------------------------------------------------
@@ -1564,8 +1564,8 @@ bool Selection::canCopy() const
             // check first cr in track within selection
             ChordRest* check = m_startSegment->nextChordRest(track);
             if (check && check->tick() < endTick) {
-                const MsError err = checkStartForPartialCopy(check);
-                if (err != MsError::MS_NO_ERROR) {
+                const EditError err = checkStartForPartialCopy(check);
+                if (err != EditError::MS_NO_ERROR) {
                     MScore::setError(err);
                     return false;
                 }
@@ -1584,8 +1584,8 @@ bool Selection::canCopy() const
                 endSegmentSelection = endSegmentSelection->nextCR(track);
             }
 
-            const MsError err = checkEndForPartialCopy(endSegmentSelection->element(track), endTick);
-            if (err != MsError::MS_NO_ERROR) {
+            const EditError err = checkEndForPartialCopy(endSegmentSelection->element(track), endTick);
+            if (err != EditError::MS_NO_ERROR) {
                 MScore::setError(err);
                 return false;
             }

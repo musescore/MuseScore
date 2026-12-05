@@ -122,7 +122,7 @@ static void selectTupletStart(Score* score, const Tuplet* tuplet)
 bool EditTuplet::checkAddTupletsWithSelectedDurations(const Score* score, const Fraction& ratio)
 {
     if (!selectedTupletChordRests(score).empty() && tupletStarts(score, ratio).empty()) {
-        MScore::setError(MsError::NO_SPACE_FOR_TUPLET);
+        MScore::setError(EditError::NO_SPACE_FOR_TUPLET);
         return false;
     }
 

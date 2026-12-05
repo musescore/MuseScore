@@ -450,7 +450,7 @@ bool Read500::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                     LOGD(
                         "Can't paste due to different time stretch ratios (src time stretch: %d/%d, dst time stretch: %d/%d)",
                         timeStretch.numerator(), timeStretch.denominator(), mTimeStretch.numerator(), mTimeStretch.denominator());
-                    MScore::setError(MsError::DEST_LOCAL_TIME_SIGNATURE);
+                    MScore::setError(EditError::DEST_LOCAL_TIME_SIGNATURE);
                     return false;
                 }
             }
@@ -495,7 +495,7 @@ bool Read500::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                         if (oldTuplet && oldTuplet->elements().empty()) {
                             delete oldTuplet;
                         }
-                        MScore::setError(MsError::TUPLET_CROSSES_BAR);
+                        MScore::setError(EditError::TUPLET_CROSSES_BAR);
                         return false;
                     }
                     if (!tuplet->tuplet()) {
@@ -587,7 +587,7 @@ bool Read500::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                                 Fraction tremoloEndTick = tick + chord->actualTicksAt(tick);
                                 Fraction measureEndTick = score->tick2measure(tick)->endTick();
                                 if (tremoloEndTick > measureEndTick) {
-                                    MScore::setError(MsError::DEST_TREMOLO);
+                                    MScore::setError(EditError::DEST_TREMOLO);
                                     return false;
                                 }
                             }

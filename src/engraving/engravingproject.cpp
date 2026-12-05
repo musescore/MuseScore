@@ -134,7 +134,7 @@ Ret EngravingProject::loadMscz(const MscReader& msc, rw::ReadInOutData* data, bo
 {
     TRACEFUNC;
 
-    MScore::setError(MsError::MS_NO_ERROR);
+    MScore::setError(EditError::MS_NO_ERROR);
 
     MscLoader loader;
     return loader.loadMscz(m_masterScore, msc, data, ignoreVersionError);

@@ -2073,7 +2073,7 @@ bool NotationInteraction::dropRange(const ByteArray& data, const PointF& pos, bo
     if (segment->isTupletSubdivisionOnStaff(staffIdx) || segment->isInsideTupletOnStaff(staffIdx)) {
         endDrop();
         notifyAboutDropChanged();
-        //MScore::setError(MsError::DEST_TUPLET);
+        //MScore::setError(EditError::DEST_TUPLET);
         // checkAndShowError();
         // NOTE: if we show the error popup here it seems that the mouse-release event is missed
         // so the dragged region stays sticked to the mouse and move around. Don't know how to fix it. [M.S.]
@@ -4887,7 +4887,7 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, AddBoxesTarget ta
     case AddBoxesTarget::AfterSelection:
     case AddBoxesTarget::BeforeSelection: {
         if (selection()->isNone()) {
-            MScore::setError(MsError::NO_MEASURE_SELECTED);
+            MScore::setError(EditError::NO_MEASURE_SELECTED);
             checkAndShowError();
             return;
         }
@@ -4907,7 +4907,7 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, AddBoxesTarget ta
         const std::vector<EngravingItem*>& elements = selection()->elements();
         IF_ASSERT_FAILED(!elements.empty()) {
             // This would contradict the fact that selection()->isNone() == false at this point
-            MScore::setError(MsError::NO_MEASURE_SELECTED);
+            MScore::setError(EditError::NO_MEASURE_SELECTED);
             checkAndShowError();
             return;
         }
@@ -4967,7 +4967,7 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, AddBoxesTarget ta
         }
 
         if (beforeBoxIndex < 0) {
-            MScore::setError(MsError::NO_MEASURE_SELECTED);
+            MScore::setError(EditError::NO_MEASURE_SELECTED);
             checkAndShowError();
             return;
         }
@@ -5120,14 +5120,14 @@ void NotationInteraction::repeatSelection()
         const Fraction& lastTick = selection.tickEnd();
         // Only "single-tick" list selections are currently supported...
         if (firstTick != lastTick) {
-            MScore::setError(MsError::CANNOT_REPEAT_SELECTION);
+            MScore::setError(EditError::CANNOT_REPEAT_SELECTION);
             checkAndShowError();
             return;
         }
         startEdit(TranslatableString("undoableAction", "Repeat selection"));
         if (!Paste::repeatListSelection(score()->transactionManager()->currentOrDummyTransaction(), score())) {
             rollback();
-            MScore::setError(MsError::CANNOT_REPEAT_SELECTION);
+            MScore::setError(EditError::CANNOT_REPEAT_SELECTION);
             return;
         }
         apply();
@@ -5138,7 +5138,7 @@ void NotationInteraction::repeatSelection()
     if (selection.isList()) {
         ChordRest* cr = score()->getSelectedChordRest();
         if (!cr) {
-            MScore::setError(MsError::CANNOT_REPEAT_SELECTION);
+            MScore::setError(EditError::CANNOT_REPEAT_SELECTION);
             checkAndShowError();
             return;
         }
@@ -5147,7 +5147,7 @@ void NotationInteraction::repeatSelection()
 
     // Use copy-paste logic for range selections...
     if (!selection.isRange() || !m_selection->canCopy()) {
-        MScore::setError(MsError::CANNOT_REPEAT_SELECTION);
+        MScore::setError(EditError::CANNOT_REPEAT_SELECTION);
         checkAndShowError();
         return;
     }
@@ -5684,7 +5684,7 @@ void NotationInteraction::addTupletToSelectedChordRests(const TupletOptions& opt
             return;
         }
     } else if (!canAddTupletToSelectedChordRests()) {
-        MScore::setError(MsError::TUPLET_NOTE_VALUE_TOO_SHORT);
+        MScore::setError(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
         checkAndShowError();
         return;
     }
@@ -6073,7 +6073,7 @@ void NotationInteraction::addIntervalToSelectedNotes(int interval)
     }
 
     if (notes.empty()) {
-        MScore::setError(MsError::NO_NOTE_SELECTED);
+        MScore::setError(EditError::NO_NOTE_SELECTED);
         checkAndShowError();
         return;
     }
@@ -6235,7 +6235,7 @@ void NotationInteraction::addTextToItem(TextStyleType type, EngravingItem* item,
     }
 
     if (!canAddTextToItem(type, item)) {
-        MScore::setError(MsError::NO_NOTE_REST_SELECTED);
+        MScore::setError(EditError::NO_NOTE_REST_SELECTED);
         checkAndShowError();
         return;
     }
@@ -6346,7 +6346,7 @@ void NotationInteraction::addFiguredBass()
     };
 
     if (!m_selection->elementsSelected(REQUIRED_TYPES)) {
-        MScore::setError(MsError::NO_NOTE_FIGUREDBASS_SELECTED);
+        MScore::setError(EditError::NO_NOTE_FIGUREDBASS_SELECTED);
         checkAndShowError();
         return;
     }
@@ -7549,7 +7549,7 @@ void NotationInteraction::addGuitarBend(GuitarBendType bendType)
 {
     Score* score = this->score();
     IF_ASSERT_FAILED(score) {
-        MScore::setError(MsError::NO_NOTE_SELECTED);
+        MScore::setError(EditError::NO_NOTE_SELECTED);
         checkAndShowError();
         return;
     }
@@ -7557,7 +7557,7 @@ void NotationInteraction::addGuitarBend(GuitarBendType bendType)
     const Selection& selection = score->selection();
     const std::vector<Note*>& noteList = selection.noteList();
     if (selection.isNone() || noteList.empty()) {
-        MScore::setError(MsError::NO_NOTE_SELECTED);
+        MScore::setError(EditError::NO_NOTE_SELECTED);
         checkAndShowError();
         return;
     }
@@ -7597,7 +7597,7 @@ void NotationInteraction::addFretboardDiagram()
 {
     Score* score = this->score();
     IF_ASSERT_FAILED(score) {
-        MScore::setError(MsError::NO_NOTE_REST_HARMONY_SELECTED);
+        MScore::setError(EditError::NO_NOTE_REST_HARMONY_SELECTED);
         checkAndShowError();
         return;
     };
@@ -7626,7 +7626,7 @@ void NotationInteraction::addFretboardDiagram()
     }
 
     if (filteredElements.empty()) {
-        MScore::setError(MsError::NO_NOTE_REST_HARMONY_SELECTED);
+        MScore::setError(EditError::NO_NOTE_REST_HARMONY_SELECTED);
         checkAndShowError();
         return;
     }

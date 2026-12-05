@@ -32,6 +32,8 @@
 #endif
 #include "../inotationconfiguration.h"
 
+#include "engraving/editing/editerror.h"
+
 namespace mu::notation {
 class MScoreErrorsController : public muse::Contextable, public muse::async::Asyncable
 {
@@ -49,6 +51,6 @@ public:
 private:
     void announce(const muse::String& announcement);
 
-    mu::engraving::MsError m_currentDialogError = mu::engraving::MsError::MS_NO_ERROR;
+    mu::engraving::EditError m_currentDialogError = mu::engraving::EditError::MS_NO_ERROR;
 };
 }
