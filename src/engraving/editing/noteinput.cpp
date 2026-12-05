@@ -923,7 +923,7 @@ static bool addPendingTuplet(Transaction& tx, Score* score)
         }
     }
     ChordRest* cr = is.cr();
-    Tuplet* tuplet = cr ? score->addTuplet(cr, shape->ratio, shape->baseLen, pending.numberType, pending.bracketType) : nullptr;
+    Tuplet* tuplet = cr ? score->addTuplet(tx, cr, shape->ratio, shape->baseLen, pending.numberType, pending.bracketType) : nullptr;
     if (!tuplet || tuplet->elements().empty()) {
         tx.fail(EditError::NO_SPACE_FOR_TUPLET);
         return false;

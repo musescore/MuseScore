@@ -416,9 +416,10 @@ public:
     Rest* addRest(Segment* seg, track_idx_t track, TDuration d, Tuplet*);
     Chord* addChord(const Fraction& tick, TDuration d, Chord* oc, bool genTie, Tuplet* tuplet);
 
-    Tuplet* addTuplet(ChordRest* destinationChordRest, Fraction ratio, TupletNumberType numberType, TupletBracketType bracketType);
-    Tuplet* addTuplet(ChordRest* destinationChordRest, const Fraction& ratio, const TDuration& baseLen, TupletNumberType numberType,
+    Tuplet* addTuplet(Transaction& tx, ChordRest* destinationChordRest, Fraction ratio, TupletNumberType numberType,
                       TupletBracketType bracketType);
+    Tuplet* addTuplet(Transaction& tx, ChordRest* destinationChordRest, const Fraction& ratio, const TDuration& baseLen,
+                      TupletNumberType numberType, TupletBracketType bracketType);
     bool canAddTuplet(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen) const;
     bool canAddTuplet(const Segment* segment, track_idx_t track, const Fraction& ratio, const TDuration& baseLen) const;
     Fraction tupletEndTick(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen) const;
