@@ -6024,7 +6024,8 @@ void NotationInteraction::swapVoices(voice_idx_t voiceIndex1, voice_idx_t voiceI
     }
 
     startEdit(TranslatableString("undoableAction", "Swap voices"));
-    ExchangeVoices::exchangeVoicesInSelection(score(), voiceIndex1, voiceIndex2);
+    ExchangeVoices::exchangeVoicesInSelection(score()->transactionManager()->currentOrDummyTransaction(), score(), voiceIndex1,
+                                              voiceIndex2);
     apply();
 }
 
