@@ -6499,7 +6499,7 @@ void NotationInteraction::removeSelectedMeasures()
     }
 
     startEdit(TranslatableString("undoableAction", "Delete %Ln measure(s)", nullptr, numDeletedMeasures));
-    score()->cmdTimeDelete();
+    score()->cmdTimeDelete(score()->transactionManager()->currentOrDummyTransaction());
     apply();
 }
 
@@ -6510,7 +6510,7 @@ void NotationInteraction::removeSelectedRange()
     }
 
     startEdit(TranslatableString("undoableAction", "Delete range"));
-    score()->cmdTimeDelete();
+    score()->cmdTimeDelete(score()->transactionManager()->currentOrDummyTransaction());
     apply();
 }
 

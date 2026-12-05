@@ -510,8 +510,8 @@ TEST_F(Engraving_StaveSharingTests, testTimeShiftMovesSharedTupletsOnce)
     score->undoRedo(false, nullptr);
     is.setNoteEntryMode(false);
     score->select(toChord(m1->findChordRest(m1->tick(), flute1Track))->upNote());
-    score->transactionManager()->transaction(muse::TranslatableString("staveSharingTest", "Remove time"), [&](Transaction&) {
-        score->cmdTimeDelete();
+    score->transactionManager()->transaction(muse::TranslatableString("staveSharingTest", "Remove time"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
     });
 
     // [THEN] Both triplets move back to beat 2, once
@@ -1188,8 +1188,8 @@ TEST_F(Engraving_StaveSharingTests, testTimeDeleteAtStaveSharingChangeUndo)
     const Fraction deletedTicks = cr->actualTicks();
     score->select(toChord(cr)->upNote());
 
-    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Remove time"), [&](Transaction&) {
-        score->cmdTimeDelete();
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Remove time"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
     });
     score->doLayout();
 

@@ -238,9 +238,9 @@ TEST_F(Engraving_MeasureTests, spanner_A)
     ASSERT_TRUE(score);
 
     score->select(score->firstMeasure());
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
     score->doLayout();
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-6.mscx", MEASURE_DATA_DIR + "measure-6-ref.mscx"));
@@ -262,9 +262,9 @@ TEST_F(Engraving_MeasureTests, spanner_B)
 
     Measure* m = score->firstMeasure()->nextMeasure();
     score->select(m);
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-7.mscx", MEASURE_DATA_DIR + "measure-7-ref.mscx"));
     delete score;
@@ -285,9 +285,9 @@ TEST_F(Engraving_MeasureTests, spanner_C)
 
     Measure* m = score->firstMeasure()->nextMeasure();
     score->select(m);
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-8.mscx", MEASURE_DATA_DIR + "measure-8-ref.mscx"));
     delete score;
@@ -308,9 +308,9 @@ TEST_F(Engraving_MeasureTests, spanner_D)
 
     Measure* m = score->firstMeasure()->nextMeasure();
     score->select(m);
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-9.mscx", MEASURE_DATA_DIR + "measure-9-ref.mscx"));
     delete score;
@@ -327,9 +327,9 @@ TEST_F(Engraving_MeasureTests, deleteLast)
 
     Measure* m = score->lastMeasure();
     score->select(m);
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-10.mscx", MEASURE_DATA_DIR + "measure-10-ref.mscx"));
     delete score;
@@ -1021,9 +1021,9 @@ TEST_F(Engraving_MeasureTests, timeDeleteNoteAtMeasureStartUndo)
     ASSERT_TRUE(cr && cr->isChord());
     score->select(toChord(cr)->upNote());
 
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
     score->doLayout();
 
     // [THEN] Measure 2 is shortened and the segment ticks are still in order
@@ -1091,9 +1091,9 @@ TEST_F(Engraving_MeasureTests, timeDeleteNoteWithAnnotationUndo)
     ASSERT_TRUE(cr && cr->isChord());
     score->select(toChord(cr)->upNote());
 
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
     score->doLayout();
 
     // [THEN] Measure 2 is shortened, and every ChordRest segment still has ChordRests

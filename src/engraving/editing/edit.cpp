@@ -3041,7 +3041,7 @@ void Score::checkSpanner(const Fraction& startTick, const Fraction& endTick, boo
 //   checkTimeDelete
 //---------------------------------------------------------
 
-bool Score::checkTimeDelete(Segment* startSegment, Segment* endSegment)
+bool Score::checkTimeDelete(Transaction& tx, Segment* startSegment, Segment* endSegment)
 {
     Measure* startMeasure = startSegment->measure();
     Measure* endMeasure;
@@ -3064,7 +3064,7 @@ bool Score::checkTimeDelete(Segment* startSegment, Segment* endSegment)
             || (endMeasure->isMeasureRepeatGroup(staffIdx) && !endsAtEndOfMeasure)
             || startMeasure->isMeasureRepeatGroupWithPrevM(staffIdx)
             || endMeasure->isMeasureRepeatGroupWithNextM(staffIdx)) {
-            MScore::setError(EditError::CANNOT_REMOVE_TIME_MEASURE_REPEAT);
+            tx.fail(EditError::CANNOT_REMOVE_TIME_MEASURE_REPEAT);
             return false;
         }
     }
@@ -3103,7 +3103,7 @@ bool Score::checkTimeDelete(Segment* startSegment, Segment* endSegment)
         etick = endTick;
     }
     if (!canDeleteTime) {
-        MScore::setError(EditError::CANNOT_REMOVE_TIME_TUPLET);
+        tx.fail(EditError::CANNOT_REMOVE_TIME_TUPLET);
         return false;
     }
     return true;
@@ -3114,10 +3114,8 @@ bool Score::checkTimeDelete(Segment* startSegment, Segment* endSegment)
 ///    delete time by decreasing measure length if partial measures are selected
 //---------------------------------------------------------
 
-void Score::cmdTimeDelete()
+void Score::cmdTimeDelete(Transaction& tx)
 {
-    Transaction& tx = transactionManager()->currentOrDummyTransaction();
-
     EngravingItem* e = selection().element();
 
     if (e && e->isBarLine() && toBarLine(e)->segment()->isEndBarLineType()) {
@@ -3177,9 +3175,9 @@ void Score::cmdTimeDelete()
             masterEndSeg = masterEndMeas->findSegment(endSegment->segmentType(), endSegment->tick());
         }
 
-        masterScore()->doTimeDelete(masterStartSeg, masterEndSeg);
+        masterScore()->doTimeDelete(tx, masterStartSeg, masterEndSeg);
     } else {
-        doTimeDelete(startSegment, endSegment);
+        doTimeDelete(tx, startSegment, endSegment);
     }
 
     if (noteEntryMode()) {
@@ -3218,9 +3216,9 @@ void Score::cmdTimeDelete()
     }
 }
 
-void Score::doTimeDelete(Segment* startSegment, Segment* endSegment)
+void Score::doTimeDelete(Transaction& tx, Segment* startSegment, Segment* endSegment)
 {
-    if (!checkTimeDelete(startSegment, endSegment)) {
+    if (!checkTimeDelete(tx, startSegment, endSegment)) {
         return;
     }
 
