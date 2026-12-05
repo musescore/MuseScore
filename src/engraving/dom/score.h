@@ -899,7 +899,6 @@ private:
 
     static std::set<Score*> validScores;
 
-    Note* getSelectedNote();
     ChordRest* findChordRestEndingBeforeTickInStaffAndVoice(const Fraction& tick, staff_idx_t staffIdx, bool forceVoice,
                                                             voice_idx_t voice) const;
 

@@ -145,20 +145,6 @@ static ChordRest* chordOrRest(EngravingItem* el)
 }
 
 //---------------------------------------------------------
-//   getSelectedNote
-//---------------------------------------------------------
-
-Note* Score::getSelectedNote()
-{
-    EngravingItem* el = selection().element();
-    if (el && el->isNote()) {
-        return toNote(el);
-    }
-    MScore::setError(MsError::NO_NOTE_SELECTED);
-    return 0;
-}
-
-//---------------------------------------------------------
 //   getSelectedChordRest
 //---------------------------------------------------------
 
