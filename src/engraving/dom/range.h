@@ -44,6 +44,7 @@ class Chord;
 class Note;
 class Score;
 class Tie;
+class Transaction;
 class BarLine;
 class Spacer;
 class Marker;
@@ -70,7 +71,7 @@ public:
     void setTrack(track_idx_t val) { m_track = val; }
 
     void read(const Segment* fs, const Segment* ls);
-    bool write(Score*, const Fraction&) const;
+    bool write(Transaction& tx, Score*, const Fraction&) const;
 
     void appendGap(const Fraction&, Score* score);
     bool truncate(const Fraction&);
@@ -108,7 +109,7 @@ public:
     ScoreRange() {}
     ~ScoreRange();
     void read(Segment* first, Segment* last, bool readSpanner = true);
-    bool write(Score*, const Fraction&) const;
+    bool write(Transaction& tx, Score*, const Fraction&) const;
     Fraction ticks() const;
     Segment* first() const { return m_first; }
     Segment* last() const { return m_last; }
@@ -180,7 +181,7 @@ private:
     StaveSharingStatesByPart m_staveSharingStates;
 
     void backupStaveSharingStates(Segment* first, Segment* last);
-    void restoreStaveSharingStates(Score* score) const;
+    void restoreStaveSharingStates(Transaction& tx) const;
 
     friend class TrackList;
 

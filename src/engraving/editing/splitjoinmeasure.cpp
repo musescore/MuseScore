@@ -161,7 +161,7 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
         }
     }
 
-    range.write(masterScore, m1->tick());
+    range.write(tx, masterScore, m1->tick());
 
     for (const auto& [s, t, ticks] : spanners) {
         if (s->tick() != t) {
@@ -300,7 +300,7 @@ void SplitJoinMeasure::joinMeasures(Transaction& tx, MasterScore* masterScore, c
     Measure* inserted = (next ? next->prevMeasure() : masterScore->lastMeasure());
     inserted->adjustToLen(newLen, /* appendRests... */ false);
 
-    range.write(masterScore, m1->tick());
+    range.write(tx, masterScore, m1->tick());
 
     // if there are some Time Signatures in joined measures, move last one to the next measure (if there is not one already)
     Segment* ts = inserted->last()->prev(SegmentType::TimeSig);
