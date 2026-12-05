@@ -223,7 +223,7 @@ void EngravingModule::onInit(const IApplication::RunMode&)
         // Defaults
         fdb->setDefaultFont(Font::Type::Unknown, FontDataKey(u"Edwin"));
         fdb->setDefaultFont(Font::Type::Text, FontDataKey(u"Edwin"));
-        fdb->setDefaultFont(Font::Type::Tablature, FontDataKey(u"FreeSerif"));
+        fdb->setDefaultFont(Font::Type::Tablature, FontDataKey(u"FreeSans"));
         fdb->setDefaultFont(Font::Type::MusicSymbolText, FontDataKey(u"Bravura Text"));
         fdb->setDefaultFont(Font::Type::MusicSymbol, FontDataKey(u"Bravura"));
         m_engravingfonts->setFallbackFont("Bravura");
