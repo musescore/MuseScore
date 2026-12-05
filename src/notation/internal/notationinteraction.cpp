@@ -2073,8 +2073,7 @@ bool NotationInteraction::dropRange(const ByteArray& data, const PointF& pos, bo
     if (segment->isTupletSubdivisionOnStaff(staffIdx) || segment->isInsideTupletOnStaff(staffIdx)) {
         endDrop();
         notifyAboutDropChanged();
-        //MScore::setError(EditError::DEST_TUPLET);
-        // checkAndShowError();
+        // showError(EditError::DEST_TUPLET);
         // NOTE: if we show the error popup here it seems that the mouse-release event is missed
         // so the dragged region stays sticked to the mouse and move around. Don't know how to fix it. [M.S.]
         return false;
@@ -4887,8 +4886,7 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, AddBoxesTarget ta
     case AddBoxesTarget::AfterSelection:
     case AddBoxesTarget::BeforeSelection: {
         if (selection()->isNone()) {
-            MScore::setError(EditError::NO_MEASURE_SELECTED);
-            checkAndShowError();
+            showError(EditError::NO_MEASURE_SELECTED);
             return;
         }
 
@@ -4907,8 +4905,7 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, AddBoxesTarget ta
         const std::vector<EngravingItem*>& elements = selection()->elements();
         IF_ASSERT_FAILED(!elements.empty()) {
             // This would contradict the fact that selection()->isNone() == false at this point
-            MScore::setError(EditError::NO_MEASURE_SELECTED);
-            checkAndShowError();
+            showError(EditError::NO_MEASURE_SELECTED);
             return;
         }
 
@@ -4967,8 +4964,7 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, AddBoxesTarget ta
         }
 
         if (beforeBoxIndex < 0) {
-            MScore::setError(EditError::NO_MEASURE_SELECTED);
-            checkAndShowError();
+            showError(EditError::NO_MEASURE_SELECTED);
             return;
         }
     } break;
@@ -5120,14 +5116,13 @@ void NotationInteraction::repeatSelection()
         const Fraction& lastTick = selection.tickEnd();
         // Only "single-tick" list selections are currently supported...
         if (firstTick != lastTick) {
-            MScore::setError(EditError::CANNOT_REPEAT_SELECTION);
-            checkAndShowError();
+            showError(EditError::CANNOT_REPEAT_SELECTION);
             return;
         }
         startEdit(TranslatableString("undoableAction", "Repeat selection"));
         if (!Paste::repeatListSelection(score()->transactionManager()->currentOrDummyTransaction(), score())) {
             rollback();
-            MScore::setError(EditError::CANNOT_REPEAT_SELECTION);
+            showError(EditError::CANNOT_REPEAT_SELECTION);
             return;
         }
         apply();
@@ -5138,8 +5133,7 @@ void NotationInteraction::repeatSelection()
     if (selection.isList()) {
         ChordRest* cr = score()->getSelectedChordRest();
         if (!cr) {
-            MScore::setError(EditError::CANNOT_REPEAT_SELECTION);
-            checkAndShowError();
+            showError(EditError::CANNOT_REPEAT_SELECTION);
             return;
         }
         score()->select(cr, SelectType::RANGE);
@@ -5147,8 +5141,7 @@ void NotationInteraction::repeatSelection()
 
     // Use copy-paste logic for range selections...
     if (!selection.isRange() || !m_selection->canCopy()) {
-        MScore::setError(EditError::CANNOT_REPEAT_SELECTION);
-        checkAndShowError();
+        showError(EditError::CANNOT_REPEAT_SELECTION);
         return;
     }
 
@@ -5684,8 +5677,7 @@ void NotationInteraction::addTupletToSelectedChordRests(const TupletOptions& opt
             return;
         }
     } else if (!canAddTupletToSelectedChordRests()) {
-        MScore::setError(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
-        checkAndShowError();
+        showError(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
         return;
     }
 
@@ -6073,8 +6065,7 @@ void NotationInteraction::addIntervalToSelectedNotes(int interval)
     }
 
     if (notes.empty()) {
-        MScore::setError(EditError::NO_NOTE_SELECTED);
-        checkAndShowError();
+        showError(EditError::NO_NOTE_SELECTED);
         return;
     }
 
@@ -6235,8 +6226,7 @@ void NotationInteraction::addTextToItem(TextStyleType type, EngravingItem* item,
     }
 
     if (!canAddTextToItem(type, item)) {
-        MScore::setError(EditError::NO_NOTE_REST_SELECTED);
-        checkAndShowError();
+        showError(EditError::NO_NOTE_REST_SELECTED);
         return;
     }
 
@@ -6346,8 +6336,7 @@ void NotationInteraction::addFiguredBass()
     };
 
     if (!m_selection->elementsSelected(REQUIRED_TYPES)) {
-        MScore::setError(EditError::NO_NOTE_FIGUREDBASS_SELECTED);
-        checkAndShowError();
+        showError(EditError::NO_NOTE_FIGUREDBASS_SELECTED);
         return;
     }
 
@@ -7549,16 +7538,14 @@ void NotationInteraction::addGuitarBend(GuitarBendType bendType)
 {
     Score* score = this->score();
     IF_ASSERT_FAILED(score) {
-        MScore::setError(EditError::NO_NOTE_SELECTED);
-        checkAndShowError();
+        showError(EditError::NO_NOTE_SELECTED);
         return;
     }
 
     const Selection& selection = score->selection();
     const std::vector<Note*>& noteList = selection.noteList();
     if (selection.isNone() || noteList.empty()) {
-        MScore::setError(EditError::NO_NOTE_SELECTED);
-        checkAndShowError();
+        showError(EditError::NO_NOTE_SELECTED);
         return;
     }
 
@@ -7597,8 +7584,7 @@ void NotationInteraction::addFretboardDiagram()
 {
     Score* score = this->score();
     IF_ASSERT_FAILED(score) {
-        MScore::setError(EditError::NO_NOTE_REST_HARMONY_SELECTED);
-        checkAndShowError();
+        showError(EditError::NO_NOTE_REST_HARMONY_SELECTED);
         return;
     };
 
@@ -7626,8 +7612,7 @@ void NotationInteraction::addFretboardDiagram()
     }
 
     if (filteredElements.empty()) {
-        MScore::setError(EditError::NO_NOTE_REST_HARMONY_SELECTED);
-        checkAndShowError();
+        showError(EditError::NO_NOTE_REST_HARMONY_SELECTED);
         return;
     }
 
@@ -8014,4 +7999,12 @@ void NotationInteraction::checkAndShowError()
         return;
     }
     m_errorsController->checkAndShowMScoreError();
+}
+
+void NotationInteraction::showError(EditError error)
+{
+    IF_ASSERT_FAILED(m_errorsController) {
+        return;
+    }
+    m_errorsController->showError(error);
 }

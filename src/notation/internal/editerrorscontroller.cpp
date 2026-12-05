@@ -52,6 +52,17 @@ void EditErrorsController::checkAndShowMScoreError()
 
     MScore::setError(EditError::MS_NO_ERROR); // reset
 
+    showError(err);
+}
+
+void EditErrorsController::showError(EditError err)
+{
+    TRACEFUNC;
+
+    if (err == EditError::MS_NO_ERROR || err == m_currentDialogError) {
+        return;
+    }
+
     if (!configuration()->needToShowMScoreError(editErrorToString(err))) {
         // screen reader users still need to know why nothing was entered
         if (err == EditError::NO_SPACE_FOR_TUPLET) {

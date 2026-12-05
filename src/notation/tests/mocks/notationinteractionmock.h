@@ -288,6 +288,7 @@ public:
 
     MOCK_METHOD(void, setGetViewRectFunc, (const std::function<muse::RectF()>&), (override));
     MOCK_METHOD(void, checkAndShowError, (), (override));
+    MOCK_METHOD(void, showError, (mu::engraving::EditError), (override));
     MOCK_METHOD(void, toggleDebugShowGapRests, (), (override));
 };
 }
