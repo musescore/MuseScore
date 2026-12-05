@@ -6341,7 +6341,7 @@ void NotationInteraction::addFiguredBass()
     }
 
     startEdit(TranslatableString("undoableAction", "Add figured bass"));
-    mu::engraving::FiguredBass* figuredBass = score()->addFiguredBass();
+    mu::engraving::FiguredBass* figuredBass = score()->addFiguredBass(score()->transactionManager()->currentOrDummyTransaction());
 
     if (figuredBass) {
         apply();
