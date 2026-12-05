@@ -12,8 +12,9 @@
       <dividerRightAlignToSystemBarline>0</dividerRightAlignToSystemBarline>
       <scaleRythmicSpacingForSmallNotes>0</scaleRythmicSpacingForSmallNotes>
       <verticallyAlignChordSymbols>0</verticallyAlignChordSymbols>
-      <maskSlurs>0</maskSlurs>
-      <maskTies>0</maskTies>
+      <maskSlursOverSignatures>0</maskSlursOverSignatures>
+      <maskTiesOverSignatures>0</maskTiesOverSignatures>
+      <measureNumberAvoidance>move-clear</measureNumberAvoidance>
       <changesBeforeBarlineRepeats>0</changesBeforeBarlineRepeats>
       <changesBeforeBarlineOtherJumps>0</changesBeforeBarlineOtherJumps>
       <showCourtesiesRepeats>0</showCourtesiesRepeats>
@@ -155,7 +156,7 @@
               <Image>
                 <Image>
                   <eid>M_M</eid>
-                  <z>11399</z>
+                  <z>11599</z>
                   <path>71b2e9f575296b78c22ba721cd71f6e5.png</path>
                   <size w="32.12" h="32.16"/>
                   </Image>

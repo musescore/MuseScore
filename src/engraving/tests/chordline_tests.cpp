@@ -37,7 +37,6 @@
 #include "utils/scorerw.h"
 #include "utils/testutils.h"
 
-using namespace mu;
 using namespace mu::engraving;
 using muse::draw::PainterPath;
 
@@ -346,14 +345,14 @@ TEST_F(Engraving_ChordLineTests, readLegacyPathSmallChord)
 //   Integration tests: a chord line in a score with parts and undo
 //---------------------------------------------------------
 
-static const String CHORDLINE_DATA_DIR(u"chordline_data/");
+static const muse::io::path_t CHORDLINE_DATA_DIR("chordline_data/");
 
 class Engraving_ChordLineScoreTests : public ::testing::Test
 {
 protected:
     void SetUp() override
     {
-        m_score = ScoreRW::readScore(CHORDLINE_DATA_DIR + u"chordline.mscx");
+        m_score = ScoreRW::readScore(CHORDLINE_DATA_DIR + "chordline.mscx");
         ASSERT_TRUE(m_score);
         m_chordLine = findChordLine(m_score);
         ASSERT_TRUE(m_chordLine);

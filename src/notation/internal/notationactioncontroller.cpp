@@ -102,6 +102,10 @@ void NotationActionController::init()
     registerCommand<PasteCommand>(&Controller::pasteSelection);
     registerCommand<DeleteCommand>(&Controller::deleteSelection);
 
+    // remove commands
+    registerCommand<RemoveSelectedRangeCommand>(&Controller::removeSelectedRange);
+    registerCommand<RemoveEmptyTrailingMeasuresCommand>(&Controller::removeEmptyTrailingMeasures);
+
     // navigation and selection commands
 
     registerCommand<SelectCommand>(&Controller::select);
@@ -174,6 +178,8 @@ void NotationActionController::init()
     registerCommand<AddDynamicCommand>(&Controller::addDynamic);
     registerCommand<AddNoteLineCommand>(&Controller::addNoteLine);
 
+    registerCommand<AddBoxLineCommand>(&Controller::addBoxLine);
+
     registerCommand<AddImageCommand>(&Controller::addImage);
 
     registerCommand<ToggleBowCommand>(&Controller::toggleBow);
@@ -189,38 +195,15 @@ void NotationActionController::init()
 
     registerCommand<AddFullMeasureRestCommand>(&Controller::addFullMeasureRest);
 
+    registerCommand<SwapChordRestCommand>(&Controller::swapChordRest);
+
     // move commands
-    registerCommand(MOVE_RIGHT_COMMAND, [this]() { move(MoveDirection::Right, false); });
-    registerCommand(MOVE_LEFT_COMMAND, [this]() { move(MoveDirection::Left, false); });
-    registerCommand(MOVE_RIGHT_QUICKLY_COMMAND, [this]() { move(MoveDirection::Right, true); });
-    registerCommand(MOVE_LEFT_QUICKLY_COMMAND, [this]() { move(MoveDirection::Left, true); });
-
-    registerCommand(GOTO_STRING_ABOVE_COMMAND, [this]() { move(MoveDirection::Up, false); });
-    registerCommand(GOTO_STRING_BELOW_COMMAND, [this]() { move(MoveDirection::Down, false); });
-
-    registerCommand(MOVE_UP_COMMAND, &Interaction::moveChordRestToStaff, MoveDirection::Up);
-    registerCommand(MOVE_DOWN_COMMAND, &Interaction::moveChordRestToStaff, MoveDirection::Down);
-    registerCommand(SWAP_LEFT_COMMAND, &Interaction::swapChordRest, MoveDirection::Left);
-    registerCommand(SWAP_RIGHT_COMMAND, &Interaction::swapChordRest, MoveDirection::Right);
-
-    registerCommand(PITCH_UP_COMMAND, [this]() { move(MoveDirection::Up, false); });
-    registerCommand(PITCH_DOWN_COMMAND, [this]() { move(MoveDirection::Down, false); });
-    registerCommand(PITCH_UP_OCTAVE_COMMAND, [this]() { move(MoveDirection::Up, true); });
-    registerCommand(PITCH_DOWN_OCTAVE_COMMAND, [this]() { move(MoveDirection::Down, true); });
-    registerCommand(PITCH_UP_DIATONIC_COMMAND, [this]() { movePitchDiatonic(MoveDirection::Up, false); });
-    registerCommand(PITCH_DOWN_DIATONIC_COMMAND, [this]() { movePitchDiatonic(MoveDirection::Down, false); });
-
-    registerCommand(PITCH_UP_DIATONIC_ALTERATIONS_COMMAND, &Interaction::transposeDiatonicAlterations,
-                    mu::engraving::TransposeDirection::UP,
-                    PlayMode::PlayNote);
-    registerCommand(PITCH_DOWN_DIATONIC_ALTERATIONS_COMMAND, &Interaction::transposeDiatonicAlterations,
-                    mu::engraving::TransposeDirection::DOWN,
-                    PlayMode::PlayNote);
-
-    registerCommand(MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND, &Interaction::moveMeasureToPrevSystem);
-    registerCommand(MOVE_MEASURE_TO_NEXT_SYSTEM_COMMAND, &Interaction::moveMeasureToNextSystem);
-    registerCommand(MOVE_SYSTEM_TO_PREV_PAGE_COMMAND, &Interaction::moveSystemToPrevPage);
-    registerCommand(MOVE_SYSTEM_TO_NEXT_PAGE_COMMAND, &Interaction::moveSystemToNextPage);
+    registerCommand<MoveHorizontalCommand>(&Controller::moveHorizontal);
+    registerCommand<MoveToStaffCommand>(&Controller::moveToStaff);
+    registerCommand<ChangePitchCommand>(&Controller::changePitch);
+    registerCommand<ChangeDiatonicPitchCommand>(&Controller::changeDiatonicPitch);
+    registerCommand<MoveMeasureToSystemCommand>(&Controller::moveMeasureToSystem);
+    registerCommand<MoveSystemToPageCommand>(&Controller::moveSystemToPage);
 
     // properties commands
     registerCommand<ToggleVisibleCommand>(&Controller::toggleVisible);
@@ -280,10 +263,6 @@ void NotationActionController::init()
 
     // staff commands
     registerCommand<StaffImplodeExplodeCommand>(&Controller::implodeExplodeStaff);
-
-    // remove commands
-    registerCommand(REMOVE_SELECTED_RANGE_COMMAND, &Interaction::removeSelectedRange);
-    registerCommand(REMOVE_EMPTY_TRAILING_MEASURES_COMMAND, &Interaction::removeEmptyTrailingMeasures);
 
     // slash commands
     registerCommand<SlashFillCommand>(&Controller::slashFill);
@@ -351,7 +330,7 @@ void NotationActionController::init()
     // diagnostic commands
     registerViewCommand(DIAGNOSTIC_VIEW_REDRAW_COMMAND, &ViewController::redrawView);
 
-    registerCommand(CHECK_FOR_SCORE_CORRUPTIONS_COMMAND, &Controller::checkForScoreCorruptions);
+    registerCommand<CheckForScoreCorruptionsCommand>(&Controller::checkForScoreCorruptions);
 
     // debugging commands
     for (auto& [command, member] : s_debuggingCommands) {
@@ -1589,104 +1568,193 @@ muse::async::Channel<ScoreConfigType> NotationActionController::scoreConfigChang
     return m_scoreConfigChanged;
 }
 
-muse::Ret NotationActionController::moveWithRet(MoveDirection direction, bool quickly)
+muse::Ret NotationActionController::swapChordRest(const SwapChordRestCommand& command)
 {
-    TRACEFUNC;
     auto interaction = currentNotationInteraction();
     if (!interaction) {
-        return muse::make_ret(muse::Ret::Code::InternalError);
+        return muse::make_ret(Ret::Code::InternalError);
     }
+
+    interaction->swapChordRest(static_cast<MoveDirection>(command.direction));
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::moveHorizontal(const MoveHorizontalCommand& command)
+{
+    TRACEFUNC;
+
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    const MoveDirection direction = static_cast<MoveDirection>(command.direction);
+    const bool quickly = command.step == HorizontalMoveStep::Quick;
 
     INotationNoteInputPtr noteInput = interaction->noteInput();
     const NoteInputState& state = noteInput->state();
     const bool previousSelectionExists = currentNotationScore() && currentNotationScore()->selection().currentCR();
     if (interaction->selection()->isNone() && previousSelectionExists && !state.beyondScore()) {
-        // Try to restore the previous selection...
         interaction->moveSelectionDeprecated(direction, MoveSelectionType::EngravingItem);
         seekAndPlaySelectedElement(true);
         return muse::make_ok();
     }
 
-    bool playChord = false;
+    if (playbackController()->isPlaying()) {
+        engraving::MeasureBeat beat = playbackController()->currentBeat();
+        int targetBeatIdx = static_cast<int>(beat.beat);
+        int targetMeasureIdx = beat.measureIndex;
+        const int increment = direction == MoveDirection::Right ? 1 : -1;
 
-    switch (direction) {
-    case MoveDirection::Up:
-    case MoveDirection::Down:
-        if (state.isValid() && noteInput->isNoteInputMode() && noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)) {
-            moveInputNotes(direction == MoveDirection::Up, quickly ? PitchMode::OCTAVE : PitchMode::DIATONIC);
-            return muse::make_ok();
-        } else if (noteInput->isNoteInputMode() && state.staffGroup() == mu::engraving::StaffGroup::TAB) {
-            if (quickly) {
-                interaction->movePitch(direction, PitchMode::OCTAVE);
+        if (quickly) {
+            targetBeatIdx = 0;
+            targetMeasureIdx += increment;
+            if (targetMeasureIdx > beat.maxMeasureIndex) {
+                targetMeasureIdx = beat.maxMeasureIndex;
+            } else if (targetMeasureIdx < 0) {
+                targetMeasureIdx = 0;
             }
-            interaction->moveSelectionDeprecated(direction, MoveSelectionType::String);
-            return muse::make_ok();
-        } else if (interaction->selection()->isNone() && !state.beyondScore()) {
-            interaction->select(SelectionTarget::FirstItem);
         } else {
-            interaction->moveSelectedItems(direction, quickly);
-        }
-        break;
-    case MoveDirection::Right:
-    case MoveDirection::Left:
-        if (playbackController()->isPlaying()) {
-            engraving::MeasureBeat beat = playbackController()->currentBeat();
-            int targetBeatIdx = static_cast<int>(beat.beat);
-            int targetMeasureIdx = beat.measureIndex;
-            int increment = (direction == MoveDirection::Right ? 1 : -1);
-
-            if (quickly) {
+            targetBeatIdx += increment;
+            if (targetBeatIdx > beat.maxBeatIndex) {
                 targetBeatIdx = 0;
-                targetMeasureIdx += increment;
-                if (targetMeasureIdx > beat.maxMeasureIndex) {
-                    targetMeasureIdx = beat.maxMeasureIndex;
-                } else if (targetMeasureIdx < 0) {
-                    targetMeasureIdx = 0;
-                }
-            } else {
-                targetBeatIdx += increment;
-                if (targetBeatIdx > beat.maxBeatIndex) {
-                    targetBeatIdx = 0;
-                    targetMeasureIdx += 1;
-                } else if (targetBeatIdx < 0) {
-                    targetMeasureIdx -= 1;
+                targetMeasureIdx += 1;
+            } else if (targetBeatIdx < 0) {
+                targetMeasureIdx -= 1;
 
-                    // Set target beat to max beat of previous bar
-                    engraving::TimeSigMap* timeSigMap = currentMasterNotation()->masterScore()->sigmap();
-                    int targetBarStartTick = timeSigMap->bar2tick(targetMeasureIdx, 0);
-                    targetBeatIdx = timeSigMap->timesig(Fraction::fromTicks(targetBarStartTick)).timesig().numerator() - 1;
-                }
+                engraving::TimeSigMap* timeSigMap = currentMasterNotation()->masterScore()->sigmap();
+                const int targetBarStartTick = timeSigMap->bar2tick(targetMeasureIdx, 0);
+                targetBeatIdx = timeSigMap->timesig(Fraction::fromTicks(targetBarStartTick)).timesig().numerator() - 1;
             }
-
-            playbackController()->seekBeat(targetMeasureIdx, targetBeatIdx);
-            return muse::make_ok();
         }
 
-        if (interaction->isTextEditingStarted() && textNavigationAvailable()) {
-            navigateToTextElementInNearMeasure(direction);
-            return muse::make_ok();
-        }
+        playbackController()->seekBeat(targetMeasureIdx, targetBeatIdx);
+        return muse::make_ok();
+    }
 
-        if (!interaction->moveSelectedItems(direction, quickly)) {
-            if (interaction->selection()->isNone() && !state.beyondScore()) {
-                interaction->select(SelectionTarget::FirstItem);
-            }
-            interaction->moveSelectionDeprecated(direction, quickly ? MoveSelectionType::Measure : MoveSelectionType::Chord);
-            playChord = true;
+    if (interaction->isTextEditingStarted() && textNavigationAvailable()) {
+        navigateToTextElementInNearMeasure(direction);
+        return muse::make_ok();
+    }
+
+    bool playChord = false;
+    if (!interaction->moveSelectedItems(direction, quickly)) {
+        if (interaction->selection()->isNone() && !state.beyondScore()) {
+            interaction->select(SelectionTarget::FirstItem);
         }
-        break;
-    case MoveDirection::Undefined:
-        break;
+        interaction->moveSelectionDeprecated(direction, quickly ? MoveSelectionType::Measure : MoveSelectionType::Chord);
+        playChord = true;
     }
 
     seekAndPlaySelectedElement(playChord);
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::changePitch(const ChangePitchCommand& command)
+{
+    TRACEFUNC;
+
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    const MoveDirection direction = static_cast<MoveDirection>(command.direction);
+    const bool octave = command.step == PitchStep::Octave;
+
+    INotationNoteInputPtr noteInput = interaction->noteInput();
+    const NoteInputState& state = noteInput->state();
+    const bool previousSelectionExists = currentNotationScore() && currentNotationScore()->selection().currentCR();
+    if (interaction->selection()->isNone() && previousSelectionExists && !state.beyondScore()) {
+        interaction->moveSelectionDeprecated(direction, MoveSelectionType::EngravingItem);
+        seekAndPlaySelectedElement(true);
+        return muse::make_ok();
+    }
+
+    if (state.isValid() && noteInput->isNoteInputMode() && noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)) {
+        moveInputNotes(direction == MoveDirection::Up, octave ? PitchMode::OCTAVE : PitchMode::DIATONIC);
+        return muse::make_ok();
+    }
+
+    if (noteInput->isNoteInputMode() && state.staffGroup() == mu::engraving::StaffGroup::TAB) {
+        if (octave) {
+            interaction->movePitch(direction, PitchMode::OCTAVE);
+        }
+        interaction->moveSelectionDeprecated(direction, MoveSelectionType::String);
+        return muse::make_ok();
+    }
+
+    if (interaction->selection()->isNone() && !state.beyondScore()) {
+        interaction->select(SelectionTarget::FirstItem);
+    } else {
+        interaction->moveSelectedItems(direction, octave);
+    }
+
+    seekAndPlaySelectedElement(false);
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::changeDiatonicPitch(const ChangeDiatonicPitchCommand& command)
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    const MoveDirection direction = static_cast<MoveDirection>(command.direction);
+    if (command.alterations == DiatonicAlterationMode::KeepAlterations) {
+        const auto transposeDirection = command.direction == VerticalDirection::Up
+                                        ? mu::engraving::TransposeDirection::UP
+                                        : mu::engraving::TransposeDirection::DOWN;
+        interaction->transposeDiatonicAlterations(transposeDirection);
+        seekSelectedElement();
+        playSelectedElement(false);
+    } else {
+        movePitchDiatonic(direction, false);
+    }
 
     return muse::make_ok();
 }
 
-void NotationActionController::move(MoveDirection direction, bool quickly)
+muse::Ret NotationActionController::moveToStaff(const MoveToStaffCommand& command)
 {
-    moveWithRet(direction, quickly);
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    interaction->moveChordRestToStaff(static_cast<MoveDirection>(command.direction));
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::moveMeasureToSystem(const MoveMeasureToSystemCommand& command)
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    if (command.direction == AdjacentDirection::Previous) {
+        interaction->moveMeasureToPrevSystem();
+    } else {
+        interaction->moveMeasureToNextSystem();
+    }
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::moveSystemToPage(const MoveSystemToPageCommand& command)
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    if (command.direction == AdjacentDirection::Previous) {
+        interaction->moveSystemToPrevPage();
+    } else {
+        interaction->moveSystemToNextPage();
+    }
+    return muse::make_ok();
 }
 
 void NotationActionController::moveInputNotes(bool up, PitchMode mode)
@@ -1864,6 +1932,28 @@ muse::Ret NotationActionController::deleteSelection()
 
     seekSelectedElement();
 
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::removeSelectedRange()
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    interaction->removeSelectedRange();
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::removeEmptyTrailingMeasures()
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    interaction->removeEmptyTrailingMeasures();
     return muse::make_ok();
 }
 
@@ -2085,6 +2175,19 @@ muse::Ret NotationActionController::addNoteLine()
     }
 
     interaction->addAnchoredLineToSelectedNotes();
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::addBoxLine()
+{
+    TRACEFUNC;
+
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    interaction->addBoxLineToSelection();
     return muse::make_ok();
 }
 
@@ -3558,11 +3661,11 @@ bool NotationActionController::isNotEditingElement() const
     return !isEditingElement();
 }
 
-void NotationActionController::checkForScoreCorruptions()
+muse::Ret NotationActionController::checkForScoreCorruptions()
 {
     IMasterNotationPtr masterNotation = currentMasterNotation();
     if (!masterNotation) {
-        return;
+        return muse::make_ret(Ret::Code::InternalError);
     }
 
     mu::engraving::MasterScore* masterScore = masterNotation->masterScore();
@@ -3582,6 +3685,8 @@ void NotationActionController::checkForScoreCorruptions()
 
         interactive()->warning(title, text);
     }
+
+    return muse::make_ok();
 }
 
 muse::Ret NotationActionController::toggleAutomation()

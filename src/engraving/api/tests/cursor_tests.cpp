@@ -48,7 +48,7 @@ using namespace mu::engraving;
 // these tests create tuplets whose total duration isn't a single note value (#35191);
 // the engine tests for Score::addTuplet() cover the other cases
 
-static const String CURSOR_DATA_DIR("cursor_data/");
+static const muse::io::path_t CURSOR_DATA_DIR("cursor_data/");
 
 static void rewindTo(apiv1::Cursor& cursor, int elementIndex)
 {
@@ -61,7 +61,7 @@ static void rewindTo(apiv1::Cursor& cursor, int elementIndex)
 // empty.mscx with eight eighths in m1
 static MasterScore* readScoreWithEighths()
 {
-    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + "empty.mscx");
     if (!score) {
         return nullptr;
     }
@@ -127,8 +127,8 @@ TEST(Engraving_ApiCursorTests, addTupletLongerThanChordRest)
     EXPECT_FALSE(next->tuplet());
 
     // the score is also valid after saving and reopening it
-    ASSERT_TRUE(ScoreRW::saveScore(score, u"cursor-addTuplet-longer.mscx"));
-    MasterScore* reloaded = ScoreRW::readScore(u"cursor-addTuplet-longer.mscx", true);
+    ASSERT_TRUE(ScoreRW::saveScore(score, "cursor-addTuplet-longer.mscx"));
+    MasterScore* reloaded = ScoreRW::readScore("cursor-addTuplet-longer.mscx", true);
     ASSERT_TRUE(reloaded);
     ret = reloaded->sanityCheck();
     EXPECT_TRUE(ret) << ret.text();
@@ -141,7 +141,7 @@ TEST(Engraving_ApiCursorTests, addTupletLongerThanChordRest)
 // 8 eighths in the time of 5 on the measure rest of m1
 TEST(Engraving_ApiCursorTests, addTupletOnMeasureRest)
 {
-    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     apiv1::Cursor cursor(score);
@@ -239,7 +239,7 @@ TEST(Engraving_ApiCursorTests, addTupletCrossingParentTuplet)
 // a triplet on the last half note of a half-note triplet: it ends with the outer triplet, at the barline
 TEST(Engraving_ApiCursorTests, addTupletOnLastNoteOfTuplet)
 {
-    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     // a half-note triplet filling m1
@@ -266,7 +266,7 @@ TEST(Engraving_ApiCursorTests, addTupletOnLastNoteOfTuplet)
 // empty.mscx with a second staff, m1 in the global time signature and the second staff's m1 in a local one
 static MasterScore* readScoreWithLocalTimeSig(const Fraction& global, const Fraction& local)
 {
-    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + "empty.mscx");
     if (!score) {
         return nullptr;
     }
@@ -427,7 +427,7 @@ TEST(Engraving_ApiCursorTests, addSpanner)
                               ElementType::TRILL, ElementType::VIBRATO, ElementType::LET_RING, ElementType::PALM_MUTE,
                               ElementType::WHAMMY_BAR, ElementType::RASGUEADO, ElementType::HARMONIC_MARK,
                               ElementType::PICK_SCRAPE, ElementType::GRADUAL_TEMPO_CHANGE, ElementType::SLUR,
-                              ElementType::HAIRPIN, ElementType::OTTAVA, ElementType::NOTELINE }) {
+                              ElementType::HAIRPIN, ElementType::OTTAVA, ElementType::NOTELINE, ElementType::BOXLINE }) {
         SCOPED_TRACE(static_cast<int>(type));
         rewindTo(cursor, 1);
         auto* spanner = toSpanner(Factory::createItem(type, score->dummy()));
@@ -472,7 +472,7 @@ TEST(Engraving_ApiCursorTests, addSpanner)
 
 TEST(Engraving_ApiCursorTests, retryInvalidSpanner)
 {
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(CURSOR_DATA_DIR + u"empty.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(CURSOR_DATA_DIR + "empty.mscx"));
     ASSERT_TRUE(score);
     auto* part = new Part(score.get());
     score->appendPart(part);
@@ -508,8 +508,8 @@ TEST(Engraving_ApiCursorTests, reopenPickScrape)
     cursor.add(&pickScrape);
     score->endCmd();
 
-    ASSERT_TRUE(ScoreRW::saveScore(score.get(), u"cursor-pick-scrape.mscx"));
-    std::unique_ptr<MasterScore> reopened(ScoreRW::readScore(u"cursor-pick-scrape.mscx", true));
+    ASSERT_TRUE(ScoreRW::saveScore(score.get(), "cursor-pick-scrape.mscx"));
+    std::unique_ptr<MasterScore> reopened(ScoreRW::readScore("cursor-pick-scrape.mscx", true));
     ASSERT_TRUE(reopened);
     EXPECT_TRUE(reopened->sanityCheck());
     const auto spanners = reopened->spannerList();

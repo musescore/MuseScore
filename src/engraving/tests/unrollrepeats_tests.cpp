@@ -29,7 +29,7 @@
 
 using namespace mu::engraving;
 
-static const String UNROLLREPEATS_DATA_DIR(u"unrollrepeats_data/");
+static const muse::io::path_t UNROLLREPEATS_DATA_DIR("unrollrepeats_data/");
 
 class Engraving_UnrollRepeatsTests : public ::testing::Test
 {
@@ -43,11 +43,11 @@ class Engraving_UnrollRepeatsTests : public ::testing::Test
 
 TEST_F(Engraving_UnrollRepeatsTests, DISABLED_clefKeyTs)
 {
-    MasterScore* score = ScoreRW::readScore(UNROLLREPEATS_DATA_DIR + u"clef-key-ts-test.mscx");
+    MasterScore* score = ScoreRW::readScore(UNROLLREPEATS_DATA_DIR + "clef-key-ts-test.mscx");
 
     MasterScore* unrolled = score->unrollRepeats();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(unrolled, u"clef-key-ts-test.mscx", UNROLLREPEATS_DATA_DIR + u"clef-key-ts-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(unrolled, "clef-key-ts-test.mscx", UNROLLREPEATS_DATA_DIR + "clef-key-ts-ref.mscx"));
 }
 
 //---------------------------------------------------------
@@ -58,9 +58,9 @@ TEST_F(Engraving_UnrollRepeatsTests, DISABLED_clefKeyTs)
 
 TEST_F(Engraving_UnrollRepeatsTests, DISABLED_pickupMeasure)
 {
-    MasterScore* score = ScoreRW::readScore(UNROLLREPEATS_DATA_DIR + u"pickup-measure-test.mscx");
+    MasterScore* score = ScoreRW::readScore(UNROLLREPEATS_DATA_DIR + "pickup-measure-test.mscx");
 
     MasterScore* unrolled = score->unrollRepeats();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(unrolled, u"pickup-measure-test.mscx", UNROLLREPEATS_DATA_DIR + u"pickup-measure-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(unrolled, "pickup-measure-test.mscx", UNROLLREPEATS_DATA_DIR + "pickup-measure-ref.mscx"));
 }

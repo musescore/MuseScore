@@ -35,7 +35,7 @@
 
 using namespace mu::engraving;
 
-static const String JIANPU_OCTAVE_DOTS_DATA_DIR("beam_data/");
+static const muse::io::path_t JIANPU_OCTAVE_DOTS_DATA_DIR("beam_data/");
 
 namespace {
 struct NoteLocator {
@@ -106,7 +106,7 @@ class Engraving_JianpuOctaveDotTests : public ::testing::Test
 
 TEST_F(Engraving_JianpuOctaveDotTests, layoutDataStoresGeometry)
 {
-    MasterScore* score = ScoreRW::readScore(JIANPU_OCTAVE_DOTS_DATA_DIR + u"jianpuBeam.mscx");
+    MasterScore* score = ScoreRW::readScore(JIANPU_OCTAVE_DOTS_DATA_DIR + "jianpuBeam.mscx");
     ASSERT_TRUE(score);
 
     Note* note = findJianpuNoteInChord(score);
@@ -129,7 +129,7 @@ TEST_F(Engraving_JianpuOctaveDotTests, layoutDataStoresGeometry)
 
 TEST_F(Engraving_JianpuOctaveDotTests, jianpuUndoRedoRemoveNoteKeepsOctaveDotsOwnership)
 {
-    MasterScore* score = ScoreRW::readScore(JIANPU_OCTAVE_DOTS_DATA_DIR + u"jianpuBeam.mscx");
+    MasterScore* score = ScoreRW::readScore(JIANPU_OCTAVE_DOTS_DATA_DIR + "jianpuBeam.mscx");
     ASSERT_TRUE(score);
 
     Note* original = findJianpuNoteInChord(score);
@@ -162,7 +162,7 @@ TEST_F(Engraving_JianpuOctaveDotTests, jianpuUndoRedoRemoveNoteKeepsOctaveDotsOw
 
 TEST_F(Engraving_JianpuOctaveDotTests, jianpuCloneNoteKeepsOctaveDotsOwnership)
 {
-    MasterScore* score = ScoreRW::readScore(JIANPU_OCTAVE_DOTS_DATA_DIR + u"jianpuBeam.mscx");
+    MasterScore* score = ScoreRW::readScore(JIANPU_OCTAVE_DOTS_DATA_DIR + "jianpuBeam.mscx");
     ASSERT_TRUE(score);
 
     Note* source = findJianpuNoteInChord(score);
@@ -189,9 +189,9 @@ TEST_F(Engraving_JianpuOctaveDotTests, jianpuCloneNoteKeepsOctaveDotsOwnership)
 
 TEST_F(Engraving_JianpuOctaveDotTests, jianpuSaveReloadKeepsOctaveDotsOwnership)
 {
-    String tempFile(u"jianpu-octavedots-save-reload-test.mscx");
+    muse::io::path_t tempFile("jianpu-octavedots-save-reload-test.mscx");
 
-    MasterScore* score = ScoreRW::readScore(JIANPU_OCTAVE_DOTS_DATA_DIR + u"jianpuBeam.mscx");
+    MasterScore* score = ScoreRW::readScore(JIANPU_OCTAVE_DOTS_DATA_DIR + "jianpuBeam.mscx");
     ASSERT_TRUE(score);
 
     Note* beforeSave = findJianpuNoteInChord(score);

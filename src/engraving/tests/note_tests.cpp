@@ -56,7 +56,7 @@
 
 using namespace mu::engraving;
 
-static const String NOTE_DATA_DIR("note_data/");
+static const muse::io::path_t NOTE_DATA_DIR("note_data/");
 
 class Engraving_NoteTests : public ::testing::Test
 {
@@ -123,7 +123,7 @@ static Note* linkedNoteOnOtherStaff(Note* note)
 
 static void testTabChangePitchTiedNote(const Fraction& tick)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"TabChangePitchTiedNotes.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "TabChangePitchTiedNotes.mscx");
     ASSERT_TRUE(score);
 
     track_idx_t track = findTabTrack(score, tick);
@@ -156,7 +156,7 @@ static void testTabChangePitchTiedNote(const Fraction& tick)
 
 static void testTabChangePitchTiedNotesKeyChange(const Fraction& tick)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"TabChangePitchTiedNotes.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "TabChangePitchTiedNotes.mscx");
     ASSERT_TRUE(score);
 
     // add key-change to existing score's first and second measures
@@ -442,7 +442,7 @@ TEST_F(Engraving_NoteTests, note)
 
 TEST_F(Engraving_NoteTests, grace)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"grace.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "grace.mscx");
     score->doLayout();
     Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
     Note* note = chord->upNote();
@@ -484,7 +484,7 @@ TEST_F(Engraving_NoteTests, grace)
 //      QVERIFY(c->articulations().size() == 1);
 //      delete c;
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"grace-test.mscx", NOTE_DATA_DIR + u"grace-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "grace-test.mscx", NOTE_DATA_DIR + "grace-ref.mscx"));
 }
 
 //---------------------------------------------------------
@@ -494,7 +494,7 @@ TEST_F(Engraving_NoteTests, grace)
 
 TEST_F(Engraving_NoteTests, graceAfterSlashSave)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"grace.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "grace.mscx");
     score->doLayout();
     Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
     Note* note = chord->upNote();
@@ -506,7 +506,7 @@ TEST_F(Engraving_NoteTests, graceAfterSlashSave)
 
     EXPECT_TRUE(gc->showStemSlash());
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"graceAfterSlashSave-test.mscx", NOTE_DATA_DIR + u"graceAfterSlashSave-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "graceAfterSlashSave-test.mscx", NOTE_DATA_DIR + "graceAfterSlashSave-ref.mscx"));
 }
 
 //---------------------------------------------------------
@@ -516,7 +516,7 @@ TEST_F(Engraving_NoteTests, graceAfterSlashSave)
 
 TEST_F(Engraving_NoteTests, tpc)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"tpc.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "tpc.mscx");
 
     score->inputState().setTrack(0);
     score->inputState().setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
@@ -534,7 +534,7 @@ TEST_F(Engraving_NoteTests, tpc)
 
     score->cmdConcertPitchChanged(true);
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"tpc-test.mscx", NOTE_DATA_DIR + u"tpc-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "tpc-test.mscx", NOTE_DATA_DIR + "tpc-ref.mscx"));
 }
 
 //---------------------------------------------------------
@@ -544,7 +544,7 @@ TEST_F(Engraving_NoteTests, tpc)
 
 TEST_F(Engraving_NoteTests, tpcTranspose)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"tpc-transpose.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "tpc-transpose.mscx");
 
     score->startCmd(TranslatableString::untranslatable("Engraving note tests"));
     Measure* m = score->firstMeasure();
@@ -562,7 +562,7 @@ TEST_F(Engraving_NoteTests, tpcTranspose)
     score->cmdConcertPitchChanged(true);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"tpc-transpose-test.mscx", NOTE_DATA_DIR + u"tpc-transpose-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "tpc-transpose-test.mscx", NOTE_DATA_DIR + "tpc-transpose-ref.mscx"));
 }
 
 //---------------------------------------------------------
@@ -572,7 +572,7 @@ TEST_F(Engraving_NoteTests, tpcTranspose)
 
 TEST_F(Engraving_NoteTests, tpcTranspose2)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"tpc-transpose2.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "tpc-transpose2.mscx");
 
     score->inputState().setTrack(0);
     score->inputState().setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
@@ -587,7 +587,7 @@ TEST_F(Engraving_NoteTests, tpcTranspose2)
 
     printf("================\n");
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"tpc-transpose2-test.mscx", NOTE_DATA_DIR + u"tpc-transpose2-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "tpc-transpose2-test.mscx", NOTE_DATA_DIR + "tpc-transpose2-ref.mscx"));
 }
 
 //---------------------------------------------------------
@@ -596,7 +596,7 @@ TEST_F(Engraving_NoteTests, tpcTranspose2)
 
 TEST_F(Engraving_NoteTests, noteLimits)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "empty.mscx");
 
     score->inputState().setTrack(0);
     score->inputState().setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
@@ -631,7 +631,7 @@ TEST_F(Engraving_NoteTests, noteLimits)
         score->addInterval(8, nl);
         score->endCmd();
     }
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"notelimits-test.mscx", NOTE_DATA_DIR + u"notelimits-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "notelimits-test.mscx", NOTE_DATA_DIR + "notelimits-ref.mscx"));
 }
 
 TEST_F(Engraving_NoteTests, tpcDegrees)
@@ -647,7 +647,7 @@ TEST_F(Engraving_NoteTests, tpcDegrees)
 
 TEST_F(Engraving_NoteTests, jianpuChordNotesAlignHorizontally)
 {
-    MasterScore* score = ScoreRW::readScore(u"beam_data/jianpuBeam.mscx");
+    MasterScore* score = ScoreRW::readScore("beam_data/jianpuBeam.mscx");
     ASSERT_TRUE(score);
     ChordRest* chordRest = chordRestAtTick(score, Fraction(0, 1), 0);
     ASSERT_TRUE(chordRest);
@@ -690,7 +690,7 @@ TEST_F(Engraving_NoteTests, jianpuChordNotesAlignHorizontally)
 
 TEST_F(Engraving_NoteTests, jianpuDurationLinesReserveSpace)
 {
-    MasterScore* score = ScoreRW::readScore(u"beam_data/jianpuBeam.mscx");
+    MasterScore* score = ScoreRW::readScore("beam_data/jianpuBeam.mscx");
     ASSERT_TRUE(score);
     ChordRest* chordRest = chordRestAtTick(score, Fraction(0, 1), 0);
     ASSERT_TRUE(chordRest);
@@ -811,7 +811,7 @@ TEST_F(Engraving_NoteTests, jianpuUnknownModeTracksScoreKey)
 
 TEST_F(Engraving_NoteTests, alteredUnison)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"altered-unison.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "altered-unison.mscx");
     Measure* m = score->firstMeasure();
     Chord* c = m->findChord(Fraction(0, 1), 0);
     ASSERT_TRUE(c->downNote()->accidental());
@@ -870,7 +870,7 @@ TEST_F(Engraving_NoteTests, LongNoteAfterShort_183746)
 
 TEST_F(Engraving_NoteTests, PreserveLyricsOnRepitch)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     Fraction tick(0, 1);
@@ -901,7 +901,7 @@ TEST_F(Engraving_NoteTests, PreserveLyricsOnRepitch)
 
 TEST_F(Engraving_NoteTests, RepitchDoesNotDuplicateLyrics)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     Fraction tick(0, 1);
@@ -934,7 +934,7 @@ TEST_F(Engraving_NoteTests, RepitchDoesNotDuplicateLyrics)
 
 TEST_F(Engraving_NoteTests, ReplacingNoteWithRestDoesNotPreserveLyrics)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     Fraction tick(0, 1);
@@ -963,7 +963,7 @@ TEST_F(Engraving_NoteTests, ReplacingNoteWithRestDoesNotPreserveLyrics)
 
 TEST_F(Engraving_NoteTests, RepitchWithoutLyricsStaysEmpty)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     Fraction tick(0, 1);
@@ -989,7 +989,7 @@ TEST_F(Engraving_NoteTests, RepitchWithoutLyricsStaysEmpty)
 
 TEST_F(Engraving_NoteTests, RepitchPreservesMultipleLyricsAndFormatting)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     Fraction tick(0, 1);
@@ -1034,7 +1034,7 @@ TEST_F(Engraving_NoteTests, RepitchPreservesMultipleLyricsAndFormatting)
 
 TEST_F(Engraving_NoteTests, RepitchLyricsUndoRedoPreservesLyrics)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     Fraction tick(0, 1);
@@ -1089,7 +1089,7 @@ TEST_F(Engraving_NoteTests, RepitchLyricsUndoRedoPreservesLyrics)
 
 TEST_F(Engraving_NoteTests, RepeatedRepitchWithTwoLyricsPreservesBoth)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     Fraction tick(0, 1);
@@ -1134,7 +1134,7 @@ TEST_F(Engraving_NoteTests, RepeatedRepitchWithTwoLyricsPreservesBoth)
 
 TEST_F(Engraving_NoteTests, RepitchInVoiceTwoDoesNotAffectVoiceOneLyrics)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     Fraction tick(0, 1);
@@ -1183,7 +1183,7 @@ TEST_F(Engraving_NoteTests, TabChangePitchLastTiedNote)
 
 TEST_F(Engraving_NoteTests, StandardChangePitchTiedNotesUpdatesTab)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"TabChangePitchTiedNotes.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "TabChangePitchTiedNotes.mscx");
     ASSERT_TRUE(score);
 
     Fraction tick(1, 2);
@@ -1262,7 +1262,7 @@ static void pressDurationKey(Score* score, DurationType duration)
 // bar 1 entered as quarters by note name, one note per step: the last note is selected
 static MasterScore* scoreWithQuarters(const std::vector<int>& steps)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "empty.mscx");
     if (!score) {
         return nullptr;
     }
@@ -1406,7 +1406,7 @@ TEST_F(Engraving_NoteTests, durationWithPitchesAlreadyInChordMovesOnce)
 
 TEST_F(Engraving_NoteTests, clickOnTabNoteSelectsIt)
 {
-    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"TabChangePitchTiedNotes.mscx");
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "TabChangePitchTiedNotes.mscx");
     ASSERT_TRUE(score);
 
     const Fraction tick(1, 2);

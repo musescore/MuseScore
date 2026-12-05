@@ -460,38 +460,40 @@ void NotationParts::setSharedPartEnabled(const muse::ID& partId, bool enable)
     notifyAboutPartChanged(part);
 }
 
-void NotationParts::removeParts(const IDList& partsIds)
+void NotationParts::removeItems(const ItemsRemoval& removal)
 {
     TRACEFUNC;
 
-    std::vector<Part*> partsToRemove = parts(partsIds);
-    if (partsToRemove.empty()) {
+    const std::vector<Part*> partsToRemove = parts(removal.partIds);
+    const std::vector<Staff*> stavesToRemove = staves(removal.staffIds);
+    const std::vector<Staff*> markingStaves = staves(removal.systemObjectStaffIds);
+    if (partsToRemove.empty() && stavesToRemove.empty() && markingStaves.empty()) {
         return;
     }
 
+    const TranslatableString actionName = [&partsToRemove, &stavesToRemove]() {
+        if (!partsToRemove.empty()) {
+            return TranslatableString("undoableAction", "Remove instruments");
+        }
+
+        if (!stavesToRemove.empty()) {
+            return TranslatableString("undoableAction", "Remove staves");
+        }
+
+        return TranslatableString("undoableAction", "Remove system markings");
+    }();
+
     endInteractionWithScore();
-    transaction(TranslatableString("undoableAction", "Remove instruments"), [&](engraving::Transaction& tx) {
+    transaction(actionName, [&](engraving::Transaction& tx) {
+        // Markings first: their staves may belong to removed parts
+        EditPart::removeSystemObjects(tx, score(), markingStaves);
+        EditPart::removeStaves(tx, score(), stavesToRemove);
         EditPart::removeParts(tx, score(), partsToRemove);
     });
 
     for (const Part* part : partsToRemove) {
         notifyAboutPartRemoved(part);
     }
-}
-
-void NotationParts::removeStaves(const IDList& stavesIds)
-{
-    TRACEFUNC;
-
-    std::vector<Staff*> stavesToRemove = staves(stavesIds);
-    if (stavesToRemove.empty()) {
-        return;
-    }
-
-    endInteractionWithScore();
-    transaction(TranslatableString("undoableAction", "Remove staves"), [&](engraving::Transaction& tx) {
-        EditPart::removeStaves(tx, score(), stavesToRemove);
-    });
 }
 
 bool NotationParts::setPartsLayout(const PartsLayout& layout)
@@ -670,23 +672,16 @@ void NotationParts::addSystemObjects(const muse::IDList& stavesIds)
     });
 }
 
-void NotationParts::removeSystemObjects(const IDList& stavesIds)
-{
-    std::vector<Staff*> staves = this->staves(stavesIds);
-    if (staves.empty()) {
-        return;
-    }
-
-    transaction(TranslatableString("undoableAction", "Remove system markings"), [&](engraving::Transaction& tx) {
-        EditPart::removeSystemObjects(tx, score(), staves);
-    });
-}
-
 void NotationParts::toggleStaveSharing(bool on)
 {
     transaction(TranslatableString("undoableAction", "Toggle stave sharing"), [&](engraving::Transaction& tx) {
         EditStaveSharing::toggleStaveSharing(tx, score(), on);
     });
+}
+
+bool NotationParts::canShareStaves(const Part* part) const
+{
+    return part && EditStaveSharing::canShareStaves(part);
 }
 
 const SharedPart* NotationParts::movePartsToNewSharedPart(const IDList& partIds)
@@ -706,22 +701,24 @@ const SharedPart* NotationParts::movePartsToNewSharedPart(const IDList& partIds)
     return ret ? sharedPart : nullptr;
 }
 
-void NotationParts::movePartsToSharedPart(const IDList& partIds, const ID& sharedPartId)
+bool NotationParts::movePartsToSharedPart(const IDList& partIds, const ID& sharedPartId)
 {
     Part* sharedPart = score()->partById(sharedPartId);
     if (!sharedPart || !sharedPart->isSharedPart()) {
-        return;
+        return false;
     }
 
     std::vector<Part*> parts = this->parts(partIds);
-    if (parts.empty()) {
-        return;
+    if (!EditPart::movePartsToSharedPartChangesScore(parts, toSharedPart(sharedPart))) {
+        return false;
     }
 
     endInteractionWithScore();
-    transaction(TranslatableString("undoableAction", "Add to shared staves"), [&](engraving::Transaction& tx) {
+    const muse::Ret ret = transaction(TranslatableString("undoableAction", "Add to shared staves"), [&](engraving::Transaction& tx) {
         EditPart::movePartsToSharedPart(tx, score(), parts, toSharedPart(sharedPart));
     });
+
+    return ret.success();
 }
 
 void NotationParts::ungroupSharedPart(const ID& sharedPartId)

@@ -22,9 +22,12 @@
 
 #pragma once
 
+#include <optional>
+
 #include "abstractlayoutpaneltreeitem.h"
 
 namespace mu::instrumentsscene {
+class PartTreeItem;
 class RootTreeItem : public AbstractLayoutPanelTreeItem
 {
     Q_OBJECT
@@ -35,11 +38,25 @@ class RootTreeItem : public AbstractLayoutPanelTreeItem
 public:
     RootTreeItem(notation::IMasterNotationPtr masterNotation, notation::INotationPtr notation, QObject* parent = nullptr);
 
-    void moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent, int destinationRow,
-                      bool updateNotation) override;
+    void applyChildrenOrderToScore() override;
 
-    void applyToScore() override;
+    void removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children) override;
 
-    void removeChildren(int row, int count, bool deleteChild) override;
+    void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
+
+    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow, bool isDrag) const override;
+
+private:
+    struct RowRange {
+        int first = 0;
+        int last = 0;
+    };
+
+    void onChildrenChanged() override;
+    void updateSharedGroupRoles();
+
+    std::optional<RowRange> sharedGroupRange(int row) const;
+    int partItemCount(const RowRange& range) const;
+    static bool crossesGroupEdge(const std::optional<RowRange>& group, int firstRow, int lastRow);
 };
 }

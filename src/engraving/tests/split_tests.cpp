@@ -35,7 +35,7 @@
 
 using namespace mu::engraving;
 
-static const String SPLIT_DATA_DIR("split_data/");
+static const muse::io::path_t SPLIT_DATA_DIR("split_data/");
 
 class Engraving_SplitTests : public ::testing::Test
 {
@@ -127,7 +127,7 @@ TEST_F(Engraving_SplitTests, split295207)
 
 TEST_F(Engraving_SplitTests, splitTieAtStart) {
     // Test splitting a measure when there is a tie ending on the first chord on the split range
-    MasterScore* score = ScoreRW::readScore(SPLIT_DATA_DIR + u"splitTieAtStart.mscx");
+    MasterScore* score = ScoreRW::readScore(SPLIT_DATA_DIR + "splitTieAtStart.mscx");
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();

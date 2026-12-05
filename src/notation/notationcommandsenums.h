@@ -417,6 +417,55 @@ struct TextMoveDirectionContract {
     } };
 };
 
+struct SwapDirectionContract {
+    static constexpr EnumTable<SwapDirection, 2> table { {
+        { "left", SwapDirection::Left, "left" },
+        { "right", SwapDirection::Right, "right" },
+    } };
+};
+
+struct HorizontalDirectionContract {
+    static constexpr EnumTable<HorizontalDirection, 2> table { {
+        { "left", HorizontalDirection::Left, "left" },
+        { "right", HorizontalDirection::Right, "right" },
+    } };
+};
+
+struct HorizontalMoveStepContract {
+    static constexpr EnumTable<HorizontalMoveStep, 2> table { {
+        { "element", HorizontalMoveStep::Element, "next element" },
+        { "quick", HorizontalMoveStep::Quick, "quickly" },
+    } };
+};
+
+struct VerticalDirectionContract {
+    static constexpr EnumTable<VerticalDirection, 2> table { {
+        { "up", VerticalDirection::Up, "up" },
+        { "down", VerticalDirection::Down, "down" },
+    } };
+};
+
+struct PitchStepContract {
+    static constexpr EnumTable<PitchStep, 2> table { {
+        { "chromatic", PitchStep::Chromatic, "chromatic step" },
+        { "octave", PitchStep::Octave, "octave" },
+    } };
+};
+
+struct DiatonicAlterationModeContract {
+    static constexpr EnumTable<DiatonicAlterationMode, 2> table { {
+        { "respell", DiatonicAlterationMode::Respell, "respell from the key" },
+        { "keep-alterations", DiatonicAlterationMode::KeepAlterations, "keep degree alterations" },
+    } };
+};
+
+struct AdjacentDirectionContract {
+    static constexpr EnumTable<AdjacentDirection, 2> table { {
+        { "previous", AdjacentDirection::Previous, "previous" },
+        { "next", AdjacentDirection::Next, "next" },
+    } };
+};
+
 struct TextNavigationModeContract {
     static constexpr EnumTable<TextNavigationMode, 3> table { {
         { "element", TextNavigationMode::Element, "element" },
@@ -529,6 +578,13 @@ DECLARE_ENUM_CONTRACT(mu::notation::VerticalAlignmentContract);
 DECLARE_ENUM_CONTRACT(mu::notation::ClefTypeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::SnapDirectionContract);
 DECLARE_ENUM_CONTRACT(mu::notation::TextMoveDirectionContract);
+DECLARE_ENUM_CONTRACT(mu::notation::SwapDirectionContract);
+DECLARE_ENUM_CONTRACT(mu::notation::HorizontalDirectionContract);
+DECLARE_ENUM_CONTRACT(mu::notation::HorizontalMoveStepContract);
+DECLARE_ENUM_CONTRACT(mu::notation::VerticalDirectionContract);
+DECLARE_ENUM_CONTRACT(mu::notation::PitchStepContract);
+DECLARE_ENUM_CONTRACT(mu::notation::DiatonicAlterationModeContract);
+DECLARE_ENUM_CONTRACT(mu::notation::AdjacentDirectionContract);
 DECLARE_ENUM_CONTRACT(mu::notation::TextNavigationModeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::LyricsNavigateActionContract);
 }

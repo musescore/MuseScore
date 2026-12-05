@@ -408,6 +408,9 @@ enum class Pid : short {
     END_FONT_STYLE,
     END_TEXT_OFFSET,
 
+    BOXLINE_HEIGHT,
+    BOXLINE_CENTER_ON_STAFF,
+
     NOTELINE_PLACEMENT,
 
     AVOID_BARLINES, // meant for Dynamics
@@ -493,7 +496,8 @@ enum class Pid : short {
 
     TIE_PLACEMENT,
     MIN_LENGTH,
-    MASK_SLURTIE,
+    MASK_SLURTIE_SIGNATURES,
+    MASK_SLURTIE_MEASURE_NUMBERS,
 
     PARTIAL_SPANNER_DIRECTION,
 

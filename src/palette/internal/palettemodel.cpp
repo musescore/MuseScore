@@ -36,7 +36,6 @@
 #include "modularity/ioc.h"
 #include "translation.h"
 
-using namespace mu;
 using namespace mu::palette;
 using namespace mu::engraving;
 

@@ -150,6 +150,8 @@ private:
     muse::Ret copyPasteSwap();
     muse::Ret copyLyrics();
     muse::Ret deleteSelection();
+    muse::Ret removeSelectedRange();
+    muse::Ret removeEmptyTrailingMeasures();
 
     muse::Ret select(const SelectCommand& command);
     muse::Ret select(SelectionTarget target, PlayMode playMode = PlayMode::NoPlay);
@@ -211,8 +213,13 @@ private:
     muse::Ret toggleArticulation(const ToggleArticulationCommand& command);
     muse::Ret toggleBow(const ToggleBowCommand& command);
 
-    muse::Ret moveWithRet(MoveDirection direction, bool quickly = false);
-    void move(MoveDirection direction, bool quickly = false);
+    muse::Ret swapChordRest(const SwapChordRestCommand& command);
+    muse::Ret moveHorizontal(const MoveHorizontalCommand& command);
+    muse::Ret changePitch(const ChangePitchCommand& command);
+    muse::Ret changeDiatonicPitch(const ChangeDiatonicPitchCommand& command);
+    muse::Ret moveToStaff(const MoveToStaffCommand& command);
+    muse::Ret moveMeasureToSystem(const MoveMeasureToSystemCommand& command);
+    muse::Ret moveSystemToPage(const MoveSystemToPageCommand& command);
     void moveInputNotes(bool up, PitchMode mode);
     void movePitchDiatonic(MoveDirection direction, bool);
 
@@ -227,6 +234,7 @@ private:
 
     muse::Ret addDynamic();
     muse::Ret addNoteLine();
+    muse::Ret addBoxLine();
     muse::Ret addImage();
     muse::Ret addFiguredBass();
     muse::Ret addGuitarBend(const AddGuitarBendCommand& command);
@@ -337,7 +345,7 @@ private:
 
     bool elementHasPopup(const EngravingItem* e) const;
 
-    void checkForScoreCorruptions();
+    muse::Ret checkForScoreCorruptions();
 
     muse::Ret toggleAutomation();
     muse::Ret selectAutomationType(const SelectAutomationTypeCommand& command);

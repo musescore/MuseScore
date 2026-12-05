@@ -306,119 +306,30 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<EditTextAdvance64Command>(),
 
     // navigation
-    CommandInfo{
-        MOVE_RIGHT_COMMAND,
-        TranslatableString("action", "Move right"),
-        TranslatableString("action", "Go to next notation element"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        MOVE_RIGHT_QUICKLY_COMMAND,
-        TranslatableString("action", "Move right quickly"),
-        TranslatableString("action", "Go to next notation element quickly"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        MOVE_LEFT_COMMAND,
-        TranslatableString("action", "Move left"),
-        TranslatableString("action", "Go to previous notation element"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        MOVE_LEFT_QUICKLY_COMMAND,
-        TranslatableString("action", "Move left quickly"),
-        TranslatableString("action", "Go to previous notation element quickly"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        MOVE_UP_COMMAND,
-        TranslatableString("action", "Move to staff above"),
-        TranslatableString("action", "Move selected note/rest to staff above"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        MOVE_DOWN_COMMAND,
-        TranslatableString("action", "Move to staff below"),
-        TranslatableString("action", "Move selected note/rest to staff below"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        SWAP_LEFT_COMMAND,
-        TranslatableString("action", "Move chord/rest left"),
-        TranslatableString("action", "Move chord/rest left"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        SWAP_RIGHT_COMMAND,
-        TranslatableString("action", "Move chord/rest right"),
-        TranslatableString("action", "Move chord/rest right"),
-        InputSchema(),
-        Decoration()
-    },
+    makeCommandInfo<MoveHorizontalCommand>(),
+    makeCommandInfo<MoveRightCommand>(),
+    makeCommandInfo<MoveLeftCommand>(),
+    makeCommandInfo<MoveRightQuicklyCommand>(),
+    makeCommandInfo<MoveLeftQuicklyCommand>(),
+    makeCommandInfo<MoveToStaffCommand>(),
+    makeCommandInfo<MoveToStaffAboveCommand>(),
+    makeCommandInfo<MoveToStaffBelowCommand>(),
+    makeCommandInfo<SwapChordRestCommand>(),
+    makeCommandInfo<SwapChordRestLeftCommand>(),
+    makeCommandInfo<SwapChordRestRightCommand>(),
 
-    CommandInfo{
-        PITCH_UP_COMMAND,
-        TranslatableString("action", "Pitch up"),
-        TranslatableString("action", "Pitch up the current note"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        PITCH_DOWN_COMMAND,
-        TranslatableString("action", "Pitch down"),
-        TranslatableString("action", "Pitch down the current note"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        PITCH_UP_OCTAVE_COMMAND,
-        TranslatableString("action", "Pitch up octave"),
-        TranslatableString("action", "Pitch up the current note by an octave"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        PITCH_DOWN_OCTAVE_COMMAND,
-        TranslatableString("action", "Pitch down octave"),
-        TranslatableString("action", "Pitch down the current note by an octave"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        PITCH_UP_DIATONIC_COMMAND,
-        TranslatableString("action", "Diatonic pitch up"),
-        TranslatableString("action", "Move pitch up diatonically"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        PITCH_DOWN_DIATONIC_COMMAND,
-        TranslatableString("action", "Diatonic pitch down"),
-        TranslatableString("action", "Move pitch down diatonically"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        PITCH_UP_DIATONIC_ALTERATIONS_COMMAND,
-        TranslatableString("action", "Diatonic pitch up (keep degree alterations)"),
-        TranslatableString("action", "Move pitch up diatonically (keep degree alterations)"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        PITCH_DOWN_DIATONIC_ALTERATIONS_COMMAND,
-        TranslatableString("action", "Diatonic pitch down (keep degree alterations)"),
-        TranslatableString("action", "Move pitch down diatonically (keep degree alterations)"),
-        InputSchema(),
-        Decoration()
-    },
+    makeCommandInfo<ChangePitchCommand>(),
+    makeCommandInfo<PitchUpCommand>(),
+    makeCommandInfo<PitchDownCommand>(),
+    makeCommandInfo<PitchUpOctaveCommand>(),
+    makeCommandInfo<PitchDownOctaveCommand>(),
+    makeCommandInfo<GotoStringAboveCommand>(),
+    makeCommandInfo<GotoStringBelowCommand>(),
+    makeCommandInfo<ChangeDiatonicPitchCommand>(),
+    makeCommandInfo<PitchUpDiatonicCommand>(),
+    makeCommandInfo<PitchDownDiatonicCommand>(),
+    makeCommandInfo<PitchUpDiatonicAlterationsCommand>(),
+    makeCommandInfo<PitchDownDiatonicAlterationsCommand>(),
 
     makeCommandInfo<RealtimeAdvanceCommand>(),
 
@@ -477,34 +388,12 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<ToggleScoreLockCommand>(),
     makeCommandInfo<MakeIntoSystemCommand>(),
     makeCommandInfo<MakeIntoPageCommand>(),
-    CommandInfo{
-        MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND,
-        TranslatableString("action", "Move measure to previous system"),
-        TranslatableString("action", "Move measure to previous system"),
-        InputSchema(),
-        Decoration(IconCode::Code::ARROW_UP)
-    },
-    CommandInfo{
-        MOVE_MEASURE_TO_NEXT_SYSTEM_COMMAND,
-        TranslatableString("action", "Move measure to next system"),
-        TranslatableString("action", "Move measure to next system"),
-        InputSchema(),
-        Decoration(IconCode::Code::ARROW_DOWN)
-    },
-    CommandInfo{
-        MOVE_SYSTEM_TO_PREV_PAGE_COMMAND,
-        TranslatableString("action", "Move system to previous page"),
-        TranslatableString("action", "Move system to previous page"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        MOVE_SYSTEM_TO_NEXT_PAGE_COMMAND,
-        TranslatableString("action", "Move system to next page"),
-        TranslatableString("action", "Move system to next page"),
-        InputSchema(),
-        Decoration()
-    },
+    makeCommandInfo<MoveMeasureToSystemCommand>(),
+    makeCommandInfo<MoveMeasureToPrevSystemCommand>(),
+    makeCommandInfo<MoveMeasureToNextSystemCommand>(),
+    makeCommandInfo<MoveSystemToPageCommand>(),
+    makeCommandInfo<MoveSystemToPrevPageCommand>(),
+    makeCommandInfo<MoveSystemToNextPageCommand>(),
     makeCommandInfo<SplitMeasureCommand>(),
     makeCommandInfo<JoinMeasuresCommand>(),
     makeCommandInfo<OpenEditStyleCommand>(),
@@ -538,6 +427,7 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<IncreaseDynamicCommand>(),
     makeCommandInfo<DecreaseDynamicCommand>(),
     makeCommandInfo<AddNoteLineCommand>(),
+    makeCommandInfo<AddBoxLineCommand>(),
     makeCommandInfo<AddImageCommand>(),
 
     makeCommandInfo<AddFiguredBassCommand>(),
@@ -587,20 +477,8 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<EditTextSuperScriptCommand>(),
 
     makeCommandInfo<ExtendToNextNoteCommand>(),
-    CommandInfo{
-        REMOVE_SELECTED_RANGE_COMMAND,
-        TranslatableString("action", "Remove selected ran&ge"),
-        TranslatableString("action", "Delete selected measures"),
-        InputSchema(),
-        Decoration(IconCode::Code::DELETE_TANK)
-    },
-    CommandInfo{
-        REMOVE_EMPTY_TRAILING_MEASURES_COMMAND,
-        TranslatableString("action", "Remove empty trailing meas&ures"),
-        TranslatableString("action", "Remove empty trailing measures"),
-        InputSchema(),
-        Decoration()
-    },
+    makeCommandInfo<RemoveSelectedRangeCommand>(),
+    makeCommandInfo<RemoveEmptyTrailingMeasuresCommand>(),
     makeCommandInfo<SlashFillCommand>(),
     makeCommandInfo<SlashRhythmCommand>(),
     makeCommandInfo<OptimizeEnharmonicSpellingCommand>(),
@@ -651,21 +529,6 @@ static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<AddDipCommand>(),
     makeCommandInfo<AddScoopCommand>(),
     makeCommandInfo<AddHammerOnPullOffCommand>(),
-
-    CommandInfo {
-        GOTO_STRING_ABOVE_COMMAND,
-        TranslatableString("action", "String above (TAB)"),
-        TranslatableString("action", "Go to string above (TAB)"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo {
-        GOTO_STRING_BELOW_COMMAND,
-        TranslatableString("action", "String below (TAB)"),
-        TranslatableString("action", "Go to string below (TAB)"),
-        InputSchema(),
-        Decoration()
-    },
 
     makeCommandInfo<ToggleAutomationCommand>(),
     makeCommandInfo<SelectAutomationTypeCommand>(),
@@ -922,13 +785,7 @@ static const std::vector<CommandInfo> s_commandInfos = {
         InputSchema(),
         Decoration()
     },
-    CommandInfo {
-        CHECK_FOR_SCORE_CORRUPTIONS_COMMAND,
-        TranslatableString("action", "Check for score corruptions"),
-        TranslatableString("action", "Diagnostic: Check for score corruptions"),
-        InputSchema(),
-        Decoration()
-    }
+    makeCommandInfo<CheckForScoreCorruptionsCommand>()
 };
 
 std::string NotationCommandsRegister::moduleName() const

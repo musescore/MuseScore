@@ -37,7 +37,7 @@
 
 using namespace mu::engraving;
 
-static const String JOIN_DATA_DIR("join_data/");
+static const muse::io::path_t JOIN_DATA_DIR("join_data/");
 
 class Engraving_JoinTests : public ::testing::Test
 {
@@ -152,7 +152,7 @@ TEST_F(Engraving_JoinTests, join10)
 
 TEST_F(Engraving_JoinTests, joinTieAtStart) {
     // Test splitting a measure when there is a tie ending on the first chord on the split range
-    MasterScore* score = ScoreRW::readScore(JOIN_DATA_DIR + u"joinTieAtStart.mscx");
+    MasterScore* score = ScoreRW::readScore(JOIN_DATA_DIR + "joinTieAtStart.mscx");
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();

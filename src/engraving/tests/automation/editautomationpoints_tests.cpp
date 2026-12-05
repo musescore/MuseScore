@@ -34,7 +34,7 @@
 
 using namespace mu::engraving;
 
-static const String AUTOMATION_DATA_DIR(u"automation/data/");
+static const muse::io::path_t AUTOMATION_DATA_DIR("automation/data/");
 
 // dynamics.mscx play order: M1-M5 (utick offset 0), then M5-M10 (utick offset 1920); M7 repeats M6
 class EditAutomationPoints_Tests : public ::testing::Test
@@ -42,7 +42,7 @@ class EditAutomationPoints_Tests : public ::testing::Test
 public:
     static void SetUpTestSuite()
     {
-        s_score = ScoreRW::readScore(AUTOMATION_DATA_DIR + u"dynamics.mscx");
+        s_score = ScoreRW::readScore(AUTOMATION_DATA_DIR + "dynamics.mscx");
         ASSERT_TRUE(s_score);
     }
 

@@ -61,6 +61,9 @@ public:
     PointF circledTip() const { return m_circledTip; }
     void setCircledTip(const PointF& p) { m_circledTip = p; }
 
+    // 0 for wedges; for cresc./dim. lines, half the text's x-height (0.5 sp without text)
+    double textHalfXHeight() const;
+
     PropertyDelegate resolvePropertyDelegate(Pid) const override;
 
     int gripsCount() const override;

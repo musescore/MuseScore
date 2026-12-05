@@ -361,6 +361,9 @@ var testCase = {
         }},
         {name: "Show Voice and Guitar in the part with their eye buttons", func: function() {
             Instruments.openInstrumentsPanel()
+            //! NOTE A part lists only its own instruments until "Show other instruments" is pressed
+            Navigation.triggerControl("NavigationLeftPanel", "LayoutPanelOtherInstruments", "ShowOtherInstruments")
+            api.testflow.sleep(500)
             clickEye("Voice")
             clickEye("Guitar")
             expectEqual(GUITAR + " shown, " + GUITAR + " tab shown, " + VOICE + " shown", staffList(engraving.curScore), "part staves")

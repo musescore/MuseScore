@@ -37,7 +37,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::project;
 using namespace mu::engraving;
 using namespace mu::engraving::compat;

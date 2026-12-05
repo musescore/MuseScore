@@ -23,7 +23,6 @@
 #include "localfileinfoprovider.h"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::engraving;
 
 LocalFileInfoProvider::LocalFileInfoProvider(const muse::io::path_t& path)

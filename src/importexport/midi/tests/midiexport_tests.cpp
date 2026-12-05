@@ -49,7 +49,7 @@ using namespace muse;
 using namespace mu::engraving;
 using namespace mu::iex::midi;
 
-static const String MIDI_EXPORT_DATA_DIR("midiexport_data");
+static const muse::io::path_t MIDI_EXPORT_DATA_DIR("midiexport_data");
 
 static const GlobalInject<io::IFileSystem> fileSystem;
 
@@ -73,7 +73,7 @@ static void exportAndCompareWithRef(const std::string& name)
 
     {
         const std::string scoreFileName = name + ".mscx";
-        std::unique_ptr<MasterScore> score(ScoreRW::readScore(MIDI_EXPORT_DATA_DIR + u'/' + String::fromUtf8(scoreFileName)));
+        std::unique_ptr<MasterScore> score(ScoreRW::readScore(MIDI_EXPORT_DATA_DIR.appendingComponent(scoreFileName)));
         ASSERT_TRUE(score);
         score->doLayout();
         score->rebuildMidiMapping();
@@ -82,8 +82,8 @@ static void exportAndCompareWithRef(const std::string& name)
     }
 
     const std::string midiRefFileName = name + "-ref.mid";
-    const String midiRefPath = ScoreRW::rootPath() + u'/' + MIDI_EXPORT_DATA_DIR + u'/' + String::fromUtf8(midiRefFileName);
-    if (ScoreComp::compareFiles(midiRefPath, String::fromUtf8(midiFileName))) {
+    const muse::io::path_t midiRefPath = ScoreRW::rootPath().appendingComponent(MIDI_EXPORT_DATA_DIR).appendingComponent(midiRefFileName);
+    if (ScoreComp::compareFiles(midiRefPath, midiFileName)) {
         return;
     }
 
@@ -93,7 +93,7 @@ static void exportAndCompareWithRef(const std::string& name)
     const std::string yamlRefFileName = name + "-ref.yaml";
     serializeToYaml(midiRefPath.toStdString(), yamlRefFileName);
 
-    ScoreComp::compareFiles(String::fromUtf8(yamlRefFileName), String::fromUtf8(yamlFileName));
+    ScoreComp::compareFiles(yamlRefFileName, yamlFileName);
 
     FAIL() << "midi files differ";
 }
@@ -101,29 +101,31 @@ static void exportAndCompareWithRef(const std::string& name)
 class MidiExportTests : public ::testing::Test
 {
 protected:
-    static void testTimeStretchFermata(MasterScore* score, const String& file, const String& testName)
+    static void testTimeStretchFermata(MasterScore* score, const muse::io::path_t& file, const char* testName)
     {
-        const String writeFile = String(u"%1-%2-test-%3.mid").arg(file).arg(testName);
-        const String reference(MIDI_EXPORT_DATA_DIR + file + u"-ref.mid");
+        const muse::io::path_t writeFilePrefix = file + "-" + testName + "-test-";
+        const muse::io::path_t reference = MIDI_EXPORT_DATA_DIR.appendingComponent(file + "-ref.mid");
 
-        testMidiExport(score, writeFile.arg(1), reference);
+        testMidiExport(score, writeFilePrefix + "1.mid", reference);
 
         // 3rd measure, 3rd beat
         const Fraction frac1 = 2 * Fraction(4, 4) + Fraction(2, 4);
         score->doLayoutRange(frac1, frac1);
-        testMidiExport(score, writeFile.arg(2), reference);
+        testMidiExport(score, writeFilePrefix + "2.mid", reference);
 
         // 7th measure
         const Fraction frac2 = 6 * Fraction(4, 4);
         score->doLayoutRange(frac2, frac2);
-        testMidiExport(score, writeFile.arg(3), reference);
+        testMidiExport(score, writeFilePrefix + "3.mid", reference);
     }
 
     /// see the issue https://musescore.org/node/290997
-    static void testTimeStretchFermataTempoEdit(MasterScore* score, const String& file, const String& testName)
+    static void testTimeStretchFermataTempoEdit(MasterScore* score, const muse::io::path_t& file, const char* testName)
     {
-        const String writeFile = String(u"%1-%2-test-%3.mid").arg(file).arg(testName);
-        const QString reference(MIDI_EXPORT_DATA_DIR + file + u"-%1-ref.mid");
+        const muse::io::path_t writeFilePrefix = file + "-" + testName + "-test-";
+        auto reference = [&file](int tempo) {
+            return MIDI_EXPORT_DATA_DIR.appendingComponent(file + "-" + std::to_string(tempo).c_str() + "-ref.mid");
+        };
 
         EngravingItem* tempo = score->firstSegment(SegmentType::ChordRest)->findAnnotation(ElementType::TEMPO_TEXT, 0, 3);
         ASSERT_TRUE(tempo && tempo->isTempoText());
@@ -132,48 +134,48 @@ protected:
         const int defaultTempo = 120;
         const double defaultTempoBps = defaultTempo / 60.0;
 
-        testMidiExport(score, writeFile.arg(u"init"), reference.arg(scoreTempo));
+        testMidiExport(score, writeFilePrefix + "init.mid", reference(scoreTempo));
 
         score->startCmd(TranslatableString());
         tempo->undoChangeProperty(Pid::TEMPO_FOLLOW_TEXT, false, PropertyFlags::UNSTYLED);
         tempo->undoChangeProperty(Pid::TEMPO, defaultTempoBps, PropertyFlags::UNSTYLED);
         score->endCmd();
-        testMidiExport(score, writeFile.arg(u"change-tempo"), reference.arg(defaultTempo));
+        testMidiExport(score, writeFilePrefix + "change-tempo.mid", reference(defaultTempo));
 
         // undo the last changes
         score->startCmd(TranslatableString());
         score->undoRedo(/* undo */ true, /* EditData */ nullptr);
         score->endCmd();
-        testMidiExport(score, writeFile.arg(u"undo-change-tempo"), reference.arg(scoreTempo));
+        testMidiExport(score, writeFilePrefix + "undo-change-tempo.mid", reference(scoreTempo));
 
         score->startCmd(TranslatableString());
         score->undoRemoveElement(tempo);
         score->endCmd();
-        testMidiExport(score, writeFile.arg(u"remove-tempo"), reference.arg(defaultTempo));
+        testMidiExport(score, writeFilePrefix + "remove-tempo.mid", reference(defaultTempo));
 
         // undo the last changes
         score->startCmd(TranslatableString());
         score->undoRedo(/* undo */ true, /* EditData */ nullptr);
         score->endCmd();
-        testMidiExport(score, writeFile.arg(u"undo-remove-tempo"), reference.arg(scoreTempo));
+        testMidiExport(score, writeFilePrefix + "undo-remove-tempo.mid", reference(scoreTempo));
     }
 
-    static void midiExportTestRef(const String& file)
+    static void midiExportTestRef(const muse::io::path_t& file)
     {
         MScore::debugMode = true;
-        std::unique_ptr<MasterScore> score { ScoreRW::readScore(MIDI_EXPORT_DATA_DIR + u"/" + file + u".mscx") };
+        std::unique_ptr<MasterScore> score { ScoreRW::readScore(MIDI_EXPORT_DATA_DIR.appendingComponent(file + ".mscx")) };
         ASSERT_TRUE(score);
 
         score->doLayout();
         score->rebuildMidiMapping();
 
-        testMidiExport(score.get(), file + u".mid", MIDI_EXPORT_DATA_DIR + u"/" + file + "-ref.mid");
+        testMidiExport(score.get(), file + ".mid", MIDI_EXPORT_DATA_DIR.appendingComponent(file + "-ref.mid"));
     }
 
-    static void testMidiExport(MasterScore* score, const String& writeFile, const String& refFile)
+    static void testMidiExport(MasterScore* score, const muse::io::path_t& writeFile, const muse::io::path_t& refFile)
     {
         ASSERT_PRED2(saveMidi, score, writeFile.toStdString());
-        ASSERT_PRED2(ScoreComp::compareFiles, writeFile, ScoreRW::rootPath() + u"/" + refFile);
+        ASSERT_PRED2(ScoreComp::compareFiles, writeFile, ScoreRW::rootPath().appendingComponent(refFile));
     }
 };
 
@@ -194,12 +196,12 @@ TEST_F(MidiExportTests, midi03) {
 
 //! FIXME: update ref
 TEST_F(MidiExportTests, DISABLED_midiBendsExport1) {
-    midiExportTestRef(u"testBends1");
+    midiExportTestRef("testBends1");
 }
 
 //! FIXME: update ref
 TEST_F(MidiExportTests, DISABLED_midiBendsExport2) {
-    midiExportTestRef(u"testBends2");
+    midiExportTestRef("testBends2");
 }
 
 TEST_F(MidiExportTests, midiPortExport) {
@@ -245,20 +247,20 @@ TEST_F(MidiExportTests, DISABLED_testVoltaStaffText) {
 
 //! FIXME: update ref
 TEST_F(MidiExportTests, DISABLED_midiTimeStretchFermata) {
-    const String file(u"testTimeStretchFermata");
-    const String readFile(MIDI_EXPORT_DATA_DIR + u"/" + file + u".mscx");
+    const muse::io::path_t file("testTimeStretchFermata");
+    const muse::io::path_t readFile(MIDI_EXPORT_DATA_DIR.appendingComponent(file + ".mscx"));
 
     std::unique_ptr<MasterScore> score { ScoreRW::readScore(readFile) };
     ASSERT_TRUE(score);
 
-    testTimeStretchFermata(score.get(), file, u"page");
+    testTimeStretchFermata(score.get(), file, "page");
 }
 
 /// Checks continuous view tempo issues like https://musescore.org/node/289922.
 //! FIXME: update ref
 TEST_F(MidiExportTests, DISABLED_midiTimeStretchFermataContinuousView) {
-    const String file(u"testTimeStretchFermata");
-    const String readFile(MIDI_EXPORT_DATA_DIR + u"/" + file + u".mscx");
+    const muse::io::path_t file("testTimeStretchFermata");
+    const muse::io::path_t readFile(MIDI_EXPORT_DATA_DIR.appendingComponent(file + ".mscx"));
 
     std::unique_ptr<MasterScore> score { ScoreRW::readScore(readFile) };
     ASSERT_TRUE(score);
@@ -266,25 +268,25 @@ TEST_F(MidiExportTests, DISABLED_midiTimeStretchFermataContinuousView) {
     score->setLayoutMode(LayoutMode::LINE);
     score->doLayout();
 
-    testTimeStretchFermata(score.get(), file, u"linear");
+    testTimeStretchFermata(score.get(), file, "linear");
 }
 
 //! FIXME: update ref
 TEST_F(MidiExportTests, DISABLED_midiTimeStretchFermataTempoEdit) {
-    const String file(u"testTimeStretchFermataTempoEdit");
-    const String readFile(MIDI_EXPORT_DATA_DIR + u"/" + file + u".mscx");
+    const muse::io::path_t file("testTimeStretchFermataTempoEdit");
+    const muse::io::path_t readFile(MIDI_EXPORT_DATA_DIR.appendingComponent(file + ".mscx"));
 
     std::unique_ptr<MasterScore> score { ScoreRW::readScore(readFile) };
     ASSERT_TRUE(score);
 
-    testTimeStretchFermataTempoEdit(score.get(), file, u"page");
+    testTimeStretchFermataTempoEdit(score.get(), file, "page");
 }
 
 //! FIXME: update ref
 TEST_F(MidiExportTests, DISABLED_midiTimeStretchFermataTempoEditContinuousView)
 {
-    const String file(u"testTimeStretchFermataTempoEdit");
-    const String readFile(MIDI_EXPORT_DATA_DIR + u"/" + file + u".mscx");
+    const muse::io::path_t file("testTimeStretchFermataTempoEdit");
+    const muse::io::path_t readFile(MIDI_EXPORT_DATA_DIR.appendingComponent(file + ".mscx"));
 
     std::unique_ptr<MasterScore> score { ScoreRW::readScore(readFile) };
     ASSERT_TRUE(score);
@@ -292,16 +294,16 @@ TEST_F(MidiExportTests, DISABLED_midiTimeStretchFermataTempoEditContinuousView)
     score->setLayoutMode(LayoutMode::LINE);
     score->doLayout();
 
-    testTimeStretchFermataTempoEdit(score.get(), file, u"linear");
+    testTimeStretchFermataTempoEdit(score.get(), file, "linear");
 }
 
 //! FIXME: update ref
 TEST_F(MidiExportTests, DISABLED_midiSingleNoteDynamics)
 {
-    const String file("testSingleNoteDynamics");
-    String readFile(MIDI_EXPORT_DATA_DIR + u"/" + file + u".mscx");
-    String writeFile(file + u"-test.mid");
-    String reference(MIDI_EXPORT_DATA_DIR + u"/" + file + u"-ref.mid");
+    const muse::io::path_t file("testSingleNoteDynamics");
+    muse::io::path_t readFile(MIDI_EXPORT_DATA_DIR.appendingComponent(file + ".mscx"));
+    muse::io::path_t writeFile(file + "-test.mid");
+    muse::io::path_t reference(MIDI_EXPORT_DATA_DIR.appendingComponent(file + "-ref.mid"));
 
     std::unique_ptr<MasterScore> score { ScoreRW::readScore(readFile) };
     ASSERT_TRUE(score);
@@ -319,9 +321,9 @@ class MidiExportEventsTests : public MidiExportTests, public ::testing::WithPara
 TEST_P(MidiExportEventsTests, DISABLED_eventsTest) {
     const String file = String::fromUtf8(GetParam());
 
-    String readFile(MIDI_EXPORT_DATA_DIR + u"/" + file + ".mscx");
-    String writeFile(file + "-test.txt");
-    String reference(MIDI_EXPORT_DATA_DIR + u"/" + file + "-ref.txt");
+    muse::io::path_t readFile(MIDI_EXPORT_DATA_DIR.appendingComponent(file + ".mscx"));
+    muse::io::path_t writeFile(file + "-test.txt");
+    muse::io::path_t reference(MIDI_EXPORT_DATA_DIR.appendingComponent(file + "-ref.txt"));
 
     std::unique_ptr<MasterScore> score { ScoreRW::readScore(readFile) };
     ASSERT_TRUE(score);
@@ -334,7 +336,7 @@ TEST_P(MidiExportEventsTests, DISABLED_eventsTest) {
     ctx.eachStringHasChannel = false;
     CompatMidiRender::renderScore(score.get(), events, ctx, true);
 
-    QFile filehandler(writeFile);
+    QFile filehandler(writeFile.toQString());
     bool open = filehandler.open(QIODevice::WriteOnly | QIODevice::Text);
     ASSERT_TRUE(open);
 
@@ -360,7 +362,7 @@ TEST_P(MidiExportEventsTests, DISABLED_eventsTest) {
     }
     filehandler.close();
 
-    EXPECT_TRUE(ScoreComp::compareFiles(writeFile, ScoreRW::rootPath() + u"/" + reference));
+    EXPECT_TRUE(ScoreComp::compareFiles(writeFile, ScoreRW::rootPath().appendingComponent(reference)));
 }
 
 // empty prefix does not work in QtCreator

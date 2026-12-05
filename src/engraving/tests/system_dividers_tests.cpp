@@ -27,11 +27,10 @@
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
-#include "utils/testutils.h"
 
 using namespace mu::engraving;
 
-static const String SYSTEM_LOCKS_DATA_DIR("system_dividers_data/");
+static const muse::io::path_t SYSTEM_LOCKS_DATA_DIR("system_dividers_data/");
 
 class Engraving_SystemLocksTests : public ::testing::Test
 {
@@ -39,7 +38,7 @@ class Engraving_SystemLocksTests : public ::testing::Test
 
 TEST_F(Engraving_SystemLocksTests, createAndSaveLocks)
 {
-    MasterScore* score = ScoreRW::readScore(SYSTEM_LOCKS_DATA_DIR + u"systemDividers-1.mscx");
+    MasterScore* score = ScoreRW::readScore(SYSTEM_LOCKS_DATA_DIR + "systemDividers-1.mscx");
     ASSERT_TRUE(score);
 
     // Enable system dividers
@@ -64,8 +63,7 @@ TEST_F(Engraving_SystemLocksTests, createAndSaveLocks)
     dividerRight->undoChangeProperty(Pid::OFFSET, PointF(100, 100));
     score->endCmd();
 
-    ScoreComp::saveCompareScore(score, String("dividers.mscx"),
-                                ScoreRW::rootPath() + u"/" + SYSTEM_LOCKS_DATA_DIR + u"systemDividers-1-ref.mscx");
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "dividers.mscx", SYSTEM_LOCKS_DATA_DIR + "systemDividers-1-ref.mscx"));
 
     delete score;
 }

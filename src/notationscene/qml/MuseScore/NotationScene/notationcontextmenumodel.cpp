@@ -139,7 +139,7 @@ MenuItemList NotationContextMenuModel::makeMeasureItems()
 
     MenuItem* clearItem = makeMenuItem(DeleteCommand::id);
     clearItem->setTitle(TranslatableString("notation", "Clear measures"));
-    MenuItem* deleteItem = makeMenuItem(REMOVE_SELECTED_RANGE_COMMAND);
+    MenuItem* deleteItem = makeMenuItem(RemoveSelectedRangeCommand::id);
     deleteItem->setTitle(TranslatableString("notation", "Delete measures"));
     items << clearItem;
     items << deleteItem;
@@ -325,8 +325,8 @@ MenuItemList NotationContextMenuModel::makeInsertMeasuresItems()
 MenuItemList NotationContextMenuModel::makeMoveMeasureItems()
 {
     MenuItemList items {
-        makeMenuItem(MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND, TranslatableString("notation", "To previous system")),
-        makeMenuItem(MOVE_MEASURE_TO_NEXT_SYSTEM_COMMAND, TranslatableString("notation", "To next system"))
+        makeMenuItem(MoveMeasureToPrevSystemCommand::id, TranslatableString("notation", "To previous system")),
+        makeMenuItem(MoveMeasureToNextSystemCommand::id, TranslatableString("notation", "To next system"))
     };
 
     return items;

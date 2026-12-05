@@ -70,8 +70,19 @@ public:
     virtual void setStaffConfig(const muse::ID& staffId, const StaffConfig& config, engraving::Fraction tick = { 0, 1 }) = 0;
     virtual void setSharedPartEnabled(const muse::ID& partId, bool enable) = 0;
 
-    virtual void removeParts(const muse::IDList& partsIds) = 0;
-    virtual void removeStaves(const muse::IDList& stavesIds) = 0;
+    struct ItemsRemoval {
+        muse::IDList partIds;
+        muse::IDList staffIds;
+        muse::IDList systemObjectStaffIds;
+
+        bool operator==(const ItemsRemoval& other) const
+        {
+            return partIds == other.partIds && staffIds == other.staffIds && systemObjectStaffIds == other.systemObjectStaffIds;
+        }
+    };
+
+    //! Removes them all, as one undo step
+    virtual void removeItems(const ItemsRemoval& removal) = 0;
 
     struct SystemObjectsMove {
         muse::ID staffId;
@@ -128,11 +139,11 @@ public:
     virtual muse::async::Notification systemObjectStavesChanged() const = 0;
 
     virtual void addSystemObjects(const muse::IDList& stavesIds) = 0;
-    virtual void removeSystemObjects(const muse::IDList& stavesIds) = 0;
 
     virtual void toggleStaveSharing(bool on) = 0;
+    virtual bool canShareStaves(const Part* part) const = 0;
     virtual const SharedPart* movePartsToNewSharedPart(const muse::IDList& partIds) = 0;
-    virtual void movePartsToSharedPart(const muse::IDList& partIds, const muse::ID& sharedPartId) = 0;
+    virtual bool movePartsToSharedPart(const muse::IDList& partIds, const muse::ID& sharedPartId) = 0;
     virtual void ungroupSharedPart(const muse::ID& sharedPartId) = 0;
 
     virtual muse::async::Notification partsChanged() const = 0;

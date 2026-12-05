@@ -36,7 +36,7 @@
 
 using namespace mu::engraving;
 
-static const String JIANPU_DURATION_LINES_DATA_DIR("beam_data/");
+static const muse::io::path_t JIANPU_DURATION_LINES_DATA_DIR("beam_data/");
 
 namespace {
 struct ChordRestLocator {
@@ -102,7 +102,7 @@ class Engraving_JianpuDurationLineTests : public ::testing::Test
 
 TEST_F(Engraving_JianpuDurationLineTests, layoutDataStoresComputedLength)
 {
-    MasterScore* score = ScoreRW::readScore(JIANPU_DURATION_LINES_DATA_DIR + u"jianpuBeam.mscx");
+    MasterScore* score = ScoreRW::readScore(JIANPU_DURATION_LINES_DATA_DIR + "jianpuBeam.mscx");
     ASSERT_TRUE(score);
 
     ChordRest* chordRest = findJianpuChordRestWithDurationLines(score);
@@ -123,7 +123,7 @@ TEST_F(Engraving_JianpuDurationLineTests, layoutDataStoresComputedLength)
 
 TEST_F(Engraving_JianpuDurationLineTests, detachedJianpuDurationLineUsesLocalPosition)
 {
-    MasterScore* score = ScoreRW::readScore(JIANPU_DURATION_LINES_DATA_DIR + u"jianpuBeam.mscx");
+    MasterScore* score = ScoreRW::readScore(JIANPU_DURATION_LINES_DATA_DIR + "jianpuBeam.mscx");
     ASSERT_TRUE(score);
 
     ChordRest* chordRest = findJianpuChordRestWithDurationLines(score);
@@ -144,7 +144,7 @@ TEST_F(Engraving_JianpuDurationLineTests, detachedJianpuDurationLineUsesLocalPos
 
 TEST_F(Engraving_JianpuDurationLineTests, jianpuUndoRedoRemoveChordRestKeepsDurationLinesOwnership)
 {
-    MasterScore* score = ScoreRW::readScore(JIANPU_DURATION_LINES_DATA_DIR + u"jianpuBeam.mscx");
+    MasterScore* score = ScoreRW::readScore(JIANPU_DURATION_LINES_DATA_DIR + "jianpuBeam.mscx");
     ASSERT_TRUE(score);
 
     ChordRest* original = findJianpuChordRestWithDurationLines(score);
@@ -173,7 +173,7 @@ TEST_F(Engraving_JianpuDurationLineTests, jianpuUndoRedoRemoveChordRestKeepsDura
 
 TEST_F(Engraving_JianpuDurationLineTests, jianpuCloneResizeDurationLinesUsesCloneAsOwner)
 {
-    MasterScore* score = ScoreRW::readScore(JIANPU_DURATION_LINES_DATA_DIR + u"jianpuBeam.mscx");
+    MasterScore* score = ScoreRW::readScore(JIANPU_DURATION_LINES_DATA_DIR + "jianpuBeam.mscx");
     ASSERT_TRUE(score);
 
     ChordRest* source = findJianpuChordRestWithDurationLines(score);
@@ -201,9 +201,9 @@ TEST_F(Engraving_JianpuDurationLineTests, jianpuCloneResizeDurationLinesUsesClon
 
 TEST_F(Engraving_JianpuDurationLineTests, jianpuSaveReloadKeepsDurationLinesOwnership)
 {
-    String tempFile(u"jianpu-durationlines-save-reload-test.mscx");
+    muse::io::path_t tempFile("jianpu-durationlines-save-reload-test.mscx");
 
-    MasterScore* score = ScoreRW::readScore(JIANPU_DURATION_LINES_DATA_DIR + u"jianpuBeam.mscx");
+    MasterScore* score = ScoreRW::readScore(JIANPU_DURATION_LINES_DATA_DIR + "jianpuBeam.mscx");
     ASSERT_TRUE(score);
 
     ChordRest* beforeSave = findJianpuChordRestWithDurationLines(score);

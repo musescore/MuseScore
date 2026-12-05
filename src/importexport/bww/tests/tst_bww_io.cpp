@@ -35,10 +35,6 @@
 #include "engraving/dom/keysig.h"
 // end includes required for fixupScore()
 
-namespace Ms {
-extern bool saveMxl(Score*, const QString&);
-}
-
 static const QString BWW_DIR("data/");
 
 using namespace Ms;

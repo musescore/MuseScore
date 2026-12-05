@@ -34,8 +34,6 @@
 
 #include "log.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 static const ElementStyle pedalStyle {
     { Sid::pedalText,                          Pid::BEGIN_TEXT },

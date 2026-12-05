@@ -34,7 +34,6 @@
 #include "containers.h"
 #include "translation.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 // STYLE

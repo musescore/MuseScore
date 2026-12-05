@@ -86,7 +86,6 @@
 #include "pugixml.hpp"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::iex::mei;
 using namespace mu::engraving;
 

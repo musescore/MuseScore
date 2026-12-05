@@ -33,7 +33,6 @@
 #include "notation/inotationstyle.h" // IWYU pragma: keep
 
 using namespace muse;
-using namespace mu;
 using namespace mu::notation;
 using namespace mu::engraving;
 

@@ -25,42 +25,40 @@
 #include "global/io/buffer.h"
 #include "global/io/file.h"
 
-#include "engraving/compat/scoreaccess.h"
 #include "engraving/compat/mscxcompat.h"
-#include "engraving/infrastructure/localfileinfoprovider.h"
-#include "engraving/rw/read400/tread.h"
-#include "engraving/rw/write/twrite.h"
-#include "engraving/rw/rwregister.h"
+#include "engraving/compat/scoreaccess.h"
 #include "engraving/dom/factory.h"
+#include "engraving/infrastructure/localfileinfoprovider.h"
 #include "engraving/rw/rwregister.h"
+#include "engraving/rw/xmlreader.h"
+#include "engraving/rw/xmlwriter.h"
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::io;
 using namespace mu::engraving;
 
-String ScoreRW::m_rootPath;
+path_t ScoreRW::m_rootPath;
 
 //! NOTE Temporary for testing
 static const muse::modularity::ContextPtr utestCtx = std::make_shared<muse::modularity::Context>(1);
 
-void ScoreRW::setRootPath(const String& path)
+void ScoreRW::setRootPath(const path_t& path)
 {
     m_rootPath = path;
 }
 
-String ScoreRW::rootPath()
+const path_t& ScoreRW::rootPath()
 {
     return m_rootPath;
 }
 
-MasterScore* ScoreRW::readScore(const String& name, bool isAbsolutePath, ImportFunc importFunc,
+MasterScore* ScoreRW::readScore(const path_t& name, bool isAbsolutePath, ImportFunc importFunc,
                                 const muse::modularity::ContextPtr& iocCtx_)
 {
     const muse::modularity::ContextPtr iocCtx = iocCtx_ ? iocCtx_ : utestCtx;
 
-    muse::io::path_t path = isAbsolutePath ? name : (rootPath() + u"/" + name);
+    const path_t path = isAbsolutePath ? name : rootPath().appendingComponent(name);
     MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(iocCtx);
     score->setFileInfoProvider(std::make_shared<LocalFileInfoProvider>(path));
     std::string suffix = muse::io::suffix(path);
@@ -88,9 +86,9 @@ MasterScore* ScoreRW::readScore(const String& name, bool isAbsolutePath, ImportF
     return score;
 }
 
-bool ScoreRW::saveScore(Score* score, const String& name)
+bool ScoreRW::saveScore(Score* score, const path_t& path)
 {
-    File::remove(name);
+    File::remove(path);
 
     auto output = Buffer::opened(IODevice::WriteOnly);
     if (!rw::RWRegister::writer()->writeScore(score, &output)) {
@@ -98,14 +96,13 @@ bool ScoreRW::saveScore(Score* score, const String& name)
     }
     output.close();
 
-    return File::writeFile(name, output.data());
+    return File::writeFile(path, output.data());
 }
 
-bool ScoreRW::saveScore(Score* score, const String& name, ExportFunc exportFunc)
+bool ScoreRW::saveScore(Score* score, const path_t& path, ExportFunc exportFunc)
 {
-    File::remove(name);
+    File::remove(path);
 
-    muse::io::path_t path =  name;
     Err rv = exportFunc(score, path);
 
     if (rv != Err::NoError) {
@@ -136,7 +133,7 @@ EngravingItem* ScoreRW::writeReadElement(EngravingItem* element)
     return element;
 }
 
-bool ScoreRW::saveMimeData(muse::ByteArray mimeData, const String& saveName)
+bool ScoreRW::saveMimeData(muse::ByteArray mimeData, const path_t& savePath)
 {
-    return File::writeFile(saveName, mimeData);
+    return File::writeFile(savePath, mimeData);
 }

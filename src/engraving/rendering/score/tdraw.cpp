@@ -45,6 +45,7 @@
 #include "dom/beam.h"
 #include "dom/bend.h"
 #include "dom/box.h"
+#include "dom/boxline.h"
 #include "dom/bracket.h"
 #include "dom/breath.h"
 
@@ -214,6 +215,8 @@ void TDraw::drawItem(const EngravingItem* item, Painter* painter, const PaintOpt
     case ElementType::FBOX:         draw(item_cast<const FBox*>(item), painter, opt);
         break;
     case ElementType::TBOX:         draw(item_cast<const TBox*>(item), painter, opt);
+        break;
+    case ElementType::BOXLINE_SEGMENT: draw(item_cast<const BoxLineSegment*>(item), painter, opt);
         break;
     case ElementType::BRACKET:      draw(item_cast<const Bracket*>(item), painter, opt);
         break;
@@ -1620,6 +1623,52 @@ static std::vector<double> distributedDashPattern(double dash, double gap, doubl
     return { dash, newGap };
 }
 
+void TDraw::draw(const BoxLineSegment* item, Painter* painter, const PaintOptions& opt)
+{
+    TRACE_DRAW_ITEM;
+
+    const BoxLineSegment::LayoutData* ldata = item->ldata();
+    IF_ASSERT_FAILED(ldata) {
+        return;
+    }
+
+    const BoxLine* box = item->boxLine();
+
+    const Color color = item->curColor(box->visible(), box->lineColor(), opt);
+    Pen pen(color, item->absoluteFromSpatium(box->lineWidth()),
+            PenStyle::SolidLine, PenCapStyle::FlatCap, PenJoinStyle::MiterJoin);
+
+    double dash = 0;
+    double gap = 0;
+    setDashAndGapLen(box, dash, gap, pen);
+
+    const bool isNonSolid = box->lineStyle() != LineType::SOLID;
+    if (isNonSolid) {
+        pen.setDashPattern({ dash, gap });
+    }
+
+    painter->setPen(pen);
+    painter->setBrush(BrushStyle::NoBrush);
+
+    const RectF& r = ldata->rect;
+    if (ldata->closedLeft && ldata->closedRight) {
+        // Full box
+        painter->drawRect(r);
+    } else if (ldata->closedLeft) {
+        // [  (first system)
+        const PointF pts[] = { r.topRight(), r.topLeft(), r.bottomLeft(), r.bottomRight() };
+        painter->drawPolyline(pts, 4);
+    } else if (ldata->closedRight) {
+        //  ] (last system)
+        const PointF pts[] = { r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft() };
+        painter->drawPolyline(pts, 4);
+    } else {
+        //  = (middle systems)
+        painter->drawLine(r.topLeft(), r.topRight());
+        painter->drawLine(r.bottomLeft(), r.bottomRight());
+    }
+}
+
 void TDraw::draw(const GlissandoSegment* item, Painter* painter, const PaintOptions& opt)
 {
     TRACE_DRAW_ITEM;
@@ -2437,7 +2486,7 @@ void TDraw::draw(const Note* item, Painter* painter, const PaintOptions& opt)
 
         const double startPosX = ldata->bbox().x();
         const double yOffset = tab->fretFontYOffset();
-        painter->drawText(PointF(startPosX, yOffset * item->magS()), item->fretString());
+        painter->drawText(PointF(startPosX, yOffset * item->magS()), ldata->fretString.value());
     }
     // Jianpu
     else if (staffType && item->onJianpuStaff()) {
@@ -2446,12 +2495,12 @@ void TDraw::draw(const Note* item, Painter* painter, const PaintOptions& opt)
         painter->setFont(f);
 
         FontMetrics fm(f);
-        const double fw = fm.width(item->jianpuDigit());
+        const double fw = fm.width(ldata->jianpuDigit.value());
         const double bw = ldata->bbox().width();
         const double startPosX = ldata->bbox().x() + (bw - fw) * .5;
         const double startPosY = ldata->bbox().bottom();
-        drawJianpuAccidental(painter, f, fm, item->jianpuAccidental(), startPosX, startPosY);
-        painter->drawText(PointF(startPosX, startPosY), item->jianpuDigit());
+        drawJianpuAccidental(painter, f, fm, ldata->jianpuAccidental.value(), startPosX, startPosY);
+        painter->drawText(PointF(startPosX, startPosY), ldata->jianpuDigit.value());
     } else {
         // skip drawing, if second note of a cross-measure value
         if (item->chord() && item->chord()->crossMeasure() == CrossMeasure::SECOND) {
@@ -3464,13 +3513,15 @@ void TDraw::draw(const TremoloSingleChord* item, Painter* painter, const PaintOp
 {
     TRACE_DRAW_ITEM;
 
+    const TremoloSingleChord::LayoutData* ldata = item->ldata();
+
     if (item->isBuzzRoll()) {
         painter->setPen(item->curColor(opt));
         item->drawSymbol(SymId::buzzRoll, painter);
     } else {
         painter->setBrush(Brush(item->curColor(opt)));
         painter->setNoPen();
-        painter->drawPath(item->path());
+        painter->drawPath(ldata->path());
     }
 }
 

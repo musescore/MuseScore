@@ -160,7 +160,7 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_TopStaff)
     EXPECT_FALSE(m_item->isSelectable());
     EXPECT_FALSE(m_item->isRemovable());
     EXPECT_FALSE(m_item->isExpandable());
-    EXPECT_FALSE(m_item->canAcceptDrop(QVariant()));
+    EXPECT_FALSE(m_item->canAcceptDrop(m_item, LayoutPanelItemType::ON_ITEM));
 }
 
 TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_OtherStaff)
@@ -172,7 +172,7 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_OtherStaff)
     EXPECT_EQ(m_item->id(), staff(1)->id());
     EXPECT_TRUE(m_item->isSelectable());
     EXPECT_TRUE(m_item->isRemovable());
-    EXPECT_TRUE(m_item->canAcceptDrop(QVariant()));
+    EXPECT_TRUE(m_item->canAcceptDrop(m_item, LayoutPanelItemType::ON_ITEM));
 }
 
 TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, SetStaff_None)
@@ -276,7 +276,7 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_AddEleme
     EXPECT_TRUE(m_item->settingsEnabled());
 }
 
-TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_AddElementToOtherStaff)
+TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_AddIgnoredElements)
 {
     // [GIVEN] A row of the top staff with a tempo marking
     m_item->init(staff(0), { group({ addTempo(staff(0)) }) });
@@ -286,31 +286,19 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_AddEleme
 
     // [THEN] The row doesn't change
     EXPECT_EQ(m_item->title(), QString("Tempo(s)"));
-}
-
-TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_AddEmptyText)
-{
-    // [GIVEN] A row of the top staff with a tempo marking
-    m_item->init(staff(0), { group({ addTempo(staff(0)) }) });
 
     // [WHEN] An empty system text is added to the top staff
-    SystemText* text = addSystemText(staff(0));
-    text->setXmlText(u"");
-    sendChanges(changes(text, CommandType::AddElement));
+    SystemText* emptyText = addSystemText(staff(0));
+    emptyText->setXmlText(u"");
+    sendChanges(changes(emptyText, CommandType::AddElement));
 
     // [THEN] The row doesn't change
     EXPECT_EQ(m_item->title(), QString("Tempo(s)"));
-}
-
-TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_AddNonSystemElement)
-{
-    // [GIVEN] A row of the top staff with a tempo marking
-    m_item->init(staff(0), { group({ addTempo(staff(0)) }) });
 
     // [WHEN] A text that isn't a system marking is added to the top staff
-    SystemText* text = addSystemText(staff(0));
-    text->setSystemFlag(false);
-    sendChanges(changes(text, CommandType::AddElement));
+    SystemText* staffText = addSystemText(staff(0));
+    staffText->setSystemFlag(false);
+    sendChanges(changes(staffText, CommandType::AddElement));
 
     // [THEN] The row doesn't change
     EXPECT_EQ(m_item->title(), QString("Tempo(s)"));
@@ -364,23 +352,6 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_HideElem
     TempoText* tempo = addTempo(staff(0));
     m_item->init(staff(0), { group({ tempo }) });
 
-    // [WHEN] The tempo marking is hidden
-    tempo->setVisible(false);
-    ScoreChanges visibilityChanges = changes(tempo, CommandType::ChangeProperty);
-    visibilityChanges.changedPropertyIdSet.insert(Pid::VISIBLE);
-    sendChanges(visibilityChanges);
-
-    // [THEN] The row is hidden
-    EXPECT_EQ(m_item->title(), QString("System markings hidden"));
-    EXPECT_FALSE(m_item->isVisible());
-}
-
-TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_OtherPropertyChanged)
-{
-    // [GIVEN] A row of the top staff with a tempo marking
-    TempoText* tempo = addTempo(staff(0));
-    m_item->init(staff(0), { group({ tempo }) });
-
     // [WHEN] The tempo marking is hidden, but only another property is reported as changed
     tempo->setVisible(false);
     ScoreChanges otherChanges = changes(tempo, CommandType::ChangeProperty);
@@ -390,6 +361,15 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_OtherPro
     // [THEN] The row isn't updated
     EXPECT_EQ(m_item->title(), QString("Tempo(s)"));
     EXPECT_TRUE(m_item->isVisible());
+
+    // [WHEN] Its visibility is reported as changed
+    ScoreChanges visibilityChanges = changes(tempo, CommandType::ChangeProperty);
+    visibilityChanges.changedPropertyIdSet.insert(Pid::VISIBLE);
+    sendChanges(visibilityChanges);
+
+    // [THEN] The row is hidden
+    EXPECT_EQ(m_item->title(), QString("System markings hidden"));
+    EXPECT_FALSE(m_item->isVisible());
 }
 
 TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_MeasureNumbersOnSystemObjectStaves)

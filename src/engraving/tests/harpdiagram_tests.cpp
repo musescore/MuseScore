@@ -38,7 +38,7 @@
 
 using namespace mu::engraving;
 
-static const String HARPDIAGRAM_DATA_DIR(u"harpdiagrams_data/");
+static const muse::io::path_t HARPDIAGRAM_DATA_DIR("harpdiagrams_data/");
 
 class Engraving_HarpDiagramTests : public ::testing::Test
 {
@@ -76,9 +76,9 @@ TEST_F(Engraving_HarpDiagramTests, harpdiagram)
 
 TEST_F(Engraving_HarpDiagramTests, textdiagrams)
 {
-    const String initFile(HARPDIAGRAM_DATA_DIR + u"harpdiagram-blank.mscx");
-    const String ref(HARPDIAGRAM_DATA_DIR + u"textdiagram01-ref.mscx");
-    const String write(u"textdiagram-test01.mscx");
+    const muse::io::path_t initFile(HARPDIAGRAM_DATA_DIR + "harpdiagram-blank.mscx");
+    const muse::io::path_t ref(HARPDIAGRAM_DATA_DIR + "textdiagram01-ref.mscx");
+    const muse::io::path_t write("textdiagram-test01.mscx");
 
     MasterScore* score = ScoreRW::readScore(initFile);
     ASSERT_TRUE(score);
@@ -177,9 +177,9 @@ TEST_F(Engraving_HarpDiagramTests, textdiagrams)
 // Add text diagram between two, see if text updates.  Then test undo.
 TEST_F(Engraving_HarpDiagramTests, textdiagrams2)
 {
-    const String initFile(HARPDIAGRAM_DATA_DIR + u"textdiagram02.mscx");
-    const String beforeFile(u"textdiagram-test02-before.mscx");
-    const String writeFile(u"textdiagram-test02.mscx");
+    const muse::io::path_t initFile(HARPDIAGRAM_DATA_DIR + "textdiagram02.mscx");
+    const muse::io::path_t beforeFile("textdiagram-test02-before.mscx");
+    const muse::io::path_t writeFile("textdiagram-test02.mscx");
 
     MasterScore* score = ScoreRW::readScore(initFile);
     ASSERT_TRUE(score);
@@ -191,7 +191,7 @@ TEST_F(Engraving_HarpDiagramTests, textdiagrams2)
 
     // check final diagram is Ab, Db
     HarpPedalDiagram* diagram1 = p->nextHarpDiagram(s2->tick());
-    String expText("A<sym>csymAccidentalFlat</sym> \nD<sym>csymAccidentalFlat</sym> ");
+    String expText(u"A<sym>csymAccidentalFlat</sym> \nD<sym>csymAccidentalFlat</sym> ");
     EXPECT_EQ(diagram1->xmlText(), expText);
 
     // insert diagram - all naturals
@@ -224,7 +224,7 @@ TEST_F(Engraving_HarpDiagramTests, textdiagrams2)
 
 TEST_F(Engraving_HarpDiagramTests, testmap)
 {
-    const String initFile(HARPDIAGRAM_DATA_DIR + u"textdiagram02.mscx");
+    const muse::io::path_t initFile(HARPDIAGRAM_DATA_DIR + "textdiagram02.mscx");
 
     MasterScore* score = ScoreRW::readScore(initFile);
     ASSERT_TRUE(score);

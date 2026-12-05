@@ -36,8 +36,6 @@
 #include "global/realfn.h"
 #include "global/log.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   RepeatSegment

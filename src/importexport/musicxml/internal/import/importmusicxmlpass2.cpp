@@ -109,7 +109,6 @@
 #include "log.h"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
 using namespace mu::iex::musicxml;

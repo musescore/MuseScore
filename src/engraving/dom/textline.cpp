@@ -26,8 +26,6 @@
 #include "text.h"
 #include "../editing/editproperty.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   textLineSegmentStyle

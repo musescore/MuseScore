@@ -58,7 +58,7 @@ protected:
         });
     }
 
-    static MasterScore* loadScore(const String& filename)
+    static MasterScore* loadScore(const muse::io::path_t& filename)
     {
         MasterScore* score = ScoreRW::readScore(PAREN_DATA + filename);
         return score;
@@ -122,7 +122,7 @@ protected:
 
 TEST_F(Engraving_ParenthesesTests, addParen)
 {
-    MasterScore* score = loadScore(u"single_staff.mscx");
+    MasterScore* score = loadScore("single_staff.mscx");
     ASSERT_TRUE(score);
 
     // Find note
@@ -151,7 +151,7 @@ TEST_F(Engraving_ParenthesesTests, addParen)
 
 TEST_F(Engraving_ParenthesesTests, addParenLinkedStaff)
 {
-    MasterScore* score = loadScore(u"linked_staff.mscx");
+    MasterScore* score = loadScore("linked_staff.mscx");
     ASSERT_TRUE(score);
 
     // Find notes
@@ -188,7 +188,7 @@ TEST_F(Engraving_ParenthesesTests, addParenLinkedStaff)
 
 TEST_F(Engraving_ParenthesesTests, addParensManyNotes)
 {
-    MasterScore* score = loadScore(u"single_staff.mscx");
+    MasterScore* score = loadScore("single_staff.mscx");
     ASSERT_TRUE(score);
 
     // Find note
@@ -213,7 +213,7 @@ TEST_F(Engraving_ParenthesesTests, addParensManyNotes)
 
 TEST_F(Engraving_ParenthesesTests, removeParensBottomNotes)
 {
-    MasterScore* score = loadScore(u"single_staff.mscx");
+    MasterScore* score = loadScore("single_staff.mscx");
     ASSERT_TRUE(score);
 
     // Find chord in second measure
@@ -243,7 +243,7 @@ TEST_F(Engraving_ParenthesesTests, removeParensBottomNotes)
 
 TEST_F(Engraving_ParenthesesTests, addParensManyNotesLinkedStaff)
 {
-    MasterScore* score = loadScore(u"linked_staff.mscx");
+    MasterScore* score = loadScore("linked_staff.mscx");
     ASSERT_TRUE(score);
 
     // Find note
@@ -274,7 +274,7 @@ TEST_F(Engraving_ParenthesesTests, addParensManyNotesLinkedStaff)
 
 TEST_F(Engraving_ParenthesesTests, breakParenGroup)
 {
-    MasterScore* score = loadScore(u"single_staff.mscx");
+    MasterScore* score = loadScore("single_staff.mscx");
     ASSERT_TRUE(score);
 
     // Find note
@@ -314,7 +314,7 @@ TEST_F(Engraving_ParenthesesTests, breakParenGroup)
 
 TEST_F(Engraving_ParenthesesTests, breakParenGroupLinkedStaff)
 {
-    MasterScore* score = loadScore(u"linked_staff.mscx");
+    MasterScore* score = loadScore("linked_staff.mscx");
     ASSERT_TRUE(score);
 
     // Find chords

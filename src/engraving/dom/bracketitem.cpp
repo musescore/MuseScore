@@ -28,8 +28,6 @@
 
 #include "../editing/editstaffbrackets.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 BracketItem::BracketItem(DummyParentOr<Staff> parent)
     : EngravingItem(ElementType::BRACKET_ITEM, parent)

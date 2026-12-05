@@ -24,8 +24,6 @@
 
 #include "textbase.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 enum class PedalPosition : unsigned char {
     FLAT,

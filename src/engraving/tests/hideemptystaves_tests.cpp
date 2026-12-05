@@ -31,7 +31,7 @@
 
 using namespace mu::engraving;
 
-static const String HIDEEMPTYSTAVES_DATA_DIR("hideemptystaves_data/");
+static const muse::io::path_t HIDEEMPTYSTAVES_DATA_DIR("hideemptystaves_data/");
 
 class Engraving_HideEmptyStavesTests : public ::testing::Test
 {

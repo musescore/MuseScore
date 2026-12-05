@@ -31,7 +31,7 @@
 
 using namespace mu::engraving;
 
-static const String IMPLODEEXP_DATA_DIR("implode_explode_data/");
+static const muse::io::path_t IMPLODEEXP_DATA_DIR("implode_explode_data/");
 
 class Engraving_ImplodeExplodeTests : public ::testing::Test
 {
@@ -42,11 +42,11 @@ public:
 
 void Engraving_ImplodeExplodeTests::testUndoExplode(String fileName, bool undoRestoresScore)
 {
-    String readFile(IMPLODEEXP_DATA_DIR + fileName + ".mscx");
-    String beforeFile(fileName + "-before.mscx");
-    String writeFile1(fileName + "01-test.mscx");
-    String reference1(IMPLODEEXP_DATA_DIR + fileName + "01-ref.mscx");
-    String writeFile2(fileName + "02-test.mscx");
+    muse::io::path_t readFile(IMPLODEEXP_DATA_DIR + fileName + ".mscx");
+    muse::io::path_t beforeFile(fileName + "-before.mscx");
+    muse::io::path_t writeFile1(fileName + "01-test.mscx");
+    muse::io::path_t reference1(IMPLODEEXP_DATA_DIR + fileName + "01-ref.mscx");
+    muse::io::path_t writeFile2(fileName + "02-test.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);
@@ -81,11 +81,11 @@ void Engraving_ImplodeExplodeTests::testUndoExplode(String fileName, bool undoRe
 
 void Engraving_ImplodeExplodeTests::testUndoImplode(String filename)
 {
-    String readFile(IMPLODEEXP_DATA_DIR + filename + ".mscx");
-    String beforeFile(filename + "-before.mscx");
-    String writeFile1(filename + "01-test.mscx");
-    String reference1(IMPLODEEXP_DATA_DIR + filename + "01-ref.mscx");
-    String writeFile2(filename + "02-test.mscx");
+    muse::io::path_t readFile(IMPLODEEXP_DATA_DIR + filename + ".mscx");
+    muse::io::path_t beforeFile(filename + "-before.mscx");
+    muse::io::path_t writeFile1(filename + "01-test.mscx");
+    muse::io::path_t reference1(IMPLODEEXP_DATA_DIR + filename + "01-ref.mscx");
+    muse::io::path_t writeFile2(filename + "02-test.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);

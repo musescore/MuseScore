@@ -32,7 +32,6 @@
 
 #include "notation/notationcommands.h"
 
-using namespace mu;
 using namespace mu::notation;
 using namespace muse;
 using namespace muse::ui;
@@ -254,8 +253,8 @@ MenuItem* NoteInputBarModel::makeAddItem(const QString& section)
 MenuItemList NoteInputBarModel::makeCrossStaffBeamingItems()
 {
     MenuItemList items {
-        makeMenuItem(MOVE_UP_COMMAND),
-        makeMenuItem(MOVE_DOWN_COMMAND)
+        makeMenuItem(MoveToStaffAboveCommand::id),
+        makeMenuItem(MoveToStaffBelowCommand::id)
     };
 
     return items;
@@ -416,7 +415,8 @@ MenuItemList NoteInputBarModel::makeLinesItems()
         makeMenuItem(AddHairpinDiminuendoCommand::id),
         makeMenuItem(AddOttava8vaCommand::id),
         makeMenuItem(AddOttava8vbCommand::id),
-        makeMenuItem(AddNoteLineCommand::id)
+        makeMenuItem(AddNoteLineCommand::id),
+        makeMenuItem(AddBoxLineCommand::id)
     };
 
     return items;

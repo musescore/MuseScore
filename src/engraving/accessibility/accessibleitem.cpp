@@ -28,7 +28,6 @@
 #include "translation.h"
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 using namespace muse::accessibility;
 using namespace mu::engraving;

@@ -30,10 +30,9 @@
 
 #include "utils/scorerw.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
-static const String CAPO_DATA_DIR(u"capo_data/");
+static const muse::io::path_t CAPO_DATA_DIR("capo_data/");
 
 class Engraving_CapoTests : public ::testing::Test
 {
@@ -41,7 +40,7 @@ class Engraving_CapoTests : public ::testing::Test
 
 TEST_F(Engraving_CapoTests, modeChange)
 {
-    String readFile(CAPO_DATA_DIR + u"capo_mode_changes.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_mode_changes.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);
@@ -109,7 +108,7 @@ TEST_F(Engraving_CapoTests, modeChange)
 
 TEST_F(Engraving_CapoTests, addDelete)
 {
-    String readFile(CAPO_DATA_DIR + u"capo_add_delete.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_add_delete.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);
@@ -321,7 +320,7 @@ TEST_F(Engraving_CapoTests, addDelete)
 
 TEST_F(Engraving_CapoTests, ignoredString)
 {
-    String readFile(CAPO_DATA_DIR + u"capo_mode_changes.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_mode_changes.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);
@@ -404,7 +403,7 @@ TEST_F(Engraving_CapoTests, ignoredString)
 
 TEST_F(Engraving_CapoTests, capoSaveOpen)
 {
-    String readFile(CAPO_DATA_DIR + u"capo_save_open.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_save_open.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);
@@ -440,7 +439,7 @@ TEST_F(Engraving_CapoTests, capoSaveOpen)
 
 TEST_F(Engraving_CapoTests, undoRedoOnInactiveCapo)
 {
-    String readFile(CAPO_DATA_DIR + u"capo_save_open.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_save_open.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);
@@ -519,7 +518,7 @@ TEST_F(Engraving_CapoTests, undoRedoOnInactiveCapo)
 }
 
 TEST_F(Engraving_CapoTests, deleteWithPreviousCapoIncative) {
-    String readFile(CAPO_DATA_DIR + u"capo_add_delete.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_add_delete.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);
@@ -654,7 +653,7 @@ TEST_F(Engraving_CapoTests, deleteWithPreviousCapoIncative) {
 // TODO: GP Bends import should be fixed first
 
 TEST_F(Engraving_CapoTests, caopWithBend) {
-    String readFile(CAPO_DATA_DIR + u"capo_bend.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_bend.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);

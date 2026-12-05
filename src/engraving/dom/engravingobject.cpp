@@ -42,7 +42,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -766,7 +765,8 @@ bool EngravingObject::isSLineSegment() const
 {
     return isHairpinSegment() || isOttavaSegment() || isPedalSegment()
            || isTrillSegment() || isVoltaSegment() || isTextLineSegment()
-           || isGlissandoSegment() || isLetRingSegment() || isVibratoSegment() || isPalmMuteSegment()
+           || isGlissandoSegment() || isLetRingSegment() || isVibratoSegment()
+           || isBoxLineSegment() || isPalmMuteSegment()
            || isGradualTempoChangeSegment() || isWhammyBarSegment();
 }
 

@@ -38,7 +38,6 @@
 #include "system.h"
 #include "text.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -153,6 +152,15 @@ void HairpinSegment::setPropertyFlags(Pid id, PropertyFlags f)
 int HairpinSegment::gripsCount() const
 {
     return hairpin()->isLineType() ? 3 : 4;
+}
+
+double HairpinSegment::textHalfXHeight() const
+{
+    if (!hairpin()->isLineType()) {
+        return 0.0;
+    }
+    const Text* lineText = text() ? text() : endText();
+    return lineText ? 0.5 * lineText->fontMetrics().xHeight() : 0.5 * spatium();
 }
 
 std::vector<PointF> HairpinSegment::gripsPositions(const EditData&) const

@@ -39,7 +39,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::io;
 using namespace mu::engraving;
 
@@ -1119,12 +1118,12 @@ bool FiguredBassFont::read(XmlReader& e)
 //    resets everything and reads the built-in config file if fileName is null or empty
 //---------------------------------------------------------
 
-bool FiguredBass::readConfigFile(const String& fileName)
+bool FiguredBass::readConfigFile(const muse::io::path_t& fileName)
 {
-    String path;
+    muse::io::path_t path;
 
-    if (fileName.isEmpty()) {         // defaults to built-in xml
-        path = u":/fonts/fonts_figuredbass.xml";
+    if (fileName.empty()) {         // defaults to built-in xml
+        path = ":/fonts/fonts_figuredbass.xml";
         g_FBFonts.clear();
     } else {
         path = fileName;

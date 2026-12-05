@@ -29,20 +29,19 @@
 
 using namespace mu::engraving;
 
-static const String COMPAT206_DATA_DIR("compat206_data/");
+static const muse::io::path_t COMPAT206_DATA_DIR("compat206_data/");
 
 class Engraving_Compat206Tests : public ::testing::Test
 {
 public:
-    void compat(const char* filename);
+    void compat(const muse::io::path_t&);
 };
 
-void Engraving_Compat206Tests::compat(const char* filename)
+void Engraving_Compat206Tests::compat(const muse::io::path_t& filename)
 {
-    String _filename = String::fromUtf8(filename);
-    QString readFile(COMPAT206_DATA_DIR + _filename + u".mscx");
-    QString writeFile(_filename + "-test.mscx");
-    QString reference(COMPAT206_DATA_DIR + _filename + u"-ref.mscx");
+    muse::io::path_t readFile(COMPAT206_DATA_DIR + filename + ".mscx");
+    muse::io::path_t writeFile(filename + "-test.mscx");
+    muse::io::path_t reference(COMPAT206_DATA_DIR + filename + "-ref.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);

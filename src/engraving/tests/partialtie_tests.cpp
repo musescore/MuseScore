@@ -39,7 +39,7 @@
 #include "utils/scorecomp.h"
 
 using namespace mu::engraving;
-static const String PARTIALTIE_DATA_DIR(u"partialtie_data/");
+static const muse::io::path_t PARTIALTIE_DATA_DIR("partialtie_data/");
 
 class Engraving_PartialTieTests : public ::testing::Test
 {
@@ -69,13 +69,14 @@ protected:
         return note;
     }
 
-    void testPartialTies(const String& score, const Fraction& startPointLocation, const std::vector<Fraction>& jumpPointLocations)
+    void testPartialTies(const muse::io::path_t& fileName, const Fraction& startPointLocation,
+                         const std::vector<Fraction>& jumpPointLocations)
     {
-        ASSERT_NO_FATAL_FAILURE(openScore(score, startPointLocation, jumpPointLocations));
+        ASSERT_NO_FATAL_FAILURE(openScore(fileName, startPointLocation, jumpPointLocations));
 
         addTie();
 
-        ASSERT_NO_FATAL_FAILURE(saveAndLoad(score, startPointLocation, jumpPointLocations));
+        ASSERT_NO_FATAL_FAILURE(saveAndLoad(fileName, startPointLocation, jumpPointLocations));
 
         ASSERT_NO_FATAL_FAILURE(toggleJumpPoint());
 
@@ -88,9 +89,9 @@ protected:
         ASSERT_NO_FATAL_FAILURE(deleteStartTie());
     }
 
-    void openScore(const String& score, const Fraction& startPointLocation, const std::vector<Fraction>& jumpPointLocations)
+    void openScore(const muse::io::path_t& fileName, const Fraction& startPointLocation, const std::vector<Fraction>& jumpPointLocations)
     {
-        m_masterScore = ScoreRW::readScore(PARTIALTIE_DATA_DIR + score + u".mscx");
+        m_masterScore = ScoreRW::readScore(PARTIALTIE_DATA_DIR + fileName + ".mscx");
 
         ASSERT_TRUE(m_masterScore);
 
@@ -331,18 +332,18 @@ protected:
         EXPECT_FALSE(tieBeforeSegno->jumpPoint());
     }
 
-    void saveAndLoad(const String& score, const Fraction& startPointLocation, const std::vector<Fraction>& jumpPointLocations)
+    void saveAndLoad(const muse::io::path_t& fileName, const Fraction& startPointLocation, const std::vector<Fraction>& jumpPointLocations)
     {
         // Save score
-        const String savePath = score + u".mscx";
-        EXPECT_TRUE(ScoreComp::saveCompareScore(m_masterScore, savePath, PARTIALTIE_DATA_DIR + score + u"-ref.mscx"));
+        const muse::io::path_t savePath = fileName + ".mscx";
+        EXPECT_TRUE(ScoreComp::saveCompareScore(m_masterScore, savePath, PARTIALTIE_DATA_DIR + fileName + "-ref.mscx"));
         delete m_masterScore;
         m_masterScore = nullptr;
         m_startNote = nullptr;
         m_jumpPoints.clear();
 
         // Load
-        ASSERT_NO_FATAL_FAILURE(openScore(score + u"-ref", startPointLocation, jumpPointLocations));
+        ASSERT_NO_FATAL_FAILURE(openScore(fileName + "-ref", startPointLocation, jumpPointLocations));
 
         // Expect start tie has jumpPoints
         // Expect each jumpPoint to have an incoming tie
@@ -360,10 +361,11 @@ protected:
         }
     }
 
-    void testPartialTieListSelection(const String& score, const Fraction& startPointLocation, const Fraction& secondNoteLocation,
+    void testPartialTieListSelection(const muse::io::path_t& fileName, const Fraction& startPointLocation,
+                                     const Fraction& secondNoteLocation,
                                      const std::vector<Fraction>& jumpPointLocations)
     {
-        ASSERT_NO_FATAL_FAILURE(openScore(score, startPointLocation, jumpPointLocations));
+        ASSERT_NO_FATAL_FAILURE(openScore(fileName, startPointLocation, jumpPointLocations));
 
         Note* secondTieNote = getNoteAtTick(secondNoteLocation);
         ASSERT_TRUE(secondTieNote);
@@ -379,7 +381,7 @@ protected:
             ASSERT_TRUE(note->tieBack());
         }
 
-        ASSERT_NO_FATAL_FAILURE(saveAndLoad(score, startPointLocation, jumpPointLocations));
+        ASSERT_NO_FATAL_FAILURE(saveAndLoad(fileName, startPointLocation, jumpPointLocations));
 
         ASSERT_NO_FATAL_FAILURE(toggleJumpPoint());
 
@@ -400,7 +402,7 @@ private:
 
 TEST_F(Engraving_PartialTieTests, repeatBarlines)
 {
-    const String test = u"repeat_barlines";
+    const muse::io::path_t test("repeat_barlines");
 
     const Fraction startPointTick = Fraction(7, 4);
     const std::vector<Fraction> jumpPoints = { Fraction(8, 4), Fraction(0, 4) };
@@ -410,7 +412,7 @@ TEST_F(Engraving_PartialTieTests, repeatBarlines)
 
 TEST_F(Engraving_PartialTieTests, voltaCoda)
 {
-    const String test = u"volta_coda";
+    const muse::io::path_t test("volta_coda");
 
     const Fraction startPointTick = Fraction(3, 4);
     const std::vector<Fraction> jumpPoints = { Fraction(4, 4), Fraction(8, 4), Fraction(12, 4), Fraction(16, 4) };
@@ -420,7 +422,7 @@ TEST_F(Engraving_PartialTieTests, voltaCoda)
 
 TEST_F(Engraving_PartialTieTests, coda)
 {
-    const String test = u"coda";
+    const muse::io::path_t test("coda");
 
     const Fraction startPointTick = Fraction(3, 4);
     const std::vector<Fraction> jumpPoints = { Fraction(4, 4), Fraction(8, 4) };
@@ -430,7 +432,7 @@ TEST_F(Engraving_PartialTieTests, coda)
 
 TEST_F(Engraving_PartialTieTests, segnoBefore)
 {
-    const String test = u"segno";
+    const muse::io::path_t test("segno");
 
     const Fraction startPointTick = Fraction(11, 4);
     const std::vector<Fraction> jumpPoints = { Fraction(4, 4) };
@@ -443,7 +445,7 @@ TEST_F(Engraving_PartialTieTests, segnoBefore)
 
 TEST_F(Engraving_PartialTieTests, segnoAfter)
 {
-    const String test = u"segno";
+    const muse::io::path_t test("segno");
 
     const Fraction startPointTick = Fraction(11, 4);
     const std::vector<Fraction> jumpPoints = { Fraction(4, 4) };
@@ -455,7 +457,7 @@ TEST_F(Engraving_PartialTieTests, segnoAfter)
 
 TEST_F(Engraving_PartialTieTests, copyPartialTiesAndSlurs)
 {
-    Score* score = ScoreRW::readScore(PARTIALTIE_DATA_DIR + u"copyPastePartials.mscx");
+    Score* score = ScoreRW::readScore(PARTIALTIE_DATA_DIR + "copyPastePartials.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure()->nextMeasure();
     ASSERT_TRUE(m1);
@@ -483,8 +485,8 @@ TEST_F(Engraving_PartialTieTests, copyPartialTiesAndSlurs)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
     score->doLayout();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"copyPastePartials01.mscx"),
-                                            PARTIALTIE_DATA_DIR + String(u"copyPastePartials01-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copyPastePartials01.mscx",
+                                            PARTIALTIE_DATA_DIR + "copyPastePartials01-ref.mscx"));
 
     // Paste staff 0, m3
     ASSERT_TRUE(m3->first(SegmentType::ChordRest)->element(0));
@@ -493,8 +495,8 @@ TEST_F(Engraving_PartialTieTests, copyPartialTiesAndSlurs)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
     score->doLayout();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"copyPastePartials02.mscx"),
-                                            PARTIALTIE_DATA_DIR + String(u"copyPastePartials02-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copyPastePartials02.mscx",
+                                            PARTIALTIE_DATA_DIR + "copyPastePartials02-ref.mscx"));
 
     // Paste staff 0, m4
     ASSERT_TRUE(m4->first(SegmentType::ChordRest)->element(0));
@@ -503,8 +505,8 @@ TEST_F(Engraving_PartialTieTests, copyPartialTiesAndSlurs)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
     score->doLayout();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"copyPastePartials03.mscx"),
-                                            PARTIALTIE_DATA_DIR + String(u"copyPastePartials03-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copyPastePartials03.mscx",
+                                            PARTIALTIE_DATA_DIR + "copyPastePartials03-ref.mscx"));
 
     // Paste staff 1, m4
     ASSERT_TRUE(m4->first(SegmentType::ChordRest)->element(4));
@@ -513,14 +515,14 @@ TEST_F(Engraving_PartialTieTests, copyPartialTiesAndSlurs)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
     score->doLayout();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"copyPastePartials04.mscx"),
-                                            PARTIALTIE_DATA_DIR + String(u"copyPastePartials04-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copyPastePartials04.mscx",
+                                            PARTIALTIE_DATA_DIR + "copyPastePartials04-ref.mscx"));
 }
 
 TEST_F(Engraving_PartialTieTests, partialTieListSelection)
 {
     // Test list selection of non-adjacent notes
-    const String test = u"partialTieList";
+    const muse::io::path_t test("partialTieList");
 
     const Fraction startPointTick = Fraction(2, 4);
     const Fraction secondTieNoteTick = Fraction(5, 4);
@@ -531,9 +533,9 @@ TEST_F(Engraving_PartialTieTests, partialTieListSelection)
 
 TEST_F(Engraving_PartialTieTests, toggleTiePartialThenRestore)
 {
-    const String test = u"toggle_delete";
+    const muse::io::path_t test("toggle_delete");
 
-    Score* score = ScoreRW::readScore(PARTIALTIE_DATA_DIR + test + u".mscx");
+    Score* score = ScoreRW::readScore(PARTIALTIE_DATA_DIR + test + ".mscx");
     ASSERT_TRUE(score);
 
     const Fraction tieFromTick = Fraction(3, 4);
@@ -617,10 +619,10 @@ TEST_F(Engraving_PartialTieTests, toggleTiePartialThenRestore)
     EXPECT_EQ(newTie->endNote(), newTieToNote);
 }
 
-static void deleteScoreWithPartialTies(String fileName)
+static void deleteScoreWithPartialTies(const muse::io::path_t& fileName)
 {
     // Load score
-    Score* score = ScoreRW::readScore(PARTIALTIE_DATA_DIR + fileName + u".mscx");
+    Score* score = ScoreRW::readScore(PARTIALTIE_DATA_DIR + fileName + ".mscx");
     ASSERT_TRUE(score);
 
     // Make sure there are some measures to delete
@@ -642,8 +644,8 @@ static void deleteScoreWithPartialTies(String fileName)
 
 TEST_F(Engraving_PartialTieTests, deleteAllMeasures)
 {
-    const String test1 = u"delete_measure_test1";
-    const String test2 = u"delete_measure_test2";
+    const muse::io::path_t test1("delete_measure_test1");
+    const muse::io::path_t test2("delete_measure_test2");
 
     deleteScoreWithPartialTies(test1);
     deleteScoreWithPartialTies(test2);
@@ -651,7 +653,7 @@ TEST_F(Engraving_PartialTieTests, deleteAllMeasures)
 
 TEST_F(Engraving_PartialTieTests, copyPasteRemoveInvalidPartialTies)
 {
-    Score* score = ScoreRW::readScore(PARTIALTIE_DATA_DIR + u"copyPastePartials05.mscx");
+    Score* score = ScoreRW::readScore(PARTIALTIE_DATA_DIR + "copyPastePartials05.mscx");
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();

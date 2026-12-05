@@ -45,7 +45,7 @@ static muse::testing::SuiteEnvironment importexport_se(
     []() {
     LOGI() << "guitarpro tests suite post init";
 
-    mu::engraving::ScoreRW::setRootPath(muse::String::fromUtf8(iex_guitarpro_tests_DATA_ROOT));
+    mu::engraving::ScoreRW::setRootPath(iex_guitarpro_tests_DATA_ROOT);
 
     mu::engraving::MScore::testMode = true;
     mu::engraving::MScore::testWriteStyleToScore = false;

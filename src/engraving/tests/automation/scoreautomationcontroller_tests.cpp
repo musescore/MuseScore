@@ -45,7 +45,7 @@
 
 using namespace mu::engraving;
 
-static const String AUTOMATION_DATA_DIR(u"automation/data/");
+static const muse::io::path_t AUTOMATION_DATA_DIR("automation/data/");
 
 static constexpr double P_VALUE(0.425);
 static constexpr double MP_VALUE(0.475);
@@ -158,11 +158,11 @@ class ScoreAutomationController_Tests : public ::testing::Test, public muse::asy
 public:
     static void SetUpTestSuite()
     {
-        s_dynamicsScore = ScoreRW::readScore(AUTOMATION_DATA_DIR + u"dynamics.mscx");
+        s_dynamicsScore = ScoreRW::readScore(AUTOMATION_DATA_DIR + "dynamics.mscx");
         ASSERT_TRUE(s_dynamicsScore);
         ASSERT_FALSE(s_dynamicsScore->staves().empty());
 
-        s_tempoScore = ScoreRW::readScore(AUTOMATION_DATA_DIR + u"tempo.mscx");
+        s_tempoScore = ScoreRW::readScore(AUTOMATION_DATA_DIR + "tempo.mscx");
         ASSERT_TRUE(s_tempoScore);
         ASSERT_FALSE(s_tempoScore->staves().empty());
     }

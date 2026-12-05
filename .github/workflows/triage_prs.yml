@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   add_to_projects:
+    if: github.repository == 'musescore/MuseScore'
     runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
@@ -16,14 +17,22 @@ jobs:
           submodules: recursive
       - name: Check PR author
         id: check_author
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          PR_AUTHOR="${{ github.event.pull_request.user.login }}"
           if ! grep -Fqxi "$PR_AUTHOR" muse/.github/team_members.txt; then
             echo "should_add=true" >> $GITHUB_OUTPUT
           fi
+      - name: Generate app token
+        id: app_token
+        if: steps.check_author.outputs.should_add == 'true'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.MUSESCORE_CI_APP_ID }}
+          private-key: ${{ secrets.MUSESCORE_CI_APP_PRIVATE_KEY }}
       - name: "Add community PR to triaging project"
-        if: steps.check_author.outputs.should_add == 'true' && github.repository == 'musescore/MuseScore'
+        if: steps.check_author.outputs.should_add == 'true'
         uses: actions/add-to-project@main
         with:
           project-url: https://github.com/orgs/musescore/projects/117
-          github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
+          github-token: ${{ steps.app_token.outputs.token }}

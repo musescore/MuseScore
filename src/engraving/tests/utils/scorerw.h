@@ -20,14 +20,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef MU_ENGRAVING_SCORERW_H
-#define MU_ENGRAVING_SCORERW_H
+#pragma once
 
 #include <functional>
 
 #include "modularity/ioc.h"
 #include "types/bytearray.h"
-#include "types/string.h"
+#include "io/path.h"
 
 #include "engraving/engravingerrors.h"
 #include "engraving/dom/masterscore.h"
@@ -38,23 +37,21 @@ class ScoreRW
 public:
     ScoreRW() = default;
 
-    static void setRootPath(const String& path);
-    static String rootPath();
+    static void setRootPath(const muse::io::path_t& path);
+    static const muse::io::path_t& rootPath();
 
     using ImportFunc = std::function<Err (MasterScore* score, const muse::io::path_t& path)>;
     using ExportFunc = std::function<Err (Score* score, const muse::io::path_t& path)>;
 
-    static MasterScore* readScore(const String& path, bool isAbsolutePath = false, ImportFunc importFunc = nullptr,
+    static MasterScore* readScore(const muse::io::path_t& path, bool isAbsolutePath = false, ImportFunc importFunc = nullptr,
                                   const muse::modularity::ContextPtr& iocCtx = nullptr);
-    static bool saveScore(Score* score, const String& name);
-    static bool saveScore(Score* score, const String& name, ExportFunc exportFunc);
+    static bool saveScore(Score* score, const muse::io::path_t& path);
+    static bool saveScore(Score* score, const muse::io::path_t& path, ExportFunc exportFunc);
     static muse::ByteArray writeElement(const EngravingItem* element);
     static EngravingItem* writeReadElement(EngravingItem* element);
-    static bool saveMimeData(muse::ByteArray mimeData, const String& saveName);
+    static bool saveMimeData(muse::ByteArray mimeData, const muse::io::path_t& savePath);
 
 private:
-    static String m_rootPath;
+    static muse::io::path_t m_rootPath;
 };
 }
-
-#endif // MU_ENGRAVING_SCORERW_H

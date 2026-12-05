@@ -29,7 +29,6 @@
 #include "score.h"
 #include "system.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 

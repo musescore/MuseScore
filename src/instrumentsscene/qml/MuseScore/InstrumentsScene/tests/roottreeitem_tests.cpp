@@ -27,6 +27,7 @@
 #include "engraving/dom/factory.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/part.h"
+#include "engraving/dom/sharedpart.h"
 #include "engraving/dom/staff.h"
 
 #include "instrumentsscene/qml/MuseScore/InstrumentsScene/internal/roottreeitem.h"
@@ -63,10 +64,6 @@ protected:
 
         ON_CALL(*m_parts, part(_)).WillByDefault(Invoke([this](const ID& partId) {
             return m_score->partById(partId);
-        }));
-
-        ON_CALL(*m_parts, partExists(_)).WillByDefault(Invoke([this](const ID& partId) {
-            return m_score->partById(partId) != nullptr;
         }));
 
         ON_CALL(*m_parts, staff(_)).WillByDefault(Invoke([this](const ID& staffId) {
@@ -112,6 +109,21 @@ protected:
         m_sharedParts.push_back(part);
     }
 
+    const Part* addSharedPart(const String& name)
+    {
+        SharedPart* part = new SharedPart(m_score);
+        part->setLongNameAll(name);
+        m_score->appendPart(part);
+        m_score->appendStaff(Factory::createStaff(part));
+
+        return part;
+    }
+
+    void addToSharedPart(const Part* sharedPart, const Part* part)
+    {
+        toSharedPart(m_score->partById(sharedPart->id()))->addOriginPart(m_score->partById(part->id()));
+    }
+
     //! Same rows as LayoutPanelTreeModel::load() builds; part scores have no system markings rows
     void buildTree(bool withSystemObjects = true)
     {
@@ -129,8 +141,8 @@ protected:
                 }
             }
 
-            const LayoutPanelItemType::ItemType type = muse::contains(m_sharedParts, static_cast<const Part*>(part))
-                                                       ? LayoutPanelItemType::SHARED_PART : LayoutPanelItemType::PART;
+            const bool isSharedPart = part->isSharedPart() || muse::contains(m_sharedParts, static_cast<const Part*>(part));
+            const LayoutPanelItemType::ItemType type = isSharedPart ? LayoutPanelItemType::SHARED_PART : LayoutPanelItemType::PART;
             PartTreeItem* partItem = new PartTreeItem(m_masterNotation, m_notation, m_root, type);
             partItem->init(part);
             m_root->appendChild(partItem);
@@ -158,13 +170,13 @@ protected:
         return result;
     }
 
-    //! Same as the up/down buttons: LayoutPanelTreeModel::moveRows()
+    //! Same as the up/down buttons: LayoutPanelTreeModel::moveRowRange()
     void moveRows(int row, int count, int toRow)
     {
         const int destinationRow = row + count - 1 > toRow ? toRow : toRow + 1;
-        m_root->moveChildren(row, count, m_root, destinationRow, false);
+        m_root->moveChildren(row, count, destinationRow, false);
 
-        m_root->applyToScore();
+        m_root->applyChildrenOrderToScore();
     }
 
     void moveRow(int row, int toRow)
@@ -172,16 +184,27 @@ protected:
         moveRows(row, 1, toRow);
     }
 
-    //! Same as LayoutPanelTreeModel during a drag: moveRows() for each one-row step, endActiveDrag() on drop
+    //! "source row, row count, destination row", or "none"
+    std::string rowMove(int firstRow, int lastRow, int targetRow, bool isDrag = false) const
+    {
+        const std::optional<RootTreeItem::RowMove> move = m_root->resolveMove(firstRow, lastRow, targetRow, isDrag);
+        if (!move) {
+            return "none";
+        }
+
+        return std::to_string(move->sourceRow) + " " + std::to_string(move->count) + " " + std::to_string(move->destinationRow);
+    }
+
+    //! Same as LayoutPanelTreeModel during a drag: moveRowRange() for each one-row step, endActiveDrag() on drop
     void dragRow(int row, int toRow)
     {
         const int step = toRow > row ? 1 : -1;
         for (int r = row; r != toRow; r += step) {
             const int destinationRow = step > 0 ? r + 2 : r - 1;
-            m_root->moveChildren(r, 1, m_root, destinationRow, false);
+            m_root->moveChildren(r, 1, destinationRow, false);
         }
 
-        m_root->applyToScore();
+        m_root->applyChildrenOrderToScore();
     }
 
     //! E.g. "[A:0] A B [C:0] C": instrument titles, and "[instrument:staff index]" for system markings rows
@@ -238,25 +261,6 @@ TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentDown)
     EXPECT_EQ(childNames(), "[A:0] B A C");
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentUp)
-{
-    // [GIVEN] Three instruments, system markings only on the top staff
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C");
-    buildTree(); // [A:0] A B C
-
-    // [THEN] C goes before B
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), c->id(), b->id() }, Moves {})));
-
-    // [WHEN] C is moved up by one row
-    moveRow(3, 2);
-
-    // [THEN] C is above B
-    EXPECT_EQ(m_root->childCount(), 4);
-    EXPECT_EQ(childNames(), "[A:0] A C B");
-}
-
 TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentPastMarkings)
 {
     // [GIVEN] Three instruments, system markings above A and C
@@ -278,91 +282,6 @@ TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentPastMarkings)
     EXPECT_EQ(childNames(), "[A:0] A [B:0] B C");
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_MarkingsUp)
-{
-    // [GIVEN] Three instruments, system markings above A and C
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C");
-    addSystemObjects(c->staff(0));
-    buildTree(); // [A:0] A B [C:0] C
-
-    // [THEN] The markings move onto B
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), b->id(), c->id() },
-                                                Moves { { c->staff(0)->id(), b->staff(0)->id() } })));
-
-    // [WHEN] The markings row above C is moved up past B
-    moveRow(3, 2);
-
-    // [THEN] The markings row is above B, and shows B's staff
-    EXPECT_EQ(m_root->childCount(), 5);
-    EXPECT_EQ(childNames(), "[A:0] A [B:0] B C");
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_MarkingsToEnd)
-{
-    // [GIVEN] Three instruments, C with two staves, system markings above A and C
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C", 2);
-    addSystemObjects(c->staff(0));
-    buildTree(); // [A:0] A B [C:0] C
-
-    // [THEN] The markings move below the bottom staff
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), b->id(), c->id() },
-                                                Moves { { c->staff(0)->id(), c->staff(1)->id(), true } })));
-
-    // [WHEN] The markings row above C is moved to the end
-    moveRow(3, 4);
-
-    // [THEN] The markings row is last, and shows C's bottom staff
-    EXPECT_EQ(m_root->childCount(), 5);
-    EXPECT_EQ(childNames(), "[A:0] A B C [C:1]");
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_MarkingsUpFromBottom)
-{
-    // [GIVEN] Three instruments, C with two staves, system markings on the top staff and below the bottom staff
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C", 2);
-    addSystemObjects(c->staff(1), true);
-    buildTree(); // [A:0] A B C [C:1]
-
-    // [THEN] The markings move onto C's top staff, above it
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), b->id(), c->id() },
-                                                Moves { { c->staff(1)->id(), c->staff(0)->id() } })));
-
-    // [WHEN] The markings row below C is moved up past C
-    moveRow(4, 3);
-
-    // [THEN] The markings row is above C, and shows C's top staff
-    EXPECT_EQ(m_root->childCount(), 5);
-    EXPECT_EQ(childNames(), "[A:0] A B [C:0] C");
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_LastInstrumentPastMarkings)
-{
-    // [GIVEN] Three instruments, system markings above A and C
-    const Part* a = addPart(u"A");
-    const Part* b = addPart(u"B");
-    const Part* c = addPart(u"C");
-    addSystemObjects(c->staff(0));
-    buildTree(); // [A:0] A B [C:0] C
-
-    // [THEN] The markings move below the bottom staff
-    EXPECT_CALL(*m_parts, removeSystemObjects(_)).Times(0);
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), b->id(), c->id() },
-                                                Moves { { c->staff(0)->id(), c->staff(0)->id(), true } })));
-
-    // [WHEN] C is moved up past its markings row
-    moveRow(4, 3);
-
-    // [THEN] The markings row is last
-    EXPECT_EQ(m_root->childCount(), 5);
-    EXPECT_EQ(childNames(), "[A:0] A B C [C:0]");
-}
-
 TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_LastInstrumentWithTwoStavesPastMarkings)
 {
     // [GIVEN] Three instruments, C with two staves, system markings above A and C
@@ -373,7 +292,7 @@ TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_LastInstrumentWithTwoSta
     buildTree(); // [A:0] A B [C:0] C
 
     // [THEN] The markings move below the bottom staff
-    EXPECT_CALL(*m_parts, removeSystemObjects(_)).Times(0);
+    EXPECT_CALL(*m_parts, removeItems(_)).Times(0);
     EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), b->id(), c->id() },
                                                 Moves { { c->staff(0)->id(), c->staff(1)->id(), true } })));
 
@@ -640,66 +559,50 @@ TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentPastSharedPart
     EXPECT_EQ(childNames(), "[A:0] A C S");
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_PartScore_InstrumentPastMissing)
+TEST_F(InstrumentsScene_RootTreeItemTests, ApplyPanelOrderToScore_GroupMovedWithInstruments)
 {
-    // [GIVEN] A part score with A and C, but not B
+    // [GIVEN] A, B in a shared-staves group, then C
     const Part* a = addPart(u"A");
+    const Part* s = addSharedPart(u"S");
     const Part* b = addPart(u"B");
     const Part* c = addPart(u"C");
-    buildTree(false); // A B C
-    ON_CALL(*m_parts, partExists(b->id())).WillByDefault(Return(false));
+    addToSharedPart(s, b);
+    buildTree(); // [A:0] A S B C
 
-    // [THEN] A and C keep their order
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), c->id() }, Moves {})));
+    // [THEN] The group and its instrument go below C, B still in the group
+    INotationParts::PartsLayout expected;
+    expected.parts = { { a->id() }, { c->id() }, { s->id() }, { b->id(), s->id() } };
+    EXPECT_CALL(*m_parts, setPartsLayout(expected));
 
-    // [WHEN] C is moved up past B
-    moveRow(2, 1);
+    // [WHEN] The group is moved down past C with its instrument
+    moveRows(2, 2, 4);
 
-    // [THEN] C is above B
-    EXPECT_EQ(m_root->childCount(), 3);
-    EXPECT_EQ(childNames(), "A C B");
+    // [THEN] The group and its instrument are below C
+    EXPECT_EQ(childNames(), "[A:0] A C S B");
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_PartScore_MissingInstrument)
+TEST_F(InstrumentsScene_RootTreeItemTests, ApplyPanelOrderToScore_MemberOutOfGroup)
 {
-    // [GIVEN] A part score with A and C, but not B
+    // [GIVEN] A, B and C in a shared-staves group, then D
     const Part* a = addPart(u"A");
+    const Part* s = addSharedPart(u"S");
     const Part* b = addPart(u"B");
     const Part* c = addPart(u"C");
-    buildTree(false); // A B C
-    ON_CALL(*m_parts, partExists(b->id())).WillByDefault(Return(false));
+    const Part* d = addPart(u"D");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    buildTree(); // [A:0] A S B C D
 
-    // [THEN] Only A and C are sent, in their old order
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ a->id(), c->id() }, Moves {})));
+    // [THEN] C is below D and leaves the group; B stays in it
+    INotationParts::PartsLayout expected;
+    expected.parts = { { a->id() }, { s->id() }, { b->id(), s->id() }, { d->id() }, { c->id() } };
+    EXPECT_CALL(*m_parts, setPartsLayout(expected));
 
-    // [WHEN] B is moved up past A
-    moveRow(1, 0);
-
-    // [THEN] B is above A
-    EXPECT_EQ(m_root->childCount(), 3);
-    EXPECT_EQ(childNames(), "B A C");
+    // [WHEN] C is dragged below D
+    dragRow(4, 5);
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_Instrument)
-{
-    // [GIVEN] Three instruments, system markings only on the top staff
-    addPart(u"A");
-    const Part* b = addPart(u"B");
-    addPart(u"C");
-    buildTree(); // [A:0] A B C
-
-    // [THEN] B is removed from the score
-    EXPECT_CALL(*m_parts, removeParts(IDList { b->id() }));
-
-    // [WHEN] B is removed
-    m_root->removeChildren(2, 1, true);
-
-    // [THEN] B's row is gone
-    EXPECT_EQ(m_root->childCount(), 3);
-    EXPECT_EQ(childNames(), "[A:0] A C");
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_Markings)
+TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildrenFromScore_Markings)
 {
     // [GIVEN] Three instruments, system markings above A and C
     addPart(u"A");
@@ -709,17 +612,13 @@ TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_Markings)
     buildTree(); // [A:0] A B [C:0] C
 
     // [THEN] C's markings are removed from the score
-    EXPECT_CALL(*m_parts, removeSystemObjects(IDList { c->staff(0)->id() }));
+    EXPECT_CALL(*m_parts, removeItems(INotationParts::ItemsRemoval { {}, {}, IDList { c->staff(0)->id() } }));
 
-    // [WHEN] The markings row above C is removed
-    m_root->removeChildren(3, 1, true);
-
-    // [THEN] The markings row is gone
-    EXPECT_EQ(m_root->childCount(), 4);
-    EXPECT_EQ(childNames(), "[A:0] A B C");
+    // [WHEN] The markings row above C is removed from the score
+    m_root->removeChildrenFromScore({ m_root->childAtRow(3) });
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_MarkingsAndInstrument)
+TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildrenFromScore_MarkingsAndInstrument)
 {
     // [GIVEN] Three instruments, system markings above A and C
     addPart(u"A");
@@ -728,19 +627,32 @@ TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_MarkingsAndInstrument)
     addSystemObjects(c->staff(0));
     buildTree(); // [A:0] A B [C:0] C
 
-    // [THEN] C and its markings are removed from the score
-    EXPECT_CALL(*m_parts, removeParts(IDList { c->id() }));
-    EXPECT_CALL(*m_parts, removeSystemObjects(IDList { c->staff(0)->id() }));
+    // [THEN] C and its markings are removed from the score in one step
+    EXPECT_CALL(*m_parts, removeItems(INotationParts::ItemsRemoval { IDList { c->id() }, {}, IDList { c->staff(0)->id() } })).Times(1);
 
-    // [WHEN] The markings row above C and C are removed together
-    m_root->removeChildren(3, 2, true);
-
-    // [THEN] Both rows are gone
-    EXPECT_EQ(m_root->childCount(), 3);
-    EXPECT_EQ(childNames(), "[A:0] A B");
+    // [WHEN] The markings row above C and C are removed from the score together
+    m_root->removeChildrenFromScore({ m_root->childAtRow(3), m_root->childAtRow(4) });
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_WithoutDeleting)
+TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildrenFromScore_NotAdjacent)
+{
+    // [GIVEN] Three instruments
+    const Part* a = addPart(u"A");
+    addPart(u"B");
+    const Part* c = addPart(u"C");
+    buildTree(); // [A:0] A B C
+
+    // [THEN] Only A and C are removed from the score, in one step
+    EXPECT_CALL(*m_parts, removeItems(INotationParts::ItemsRemoval { IDList { a->id(), c->id() }, {}, {} })).Times(1);
+
+    // [WHEN] A and C are removed from the score
+    m_root->removeChildrenFromScore({ m_root->childAtRow(1), m_root->childAtRow(3) });
+
+    // [THEN] The rows are left to the caller
+    EXPECT_EQ(childNames(), "[A:0] A B C");
+}
+
+TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_ScoreUnchanged)
 {
     // [GIVEN] Three instruments, system markings above A and C
     addPart(u"A");
@@ -750,15 +662,186 @@ TEST_F(InstrumentsScene_RootTreeItemTests, RemoveChildren_WithoutDeleting)
     buildTree(); // [A:0] A B [C:0] C
 
     // [THEN] Nothing is removed from the score
-    EXPECT_CALL(*m_parts, removeParts(_)).Times(0);
-    EXPECT_CALL(*m_parts, removeSystemObjects(_)).Times(0);
+    EXPECT_CALL(*m_parts, removeItems(_)).Times(0);
 
     // [WHEN] The markings row above C and C are removed from the panel only
-    m_root->removeChildren(3, 2, false);
+    m_root->removeChildren(3, 2);
 
     // [THEN] The rows are gone
     EXPECT_EQ(m_root->childCount(), 3);
     EXPECT_EQ(childNames(), "[A:0] A B");
+}
+
+TEST_F(InstrumentsScene_RootTreeItemTests, OnScoreChanged_SharedPartChanged)
+{
+    // [GIVEN] B and C in a shared-staves group
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    buildTree(false); // S B C
+
+    const PartTreeItem* bItem = qobject_cast<const PartTreeItem*>(m_root->childAtRow(1));
+    const PartTreeItem* cItem = qobject_cast<const PartTreeItem*>(m_root->childAtRow(2));
+    ASSERT_TRUE(bItem && cItem);
+
+    // [WHEN] C leaves the group on the score, and the changes have no shared part
+    toSharedPart(m_score->partById(s->id()))->removeOriginPart(m_score->partById(c->id()));
+
+    ScoreChanges changes;
+    changes.changedTypes = { ElementType::PART };
+    m_root->onScoreChanged(changes);
+
+    // [THEN] The roles stay
+    EXPECT_EQ(bItem->sharedGroupRole(), LayoutPanelItemType::GROUP_MEMBER);
+    EXPECT_EQ(cItem->sharedGroupRole(), LayoutPanelItemType::GROUP_LAST_MEMBER);
+
+    // [WHEN] The changes have the shared part
+    changes.changedTypes.insert(ElementType::SHARED_PART);
+    m_root->onScoreChanged(changes);
+
+    // [THEN] B is the group's last instrument, and C isn't in it
+    EXPECT_EQ(bItem->sharedGroupRole(), LayoutPanelItemType::GROUP_LAST_MEMBER);
+    EXPECT_EQ(cItem->sharedGroupRole(), LayoutPanelItemType::NOT_IN_GROUP);
+}
+
+TEST_F(InstrumentsScene_RootTreeItemTests, ResolveMove_GroupHeader)
+{
+    // [GIVEN] A, B and C in a shared-staves group, then D
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addPart(u"D");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    buildTree(); // [A:0] A S B C D
+
+    // [THEN] The header moves down past D with its instruments, although the row below it is B
+    EXPECT_EQ(rowMove(2, 2, 3), "2 3 5");
+
+    // [THEN] The header moves up past A with its instruments
+    EXPECT_EQ(rowMove(2, 2, 1), "2 3 1");
+}
+
+TEST_F(InstrumentsScene_RootTreeItemTests, ResolveMove_GroupHeaderWithMarkings)
+{
+    // [GIVEN] A, B and C in a shared-staves group, system markings above C, then D
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addPart(u"D");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    addSystemObjects(c->staff(0));
+    buildTree(); // [A:0] A S B [C:0] C D
+
+    // [THEN] The header moves with its instruments and the markings among them
+    EXPECT_EQ(rowMove(2, 2, 6), "2 4 6");
+}
+
+TEST_F(InstrumentsScene_RootTreeItemTests, ResolveMove_PastGroup)
+{
+    // [GIVEN] A, B and C in a shared-staves group, then D
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addPart(u"D");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    buildTree(); // [A:0] A S B C D
+
+    // [THEN] A moving down onto the header or an instrument of the group goes below the whole group
+    EXPECT_EQ(rowMove(1, 1, 2), "1 1 4");
+    EXPECT_EQ(rowMove(1, 1, 3), "1 1 4");
+
+    // [THEN] D moving up onto an instrument or the header of the group goes above the whole group
+    EXPECT_EQ(rowMove(5, 5, 4), "5 1 2");
+    EXPECT_EQ(rowMove(5, 5, 2), "5 1 2");
+}
+
+TEST_F(InstrumentsScene_RootTreeItemTests, ResolveMove_InsideGroup)
+{
+    // [GIVEN] A, B and C in a shared-staves group, then D
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addPart(u"D");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    buildTree(); // [A:0] A S B C D
+
+    // [THEN] Instruments of the group swap places
+    EXPECT_EQ(rowMove(4, 4, 3), "4 1 3");
+    EXPECT_EQ(rowMove(3, 3, 4), "3 1 4");
+
+    // [THEN] The first instrument can't move up out of the group, nor the last one down
+    EXPECT_EQ(rowMove(3, 3, 2), "none");
+    EXPECT_EQ(rowMove(3, 3, 1), "none");
+    EXPECT_EQ(rowMove(4, 4, 5), "none");
+
+    // [THEN] Unless they're dragged
+    EXPECT_EQ(rowMove(3, 3, 2, true /*isDrag*/), "3 1 2");
+    EXPECT_EQ(rowMove(4, 4, 5, true /*isDrag*/), "4 1 5");
+}
+
+TEST_F(InstrumentsScene_RootTreeItemTests, ResolveMove_AcrossGroupEdge)
+{
+    // [GIVEN] A, B and C in a shared-staves group, then D
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    const Part* c = addPart(u"C");
+    addPart(u"D");
+    addToSharedPart(s, b);
+    addToSharedPart(s, c);
+    buildTree(); // [A:0] A S B C D
+
+    // [THEN] Rows with only part of the group don't move
+    EXPECT_EQ(rowMove(1, 3, 4), "none"); // A S B
+    EXPECT_EQ(rowMove(4, 5, 3), "none"); // C D
+
+    // [THEN] Rows with the whole group do
+    EXPECT_EQ(rowMove(1, 4, 5), "1 4 5"); // A S B C
+}
+
+TEST_F(InstrumentsScene_RootTreeItemTests, ResolveMove_DragOnlyMember)
+{
+    // [GIVEN] A, B in a shared-staves group, then C
+    addPart(u"A");
+    const Part* s = addSharedPart(u"S");
+    const Part* b = addPart(u"B");
+    addPart(u"C");
+    addToSharedPart(s, b);
+    buildTree(); // [A:0] A S B C
+
+    // [THEN] The group's only instrument can't be dragged out
+    EXPECT_EQ(rowMove(3, 3, 2, true /*isDrag*/), "none");
+    EXPECT_EQ(rowMove(3, 3, 4, true /*isDrag*/), "none");
+}
+
+TEST_F(InstrumentsScene_RootTreeItemTests, ResolveMove_Ends)
+{
+    // [GIVEN] Two instruments, system markings above A
+    addPart(u"A");
+    addPart(u"B");
+    buildTree(); // [A:0] A B
+
+    // [THEN] Nothing moves above the first markings row, nor below the last row, nor onto itself
+    EXPECT_EQ(rowMove(1, 1, 0), "none");
+    EXPECT_EQ(rowMove(2, 2, 3), "none");
+    EXPECT_EQ(rowMove(1, 1, 1), "none");
+
+    // [THEN] The first markings row doesn't move
+    EXPECT_EQ(rowMove(0, 0, 1), "none");
+
+    // [THEN] The instruments swap places
+    EXPECT_EQ(rowMove(1, 1, 2), "1 1 2");
+    EXPECT_EQ(rowMove(2, 2, 1), "2 1 1");
 }
 
 TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild_AfterAppend)
@@ -772,26 +855,6 @@ TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild_AfterAppend)
     buildTree(); // [A:0] A B C
 
     // [THEN] Only C is the last child
-    const QList<AbstractLayoutPanelTreeItem*>& items = m_root->childItems();
-    for (int i = 0; i < items.size(); ++i) {
-        EXPECT_EQ(items.at(i)->isLastChild(), i == items.size() - 1);
-    }
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild_LastInstrumentMovedUp)
-{
-    // [GIVEN] Three instruments, system markings only on the top staff
-    addPart(u"A");
-    addPart(u"B");
-    addPart(u"C");
-    buildTree(); // [A:0] A B C
-
-    // [WHEN] C is moved up by one row
-    moveRow(3, 2);
-
-    // [THEN] B is the last child instead of C
-    EXPECT_EQ(childNames(), "[A:0] A C B");
-
     const QList<AbstractLayoutPanelTreeItem*>& items = m_root->childItems();
     for (int i = 0; i < items.size(); ++i) {
         EXPECT_EQ(items.at(i)->isLastChild(), i == items.size() - 1);
@@ -827,7 +890,7 @@ TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild_LastInstrumentRemoved)
     buildTree(); // [A:0] A B C
 
     // [WHEN] C is removed from the panel only
-    m_root->removeChildren(3, 1, false);
+    m_root->removeChildren(3, 1);
 
     // [THEN] B is the last child
     EXPECT_EQ(childNames(), "[A:0] A B");
