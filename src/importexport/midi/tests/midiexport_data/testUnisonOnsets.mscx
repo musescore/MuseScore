@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<museScore version="4.60">
+  <Score>
+    <Division>480</Division>
+    <Part>
+      <Staff id="1"/>
+      <Instrument>
+        <Channel><midiChannel>0</midiChannel></Channel>
+        <Channel name="staggered"><midiChannel>1</midiChannel></Channel>
+      </Instrument>
+    </Part>
+    <Staff id="1">
+      <Measure>
+        <voice>
+          <TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>
+          <StaffText>
+            <channelSwitch voice="2" name="staggered"/>
+            <channelSwitch voice="3" name="staggered"/>
+            <text>Staggered voices</text>
+          </StaffText>
+          <Chord>
+            <durationType>quarter</durationType>
+            <Note><pitch>60</pitch><tpc>14</tpc></Note>
+          </Chord>
+          <Rest><durationType>quarter</durationType></Rest>
+          <Rest><durationType>half</durationType></Rest>
+        </voice>
+        <voice>
+          <Chord>
+            <durationType>half</durationType>
+            <Note><pitch>60</pitch><tpc>14</tpc></Note>
+          </Chord>
+          <Rest><durationType>half</durationType></Rest>
+        </voice>
+        <voice>
+          <Chord>
+            <durationType>quarter</durationType>
+            <Note><pitch>60</pitch><tpc>14</tpc></Note>
+          </Chord>
+          <Rest><durationType>quarter</durationType></Rest>
+          <Rest><durationType>half</durationType></Rest>
+        </voice>
+        <voice>
+          <Rest><durationType>eighth</durationType></Rest>
+          <Chord>
+            <durationType>half</durationType>
+            <Note><pitch>60</pitch><tpc>14</tpc></Note>
+          </Chord>
+          <Rest><durationType>eighth</durationType></Rest>
+          <Rest><durationType>quarter</durationType></Rest>
+        </voice>
+      </Measure>
+    </Staff>
+  </Score>
+</museScore>
