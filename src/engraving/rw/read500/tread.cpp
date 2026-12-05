@@ -4436,6 +4436,8 @@ void TRead::read(Tie* t, XmlReader& xml, ReadContext& ctx)
     while (xml.readNextStartElement()) {
         AsciiStringView tag = xml.name();
         if (TRead::readProperty(t, tag, xml, ctx, Pid::TIE_PLACEMENT)) {
+        } else if (tag == "jumpPointInactive") {
+            t->setJumpPointInactive(xml.readBool());
         } else if (!readProperties(toSlurTie(t), xml, ctx)) {
             xml.unknown();
         }

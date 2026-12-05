@@ -114,6 +114,7 @@
 #include "editstyle.h"
 #include "editsystemlocks.h"
 #include "editstavesharing.h"
+#include "edittie.h"
 #include "edittimesig.h"
 #include "edittremolo.h"
 #include "inserttime.h"
@@ -1634,15 +1635,10 @@ void Score::deleteItem(EngravingItem* el)
     {
         el = toSpannerSegment(el)->spanner();
         if (el->isTie()) {
-            Tie* tie = toTie(el);
-            if (tie->tieJumpPoints()) {
-                tie->undoRemoveTiesFromJumpPoints();
-            }
-            if (tie->jumpPoint()) {
-                tie->updateStartTieOnRemoval();
-            }
+            EditTie::undoRemoveTie(toTie(el));
+        } else {
+            undoRemoveElement(el);
         }
-        undoRemoveElement(el);
 
         if (el->isGuitarBend()) {
             GuitarBend* bend = toGuitarBend(el);

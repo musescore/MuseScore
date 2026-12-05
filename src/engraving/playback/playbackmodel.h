@@ -164,8 +164,8 @@ private:
 
     muse::mpe::ArticulationsProfilePtr defaultActiculationProfile(const InstrumentTrackId& trackId) const;
 
-    static void applyTiedNotesTickBoundaries(const Note* note, TickBoundaries& tickBoundaries);
-    static void applyTieTickBoundaries(const Tie* tie, TickBoundaries& tickBoundaries);
+    void applyTiedNotesTickBoundaries(const Note* note, TickBoundaries& tickBoundaries) const;
+    void applyTieTickBoundaries(const Tie* tie, TickBoundaries& tickBoundaries) const;
 
     Score* m_score = nullptr;
     bool m_expandRepeats = true;

@@ -3405,6 +3405,11 @@ void TWrite::write(const Tie* item, XmlWriter& xml, WriteContext& ctx)
 {
     xml.startElement(item);
     writeProperty(item, xml, Pid::TIE_PLACEMENT);
+
+    if (item->jumpPointInactive()) {
+        xml.tag("jumpPointInactive", true);
+    }
+
     writeProperties(static_cast<const SlurTie*>(item), xml, ctx);
     xml.endElement();
 }
