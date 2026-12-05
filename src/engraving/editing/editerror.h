@@ -80,6 +80,9 @@ std::string editErrorToString(EditError error);
 
 muse::Ret make_ret(EditError error);
 
-/// The error that `ret` carries, if it carries one
+/// A successful muse::Ret that still has something to tell the user
+muse::Ret make_ok_with_warning(EditError warning);
+
+/// The error that `ret` carries, or else its warning, if any
 std::optional<EditError> editErrorFromRet(const muse::Ret& ret);
 }

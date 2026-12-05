@@ -5997,16 +5997,16 @@ void NotationInteraction::addRemoveSystemLocks(AddRemoveSystemLockType intervalT
     });
 }
 
-bool NotationInteraction::transpose(const TransposeOptions& options)
+muse::Ret NotationInteraction::transpose(const TransposeOptions& options)
 {
-    bool ok = false;
+    muse::Ret ret = muse::make_ret(muse::Ret::Code::InternalError);
 
     transaction(TranslatableString("undoableAction", "Transposition"), [&](auto& tx) {
-        ok = Transpose::transpose(tx, score(), options.mode, options.direction, options.key, options.interval,
-                                  options.needTransposeKeys, options.needTransposeChordNames, options.needTransposeDoubleSharpsFlats);
+        ret = Transpose::transpose(tx, score(), options.mode, options.direction, options.key, options.interval,
+                                   options.needTransposeKeys, options.needTransposeChordNames, options.needTransposeDoubleSharpsFlats);
     });
 
-    return ok;
+    return ret;
 }
 
 void NotationInteraction::swapVoices(voice_idx_t voiceIndex1, voice_idx_t voiceIndex2)
@@ -7848,16 +7848,20 @@ void NotationInteraction::changeAccidental(mu::engraving::AccidentalType acciden
 
 void NotationInteraction::transposeSemitone(int steps)
 {
+    muse::Ret ret = muse::make_ok();
     transaction(TranslatableString("undoableAction", "Transpose semitone"), [&](auto& tx) {
-        Transpose::transposeSemitone(tx, score(), steps);
+        ret = Transpose::transposeSemitone(tx, score(), steps);
     });
+    showError(ret);
 }
 
 void NotationInteraction::transposeDiatonicAlterations(mu::engraving::TransposeDirection direction)
 {
+    muse::Ret ret = muse::make_ok();
     transaction(TranslatableString("undoableAction", "Transpose diatonically"), [&](auto& tx) {
-        Transpose::transposeDiatonicAlterations(tx, score(), direction);
+        ret = Transpose::transposeDiatonicAlterations(tx, score(), direction);
     });
+    showError(ret);
 }
 
 void NotationInteraction::showLocation()

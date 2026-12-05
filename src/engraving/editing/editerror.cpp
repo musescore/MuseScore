@@ -24,6 +24,8 @@
 
 using namespace mu::engraving;
 
+static const std::string WARNING_KEY = "editWarning";
+
 std::string mu::engraving::editErrorToString(EditError error)
 {
     switch (error) {
@@ -80,8 +82,23 @@ muse::Ret mu::engraving::make_ret(EditError error)
     return muse::Ret(static_cast<int>(error), editErrorToString(error));
 }
 
+muse::Ret mu::engraving::make_ok_with_warning(EditError warning)
+{
+    muse::Ret ret = muse::make_ok();
+    ret.setData(WARNING_KEY, warning);
+    return ret;
+}
+
 std::optional<EditError> mu::engraving::editErrorFromRet(const muse::Ret& ret)
 {
+    if (ret.success()) {
+        const EditError warning = ret.data<EditError>(WARNING_KEY, EditError::MS_NO_ERROR);
+        if (warning == EditError::MS_NO_ERROR) {
+            return std::nullopt;
+        }
+        return warning;
+    }
+
     if (ret.code() < EDIT_ERROR_CODES_FIRST || ret.code() > EDIT_ERROR_CODES_LAST) {
         return std::nullopt;
     }
