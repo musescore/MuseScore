@@ -44,14 +44,6 @@ class BoxLineSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(double maxHeight READ maxHeight CONSTANT)
 
 public:
-    // Combines Pid::PLACEMENT and Pid::BOXLINE_CENTER_ON_STAFF into a single choice
-    enum class Position {
-        Above = int(mu::engraving::PlacementV::ABOVE),
-        Below = int(mu::engraving::PlacementV::BELOW),
-        Center
-    };
-    Q_ENUM(Position)
-
     explicit BoxLineSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
 
     PropertyItem* position() const;
@@ -72,10 +64,6 @@ private:
 
     void loadProperties(const mu::engraving::PropertyIdSet& propertyIdSet);
     void updateDashPropertiesAvailability();
-
-    void loadPosition();
-    void setPosition(Position position);
-    void resetPosition();
 
     PropertyItem* m_position = nullptr;
     PropertyItem* m_height = nullptr;
