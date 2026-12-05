@@ -138,7 +138,23 @@ void Transaction::fail(EditError error)
         return;
     }
 
+    m_failed = true;
     m_error = error;
+}
+
+void Transaction::fail()
+{
+    if (m_isDummy) {
+        LOGW() << "Failure outside a transaction";
+        return;
+    }
+
+    m_failed = true;
+}
+
+bool Transaction::failed() const
+{
+    return m_failed;
 }
 
 //---------------------------------------------------------
@@ -202,7 +218,7 @@ muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts,
     muse::Ret ret = muse::make_ok();
     if (m_currentTransaction && m_currentTransaction->m_error) {
         ret = make_ret(*m_currentTransaction->m_error);
-    } else if (rollback || m_masterScore->readOnly()) {
+    } else if (rollback || m_masterScore->readOnly() || (m_currentTransaction && m_currentTransaction->m_failed)) {
         ret = make_ret(Err::TransactionRolledBack);
     }
     rollback = !ret;
