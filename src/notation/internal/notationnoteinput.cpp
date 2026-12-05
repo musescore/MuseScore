@@ -514,17 +514,19 @@ void NotationNoteInput::addNote(const NoteInputParams& params, NoteAddingMode ad
     bool addToUpOnCurrentChord = addingMode == NoteAddingMode::CurrentChord;
     bool insertNewChord = addingMode == NoteAddingMode::InsertChord;
 
-    if (addToUpOnCurrentChord) {
-        startEdit(TranslatableString("undoableAction", "Add note to chord"));
-    } else if (insertNewChord) {
-        startEdit(TranslatableString("undoableAction", "Insert note"));
-    } else {
-        startEdit(TranslatableString("undoableAction", "Enter note"));
-    }
-    NoteInput::addPitch(score()->transactionManager()->currentOrDummyTransaction(), score(), params, addToUpOnCurrentChord,
-                        insertNewChord);
+    const TranslatableString actionName = [&] {
+        if (addToUpOnCurrentChord) {
+            return TranslatableString("undoableAction", "Add note to chord");
+        } else if (insertNewChord) {
+            return TranslatableString("undoableAction", "Insert note");
+        } else {
+            return TranslatableString("undoableAction", "Enter note");
+        }
+    }();
 
-    apply();
+    transaction(actionName, [&](engraving::Transaction& tx) {
+        NoteInput::addPitch(tx, score(), params, addToUpOnCurrentChord, insertNewChord);
+    });
 
     if (shouldSetupInputNote()) {
         setupInputNote();
@@ -542,9 +544,7 @@ void NotationNoteInput::applyNoteValueChange(const muse::TranslatableString& act
 
     m_interaction->hideShadowNote();
 
-    startEdit(actionName);
-    change(score()->transactionManager()->currentOrDummyTransaction());
-    apply();
+    transaction(actionName, change);
 
     notifyAboutStateChanged();
 }
@@ -809,11 +809,13 @@ void NotationNoteInput::addTuplet(const TupletOptions& options)
         return;
     }
 
-    startEdit(TranslatableString("undoableAction", "Add tuplet"));
-    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
-    score()->expandVoice();
-    ChordRest* chordRest = inputState.cr();
-    if (chordRest) {
+    transaction(TranslatableString("undoableAction", "Add tuplet"), [&](Transaction& tx) {
+        score()->expandVoice();
+        ChordRest* chordRest = inputState.cr();
+        if (!chordRest) {
+            return;
+        }
+
         Tuplet* tuplet = nullptr;
         if (durationAsSubdivision) {
             tuplet = score()->addTuplet(tx, chordRest, options.ratio, inputState.duration(), options.numberType, options.bracketType);
@@ -828,8 +830,7 @@ void NotationNoteInput::addTuplet(const TupletOptions& options)
         if (tuplet) {
             score()->selectNewTuplet(tuplet);
         }
-    }
-    apply();
+    });
 
     notifyAboutStateChanged();
 }
@@ -1123,6 +1124,17 @@ Score* NotationNoteInput::score() const
     return m_getScore->score();
 }
 
+void NotationNoteInput::transaction(const muse::TranslatableString& actionName, std::function<void(mu::engraving::Transaction&)> func)
+{
+    const muse::Ret ret = m_undoStack->transaction(actionName, func);
+
+    m_interaction->showError(ret);
+
+    if (ChordRest* chordRest = score()->inputState().cr()) {
+        m_interaction->showItem(chordRest);
+    }
+}
+
 void NotationNoteInput::startEdit(const muse::TranslatableString& actionName)
 {
     m_undoStack->prepareChanges(actionName);
@@ -1179,9 +1191,9 @@ void NotationNoteInput::doubleNoteInputDuration()
 {
     TRACEFUNC;
 
-    startEdit(TranslatableString("undoableAction", "Double note input duration"));
-    NoteInput::increaseDuration(score()->transactionManager()->currentOrDummyTransaction(), score());
-    apply();
+    transaction(TranslatableString("undoableAction", "Double note input duration"), [&](Transaction& tx) {
+        NoteInput::increaseDuration(tx, score());
+    });
 
     notifyAboutStateChanged();
 }
@@ -1190,9 +1202,9 @@ void NotationNoteInput::halveNoteInputDuration()
 {
     TRACEFUNC;
 
-    startEdit(TranslatableString("undoableAction", "Halve note input duration"));
-    NoteInput::decreaseDuration(score()->transactionManager()->currentOrDummyTransaction(), score());
-    apply();
+    transaction(TranslatableString("undoableAction", "Halve note input duration"), [&](Transaction& tx) {
+        NoteInput::decreaseDuration(tx, score());
+    });
 
     notifyAboutStateChanged();
 }
