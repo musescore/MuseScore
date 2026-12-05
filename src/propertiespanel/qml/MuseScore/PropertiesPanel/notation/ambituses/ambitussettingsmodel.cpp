@@ -61,6 +61,8 @@ void AmbitusSettingsModel::createProperties()
 
     m_direction = buildPropertyItem(mu::engraving::Pid::MIRROR_HEAD);
     m_lineThickness = buildPropertyItem(mu::engraving::Pid::LINE_WIDTH);
+    m_isSmall = buildPropertyItem(mu::engraving::Pid::SMALL);
+    m_hasLine = buildPropertyItem(mu::engraving::Pid::GHOST);
 }
 
 void AmbitusSettingsModel::requestElements()
@@ -82,6 +84,8 @@ void AmbitusSettingsModel::loadProperties()
 
     loadPropertyItem(m_direction);
     loadPropertyItem(m_lineThickness, formatDoubleFunc);
+    loadPropertyItem(m_isSmall);
+    loadPropertyItem(m_hasLine);
 }
 
 void AmbitusSettingsModel::matchRangesToStaff()
@@ -140,4 +144,14 @@ PropertyItem* AmbitusSettingsModel::topPitch() const
 PropertyItem* AmbitusSettingsModel::bottomPitch() const
 {
     return m_bottomPitch;
+}
+
+PropertyItem* AmbitusSettingsModel::isSmall() const
+{
+    return m_isSmall;
+}
+
+PropertyItem* AmbitusSettingsModel::hasLine() const
+{
+    return m_hasLine;
 }
