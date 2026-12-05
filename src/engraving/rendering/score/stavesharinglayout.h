@@ -75,14 +75,18 @@ private:
     static SharedTrackMap computeTrackMap(StaveSharingContext& ctx);
 
     static bool isValid(const SharedTrackMap& userMap, StaveSharingContext& ctx);
+    static std::optional<SharedTrackMap> layoutMapForUserTrackMap(const SharedTrackMap& userMap, const Fraction& tick,
+                                                                  const StaveSharingContext& ctx);
 
     static bool isEmpty(track_idx_t track, StaveSharingContext& ctx);
+    static bool hasMultipleVoices(track_idx_t originTrack, StaveSharingContext& ctx);
+    static SharedTrackMap trackMapWithOtherVoices(const SharedTrackMap& map, StaveSharingContext& ctx);
 
     static bool sameInstrument(track_idx_t prevTrack, track_idx_t nextTrack, const Fraction& tick, StaveSharingContext& ctx);
 
     static bool isUnison(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx);
     static bool canGoToSameVoice(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx, const TrackGroup& curTrackGroup,
-                                 std::unordered_set<Note*>& localUnisonNotes);
+                                 std::unordered_set<Note*>& localUnisonNotes, bool allowUnisonChords);
 
     static bool checkSegmentForSameVoice(Segment* segment, track_idx_t prevTrack, track_idx_t nextTrack);
     static bool checkClefKeyTimeSigForSameVoice(Segment* segment, track_idx_t prevTrack, track_idx_t nextTrack);
