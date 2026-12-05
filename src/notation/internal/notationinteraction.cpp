@@ -5011,8 +5011,6 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, int beforeBoxInde
         return {};
     };
 
-    startEdit(boxTypeDescription(boxType));
-
     mu::engraving::MeasureBase* beforeBox = beforeBoxIndex >= 0 ? score()->measure(beforeBoxIndex) : nullptr;
 
     mu::engraving::Score::InsertMeasureOptions options;
@@ -5021,11 +5019,12 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, int beforeBoxInde
     options.needDeselectAll = false;
     options.cloneBoxToAllParts = boxType != BoxType::Fret;
 
-    for (int i = 0; i < count; ++i) {
-        score()->insertMeasure(score()->transactionManager()->currentOrDummyTransaction(), elementType, beforeBox, options);
-    }
-
-    apply();
+    transaction(boxTypeDescription(boxType), [&](Transaction& tx) {
+        for (int i = 0; i < count; ++i) {
+            score()->insertMeasure(tx, elementType, beforeBox, options);
+        }
+    });
+    notifyAboutNotationChanged();
 
     int indexOfFirstAddedMeasure = beforeBoxIndex >= 0 ? beforeBoxIndex : score()->measures()->size() - count;
     MeasureBase* firstAddedMeasure = score()->measure(indexOfFirstAddedMeasure);
@@ -6011,10 +6010,10 @@ void NotationInteraction::swapVoices(voice_idx_t voiceIndex1, voice_idx_t voiceI
         return;
     }
 
-    startEdit(TranslatableString("undoableAction", "Swap voices"));
-    ExchangeVoices::exchangeVoicesInSelection(score()->transactionManager()->currentOrDummyTransaction(), score(), voiceIndex1,
-                                              voiceIndex2);
-    apply();
+    transaction(TranslatableString("undoableAction", "Swap voices"), [&](Transaction& tx) {
+        ExchangeVoices::exchangeVoicesInSelection(tx, score(), voiceIndex1, voiceIndex2);
+    });
+    notifyAboutNotationChanged();
 }
 
 void NotationInteraction::addIntervalToSelectedNotes(int interval)
@@ -6328,15 +6327,15 @@ void NotationInteraction::addFiguredBass()
         return;
     }
 
-    startEdit(TranslatableString("undoableAction", "Add figured bass"));
-    mu::engraving::FiguredBass* figuredBass = score()->addFiguredBass(score()->transactionManager()->currentOrDummyTransaction());
+    mu::engraving::FiguredBass* figuredBass = nullptr;
+    transaction(TranslatableString("undoableAction", "Add figured bass"), [&](Transaction& tx) {
+        figuredBass = score()->addFiguredBass(tx);
+    });
+    notifyAboutNotationChanged();
 
     if (figuredBass) {
-        apply();
         startEditText(figuredBass, PointF());
         m_selection->notifyAboutSelectionChangedIfNeed();
-    } else {
-        rollback();
     }
 }
 
@@ -6388,12 +6387,10 @@ void NotationInteraction::explodeSelectedStaff()
         return;
     }
 
-    startEdit(TranslatableString("undoableAction", "Explode"));
-    if (ImplodeExplode::explode(score()->transactionManager()->currentOrDummyTransaction(), score())) {
-        apply();
-    } else {
-        rollback();
-    }
+    transaction(TranslatableString("undoableAction", "Explode"), [&](Transaction& tx) {
+        ImplodeExplode::explode(tx, score());
+    });
+    notifyAboutNotationChanged();
 }
 
 void NotationInteraction::implodeSelectedStaff()
@@ -6402,12 +6399,10 @@ void NotationInteraction::implodeSelectedStaff()
         return;
     }
 
-    startEdit(TranslatableString("undoableAction", "Implode"));
-    if (ImplodeExplode::implode(score()->transactionManager()->currentOrDummyTransaction(), score())) {
-        apply();
-    } else {
-        rollback();
-    }
+    transaction(TranslatableString("undoableAction", "Implode"), [&](Transaction& tx) {
+        ImplodeExplode::implode(tx, score());
+    });
+    notifyAboutNotationChanged();
 }
 
 void NotationInteraction::realizeSelectedChordSymbols(bool literal, Voicing voicing, HDuration durationType)
@@ -6481,9 +6476,10 @@ void NotationInteraction::removeSelectedMeasures()
         numDeletedMeasures = 1 + lastMeasure->measureIndex() - firstMeasure->measureIndex();
     }
 
-    startEdit(TranslatableString("undoableAction", "Delete %Ln measure(s)", nullptr, numDeletedMeasures));
-    score()->cmdTimeDelete(score()->transactionManager()->currentOrDummyTransaction());
-    apply();
+    transaction(TranslatableString("undoableAction", "Delete %Ln measure(s)", nullptr, numDeletedMeasures), [&](Transaction& tx) {
+        score()->cmdTimeDelete(tx);
+    });
+    notifyAboutNotationChanged();
 }
 
 void NotationInteraction::removeSelectedRange()
@@ -6492,9 +6488,10 @@ void NotationInteraction::removeSelectedRange()
         return;
     }
 
-    startEdit(TranslatableString("undoableAction", "Delete range"));
-    score()->cmdTimeDelete(score()->transactionManager()->currentOrDummyTransaction());
-    apply();
+    transaction(TranslatableString("undoableAction", "Delete range"), [&](Transaction& tx) {
+        score()->cmdTimeDelete(tx);
+    });
+    notifyAboutNotationChanged();
 }
 
 void NotationInteraction::removeEmptyTrailingMeasures()
