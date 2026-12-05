@@ -40,7 +40,7 @@
 
 using namespace mu::engraving;
 
-bool ImplodeExplode::explode(Score* score)
+bool ImplodeExplode::explode(Transaction& tx, Score* score)
 {
     size_t srcStaff  = score->selection().staffStart();
     size_t lastStaff = score->selection().staffEnd();
@@ -102,7 +102,7 @@ bool ImplodeExplode::explode(Score* score)
                 if (!timeStretch.isValid()) {
                     timeStretch = mTimeStretch;
                 } else if (timeStretch != mTimeStretch) {
-                    MScore::setError(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
+                    tx.fail(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
                     return false;
                 }
             }
@@ -116,7 +116,7 @@ bool ImplodeExplode::explode(Score* score)
             ChordRest* cr = toChordRest(firstCRSegment->element(track));
             if (cr) {
                 XmlReader e(mimeData);
-                Paste::pasteStaff(score->transactionManager()->currentOrDummyTransaction(), score, e, cr->segment(), cr->staffIdx());
+                Paste::pasteStaff(tx, score, e, cr->segment(), cr->staffIdx());
             }
         }
 
@@ -216,7 +216,7 @@ bool ImplodeExplode::explode(Score* score)
                 if (!timeStretch.isValid()) {
                     timeStretch = mTimeStretch;
                 } else if (timeStretch != mTimeStretch) {
-                    MScore::setError(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
+                    tx.fail(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
                     return false;
                 }
             }
@@ -239,7 +239,7 @@ bool ImplodeExplode::explode(Score* score)
     return true;
 }
 
-bool ImplodeExplode::implode(Score* score)
+bool ImplodeExplode::implode(Transaction& tx, Score* score)
 {
     staff_idx_t dstStaff   = score->selection().staffStart();
     staff_idx_t endStaff   = score->selection().staffEnd();
@@ -263,7 +263,7 @@ bool ImplodeExplode::implode(Score* score)
             if (!timeStretch.isValid()) {
                 timeStretch = mTimeStretch;
             } else if (timeStretch != mTimeStretch) {
-                MScore::setError(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
+                tx.fail(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
                 return false;
             }
         }
@@ -307,7 +307,6 @@ bool ImplodeExplode::implode(Score* score)
                                 continue;
                             }
                             bool forceAccidental = n->accidental() && n->accidental()->role() == AccidentalRole::USER;
-                            Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
                             Note* nn = NoteInput::addNote(tx, score, dstChord, nv, forceAccidental);
                             // move articulations
                             for (Articulation* artic : srcChord->articulations()) {

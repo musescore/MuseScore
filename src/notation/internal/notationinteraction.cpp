@@ -6402,7 +6402,7 @@ void NotationInteraction::explodeSelectedStaff()
     }
 
     startEdit(TranslatableString("undoableAction", "Explode"));
-    if (ImplodeExplode::explode(score())) {
+    if (ImplodeExplode::explode(score()->transactionManager()->currentOrDummyTransaction(), score())) {
         apply();
     } else {
         rollback();
@@ -6418,7 +6418,7 @@ void NotationInteraction::implodeSelectedStaff()
     }
 
     startEdit(TranslatableString("undoableAction", "Implode"));
-    if (ImplodeExplode::implode(score())) {
+    if (ImplodeExplode::implode(score()->transactionManager()->currentOrDummyTransaction(), score())) {
         apply();
     } else {
         rollback();
