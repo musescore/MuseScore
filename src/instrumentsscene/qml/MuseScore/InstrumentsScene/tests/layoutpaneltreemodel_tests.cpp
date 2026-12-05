@@ -45,6 +45,7 @@
 #include "instrumentsscene/instrumentscommands.h"
 #include "instrumentsscene/qml/MuseScore/InstrumentsScene/internal/layoutpaneltreemodel.h"
 #include "instrumentsscene/qml/MuseScore/InstrumentsScene/internal/parttreeitem.h"
+#include "instrumentsscene/qml/MuseScore/InstrumentsScene/internal/sharedparttreeitem.h"
 #include "instrumentsscene/qml/MuseScore/InstrumentsScene/internal/systemobjectslayertreeitem.h"
 
 #include "interactive/tests/mocks/interactivemock.h"
@@ -277,6 +278,11 @@ protected:
     AbstractLayoutPanelTreeItem* item(int r) const
     {
         return itemAt(row(r));
+    }
+
+    SharedPartTreeItem* sharedPartItem(int r) const
+    {
+        return qobject_cast<SharedPartTreeItem*>(item(r));
     }
 
     AbstractLayoutPanelTreeItem* childItem(int parentRow, int r) const
@@ -684,10 +690,9 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, Load_PartScoreWithoutSharedSt
     EXPECT_EQ(rowNames(), "A B");
     EXPECT_FALSE(m_model->hasHiddenOtherInstruments());
 
-    // [THEN] B isn't shown as combined
+    // [THEN] B isn't in a group
     const PartTreeItem* bItem = qobject_cast<const PartTreeItem*>(item(1));
     ASSERT_TRUE(bItem);
-    EXPECT_TRUE(bItem->isEnabled());
     EXPECT_EQ(bItem->sharedGroupRole(), LayoutPanelItemType::NOT_IN_GROUP);
 }
 
@@ -2229,7 +2234,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnScoreChanged_CombinedGroupC
     m_scoreChanges.send(ScoreChanges());
 
     // [THEN] The group is now combined and collapsed, and the panel reports it
-    EXPECT_TRUE(item(2)->isEnabled());
+    EXPECT_TRUE(sharedPartItem(2)->isCombined());
     EXPECT_FALSE(item(2)->isExpanded());
     EXPECT_EQ(*expandedChanges, 1);
 }
@@ -2525,26 +2530,31 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ChangeVisibilityOfSelectedRow
     EXPECT_EQ(*resets, 0);
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ChangeEnabledOfSelectedRows)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetSelectedSharedGroupsCombined)
 {
-    // [GIVEN] An instrument and a disabled shared-staves group, the group selected
+    // [GIVEN] An instrument and a shared-staves group that isn't combined, the group selected
     addPart(u"A");
     const Part* s = addSharedPart(u"S");
+    Part* sharedPart = m_score->partById(s->id());
+    sharedPart->setProperty(Pid::SHARED_PART_ENABLED, false);
+    m_score->style().set(Sid::enableStaveSharing, true);
     createModel(); // [A:0] A S
     m_model->selectRow(row(2));
 
     std::shared_ptr<int> resets = countEmits(&QAbstractItemModel::modelReset);
 
-    // [THEN] The group is enabled, and the score reports changed instruments meanwhile
-    EXPECT_CALL(*m_parts, setSharedPartEnabled(s->id(), true)).WillOnce(InvokeWithoutArgs([this]() {
+    // [THEN] The group is combined, and the score reports changed instruments meanwhile
+    EXPECT_CALL(*m_parts, setSharedPartEnabled(s->id(), true)).WillOnce(InvokeWithoutArgs([this, sharedPart]() {
+        sharedPart->setProperty(Pid::SHARED_PART_ENABLED, true);
+        m_scoreChanges.send(ScoreChanges());
         m_partsNotifier.changed();
     }));
 
-    // [WHEN] The selected rows are enabled
-    m_model->changeEnabledOfSelectedRows(true);
+    // [WHEN] The selected groups are combined
+    m_model->setSelectedSharedGroupsCombined(true);
 
-    // [THEN] The panel keeps its rows
-    EXPECT_TRUE(item(2)->isEnabled());
+    // [THEN] The panel keeps its rows, and the group row follows the score
+    EXPECT_TRUE(sharedPartItem(2)->isCombined());
     EXPECT_EQ(*resets, 0);
 }
 

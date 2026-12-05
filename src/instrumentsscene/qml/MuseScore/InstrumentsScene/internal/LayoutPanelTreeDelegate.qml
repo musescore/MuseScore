@@ -71,6 +71,8 @@ DropArea {
         id: prv
 
         readonly property int itemSpacing: 8
+        readonly property int systemMarkingsSpacing: 2 // attached to the item below
+        readonly property int expandedPartSpacing: 1
 
         readonly property bool isDragged: Boolean(root.draggedItem) && root.item === root.draggedItem
         readonly property bool isGroupHeader: root.item?.type === LayoutPanelItemType.SHARED_PART
@@ -87,7 +89,8 @@ DropArea {
         readonly property int groupRole: prv.groupPart?.sharedGroupRole ?? LayoutPanelItemType.NOT_IN_GROUP
 
         readonly property bool isInGroup: prv.groupRole !== LayoutPanelItemType.NOT_IN_GROUP
-        readonly property bool isInCombinedGroup: !prv.isGroupHeader && Boolean(root.groupHeader?.isEnabled)
+        readonly property bool isInCombinedGroup: !prv.isGroupHeader
+                                                  && Boolean((root.groupHeader as SharedPartTreeItem)?.isCombined)
         readonly property bool isGroupTop: root.depth === 0 && prv.groupRole === LayoutPanelItemType.GROUP_HEADER
         readonly property bool isCollapsedGroupHeader: prv.isGroupHeader && root.isGroupCollapsed
         readonly property bool isGroupBottom: {
@@ -98,16 +101,19 @@ DropArea {
             // A collapsed group ends at its header
             return prv.groupRole === LayoutPanelItemType.GROUP_LAST_MEMBER || prv.isCollapsedGroupHeader
         }
+
+        readonly property bool isSystemMarkingsAbove: root.item?.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER
+                                                      && !root.item.isLastChild
     }
 
     implicitHeight: {
         let height = content.anchors.topMargin + root.cardHeight
         if (!prv.isCardBottom) {
-            return height
+            return height + (root.depth === 0 ? prv.expandedPartSpacing : 0)
         }
 
         if (!prv.isInGroup) {
-            return height + prv.itemSpacing
+            return height + (prv.isSystemMarkingsAbove ? prv.systemMarkingsSpacing : prv.itemSpacing)
         }
 
         return height + root.groupPadding + (prv.isGroupBottom ? prv.itemSpacing : 0)
@@ -140,7 +146,11 @@ DropArea {
         readonly property bool isPressed: Boolean(root.groupHeader) && root.pressedGroupHeader === root.groupHeader
         readonly property bool isSelected: Boolean(root.groupHeader?.isSelected)
 
+        readonly property bool isAccent: groupBackground.isSelected || prv.isDropTarget
+
         anchors.fill: parent
+        anchors.leftMargin: root.sideMargin - root.groupPadding
+        anchors.rightMargin: root.sideMargin - root.groupPadding
         anchors.bottomMargin: prv.isGroupBottom ? prv.itemSpacing : 0
 
         visible: prv.isInGroup && !prv.isDraggedGroup
@@ -150,30 +160,42 @@ DropArea {
         bottomLeftRadius: prv.isGroupBottom ? root.groupRadius : 0
         bottomRightRadius: prv.isGroupBottom ? root.groupRadius : 0
 
-        color: groupBackground.isSelected || prv.isDropTarget ? ui.theme.accentColor : ui.theme.buttonColor
+        color: {
+            if (groupBackground.isAccent) {
+                return ui.theme.accentColor
+            }
+
+            return groupBackground.isPressed || groupBackground.isHovered ? ui.theme.buttonColor : ui.theme.backgroundSecondaryColor
+        }
         opacity: {
             if (groupBackground.isPressed) {
-                return 0.7
+                return groupBackground.isAccent ? 0.7 : ui.theme.buttonOpacityHit
             }
 
             if (groupBackground.isHovered) {
-                return groupBackground.isSelected ? 0.4 : 0.3
+                return groupBackground.isAccent ? 0.4 : ui.theme.buttonOpacityHover
             }
 
-            return 0.5
+            return groupBackground.isAccent ? 0.5 : 1
         }
     }
 
-    // Where the dragged group will land, the size of the collapsed group
-    Rectangle {
+    Loader {
         anchors.fill: groupBackground
 
-        visible: prv.isDraggedGroup
+        clip: true
 
-        radius: root.groupRadius
-        color: "transparent"
-        border.width: 1.5
-        border.color: ui.theme.accentColor
+        sourceComponent: {
+            if (prv.isDraggedGroup) {
+                return draggedGroupOutlineComponent
+            }
+
+            if (prv.isInGroup && ui.theme.borderWidth > 0) {
+                return groupStrokeComponent
+            }
+
+            return null
+        }
     }
 
     Item {
@@ -183,8 +205,8 @@ DropArea {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.topMargin: prv.isGroupTop ? root.groupPadding : 0
-        anchors.leftMargin: prv.isInGroup ? root.groupPadding : 0
-        anchors.rightMargin: prv.isInGroup ? root.groupPadding : 0
+        anchors.leftMargin: root.sideMargin
+        anchors.rightMargin: root.sideMargin
 
         height: root.cardHeight
 
@@ -228,8 +250,8 @@ DropArea {
             depth: root.depth
             isExpanded: prv.isExpanded
             isInCombinedGroup: prv.isInCombinedGroup
+            isInGroup: prv.isInGroup && !prv.isGroupHeader
 
-            sideMargin: root.sideMargin
             cardRadius: root.cardRadius
 
             navigation.name: card.item?.title || "LayoutPanelCard"
@@ -270,12 +292,12 @@ DropArea {
                 root.treeModel.changeVisibility(modelIndex, visible)
             }
 
-            onChangeEnabledOfSelectedRowsRequested: function(enabled) {
-                root.treeModel.changeEnabledOfSelectedRows(enabled)
+            onSelectedGroupsCombinedRequested: function(combined) {
+                root.treeModel.setSelectedSharedGroupsCombined(combined)
             }
 
-            onChangeEnabledRequested: function(modelIndex, enabled) {
-                root.treeModel.changeEnabled(modelIndex, enabled)
+            onCombinedRequested: function(modelIndex, combined) {
+                root.treeModel.setSharedGroupCombined(modelIndex, combined)
             }
 
             onUngroupRequested: {
@@ -313,12 +335,47 @@ DropArea {
             navigation.panel: root.navigationPanel
             navigation.row: root.row
 
-            depth: root.depth
-            sideMargin: root.sideMargin
             cardRadius: root.cardRadius
 
             onClicked: {
                 root.item.appendNewItem()
+            }
+        }
+    }
+
+    // Where the dragged group will land, the size of the collapsed group
+    Component {
+        id: draggedGroupOutlineComponent
+
+        Rectangle {
+            radius: root.groupRadius
+            color: "transparent"
+            border.width: 1.5
+            border.color: ui.theme.accentColor
+        }
+    }
+
+    // High contrast group stroke
+    Component {
+        id: groupStrokeComponent
+
+        Item {
+            id: groupStroke
+
+            // Extends past inner row edges so the rows' strokes join up
+            Rectangle {
+                id: groupStrokeRect
+
+                readonly property int overflow: -(root.groupRadius + ui.theme.borderWidth)
+
+                anchors.fill: groupStroke
+                anchors.topMargin: prv.isGroupTop ? 0 : groupStrokeRect.overflow
+                anchors.bottomMargin: prv.isGroupBottom ? 0 : groupStrokeRect.overflow
+
+                radius: root.groupRadius
+                color: "transparent"
+                border.width: ui.theme.borderWidth
+                border.color: ui.theme.strokeColor
             }
         }
     }

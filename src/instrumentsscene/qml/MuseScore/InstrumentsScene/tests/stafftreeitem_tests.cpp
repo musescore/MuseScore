@@ -156,23 +156,6 @@ TEST_F(InstrumentsScene_StaffTreeItemTests, Init_StaffInScore)
     EXPECT_TRUE(item->isRemovable());
 }
 
-TEST_F(InstrumentsScene_StaffTreeItemTests, Init_LinkedStaff)
-{
-    // [GIVEN] An instrument with a tablature staff linked to its standard staff
-    Part* part = addPart(2);
-    part->staff(0)->staffType(Fraction(0, 1))->setLongName(u"Standard");
-    part->staff(1)->staffType(Fraction(0, 1))->setLongName(u"Tablature");
-    part->staff(1)->linkTo(part->staff(0));
-
-    // [WHEN] Their rows are built
-    const StaffTreeItem* standardItem = buildStaffTreeItem(part->staff(0));
-    const StaffTreeItem* tablatureItem = buildStaffTreeItem(part->staff(1));
-
-    // [THEN] Only the linked copy is marked
-    EXPECT_EQ(standardItem->title(), QString("Standard"));
-    EXPECT_EQ(tablatureItem->title(), QString("[LINK] Tablature"));
-}
-
 TEST_F(InstrumentsScene_StaffTreeItemTests, Init_HiddenStaff)
 {
     // [GIVEN] An instrument with a hidden second staff

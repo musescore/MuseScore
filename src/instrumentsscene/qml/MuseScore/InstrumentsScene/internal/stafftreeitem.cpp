@@ -42,6 +42,9 @@ StaffTreeItem::StaffTreeItem(IMasterNotationPtr masterNotation, INotationPtr not
         this->notation()->parts()->setStaffVisible(id(), isVisible);
     });
 
+    // After setTitle() has set the title as the accessible title
+    connect(this, &AbstractLayoutPanelTreeItem::titleChanged, this, &StaffTreeItem::updateAccessibleTitle);
+
     setSettingsAvailable(true);
     setSettingsEnabled(true);
     setIsRemovable(true);
@@ -63,17 +66,82 @@ void StaffTreeItem::init(const Staff* masterStaff)
         staff = masterStaff;
     }
 
-    QString staffName = staff->staffType()->longName();
-    if (staffName.isEmpty()) {
-        staffName = staff->staffName();
+    m_staffName = staff->staffType()->longName();
+    if (m_staffName.isEmpty()) {
+        m_staffName = staff->staffName();
     }
 
-    //: Prefix for the display name for a linked staff. Preferably, keep this short.
-    QString title = masterStaff->isLinked() ? muse::qtrc("layoutpanel", "[LINK] %1").arg(staffName) : staffName;
-
     setId(staff->id());
-    setTitle(title);
+    setTitle(m_staffName);
     setIsVisible(visible);
 
     m_isInited = true;
+}
+
+QString StaffTreeItem::staffName() const
+{
+    return m_staffName;
+}
+
+bool StaffTreeItem::isLinked() const
+{
+    return !m_linkedStaffTitles.isEmpty();
+}
+
+QString StaffTreeItem::linkDescription() const
+{
+    if (m_linkedStaffTitles.isEmpty()) {
+        return QString();
+    }
+
+    //: Tooltip of a linked staff's link icon, e.g. "Linked to Tablature (1)"
+    return muse::qtrc("layoutpanel", "Linked to %1").arg(m_linkedStaffTitles.join(", "));
+}
+
+void StaffTreeItem::setLinkedStaffTitles(const QStringList& titles)
+{
+    if (m_linkedStaffTitles == titles) {
+        return;
+    }
+
+    m_linkedStaffTitles = titles;
+    emit linkedStavesChanged();
+    updateAccessibleTitle();
+}
+
+const StaffTreeItem::LinkLines& StaffTreeItem::linkLines() const
+{
+    return m_linkLines;
+}
+
+QVariantMap StaffTreeItem::linkLinesMap() const
+{
+    return {
+        { "up", m_linkLines.up },
+        { "down", m_linkLines.down },
+        { "showsIcon", m_linkLines.showsIcon },
+        { "dimmed", m_linkLines.dimmed },
+    };
+}
+
+void StaffTreeItem::setLinkLines(const LinkLines& lines)
+{
+    if (m_linkLines == lines) {
+        return;
+    }
+
+    m_linkLines = lines;
+    emit linkLinesChanged();
+}
+
+void StaffTreeItem::updateAccessibleTitle()
+{
+    if (m_linkedStaffTitles.isEmpty()) {
+        setAccessibleTitle(title());
+        return;
+    }
+
+    //: Screen reader name of a linked staff: its title, then the staves it's linked to,
+    //: e.g. "Tablature (1). Linked to Tablature (2)"
+    setAccessibleTitle(muse::qtrc("layoutpanel", "%1. Linked to %2").arg(title(), m_linkedStaffTitles.join(", ")));
 }

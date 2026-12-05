@@ -29,9 +29,7 @@ FlatButton {
     id: root
 
     required property string title
-    required property int depth
 
-    property int sideMargin: 12
     property int cardRadius: 0
 
     anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
@@ -59,9 +57,7 @@ FlatButton {
         Rectangle {
             id: chipBackground
 
-            // 70 = 32+2+32+4 for the buttons and spacing in LayoutPanelCardContent
-            // to make sure that the Add button aligns vertically with the text of the item above it
-            x: root.sideMargin + 70 + 12 * root.depth
+            x: 2 * ui.theme.defaultButtonSize + 4 // past the row's eye and expand buttons
             anchors.verticalCenter: parent.verticalCenter
             width: chipContent.implicitWidth + 2 * 8
             height: 24

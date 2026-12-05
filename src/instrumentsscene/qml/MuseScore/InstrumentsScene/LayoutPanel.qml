@@ -81,7 +81,8 @@ Item {
         anchors.fill: parent
 
         readonly property int sideMargin: 12
-        spacing: sideMargin
+        readonly property int listPadding: 8
+        spacing: 8
 
         StyledTextLabel {
             Layout.fillWidth: true
@@ -168,7 +169,7 @@ Item {
                     return qsTrc("layoutpanel", "There are no instruments in your score. To choose some, press <b>Add</b>.")
                 }
             }
-            visible: treeModel.isEmpty && treeModel.isAddingAvailable
+            visible: treeModel.isEmpty && treeModel.isAddingAvailable && !treeModel.hasHiddenOtherInstruments
 
             verticalAlignment: Qt.AlignTop
             wrapMode: Text.WordWrap
@@ -206,8 +207,8 @@ Item {
             id: showOtherInstrumentsButton
 
             Layout.fillWidth: true
-            Layout.leftMargin: contentColumn.sideMargin
-            Layout.rightMargin: contentColumn.sideMargin
+            Layout.leftMargin: contentColumn.listPadding
+            Layout.rightMargin: contentColumn.listPadding
 
             visible: treeModel.hasHiddenOtherInstruments
 

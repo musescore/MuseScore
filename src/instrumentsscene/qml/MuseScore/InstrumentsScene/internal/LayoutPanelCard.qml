@@ -40,12 +40,12 @@ FocusableControl {
     property bool isDragged: false
 
     property bool isInCombinedGroup: false
+    property bool isInGroup: false
 
     readonly property int type: item ? item.type : LayoutPanelItemType.UNDEFINED
     readonly property bool isSelectable: item && item.isSelectable
     readonly property bool isExpandable: item && item.isExpandable
 
-    property int sideMargin: 0
     property int contentPadding: 0
     property int cardRadius: 0
 
@@ -57,8 +57,8 @@ FocusableControl {
 
     signal changeVisibilityOfSelectedRowsRequested(bool visible)
     signal changeVisibilityRequested(var modelIndex, bool visible)
-    signal changeEnabledOfSelectedRowsRequested(bool enable)
-    signal changeEnabledRequested(var modelIndex, bool enable)
+    signal selectedGroupsCombinedRequested(bool combined)
+    signal combinedRequested(var modelIndex, bool combined)
 
     signal expandRequested(bool expand)
     signal ungroupRequested()
@@ -74,9 +74,11 @@ FocusableControl {
     QtObject {
         id: prv
 
-        readonly property bool isEnabled: Boolean(root.item?.isEnabled)
         readonly property bool isSelected: Boolean(root.item?.isSelected)
         readonly property bool isPressed: root.mouseArea.pressed || root.isDragged
+
+        // staffHover takes the hover from mouseArea, its sibling below
+        readonly property bool isHovered: root.mouseArea.containsMouse || cardContent.isStaffHovered
 
         // A group header's state is drawn on the whole group's background
         readonly property bool usesRowHighlight: root.type !== LayoutPanelItemType.SHARED_PART
@@ -95,7 +97,7 @@ FocusableControl {
     navigation.column: 0
 
     navigation.accessible.role: MUAccessible.ListItem
-    navigation.accessible.name: cardContent.title
+    navigation.accessible.name: root.item?.accessibleTitle ?? ""
 
     onNavigationTriggered: { root.clicked(null) }
 
@@ -152,14 +154,11 @@ FocusableControl {
         id: cardContent
 
         anchors.fill: parent
-        anchors.topMargin: root.contentPadding
-        anchors.bottomMargin: root.contentPadding
-        anchors.leftMargin: root.sideMargin + root.contentPadding
-        anchors.rightMargin: root.sideMargin + root.contentPadding
+        anchors.margins: root.contentPadding
 
         item: root.item
         isStaveSharingEnabled: root.treeView.model.isStaveSharingEnabled
-        isHovered: root.mouseArea.containsMouse
+        isHovered: prv.isHovered
         isHighlighted: prv.isSelected || prv.isPressed || root.navigation.highlight
 
         navigationPanel: root.navigation.panel
@@ -167,7 +166,6 @@ FocusableControl {
 
         depth: root.depth
         isExpanded: root.isExpanded
-        isEnabled: prv.isEnabled
         isInCombinedGroup: root.isInCombinedGroup
 
         onVisibilityToggled: function(visible) {
@@ -182,11 +180,11 @@ FocusableControl {
             root.expandRequested(expand)
         }
 
-        onEnabledToggled: function(enabled) {
+        onCombinedToggled: function(combined) {
             if (prv.isSelected) {
-                root.changeEnabledOfSelectedRowsRequested(enabled)
+                root.selectedGroupsCombinedRequested(combined)
             } else {
-                root.changeEnabledRequested(root.modelIndex(), enabled)
+                root.combinedRequested(root.modelIndex(), combined)
             }
         }
 
@@ -213,7 +211,7 @@ FocusableControl {
     background.states: [
         State {
             name: "HOVERED"
-            when: prv.usesRowHighlight && root.mouseArea.containsMouse && !prv.isPressed && !prv.isSelected
+            when: prv.usesRowHighlight && prv.isHovered && !prv.isPressed && !prv.isSelected
 
             PropertyChanges {
                 target: root.background
@@ -235,7 +233,7 @@ FocusableControl {
 
         State {
             name: "SELECTED"
-            when: prv.usesRowHighlight && prv.isSelected && !root.mouseArea.containsMouse && !prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && !prv.isHovered && !prv.isPressed
 
             PropertyChanges {
                 target: root.background
@@ -246,7 +244,7 @@ FocusableControl {
 
         State {
             name: "SELECTED_HOVERED"
-            when: prv.usesRowHighlight && prv.isSelected && root.mouseArea.containsMouse && !prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && prv.isHovered && !prv.isPressed
 
             PropertyChanges {
                 target: root.background
@@ -278,12 +276,33 @@ FocusableControl {
         },
 
         State {
+            name: "GROUP_HEADER"
+            when: root.type === LayoutPanelItemType.SHARED_PART && !root.isDragged
+
+            PropertyChanges {
+                target: root.background
+                color: "transparent"
+            }
+        },
+
+        State {
             name: "IN_EXPANDED_CARD"
             when: prv.isInExpandedCard && !prv.isSelected
 
             PropertyChanges {
                 target: root.background
                 color: ui.theme.textFieldColor
+                opacity: 1
+            }
+        },
+
+        State {
+            name: "IN_GROUP"
+            when: root.isInGroup && !prv.isSelected
+
+            PropertyChanges {
+                target: root.background
+                color: ui.theme.backgroundPrimaryColor
                 opacity: 1
             }
         }
