@@ -23,6 +23,8 @@
 #include <gtest/gtest.h>
 #include <memory>
 
+#include <memory>
+
 #include "engraving/engravingerrors.h"
 #include "engraving/compat/scoreaccess.h"
 #include "engraving/dom/chord.h"
@@ -31,6 +33,7 @@
 #include "engraving/dom/note.h"
 #include "engraving/dom/marker.h"
 #include "engraving/dom/masterscore.h"
+#include "engraving/dom/textlinebase.h"
 
 #include "settings.h"
 #include "importexport/musicxml/imusicxmlconfiguration.h"
@@ -40,7 +43,10 @@
 #include "engraving/tests/utils/scorerw.h"
 #include "engraving/tests/utils/scorecomp.h"
 
+#include "io/buffer.h"
+#include "io/file.h"
 #include "io/fileinfo.h"
+#include "serialization/xmlstreamreader.h"
 
 //! NOTE Different platforms have different font metrics, which is why some tests fail
 #ifdef Q_OS_LINUX
@@ -360,6 +366,53 @@ void MusicXml_Tests::musicXmlImportTestRef(const muse::io::path_t& fileName)
     score->doLayout();
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + ".mscx", XML_IO_DATA_DIR + fileName + "_ref.mscx"));
     delete score;
+}
+
+TEST_F(MusicXml_Tests, hiddenLineEndText)
+{
+    setValue(PREF_EXPORT_MUSICXML_EXPORTINVISIBLE, Val(false));
+    std::unique_ptr<MasterScore> score(readScore(XML_IO_DATA_DIR + u"testHiddenLineEndText.mscx"));
+    ASSERT_TRUE(score);
+    ASSERT_EQ(score->spanner().size(), 2u);
+    ASSERT_TRUE(score->sanityCheckLocal());
+
+    for (bool lineVisible : { false, true }) {
+        for (bool exportLayout : { false, true }) {
+            SCOPED_TRACE(lineVisible);
+            SCOPED_TRACE(exportLayout);
+            for (const auto& entry : score->spanner()) {
+                ASSERT_TRUE(entry.second->isTextLineBase());
+                toTextLineBase(entry.second)->setLineVisible(lineVisible);
+            }
+            score->doLayout();
+            setValue(PREF_EXPORT_MUSICXML_EXPORTLAYOUT, Val(exportLayout));
+            auto buffer = io::Buffer::opened(io::IODevice::WriteOnly);
+            ASSERT_TRUE(saveXml(score.get(), &buffer));
+            XmlStreamReader xml(buffer.data());
+            size_t endTextCount = 0;
+            while (!xml.atEnd()) {
+                xml.readNext();
+                if (xml.isStartElement() && xml.name() == "offset") {
+                    EXPECT_GE(xml.readInt(), 0);
+                } else if (xml.isStartElement() && xml.name() == "words" && xml.readText() == u"End") {
+                    ++endTextCount;
+                }
+            }
+            EXPECT_FALSE(xml.isError());
+            EXPECT_EQ(endTextCount, 2u);
+
+            const String fileName = u"testHiddenLineEndText.xml";
+            ASSERT_TRUE(io::File::writeFile(fileName, buffer.data()));
+            for (bool inferText : { false, true }) {
+                SCOPED_TRACE(inferText);
+                setValue(PREF_IMPORT_MUSICXML_INFERTEXT, Val(inferText));
+                std::unique_ptr<MasterScore> imported(readScore(fileName, true));
+                ASSERT_TRUE(imported);
+                EXPECT_TRUE(imported->sanityCheckLocal());
+                EXPECT_FALSE(imported->hasCorruptedMeasures());
+            }
+        }
+    }
 }
 
 TEST_F(MusicXml_Tests, accidentals1) {
