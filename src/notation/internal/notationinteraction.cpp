@@ -343,10 +343,12 @@ void NotationInteraction::onViewModeChanged()
     }
 }
 
-void NotationInteraction::transaction(const muse::TranslatableString& actionName, std::function<void(mu::engraving::Transaction&)> func)
+muse::Ret NotationInteraction::transaction(const muse::TranslatableString& actionName,
+                                           std::function<void(mu::engraving::Transaction&)> func)
 {
     const muse::Ret ret = m_undoStack->transaction(actionName, func);
     showError(ret);
+    return ret;
 }
 
 void NotationInteraction::startEdit(const muse::TranslatableString& actionName)
@@ -2084,38 +2086,43 @@ bool NotationInteraction::dropRange(const ByteArray& data, const PointF& pos, bo
     rdd.targetSegment = segment;
     rdd.targetStaffIdx = staffIdx;
 
-    startEdit(deleteSourceMaterial
-              ? TranslatableString("undoableAction", "Move range")
-              : TranslatableString("undoableAction", "Copy range"));
+    const TranslatableString actionName = deleteSourceMaterial
+                                          ? TranslatableString("undoableAction", "Move range")
+                                          : TranslatableString("undoableAction", "Copy range");
 
-    if (deleteSourceMaterial && rdd.sourceStaffIdx != muse::nidx) {
-        Segment* sourceStartSegment = score()->tick2leftSegmentMM(rdd.sourceTick);
-        if (sourceStartSegment && !sourceStartSegment->enabled()) {
-            sourceStartSegment = sourceStartSegment->next1MMenabled();
+    // Not transaction(), which would show an error before the drop has ended: an error popup during the drop can make
+    // the mouse release go missing
+    const muse::Ret ret = m_undoStack->transaction(actionName, [&](engraving::Transaction& tx) {
+        if (deleteSourceMaterial && rdd.sourceStaffIdx != muse::nidx) {
+            Segment* sourceStartSegment = score()->tick2leftSegmentMM(rdd.sourceTick);
+            if (sourceStartSegment && !sourceStartSegment->enabled()) {
+                sourceStartSegment = sourceStartSegment->next1MMenabled();
+            }
+
+            Segment* sourceEndSegment = rangeEndSegment(score(), rdd.sourceTick + rdd.tickLength);
+
+            if (sourceStartSegment && sourceEndSegment) {
+                score()->deleteRange(sourceStartSegment, sourceEndSegment,
+                                     engraving::staff2track(rdd.sourceStaffIdx),
+                                     engraving::staff2track(rdd.sourceStaffIdx + rdd.numStaves),
+                                     score()->selectionFilter(), score()->selection().rangeContainsMultiNoteChords());
+            }
         }
 
-        Segment* sourceEndSegment = rangeEndSegment(score(), rdd.sourceTick + rdd.tickLength);
-
-        if (sourceStartSegment && sourceEndSegment) {
-            score()->deleteRange(sourceStartSegment, sourceEndSegment,
-                                 engraving::staff2track(rdd.sourceStaffIdx),
-                                 engraving::staff2track(rdd.sourceStaffIdx + rdd.numStaves),
-                                 score()->selectionFilter(), score()->selection().rangeContainsMultiNoteChords());
+        XmlReader e(data);
+        if (!Paste::pasteStaff(tx, score(), e, segment, staffIdx)) {
+            tx.fail();
         }
-    }
-
-    XmlReader e(data);
-    bool succeeded = Paste::pasteStaff(score()->transactionManager()->currentOrDummyTransaction(), score(), e, segment, staffIdx);
+    });
 
     endDrop();
+    showError(ret);
 
-    if (succeeded) {
-        apply();
-    } else {
-        rollback();
+    if (ret) {
+        notifyAboutNotationChanged();
     }
 
-    return succeeded;
+    return ret.success();
 }
 
 void NotationInteraction::setupInstrumentChange(mu::engraving::InstrumentChange* instrumentChange, const InstrumentTemplate& instrument)
@@ -5112,13 +5119,12 @@ void NotationInteraction::repeatSelection()
             showError(EditError::CANNOT_REPEAT_SELECTION);
             return;
         }
-        startEdit(TranslatableString("undoableAction", "Repeat selection"));
-        if (!Paste::repeatListSelection(score()->transactionManager()->currentOrDummyTransaction(), score())) {
-            rollback();
-            showError(EditError::CANNOT_REPEAT_SELECTION);
-            return;
-        }
-        apply();
+        transaction(TranslatableString("undoableAction", "Repeat selection"), [&](engraving::Transaction& tx) {
+            if (!Paste::repeatListSelection(tx, score())) {
+                tx.fail(EditError::CANNOT_REPEAT_SELECTION);
+            }
+        });
+        notifyAboutNotationChanged();
         return;
     }
 
@@ -5142,31 +5148,38 @@ void NotationInteraction::repeatSelection()
     staff_idx_t dStaff = selection.staffStart();
     mu::engraving::Segment* endSegment = selection.endSegment();
 
-    startEdit(TranslatableString("undoableAction", "Repeat selection"));
-    if (endSegment && endSegment->segmentType() != SegmentType::ChordRest) {
-        if (!endSegment->next1(SegmentType::ChordRest)) {
-            score()->appendMeasures(1);
+    ChordRest* pasteTarget = nullptr;
+    const muse::Ret ret = transaction(TranslatableString("undoableAction", "Repeat selection"), [&](engraving::Transaction& tx) {
+        if (endSegment && endSegment->segmentType() != SegmentType::ChordRest) {
+            if (!endSegment->next1(SegmentType::ChordRest)) {
+                score()->appendMeasures(1);
+            }
+            endSegment = endSegment->next1(SegmentType::ChordRest);
         }
-        endSegment = endSegment->next1(SegmentType::ChordRest);
-    }
-    if (!endSegment) {
-        return;
-    }
-    for (track_idx_t track = staff2track(dStaff); track < staff2track(dStaff + 1); ++track) {
-        EngravingItem* e = endSegment->element(track);
-        if (!e) {
-            continue;
-        }
-
-        ChordRest* cr = toChordRest(e);
-        if (!Paste::pasteStaff(score()->transactionManager()->currentOrDummyTransaction(), score(), xml, cr->segment(), cr->staffIdx())) {
-            rollback();
+        if (!endSegment) {
+            tx.fail();
             return;
         }
-        apply();
+        for (track_idx_t track = staff2track(dStaff); track < staff2track(dStaff + 1); ++track) {
+            EngravingItem* e = endSegment->element(track);
+            if (!e) {
+                continue;
+            }
 
-        showItem(cr);
-        break;
+            pasteTarget = toChordRest(e);
+            if (!Paste::pasteStaff(tx, score(), xml, pasteTarget->segment(), pasteTarget->staffIdx())) {
+                tx.fail();
+            }
+            break;
+        }
+        if (!pasteTarget) {
+            tx.fail();
+        }
+    });
+
+    if (ret) {
+        notifyAboutNotationChanged();
+        showItem(pasteTarget);
     }
 }
 
@@ -5177,24 +5190,28 @@ void NotationInteraction::copyLyrics()
 
 void NotationInteraction::pasteSelection(const Fraction& scale)
 {
-    startEdit(TranslatableString("undoableAction", "Paste"));
+    const TranslatableString actionName("undoableAction", "Paste");
 
-    bool succeeded = true;
     if (isTextEditingStarted()) {
+        startEdit(actionName);
         pasteIntoTextEdit();
-    } else {
-        const std::shared_ptr<IMimeData> mimeData = clipboard()->mimeData();
-        succeeded = Paste::paste(score()->transactionManager()->currentOrDummyTransaction(), score(), mimeData.get(), nullptr, scale);
-        m_editData.element = nullptr;
+        apply();
+        return;
     }
 
-    if (succeeded) {
-        apply();
+    const std::shared_ptr<IMimeData> mimeData = clipboard()->mimeData();
+    const muse::Ret ret = transaction(actionName, [&](engraving::Transaction& tx) {
+        if (!Paste::paste(tx, score(), mimeData.get(), nullptr, scale)) {
+            tx.fail();
+        }
+        m_editData.element = nullptr;
+    });
+
+    if (ret) {
+        notifyAboutNotationChanged();
         if (EngravingItem* pastedElement = selection()->element()) {
             selectAndStartEditIfNeeded(pastedElement);
         }
-    } else {
-        rollback();
     }
 }
 
@@ -5986,14 +6003,16 @@ void NotationInteraction::addRemoveSystemLocks(AddRemoveSystemLockType intervalT
 
 muse::Ret NotationInteraction::transpose(const TransposeOptions& options)
 {
-    muse::Ret ret = muse::make_ret(muse::Ret::Code::InternalError);
+    muse::Ret transposeRet = muse::make_ret(muse::Ret::Code::InternalError);
 
-    transaction(TranslatableString("undoableAction", "Transposition"), [&](auto& tx) {
-        ret = Transpose::transpose(tx, score(), options.mode, options.direction, options.key, options.interval,
-                                   options.needTransposeKeys, options.needTransposeChordNames, options.needTransposeDoubleSharpsFlats);
+    const muse::Ret ret = transaction(TranslatableString("undoableAction", "Transposition"), [&](auto& tx) {
+        transposeRet = Transpose::transpose(tx, score(), options.mode, options.direction, options.key, options.interval,
+                                            options.needTransposeKeys, options.needTransposeChordNames,
+                                            options.needTransposeDoubleSharpsFlats);
     });
 
-    return ret;
+    // A successful transposition may still carry a warning
+    return ret ? transposeRet : ret;
 }
 
 void NotationInteraction::swapVoices(voice_idx_t voiceIndex1, voice_idx_t voiceIndex2)
