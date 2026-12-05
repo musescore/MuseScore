@@ -231,7 +231,7 @@ bool EditTimeSig::rewriteMeasures(Transaction& tx, Score* score, Measure* startM
         score->undoInsertTime(endMeasure->endTick(), fill);
     }
 
-    if (!range.write(score->masterScore(), startMeasure->tick())) {
+    if (!range.write(tx, score->masterScore(), startMeasure->tick())) {
         return false;
     }
 
