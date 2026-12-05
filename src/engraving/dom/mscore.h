@@ -115,10 +115,6 @@ enum class OffsetType : unsigned char {
     SPATIUM      ///< offset in staff space units
 };
 
-//---------------------------------------------------------
-//   MScoreError
-//---------------------------------------------------------
-
 enum class MsError : unsigned char {
     MS_NO_ERROR,
     NO_NOTE_SELECTED,
@@ -159,13 +155,6 @@ enum class MsError : unsigned char {
     NO_SPACE_FOR_TUPLET,
     TUPLET_NOTE_VALUE_TOO_SHORT,
     TUPLET_RATIO_NOT_POSSIBLE,
-};
-
-/// \cond PLUGIN_API \private \endcond
-struct MScoreError {
-    MsError no;
-    const char* group;
-    const char* txt;
 };
 
 //---------------------------------------------------------
