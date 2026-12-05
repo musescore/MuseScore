@@ -1467,7 +1467,7 @@ void Score::changeCRlen(ChordRest* cr, const Fraction& dstF, bool fillWithRest)
     }
 
     //keep selected element if any
-    EngravingItem* selElement = selection().isSingle() ? getSelectedElement() : 0;
+    EngravingItem* selElement = selection().isSingle() ? selection().element() : 0;
 
     track_idx_t track = cr->track();
     Tuplet* tuplet = cr->tuplet();

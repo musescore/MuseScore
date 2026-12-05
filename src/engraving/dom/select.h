@@ -22,6 +22,9 @@
 
 #pragma once
 
+#include <set>
+#include <utility>
+
 #include "global/types/ret.h"
 
 #include "chord.h"
@@ -142,6 +145,10 @@ public:
     void clear();
     EngravingItem* element() const;
     ChordRest* cr() const;
+    /// The selected chords and rests, with the chords of the selected notes
+    std::set<ChordRest*> chordRests() const;
+    /// The earliest and the latest of chordRests() by tick, over all tracks; the same one if there is only one
+    std::pair<ChordRest*, ChordRest*> earliestAndLatestChordRests() const;
     ChordRest* firstChordRest(track_idx_t track = muse::nidx) const;
     ChordRest* lastChordRest(track_idx_t track = muse::nidx) const;
     Measure* findMeasure() const;

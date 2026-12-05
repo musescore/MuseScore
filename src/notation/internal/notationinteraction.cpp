@@ -3738,7 +3738,7 @@ void NotationInteraction::moveChordRestToStaff(MoveDirection dir)
 
 void NotationInteraction::swapChordRest(MoveDirection direction)
 {
-    ChordRest* cr = asChordRest(score()->getSelectedElement());
+    ChordRest* cr = asChordRest(score()->selection().element());
     if (!cr) {
         return;
     }
@@ -5172,7 +5172,7 @@ void NotationInteraction::repeatSelection()
 
     // If a list selection with no notes is a rest, convert to a range selection
     if (selection.isList()) {
-        ChordRest* cr = score()->getSelectedChordRest();
+        ChordRest* cr = score()->selection().cr();
         if (!cr) {
             showError(EditError::CANNOT_REPEAT_SELECTION);
             return;
@@ -5696,7 +5696,7 @@ void NotationInteraction::addGraceNotesToSelectedNotes(GraceNoteType type)
 
 bool NotationInteraction::canAddTupletToSelectedChordRests() const
 {
-    for (ChordRest* chordRest : score()->getSelectedChordRests()) {
+    for (ChordRest* chordRest : score()->selection().chordRests()) {
         if (chordRest->isGrace() || (chordRest->isChord() && toChord(chordRest)->isTrillCueNote())) {
             continue;
         }
@@ -6099,7 +6099,7 @@ void NotationInteraction::addIntervalToSelectedNotes(int interval)
 
     if (score()->selection().isRange()) {
         const bool hasMultiNoteChords = score()->selection().rangeContainsMultiNoteChords();
-        for (const ChordRest* chordRest : score()->getSelectedChordRests()) {
+        for (const ChordRest* chordRest : score()->selection().chordRests()) {
             if (!chordRest->isChord()) {
                 continue;
             }

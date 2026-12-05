@@ -1349,7 +1349,7 @@ TEST_F(Engraving_TupletTests, addTupletsKeepsRange)
 
     score->select(chordRestAt(m1, 0), SelectType::RANGE);
     score->select(chordRestAt(m1, 1), SelectType::RANGE);
-    ASSERT_EQ(score->getSelectedChordRests().size(), 2);
+    ASSERT_EQ(score->selection().chordRests().size(), 2);
     EXPECT_EQ(addTuplets(score, Fraction(3, 2)).size(), 2);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(m1), "3:2[16 r16 r16] 3:2[16 r16 r16] 8 8 8 8 8 8");
@@ -1360,7 +1360,7 @@ TEST_F(Engraving_TupletTests, addTupletsKeepsRange)
     EXPECT_EQ(selection.tickEnd(), Fraction(1, 4));
     EXPECT_EQ(selection.staffStart(), 0);
     EXPECT_EQ(selection.staffEnd(), 1);
-    EXPECT_EQ(score->getSelectedChordRests().size(), 6);
+    EXPECT_EQ(score->selection().chordRests().size(), 6);
 
     delete score;
 }
@@ -1375,7 +1375,7 @@ TEST_F(Engraving_TupletTests, addTupletsRangeAcrossStaves)
     // the first 2 eighths of m1 and the measure rest below them
     score->selection().setRange(chordRestAt(m1, 0)->segment(), chordRestAt(m1, 2)->segment(), 0, 2);
     score->selection().updateSelectedElements();
-    ASSERT_EQ(score->getSelectedChordRests().size(), 3);
+    ASSERT_EQ(score->selection().chordRests().size(), 3);
     const std::vector<Tuplet*> tuplets = addTuplets(score, Fraction(3, 2));
     EXPECT_TRUE(score->sanityCheck());
 
@@ -1409,7 +1409,7 @@ TEST_F(Engraving_TupletTests, addTupletsLinkedStaff)
     Segment* first = m1->first(SegmentType::ChordRest);
     score->select(first->cr(0), SelectType::RANGE);
     score->select(first->cr(VOICES), SelectType::RANGE);
-    ASSERT_EQ(score->getSelectedChordRests().size(), 2);
+    ASSERT_EQ(score->selection().chordRests().size(), 2);
     EXPECT_EQ(addTuplets(score, Fraction(3, 2)).size(), 1);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(m1), "3:2[16 r16 r16] 8 8 8 8 8 8 8");
@@ -1772,7 +1772,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsLinkedStaff)
     Segment* first = m1->first(SegmentType::ChordRest);
     score->select(first->cr(0), SelectType::RANGE);
     score->select(first->cr(VOICES), SelectType::RANGE);
-    ASSERT_EQ(score->getSelectedChordRests().size(), 2);
+    ASSERT_EQ(score->selection().chordRests().size(), 2);
     EXPECT_EQ(addTupletsWithSelectedDurations(score, Fraction(3, 2)).size(), 1);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(m1), "3:2[8 r8 r8] 8 8 8 8 8 8");

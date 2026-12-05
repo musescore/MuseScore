@@ -99,7 +99,7 @@ void EditDuration::incDecDuration(Transaction& tx, Score* score, int nSteps, boo
             return;
         }
         Fraction scale = d.ticks() / initialDuration.ticks();
-        for (ChordRest* cr : score->getSelectedChordRests()) {
+        for (ChordRest* cr : selection.chordRests()) {
             Fraction newTicks = cr->ticks() * scale;
             if (newTicks < Fraction(1, 1024)
                 || (stepDotted && cr->durationType().dots() != firstCR->durationType().dots()
@@ -114,7 +114,7 @@ void EditDuration::incDecDuration(Transaction& tx, Score* score, int nSteps, boo
         Paste::pasteStaff(tx, score, e, selection.startSegment(), selection.staffStart(), scale);
     } else if (selection.isList()) {
         const std::vector<Note*> notes = selection.noteList();
-        const std::set<ChordRest*> crsSet = score->getSelectedChordRests();
+        const std::set<ChordRest*> crsSet = selection.chordRests();
         std::vector<ChordRest*> crs(crsSet.begin(), crsSet.end());
         std::sort(crs.begin(), crs.end(), [](const ChordRest* a, const ChordRest* b) { return a->tick() > b->tick(); });
 
@@ -187,7 +187,7 @@ void EditDuration::extendToNextNote(Transaction& tx, Score* score)
     const bool wasRangeSelection = selection.isRange();
     const std::vector<Note*> initialSelection = selection.noteList();
 
-    for (ChordRest* cr : score->getSelectedChordRests()) {
+    for (ChordRest* cr : selection.chordRests()) {
         ChordRest* ncr = Navigation::nextChordRest(cr);
         if (cr->isRest() || cr->isGrace() || cr->endTick() == score->endTick()
             || (ncr && ncr->isChord() && cr->endTick() == ncr->tick())) {

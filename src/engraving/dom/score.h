@@ -510,10 +510,6 @@ public:
     void setShowAnchors(const ShowAnchors& showAnchors);
     const ShowAnchors& showAnchors() const { return m_showAnchors; }
 
-    ChordRest* getSelectedChordRest() const;
-    std::set<ChordRest*> getSelectedChordRests() const;
-    void getSelectedStartEndChordRests(ChordRest*& cr1, ChordRest*& cr2) const;
-
     void select(EngravingItem* item, SelectType = SelectType::SINGLE, staff_idx_t staff = 0);
     void select(const std::vector<EngravingItem*>& items, SelectType = SelectType::SINGLE, staff_idx_t staff = 0);
     void selectSimilar(EngravingItem* e, bool sameStaff);
@@ -523,7 +519,6 @@ public:
     void deselect(EngravingItem* obj);
     void deselectAll() { m_selection.deselectAll(); }
     void updateSelection() { m_selection.update(); }
-    EngravingItem* getSelectedElement() const { return m_selection.element(); }
     const Selection& selection() const { return m_selection; }
     Selection& selection() { return m_selection; }
     const SelectionFilter& selectionFilter() const { return m_selectionFilter; }

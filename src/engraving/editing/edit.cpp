@@ -147,60 +147,6 @@ static ChordRest* chordOrRest(EngravingItem* el)
 }
 
 //---------------------------------------------------------
-//   getSelectedChordRest
-//---------------------------------------------------------
-
-ChordRest* Score::getSelectedChordRest() const
-{
-    return chordOrRest(selection().element());
-}
-
-//---------------------------------------------------------
-//   getSelectedChordRest2
-//---------------------------------------------------------
-
-void Score::getSelectedStartEndChordRests(ChordRest*& cr1, ChordRest*& cr2) const
-{
-    cr1 = 0;
-    cr2 = 0;
-    for (EngravingItem* e : selection().elements()) {
-        if (e->isNote()) {
-            e = toNote(e)->chord();
-        }
-        if (e->isChordRest()) {
-            ChordRest* cr = toChordRest(e);
-            if (cr1 == 0 || (cr1)->tick() > cr->tick()) {
-                cr1 = cr;
-            }
-            if (cr2 == 0 || (cr2)->tick() < cr->tick()) {
-                cr2 = cr;
-            }
-        }
-    }
-    if (cr1 == cr2) {
-        cr2 = 0;
-    }
-}
-
-//---------------------------------------------------------
-//   getSelectedChordRests
-//---------------------------------------------------------
-
-std::set<ChordRest*> Score::getSelectedChordRests() const
-{
-    std::set<ChordRest*> set;
-    for (EngravingItem* e : selection().elements()) {
-        if (e->isNote()) {
-            e = toNote(e)->chord();
-        }
-        if (e->isChordRest()) {
-            set.insert(toChordRest(e));
-        }
-    }
-    return set;
-}
-
-//---------------------------------------------------------
 //   pos
 //---------------------------------------------------------
 
@@ -1033,7 +979,7 @@ TextBase* Score::addText(TextStyleType type, EngravingItem* destinationElement, 
     }
     case TextStyleType::HARP_PEDAL_DIAGRAM:
     case TextStyleType::HARP_PEDAL_TEXT_DIAGRAM: {
-        ChordRest* chordRest = getSelectedChordRest();
+        ChordRest* chordRest = selection().cr();
         if (!chordRest) {
             break;
         }
@@ -1106,14 +1052,9 @@ void Score::cmdAddOttava(OttavaType type)
             undoAddElement(ottava);
         }
     } else {
-        ChordRest* cr1;
-        ChordRest* cr2;
-        getSelectedStartEndChordRests(cr1, cr2);
+        const auto [cr1, cr2] = selection().earliestAndLatestChordRests();
         if (!cr1) {
             return;
-        }
-        if (!cr2) {
-            cr2 = cr1;
         }
 
         Ottava* ottava = Factory::createOttava(this->dummy());

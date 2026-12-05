@@ -54,9 +54,7 @@ std::vector<Hairpin*> EditHairpin::addHairpins(Transaction& tx, Score* score, Ha
     } else {
         // for single staff range selection, or single selection,
         // find start & end elements elements
-        ChordRest* cr1 = nullptr;
-        ChordRest* cr2 = nullptr;
-        score->getSelectedStartEndChordRests(cr1, cr2);
+        const auto [cr1, cr2] = selection.earliestAndLatestChordRests();
         Hairpin* h = addHairpin(tx, score, type, cr1, cr2);
         if (h) {
             hairpins.push_back(h);

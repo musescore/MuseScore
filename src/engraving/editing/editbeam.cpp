@@ -41,7 +41,7 @@ using namespace mu::engraving;
 
 void EditBeam::setBeamMode(Transaction&, Score* score, BeamMode mode)
 {
-    for (ChordRest* cr : score->getSelectedChordRests()) {
+    for (ChordRest* cr : score->selection().chordRests()) {
         if (cr) {
             cr->undoChangeProperty(Pid::BEAM_MODE, mode);
         }

@@ -59,14 +59,9 @@ std::vector<BoxLine*> EditBoxLine::addBoxLines(Transaction& tx, Score* score)
         return boxLines;
     }
 
-    ChordRest* cr1 = nullptr;
-    ChordRest* cr2 = nullptr;
-    score->getSelectedStartEndChordRests(cr1, cr2);
+    const auto [cr1, cr2] = selection.earliestAndLatestChordRests();
     if (!cr1) {
         return boxLines;
-    }
-    if (!cr2) {
-        cr2 = cr1;
     }
 
     Segment* startSegment = cr1->segment();

@@ -55,7 +55,7 @@ static Fraction dividingRatio(const ChordRest* chordRest, const Fraction& ratio,
 static std::vector<ChordRest*> selectedTupletChordRests(const Score* score)
 {
     // Score order, not pointer order
-    const std::set<ChordRest*> selectedChordRests = score->getSelectedChordRests();
+    const std::set<ChordRest*> selectedChordRests = score->selection().chordRests();
     std::vector<ChordRest*> sortedChordRests(selectedChordRests.begin(), selectedChordRests.end());
     std::sort(sortedChordRests.begin(), sortedChordRests.end(), [](const ChordRest* a, const ChordRest* b) {
         return a->tick() != b->tick() ? a->tick() < b->tick() : a->track() < b->track();

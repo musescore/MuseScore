@@ -1958,7 +1958,7 @@ bool NoteInput::noteValueChangeAllowed(const Score* score)
         return true;
     }
 
-    for (const ChordRest* cr : score->getSelectedChordRests()) {
+    for (const ChordRest* cr : score->selection().chordRests()) {
         if (cr->isChord() && toChord(cr)->isTrillCueNote()) {
             return false;
         }
@@ -2128,7 +2128,7 @@ void NoteInput::toggleRest(Transaction& /*tx*/, Score* score)
         is.setDuration(DurationType::V_QUARTER);
         is.setRest(true);
     } else {
-        for (ChordRest* cr : score->getSelectedChordRests()) {
+        for (ChordRest* cr : score->selection().chordRests()) {
             if (!cr->isRest()) {
                 score->setNoteRest(cr->segment(), cr->track(), NoteVal(), cr->durationTypeTicks(), DirectionV::AUTO, false,
                                    is.articulationIds());
