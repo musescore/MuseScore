@@ -120,6 +120,7 @@ private:
     EngravingItem* resolveNoteInputStartPosition() const;
 
     bool shouldSetupInputNote() const;
+    void endNoteInputIfBlocked();
 
     void cancelPendingTupletIfMoved();
     void announce(const muse::String& announcement);

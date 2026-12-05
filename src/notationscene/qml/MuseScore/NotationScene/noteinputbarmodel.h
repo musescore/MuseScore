@@ -78,6 +78,7 @@ private:
     void componentComplete() override {}
     void init();
     void load() override;
+    void onCommandStateChanged(const muse::rcommand::Command& command, const muse::rcommand::CommandState& state) override;
 
     muse::uicomponents::MenuItem* makeServiceItem(const std::string& intent, const QString& section);
     muse::uicomponents::MenuItem* makeCommandItem(const muse::rcommand::Command& command, const QString& section);
@@ -86,6 +87,7 @@ private:
     muse::uicomponents::MenuItemList makeCrossStaffBeamingItems();
     muse::uicomponents::MenuItemList makeTupletItems();
     void updateTupletItemChecked();
+    bool updateMenusEnabled(const muse::uicomponents::MenuItemList& items);
     muse::uicomponents::MenuItemList makeAddItems();
     muse::uicomponents::MenuItemList makeNotesItems();
     muse::uicomponents::MenuItemList makeIntervalsItems();

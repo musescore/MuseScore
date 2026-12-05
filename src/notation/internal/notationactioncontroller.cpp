@@ -33,7 +33,9 @@
 #include "engraving/dom/chord.h"
 #include "engraving/dom/text.h"
 #include "engraving/dom/sig.h"
+#include "engraving/dom/staff.h"
 #include "engraving/dom/tuplet.h"
+#include "engraving/editing/editstavesharing.h"
 #include "engraving/editing/noteinput.h"
 
 #include "notation/imasternotation.h"
@@ -809,6 +811,9 @@ void NotationActionController::doAddNote(const NoteInputParams& params, const No
     }
 
     startNoteInput();
+    if (!noteInput->isNoteInputMode()) {
+        return;
+    }
 
     if (addingMode == NoteAddingMode::NextChord) {
         if (noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)) {
@@ -1266,6 +1271,36 @@ bool NotationActionController::selectionHasSlur() const
 
     bool hasSlur = interaction->noteInput()->state().slur() != nullptr;
     return hasSlur;
+}
+
+bool NotationActionController::selectionIsOnSharedStave() const
+{
+    const mu::engraving::Score* score = currentNotationScore();
+    if (!score) {
+        return false;
+    }
+
+    if (!score->style().styleB(Sid::enableStaveSharing)) {
+        return false;
+    }
+
+    if (!muse::contains_if(score->parts(), EditStaveSharing::isSharedPartEnabled)) {
+        return false;
+    }
+
+    const mu::engraving::Selection& selection = score->selection();
+    if (selection.isRange()) {
+        for (staff_idx_t staffIdx = selection.staffStart(); staffIdx < selection.staffEnd(); ++staffIdx) {
+            if (EditStaveSharing::isSharedPartEnabled(score->staff(staffIdx)->part())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    return muse::contains_if(selection.elements(), [](const EngravingItem* item) {
+        return EditStaveSharing::isSharedPartEnabled(item->part());
+    });
 }
 
 muse::Ret NotationActionController::putNote(const ScreenPutNoteCommand& command)

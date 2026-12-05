@@ -542,6 +542,16 @@ bool EditStaveSharing::canShareStaves(const Part* part)
     return group == StaffGroup::STANDARD;
 }
 
+bool EditStaveSharing::isSharedPartEnabled(const Part* part)
+{
+    if (!part) {
+        return false;
+    }
+
+    const SharedPart* sharedPart = part->isSharedPart() ? toSharedPart(part) : part->sharedPart();
+    return sharedPart && sharedPart->enabled();
+}
+
 void EditStaveSharing::disconnectBeforeRemovingPart(Transaction& tx, Part* part)
 {
     if (part->sharedPart()) {
