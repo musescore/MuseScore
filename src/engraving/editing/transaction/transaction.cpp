@@ -195,9 +195,13 @@ muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts,
         return muse::make_ok();
     }
 
-    if (m_masterScore->readOnly() || (MScore::_error != EditError::MS_NO_ERROR && !MScore::_errorIsWarning)) {
-        rollback = true;
+    muse::Ret ret = muse::make_ok();
+    if (MScore::_error != EditError::MS_NO_ERROR && !MScore::_errorIsWarning) {
+        ret = make_ret(MScore::_error);
+    } else if (rollback || m_masterScore->readOnly()) {
+        ret = make_ret(Err::TransactionRolledBack);
     }
+    rollback = !ret;
 
     if (rollback) {
         /* When keepRolledBackElements is true, unwind removes the rolled-back elements from
@@ -233,7 +237,7 @@ muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts,
         m_masterScore->changesChannel().send(changes);
     }
 
-    return rollback ? make_ret(Err::TransactionRolledBack) : muse::make_ok();
+    return ret;
 }
 
 void TransactionManager::reopen()

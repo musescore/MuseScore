@@ -363,7 +363,6 @@ public:
 
     void setGetViewRectFunc(const std::function<muse::RectF()>& func) override;
 
-    void checkAndShowError() override;
     void showError(mu::engraving::EditError error) override;
     void showError(const muse::Ret& ret) override;
 

@@ -21,8 +21,6 @@
  */
 #include "editerrorscontroller.h"
 
-#include "engraving/dom/mscore.h"
-
 using namespace muse;
 using namespace mu::engraving;
 using namespace mu::notation;
@@ -39,20 +37,6 @@ void EditErrorsController::announce(const String& announcement)
 #else
     (void)announcement;
 #endif
-}
-
-void EditErrorsController::checkAndShowMScoreError()
-{
-    TRACEFUNC;
-
-    EditError err = MScore::_error;
-    if (err == EditError::MS_NO_ERROR || err == m_currentDialogError) {
-        return;
-    }
-
-    MScore::setError(EditError::MS_NO_ERROR); // reset
-
-    showError(err);
 }
 
 void EditErrorsController::showError(EditError err)
