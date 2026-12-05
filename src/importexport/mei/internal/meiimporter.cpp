@@ -75,6 +75,7 @@
 #include "engraving/dom/utils.h"
 
 #include "engraving/editing/editstaffbrackets.h"
+#include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transpose.h"
 
 #include "thirdparty/libmei/cmn.h"
@@ -1349,7 +1350,7 @@ bool MeiImporter::readSectionElements(pugi::xml_node parentNode)
     if (meiSection.HasRestart() && meiSection.GetRestart() == libmei::BOOLEAN_true) {
         MeasureBase* lastMeasureBase = !m_score->measures()->empty() ? m_score->measures()->last() : nullptr;
         if (lastMeasureBase) {
-            m_score->insertBox(ElementType::HBOX, lastMeasureBase);
+            m_score->insertBox(m_score->transactionManager()->currentOrDummyTransaction(), ElementType::HBOX, lastMeasureBase);
         }
     }
 

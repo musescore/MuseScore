@@ -476,7 +476,7 @@ private:
     std::vector<muse::RectF> dropHighlightRects(const mu::engraving::EngravingItem* dropElem,
                                                 const mu::engraving::EngravingItem* targetElem,
                                                 engraving::KeyboardModifiers modifiers) const;
-    bool dropCanvas(EngravingItem* e);
+    bool dropCanvas(mu::engraving::Transaction& tx, EngravingItem* e);
     void resetDropData();
 
     void doFinishAddFretboardDiagram();

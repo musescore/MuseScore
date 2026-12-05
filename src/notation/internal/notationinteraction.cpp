@@ -1971,7 +1971,7 @@ bool NotationInteraction::doDropStandard(engraving::Transaction& tx)
 
     EngravingItem* el = edd.dropTarget ? edd.dropTarget : dropTarget(edd.ed);
     if (!el) {
-        if (!dropCanvas(edd.ed.dropElement)) {
+        if (!dropCanvas(tx, edd.ed.dropElement)) {
             LOGD("cannot drop %s(%p) to canvas", edd.ed.dropElement->typeName(), edd.ed.dropElement);
             resetDropData();
         }
@@ -2905,24 +2905,24 @@ muse::async::Notification NotationInteraction::dropChanged() const
 }
 
 //! NOTE Copied from ScoreView::dropCanvas
-bool NotationInteraction::dropCanvas(EngravingItem* e)
+bool NotationInteraction::dropCanvas(Transaction& tx, EngravingItem* e)
 {
     if (e->isActionIcon()) {
         switch (mu::engraving::toActionIcon(e)->actionType()) {
         case mu::engraving::ActionIconType::VFRAME
-            : score()->insertBox(ElementType::VBOX);
+            : score()->insertBox(tx, ElementType::VBOX);
             break;
         case mu::engraving::ActionIconType::HFRAME:
-            score()->insertBox(ElementType::HBOX);
+            score()->insertBox(tx, ElementType::HBOX);
             break;
         case mu::engraving::ActionIconType::TFRAME:
-            score()->insertBox(ElementType::TBOX);
+            score()->insertBox(tx, ElementType::TBOX);
             break;
         case mu::engraving::ActionIconType::FFRAME:
-            score()->insertBox(ElementType::FBOX);
+            score()->insertBox(tx, ElementType::FBOX);
             break;
         case mu::engraving::ActionIconType::MEASURE:
-            score()->insertMeasure(ElementType::MEASURE);
+            score()->insertMeasure(tx, ElementType::MEASURE);
             break;
         default:
             return false;
@@ -5028,7 +5028,7 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, int beforeBoxInde
     options.cloneBoxToAllParts = boxType != BoxType::Fret;
 
     for (int i = 0; i < count; ++i) {
-        score()->insertMeasure(elementType, beforeBox, options);
+        score()->insertMeasure(score()->transactionManager()->currentOrDummyTransaction(), elementType, beforeBox, options);
     }
 
     apply();

@@ -390,7 +390,7 @@ void Excerpt::createExcerpt(Excerpt* excerpt)
     MeasureBase* scoreMeasure = score->first();
 
     if ((!scoreMeasure || !scoreMeasure->isVBox()) && (!masterMeasure || !masterMeasure->excludeFromOtherParts())) {
-        score->insertBox(ElementType::VBOX, scoreMeasure);
+        score->insertBox(tx, ElementType::VBOX, scoreMeasure);
         scoreMeasure = score->first();
     }
 

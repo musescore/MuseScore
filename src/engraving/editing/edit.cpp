@@ -774,7 +774,7 @@ TextBase* Score::addText(TextStyleType type, EngravingItem* destinationElement, 
         } else {
             frame = first();
             if (!frame || !frame->isBox()) {
-                frame = insertBox(ElementType::VBOX, frame);
+                frame = insertBox(transactionManager()->currentOrDummyTransaction(), ElementType::VBOX, frame);
             }
         }
 
@@ -2839,15 +2839,15 @@ void Score::cmdDeleteTuplet(Tuplet* tuplet, bool replaceWithRest)
 //    if inserting Box, add to local score only
 //---------------------------------------------------------
 
-MeasureBase* Score::insertMeasure(ElementType type, MeasureBase* beforeMeasure, const InsertMeasureOptions& options)
+MeasureBase* Score::insertMeasure(Transaction& tx, ElementType type, MeasureBase* beforeMeasure, const InsertMeasureOptions& options)
 {
     MeasureBase* localInsertMeasureBase = nullptr;
     if (type == ElementType::MEASURE) {
-        if (MeasureBase* masterInsertMeasure = masterScore()->insertMeasure(beforeMeasure, options)) {
+        if (MeasureBase* masterInsertMeasure = masterScore()->insertMeasure(tx, beforeMeasure, options)) {
             localInsertMeasureBase = tick2measure(masterInsertMeasure->tick());
         }
     } else {
-        localInsertMeasureBase = insertBox(type, beforeMeasure, options);
+        localInsertMeasureBase = insertBox(tx, type, beforeMeasure, options);
     }
 
     if (localInsertMeasureBase && options.needDeselectAll) {
@@ -2861,17 +2861,17 @@ MeasureBase* Score::insertMeasure(ElementType type, MeasureBase* beforeMeasure, 
 //   insertBox
 //---------------------------------------------------------
 
-MeasureBase* Score::insertBox(ElementType type, MeasureBase* beforeMeasure, const InsertMeasureOptions& options)
+MeasureBase* Score::insertBox(Transaction& tx, ElementType type, MeasureBase* beforeMeasure, const InsertMeasureOptions& options)
 {
     const bool isFrame = type == ElementType::FBOX || type == ElementType::HBOX || type == ElementType::TBOX || type == ElementType::VBOX;
     if (!isFrame) {
         return nullptr;
     }
 
-    return this->insertBox(toMeasureBase(Factory::createItem(type, dummy())), beforeMeasure, options);
+    return this->insertBox(tx, toMeasureBase(Factory::createItem(type, dummy())), beforeMeasure, options);
 }
 
-MeasureBase* Score::insertBox(MeasureBase* box, MeasureBase* beforeMeasure, const InsertMeasureOptions& options)
+MeasureBase* Score::insertBox(Transaction& tx, MeasureBase* box, MeasureBase* beforeMeasure, const InsertMeasureOptions& options)
 {
     IF_ASSERT_FAILED(box) {
         return nullptr;
@@ -2898,7 +2898,7 @@ MeasureBase* Score::insertBox(MeasureBase* box, MeasureBase* beforeMeasure, cons
             }
             for (size_t staffIdx = 0; staffIdx < nstaves(); ++staffIdx) {
                 if (m->isMeasureRepeatGroupWithPrevM(staffIdx)) {
-                    MScore::setError(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                     return nullptr;
                 }
             }
@@ -3617,7 +3617,7 @@ Measure* Score::undoGetMeasure(const Fraction& tick)
     if (!last || last->endTick() <= tick) {
         Fraction lastTick  = last ? last->endTick() : Fraction(0, 1);
         while (tick >= lastTick) {
-            MeasureBase* m = score()->insertMeasure(ElementType::MEASURE);
+            MeasureBase* m = score()->insertMeasure(score()->transactionManager()->currentOrDummyTransaction(), ElementType::MEASURE);
             lastTick += m->ticks();
         }
     }
