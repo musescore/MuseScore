@@ -40,6 +40,7 @@
 #include "marker.h"
 #include "volta.h"
 
+#include "../editing/editerror.h"
 #include "../editing/editstavesharing.h"
 #include "../editing/transaction/transaction.h"
 

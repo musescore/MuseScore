@@ -61,9 +61,6 @@ bool MScore::svgPrinting = false;
 
 extern void initDrumset();
 
-EditError MScore::_error { EditError::MS_NO_ERROR };
-bool MScore::_errorIsWarning = false;
-
 void MScore::registerUiTypes()
 {
 #ifndef ENGRAVING_NO_API

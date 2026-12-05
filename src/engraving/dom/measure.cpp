@@ -27,6 +27,7 @@
 
 #include "measure.h"
 
+#include "../editing/editerror.h"
 #include "../editing/editstaffbrackets.h"
 #include "../editing/editclef.h"
 #include "../editing/editkeysig.h"

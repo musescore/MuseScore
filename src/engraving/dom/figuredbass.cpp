@@ -24,6 +24,7 @@
 
 #include "io/file.h"
 
+#include "editing/editerror.h"
 #include "editing/transaction/transaction.h"
 #include "rendering/iscorerenderer.h"
 #include "rw/xmlreader.h"

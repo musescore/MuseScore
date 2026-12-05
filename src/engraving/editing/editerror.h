@@ -34,7 +34,6 @@ namespace mu::engraving {
 /// The values are the codes of the muse::Ret that carries the error (see make_ret),
 /// between EDIT_ERROR_CODES_FIRST and EDIT_ERROR_CODES_LAST.
 enum class EditError {
-    MS_NO_ERROR = 0,
     NO_NOTE_SELECTED = EDIT_ERROR_CODES_FIRST,
     NO_CHORD_REST_SELECTED,
     NO_LYRICS_SELECTED,

@@ -44,6 +44,7 @@
 #include "../dom/trill.h"
 #include "../dom/tuplet.h"
 
+#include "editerror.h"
 #include "transaction/transaction.h"
 
 #include "log.h"

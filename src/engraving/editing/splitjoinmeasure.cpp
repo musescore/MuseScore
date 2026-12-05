@@ -35,6 +35,7 @@
 #include "dom/timesig.h"
 
 #include "addremoveelement.h"
+#include "editerror.h"
 #include "editspanner.h"
 #include "transaction/transaction.h"
 

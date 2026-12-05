@@ -24,7 +24,6 @@
 
 #include "global/containers.h"
 
-#include "engraving/editing/editerror.h"
 #include "engraving/types/constants.h"
 #include "engraving/types/types.h"
 
@@ -128,9 +127,6 @@ class MScore
 
 public:
 
-    static EditError _error;
-    static bool _errorIsWarning;
-
     static void registerUiTypes();
 
     static double hRaster() { return _hRaster; }
@@ -170,7 +166,5 @@ public:
     static double verticalPageGap;
     static double horizontalPageGapEven;
     static double horizontalPageGapOdd;
-
-    static void setError(EditError e, bool warning = false) { _error = e; _errorIsWarning = warning; }
 };
 } // namespace mu::engraving

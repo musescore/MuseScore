@@ -24,6 +24,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 
 #include "global/types/ret.h"
 #include "global/types/translatablestring.h"
@@ -126,6 +127,7 @@ private:
 
     UndoableTransaction* m_undoableTransaction = nullptr;
     bool m_isDummy = false;
+    std::optional<EditError> m_error;
 };
 
 class TransactionManager

@@ -25,6 +25,7 @@
 
 #include "compat/writescorehook.h"
 #include "editing/editautomationpoints.h"
+#include "editing/editerror.h"
 #include "editing/editkeysig.h"
 #include "editing/editmeasures.h"
 #include "editing/transaction/transaction.h"

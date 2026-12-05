@@ -98,6 +98,7 @@
 #include "../dom/volta.h"
 
 #include "addremoveelement.h"
+#include "editerror.h"
 #include "editstaffbrackets.h"
 #include "editchord.h"
 #include "editclef.h"

@@ -45,6 +45,7 @@
 #include "../dom/tremolotwochord.h"
 
 #include "addremoveelement.h"
+#include "editerror.h"
 #include "editmeasures.h"
 #include "editspanner.h"
 #include "edittremolo.h"
