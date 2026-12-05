@@ -35,6 +35,7 @@ class VerticalFrameSettingsModel : public PropertiesPanelAbstractModel
     QML_UNCREATABLE("Not creatable from QML")
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * frameHeight READ frameHeight CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * autoSize READ autoSize CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * gapAbove READ gapAbove CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * gapBelow READ gapBelow CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * frameLeftMargin READ frameLeftMargin CONSTANT)
@@ -49,6 +50,7 @@ public:
     explicit VerticalFrameSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
 
     PropertyItem* frameHeight() const;
+    PropertyItem* autoSize() const;
     PropertyItem* gapAbove() const;
     PropertyItem* gapBelow() const;
     PropertyItem* frameLeftMargin() const;
@@ -63,14 +65,17 @@ private:
     void createProperties() override;
     void onFrameHeightSet(const mu::engraving::Pid pid, const QVariant& newValue);
     void onFrameHeightReset(const mu::engraving::Pid pid);
+    void onAutoSizeSet(bool enabled);
     void requestElements() override;
     void loadProperties() override;
     void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
                            const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     void loadProperties(const mu::engraving::PropertyIdSet& propertyIdSet);
+    void loadHeightProperties();
 
     PropertyItem* m_frameHeight = nullptr;
+    PropertyItem* m_autoSize = nullptr;
     PropertyItem* m_gapAbove = nullptr;
     PropertyItem* m_gapBelow = nullptr;
     PropertyItem* m_frameLeftMargin = nullptr;
