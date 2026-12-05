@@ -66,9 +66,11 @@ enum class EditError;
 ///   that do need a `Transaction&` in a context that does not have it yet
 ///
 /// Concepts not yet (completely) covered:
-/// * failing transactions, i.e. a replacement for
-///   `endTransaction(rollback: true)`; ideally, this would ensure that
-///   after failing a transaction, no further commands can be pushed to it
+/// * failing transactions: `Transaction::fail` covers edits that run in a
+///   transaction, but `endTransaction(rollback: true)` remains for the
+///   begin/endTransaction style. Commands pushed after failing are still
+///   performed, because the code that follows may rely on them; they are
+///   undone with the rest when the transaction is rolled back
 /// * "long-running" transactions, for example like in the style dialog or
 ///   during text editing or dragging; these will still have to use
 ///   begin/endTransaction. That's basically fine, but those methods can be
@@ -116,8 +118,12 @@ public:
     void push(UndoableCommand* cmd);
     void pushWithoutPerforming(UndoableCommand* cmd);
 
-    /// Fails the transaction: it will be rolled back, and ending it returns this error
+    /// Fails the transaction: it will be rolled back, and ending it returns this error.
+    /// On the dummy transaction, the error is only logged.
     void fail(EditError error);
+    /// Fails the transaction without anything to tell the user
+    void fail();
+    bool failed() const;
 
 private:
     friend class TransactionManager;
@@ -127,6 +133,7 @@ private:
 
     UndoableTransaction* m_undoableTransaction = nullptr;
     bool m_isDummy = false;
+    bool m_failed = false;
     std::optional<EditError> m_error;
 };
 
@@ -141,7 +148,7 @@ public:
 
     void beginTransaction(const muse::TranslatableString& description);
 
-    /// Returns the error set on the transaction, if any (see `Transaction::fail`);
+    /// Returns the error the transaction failed with, if any (see `Transaction::fail`);
     /// otherwise `Err::TransactionRolledBack` if it was rolled back.
     muse::Ret endTransaction(bool rollback = false, bool layoutAllParts = false, bool keepRolledBackElements = false);
 
