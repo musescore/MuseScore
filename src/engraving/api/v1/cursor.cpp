@@ -661,10 +661,11 @@ void Cursor::addTuplet(Fraction* ratio, Fraction* duration)
         return;
     }
 
+    Transaction& tx = m_score->transactionManager()->currentOrDummyTransaction();
     const mu::engraving::MStyle& style = m_score->style();
     const auto numberType = mu::engraving::TupletNumberType(style.styleI(mu::engraving::Sid::tupletNumberType));
     const auto bracketType = mu::engraving::TupletBracketType(style.styleI(mu::engraving::Sid::tupletBracketType));
-    if (!m_score->addTuplet(cr, fRatio, TDuration(baseLen), numberType, bracketType)) {
+    if (!m_score->addTuplet(tx, cr, fRatio, TDuration(baseLen), numberType, bracketType)) {
         return;
     }
 

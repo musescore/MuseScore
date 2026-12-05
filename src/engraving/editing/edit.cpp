@@ -225,7 +225,8 @@ Fraction Score::pos()
     return Fraction(0, 1);
 }
 
-Tuplet* Score::addTuplet(ChordRest* destinationChordRest, Fraction ratio, TupletNumberType numberType, TupletBracketType bracketType)
+Tuplet* Score::addTuplet(Transaction& tx, ChordRest* destinationChordRest, Fraction ratio, TupletNumberType numberType,
+                         TupletBracketType bracketType)
 {
     if (destinationChordRest->durationType() < TDuration(DurationType::V_512TH)
         && destinationChordRest->durationType() != TDuration(DurationType::V_MEASURE)) {
@@ -248,11 +249,11 @@ Tuplet* Score::addTuplet(ChordRest* destinationChordRest, Fraction ratio, Tuplet
     Fraction fr = f * Fraction(1, _ratio.denominator());
     if (!TDuration::isValid(fr)) {
         LOGD() << "cannot create tuplet with ratio " << _ratio.toString() << " for duration " << f.toString();
-        MScore::setError(EditError::TUPLET_RATIO_NOT_POSSIBLE);
+        tx.fail(EditError::TUPLET_RATIO_NOT_POSSIBLE);
         return nullptr;
     }
 
-    return addTuplet(destinationChordRest, _ratio, TDuration(fr), numberType, bracketType);
+    return addTuplet(tx, destinationChordRest, _ratio, TDuration(fr), numberType, bracketType);
 }
 
 static bool isValidTuplet(const Fraction& ratio, const TDuration& baseLen)
@@ -347,13 +348,13 @@ Fraction Score::tupletEndTick(const ChordRest* chordRest, const Fraction& ratio,
 //    of a parent tuplet.
 //---------------------------------------------------------
 
-Tuplet* Score::addTuplet(ChordRest* destinationChordRest, const Fraction& ratio, const TDuration& baseLen,
+Tuplet* Score::addTuplet(Transaction& tx, ChordRest* destinationChordRest, const Fraction& ratio, const TDuration& baseLen,
                          TupletNumberType numberType, TupletBracketType bracketType)
 {
     if (!canAddTuplet(destinationChordRest, ratio, baseLen)) {
         LOGD() << "cannot create tuplet with ratio " << ratio.toString()
                << " for duration " << (baseLen.fraction() * ratio.denominator()).toString();
-        MScore::setError(isValidTuplet(ratio, baseLen) ? EditError::NO_SPACE_FOR_TUPLET : EditError::TUPLET_RATIO_NOT_POSSIBLE);
+        tx.fail(isValidTuplet(ratio, baseLen) ? EditError::NO_SPACE_FOR_TUPLET : EditError::TUPLET_RATIO_NOT_POSSIBLE);
         return nullptr;
     }
 

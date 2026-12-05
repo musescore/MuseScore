@@ -821,19 +821,20 @@ void NotationNoteInput::addTuplet(const TupletOptions& options)
     }
 
     startEdit(TranslatableString("undoableAction", "Add tuplet"));
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
     score()->expandVoice();
     ChordRest* chordRest = inputState.cr();
     if (chordRest) {
         Tuplet* tuplet = nullptr;
         if (durationAsSubdivision) {
-            tuplet = score()->addTuplet(chordRest, options.ratio, inputState.duration(), options.numberType, options.bracketType);
+            tuplet = score()->addTuplet(tx, chordRest, options.ratio, inputState.duration(), options.numberType, options.bracketType);
         } else {
             Fraction ratio = options.ratio;
             if (options.autoBaseLen) {
                 ratio.setDenominator(Tuplet::computeTupletDenominator(ratio.numerator(), inputState.ticks()));
             }
             score()->changeCRlen(chordRest, inputState.duration());
-            tuplet = score()->addTuplet(chordRest, ratio, options.numberType, options.bracketType);
+            tuplet = score()->addTuplet(tx, chordRest, ratio, options.numberType, options.bracketType);
         }
         if (tuplet) {
             score()->selectNewTuplet(tuplet);

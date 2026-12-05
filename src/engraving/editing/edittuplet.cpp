@@ -130,7 +130,7 @@ muse::Ret EditTuplet::checkAddTupletsWithSelectedDurations(const Score* score, c
     return muse::make_ok();
 }
 
-std::vector<Tuplet*> EditTuplet::addTuplets(Transaction&, Score* score, const Fraction& ratio, TupletNumberType numberType,
+std::vector<Tuplet*> EditTuplet::addTuplets(Transaction& tx, Score* score, const Fraction& ratio, TupletNumberType numberType,
                                             TupletBracketType bracketType, bool autoBaseLen, TupletSelectedDuration selectedDurationAs)
 {
     const bool asSubdivision = selectedDurationAs == TupletSelectedDuration::SUBDIVISION;
@@ -160,12 +160,12 @@ std::vector<Tuplet*> EditTuplet::addTuplets(Transaction&, Score* score, const Fr
 
         Tuplet* tuplet = nullptr;
         if (asSubdivision) {
-            tuplet = score->addTuplet(chordRest, ratio, chordRest->durationType(), numberType, bracketType);
+            tuplet = score->addTuplet(tx, chordRest, ratio, chordRest->durationType(), numberType, bracketType);
             if (tuplet) {
                 rangeEndTick = std::max(rangeEndTick, tuplet->endTick());
             }
         } else {
-            tuplet = score->addTuplet(chordRest, dividingRatio(chordRest, ratio, autoBaseLen), numberType, bracketType);
+            tuplet = score->addTuplet(tx, chordRest, dividingRatio(chordRest, ratio, autoBaseLen), numberType, bracketType);
         }
         if (tuplet) {
             tuplets.push_back(tuplet);
