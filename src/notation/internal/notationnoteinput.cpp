@@ -811,14 +811,12 @@ void NotationNoteInput::addTuplet(const TupletOptions& options)
     const bool durationAsSubdivision = options.selectedDurationAs == TupletSelectedDuration::SUBDIVISION;
     if (durationAsSubdivision
         && !score()->canAddTuplet(inputState.segment(), inputState.track(), options.ratio, inputState.duration())) {
-        MScore::setError(EditError::NO_SPACE_FOR_TUPLET);
-        m_interaction->checkAndShowError();
+        m_interaction->showError(EditError::NO_SPACE_FOR_TUPLET);
         return;
     }
 
     if (!durationAsSubdivision && !m_interaction->canAddTupletToSelectedChordRests()) {
-        MScore::setError(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
-        m_interaction->checkAndShowError();
+        m_interaction->showError(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
         return;
     }
 

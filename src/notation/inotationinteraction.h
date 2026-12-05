@@ -40,6 +40,7 @@ class EngravingItem;
 class ShadowNote;
 class Staff;
 
+enum class EditError : unsigned char;
 enum class HDuration : signed char;
 enum class Voicing : signed char;
 }
@@ -351,6 +352,7 @@ public:
     virtual void setGetViewRectFunc(const std::function<muse::RectF()>& func) = 0;
 
     virtual void checkAndShowError() = 0;
+    virtual void showError(mu::engraving::EditError error) = 0;
 
     virtual void toggleDebugShowGapRests() = 0;
 };

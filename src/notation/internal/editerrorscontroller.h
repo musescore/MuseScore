@@ -47,6 +47,7 @@ public:
     EditErrorsController(const muse::modularity::ContextPtr& iocCtx);
 
     void checkAndShowMScoreError();
+    void showError(mu::engraving::EditError error);
 
 private:
     void announce(const muse::String& announcement);
