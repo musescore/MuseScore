@@ -130,6 +130,11 @@ void Transaction::pushWithoutPerforming(UndoableCommand* cmd)
     m_undoableTransaction->appendCommand(cmd);
 }
 
+void Transaction::fail(EditError error)
+{
+    MScore::setError(error);
+}
+
 //---------------------------------------------------------
 // TransactionManager
 //---------------------------------------------------------

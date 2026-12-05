@@ -85,7 +85,7 @@ void EditDuration::incDecDuration(Transaction& tx, Score* score, int nSteps, boo
     if (selection.isRange()) {
         if (const muse::Ret ret = selection.canCopy(); !ret) {
             if (const std::optional<EditError> error = editErrorFromRet(ret)) {
-                MScore::setError(*error);
+                tx.fail(*error);
             }
             return;
         }

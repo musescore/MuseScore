@@ -35,6 +35,8 @@
 #include "../dom/staff.h"
 #include "../dom/utils.h"
 
+#include "transaction/transaction.h"
+
 using namespace mu::engraving;
 
 //---------------------------------------------------------
@@ -156,7 +158,7 @@ bool EditMeasureRepeat::droppingReplacesContents(EngravingItem* target, track_id
 ///   returns false if these measures won't work
 //---------------------------------------------------------
 
-bool EditMeasureRepeat::makeMeasureRepeatGroup(Transaction&, Score* score, Measure* firstMeasure, int numMeasures,
+bool EditMeasureRepeat::makeMeasureRepeatGroup(Transaction& tx, Score* score, Measure* firstMeasure, int numMeasures,
                                                staff_idx_t staffIdx)
 {
     //
@@ -164,7 +166,7 @@ bool EditMeasureRepeat::makeMeasureRepeatGroup(Transaction&, Score* score, Measu
     //
     std::vector<Measure*> measures = groupMeasures(firstMeasure, numMeasures);
     if (measures.empty()) {
-        MScore::setError(EditError::INSUFFICIENT_MEASURES);
+        tx.fail(EditError::INSUFFICIENT_MEASURES);
         return false;
     }
 

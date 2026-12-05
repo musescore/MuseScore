@@ -325,7 +325,7 @@ bool EditTimeSig::rewriteMeasures(Transaction& tx, Score* score, Measure* fm, co
 
             if (!rewriteMeasures(tx, score, fm1, lm, ns, staffIdx)) {
                 if (staffIdx != muse::nidx) {
-                    MScore::setError(EditError::CANNOT_CHANGE_LOCAL_TIMESIG_MEASURE_NOT_EMPTY);
+                    tx.fail(EditError::CANNOT_CHANGE_LOCAL_TIMESIG_MEASURE_NOT_EMPTY);
                     // restore measure rests that were prematurely modified
                     Fraction fr(score->staff(staffIdx)->timeSig(fm->tick())->sig());
                     for (Measure* m = fm1; m; m = m->nextMeasure()) {
