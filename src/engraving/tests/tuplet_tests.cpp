@@ -1609,8 +1609,8 @@ TEST_F(Engraving_TupletTests, removeTimeMovesLaterTuplets)
 
     // removing the first quarter moves the triplet to beat 1
     score->select(toChord(crAt(Fraction(0, 1)))->upNote());
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
-        score->cmdTimeDelete();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
     });
     EXPECT_TRUE(score->sanityCheck());
     ASSERT_EQ(rhythm(m1), "3:2[8 r8 r8] 4 4");
@@ -1676,8 +1676,8 @@ TEST_F(Engraving_TupletTests, removeInsertedTimeMovesNestedTupletsBack)
     ASSERT_EQ(outer->tick(), Fraction(2, 4));
     is.setNoteEntryMode(false);
     score->select(toChord(crAt(Fraction(0, 1)))->upNote());
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
-        score->cmdTimeDelete();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
     });
     EXPECT_TRUE(score->sanityCheck());
     ASSERT_EQ(rhythm(m1), "4 3:2[ 3:2[8 r8 r8] r4 r4] 4");

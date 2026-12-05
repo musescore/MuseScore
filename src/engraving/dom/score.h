@@ -842,9 +842,9 @@ public:
     /// For Scores: returns the excerpt name
     virtual String name() const;
 
-    void cmdTimeDelete();
-    bool checkTimeDelete(Segment* startSegment, Segment* endSegment);
-    void doTimeDelete(Segment* startSegment, Segment* endSegment);
+    void cmdTimeDelete(Transaction& tx);
+    bool checkTimeDelete(Transaction& tx, Segment* startSegment, Segment* endSegment);
+    void doTimeDelete(Transaction& tx, Segment* startSegment, Segment* endSegment);
     void doTimeDeleteForMeasure(Measure*, Segment*, const Fraction&);
 
     void forAllLyrics(std::function<void(Lyrics*)> f);

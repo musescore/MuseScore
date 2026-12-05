@@ -389,10 +389,10 @@ TEST_F(Engraving_SpannersTests, spanners09)
     ASSERT_TRUE(msr);
     msr = msr->nextMeasure();
     ASSERT_TRUE(msr);
-    score->startCmd(TranslatableString::untranslatable("Engraving spanners tests"));
-    score->select(msr);
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
+        score->select(msr);
+        score->cmdTimeDelete(tx);
+    });
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "lyricsline02.mscx", SPANNERS_DATA_DIR + "lyricsline02-ref.mscx"));
 
     // UNDO AND VERIFY
@@ -423,10 +423,10 @@ TEST_F(Engraving_SpannersTests, spanners10)
     ASSERT_TRUE(msr);
     msr = msr->nextMeasure();
     ASSERT_TRUE(msr);
-    score->startCmd(TranslatableString::untranslatable("Engraving spanners tests"));
-    score->select(msr);
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
+        score->select(msr);
+        score->cmdTimeDelete(tx);
+    });
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "lyricsline03.mscx", SPANNERS_DATA_DIR + "lyricsline03-ref.mscx"));
 
     // UNDO AND VERIFY
@@ -457,10 +457,10 @@ TEST_F(Engraving_SpannersTests, spanners11)
     ASSERT_TRUE(msr);
     msr = msr->nextMeasure();
     ASSERT_TRUE(msr);
-    score->startCmd(TranslatableString::untranslatable("Engraving spanners tests"));
-    score->select(msr);
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
+        score->select(msr);
+        score->cmdTimeDelete(tx);
+    });
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "lyricsline04.mscx", SPANNERS_DATA_DIR + "lyricsline04-ref.mscx"));
 
     // UNDO AND VERIFY
@@ -491,10 +491,10 @@ TEST_F(Engraving_SpannersTests, spanners12)
     ASSERT_TRUE(msr);
     msr = msr->nextMeasure();
     ASSERT_TRUE(msr);
-    score->startCmd(TranslatableString::untranslatable("Engraving spanners tests"));
-    score->select(msr);
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
+        score->select(msr);
+        score->cmdTimeDelete(tx);
+    });
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "lyricsline05.mscx", SPANNERS_DATA_DIR + "lyricsline05-ref.mscx"));
 
     // UNDO AND VERIFY
