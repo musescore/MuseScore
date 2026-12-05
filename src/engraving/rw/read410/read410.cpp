@@ -355,12 +355,11 @@ bool Read410::preparePasteDurationElement(Score* score, const Fraction& tick, co
     return true;
 }
 
-bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
+bool Read410::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
 {
     assert(dst->isType(SegmentType::Duration));
 
     Score* score = dst->score();
-    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
 
     ReadContext ctx(score);
     ctx.setPasteMode(true);
@@ -443,7 +442,7 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                 if (mTimeStretch != Fraction(1, 1)) {
                     LOGD("Can't paste due to different time stretch ratios (src time stretch: 1/1, dst time stretch: %d/%d)",
                          mTimeStretch.numerator(), mTimeStretch.denominator());
-                    MScore::setError(EditError::DEST_LOCAL_TIME_SIGNATURE);
+                    tx.fail(EditError::DEST_LOCAL_TIME_SIGNATURE);
                     return false;
                 }
             }
@@ -488,7 +487,7 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                         if (oldTuplet && oldTuplet->elements().empty()) {
                             delete oldTuplet;
                         }
-                        MScore::setError(EditError::TUPLET_CROSSES_BAR);
+                        tx.fail(EditError::TUPLET_CROSSES_BAR);
                         return false;
                     }
                     if (!tuplet->tuplet()) {
@@ -580,7 +579,7 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                                 Fraction tremoloEndTick = tick + chord->actualTicksAt(tick);
                                 Fraction measureEndTick = score->tick2measure(tick)->endTick();
                                 if (tremoloEndTick > measureEndTick) {
-                                    MScore::setError(EditError::DEST_TREMOLO);
+                                    tx.fail(EditError::DEST_TREMOLO);
                                     return false;
                                 }
                             }

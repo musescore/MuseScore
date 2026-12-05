@@ -74,11 +74,11 @@ namespace mu::engraving {
 //   pasteStaff
 //    return false if paste fails
 //---------------------------------------------------------
-bool Paste::pasteStaff(Transaction&, Score*, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
+bool Paste::pasteStaff(Transaction& tx, Score*, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
 {
     //! NOTE Needs refactoring - reading should be separated from insertion
     //! (we read the elements into some structure, then inserted them)
-    return rw::RWRegister::reader()->pasteStaff(e, dst, dstStaff, scale);
+    return rw::RWRegister::reader()->pasteStaff(tx, e, dst, dstStaff, scale);
 }
 
 //---------------------------------------------------------

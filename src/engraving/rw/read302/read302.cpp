@@ -332,7 +332,7 @@ void Read302::fixInstrumentId(Instrument* instrument)
     instrument->setId(id);
 }
 
-bool Read302::pasteStaff(XmlReader&, Segment*, staff_idx_t, Fraction)
+bool Read302::pasteStaff(Transaction&, XmlReader&, Segment*, staff_idx_t, Fraction)
 {
     UNREACHABLE;
     return false;
