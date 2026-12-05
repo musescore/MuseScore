@@ -197,7 +197,7 @@ public:
     MOCK_METHOD(void, applyPageLock, (), (override));
 
     MOCK_METHOD(void, addRemoveSystemLocks, (AddRemoveSystemLockType, int), (override));
-    MOCK_METHOD(bool, transpose, (const TransposeOptions&), (override));
+    MOCK_METHOD(muse::Ret, transpose, (const TransposeOptions&), (override));
     MOCK_METHOD(void, swapVoices, (voice_idx_t, voice_idx_t), (override));
     MOCK_METHOD(void, addIntervalToSelectedNotes, (int), (override));
     MOCK_METHOD(muse::Ret, canAddFret, (), (const, override));
