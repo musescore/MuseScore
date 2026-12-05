@@ -258,7 +258,7 @@ NotationInteraction::NotationInteraction(Notation* notation, INotationUndoStackP
         m_selection->notifyAboutSelectionChangedIfNeed();
     });
 
-    m_errorsController = std::make_shared<MScoreErrorsController>(iocContext());
+    m_errorsController = std::make_shared<EditErrorsController>(iocContext());
 
     m_noteInput->stateChanged().onNotify(this, [this]() {
         if (!m_noteInput->isNoteInputMode()) {

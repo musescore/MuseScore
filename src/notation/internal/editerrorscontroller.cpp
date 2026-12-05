@@ -19,7 +19,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-#include "mscoreerrorscontroller.h"
+#include "editerrorscontroller.h"
 
 #include "engraving/dom/mscore.h"
 
@@ -27,12 +27,12 @@ using namespace muse;
 using namespace mu::engraving;
 using namespace mu::notation;
 
-MScoreErrorsController::MScoreErrorsController(const muse::modularity::ContextPtr& iocCtx)
+EditErrorsController::EditErrorsController(const muse::modularity::ContextPtr& iocCtx)
     : muse::Contextable(iocCtx)
 {
 }
 
-void MScoreErrorsController::announce(const String& announcement)
+void EditErrorsController::announce(const String& announcement)
 {
 #ifndef ENGRAVING_NO_ACCESSIBILITY
     accessibilityController()->announce(announcement);
@@ -41,7 +41,7 @@ void MScoreErrorsController::announce(const String& announcement)
 #endif
 }
 
-void MScoreErrorsController::checkAndShowMScoreError()
+void EditErrorsController::checkAndShowMScoreError()
 {
     TRACEFUNC;
 

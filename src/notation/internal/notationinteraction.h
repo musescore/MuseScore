@@ -40,7 +40,7 @@
 #include "notation/iselectinstrumentscenario.h"
 #include "inotationundostack.h"
 
-#include "mscoreerrorscontroller.h"
+#include "editerrorscontroller.h"
 
 #include "engraving/dom/engravingitem.h"
 #include "engraving/dom/elementgroup.h"
@@ -574,7 +574,7 @@ private:
 
     std::shared_ptr<NotationSelectionFilter> m_selectionFilter = nullptr;
 
-    std::shared_ptr<MScoreErrorsController> m_errorsController = nullptr;
+    std::shared_ptr<EditErrorsController> m_errorsController = nullptr;
 
     DragData m_dragData;
     muse::async::Notification m_dragChanged;

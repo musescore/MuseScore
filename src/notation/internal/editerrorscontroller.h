@@ -35,7 +35,7 @@
 #include "engraving/editing/editerror.h"
 
 namespace mu::notation {
-class MScoreErrorsController : public muse::Contextable, public muse::async::Asyncable
+class EditErrorsController : public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<INotationConfiguration> configuration;
     muse::ContextInject<muse::IInteractive> interactive = { this };
@@ -44,7 +44,7 @@ class MScoreErrorsController : public muse::Contextable, public muse::async::Asy
 #endif
 
 public:
-    MScoreErrorsController(const muse::modularity::ContextPtr& iocCtx);
+    EditErrorsController(const muse::modularity::ContextPtr& iocCtx);
 
     void checkAndShowMScoreError();
 
