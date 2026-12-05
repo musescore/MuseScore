@@ -105,6 +105,7 @@ private:
     std::vector<muse::midi::Event> m_eventsQueue;
 
     std::vector<int> m_activeMidiPitches; // pitches of MIDI keys currently being held down
+    bool m_extendingExistingChord = false;
 
     std::unique_ptr<muse::Timer> m_realtimeTimer;
     std::unique_ptr<muse::Timer> m_extendNoteTimer; // single shot

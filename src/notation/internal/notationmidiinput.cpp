@@ -359,14 +359,17 @@ Note* NotationMidiInput::addNoteToScore(const muse::midi::Event& e)
         return nullptr;
     }
 
-    bool addToChord = !m_activeMidiPitches.empty();
+    MidiPitchTarget target = m_activeMidiPitches.empty() ? MidiPitchTarget::NEW_CHORD : MidiPitchTarget::HELD_CHORD;
+    if (target == MidiPitchTarget::HELD_CHORD && m_extendingExistingChord) {
+        target = MidiPitchTarget::PREVIOUS_CHORD;
+    }
 
     // holding shift while inputting midi will add the new pitch to the prior existing chord
 #ifndef NO_QT_SUPPORT
-    if (QGuiApplication::queryKeyboardModifiers() & Qt::ShiftModifier) {
-        EngravingItem* cr = is.lastSegment()->element(is.track());
+    if (is.lastSegment() && (QGuiApplication::queryKeyboardModifiers() & Qt::ShiftModifier)) {
+        const EngravingItem* cr = is.lastSegment()->element(is.track());
         if (cr && cr->isChord()) {
-            addToChord = true;
+            target = MidiPitchTarget::PREVIOUS_CHORD;
         }
     }
 #else
@@ -374,9 +377,11 @@ Note* NotationMidiInput::addNoteToScore(const muse::midi::Event& e)
 #endif
 
     Note* note = NoteInput::addMidiPitch(sc->transactionManager()->currentOrDummyTransaction(), sc, pitch,
-                                         addToChord, configuration()->midiUseWrittenPitch().val);
+                                         target, configuration()->midiUseWrittenPitch().val);
 
     m_activeMidiPitches.push_back(pitch);
+    // Keep an existing chord's spelling even if Shift is released before the remaining MIDI keys are pressed.
+    m_extendingExistingChord = target == MidiPitchTarget::PREVIOUS_CHORD;
 
     if (is.cr()) {
         m_notationInteraction->showItem(is.cr());
