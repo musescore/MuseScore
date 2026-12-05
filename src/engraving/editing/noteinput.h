@@ -105,6 +105,7 @@ public:
     static bool addFretRemovesMeasureRepeat(Score* score);
 
     static void setDuration(Transaction& tx, Score* score, DurationType duration);
+    static bool addPendingTupletForNote(Transaction& tx, Score* score, int pitch);
     static std::optional<TupletPreview> tupletPreview(const Score* score);
     static void useSelectedNoteForRhythm(Score* score);
     static void toggleRest(Transaction& tx, Score* score);
