@@ -46,7 +46,7 @@ using namespace muse;
 using namespace mu::engraving;
 
 // these tests create tuplets whose total duration isn't a single note value (#35191);
-// the engine tests for Score::addTuplet() cover the other cases
+// the engine tests for EditTuplet::addTuplet() cover the other cases
 
 static const muse::io::path_t CURSOR_DATA_DIR("cursor_data/");
 

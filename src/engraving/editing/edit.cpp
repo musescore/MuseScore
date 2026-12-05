@@ -117,6 +117,7 @@
 #include "editstavesharing.h"
 #include "edittimesig.h"
 #include "edittremolo.h"
+#include "edittuplet.h"
 #include "inserttime.h"
 #include "mscoreview.h"
 #include "navigation.h"
@@ -171,211 +172,6 @@ Fraction Score::pos()
         }
     }
     return Fraction(0, 1);
-}
-
-Tuplet* Score::addTuplet(Transaction& tx, ChordRest* destinationChordRest, Fraction ratio, TupletNumberType numberType,
-                         TupletBracketType bracketType)
-{
-    if (destinationChordRest->durationType() < TDuration(DurationType::V_512TH)
-        && destinationChordRest->durationType() != TDuration(DurationType::V_MEASURE)) {
-        return nullptr;
-    }
-
-    Measure* measure = destinationChordRest->measure();
-    if (measure && measure->isMMRest()) {
-        return nullptr;
-    }
-
-    Fraction f(destinationChordRest->ticks());
-
-    f.reduce();         //measure duration might not be reduced
-
-    Fraction _ratio;
-    _ratio.setNumerator(ratio.numerator() != -1 ? ratio.numerator() : f.numerator());
-    _ratio.setDenominator(ratio.denominator() != -1 ? ratio.denominator() : f.numerator());
-
-    Fraction fr = f * Fraction(1, _ratio.denominator());
-    if (!TDuration::isValid(fr)) {
-        LOGD() << "cannot create tuplet with ratio " << _ratio.toString() << " for duration " << f.toString();
-        tx.fail(EditError::TUPLET_RATIO_NOT_POSSIBLE);
-        return nullptr;
-    }
-
-    return addTuplet(tx, destinationChordRest, _ratio, TDuration(fr), numberType, bracketType);
-}
-
-static bool isValidTuplet(const Fraction& ratio, const TDuration& baseLen)
-{
-    return baseLen.isValid() && !baseLen.isMeasure() && ratio.numerator() > 0 && ratio.denominator() > 0;
-}
-
-static Fraction tupletEnd(const Staff* staff, const Fraction& tick, Tuplet* parent, const Fraction& ratio, const TDuration& baseLen)
-{
-    const Fraction ticks = baseLen.fraction() * ratio.denominator();
-    return tick + actualTicks(ticks, parent, staff->timeStretch(tick));
-}
-
-// A tuplet must not cross a barline or the end of its parent tuplet
-static Fraction tupletLimit(const Tuplet* parent, const Measure* measure)
-{
-    return parent ? parent->tick() + parent->actualTicks() : measure->endTick();
-}
-
-//---------------------------------------------------------
-//   canAddTuplet
-//    Whether addTuplet() can create a tuplet with this ratio
-//    and base length at chordRest
-//---------------------------------------------------------
-
-bool Score::canAddTuplet(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen) const
-{
-    if (!chordRest || !isValidTuplet(ratio, baseLen)) {
-        return false;
-    }
-
-    const Measure* measure = chordRest->measure();
-    if (!measure || measure->isMMRest() || chordRest->isGrace()) {
-        return false;
-    }
-
-    // changeCRlen() can't change the length of a measure repeat
-    if (chordRest->isMeasureRepeat() && baseLen.fraction() * ratio.denominator() != chordRest->ticks()) {
-        return false;
-    }
-
-    return tupletEndTick(chordRest, ratio, baseLen) <= tupletLimit(chordRest->tuplet(), measure);
-}
-
-//---------------------------------------------------------
-//   canAddTuplet
-//    The same at segment in track, where no chord/rest of
-//    the track may start: an empty voice, or inside a
-//    longer chord/rest
-//---------------------------------------------------------
-
-bool Score::canAddTuplet(const Segment* segment, track_idx_t track, const Fraction& ratio, const TDuration& baseLen) const
-{
-    if (!segment || track == muse::nidx) {
-        return false;
-    }
-
-    if (const ChordRest* chordRest = segment->cr(track)) {
-        return canAddTuplet(chordRest, ratio, baseLen);
-    }
-
-    const Measure* measure = segment->measure();
-    const Staff* staff = this->staff(track2staff(track));
-    if (!isValidTuplet(ratio, baseLen) || !measure || measure->isMMRest() || !staff) {
-        return false;
-    }
-
-    // inside a longer chord/rest, the tuplet would be in that chord/rest's tuplet
-    const ChordRest* previous = segment->nextChordRest(track, /*backwards*/ true, /*stopAtMeasureBoundary*/ true);
-    Tuplet* parent = previous && previous->endTick() > segment->tick() ? previous->tuplet() : nullptr;
-
-    return tupletEnd(staff, segment->tick(), parent, ratio, baseLen) <= tupletLimit(parent, measure);
-}
-
-//---------------------------------------------------------
-//   tupletEndTick
-//    Where a tuplet of ratio.denominator() * baseLen that
-//    starts at chordRest ends
-//---------------------------------------------------------
-
-Fraction Score::tupletEndTick(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen) const
-{
-    return tupletEnd(chordRest->staff(), chordRest->tick(), chordRest->tuplet(), ratio, baseLen);
-}
-
-//---------------------------------------------------------
-//   addTuplet
-//    Create a tuplet of ratio.denominator() * baseLen, starting
-//    at destinationChordRest and replacing everything in that
-//    time in its track. The tuplet can be longer or shorter than
-//    destinationChordRest, but must not cross a barline or the end
-//    of a parent tuplet.
-//---------------------------------------------------------
-
-Tuplet* Score::addTuplet(Transaction& tx, ChordRest* destinationChordRest, const Fraction& ratio, const TDuration& baseLen,
-                         TupletNumberType numberType, TupletBracketType bracketType)
-{
-    if (!canAddTuplet(destinationChordRest, ratio, baseLen)) {
-        LOGD() << "cannot create tuplet with ratio " << ratio.toString()
-               << " for duration " << (baseLen.fraction() * ratio.denominator()).toString();
-        tx.fail(isValidTuplet(ratio, baseLen) ? EditError::NO_SPACE_FOR_TUPLET : EditError::TUPLET_RATIO_NOT_POSSIBLE);
-        return nullptr;
-    }
-
-    Measure* measure = destinationChordRest->measure();
-    Tuplet* ot = destinationChordRest->tuplet();
-    const Fraction f = baseLen.fraction() * ratio.denominator();
-
-    // Shorten a longer chord/rest first, so that the remainder is filled with rests. Shorten it to
-    // the base length, since changeCRlen() only shortens correctly to a single note value
-    if (destinationChordRest->ticks() > f) {
-        changeCRlen(destinationChordRest, baseLen.fraction());
-    }
-
-    // Clear the rest of the time the tuplet will take
-    if (destinationChordRest->ticks() < f) {
-        makeGap(destinationChordRest->segment(), destinationChordRest->track(), f, ot, /*keepChord*/ true);
-    }
-
-    Tuplet* tuplet = Factory::createTuplet(measure);
-    tuplet->setRatio(ratio);
-
-    tuplet->setNumberType(numberType);
-    if (tuplet->numberType() == TupletNumberType(tuplet->style().styleI(Sid::tupletNumberType))) {
-        tuplet->setPropertyFlags(Pid::NUMBER_TYPE, PropertyFlags::STYLED);
-    } else {
-        tuplet->setPropertyFlags(Pid::NUMBER_TYPE, PropertyFlags::UNSTYLED);
-    }
-
-    tuplet->setBracketType(bracketType);
-    if (tuplet->bracketType() == TupletBracketType(tuplet->style().styleI(Sid::tupletBracketType))) {
-        tuplet->setPropertyFlags(Pid::BRACKET_TYPE, PropertyFlags::STYLED);
-    } else {
-        tuplet->setPropertyFlags(Pid::BRACKET_TYPE, PropertyFlags::UNSTYLED);
-    }
-
-    tuplet->setTicks(f);
-    tuplet->setBaseLen(baseLen);
-
-    tuplet->setTrack(destinationChordRest->track());
-    tuplet->setTick(destinationChordRest->tick());
-
-    if (ot) {
-        tuplet->setTuplet(ot);
-    }
-
-    cmdCreateTuplet(destinationChordRest, tuplet);
-
-    return tuplet;
-}
-
-//---------------------------------------------------------
-//   selectNewTuplet
-//    Select where input continues in a new tuplet, and use
-//    its base length as the input duration
-//---------------------------------------------------------
-
-void Score::selectNewTuplet(Tuplet* tuplet)
-{
-    const std::vector<DurationElement*>& elements = tuplet->elements();
-    DurationElement* elementForSelect = nullptr;
-    if (!elements.empty()) {
-        DurationElement* firstElement = elements.front();
-        if (firstElement->isRest()) {
-            elementForSelect = firstElement;
-        } else if (elements.size() > 1) {
-            elementForSelect = elements[1];
-        }
-    }
-
-    if (elementForSelect) {
-        score()->select(elementForSelect, SelectType::SINGLE, 0);
-        score()->inputState().setDuration(tuplet->baseLen());
-    }
 }
 
 //---------------------------------------------------------
@@ -1450,7 +1246,7 @@ void Score::deleteItem(EngravingItem* el)
     break;
 
     case ElementType::TUPLET:
-        cmdDeleteTuplet(toTuplet(el), true);
+        EditTuplet::deleteTuplet(transactionManager()->currentOrDummyTransaction(), this, toTuplet(el), true);
         break;
 
     case ElementType::MEASURE: {
@@ -2143,7 +1939,7 @@ void Score::deleteRangeAtTrack(std::vector<ChordRest*>& crsToSelect, const track
 
         // currentTuplet refers to the tuplet that we're currently performing a delete range "inside". It is possible that currentTuplet contains nested
         // tuplets, in which case we should find the "top-most nested tuplet" (nextTuplet) and:
-        //      1. If it is selectable, delete it completely using cmdDeleteTuplet (deletes all elements contained in that tuplet)
+        //      1. If it is selectable, delete it completely using EditTuplet::deleteTuplet (deletes all elements contained in that tuplet)
         //      2. If it is not selectable, call this method recursively "inside" that tuplet (nextTuplet becomes currentTuplet for the recursive call)
 
         Tuplet* nextTuplet = nullptr;
@@ -2155,7 +1951,7 @@ void Score::deleteRangeAtTrack(std::vector<ChordRest*>& crsToSelect, const track
         }
 
         if (nextTuplet) {
-            // The range of nextTuplet will be handled by cmdDeleteTuplet or the recursive call - skip it at this level of recursion...
+            // The range of nextTuplet will be handled by EditTuplet::deleteTuplet or the recursive call - skip it at this level of recursion...
             const DurationElement* lastInTuplet = nextTuplet->elements().back();
             while (lastInTuplet->isTuplet()) {
                 lastInTuplet = toTuplet(lastInTuplet)->elements().back();
@@ -2167,7 +1963,7 @@ void Score::deleteRangeAtTrack(std::vector<ChordRest*>& crsToSelect, const track
 
             if (filter.canSelectTuplet(nextTuplet, cr1->tick(), endTick, selectionContainsMultiNoteChords)) {
                 restDuration += nextTuplet->ticks();
-                cmdDeleteTuplet(nextTuplet, /*replaceWithRest*/ false);
+                EditTuplet::deleteTuplet(transactionManager()->currentOrDummyTransaction(), this, nextTuplet, /*replaceWithRest*/ false);
             } else {
                 const Fraction recursionEnd = std::min(nextTuplet->endTick(), endTick);
                 deleteRangeAtTrack(crsToSelect, track, cr1->segment(), recursionEnd, nextTuplet, filter, selectionContainsMultiNoteChords);
@@ -2609,56 +2405,6 @@ void Score::cmdFullMeasureRest()
 }
 
 //---------------------------------------------------------
-//   cmdCreateTuplet
-//    replace cr with tuplet
-//---------------------------------------------------------
-
-void Score::cmdCreateTuplet(ChordRest* ocr, Tuplet* tuplet)
-{
-    track_idx_t track = ocr->track();
-    Measure* measure = ocr->measure();
-    Fraction tick = ocr->tick();
-    Fraction an = (tuplet->ticks() * tuplet->ratio()) / tuplet->baseLen().fraction();
-    if (!an.denominator()) {
-        return;
-    }
-
-    if (ocr->tuplet()) {
-        tuplet->setTuplet(ocr->tuplet());
-    }
-    removeChordRest(ocr, false);
-
-    ChordRest* cr;
-    if (ocr->isMeasureRepeat()) {
-        cr = Factory::createRest(this->dummy());
-    } else {
-        cr = toChordRest(ocr->clone());
-    }
-
-    int actualNotes = an.numerator() / an.denominator();
-
-    tuplet->setTrack(track);
-    cr->setTuplet(tuplet);
-    cr->setTrack(track);
-    cr->setDurationType(tuplet->baseLen());
-    cr->setTicks(tuplet->baseLen().fraction());
-
-    undoAddCR(cr, measure, tick);
-
-    Fraction ticks = cr->actualTicks();
-
-    for (int i = 0; i < (actualNotes - 1); ++i) {
-        tick += ticks;
-        Rest* rest = Factory::createRest(this->dummy());
-        rest->setTuplet(tuplet);
-        rest->setTrack(track);
-        rest->setDurationType(tuplet->baseLen());
-        rest->setTicks(tuplet->baseLen().fraction());
-        undoAddCR(rest, measure, tick);
-    }
-}
-
-//---------------------------------------------------------
 //   cmdEnterRest
 //---------------------------------------------------------
 
@@ -2748,27 +2494,6 @@ void Score::removeChordRest(ChordRest* cr, bool clearSegment)
         } else {
             undoRemoveElement(beam);
         }
-    }
-}
-
-//---------------------------------------------------------
-//   cmdDeleteTuplet
-//    remove tuplet and replace with rest
-//---------------------------------------------------------
-
-void Score::cmdDeleteTuplet(Tuplet* tuplet, bool replaceWithRest)
-{
-    std::vector<DurationElement*> elements = tuplet->elements();
-    for (DurationElement* de : elements) {
-        if (de->isChordRest()) {
-            removeChordRest(toChordRest(de), true);
-        } else {
-            assert(de->isTuplet());
-            cmdDeleteTuplet(toTuplet(de), false);
-        }
-    }
-    if (replaceWithRest) {
-        setRest(tuplet->tick(), tuplet->track(), tuplet->ticks(), true, tuplet->tuplet());
     }
 }
 

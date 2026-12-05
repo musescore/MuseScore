@@ -30,13 +30,19 @@
 #include "../dom/chord.h"
 #include "../dom/chordrest.h"
 #include "../dom/durationtype.h"
+#include "../dom/factory.h"
 #include "../dom/input.h"
+#include "../dom/measure.h"
 #include "../dom/mscore.h"
 #include "../dom/note.h"
+#include "../dom/rest.h"
 #include "../dom/score.h"
 #include "../dom/select.h"
+#include "../dom/staff.h"
+#include "../dom/utils.h"
 
 #include "editerror.h"
+#include "transaction/transaction.h"
 
 #include "log.h"
 
@@ -49,6 +55,23 @@ static Fraction dividingRatio(const ChordRest* chordRest, const Fraction& ratio,
         result.setDenominator(Tuplet::computeTupletDenominator(ratio.numerator(), chordRest->ticks()));
     }
     return result;
+}
+
+static bool isValidTuplet(const Fraction& ratio, const TDuration& baseLen)
+{
+    return baseLen.isValid() && !baseLen.isMeasure() && ratio.numerator() > 0 && ratio.denominator() > 0;
+}
+
+static Fraction tupletEnd(const Staff* staff, const Fraction& tick, Tuplet* parent, const Fraction& ratio, const TDuration& baseLen)
+{
+    const Fraction ticks = baseLen.fraction() * ratio.denominator();
+    return tick + actualTicks(ticks, parent, staff->timeStretch(tick));
+}
+
+// A tuplet must not cross a barline or the end of its parent tuplet
+static Fraction tupletLimit(const Tuplet* parent, const Measure* measure)
+{
+    return parent ? parent->tick() + parent->actualTicks() : measure->endTick();
 }
 
 // Selected chords/rests a tuplet can start at, in score order
@@ -90,10 +113,10 @@ static std::vector<ChordRest*> tupletStarts(const Score* score, const Fraction& 
         if (previous != tupletEndTicks.end() && chordRest->tick() < previous->second) {
             continue;
         }
-        if (!score->canAddTuplet(chordRest, ratio, chordRest->durationType())) {
+        if (!EditTuplet::canAddTuplet(chordRest, ratio, chordRest->durationType())) {
             continue;
         }
-        tupletEndTicks[chordRest->track()] = score->tupletEndTick(chordRest, ratio, chordRest->durationType());
+        tupletEndTicks[chordRest->track()] = EditTuplet::tupletEndTick(chordRest, ratio, chordRest->durationType());
         starts.push_back(chordRest);
     }
 
@@ -160,12 +183,12 @@ std::vector<Tuplet*> EditTuplet::addTuplets(Transaction& tx, Score* score, const
 
         Tuplet* tuplet = nullptr;
         if (asSubdivision) {
-            tuplet = score->addTuplet(tx, chordRest, ratio, chordRest->durationType(), numberType, bracketType);
+            tuplet = addTuplet(tx, score, chordRest, ratio, chordRest->durationType(), numberType, bracketType);
             if (tuplet) {
                 rangeEndTick = std::max(rangeEndTick, tuplet->endTick());
             }
         } else {
-            tuplet = score->addTuplet(tx, chordRest, dividingRatio(chordRest, ratio, autoBaseLen), numberType, bracketType);
+            tuplet = addTuplet(tx, score, chordRest, dividingRatio(chordRest, ratio, autoBaseLen), numberType, bracketType);
         }
         if (tuplet) {
             tuplets.push_back(tuplet);
@@ -184,4 +207,219 @@ std::vector<Tuplet*> EditTuplet::addTuplets(Transaction& tx, Score* score, const
     }
 
     return tuplets;
+}
+
+Tuplet* EditTuplet::addTuplet(Transaction& tx, Score* score, ChordRest* destinationChordRest, Fraction ratio,
+                              TupletNumberType numberType, TupletBracketType bracketType)
+{
+    if (destinationChordRest->durationType() < TDuration(DurationType::V_512TH)
+        && destinationChordRest->durationType() != TDuration(DurationType::V_MEASURE)) {
+        return nullptr;
+    }
+
+    Measure* measure = destinationChordRest->measure();
+    if (measure && measure->isMMRest()) {
+        return nullptr;
+    }
+
+    Fraction f(destinationChordRest->ticks());
+
+    f.reduce();         //measure duration might not be reduced
+
+    Fraction _ratio;
+    _ratio.setNumerator(ratio.numerator() != -1 ? ratio.numerator() : f.numerator());
+    _ratio.setDenominator(ratio.denominator() != -1 ? ratio.denominator() : f.numerator());
+
+    Fraction fr = f * Fraction(1, _ratio.denominator());
+    if (!TDuration::isValid(fr)) {
+        LOGD() << "cannot create tuplet with ratio " << _ratio.toString() << " for duration " << f.toString();
+        tx.fail(EditError::TUPLET_RATIO_NOT_POSSIBLE);
+        return nullptr;
+    }
+
+    return addTuplet(tx, score, destinationChordRest, _ratio, TDuration(fr), numberType, bracketType);
+}
+
+bool EditTuplet::canAddTuplet(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen)
+{
+    if (!chordRest || !isValidTuplet(ratio, baseLen)) {
+        return false;
+    }
+
+    const Measure* measure = chordRest->measure();
+    if (!measure || measure->isMMRest() || chordRest->isGrace()) {
+        return false;
+    }
+
+    // changeCRlen() can't change the length of a measure repeat
+    if (chordRest->isMeasureRepeat() && baseLen.fraction() * ratio.denominator() != chordRest->ticks()) {
+        return false;
+    }
+
+    return tupletEndTick(chordRest, ratio, baseLen) <= tupletLimit(chordRest->tuplet(), measure);
+}
+
+bool EditTuplet::canAddTuplet(const Segment* segment, track_idx_t track, const Fraction& ratio, const TDuration& baseLen)
+{
+    if (!segment || track == muse::nidx) {
+        return false;
+    }
+
+    if (const ChordRest* chordRest = segment->cr(track)) {
+        return canAddTuplet(chordRest, ratio, baseLen);
+    }
+
+    const Measure* measure = segment->measure();
+    const Staff* staff = segment->score()->staff(track2staff(track));
+    if (!isValidTuplet(ratio, baseLen) || !measure || measure->isMMRest() || !staff) {
+        return false;
+    }
+
+    // inside a longer chord/rest, the tuplet would be in that chord/rest's tuplet
+    const ChordRest* previous = segment->nextChordRest(track, /*backwards*/ true, /*stopAtMeasureBoundary*/ true);
+    Tuplet* parent = previous && previous->endTick() > segment->tick() ? previous->tuplet() : nullptr;
+
+    return tupletEnd(staff, segment->tick(), parent, ratio, baseLen) <= tupletLimit(parent, measure);
+}
+
+Fraction EditTuplet::tupletEndTick(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen)
+{
+    return tupletEnd(chordRest->staff(), chordRest->tick(), chordRest->tuplet(), ratio, baseLen);
+}
+
+Tuplet* EditTuplet::addTuplet(Transaction& tx, Score* score, ChordRest* destinationChordRest, const Fraction& ratio,
+                              const TDuration& baseLen, TupletNumberType numberType, TupletBracketType bracketType)
+{
+    if (!canAddTuplet(destinationChordRest, ratio, baseLen)) {
+        LOGD() << "cannot create tuplet with ratio " << ratio.toString()
+               << " for duration " << (baseLen.fraction() * ratio.denominator()).toString();
+        tx.fail(isValidTuplet(ratio, baseLen) ? EditError::NO_SPACE_FOR_TUPLET : EditError::TUPLET_RATIO_NOT_POSSIBLE);
+        return nullptr;
+    }
+
+    Measure* measure = destinationChordRest->measure();
+    Tuplet* ot = destinationChordRest->tuplet();
+    const Fraction f = baseLen.fraction() * ratio.denominator();
+
+    // Shorten a longer chord/rest first, so that the remainder is filled with rests. Shorten it to
+    // the base length, since changeCRlen() only shortens correctly to a single note value
+    if (destinationChordRest->ticks() > f) {
+        score->changeCRlen(destinationChordRest, baseLen.fraction());
+    }
+
+    // Clear the rest of the time the tuplet will take
+    if (destinationChordRest->ticks() < f) {
+        score->makeGap(destinationChordRest->segment(), destinationChordRest->track(), f, ot, /*keepChord*/ true);
+    }
+
+    Tuplet* tuplet = Factory::createTuplet(measure);
+    tuplet->setRatio(ratio);
+
+    tuplet->setNumberType(numberType);
+    if (tuplet->numberType() == TupletNumberType(tuplet->style().styleI(Sid::tupletNumberType))) {
+        tuplet->setPropertyFlags(Pid::NUMBER_TYPE, PropertyFlags::STYLED);
+    } else {
+        tuplet->setPropertyFlags(Pid::NUMBER_TYPE, PropertyFlags::UNSTYLED);
+    }
+
+    tuplet->setBracketType(bracketType);
+    if (tuplet->bracketType() == TupletBracketType(tuplet->style().styleI(Sid::tupletBracketType))) {
+        tuplet->setPropertyFlags(Pid::BRACKET_TYPE, PropertyFlags::STYLED);
+    } else {
+        tuplet->setPropertyFlags(Pid::BRACKET_TYPE, PropertyFlags::UNSTYLED);
+    }
+
+    tuplet->setTicks(f);
+    tuplet->setBaseLen(baseLen);
+
+    tuplet->setTrack(destinationChordRest->track());
+    tuplet->setTick(destinationChordRest->tick());
+
+    if (ot) {
+        tuplet->setTuplet(ot);
+    }
+
+    createTuplet(tx, score, destinationChordRest, tuplet);
+
+    return tuplet;
+}
+
+void EditTuplet::selectNewTuplet(Score* score, Tuplet* tuplet)
+{
+    const std::vector<DurationElement*>& elements = tuplet->elements();
+    DurationElement* elementForSelect = nullptr;
+    if (!elements.empty()) {
+        DurationElement* firstElement = elements.front();
+        if (firstElement->isRest()) {
+            elementForSelect = firstElement;
+        } else if (elements.size() > 1) {
+            elementForSelect = elements[1];
+        }
+    }
+
+    if (elementForSelect) {
+        score->select(elementForSelect, SelectType::SINGLE, 0);
+        score->inputState().setDuration(tuplet->baseLen());
+    }
+}
+
+void EditTuplet::createTuplet(Transaction&, Score* score, ChordRest* ocr, Tuplet* tuplet)
+{
+    track_idx_t track = ocr->track();
+    Measure* measure = ocr->measure();
+    Fraction tick = ocr->tick();
+    Fraction an = (tuplet->ticks() * tuplet->ratio()) / tuplet->baseLen().fraction();
+    if (!an.denominator()) {
+        return;
+    }
+
+    if (ocr->tuplet()) {
+        tuplet->setTuplet(ocr->tuplet());
+    }
+    score->removeChordRest(ocr, false);
+
+    ChordRest* cr;
+    if (ocr->isMeasureRepeat()) {
+        cr = Factory::createRest(score->dummy());
+    } else {
+        cr = toChordRest(ocr->clone());
+    }
+
+    int actualNotes = an.numerator() / an.denominator();
+
+    tuplet->setTrack(track);
+    cr->setTuplet(tuplet);
+    cr->setTrack(track);
+    cr->setDurationType(tuplet->baseLen());
+    cr->setTicks(tuplet->baseLen().fraction());
+
+    score->undoAddCR(cr, measure, tick);
+
+    Fraction ticks = cr->actualTicks();
+
+    for (int i = 0; i < (actualNotes - 1); ++i) {
+        tick += ticks;
+        Rest* rest = Factory::createRest(score->dummy());
+        rest->setTuplet(tuplet);
+        rest->setTrack(track);
+        rest->setDurationType(tuplet->baseLen());
+        rest->setTicks(tuplet->baseLen().fraction());
+        score->undoAddCR(rest, measure, tick);
+    }
+}
+
+void EditTuplet::deleteTuplet(Transaction& tx, Score* score, Tuplet* tuplet, bool replaceWithRest)
+{
+    std::vector<DurationElement*> elements = tuplet->elements();
+    for (DurationElement* de : elements) {
+        if (de->isChordRest()) {
+            score->removeChordRest(toChordRest(de), true);
+        } else {
+            assert(de->isTuplet());
+            deleteTuplet(tx, score, toTuplet(de), false);
+        }
+    }
+    if (replaceWithRest) {
+        score->setRest(tuplet->tick(), tuplet->track(), tuplet->ticks(), true, tuplet->tuplet());
+    }
 }

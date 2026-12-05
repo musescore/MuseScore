@@ -91,6 +91,7 @@
 #include "editspanner.h"
 #include "editstaff.h"
 #include "editsystemlocks.h"
+#include "edittuplet.h"
 #include "mscoreview.h"
 #include "navigation.h"
 #include "transaction/transaction.h"
@@ -1204,7 +1205,7 @@ Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd
 
             // now delete the full tuplet
             td = ltuplet->ticks();
-            cmdDeleteTuplet(ltuplet, false);
+            EditTuplet::deleteTuplet(transactionManager()->currentOrDummyTransaction(), this, ltuplet, false);
         } else {
             if (seg != firstSegment || !keepChord) {
                 undoRemoveElement(cr);

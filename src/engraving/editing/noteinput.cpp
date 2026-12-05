@@ -67,6 +67,7 @@
 #include "../dom/tuplet.h"
 #include "../dom/utils.h"
 
+#include "edittuplet.h"
 #include "navigation.h"
 
 #include "log.h"
@@ -910,7 +911,7 @@ static bool pendingTupletFits(const Score* score, const PendingTuplet& pending, 
     }
 
     // at a chord or rest, in an empty voice, or in a longer chord or rest that addTupletAtInput shortens
-    return score->canAddTuplet(is.segment(), is.track(), shape->ratio, shape->baseLen);
+    return EditTuplet::canAddTuplet(is.segment(), is.track(), shape->ratio, shape->baseLen);
 }
 
 //---------------------------------------------------------
@@ -1143,7 +1144,8 @@ static Tuplet* addTupletAtInput(Transaction& tx, Score* score, const PendingTupl
         }
     }
     ChordRest* cr = is.cr();
-    Tuplet* outer = cr ? score->addTuplet(tx, cr, shape->ratio, shape->baseLen, pending.numberType, pending.bracketType) : nullptr;
+    Tuplet* outer
+        = cr ? EditTuplet::addTuplet(tx, score, cr, shape->ratio, shape->baseLen, pending.numberType, pending.bracketType) : nullptr;
     if (!outer || outer->elements().empty()) {
         // the transaction rolls back, which can delete the segment the input position is on
         is = inputStateBeforeAdd;
@@ -1155,8 +1157,9 @@ static Tuplet* addTupletAtInput(Transaction& tx, Score* score, const PendingTupl
     for (const PendingTuplet& nested : pending.nested) {
         ChordRest* first = toChordRest(tuplet->elements().front());
         const std::optional<PendingTupletShape> nestedShape = pendingTupletShape(nested, *nested.duration);
-        Tuplet* inner = nestedShape && score->canAddTuplet(first, nestedShape->ratio, nestedShape->baseLen)
-                        ? score->addTuplet(tx, first, nestedShape->ratio, nestedShape->baseLen, nested.numberType, nested.bracketType)
+        Tuplet* inner = nestedShape && EditTuplet::canAddTuplet(first, nestedShape->ratio, nestedShape->baseLen)
+                        ? EditTuplet::addTuplet(tx, score, first, nestedShape->ratio, nestedShape->baseLen, nested.numberType,
+                                                nested.bracketType)
                         : nullptr;
         if (!inner || inner->elements().empty()) {
             tx.fail(EditError::NO_SPACE_FOR_TUPLET);

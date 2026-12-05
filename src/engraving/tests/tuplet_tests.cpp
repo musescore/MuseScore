@@ -122,9 +122,9 @@ bool Engraving_TupletTests::createTuplet(int n, ChordRest* cr)
     if (ot) {
         tuplet->setTuplet(ot);
     }
-    cr->score()->startCmd(TranslatableString::untranslatable("Engraving tuplet tests"));
-    cr->score()->cmdCreateTuplet(cr, tuplet);
-    cr->score()->endCmd();
+    cr->score()->transactionManager()->transaction(TranslatableString::untranslatable("Engraving tuplet tests"), [&](Transaction& tx) {
+        EditTuplet::createTuplet(tx, cr->score(), cr, tuplet);
+    });
     return true;
 }
 
@@ -157,7 +157,7 @@ void Engraving_TupletTests::addQuarterTriplet(MasterScore* score, track_idx_t tr
     score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
         NoteVal nval(55);
         Note* note = NoteInput::addPitch(tx, score, nval, false);
-        score->addTuplet(tx, note->chord(), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+        EditTuplet::addTuplet(tx, score, note->chord(), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
     });
     const Segment* start = score->firstMeasure()->findSegment(SegmentType::ChordRest, Fraction(0, 1));
     const ChordRest* first = start ? toChordRest(start->element(track)) : nullptr;
@@ -234,7 +234,7 @@ muse::Ret Engraving_TupletTests::insertTuplet(Score* score, const Fraction& rati
 {
     return score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
         if (Tuplet* inserted = NoteInput::insertTuplet(tx, score, tupletCommand(ratio, autoBaseLen, durationAsSubdivision))) {
-            score->selectNewTuplet(inserted);
+            EditTuplet::selectNewTuplet(score, inserted);
         }
     });
 }
@@ -524,10 +524,12 @@ TEST_F(Engraving_TupletTests, nestedTupletStartDoesNotSplitTuplet)
         return s ? toChordRest(s->element(0)) : nullptr;
     };
     score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
-        score->addTuplet(tx, crAt(Fraction(1, 4)), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+        EditTuplet::addTuplet(tx, score, crAt(Fraction(1, 4)), Fraction(3, 2), TupletNumberType::SHOW_NUMBER,
+                              TupletBracketType::AUTO_BRACKET);
     });
     score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
-        score->addTuplet(tx, crAt(Fraction(1, 4)), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+        EditTuplet::addTuplet(tx, score, crAt(Fraction(1, 4)), Fraction(3, 2), TupletNumberType::SHOW_NUMBER,
+                              TupletBracketType::AUTO_BRACKET);
     });
     ASSERT_EQ(rhythm(m1), "4 3:2[ 3:2[8 r8 r8] r4 r4] 4");
 
@@ -584,7 +586,7 @@ TEST_F(Engraving_TupletTests, insertTimeMovesLaterTuplets)
     score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
         NoteVal nval(55);
         Note* note = NoteInput::addPitch(tx, score, nval, false);
-        score->addTuplet(tx, note->chord(), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+        EditTuplet::addTuplet(tx, score, note->chord(), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
     });
     Measure* m1 = score->firstMeasure();
     ChordRest* first = toChordRest(m1->findSegment(SegmentType::ChordRest, Fraction(1, 4))->element(1));
@@ -613,8 +615,8 @@ TEST_F(Engraving_TupletTests, insertTimeMovesLaterTuplets)
     EXPECT_EQ(tuplet->tick(), Fraction(2, 4));
 
     // deleting the triplet leaves a rest in its place
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
-        score->cmdDeleteTuplet(tuplet, true);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        EditTuplet::deleteTuplet(tx, score, tuplet, true);
     });
     EXPECT_TRUE(score->sanityCheck());
     Segment* segment = m1->findSegment(SegmentType::ChordRest, Fraction(2, 4));
@@ -648,7 +650,7 @@ TEST_F(Engraving_TupletTests, insertTimeThenDeleteTupletKeepsMeasureComplete)
     Chord* second = toChord(m1->findSegment(SegmentType::ChordRest, Fraction(1, 4))->element(0));
     ASSERT_TRUE(second);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
-        score->addTuplet(tx, second, Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+        EditTuplet::addTuplet(tx, score, second, Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
     });
     ChordRest* tupletFirst = toChordRest(m1->findSegment(SegmentType::ChordRest, Fraction(1, 4))->element(0));
     ASSERT_TRUE(tupletFirst && tupletFirst->tuplet());
@@ -666,8 +668,8 @@ TEST_F(Engraving_TupletTests, insertTimeThenDeleteTupletKeepsMeasureComplete)
     ASSERT_EQ(m1->ticks(), Fraction(5, 4));
 
     // deleting the triplet leaves a rest on beat 3 and the first quarter on beat 2
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
-        score->cmdDeleteTuplet(tuplet, true);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        EditTuplet::deleteTuplet(tx, score, tuplet, true);
     });
     EXPECT_TRUE(score->sanityCheck());
     ChordRest* beat2 = toChordRest(m1->findSegment(SegmentType::ChordRest, Fraction(1, 4))->element(0));
@@ -798,7 +800,7 @@ TEST_F(Engraving_TupletTests, insertMeasureMovesOuterTuplets)
     };
     for (const Fraction& tick : { Fraction(0, 1), Fraction(0, 1), Fraction(1, 6), Fraction(2, 6) }) {
         score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
-            score->addTuplet(tx, crAt(tick), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+            EditTuplet::addTuplet(tx, score, crAt(tick), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
         });
     }
     ASSERT_TRUE(crAt(Fraction(0, 1))->tuplet());
@@ -815,8 +817,8 @@ TEST_F(Engraving_TupletTests, insertMeasureMovesOuterTuplets)
     EXPECT_EQ(outer->tick(), Fraction(1, 1));
 
     // deleting the outer triplet leaves a half rest in its place
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
-        score->cmdDeleteTuplet(outer, true);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        EditTuplet::deleteTuplet(tx, score, outer, true);
     });
     EXPECT_TRUE(score->sanityCheck());
     ChordRest* rest = crAt(Fraction(1, 1));
@@ -1160,7 +1162,7 @@ static bool addTuplet(ChordRest* cr, const Fraction& ratio, const TDuration& bas
 
     Score* score = cr->score();
     score->transactionManager()->transaction(TranslatableString::untranslatable("Add tuplet"), [&](Transaction& tx) {
-        tuplet = score->addTuplet(tx, cr, ratio, baseLen, TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+        tuplet = EditTuplet::addTuplet(tx, score, cr, ratio, baseLen, TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
     });
 
     return tuplet;
@@ -1249,7 +1251,8 @@ TEST_F(Engraving_TupletTests, addTupletKeepsSelection)
     // the caller decides what to select, e.g. note input calls selectNewTuplet()
     Tuplet* tuplet = nullptr;
     score->transactionManager()->transaction(TranslatableString::untranslatable("Add tuplet"), [&](Transaction& tx) {
-        tuplet = score->addTuplet(tx, chordRestAt(m1, 0), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+        tuplet = EditTuplet::addTuplet(tx, score, chordRestAt(m1, 0), Fraction(3, 2),
+                                       TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
     });
     ASSERT_TRUE(tuplet);
     EXPECT_EQ(rhythm(m1), "3:2[16 r16 r16] 8 8 8 8 8 8 8");
@@ -1433,15 +1436,15 @@ TEST_F(Engraving_TupletTests, canAddTuplet)
     const TDuration eighth(DurationType::V_EIGHTH);
 
     // fits exactly up to the barline
-    EXPECT_TRUE(score->canAddTuplet(chordRestAt(measureAt(score, 3), 3), Fraction(3, 5), eighth));
+    EXPECT_TRUE(EditTuplet::canAddTuplet(chordRestAt(measureAt(score, 3), 3), Fraction(3, 5), eighth));
     // would cross the barline
-    EXPECT_FALSE(score->canAddTuplet(chordRestAt(measureAt(score, 3), 4), Fraction(3, 5), eighth));
+    EXPECT_FALSE(EditTuplet::canAddTuplet(chordRestAt(measureAt(score, 3), 4), Fraction(3, 5), eighth));
     // fits exactly up to the end of the parent tuplet
-    EXPECT_TRUE(score->canAddTuplet(chordRestAt(measureAt(score, 2), 4), Fraction(3, 5), eighth));
+    EXPECT_TRUE(EditTuplet::canAddTuplet(chordRestAt(measureAt(score, 2), 4), Fraction(3, 5), eighth));
     // would cross the end of the parent tuplet
-    EXPECT_FALSE(score->canAddTuplet(chordRestAt(measureAt(score, 2), 5), Fraction(3, 5), eighth));
+    EXPECT_FALSE(EditTuplet::canAddTuplet(chordRestAt(measureAt(score, 2), 5), Fraction(3, 5), eighth));
     // invalid ratio
-    EXPECT_FALSE(score->canAddTuplet(chordRestAt(measureAt(score, 0), 0), Fraction(0, 5), eighth));
+    EXPECT_FALSE(EditTuplet::canAddTuplet(chordRestAt(measureAt(score, 0), 0), Fraction(0, 5), eighth));
 
     delete score;
 }
@@ -1456,15 +1459,15 @@ TEST_F(Engraving_TupletTests, canAddTupletInEmptyVoice)
     ASSERT_FALSE(segment->cr(1));
 
     // fits exactly up to the barline
-    EXPECT_TRUE(score->canAddTuplet(segment, 1, Fraction(3, 2), DurationType::V_QUARTER));
+    EXPECT_TRUE(EditTuplet::canAddTuplet(segment, 1, Fraction(3, 2), DurationType::V_QUARTER));
     // would cross the barline
-    EXPECT_FALSE(score->canAddTuplet(segment, 1, Fraction(3, 2), DurationType::V_HALF));
+    EXPECT_FALSE(EditTuplet::canAddTuplet(segment, 1, Fraction(3, 2), DurationType::V_HALF));
     // with a chord/rest in the track, the same as for that chord/rest: would cross the barline
-    EXPECT_FALSE(score->canAddTuplet(chordRestAt(measureAt(score, 3), 4)->segment(), 0, Fraction(3, 5), DurationType::V_EIGHTH));
+    EXPECT_FALSE(EditTuplet::canAddTuplet(chordRestAt(measureAt(score, 3), 4)->segment(), 0, Fraction(3, 5), DurationType::V_EIGHTH));
     // invalid ratio
-    EXPECT_FALSE(score->canAddTuplet(segment, 1, Fraction(0, 2), DurationType::V_QUARTER));
+    EXPECT_FALSE(EditTuplet::canAddTuplet(segment, 1, Fraction(0, 2), DurationType::V_QUARTER));
     // no track
-    EXPECT_FALSE(score->canAddTuplet(segment, muse::nidx, Fraction(3, 2), DurationType::V_QUARTER));
+    EXPECT_FALSE(EditTuplet::canAddTuplet(segment, muse::nidx, Fraction(3, 2), DurationType::V_QUARTER));
 
     delete score;
 }
@@ -1482,13 +1485,13 @@ TEST_F(Engraving_TupletTests, canAddTupletInEmptyVoiceDotted)
     // halfway through m1, where voice 2 is empty
     const Segment* segment = chordRestAt(measureAt(score, 0), 4)->segment();
     // 3 dotted eighths in the time of 2: 3/8 fits
-    EXPECT_TRUE(score->canAddTuplet(segment, 1, Fraction(3, 2), dottedEighth));
+    EXPECT_TRUE(EditTuplet::canAddTuplet(segment, 1, Fraction(3, 2), dottedEighth));
     // 2 dotted eighths in the time of 3: 9/16 would cross the barline
-    EXPECT_FALSE(score->canAddTuplet(segment, 1, Fraction(2, 3), dottedEighth));
+    EXPECT_FALSE(EditTuplet::canAddTuplet(segment, 1, Fraction(2, 3), dottedEighth));
     // 3 double-dotted eighths in the time of 2: 7/16 fits
-    EXPECT_TRUE(score->canAddTuplet(segment, 1, Fraction(3, 2), doubleDottedEighth));
+    EXPECT_TRUE(EditTuplet::canAddTuplet(segment, 1, Fraction(3, 2), doubleDottedEighth));
     // 2 double-dotted eighths in the time of 3: 21/32 would cross the barline
-    EXPECT_FALSE(score->canAddTuplet(segment, 1, Fraction(2, 3), doubleDottedEighth));
+    EXPECT_FALSE(EditTuplet::canAddTuplet(segment, 1, Fraction(2, 3), doubleDottedEighth));
 
     delete score;
 }
@@ -1513,9 +1516,9 @@ TEST_F(Engraving_TupletTests, canAddTupletInsideLongerChordRest)
     ASSERT_FALSE(segment->cr(1));
 
     // 3 eighths in the time of 2 fit in the tuplet
-    EXPECT_TRUE(score->canAddTuplet(segment, 1, Fraction(3, 2), DurationType::V_EIGHTH));
+    EXPECT_TRUE(EditTuplet::canAddTuplet(segment, 1, Fraction(3, 2), DurationType::V_EIGHTH));
     // 4 quarters in the time of 3 would cross the end of the tuplet, though not the barline
-    EXPECT_FALSE(score->canAddTuplet(segment, 1, Fraction(4, 3), DurationType::V_QUARTER));
+    EXPECT_FALSE(EditTuplet::canAddTuplet(segment, 1, Fraction(4, 3), DurationType::V_QUARTER));
 
     delete score;
 }
@@ -1528,11 +1531,11 @@ TEST_F(Engraving_TupletTests, tupletEndTick)
     const TDuration eighth(DurationType::V_EIGHTH);
 
     // 3 eighths in the time of 2, from the start of m1
-    EXPECT_EQ(score->tupletEndTick(chordRestAt(measureAt(score, 0), 0), Fraction(3, 2), eighth), Fraction(1, 4));
+    EXPECT_EQ(EditTuplet::tupletEndTick(chordRestAt(measureAt(score, 0), 0), Fraction(3, 2), eighth), Fraction(1, 4));
     // 3 eighths in the time of 5, from halfway through m1: it ends after the barline
-    EXPECT_EQ(score->tupletEndTick(chordRestAt(measureAt(score, 0), 4), Fraction(3, 5), eighth), Fraction(9, 8));
+    EXPECT_EQ(EditTuplet::tupletEndTick(chordRestAt(measureAt(score, 0), 4), Fraction(3, 5), eighth), Fraction(9, 8));
     // 3 eighths in the time of 5 in the 9:8 tuplet of m3: it ends with the 9:8 tuplet
-    EXPECT_EQ(score->tupletEndTick(chordRestAt(measureAt(score, 2), 4), Fraction(3, 5), eighth), measureAt(score, 2)->endTick());
+    EXPECT_EQ(EditTuplet::tupletEndTick(chordRestAt(measureAt(score, 2), 4), Fraction(3, 5), eighth), measureAt(score, 2)->endTick());
 
     delete score;
 }
@@ -1550,9 +1553,9 @@ TEST_F(Engraving_TupletTests, tupletEndTickDotted)
     // from the start of m1
     ChordRest* first = chordRestAt(measureAt(score, 0), 0);
     // 2 dotted eighths in the time of 3: 9/16
-    EXPECT_EQ(score->tupletEndTick(first, Fraction(2, 3), dottedEighth), Fraction(9, 16));
+    EXPECT_EQ(EditTuplet::tupletEndTick(first, Fraction(2, 3), dottedEighth), Fraction(9, 16));
     // 2 double-dotted eighths in the time of 3: 21/32
-    EXPECT_EQ(score->tupletEndTick(first, Fraction(2, 3), doubleDottedEighth), Fraction(21, 32));
+    EXPECT_EQ(EditTuplet::tupletEndTick(first, Fraction(2, 3), doubleDottedEighth), Fraction(21, 32));
 
     delete score;
 }
@@ -1953,7 +1956,8 @@ TEST_F(Engraving_TupletTests, removeTimeMovesLaterTuplets)
         return s ? toChordRest(s->element(0)) : nullptr;
     };
     score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
-        score->addTuplet(tx, crAt(Fraction(1, 4)), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+        EditTuplet::addTuplet(tx, score, crAt(Fraction(1, 4)), Fraction(3, 2), TupletNumberType::SHOW_NUMBER,
+                              TupletBracketType::AUTO_BRACKET);
     });
     Tuplet* tuplet = crAt(Fraction(1, 4))->tuplet();
     ASSERT_TRUE(tuplet);
@@ -1973,8 +1977,8 @@ TEST_F(Engraving_TupletTests, removeTimeMovesLaterTuplets)
     EXPECT_EQ(tuplet->tick(), Fraction(0, 1));
 
     // deleting the triplet leaves a rest in its place
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
-        score->cmdDeleteTuplet(tuplet, true);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        EditTuplet::deleteTuplet(tx, score, tuplet, true);
     });
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(m1), "r4 4 4");
@@ -2006,7 +2010,8 @@ TEST_F(Engraving_TupletTests, removeInsertedTimeMovesNestedTupletsBack)
     };
     for (int i = 0; i < 2; ++i) {
         score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
-            score->addTuplet(tx, crAt(Fraction(1, 4)), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+            EditTuplet::addTuplet(tx, score, crAt(Fraction(1, 4)), Fraction(3, 2), TupletNumberType::SHOW_NUMBER,
+                                  TupletBracketType::AUTO_BRACKET);
         });
     }
     ASSERT_EQ(rhythm(m1), "4 3:2[ 3:2[8 r8 r8] r4 r4] 4");
@@ -2036,8 +2041,8 @@ TEST_F(Engraving_TupletTests, removeInsertedTimeMovesNestedTupletsBack)
     EXPECT_EQ(inner->tick(), Fraction(1, 4));
 
     // deleting the outer triplet leaves a rest in its place
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
-        score->cmdDeleteTuplet(outer, true);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        EditTuplet::deleteTuplet(tx, score, outer, true);
     });
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(m1), "4 r4 r4 4");
@@ -2358,7 +2363,7 @@ TEST_F(Engraving_TupletTests, addTuplet_RatioNotPossible_ReportsTheError)
     Tuplet* tuplet = nullptr;
     const muse::Ret ret = score->transactionManager()->transaction(
         TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
-        tuplet = score->addTuplet(tx, quarter, Fraction(7, 3), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+        tuplet = EditTuplet::addTuplet(tx, score, quarter, Fraction(7, 3), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
     });
 
     //! [THEN] ...there is no tuplet, and the error tells why
@@ -2380,8 +2385,8 @@ TEST_F(Engraving_TupletTests, addTuplet_NoSpace_ReportsTheError)
     Tuplet* tuplet = nullptr;
     const muse::Ret ret = score->transactionManager()->transaction(
         TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
-        tuplet = score->addTuplet(tx, lastQuarter, Fraction(3, 2), TDuration(DurationType::V_QUARTER),
-                                  TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+        tuplet = EditTuplet::addTuplet(tx, score, lastQuarter, Fraction(3, 2), TDuration(DurationType::V_QUARTER),
+                                       TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
     });
 
     //! [THEN] ...there is no tuplet, and the error tells why

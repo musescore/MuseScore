@@ -414,15 +414,6 @@ public:
     Rest* addRest(Segment* seg, track_idx_t track, TDuration d, Tuplet*);
     Chord* addChord(const Fraction& tick, TDuration d, Chord* oc, bool genTie, Tuplet* tuplet);
 
-    Tuplet* addTuplet(Transaction& tx, ChordRest* destinationChordRest, Fraction ratio, TupletNumberType numberType,
-                      TupletBracketType bracketType);
-    Tuplet* addTuplet(Transaction& tx, ChordRest* destinationChordRest, const Fraction& ratio, const TDuration& baseLen,
-                      TupletNumberType numberType, TupletBracketType bracketType);
-    bool canAddTuplet(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen) const;
-    bool canAddTuplet(const Segment* segment, track_idx_t track, const Fraction& ratio, const TDuration& baseLen) const;
-    Fraction tupletEndTick(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen) const;
-    void selectNewTuplet(Tuplet* tuplet);
-
     ChordRest* addClone(ChordRest* cr, const Fraction& tick, const TDuration& d);
     Rest* setRest(const Fraction& tick, track_idx_t track, const Fraction&, bool useDots, Tuplet* tuplet, bool useFullMeasureRest = true);
     std::vector<Rest*> setRests(const Fraction& tick, track_idx_t track, const Fraction& l, bool useDots, Tuplet* tuplet,
@@ -641,8 +632,6 @@ public:
 
     bool getPosition(Position* pos, const PointF&, voice_idx_t voice) const;
 
-    void cmdDeleteTuplet(Tuplet*, bool replaceWithRest);
-
     void adjustKeySigs(track_idx_t sidx, track_idx_t eidx, KeyList km);
     KeyList keyList() const;
 
@@ -707,7 +696,6 @@ public:
     void cmdEnterRest(Transaction& tx, const TDuration& d);
     void enterRest(Transaction& tx, const TDuration& d, InputState* externalInputState = nullptr);
     void addInterval(int, const std::vector<Note*>&);
-    void cmdCreateTuplet(ChordRest*, Tuplet*);
 
     bool autoLayoutEnabled() const;
 

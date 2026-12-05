@@ -1471,7 +1471,7 @@ TEST_F(MidiImportTests, tupletTickSetCorrectly)
 {
     // Regression test: MIDI importer must call setTick() on Tuplet objects.
     // Before the fix, Tuplet::m_tick was left at 0 (default), causing
-    // cmdDeleteTuplet to place the replacement rest at tick 0 instead of
+    // EditTuplet::deleteTuplet to place the replacement rest at tick 0 instead of
     // the actual tuplet position, silently corrupting the score.
     // tuplet_tick_regression.mid: measure 1 has 4 quarter notes (tick 0-1920),
     // measure 2 has triplet 8th notes starting at tick 1920.
