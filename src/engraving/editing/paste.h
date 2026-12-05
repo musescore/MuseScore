@@ -41,18 +41,18 @@ class XmlReader;
 class Paste
 {
 public:
-    static bool paste(Transaction& tx, Score* score, const IMimeData* ms, MuseScoreView* view, Fraction scale = Fraction(1, 1));
+    static void paste(Transaction& tx, Score* score, const IMimeData* ms, MuseScoreView* view, Fraction scale = Fraction(1, 1));
 
-    static bool pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, MuseScoreView* view, Fraction scale = Fraction(1, 1));
-    static bool pasteStaffList(Transaction& tx, Score* score, muse::ByteArray& data, Fraction scale = Fraction(1, 1));
-    static bool pasteSymbolList(Transaction& tx, Score* score, muse::ByteArray& data);
+    static void pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, MuseScoreView* view, Fraction scale = Fraction(1, 1));
+    static void pasteStaffList(Transaction& tx, Score* score, muse::ByteArray& data, Fraction scale = Fraction(1, 1));
+    static void pasteSymbolList(Transaction& tx, Score* score, muse::ByteArray& data);
 
-    static bool pasteStaff(Transaction& tx, Score* score, XmlReader& e, Segment* dst, staff_idx_t staffIdx, Fraction scale = Fraction(1,
+    static void pasteStaff(Transaction& tx, Score* score, XmlReader& e, Segment* dst, staff_idx_t staffIdx, Fraction scale = Fraction(1,
                                                                                                                                       1));
     static void pasteSymbols(Transaction& tx, XmlReader& e, ChordRest* dst);
 
     static void pasteChordRest(Transaction& tx, Score* score, ChordRest* cr, const Fraction& tick);
 
-    static bool repeatListSelection(Transaction& tx, Score* score);
+    static void repeatListSelection(Transaction& tx, Score* score);
 };
 }

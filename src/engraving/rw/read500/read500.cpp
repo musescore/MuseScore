@@ -354,7 +354,7 @@ bool Read500::preparePasteDurationElement(Score* score, const Fraction& tick, co
     return true;
 }
 
-bool Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
+void Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
 {
     assert(dst->isType(SegmentType::Duration));
 
@@ -403,7 +403,8 @@ bool Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
             Fraction tickLenStretched = tickLen * timeStretch;
             if (!TDuration(tickLenStretched).isValid()) {
                 LOGD("Can't paste: invalid duration %d/%d", tickLenStretched.numerator(), tickLenStretched.denominator());
-                return false;
+                tx.fail();
+                return;
             }
         }
 
@@ -451,7 +452,7 @@ bool Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                         "Can't paste due to different time stretch ratios (src time stretch: %d/%d, dst time stretch: %d/%d)",
                         timeStretch.numerator(), timeStretch.denominator(), mTimeStretch.numerator(), mTimeStretch.denominator());
                     tx.fail(EditError::DEST_LOCAL_TIME_SIGNATURE);
-                    return false;
+                    return;
                 }
             }
 
@@ -484,7 +485,8 @@ bool Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                         Fraction ticksScaled = tuplet->ticks() * scale;
                         if (!TDuration(ticksScaled).isValid()) {
                             LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                            return false;
+                            tx.fail();
+                            return;
                         }
                         tuplet->setTicks(ticksScaled);
                         tuplet->setBaseLen(tuplet->baseLen().fraction() * scale);
@@ -496,7 +498,7 @@ bool Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                             delete oldTuplet;
                         }
                         tx.fail(EditError::TUPLET_CROSSES_BAR);
-                        return false;
+                        return;
                     }
                     if (!tuplet->tuplet()) {
                         IF_ASSERT_FAILED(preparePasteDurationElement(score, tick, tuplet->actualTicksAt(tick), tuplet->track())) {
@@ -550,7 +552,8 @@ bool Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                             Fraction ticksScaled = cr->ticks() * scale;
                             if (!TDuration(ticksScaled).isValid()) {
                                 LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                                return false;
+                                tx.fail();
+                                return;
                             }
                             cr->setTicks(ticksScaled);
                             cr->setDurationType(cr->durationTypeTicks() * scale);
@@ -580,7 +583,8 @@ bool Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                                     Fraction ticksScaled = tremolo->durationType().ticks() * scale;
                                     if (!TDuration(ticksScaled).isValid()) {
                                         LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                                        return false;
+                                        tx.fail();
+                                        return;
                                     }
                                     tremolo->setDurationType(ticksScaled);
                                 }
@@ -588,7 +592,7 @@ bool Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                                 Fraction measureEndTick = score->tick2measure(tick)->endTick();
                                 if (tremoloEndTick > measureEndTick) {
                                     tx.fail(EditError::DEST_TREMOLO);
-                                    return false;
+                                    return;
                                 }
                             }
                             for (size_t i = 0; i < graceNotes.size(); ++i) {
@@ -872,7 +876,6 @@ bool Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
             score->m_selection.setState(SelState::RANGE);
         }
     }
-    return true;
 }
 
 void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
