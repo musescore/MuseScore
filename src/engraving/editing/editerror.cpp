@@ -70,3 +70,26 @@ std::string mu::engraving::editErrorToString(EditError error)
 
     return {};
 }
+
+muse::Ret mu::engraving::make_ret(EditError error)
+{
+    if (error == EditError::MS_NO_ERROR) {
+        return muse::make_ok();
+    }
+
+    return muse::Ret(static_cast<int>(error), editErrorToString(error));
+}
+
+std::optional<EditError> mu::engraving::editErrorFromRet(const muse::Ret& ret)
+{
+    if (ret.code() < EDIT_ERROR_CODES_FIRST || ret.code() > EDIT_ERROR_CODES_LAST) {
+        return std::nullopt;
+    }
+
+    const EditError error = static_cast<EditError>(ret.code());
+    if (editErrorToString(error).empty()) {
+        return std::nullopt;
+    }
+
+    return error;
+}

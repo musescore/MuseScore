@@ -5048,8 +5048,8 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, int beforeBoxInde
 
 void NotationInteraction::copySelection()
 {
-    if (!selection()->canCopy()) {
-        checkAndShowError();
+    if (Ret ret = selection()->canCopy(); !ret) {
+        showError(ret);
         return;
     }
 
@@ -5672,8 +5672,8 @@ void NotationInteraction::addTupletToSelectedChordRests(const TupletOptions& opt
     }
 
     if (options.selectedDurationAs == TupletSelectedDuration::SUBDIVISION) {
-        if (!EditTuplet::checkAddTupletsWithSelectedDurations(score(), options.ratio)) {
-            checkAndShowError();
+        if (Ret ret = EditTuplet::checkAddTupletsWithSelectedDurations(score(), options.ratio); !ret) {
+            showError(ret);
             return;
         }
     } else if (!canAddTupletToSelectedChordRests()) {
@@ -8007,4 +8007,11 @@ void NotationInteraction::showError(EditError error)
         return;
     }
     m_errorsController->showError(error);
+}
+
+void NotationInteraction::showError(const muse::Ret& ret)
+{
+    if (const std::optional<EditError> error = editErrorFromRet(ret)) {
+        showError(*error);
+    }
 }
