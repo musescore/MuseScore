@@ -1374,12 +1374,12 @@ void Braille::brailleMeasureItems(BrailleEngravingItemList* beiz, Measure* measu
             m_score->deselectAll();
             m_score->select(measure, SelectType::RANGE, staffCount);
             m_score->update();
-            m_score->startCmd();
-            ExchangeVoices::exchangeVoicesInSelection(m_score, 0, static_cast<int>(i));
-            m_score->endCmd();
-            m_score->startCmd();
-            ExchangeVoices::exchangeVoicesInSelection(m_score, 0, static_cast<int>(i));
-            m_score->endCmd();
+            m_score->transactionManager()->transaction(, [&](Transaction& tx) {
+                ExchangeVoices::exchangeVoicesInSelection(tx, m_score, 0, static_cast<int>(i));
+            });
+            m_score->transactionManager()->transaction(, [&](Transaction& tx) {
+                ExchangeVoices::exchangeVoicesInSelection(tx, m_score, 0, static_cast<int>(i));
+            });
 */
             resetOctave(staffCount);
 
@@ -2367,12 +2367,12 @@ QString Braille::brailleMeasure(Measure* measure, int staffCount)
             m_score->deselectAll();
             m_score->select(measure, SelectType::RANGE, staffCount);
             m_score->update();
-            m_score->startCmd();
-            ExchangeVoices::exchangeVoicesInSelection(m_score, 0, static_cast<int>(i));
-            m_score->endCmd();
-            m_score->startCmd();
-            ExchangeVoices::exchangeVoicesInSelection(m_score, 0, static_cast<int>(i));
-            m_score->endCmd();
+            m_score->transactionManager()->transaction(, [&](Transaction& tx) {
+                ExchangeVoices::exchangeVoicesInSelection(tx, m_score, 0, static_cast<int>(i));
+            });
+            m_score->transactionManager()->transaction(, [&](Transaction& tx) {
+                ExchangeVoices::exchangeVoicesInSelection(tx, m_score, 0, static_cast<int>(i));
+            });
 */
 
             resetOctave(staffCount);

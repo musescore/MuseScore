@@ -32,8 +32,7 @@ enum class Err {
     UnknownError    = int(muse::Ret::Code::NotationFirst),
 
     // selection
-    SelectCompleteTupletOrTremolo = 1050,
-    EmptySelection,
+    EmptySelection = 1051,
 
     // note input
     NoteInputRemovesMeasureRepeat = 1060,
@@ -49,9 +48,6 @@ inline muse::Ret make_ret(Err err)
     switch (err) {
     case Err::UnknownError:
         text = muse::trc("notation", "Unknown error");
-        break;
-    case Err::SelectCompleteTupletOrTremolo:
-        text = muse::trc("notation", "Please select the complete tuplet or tremolo and retry");
         break;
     case Err::EmptySelection:
         text = muse::trc("notation", "The selection is empty");

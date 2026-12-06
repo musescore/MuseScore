@@ -334,9 +334,10 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
 TEST_F(Engraving_SelectionFilterTests, notesInChordsDeleteRange)
 {
     const auto deleteAction = [](Score* score, MeasureBase*){
-        score->startCmd(TranslatableString::untranslatable("Selection filter - delete range test"));
-        score->cmdDeleteSelection();
-        score->endCmd();
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter - delete range test"),
+                                                 [&](Transaction& tx) {
+            score->cmdDeleteSelection(tx);
+        });
     };
 
     testNotesInChordsAction(deleteAction, SELECTIONFILTER_DATA_DIR + "selectionfilter_notesinchords_deleterange-ref.mscx");
@@ -386,9 +387,10 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);
 
-    score->startCmd(TranslatableString::untranslatable("Selection filter - delete range test"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter - delete range test"),
+                                             [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     // Measure 2
     //! [WHEN] Performing a delete with graces & slurs filtered...
@@ -400,9 +402,10 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);
 
-    score->startCmd(TranslatableString::untranslatable("Selection filter - delete range test"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter - delete range test"),
+                                             [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     // Measure 3
     //! [WHEN] Performing a delete with graces only filtered...
@@ -413,9 +416,10 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);
 
-    score->startCmd(TranslatableString::untranslatable("Selection filter - delete range test"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter - delete range test"),
+                                             [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     // Measure 4
     //! [WHEN] Performing a delete with slurs only filtered...
@@ -427,9 +431,10 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);
 
-    score->startCmd(TranslatableString::untranslatable("Selection filter - delete range test"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter - delete range test"),
+                                             [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     //! [EXPECT] The result matches the given reference...
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "selectionfilter_gracesandslurs.mscx",

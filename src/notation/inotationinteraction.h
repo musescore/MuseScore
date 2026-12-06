@@ -40,6 +40,7 @@ class EngravingItem;
 class ShadowNote;
 class Staff;
 
+enum class EditError;
 enum class HDuration : signed char;
 enum class Voicing : signed char;
 }
@@ -250,7 +251,8 @@ public:
     virtual void applyPageLock() = 0;
 
     virtual void addRemoveSystemLocks(AddRemoveSystemLockType intervalType, int interval = 0) = 0;
-    virtual bool transpose(const TransposeOptions& options) = 0;
+    /// See engraving::Transpose::transpose
+    virtual muse::Ret transpose(const TransposeOptions& options) = 0;
     virtual void swapVoices(voice_idx_t voiceIndex1, voice_idx_t voiceIndex2) = 0;
     virtual void addIntervalToSelectedNotes(int interval) = 0;
 
@@ -350,7 +352,9 @@ public:
 
     virtual void setGetViewRectFunc(const std::function<muse::RectF()>& func) = 0;
 
-    virtual void checkAndShowError() = 0;
+    virtual void showError(mu::engraving::EditError error) = 0;
+    /// Shows the error that `ret` carries, if it carries an engraving::EditError
+    virtual void showError(const muse::Ret& ret) = 0;
 
     virtual void toggleDebugShowGapRests() = 0;
 };

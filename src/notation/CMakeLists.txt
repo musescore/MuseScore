@@ -79,6 +79,8 @@ target_sources(notation PRIVATE
     view/viewtransform.h
     view/viewtypes.h
 
+    internal/editerrorscontroller.cpp
+    internal/editerrorscontroller.h
     internal/excerptnotation.cpp
     internal/excerptnotation.h
     internal/igetscore.h
@@ -88,8 +90,6 @@ target_sources(notation PRIVATE
     internal/masternotation.h
     internal/mscnotationwriter.cpp
     internal/mscnotationwriter.h
-    internal/mscoreerrorscontroller.cpp
-    internal/mscoreerrorscontroller.h
     internal/notation.cpp
     internal/notation.h
     internal/notationaccessibility.cpp

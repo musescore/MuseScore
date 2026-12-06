@@ -21,6 +21,7 @@
  */
 #include "read400.h"
 
+#include "../editing/editerror.h"
 #include "../editing/mscoreview.h"
 #include "../editing/noteinput.h"
 #include "../editing/paste.h"
@@ -364,12 +365,11 @@ bool Read400::preparePasteDurationElement(Score* score, const Fraction& tick, co
     return true;
 }
 
-bool Read400::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
+void Read400::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
 {
     assert(dst->isChordRestType());
 
     Score* score = dst->score();
-    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
 
     ReadContext ctx(score);
     ctx.setPasteMode(true);
@@ -411,7 +411,8 @@ bool Read400::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
         }
         if (doScale && !TDuration(tickLen).isValid()) {
             LOGD("Can't paste: invalid duration %d/%d", tickLen.numerator(), tickLen.denominator());
-            return false;
+            tx.fail();
+            return;
         }
 
         Fraction oEndTick = dstTick + oTickLen;
@@ -451,8 +452,8 @@ bool Read400::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                 if (mTimeStretch != Fraction(1, 1)) {
                     LOGD("Can't paste due to different time stretch ratios (src time stretch: 1/1, dst time stretch: %d/%d)",
                          mTimeStretch.numerator(), mTimeStretch.denominator());
-                    MScore::setError(MsError::DEST_LOCAL_TIME_SIGNATURE);
-                    return false;
+                    tx.fail(EditError::DEST_LOCAL_TIME_SIGNATURE);
+                    return;
                 }
             }
 
@@ -479,7 +480,8 @@ bool Read400::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                         Fraction ticksScaled = tuplet->ticks() * scale;
                         if (!TDuration(ticksScaled).isValid()) {
                             LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                            return false;
+                            tx.fail();
+                            return;
                         }
                         tuplet->setTicks(ticksScaled);
                         tuplet->setBaseLen(tuplet->baseLen().fraction() * scale);
@@ -492,8 +494,8 @@ bool Read400::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                         if (oldTuplet && oldTuplet->elements().empty()) {
                             delete oldTuplet;
                         }
-                        MScore::setError(MsError::TUPLET_CROSSES_BAR);
-                        return false;
+                        tx.fail(EditError::TUPLET_CROSSES_BAR);
+                        return;
                     }
                     if (!tuplet->tuplet()) {
                         IF_ASSERT_FAILED(preparePasteDurationElement(score, tick, tuplet->actualTicksAt(tick), tuplet->track())) {
@@ -547,7 +549,8 @@ bool Read400::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                             Fraction ticksScaled = cr->ticks() * scale;
                             if (!TDuration(ticksScaled).isValid()) {
                                 LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                                return false;
+                                tx.fail();
+                                return;
                             }
                             cr->setTicks(ticksScaled);
                             cr->setDurationType(cr->durationTypeTicks() * scale);
@@ -566,15 +569,16 @@ bool Read400::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                                     Fraction ticksScaled = t->durationType().ticks() * scale;
                                     if (!TDuration(ticksScaled).isValid()) {
                                         LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                                        return false;
+                                        tx.fail();
+                                        return;
                                     }
                                     t->setDurationType(ticksScaled);
                                 }
                                 Fraction tremoloEndTick = tick + chord->actualTicksAt(tick);
                                 Fraction measureEndTick = score->tick2measure(tick)->endTick();
                                 if (tremoloEndTick > measureEndTick) {
-                                    MScore::setError(MsError::DEST_TREMOLO);
-                                    return false;
+                                    tx.fail(EditError::DEST_TREMOLO);
+                                    return;
                                 }
                             }
                             for (size_t i = 0; i < graceNotes.size(); ++i) {
@@ -855,7 +859,6 @@ bool Read400::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
             score->m_selection.setState(SelState::RANGE);
         }
     }
-    return true;
 }
 
 void Read400::pasteSymbols(XmlReader& e, ChordRest* dst)

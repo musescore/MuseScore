@@ -510,8 +510,8 @@ TEST_F(Engraving_StaveSharingTests, testTimeShiftMovesSharedTupletsOnce)
     score->undoRedo(false, nullptr);
     is.setNoteEntryMode(false);
     score->select(toChord(m1->findChordRest(m1->tick(), flute1Track))->upNote());
-    score->transactionManager()->transaction(muse::TranslatableString("staveSharingTest", "Remove time"), [&](Transaction&) {
-        score->cmdTimeDelete();
+    score->transactionManager()->transaction(muse::TranslatableString("staveSharingTest", "Remove time"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
     });
 
     // [THEN] Both triplets move back to beat 2, once
@@ -872,9 +872,9 @@ TEST_F(Engraving_StaveSharingTests, testStaveSharingChangeMovesWithMeasure)
     ASSERT_EQ(userModifiedStaveSharingTicks(score, sharedPart), originalTicks);
 
     // [WHEN] A measure is inserted before measure 2
-    score->startCmd(muse::TranslatableString::untranslatable("Insert measure"));
-    score->insertMeasure(score->crMeasure(1));
-    score->endCmd();
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Insert measure"), [&](Transaction& tx) {
+        score->insertMeasure(tx, score->crMeasure(1));
+    });
 
     // [THEN] The changes should move with their measures
     EXPECT_EQ(m3->tick(), Fraction(3, 1));
@@ -887,9 +887,9 @@ TEST_F(Engraving_StaveSharingTests, testStaveSharingChangeMovesWithMeasure)
     EXPECT_EQ(userModifiedStaveSharingTicks(score, sharedPart), originalTicks);
 
     // [WHEN] A measure is inserted after measure 4
-    score->startCmd(muse::TranslatableString::untranslatable("Insert measure"));
-    score->insertMeasure(score->crMeasure(4));
-    score->endCmd();
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Insert measure"), [&](Transaction& tx) {
+        score->insertMeasure(tx, score->crMeasure(4));
+    });
 
     // [THEN] The changes should not move
     EXPECT_EQ(userModifiedStaveSharingTicks(score, sharedPart), originalTicks);
@@ -1188,8 +1188,8 @@ TEST_F(Engraving_StaveSharingTests, testTimeDeleteAtStaveSharingChangeUndo)
     const Fraction deletedTicks = cr->actualTicks();
     score->select(toChord(cr)->upNote());
 
-    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Remove time"), [&](Transaction&) {
-        score->cmdTimeDelete();
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Remove time"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
     });
     score->doLayout();
 

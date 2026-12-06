@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "global/allocator.h"
+#include "global/types/ret.h"
 #include "global/types/string.h"
 
 #include "transaction/undoablecommand.h"
@@ -39,7 +40,7 @@ class TieJumpPointList;
 class EditTie
 {
 public:
-    static void cmdAddTie(Score* score, bool addToChord = false);
+    static muse::Ret cmdAddTie(Score* score, bool addToChord = false);
     static Tie* cmdToggleTie(Score* score);
     static void cmdToggleLaissezVib(Score* score);
     static std::vector<Note*> cmdTieNoteList(const Selection& selection, bool noteEntryMode);

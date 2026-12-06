@@ -39,6 +39,7 @@
 #include "engraving/dom/segment.h"
 #include "engraving/dom/spanner.h"
 #include "engraving/dom/system.h"
+#include "engraving/editing/transaction/transaction.h"
 
 #include "engraving/style/style.h"
 
@@ -503,14 +504,14 @@ TEST_F(Engraving_ParentTests, ancestorWalksAgreeWithAttachment)
 //! not attached to anything.
 TEST_F(Engraving_ParentTests, aMeasureThatIsPlacedNowhereIsInNeitherTree)
 {
-    m_score->startCmd(TranslatableString::untranslatable("Engraving parent tests"));
-    // enough empty measures at the end for a multi-measure rest to be made of them
-    for (int i = 0; i < 4; ++i) {
-        m_score->insertMeasure();
-    }
-    m_score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
-    m_score->setLayoutAll();
-    m_score->endCmd();
+    m_score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parent tests"), [&](Transaction& tx) {
+        // enough empty measures at the end for a multi-measure rest to be made of them
+        for (int i = 0; i < 4; ++i) {
+            m_score->insertMeasure(tx);
+        }
+        m_score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
+        m_score->setLayoutAll();
+    });
 
     size_t unplacedMeasures = 0;
 

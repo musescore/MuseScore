@@ -448,10 +448,10 @@ TEST_F(Engraving_BeamTests, deleteBeamStemDirection)
         EXPECT_TRUE(cr->ldata()->up);
     }
 
-    score->startCmd(TranslatableString::untranslatable("Engraving beam tests"));
-    score->select({ cr2, cr3, cr4 }, SelectType::RANGE);
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving beam tests"), [&](Transaction& tx) {
+        score->select({ cr2, cr3, cr4 }, SelectType::RANGE);
+        score->cmdDeleteSelection(tx);
+    });
     score->setLayoutAll();
     score->doLayout();
 
@@ -461,10 +461,10 @@ TEST_F(Engraving_BeamTests, deleteBeamStemDirection)
 
     toChord(cr1)->setStemDirection(DirectionV::UP);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving beam tests"));
-    score->select({ cr2, cr3, cr4 }, SelectType::RANGE);
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving beam tests"), [&](Transaction& tx) {
+        score->select({ cr2, cr3, cr4 }, SelectType::RANGE);
+        score->cmdDeleteSelection(tx);
+    });
     score->setLayoutAll();
     score->doLayout();
 

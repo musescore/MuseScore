@@ -3817,7 +3817,7 @@ void Score::appendMeasures(int n)
     options.createMeasureRests = false;
 
     for (int i = 0; i < n; ++i) {
-        insertMeasure(ElementType::MEASURE, nullptr, options);
+        insertMeasure(transactionManager()->currentOrDummyTransaction(), ElementType::MEASURE, nullptr, options);
     }
 }
 

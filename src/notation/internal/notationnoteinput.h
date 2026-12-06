@@ -128,6 +128,7 @@ private:
 
     NoteVal noteValForLine(int line) const;
 
+    void transaction(const muse::TranslatableString& actionName, std::function<void(mu::engraving::Transaction&)> func);
     void startEdit(const muse::TranslatableString& actionName);
     void apply();
 

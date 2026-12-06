@@ -24,6 +24,8 @@
 
 #include <functional>
 
+#include "global/types/ret.h"
+
 #include "../dom/harmony.h"
 #include "../dom/interval.h"
 
@@ -33,12 +35,17 @@ class Transaction;
 class Transpose
 {
 public:
-    static bool transpose(Transaction& tx, Score* score, TransposeMode mode, TransposeDirection direction, Key trKey, int transposeInterval,
-                          bool trKeys, bool transposeChordNames, bool useDoubleSharpsFlats);
+    /// Fails if a note could not be transposed. Warns with EditError::TRANSPOSE_NO_FRET_DIAGRAM if a fret diagram had to be
+    /// cleared, because no diagram exists for its transposed chord; if a note also failed, it fails with that error instead,
+    /// so that the warning is not lost.
+    static muse::Ret transpose(Transaction& tx, Score* score, TransposeMode mode, TransposeDirection direction, Key trKey,
+                               int transposeInterval, bool trKeys, bool transposeChordNames, bool useDoubleSharpsFlats);
     static void transposeKeys(Transaction& tx, Score* score, staff_idx_t staffStart, staff_idx_t staffEnd, const Fraction& ts,
                               const Fraction& tickEnd, bool flip);
-    static void transposeSemitone(Transaction& tx, Score* score, int step);
-    static void transposeDiatonicAlterations(Transaction& tx, Score* score, TransposeDirection direction);
+    /// See transpose
+    static muse::Ret transposeSemitone(Transaction& tx, Score* score, int step);
+    /// See transpose
+    static muse::Ret transposeDiatonicAlterations(Transaction& tx, Score* score, TransposeDirection direction);
     static void transpositionChanged(Transaction& tx, Score* score, Part* part, Interval oldV, Fraction tickStart= { 0, 1 },
                                      Fraction tickEnd= { -1, 1 });
     static void transpositionChanged(Transaction& tx, Score* score, Part* part, const Fraction& instrumentTick, Interval oldTransposition);
@@ -61,7 +68,8 @@ private:
                               Interval interval);
     static void transposeHarmony(Transaction& tx, Harmony* harmony, Score* score, Interval interval, TransposeMode mode,
                                  int transposeInterval, bool trKeys, bool useDoubleSharpsFlats);
-    static void transposeFretDiagram(Transaction& tx, FretDiagram* diagram, Score* score, Interval interval, TransposeMode mode,
+    /// Returns false if the diagram had to be cleared
+    static bool transposeFretDiagram(Transaction& tx, FretDiagram* diagram, Score* score, Interval interval, TransposeMode mode,
                                      int transposeInterval, bool trKeys, bool useDoubleSharpsFlats);
 
     static String findBestEnharmonicFit(const std::vector<String>& notes, Key key, const MStyle& style);

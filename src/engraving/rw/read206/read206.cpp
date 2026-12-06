@@ -3711,10 +3711,9 @@ Ret Read206::readScoreFile(Score* score, XmlReader& e, ReadInOutData* out)
     return make_ok();
 }
 
-bool Read206::pasteStaff(XmlReader&, Segment*, staff_idx_t, Fraction)
+void Read206::pasteStaff(Transaction&, XmlReader&, Segment*, staff_idx_t, Fraction)
 {
     UNREACHABLE;
-    return false;
 }
 
 void Read206::pasteSymbols(XmlReader&, ChordRest*)

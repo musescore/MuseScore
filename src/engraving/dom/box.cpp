@@ -26,6 +26,7 @@
 
 #include "../editing/elementeditdata.h"
 #include "../editing/editfretboarddiagram.h"
+#include "../editing/transaction/transaction.h"
 
 #include "actionicon.h"
 #include "factory.h"
@@ -371,19 +372,19 @@ EngravingItem* Box::drop(Transaction& tx, EditData& data)
     case ElementType::ACTION_ICON:
         switch (toActionIcon(e)->actionType()) {
         case ActionIconType::VFRAME:
-            score()->insertBox(ElementType::VBOX, this);
+            score()->insertBox(tx, ElementType::VBOX, this);
             break;
         case ActionIconType::TFRAME:
-            score()->insertBox(ElementType::TBOX, this);
+            score()->insertBox(tx, ElementType::TBOX, this);
             break;
         case ActionIconType::FFRAME:
-            score()->insertBox(ElementType::FBOX, this);
+            score()->insertBox(tx, ElementType::FBOX, this);
             break;
         case ActionIconType::HFRAME:
-            score()->insertBox(ElementType::HBOX, this);
+            score()->insertBox(tx, ElementType::HBOX, this);
             break;
         case ActionIconType::MEASURE:
-            score()->insertMeasure(ElementType::MEASURE, this);
+            score()->insertMeasure(tx, ElementType::MEASURE, this);
             break;
         default:
             break;
@@ -452,7 +453,7 @@ void Box::manageExclusionFromParts(bool exclude)
             MeasureBase* newMB = next() ? next()->getInScore(score, true) : nullptr;
             Score::InsertMeasureOptions options;
             options.cloneBoxToAllParts = false;
-            MeasureBase* newFrame = score->insertBox(type(), newMB, options);
+            MeasureBase* newFrame = score->insertBox(score->transactionManager()->currentOrDummyTransaction(), type(), newMB, options);
             newFrame->setExcludeFromOtherParts(false);
             // newFrame->setSizeIsSpatiumDependent(!titleFrame);
 
