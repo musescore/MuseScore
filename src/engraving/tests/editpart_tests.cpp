@@ -44,6 +44,7 @@
 #include "engraving/editing/editpart.h"
 #include "engraving/editing/editstavesharing.h"
 #include "engraving/editing/transaction/transaction.h"
+#include "engraving/editing/transaction/undostack.h"
 
 using namespace mu::engraving;
 using namespace muse;
@@ -915,14 +916,14 @@ TEST_F(Engraving_EditPartTests, SetInstrumentNumber_ChangesNumber)
     delete score;
 }
 
-TEST_F(Engraving_EditPartTests, SetSharedPartEnabled_DisablesSharedPart)
+TEST_F(Engraving_EditPartTests, SetSharedPartEnabled_DisablesSharedPartOnly)
 {
     // [GIVEN] Two flutes sharing a staff
     MasterScore* score = createMasterScore({ u"flute", u"flute" });
     const std::vector<Part*>& parts = score->parts();
     ASSERT_EQ(parts.size(), 2u);
 
-    const Part* flute = parts.at(0);
+    Part* flute = parts.at(0);
 
     edit(score, [score](Transaction& tx) {
         EditStaveSharing::toggleStaveSharing(tx, score, true);
@@ -939,6 +940,15 @@ TEST_F(Engraving_EditPartTests, SetSharedPartEnabled_DisablesSharedPart)
 
     // [THEN] It's disabled
     EXPECT_FALSE(sharedPart->enabled());
+
+    // [WHEN] A flute is enabled as if it were a shared part
+    const size_t undoStackSize = score->undoStack()->size();
+    edit(score, [score, flute](Transaction& tx) {
+        EditPart::setSharedPartEnabled(tx, score, flute, true);
+    });
+
+    // [THEN] Nothing is recorded
+    EXPECT_EQ(score->undoStack()->size(), undoStackSize);
 
     delete score;
 }

@@ -169,8 +169,8 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, Init_Combined)
     EXPECT_EQ(item->id(), sharedPart->id());
     EXPECT_EQ(item->title(), QString("Trumpet 1–3"));
 
-    // [THEN] It's enabled and expandable, with settings
-    EXPECT_TRUE(item->isEnabled());
+    // [THEN] It's combined and expandable, with settings
+    EXPECT_TRUE(item->isCombined());
     EXPECT_TRUE(item->isExpandable());
     EXPECT_TRUE(item->settingsAvailable());
     EXPECT_TRUE(item->settingsEnabled());
@@ -189,8 +189,8 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, Init_NotCombined)
     // [WHEN] The group's row is built
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
 
-    // [THEN] It's disabled and can't be expanded
-    EXPECT_FALSE(item->isEnabled());
+    // [THEN] It isn't combined and can't be expanded
+    EXPECT_FALSE(item->isCombined());
     EXPECT_FALSE(item->isExpandable());
 }
 
@@ -203,24 +203,9 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, Init_StaveSharingOff)
     // [WHEN] The group's row is built
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
 
-    // [THEN] It's disabled and can't be expanded
-    EXPECT_FALSE(item->isEnabled());
+    // [THEN] It isn't combined and can't be expanded
+    EXPECT_FALSE(item->isCombined());
     EXPECT_FALSE(item->isExpandable());
-}
-
-TEST_F(InstrumentsScene_SharedPartTreeItemTests, SetEnabled_CombinesOnScore)
-{
-    // [GIVEN] A group that isn't combined
-    setStaveSharingEnabled(true);
-    SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
-    sharedPart->setProperty(Pid::SHARED_PART_ENABLED, false);
-    SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
-
-    // [THEN] The group is combined on the score
-    EXPECT_CALL(*m_parts, setSharedPartEnabled(sharedPart->id(), true));
-
-    // [WHEN] Its switch is turned on
-    item->setIsEnabled(true);
 }
 
 TEST_F(InstrumentsScene_SharedPartTreeItemTests, OnScoreChanged_FollowsCombinedState)
@@ -238,7 +223,7 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, OnScoreChanged_FollowsCombinedS
     notifyScoreChanged(item);
 
     // [THEN] The row follows
-    EXPECT_FALSE(item->isEnabled());
+    EXPECT_FALSE(item->isCombined());
     EXPECT_FALSE(item->isExpandable());
 }
 

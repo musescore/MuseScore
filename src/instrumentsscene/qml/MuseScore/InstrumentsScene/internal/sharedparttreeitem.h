@@ -29,6 +29,8 @@ class SharedPartTreeItem : public PartTreeItem
 {
     Q_OBJECT
 
+    Q_PROPERTY(bool isCombined READ isCombined NOTIFY isCombinedChanged)
+
     QML_ELEMENT;
     QML_UNCREATABLE("Must be created in C++ only")
 
@@ -37,17 +39,21 @@ public:
 
     void init(const notation::Part* part) override;
 
+    bool isCombined() const;
+
     bool applyDrop(const AbstractLayoutPanelTreeItem* dragged) override;
 
     bool isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const override;
 
+signals:
+    void isCombinedChanged();
+
 private:
     void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
 
-    void listenEnabledChanged();
-    void updateEnabled();
+    void updateCombined();
     bool isTitleAffected(const mu::engraving::ScoreChanges& changes) const;
 
-    bool m_ignoreEnabledChanged = true;
+    bool m_isCombined = false;
 };
 }

@@ -68,6 +68,7 @@ qt_add_qml_module(instrumentsscene_qml
         internal/LayoutPanelCard.qml
         internal/LayoutPanelCardContent.qml
         internal/LayoutPanelItemSettingsPopup.qml
+        internal/LayoutPanelStaffControls.qml
         internal/LayoutPanelTree.qml
         internal/LayoutPanelTreeDelegate.qml
         internal/StaffSettingsPopup.qml

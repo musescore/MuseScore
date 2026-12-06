@@ -58,6 +58,11 @@ QString AbstractLayoutPanelTreeItem::title() const
     return m_title;
 }
 
+QString AbstractLayoutPanelTreeItem::accessibleTitle() const
+{
+    return m_accessibleTitle;
+}
+
 int AbstractLayoutPanelTreeItem::typeInt() const
 {
     return static_cast<int>(m_type);
@@ -66,11 +71,6 @@ int AbstractLayoutPanelTreeItem::typeInt() const
 LayoutPanelItemType::ItemType AbstractLayoutPanelTreeItem::type() const
 {
     return m_type;
-}
-
-bool AbstractLayoutPanelTreeItem::isEnabled() const
-{
-    return m_isEnabled;
 }
 
 bool AbstractLayoutPanelTreeItem::isVisible() const
@@ -339,17 +339,18 @@ void AbstractLayoutPanelTreeItem::setTitle(QString title)
     }
 
     m_title = title;
+    setAccessibleTitle(m_title);
     emit titleChanged(m_title);
 }
 
-void AbstractLayoutPanelTreeItem::setIsEnabled(bool isEnabled)
+void AbstractLayoutPanelTreeItem::setAccessibleTitle(const QString& title)
 {
-    if (m_isEnabled == isEnabled) {
+    if (m_accessibleTitle == title) {
         return;
     }
 
-    m_isEnabled = isEnabled;
-    emit isEnabledChanged(m_isEnabled);
+    m_accessibleTitle = title;
+    emit accessibleTitleChanged();
 }
 
 void AbstractLayoutPanelTreeItem::setIsVisible(bool isVisible, bool setChildren)
