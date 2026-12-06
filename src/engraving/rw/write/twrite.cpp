@@ -979,6 +979,7 @@ void TWrite::write(const HBox* item, XmlWriter& xml, WriteContext& ctx)
 void TWrite::writeProperties(const HBox* item, XmlWriter& xml, WriteContext& ctx)
 {
     writeProperty(item, xml, Pid::CREATE_SYSTEM_HEADER);
+    writeProperty(item, xml, Pid::HBOX_BEFORE_INSTRUMENT_NAMES);
     writeProperties(static_cast<const Box*>(item), xml, ctx);
 }
 
