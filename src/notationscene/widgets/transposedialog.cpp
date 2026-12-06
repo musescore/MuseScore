@@ -22,7 +22,11 @@
 
 #include "transposedialog.h"
 
+#include "engraving/dom/score.h"
+#include "engraving/dom/staff.h"
+
 #include "notation/inotation.h"
+#include "notation/inotationelements.h"
 #include "notation/inotationinteraction.h"
 #include "notation/inotationselection.h"
 
@@ -67,6 +71,7 @@ void TransposeDialog::componentComplete()
     setEnableTransposeChordNames(hasChordNames);
 
     restorePreviousState();
+    keyList->setCurrentIndex(static_cast<int>(selectionKey()) - static_cast<int>(Key::MIN));
 
     connect(this, &TransposeDialog::accepted, this, &TransposeDialog::apply);
 
@@ -247,9 +252,31 @@ bool TransposeDialog::getTransposeChordNames() const
     return transposeChordNames->isChecked();
 }
 
+Key TransposeDialog::selectionKey() const
+{
+    const INotationSelectionPtr currentSelection = selection();
+    if (!currentSelection->isRange()) {
+        return Key::C;
+    }
+
+    const INotationSelectionRangePtr range = currentSelection->range();
+    const Fraction tick = range->startTick();
+    const engraving::Score* score = notation()->elements()->msScore();
+
+    // Transpose to key uses the concert key of the first pitched staff in the range.
+    for (staff_idx_t i = range->startStaffIndex(); i < range->endStaffIndex(); ++i) {
+        const engraving::Staff* staff = score->staff(i);
+        if (staff->isPitchedStaff(tick)) {
+            return staff->concertKey(tick);
+        }
+    }
+
+    return Key::C;
+}
+
 Key TransposeDialog::transposeKey() const
 {
-    return Key(keyList->currentIndex() - 7);
+    return static_cast<Key>(keyList->currentIndex() + static_cast<int>(Key::MIN));
 }
 
 int TransposeDialog::transposeInterval() const
@@ -280,7 +307,6 @@ void TransposeDialog::restorePreviousState()
     transposeByKey->setChecked(state.transposeByKeyChecked);
     transposeByInterval->setChecked(!state.transposeByKeyChecked);
 
-    keyList->setCurrentIndex(state.keyListIdx);
     closestKey->setChecked(state.closestKeyChecked);
     upKey->setChecked(state.upKeyChecked);
     downKey->setChecked(!state.closestKeyChecked && !state.upKeyChecked);
@@ -308,7 +334,6 @@ void TransposeDialog::saveState()
     state.transposeByKeyChecked = transposeByKey->isChecked();
     state.closestKeyChecked = closestKey->isChecked();
     state.upKeyChecked = upKey->isChecked();
-    state.keyListIdx = keyList->currentIndex();
     state.upIntervalChecked = upInterval->isChecked();
     state.chromaticIntervalIdx = intervalList->currentIndex();
     state.upDiatonicChecked = upDiatonic->isChecked();

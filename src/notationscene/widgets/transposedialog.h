@@ -37,7 +37,6 @@ struct TransposeDialogState {
     bool transposeByKeyChecked = true;
     bool closestKeyChecked = true;
     bool upKeyChecked = false;
-    int keyListIdx = 7;
     bool upIntervalChecked = true;
     int chromaticIntervalIdx = 0;
     bool upDiatonicChecked = true;
@@ -80,6 +79,7 @@ private:
     void setEnableTransposeChordNames(bool val);
     bool getTransposeKeys() const;
     bool getTransposeChordNames() const;
+    Key selectionKey() const;
     Key transposeKey() const;
     int transposeInterval() const;
     TransposeDirection direction() const;
