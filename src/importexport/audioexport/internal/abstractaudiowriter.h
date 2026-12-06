@@ -69,6 +69,7 @@ private:
 
     muse::Progress m_progress;
     bool m_isCompleted = false;
+    bool m_isWaitingForPlayback = false;
     muse::Ret m_writeRet;
 };
 }

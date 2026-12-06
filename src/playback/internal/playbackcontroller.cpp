@@ -140,13 +140,21 @@ void PlaybackController::init()
             resetCurrentSequence();
         }
 
+        const uint64_t requestId = ++m_sequenceRequestId;
+
         if (!globalContext()->currentProject()) {
             return;
         }
 
         m_loadingProgress.start();
 
-        playback()->addSequence().onResolve(this, [this](const TrackSequenceId& sequenceId) {
+        playback()->addSequence().onResolve(this, [this, requestId](const TrackSequenceId& sequenceId) {
+            //! NOTE The project may have been closed or replaced before the sequence was created
+            if (requestId != m_sequenceRequestId) {
+                playback()->removeSequence(sequenceId);
+                return;
+            }
+
             setupNewCurrentSequence(sequenceId);
         });
     });
@@ -182,6 +190,11 @@ void PlaybackController::updateCurrentTempo()
 
     m_currentTempo = newTempo;
     m_currentTempoChanged.notify();
+}
+
+bool PlaybackController::isPlaybackInited() const
+{
+    return m_currentSequenceId != -1 && isLoaded();
 }
 
 bool PlaybackController::isPlayAllowed() const

@@ -24,6 +24,11 @@
 using namespace mu::playback;
 using namespace muse::actions;
 
+bool PlaybackControllerStub::isPlaybackInited() const
+{
+    return true;
+}
+
 bool PlaybackControllerStub::isPlayAllowed() const
 {
     return false;

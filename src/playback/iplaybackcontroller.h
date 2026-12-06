@@ -43,6 +43,8 @@ class IPlaybackController : MODULE_CONTEXT_INTERFACE
 public:
     virtual ~IPlaybackController() = default;
 
+    virtual bool isPlaybackInited() const = 0;
+
     virtual bool isPlayAllowed() const = 0;
     virtual muse::async::Notification isPlayAllowedChanged() const = 0;
 

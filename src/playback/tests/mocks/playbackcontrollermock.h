@@ -30,6 +30,8 @@ namespace mu::playback {
 class PlaybackControllerMock : public IPlaybackController
 {
 public:
+    MOCK_METHOD(bool, isPlaybackInited, (), (const, override));
+
     MOCK_METHOD(bool, isPlayAllowed, (), (const, override));
     MOCK_METHOD(muse::async::Notification, isPlayAllowedChanged, (), (const, override));
 

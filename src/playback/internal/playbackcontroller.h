@@ -63,6 +63,8 @@ public:
 
     void init();
 
+    bool isPlaybackInited() const override;
+
     bool isPlayAllowed() const override;
     muse::async::Notification isPlayAllowedChanged() const override;
 
@@ -234,6 +236,8 @@ private:
     notation::INotationPtr m_notation;
     notation::IMasterNotationPtr m_masterNotation;
     muse::audio::IPlayerPtr m_player;
+
+    uint64_t m_sequenceRequestId = 0;
 
     muse::async::Notification m_isPlayAllowedChanged;
     muse::async::Notification m_isPlayingChanged;
