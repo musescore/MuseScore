@@ -44,6 +44,8 @@ class AmbitusSettingsModel : public PropertiesPanelAbstractModel
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * direction READ direction CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * lineThickness READ lineThickness CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * isSmall READ isSmall CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * hasLine READ hasLine CONSTANT)
 
 public:
     explicit AmbitusSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
@@ -66,6 +68,8 @@ public:
 
     PropertyItem* direction() const;
     PropertyItem* lineThickness() const;
+    PropertyItem* isSmall() const;
+    PropertyItem* hasLine() const;
 
 private:
     PropertyItem* m_noteheadGroup = nullptr;
@@ -80,5 +84,7 @@ private:
 
     PropertyItem* m_direction = nullptr;
     PropertyItem* m_lineThickness = nullptr;
+    PropertyItem* m_isSmall = nullptr;
+    PropertyItem* m_hasLine = nullptr;
 };
 }
