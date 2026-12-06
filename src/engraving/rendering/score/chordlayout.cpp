@@ -920,6 +920,9 @@ void ChordLayout::layoutArticulations(Chord* item, LayoutContext& ctx)
         bool leaveTieSpace = leaveSpaceForTie(a);
 
         bool headSide = bottom == item->up();
+        // Not all symbols hang from their origin the way the Above/Below articulation glyphs do
+        // (e.g. tremoloDivisiDots only have an above-the-baseline form), so position by the actual bbox
+        const RectF symBox = a->ldata()->bbox();
         double y = 0.0;
         double x;
         if ((!headSide || !a->isBasicArticulation()) && item->stem()) {
@@ -968,11 +971,11 @@ void ChordLayout::layoutArticulations(Chord* item, LayoutContext& ctx)
                 }
                 if (line < lines) {        // align between staff lines
                     y = line * _lineDist;
-                    y -= a->height() * .5;
+                    y -= symBox.center().y();
                 } else if (line == lines) {
-                    y = stemSideDistance + (lines * _lineDist);
+                    y = stemSideDistance + (lines * _lineDist) - symBox.top();
                 } else {
-                    y += stemSideDistance;
+                    y += stemSideDistance - symBox.top();
                 }
             } else {
                 x = centerX(item);
@@ -987,9 +990,9 @@ void ChordLayout::layoutArticulations(Chord* item, LayoutContext& ctx)
                         line += 1;
                     }
                     y = ((line & ~1) + 3) * _lineDist;
-                    y -= a->height() * .5;
+                    y -= symBox.center().y();
                 } else {
-                    y = item->downPos() + 0.5 * item->downNote()->headHeight() + headSideDistance;
+                    y = item->downPos() + 0.5 * item->downNote()->headHeight() + headSideDistance - symBox.top();
                     if (leaveTieSpace) {
                         y += a->isStaccato() ? staccatoAdditionalTieDistance : tenutoAdditionalTieDistance;
                     }
@@ -1030,11 +1033,11 @@ void ChordLayout::layoutArticulations(Chord* item, LayoutContext& ctx)
 
                 if (line > 0) {        // align between staff lines
                     y = line * _lineDist;
-                    y += a->height() * .5;
+                    y -= symBox.center().y();
                 } else if (line == 0) {
-                    y = -stemSideDistance;
+                    y = -stemSideDistance - symBox.bottom();
                 } else {
-                    y -= stemSideDistance;
+                    y -= stemSideDistance + symBox.bottom();
                 }
             } else {
                 x = centerX(item);
@@ -1049,9 +1052,9 @@ void ChordLayout::layoutArticulations(Chord* item, LayoutContext& ctx)
                         line -= 1;
                     }
                     y = (((line + 1) & ~1) - 3) * _lineDist;
-                    y += a->height() * .5;
+                    y -= symBox.center().y();
                 } else {
-                    y = item->upPos() - 0.5 * item->downNote()->headHeight() - headSideDistance;
+                    y = item->upPos() - 0.5 * item->downNote()->headHeight() - headSideDistance - symBox.bottom();
                     if (leaveTieSpace) {
                         y -= a->isStaccato() ? staccatoAdditionalTieDistance : tenutoAdditionalTieDistance;
                     }
