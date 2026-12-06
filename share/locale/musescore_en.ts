@@ -5461,32 +5461,24 @@ followed by dashes</translation>
         <translation type="unfinished">Insert %1</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Fret %1 (TAB)</source>
         <extracomment>Fret %1 (TAB)</extracomment>
         <translation type="unfinished">Fret %1 (TAB)</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Enter TAB: fret %1</source>
         <extracomment>Enter TAB: fret %1</extracomment>
         <translation type="unfinished">Enter TAB: fret %1</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
-        <source>%1 (TAB)</source>
-        <extracomment>Addition to the name of an action to indicate that this action only applies to tablature notation. &apos;%1&apos; is the name of the action.</extracomment>
-        <translation type="unfinished">%1 (TAB)</translation>
-    </message>
-    <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Put note</source>
         <translation type="unfinished">Put note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Remove note</source>
         <translation type="unfinished">Remove note</translation>
     </message>
@@ -5571,22 +5563,22 @@ followed by dashes</translation>
         <translation type="unfinished">Go to last element in score</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move to staff above</source>
         <translation type="unfinished">Move to staff above</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move selected note/rest to staff above</source>
         <translation type="unfinished">Move selected note/rest to staff above</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move to staff below</source>
         <translation type="unfinished">Move to staff below</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move selected note/rest to staff below</source>
         <translation type="unfinished">Move selected note/rest to staff below</translation>
     </message>
@@ -5652,7 +5644,7 @@ followed by dashes</translation>
     </message>
     <message>
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Lock/unlock selected page(s)</source>
         <translation type="unfinished">Lock/unlock selected page(s)</translation>
     </message>
@@ -5717,12 +5709,12 @@ followed by dashes</translation>
         <translation type="unfinished">Add to selection: previous note/rest</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Move chord/rest left</source>
         <translation type="unfinished">Move chord/rest left</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Move chord/rest right</source>
         <translation type="unfinished">Move chord/rest right</translation>
     </message>
@@ -5912,82 +5904,82 @@ followed by dashes</translation>
         <translation type="unfinished">Redo the last notation operation</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move right</source>
         <translation type="unfinished">Move right</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Go to next notation element</source>
         <translation type="unfinished">Go to next notation element</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move right quickly</source>
         <translation type="unfinished">Move right quickly</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Go to next notation element quickly</source>
         <translation type="unfinished">Go to next notation element quickly</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move left</source>
         <translation type="unfinished">Move left</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Go to previous notation element</source>
         <translation type="unfinished">Go to previous notation element</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move left quickly</source>
         <translation type="unfinished">Move left quickly</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Go to previous notation element quickly</source>
         <translation type="unfinished">Go to previous notation element quickly</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Pitch up</source>
         <translation type="unfinished">Pitch up</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Pitch up the current note</source>
         <translation type="unfinished">Pitch up the current note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Pitch down</source>
         <translation type="unfinished">Pitch down</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Pitch down the current note</source>
         <translation type="unfinished">Pitch down the current note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Pitch up octave</source>
         <translation type="unfinished">Pitch up octave</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Pitch up the current note by an octave</source>
         <translation type="unfinished">Pitch up the current note by an octave</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Pitch down octave</source>
         <translation type="unfinished">Pitch down octave</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Pitch down the current note by an octave</source>
         <translation type="unfinished">Pitch down the current note by an octave</translation>
     </message>
@@ -6368,6 +6360,116 @@ followed by dashes</translation>
     </message>
     <message>
         <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Change voice assignment</source>
+        <translation type="unfinished">Change voice assignment</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Change which voices the selection applies to</source>
+        <translation type="unfinished">Change which voices the selection applies to</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Box (staff-attached)</source>
+        <translation type="unfinished">Box (staff-attached)</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Add box (staff-attached)</source>
+        <translation type="unfinished">Add box (staff-attached)</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Add brackets or braces to accidental</source>
+        <translation type="unfinished">Add brackets or braces to accidental</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Add brackets or braces to the selected accidental</source>
+        <translation type="unfinished">Add brackets or braces to the selected accidental</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Move horizontally</source>
+        <translation type="unfinished">Move horizontally</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Go to the next or previous notation element</source>
+        <translation type="unfinished">Go to the next or previous notation element</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Move to staff</source>
+        <translation type="unfinished">Move to staff</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Move selected note/rest to the staff above or below</source>
+        <translation type="unfinished">Move selected note/rest to the staff above or below</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Move chord/rest</source>
+        <translation type="unfinished">Move chord/rest</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Move chord/rest left or right</source>
+        <translation type="unfinished">Move chord/rest left or right</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Change pitch</source>
+        <translation type="unfinished">Change pitch</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Change pitch by a chromatic step or an octave</source>
+        <translation type="unfinished">Change pitch by a chromatic step or an octave</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Change pitch diatonically</source>
+        <translation type="unfinished">Change pitch diatonically</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Move pitch diatonically, respelling or keeping degree alterations</source>
+        <translation type="unfinished">Move pitch diatonically, respelling or keeping degree alterations</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Move measure to system</source>
+        <translation type="unfinished">Move measure to system</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Move measure to the previous or next system</source>
+        <translation type="unfinished">Move measure to the previous or next system</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Add/remove layout break</source>
+        <translation type="unfinished">Add/remove layout break</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Add/remove a system, page, or section break</source>
+        <translation type="unfinished">Add/remove a system, page, or section break</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Move system to page</source>
+        <translation type="unfinished">Move system to page</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Move system to the previous or next page</source>
+        <translation type="unfinished">Move system to the previous or next page</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set visibility</source>
         <translation type="unfinished">Set visibility</translation>
     </message>
@@ -6375,6 +6477,16 @@ followed by dashes</translation>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set visibility of selected element(s)</source>
         <translation type="unfinished">Set visibility of selected element(s)</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Add guitar bend</source>
+        <translation type="unfinished">Add guitar bend</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Add a guitar bend</source>
+        <translation type="unfinished">Add a guitar bend</translation>
     </message>
     <message>
         <location filename="src/notation/notationcommands.h" line="1"/>
@@ -6677,17 +6789,17 @@ followed by dashes</translation>
         <translation type="unfinished">Add to selection: end of score</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Edit text</source>
         <translation type="unfinished">Edit text</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Edit current element</source>
         <translation type="unfinished">Edit current element</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Edit screen element</source>
         <translation type="unfinished">Edit screen element</translation>
     </message>
@@ -6807,7 +6919,7 @@ followed by dashes</translation>
         <translation type="unfinished">Diagnostic: Show origin and combined</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Diagnostic: Check for score corruptions</source>
         <translation type="unfinished">Diagnostic: Check for score corruptions</translation>
     </message>
@@ -6907,12 +7019,12 @@ followed by dashes</translation>
         <translation type="unfinished">Extend to next note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Remove selected ran&amp;ge</source>
         <translation type="unfinished">Remove selected ran&amp;ge</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Delete selected measures</source>
         <translation type="unfinished">Delete selected measures</translation>
     </message>
@@ -7007,12 +7119,12 @@ followed by dashes</translation>
         <translation type="unfinished">Copy lyrics</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Remove empty trailing meas&amp;ures</source>
         <translation type="unfinished">Remove empty trailing meas&amp;ures</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Remove empty trailing measures</source>
         <translation type="unfinished">Remove empty trailing measures</translation>
     </message>
@@ -7147,37 +7259,37 @@ followed by dashes</translation>
         <translation type="unfinished">Exchange voice 3-4</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Add/remove system break</source>
         <translation type="unfinished">Add/remove system break</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Add/remove page break</source>
         <translation type="unfinished">Add/remove page break</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Add/remove system lock</source>
         <translation type="unfinished">Add/remove system lock</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Move measure to previous system</source>
         <translation type="unfinished">Move measure to previous system</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Move measure to next system</source>
         <translation type="unfinished">Move measure to next system</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Create system from selection</source>
         <translation type="unfinished">Create system from selection</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Add/remove section break</source>
         <translation type="unfinished">Add/remove section break</translation>
     </message>
@@ -7248,22 +7360,22 @@ followed by dashes</translation>
         <translation type="unfinished">Instrument / Staff properties</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Add/remove page lock</source>
         <translation type="unfinished">Add/remove page lock</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Create page from selection</source>
         <translation type="unfinished">Create page from selection</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Move system to previous page</source>
         <translation type="unfinished">Move system to previous page</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Move system to next page</source>
         <translation type="unfinished">Move system to next page</translation>
     </message>
@@ -7626,18 +7738,18 @@ followed by dashes</translation>
         <translation type="unfinished">Beam selected range</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Add brackets to accidental</source>
         <translation type="unfinished">Add brackets to accidental</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Add braces to element</source>
         <translation type="unfinished">Add braces to element</translation>
     </message>
     <message>
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Add parentheses to element</source>
         <translation type="unfinished">Add parentheses to element</translation>
     </message>
@@ -8203,7 +8315,7 @@ followed by dashes</translation>
         <translation type="unfinished">Zoom to two pages</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Edit element</source>
         <translation type="unfinished">Edit element</translation>
     </message>
@@ -8348,13 +8460,13 @@ followed by dashes</translation>
         <translation type="unfinished">Repeat selection</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Lock/unlock all systems</source>
         <translation type="unfinished">Lock/unlock all systems</translation>
     </message>
     <message>
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Lock/unlock selected system(s)</source>
         <translation type="unfinished">Lock/unlock selected system(s)</translation>
     </message>
@@ -8489,22 +8601,22 @@ followed by dashes</translation>
         <translation type="unfinished">Add lyrics verse</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Diatonic pitch up</source>
         <translation type="unfinished">Diatonic pitch up</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move pitch up diatonically</source>
         <translation type="unfinished">Move pitch up diatonically</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Diatonic pitch down</source>
         <translation type="unfinished">Diatonic pitch down</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move pitch down diatonically</source>
         <translation type="unfinished">Move pitch down diatonically</translation>
     </message>
@@ -8794,22 +8906,22 @@ followed by dashes</translation>
         <translation type="unfinished">Transpose down a semitone</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Diatonic pitch up (keep degree alterations)</source>
         <translation type="unfinished">Diatonic pitch up (keep degree alterations)</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move pitch up diatonically (keep degree alterations)</source>
         <translation type="unfinished">Move pitch up diatonically (keep degree alterations)</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Diatonic pitch down (keep degree alterations)</source>
         <translation type="unfinished">Diatonic pitch down (keep degree alterations)</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Move pitch down diatonically (keep degree alterations)</source>
         <translation type="unfinished">Move pitch down diatonically (keep degree alterations)</translation>
     </message>
@@ -8824,17 +8936,17 @@ followed by dashes</translation>
         <translation type="unfinished">Insert full measure rest</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Toggle multimeasure rests</source>
         <translation type="unfinished">Toggle multimeasure rests</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Toggle empty staves</source>
         <translation type="unfinished">Toggle empty staves</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Show/hide empty staves</source>
         <translation type="unfinished">Show/hide empty staves</translation>
     </message>
@@ -8859,72 +8971,77 @@ followed by dashes</translation>
         <translation type="unfinished">Make selected element(s) invisible</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Toggle automatic placement</source>
+        <translation type="unfinished">Toggle automatic placement</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
+        <source>Toggle automatic placement for the selection or all</source>
+        <translation type="unfinished">Toggle automatic placement for the selection or all</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="2"/>
         <source>Toggle automatic placement for selected elements</source>
         <translation type="unfinished">Toggle automatic placement for selected elements</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="2"/>
-        <source>Toggle automatic placement for entire score</source>
-        <translation type="unfinished">Toggle automatic placement for entire score</translation>
-    </message>
-    <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Add standard bend</source>
         <translation type="unfinished">Add standard bend</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Add pre-bend</source>
         <translation type="unfinished">Add pre-bend</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Add grace note bend</source>
         <translation type="unfinished">Add grace note bend</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Add slight bend</source>
         <translation type="unfinished">Add slight bend</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Add dive</source>
         <translation type="unfinished">Add dive</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Add pre-dive</source>
         <translation type="unfinished">Add pre-dive</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Add dip</source>
         <translation type="unfinished">Add dip</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Add scoop</source>
         <translation type="unfinished">Add scoop</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>String above (TAB)</source>
         <translation type="unfinished">String above (TAB)</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Go to string above (TAB)</source>
         <translation type="unfinished">Go to string above (TAB)</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>String below (TAB)</source>
         <translation type="unfinished">String below (TAB)</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Go to string below (TAB)</source>
         <translation type="unfinished">Go to string below (TAB)</translation>
     </message>
@@ -8939,133 +9056,111 @@ followed by dashes</translation>
         <translation type="unfinished">Toggle note input mode: insert/overwrite</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Whole note</source>
         <translation type="unfinished">Whole note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set duration: whole note</source>
         <translation type="unfinished">Set duration: whole note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Half note</source>
         <translation type="unfinished">Half note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set duration: half note</source>
         <translation type="unfinished">Set duration: half note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Quarter note</source>
         <translation type="unfinished">Quarter note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set duration: quarter note</source>
         <translation type="unfinished">Set duration: quarter note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Eighth note</source>
         <translation type="unfinished">Eighth note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set duration: eighth note</source>
         <translation type="unfinished">Set duration: eighth note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>16th note</source>
         <translation type="unfinished">16th note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set duration: 16th note</source>
         <translation type="unfinished">Set duration: 16th note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>32nd note</source>
         <translation type="unfinished">32nd note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set duration: 32nd note</source>
         <translation type="unfinished">Set duration: 32nd note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>64th note</source>
         <translation type="unfinished">64th note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set duration: 64th note</source>
         <translation type="unfinished">Set duration: 64th note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>128th note</source>
         <translation type="unfinished">128th note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set duration: 128th note</source>
         <translation type="unfinished">Set duration: 128th note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>256th note</source>
         <translation type="unfinished">256th note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set duration: 256th note</source>
         <translation type="unfinished">Set duration: 256th note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>512th note</source>
         <translation type="unfinished">512th note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set duration: 512th note</source>
         <translation type="unfinished">Set duration: 512th note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>1024th note</source>
         <translation type="unfinished">1024th note</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
         <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Set duration: 1024th note</source>
         <translation type="unfinished">Set duration: 1024th note</translation>
@@ -9122,22 +9217,22 @@ followed by dashes</translation>
         <translation type="unfinished">Tuplet</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>All voices on instrument</source>
         <translation type="unfinished">All voices on instrument</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Use all voices on instrument</source>
         <translation type="unfinished">Use all voices on instrument</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>All voices on staff</source>
         <translation type="unfinished">All voices on staff</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Use all voices on staff</source>
         <translation type="unfinished">Use all voices on staff</translation>
     </message>
@@ -9153,52 +9248,52 @@ followed by dashes</translation>
     </message>
     <message>
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Standard bend</source>
         <translation type="unfinished">Standard bend</translation>
     </message>
     <message>
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Pre-bend</source>
         <translation type="unfinished">Pre-bend</translation>
     </message>
     <message>
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Grace note bend</source>
         <translation type="unfinished">Grace note bend</translation>
     </message>
     <message>
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Slight bend</source>
         <translation type="unfinished">Slight bend</translation>
     </message>
     <message>
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Dive</source>
         <extracomment>Standard guitar dive, i.e. a movement of the tremolo bar between two pitches</extracomment>
         <translation type="unfinished">Dive</translation>
     </message>
     <message>
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Pre-dive</source>
         <extracomment>Pre-dive, i.e. a movement of the tremolo bar prepared before picking the note</extracomment>
         <translation type="unfinished">Pre-dive</translation>
     </message>
     <message>
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Dip</source>
         <extracomment>Dip, i.e. a quick touch of the tremolo bar after the note is picked</extracomment>
         <translation type="unfinished">Dip</translation>
     </message>
     <message>
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Scoop</source>
         <extracomment>Scoop, i.e. a quick movement of the tremolo bar at the start of the note</extracomment>
         <translation type="unfinished">Scoop</translation>
@@ -9214,22 +9309,27 @@ followed by dashes</translation>
         <translation type="unfinished">Add stave sharing reset</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Hammer-on/pull-off</source>
         <translation type="unfinished">Hammer-on/pull-off</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Add hammer-on/pull-off</source>
         <translation type="unfinished">Add hammer-on/pull-off</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Automation</source>
         <translation type="unfinished">Automation</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="2"/>
+        <source>Toggle automatic placement for all</source>
+        <translation type="unfinished">Toggle automatic placement for all</translation>
+    </message>
+    <message>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Toggle automation</source>
         <translation type="unfinished">Toggle automation</translation>
     </message>
@@ -9334,7 +9434,7 @@ followed by dashes</translation>
         <translation type="unfinished">Show gap rests</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationcommandsregister.cpp" line="1"/>
+        <location filename="src/notation/notationcommands.h" line="1"/>
         <source>Check for score corruptions</source>
         <translation type="unfinished">Check for score corruptions</translation>
     </message>
@@ -12187,6 +12287,22 @@ Fret %1 on strings %2</translation>
     </message>
     <message numerus="yes">
         <location filename="src/engraving/types/typesconv.cpp" line="1"/>
+        <source>box line segment(s)</source>
+        <translation type="unfinished">
+            <numerusform>box line segment(s)</numerusform>
+            <numerusform>box line segment(s)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="src/engraving/types/typesconv.cpp" line="1"/>
+        <source>Box line segment(s)</source>
+        <translation type="unfinished">
+            <numerusform>Box line segment(s)</numerusform>
+            <numerusform>Box line segment(s)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="src/engraving/types/typesconv.cpp" line="1"/>
         <source>palm mute segment(s)</source>
         <translation type="unfinished">
             <numerusform>palm mute segment(s)</numerusform>
@@ -12759,6 +12875,22 @@ Fret %1 on strings %2</translation>
         <translation type="unfinished">
             <numerusform>Vibrato(s)</numerusform>
             <numerusform>Vibrato(s)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="src/engraving/types/typesconv.cpp" line="1"/>
+        <source>box line(s)</source>
+        <translation type="unfinished">
+            <numerusform>box line(s)</numerusform>
+            <numerusform>box line(s)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="src/engraving/types/typesconv.cpp" line="1"/>
+        <source>Box line(s)</source>
+        <translation type="unfinished">
+            <numerusform>Box line(s)</numerusform>
+            <numerusform>Box line(s)</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -17992,6 +18124,16 @@ Fret %1 on strings %2</translation>
     </message>
     <message>
         <location filename="src/engraving/dom/property.cpp" line="1"/>
+        <source>box line height</source>
+        <translation type="unfinished">box line height</translation>
+    </message>
+    <message>
+        <location filename="src/engraving/dom/property.cpp" line="1"/>
+        <source>center on staff</source>
+        <translation type="unfinished">center on staff</translation>
+    </message>
+    <message>
+        <location filename="src/engraving/dom/property.cpp" line="1"/>
         <source>note-anchored line placement</source>
         <translation type="unfinished">note-anchored line placement</translation>
     </message>
@@ -18262,6 +18404,11 @@ Fret %1 on strings %2</translation>
     </message>
     <message>
         <location filename="src/engraving/dom/property.cpp" line="1"/>
+        <source>fermata type</source>
+        <translation type="unfinished">fermata type</translation>
+    </message>
+    <message>
+        <location filename="src/engraving/dom/property.cpp" line="1"/>
         <source>gradual tempo change type</source>
         <translation type="unfinished">gradual tempo change type</translation>
     </message>
@@ -18317,8 +18464,13 @@ Fret %1 on strings %2</translation>
     </message>
     <message>
         <location filename="src/engraving/dom/property.cpp" line="1"/>
-        <source>mask slur/tie</source>
-        <translation type="unfinished">mask slur/tie</translation>
+        <source>mask slur/tie over clefs, key and time signatures</source>
+        <translation type="unfinished">mask slur/tie over clefs, key and time signatures</translation>
+    </message>
+    <message>
+        <location filename="src/engraving/dom/property.cpp" line="1"/>
+        <source>mask slur/tie over measure numbers</source>
+        <translation type="unfinished">mask slur/tie over measure numbers</translation>
     </message>
     <message>
         <location filename="src/engraving/dom/property.cpp" line="1"/>
@@ -21201,6 +21353,7 @@ Fret %1 on strings %2</translation>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/frames/internal/FretFrameGapsSection.qml" line="2"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/frames/internal/VerticalGapsSection.qml" line="4"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/images/ImageSettings.qml" line="2"/>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/BoxLineSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/internal/HooksAndArrowsSection.qml" line="7"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/internal/HooksSection.qml" line="2"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/internal/LineStyleSection.qml" line="1"/>
@@ -22097,11 +22250,16 @@ pickup measure</translation>
     </message>
     <message>
         <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/LayoutPanel.qml" line="1"/>
+        <source>Show other instruments</source>
+        <translation type="unfinished">Show other instruments</translation>
+    </message>
+    <message>
+        <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/LayoutControlPanel.qml" line="1"/>
         <source>Automatically hide all empty staves</source>
         <translation type="unfinished">Automatically hide all empty staves</translation>
     </message>
     <message>
-        <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/LayoutPanel.qml" line="1"/>
+        <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/LayoutControlPanel.qml" line="1"/>
         <source>Combine instruments onto shared staves</source>
         <translation type="unfinished">Combine instruments onto shared staves</translation>
     </message>
@@ -22131,6 +22289,37 @@ pickup measure</translation>
         <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/layoutpanelcontextmenumodel.cpp" line="1"/>
         <source>Collapse all instruments</source>
         <translation type="unfinished">Collapse all instruments</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/layoutpaneltreemodel.cpp" line="1"/>
+        <source>Remove instrument(s)</source>
+        <translation type="unfinished">
+            <numerusform>Remove instrument(s)</numerusform>
+            <numerusform>Remove instrument(s)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/layoutpaneltreemodel.cpp" line="1"/>
+        <source>Remove system markings</source>
+        <translation type="unfinished">Remove system markings</translation>
+    </message>
+    <message>
+        <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/layoutpaneltreemodel.cpp" line="1"/>
+        <source>Remove selected</source>
+        <translation type="unfinished">Remove selected</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/layoutpaneltreemodel.cpp" line="1"/>
+        <source>New group with instrument(s)</source>
+        <translation type="unfinished">
+            <numerusform>New group with instrument(s)</numerusform>
+            <numerusform>New group with instrument(s)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/layoutpaneltreemodel.cpp" line="1"/>
+        <source>Move to shared stave group</source>
+        <translation type="unfinished">Move to shared stave group</translation>
     </message>
     <message numerus="yes">
         <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/layoutpaneltreemodel.cpp" line="1"/>
@@ -23796,7 +23985,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</tran
         <translation type="unfinished">An error occurred.</translation>
     </message>
     <message>
-        <location filename="src/notation/internal/notationconfiguration.cpp" line="1"/>
+        <location filename="src/notationscene/internal/notationviewconfiguration.cpp" line="1"/>
         <source>Note input preview note color</source>
         <translation type="unfinished">Note input preview note color</translation>
     </message>
@@ -25427,6 +25616,11 @@ If the issue persists, follow the steps at the troubleshooting link below.</tran
     </message>
     <message>
         <location filename="src/notationscene/qml/MuseScore/NotationScene/styledialog/SlursSection.qml" line="1"/>
+        <source>Mask slurs over measure numbers</source>
+        <translation type="unfinished">Mask slurs over measure numbers</translation>
+    </message>
+    <message>
+        <location filename="src/notationscene/qml/MuseScore/NotationScene/styledialog/SlursSection.qml" line="1"/>
         <source>Partial slurs across repeats and breaks:</source>
         <translation type="unfinished">Partial slurs across repeats and breaks:</translation>
     </message>
@@ -25459,6 +25653,11 @@ If the issue persists, follow the steps at the troubleshooting link below.</tran
         <location filename="src/notationscene/qml/MuseScore/NotationScene/styledialog/TiesSection.qml" line="1"/>
         <source>Mask ties over clefs, key and time signatures</source>
         <translation type="unfinished">Mask ties over clefs, key and time signatures</translation>
+    </message>
+    <message>
+        <location filename="src/notationscene/qml/MuseScore/NotationScene/styledialog/TiesSection.qml" line="1"/>
+        <source>Mask ties over measure numbers</source>
+        <translation type="unfinished">Mask ties over measure numbers</translation>
     </message>
 </context>
 <context>
@@ -25860,6 +26059,11 @@ If the issue persists, follow the steps at the troubleshooting link below.</tran
     </message>
     <message>
         <location filename="src/notationscene/qml/MuseScore/NotationScene/styledialog/MeasureNumbersPage.qml" line="1"/>
+        <source>Avoid collisions by:</source>
+        <translation type="unfinished">Avoid collisions by:</translation>
+    </message>
+    <message>
+        <location filename="src/notationscene/qml/MuseScore/NotationScene/styledialog/MeasureNumbersPage.qml" line="1"/>
         <source>Measure number range at multimeasure rests</source>
         <translation type="unfinished">Measure number range at multimeasure rests</translation>
     </message>
@@ -25952,6 +26156,16 @@ If the issue persists, follow the steps at the troubleshooting link below.</tran
         <location filename="src/notationscene/qml/MuseScore/NotationScene/styledialog/VoltasPage.qml" line="1"/>
         <source>To left side of barlines</source>
         <translation type="unfinished">To left side of barlines</translation>
+    </message>
+    <message>
+        <location filename="src/notationscene/qml/MuseScore/NotationScene/styledialog/measurenumberspagemodel.cpp" line="1"/>
+        <source>Moving outside other notation</source>
+        <translation type="unfinished">Moving outside other notation</translation>
+    </message>
+    <message>
+        <location filename="src/notationscene/qml/MuseScore/NotationScene/styledialog/measurenumberspagemodel.cpp" line="1"/>
+        <source>Fitting into gaps where possible</source>
+        <translation type="unfinished">Fitting into gaps where possible</translation>
     </message>
 </context>
 <context>
@@ -26645,6 +26859,12 @@ failed.</translation>
         <location filename="src/palette/internal/palettecreator.cpp" line="1"/>
         <source>Line (left arrowhead)</source>
         <translation type="unfinished">Line (left arrowhead)</translation>
+    </message>
+    <message>
+        <location filename="src/palette/internal/palettecompat.cpp" line="1"/>
+        <location filename="src/palette/internal/palettecreator.cpp" line="1"/>
+        <source>Box (staff-attached)</source>
+        <translation type="unfinished">Box (staff-attached)</translation>
     </message>
     <message>
         <location filename="src/palette/internal/palettecompat.cpp" line="1"/>
@@ -33534,7 +33754,7 @@ failed.</translation>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/bends/BendSettings.qml" line="3"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/chordsymbols/ChordSymbolSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/clefs/ClefSettings.qml" line="2"/>
-        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/SlurAndTieSettings.qml" line="4"/>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/SlurAndTieSettings.qml" line="5"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/notes/internal/NoteheadTypeSelector.qml" line="2"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/notes/noteheads/HeadSettings.qml" line="2"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/ornaments/OrnamentSettings.qml" line="2"/>
@@ -33651,6 +33871,7 @@ failed.</translation>
     <message>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/common/PlacementSection.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/common/VoicesAndPositionSection.qml" line="1"/>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/BoxLineSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/GradualTempoChangeSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/HairpinLineSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/parts/PartsSettings.qml" line="1"/>
@@ -33663,6 +33884,7 @@ failed.</translation>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/articulations/ArticulationSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/bends/BendSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/frames/internal/VerticalGapsSection.qml" line="2"/>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/BoxLineSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/ChordBracketSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/SlurAndTieSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/ornaments/OrnamentSettings.qml" line="1"/>
@@ -33675,6 +33897,7 @@ failed.</translation>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/articulations/ArticulationSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/bends/BendSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/frames/internal/VerticalGapsSection.qml" line="2"/>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/BoxLineSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/ChordBracketSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/SlurAndTieSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/ornaments/OrnamentSettings.qml" line="1"/>
@@ -33760,7 +33983,7 @@ failed.</translation>
     </message>
     <message>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/common/CenterBetweenStavesSection.qml" line="1"/>
-        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/SlurAndTieSettings.qml" line="1"/>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/SlurAndTieSettings.qml" line="2"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/notes/noteheads/HeadSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/ornaments/OrnamentSettings.qml" line="1"/>
         <source>On</source>
@@ -33768,7 +33991,7 @@ failed.</translation>
     </message>
     <message>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/common/CenterBetweenStavesSection.qml" line="1"/>
-        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/SlurAndTieSettings.qml" line="1"/>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/SlurAndTieSettings.qml" line="2"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/notes/noteheads/HeadSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/ornaments/OrnamentSettings.qml" line="1"/>
         <source>Off</source>
@@ -34854,6 +35077,7 @@ failed.</translation>
     </message>
     <message>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/frames/VerticalFrameSettings.qml" line="1"/>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/BoxLineSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/internal/HairpinStyleSettings.qml" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/spacers/SpacerSettings.qml" line="1"/>
         <source>Height</source>
@@ -35298,6 +35522,11 @@ failed.</translation>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/SlurAndTieSettings.qml" line="1"/>
         <source>Mask over clefs, key and time signatures</source>
         <translation type="unfinished">Mask over clefs, key and time signatures</translation>
+    </message>
+    <message>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/SlurAndTieSettings.qml" line="1"/>
+        <source>Mask over measure numbers</source>
+        <translation type="unfinished">Mask over measure numbers</translation>
     </message>
     <message>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/SlurAndTieSettings.qml" line="1"/>
@@ -36936,6 +37165,16 @@ failed.</translation>
         <source>System &amp; page layout</source>
         <translation type="unfinished">System &amp; page layout</translation>
     </message>
+    <message>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/BoxLineSettings.qml" line="1"/>
+        <source>Center</source>
+        <translation type="unfinished">Center</translation>
+    </message>
+    <message>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/boxlinesettingsmodel.cpp" line="1"/>
+        <source>Box</source>
+        <translation type="unfinished">Box</translation>
+    </message>
 </context>
 <context>
     <name>propertiespanel </name>
@@ -37279,12 +37518,14 @@ failed.</translation>
     <message>
         <location filename="src/notationscene/qml/MuseScore/NotationScene/abstractelementpopupmodel.cpp" line="2"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/frames/verticalframesettingsmodel.cpp" line="1"/>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/boxlinesettingsmodel.cpp" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/propertiespanelabstractmodel.cpp" line="1"/>
         <source>Edit %1</source>
         <translation type="unfinished">Edit %1</translation>
     </message>
     <message>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/frames/verticalframesettingsmodel.cpp" line="1"/>
+        <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/lines/boxlinesettingsmodel.cpp" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/notation/notes/noteheads/noteheadsettingsmodel.cpp" line="1"/>
         <location filename="src/propertiespanel/qml/MuseScore/PropertiesPanel/propertiespanelabstractmodel.cpp" line="1"/>
         <source>Reset %1</source>
@@ -37657,6 +37898,11 @@ failed.</translation>
         <location filename="src/notationscene/qml/MuseScore/NotationScene/elementpopups/dynamicpopupmodel.cpp" line="1"/>
         <source>Add hairpin</source>
         <translation type="unfinished">Add hairpin</translation>
+    </message>
+    <message>
+        <location filename="src/notation/internal/notationinteraction.cpp" line="1"/>
+        <source>Add box</source>
+        <translation type="unfinished">Add box</translation>
     </message>
     <message>
         <location filename="src/notation/internal/notationinteraction.cpp" line="1"/>
