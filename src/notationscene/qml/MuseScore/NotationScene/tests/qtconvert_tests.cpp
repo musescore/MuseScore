@@ -214,7 +214,7 @@ TEST(NotationScene_QtConvertTests, FromQtContextMenuEvent_MouseAtZero_HasTheView
 TEST(NotationScene_QtConvertTests, FromQtContextMenuEvent_WithoutPosition_HasNoPosition)
 {
     //! [GIVEN] A context menu event of the keyboard without a position
-    QContextMenuEvent qevent(QContextMenuEvent::Keyboard, QPoint());
+    QContextMenuEvent qevent(QContextMenuEvent::Keyboard, QPoint(), QPoint());
 
     //! [WHEN] Converting it
     const ContextMenuEvent event = fromQtContextMenuEvent(&qevent, QPointF(5, 6));
