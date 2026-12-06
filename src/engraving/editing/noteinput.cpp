@@ -28,6 +28,7 @@
 
 #include "translation.h"
 
+#include "editenharmonicspelling.h"
 #include "editmeasures.h"
 #include "editnote.h"
 #include "inserttime.h"
@@ -592,10 +593,18 @@ Note* NoteInput::addPitchToChord(Transaction& tx, Score* score, NoteVal& nval, C
 //   addMidiPitch
 //---------------------------------------------------------
 
-Note* NoteInput::addMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, bool allowTransposition)
+Note* NoteInput::addMidiPitch(Transaction& tx, Score* score, int pitch, MidiPitchTarget target, bool allowTransposition)
 {
-    NoteVal nval = noteVal(score, pitch, score->inputState().staffIdx(), allowTransposition);
-    return addPitch(tx, score, nval, addFlag);
+    const InputState& input = score->inputState();
+    const NoteEntryMethod method = input.noteEntryMethod();
+    const bool spellChord = target == MidiPitchTarget::HELD_CHORD && input.accidentalType() == AccidentalType::NONE
+                            && (method == NoteEntryMethod::BY_NOTE_NAME || method == NoteEntryMethod::DEFAULT);
+    NoteVal nval = noteVal(score, pitch, input.staffIdx(), allowTransposition);
+    Note* note = addPitch(tx, score, nval, target != MidiPitchTarget::NEW_CHORD);
+    if (note && spellChord) {
+        EditEnharmonicSpelling::spellMidiChord(note->chord());
+    }
+    return note;
 }
 
 //---------------------------------------------------------
@@ -604,7 +613,8 @@ Note* NoteInput::addMidiPitch(Transaction& tx, Score* score, int pitch, bool add
 
 Note* NoteInput::addTiedMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, Chord* prevChord, bool allowTransposition)
 {
-    Note* n = addMidiPitch(tx, score, pitch, addFlag, allowTransposition);
+    const MidiPitchTarget target = addFlag ? MidiPitchTarget::PREVIOUS_CHORD : MidiPitchTarget::NEW_CHORD;
+    Note* n = addMidiPitch(tx, score, pitch, target, allowTransposition);
     if (prevChord) {
         Note* nn = prevChord->findNote(n->pitch());
         if (nn) {

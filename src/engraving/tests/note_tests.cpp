@@ -22,6 +22,9 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+#include <memory>
+
 #include "engraving/compat/scoreaccess.h"
 #include "engraving/dom/accidental.h"
 #include "engraving/dom/articulation.h"
@@ -563,6 +566,124 @@ TEST_F(Engraving_NoteTests, tpcTranspose)
     score->endCmd();
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "tpc-transpose-test.mscx", NOTE_DATA_DIR + "tpc-transpose-ref.mscx"));
+}
+
+TEST_F(Engraving_NoteTests, midiChordSpellingInDMajor)
+{
+    const std::unique_ptr<MasterScore> score(ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx"));
+    ASSERT_TRUE(score);
+
+    score->startCmd(TranslatableString::untranslatable("Engraving note tests"));
+    auto& tx = score->transactionManager()->currentOrDummyTransaction();
+    KeySigEvent key;
+    key.setConcertKey(Key::D);
+    EditKeySig::undoChangeKeySig(tx, score.get(), score->staff(0), Fraction(0, 1), key);
+
+    InputState& input = score->inputState();
+    input.setTrack(0);
+    input.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    input.setDuration(DurationType::V_QUARTER);
+    input.setNoteEntryMode(true);
+
+    struct ChordPattern {
+        std::array<int, 3> semitones;
+        std::array<int, 3> diatonicSteps;
+    };
+    const ChordPattern chords[] = {
+        { { 4, 7, 9 }, { 2, 4, 5 } },  // Major sixth
+        { { 4, 7, 11 }, { 2, 4, 6 } }, // Major seventh
+        { { 2, 7, 11 }, { 1, 4, 6 } }, // Major seventh suspended second
+    };
+    for (const ChordPattern& chord : chords) {
+        for (int rootPitch = 60; rootPitch < 60 + PITCH_DELTA_OCTAVE; ++rootPitch) {
+            SCOPED_TRACE(rootPitch);
+            SCOPED_TRACE(chord.semitones.back());
+            Note* root = NoteInput::addMidiPitch(tx, score.get(), rootPitch, MidiPitchTarget::NEW_CHORD, false);
+            ASSERT_TRUE(root);
+            std::array<Note*, 3> notes {};
+            for (size_t i = 0; i < notes.size(); ++i) {
+                notes[i] = NoteInput::addMidiPitch(tx, score.get(), rootPitch + chord.semitones[i], MidiPitchTarget::HELD_CHORD, false);
+                ASSERT_TRUE(notes[i]);
+                ASSERT_EQ(notes[i]->chord(), root->chord());
+            }
+
+            EXPECT_EQ(root->pitch(), rootPitch);
+            const int rootStep = tpc2step(root->tpc1());
+            for (size_t i = 0; i < notes.size(); ++i) {
+                EXPECT_EQ(notes[i]->pitch(), rootPitch + chord.semitones[i]);
+                const int steps = tpc2step(notes[i]->tpc1()) - rootStep;
+                EXPECT_EQ((steps + STEP_DELTA_OCTAVE) % STEP_DELTA_OCTAVE, chord.diatonicSteps[i]);
+            }
+        }
+    }
+    score->endCmd();
+}
+
+TEST_F(Engraving_NoteTests, midiChordSpellingInConcertAndWrittenPitch)
+{
+    for (bool concertPitch : { true, false }) {
+        SCOPED_TRACE(concertPitch);
+        const std::unique_ptr<MasterScore> score(ScoreRW::readScore(NOTE_DATA_DIR + u"tpc-transpose.mscx"));
+        ASSERT_TRUE(score);
+
+        score->startCmd(TranslatableString::untranslatable("Engraving note tests"));
+        auto& tx = score->transactionManager()->currentOrDummyTransaction();
+        score->cmdConcertPitchChanged(concertPitch);
+        KeySigEvent key;
+        key.setConcertKey(Key::B_B);
+        EditKeySig::undoChangeKeySig(tx, score.get(), score->staff(0), Fraction(0, 1), key);
+
+        InputState& input = score->inputState();
+        input.setTrack(0);
+        input.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+        input.setDuration(DurationType::V_HALF);
+        input.setNoteEntryMode(true);
+
+        // The MIDI keyboard can send written pitches for the B-flat instrument.
+        const int pitchOffset = concertPitch ? 0 : 2;
+        Note* root = NoteInput::addMidiPitch(tx, score.get(), 64 + pitchOffset, MidiPitchTarget::NEW_CHORD, true);
+        Note* third = NoteInput::addMidiPitch(tx, score.get(), 68 + pitchOffset, MidiPitchTarget::HELD_CHORD, true);
+        Note* fifth = NoteInput::addMidiPitch(tx, score.get(), 71 + pitchOffset, MidiPitchTarget::HELD_CHORD, true);
+        score->endCmd();
+        ASSERT_TRUE(root);
+        ASSERT_TRUE(third);
+        ASSERT_TRUE(fifth);
+
+        // E major sounds, G-flat major is written.
+        EXPECT_EQ(root->pitch(), 64);
+        EXPECT_EQ(third->pitch(), 68);
+        EXPECT_EQ(fifth->pitch(), 71);
+        EXPECT_EQ(root->tpc1(), Tpc::TPC_E);
+        EXPECT_EQ(third->tpc1(), Tpc::TPC_G_S);
+        EXPECT_EQ(fifth->tpc1(), Tpc::TPC_B);
+        EXPECT_EQ(root->tpc2(), Tpc::TPC_G_B);
+        EXPECT_EQ(third->tpc2(), Tpc::TPC_B_B);
+        EXPECT_EQ(fifth->tpc2(), Tpc::TPC_D_B);
+    }
+}
+
+TEST_F(Engraving_NoteTests, midiPitchAddedToPreviousChordKeepsItsSpelling)
+{
+    const std::unique_ptr<MasterScore> score(ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx"));
+    ASSERT_TRUE(score);
+
+    InputState& input = score->inputState();
+    input.setTrack(0);
+    input.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    input.setDuration(DurationType::V_QUARTER);
+    input.setNoteEntryMode(true);
+
+    score->startCmd(TranslatableString::untranslatable("Engraving note tests"));
+    auto& tx = score->transactionManager()->currentOrDummyTransaction();
+    Note* root = NoteInput::addMidiPitch(tx, score.get(), 61, MidiPitchTarget::NEW_CHORD, false);
+    ASSERT_TRUE(root);
+    EditNote::undoChangePitch(score.get(), root, 61, Tpc::TPC_C_S, Tpc::TPC_C_S);
+    Note* third = NoteInput::addMidiPitch(tx, score.get(), 65, MidiPitchTarget::PREVIOUS_CHORD, false);
+    score->endCmd();
+    ASSERT_TRUE(third);
+    EXPECT_EQ(third->chord(), root->chord());
+    EXPECT_EQ(root->tpc1(), Tpc::TPC_C_S);
+    EXPECT_EQ(root->tpc2(), Tpc::TPC_C_S);
 }
 
 //---------------------------------------------------------
