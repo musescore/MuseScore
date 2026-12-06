@@ -313,6 +313,91 @@ static const std::vector<Command> TAB_COMMANDS = {
     GotoStringBelowCommand::id
 };
 
+// Commands that edit or add to the selection. A shared stave's content is generated
+// from its origin staves, so these are disabled while the selection is on a shared stave
+static const std::vector<Command> SHARED_STAVE_BLOCKED_COMMANDS = {
+    // Note input bar
+    SetDurationCommand::id,
+    ToggleDotsCommand::id,
+    ToggleAccidentalCommand::id,
+    ToggleArticulationCommand::id,
+    UseVoiceCommand::id,
+    AddTextCommand::id,
+    AddHairpinCommand::id,
+    AddOttavaCommand::id,
+    ToggleRestCommand::id,
+    FlipCommand::id,
+    MOVE_UP_COMMAND,
+    MOVE_DOWN_COMMAND,
+    AddIntervalCommand::id,
+    AddInterval1Command::id,
+    AddInterval2Command::id,
+    AddInterval3Command::id,
+    AddInterval4Command::id,
+    AddInterval5Command::id,
+    AddInterval6Command::id,
+    AddInterval7Command::id,
+    AddInterval8Command::id,
+    AddInterval9Command::id,
+    AddInterval10Command::id,
+    AddIntervalMinus2Command::id,
+    AddIntervalMinus3Command::id,
+    AddIntervalMinus4Command::id,
+    AddIntervalMinus5Command::id,
+    AddIntervalMinus6Command::id,
+    AddIntervalMinus7Command::id,
+    AddIntervalMinus8Command::id,
+    AddIntervalMinus9Command::id,
+    AddIntervalMinus10Command::id,
+    // Text
+    AddSystemTextCommand::id,
+    AddStaffTextCommand::id,
+    AddDynamicCommand::id,
+    AddExpressionTextCommand::id,
+    AddRehearsalMarkTextCommand::id,
+    AddInstrumentChangeTextCommand::id,
+    AddFingeringTextCommand::id,
+    AddStickingTextCommand::id,
+    AddChordTextCommand::id,
+    AddRomanNumeralTextCommand::id,
+    AddNashvilleNumberTextCommand::id,
+    AddLyricsCommand::id,
+    AddFiguredBassCommand::id,
+    AddTempoCommand::id,
+    // Lines
+    AddHairpinCrescendoCommand::id,
+    AddHairpinDiminuendoCommand::id,
+    AddOttava8vaCommand::id,
+    AddOttava8vbCommand::id,
+    AddNoteLineCommand::id,
+    // Chord and fretboard diagrams
+    AddFretboardDiagramCommand::id,
+    // Paste
+    PasteCommand::id,
+    PasteDefaultCommand::id,
+    PasteHalfCommand::id,
+    PasteDoubleCommand::id,
+    PasteSpecialCommand::id,
+    CopyPasteSwapCommand::id,
+    RepeatSelectionCommand::id,
+};
+
+static const std::vector<Command>& sharedStaveBlockedCommands()
+{
+    static const std::vector<Command> result = [] {
+        std::vector<Command> commandList = SHARED_STAVE_BLOCKED_COMMANDS;
+        for (const std::vector<Command>& list : { NOTE_COMMANDS, TUPLET_COMMANDS, ADD_COMMANDS, commands(DURATION_COMMANDS),
+                                                  commands(DOT_COUNT_COMMANDS), commands(ACCIDENTAL_COMMANDS),
+                                                  commands(ADD_ARTICULATION_COMMANDS), commands(VOICE_COMMANDS),
+                                                  NOTE_INPUT_COMMANDS }) {
+            commandList.insert(commandList.end(), list.begin(), list.end());
+        }
+        return commandList;
+    }();
+
+    return result;
+}
+
 static const std::vector<Command> DEBUG_COMMANDS = {
     SHOW_ELEMENT_BOUNDING_RECTS_COMMAND,
     COLOR_ELEMENT_SHAPES_COMMAND,
@@ -365,10 +450,13 @@ void NotationCommandsState::init()
         updateCommandStates({ MakeIntoSystemCommand::id });
         updateCommandStates({ MakeIntoPageCommand::id });
         updateCommandStates(TAB_COMMANDS);
+        updateCommandStates(sharedStaveBlockedCommands());
     });
 
     controller()->stackChanged().onNotify(this, [this]() {
         updateCommandStates(UNDO_REDO_COMMANDS);
+        // turning stave sharing on or off changes which staves are shared
+        updateCommandStates(sharedStaveBlockedCommands());
     });
 
     controller()->textEditingChanged().onReceive(this, [this](bool) {
@@ -398,6 +486,8 @@ void NotationCommandsState::init()
         updateCommandStates(NOTE_OR_REST_SELECTED_COMMANDS);
         updateCommandStates(TUPLET_COMMANDS);
         updateCommandStates(TAB_COMMANDS);
+        // also notified when switching to another notation, which has its own selection
+        updateCommandStates(sharedStaveBlockedCommands());
     });
 
     controller()->scoreConfigChanged().onReceive(this, [this](ScoreConfigType configType) {
@@ -600,6 +690,9 @@ CommandState NotationCommandsState::doCommandState(const Command& command) const
 CommandState NotationCommandsState::commandState(const Command& command) const
 {
     CommandState state = doCommandState(command);
+    if (state.enabled && muse::contains(sharedStaveBlockedCommands(), command) && controller()->selectionIsOnSharedStave()) {
+        state.enabled = false;
+    }
     // LOGDA() << "command: " << command
     //         << ", enabled: " << state.enabled
     //         << ", checked: " << state.checked;

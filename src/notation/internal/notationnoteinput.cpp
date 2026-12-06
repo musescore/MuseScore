@@ -40,6 +40,7 @@
 #include "engraving/dom/utils.h"
 
 #include "engraving/editing/editnote.h"
+#include "engraving/editing/editstavesharing.h"
 #include "engraving/editing/edittie.h"
 #include "engraving/editing/noteinput.h"
 #include "engraving/editing/transaction/transaction.h"
@@ -96,6 +97,8 @@ NotationNoteInput::NotationNoteInput(const IGetScore* getScore, INotationInterac
     : muse::Contextable(iocCtx), m_getScore(getScore), m_interaction(interaction), m_undoStack(undoStack)
 {
     m_interaction->selectionChanged().onNotify(this, [this]() {
+        endNoteInputIfBlocked();
+
         if (!isNoteInputMode()) {
             updateInputState();
         } else if (shouldSetupInputNote()) {
@@ -116,6 +119,7 @@ NotationNoteInput::NotationNoteInput(const IGetScore* getScore, INotationInterac
     });
     if (m_undoStack) {
         m_undoStack->stackChanged().onNotify(this, [this]() {
+            endNoteInputIfBlocked();
             announcePendingTupletChange();
         });
     }
@@ -145,7 +149,7 @@ void NotationNoteInput::startNoteInput(NoteInputMethod method, bool focusNotatio
         return;
     }
 
-    if (Part* part = el->part(); part && part->isSharedPart()) {
+    if (EditStaveSharing::isSharedPartEnabled(el->part())) {
         return;
     }
 
@@ -162,7 +166,7 @@ void NotationNoteInput::startNoteInput(NoteInputMethod method, bool focusNotatio
     is.setRest(false);
     is.setNoteEntryMode(true);
 
-    const Staff* staff = score()->staff(is.track() / VOICES);
+    const Staff* staff = score()->staff(is.staffIdx());
 
     if (noteInputMethodAvailable(method, staff, is.tick())) {
         is.setNoteEntryMethod(method);
@@ -446,6 +450,18 @@ void NotationNoteInput::endNoteInput(bool resetState)
     notifyAboutNoteInputEnded();
     updateInputState();
     announce(TranslatableString("noteInputMethod", "Normal mode").translated());
+}
+
+void NotationNoteInput::endNoteInputIfBlocked()
+{
+    if (!isNoteInputMode()) {
+        return;
+    }
+
+    const Staff* staff = state().staff();
+    if (EditStaveSharing::isSharedPartEnabled(staff ? staff->part() : nullptr)) {
+        endNoteInput(true);
+    }
 }
 
 Channel</*focusNotation*/ bool> NotationNoteInput::noteInputStarted() const
