@@ -22,7 +22,10 @@
 #include "textlayout.h"
 #include "tlayout.h"
 #include "dom/box.h"
+#include "dom/chord.h"
+#include "dom/note.h"
 #include "dom/page.h"
+#include "dom/segment.h"
 #include "dom/staff.h"
 #include "dom/textlinebase.h"
 #include "types/typesconv.h"
@@ -214,6 +217,23 @@ void TextLayout::textHorizontalLayout(const TextBase* item, Shape& shape, double
         // For items aligned to notehead/rests
         double mag = item->staff() ? item->staff()->staffMag(item) : 1.0;
         layoutWidth = item->symWidth(SymId::noteheadBlack) * mag;
+
+        // Sticking belongs to a specific note, so centre it on the actual noteheads, which may be
+        // wider or narrower than a black notehead and offset from the segment (e.g. drum noteheads)
+        if (item->isSticking() && item->ownershipParent() && item->ownershipParent()->isSegment()) {
+            const EngravingItem* el = toSegment(item->ownershipParent())->element(item->track());
+            if (el && el->isChord()) {
+                const Chord* chord = toChord(el);
+                RectF headsRect;
+                for (const Note* note : chord->notes()) {
+                    headsRect |= note->ldata()->bbox().translated(note->pos() + chord->pos());
+                }
+                if (headsRect.isValid() && headsRect.width() > 0.0) {
+                    leftMargin = headsRect.left();
+                    layoutWidth = headsRect.width();
+                }
+            }
+        }
     }
 
     // Position and alignment
