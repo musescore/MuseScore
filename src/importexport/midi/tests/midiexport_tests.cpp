@@ -216,6 +216,11 @@ TEST_F(MidiExportTests, midiMutedUnison) {
     exportAndCompareWithRef("testMutedUnison");
 }
 
+TEST_F(MidiExportTests, midiUnisonOnsets) {
+    // Two C4s start together on channel 0. Only channel 1 has a restrike at tick 240.
+    exportAndCompareWithRef("testUnisonOnsets");
+}
+
 TEST_F(MidiExportTests, midiMeasureRepeats) {
     exportAndCompareWithRef("testMeasureRepeats");
 }
