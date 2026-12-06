@@ -3645,6 +3645,29 @@ Measure* Score::undoGetMeasure(const Fraction& tick)
     return tick2measure(tick);
 }
 
+// Layout forces the end barline of a repeat-end measure to END_REPEAT outside the undo stack.
+// Record that change here so undo restores the previous barline (#35533).
+static void undoSetEndRepeatBarLines(Measure* measure)
+{
+    if (measure->repeatEnd()) {
+        return;
+    }
+    Segment* segment = measure->findSegmentR(SegmentType::EndBarLine, measure->ticks());
+    if (!segment) {
+        return;
+    }
+    for (EngravingItem* e : segment->elist()) {
+        if (!e || !e->isBarLine() || e->generated()
+            || toBarLine(e)->barLineType() == BarLineType::END_REPEAT) {
+            continue;
+        }
+        Score* score = e->score();
+        score->undo(new ChangeProperty(e, Pid::BARLINE_TYPE, PropertyValue::fromValue(BarLineType::END_REPEAT),
+                                       PropertyFlags::NOSTYLE));
+        score->undo(new ChangeProperty(e, Pid::GENERATED, true, PropertyFlags::NOSTYLE));
+    }
+}
+
 void Score::undoChangeBarLineType(BarLine* bl, BarLineType barType, bool allStaves, bool replace)
 {
     if (barType == bl->barLineType()) {
@@ -3834,25 +3857,7 @@ void Score::undoChangeBarLineType(BarLine* bl, BarLineType barType, bool allStav
         }
     }
     break;
-    case BarLineType::END_REPEAT: {
-        for (size_t staffIdx = 0; staffIdx < m2->score()->nstaves(); ++staffIdx) {
-            if (m2->isMeasureRepeatGroupWithNextM(staffIdx)) {
-                MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
-                return;
-            }
-        }
-        for (Score* lscore : m2->score()->scoreList()) {
-            Measure* lmeasure = lscore->tick2measure(m2->tick());
-            if (lmeasure) {
-                lmeasure->undoChangeProperty(Pid::REPEAT_END, true);
-                lmeasure = lmeasure->nextMeasure();
-                if (lmeasure && replace) {
-                    lmeasure->undoChangeProperty(Pid::REPEAT_START, false);
-                }
-            }
-        }
-    }
-    break;
+    case BarLineType::END_REPEAT:
     case BarLineType::END_START_REPEAT: {
         for (size_t staffIdx = 0; staffIdx < m2->score()->nstaves(); ++staffIdx) {
             if (m2->isMeasureRepeatGroupWithNextM(staffIdx)) {
@@ -3860,14 +3865,17 @@ void Score::undoChangeBarLineType(BarLine* bl, BarLineType barType, bool allStav
                 return;
             }
         }
+        const bool startRepeat = barType == BarLineType::END_START_REPEAT;
         for (Score* lscore : m2->score()->scoreList()) {
             Measure* lmeasure = lscore->tick2measure(m2->tick());
-            if (lmeasure) {
-                lmeasure->undoChangeProperty(Pid::REPEAT_END, true);
-                lmeasure = lmeasure->nextMeasure();
-                if (lmeasure) {
-                    lmeasure->undoChangeProperty(Pid::REPEAT_START, true);
-                }
+            if (!lmeasure) {
+                continue;
+            }
+            undoSetEndRepeatBarLines(lmeasure);
+            lmeasure->undoChangeProperty(Pid::REPEAT_END, true);
+            Measure* next = lmeasure->nextMeasure();
+            if (next && (startRepeat || replace)) {
+                next->undoChangeProperty(Pid::REPEAT_START, startRepeat);
             }
         }
     }
