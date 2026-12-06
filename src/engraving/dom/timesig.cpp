@@ -80,7 +80,8 @@ double TimeSig::mag() const
 
 //---------------------------------------------------------
 //   setSig
-//    custom text has to be set after setSig()
+//    Sets the value and resets type, custom strings and
+//    large parentheses. To change one field, use setProperty().
 //---------------------------------------------------------
 
 void TimeSig::setSig(const Fraction& f, TimeSigType st)
@@ -239,17 +240,22 @@ bool TimeSig::setProperty(Pid propertyId, const PropertyValue& v)
         }
         setShowCourtesySig(v.toBool());
         break;
+    // Each property changes one field, so undo can restore value, type and
+    // strings in any order. A value change also clears large parentheses,
+    // which have no property. setSig() is the call that resets the whole
+    // appearance.
     case Pid::NUMERATOR_STRING:
-        setNumeratorString(v.value<String>());
+        m_numeratorString = v.value<String>();
         break;
     case Pid::DENOMINATOR_STRING:
-        setDenominatorString(v.value<String>());
+        m_denominatorString = v.value<String>();
         break;
     case Pid::GROUP_NODES:
         setGroups(v.value<GroupNodes>());
         break;
     case Pid::TIMESIG:
-        setSig(v.value<Fraction>());
+        m_sig = v.value<Fraction>();
+        m_largeParentheses = false;
         break;
     case Pid::TIMESIG_STRETCH:
         setStretch(v.value<Fraction>());
