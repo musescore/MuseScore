@@ -324,6 +324,11 @@ muse::async::Channel<float> Score::layoutProgressChannel() const
     return m_layoutProgressChannel;
 }
 
+muse::async::Notification Score::layoutCompleted() const
+{
+    return m_layoutCompleted;
+}
+
 //---------------------------------------------------------
 //   Score::clone
 //         To create excerpt clone to show when changing PageSettings
@@ -5011,6 +5016,7 @@ void Score::doLayoutRange(const Fraction& st, const Fraction& et)
     }
 
     renderer()->layoutScore(this, start, end);
+    m_layoutCompleted.notify();
 }
 
 void Score::updatePaddingTables()

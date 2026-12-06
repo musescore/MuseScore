@@ -93,7 +93,10 @@ void TextLayout::layoutBaseTextBase1(const TextBase* item, TextBase::LayoutData*
                 const Box* b = toBox(parent);
                 yoff = b->topMargin() * DPMM;
 
-                if (b->height() < bb.bottom()) {
+                // A fixed-height VBox should align text against its actual
+                // inner bounds, even if the text is too tall.
+                const bool fixedHeightVBox = b->isVBox() && !b->isAutoSizeEnabled();
+                if (!fixedHeightVBox && b->height() < bb.bottom()) {
                     h = b->height() / 2 + bb.height();
                 } else {
                     h  = b->height() - yoff - b->bottomMargin() * DPMM;

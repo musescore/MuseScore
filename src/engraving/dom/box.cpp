@@ -623,6 +623,11 @@ double VBox::maxHeight() const
     return absoluteFromSpatium(30_sp);
 }
 
+Spatium VBox::renderedBoxHeight() const
+{
+    return ldata()->isSetBbox() ? Spatium(height() / absoluteFromSpatium(1.0_sp)) : boxHeight();
+}
+
 PropertyValue VBox::getProperty(Pid propertyId) const
 {
     switch (propertyId) {
@@ -674,12 +679,16 @@ bool VBox::setProperty(Pid propertyId, const PropertyValue& v)
 
 void VBox::startDragGrip(EditData& ed)
 {
-    const double sp = sizeIsSpatiumDependent() ? spatium() : style().defaultSpatium();
-    if (isAutoSizeEnabled()) {
-        setAutoSizeEnabled(false);
-        setBoxHeight(Spatium(height() / sp));
-    }
     Box::startDragGrip(ed);
+
+    if (isAutoSizeEnabled()) {
+        // Make sure undo also re-enables autoSize.
+        ed.getData(this)->pushProperty(Pid::BOX_AUTOSIZE);
+
+        // Set the new height and disable autoSize.
+        setBoxHeight(renderedBoxHeight());
+        setAutoSizeEnabled(false);
+    }
 }
 
 bool VBox::acceptDrop(EditData& data) const
