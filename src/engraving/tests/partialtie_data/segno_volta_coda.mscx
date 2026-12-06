@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<museScore version="5.00">
+  <programVersion>5.0.0</programVersion>
+  <programRevision></programRevision>
+  <Score>
+    <eid>rWNuN94/UyJ_2MojeOzUNBD</eid>
+    <Division>480</Division>
+    <showInvisible>0</showInvisible>
+    <showUnprintable>0</showUnprintable>
+    <showFrames>1</showFrames>
+    <showMargins>0</showMargins>
+    <open>1</open>
+    <metaTag name="arranger"></metaTag>
+    <metaTag name="audioComUrl"></metaTag>
+    <metaTag name="composer">Composer / arranger</metaTag>
+    <metaTag name="copyright"></metaTag>
+    <metaTag name="creationDate">2026-11-28</metaTag>
+    <metaTag name="lyricist"></metaTag>
+    <metaTag name="movementNumber"></metaTag>
+    <metaTag name="movementTitle"></metaTag>
+    <metaTag name="platform">Linux</metaTag>
+    <metaTag name="source"></metaTag>
+    <metaTag name="sourceRevisionId"></metaTag>
+    <metaTag name="translator"></metaTag>
+    <metaTag name="workNumber"></metaTag>
+    <metaTag name="workTitle">Untitled score</metaTag>
+    <Order id="orchestra">
+      <name>Orchestra</name>
+      <instrument id="piano">
+        <family id="keyboards">Keyboards</family>
+        </instrument>
+      <section id="woodwind" brackets="true" barLineSpan="true" thinBrackets="true">
+        <family>flutes</family>
+        <family>oboes</family>
+        <family>clarinets</family>
+        <family>saxophones</family>
+        <family>bassoons</family>
+        <unsorted group="woodwinds"/>
+        </section>
+      <section id="brass" brackets="true" barLineSpan="true" thinBrackets="true">
+        <family>horns</family>
+        <family>trumpets</family>
+        <family>cornets</family>
+        <family>flugelhorns</family>
+        <family>trombones</family>
+        <family>tubas</family>
+        <unsorted group="brass"/>
+        </section>
+      <section id="timpani" brackets="true" barLineSpan="true" thinBrackets="true">
+        <family>timpani</family>
+        </section>
+      <section id="percussion" brackets="true" barLineSpan="true" thinBrackets="true">
+        <family>keyboard-percussion</family>
+        <unsorted group="pitched-percussion"/>
+        <family>drums</family>
+        <family>unpitched-metal-percussion</family>
+        <family>unpitched-wooden-percussion</family>
+        <family>other-percussion</family>
+        <unsorted group="unpitched-percussion"/>
+        </section>
+      <family>keyboards</family>
+      <family>harps</family>
+      <family>organs</family>
+      <family>synths</family>
+      <unsorted/>
+      <soloists/>
+      <section id="voices" brackets="true" barLineSpan="false" thinBrackets="true">
+        <family>voices</family>
+        <family>voice-groups</family>
+        </section>
+      <section id="strings" brackets="true" barLineSpan="true" thinBrackets="true">
+        <family>orchestral-strings</family>
+        </section>
+      </Order>
+    <Part id="1">
+      <eid>OwQHuxpjcHK_B04LMLxo9AN</eid>
+      <Staff>
+        <eid>pOSiD3atGwC_6kJf7XjgSkB</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <Instrument id="piano">
+        <InstrumentLabel>
+          <longName>Piano</longName>
+          <shortName>Pno.</shortName>
+          </InstrumentLabel>
+        <trackName>Piano</trackName>
+        <minPitchP>21</minPitchP>
+        <maxPitchP>108</maxPitchP>
+        <minPitchA>21</minPitchA>
+        <maxPitchA>108</maxPitchA>
+        <instrumentId>keyboard.piano</instrumentId>
+        <clef staff="2">F</clef>
+        <Channel>
+          <program value="0"/>
+          <synti>Fluid</synti>
+          </Channel>
+        </Instrument>
+      </Part>
+    <Staff id="1">
+      <Measure>
+        <eid>+v9WjJZGqlH_ZUrbUNnn7BP</eid>
+        <voice>
+          <KeySig>
+            <eid>jDCRVEn+b+H_VbFXdupmB7G</eid>
+            <concertKey>0</concertKey>
+            </KeySig>
+          <TimeSig>
+            <eid>YQ09+ElDWjB_9qwIaOFH9OE</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Tempo>
+            <tempo>8</tempo>
+            <followText>1</followText>
+            <eid>/SXOD1mz1sI_mzVR5n5zxgF</eid>
+            <autoplace>0</autoplace>
+            <visible>0</visible>
+            <offset x="-6.81075" y="-3.70409"/>
+            <text><sym>metNoteQuarterUp</sym><font face="Edwin"/> = 480</text>
+            </Tempo>
+          <Expression>
+            <eid>hft9zi3LHfJ_DkFmANVwhG</eid>
+            <offset x="0" y="7"/>
+            <color r="26" g="95" b="180" a="255"/>
+            <text><br/>S<br/><br/>1  ───&gt;<br/>5  ───&gt;</text>
+            </Expression>
+          <SystemText>
+            <eid>ebuoWsB5feB_8NL14uF5UxH</eid>
+            <autoplace>0</autoplace>
+            <offset x="-21.4517" y="14.1487"/>
+            <color r="26" g="95" b="180" a="255"/>
+            <text><br/><br/> Note Name<br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>         Pass 1<br/>         Pass 2    - - - <i>─&gt;<br/></i>         Pass 3    - - - <i>──────&gt;<br/><br/>Note Y is never played.</i></text>
+            </SystemText>
+          <SystemText>
+            <eid>WBRLy6TMdO_UcPBe4zgH2</eid>
+            <autoplace>0</autoplace>
+            <offset x="-9.57844" y="18.1205"/>
+            <textLineSpacing>0.8</textLineSpacing>
+            <color r="26" g="95" b="180" a="255"/>
+            <text>┃<br/>┃<br/>┃<br/>┃<br/>┃<br/>┃<br/>┃</text>
+            </SystemText>
+          <Chord>
+            <eid>YDF13++7QeC_moqU6pEiFUJ</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>c/Yu2DbefiE_y3YK6BhXfyC</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <eid>epTVrt4608M_+bXS9OKP+6O</eid>
+        <Marker>
+          <style>repeat_left</style>
+          <eid>N1PluiSqnsM_ABd3P1T5N6I</eid>
+          <text><sym>segno</sym></text>
+          <label>segno</label>
+          <markerType>segno</markerType>
+          </Marker>
+        <Marker>
+          <style>repeat_right</style>
+          <eid>+Lmz23E6vFM_CE1J0N5KKrE</eid>
+          <offset x="-0.238974" y="0.119487"/>
+          <text>To Coda</text>
+          <label>coda</label>
+          <markerType>coda</markerType>
+          </Marker>
+        <voice>
+          <Expression>
+            <eid>hdigtJMVd3B_9wnzZMGLEvJ</eid>
+            <offset x="0" y="7.1"/>
+            <color r="26" g="95" b="180" a="255"/>
+            <text><br/>T<br/><br/>2  ───&gt;<br/>6  ───&gt;<br/>10  ────────────────────────────────&gt;</text>
+            </Expression>
+          <Chord>
+            <eid>3VlWudpAw8G_aqIDKE2PfuB</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>wdY2Dswy9cJ_bqHKQvkewVF</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <eid>lxNj2ncwfvL_RllAYPFjJ6J</eid>
+        <voice>
+          <Expression>
+            <eid>4jHWY/auHfG_/ZpQNDwhCAI</eid>
+            <offset x="0" y="7.1"/>
+            <color r="26" g="95" b="180" a="255"/>
+            <text><br/>U<br/><br/>3  ───&gt;<br/>7  ──────────&gt;</text>
+            </Expression>
+          <Chord>
+            <eid>kZ6d4qY9UjG_AhkQgNRgSyB</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>RPOebFV7scP_F8iJCoZcGwD</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <eid>jWhw62YunzN_HhwUI66dSp</eid>
+        <endRepeat>2</endRepeat>
+        <voice>
+          <Expression>
+            <eid>RybM6z64++E_ih4xLPKhauL</eid>
+            <offset x="-0.1" y="7.1"/>
+            <color r="26" g="95" b="180" a="255"/>
+            <text><br/>V<br/><br/>4  ── - - -</text>
+            </Expression>
+          <Chord>
+            <eid>bavd36pCjME_fYnxNIULw3</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>sLivzOm+knH_UmZgyg2SIbB</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <eid>ilypJcvJCj_OQmQkySJh4</eid>
+        <voice>
+          <Expression>
+            <eid>rfXHF9pLQfC_dJrFJWAg77E</eid>
+            <offset x="0" y="7.1"/>
+            <color r="26" g="95" b="180" a="255"/>
+            <text><br/>W<br/><br/><br/>8  ───&gt;</text>
+            </Expression>
+          <Chord>
+            <eid>d63QBXhhuGF_BLcRdk1keYM</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>gln0efNRGwL_oMJ1rJK1zpH</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <eid>NJUjk7/irlC_gFKQWTqZ/aP</eid>
+        <stretch>1.1</stretch>
+        <Jump>
+          <style>repeat_right</style>
+          <eid>lt7jkSHlIjC_CniPjitikcG</eid>
+          <text>D.S. al Coda</text>
+          <jumpTo>segno</jumpTo>
+          <playUntil>coda</playUntil>
+          <continueAt>codab</continueAt>
+          </Jump>
+        <voice>
+          <Expression>
+            <eid>cpATcDLBOOM_pTiI2vLXWwP</eid>
+            <offset x="-0.1" y="7.1"/>
+            <color r="26" g="95" b="180" a="255"/>
+            <text><br/>X<br/><br/><br/>9  ── - - -</text>
+            </Expression>
+          <Chord>
+            <eid>QWol4E8jBhD_oDqxFu433NI</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>jep09XH0iyI_Izhs/TSfDOF</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <eid>dE0BvGgHNUF_jTMpfhLikI</eid>
+        <voice>
+          <Expression>
+            <eid>q8naMyN4irE_0f0gfnyAPwL</eid>
+            <autoplace>0</autoplace>
+            <offset x="0.0082284" y="8.21436"/>
+            <color r="26" g="95" b="180" a="255"/>
+            <text><br/>Y</text>
+            </Expression>
+          <Chord>
+            <eid>+GA+XPp3jSK_kXVoBtk0g2P</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>ONkHiWejdsL_ZmhLsxfio2M</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <eid>f6NURSKHKLJ_xHe2lBV8c5G</eid>
+        <Marker>
+          <style>repeat_left</style>
+          <eid>Pv2kaNYFutC_sJd79FJQi9K</eid>
+          <text><sym>coda</sym></text>
+          <label>codab</label>
+          <markerType>codab</markerType>
+          </Marker>
+        <voice>
+          <Expression>
+            <eid>4iAQkX1KtvI_xCIl32ItPZE</eid>
+            <offset x="0" y="7.1"/>
+            <color r="26" g="95" b="180" a="255"/>
+            <text><br/>Z<br/><br/><br/><br/>11</text>
+            </Expression>
+          <Chord>
+            <eid>fmc4WZzlW/G_P95V2hDHXIB</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>vbIKLsUtjRP_9upxeCjb6TJ</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      </Staff>
+    <SpannerMap>
+      <Volta>
+        <endHookType>1</endHookType>
+        <beginText>1.</beginText>
+        <startElement>jWhw62YunzN_HhwUI66dSp</startElement>
+        <endElement>jWhw62YunzN_HhwUI66dSp</endElement>
+        <eid>yD7QcUzUYPL_TTHVSLz257B</eid>
+        <track>0</track>
+        <endings>1</endings>
+        </Volta>
+      <Volta>
+        <beginText>2.</beginText>
+        <startElement>ilypJcvJCj_OQmQkySJh4</startElement>
+        <endElement>ilypJcvJCj_OQmQkySJh4</endElement>
+        <eid>E6NQANAYa9L_GcMwi7yp3TP</eid>
+        <track>0</track>
+        <endings>2</endings>
+        </Volta>
+      </SpannerMap>
+    </Score>
+  </museScore>

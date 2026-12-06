@@ -22,12 +22,18 @@
 
 #include "edittie.h"
 
+#include <algorithm>
+
+#include "global/containers.h"
+
 #include "../dom/chord.h"
 #include "../dom/factory.h"
 #include "../dom/input.h"
 #include "../dom/laissezvib.h"
+#include "../dom/measure.h"
 #include "../dom/note.h"
 #include "../dom/partialtie.h"
+#include "../dom/repeatlist.h"
 #include "../dom/score.h"
 #include "../dom/select.h"
 #include "../dom/tie.h"
@@ -49,13 +55,42 @@ void ChangeTieJumpPointActive::flip()
         return;
     }
     bool oldActive = jumpPoint->active();
+    Tie* endTie = jumpPoint->endTie();
 
-    if (m_active && jumpPoint->endTie() && jumpPoint->endTie()->jumpPoint() != jumpPoint) {
-        jumpPoint->endTie()->setJumpPoint(jumpPoint);
+    if (m_active && endTie && endTie->jumpPoint() != jumpPoint) {
+        endTie->setJumpPoint(jumpPoint);
+    }
+
+    // The note's own full incoming tie keeps the state, see Tie::jumpPointInactive
+    if (jumpPoint->isShared()) {
+        endTie->setJumpPointInactive(!m_active);
+
+        for (EngravingObject* linkedObject : endTie->linkList()) {
+            if (linkedObject->isTie()) {
+                toTie(linkedObject)->setJumpPointInactive(!m_active);
+            }
+        }
     }
 
     jumpPoint->setActive(m_active);
     m_active = oldActive;
+}
+
+std::vector<EngravingObject*> ChangeTieJumpPointActive::objectItems() const
+{
+    std::vector<EngravingObject*> result;
+
+    if (Tie* startTie = m_jumpPointList->startTie()) {
+        result.push_back(startTie);
+    }
+
+    const TieJumpPoint* jumpPoint = m_jumpPointList->findJumpPoint(m_id);
+
+    if (Tie* endTie = jumpPoint ? jumpPoint->endTie() : nullptr) {
+        result.push_back(endTie);
+    }
+
+    return result;
 }
 
 std::vector<Note*> EditTie::cmdTieNoteList(const Selection& selection, bool noteEntryMode)
@@ -76,6 +111,145 @@ std::vector<Note*> EditTie::cmdTieNoteList(const Selection& selection, bool note
     return selection.noteList();
 }
 
+void EditTie::undoRemoveTie(Tie* tie)
+{
+    Score* score = tie->score();
+
+    if (tie->tieJumpPoints()) {
+        tie->undoRemoveTiesFromJumpPoints();
+    }
+
+    TieJumpPoint* jumpPoint = tie->jumpPoint();
+    Note* endNote = tie->endNote();
+
+    if (tie->isPartialTie()) {
+        if (jumpPoint) {
+            tie->updateStartTieOnRemoval();
+        }
+
+        score->undoRemoveElement(tie);
+        return;
+    }
+
+    if ((!jumpPoint)
+        || (!jumpPoint->active())
+        || (!endNote)) {
+        score->undoRemoveElement(tie);
+        return;
+    }
+
+    // Removing or adding a tie clears its link to the jump point, also on undo and redo, so link the jump point's end
+    // tie again on both sides of the swap: this one links the full tie again on undo
+    TieJumpPointList* jumpPointList = jumpPoint->jumpPointList();
+    const String jumpPointId = jumpPoint->id();
+    score->undo(new ChangeTieJumpPointActive(jumpPointList, jumpPointId, true));
+
+    score->undoRemoveElement(tie);
+
+    PartialTie* partialTie = Factory::createPartialTie(endNote);
+    partialTie->setEndNote(endNote);
+    partialTie->setJumpPoint(jumpPointList->findJumpPoint(jumpPointId));
+    score->undoAddElement(partialTie);
+
+    // ... and this one links the partial tie on redo
+    score->undo(new ChangeTieJumpPointActive(jumpPointList, jumpPointId, true));
+}
+
+void EditTie::undoBreakSharedJumpPointTies(const std::vector<Note*>& notes)
+{
+    std::vector<TieJumpPoint*> jumpPointsToBreak;
+
+    auto addJumpPointToBreak = [&jumpPointsToBreak](TieJumpPoint* jumpPoint) {
+        if (!muse::contains(jumpPointsToBreak, jumpPoint)) {
+            jumpPointsToBreak.push_back(jumpPoint);
+        }
+    };
+
+    for (Note* note : notes) {
+        // The note is the start of the tie across the jump, eg. the note before a D.S.
+        if (note->tieFor()) {
+            for (TieJumpPoint* jumpPoint : *note->tieJumpPoints()) {
+                if (jumpPoint->active()
+                    && jumpPoint->isShared()
+                    && !muse::contains(notes, jumpPoint->note())) {
+                    addJumpPointToBreak(jumpPoint);
+                }
+            }
+        }
+
+        // The note is the end of the tie across the jump, eg. the note after a segno, and has its own full incoming tie
+        Tie* tieBack = note->tieBack();
+        TieJumpPoint* jumpPoint = tieBack ? tieBack->jumpPoint() : nullptr;
+
+        if (!jumpPoint || !jumpPoint->active() || !jumpPoint->isShared()) {
+            continue;
+        }
+
+        Tie* startTie = tieBack->startTie();
+        Note* startNote = startTie ? startTie->startNote() : nullptr;
+
+        if (startNote && !muse::contains(notes, startNote)) {
+            addJumpPointToBreak(jumpPoint);
+        }
+    }
+
+    for (TieJumpPoint* jumpPoint : jumpPointsToBreak) {
+        TieJumpPointList* jumpPointList = jumpPoint->jumpPointList();
+        Tie* startTie = jumpPointList->startTie();
+
+        jumpPointList->undoRemoveTieFromScore(jumpPoint);
+
+        // An outgoing partial tie which no longer leads anywhere is removed, as when unchecking it in the partial tie menu
+        if (startTie && startTie->isPartialTie() && startTie->allJumpPointsInactive()) {
+            startTie->score()->undoRemoveElement(startTie);
+        }
+    }
+}
+
+//! True when a tie across a jump can lead to the note, eg. from the note before a D.S. to the note after the segno
+static bool isJumpPointDestination(const Note* note)
+{
+    const Chord* chord = note->chord();
+    const Measure* measure = chord->measure();
+
+    if (measure->firstChordRest(chord->track()) != chord) {
+        return false;
+    }
+
+    const RepeatList& repeats = note->score()->repeatList();
+
+    for (auto it = repeats.cbegin(); it != repeats.cend(); ++it) {
+        if ((it == repeats.cbegin())
+            || ((*it)->firstMeasure() != measure)) {
+            continue;
+        }
+
+        const Measure* lastMeasure = (*std::prev(it))->lastMeasure();
+        const ChordRest* lastChordRest = lastMeasure ? lastMeasure->lastChordRest(chord->track()) : nullptr;
+
+        if (!lastChordRest || !lastChordRest->isChord()) {
+            continue;
+        }
+
+        const Note* noteBeforeJump = toChord(lastChordRest)->findNote(note->pitch());
+        const TieJumpPointList* jumpPoints = (noteBeforeJump && noteBeforeJump->tieFor()) ? noteBeforeJump->tieJumpPoints() : nullptr;
+
+        if (!jumpPoints) {
+            continue;
+        }
+
+        const bool leadsToNote = std::ranges::any_of(*jumpPoints, [note](const TieJumpPoint* jumpPoint) {
+            return !jumpPoint->followingNote() && (jumpPoint->note() == note);
+        });
+
+        if (leadsToNote) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 static Tie* createAndAddTie(Note* startNote, Note* endNote)
 {
     Score* score = startNote->score();
@@ -83,14 +257,37 @@ static Tie* createAndAddTie(Note* startNote, Note* endNote)
     tie->setStartNote(startNote);
     tie->setTrack(startNote->track());
     tie->setTick(startNote->chord()->segment()->tick());
+
+    TieJumpPoint* replacedJumpPoint = nullptr;
+
     if (endNote) {
-        if (endNote->tieBack()) {
-            score->undoRemoveElement(endNote->tieBack());
+        Tie* oldTieBack = endNote->tieBack();
+
+        if (!oldTieBack) {
+            // Nothing is tied to the note across a jump, so it stays that way, eg. after the tie to the note after
+            // a segno was deleted and added again, a tie to it from the note before a D.S. doesn't come back
+            tie->setJumpPointInactive(isJumpPointDestination(endNote));
+        } else if (oldTieBack->isPartialTie()) {
+            // A full tie replacing an incoming partial tie takes over its jump point, eg. tying the note before a segno
+            // to the note after it, which is already tied across a D.S.
+            replacedJumpPoint = oldTieBack->jumpPoint();
+        } else {
+            tie->setJumpPointInactive(oldTieBack->jumpPointInactive());
         }
+
+        if (oldTieBack) {
+            score->undoRemoveElement(oldTieBack);
+        }
+
         tie->setEndNote(endNote);
         tie->setTicks(endNote->chord()->segment()->tick() - startNote->chord()->segment()->tick());
     }
+
     score->undoAddElement(tie);
+
+    if (replacedJumpPoint) {
+        score->undo(new ChangeTieJumpPointActive(replacedJumpPoint->jumpPointList(), replacedJumpPoint->id(), true));
+    }
 
     tie->addTiesToJumpPoints();
     if (!tie->endNote() && tie->tieJumpPoints() && tie->tieJumpPoints()->empty()) {
@@ -293,11 +490,8 @@ Tie* EditTie::cmdToggleTie(Score* score)
         Tie* oldTie = note->tieFor();
         Chord* chord = note->chord();
         if (oldTie) {
-            // Toggle existing tie off
-            if (oldTie->tieJumpPoints()) {
-                oldTie->undoRemoveTiesFromJumpPoints();
-            }
-            score->undoRemoveElement(oldTie);
+            // Toggle existing tie off, like deleting it does
+            undoRemoveTie(oldTie);
             continue;
         }
 

@@ -1620,8 +1620,9 @@ bool segmentsAreAdjacent(const Segment* firstSeg, const Segment* secondSeg)
         }
     }
 
-    if (!firstMeasureSegmentFound && !secondMeasureSegmentFound) {
-        // The measures are outside of the (invalid) repeat structure
+    // The measures are outside of the (invalid) repeat structure, or the first measure is never played, eg. a measure
+    // after a D.S. al Coda and before the coda. Then only the order of the measures in the score matters
+    if (!firstMeasureSegmentFound) {
         return firstMasterMeasure->nextMeasure() == secondMasterMeasure;
     }
 

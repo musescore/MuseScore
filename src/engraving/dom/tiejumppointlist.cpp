@@ -56,6 +56,17 @@ Tie* TieJumpPoint::endTie() const
     return m_note ? m_note->tieBack() : nullptr;
 }
 
+bool TieJumpPoint::isShared() const
+{
+    if (m_followingNote) {
+        return false;
+    }
+
+    const Tie* tie = endTie();
+
+    return tie && !tie->isPartialTie();
+}
+
 void TieJumpPoint::undoSetActive(bool v)
 {
     Score* score = m_note ? m_note->score() : nullptr;

@@ -30,6 +30,7 @@
 #include "engraving/dom/note.h"
 #include "engraving/internal/qmimedataadapter.h"
 
+#include "engraving/editing/editnote.h"
 #include "engraving/editing/edittie.h"
 #include "engraving/editing/noteinput.h"
 #include "engraving/editing/paste.h"
@@ -394,10 +395,435 @@ protected:
         ASSERT_NO_FATAL_FAILURE(deleteStartTie());
     }
 
+    //! Opens one of the segno scores, whose notes are all the same pitch: note 1 is before the segno, note 2 is after it,
+    //! note 3 is before the D.S. and note 4 (segno_shared_destination only) is in the measure after the D.S.
+    void openSegnoScore(const String& score, size_t noteCount)
+    {
+        static const std::vector<Fraction> NOTE_TICKS = { Fraction(3, 4), Fraction(4, 4), Fraction(11, 4), Fraction(12, 4) };
+
+        ASSERT_LE(noteCount, NOTE_TICKS.size());
+
+        m_masterScore = ScoreRW::readScore(PARTIALTIE_DATA_DIR + score + u".mscx");
+        ASSERT_TRUE(m_masterScore);
+
+        m_segnoNotes.clear();
+
+        for (size_t i = 0; i < noteCount; ++i) {
+            Note* note = getNoteAtTick(NOTE_TICKS.at(i));
+            ASSERT_TRUE(note);
+            m_segnoNotes.push_back(note);
+        }
+    }
+
+    void tieSegnoNote(size_t noteNumber)
+    {
+        m_masterScore->select(m_segnoNotes.at(noteNumber - 1));
+        ASSERT_TRUE(EditTie::cmdToggleTie(m_masterScore)); // calls startCmd/endCmd internally
+    }
+
+    void raiseSegnoNotePitch(size_t noteNumber, bool up = true)
+    {
+        m_masterScore->startCmd(TranslatableString::untranslatable("Partial tie tests"));
+        m_masterScore->select(m_segnoNotes.at(noteNumber - 1));
+        EditNote::upDown(m_masterScore, up, UpDownMode::CHROMATIC);
+        m_masterScore->endCmd();
+    }
+
+    void lowerSegnoNotePitch(size_t noteNumber)
+    {
+        raiseSegnoNotePitch(noteNumber, false);
+    }
+
+    //! Saves and reopens the 4 note segno score
+    void reloadSegnoScore()
+    {
+        const String fileName = u"segno_shared_destination_reloaded.mscx";
+
+        ASSERT_TRUE(ScoreRW::saveScore(m_masterScore, fileName));
+        delete m_masterScore;
+
+        m_masterScore = ScoreRW::readScore(fileName, true);
+        ASSERT_TRUE(m_masterScore);
+
+        static const std::vector<Fraction> NOTE_TICKS = { Fraction(3, 4), Fraction(4, 4), Fraction(11, 4), Fraction(12, 4) };
+
+        m_segnoNotes.clear();
+
+        for (const Fraction& tick : NOTE_TICKS) {
+            Note* note = getNoteAtTick(tick);
+            ASSERT_TRUE(note);
+            m_segnoNotes.push_back(note);
+        }
+    }
+
+    //! Once the tie 3 -> 2 is broken by a pitch change, it stays broken when the pitches match again, also after
+    //! the score is reloaded, until it's tied again from the partial tie menu
+    void testChangePitchBackKeepsSegnoTieBroken(size_t changedNoteNumber)
+    {
+        ASSERT_NO_FATAL_FAILURE(openSegnoScore(u"segno_shared_destination", 4));
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(3));
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(1));
+        ASSERT_NO_FATAL_FAILURE(expectSegnoTie(true));
+
+        const std::vector<int> originalPitches(4, m_segnoNotes.at(0)->pitch());
+
+        raiseSegnoNotePitch(changedNoteNumber);
+        expectSegnoTie(false);
+
+        lowerSegnoNotePitch(changedNoteNumber);
+        expectSegnoPitches(originalPitches);
+        expectSegnoTie(false);
+        expectSegnoFullTies();
+
+        // Jump points are rebuilt from the notes, eg. when the score is loaded
+        m_segnoNotes.at(2)->tieFor()->updatePossibleJumpPoints();
+        expectSegnoTie(false);
+
+        ASSERT_NO_FATAL_FAILURE(reloadSegnoScore());
+        expectSegnoPitches(originalPitches);
+        expectSegnoTie(false);
+        expectSegnoFullTies();
+
+        // Tie it again from the partial tie menu
+        TieJumpPoint* jumpPoint = segnoJumpPoint();
+        ASSERT_TRUE(jumpPoint);
+        m_segnoNotes.at(2)->tieJumpPoints()->toggleJumpPoint(jumpPoint->id());
+        expectSegnoTie(true);
+        EXPECT_FALSE(m_segnoNotes.at(1)->tieBack()->jumpPointInactive());
+
+        m_masterScore->undoRedo(true, nullptr);
+        expectSegnoTie(false);
+
+        m_masterScore->undoRedo(false, nullptr);
+        expectSegnoTie(true);
+
+        ASSERT_NO_FATAL_FAILURE(reloadSegnoScore());
+        expectSegnoTie(true);
+    }
+
+    void expectSegnoPitches(const std::vector<int>& pitches)
+    {
+        ASSERT_EQ(m_segnoNotes.size(), pitches.size());
+
+        for (size_t i = 0; i < pitches.size(); ++i) {
+            EXPECT_EQ(m_segnoNotes.at(i)->pitch(), pitches.at(i)) << "note " << i + 1;
+        }
+    }
+
+    //! The jump point from note 3 back across the D.S. to note 2
+    TieJumpPoint* segnoJumpPoint() const
+    {
+        Note* noteBeforeDS = m_segnoNotes.at(2);
+
+        if (!noteBeforeDS->tieFor()) {
+            return nullptr;
+        }
+
+        for (TieJumpPoint* jumpPoint : *noteBeforeDS->tieJumpPoints()) {
+            if (jumpPoint->note() == m_segnoNotes.at(1)) {
+                return jumpPoint;
+            }
+        }
+
+        return nullptr;
+    }
+
+    void expectSegnoTie(bool tied)
+    {
+        TieJumpPoint* jumpPoint = segnoJumpPoint();
+        Tie* tieAfterSegno = m_segnoNotes.at(1)->tieBack();
+
+        if (tied) {
+            ASSERT_TRUE(jumpPoint);
+            EXPECT_TRUE(jumpPoint->active());
+            ASSERT_TRUE(tieAfterSegno);
+            EXPECT_EQ(tieAfterSegno->jumpPoint(), jumpPoint);
+        } else {
+            EXPECT_TRUE(!jumpPoint || !jumpPoint->active());
+        }
+    }
+
+    void expectSegnoFullTies()
+    {
+        // 1 -> 2
+        Tie* tieAfterSegno = m_segnoNotes.at(1)->tieBack();
+        ASSERT_TRUE(tieAfterSegno);
+        EXPECT_FALSE(tieAfterSegno->isPartialTie());
+        EXPECT_EQ(tieAfterSegno->startNote(), m_segnoNotes.at(0));
+
+        // 3 -> 4
+        if (m_segnoNotes.size() > 3) {
+            Tie* tieAfterDS = m_segnoNotes.at(3)->tieBack();
+            ASSERT_TRUE(tieAfterDS);
+            EXPECT_EQ(tieAfterDS->startNote(), m_segnoNotes.at(2));
+        }
+    }
+
+    //! Ties 3 -> 2 across the D.S. (and 3 -> 4 if present) and 1 -> 2, so note 2 is tied from two places.
+    //! Changing the pitch of any note should change only the notes in its own chain of ties and break the tie 3 -> 2
+    void testChangePitchWithSharedSegnoTie(const String& score,
+                                           size_t noteCount,
+                                           size_t changedNoteNumber,
+                                           const std::vector<int>& expectedPitches,
+                                           bool tieBeforeSegnoFirst = false)
+    {
+        ASSERT_NO_FATAL_FAILURE(openSegnoScore(score, noteCount));
+
+        if (tieBeforeSegnoFirst) {
+            ASSERT_NO_FATAL_FAILURE(tieSegnoNote(1));
+            ASSERT_NO_FATAL_FAILURE(tieSegnoNote(3));
+        } else {
+            ASSERT_NO_FATAL_FAILURE(tieSegnoNote(3));
+            ASSERT_NO_FATAL_FAILURE(tieSegnoNote(1));
+        }
+
+        ASSERT_NO_FATAL_FAILURE(expectSegnoTie(true));
+        ASSERT_NO_FATAL_FAILURE(expectSegnoFullTies());
+
+        const std::vector<int> originalPitches(noteCount, m_segnoNotes.at(0)->pitch());
+
+        raiseSegnoNotePitch(changedNoteNumber);
+
+        expectSegnoPitches(expectedPitches);
+        expectSegnoTie(false);
+        expectSegnoFullTies();
+
+        // An outgoing partial tie which no longer leads anywhere is removed
+        if (noteCount == 3) {
+            EXPECT_FALSE(m_segnoNotes.at(2)->tieFor());
+        }
+
+        m_masterScore->undoRedo(true, nullptr);
+
+        expectSegnoPitches(originalPitches);
+        expectSegnoTie(true);
+        expectSegnoFullTies();
+
+        m_masterScore->undoRedo(false, nullptr);
+
+        expectSegnoPitches(expectedPitches);
+        expectSegnoTie(false);
+        expectSegnoFullTies();
+
+        // Jump points are rebuilt from the notes' pitches, eg. when the score is loaded. The tie should stay broken
+        if (m_segnoNotes.at(2)->tieFor()) {
+            m_segnoNotes.at(2)->tieFor()->updatePossibleJumpPoints();
+            expectSegnoTie(false);
+        }
+    }
+
+    void testRetieKeepsSegnoTieBroken()
+    {
+        ASSERT_NO_FATAL_FAILURE(openSegnoScore(u"segno_shared_destination", 4));
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(3));
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(1));
+
+        raiseSegnoNotePitch(3);
+        lowerSegnoNotePitch(3);
+        expectSegnoTie(false);
+
+        // Toggling the tie off returns no tie
+        m_masterScore->select(m_segnoNotes.at(0));
+        EditTie::cmdToggleTie(m_masterScore);
+        ASSERT_FALSE(m_segnoNotes.at(1)->tieBack());
+
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(1));
+        expectSegnoFullTies();
+        expectSegnoTie(false);
+
+        m_segnoNotes.at(2)->tieFor()->updatePossibleJumpPoints();
+        expectSegnoTie(false);
+    }
+
+    //! Note A before the D.S. al Coda is tied across the D.S. to note B after the segno, which is also the last note before
+    //! the To Coda and is tied across that jump to note C in the coda. All three are partial ties, so changing the pitch
+    //! of A should also change B and C
+    void testChangePitchChainedJumpTies()
+    {
+        m_masterScore = ScoreRW::readScore(PARTIALTIE_DATA_DIR + u"coda_chain.mscx");
+        ASSERT_TRUE(m_masterScore);
+
+        Note* noteAfterSegno = getNoteAtTick(Fraction(4, 4));
+        Note* noteBeforeDS = getNoteAtTick(Fraction(11, 4));
+        Note* noteInCoda = getNoteAtTick(Fraction(12, 4));
+        ASSERT_TRUE(noteAfterSegno && noteBeforeDS && noteInCoda);
+
+        // A -> B across the D.S.
+        m_masterScore->select(noteBeforeDS);
+        ASSERT_TRUE(EditTie::cmdToggleTie(m_masterScore));
+
+        // B -> C across the To Coda
+        m_masterScore->select(noteAfterSegno);
+        ASSERT_TRUE(EditTie::cmdToggleTie(m_masterScore));
+
+        ASSERT_TRUE(noteBeforeDS->tieFor() && noteBeforeDS->tieFor()->isPartialTie());
+        ASSERT_TRUE(noteAfterSegno->tieBack() && noteAfterSegno->tieBack()->isPartialTie());
+        ASSERT_TRUE(noteAfterSegno->tieFor() && noteAfterSegno->tieFor()->isPartialTie());
+        ASSERT_TRUE(noteInCoda->tieBack() && noteInCoda->tieBack()->isPartialTie());
+
+        const int pitch = noteBeforeDS->pitch();
+
+        m_masterScore->startCmd(TranslatableString::untranslatable("Partial tie tests"));
+        m_masterScore->select(noteBeforeDS);
+        EditNote::upDown(m_masterScore, true, UpDownMode::CHROMATIC);
+        m_masterScore->endCmd();
+
+        EXPECT_EQ(noteBeforeDS->pitch(), pitch + 1);
+        EXPECT_EQ(noteAfterSegno->pitch(), pitch + 1);
+        EXPECT_EQ(noteInCoda->pitch(), pitch + 1);
+    }
+
+    //! Opens segno_volta_coda, which has one whole note per measure, all the same pitch:
+    //! R (m1), S (m2, segno, To Coda), U (m3), V (m4, 1st ending, end repeat), W (m5, 2nd ending), X (m6, D.S. al Coda),
+    //! Y (m7, never played) and Z (m8, coda). Playback order: R S U V | R S U W X | S Z
+    void openSegnoVoltaCodaScore()
+    {
+        m_masterScore = ScoreRW::readScore(PARTIALTIE_DATA_DIR + u"segno_volta_coda.mscx");
+        ASSERT_TRUE(m_masterScore);
+
+        const std::string names = "RSUVWXYZ";
+
+        m_voltaCodaNotes.clear();
+
+        for (size_t i = 0; i < names.size(); ++i) {
+            Note* note = getNoteAtTick(Fraction(static_cast<int>(i), 1));
+            ASSERT_TRUE(note);
+            m_voltaCodaNotes[names.at(i)] = note;
+        }
+    }
+
+    Note* voltaCodaNote(char name) const
+    {
+        return m_voltaCodaNotes.at(name);
+    }
+
+    void tieVoltaCodaNote(char name)
+    {
+        m_masterScore->select(m_voltaCodaNotes.at(name));
+        ASSERT_TRUE(EditTie::cmdToggleTie(m_masterScore)); // calls startCmd/endCmd internally
+    }
+
+    //! Runs the tie command on a note and returns its result, which is null when it removes the tie
+    Tie* runTieCommandOnVoltaCodaNote(char name)
+    {
+        m_masterScore->select(m_voltaCodaNotes.at(name));
+        return EditTie::cmdToggleTie(m_masterScore); // calls startCmd/endCmd internally
+    }
+
+    //! Finds the tied notes of every note, which must include the note itself
+    void expectVoltaCodaTiedNotesFound() const
+    {
+        for (const auto& [name, note] : m_voltaCodaNotes) {
+            const std::vector<Note*> tiedNotes = note->tiedNotes();
+            EXPECT_TRUE(std::ranges::find(tiedNotes, note) != tiedNotes.end()) << name;
+        }
+    }
+
+    void raiseVoltaCodaNotePitch(char name)
+    {
+        m_masterScore->startCmd(TranslatableString::untranslatable("Partial tie tests"));
+        m_masterScore->select(m_voltaCodaNotes.at(name));
+        EditNote::upDown(m_masterScore, true, UpDownMode::CHROMATIC);
+        m_masterScore->endCmd();
+    }
+
+    //! The jump point of the tie from one note across a jump to another
+    TieJumpPoint* voltaCodaJumpPoint(char from, char to) const
+    {
+        Note* fromNote = m_voltaCodaNotes.at(from);
+
+        if (!fromNote->tieFor()) {
+            return nullptr;
+        }
+
+        for (TieJumpPoint* jumpPoint : *fromNote->tieJumpPoints()) {
+            if (!jumpPoint->followingNote() && (jumpPoint->note() == m_voltaCodaNotes.at(to))) {
+                return jumpPoint;
+            }
+        }
+
+        return nullptr;
+    }
+
+    //! Deletes the outgoing tie of a note, like selecting the tie and pressing Delete
+    void deleteVoltaCodaTie(char from)
+    {
+        Tie* tie = m_voltaCodaNotes.at(from)->tieFor();
+        ASSERT_TRUE(tie) << from;
+        ASSERT_FALSE(tie->segmentsEmpty()) << from;
+
+        m_masterScore->startCmd(TranslatableString::untranslatable("Partial tie tests"));
+        m_masterScore->deleteItem(tie->frontSegment());
+        m_masterScore->endCmd();
+    }
+
+    void undoVoltaCodaEdit()
+    {
+        m_masterScore->undoRedo(true, nullptr);
+    }
+
+    void redoVoltaCodaEdit()
+    {
+        m_masterScore->undoRedo(false, nullptr);
+    }
+
+    //! Expects the tie from one note across a jump to another, whose own incoming tie is a partial tie for it
+    void expectPartialJumpTie(char from, char to)
+    {
+        TieJumpPoint* jumpPoint = voltaCodaJumpPoint(from, to);
+        ASSERT_TRUE(jumpPoint) << from << " -> " << to;
+        EXPECT_TRUE(jumpPoint->active()) << from << " -> " << to;
+
+        Tie* tieBack = m_voltaCodaNotes.at(to)->tieBack();
+        ASSERT_TRUE(tieBack) << to;
+        EXPECT_TRUE(tieBack->isPartialTie()) << to;
+        EXPECT_EQ(tieBack->jumpPoint(), jumpPoint) << from << " -> " << to;
+    }
+
+    //! Expects the tie from one note across a jump to another, whose own incoming tie is a full tie from the note before it
+    void expectSharedJumpTie(char from, char to, char fullTieFrom)
+    {
+        TieJumpPoint* jumpPoint = voltaCodaJumpPoint(from, to);
+        ASSERT_TRUE(jumpPoint) << from << " -> " << to;
+        EXPECT_TRUE(jumpPoint->active()) << from << " -> " << to;
+
+        Tie* tieBack = m_voltaCodaNotes.at(to)->tieBack();
+        ASSERT_TRUE(tieBack) << to;
+        EXPECT_FALSE(tieBack->isPartialTie()) << to;
+        EXPECT_EQ(tieBack->startNote(), m_voltaCodaNotes.at(fullTieFrom)) << to;
+        EXPECT_EQ(tieBack->jumpPoint(), jumpPoint) << from << " -> " << to;
+    }
+
+    //! Ties only 3 -> 2 across the D.S., so note 2 has just the incoming partial tie.
+    //! Changing the pitch of either note should change both and keep the tie
+    void testChangePitchWithPartialSegnoTie(size_t changedNoteNumber)
+    {
+        ASSERT_NO_FATAL_FAILURE(openSegnoScore(u"segno", 3));
+
+        ASSERT_NO_FATAL_FAILURE(tieSegnoNote(3));
+
+        Tie* incomingPartialTie = m_segnoNotes.at(1)->tieBack();
+        ASSERT_TRUE(incomingPartialTie);
+        ASSERT_TRUE(incomingPartialTie->isPartialTie());
+
+        const int pitch = m_segnoNotes.at(0)->pitch();
+
+        raiseSegnoNotePitch(changedNoteNumber);
+
+        expectSegnoPitches({ pitch, pitch + 1, pitch + 1 });
+        EXPECT_EQ(m_segnoNotes.at(1)->tieBack(), incomingPartialTie);
+
+        TieJumpPoint* jumpPoint = segnoJumpPoint();
+        ASSERT_TRUE(jumpPoint);
+        EXPECT_TRUE(jumpPoint->active());
+    }
+
 private:
     MasterScore* m_masterScore = nullptr;
     Note* m_startNote = nullptr;
     std::vector<Note*> m_jumpPoints;
+    std::vector<Note*> m_segnoNotes;
+    std::map<char, Note*> m_voltaCodaNotes;
 };
 
 TEST_F(Engraving_PartialTieTests, repeatBarlines)
@@ -441,6 +867,237 @@ TEST_F(Engraving_PartialTieTests, segnoBefore)
 
     // Add tie to 3,4.  Replace incoming partial tie at 4,4 with full tie
     testSegnoPartialTieFirst(Fraction(3, 4), Fraction(4, 4));
+}
+
+//---------------------------------------------------------
+//   changePitchSharedSegno
+//   Note 2 (after the segno) is tied from note 1 (before the segno) and across the D.S. from note 3.
+//   Changing a pitch moves only its own chain of ties and breaks the tie 3 -> 2. See issue #35598
+//---------------------------------------------------------
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoNote1)
+{
+    testChangePitchWithSharedSegnoTie(u"segno", 3, 1, { 75, 75, 74 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoNote2)
+{
+    testChangePitchWithSharedSegnoTie(u"segno", 3, 2, { 75, 75, 74 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoNote3)
+{
+    testChangePitchWithSharedSegnoTie(u"segno", 3, 3, { 74, 74, 75 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoWithFollowingNote1)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 1, { 75, 75, 74, 74 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoWithFollowingNote2)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 2, { 75, 75, 74, 74 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoWithFollowingNote3)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 3, { 74, 74, 75, 75 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoWithFollowingNote4)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 4, { 74, 74, 75, 75 });
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoTiedBeforeSegnoFirst1)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 1, { 75, 75, 74, 74 }, true);
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchSharedSegnoTiedBeforeSegnoFirst3)
+{
+    testChangePitchWithSharedSegnoTie(u"segno_shared_destination", 4, 3, { 74, 74, 75, 75 }, true);
+}
+
+//---------------------------------------------------------
+//   changePitchBackSharedSegno
+//   Changing the pitch back doesn't tie 3 -> 2 again, only the partial tie menu does
+//---------------------------------------------------------
+
+TEST_F(Engraving_PartialTieTests, changePitchBackSharedSegnoNote1)
+{
+    testChangePitchBackKeepsSegnoTieBroken(1);
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchBackSharedSegnoNote2)
+{
+    testChangePitchBackKeepsSegnoTieBroken(2);
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchBackSharedSegnoNote3)
+{
+    testChangePitchBackKeepsSegnoTieBroken(3);
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchBackSharedSegnoNote4)
+{
+    testChangePitchBackKeepsSegnoTieBroken(4);
+}
+
+//! Deleting the tie 1 -> 2 and adding it again doesn't tie 3 -> 2 again either
+TEST_F(Engraving_PartialTieTests, retieSharedSegnoKeepsTieBroken)
+{
+    testRetieKeepsSegnoTieBroken();
+}
+
+//! A chain of partial ties across two jumps: D.S. al Coda back to the segno, then To Coda to the coda
+TEST_F(Engraving_PartialTieTests, changePitchChainedJumpTies)
+{
+    testChangePitchChainedJumpTies();
+}
+
+//---------------------------------------------------------
+//   segnoVoltaCoda
+//   See openSegnoVoltaCodaScore for the score
+//---------------------------------------------------------
+
+//! X -> S across the D.S. when R -> S is already tied
+TEST_F(Engraving_PartialTieTests, segnoVoltaCodaTieAcrossDSAfterFullTie)
+{
+    ASSERT_NO_FATAL_FAILURE(openSegnoVoltaCodaScore());
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('R'));
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('X'));
+
+    expectSharedJumpTie('X', 'S', 'R');
+}
+
+//! X -> S across the D.S., then R -> S
+TEST_F(Engraving_PartialTieTests, segnoVoltaCodaTieAcrossDSBeforeFullTie)
+{
+    ASSERT_NO_FATAL_FAILURE(openSegnoVoltaCodaScore());
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('X'));
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('R'));
+
+    expectSharedJumpTie('X', 'S', 'R');
+
+    // Changing the pitch of X breaks X -> S and changes nothing else
+    raiseVoltaCodaNotePitch('X');
+
+    const int pitch = voltaCodaNote('R')->pitch();
+
+    EXPECT_EQ(voltaCodaNote('X')->pitch(), pitch + 1);
+    EXPECT_EQ(voltaCodaNote('S')->pitch(), pitch);
+
+    TieJumpPoint* jumpPoint = voltaCodaJumpPoint('X', 'S');
+    EXPECT_TRUE(!jumpPoint || !jumpPoint->active());
+}
+
+//! X -> S across the D.S., then R -> S, then untie R -> S with the tie command: X -> S keeps going with a partial tie
+TEST_F(Engraving_PartialTieTests, segnoVoltaCodaUntieFullTieKeepsTieAcrossDS)
+{
+    ASSERT_NO_FATAL_FAILURE(openSegnoVoltaCodaScore());
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('X'));
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('R'));
+
+    EXPECT_FALSE(runTieCommandOnVoltaCodaNote('R'));
+    EXPECT_FALSE(voltaCodaNote('R')->tieFor());
+    ASSERT_NO_FATAL_FAILURE(expectPartialJumpTie('X', 'S'));
+
+    undoVoltaCodaEdit();
+    ASSERT_NO_FATAL_FAILURE(expectSharedJumpTie('X', 'S', 'R'));
+
+    redoVoltaCodaEdit();
+    EXPECT_FALSE(voltaCodaNote('R')->tieFor());
+    ASSERT_NO_FATAL_FAILURE(expectPartialJumpTie('X', 'S'));
+}
+
+//! The same, deleting R -> S instead
+TEST_F(Engraving_PartialTieTests, segnoVoltaCodaDeleteFullTieKeepsTieAcrossDS)
+{
+    ASSERT_NO_FATAL_FAILURE(openSegnoVoltaCodaScore());
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('X'));
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('R'));
+
+    ASSERT_NO_FATAL_FAILURE(deleteVoltaCodaTie('R'));
+    EXPECT_FALSE(voltaCodaNote('R')->tieFor());
+    ASSERT_NO_FATAL_FAILURE(expectPartialJumpTie('X', 'S'));
+
+    undoVoltaCodaEdit();
+    ASSERT_NO_FATAL_FAILURE(expectSharedJumpTie('X', 'S', 'R'));
+
+    redoVoltaCodaEdit();
+    EXPECT_FALSE(voltaCodaNote('R')->tieFor());
+    ASSERT_NO_FATAL_FAILURE(expectPartialJumpTie('X', 'S'));
+}
+
+//! Y -> Z when S -> Z is already tied across the To Coda keeps S -> Z
+TEST_F(Engraving_PartialTieTests, segnoVoltaCodaFullTieAfterTieAcrossToCoda)
+{
+    ASSERT_NO_FATAL_FAILURE(openSegnoVoltaCodaScore());
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('S'));
+
+    TieJumpPoint* jumpPoint = voltaCodaJumpPoint('S', 'Z');
+    ASSERT_TRUE(jumpPoint);
+    ASSERT_TRUE(jumpPoint->active());
+
+    ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote('Y'));
+
+    expectSharedJumpTie('S', 'Z', 'Y');
+}
+
+//! Tie every note from R to Y with the tie command, then remove the tie from R again. Ties around the repeat and
+//! across the D.S. form a cycle (R -> S -> U -> V -> R), which used to make finding the tied notes recurse forever
+TEST_F(Engraving_PartialTieTests, segnoVoltaCodaUntieFirstNoteAfterTyingAll)
+{
+    ASSERT_NO_FATAL_FAILURE(openSegnoVoltaCodaScore());
+
+    for (char name : std::string("RSUVWXY")) {
+        ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote(name));
+    }
+
+    ASSERT_NO_FATAL_FAILURE(expectVoltaCodaTiedNotesFound());
+
+    EXPECT_FALSE(runTieCommandOnVoltaCodaNote('R'));
+    EXPECT_FALSE(voltaCodaNote('R')->tieFor());
+
+    // X -> S across the D.S., which R -> S stood in for, keeps going
+    ASSERT_NO_FATAL_FAILURE(expectPartialJumpTie('X', 'S'));
+
+    ASSERT_NO_FATAL_FAILURE(expectVoltaCodaTiedNotesFound());
+}
+
+//! Tie everything except R -> S and W -> X, then add W -> X with the tie command. This used to recurse forever too
+TEST_F(Engraving_PartialTieTests, segnoVoltaCodaTieWToXAfterTyingAllOthers)
+{
+    ASSERT_NO_FATAL_FAILURE(openSegnoVoltaCodaScore());
+
+    for (char name : std::string("SUVXY")) {
+        ASSERT_NO_FATAL_FAILURE(tieVoltaCodaNote(name));
+    }
+
+    ASSERT_NO_FATAL_FAILURE(expectVoltaCodaTiedNotesFound());
+
+    ASSERT_TRUE(runTieCommandOnVoltaCodaNote('W'));
+    ASSERT_TRUE(voltaCodaNote('X')->tieBack());
+    EXPECT_EQ(voltaCodaNote('X')->tieBack()->startNote(), voltaCodaNote('W'));
+
+    ASSERT_NO_FATAL_FAILURE(expectVoltaCodaTiedNotesFound());
+}
+
+//---------------------------------------------------------
+//   changePitchPartialSegno
+//   Note 2 (after the segno) is tied only across the D.S. from note 3, so both change pitch together
+//---------------------------------------------------------
+
+TEST_F(Engraving_PartialTieTests, changePitchPartialSegnoNote2)
+{
+    testChangePitchWithPartialSegnoTie(2);
+}
+
+TEST_F(Engraving_PartialTieTests, changePitchPartialSegnoNote3)
+{
+    testChangePitchWithPartialSegnoTie(3);
 }
 
 TEST_F(Engraving_PartialTieTests, segnoAfter)

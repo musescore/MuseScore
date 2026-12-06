@@ -33,6 +33,7 @@
 #include "dom/repeatlist.h"
 #include "dom/segment.h"
 #include "dom/tie.h"
+#include "dom/tiejumppointlist.h"
 #include "dom/tremolotwochord.h"
 
 #include "editing/transaction/undoablecommand.h"
@@ -1202,7 +1203,7 @@ muse::mpe::ArticulationsProfilePtr PlaybackModel::defaultActiculationProfile(con
     return profilesRepository()->defaultProfile(it->second.setupData.category);
 }
 
-void PlaybackModel::applyTiedNotesTickBoundaries(const Note* note, TickBoundaries& tickBoundaries)
+void PlaybackModel::applyTiedNotesTickBoundaries(const Note* note, TickBoundaries& tickBoundaries) const
 {
     const Tie* tie;
     if ((tie = note->tieFor())) {
@@ -1212,11 +1213,50 @@ void PlaybackModel::applyTiedNotesTickBoundaries(const Note* note, TickBoundarie
     }
 }
 
-void PlaybackModel::applyTieTickBoundaries(const Tie* tie, TickBoundaries& tickBoundaries)
+//! Whether the tie crosses a jump, eg. from the note before a D.S. to the note after the segno, or another tie across a
+//! jump leads to its end note too
+static bool tieCrossesJump(const Tie* tie)
 {
+    const TieJumpPointList* jumpPoints = nullptr;
+
+    return tie
+           && (tie->isPartialTie()
+               || tie->jumpPoint()
+               || ((jumpPoints = tie->tieJumpPoints()) && !jumpPoints->empty())
+               );
+}
+
+void PlaybackModel::applyTieTickBoundaries(const Tie* tie, TickBoundaries& tickBoundaries) const
+{
+    // In playback, a tie across a jump connects notes anywhere in the score, eg. the note before a D.S. and the note after
+    // the segno, so changing either one can change how the other one plays
+    auto applyWholeScore = [this, &tickBoundaries]() -> void {
+        tickBoundaries.tickFrom = 0;
+        tickBoundaries.tickTo = 0;
+
+        if (const Measure* lastMeasure = m_score->lastMeasure()) {
+            tickBoundaries.tickTo = lastMeasure->endTick().ticks();
+        }
+    };
+
+    if (tieCrossesJump(tie)) {
+        applyWholeScore();
+        return;
+    }
+
     const Note* startNote = tie->startNote();
     const Note* endNote = tie->endNote();
     if (!startNote || !endNote) {
+        return;
+    }
+
+    const bool chainCrossesJump = std::ranges::any_of(startNote->tiedNotes(), [](const Note* note) {
+        return (note->tieBack() && tieCrossesJump(note->tieBack()))
+               || (note->tieFor() && tieCrossesJump(note->tieFor()));
+    });
+
+    if (chainCrossesJump) {
+        applyWholeScore();
         return;
     }
 
@@ -1226,6 +1266,20 @@ void PlaybackModel::applyTieTickBoundaries(const Tie* tie, TickBoundaries& tickB
         return;
     }
 
-    tickBoundaries.tickFrom = std::min(tickBoundaries.tickFrom, firstTiedNote->tick().ticks());
-    tickBoundaries.tickTo = std::max(tickBoundaries.tickTo, lastTiedNote->tick().ticks());
+    const int firstTick = firstTiedNote->tick().ticks();
+    const int lastTick = lastTiedNote->tick().ticks();
+
+    // A chain of full ties can also continue from one repeat segment into another
+    const bool crossesRepeatSegments = std::ranges::any_of(repeatList(), [firstTick, lastTick](const RepeatSegment* repeatSegment) {
+        return ((firstTick < repeatSegment->tick) && (repeatSegment->tick <= lastTick))
+               || ((firstTick < repeatSegment->endTick()) && (repeatSegment->endTick() <= lastTick));
+    });
+
+    if (crossesRepeatSegments) {
+        applyWholeScore();
+        return;
+    }
+
+    tickBoundaries.tickFrom = std::min(tickBoundaries.tickFrom, firstTick);
+    tickBoundaries.tickTo = std::max(tickBoundaries.tickTo, lastTick);
 }
