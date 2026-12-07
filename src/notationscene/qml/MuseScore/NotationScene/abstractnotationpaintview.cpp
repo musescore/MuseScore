@@ -123,12 +123,6 @@ void AbstractNotationPaintView::load()
 
     init();
 
-    if (!m_inputController) {
-        m_inputController = std::make_unique<NotationViewInputController>(this, this, viewController(), iocContext());
-        m_inputController->setReadonly(readonly());
-        m_inputController->init();
-    }
-
     // Clip automation lines to the view bounds
     m_automationLinesContainer = new QQuickItem(this);
     m_automationLinesContainer->setClip(true);
@@ -974,17 +968,8 @@ void AbstractNotationPaintView::setTextInputActive(bool active)
     forceFocusIn();
 }
 
-NotationViewInputController* AbstractNotationPaintView::inputController() const
-{
-    return m_inputController.get();
-}
-
 void AbstractNotationPaintView::onReadonlyChanged()
 {
-    if (m_inputController) {
-        m_inputController->setReadonly(readonly());
-    }
-
     emit readonlyChanged();
 }
 

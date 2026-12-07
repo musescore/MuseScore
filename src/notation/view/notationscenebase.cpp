@@ -94,10 +94,37 @@ void NotationSceneBase::initControlSlots()
 
 void NotationSceneBase::init()
 {
+    if (m_inputController) {
+        return;
+    }
+
     NotationViewBase::init();
 
     // The commands of the UI (the context menu of the selection, the search, the popups) are the scene's
     viewController()->setScene(this);
+
+    m_inputController = createInputController();
+    m_inputController->setReadonly(readonly());
+    m_inputController->init();
+}
+
+std::unique_ptr<NotationViewInputController> NotationSceneBase::createInputController()
+{
+    return std::make_unique<NotationViewInputController>(this, this, viewController(), iocContext());
+}
+
+NotationViewInputController* NotationSceneBase::inputController() const
+{
+    return m_inputController.get();
+}
+
+void NotationSceneBase::setReadonly(bool readonly)
+{
+    if (m_inputController) {
+        m_inputController->setReadonly(readonly);
+    }
+
+    NotationViewBase::setReadonly(readonly);
 }
 
 void NotationSceneBase::onNotationSet()

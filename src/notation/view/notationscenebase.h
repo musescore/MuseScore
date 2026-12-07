@@ -34,13 +34,14 @@
 #include "inotationviewconfiguration.h"
 #include "inotationviewplayback.h"
 #include "notationviewbase.h"
+#include "notationviewinputcontroller.h"
 
 namespace mu::notation {
 //! NOTE The base scene of the notation, without a toolkit: the view of the notation (NotationViewBase)
 //! extended with the controls (the playback cursor, the loop markers, the note input cursor...) and the overlays
 //! of the interaction (the selection, the grips, the shadow note, the lasso...). They are painted in the matrix of the view,
 //! so the zoom and the scrolling of the view are the ones of the scene.
-//! The scene also follows the playback and goes on in time.
+//! The scene also follows the playback, goes on in time and creates the input controller.
 //! The host (e.g. the QtQuick item of the desktop, the GL scene of the web) inherits it and overrides
 //! the virtual methods where it needs its own behavior: the redraw, the cursor, the menus, the popups, the focus...
 //! By default they do nothing, so the scene works without a host (e.g. in the tests)
@@ -60,8 +61,12 @@ public:
     explicit NotationSceneBase(const muse::Contextable::GetContext& getContext);
     ~NotationSceneBase() override;
 
-    //! NOTE Inits the view, the commands of the UI of the view controller go to the scene
+    //! NOTE Creates the controllers of the view and of the input and follows the settings of the look.
+    //! The host calls it when the context is available (e.g. the QML item after it is created), the next calls do nothing
     void init() override;
+
+    //! NOTE The host passes the events of its platform to it
+    NotationViewInputController* inputController() const;
 
     // INotationView
     void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
@@ -90,6 +95,7 @@ public:
     void setContextMenuOpen(bool open);
     void setElementPopupOpen(ElementPopupType popupType);
 
+    void setReadonly(bool readonly) override;
     void resetMatrix() override;
 
     //! NOTE The main view drives the blinking of the text cursor (not e.g. the navigator)
@@ -172,6 +178,9 @@ protected:
     //! NOTE The text is edited: the view accepts the input of the text (e.g. IME, the keyboard on the screen)
     virtual void setTextInputActive(bool active);
 
+    //! NOTE A product can change the policy of the input by its own controller
+    virtual std::unique_ptr<NotationViewInputController> createInputController();
+
     //! NOTE The position of the pointer in the view, the last one set by default
     virtual muse::PointF pointerPosition() const;
 
@@ -208,6 +217,8 @@ private:
     void movePlaybackCursor(muse::midi::tick_t tick, TimePoint now);
 
     void updateTextCursorBlinking();
+
+    std::unique_ptr<NotationViewInputController> m_inputController;
 
     muse::PointF m_lastPointerPosition;
 

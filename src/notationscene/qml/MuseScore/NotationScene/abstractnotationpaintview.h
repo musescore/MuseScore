@@ -32,7 +32,6 @@
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/view/notationscenebase.h"
-#include "notation/view/notationviewinputcontroller.h"
 #include "notation/view/inotationviewconfiguration.h"
 #include "notation/view/outgoingdrag.h"
 #include "notationscene/internal/wallpaperloader.h"
@@ -185,8 +184,6 @@ protected slots:
     virtual void onViewSizeChanged();
 
 private:
-    NotationViewInputController* inputController() const;
-
     INotationNoteInputPtr notationNoteInput() const;
     INotationElementsPtr notationElements() const;
     INotationStylePtr notationStyle() const;
@@ -227,7 +224,6 @@ private:
 
     bool m_loadCalled = false;
     QQuickItem* m_automationLinesContainer = nullptr;
-    std::unique_ptr<NotationViewInputController> m_inputController;
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;
     WallpaperLoader m_backgroundWallpaperLoader;
     mutable WallpaperLoader m_foregroundWallpaperLoader; // the cache, the scene asks for the wallpaper in a const method
