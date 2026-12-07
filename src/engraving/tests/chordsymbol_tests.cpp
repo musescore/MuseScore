@@ -401,7 +401,6 @@ TEST_F(Engraving_ChordSymbolTests, testRealizeJazz)
 
 //---------------------------------------------------------
 //   Regression tests for Jazz realization of 11th chords
-//   See https://github.com/musescore/MuseScore/issues/35368
 //---------------------------------------------------------
 static std::set<int> realizedPitchClasses(Harmony* harmony, bool literal)
 {
@@ -415,7 +414,7 @@ static std::set<int> realizedPitchClasses(Harmony* harmony, bool literal)
     return result;
 }
 
-static std::vector<Harmony*> issue35368ChordSymbols(MasterScore* score)
+static std::vector<Harmony*> collectChordSymbols(MasterScore* score)
 {
     std::vector<Harmony*> result;
     for (Segment* segment = score->firstSegment(SegmentType::ChordRest); segment; segment = segment->next1()) {
@@ -427,14 +426,14 @@ static std::vector<Harmony*> issue35368ChordSymbols(MasterScore* score)
     return result;
 }
 
-TEST_F(Engraving_ChordSymbolTests, testIssue35368JazzAndLiteral11ths)
+TEST_F(Engraving_ChordSymbolTests, testRealizeJazzAndLiteral11ths)
 {
     // Both measures contain chord symbols and rests, not pre-realized notes.
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(CHORDSYMBOL_DATA_DIR + u"issue35368-11ths.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(CHORDSYMBOL_DATA_DIR + u"realize-11ths.mscx"));
     ASSERT_NE(score, nullptr);
     score->doLayout();
 
-    const std::vector<Harmony*> symbols = issue35368ChordSymbols(score.get());
+    const std::vector<Harmony*> symbols = collectChordSymbols(score.get());
     ASSERT_EQ(symbols.size(), 2u);
 
     // Jazz keeps the 11th (F for C11; C-flat for G-flat 11) and omits the third.
@@ -446,14 +445,14 @@ TEST_F(Engraving_ChordSymbolTests, testIssue35368JazzAndLiteral11ths)
     EXPECT_EQ(realizedPitchClasses(symbols[1], true), (std::set<int> { 1, 4, 6, 8, 10, 11 }));
 }
 
-TEST_F(Engraving_ChordSymbolTests, testIssue35368ThirteenthChordControls)
+TEST_F(Engraving_ChordSymbolTests, testRealizeThirteenthChordControls)
 {
     // A 13th chord falls through the same switch case as an 11th chord.
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(CHORDSYMBOL_DATA_DIR + u"issue35368-13ths.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(CHORDSYMBOL_DATA_DIR + u"realize-13ths.mscx"));
     ASSERT_NE(score, nullptr);
     score->doLayout();
 
-    const std::vector<Harmony*> symbols = issue35368ChordSymbols(score.get());
+    const std::vector<Harmony*> symbols = collectChordSymbols(score.get());
     ASSERT_EQ(symbols.size(), 2u);
 
     // Jazz C13 and G-flat 13 retain their thirds and 13ths, without the 11th.
@@ -465,14 +464,14 @@ TEST_F(Engraving_ChordSymbolTests, testIssue35368ThirteenthChordControls)
     EXPECT_EQ(realizedPitchClasses(symbols[1], true), (std::set<int> { 1, 3, 4, 6, 8, 10, 11 }));
 }
 
-TEST_F(Engraving_ChordSymbolTests, testIssue35368Minor11PreservesThird)
+TEST_F(Engraving_ChordSymbolTests, testRealizeMinor11PreservesThird)
 {
     // A minor third is a whole step below the natural 11th, so it may remain.
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(CHORDSYMBOL_DATA_DIR + u"issue35368-minor11ths.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(CHORDSYMBOL_DATA_DIR + u"realize-minor11ths.mscx"));
     ASSERT_NE(score, nullptr);
     score->doLayout();
 
-    const std::vector<Harmony*> symbols = issue35368ChordSymbols(score.get());
+    const std::vector<Harmony*> symbols = collectChordSymbols(score.get());
     ASSERT_EQ(symbols.size(), 2u);
 
     // In both modes, Cm11 contains E-flat and F; G-flat minor 11 contains A and C-flat.
