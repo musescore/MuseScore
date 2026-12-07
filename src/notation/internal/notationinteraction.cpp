@@ -5106,6 +5106,8 @@ void NotationInteraction::repeatSelection()
             transaction(TranslatableString("undoableAction", "Repeat selection"), [&](engraving::Transaction& tx) {
                 NoteInput::repeatChord(tx, score(), c);
             });
+            // e.g. a waiting tuplet that doesn't fit
+            checkAndShowError();
         }
         return;
     }
