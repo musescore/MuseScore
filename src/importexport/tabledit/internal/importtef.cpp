@@ -355,7 +355,7 @@ static void addVolta(Score* score, Measure* measure, const Ending& ending)
     volta->setVisible(true);
     volta->setEndings({ ending.number });
     String text;
-    text += String("%1").arg(ending.number);
+    text += String(u"%1").arg(ending.number);
     volta->setText(text);
     score->addElement(volta);
 }

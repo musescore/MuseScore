@@ -1452,7 +1452,7 @@ libmei::Ending Convert::endingToMEI(const engraving::Volta* volta)
     // @type used for storing endings
     StringList endings;
     for (int ending : volta->endings()) {
-        endings << String("%1%2").arg(String(ENDING_REPEAT_TYPE)).arg(ending);
+        endings << String(u"%1%2").arg(String(ENDING_REPEAT_TYPE)).arg(ending);
     }
     meiEnding.SetType(endings.join(u" ").toStdString());
 
@@ -2678,12 +2678,12 @@ String Convert::ornamintervalToMEI(const engraving::Ornament* ornament)
     if (ornament->hasIntervalAbove() && (ornament->intervalAbove().type != engraving::IntervalType::AUTO)) {
         // Since a , is not valid in a type attribute, replace with :
         String intervalStr = engraving::TConv::toXml(ornament->intervalAbove()).replace(u',', u':');
-        typeList << String("%1%2").arg(String(INTERVAL_ABOVE)).arg(intervalStr);
+        typeList << String(u"%1%2").arg(String(INTERVAL_ABOVE)).arg(intervalStr);
     }
 
     if (ornament->hasIntervalBelow() && (ornament->intervalBelow().type != engraving::IntervalType::AUTO)) {
         String intervalStr = engraving::TConv::toXml(ornament->intervalBelow()).replace(u',', u':');
-        typeList << String("%1%2").arg(String(INTERVAL_BELOW)).arg(intervalStr);
+        typeList << String(u"%1%2").arg(String(INTERVAL_BELOW)).arg(intervalStr);
     }
 
     return typeList.join(u" ");

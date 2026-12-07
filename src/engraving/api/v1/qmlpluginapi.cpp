@@ -257,7 +257,7 @@ PluginAPI::PluginAPI(const muse::modularity::ContextPtr& ctx)
 apiv1::Score* PluginAPI::curScore() const
 {
     if (currentScore()) {
-        return wrap<apiv1::Score>(currentScore(), Ownership::SCORE);
+        return wrap<apiv1::Score>(currentScore());
     }
 
     return nullptr;
@@ -324,7 +324,7 @@ apiv1::Score* PluginAPI::readScore(const QString& name, bool noninteractive)
 
     mu::engraving::Score* score = helper()->readScore(name);
     if (score) {
-        return wrap<apiv1::Score>(score, Ownership::SCORE);
+        return wrap<apiv1::Score>(score);
     }
     return nullptr;
 }
@@ -376,7 +376,7 @@ apiv1::EngravingItem* PluginAPI::newElement(int elementType)
 
     const ElementType type = ElementType(elementType);
     mu::engraving::EngravingItem* e = Factory::createItem(type, score->dummy());
-    return wrap(e, Ownership::PLUGIN);
+    return wrap(e, false);
 }
 
 //---------------------------------------------------------
@@ -417,7 +417,7 @@ apiv1::Score* PluginAPI::newScore(const QString& /*name*/, const QString& part, 
     qApp->processEvents();
     Q_ASSERT(currentScore() == score);
     score->startCmd(TranslatableString("undoableAction", "New score"));
-    return wrap<Score>(score, Ownership::SCORE);
+    return wrap<Score>(score);
 }
 
 void PluginAPI::cmd(const QString& s)

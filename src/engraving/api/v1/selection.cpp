@@ -89,7 +89,7 @@ bool Selection::select(EngravingItem* elWrapper, bool add)
         return false;
     }
 
-    if (e->score() != m_selection->score() || elWrapper->ownership() != Ownership::SCORE) {
+    if (e->score() != m_selection->score() || !elWrapper->addedToScore()) {
         LOGW("Selection::select: element does not belong to score");
         return false;
     }

@@ -34,16 +34,6 @@ class EngravingObject;
 }
 
 namespace mu::engraving::apiv1 {
-//---------------------------------------------------------
-//   Ownership
-//   Represents ownership policy regarding the underlying
-//   engraving objects.
-//---------------------------------------------------------
-enum class Ownership {
-    PLUGIN,
-    SCORE,
-};
-
 /** APIDOC
  * Base class for API score elements
  * @class ScoreElement
@@ -86,14 +76,17 @@ class ScoreElement : public QObject
     Q_PROPERTY(QString eid READ eid)
 
 public:
-    ScoreElement(mu::engraving::EngravingObject* m_e = nullptr, Ownership own = Ownership::PLUGIN)
-        : QObject(), e(m_e), m_ownership(own) {}
+    ScoreElement(mu::engraving::EngravingObject* m_e = nullptr, bool addedToScore = false)
+        : QObject(), e(m_e), m_addedToScore(addedToScore) {}
     ScoreElement(const ScoreElement&) = delete;
     ScoreElement& operator=(const ScoreElement&) = delete;
-    virtual ~ScoreElement();
 
-    Ownership ownership() const { return m_ownership; }
-    void setOwnership(Ownership o) { m_ownership = o; }
+    /// Whether the wrapped object has been added to the score, or was created by the plugin
+    /// and not added yet. Either way, the wrapper does not own the object: like any engraving
+    /// object, it is owned by its parent, which is the score's dummy for objects that are not
+    /// attached to anything.
+    bool addedToScore() const { return m_addedToScore; }
+    void setAddedToScore(bool added) { m_addedToScore = added; }
 
     mu::engraving::EngravingObject* element() { return e; }
     const mu::engraving::EngravingObject* element() const { return e; }
@@ -128,23 +121,23 @@ protected:
     mu::engraving::EngravingObject* const e;
 
 private:
-    Ownership m_ownership;
+    bool m_addedToScore = false;
     mutable int m_apiversion = -1;
 };
 
 template<class Wrapper, class T>
-Wrapper* wrap(T* t, Ownership own = Ownership::SCORE)
+Wrapper* wrap(T* t, bool addedToScore = true)
 {
-    Wrapper* w = t ? new Wrapper(t, own) : nullptr;
+    Wrapper* w = t ? new Wrapper(t, addedToScore) : nullptr;
     // All wrapper objects should belong to JavaScript code.
     QQmlEngine::setObjectOwnership(w, QQmlEngine::JavaScriptOwnership);
     return w;
 }
 
-extern ScoreElement* wrap(mu::engraving::EngravingObject* se, Ownership own = Ownership::SCORE);
+extern ScoreElement* wrap(mu::engraving::EngravingObject* se, bool addedToScore = true);
 
 //  Can be used to construct wrappers which do not
-//  support standard ownership logic or require
+//  take the addedToScore argument or require
 //  additional arguments for initialization.
 template<class Wrapper, class T, typename ... Args>
 Wrapper* customWrap(T* t, Args... args)
@@ -178,10 +171,10 @@ public:
         auto el = static_cast<Container*>(l->data)->at(i);
         // If a polymorphic wrap() function is available
         // for the requested type, use it for wrapping.
-        if constexpr (std::is_same<T*, decltype(wrap(el, Ownership::SCORE))>::value) {
-            return static_cast<T*>(wrap(el, Ownership::SCORE));
+        if constexpr (std::is_same<T*, decltype(wrap(el))>::value) {
+            return static_cast<T*>(wrap(el));
         } else { // Otherwise, wrap directly to the requested wrapper type.
-            return wrap<T>(el, Ownership::SCORE);
+            return wrap<T>(el);
         }
     }
 };

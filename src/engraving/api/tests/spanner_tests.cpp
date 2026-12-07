@@ -103,7 +103,7 @@ TEST(Engraving_ApiSpannerTests, boxLineProperties)
     score->addSpanner(box);
     score->doLayout();
 
-    apiv1::EngravingItem* apiBox = apiv1::wrap(box, apiv1::Ownership::SCORE);
+    apiv1::EngravingItem* apiBox = apiv1::wrap(box, true);
     EXPECT_DOUBLE_EQ(apiBox->property("boxLineHeight").toDouble(), 2.0);
     EXPECT_FALSE(apiBox->property("boxLineCenterOnStaff").toBool());
 
