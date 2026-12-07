@@ -31,15 +31,15 @@
 #include "notation/tests/mocks/notationnoteinputmock.h"
 #include "notation/tests/mocks/notationselectionmock.h"
 #include "notation/tests/mocks/notationselectionrangemock.h"
-#include "notation/tests/mocks/notationscenemock.h"
 #include "notation/tests/mocks/notationviewconfigurationmock.h"
+#include "notation/tests/mocks/notationscenemock.h"
 #include "notation/tests/mocks/notationviewmock.h"
 #include "notation/tests/mocks/notationviewplaybackmock.h"
 #include "notation/tests/mocks/selectinstrumentsscenariomock.h"
 
 #include "engraving/tests/utils/scorerw.h"
 
-#include "notationscene/qml/MuseScore/NotationScene/notationviewinputcontroller.h"
+#include "notation/view/notationviewinputcontroller.h"
 
 using ::testing::_;
 using ::testing::NiceMock;

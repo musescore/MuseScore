@@ -32,6 +32,7 @@
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/view/notationscenebase.h"
+#include "notation/view/notationviewinputcontroller.h"
 #include "notation/view/inotationviewconfiguration.h"
 #include "notation/view/outgoingdrag.h"
 #include "notationscene/internal/wallpaperloader.h"
@@ -41,7 +42,6 @@
 #include "ui/iuiconfiguration.h"
 
 #include "notationscene/inotationsceneconfiguration.h"
-#include "notationviewinputcontroller.h"
 #include "notationautomationcontroller.h"
 #include "abstractelementpopupmodel.h"
 

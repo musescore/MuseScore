@@ -99,6 +99,8 @@ target_sources(notation PRIVATE
     view/notationviewbase.h
     view/notationviewcontroller.cpp
     view/notationviewcontroller.h
+    view/notationviewinputcontroller.cpp
+    view/notationviewinputcontroller.h
     view/outgoingdrag.h
     view/viewcursor.h
     view/viewtransform.cpp
