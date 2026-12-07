@@ -123,9 +123,6 @@ void AbstractNotationPaintView::load()
 
     init();
 
-    // The commands of the UI (the context menu of the selection, the search, the popups) are the view's
-    viewController()->setScene(this);
-
     if (!m_inputController) {
         m_inputController = std::make_unique<NotationViewInputController>(this, this, viewController(), iocContext());
         inputController()->setReadonly(readonly());
@@ -288,24 +285,6 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
 
     INotationInteractionPtr interaction = notationInteraction();
 
-    interaction->noteInput()->noteInputStarted().onReceive(this, [this](bool focusNotation) {
-        if (focusNotation) {
-            emit activeFocusRequested();
-        }
-    });
-
-    interaction->textEditingStarted().onNotify(this, [this]() {
-        setFlag(ItemAcceptsInputMethod, true);
-        setFocus(false); // Remove focus once so that the IME reloads the state
-        forceFocusIn();
-    });
-
-    interaction->textEditingEnded().onReceive(this, [this](const engraving::TextBase*) {
-        setFlag(ItemAcceptsInputMethod, false);
-        setFocus(false); // Remove focus once so that the IME reloads the state
-        forceFocusIn();
-    });
-
     interaction->dropChanged().onNotify(this, [this]() {
         if (!hasActiveFocus()) {
             forceFocusIn(); // grab keyboard focus after element added from palette
@@ -357,9 +336,6 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
 void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
 {
     INotationInteractionPtr interaction = notation()->interaction();
-    interaction->noteInput()->noteInputStarted().disconnect(this);
-    interaction->textEditingStarted().disconnect(this);
-    interaction->textEditingEnded().disconnect(this);
     interaction->dropChanged().disconnect(this);
     notationAutomation()->automationModeEnabledChanged().disconnect(this);
 
@@ -600,22 +576,9 @@ qreal AbstractNotationPaintView::startVerticalScrollPosition() const
     return viewTransform().startVerticalScrollPosition();
 }
 
-void AbstractNotationPaintView::setScaling(double scaling, const PointF& pos, bool overrideZoomType)
-{
-    hideElementPopup();
-
-    NotationSceneBase::setScaling(scaling, pos, overrideZoomType);
-}
-
 bool AbstractNotationPaintView::moveCanvas(double dx, double dy)
 {
-    if (!NotationSceneBase::moveCanvas(dx, dy)) {
-        return false;
-    }
-
-    hideElementPopup();
-
-    return true;
+    return NotationSceneBase::moveCanvas(dx, dy);
 }
 
 void AbstractNotationPaintView::scheduleAdvance()
@@ -681,12 +644,12 @@ void AbstractNotationPaintView::forceFocusIn()
 
 void AbstractNotationPaintView::onContextMenuIsOpenChanged(bool open)
 {
-    m_isContextMenuOpen = open;
+    setContextMenuOpen(open);
 }
 
 void AbstractNotationPaintView::onElementPopupIsOpenChanged(const PopupModelType& popupType)
 {
-    m_currentElementPopupType = static_cast<ElementPopupType>(popupType);
+    setElementPopupOpen(static_cast<ElementPopupType>(popupType));
 }
 
 void AbstractNotationPaintView::mousePressEvent(QMouseEvent* event)
@@ -948,81 +911,43 @@ void AbstractNotationPaintView::setPlaybackCursorItem(QQuickItem* cursor)
     }
 }
 
-// The UI of the scene
+// The platform part of the scene
 
 void AbstractNotationPaintView::showSearch()
 {
     emit showSearchRequested();
 }
 
-void AbstractNotationPaintView::showContextMenu(ElementType elementType, const PointF& viewPos)
+void AbstractNotationPaintView::openContextMenu(engraving::ElementType elementType, const PointF& viewPos)
 {
-    TRACEFUNC;
-
-    if (readonly()) {
-        return;
-    }
-
-    PointF pos = viewPos;
-    if (pos.isNull()) {
-        pos = PointF(width() / 2, height() / 2);
-    }
-
-    emit showContextMenuRequested(static_cast<int>(elementType), pos.toQPointF());
+    emit showContextMenuRequested(static_cast<int>(elementType), viewPos.toQPointF());
 }
 
-void AbstractNotationPaintView::hideContextMenu()
+void AbstractNotationPaintView::closeContextMenu()
 {
-    TRACEFUNC;
-
-    if (m_isContextMenuOpen) {
-        emit hideContextMenuRequested();
-    }
+    emit hideContextMenuRequested();
 }
 
-void AbstractNotationPaintView::showElementPopup(ElementType elementType)
+void AbstractNotationPaintView::openElementPopup(ElementPopupType popupType)
 {
-    TRACEFUNC;
-
-    const ElementPopupType popupType = elementPopupType(elementType);
-    if (m_currentElementPopupType == popupType) {
-        // Don't do anything if a popup of this type is already open...
-        return;
-    }
-
-    m_currentElementPopupType = popupType;
     emit showElementPopupRequested(static_cast<AbstractElementPopupModel::PopupModelType>(popupType));
 }
 
-void AbstractNotationPaintView::hideElementPopup(ElementPopupType popupType)
+void AbstractNotationPaintView::closeElementPopup()
 {
-    TRACEFUNC;
-
-    if (m_currentElementPopupType == ElementPopupType::Undefined) {
-        // Popup is already hidden...
-        return;
-    }
-
-    // Hide the popup if the type matches the currently open type, or if no type was specified
-    if (popupType == m_currentElementPopupType || popupType == ElementPopupType::Undefined) {
-        m_currentElementPopupType = ElementPopupType::Undefined;
-        emit hideElementPopupRequested();
-    }
+    emit hideElementPopupRequested();
 }
 
-void AbstractNotationPaintView::toggleElementPopup(ElementType elementType)
+void AbstractNotationPaintView::requestFocus()
 {
-    if (m_currentElementPopupType != ElementPopupType::Undefined) {
-        hideElementPopup(elementPopupType(elementType));
-        return;
-    }
-
-    showElementPopup(elementType);
+    emit activeFocusRequested();
 }
 
-bool AbstractNotationPaintView::isElementPopupOpen(ElementPopupType popupType) const
+void AbstractNotationPaintView::setTextInputActive(bool active)
 {
-    return m_currentElementPopupType == popupType;
+    setFlag(QQuickItem::ItemAcceptsInputMethod, active);
+    setFocus(false); // Remove focus once so that the IME reloads the state
+    forceFocusIn();
 }
 
 NotationViewInputController* AbstractNotationPaintView::inputController() const

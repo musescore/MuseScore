@@ -92,6 +92,14 @@ void NotationSceneBase::initControlSlots()
     m_continuousPanel.setOnChanged([this]() { scheduleRedraw(); });
 }
 
+void NotationSceneBase::init()
+{
+    NotationViewBase::init();
+
+    // The commands of the UI (the context menu of the selection, the search, the popups) are the scene's
+    viewController()->setScene(this);
+}
+
 void NotationSceneBase::onNotationSet()
 {
     NotationViewBase::onNotationSet();
@@ -128,10 +136,18 @@ void NotationSceneBase::subscribeToNotation()
 
     notation->interaction()->textEditingStarted().onNotify(this, [this]() {
         updateTextCursorBlinking();
+        setTextInputActive(true);
     });
 
     notation->interaction()->textEditingEnded().onReceive(this, [this](const TextBase*) {
         updateTextCursorBlinking();
+        setTextInputActive(false);
+    });
+
+    notation->interaction()->noteInput()->noteInputStarted().onReceive(this, [this](bool focusNotation) {
+        if (focusNotation) {
+            requestFocus();
+        }
     });
 
     onNoteInputStateChanged();
@@ -152,6 +168,11 @@ void NotationSceneBase::unsubscribeFromNotation()
 
     m_playbackPageCache = PlaybackPageCache();
 
+    // The end of the editing of the text is not received after the unsubscription
+    if (notation->interaction()->isTextEditingStarted()) {
+        setTextInputActive(false);
+    }
+
     NotationViewBase::unsubscribeFromNotation();
 
     notation->interaction()->noteInput()->stateChanged().disconnect(this);
@@ -159,6 +180,7 @@ void NotationSceneBase::unsubscribeFromNotation()
     notation->interaction()->textCursorBlinkingChanged().disconnect(this);
     notation->interaction()->textEditingStarted().disconnect(this);
     notation->interaction()->textEditingEnded().disconnect(this);
+    notation->interaction()->noteInput()->noteInputStarted().disconnect(this);
 
     m_nextTextCursorBlink.reset();
     notation->masterNotation()->playback()->loopBoundariesChanged().disconnect(this);
@@ -519,6 +541,24 @@ bool NotationSceneBase::shouldAdjustCanvasVerticallyDuringPlayback(const RectF& 
 
 // The matrix
 
+void NotationSceneBase::setScaling(double scaling, const PointF& pos, bool overrideZoomType)
+{
+    hideElementPopup();
+
+    NotationViewBase::setScaling(scaling, pos, overrideZoomType);
+}
+
+bool NotationSceneBase::moveCanvas(double dx, double dy)
+{
+    if (!NotationViewBase::moveCanvas(dx, dy)) {
+        return false;
+    }
+
+    hideElementPopup();
+
+    return true;
+}
+
 void NotationSceneBase::resetMatrix()
 {
     m_shadowNoteRect = RectF();
@@ -703,4 +743,131 @@ IPlaybackCursorControlPtr NotationSceneBase::playbackCursorControl()
 IContinuousPanelControlPtr NotationSceneBase::continuousPanelControl()
 {
     return m_continuousPanel.control();
+}
+
+// The host
+
+void NotationSceneBase::requestFocus()
+{
+}
+
+void NotationSceneBase::setTextInputActive(bool)
+{
+}
+
+void NotationSceneBase::setViewCursor(ViewCursor)
+{
+}
+
+void NotationSceneBase::startOutgoingDrag(const OutgoingDrag&, const PointF&)
+{
+}
+
+bool NotationSceneBase::isOutgoingDragStarted() const
+{
+    return false;
+}
+
+void NotationSceneBase::endOutgoingDrag()
+{
+}
+
+void NotationSceneBase::showContextMenu(ElementType elementType, const PointF& viewPos)
+{
+    TRACEFUNC;
+
+    if (readonly()) {
+        return;
+    }
+
+    PointF pos = viewPos;
+    if (pos.isNull()) {
+        pos = PointF(viewWidth() / 2, viewHeight() / 2);
+    }
+
+    openContextMenu(elementType, pos);
+}
+
+void NotationSceneBase::hideContextMenu()
+{
+    TRACEFUNC;
+
+    if (m_isContextMenuOpen) {
+        closeContextMenu();
+    }
+}
+
+void NotationSceneBase::setContextMenuOpen(bool open)
+{
+    m_isContextMenuOpen = open;
+}
+
+void NotationSceneBase::showSearch()
+{
+}
+
+void NotationSceneBase::showElementPopup(ElementType elementType)
+{
+    TRACEFUNC;
+
+    const ElementPopupType popupType = elementPopupType(elementType);
+    if (m_currentElementPopupType == popupType) {
+        // Don't do anything if a popup of this type is already open...
+        return;
+    }
+
+    m_currentElementPopupType = popupType;
+    openElementPopup(popupType);
+}
+
+void NotationSceneBase::hideElementPopup(ElementPopupType popupType)
+{
+    TRACEFUNC;
+
+    if (m_currentElementPopupType == ElementPopupType::Undefined) {
+        // Popup is already hidden...
+        return;
+    }
+
+    // Hide the popup if the type matches the currently open type, or if no type was specified
+    if (popupType == m_currentElementPopupType || popupType == ElementPopupType::Undefined) {
+        m_currentElementPopupType = ElementPopupType::Undefined;
+        closeElementPopup();
+    }
+}
+
+void NotationSceneBase::toggleElementPopup(ElementType elementType)
+{
+    if (m_currentElementPopupType != ElementPopupType::Undefined) {
+        hideElementPopup(elementPopupType(elementType));
+        return;
+    }
+
+    showElementPopup(elementType);
+}
+
+bool NotationSceneBase::isElementPopupOpen(ElementPopupType popupType) const
+{
+    return m_currentElementPopupType == popupType;
+}
+
+void NotationSceneBase::setElementPopupOpen(ElementPopupType popupType)
+{
+    m_currentElementPopupType = popupType;
+}
+
+void NotationSceneBase::openContextMenu(ElementType, const PointF&)
+{
+}
+
+void NotationSceneBase::closeContextMenu()
+{
+}
+
+void NotationSceneBase::openElementPopup(ElementPopupType)
+{
+}
+
+void NotationSceneBase::closeElementPopup()
+{
 }

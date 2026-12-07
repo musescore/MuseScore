@@ -30,6 +30,7 @@
 #include "controls/iloopmarkercontrol.h"
 #include "controls/iplaybackcursorcontrol.h"
 #include "controls/notationscenecontrolslot.h"
+#include "inotationscene.h"
 #include "inotationviewconfiguration.h"
 #include "inotationviewplayback.h"
 #include "notationviewbase.h"
@@ -41,9 +42,9 @@ namespace mu::notation {
 //! so the zoom and the scrolling of the view are the ones of the scene.
 //! The scene also follows the playback and goes on in time.
 //! The host (e.g. the QtQuick item of the desktop, the GL scene of the web) inherits it and overrides
-//! the virtual methods where it needs its own behavior: the redraw, the pointer, the time...
+//! the virtual methods where it needs its own behavior: the redraw, the cursor, the menus, the popups, the focus...
 //! By default they do nothing, so the scene works without a host (e.g. in the tests)
-class NotationSceneBase : public NotationViewBase
+class NotationSceneBase : public NotationViewBase, public INotationScene
 {
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
@@ -59,9 +60,35 @@ public:
     explicit NotationSceneBase(const muse::Contextable::GetContext& getContext);
     ~NotationSceneBase() override;
 
+    //! NOTE Inits the view, the commands of the UI of the view controller go to the scene
+    void init() override;
+
     // INotationView
+    void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
+    bool moveCanvas(double dx, double dy) override;
     void paintView(muse::draw::Painter* painter, const muse::RectF& viewRect) override;
+
+    // INotationScene
+    void setViewCursor(ViewCursor cursor) override;
+
+    void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
+    bool isOutgoingDragStarted() const override;
+    void endOutgoingDrag() override;
+
+    void showContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos) override;
+    void hideContextMenu() override;
+
+    void showSearch() override;
+
+    void showElementPopup(engraving::ElementType elementType) override;
+    void hideElementPopup(ElementPopupType popupType = ElementPopupType::Undefined) override;
+    void toggleElementPopup(engraving::ElementType elementType) override;
+    bool isElementPopupOpen(ElementPopupType popupType) const override;
     // -----------------------
+
+    //! NOTE The host tells whether its context menu is open, and which popup is open (e.g. the user closed it)
+    void setContextMenuOpen(bool open);
+    void setElementPopupOpen(ElementPopupType popupType);
 
     void resetMatrix() override;
 
@@ -129,6 +156,22 @@ protected:
     double continuousPanelWidth() override;
     // -----------------------
 
+    // The host: the menus, the popups, the focus, the input of the text
+
+    //! NOTE Shows the context menu of the element at the position of the view
+    virtual void openContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos);
+    virtual void closeContextMenu();
+
+    //! NOTE Shows or hides the popup, the scene decides when (e.g. it doesn't open the same popup again)
+    virtual void openElementPopup(ElementPopupType popupType);
+    virtual void closeElementPopup();
+
+    //! NOTE The view takes the keyboard focus (e.g. the note input is started)
+    virtual void requestFocus();
+
+    //! NOTE The text is edited: the view accepts the input of the text (e.g. IME, the keyboard on the screen)
+    virtual void setTextInputActive(bool active);
+
     //! NOTE The position of the pointer in the view, the last one set by default
     virtual muse::PointF pointerPosition() const;
 
@@ -167,6 +210,9 @@ private:
     void updateTextCursorBlinking();
 
     muse::PointF m_lastPointerPosition;
+
+    bool m_isContextMenuOpen = false;
+    ElementPopupType m_currentElementPopupType = ElementPopupType::Undefined;
 
     bool m_isMainView = false;
     bool m_isSmoothPanningEnabled = false;

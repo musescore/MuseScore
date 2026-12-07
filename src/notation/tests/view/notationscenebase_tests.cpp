@@ -115,12 +115,26 @@ public:
 
     void scheduleRedraw(const RectF& viewRect = RectF()) override { redraws.push_back(viewRect); }
 
+    void hideElementPopup(ElementPopupType popupType = ElementPopupType::Undefined) override
+    {
+        ++popupHides;
+        NotationSceneBase::hideElementPopup(popupType);
+    }
+
     std::vector<RectF> redraws;
+    int popupHides = 0;
     int canvasMoves = 0;
 
     TimePoint now;
     int advanceSchedules = 0;
     std::vector<bool> playingChanges;
+
+    std::vector<ElementPopupType> openedPopups;
+    int closedPopups = 0;
+    std::vector<std::pair<ElementType, PointF> > openedMenus;
+    int closedMenus = 0;
+    int focusRequests = 0;
+    std::vector<bool> textInputChanges;
 
 protected:
     void onCanvasMoved() override
@@ -132,6 +146,13 @@ protected:
     TimePoint currentTime() const override { return now; }
     void scheduleAdvance() override { ++advanceSchedules; }
     void onPlayingChanged(bool isPlaying) override { playingChanges.push_back(isPlaying); }
+
+    void openElementPopup(ElementPopupType popupType) override { openedPopups.push_back(popupType); }
+    void closeElementPopup() override { ++closedPopups; }
+    void openContextMenu(ElementType type, const PointF& viewPos) override { openedMenus.push_back({ type, viewPos }); }
+    void closeContextMenu() override { ++closedMenus; }
+    void requestFocus() override { ++focusRequests; }
+    void setTextInputActive(bool active) override { textInputChanges.push_back(active); }
 };
 }
 
@@ -426,7 +447,7 @@ TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_NoSync_DoesNotTouchTheViewSta
     m_scene->moveCanvas(-10, -10);
 }
 
-TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_TheUserMoved_Notifies)
+TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_TheUserMoved_HidesThePopupAndNotifies)
 {
     m_scene->setNotation(m_notation);
 
@@ -437,7 +458,8 @@ TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_TheUserMoved_Notifies)
     //! [WHEN] The canvas is moved
     EXPECT_TRUE(m_scene->moveCanvas(-10, -10));
 
-    //! [THEN] The host knows the user moved the canvas, the matrix is changed
+    //! [THEN] The popup is hidden, the host knows the user moved the canvas, the matrix is changed
+    EXPECT_EQ(m_scene->popupHides, 1);
     EXPECT_EQ(m_scene->canvasMoves, 1);
     EXPECT_EQ(matrixChanges, 1);
 }
@@ -819,6 +841,143 @@ TEST_F(Notation_NotationSceneBaseTests, TextCursorBlinking_NotTheMainView_DoesNo
     m_scene->setNotation(m_notation);
     m_scene->advance(NotationSceneBase::TimePoint(100s));
     EXPECT_FALSE(m_scene->nextAdvanceTime().has_value());
+}
+
+// The host: the menus, the popups, the focus
+
+TEST_F(Notation_NotationSceneBaseTests, ShowElementPopup_TheSameTypeIsOpen_DoesNotOpenItAgain)
+{
+    //! [WHEN] The popup of a dynamic is shown twice
+    m_scene->showElementPopup(ElementType::DYNAMIC);
+    m_scene->showElementPopup(ElementType::DYNAMIC);
+
+    //! [THEN] It is opened once
+    const std::vector<ElementPopupType> expected { ElementPopupType::Dynamic };
+    EXPECT_EQ(m_scene->openedPopups, expected);
+    EXPECT_TRUE(m_scene->isElementPopupOpen(ElementPopupType::Dynamic));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, HideElementPopup_AnotherType_DoesNotCloseTheOpenPopup)
+{
+    //! [GIVEN] The popup of a dynamic is open
+    m_scene->showElementPopup(ElementType::DYNAMIC);
+
+    //! [WHEN] The popup of a text is hidden
+    m_scene->hideElementPopup(ElementPopupType::Text);
+
+    //! [THEN] The popup of the dynamic stays
+    EXPECT_EQ(m_scene->closedPopups, 0);
+    EXPECT_TRUE(m_scene->isElementPopupOpen(ElementPopupType::Dynamic));
+
+    //! [WHEN] Any popup is hidden
+    m_scene->hideElementPopup();
+
+    //! [THEN] It is closed
+    EXPECT_EQ(m_scene->closedPopups, 1);
+    EXPECT_FALSE(m_scene->isElementPopupOpen(ElementPopupType::Dynamic));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, ToggleElementPopup_OpensAndCloses)
+{
+    //! [WHEN] The popup of a dynamic is toggled twice
+    m_scene->toggleElementPopup(ElementType::DYNAMIC);
+    m_scene->toggleElementPopup(ElementType::DYNAMIC);
+
+    //! [THEN] It is opened and closed
+    EXPECT_EQ(m_scene->openedPopups.size(), 1u);
+    EXPECT_EQ(m_scene->closedPopups, 1);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetElementPopupOpen_TheHostClosedThePopup_ItCanBeOpenedAgain)
+{
+    //! [GIVEN] The popup of a dynamic was open, the user closed it in the host
+    m_scene->showElementPopup(ElementType::DYNAMIC);
+    m_scene->setElementPopupOpen(ElementPopupType::Undefined);
+
+    //! [WHEN] It is shown again
+    m_scene->showElementPopup(ElementType::DYNAMIC);
+
+    //! [THEN] It is opened again
+    EXPECT_EQ(m_scene->openedPopups.size(), 2u);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_NoPosition_OpensItInTheCenterOfTheView)
+{
+    //! [WHEN] The context menu is shown without the position (e.g. by the keyboard)
+    m_scene->showContextMenu(ElementType::NOTE, PointF());
+
+    //! [THEN] It is in the center of the view
+    ASSERT_EQ(m_scene->openedMenus.size(), 1u);
+    EXPECT_EQ(m_scene->openedMenus.front().first, ElementType::NOTE);
+    EXPECT_EQ(m_scene->openedMenus.front().second, PointF(400, 300));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_Readonly_DoesNotOpenIt)
+{
+    //! [GIVEN] The readonly view
+    m_scene->setReadonly(true);
+
+    //! [WHEN] The context menu is shown
+    m_scene->showContextMenu(ElementType::NOTE, PointF(10, 10));
+
+    //! [THEN] Nothing is opened
+    EXPECT_TRUE(m_scene->openedMenus.empty());
+}
+
+TEST_F(Notation_NotationSceneBaseTests, HideContextMenu_ClosesItOnlyIfItIsOpen)
+{
+    //! [WHEN] The closed menu is hidden
+    m_scene->hideContextMenu();
+
+    //! [THEN] Nothing is called
+    EXPECT_EQ(m_scene->closedMenus, 0);
+
+    //! [WHEN] The host says it is open, and it is hidden
+    m_scene->setContextMenuOpen(true);
+    m_scene->hideContextMenu();
+
+    //! [THEN] It is closed
+    EXPECT_EQ(m_scene->closedMenus, 1);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, TextEditing_TheViewAcceptsTheTextInputOnlyWhileTheTextIsEdited)
+{
+    m_scene->setNotation(m_notation);
+
+    //! [WHEN] The text is edited and then the editing is ended
+    m_textEditingStarted.notify();
+    m_textEditingEnded.send(nullptr);
+
+    //! [THEN] The view accepted the text input and then stopped
+    const std::vector<bool> expected { true, false };
+    EXPECT_EQ(m_scene->textInputChanges, expected);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetNotation_WhileTheTextIsEdited_TheViewStopsTheTextInput)
+{
+    //! [GIVEN] The text of the notation is edited
+    m_scene->setNotation(m_notation);
+    ON_CALL(*m_interactions.front(), isTextEditingStarted()).WillByDefault(Return(true));
+
+    //! [WHEN] The view gets another notation
+    m_scene->setNotation(nullptr);
+
+    //! [THEN] The view stops the text input (the end of the editing is not received anymore)
+    const std::vector<bool> expected { false };
+    EXPECT_EQ(m_scene->textInputChanges, expected);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, NoteInputStarted_WithTheFocus_RequestsTheFocus)
+{
+    givenTheNoteInputStarts();
+    m_scene->setNotation(m_notation);
+
+    //! [WHEN] The note input is started without and with the focus on the notation
+    m_noteInputStarted.send(false);
+    m_noteInputStarted.send(true);
+
+    //! [THEN] The focus is requested once
+    EXPECT_EQ(m_scene->focusRequests, 1);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, SetNotation_NotifiesAfterTheNotationIsSet)

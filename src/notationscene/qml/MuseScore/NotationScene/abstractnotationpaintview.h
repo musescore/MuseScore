@@ -31,7 +31,6 @@
 
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
-#include "notation/view/inotationscene.h"
 #include "notation/view/notationscenebase.h"
 #include "notation/view/inotationviewconfiguration.h"
 #include "notation/view/outgoingdrag.h"
@@ -47,7 +46,7 @@
 #include "abstractelementpopupmodel.h"
 
 namespace mu::notation {
-class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, public NotationSceneBase, public INotationScene
+class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, public NotationSceneBase
 {
     Q_OBJECT
     QML_ELEMENT;
@@ -118,26 +117,11 @@ public:
 
     // NotationSceneBase: the platform part
     void scheduleRedraw(const muse::RectF& rect = muse::RectF()) override;
-
-    // INotationView
-    void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
-
-    // INotationScene
     void setViewCursor(ViewCursor cursor) override;
-
     void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
     bool isOutgoingDragStarted() const override;
     void endOutgoingDrag() override;
-
-    void showContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos) override;
-    void hideContextMenu() override;
-
     void showSearch() override;
-
-    void showElementPopup(engraving::ElementType elementType) override;
-    void hideElementPopup(ElementPopupType popupType = ElementPopupType::Undefined) override;
-    void toggleElementPopup(engraving::ElementType elementType) override;
-    bool isElementPopupOpen(ElementPopupType popupType) const override;
 
 signals:
     void showContextMenuRequested(int elementType, const QPointF& viewPos);
@@ -175,6 +159,14 @@ protected:
 
     virtual void onLoadNotation(INotationPtr notation);
     virtual void onUnloadNotation(INotationPtr notation);
+
+    // NotationSceneBase: the platform part
+    void openContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos) override;
+    void closeContextMenu() override;
+    void openElementPopup(ElementPopupType popupType) override;
+    void closeElementPopup() override;
+    void requestFocus() override;
+    void setTextInputActive(bool active) override;
 
     //! NOTE The navigator and the preview of the template don't init the zoom, the main view does
     void initZoomAndPosition() override;
@@ -235,10 +227,6 @@ private:
     bool m_loadCalled = false;
     QQuickItem* m_automationLinesContainer = nullptr;
     std::unique_ptr<NotationViewInputController> m_inputController;
-
-    ElementPopupType m_currentElementPopupType = ElementPopupType::Undefined;
-    bool m_isContextMenuOpen = false;
-
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;
     WallpaperLoader m_backgroundWallpaperLoader;
     mutable WallpaperLoader m_foregroundWallpaperLoader; // the cache, the scene asks for the wallpaper in a const method
