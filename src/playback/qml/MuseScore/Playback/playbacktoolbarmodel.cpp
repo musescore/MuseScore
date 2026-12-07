@@ -60,12 +60,12 @@ static const ToolConfig& defaultPlaybackToolConfig()
     static ToolConfig config;
     if (!config.isValid()) {
         config.items = {
-            { REWIND_COMMAND, true },
+            { RewindCommand::id, true },
             { "play-toggle", true }, // virtual code
-            { LOOP_TOGGLE_COMMAND, true },
-            { LOOP_IN_COMMAND, true },
-            { LOOP_OUT_COMMAND, true },
-            { METRONOME_TOGGLE_COMMAND, true },
+            { ToggleLoopCommand::id, true },
+            { LoopInCommand::id, true },
+            { LoopOutCommand::id, true },
+            { ToggleMetronomeCommand::id, true },
         };
     }
     return config;
@@ -115,14 +115,14 @@ void PlaybackToolBarModel::updateActions()
 {
     MenuItemList result;
     MenuItemList settingsItems = {
-        makeMenuItem(MIDI_TOGGLE_COMMAND),
+        makeMenuItem(ToggleMidiCommand::id),
         makeInputPitchMenu(),
         makeSeparator(),
-        makeMenuItem(REPEATS_TOGGLE_COMMAND),
-        makeMenuItem(CHORDSYMBOLS_TOGGLE_COMMAND),
-        makeMenuItem(HEAR_PLAYBACK_WHEN_EDITING_TOGGLE_COMMAND),
-        makeMenuItem(PAN_TOGGLE_COMMAND),
-        makeMenuItem(COUNTIN_TOGGLE_COMMAND),
+        makeMenuItem(ToggleRepeatsCommand::id),
+        makeMenuItem(ToggleChordSymbolsCommand::id),
+        makeMenuItem(ToggleHearPlaybackWhenEditingCommand::id),
+        makeMenuItem(TogglePanCommand::id),
+        makeMenuItem(ToggleCountInCommand::id),
     };
 
     if (!m_isToolbarFloating) {
@@ -155,8 +155,8 @@ void PlaybackToolBarModel::updateActions()
 MenuItem* PlaybackToolBarModel::makeInputPitchMenu()
 {
     MenuItemList items = {
-        makeMenuItem(MIDI_INPUT_WRITTEN_PITCH_COMMAND),
-        makeMenuItem(MIDI_INPUT_SOUNDING_PITCH_COMMAND),
+        makeMenuItem(MidiInputWrittenPitchCommand::id),
+        makeMenuItem(MidiInputSoundingPitchCommand::id),
     };
 
     MenuItem* menu = makeMenu(muse::TranslatableString("playback", "MIDI input pitch"), items);
@@ -167,8 +167,8 @@ MenuItem* PlaybackToolBarModel::makeInputPitchMenu()
 bool PlaybackToolBarModel::isAdditionalCommand(const muse::rcommand::Command& command) const
 {
     static const std::vector<muse::rcommand::Command> additionalCommands = {
-        LOOP_IN_COMMAND,
-        LOOP_OUT_COMMAND,
+        LoopInCommand::id,
+        LoopOutCommand::id,
     };
 
     return muse::contains(additionalCommands, command);
@@ -237,7 +237,7 @@ MeasureBeat PlaybackToolBarModel::measureBeat() const
 
 muse::uicomponents::MenuItem* PlaybackToolBarModel::makePlayItem()
 {
-    rcommand::Command command = playbackController()->isPlaying() ? PAUSE_COMMAND : PLAY_COMMAND;
+    rcommand::Command command = playbackController()->isPlaying() ? PauseCommand::id : PlayCommand::id;
     MenuItem* item = makeMenuItem(command);
     item->setId(PLAY_TOGGLE_ID);
     return item;
@@ -247,7 +247,7 @@ void PlaybackToolBarModel::updatePlayItem()
 {
     MenuItem& item = findItem(PLAY_TOGGLE_ID);
     if (item.isValid()) {
-        rcommand::Command command = playbackController()->isPlaying() ? PAUSE_COMMAND : PLAY_COMMAND;
+        rcommand::Command command = playbackController()->isPlaying() ? PauseCommand::id : PlayCommand::id;
         item.setCommandInfo(commandsRegister()->commandInfo(command));
         item.setId(PLAY_TOGGLE_ID);
     }
@@ -269,7 +269,7 @@ void PlaybackToolBarModel::rewind(secs_t secs)
         return;
     }
 
-    dispatchCommand(REWIND_COMMAND, { { "position", Val(secs) } });
+    commandDispatcher()->dispatch(RewindCommand { secs.to_double() });
 }
 
 void PlaybackToolBarModel::rewindToBeat(const MeasureBeat& beat)

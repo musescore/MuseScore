@@ -355,7 +355,7 @@
     {
       "scope": "PLAYBACK",
       "shortcuts": [
-        {"command": "command://playback/play-toggle",  "sequences": ["Space"], "autorepeat": false},
+        {"command": "command://playback/toggle-play",  "sequences": ["Space"], "autorepeat": false},
         {"command": "command://playback/play-selection",  "sequences": ["Shift+Space"], "autorepeat": false},
         {"command": "command://playback/pause-and-select",  "sequences": ["Ctrl+Space"], "autorepeat": false}
       ]

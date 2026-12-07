@@ -492,7 +492,7 @@ muse::Ret NotationActionController::resetState()
     TRACEFUNC;
 
     if (playbackController()->isPlaying()) {
-        commandDispatcher()->dispatch(playback::STOP_COMMAND);
+        commandDispatcher()->dispatch(playback::StopCommand {});
     }
 
     auto noteInput = currentNotationNoteInput();
