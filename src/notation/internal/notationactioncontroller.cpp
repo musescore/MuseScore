@@ -199,7 +199,7 @@ void NotationActionController::init()
 
     // move commands
     registerCommand<MoveHorizontalCommand>(&Controller::moveHorizontal);
-    registerCommand<MoveToStaffCommand>(&Controller::moveToStaff);
+    registerCommand<CrossStaffMoveCommand>(&Controller::crossStaffMove);
     registerCommand<ChangePitchCommand>(&Controller::changePitch);
     registerCommand<MoveMeasureToSystemCommand>(&Controller::moveMeasureToSystem);
     registerCommand<MoveSystemToPageCommand>(&Controller::moveSystemToPage);
@@ -1708,7 +1708,7 @@ muse::Ret NotationActionController::changePitch(const ChangePitchCommand& comman
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::moveToStaff(const MoveToStaffCommand& command)
+muse::Ret NotationActionController::crossStaffMove(const CrossStaffMoveCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
