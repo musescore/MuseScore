@@ -572,7 +572,7 @@ void ConvertFileToScoreScenario::showScoreReadyNotification(const WatchedScore& 
     }).onResolve(this, [this, scoreId](const toast::ToastResult& result) {
         if (result.isCode(openScoreBtn)) {
             const QUrl url(QString("musescore://open-score/%1").arg(scoreId));
-            commandDispatcher()->dispatch(project::PROJECT_OPEN_COMMAND, { { "url", muse::Val(url.toString()) } });
+            commandDispatcher()->dispatch(project::OpenCommand { url.toString().toStdString(), {} });
         }
     });
 }

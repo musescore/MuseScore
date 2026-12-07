@@ -69,7 +69,7 @@ public:
     muse::async::Promise<muse::Ret> saveProject(SaveMode saveMode, SaveLocationType saveLocationType = SaveLocationType::Undefined,
                                                 bool force = false) override;
     muse::async::Promise<muse::Ret> saveProject(const muse::io::path_t& path = muse::io::path_t()) override;
-    muse::async::Promise<muse::Ret> saveProjectAt(const muse::rcommand::Params& params) override;
+    muse::async::Promise<muse::Ret> saveProjectAt(const muse::io::path_t& path) override;
 
     muse::async::Promise<muse::Ret> publish() override;
     muse::async::Promise<muse::Ret> shareAudio() override;

@@ -172,9 +172,9 @@ protected:
         return await(m_scenario->saveProjectAt(location, mode, force));
     }
 
-    Ret saveProjectAt(const rcommand::Params& params)
+    Ret saveProjectAt(const muse::io::path_t& path)
     {
-        return await(m_scenario->saveProjectAt(params));
+        return await(m_scenario->saveProjectAt(path));
     }
 
     async::Promise<Ret> startSaveProjectToCloud(const CloudProjectInfo& info, SaveMode mode = SaveMode::Save)
@@ -747,34 +747,32 @@ TEST_F(SaveProjectScenarioTests, SaveProjectAt_UndefinedLocation_Fails)
     EXPECT_FALSE(ret);
 }
 
-TEST_F(SaveProjectScenarioTests, SaveProjectAt_FromCommandParams_UsesTheGivenPath)
+TEST_F(SaveProjectScenarioTests, SaveProjectAt_Path_UsesTheGivenPath)
 {
-    //! [GIVEN] A "save at" command carrying a path...
-    rcommand::Params params;
-    params["path"] = Val("from-command.mscz");
+    //! [GIVEN] A "save at" path...
+    const io::path_t path = "from-command.mscz";
 
     //! [THEN] The score is written there
-    EXPECT_CALL(*m_project, save(io::path_t("from-command.mscz"), SaveMode::Save, true)).Times(1);
+    EXPECT_CALL(*m_project, save(path, SaveMode::Save, true)).Times(1);
 
     //! [WHEN] Handling the command...
-    Ret ret = saveProjectAt(params);
+    Ret ret = saveProjectAt(path);
 
     EXPECT_TRUE(ret);
 }
 
-TEST_F(SaveProjectScenarioTests, SaveProjectAt_FromCommandParams_EmptyPathIsRejected)
+TEST_F(SaveProjectScenarioTests, SaveProjectAt_EmptyPath_IsRejected)
 {
-    //! [GIVEN] A "save at" command with no path...
-    rcommand::Params params;
-    params["path"] = Val("");
+    //! [GIVEN] A "save at" empty path...
+    const io::path_t path = "";
 
     //! [THEN] Nothing is written
     EXPECT_CALL(*m_project, save(_, _, _)).Times(0);
 
-    //! [WHEN] Handling the command...
-    Ret ret = saveProjectAt(params);
+    //! [WHEN] Handling the path...
+    Ret ret = saveProjectAt(path);
 
-    //! [THEN] The command is rejected as malformed
+    //! [THEN] The path is rejected as malformed
     EXPECT_EQ(ret.code(), int(Ret::Code::BadArgs));
 }
 

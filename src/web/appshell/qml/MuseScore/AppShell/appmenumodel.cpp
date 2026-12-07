@@ -93,11 +93,11 @@ void AppMenuModel::setupConnections()
 MenuItem* AppMenuModel::makeFileMenu()
 {
     MenuItemList fileItems {
-        makeMenuItem(PROJECT_OPEN_COMMAND),
+        makeMenuItem(OpenCommand::id),
         makeSeparator(),
-        makeMenuItem(PROJECT_SAVE_COMMAND),
+        makeMenuItem(SaveCommand::id),
         makeSeparator(),
-        makeMenuItem(PROJECT_EXPORT_COMMAND)
+        makeMenuItem(ExportCommand::id)
     };
 
     return makeMenu(TranslatableString("appshell/menu/file", "&File"), fileItems, "menu-file");
