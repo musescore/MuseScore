@@ -46,6 +46,9 @@
 #include "rcommand/icommanddispatcher.h"
 
 namespace mu::notation {
+//! NOTE The base controller of the input of the view: what a click, a drag, a key, a drop... means for the notation.
+//! The host converts the events of its platform and passes them here. A product can change the policy by inheritance:
+//! the inputs and the steps of the handling of a click are virtual
 class NotationViewInputController : public muse::Contextable, public muse::async::Asyncable
 {
 public:
@@ -59,49 +62,40 @@ public:
 public:
     NotationViewInputController(INotationView* view, INotationScene* scene, NotationViewController* viewController,
                                 const muse::modularity::ContextPtr& iocCtx);
-    ~NotationViewInputController();
+    ~NotationViewInputController() override;
 
     void init();
 
     bool readonly() const;
     void setReadonly(bool readonly);
 
-    void wheelEvent(const WheelEvent& event);
-    void mousePressEvent(const PointerEvent& event);
-    void mouseMoveEvent(const PointerEvent& event);
-    void mouseReleaseEvent(const PointerEvent& event);
-    void mouseDoubleClickEvent(const PointerEvent& event);
-    void hoverMoveEvent(const HoverEvent& event);
-    void hoverLeaveEvent(const HoverEvent& event);
-    bool shortcutOverrideEvent(const KeyEvent& event);
-    void keyPressEvent(KeyEvent& event);
-    void keyReleaseEvent(KeyEvent& event);
-    void inputMethodEvent(InputMethodEvent& event);
+    // The inputs
+
+    //! NOTE Passes the event to the handler of its type, Cancel stops the current action (see cancelPointerAction)
+    virtual void pointerEvent(const PointerEvent& event);
+    virtual void mousePressEvent(const PointerEvent& event);
+    virtual void mouseMoveEvent(const PointerEvent& event);
+    virtual void mouseReleaseEvent(const PointerEvent& event);
+    virtual void mouseDoubleClickEvent(const PointerEvent& event);
+    virtual void hoverMoveEvent(const HoverEvent& event);
+    virtual void hoverLeaveEvent(const HoverEvent& event);
+    virtual void wheelEvent(const WheelEvent& event);
+    virtual void pinchEvent(PinchEvent& event);
+    virtual bool shortcutOverrideEvent(const KeyEvent& event);
+    virtual void keyEvent(KeyEvent& event);
+    virtual void keyPressEvent(KeyEvent& event);
+    virtual void keyReleaseEvent(KeyEvent& event);
+    virtual void inputMethodEvent(InputMethodEvent& event);
+    virtual void contextMenuEvent(ContextMenuEvent& event);
+    virtual void dragEnterEvent(DragDropEvent& event);
+    virtual void dragLeaveEvent();
+    virtual void dragMoveEvent(DragDropEvent& event);
+    virtual void dropEvent(DragDropEvent& event);
 
     //! The cursor of the edited text in the view coordinates, if the text is being edited
     std::optional<muse::RectF> textCursorRect() const;
 
-    bool ignoreNextMouseContextMenuEvent() const { return m_ignoreNextMouseContextMenuEvent; }
-
-    void dragEnterEvent(DragDropEvent& event);
-    void dragLeaveEvent();
-    void dragMoveEvent(DragDropEvent& event);
-    void dropEvent(DragDropEvent& event);
-
-private:
-    INotationPtr currentNotation() const;
-    INotationInteractionPtr viewInteraction() const;
-    bool isNoteInputMode() const;
-    const INotationInteraction::HitElementContext& hitElementContext() const;
-
-    void onNotationChanged();
-
-    void startDragElements(ElementType elementsType, const muse::PointF& elementsOffset, engraving::KeyboardModifiers modifiers);
-
-    void updateShadowNotePopupVisibility(bool forceHide = false);
-
-    float hitWidth() const;
-
+protected:
     struct ClickContext {
         muse::PointF logicClickPos;
         const PointerEvent* event = nullptr;
@@ -110,25 +104,46 @@ private:
         bool isHitGrip = false;
     };
 
-    void handleClickInNoteInputMode(const PointerEvent& event);
-    bool mousePress_considerGrip(const ClickContext& ctx); // returns true if event is consumed
-    bool mousePress_considerDragOutgoingElement(const ClickContext& ctx);
-    void mousePress_considerSelect(const ClickContext& ctx);
+    // The steps of the handling, a product can change them
+
+    virtual void handleClickInNoteInputMode(const PointerEvent& event);
+    virtual bool mousePress_considerGrip(const ClickContext& ctx); // returns true if event is consumed
+    virtual bool mousePress_considerDragOutgoingElement(const ClickContext& ctx);
+    virtual void mousePress_considerSelect(const ClickContext& ctx);
+    virtual void handleLeftClick(const ClickContext& ctx);
+    virtual void handleLeftClickRelease(const muse::PointF& releasePoint);
+    virtual bool tryPercussionShortcut(const KeyEvent& event);
+
+    //! NOTE The platform took the pointer away (e.g. a touch became a system gesture): the current action is stopped
+    //! without the handling of the click. The started drag is finished as it is (as on the release), it can be undone
+    virtual void cancelPointerAction();
+
+private:
+    INotationPtr currentNotation() const;
+    INotationInteractionPtr viewInteraction() const;
+    bool isNoteInputMode() const;
+    const INotationInteraction::HitElementContext& hitElementContext() const;
+
+    void onNotationChanged();
+    void endPointerAction(const INotationInteractionPtr& interaction);
+
+    void startDragElements(ElementType elementsType, const muse::PointF& elementsOffset, engraving::KeyboardModifiers modifiers);
+
+    void updateShadowNotePopupVisibility(bool forceHide = false);
+
+    float hitWidth() const;
+
     void mousePress_seekSelection(const ClickContext& ctx);
     void cycleOverlappingHitElements(const std::vector<EngravingItem*>& hitElements, staff_idx_t hitStaffIndex,
                                      engraving::KeyboardModifiers modifiers);
     bool mousePress_considerDragOutgoingRange(const ClickContext& ctx);
     bool mousePress_considerStartPasteRangeOnRelease(const ClickContext& ctx);
-    void handleLeftClick(const ClickContext& ctx);
     void handleRightClick();
-    void handleLeftClickRelease(const muse::PointF& releasePoint);
 
     bool startTextEditingAllowed() const;
     void updateTextCursorPosition();
 
     bool isAnchorEditingEvent(const KeyEvent& event) const;
-
-    bool tryPercussionShortcut(const KeyEvent& event);
 
     INotationView* m_view = nullptr;
     INotationScene* m_scene = nullptr;

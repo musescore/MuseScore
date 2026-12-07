@@ -36,7 +36,7 @@ public:
     MOCK_METHOD(bool, isOutgoingDragStarted, (), (const, override));
     MOCK_METHOD(void, endOutgoingDrag, (), (override));
 
-    MOCK_METHOD(void, showContextMenu, (engraving::ElementType, const muse::PointF&), (override));
+    MOCK_METHOD(void, showContextMenu, (engraving::ElementType, const std::optional<muse::PointF>&), (override));
     MOCK_METHOD(void, hideContextMenu, (), (override));
 
     MOCK_METHOD(void, showSearch, (), (override));

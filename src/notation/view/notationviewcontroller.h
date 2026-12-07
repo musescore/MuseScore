@@ -21,6 +21,7 @@
  */
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "modularity/ioc.h"
@@ -68,7 +69,8 @@ public:
 
     //! NOTE The type and the position (logical) of the element for the context menu of the selection
     engraving::ElementType selectionType() const;
-    muse::PointF selectionElementPos() const;
+    std::optional<muse::PointF> selectionElementPos() const;
+    std::optional<muse::PointF> selectionElementViewPos() const;
 
     // INotationViewController
     void zoomIn() override;

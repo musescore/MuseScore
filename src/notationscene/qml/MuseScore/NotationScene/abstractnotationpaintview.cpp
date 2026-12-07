@@ -125,8 +125,8 @@ void AbstractNotationPaintView::load()
 
     if (!m_inputController) {
         m_inputController = std::make_unique<NotationViewInputController>(this, this, viewController(), iocContext());
-        inputController()->setReadonly(readonly());
-        inputController()->init();
+        m_inputController->setReadonly(readonly());
+        m_inputController->init();
     }
 
     // Clip automation lines to the view bounds
@@ -622,7 +622,10 @@ RectF AbstractNotationPaintView::correctDrawRect(const RectF& rect) const
 void AbstractNotationPaintView::pinchToZoom(qreal scaleFactor, const QPointF& pos)
 {
     if (isInited()) {
-        viewController()->scaleBy(scaleFactor, PointF::fromQPointF(pos));
+        PinchEvent pinchEvent;
+        pinchEvent.position = PointF::fromQPointF(pos);
+        pinchEvent.scaleFactor = scaleFactor;
+        inputController()->pinchEvent(pinchEvent);
     }
 }
 
@@ -658,7 +661,8 @@ void AbstractNotationPaintView::mousePressEvent(QMouseEvent* event)
     forceFocusIn();
 
     if (isInited()) {
-        inputController()->mousePressEvent(fromQtMouseEvent(event));
+        m_isMousePressed = true;
+        inputController()->pointerEvent(fromQtMouseEvent(event));
     }
 }
 
@@ -666,7 +670,7 @@ void AbstractNotationPaintView::mouseMoveEvent(QMouseEvent* event)
 {
     TRACEFUNC;
     if (isInited()) {
-        inputController()->mouseMoveEvent(fromQtMouseEvent(event));
+        inputController()->pointerEvent(fromQtMouseEvent(event));
     }
 }
 
@@ -676,14 +680,34 @@ void AbstractNotationPaintView::mouseDoubleClickEvent(QMouseEvent* event)
     forceFocusIn();
 
     if (isInited()) {
-        inputController()->mouseDoubleClickEvent(fromQtMouseEvent(event));
+        m_isMousePressed = true;
+        inputController()->pointerEvent(fromQtMouseEvent(event));
     }
 }
 
 void AbstractNotationPaintView::mouseReleaseEvent(QMouseEvent* event)
 {
+    m_isMousePressed = false;
+
     if (isInited()) {
-        inputController()->mouseReleaseEvent(fromQtMouseEvent(event));
+        inputController()->pointerEvent(fromQtMouseEvent(event));
+    }
+}
+
+void AbstractNotationPaintView::mouseUngrabEvent()
+{
+    // Qt also takes the grab away after the release: only the press in progress is cancelled
+    if (!m_isMousePressed) {
+        return;
+    }
+
+    m_isMousePressed = false;
+
+    if (isInited()) {
+        PointerEvent event;
+        event.type = PointerEvent::Type::Cancel;
+        event.device = PointerEvent::Device::Mouse;
+        inputController()->pointerEvent(event);
     }
 }
 
@@ -748,15 +772,15 @@ bool AbstractNotationPaintView::event(QEvent* event)
                                || eventType == QEvent::Type::ContextMenu) && hasFocus();
 
     if (isContextMenuEvent) {
-        QContextMenuEvent* contextMenuEvent = dynamic_cast<QContextMenuEvent*>(event);
-        if (contextMenuEvent && contextMenuEvent->reason() == QContextMenuEvent::Mouse
-            && inputController()->ignoreNextMouseContextMenuEvent()) {
-            return true;
+        ContextMenuEvent contextMenuEvent;
+        if (const QContextMenuEvent* qtEvent = dynamic_cast<QContextMenuEvent*>(event)) {
+            contextMenuEvent = fromQtContextMenuEvent(qtEvent, mapFromGlobal(qtEvent->globalPos()));
+        } else {
+            // The menu key: the menu is at the selection
+            contextMenuEvent.reason = ContextMenuEvent::Reason::Keyboard;
         }
-        PointF pos = contextMenuEvent && !contextMenuEvent->pos().isNull()
-                     ? PointF::fromQPointF(mapFromGlobal(contextMenuEvent->globalPos()))
-                     : fromLogical(viewController()->selectionElementPos());
-        showContextMenu(viewController()->selectionType(), pos);
+
+        inputController()->contextMenuEvent(contextMenuEvent);
         return true;
     } else if (eventType == QEvent::Type::ShortcutOverride) {
         bool shouldOverrideShortcut = shortcutOverride(keyEvent);
@@ -958,7 +982,7 @@ NotationViewInputController* AbstractNotationPaintView::inputController() const
 void AbstractNotationPaintView::onReadonlyChanged()
 {
     if (m_inputController) {
-        inputController()->setReadonly(readonly());
+        m_inputController->setReadonly(readonly());
     }
 
     emit readonlyChanged();

@@ -75,7 +75,7 @@ public:
     bool isOutgoingDragStarted() const override;
     void endOutgoingDrag() override;
 
-    void showContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos) override;
+    void showContextMenu(engraving::ElementType elementType, const std::optional<muse::PointF>& viewPos) override;
     void hideContextMenu() override;
 
     void showSearch() override;

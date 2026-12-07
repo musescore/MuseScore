@@ -508,7 +508,7 @@ void NotationViewController::openContextMenuOfSelection()
         return;
     }
 
-    m_scene->showContextMenu(selectionType(), m_view->fromLogical(selectionElementPos()));
+    m_scene->showContextMenu(selectionType(), selectionElementViewPos());
 }
 
 ElementType NotationViewController::selectionType() const
@@ -529,11 +529,11 @@ ElementType NotationViewController::selectionType() const
     return ElementType::PAGE;
 }
 
-PointF NotationViewController::selectionElementPos() const
+std::optional<PointF> NotationViewController::selectionElementPos() const
 {
     auto selection = interaction()->selection();
     if (!selection) {
-        return PointF();
+        return std::nullopt;
     }
 
     if (auto hitElement = interaction()->hitElementContext().element) {
@@ -545,7 +545,13 @@ PointF NotationViewController::selectionElementPos() const
         return selectedElement->canvasBoundingRect().center();
     }
 
-    return PointF();
+    return std::nullopt;
+}
+
+std::optional<PointF> NotationViewController::selectionElementViewPos() const
+{
+    const std::optional<PointF> logicPos = selectionElementPos();
+    return logicPos ? std::optional<PointF>(m_view->fromLogical(*logicPos)) : std::nullopt;
 }
 
 bool NotationViewController::elementHasEditPopup(const EngravingItem* item) const

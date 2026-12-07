@@ -772,7 +772,7 @@ void NotationSceneBase::endOutgoingDrag()
 {
 }
 
-void NotationSceneBase::showContextMenu(ElementType elementType, const PointF& viewPos)
+void NotationSceneBase::showContextMenu(ElementType elementType, const std::optional<PointF>& viewPos)
 {
     TRACEFUNC;
 
@@ -780,10 +780,7 @@ void NotationSceneBase::showContextMenu(ElementType elementType, const PointF& v
         return;
     }
 
-    PointF pos = viewPos;
-    if (pos.isNull()) {
-        pos = PointF(viewWidth() / 2, viewHeight() / 2);
-    }
+    const PointF pos = viewPos ? *viewPos : PointF(viewWidth() / 2, viewHeight() / 2);
 
     openContextMenu(elementType, pos);
 }

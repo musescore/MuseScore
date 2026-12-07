@@ -21,6 +21,8 @@
  */
 #pragma once
 
+#include <optional>
+
 #include "draw/types/geometry.h"
 #include "engraving/types/types.h"
 
@@ -43,7 +45,8 @@ public:
     virtual bool isOutgoingDragStarted() const = 0;
     virtual void endOutgoingDrag() = 0;
 
-    virtual void showContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos) = 0;
+    //! NOTE No position: the scene chooses it (the center of the view)
+    virtual void showContextMenu(engraving::ElementType elementType, const std::optional<muse::PointF>& viewPos) = 0;
     virtual void hideContextMenu() = 0;
 
     virtual void showSearch() = 0;

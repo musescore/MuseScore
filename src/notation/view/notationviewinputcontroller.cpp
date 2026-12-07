@@ -98,6 +98,12 @@ void NotationViewInputController::onNotationChanged()
 {
     // The callbacks of the previous notation must not react to its changes anymore
     if (INotationInteractionPtr prevInteraction = m_subscribedInteraction.lock()) {
+        // The action of the pointer is finished on the notation where it is started
+        if (m_pressedButtons != engraving::NoButton || m_mouseDownInfo.dragAction != MouseDownInfo::Nothing
+            || prevInteraction->isDragStarted()) {
+            endPointerAction(prevInteraction);
+        }
+
         prevInteraction->selectionChanged().disconnect(this);
         prevInteraction->textEditingStarted().disconnect(this);
         prevInteraction->textEditingChanged().disconnect(this);
@@ -226,6 +232,87 @@ const INotationInteraction::HitElementContext& NotationViewInputController::hitE
 void NotationViewInputController::wheelEvent(const WheelEvent& event)
 {
     m_viewController->wheelEvent(event);
+}
+
+void NotationViewInputController::pointerEvent(const PointerEvent& event)
+{
+    switch (event.type) {
+    case PointerEvent::Type::Press:
+        mousePressEvent(event);
+        break;
+    case PointerEvent::Type::Move:
+        mouseMoveEvent(event);
+        break;
+    case PointerEvent::Type::Release:
+        mouseReleaseEvent(event);
+        break;
+    case PointerEvent::Type::DoubleClick:
+        mouseDoubleClickEvent(event);
+        break;
+    case PointerEvent::Type::Cancel:
+        cancelPointerAction();
+        break;
+    }
+}
+
+void NotationViewInputController::cancelPointerAction()
+{
+    endPointerAction(viewInteraction());
+}
+
+void NotationViewInputController::endPointerAction(const INotationInteractionPtr& interaction)
+{
+    if (interaction && m_mouseDownInfo.dragAction == MouseDownInfo::PasteRangeOnRelease) {
+        interaction->endDrop();
+    }
+
+    if (interaction && interaction->isDragStarted()) {
+        interaction->endDrag();
+    }
+
+    if (m_scene->isOutgoingDragStarted()) {
+        m_scene->endOutgoingDrag();
+    }
+
+    m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
+    m_notesBeingDragged.clear();
+    m_isCanvasDragged = false;
+    m_pressedButtons = engraving::NoButton;
+    m_shouldSelectOnLeftClickRelease = false;
+    m_shouldStartEditOnLeftClickRelease = false;
+
+    m_scene->setViewCursor(ViewCursor::Default);
+}
+
+void NotationViewInputController::pinchEvent(PinchEvent& event)
+{
+    if (event.type == PinchEvent::Type::Update) {
+        m_viewController->scaleBy(event.scaleFactor, event.position);
+    }
+
+    event.accept();
+}
+
+void NotationViewInputController::contextMenuEvent(ContextMenuEvent& event)
+{
+    event.accept();
+
+    // The context menu of the right click in the note input is not shown (the click removes the note)
+    if (event.reason == ContextMenuEvent::Reason::Mouse && m_ignoreNextMouseContextMenuEvent) {
+        return;
+    }
+
+    const std::optional<PointF> viewPos = event.position ? event.position : m_viewController->selectionElementViewPos();
+    m_scene->showContextMenu(m_viewController->selectionType(), viewPos);
+}
+
+void NotationViewInputController::keyEvent(KeyEvent& event)
+{
+    if (event.type == KeyEvent::Type::Release) {
+        keyReleaseEvent(event);
+    } else {
+        keyPressEvent(event);
+    }
 }
 
 void NotationViewInputController::mousePressEvent(const PointerEvent& event)
@@ -571,7 +658,7 @@ void NotationViewInputController::handleRightClick()
 {
     m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
 
-    // See also AbstractNotationPaintView::event for context menu event handling
+    // The context menu is shown by contextMenuEvent
 }
 
 bool NotationViewInputController::startTextEditingAllowed() const

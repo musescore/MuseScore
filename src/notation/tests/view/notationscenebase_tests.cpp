@@ -904,12 +904,22 @@ TEST_F(Notation_NotationSceneBaseTests, SetElementPopupOpen_TheHostClosedThePopu
 TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_NoPosition_OpensItInTheCenterOfTheView)
 {
     //! [WHEN] The context menu is shown without the position (e.g. by the keyboard)
-    m_scene->showContextMenu(ElementType::NOTE, PointF());
+    m_scene->showContextMenu(ElementType::NOTE, std::nullopt);
 
     //! [THEN] It is in the center of the view
     ASSERT_EQ(m_scene->openedMenus.size(), 1u);
     EXPECT_EQ(m_scene->openedMenus.front().first, ElementType::NOTE);
     EXPECT_EQ(m_scene->openedMenus.front().second, PointF(400, 300));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_AtTheTopLeftCorner_OpensItThere)
+{
+    //! [WHEN] The context menu is shown at (0, 0) of the view
+    m_scene->showContextMenu(ElementType::NOTE, PointF(0, 0));
+
+    //! [THEN] It is at (0, 0), not in the center
+    ASSERT_EQ(m_scene->openedMenus.size(), 1u);
+    EXPECT_EQ(m_scene->openedMenus.front().second, PointF(0, 0));
 }
 
 TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_Readonly_DoesNotOpenIt)

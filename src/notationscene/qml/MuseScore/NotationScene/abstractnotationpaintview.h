@@ -207,6 +207,7 @@ private:
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseUngrabEvent() override;
     void hoverMoveEvent(QHoverEvent* event) override;
     void hoverLeaveEvent(QHoverEvent* event) override;
     bool event(QEvent* event) override;
@@ -234,6 +235,7 @@ private:
     qreal m_previousVerticalScrollPosition = 0;
     qreal m_previousHorizontalScrollPosition = 0;
 
+    bool m_isMousePressed = false; // the press is not released yet: the loss of the grab cancels it
     int m_lastAcceptedKey = -1;
 
     QPointer<QDrag> m_outgoingDrag;
