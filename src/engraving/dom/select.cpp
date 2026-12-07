@@ -1250,9 +1250,18 @@ muse::ByteArray Selection::symbolListMimeData() const
         case ElementType::FERMATA:
             seg = toFermata(e)->segment();
             break;
-        case ElementType::BREATH:
-            seg = toBreath(e)->segment();
-            break;
+        case ElementType::BREATH: {
+            // A breath lives at the end tick of the chord it follows, which is the next chord's tick.
+            // Anchor it to the chord it follows so it pastes after the matching chord.
+            Segment* breathSeg = toBreath(e)->segment();
+            seg = breathSeg;
+            for (Segment* s = breathSeg->prev1(SegmentType::ChordRest); s; s = s->prev1(SegmentType::ChordRest)) {
+                if (s->element(e->track())) {
+                    seg = s;
+                    break;
+                }
+            }
+        } break;
         case ElementType::PLAYTECH_ANNOTATION:
         case ElementType::CAPO:
         case ElementType::STRING_TUNINGS:
