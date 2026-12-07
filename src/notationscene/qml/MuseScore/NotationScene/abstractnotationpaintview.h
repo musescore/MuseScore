@@ -29,8 +29,6 @@
 
 #include "uicomponents/qml/Muse/UiComponents/quickpaintedview.h"
 
-#include "global/timer.h"
-
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/view/inotationscene.h"
@@ -42,7 +40,6 @@
 #include "ui/idragcontroller.h"
 #include "ui/imainwindow.h"
 #include "ui/iuiconfiguration.h"
-#include "playback/iplaybackcontroller.h"
 
 #include "notationscene/inotationsceneconfiguration.h"
 #include "notationviewinputcontroller.h"
@@ -78,7 +75,6 @@ class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, p
     muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<muse::ui::IMainWindow> mainWindow = { this };
     muse::ContextInject<muse::ui::IDragController> dragController = { this };
-    muse::ContextInject<playback::IPlaybackState> playbackState = { this };
 
 public:
     explicit AbstractNotationPaintView(QQuickItem* parent = nullptr);
@@ -119,9 +115,6 @@ public:
     QRectF viewport_property() const;
 
     bool automationMode() const;
-
-    bool isMainView() const;
-    void setIsMainView(bool isMainView);
 
     // NotationSceneBase: the platform part
     void scheduleRedraw(const muse::RectF& rect = muse::RectF()) override;
@@ -186,9 +179,12 @@ protected:
     //! NOTE The navigator and the preview of the template don't init the zoom, the main view does
     void initZoomAndPosition() override;
     void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
-    void onCanvasMoved() override;
+    void scheduleAdvance() override;
+    void onPlayingChanged(bool isPlaying) override;
     void onReadonlyChanged() override;
     void onPublishModeChanged() override;
+    void onIsMainViewChanged() override;
+    void onPlaybackCursorChanged() override;
     muse::PointF pointerPosition() const override;
     void onNoteInputStateChanged() override;
     muse::draw::Pixmap foregroundWallpaper() const override;
@@ -232,12 +228,6 @@ private:
     void inputMethodEvent(QInputMethodEvent* event) override;
     QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
 
-    void updateTextCursorBlinking();
-
-    void onPlayingChanged();
-    void updatePlaybackCursorInterpolated();
-    void movePlaybackCursor(muse::midi::tick_t tick);
-
     void onPlaybackCursorRectChanged();
 
     void paintBackground(const muse::RectF& rect, muse::draw::Painter* painter);
@@ -259,19 +249,9 @@ private:
     int m_lastAcceptedKey = -1;
 
     QPointer<QDrag> m_outgoingDrag;
-    bool m_isMainView = false;
 
-    bool m_autoScrollEnabled = true;
-    bool m_isAutomaticallyPanEnabled = false;
-    bool m_isSmoothPanningEnabled = false;
-    muse::Timer m_textCursorBlinkTimer { std::chrono::milliseconds(500) };
-    QTimer m_enableAutoScrollTimer;
+    QTimer m_advanceTimer;
 
     QQuickItem* m_playbackCursorItem = nullptr;
-
-    muse::secs_t m_lastPlaybackPosition = 0.;
-    qint64 m_lastPlaybackPositionUpdateTimeNs = 0;
-    QTimer m_updatePlaybackCursorInterpolatedTimer;
-    QElapsedTimer m_elapsedTimer;
 };
 }

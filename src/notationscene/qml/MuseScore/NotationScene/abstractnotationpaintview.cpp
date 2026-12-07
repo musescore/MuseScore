@@ -91,19 +91,9 @@ AbstractNotationPaintView::AbstractNotationPaintView(QQuickItem* parent)
         m_previousVerticalScrollPosition = startVerticalScrollPosition();
     });
 
-    m_textCursorBlinkTimer.onTimeout(this, [this]() {
-        if (notation()) {
-            notation()->interaction()->blinkTextCursor();
-        }
-    });
-
-    m_enableAutoScrollTimer.setSingleShot(true);
-    connect(&m_enableAutoScrollTimer, &QTimer::timeout, this, [this]() {
-        m_autoScrollEnabled = true;
-    });
-
-    connect(&m_updatePlaybackCursorInterpolatedTimer, &QTimer::timeout, this, [this]() {
-        updatePlaybackCursorInterpolated();
+    m_advanceTimer.setSingleShot(true);
+    connect(&m_advanceTimer, &QTimer::timeout, this, [this]() {
+        advance(Clock::now());
     });
 }
 
@@ -166,8 +156,6 @@ void AbstractNotationPaintView::load()
         emit showAutomationTooltipRequested(viewPos, val);
     });
 
-    m_elapsedTimer.start();
-
     // Before the notation is loaded: the saved matrix is restored with the constraints of the scrollable area
     setScrollAreaLimited(configuration()->isLimitCanvasScrollArea());
 
@@ -185,23 +173,9 @@ void AbstractNotationPaintView::load()
         emit viewportChanged();
     }, async::Asyncable::Mode::SetReplace);
 
-    m_isAutomaticallyPanEnabled = notationConfiguration()->isAutomaticallyPanEnabled();
-    notationConfiguration()->isAutomaticallyPanEnabledChanged().onNotify(this, [this]() {
-        m_isAutomaticallyPanEnabled = notationConfiguration()->isAutomaticallyPanEnabled();
-    }, async::Asyncable::Mode::SetReplace);
-
-    m_isSmoothPanningEnabled = configuration()->isSmoothPanning();
+    setSmoothPanning(configuration()->isSmoothPanning());
     configuration()->isSmoothPanningChanged().onNotify(this, [this]() {
-        m_isSmoothPanningEnabled = configuration()->isSmoothPanning();
-    }, async::Asyncable::Mode::SetReplace);
-
-    playbackState()->playbackPositionChanged().onReceive(this, [this](secs_t secs) {
-        m_lastPlaybackPosition = secs;
-        m_lastPlaybackPositionUpdateTimeNs = m_elapsedTimer.nsecsElapsed();
-    }, async::Asyncable::Mode::SetReplace);
-
-    playbackState()->isPlayingChanged().onReceive(this, [this](bool) {
-        onPlayingChanged();
+        setSmoothPanning(configuration()->isSmoothPanning());
     }, async::Asyncable::Mode::SetReplace);
 
     scheduleRedraw();
@@ -320,23 +294,13 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
         }
     });
 
-    updateTextCursorBlinking();
-
-    interaction->textCursorBlinkingChanged().onNotify(this, [this]() {
-        updateTextCursorBlinking();
-    });
-
     interaction->textEditingStarted().onNotify(this, [this]() {
-        updateTextCursorBlinking();
-
         setFlag(ItemAcceptsInputMethod, true);
         setFocus(false); // Remove focus once so that the IME reloads the state
         forceFocusIn();
     });
 
     interaction->textEditingEnded().onReceive(this, [this](const engraving::TextBase*) {
-        updateTextCursorBlinking();
-
         setFlag(ItemAcceptsInputMethod, false);
         setFocus(false); // Remove focus once so that the IME reloads the state
         forceFocusIn();
@@ -390,29 +354,10 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
     emit automationModeChanged();
 }
 
-void AbstractNotationPaintView::updateTextCursorBlinking()
-{
-    // Only the main view drives the blinking, otherwise every view of the notation (e.g. the navigator) would toggle the cursor
-    const int halfPeriodMs = notationViewConfiguration()->cursorFlashTimeMs() / 2;
-    const bool blinking = isMainView() && notation() && notation()->interaction()->isTextCursorBlinking() && halfPeriodMs > 0;
-    if (!blinking) {
-        m_textCursorBlinkTimer.stop();
-        return;
-    }
-
-    // This is called on every change of the edited text, so the timer is not stopped and started again:
-    // setInterval restarts the active timer (the cursor is shown for the whole period after it was moved)
-    m_textCursorBlinkTimer.setInterval(std::chrono::milliseconds(halfPeriodMs));
-    m_textCursorBlinkTimer.start();
-}
-
 void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
 {
-    m_textCursorBlinkTimer.stop();
-
     INotationInteractionPtr interaction = notation()->interaction();
     interaction->noteInput()->noteInputStarted().disconnect(this);
-    interaction->textCursorBlinkingChanged().disconnect(this);
     interaction->textEditingStarted().disconnect(this);
     interaction->textEditingEnded().disconnect(this);
     interaction->dropChanged().disconnect(this);
@@ -601,7 +546,6 @@ void AbstractNotationPaintView::onNotationSetup()
 {
     TRACEFUNC;
     onCurrentNotationChanged();
-    onPlayingChanged();
 
     projectSession()->currentNotationChanged().onNotify(this, [this]() {
         onCurrentNotationChanged();
@@ -674,10 +618,16 @@ bool AbstractNotationPaintView::moveCanvas(double dx, double dy)
     return true;
 }
 
-void AbstractNotationPaintView::onCanvasMoved()
+void AbstractNotationPaintView::scheduleAdvance()
 {
-    m_autoScrollEnabled = false;
-    m_enableAutoScrollTimer.start(2000);
+    const std::optional<TimePoint> next = nextAdvanceTime();
+    if (!next) {
+        m_advanceTimer.stop();
+        return;
+    }
+
+    const auto delay = std::chrono::duration_cast<std::chrono::milliseconds>(*next - Clock::now());
+    m_advanceTimer.start(std::max(0, static_cast<int>(delay.count())));
 }
 
 void AbstractNotationPaintView::scheduleRedraw(const muse::RectF& rect)
@@ -950,75 +900,10 @@ bool AbstractNotationPaintView::isInited() const
     return notation() != nullptr;
 }
 
-void AbstractNotationPaintView::onPlayingChanged()
+void AbstractNotationPaintView::onPlayingChanged(bool isPlaying)
 {
-    TRACEFUNC;
-
-    bool isPlaying = playbackState()->isPlaying();
-    playbackCursorControl()->setVisible(isPlaying);
-
     if (m_playbackCursorItem) {
         m_playbackCursorItem->setVisible(isPlaying);
-    }
-
-    m_autoScrollEnabled = true;
-    m_enableAutoScrollTimer.stop();
-
-    if (isPlaying) {
-        m_lastPlaybackPosition = playbackState()->playbackPosition();
-        m_lastPlaybackPositionUpdateTimeNs = m_elapsedTimer.nsecsElapsed();
-        updatePlaybackCursorInterpolated();
-        m_updatePlaybackCursorInterpolatedTimer.start(23); // ~43 FPS (1024 buffer + 44100)
-    } else {
-        m_updatePlaybackCursorInterpolatedTimer.stop();
-        scheduleRedraw();
-    }
-}
-
-void AbstractNotationPaintView::updatePlaybackCursorInterpolated()
-{
-    const INotationPlaybackPtr playback = notationPlayback();
-    if (!playback) {
-        return;
-    }
-
-    const qint64 elapsed = m_elapsedTimer.nsecsElapsed();
-    const secs_t deltaSecs = (elapsed - m_lastPlaybackPositionUpdateTimeNs) / 1e9;
-    const secs_t estimatedSecs = m_lastPlaybackPosition + deltaSecs;
-    const midi::tick_t estimatedTick = playback->secToTick(estimatedSecs);
-
-    movePlaybackCursor(estimatedTick);
-}
-
-void AbstractNotationPaintView::movePlaybackCursor(muse::midi::tick_t tick)
-{
-    TRACEFUNC;
-
-    const IPlaybackCursorControlPtr playbackCursor = playbackCursorControl();
-    RectF oldCursorRect = playbackCursor->geometry();
-    playbackCursor->move(tick);
-    const RectF newCursorRect = playbackCursor->geometry();
-
-    if (newCursorRect != oldCursorRect) {
-        onPlaybackCursorRectChanged();
-    }
-
-    if (!playbackCursor->visible() || newCursorRect.isNull()) {
-        return;
-    }
-
-    if (m_isAutomaticallyPanEnabled) {
-        if ((notation()->viewMode() == engraving::LayoutMode::LINE) && m_isSmoothPanningEnabled
-            && adjustCanvasPositionSmoothPan(newCursorRect)) {
-            return;
-        }
-
-        if (m_autoScrollEnabled) {
-            bool adjustVertically = shouldAdjustCanvasVerticallyDuringPlayback(newCursorRect);
-            if (adjustCanvasPosition(newCursorRect, adjustVertically)) {
-                return;
-            }
-        }
     }
 }
 
@@ -1044,21 +929,6 @@ bool AbstractNotationPaintView::automationMode() const
     return notationAutomation() ? notationAutomation()->isAutomationModeEnabled() : false;
 }
 
-bool AbstractNotationPaintView::isMainView() const
-{
-    return m_isMainView;
-}
-
-void AbstractNotationPaintView::setIsMainView(bool isMainView)
-{
-    if (m_isMainView == isMainView) {
-        return;
-    }
-
-    m_isMainView = isMainView;
-    emit isMainViewChanged(m_isMainView);
-}
-
 void AbstractNotationPaintView::setPlaybackCursorItem(QQuickItem* cursor)
 {
     if (m_playbackCursorItem == cursor) {
@@ -1068,7 +938,7 @@ void AbstractNotationPaintView::setPlaybackCursorItem(QQuickItem* cursor)
     m_playbackCursorItem = cursor;
 
     if (m_playbackCursorItem) {
-        m_playbackCursorItem->setVisible(playbackState()->isPlaying());
+        m_playbackCursorItem->setVisible(isPlaying());
         m_playbackCursorItem->setEnabled(false); // ignore mouse & keyboard events
         m_playbackCursorItem->setProperty("color", notationViewConfiguration()->playbackCursorColor().toQColor());
 
@@ -1177,6 +1047,17 @@ void AbstractNotationPaintView::onPublishModeChanged()
     }
 
     emit publishModeChanged();
+}
+
+void AbstractNotationPaintView::onIsMainViewChanged()
+{
+    emit isMainViewChanged(isMainView());
+}
+
+void AbstractNotationPaintView::onPlaybackCursorChanged()
+{
+    // The cursor is a separate item, it is moved without the redraw of the view
+    onPlaybackCursorRectChanged();
 }
 
 PointF AbstractNotationPaintView::pointerPosition() const

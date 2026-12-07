@@ -24,6 +24,7 @@
 #include "engraving/dom/page.h"
 #include "engraving/dom/shadownote.h"
 #include "engraving/dom/system.h"
+#include "engraving/dom/textbase.h"
 
 #include "../imasternotation.h"
 #include "../inotationinteraction.h"
@@ -82,6 +83,7 @@ void NotationSceneBase::initControlSlots()
     // The geometry of the loop markers is changed in the logical coordinates, the scene redraws the whole view
     m_loopInMarker.setOnChanged([this]() { scheduleRedraw(); });
     m_loopOutMarker.setOnChanged([this]() { scheduleRedraw(); });
+    m_playbackCursor.setOnChanged([this]() { onPlaybackCursorChanged(); });
 
     // The controls of the host may change their look by themselves
     m_noteInputCursor.setOnChanged([this]() { scheduleRedraw(); });
@@ -108,6 +110,8 @@ void NotationSceneBase::subscribeToNotation()
 {
     const INotationPtr notation = this->notation();
 
+    subscribeToPlayback();
+
     NotationViewBase::subscribeToNotation();
 
     notation->interaction()->noteInput()->stateChanged().onNotify(this, [this]() {
@@ -118,7 +122,21 @@ void NotationSceneBase::subscribeToNotation()
         onShadowNoteChanged(visible);
     });
 
+    notation->interaction()->textCursorBlinkingChanged().onNotify(this, [this]() {
+        updateTextCursorBlinking();
+    });
+
+    notation->interaction()->textEditingStarted().onNotify(this, [this]() {
+        updateTextCursorBlinking();
+    });
+
+    notation->interaction()->textEditingEnded().onReceive(this, [this](const TextBase*) {
+        updateTextCursorBlinking();
+    });
+
     onNoteInputStateChanged();
+    updateTextCursorBlinking();
+    updatePlayingState();
 
     updateLoopMarkers();
     // FIXME: only un-/re-subscribe when master notation changes
@@ -138,7 +156,11 @@ void NotationSceneBase::unsubscribeFromNotation()
 
     notation->interaction()->noteInput()->stateChanged().disconnect(this);
     notation->interaction()->shadowNoteChanged().disconnect(this);
+    notation->interaction()->textCursorBlinkingChanged().disconnect(this);
+    notation->interaction()->textEditingStarted().disconnect(this);
+    notation->interaction()->textEditingEnded().disconnect(this);
 
+    m_nextTextCursorBlink.reset();
     notation->masterNotation()->playback()->loopBoundariesChanged().disconnect(this);
 }
 
@@ -255,6 +277,197 @@ void NotationSceneBase::onShadowNoteChanged(bool visible)
     m_previewMeasureRect = previewMeasureRect;
 }
 
+// Time
+
+static constexpr std::chrono::milliseconds PLAYBACK_CURSOR_UPDATE_INTERVAL(23); // ~43 FPS (1024 buffer + 44100)
+
+bool NotationSceneBase::isMainView() const
+{
+    return m_isMainView;
+}
+
+void NotationSceneBase::setIsMainView(bool isMainView)
+{
+    if (m_isMainView == isMainView) {
+        return;
+    }
+
+    m_isMainView = isMainView;
+    onIsMainViewChanged();
+}
+
+void NotationSceneBase::setSmoothPanning(bool smooth)
+{
+    m_isSmoothPanningEnabled = smooth;
+}
+
+bool NotationSceneBase::isPlaying() const
+{
+    return m_isPlaying;
+}
+
+NotationSceneBase::TimePoint NotationSceneBase::currentTime() const
+{
+    return Clock::now();
+}
+
+void NotationSceneBase::scheduleAdvance()
+{
+}
+
+void NotationSceneBase::onPlayingChanged(bool)
+{
+}
+
+void NotationSceneBase::onIsMainViewChanged()
+{
+}
+
+void NotationSceneBase::onPlaybackCursorChanged()
+{
+    scheduleRedraw();
+}
+
+void NotationSceneBase::advance(TimePoint now)
+{
+    if (m_isPlaying) {
+        updatePlaybackCursorInterpolated(now);
+        m_nextPlaybackCursorUpdate = now + PLAYBACK_CURSOR_UPDATE_INTERVAL;
+    }
+
+    if (m_nextTextCursorBlink && now >= *m_nextTextCursorBlink) {
+        if (const INotationPtr notation = this->notation()) {
+            notation->interaction()->blinkTextCursor();
+        }
+        m_nextTextCursorBlink = now + m_textCursorBlinkHalfPeriod;
+    }
+
+    scheduleAdvance();
+}
+
+std::optional<NotationSceneBase::TimePoint> NotationSceneBase::nextAdvanceTime() const
+{
+    std::optional<TimePoint> result;
+
+    if (m_isPlaying) {
+        result = m_nextPlaybackCursorUpdate;
+    }
+
+    if (m_nextTextCursorBlink && (!result || *m_nextTextCursorBlink < *result)) {
+        result = m_nextTextCursorBlink;
+    }
+
+    return result;
+}
+
+void NotationSceneBase::subscribeToPlayback()
+{
+    if (m_isPlaybackSubscribed || !viewPlayback()) {
+        return;
+    }
+
+    m_isPlaybackSubscribed = true;
+
+    viewPlayback()->playbackPositionChanged().onReceive(this, [this](secs_t secs) {
+        m_lastPlaybackPosition = secs;
+        m_lastPlaybackPositionTime = currentTime();
+    });
+
+    viewPlayback()->isPlayingChanged().onReceive(this, [this](bool) {
+        updatePlayingState();
+    });
+}
+
+void NotationSceneBase::updatePlayingState()
+{
+    TRACEFUNC;
+
+    m_isPlaying = viewPlayback() ? viewPlayback()->isPlaying() : false;
+    m_playbackCursor.setVisible(m_isPlaying);
+
+    m_autoScrollSuppressedUntil = TimePoint();
+
+    onPlayingChanged(m_isPlaying);
+
+    if (m_isPlaying) {
+        const TimePoint now = currentTime();
+        m_lastPlaybackPosition = viewPlayback()->playbackPosition();
+        m_lastPlaybackPositionTime = now;
+        updatePlaybackCursorInterpolated(now);
+        m_nextPlaybackCursorUpdate = now + PLAYBACK_CURSOR_UPDATE_INTERVAL;
+    } else {
+        scheduleRedraw();
+    }
+
+    scheduleAdvance();
+}
+
+void NotationSceneBase::updatePlaybackCursorInterpolated(TimePoint now)
+{
+    const INotationPtr notation = this->notation();
+    if (!notation) {
+        return;
+    }
+
+    const INotationPlaybackPtr playback = notation->masterNotation()->playback();
+    if (!playback) {
+        return;
+    }
+
+    const secs_t deltaSecs = std::chrono::duration<double>(now - m_lastPlaybackPositionTime).count();
+    const secs_t estimatedSecs = m_lastPlaybackPosition + deltaSecs;
+    const muse::midi::tick_t estimatedTick = playback->secToTick(estimatedSecs);
+
+    movePlaybackCursor(estimatedTick, now);
+}
+
+void NotationSceneBase::movePlaybackCursor(muse::midi::tick_t tick, TimePoint now)
+{
+    TRACEFUNC;
+
+    const IPlaybackCursorControlPtr& playbackCursor = m_playbackCursor.control();
+    playbackCursor->move(tick);
+    const RectF cursorRect = playbackCursor->geometry();
+
+    if (!playbackCursor->visible() || cursorRect.isNull()) {
+        return;
+    }
+
+    if (!notationConfiguration()->isAutomaticallyPanEnabled()) {
+        return;
+    }
+
+    if ((notation()->viewMode() == engraving::LayoutMode::LINE) && m_isSmoothPanningEnabled
+        && adjustCanvasPositionSmoothPan(cursorRect)) {
+        return;
+    }
+
+    if (now >= m_autoScrollSuppressedUntil) {
+        bool adjustVertically = shouldAdjustCanvasVerticallyDuringPlayback(cursorRect);
+        adjustCanvasPosition(cursorRect, adjustVertically);
+    }
+}
+
+void NotationSceneBase::updateTextCursorBlinking()
+{
+    // Only the main view drives the blinking, otherwise every view of the notation (e.g. the navigator) would toggle the cursor
+    const INotationPtr notation = this->notation();
+    const int halfPeriodMs = notationViewConfiguration()->cursorFlashTimeMs() / 2;
+    const bool blinking = m_isMainView && notation && notation->interaction()->isTextCursorBlinking() && halfPeriodMs > 0;
+    if (!blinking) {
+        if (m_nextTextCursorBlink) {
+            m_nextTextCursorBlink.reset();
+            scheduleAdvance();
+        }
+        return;
+    }
+
+    // This is called on every change of the edited text, so the cursor is shown for the whole period after it was moved
+    m_textCursorBlinkHalfPeriod = std::chrono::milliseconds(halfPeriodMs);
+    m_nextTextCursorBlink = currentTime() + m_textCursorBlinkHalfPeriod;
+    scheduleAdvance();
+}
+
 // Following the playback
 
 bool NotationSceneBase::adjustCanvasPositionSmoothPan(const RectF& logicRect)
@@ -329,6 +542,13 @@ void NotationSceneBase::onMatrixChanged(const Transform& oldMatrix, const Transf
     }
 
     NotationViewBase::onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
+}
+
+void NotationSceneBase::onCanvasMoved()
+{
+    m_autoScrollSuppressedUntil = currentTime() + std::chrono::seconds(2);
+
+    NotationViewBase::onCanvasMoved();
 }
 
 double NotationSceneBase::continuousPanelWidth()

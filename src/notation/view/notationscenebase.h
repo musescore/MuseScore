@@ -21,6 +21,7 @@
  */
 #pragma once
 
+#include <chrono>
 #include <memory>
 #include <optional>
 
@@ -30,6 +31,7 @@
 #include "controls/iplaybackcursorcontrol.h"
 #include "controls/notationscenecontrolslot.h"
 #include "inotationviewconfiguration.h"
+#include "inotationviewplayback.h"
 #include "notationviewbase.h"
 
 namespace mu::notation {
@@ -37,15 +39,20 @@ namespace mu::notation {
 //! extended with the controls (the playback cursor, the loop markers, the note input cursor...) and the overlays
 //! of the interaction (the selection, the grips, the shadow note, the lasso...). They are painted in the matrix of the view,
 //! so the zoom and the scrolling of the view are the ones of the scene.
+//! The scene also follows the playback and goes on in time.
 //! The host (e.g. the QtQuick item of the desktop, the GL scene of the web) inherits it and overrides
-//! the virtual methods where it needs its own behavior: the redraw, the pointer...
+//! the virtual methods where it needs its own behavior: the redraw, the pointer, the time...
 //! By default they do nothing, so the scene works without a host (e.g. in the tests)
 class NotationSceneBase : public NotationViewBase
 {
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
+    muse::ContextInject<INotationViewPlayback> viewPlayback = { this };
 
 public:
+    using Clock = std::chrono::steady_clock;
+    using TimePoint = Clock::time_point;
+
     explicit NotationSceneBase(const muse::modularity::ContextPtr& iocCtx);
 
     //! NOTE The context is taken when it is needed (e.g. the QML item gets its context after its constructor)
@@ -57,6 +64,22 @@ public:
     // -----------------------
 
     void resetMatrix() override;
+
+    //! NOTE The main view drives the blinking of the text cursor (not e.g. the navigator)
+    bool isMainView() const;
+    void setIsMainView(bool isMainView);
+
+    //! NOTE The continuous view follows the playback smoothly, keeping the cursor in the middle
+    void setSmoothPanning(bool smooth);
+
+    bool isPlaying() const;
+
+    //! NOTE The time goes on: the cursor of the playback moves, the canvas follows it, the text cursor blinks.
+    //! The host calls it from its loop (e.g. every frame), or at nextAdvanceTime() (see scheduleAdvance)
+    void advance(TimePoint now);
+
+    //! NOTE When the scene needs advance() next time, nothing if it doesn't need it
+    std::optional<TimePoint> nextAdvanceTime() const;
 
     //! NOTE Keeps the logical rect (e.g. the playback cursor) in the middle of the view
     bool adjustCanvasPositionSmoothPan(const muse::RectF& logicRect);
@@ -100,6 +123,7 @@ protected:
     void subscribeToNotation() override;
     void unsubscribeFromNotation() override;
     void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
+    void onCanvasMoved() override;
     void onNotationChanged(const muse::RectF& logicRect) override;
     void onScoreChanged() override;
     double continuousPanelWidth() override;
@@ -111,6 +135,21 @@ protected:
     //! NOTE The state of the note input is changed. By default it updates the loop markers, the shadow note and redraws
     virtual void onNoteInputStateChanged();
 
+    //! NOTE The current time, for the moments when the scene starts to wait (e.g. the canvas is moved by the user)
+    virtual TimePoint currentTime() const;
+
+    //! NOTE nextAdvanceTime() is changed. The host that doesn't call advance() every frame calls it at that time
+    virtual void scheduleAdvance();
+
+    //! NOTE The playback is started or stopped
+    virtual void onPlayingChanged(bool isPlaying);
+
+    //! NOTE The state of the scene is changed by its setter (e.g. the host tells its UI)
+    virtual void onIsMainViewChanged();
+
+    //! NOTE The geometry of the cursor of the playback is changed. By default it redraws the view
+    virtual void onPlaybackCursorChanged();
+
     //! NOTE The slots in the order of the painting
     std::vector<INotationSceneControlPtr> controlsInPaintOrder();
 
@@ -120,7 +159,29 @@ private:
     void updateShadowNoteVisibility();
     void onShadowNoteChanged(bool visible);
 
+    void subscribeToPlayback();
+    void updatePlayingState();
+    void updatePlaybackCursorInterpolated(TimePoint now);
+    void movePlaybackCursor(muse::midi::tick_t tick, TimePoint now);
+
+    void updateTextCursorBlinking();
+
     muse::PointF m_lastPointerPosition;
+
+    bool m_isMainView = false;
+    bool m_isSmoothPanningEnabled = false;
+
+    bool m_isPlaybackSubscribed = false;
+    bool m_isPlaying = false;
+    muse::secs_t m_lastPlaybackPosition = 0.0;
+    TimePoint m_lastPlaybackPositionTime;
+    TimePoint m_nextPlaybackCursorUpdate;
+
+    //! NOTE The canvas doesn't follow the playback for a while after the user moved it
+    TimePoint m_autoScrollSuppressedUntil;
+
+    std::optional<TimePoint> m_nextTextCursorBlink;
+    std::chrono::milliseconds m_textCursorBlinkHalfPeriod { 0 };
 
     //! NOTE The areas of the view to redraw when the shadow note is moved
     muse::RectF m_shadowNoteRect;
