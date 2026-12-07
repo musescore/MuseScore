@@ -2955,8 +2955,8 @@ struct MoveLeftQuicklyCommand {
     cprop_decl redirect = MoveHorizontalCommand(HorizontalDirection::Left, HorizontalMoveStep::Quick);
 };
 
-struct MoveToStaffCommand {
-    cprop_decl id = Command("command://notation/move-to-staff");
+struct CrossStaffMoveCommand {
+    cprop_decl id = Command("command://notation/cross-staff-move");
     cprop_decl title = MnemonicString("action", "Move to staff");
     cprop_decl description = TranslatableString("action", "Move selected note/rest to the staff above or below");
     cprop_decl availabilities = Availability::API;
@@ -2964,24 +2964,24 @@ struct MoveToStaffCommand {
     VerticalDirection direction = VerticalDirection::Up;
 
     cprop_decl input = FieldsScheme {
-        Field{ "direction", &MoveToStaffCommand::direction, "Staff direction" },
+        Field{ "direction", &CrossStaffMoveCommand::direction, "Staff direction" },
     };
 };
 
-struct MoveToStaffAboveCommand {
-    cprop_decl id = Command("command://notation/move-to-staff/above");
+struct CrossStaffMoveUpCommand {
+    cprop_decl id = Command("command://notation/cross-staff-move/up");
     cprop_decl title = MnemonicString("action", "Move to staff above");
     cprop_decl description = TranslatableString("action", "Move selected note/rest to staff above");
     cprop_decl availabilities = Availability::UI;
-    cprop_decl redirect = MoveToStaffCommand(VerticalDirection::Up);
+    cprop_decl redirect = CrossStaffMoveCommand(VerticalDirection::Up);
 };
 
-struct MoveToStaffBelowCommand {
-    cprop_decl id = Command("command://notation/move-to-staff/below");
+struct CrossStaffMoveDownCommand {
+    cprop_decl id = Command("command://notation/cross-staff-move/down");
     cprop_decl title = MnemonicString("action", "Move to staff below");
     cprop_decl description = TranslatableString("action", "Move selected note/rest to staff below");
     cprop_decl availabilities = Availability::UI;
-    cprop_decl redirect = MoveToStaffCommand(VerticalDirection::Down);
+    cprop_decl redirect = CrossStaffMoveCommand(VerticalDirection::Down);
 };
 struct SwapChordRestCommand {
     cprop_decl id = Command("command://notation/swap-chord-rest");
