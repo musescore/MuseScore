@@ -1,0 +1,122 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-only
+ * MuseScore-Studio-CLA-applies
+ *
+ * MuseScore Studio
+ * Music Composition & Notation
+ *
+ * Copyright (C) 2026 MuseScore Limited and others
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+#pragma once
+
+#include <memory>
+#include <optional>
+
+#include "../inotationconfiguration.h"
+#include "controls/icontinuouspanelcontrol.h"
+#include "controls/iloopmarkercontrol.h"
+#include "controls/iplaybackcursorcontrol.h"
+#include "controls/notationscenecontrolslot.h"
+#include "inotationviewconfiguration.h"
+#include "notationviewbase.h"
+
+namespace mu::notation {
+//! NOTE The base scene of the notation, without a toolkit: the view of the notation (NotationViewBase)
+//! extended with the controls (the playback cursor, the loop markers, the note input cursor...) and the overlays
+//! of the interaction (the selection, the grips, the shadow note, the lasso...). They are painted in the matrix of the view,
+//! so the zoom and the scrolling of the view are the ones of the scene.
+//! The host (e.g. the QtQuick item of the desktop, the GL scene of the web) inherits it and overrides
+//! the virtual methods where it needs its own behavior: the redraw, the pointer...
+//! By default they do nothing, so the scene works without a host (e.g. in the tests)
+class NotationSceneBase : public NotationViewBase
+{
+    muse::GlobalInject<INotationConfiguration> notationConfiguration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
+
+public:
+    explicit NotationSceneBase(const muse::modularity::ContextPtr& iocCtx);
+
+    //! NOTE The context is taken when it is needed (e.g. the QML item gets its context after its constructor)
+    explicit NotationSceneBase(const muse::Contextable::GetContext& getContext);
+    ~NotationSceneBase() override;
+
+    // INotationView
+    void paintView(muse::draw::Painter* painter, const muse::RectF& viewRect) override;
+    // -----------------------
+
+    //! NOTE Keeps the logical rect (e.g. the playback cursor) in the middle of the view
+    bool adjustCanvasPositionSmoothPan(const muse::RectF& logicRect);
+
+    //! NOTE Whether the playback follows the cursor vertically: only if the page has more than one system, or the cursor is not visible
+    bool shouldAdjustCanvasVerticallyDuringPlayback(const muse::RectF& cursorRect);
+
+    // Paint, the painter is in the coordinates of the view
+
+    //! NOTE The scene paints the view (the score), then the interaction and the controls over it
+    void paintInteraction(muse::draw::Painter* painter);
+    void paintControls(muse::draw::Painter* painter);
+
+    //! NOTE The loop markers follow the loop of the playback of the notation
+    void updateLoopMarkers();
+
+    // The slots of the controls: nullptr puts the base control back (D7)
+    void setNoteInputCursorControl(INotationSceneControlPtr control);
+    void setNoteInputRulerControl(INotationSceneControlPtr control);
+    void setPendingTupletMarkerControl(INotationSceneControlPtr control);
+    void setLoopMarkerControl(engraving::LoopBoundaryType type, ILoopMarkerControlPtr control);
+    void setPlaybackCursorControl(IPlaybackCursorControlPtr control);
+    void setContinuousPanelControl(IContinuousPanelControlPtr control);
+
+    INotationSceneControlPtr noteInputCursorControl();
+    INotationSceneControlPtr noteInputRulerControl();
+    INotationSceneControlPtr pendingTupletMarkerControl();
+    ILoopMarkerControlPtr loopMarkerControl(engraving::LoopBoundaryType type);
+    IPlaybackCursorControlPtr playbackCursorControl();
+    IContinuousPanelControlPtr continuousPanelControl();
+
+    //! NOTE The visible controls in the order of the painting
+    std::vector<INotationSceneControlPtr> visibleControls();
+
+protected:
+    // NotationViewBase
+    void onNotationSet() override;
+    void subscribeToNotation() override;
+    void unsubscribeFromNotation() override;
+    void onNotationChanged(const muse::RectF& logicRect) override;
+    void onScoreChanged() override;
+    double continuousPanelWidth() override;
+    // -----------------------
+
+    //! NOTE The slots in the order of the painting
+    std::vector<INotationSceneControlPtr> controlsInPaintOrder();
+
+private:
+    void initControlSlots();
+
+    NotationSceneControlSlot<INotationSceneControl> m_noteInputCursor;
+    NotationSceneControlSlot<INotationSceneControl> m_noteInputRuler;
+    NotationSceneControlSlot<INotationSceneControl> m_pendingTupletMarker;
+    NotationSceneControlSlot<ILoopMarkerControl> m_loopInMarker;
+    NotationSceneControlSlot<ILoopMarkerControl> m_loopOutMarker;
+    NotationSceneControlSlot<IPlaybackCursorControl> m_playbackCursor;
+    NotationSceneControlSlot<IContinuousPanelControl> m_continuousPanel;
+
+    //! NOTE Whether the playback follows the cursor vertically on the page, cached until the notation is changed
+    struct PlaybackPageCache {
+        const engraving::Page* page = nullptr;
+        bool adjustVertically = false;
+    } m_playbackPageCache;
+};
+}

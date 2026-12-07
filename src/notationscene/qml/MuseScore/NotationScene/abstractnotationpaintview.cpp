@@ -36,10 +36,8 @@
 #include "async/async.h"
 
 #include "engraving/dom/mscore.h"
-#include "engraving/dom/page.h"
 #include "engraving/dom/score.h"
 #include "engraving/dom/shadownote.h"
-#include "engraving/dom/system.h"
 
 #include "notation/imasternotation.h" // IWYU pragma: keep
 #include "notation/inotationaccessibility.h" // IWYU pragma: keep
@@ -50,11 +48,6 @@
 #include "notation/inotationselection.h"
 #include "notation/inotationstyle.h"
 #include "notation/inotationviewstate.h"
-#include "notation/view/controls/continuouspanel.h"
-#include "notation/view/controls/loopmarker.h"
-#include "notation/view/controls/notationruler.h"
-#include "notation/view/controls/noteinputcursor.h"
-#include "notation/view/controls/pendingtupletmarker.h"
 
 #include "notationscene/internal/qt/qtconvert.h"
 
@@ -66,19 +59,8 @@ using namespace muse::ui;
 using namespace muse::draw;
 
 AbstractNotationPaintView::AbstractNotationPaintView(QQuickItem* parent)
-    : muse::uicomponents::QuickPaintedView(parent), NotationViewBase(muse::iocCtxForQmlObject(this)),
-    m_noteInputCursor([this]() {
-    return std::make_shared<NoteInputCursor>(iocContext(), notationViewConfiguration()->thinNoteInputCursor());
-}),
-    m_ruler([this]() { return std::make_shared<NotationRuler>(iocContext()); }),
-    m_pendingTupletMarker([this]() { return std::make_shared<PendingTupletMarker>(iocContext()); }),
-    m_loopInMarker([this]() { return std::make_shared<LoopMarker>(engraving::LoopBoundaryType::LoopIn, iocContext()); }),
-    m_loopOutMarker([this]() { return std::make_shared<LoopMarker>(engraving::LoopBoundaryType::LoopOut, iocContext()); }),
-    m_playbackCursor([this]() { return std::make_shared<PlaybackCursor>(iocContext()); }),
-    m_continuousPanel([]() { return std::make_shared<ContinuousPanel>(); })
+    : muse::uicomponents::QuickPaintedView(parent), NotationSceneBase(muse::iocCtxForQmlObject(this))
 {
-    initControlSlots();
-
     setFlag(ItemHasContents, true);
     setFlag(ItemAcceptsDrops, true);
     setAcceptedMouseButtons(Qt::AllButtons);
@@ -144,7 +126,7 @@ void AbstractNotationPaintView::load()
     // The view can be loaded again (e.g. the preview of another template)
     if (!m_loadCalled) {
         // The cursor of the playback is painted by a separate item, the view only moves it
-        m_playbackCursor.setControl(std::make_shared<QtPlaybackCursor>(iocContext()));
+        setPlaybackCursorControl(std::make_shared<QtPlaybackCursor>(iocContext()));
     }
 
     m_loadCalled = true;
@@ -488,24 +470,13 @@ void AbstractNotationPaintView::initZoomAndPosition()
 
 void AbstractNotationPaintView::onNotationChanged(const RectF& logicRect)
 {
-    m_playbackPageCache = PlaybackPageCache();
-
-    updateLoopMarkers();
     updateShadowNoteVisibility();
-    NotationViewBase::onNotationChanged(logicRect);
-}
-
-void AbstractNotationPaintView::onScoreChanged()
-{
-    // The layout may delete the cached page
-    m_playbackPageCache = PlaybackPageCache();
-
-    NotationViewBase::onScoreChanged();
+    NotationSceneBase::onNotationChanged(logicRect);
 }
 
 void AbstractNotationPaintView::onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType)
 {
-    NotationViewBase::onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
+    NotationSceneBase::onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
 
     Transform oldMatrixInverted = oldMatrix.inverted();
 
@@ -710,134 +681,6 @@ void AbstractNotationPaintView::paint(QPainter* qp)
     paintView(painter, rect);
 }
 
-// The controls and the painting of the scene
-
-void AbstractNotationPaintView::initControlSlots()
-{
-    // The geometry of the loop markers is changed in the logical coordinates, the scene redraws the whole view
-    m_loopInMarker.setOnChanged([this]() { scheduleRedraw(); });
-    m_loopOutMarker.setOnChanged([this]() { scheduleRedraw(); });
-
-    // The controls of the host may change their look by themselves
-    m_noteInputCursor.setOnChanged([this]() { scheduleRedraw(); });
-    m_ruler.setOnChanged([this]() { scheduleRedraw(); });
-    m_pendingTupletMarker.setOnChanged([this]() { scheduleRedraw(); });
-    m_continuousPanel.setOnChanged([this]() { scheduleRedraw(); });
-}
-
-void AbstractNotationPaintView::onNotationSet()
-{
-    NotationViewBase::onNotationSet();
-
-    const INotationPtr notation = this->notation();
-    m_noteInputCursor.setNotation(notation);
-    m_ruler.setNotation(notation);
-    m_pendingTupletMarker.setNotation(notation);
-    m_loopInMarker.setNotation(notation);
-    m_loopOutMarker.setNotation(notation);
-    m_playbackCursor.setNotation(notation);
-    m_continuousPanel.setNotation(notation);
-}
-
-void AbstractNotationPaintView::subscribeToNotation()
-{
-    NotationViewBase::subscribeToNotation();
-
-    updateLoopMarkers();
-    // FIXME: only un-/re-subscribe when master notation changes
-    notationPlayback()->loopBoundariesChanged().onNotify(this, [this]() {
-        updateLoopMarkers();
-        scheduleRedraw();
-    });
-}
-
-void AbstractNotationPaintView::unsubscribeFromNotation()
-{
-    m_playbackPageCache = PlaybackPageCache();
-
-    NotationViewBase::unsubscribeFromNotation();
-
-    notationPlayback()->loopBoundariesChanged().disconnect(this);
-}
-
-void AbstractNotationPaintView::updateLoopMarkers()
-{
-    TRACEFUNC;
-
-    const INotationPlaybackPtr playback = notationPlayback();
-    if (!playback) {
-        return;
-    }
-
-    const LoopBoundaries& loop = playback->loopBoundaries();
-
-    m_loopInMarker.setVisible(loop.enabled);
-    m_loopOutMarker.setVisible(loop.enabled);
-
-    if (loop.enabled) {
-        m_loopInMarker->updatePosition(loop.loopInTick);
-        m_loopOutMarker->updatePosition(loop.loopOutTick);
-    }
-}
-
-double AbstractNotationPaintView::continuousPanelWidth()
-{
-    return m_continuousPanel->width();
-}
-
-void AbstractNotationPaintView::paintView(Painter* painter, const RectF& viewRect)
-{
-    TRACEFUNC;
-
-    if (!notation() || isViewSizeEmpty()) {
-        return;
-    }
-
-    NotationViewBase::paintView(painter, viewRect);
-
-    paintInteraction(painter);
-    paintControls(painter);
-}
-
-void AbstractNotationPaintView::paintInteraction(Painter* painter)
-{
-    if (publishMode() || readonly()) {
-        return;
-    }
-
-    notation()->painting()->paintInteraction(painter);
-}
-
-void AbstractNotationPaintView::paintControls(Painter* painter)
-{
-    const INotationNoteInputPtr noteInput = notationNoteInput();
-    const bool isNoteInput = noteInput->isNoteInputMode() && !publishMode();
-    const bool isRuler = isNoteInput && noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)
-                         && !notationConfiguration()->useNoteInputCursorInInputByDuration();
-    m_ruler.setVisible(isRuler);
-    m_noteInputCursor.setVisible(isNoteInput && !isRuler);
-    m_pendingTupletMarker.setVisible(isNoteInput);
-
-    const bool isContinuousView = notation()->viewMode() == engraving::LayoutMode::LINE;
-    m_continuousPanel.setVisible(isContinuousView);
-
-    SceneControlContext ctx;
-    ctx.transform = &viewTransform();
-    ctx.paintOptions.invertColors = notationViewConfiguration()->shouldInvertScore();
-    if (isContinuousView) {
-        ctx.foregroundWallpaper = foregroundWallpaper();
-    }
-
-    // The order of the slots
-    m_ruler->paint(painter, ctx);
-    m_noteInputCursor->paint(painter, ctx);
-    m_pendingTupletMarker->paint(painter, ctx);
-    m_loopInMarker->paint(painter, ctx);
-    m_loopOutMarker->paint(painter, ctx);
-    m_playbackCursor->paint(painter, ctx);
-    m_continuousPanel->paint(painter, ctx);
-}
-
 void AbstractNotationPaintView::onNotationSetup()
 {
     TRACEFUNC;
@@ -901,12 +744,12 @@ void AbstractNotationPaintView::setScaling(double scaling, const PointF& pos, bo
 {
     hideElementPopup();
 
-    NotationViewBase::setScaling(scaling, pos, overrideZoomType);
+    NotationSceneBase::setScaling(scaling, pos, overrideZoomType);
 }
 
 bool AbstractNotationPaintView::moveCanvas(double dx, double dy)
 {
-    if (!NotationViewBase::moveCanvas(dx, dy)) {
+    if (!NotationSceneBase::moveCanvas(dx, dy)) {
         return false;
     }
 
@@ -1196,7 +1039,7 @@ void AbstractNotationPaintView::onPlayingChanged()
     TRACEFUNC;
 
     bool isPlaying = playbackState()->isPlaying();
-    m_playbackCursor.setVisible(isPlaying);
+    playbackCursorControl()->setVisible(isPlaying);
 
     if (m_playbackCursorItem) {
         m_playbackCursorItem->setVisible(isPlaying);
@@ -1235,7 +1078,7 @@ void AbstractNotationPaintView::movePlaybackCursor(muse::midi::tick_t tick)
 {
     TRACEFUNC;
 
-    const IPlaybackCursorControlPtr& playbackCursor = m_playbackCursor.control();
+    const IPlaybackCursorControlPtr playbackCursor = playbackCursorControl();
     RectF oldCursorRect = playbackCursor->geometry();
     playbackCursor->move(tick);
     const RectF newCursorRect = playbackCursor->geometry();
@@ -1269,7 +1112,7 @@ void AbstractNotationPaintView::onPlaybackCursorRectChanged()
         return;
     }
 
-    QRectF cursorRect = fromLogical(m_playbackCursor->geometry()).toQRectF();
+    QRectF cursorRect = fromLogical(playbackCursorControl()->geometry()).toQRectF();
     cursorRect.setWidth(std::max(std::round(cursorRect.width()), 1.0)); // makes it move more smoothly
 
     QRectF viewRect(0.0, 0.0, width(), height());
@@ -1278,53 +1121,6 @@ void AbstractNotationPaintView::onPlaybackCursorRectChanged()
     m_playbackCursorItem->setX(newRect.x());
     m_playbackCursorItem->setY(newRect.y());
     m_playbackCursorItem->setSize(newRect.size());
-}
-
-bool AbstractNotationPaintView::adjustCanvasPositionSmoothPan(const RectF& logicRect)
-{
-    RectF viewRect = viewport();
-    PointF pos(logicRect.x() - (viewRect.width() / 2), viewRect.y());
-
-    if (!viewport().intersects(logicRect)) {
-        pos.setY(logicRect.y() - (viewRect.height() / 2));
-    }
-
-    return moveCanvasToPosition(pos);
-}
-
-bool AbstractNotationPaintView::shouldAdjustCanvasVerticallyDuringPlayback(const RectF& cursorRect)
-{
-    if (!viewport().intersects(cursorRect)) {
-        return true;
-    }
-
-    const engraving::Page* page = pageByPoint(cursorRect.topRight());
-    if (!page) {
-        return false;
-    }
-
-    if (m_playbackPageCache.page == page) {
-        return m_playbackPageCache.adjustVertically;
-    }
-
-    int nonEmptySystemCount = 0;
-    bool adjustVertically = false;
-
-    for (const engraving::System* system : page->systems()) {
-        if (!system->staves().empty()) {
-            nonEmptySystemCount++;
-        }
-
-        if (nonEmptySystemCount > 1) {
-            adjustVertically = true;
-            break;
-        }
-    }
-
-    m_playbackPageCache.page = page;
-    m_playbackPageCache.adjustVertically = adjustVertically;
-
-    return adjustVertically;
 }
 
 bool AbstractNotationPaintView::automationMode() const

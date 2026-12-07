@@ -1,0 +1,712 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-only
+ * MuseScore-Studio-CLA-applies
+ *
+ * MuseScore Studio
+ * Music Composition & Notation
+ *
+ * Copyright (C) 2026 MuseScore Limited and others
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+#include <gmock/gmock.h>
+
+#include "modularity/ioc.h"
+
+#include "engraving/dom/masterscore.h"
+#include "engraving/dom/measure.h"
+#include "engraving/dom/page.h"
+#include "engraving/tests/utils/scorerw.h"
+
+#include "notation/view/notationscenebase.h"
+
+#include "notation/tests/mocks/masternotationmock.h"
+#include "notation/tests/mocks/notationcommandscontrollermock.h"
+#include "notation/tests/mocks/notationconfigurationmock.h"
+#include "notation/tests/mocks/notationelementsmock.h"
+#include "notation/tests/mocks/notationinteractionmock.h"
+#include "notation/tests/mocks/notationmock.h"
+#include "notation/tests/mocks/notationplaybackmock.h"
+#include "notation/tests/mocks/notationstylemock.h"
+#include "notation/tests/mocks/notationnoteinputmock.h"
+#include "notation/tests/mocks/notationviewconfigurationmock.h"
+#include "notation/tests/mocks/notationviewstatemock.h"
+
+#include "notation/view/controls/playbackcursor.h"
+
+using namespace ::testing;
+using namespace muse;
+using namespace muse::draw;
+using namespace mu::engraving;
+using namespace mu::notation;
+
+namespace {
+const String TEST_SCORE_PATH(u"data/test.mscx");
+const std::string TEST_MODULE("notation_utests");
+const modularity::IoCID TEST_CONTEXT_ID = 1;
+
+//! NOTE A control of the host that writes its name to the log when it is painted
+template<typename TInterface>
+class FakeControl : public TInterface
+{
+public:
+    FakeControl(const std::string& name, std::vector<std::string>& paintLog)
+        : m_name(name), m_paintLog(paintLog) {}
+
+    void setNotation(INotationPtr notation) override { this->notation = notation; }
+    bool visible() const override { return isVisible; }
+    void setVisible(bool visible) override { isVisible = visible; }
+    RectF geometry() const override { return RectF(); }
+    void paint(muse::draw::Painter*, const SceneControlContext&) override { m_paintLog.push_back(m_name); }
+    async::Notification changed() const override { return m_changed; }
+
+    void notifyChanged() { m_changed.notify(); }
+
+    INotationPtr notation;
+    bool isVisible = false;
+
+private:
+    std::string m_name;
+    std::vector<std::string>& m_paintLog;
+    async::Notification m_changed;
+};
+
+class FakeLoopMarker : public FakeControl<ILoopMarkerControl>
+{
+public:
+    using FakeControl::FakeControl;
+    void updatePosition(Fraction tick) override { position = tick; }
+    Fraction position;
+};
+
+class FakePlaybackCursor : public FakeControl<IPlaybackCursorControl>
+{
+public:
+    using FakeControl::FakeControl;
+    void move(muse::midi::tick_t) override {}
+};
+
+class FakeContinuousPanel : public FakeControl<IContinuousPanelControl>
+{
+public:
+    using FakeControl::FakeControl;
+    double width() const override { return 0.0; }
+};
+
+//! NOTE The scene of a host that remembers what the scene asked from it
+class TestScene : public NotationSceneBase
+{
+public:
+    using NotationSceneBase::NotationSceneBase;
+
+    void scheduleRedraw(const RectF& viewRect = RectF()) override { redraws.push_back(viewRect); }
+
+    std::vector<RectF> redraws;
+    int canvasMoves = 0;
+
+protected:
+    void onCanvasMoved() override
+    {
+        ++canvasMoves;
+        NotationSceneBase::onCanvasMoved();
+    }
+};
+}
+
+class Notation_NotationSceneBaseTests : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        m_score.reset(ScoreRW::readScore(TEST_SCORE_PATH));
+        ASSERT_TRUE(m_score);
+
+        m_notation = makeNotation();
+
+        m_viewConfiguration = std::make_shared<NiceMock<NotationViewConfigurationMock> >();
+        modularity::globalIoc()->registerExport<INotationViewConfiguration>(TEST_MODULE, m_viewConfiguration);
+
+        m_configuration = std::make_shared<NiceMock<NotationConfigurationMock> >();
+        ON_CALL(*m_configuration, isAutomaticallyPanEnabled()).WillByDefault(Return(true));
+        modularity::globalIoc()->registerExport<INotationConfiguration>(TEST_MODULE, m_configuration);
+
+        m_iocCtx = std::make_shared<modularity::Context>(TEST_CONTEXT_ID);
+
+        m_scene = std::make_unique<TestScene>(m_iocCtx);
+        m_scene->setViewSize(SizeF(800, 600));
+    }
+
+    void TearDown() override
+    {
+        m_scene.reset();
+        modularity::globalIoc()->unregister<INotationViewConfiguration>(TEST_MODULE);
+        modularity::globalIoc()->unregister<INotationConfiguration>(TEST_MODULE);
+        modularity::removeIoC(m_iocCtx);
+        m_notation.reset();
+        m_score.reset();
+    }
+
+    std::shared_ptr<NotationMock> makeNotation()
+    {
+        auto elements = std::make_shared<NiceMock<NotationElementsMock> >();
+        ON_CALL(*elements, msScore()).WillByDefault(Return(m_score.get()));
+        ON_CALL(*elements, pages()).WillByDefault(ReturnRef(m_score->pages()));
+        ON_CALL(*elements, pageByPoint(_)).WillByDefault([this](const PointF& point) -> const Page* {
+            for (const Page* page : m_score->pages()) {
+                if (page->ldata()->bbox().translated(page->pos()).contains(point)) {
+                    return page;
+                }
+            }
+            return nullptr;
+        });
+        m_elements.push_back(elements);
+
+        auto interaction = std::make_shared<NiceMock<NotationInteractionMock> >();
+        ON_CALL(*interaction, selectionChanged()).WillByDefault(Return(m_selectionChanged));
+        ON_CALL(*interaction, showItemRequested()).WillByDefault(Return(m_showItemRequested));
+        ON_CALL(*interaction, noteInput()).WillByDefault(Return(m_noteInput));
+        ON_CALL(*interaction, textCursorBlinkingChanged()).WillByDefault(Return(m_textCursorBlinkingChanged));
+        ON_CALL(*interaction, textEditingStarted()).WillByDefault(Return(m_textEditingStarted));
+        ON_CALL(*interaction, textEditingEnded()).WillByDefault(Return(m_textEditingEnded));
+        m_interactions.push_back(interaction);
+
+        auto viewState = std::make_shared<NiceMock<NotationViewStateMock> >();
+        ON_CALL(*viewState, matrix()).WillByDefault(ReturnRef(m_savedMatrix));
+        ON_CALL(*viewState, matrixChanged()).WillByDefault(Return(m_viewStateMatrixChanged));
+        m_viewStates.push_back(viewState);
+
+        auto style = std::make_shared<NiceMock<NotationStyleMock> >();
+        ON_CALL(*style, styleValue(_)).WillByDefault(ReturnRef(m_spatium));
+        m_styles.push_back(style);
+
+        auto playback = std::make_shared<NiceMock<NotationPlaybackMock> >();
+        ON_CALL(*playback, loopBoundaries()).WillByDefault(ReturnRef(m_loop));
+        ON_CALL(*playback, loopBoundariesChanged()).WillByDefault(Return(m_loopChanged));
+        ON_CALL(*playback, secToTick(_)).WillByDefault([](secs_t secs) {
+            return static_cast<muse::midi::tick_t>(std::lround(secs.raw() * 1000));
+        });
+        m_playbacks.push_back(playback);
+
+        auto masterNotation = std::make_shared<NiceMock<MasterNotationMock> >();
+        ON_CALL(*masterNotation, playback()).WillByDefault(Return(playback));
+        m_masterNotations.push_back(masterNotation);
+
+        auto notation = std::make_shared<NiceMock<NotationMock> >();
+        ON_CALL(*notation, masterNotation()).WillByDefault(Return(masterNotation));
+        ON_CALL(*notation, style()).WillByDefault(Return(style));
+        ON_CALL(*notation, viewMode()).WillByDefault(Return(ViewMode::PAGE));
+        ON_CALL(*notation, elements()).WillByDefault(Return(elements));
+        ON_CALL(*notation, interaction()).WillByDefault(Return(interaction));
+        ON_CALL(*notation, viewState()).WillByDefault(Return(viewState));
+        m_notationChangedChannels.push_back(async::Channel<RectF>());
+        ON_CALL(*notation, notationChanged()).WillByDefault(Return(m_notationChangedChannels.back()));
+        ON_CALL(*notation, viewModeChanged()).WillByDefault(Return(m_viewModeChanged));
+        return notation;
+    }
+
+    NotationViewStateMock& viewState() const
+    {
+        return *m_viewStates.front();
+    }
+
+    //! NOTE The change of the first notation
+    void notationChanged(const RectF& logicRect)
+    {
+        m_notationChangedChannels.front().send(logicRect);
+    }
+
+    std::unique_ptr<MasterScore> m_score;
+    std::vector<std::shared_ptr<NotationElementsMock> > m_elements;
+    std::vector<std::shared_ptr<NotationInteractionMock> > m_interactions;
+    std::vector<std::shared_ptr<NotationViewStateMock> > m_viewStates;
+    std::vector<std::shared_ptr<NotationStyleMock> > m_styles;
+    std::vector<std::shared_ptr<NotationPlaybackMock> > m_playbacks;
+    std::vector<std::shared_ptr<MasterNotationMock> > m_masterNotations;
+    LoopBoundaries m_loop;
+    async::Notification m_loopChanged;
+    PropertyValue m_spatium = 25.0;
+    std::shared_ptr<NotationMock> m_notation;
+
+    Transform m_savedMatrix;
+    async::Channel<Transform, const void*> m_viewStateMatrixChanged;
+    std::vector<async::Channel<RectF> > m_notationChangedChannels;
+    async::Notification m_selectionChanged;
+    async::Channel<INotationInteraction::ShowItemRequest> m_showItemRequested;
+    async::Notification m_viewModeChanged;
+
+    std::shared_ptr<NotationNoteInputMock> m_noteInput = std::make_shared<NiceMock<NotationNoteInputMock> >();
+
+    void givenTheNoteInputStarts()
+    {
+        ON_CALL(*m_noteInput, noteInputStarted()).WillByDefault(Return(m_noteInputStarted));
+    }
+
+    std::shared_ptr<NotationViewConfigurationMock> m_viewConfiguration;
+    std::shared_ptr<NotationConfigurationMock> m_configuration;
+    async::Notification m_textCursorBlinkingChanged;
+    async::Notification m_textEditingStarted;
+    async::Channel<TextBase*> m_textEditingEnded;
+    async::Channel<bool> m_noteInputStarted;
+    modularity::ContextPtr m_iocCtx;
+    std::unique_ptr<TestScene> m_scene;
+
+    //! NOTE The controls of the host in all the slots
+    std::vector<std::string> m_paintLog;
+    std::shared_ptr<FakeControl<INotationSceneControl> > m_noteInputCursor;
+    std::shared_ptr<FakeControl<INotationSceneControl> > m_ruler;
+    std::shared_ptr<FakeControl<INotationSceneControl> > m_tupletMarker;
+    std::shared_ptr<FakeLoopMarker> m_loopIn;
+    std::shared_ptr<FakeLoopMarker> m_loopOut;
+    std::shared_ptr<FakePlaybackCursor> m_playbackCursor;
+    std::shared_ptr<FakeContinuousPanel> m_panel;
+
+    void givenTheControlsOfTheHost()
+    {
+        m_noteInputCursor = std::make_shared<FakeControl<INotationSceneControl> >("noteInputCursor", m_paintLog);
+        m_ruler = std::make_shared<FakeControl<INotationSceneControl> >("ruler", m_paintLog);
+        m_tupletMarker = std::make_shared<FakeControl<INotationSceneControl> >("tupletMarker", m_paintLog);
+        m_loopIn = std::make_shared<FakeLoopMarker>("loopIn", m_paintLog);
+        m_loopOut = std::make_shared<FakeLoopMarker>("loopOut", m_paintLog);
+        m_playbackCursor = std::make_shared<FakePlaybackCursor>("playbackCursor", m_paintLog);
+        m_panel = std::make_shared<FakeContinuousPanel>("panel", m_paintLog);
+
+        m_scene->setNoteInputCursorControl(m_noteInputCursor);
+        m_scene->setNoteInputRulerControl(m_ruler);
+        m_scene->setPendingTupletMarkerControl(m_tupletMarker);
+        m_scene->setLoopMarkerControl(LoopBoundaryType::LoopIn, m_loopIn);
+        m_scene->setLoopMarkerControl(LoopBoundaryType::LoopOut, m_loopOut);
+        m_scene->setPlaybackCursorControl(m_playbackCursor);
+        m_scene->setContinuousPanelControl(m_panel);
+    }
+};
+
+TEST_F(Notation_NotationSceneBaseTests, SetNotation_TheContentIsThePagesOfTheNotation)
+{
+    //! [WHEN] The notation is set
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] The content is the pages, so the canvas can be moved within it
+    EXPECT_FALSE(m_scene->notationContentRect().isEmpty());
+    EXPECT_EQ(m_scene->viewTransform().contentRect(), m_scene->notationContentRect());
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetNotation_SyncWithViewState_RestoresTheSavedMatrix)
+{
+    //! [GIVEN] The view state keeps the zoom 200%
+    m_savedMatrix = Transform().scale(2.0, 2.0);
+    m_scene->setSyncMatrixWithViewState(true);
+
+    //! [THEN] The restored matrix is not saved back
+    EXPECT_CALL(viewState(), setMatrix(_, _)).Times(0);
+
+    //! [WHEN] The notation is set
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] The view has the saved zoom
+    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 2.0);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_SyncWithViewState_SavesTheMatrixWithTheSceneAsTheSender)
+{
+    //! [GIVEN] The scene keeps its matrix in the view state
+    m_scene->setSyncMatrixWithViewState(true);
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] The moved matrix is saved, the scene is the sender
+    EXPECT_CALL(viewState(), setMatrix(_, m_scene.get())).Times(1);
+
+    //! [WHEN] The canvas is moved
+    EXPECT_TRUE(m_scene->moveCanvas(-10, -10));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetScaling_SyncWithViewState_OverridesTheZoomType)
+{
+    //! [GIVEN] The scene keeps its matrix in the view state
+    m_scene->setSyncMatrixWithViewState(true);
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] The zoom type becomes the percentage (e.g. it is not the page width anymore)
+    EXPECT_CALL(viewState(), setZoomType(ZoomType::Percentage)).Times(1);
+
+    //! [WHEN] The user zooms
+    m_scene->setScaling(1.5, PointF(), /*overrideZoomType*/ true);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, ViewStateMatrixChanged_ByAnotherView_FollowsIt)
+{
+    //! [GIVEN] The scene keeps its matrix in the view state
+    m_scene->setSyncMatrixWithViewState(true);
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] The matrix of another view is not saved back
+    EXPECT_CALL(viewState(), setMatrix(_, _)).Times(0);
+
+    //! [WHEN] Another view changes the matrix
+    int otherView = 0;
+    m_viewStateMatrixChanged.send(Transform().scale(3.0, 3.0), &otherView);
+
+    //! [THEN] The scene follows it
+    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 3.0);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, ViewStateMatrixChanged_ByTheSceneItself_IsIgnored)
+{
+    //! [GIVEN] The scene keeps its matrix in the view state
+    m_scene->setSyncMatrixWithViewState(true);
+    m_scene->setNotation(m_notation);
+
+    //! [WHEN] The view state notifies about the matrix of the scene itself
+    m_viewStateMatrixChanged.send(Transform().scale(3.0, 3.0), m_scene.get());
+
+    //! [THEN] The scene doesn't change
+    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 1.0);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetSyncMatrixWithViewState_AfterTheNotation_FollowsTheViewStateUntilItIsOff)
+{
+    //! [GIVEN] The notation is set before the synchronization is on
+    m_scene->setNotation(m_notation);
+
+    //! [WHEN] The synchronization is on and another view changes the matrix
+    m_scene->setSyncMatrixWithViewState(true);
+    int otherView = 0;
+    m_viewStateMatrixChanged.send(Transform().scale(3.0, 3.0), &otherView);
+
+    //! [THEN] The scene follows it
+    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 3.0);
+
+    //! [WHEN] The synchronization is off and another view changes the matrix
+    m_scene->setSyncMatrixWithViewState(false);
+    m_viewStateMatrixChanged.send(Transform().scale(4.0, 4.0), &otherView);
+
+    //! [THEN] The scene doesn't follow it anymore
+    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 3.0);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_NoSync_DoesNotTouchTheViewState)
+{
+    //! [GIVEN] The scene doesn't keep its matrix in the view state (e.g. the navigator)
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] The view state is not changed
+    EXPECT_CALL(viewState(), setMatrix(_, _)).Times(0);
+
+    //! [WHEN] The canvas is moved
+    m_scene->moveCanvas(-10, -10);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_TheUserMoved_Notifies)
+{
+    m_scene->setNotation(m_notation);
+
+    int matrixChanges = 0;
+    async::Asyncable receiver;
+    m_scene->viewMatrixChanged().onNotify(&receiver, [&matrixChanges]() { ++matrixChanges; });
+
+    //! [WHEN] The canvas is moved
+    EXPECT_TRUE(m_scene->moveCanvas(-10, -10));
+
+    //! [THEN] The host knows the user moved the canvas, the matrix is changed
+    EXPECT_EQ(m_scene->canvasMoves, 1);
+    EXPECT_EQ(matrixChanges, 1);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_NoNotation_DoesNothing)
+{
+    //! [WHEN] The canvas is moved without a notation
+    //! [THEN] Nothing is moved
+    EXPECT_FALSE(m_scene->moveCanvas(-10, -10));
+    EXPECT_EQ(m_scene->canvasMoves, 0);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, NotationChanged_RedrawsTheChangedAreaOfTheView)
+{
+    //! [GIVEN] The zoom 200%
+    m_scene->setNotation(m_notation);
+    m_scene->setMatrix(Transform().scale(2.0, 2.0));
+    m_scene->redraws.clear();
+
+    //! [WHEN] The area of the notation is changed
+    notationChanged(RectF(10, 10, 5, 5));
+
+    //! [THEN] The area is redrawn in the coordinates of the view
+    ASSERT_EQ(m_scene->redraws.size(), 1u);
+    EXPECT_EQ(m_scene->viewTransform().matrix(), Transform().scale(2.0, 2.0));
+    EXPECT_EQ(m_scene->redraws.front(), RectF(20, 20, 10, 10));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SelectionChanged_RedrawsTheView)
+{
+    m_scene->setNotation(m_notation);
+
+    //! [WHEN] The selection is changed
+    m_selectionChanged.notify();
+
+    //! [THEN] The whole view is redrawn
+    ASSERT_EQ(m_scene->redraws.size(), 1u);
+    EXPECT_FALSE(m_scene->redraws.front().isValid());
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetNotation_AnotherNotation_DoesNotFollowThePreviousOne)
+{
+    //! [GIVEN] The scene had the notation, then another one is set
+    m_scene->setNotation(m_notation);
+    m_scene->setNotation(makeNotation());
+    m_scene->redraws.clear();
+
+    //! [WHEN] The previous notation is changed
+    notationChanged(RectF());
+
+    //! [THEN] Only the current one is followed
+    EXPECT_TRUE(m_scene->redraws.empty());
+}
+
+TEST_F(Notation_NotationSceneBaseTests, ShowItemRequested_ItemOutsideTheView_MovesTheCanvasToShowIt)
+{
+    //! [GIVEN] The zoom 400% shows only the top left of the score
+    m_scene->setScrollAreaLimited(false);
+    m_scene->setNotation(m_notation);
+    m_scene->setMatrix(Transform().scale(4.0, 4.0));
+
+    const Measure* lastMeasure = m_score->lastMeasure();
+    const RectF measureRect = lastMeasure->canvasBoundingRect();
+    const RectF showRect(measureRect.right() - 10, measureRect.top(), 10, 10);
+    ASSERT_FALSE(m_scene->viewport().contains(showRect));
+
+    //! [WHEN] The end of the last measure is requested to be shown
+    m_showItemRequested.send(INotationInteraction::ShowItemRequest { lastMeasure, showRect });
+
+    //! [THEN] It is visible
+    EXPECT_TRUE(m_scene->viewport().contains(showRect));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, AdjustCanvasPosition_RectIsVisible_DoesNotMoveTheCanvas)
+{
+    //! [GIVEN] The whole page is visible
+    m_scene->setNotation(m_notation);
+    const RectF viewportBefore = m_scene->viewport();
+    const RectF visibleRect(viewportBefore.center(), SizeF(1, 1));
+
+    //! [WHEN] A visible rect is adjusted
+    //! [THEN] The canvas is not moved
+    EXPECT_FALSE(m_scene->adjustCanvasPosition(visibleRect));
+    EXPECT_EQ(m_scene->viewport(), viewportBefore);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, AdjustCanvasPositionSmoothPan_PutsTheRectInTheMiddleOfTheView)
+{
+    //! [GIVEN] The scrolling is not limited
+    m_scene->setScrollAreaLimited(false);
+    m_scene->setNotation(m_notation);
+
+    //! [WHEN] The cursor at x = 1000 is followed smoothly
+    const RectF cursorRect(1000, 0, 2, 100);
+    m_scene->adjustCanvasPositionSmoothPan(cursorRect);
+
+    //! [THEN] It is in the middle of the view horizontally
+    EXPECT_DOUBLE_EQ(m_scene->viewport().center().x(), 1000.0);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, PaintControls_PaintsTheControlsInTheOrderOfTheSlots)
+{
+    //! [GIVEN] The controls of the host
+    givenTheControlsOfTheHost();
+    m_scene->setNotation(m_notation);
+
+    //! [WHEN] The controls are painted
+    m_scene->paintControls(nullptr);
+
+    //! [THEN] They are painted in the order of the slots
+    const std::vector<std::string> expected {
+        "ruler", "noteInputCursor", "tupletMarker", "loopIn", "loopOut", "playbackCursor", "panel"
+    };
+    EXPECT_EQ(m_paintLog, expected);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, PaintControls_TheSceneDecidesTheVisibility)
+{
+    //! [GIVEN] The note input by the note name in the continuous view
+    givenTheControlsOfTheHost();
+    m_scene->setNotation(m_notation);
+    ON_CALL(*m_noteInput, isNoteInputMode()).WillByDefault(Return(true));
+    ON_CALL(*m_notation, viewMode()).WillByDefault(Return(ViewMode::LINE));
+
+    //! [WHEN] The controls are painted
+    m_scene->paintControls(nullptr);
+
+    //! [THEN] The cursor of the note input, the tuplet marker and the panel are visible, the ruler is not
+    EXPECT_TRUE(m_noteInputCursor->isVisible);
+    EXPECT_FALSE(m_ruler->isVisible);
+    EXPECT_TRUE(m_tupletMarker->isVisible);
+    EXPECT_TRUE(m_panel->isVisible);
+
+    //! [THEN] The visible controls are in the order of the painting
+    const std::vector<INotationSceneControlPtr> visible = m_scene->visibleControls();
+    const std::vector<INotationSceneControlPtr> expected { m_noteInputCursor, m_tupletMarker, m_panel };
+    EXPECT_EQ(visible, expected);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, HostControlChanged_RedrawsTheView)
+{
+    //! [GIVEN] The controls of the host are in the slots
+    givenTheControlsOfTheHost();
+    m_scene->setNotation(m_notation);
+
+    //! [WHEN] The controls change their look by themselves
+    m_scene->redraws.clear();
+    m_noteInputCursor->notifyChanged();
+    m_ruler->notifyChanged();
+    m_tupletMarker->notifyChanged();
+    m_panel->notifyChanged();
+
+    //! [THEN] The view is redrawn for each of them
+    EXPECT_EQ(m_scene->redraws.size(), 4u);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, Paint_NoNotation_PaintsNothing)
+{
+    //! [GIVEN] The controls of the host are in the slots, there is no notation
+    givenTheControlsOfTheHost();
+
+    //! [WHEN] Each pass of the painting is called
+    m_scene->paintNotation(nullptr, RectF(0, 0, 800, 600));
+    m_scene->paintInteraction(nullptr);
+    m_scene->paintControls(nullptr);
+
+    //! [THEN] Nothing is painted
+    EXPECT_TRUE(m_paintLog.empty());
+}
+
+TEST_F(Notation_NotationSceneBaseTests, PaintControls_PublishMode_DoesNotShowTheNoteInput)
+{
+    //! [GIVEN] The published view in the note input
+    givenTheControlsOfTheHost();
+    m_scene->setPublishMode(true);
+    m_scene->setNotation(m_notation);
+    ON_CALL(*m_noteInput, isNoteInputMode()).WillByDefault(Return(true));
+
+    //! [WHEN] The controls are painted
+    m_scene->paintControls(nullptr);
+
+    //! [THEN] The note input is not shown
+    EXPECT_FALSE(m_noteInputCursor->isVisible);
+    EXPECT_FALSE(m_tupletMarker->isVisible);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetNotation_TheControlsOfTheHostGetTheNotation)
+{
+    //! [GIVEN] The controls of the host
+    givenTheControlsOfTheHost();
+
+    //! [WHEN] The notation is set
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] All the controls have it
+    EXPECT_EQ(m_noteInputCursor->notation, m_notation);
+    EXPECT_EQ(m_loopIn->notation, m_notation);
+    EXPECT_EQ(m_playbackCursor->notation, m_notation);
+    EXPECT_EQ(m_panel->notation, m_notation);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, LoopBoundariesChanged_TheLoopMarkersFollowTheLoop)
+{
+    //! [GIVEN] The loop markers of the host
+    givenTheControlsOfTheHost();
+    m_scene->setNotation(m_notation);
+    ASSERT_FALSE(m_loopIn->isVisible);
+
+    //! [WHEN] The loop is enabled
+    m_loop.enabled = true;
+    m_loop.loopInTick = Fraction(1, 4);
+    m_loop.loopOutTick = Fraction(3, 4);
+    m_loopChanged.notify();
+
+    //! [THEN] The markers are visible at the boundaries of the loop
+    EXPECT_TRUE(m_loopIn->isVisible);
+    EXPECT_TRUE(m_loopOut->isVisible);
+    EXPECT_EQ(m_loopIn->position, Fraction(1, 4));
+    EXPECT_EQ(m_loopOut->position, Fraction(3, 4));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetPlaybackCursorControl_Nullptr_PutsTheBaseCursorBack)
+{
+    //! [GIVEN] The cursor of the host in the slot
+    givenTheControlsOfTheHost();
+
+    //! [WHEN] It is removed
+    m_scene->setPlaybackCursorControl(nullptr);
+
+    //! [THEN] The base cursor is in the slot
+    EXPECT_NE(dynamic_cast<PlaybackCursor*>(m_scene->playbackCursorControl().get()), nullptr);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetNotation_NotifiesAfterTheNotationIsSet)
+{
+    //! [GIVEN] The controllers follow the notation of the scene
+    INotationPtr notationOnNotify;
+    async::Asyncable receiver;
+    m_scene->notationChanged().onNotify(&receiver, [this, &notationOnNotify]() {
+        notationOnNotify = m_scene->notation();
+    });
+
+    //! [WHEN] The notation is set
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] They know it, and the scene already has it
+    EXPECT_EQ(notationOnNotify, m_notation);
+}
+
+// The controllers of the view
+
+namespace {
+class NotationContextConfigurationMock : public INotationContextConfiguration
+{
+public:
+    MOCK_METHOD(double, guiScaling, (), (const, override));
+    MOCK_METHOD(double, notationScaling, (), (const, override));
+    MOCK_METHOD(double, scalingFromZoomPercentage, (int), (const, override));
+    MOCK_METHOD(int, zoomPercentageFromScaling, (double), (const, override));
+};
+}
+
+TEST_F(Notation_NotationSceneBaseTests, AdjustToViewSize_TheFirstTime_InitsTheZoomAndThePosition)
+{
+    //! [GIVEN] The inited scene with the notation, its matrix is not inited yet
+    auto commandsController = std::make_shared<NiceMock<NotationCommandsControllerMock> >();
+    modularity::ioc(m_iocCtx)->registerExport<INotationCommandsController>(TEST_MODULE, commandsController);
+    auto contextConfiguration = std::make_shared<NiceMock<NotationContextConfigurationMock> >();
+    ON_CALL(*contextConfiguration, scalingFromZoomPercentage(_)).WillByDefault([](int percentage) { return percentage / 100.0; });
+    modularity::ioc(m_iocCtx)->registerExport<INotationContextConfiguration>(TEST_MODULE, contextConfiguration);
+    ON_CALL(*m_configuration, possibleZoomPercentageList()).WillByDefault(Return(std::vector<int> { 50, 100, 200 }));
+    ON_CALL(*m_configuration, defaultZoomType()).WillByDefault(Return(ZoomType::Percentage));
+    ON_CALL(*m_configuration, defaultZoom()).WillByDefault(Return(200));
+
+    m_scene->init();
+    m_scene->setNotation(m_notation);
+
+    //! [THEN] The default zoom is set and the matrix of the notation becomes inited
+    EXPECT_CALL(viewState(), setMatrixInited(true)).Times(1);
+
+    //! [WHEN] The view gets its size
+    m_scene->adjustToViewSize();
+
+    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 2.0);
+
+    //! [WHEN] The matrix is inited and the view is resized again
+    ON_CALL(viewState(), isMatrixInited()).WillByDefault(Return(true));
+    ON_CALL(viewState(), zoomType()).WillByDefault(Return(ValCh<ZoomType> { ZoomType::Percentage }));
+    m_scene->adjustToViewSize();
+
+    //! [THEN] The zoom is kept (setMatrixInited is called only once)
+    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 2.0);
+}

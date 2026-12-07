@@ -34,13 +34,9 @@
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/view/inotationscene.h"
-#include "notation/view/notationviewbase.h"
+#include "notation/view/notationscenebase.h"
 #include "notation/view/inotationviewconfiguration.h"
 #include "notation/view/outgoingdrag.h"
-#include "notation/view/controls/icontinuouspanelcontrol.h"
-#include "notation/view/controls/iloopmarkercontrol.h"
-#include "notation/view/controls/iplaybackcursorcontrol.h"
-#include "notation/view/controls/notationscenecontrolslot.h"
 #include "notationscene/internal/wallpaperloader.h"
 #include "project/iprojectsession.h"
 #include "ui/idragcontroller.h"
@@ -54,7 +50,7 @@
 #include "abstractelementpopupmodel.h"
 
 namespace mu::notation {
-class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, public NotationViewBase, public INotationScene
+class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, public NotationSceneBase, public INotationScene
 {
     Q_OBJECT
     QML_ELEMENT;
@@ -127,11 +123,10 @@ public:
     bool isMainView() const;
     void setIsMainView(bool isMainView);
 
-    // NotationViewBase: the platform part
+    // NotationSceneBase: the platform part
     void scheduleRedraw(const muse::RectF& rect = muse::RectF()) override;
 
     // INotationView
-    void paintView(muse::draw::Painter* painter, const muse::RectF& viewRect) override;
     void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
 
     // INotationScene
@@ -190,14 +185,9 @@ protected:
 
     //! NOTE The navigator and the preview of the template don't init the zoom, the main view does
     void initZoomAndPosition() override;
-    void onNotationSet() override;
-    void subscribeToNotation() override;
-    void unsubscribeFromNotation() override;
     void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
     void onCanvasMoved() override;
     void onNotationChanged(const muse::RectF& logicRect) override;
-    void onScoreChanged() override;
-    double continuousPanelWidth() override;
     void onReadonlyChanged() override;
     void onPublishModeChanged() override;
     muse::draw::Pixmap foregroundWallpaper() const override;
@@ -243,12 +233,6 @@ private:
 
     void onNoteInputStateChanged();
 
-    void initControlSlots();
-    void updateLoopMarkers();
-
-    void paintInteraction(muse::draw::Painter* painter);
-    void paintControls(muse::draw::Painter* painter);
-
     void updateTextCursorBlinking();
 
     void onPlayingChanged();
@@ -256,12 +240,6 @@ private:
     void movePlaybackCursor(muse::midi::tick_t tick);
 
     void onPlaybackCursorRectChanged();
-
-    //! NOTE Keeps the logical rect (e.g. the playback cursor) in the middle of the view
-    bool adjustCanvasPositionSmoothPan(const muse::RectF& logicRect);
-
-    //! NOTE Whether the playback follows the cursor vertically: only if the page has more than one system, or the cursor is not visible
-    bool shouldAdjustCanvasVerticallyDuringPlayback(const muse::RectF& cursorRect);
 
     void updateShadowNoteVisibility();
 
@@ -300,20 +278,5 @@ private:
     qint64 m_lastPlaybackPositionUpdateTimeNs = 0;
     QTimer m_updatePlaybackCursorInterpolatedTimer;
     QElapsedTimer m_elapsedTimer;
-
-    //! NOTE The slots of the controls, temporarily here, until the base scene takes them
-    NotationSceneControlSlot<INotationSceneControl> m_noteInputCursor;
-    NotationSceneControlSlot<INotationSceneControl> m_ruler;
-    NotationSceneControlSlot<INotationSceneControl> m_pendingTupletMarker;
-    NotationSceneControlSlot<ILoopMarkerControl> m_loopInMarker;
-    NotationSceneControlSlot<ILoopMarkerControl> m_loopOutMarker;
-    NotationSceneControlSlot<IPlaybackCursorControl> m_playbackCursor;
-    NotationSceneControlSlot<IContinuousPanelControl> m_continuousPanel;
-
-    //! NOTE Whether the playback follows the cursor vertically on the page, cached until the notation is changed
-    struct PlaybackPageCache {
-        const engraving::Page* page = nullptr;
-        bool adjustVertically = false;
-    } m_playbackPageCache;
 };
 }

@@ -46,7 +46,7 @@ namespace mu::notation {
 //! NOTE The view of the notation, without a toolkit: the score on the screen.
 //! It keeps the notation, the matrix of the view and its geometry, the zoom and the scrolling,
 //! shows the requested elements and paints the score.
-//! The scene extends it with the controls and the overlays: they are painted in the same matrix,
+//! The scene (NotationSceneBase) extends it with the controls and the overlays: they are painted in the same matrix,
 //! so the zoom and the scrolling of the view are the ones of the whole scene.
 //! The host overrides the virtual methods where it needs its own behavior (e.g. the redraw).
 //! By default they do nothing, so the view works without a host (e.g. in the tests)
