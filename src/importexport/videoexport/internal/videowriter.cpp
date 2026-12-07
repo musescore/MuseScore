@@ -44,7 +44,7 @@
 #include "notation/inotationplayback.h"
 #include "notation/notationtypes.h"
 
-#include "notationscene/qml/MuseScore/NotationScene/playbackcursor.h"
+#include "notation/view/controls/playbackcursor.h"
 
 #include "defer.h"
 #include "log.h"
@@ -625,7 +625,7 @@ bool VideoWriter::generateScoreFrames(muse::media::IVideoEncoderPtr encoder, INo
 
         cursor.move(tick);
 
-        muse::RectF cursorRect = cursor.rect();
+        muse::RectF cursorRect = cursor.geometry();
         muse::PointF pagePos = page->pos();
         muse::RectF cursorAbsRect = cursorRect.translated(-pagePos);
 

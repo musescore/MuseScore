@@ -46,14 +46,35 @@ void LoopMarker::setNotation(INotationPtr notation)
     m_notation = notation;
 }
 
+bool LoopMarker::visible() const
+{
+    return m_visible;
+}
+
 void LoopMarker::setVisible(bool visible)
 {
     m_visible = visible;
 }
 
+RectF LoopMarker::geometry() const
+{
+    return m_rect;
+}
+
 void LoopMarker::updatePosition(engraving::Fraction tick)
 {
-    m_rect = resolveMarkerRectByTick(tick);
+    const RectF rect = resolveMarkerRectByTick(tick);
+    if (rect == m_rect) {
+        return;
+    }
+
+    m_rect = rect;
+    m_changed.notify();
+}
+
+muse::async::Notification LoopMarker::changed() const
+{
+    return m_changed;
 }
 
 RectF LoopMarker::resolveMarkerRectByTick(engraving::Fraction tick) const
@@ -148,7 +169,7 @@ RectF LoopMarker::resolveMarkerRectByTick(engraving::Fraction tick) const
     return RectF { x, y, width, height };
 }
 
-void LoopMarker::paint(muse::draw::Painter* painter)
+void LoopMarker::paint(muse::draw::Painter* painter, const SceneControlContext&)
 {
     using namespace muse::draw;
 
@@ -165,7 +186,7 @@ void LoopMarker::paint(muse::draw::Painter* painter)
     const double y = m_rect.top();
     const double h = m_notation->style()->styleValue(StyleId::spatium).toDouble() * 2;
 
-    const QColor color = notationViewConfiguration()->loopMarkerColor().toQColor();
+    const Color color = notationViewConfiguration()->loopMarkerColor();
 
     switch (m_type) {
     case LoopBoundaryType::LoopIn: { // draw a right-pointing triangle

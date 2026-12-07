@@ -64,7 +64,7 @@ static RectF calculateRect(double x, const Score* score, const System* system, d
     };
 }
 
-void PlaybackCursor::paint(muse::draw::Painter* painter)
+void PlaybackCursor::paint(muse::draw::Painter* painter, const SceneControlContext&)
 {
     if (!m_visible) {
         return;
@@ -100,7 +100,13 @@ void PlaybackCursor::setNotation(INotationPtr notation)
 
 void PlaybackCursor::move(muse::midi::tick_t tick)
 {
-    m_rect = resolveCursorRectByTick(tick);
+    const RectF rect = resolveCursorRectByTick(tick);
+    if (rect == m_rect) {
+        return;
+    }
+
+    m_rect = rect;
+    m_changed.notify();
 }
 
 muse::RectF PlaybackCursor::resolveCursorRectByTick(int _tick) const
@@ -207,12 +213,17 @@ void PlaybackCursor::setVisible(bool arg)
     m_visible = arg;
 }
 
-const muse::RectF& PlaybackCursor::rect() const
+RectF PlaybackCursor::geometry() const
 {
     return m_rect;
 }
 
-QColor PlaybackCursor::color() const
+muse::async::Notification PlaybackCursor::changed() const
 {
-    return notationViewConfiguration()->playbackCursorColor().toQColor();
+    return m_changed;
+}
+
+muse::draw::Color PlaybackCursor::color() const
+{
+    return notationViewConfiguration()->playbackCursorColor();
 }

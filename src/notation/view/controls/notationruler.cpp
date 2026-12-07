@@ -22,6 +22,10 @@
 
 #include "notationruler.h"
 
+#include "notation/inotation.h"
+#include "notation/inotationinteraction.h"
+#include "notation/inotationnoteinput.h"
+
 #include "draw/types/color.h"
 #include "draw/types/drawtypes.h"
 
@@ -41,7 +45,41 @@ using namespace mu::notation;
 using namespace mu::engraving;
 using namespace muse::draw;
 
-void NotationRuler::paint(Painter* painter, const InputState& state)
+void NotationRuler::setNotation(INotationPtr notation)
+{
+    m_notation = notation;
+}
+
+bool NotationRuler::visible() const
+{
+    return m_visible;
+}
+
+void NotationRuler::setVisible(bool visible)
+{
+    m_visible = visible;
+}
+
+muse::RectF NotationRuler::geometry() const
+{
+    return muse::RectF();
+}
+
+muse::async::Notification NotationRuler::changed() const
+{
+    return m_changed;
+}
+
+void NotationRuler::paint(Painter* painter, const SceneControlContext&)
+{
+    if (!m_visible || !m_notation) {
+        return;
+    }
+
+    paintState(painter, m_notation->interaction()->noteInput()->state());
+}
+
+void NotationRuler::paintState(Painter* painter, const InputState& state)
 {
     TRACEFUNC;
 
@@ -172,7 +210,7 @@ void NotationRuler::paintLine(Painter* painter, LineType type, const PointF& poi
     rect.setY(point.y() - rect.height());
 
     if (type == LineType::CurrentPosition) {
-        Font font(uiConfiguration()->iconsFontFamily(), Font::Type::Icon);
+        Font font(notationViewConfiguration()->iconsFontFamily(), Font::Type::Icon);
         font.setPointSizeF(spatium / 6.);
 
         painter->setPen(color);

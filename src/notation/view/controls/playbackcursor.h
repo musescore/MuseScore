@@ -30,8 +30,7 @@
 #include "midi/miditypes.h"
 
 #include "notation/inotation_fwd.h"
-
-class QColor;
+#include "notation/view/controls/iplaybackcursorcontrol.h"
 
 namespace muse::draw {
 class Painter;
@@ -44,7 +43,8 @@ class System;
 }
 
 namespace mu::notation {
-class PlaybackCursor : public muse::Contextable, public muse::async::Asyncable
+//! NOTE The cursor of the playback: the vertical line at the played tick
+class PlaybackCursor : public IPlaybackCursorControl, public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
 
@@ -52,18 +52,20 @@ public:
     PlaybackCursor(const muse::modularity::ContextPtr& iocCtx)
         : muse::Contextable(iocCtx) {}
 
-    void paint(muse::draw::Painter* painter);
+    void paint(muse::draw::Painter* painter, const SceneControlContext& ctx) override;
 
-    void setNotation(INotationPtr notation);
-    void move(muse::midi::tick_t tick);
+    void setNotation(INotationPtr notation) override;
+    void move(muse::midi::tick_t tick) override;
 
-    bool visible() const;
-    void setVisible(bool arg);
+    bool visible() const override;
+    void setVisible(bool arg) override;
 
-    const muse::RectF& rect() const;
+    muse::RectF geometry() const override;
+
+    muse::async::Notification changed() const override;
 
 private:
-    QColor color() const;
+    muse::draw::Color color() const;
 
     muse::RectF resolveCursorRectByTick(int tick) const;
 
@@ -89,5 +91,6 @@ private:
     muse::RectF m_rect;
 
     mu::notation::INotationPtr m_notation;
+    muse::async::Notification m_changed;
 };
 }
