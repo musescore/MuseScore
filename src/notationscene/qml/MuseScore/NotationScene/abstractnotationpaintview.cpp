@@ -119,7 +119,7 @@ void AbstractNotationPaintView::load()
     TRACEFUNC;
 
     m_loadCalled = true;
-    m_inputController = std::make_unique<NotationViewInputController>(this, iocContext());
+    m_inputController = std::make_unique<NotationViewInputController>(this, this, iocContext());
 
     // Clip automation lines to the view bounds
     m_automationLinesContainer = new QQuickItem(this);
@@ -729,7 +729,7 @@ bool AbstractNotationPaintView::isNoteEnterMode() const
     return notationNoteInput() ? notationNoteInput()->isNoteInputMode() : false;
 }
 
-void AbstractNotationPaintView::showContextMenu(const ElementType& elementType, const PointF& pos)
+void AbstractNotationPaintView::showContextMenu(ElementType elementType, const PointF& pos)
 {
     TRACEFUNC;
 
@@ -814,57 +814,49 @@ void AbstractNotationPaintView::showSearch()
     emit showSearchRequested();
 }
 
-void AbstractNotationPaintView::showElementPopup(const ElementType& elementType)
+void AbstractNotationPaintView::showElementPopup(ElementType elementType)
 {
     TRACEFUNC;
 
-    const PopupModelType modelType = AbstractElementPopupModel::modelTypeFromElement(elementType);
-    if (m_currentElementPopupType == modelType) {
+    const ElementPopupType popupType = elementPopupType(elementType);
+    if (m_currentElementPopupType == popupType) {
         // Don't do anything if a popup of this type is already open...
         return;
     }
 
-    m_currentElementPopupType = modelType;
-    emit showElementPopupRequested(modelType);
+    m_currentElementPopupType = popupType;
+    emit showElementPopupRequested(static_cast<PopupModelType>(popupType));
 }
 
-void AbstractNotationPaintView::hideElementPopup(const ElementType& elementType)
+void AbstractNotationPaintView::hideElementPopup(ElementPopupType popupType)
 {
     TRACEFUNC;
 
-    hideElementPopup(AbstractElementPopupModel::modelTypeFromElement(elementType));
-}
-
-void AbstractNotationPaintView::hideElementPopup(PopupModelType modelType)
-{
-    TRACEFUNC;
-
-    if (m_currentElementPopupType == PopupModelType::TYPE_UNDEFINED) {
+    if (m_currentElementPopupType == ElementPopupType::Undefined) {
         // Popup is already hidden...
         return;
     }
 
-    // Hide the popup if the model type matches the currently open model type, or if no element type was specified
-    if (modelType == m_currentElementPopupType || modelType == PopupModelType::TYPE_UNDEFINED) {
-        m_currentElementPopupType = PopupModelType::TYPE_UNDEFINED;
+    // Hide the popup if the type matches the currently open type, or if no type was specified
+    if (popupType == m_currentElementPopupType || popupType == ElementPopupType::Undefined) {
+        m_currentElementPopupType = ElementPopupType::Undefined;
         emit hideElementPopupRequested();
     }
 }
 
-void AbstractNotationPaintView::toggleElementPopup(const ElementType& elementType)
+void AbstractNotationPaintView::toggleElementPopup(ElementType elementType)
 {
-    if (m_currentElementPopupType != PopupModelType::TYPE_UNDEFINED) {
-        hideElementPopup(elementType);
+    if (m_currentElementPopupType != ElementPopupType::Undefined) {
+        hideElementPopup(elementPopupType(elementType));
         return;
     }
 
     showElementPopup(elementType);
 }
 
-bool AbstractNotationPaintView::elementPopupIsOpen(const ElementType& elementType) const
+bool AbstractNotationPaintView::isElementPopupOpen(ElementPopupType popupType) const
 {
-    const PopupModelType modelType = AbstractElementPopupModel::modelTypeFromElement(elementType);
-    return m_currentElementPopupType == modelType;
+    return m_currentElementPopupType == popupType;
 }
 
 void AbstractNotationPaintView::paint(QPainter* qp)
@@ -1144,7 +1136,7 @@ bool AbstractNotationPaintView::moveCanvasToPosition(const PointF& logicPos)
     return false;
 }
 
-bool AbstractNotationPaintView::moveCanvas(qreal dx, qreal dy)
+bool AbstractNotationPaintView::moveCanvas(double dx, double dy)
 {
     TRACEFUNC;
 
@@ -1198,22 +1190,22 @@ RectF AbstractNotationPaintView::correctDrawRect(const RectF& rect) const
     return rect.padded(1);
 }
 
-void AbstractNotationPaintView::moveCanvasVertical(qreal dy)
+void AbstractNotationPaintView::moveCanvasVertical(double dy)
 {
     moveCanvas(0, dy);
 }
 
-void AbstractNotationPaintView::moveCanvasHorizontal(qreal dx)
+void AbstractNotationPaintView::moveCanvasHorizontal(double dx)
 {
     moveCanvas(dx, 0);
 }
 
-qreal AbstractNotationPaintView::currentScaling() const
+double AbstractNotationPaintView::currentScaling() const
 {
     return m_transform.scaling();
 }
 
-void AbstractNotationPaintView::setScaling(qreal scaling, const PointF& pos, bool overrideZoomType)
+void AbstractNotationPaintView::setScaling(double scaling, const PointF& pos, bool overrideZoomType)
 {
     TRACEFUNC;
 
@@ -1273,7 +1265,7 @@ void AbstractNotationPaintView::onContextMenuIsOpenChanged(bool open)
 
 void AbstractNotationPaintView::onElementPopupIsOpenChanged(const PopupModelType& popupType)
 {
-    m_currentElementPopupType = popupType;
+    m_currentElementPopupType = static_cast<ElementPopupType>(popupType);
 }
 
 void AbstractNotationPaintView::mousePressEvent(QMouseEvent* event)
@@ -1525,14 +1517,14 @@ void AbstractNotationPaintView::clear()
     onMatrixChanged(oldMatrix, m_transform.matrix(), false);
 }
 
-qreal AbstractNotationPaintView::width() const
+double AbstractNotationPaintView::viewWidth() const
 {
-    return QQuickPaintedItem::width();
+    return width();
 }
 
-qreal AbstractNotationPaintView::height() const
+double AbstractNotationPaintView::viewHeight() const
 {
-    return QQuickPaintedItem::height();
+    return height();
 }
 
 PointF AbstractNotationPaintView::toLogical(const PointF& point) const

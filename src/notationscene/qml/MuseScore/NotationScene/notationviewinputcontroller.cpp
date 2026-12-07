@@ -33,8 +33,6 @@
 #include "global/defer.h"
 #include "global/types/ret.h"
 
-#include "abstractelementpopupmodel.h"
-
 #include "engraving/dom/drumset.h"
 #include "engraving/dom/fret.h"
 #include "engraving/dom/harmony.h"
@@ -49,6 +47,7 @@
 #include "notation/inotationselection.h"
 #include "notation/inotationstyle.h"
 #include "notation/inotationviewstate.h" // IWYU pragma: keep
+#include "notation/view/elementpopuptypes.h"
 
 #include "notation/notationcommands.h"
 
@@ -78,8 +77,9 @@ static bool seekAllowed(const mu::engraving::EngravingItem* element)
     return muse::contains(ALLOWED_TYPES, element->type());
 }
 
-NotationViewInputController::NotationViewInputController(IControlledView* view, const muse::modularity::ContextPtr& iocCtx)
-    : muse::Contextable(iocCtx), m_view(view)
+NotationViewInputController::NotationViewInputController(INotationView* view, INotationScene* scene,
+                                                         const muse::modularity::ContextPtr& iocCtx)
+    : muse::Contextable(iocCtx), m_view(view), m_scene(scene)
 {
 }
 
@@ -131,12 +131,12 @@ void NotationViewInputController::onNotationChanged()
             return;
         }
 
-        m_view->hideContextMenu();
-        m_view->hideElementPopup();
+        m_scene->hideContextMenu();
+        m_scene->hideElementPopup();
 
         if (!(m_pressedButtons & engraving::RightButton)
-            && AbstractElementPopupModel::hasElementEditPopup(selectedItem)) {
-            m_view->showElementPopup(type);
+            && hasElementEditPopup(selectedItem)) {
+            m_scene->showElementPopup(type);
         }
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
@@ -146,10 +146,10 @@ void NotationViewInputController::onNotationChanged()
             return;
         }
 
-        m_view->hideContextMenu();
+        m_scene->hideContextMenu();
 
         const TextBase* item = notation->interaction()->editedText();
-        if (AbstractElementPopupModel::hasTextStylePopup(item) && item->selected()) {
+        if (hasTextStylePopup(item) && item->selected()) {
             static const std::set<ElementType> TYPES_NEEDING_STAFF {
                 ElementType::LYRICS,
                 ElementType::FINGERING,
@@ -159,17 +159,17 @@ void NotationViewInputController::onNotationChanged()
             };
             const bool needToSeeStaffWhileEnteringText = muse::contains(TYPES_NEEDING_STAFF, item->type());
             if (!needToSeeStaffWhileEnteringText || !item->empty()) {
-                m_view->showElementPopup(item->type());
+                m_scene->showElementPopup(item->type());
                 return;
             }
         }
 
         if (item->isDynamic()) {
-            m_view->showElementPopup(item->type());
+            m_scene->showElementPopup(item->type());
             return;
         }
 
-        m_view->hideElementPopup();
+        m_scene->hideElementPopup();
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
     currNotation->interaction()->textEditingChanged().onNotify(this, [this] {
@@ -183,13 +183,13 @@ void NotationViewInputController::onNotationChanged()
         }
 
         const TextBase* item = notation->interaction()->editedText();
-        if (AbstractElementPopupModel::hasTextStylePopup(item) && item->cursor()->hasSelection() && item->selected()) {
-            m_view->showElementPopup(item->type());
+        if (hasTextStylePopup(item) && item->cursor()->hasSelection() && item->selected()) {
+            m_scene->showElementPopup(item->type());
         }
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
     currNotation->interaction()->textEditingEnded().onReceive(this, [this](const TextBase*) {
-        m_view->hideElementPopup(PopupModelType::TYPE_TEXT);
+        m_scene->hideElementPopup(ElementPopupType::Text);
     }, Asyncable::Mode::SetReplace /* FIXME */);
 }
 
@@ -228,8 +228,8 @@ void NotationViewInputController::initCanvasPos()
     double totalScoreHeight = notationContentRect.height();
 
     double curScaling = m_view->currentScaling();
-    double viewWidth = m_view->width() / curScaling;
-    double viewHeight = m_view->height() / curScaling;
+    double viewWidth = m_view->viewWidth() / curScaling;
+    double viewHeight = m_view->viewHeight() / curScaling;
 
     const double canvasMargin = MScore::horizontalPageGapOdd;
 
@@ -285,7 +285,15 @@ INotationStylePtr NotationViewInputController::notationStyle() const
 
 INotationInteractionPtr NotationViewInputController::viewInteraction() const
 {
-    return m_view->notationInteraction();
+    const INotationPtr notation = m_view->notation();
+    return notation ? notation->interaction() : nullptr;
+}
+
+bool NotationViewInputController::isNoteInputMode() const
+{
+    const INotationInteractionPtr interaction = viewInteraction();
+    const INotationNoteInputPtr noteInput = interaction ? interaction->noteInput() : nullptr;
+    return noteInput ? noteInput->isNoteInputMode() : false;
 }
 
 const INotationInteraction::HitElementContext& NotationViewInputController::hitElementContext() const
@@ -314,12 +322,12 @@ PointF NotationViewInputController::findZoomFocusPoint() const
     double resultX = 0.0;
     double resultY = 0.0;
 
-    INotationSelectionPtr selection = m_view->notationInteraction()->selection();
+    INotationSelectionPtr selection = viewInteraction()->selection();
 
     if (selection->isNone()) {
         // No selection: zoom at the center of the view
-        resultX = m_view->width() / 2;
-        resultY = m_view->height() / 2;
+        resultX = m_view->viewWidth() / 2;
+        resultY = m_view->viewHeight() / 2;
     } else {
         // Selection: zoom at the center of the selection
         PointF result = m_view->fromLogical(selection->canvasBoundingRect().center());
@@ -327,8 +335,8 @@ PointF NotationViewInputController::findZoomFocusPoint() const
         resultY = result.y();
     }
 
-    return PointF(std::clamp(resultX, 0.0, m_view->width()),
-                  std::clamp(resultY, 0.0, m_view->height()));
+    return PointF(std::clamp(resultX, 0.0, m_view->viewWidth()),
+                  std::clamp(resultY, 0.0, m_view->viewHeight()));
 }
 
 void NotationViewInputController::zoomToPageWidth()
@@ -349,7 +357,7 @@ void NotationViewInputController::doZoomToPageWidth()
 
     qreal pageWidth = notationStyle()->styleValue(mu::engraving::Sid::pageWidth).toDouble() * mu::engraving::DPI
                       + 2 * MScore::horizontalPageGapOdd;
-    double viewWidth = m_view->width();
+    double viewWidth = m_view->viewWidth();
 
     qreal scale = viewWidth / pageWidth;
     setScaling(scale, PointF(), false);
@@ -376,8 +384,8 @@ void NotationViewInputController::doZoomToWholePage()
     qreal pageHeight = notationStyle()->styleValue(mu::engraving::Sid::pageHeight).toDouble() * mu::engraving::DPI
                        + 2 * MScore::horizontalPageGapOdd;
 
-    double viewWidth = m_view->width();
-    double viewHeight = m_view->height();
+    double viewWidth = m_view->viewWidth();
+    double viewHeight = m_view->viewHeight();
 
     qreal pageWidthScale = viewWidth / pageWidth;
     qreal pageHeightScale = viewHeight / pageHeight;
@@ -402,8 +410,8 @@ void NotationViewInputController::doZoomToTwoPages()
         return;
     }
 
-    qreal viewWidth = m_view->width();
-    qreal viewHeight = m_view->height();
+    qreal viewWidth = m_view->viewWidth();
+    qreal viewHeight = m_view->viewHeight();
     qreal pageWidth = notationStyle()->styleValue(mu::engraving::Sid::pageWidth).toDouble() * mu::engraving::DPI
                       + 2 * MScore::horizontalPageGapOdd;
     qreal pageHeight = notationStyle()->styleValue(mu::engraving::Sid::pageHeight).toDouble() * mu::engraving::DPI
@@ -487,7 +495,7 @@ void NotationViewInputController::setViewMode(ViewMode viewMode)
 
 void NotationViewInputController::openContextMenuOfSelection()
 {
-    m_view->showContextMenu(selectionType(), m_view->fromLogical(selectionElementPos()));
+    m_scene->showContextMenu(selectionType(), m_view->fromLogical(selectionElementPos()));
 }
 
 constexpr qreal scrollStep = .8;
@@ -496,27 +504,27 @@ constexpr qreal notationScreenPadding = 25.0;
 void NotationViewInputController::moveScreen(int direction)
 {
     auto notation = currentNotation();
-    if (!notation || muse::RealIsNull(m_view->width())) {
+    if (!notation || muse::RealIsNull(m_view->viewWidth())) {
         return;
     }
     auto scale = m_view->currentScaling();
     if (notation->viewMode() == ViewMode::LINE) {
-        m_view->moveCanvasHorizontal(m_view->width() * direction * scrollStep / scale);
+        m_view->moveCanvasHorizontal(m_view->viewWidth() * direction * scrollStep / scale);
     } else {
         auto offset = m_view->toLogical(PointF());
         auto rect = m_view->notationContentRect();
         if (direction > 0 && offset.y() <= 0.0) {
             if (offset.x() >= -notationScreenPadding) {
-                m_view->moveCanvas(m_view->width() * direction * scrollStep / scale,
-                                   offset.y() - notationScreenPadding - (rect.height() - m_view->height() / scale));
+                m_view->moveCanvas(m_view->viewWidth() * direction * scrollStep / scale,
+                                   offset.y() - notationScreenPadding - (rect.height() - m_view->viewHeight() / scale));
             }
-        } else if (direction < 0 && offset.y() >= (rect.height() - m_view->height() / scale)) {
-            auto dx = m_view->width() * direction * scrollStep / scale;
+        } else if (direction < 0 && offset.y() >= (rect.height() - m_view->viewHeight() / scale)) {
+            auto dx = m_view->viewWidth() * direction * scrollStep / scale;
             if (offset.x() < rect.width() + notationScreenPadding + dx) {
                 m_view->moveCanvas(dx, offset.y() + notationScreenPadding);
             }
         } else {
-            m_view->moveCanvasVertical(m_view->height() * direction * scrollStep / scale);
+            m_view->moveCanvasVertical(m_view->viewHeight() * direction * scrollStep / scale);
         }
     }
 }
@@ -578,9 +586,9 @@ void NotationViewInputController::endOfScore()
     mu::engraving::MeasureBase* lastMeasure = notation->elements()->msScore()->lastMeasureMM();
     auto lmRect = lastMeasure->canvasBoundingRect();
     auto scale = m_view->currentScaling();
-    qreal desiredX = std::max(-notationScreenPadding, lmRect.right() + notationScreenPadding - m_view->width() / scale);
+    qreal desiredX = std::max(-notationScreenPadding, lmRect.right() + notationScreenPadding - m_view->viewWidth() / scale);
     qreal desiredY = std::max(-notationScreenPadding, lmRect.bottom()
-                              + lastMeasure->score()->style().styleD(mu::engraving::Sid::spatium) * 5 - m_view->height() / scale);
+                              + lastMeasure->score()->style().styleD(mu::engraving::Sid::spatium) * 5 - m_view->viewHeight() / scale);
     auto offset = m_view->toLogical(PointF());
     m_view->moveCanvas(offset.x() - desiredX, offset.y() - desiredY);
 }
@@ -609,8 +617,8 @@ void NotationViewInputController::wheelEvent(const WheelEvent& event)
         stepsX = dx / static_cast<qreal>(PIXELSSTEPSFACTOR);
         stepsY = dy / static_cast<qreal>(PIXELSSTEPSFACTOR);
     } else if (hasStepsScrolled) {
-        dx = (stepsScrolled.x() * qMax(2.0, m_view->width() / 10.0)) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
-        dy = (stepsScrolled.y() * qMax(2.0, m_view->height() / 10.0)) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
+        dx = (stepsScrolled.x() * qMax(2.0, m_view->viewWidth() / 10.0)) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
+        dy = (stepsScrolled.y() * qMax(2.0, m_view->viewHeight() / 10.0)) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
         stepsX = static_cast<qreal>(stepsScrolled.x()) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
         stepsY = static_cast<qreal>(stepsScrolled.y()) / static_cast<qreal>(WheelEvent::DefaultDeltasPerStep);
     }
@@ -668,7 +676,7 @@ void NotationViewInputController::mousePressEvent(const PointerEvent& event)
     }
 
     // note enter mode
-    if (m_view->isNoteEnterMode()) {
+    if (isNoteInputMode()) {
         handleClickInNoteInputMode(event);
         return;
     }
@@ -815,7 +823,7 @@ bool NotationViewInputController::mousePress_considerStartPasteRangeOnRelease(co
     m_mouseDownInfo.dragAction = MouseDownInfo::PasteRangeOnRelease;
 
     const bool canDrop = viewInteraction()->updateDropRange(ctx.logicClickPos);
-    m_view->setViewCursor(canDrop ? ViewCursor::DragCopy : ViewCursor::Forbidden);
+    m_scene->setViewCursor(canDrop ? ViewCursor::DragCopy : ViewCursor::Forbidden);
 
     return true;
 }
@@ -993,9 +1001,9 @@ void NotationViewInputController::updateTextCursorPosition()
 
         // Show text style popup
         const TextBase* item = viewInteraction()->editedText();
-        if (AbstractElementPopupModel::hasTextStylePopup(item)
+        if (hasTextStylePopup(item)
             && (!item->isLyrics() || !item->empty()) && item->selected()) {
-            m_view->showElementPopup(item->type());
+            m_scene->showElementPopup(item->type());
         }
     }
 }
@@ -1048,7 +1056,7 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
 
     const bool isDragStarted = m_isCanvasDragged
                                || viewInteraction()->isDragStarted()
-                               || m_view->isOutgoingDragStarted();
+                               || m_scene->isOutgoingDragStarted();
     if (!isDragStarted) {
         // only start drag operations after a minimum of movement:
         const bool canStartDrag = physicalDragDelta.manhattanLength() > 4;
@@ -1064,7 +1072,7 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
             const PointF hotSpot = m_mouseDownInfo.logicalBeginPoint - element->canvasBoundingRect().topLeft();
 
             if (const std::optional<OutgoingDrag> drag = viewInteraction()->outgoingDragElement(element)) {
-                m_view->startOutgoingDrag(*drag, hotSpot);
+                m_scene->startOutgoingDrag(*drag, hotSpot);
             }
         }
         return;
@@ -1072,7 +1080,7 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
     case MouseDownInfo::DragOutgoingRange: {
         if (!isDragStarted) {
             if (const std::optional<OutgoingDrag> drag = viewInteraction()->outgoingDragRange()) {
-                m_view->startOutgoingDrag(*drag, PointF());
+                m_scene->startOutgoingDrag(*drag, PointF());
             }
         }
         return;
@@ -1086,7 +1094,7 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
         }
 
         const bool canDrop = viewInteraction()->updateDropRange(logicPos, preserveMeasureAlignment);
-        m_view->setViewCursor(canDrop ? ViewCursor::DragCopy : ViewCursor::Forbidden);
+        m_scene->setViewCursor(canDrop ? ViewCursor::DragCopy : ViewCursor::Forbidden);
         return;
     }
     case MouseDownInfo::Nothing:
@@ -1097,14 +1105,14 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
 
     const engraving::KeyboardModifiers keyState = event.modifiers;
 
-    m_view->hideContextMenu();
+    m_scene->hideContextMenu();
     if (!viewInteraction()->isTextEditingStarted()) {
-        m_view->hideElementPopup();
+        m_scene->hideElementPopup();
     }
 
     const PointF logicPos = m_view->toLogical(event.position);
 
-    const bool isNoteEnterMode = m_view->isNoteEnterMode();
+    const bool isNoteEnterMode = isNoteInputMode();
     const bool isMiddleButton  = (event.buttons & engraving::MiddleButton);
     const bool isDragObjectsAllowed = !(readonly() || isNoteEnterMode || playbackController()->isPlaying() || isMiddleButton);
     if (isDragObjectsAllowed) {
@@ -1200,7 +1208,7 @@ void NotationViewInputController::mouseReleaseEvent(const PointerEvent& event)
 
     DEFER {
         m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
-        m_view->setViewCursor(ViewCursor::Default);
+        m_scene->setViewCursor(ViewCursor::Default);
     };
 
     if (m_mouseDownInfo.dragAction == MouseDownInfo::PasteRangeOnRelease) {
@@ -1248,8 +1256,8 @@ void NotationViewInputController::mouseReleaseEvent(const PointerEvent& event)
         }
     }
 
-    if (m_view->isOutgoingDragStarted()) {
-        m_view->endOutgoingDrag();
+    if (m_scene->isOutgoingDragStarted()) {
+        m_scene->endOutgoingDrag();
     }
 
     m_notesBeingDragged.clear();
@@ -1257,7 +1265,7 @@ void NotationViewInputController::mouseReleaseEvent(const PointerEvent& event)
 
 void NotationViewInputController::handleLeftClickRelease(const PointF& releasePoint)
 {
-    if (m_view->isNoteEnterMode() || playbackController()->isPlaying()) {
+    if (isNoteInputMode() || playbackController()->isPlaying()) {
         return;
     }
 
@@ -1310,7 +1318,7 @@ void NotationViewInputController::handleLeftClickRelease(const PointF& releasePo
 
 void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& event)
 {
-    if (m_view->isNoteEnterMode()) {
+    if (isNoteInputMode()) {
         return;
     }
 
@@ -1397,7 +1405,7 @@ void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& even
 
 void NotationViewInputController::hoverMoveEvent(const HoverEvent& event)
 {
-    if (!m_view->isNoteEnterMode()) {
+    if (!isNoteInputMode()) {
         return;
     }
 
@@ -1405,7 +1413,7 @@ void NotationViewInputController::hoverMoveEvent(const HoverEvent& event)
     PointF pos = m_view->toLogical(event.position);
 
     const ShadowNote* shadowNote = viewInteraction()->shadowNote();
-    if (shadowNote && m_view->elementPopupIsOpen(shadowNote->type())) {
+    if (shadowNote && m_scene->isElementPopupOpen(elementPopupType(shadowNote->type()))) {
         // Lock the X position to the shadow note X (prevents the popup from jumping horizontally to other input positions)
         pos.setX(shadowNote->canvasX());
     }
@@ -1479,7 +1487,7 @@ void NotationViewInputController::keyPressEvent(KeyEvent& event)
         // Cancel "Alt+click to paste range"
         viewInteraction()->endDrop();
         m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
-        m_view->setViewCursor(ViewCursor::Default);
+        m_scene->setViewCursor(ViewCursor::Default);
         event.accept();
     } else if (viewInteraction()->isEditingElement()) {
         if (viewInteraction()->editElement(toEditKeyInput(event))) {
@@ -1806,7 +1814,7 @@ muse::PointF NotationViewInputController::selectionElementPos() const
 
 bool NotationViewInputController::elementHasEditPopup(const EngravingItem* item) const
 {
-    return AbstractElementPopupModel::hasElementEditPopup(item);
+    return hasElementEditPopup(item);
 }
 
 void NotationViewInputController::togglePopupForItemIfSupports(const EngravingItem* item)
@@ -1818,24 +1826,24 @@ void NotationViewInputController::togglePopupForItemIfSupports(const EngravingIt
     ElementType type = item->type();
 
     if (elementHasEditPopup(item)) {
-        m_view->toggleElementPopup(type);
+        m_scene->toggleElementPopup(type);
     }
 }
 
 void NotationViewInputController::showSearch()
 {
-    m_view->showSearch();
+    m_scene->showSearch();
 }
 
 void NotationViewInputController::updateShadowNotePopupVisibility(bool forceHide)
 {
     const mu::engraving::ShadowNote* shadowNote = viewInteraction()->shadowNote();
-    if (forceHide || !shadowNote || !AbstractElementPopupModel::hasElementEditPopup(shadowNote)) {
-        m_view->hideElementPopup(ElementType::SHADOW_NOTE);
+    if (forceHide || !shadowNote || !hasElementEditPopup(shadowNote)) {
+        m_scene->hideElementPopup(ElementPopupType::ShadowNote);
         return;
     }
 
-    m_view->showElementPopup(ElementType::SHADOW_NOTE);
+    m_scene->showElementPopup(ElementType::SHADOW_NOTE);
 }
 
 void NotationViewInputController::redrawView()
