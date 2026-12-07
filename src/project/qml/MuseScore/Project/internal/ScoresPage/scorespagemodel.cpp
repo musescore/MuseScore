@@ -36,24 +36,25 @@ ScoresPageModel::ScoresPageModel(QObject* parent)
 
 void ScoresPageModel::createNewScore()
 {
-    commandDispatcher()->dispatch(project::PROJECT_NEW_COMMAND);
+    commandDispatcher()->dispatch(project::NewCommand {});
 }
 
 void ScoresPageModel::convertFileToScore()
 {
-    commandDispatcher()->dispatch(project::PROJECT_CONVERT_TO_SCORE_COMMAND);
+    commandDispatcher()->dispatch(project::ConvertToScoreCommand {});
 }
 
 void ScoresPageModel::openOther()
 {
-    commandDispatcher()->dispatch(project::PROJECT_OPEN_COMMAND);
+    commandDispatcher()->dispatch(project::OpenCommand {});
 }
 
 void ScoresPageModel::openScore(const QString& scorePath, const QString& displayNameOverride)
 {
-    commandDispatcher()->dispatch(project::PROJECT_OPEN_COMMAND, { { "url", muse::Val(QUrl::fromLocalFile(
-                                                                                          scorePath).toString()) }, { "display_name", muse::Val(
-                                                                                                                          displayNameOverride) } });
+    commandDispatcher()->dispatch(project::OpenCommand {
+        QUrl::fromLocalFile(scorePath).toString().toStdString(),
+        displayNameOverride.toStdString()
+    });
 }
 
 void ScoresPageModel::revealInFileBrowser(const QString& scorePath)

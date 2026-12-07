@@ -113,7 +113,7 @@ bool AppshellCommandsController::eventFilter(QObject* watched, QEvent* event)
 
             if (openProjectScenario()->isUrlSupported(url)) {
                 if (startupScenario()->startupCompleted()) {
-                    commandDispatcher()->dispatch(project::PROJECT_OPEN_COMMAND, { { "url", muse::Val(url.toString()) } });
+                    commandDispatcher()->dispatch(project::OpenCommand { url.toString().toStdString(), {} });
                 } else {
                     startupScenario()->setStartupScoreFile(project::ProjectFile { url });
                 }

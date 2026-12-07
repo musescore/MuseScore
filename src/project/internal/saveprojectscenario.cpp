@@ -325,15 +325,14 @@ Promise<Ret> SaveProjectScenario::uploadAudioToAudioCom(const AudioFile& audio, 
     });
 }
 
-Promise<Ret> SaveProjectScenario::saveProjectAt(const muse::rcommand::Params& params)
+Promise<Ret> SaveProjectScenario::saveProjectAt(const muse::io::path_t& path)
 {
-    const std::string& path = params.at("path").toString();
     if (path.empty()) {
         return resolvedPromise(make_ret(Ret::Code::BadArgs));
     }
 
     return runIfNotBusy(BusyStatus::Saving, [this, path]() {
-        return saveProjectAt(SaveLocation(muse::io::path_t(path)));
+        return saveProjectAt(SaveLocation(path));
     });
 }
 
