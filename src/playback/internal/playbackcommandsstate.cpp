@@ -53,11 +53,11 @@ void PlaybackCommandsState::init()
 
         const INotationInteractionPtr interaction = currNotation->interaction();
         interaction->selectionChanged().onNotify(this, [this]() {
-            updateCommandStates({ PLAY_SELECTION_COMMAND });
+            updateCommandStates({ PlaySelectionCommand::id });
         }, Asyncable::Mode::SetReplace);
 
         interaction->isEditingElementChanged().onNotify(this, [this]() {
-            updateCommandStates({ PLAY_SELECTION_COMMAND });
+            updateCommandStates({ PlaySelectionCommand::id });
         }, Asyncable::Mode::SetReplace);
     });
 
@@ -76,43 +76,43 @@ void PlaybackCommandsState::init()
     });
 
     playbackController()->loopEnabledChanged().onReceive(this, [this](bool) {
-        updateCommandStates({ LOOP_TOGGLE_COMMAND });
+        updateCommandStates({ ToggleLoopCommand::id });
     });
 
     playbackController()->onlineSoundsChanged().onNotify(this, [this]() {
-        updateCommandStates({ CLEAR_ONLINESOUNDS_CACHE_COMMAND });
+        updateCommandStates({ ClearOnlineSoundsCacheCommand::id });
     });
 
     notationConfiguration()->isMetronomeEnabledChanged().onNotify(this, [this]() {
-        updateCommandStates({ METRONOME_TOGGLE_COMMAND });
+        updateCommandStates({ ToggleMetronomeCommand::id });
     });
 
     notationConfiguration()->isMidiInputEnabledChanged().onNotify(this, [this]() {
-        updateCommandStates({ MIDI_TOGGLE_COMMAND });
+        updateCommandStates({ ToggleMidiCommand::id });
     });
 
     notationConfiguration()->midiUseWrittenPitch().ch.onReceive(this, [this](bool) {
-        updateCommandStates({ MIDI_INPUT_WRITTEN_PITCH_COMMAND, MIDI_INPUT_SOUNDING_PITCH_COMMAND });
+        updateCommandStates({ MidiInputWrittenPitchCommand::id, MidiInputSoundingPitchCommand::id });
     });
 
     notationConfiguration()->isPlayRepeatsChanged().onNotify(this, [this]() {
-        updateCommandStates({ REPEATS_TOGGLE_COMMAND });
+        updateCommandStates({ ToggleRepeatsCommand::id });
     });
 
     notationConfiguration()->isPlayChordSymbolsChanged().onNotify(this, [this]() {
-        updateCommandStates({ CHORDSYMBOLS_TOGGLE_COMMAND });
+        updateCommandStates({ ToggleChordSymbolsCommand::id });
     });
 
     notationConfiguration()->isAutomaticallyPanEnabledChanged().onNotify(this, [this]() {
-        updateCommandStates({ PAN_TOGGLE_COMMAND });
+        updateCommandStates({ TogglePanCommand::id });
     });
 
     notationConfiguration()->isCountInEnabledChanged().onNotify(this, [this]() {
-        updateCommandStates({ COUNTIN_TOGGLE_COMMAND });
+        updateCommandStates({ ToggleCountInCommand::id });
     });
 
     playbackConfiguration()->playNotesWhenEditingChanged().onNotify(this, [this]() {
-        updateCommandStates({ HEAR_PLAYBACK_WHEN_EDITING_TOGGLE_COMMAND });
+        updateCommandStates({ ToggleHearPlaybackWhenEditingCommand::id });
     });
 
     m_moduleRegister = commandsRegister()->moduleRegister(moduleName());
@@ -171,34 +171,34 @@ CommandState PlaybackCommandsState::commandState(const Command& command) const
         return CommandState(false, false);
     }
 
-    if (command == PLAY_COMMAND) {
+    if (command == PlayCommand::id) {
         return CommandState(true, playbackController()->isPlaying());
-    } else if (command == PLAY_SELECTION_COMMAND) {
+    } else if (command == PlaySelectionCommand::id) {
         const INotationPtr currNotation = projectSession()->currentNotation();
         const INotationInteractionPtr interaction = currNotation ? currNotation->interaction() : nullptr;
         bool enabled = interaction && !interaction->isEditingElement();
         return CommandState(enabled, false);
-    } else if (command == LOOP_TOGGLE_COMMAND) {
+    } else if (command == ToggleLoopCommand::id) {
         return CommandState(true, playbackController()->isLoopEnabled());
-    } else if (command == METRONOME_TOGGLE_COMMAND) {
+    } else if (command == ToggleMetronomeCommand::id) {
         return CommandState(true, notationConfiguration()->isMetronomeEnabled());
-    } else if (command == MIDI_TOGGLE_COMMAND) {
+    } else if (command == ToggleMidiCommand::id) {
         return CommandState(true, notationConfiguration()->isMidiInputEnabled());
-    } else if (command == MIDI_INPUT_WRITTEN_PITCH_COMMAND) {
+    } else if (command == MidiInputWrittenPitchCommand::id) {
         return CommandState(true, notationConfiguration()->midiUseWrittenPitch().val);
-    } else if (command == MIDI_INPUT_SOUNDING_PITCH_COMMAND) {
+    } else if (command == MidiInputSoundingPitchCommand::id) {
         return CommandState(true, !notationConfiguration()->midiUseWrittenPitch().val);
-    } else if (command == REPEATS_TOGGLE_COMMAND) {
+    } else if (command == ToggleRepeatsCommand::id) {
         return CommandState(true, notationConfiguration()->isPlayRepeatsEnabled());
-    } else if (command == CHORDSYMBOLS_TOGGLE_COMMAND) {
+    } else if (command == ToggleChordSymbolsCommand::id) {
         return CommandState(true, notationConfiguration()->isPlayChordSymbolsEnabled());
-    } else if (command == HEAR_PLAYBACK_WHEN_EDITING_TOGGLE_COMMAND) {
+    } else if (command == ToggleHearPlaybackWhenEditingCommand::id) {
         return CommandState(true, playbackConfiguration()->playNotesWhenEditing());
-    } else if (command == PAN_TOGGLE_COMMAND) {
+    } else if (command == TogglePanCommand::id) {
         return CommandState(true, notationConfiguration()->isAutomaticallyPanEnabled());
-    } else if (command == COUNTIN_TOGGLE_COMMAND) {
+    } else if (command == ToggleCountInCommand::id) {
         return CommandState(true, notationConfiguration()->isCountInEnabled());
-    } else if (command == CLEAR_ONLINESOUNDS_CACHE_COMMAND) {
+    } else if (command == ClearOnlineSoundsCacheCommand::id) {
         return CommandState(true, !playbackController()->onlineSounds().empty());
     }
 

@@ -112,19 +112,22 @@ void MixerPanelContextMenuModel::load()
     AbstractMenuModel::load();
 
     configuration()->isAuxSendVisibleChanged().onReceive(this, [this](aux_channel_idx_t auxSendIndex, bool newVisibilityValue) {
-        auto query = rcommand::make_query(TOGGLE_AUX_SEND_COMMAND, { { "auxsend-index", Val(auxSendIndex) } });
+        auto query = rcommand::make_query(ToggleAuxSendCommand::id,
+                                          rcommand::toInputParams(ToggleAuxSendCommand { static_cast<int>(auxSendIndex) }));
         setViewMenuItemChecked(query, newVisibilityValue);
 
         emit auxSendsSectionVisibleChanged();
     });
 
     configuration()->isAuxChannelVisibleChanged().onReceive(this, [this](aux_channel_idx_t auxChannelIndex, bool newVisibilityValue) {
-        auto query = rcommand::make_query(TOGGLE_AUX_CHANNEL_COMMAND, { { "auxchannel-index", Val(auxChannelIndex) } });
+        auto query = rcommand::make_query(ToggleAuxChannelCommand::id,
+                                          rcommand::toInputParams(ToggleAuxChannelCommand { static_cast<int>(auxChannelIndex) }));
         setViewMenuItemChecked(query, newVisibilityValue);
     });
 
     configuration()->isMixerSectionVisibleChanged().onReceive(this, [this](MixerSectionType sectionType, bool newVisibilityValue) {
-        auto query = rcommand::make_query(TOGGLE_MIXER_SECTION_COMMAND, { { "section", Val(str_conv(sectionType)) } });
+        auto query = rcommand::make_query(ToggleMixerSectionCommand::id,
+                                          rcommand::toInputParams(ToggleMixerSectionCommand { sectionType }));
         setViewMenuItemChecked(query, newVisibilityValue);
 
         emitMixerSectionVisibilityChanged(sectionType);
@@ -151,7 +154,7 @@ void MixerPanelContextMenuModel::load()
     viewMenuItems.push_back(buildSectionVisibleItem(MixerSectionType::Title));
 
     MenuItemList items {
-        makeMenuItem(OPEN_PLAYBACK_SETUP_COMMAND),
+        makeMenuItem(OpenPlaybackSetupCommand::id),
         makeMenu(TranslatableString("playback", "View"), viewMenuItems, VIEW_MENU_ID)
     };
 
@@ -169,7 +172,8 @@ MenuItem* MixerPanelContextMenuModel::buildSectionVisibleItem(MixerSectionType s
     item->setTitle(mixerSectionTitle(sectionType));
     item->setCheckable(true);
     item->setChecked(isSectionVisible(sectionType));
-    item->setCommandQuery(rcommand::make_query(TOGGLE_MIXER_SECTION_COMMAND, { { "section", Val(str_conv(sectionType)) } }));
+    item->setCommandQuery(rcommand::make_query(ToggleMixerSectionCommand::id,
+                                               rcommand::toInputParams(ToggleMixerSectionCommand { sectionType })));
     return item;
 }
 
@@ -179,7 +183,8 @@ MenuItem* MixerPanelContextMenuModel::buildAuxSendVisibleItem(aux_channel_idx_t 
     item->setTitle(TranslatableString("playback", String(u"Aux send %1").arg(index + 1)));
     item->setCheckable(true);
     item->setChecked(configuration()->isAuxSendVisible(index));
-    item->setCommandQuery(rcommand::make_query(TOGGLE_AUX_SEND_COMMAND, { { "auxsend-index", Val(index) } }));
+    item->setCommandQuery(rcommand::make_query(ToggleAuxSendCommand::id,
+                                               rcommand::toInputParams(ToggleAuxSendCommand { static_cast<int>(index) })));
     return item;
 }
 
@@ -189,7 +194,8 @@ MenuItem* MixerPanelContextMenuModel::buildAuxChannelVisibleItem(aux_channel_idx
     item->setTitle(TranslatableString("playback", String(u"Aux channel %1").arg(index + 1)));
     item->setCheckable(true);
     item->setChecked(configuration()->isAuxChannelVisible(index));
-    item->setCommandQuery(rcommand::make_query(TOGGLE_AUX_CHANNEL_COMMAND, { { "auxchannel-index", Val(index) } }));
+    item->setCommandQuery(rcommand::make_query(ToggleAuxChannelCommand::id,
+                                               rcommand::toInputParams(ToggleAuxChannelCommand { static_cast<int>(index) })));
     return item;
 }
 

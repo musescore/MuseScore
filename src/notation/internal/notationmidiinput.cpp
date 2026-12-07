@@ -480,7 +480,7 @@ void NotationMidiInput::enableMetronome()
         return;
     }
 
-    commandsDispatcher()->dispatch(mu::playback::METRONOME_TOGGLE_COMMAND);
+    commandsDispatcher()->dispatch(mu::playback::ToggleMetronomeCommand {});
     m_shouldDisableMetronome = true;
 }
 
@@ -490,7 +490,7 @@ void NotationMidiInput::disableMetronome()
         return;
     }
 
-    commandsDispatcher()->dispatch(mu::playback::METRONOME_TOGGLE_COMMAND);
+    commandsDispatcher()->dispatch(mu::playback::ToggleMetronomeCommand {});
 
     m_shouldDisableMetronome = false;
 }

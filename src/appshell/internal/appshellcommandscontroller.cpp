@@ -401,7 +401,7 @@ void AppshellCommandsController::openPreferencesDialog()
     if (!playbackState()->isPlaying()) {
         doOpenPreferencesDialog();
     } else {
-        commandDispatcher()->dispatch(STOP_COMMAND)
+        commandDispatcher()->dispatch(StopCommand {})
         .onResolve(this, [this](const muse::rcommand::Response& ) {
             doOpenPreferencesDialog();
         });

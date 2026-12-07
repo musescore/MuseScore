@@ -94,7 +94,7 @@ void OnlineSoundsStatusModel::load()
 void OnlineSoundsStatusModel::processOnlineSounds()
 {
     if (m_manualProcessingAllowed) {
-        commandsDispatcher()->dispatch(PROCESS_ONLINESOUNDS_COMMAND);
+        commandsDispatcher()->dispatch(ProcessOnlineSoundsCommand {});
     }
 }
 

@@ -50,7 +50,7 @@ Promise<Ret> CloseProjectScenario::closeOpenedProject(bool goToHome)
         }
 
         if (playbackState()->isPlaying()) {
-            commandDispatcher()->dispatch(STOP_COMMAND);
+            commandDispatcher()->dispatch(StopCommand {});
         }
 
         if (!project->isNeedSave()) {
