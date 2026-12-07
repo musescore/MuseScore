@@ -34,8 +34,6 @@ qt_add_qml_module(notationscene_qml
     SOURCES
         abstractelementpopupmodel.cpp
         abstractelementpopupmodel.h
-        abstractnotationpaintview.cpp
-        abstractnotationpaintview.h
         editgridsizedialogmodel.cpp
         editgridsizedialogmodel.h
         editpercussionshortcutmodel.cpp
@@ -68,14 +66,16 @@ qt_add_qml_module(notationscene_qml
         notationcontextmenumodel.h
         notationnavigator.cpp
         notationnavigator.h
-        notationpaintview.cpp
-        notationpaintview.h
+        notationscene.cpp
+        notationscene.h
         notationstatusbarmodel.cpp
         notationstatusbarmodel.h
         notationswitchlistmodel.cpp
         notationswitchlistmodel.h
         notationtoolbarmodel.cpp
         notationtoolbarmodel.h
+        notationview.cpp
+        notationview.h
         noteinputbarcustomiseitem.cpp
         noteinputbarcustomiseitem.h
         noteinputbarcustomisemodel.cpp

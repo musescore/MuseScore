@@ -107,6 +107,7 @@ public:
 
     //! NOTE The matrix of the view is kept in the view state of the notation (e.g. the main view, not the navigator):
     //! it is restored when the notation is set, and the other views of the notation follow it
+    bool syncMatrixWithViewState() const;
     void setSyncMatrixWithViewState(bool sync);
 
     //! NOTE The size of the view, the host sets it (and calls adjustToViewSize when the size is settled)

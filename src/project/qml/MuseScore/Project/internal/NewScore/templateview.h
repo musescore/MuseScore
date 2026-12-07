@@ -25,13 +25,13 @@
 #include <qqmlintegration.h>
 
 #include "modularity/ioc.h"
-#include "notationscene/qml/MuseScore/NotationScene/abstractnotationpaintview.h"
+#include "notationscene/qml/MuseScore/NotationScene/notationview.h"
 #include "project/iprojectcreator.h"
 
 #include "shortcuts_v2/icommandshortcutsregister.h"
 
 namespace mu::project {
-class TemplatePaintView : public notation::AbstractNotationPaintView
+class TemplateView : public notation::NotationView
 {
     Q_OBJECT
 
@@ -41,8 +41,8 @@ class TemplatePaintView : public notation::AbstractNotationPaintView
     muse::GlobalInject<muse::shortcuts::ICommandShortcutsRegister> commandShortcutsRegister;
 
 public:
-    explicit TemplatePaintView(QQuickItem* parent = nullptr);
-    ~TemplatePaintView() override;
+    explicit TemplateView(QQuickItem* parent = nullptr);
+    ~TemplateView() override;
 
     Q_INVOKABLE void load(const QString& templatePath);
 

@@ -130,6 +130,11 @@ muse::async::Notification NotationViewBase::notationChanged() const
     return m_notationChanged;
 }
 
+bool NotationViewBase::syncMatrixWithViewState() const
+{
+    return m_syncMatrixWithViewState;
+}
+
 void NotationViewBase::setSyncMatrixWithViewState(bool sync)
 {
     if (m_syncMatrixWithViewState == sync) {

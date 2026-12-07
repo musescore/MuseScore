@@ -20,7 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "templatepaintview.h"
+#include "templateview.h"
 
 #include "stringutils.h"
 
@@ -33,18 +33,18 @@ using namespace mu::project;
 using namespace mu::notation;
 using namespace muse;
 
-TemplatePaintView::TemplatePaintView(QQuickItem* parent)
-    : AbstractNotationPaintView(parent)
+TemplateView::TemplateView(QQuickItem* parent)
+    : NotationView(parent)
 {
     setReadonly(true);
 }
 
-TemplatePaintView::~TemplatePaintView()
+TemplateView::~TemplateView()
 {
     resetNotation();
 }
 
-void TemplatePaintView::load(const QString& templatePath)
+void TemplateView::load(const QString& templatePath)
 {
     if (templatePath.isEmpty()) {
         return;
@@ -61,20 +61,20 @@ void TemplatePaintView::load(const QString& templatePath)
 
     m_templatePath = templatePath;
 
-    AbstractNotationPaintView::load();
+    NotationView::load();
 }
 
-QString TemplatePaintView::zoomInSequence() const
+QString TemplateView::zoomInSequence() const
 {
     return shortcutsTitleByCommand(ZOOM_IN_COMMAND);
 }
 
-QString TemplatePaintView::zoomOutSequence() const
+QString TemplateView::zoomOutSequence() const
 {
     return shortcutsTitleByCommand(ZOOM_OUT_COMMAND);
 }
 
-void TemplatePaintView::adjustCanvas()
+void TemplateView::adjustCanvas()
 {
     qreal scaling = resolveDefaultScaling();
 
@@ -86,7 +86,7 @@ void TemplatePaintView::adjustCanvas()
     moveCanvasToCenter();
 }
 
-qreal TemplatePaintView::resolveDefaultScaling() const
+qreal TemplateView::resolveDefaultScaling() const
 {
     //! NOTE: this value was found experimentally
     constexpr qreal PROPORTION_FACTOR = 1.2;
@@ -99,12 +99,12 @@ qreal TemplatePaintView::resolveDefaultScaling() const
     return std::min(widthScaling, heightScaling);
 }
 
-void TemplatePaintView::onViewSizeChanged()
+void TemplateView::onViewSizeChanged()
 {
     adjustCanvas();
 }
 
-void TemplatePaintView::onNotationSetup()
+void TemplateView::onNotationSetup()
 {
     TRACEFUNC;
 
@@ -128,14 +128,14 @@ void TemplatePaintView::onNotationSetup()
     }
 }
 
-void TemplatePaintView::resetNotation()
+void TemplateView::resetNotation()
 {
     setNotation(nullptr);
 
     m_notationProject = nullptr;
 }
 
-QString TemplatePaintView::shortcutsTitleByCommand(const muse::rcommand::Command& command)const
+QString TemplateView::shortcutsTitleByCommand(const muse::rcommand::Command& command)const
 {
     muse::shortcuts::Shortcut shortcut = commandShortcutsRegister()->shortcut(command);
     return muse::shortcuts::sequencesToNativeText(shortcut.sequences);

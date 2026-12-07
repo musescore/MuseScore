@@ -942,7 +942,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu)
     EXPECT_CALL(*m_selection, elements())
     .WillRepeatedly(ReturnRef(selectElements));
 
-    //! Note: the context menu itself is shown by AbstractNotationPaintView::event
+    //! Note: the context menu itself is shown by NotationScene::event
 
     //! [WHEN] User pressed left mouse button with ShiftModifier on the new measure
     m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::ShiftModifier,
@@ -1021,7 +1021,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu_New_S
     EXPECT_CALL(*m_playback, seekElement(contextMenuOnMeasureContext.element))
     .WillOnce(Return());
 
-    //! Note: the context menu itself is shown by AbstractNotationPaintView::event
+    //! Note: the context menu itself is shown by NotationScene::event
 
     //! [WHEN] User pressed left mouse button with ShiftModifier on the new measure
     m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::ShiftModifier,

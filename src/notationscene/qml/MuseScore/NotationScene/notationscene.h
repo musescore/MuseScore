@@ -45,11 +45,13 @@
 #include "abstractelementpopupmodel.h"
 
 namespace mu::notation {
-class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, public NotationSceneBase
+//! NOTE The scene of the notation on the desktop (QtQuick): the main view of the score with the controls and the editing.
+//! It converts the events of Qt for the input controller, paints the background, shows the menus and the popups by QML.
+//! The views without the controls (e.g. the navigator, the preview of the template) are NotationView
+class NotationScene : public muse::uicomponents::QuickPaintedView, public NotationSceneBase
 {
     Q_OBJECT
     QML_ELEMENT;
-    QML_UNCREATABLE("Not creatable as it is an abstract base class")
 
     Q_PROPERTY(qreal startHorizontalScrollPosition READ startHorizontalScrollPosition NOTIFY horizontalScrollChanged)
     Q_PROPERTY(qreal horizontalScrollbarSize READ horizontalScrollbarSize NOTIFY horizontalScrollChanged)
@@ -66,6 +68,9 @@ class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, p
 
     Q_PROPERTY(bool readOnly READ readonly WRITE setReadonly NOTIFY readonlyChanged)
 
+    //! NOTE The main view keeps its matrix in the view state of the notation, it is set once when the item is created
+    Q_PROPERTY(bool syncMatrixWithViewState READ syncMatrixWithViewState WRITE setSyncMatrixWithViewState)
+
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<INotationSceneConfiguration> configuration;
@@ -75,8 +80,8 @@ class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, p
     muse::ContextInject<muse::ui::IDragController> dragController = { this };
 
 public:
-    explicit AbstractNotationPaintView(QQuickItem* parent = nullptr);
-    ~AbstractNotationPaintView() override;
+    explicit NotationScene(QQuickItem* parent = nullptr);
+    ~NotationScene() override;
 
     Q_INVOKABLE void load();
 
@@ -167,8 +172,6 @@ protected:
     void requestFocus() override;
     void setTextInputActive(bool active) override;
 
-    //! NOTE The navigator and the preview of the template don't init the zoom, the main view does
-    void initZoomAndPosition() override;
     void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
     void scheduleAdvance() override;
     void onPlayingChanged(bool isPlaying) override;

@@ -104,8 +104,9 @@ FocusScope {
                 verticalScrollbarSize: notationView.verticalScrollbarSize
                 startVerticalScrollPosition: notationView.startVerticalScrollPosition
 
-                NotationPaintView {
+                NotationScene {
                     id: notationView
+                    syncMatrixWithViewState: true
                     anchors.fill: parent
 
                     property NavigationPanel navigationPanel: NavigationPanel {
