@@ -3745,9 +3745,9 @@ const std::vector<ActionIconTypeItem> ACTIONICON_TYPES = { {
     { ActionIconType::PAGE_LOCK,        "toggle-page-lock",     TranslatableString("action", "Lock/unlock selected page(s)"), 0xF4C3 },
 
     { ActionIconType::STAVE_SHARING_CHANGE,       "stave-sharing-change",       TranslatableString("action", "Add stave sharing change"),
-      0xF499 },
+      0xF4E7 },
     { ActionIconType::RESET_STAVE_SHARING_CHANGE, "reset-stave-sharing-change", TranslatableString("action", "Add stave sharing reset"),
-      0xEF19 },
+      0xF4E6 },
 } };
 
 static const ActionIconTypeItem& findItemByType(const std::vector<ActionIconTypeItem>& cont, const ActionIconType& type)
