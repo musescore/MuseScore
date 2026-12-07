@@ -22,9 +22,8 @@
 
 #include "notationviewinputcontroller.h"
 
+#include <cmath>
 #include <set>
-
-#include <QtMath>
 
 #ifndef NO_QT_SUPPORT
 #include <QKeySequence>
@@ -89,7 +88,7 @@ void NotationViewInputController::init()
 {
     if (!m_readonly) {
         onNotationChanged();
-        projectSession()->currentNotationChanged().onNotify(this, [this]() {
+        m_view->notationChanged().onNotify(this, [this]() {
             onNotationChanged();
         });
     }
@@ -97,10 +96,21 @@ void NotationViewInputController::init()
 
 void NotationViewInputController::onNotationChanged()
 {
+    // The callbacks of the previous notation must not react to its changes anymore
+    if (INotationInteractionPtr prevInteraction = m_subscribedInteraction.lock()) {
+        prevInteraction->selectionChanged().disconnect(this);
+        prevInteraction->textEditingStarted().disconnect(this);
+        prevInteraction->textEditingChanged().disconnect(this);
+        prevInteraction->textEditingEnded().disconnect(this);
+    }
+    m_subscribedInteraction.reset();
+
     INotationPtr currNotation = currentNotation();
     if (!currNotation) {
         return;
     }
+
+    m_subscribedInteraction = currNotation->interaction();
 
     currNotation->interaction()->selectionChanged().onNotify(this, [this]() {
         const INotationPtr notation = currentNotation();
@@ -192,7 +202,7 @@ void NotationViewInputController::setReadonly(bool readonly)
 
 INotationPtr NotationViewInputController::currentNotation() const
 {
-    return projectSession()->currentNotation();
+    return m_view->notation();
 }
 
 INotationInteractionPtr NotationViewInputController::viewInteraction() const

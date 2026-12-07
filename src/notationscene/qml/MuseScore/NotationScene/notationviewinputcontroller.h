@@ -25,14 +25,10 @@
 #include <optional>
 #include <vector>
 
-#include <QtEvents>
-
 #include "modularity/ioc.h"
 #include "interactive/iinteractive.h"
 
 #include "async/asyncable.h"
-
-#include "project/iprojectsession.h"
 
 #include "notation/inotationinteraction.h"
 #include "notation/inotationplayback.h"
@@ -47,19 +43,16 @@
 
 #include "notation/iselectinstrumentscenario.h"
 
-#include "global/iglobalconfiguration.h"
 #include "rcommand/icommanddispatcher.h"
 
 namespace mu::notation {
 class NotationViewInputController : public muse::Contextable, public muse::async::Asyncable
 {
 public:
-    muse::GlobalInject<muse::IGlobalConfiguration> globalConfiguration;
     muse::GlobalInject<INotationConfiguration> configuration;
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
     muse::ContextInject<INotationViewPlayback> viewPlayback = { this };
-    muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
     muse::ContextInject<ISelectInstrumentsScenario> selectInstrumentScenario = { this };
 
@@ -176,6 +169,8 @@ private:
         engraving::KeyboardModifiers modifiers;
     };
     std::optional<PendingDrop> m_pendingDrop;
+
+    std::weak_ptr<INotationInteraction> m_subscribedInteraction;
 
     const mu::engraving::EngravingItem* m_prevSelectedElement = nullptr;
     std::vector<const mu::engraving::EngravingItem*> m_notesBeingDragged;
