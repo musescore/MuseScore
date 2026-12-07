@@ -85,7 +85,8 @@ public:
         ON_CALL(m_view, currentScaling())
         .WillByDefault(Return(1));
 
-        m_controller = new NotationViewInputController(&m_view, &m_scene, muse::modularity::globalCtx());
+        m_viewController = std::make_unique<NotationViewController>(&m_view, muse::modularity::globalCtx());
+        m_controller = new NotationViewInputController(&m_view, &m_scene, m_viewController.get(), muse::modularity::globalCtx());
 
         m_configuration = std::make_shared<NiceMock<NotationConfigurationMock> >();
         m_controller->configuration.set(m_configuration);
@@ -111,6 +112,7 @@ public:
         delete m_controller;
     }
 
+    std::unique_ptr<NotationViewController> m_viewController;
     NotationViewInputController* m_controller = nullptr;
     NiceMock<NotationViewMock> m_view;
     NiceMock<NotationSceneMock> m_scene;

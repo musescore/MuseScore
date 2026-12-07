@@ -100,7 +100,7 @@ AbstractNotationPaintView::AbstractNotationPaintView(QQuickItem* parent)
 
 AbstractNotationPaintView::~AbstractNotationPaintView()
 {
-    m_inputController->deinit();
+    m_viewController->deinit();
 
     if (m_notation && isMainView()) {
         m_notation->accessibility()->setMapToScreenFunc(nullptr);
@@ -119,7 +119,9 @@ void AbstractNotationPaintView::load()
     TRACEFUNC;
 
     m_loadCalled = true;
-    m_inputController = std::make_unique<NotationViewInputController>(this, this, iocContext());
+    m_viewController = std::make_unique<NotationViewController>(this, iocContext());
+    m_viewController->setScene(this);
+    m_inputController = std::make_unique<NotationViewInputController>(this, this, m_viewController.get(), iocContext());
 
     // Clip automation lines to the view bounds
     m_automationLinesContainer = new QQuickItem(this);
@@ -155,6 +157,9 @@ void AbstractNotationPaintView::load()
     m_loopOutMarker = std::make_unique<LoopMarker>(LoopBoundaryType::LoopOut, iocContext());
 
     m_continuousPanel = std::make_unique<ContinuousPanel>();
+
+    m_viewController->setReadonly(m_readonly);
+    m_viewController->init();
 
     m_inputController->setReadonly(m_readonly);
     m_inputController->init();
@@ -260,12 +265,12 @@ void AbstractNotationPaintView::scrollVertical(qreal position)
 
 void AbstractNotationPaintView::zoomIn()
 {
-    m_inputController->zoomIn();
+    m_viewController->zoomIn();
 }
 
 void AbstractNotationPaintView::zoomOut()
 {
-    m_inputController->zoomOut();
+    m_viewController->zoomOut();
 }
 
 void AbstractNotationPaintView::selectOnNavigationActive()
@@ -577,7 +582,7 @@ void AbstractNotationPaintView::onViewSizeChanged()
         if (!notation()->viewState()->isMatrixInited()) {
             initZoomAndPosition();
         } else {
-            m_inputController->updateZoomAfterSizeChange();
+            m_viewController->updateZoomAfterSizeChange();
         }
     }
 
@@ -628,6 +633,11 @@ void AbstractNotationPaintView::updateShadowNoteVisibility()
         m_previewMeasureRect = RectF();
         return;
     }
+}
+
+NotationViewController* AbstractNotationPaintView::viewController() const
+{
+    return m_viewController.get();
 }
 
 NotationViewInputController* AbstractNotationPaintView::inputController() const
@@ -1238,7 +1248,7 @@ void AbstractNotationPaintView::scale(qreal factor, const PointF& pos, bool over
 void AbstractNotationPaintView::pinchToZoom(qreal scaleFactor, const QPointF& pos)
 {
     if (isInited()) {
-        m_inputController->pinchToZoom(scaleFactor, PointF::fromQPointF(pos));
+        m_viewController->scaleBy(scaleFactor, PointF::fromQPointF(pos));
     }
 }
 
@@ -1371,8 +1381,8 @@ bool AbstractNotationPaintView::event(QEvent* event)
         }
         PointF pos = contextMenuEvent && !contextMenuEvent->pos().isNull()
                      ? PointF::fromQPointF(mapFromGlobal(contextMenuEvent->globalPos()))
-                     : fromLogical(m_inputController->selectionElementPos());
-        showContextMenu(m_inputController->selectionType(), pos);
+                     : fromLogical(m_viewController->selectionElementPos());
+        showContextMenu(m_viewController->selectionType(), pos);
         return true;
     } else if (eventType == QEvent::Type::ShortcutOverride) {
         bool shouldOverrideShortcut = shortcutOverride(keyEvent);
@@ -1499,6 +1509,9 @@ void AbstractNotationPaintView::setReadonly(bool readonly)
     }
 
     m_readonly = readonly;
+    if (m_viewController) {
+        m_viewController->setReadonly(m_readonly);
+    }
     if (m_inputController) {
         m_inputController->setReadonly(m_readonly);
     }

@@ -27,8 +27,6 @@
 
 #include <QtEvents>
 
-#include "notation/inotationviewcontroller.h"
-
 #include "modularity/ioc.h"
 #include "interactive/iinteractive.h"
 
@@ -39,78 +37,42 @@
 #include "notation/inotationinteraction.h"
 #include "notation/inotationplayback.h"
 #include "notation/inotationconfiguration.h"
-#include "notation/inotationcontextconfiguration.h"
 #include "notation/view/viewtypes.h"
 #include "notation/view/inotationscene.h"
 #include "notation/view/inotationview.h"
 #include "notation/view/inotationviewconfiguration.h"
 #include "notation/view/inotationviewplayback.h"
+#include "notation/view/notationviewcontroller.h"
 #include "notation/types/viewmode.h"
 
-#include "notation/inotationcommandscontroller.h"
 #include "notation/iselectinstrumentscenario.h"
 
 #include "global/iglobalconfiguration.h"
 #include "rcommand/icommanddispatcher.h"
 
 namespace mu::notation {
-class NotationViewInputController : public INotationViewController, public muse::Contextable, public muse::async::Asyncable
+class NotationViewInputController : public muse::Contextable, public muse::async::Asyncable
 {
 public:
     muse::GlobalInject<muse::IGlobalConfiguration> globalConfiguration;
     muse::GlobalInject<INotationConfiguration> configuration;
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
-    muse::ContextInject<INotationContextConfiguration> contextConfiguration = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
     muse::ContextInject<INotationViewPlayback> viewPlayback = { this };
     muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
-    muse::ContextInject<INotationCommandsController> commandsController = { this };
     muse::ContextInject<ISelectInstrumentsScenario> selectInstrumentScenario = { this };
 
 public:
-    NotationViewInputController(INotationView* view, INotationScene* scene, const muse::modularity::ContextPtr& iocCtx);
+    NotationViewInputController(INotationView* view, INotationScene* scene, NotationViewController* viewController,
+                                const muse::modularity::ContextPtr& iocCtx);
     ~NotationViewInputController();
 
     void init();
-    void deinit();
-
-    // INotationViewController
-    void zoomIn() override;
-    void zoomOut() override;
-    void zoomToPageWidth() override;
-    void zoomToWholePage() override;
-    void zoomToTwoPages() override;
-    void setZoom(int zoomPercentage) override;
-
-    void setViewMode(ViewMode viewMode) override;
-
-    void nextScreen() override;
-    void previousScreen() override;
-    void nextPage() override;
-    void previousPage() override;
-    void startOfScore() override;
-    void endOfScore() override;
-
-    void openContextMenuOfSelection() override;
-
-    void togglePopupForItemIfSupports(const EngravingItem* item) override;
-    bool elementHasEditPopup(const EngravingItem* item) const override;
-
-    void showSearch() override;
-
-    void redrawView() override;
-    // -----------------------
-
-    void initZoom();
-    void updateZoomAfterSizeChange();
-
-    void initCanvasPos();
 
     bool readonly() const;
     void setReadonly(bool readonly);
 
-    void pinchToZoom(qreal scaleFactor, const muse::PointF& pos);
     void wheelEvent(const WheelEvent& event);
     void mousePressEvent(const PointerEvent& event);
     void mouseMoveEvent(const PointerEvent& event);
@@ -133,32 +95,13 @@ public:
     void dragMoveEvent(DragDropEvent& event);
     void dropEvent(DragDropEvent& event);
 
-    ElementType selectionType() const;
-    muse::PointF selectionElementPos() const;
-
 private:
     INotationPtr currentNotation() const;
-    INotationStylePtr notationStyle() const;
     INotationInteractionPtr viewInteraction() const;
     bool isNoteInputMode() const;
     const INotationInteraction::HitElementContext& hitElementContext() const;
 
     void onNotationChanged();
-
-    void doZoomToPageWidth();
-    void doZoomToWholePage();
-    void doZoomToTwoPages();
-    size_t currentZoomIndex() const;
-    int currentZoomPercentage() const;
-    muse::PointF findZoomFocusPoint() const;
-    void doSetZoom(int zoomPercentage, const muse::PointF& pos);
-    double scalingFromZoomPercentage(int zoomPercentage) const;
-    int zoomPercentageFromScaling(double scaling) const;
-
-    void moveScreen(int direction);
-    void movePage(int direction);
-
-    void setScaling(qreal scaling, const muse::PointF& pos = muse::PointF(), bool overrideZoomType = true);
 
     void startDragElements(ElementType elementsType, const muse::PointF& elementsOffset, engraving::KeyboardModifiers modifiers);
 
@@ -196,8 +139,7 @@ private:
 
     INotationView* m_view = nullptr;
     INotationScene* m_scene = nullptr;
-
-    std::vector<int> m_possibleZoomPercentages;
+    NotationViewController* m_viewController = nullptr;
 
     bool m_readonly = false;
     bool m_isCanvasDragged = false;
