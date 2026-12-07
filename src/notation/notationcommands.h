@@ -2955,8 +2955,8 @@ struct MoveLeftQuicklyCommand {
     cprop_decl redirect = MoveHorizontalCommand(HorizontalDirection::Left, HorizontalMoveStep::Quick);
 };
 
-struct MoveToStaffCommand {
-    cprop_decl id = Command("command://notation/move-to-staff");
+struct CrossStaffMoveCommand {
+    cprop_decl id = Command("command://notation/cross-staff-move");
     cprop_decl title = MnemonicString("action", "Move to staff");
     cprop_decl description = TranslatableString("action", "Move selected note/rest to the staff above or below");
     cprop_decl availabilities = Availability::API;
@@ -2964,24 +2964,24 @@ struct MoveToStaffCommand {
     VerticalDirection direction = VerticalDirection::Up;
 
     cprop_decl input = FieldsScheme {
-        Field{ "direction", &MoveToStaffCommand::direction, "Staff direction" },
+        Field{ "direction", &CrossStaffMoveCommand::direction, "Staff direction" },
     };
 };
 
-struct MoveToStaffAboveCommand {
-    cprop_decl id = Command("command://notation/move-to-staff/above");
+struct CrossStaffMoveUpCommand {
+    cprop_decl id = Command("command://notation/cross-staff-move/up");
     cprop_decl title = MnemonicString("action", "Move to staff above");
     cprop_decl description = TranslatableString("action", "Move selected note/rest to staff above");
     cprop_decl availabilities = Availability::UI;
-    cprop_decl redirect = MoveToStaffCommand(VerticalDirection::Up);
+    cprop_decl redirect = CrossStaffMoveCommand(VerticalDirection::Up);
 };
 
-struct MoveToStaffBelowCommand {
-    cprop_decl id = Command("command://notation/move-to-staff/below");
+struct CrossStaffMoveDownCommand {
+    cprop_decl id = Command("command://notation/cross-staff-move/down");
     cprop_decl title = MnemonicString("action", "Move to staff below");
     cprop_decl description = TranslatableString("action", "Move selected note/rest to staff below");
     cprop_decl availabilities = Availability::UI;
-    cprop_decl redirect = MoveToStaffCommand(VerticalDirection::Down);
+    cprop_decl redirect = CrossStaffMoveCommand(VerticalDirection::Down);
 };
 struct SwapChordRestCommand {
     cprop_decl id = Command("command://notation/swap-chord-rest");
@@ -3015,15 +3015,17 @@ struct SwapChordRestRightCommand {
 struct ChangePitchCommand {
     cprop_decl id = Command("command://notation/change-pitch");
     cprop_decl title = MnemonicString("action", "Change pitch");
-    cprop_decl description = TranslatableString("action", "Change pitch by a chromatic step or an octave");
+    cprop_decl description = TranslatableString("action", "Change pitch by a chromatic step, a diatonic step, or an octave");
     cprop_decl availabilities = Availability::API;
 
     VerticalDirection direction = VerticalDirection::Up;
     PitchStep step = PitchStep::Chromatic;
+    DiatonicAlterationMode alterations = DiatonicAlterationMode::Respell;
 
     cprop_decl input = FieldsScheme {
         Field{ "direction", &ChangePitchCommand::direction, "Direction" },
         Field{ "step", &ChangePitchCommand::step, "Pitch step" },
+        Field{ "alterations", &ChangePitchCommand::alterations, "How a diatonic step treats accidentals", Presence::Optional },
     };
 };
 
@@ -3075,51 +3077,36 @@ struct GotoStringBelowCommand {
     cprop_decl redirect = ChangePitchCommand(VerticalDirection::Down, PitchStep::Chromatic);
 };
 
-struct ChangeDiatonicPitchCommand {
-    cprop_decl id = Command("command://notation/pitch-diatonic");
-    cprop_decl title = MnemonicString("action", "Change pitch diatonically");
-    cprop_decl description = TranslatableString("action", "Move pitch diatonically, respelling or keeping degree alterations");
-    cprop_decl availabilities = Availability::API;
-
-    VerticalDirection direction = VerticalDirection::Up;
-    DiatonicAlterationMode alterations = DiatonicAlterationMode::Respell;
-
-    cprop_decl input = FieldsScheme {
-        Field{ "direction", &ChangeDiatonicPitchCommand::direction, "Direction" },
-        Field{ "alterations", &ChangeDiatonicPitchCommand::alterations, "How to treat accidentals" },
-    };
-};
-
 struct PitchUpDiatonicCommand {
-    cprop_decl id = Command("command://notation/pitch-diatonic/up");
+    cprop_decl id = Command("command://notation/change-pitch/up-diatonic");
     cprop_decl title = MnemonicString("action", "Diatonic pitch up");
     cprop_decl description = TranslatableString("action", "Move pitch up diatonically");
     cprop_decl availabilities = Availability::UI;
-    cprop_decl redirect = ChangeDiatonicPitchCommand(VerticalDirection::Up, DiatonicAlterationMode::Respell);
+    cprop_decl redirect = ChangePitchCommand(VerticalDirection::Up, PitchStep::Diatonic, DiatonicAlterationMode::Respell);
 };
 
 struct PitchDownDiatonicCommand {
-    cprop_decl id = Command("command://notation/pitch-diatonic/down");
+    cprop_decl id = Command("command://notation/change-pitch/down-diatonic");
     cprop_decl title = MnemonicString("action", "Diatonic pitch down");
     cprop_decl description = TranslatableString("action", "Move pitch down diatonically");
     cprop_decl availabilities = Availability::UI;
-    cprop_decl redirect = ChangeDiatonicPitchCommand(VerticalDirection::Down, DiatonicAlterationMode::Respell);
+    cprop_decl redirect = ChangePitchCommand(VerticalDirection::Down, PitchStep::Diatonic, DiatonicAlterationMode::Respell);
 };
 
 struct PitchUpDiatonicAlterationsCommand {
-    cprop_decl id = Command("command://notation/pitch-diatonic/up-keep-alterations");
+    cprop_decl id = Command("command://notation/change-pitch/up-diatonic-keep-alterations");
     cprop_decl title = MnemonicString("action", "Diatonic pitch up (keep degree alterations)");
     cprop_decl description = TranslatableString("action", "Move pitch up diatonically (keep degree alterations)");
     cprop_decl availabilities = Availability::UI;
-    cprop_decl redirect = ChangeDiatonicPitchCommand(VerticalDirection::Up, DiatonicAlterationMode::KeepAlterations);
+    cprop_decl redirect = ChangePitchCommand(VerticalDirection::Up, PitchStep::Diatonic, DiatonicAlterationMode::KeepAlterations);
 };
 
 struct PitchDownDiatonicAlterationsCommand {
-    cprop_decl id = Command("command://notation/pitch-diatonic/down-keep-alterations");
+    cprop_decl id = Command("command://notation/change-pitch/down-diatonic-keep-alterations");
     cprop_decl title = MnemonicString("action", "Diatonic pitch down (keep degree alterations)");
     cprop_decl description = TranslatableString("action", "Move pitch down diatonically (keep degree alterations)");
     cprop_decl availabilities = Availability::UI;
-    cprop_decl redirect = ChangeDiatonicPitchCommand(VerticalDirection::Down, DiatonicAlterationMode::KeepAlterations);
+    cprop_decl redirect = ChangePitchCommand(VerticalDirection::Down, PitchStep::Diatonic, DiatonicAlterationMode::KeepAlterations);
 };
 
 // properties commands

@@ -45,6 +45,7 @@
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
+#include "utils/testutils.h"
 
 using namespace mu::engraving;
 
@@ -65,6 +66,9 @@ public:
     void tuplet(const char* p1, const char* p2);
     void split(const char* p1, const char* p2);
     void enterLongNotes(const muse::io::path_t& file, const std::vector<LongNoteEntry>& entries);
+    void enterQuarters(MasterScore* score, track_idx_t track);
+    void addQuarterTriplet(MasterScore* score, track_idx_t track);
+    void insertQuarter(Score* score, track_idx_t track, const Fraction& tick);
 };
 
 bool Engraving_TupletTests::createTuplet(int n, ChordRest* cr)
@@ -113,6 +117,63 @@ bool Engraving_TupletTests::createTuplet(int n, ChordRest* cr)
     cr->score()->cmdCreateTuplet(cr, tuplet);
     cr->score()->endCmd();
     return true;
+}
+
+// four quarters C D E F from the start of the first bar
+void Engraving_TupletTests::enterQuarters(MasterScore* score, track_idx_t track)
+{
+    InputState& is = score->inputState();
+    is.setTrack(track);
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_QUARTER);
+    is.setNoteEntryMode(true);
+    is.setNoteEntryMethod(NoteEntryMethod::BY_DURATION);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        for (int pitch : { 60, 62, 64, 65 }) {
+            NoteVal nval(pitch);
+            NoteInput::addPitch(tx, score, nval, false);
+        }
+    });
+}
+
+// a quarter triplet on beats 1-2 of the first bar: beat 2 falls inside its second note
+void Engraving_TupletTests::addQuarterTriplet(MasterScore* score, track_idx_t track)
+{
+    InputState& is = score->inputState();
+    is.setTrack(track);
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_HALF);
+    is.setNoteEntryMode(true);
+    is.setNoteEntryMethod(NoteEntryMethod::BY_DURATION);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        NoteVal nval(55);
+        Note* note = NoteInput::addPitch(tx, score, nval, false);
+        score->addTuplet(note->chord(), Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+    });
+    const Segment* start = score->firstMeasure()->findSegment(SegmentType::ChordRest, Fraction(0, 1));
+    const ChordRest* first = start ? toChordRest(start->element(track)) : nullptr;
+    ASSERT_TRUE(first);
+    ASSERT_TRUE(first->tuplet());
+    ASSERT_EQ(first->tuplet()->ticks(), Fraction(1, 2));
+}
+
+// Insert mode: a quarter C before the note at tick
+void Engraving_TupletTests::insertQuarter(Score* score, track_idx_t track, const Fraction& tick)
+{
+    InputState& is = score->inputState();
+    is.setNoteEntryMode(true);
+    is.setNoteEntryMethod(NoteEntryMethod::TIMEWISE);
+    is.setTrack(track);
+    is.setSegment(score->tick2segment(tick, false, SegmentType::ChordRest));
+    ASSERT_TRUE(is.cr());
+    ASSERT_TRUE(is.cr()->isChord());
+    score->select(toChord(is.cr())->upNote());
+    is.setTrack(track);
+    is.setDuration(DurationType::V_QUARTER);
+    MScore::setError(MsError::MS_NO_ERROR);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        NoteInput::addPitch(tx, score, NoteInputParams { 0 }, false, false);
+    });
 }
 
 void Engraving_TupletTests::tuplet(const char* p1, const char* p2)
@@ -552,6 +613,96 @@ TEST_F(Engraving_TupletTests, insertTimeThenDeleteTupletKeepsMeasureComplete)
     ASSERT_TRUE(beat3 && beat3->element(0));
     EXPECT_TRUE(beat3->element(0)->isRest());
     EXPECT_EQ(toChordRest(beat3->element(0))->ticks(), Fraction(1, 4));
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertRefusedInTupletInOtherVoice)
+{
+    // voice 1: four quarters; voice 2: a quarter triplet on beats 1-2
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(enterQuarters(score, 0));
+    ASSERT_NO_FATAL_FAILURE(addQuarterTriplet(score, 1));
+
+    // Insert on beat 2 of voice 1 would split the triplet's second note
+    ASSERT_NO_FATAL_FAILURE(insertQuarter(score, 0, Fraction(1, 4)));
+    EXPECT_EQ(MScore::_error, MsError::CANNOT_INSERT_TUPLET);
+    Measure* m1 = score->firstMeasure();
+    EXPECT_EQ(m1->ticks(), Fraction(4, 4));
+    EXPECT_EQ(rhythm(m1), "4 4 4 4");
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertRefusedInTupletOnOtherStaff)
+{
+    // instrument 1: four quarters; instrument 2: a quarter triplet on beats 1-2
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "twoInstruments.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(enterQuarters(score, 0));
+    ASSERT_NO_FATAL_FAILURE(addQuarterTriplet(score, staff2track(1)));
+
+    // Insert on beat 2 of instrument 1 would split the triplet's second note
+    ASSERT_NO_FATAL_FAILURE(insertQuarter(score, 0, Fraction(1, 4)));
+    EXPECT_EQ(MScore::_error, MsError::CANNOT_INSERT_TUPLET);
+    Measure* m1 = score->firstMeasure();
+    EXPECT_EQ(m1->ticks(), Fraction(4, 4));
+    EXPECT_EQ(rhythm(m1), "4 4 4 4");
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertInPartRefusedInTupletOnStaffNotInPart)
+{
+    // instrument 1: four quarters, with a part; instrument 2: a quarter triplet on beats 1-2
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "twoInstruments.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(enterQuarters(score, 0));
+    ASSERT_NO_FATAL_FAILURE(addQuarterTriplet(score, staff2track(1)));
+    Score* part = TestUtils::createPart(score, 0);
+    ASSERT_TRUE(part);
+
+    // Insert on beat 2 in the part would split the triplet's second note in the main score
+    ASSERT_NO_FATAL_FAILURE(insertQuarter(part, 0, Fraction(1, 4)));
+    EXPECT_EQ(MScore::_error, MsError::CANNOT_INSERT_TUPLET);
+    Measure* m1 = score->firstMeasure();
+    EXPECT_EQ(m1->ticks(), Fraction(4, 4));
+    EXPECT_EQ(rhythm(m1), "4 4 4 4");
+    EXPECT_EQ(rhythm(part->firstMeasure()), "4 4 4 4");
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertInPartRefusedInTupletUnderMainScoreMMRest)
+{
+    // instrument 2: a quarter triplet on beats 1-2, with a part; hidden in the main score,
+    // where the empty instrument 1 lets a multimeasure rest cover the bar
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "twoInstruments.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(addQuarterTriplet(score, staff2track(1)));
+    InputState& is = score->inputState();
+    is.setTrack(staff2track(1));
+    is.setSegment(score->tick2segment(Fraction(1, 6), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_QUARTER);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        NoteVal nval(57);
+        NoteInput::addPitch(tx, score, nval, false);
+    });
+    Score* part = TestUtils::createPart(score, 1);
+    ASSERT_TRUE(part);
+    score->parts().at(1)->setShow(false);
+    score->style().set(Sid::createMultiMeasureRests, true);
+    score->setLayoutAll();
+    score->doLayout();
+    ASSERT_TRUE(score->firstMeasure()->mmRest());
+
+    // Insert on the triplet's second note in the part would split the triplet
+    const std::string partRhythm = rhythm(part->firstMeasure());
+    ASSERT_NO_FATAL_FAILURE(insertQuarter(part, 0, Fraction(1, 6)));
+    EXPECT_EQ(MScore::_error, MsError::CANNOT_INSERT_TUPLET);
+    EXPECT_EQ(score->firstMeasure()->ticks(), Fraction(4, 4));
+    EXPECT_EQ(rhythm(part->firstMeasure()), partRhythm);
 
     delete score;
 }

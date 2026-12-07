@@ -83,7 +83,7 @@ private:
     muse::uicomponents::MenuItem* makeCommandItem(const muse::rcommand::Command& command, const QString& section);
     muse::uicomponents::MenuItem* makeAddItem(const QString& section);
 
-    muse::uicomponents::MenuItemList makeCrossStaffBeamingItems();
+    muse::uicomponents::MenuItemList makeCrossStaffItems();
     muse::uicomponents::MenuItemList makeTupletItems();
     void updateTupletItemChecked();
     muse::uicomponents::MenuItemList makeAddItems();

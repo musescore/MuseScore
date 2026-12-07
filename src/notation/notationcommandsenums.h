@@ -446,9 +446,10 @@ struct VerticalDirectionContract {
 };
 
 struct PitchStepContract {
-    static constexpr EnumTable<PitchStep, 2> table { {
+    static constexpr EnumTable<PitchStep, 3> table { {
         { "chromatic", PitchStep::Chromatic, "chromatic step" },
         { "octave", PitchStep::Octave, "octave" },
+        { "diatonic", PitchStep::Diatonic, "diatonic step" },
     } };
 };
 

@@ -218,10 +218,12 @@ enum class VerticalDirection : unsigned char
 
 //! NOTE Step of the vertical pitch command. `Chromatic` is the old `quickly = false`
 //! branch (a semitone when notes are selected). `Octave` is `quickly = true`.
+//! `Diatonic` moves by a scale step; accidentals then follow `DiatonicAlterationMode`.
 enum class PitchStep : unsigned char
 {
     Chromatic = 0,
     Octave,
+    Diatonic,
 };
 
 //! NOTE How a diatonic step treats accidentals.

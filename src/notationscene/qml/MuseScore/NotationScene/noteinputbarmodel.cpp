@@ -181,7 +181,7 @@ void NoteInputBarModel::load()
 
         if (citem.intent == CROSS_STAFF_BEAMING_SUBITEMS) {
             MenuItem* item = makeServiceItem(CROSS_STAFF_BEAMING_SUBITEMS, QString::number(section));
-            item->setSubitems(makeCrossStaffBeamingItems());
+            item->setSubitems(makeCrossStaffItems());
             items << item;
         } else if (citem.intent == TUPLET_SUBITEMS) {
             MenuItem* item = makeServiceItem(TUPLET_SUBITEMS, QString::number(section));
@@ -250,11 +250,11 @@ MenuItem* NoteInputBarModel::makeAddItem(const QString& section)
     return item;
 }
 
-MenuItemList NoteInputBarModel::makeCrossStaffBeamingItems()
+MenuItemList NoteInputBarModel::makeCrossStaffItems()
 {
     MenuItemList items {
-        makeMenuItem(MoveToStaffAboveCommand::id),
-        makeMenuItem(MoveToStaffBelowCommand::id)
+        makeMenuItem(CrossStaffMoveUpCommand::id),
+        makeMenuItem(CrossStaffMoveDownCommand::id)
     };
 
     return items;
