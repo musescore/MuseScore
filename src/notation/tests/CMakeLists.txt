@@ -29,6 +29,7 @@ set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/environment.cpp
     ${CMAKE_CURRENT_LIST_DIR}/notationinteraction_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/notationpainting_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/view/controls/notationscenecontrolslot_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/view/elementpopuptypes_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/view/notationviewcontroller_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/view/viewtransform_tests.cpp

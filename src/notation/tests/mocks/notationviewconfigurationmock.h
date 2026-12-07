@@ -32,6 +32,7 @@ public:
     MOCK_METHOD(int, doubleClickIntervalMs, (), (const, override));
     MOCK_METHOD(int, cursorFlashTimeMs, (), (const, override));
     MOCK_METHOD(bool, isSystemDragSupported, (), (const, override));
+    MOCK_METHOD(std::string, iconsFontFamily, (), (const, override));
 
     MOCK_METHOD(muse::draw::Color, notationColor, (), (const, override));
     MOCK_METHOD(void, setNotationColor, (const muse::draw::Color&), (override));
