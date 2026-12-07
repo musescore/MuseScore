@@ -595,7 +595,40 @@ Note* NoteInput::addPitchToChord(Transaction& tx, Score* score, NoteVal& nval, C
 Note* NoteInput::addMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, bool allowTransposition)
 {
     NoteVal nval = noteVal(score, pitch, score->inputState().staffIdx(), allowTransposition);
+    if (!addFlag) {
+        // an unmapped drum leaves a waiting tuplet waiting
+        const Drumset* ds = score->inputState().drumset();
+        if (ds && !ds->isValid(nval.pitch)) {
+            return nullptr;
+        }
+        if (!addPendingTupletForNote(tx, score, nval.pitch)) {
+            return nullptr;
+        }
+    }
     return addPitch(tx, score, nval, addFlag);
+}
+
+//---------------------------------------------------------
+//   repeatChord
+//    R in note input: the chord again, as a new chord at the
+//    input position
+//---------------------------------------------------------
+
+void NoteInput::repeatChord(Transaction& tx, Score* score, const Chord* chord)
+{
+    const std::vector<Note*>& notes = chord->notes();
+    // an unmapped drum leaves a waiting tuplet waiting
+    const Drumset* ds = score->inputState().drumset();
+    if (ds && !ds->isValid(notes.front()->pitch())) {
+        return;
+    }
+    if (!addPendingTupletForNote(tx, score, notes.front()->pitch())) {
+        return;
+    }
+    for (const Note* note : notes) {
+        NoteVal nval = note->noteVal();
+        addPitch(tx, score, nval, note != notes.front());
+    }
 }
 
 //---------------------------------------------------------
@@ -938,6 +971,26 @@ static bool addPendingTuplet(Transaction& tx, Score* score)
 }
 
 //---------------------------------------------------------
+//   addPendingTupletForNote
+//    A note entered where a tuplet waits takes it up, in a
+//    drum's own voice. False if it can't; it then keeps
+//    waiting. A tuplet waiting elsewhere is dropped.
+//---------------------------------------------------------
+
+bool NoteInput::addPendingTupletForNote(Transaction& tx, Score* score, int pitch)
+{
+    InputState& is = score->inputState();
+    if (!is.pendingTuplet()) {
+        return true;
+    }
+    const Drumset* ds = is.drumset();
+    if (ds && ds->isValid(pitch)) {
+        is.moveToDrumVoice(ds->voice(pitch));
+    }
+    return addPendingTuplet(tx, score);
+}
+
+//---------------------------------------------------------
 //   putNote
 //    mouse click in state NoteType::ENTRY
 //---------------------------------------------------------
@@ -1002,15 +1055,8 @@ Ret NoteInput::putNote(Transaction& tx, Score* score, const Position& p, bool re
         return make_ret(Ret::Code::UnknownError);
     }
 
-    // a note entered where a tuplet waits takes it up, sized by the input duration, in a drum's own voice
-    if (pendingTupletHere) {
-        const Drumset* ds = is.drumset();
-        if (ds && ds->isValid(nval.pitch)) {
-            is.moveToDrumVoice(ds->voice(nval.pitch));
-        }
-        if (!addPendingTuplet(tx, score)) {
-            return make_ret(Ret::Code::UnknownError);
-        }
+    if (pendingTupletHere && !addPendingTupletForNote(tx, score, nval.pitch)) {
+        return make_ret(Ret::Code::UnknownError);
     }
 
     // delete MeasureRepeat if necessary, the user is asked beforehand
