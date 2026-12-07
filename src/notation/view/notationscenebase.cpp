@@ -22,6 +22,7 @@
 #include "notationscenebase.h"
 
 #include "engraving/dom/page.h"
+#include "engraving/dom/shadownote.h"
 #include "engraving/dom/system.h"
 
 #include "../imasternotation.h"
@@ -109,6 +110,16 @@ void NotationSceneBase::subscribeToNotation()
 
     NotationViewBase::subscribeToNotation();
 
+    notation->interaction()->noteInput()->stateChanged().onNotify(this, [this]() {
+        onNoteInputStateChanged();
+    });
+
+    notation->interaction()->shadowNoteChanged().onReceive(this, [this](bool visible) {
+        onShadowNoteChanged(visible);
+    });
+
+    onNoteInputStateChanged();
+
     updateLoopMarkers();
     // FIXME: only un-/re-subscribe when master notation changes
     notation->masterNotation()->playback()->loopBoundariesChanged().onNotify(this, [this]() {
@@ -125,6 +136,9 @@ void NotationSceneBase::unsubscribeFromNotation()
 
     NotationViewBase::unsubscribeFromNotation();
 
+    notation->interaction()->noteInput()->stateChanged().disconnect(this);
+    notation->interaction()->shadowNoteChanged().disconnect(this);
+
     notation->masterNotation()->playback()->loopBoundariesChanged().disconnect(this);
 }
 
@@ -133,6 +147,7 @@ void NotationSceneBase::onNotationChanged(const RectF& logicRect)
     m_playbackPageCache = PlaybackPageCache();
 
     updateLoopMarkers();
+    updateShadowNoteVisibility();
     NotationViewBase::onNotationChanged(logicRect);
 }
 
@@ -162,6 +177,82 @@ void NotationSceneBase::updateLoopMarkers()
         m_loopInMarker->updatePosition(loop.loopInTick);
         m_loopOutMarker->updatePosition(loop.loopOutTick);
     }
+}
+
+void NotationSceneBase::setLastPointerPosition(const PointF& viewPos)
+{
+    m_lastPointerPosition = viewPos;
+}
+
+PointF NotationSceneBase::pointerPosition() const
+{
+    return m_lastPointerPosition;
+}
+
+void NotationSceneBase::onNoteInputStateChanged()
+{
+    TRACEFUNC;
+
+    updateLoopMarkers();
+    updateShadowNoteVisibility();
+    scheduleRedraw();
+}
+
+void NotationSceneBase::updateShadowNoteVisibility()
+{
+    const INotationPtr notation = this->notation();
+    INotationInteractionPtr interaction = notation ? notation->interaction() : nullptr;
+    const ShadowNote* shadowNote = interaction ? interaction->shadowNote() : nullptr;
+    if (!shadowNote || !shadowNote->visible()) {
+        m_shadowNoteRect = RectF();
+        m_previewMeasureRect = RectF();
+        return;
+    }
+
+    if (interaction->noteInput()->isNoteInputMode()) {
+        //! NOTE: The following may actually hide the shadow note
+        //! if the position is no longer valid...
+        interaction->showShadowNoteForPosition(toLogical(pointerPosition()));
+    } else {
+        interaction->hideShadowNote();
+        m_shadowNoteRect = RectF();
+        m_previewMeasureRect = RectF();
+    }
+}
+
+void NotationSceneBase::onShadowNoteChanged(bool visible)
+{
+    if (m_shadowNoteRect.isValid()) {
+        scheduleRedraw(m_shadowNoteRect);
+    }
+
+    if (m_previewMeasureRect.isValid()) {
+        scheduleRedraw(m_previewMeasureRect);
+    }
+
+    if (!visible) {
+        m_shadowNoteRect = RectF();
+        m_previewMeasureRect = RectF();
+        return;
+    }
+
+    INotationInteractionPtr interaction = notation()->interaction();
+
+    RectF shadowNoteRect = fromLogical(interaction->shadowNoteRect());
+
+    if (shadowNoteRect.isValid()) {
+        scheduleRedraw(shadowNoteRect);
+    }
+
+    m_shadowNoteRect = shadowNoteRect;
+
+    RectF previewMeasureRect = fromLogical(interaction->previewMeasureRect());
+
+    if (previewMeasureRect.isValid()) {
+        scheduleRedraw(previewMeasureRect);
+    }
+
+    m_previewMeasureRect = previewMeasureRect;
 }
 
 // Following the playback
@@ -211,6 +302,33 @@ bool NotationSceneBase::shouldAdjustCanvasVerticallyDuringPlayback(const RectF& 
     m_playbackPageCache.adjustVertically = adjustVertically;
 
     return adjustVertically;
+}
+
+// The matrix
+
+void NotationSceneBase::resetMatrix()
+{
+    m_shadowNoteRect = RectF();
+    m_previewMeasureRect = RectF();
+
+    NotationViewBase::resetMatrix();
+}
+
+void NotationSceneBase::onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType)
+{
+    Transform oldMatrixInverted = oldMatrix.inverted();
+
+    if (m_shadowNoteRect.isValid()) {
+        RectF logicRect = oldMatrixInverted.map(m_shadowNoteRect);
+        m_shadowNoteRect = newMatrix.map(logicRect);
+    }
+
+    if (m_previewMeasureRect.isValid()) {
+        RectF logicRect = oldMatrixInverted.map(m_previewMeasureRect);
+        m_previewMeasureRect = newMatrix.map(logicRect);
+    }
+
+    NotationViewBase::onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
 }
 
 double NotationSceneBase::continuousPanelWidth()

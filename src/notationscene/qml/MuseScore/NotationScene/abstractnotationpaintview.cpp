@@ -308,16 +308,11 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
     // The view mode changes the layout, and the subscriptions below that keep the content up to date are not installed yet
     updateContent();
 
-    onNoteInputStateChanged();
     if (isNoteEnterMode()) {
         emit activeFocusRequested();
     }
 
     INotationInteractionPtr interaction = notationInteraction();
-
-    interaction->noteInput()->stateChanged().onNotify(this, [this]() {
-        onNoteInputStateChanged();
-    });
 
     interaction->noteInput()->noteInputStarted().onReceive(this, [this](bool focusNotation) {
         if (focusNotation) {
@@ -351,38 +346,6 @@ void AbstractNotationPaintView::onLoadNotation(INotationPtr)
         if (!hasActiveFocus()) {
             forceFocusIn(); // grab keyboard focus after element added from palette
         }
-    });
-
-    interaction->shadowNoteChanged().onReceive(this, [this](bool visible) {
-        if (m_shadowNoteRect.isValid()) {
-            scheduleRedraw(m_shadowNoteRect);
-        }
-
-        if (m_previewMeasureRect.isValid()) {
-            scheduleRedraw(m_previewMeasureRect);
-        }
-
-        if (!visible) {
-            m_shadowNoteRect = RectF();
-            m_previewMeasureRect = RectF();
-            return;
-        }
-
-        RectF shadowNoteRect = fromLogical(notationInteraction()->shadowNoteRect());
-
-        if (shadowNoteRect.isValid()) {
-            scheduleRedraw(shadowNoteRect);
-        }
-
-        m_shadowNoteRect = shadowNoteRect;
-
-        RectF previewMeasureRect = fromLogical(notationInteraction()->previewMeasureRect());
-
-        if (previewMeasureRect.isValid()) {
-            scheduleRedraw(previewMeasureRect);
-        }
-
-        m_previewMeasureRect = previewMeasureRect;
     });
 
     // FIXME: only un-/re-subscribe when master notation changes
@@ -448,13 +411,11 @@ void AbstractNotationPaintView::onUnloadNotation(INotationPtr)
     m_textCursorBlinkTimer.stop();
 
     INotationInteractionPtr interaction = notation()->interaction();
-    interaction->noteInput()->stateChanged().disconnect(this);
     interaction->noteInput()->noteInputStarted().disconnect(this);
     interaction->textCursorBlinkingChanged().disconnect(this);
     interaction->textEditingStarted().disconnect(this);
     interaction->textEditingEnded().disconnect(this);
     interaction->dropChanged().disconnect(this);
-    interaction->shadowNoteChanged().disconnect(this);
     notationAutomation()->automationModeEnabledChanged().disconnect(this);
 
     if (isMainView()) {
@@ -468,27 +429,9 @@ void AbstractNotationPaintView::initZoomAndPosition()
 {
 }
 
-void AbstractNotationPaintView::onNotationChanged(const RectF& logicRect)
-{
-    updateShadowNoteVisibility();
-    NotationSceneBase::onNotationChanged(logicRect);
-}
-
 void AbstractNotationPaintView::onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType)
 {
     NotationSceneBase::onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
-
-    Transform oldMatrixInverted = oldMatrix.inverted();
-
-    if (m_shadowNoteRect.isValid()) {
-        RectF logicRect = oldMatrixInverted.map(m_shadowNoteRect);
-        m_shadowNoteRect = newMatrix.map(logicRect);
-    }
-
-    if (m_previewMeasureRect.isValid()) {
-        RectF logicRect = oldMatrixInverted.map(m_previewMeasureRect);
-        m_previewMeasureRect = newMatrix.map(logicRect);
-    }
 
     if (m_notationAutomationController) {
         m_notationAutomationController->setViewMatrix(newMatrix);
@@ -517,29 +460,6 @@ void AbstractNotationPaintView::onViewSizeChanged()
     emit viewportChanged();
 
     onPlaybackCursorRectChanged();
-}
-
-void AbstractNotationPaintView::updateShadowNoteVisibility()
-{
-    INotationInteractionPtr interaction = notationInteraction();
-    const engraving::ShadowNote* shadowNote = interaction ? interaction->shadowNote() : nullptr;
-    if (!shadowNote || !shadowNote->visible()) {
-        m_shadowNoteRect = RectF();
-        m_previewMeasureRect = RectF();
-        return;
-    }
-
-    if (isNoteEnterMode()) {
-        //! NOTE: The following may actually hide the shadow note
-        //! if cursorPos is no longer valid...
-        const QPointF cursorPos = mapFromGlobal(QCursor::pos());
-        interaction->showShadowNoteForPosition(toLogical(PointF::fromQPointF(cursorPos)));
-    } else {
-        interaction->hideShadowNote();
-        m_shadowNoteRect = RectF();
-        m_previewMeasureRect = RectF();
-        return;
-    }
 }
 
 INotationInteractionPtr AbstractNotationPaintView::notationInteraction() const
@@ -594,12 +514,8 @@ INotationAutomationPtr AbstractNotationPaintView::notationAutomation() const
 
 void AbstractNotationPaintView::onNoteInputStateChanged()
 {
-    TRACEFUNC;
-
     setAcceptHoverEvents(isNoteEnterMode());
-    updateLoopMarkers();
-    updateShadowNoteVisibility();
-    scheduleRedraw();
+    NotationSceneBase::onNoteInputStateChanged();
 }
 
 bool AbstractNotationPaintView::isNoteEnterMode() const
@@ -1261,6 +1177,11 @@ void AbstractNotationPaintView::onPublishModeChanged()
     }
 
     emit publishModeChanged();
+}
+
+PointF AbstractNotationPaintView::pointerPosition() const
+{
+    return PointF::fromQPointF(mapFromGlobal(QCursor::pos()));
 }
 
 Pixmap AbstractNotationPaintView::foregroundWallpaper() const

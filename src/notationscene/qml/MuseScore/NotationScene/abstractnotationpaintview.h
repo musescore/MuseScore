@@ -187,9 +187,10 @@ protected:
     void initZoomAndPosition() override;
     void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
     void onCanvasMoved() override;
-    void onNotationChanged(const muse::RectF& logicRect) override;
     void onReadonlyChanged() override;
     void onPublishModeChanged() override;
+    muse::PointF pointerPosition() const override;
+    void onNoteInputStateChanged() override;
     muse::draw::Pixmap foregroundWallpaper() const override;
 
 protected slots:
@@ -231,8 +232,6 @@ private:
     void inputMethodEvent(QInputMethodEvent* event) override;
     QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
 
-    void onNoteInputStateChanged();
-
     void updateTextCursorBlinking();
 
     void onPlayingChanged();
@@ -240,8 +239,6 @@ private:
     void movePlaybackCursor(muse::midi::tick_t tick);
 
     void onPlaybackCursorRectChanged();
-
-    void updateShadowNoteVisibility();
 
     void paintBackground(const muse::RectF& rect, muse::draw::Painter* painter);
 
@@ -270,8 +267,6 @@ private:
     muse::Timer m_textCursorBlinkTimer { std::chrono::milliseconds(500) };
     QTimer m_enableAutoScrollTimer;
 
-    muse::RectF m_shadowNoteRect;
-    muse::RectF m_previewMeasureRect;
     QQuickItem* m_playbackCursorItem = nullptr;
 
     muse::secs_t m_lastPlaybackPosition = 0.;

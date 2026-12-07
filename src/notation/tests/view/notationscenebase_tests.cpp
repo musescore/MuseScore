@@ -26,6 +26,7 @@
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/page.h"
+#include "engraving/dom/shadownote.h"
 #include "engraving/tests/utils/scorerw.h"
 
 #include "notation/view/notationscenebase.h"
@@ -175,6 +176,7 @@ protected:
         ON_CALL(*interaction, selectionChanged()).WillByDefault(Return(m_selectionChanged));
         ON_CALL(*interaction, showItemRequested()).WillByDefault(Return(m_showItemRequested));
         ON_CALL(*interaction, noteInput()).WillByDefault(Return(m_noteInput));
+        ON_CALL(*interaction, shadowNoteChanged()).WillByDefault(Return(m_shadowNoteChanged));
         ON_CALL(*interaction, textCursorBlinkingChanged()).WillByDefault(Return(m_textCursorBlinkingChanged));
         ON_CALL(*interaction, textEditingStarted()).WillByDefault(Return(m_textEditingStarted));
         ON_CALL(*interaction, textEditingEnded()).WillByDefault(Return(m_textEditingEnded));
@@ -241,6 +243,7 @@ protected:
     async::Channel<Transform, const void*> m_viewStateMatrixChanged;
     std::vector<async::Channel<RectF> > m_notationChangedChannels;
     async::Notification m_selectionChanged;
+    async::Channel<bool> m_shadowNoteChanged;
     async::Channel<INotationInteraction::ShowItemRequest> m_showItemRequested;
     async::Notification m_viewModeChanged;
 
@@ -448,6 +451,7 @@ TEST_F(Notation_NotationSceneBaseTests, NotationChanged_RedrawsTheChangedAreaOfT
 TEST_F(Notation_NotationSceneBaseTests, SelectionChanged_RedrawsTheView)
 {
     m_scene->setNotation(m_notation);
+    m_scene->redraws.clear();
 
     //! [WHEN] The selection is changed
     m_selectionChanged.notify();
@@ -648,6 +652,42 @@ TEST_F(Notation_NotationSceneBaseTests, SetPlaybackCursorControl_Nullptr_PutsThe
 
     //! [THEN] The base cursor is in the slot
     EXPECT_NE(dynamic_cast<PlaybackCursor*>(m_scene->playbackCursorControl().get()), nullptr);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, NotationChanged_NoteInput_ShowsTheShadowNoteAtThePointer)
+{
+    //! [GIVEN] The note input with the visible shadow note, the pointer is over the view
+    m_scene->setNotation(m_notation);
+    m_scene->setLastPointerPosition(PointF(100, 50));
+    ON_CALL(*m_noteInput, isNoteInputMode()).WillByDefault(Return(true));
+
+    ShadowNote shadowNote(m_score.get());
+    shadowNote.setVisible(true);
+    ON_CALL(*m_interactions.front(), shadowNote()).WillByDefault(Return(&shadowNote));
+
+    //! [THEN] The shadow note is shown at the pointer (e.g. after the layout moved the notes)
+    EXPECT_CALL(*m_interactions.front(), showShadowNoteForPosition(m_scene->toLogical(PointF(100, 50)))).Times(1);
+
+    //! [WHEN] The notation is changed
+    notationChanged(RectF());
+}
+
+TEST_F(Notation_NotationSceneBaseTests, ShadowNoteChanged_RedrawsTheOldAndTheNewArea)
+{
+    //! [GIVEN] The shadow note was at one place
+    m_scene->setNotation(m_notation);
+    ON_CALL(*m_interactions.front(), shadowNoteRect()).WillByDefault(Return(RectF(10, 10, 5, 5)));
+    m_shadowNoteChanged.send(true);
+
+    //! [WHEN] It is moved to another place
+    m_scene->redraws.clear();
+    ON_CALL(*m_interactions.front(), shadowNoteRect()).WillByDefault(Return(RectF(50, 10, 5, 5)));
+    m_shadowNoteChanged.send(true);
+
+    //! [THEN] The old and the new places are redrawn
+    ASSERT_EQ(m_scene->redraws.size(), 2u);
+    EXPECT_EQ(m_scene->redraws.at(0), m_scene->fromLogical(RectF(10, 10, 5, 5)));
+    EXPECT_EQ(m_scene->redraws.at(1), m_scene->fromLogical(RectF(50, 10, 5, 5)));
 }
 
 TEST_F(Notation_NotationSceneBaseTests, SetNotation_NotifiesAfterTheNotationIsSet)

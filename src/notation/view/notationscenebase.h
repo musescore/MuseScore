@@ -56,6 +56,8 @@ public:
     void paintView(muse::draw::Painter* painter, const muse::RectF& viewRect) override;
     // -----------------------
 
+    void resetMatrix() override;
+
     //! NOTE Keeps the logical rect (e.g. the playback cursor) in the middle of the view
     bool adjustCanvasPositionSmoothPan(const muse::RectF& logicRect);
 
@@ -70,6 +72,9 @@ public:
 
     //! NOTE The loop markers follow the loop of the playback of the notation
     void updateLoopMarkers();
+
+    //! NOTE The last position of the pointer over the view (e.g. the shadow note is shown there after the layout)
+    void setLastPointerPosition(const muse::PointF& viewPos);
 
     // The slots of the controls: nullptr puts the base control back (D7)
     void setNoteInputCursorControl(INotationSceneControlPtr control);
@@ -94,16 +99,32 @@ protected:
     void onNotationSet() override;
     void subscribeToNotation() override;
     void unsubscribeFromNotation() override;
+    void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
     void onNotationChanged(const muse::RectF& logicRect) override;
     void onScoreChanged() override;
     double continuousPanelWidth() override;
     // -----------------------
+
+    //! NOTE The position of the pointer in the view, the last one set by default
+    virtual muse::PointF pointerPosition() const;
+
+    //! NOTE The state of the note input is changed. By default it updates the loop markers, the shadow note and redraws
+    virtual void onNoteInputStateChanged();
 
     //! NOTE The slots in the order of the painting
     std::vector<INotationSceneControlPtr> controlsInPaintOrder();
 
 private:
     void initControlSlots();
+
+    void updateShadowNoteVisibility();
+    void onShadowNoteChanged(bool visible);
+
+    muse::PointF m_lastPointerPosition;
+
+    //! NOTE The areas of the view to redraw when the shadow note is moved
+    muse::RectF m_shadowNoteRect;
+    muse::RectF m_previewMeasureRect;
 
     NotationSceneControlSlot<INotationSceneControl> m_noteInputCursor;
     NotationSceneControlSlot<INotationSceneControl> m_noteInputRuler;
