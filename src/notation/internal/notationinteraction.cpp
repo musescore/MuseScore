@@ -6869,7 +6869,7 @@ void NotationInteraction::navigateToLyricsVerse(MoveDirection direction)
     }
     const EditLyrics::InitialState state = EditLyrics::initialState(toLyrics(m_editData.element));
     const int verse = direction == MoveDirection::Up ? state.verse - 1 : state.verse + 1;
-    if (verse < 0 || verse > state.chordRest->lastVerse(state.placement)) {
+    if (verse < 0) {
         return;
     }
 
