@@ -54,6 +54,9 @@ void TemplatePaintView::load(const QString& templatePath)
         return;
     }
 
+    // The view must not keep the notation of the project that is destroyed
+    resetNotation();
+
     m_notationProject = notationCreator()->newProject(iocContext());
 
     m_templatePath = templatePath;

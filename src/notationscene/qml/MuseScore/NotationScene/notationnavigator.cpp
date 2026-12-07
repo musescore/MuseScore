@@ -135,7 +135,7 @@ void NotationNavigator::mousePressEvent(QMouseEvent* event)
 {
     TRACEFUNC;
 
-    PointF logicPos = toLogical(event->pos());
+    PointF logicPos = toLogical(PointF::fromQPointF(event->position()));
     m_startMove = logicPos;
     if (m_cursorRect.contains(logicPos)) {
         return;
@@ -151,7 +151,7 @@ void NotationNavigator::mouseMoveEvent(QMouseEvent* event)
 {
     TRACEFUNC;
 
-    PointF logicPos = toLogical(event->pos());
+    PointF logicPos = toLogical(PointF::fromQPointF(event->position()));
     PointF delta = logicPos - m_startMove;
     emit moveNotationRequested(-delta.x(), -delta.y());
 

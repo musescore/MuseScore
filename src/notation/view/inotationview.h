@@ -21,20 +21,27 @@
  */
 #pragma once
 
+#include "async/notification.h"
 #include "draw/types/geometry.h"
 
 #include "../inotation.h"
 
+namespace muse::draw {
+class Painter;
+}
+
 namespace mu::notation {
-//! NOTE The view of the notation, as the controllers of the zoom and the input see it.
+//! NOTE The view of the notation: the score on the screen, its matrix (the zoom, the scrolling) and its painting.
 //! The coordinates are the pixels of the view with the origin at the top left corner,
-//! the logical coordinates are the coordinates of the score
+//! the logical coordinates are the coordinates of the score.
+//! The controller of the zoom and the navigation works only through it
 class INotationView
 {
 public:
     virtual ~INotationView() = default;
 
     virtual INotationPtr notation() const = 0;
+    virtual muse::async::Notification notationChanged() const = 0;
 
     virtual double viewWidth() const = 0;
     virtual double viewHeight() const = 0;
@@ -54,6 +61,8 @@ public:
     virtual void moveCanvasHorizontal(double dx) = 0;
     virtual void moveCanvasVertical(double dy) = 0;
 
+    //! NOTE Paints the view in its matrix, the painter is in the coordinates of the view
+    virtual void paintView(muse::draw::Painter* painter, const muse::RectF& viewRect) = 0;
     virtual void scheduleRedraw(const muse::RectF& viewRect = muse::RectF()) = 0;
 };
 }

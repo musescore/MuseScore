@@ -31,6 +31,7 @@ class NotationViewMock : public INotationView
 {
 public:
     MOCK_METHOD(INotationPtr, notation, (), (const, override));
+    MOCK_METHOD(muse::async::Notification, notationChanged, (), (const, override));
 
     MOCK_METHOD(double, viewWidth, (), (const, override));
     MOCK_METHOD(double, viewHeight, (), (const, override));
@@ -49,6 +50,7 @@ public:
     MOCK_METHOD(void, moveCanvasHorizontal, (double), (override));
     MOCK_METHOD(void, moveCanvasVertical, (double), (override));
 
+    MOCK_METHOD(void, paintView, (muse::draw::Painter*, const muse::RectF&), (override));
     MOCK_METHOD(void, scheduleRedraw, (const muse::RectF&), (override));
 };
 }
