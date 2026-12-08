@@ -636,6 +636,12 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, IsSoloistAvailable_Fol
 
     // [THEN] Groups themselves can't be soloists
     EXPECT_FALSE(m_model->isSoloistAvailable());
+
+    // [WHEN] A and the group's header are selected
+    selectRows({ 0, 1 });
+
+    // [THEN] Nothing can be made a soloist while a group is selected
+    EXPECT_FALSE(m_model->isSoloistAvailable());
 }
 
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, IsSelectionSoloist_AllSelectedSoloists)

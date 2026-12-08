@@ -184,7 +184,12 @@ int InstrumentsOnScoreListModel::currentOrderIndex() const
 
 bool InstrumentsOnScoreListModel::isSoloistAvailable() const
 {
-    return !selectedInstruments().isEmpty();
+    const QList<int> rows = selection()->selectedRows();
+
+    // Not with a group selected, even along with instruments
+    return !rows.isEmpty() && std::none_of(rows.cbegin(), rows.cend(), [this](int row) {
+        return static_cast<const InstrumentItem*>(items().at(row))->isSharedGroupHeader;
+    });
 }
 
 bool InstrumentsOnScoreListModel::isSelectionSoloist() const
