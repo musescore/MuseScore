@@ -108,6 +108,11 @@ muse::Ret VideoWriter::write(INotationPtr notation, muse::io::IODevice& device, 
     muse::io::path_t tempAudioPath = finalPath + ".tmp_audio.aac";
 
     auto encoder = videoEncodeResolver()->currentVideoEncoder();
+    if (!encoder) {
+        LOGE() << "FFmpeg not found, video export is not available. "
+               << "Install FFmpeg or specify the path to its libraries in the preferences";
+        return make_ret(muse::Ret::Code::NotSupported);
+    }
 
     muse::media::IVideoEncoder::Options encoderOptions;
     encoderOptions.format = "mp4";
