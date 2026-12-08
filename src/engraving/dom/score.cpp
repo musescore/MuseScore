@@ -392,7 +392,7 @@ void Score::onElementDestruction(EngravingItem* e)
 bool Score::isLostWith(const EngravingItem* item, const EngravingItem* destroyed)
 {
     return item == destroyed
-           || (destroyed->isSpanner() && item && item->isSpannerSegment() && toSpannerSegment(item)->spanner() == destroyed);
+           || (item && item->isSpannerSegment() && toSpannerSegment(item)->spanner() == destroyed);
 }
 
 //---------------------------------------------------------
