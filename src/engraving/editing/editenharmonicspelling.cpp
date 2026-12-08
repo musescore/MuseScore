@@ -23,10 +23,16 @@
 #include "editenharmonicspelling.h"
 
 #include <algorithm>
+#include <bitset>
+#include <cstdlib>
+#include <optional>
+#include <tuple>
 #include <vector>
 
+#include "editnote.h"
 #include "transpose.h"
 
+#include "../dom/accidental.h"
 #include "../dom/chord.h"
 #include "../dom/key.h"
 #include "../dom/note.h"
@@ -216,6 +222,120 @@ static constexpr int penalty(int lof1, int lof2, int k)
         penalty += intervalPenalty[distance];
     }
     return penalty;
+}
+
+static int enharmonicClass(int tpc)
+{
+    const int remainder = tpc % TPC_DELTA_ENHARMONIC;
+    return remainder < 0 ? remainder + TPC_DELTA_ENHARMONIC : remainder;
+}
+
+struct MidiChordSpelling {
+    int firstTpc;
+    int harmonicCost;
+    int distanceFromKey;
+
+    int spell(int tpc) const
+    {
+        return firstTpc + enharmonicClass(tpc - firstTpc);
+    }
+
+    auto rank() const
+    {
+        return std::tie(harmonicCost, distanceFromKey, firstTpc);
+    }
+};
+
+using PitchClasses = std::bitset<TPC_DELTA_ENHARMONIC>;
+
+static std::optional<MidiChordSpelling> bestMidiChordSpelling(const PitchClasses& pitchClasses, Key key)
+{
+    if (pitchClasses.count() < 2) {
+        return std::nullopt;
+    }
+
+    constexpr int sameLetterPenalty = 4;
+    // Center C major on D in the circle of fifths. Move the center half a fifth per key-signature accidental.
+    const int twiceKeyCenter = 2 * Tpc::TPC_D + int(key);
+    std::optional<MidiChordSpelling> best;
+    // Every pitch class occurs once in a window of 12 neighboring TPCs. Try each possible left edge.
+    for (int first = Tpc::TPC_F_B; first <= Tpc::TPC_B_S; ++first) {
+        if (!pitchClasses[enharmonicClass(first)]) {
+            continue;
+        }
+
+        int last = first;
+        int sameLetterPairs = 0;
+        for (int tpc = first; tpc < first + TPC_DELTA_ENHARMONIC; ++tpc) {
+            if (!pitchClasses[enharmonicClass(tpc)]) {
+                continue;
+            }
+            last = tpc;
+            // TPCs seven fifths apart use the same letter name (for example, C and C-sharp).
+            if (tpc - first >= TPC_DELTA_SEMITONE && pitchClasses[enharmonicClass(tpc - TPC_DELTA_SEMITONE)]) {
+                ++sameLetterPairs;
+            }
+        }
+        if (last > Tpc::TPC_B_S) {
+            continue;
+        }
+
+        const MidiChordSpelling candidate {
+            first, last - first + sameLetterPairs * sameLetterPenalty, std::abs(first + last - twiceKeyCenter)
+        };
+        // Penalize shared letter names and wide fifths spans.
+        // Break ties by proximity to the key center, then by preferring the flatter spelling.
+        if (!best || candidate.rank() < best->rank()) {
+            best = candidate;
+        }
+    }
+    return best;
+}
+
+void EditEnharmonicSpelling::spellMidiChord(Chord* chord)
+{
+    const Fraction tick = chord->tick();
+    const Staff* staff = chord->staff();
+    if (!staff->isPitchedStaff(tick)) {
+        return;
+    }
+
+    const KeySigEvent keySignature = staff->keySigEvent(tick);
+    const Key concertKey = keySignature.concertKey();
+    if (keySignature.custom() || keySignature.isAtonal() || concertKey == Key::INVALID) {
+        return;
+    }
+
+    PitchClasses concertPitchClasses;
+    PitchClasses writtenPitchClasses;
+    for (const Note* note : chord->notes()) {
+        if (note->tieBack() || note->tieFor() || note->centOffset() != 0.0
+            || (note->accidental() && note->accidental()->role() == AccidentalRole::USER)
+            || !tpcIsValid(note->tpc1()) || !tpcIsValid(note->tpc2())) {
+            return;
+        }
+        concertPitchClasses.set(enharmonicClass(note->tpc1()));
+        writtenPitchClasses.set(enharmonicClass(note->tpc2()));
+    }
+
+    const Part* part = staff->originPart(tick);
+    Interval concertToWritten = part->instrument(tick)->transpose();
+    concertToWritten.flip();
+    const Key writtenKey = concertToWritten.isZero() ? concertKey
+                           : Transpose::transposeKey(concertKey, concertToWritten, part->preferSharpFlat());
+    const auto concertSpelling = bestMidiChordSpelling(concertPitchClasses, concertKey);
+    const auto writtenSpelling = bestMidiChordSpelling(writtenPitchClasses, writtenKey);
+    if (!concertSpelling && !writtenSpelling) {
+        return;
+    }
+
+    for (Note* note : chord->notes()) {
+        const int concertTpc = concertSpelling ? concertSpelling->spell(note->tpc1()) : note->tpc1();
+        const int writtenTpc = writtenSpelling ? writtenSpelling->spell(note->tpc2()) : note->tpc2();
+        if (concertTpc != note->tpc1() || writtenTpc != note->tpc2()) {
+            EditNote::undoChangePitch(chord->score(), note, note->pitch(), concertTpc, writtenTpc);
+        }
+    }
 }
 
 static int computeWindow(const std::vector<Note*>& notes, int start, int end)
