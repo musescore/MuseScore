@@ -42,6 +42,7 @@ class Score;
 class Segment;
 class TDuration;
 class Transaction;
+class Tuplet;
 
 struct NoteVal;
 struct PendingTuplet;
@@ -119,12 +120,14 @@ public:
     static bool putNoteRemovesMeasureRepeat(Score* score, const muse::PointF& pos);
     static bool addPitchRemovesMeasureRepeat(Score* score, bool addFlag);
     static bool addFretRemovesMeasureRepeat(Score* score);
+    static bool insertTupletRemovesMeasureRepeat(Score* score);
 
     static void setDuration(Transaction& tx, Score* score, DurationType duration);
     static muse::Ret setPendingTuplet(Score* score, PendingTuplet pending);
     static void cancelPendingTuplet(Score* score, bool allLevels = false);
     static bool pendingTupletFitsHere(const Score* score);
     static bool addPendingTupletForNote(Transaction& tx, Score* score, int pitch);
+    static Tuplet* insertTuplet(Transaction& tx, Score* score, const PendingTuplet& tuplet);
     static std::optional<TupletPreview> tupletPreview(const Score* score);
     static void useSelectedNoteForRhythm(Score* score);
     static void toggleRest(Transaction& tx, Score* score);

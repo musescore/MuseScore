@@ -86,6 +86,7 @@ TEST_F(Engraving_NoteInputMeasureRepeatTests, AddPitch_InMeasureRepeat_RemovesIt
     //! [THEN] Entering a note there removes it
     EXPECT_TRUE(NoteInput::addPitchRemovesMeasureRepeat(m_score, false));
     EXPECT_TRUE(NoteInput::addFretRemovesMeasureRepeat(m_score));
+    EXPECT_TRUE(NoteInput::insertTupletRemovesMeasureRepeat(m_score));
 }
 
 TEST_F(Engraving_NoteInputMeasureRepeatTests, AddPitch_BeforeMeasureRepeat_DoesNotRemoveIt)
@@ -96,6 +97,7 @@ TEST_F(Engraving_NoteInputMeasureRepeatTests, AddPitch_BeforeMeasureRepeat_DoesN
     //! [THEN] Entering a note there does not remove it
     EXPECT_FALSE(NoteInput::addPitchRemovesMeasureRepeat(m_score, false));
     EXPECT_FALSE(NoteInput::addFretRemovesMeasureRepeat(m_score));
+    EXPECT_FALSE(NoteInput::insertTupletRemovesMeasureRepeat(m_score));
 }
 
 TEST_F(Engraving_NoteInputMeasureRepeatTests, AddPitch_OnAnotherStaff_DoesNotRemoveIt)
@@ -106,6 +108,7 @@ TEST_F(Engraving_NoteInputMeasureRepeatTests, AddPitch_OnAnotherStaff_DoesNotRem
     //! [THEN] Entering a note there does not remove it
     EXPECT_FALSE(NoteInput::addPitchRemovesMeasureRepeat(m_score, false));
     EXPECT_FALSE(NoteInput::addFretRemovesMeasureRepeat(m_score));
+    EXPECT_FALSE(NoteInput::insertTupletRemovesMeasureRepeat(m_score));
 }
 
 TEST_F(Engraving_NoteInputMeasureRepeatTests, AddPitch_Repitch_DoesNotRemoveIt)
