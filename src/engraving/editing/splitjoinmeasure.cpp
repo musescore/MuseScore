@@ -158,11 +158,12 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
         s->score()->spannerMap().removeSpanner(s);
     }
 
-    // The time changes alter the ticks of the spanners crossing the measure; they are restored afterwards
+    // The time changes alter the ticks of the spanners crossing the measure, and of those starting right after it:
+    // inserting the new measures there lengthens a volta instead of moving it. Their ticks are restored afterwards.
     std::vector<std::tuple<Spanner*, Fraction, Fraction> > spanners;
     for (const auto& spannerEntry : masterScore->spanner()) {
         Spanner* spanner = spannerEntry.second;
-        if (spanner->tick() < stick && spanner->tick2() > stick) {
+        if ((spanner->tick() < stick && spanner->tick2() > stick) || spanner->tick() == etick) {
             spanners.emplace_back(spanner, spanner->tick(), spanner->ticks());
         }
     }
