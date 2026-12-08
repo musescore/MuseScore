@@ -3991,6 +3991,15 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "Toms", "tom-toms longName"),
 //: shortName for Concert Toms; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Toms", "tom-toms shortName"),
 
+//: description for Roto-Toms (unpitched); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Set of roto-toms notated as unpitched drums, like concert toms, rather than at their tuned pitches.", "roto-toms-unpitched description"),
+//: trackName for Roto-Toms (unpitched); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Roto-Toms (unpitched)", "roto-toms-unpitched trackName"),
+//: longName for Roto-Toms (unpitched); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Roto-Toms", "roto-toms-unpitched longName"),
+//: shortName for Roto-Toms (unpitched); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Roto", "roto-toms-unpitched shortName"),
+
 //: description for Congas; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Congas.", "congas description"),
 //: trackName for Congas; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
@@ -4090,6 +4099,15 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "Drum Kit", "drum-kit-5 longName"),
 //: shortName for Drum Kit (common); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "D. Kit", "drum-kit-5 shortName"),
 
+//: description for Electric Drum Kit; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Electronic drum kit with sampled or synthesized kick, snare, toms, hi-hats and cymbals.", "electric-drum-kit description"),
+//: trackName for Electric Drum Kit; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Electric Drum Kit", "electric-drum-kit trackName"),
+//: longName for Electric Drum Kit; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Electric Drum Kit", "electric-drum-kit longName"),
+//: shortName for Electric Drum Kit; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "E. D. Kit", "electric-drum-kit shortName"),
+
 //: description for Field Drum; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Military field drum.", "military-drum description"),
 //: trackName for Field Drum; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
@@ -4134,6 +4152,15 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "Slit Drum", "slit-drum trackName"),
 QT_TRANSLATE_NOOP3("engraving/instruments", "Slit Drum", "slit-drum longName"),
 //: shortName for Slit Drum; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Slt. Dr.", "slit-drum shortName"),
+
+//: description for Surdo; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Large Brazilian bass drum used in samba, played with a mallet while the free hand mutes or opens the head.", "surdo description"),
+//: trackName for Surdo; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Surdo", "surdo trackName"),
+//: longName for Surdo; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Surdo", "surdo longName"),
+//: shortName for Surdo; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Sur.", "surdo shortName"),
 
 //: description for Tablas; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Pair of twin hand drums used in Indian classical music.", "tablas description"),
@@ -4287,6 +4314,15 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "China Cymbal", "china-cymbal trackN
 QT_TRANSLATE_NOOP3("engraving/instruments", "China Cymbal", "china-cymbal longName"),
 //: shortName for China Cymbal; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Ch. Cym.", "china-cymbal shortName"),
+
+//: description for Gong; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Large suspended bronze gong with a raised central boss, giving a clearer pitch center than the flat tam-tam.", "gong description"),
+//: trackName for Gong; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Gong", "gong trackName"),
+//: longName for Gong; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Gong", "gong longName"),
+//: shortName for Gong; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Gong", "gong shortName"),
 
 //: description for Opera Gong; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Opera gong.", "opera-gong description"),
@@ -4458,6 +4494,15 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "Sleigh Bells", "sleigh-bells trackN
 QT_TRANSLATE_NOOP3("engraving/instruments", "Sleigh Bells", "sleigh-bells longName"),
 //: shortName for Sleigh Bells; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Sle. Be.", "sleigh-bells shortName"),
+
+//: description for Sizzle Cymbal; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Suspended cymbal fitted with rivets or a chain that rattle against it, sustaining a sizzling wash after each stroke.", "sizzle-cymbal description"),
+//: trackName for Sizzle Cymbal; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Sizzle Cymbal", "sizzle-cymbal trackName"),
+//: longName for Sizzle Cymbal; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Sizzle Cymbal", "sizzle-cymbal longName"),
+//: shortName for Sizzle Cymbal; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Sz. Cym.", "sizzle-cymbal shortName"),
 
 //: description for Splash Cymbal; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Splash cymbal.", "splash-cymbal description"),
@@ -4639,6 +4684,15 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "Ratchet", "ratchet longName"),
 //: shortName for Ratchet; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Rat.", "ratchet shortName"),
 
+//: description for Rainstick; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Hollow tube filled with small pebbles or seeds that produces the sound of rain when tilted.", "rain-stick description"),
+//: trackName for Rainstick; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Rainstick", "rain-stick trackName"),
+//: longName for Rainstick; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Rainstick", "rain-stick longName"),
+//: shortName for Rainstick; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Rain.", "rain-stick shortName"),
+
 //: description for Sandpaper Blocks; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Pair of blocks wrapped in sandpaper, played by rubbing together.", "sandpaper-blocks description"),
 //: trackName for Sandpaper Blocks; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
@@ -4747,6 +4801,33 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "Ocean Drum", "ocean-drum longName")
 //: shortName for Ocean Drum; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "O.Drm.", "ocean-drum shortName"),
 
+//: description for Whistle; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Referee or police whistle. Unpitched, with short and long blasts.", "whistle description"),
+//: trackName for Whistle; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Whistle", "whistle trackName"),
+//: longName for Whistle; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Whistle", "whistle longName"),
+//: shortName for Whistle; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Whs.", "whistle shortName"),
+
+//: description for Wind Machine; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Slatted wooden drum turned against a canvas sheet to imitate the sound of wind. Also known as an aeoliphone.", "wind-machine description"),
+//: trackName for Wind Machine; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Wind Machine", "wind-machine trackName"),
+//: longName for Wind Machine; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Wind Machine", "wind-machine longName"),
+//: shortName for Wind Machine; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "W. Mach.", "wind-machine shortName"),
+
+//: description for Metronome; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Mechanical or electronic metronome click, with an accented bell for the downbeat.", "metronome description"),
+//: trackName for Metronome; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Metronome", "metronome trackName"),
+//: longName for Metronome; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Metronome", "metronome longName"),
+//: shortName for Metronome; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Met.", "metronome shortName"),
+
 //: description for General MIDI Percussion; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "General MIDI percussion kit with Level 2 extensions.", "percussion-synthesizer description"),
 //: trackName for General MIDI Percussion; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
@@ -4776,6 +4857,15 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "Marching Snare Drum", "marching-sna
 QT_TRANSLATE_NOOP3("engraving/instruments", "Snare Drum", "marching-snare longName"),
 //: shortName for Marching Snare Drum; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "S.D.", "marching-snare shortName"),
+
+//: description for Marching Snare Drum (5-line staff); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Marching snare drum notated on a five-line percussion staff.", "marching-snare-5line description"),
+//: trackName for Marching Snare Drum (5-line staff); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Marching Snare Drum (5-line staff)", "marching-snare-5line trackName"),
+//: longName for Marching Snare Drum (5-line staff); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Snare Drum", "marching-snare-5line longName"),
+//: shortName for Marching Snare Drum (5-line staff); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "S.D.", "marching-snare-5line shortName"),
 
 //: description for Marching Tenor Drums; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Marching tenor drums.", "marching-tenor-drums description"),
@@ -5820,7 +5910,7 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "slap", "fretless-electric-bass chan
 QT_TRANSLATE_NOOP3("engraving/instruments", "pop", "fretless-electric-bass channel"),
 
 //: description for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
-QT_TRANSLATE_NOOP3("engraving/instruments", "Acoustic bass guitar.", "acoustic-bass description"),
+QT_TRANSLATE_NOOP3("engraving/instruments", "Ambiguous. Either the acoustic bass guitar or the double bass.", "acoustic-bass description"),
 //: trackName for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Acoustic Bass", "acoustic-bass trackName"),
 //: longName for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
@@ -5828,15 +5918,47 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "Acoustic Bass", "acoustic-bass long
 //: shortName for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Bass", "acoustic-bass shortName"),
 //: channel for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "pizzicato", "acoustic-bass channel"),
+//: channel for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "slap", "acoustic-bass channel"),
 //: channel for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "pop", "acoustic-bass channel"),
 //: channel for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
-QT_TRANSLATE_NOOP3("engraving/instruments", "pizzicato", "acoustic-bass channel"),
-//: channel for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "arco", "acoustic-bass channel"),
 //: channel for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "tremolo", "acoustic-bass channel"),
+
+//: description for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Hollow-bodied bass guitar, usually fretted. Most have electric pickups to amplify the naturally quiet sound.", "acoustic-bass-guitar description"),
+//: trackName for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Acoustic Bass Guitar", "acoustic-bass-guitar trackName"),
+//: longName for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Acoustic Bass Guitar", "acoustic-bass-guitar longName"),
+//: shortName for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Ac. B. Guit.", "acoustic-bass-guitar shortName"),
+//: channel for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "slap", "acoustic-bass-guitar channel"),
+//: channel for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "pop", "acoustic-bass-guitar channel"),
+
+//: description for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Orchestral contrabass but played pizzicato (plucked) as is common in jazz music. Fretless.", "double-bass-plucked description"),
+//: trackName for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Double Bass (plucked)", "double-bass-plucked trackName"),
+//: longName for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Double Bass", "double-bass-plucked longName"),
+//: shortName for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "D. B.", "double-bass-plucked shortName"),
+//: channel for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "pizzicato", "double-bass-plucked channel"),
+//: channel for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "slap", "double-bass-plucked channel"),
+//: channel for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "pop", "double-bass-plucked channel"),
+//: channel for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "arco", "double-bass-plucked channel"),
+//: channel for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "tremolo", "double-bass-plucked channel"),
 
 //: description for Bass Guitar (tablature); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Bass guitar (tablature).", "bass-guitar-tablature description"),
@@ -6533,7 +6655,7 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "pizzicato", "violoncellos channel")
 QT_TRANSLATE_NOOP3("engraving/instruments", "tremolo", "violoncellos channel"),
 
 //: description for Contrabass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
-QT_TRANSLATE_NOOP3("engraving/instruments", "Contrabass (double bass).", "contrabass description"),
+QT_TRANSLATE_NOOP3("engraving/instruments", "Double bass played arco (with a bow) unless a pizzicato marking is present. Lowest string is tuned to E, or to C if an extension is used.", "contrabass description"),
 //: trackName for Contrabass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Contrabass", "contrabass trackName"),
 //: longName for Contrabass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
