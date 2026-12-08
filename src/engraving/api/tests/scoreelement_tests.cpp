@@ -55,3 +55,27 @@ TEST(Engraving_ApiScoreElementTests, wrapperOfUnaddedObjectOutlivesScore)
     delete clone;
     delete original;
 }
+
+//! Lists of items (selection.elements, segment.annotations and others) must wrap each item
+//! with the wrapper of its actual type, otherwise the type-specific properties (Note.pitch,
+//! Harmony.plainText and others) are undefined in plugins
+TEST(Engraving_ApiScoreElementTests, listItemsAreWrappedByTheirType)
+{
+    MasterScore* score = ScoreRW::readScore(DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+
+    Segment* segment = score->firstSegment(SegmentType::ChordRest);
+    ASSERT_TRUE(segment && segment->element(0));
+    ASSERT_TRUE(segment->element(0)->isChordRest());
+
+    std::vector<EngravingItem*> items = { segment->element(0) };
+    QObject owner;
+    QQmlListProperty<apiv1::EngravingItem> list = apiv1::wrapContainerProperty<apiv1::EngravingItem>(&owner, items);
+
+    ASSERT_EQ(list.count(&list), 1);
+    apiv1::EngravingItem* item = list.at(&list, 0);
+    EXPECT_TRUE(qobject_cast<apiv1::ChordRest*>(item));
+
+    delete item;
+    delete score;
+}
