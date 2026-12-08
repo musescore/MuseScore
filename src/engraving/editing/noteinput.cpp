@@ -638,6 +638,9 @@ void NoteInput::repeatChord(Transaction& tx, Score* score, const Chord* chord)
 Note* NoteInput::addTiedMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, Chord* prevChord, bool allowTransposition)
 {
     Note* n = addMidiPitch(tx, score, pitch, addFlag, allowTransposition);
+    if (!n) {
+        return nullptr;
+    }
     if (prevChord) {
         Note* nn = prevChord->findNote(n->pitch());
         if (nn) {
@@ -2140,15 +2143,16 @@ void NoteInput::realtimeAdvance(Transaction& tx, Score* score, bool allowTranspo
 
     is.moveToNextInputPos();
 
-    if (activeMidiPitches.empty()) {
-        score->setNoteRest(is.segment(), is.track(), NoteVal(), is.duration().fraction(), DirectionV::AUTO);
-    } else {
-        Chord* prevChord = prevCR->isChord() ? toChord(prevCR) : 0;
-        bool partOfChord = false;
-        for (int pitch : activeMidiPitches) {
-            NoteInput::addTiedMidiPitch(tx, score, pitch, partOfChord, prevChord, allowTransposition);
+    Chord* prevChord = prevCR->isChord() ? toChord(prevCR) : 0;
+    // a key the drum set doesn't map gives no note
+    bool partOfChord = false;
+    for (int pitch : activeMidiPitches) {
+        if (NoteInput::addTiedMidiPitch(tx, score, pitch, partOfChord, prevChord, allowTransposition)) {
             partOfChord = true;
         }
+    }
+    if (!partOfChord) {
+        score->setNoteRest(is.segment(), is.track(), NoteVal(), is.duration().fraction(), DirectionV::AUTO);
     }
 
     if (prevCR->measure() != is.segment()->measure()) {
