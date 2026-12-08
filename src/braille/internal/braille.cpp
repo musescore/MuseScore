@@ -1331,13 +1331,13 @@ void Braille::brailleMeasureItems(BrailleEngravingItemList* beiz, Measure* measu
     for (auto seg = measure->first(); seg; seg = seg->next()) {
         for (EngravingItem* annotation : seg->annotations()) {
             if (annotation->isExpression()) {
-                beiz->addEngravingItem(annotation, brailleExpressionText(toExpression(annotation), staffCount));           // Expression text is not rendered in the staff it is attached to, but in the first staff. See 11.1.1. Page 87. Music Braille Code 2015.
+                beiz->addEngravingItem(annotation, brailleExpressionText(toExpression(annotation)));           // Expression text is not rendered in the staff it is attached to, but in the first staff. See 11.1.1. Page 87. Music Braille Code 2015.
             } else if (annotation->isRehearsalMark()) {
-                beiz->addEngravingItem(annotation, brailleRehearsalMark(toRehearsalMark(annotation), staffCount));           // Rehearsal marks are not rendered in the staff they are attached to, but in the first staff. See 11.1.1. Page 87. Music Braille Code 2015.  // Rehearsal marks are not rendered in the staff they are attached to, but in the first staff. See 11.1.1. Page 87. Music Braille Code 2015.
+                beiz->addEngravingItem(annotation, brailleRehearsalMark(toRehearsalMark(annotation)));           // Rehearsal marks are not rendered in the staff they are attached to, but in the first staff. See 11.1.1. Page 87. Music Braille Code 2015.
             } else if (annotation->isStaffText()) {
-                beiz->addEngravingItem(annotation, brailleStaffText(toStaffText(annotation), staffCount));          // Staff text is not rendered in the staff it is attached to, but in the first staff. See 11.1.1. Page 87. Music Braille Code 2015.
+                beiz->addEngravingItem(annotation, brailleStaffText(toStaffText(annotation)));          // Staff text is not rendered in the staff it is attached to, but in the first staff. See 11.1.1. Page 87. Music Braille Code 2015.
             } else if (annotation->isSystemText()) {
-                beiz->addEngravingItem(annotation, brailleSystemText(toSystemText(annotation), staffCount));
+                beiz->addEngravingItem(annotation, brailleSystemText(toSystemText(annotation)));
             } else if (annotation->isTempoText()) {
                 beiz->addEngravingItem(annotation, brailleTempoText(toTempoText(annotation), staffCount));
             }
@@ -2676,7 +2676,7 @@ QString Braille::brailleRest(Rest* rest)
     return result;
 }
 
-QString Braille::brailleExpressionText(Expression* expression, int staffIdx)
+QString Braille::brailleExpressionText(Expression* expression)
 {
     if ((!expression) || (expression->plainText().isEmpty())) {
         return QString();
@@ -2687,7 +2687,7 @@ QString Braille::brailleExpressionText(Expression* expression, int staffIdx)
     return ">" + TextToUEBBraille().braille(expression->plainText());
 }
 
-QString Braille::brailleRehearsalMark(RehearsalMark* rehearsalMark, int staffIdx)
+QString Braille::brailleRehearsalMark(RehearsalMark* rehearsalMark)
 {
     if ((!rehearsalMark) || (rehearsalMark->plainText().isEmpty())) {
         return QString();
@@ -2698,7 +2698,7 @@ QString Braille::brailleRehearsalMark(RehearsalMark* rehearsalMark, int staffIdx
     return ">" + TextToUEBBraille().braille(rehearsalMark->plainText());
 }
 
-QString Braille::brailleStaffText(StaffText* staffText, int staffIdx)
+QString Braille::brailleStaffText(StaffText* staffText)
 {
     if (!staffText || staffText->plainText().isEmpty()) {
         return QString();
@@ -2709,7 +2709,7 @@ QString Braille::brailleStaffText(StaffText* staffText, int staffIdx)
     return ">" + TextToUEBBraille().braille(staffText->plainText());
 }
 
-QString Braille::brailleSystemText(SystemText* systemText, int staffIdx)
+QString Braille::brailleSystemText(SystemText* systemText)
 {
     if (!systemText || systemText->plainText().isEmpty()) {
         return QString();
