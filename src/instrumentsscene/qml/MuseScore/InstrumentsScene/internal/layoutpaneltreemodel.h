@@ -112,14 +112,21 @@ public:
 
     Q_INVOKABLE void load();
     Q_INVOKABLE void showOtherInstruments();
+
     Q_INVOKABLE void toggleStaveSharing(bool on);
     Q_INVOKABLE void ungroupSharedGroup(const QString& sharedPartId);
+    Q_INVOKABLE void setSelectedSharedGroupsCombined(bool combined);
+    Q_INVOKABLE void setSharedGroupCombined(const QModelIndex& index, bool combined);
+
     Q_INVOKABLE void toggleHideEmptyStaves(bool on);
     Q_INVOKABLE void setLayoutPanelVisible(bool visible);
+
     Q_INVOKABLE void selectRow(const QModelIndex& rowIndex);
     Q_INVOKABLE void clearSelection();
+
     Q_INVOKABLE void addInstruments();
     Q_INVOKABLE void addSystemMarkings();
+
     Q_INVOKABLE void moveSelectedRowsUp();
     Q_INVOKABLE void moveSelectedRowsDown();
     Q_INVOKABLE void removeSelectedRows();
@@ -129,8 +136,6 @@ public:
 
     Q_INVOKABLE void changeVisibilityOfSelectedRows(bool visible);
     Q_INVOKABLE void changeVisibility(const QModelIndex& index, bool visible);
-    Q_INVOKABLE void changeEnabledOfSelectedRows(bool enable);
-    Q_INVOKABLE void changeEnabled(const QModelIndex& index, bool enable);
 
     Q_INVOKABLE void setExpanded(const QModelIndex& index, bool expand);
     Q_INVOKABLE void setAllExpanded(bool expand);

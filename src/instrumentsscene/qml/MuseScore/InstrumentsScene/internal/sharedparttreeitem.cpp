@@ -35,16 +35,18 @@ using namespace muse;
 SharedPartTreeItem::SharedPartTreeItem(IMasterNotationPtr masterNotation, INotationPtr notation, QObject* parent)
     : PartTreeItem(masterNotation, notation, parent, LayoutPanelItemType::ItemType::SHARED_PART)
 {
-    listenEnabledChanged();
 }
 
 void SharedPartTreeItem::init(const notation::Part* part)
 {
     PartTreeItem::init(part);
 
-    updateEnabled();
+    updateCombined();
+}
 
-    m_ignoreEnabledChanged = false;
+bool SharedPartTreeItem::isCombined() const
+{
+    return m_isCombined;
 }
 
 bool SharedPartTreeItem::applyDrop(const AbstractLayoutPanelTreeItem* dragged)
@@ -66,34 +68,20 @@ void SharedPartTreeItem::onScoreChanged(const mu::engraving::ScoreChanges& chang
         setTitle(part()->partName().simplified());
     }
 
-    m_ignoreEnabledChanged = true;
-    updateEnabled();
-    m_ignoreEnabledChanged = false;
+    updateCombined();
 }
 
-void SharedPartTreeItem::updateEnabled()
+void SharedPartTreeItem::updateCombined()
 {
-    const bool enabled = engraving::toSharedPart(part())->enabled();
-    setIsExpandable(enabled);
-    setIsEnabled(enabled);
-}
+    const bool combined = engraving::toSharedPart(part())->enabled();
+    setIsExpandable(combined);
 
-void SharedPartTreeItem::listenEnabledChanged()
-{
-    connect(this, &AbstractLayoutPanelTreeItem::isEnabledChanged, this, [this](bool enable) {
-        if (m_ignoreEnabledChanged) {
-            return;
-        }
+    if (m_isCombined == combined) {
+        return;
+    }
 
-        INotationPartsPtr parts = notation()->parts();
-        if (!parts) {
-            return;
-        }
-
-        if (parts->partExists(id())) {
-            parts->setSharedPartEnabled(id(), enable);
-        }
-    });
+    m_isCombined = combined;
+    emit isCombinedChanged();
 }
 
 bool SharedPartTreeItem::isTitleAffected(const mu::engraving::ScoreChanges& changes) const

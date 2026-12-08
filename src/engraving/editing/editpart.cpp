@@ -564,7 +564,7 @@ void EditPart::setStaffConfig(Transaction& tx, Score* score, Staff* staff, const
 
 void EditPart::setSharedPartEnabled(Transaction&, Score* score, Part* part, bool enabled)
 {
-    if (!score || !part) {
+    if (!score || !part || !part->isSharedPart()) {
         return;
     }
 

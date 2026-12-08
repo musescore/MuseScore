@@ -31,13 +31,20 @@
 #include "interactive/iinteractive.h"
 #include "notation/iselectinstrumentscenario.h"
 
+namespace mu::engraving {
+class LinkedObjects;
+}
+
 namespace mu::instrumentsscene {
+class StaffTreeItem;
+
 class PartTreeItem : public AbstractLayoutPanelTreeItem, public muse::Contextable, public muse::async::Asyncable
 {
     Q_OBJECT
 
     Q_PROPERTY(LayoutPanelItemType::SharedGroupRole sharedGroupRole READ sharedGroupRole NOTIFY sharedGroupChanged)
     Q_PROPERTY(PartTreeItem * sharedGroupHeader READ sharedGroupHeader NOTIFY sharedGroupChanged)
+    Q_PROPERTY(QString hoveredStaffId READ hoveredStaffId WRITE setHoveredStaffId NOTIFY hoveredStaffIdChanged FINAL)
 
     QML_ELEMENT;
     QML_UNCREATABLE("Must be created in C++ only")
@@ -74,20 +81,33 @@ public:
 
     bool isHiddenByCollapse() const override;
 
+    void updateStaffLinks();
+
+    QString hoveredStaffId() const;
+    void setHoveredStaffId(const QString& staffId);
+
     Q_INVOKABLE QString instrumentId() const;
     Q_INVOKABLE void replaceInstrument();
     Q_INVOKABLE void resetAllFormatting();
 
 signals:
     void sharedGroupChanged();
+    void hoveredStaffIdChanged();
 
 protected:
     void listenVisibilityChanged();
     void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
+    void onChildrenChanged() override;
     void updateVisibility();
 
 private:
-    bool isCombinedOntoSharedStaves(const notation::Part* part) const;
+    struct StaffRow {
+        StaffTreeItem* item = nullptr;
+        const mu::engraving::LinkedObjects* links = nullptr;
+    };
+
+    std::vector<StaffRow> staffRows() const;
+    void updateLinkLines();
 
     PartTreeItem* groupToJoin(const AbstractLayoutPanelTreeItem* dragged) const;
 
@@ -100,5 +120,6 @@ private:
     bool m_partExists = false;
     LayoutPanelItemType::SharedGroupRole m_sharedGroupRole = LayoutPanelItemType::NOT_IN_GROUP;
     QPointer<PartTreeItem> m_sharedGroupHeader;
+    muse::ID m_hoveredStaffId;
 };
 }

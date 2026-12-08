@@ -36,7 +36,6 @@ RowLayout {
     required property AbstractLayoutPanelTreeItem item
     required property int depth
     required property bool isExpanded
-    required property bool isEnabled
     required property bool isInCombinedGroup
     required property bool isStaveSharingEnabled
     required property bool isHovered
@@ -47,10 +46,11 @@ RowLayout {
 
     readonly property string title: root.item ? root.item.title : ""
     readonly property bool isPopupOpened: settingsPopup.isOpened || groupMenu.isMenuOpened
+    readonly property bool isStaffHovered: staffHover.hovered
 
     signal visibilityToggled(bool visible)
     signal expandToggled(bool expand)
-    signal enabledToggled(bool enabled)
+    signal combinedToggled(bool combined)
     signal ungroupRequested()
 
     QtObject {
@@ -59,29 +59,64 @@ RowLayout {
         readonly property int type: root.item ? root.item.type : LayoutPanelItemType.UNDEFINED
         readonly property bool isItemVisible: Boolean(root.item) && root.item.isVisible
         readonly property bool isSharedPart: prv.type === LayoutPanelItemType.SHARED_PART
+        readonly property bool isCombined: Boolean((root.item as SharedPartTreeItem)?.isCombined)
 
-        // A group that isn't combined and the instruments of one that is
-        readonly property bool isEyeHidden: prv.isSharedPart ? !root.isEnabled : root.isInCombinedGroup
+        readonly property bool isEyeHidden: prv.isSharedPart && !prv.isCombined
     }
 
-    spacing: 2
+    spacing: 4
+
+    // Also over the row's buttons, unlike isHovered
+    HoverHandler {
+        id: staffHover
+
+        property PartTreeItem hoveredPart: null
+        property string hoveredStaffId: ""
+
+        enabled: prv.type === LayoutPanelItemType.STAFF
+
+        function setStaffHovered(hovered) {
+            if (hovered) {
+                const part = root.item?.parentItem as PartTreeItem
+                if (!part) {
+                    return
+                }
+                staffHover.hoveredPart = part
+                staffHover.hoveredStaffId = root.item.id
+                part.hoveredStaffId = root.item.id
+                return
+            }
+
+            if (staffHover.hoveredPart?.hoveredStaffId === staffHover.hoveredStaffId) {
+                staffHover.hoveredPart.hoveredStaffId = ""
+            }
+            staffHover.hoveredPart = null
+            staffHover.hoveredStaffId = ""
+        }
+
+        onHoveredChanged: {
+            staffHover.setStaffHovered(staffHover.hovered)
+        }
+
+        // No hoveredChanged when destroyed while hovered
+        Component.onDestruction: {
+            staffHover.setStaffHovered(false)
+        }
+    }
 
     Loader {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.leftMargin: {
-            // Keeps the title in line while the eye is hidden
-            let margin = prv.isEyeHidden ? ui.theme.defaultButtonSize + root.spacing : 0
+        // Keeps the title in line while the eye is hidden
+        Layout.leftMargin: prv.isEyeHidden ? ui.theme.defaultButtonSize + root.spacing : 0
 
-            if (root.isInCombinedGroup) {
-                margin += ui.theme.defaultButtonSize / 2
+        sourceComponent: {
+            if (prv.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER) {
+                return systemObjectsLayerTitleComp
             }
 
-            return margin
+            return prv.type === LayoutPanelItemType.STAFF ? staffControlsComp : visibilityControlsComp
         }
-
-        sourceComponent: prv.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER ? systemObjectsLayerTitleComp
-                                                                                : visibilityControlsComp
     }
 
     FlatButton {
@@ -144,7 +179,7 @@ RowLayout {
         id: sharedPartToggle
 
         visible: prv.isSharedPart && root.isStaveSharingEnabled
-        checked: Boolean(root.item) && root.item.isEnabled
+        checked: prv.isCombined
 
         navigation.panel: root.navigationPanel
         navigation.row: root.navigationRow
@@ -153,7 +188,7 @@ RowLayout {
         toolTipTitle: qsTrc("layoutpanel", "Combine onto shared staves")
 
         onToggled: function() {
-            root.enabledToggled(!sharedPartToggle.checked)
+            root.combinedToggled(!sharedPartToggle.checked)
         }
     }
 
@@ -164,21 +199,21 @@ RowLayout {
             navigationPanel: root.navigationPanel
             navigationRow: root.navigationRow
 
-            title: root.title
-            isRootControl: prv.type === LayoutPanelItemType.PART || prv.isSharedPart
+            spacing: root.spacing
 
-            // A group that isn't combined is dimmed
+            title: root.title
+            isRootControl: (prv.type === LayoutPanelItemType.PART || prv.isSharedPart) && !prv.isEyeHidden && !root.isInCombinedGroup
+
             useVisibilityButton: !prv.isEyeHidden
-            opacity: prv.isSharedPart && !root.isEnabled ? 0.7 : 1
+            canChangeVisibility: !root.isInCombinedGroup
 
             isVisible: prv.isItemVisible
             onVisibilityButtonClicked: function(isVisible) {
                 root.visibilityToggled(!isVisible)
             }
 
-            isEnabled: root.isEnabled
-
             isExpandable: Boolean(root.item) && root.item.isExpandable
+            makeRoomForExpandButton: true
             isExpanded: root.isExpanded
             expandableDepth: root.depth
             onExpandButtonClicked: function(expand) {
@@ -188,15 +223,39 @@ RowLayout {
     }
 
     Component {
+        id: staffControlsComp
+
+        LayoutPanelStaffControls {
+            id: staffControls
+
+            readonly property StaffTreeItem staffItem: root.item as StaffTreeItem
+
+            title: root.title
+            isItemVisible: prv.isItemVisible
+            linkLines: staffControls.staffItem?.linkLines ?? ({})
+            linkDescription: staffControls.staffItem?.linkDescription ?? ""
+            canChangeVisibility: !root.isInCombinedGroup
+
+            navigationPanel: root.navigationPanel
+            navigationRow: root.navigationRow
+
+            onVisibilityToggled: function(visible) {
+                root.visibilityToggled(visible)
+            }
+        }
+    }
+
+    Component {
         id: systemObjectsLayerTitleComp
 
         RowLayout {
-            spacing: 2
+            spacing: root.spacing
 
             StyledIconLabel {
                 Layout.preferredWidth: ui.theme.defaultButtonSize // same as the eye, so the titles line up
 
-                iconCode: IconCode.MINUS
+                // Below the bottom staff, otherwise above the next one
+                iconCode: Boolean(root.item?.isLastChild) ? IconCode.ARROW_TURN_UP : IconCode.ARROW_TURN_DOWN
             }
 
             StyledTextLabel {
