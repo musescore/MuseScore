@@ -113,13 +113,11 @@ public:
     Fraction ticks() const;
     Segment* first() const { return m_first; }
     Segment* last() const { return m_last; }
-    const std::vector<Spanner*>& clonedSpanners() const { return m_clonedSpanners; }
     void fill(const Fraction&);
     bool truncate(const Fraction&);
 
 protected:
     std::vector<Spanner*> m_spanner;
-    std::vector<Spanner*> m_clonedSpanners;
     std::vector<Annotation> m_annotations;
 
 private:
