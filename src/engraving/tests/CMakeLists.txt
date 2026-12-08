@@ -132,6 +132,7 @@ set(MODULE_TEST_SRC
 if (MUE_BUILD_ENGRAVING_DEVTOOLS)
 set(MODULE_TEST_SRC ${MODULE_TEST_SRC}
     ${CMAKE_CURRENT_LIST_DIR}/drawdata_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/midirecording_tests.cpp
 )
 endif()
 

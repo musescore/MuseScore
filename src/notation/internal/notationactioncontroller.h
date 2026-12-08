@@ -382,6 +382,8 @@ private:
     void registerViewCommand(const muse::rcommand::Command&, void (INotationViewController::*)(P1), P1);
 
     muse::Ret zoomToPercent(const muse::rcommand::Params& params);
+    muse::Ret midiRealtimeRecord();
+    muse::Ret midiApplyQuantize(const muse::rcommand::Params& params);
 
     INotationViewController* m_viewController = nullptr;
 

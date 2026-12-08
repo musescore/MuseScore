@@ -20,6 +20,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "playbacktoolbarmodel.h"
+#include "notation/inotation.h"
+#include "notation/inotationmidiinput.h"
 
 #include <vector>
 
@@ -62,6 +64,7 @@ static const ToolConfig& defaultPlaybackToolConfig()
         config.items = {
             { RewindCommand::id, true },
             { "play-toggle", true }, // virtual code
+            { muse::rcommand::Command("command://notation/midi-realtime-record"), true },
             { ToggleLoopCommand::id, true },
             { LoopInCommand::id, true },
             { LoopOutCommand::id, true },
@@ -94,6 +97,21 @@ void PlaybackToolBarModel::setupConnections()
 
     playbackController()->isPlayingChanged().onReceive(this, [this](bool) {
         updatePlayItem();
+        updateRecordItem();
+    });
+
+    auto bindRecordState = [this]() {
+        if (auto notation = projectSession()->currentNotation(); notation && notation->midiInput()) {
+            notation->midiInput()->recordingStateChanged().onNotify(this, [this]() {
+                updateRecordItem();
+            }, Asyncable::Mode::SetReplace);
+        }
+        updateRecordItem();
+    };
+    bindRecordState();
+
+    projectSession()->currentNotationChanged().onNotify(this, [this, bindRecordState]() {
+        bindRecordState();
     });
 
     playbackController()->playbackPositionChanged().onReceive(this, [this](secs_t secs) {
@@ -150,6 +168,7 @@ void PlaybackToolBarModel::updateActions()
     result << settingsItem;
 
     setItems(result);
+    updateRecordItem();
 }
 
 MenuItem* PlaybackToolBarModel::makeInputPitchMenu()
@@ -241,6 +260,17 @@ muse::uicomponents::MenuItem* PlaybackToolBarModel::makePlayItem()
     MenuItem* item = makeMenuItem(command);
     item->setId(PLAY_TOGGLE_ID);
     return item;
+}
+
+void PlaybackToolBarModel::updateRecordItem()
+{
+    MenuItem& item = findItem(QStringLiteral("command://notation/midi-realtime-record"));
+    if (item.isValid()) {
+        auto notation = projectSession()->currentNotation();
+        bool active = notation && notation->midiInput()
+                      && (notation->midiInput()->isRecording() || notation->midiInput()->isRecordingArmed());
+        item.setChecked(active);
+    }
 }
 
 void PlaybackToolBarModel::updatePlayItem()

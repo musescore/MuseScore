@@ -210,6 +210,8 @@ target_sources(engraving PRIVATE
     editing/navigation.cpp
     editing/navigation.h
     editing/noteinput.cpp
+    editing/midirecorder.h
+    editing/midirecorder.cpp
     editing/noteinput.h
     editing/paste.cpp
     editing/paste.h

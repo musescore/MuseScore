@@ -31,6 +31,7 @@
     {
       "scope": "NOTATION_PAGE",
       "shortcuts": [
+        {"command": "command://notation/midi-realtime-record", "sequences": ["Shift+R"], "autorepeat": false},
         {"command": "command://app/dock/toggle-instruments",  "sequences": ["F7"], "autorepeat": false},
         {"command": "command://app/dock/toggle-palettes",  "sequences": ["F9"], "autorepeat": false},
         {"command": "command://app/dock/toggle-mixer",  "sequences": ["F10"], "autorepeat": false},

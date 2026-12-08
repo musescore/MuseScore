@@ -74,7 +74,15 @@ Item {
             width: 30
             height: width
 
-            icon: Boolean(item) ? item.icon : IconCode.NONE
+            icon: Boolean(item) && item.id === "command://notation/midi-realtime-record" ? IconCode.NONE : (Boolean(item) ? item.icon : IconCode.NONE)
+
+            StyledIconLabel {
+                anchors.centerIn: parent
+                iconCode: IconCode.RECORD_FILL
+                font: ui.theme.toolbarIconsFont
+                color: "#E53935"
+                visible: Boolean(btn.item) && btn.item.id === "command://notation/midi-realtime-record"
+            }
 
             toolTipTitle: Boolean(item) ? item.title : ""
             toolTipDescription: Boolean(item) ? item.description : ""

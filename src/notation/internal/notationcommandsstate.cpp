@@ -340,8 +340,24 @@ void NotationCommandsState::init()
         return;
     }
 
-    projectSession()->projectChanged().onNotify(this, [this]() {
+    auto bindRecordingState = [this]() {
+        if (auto notation = projectSession()->currentNotation(); notation && notation->midiInput()) {
+            notation->midiInput()->recordingStateChanged().onNotify(this, [this]() {
+                updateCommandStates({ MidiRealtimeRecordCommand::id });
+            }, Asyncable::Mode::SetReplace);
+        }
+        updateCommandStates({ MidiRealtimeRecordCommand::id });
+    };
+    bindRecordingState();
+
+    projectSession()->projectChanged().onNotify(this, [this, bindRecordingState]() {
         updateCommandStates();
+        bindRecordingState();
+    });
+
+    projectSession()->currentNotationChanged().onNotify(this, [this, bindRecordingState]() {
+        updateCommandStates();
+        bindRecordingState();
     });
 
     if (interactive()) {
@@ -588,6 +604,13 @@ CommandState NotationCommandsState::doCommandState(const Command& command) const
 
     if (command == ToggleAutomationCommand::id) {
         return CommandState(true, controller()->isAutomationModeEnabled());
+    }
+
+    if (command == MidiRealtimeRecordCommand::id) {
+        auto notation = projectSession()->currentNotation();
+        bool active = notation && notation->midiInput()
+                      && (notation->midiInput()->isRecording() || notation->midiInput()->isRecordingArmed());
+        return CommandState(true, active);
     }
 
     if (muse::contains(DEBUG_COMMANDS, command)) {

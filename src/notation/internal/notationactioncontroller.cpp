@@ -41,6 +41,9 @@
 #include "notation/inotationautomation.h" // IWYU pragma: keep
 #include "notation/inotationelements.h"
 #include "notation/inotationmidiinput.h"
+#include "interactive/iinteractive.h"
+#include <QJsonDocument>
+#include <QJsonObject>
 #include "notation/inotationnoteinput.h"
 #include "notation/inotationplayback.h" // IWYU pragma: keep
 #include "notation/inotationselection.h"
@@ -115,6 +118,8 @@ void NotationActionController::init()
 
     // note input commands
     registerCommand<ToggleNoteInputCommand>(&Controller::toggleNoteInput);
+    registerCommand<MidiRealtimeRecordCommand>(&Controller::midiRealtimeRecord);
+    registerCommandWithParams(MIDI_APPLY_QUANTIZE_COMMAND, &Controller::midiApplyQuantize);
     registerCommand<ToggleInsertModeCommand>(&Controller::toggleNoteInputInsert);
     registerCommand<RealtimeAdvanceCommand>(&Controller::realtimeAdvance);
 
@@ -352,6 +357,31 @@ void NotationActionController::init()
 
             interaction->noteInput()->stateChanged().onNotify(this, [this]() {
                 m_noteInputStateChanged.notify();
+            }, Asyncable::Mode::SetReplace);
+
+            notation->midiInput()->quantizeDialogRequested().onReceive(this,
+                                                                       [this](const INotationMidiInput::MidiQuantizeDialogRequest& req) {
+                muse::UriQuery query("musescore://notation/midiquantize");
+                query.addParam("tsNum", muse::Val(req.tsNum));
+                query.addParam("tsDenom", muse::Val(req.tsDenom));
+                query.addParam("gridIndex", muse::Val(req.gridIndex));
+                query.addParam("allowTriplets", muse::Val(req.allowTriplets));
+                query.addParam("regroupRhythms", muse::Val(req.regroupRhythms));
+                query.addParam("deSwing", muse::Val(req.deSwing));
+                query.addParam("preserveVelocity", muse::Val(req.preserveVelocity));
+                query.addParam("generateDynamics", muse::Val(req.generateDynamics));
+                query.addParam("latencyMs", muse::Val(req.latencyMs));
+                query.addParam("bufSize", muse::Val(req.bufSize));
+                query.addParam("smpRate", muse::Val(req.smpRate));
+                query.addParam("showSplitOption", muse::Val(req.showSplitOption));
+                query.addParam("splitIndex", muse::Val(req.splitIndex));
+                query.addParam("voiceModeIndex", muse::Val(req.voiceModeIndex));
+                interactive()->open(query).onResolve(this, [this](const muse::Val& val) {
+                    auto curNotation = projectSession()->currentNotation();
+                    if (curNotation && curNotation->midiInput()) {
+                        curNotation->midiInput()->applyQuantizationResult(val.toQString());
+                    }
+                });
             }, Asyncable::Mode::SetReplace);
 
             interaction->textEditingStarted().onNotify(this, [this]() {
@@ -3968,5 +3998,31 @@ muse::Ret NotationActionController::zoomToPercent(const muse::rcommand::Params& 
 
     int zoomPercentage = params.at("percent").toInt();
     m_viewController->setZoom(zoomPercentage);
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::midiRealtimeRecord()
+{
+    auto notation = projectSession()->currentNotation();
+    if (!notation || !notation->midiInput()) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+    auto midiInput = notation->midiInput();
+    if (midiInput->isRecording() || midiInput->isRecordingArmed()) {
+        midiInput->stopRecording();
+    } else {
+        midiInput->armRecording();
+    }
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::midiApplyQuantize(const muse::rcommand::Params& params)
+{
+    auto notation = projectSession()->currentNotation();
+    if (!notation || !notation->midiInput()) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+    QString jsonStr = params.contains("json") ? params.at("json").toQString() : QString();
+    notation->midiInput()->applyQuantizationResult(jsonStr);
     return muse::make_ok();
 }

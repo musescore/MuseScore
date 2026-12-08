@@ -32,6 +32,7 @@ using namespace mu::notation;
 
 static const std::vector<CommandInfo> s_commandInfos = {
     makeCommandInfo<CancelCommand>(),
+    makeCommandInfo<MidiRealtimeRecordCommand>(),
     makeCommandInfo<UndoCommand>(),
     makeCommandInfo<RedoCommand>(),
     makeCommandInfo<CopyCommand>(),

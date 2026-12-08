@@ -1290,7 +1290,9 @@ struct AddTupletCommand {
 
     AddTupletCommand() = default;
     AddTupletCommand(int tupletCount)
-        : ratio(std::to_string(tupletCount) + "/2") {}
+        : ratio(std::to_string(tupletCount) + "/2")
+    {
+    }
 };
 
 // aliases for add tuplet command
@@ -1385,7 +1387,10 @@ struct AddBoxesCommand {
 
     AddBoxesCommand() = default;
     AddBoxesCommand(BoxType boxType, AddBoxesTarget target, int count = 1, bool needInputCount = false)
-        : boxType(boxType), target(target), count(count), needInputCount(needInputCount) {}
+        : boxType(boxType), target(target),
+        count(count), needInputCount(needInputCount)
+    {
+    }
 };
 
 // aliases for add boxes command
@@ -4069,12 +4074,14 @@ inline static const muse::rcommand::Command CONTEXT_MENU_OF_SELECTION_COMMAND("c
 inline static const muse::rcommand::Command SHOW_SEARCH_COMMAND("command://notation/view/show-search");
 
 // piano keyboard commands
-inline static const muse::rcommand::Command PIANO_KEYBOARD_SET_NUMBER_OF_KEYS_COMMAND("command://notation/piano-keyboard/set-number-of-keys");
+inline static const muse::rcommand::Command PIANO_KEYBOARD_SET_NUMBER_OF_KEYS_COMMAND(
+    "command://notation/piano-keyboard/set-number-of-keys");
 
 // diagnostic commands
 inline static const muse::rcommand::Command DIAGNOSTIC_VIEW_REDRAW_COMMAND("command://notation/diagnostic/view-redraw");
 
-inline static const muse::rcommand::Command SHOW_ELEMENT_BOUNDING_RECTS_COMMAND("command://notation/diagnostic/show-element-bounding-rects");
+inline static const muse::rcommand::Command SHOW_ELEMENT_BOUNDING_RECTS_COMMAND(
+    "command://notation/diagnostic/show-element-bounding-rects");
 inline static const muse::rcommand::Command COLOR_ELEMENT_SHAPES_COMMAND("command://notation/diagnostic/color-element-shapes");
 inline static const muse::rcommand::Command SHOW_SEGMENT_SHAPES_COMMAND("command://notation/diagnostic/show-segment-shapes");
 inline static const muse::rcommand::Command COLOR_SEGMENT_SHAPES_COMMAND("command://notation/diagnostic/color-segment-shapes");
@@ -4092,6 +4099,16 @@ struct CheckForScoreCorruptionsCommand {
     cprop_decl description = TranslatableString("action", "Diagnostic: Check for score corruptions");
     cprop_decl availabilities = Availability::All;
 };
+
+struct MidiRealtimeRecordCommand {
+    cprop_decl id = Command("command://notation/midi-realtime-record");
+    cprop_decl title = MnemonicString("action", "Record MIDI in real time");
+    cprop_decl description = TranslatableString("action", "Record real-time MIDI performance onto the score");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::RECORD_FILL, Checkable::Yes);
+    cprop_decl availabilities = Availability::All;
+};
+
+inline static const muse::rcommand::Command MIDI_APPLY_QUANTIZE_COMMAND("command://notation/midi-apply-quantize");
 
 //! NOTE "Read" commands for MCP and maybe API
 //inline static const muse::rcommand::Command GET_NOTEINPUT_STATE_COMMAND("command://notation/get-noteinput-state");

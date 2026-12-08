@@ -29,6 +29,7 @@
 
 #include "modularity/ioc.h"
 #include "iplaybackcontroller.h"
+#include "project/iprojectsession.h"
 #include "notation/inotationconfiguration.h"
 
 namespace mu::playback {
@@ -55,6 +56,7 @@ class PlaybackToolBarModel : public muse::uicomponents::AbstractMenuModel
 
     muse::GlobalInject<notation::INotationConfiguration> notationConfiguration;
     muse::ContextInject<IPlaybackController> playbackController = { this };
+    muse::ContextInject<project::IProjectSession> projectSession = { this };
 
 public:
     explicit PlaybackToolBarModel(QObject* parent = nullptr);
@@ -104,6 +106,7 @@ private:
 
     muse::uicomponents::MenuItem* makePlayItem();
     void updatePlayItem();
+    void updateRecordItem();
 
     void updatePlayPosition(muse::audio::secs_t secs);
 

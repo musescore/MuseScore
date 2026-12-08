@@ -196,6 +196,7 @@ qt_add_qml_module(notationscene_qml
         percussionpanel/PercussionPanelPadContent.qml
         percussionpanel/PercussionPanelToolBar.qml
         PercussionPanelPadSwapDialog.qml
+        MidiQuantizeDialog.qml
         PianoKeyboardPanel.qml
         SelectionFilterPanel.qml
         SelectMeasuresCountDialog.qml
