@@ -35,6 +35,7 @@ install(FILES
       TC12_ScorePartsSaveReopen.js
       TC13_Tuplets.js
       TC14_GuitarTabCustomPart.js
+      TC15_TransposingInstruments.js
       DESTINATION ${MUSE_APP_INSTALL_RESOURCES_LOCATION}/testflowscripts
       )
 
