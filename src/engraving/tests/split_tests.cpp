@@ -27,6 +27,7 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/slur.h"
 #include "engraving/editing/splitjoinmeasure.h"
 #include "engraving/editing/transaction/transaction.h"
 
@@ -175,6 +176,59 @@ TEST_F(Engraving_SplitTests, splitTieAtStart) {
     Tie* tie3 = checkTie();
     ASSERT_TRUE(tie3);
     EXPECT_EQ(tie3, tie1);
+
+    delete score;
+}
+
+TEST_F(Engraving_SplitTests, splitSlurStartingInMeasure) {
+    // Splitting a measure in which a slur starts must replace that slur, not duplicate it,
+    // and leave it anchored in the new measures rather than the removed one
+    MasterScore* score = ScoreRW::readScore(SPLIT_DATA_DIR + "split295207.mscx");
+    ASSERT_TRUE(score);
+
+    auto slurs = [&]() {
+        std::vector<Slur*> result;
+        for (const auto& [tick, spanner] : score->spanner()) {
+            if (spanner->isSlur()) {
+                result.push_back(toSlur(spanner));
+            }
+        }
+        return result;
+    };
+    auto isInScore = [&](const Measure* measure) {
+        for (const Measure* m = score->firstMeasure(); m; m = m->nextMeasure()) {
+            if (m == measure) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    const std::vector<Slur*> slursBefore = slurs();
+    ASSERT_EQ(slursBefore.size(), 2);
+
+    // the second slur starts on the second chord of measure 2 (in 2/4), where the measure is split
+    const Fraction splitTick(5, 4);
+    ASSERT_EQ(slursBefore.back()->tick(), splitTick);
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving split tests"), [&](auto& tx) {
+        SplitJoinMeasure::splitMeasure(tx, score, splitTick);
+    });
+
+    const std::vector<Slur*> slursAfter = slurs();
+    ASSERT_EQ(slursAfter.size(), 2);
+    for (Slur* slur : slursAfter) {
+        ASSERT_TRUE(slur->startCR());
+        ASSERT_TRUE(slur->endCR());
+        EXPECT_TRUE(isInScore(slur->startCR()->measure()));
+        EXPECT_TRUE(isInScore(slur->endCR()->measure()));
+    }
+    EXPECT_EQ(slursAfter.back()->tick(), splitTick);
+    EXPECT_EQ(slursAfter.back()->startCR()->measure()->tick(), splitTick);
+
+    score->undoRedo(true, nullptr);
+
+    EXPECT_EQ(slurs(), slursBefore);
 
     delete score;
 }

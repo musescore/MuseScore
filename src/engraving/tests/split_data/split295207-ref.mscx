@@ -249,12 +249,6 @@
         <eid>p_p</eid>
         <track>0</track>
         </Slur>
-      <Slur>
-        <startElement>Y_Y</startElement>
-        <endElement>g_g</endElement>
-        <eid>q_q</eid>
-        <track>0</track>
-        </Slur>
       </SpannerMap>
     </Score>
   </museScore>
