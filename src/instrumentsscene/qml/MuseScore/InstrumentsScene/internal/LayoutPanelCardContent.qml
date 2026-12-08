@@ -61,10 +61,11 @@ RowLayout {
         readonly property bool isSharedPart: prv.type === LayoutPanelItemType.SHARED_PART
         readonly property bool isCombined: Boolean((root.item as SharedPartTreeItem)?.isCombined)
 
-        readonly property bool isEyeHidden: prv.isSharedPart && !prv.isCombined
+        readonly property bool isUncombinedGroup: prv.isSharedPart && !prv.isCombined
+        readonly property bool isEyeHidden: prv.isUncombinedGroup || (prv.type === LayoutPanelItemType.PART && root.isInCombinedGroup)
     }
 
-    spacing: 4
+    spacing: 2
 
     // Also over the row's buttons, unlike isHovered
     HoverHandler {
@@ -107,8 +108,16 @@ RowLayout {
     Loader {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        // Keeps the title in line while the eye is hidden
-        Layout.leftMargin: prv.isEyeHidden ? ui.theme.defaultButtonSize + root.spacing : 0
+        Layout.leftMargin: {
+            // Keeps the title in line while the eye is hidden
+            let margin = prv.isEyeHidden ? ui.theme.defaultButtonSize + root.spacing : 0
+
+            if (root.isInCombinedGroup) {
+                margin += ui.theme.defaultButtonSize / 2
+            }
+
+            return margin
+        }
 
         sourceComponent: {
             if (prv.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER) {
@@ -151,10 +160,6 @@ RowLayout {
             settingsPopup.toggle(settingsButton)
         }
 
-        Behavior on opacity {
-            NumberAnimation { duration: 150 }
-        }
-
         LayoutPanelItemSettingsPopup {
             id: settingsPopup
 
@@ -177,6 +182,8 @@ RowLayout {
 
     ToggleButton {
         id: sharedPartToggle
+
+        Layout.rightMargin: 5
 
         visible: prv.isSharedPart && root.isStaveSharingEnabled
         checked: prv.isCombined
@@ -206,13 +213,16 @@ RowLayout {
 
             useVisibilityButton: !prv.isEyeHidden
             canChangeVisibility: !root.isInCombinedGroup
+            opacity: prv.isUncombinedGroup ? 0.7 : 1
 
             isVisible: prv.isItemVisible
             onVisibilityButtonClicked: function(isVisible) {
                 root.visibilityToggled(!isVisible)
             }
 
-            isExpandable: Boolean(root.item) && root.item.isExpandable
+            // An uncombined group shows a disabled chevron
+            isExpandable: Boolean(root.item) && (root.item.isExpandable || prv.isSharedPart)
+            isEnabled: !prv.isUncombinedGroup
             makeRoomForExpandButton: true
             isExpanded: root.isExpanded
             expandableDepth: root.depth
@@ -231,7 +241,7 @@ RowLayout {
             readonly property StaffTreeItem staffItem: root.item as StaffTreeItem
 
             title: root.title
-            isItemVisible: prv.isItemVisible
+            isItemVisible: root.isInCombinedGroup ? Boolean(root.item?.parentItem?.isVisible) : prv.isItemVisible
             linkLines: staffControls.staffItem?.linkLines ?? ({})
             linkDescription: staffControls.staffItem?.linkDescription ?? ""
             canChangeVisibility: !root.isInCombinedGroup
@@ -260,7 +270,7 @@ RowLayout {
 
             StyledTextLabel {
                 Layout.fillWidth: true
-                Layout.leftMargin: 4
+                Layout.leftMargin: ui.theme.defaultButtonSize + 4 // past the expand button's place, like other titles
                 Layout.rightMargin: 8
 
                 text: root.title

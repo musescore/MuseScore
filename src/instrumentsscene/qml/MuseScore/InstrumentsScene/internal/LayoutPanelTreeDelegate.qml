@@ -72,8 +72,6 @@ DropArea {
         id: prv
 
         readonly property int itemSpacing: 8
-        readonly property int systemMarkingsSpacing: 2 // attached to the item below
-        readonly property int expandedPartSpacing: 1
 
         readonly property bool isDragged: Boolean(root.draggedItem) && root.item === root.draggedItem
         readonly property bool isGroupHeader: root.item?.type === LayoutPanelItemType.SHARED_PART
@@ -93,19 +91,16 @@ DropArea {
         // A collapsed group ends at its header
         readonly property bool isGroupBottom: prv.isCardBottom
                                               && (prv.isGroupHeader ? !root.item.isExpanded : Boolean(prv.groupPart?.isLastChild))
-
-        readonly property bool isSystemMarkingsAbove: root.item?.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER
-                                                      && !root.item.isLastChild
     }
 
     implicitHeight: {
         let height = content.anchors.topMargin + root.cardHeight
         if (!prv.isCardBottom) {
-            return height + (root.cardDepth === 0 ? prv.expandedPartSpacing : 0)
+            return height
         }
 
         if (!prv.isInGroup) {
-            return height + (prv.isSystemMarkingsAbove ? prv.systemMarkingsSpacing : prv.itemSpacing)
+            return height + prv.itemSpacing
         }
 
         return height + root.groupPadding + (prv.isGroupBottom ? prv.itemSpacing : 0)
@@ -138,8 +133,6 @@ DropArea {
         readonly property bool isPressed: Boolean(root.groupHeader) && root.pressedGroupHeader === root.groupHeader
         readonly property bool isSelected: Boolean(root.groupHeader?.isSelected)
 
-        readonly property bool isAccent: groupBackground.isSelected || prv.isDropTarget
-
         anchors.fill: parent
         anchors.leftMargin: root.sideMargin - root.groupPadding
         anchors.rightMargin: root.sideMargin - root.groupPadding
@@ -152,23 +145,17 @@ DropArea {
         bottomLeftRadius: prv.isGroupBottom ? root.groupRadius : 0
         bottomRightRadius: prv.isGroupBottom ? root.groupRadius : 0
 
-        color: {
-            if (groupBackground.isAccent) {
-                return ui.theme.accentColor
-            }
-
-            return groupBackground.isPressed || groupBackground.isHovered ? ui.theme.buttonColor : ui.theme.backgroundSecondaryColor
-        }
+        color: groupBackground.isSelected ? ui.theme.accentColor : ui.theme.buttonColor
         opacity: {
             if (groupBackground.isPressed) {
-                return groupBackground.isAccent ? 0.7 : ui.theme.buttonOpacityHit
+                return 0.7
             }
 
             if (groupBackground.isHovered) {
-                return groupBackground.isAccent ? 0.4 : ui.theme.buttonOpacityHover
+                return groupBackground.isSelected ? 0.4 : 0.3
             }
 
-            return groupBackground.isAccent ? 0.5 : 1
+            return 0.5
         }
     }
 
@@ -182,7 +169,7 @@ DropArea {
                 return draggedGroupOutlineComponent
             }
 
-            if (prv.isInGroup && ui.theme.borderWidth > 0) {
+            if (prv.isInGroup && (prv.isDropTarget || ui.theme.borderWidth > 0)) {
                 return groupStrokeComponent
             }
 
@@ -323,6 +310,8 @@ DropArea {
 
         LayoutPanelAddStaffButton {
             title: root.item?.title || ""
+            isInCombinedGroup: prv.isInCombinedGroup
+            isSelected: Boolean(root.item?.isSelected)
 
             navigation.panel: root.navigationPanel
             navigation.row: root.row
@@ -347,7 +336,7 @@ DropArea {
         }
     }
 
-    // High contrast group stroke
+    // High contrast group stroke, or the drop target outline
     Component {
         id: groupStrokeComponent
 
@@ -358,7 +347,8 @@ DropArea {
             Rectangle {
                 id: groupStrokeRect
 
-                readonly property int overflow: -(root.groupRadius + ui.theme.borderWidth)
+                readonly property real strokeWidth: prv.isDropTarget ? 1.5 : ui.theme.borderWidth
+                readonly property real overflow: -(root.groupRadius + groupStrokeRect.strokeWidth)
 
                 anchors.fill: groupStroke
                 anchors.topMargin: prv.isGroupHeader ? 0 : groupStrokeRect.overflow
@@ -366,8 +356,8 @@ DropArea {
 
                 radius: root.groupRadius
                 color: "transparent"
-                border.width: ui.theme.borderWidth
-                border.color: ui.theme.strokeColor
+                border.width: groupStrokeRect.strokeWidth
+                border.color: prv.isDropTarget ? ui.theme.accentColor : ui.theme.strokeColor
             }
         }
     }

@@ -81,7 +81,7 @@ FocusableControl {
         readonly property bool isHovered: root.mouseArea.containsMouse || cardContent.isStaffHovered
 
         // A group header's state is drawn on the whole group's background
-        readonly property bool usesRowHighlight: root.type !== LayoutPanelItemType.SHARED_PART
+        readonly property bool usesRowHighlight: root.type !== LayoutPanelItemType.SHARED_PART && root.isSelectable
 
         readonly property bool isExpandedPart: root.isExpanded && root.type === LayoutPanelItemType.PART
 
@@ -105,7 +105,8 @@ FocusableControl {
 
     mouseArea.hoverEnabled: root.visible
 
-    mouseArea.acceptedButtons: Qt.LeftButton | Qt.RightButton
+    // Hover only on rows that can't be selected, for the cog
+    mouseArea.acceptedButtons: root.isSelectable ? Qt.LeftButton | Qt.RightButton : Qt.NoButton
     mouseArea.onClicked: function(mouse) {
         if (mouse.button === Qt.RightButton) {
             const pos = root.mouseArea.mapToItem(root, mouse.x, mouse.y)
@@ -123,7 +124,6 @@ FocusableControl {
     mouseArea.onPressed: { root.mousePressed() }
     mouseArea.onReleased: { root.mouseReleased() }
     mouseArea.onCanceled: { root.mouseReleased() }
-    mouseArea.enabled: root.isSelectable
 
     background.topLeftRadius: prv.isCardTop ? root.cardRadius : 0
     background.topRightRadius: prv.isCardTop ? root.cardRadius : 0
