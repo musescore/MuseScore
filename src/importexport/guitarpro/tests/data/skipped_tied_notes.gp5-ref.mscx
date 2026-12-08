@@ -26,7 +26,7 @@
         <defaultClef>G8vb</defaultClef>
         </Staff>
       <trackName>Add. Guitar 1</trackName>
-      <Instrument id="electric-guitar">
+      <Instrument id="electric-guitar-distorted">
         <longName>Add. Guitar 1</longName>
         <trackName></trackName>
         <instrumentId>pluck.guitar.electric</instrumentId>

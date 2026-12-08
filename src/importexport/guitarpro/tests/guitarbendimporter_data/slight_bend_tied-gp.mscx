@@ -25,7 +25,7 @@
           </StaffType>
         </Staff>
       <trackName>Solo Guitar</trackName>
-      <Instrument id="electric-guitar">
+      <Instrument id="electric-guitar-distorted">
         <longName>Solo Guitar</longName>
         <shortName>E-Gt</shortName>
         <trackName></trackName>

@@ -109,10 +109,10 @@
           </StaffType>
         </Staff>
       <trackName>Guitar (5 str)</trackName>
-      <Instrument id="cavaquinho">
+      <Instrument id="guitar-nylon">
         <longName>Guitar (5 str)</longName>
         <trackName></trackName>
-        <instrumentId>pluck.guitar</instrumentId>
+        <instrumentId>pluck.guitar.nylon-string</instrumentId>
         <StringData>
           <frets>25</frets>
           <string>40</string>

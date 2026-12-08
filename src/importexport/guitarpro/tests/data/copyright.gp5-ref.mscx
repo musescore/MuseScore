@@ -26,10 +26,10 @@
         <defaultClef>G8vb</defaultClef>
         </Staff>
       <trackName>Track 1</trackName>
-      <Instrument id="cavaquinho">
+      <Instrument id="guitar-nylon">
         <longName>Track 1</longName>
         <trackName></trackName>
-        <instrumentId>pluck.guitar</instrumentId>
+        <instrumentId>pluck.guitar.nylon-string</instrumentId>
         <singleNoteDynamics>0</singleNoteDynamics>
         <StringData>
           <frets>24</frets>

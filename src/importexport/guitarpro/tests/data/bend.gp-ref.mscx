@@ -25,7 +25,7 @@
           </StaffType>
         </Staff>
       <trackName>Guitar I</trackName>
-      <Instrument id="electric-guitar">
+      <Instrument id="electric-guitar-distorted">
         <longName>Guitar I</longName>
         <shortName>od.guit.</shortName>
         <trackName></trackName>

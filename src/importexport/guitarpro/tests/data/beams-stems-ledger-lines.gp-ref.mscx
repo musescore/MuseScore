@@ -25,13 +25,13 @@
           </StaffType>
         </Staff>
       <trackName>Acoustic (DADGAD)</trackName>
-      <Instrument id="cavaquinho">
+      <Instrument id="guitar-steel">
         <longName>Acoustic (DADGAD)</longName>
         <shortName>s.guit.</shortName>
         <trackName></trackName>
         <transposeDiatonic>-7</transposeDiatonic>
         <transposeChromatic>-12</transposeChromatic>
-        <instrumentId>pluck.guitar</instrumentId>
+        <instrumentId>pluck.guitar.acoustic</instrumentId>
         <singleNoteDynamics>0</singleNoteDynamics>
         <StringData>
           <frets>24</frets>

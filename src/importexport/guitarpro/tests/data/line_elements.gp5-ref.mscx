@@ -26,10 +26,10 @@
         <defaultClef>G8vb</defaultClef>
         </Staff>
       <trackName>Nylon Guitar</trackName>
-      <Instrument id="cavaquinho">
+      <Instrument id="guitar-nylon">
         <longName>Nylon Guitar</longName>
         <trackName></trackName>
-        <instrumentId>pluck.guitar</instrumentId>
+        <instrumentId>pluck.guitar.nylon-string</instrumentId>
         <singleNoteDynamics>0</singleNoteDynamics>
         <StringData>
           <frets>30</frets>
@@ -151,7 +151,7 @@
         <defaultClef>G8vb</defaultClef>
         </Staff>
       <trackName>Electric Guitar</trackName>
-      <Instrument id="electric-guitar">
+      <Instrument id="electric-guitar-distorted">
         <longName>Electric Guitar</longName>
         <trackName></trackName>
         <instrumentId>pluck.guitar.electric</instrumentId>

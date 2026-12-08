@@ -26,13 +26,13 @@
         <defaultClef>F</defaultClef>
         </Staff>
       <trackName>Bass</trackName>
-      <Instrument id="bass">
+      <Instrument id="electric-bass">
         <longName>Bass</longName>
         <shortName>E-Bass</shortName>
         <trackName></trackName>
         <transposeDiatonic>-7</transposeDiatonic>
         <transposeChromatic>-12</transposeChromatic>
-        <instrumentId>voice.bass</instrumentId>
+        <instrumentId>pluck.bass.electric</instrumentId>
         <singleNoteDynamics>0</singleNoteDynamics>
         <StringData>
           <frets>24</frets>
