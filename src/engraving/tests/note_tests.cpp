@@ -27,6 +27,7 @@
 #include "engraving/dom/articulation.h"
 #include "engraving/dom/chord.h"
 #include "engraving/dom/chordrest.h"
+#include "engraving/dom/drumset.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/input.h"
 #include "engraving/dom/jianpudurationline.h"
@@ -1429,6 +1430,88 @@ TEST_F(Engraving_NoteTests, clickOnTabNoteSelectsIt)
     click(score, pos);
 
     EXPECT_EQ(score->selection().element(), tabNote);
+
+    delete score;
+}
+
+// the drum set, four quarter snares, and real-time input on the first
+static MasterScore* realtimeDrumScore()
+{
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "drums.mscx");
+    if (!score) {
+        return nullptr;
+    }
+    InputState& is = score->inputState();
+    is.setTrack(0);
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_QUARTER);
+    is.setNoteEntryMode(true);
+    for (int i = 0; i < 4; ++i) {
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Note tests"), [&](Transaction& tx) {
+            NoteInput::addMidiPitch(tx, score, 38, false, false);
+        });
+    }
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setNoteEntryMethod(NoteEntryMethod::REALTIME_MANUAL);
+    return score;
+}
+
+static int unmappedDrumPitch(const Score* score)
+{
+    int pitch = 0;
+    while (score->inputState().drumset()->isValid(pitch)) {
+        ++pitch;
+    }
+    return pitch;
+}
+
+static void realtimeAdvance(Score* score, const std::vector<int>& heldPitches)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Note tests"), [&](Transaction& tx) {
+        NoteInput::realtimeAdvance(tx, score, false, heldPitches);
+    });
+}
+
+TEST_F(Engraving_NoteTests, RealtimeUnmappedDrumHeld)
+{
+    // [GIVEN] Real-time input on the first of four snares
+    MasterScore* score = realtimeDrumScore();
+    ASSERT_TRUE(score);
+
+    // [WHEN] The input advances with a key held that the drum set doesn't map
+    realtimeAdvance(score, { unmappedDrumPitch(score) });
+
+    // [THEN] The key is ignored: a rest replaces the second snare
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(score->inputState().tick(), Fraction(1, 4));
+    const ChordRest* cr = chordRestAtTick(score, Fraction(1, 4), 0);
+    ASSERT_TRUE(cr);
+    EXPECT_TRUE(cr->isRest());
+
+    delete score;
+}
+
+TEST_F(Engraving_NoteTests, RealtimeUnmappedDrumHeldWithSnare)
+{
+    // [GIVEN] Real-time input on the first of four snares
+    MasterScore* score = realtimeDrumScore();
+    ASSERT_TRUE(score);
+
+    // [WHEN] The input advances with a key held that the drum set doesn't map, then the snare
+    realtimeAdvance(score, { unmappedDrumPitch(score), 38 });
+
+    // [THEN] The snare is entered at the new position, tied from the first snare
+    EXPECT_TRUE(score->sanityCheck());
+    const ChordRest* first = chordRestAtTick(score, Fraction(0, 1), 0);
+    ASSERT_TRUE(first);
+    ASSERT_TRUE(first->isChord());
+    EXPECT_EQ(toChord(first)->notes().size(), 1u);
+    const ChordRest* second = chordRestAtTick(score, Fraction(1, 4), 0);
+    ASSERT_TRUE(second);
+    ASSERT_TRUE(second->isChord());
+    ASSERT_EQ(toChord(second)->notes().size(), 1u);
+    EXPECT_EQ(toChord(second)->upNote()->pitch(), 38);
+    EXPECT_TRUE(toChord(second)->upNote()->tieBack());
 
     delete score;
 }

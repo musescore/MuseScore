@@ -23,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include "engraving/dom/chord.h"
+#include "engraving/dom/drumset.h"
 #include "engraving/dom/excerpt.h"
 #include "engraving/dom/input.h"
 #include "engraving/dom/factory.h"
@@ -37,6 +38,7 @@
 #include "engraving/dom/timesig.h"
 #include "engraving/dom/tuplet.h"
 #include "engraving/editing/editmeasurerepeat.h"
+#include "engraving/editing/edittie.h"
 #include "engraving/editing/edittimesig.h"
 #include "engraving/editing/edittuplet.h"
 #include "engraving/editing/noteinput.h"
@@ -281,14 +283,14 @@ TEST_F(Engraving_TupletTests, saveLoad)
     delete score;
 }
 
-// the rhythm of track 0 in a measure, e.g. "3:5[8~ 8 r8] 8. 4": durations as note values
+// the rhythm of a track in a measure, e.g. "3:5[8~ 8 r8] 8. 4": durations as note values
 // (r = rest, . = dot, ~ = tie, R = measure rest), tuplets as actual:normal[...]
-static std::string rhythm(Measure* measure)
+static std::string rhythm(Measure* measure, track_idx_t track = 0)
 {
     std::string result;
     std::vector<const Tuplet*> open;
     for (Segment* s = measure->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
-        const ChordRest* cr = toChordRest(s->element(0));
+        const ChordRest* cr = toChordRest(s->element(track));
         if (!cr) {
             continue;
         }
@@ -2785,6 +2787,383 @@ TEST_F(Engraving_TupletTests, pendingTupletTakenUpByNoteBeyondScore)
     ASSERT_EQ(score->nmeasures(), measures + 1);
     EXPECT_EQ(rhythm(score->lastMeasure()), "3:2[8 r8 r8] r4 r2");
     EXPECT_FALSE(is.pendingTuplet());
+
+    delete score;
+}
+
+static void enterNote(Score* score, int pitch = 60, bool addToChord = false)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Pending tuplet tests"), [&](Transaction& tx) {
+        NoteVal nval(pitch);
+        NoteInput::addPitch(tx, score, nval, addToChord);
+    });
+}
+
+// a key played on a MIDI keyboard or the Piano keyboard panel
+static void playMidiNote(Score* score, int pitch)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Pending tuplet tests"), [&](Transaction& tx) {
+        NoteInput::addMidiPitch(tx, score, pitch, false, false);
+    });
+}
+
+// R (repeat) in note input
+static void repeatChord(Score* score, const Chord* chord)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Pending tuplet tests"), [&](Transaction& tx) {
+        NoteInput::repeatChord(tx, score, chord);
+    });
+}
+
+// a quarter (a chord of `notes`), and a triplet waiting on beat 2, sized by `duration`
+static MasterScore* tripletAfterQuarterScore(NoteEntryMethod method, DurationType duration,
+                                             const std::vector<NoteVal>& notes = { NoteVal(60) })
+{
+    MasterScore* score = pendingTupletScore(method);
+    if (!score) {
+        return nullptr;
+    }
+    score->inputState().setNotes(notes);
+    pressDuration(score, DurationType::V_QUARTER);
+    setPendingTriplet(score, true);
+    score->inputState().setDuration(duration);
+    return score;
+}
+
+// a full last measure C D E F, the input position past the end of the score, and a triplet waiting there, sized by
+// `duration`
+static MasterScore* tripletBeyondScoreScore(DurationType duration)
+{
+    MasterScore* score = pendingTupletScore(NoteEntryMethod::BY_DURATION);
+    if (!score) {
+        return nullptr;
+    }
+    InputState& is = score->inputState();
+    is.setSegment(score->lastMeasure()->first(SegmentType::ChordRest));
+    for (int pitch : { 60, 62, 64, 65 }) {
+        enterNote(score, pitch);
+    }
+    is.setDuration(duration);
+    setPendingTriplet(score, true);
+    return score;
+}
+
+// the drum set in Rhythm input, and an eighth triplet waiting at the start of voice 1
+static MasterScore* drumTripletScore()
+{
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "tupletDrums.mscx");
+    if (!score) {
+        return nullptr;
+    }
+    InputState& is = score->inputState();
+    is.setTrack(0);
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setNoteEntryMode(true);
+    is.setNoteEntryMethod(NoteEntryMethod::RHYTHM);
+    is.setDuration(DurationType::V_EIGHTH);
+    setPendingTriplet(score, true);
+    return score;
+}
+
+static int unmappedDrumPitch(const Score* score)
+{
+    int pitch = 0;
+    while (score->inputState().drumset()->isValid(pitch)) {
+        ++pitch;
+    }
+    return pitch;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletRepeat)
+{
+    // [GIVEN] A quarter chord C E, and an eighth triplet waiting on beat 2
+    MasterScore* score = tripletAfterQuarterScore(NoteEntryMethod::BY_DURATION, DurationType::V_EIGHTH,
+                                                  { NoteVal(60), NoteVal(64) });
+    ASSERT_TRUE(score);
+
+    // [WHEN] R repeats the chord
+    repeatChord(score, toChord(chordRestAt(measureAt(score, 0), 0)));
+
+    // [THEN] The chord takes up the triplet, sized by the input duration
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(measureAt(score, 0)), "4 3:2[8 r8 r8] r2");
+    const ChordRest* repeated = chordRestAt(measureAt(score, 0), 1);
+    ASSERT_TRUE(repeated);
+    ASSERT_TRUE(repeated->isChord());
+    EXPECT_EQ(toChord(repeated)->notes().size(), 2u);
+    EXPECT_FALSE(score->inputState().pendingTuplet());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletMidi)
+{
+    // [GIVEN] In Rhythm input, a quarter C, and an eighth triplet waiting on beat 2
+    MasterScore* score = tripletAfterQuarterScore(NoteEntryMethod::RHYTHM, DurationType::V_EIGHTH);
+    ASSERT_TRUE(score);
+
+    // [WHEN] A MIDI note is played
+    playMidiNote(score, 62);
+
+    // [THEN] It takes up the triplet
+    EXPECT_EQ(MScore::_error, MsError::MS_NO_ERROR);
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(measureAt(score, 0)), "4 3:2[8 r8 r8] r2");
+    EXPECT_FALSE(score->inputState().pendingTuplet());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletMidiDoesNotFit)
+{
+    // [GIVEN] In Rhythm input, a quarter C, and a half triplet waiting on beat 2, which doesn't fit in the measure
+    MasterScore* score = tripletAfterQuarterScore(NoteEntryMethod::RHYTHM, DurationType::V_HALF);
+    ASSERT_TRUE(score);
+
+    // [WHEN] A MIDI note is played
+    playMidiNote(score, 62);
+
+    // [THEN] It is refused, and the triplet keeps waiting
+    EXPECT_EQ(MScore::_error, MsError::NO_SPACE_FOR_TUPLET);
+    MScore::setError(MsError::MS_NO_ERROR);
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(measureAt(score, 0)), "4 r4 r2");
+    EXPECT_TRUE(score->inputState().pendingTupletHere());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletMidiUnmappedDrum)
+{
+    // [GIVEN] A drum set in Rhythm input, and an eighth triplet waiting at the start
+    MasterScore* score = drumTripletScore();
+    ASSERT_TRUE(score);
+
+    // [WHEN] A MIDI note is played for a drum that the drum set doesn't map
+    playMidiNote(score, unmappedDrumPitch(score));
+
+    // [THEN] Nothing is entered, and the triplet keeps waiting
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(measureAt(score, 0)), "R");
+    EXPECT_TRUE(score->inputState().pendingTupletHere());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletMidiDrumVoice)
+{
+    // [GIVEN] A drum set in Rhythm input, and an eighth triplet waiting at the start of voice 1
+    MasterScore* score = drumTripletScore();
+    ASSERT_TRUE(score);
+
+    // [WHEN] A MIDI note is played for the bass drum, which the drum set puts in voice 2
+    playMidiNote(score, 36);
+
+    // [THEN] The bass drum takes up the triplet in voice 2
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_FALSE(score->inputState().pendingTuplet());
+    EXPECT_EQ(rhythm(measureAt(score, 0), 1), "3:2[8 r8 r8] r4 r2");
+    EXPECT_EQ(score->inputState().track(), track_idx_t(1));
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletRepeatUnmappedDrum)
+{
+    // [GIVEN] A drum set in Rhythm input, a snare in measure 2 that the drum set no longer maps, and an eighth
+    // triplet waiting at the start of measure 1
+    MasterScore* score = drumTripletScore();
+    ASSERT_TRUE(score);
+    InputState& is = score->inputState();
+    is.setSegment(measureAt(score, 1)->first(SegmentType::ChordRest));
+    enterNote(score, 38);
+    const ChordRest* snare = chordRestAt(measureAt(score, 1), 0);
+    ASSERT_TRUE(snare);
+    ASSERT_TRUE(snare->isChord());
+    is.drumset()->drum(38).name.clear();
+    is.setSegment(measureAt(score, 0)->first(SegmentType::ChordRest));
+    setPendingTriplet(score, true);
+    ASSERT_TRUE(is.pendingTupletHere());
+
+    // [WHEN] R repeats the snare
+    repeatChord(score, toChord(snare));
+
+    // [THEN] Nothing is entered, and the triplet keeps waiting
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(measureAt(score, 0)), "R");
+    EXPECT_TRUE(is.pendingTupletHere());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletTie)
+{
+    // [GIVEN] A quarter chord C E, and an eighth triplet waiting on beat 2
+    MasterScore* score = tripletAfterQuarterScore(NoteEntryMethod::BY_DURATION, DurationType::V_EIGHTH,
+                                                  { NoteVal(60), NoteVal(64) });
+    ASSERT_TRUE(score);
+
+    // [WHEN] The tie key is pressed
+    EditTie::cmdAddTie(score);
+
+    // [THEN] A chord C E, each note tied from the chord before, takes up the triplet
+    EXPECT_EQ(MScore::_error, MsError::MS_NO_ERROR);
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(measureAt(score, 0)), "4~ 3:2[8 r8 r8] r2");
+    EXPECT_FALSE(score->inputState().pendingTuplet());
+    const ChordRest* first = chordRestAt(measureAt(score, 0), 0);
+    const ChordRest* tied = chordRestAt(measureAt(score, 0), 1);
+    ASSERT_TRUE(first);
+    ASSERT_TRUE(first->isChord());
+    ASSERT_EQ(toChord(first)->notes().size(), 2u);
+    ASSERT_TRUE(tied);
+    ASSERT_TRUE(tied->isChord());
+    ASSERT_TRUE(tied->tuplet());
+    ASSERT_EQ(toChord(tied)->notes().size(), 2u);
+    for (size_t i = 0; i < 2; ++i) {
+        const Note* note = toChord(tied)->notes()[i];
+        ASSERT_TRUE(note->tieBack());
+        EXPECT_EQ(note->tieBack()->startNote(), toChord(first)->notes()[i]);
+    }
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletTieDoesNotFit)
+{
+    // [GIVEN] A quarter C, and a half triplet waiting on beat 2, which doesn't fit in the measure
+    MasterScore* score = tripletAfterQuarterScore(NoteEntryMethod::BY_DURATION, DurationType::V_HALF);
+    ASSERT_TRUE(score);
+
+    // [WHEN] The tie key is pressed
+    EditTie::cmdAddTie(score);
+
+    // [THEN] It is refused, and the triplet keeps waiting
+    EXPECT_EQ(MScore::_error, MsError::NO_SPACE_FOR_TUPLET);
+    MScore::setError(MsError::MS_NO_ERROR);
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(measureAt(score, 0)), "4 r4 r2");
+    EXPECT_TRUE(score->inputState().pendingTupletHere());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletTieOnNote)
+{
+    // [GIVEN] C D E F, the input position moved back onto E (selected), and a quarter triplet waiting there
+    MasterScore* score = pendingTupletScore(NoteEntryMethod::BY_DURATION);
+    ASSERT_TRUE(score);
+    InputState& is = score->inputState();
+    for (int pitch : { 60, 62, 64, 65 }) {
+        enterNote(score, pitch);
+    }
+    is.setSegment(score->tick2segment(Fraction(1, 2), false, SegmentType::ChordRest));
+    score->select(toChord(is.cr())->upNote());
+    setPendingTriplet(score, true);
+
+    // [WHEN] The tie key is pressed
+    EditTie::cmdAddTie(score);
+
+    // [THEN] A D tied from the D before the input position takes up the triplet; E isn't tied forward
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(measureAt(score, 0)), "4 4~ 3:2[4 r4 r4]");
+    EXPECT_FALSE(is.pendingTuplet());
+    const ChordRest* d = chordRestAt(measureAt(score, 0), 1);
+    const ChordRest* tied = chordRestAt(measureAt(score, 0), 2);
+    ASSERT_TRUE(d);
+    ASSERT_TRUE(d->isChord());
+    ASSERT_TRUE(tied);
+    ASSERT_TRUE(tied->isChord());
+    ASSERT_TRUE(tied->tuplet());
+    ASSERT_TRUE(toChord(tied)->upNote()->tieBack());
+    EXPECT_EQ(toChord(tied)->upNote()->tieBack()->startNote(), toChord(d)->upNote());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletTieAfterGap)
+{
+    // [GIVEN] In voice 2, a whole-note C in measure 1 and nothing in measure 2, the input position on beat 3 of
+    // measure 2, and a quarter triplet waiting there
+    MasterScore* score = pendingTupletScore(NoteEntryMethod::BY_DURATION);
+    ASSERT_TRUE(score);
+    InputState& is = score->inputState();
+    Measure* m1 = measureAt(score, 0);
+    Measure* m2 = measureAt(score, 1);
+    ASSERT_TRUE(m1);
+    ASSERT_TRUE(m2);
+    is.setTrack(1);
+    is.setDuration(DurationType::V_WHOLE);
+    enterNote(score, 72);
+    // voice 1 quarters in measure 2, for an input position on beat 3
+    is.setTrack(0);
+    is.setDuration(DurationType::V_QUARTER);
+    is.setSegment(m2->first(SegmentType::ChordRest));
+    for (int pitch : { 60, 62, 64, 65 }) {
+        enterNote(score, pitch);
+    }
+    ASSERT_EQ(rhythm(m1, 1), "1");
+    ASSERT_FALSE(m2->hasVoice(1));
+    is.setTrack(1);
+    is.setSegment(score->tick2segment(m2->tick() + Fraction(1, 2), false, SegmentType::ChordRest));
+    setPendingTriplet(score, true);
+    ASSERT_TRUE(is.pendingTupletHere());
+
+    // [WHEN] The tie key is pressed
+    EditTie::cmdAddTie(score);
+
+    // [THEN] Nothing changes: C doesn't end where the triplet waits, so there is nothing to tie from
+    EXPECT_EQ(MScore::_error, MsError::MS_NO_ERROR);
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(m1, 1), "1");
+    EXPECT_FALSE(m2->hasVoice(1));
+    EXPECT_TRUE(is.pendingTupletHere());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletTieBeyondScore)
+{
+    // [GIVEN] A full last measure C D E F, the input position past the end of the score, and an eighth triplet waiting
+    // there
+    MasterScore* score = tripletBeyondScoreScore(DurationType::V_EIGHTH);
+    ASSERT_TRUE(score);
+    ASSERT_TRUE(score->inputState().beyondScore());
+    const int measures = score->nmeasures();
+
+    // [WHEN] The tie key is pressed
+    EditTie::cmdAddTie(score);
+
+    // [THEN] One measure is appended, which the triplet starts with an F tied into it
+    EXPECT_EQ(MScore::_error, MsError::MS_NO_ERROR);
+    EXPECT_TRUE(score->sanityCheck());
+    ASSERT_EQ(score->nmeasures(), measures + 1);
+    EXPECT_EQ(rhythm(measureAt(score, measures - 1)), "4 4 4 4~");
+    EXPECT_EQ(rhythm(score->lastMeasure()), "3:2[8 r8 r8] r4 r2");
+    EXPECT_FALSE(score->inputState().pendingTuplet());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, pendingTupletTieBeyondScoreDoesNotFit)
+{
+    // [GIVEN] A full last measure C D E F, the input position past the end of the score, and a whole-note triplet
+    // waiting there, which is longer than a measure
+    MasterScore* score = tripletBeyondScoreScore(DurationType::V_WHOLE);
+    ASSERT_TRUE(score);
+    ASSERT_TRUE(score->inputState().beyondScore());
+    const int measures = score->nmeasures();
+
+    // [WHEN] The tie key is pressed
+    EditTie::cmdAddTie(score);
+
+    // [THEN] It is refused: no measure is appended, F isn't tied, and the triplet keeps waiting
+    EXPECT_EQ(MScore::_error, MsError::NO_SPACE_FOR_TUPLET);
+    MScore::setError(MsError::MS_NO_ERROR);
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(score->nmeasures(), measures);
+    EXPECT_EQ(rhythm(score->lastMeasure()), "4 4 4 4");
+    EXPECT_TRUE(score->inputState().pendingTupletHere());
 
     delete score;
 }

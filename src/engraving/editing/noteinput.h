@@ -81,6 +81,7 @@ public:
                                  bool forceAccidental = false);
 
     static Note* addMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, bool allowTransposition);
+    static void repeatChord(Transaction& tx, Score* score, const Chord* chord);
     static Note* addTiedMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, Chord* prevChord, bool allowTransposition);
 
     static std::pair<Note*, Note*> repitchReplaceNote(Transaction& tx, Score* score, Chord* chord, const NoteVal& nval,
@@ -105,6 +106,7 @@ public:
     static bool addFretRemovesMeasureRepeat(Score* score);
 
     static void setDuration(Transaction& tx, Score* score, DurationType duration);
+    static bool addPendingTupletForNote(Transaction& tx, Score* score, int pitch);
     static std::optional<TupletPreview> tupletPreview(const Score* score);
     static void useSelectedNoteForRhythm(Score* score);
     static void toggleRest(Transaction& tx, Score* score);

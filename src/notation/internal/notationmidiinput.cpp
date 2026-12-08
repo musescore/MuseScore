@@ -200,6 +200,10 @@ void NotationMidiInput::doProcessEvents()
         }
 
         Note* note = isNoteInput ? addNoteToScore(event) : makePreviewNote(event);
+        if (isNoteInput) {
+            // e.g. a waiting tuplet that doesn't fit; the next event's transaction would clear the error
+            m_notationInteraction->checkAndShowError();
+        }
         if (note) {
             if (useDurationAndVelocity) {
                 note->setUserVelocity(event.velocity7());
@@ -376,7 +380,9 @@ Note* NotationMidiInput::addNoteToScore(const muse::midi::Event& e)
     Note* note = NoteInput::addMidiPitch(sc->transactionManager()->currentOrDummyTransaction(), sc, pitch,
                                          addToChord, configuration()->midiUseWrittenPitch().val);
 
-    m_activeMidiPitches.push_back(pitch);
+    if (note) {
+        m_activeMidiPitches.push_back(pitch);
+    }
 
     if (is.cr()) {
         m_notationInteraction->showItem(is.cr());
