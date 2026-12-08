@@ -35,6 +35,7 @@ install(FILES
       TC12_ScorePartsSaveReopen.js
       TC13_Tuplets.js
       TC14_GuitarTabCustomPart.js
+      TC15_TransposeDefaultKey.js
       DESTINATION ${MUSE_APP_INSTALL_RESOURCES_LOCATION}/testflowscripts
       )
 
@@ -61,5 +62,6 @@ install(FILES
 # Date
 install(FILES
       data/Big_Score.mscz
+      data/transpose-default-key.mscx
       DESTINATION ${MUSE_APP_INSTALL_RESOURCES_LOCATION}/testflowscripts/data
       )
