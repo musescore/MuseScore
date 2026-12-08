@@ -33,7 +33,7 @@ namespace {
 class FakeControl : public INotationSceneControl
 {
 public:
-    void setNotation(INotationPtr notation) override { this->notation = notation; }
+    void setNotation(INotationPtr iNotation) override { this->notation = iNotation; }
 
     bool visible() const override { return isVisible; }
     void setVisible(bool visible) override { isVisible = visible; }

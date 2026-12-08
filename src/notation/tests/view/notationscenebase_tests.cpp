@@ -65,7 +65,7 @@ public:
     FakeControl(const std::string& name, std::vector<std::string>& paintLog)
         : m_name(name), m_paintLog(paintLog) {}
 
-    void setNotation(INotationPtr notation) override { this->notation = notation; }
+    void setNotation(INotationPtr iNotation) override { this->notation = iNotation; }
     bool visible() const override { return isVisible; }
     void setVisible(bool visible) override { isVisible = visible; }
     RectF geometry() const override { return rect; }
