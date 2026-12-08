@@ -227,12 +227,6 @@
         </Measure>
       </Staff>
     <SpannerMap>
-      <Slur>
-        <startElement>O_O</startElement>
-        <endElement>U_U</endElement>
-        <eid>n_n</eid>
-        <track>0</track>
-        </Slur>
       <HairPin>
         <subtype>1</subtype>
         <beginHookHeight>-1.9</beginHookHeight>
@@ -240,9 +234,15 @@
         <track2>0</track2>
         <startTick>1/2</startTick>
         <ticks>6/4</ticks>
-        <eid>o_o</eid>
+        <eid>n_n</eid>
         <track>0</track>
         </HairPin>
+      <Slur>
+        <startElement>O_O</startElement>
+        <endElement>U_U</endElement>
+        <eid>o_o</eid>
+        <track>0</track>
+        </Slur>
       <Slur>
         <startElement>Y_Y</startElement>
         <endElement>g_g</endElement>

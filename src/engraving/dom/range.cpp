@@ -816,7 +816,6 @@ void ScoreRange::read(Segment* first, Segment* last, bool readSpanner)
     track_idx_t endTrack   = score->nstaves() * VOICES;
 
     m_spanner.clear();
-    m_clonedSpanners.clear();
 
     if (readSpanner) {
         Fraction stick = first->tick();
@@ -835,7 +834,6 @@ void ScoreRange::read(Segment* first, Segment* last, bool readSpanner)
                 ns->setEndElement(0);
                 ns->setTick(ns->tick() - stick);
                 m_spanner.push_back(ns);
-                m_clonedSpanners.push_back(s);
             }
         }
     }

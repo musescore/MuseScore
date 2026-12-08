@@ -22,6 +22,7 @@
 
 #include <gtest/gtest.h>
 
+#include "engraving/dom/chord.h"
 #include "engraving/dom/chordrest.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
@@ -180,55 +181,134 @@ TEST_F(Engraving_SplitTests, splitTieAtStart) {
     delete score;
 }
 
+static std::vector<Slur*> slurs(const Score* score)
+{
+    std::vector<Slur*> result;
+    for (const auto& [tick, spanner] : score->spanner()) {
+        if (spanner->isSlur()) {
+            result.push_back(toSlur(spanner));
+        }
+    }
+    return result;
+}
+
+static bool isInScore(const Score* score, const Measure* measure)
+{
+    for (const Measure* m = score->firstMeasure(); m; m = m->nextMeasure()) {
+        if (m == measure) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void splitMeasureAt(MasterScore* score, const Fraction& tick)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving split tests"), [&](auto& tx) {
+        SplitJoinMeasure::splitMeasure(tx, score, tick);
+    });
+}
+
 TEST_F(Engraving_SplitTests, splitSlurStartingInMeasure) {
-    // Splitting a measure in which a slur starts must replace that slur, not duplicate it,
-    // and leave it anchored in the new measures rather than the removed one
+    // Splitting a measure in which a slur starts must keep that slur, not duplicate it,
+    // and anchor it in the new measures rather than the removed one
     MasterScore* score = ScoreRW::readScore(SPLIT_DATA_DIR + "split295207.mscx");
     ASSERT_TRUE(score);
 
-    auto slurs = [&]() {
-        std::vector<Slur*> result;
-        for (const auto& [tick, spanner] : score->spanner()) {
-            if (spanner->isSlur()) {
-                result.push_back(toSlur(spanner));
-            }
-        }
-        return result;
-    };
-    auto isInScore = [&](const Measure* measure) {
-        for (const Measure* m = score->firstMeasure(); m; m = m->nextMeasure()) {
-            if (m == measure) {
-                return true;
-            }
-        }
-        return false;
-    };
-
-    const std::vector<Slur*> slursBefore = slurs();
+    const std::vector<Slur*> slursBefore = slurs(score);
     ASSERT_EQ(slursBefore.size(), 2);
 
     // the second slur starts on the second chord of measure 2 (in 2/4), where the measure is split
     const Fraction splitTick(5, 4);
-    ASSERT_EQ(slursBefore.back()->tick(), splitTick);
+    Slur* slur = slursBefore.back();
+    ASSERT_EQ(slur->tick(), splitTick);
+    EngravingItem* startBefore = slur->startElement();
+    EngravingItem* endBefore = slur->endElement();
 
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving split tests"), [&](auto& tx) {
-        SplitJoinMeasure::splitMeasure(tx, score, splitTick);
-    });
+    auto checkAnchoredInNewMeasures = [&]() {
+        EXPECT_EQ(slurs(score), slursBefore);
+        for (Slur* s : slurs(score)) {
+            ASSERT_TRUE(s->startCR());
+            ASSERT_TRUE(s->endCR());
+            EXPECT_TRUE(isInScore(score, s->startCR()->measure()));
+            EXPECT_TRUE(isInScore(score, s->endCR()->measure()));
+        }
+        EXPECT_EQ(slur->tick(), splitTick);
+        EXPECT_EQ(slur->startCR()->measure()->tick(), splitTick);
+        EXPECT_NE(slur->startElement(), startBefore);
+        EXPECT_EQ(slur->endElement(), endBefore); // the measure it ends in is untouched
+    };
 
-    const std::vector<Slur*> slursAfter = slurs();
-    ASSERT_EQ(slursAfter.size(), 2);
-    for (Slur* slur : slursAfter) {
-        ASSERT_TRUE(slur->startCR());
-        ASSERT_TRUE(slur->endCR());
-        EXPECT_TRUE(isInScore(slur->startCR()->measure()));
-        EXPECT_TRUE(isInScore(slur->endCR()->measure()));
-    }
-    EXPECT_EQ(slursAfter.back()->tick(), splitTick);
-    EXPECT_EQ(slursAfter.back()->startCR()->measure()->tick(), splitTick);
+    splitMeasureAt(score, splitTick);
+    checkAnchoredInNewMeasures();
 
     score->undoRedo(true, nullptr);
+    EXPECT_EQ(slurs(score), slursBefore);
+    EXPECT_EQ(slur->startElement(), startBefore);
+    EXPECT_EQ(slur->endElement(), endBefore);
 
-    EXPECT_EQ(slurs(), slursBefore);
+    score->undoRedo(false, nullptr);
+    checkAnchoredInNewMeasures();
+
+    delete score;
+}
+
+TEST_F(Engraving_SplitTests, splitSlurOnGraceNotes) {
+    // A slur starting or ending on a grace note must still do so after splitting the measure it starts in
+    MasterScore* score = ScoreRW::readScore(SPLIT_DATA_DIR + "split295207.mscx");
+    ASSERT_TRUE(score);
+
+    const Fraction splitTick(5, 4);
+    Slur* slur = slurs(score).back();
+    ASSERT_EQ(slur->tick(), splitTick);
+    Chord* startChord = toChord(slur->startCR());
+    Chord* endChord = toChord(slur->endCR());
+
+    Chord* startGrace = nullptr;
+    Chord* endGrace = nullptr;
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving split tests"), [&](auto&) {
+        startGrace = score->setGraceNote(startChord, startChord->upNote()->pitch(), NoteType::APPOGGIATURA,
+                                         Constants::DIVISION / 2)->chord();
+        endGrace = score->setGraceNote(endChord, endChord->upNote()->pitch(), NoteType::APPOGGIATURA,
+                                       Constants::DIVISION / 2)->chord();
+    });
+
+    // move the slur onto the grace chords, as reading a score with such a slur would
+    ASSERT_TRUE(muse::contains(startChord->startingSpanners(), static_cast<Spanner*>(slur)));
+    ASSERT_TRUE(muse::contains(endChord->endingSpanners(), static_cast<Spanner*>(slur)));
+    startChord->removeStartingSpanner(slur);
+    endChord->removeEndingSpanner(slur);
+    slur->setStartElement(startGrace);
+    slur->setEndElement(endGrace);
+    startGrace->addStartingSpanner(slur);
+    endGrace->addEndingSpanner(slur);
+
+    splitMeasureAt(score, splitTick);
+
+    ASSERT_EQ(slurs(score).size(), 2);
+    ChordRest* newStart = slur->startCR();
+    ASSERT_TRUE(newStart);
+    ASSERT_TRUE(newStart->isGrace());
+    EXPECT_NE(newStart, startGrace);
+    EXPECT_EQ(newStart->tick(), splitTick);
+    EXPECT_TRUE(isInScore(score, newStart->measure()));
+    EXPECT_EQ(slur->endElement(), endGrace);
+
+    // the slur is registered with the grace chords, not with the chords they belong to
+    Chord* newStartGrace = toChord(newStart);
+    Chord* newStartChord = toChord(newStartGrace->ownershipParent());
+    EXPECT_TRUE(muse::contains(newStartGrace->startingSpanners(), static_cast<Spanner*>(slur)));
+    EXPECT_FALSE(muse::contains(newStartChord->startingSpanners(), static_cast<Spanner*>(slur)));
+    EXPECT_TRUE(muse::contains(endGrace->endingSpanners(), static_cast<Spanner*>(slur)));
+    EXPECT_FALSE(muse::contains(endChord->endingSpanners(), static_cast<Spanner*>(slur)));
+
+    score->undoRedo(true, nullptr);
+    EXPECT_EQ(slur->startElement(), startGrace);
+    EXPECT_EQ(slur->endElement(), endGrace);
+
+    score->undoRedo(false, nullptr);
+    EXPECT_EQ(slur->startElement(), newStartGrace);
+    EXPECT_EQ(slur->endElement(), endGrace);
 
     delete score;
 }
