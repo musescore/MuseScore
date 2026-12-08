@@ -205,7 +205,7 @@ public:
 
     static WheelEvent make_wheelEvent(muse::Point pixelDelta,
                                       muse::Point angleDelta,
-                                      engraving::KeyboardModifiers modifiers = engraving::NoModifier,
+                                      notation::KeyboardModifiers modifiers = notation::NoModifier,
                                       muse::PointF pos = muse::PointF(100, 100))
     {
         WheelEvent ev;
@@ -217,8 +217,8 @@ public:
     }
 
     static PointerEvent make_mousePressEvent(
-        engraving::MouseButton button,
-        engraving::KeyboardModifiers modifiers = engraving::NoModifier,
+        notation::MouseButton button,
+        notation::KeyboardModifiers modifiers = notation::NoModifier,
         muse::PointF pos = muse::PointF(100, 100))
     {
         PointerEvent ev;
@@ -334,7 +334,7 @@ TEST_F(NotationViewInputControllerTests, WheelEvent_ScrollHorizontal)
     .Times(1);
 
     //! [WHEN] User scrolled mouse wheel
-    m_controller->wheelEvent(make_wheelEvent(muse::Point(0, 120), muse::Point(), engraving::ShiftModifier));
+    m_controller->wheelEvent(make_wheelEvent(muse::Point(0, 120), muse::Point(), notation::ShiftModifier));
 }
 
 /**
@@ -360,7 +360,7 @@ TEST_F(NotationViewInputControllerTests, DISABLED_WheelEvent_Zoom)
     EXPECT_CALL(m_view, toLogical(muse::PointF(100, 100)))
     .WillOnce(Return(PointF(100, 100)));
 
-    m_controller->wheelEvent(make_wheelEvent(muse::Point(), muse::Point(0, 120), engraving::ControlModifier,
+    m_controller->wheelEvent(make_wheelEvent(muse::Point(), muse::Point(0, 120), notation::ControlModifier,
                                              muse::PointF(100, 100)));
 }
 
@@ -427,7 +427,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Drag_From_Selec
     .Times(0);
 
     //! [WHEN] User pressed left mouse button
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::NoModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton, notation::NoModifier,
                                                        muse::PointF(100, 100)));
 }
 
@@ -499,7 +499,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Selected_Text_Element)
     .Times(1);
 
     //! [WHEN] User pressed left mouse button
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::NoModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton, notation::NoModifier,
                                                        muse::PointF(100, 100)));
 }
 
@@ -573,7 +573,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Selected_Non_Text_Elemen
     .Times(0);
 
     //! [WHEN] User pressed left mouse button
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::NoModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton, notation::NoModifier,
                                                        muse::PointF(100, 100)));
 }
 
@@ -648,7 +648,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Play_From_First
     .WillOnce(ReturnRef(selectElements));
 
     //! [WHEN] User pressed left mouse button with ShiftModifier on the new note
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::ShiftModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton, notation::ShiftModifier,
                                                        muse::PointF(100, 100)));
 }
 
@@ -697,7 +697,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Already_Selected_Range)
     .Times(0);
 
     //! [WHEN] User pressed left mouse button
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::NoModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton, notation::NoModifier,
                                                        muse::PointF(100, 100)));
 }
 
@@ -746,7 +746,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Shift_On_Already_Selected_R
     .WillOnce(ReturnRef(selectElements));
 
     //! [WHEN] User pressed left mouse button
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::ShiftModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton, notation::ShiftModifier,
                                                        muse::PointF(100, 100)));
 }
 
@@ -808,7 +808,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Already_Selected_Element
     .WillByDefault(Return(false));
 
     //! [WHEN] User pressed left mouse button with NoModifier on the new note
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::NoModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton, notation::NoModifier,
                                                        muse::PointF(100, 100)));
 }
 
@@ -874,7 +874,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range)
     .WillOnce(ReturnRef(selectElements));
 
     //! [WHEN] User pressed left mouse button with ShiftModifier on the new note
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::ShiftModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton, notation::ShiftModifier,
                                                        muse::PointF(100, 100)));
 }
 
@@ -945,11 +945,11 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu)
     //! Note: the context menu itself is shown by NotationScene::event
 
     //! [WHEN] User pressed left mouse button with ShiftModifier on the new measure
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::ShiftModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton, notation::ShiftModifier,
                                                        muse::PointF(100, 100)));
 
     //! [WHEN] User pressed right mouse button with NoModifier on the selected measure
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::RightButton, engraving::NoModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::RightButton, notation::NoModifier,
                                                        muse::PointF(100, 100)));
 }
 
@@ -1024,11 +1024,11 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu_New_S
     //! Note: the context menu itself is shown by NotationScene::event
 
     //! [WHEN] User pressed left mouse button with ShiftModifier on the new measure
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton, engraving::ShiftModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton, notation::ShiftModifier,
                                                        muse::PointF(100, 100)));
 
     //! [WHEN] User pressed right mouse button with NoModifier on the selected measure
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::RightButton, engraving::NoModifier,
+    m_controller->mousePressEvent(make_mousePressEvent(notation::RightButton, notation::NoModifier,
                                                        muse::PointF(100, 100)));
 }
 
@@ -1041,7 +1041,7 @@ TEST_F(NotationViewInputControllerTests, Drop_NeedsConfirmation_UserAgrees_Drops
     int drops = 0;
     int endedDrops = 0;
     ON_CALL(*m_interaction, dropSingle(_, _, _))
-    .WillByDefault([&drops, &endedDrops](const muse::PointF&, engraving::KeyboardModifiers, const std::optional<InstrumentTemplate>&) {
+    .WillByDefault([&drops, &endedDrops](const muse::PointF&, notation::KeyboardModifiers, const std::optional<InstrumentTemplate>&) {
         EXPECT_EQ(endedDrops, 0) << "the drop is not ended before the element is dropped";
         ++drops;
         return true;
@@ -1166,7 +1166,7 @@ TEST_F(NotationViewInputControllerTests, Drop_InstrumentChange_UserChoosesAnInst
     int drops = 0;
     int endedDrops = 0;
     ON_CALL(*m_interaction, dropSingle(_, _, _))
-    .WillByDefault([&drops, &endedDrops](const muse::PointF&, engraving::KeyboardModifiers,
+    .WillByDefault([&drops, &endedDrops](const muse::PointF&, notation::KeyboardModifiers,
                                          const std::optional<InstrumentTemplate>& instrument) {
         EXPECT_EQ(endedDrops,
                   0) << "the drop is not ended before the element is dropped";
@@ -1265,7 +1265,7 @@ TEST_F(NotationViewInputControllerTests, Drop_InstrumentChangeNeedsConfirmation_
 
     int drops = 0;
     ON_CALL(*m_interaction, dropSingle(_, _, _))
-    .WillByDefault([&drops](const muse::PointF&, engraving::KeyboardModifiers, const std::optional<InstrumentTemplate>& instrument) {
+    .WillByDefault([&drops](const muse::PointF&, notation::KeyboardModifiers, const std::optional<InstrumentTemplate>& instrument) {
         EXPECT_EQ(instrument.value_or(InstrumentTemplate()).id, u"flute");
         ++drops;
         return true;
@@ -1331,7 +1331,7 @@ TEST_F(NotationViewInputControllerTests, TripleClick_PressSoonAfterDoubleClickIn
 
     //! [WHEN] Double click and then press
     m_controller->mouseDoubleClickEvent(PointerEvent());
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton));
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton));
 }
 
 TEST_F(NotationViewInputControllerTests, TripleClick_PressAfterTheDoubleClickInterval_DoesNotSelectAllText)
@@ -1350,7 +1350,7 @@ TEST_F(NotationViewInputControllerTests, TripleClick_PressAfterTheDoubleClickInt
 
     //! [WHEN] Double click and then press
     m_controller->mouseDoubleClickEvent(PointerEvent());
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::LeftButton));
+    m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton));
 }
 
 TEST_F(NotationViewInputControllerTests, TextCursorRect_TextIsNotEdited_ProvidesNothing)
@@ -1506,7 +1506,7 @@ TEST_F(NotationViewInputControllerTests, ContextMenu_MouseAfterTheRightClickInTh
     });
     m_controller->commandDispatcher.set(commandDispatcher);
     ON_CALL(*m_noteInput, isNoteInputMode()).WillByDefault(Return(true));
-    m_controller->mousePressEvent(make_mousePressEvent(engraving::RightButton));
+    m_controller->mousePressEvent(make_mousePressEvent(notation::RightButton));
 
     //! [THEN] The menu of the mouse that follows the click is not shown
     EXPECT_CALL(m_scene, showContextMenu(_, _)).Times(0);
@@ -1544,7 +1544,7 @@ TEST_F(NotationViewInputControllerTests, NotationChanged_DuringTheDrag_FinishesI
     //! [THEN] The cancel doesn't finish anything on the other notation
     EXPECT_CALL(*otherInteraction, endDrag()).Times(0);
 
-    PointerEvent cancel = make_mousePressEvent(engraving::LeftButton);
+    PointerEvent cancel = make_mousePressEvent(notation::LeftButton);
     cancel.type = PointerEvent::Type::Cancel;
     m_controller->pointerEvent(cancel);
 }
@@ -1557,7 +1557,7 @@ TEST_F(NotationViewInputControllerTests, PointerCancel_DuringTheDrag_StopsItWith
     INotationInteraction::HitElementContext noContext;
     ON_CALL(*m_interaction, hitElementContext()).WillByDefault(ReturnRef(noContext));
 
-    PointerEvent press = make_mousePressEvent(engraving::LeftButton);
+    PointerEvent press = make_mousePressEvent(notation::LeftButton);
     press.device = PointerEvent::Device::Touch;
     m_controller->pointerEvent(press);
 

@@ -99,7 +99,7 @@ void NotationViewInputController::onNotationChanged()
     // The callbacks of the previous notation must not react to its changes anymore
     if (INotationInteractionPtr prevInteraction = m_subscribedInteraction.lock()) {
         // The action of the pointer is finished on the notation where it is started
-        if (m_pressedButtons != engraving::NoButton || m_mouseDownInfo.dragAction != MouseDownInfo::Nothing
+        if (m_pressedButtons != notation::NoButton || m_mouseDownInfo.dragAction != MouseDownInfo::Nothing
             || prevInteraction->isDragStarted()) {
             endPointerAction(prevInteraction);
         }
@@ -137,7 +137,7 @@ void NotationViewInputController::onNotationChanged()
         m_scene->hideContextMenu();
         m_scene->hideElementPopup();
 
-        if (!(m_pressedButtons & engraving::RightButton)
+        if (!(m_pressedButtons & notation::RightButton)
             && hasElementEditPopup(selectedItem)) {
             m_scene->showElementPopup(type);
         }
@@ -277,7 +277,7 @@ void NotationViewInputController::endPointerAction(const INotationInteractionPtr
     m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
     m_notesBeingDragged.clear();
     m_isCanvasDragged = false;
-    m_pressedButtons = engraving::NoButton;
+    m_pressedButtons = notation::NoButton;
     m_shouldSelectOnLeftClickRelease = false;
     m_shouldStartEditOnLeftClickRelease = false;
 
@@ -319,7 +319,7 @@ void NotationViewInputController::mousePressEvent(const PointerEvent& event)
 {
     m_pressedButtons = event.buttons;
     PointF logicPos = m_view->toLogical(event.position);
-    const engraving::MouseButton button = event.button;
+    const notation::MouseButton button = event.button;
 
     m_mouseDownInfo = {
         /*.dragAction =*/ MouseDownInfo::Other,
@@ -331,7 +331,7 @@ void NotationViewInputController::mousePressEvent(const PointerEvent& event)
     m_ignoreNextMouseContextMenuEvent = false;
 
     // When using MiddleButton, just start moving the canvas
-    if (button == engraving::MiddleButton) {
+    if (button == notation::MiddleButton) {
         return;
     }
 
@@ -410,9 +410,9 @@ void NotationViewInputController::mousePressEvent(const PointerEvent& event)
     mousePress_seekSelection(ctx);
 
     // Misc
-    if (button == engraving::LeftButton) {
+    if (button == notation::LeftButton) {
         handleLeftClick(ctx);
-    } else if (button == engraving::RightButton) {
+    } else if (button == notation::RightButton) {
         handleRightClick();
     }
 }
@@ -421,13 +421,13 @@ void NotationViewInputController::handleClickInNoteInputMode(const PointerEvent&
 {
     const PointF logicPos = m_view->toLogical(event.position);
 
-    if (event.button == engraving::RightButton) {
+    if (event.button == notation::RightButton) {
         m_ignoreNextMouseContextMenuEvent = true;
         commandDispatcher()->dispatch(ScreenRemoveNoteCommand { logicPos.x(), logicPos.y() });
     } else {
-        const engraving::KeyboardModifiers keyState = event.modifiers;
-        const bool replace = keyState & engraving::ShiftModifier;
-        const bool insert = keyState & engraving::ControlModifier;
+        const notation::KeyboardModifiers keyState = event.modifiers;
+        const bool replace = keyState & notation::ShiftModifier;
+        const bool insert = keyState & notation::ControlModifier;
 
         commandDispatcher()->dispatch(ScreenPutNoteCommand {
             logicPos.x(),
@@ -440,7 +440,7 @@ void NotationViewInputController::handleClickInNoteInputMode(const PointerEvent&
 
 bool NotationViewInputController::mousePress_considerGrip(const ClickContext& ctx)
 {
-    if (ctx.isHitGrip && ctx.event->button == engraving::LeftButton) {
+    if (ctx.isHitGrip && ctx.event->button == notation::LeftButton) {
         viewInteraction()->startEditGrip(ctx.logicClickPos);
         return true;
     } else if (viewInteraction()->isGripEditStarted()) {
@@ -452,8 +452,8 @@ bool NotationViewInputController::mousePress_considerGrip(const ClickContext& ct
 
 bool NotationViewInputController::mousePress_considerDragOutgoingElement(const ClickContext& ctx)
 {
-    if (ctx.event->button != engraving::LeftButton
-        || ctx.event->modifiers != (engraving::ShiftModifier | engraving::ControlModifier)) {
+    if (ctx.event->button != notation::LeftButton
+        || ctx.event->modifiers != (notation::ShiftModifier | notation::ControlModifier)) {
         return false;
     }
 
@@ -471,7 +471,7 @@ bool NotationViewInputController::mousePress_considerDragOutgoingElement(const C
 bool NotationViewInputController::mousePress_considerStartPasteRangeOnRelease(const ClickContext& ctx)
 {
     // Check if this is a left click with Alt modifier
-    if (ctx.event->button != engraving::LeftButton || !(ctx.event->modifiers & engraving::AltModifier)) {
+    if (ctx.event->button != notation::LeftButton || !(ctx.event->modifiers & notation::AltModifier)) {
         return false;
     }
 
@@ -509,24 +509,24 @@ void NotationViewInputController::mousePress_considerSelect(const ClickContext& 
 
     m_hitElementWasAlreadySingleSelected = ctx.hitElement == viewInteraction()->selection()->element();
 
-    if (ctx.event->button == engraving::LeftButton) {
-        if (ctx.event->modifiers & engraving::ControlModifier) {
+    if (ctx.event->button == notation::LeftButton) {
+        if (ctx.event->modifiers & notation::ControlModifier) {
             const std::vector<EngravingItem*> overlappingHitElements = viewInteraction()->hitElements(ctx.logicClickPos, hitWidth());
             if (overlappingHitElements.size() > 1) {
                 cycleOverlappingHitElements(overlappingHitElements, ctx.hitStaff, ctx.event->modifiers);
                 return;
             }
         }
-    } else if (ctx.event->button == engraving::RightButton) {
+    } else if (ctx.event->button == notation::RightButton) {
         if (ctx.hitElement->selected()) {
             return;
         }
     }
 
     SelectType selectType = SelectType::SINGLE;
-    if (ctx.event->modifiers & engraving::ShiftModifier) {
+    if (ctx.event->modifiers & notation::ShiftModifier) {
         selectType = SelectType::RANGE;
-    } else if (ctx.event->modifiers & engraving::ControlModifier) {
+    } else if (ctx.event->modifiers & notation::ControlModifier) {
         selectType = SelectType::ADD;
     } else {
         const INotationSelectionPtr selection = viewInteraction()->selection();
@@ -582,7 +582,7 @@ void NotationViewInputController::mousePress_seekSelection(const ClickContext& c
 }
 
 void NotationViewInputController::cycleOverlappingHitElements(const std::vector<EngravingItem*>& hitElements,
-                                                              staff_idx_t hitStaffIndex, engraving::KeyboardModifiers modifiers)
+                                                              staff_idx_t hitStaffIndex, notation::KeyboardModifiers modifiers)
 {
     const size_t numHitElements = hitElements.size();
     size_t currTop = numHitElements - 1;
@@ -617,7 +617,7 @@ void NotationViewInputController::cycleOverlappingHitElements(const std::vector<
 
 bool NotationViewInputController::mousePress_considerDragOutgoingRange(const ClickContext& ctx)
 {
-    if (ctx.event->button != engraving::LeftButton) {
+    if (ctx.event->button != notation::LeftButton) {
         return false;
     }
 
@@ -700,15 +700,15 @@ bool NotationViewInputController::tryPercussionShortcut(const KeyEvent& event)
         return false;
     }
 
-    const engraving::KeyboardModifiers mods = event.modifiers;
+    const notation::KeyboardModifiers mods = event.modifiers;
     NoteAddingMode addingMode = NoteAddingMode::NextChord;
 
-    if (mods & engraving::ShiftModifier
-        && (mods & engraving::ControlModifier || mods & engraving::MetaModifier)) {
+    if (mods & notation::ShiftModifier
+        && (mods & notation::ControlModifier || mods & notation::MetaModifier)) {
         addingMode = NoteAddingMode::InsertChord;
-    } else if (mods & engraving::ShiftModifier) {
+    } else if (mods & notation::ShiftModifier) {
         addingMode = NoteAddingMode::CurrentChord;
-    } else if (mods & ~engraving::NoModifier) {
+    } else if (mods & ~notation::NoModifier) {
         // Not a supported modifier combination...
         return false;
     }
@@ -776,7 +776,7 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
         break;
     }
 
-    const engraving::KeyboardModifiers keyState = event.modifiers;
+    const notation::KeyboardModifiers keyState = event.modifiers;
 
     m_scene->hideContextMenu();
     if (!viewInteraction()->isTextEditingStarted()) {
@@ -786,7 +786,7 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
     const PointF logicPos = m_view->toLogical(event.position);
 
     const bool isNoteEnterMode = isNoteInputMode();
-    const bool isMiddleButton  = (event.buttons & engraving::MiddleButton);
+    const bool isMiddleButton  = (event.buttons & notation::MiddleButton);
     const bool isDragObjectsAllowed = !(readonly() || isNoteEnterMode || viewPlayback()->isPlaying() || isMiddleButton);
     if (isDragObjectsAllowed) {
         const EngravingItem* hitElement = hitElementContext().element;
@@ -805,9 +805,9 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
             }
 
             DragMode mode = DragMode::BothXY;
-            if (keyState & engraving::ShiftModifier) {
+            if (keyState & notation::ShiftModifier) {
                 mode = DragMode::OnlyY;
-            } else if (keyState & engraving::ControlModifier) {
+            } else if (keyState & notation::ControlModifier) {
                 mode = DragMode::OnlyX;
             }
 
@@ -819,7 +819,7 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
             }
 
             return;
-        } else if (hitElement == nullptr && (keyState & engraving::ShiftModifier)) {
+        } else if (hitElement == nullptr && (keyState & notation::ShiftModifier)) {
             if (!viewInteraction()->isDragStarted()) {
                 viewInteraction()->startDrag(std::vector<EngravingItem*>(), PointF(), [](const EngravingItem*) { return false; }, keyState);
             }
@@ -839,7 +839,7 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
 }
 
 void NotationViewInputController::startDragElements(ElementType elementsType, const PointF& elementsOffset,
-                                                    engraving::KeyboardModifiers modifiers)
+                                                    notation::KeyboardModifiers modifiers)
 {
     if (elementsType == ElementType::INVALID) {
         return;
@@ -900,14 +900,14 @@ void NotationViewInputController::mouseReleaseEvent(const PointerEvent& event)
         return;
     }
 
-    if (event.modifiers != engraving::ControlModifier && event.modifiers != engraving::ShiftModifier) {
+    if (event.modifiers != notation::ControlModifier && event.modifiers != notation::ShiftModifier) {
         if (!hitElement && !m_isCanvasDragged && !interaction->isGripEditStarted()
             && !interaction->isDragStarted() && !noteInput->isNoteInputMode()) {
             interaction->clearSelection();
         }
     }
 
-    if (event.button == engraving::LeftButton && event.modifiers == engraving::NoModifier) {
+    if (event.button == notation::LeftButton && event.modifiers == notation::NoModifier) {
         handleLeftClickRelease(event.position);
     }
 
@@ -1012,15 +1012,15 @@ void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& even
         return;
     }
 
-    const engraving::KeyboardModifiers modifiers = event.modifiers;
+    const notation::KeyboardModifiers modifiers = event.modifiers;
 
     std::optional<SelectType> selectType;
     switch (modifiers) {
-    case engraving::NoModifier: {
+    case notation::NoModifier: {
         selectType = SelectType::REPLACE;
         break;
     }
-    case engraving::ControlModifier: {
+    case notation::ControlModifier: {
         selectType = SelectType::ADD;
         break;
     }
@@ -1032,14 +1032,14 @@ void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& even
 
     switch (hitElement->type()) {
     case ElementType::INSTRUMENT_NAME: {
-        if (modifiers != engraving::NoModifier) {
+        if (modifiers != notation::NoModifier) {
             break;     // Doesn't support modifiers...
         }
         m_shouldStartEditOnLeftClickRelease = true;
         break;
     }
     case ElementType::MEASURE: {
-        if (modifiers != engraving::NoModifier) {
+        if (modifiers != notation::NoModifier) {
             break;     // Doesn't support modifiers...
         }
         commandDispatcher()->dispatch(ToggleNoteInputDefaultCommand {});
@@ -1097,7 +1097,7 @@ void NotationViewInputController::hoverMoveEvent(const HoverEvent& event)
 
     viewInteraction()->showShadowNoteForPosition(pos);
 
-    if (event.modifiers == engraving::ShiftModifier) {
+    if (event.modifiers == notation::ShiftModifier) {
         updateShadowNotePopupVisibility();
     }
 }
@@ -1110,7 +1110,7 @@ void NotationViewInputController::hoverLeaveEvent(const HoverEvent&)
 bool NotationViewInputController::isAnchorEditingEvent(const KeyEvent& event) const
 {
     bool anchorEditingKeyCombo = (event.key == engraving::Key_Left || event.key == engraving::Key_Right)
-                                 && event.modifiers & engraving::ShiftModifier;
+                                 && event.modifiers & notation::ShiftModifier;
     EngravingItem* selectedItem = viewInteraction()->selection()->element();
     return selectedItem && selectedItem->allowTimeAnchor() && anchorEditingKeyCombo;
 }
@@ -1257,7 +1257,7 @@ void NotationViewInputController::dragEnterEvent(DragDropEvent& event)
 
     if (mimeData->hasFormat(mimeStaffListFormat)) {
         bool isInternal = event.isFromThisView;
-        if (!isInternal || event.modifiers & engraving::AltModifier) {
+        if (!isInternal || event.modifiers & notation::AltModifier) {
             event.setDropAction(DropAction::Copy);
             if (event.dropAction != DropAction::Copy) {
                 event.ignore();
@@ -1293,12 +1293,12 @@ void NotationViewInputController::dragEnterEvent(DragDropEvent& event)
 void NotationViewInputController::dragMoveEvent(DragDropEvent& event)
 {
     PointF pos = m_view->toLogical(event.position);
-    const engraving::KeyboardModifiers modifiers = event.modifiers;
+    const notation::KeyboardModifiers modifiers = event.modifiers;
 
     bool isAccepted = false;
     if (event.mimeData->hasFormat(mimeStaffListFormat)) {
         bool isInternal = event.isFromThisView;
-        if (!isInternal || modifiers & engraving::AltModifier) {
+        if (!isInternal || modifiers & notation::AltModifier) {
             event.setDropAction(DropAction::Copy);
         } else {
             event.setDropAction(DropAction::Move);
@@ -1361,7 +1361,7 @@ bool NotationViewInputController::doDrop(const DragDropEvent& event)
     return isAccepted;
 }
 
-bool NotationViewInputController::dropSingle(const PointF& pos, engraving::KeyboardModifiers modifiers)
+bool NotationViewInputController::dropSingle(const PointF& pos, notation::KeyboardModifiers modifiers)
 {
     INotationInteractionPtr interaction = viewInteraction();
     const Ret canDrop = interaction->canDropSingle(pos);

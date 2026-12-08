@@ -87,8 +87,8 @@ TEST(NotationScene_QtConvertTests, FromQtMouseEvent_ButtonsThatEngravingDoesNotK
     const PointerEvent event = fromQtMouseEvent(&qevent);
 
     //! [THEN] The unknown buttons are dropped, the known one is kept
-    EXPECT_EQ(event.button, mu::engraving::NoButton);
-    EXPECT_EQ(int(event.buttons), int(mu::engraving::LeftButton));
+    EXPECT_EQ(event.button, mu::notation::NoButton);
+    EXPECT_EQ(int(event.buttons), int(mu::notation::LeftButton));
     EXPECT_EQ(event.type, PointerEvent::Type::Press);
 }
 
@@ -103,8 +103,8 @@ TEST(NotationScene_QtConvertTests, FromQtMouseEvent_LeftButton_IsConverted)
     const PointerEvent event = fromQtMouseEvent(&qevent);
 
     //! [THEN] The button, the modifier and the position are converted
-    EXPECT_EQ(event.button, mu::engraving::LeftButton);
-    EXPECT_TRUE(event.modifiers & mu::engraving::ControlModifier);
+    EXPECT_EQ(event.button, mu::notation::LeftButton);
+    EXPECT_TRUE(event.modifiers & mu::notation::ControlModifier);
     EXPECT_EQ(event.position, PointF(10, 20));
 }
 
@@ -193,7 +193,7 @@ TEST(NotationScene_QtConvertTests, FromQtContextMenuEvent_Mouse_HasTheViewPositi
 
     //! [THEN] The reason and the modifier are converted, the position is the view one
     EXPECT_EQ(event.reason, ContextMenuEvent::Reason::Mouse);
-    EXPECT_TRUE(event.modifiers & mu::engraving::ShiftModifier);
+    EXPECT_TRUE(event.modifiers & mu::notation::ShiftModifier);
     ASSERT_TRUE(event.position.has_value());
     EXPECT_EQ(*event.position, PointF(5, 6));
 }

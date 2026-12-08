@@ -127,7 +127,7 @@ private:
     void onNotationChanged();
     void endPointerAction(const INotationInteractionPtr& interaction);
 
-    void startDragElements(ElementType elementsType, const muse::PointF& elementsOffset, engraving::KeyboardModifiers modifiers);
+    void startDragElements(ElementType elementsType, const muse::PointF& elementsOffset, KeyboardModifiers modifiers);
 
     void updateShadowNotePopupVisibility(bool forceHide = false);
 
@@ -135,7 +135,7 @@ private:
 
     void mousePress_seekSelection(const ClickContext& ctx);
     void cycleOverlappingHitElements(const std::vector<EngravingItem*>& hitElements, staff_idx_t hitStaffIndex,
-                                     engraving::KeyboardModifiers modifiers);
+                                     KeyboardModifiers modifiers);
     bool mousePress_considerDragOutgoingRange(const ClickContext& ctx);
     bool mousePress_considerStartPasteRangeOnRelease(const ClickContext& ctx);
     void handleRightClick();
@@ -153,7 +153,7 @@ private:
     bool m_isCanvasDragged = false;
     bool isTripleClickPending() const;
     std::chrono::steady_clock::time_point m_lastDoubleClickTime;
-    engraving::MouseButtons m_pressedButtons;
+    MouseButtons m_pressedButtons;
 
     struct MouseDownInfo {
         enum DragAction {
@@ -169,7 +169,7 @@ private:
     } m_mouseDownInfo;
 
     bool doDrop(const DragDropEvent& event);
-    bool dropSingle(const muse::PointF& pos, engraving::KeyboardModifiers modifiers);
+    bool dropSingle(const muse::PointF& pos, KeyboardModifiers modifiers);
     void selectInstrumentForPendingDrop();
     void finishPendingDrop(bool drop, const std::optional<InstrumentTemplate>& instrument = std::nullopt);
 
@@ -181,7 +181,7 @@ private:
     struct PendingDrop {
         std::weak_ptr<INotationInteraction> interaction; // the notation may be closed while the user is asked
         muse::PointF pos;
-        engraving::KeyboardModifiers modifiers;
+        KeyboardModifiers modifiers;
     };
     std::optional<PendingDrop> m_pendingDrop;
 

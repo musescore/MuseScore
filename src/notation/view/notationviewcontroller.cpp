@@ -484,16 +484,16 @@ void NotationViewController::wheelEvent(const WheelEvent& event)
         stepsY = static_cast<double>(stepsScrolled.y()) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
     }
 
-    engraving::KeyboardModifiers keyState = event.modifiers;
+    notation::KeyboardModifiers keyState = event.modifiers;
 
     // Windows touch pad pinches also execute this
-    if (keyState & engraving::ControlModifier) {
+    if (keyState & notation::ControlModifier) {
         double zoomSpeed = std::pow(2.0, 1.0 / configuration()->mouseZoomPrecision());
         double absSteps = std::sqrt(stepsX * stepsX + stepsY * stepsY) * (stepsY > -stepsX ? 1 : -1);
         scaleBy(std::pow(zoomSpeed, absSteps), event.position);
     } else {
         double correction = 1.0 / m_view->currentScaling();
-        if (keyState & engraving::ShiftModifier) {
+        if (keyState & notation::ShiftModifier) {
             int abs = sqrt(dx * dx + dy * dy) * (dy > -dx ? 1 : -1);
             m_view->moveCanvasHorizontal(abs * correction);
         } else {

@@ -25,7 +25,6 @@
 #include <memory>
 
 #include "types/flags.h"
-#include "types/string.h"
 #include "../types/types.h"
 
 namespace mu::engraving {
