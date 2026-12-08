@@ -169,12 +169,11 @@ void TremoloLayout::layoutOneNoteTremolo(const TremoloSingleChord* item, Tremolo
         const double halfSpace = item->spatium() * staffType->lineDistance().val() * 0.5;
         const double staffBottom = (staffType->lines() - 1) * 2 * halfSpace;
         if (halfSpace > 0.0 && y > -halfSpace && y < staffBottom + halfSpace) {
-            constexpr double EPS = 0.01;
             const double steps = y / halfSpace;
             const double nearest = std::round(steps);
-const double snapped = muse::RealIsNull(steps - nearest) ? nearest
-                       : (up ? std::floor(steps) : std::ceil(steps));
-y = snapped * halfSpace;
+            const double snapped = muse::RealIsNull(steps - nearest) ? nearest
+                                   : (up ? std::floor(steps) : std::ceil(steps));
+            y = snapped * halfSpace;
         }
     }
 
