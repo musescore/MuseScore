@@ -1612,38 +1612,11 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
                     lmeasure->undoChangeProperty(Pid::REPEAT_START, true);
                 }
             }
-        } else if (bl->barLineType() == BarLineType::END_REPEAT) {
-            Measure* m2 = isMMRest() ? mmRestLast() : this;
-            for (size_t stIdx = 0; stIdx < score()->nstaves(); ++stIdx) {
-                if (m2->isMeasureRepeatGroupWithNextM(stIdx)) {
-                    MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
-                    return nullptr;
-                }
-            }
-            for (Score* lscore : score()->scoreList()) {
-                Measure* lmeasure = lscore->tick2measure(m2->tick());
-                if (lmeasure) {
-                    lmeasure->undoChangeProperty(Pid::REPEAT_END, true);
-                }
-            }
-            score()->undoUpdatePlayCountText(this);
-        } else if (bl->barLineType() == BarLineType::END_START_REPEAT) {
-            Measure* m2 = isMMRest() ? mmRestLast() : this;
-            for (size_t stIdx = 0; stIdx < score()->nstaves(); ++stIdx) {
-                if (m2->isMeasureRepeatGroupWithNextM(stIdx)) {
-                    MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
-                    return nullptr;
-                }
-            }
-            for (Score* lscore : score()->scoreList()) {
-                Measure* lmeasure = lscore->tick2measure(m2->tick());
-                if (lmeasure) {
-                    lmeasure->undoChangeProperty(Pid::REPEAT_END, true);
-                    lmeasure = lmeasure->nextMeasure();
-                    if (lmeasure) {
-                        lmeasure->undoChangeProperty(Pid::REPEAT_START, true);
-                    }
-                }
+        } else if (bl->barLineType() == BarLineType::END_REPEAT || bl->barLineType() == BarLineType::END_START_REPEAT) {
+            // Same path as changing the barline type, so undo restores the previous end barline (#35533)
+            BarLine* endBl = const_cast<BarLine*>(endBarLine());
+            if (endBl) {
+                score()->undoChangeBarLineType(endBl, bl->barLineType(), true);
             }
         } else {
             Segment* seg = undoGetSegmentR(SegmentType::EndBarLine, ticks());
