@@ -1490,6 +1490,15 @@ muse::Ret NotationActionController::putTuplet(const AddTupletCommand& command)
     }
 
     if (noteInput->isNoteInputMode()) {
+        Ret ret = noteInput->canAddTuplet();
+        if (!ret) {
+            interactive()->askToContinue(ret).onResolve(this, [noteInput, options](bool proceed) {
+                if (proceed) {
+                    noteInput->addTuplet(options);
+                }
+            });
+            return muse::make_ok();
+        }
         noteInput->addTuplet(options);
     } else {
         interaction->addTupletToSelectedChordRests(options);

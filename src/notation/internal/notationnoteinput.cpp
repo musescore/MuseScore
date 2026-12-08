@@ -101,6 +101,18 @@ static String cancelledTupletAnnouncement(const PendingTuplet& pending)
     return muse::mtrc("notation", "%1 cancelled").arg(Tuplet::typeUserName(pending.ratio.numerator()));
 }
 
+// the tuplet that `options` describe, not placed yet
+static PendingTuplet tupletFromOptions(const TupletOptions& options)
+{
+    PendingTuplet tuplet;
+    tuplet.ratio = options.ratio;
+    tuplet.numberType = options.numberType;
+    tuplet.bracketType = options.bracketType;
+    tuplet.autoBaseLen = options.autoBaseLen;
+    tuplet.durationAsSubdivision = options.selectedDurationAs == TupletSelectedDuration::SUBDIVISION;
+    return tuplet;
+}
+
 static bool noteInputMethodAvailable(NoteInputMethod method, const Staff* staff, const Fraction& tick)
 {
     if (method == NoteInputMethod::BY_DURATION) {
@@ -824,11 +836,34 @@ void NotationNoteInput::setCurrentTrack(track_idx_t trackIndex)
     notifyAboutStateChanged();
 }
 
+Ret NotationNoteInput::canAddTuplet() const
+{
+    if (score()->inputState().usingNoteEntryMethod(NoteEntryMethod::TIMEWISE)
+        && NoteInput::insertTupletRemovesMeasureRepeat(score())) {
+        return make_ret(notation::Err::NoteInputRemovesMeasureRepeat);
+    }
+
+    return make_ok();
+}
+
 void NotationNoteInput::addTuplet(const TupletOptions& options)
 {
     TRACEFUNC;
 
     const InputState& inputState = score()->inputState();
+
+    // Insert input inserts the tuplet's time, so it needn't fit where the input position is
+    if (inputState.usingNoteEntryMethod(NoteEntryMethod::TIMEWISE)) {
+        m_interaction->hideShadowNote();
+        transaction(TranslatableString("undoableAction", "Add tuplet"), [&](Transaction& tx) {
+            if (Tuplet* inserted = NoteInput::insertTuplet(tx, score(), tupletFromOptions(options))) {
+                score()->selectNewTuplet(inserted);
+            }
+        });
+
+        notifyAboutStateChanged();
+        return;
+    }
 
     const bool durationAsSubdivision = options.selectedDurationAs == TupletSelectedDuration::SUBDIVISION;
     if (durationAsSubdivision
@@ -877,12 +912,7 @@ void NotationNoteInput::setPendingTuplet(const TupletOptions& options)
 {
     NoteInputState& is = score()->inputState();
 
-    PendingTuplet pending;
-    pending.ratio = options.ratio;
-    pending.numberType = options.numberType;
-    pending.bracketType = options.bracketType;
-    pending.autoBaseLen = options.autoBaseLen;
-    pending.durationAsSubdivision = options.selectedDurationAs == TupletSelectedDuration::SUBDIVISION;
+    PendingTuplet pending = tupletFromOptions(options);
     if (is.usingNoteEntryMethod(NoteEntryMethod::BY_NOTE_NAME)) {
         // sized by the input duration now
         if (const muse::Ret ret = NoteInput::setPendingTuplet(score(), pending); !ret) {

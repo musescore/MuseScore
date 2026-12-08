@@ -58,6 +58,7 @@ public:
 
     virtual void removeNote(const muse::PointF& pos) = 0;
 
+    virtual muse::Ret canAddTuplet() const = 0;
     virtual void addTuplet(const TupletOptions& options) = 0;
 
     // During note input, a tuplet waits for the next note (By note name) or duration (By duration and Rhythm)
