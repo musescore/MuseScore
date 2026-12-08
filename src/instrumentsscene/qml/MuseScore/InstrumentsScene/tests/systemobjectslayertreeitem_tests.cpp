@@ -150,7 +150,7 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_TopStaff)
     EXPECT_FALSE(m_item->isSelectable());
     EXPECT_FALSE(m_item->isRemovable());
     EXPECT_FALSE(m_item->isExpandable());
-    EXPECT_FALSE(m_item->canAcceptDrop(m_item, LayoutPanelItemType::ON_ITEM));
+    EXPECT_FALSE(m_item->canAcceptDrop(m_item, LayoutPanelItemType::ON_ITEM_TOP_HALF));
 }
 
 TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_OtherStaff)
@@ -162,7 +162,7 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_OtherStaff)
     EXPECT_EQ(m_item->id(), staff(1)->id());
     EXPECT_TRUE(m_item->isSelectable());
     EXPECT_TRUE(m_item->isRemovable());
-    EXPECT_TRUE(m_item->canAcceptDrop(m_item, LayoutPanelItemType::ON_ITEM));
+    EXPECT_TRUE(m_item->canAcceptDrop(m_item, LayoutPanelItemType::ON_ITEM_TOP_HALF));
 }
 
 TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, SetStaff_None)

@@ -69,6 +69,36 @@ static bool needsAddStaffRow(const Part* masterPart, const PartTreeItem* partIte
     return masterPart && !masterPart->sharedPart() && partItem->existsInScore();
 }
 
+static int shownRowCount(const AbstractLayoutPanelTreeItem* item)
+{
+    int count = 1;
+    if (item->isExpanded()) {
+        for (const AbstractLayoutPanelTreeItem* child : item->childItems()) {
+            count += shownRowCount(child);
+        }
+    }
+
+    return count;
+}
+
+static bool isInTargetBottomHalf(const AbstractLayoutPanelTreeItem* target, const AbstractLayoutPanelTreeItem* hovered,
+                                 LayoutPanelItemType::DropPosition position)
+{
+    // hovered is target or one of its rows; they're all about the same height
+    int rowsAbove = 0;
+    for (const AbstractLayoutPanelTreeItem* item = hovered; item != target; item = item->parentItem()) {
+        rowsAbove += 1; // the parent's own row
+        for (int row = 0; row < item->row(); ++row) {
+            rowsAbove += shownRowCount(item->parentItem()->childAtRow(row));
+        }
+    }
+
+    // In half rows; below the row counts as its bottom half
+    const int halfRow = 2 * rowsAbove + (position == LayoutPanelItemType::ON_ITEM_TOP_HALF ? 0 : 1);
+
+    return halfRow >= shownRowCount(target);
+}
+
 LayoutPanelTreeModel::LayoutPanelTreeModel(QObject* parent)
     : QAbstractItemModel(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
 {
@@ -972,6 +1002,11 @@ void LayoutPanelTreeModel::dragEnter(const QModelIndex& index, LayoutPanelItemTy
         return;
     }
 
+    // Reported on every mouse move
+    if (index == m_dragHoverIndex && position == m_dragHoverPosition) {
+        return;
+    }
+
     m_dragHoverIndex = index;
     m_dragHoverPosition = position;
     queueDragHover();
@@ -1030,7 +1065,8 @@ void LayoutPanelTreeModel::applyDragHover()
 void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position)
 {
     AbstractLayoutPanelTreeItem* source = draggedItem();
-    const AbstractLayoutPanelTreeItem* target = modelIndexToItem(targetIndex);
+    const AbstractLayoutPanelTreeItem* hovered = modelIndexToItem(targetIndex);
+    const AbstractLayoutPanelTreeItem* target = hovered;
     if (!source || !target) {
         return;
     }
@@ -1053,9 +1089,30 @@ void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelI
     AbstractLayoutPanelTreeItem* dropTarget = target->dropTarget(source, position);
     setDropTarget(dropTarget);
 
-    if (!dropTarget && target->canAcceptDrop(source, position) && moveDraggedRowOnto(target)) {
+    if (dropTarget || !target->canAcceptDrop(source, position)) {
+        return;
+    }
+
+    // Past a row with its children shown only from its far half: the move shifts it, and it would move straight back
+    const bool showsChildren = target->isExpanded() && !target->isEmpty();
+    if (showsChildren && isDraggedRowAbove(target) != isInTargetBottomHalf(target, hovered, position)) {
+        return;
+    }
+
+    if (moveDraggedRowOnto(target)) {
         emit draggedIndexChanged();
     }
+}
+
+bool LayoutPanelTreeModel::isDraggedRowAbove(const AbstractLayoutPanelTreeItem* target) const
+{
+    const AbstractLayoutPanelTreeItem* source = draggedItem();
+    const AbstractLayoutPanelTreeItem* sourceParent = source->parentItem();
+
+    // On the parent's level, the parent's row counts
+    const int sourceRow = target->parentItem() == sourceParent ? source->row() : sourceParent->row();
+
+    return sourceRow < target->row();
 }
 
 bool LayoutPanelTreeModel::moveDraggedRowOnto(const AbstractLayoutPanelTreeItem* target)
@@ -1074,7 +1131,7 @@ bool LayoutPanelTreeModel::moveDraggedRowOnto(const AbstractLayoutPanelTreeItem*
     }
 
     AbstractLayoutPanelTreeItem* destinationParent = sourceParent->parentItem();
-    const bool up = target->row() <= sourceParent->row();
+    const bool up = !isDraggedRowAbove(target);
     if (!moveItemRows(sourceParent, row, 1, destinationParent, up ? target->row() : target->row() + 1)) {
         return false;
     }
