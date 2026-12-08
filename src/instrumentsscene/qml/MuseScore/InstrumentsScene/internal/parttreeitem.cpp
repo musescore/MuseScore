@@ -240,7 +240,7 @@ bool PartTreeItem::canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, Lay
 AbstractLayoutPanelTreeItem* PartTreeItem::dropTarget(const AbstractLayoutPanelTreeItem* dragged,
                                                       LayoutPanelItemType::DropPosition position) const
 {
-    return position == LayoutPanelItemType::ON_ITEM ? groupToJoin(dragged) : nullptr;
+    return position != LayoutPanelItemType::BELOW_ITEM ? groupToJoin(dragged) : nullptr;
 }
 
 PartTreeItem* PartTreeItem::groupToJoin(const AbstractLayoutPanelTreeItem* dragged) const

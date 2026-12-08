@@ -245,6 +245,7 @@ private:
     void queueDragHover();
     void applyDragHover();
     void dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position);
+    bool isDraggedRowAbove(const AbstractLayoutPanelTreeItem* target) const;
     bool moveDraggedRowOnto(const AbstractLayoutPanelTreeItem* target);
     void setDropTarget(AbstractLayoutPanelTreeItem* target);
 
@@ -302,7 +303,7 @@ private:
     AbstractLayoutPanelTreeItem* m_dragStartParent = nullptr;
     AbstractLayoutPanelTreeItem* m_dropTarget = nullptr;
     QPersistentModelIndex m_dragHoverIndex;
-    LayoutPanelItemType::DropPosition m_dragHoverPosition = LayoutPanelItemType::ON_ITEM;
+    LayoutPanelItemType::DropPosition m_dragHoverPosition = LayoutPanelItemType::ON_ITEM_TOP_HALF;
     bool m_isDragHoverPending = false;
 
     std::set<muse::ID> m_expandedItems;

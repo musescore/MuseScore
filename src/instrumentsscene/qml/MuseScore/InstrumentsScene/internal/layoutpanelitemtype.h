@@ -41,7 +41,8 @@ enum ItemType {
 Q_ENUM_NS(ItemType)
 
 enum DropPosition {
-    ON_ITEM = 0,
+    ON_ITEM_TOP_HALF = 0,
+    ON_ITEM_BOTTOM_HALF,
     BELOW_ITEM,
 };
 Q_ENUM_NS(DropPosition)

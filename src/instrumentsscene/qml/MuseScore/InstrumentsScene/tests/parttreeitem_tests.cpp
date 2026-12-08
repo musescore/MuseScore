@@ -401,8 +401,8 @@ TEST_F(InstrumentsScene_PartTreeItemTests, DropTarget_NoGroup_Null)
     PartTreeItem* bItem = appendPartItem(addPart());
 
     // [THEN] An instrument dropped on another just moves there
-    EXPECT_TRUE(aItem->canAcceptDrop(bItem, LayoutPanelItemType::ON_ITEM));
-    EXPECT_EQ(aItem->dropTarget(bItem, LayoutPanelItemType::ON_ITEM), nullptr);
+    EXPECT_TRUE(aItem->canAcceptDrop(bItem, LayoutPanelItemType::ON_ITEM_TOP_HALF));
+    EXPECT_EQ(aItem->dropTarget(bItem, LayoutPanelItemType::ON_ITEM_TOP_HALF), nullptr);
     EXPECT_EQ(aItem->dropTarget(bItem, LayoutPanelItemType::BELOW_ITEM), nullptr);
 }
 
@@ -421,8 +421,9 @@ TEST_F(InstrumentsScene_PartTreeItemTests, DropTarget_OnOtherGroup)
 
     ON_CALL(*m_parts, canShareStaves(a)).WillByDefault(Return(true));
 
-    // [THEN] A dragged onto the group joins it on release
-    EXPECT_EQ(header->dropTarget(aItem, LayoutPanelItemType::ON_ITEM), header);
+    // [THEN] A dragged onto either half of the group joins it on release
+    EXPECT_EQ(header->dropTarget(aItem, LayoutPanelItemType::ON_ITEM_TOP_HALF), header);
+    EXPECT_EQ(header->dropTarget(aItem, LayoutPanelItemType::ON_ITEM_BOTTOM_HALF), header);
 
     // [THEN] A dragged into the gap below the group moves past the group, without a drop target
     EXPECT_EQ(header->dropTarget(aItem, LayoutPanelItemType::BELOW_ITEM), nullptr);
@@ -445,10 +446,10 @@ TEST_F(InstrumentsScene_PartTreeItemTests, DropTarget_OnOtherGroupCantShare_Null
     ON_CALL(*m_parts, canShareStaves(a)).WillByDefault(Return(false));
 
     // [THEN] A dragged onto the group doesn't join it
-    EXPECT_EQ(header->dropTarget(aItem, LayoutPanelItemType::ON_ITEM), nullptr);
+    EXPECT_EQ(header->dropTarget(aItem, LayoutPanelItemType::ON_ITEM_TOP_HALF), nullptr);
 
     // [THEN] It moves onto the group's row instead
-    EXPECT_TRUE(header->canAcceptDrop(aItem, LayoutPanelItemType::ON_ITEM));
+    EXPECT_TRUE(header->canAcceptDrop(aItem, LayoutPanelItemType::ON_ITEM_TOP_HALF));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_BelowOtherGroupFromBelow_False)
@@ -514,8 +515,8 @@ TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_OwnGroup_True)
     PartTreeItem* cItem = appendPartItem(c, header);
 
     // [THEN] B dragged onto C moves onto C's row, without a drop target
-    EXPECT_EQ(cItem->dropTarget(bItem, LayoutPanelItemType::ON_ITEM), nullptr);
-    EXPECT_TRUE(cItem->canAcceptDrop(bItem, LayoutPanelItemType::ON_ITEM));
+    EXPECT_EQ(cItem->dropTarget(bItem, LayoutPanelItemType::ON_ITEM_TOP_HALF), nullptr);
+    EXPECT_TRUE(cItem->canAcceptDrop(bItem, LayoutPanelItemType::ON_ITEM_TOP_HALF));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_GroupHeaderOnOtherGroup_True)
@@ -529,8 +530,8 @@ TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_GroupHeaderOnOtherGroup
     appendPartItem(b, secondHeader);
 
     // [THEN] Only instruments join groups: the first group moves onto the second one's row, without a drop target
-    EXPECT_EQ(secondHeader->dropTarget(firstHeader, LayoutPanelItemType::ON_ITEM), nullptr);
-    EXPECT_TRUE(secondHeader->canAcceptDrop(firstHeader, LayoutPanelItemType::ON_ITEM));
+    EXPECT_EQ(secondHeader->dropTarget(firstHeader, LayoutPanelItemType::ON_ITEM_TOP_HALF), nullptr);
+    EXPECT_TRUE(secondHeader->canAcceptDrop(firstHeader, LayoutPanelItemType::ON_ITEM_TOP_HALF));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, SharedGroupHeader)

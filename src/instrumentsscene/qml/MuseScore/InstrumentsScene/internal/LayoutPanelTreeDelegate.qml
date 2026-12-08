@@ -368,7 +368,11 @@ DropArea {
 
     // The gap under the group
     function dropPosition(drag) {
-        return drag.y >= groupBackground.height ? LayoutPanelItemType.BELOW_ITEM : LayoutPanelItemType.ON_ITEM
+        if (drag.y >= groupBackground.height) {
+            return LayoutPanelItemType.BELOW_ITEM
+        }
+
+        return drag.y < groupBackground.height / 2 ? LayoutPanelItemType.ON_ITEM_TOP_HALF : LayoutPanelItemType.ON_ITEM_BOTTOM_HALF
     }
 
     onEntered: function(drag) {
@@ -376,9 +380,7 @@ DropArea {
     }
 
     onPositionChanged: function(drag) {
-        if (prv.isGroupBottom) {
-            root.dragMoved(root.dropPosition(drag))
-        }
+        root.dragMoved(root.dropPosition(drag))
     }
 
     onExited: {

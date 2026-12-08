@@ -266,6 +266,6 @@ TEST_F(InstrumentsScene_StaffTreeItemTests, CanAcceptDrop_StaffOnStaff_True)
     const AbstractLayoutPanelTreeItem* target = partItem->childAtRow(1);
 
     // [THEN] It moves onto the second staff's row, and there is no drop target
-    EXPECT_TRUE(target->canAcceptDrop(dragged, LayoutPanelItemType::ON_ITEM));
-    EXPECT_EQ(target->dropTarget(dragged, LayoutPanelItemType::ON_ITEM), nullptr);
+    EXPECT_TRUE(target->canAcceptDrop(dragged, LayoutPanelItemType::ON_ITEM_TOP_HALF));
+    EXPECT_EQ(target->dropTarget(dragged, LayoutPanelItemType::ON_ITEM_TOP_HALF), nullptr);
 }
