@@ -73,9 +73,26 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
     Fraction stick = measure->tick();
     Fraction etick = measure->endTick();
 
+    // The range re-adds its clones of the spanners starting in this measure, so remove the originals
+    // Voltas are kept: the range may drop their clone if it no longer fits the new measures.
+    std::vector<Spanner*> clonedSpannersToRemove;
+    std::set<Spanner*> removedSpanners;
+    for (Spanner* s : range.clonedSpanners()) {
+        if (s->isVolta() || muse::contains(removedSpanners, s)) {
+            continue;
+        }
+        clonedSpannersToRemove.push_back(s);
+        for (EngravingObject* linked : s->linkList()) {
+            removedSpanners.insert(toSpanner(linked));
+        }
+    }
+
     std::vector<std::tuple<Spanner*, Fraction, Fraction> > spanners;
     for (auto i : masterScore->spanner()) {
         Spanner* s = i.second;
+        if (muse::contains(removedSpanners, s)) {
+            continue;
+        }
         EngravingItem* start = s->startElement();
         EngravingItem* end = s->endElement();
         if (s->tick() >= stick && s->tick() < etick) {
@@ -91,6 +108,10 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
         if (s->tick() < stick && s->tick2() > stick) {
             spanners.push_back(std::make_tuple(s, s->tick(), s->ticks()));
         }
+    }
+
+    for (Spanner* s : clonedSpannersToRemove) {
+        masterScore->undoRemoveElement(s);
     }
 
     MeasureBase* nm = measure->next();
