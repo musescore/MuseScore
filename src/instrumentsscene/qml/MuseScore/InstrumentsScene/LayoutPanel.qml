@@ -94,8 +94,6 @@ Item {
                                           : qsTrc("layoutpanel", "Part: %1").arg(treeModel.scoreName)
             font: ui.theme.bodyBoldFont
             horizontalAlignment: Text.AlignLeft
-
-            visible: treeModel.isAddingAvailable
         }
 
         LayoutControlPanel {
@@ -150,6 +148,8 @@ Item {
 
         SeparatorLine {
             id: headerDivider
+
+            Layout.topMargin: 4 // 12 above in all, with the spacing
         }
 
         StyledTextLabel {

@@ -44,7 +44,7 @@ RowLayout {
 
     signal visibilityToggled(bool visible)
 
-    spacing: 4
+    spacing: 2
 
     VisibilityBox {
         Layout.alignment: Qt.AlignLeft
@@ -124,9 +124,11 @@ RowLayout {
 
     StyledTextLabel {
         Layout.fillWidth: true
+        Layout.leftMargin: 2 // the instrument title's 4px after the chevron
         Layout.rightMargin: 8
 
         text: root.title
         horizontalAlignment: Text.AlignLeft
+        opacity: root.isItemVisible ? 1 : 0.7
     }
 }
