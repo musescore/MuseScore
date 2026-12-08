@@ -156,6 +156,11 @@ bool NotationViewConfiguration::isSystemDragSupported() const
     return uiConfiguration()->isSystemDragSupported();
 }
 
+std::string NotationViewConfiguration::iconsFontFamily() const
+{
+    return uiConfiguration()->iconsFontFamily();
+}
+
 NotationViewConfiguration::Theme NotationViewConfiguration::theme() const
 {
     const muse::ui::ThemeCode& code = uiConfiguration()->currentTheme().codeKey;

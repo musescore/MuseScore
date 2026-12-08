@@ -1,0 +1,583 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-only
+ * MuseScore-Studio-CLA-applies
+ *
+ * MuseScore Studio
+ * Music Composition & Notation
+ *
+ * Copyright (C) 2026 MuseScore Limited and others
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+#include "notationviewcontroller.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "global/realfn.h"
+
+#include "engraving/dom/masterscore.h"
+#include "engraving/dom/measurebase.h"
+#include "engraving/dom/mscore.h"
+#include "engraving/dom/page.h"
+
+#include "../inotationelements.h"
+#include "../inotationinteraction.h"
+#include "../inotationpainting.h"
+#include "../inotationselection.h"
+#include "../inotationstyle.h"
+#include "../inotationviewstate.h"
+#include "elementpopuptypes.h"
+
+#include "log.h"
+
+using namespace muse;
+using namespace mu::notation;
+using namespace mu::engraving;
+
+static constexpr int PIXELSSTEPSFACTOR = 5;
+
+static constexpr double SCROLL_STEP = 0.8;
+static constexpr double NOTATION_SCREEN_PADDING = 25.0;
+
+NotationViewController::NotationViewController(INotationView* view, const muse::modularity::ContextPtr& iocCtx)
+    : muse::Contextable(iocCtx), m_view(view)
+{
+}
+
+void NotationViewController::init()
+{
+    m_possibleZoomPercentages = configuration()->possibleZoomPercentageList();
+
+    if (!m_readonly) {
+        commandsController()->setViewController(this);
+    }
+}
+
+void NotationViewController::deinit()
+{
+    if (commandsController()->viewController() == this) {
+        commandsController()->setViewController(nullptr);
+    }
+}
+
+bool NotationViewController::readonly() const
+{
+    return m_readonly;
+}
+
+void NotationViewController::setReadonly(bool readonly)
+{
+    m_readonly = readonly;
+}
+
+INotationPtr NotationViewController::notation() const
+{
+    return m_view->notation();
+}
+
+INotationStylePtr NotationViewController::notationStyle() const
+{
+    return notation() ? notation()->style() : nullptr;
+}
+
+INotationInteractionPtr NotationViewController::interaction() const
+{
+    return notation() ? notation()->interaction() : nullptr;
+}
+
+void NotationViewController::initZoom()
+{
+    IF_ASSERT_FAILED(notation()) {
+        return;
+    }
+
+    ZoomType defaultZoomType = configuration()->defaultZoomType();
+
+    notation()->viewState()->setZoomType(defaultZoomType);
+
+    switch (defaultZoomType) {
+    case ZoomType::Percentage:
+        doSetZoom(configuration()->defaultZoom(), {});
+        break;
+    case ZoomType::PageWidth:
+        doZoomToPageWidth();
+        break;
+    case ZoomType::WholePage:
+        doZoomToWholePage();
+        break;
+    case ZoomType::TwoPages:
+        doZoomToTwoPages();
+        break;
+    }
+
+    notation()->viewState()->setMatrixInited(true);
+}
+
+void NotationViewController::initCanvasPos()
+{
+    RectF notationContentRect = m_view->notationContentRect();
+    double totalScoreWidth = notationContentRect.width();
+    double totalScoreHeight = notationContentRect.height();
+
+    double curScaling = m_view->currentScaling();
+    double viewWidth = m_view->viewWidth() / curScaling;
+    double viewHeight = m_view->viewHeight() / curScaling;
+
+    const double canvasMargin = MScore::horizontalPageGapOdd;
+
+    bool centerHorizontally = totalScoreWidth < viewWidth - 2 * canvasMargin;
+    bool centerVertically = totalScoreHeight < viewHeight - 2 * canvasMargin;
+
+    double xMove = centerHorizontally ? 0.5 * (viewWidth - totalScoreWidth) : canvasMargin;
+    double yMove = centerVertically ? 0.5 * (viewHeight - totalScoreHeight) : canvasMargin;
+
+    m_view->moveCanvas(xMove, yMove);
+}
+
+void NotationViewController::updateZoomAfterSizeChange()
+{
+    IF_ASSERT_FAILED(notation()) {
+        return;
+    }
+
+    switch (notation()->viewState()->zoomType().val) {
+    case ZoomType::Percentage:
+        break;
+    case ZoomType::PageWidth:
+        doZoomToPageWidth();
+        break;
+    case ZoomType::WholePage:
+        doZoomToWholePage();
+        break;
+    case ZoomType::TwoPages:
+        doZoomToTwoPages();
+        break;
+    }
+}
+
+void NotationViewController::scaleBy(double factor, const PointF& viewPos)
+{
+    setScaling(m_view->currentScaling() * factor, viewPos);
+}
+
+void NotationViewController::zoomIn()
+{
+    size_t maxIndex = m_possibleZoomPercentages.size() > 0 ? m_possibleZoomPercentages.size() - 1 : 0;
+    size_t currentIndex = std::min(currentZoomIndex() + 1, maxIndex);
+    int zoom = m_possibleZoomPercentages[currentIndex];
+    doSetZoom(zoom, findZoomFocusPoint());
+}
+
+void NotationViewController::zoomOut()
+{
+    size_t minIndex = currentZoomIndex() > 0 ? currentZoomIndex() - 1 : 0;
+    size_t currentIndex = std::max(minIndex, static_cast<size_t>(0));
+    int zoom = m_possibleZoomPercentages[currentIndex];
+    doSetZoom(zoom, findZoomFocusPoint());
+}
+
+PointF NotationViewController::findZoomFocusPoint() const
+{
+    double resultX = 0.0;
+    double resultY = 0.0;
+
+    INotationSelectionPtr selection = interaction()->selection();
+
+    if (selection->isNone()) {
+        // No selection: zoom at the center of the view
+        resultX = m_view->viewWidth() / 2;
+        resultY = m_view->viewHeight() / 2;
+    } else {
+        // Selection: zoom at the center of the selection
+        PointF result = m_view->fromLogical(selection->canvasBoundingRect().center());
+        resultX = result.x();
+        resultY = result.y();
+    }
+
+    return PointF(std::clamp(resultX, 0.0, m_view->viewWidth()),
+                  std::clamp(resultY, 0.0, m_view->viewHeight()));
+}
+
+void NotationViewController::zoomToPageWidth()
+{
+    IF_ASSERT_FAILED(notation()) {
+        return;
+    }
+
+    notation()->viewState()->setZoomType(ZoomType::PageWidth);
+    doZoomToPageWidth();
+}
+
+void NotationViewController::doZoomToPageWidth()
+{
+    if (!notationStyle()) {
+        return;
+    }
+
+    double pageWidth = notationStyle()->styleValue(Sid::pageWidth).toDouble() * engraving::DPI
+                       + 2 * MScore::horizontalPageGapOdd;
+    double viewWidth = m_view->viewWidth();
+
+    double scale = viewWidth / pageWidth;
+    setScaling(scale, PointF(), false);
+}
+
+void NotationViewController::zoomToWholePage()
+{
+    IF_ASSERT_FAILED(notation()) {
+        return;
+    }
+
+    notation()->viewState()->setZoomType(ZoomType::WholePage);
+    doZoomToWholePage();
+}
+
+void NotationViewController::doZoomToWholePage()
+{
+    if (!notationStyle()) {
+        return;
+    }
+
+    double pageWidth = notationStyle()->styleValue(Sid::pageWidth).toDouble() * engraving::DPI
+                       + 2 * MScore::horizontalPageGapOdd;
+    double pageHeight = notationStyle()->styleValue(Sid::pageHeight).toDouble() * engraving::DPI
+                        + 2 * MScore::horizontalPageGapOdd;
+
+    double viewWidth = m_view->viewWidth();
+    double viewHeight = m_view->viewHeight();
+
+    double pageWidthScale = viewWidth / pageWidth;
+    double pageHeightScale = viewHeight / pageHeight;
+
+    double scale = std::min(pageWidthScale, pageHeightScale);
+    setScaling(scale, PointF(), false);
+}
+
+void NotationViewController::zoomToTwoPages()
+{
+    IF_ASSERT_FAILED(notation()) {
+        return;
+    }
+
+    notation()->viewState()->setZoomType(ZoomType::TwoPages);
+    doZoomToTwoPages();
+}
+
+void NotationViewController::doZoomToTwoPages()
+{
+    if (!notationStyle()) {
+        return;
+    }
+
+    double viewWidth = m_view->viewWidth();
+    double viewHeight = m_view->viewHeight();
+    double pageWidth = notationStyle()->styleValue(Sid::pageWidth).toDouble() * engraving::DPI
+                       + 2 * MScore::horizontalPageGapOdd;
+    double pageHeight = notationStyle()->styleValue(Sid::pageHeight).toDouble() * engraving::DPI
+                        + 2 * MScore::horizontalPageGapOdd;
+
+    double pageHeightScale = 0.0;
+    double pageWidthScale = 0.0;
+
+    if (configuration()->canvasOrientation().val == muse::Orientation::Vertical) {
+        constexpr double VERTICAL_PAGE_GAP = 5.0;
+        pageHeightScale = viewHeight / (pageHeight * 2.0 + VERTICAL_PAGE_GAP);
+        pageWidthScale = viewWidth / pageWidth;
+    } else {
+        constexpr double HORIZONTAL_PAGE_GAP = 50.0;
+        pageHeightScale = viewHeight / pageHeight;
+        pageWidthScale = viewWidth / (pageWidth * 2.0 + HORIZONTAL_PAGE_GAP);
+    }
+
+    double scale = std::min(pageHeightScale, pageWidthScale);
+    setScaling(scale, PointF(), false);
+}
+
+size_t NotationViewController::currentZoomIndex() const
+{
+    for (size_t index = 0; index < m_possibleZoomPercentages.size(); ++index) {
+        if (m_possibleZoomPercentages[index] >= currentZoomPercentage()) {
+            return index;
+        }
+    }
+
+    return m_possibleZoomPercentages.empty() ? 0 : m_possibleZoomPercentages.size() - 1;
+}
+
+int NotationViewController::currentZoomPercentage() const
+{
+    return zoomPercentageFromScaling(m_view->currentScaling());
+}
+
+void NotationViewController::setScaling(double scaling, const PointF& pos, bool overrideZoomType)
+{
+    double minScaling = scalingFromZoomPercentage(m_possibleZoomPercentages.front());
+    double maxScaling = scalingFromZoomPercentage(m_possibleZoomPercentages.back());
+    double correctedScaling = std::clamp(scaling, minScaling, maxScaling);
+
+    m_view->setScaling(correctedScaling, pos, overrideZoomType);
+}
+
+void NotationViewController::setZoom(int zoomPercentage)
+{
+    doSetZoom(zoomPercentage, findZoomFocusPoint());
+}
+
+void NotationViewController::doSetZoom(int zoomPercentage, const PointF& pos)
+{
+    int minZoom = m_possibleZoomPercentages.front();
+    int maxZoom = m_possibleZoomPercentages.back();
+    int correctedZoom = std::clamp(zoomPercentage, minZoom, maxZoom);
+
+    double scaling = scalingFromZoomPercentage(correctedZoom);
+    m_view->setScaling(scaling, pos);
+}
+
+double NotationViewController::scalingFromZoomPercentage(int zoomPercentage) const
+{
+    return contextConfiguration()->scalingFromZoomPercentage(zoomPercentage);
+}
+
+int NotationViewController::zoomPercentageFromScaling(double scaling) const
+{
+    return contextConfiguration()->zoomPercentageFromScaling(scaling);
+}
+
+void NotationViewController::setViewMode(ViewMode viewMode)
+{
+    INotationPtr notation = this->notation();
+    if (notation) {
+        notation->viewState()->setViewMode(viewMode);
+        notation->painting()->setViewMode(viewMode);
+    }
+}
+
+void NotationViewController::moveScreen(int direction)
+{
+    INotationPtr notation = this->notation();
+    if (!notation || muse::RealIsNull(m_view->viewWidth())) {
+        return;
+    }
+    double scale = m_view->currentScaling();
+    if (notation->viewMode() == ViewMode::LINE) {
+        m_view->moveCanvasHorizontal(m_view->viewWidth() * direction * SCROLL_STEP / scale);
+    } else {
+        PointF offset = m_view->toLogical(PointF());
+        RectF rect = m_view->notationContentRect();
+        if (direction > 0 && offset.y() <= 0.0) {
+            if (offset.x() >= -NOTATION_SCREEN_PADDING) {
+                m_view->moveCanvas(m_view->viewWidth() * direction * SCROLL_STEP / scale,
+                                   offset.y() - NOTATION_SCREEN_PADDING - (rect.height() - m_view->viewHeight() / scale));
+            }
+        } else if (direction < 0 && offset.y() >= (rect.height() - m_view->viewHeight() / scale)) {
+            double dx = m_view->viewWidth() * direction * SCROLL_STEP / scale;
+            if (offset.x() < rect.width() + NOTATION_SCREEN_PADDING + dx) {
+                m_view->moveCanvas(dx, offset.y() + NOTATION_SCREEN_PADDING);
+            }
+        } else {
+            m_view->moveCanvasVertical(m_view->viewHeight() * direction * SCROLL_STEP / scale);
+        }
+    }
+}
+
+void NotationViewController::movePage(int direction)
+{
+    INotationPtr notation = this->notation();
+    if (!notation) {
+        return;
+    }
+    if (notation->viewMode() != ViewMode::PAGE) {
+        moveScreen(direction);
+        return;
+    }
+    Page* page = notation->elements()->msScore()->pages().back();
+    if (configuration()->canvasOrientation().val == muse::Orientation::Vertical) {
+        double offset = std::min((page->height() + NOTATION_SCREEN_PADDING) * direction,
+                                 m_view->toLogical(PointF()).y() + NOTATION_SCREEN_PADDING);
+        m_view->moveCanvasVertical(offset);
+    } else {
+        double offset = std::min((page->width() + NOTATION_SCREEN_PADDING) * direction,
+                                 m_view->toLogical(PointF()).x() + NOTATION_SCREEN_PADDING);
+        m_view->moveCanvasHorizontal(offset);
+    }
+}
+
+void NotationViewController::nextScreen()
+{
+    moveScreen(-1);
+}
+
+void NotationViewController::previousScreen()
+{
+    moveScreen(1);
+}
+
+void NotationViewController::nextPage()
+{
+    movePage(-1);
+}
+
+void NotationViewController::previousPage()
+{
+    movePage(1);
+}
+
+void NotationViewController::startOfScore()
+{
+    PointF offset = m_view->toLogical(PointF());
+    m_view->moveCanvas(offset.x() + NOTATION_SCREEN_PADDING, offset.y() + NOTATION_SCREEN_PADDING);
+}
+
+void NotationViewController::endOfScore()
+{
+    INotationPtr notation = this->notation();
+    if (!notation) {
+        return;
+    }
+    MeasureBase* lastMeasure = notation->elements()->msScore()->lastMeasureMM();
+    RectF lmRect = lastMeasure->canvasBoundingRect();
+    double scale = m_view->currentScaling();
+    double desiredX = std::max(-NOTATION_SCREEN_PADDING, lmRect.right() + NOTATION_SCREEN_PADDING - m_view->viewWidth() / scale);
+    double desiredY = std::max(-NOTATION_SCREEN_PADDING, lmRect.bottom()
+                               + lastMeasure->score()->style().styleD(Sid::spatium) * 5 - m_view->viewHeight() / scale);
+    PointF offset = m_view->toLogical(PointF());
+    m_view->moveCanvas(offset.x() - desiredX, offset.y() - desiredY);
+}
+
+void NotationViewController::setScene(INotationScene* scene)
+{
+    m_scene = scene;
+}
+
+void NotationViewController::wheelEvent(const WheelEvent& event)
+{
+    const muse::Point pixelsScrolled = event.pixelDelta;
+    const muse::Point stepsScrolled = event.angleDelta;
+    const bool hasPixelsScrolled = pixelsScrolled.x() != 0 || pixelsScrolled.y() != 0;
+    const bool hasStepsScrolled = stepsScrolled.x() != 0 || stepsScrolled.y() != 0;
+
+    int dx = 0;
+    int dy = 0;
+    double stepsX = 0.0;
+    double stepsY = 0.0;
+
+    if (hasPixelsScrolled) {
+        dx = pixelsScrolled.x();
+        dy = pixelsScrolled.y();
+        stepsX = dx / static_cast<double>(PIXELSSTEPSFACTOR);
+        stepsY = dy / static_cast<double>(PIXELSSTEPSFACTOR);
+    } else if (hasStepsScrolled) {
+        dx = (stepsScrolled.x() * std::max(2.0, m_view->viewWidth() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+        dy = (stepsScrolled.y() * std::max(2.0, m_view->viewHeight() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+        stepsX = static_cast<double>(stepsScrolled.x()) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+        stepsY = static_cast<double>(stepsScrolled.y()) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+    }
+
+    engraving::KeyboardModifiers keyState = event.modifiers;
+
+    // Windows touch pad pinches also execute this
+    if (keyState & engraving::ControlModifier) {
+        double zoomSpeed = std::pow(2.0, 1.0 / configuration()->mouseZoomPrecision());
+        double absSteps = std::sqrt(stepsX * stepsX + stepsY * stepsY) * (stepsY > -stepsX ? 1 : -1);
+        scaleBy(std::pow(zoomSpeed, absSteps), event.position);
+    } else {
+        double correction = 1.0 / m_view->currentScaling();
+        if (keyState & engraving::ShiftModifier) {
+            int abs = sqrt(dx * dx + dy * dy) * (dy > -dx ? 1 : -1);
+            m_view->moveCanvasHorizontal(abs * correction);
+        } else {
+            m_view->moveCanvas(dx * correction, dy * correction);
+        }
+    }
+}
+
+void NotationViewController::openContextMenuOfSelection()
+{
+    if (!m_scene) {
+        return;
+    }
+
+    m_scene->showContextMenu(selectionType(), selectionElementViewPos());
+}
+
+ElementType NotationViewController::selectionType() const
+{
+    auto selection = interaction()->selection();
+    if (!selection) {
+        return ElementType::INVALID;
+    }
+
+    if (auto hitElement = interaction()->hitElementContext().element) {
+        return hitElement->type();
+    } else if (selection->isRange()) {
+        return ElementType::MEASURE;
+    } else if (auto selectedElement = selection->element()) {
+        return selectedElement->type();
+    }
+
+    return ElementType::PAGE;
+}
+
+std::optional<PointF> NotationViewController::selectionElementPos() const
+{
+    auto selection = interaction()->selection();
+    if (!selection) {
+        return std::nullopt;
+    }
+
+    if (auto hitElement = interaction()->hitElementContext().element) {
+        return hitElement->canvasBoundingRect().center();
+    } else if (selection->isRange()) {
+        auto range = selection->range();
+        return range->boundingArea().front().center();
+    } else if (auto selectedElement = selection->element()) {
+        return selectedElement->canvasBoundingRect().center();
+    }
+
+    return std::nullopt;
+}
+
+std::optional<PointF> NotationViewController::selectionElementViewPos() const
+{
+    const std::optional<PointF> logicPos = selectionElementPos();
+    return logicPos ? std::optional<PointF>(m_view->fromLogical(*logicPos)) : std::nullopt;
+}
+
+bool NotationViewController::elementHasEditPopup(const EngravingItem* item) const
+{
+    return hasElementEditPopup(item);
+}
+
+void NotationViewController::togglePopupForItemIfSupports(const EngravingItem* item)
+{
+    if (!item) {
+        return;
+    }
+
+    if (m_scene && elementHasEditPopup(item)) {
+        m_scene->toggleElementPopup(item->type());
+    }
+}
+
+void NotationViewController::showSearch()
+{
+    if (m_scene) {
+        m_scene->showSearch();
+    }
+}
+
+void NotationViewController::redrawView()
+{
+    m_view->scheduleRedraw();
+}

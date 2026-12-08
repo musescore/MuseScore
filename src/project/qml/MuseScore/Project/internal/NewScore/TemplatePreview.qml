@@ -62,7 +62,7 @@ Item {
         verticalScrollbarSize: templateView.verticalScrollbarSize
         startVerticalScrollPosition: templateView.startVerticalScrollPosition
 
-        TemplatePaintView {
+        TemplateView {
             id: templateView
             objectName: "TemplatePreview"
             anchors.fill: parent
