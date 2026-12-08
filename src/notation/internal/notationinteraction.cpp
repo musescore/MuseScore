@@ -953,7 +953,7 @@ void NotationInteraction::findAndSelectChordRest(const Fraction& tick)
 }
 
 muse::Ret NotationInteraction::select(const std::vector<EngravingItem*>& elements, SelectType type, staff_idx_t staffIndex,
-                                      engraving::KeyboardModifiers modifiers)
+                                      notation::KeyboardModifiers modifiers)
 {
     if (needEndTextEditing(elements)) {
         endEditText();
@@ -1054,7 +1054,7 @@ void NotationInteraction::DragData::reset()
 void NotationInteraction::startDrag(const std::vector<EngravingItem*>& elems,
                                     const PointF& eoffset,
                                     const IsDraggable& isDraggable,
-                                    engraving::KeyboardModifiers modifiers)
+                                    notation::KeyboardModifiers modifiers)
 {
     m_dragData.reset();
     m_dragData.elements = elems;
@@ -1123,7 +1123,7 @@ void NotationInteraction::endLasso()
     score()->update();
 }
 
-void NotationInteraction::drag(const PointF& fromPos, const PointF& toPos, DragMode mode, engraving::KeyboardModifiers modifiers)
+void NotationInteraction::drag(const PointF& fromPos, const PointF& toPos, DragMode mode, notation::KeyboardModifiers modifiers)
 {
     if (m_dragData.beginMove.isNull()) {
         m_dragData.beginMove = fromPos;
@@ -1427,7 +1427,7 @@ bool NotationInteraction::startDropImage(const muse::io::path_t& path)
 }
 
 //! NOTE Copied from ScoreView::dragMoveEvent
-bool NotationInteraction::updateDropSingle(const PointF& pos, engraving::KeyboardModifiers modifiers)
+bool NotationInteraction::updateDropSingle(const PointF& pos, notation::KeyboardModifiers modifiers)
 {
     if (!m_dropData.elementDropData.has_value()) {
         return false;
@@ -1782,7 +1782,7 @@ Ret NotationInteraction::canDropSingle(const PointF& pos)
     return make_ok();
 }
 
-bool NotationInteraction::doDropSingle(const PointF& pos, engraving::KeyboardModifiers modifiers)
+bool NotationInteraction::doDropSingle(const PointF& pos, notation::KeyboardModifiers modifiers)
 {
     if (!m_dropData.elementDropData.has_value()) {
         return false;
@@ -1819,7 +1819,7 @@ bool NotationInteraction::doDropSingle(const PointF& pos, engraving::KeyboardMod
     case ElementType::VOLTA:
     case ElementType::GRADUAL_TEMPO_CHANGE:
         // voltas drop to system staves by default, or closest staff if Control is held
-        systemStavesOnly = !(edd.ed.modifiers & ControlModifier);
+        systemStavesOnly = !(edd.ed.modifiers & notation::ControlModifier);
         [[fallthrough]];
     case ElementType::TEXTLINE:
     case ElementType::OTTAVA:
@@ -1949,7 +1949,7 @@ bool NotationInteraction::isDroppingInstrumentChange() const
     return dropElement && dropElement->isInstrumentChange();
 }
 
-bool NotationInteraction::dropSingle(const PointF& pos, engraving::KeyboardModifiers modifiers,
+bool NotationInteraction::dropSingle(const PointF& pos, notation::KeyboardModifiers modifiers,
                                      const std::optional<InstrumentTemplate>& instrument)
 {
     m_chosenInstrument = instrument;
@@ -2192,7 +2192,7 @@ Ret NotationInteraction::canApplyPaletteElement(EngravingItem* element) const
     return make_ok();
 }
 
-bool NotationInteraction::applyPaletteElement(mu::engraving::EngravingItem* element, engraving::KeyboardModifiers modifiers)
+bool NotationInteraction::applyPaletteElement(mu::engraving::EngravingItem* element, notation::KeyboardModifiers modifiers)
 {
     IF_ASSERT_FAILED(element) {
         return false;
@@ -2215,7 +2215,7 @@ bool NotationInteraction::applyPaletteElement(mu::engraving::EngravingItem* elem
     return doApplyPaletteElement(element, modifiers);
 }
 
-void NotationInteraction::applyInstrumentChangePaletteElement(EngravingItem* element, engraving::KeyboardModifiers modifiers)
+void NotationInteraction::applyInstrumentChangePaletteElement(EngravingItem* element, notation::KeyboardModifiers modifiers)
 {
     //! NOTE The instrument is chosen before the edit, so that the edit doesn't wait for the user.
     //! The palette element is copied, as it may be gone by then
@@ -2231,7 +2231,7 @@ void NotationInteraction::applyInstrumentChangePaletteElement(EngravingItem* ele
     });
 }
 
-bool NotationInteraction::doApplyPaletteElement(EngravingItem* element, engraving::KeyboardModifiers modifiers)
+bool NotationInteraction::doApplyPaletteElement(EngravingItem* element, notation::KeyboardModifiers modifiers)
 {
     mu::engraving::Score* score = this->score();
     if (!score) {
@@ -2265,7 +2265,7 @@ bool NotationInteraction::doApplyPaletteElement(EngravingItem* element, engravin
 }
 
 void NotationInteraction::applyPaletteElementToList(EngravingItem* element, mu::engraving::Score* score,
-                                                    const mu::engraving::Selection& sel, engraving::KeyboardModifiers modifiers)
+                                                    const mu::engraving::Selection& sel, notation::KeyboardModifiers modifiers)
 {
     engraving::Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
 
@@ -2304,7 +2304,7 @@ void NotationInteraction::applyPaletteElementToList(EngravingItem* element, mu::
     if (isEntryDrumStaff() && element->isChord()) {
         mu::engraving::InputState& is = score->inputState();
         EngravingItem* e = nullptr;
-        if (!(modifiers & ShiftModifier)) {
+        if (!(modifiers & notation::ShiftModifier)) {
             // shift+double-click: add note to "chord"
             // use input position rather than selection if possible
             // look for a cr in the voice predefined for the drum in the palette
@@ -2401,13 +2401,13 @@ void NotationInteraction::applyPaletteElementToList(EngravingItem* element, mu::
                 startEditElement(frontSegment);
             }
         } else {
-            bool firstStaffOnly = isSystemTextLine(element) && !(modifiers & ControlModifier);
+            bool firstStaffOnly = isSystemTextLine(element) && !(modifiers & notation::ControlModifier);
             staff_idx_t targetStaff = firstStaffOnly ? 0 : cr1->staffIdx();
             EditSpanner::addSpanner(tx, score, spanner, targetStaff, startSegment, endSegment,
-                                    modifiers & ControlModifier);
+                                    modifiers & notation::ControlModifier);
         }
         if (spanner->hasVoiceAssignmentProperties()) {
-            spanner->setInitialTrackAndVoiceAssignment(cr1->track(), modifiers & ControlModifier);
+            spanner->setInitialTrackAndVoiceAssignment(cr1->track(), modifiers & notation::ControlModifier);
         } else if (spanner->isVoiceSpecific()) {
             spanner->setTrack(cr1->track());
         }
@@ -2453,7 +2453,7 @@ void NotationInteraction::applyPaletteElementToList(EngravingItem* element, mu::
 }
 
 void NotationInteraction::applyPaletteElementToRange(EngravingItem* element, mu::engraving::Score* score,
-                                                     const mu::engraving::Selection& sel, engraving::KeyboardModifiers modifiers)
+                                                     const mu::engraving::Selection& sel, notation::KeyboardModifiers modifiers)
 {
     engraving::Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
     const ElementType elementType = element->type();
@@ -2489,7 +2489,7 @@ void NotationInteraction::applyPaletteElementToRange(EngravingItem* element, mu:
             m2 = m2->nextMeasureMM();
         }
         // Clefs always apply to every selected staff, key and time signatures only when added locally
-        const bool applyToEachStaff = element->isClef() || (modifiers & ControlModifier);
+        const bool applyToEachStaff = element->isClef() || (modifiers & notation::ControlModifier);
         staff_idx_t staffIdx1 = sel.staffStart();
         staff_idx_t staffIdx2 = applyToEachStaff ? sel.staffEnd() : staffIdx1 + 1;
         for (staff_idx_t i = staffIdx1; i < staffIdx2; ++i) {
@@ -2574,16 +2574,16 @@ void NotationInteraction::applyPaletteElementToRange(EngravingItem* element, mu:
     if (element->isSLine() && elementType != ElementType::GLISSANDO) {
         Segment* startSegment = sel.startSegment();
         Segment* endSegment = sel.endSegment();
-        bool firstStaffOnly = isSystemTextLine(element) && !(modifiers & ControlModifier);
+        bool firstStaffOnly = isSystemTextLine(element) && !(modifiers & notation::ControlModifier);
         staff_idx_t startStaff = firstStaffOnly ? 0 : sel.staffStart();
         staff_idx_t endStaff   = firstStaffOnly ? 1 : sel.staffEnd();
         for (staff_idx_t i = startStaff; i < endStaff; ++i) {
             Spanner* spanner = toSpanner(element->clone());
             spanner->setScore(score);
             spanner->styleChanged();
-            EditSpanner::addSpanner(tx, score, spanner, i, startSegment, endSegment, modifiers & ControlModifier);
+            EditSpanner::addSpanner(tx, score, spanner, i, startSegment, endSegment, modifiers & notation::ControlModifier);
             if (spanner->hasVoiceAssignmentProperties()) {
-                spanner->setInitialTrackAndVoiceAssignment(staff2track(i), modifiers & ControlModifier);
+                spanner->setInitialTrackAndVoiceAssignment(staff2track(i), modifiers & notation::ControlModifier);
             }
             selectAndStartEditIfNeeded(spanner);
         }
@@ -2714,7 +2714,7 @@ void NotationInteraction::applyPaletteElementToRange(EngravingItem* element, mu:
 
 //! NOTE Copied from Palette applyDrop
 void NotationInteraction::applyDropPaletteElement(mu::engraving::Score* score, mu::engraving::EngravingItem* target,
-                                                  mu::engraving::EngravingItem* e, engraving::KeyboardModifiers modifiers,
+                                                  mu::engraving::EngravingItem* e, notation::KeyboardModifiers modifiers,
                                                   track_idx_t track)
 {
     if (!target) {
@@ -2762,7 +2762,7 @@ void NotationInteraction::applyDropPaletteElement(mu::engraving::Score* score, m
         if (el && el->hasVoiceAssignmentProperties()) {
             // If target has voice assignment properties, dropped element takes those and discards the default
             if (!target->hasVoiceAssignmentProperties()) {
-                el->setInitialTrackAndVoiceAssignment(target->track(), modifiers & ControlModifier);
+                el->setInitialTrackAndVoiceAssignment(target->track(), modifiers & notation::ControlModifier);
             }
         }
 
@@ -2954,7 +2954,7 @@ EngravingItem* NotationInteraction::dropTarget(mu::engraving::EditData& ed) cons
     return nullptr;
 }
 
-bool NotationInteraction::prepareDropStandardElement(const PointF& pos, engraving::KeyboardModifiers modifiers)
+bool NotationInteraction::prepareDropStandardElement(const PointF& pos, notation::KeyboardModifiers modifiers)
 {
     IF_ASSERT_FAILED(m_dropData.elementDropData.has_value()) {
         return false;
@@ -3055,7 +3055,7 @@ bool NotationInteraction::prepareDropMeasureBaseAnchorElement(const PointF& pos)
     case ElementType::KEYSIG:
     case ElementType::TIMESIG: {
         // If ctrl is pressed, break and target a specific staff
-        if (edd.ed.modifiers & ControlModifier) {
+        if (edd.ed.modifiers & notation::ControlModifier) {
             break;
         }
     }
@@ -3108,7 +3108,7 @@ bool NotationInteraction::prepareDropMeasureBaseAnchorElement(const PointF& pos)
 }
 
 std::vector<RectF> NotationInteraction::dropHighlightRects(const EngravingItem* dropElem, const EngravingItem* targetElem,
-                                                           engraving::KeyboardModifiers modifiers) const
+                                                           notation::KeyboardModifiers modifiers) const
 {
     const MeasureBase* targetMeasureBase = targetElem->findMeasureBase();
     if (!targetMeasureBase) {
@@ -3139,7 +3139,7 @@ std::vector<RectF> NotationInteraction::dropHighlightRects(const EngravingItem* 
     case ElementType::GRADUAL_TEMPO_CHANGE:
     case ElementType::KEYSIG:
     case ElementType::TIMESIG:
-        if (modifiers & ControlModifier) {
+        if (modifiers & notation::ControlModifier) {
             return { staffRect };
         }
         return { targetMeasureBase->canvasBoundingRect() };
@@ -3956,7 +3956,7 @@ void NotationInteraction::nudgeAnchors(MoveDirection d)
     }
 
     const EngravingItem* element = m_editData.element;
-    const bool quickly = m_editData.modifiers & ControlModifier;
+    const bool quickly = m_editData.modifiers & notation::ControlModifier;
     const double hRaster = gridRaster(element, muse::Orientation::Horizontal);
     const double vRaster = gridRaster(element, muse::Orientation::Vertical);
 
@@ -4228,7 +4228,7 @@ bool NotationInteraction::handleKeyPress(const EditKeyInput& input)
         rollback();
     }
 
-    if (input.modifiers & AltModifier) {
+    if (input.modifiers & notation::AltModifier) {
         return false;
     }
 
@@ -4426,7 +4426,7 @@ void NotationInteraction::changeTextCursorPosition(const PointF& newCursorPos)
     mu::engraving::TextBase* textEl = mu::engraving::toTextBase(m_editData.element);
 
     textEl->mousePress(m_editData);
-    if (m_editData.buttons == engraving::MiddleButton) {
+    if (m_editData.buttons == notation::MiddleButton) {
         textEl->paste(clipboard()->text());
     }
 
@@ -4657,7 +4657,7 @@ bool NotationInteraction::isEditAllowed(const EditKeyInput& input)
         return true;
     }
 
-    if (input.modifiers & AltModifier) {
+    if (input.modifiers & notation::AltModifier) {
         return false;
     }
 
@@ -4799,7 +4799,7 @@ void NotationInteraction::moveElementAnchors(const EditKeyInput& input)
 
     startEdit(TranslatableString("undoableAction", "Move element anchors"));
 
-    MoveElementAnchors::moveElementAnchors(element, KeyboardKey(input.key), KeyboardModifier(int(input.modifiers)));
+    MoveElementAnchors::moveElementAnchors(element, notation::KeyboardKey(input.key), KeyboardModifier(int(input.modifiers)));
 
     apply();
 
