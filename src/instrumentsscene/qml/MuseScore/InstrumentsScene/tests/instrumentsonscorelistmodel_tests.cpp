@@ -954,29 +954,56 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveAvailability_Group
     EXPECT_EQ(rowNames(), QStringList({ "A", "S", "B", "C", "D" }));
 }
 
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveAvailability_SelectionWithGap_CantMove)
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionUp_SelectionWithGap_GathersBlocks)
 {
-    // [GIVEN] A, B, C, D and E
+    // [GIVEN] Combine is on; A, B on a shared part S, X, C on a shared part T, then Y
+    setCombineOnSharedStaves(true);
     addPart(u"A");
-    addPart(u"B");
-    addPart(u"C");
-    addPart(u"D");
-    addPart(u"E");
-    m_model->load();
+    SharedPart* s = addSharedPart(u"S");
+    addToSharedPart(s, u"B");
+    addPart(u"X");
+    SharedPart* t = addSharedPart(u"T");
+    addToSharedPart(t, u"C");
+    addPart(u"Y");
+    m_model->load(); // A S B X T C Y
 
-    // [WHEN] B and D are selected
-    selectRows({ 1, 3 });
+    // [WHEN] Both headers are selected
+    selectRows({ 1, 4 });
 
-    // [THEN] They can't be moved, but can be removed
-    EXPECT_FALSE(m_model->isMovingUpAvailable());
-    EXPECT_FALSE(m_model->isMovingDownAvailable());
-    EXPECT_TRUE(m_model->isRemovingAvailable());
+    // [THEN] They can be moved
+    EXPECT_TRUE(m_model->isMovingUpAvailable());
+    EXPECT_TRUE(m_model->isMovingDownAvailable());
 
-    // [WHEN] Moving them is asked for anyway
+    // [WHEN] They're moved up
     m_model->moveSelectedBlocksUp();
 
-    // [THEN] Nothing moves
-    EXPECT_EQ(rowNames(), QStringList({ "A", "B", "C", "D", "E" }));
+    // [THEN] Both groups are above A, in order, with X below them
+    EXPECT_EQ(rowNames(), QStringList({ "S", "B", "T", "C", "A", "X", "Y" }));
+
+    // [THEN] The headers are still selected
+    EXPECT_EQ(selectedRows(), QList<int>({ 0, 2 }));
+}
+
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionDown_SelectionWithGap_GathersBlocks)
+{
+    // [GIVEN] Combine is on; A, B on a shared part S, X, C on a shared part T, then Y
+    setCombineOnSharedStaves(true);
+    addPart(u"A");
+    SharedPart* s = addSharedPart(u"S");
+    addToSharedPart(s, u"B");
+    addPart(u"X");
+    SharedPart* t = addSharedPart(u"T");
+    addToSharedPart(t, u"C");
+    addPart(u"Y");
+    m_model->load(); // A S B X T C Y
+
+    // [WHEN] Both headers are selected, and moved down
+    selectRows({ 1, 4 });
+    m_model->moveSelectedBlocksDown();
+
+    // [THEN] Both groups are below Y, in order
+    EXPECT_EQ(rowNames(), QStringList({ "A", "X", "Y", "S", "B", "T", "C" }));
+    EXPECT_EQ(selectedRows(), QList<int>({ 3, 5 }));
 }
 
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionUp_InstrumentAndGroupHeader_MovesBoth)

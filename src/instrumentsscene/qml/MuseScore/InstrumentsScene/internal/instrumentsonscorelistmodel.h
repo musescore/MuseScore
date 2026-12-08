@@ -23,7 +23,6 @@
 #pragma once
 
 #include <map>
-#include <optional>
 #include <vector>
 
 #include "uicomponents/qml/Muse/UiComponents/selectableitemlistmodel.h"
@@ -128,7 +127,7 @@ private:
     std::vector<RowRange> blocks(const ItemList& instruments) const;
     int sortingIndex(const ItemList& instruments, const RowRange& block) const;
 
-    std::optional<RowRange> movingRows() const;
+    std::vector<RowRange> selectedBlocks() const;
 
     void moveBlock(const RowRange& block, int destinationRow);
 

@@ -357,33 +357,53 @@ void InstrumentsOnScoreListModel::selectRowByBlocks(int row, bool extend)
 
 void InstrumentsOnScoreListModel::moveSelectedBlocksUp()
 {
-    const std::optional<RowRange> moving = movingRows();
-    if (!moving || moving->first == 0) {
+    const std::vector<RowRange> selected = selectedBlocks();
+    if (selected.empty() || selected.front().first == 0) {
         return;
     }
 
-    // The block above (an instrument, or a whole group) goes below the moving rows
+    // Gathered, in order, above the block above the first one (an instrument, or a whole group), which closes the gaps
+    int destinationRow = 0;
     for (const RowRange& block : blocks(items())) {
-        if (block.last == moving->first - 1) {
-            moveBlock(block, moving->last);
-            return;
+        if (block.last == selected.front().first - 1) {
+            destinationRow = block.first;
+            break;
         }
+    }
+
+    // Moving a block up doesn't shift the selected blocks below it
+    for (const RowRange& block : selected) {
+        if (block.first != destinationRow) {
+            moveBlock(block, destinationRow);
+        }
+
+        destinationRow += block.count();
     }
 }
 
 void InstrumentsOnScoreListModel::moveSelectedBlocksDown()
 {
-    const std::optional<RowRange> moving = movingRows();
-    if (!moving || moving->last == rowCount() - 1) {
+    const std::vector<RowRange> selected = selectedBlocks();
+    if (selected.empty() || selected.back().last == rowCount() - 1) {
         return;
     }
 
-    // The block below goes above the moving rows
+    // Gathered, in order, below the block below the last one
+    int destinationRow = rowCount() - 1;
     for (const RowRange& block : blocks(items())) {
-        if (block.first == moving->last + 1) {
-            moveBlock(block, moving->first);
-            return;
+        if (block.first == selected.back().last + 1) {
+            destinationRow = block.last;
+            break;
         }
+    }
+
+    // From the bottom up: moving a block down doesn't shift the selected blocks above it
+    for (auto it = selected.crbegin(); it != selected.crend(); ++it) {
+        if (it->last != destinationRow) {
+            moveBlock(*it, destinationRow);
+        }
+
+        destinationRow -= it->count();
     }
 }
 
@@ -627,40 +647,29 @@ int InstrumentsOnScoreListModel::sortingIndex(const ItemList& instruments, const
     return currentScoreOrder().instrumentSortingIndex(instrument->id, instrument->isSoloist);
 }
 
-std::optional<InstrumentsOnScoreListModel::RowRange> InstrumentsOnScoreListModel::movingRows() const
+std::vector<InstrumentsOnScoreListModel::RowRange> InstrumentsOnScoreListModel::selectedBlocks() const
 {
     const ItemList& items = this->items();
-    std::optional<RowRange> result;
 
     // a group's instruments can't be moved, unless the group isn't shown
     if (m_showsSharedGroups) {
         for (int row : selection()->selectedRows()) {
             if (isGroupMember(static_cast<const InstrumentItem*>(items.at(row)))) {
-                return std::nullopt;
+                return {};
             }
         }
     }
 
     // A selected header, or (group not shown) instrument, brings the whole group
+    std::vector<RowRange> result;
     for (const RowRange& block : blocks(items)) {
         bool isBlockSelected = false;
         for (int row = block.first; row <= block.last && !isBlockSelected; ++row) {
             isBlockSelected = selection()->isSelected(index(row));
         }
 
-        if (!isBlockSelected) {
-            continue;
-        }
-
-        // an unselected block in between
-        if (result && result->last + 1 != block.first) {
-            return std::nullopt;
-        }
-
-        if (result) {
-            result->last = block.last;
-        } else {
-            result = block;
+        if (isBlockSelected) {
+            result.push_back(block);
         }
     }
 
@@ -742,9 +751,9 @@ void InstrumentsOnScoreListModel::onUpdateOperationsAvailability()
 {
     SelectableItemListModel::onUpdateOperationsAvailability();
 
-    const std::optional<RowRange> moving = movingRows();
-    setIsMovingUpAvailable(moving && moving->first > 0);
-    setIsMovingDownAvailable(moving && moving->last < rowCount() - 1);
+    const std::vector<RowRange> selected = selectedBlocks();
+    setIsMovingUpAvailable(!selected.empty() && selected.front().first > 0);
+    setIsMovingDownAvailable(!selected.empty() && selected.back().last < rowCount() - 1);
 
     emit soloistStateChanged();
 }
