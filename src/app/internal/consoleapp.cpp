@@ -373,6 +373,7 @@ void ConsoleApp::applyCommandLineOptions(const CmdOptions& options, IApplication
 
     notationConfiguration()->setTemplateModeEnabled(options.notation.templateModeEnabled);
     notationConfiguration()->setTestModeEnabled(options.notation.testModeEnabled);
+    notationConfiguration()->setProgramMapXmlPathOverride(options.notation.programMapPath);
 
     if (runMode == IApplication::RunMode::ConsoleApp) {
         project::MigrationOptions migration;

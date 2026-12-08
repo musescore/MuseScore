@@ -1051,7 +1051,16 @@ muse::io::path_t NotationConfiguration::scoreOrdersXmlPath() const
 
 muse::io::path_t NotationConfiguration::programMapXmlPath() const
 {
+    if (m_programMapXmlPathOverride) {
+        return m_programMapXmlPathOverride.value();
+    }
+
     return ":/engraving/instruments/program_map.xml";
+}
+
+void NotationConfiguration::setProgramMapXmlPathOverride(const std::optional<muse::io::path_t>& path)
+{
+    m_programMapXmlPathOverride = path;
 }
 
 muse::io::path_t NotationConfiguration::userInstrumentsFolder() const

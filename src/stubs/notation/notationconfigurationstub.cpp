@@ -661,6 +661,10 @@ muse::io::path_t NotationConfigurationStub::programMapXmlPath() const
     return muse::io::path_t();
 }
 
+void NotationConfigurationStub::setProgramMapXmlPathOverride(const std::optional<muse::io::path_t>&)
+{
+}
+
 muse::io::path_t NotationConfigurationStub::userInstrumentsFolder() const
 {
     return muse::io::path_t();

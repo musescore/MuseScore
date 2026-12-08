@@ -15,6 +15,7 @@
 #include "appshell/iappshellconfiguration.h"
 #include "appshell/internal/istartupscenario.h"
 #include "importexport/guitarpro/iguitarproconfiguration.h"
+#include "notation/inotationconfiguration.h"
 
 class QQuickWindow;
 namespace mu::appshell {
@@ -27,6 +28,7 @@ class GuiApp : public muse::BaseApplication, public std::enable_shared_from_this
     muse::GlobalInject<muse::mi::IMultiWindowsProvider> multiwindowsProvider;
     muse::GlobalInject<appshell::IAppShellConfiguration> appshellConfiguration;
     muse::GlobalInject<iex::guitarpro::IGuitarProConfiguration> guitarProConfiguration;
+    muse::GlobalInject<notation::INotationConfiguration> notationConfiguration;
     muse::ContextInject<appshell::IStartupScenario> startupScenario = { this };
 
 public:

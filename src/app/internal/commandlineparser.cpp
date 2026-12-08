@@ -113,6 +113,9 @@ void CommandLineParser::init()
     m_parser.addOption(QCommandLineOption("source-update", "Update the source in the given score"));
 
     m_parser.addOption(QCommandLineOption({ "S", "style" }, "Load style file", "style"));
+    m_parser.addOption(QCommandLineOption("program-map",
+                                          "Load MIDI program to instrument mappings from this file instead of the built-in ones",
+                                          "file"));
 
     m_parser.addOption(QCommandLineOption("sound-profile",
                                           "Use with '-o <file>.mp3' or with '-j <file>', override the sound profile in the given score(s). "
@@ -276,6 +279,10 @@ void CommandLineParser::parse(int argc, char** argv)
 
     if (m_parser.isSet("t")) {
         m_options.notation.testModeEnabled = true;
+    }
+
+    if (m_parser.isSet("program-map")) {
+        m_options.notation.programMapPath = fromUserInputPath(m_parser.value("program-map"));
     }
 
     if (m_parser.isSet("session-type")) {

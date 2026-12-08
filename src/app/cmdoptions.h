@@ -57,6 +57,7 @@ struct CmdOptions {
     struct {
         std::optional<bool> templateModeEnabled;
         std::optional<bool> testModeEnabled;
+        std::optional<muse::io::path_t> programMapPath;
     } notation;
 
     struct {

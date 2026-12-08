@@ -220,6 +220,7 @@ public:
     muse::io::path_t instrumentsXmlPath() const override;
     muse::io::path_t scoreOrdersXmlPath() const override;
     muse::io::path_t programMapXmlPath() const override;
+    void setProgramMapXmlPathOverride(const std::optional<muse::io::path_t>& path) override;
 
     muse::io::path_t userInstrumentsFolder() const override;
     muse::io::paths_t userInstrumentsAndScoreOrdersPaths() const override;
@@ -262,6 +263,7 @@ private:
     muse::async::Channel<muse::io::path_t> m_userStylesPathChanged;
     muse::async::Channel<muse::io::path_t> m_userMusicFontsPathChanged;
     muse::async::Channel<muse::io::path_t> m_userInstrumentsFolderChanged;
+    std::optional<muse::io::path_t> m_programMapXmlPathOverride;
     muse::async::Channel<int> m_selectionProximityChanged;
     muse::async::Channel<bool> m_colorNotesOutsideOfUsablePitchRangeChanged;
     muse::async::Channel<bool> m_warnGuitarBendsChanged;

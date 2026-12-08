@@ -479,6 +479,10 @@ void GuiApp::applyCommandLineOptions(const CmdOptions& options)
         }
     }
 
+    if (notationConfiguration()) {
+        notationConfiguration()->setProgramMapXmlPathOverride(options.notation.programMapPath);
+    }
+
     startupScenario()->setStartupType(options.startup.type);
 
     if (options.startup.scoreUrl.has_value()) {
