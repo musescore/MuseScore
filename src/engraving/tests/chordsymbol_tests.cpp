@@ -33,6 +33,7 @@
 #include "engraving/dom/part.h"
 #include "engraving/dom/score.h"
 #include "engraving/dom/segment.h"
+#include "engraving/editing/editdata.h"
 #include "engraving/editing/realizechordsymbols.h"
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transpose.h"
@@ -144,6 +145,32 @@ TEST_F(Engraving_ChordSymbolTests, testAddLink)
     score->undoAddElement(harmony);
     score->doLayout();
     test_post(score, "add-link");
+}
+
+TEST_F(Engraving_ChordSymbolTests, editKeepsPosition)
+{
+    MasterScore* score = test_pre("add-link");
+    ASSERT_TRUE(score);
+    ChordRest* cr = score->firstSegment(SegmentType::ChordRest)->cr(0);
+
+    score->startCmd(TranslatableString::untranslatable("Engraving chord symbol tests"));
+    Harmony* harmony = toHarmony(score->addText(TextStyleType::HARMONY_A, cr));
+    score->endCmd();
+    ASSERT_TRUE(harmony);
+
+    const PointF pos = harmony->pos();
+
+    // Starting and continuing an edit relayout the text in place, without a score layout
+    EditData ed;
+    harmony->startEdit(ed);
+    EXPECT_EQ(harmony->pos(), pos);
+
+    ed.s = u"C";
+    harmony->edit(ed);
+    EXPECT_EQ(harmony->pos(), pos);
+
+    harmony->endEdit(ed);
+    delete score;
 }
 
 TEST_F(Engraving_ChordSymbolTests, testAddPart)
