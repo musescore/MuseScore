@@ -332,6 +332,29 @@ int InstrumentsOnScoreListModel::addInstruments(const QStringList& instrumentIdL
     return firstRow;
 }
 
+void InstrumentsOnScoreListModel::selectRowByBlocks(int row, bool extend)
+{
+    if (!extend || !selection()->hasSelection()) {
+        selectRow(row);
+        return;
+    }
+
+    const int anchorRow = selection()->selectedIndexes().last().row();
+    auto anchor = static_cast<const InstrumentItem*>(items().at(anchorRow));
+    auto clicked = static_cast<const InstrumentItem*>(items().at(row));
+    const bool isInOneGroup = isGroupMember(anchor) && isGroupMember(clicked) && anchor->sharedPartId == clicked->sharedPartId;
+
+    // A range across groups leaves out their instruments
+    QItemSelection range;
+    for (int rangeRow = std::min(anchorRow, row); rangeRow <= std::max(anchorRow, row); ++rangeRow) {
+        if (rangeRow == row || isInOneGroup || !m_showsSharedGroups || !isGroupMember(static_cast<const InstrumentItem*>(items().at(rangeRow)))) {
+            range.select(index(rangeRow), index(rangeRow));
+        }
+    }
+
+    selection()->select(range, QItemSelectionModel::Select);
+}
+
 void InstrumentsOnScoreListModel::moveSelectedBlocksUp()
 {
     const std::optional<RowRange> moving = movingRows();

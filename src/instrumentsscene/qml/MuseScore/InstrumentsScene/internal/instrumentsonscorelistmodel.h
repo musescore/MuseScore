@@ -74,6 +74,9 @@ public:
     //! Returns the first added instrument's row, or -1 if none was added
     Q_INVOKABLE int addInstruments(const QStringList& instrumentIdList);
 
+    //! extend: Shift+click
+    Q_INVOKABLE void selectRowByBlocks(int row, bool extend);
+
     Q_INVOKABLE void moveSelectedBlocksUp();
     Q_INVOKABLE void moveSelectedBlocksDown();
 

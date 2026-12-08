@@ -229,6 +229,20 @@ protected:
         m_model->findChild<QItemSelectionModel*>()->select(selection, QItemSelectionModel::ClearAndSelect);
     }
 
+    QList<int> selectedRows() const
+    {
+        const QModelIndexList indexes = m_model->findChild<QItemSelectionModel*>()->selectedRows();
+
+        QList<int> rows;
+        rows.reserve(indexes.size());
+        for (const QModelIndex& index : indexes) {
+            rows << index.row();
+        }
+
+        std::sort(rows.begin(), rows.end());
+        return rows;
+    }
+
     QStringList rowNames() const
     {
         QStringList names;
@@ -1054,6 +1068,48 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_Soloist_GroupI
     // [THEN] It stays in its group
     EXPECT_EQ(rowNames(), QStringList({ "S", "B", "C" }));
     EXPECT_TRUE(rowData(2, "isSoloist").toBool());
+}
+
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SelectRowByBlocks_RangeAcrossGroups_SkipsMembers)
+{
+    // [GIVEN] Combine is on; B and C on a shared part S, D and E on a shared part T, then F
+    setCombineOnSharedStaves(true);
+    SharedPart* s = addSharedPart(u"S");
+    addToSharedPart(s, u"B");
+    addToSharedPart(s, u"C");
+    SharedPart* t = addSharedPart(u"T");
+    addToSharedPart(t, u"D");
+    addToSharedPart(t, u"E");
+    addPart(u"F");
+    m_model->load(); // S B C T D E F
+
+    // [WHEN] S's header is selected, then T's header with Shift
+    m_model->selectRowByBlocks(0, false);
+    m_model->selectRowByBlocks(3, true);
+
+    // [THEN] Only the headers are selected, not S's instruments in between
+    EXPECT_EQ(selectedRows(), QList<int>({ 0, 3 }));
+
+    // [THEN] Both groups can move down
+    EXPECT_TRUE(m_model->isMovingDownAvailable());
+}
+
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SelectRowByBlocks_RangeInGroup_KeepsMembers)
+{
+    // [GIVEN] Combine is on; B, C and D on a shared part S
+    setCombineOnSharedStaves(true);
+    SharedPart* s = addSharedPart(u"S");
+    addToSharedPart(s, u"B");
+    addToSharedPart(s, u"C");
+    addToSharedPart(s, u"D");
+    m_model->load(); // S B C D
+
+    // [WHEN] B is selected, then D with Shift
+    m_model->selectRowByBlocks(1, false);
+    m_model->selectRowByBlocks(3, true);
+
+    // [THEN] B, C and D are selected
+    EXPECT_EQ(selectedRows(), QList<int>({ 1, 2, 3 }));
 }
 
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, IsSharedGroupSelected_FollowsHeaderSelection)

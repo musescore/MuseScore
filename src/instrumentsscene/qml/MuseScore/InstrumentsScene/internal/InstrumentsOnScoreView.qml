@@ -198,8 +198,8 @@ Item {
             isGroupHovered: Boolean(prv.hoveredGroupRow) && prv.hoveredGroupRow.sharedGroupId === item.sharedGroupId
             isGroupPressed: item.isInGroup && prv.pressedGroupId === item.sharedGroupId
 
-            onClicked: {
-                root.instrumentsOnScoreModel.selectRow(item.index)
+            onClicked: function(mouse) {
+                root.instrumentsOnScoreModel.selectRowByBlocks(item.index, Boolean(mouse) && mouse.modifiers === Qt.ShiftModifier)
             }
 
             onRemoveSelectionRequested: {
