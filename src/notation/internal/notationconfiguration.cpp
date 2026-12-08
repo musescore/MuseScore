@@ -1049,6 +1049,11 @@ muse::io::path_t NotationConfiguration::scoreOrdersXmlPath() const
     return ":/engraving/instruments/orders.xml";
 }
 
+muse::io::path_t NotationConfiguration::programMapXmlPath() const
+{
+    return ":/engraving/instruments/program_map.xml";
+}
+
 muse::io::path_t NotationConfiguration::userInstrumentsFolder() const
 {
     return settings()->value(USER_INSTRUMENTS_PATH).toPath();

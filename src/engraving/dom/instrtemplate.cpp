@@ -21,6 +21,7 @@
  */
 
 #include <limits>
+#include <unordered_map>
 #include "instrtemplate.h"
 
 #include "io/file.h"
@@ -53,6 +54,16 @@ std::vector<const InstrumentGenre*> instrumentGenres;
 std::vector<const InstrumentFamily*> instrumentFamilies;
 std::vector<MidiArticulation> midiArticulations;            // global articulations
 std::vector<ScoreOrder> instrumentOrders;
+
+static constexpr int MIDI_PROGRAM_COUNT = 128;
+static constexpr int MIDI_BANK_COUNT = 128 * 128;
+
+static std::unordered_map<int, String> programTemplateIds;
+
+static int programMapKey(int bank, int program)
+{
+    return bank * MIDI_PROGRAM_COUNT + program;
+}
 
 InstrumentIndex::InstrumentIndex(int g, int i, const InstrumentTemplate* it)
     : groupIndex{g}, instrIndex{i}, instrTemplate{it}
@@ -655,6 +666,23 @@ void clearInstrumentTemplates()
     instrumentFamilies.clear();
     midiArticulations.clear();
     instrumentOrders.clear();
+    programTemplateIds.clear();
+}
+
+static void readProgramMap(XmlReader& e)
+{
+    while (e.readNextStartElement()) {
+        if (e.name() == "Program") {
+            const int program = e.intAttribute("value", -1);
+            const int bank = e.intAttribute("bank", 0);
+            String id = e.readText();
+            if (program >= 0 && program < MIDI_PROGRAM_COUNT && bank >= 0 && bank < MIDI_BANK_COUNT) {
+                programTemplateIds[programMapKey(bank, program)] = std::move(id);
+            }
+        } else {
+            e.unknown();
+        }
+    }
 }
 
 //---------------------------------------------------------
@@ -712,6 +740,26 @@ bool loadInstrumentTemplates(const muse::io::path_t& instrTemplatesPath)
                     e.unknown();
                 }
             }
+        }
+    }
+
+    return true;
+}
+
+bool loadProgramMap(const muse::io::path_t& programMapPath)
+{
+    File qf(programMapPath);
+    if (!qf.open(IODevice::ReadOnly)) {
+        LOGE() << "Could not load program map from " << programMapPath;
+        return false;
+    }
+
+    XmlReader e(&qf);
+    while (e.readNextStartElement()) {
+        if (e.name() == "ProgramMap") {
+            readProgramMap(e);
+        } else {
+            e.unknown();
         }
     }
 
@@ -970,11 +1018,35 @@ const InstrumentTemplate* searchTemplateForInstrNameList(const std::vector<Strin
     return bestMatch; // nullptr if no matches found
 }
 
-const InstrumentTemplate* searchTemplateForMidiProgram(int bank, int program, bool useDrumset)
+static const InstrumentTemplate* searchPreferredTemplateForMidiProgram(int bank, int program, std::optional<bool> useDrumset)
 {
+    if (programTemplateIds.empty()) {
+        return nullptr;
+    }
+
+    const auto it = programTemplateIds.find(programMapKey(bank, program));
+    if (it == programTemplateIds.end() || it->second.isEmpty()) {
+        return nullptr;
+    }
+
+    const InstrumentTemplate* tmpl = searchTemplate(it->second);
+    if (!tmpl || (useDrumset.has_value() && tmpl->useDrumset != useDrumset.value())) {
+        return nullptr;
+    }
+
+    return tmpl;
+}
+
+const InstrumentTemplate* searchTemplateForMidiProgram(int bank, int program, std::optional<bool> useDrumset)
+{
+    if (const InstrumentTemplate* preferred = searchPreferredTemplateForMidiProgram(bank, program, useDrumset)) {
+        return preferred;
+    }
+
+    const bool drumset = useDrumset.value_or(false);
     for (const InstrumentGroup* g : instrumentGroups) {
         for (const InstrumentTemplate* it : g->instrumentTemplates) {
-            if (it->useDrumset != useDrumset) {
+            if (it->useDrumset != drumset) {
                 continue;
             }
 

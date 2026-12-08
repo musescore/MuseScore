@@ -205,6 +205,7 @@ public:
 
     MOCK_METHOD(muse::io::path_t, instrumentsXmlPath, (), (const, override));
     MOCK_METHOD(muse::io::path_t, scoreOrdersXmlPath, (), (const, override));
+    MOCK_METHOD(muse::io::path_t, programMapXmlPath, (), (const, override));
 
     MOCK_METHOD(muse::io::path_t, userInstrumentsFolder, (), (const, override));
     MOCK_METHOD(muse::io::paths_t, userInstrumentsAndScoreOrdersPaths, (), (const, override));

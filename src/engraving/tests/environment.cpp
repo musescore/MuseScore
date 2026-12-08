@@ -51,6 +51,7 @@ static muse::testing::SuiteEnvironment engraving_se(
     mu::engraving::MScore::noGui = true;
 
     mu::engraving::loadInstrumentTemplates(":/engraving/instruments/instruments.xml");
+    mu::engraving::loadProgramMap(":/engraving/instruments/program_map.xml");
 
     using ECMock = ::testing::NiceMock<mu::engraving::EngravingConfigurationMock>;
 

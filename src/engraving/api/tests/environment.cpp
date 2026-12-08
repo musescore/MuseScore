@@ -44,5 +44,6 @@ static muse::testing::SuiteEnvironment engraving_api_se(
 
     // Load instrument templates for tests that need them
     mu::engraving::loadInstrumentTemplates(":/engraving/instruments/instruments.xml");
+    mu::engraving::loadProgramMap(":/engraving/instruments/program_map.xml");
 }
     );

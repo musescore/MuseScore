@@ -52,5 +52,6 @@ static muse::testing::SuiteEnvironment mnx_se(
     mu::engraving::MScore::noGui = true;
 
     loadInstrumentTemplates(":/engraving/instruments/instruments.xml");
+    loadProgramMap(":/engraving/instruments/program_map.xml");
 }
     );

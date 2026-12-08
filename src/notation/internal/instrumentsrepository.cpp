@@ -157,6 +157,11 @@ void InstrumentsRepository::load()
         LOGE() << "Could not load score orders from " << scoreOrdersXmlPath;
     }
 
+    const path_t programMapXmlPath = configuration()->programMapXmlPath();
+    if (!mu::engraving::loadProgramMap(programMapXmlPath)) {
+        LOGE() << "Could not load program map from " << programMapXmlPath;
+    }
+
     for (const path_t& path : configuration()->userInstrumentsAndScoreOrdersPaths()) {
         if (!mu::engraving::loadInstrumentTemplates(path)) {
             LOGE() << "Could not load user instruments and score orders from " << path;

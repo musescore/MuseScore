@@ -81,6 +81,7 @@ void NotationModule::onInit(const IApplication::RunMode&)
     if (pr) {
         pr->reg("instruments", m_configuration->instrumentsXmlPath());
         pr->reg("score orders", m_configuration->scoreOrdersXmlPath());
+        pr->reg("program map", m_configuration->programMapXmlPath());
 
         muse::io::path_t userInstrumentsPath = m_configuration->userInstrumentsFolder();
         if (!userInstrumentsPath.empty()) {

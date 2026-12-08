@@ -656,6 +656,11 @@ muse::io::path_t NotationConfigurationStub::scoreOrdersXmlPath() const
     return muse::io::path_t();
 }
 
+muse::io::path_t NotationConfigurationStub::programMapXmlPath() const
+{
+    return muse::io::path_t();
+}
+
 muse::io::path_t NotationConfigurationStub::userInstrumentsFolder() const
 {
     return muse::io::path_t();

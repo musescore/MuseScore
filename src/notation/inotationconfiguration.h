@@ -215,6 +215,7 @@ public:
 
     virtual muse::io::path_t instrumentsXmlPath() const = 0;
     virtual muse::io::path_t scoreOrdersXmlPath() const = 0;
+    virtual muse::io::path_t programMapXmlPath() const = 0;
 
     virtual muse::io::path_t userInstrumentsFolder() const = 0;
     virtual muse::io::paths_t userInstrumentsAndScoreOrdersPaths() const = 0;
