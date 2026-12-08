@@ -297,8 +297,6 @@ public:
     double getVelocityMultiplier(const String& name) const;
     void updateGateTime(int* gateTime, const String& name) const;
 
-    String recognizeMusicXmlId() const;
-    String recognizeId() const;
     int recognizeMidiProgram() const;
 
     void operator=(const Instrument&);
@@ -385,7 +383,7 @@ public:
     bool isPrimary() const;
     void setIsPrimary(bool isPrimary);
 
-    void updateInstrumentId();
+    void updateInstrumentId(bool preferProgram = false);
 
     bool singleNoteDynamics() const { return m_singleNoteDynamics; }
     void setSingleNoteDynamics(bool val) { m_singleNoteDynamics = val; }
@@ -400,6 +398,9 @@ public:
     void setGlissandoStyle(GlissandoStyle style);
 
 private:
+    const InstrumentTemplate* templateByName() const;
+    const InstrumentTemplate* templateByProgram() const;
+    String closestIdForMusicXmlId() const;
 
     StaffNameList m_longNames;
     StaffNameList m_shortNames;
