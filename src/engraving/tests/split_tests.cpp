@@ -24,11 +24,13 @@
 
 #include "engraving/dom/chord.h"
 #include "engraving/dom/chordrest.h"
+#include "engraving/dom/factory.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/slur.h"
+#include "engraving/dom/volta.h"
 #include "engraving/editing/splitjoinmeasure.h"
 #include "engraving/editing/transaction/transaction.h"
 
@@ -309,6 +311,46 @@ TEST_F(Engraving_SplitTests, splitSlurOnGraceNotes) {
     score->undoRedo(false, nullptr);
     EXPECT_EQ(slur->startElement(), newStartGrace);
     EXPECT_EQ(slur->endElement(), endGrace);
+
+    delete score;
+}
+
+TEST_F(Engraving_SplitTests, splitMeasureBeforeVolta) {
+    // Splitting the measure before a volta must not extend the volta into the new measures
+    MasterScore* score = ScoreRW::readScore(SPLIT_DATA_DIR + "split295207.mscx");
+    ASSERT_TRUE(score);
+
+    // measure 2 is in 2/4 from 1 to 3/2; the volta covers measure 3
+    Measure* voltaMeasure = score->tick2measure(Fraction(3, 2));
+    ASSERT_TRUE(voltaMeasure);
+    ASSERT_EQ(voltaMeasure->tick(), Fraction(3, 2));
+
+    Volta* volta = Factory::createVolta(score->dummy());
+    volta->setTick(voltaMeasure->tick());
+    volta->setTicks(voltaMeasure->ticks());
+    volta->setTrack(0);
+    volta->setTrack2(0);
+    volta->setEndings({ 1 });
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving split tests"), [&](auto&) {
+        score->undoAddElement(volta);
+    });
+    ASSERT_EQ(volta->startElement(), voltaMeasure);
+
+    auto checkVolta = [&]() {
+        EXPECT_EQ(volta->tick(), voltaMeasure->tick());
+        EXPECT_EQ(volta->ticks(), voltaMeasure->ticks());
+        EXPECT_EQ(volta->startElement(), voltaMeasure);
+        EXPECT_EQ(volta->endElement(), voltaMeasure);
+    };
+
+    splitMeasureAt(score, Fraction(5, 4));
+    checkVolta();
+
+    score->undoRedo(true, nullptr);
+    checkVolta();
+
+    score->undoRedo(false, nullptr);
+    checkVolta();
 
     delete score;
 }
