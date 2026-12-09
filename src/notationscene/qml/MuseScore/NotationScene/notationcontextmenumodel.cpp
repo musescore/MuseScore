@@ -328,7 +328,7 @@ MenuItemList NotationContextMenuModel::makeSystemAndPageLayoutItems()
     std::vector<engraving::System*> systems = sel->selectedSystems();
     std::vector<engraving::Page*> pages = sel->pagesContainingSelection();
     int nSystems = static_cast<int>(systems.size());
-    int nMeasures = static_cast<int>(sel->selectedMeasuresCount());
+    int nMeasures = static_cast<int>(sel->measureBasesInSelection().size());
     int nPages = static_cast<int>(pages.size());
     bool systemslocked = System::allLocked(systems);
     bool pageslocked = Page::allLocked(pages);

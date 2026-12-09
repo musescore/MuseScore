@@ -39,7 +39,8 @@ BreaksDialog::BreaksDialog(QWidget* parent)
     : muse::ui::WidgetDialog(parent)
 {
     setupUi(this);
-    setWindowTitle(commandsRegister()->commandInfo(OpenBreaksCommand::id).description.qTranslated());
+    const muse::rcommand::CommandInfo& cmdInfo = commandsRegister()->commandInfo(OpenBreaksCommand::id);
+    setWindowTitle(cmdInfo.description.qTranslated());
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
     intervalButton->setChecked(true);
     intervalBox->setValue(DEFAULT_INTERVAL);
