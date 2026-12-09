@@ -38,8 +38,8 @@ using muse::rcommand::Decoration;
 
 struct TogglePlayCommand {
     cprop_decl id = Command("command://playback/toggle-play");
-    cprop_decl title = MnemonicString("playback", "Play toggle");
-    cprop_decl description = TranslatableString("playback", "Toggle playback of current score");
+    cprop_decl title = MnemonicString("playback", "Play");
+    cprop_decl description = TranslatableString("playback", "Play");
     cprop_decl decoration = Decoration(muse::ui::IconCode::Code::PLAY);
     cprop_decl availabilities = Availability::All;
 };
@@ -116,8 +116,8 @@ struct RewindCommand {
 
 struct ToggleLoopCommand {
     cprop_decl id = Command("command://playback/toggle-loop");
-    cprop_decl title = MnemonicString("playback", "Loop toggle");
-    cprop_decl description = TranslatableString("playback", "Toggle loop playback");
+    cprop_decl title = MnemonicString("playback", "Loop playback");
+    cprop_decl description = TranslatableString("playback", "Toggle ‘Loop playback’");
     cprop_decl decoration = Decoration(muse::ui::IconCode::Code::LOOP, Checkable::Yes);
     cprop_decl availabilities = Availability::All;
 };
@@ -138,7 +138,7 @@ struct AddLoopCommand {
 // aliases for add loop boundary command
 struct LoopInCommand {
     cprop_decl id = Command("command://playback/set-loop/in");
-    cprop_decl title = MnemonicString("playback", "Loop in");
+    cprop_decl title = MnemonicString("playback", "Set loop marker left");
     cprop_decl description = TranslatableString("playback", "Set loop marker left");
     cprop_decl decoration = Decoration(muse::ui::IconCode::Code::LOOP_IN);
     cprop_decl availabilities = Availability::UI;
@@ -147,7 +147,7 @@ struct LoopInCommand {
 
 struct LoopOutCommand {
     cprop_decl id = Command("command://playback/set-loop/out");
-    cprop_decl title = MnemonicString("playback", "Loop out");
+    cprop_decl title = MnemonicString("playback", "Set loop marker right");
     cprop_decl description = TranslatableString("playback", "Set loop marker right");
     cprop_decl decoration = Decoration(muse::ui::IconCode::Code::LOOP_OUT);
     cprop_decl availabilities = Availability::UI;
@@ -156,7 +156,7 @@ struct LoopOutCommand {
 
 struct ToggleMetronomeCommand {
     cprop_decl id = Command("command://playback/toggle-metronome");
-    cprop_decl title = MnemonicString("playback", "Metronome toggle");
+    cprop_decl title = MnemonicString("playback", "Metronome");
     cprop_decl description = TranslatableString("playback", "Toggle metronome playback");
     cprop_decl decoration = Decoration(muse::ui::IconCode::Code::METRONOME, Checkable::Yes);
     cprop_decl availabilities = Availability::All;
@@ -171,7 +171,7 @@ struct OpenPlaybackSetupCommand {
 
 struct ToggleMidiCommand {
     cprop_decl id = Command("command://playback/toggle-midi");
-    cprop_decl title = MnemonicString("playback", "MIDI toggle");
+    cprop_decl title = MnemonicString("playback", "Enable MIDI input");
     cprop_decl description = TranslatableString("playback", "Toggle MIDI input");
     cprop_decl decoration = Decoration(muse::ui::IconCode::Code::MIDI_INPUT, Checkable::Yes);
     cprop_decl availabilities = Availability::All;
@@ -243,16 +243,16 @@ struct TogglePanCommand {
 
 struct ToggleCountInCommand {
     cprop_decl id = Command("command://playback/toggle-countin");
-    cprop_decl title = MnemonicString("playback", "Count-in when playing");
-    cprop_decl description = TranslatableString("playback", "Toggle count-in when playing");
+    cprop_decl title = MnemonicString("playback", "Enable count-in when playing");
+    cprop_decl description = TranslatableString("playback", "Enable count-in when playing");
     cprop_decl decoration = Decoration(muse::ui::IconCode::Code::COUNT_IN, Checkable::Yes);
     cprop_decl availabilities = Availability::All;
 };
 
 struct ClearOnlineSoundsCacheCommand {
     cprop_decl id = Command("command://playback/clear-onlinesounds-cache");
-    cprop_decl title = MnemonicString("playback", "Clear online sounds cache");
-    cprop_decl description = TranslatableString("playback", "Clear online sounds cache");
+    cprop_decl title = MnemonicString("playback", "Clear online sounds cache for this score");
+    cprop_decl description = TranslatableString("playback", "");
     cprop_decl availabilities = Availability::All;
 };
 

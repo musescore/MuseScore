@@ -41,8 +41,8 @@ static const std::vector<CommandInfo> s_commandInfos = {
     },
     CommandInfo{
         TOGGLE_SPECIAL_CHARACTERS_COMMAND,
-        TranslatableString("palette", "&Special characters…"),
-        TranslatableString("palette", "Open special characters"),
+        TranslatableString("palette", "Insert special characters…"),
+        TranslatableString("palette", "Insert special characters"),
         InputSchema(),
         Decoration()
     },
