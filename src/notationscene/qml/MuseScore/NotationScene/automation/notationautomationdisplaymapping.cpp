@@ -23,8 +23,10 @@
 #include "notationautomationdisplaymapping.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "global/realfn.h"
+#include "translation.h"
 
 #include "engraving/automation/dynamicvalues.h"
 #include "engraving/automation/tempovalues.h"
@@ -238,4 +240,40 @@ muse::real_t NotationAutomationDisplayMapping::fromDisplay(AutomationType type, 
     }
 
     return muse::real_t(displayValue);
+}
+
+muse::String NotationAutomationDisplayMapping::valueText(AutomationType type, muse::real_t value)
+{
+    const double v = static_cast<double>(value);
+
+    switch (type) {
+    case AutomationType::Dynamics:
+        return muse::String(u"%1%").arg(muse::String::number(v * 100.0, 2));
+    case AutomationType::Volume: {
+        const double db = VOLUME_RANGE_MIN_DB + v * (VOLUME_RANGE_MAX_DB - VOLUME_RANGE_MIN_DB);
+        //: %1 will be replaced by a volume in decibels.
+        return muse::mtrc("notation/automation", "%1 dB").arg(muse::String::number(db, 1));
+    }
+    case AutomationType::Tempo: {
+        const double bpm = mu::engraving::denormalizeTempo(value).toBPM().val;
+        //: %1 will be replaced by a tempo in beats per minute.
+        return muse::mtrc("notation/automation", "%1 BPM").arg(muse::String::number(bpm, 2));
+    }
+    case AutomationType::Pan: {
+        const int pan = static_cast<int>(std::lround((v - 0.5) * 200.0));
+        if (pan == 0) {
+            return muse::mtrc("notation/automation", "Center");
+        }
+        if (pan < 0) {
+            //: %1 will be replaced by how far the pan is to the left, as a number from 1 to 100.
+            return muse::mtrc("notation/automation", "Left %1").arg(-pan);
+        }
+        //: %1 will be replaced by how far the pan is to the right, as a number from 1 to 100.
+        return muse::mtrc("notation/automation", "Right %1").arg(pan);
+    }
+    case AutomationType::Unknown:
+        break;
+    }
+
+    return muse::String::number(v, 2);
 }

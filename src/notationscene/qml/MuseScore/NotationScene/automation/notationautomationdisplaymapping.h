@@ -25,6 +25,7 @@
 #include <optional>
 
 #include "global/types/number.h"
+#include "global/types/string.h"
 #include "engraving/automation/automationtypes.h"
 
 namespace mu::notation {
@@ -35,5 +36,7 @@ public:
     static double toDisplay(mu::engraving::AutomationType type, bool isMuseSampler, muse::real_t value);
     static muse::real_t fromDisplay(mu::engraving::AutomationType type, bool isMuseSampler, double displayValue,
                                     std::optional<muse::real_t> existingValue = std::nullopt);
+
+    static muse::String valueText(mu::engraving::AutomationType type, muse::real_t value);
 };
 }
