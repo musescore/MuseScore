@@ -345,11 +345,8 @@ bool NotationViewBase::adjustCanvasPosition(const RectF& logicRect, bool adjustV
     RectF viewRect = viewport();
     PointF pos = viewRect.topLeft();
 
-    // Account for continuous panel if panning in continuous view
-    double panelWidth = 0;
-    if (m_notation->viewMode() == engraving::LayoutMode::LINE) {
-        panelWidth = continuousPanelWidth();
-    }
+    // The left side covered by the scene (e.g. the continuous panel) is not visible
+    const double panelWidth = m_leftInset;
     viewRect.adjust(panelWidth, 0, 0, 0);
 
     double viewArea = viewRect.width() * viewRect.height();
@@ -403,9 +400,14 @@ bool NotationViewBase::adjustCanvasPosition(const RectF& logicRect, bool adjustV
     return moveCanvasToPosition(pos);
 }
 
-double NotationViewBase::continuousPanelWidth()
+double NotationViewBase::leftInset() const
 {
-    return 0.0;
+    return m_leftInset;
+}
+
+void NotationViewBase::setLeftInset(double inset)
+{
+    m_leftInset = inset;
 }
 
 const Page* NotationViewBase::pageByPoint(const PointF& point) const
@@ -581,6 +583,7 @@ void NotationViewBase::setScaling(double scaling, const PointF& pos, bool overri
     Transform oldMatrix = m_transform.matrix();
     if (m_transform.setScaling(scaling, pos)) {
         onMatrixChanged(oldMatrix, m_transform.matrix(), overrideZoomType);
+        m_scalingChanged.notify();
     }
 }
 
@@ -599,6 +602,7 @@ bool NotationViewBase::moveCanvas(double dx, double dy)
 
     onMatrixChanged(oldMatrix, m_transform.matrix(), false);
     onCanvasMoved();
+    m_canvasMoved.notify();
 
     return true;
 }
@@ -688,6 +692,16 @@ bool NotationViewBase::ensureViewportInsideScrollableArea()
 muse::async::Notification NotationViewBase::viewMatrixChanged() const
 {
     return m_matrixChanged;
+}
+
+muse::async::Notification NotationViewBase::canvasMoved() const
+{
+    return m_canvasMoved;
+}
+
+muse::async::Notification NotationViewBase::scalingChanged() const
+{
+    return m_scalingChanged;
 }
 
 void NotationViewBase::onMatrixChanged(const Transform&, const Transform& newMatrix, bool overrideZoomType)

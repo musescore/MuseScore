@@ -104,16 +104,42 @@ class FakeContinuousPanel : public FakeControl<IContinuousPanelControl>
 {
 public:
     using FakeControl::FakeControl;
-    double width() const override { return 0.0; }
+    double width() const override { return panelWidth; }
+    double panelWidth = 0.0;
 };
 
-//! NOTE The scene of a host that remembers what the scene asked from it
+//! NOTE The view of a host that remembers what the view asked from it
+class TestView : public NotationViewBase
+{
+public:
+    using NotationViewBase::NotationViewBase;
+
+    void scheduleRedraw(const RectF& viewRect = RectF()) override { redraws.push_back(viewRect); }
+
+    std::vector<RectF> redraws;
+    int canvasMoves = 0;
+
+protected:
+    void onCanvasMoved() override
+    {
+        ++canvasMoves;
+        NotationViewBase::onCanvasMoved();
+    }
+};
+
+//! NOTE The scene of a host that remembers what the scene asked from it, with the view of the host
 class TestScene : public NotationSceneBase
 {
 public:
-    using NotationSceneBase::NotationSceneBase;
+    explicit TestScene(const modularity::ContextPtr& iocCtx)
+        : NotationSceneBase(iocCtx)
+    {
+        auto view = std::make_unique<TestView>(iocCtx);
+        testView = view.get();
+        setView(std::move(view));
+    }
 
-    void scheduleRedraw(const RectF& viewRect = RectF()) override { redraws.push_back(viewRect); }
+    TestView* testView = nullptr;
 
     void hideElementPopup(ElementPopupType popupType = ElementPopupType::Undefined) override
     {
@@ -121,9 +147,7 @@ public:
         NotationSceneBase::hideElementPopup(popupType);
     }
 
-    std::vector<RectF> redraws;
     int popupHides = 0;
-    int canvasMoves = 0;
 
     TimePoint now;
     int advanceSchedules = 0;
@@ -137,12 +161,6 @@ public:
     std::vector<bool> textInputChanges;
 
 protected:
-    void onCanvasMoved() override
-    {
-        ++canvasMoves;
-        NotationSceneBase::onCanvasMoved();
-    }
-
     TimePoint currentTime() const override { return now; }
     void scheduleAdvance() override { ++advanceSchedules; }
     void onPlayingChanged(bool isPlaying) override { playingChanges.push_back(isPlaying); }
@@ -180,7 +198,7 @@ protected:
         modularity::ioc(m_iocCtx)->registerExport<INotationViewPlayback>(TEST_MODULE, m_viewPlayback);
 
         m_scene = std::make_unique<TestScene>(m_iocCtx);
-        m_scene->setViewSize(SizeF(800, 600));
+        view().setViewSize(SizeF(800, 600));
     }
 
     void TearDown() override
@@ -250,6 +268,12 @@ protected:
         ON_CALL(*notation, notationChanged()).WillByDefault(Return(m_notationChangedChannels.back()));
         ON_CALL(*notation, viewModeChanged()).WillByDefault(Return(m_viewModeChanged));
         return notation;
+    }
+
+    //! NOTE The view of the scene
+    TestView& view() const
+    {
+        return *m_scene->testView;
     }
 
     NotationViewStateMock& viewState() const
@@ -335,60 +359,60 @@ protected:
 TEST_F(Notation_NotationSceneBaseTests, SetNotation_TheContentIsThePagesOfTheNotation)
 {
     //! [WHEN] The notation is set
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [THEN] The content is the pages, so the canvas can be moved within it
-    EXPECT_FALSE(m_scene->notationContentRect().isEmpty());
-    EXPECT_EQ(m_scene->viewTransform().contentRect(), m_scene->notationContentRect());
+    EXPECT_FALSE(view().notationContentRect().isEmpty());
+    EXPECT_EQ(view().viewTransform().contentRect(), view().notationContentRect());
 }
 
 TEST_F(Notation_NotationSceneBaseTests, SetNotation_SyncWithViewState_RestoresTheSavedMatrix)
 {
     //! [GIVEN] The view state keeps the zoom 200%
     m_savedMatrix = Transform().scale(2.0, 2.0);
-    m_scene->setSyncMatrixWithViewState(true);
+    view().setSyncMatrixWithViewState(true);
 
     //! [THEN] The restored matrix is not saved back
     EXPECT_CALL(viewState(), setMatrix(_, _)).Times(0);
 
     //! [WHEN] The notation is set
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [THEN] The view has the saved zoom
-    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 2.0);
+    EXPECT_DOUBLE_EQ(view().currentScaling(), 2.0);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_SyncWithViewState_SavesTheMatrixWithTheSceneAsTheSender)
 {
     //! [GIVEN] The scene keeps its matrix in the view state
-    m_scene->setSyncMatrixWithViewState(true);
-    m_scene->setNotation(m_notation);
+    view().setSyncMatrixWithViewState(true);
+    view().setNotation(m_notation);
 
     //! [THEN] The moved matrix is saved, the scene is the sender
-    EXPECT_CALL(viewState(), setMatrix(_, m_scene.get())).Times(1);
+    EXPECT_CALL(viewState(), setMatrix(_, m_scene->view())).Times(1);
 
     //! [WHEN] The canvas is moved
-    EXPECT_TRUE(m_scene->moveCanvas(-10, -10));
+    EXPECT_TRUE(view().moveCanvas(-10, -10));
 }
 
 TEST_F(Notation_NotationSceneBaseTests, SetScaling_SyncWithViewState_OverridesTheZoomType)
 {
     //! [GIVEN] The scene keeps its matrix in the view state
-    m_scene->setSyncMatrixWithViewState(true);
-    m_scene->setNotation(m_notation);
+    view().setSyncMatrixWithViewState(true);
+    view().setNotation(m_notation);
 
     //! [THEN] The zoom type becomes the percentage (e.g. it is not the page width anymore)
     EXPECT_CALL(viewState(), setZoomType(ZoomType::Percentage)).Times(1);
 
     //! [WHEN] The user zooms
-    m_scene->setScaling(1.5, PointF(), /*overrideZoomType*/ true);
+    view().setScaling(1.5, PointF(), /*overrideZoomType*/ true);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, ViewStateMatrixChanged_ByAnotherView_FollowsIt)
 {
     //! [GIVEN] The scene keeps its matrix in the view state
-    m_scene->setSyncMatrixWithViewState(true);
-    m_scene->setNotation(m_notation);
+    view().setSyncMatrixWithViewState(true);
+    view().setNotation(m_notation);
 
     //! [THEN] The matrix of another view is not saved back
     EXPECT_CALL(viewState(), setMatrix(_, _)).Times(0);
@@ -398,69 +422,69 @@ TEST_F(Notation_NotationSceneBaseTests, ViewStateMatrixChanged_ByAnotherView_Fol
     m_viewStateMatrixChanged.send(Transform().scale(3.0, 3.0), &otherView);
 
     //! [THEN] The scene follows it
-    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 3.0);
+    EXPECT_DOUBLE_EQ(view().currentScaling(), 3.0);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, ViewStateMatrixChanged_ByTheSceneItself_IsIgnored)
 {
     //! [GIVEN] The scene keeps its matrix in the view state
-    m_scene->setSyncMatrixWithViewState(true);
-    m_scene->setNotation(m_notation);
+    view().setSyncMatrixWithViewState(true);
+    view().setNotation(m_notation);
 
     //! [WHEN] The view state notifies about the matrix of the scene itself
-    m_viewStateMatrixChanged.send(Transform().scale(3.0, 3.0), m_scene.get());
+    m_viewStateMatrixChanged.send(Transform().scale(3.0, 3.0), m_scene->view());
 
     //! [THEN] The scene doesn't change
-    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 1.0);
+    EXPECT_DOUBLE_EQ(view().currentScaling(), 1.0);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, SetSyncMatrixWithViewState_AfterTheNotation_FollowsTheViewStateUntilItIsOff)
 {
     //! [GIVEN] The notation is set before the synchronization is on
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [WHEN] The synchronization is on and another view changes the matrix
-    m_scene->setSyncMatrixWithViewState(true);
+    view().setSyncMatrixWithViewState(true);
     int otherView = 0;
     m_viewStateMatrixChanged.send(Transform().scale(3.0, 3.0), &otherView);
 
     //! [THEN] The scene follows it
-    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 3.0);
+    EXPECT_DOUBLE_EQ(view().currentScaling(), 3.0);
 
     //! [WHEN] The synchronization is off and another view changes the matrix
-    m_scene->setSyncMatrixWithViewState(false);
+    view().setSyncMatrixWithViewState(false);
     m_viewStateMatrixChanged.send(Transform().scale(4.0, 4.0), &otherView);
 
     //! [THEN] The scene doesn't follow it anymore
-    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 3.0);
+    EXPECT_DOUBLE_EQ(view().currentScaling(), 3.0);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_NoSync_DoesNotTouchTheViewState)
 {
     //! [GIVEN] The scene doesn't keep its matrix in the view state (e.g. the navigator)
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [THEN] The view state is not changed
     EXPECT_CALL(viewState(), setMatrix(_, _)).Times(0);
 
     //! [WHEN] The canvas is moved
-    m_scene->moveCanvas(-10, -10);
+    view().moveCanvas(-10, -10);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_TheUserMoved_HidesThePopupAndNotifies)
 {
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     int matrixChanges = 0;
     async::Asyncable receiver;
-    m_scene->viewMatrixChanged().onNotify(&receiver, [&matrixChanges]() { ++matrixChanges; });
+    view().viewMatrixChanged().onNotify(&receiver, [&matrixChanges]() { ++matrixChanges; });
 
     //! [WHEN] The canvas is moved
-    EXPECT_TRUE(m_scene->moveCanvas(-10, -10));
+    EXPECT_TRUE(view().moveCanvas(-10, -10));
 
     //! [THEN] The popup is hidden, the host knows the user moved the canvas, the matrix is changed
     EXPECT_EQ(m_scene->popupHides, 1);
-    EXPECT_EQ(m_scene->canvasMoves, 1);
+    EXPECT_EQ(view().canvasMoves, 1);
     EXPECT_EQ(matrixChanges, 1);
 }
 
@@ -468,104 +492,149 @@ TEST_F(Notation_NotationSceneBaseTests, MoveCanvas_NoNotation_DoesNothing)
 {
     //! [WHEN] The canvas is moved without a notation
     //! [THEN] Nothing is moved
-    EXPECT_FALSE(m_scene->moveCanvas(-10, -10));
-    EXPECT_EQ(m_scene->canvasMoves, 0);
+    EXPECT_FALSE(view().moveCanvas(-10, -10));
+    EXPECT_EQ(view().canvasMoves, 0);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetScaling_TheUserZoomed_HidesThePopup)
+{
+    m_scene->showElementPopup(ElementType::DYNAMIC);
+    view().setNotation(m_notation);
+
+    //! [WHEN] The view is zoomed
+    view().setScaling(2.0, PointF());
+
+    //! [THEN] The popup is hidden
+    EXPECT_EQ(m_scene->closedPopups, 1);
+    EXPECT_FALSE(m_scene->isElementPopupOpen(ElementPopupType::Dynamic));
+}
+
+TEST_F(Notation_NotationSceneBaseTests, View_IsTheViewOfTheHost)
+{
+    //! [THEN] The scene works through the view the host set
+    const INotationScene* scene = m_scene.get();
+    EXPECT_EQ(scene->view(), &view());
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetView_TheSceneFollowsTheNotationOfTheNewView)
+{
+    //! [GIVEN] The controls of the host, the view of the scene has the notation
+    givenTheControlsOfTheHost();
+    view().setNotation(m_notation);
+
+    //! [WHEN] The host sets another view without the notation
+    m_scene->setView(std::make_unique<TestView>(m_iocCtx));
+
+    //! [THEN] The controls don't have the notation of the previous view
+    EXPECT_EQ(m_noteInputCursor->notation, nullptr);
+
+    //! [WHEN] The new view gets the notation
+    auto newView = dynamic_cast<TestView*>(m_scene->view());
+    ASSERT_NE(newView, nullptr);
+    newView->setViewSize(SizeF(800, 600));
+    newView->setNotation(m_notation);
+
+    //! [THEN] The scene follows it, and asks the new view for the redraw
+    EXPECT_EQ(m_noteInputCursor->notation, m_notation);
+    newView->redraws.clear();
+    m_noteInputCursor->notifyChanged();
+    EXPECT_EQ(newView->redraws.size(), 1u);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, NotationChanged_RedrawsTheChangedAreaOfTheView)
 {
     //! [GIVEN] The zoom 200%
-    m_scene->setNotation(m_notation);
-    m_scene->setMatrix(Transform().scale(2.0, 2.0));
-    m_scene->redraws.clear();
+    view().setNotation(m_notation);
+    view().setMatrix(Transform().scale(2.0, 2.0));
+    view().redraws.clear();
 
     //! [WHEN] The area of the notation is changed
     notationChanged(RectF(10, 10, 5, 5));
 
     //! [THEN] The area is redrawn in the coordinates of the view
-    ASSERT_EQ(m_scene->redraws.size(), 1u);
-    EXPECT_EQ(m_scene->viewTransform().matrix(), Transform().scale(2.0, 2.0));
-    EXPECT_EQ(m_scene->redraws.front(), RectF(20, 20, 10, 10));
+    ASSERT_EQ(view().redraws.size(), 1u);
+    EXPECT_EQ(view().viewTransform().matrix(), Transform().scale(2.0, 2.0));
+    EXPECT_EQ(view().redraws.front(), RectF(20, 20, 10, 10));
 }
 
 TEST_F(Notation_NotationSceneBaseTests, SelectionChanged_RedrawsTheView)
 {
-    m_scene->setNotation(m_notation);
-    m_scene->redraws.clear();
+    view().setNotation(m_notation);
+    view().redraws.clear();
 
     //! [WHEN] The selection is changed
     m_selectionChanged.notify();
 
     //! [THEN] The whole view is redrawn
-    ASSERT_EQ(m_scene->redraws.size(), 1u);
-    EXPECT_FALSE(m_scene->redraws.front().isValid());
+    ASSERT_EQ(view().redraws.size(), 1u);
+    EXPECT_FALSE(view().redraws.front().isValid());
 }
 
 TEST_F(Notation_NotationSceneBaseTests, SetNotation_AnotherNotation_DoesNotFollowThePreviousOne)
 {
     //! [GIVEN] The scene had the notation, then another one is set
-    m_scene->setNotation(m_notation);
-    m_scene->setNotation(makeNotation());
-    m_scene->redraws.clear();
+    view().setNotation(m_notation);
+    view().setNotation(makeNotation());
+    view().redraws.clear();
 
     //! [WHEN] The previous notation is changed
     notationChanged(RectF());
 
     //! [THEN] Only the current one is followed
-    EXPECT_TRUE(m_scene->redraws.empty());
+    EXPECT_TRUE(view().redraws.empty());
 }
 
 TEST_F(Notation_NotationSceneBaseTests, ShowItemRequested_ItemOutsideTheView_MovesTheCanvasToShowIt)
 {
     //! [GIVEN] The zoom 400% shows only the top left of the score
-    m_scene->setScrollAreaLimited(false);
-    m_scene->setNotation(m_notation);
-    m_scene->setMatrix(Transform().scale(4.0, 4.0));
+    view().setScrollAreaLimited(false);
+    view().setNotation(m_notation);
+    view().setMatrix(Transform().scale(4.0, 4.0));
 
     const Measure* lastMeasure = m_score->lastMeasure();
     const RectF measureRect = lastMeasure->canvasBoundingRect();
     const RectF showRect(measureRect.right() - 10, measureRect.top(), 10, 10);
-    ASSERT_FALSE(m_scene->viewport().contains(showRect));
+    ASSERT_FALSE(view().viewport().contains(showRect));
 
     //! [WHEN] The end of the last measure is requested to be shown
     m_showItemRequested.send(INotationInteraction::ShowItemRequest { lastMeasure, showRect });
 
     //! [THEN] It is visible
-    EXPECT_TRUE(m_scene->viewport().contains(showRect));
+    EXPECT_TRUE(view().viewport().contains(showRect));
 }
 
 TEST_F(Notation_NotationSceneBaseTests, AdjustCanvasPosition_RectIsVisible_DoesNotMoveTheCanvas)
 {
     //! [GIVEN] The whole page is visible
-    m_scene->setNotation(m_notation);
-    const RectF viewportBefore = m_scene->viewport();
+    view().setNotation(m_notation);
+    const RectF viewportBefore = view().viewport();
     const RectF visibleRect(viewportBefore.center(), SizeF(1, 1));
 
     //! [WHEN] A visible rect is adjusted
     //! [THEN] The canvas is not moved
-    EXPECT_FALSE(m_scene->adjustCanvasPosition(visibleRect));
-    EXPECT_EQ(m_scene->viewport(), viewportBefore);
+    EXPECT_FALSE(view().adjustCanvasPosition(visibleRect));
+    EXPECT_EQ(view().viewport(), viewportBefore);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, AdjustCanvasPositionSmoothPan_PutsTheRectInTheMiddleOfTheView)
 {
     //! [GIVEN] The scrolling is not limited
-    m_scene->setScrollAreaLimited(false);
-    m_scene->setNotation(m_notation);
+    view().setScrollAreaLimited(false);
+    view().setNotation(m_notation);
 
     //! [WHEN] The cursor at x = 1000 is followed smoothly
     const RectF cursorRect(1000, 0, 2, 100);
     m_scene->adjustCanvasPositionSmoothPan(cursorRect);
 
     //! [THEN] It is in the middle of the view horizontally
-    EXPECT_DOUBLE_EQ(m_scene->viewport().center().x(), 1000.0);
+    EXPECT_DOUBLE_EQ(view().viewport().center().x(), 1000.0);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, PaintControls_PaintsTheControlsInTheOrderOfTheSlots)
 {
     //! [GIVEN] The controls of the host
     givenTheControlsOfTheHost();
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [WHEN] The controls are painted
     m_scene->paintControls(nullptr);
@@ -581,7 +650,7 @@ TEST_F(Notation_NotationSceneBaseTests, PaintControls_TheSceneDecidesTheVisibili
 {
     //! [GIVEN] The note input by the note name in the continuous view
     givenTheControlsOfTheHost();
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
     ON_CALL(*m_noteInput, isNoteInputMode()).WillByDefault(Return(true));
     ON_CALL(*m_notation, viewMode()).WillByDefault(Return(ViewMode::LINE));
 
@@ -600,21 +669,60 @@ TEST_F(Notation_NotationSceneBaseTests, PaintControls_TheSceneDecidesTheVisibili
     EXPECT_EQ(visible, expected);
 }
 
+TEST_F(Notation_NotationSceneBaseTests, PaintControls_ContinuousView_TheViewKnowsThePanelCoversItsLeftSide)
+{
+    //! [GIVEN] The panel of the host is 100 wide in the continuous view
+    givenTheControlsOfTheHost();
+    m_panel->panelWidth = 100.0;
+    ON_CALL(*m_notation, viewMode()).WillByDefault(Return(ViewMode::LINE));
+    view().setNotation(m_notation);
+
+    //! [WHEN] The controls are painted (the panel calculates its width)
+    m_scene->paintControls(nullptr);
+
+    //! [THEN] The left side of the view under the panel is not visible for the view
+    EXPECT_DOUBLE_EQ(view().leftInset(), 100.0);
+
+    //! [WHEN] The view mode becomes the page view
+    ON_CALL(*m_notation, viewMode()).WillByDefault(Return(ViewMode::PAGE));
+    m_viewModeChanged.notify();
+
+    //! [THEN] Nothing covers the view
+    EXPECT_DOUBLE_EQ(view().leftInset(), 0.0);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, AdjustCanvasPosition_LeftInset_TheRectIsShownToTheRightOfIt)
+{
+    //! [GIVEN] The view is in the middle of the page, its left side is covered, the rect is under it
+    view().setScrollAreaLimited(false);
+    view().setNotation(m_notation);
+    ASSERT_TRUE(view().moveCanvasToPosition(PointF(1000, 0)));
+    view().setLeftInset(200.0);
+    const RectF viewport = view().viewport();
+    const RectF rectUnderTheInset(viewport.left() + 50, viewport.center().y(), 10, 10);
+
+    //! [WHEN] The rect is shown
+    EXPECT_TRUE(view().adjustCanvasPosition(rectUnderTheInset));
+
+    //! [THEN] It is to the right of the covered side
+    EXPECT_GE(rectUnderTheInset.left(), view().viewport().left() + 200.0);
+}
+
 TEST_F(Notation_NotationSceneBaseTests, HostControlChanged_RedrawsTheView)
 {
     //! [GIVEN] The controls of the host are in the slots
     givenTheControlsOfTheHost();
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [WHEN] The controls change their look by themselves
-    m_scene->redraws.clear();
+    view().redraws.clear();
     m_noteInputCursor->notifyChanged();
     m_ruler->notifyChanged();
     m_tupletMarker->notifyChanged();
     m_panel->notifyChanged();
 
     //! [THEN] The view is redrawn for each of them
-    EXPECT_EQ(m_scene->redraws.size(), 4u);
+    EXPECT_EQ(view().redraws.size(), 4u);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, Paint_NoNotation_PaintsNothing)
@@ -623,7 +731,7 @@ TEST_F(Notation_NotationSceneBaseTests, Paint_NoNotation_PaintsNothing)
     givenTheControlsOfTheHost();
 
     //! [WHEN] Each pass of the painting is called
-    m_scene->paintNotation(nullptr, RectF(0, 0, 800, 600));
+    view().paintNotation(nullptr, RectF(0, 0, 800, 600));
     m_scene->paintInteraction(nullptr);
     m_scene->paintControls(nullptr);
 
@@ -635,8 +743,8 @@ TEST_F(Notation_NotationSceneBaseTests, PaintControls_PublishMode_DoesNotShowThe
 {
     //! [GIVEN] The published view in the note input
     givenTheControlsOfTheHost();
-    m_scene->setPublishMode(true);
-    m_scene->setNotation(m_notation);
+    view().setPublishMode(true);
+    view().setNotation(m_notation);
     ON_CALL(*m_noteInput, isNoteInputMode()).WillByDefault(Return(true));
 
     //! [WHEN] The controls are painted
@@ -653,7 +761,7 @@ TEST_F(Notation_NotationSceneBaseTests, SetNotation_TheControlsOfTheHostGetTheNo
     givenTheControlsOfTheHost();
 
     //! [WHEN] The notation is set
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [THEN] All the controls have it
     EXPECT_EQ(m_noteInputCursor->notation, m_notation);
@@ -666,7 +774,7 @@ TEST_F(Notation_NotationSceneBaseTests, LoopBoundariesChanged_TheLoopMarkersFoll
 {
     //! [GIVEN] The loop markers of the host
     givenTheControlsOfTheHost();
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
     ASSERT_FALSE(m_loopIn->isVisible);
 
     //! [WHEN] The loop is enabled
@@ -697,7 +805,7 @@ TEST_F(Notation_NotationSceneBaseTests, SetPlaybackCursorControl_Nullptr_PutsThe
 TEST_F(Notation_NotationSceneBaseTests, NotationChanged_NoteInput_ShowsTheShadowNoteAtThePointer)
 {
     //! [GIVEN] The note input with the visible shadow note, the pointer is over the view
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
     m_scene->setLastPointerPosition(PointF(100, 50));
     ON_CALL(*m_noteInput, isNoteInputMode()).WillByDefault(Return(true));
 
@@ -706,7 +814,7 @@ TEST_F(Notation_NotationSceneBaseTests, NotationChanged_NoteInput_ShowsTheShadow
     ON_CALL(*m_interactions.front(), shadowNote()).WillByDefault(Return(&shadowNote));
 
     //! [THEN] The shadow note is shown at the pointer (e.g. after the layout moved the notes)
-    EXPECT_CALL(*m_interactions.front(), showShadowNoteForPosition(m_scene->toLogical(PointF(100, 50)))).Times(1);
+    EXPECT_CALL(*m_interactions.front(), showShadowNoteForPosition(view().toLogical(PointF(100, 50)))).Times(1);
 
     //! [WHEN] The notation is changed
     notationChanged(RectF());
@@ -715,19 +823,19 @@ TEST_F(Notation_NotationSceneBaseTests, NotationChanged_NoteInput_ShowsTheShadow
 TEST_F(Notation_NotationSceneBaseTests, ShadowNoteChanged_RedrawsTheOldAndTheNewArea)
 {
     //! [GIVEN] The shadow note was at one place
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
     ON_CALL(*m_interactions.front(), shadowNoteRect()).WillByDefault(Return(RectF(10, 10, 5, 5)));
     m_shadowNoteChanged.send(true);
 
     //! [WHEN] It is moved to another place
-    m_scene->redraws.clear();
+    view().redraws.clear();
     ON_CALL(*m_interactions.front(), shadowNoteRect()).WillByDefault(Return(RectF(50, 10, 5, 5)));
     m_shadowNoteChanged.send(true);
 
     //! [THEN] The old and the new places are redrawn
-    ASSERT_EQ(m_scene->redraws.size(), 2u);
-    EXPECT_EQ(m_scene->redraws.at(0), m_scene->fromLogical(RectF(10, 10, 5, 5)));
-    EXPECT_EQ(m_scene->redraws.at(1), m_scene->fromLogical(RectF(50, 10, 5, 5)));
+    ASSERT_EQ(view().redraws.size(), 2u);
+    EXPECT_EQ(view().redraws.at(0), view().fromLogical(RectF(10, 10, 5, 5)));
+    EXPECT_EQ(view().redraws.at(1), view().fromLogical(RectF(50, 10, 5, 5)));
 }
 
 // Time
@@ -741,7 +849,7 @@ TEST_F(Notation_NotationSceneBaseTests, Playing_Advance_MovesTheCursorToTheEstim
     m_scene->now = NotationSceneBase::TimePoint(10s);
     ON_CALL(*m_viewPlayback, isPlaying()).WillByDefault(Return(true));
     ON_CALL(*m_viewPlayback, playbackPosition()).WillByDefault(Return(secs_t(1.0)));
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [THEN] The cursor is visible at 1 second (1000 ticks in the test), the host knows the playback is started
     EXPECT_TRUE(m_playbackCursor->isVisible);
@@ -759,7 +867,7 @@ TEST_F(Notation_NotationSceneBaseTests, Playing_TheSceneNeedsTheNextAdvanceForTh
 {
     //! [GIVEN] Nothing is played, no text is edited
     m_scene->now = NotationSceneBase::TimePoint(10s);
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [THEN] The scene doesn't need the time
     EXPECT_FALSE(m_scene->nextAdvanceTime().has_value());
@@ -787,23 +895,23 @@ TEST_F(Notation_NotationSceneBaseTests, Playing_TheUserMovedTheCanvas_TheCanvasF
 {
     //! [GIVEN] The playback, the cursor is far to the right of the view
     givenTheControlsOfTheHost();
-    m_scene->setScrollAreaLimited(false);
+    view().setScrollAreaLimited(false);
     m_scene->now = NotationSceneBase::TimePoint(10s);
     ON_CALL(*m_viewPlayback, isPlaying()).WillByDefault(Return(true));
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
     m_playbackCursor->rect = RectF(5000, 10, 2, 50);
 
     //! [WHEN] The user moved the canvas
-    ASSERT_TRUE(m_scene->moveCanvas(-1, 0));
-    const RectF viewportAfterTheUser = m_scene->viewport();
+    ASSERT_TRUE(view().moveCanvas(-1, 0));
+    const RectF viewportAfterTheUser = view().viewport();
 
     //! [THEN] For 2 seconds the canvas doesn't follow the cursor
     m_scene->advance(NotationSceneBase::TimePoint(11s));
-    EXPECT_EQ(m_scene->viewport(), viewportAfterTheUser);
+    EXPECT_EQ(view().viewport(), viewportAfterTheUser);
 
     //! [THEN] Then it does
     m_scene->advance(NotationSceneBase::TimePoint(12s + 100ms));
-    EXPECT_TRUE(m_scene->viewport().contains(m_playbackCursor->rect));
+    EXPECT_TRUE(view().viewport().contains(m_playbackCursor->rect));
 }
 
 TEST_F(Notation_NotationSceneBaseTests, TextCursorBlinking_MainView_BlinksEveryHalfPeriod)
@@ -813,7 +921,7 @@ TEST_F(Notation_NotationSceneBaseTests, TextCursorBlinking_MainView_BlinksEveryH
     m_scene->now = NotationSceneBase::TimePoint(10s);
     ON_CALL(*m_viewConfiguration, cursorFlashTimeMs()).WillByDefault(Return(1000));
     ON_CALL(*m_interactions.front(), isTextCursorBlinking()).WillByDefault(Return(true));
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [THEN] The scene needs the time after the half of the period
     ASSERT_TRUE(m_scene->nextAdvanceTime().has_value());
@@ -838,7 +946,7 @@ TEST_F(Notation_NotationSceneBaseTests, TextCursorBlinking_NotTheMainView_DoesNo
     EXPECT_CALL(*m_interactions.front(), blinkTextCursor()).Times(0);
 
     //! [WHEN] The time goes on
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
     m_scene->advance(NotationSceneBase::TimePoint(100s));
     EXPECT_FALSE(m_scene->nextAdvanceTime().has_value());
 }
@@ -952,7 +1060,7 @@ TEST_F(Notation_NotationSceneBaseTests, HideContextMenu_ClosesItOnlyIfItIsOpen)
 
 TEST_F(Notation_NotationSceneBaseTests, TextEditing_TheViewAcceptsTheTextInputOnlyWhileTheTextIsEdited)
 {
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [WHEN] The text is edited and then the editing is ended
     m_textEditingStarted.notify();
@@ -966,21 +1074,52 @@ TEST_F(Notation_NotationSceneBaseTests, TextEditing_TheViewAcceptsTheTextInputOn
 TEST_F(Notation_NotationSceneBaseTests, SetNotation_WhileTheTextIsEdited_TheViewStopsTheTextInput)
 {
     //! [GIVEN] The text of the notation is edited
-    m_scene->setNotation(m_notation);
-    ON_CALL(*m_interactions.front(), isTextEditingStarted()).WillByDefault(Return(true));
+    view().setNotation(m_notation);
+    m_textEditingStarted.notify();
 
     //! [WHEN] The view gets another notation
-    m_scene->setNotation(nullptr);
+    view().setNotation(nullptr);
 
     //! [THEN] The view stops the text input (the end of the editing is not received anymore)
-    const std::vector<bool> expected { false };
+    const std::vector<bool> expected { true, false };
     EXPECT_EQ(m_scene->textInputChanges, expected);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetNotation_TheTextIsNotEdited_TheTextInputIsNotTouched)
+{
+    //! [GIVEN] The text was edited and the editing is ended
+    view().setNotation(m_notation);
+    m_textEditingStarted.notify();
+    m_textEditingEnded.send(nullptr);
+
+    //! [WHEN] The view gets another notation
+    view().setNotation(nullptr);
+
+    //! [THEN] The text input is not stopped again
+    const std::vector<bool> expected { true, false };
+    EXPECT_EQ(m_scene->textInputChanges, expected);
+}
+
+TEST_F(Notation_NotationSceneBaseTests, SetNotation_AnotherNotation_TheSceneDoesNotFollowThePreviousOne)
+{
+    //! [GIVEN] The loop markers of the host, the scene followed the notation, then the view gets another one
+    givenTheControlsOfTheHost();
+    view().setNotation(m_notation);
+    view().setNotation(makeNotation());
+
+    //! [WHEN] The loop is enabled and the previous notation is changed
+    m_loop.enabled = true;
+    notationChanged(RectF());
+
+    //! [THEN] The scene doesn't follow it: the markers are not updated
+    EXPECT_FALSE(m_loopIn->isVisible);
+    EXPECT_FALSE(m_loopOut->isVisible);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, NoteInputStarted_WithTheFocus_RequestsTheFocus)
 {
     givenTheNoteInputStarts();
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [WHEN] The note input is started without and with the focus on the notation
     m_noteInputStarted.send(false);
@@ -995,12 +1134,12 @@ TEST_F(Notation_NotationSceneBaseTests, SetNotation_NotifiesAfterTheNotationIsSe
     //! [GIVEN] The controllers follow the notation of the scene
     INotationPtr notationOnNotify;
     async::Asyncable receiver;
-    m_scene->notationChanged().onNotify(&receiver, [this, &notationOnNotify]() {
-        notationOnNotify = m_scene->notation();
+    view().notationChanged().onNotify(&receiver, [this, &notationOnNotify]() {
+        notationOnNotify = view().notation();
     });
 
     //! [WHEN] The notation is set
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [THEN] They know it, and the scene already has it
     EXPECT_EQ(notationOnNotify, m_notation);
@@ -1033,7 +1172,7 @@ public:
 protected:
     std::unique_ptr<NotationViewInputController> createInputController() override
     {
-        return std::make_unique<ProductInputController>(this, this, viewController(), iocContext());
+        return std::make_unique<ProductInputController>(view(), this, view()->viewController(), iocContext());
     }
 };
 }
@@ -1053,14 +1192,14 @@ TEST_F(Notation_NotationSceneBaseTests, Init_CreatesTheControllers_TheViewContro
     scene.init();
 
     //! [THEN] The controllers are created, the input controller is the product's one, both use the scene
-    ASSERT_NE(scene.viewController(), nullptr);
+    ASSERT_NE(scene.view()->viewController(), nullptr);
     EXPECT_NE(dynamic_cast<ProductInputController*>(scene.inputController()), nullptr);
 
     //! [WHEN] The scene becomes readonly
     scene.setReadonly(true);
 
     //! [THEN] The controllers are readonly too
-    EXPECT_TRUE(scene.viewController()->readonly());
+    EXPECT_TRUE(scene.view()->viewController()->readonly());
     EXPECT_TRUE(scene.inputController()->readonly());
 }
 
@@ -1077,21 +1216,21 @@ TEST_F(Notation_NotationSceneBaseTests, AdjustToViewSize_TheFirstTime_InitsTheZo
     ON_CALL(*m_configuration, defaultZoom()).WillByDefault(Return(200));
 
     m_scene->init();
-    m_scene->setNotation(m_notation);
+    view().setNotation(m_notation);
 
     //! [THEN] The default zoom is set and the matrix of the notation becomes inited
     EXPECT_CALL(viewState(), setMatrixInited(true)).Times(1);
 
     //! [WHEN] The view gets its size
-    m_scene->adjustToViewSize();
+    view().adjustToViewSize();
 
-    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 2.0);
+    EXPECT_DOUBLE_EQ(view().currentScaling(), 2.0);
 
     //! [WHEN] The matrix is inited and the view is resized again
     ON_CALL(viewState(), isMatrixInited()).WillByDefault(Return(true));
     ON_CALL(viewState(), zoomType()).WillByDefault(Return(ValCh<ZoomType> { ZoomType::Percentage }));
-    m_scene->adjustToViewSize();
+    view().adjustToViewSize();
 
     //! [THEN] The zoom is kept (setMatrixInited is called only once)
-    EXPECT_DOUBLE_EQ(m_scene->currentScaling(), 2.0);
+    EXPECT_DOUBLE_EQ(view().currentScaling(), 2.0);
 }

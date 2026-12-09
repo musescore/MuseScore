@@ -46,8 +46,9 @@ namespace mu::notation {
 //! NOTE The view of the notation, without a toolkit: the score on the screen.
 //! It keeps the notation, the matrix of the view and its geometry, the zoom and the scrolling,
 //! shows the requested elements and paints the score.
-//! The scene (NotationSceneBase) extends it with the controls and the overlays: they are painted in the same matrix,
-//! so the zoom and the scrolling of the view are the ones of the whole scene.
+//! The scene (NotationSceneBase) has the view as its member and adds the controls and the overlays over it:
+//! they are painted in the matrix of the view, so the zoom and the scrolling of the view are the ones of the whole scene.
+//! The scene follows the view by its notifications.
 //! The host overrides the virtual methods where it needs its own behavior (e.g. the redraw).
 //! By default they do nothing, so the view works without a host (e.g. in the tests)
 class NotationViewBase : public INotationView, public muse::Contextable, public muse::async::Asyncable
@@ -65,7 +66,7 @@ public:
 
     //! NOTE Creates the controller of the view and follows the settings of the look.
     //! The host calls it when the context is available (e.g. the QML item after it is created), the next calls do nothing
-    virtual void init();
+    void init();
 
     //! NOTE The zoom and the navigation of the view, it receives the commands of the view (if not readonly)
     NotationViewController* viewController() const;
@@ -125,7 +126,7 @@ public:
 
     //! NOTE The readonly or published view paints the notation as printed
     bool readonly() const;
-    virtual void setReadonly(bool readonly);
+    void setReadonly(bool readonly);
     bool publishMode() const;
     void setPublishMode(bool publishMode);
 
@@ -133,7 +134,7 @@ public:
     void updateContent();
 
     void setMatrix(const muse::draw::Transform& matrix);
-    virtual void resetMatrix();
+    void resetMatrix();
     bool moveCanvasToPosition(const muse::PointF& logicPos);
     void moveCanvasToCenter();
     bool ensureViewportInsideScrollableArea();
@@ -143,6 +144,23 @@ public:
 
     muse::async::Notification viewMatrixChanged() const;
 
+    //! NOTE The canvas is moved by the user (not by the view itself, e.g. by the automatic scrolling)
+    muse::async::Notification canvasMoved() const;
+
+    //! NOTE The scaling is changed by setScaling (e.g. the zoom of the user)
+    muse::async::Notification scalingChanged() const;
+
+    //! NOTE The width of the left side of the view covered by the scene (e.g. the continuous panel), in the logical coordinates.
+    //! The area under it is not visible, the canvas is moved so that the shown rect is to the right of it
+    double leftInset() const;
+    void setLeftInset(double inset);
+
+    //! NOTE The wallpaper of the pages, if the host has one
+    virtual muse::draw::Pixmap foregroundWallpaper() const;
+
+    //! NOTE The page at the logical point, cached until the notation is changed
+    const engraving::Page* pageByPoint(const muse::PointF& point) const;
+
     //! NOTE Paints the score, the painter is in the logical coordinates
     void paintNotation(muse::draw::Painter* painter, const muse::RectF& viewRect);
 
@@ -150,15 +168,14 @@ protected:
     //! NOTE The notation is set (or reset), before the view follows it. The override calls the base
     virtual void onNotationSet();
 
-    //! NOTE Follows the notation, it is set. The scene follows also the note input, the text editing, the playback...
-    //! The override calls the base
+    //! NOTE Follows the notation, it is set. The override calls the base
     virtual void subscribeToNotation();
     virtual void unsubscribeFromNotation();
 
     //! NOTE Called on every change of the matrix
     virtual void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType);
 
-    //! NOTE The canvas is moved by the user (not by the view itself, e.g. by the automatic scrolling)
+    //! NOTE The canvas is moved by the user (not by the view itself, e.g. by the automatic scrolling), before canvasMoved is notified
     virtual void onCanvasMoved();
 
     //! NOTE The notation is changed (the logical rect of the change, or an invalid rect for the whole notation).
@@ -171,18 +188,9 @@ protected:
     //! NOTE The view gets the notation or the size the first time. By default it inits the zoom and the position
     virtual void initZoomAndPosition();
 
-    //! NOTE The wallpaper of the pages, if the host has one
-    virtual muse::draw::Pixmap foregroundWallpaper() const;
-
     //! NOTE The state of the view is changed by its setter (e.g. the host tells its UI)
     virtual void onReadonlyChanged();
     virtual void onPublishModeChanged();
-
-    //! NOTE The width of the panel over the left side of the view in the continuous view (the scene has it), the area under it is not visible
-    virtual double continuousPanelWidth();
-
-    //! NOTE The page at the logical point, cached until the notation is changed
-    const engraving::Page* pageByPoint(const muse::PointF& point) const;
 
 private:
     void subscribeToViewStateMatrix();
@@ -203,7 +211,11 @@ private:
 
     mutable const engraving::Page* m_cachedPage = nullptr;
 
+    double m_leftInset = 0.0;
+
     muse::async::Notification m_matrixChanged;
     muse::async::Notification m_notationChanged;
+    muse::async::Notification m_canvasMoved;
+    muse::async::Notification m_scalingChanged;
 };
 }
