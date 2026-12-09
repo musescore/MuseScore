@@ -25,7 +25,6 @@
 #include "../dom/chord.h"
 #include "../dom/figuredbass.h"
 #include "../dom/note.h"
-#include "../dom/rest.h"
 #include "../dom/score.h"
 #include "../dom/segment.h"
 
@@ -37,33 +36,23 @@ using namespace mu::engraving;
 FiguredBass* EditFiguredBass::addFiguredBass(Transaction& tx, Score* score)
 {
     EngravingItem* el = score->selection().element();
-    if (!el || (!(el->isNote()) && !(el->isRest()) && !(el->isFiguredBass()))) {
+    if (!el || !(el->isNote() || el->isRest() || el->isFiguredBass())) {
         tx.fail(EditError::NO_NOTE_FIGUREDBASS_SELECTED);
         return nullptr;
     }
 
-    FiguredBass* fb;
-    bool bNew = true;
-    if (el->isNote()) {
-        ChordRest* cr = toNote(el)->chord();
-        fb = FiguredBass::addFiguredBassToSegment(cr->segment(), cr->staffIdx() * VOICES, Fraction(0, 1), &bNew);
-    } else if (el->isRest()) {
-        ChordRest* cr = toRest(el);
-        fb = FiguredBass::addFiguredBassToSegment(cr->segment(), cr->staffIdx() * VOICES, Fraction(0, 1), &bNew);
-    } else if (el->isFiguredBass()) {
+    FiguredBass* fb = nullptr;
+    if (el->isFiguredBass()) {
         fb = toFiguredBass(el);
-        bNew = false;
     } else {
-        return nullptr;
+        const ChordRest* cr = el->isNote() ? toNote(el)->chord() : toChordRest(el);
+        bool isNew = false;
+        fb = FiguredBass::addFiguredBassToSegment(cr->segment(), cr->staffIdx() * VOICES, Fraction(0, 1), &isNew);
+        if (isNew) {
+            score->undoAddElement(fb);
+        }
     }
 
-    if (!fb) {
-        return nullptr;
-    }
-
-    if (bNew) {
-        score->undoAddElement(fb);
-    }
     score->select(fb, SelectType::SINGLE, 0);
     return fb;
 }

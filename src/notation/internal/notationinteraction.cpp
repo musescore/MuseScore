@@ -6389,17 +6389,6 @@ void NotationInteraction::addImageToItem(const muse::io::path_t& imagePath, Engr
 
 void NotationInteraction::addFiguredBass()
 {
-    static const ElementTypeSet REQUIRED_TYPES {
-        ElementType::NOTE,
-        ElementType::FIGURED_BASS,
-        ElementType::REST
-    };
-
-    if (!m_selection->elementsSelected(REQUIRED_TYPES)) {
-        showError(EditError::NO_NOTE_FIGUREDBASS_SELECTED);
-        return;
-    }
-
     mu::engraving::FiguredBass* figuredBass = nullptr;
     transaction(TranslatableString("undoableAction", "Add figured bass"), [&](Transaction& tx) {
         figuredBass = EditFiguredBass::addFiguredBass(tx, score());
