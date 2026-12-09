@@ -220,11 +220,11 @@ RowLayout {
                 root.visibilityToggled(!isVisible)
             }
 
-            // An uncombined group shows a disabled chevron
-            isExpandable: Boolean(root.item) && (root.item.isExpandable || prv.isSharedPart)
-            isEnabled: !prv.isUncombinedGroup
+            // A row that can't collapse shows a disabled chevron
+            isExpandable: true
+            isEnabled: !root.item?.isAlwaysExpanded
             makeRoomForExpandButton: true
-            isExpanded: root.isExpanded
+            isExpanded: root.isExpanded && !root.item?.isAlwaysExpanded
             expandableDepth: root.depth
             onExpandButtonClicked: function(expand) {
                 root.expandToggled(expand)

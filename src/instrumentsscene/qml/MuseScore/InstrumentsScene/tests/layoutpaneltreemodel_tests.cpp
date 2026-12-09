@@ -173,6 +173,16 @@ protected:
         return part;
     }
 
+    const SharedPart* insertSharedPart(const String& name, size_t partIdx)
+    {
+        SharedPart* part = new SharedPart(m_score);
+        part->setLongNameAll(name);
+        m_score->insertPart(part, partIdx);
+        m_score->appendStaff(Factory::createStaff(part));
+
+        return part;
+    }
+
     void addToSharedPart(const Part* sharedPart, const Part* part)
     {
         toSharedPart(m_score->partById(sharedPart->id()))->addOriginPart(m_score->partById(part->id()));
@@ -1444,35 +1454,39 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, HandleRowContextMenuItem_Move
     m_model->handleRowContextMenuItem(moveToGroupMenuId(winds));
 
     // [THEN] Winds is open to show its new instruments
-    EXPECT_TRUE(item(2)->isExpanded());
+    EXPECT_TRUE(m_model->isExpanded(item(2)));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, HandleRowContextMenuItem_NewGroup)
 {
     // [GIVEN] Three instruments, stave sharing off
-    const Part* flute = addPart(u"Flute");
     addPart(u"Oboe");
+    const Part* flute = addPart(u"Flute");
     const Part* clarinet = addPart(u"Clarinet");
-    createModel(); // Markings (Flute), Flute, Oboe, Clarinet
+    createModel(); // Markings (Oboe), Oboe, Flute, Clarinet
+
+    // [GIVEN] The group the score will create, above Flute, not loaded by the panel yet
+    const SharedPart* brass = insertSharedPart(u"Brass", 1);
 
     // [THEN] Flute and Clarinet form a group, in the panel's order, without a separate stave sharing toggle
     EXPECT_CALL(*m_parts, toggleStaveSharing(_)).Times(0);
-    EXPECT_CALL(*m_parts, movePartsToNewSharedPart(IDList { flute->id(), clarinet->id() })).WillOnce(InvokeWithoutArgs([this]() {
-        return static_cast<const SharedPart*>(addSharedPart(u"Brass"));
-    }));
+    EXPECT_CALL(*m_parts, movePartsToNewSharedPart(IDList { flute->id(), clarinet->id() })).WillOnce(Return(brass));
 
     // [WHEN] Clarinet and Flute are selected, and a new group is chosen
-    selectRows({ row(3), row(1) });
+    selectRows({ row(3), row(2) });
     m_model->handleRowContextMenuItem(QString("move-to-new-group"));
 
-    // [WHEN] The score turns on stave sharing, and the panel reloads with the new group
+    // [WHEN] The score has Flute and Clarinet in the new group, turns on stave sharing, and the panel reloads
+    addToSharedPart(brass, flute);
+    addToSharedPart(brass, clarinet);
     m_score->style().set(Sid::enableStaveSharing, true);
     m_partsNotifier.changed();
 
     // [THEN] The group can collapse, and is open
-    EXPECT_EQ(item(4)->type(), ItemType::SHARED_PART);
-    EXPECT_TRUE(item(4)->isExpandable());
-    EXPECT_TRUE(item(4)->isExpanded());
+    // Markings (Oboe), Oboe, Brass [Flute, Clarinet]
+    EXPECT_EQ(item(2)->type(), ItemType::SHARED_PART);
+    EXPECT_FALSE(item(2)->isAlwaysExpanded());
+    EXPECT_TRUE(m_model->isExpanded(item(2)));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RowContextMenuItems_CantShare)
@@ -1605,8 +1619,10 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, StartActiveDrag_CollapsedWhil
 {
     // [GIVEN] An expanded instrument, and a shared-staves group that isn't combined, so it can't collapse
     addPart(u"Flute");
-    addSharedPart(u"Winds");
-    createModel(); // Markings (Flute), Flute, Winds
+    const Part* winds = addSharedPart(u"Winds");
+    const Part* oboe = addPart(u"Oboe");
+    addToSharedPart(winds, oboe);
+    createModel(); // Markings (Flute), Flute, Winds [Oboe]
     m_model->setExpanded(row(1), true);
 
     std::shared_ptr<int> expandedChanges = countEmits(&LayoutPanelTreeModel::expandedChanged);
@@ -1615,26 +1631,26 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, StartActiveDrag_CollapsedWhil
     m_model->startActiveDrag(row(1));
 
     // [THEN] It's shown collapsed
-    EXPECT_FALSE(item(1)->isExpanded());
+    EXPECT_FALSE(m_model->isExpanded(item(1)));
 
     // [WHEN] It's dropped
     m_model->endActiveDrag();
 
     // [THEN] It's expanded again
-    EXPECT_TRUE(item(1)->isExpanded());
+    EXPECT_TRUE(m_model->isExpanded(item(1)));
     EXPECT_EQ(*expandedChanges, 2);
 
     // [WHEN] The group is dragged
     m_model->startActiveDrag(row(2));
 
     // [THEN] It's shown collapsed
-    EXPECT_FALSE(item(2)->isExpanded());
+    EXPECT_FALSE(m_model->isExpanded(item(2)));
 
     // [WHEN] It's dropped
     m_model->endActiveDrag();
 
     // [THEN] It's open again
-    EXPECT_TRUE(item(2)->isExpanded());
+    EXPECT_TRUE(m_model->isExpanded(item(2)));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_AppliesOrder)
@@ -2473,13 +2489,15 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnScoreChanged_CombinedGroupC
 {
     // [GIVEN] An instrument and a shared-staves group, stave sharing off
     addPart(u"Flute");
-    addSharedPart(u"Winds");
-    createModel(); // Markings (Flute), Flute, Winds
+    const Part* winds = addSharedPart(u"Winds");
+    const Part* oboe = addPart(u"Oboe");
+    addToSharedPart(winds, oboe);
+    createModel(); // Markings (Flute), Flute, Winds [Oboe]
 
     std::shared_ptr<int> expandedChanges = countEmits(&LayoutPanelTreeModel::expandedChanged);
 
     // [THEN] The group can't collapse, so it's open
-    EXPECT_TRUE(item(2)->isExpanded());
+    EXPECT_TRUE(m_model->isExpanded(item(2)));
 
     // [WHEN] The score turns on stave sharing
     m_score->style().set(Sid::enableStaveSharing, true);
@@ -2487,7 +2505,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnScoreChanged_CombinedGroupC
 
     // [THEN] The group is now combined and collapsed, and the panel reports it
     EXPECT_TRUE(sharedPartItem(2)->isCombined());
-    EXPECT_FALSE(item(2)->isExpanded());
+    EXPECT_FALSE(m_model->isExpanded(item(2)));
     EXPECT_EQ(*expandedChanges, 1);
 }
 
@@ -2495,9 +2513,11 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnScoreChanged_RecombinedGrou
 {
     // [GIVEN] An instrument and an expanded, combined shared-staves group
     addPart(u"Flute");
-    addSharedPart(u"Winds");
+    const Part* winds = addSharedPart(u"Winds");
+    const Part* oboe = addPart(u"Oboe");
+    addToSharedPart(winds, oboe);
     m_score->style().set(Sid::enableStaveSharing, true);
-    createModel(); // Markings (Flute), Flute, Winds
+    createModel(); // Markings (Flute), Flute, Winds [Oboe]
     m_model->setExpanded(row(2), true);
 
     // [WHEN] The score turns stave sharing off and on again
@@ -2507,7 +2527,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnScoreChanged_RecombinedGrou
     m_scoreChanges.send(ScoreChanges());
 
     // [THEN] The group is still expanded
-    EXPECT_TRUE(item(2)->isExpanded());
+    EXPECT_TRUE(m_model->isExpanded(item(2)));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetupNotationConnections_TextEditingIgnored)
@@ -2869,72 +2889,80 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetExpanded_KeptOnReload)
     m_score->style().set(Sid::enableStaveSharing, true);
     createModel(); // Markings (Flute), Flute, Oboe, Winds [Clarinet]
 
-    EXPECT_FALSE(item(1)->isExpanded());
-    EXPECT_FALSE(item(3)->isExpanded());
+    EXPECT_FALSE(m_model->isExpanded(item(1)));
+    EXPECT_FALSE(m_model->isExpanded(item(3)));
 
     // [WHEN] Flute and the group are expanded
     m_model->setExpanded(row(1), true);
     m_model->setExpanded(row(3), true);
 
     // [THEN] Both are open
-    EXPECT_TRUE(item(1)->isExpanded());
-    EXPECT_TRUE(item(3)->isExpanded());
+    EXPECT_TRUE(m_model->isExpanded(item(1)));
+    EXPECT_TRUE(m_model->isExpanded(item(3)));
 
-    std::vector<int> reportedRows;
-    QObject::connect(m_model, &LayoutPanelTreeModel::expandedChanged, m_model, [&reportedRows](const QModelIndex& index) {
-        reportedRows.push_back(index.row());
+    std::vector<std::pair<int, bool> > reportedRows;
+    QObject::connect(m_model, &LayoutPanelTreeModel::expandedChanged, m_model, [&reportedRows](const QModelIndex& index, bool expanded) {
+        reportedRows.emplace_back(index.row(), expanded);
     });
 
     // [WHEN] The panel reloads
     m_partsNotifier.changed();
 
     // [THEN] Both are still open, and Oboe is still collapsed
-    EXPECT_TRUE(item(1)->isExpanded());
-    EXPECT_FALSE(item(2)->isExpanded());
-    EXPECT_TRUE(item(3)->isExpanded());
+    EXPECT_TRUE(m_model->isExpanded(item(1)));
+    EXPECT_FALSE(m_model->isExpanded(item(2)));
+    EXPECT_TRUE(m_model->isExpanded(item(3)));
 
-    // [THEN] Only they are reported, so that the view shows their rows again
-    EXPECT_EQ(reportedRows, (std::vector<int> { 1, 3 }));
+    // [THEN] Only they are reported as open, so that the view shows their rows again
+    EXPECT_EQ(reportedRows, (std::vector<std::pair<int, bool> > { { 1, true }, { 3, true } }));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetExpanded_NotExpandable)
 {
     // [GIVEN] An instrument and a shared-staves group that isn't combined
     addPart(u"Flute");
-    addSharedPart(u"Winds");
-    createModel(); // Markings (Flute), Flute, Winds
+    const Part* winds = addSharedPart(u"Winds");
+    const Part* oboe = addPart(u"Oboe");
+    addToSharedPart(winds, oboe);
+    createModel(); // Markings (Flute), Flute, Winds [Oboe]
 
     // [WHEN] The group is collapsed
     m_model->setExpanded(row(2), false);
 
     // [THEN] It stays open
-    EXPECT_TRUE(item(2)->isExpanded());
+    EXPECT_TRUE(m_model->isExpanded(item(2)));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetAllExpanded)
 {
     // [GIVEN] An instrument and two combined shared-staves groups
     addPart(u"Flute");
-    addSharedPart(u"Winds");
-    addSharedPart(u"Reeds");
+    const Part* winds = addSharedPart(u"Winds");
+    const Part* oboe = addPart(u"Oboe");
+    const Part* reeds = addSharedPart(u"Reeds");
+    const Part* clarinet = addPart(u"Clarinet");
+    addToSharedPart(winds, oboe);
+    addToSharedPart(reeds, clarinet);
     m_score->style().set(Sid::enableStaveSharing, true);
-    createModel(); // Markings (Flute), Flute, Winds, Reeds
+    createModel(); // Markings (Flute), Flute, Winds [Oboe], Reeds [Clarinet]
 
     // [WHEN] Everything is expanded
     m_model->setAllExpanded(true);
 
-    // [THEN] The instrument and both groups are open
-    EXPECT_TRUE(item(1)->isExpanded());
-    EXPECT_TRUE(item(2)->isExpanded());
-    EXPECT_TRUE(item(3)->isExpanded());
+    // [THEN] The instruments and both groups are open
+    EXPECT_TRUE(m_model->isExpanded(item(1)));
+    EXPECT_TRUE(m_model->isExpanded(item(2)));
+    EXPECT_TRUE(m_model->isExpanded(childItem(2, 0)));
+    EXPECT_TRUE(m_model->isExpanded(item(3)));
 
     // [WHEN] Everything is collapsed
     m_model->setAllExpanded(false);
 
-    // [THEN] All three are collapsed
-    EXPECT_FALSE(item(1)->isExpanded());
-    EXPECT_FALSE(item(2)->isExpanded());
-    EXPECT_FALSE(item(3)->isExpanded());
+    // [THEN] All of them are collapsed
+    EXPECT_FALSE(m_model->isExpanded(item(1)));
+    EXPECT_FALSE(m_model->isExpanded(item(2)));
+    EXPECT_FALSE(m_model->isExpanded(childItem(2, 0)));
+    EXPECT_FALSE(m_model->isExpanded(item(3)));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RestoreNavigation_AfterExpanding)

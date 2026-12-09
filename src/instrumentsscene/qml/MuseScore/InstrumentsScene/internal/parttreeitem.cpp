@@ -44,7 +44,6 @@ PartTreeItem::PartTreeItem(IMasterNotationPtr masterNotation, INotationPtr notat
     : AbstractLayoutPanelTreeItem(type, masterNotation, notation, parent), Contextable(iocCtxForQmlObject(this))
 {
     setSettingsAvailable(true);
-    setIsExpandable(true);
     setIsSelectable(true);
 
     listenVisibilityChanged();

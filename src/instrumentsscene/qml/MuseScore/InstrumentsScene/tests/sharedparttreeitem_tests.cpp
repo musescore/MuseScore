@@ -182,9 +182,9 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, Init_Combined)
     EXPECT_EQ(item->id(), sharedPart->id());
     EXPECT_EQ(item->title(), QString("Trumpet 1–3"));
 
-    // [THEN] It's combined and expandable, with settings
+    // [THEN] It's combined and can collapse, with settings
     EXPECT_TRUE(item->isCombined());
-    EXPECT_TRUE(item->isExpandable());
+    EXPECT_FALSE(item->isAlwaysExpanded());
     EXPECT_TRUE(item->settingsAvailable());
     EXPECT_TRUE(item->settingsEnabled());
 }
@@ -202,9 +202,9 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, Init_NotCombined)
     // [WHEN] The group's row is built
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
 
-    // [THEN] It isn't combined and can't be expanded
+    // [THEN] It isn't combined and can't collapse
     EXPECT_FALSE(item->isCombined());
-    EXPECT_FALSE(item->isExpandable());
+    EXPECT_TRUE(item->isAlwaysExpanded());
 }
 
 TEST_F(InstrumentsScene_SharedPartTreeItemTests, Init_StaveSharingOff)
@@ -216,9 +216,9 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, Init_StaveSharingOff)
     // [WHEN] The group's row is built
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
 
-    // [THEN] It isn't combined and can't be expanded
+    // [THEN] It isn't combined and can't collapse
     EXPECT_FALSE(item->isCombined());
-    EXPECT_FALSE(item->isExpandable());
+    EXPECT_TRUE(item->isAlwaysExpanded());
 }
 
 TEST_F(InstrumentsScene_SharedPartTreeItemTests, OnScoreChanged_FollowsCombinedState)
@@ -237,7 +237,7 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, OnScoreChanged_FollowsCombinedS
 
     // [THEN] The row follows
     EXPECT_FALSE(item->isCombined());
-    EXPECT_FALSE(item->isExpandable());
+    EXPECT_TRUE(item->isAlwaysExpanded());
 }
 
 TEST_F(InstrumentsScene_SharedPartTreeItemTests, OnScoreChanged_UpdatesTitleAndRows)

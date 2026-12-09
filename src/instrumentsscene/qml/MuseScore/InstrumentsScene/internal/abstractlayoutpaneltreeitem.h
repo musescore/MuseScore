@@ -50,8 +50,6 @@ class AbstractLayoutPanelTreeItem : public QObject
     Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged)
     Q_PROPERTY(QString accessibleTitle READ accessibleTitle NOTIFY accessibleTitleChanged)
     Q_PROPERTY(bool isVisible READ isVisible NOTIFY isVisibleChanged)
-    Q_PROPERTY(bool isExpandable READ isExpandable NOTIFY isExpandableChanged)
-    Q_PROPERTY(bool isExpanded READ isExpanded NOTIFY isExpandedChanged)
     Q_PROPERTY(bool isRemovable READ isRemovable NOTIFY isRemovableChanged)
     Q_PROPERTY(bool isSelectable READ isSelectable CONSTANT)
     Q_PROPERTY(bool isSelected READ isSelected NOTIFY isSelectedChanged)
@@ -75,9 +73,10 @@ public:
     int typeInt() const;
     LayoutPanelItemType::ItemType type() const;
     bool isVisible() const;
-    bool isExpandable() const;
-    bool isExpanded() const;
     bool isRemovable() const;
+
+    //! Its children are shown and it can't collapse
+    virtual bool isAlwaysExpanded() const;
 
     bool isSelectable() const;
     bool isSelected() const;
@@ -151,8 +150,6 @@ public slots:
     void setAccessibleTitle(const QString& title);
     void setIsVisible(bool isVisible, bool setChildren = true);
     void setId(const muse::ID& id);
-    void setIsExpandable(bool expandable);
-    void setIsExpanded(bool expanded);
     void setIsRemovable(bool removable);
     void setIsSelectable(bool selectable);
     void setIsSelected(bool selected);
@@ -163,8 +160,7 @@ signals:
     void titleChanged(const QString& title);
     void accessibleTitleChanged(const QString& title);
     void isVisibleChanged(bool isVisible);
-    void isExpandableChanged(bool isExpandable);
-    void isExpandedChanged(bool isExpanded);
+    void isAlwaysExpandedChanged();
     void isRemovableChanged(bool isRemovable);
     void isSelectedChanged(bool isSelected);
     void settingsEnabledChanged(bool enabled);
@@ -195,8 +191,6 @@ private:
     QString m_accessibleTitle;
     LayoutPanelItemType::ItemType m_type = LayoutPanelItemType::UNDEFINED;
     bool m_isVisible = false;
-    bool m_isExpandable = false;
-    bool m_isExpanded = false;
     bool m_isRemovable = false;
     bool m_isSelectable = false;
     bool m_isSelected = false;

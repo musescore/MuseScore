@@ -149,7 +149,6 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_TopStaff)
     EXPECT_TRUE(m_item->settingsAvailable());
     EXPECT_FALSE(m_item->isSelectable());
     EXPECT_FALSE(m_item->isRemovable());
-    EXPECT_FALSE(m_item->isExpandable());
     EXPECT_FALSE(m_item->canAcceptDrop(m_item, LayoutPanelItemType::ON_ITEM_TOP_HALF));
 }
 
