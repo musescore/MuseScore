@@ -49,7 +49,7 @@ namespace mu::notation {
 //! NOTE The base controller of the input of the view: what a click, a drag, a key, a drop... means for the notation.
 //! The host converts the events of its platform and passes them here. A product can change the policy by inheritance:
 //! the inputs and the steps of the handling of a click are virtual
-class NotationViewInputController : public muse::Contextable, public muse::async::Asyncable
+class NotationSceneInputController : public muse::Contextable, public muse::async::Asyncable
 {
 public:
     muse::GlobalInject<INotationConfiguration> configuration;
@@ -60,9 +60,9 @@ public:
     muse::ContextInject<ISelectInstrumentsScenario> selectInstrumentScenario = { this };
 
 public:
-    NotationViewInputController(INotationView* view, INotationScene* scene, NotationViewController* viewController,
-                                const muse::modularity::ContextPtr& iocCtx);
-    ~NotationViewInputController() override;
+    NotationSceneInputController(INotationView* view, INotationScene* scene, NotationViewController* viewController,
+                                 const muse::modularity::ContextPtr& iocCtx);
+    ~NotationSceneInputController() override;
 
     void init();
 

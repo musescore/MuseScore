@@ -108,12 +108,12 @@ void NotationSceneBase::init()
     m_inputController->init();
 }
 
-std::unique_ptr<NotationViewInputController> NotationSceneBase::createInputController()
+std::unique_ptr<NotationSceneInputController> NotationSceneBase::createInputController()
 {
-    return std::make_unique<NotationViewInputController>(this, this, viewController(), iocContext());
+    return std::make_unique<NotationSceneInputController>(this, this, viewController(), iocContext());
 }
 
-NotationViewInputController* NotationSceneBase::inputController() const
+NotationSceneInputController* NotationSceneBase::inputController() const
 {
     return m_inputController.get();
 }

@@ -40,7 +40,7 @@
 
 #include "engraving/tests/utils/scorerw.h"
 
-#include "notation/view/notationviewinputcontroller.h"
+#include "notation/view/notationsceneinputcontroller.h"
 
 using ::testing::_;
 using ::testing::NiceMock;
@@ -54,7 +54,7 @@ using namespace muse;
 
 static const String TEST_SCORE_PATH(u"data/test.mscx");
 
-class NotationViewInputControllerTests : public ::testing::Test
+class NotationSceneInputControllerTests : public ::testing::Test
 {
 public:
 
@@ -87,7 +87,7 @@ public:
         .WillByDefault(Return(1));
 
         m_viewController = std::make_unique<NotationViewController>(&m_view, muse::modularity::globalCtx());
-        m_controller = new NotationViewInputController(&m_view, &m_scene, m_viewController.get(), muse::modularity::globalCtx());
+        m_controller = new NotationSceneInputController(&m_view, &m_scene, m_viewController.get(), muse::modularity::globalCtx());
 
         m_configuration = std::make_shared<NiceMock<NotationConfigurationMock> >();
         m_controller->configuration.set(m_configuration);
@@ -114,7 +114,7 @@ public:
     }
 
     std::unique_ptr<NotationViewController> m_viewController;
-    NotationViewInputController* m_controller = nullptr;
+    NotationSceneInputController* m_controller = nullptr;
     NiceMock<NotationViewMock> m_view;
     NiceMock<NotationSceneMock> m_scene;
     std::shared_ptr<NotationMock> m_notation;
@@ -293,7 +293,7 @@ public:
  * @brief WheelEvent_ScrollVertical
  * @details Received wheel event, without modifiers
  */
-TEST_F(NotationViewInputControllerTests, WheelEvent_ScrollVertical)
+TEST_F(NotationSceneInputControllerTests, WheelEvent_ScrollVertical)
 {
     //! [THEN] Should be called vertical scroll with value 180
     EXPECT_CALL(m_view, moveCanvas(0, 180))
@@ -327,7 +327,7 @@ TEST_F(NotationViewInputControllerTests, WheelEvent_ScrollVertical)
  * @brief WheelEvent_ScrollHorizontal
  * @details Received wheel event, with key modifier ShiftModifier
  */
-TEST_F(NotationViewInputControllerTests, WheelEvent_ScrollHorizontal)
+TEST_F(NotationSceneInputControllerTests, WheelEvent_ScrollHorizontal)
 {
     //! [THEN] Should be called horizontal scroll with value 120
     EXPECT_CALL(m_view, moveCanvasHorizontal(120))
@@ -341,7 +341,7 @@ TEST_F(NotationViewInputControllerTests, WheelEvent_ScrollHorizontal)
  * @brief WheelEvent_ScrollHorizontal
  * @details Received wheel event, with key modifier ControlModifier
  */
-TEST_F(NotationViewInputControllerTests, DISABLED_WheelEvent_Zoom)
+TEST_F(NotationSceneInputControllerTests, DISABLED_WheelEvent_Zoom)
 {
     //! CASE Received wheel event, with key modifier ControlModifier
     ValCh<int> currentZoom;
@@ -369,7 +369,7 @@ TEST_F(NotationViewInputControllerTests, DISABLED_WheelEvent_Zoom)
  * @details User pressed left mouse button on already selected note
  *          The new note should be seeked and played, but no selected again
  */
-TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Drag_From_Selected_Element)
+TEST_F(NotationSceneInputControllerTests, Mouse_Press_Range_Start_Drag_From_Selected_Element)
 {
     //! [GIVEN] There is a test score
     engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
@@ -436,7 +436,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Drag_From_Selec
  * @details User pressed left mouse button on already selected text element
  *          We should change text cursor position
  */
-TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Selected_Text_Element)
+TEST_F(NotationSceneInputControllerTests, Mouse_Press_On_Selected_Text_Element)
 {
     //! [GIVEN] There is a test score
     engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
@@ -508,7 +508,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Selected_Text_Element)
  * @details User pressed left mouse button on already selected non text element
  *          We shouldn't change text cursor position
  */
-TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Selected_Non_Text_Element)
+TEST_F(NotationSceneInputControllerTests, Mouse_Press_On_Selected_Non_Text_Element)
 {
     //! [GIVEN] There is a test score
     engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
@@ -583,7 +583,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Selected_Non_Text_Elemen
  *          The new note should be selected and played, but no seeked
  *          The first note from a range should be seeked
  */
-TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Play_From_First_Playable_Element)
+TEST_F(NotationSceneInputControllerTests, Mouse_Press_Range_Start_Play_From_First_Playable_Element)
 {
     //! [GIVEN] There is a test score
     engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
@@ -657,7 +657,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Range_Start_Play_From_First
  * @details User pressed left mouse button on already selected range
  *           The selection shouldn't be changed, but the first measure in the range should be seeked
  */
-TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Already_Selected_Range)
+TEST_F(NotationSceneInputControllerTests, Mouse_Press_On_Already_Selected_Range)
 {
     //! [GIVEN] There is a test score
     engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
@@ -706,7 +706,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Already_Selected_Range)
  * @details User pressed left mouse button with Shift on already selected range
  *          This should result in a call to `select`, to extend/diminish the selection
  */
-TEST_F(NotationViewInputControllerTests, Mouse_Press_Shift_On_Already_Selected_Range)
+TEST_F(NotationSceneInputControllerTests, Mouse_Press_Shift_On_Already_Selected_Range)
 {
     //! [GIVEN] There is a test score
     engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
@@ -755,7 +755,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_Shift_On_Already_Selected_R
  * @details User pressed on already selected note
  *          The selected note should not be selected again, but should be played and seeked
  */
-TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Already_Selected_Element)
+TEST_F(NotationSceneInputControllerTests, Mouse_Press_On_Already_Selected_Element)
 {
     //! [GIVEN] There is a test score
     engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
@@ -817,7 +817,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Already_Selected_Element
  * @details User pressed selected new measure with ShiftModifier
  *          The new measure should be selected, shouldn't be played, previous measure should be seeked
  */
-TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range)
+TEST_F(NotationSceneInputControllerTests, Mouse_Press_On_Range)
 {
     //! [GIVEN] There is a test score
     engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
@@ -883,7 +883,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range)
  * @details The user pressed the right button on the selected measure
  *          The selection shouldn't be changed, context menu should be opened for selected measure
  */
-TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu)
+TEST_F(NotationSceneInputControllerTests, Mouse_Press_On_Range_Context_Menu)
 {
     //! [GIVEN] There is a test score
     engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
@@ -958,7 +958,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu)
  * @details The user pressed the right button on the new measure
  *          The selection should be changed, context menu should be opened for new measure
  */
-TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu_New_Selection)
+TEST_F(NotationSceneInputControllerTests, Mouse_Press_On_Range_Context_Menu_New_Selection)
 {
     //! [GIVEN] There is a test score
     engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
@@ -1032,7 +1032,7 @@ TEST_F(NotationViewInputControllerTests, Mouse_Press_On_Range_Context_Menu_New_S
                                                        muse::PointF(100, 100)));
 }
 
-TEST_F(NotationViewInputControllerTests, Drop_NeedsConfirmation_UserAgrees_DropsAfterTheAnswer)
+TEST_F(NotationSceneInputControllerTests, Drop_NeedsConfirmation_UserAgrees_DropsAfterTheAnswer)
 {
     //! [GIVEN] Dropping the element needs a confirmation, and the user is asked
     ON_CALL(*m_interaction, canDropSingle(_)).WillByDefault(Return(Ret(int(Ret::Code::UnknownError), "Drop A?")));
@@ -1065,7 +1065,7 @@ TEST_F(NotationViewInputControllerTests, Drop_NeedsConfirmation_UserAgrees_Drops
     EXPECT_EQ(endedDrops, 1);
 }
 
-TEST_F(NotationViewInputControllerTests, Drop_NeedsConfirmation_UserCancels_EndsTheDropAfterTheAnswer)
+TEST_F(NotationSceneInputControllerTests, Drop_NeedsConfirmation_UserCancels_EndsTheDropAfterTheAnswer)
 {
     //! [GIVEN] Dropping the element needs a confirmation, and the user is asked
     ON_CALL(*m_interaction, canDropSingle(_)).WillByDefault(Return(Ret(int(Ret::Code::UnknownError), "Drop A?")));
@@ -1091,7 +1091,7 @@ TEST_F(NotationViewInputControllerTests, Drop_NeedsConfirmation_UserCancels_Ends
     EXPECT_EQ(endedDrops, 1);
 }
 
-TEST_F(NotationViewInputControllerTests, Drop_NoConfirmation_DropsAndEndsAtOnce)
+TEST_F(NotationSceneInputControllerTests, Drop_NoConfirmation_DropsAndEndsAtOnce)
 {
     //! [GIVEN] Dropping the element needs no confirmation
     ON_CALL(*m_interaction, canDropSingle(_)).WillByDefault(Return(muse::make_ok()));
@@ -1108,7 +1108,7 @@ TEST_F(NotationViewInputControllerTests, Drop_NoConfirmation_DropsAndEndsAtOnce)
     dragOverAndLeave();
 }
 
-TEST_F(NotationViewInputControllerTests, Drop_NeedsConfirmation_AnotherDragIsNotStartedUntilTheAnswer)
+TEST_F(NotationSceneInputControllerTests, Drop_NeedsConfirmation_AnotherDragIsNotStartedUntilTheAnswer)
 {
     //! [GIVEN] A drop waits for the user's answer
     ON_CALL(*m_interaction, canDropSingle(_)).WillByDefault(Return(Ret(int(Ret::Code::UnknownError), "Drop A?")));
@@ -1129,7 +1129,7 @@ TEST_F(NotationViewInputControllerTests, Drop_NeedsConfirmation_AnotherDragIsNot
     answer(IInteractive::Button::Cancel);
 }
 
-TEST_F(NotationViewInputControllerTests, Drop_NeedsConfirmation_NotationClosedBeforeTheAnswer_DoesNothing)
+TEST_F(NotationSceneInputControllerTests, Drop_NeedsConfirmation_NotationClosedBeforeTheAnswer_DoesNothing)
 {
     //! [GIVEN] A drop waits for the user's answer, in a notation that is closed before the answer
     auto closedInteraction = std::make_shared<NiceMock<NotationInteractionMock> >();
@@ -1152,7 +1152,7 @@ TEST_F(NotationViewInputControllerTests, Drop_NeedsConfirmation_NotationClosedBe
     answer(IInteractive::Button::Ok);
 }
 
-TEST_F(NotationViewInputControllerTests, Drop_InstrumentChange_UserChoosesAnInstrument_DropsItWithTheInstrument)
+TEST_F(NotationSceneInputControllerTests, Drop_InstrumentChange_UserChoosesAnInstrument_DropsItWithTheInstrument)
 {
     //! [GIVEN] An instrument change is dropped, and the user is asked for the instrument
     ON_CALL(*m_interaction, canDropSingle(_)).WillByDefault(Return(muse::make_ok()));
@@ -1195,7 +1195,7 @@ TEST_F(NotationViewInputControllerTests, Drop_InstrumentChange_UserChoosesAnInst
     EXPECT_EQ(endedDrops, 1);
 }
 
-TEST_F(NotationViewInputControllerTests, Drop_InstrumentChange_UserCancels_EndsTheDropAfterTheAnswer)
+TEST_F(NotationSceneInputControllerTests, Drop_InstrumentChange_UserCancels_EndsTheDropAfterTheAnswer)
 {
     //! [GIVEN] An instrument change is dropped, and the user is asked for the instrument
     ON_CALL(*m_interaction, canDropSingle(_)).WillByDefault(Return(muse::make_ok()));
@@ -1225,7 +1225,7 @@ TEST_F(NotationViewInputControllerTests, Drop_InstrumentChange_UserCancels_EndsT
     EXPECT_EQ(endedDrops, 1);
 }
 
-TEST_F(NotationViewInputControllerTests, Drop_InstrumentChange_NotationClosedBeforeTheAnswer_DoesNothing)
+TEST_F(NotationSceneInputControllerTests, Drop_InstrumentChange_NotationClosedBeforeTheAnswer_DoesNothing)
 {
     //! [GIVEN] An instrument change is dropped into a notation that is closed before the answer
     auto closedInteraction = std::make_shared<NiceMock<NotationInteractionMock> >();
@@ -1251,7 +1251,7 @@ TEST_F(NotationViewInputControllerTests, Drop_InstrumentChange_NotationClosedBef
     processMessages();
 }
 
-TEST_F(NotationViewInputControllerTests, Drop_InstrumentChangeNeedsConfirmation_UserAgrees_ThenChoosesTheInstrument)
+TEST_F(NotationSceneInputControllerTests, Drop_InstrumentChangeNeedsConfirmation_UserAgrees_ThenChoosesTheInstrument)
 {
     //! [GIVEN] Dropping an instrument change needs a confirmation, and then its instrument
     ON_CALL(*m_interaction, isDroppingInstrumentChange()).WillByDefault(Return(true));
@@ -1292,7 +1292,7 @@ TEST_F(NotationViewInputControllerTests, Drop_InstrumentChangeNeedsConfirmation_
     EXPECT_EQ(drops, 1);
 }
 
-TEST_F(NotationViewInputControllerTests, Drop_InstrumentChangeNeedsConfirmation_UserCancels_DoesNotAskTheInstrument)
+TEST_F(NotationSceneInputControllerTests, Drop_InstrumentChangeNeedsConfirmation_UserCancels_DoesNotAskTheInstrument)
 {
     //! [GIVEN] Dropping an instrument change needs a confirmation
     ON_CALL(*m_interaction, isDroppingInstrumentChange()).WillByDefault(Return(true));
@@ -1315,7 +1315,7 @@ TEST_F(NotationViewInputControllerTests, Drop_InstrumentChangeNeedsConfirmation_
     EXPECT_EQ(endedDrops, 1);
 }
 
-TEST_F(NotationViewInputControllerTests, TripleClick_PressSoonAfterDoubleClickInTheText_SelectsAllText)
+TEST_F(NotationSceneInputControllerTests, TripleClick_PressSoonAfterDoubleClickInTheText_SelectsAllText)
 {
     //! [GIVEN] The text is being edited, the double click interval is long
     ON_CALL(*m_interaction, isTextEditingStarted()).WillByDefault(Return(true));
@@ -1334,7 +1334,7 @@ TEST_F(NotationViewInputControllerTests, TripleClick_PressSoonAfterDoubleClickIn
     m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton));
 }
 
-TEST_F(NotationViewInputControllerTests, TripleClick_PressAfterTheDoubleClickInterval_DoesNotSelectAllText)
+TEST_F(NotationSceneInputControllerTests, TripleClick_PressAfterTheDoubleClickInterval_DoesNotSelectAllText)
 {
     //! [GIVEN] The text is being edited, the double click interval is over at once
     ON_CALL(*m_interaction, isTextEditingStarted()).WillByDefault(Return(true));
@@ -1353,7 +1353,7 @@ TEST_F(NotationViewInputControllerTests, TripleClick_PressAfterTheDoubleClickInt
     m_controller->mousePressEvent(make_mousePressEvent(notation::LeftButton));
 }
 
-TEST_F(NotationViewInputControllerTests, TextCursorRect_TextIsNotEdited_ProvidesNothing)
+TEST_F(NotationSceneInputControllerTests, TextCursorRect_TextIsNotEdited_ProvidesNothing)
 {
     //! [GIVEN] The text is not being edited
     ON_CALL(*m_interaction, isTextEditingStarted()).WillByDefault(Return(false));
@@ -1376,12 +1376,12 @@ public:
 }
 
 //! NOTE The pinch scales by the view controller, so it needs the possible zoom and the scaling of the context
-class NotationViewInputControllerPinchTests : public NotationViewInputControllerTests
+class NotationSceneInputControllerPinchTests : public NotationSceneInputControllerTests
 {
 public:
     void SetUp() override
     {
-        NotationViewInputControllerTests::SetUp();
+        NotationSceneInputControllerTests::SetUp();
 
         m_iocCtx = std::make_shared<modularity::Context>(1);
 
@@ -1398,7 +1398,7 @@ public:
         m_pinchViewController->setReadonly(true);
         m_pinchViewController->init();
 
-        m_pinchController = std::make_unique<NotationViewInputController>(&m_view, &m_scene, m_pinchViewController.get(), m_iocCtx);
+        m_pinchController = std::make_unique<NotationSceneInputController>(&m_view, &m_scene, m_pinchViewController.get(), m_iocCtx);
     }
 
     void TearDown() override
@@ -1408,7 +1408,7 @@ public:
         modularity::globalIoc()->unregister<INotationConfiguration>("tests");
         modularity::removeIoC(m_iocCtx);
 
-        NotationViewInputControllerTests::TearDown();
+        NotationSceneInputControllerTests::TearDown();
     }
 
     static PinchEvent make_pinchEvent(PinchEvent::Type type, double scaleFactor, const PointF& pos)
@@ -1422,10 +1422,10 @@ public:
 
     modularity::ContextPtr m_iocCtx;
     std::unique_ptr<NotationViewController> m_pinchViewController;
-    std::unique_ptr<NotationViewInputController> m_pinchController;
+    std::unique_ptr<NotationSceneInputController> m_pinchController;
 };
 
-TEST_F(NotationViewInputControllerPinchTests, Pinch_Update_ScalesTheViewAtTheCenterOfTheGesture)
+TEST_F(NotationSceneInputControllerPinchTests, Pinch_Update_ScalesTheViewAtTheCenterOfTheGesture)
 {
     //! [THEN] The view is scaled by the factor at the center of the gesture
     EXPECT_CALL(m_view, setScaling(1.5, PointF(10, 20), true)).Times(1);
@@ -1437,7 +1437,7 @@ TEST_F(NotationViewInputControllerPinchTests, Pinch_Update_ScalesTheViewAtTheCen
     EXPECT_TRUE(event.isAccepted());
 }
 
-TEST_F(NotationViewInputControllerPinchTests, Pinch_BeginAndEnd_DoNotScaleTheView)
+TEST_F(NotationSceneInputControllerPinchTests, Pinch_BeginAndEnd_DoNotScaleTheView)
 {
     //! [THEN] The view is not scaled
     EXPECT_CALL(m_view, setScaling(_, _, _)).Times(0);
@@ -1449,7 +1449,7 @@ TEST_F(NotationViewInputControllerPinchTests, Pinch_BeginAndEnd_DoNotScaleTheVie
     m_pinchController->pinchEvent(end);
 }
 
-TEST_F(NotationViewInputControllerPinchTests, Pinch_TooMuch_IsLimitedByThePossibleZoom)
+TEST_F(NotationSceneInputControllerPinchTests, Pinch_TooMuch_IsLimitedByThePossibleZoom)
 {
     //! [THEN] The scaling is limited by the max zoom 400%
     EXPECT_CALL(m_view, setScaling(4.0, _, true)).Times(1);
@@ -1459,7 +1459,7 @@ TEST_F(NotationViewInputControllerPinchTests, Pinch_TooMuch_IsLimitedByThePossib
     m_pinchController->pinchEvent(event);
 }
 
-TEST_F(NotationViewInputControllerTests, ContextMenu_Mouse_ShowsTheMenuAtThePointer)
+TEST_F(NotationSceneInputControllerTests, ContextMenu_Mouse_ShowsTheMenuAtThePointer)
 {
     //! [GIVEN] Nothing is hit or selected
     INotationInteraction::HitElementContext noContext;
@@ -1477,7 +1477,7 @@ TEST_F(NotationViewInputControllerTests, ContextMenu_Mouse_ShowsTheMenuAtThePoin
     EXPECT_TRUE(event.isAccepted());
 }
 
-TEST_F(NotationViewInputControllerTests, ContextMenu_Keyboard_ShowsTheMenuOfTheRangeAtTheRange)
+TEST_F(NotationSceneInputControllerTests, ContextMenu_Keyboard_ShowsTheMenuOfTheRangeAtTheRange)
 {
     //! [GIVEN] The range is selected, its first area is at (0, 0, 10, 10), shown at (50, 60) in the view
     INotationInteraction::HitElementContext noContext;
@@ -1495,7 +1495,7 @@ TEST_F(NotationViewInputControllerTests, ContextMenu_Keyboard_ShowsTheMenuOfTheR
     m_controller->contextMenuEvent(event);
 }
 
-TEST_F(NotationViewInputControllerTests, ContextMenu_MouseAfterTheRightClickInTheNoteInput_IsNotShown)
+TEST_F(NotationSceneInputControllerTests, ContextMenu_MouseAfterTheRightClickInTheNoteInput_IsNotShown)
 {
     //! [GIVEN] The note input, the right click removes the note
     auto commandDispatcher = std::make_shared<NiceMock<muse::rcommand::CommandDispatcherMock> >();
@@ -1521,7 +1521,7 @@ TEST_F(NotationViewInputControllerTests, ContextMenu_MouseAfterTheRightClickInTh
     EXPECT_TRUE(event.isAccepted());
 }
 
-TEST_F(NotationViewInputControllerTests, NotationChanged_DuringTheDrag_FinishesItOnTheNotationWhereItStarted)
+TEST_F(NotationSceneInputControllerTests, NotationChanged_DuringTheDrag_FinishesItOnTheNotationWhereItStarted)
 {
     //! [GIVEN] The controller follows the notation of the view
     async::Notification viewNotationChanged;
@@ -1549,7 +1549,7 @@ TEST_F(NotationViewInputControllerTests, NotationChanged_DuringTheDrag_FinishesI
     m_controller->pointerEvent(cancel);
 }
 
-TEST_F(NotationViewInputControllerTests, PointerCancel_DuringTheDrag_StopsItWithoutTheClick)
+TEST_F(NotationSceneInputControllerTests, PointerCancel_DuringTheDrag_StopsItWithoutTheClick)
 {
     //! [GIVEN] The touch on the empty place is moved: the canvas is dragged
     const std::vector<EngravingItem*> noElements;

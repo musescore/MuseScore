@@ -1010,10 +1010,10 @@ TEST_F(Notation_NotationSceneBaseTests, SetNotation_NotifiesAfterTheNotationIsSe
 
 namespace {
 //! NOTE The input controller of a product
-class ProductInputController : public NotationViewInputController
+class ProductInputController : public NotationSceneInputController
 {
 public:
-    using NotationViewInputController::NotationViewInputController;
+    using NotationSceneInputController::NotationSceneInputController;
 };
 
 class NotationContextConfigurationMock : public INotationContextConfiguration
@@ -1031,7 +1031,7 @@ public:
     using NotationSceneBase::NotationSceneBase;
 
 protected:
-    std::unique_ptr<NotationViewInputController> createInputController() override
+    std::unique_ptr<NotationSceneInputController> createInputController() override
     {
         return std::make_unique<ProductInputController>(this, this, viewController(), iocContext());
     }

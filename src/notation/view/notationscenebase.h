@@ -34,7 +34,7 @@
 #include "inotationviewconfiguration.h"
 #include "inotationviewplayback.h"
 #include "notationviewbase.h"
-#include "notationviewinputcontroller.h"
+#include "notationsceneinputcontroller.h"
 
 namespace mu::notation {
 //! NOTE The base scene of the notation, without a toolkit: the view of the notation (NotationViewBase)
@@ -66,7 +66,7 @@ public:
     void init() override;
 
     //! NOTE The host passes the events of its platform to it
-    NotationViewInputController* inputController() const;
+    NotationSceneInputController* inputController() const;
 
     // INotationView
     void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
@@ -179,7 +179,7 @@ protected:
     virtual void setTextInputActive(bool active);
 
     //! NOTE A product can change the policy of the input by its own controller
-    virtual std::unique_ptr<NotationViewInputController> createInputController();
+    virtual std::unique_ptr<NotationSceneInputController> createInputController();
 
     //! NOTE The position of the pointer in the view, the last one set by default
     virtual muse::PointF pointerPosition() const;
@@ -218,7 +218,7 @@ private:
 
     void updateTextCursorBlinking();
 
-    std::unique_ptr<NotationViewInputController> m_inputController;
+    std::unique_ptr<NotationSceneInputController> m_inputController;
 
     muse::PointF m_lastPointerPosition;
 
