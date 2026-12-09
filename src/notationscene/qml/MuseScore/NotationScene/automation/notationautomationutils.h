@@ -23,10 +23,17 @@
 #pragma once
 
 #include "draw/types/geometry.h"
+#include "engraving/types/types.h"
 
-#include "notationautomationtypes.h"
+namespace mu::engraving {
+class Measure;
+class System;
+}
 
 namespace mu::notation {
+struct PolylineKey;
+struct PolylineData;
+
 class NotationAutomationUtils
 {
 public:

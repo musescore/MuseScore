@@ -24,6 +24,8 @@
 
 #include <algorithm>
 
+#include "notationautomationtypes.h"
+
 #include "engraving/dom/measure.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/system.h"
