@@ -140,8 +140,10 @@ protected:
         ON_CALL(*m_notation, viewMode()).WillByDefault(Return(ViewMode::PAGE));
 
         m_scene = std::make_unique<NotationSceneBase>(m_iocCtx);
-        m_scene->setViewSize(SizeF(800, 600));
-        m_scene->setNotation(m_notation);
+        m_view = new NotationViewBase(m_iocCtx);
+        m_scene->setView(m_view);
+        m_view->setViewSize(SizeF(800, 600));
+        m_view->setNotation(m_notation);
     }
 
     void TearDown() override
@@ -173,10 +175,10 @@ protected:
     std::string recordTheFrameAtOnce(const RectF& viewRect) const
     {
         return record([this, viewRect](Painter* painter) {
-            painter->setWorldTransform(m_scene->viewTransform().matrix());
+            painter->setWorldTransform(m_view->viewTransform().matrix());
 
             INotationPainting::ViewOptions opt;
-            opt.frameRect = m_scene->toLogical(viewRect);
+            opt.frameRect = m_view->toLogical(viewRect);
             m_realNotation->painting()->paintView(painter, opt);
         });
     }
@@ -190,18 +192,19 @@ protected:
     std::shared_ptr<NotationMock> m_notation;
     LoopBoundaries m_loop;
     std::unique_ptr<NotationSceneBase> m_scene;
+    NotationViewBase* m_view = nullptr;
 };
 
 TEST_F(Notation_NotationScenePaintTests, Paint_PaintsTheSameAsTheNotationWithTheInteractionAtOnce)
 {
     //! [GIVEN] A selected measure (the interaction paints the selection), the zoom 150%
     m_realNotation->interaction()->select({ m_score->firstMeasure() }, SelectType::SINGLE);
-    m_scene->setMatrix(Transform().scale(1.5, 1.5));
+    m_view->setMatrix(Transform().scale(1.5, 1.5));
 
     //! [WHEN] The scene paints the frame
     const RectF viewRect(0, 0, 800, 600);
     const std::string frame = record([this, viewRect](Painter* painter) {
-        m_scene->paintView(painter, viewRect);
+        m_scene->paint(painter, viewRect);
     });
 
     //! [THEN] It is the same as the notation with its interaction painted at once (no controls are visible)
@@ -217,7 +220,7 @@ TEST_F(Notation_NotationScenePaintTests, Paint_Readonly_DoesNotPaintTheInteracti
     //! [WHEN] The scene paints the frame
     const RectF viewRect(0, 0, 800, 600);
     const std::string frame = record([this, viewRect](Painter* painter) {
-        m_scene->paintView(painter, viewRect);
+        m_scene->paint(painter, viewRect);
     });
 
     //! [THEN] The selection is not painted (as printed)

@@ -20,7 +20,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 //! NOTE Checks that the view and the base scene of the notation are linked and work without Qt:
-//! the geometry and the matrix of the view, the slots of the controls, the popups
+//! the geometry and the matrix of the view, the scene keeps the view, the popups
 
 #include <cmath>
 #include <iostream>
@@ -73,20 +73,23 @@ int main()
     view.setMatrix(draw::Transform().scale(2.0, 2.0));
     check(equal(view.currentScaling(), 2.0), "the scaling of the view");
 
-    // The scene extends the view
+    // The scene keeps the view, it does not extend it
     CheckScene scene(ctx);
+    auto* sceneView = new NotationViewBase(ctx);
+    scene.setView(sceneView);
 
-    scene.setViewSize(SizeF(800, 600));
-    check(equal(scene.viewWidth(), 800) && equal(scene.viewHeight(), 600), "the size of the view");
+    sceneView->setViewSize(SizeF(800, 600));
+    check(equal(sceneView->viewWidth(), 800) && equal(sceneView->viewHeight(), 600), "the size of the view");
+    check(scene.view() == sceneView, "the scene gives its view");
 
-    scene.setMatrix(draw::Transform().scale(2.0, 2.0));
-    check(equal(scene.currentScaling(), 2.0), "the scaling of the matrix");
+    sceneView->setMatrix(draw::Transform().scale(2.0, 2.0));
+    check(equal(sceneView->currentScaling(), 2.0), "the scaling of the matrix");
 
-    const PointF logical = scene.toLogical(PointF(100, 50));
+    const PointF logical = sceneView->toLogical(PointF(100, 50));
     check(equal(logical.x(), 50) && equal(logical.y(), 25), "the view to the logical coordinates");
-    check(scene.fromLogical(logical) == PointF(100, 50), "the logical to the view coordinates");
+    check(sceneView->fromLogical(logical) == PointF(100, 50), "the logical to the view coordinates");
 
-    check(!scene.moveCanvas(10, 10), "the canvas is not moved without the notation");
+    check(!sceneView->moveCanvas(10, 10), "the canvas is not moved without the notation");
 
     scene.showElementPopup(mu::engraving::ElementType::DYNAMIC);
     scene.showElementPopup(mu::engraving::ElementType::DYNAMIC);

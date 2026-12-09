@@ -27,17 +27,21 @@
 #include "engraving/types/types.h"
 
 #include "elementpopuptypes.h"
+#include "inotationview.h"
 #include "outgoingdrag.h"
 #include "viewcursor.h"
 
 namespace mu::notation {
-//! NOTE The scene of the notation in addition to its view (INotationView): the UI of the host for the editing
+//! NOTE The scene of the notation in addition to its view: the UI of the host for the editing
 //! (the cursor, the dragging out of the view, the context menu, the search, the popups of the elements).
+//! The view is not the base of the scene, the scene keeps it (view()).
 //! The input controller works through the view and the scene
 class INotationScene
 {
 public:
     virtual ~INotationScene() = default;
+
+    virtual INotationView* view() const = 0;
 
     virtual void setViewCursor(ViewCursor cursor) = 0;
 

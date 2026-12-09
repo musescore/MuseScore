@@ -46,6 +46,7 @@
 
 namespace mu::notation {
 //! NOTE The scene of the notation on the desktop (QtQuick): the main view of the score with the controls and the editing.
+//! It keeps the view of the desktop (NotationSceneView): the scene does not extend it.
 //! It converts the events of Qt for the input controller, paints the background, shows the menus and the popups by QML.
 //! The views without the controls (e.g. the navigator, the preview of the template) are NotationView
 class NotationScene : public muse::uicomponents::QuickPaintedView, public NotationSceneBase
@@ -100,9 +101,17 @@ public:
 
     Q_INVOKABLE void setPlaybackCursorItem(QQuickItem* cursor);
 
-    Q_INVOKABLE bool moveCanvas(double dx, double dy) override;
+    Q_INVOKABLE bool moveCanvas(double dx, double dy);
 
     Q_INVOKABLE void pinchToZoom(qreal scaleFactor, const QPointF& pos);
+
+    bool publishMode() const;
+    void setPublishMode(bool publishMode);
+
+    bool readonly() const;
+
+    bool syncMatrixWithViewState() const;
+    void setSyncMatrixWithViewState(bool sync);
 
     bool isNoteEnterMode() const;
 
@@ -120,7 +129,6 @@ public:
     bool automationMode() const;
 
     // NotationSceneBase: the platform part
-    void scheduleRedraw(const muse::RectF& rect = muse::RectF()) override;
     void setViewCursor(ViewCursor cursor) override;
     void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
     bool isOutgoingDragStarted() const override;
@@ -172,16 +180,12 @@ protected:
     void requestFocus() override;
     void setTextInputActive(bool active) override;
 
-    void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
     void scheduleAdvance() override;
     void onPlayingChanged(bool isPlaying) override;
-    void onReadonlyChanged() override;
-    void onPublishModeChanged() override;
     void onIsMainViewChanged() override;
     void onPlaybackCursorChanged() override;
     muse::PointF pointerPosition() const override;
     void onNoteInputStateChanged() override;
-    muse::draw::Pixmap foregroundWallpaper() const override;
 
 protected slots:
     virtual void onViewSizeChanged();
@@ -229,7 +233,26 @@ private:
     QQuickItem* m_automationLinesContainer = nullptr;
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;
     WallpaperLoader m_backgroundWallpaperLoader;
-    mutable WallpaperLoader m_foregroundWallpaperLoader; // the cache, the scene asks for the wallpaper in a const method
+
+    INotationPtr notation() const;
+    void scheduleRedraw(const muse::RectF& rect = muse::RectF());
+    void setViewSize(const muse::SizeF& size);
+    void setNotation(INotationPtr notation);
+    bool moveCanvasToPosition(const muse::PointF& pos);
+    void moveCanvasHorizontal(double dx);
+    void moveCanvasVertical(double dy);
+    NotationViewController* viewController() const;
+    void setScrollAreaLimited(bool limited);
+    bool ensureViewportInsideScrollableArea();
+    muse::RectF viewport() const;
+    const ViewTransform& viewTransform() const;
+    void adjustToViewSize();
+    void initZoomAndPosition();
+    void updateContent();
+    muse::RectF fromLogical(const muse::RectF& rect) const;
+
+    void onViewMatrixChanged();
+    void onViewPublishModeChanged();
 
     qreal m_previousVerticalScrollPosition = 0;
     qreal m_previousHorizontalScrollPosition = 0;

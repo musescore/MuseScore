@@ -68,6 +68,8 @@ qt_add_qml_module(notationscene_qml
         notationnavigator.h
         notationscene.cpp
         notationscene.h
+        notationsceneview.cpp
+        notationsceneview.h
         notationstatusbarmodel.cpp
         notationstatusbarmodel.h
         notationswitchlistmodel.cpp

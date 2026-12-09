@@ -117,12 +117,23 @@ void NotationViewBase::setNotation(INotationPtr notation)
     updateContent();
 
     onNotationSet();
+    if (m_client) {
+        m_client->onNotationSet();
+    }
 
     if (m_notation) {
         subscribeToNotation();
+        if (m_client) {
+            m_client->onNotationSubscribed();
+        }
     }
 
     m_notationChanged.notify();
+}
+
+void NotationViewBase::setClient(INotationViewClient* client)
+{
+    m_client = client;
 }
 
 muse::async::Notification NotationViewBase::notationChanged() const
@@ -207,6 +218,10 @@ void NotationViewBase::subscribeToNotation()
 
 void NotationViewBase::unsubscribeFromNotation()
 {
+    if (m_client) {
+        m_client->onNotationUnsubscribing();
+    }
+
     m_cachedPage = nullptr;
 
     m_notation->viewState()->matrixChanged().disconnect(this);
@@ -219,11 +234,18 @@ void NotationViewBase::unsubscribeFromNotation()
 
 void NotationViewBase::onNotationChanged(const RectF& logicRect)
 {
+    if (m_client) {
+        m_client->onNotationChanged(logicRect);
+    }
+
     scheduleRedraw(logicRect.isValid() ? fromLogical(logicRect) : RectF());
 }
 
 void NotationViewBase::onScoreChanged()
 {
+    if (m_client) {
+        m_client->onScoreChanged();
+    }
 }
 
 Pixmap NotationViewBase::foregroundWallpaper() const
@@ -249,6 +271,12 @@ void NotationViewBase::setReadonly(bool readonly)
     }
 
     onReadonlyChanged();
+    m_readonlyChanged.notify();
+}
+
+muse::async::Notification NotationViewBase::readonlyChanged() const
+{
+    return m_readonlyChanged;
 }
 
 void NotationViewBase::onReadonlyChanged()
@@ -268,6 +296,12 @@ void NotationViewBase::setPublishMode(bool publishMode)
 
     m_publishMode = publishMode;
     onPublishModeChanged();
+    m_publishModeChanged.notify();
+}
+
+muse::async::Notification NotationViewBase::publishModeChanged() const
+{
+    return m_publishModeChanged;
 }
 
 void NotationViewBase::onPublishModeChanged()
@@ -405,7 +439,7 @@ bool NotationViewBase::adjustCanvasPosition(const RectF& logicRect, bool adjustV
 
 double NotationViewBase::continuousPanelWidth()
 {
-    return 0.0;
+    return m_client ? m_client->continuousPanelWidth() : 0.0;
 }
 
 const Page* NotationViewBase::pageByPoint(const PointF& point) const
@@ -574,6 +608,10 @@ void NotationViewBase::setScaling(double scaling, const PointF& pos, bool overri
 {
     TRACEFUNC;
 
+    if (m_client) {
+        m_client->onBeforeScaling();
+    }
+
     if (!m_notation) {
         return;
     }
@@ -633,6 +671,10 @@ void NotationViewBase::setMatrix(const Transform& matrix)
 
 void NotationViewBase::resetMatrix()
 {
+    if (m_client) {
+        m_client->onBeforeResetMatrix();
+    }
+
     // The reset is local to the view (e.g. its teardown): the saved matrix of the notation is kept
     Transform oldMatrix = m_transform.matrix();
     m_transform.reset();
@@ -690,8 +732,12 @@ muse::async::Notification NotationViewBase::viewMatrixChanged() const
     return m_matrixChanged;
 }
 
-void NotationViewBase::onMatrixChanged(const Transform&, const Transform& newMatrix, bool overrideZoomType)
+void NotationViewBase::onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType)
 {
+    if (m_client) {
+        m_client->onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
+    }
+
     if (m_syncMatrixWithViewState && !m_isLocalMatrixUpdate && m_notation) {
         m_notation->viewState()->setMatrix(newMatrix, this);
 
@@ -707,6 +753,9 @@ void NotationViewBase::onMatrixChanged(const Transform&, const Transform& newMat
 
 void NotationViewBase::onCanvasMoved()
 {
+    if (m_client) {
+        m_client->onCanvasMoved();
+    }
 }
 
 // The host

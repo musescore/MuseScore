@@ -33,6 +33,7 @@
 #include "../inotationcontextconfiguration.h"
 #include "../inotationinteraction.h"
 #include "inotationview.h"
+#include "inotationviewclient.h"
 #include "inotationviewconfiguration.h"
 #include "notationviewcontroller.h"
 #include "engraving/iengravingconfiguration.h"
@@ -46,8 +47,9 @@ namespace mu::notation {
 //! NOTE The view of the notation, without a toolkit: the score on the screen.
 //! It keeps the notation, the matrix of the view and its geometry, the zoom and the scrolling,
 //! shows the requested elements and paints the score.
-//! The scene (NotationSceneBase) extends it with the controls and the overlays: they are painted in the same matrix,
+//! The scene (NotationSceneBase) keeps the view and paints the controls and the overlays in the same matrix,
 //! so the zoom and the scrolling of the view are the ones of the whole scene.
+//! The scene does not extend the view: it is the client of the view (INotationViewClient) and is told about its changes.
 //! The host overrides the virtual methods where it needs its own behavior (e.g. the redraw).
 //! By default they do nothing, so the view works without a host (e.g. in the tests)
 class NotationViewBase : public INotationView, public muse::Contextable, public muse::async::Asyncable
@@ -91,8 +93,8 @@ public:
     void moveCanvasHorizontal(double dx) override;
     void moveCanvasVertical(double dy) override;
 
-    //! NOTE Paints the view in its matrix (without the background, it is the host's).
-    //! The view paints the score, the scene extends it with the interaction and the controls
+    //! NOTE Paints the view in its matrix (without the background, it is the host's): the score.
+    //! The scene paints the interaction and the controls over it
     void paintView(muse::draw::Painter* painter, const muse::RectF& viewRect) override;
     void scheduleRedraw(const muse::RectF& viewRect = muse::RectF()) override;
     // -----------------------
@@ -146,11 +148,28 @@ public:
     //! NOTE Paints the score, the painter is in the logical coordinates
     void paintNotation(muse::draw::Painter* painter, const muse::RectF& viewRect);
 
+    //! NOTE The scene follows the view. nullptr stops telling it
+    void setClient(INotationViewClient* client);
+
+    muse::async::Notification readonlyChanged() const;
+    muse::async::Notification publishModeChanged() const;
+
+    //! NOTE The wallpaper of the pages, if the host has one
+    virtual muse::draw::Pixmap foregroundWallpaper() const;
+
+    //! NOTE The page at the logical point, cached until the notation is changed
+    const engraving::Page* pageByPoint(const muse::PointF& point) const;
+
+    //! NOTE The view gets the notation or the size the first time. By default it inits the zoom and the position
+    virtual void initZoomAndPosition();
+
 protected:
-    //! NOTE The notation is set (or reset), before the view follows it. The override calls the base
+    //! NOTE The notation is set (or reset), before the view follows it. The override calls the base.
+    //! The client is told after it
     virtual void onNotationSet();
 
-    //! NOTE Follows the notation, it is set. The scene follows also the note input, the text editing, the playback...
+    //! NOTE Follows the notation, it is set. The client (the scene) is told after it,
+    //! and follows also the note input, the text editing, the playback.
     //! The override calls the base
     virtual void subscribeToNotation();
     virtual void unsubscribeFromNotation();
@@ -168,21 +187,12 @@ protected:
     //! NOTE The score is changed, before the notation is changed (e.g. the layout may delete the pages)
     virtual void onScoreChanged();
 
-    //! NOTE The view gets the notation or the size the first time. By default it inits the zoom and the position
-    virtual void initZoomAndPosition();
-
-    //! NOTE The wallpaper of the pages, if the host has one
-    virtual muse::draw::Pixmap foregroundWallpaper() const;
-
     //! NOTE The state of the view is changed by its setter (e.g. the host tells its UI)
     virtual void onReadonlyChanged();
     virtual void onPublishModeChanged();
 
-    //! NOTE The width of the panel over the left side of the view in the continuous view (the scene has it), the area under it is not visible
-    virtual double continuousPanelWidth();
-
-    //! NOTE The page at the logical point, cached until the notation is changed
-    const engraving::Page* pageByPoint(const muse::PointF& point) const;
+    //! NOTE The width of the panel over the left side of the view in the continuous view (the client has it), the area under it is not visible
+    double continuousPanelWidth();
 
 private:
     void subscribeToViewStateMatrix();
@@ -193,6 +203,7 @@ private:
 
     INotationPtr m_notation;
     ViewTransform m_transform;
+    INotationViewClient* m_client = nullptr;
 
     std::unique_ptr<NotationViewController> m_viewController;
 
@@ -205,5 +216,7 @@ private:
 
     muse::async::Notification m_matrixChanged;
     muse::async::Notification m_notationChanged;
+    muse::async::Notification m_readonlyChanged;
+    muse::async::Notification m_publishModeChanged;
 };
 }
