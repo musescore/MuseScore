@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "global/async/asyncable.h"
 
 #include "types/string.h"
@@ -32,8 +34,10 @@
 #endif
 #include "../inotationconfiguration.h"
 
+#include "engraving/editing/editerror.h"
+
 namespace mu::notation {
-class MScoreErrorsController : public muse::Contextable, public muse::async::Asyncable
+class EditErrorsController : public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<INotationConfiguration> configuration;
     muse::ContextInject<muse::IInteractive> interactive = { this };
@@ -42,13 +46,13 @@ class MScoreErrorsController : public muse::Contextable, public muse::async::Asy
 #endif
 
 public:
-    MScoreErrorsController(const muse::modularity::ContextPtr& iocCtx);
+    EditErrorsController(const muse::modularity::ContextPtr& iocCtx);
 
-    void checkAndShowMScoreError();
+    void showError(mu::engraving::EditError error);
 
 private:
     void announce(const muse::String& announcement);
 
-    mu::engraving::MsError m_currentDialogError = mu::engraving::MsError::MS_NO_ERROR;
+    std::optional<mu::engraving::EditError> m_currentDialogError;
 };
 }

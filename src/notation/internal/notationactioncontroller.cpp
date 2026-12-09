@@ -2957,9 +2957,7 @@ muse::Ret NotationActionController::openBreaksDialog()
 
 muse::Ret NotationActionController::openTransposeDialog()
 {
-    interactive()->open("musescore://notation/transpose").onResolve(this, [this](const Val&) {
-        currentNotationInteraction()->checkAndShowError();
-    });
+    interactive()->open("musescore://notation/transpose");
     return muse::make_ok();
 }
 

@@ -56,9 +56,9 @@ TEST_F(Engraving_ExchangevoicesTests, slurs)
     score->endCmd();
 
     // do
-    score->startCmd(TranslatableString::untranslatable("Exchange voices tests"));
-    ExchangeVoices::exchangeVoicesInSelection(score, 0, 1);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Exchange voices tests"), [&](Transaction& tx) {
+        ExchangeVoices::exchangeVoicesInSelection(tx, score, 0, 1);
+    });
 
     // compare
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "exchangevoices-slurs.mscx", EXCHVOICES_DATA_DIR + "exchangevoices-slurs-ref.mscx"));
@@ -76,9 +76,9 @@ TEST_F(Engraving_ExchangevoicesTests, glissandi)
     score->endCmd();
 
     // do
-    score->startCmd(TranslatableString::untranslatable("Exchange voices tests"));
-    ExchangeVoices::exchangeVoicesInSelection(score, 0, 1);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Exchange voices tests"), [&](Transaction& tx) {
+        ExchangeVoices::exchangeVoicesInSelection(tx, score, 0, 1);
+    });
 
     // compare
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "exchangevoices-gliss.mscx", EXCHVOICES_DATA_DIR + "exchangevoices-gliss-ref.mscx"));
@@ -96,9 +96,9 @@ TEST_F(Engraving_ExchangevoicesTests, rangeSelection)
     score->cmdSelectAll();
     score->endCmd();
 
-    score->startCmd(TranslatableString::untranslatable("Exchange voices tests"));
-    ExchangeVoices::exchangeVoicesInSelection(score, 0, 1);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Exchange voices tests"), [&](Transaction& tx) {
+        ExchangeVoices::exchangeVoicesInSelection(tx, score, 0, 1);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "exchangevoices-range.mscx",
                                             EXCHVOICES_DATA_DIR + "exchangevoices-range-ref.mscx"));

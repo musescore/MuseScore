@@ -28,6 +28,7 @@
 
 #include "translation.h"
 
+#include "editerror.h"
 #include "editmeasures.h"
 #include "editnote.h"
 #include "inserttime.h"
@@ -930,11 +931,11 @@ static bool addPendingTuplet(Transaction& tx, Score* score)
     const PendingTuplet pending = *is.pendingTuplet();
     const std::optional<PendingTupletShape> shape = pendingTupletShape(pending, is.duration());
     if (!shape) {
-        MScore::setError(MsError::TUPLET_RATIO_NOT_POSSIBLE);
+        tx.fail(EditError::TUPLET_RATIO_NOT_POSSIBLE);
         return false;
     }
     if (!pendingTupletFits(score, is.duration())) {
-        MScore::setError(MsError::NO_SPACE_FOR_TUPLET);
+        tx.fail(EditError::NO_SPACE_FOR_TUPLET);
         return false;
     }
 
@@ -959,9 +960,9 @@ static bool addPendingTuplet(Transaction& tx, Score* score)
         }
     }
     ChordRest* cr = is.cr();
-    Tuplet* tuplet = cr ? score->addTuplet(cr, shape->ratio, shape->baseLen, pending.numberType, pending.bracketType) : nullptr;
+    Tuplet* tuplet = cr ? score->addTuplet(tx, cr, shape->ratio, shape->baseLen, pending.numberType, pending.bracketType) : nullptr;
     if (!tuplet || tuplet->elements().empty()) {
-        MScore::setError(MsError::NO_SPACE_FOR_TUPLET);
+        tx.fail(EditError::NO_SPACE_FOR_TUPLET);
         return false;
     }
 
@@ -1348,7 +1349,7 @@ Ret NoteInput::insertChordByInsertingTime(Transaction& tx, Score* score, const P
     Segment* seg = pos.segment;
     // inserting time changes every staff of the main score, also from a part
     if (tickInTuplet(score->masterScore()->tick2measure(seg->tick()), seg->tick())) {
-        MScore::setError(MsError::CANNOT_INSERT_TUPLET);
+        tx.fail(EditError::CANNOT_INSERT_TUPLET);
         return make_ret(Ret::Code::UnknownError);
     }
 

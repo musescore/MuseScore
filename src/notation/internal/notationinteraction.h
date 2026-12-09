@@ -40,7 +40,7 @@
 #include "notation/iselectinstrumentscenario.h"
 #include "inotationundostack.h"
 
-#include "mscoreerrorscontroller.h"
+#include "editerrorscontroller.h"
 
 #include "engraving/dom/engravingitem.h"
 #include "engraving/dom/elementgroup.h"
@@ -268,7 +268,7 @@ public:
     void applyPageLock() override;
 
     void addRemoveSystemLocks(AddRemoveSystemLockType intervalType, int interval = 0) override;
-    bool transpose(const TransposeOptions& options) override;
+    muse::Ret transpose(const TransposeOptions& options) override;
     void swapVoices(voice_idx_t voiceIndex1, voice_idx_t voiceIndex2) override;
     void addIntervalToSelectedNotes(int interval) override;
 
@@ -363,7 +363,8 @@ public:
 
     void setGetViewRectFunc(const std::function<muse::RectF()>& func) override;
 
-    void checkAndShowError() override;
+    void showError(mu::engraving::EditError error) override;
+    void showError(const muse::Ret& ret) override;
 
     void toggleDebugShowGapRests() override;
 
@@ -372,7 +373,7 @@ private:
     void onScoreInited();
     void onViewModeChanged();
 
-    void transaction(const muse::TranslatableString& actionName, std::function<void(mu::engraving::Transaction&)> func);
+    muse::Ret transaction(const muse::TranslatableString& actionName, std::function<void(mu::engraving::Transaction&)> func);
     void startEdit(const muse::TranslatableString& actionName);
     void apply();
     void rollback();
@@ -474,7 +475,7 @@ private:
     bool prepareDropTimeAnchorElement(const muse::PointF& pos);
     std::vector<muse::RectF> dropHighlightRects(const mu::engraving::EngravingItem* dropElem,
                                                 const mu::engraving::EngravingItem* targetElem, KeyboardModifiers modifiers) const;
-    bool dropCanvas(EngravingItem* e);
+    bool dropCanvas(mu::engraving::Transaction& tx, EngravingItem* e);
     void resetDropData();
 
     void doFinishAddFretboardDiagram();
@@ -574,7 +575,7 @@ private:
 
     std::shared_ptr<NotationSelectionFilter> m_selectionFilter = nullptr;
 
-    std::shared_ptr<MScoreErrorsController> m_errorsController = nullptr;
+    std::shared_ptr<EditErrorsController> m_errorsController = nullptr;
 
     DragData m_dragData;
     muse::async::Notification m_dragChanged;

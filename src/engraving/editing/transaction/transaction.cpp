@@ -24,6 +24,7 @@
 
 #include "../../dom/masterscore.h"
 #include "../../engravingerrors.h"
+#include "../editerror.h"
 
 #include "undoablecommand.h"
 #include "undostack.h"
@@ -130,6 +131,32 @@ void Transaction::pushWithoutPerforming(UndoableCommand* cmd)
     m_undoableTransaction->appendCommand(cmd);
 }
 
+void Transaction::fail(EditError error)
+{
+    if (m_isDummy) {
+        LOGW() << "Error outside a transaction: " << editErrorToString(error);
+        return;
+    }
+
+    m_failed = true;
+    m_error = error;
+}
+
+void Transaction::fail()
+{
+    if (m_isDummy) {
+        LOGW() << "Failure outside a transaction";
+        return;
+    }
+
+    m_failed = true;
+}
+
+bool Transaction::failed() const
+{
+    return m_failed;
+}
+
 //---------------------------------------------------------
 // TransactionManager
 //---------------------------------------------------------
@@ -169,8 +196,6 @@ void TransactionManager::beginTransaction(const muse::TranslatableString& descri
         return;
     }
 
-    MScore::setError(MsError::MS_NO_ERROR);
-
     m_masterScore->cmdState().reset();
     stack->beginTransaction(m_masterScore, description);
     m_currentTransaction = std::unique_ptr<Transaction>(new Transaction(stack->activeTransaction()));
@@ -190,9 +215,13 @@ muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts,
         return muse::make_ok();
     }
 
-    if (m_masterScore->readOnly() || (MScore::_error != MsError::MS_NO_ERROR && !MScore::_errorIsWarning)) {
-        rollback = true;
+    muse::Ret ret = muse::make_ok();
+    if (m_currentTransaction && m_currentTransaction->m_error) {
+        ret = make_ret(*m_currentTransaction->m_error);
+    } else if (rollback || m_masterScore->readOnly() || (m_currentTransaction && m_currentTransaction->m_failed)) {
+        ret = make_ret(Err::TransactionRolledBack);
     }
+    rollback = !ret;
 
     if (rollback) {
         /* When keepRolledBackElements is true, unwind removes the rolled-back elements from
@@ -228,7 +257,7 @@ muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts,
         m_masterScore->changesChannel().send(changes);
     }
 
-    return rollback ? make_ret(Err::TransactionRolledBack) : muse::make_ok();
+    return ret;
 }
 
 void TransactionManager::reopen()

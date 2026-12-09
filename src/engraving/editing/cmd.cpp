@@ -295,9 +295,9 @@ void Score::undoRedo(bool undo, EditData* ed)
 ///   and (always) updating the redraw area.
 //---------------------------------------------------------
 
-void Score::endCmd(bool rollback, bool layoutAllParts, bool keepRolledBackElements)
+muse::Ret Score::endCmd(bool rollback, bool layoutAllParts, bool keepRolledBackElements)
 {
-    masterScore()->transactionManager()->endTransaction(rollback, layoutAllParts, keepRolledBackElements);
+    return masterScore()->transactionManager()->endTransaction(rollback, layoutAllParts, keepRolledBackElements);
 }
 
 //---------------------------------------------------------
@@ -1370,7 +1370,7 @@ bool Score::makeGapVoice(Segment* seg, track_idx_t track, Fraction len, const Fr
             LOGD("EOS reached");
             InsertMeasureOptions options;
             options.createMeasureRests = false;
-            insertMeasure(ElementType::MEASURE, nullptr, options);
+            insertMeasure(transactionManager()->currentOrDummyTransaction(), ElementType::MEASURE, nullptr, options);
             m = cr->measure()->nextMeasure();
             if (!m) {
                 LOGD("===EOS reached");

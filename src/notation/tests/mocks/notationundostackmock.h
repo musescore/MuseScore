@@ -43,8 +43,8 @@ public:
     MOCK_METHOD(muse::Ret, transaction, (const muse::TranslatableString&, std::function<void(mu::engraving::Transaction&)>), (override));
 
     MOCK_METHOD(void, prepareChanges, (const muse::TranslatableString&), (override));
-    MOCK_METHOD(void, rollbackChanges, (), (override));
-    MOCK_METHOD(void, commitChanges, (), (override));
+    MOCK_METHOD(muse::Ret, rollbackChanges, (), (override));
+    MOCK_METHOD(muse::Ret, commitChanges, (), (override));
 
     MOCK_METHOD(void, mergeTransactions, (const size_t), (override));
 

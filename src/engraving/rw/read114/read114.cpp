@@ -3208,10 +3208,9 @@ void Read114::readExcerpt(Excerpt* item, XmlReader& e, ReadContext&)
     item->setParts(parts);
 }
 
-bool Read114::pasteStaff(XmlReader&, Segment*, staff_idx_t, Fraction)
+void Read114::pasteStaff(Transaction&, XmlReader&, Segment*, staff_idx_t, Fraction)
 {
     UNREACHABLE;
-    return false;
 }
 
 void Read114::pasteSymbols(XmlReader&, ChordRest*)

@@ -29,10 +29,16 @@
 #include "translation.h"
 
 namespace mu::engraving {
+/// The engraving range of muse::Ret codes is split between `Err` and `EditError`
+constexpr int ERR_CODES_FIRST = static_cast<int>(muse::Ret::Code::EngravingFirst);
+constexpr int EDIT_ERROR_CODES_FIRST = ERR_CODES_FIRST + 100;
+constexpr int EDIT_ERROR_CODES_LAST = EDIT_ERROR_CODES_FIRST + 99;
+static_assert(EDIT_ERROR_CODES_LAST <= static_cast<int>(muse::Ret::Code::EngravingLast));
+
 enum class Err {
     Undefined       = -1,
     NoError         = 0,
-    UnknownError    = 2000,
+    UnknownError    = ERR_CODES_FIRST,
 
     // file
     FileUnknownError = 2001,

@@ -77,11 +77,7 @@ Ret NotationSelection::canCopy() const
         return make_ret(Err::EmptySelection);
     }
 
-    if (!score()->selection().canCopy()) {
-        return make_ret(Err::SelectCompleteTupletOrTremolo);
-    }
-
-    return muse::make_ok();
+    return score()->selection().canCopy();
 }
 
 muse::ByteArray NotationSelection::mimeData() const

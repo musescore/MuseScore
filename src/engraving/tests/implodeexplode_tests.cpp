@@ -24,6 +24,7 @@
 
 #include "engraving/dom/masterscore.h"
 #include "engraving/editing/implodeexplode.h"
+#include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transaction/undostack.h"
 
 #include "utils/scorerw.h"
@@ -60,9 +61,9 @@ void Engraving_ImplodeExplodeTests::testUndoExplode(String fileName, bool undoRe
     EXPECT_TRUE(ScoreRW::saveScore(score, beforeFile));
 
     // do
-    score->startCmd(TranslatableString::untranslatable("Implode/explode tests"));
-    ImplodeExplode::explode(score);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Implode/explode tests"), [&](Transaction& tx) {
+        ImplodeExplode::explode(tx, score);
+    });
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile1, reference1));
 
     // undo
@@ -99,9 +100,9 @@ void Engraving_ImplodeExplodeTests::testUndoImplode(String filename)
     EXPECT_TRUE(ScoreRW::saveScore(score, beforeFile));
 
     // do
-    score->startCmd(TranslatableString::untranslatable("Implode/explode tests"));
-    ImplodeExplode::implode(score);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Implode/explode tests"), [&](Transaction& tx) {
+        ImplodeExplode::implode(tx, score);
+    });
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile1, reference1));
 
     // undo

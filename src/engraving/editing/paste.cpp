@@ -28,6 +28,7 @@
 
 #include "imimedata.h"
 
+#include "editerror.h"
 #include "editmeasures.h"
 #include "editparentheses.h"
 #include "editstaff.h"
@@ -72,13 +73,12 @@ using namespace mu::engraving;
 namespace mu::engraving {
 //---------------------------------------------------------
 //   pasteStaff
-//    return false if paste fails
 //---------------------------------------------------------
-bool Paste::pasteStaff(Transaction&, Score*, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
+void Paste::pasteStaff(Transaction& tx, Score*, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
 {
     //! NOTE Needs refactoring - reading should be separated from insertion
     //! (we read the elements into some structure, then inserted them)
-    return rw::RWRegister::reader()->pasteStaff(e, dst, dstStaff, scale);
+    rw::RWRegister::reader()->pasteStaff(tx, e, dst, dstStaff, scale);
 }
 
 //---------------------------------------------------------
@@ -284,7 +284,7 @@ void Paste::pasteSymbols(Transaction&, XmlReader& e, ChordRest* dst)
     rw::RWRegister::reader()->pasteSymbols(e, dst);
 }
 
-bool Paste::repeatListSelection(Transaction& tx, Score* score)
+void Paste::repeatListSelection(Transaction& tx, Score* score)
 {
     TRACEFUNC;
 
@@ -430,8 +430,12 @@ bool Paste::repeatListSelection(Transaction& tx, Score* score)
         }
     }
 
+    if (toSelect.empty()) {
+        tx.fail(EditError::CANNOT_REPEAT_SELECTION);
+        return;
+    }
+
     score->select(toSelect, SelectType::ADD);
-    return !toSelect.empty();
 }
 
 static ChordRest* replaceWithRest(ChordRest* target)
@@ -543,32 +547,36 @@ static EngravingItem* pasteSystemObject(Transaction& tx, EditData& srcData, Engr
 //   cmdPaste
 //---------------------------------------------------------
 
-bool Paste::paste(Transaction& tx, Score* score, const IMimeData* ms, MuseScoreView* view, Fraction scale)
+void Paste::paste(Transaction& tx, Score* score, const IMimeData* ms, MuseScoreView* view, Fraction scale)
 {
     if (!ms) {
         LOGE() << "No MIME data given";
-        return false;
+        tx.fail();
+        return;
     }
 
     if (score->selection().isNone()) {
         LOGE() << "No target selection";
-        MScore::setError(MsError::NO_DEST);
-        return false;
+        tx.fail(EditError::NO_DEST);
+        return;
     }
 
     if (ms->hasFormat(mimeSymbolFormat)) {
         muse::ByteArray data = ms->data(mimeSymbolFormat);
-        return pasteSymbol(tx, score, data, view, scale);
+        pasteSymbol(tx, score, data, view, scale);
+        return;
     }
 
     if (ms->hasFormat(mimeStaffListFormat)) {
         muse::ByteArray data = ms->data(mimeStaffListFormat);
-        return pasteStaffList(tx, score, data, scale);
+        pasteStaffList(tx, score, data, scale);
+        return;
     }
 
     if (ms->hasFormat(mimeSymbolListFormat)) {
         muse::ByteArray data = ms->data(mimeSymbolListFormat);
-        return pasteSymbolList(tx, score, data);
+        pasteSymbolList(tx, score, data);
+        return;
     }
 
     if (ms->hasImage()) {
@@ -605,15 +613,15 @@ bool Paste::paste(Transaction& tx, Score* score, const IMimeData* ms, MuseScoreV
         }
 
         score->select(droppedElements);
-        return true;
+        return;
     }
 
     LOGE() << "Unsupported MIME data (formats: " << ms->formats() << ")";
-    return false;
+    tx.fail();
 }
 }
 
-bool Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, MuseScoreView* view, Fraction scale)
+void Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, MuseScoreView* view, Fraction scale)
 {
     std::vector<EngravingItem*> droppedElements;
 
@@ -622,18 +630,21 @@ bool Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, Mu
 
     std::unique_ptr<EngravingItem> el(EngravingItem::readMimeData(score, data, &dragOffset, &duration));
     if (!el) {
-        return false;
+        tx.fail();
+        return;
     }
 
     duration *= scale;
     if (!TDuration(duration).isValid()) {
-        return false;
+        tx.fail();
+        return;
     }
 
     std::vector<EngravingItem*> targetElements;
     if (score->selection().isNone()) {
         UNREACHABLE;
-        return false;
+        tx.fail();
+        return;
     }
 
     // TODO: make this as smart as `NotationInteraction::applyPaletteElement`,
@@ -649,8 +660,8 @@ bool Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, Mu
 
     if (targetElements.empty()) {
         LOGE() << "No valid target elements in selection";
-        MScore::setError(MsError::NO_DEST);
-        return false;
+        tx.fail(EditError::NO_DEST);
+        return;
     }
 
     const bool systemObj = el->systemFlag();
@@ -679,10 +690,9 @@ bool Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, Mu
     }
 
     score->select(droppedElements);
-    return true;
 }
 
-bool Paste::pasteStaffList(Transaction& tx, Score* score, muse::ByteArray& data, Fraction scale)
+void Paste::pasteStaffList(Transaction& tx, Score* score, muse::ByteArray& data, Fraction scale)
 {
     if (MScore::debugMode) {
         LOGD() << "Pasting staff list: " << data.data();
@@ -697,26 +707,26 @@ bool Paste::pasteStaffList(Transaction& tx, Score* score, muse::ByteArray& data,
         cr = measure ? measure->findChordRest(e->tick(), e->track()) : nullptr;
         if (!cr) {
             LOGE() << "Cannot paste staff list onto " << e->typeName();
-            MScore::setError(MsError::DEST_NO_CR);
-            return false;
+            tx.fail(EditError::DEST_NO_CR);
+            return;
         }
     }
 
     if (!cr) {
-        MScore::setError(MsError::NO_DEST);
-        return false;
+        tx.fail(EditError::NO_DEST);
+        return;
     }
 
     if (cr->tuplet() && cr->tick() != cr->topTuplet()->tick()) {
-        MScore::setError(MsError::DEST_TUPLET);
-        return false;
+        tx.fail(EditError::DEST_TUPLET);
+        return;
     }
 
     XmlReader xmlReader(data);
-    return pasteStaff(tx, score, xmlReader, cr->segment(), cr->staffIdx(), scale);
+    pasteStaff(tx, score, xmlReader, cr->segment(), cr->staffIdx(), scale);
 }
 
-bool Paste::pasteSymbolList(Transaction& tx, Score* score, muse::ByteArray& data)
+void Paste::pasteSymbolList(Transaction& tx, Score* score, muse::ByteArray& data)
 {
     if (MScore::debugMode) {
         LOGD() << "Pasting element list: " << data.data();
@@ -731,17 +741,16 @@ bool Paste::pasteSymbolList(Transaction& tx, Score* score, muse::ByteArray& data
         cr = measure ? measure->findChordRest(e->tick(), e->track()) : nullptr;
         if (!cr) {
             LOGE() << "Cannot paste element list onto " << e->typeName();
-            MScore::setError(MsError::DEST_NO_CR);
-            return false;
+            tx.fail(EditError::DEST_NO_CR);
+            return;
         }
     }
 
     if (!cr) {
-        MScore::setError(MsError::NO_DEST);
-        return false;
+        tx.fail(EditError::NO_DEST);
+        return;
     }
 
     XmlReader xmlReader(data);
     pasteSymbols(tx, xmlReader, cr);
-    return true;
 }

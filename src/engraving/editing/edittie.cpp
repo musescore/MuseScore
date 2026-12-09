@@ -102,7 +102,7 @@ static Tie* createAndAddTie(Note* startNote, Note* endNote)
     return tie;
 }
 
-void EditTie::cmdAddTie(Score* score, bool addToChord)
+muse::Ret EditTie::cmdAddTie(Score* score, bool addToChord)
 {
     std::vector<Note*> noteList = cmdTieNoteList(score->selection(), score->noteEntryMode());
 
@@ -117,7 +117,7 @@ void EditTie::cmdAddTie(Score* score, bool addToChord)
 
     if (noteList.empty()) {
         LOGD("no notes selected");
-        return;
+        return muse::make_ok();
     }
 
     std::sort(noteList.begin(), noteList.end(), [](const Note* a, const Note* b) { return a->track() < b->track(); });
@@ -244,7 +244,7 @@ void EditTie::cmdAddTie(Score* score, bool addToChord)
             score->select(e, SelectType::ADD);
         }
     }
-    score->endCmd();
+    return score->endCmd();
 }
 
 Tie* EditTie::cmdToggleTie(Score* score)

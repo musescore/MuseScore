@@ -24,6 +24,8 @@
 
 #include "io/file.h"
 
+#include "editing/editerror.h"
+#include "editing/transaction/transaction.h"
 #include "rendering/iscorerenderer.h"
 #include "rw/xmlreader.h"
 #include "style/textstyle.h"
@@ -1236,11 +1238,11 @@ bool FiguredBass::parenthesesMode() const
 //    called from Keyboard Accelerator & menus
 //---------------------------------------------------------
 
-FiguredBass* Score::addFiguredBass()
+FiguredBass* Score::addFiguredBass(Transaction& tx)
 {
     EngravingItem* el = selection().element();
     if (!el || (!(el->isNote()) && !(el->isRest()) && !(el->isFiguredBass()))) {
-        MScore::setError(MsError::NO_NOTE_FIGUREDBASS_SELECTED);
+        tx.fail(EditError::NO_NOTE_FIGUREDBASS_SELECTED);
         return 0;
     }
 
