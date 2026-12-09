@@ -200,10 +200,6 @@ void NotationMidiInput::doProcessEvents()
         }
 
         Note* note = isNoteInput ? addNoteToScore(event) : makePreviewNote(event);
-        if (isNoteInput) {
-            // e.g. a waiting tuplet that doesn't fit; the next event's transaction would clear the error
-            m_notationInteraction->checkAndShowError();
-        }
         if (note) {
             if (useDurationAndVelocity) {
                 note->setUserVelocity(event.velocity7());
@@ -339,7 +335,8 @@ Note* NotationMidiInput::addNoteToScore(const muse::midi::Event& e)
     }
 
     DEFER {
-        m_undoStack->commitChanges();
+        // e.g. a waiting tuplet that doesn't fit
+        m_notationInteraction->showError(m_undoStack->commitChanges());
     };
 
     m_undoStack->prepareChanges(muse::TranslatableString("undoableAction", "Enter note"));
