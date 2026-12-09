@@ -115,6 +115,8 @@ public:
     AbstractLayoutPanelTreeItem* draggedItem() const;
     AbstractLayoutPanelTreeItem* dropTarget() const;
 
+    bool isExpanded(const AbstractLayoutPanelTreeItem* item) const;
+
     Q_INVOKABLE void load();
     Q_INVOKABLE void showOtherInstruments();
 
@@ -216,8 +218,8 @@ private:
     void setItemsSelected(const QModelIndexList& indexes, bool selected);
 
     void initExpanded(AbstractLayoutPanelTreeItem* item);
-    void applyExpanded(AbstractLayoutPanelTreeItem* item, bool expand);
-    void updateExpanded(AbstractLayoutPanelTreeItem* item);
+    bool applyExpanded(const AbstractLayoutPanelTreeItem* item, bool expand);
+    void notifyExpanded(const AbstractLayoutPanelTreeItem* item);
 
     QModelIndexList sortedSelectedIndexes() const;
     bool isMovableSelection(const QModelIndexList& sortedIndexes) const;
@@ -246,6 +248,9 @@ private:
     void applyDragHover();
     void dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position);
     bool isDraggedRowAbove(const AbstractLayoutPanelTreeItem* target) const;
+    int shownRowCount(const AbstractLayoutPanelTreeItem* item) const;
+    bool isInTargetBottomHalf(const AbstractLayoutPanelTreeItem* target, const AbstractLayoutPanelTreeItem* hovered,
+                              LayoutPanelItemType::DropPosition position) const;
     bool moveDraggedRowOnto(const AbstractLayoutPanelTreeItem* target);
     void setDropTarget(AbstractLayoutPanelTreeItem* target);
 
@@ -306,7 +311,7 @@ private:
     LayoutPanelItemType::DropPosition m_dragHoverPosition = LayoutPanelItemType::ON_ITEM_TOP_HALF;
     bool m_isDragHoverPending = false;
 
-    std::set<muse::ID> m_expandedItems;
+    std::set<muse::ID> m_userExpandedItems;
 
     struct NavigationTarget {
         std::string section;

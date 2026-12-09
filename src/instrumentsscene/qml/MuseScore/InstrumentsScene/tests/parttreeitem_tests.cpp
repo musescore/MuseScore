@@ -261,7 +261,7 @@ TEST_F(InstrumentsScene_PartTreeItemTests, Init_PartInScore)
     EXPECT_TRUE(m_partItem->isVisible());
     EXPECT_TRUE(m_partItem->settingsAvailable());
     EXPECT_TRUE(m_partItem->settingsEnabled());
-    EXPECT_TRUE(m_partItem->isExpandable());
+    EXPECT_FALSE(m_partItem->isAlwaysExpanded());
     EXPECT_TRUE(m_partItem->isRemovable());
 }
 
@@ -302,7 +302,7 @@ TEST_F(InstrumentsScene_PartTreeItemTests, Init_PartMissingFromPartScore)
     EXPECT_FALSE(m_partItem->isRemovable());
     EXPECT_TRUE(m_partItem->settingsAvailable());
     EXPECT_FALSE(m_partItem->settingsEnabled());
-    EXPECT_TRUE(m_partItem->isExpandable());
+    EXPECT_FALSE(m_partItem->isAlwaysExpanded());
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_StaffUpAndDown)

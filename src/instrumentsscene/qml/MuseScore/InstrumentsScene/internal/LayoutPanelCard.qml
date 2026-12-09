@@ -44,7 +44,6 @@ FocusableControl {
 
     readonly property int type: item ? item.type : LayoutPanelItemType.UNDEFINED
     readonly property bool isSelectable: item && item.isSelectable
-    readonly property bool isExpandable: item && item.isExpandable
 
     property int contentPadding: 0
     property int cardRadius: 0

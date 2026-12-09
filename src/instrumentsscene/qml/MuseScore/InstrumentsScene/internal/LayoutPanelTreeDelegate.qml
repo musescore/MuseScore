@@ -35,6 +35,7 @@ DropArea {
     required property TreeView treeView
     required property int row
     required property int column
+    required property bool expanded
     required property AbstractLayoutPanelTreeItem item
 
     required property LayoutPanelTreeModel treeModel
@@ -78,9 +79,8 @@ DropArea {
         readonly property bool isDraggedGroup: prv.isDragged && prv.isGroupHeader
         readonly property bool isDropTarget: Boolean(root.groupHeader) && root.groupHeader === root.treeModel.dropTarget
 
-        readonly property bool isExpanded: Boolean(root.item?.isExpandable) && root.item.isExpanded
         //! NOTE A group header's rows are separate cards
-        readonly property bool isCardBottom: root.cardDepth === 0 ? !prv.isExpanded || prv.isGroupHeader : Boolean(root.item?.isLastChild)
+        readonly property bool isCardBottom: root.cardDepth === 0 ? !root.expanded || prv.isGroupHeader : Boolean(root.item?.isLastChild)
 
         // Staves and "Add staff" rows are in their part's group
         readonly property PartTreeItem groupPart: (root.cardDepth > 0 ? root.item?.parentItem : root.item) as PartTreeItem
@@ -90,7 +90,7 @@ DropArea {
                                                   && Boolean((root.groupHeader as SharedPartTreeItem)?.isCombined)
         // A collapsed group ends at its header
         readonly property bool isGroupBottom: prv.isCardBottom
-                                              && (prv.isGroupHeader ? !root.item.isExpanded : Boolean(prv.groupPart?.isLastChild))
+                                              && (prv.isGroupHeader ? !root.expanded : Boolean(prv.groupPart?.isLastChild))
     }
 
     implicitHeight: {
@@ -226,7 +226,7 @@ DropArea {
             treeView: root.treeView
             item: root.item
             row: root.row
-            isExpanded: prv.isExpanded
+            isExpanded: root.expanded
             depth: root.cardDepth
             isInCombinedGroup: prv.isInCombinedGroup
             isInGroup: prv.isInGroup && !prv.isGroupHeader
@@ -250,9 +250,7 @@ DropArea {
             }
 
             onDoubleClicked: {
-                if (card.isExpandable) {
-                    root.expandRequested(card, !card.isExpanded)
-                }
+                root.expandRequested(card, !card.isExpanded)
             }
 
             onExpandRequested: function(expand) {
