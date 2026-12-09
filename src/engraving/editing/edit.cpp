@@ -1884,8 +1884,9 @@ void Score::deleteAnnotationsFromRange(Segment* s1, Segment* s2, track_idx_t tra
     }
 }
 
-void Score::deleteRangeAtTrack(std::vector<ChordRest*>& crsToSelect, const track_idx_t track, Segment* startSeg, const Fraction& endTick,
-                               Tuplet* currentTuplet, const SelectionFilter& filter, bool selectionContainsMultiNoteChords)
+void Score::deleteRangeAtTrack(Transaction& tx, std::vector<ChordRest*>& crsToSelect, const track_idx_t track, Segment* startSeg,
+                               const Fraction& endTick, Tuplet* currentTuplet, const SelectionFilter& filter,
+                               bool selectionContainsMultiNoteChords)
 {
     while (startSeg && !(startSeg->isChordRestType() && startSeg->cr(track))) {
         // Range should always start at a ChordRest segment - find the next one for this track...
@@ -1963,10 +1964,11 @@ void Score::deleteRangeAtTrack(std::vector<ChordRest*>& crsToSelect, const track
 
             if (filter.canSelectTuplet(nextTuplet, cr1->tick(), endTick, selectionContainsMultiNoteChords)) {
                 restDuration += nextTuplet->ticks();
-                EditTuplet::deleteTuplet(transactionManager()->currentOrDummyTransaction(), this, nextTuplet, /*replaceWithRest*/ false);
+                EditTuplet::deleteTuplet(tx, this, nextTuplet, /*replaceWithRest*/ false);
             } else {
                 const Fraction recursionEnd = std::min(nextTuplet->endTick(), endTick);
-                deleteRangeAtTrack(crsToSelect, track, cr1->segment(), recursionEnd, nextTuplet, filter, selectionContainsMultiNoteChords);
+                deleteRangeAtTrack(tx, crsToSelect, track, cr1->segment(), recursionEnd,
+                                   nextTuplet, filter, selectionContainsMultiNoteChords);
                 foundDeselected(nextTuplet);
             }
 
@@ -2069,8 +2071,8 @@ void Score::deleteRangeAtTrack(std::vector<ChordRest*>& crsToSelect, const track
 ///   deletion operation.
 //---------------------------------------------------------
 
-std::vector<ChordRest*> Score::deleteRange(Segment* s1, Segment* s2, track_idx_t track1, track_idx_t track2, const SelectionFilter& filter,
-                                           bool selectionContainsMultiNoteChords)
+std::vector<ChordRest*> Score::deleteRange(Transaction& tx, Segment* s1, Segment* s2, track_idx_t track1, track_idx_t track2,
+                                           const SelectionFilter& filter, bool selectionContainsMultiNoteChords)
 {
     std::vector<ChordRest*> crsForSelection;
     IF_ASSERT_FAILED(s1) {
@@ -2095,7 +2097,7 @@ std::vector<ChordRest*> Score::deleteRange(Segment* s1, Segment* s2, track_idx_t
         if (!filter.canSelectVoice(track)) {
             continue;
         }
-        deleteRangeAtTrack(crsForSelection, track, s1, endTick, /*currentTuplet*/ nullptr, filter, selectionContainsMultiNoteChords);
+        deleteRangeAtTrack(tx, crsForSelection, track, s1, endTick, /*currentTuplet*/ nullptr, filter, selectionContainsMultiNoteChords);
     }
 
     return crsForSelection;
@@ -2111,7 +2113,7 @@ void Score::cmdDeleteSelection(Transaction& tx)
     EngravingItem* elSelectedAfterDeletion = nullptr;
 
     if (selection().isRange()) {
-        crsSelectedAfterDeletion = deleteRange(selection().startSegment(), selection().endSegment(),
+        crsSelectedAfterDeletion = deleteRange(tx, selection().startSegment(), selection().endSegment(),
                                                staff2track(selection().staffStart()), staff2track(selection().staffEnd()),
                                                selectionFilter(), selection().rangeContainsMultiNoteChords());
     } else {

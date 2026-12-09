@@ -2108,7 +2108,7 @@ bool NotationInteraction::dropRange(const ByteArray& data, const PointF& pos, bo
             Segment* sourceEndSegment = rangeEndSegment(score(), rdd.sourceTick + rdd.tickLength);
 
             if (sourceStartSegment && sourceEndSegment) {
-                score()->deleteRange(sourceStartSegment, sourceEndSegment,
+                score()->deleteRange(tx, sourceStartSegment, sourceEndSegment,
                                      engraving::staff2track(rdd.sourceStaffIdx),
                                      engraving::staff2track(rdd.sourceStaffIdx + rdd.numStaves),
                                      score()->selectionFilter(), score()->selection().rangeContainsMultiNoteChords());

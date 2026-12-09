@@ -109,7 +109,7 @@ void EditDuration::incDecDuration(Transaction& tx, Score* score, int nSteps, boo
         }
         const muse::ByteArray mimeData(selection.mimeData());
         XmlReader e(mimeData);
-        score->deleteRange(selection.startSegment(), selection.endSegment(), staff2track(selection.staffStart()),
+        score->deleteRange(tx, selection.startSegment(), selection.endSegment(), staff2track(selection.staffStart()),
                            staff2track(selection.staffEnd()), score->selectionFilter(), selection.rangeContainsMultiNoteChords());
         Paste::pasteStaff(tx, score, e, selection.startSegment(), selection.staffStart(), scale);
     } else if (selection.isList()) {

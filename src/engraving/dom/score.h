@@ -435,7 +435,7 @@ public:
     void restoreInitialKeySigAndTimeSig();
     void reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbLast);
     void cmdDeleteSelection(Transaction& tx);
-    std::vector<ChordRest*> deleteRange(Segment* segStart, Segment* segEnd, track_idx_t trackStart, track_idx_t trackEnd,
+    std::vector<ChordRest*> deleteRange(Transaction& tx, Segment* segStart, Segment* segEnd, track_idx_t trackStart, track_idx_t trackEnd,
                                         const SelectionFilter& filter, bool selectionContainsMultiNoteChords);
     void cmdFullMeasureRest();
 
@@ -910,8 +910,9 @@ private:
     void deleteAnnotationsFromRange(Segment* segStart, Segment* segEnd, track_idx_t trackStart, track_idx_t trackEnd,
                                     const SelectionFilter& filter);
 
-    void deleteRangeAtTrack(std::vector<ChordRest*>& crsToSelect, const track_idx_t track, Segment* startSeg, const Fraction& endTick,
-                            Tuplet* currentTuplet, const SelectionFilter& filter, bool selectionContainsMultiNoteChords);
+    void deleteRangeAtTrack(Transaction& tx, std::vector<ChordRest*>& crsToSelect, const track_idx_t track, Segment* startSeg,
+                            const Fraction& endTick, Tuplet* currentTuplet, const SelectionFilter& filter,
+                            bool selectionContainsMultiNoteChords);
 
     muse::ID newStaffId() const;
     muse::ID newPartId() const;
