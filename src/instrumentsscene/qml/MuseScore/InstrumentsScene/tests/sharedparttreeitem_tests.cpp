@@ -37,6 +37,8 @@
 #include "notation/tests/mocks/notationmock.h"
 #include "notation/tests/mocks/notationpartsmock.h"
 
+#include "layoutpaneltestutils.h"
+
 using namespace ::testing;
 using namespace mu::instrumentsscene;
 using namespace mu::notation;
@@ -135,37 +137,21 @@ protected:
         return item;
     }
 
-    //! Its instruments' rows, as LayoutPanelTreeModel::load() adds them
-    void appendMemberRows(SharedPartTreeItem* group, const SharedPart* sharedPart)
+    void appendPartItem(const Part* part, SharedPartTreeItem* group)
     {
-        for (const Part* member : sharedPart->originParts()) {
-            group->appendChild(buildPartTreeItem(member));
-        }
+        group->appendChild(buildPartTreeItem(part));
     }
 
-    SystemObjectsLayerTreeItem* buildMarkingsRow(const Staff* staff)
+    void appendMarkingsItem(const Staff* staff, SharedPartTreeItem* group)
     {
         SystemObjectsLayerTreeItem* item = new SystemObjectsLayerTreeItem(m_masterNotation, m_notation, m_root);
         item->init(staff, {});
-
-        return item;
+        group->appendChild(item);
     }
 
     static void notifyScoreChanged(AbstractLayoutPanelTreeItem* item, const ScoreChanges& changes = ScoreChanges())
     {
         item->onScoreChanged(changes);
-    }
-
-    //! "source row, row count, destination row", then "out" if into the item's parent, or "none"
-    static std::string rowMove(const AbstractLayoutPanelTreeItem* item, int firstRow, int lastRow, int targetRow)
-    {
-        const std::optional<AbstractLayoutPanelTreeItem::RowMove> move = item->resolveMove(firstRow, lastRow, targetRow);
-        if (!move) {
-            return "none";
-        }
-
-        return std::to_string(move->sourceRow) + " " + std::to_string(move->count) + " " + std::to_string(move->destinationRow)
-               + (move->destinationParent ? " out" : "");
     }
 
     MasterScore* m_score = nullptr;
@@ -259,7 +245,8 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, OnScoreChanged_UpdatesTitleAndR
     // [GIVEN] A group of two trumpets
     SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
-    appendMemberRows(item, sharedPart);
+    appendPartItem(sharedPart->originParts().at(0), item);
+    appendPartItem(sharedPart->originParts().at(1), item);
 
     // [WHEN] Both trumpets are renamed, without the changed objects, e.g. when the panel is shown again
     sharedPart->originParts().at(0)->setLongNameAll(u"Cornet 1");
@@ -302,39 +289,42 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, ResolveMove_Instruments)
     // [GIVEN] A group of two trumpets
     SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
-    appendMemberRows(item, sharedPart);
+    appendPartItem(sharedPart->originParts().at(0), item);
+    appendPartItem(sharedPart->originParts().at(1), item);
 
     // [THEN] The trumpets swap places
-    EXPECT_EQ(rowMove(item, 1, 1, 0), "1 1 0");
-    EXPECT_EQ(rowMove(item, 0, 0, 1), "0 1 2");
+    EXPECT_EQ(item->resolveMove(1, 1, 0), (RowMove { 1, 1, 0 }));
+    EXPECT_EQ(item->resolveMove(0, 0, 1), (RowMove { 0, 1, 2 }));
 
     // [THEN] The first can't move up out of the group, nor the last one down
-    EXPECT_EQ(rowMove(item, 0, 0, -1), "none");
-    EXPECT_EQ(rowMove(item, 1, 1, 2), "none");
+    EXPECT_FALSE(item->resolveMove(0, 0, -1));
+    EXPECT_FALSE(item->resolveMove(1, 1, 2));
 }
 
 TEST_F(InstrumentsScene_SharedPartTreeItemTests, ResolveMove_MarkingsAtEdgesLeaveGroup)
 {
-    // [GIVEN] A, then a group of two trumpets, system markings above each trumpet
-    const Part* a = addPart(u"A");
+    // [GIVEN] Flute, then a group of two trumpets, system markings above each trumpet
+    const Part* flute = addPart(u"Flute");
     SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
-    m_root->appendChild(buildPartTreeItem(a));
+
+    m_root->appendChild(buildPartTreeItem(flute));
 
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
     m_root->appendChild(item);
-    appendMemberRows(item, sharedPart);
-    item->insertChild(buildMarkingsRow(sharedPart->originParts().at(0)->staff(0)), 0);
-    item->insertChild(buildMarkingsRow(sharedPart->originParts().at(1)->staff(0)), 2); // A S([T1:0] T1 [T2:0] T2)
+    appendMarkingsItem(sharedPart->originParts().at(0)->staff(0), item);
+    appendPartItem(sharedPart->originParts().at(0), item);
+    appendMarkingsItem(sharedPart->originParts().at(1)->staff(0), item);
+    appendPartItem(sharedPart->originParts().at(1), item);
 
     // [THEN] The top markings move up out of the group, above it
-    EXPECT_EQ(rowMove(item, 0, 0, -1), "0 1 1 out");
+    EXPECT_EQ(item->resolveMove(0, 0, -1), (RowMove { 0, 1, 1, m_root }));
 
     // [THEN] Markings moving down past the last trumpet leave the group, below it
-    EXPECT_EQ(rowMove(item, 2, 2, 3), "2 1 2 out");
+    EXPECT_EQ(item->resolveMove(2, 2, 3), (RowMove { 2, 1, 2, m_root }));
 
     // [THEN] Markings between the trumpets stay in the group
-    EXPECT_EQ(rowMove(item, 2, 2, 1), "2 1 1");
-    EXPECT_EQ(rowMove(item, 0, 0, 1), "0 1 2");
+    EXPECT_EQ(item->resolveMove(2, 2, 1), (RowMove { 2, 1, 1 }));
+    EXPECT_EQ(item->resolveMove(0, 0, 1), (RowMove { 0, 1, 2 }));
 }
 
 TEST_F(InstrumentsScene_SharedPartTreeItemTests, CanDragChildOut_NotLastInstrument)
@@ -342,8 +332,9 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, CanDragChildOut_NotLastInstrume
     // [GIVEN] A group of two trumpets, system markings above the second
     SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
-    appendMemberRows(item, sharedPart);
-    item->insertChild(buildMarkingsRow(sharedPart->originParts().at(1)->staff(0)), 1); // T1 [T2:0] T2
+    appendPartItem(sharedPart->originParts().at(0), item);
+    appendMarkingsItem(sharedPart->originParts().at(1)->staff(0), item);
+    appendPartItem(sharedPart->originParts().at(1), item);
 
     // [THEN] A trumpet and the markings can be dragged out
     EXPECT_TRUE(item->canDragChildOut(0));
@@ -361,9 +352,11 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, CanRemoveChildren_NotAllInstrum
 {
     // [GIVEN] A group of two trumpets, system markings above the second
     SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
+
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
-    appendMemberRows(item, sharedPart);
-    item->insertChild(buildMarkingsRow(sharedPart->originParts().at(1)->staff(0)), 1); // T1 [T2:0] T2
+    appendPartItem(sharedPart->originParts().at(0), item);
+    appendMarkingsItem(sharedPart->originParts().at(1)->staff(0), item);
+    appendPartItem(sharedPart->originParts().at(1), item);
 
     AbstractLayoutPanelTreeItem* first = item->childAtRow(0);
     AbstractLayoutPanelTreeItem* markings = item->childAtRow(1);
@@ -383,8 +376,9 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, CollectRemoval_GroupAndInstrume
     // [GIVEN] A group of two trumpets, system markings above the second
     SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
-    appendMemberRows(item, sharedPart);
-    item->insertChild(buildMarkingsRow(sharedPart->originParts().at(1)->staff(0)), 1); // T1 [T2:0] T2
+    appendPartItem(sharedPart->originParts().at(0), item);
+    appendMarkingsItem(sharedPart->originParts().at(1)->staff(0), item);
+    appendPartItem(sharedPart->originParts().at(1), item);
 
     // [WHEN] The group's removal is collected
     INotationParts::ItemsRemoval removal;
@@ -402,7 +396,8 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, ApplyChildrenOrderToScore_Whole
     SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
     SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
     m_root->appendChild(item);
-    appendMemberRows(item, sharedPart);
+    appendPartItem(sharedPart->originParts().at(0), item);
+    appendPartItem(sharedPart->originParts().at(1), item);
 
     // [THEN] The whole score's order is applied, the trumpets in the group
     const ID& first = sharedPart->originParts().at(0)->id();

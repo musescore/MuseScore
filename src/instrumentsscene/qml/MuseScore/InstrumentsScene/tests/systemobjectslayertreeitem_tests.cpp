@@ -102,16 +102,6 @@ protected:
         return addElement(Factory::createSystemText(m_score->dummy()), staff);
     }
 
-    RehearsalMark* addRehearsalMark(const Staff* staff)
-    {
-        return addElement(Factory::createRehearsalMark(m_score->dummy()), staff);
-    }
-
-    Marker* addMarker(const Staff* staff)
-    {
-        return addElement(Factory::createMarker(m_score->dummy()), staff);
-    }
-
     static SystemObjectsGroup group(std::vector<EngravingItem*> items)
     {
         return SystemObjectsGroup { items.front()->type(), items, nullptr };
@@ -236,8 +226,8 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Title_SeveralGroups)
     const SystemObjectGroups groups {
         group({ tempo }),
         group({ addSystemText(staff(0)) }),
-        group({ addRehearsalMark(staff(0)) }),
-        group({ addMarker(staff(0)) }),
+        group({ addElement(Factory::createRehearsalMark(m_score->dummy()), staff(0)) }),
+        group({ addElement(Factory::createMarker(m_score->dummy()), staff(0)) }),
     };
 
     // [WHEN] The row is built
