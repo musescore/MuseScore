@@ -12,16 +12,15 @@
     <Style>
       <hideEmptyStaves>1</hideEmptyStaves>
       <dontHideStavesInFirstSystem>0</dontHideStavesInFirstSystem>
-      <createMultiMeasureRests>1</createMultiMeasureRests>
-      <pageWidth>6.9</pageWidth>
-      <pageHeight>11.69</pageHeight>
+      <pageWidth>6.6575</pageWidth>
+      <pageHeight>26</pageHeight>
       <pagePrintableWidth>6.5</pagePrintableWidth>
-      <pageEvenLeftMargin>0.2</pageEvenLeftMargin>
-      <pageOddLeftMargin>0.2</pageOddLeftMargin>
-      <pageEvenTopMargin>0.4</pageEvenTopMargin>
-      <pageEvenBottomMargin>0.4</pageEvenBottomMargin>
-      <pageOddTopMargin>0.4</pageOddTopMargin>
-      <pageOddBottomMargin>0.4</pageOddBottomMargin>
+      <pageEvenLeftMargin>0.0787402</pageEvenLeftMargin>
+      <pageOddLeftMargin>0.0787402</pageOddLeftMargin>
+      <pageEvenTopMargin>0.0787402</pageEvenTopMargin>
+      <pageEvenBottomMargin>0.0787402</pageEvenBottomMargin>
+      <pageOddTopMargin>0.0787402</pageOddTopMargin>
+      <pageOddBottomMargin>0.0787402</pageOddBottomMargin>
       <enableIndentationOnFirstSystem>0</enableIndentationOnFirstSystem>
       <spatium>4.0</spatium>
       <minNoteDistance>0.1</minNoteDistance>
@@ -5822,7 +5821,7 @@
       <Measure>
         <LayoutBreak><subtype>line</subtype></LayoutBreak>
         <voice>
-          <StaffText><offset x="0" y="-4"/><text>v1 circle-dot, v2 black</text></StaffText>
+          <StaffText><text>v1 circle-dot, v2 black</text></StaffText>
           <Sticking><text>R</text></Sticking>
           <Chord><durationType>16th</durationType><StemDirection>up</StemDirection><Note><pitch>50</pitch><tpc>16</tpc></Note></Chord>
           <Sticking><text>L</text></Sticking>
@@ -5919,33 +5918,8 @@
       <Measure>
         <LayoutBreak><subtype>line</subtype></LayoutBreak>
         <voice>
-          <StaffText><offset x="0" y="-4"/><text>full-measure rest</text></StaffText>
+          <StaffText><text>full-measure rest</text></StaffText>
           <Sticking><text>R</text></Sticking>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
-          </voice>
-        </Measure>
-      <Measure>
-        <LayoutBreak><subtype>line</subtype></LayoutBreak>
-        <breakMultiMeasureRest>1</breakMultiMeasureRest>
-        <voice>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
-          </voice>
-        </Measure>
-      <Measure>
-        <breakMultiMeasureRest>1</breakMultiMeasureRest>
-        <voice>
-          <StaffText><offset x="0" y="-4"/><text>4-bar multimeasure rest</text></StaffText>
-          <Sticking><text>R</text></Sticking>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
-          </voice>
-        </Measure>
-      <Measure>
-        <voice>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
-          </voice>
-        </Measure>
-      <Measure>
-        <voice>
           <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
           </voice>
         </Measure>
@@ -6229,28 +6203,8 @@
         </Measure>
       <Measure>
         <voice>
-          <StaffText><offset x="0" y="-4"/><text>small staff: full-measure rest</text></StaffText>
+          <StaffText><text>small staff: full-measure rest</text></StaffText>
           <Sticking><text>R</text></Sticking>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
-          </voice>
-        </Measure>
-      <Measure>
-        <voice>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
-          </voice>
-        </Measure>
-      <Measure>
-        <voice>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
-          </voice>
-        </Measure>
-      <Measure>
-        <voice>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
-          </voice>
-        </Measure>
-      <Measure>
-        <voice>
           <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
           </voice>
         </Measure>
@@ -6487,26 +6441,6 @@
           <Chord><durationType>16th</durationType><StemDirection>up</StemDirection><Note><pitch>60</pitch><tpc>14</tpc><fret>5</fret><string>2</string></Note></Chord>
           <Sticking><text>L</text></Sticking>
           <Chord><durationType>16th</durationType><StemDirection>up</StemDirection><Note><pitch>60</pitch><tpc>14</tpc><fret>5</fret><string>2</string></Note></Chord>
-          </voice>
-        </Measure>
-      <Measure>
-        <voice>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
-          </voice>
-        </Measure>
-      <Measure>
-        <voice>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
-          </voice>
-        </Measure>
-      <Measure>
-        <voice>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
-          </voice>
-        </Measure>
-      <Measure>
-        <voice>
-          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
           </voice>
         </Measure>
       <Measure>
