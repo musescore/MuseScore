@@ -2795,9 +2795,9 @@ static void enterNote(Score* score, int pitch = 60, bool addToChord = false)
 }
 
 // a key played on a MIDI keyboard or the Piano keyboard panel
-static void playMidiNote(Score* score, int pitch)
+static muse::Ret playMidiNote(Score* score, int pitch)
 {
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Pending tuplet tests"), [&](Transaction& tx) {
+    return score->transactionManager()->transaction(TranslatableString::untranslatable("Pending tuplet tests"), [&](Transaction& tx) {
         NoteInput::addMidiPitch(tx, score, pitch, false, false);
     });
 }
@@ -2898,10 +2898,10 @@ TEST_F(Engraving_TupletTests, pendingTupletMidi)
     ASSERT_TRUE(score);
 
     // [WHEN] A MIDI note is played
-    playMidiNote(score, 62);
+    const muse::Ret ret = playMidiNote(score, 62);
 
     // [THEN] It takes up the triplet
-    EXPECT_EQ(MScore::_error, MsError::MS_NO_ERROR);
+    EXPECT_TRUE(ret);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(measureAt(score, 0)), "4 3:2[8 r8 r8] r2");
     EXPECT_FALSE(score->inputState().pendingTuplet());
@@ -2916,11 +2916,10 @@ TEST_F(Engraving_TupletTests, pendingTupletMidiDoesNotFit)
     ASSERT_TRUE(score);
 
     // [WHEN] A MIDI note is played
-    playMidiNote(score, 62);
+    const muse::Ret ret = playMidiNote(score, 62);
 
     // [THEN] It is refused, and the triplet keeps waiting
-    EXPECT_EQ(MScore::_error, MsError::NO_SPACE_FOR_TUPLET);
-    MScore::setError(MsError::MS_NO_ERROR);
+    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(measureAt(score, 0)), "4 r4 r2");
     EXPECT_TRUE(score->inputState().pendingTupletHere());
@@ -2999,10 +2998,10 @@ TEST_F(Engraving_TupletTests, pendingTupletTie)
     ASSERT_TRUE(score);
 
     // [WHEN] The tie key is pressed
-    EditTie::cmdAddTie(score);
+    const muse::Ret ret = EditTie::cmdAddTie(score);
 
     // [THEN] A chord C E, each note tied from the chord before, takes up the triplet
-    EXPECT_EQ(MScore::_error, MsError::MS_NO_ERROR);
+    EXPECT_TRUE(ret);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(measureAt(score, 0)), "4~ 3:2[8 r8 r8] r2");
     EXPECT_FALSE(score->inputState().pendingTuplet());
@@ -3031,11 +3030,10 @@ TEST_F(Engraving_TupletTests, pendingTupletTieDoesNotFit)
     ASSERT_TRUE(score);
 
     // [WHEN] The tie key is pressed
-    EditTie::cmdAddTie(score);
+    const muse::Ret ret = EditTie::cmdAddTie(score);
 
     // [THEN] It is refused, and the triplet keeps waiting
-    EXPECT_EQ(MScore::_error, MsError::NO_SPACE_FOR_TUPLET);
-    MScore::setError(MsError::MS_NO_ERROR);
+    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(measureAt(score, 0)), "4 r4 r2");
     EXPECT_TRUE(score->inputState().pendingTupletHere());
@@ -3105,10 +3103,10 @@ TEST_F(Engraving_TupletTests, pendingTupletTieAfterGap)
     ASSERT_TRUE(is.pendingTupletHere());
 
     // [WHEN] The tie key is pressed
-    EditTie::cmdAddTie(score);
+    const muse::Ret ret = EditTie::cmdAddTie(score);
 
     // [THEN] Nothing changes: C doesn't end where the triplet waits, so there is nothing to tie from
-    EXPECT_EQ(MScore::_error, MsError::MS_NO_ERROR);
+    EXPECT_TRUE(ret);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(m1, 1), "1");
     EXPECT_FALSE(m2->hasVoice(1));
@@ -3127,10 +3125,10 @@ TEST_F(Engraving_TupletTests, pendingTupletTieBeyondScore)
     const int measures = score->nmeasures();
 
     // [WHEN] The tie key is pressed
-    EditTie::cmdAddTie(score);
+    const muse::Ret ret = EditTie::cmdAddTie(score);
 
     // [THEN] One measure is appended, which the triplet starts with an F tied into it
-    EXPECT_EQ(MScore::_error, MsError::MS_NO_ERROR);
+    EXPECT_TRUE(ret);
     EXPECT_TRUE(score->sanityCheck());
     ASSERT_EQ(score->nmeasures(), measures + 1);
     EXPECT_EQ(rhythm(measureAt(score, measures - 1)), "4 4 4 4~");
@@ -3150,11 +3148,10 @@ TEST_F(Engraving_TupletTests, pendingTupletTieBeyondScoreDoesNotFit)
     const int measures = score->nmeasures();
 
     // [WHEN] The tie key is pressed
-    EditTie::cmdAddTie(score);
+    const muse::Ret ret = EditTie::cmdAddTie(score);
 
     // [THEN] It is refused: no measure is appended, F isn't tied, and the triplet keeps waiting
-    EXPECT_EQ(MScore::_error, MsError::NO_SPACE_FOR_TUPLET);
-    MScore::setError(MsError::MS_NO_ERROR);
+    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(score->nmeasures(), measures);
     EXPECT_EQ(rhythm(score->lastMeasure()), "4 4 4 4");
