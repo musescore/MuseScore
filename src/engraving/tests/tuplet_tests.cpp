@@ -3160,6 +3160,74 @@ TEST_F(Engraving_TupletTests, pendingTupletTieBeyondScoreDoesNotFit)
     delete score;
 }
 
+TEST_F(Engraving_TupletTests, pendingTupletTakenUpByInsertBeyondScore)
+{
+    // [GIVEN] A full last measure C D E F, the input position past the end of the score, and a quarter triplet waiting
+    // there
+    MasterScore* score = tripletBeyondScoreScore(DurationType::V_QUARTER);
+    ASSERT_TRUE(score);
+    InputState& is = score->inputState();
+    ASSERT_TRUE(is.beyondScore());
+    Measure* last = score->lastMeasure();
+    const size_t measures = score->nmeasures();
+
+    // [WHEN] A note is inserted (Ctrl+Shift+letter)
+    const muse::Ret ret = score->transactionManager()->transaction(
+        TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        NoteInput::addPitch(tx, score, NoteInputParams { 0 }, false, true);
+    });
+
+    // [THEN] The triplet takes up the note in a new measure, and the last measure stays as it was
+    EXPECT_TRUE(ret);
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(last), "4 4 4 4");
+    ASSERT_EQ(score->nmeasures(), measures + 1);
+    EXPECT_EQ(score->lastMeasure()->ticks(), Fraction(4, 4));
+    EXPECT_EQ(rhythm(score->lastMeasure()), "3:2[4 r4 r4] r2");
+    EXPECT_FALSE(is.beyondScore());
+    EXPECT_FALSE(is.pendingTuplet());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertBeyondScoreAfterTupletAddsMeasure)
+{
+    // [GIVEN] A last measure that ends with an eighth triplet, and the input position past the end of the score
+    MasterScore* score = pendingTupletScore();
+    ASSERT_TRUE(score);
+    InputState& is = score->inputState();
+    Measure* last = score->lastMeasure();
+    is.setSegment(last->first(SegmentType::ChordRest));
+    for (int pitch : { 60, 62, 64, 65 }) {
+        enterNote(score, pitch);
+    }
+    ChordRest* fourth = toChordRest(last->findSegment(SegmentType::ChordRest, last->tick() + Fraction(3, 4))->element(0));
+    ASSERT_TRUE(fourth);
+    ASSERT_TRUE(addTuplet(fourth, Fraction(3, 2), TDuration(DurationType::V_EIGHTH)));
+    ASSERT_EQ(rhythm(last), "4 4 4 3:2[8 r8 r8]");
+    is.setSegment(last->last(SegmentType::ChordRest));
+    is.setBeyondScore(true);
+    const size_t measures = score->nmeasures();
+
+    // [WHEN] A note is entered in Insert input
+    is.setNoteEntryMethod(NoteEntryMethod::TIMEWISE);
+    const muse::Ret ret = score->transactionManager()->transaction(
+        TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        NoteInput::addPitch(tx, score, NoteInputParams { 0 }, false, false);
+    });
+
+    // [THEN] It goes in a new measure, and the triplet stays as it was
+    EXPECT_TRUE(ret);
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(last), "4 4 4 3:2[8 r8 r8]");
+    ASSERT_EQ(score->nmeasures(), measures + 1);
+    EXPECT_EQ(score->lastMeasure()->ticks(), Fraction(4, 4));
+    EXPECT_EQ(rhythm(score->lastMeasure()), "4 r4 r2");
+    EXPECT_FALSE(is.beyondScore());
+
+    delete score;
+}
+
 TEST_F(Engraving_TupletTests, pendingTupletMeasureRepeat)
 {
     for (NoteEntryMethod method : { NoteEntryMethod::BY_DURATION, NoteEntryMethod::RHYTHM }) {
