@@ -234,9 +234,10 @@ void TextLayout::textHorizontalLayout(const TextBase* item, Shape& shape, double
                     layoutWidth = headsRect.width();
                 }
             } else if (el && el->isRest()) {
-                // A rest has no noteheads. Use the box of its symbol.
+                // A rest has no noteheads. Use the box of its symbol. A jianpu rest has no symbol, so use the box of its digit.
                 const Rest* rest = toRest(el);
-                const RectF restRect = rest->symBbox(rest->ldata()->sym()).translated(rest->pos());
+                const SymId restSym = rest->ldata()->sym();
+                const RectF restRect = (restSym == SymId::noSym ? rest->ldata()->bbox() : rest->symBbox(restSym)).translated(rest->pos());
                 if (restRect.width() > 0.0) {
                     leftMargin = restRect.left();
                     layoutWidth = restRect.width();

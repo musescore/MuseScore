@@ -94,6 +94,20 @@
           </StringData>
         </Instrument>
       </Part>
+    <Part id="3">
+      <Staff>
+        <StaffType group="jianpu">
+          <name>jianpu</name>
+          <lines>0</lines>
+          <jianpuTextStyle>jianpu_number</jianpuTextStyle>
+          </StaffType>
+        </Staff>
+      <trackName>Piano</trackName>
+      <Instrument id="piano">
+        <trackName>Piano</trackName>
+        <instrumentId>keyboard.piano</instrumentId>
+        </Instrument>
+      </Part>
     <Staff id="1">
       <Measure>
         <voice>
@@ -202,6 +216,36 @@
             </Chord>
           <Rest>
             <durationType>quarter</durationType>
+            </Rest>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Rest>
+            <durationType>measure</durationType>
+            <duration>4/4</duration>
+            </Rest>
+          </voice>
+        </Measure>
+      </Staff>
+    <Staff id="3">
+      <Measure>
+        <voice>
+          <TimeSig>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Rest>
+            <durationType>quarter</durationType>
+            </Rest>
+          <Rest>
+            <durationType>quarter</durationType>
+            </Rest>
+          <Sticking>
+            <text>R</text>
+            </Sticking>
+          <Rest>
+            <durationType>half</durationType>
             </Rest>
           </voice>
         </Measure>

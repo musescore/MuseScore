@@ -43,17 +43,19 @@ static const String STICKING_DATA_DIR("sticking_data/");
 
 static constexpr track_idx_t PERCUSSION_TRACK = 0;
 static constexpr track_idx_t TAB_TRACK = VOICES;
+static constexpr track_idx_t JIANPU_TRACK = 2 * VOICES;
 
 class Engraving_StickingTests : public ::testing::Test
 {
 public:
     void SetUp() override
     {
-        /* The score has two staves and two 4/4 measures. Each chord and rest in this list has a sticking:
+        /* The score has three staves and two 4/4 measures. Each chord and rest in this list has a sticking:
          *
          *   percussion  m1: black head, circled dot head, ornate X head, quarter rest
          *               m2: full-measure rest
-         *   tablature   m1: frets 0, 5 and 12 */
+         *   tablature   m1: frets 0, 5 and 12
+         *   jianpu      m1: half rest on beat 3 */
         m_score = ScoreRW::readScore(STICKING_DATA_DIR + u"sticking.mscx");
         ASSERT_TRUE(m_score);
     }
@@ -144,6 +146,42 @@ TEST_F(Engraving_StickingTests, centeredOnRests)
     expectCenteredOnRest(Fraction(4, 4));
 }
 
+//! A jianpu rest has no symbol. It is drawn as the digit 0, and its bbox is the box of that digit.
+TEST_F(Engraving_StickingTests, centeredOnJianpuRest)
+{
+    const Segment* segment = segmentAt(Fraction(2, 4));
+    ASSERT_TRUE(segment);
+    const EngravingItem* item = segment->element(JIANPU_TRACK);
+    ASSERT_TRUE(item && item->isRest() && toRest(item)->onJianpuStaff());
+    ASSERT_EQ(toRest(item)->ldata()->sym(), SymId::noSym);
+    const EngravingItem* sticking = stickingAt(segment, JIANPU_TRACK);
+    ASSERT_TRUE(sticking);
+
+    EXPECT_NEAR(centerX(sticking), centerX(item), tolerance());
+}
+
+//! A full-measure rest is centred in the measure after the spacing is done. A sticking on it that is as wide as
+//! the measure must still be centred on the rest and stay inside the measure.
+TEST_F(Engraving_StickingTests, wideStickingOnFullMeasureRestStaysInMeasure)
+{
+    const Segment* segment = segmentAt(Fraction(4, 4));
+    ASSERT_TRUE(segment);
+    const EngravingItem* item = segment->element(PERCUSSION_TRACK);
+    ASSERT_TRUE(item && item->isRest() && toRest(item)->isFullMeasureRest());
+    Sticking* sticking = toSticking(const_cast<EngravingItem*>(stickingAt(segment, PERCUSSION_TRACK)));
+    ASSERT_TRUE(sticking);
+
+    sticking->undoChangeProperty(Pid::TEXT, String(u"RLRLRLRLRLRLRLRLRLRLRLRLRLRLRLRLRLRLRLRLRLRLRLRL"));
+    m_score->doLayout();
+
+    const Measure* measure = segment->measure();
+    const double left = sticking->pagePos().x() + sticking->ldata()->bbox().left();
+    const double right = sticking->pagePos().x() + sticking->ldata()->bbox().right();
+    EXPECT_NEAR(centerX(sticking), centerX(item), tolerance());
+    EXPECT_GE(left, measure->pagePos().x());
+    EXPECT_LE(right, measure->pagePos().x() + measure->width());
+}
+
 TEST_F(Engraving_StickingTests, notMovedOnBlackNotehead)
 {
     const Segment* segment = segmentAt(Fraction(0, 1));
@@ -191,8 +229,9 @@ TEST_F(Engraving_StickingTests, minimumGapBetweenAdjacentStickings)
 }
 
 //! On the visual test score, two adjacent stickings must keep a minimum gap.
-//! The minimum gap is the padding of the most squeezed system: 0.6 of 0.35sp.
-//! This also applies to systems that layout squeezed to fit the page.
+//! A system that does not fit is squeezed, and the padding is reduced by the squeeze factor. On this score
+//! no system is squeezed below a factor of 0.6, so the minimum gap is 0.6 of 0.35sp. This limit applies only
+//! to this score: other scores can be squeezed more.
 TEST_F(Engraving_StickingTests, minimumGapOnVisualTestScore)
 {
     const String path = String::fromUtf8(engraving_tests_DATA_ROOT) + u"/../../../vtest/scores/sticking-wide-heads.mscx";
