@@ -26,14 +26,9 @@
 #include "uicomponents/qml/Muse/UiComponents/abstractmenumodel.h"
 
 namespace mu::notation {
-inline static const muse::uicomponents::MenuCommandList MEASURES_MENU_COMMANDS {
-    InsertMeasureCommand::id,
-    AppendMeasureCommand::id,
-    muse::uicomponents::MENU_SEPARATOR,
-    InsertMeasuresCommand::id,
-    InsertMeasuresAfterSelectionCommand::id,
-    muse::uicomponents::MENU_SEPARATOR,
-    InsertMeasuresAtStartOfScoreCommand::id,
-    AppendMeasuresCommand::id
+inline const muse::uicomponents::MenuCommandGroups MEASURES_MENU_COMMANDS {
+    { InsertMeasureCommand::id, AppendMeasureCommand::id },
+    { InsertMeasuresCommand::id, InsertMeasuresAfterSelectionCommand::id },
+    { InsertMeasuresAtStartOfScoreCommand::id, AppendMeasuresCommand::id },
 };
 }
