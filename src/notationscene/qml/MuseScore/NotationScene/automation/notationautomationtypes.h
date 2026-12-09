@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <map>
 #include <vector>
 
 #include "draw/types/geometry.h"
@@ -85,4 +86,6 @@ struct PolylineData {
                  const mu::engraving::Measure* startMeasure, const mu::engraving::Measure* endMeasure)
         : polyline(polyline), pointsData(pointsData), startMeasure(startMeasure), endMeasure(endMeasure) {}
 };
+
+using PolylineMap = std::map<PolylineKey, PolylineData>;
 }
