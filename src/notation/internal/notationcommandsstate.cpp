@@ -278,6 +278,26 @@ static const std::vector<Command> LAYOUT_BREAK_COMMANDS = {
     ToggleSectionBreakCommand::id
 };
 
+/* SYSTEM_LAYOUT_COMMANDS, PAGE_LAYOUT_COMMANDS
+ * Commands that only have an effect in some view modes. These overlap with the
+ * selection-based lists: view mode is checked first (see isAvailableInViewMode),
+ * and then those lists decide as usual.
+ */
+static const std::vector<Command> SYSTEM_LAYOUT_COMMANDS = {
+    ApplySystemLockCommand::id,
+    ToggleSystemLockCommand::id,
+    ToggleScoreLockCommand::id,
+    MoveMeasureToPrevSystemCommand::id,
+    MoveMeasureToNextSystemCommand::id
+};
+
+static const std::vector<Command> PAGE_LAYOUT_COMMANDS = {
+    ApplyPageLockCommand::id,
+    TogglePageLockCommand::id,
+    MoveSystemToPrevPageCommand::id,
+    MoveSystemToNextPageCommand::id
+};
+
 static const std::map<Command, ScoreConfigType> SCORE_CONFIG_COMMANDS = {
     { ShowInvisibleCommand::id, ScoreConfigType::ShowInvisibleElements },
     { ShowUnprintableCommand::id, ScoreConfigType::ShowUnprintableElements },
@@ -416,6 +436,11 @@ void NotationCommandsState::init()
         updateCommandStates(DEBUG_COMMANDS);
     });
 
+    controller()->viewModeChanged().onNotify(this, [this]() {
+        updateCommandStates(SYSTEM_LAYOUT_COMMANDS);
+        updateCommandStates(PAGE_LAYOUT_COMMANDS);
+    });
+
     updateCommandStates();
 }
 
@@ -434,6 +459,7 @@ void NotationCommandsState::deinit()
     controller()->notationStyleChanged().disconnect(this);
     controller()->automationModeEnabledChanged().disconnect(this);
     controller()->debuggingOptionsChanged().disconnect(this);
+    controller()->viewModeChanged().disconnect(this);
 }
 
 void NotationCommandsState::updateCommandStates(const std::vector<Command>& commands)
@@ -455,7 +481,7 @@ void NotationCommandsState::updateCommandStates(const std::vector<Command>& comm
 
 CommandState NotationCommandsState::doCommandState(const Command& command) const
 {
-    if (!isProjectOpened()) {
+    if (!isProjectOpened() || !isAvailableInViewMode(command)) {
         return CommandState(false, false);
     }
 
@@ -621,5 +647,16 @@ bool NotationCommandsState::isProjectOpened() const
         return false;
     }
 
+    return true;
+}
+
+bool NotationCommandsState::isAvailableInViewMode(const Command& command) const
+{
+    if (muse::contains(SYSTEM_LAYOUT_COMMANDS, command)) {
+        return isSystemLayoutAvailable(controller()->viewMode());
+    }
+    if (muse::contains(PAGE_LAYOUT_COMMANDS, command)) {
+        return isPageLayoutAvailable(controller()->viewMode());
+    }
     return true;
 }

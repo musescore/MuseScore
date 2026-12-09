@@ -26,6 +26,8 @@ target_sources(notationscene PRIVATE
 
     inotationsceneconfiguration.h
 
+    notationmenus.h
+
     internal/notationsceneconfiguration.cpp
     internal/notationsceneconfiguration.h
     internal/midiinputoutputcontroller.cpp

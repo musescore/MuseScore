@@ -67,6 +67,8 @@ public:
     MOCK_METHOD(bool, isMakeIntoSystemAvailable, (), (const, override));
     MOCK_METHOD(bool, isMoveSelectionAvailable, (MoveSelectionType), (const, override));
     MOCK_METHOD(bool, isToggleLayoutBreakAvailable, (), (const, override));
+    MOCK_METHOD(ViewMode, viewMode, (), (const, override));
+    MOCK_METHOD(muse::async::Notification, viewModeChanged, (), (const, override));
     MOCK_METHOD(ScoreConfig, scoreConfig, (), (const, override));
     MOCK_METHOD(muse::async::Channel<ScoreConfigType>, scoreConfigChanged, (), (const, override));
     MOCK_METHOD(INotationStylePtr, notationStyle, (), (const, override));
