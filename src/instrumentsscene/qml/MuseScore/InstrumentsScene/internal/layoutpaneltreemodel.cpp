@@ -63,6 +63,8 @@ static const QString REMOVE_MENU_ITEM_ID("remove");
 static const QString MOVE_TO_GROUP_MENU_ITEM_ID("move-to-group");
 static const QString NEW_GROUP_MENU_ITEM_ID("move-to-new-group");
 
+static const QString TREE_NAVIGATION_PANEL_NAME("LayoutPanelTree");
+
 static bool needsAddStaffRow(const Part* masterPart, const PartTreeItem* partItem)
 {
     // Instruments in a shared-staves group can't add staves
@@ -1079,18 +1081,6 @@ bool LayoutPanelTreeModel::isDraggedRowAbove(const AbstractLayoutPanelTreeItem* 
     return sourceRow < target->row();
 }
 
-int LayoutPanelTreeModel::shownRowCount(const AbstractLayoutPanelTreeItem* item) const
-{
-    int count = 1;
-    if (isExpanded(item)) {
-        for (const AbstractLayoutPanelTreeItem* child : item->childItems()) {
-            count += shownRowCount(child);
-        }
-    }
-
-    return count;
-}
-
 bool LayoutPanelTreeModel::isInTargetBottomHalf(const AbstractLayoutPanelTreeItem* target, const AbstractLayoutPanelTreeItem* hovered,
                                                 LayoutPanelItemType::DropPosition position) const
 {
@@ -1203,17 +1193,35 @@ void LayoutPanelTreeModel::changeVisibility(const QModelIndex& index, bool visib
 void LayoutPanelTreeModel::setExpanded(const QModelIndex& index, bool expand)
 {
     const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-    if (!item || !applyExpanded(item, expand)) {
+    if (!item) {
         return;
     }
 
-    // The rebuilt row's control keeps its index
     const muse::ui::INavigationControl* control = navigationController()->activeControl();
-    if (control) {
-        const muse::ui::INavigationPanel* panel = control->panel();
-        m_navigationToRestore = NavigationTarget { panel->section()->name().toStdString(), panel->name().toStdString(),
-                                                   control->index() };
+    const bool isTreeFocused = control && control->panel()->name() == TREE_NAVIGATION_PANEL_NAME;
+    const AbstractLayoutPanelTreeItem* focusedItem = isTreeFocused
+                                                     ? muse::value(visibleRows(), static_cast<size_t>(control->index().row))
+                                                     : nullptr;
+
+    if (!applyExpanded(item, expand) || !focusedItem) {
+        return;
     }
+
+    const muse::ui::INavigationPanel* panel = control->panel();
+    NavigationTarget target { panel->section()->name().toStdString(), panel->name().toStdString(), control->index() };
+
+    // Rows move, so focus goes to the focused item's new row
+    const std::vector<const AbstractLayoutPanelTreeItem*> rows = visibleRows();
+    size_t row = muse::indexOf(rows, focusedItem);
+
+    // The collapse hid the focused row
+    if (row == muse::nidx) {
+        row = muse::indexOf(rows, item);
+        target.index.column = 0;
+    }
+
+    target.index.row = static_cast<int>(row);
+    m_navigationToRestore = target;
 }
 
 void LayoutPanelTreeModel::setAllExpanded(bool expand)
@@ -1629,6 +1637,42 @@ void LayoutPanelTreeModel::notifyExpanded(const AbstractLayoutPanelTreeItem* ite
             emit expandedChanged(indexOf(child), isExpanded(child));
         }
     }
+}
+
+void LayoutPanelTreeModel::forEachShownRow(const AbstractLayoutPanelTreeItem* item,
+                                           const std::function<void(const AbstractLayoutPanelTreeItem*)>& visit) const
+{
+    visit(item);
+
+    if (!isExpanded(item)) {
+        return;
+    }
+
+    for (const AbstractLayoutPanelTreeItem* child : item->childItems()) {
+        forEachShownRow(child, visit);
+    }
+}
+
+int LayoutPanelTreeModel::shownRowCount(const AbstractLayoutPanelTreeItem* item) const
+{
+    int count = 0;
+    forEachShownRow(item, [&count](const AbstractLayoutPanelTreeItem*) { ++count; });
+    return count;
+}
+
+std::vector<const AbstractLayoutPanelTreeItem*> LayoutPanelTreeModel::visibleRows() const
+{
+    std::vector<const AbstractLayoutPanelTreeItem*> rows;
+    if (!m_rootItem) {
+        return rows;
+    }
+
+    // Same order as the view
+    for (const AbstractLayoutPanelTreeItem* item : m_rootItem->childItems()) {
+        forEachShownRow(item, [&rows](const AbstractLayoutPanelTreeItem* row) { rows.push_back(row); });
+    }
+
+    return rows;
 }
 
 QModelIndexList LayoutPanelTreeModel::sortedSelectedIndexes() const
