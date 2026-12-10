@@ -708,6 +708,10 @@ TEST_F(MusicXml_Tests, graceAfter2) {
 TEST_F(MusicXml_Tests, graceAfter3) {
     musicXmlIoTest("testGraceAfter3");
 }
+TEST_F(MusicXml_Tests, graceAfterBackup) {
+    // #35730: graces at the end of a voice followed by <backup> are graces after of that voice
+    musicXmlImportTestRef("testGraceAfterBackup");
+}
 TEST_F(MusicXml_Tests, DISABLED_graceAfter4) {
     musicXmlIoTest("testGraceAfter4");
 }
