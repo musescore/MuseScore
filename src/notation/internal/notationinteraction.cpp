@@ -4468,17 +4468,40 @@ const TextBase* NotationInteraction::editedText() const
 void NotationInteraction::undo()
 {
     m_undoStack->undo(&m_editData);
+    showItemAfterUndoRedo();
 }
 
 void NotationInteraction::redo()
 {
     m_undoStack->redo(&m_editData);
+    showItemAfterUndoRedo();
 }
 
 void NotationInteraction::undoRedoToIndex(size_t idx)
 {
     endEditElement();
     m_undoStack->undoRedoToIndex(idx, &m_editData);
+    showItemAfterUndoRedo();
+}
+
+void NotationInteraction::showItemAfterUndoRedo()
+{
+    if (!score()) {
+        return;
+    }
+
+    const EngravingItem* item = nullptr;
+
+    if (m_noteInput->isNoteInputMode()) {
+        item = m_noteInput->state().cr();
+    }
+
+    if (!item) {
+        const mu::engraving::Selection& sel = score()->selection();
+        item = sel.isRange() ? sel.activeCR() : sel.element();
+    }
+
+    showItem(item);
 }
 
 muse::async::Notification NotationInteraction::textEditingStarted() const
