@@ -2161,7 +2161,7 @@ void Measure::sortStaves(std::vector<staff_idx_t>& dst)
     m_mstaves = ms;
 
     for (staff_idx_t staffIdx = 0; staffIdx < m_mstaves.size(); ++staffIdx) {
-        m_mstaves[staffIdx]->lines()->setTrack(staffIdx * VOICES);
+        m_mstaves[staffIdx]->setTrack(staff2track(staffIdx));
     }
     for (Segment& s : m_segments) {
         s.sortStaves(dst);
