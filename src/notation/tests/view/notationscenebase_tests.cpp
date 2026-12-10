@@ -37,6 +37,7 @@
 #include "notation/tests/mocks/notationelementsmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
 #include "notation/tests/mocks/notationmock.h"
+#include "notation/tests/mocks/notationpaintingmock.h"
 #include "notation/tests/mocks/notationplaybackmock.h"
 #include "notation/tests/mocks/notationstylemock.h"
 #include "notation/tests/mocks/notationnoteinputmock.h"
@@ -245,6 +246,9 @@ protected:
         ON_CALL(*style, styleValue(_)).WillByDefault(ReturnRef(m_spatium));
         m_styles.push_back(style);
 
+        auto painting = std::make_shared<NiceMock<NotationPaintingMock> >();
+        m_paintings.push_back(painting);
+
         auto playback = std::make_shared<NiceMock<NotationPlaybackMock> >();
         ON_CALL(*playback, loopBoundaries()).WillByDefault(ReturnRef(m_loop));
         ON_CALL(*playback, loopBoundariesChanged()).WillByDefault(Return(m_loopChanged));
@@ -264,6 +268,7 @@ protected:
         ON_CALL(*notation, elements()).WillByDefault(Return(elements));
         ON_CALL(*notation, interaction()).WillByDefault(Return(interaction));
         ON_CALL(*notation, viewState()).WillByDefault(Return(viewState));
+        ON_CALL(*notation, painting()).WillByDefault(Return(painting));
         m_notationChangedChannels.push_back(async::Channel<RectF>());
         ON_CALL(*notation, notationChanged()).WillByDefault(Return(m_notationChangedChannels.back()));
         ON_CALL(*notation, viewModeChanged()).WillByDefault(Return(m_viewModeChanged));
@@ -292,6 +297,7 @@ protected:
     std::vector<std::shared_ptr<NotationInteractionMock> > m_interactions;
     std::vector<std::shared_ptr<NotationViewStateMock> > m_viewStates;
     std::vector<std::shared_ptr<NotationStyleMock> > m_styles;
+    std::vector<std::shared_ptr<NotationPaintingMock> > m_paintings;
     std::vector<std::shared_ptr<NotationPlaybackMock> > m_playbacks;
     std::vector<std::shared_ptr<MasterNotationMock> > m_masterNotations;
     LoopBoundaries m_loop;
@@ -914,43 +920,6 @@ TEST_F(Notation_NotationSceneBaseTests, Playing_TheUserMovedTheCanvas_TheCanvasF
     EXPECT_TRUE(view().viewport().contains(m_playbackCursor->rect));
 }
 
-TEST_F(Notation_NotationSceneBaseTests, TextCursorBlinking_MainView_BlinksEveryHalfPeriod)
-{
-    //! [GIVEN] The main view, the text cursor blinks with the period of 1 second
-    m_scene->setIsMainView(true);
-    m_scene->now = NotationSceneBase::TimePoint(10s);
-    ON_CALL(*m_viewConfiguration, cursorFlashTimeMs()).WillByDefault(Return(1000));
-    ON_CALL(*m_interactions.front(), isTextCursorBlinking()).WillByDefault(Return(true));
-    view().setNotation(m_notation);
-
-    //! [THEN] The scene needs the time after the half of the period
-    ASSERT_TRUE(m_scene->nextAdvanceTime().has_value());
-    EXPECT_EQ(*m_scene->nextAdvanceTime(), NotationSceneBase::TimePoint(10s + 500ms));
-
-    //! [THEN] The cursor blinks at the half of the period, not before
-    EXPECT_CALL(*m_interactions.front(), blinkTextCursor()).Times(1);
-    m_scene->advance(NotationSceneBase::TimePoint(10s + 400ms));
-    m_scene->advance(NotationSceneBase::TimePoint(10s + 500ms));
-
-    //! [THEN] The next blink is after the next half of the period
-    EXPECT_EQ(*m_scene->nextAdvanceTime(), NotationSceneBase::TimePoint(11s));
-}
-
-TEST_F(Notation_NotationSceneBaseTests, TextCursorBlinking_NotTheMainView_DoesNotBlink)
-{
-    //! [GIVEN] Not the main view (e.g. the navigator), the text cursor blinks
-    ON_CALL(*m_viewConfiguration, cursorFlashTimeMs()).WillByDefault(Return(1000));
-    ON_CALL(*m_interactions.front(), isTextCursorBlinking()).WillByDefault(Return(true));
-
-    //! [THEN] The view doesn't blink it
-    EXPECT_CALL(*m_interactions.front(), blinkTextCursor()).Times(0);
-
-    //! [WHEN] The time goes on
-    view().setNotation(m_notation);
-    m_scene->advance(NotationSceneBase::TimePoint(100s));
-    EXPECT_FALSE(m_scene->nextAdvanceTime().has_value());
-}
-
 // The host: the menus, the popups, the focus
 
 TEST_F(Notation_NotationSceneBaseTests, ShowElementPopup_TheSameTypeIsOpen_DoesNotOpenItAgain)
@@ -1033,7 +1002,7 @@ TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_AtTheTopLeftCorner_Opens
 TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_Readonly_DoesNotOpenIt)
 {
     //! [GIVEN] The readonly view
-    m_scene->setReadonly(true);
+    m_scene->view()->setReadonly(true);
 
     //! [WHEN] The context menu is shown
     m_scene->showContextMenu(ElementType::NOTE, PointF(10, 10));
@@ -1194,13 +1163,6 @@ TEST_F(Notation_NotationSceneBaseTests, Init_CreatesTheControllers_TheViewContro
     //! [THEN] The controllers are created, the input controller is the product's one, both use the scene
     ASSERT_NE(scene.view()->viewController(), nullptr);
     EXPECT_NE(dynamic_cast<ProductInputController*>(scene.inputController()), nullptr);
-
-    //! [WHEN] The scene becomes readonly
-    scene.setReadonly(true);
-
-    //! [THEN] The controllers are readonly too
-    EXPECT_TRUE(scene.view()->viewController()->readonly());
-    EXPECT_TRUE(scene.inputController()->readonly());
 }
 
 TEST_F(Notation_NotationSceneBaseTests, AdjustToViewSize_TheFirstTime_InitsTheZoomAndThePosition)

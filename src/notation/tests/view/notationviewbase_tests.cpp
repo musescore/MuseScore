@@ -35,6 +35,7 @@
 #include "notation/tests/mocks/notationelementsmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
 #include "notation/tests/mocks/notationmock.h"
+#include "notation/tests/mocks/notationpaintingmock.h"
 #include "notation/tests/mocks/notationstylemock.h"
 #include "notation/tests/mocks/notationviewconfigurationmock.h"
 #include "notation/tests/mocks/notationviewstatemock.h"
@@ -123,12 +124,15 @@ protected:
         m_style = std::make_shared<NiceMock<NotationStyleMock> >();
         ON_CALL(*m_style, styleValue(_)).WillByDefault(ReturnRef(m_spatium));
 
+        m_painting = std::make_shared<NiceMock<NotationPaintingMock> >();
+
         m_notation = std::make_shared<NiceMock<NotationMock> >();
         ON_CALL(*m_notation, style()).WillByDefault(Return(m_style));
         ON_CALL(*m_notation, viewMode()).WillByDefault(Return(ViewMode::PAGE));
         ON_CALL(*m_notation, elements()).WillByDefault(Return(m_elements));
         ON_CALL(*m_notation, interaction()).WillByDefault(Return(m_interaction));
         ON_CALL(*m_notation, viewState()).WillByDefault(Return(m_viewState));
+        ON_CALL(*m_notation, painting()).WillByDefault(Return(m_painting));
         ON_CALL(*m_notation, notationChanged()).WillByDefault(Return(m_notationChanged));
         ON_CALL(*m_notation, viewModeChanged()).WillByDefault(Return(m_viewModeChanged));
 
@@ -155,6 +159,7 @@ protected:
     std::shared_ptr<NotationInteractionMock> m_interaction;
     std::shared_ptr<NotationViewStateMock> m_viewState;
     std::shared_ptr<NotationStyleMock> m_style;
+    std::shared_ptr<NotationPaintingMock> m_painting;
     std::shared_ptr<NotationMock> m_notation;
     PropertyValue m_spatium = 25.0;
 

@@ -68,15 +68,16 @@ public:
     //! The host calls it when the context is available (e.g. the QML item after it is created), the next calls do nothing
     void init();
 
+    //! NOTE The size of the view
+    void setViewSize(const muse::SizeF& size) override;
+    muse::SizeF viewSize() const override;
+
     //! NOTE The zoom and the navigation of the view, it receives the commands of the view (if not readonly)
     NotationViewController* viewController() const;
 
     // INotationView
     INotationPtr notation() const override;
     muse::async::Notification notationChanged() const override;
-
-    double viewWidth() const override;
-    double viewHeight() const override;
 
     muse::PointF viewportTopLeft() const override;
     muse::RectF notationContentRect() const override;
@@ -85,8 +86,13 @@ public:
     muse::PointF fromLogical(const muse::PointF& point) const override;
     muse::RectF fromLogical(const muse::RectF& rect) const override;
 
+    void zoomIn();
+    void zoomOut();
     double currentScaling() const override;
     void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
+
+    void scrollHorizontal(double position);
+    void scrollVertical(double position);
 
     bool moveCanvas(double dx, double dy) override;
     void moveCanvasHorizontal(double dx) override;
@@ -110,9 +116,6 @@ public:
     //! it is restored when the notation is set, and the other views of the notation follow it
     bool syncMatrixWithViewState() const;
     void setSyncMatrixWithViewState(bool sync);
-
-    //! NOTE The size of the view, the host sets it (and calls adjustToViewSize when the size is settled)
-    void setViewSize(const muse::SizeF& size);
 
     //! NOTE The view is resized: the first time the zoom and the position are inited, then the zoom of the type
     //! (e.g. the page width) is kept, and the viewport stays inside the scrollable area
@@ -199,6 +202,8 @@ private:
 
     muse::PointF alignToCurrentPageBorder(const muse::RectF& showRect, const muse::PointF& pos) const;
 
+    void updatePreviousScrollPositions();
+
     INotationPtr m_notation;
     ViewTransform m_transform;
 
@@ -208,6 +213,8 @@ private:
     bool m_isLocalMatrixUpdate = false;
     bool m_readonly = false;
     bool m_publishMode = false;
+    double m_previousVerticalScrollPosition = 0.0;
+    double m_previousHorizontalScrollPosition = 0.0;
 
     mutable const engraving::Page* m_cachedPage = nullptr;
 

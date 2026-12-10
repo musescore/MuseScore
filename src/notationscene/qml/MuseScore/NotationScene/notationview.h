@@ -126,9 +126,6 @@ private:
     WallpaperLoader m_backgroundWallpaperLoader;
     mutable WallpaperLoader m_foregroundWallpaperLoader; // the cache, the view asks for the wallpaper in a const method
 
-    qreal m_previousVerticalScrollPosition = 0;
-    qreal m_previousHorizontalScrollPosition = 0;
-
     //! NOTE The dragging of the canvas: the logical point under the pointer stays under it
     bool m_isPointerPressed = false;
     bool m_isCanvasDragged = false;

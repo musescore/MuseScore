@@ -33,8 +33,8 @@ public:
     MOCK_METHOD(INotationPtr, notation, (), (const, override));
     MOCK_METHOD(muse::async::Notification, notationChanged, (), (const, override));
 
-    MOCK_METHOD(double, viewWidth, (), (const, override));
-    MOCK_METHOD(double, viewHeight, (), (const, override));
+    MOCK_METHOD(muse::SizeF, viewSize, (), (const, override));
+    MOCK_METHOD(void, setViewSize, (const muse::SizeF&), (override));
 
     MOCK_METHOD(muse::PointF, viewportTopLeft, (), (const, override));
     MOCK_METHOD(muse::RectF, notationContentRect, (), (const, override));

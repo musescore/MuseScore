@@ -85,6 +85,25 @@ NotationSceneBase::~NotationSceneBase()
     unsubscribeFromView();
 }
 
+void NotationSceneBase::setSceneSize(const muse::SizeF& size)
+{
+    IF_ASSERT_FAILED(m_view) {
+        return;
+    }
+
+    //! NOTE The size of the scene is the size of the view
+    m_view->setViewSize(size);
+}
+
+muse::SizeF NotationSceneBase::sceneSize() const
+{
+    IF_ASSERT_FAILED(m_view) {
+        return SizeF();
+    }
+
+    return m_view->viewSize();
+}
+
 void NotationSceneBase::initControlSlots()
 {
     // The geometry of the loop markers is changed in the logical coordinates, the scene redraws the whole view
@@ -145,6 +164,10 @@ void NotationSceneBase::subscribeToView()
     m_view->scalingChanged().onNotify(this, [this]() {
         hideElementPopup();
     });
+
+    m_view->viewMatrixChanged().onNotify(this, [this]() {
+        onViewMatrixChanged(m_view->viewTransform().matrix());
+    });
 }
 
 void NotationSceneBase::unsubscribeFromView()
@@ -166,7 +189,7 @@ void NotationSceneBase::init()
     m_view->viewController()->setScene(this);
 
     m_inputController = createInputController();
-    m_inputController->setReadonly(readonly());
+    m_inputController->setReadonly(view()->readonly());
     m_inputController->init();
 }
 
@@ -178,30 +201,6 @@ std::unique_ptr<NotationViewInputController> NotationSceneBase::createInputContr
 NotationViewInputController* NotationSceneBase::inputController() const
 {
     return m_inputController.get();
-}
-
-bool NotationSceneBase::readonly() const
-{
-    return m_view->readonly();
-}
-
-void NotationSceneBase::setReadonly(bool readonly)
-{
-    if (m_view->readonly() == readonly) {
-        return;
-    }
-
-    if (m_inputController) {
-        m_inputController->setReadonly(readonly);
-    }
-
-    m_view->setReadonly(readonly);
-
-    onReadonlyChanged();
-}
-
-void NotationSceneBase::onReadonlyChanged()
-{
 }
 
 void NotationSceneBase::onViewNotationChanged()
@@ -228,6 +227,10 @@ void NotationSceneBase::onViewNotationChanged()
 }
 
 void NotationSceneBase::onNotationSet()
+{
+}
+
+void NotationSceneBase::onViewMatrixChanged(const muse::draw::Transform&)
 {
 }
 
@@ -422,21 +425,6 @@ void NotationSceneBase::onShadowNoteChanged(bool visible)
 
 static constexpr std::chrono::milliseconds PLAYBACK_CURSOR_UPDATE_INTERVAL(23); // ~43 FPS (1024 buffer + 44100)
 
-bool NotationSceneBase::isMainView() const
-{
-    return m_isMainView;
-}
-
-void NotationSceneBase::setIsMainView(bool isMainView)
-{
-    if (m_isMainView == isMainView) {
-        return;
-    }
-
-    m_isMainView = isMainView;
-    onIsMainViewChanged();
-}
-
 void NotationSceneBase::setSmoothPanning(bool smooth)
 {
     m_isSmoothPanningEnabled = smooth;
@@ -457,10 +445,6 @@ void NotationSceneBase::scheduleAdvance()
 }
 
 void NotationSceneBase::onPlayingChanged(bool)
-{
-}
-
-void NotationSceneBase::onIsMainViewChanged()
 {
 }
 
@@ -591,10 +575,9 @@ void NotationSceneBase::movePlaybackCursor(muse::midi::tick_t tick, TimePoint no
 
 void NotationSceneBase::updateTextCursorBlinking()
 {
-    // Only the main view drives the blinking, otherwise every view of the notation (e.g. the navigator) would toggle the cursor
     const INotationPtr notation = viewNotation();
     const int halfPeriodMs = notationViewConfiguration()->cursorFlashTimeMs() / 2;
-    const bool blinking = m_isMainView && notation && notation->interaction()->isTextCursorBlinking() && halfPeriodMs > 0;
+    const bool blinking = notation && notation->interaction()->isTextCursorBlinking() && halfPeriodMs > 0;
     if (!blinking) {
         if (m_nextTextCursorBlink) {
             m_nextTextCursorBlink.reset();
@@ -860,11 +843,12 @@ void NotationSceneBase::showContextMenu(ElementType elementType, const std::opti
 {
     TRACEFUNC;
 
-    if (readonly()) {
+    if (view()->readonly()) {
         return;
     }
 
-    const PointF pos = viewPos ? *viewPos : PointF(m_view->viewWidth() / 2, m_view->viewHeight() / 2);
+    const SizeF viewSize = m_view->viewSize();
+    const PointF pos = viewPos ? *viewPos : PointF(viewSize.width() / 2.0, viewSize.height() / 2.0);
 
     openContextMenu(elementType, pos);
 }
@@ -935,6 +919,31 @@ bool NotationSceneBase::isElementPopupOpen(ElementPopupType popupType) const
 void NotationSceneBase::setElementPopupOpen(ElementPopupType popupType)
 {
     m_currentElementPopupType = popupType;
+}
+
+void NotationSceneBase::zoomIn()
+{
+    m_view->zoomIn();
+}
+
+void NotationSceneBase::zoomOut()
+{
+    m_view->zoomOut();
+}
+
+void NotationSceneBase::scrollHorizontal(double position)
+{
+    m_view->scrollHorizontal(position);
+}
+
+void NotationSceneBase::scrollVertical(double position)
+{
+    m_view->scrollVertical(position);
+}
+
+bool NotationSceneBase::moveCanvas(double dx, double dy)
+{
+    return m_view->moveCanvas(dx, dy);
 }
 
 void NotationSceneBase::openContextMenu(ElementType, const PointF&)

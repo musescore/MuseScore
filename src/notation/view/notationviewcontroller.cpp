@@ -131,8 +131,9 @@ void NotationViewController::initCanvasPos()
     double totalScoreHeight = notationContentRect.height();
 
     double curScaling = m_view->currentScaling();
-    double viewWidth = m_view->viewWidth() / curScaling;
-    double viewHeight = m_view->viewHeight() / curScaling;
+    const SizeF viewSize = m_view->viewSize();
+    double viewWidth = viewSize.width() / curScaling;
+    double viewHeight = viewSize.height() / curScaling;
 
     const double canvasMargin = MScore::horizontalPageGapOdd;
 
@@ -193,11 +194,12 @@ PointF NotationViewController::findZoomFocusPoint() const
     double resultY = 0.0;
 
     INotationSelectionPtr selection = interaction()->selection();
+    const SizeF viewSize = m_view->viewSize();
 
     if (selection->isNone()) {
         // No selection: zoom at the center of the view
-        resultX = m_view->viewWidth() / 2;
-        resultY = m_view->viewHeight() / 2;
+        resultX = viewSize.width() / 2.0;
+        resultY = viewSize.height() / 2.0;
     } else {
         // Selection: zoom at the center of the selection
         PointF result = m_view->fromLogical(selection->canvasBoundingRect().center());
@@ -205,8 +207,8 @@ PointF NotationViewController::findZoomFocusPoint() const
         resultY = result.y();
     }
 
-    return PointF(std::clamp(resultX, 0.0, m_view->viewWidth()),
-                  std::clamp(resultY, 0.0, m_view->viewHeight()));
+    return PointF(std::clamp(resultX, 0.0, viewSize.width()),
+                  std::clamp(resultY, 0.0, viewSize.height()));
 }
 
 void NotationViewController::zoomToPageWidth()
@@ -225,9 +227,11 @@ void NotationViewController::doZoomToPageWidth()
         return;
     }
 
+    const SizeF viewSize = m_view->viewSize();
+
     double pageWidth = notationStyle()->styleValue(Sid::pageWidth).toDouble() * engraving::DPI
                        + 2 * MScore::horizontalPageGapOdd;
-    double viewWidth = m_view->viewWidth();
+    double viewWidth = viewSize.width();
 
     double scale = viewWidth / pageWidth;
     setScaling(scale, PointF(), false);
@@ -254,11 +258,10 @@ void NotationViewController::doZoomToWholePage()
     double pageHeight = notationStyle()->styleValue(Sid::pageHeight).toDouble() * engraving::DPI
                         + 2 * MScore::horizontalPageGapOdd;
 
-    double viewWidth = m_view->viewWidth();
-    double viewHeight = m_view->viewHeight();
+    const SizeF viewSize = m_view->viewSize();
 
-    double pageWidthScale = viewWidth / pageWidth;
-    double pageHeightScale = viewHeight / pageHeight;
+    double pageWidthScale = viewSize.width() / pageWidth;
+    double pageHeightScale = viewSize.height() / pageHeight;
 
     double scale = std::min(pageWidthScale, pageHeightScale);
     setScaling(scale, PointF(), false);
@@ -280,8 +283,9 @@ void NotationViewController::doZoomToTwoPages()
         return;
     }
 
-    double viewWidth = m_view->viewWidth();
-    double viewHeight = m_view->viewHeight();
+    const SizeF viewSize = m_view->viewSize();
+    double viewWidth = viewSize.width();
+    double viewHeight = viewSize.height();
     double pageWidth = notationStyle()->styleValue(Sid::pageWidth).toDouble() * engraving::DPI
                        + 2 * MScore::horizontalPageGapOdd;
     double pageHeight = notationStyle()->styleValue(Sid::pageHeight).toDouble() * engraving::DPI
@@ -365,28 +369,29 @@ void NotationViewController::setViewMode(ViewMode viewMode)
 
 void NotationViewController::moveScreen(int direction)
 {
+    const SizeF viewSize = m_view->viewSize();
     INotationPtr notation = this->notation();
-    if (!notation || muse::RealIsNull(m_view->viewWidth())) {
+    if (!notation || muse::RealIsNull(viewSize.width())) {
         return;
     }
     double scale = m_view->currentScaling();
     if (notation->viewMode() == ViewMode::LINE) {
-        m_view->moveCanvasHorizontal(m_view->viewWidth() * direction * SCROLL_STEP / scale);
+        m_view->moveCanvasHorizontal(viewSize.width() * direction * SCROLL_STEP / scale);
     } else {
         PointF offset = m_view->toLogical(PointF());
         RectF rect = m_view->notationContentRect();
         if (direction > 0 && offset.y() <= 0.0) {
             if (offset.x() >= -NOTATION_SCREEN_PADDING) {
-                m_view->moveCanvas(m_view->viewWidth() * direction * SCROLL_STEP / scale,
-                                   offset.y() - NOTATION_SCREEN_PADDING - (rect.height() - m_view->viewHeight() / scale));
+                m_view->moveCanvas(viewSize.width() * direction * SCROLL_STEP / scale,
+                                   offset.y() - NOTATION_SCREEN_PADDING - (rect.height() - viewSize.height() / scale));
             }
-        } else if (direction < 0 && offset.y() >= (rect.height() - m_view->viewHeight() / scale)) {
-            double dx = m_view->viewWidth() * direction * SCROLL_STEP / scale;
+        } else if (direction < 0 && offset.y() >= (rect.height() - viewSize.height() / scale)) {
+            double dx = viewSize.width() * direction * SCROLL_STEP / scale;
             if (offset.x() < rect.width() + NOTATION_SCREEN_PADDING + dx) {
                 m_view->moveCanvas(dx, offset.y() + NOTATION_SCREEN_PADDING);
             }
         } else {
-            m_view->moveCanvasVertical(m_view->viewHeight() * direction * SCROLL_STEP / scale);
+            m_view->moveCanvasVertical(viewSize.height() * direction * SCROLL_STEP / scale);
         }
     }
 }
@@ -445,12 +450,13 @@ void NotationViewController::endOfScore()
     if (!notation) {
         return;
     }
+    const SizeF viewSize = m_view->viewSize();
     MeasureBase* lastMeasure = notation->elements()->msScore()->lastMeasureMM();
     RectF lmRect = lastMeasure->canvasBoundingRect();
     double scale = m_view->currentScaling();
-    double desiredX = std::max(-NOTATION_SCREEN_PADDING, lmRect.right() + NOTATION_SCREEN_PADDING - m_view->viewWidth() / scale);
+    double desiredX = std::max(-NOTATION_SCREEN_PADDING, lmRect.right() + NOTATION_SCREEN_PADDING - viewSize.width() / scale);
     double desiredY = std::max(-NOTATION_SCREEN_PADDING, lmRect.bottom()
-                               + lastMeasure->score()->style().styleD(Sid::spatium) * 5 - m_view->viewHeight() / scale);
+                               + lastMeasure->score()->style().styleD(Sid::spatium) * 5 - viewSize.height() / scale);
     PointF offset = m_view->toLogical(PointF());
     m_view->moveCanvas(offset.x() - desiredX, offset.y() - desiredY);
 }
@@ -478,8 +484,9 @@ void NotationViewController::wheelEvent(const WheelEvent& event)
         stepsX = dx / static_cast<double>(PIXELSSTEPSFACTOR);
         stepsY = dy / static_cast<double>(PIXELSSTEPSFACTOR);
     } else if (hasStepsScrolled) {
-        dx = (stepsScrolled.x() * std::max(2.0, m_view->viewWidth() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
-        dy = (stepsScrolled.y() * std::max(2.0, m_view->viewHeight() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+        const SizeF viewSize = m_view->viewSize();
+        dx = (stepsScrolled.x() * std::max(2.0, viewSize.width() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
+        dy = (stepsScrolled.y() * std::max(2.0, viewSize.height() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
         stepsX = static_cast<double>(stepsScrolled.x()) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
         stepsY = static_cast<double>(stepsScrolled.y()) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
     }
