@@ -72,52 +72,62 @@ RowLayout {
         Layout.preferredWidth: ui.theme.defaultButtonSize
         Layout.fillHeight: true
 
-        Rectangle {
-            anchors.horizontalCenter: linkCell.horizontalCenter
-            y: 0
-            width: 1
-            height: linkCell.height / 2 - (root.linkLines.showsIcon ? linkCell.iconGap : 0)
-
-            visible: root.linkLines.up ?? false
-            color: ui.theme.fontPrimaryColor
-            opacity: 0.5
-        }
-
-        Rectangle {
-            id: lineDown
-
-            anchors.horizontalCenter: linkCell.horizontalCenter
-            y: linkCell.height / 2 + (root.linkLines.showsIcon ? linkCell.iconGap : 0)
-            width: 1
-            height: linkCell.height - lineDown.y
-
-            visible: root.linkLines.down ?? false
-            color: ui.theme.fontPrimaryColor
-            opacity: 0.5
-        }
-
-        FlatButton {
-            id: linkButton
-
+        Loader {
             anchors.fill: linkCell
 
-            visible: root.linkLines.showsIcon ?? false
-            opacity: root.linkLines.dimmed ? 0.3 : 1
+            active: Boolean(root.linkLines.up || root.linkLines.down || root.linkLines.showsIcon)
 
-            objectName: "LinkBtn"
-            navigation.panel: root.navigationPanel
-            navigation.row: root.navigationRow
-            navigation.column: 2 // the expand button's column, free for staves
+            sourceComponent: Item {
+                id: linkContent
 
-            transparent: true
-            icon: IconCode.LINK
+                Rectangle {
+                    anchors.horizontalCenter: linkContent.horizontalCenter
+                    y: 0
+                    width: 1
+                    height: linkCell.height / 2 - (root.linkLines.showsIcon ? linkCell.iconGap : 0)
 
-            toolTipTitle: qsTrc("layoutpanel", "Linked staff")
-            toolTipDescription: root.linkDescription
+                    visible: root.linkLines.up ?? false
+                    color: ui.theme.fontPrimaryColor
+                    opacity: 0.5
+                }
 
-            // Pressing hides the hover tooltip
-            onClicked: {
-                ui.tooltip.show(linkButton, linkButton.toolTipTitle, linkButton.toolTipDescription)
+                Rectangle {
+                    id: lineDown
+
+                    anchors.horizontalCenter: linkContent.horizontalCenter
+                    y: linkCell.height / 2 + (root.linkLines.showsIcon ? linkCell.iconGap : 0)
+                    width: 1
+                    height: linkCell.height - lineDown.y
+
+                    visible: root.linkLines.down ?? false
+                    color: ui.theme.fontPrimaryColor
+                    opacity: 0.5
+                }
+
+                FlatButton {
+                    id: linkButton
+
+                    anchors.fill: linkContent
+
+                    visible: root.linkLines.showsIcon ?? false
+                    opacity: root.linkLines.dimmed ? 0.3 : 1
+
+                    objectName: "LinkBtn"
+                    navigation.panel: root.navigationPanel
+                    navigation.row: root.navigationRow
+                    navigation.column: 2 // the expand button's column, free for staves
+
+                    transparent: true
+                    icon: IconCode.LINK
+
+                    toolTipTitle: qsTrc("layoutpanel", "Linked staff")
+                    toolTipDescription: root.linkDescription
+
+                    // Pressing hides the hover tooltip
+                    onClicked: {
+                        ui.tooltip.show(linkButton, linkButton.toolTipTitle, linkButton.toolTipDescription)
+                    }
+                }
             }
         }
     }
