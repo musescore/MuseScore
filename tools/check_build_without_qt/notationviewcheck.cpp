@@ -73,20 +73,22 @@ int main()
     view.setMatrix(draw::Transform().scale(2.0, 2.0));
     check(equal(view.currentScaling(), 2.0), "the scaling of the view");
 
-    // The scene extends the view
+    // The scene has the view
     CheckScene scene(ctx);
+    NotationViewBase* sceneView = scene.view();
+    check(sceneView != nullptr, "the view of the scene");
 
-    scene.setViewSize(SizeF(800, 600));
-    check(equal(scene.viewWidth(), 800) && equal(scene.viewHeight(), 600), "the size of the view");
+    sceneView->setViewSize(SizeF(800, 600));
+    check(equal(sceneView->viewWidth(), 800) && equal(sceneView->viewHeight(), 600), "the size of the view");
 
-    scene.setMatrix(draw::Transform().scale(2.0, 2.0));
-    check(equal(scene.currentScaling(), 2.0), "the scaling of the matrix");
+    sceneView->setMatrix(draw::Transform().scale(2.0, 2.0));
+    check(equal(sceneView->currentScaling(), 2.0), "the scaling of the matrix");
 
-    const PointF logical = scene.toLogical(PointF(100, 50));
+    const PointF logical = sceneView->toLogical(PointF(100, 50));
     check(equal(logical.x(), 50) && equal(logical.y(), 25), "the view to the logical coordinates");
-    check(scene.fromLogical(logical) == PointF(100, 50), "the logical to the view coordinates");
+    check(sceneView->fromLogical(logical) == PointF(100, 50), "the logical to the view coordinates");
 
-    check(!scene.moveCanvas(10, 10), "the canvas is not moved without the notation");
+    check(!sceneView->moveCanvas(10, 10), "the canvas is not moved without the notation");
 
     scene.showElementPopup(mu::engraving::ElementType::DYNAMIC);
     scene.showElementPopup(mu::engraving::ElementType::DYNAMIC);

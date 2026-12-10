@@ -58,30 +58,59 @@ using namespace muse;
 using namespace muse::ui;
 using namespace muse::draw;
 
+class NotationScene::View : public NotationViewBase
+{
+public:
+    explicit View(NotationScene* scene)
+        : NotationViewBase(muse::iocCtxForQmlObject(scene)), m_scene(scene)
+    {
+    }
+
+    void scheduleRedraw(const RectF& rect = RectF()) override
+    {
+        m_scene->redraw(rect);
+    }
+
+    Pixmap foregroundWallpaper() const override
+    {
+        return m_scene->foregroundWallpaper();
+    }
+
+protected:
+    void onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType) override
+    {
+        NotationViewBase::onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
+        m_scene->onViewMatrixChanged(newMatrix);
+    }
+
+    void onPublishModeChanged() override
+    {
+        m_scene->onPublishModeChanged();
+    }
+
+private:
+    NotationScene* m_scene = nullptr;
+};
+
 NotationScene::NotationScene(QQuickItem* parent)
     : muse::uicomponents::QuickPaintedView(parent), NotationSceneBase(muse::iocCtxForQmlObject(this))
 {
+    setView(std::make_unique<View>(this));
+
     setFlag(ItemHasContents, true);
     setFlag(ItemAcceptsDrops, true);
     setAcceptedMouseButtons(Qt::AllButtons);
 
     // Must be connected before the handlers of the size change, they use the size of the transform
     connect(this, &QQuickPaintedItem::widthChanged, this, [this]() {
-        setViewSize(SizeF(width(), height()));
+        view()->setViewSize(SizeF(width(), height()));
     });
     connect(this, &QQuickPaintedItem::heightChanged, this, [this]() {
-        setViewSize(SizeF(width(), height()));
+        view()->setViewSize(SizeF(width(), height()));
     });
 
     connect(this, &QQuickPaintedItem::widthChanged, this, &NotationScene::onViewSizeChanged);
     connect(this, &QQuickPaintedItem::heightChanged, this, &NotationScene::onViewSizeChanged);
-
-    // The published view doesn't continue the note input of the notation
-    notationChanged().onNotify(this, [this]() {
-        if (publishMode() && isNoteEnterMode()) {
-            notationNoteInput()->endNoteInput(true);
-        }
-    });
 
     connect(this, &NotationScene::horizontalScrollChanged, [this]() {
         m_previousHorizontalScrollPosition = startHorizontalScrollPosition();
@@ -99,9 +128,9 @@ NotationScene::NotationScene(QQuickItem* parent)
 
 NotationScene::~NotationScene()
 {
-    if (notation() && isMainView()) {
-        notation()->accessibility()->setMapToScreenFunc(nullptr);
-        notation()->interaction()->setGetViewRectFunc(nullptr);
+    if (view()->notation() && isMainView()) {
+        view()->notation()->accessibility()->setMapToScreenFunc(nullptr);
+        view()->notation()->interaction()->setGetViewRectFunc(nullptr);
     }
 
     if (m_notationAutomationController) {
@@ -148,7 +177,7 @@ void NotationScene::load()
     });
 
     // Before the notation is loaded: the saved matrix is restored with the constraints of the scrollable area
-    setScrollAreaLimited(configuration()->isLimitCanvasScrollArea());
+    view()->setScrollAreaLimited(configuration()->isLimitCanvasScrollArea());
 
     onNotationSetup();
 
@@ -156,8 +185,8 @@ void NotationScene::load()
     initNavigatorOrientation();
 
     configuration()->isLimitCanvasScrollAreaChanged().onNotify(this, [this]() {
-        setScrollAreaLimited(configuration()->isLimitCanvasScrollArea());
-        ensureViewportInsideScrollableArea();
+        view()->setScrollAreaLimited(configuration()->isLimitCanvasScrollArea());
+        view()->ensureViewportInsideScrollableArea();
 
         emit horizontalScrollChanged();
         emit verticalScrollChanged();
@@ -169,7 +198,7 @@ void NotationScene::load()
         setSmoothPanning(configuration()->isSmoothPanning());
     }, async::Asyncable::Mode::SetReplace);
 
-    scheduleRedraw();
+    view()->scheduleRedraw();
 }
 
 void NotationScene::initBackground()
@@ -178,14 +207,14 @@ void NotationScene::initBackground()
 
     notationViewConfiguration()->backgroundChanged().onNotify(this, [this]() {
         emit backgroundColorChanged(notationViewConfiguration()->backgroundColor().toQColor());
-        scheduleRedraw();
+        view()->scheduleRedraw();
     }, async::Asyncable::Mode::SetReplace);
 }
 
 void NotationScene::initNavigatorOrientation()
 {
     notationConfiguration()->canvasOrientation().ch.onReceive(this, [this](muse::Orientation) {
-        moveCanvasToPosition(PointF(0, 0));
+        view()->moveCanvasToPosition(PointF(0, 0));
     }, async::Asyncable::Mode::SetReplace);
 }
 
@@ -198,8 +227,8 @@ void NotationScene::scrollHorizontal(qreal position)
         return;
     }
 
-    qreal dx = viewTransform().horizontalScrollableSize() * scrollStep;
-    moveCanvasHorizontal(-dx);
+    qreal dx = view()->viewTransform().horizontalScrollableSize() * scrollStep;
+    view()->moveCanvasHorizontal(-dx);
 }
 
 void NotationScene::scrollVertical(qreal position)
@@ -211,29 +240,29 @@ void NotationScene::scrollVertical(qreal position)
         return;
     }
 
-    qreal dy = viewTransform().verticalScrollableSize() * scrollStep;
-    moveCanvasVertical(-dy);
+    qreal dy = view()->viewTransform().verticalScrollableSize() * scrollStep;
+    view()->moveCanvasVertical(-dy);
 }
 
 void NotationScene::zoomIn()
 {
-    viewController()->zoomIn();
+    view()->viewController()->zoomIn();
 }
 
 void NotationScene::zoomOut()
 {
-    viewController()->zoomOut();
+    view()->viewController()->zoomOut();
 }
 
 void NotationScene::selectOnNavigationActive()
 {
     TRACEFUNC;
 
-    if (!notation()) {
+    if (!view()->notation()) {
         return;
     }
 
-    auto interaction = notation()->interaction();
+    auto interaction = view()->notation()->interaction();
     if (!interaction->selection()->isNone()) {
         return;
     }
@@ -245,33 +274,33 @@ void NotationScene::onCurrentNotationChanged()
 {
     TRACEFUNC;
 
-    if (notation()) {
-        onUnloadNotation(notation());
+    if (view()->notation()) {
+        onUnloadNotation(view()->notation());
     }
 
-    setNotation(projectSession()->currentNotation());
+    view()->setNotation(projectSession()->currentNotation());
 
-    if (!notation()) {
+    if (!view()->notation()) {
         return;
     }
 
-    onLoadNotation(notation());
+    onLoadNotation(view()->notation());
 }
 
 void NotationScene::onLoadNotation(INotationPtr)
 {
-    if (viewport().isValid() && !notation()->viewState()->isMatrixInited()) {
-        initZoomAndPosition();
+    if (view()->viewport().isValid() && !view()->notation()->viewState()->isMatrixInited()) {
+        view()->initZoomAndCanvasPosition();
     }
 
     if (publishMode()) {
-        notation()->painting()->setViewMode(ViewMode::PAGE);
+        view()->notation()->painting()->setViewMode(ViewMode::PAGE);
     } else {
-        notation()->painting()->setViewMode(notation()->viewState()->viewMode());
+        view()->notation()->painting()->setViewMode(view()->notation()->viewState()->viewMode());
     }
 
     // The view mode changes the layout, and the subscriptions below that keep the content up to date are not installed yet
-    updateContent();
+    view()->updateContent();
 
     if (isNoteEnterMode()) {
         emit activeFocusRequested();
@@ -288,30 +317,30 @@ void NotationScene::onLoadNotation(INotationPtr)
     // FIXME: only un-/re-subscribe when master notation changes
     m_notationAutomationController->init();
     notationAutomation()->automationModeEnabledChanged().onNotify(this, [this]() {
-        scheduleRedraw();
+        view()->scheduleRedraw();
         emit automationModeChanged();
     });
 
     if (isMainView()) {
         connect(this, &QQuickPaintedItem::focusChanged, this, [this](bool focused) {
-            if (notation()) {
-                notation()->accessibility()->setEnabled(focused);
+            if (view()->notation()) {
+                view()->notation()->accessibility()->setEnabled(focused);
             }
         });
 
-        notation()->accessibility()->setMapToScreenFunc([this](const RectF& elementRect) {
+        view()->notation()->accessibility()->setMapToScreenFunc([this](const RectF& elementRect) {
             if (elementRect.isEmpty()) {
                 return RectF(PointF::fromQPointF(mapToGlobal({ 0, 0 })), SizeF(width(), height()));
             }
 
-            auto res = fromLogical(elementRect);
+            auto res = view()->fromLogical(elementRect);
             res = RectF(PointF::fromQPointF(mapToGlobal(res.topLeft().toQPointF())), SizeF(res.width(), res.height()));
 
             return res;
         });
 
-        notation()->interaction()->setGetViewRectFunc([this]() {
-            return viewport();
+        view()->notation()->interaction()->setGetViewRectFunc([this]() {
+            return view()->viewport();
         });
     }
 
@@ -319,7 +348,7 @@ void NotationScene::onLoadNotation(INotationPtr)
         forceFocusIn();
     });
 
-    scheduleRedraw();
+    view()->scheduleRedraw();
 
     emit horizontalScrollChanged();
     emit verticalScrollChanged();
@@ -329,21 +358,19 @@ void NotationScene::onLoadNotation(INotationPtr)
 
 void NotationScene::onUnloadNotation(INotationPtr)
 {
-    INotationInteractionPtr interaction = notation()->interaction();
+    INotationInteractionPtr interaction = view()->notation()->interaction();
     interaction->dropChanged().disconnect(this);
     notationAutomation()->automationModeEnabledChanged().disconnect(this);
 
     if (isMainView()) {
         disconnect(this, &QQuickPaintedItem::focusChanged, this, nullptr);
-        notation()->accessibility()->setMapToScreenFunc(nullptr);
-        notation()->interaction()->setGetViewRectFunc(nullptr);
+        view()->notation()->accessibility()->setMapToScreenFunc(nullptr);
+        view()->notation()->interaction()->setGetViewRectFunc(nullptr);
     }
 }
 
-void NotationScene::onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType)
+void NotationScene::onViewMatrixChanged(const Transform& newMatrix)
 {
-    NotationSceneBase::onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
-
     if (m_notationAutomationController) {
         m_notationAutomationController->setViewMatrix(newMatrix);
     }
@@ -360,11 +387,11 @@ void NotationScene::onViewSizeChanged()
 {
     TRACEFUNC;
 
-    if (!notation()) {
+    if (!view()->notation()) {
         return;
     }
 
-    adjustToViewSize();
+    view()->adjustToViewSize();
 
     emit horizontalScrollChanged();
     emit verticalScrollChanged();
@@ -375,12 +402,12 @@ void NotationScene::onViewSizeChanged()
 
 INotationInteractionPtr NotationScene::notationInteraction() const
 {
-    return notation() ? notation()->interaction() : nullptr;
+    return view()->notation() ? view()->notation()->interaction() : nullptr;
 }
 
 INotationPlaybackPtr NotationScene::notationPlayback() const
 {
-    return notation() ? notation()->masterNotation()->playback() : nullptr;
+    return view()->notation() ? view()->notation()->masterNotation()->playback() : nullptr;
 }
 
 void NotationScene::setViewCursor(ViewCursor cursor)
@@ -405,12 +432,12 @@ INotationNoteInputPtr NotationScene::notationNoteInput() const
 
 INotationElementsPtr NotationScene::notationElements() const
 {
-    return notation() ? notation()->elements() : nullptr;
+    return view()->notation() ? view()->notation()->elements() : nullptr;
 }
 
 INotationStylePtr NotationScene::notationStyle() const
 {
-    return notation() ? notation()->style() : nullptr;
+    return view()->notation() ? view()->notation()->style() : nullptr;
 }
 
 INotationSelectionPtr NotationScene::notationSelection() const
@@ -420,7 +447,15 @@ INotationSelectionPtr NotationScene::notationSelection() const
 
 INotationAutomationPtr NotationScene::notationAutomation() const
 {
-    return notation() ? notation()->masterNotation()->automation() : nullptr;
+    return view()->notation() ? view()->notation()->masterNotation()->automation() : nullptr;
+}
+
+void NotationScene::onNotationSet()
+{
+    // The published view doesn't continue the note input of the notation
+    if (publishMode() && isNoteEnterMode()) {
+        notationNoteInput()->endNoteInput(true);
+    }
 }
 
 void NotationScene::onNoteInputStateChanged()
@@ -505,7 +540,7 @@ void NotationScene::paint(QPainter* qp)
         return;
     }
 
-    paintView(painter, rect);
+    paintScene(painter, rect);
 }
 
 void NotationScene::onNotationSetup()
@@ -518,7 +553,7 @@ void NotationScene::onNotationSetup()
     });
 
     uiConfiguration()->currentThemeChanged().onNotify(this, [this]() {
-        scheduleRedraw();
+        view()->scheduleRedraw();
     }, async::Asyncable::Mode::SetReplace);
 }
 
@@ -532,43 +567,63 @@ void NotationScene::paintBackground(const RectF& rect, muse::draw::Painter* pain
         painter->fillRect(rect, notationViewConfiguration()->backgroundColor().toQColor());
     } else {
         painter->drawTiledPixmap(rect, wallpaper,
-                                 rect.topLeft() - PointF(viewTransform().matrix().m31(), viewTransform().matrix().m32()));
+                                 rect.topLeft() - PointF(view()->viewTransform().matrix().m31(), view()->viewTransform().matrix().m32()));
     }
 }
 
 QVariant NotationScene::matrix() const
 {
-    return Transform::toQTransform(viewTransform().matrix());
+    return Transform::toQTransform(view()->viewTransform().matrix());
 }
 
 QRectF NotationScene::viewport_property() const
 {
-    return viewport().toQRectF();
+    return view()->viewport().toQRectF();
 }
 
 qreal NotationScene::horizontalScrollbarSize() const
 {
-    return viewTransform().horizontalScrollbarSize();
+    return view()->viewTransform().horizontalScrollbarSize();
 }
 
 qreal NotationScene::verticalScrollbarSize() const
 {
-    return viewTransform().verticalScrollbarSize();
+    return view()->viewTransform().verticalScrollbarSize();
 }
 
 qreal NotationScene::startHorizontalScrollPosition() const
 {
-    return viewTransform().startHorizontalScrollPosition();
+    return view()->viewTransform().startHorizontalScrollPosition();
 }
 
 qreal NotationScene::startVerticalScrollPosition() const
 {
-    return viewTransform().startVerticalScrollPosition();
+    return view()->viewTransform().startVerticalScrollPosition();
 }
 
 bool NotationScene::moveCanvas(double dx, double dy)
 {
-    return NotationSceneBase::moveCanvas(dx, dy);
+    return view()->moveCanvas(dx, dy);
+}
+
+bool NotationScene::publishMode() const
+{
+    return view()->publishMode();
+}
+
+void NotationScene::setPublishMode(bool publishMode)
+{
+    view()->setPublishMode(publishMode);
+}
+
+bool NotationScene::syncMatrixWithViewState() const
+{
+    return view()->syncMatrixWithViewState();
+}
+
+void NotationScene::setSyncMatrixWithViewState(bool sync)
+{
+    view()->setSyncMatrixWithViewState(sync);
 }
 
 void NotationScene::scheduleAdvance()
@@ -583,7 +638,7 @@ void NotationScene::scheduleAdvance()
     m_advanceTimer.start(std::max(0, static_cast<int>(delay.count())));
 }
 
-void NotationScene::scheduleRedraw(const muse::RectF& rect)
+void NotationScene::redraw(const muse::RectF& rect)
 {
     muse::RectF redrawRect = correctDrawRect(rect);
 
@@ -874,7 +929,7 @@ bool NotationScene::isInited() const
         return false;
     }
 
-    return notation() != nullptr;
+    return view()->notation() != nullptr;
 }
 
 void NotationScene::onPlayingChanged(bool isPlaying)
@@ -890,7 +945,7 @@ void NotationScene::onPlaybackCursorRectChanged()
         return;
     }
 
-    QRectF cursorRect = fromLogical(playbackCursorControl()->geometry()).toQRectF();
+    QRectF cursorRect = view()->fromLogical(playbackCursorControl()->geometry()).toQRectF();
     cursorRect.setWidth(std::max(std::round(cursorRect.width()), 1.0)); // makes it move more smoothly
 
     QRectF viewRect(0.0, 0.0, width(), height());

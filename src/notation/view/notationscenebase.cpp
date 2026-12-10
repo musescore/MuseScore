@@ -21,12 +21,14 @@
  */
 #include "notationscenebase.h"
 
+#include "engraving/dom/masterscore.h"
 #include "engraving/dom/page.h"
 #include "engraving/dom/shadownote.h"
 #include "engraving/dom/system.h"
 #include "engraving/dom/textbase.h"
 
 #include "../imasternotation.h"
+#include "../inotationelements.h"
 #include "../inotationinteraction.h"
 #include "../inotationnoteinput.h"
 #include "../inotationpainting.h"
@@ -47,7 +49,7 @@ using namespace mu::notation;
 using namespace mu::engraving;
 
 NotationSceneBase::NotationSceneBase(const muse::modularity::ContextPtr& iocCtx)
-    : NotationViewBase(iocCtx),
+    : muse::Contextable(iocCtx),
     m_noteInputCursor([this]() {
     return std::make_shared<NoteInputCursor>(iocContext(), notationViewConfiguration()->thinNoteInputCursor());
 }),
@@ -59,10 +61,11 @@ NotationSceneBase::NotationSceneBase(const muse::modularity::ContextPtr& iocCtx)
     m_continuousPanel([]() { return std::make_shared<ContinuousPanel>(); })
 {
     initControlSlots();
+    setView(std::make_unique<NotationViewBase>(iocCtx));
 }
 
 NotationSceneBase::NotationSceneBase(const muse::Contextable::GetContext& getContext)
-    : NotationViewBase(getContext),
+    : muse::Contextable(getContext),
     m_noteInputCursor([this]() {
     return std::make_shared<NoteInputCursor>(iocContext(), notationViewConfiguration()->thinNoteInputCursor());
 }),
@@ -74,22 +77,81 @@ NotationSceneBase::NotationSceneBase(const muse::Contextable::GetContext& getCon
     m_continuousPanel([]() { return std::make_shared<ContinuousPanel>(); })
 {
     initControlSlots();
+    setView(std::make_unique<NotationViewBase>(getContext));
 }
 
-NotationSceneBase::~NotationSceneBase() = default;
+NotationSceneBase::~NotationSceneBase()
+{
+    unsubscribeFromView();
+}
 
 void NotationSceneBase::initControlSlots()
 {
     // The geometry of the loop markers is changed in the logical coordinates, the scene redraws the whole view
-    m_loopInMarker.setOnChanged([this]() { scheduleRedraw(); });
-    m_loopOutMarker.setOnChanged([this]() { scheduleRedraw(); });
+    m_loopInMarker.setOnChanged([this]() { m_view->scheduleRedraw(); });
+    m_loopOutMarker.setOnChanged([this]() { m_view->scheduleRedraw(); });
     m_playbackCursor.setOnChanged([this]() { onPlaybackCursorChanged(); });
 
     // The controls of the host may change their look by themselves
-    m_noteInputCursor.setOnChanged([this]() { scheduleRedraw(); });
-    m_noteInputRuler.setOnChanged([this]() { scheduleRedraw(); });
-    m_pendingTupletMarker.setOnChanged([this]() { scheduleRedraw(); });
-    m_continuousPanel.setOnChanged([this]() { scheduleRedraw(); });
+    m_noteInputCursor.setOnChanged([this]() { m_view->scheduleRedraw(); });
+    m_noteInputRuler.setOnChanged([this]() { m_view->scheduleRedraw(); });
+    m_pendingTupletMarker.setOnChanged([this]() { m_view->scheduleRedraw(); });
+    m_continuousPanel.setOnChanged([this]() { m_view->scheduleRedraw(); });
+}
+
+void NotationSceneBase::setView(std::unique_ptr<NotationViewBase> view)
+{
+    IF_ASSERT_FAILED(view) {
+        return;
+    }
+
+    // The controllers work through the view they were created with
+    IF_ASSERT_FAILED(!m_inputController) {
+        return;
+    }
+
+    if (m_view) {
+        unsubscribeFromView();
+    }
+
+    m_view = std::move(view);
+    subscribeToView();
+
+    // The scene follows the notation of the new view
+    onViewNotationChanged();
+}
+
+NotationViewBase* NotationSceneBase::view() const
+{
+    return m_view.get();
+}
+
+INotationPtr NotationSceneBase::viewNotation() const
+{
+    return m_view->notation();
+}
+
+void NotationSceneBase::subscribeToView()
+{
+    m_view->notationChanged().onNotify(this, [this]() {
+        onViewNotationChanged();
+    });
+
+    m_view->canvasMoved().onNotify(this, [this]() {
+        onCanvasMoved();
+    });
+
+    // The popup stays at its element, it is hidden when the view is zoomed or moved
+    m_view->scalingChanged().onNotify(this, [this]() {
+        hideElementPopup();
+    });
+}
+
+void NotationSceneBase::unsubscribeFromView()
+{
+    m_view->notationChanged().disconnect(this);
+    m_view->canvasMoved().disconnect(this);
+    m_view->scalingChanged().disconnect(this);
 }
 
 void NotationSceneBase::init()
@@ -98,10 +160,10 @@ void NotationSceneBase::init()
         return;
     }
 
-    NotationViewBase::init();
+    m_view->init();
 
     // The commands of the UI (the context menu of the selection, the search, the popups) are the scene's
-    viewController()->setScene(this);
+    m_view->viewController()->setScene(this);
 
     m_inputController = createInputController();
     m_inputController->setReadonly(readonly());
@@ -110,7 +172,7 @@ void NotationSceneBase::init()
 
 std::unique_ptr<NotationViewInputController> NotationSceneBase::createInputController()
 {
-    return std::make_unique<NotationViewInputController>(this, this, viewController(), iocContext());
+    return std::make_unique<NotationViewInputController>(m_view.get(), this, m_view->viewController(), iocContext());
 }
 
 NotationViewInputController* NotationSceneBase::inputController() const
@@ -118,20 +180,36 @@ NotationViewInputController* NotationSceneBase::inputController() const
     return m_inputController.get();
 }
 
+bool NotationSceneBase::readonly() const
+{
+    return m_view->readonly();
+}
+
 void NotationSceneBase::setReadonly(bool readonly)
 {
+    if (m_view->readonly() == readonly) {
+        return;
+    }
+
     if (m_inputController) {
         m_inputController->setReadonly(readonly);
     }
 
-    NotationViewBase::setReadonly(readonly);
+    m_view->setReadonly(readonly);
+
+    onReadonlyChanged();
 }
 
-void NotationSceneBase::onNotationSet()
+void NotationSceneBase::onReadonlyChanged()
 {
-    NotationViewBase::onNotationSet();
+}
 
-    const INotationPtr notation = this->notation();
+void NotationSceneBase::onViewNotationChanged()
+{
+    unsubscribeFromNotation();
+
+    const INotationPtr notation = viewNotation();
+
     m_noteInputCursor.setNotation(notation);
     m_noteInputRuler.setNotation(notation);
     m_pendingTupletMarker.setNotation(notation);
@@ -139,39 +217,65 @@ void NotationSceneBase::onNotationSet()
     m_loopOutMarker.setNotation(notation);
     m_playbackCursor.setNotation(notation);
     m_continuousPanel.setNotation(notation);
+
+    if (notation) {
+        subscribeToNotation();
+    }
+
+    updateViewLeftInset();
+
+    onNotationSet();
+}
+
+void NotationSceneBase::onNotationSet()
+{
 }
 
 void NotationSceneBase::subscribeToNotation()
 {
-    const INotationPtr notation = this->notation();
+    const INotationPtr notation = viewNotation();
 
     subscribeToPlayback();
 
-    NotationViewBase::subscribeToNotation();
+    //! NOTE The subscriptions to the notation have their own receiver:
+    //! the scene drops them without the notation (the view has already the next one when the scene unsubscribes)
+    muse::async::Asyncable* receiver = &m_notationReceiver;
 
-    notation->interaction()->noteInput()->stateChanged().onNotify(this, [this]() {
+    // The view is subscribed before: it has updated its content when the scene receives the change
+    notation->notationChanged().onReceive(receiver, [this](const RectF&) {
+        onNotationChanged();
+    });
+
+    // Layout may delete the cached page before notationChanged is sent
+    notation->elements()->msScore()->changesChannel().onReceive(receiver, [this](const ScoreChanges&) {
+        m_playbackPageCache = PlaybackPageCache();
+    });
+
+    notation->interaction()->noteInput()->stateChanged().onNotify(receiver, [this]() {
         onNoteInputStateChanged();
     });
 
-    notation->interaction()->shadowNoteChanged().onReceive(this, [this](bool visible) {
+    notation->interaction()->shadowNoteChanged().onReceive(receiver, [this](bool visible) {
         onShadowNoteChanged(visible);
     });
 
-    notation->interaction()->textCursorBlinkingChanged().onNotify(this, [this]() {
+    notation->interaction()->textCursorBlinkingChanged().onNotify(receiver, [this]() {
         updateTextCursorBlinking();
     });
 
-    notation->interaction()->textEditingStarted().onNotify(this, [this]() {
+    notation->interaction()->textEditingStarted().onNotify(receiver, [this]() {
         updateTextCursorBlinking();
+        m_isTextInputActive = true;
         setTextInputActive(true);
     });
 
-    notation->interaction()->textEditingEnded().onReceive(this, [this](const TextBase*) {
+    notation->interaction()->textEditingEnded().onReceive(receiver, [this](const TextBase*) {
         updateTextCursorBlinking();
+        m_isTextInputActive = false;
         setTextInputActive(false);
     });
 
-    notation->interaction()->noteInput()->noteInputStarted().onReceive(this, [this](bool focusNotation) {
+    notation->interaction()->noteInput()->noteInputStarted().onReceive(receiver, [this](bool focusNotation) {
         if (focusNotation) {
             requestFocus();
         }
@@ -183,58 +287,46 @@ void NotationSceneBase::subscribeToNotation()
 
     updateLoopMarkers();
     // FIXME: only un-/re-subscribe when master notation changes
-    notation->masterNotation()->playback()->loopBoundariesChanged().onNotify(this, [this]() {
+    notation->masterNotation()->playback()->loopBoundariesChanged().onNotify(receiver, [this]() {
         updateLoopMarkers();
-        scheduleRedraw();
+        m_view->scheduleRedraw();
+    });
+
+    // The panel covers the view only in the continuous view
+    notation->viewModeChanged().onNotify(receiver, [this]() {
+        updateViewLeftInset();
     });
 }
 
 void NotationSceneBase::unsubscribeFromNotation()
 {
-    const INotationPtr notation = this->notation();
+    m_notationReceiver.async_disconnectAll();
 
     m_playbackPageCache = PlaybackPageCache();
+    m_shadowNoteLogicRect = RectF();
+    m_previewMeasureLogicRect = RectF();
+    m_nextTextCursorBlink.reset();
 
     // The end of the editing of the text is not received after the unsubscription
-    if (notation->interaction()->isTextEditingStarted()) {
+    if (m_isTextInputActive) {
+        m_isTextInputActive = false;
         setTextInputActive(false);
     }
-
-    NotationViewBase::unsubscribeFromNotation();
-
-    notation->interaction()->noteInput()->stateChanged().disconnect(this);
-    notation->interaction()->shadowNoteChanged().disconnect(this);
-    notation->interaction()->textCursorBlinkingChanged().disconnect(this);
-    notation->interaction()->textEditingStarted().disconnect(this);
-    notation->interaction()->textEditingEnded().disconnect(this);
-    notation->interaction()->noteInput()->noteInputStarted().disconnect(this);
-
-    m_nextTextCursorBlink.reset();
-    notation->masterNotation()->playback()->loopBoundariesChanged().disconnect(this);
 }
 
-void NotationSceneBase::onNotationChanged(const RectF& logicRect)
+void NotationSceneBase::onNotationChanged()
 {
     m_playbackPageCache = PlaybackPageCache();
 
     updateLoopMarkers();
     updateShadowNoteVisibility();
-    NotationViewBase::onNotationChanged(logicRect);
-}
-
-void NotationSceneBase::onScoreChanged()
-{
-    // The layout may delete the cached page
-    m_playbackPageCache = PlaybackPageCache();
-
-    NotationViewBase::onScoreChanged();
 }
 
 void NotationSceneBase::updateLoopMarkers()
 {
     TRACEFUNC;
 
-    const INotationPtr notation = this->notation();
+    const INotationPtr notation = viewNotation();
     if (!notation) {
         return;
     }
@@ -266,64 +358,64 @@ void NotationSceneBase::onNoteInputStateChanged()
 
     updateLoopMarkers();
     updateShadowNoteVisibility();
-    scheduleRedraw();
+    m_view->scheduleRedraw();
 }
 
 void NotationSceneBase::updateShadowNoteVisibility()
 {
-    const INotationPtr notation = this->notation();
+    const INotationPtr notation = viewNotation();
     INotationInteractionPtr interaction = notation ? notation->interaction() : nullptr;
     const ShadowNote* shadowNote = interaction ? interaction->shadowNote() : nullptr;
     if (!shadowNote || !shadowNote->visible()) {
-        m_shadowNoteRect = RectF();
-        m_previewMeasureRect = RectF();
+        m_shadowNoteLogicRect = RectF();
+        m_previewMeasureLogicRect = RectF();
         return;
     }
 
     if (interaction->noteInput()->isNoteInputMode()) {
         //! NOTE: The following may actually hide the shadow note
         //! if the position is no longer valid...
-        interaction->showShadowNoteForPosition(toLogical(pointerPosition()));
+        interaction->showShadowNoteForPosition(m_view->toLogical(pointerPosition()));
     } else {
         interaction->hideShadowNote();
-        m_shadowNoteRect = RectF();
-        m_previewMeasureRect = RectF();
+        m_shadowNoteLogicRect = RectF();
+        m_previewMeasureLogicRect = RectF();
     }
 }
 
 void NotationSceneBase::onShadowNoteChanged(bool visible)
 {
-    if (m_shadowNoteRect.isValid()) {
-        scheduleRedraw(m_shadowNoteRect);
+    if (m_shadowNoteLogicRect.isValid()) {
+        m_view->scheduleRedraw(m_view->fromLogical(m_shadowNoteLogicRect));
     }
 
-    if (m_previewMeasureRect.isValid()) {
-        scheduleRedraw(m_previewMeasureRect);
+    if (m_previewMeasureLogicRect.isValid()) {
+        m_view->scheduleRedraw(m_view->fromLogical(m_previewMeasureLogicRect));
     }
 
     if (!visible) {
-        m_shadowNoteRect = RectF();
-        m_previewMeasureRect = RectF();
+        m_shadowNoteLogicRect = RectF();
+        m_previewMeasureLogicRect = RectF();
         return;
     }
 
-    INotationInteractionPtr interaction = notation()->interaction();
+    INotationInteractionPtr interaction = viewNotation()->interaction();
 
-    RectF shadowNoteRect = fromLogical(interaction->shadowNoteRect());
+    const RectF shadowNoteLogicRect = interaction->shadowNoteRect();
 
-    if (shadowNoteRect.isValid()) {
-        scheduleRedraw(shadowNoteRect);
+    if (shadowNoteLogicRect.isValid()) {
+        m_view->scheduleRedraw(m_view->fromLogical(shadowNoteLogicRect));
     }
 
-    m_shadowNoteRect = shadowNoteRect;
+    m_shadowNoteLogicRect = shadowNoteLogicRect;
 
-    RectF previewMeasureRect = fromLogical(interaction->previewMeasureRect());
+    const RectF previewMeasureLogicRect = interaction->previewMeasureRect();
 
-    if (previewMeasureRect.isValid()) {
-        scheduleRedraw(previewMeasureRect);
+    if (previewMeasureLogicRect.isValid()) {
+        m_view->scheduleRedraw(m_view->fromLogical(previewMeasureLogicRect));
     }
 
-    m_previewMeasureRect = previewMeasureRect;
+    m_previewMeasureLogicRect = previewMeasureLogicRect;
 }
 
 // Time
@@ -374,7 +466,7 @@ void NotationSceneBase::onIsMainViewChanged()
 
 void NotationSceneBase::onPlaybackCursorChanged()
 {
-    scheduleRedraw();
+    m_view->scheduleRedraw();
 }
 
 void NotationSceneBase::advance(TimePoint now)
@@ -385,7 +477,7 @@ void NotationSceneBase::advance(TimePoint now)
     }
 
     if (m_nextTextCursorBlink && now >= *m_nextTextCursorBlink) {
-        if (const INotationPtr notation = this->notation()) {
+        if (const INotationPtr notation = viewNotation()) {
             notation->interaction()->blinkTextCursor();
         }
         m_nextTextCursorBlink = now + m_textCursorBlinkHalfPeriod;
@@ -445,7 +537,7 @@ void NotationSceneBase::updatePlayingState()
         updatePlaybackCursorInterpolated(now);
         m_nextPlaybackCursorUpdate = now + PLAYBACK_CURSOR_UPDATE_INTERVAL;
     } else {
-        scheduleRedraw();
+        m_view->scheduleRedraw();
     }
 
     scheduleAdvance();
@@ -453,7 +545,7 @@ void NotationSceneBase::updatePlayingState()
 
 void NotationSceneBase::updatePlaybackCursorInterpolated(TimePoint now)
 {
-    const INotationPtr notation = this->notation();
+    const INotationPtr notation = viewNotation();
     if (!notation) {
         return;
     }
@@ -486,21 +578,21 @@ void NotationSceneBase::movePlaybackCursor(muse::midi::tick_t tick, TimePoint no
         return;
     }
 
-    if ((notation()->viewMode() == engraving::LayoutMode::LINE) && m_isSmoothPanningEnabled
+    if ((viewNotation()->viewMode() == engraving::LayoutMode::LINE) && m_isSmoothPanningEnabled
         && adjustCanvasPositionSmoothPan(cursorRect)) {
         return;
     }
 
     if (now >= m_autoScrollSuppressedUntil) {
         bool adjustVertically = shouldAdjustCanvasVerticallyDuringPlayback(cursorRect);
-        adjustCanvasPosition(cursorRect, adjustVertically);
+        m_view->adjustCanvasPosition(cursorRect, adjustVertically);
     }
 }
 
 void NotationSceneBase::updateTextCursorBlinking()
 {
     // Only the main view drives the blinking, otherwise every view of the notation (e.g. the navigator) would toggle the cursor
-    const INotationPtr notation = this->notation();
+    const INotationPtr notation = viewNotation();
     const int halfPeriodMs = notationViewConfiguration()->cursorFlashTimeMs() / 2;
     const bool blinking = m_isMainView && notation && notation->interaction()->isTextCursorBlinking() && halfPeriodMs > 0;
     if (!blinking) {
@@ -521,23 +613,23 @@ void NotationSceneBase::updateTextCursorBlinking()
 
 bool NotationSceneBase::adjustCanvasPositionSmoothPan(const RectF& logicRect)
 {
-    RectF viewRect = viewport();
+    RectF viewRect = m_view->viewport();
     PointF pos(logicRect.x() - (viewRect.width() / 2), viewRect.y());
 
-    if (!viewport().intersects(logicRect)) {
+    if (!viewRect.intersects(logicRect)) {
         pos.setY(logicRect.y() - (viewRect.height() / 2));
     }
 
-    return moveCanvasToPosition(pos);
+    return m_view->moveCanvasToPosition(pos);
 }
 
 bool NotationSceneBase::shouldAdjustCanvasVerticallyDuringPlayback(const RectF& cursorRect)
 {
-    if (!viewport().intersects(cursorRect)) {
+    if (!m_view->viewport().intersects(cursorRect)) {
         return true;
     }
 
-    const Page* page = pageByPoint(cursorRect.topRight());
+    const Page* page = m_view->pageByPoint(cursorRect.topRight());
     if (!page) {
         return false;
     }
@@ -566,74 +658,27 @@ bool NotationSceneBase::shouldAdjustCanvasVerticallyDuringPlayback(const RectF& 
     return adjustVertically;
 }
 
-// The matrix
-
-void NotationSceneBase::setScaling(double scaling, const PointF& pos, bool overrideZoomType)
-{
-    hideElementPopup();
-
-    NotationViewBase::setScaling(scaling, pos, overrideZoomType);
-}
-
-bool NotationSceneBase::moveCanvas(double dx, double dy)
-{
-    if (!NotationViewBase::moveCanvas(dx, dy)) {
-        return false;
-    }
-
-    hideElementPopup();
-
-    return true;
-}
-
-void NotationSceneBase::resetMatrix()
-{
-    m_shadowNoteRect = RectF();
-    m_previewMeasureRect = RectF();
-
-    NotationViewBase::resetMatrix();
-}
-
-void NotationSceneBase::onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType)
-{
-    Transform oldMatrixInverted = oldMatrix.inverted();
-
-    if (m_shadowNoteRect.isValid()) {
-        RectF logicRect = oldMatrixInverted.map(m_shadowNoteRect);
-        m_shadowNoteRect = newMatrix.map(logicRect);
-    }
-
-    if (m_previewMeasureRect.isValid()) {
-        RectF logicRect = oldMatrixInverted.map(m_previewMeasureRect);
-        m_previewMeasureRect = newMatrix.map(logicRect);
-    }
-
-    NotationViewBase::onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
-}
+// The view
 
 void NotationSceneBase::onCanvasMoved()
 {
     m_autoScrollSuppressedUntil = currentTime() + std::chrono::seconds(2);
 
-    NotationViewBase::onCanvasMoved();
-}
-
-double NotationSceneBase::continuousPanelWidth()
-{
-    return m_continuousPanel->width();
+    // The popup stays at its element, it is hidden when the view is zoomed or moved
+    hideElementPopup();
 }
 
 // Paint
 
-void NotationSceneBase::paintView(Painter* painter, const RectF& viewRect)
+void NotationSceneBase::paintScene(Painter* painter, const RectF& viewRect)
 {
     TRACEFUNC;
 
-    if (!notation() || isViewSizeEmpty()) {
+    if (!viewNotation() || m_view->isViewSizeEmpty()) {
         return;
     }
 
-    NotationViewBase::paintView(painter, viewRect);
+    m_view->paintView(painter, viewRect);
 
     paintInteraction(painter);
     paintControls(painter);
@@ -641,8 +686,8 @@ void NotationSceneBase::paintView(Painter* painter, const RectF& viewRect)
 
 void NotationSceneBase::paintInteraction(Painter* painter)
 {
-    const INotationPtr notation = this->notation();
-    if (!notation || publishMode() || readonly()) {
+    const INotationPtr notation = viewNotation();
+    if (!notation || m_view->publishMode() || m_view->readonly()) {
         return;
     }
 
@@ -651,13 +696,13 @@ void NotationSceneBase::paintInteraction(Painter* painter)
 
 void NotationSceneBase::paintControls(Painter* painter)
 {
-    const INotationPtr notation = this->notation();
+    const INotationPtr notation = viewNotation();
     if (!notation) {
         return;
     }
 
     const INotationNoteInputPtr noteInput = notation->interaction()->noteInput();
-    const bool isNoteInput = noteInput->isNoteInputMode() && !publishMode();
+    const bool isNoteInput = noteInput->isNoteInputMode() && !m_view->publishMode();
     const bool isRuler = isNoteInput && noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)
                          && !notationConfiguration()->useNoteInputCursorInInputByDuration();
     m_noteInputRuler.setVisible(isRuler);
@@ -668,15 +713,17 @@ void NotationSceneBase::paintControls(Painter* painter)
     m_continuousPanel.setVisible(isContinuousView);
 
     SceneControlContext ctx;
-    ctx.transform = &viewTransform();
+    ctx.transform = &m_view->viewTransform();
     ctx.paintOptions.invertColors = notationViewConfiguration()->shouldInvertScore();
     if (isContinuousView) {
-        ctx.foregroundWallpaper = foregroundWallpaper();
+        ctx.foregroundWallpaper = m_view->foregroundWallpaper();
     }
 
     for (const INotationSceneControlPtr& control : controlsInPaintOrder()) {
         control->paint(painter, ctx);
     }
+
+    updateViewLeftInset();
 }
 
 std::vector<INotationSceneControlPtr> NotationSceneBase::controlsInPaintOrder()
@@ -740,6 +787,16 @@ void NotationSceneBase::setPlaybackCursorControl(IPlaybackCursorControlPtr contr
 void NotationSceneBase::setContinuousPanelControl(IContinuousPanelControlPtr control)
 {
     m_continuousPanel.setControl(control);
+    updateViewLeftInset();
+}
+
+void NotationSceneBase::updateViewLeftInset()
+{
+    // The panel covers the left side of the view only in the continuous view.
+    // Its width is calculated when it is painted, so the scene updates the inset after the painting
+    const INotationPtr notation = viewNotation();
+    const bool isContinuousView = notation && notation->viewMode() == engraving::LayoutMode::LINE;
+    m_view->setLeftInset(isContinuousView ? m_continuousPanel->width() : 0.0);
 }
 
 INotationSceneControlPtr NotationSceneBase::noteInputCursorControl()
@@ -807,7 +864,7 @@ void NotationSceneBase::showContextMenu(ElementType elementType, const std::opti
         return;
     }
 
-    const PointF pos = viewPos ? *viewPos : PointF(viewWidth() / 2, viewHeight() / 2);
+    const PointF pos = viewPos ? *viewPos : PointF(m_view->viewWidth() / 2, m_view->viewHeight() / 2);
 
     openContextMenu(elementType, pos);
 }

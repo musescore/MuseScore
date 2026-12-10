@@ -47,6 +47,7 @@
 namespace mu::notation {
 //! NOTE The scene of the notation on the desktop (QtQuick): the main view of the score with the controls and the editing.
 //! It converts the events of Qt for the input controller, paints the background, shows the menus and the popups by QML.
+//! Its view (NotationScene::View) redraws this item.
 //! The views without the controls (e.g. the navigator, the preview of the template) are NotationView
 class NotationScene : public muse::uicomponents::QuickPaintedView, public NotationSceneBase
 {
@@ -100,7 +101,7 @@ public:
 
     Q_INVOKABLE void setPlaybackCursorItem(QQuickItem* cursor);
 
-    Q_INVOKABLE bool moveCanvas(double dx, double dy) override;
+    Q_INVOKABLE bool moveCanvas(double dx, double dy);
 
     Q_INVOKABLE void pinchToZoom(qreal scaleFactor, const QPointF& pos);
 
@@ -119,8 +120,13 @@ public:
 
     bool automationMode() const;
 
+    bool publishMode() const;
+    void setPublishMode(bool publishMode);
+
+    bool syncMatrixWithViewState() const;
+    void setSyncMatrixWithViewState(bool sync);
+
     // NotationSceneBase: the platform part
-    void scheduleRedraw(const muse::RectF& rect = muse::RectF()) override;
     void setViewCursor(ViewCursor cursor) override;
     void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
     bool isOutgoingDragStarted() const override;
@@ -172,21 +178,28 @@ protected:
     void requestFocus() override;
     void setTextInputActive(bool active) override;
 
-    void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
     void scheduleAdvance() override;
     void onPlayingChanged(bool isPlaying) override;
     void onReadonlyChanged() override;
-    void onPublishModeChanged() override;
     void onIsMainViewChanged() override;
     void onPlaybackCursorChanged() override;
     muse::PointF pointerPosition() const override;
+    void onNotationSet() override;
     void onNoteInputStateChanged() override;
-    muse::draw::Pixmap foregroundWallpaper() const override;
 
 protected slots:
     virtual void onViewSizeChanged();
 
 private:
+    //! NOTE The view of the scene: it redraws this item and tells it about the changes of the view
+    class View;
+
+    // The view of the scene
+    void redraw(const muse::RectF& rect);
+    muse::draw::Pixmap foregroundWallpaper() const;
+    void onViewMatrixChanged(const muse::draw::Transform& newMatrix);
+    void onPublishModeChanged();
+
     INotationNoteInputPtr notationNoteInput() const;
     INotationElementsPtr notationElements() const;
     INotationStylePtr notationStyle() const;

@@ -37,15 +37,16 @@
 #include "notationviewinputcontroller.h"
 
 namespace mu::notation {
-//! NOTE The base scene of the notation, without a toolkit: the view of the notation (NotationViewBase)
-//! extended with the controls (the playback cursor, the loop markers, the note input cursor...) and the overlays
+//! NOTE The base scene of the notation, without a toolkit. It has the view of the notation (NotationViewBase) as its member
+//! and adds over it the controls (the playback cursor, the loop markers, the note input cursor...) and the overlays
 //! of the interaction (the selection, the grips, the shadow note, the lasso...). They are painted in the matrix of the view,
-//! so the zoom and the scrolling of the view are the ones of the scene.
+//! so the zoom and the scrolling of the view are the ones of the scene. The scene follows the view by its notifications.
 //! The scene also follows the playback, goes on in time and creates the input controller.
-//! The host (e.g. the QtQuick item of the desktop, the GL scene of the web) inherits it and overrides
-//! the virtual methods where it needs its own behavior: the redraw, the cursor, the menus, the popups, the focus...
-//! By default they do nothing, so the scene works without a host (e.g. in the tests)
-class NotationSceneBase : public NotationViewBase, public INotationScene
+//! The host (e.g. the QtQuick item of the desktop, the GL scene of the web) inherits it, sets its own view (setView),
+//! which does the redraw, and overrides the virtual methods where it needs its own behavior: the cursor, the menus,
+//! the popups, the focus... By default they do nothing, and the scene has the base view, so the scene works without a host
+//! (e.g. in the tests)
+class NotationSceneBase : public INotationScene, public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
@@ -61,19 +62,19 @@ public:
     explicit NotationSceneBase(const muse::Contextable::GetContext& getContext);
     ~NotationSceneBase() override;
 
+    //! NOTE The host sets its own view (e.g. the one that redraws its item) before init()
+    void setView(std::unique_ptr<NotationViewBase> view);
+
     //! NOTE Creates the controllers of the view and of the input and follows the settings of the look.
     //! The host calls it when the context is available (e.g. the QML item after it is created), the next calls do nothing
-    void init() override;
+    void init();
 
     //! NOTE The host passes the events of its platform to it
     NotationViewInputController* inputController() const;
 
-    // INotationView
-    void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
-    bool moveCanvas(double dx, double dy) override;
-    void paintView(muse::draw::Painter* painter, const muse::RectF& viewRect) override;
-
     // INotationScene
+    NotationViewBase* view() const override;
+
     void setViewCursor(ViewCursor cursor) override;
 
     void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
@@ -95,8 +96,9 @@ public:
     void setContextMenuOpen(bool open);
     void setElementPopupOpen(ElementPopupType popupType);
 
-    void setReadonly(bool readonly) override;
-    void resetMatrix() override;
+    //! NOTE The readonly scene: the view and the controllers are readonly. It is set through the scene
+    bool readonly() const;
+    void setReadonly(bool readonly);
 
     //! NOTE The main view drives the blinking of the text cursor (not e.g. the navigator)
     bool isMainView() const;
@@ -123,6 +125,7 @@ public:
     // Paint, the painter is in the coordinates of the view
 
     //! NOTE The scene paints the view (the score), then the interaction and the controls over it
+    void paintScene(muse::draw::Painter* painter, const muse::RectF& viewRect);
     void paintInteraction(muse::draw::Painter* painter);
     void paintControls(muse::draw::Painter* painter);
 
@@ -151,16 +154,11 @@ public:
     std::vector<INotationSceneControlPtr> visibleControls();
 
 protected:
-    // NotationViewBase
-    void onNotationSet() override;
-    void subscribeToNotation() override;
-    void unsubscribeFromNotation() override;
-    void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
-    void onCanvasMoved() override;
-    void onNotationChanged(const muse::RectF& logicRect) override;
-    void onScoreChanged() override;
-    double continuousPanelWidth() override;
-    // -----------------------
+    //! NOTE The notation of the view
+    INotationPtr viewNotation() const;
+
+    //! NOTE The view got another notation (or none), the scene already follows it
+    virtual void onNotationSet();
 
     // The host: the menus, the popups, the focus, the input of the text
 
@@ -198,6 +196,7 @@ protected:
 
     //! NOTE The state of the scene is changed by its setter (e.g. the host tells its UI)
     virtual void onIsMainViewChanged();
+    virtual void onReadonlyChanged();
 
     //! NOTE The geometry of the cursor of the playback is changed. By default it redraws the view
     virtual void onPlaybackCursorChanged();
@@ -207,6 +206,19 @@ protected:
 
 private:
     void initControlSlots();
+
+    void subscribeToView();
+    void unsubscribeFromView();
+
+    //! NOTE The view got another notation: the scene follows it instead of the previous one
+    void onViewNotationChanged();
+    void subscribeToNotation();
+    void unsubscribeFromNotation();
+    void onNotationChanged();
+    void onCanvasMoved();
+
+    //! NOTE The view knows the width of its left side covered by the continuous panel
+    void updateViewLeftInset();
 
     void updateShadowNoteVisibility();
     void onShadowNoteChanged(bool visible);
@@ -218,9 +230,16 @@ private:
 
     void updateTextCursorBlinking();
 
+    std::unique_ptr<NotationViewBase> m_view;
     std::unique_ptr<NotationViewInputController> m_inputController;
 
+    //! NOTE The receiver of the subscriptions to the notation of the view
+    muse::async::Asyncable m_notationReceiver;
+
     muse::PointF m_lastPointerPosition;
+
+    //! NOTE The text input of the host is active (setTextInputActive), while the text of the notation is edited
+    bool m_isTextInputActive = false;
 
     bool m_isContextMenuOpen = false;
     ElementPopupType m_currentElementPopupType = ElementPopupType::Undefined;
@@ -240,9 +259,9 @@ private:
     std::optional<TimePoint> m_nextTextCursorBlink;
     std::chrono::milliseconds m_textCursorBlinkHalfPeriod { 0 };
 
-    //! NOTE The areas of the view to redraw when the shadow note is moved
-    muse::RectF m_shadowNoteRect;
-    muse::RectF m_previewMeasureRect;
+    //! NOTE The areas to redraw when the shadow note is moved, in the logical coordinates (they don't depend on the matrix)
+    muse::RectF m_shadowNoteLogicRect;
+    muse::RectF m_previewMeasureLogicRect;
 
     NotationSceneControlSlot<INotationSceneControl> m_noteInputCursor;
     NotationSceneControlSlot<INotationSceneControl> m_noteInputRuler;
