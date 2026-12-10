@@ -159,7 +159,7 @@ MenuItemList NotationContextMenuModel::makeMeasureItems()
 
     if (isDrumsetStaff()) {
         items << makeSeparator();
-        items << makeMenuItem(OPEN_CUSTOMIZE_KIT_COMMAND);
+        items << makeMenuItem(OpenCustomizeKitCommand::id);
     }
 
     return items;
@@ -187,7 +187,7 @@ MenuItemList NotationContextMenuModel::makeTimeSignatureItems()
 {
     MenuItemList items = makeElementItems();
     items << makeSeparator();
-    items << makeMenuItem(OPEN_TIME_SIGNATURE_PROPERTIES_COMMAND);
+    items << makeMenuItem(OpenTimeSignaturePropertiesCommand::id);
 
     return items;
 }

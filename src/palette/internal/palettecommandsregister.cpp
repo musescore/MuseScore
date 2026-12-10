@@ -20,97 +20,26 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
- #include "palettecommandsregister.h"
+#include "palettecommandsregister.h"
 
- #include "../palettecommands.h"
-#include "rcommand/commandtypes.h"
+#include "../palettecommands.h"
 
 using namespace muse;
 using namespace muse::rcommand;
 using namespace mu::palette;
 
 static const std::vector<CommandInfo> s_commandInfos = {
-    CommandInfo{
-        TOGGLE_MASTER_PALETTE_COMMAND,
-        TranslatableString("palette", "&Master palette…"),
-        TranslatableString("palette", "Open master palette"),
-        InputSchema({
-            { "palette_name", Arg(DataType::String, u"Selected palette name") }
-        }),
-        Decoration()
-    },
-    CommandInfo{
-        TOGGLE_SPECIAL_CHARACTERS_COMMAND,
-        TranslatableString("palette", "Insert special characters…"),
-        TranslatableString("palette", "Insert special characters"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        OPEN_TIME_SIGNATURE_PROPERTIES_COMMAND,
-        TranslatableString("palette", "&Time signature properties…"),
-        TranslatableString("palette", "Open time signature properties"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        OPEN_CUSTOMIZE_KIT_COMMAND,
-        TranslatableString("palette", "&Customize kit…"),
-        TranslatableString("palette", "Open customize kit"),
-        InputSchema(),
-        Decoration()
-    },
-
-    CommandInfo{
-        PALETTE_SEARCH_COMMAND,
-        TranslatableString("palette", "Palette search"),
-        TranslatableString("palette", "Search palettes"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        PALETTE_APPLY_CURRENT_ELEMENT_COMMAND,
-        TranslatableString("palette", "Apply current palette element"),
-        TranslatableString("palette", "Apply current palette element"),
-        InputSchema(),
-        Decoration()
-    },
-
-    CommandInfo{
-        PALETTE_TOGGLE_SINGLE_CLICK_TO_OPEN_COMMAND,
-        TranslatableString("palette", "Single-click to open a palette"),
-        TranslatableString("palette", "Toggle single click to open a palette"),
-        InputSchema(),
-        Decoration(rcommand::Checkable::Yes)
-    },
-    CommandInfo{
-        PALETTE_TOGGLE_SINGLE_PALETTE_COMMAND,
-        TranslatableString("palette", "Open only one palette at a time"),
-        TranslatableString("palette", "Toggle open only one palette at a time"),
-        InputSchema(),
-        Decoration(rcommand::Checkable::Yes)
-    },
-    CommandInfo{
-        PALETTE_TOGGLE_DRAG_ENABLED_COMMAND,
-        TranslatableString("palette", "Allow reordering palettes"),
-        TranslatableString("palette", "Toggle allow reordering palettes by dragging"),
-        InputSchema(),
-        Decoration(rcommand::Checkable::Yes)
-    },
-    CommandInfo{
-        PALETTE_EXPAND_ALL_COMMAND,
-        TranslatableString("palette", "Expand all palettes"),
-        TranslatableString("palette", "Expand all palettes"),
-        InputSchema(),
-        Decoration()
-    },
-    CommandInfo{
-        PALETTE_COLLAPSE_ALL_COMMAND,
-        TranslatableString("palette", "Collapse all palettes"),
-        TranslatableString("palette", "Collapse all palettes"),
-        InputSchema(),
-        Decoration()
-    },
+    makeCommandInfo<ToggleMasterPaletteCommand>(),
+    makeCommandInfo<ToggleSpecialCharactersCommand>(),
+    makeCommandInfo<OpenTimeSignaturePropertiesCommand>(),
+    makeCommandInfo<OpenCustomizeKitCommand>(),
+    makeCommandInfo<SearchCommand>(),
+    makeCommandInfo<ApplyCurrentElementCommand>(),
+    makeCommandInfo<ToggleSingleClickToOpenCommand>(),
+    makeCommandInfo<ToggleSinglePaletteCommand>(),
+    makeCommandInfo<ToggleDragEnabledCommand>(),
+    makeCommandInfo<ExpandAllCommand>(),
+    makeCommandInfo<CollapseAllCommand>(),
 };
 
 std::string PaletteCommandsRegister::moduleName() const

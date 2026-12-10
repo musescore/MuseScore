@@ -105,7 +105,7 @@ void TimeSignatureSettingsModel::loadProperties()
 
 void TimeSignatureSettingsModel::showTimeSignatureProperties()
 {
-    commandDispatcher()->dispatch(OPEN_TIME_SIGNATURE_PROPERTIES_COMMAND);
+    commandDispatcher()->dispatch(OpenTimeSignaturePropertiesCommand {});
 }
 
 PropertyItem* TimeSignatureSettingsModel::horizontalScale() const
