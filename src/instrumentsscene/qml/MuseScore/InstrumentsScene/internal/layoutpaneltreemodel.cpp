@@ -93,15 +93,19 @@ void LayoutPanelTreeModel::init()
         setItemsSelected(deselected.indexes(), false);
         setItemsSelected(selected.indexes(), true);
 
+        const QModelIndexList selectedIndexes = m_selectionModel->selectedIndexes();
         updateRearrangementAvailability();
-        updateRemovingAvailability();
-        updateSelectedItemsType();
-        updateIsAddingSystemMarkingsAvailable();
+        updateRemovingAvailability(selectedIndexes);
+        updateSelectedItemsType(selectedIndexes);
     });
 
     connect(this, &LayoutPanelTreeModel::rowsInserted, this, [this]() {
-        updateRemovingAvailability();
+        updateRemovingAvailability(m_selectionModel->selectedIndexes());
+        updateIsAddingSystemMarkingsAvailable();
     });
+
+    connect(this, &LayoutPanelTreeModel::rowsRemoved, this, &LayoutPanelTreeModel::updateIsAddingSystemMarkingsAvailable);
+    connect(this, &LayoutPanelTreeModel::modelReset, this, &LayoutPanelTreeModel::updateIsAddingSystemMarkingsAvailable);
 
     onMasterNotationChanged();
     context()->masterNotationChanged().onNotify(this, [this]() {
@@ -186,7 +190,7 @@ void LayoutPanelTreeModel::setupPartsConnections()
         }
 
         partItem->init(m_masterNotation->parts()->part(partId));
-        updateRemovingAvailability();
+        updateRemovingAvailability(m_selectionModel->selectedIndexes());
     };
 
     notationParts.onItemAdded(m_partsNotifyReceiver.get(), [updateMasterPartItem](const Part* part) {
@@ -1454,10 +1458,8 @@ bool LayoutPanelTreeModel::isMovableSelection(const QModelIndexList& sortedIndex
     return true;
 }
 
-void LayoutPanelTreeModel::updateRemovingAvailability()
+void LayoutPanelTreeModel::updateRemovingAvailability(const QModelIndexList& selectedIndexes)
 {
-    const QModelIndexList selectedIndexes = m_selectionModel->selectedIndexes();
-
     const auto isRemovable = [this](const QModelIndex& index) {
         const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
         return item && item->isRemovable();
@@ -1516,10 +1518,8 @@ std::vector<LayoutPanelTreeModel::ChildRows> LayoutPanelTreeModel::childRowsByPa
     return result;
 }
 
-void LayoutPanelTreeModel::updateSelectedItemsType()
+void LayoutPanelTreeModel::updateSelectedItemsType(const QModelIndexList& selectedIndexes)
 {
-    const QModelIndexList selectedIndexes = m_selectionModel->selectedIndexes();
-
     LayoutPanelItemType::ItemType selectedItemsType = LayoutPanelItemType::ItemType::UNDEFINED;
 
     for (const QModelIndex& index : selectedIndexes) {
