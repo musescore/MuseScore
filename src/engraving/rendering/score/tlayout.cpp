@@ -2386,6 +2386,7 @@ void TLayout::layoutFiguredBass(const FiguredBass* item, FiguredBass::LayoutData
 
     // BOUNDING BOX and individual item layout (if required)
     TextLayout::layoutBaseTextBase1(item, ldata);  // prepare structs and data expected by Text methods
+    ldata->move(item->defaultPos());
     // if element could be parsed into items, layout each element
     // Items list will be empty in edit mode (see FiguredBass::startEdit).
     // TODO: consider disabling specific layout in case text style is changed (tid() != TextStyleName::FIGURED_BASS).
