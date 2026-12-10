@@ -4238,14 +4238,14 @@ bool NotationInteraction::handleKeyPress(const EditKeyInput& input)
 
     switch (input.key) {
     case Key_Tab:
-        if (!editElem->hasGrips()) {
+        if (editElem->gripsCount() <= 1 || (input.modifiers & (notation::ControlModifier | notation::MetaModifier))) {
             return false;
         }
         editElem->nextGrip(m_editData);
         notifyAboutNotationChanged();
         return true;
     case Key_Backtab:
-        if (!editElem->hasGrips()) {
+        if (editElem->gripsCount() <= 1 || (input.modifiers & (notation::ControlModifier | notation::MetaModifier))) {
             return false;
         }
         editElem->prevGrip(m_editData);
@@ -4678,7 +4678,8 @@ bool NotationInteraction::isEditAllowed(const EditKeyInput& input)
         return true;
     }
 
-    if (editData.element->hasGrips()) {
+    if (editData.element->gripsCount() > 1
+        && !(input.modifiers & (notation::ControlModifier | notation::MetaModifier))) {
         return input.key == Key_Tab || input.key == Key_Backtab;
     }
 
