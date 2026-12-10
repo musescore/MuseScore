@@ -2637,10 +2637,10 @@ void Note::setHeadGroup(NoteHeadGroup val)
 int Note::ottaveCapoFret() const
 {
     const Chord* ch = chord();
-    Fraction segmentTick = ch->segment()->tick();
+    Fraction chordTick = ch->tick();
     const Staff* staff = this->staff();
 
-    const CapoParams& capo = staff->capo(segmentTick);
+    const CapoParams& capo = staff->capo(chordTick);
     int capoFret = 0;
 
     using MODE = CapoParams::TransposeMode;
@@ -2650,7 +2650,7 @@ int Note::ottaveCapoFret() const
         }
     }
 
-    return staff->pitchOffset(segmentTick) + capoFret;
+    return staff->pitchOffset(chordTick) + capoFret;
 }
 
 //---------------------------------------------------------

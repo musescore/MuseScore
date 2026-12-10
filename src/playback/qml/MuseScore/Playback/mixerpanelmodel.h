@@ -37,6 +37,7 @@
 
 #include "iplaybackcontroller.h"
 #include "mixerchannelitem.h"
+#include "practice/ipracticecontroller.h"
 
 namespace mu::playback {
 class MixerPanelModel : public QAbstractListModel, public QQmlParserStatus, public muse::async::Asyncable, public muse::Contextable
@@ -56,6 +57,7 @@ class MixerPanelModel : public QAbstractListModel, public QQmlParserStatus, publ
     muse::ContextInject<muse::audio::IPlayback> playback = { this };
     muse::ContextInject<IPlaybackController> controller = { this };
     muse::ContextInject<project::IProjectSession> context = { this };
+    muse::ContextInject<practice::IPracticeController> practiceController = { this };
 
 public:
     explicit MixerPanelModel(QObject* parent = nullptr);
@@ -104,6 +106,8 @@ private:
                                                  bool isPrimary = true);
     MixerChannelItem* buildAuxChannelItem(muse::audio::aux_channel_idx_t index, const muse::audio::TrackId trackId);
     MixerChannelItem* buildMasterChannelItem();
+    MixerChannelItem* buildPracticeChannelItem(const muse::audio::TrackId trackId);
+    void syncPracticeItems();
 
     int masterChannelIndex() const;
 

@@ -468,6 +468,32 @@ void PlaybackController::playMetronome(int tick)
     notationPlayback()->triggerMetronome(tick);
 }
 
+muse::secs_t PlaybackController::startPracticeCountIn(int bars, int rawTick)
+{
+    if (bars <= 0 || !notationPlayback() || !audioSettings() || !playback()) {
+        return 0.0;
+    }
+
+    setTrackActivity(notationPlayback()->metronomeTrackId(), true);
+
+    muse::secs_t duration = 0.0;
+    notationPlayback()->triggerCountIn(rawTick, duration, bars);
+    if (duration <= 0.0) {
+        finishPracticeCountIn();
+    }
+    return duration;
+}
+
+void PlaybackController::finishPracticeCountIn()
+{
+    if (!notationPlayback() || !audioSettings() || !playback()) {
+        return;
+    }
+
+    const bool active = notationConfiguration()->isMetronomeEnabled() || notationConfiguration()->isCountInEnabled();
+    setTrackActivity(notationPlayback()->metronomeTrackId(), active);
+}
+
 void PlaybackController::triggerControllers(const muse::mpe::ControllerChangeEventList& list, staff_idx_t staffIdx, int tick)
 {
     notationPlayback()->triggerControllers(list, staffIdx, tick);
@@ -674,6 +700,10 @@ void PlaybackController::onSelectionChanged()
 
 muse::Ret PlaybackController::togglePlay()
 {
+    if (m_playToggleHandler) {
+        return m_playToggleHandler();
+    }
+
     if (isPlaying()) {
         return pause();
     }
@@ -684,6 +714,11 @@ muse::Ret PlaybackController::togglePlay()
     }
 
     return play();
+}
+
+void PlaybackController::setPlayToggleHandler(std::function<muse::Ret()> handler)
+{
+    m_playToggleHandler = std::move(handler);
 }
 
 muse::Ret PlaybackController::play(bool showErrors)
@@ -822,7 +857,7 @@ void PlaybackController::doPlay()
 
         secs_t delay = 0.;
         if (notationConfiguration()->isCountInEnabled()) {
-            notationPlayback()->triggerCountIn(m_currentTick, delay);
+            notationPlayback()->triggerCountIn(m_currentTick, delay, 1);
         }
 
         currentPlayer()->play(delay);
@@ -882,7 +917,7 @@ void PlaybackController::doResume()
 
         secs_t delay = 0.;
         if (notationConfiguration()->isCountInEnabled()) {
-            notationPlayback()->triggerCountIn(m_currentTick, delay);
+            notationPlayback()->triggerCountIn(m_currentTick, delay, 1);
         }
 
         currentPlayer()->resume(delay);

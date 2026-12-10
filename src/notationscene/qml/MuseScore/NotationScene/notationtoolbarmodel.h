@@ -35,12 +35,21 @@ class NotationToolBarModel : public muse::uicomponents::AbstractToolBarModel
     Q_OBJECT
     QML_ELEMENT;
 
+
     muse::ContextInject<project::IProjectSession> context = { this };
 
 public:
     Q_INVOKABLE void load() override;
 
+
+signals:
+
+protected:
+    void onCommandStateChanged(const muse::rcommand::Command& command,
+                               const muse::rcommand::CommandState& state) override;
+
 private:
+
     bool m_loaded = false;
 };
 }

@@ -30,6 +30,7 @@
 #include "midiremote/imidiremote.h"
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
+#include "practice/ipracticecontroller.h"
 
 namespace mu::notation {
 class MidiInputOutputController : public muse::async::Asyncable, public muse::Contextable
@@ -40,6 +41,7 @@ class MidiInputOutputController : public muse::async::Asyncable, public muse::Co
     muse::GlobalInject<muse::midi::IMidiOutPort> midiOutPort;
     muse::ContextInject<muse::midiremote::IMidiRemote> midiRemote  = { this };
     muse::ContextInject<project::IProjectSession> projectSession = { this };
+    muse::ContextInject<practice::IPracticeController> practiceController = { this };
 
 public:
 

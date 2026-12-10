@@ -65,8 +65,12 @@ public:
 
     virtual void triggerEventsForItems(const std::vector<const engraving::EngravingItem*>& items, muse::mpe::duration_t duration,
                                        bool flushSound) = 0;
+    virtual void triggerTimedEventsForItems(const std::vector<const engraving::EngravingItem*>& items,
+                                            muse::mpe::timestamp_t delay,
+                                            muse::mpe::duration_t duration) = 0;
+    virtual void flushTimedOffStream(const engraving::InstrumentTrackId& trackId) = 0;
     virtual void triggerMetronome(muse::midi::tick_t tick) = 0;
-    virtual void triggerCountIn(muse::midi::tick_t tick, muse::secs_t& countInDuration) = 0;
+    virtual void triggerCountIn(muse::midi::tick_t tick, muse::secs_t& countInDuration, int bars) = 0;
     virtual void triggerControllers(const muse::mpe::ControllerChangeEventList& list, engraving::staff_idx_t staffIdx, int tick) = 0;
 
     virtual engraving::InstrumentTrackIdSet existingTrackIdSet() const = 0;

@@ -44,7 +44,10 @@ DockPage {
 
     required property NavigationSection topToolbarKeyNavSec
 
-    property NotationPageModel pageModel: NotationPageModel {}
+    property bool isCurrentPage: false
+    property NotationPageModel pageModel: NotationPageModel {
+        isCurrentPage: root.isCurrentPage
+    }
 
     property NavigationSection noteInputKeyNavSec: NavigationSection {
         name: "NoteInputSection"
@@ -146,6 +149,7 @@ DockPage {
             objectName: root.pageModel.playbackToolBarName()
             title: qsTrc("appshell", "Playback controls")
 
+            compactPriorityOrder: 2
             separatorsVisible: false
             alignment: DockToolBarAlignment.Right
             resizable: !floating
@@ -160,6 +164,7 @@ DockPage {
             navigationSection: root.topToolbarKeyNavSec
 
             PlaybackToolBar {
+                isCompactMode: playbackToolBar.isCompact
                 navigationPanelSection: playbackToolBar.navigationSection
                 navigationPanelOrder: 3
 

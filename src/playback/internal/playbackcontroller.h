@@ -80,6 +80,7 @@ public:
     muse::async::Channel<bool> isPlayAllowedChanged() const override;
 
     muse::Ret togglePlay() override;
+    void setPlayToggleHandler(std::function<muse::Ret()> handler) override;
     muse::Ret play(bool showErrors = true) override;
     muse::Ret playFromSelection(bool showErrors = true) override;
     muse::Ret pause(bool select = false) override;
@@ -127,6 +128,8 @@ public:
     void playNotes(const engraving::NoteValList& notes, engraving::staff_idx_t staffIdx, const engraving::Segment* segment,
                    const PlayParams& params = PlayParams()) override;
     void playMetronome(int tick) override;
+    muse::secs_t startPracticeCountIn(int bars, int rawTick) override;
+    void finishPracticeCountIn() override;
 
     void triggerControllers(const muse::mpe::ControllerChangeEventList& list, engraving::staff_idx_t staffIdx, int tick) override;
 
@@ -159,6 +162,7 @@ public:
     muse::Progress onlineSoundsProcessingProgress() const override;
 
 private:
+    std::function<muse::Ret()> m_playToggleHandler;
     muse::audio::IPlayerPtr currentPlayer() const;
 
     notation::INotationPlaybackPtr notationPlayback() const;

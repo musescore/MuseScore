@@ -27,6 +27,7 @@
 #include "modularity/ioc.h"
 #include "project/iprojectsession.h"
 #include "notation/inotationconfiguration.h"
+#include "practice/ipracticecontroller.h"
 
 #include "pianokeyboardtypes.h"
 
@@ -39,6 +40,7 @@ class PianoKeyboardController : public muse::Contextable, public muse::async::As
 {
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
     muse::ContextInject<project::IProjectSession> context = { this };
+    muse::ContextInject<practice::IPracticeController> practiceController = { this };
 
 public:
     PianoKeyboardController(const muse::modularity::ContextPtr& iocCtx);
@@ -60,6 +62,7 @@ private:
 
     void sendNoteOn(piano_key_t key);
     void sendNoteOff(piano_key_t key);
+    void sendPracticeObservation(piano_key_t key, int channel, bool noteOn);
 
     std::optional<piano_key_t> m_pressedKey = std::nullopt;
     std::optional<piano_key_t> m_hoveredKey = std::nullopt;

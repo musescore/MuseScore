@@ -21,6 +21,8 @@
  */
 #include "pianokeyboardview.h"
 
+#include <atomic>
+
 #include <QPainter>
 
 #include "pianokeyboardcontroller.h"
@@ -195,10 +197,13 @@ void PianoKeyboardView::updateKeyStateColors()
 
 void PianoKeyboardView::paint(QPainter* painter)
 {
+    static std::atomic<int> paintSequence { 0 };
     if (!m_isInitialized) {
         return;
     }
-
+    const int sequence = ++paintSequence;
+    if (sequence <= 10) {
+    }
     TRACEFUNC;
 
     painter->setRenderHint(QPainter::Antialiasing);
@@ -211,6 +216,8 @@ void PianoKeyboardView::paint(QPainter* painter)
     QRectF viewport = QRectF(0.0, 0.0, width(), height()).translated(-pos);
     paintWhiteKeys(painter, viewport);
     paintBlackKeys(painter, viewport);
+    if (sequence <= 10) {
+    }
 }
 
 void PianoKeyboardView::paintBackground(QPainter* painter)

@@ -68,6 +68,10 @@ muse::Ret PlaybackControllerStub::togglePlay()
     return muse::make_ok();
 }
 
+void PlaybackControllerStub::setPlayToggleHandler(std::function<muse::Ret()>)
+{
+}
+
 muse::Ret PlaybackControllerStub::play(bool)
 {
     return muse::make_ok();

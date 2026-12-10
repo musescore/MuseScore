@@ -48,6 +48,8 @@ qt_add_qml_module(preferences_qml
         noteinputpreferencesmodel.h
         percussionpreferencesmodel.cpp
         percussionpreferencesmodel.h
+        practicepreferencesmodel.cpp
+        practicepreferencesmodel.h
         preferencepageitem.cpp
         preferencepageitem.h
         preferencesmodel.cpp
@@ -71,6 +73,7 @@ qt_add_qml_module(preferences_qml
         MidiDeviceMappingPreferencesPage.qml
         NoteInputPreferencesPage.qml
         PercussionPreferencesPage.qml
+        PracticePreferencesPage.qml
         PreferencesDialog.qml
         PreferencesPage.qml
         SaveAndPublishPreferencesPage.qml

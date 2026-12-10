@@ -89,6 +89,7 @@ public:
         SecondaryInstrument,
         Metronome,
         Aux,
+        Practice,
         Master,
     };
     Q_ENUM(Type)

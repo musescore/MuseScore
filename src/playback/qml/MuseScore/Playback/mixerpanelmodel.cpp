@@ -82,6 +82,10 @@ void MixerPanelModel::init()
         removeItem(trackId);
     });
 
+    practiceController()->practiceTracksChanged().onNotify(this, [this]() {
+        syncPracticeItems();
+    });
+
     reload();
 }
 
@@ -181,6 +185,10 @@ void MixerPanelModel::reloadItems()
         if (configuration()->isAuxChannelVisible(it->first)) {
             m_mixerChannelList.push_back(buildAuxChannelItem(it->first, it->second));
         }
+    }
+
+    for (const TrackId practiceTrackId : practiceController()->practiceTrackIds()) {
+        m_mixerChannelList.push_back(buildPracticeChannelItem(practiceTrackId));
     }
 
     m_masterChannelItem = buildMasterChannelItem();
@@ -608,6 +616,86 @@ MixerChannelItem* MixerPanelModel::buildAuxChannelItem(aux_channel_idx_t index, 
     });
 
     return item;
+}
+
+MixerChannelItem* MixerPanelModel::buildPracticeChannelItem(const TrackId trackId)
+{
+    MixerChannelItem* item = new MixerChannelItem(
+        this, MixerChannelItem::Type::Practice, false /*outputOnly*/, trackId);
+    item->setPanelSection(m_navigationSection);
+
+    playback()->params(trackId)
+    .onResolve(this, [this, trackId](const TrackParams& params) {
+        if (MixerChannelItem* item = findChannelItem(trackId)) {
+            item->loadInputParams(params.source);
+            AudioOutputParams outParams;
+            outParams.fxChain = params.fxChain;
+            outParams.auxSends = params.auxSends;
+            outParams.setControl(params.control);
+            loadOutputParams(item, outParams);
+        }
+    })
+    .onReject(this, [](int errCode, std::string text) {
+        LOGE() << "unable to get practice track parameters, error code: " << errCode << ", " << text;
+    });
+
+    playback()->trackName(trackId)
+    .onResolve(this, [this, trackId](const RetVal<TrackName>& trackName) {
+        if (trackName.ret) {
+            if (MixerChannelItem* item = findChannelItem(trackId)) {
+                item->setTitle(QString::fromStdString(trackName.val));
+            }
+        }
+    });
+
+    playback()->signalChanges(trackId)
+    .onResolve(this, [this, trackId](AudioSignalChanges signalChanges) {
+        if (MixerChannelItem* item = findChannelItem(trackId)) {
+            item->subscribeOnAudioSignalChanges(signalChanges);
+        }
+    });
+
+    connect(item, &MixerChannelItem::inputParamsChanged, this, [this, trackId](const AudioInputParams& params) {
+        playback()->setSourceParams(trackId, params);
+    });
+    connect(item, &MixerChannelItem::controlParamsChanged, this, [this, trackId](const AudioOutputParams& params) {
+        playback()->setControlParams(trackId, params.control());
+    });
+    connect(item, &MixerChannelItem::fxChainParamsChanged, this, [this, trackId](const AudioOutputParams& params) {
+        playback()->setFxChainParams(trackId, params.fxChain);
+    });
+    connect(item, &MixerChannelItem::auxSendsParamsChanged, this, [this, trackId](const AudioOutputParams& params) {
+        playback()->setAuxSendsParams(trackId, params.auxSends);
+    });
+    connect(item, &MixerChannelItem::soloMuteStateChanged, this,
+            [this, trackId, item](const notation::INotationSoloMuteState::SoloMuteState&) {
+        playback()->setControlParams(trackId, item->outputParams().control());
+    });
+
+    return item;
+}
+
+void MixerPanelModel::syncPracticeItems()
+{
+    if (!m_masterChannelItem) {
+        return;
+    }
+
+    const std::vector<TrackId> ids = practiceController()->practiceTrackIds();
+
+    for (int i = m_mixerChannelList.size() - 1; i >= 0; --i) {
+        const MixerChannelItem* item = m_mixerChannelList.at(i);
+        if (item->type() == MixerChannelItem::Type::Practice
+            && std::find(ids.begin(), ids.end(), item->trackId()) == ids.end()) {
+            removeItem(item->trackId());
+        }
+    }
+
+    for (const TrackId id : ids) {
+        if (indexOf(id) == INVALID_INDEX) {
+            addItem(buildPracticeChannelItem(id), masterChannelIndex());
+        }
+    }
 }
 
 MixerChannelItem* MixerPanelModel::buildMasterChannelItem()

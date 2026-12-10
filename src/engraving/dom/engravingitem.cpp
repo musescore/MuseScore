@@ -712,7 +712,7 @@ Color EngravingItem::curColor(bool isVisible, Color normalColor, const rendering
 {
     if (opt.isPrinting) {
         // For printing, always use the actual color of the item (default black unless overridden by the user)
-        return normalColor;
+        return opt.overrideItemColor ? opt.overrideItemColor(this, normalColor) : normalColor;
     }
 
     if (flag(ElementFlag::DROP_TARGET)) {

@@ -108,6 +108,9 @@ void PreferencesModel::load(const QString& currentPageId)
         makeItem("audio-midi", QT_TRANSLATE_NOOP("preferences", "Audio & MIDI"), IconCode::Code::AUDIO,
                  "Preferences/AudioMidiPreferencesPage.qml"),
 
+        makeItem("practice", QT_TRANSLATE_NOOP("preferences", "Practice"), IconCode::Code::PLAY,
+                 "Preferences/PracticePreferencesPage.qml"),
+
 #ifdef MUSE_MODULE_MIDIREMOTE
         makeItem("midi-device-mapping", QT_TRANSLATE_NOOP("preferences", "MIDI mappings"), IconCode::Code::MIDI_INPUT,
                  "Preferences/MidiDeviceMappingPreferencesPage.qml"),

@@ -45,8 +45,11 @@ public:
     const muse::mpe::PlaybackData& trackPlaybackData(const engraving::InstrumentTrackId& trackId) const override;
 
     void triggerEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::duration_t duration, bool flushSound) override;
+    void triggerTimedEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::timestamp_t delay,
+                                    muse::mpe::duration_t duration) override;
+    void flushTimedOffStream(const engraving::InstrumentTrackId& trackId) override;
     void triggerMetronome(muse::midi::tick_t tick) override;
-    void triggerCountIn(muse::midi::tick_t tick, muse::secs_t& countInDuration) override;
+    void triggerCountIn(muse::midi::tick_t tick, muse::secs_t& countInDuration, int bars) override;
     void triggerControllers(const muse::mpe::ControllerChangeEventList& list, notation::staff_idx_t staffIdx, int tick) override;
 
     engraving::InstrumentTrackIdSet existingTrackIdSet() const override;

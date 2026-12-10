@@ -21,6 +21,8 @@
  */
 #pragma once
 
+#include <optional>
+
 #include <QTimer>
 #include <QElapsedTimer>
 #include <qqmlintegration.h>
@@ -66,6 +68,8 @@ class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, p
 
     Q_PROPERTY(bool publishMode READ publishMode WRITE setPublishMode NOTIFY publishModeChanged)
     Q_PROPERTY(bool automationMode READ automationMode NOTIFY automationModeChanged)
+    Q_PROPERTY(bool interactionLocked READ interactionLocked
+               WRITE setInteractionLocked NOTIFY interactionLockedChanged)
 
     Q_PROPERTY(bool isMainView READ isMainView WRITE setIsMainView NOTIFY isMainViewChanged)
 
@@ -158,6 +162,10 @@ public:
 
     bool automationMode() const;
 
+
+    bool interactionLocked() const;
+    void setInteractionLocked(bool locked);
+
     bool isMainView() const;
     void setIsMainView(bool isMainView);
 
@@ -182,6 +190,7 @@ signals:
     void viewportChanged();
     void publishModeChanged();
     void automationModeChanged();
+    void interactionLockedChanged();
 
     void activeFocusRequested();
 
@@ -204,6 +213,10 @@ protected:
 
     // Draw
     void paint(QPainter* painter) override;
+    virtual void paintOverlay(muse::draw::Painter* painter);
+    virtual void paintNotation(muse::draw::Painter* painter, const muse::RectF& rect,
+                               bool isPrinting, bool isAutomation);
+    virtual bool shouldShowPlaybackCursor() const;
 
     virtual void onNotationSetup();
 
@@ -213,6 +226,10 @@ protected:
     virtual void initZoomAndPosition();
 
     virtual void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType);
+
+    void updatePlaybackCursorVisibility();
+    void setPlaybackCursorPracticeMode(bool enabled);
+    void movePlaybackCursor(muse::midi::tick_t tick);
 
 protected slots:
     virtual void onViewSizeChanged();
@@ -270,7 +287,7 @@ private:
 
     void onPlayingChanged();
     void updatePlaybackCursorInterpolated();
-    void movePlaybackCursor(muse::midi::tick_t tick);
+    void movePlaybackCursorToPlaybackPosition(muse::secs_t position);
     bool shouldAdjustCanvasVerticallyDuringPlayback(const muse::RectF& cursorRect);
 
     void onPlaybackCursorRectChanged();
@@ -306,6 +323,7 @@ private:
 
     bool m_readonly = false;
     bool m_publishMode = false;
+    bool m_interactionLocked = false;
     int m_lastAcceptedKey = -1;
     bool m_isMainView = false;
 

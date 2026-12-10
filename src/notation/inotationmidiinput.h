@@ -22,7 +22,10 @@
 
 #pragma once
 
+#include <optional>
+
 #include "async/channel.h"
+#include "notation/notationtypes.h"
 
 namespace muse::midi {
 struct Event;
@@ -42,6 +45,8 @@ public:
     virtual muse::async::Channel<std::vector<const engraving::Note*> > notesReceived() const = 0;
 
     virtual void onRealtimeAdvance() = 0;
+
+    virtual void setPreviewOnlyStaff(const std::optional<staff_idx_t>& staffIdx) = 0;
 };
 
 using INotationMidiInputPtr = std::shared_ptr<INotationMidiInput>;

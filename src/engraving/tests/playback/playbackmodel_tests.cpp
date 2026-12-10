@@ -1252,6 +1252,17 @@ TEST_F(Engraving_PlaybackModelTests, Note_Entry_Playback_Note)
     // [WHEN] User has clicked on the first note
     model.triggerEventsForItems({ firstNote }, QUARTER_NOTE_DURATION, true /*flushSounds*/);
 
+    const muse::mpe::timestamp_t delay = 25000;
+    result.timedOffStream.onReceive(this, [delay](const PlaybackEventsMap& triggeredEvents, bool flushOffstream) {
+        EXPECT_FALSE(flushOffstream);
+        ASSERT_EQ(triggeredEvents.size(), 1);
+        ASSERT_EQ(triggeredEvents.count(delay), 1);
+        const PlaybackEventList& eventList = triggeredEvents.at(delay);
+        ASSERT_EQ(eventList.size(), 1);
+        EXPECT_TRUE(std::holds_alternative<mpe::NoteEvent>(eventList.front()));
+    });
+    model.triggerTimedEventsForItems({ firstNote }, delay, QUARTER_NOTE_DURATION);
+
     delete score;
 }
 

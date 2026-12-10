@@ -193,15 +193,27 @@ void NotationPlayback::triggerEventsForItems(const std::vector<const EngravingIt
     m_playbackModel.triggerEventsForItems(items, duration, flushSound);
 }
 
+void NotationPlayback::triggerTimedEventsForItems(const std::vector<const EngravingItem*>& items,
+                                                  muse::mpe::timestamp_t delay,
+                                                  muse::mpe::duration_t duration)
+{
+    m_playbackModel.triggerTimedEventsForItems(items, delay, duration);
+}
+
+void NotationPlayback::flushTimedOffStream(const engraving::InstrumentTrackId& trackId)
+{
+    m_playbackModel.flushTimedOffStream(trackId);
+}
+
 void NotationPlayback::triggerMetronome(muse::midi::tick_t tick)
 {
     m_playbackModel.triggerMetronome(tick);
 }
 
-void NotationPlayback::triggerCountIn(muse::midi::tick_t tick, muse::secs_t& countInDuration)
+void NotationPlayback::triggerCountIn(muse::midi::tick_t tick, muse::secs_t& countInDuration, int bars)
 {
     muse::mpe::duration_t durationInMicrosecs = 0;
-    m_playbackModel.triggerCountIn(tick, durationInMicrosecs);
+    m_playbackModel.triggerCountIn(tick, durationInMicrosecs, bars);
     countInDuration = muse::usecs_to_secs(durationInMicrosecs);
 }
 

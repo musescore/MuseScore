@@ -3466,6 +3466,13 @@ TEST_F(Engraving_PlaybackEventsRendererTests, CountIn)
         }
     }
 
+    result.clear();
+    countInDuration = 0;
+    m_renderer.renderCountIn(
+        score, secondMeasure_4_4->tick().ticks(), 0, m_defaultProfile, result, countInDuration, 2);
+    EXPECT_EQ(result.size(), 8);
+    EXPECT_EQ(countInDuration, QUARTER_NOTE_DURATION * 8);
+
     // [WHEN] Render the same measure (4/4), but starting from the 3rd beat
     result.clear();
     countInDuration = 0;

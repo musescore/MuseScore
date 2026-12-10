@@ -30,6 +30,7 @@ using namespace mu::appshell;
 using namespace muse::uicomponents;
 
 static const QString HOME_PAGE("musescore://home");
+static const QString PRACTICE_PAGE("musescore://practice");
 static const QString PUBLISH_PAGE("musescore://publish");
 static const QString DEVTOOLS_PAGE("musescore://devtools");
 
@@ -50,6 +51,7 @@ void MainToolBarModel::load()
     m_notationTabIndex = static_cast<int>(tabs.size());
     tabs << notationTab();
 
+    tabs << PageTab { muse::qtrc("appshell", "Practice"), PRACTICE_PAGE };
     tabs << PageTab { muse::qtrc("appshell", "Publish"), PUBLISH_PAGE };
 
     if (globalConfiguration()->devModeEnabled()) {

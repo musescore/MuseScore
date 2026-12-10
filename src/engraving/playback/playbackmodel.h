@@ -86,8 +86,11 @@ public:
     muse::mpe::PlaybackData& resolveTrackPlaybackData(const ID& partId, const String& instrumentId);
 
     void triggerEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::duration_t duration, bool flushSound);
+    void triggerTimedEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::timestamp_t delay,
+                                    muse::mpe::duration_t duration);
+    void flushTimedOffStream(const InstrumentTrackId& trackId);
     void triggerMetronome(int tick);
-    void triggerCountIn(int tick, muse::mpe::duration_t& countInDuration);
+    void triggerCountIn(int tick, muse::mpe::duration_t& countInDuration, int bars);
 
     InstrumentTrackIdSet existingTrackIdSet() const;
     muse::async::Channel<InstrumentTrackId> trackAdded() const;
@@ -96,6 +99,9 @@ public:
 private:
     static const InstrumentTrackId METRONOME_TRACK_ID;
     static const InstrumentTrackId CHORD_SYMBOLS_TRACK_ID;
+
+    void triggerEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::duration_t duration,
+                               muse::mpe::timestamp_t timestamp, bool flushSound, bool timed);
 
     using ChangedTrackIdSet = InstrumentTrackIdSet;
 

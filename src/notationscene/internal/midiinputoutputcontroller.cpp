@@ -27,7 +27,11 @@
 #include "notation/inotation.h"
 #include "notation/inotationmidiinput.h"
 
+#include <chrono>
+
+#include "async/async.h"
 #include "log.h"
+#include "runtime.h"
 
 using namespace mu::notation;
 using namespace muse;
@@ -137,6 +141,7 @@ void MidiInputOutputController::checkConnection(const muse::midi::MidiDeviceID& 
 void MidiInputOutputController::onMidiEventReceived(const muse::midi::tick_t tick, const muse::midi::Event& event)
 {
     UNUSED(tick)
+    const auto eventArrivalTime = std::chrono::steady_clock::now();
 
     Ret ret = midiRemote()->process(event);
     if (check_ret(ret, Ret::Code::Undefined)) {
@@ -150,10 +155,45 @@ void MidiInputOutputController::onMidiEventReceived(const muse::midi::tick_t tic
         return;
     }
 
-    notation::INotationPtr notation = projectSession()->currentNotation();
-    if (notation) {
-        notation->midiInput()->onMidiEventReceived(event);
+    const auto observePracticeEvent = [this, eventArrivalTime](const Event& inputEvent) {
+        if (!inputEvent.isChannelVoice()
+            || (inputEvent.opcode() != Event::Opcode::NoteOn && inputEvent.opcode() != Event::Opcode::NoteOff)) {
+            return;
+        }
+
+        const auto practice = practiceController();
+        const auto sessionToken = practice ? practice->midiObservationSessionToken() : 0;
+        if (sessionToken != 0) {
+            muse::async::Async::call(this, [this, inputEvent, sessionToken, eventArrivalTime]() {
+                const auto practice = practiceController();
+                if (!practice) {
+                    return;
+                }
+
+                const bool noteOn = inputEvent.opcode() == Event::Opcode::NoteOn && inputEvent.velocity7() != 0;
+                const double timestampSeconds = std::chrono::duration<double>(
+                    eventArrivalTime.time_since_epoch()).count();
+                practice->addMidiObservationForSession(sessionToken,
+                                                       { inputEvent.note(), inputEvent.channel(), noteOn,
+                                                         timestampSeconds, "MIDI", eventArrivalTime });
+            }, muse::runtime::mainThreadId());
+        }
+    };
+
+    if (event.isChannelVoice20()) {
+        for (const Event& normalizedEvent : event.toMIDI10()) {
+            observePracticeEvent(normalizedEvent);
+        }
+    } else {
+        observePracticeEvent(event);
     }
+
+    muse::async::Async::call(this, [this, event]() {
+        notation::INotationPtr notation = projectSession()->currentNotation();
+        if (notation) {
+            notation->midiInput()->onMidiEventReceived(event);
+        }
+    }, muse::runtime::mainThreadId());
 }
 
 muse::midi::MidiDeviceID MidiInputOutputController::firstAvailableDeviceId(const muse::midi::MidiDeviceList& devices) const

@@ -41,6 +41,7 @@ public:
     muse::async::Channel<muse::audio::secs_t> playbackPositionChanged() const override;
 
     muse::Ret togglePlay() override;
+    void setPlayToggleHandler(std::function<muse::Ret()> handler) override;
     muse::Ret play(bool showErrors = true) override;
     muse::Ret playFromSelection(bool showErrors = true) override;
     muse::Ret pause(bool select = false) override;

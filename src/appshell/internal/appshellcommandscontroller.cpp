@@ -64,6 +64,18 @@ static const std::map<rcommand::Command, DockName> s_dockToggleCommands = {
     { DOCK_TOGGLE_STATUSBAR_COMMAND, NOTATION_STATUSBAR_NAME },
 };
 
+static const std::map<DockName, DockName> s_practiceDockNames = {
+    { MIXER_PANEL_NAME, PRACTICE_MIXER_PANEL_NAME },
+    { PIANO_KEYBOARD_PANEL_NAME, PRACTICE_PIANO_KEYBOARD_PANEL_NAME },
+    { TIMELINE_PANEL_NAME, PRACTICE_TIMELINE_PANEL_NAME },
+    { NOTATION_TOOLBAR_NAME, PRACTICE_NOTATION_TOOLBAR_NAME },
+    { UNDO_REDO_TOOLBAR_NAME, PRACTICE_UNDO_REDO_TOOLBAR_NAME },
+    { NOTE_INPUT_BAR_NAME, PRACTICE_NOTE_INPUT_BAR_NAME },
+    { PLAYBACK_TOOLBAR_NAME, PRACTICE_PLAYBACK_TOOLBAR_NAME },
+    { EXTENSIONS_TOOLBAR_NAME, PRACTICE_EXTENSIONS_TOOLBAR_NAME },
+    { NOTATION_STATUSBAR_NAME, PRACTICE_STATUSBAR_NAME },
+};
+
 void AppshellCommandsController::preInit()
 {
     qApp->installEventFilter(this);
@@ -88,8 +100,9 @@ void AppshellCommandsController::init()
     cd->onRequest(this, APP_EXTENSIONS_COMMAND, [this]() { openExtensions(); return muse::make_ok(); });
 
     for (const auto& [command, dockName] : s_dockToggleCommands) {
-        cd->onRequest(this, command, [this, dockName]() {
-            m_dockToggleRequested.send(dockName);
+        cd->onRequest(this, command, [this, command]() {
+            const DockName resolved = commandDockName(command);
+            m_dockToggleRequested.send(resolved);
             return muse::make_ok();
         });
     }
@@ -144,12 +157,27 @@ bool AppshellCommandsController::eventFilter(QObject* watched, QEvent* event)
 
 muse::rcommand::Command AppshellCommandsController::dockToggleCommand(const DockName& dockName) const
 {
-    return muse::key(s_dockToggleCommands, dockName);
+    DockName canonicalDockName = dockName;
+    for (const auto& [standardDockName, practiceDockName] : s_practiceDockNames) {
+        if (dockName == practiceDockName) {
+            canonicalDockName = standardDockName;
+            break;
+        }
+    }
+    const auto command = muse::key(s_dockToggleCommands, canonicalDockName);
+    return command;
 }
 
 DockName AppshellCommandsController::commandDockName(const muse::rcommand::Command& command) const
 {
-    return muse::value(s_dockToggleCommands, command);
+    DockName dockName = muse::value(s_dockToggleCommands, command);
+    const auto practiceDockName = s_practiceDockNames.find(dockName);
+    const bool practiceOpen = interactive()->isOpened(Uri("musescore://practice")).val;
+    if (practiceDockName != s_practiceDockNames.end()
+        && practiceOpen) {
+        return practiceDockName->second;
+    }
+    return dockName;
 }
 
 muse::async::Channel<DockName> AppshellCommandsController::dockToggleRequested() const

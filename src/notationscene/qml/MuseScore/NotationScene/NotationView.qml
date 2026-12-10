@@ -39,7 +39,9 @@ FocusScope {
 
     property alias name: notationView.objectName
     property alias publishMode: notationView.publishMode
+    property alias practiceMode: notationView.practiceMode
     property alias readOnly: notationView.readOnly
+    property alias interactionLocked: notationView.interactionLocked
 
     property alias paintView: notationView
 
@@ -70,6 +72,7 @@ FocusScope {
 
     Component.onCompleted: {
         notationView.load()
+        notationView.initializePracticeMode()
     }
 
     ColumnLayout {
@@ -98,13 +101,13 @@ FocusScope {
                 SplitView.fillWidth: true
                 SplitView.fillHeight: true
 
-                horizontalScrollbarSize: notationView.horizontalScrollbarSize
-                startHorizontalScrollPosition: notationView.startHorizontalScrollPosition
+                horizontalScrollbarSize: notationView ? notationView.horizontalScrollbarSize : 0
+                startHorizontalScrollPosition: notationView ? notationView.startHorizontalScrollPosition : 0
 
-                verticalScrollbarSize: notationView.verticalScrollbarSize
-                startVerticalScrollPosition: notationView.startVerticalScrollPosition
+                verticalScrollbarSize: notationView ? notationView.verticalScrollbarSize : 0
+                startVerticalScrollPosition: notationView ? notationView.startVerticalScrollPosition : 0
 
-                NotationPaintView {
+                PracticeNotationPaintView {
                     id: notationView
                     anchors.fill: parent
 
@@ -150,33 +153,36 @@ FocusScope {
                         }
                     }
 
-                    onActiveFocusRequested: {
-                        fakeNavCtrl.requestActive()
-                    }
+                    Connections {
+                        target: notationView
+                        function onActiveFocusRequested() {
+                            fakeNavCtrl.requestActive()
+                        }
 
-                    onShowContextMenuRequested: function (elementType, viewPos) {
-                        contextMenuModel.loadItems(elementType)
-                        contextMenuLoader.show(viewPos, contextMenuModel.items)
-                    }
+                        function onShowContextMenuRequested(elementType, viewPos) {
+                            contextMenuModel.loadItems(elementType)
+                            contextMenuLoader.show(viewPos, contextMenuModel.items)
+                        }
 
-                    onHideContextMenuRequested: {
-                        contextMenuLoader.close()
-                    }
+                        function onHideContextMenuRequested() {
+                            contextMenuLoader.close()
+                        }
 
-                    onShowSearchRequested: {
-                        searchPopup.show()        
-                    }
+                        function onShowSearchRequested() {
+                            searchPopup.show()
+                        }
 
-                    onShowElementPopupRequested: function (popupType) {
-                        popUpLoader.updateShow(popupType);
-                    }
+                        function onShowElementPopupRequested(popupType) {
+                            popUpLoader.updateShow(popupType);
+                        }
 
-                    onHideElementPopupRequested: {
-                        popUpLoader.updateShow(AbstractElementPopupModel.TYPE_UNDEFINED);
-                    }
+                        function onHideElementPopupRequested() {
+                            popUpLoader.updateShow(AbstractElementPopupModel.TYPE_UNDEFINED);
+                        }
 
-                    onViewportChanged: {
-                        notationNavigator.setCursorRect(viewport)
+                        function onViewportChanged() {
+                            notationNavigator.setCursorRect(notationView.viewport)
+                        }
                     }
 
                     ContextMenuLoader {

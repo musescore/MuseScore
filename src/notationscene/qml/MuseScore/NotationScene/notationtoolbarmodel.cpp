@@ -66,3 +66,8 @@ void NotationToolBarModel::load()
 
     m_loaded = true;
 }
+
+void NotationToolBarModel::onCommandStateChanged(const rcommand::Command& command, const rcommand::CommandState& state)
+{
+    AbstractToolBarModel::onCommandStateChanged(command, state);
+}

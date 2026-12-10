@@ -75,6 +75,12 @@ else()
     add_subdirectory(stubs/playback)
 endif()
 
+if (MUE_BUILD_PRACTICE_MODULE)
+    add_subdirectory(practice)
+else()
+    add_subdirectory(stubs/practice)
+endif()
+
 if (MUE_BUILD_PREFERENCES_MODULE)
     add_subdirectory(preferences)
 endif()

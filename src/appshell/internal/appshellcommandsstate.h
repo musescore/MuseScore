@@ -63,6 +63,7 @@ private:
     void updateCommandStates(const std::vector<muse::rcommand::Command>& commands = {});
 
     bool isProjectPage() const;
+    bool isPracticePage() const;
 
     muse::rcommand::IModuleCommandsRegisterPtr m_moduleRegister;
     std::map<muse::rcommand::Command, muse::rcommand::CommandState> m_commandStates;

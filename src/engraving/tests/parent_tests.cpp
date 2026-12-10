@@ -191,6 +191,25 @@ TEST_F(Engraving_ParentTests, deletingOwnerParksChildrenOnDummy)
     delete note;
 }
 
+TEST_F(Engraving_ParentTests, notePlaybackPitchOnDummyParent)
+{
+    ASSERT_TRUE(m_score->staff(0));
+
+    Chord* chord = Factory::createChord(m_score->dummy(), false /*isAccessibleEnabled*/);
+    chord->setTrack(0);
+    Note* note = Factory::createNote(chord, false /*isAccessibleEnabled*/);
+    note->setStaffIdx(0);
+    note->setPitch(60);
+    note->setTpcFromPitch();
+
+    ASSERT_EQ(chord->segment(), nullptr);
+    EXPECT_EQ(chord->tick(), Fraction(0, 1));
+    EXPECT_NO_THROW(note->playingTpc());
+
+    delete note;
+    delete chord;
+}
+
 //! An item is in the score's tree when its chain of owners reaches the score. Having an
 //! owner is not enough: the owner itself may be unattached
 TEST_F(Engraving_ParentTests, isInScoreTreeFollowsTheWholeOwnershipChain)

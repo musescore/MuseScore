@@ -34,6 +34,7 @@ Item {
     id: root
 
     property PlaybackToolBarModel playbackModel: null
+    property var practiceModel: null
 
     property NavigationPanel navPanel: null
     readonly property int navigationOrderEnd: tempoLoader.navigationOrderEnd
@@ -92,6 +93,10 @@ Item {
                                                                item.title + "  " + qsTrc("global", "Off")) : item.title)
 
             onClicked: {
+                if (root.practiceModel && item.id === "play-toggle") {
+                    root.practiceModel.togglePlayback()
+                    return
+                }
                 if (menuLoader.isMenuOpened || item.subitems.length) {
                     menuLoader.toggleOpened(item.subitems)
                     return
@@ -174,10 +179,53 @@ Item {
         }
     }
 
+    Row {
+        id: repeatOccurrenceField
+        anchors.left: measureAndBeatFields.right
+        anchors.leftMargin: 6
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 3
+        enabled: root.practiceModel ? !root.practiceModel.isActive && root.practiceModel.startOccurrences.length > 1
+                                    : root.playbackModel.repeatOccurrenceCount > 1
+
+        readonly property int navigationOrderEnd: occurrenceNumberField.navigation.order
+
+        StyledIconLabel {
+            anchors.verticalCenter: parent.verticalCenter
+            iconCode: IconCode.PLAY_REPEATS
+            font: ui.theme.toolbarIconsFont
+        }
+
+        NumberInputField {
+            id: occurrenceNumberField
+            anchors.verticalCenter: parent.verticalCenter
+            width: 24
+            value: (root.practiceModel ? root.practiceModel.startOccurrenceIndex
+                                       : root.playbackModel.repeatOccurrenceIndex) + 1
+            minValue: 1
+            maxValue: root.practiceModel ? root.practiceModel.startOccurrenceCount
+                                         : Math.max(1, root.playbackModel.repeatOccurrenceCount)
+            addLeadingZeros: false
+            font: timeField.font
+            navigation.panel: root.navPanel
+            navigation.name: "RepeatOccurrence"
+            navigation.order: measureAndBeatFields.navigationOrderEnd + 1
+            accessible.name: qsTrc("playback", "Repeat occurrence")
+            onValueEdited: function(newValue) {
+                const index = Math.max(1, Math.min(maxValue, Math.round(newValue)))
+                if (root.practiceModel) {
+                    root.practiceModel.setStartOccurrenceIndex(index - 1)
+                } else {
+                    root.playbackModel.setRepeatOccurrenceIndex(index - 1)
+                }
+            }
+        }
+    }
+
     Loader {
         id: tempoLoader
 
-        anchors.left: measureAndBeatFields.right
+        anchors.left: repeatOccurrenceField.right
         anchors.leftMargin: 6
 
         readonly property int navigationOrderEnd: item?.navigation?.order ?? measureAndBeatFields.navigationOrderEnd
@@ -224,7 +272,7 @@ Item {
                 toolTipTitle: qsTrc("playback", "Speed")
 
                 navigation.panel: root.navPanel
-                navigation.order: measureAndBeatFields.navigationOrderEnd + 1
+                navigation.order: repeatOccurrenceField.navigationOrderEnd + 1
 
                 contentItem: TempoView {
                     anchors.centerIn: parent

@@ -30,10 +30,32 @@
 
 #include "log.h"
 
+#include "engraving/dom/chord.h"
+#include "engraving/dom/note.h"
+#include "engraving/dom/beam.h"
+
 using namespace mu;
 using namespace mu::notation;
 using namespace mu::engraving;
 using namespace muse::draw;
+
+static bool isGraceItem(const EngravingItem* item)
+{
+    if (!item) {
+        return false;
+    }
+    if (item->isChord()) {
+        return toChord(item)->isGrace();
+    }
+    if (item->isNote()) {
+        return toNote(item)->isGrace();
+    }
+    if (item->isBeam()) {
+        return toBeam(item)->isGrace();
+    }
+    const EngravingItem* chord = item->findAncestor(ElementType::CHORD);
+    return chord && toChord(chord)->isGrace();
+}
 
 NotationPainting::NotationPainting(Notation* notation)
     : muse::Contextable(notation->iocContext())
@@ -184,7 +206,8 @@ void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const 
     }
 }
 
-void NotationPainting::paintView(Painter* painter, const RectF& frameRect, bool isPrinting, bool isAutomation)
+void NotationPainting::paintView(Painter* painter, const RectF& frameRect, bool isPrinting, bool isAutomation,
+                                 bool isPracticeMode)
 {
     Options opt;
     opt.isSetViewport = false;
@@ -194,12 +217,15 @@ void NotationPainting::paintView(Painter* painter, const RectF& frameRect, bool 
     opt.isPrinting = isPrinting;
     opt.invertColors = configuration()->shouldInvertScore();
 
-    if (isAutomation) {
-        opt.overrideItemColor = [](const EngravingItem* item, Color defaultColor) {
-            if (item->isDynamic() || item->isHairpinSegment()) {
-                return defaultColor;
+    if (isAutomation || isPracticeMode) {
+        opt.overrideItemColor = [isAutomation, isPracticeMode](const EngravingItem* item, Color defaultColor) {
+            if (isPracticeMode && isGraceItem(item)) {
+                return Color(128, 128, 128);
             }
-            defaultColor.setAlpha(defaultColor.alpha() * 0.4f);
+            if (isAutomation && !item->isDynamic() && !item->isHairpinSegment()) {
+                defaultColor.setAlpha(defaultColor.alpha() * 0.4f);
+            }
+
             return defaultColor;
         };
     }

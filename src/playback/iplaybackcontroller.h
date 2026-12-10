@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <functional>
+
 #include "async/channel.h"
 #include "async/notification.h"
 #include "async/promise.h"
@@ -74,6 +76,7 @@ public:
     virtual muse::async::Channel<bool> isPlayAllowedChanged() const = 0;
 
     virtual muse::Ret togglePlay() = 0;
+    virtual void setPlayToggleHandler(std::function<muse::Ret()> handler) = 0;
     virtual muse::Ret play(bool showErrors = true) = 0;
     virtual muse::Ret playFromSelection(bool showErrors = true) = 0;
     virtual muse::Ret pause(bool select = false) = 0;
@@ -133,6 +136,8 @@ public:
     virtual void playNotes(const engraving::NoteValList& notes, engraving::staff_idx_t staffIdx, const engraving::Segment* segment,
                            const PlayParams& params = PlayParams()) = 0;
     virtual void playMetronome(int tick) = 0;
+    virtual muse::secs_t startPracticeCountIn(int bars, int rawTick) = 0;
+    virtual void finishPracticeCountIn() = 0;
 
     virtual void triggerControllers(const muse::mpe::ControllerChangeEventList& list, engraving::staff_idx_t staffIdx, int tick) = 0;
 

@@ -44,6 +44,7 @@ public:
     MOCK_METHOD(muse::async::Channel<bool>, isPlayAllowedChanged, (), (const, override));
 
     MOCK_METHOD(muse::Ret, togglePlay, (), (override));
+    MOCK_METHOD(void, setPlayToggleHandler, (std::function<muse::Ret()>), (override));
     MOCK_METHOD(muse::Ret, play, (bool), (override));
     MOCK_METHOD(muse::Ret, playFromSelection, (bool), (override));
     MOCK_METHOD(muse::Ret, pause, (bool), (override));
@@ -93,6 +94,8 @@ public:
     MOCK_METHOD(void, playNotes, (const engraving::NoteValList&, engraving::staff_idx_t, const engraving::Segment*, const PlayParams&),
                 (override));
     MOCK_METHOD(void, playMetronome, (int), (override));
+    MOCK_METHOD(muse::secs_t, startPracticeCountIn, (int, int), (override));
+    MOCK_METHOD(void, finishPracticeCountIn, (), (override));
 
     MOCK_METHOD(void, triggerControllers, (const muse::mpe::ControllerChangeEventList&, engraving::staff_idx_t, int), (override));
 

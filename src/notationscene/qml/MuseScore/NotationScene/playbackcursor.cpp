@@ -52,14 +52,15 @@ static double systemBottomY(const Score* score, const System* system)
     return systemBottomY;
 }
 
-static RectF calculateRect(double x, const Score* score, const System* system, double systemBottomY)
+static RectF calculateRect(double x, const Score* score, const System* system, double systemBottomY, bool practiceMode)
 {
     const double spatium = score->style().spatium();
+    const double width = 0.4 * spatium;
 
     return RectF {
-        x - spatium,
+        x - (practiceMode ? width / 2.0 : spatium),
         system->staffCanvasYpage(0) - 3.0 * spatium,
-        0.4 * spatium,
+        width,
         systemBottomY + 6.0 * spatium
     };
 }
@@ -100,7 +101,18 @@ void PlaybackCursor::setNotation(INotationPtr notation)
 
 void PlaybackCursor::move(muse::midi::tick_t tick)
 {
+    m_tick = tick;
     m_rect = resolveCursorRectByTick(tick);
+}
+
+void PlaybackCursor::setPracticeMode(bool practiceMode)
+{
+    if (m_practiceMode == practiceMode) {
+        return;
+    }
+
+    m_practiceMode = practiceMode;
+    m_rect = resolveCursorRectByTick(m_tick);
 }
 
 muse::RectF PlaybackCursor::resolveCursorRectByTick(int _tick) const
@@ -123,7 +135,7 @@ muse::RectF PlaybackCursor::resolveCursorRectByTick(int _tick) const
     if (m_cache.segment && tick >= m_cache.segmentStartTick && tick < m_cache.segmentEndTick) {
         const double x = interpolateXByTicks(_tick, m_cache.segmentStartTick.ticks(), m_cache.segmentEndTick.ticks(),
                                              m_cache.segmentStartX, m_cache.segmentEndX);
-        return calculateRect(x, score, m_cache.system, m_cache.systemBottomY);
+        return calculateRect(x, score, m_cache.system, m_cache.systemBottomY, m_practiceMode);
     }
 
     const Measure* measure = nullptr;
@@ -189,7 +201,7 @@ muse::RectF PlaybackCursor::resolveCursorRectByTick(int _tick) const
 
         const double x = interpolateXByTicks(_tick, segmentStartTick.ticks(), segmentEndTick.ticks(),
                                              segmentStartX, segmentEndX);
-        return calculateRect(x, score, system, m_cache.systemBottomY);
+        return calculateRect(x, score, system, m_cache.systemBottomY, m_practiceMode);
     }
 
     m_cache.clear();

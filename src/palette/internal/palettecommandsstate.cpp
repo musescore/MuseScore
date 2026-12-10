@@ -30,6 +30,8 @@ using namespace muse;
 using namespace muse::rcommand;
 using namespace mu::palette;
 
+static const muse::Uri PRACTICE_PAGE_URI("musescore://practice");
+
 std::string PaletteCommandsState::moduleName() const
 {
     return "palette";
@@ -58,12 +60,17 @@ void PaletteCommandsState::init()
         updateCommandStates({ PALETTE_TOGGLE_DRAG_ENABLED_COMMAND });
     });
 
+    interactive()->currentUri().ch.onReceive(this, [this](const muse::Uri&) {
+        updateCommandStates();
+    });
+
     updateCommandStates();
 }
 
 void PaletteCommandsState::deinit()
 {
     projectSession()->projectChanged().disconnect(this);
+    interactive()->currentUri().ch.disconnect(this);
 }
 
 void PaletteCommandsState::updateCommandStates(const std::vector<Command>& commands)
@@ -85,7 +92,7 @@ void PaletteCommandsState::updateCommandStates(const std::vector<Command>& comma
 
 CommandState PaletteCommandsState::commandState(const Command& command) const
 {
-    if (!isProjectOpened()) {
+    if (!isProjectOpened() || interactive()->isOpened(PRACTICE_PAGE_URI).val) {
         return CommandState(false, false);
     }
 

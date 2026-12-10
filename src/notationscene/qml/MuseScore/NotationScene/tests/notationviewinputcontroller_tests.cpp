@@ -35,6 +35,7 @@
 #include "notation/tests/mocks/notationselectionrangemock.h"
 #include "playback/tests/mocks/playbackcontrollermock.h"
 #include "notationscene/tests/mocks/selectinstrumentsscenariomock.h"
+#include "practice/ipracticecontroller.h"
 
 #include "engraving/tests/utils/scorerw.h"
 
@@ -52,6 +53,42 @@ using namespace muse;
 
 static const String TEST_SCORE_PATH(u"data/test.mscx");
 static constexpr bool FLUSH_SOUND = true;
+
+class PracticeControllerFake : public practice::IPracticeController
+{
+public:
+    practice::PracticeSessionState sessionState() const override { return m_sessionState; }
+    async::Notification sessionStateChanged() const override { return {}; }
+    midi::tick_t practicePositionTick() const override { return 0; }
+    async::Notification practicePositionChanged() const override { return {}; }
+
+    void startSession(const std::string&) override {}
+    void pauseSession() override {}
+    void resumeSession() override {}
+    void stopSession() override {}
+    void abortSession(const std::string&) override {}
+
+    void setStartPositionTick(int rawTick) override { startPositionTick = rawTick; }
+    std::vector<practice::PracticePlaybackOccurrence> startPositionOccurrences(int) const override { return {}; }
+    void setStartPositionOccurrence(int, int) override {}
+    uint64_t midiObservationSessionToken() const override { return 0; }
+    void addMidiObservationForSession(uint64_t, const practice::MidiNoteObservation&) override {}
+    bool setTimingTolerance(double) override { return true; }
+
+    practice::PracticeFeedback feedback() const override { return {}; }
+    async::Notification feedbackChanged() const override { return {}; }
+    std::vector<audio::TrackId> practiceTrackIds() const override { return {}; }
+    async::Notification practiceTracksChanged() const override { return {}; }
+
+    bool isPracticeModeEnabled() const override { return true; }
+    bool setPracticeModeEnabled(bool, const std::string&) override { return true; }
+    async::Notification practiceModeChanged() const override { return {}; }
+    int countInBars() const override { return 0; }
+    void setCountInBars(int) override {}
+
+    practice::PracticeSessionState m_sessionState;
+    std::optional<int> startPositionTick;
+};
 
 class NotationViewInputControllerTests : public ::testing::Test
 {
@@ -82,6 +119,9 @@ public:
 
         m_playbackController = std::make_shared<NiceMock<playback::PlaybackControllerMock> >();
         m_controller->playbackController.set(m_playbackController);
+
+        m_practiceController = std::make_shared<PracticeControllerFake>();
+        m_controller->practiceController.set(m_practiceController);
 
         m_uiConfiguration = std::make_shared<NiceMock<muse::ui::UiConfigurationMock> >();
         m_controller->uiConfiguration.set(m_uiConfiguration);
@@ -114,6 +154,7 @@ public:
     std::shared_ptr<NotationSelectionMock> m_selection;
     std::shared_ptr<NotationSelectionRangeMock> m_selectionRange;
     std::shared_ptr<playback::PlaybackControllerMock> m_playbackController;
+    std::shared_ptr<PracticeControllerFake> m_practiceController;
     std::shared_ptr<muse::ui::UiConfigurationMock> m_uiConfiguration;
     std::shared_ptr<muse::ui::DragControllerMock> m_dragController;
     std::shared_ptr<InteractiveMock> m_interactive;
@@ -364,6 +405,49 @@ TEST_F(NotationViewInputControllerTests, DISABLED_WheelEvent_Zoom)
     .WillOnce(Return(PointF(100, 100)));
 
     m_controller->wheelEvent(make_wheelEvent(QPoint(), QPoint(0, 120), Qt::ControlModifier, QPointF(100, 100)));
+}
+
+TEST_F(NotationViewInputControllerTests, Mouse_Press_In_Locked_Practice_Mode_Seeks_Without_Selecting)
+{
+    engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
+    INotationInteraction::HitElementContext context = hitContext(score, { ElementType::NOTE, false });
+
+    m_controller->setReadonly(true);
+    m_controller->setInteractionLocked(true);
+
+    EXPECT_CALL(m_view, toLogical(QPointF(100, 100)))
+    .WillOnce(Return(PointF(100, 100)));
+    EXPECT_CALL(*m_interaction, hitElement(_, _))
+    .WillOnce(Return(context.element));
+    EXPECT_CALL(*m_playbackController, isPlaying())
+    .WillOnce(Return(false));
+    EXPECT_CALL(*m_playbackController, seekElement(context.element, FLUSH_SOUND))
+    .Times(1);
+    EXPECT_CALL(*m_interaction, select(_, _, _))
+    .Times(0);
+
+    m_controller->mousePressEvent(make_mousePressEvent(Qt::LeftButton, Qt::NoModifier, QPointF(100, 100)));
+
+    EXPECT_EQ(m_practiceController->startPositionTick, context.element->tick().ticks());
+    delete score;
+}
+
+TEST_F(NotationViewInputControllerTests, Mouse_Press_In_Active_Practice_Mode_Is_Ignored)
+{
+    m_controller->setReadonly(true);
+    m_controller->setInteractionLocked(true);
+    m_practiceController->m_sessionState.isActive = true;
+
+    EXPECT_CALL(m_view, toLogical(QPointF(100, 100)))
+    .WillOnce(Return(PointF(100, 100)));
+    EXPECT_CALL(*m_interaction, hitElement(_, _))
+    .Times(0);
+    EXPECT_CALL(*m_playbackController, seekElement(_, _))
+    .Times(0);
+
+    m_controller->mousePressEvent(make_mousePressEvent(Qt::LeftButton, Qt::NoModifier, QPointF(100, 100)));
+
+    EXPECT_FALSE(m_practiceController->startPositionTick.has_value());
 }
 
 /**

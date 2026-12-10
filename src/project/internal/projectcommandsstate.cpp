@@ -26,10 +26,13 @@
 
 #include "../projectcommands.h"
 #include "rcommand/commandtypes.h"
+#include "types/uri.h"
 
 using namespace muse;
 using namespace muse::rcommand;
 using namespace mu::project;
+
+static const muse::Uri PRACTICE_PAGE_URI("musescore://practice");
 
 enum class PCondition {
     Any,
@@ -111,6 +114,10 @@ void ProjectCommandsState::init()
         updateCommandStates(commands(PCondition::HasSelection));
     });
 
+    interactive()->currentUri().ch.onReceive(this, [this](const muse::Uri&) {
+        updateCommandStates({ PROJECT_PROPERTIES_COMMAND });
+    });
+
     updateCommandStates();
 }
 
@@ -120,6 +127,7 @@ void ProjectCommandsState::deinit()
     controller()->needSaveChanged().disconnect(this);
     controller()->busyChanged().disconnect(this);
     controller()->hasSelectionChanged().disconnect(this);
+    interactive()->currentUri().ch.disconnect(this);
 }
 
 void ProjectCommandsState::updateCommandStates(const std::vector<Command>& commands)
@@ -141,6 +149,11 @@ void ProjectCommandsState::updateCommandStates(const std::vector<Command>& comma
 
 CommandState ProjectCommandsState::commandState(const Command& command) const
 {
+    if (command == PROJECT_PROPERTIES_COMMAND
+        && interactive()->isOpened(PRACTICE_PAGE_URI).val) {
+        return CommandState(false, false);
+    }
+
     PCondition condition = muse::value(PROJECT_COMMAND_CONDITIONS, command, PCondition::Any);
     switch (condition) {
     case PCondition::Any: return CommandState(true, false);

@@ -46,6 +46,7 @@ public:
 
     void setNotation(INotationPtr notation);
     void move(muse::midi::tick_t tick);
+    void setPracticeMode(bool practiceMode);
 
     bool visible() const;
     void setVisible(bool arg);
@@ -76,6 +77,8 @@ private:
     } mutable m_cache;
 
     bool m_visible = false;
+    bool m_practiceMode = false;
+    muse::midi::tick_t m_tick = 0;
     muse::RectF m_rect;
 
     mu::notation::INotationPtr m_notation;

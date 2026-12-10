@@ -29,6 +29,7 @@
 
 #include "global/modularity/ioc.h"
 #include "rcommand/icommandsregister.h"
+#include "interactive/iinteractive.h"
 #include "project/iprojectsession.h"
 #include "../ipaletteconfiguration.h"
 
@@ -37,6 +38,7 @@ class PaletteCommandsState : public muse::rcommand::IModuleCommandsState, public
 {
     muse::GlobalInject<muse::rcommand::ICommandsRegister> commandsRegister;
     muse::GlobalInject<IPaletteConfiguration> configuration;
+    muse::ContextInject<muse::IInteractive> interactive = { this };
     muse::ContextInject<project::IProjectSession> projectSession = { this };
 
 public:

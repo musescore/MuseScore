@@ -28,6 +28,8 @@
 #include "modularity/ioc.h"
 #include "iplaybackcontroller.h"
 #include "notation/inotationconfiguration.h"
+#include "project/iprojectsession.h"
+#include "practice/ipracticecontroller.h"
 
 namespace mu::playback {
 class PlaybackToolBarModel : public muse::uicomponents::AbstractMenuModel
@@ -45,14 +47,18 @@ class PlaybackToolBarModel : public muse::uicomponents::AbstractMenuModel
     Q_PROPERTY(int maxMeasureNumber READ maxMeasureNumber NOTIFY playPositionChanged)
     Q_PROPERTY(int beatNumber READ beatNumber WRITE setBeatNumber NOTIFY playPositionChanged)
     Q_PROPERTY(int maxBeatNumber READ maxBeatNumber NOTIFY playPositionChanged)
+    Q_PROPERTY(int repeatOccurrenceIndex READ repeatOccurrenceIndex NOTIFY repeatOccurrenceChanged)
+    Q_PROPERTY(int repeatOccurrenceCount READ repeatOccurrenceCount NOTIFY repeatOccurrenceChanged)
 
     Q_PROPERTY(QVariant tempo READ tempo NOTIFY tempoChanged)
     Q_PROPERTY(qreal tempoMultiplier READ tempoMultiplier WRITE setTempoMultiplier NOTIFY tempoChanged)
 
     QML_ELEMENT
 
-    muse::GlobalInject<notation::INotationConfiguration> notationConfiguration;
     muse::ContextInject<IPlaybackController> playbackController = { this };
+    muse::GlobalInject<notation::INotationConfiguration> notationConfiguration;
+    muse::ContextInject<project::IProjectSession> projectSession = { this };
+    muse::ContextInject<practice::IPracticeController> practiceController = { this };
 
 public:
     explicit PlaybackToolBarModel(QObject* parent = nullptr);
@@ -68,7 +74,9 @@ public:
     int maxMeasureNumber() const;
     int beatNumber() const;
     int maxBeatNumber() const;
-
+    int repeatOccurrenceIndex() const;
+    int repeatOccurrenceCount() const;
+    Q_INVOKABLE void setRepeatOccurrenceIndex(int index);
     QVariant tempo() const;
     qreal tempoMultiplier() const;
 
@@ -88,7 +96,7 @@ signals:
     void maxPlayTimeChanged();
     void playPositionChanged();
     void tempoChanged();
-
+    void repeatOccurrenceChanged();
 private:
     void setupConnections();
     muse::uicomponents::MenuItem* makeInputPitchMenu();

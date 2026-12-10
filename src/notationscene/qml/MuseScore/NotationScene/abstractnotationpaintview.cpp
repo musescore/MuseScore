@@ -28,6 +28,7 @@
 
 #include "async/async.h"
 
+#include "engraving/dom/note.h"
 #include "engraving/dom/score.h"
 #include "engraving/dom/shadownote.h"
 
@@ -123,6 +124,7 @@ void AbstractNotationPaintView::load()
     m_continuousPanel = std::make_unique<ContinuousPanel>();
 
     m_inputController->setReadonly(m_readonly);
+    m_inputController->setInteractionLocked(m_interactionLocked);
     m_inputController->init();
 
     m_elapsedTimer.start();
@@ -153,11 +155,13 @@ void AbstractNotationPaintView::load()
     playbackState()->playbackPositionChanged().onReceive(this, [this](secs_t secs) {
         m_lastPlaybackPosition = secs;
         m_lastPlaybackPositionUpdateTimeNs = m_elapsedTimer.nsecsElapsed();
+        movePlaybackCursorToPlaybackPosition(secs);
     }, async::Asyncable::Mode::SetReplace);
 
     playbackState()->isPlayingChanged().onReceive(this, [this](bool) {
         onPlayingChanged();
     }, async::Asyncable::Mode::SetReplace);
+
 
     scheduleRedraw();
 }
@@ -755,7 +759,8 @@ void AbstractNotationPaintView::paint(QPainter* qp)
 
     const bool isPrinting = publishMode() || m_inputController->readonly();
     const bool isAutomation = automationMode();
-    notation()->painting()->paintView(painter, toLogical(rect), isPrinting, isAutomation);
+    paintNotation(painter, toLogical(rect), isPrinting, isAutomation);
+    paintOverlay(painter);
 
     const INotationNoteInputPtr noteInput = notationNoteInput();
     if (noteInput->isNoteInputMode() && !publishMode()) {
@@ -1574,11 +1579,7 @@ void AbstractNotationPaintView::onPlayingChanged()
     TRACEFUNC;
 
     bool isPlaying = playbackState()->isPlaying();
-    m_playbackCursor->setVisible(isPlaying);
-
-    if (m_playbackCursorItem) {
-        m_playbackCursorItem->setVisible(isPlaying);
-    }
+    updatePlaybackCursorVisibility();
 
     m_autoScrollEnabled = true;
     m_enableAutoScrollTimer.stop();
@@ -1612,6 +1613,10 @@ void AbstractNotationPaintView::updatePlaybackCursorInterpolated()
 void AbstractNotationPaintView::movePlaybackCursor(muse::midi::tick_t tick)
 {
     TRACEFUNC;
+
+    if (!m_playbackCursor) {
+        return;
+    }
 
     RectF oldCursorRect = m_playbackCursor->rect();
     m_playbackCursor->move(tick);
@@ -1670,6 +1675,48 @@ bool AbstractNotationPaintView::shouldAdjustCanvasVerticallyDuringPlayback(const
     }
 
     return m_pageCache.adjustVerticallyDuringPlayback.value();
+}
+
+void AbstractNotationPaintView::updatePlaybackCursorVisibility()
+{
+    const bool visible = shouldShowPlaybackCursor();
+    if (m_playbackCursor) {
+        m_playbackCursor->setVisible(visible);
+        onPlaybackCursorRectChanged();
+    }
+    if (m_playbackCursorItem) {
+        m_playbackCursorItem->setVisible(visible);
+    }
+}
+
+bool AbstractNotationPaintView::shouldShowPlaybackCursor() const
+{
+    return playbackState()->isPlaying();
+}
+
+void AbstractNotationPaintView::setPlaybackCursorPracticeMode(bool enabled)
+{
+    if (m_playbackCursor) {
+        m_playbackCursor->setPracticeMode(enabled);
+    }
+}
+
+void AbstractNotationPaintView::movePlaybackCursorToPlaybackPosition(secs_t position)
+{
+    const INotationPlaybackPtr playback = notationPlayback();
+    if (playback) {
+        movePlaybackCursor(playback->secToTick(position));
+    }
+}
+
+void AbstractNotationPaintView::paintNotation(muse::draw::Painter* painter, const muse::RectF& rect,
+                                               bool isPrinting, bool isAutomation)
+{
+    notation()->painting()->paintView(painter, rect, isPrinting, isAutomation);
+}
+
+void AbstractNotationPaintView::paintOverlay(muse::draw::Painter*)
+{
 }
 
 void AbstractNotationPaintView::onPlaybackCursorRectChanged()
@@ -1755,6 +1802,25 @@ bool AbstractNotationPaintView::automationMode() const
     return notationAutomation() ? notationAutomation()->isAutomationModeEnabled() : false;
 }
 
+bool AbstractNotationPaintView::interactionLocked() const
+{
+    return m_interactionLocked;
+}
+
+void AbstractNotationPaintView::setInteractionLocked(bool locked)
+{
+    if (m_interactionLocked == locked) {
+        return;
+    }
+
+    m_interactionLocked = locked;
+    if (m_inputController) {
+        m_inputController->setInteractionLocked(locked);
+    }
+    emit interactionLockedChanged();
+    update();
+}
+
 bool AbstractNotationPaintView::isMainView() const
 {
     return m_isMainView;
@@ -1779,9 +1845,11 @@ void AbstractNotationPaintView::setPlaybackCursorItem(QQuickItem* cursor)
     m_playbackCursorItem = cursor;
 
     if (m_playbackCursorItem) {
-        m_playbackCursorItem->setVisible(playbackState()->isPlaying());
+        updatePlaybackCursorVisibility();
         m_playbackCursorItem->setEnabled(false); // ignore mouse & keyboard events
         m_playbackCursorItem->setProperty("color", notationConfiguration()->playbackCursorColor());
+
+        onPlaybackCursorRectChanged();
 
         connect(m_playbackCursorItem, &QObject::destroyed, this, [this]() {
             m_playbackCursorItem = nullptr;

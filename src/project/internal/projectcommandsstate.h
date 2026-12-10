@@ -27,6 +27,7 @@
 
 #include "global/modularity/ioc.h"
 #include "rcommand/icommandsregister.h"
+#include "interactive/iinteractive.h"
 
 #include "iprojectcommandscontroller.h"
 
@@ -34,6 +35,7 @@ namespace mu::project {
 class ProjectCommandsState : public muse::rcommand::IModuleCommandsState, public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<muse::rcommand::ICommandsRegister> commandsRegister;
+    muse::ContextInject<muse::IInteractive> interactive = { this };
     muse::ContextInject<IProjectCommandsController> controller = { this };
 
 public:

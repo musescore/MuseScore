@@ -43,6 +43,7 @@ class NotationPageModel : public QObject, public muse::Contextable, public muse:
 
     Q_PROPERTY(bool isNavigatorVisible READ isNavigatorVisible NOTIFY isNavigatorVisibleChanged)
     Q_PROPERTY(bool isBraillePanelVisible READ isBraillePanelVisible NOTIFY isBraillePanelVisibleChanged)
+    Q_PROPERTY(bool isCurrentPage READ isCurrentPage WRITE setIsCurrentPage NOTIFY isCurrentPageChanged)
 
     QML_ELEMENT
 
@@ -59,6 +60,8 @@ public:
 
     bool isNavigatorVisible() const;
     bool isBraillePanelVisible() const;
+    bool isCurrentPage() const;
+    void setIsCurrentPage(bool isCurrentPage);
 
     Q_INVOKABLE void init();
 
@@ -67,6 +70,11 @@ public:
     Q_INVOKABLE QString undoRedoToolBarName() const;
     Q_INVOKABLE QString noteInputBarName() const;
     Q_INVOKABLE QString extensionsToolBarName() const;
+    Q_INVOKABLE QString practiceNotationToolBarName() const;
+    Q_INVOKABLE QString practicePlaybackToolBarName() const;
+    Q_INVOKABLE QString practiceUndoRedoToolBarName() const;
+    Q_INVOKABLE QString practiceToolBarName() const;
+    Q_INVOKABLE QString practiceExtensionsToolBarName() const;
 
     Q_INVOKABLE QString palettesPanelName() const;
     Q_INVOKABLE QString layoutPanelName() const;
@@ -75,15 +83,20 @@ public:
     Q_INVOKABLE QString undoHistoryPanelName() const;
 
     Q_INVOKABLE QString mixerPanelName() const;
+    Q_INVOKABLE QString practiceMixerPanelName() const;
     Q_INVOKABLE QString pianoKeyboardPanelName() const;
+    Q_INVOKABLE QString practicePianoKeyboardPanelName() const;
     Q_INVOKABLE QString timelinePanelName() const;
+    Q_INVOKABLE QString practiceTimelinePanelName() const;
     Q_INVOKABLE QString percussionPanelName() const;
 
     Q_INVOKABLE QString statusBarName() const;
+    Q_INVOKABLE QString practiceStatusBarName() const;
 
 signals:
     void isNavigatorVisibleChanged();
     void isBraillePanelVisibleChanged();
+    void isCurrentPageChanged();
 
 private:
     void onNotationChanged();
@@ -97,6 +110,7 @@ private:
     void doUpdateExtensionsToolBarVisibility();
 
     bool m_inited = false;
+    bool m_isCurrentPage = false;
     bool m_updatePercussionPanelVisibilityScheduled = false;
     bool m_updateExtensionsToolBarVisibilityScheduled = false;
 };

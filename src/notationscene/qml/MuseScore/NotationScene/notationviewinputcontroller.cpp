@@ -657,6 +657,16 @@ void NotationViewInputController::mousePressEvent(QMouseEvent* event)
         return;
     }
 
+    if (button == Qt::LeftButton && canSeekInStoppedPracticeMode()) {
+        m_mouseDownInfo.dragAction = MouseDownInfo::PracticeSeek;
+        seekPracticePosition(logicPos);
+        return;
+    }
+
+    if (m_interactionLocked) {
+        return;
+    }
+
     EngravingItem* hitElement = nullptr;
     staff_idx_t hitStaffIndex = muse::nidx;
 
@@ -1043,6 +1053,11 @@ void NotationViewInputController::mouseMoveEvent(QMouseEvent* event)
         return;
     }
 
+    if (m_mouseDownInfo.dragAction == MouseDownInfo::PracticeSeek) {
+        seekPracticePosition(m_view->toLogical(event->pos()));
+        return;
+    }
+
     const QPointF physicalDragDelta = event->pos() - m_mouseDownInfo.physicalBeginPoint;
 
     const bool isDragStarted = m_isCanvasDragged
@@ -1101,7 +1116,9 @@ void NotationViewInputController::mouseMoveEvent(QMouseEvent* event)
 
     const bool isNoteEnterMode = m_view->isNoteEnterMode();
     const bool isMiddleButton  = (event->buttons() & Qt::MiddleButton);
-    const bool isDragObjectsAllowed = !(readonly() || isNoteEnterMode || playbackController()->isPlaying() || isMiddleButton);
+    const bool isDragObjectsAllowed
+        = !(m_interactionLocked || readonly() || isNoteEnterMode
+            || playbackController()->isPlaying() || isMiddleButton);
     if (isDragObjectsAllowed) {
         const EngravingItem* hitElement = hitElementContext().element;
 
@@ -1184,6 +1201,17 @@ void NotationViewInputController::startDragElements(ElementType elementsType, co
 void NotationViewInputController::mouseReleaseEvent(QMouseEvent* event)
 {
     if (m_mouseDownInfo.dragAction == MouseDownInfo::Nothing) {
+        return;
+    }
+
+    if (m_mouseDownInfo.dragAction == MouseDownInfo::PracticeSeek) {
+        m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
+        return;
+    }
+
+    if (m_interactionLocked) {
+        m_isCanvasDragged = false;
+        m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
         return;
     }
 
@@ -1303,7 +1331,7 @@ void NotationViewInputController::handleLeftClickRelease(const QPointF& releaseP
 
 void NotationViewInputController::mouseDoubleClickEvent(QMouseEvent* event)
 {
-    if (m_view->isNoteEnterMode()) {
+    if (m_interactionLocked || m_view->isNoteEnterMode()) {
         return;
     }
 
@@ -1395,7 +1423,7 @@ void NotationViewInputController::mouseDoubleClickEvent(QMouseEvent* event)
 
 void NotationViewInputController::hoverMoveEvent(QHoverEvent* event)
 {
-    if (!m_view->isNoteEnterMode()) {
+    if (m_interactionLocked || !m_view->isNoteEnterMode()) {
         return;
     }
 
@@ -1432,8 +1460,32 @@ bool NotationViewInputController::isAnchorEditingEvent(QKeyEvent* event) const
     return selectedItem && selectedItem->allowTimeAnchor() && anchorEditingKeyCombo;
 }
 
+bool NotationViewInputController::canSeekInStoppedPracticeMode() const
+{
+    const auto controller = practiceController();
+    return m_interactionLocked && controller && !controller->sessionState().isActive
+           && !playbackController()->isPlaying();
+}
+
+void NotationViewInputController::seekPracticePosition(const PointF& logicPos)
+{
+    if (!canSeekInStoppedPracticeMode()) {
+        return;
+    }
+
+    EngravingItem* element = viewInteraction()->hitElement(logicPos, hitWidth());
+    if (seekAllowed(element)) {
+        practiceController()->setStartPositionTick(element->tick().ticks());
+        playbackController()->seekElement(element);
+    }
+}
+
 bool NotationViewInputController::shortcutOverrideEvent(QKeyEvent* event)
 {
+    if (m_interactionLocked) {
+        return false;
+    }
+
     auto key = event->key();
 
     const bool editTextKeysFound = key == Qt::Key_Return || key == Qt::Key_Enter;
@@ -1458,6 +1510,10 @@ bool NotationViewInputController::shortcutOverrideEvent(QKeyEvent* event)
 
 void NotationViewInputController::keyPressEvent(QKeyEvent* event)
 {
+    if (m_interactionLocked) {
+        return;
+    }
+
     auto key = event->key();
 
     if (startTextEditingAllowed() && (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)) {
@@ -1487,7 +1543,7 @@ void NotationViewInputController::keyPressEvent(QKeyEvent* event)
 
 void NotationViewInputController::keyReleaseEvent(QKeyEvent* event)
 {
-    if (event->key() != Qt::Key_Shift) {
+    if (m_interactionLocked || event->key() != Qt::Key_Shift) {
         return;
     }
 
@@ -1498,7 +1554,7 @@ void NotationViewInputController::keyReleaseEvent(QKeyEvent* event)
 
 void NotationViewInputController::inputMethodEvent(QInputMethodEvent* event)
 {
-    if (viewInteraction()->isTextEditingStarted()) {
+    if (!m_interactionLocked && viewInteraction()->isTextEditingStarted()) {
         viewInteraction()->editText(event);
     }
 }
@@ -1550,7 +1606,7 @@ QVariant NotationViewInputController::inputMethodQuery(Qt::InputMethodQuery quer
 void NotationViewInputController::dragEnterEvent(QDragEnterEvent* event)
 {
     //! NOTE Another drop would replace the one that waits for the user's answer
-    if (m_readonly || m_pendingDrop) {
+    if (m_readonly || m_interactionLocked || m_pendingDrop) {
         event->ignore();
         return;
     }
@@ -1615,6 +1671,11 @@ void NotationViewInputController::dragEnterEvent(QDragEnterEvent* event)
 
 void NotationViewInputController::dragMoveEvent(QDragMoveEvent* event)
 {
+    if (m_interactionLocked) {
+        event->ignore();
+        return;
+    }
+
     const QMimeData* mimeData = dragController()->mimeData(event);
     IF_ASSERT_FAILED(mimeData) {
         return;
@@ -1666,6 +1727,11 @@ void NotationViewInputController::dragLeaveEvent(QDragLeaveEvent*)
 
 void NotationViewInputController::dropEvent(QDropEvent* event)
 {
+    if (m_interactionLocked) {
+        event->setAccepted(false);
+        return;
+    }
+
     if (!uiConfiguration()->isSystemDragSupported()) {
         event->setAccepted(false);
         return;

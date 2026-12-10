@@ -300,10 +300,40 @@ PlaybackData& PlaybackModel::resolveTrackPlaybackData(const ID& partId, const St
 
 void PlaybackModel::triggerEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::duration_t duration, bool flushSound)
 {
+    triggerEventsForItems(items, duration, 0, flushSound, false);
+}
+
+void PlaybackModel::triggerTimedEventsForItems(const std::vector<const EngravingItem*>& items,
+                                              muse::mpe::timestamp_t delay,
+                                              muse::mpe::duration_t duration)
+{
+    if (delay < 0) {
+        LOGE() << "Cannot schedule practice events with a negative delay.";
+        return;
+    }
+
+    triggerEventsForItems(items, duration, delay, false, true);
+}
+
+void PlaybackModel::flushTimedOffStream(const InstrumentTrackId& trackId)
+{
+    auto it = m_playbackDataMap.find(trackId);
+    if (it != m_playbackDataMap.end()) {
+        it->second.timedOffStream.send({}, true);
+    }
+}
+
+void PlaybackModel::triggerEventsForItems(const std::vector<const EngravingItem*>& items,
+                                          muse::mpe::duration_t duration,
+                                          muse::mpe::timestamp_t timestamp,
+                                          bool flushSound,
+                                          bool timed)
+{
     if (items.empty()) {
         return;
     }
 
+    const EngravingItem* firstItem = items.front();
     InstrumentTrackId trackId = idKey(items);
     if (!trackId.isValid()) {
         return;
@@ -325,7 +355,6 @@ void PlaybackModel::triggerEventsForItems(const std::vector<const EngravingItem*
     const RepeatList& repeats = repeatList();
     const int firstItemUtick = repeats.tick2utick(items.front()->tick().ticks());
     const track_idx_t firstItemTrackIdx = items.front()->track();
-    constexpr timestamp_t timestamp = 0;
 
     PlaybackEventsMap result;
     PlaybackEventList& events = result[timestamp];
@@ -364,7 +393,11 @@ void PlaybackModel::triggerEventsForItems(const std::vector<const EngravingItem*
         m_renderer.render(item, timestamp, duration, dynamicLevel, m_playbackCtx, profile, result);
     }
 
-    trackPlaybackData.offStream.send(result, flushSound);
+    if (timed) {
+        trackPlaybackData.timedOffStream.send(result, flushSound);
+    } else {
+        trackPlaybackData.offStream.send(result, flushSound);
+    }
 }
 
 void PlaybackModel::triggerMetronome(int tick)
@@ -381,7 +414,7 @@ void PlaybackModel::triggerMetronome(int tick)
     trackPlaybackData->second.offStream.send(result, true /*flushOffstream*/);
 }
 
-void PlaybackModel::triggerCountIn(int tick, muse::mpe::duration_t& countInDuration)
+void PlaybackModel::triggerCountIn(int tick, muse::mpe::duration_t& countInDuration, int bars)
 {
     auto trackPlaybackData = m_playbackDataMap.find(METRONOME_TRACK_ID);
     if (trackPlaybackData == m_playbackDataMap.cend()) {
@@ -391,7 +424,7 @@ void PlaybackModel::triggerCountIn(int tick, muse::mpe::duration_t& countInDurat
     const ArticulationsProfilePtr profile = defaultActiculationProfile(METRONOME_TRACK_ID);
 
     PlaybackEventsMap result;
-    m_renderer.renderCountIn(m_score, tick, 0, profile, result, countInDuration);
+    m_renderer.renderCountIn(m_score, tick, 0, profile, result, countInDuration, bars);
     trackPlaybackData->second.offStream.send(result, true /*flushOffstream*/);
 }
 

@@ -42,6 +42,7 @@ add_subdirectory(widgets)
 
 target_link_libraries(notationscene PRIVATE
     notation
+    practice
     muse::ui
     Qt::Quick
     Qt::Widgets

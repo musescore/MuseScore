@@ -21,6 +21,7 @@
  */
  
 import QtQuick
+import QtQuick.Controls as Controls
 
 import Muse.Ui
 import Muse.UiComponents
@@ -32,6 +33,9 @@ Item {
     id: root
 
     property alias floating: thePlaybackModel.isToolbarFloating
+    property bool isCompactMode: false
+    property var practiceModel: null
+    readonly property int compactWidth: 260
 
     property NavigationPanel navigationPanel: NavigationPanel {
         id: navPanel
@@ -47,8 +51,11 @@ Item {
         id: thePlaybackModel
     }
 
-    width: content.width + (root.floating ? 12 : 0)
+    implicitWidth: (root.isCompactMode ? Math.min(root.compactWidth, playbackActions.width) : playbackActions.width)
+                   + (root.floating ? 12 : 0)
+    width: implicitWidth
     height: content.height
+    clip: true
 
     Component.onCompleted: {
         thePlaybackModel.load()
@@ -58,18 +65,32 @@ Item {
         id: content
 
         spacing: 8
-
-        width: childrenRect.width
+        width: root.width
 
         enabled: thePlaybackModel.isPlayAllowed
 
-        PlaybackToolBarActions {
-            id: playbackActions
+        StyledFlickable {
+            width: root.width
+            height: playbackActions.height
+            contentWidth: playbackActions.width
+            contentHeight: height
+            clip: true
+            flickableDirection: Flickable.HorizontalFlick
+            interactive: root.isCompactMode && contentWidth > width
 
-            playbackModel: thePlaybackModel
-            floating: root.floating
+            Controls.ScrollBar.horizontal: StyledScrollBar {
+                policy: Controls.ScrollBar.AsNeeded
+            }
 
-            navPanel: root.navigationPanel
+            PlaybackToolBarActions {
+                id: playbackActions
+
+                playbackModel: thePlaybackModel
+                practiceModel: root.practiceModel
+                floating: root.floating
+
+                navPanel: root.navigationPanel
+            }
         }
 
         Loader {

@@ -23,6 +23,7 @@
 #include "notationpagemodel.h"
 
 #include "async/async.h"
+#include "appshelltypes.h"
 #include "log.h"
 
 #include "engraving/dom/part.h"
@@ -36,6 +37,7 @@
 #include "notation/inotationselection.h"
 
 #include "dockwindow/idockwindow.h"
+#include "log.h"
 #include "dockwindow/dockcommands.h"
 
 using namespace muse;
@@ -58,6 +60,21 @@ bool NotationPageModel::isBraillePanelVisible() const
     return brailleConfiguration()->braillePanelEnabled();
 }
 
+bool NotationPageModel::isCurrentPage() const
+{
+    return m_isCurrentPage;
+}
+
+void NotationPageModel::setIsCurrentPage(bool isCurrentPage)
+{
+    if (m_isCurrentPage == isCurrentPage) {
+        return;
+    }
+
+    m_isCurrentPage = isCurrentPage;
+    emit isCurrentPageChanged();
+}
+
 void NotationPageModel::init()
 {
     TRACEFUNC;
@@ -67,7 +84,9 @@ void NotationPageModel::init()
     }
 
     commandsController()->dockToggleRequested().onReceive(this, [this](const DockName& dockName) {
-        toggleDock(dockName);
+        if (m_isCurrentPage) {
+            toggleDock(dockName);
+        }
     });
 
     projectSession()->currentNotationChanged().onNotify(this, [this]() {
@@ -124,6 +143,31 @@ QString NotationPageModel::extensionsToolBarName() const
     return EXTENSIONS_TOOLBAR_NAME;
 }
 
+QString NotationPageModel::practiceNotationToolBarName() const
+{
+    return PRACTICE_NOTATION_TOOLBAR_NAME;
+}
+
+QString NotationPageModel::practicePlaybackToolBarName() const
+{
+    return PRACTICE_PLAYBACK_TOOLBAR_NAME;
+}
+
+QString NotationPageModel::practiceUndoRedoToolBarName() const
+{
+    return PRACTICE_UNDO_REDO_TOOLBAR_NAME;
+}
+
+QString NotationPageModel::practiceToolBarName() const
+{
+    return PRACTICE_NOTE_INPUT_BAR_NAME;
+}
+
+QString NotationPageModel::practiceExtensionsToolBarName() const
+{
+    return PRACTICE_EXTENSIONS_TOOLBAR_NAME;
+}
+
 QString NotationPageModel::palettesPanelName() const
 {
     return PALETTES_PANEL_NAME;
@@ -154,14 +198,29 @@ QString NotationPageModel::mixerPanelName() const
     return MIXER_PANEL_NAME;
 }
 
+QString NotationPageModel::practiceMixerPanelName() const
+{
+    return PRACTICE_MIXER_PANEL_NAME;
+}
+
 QString NotationPageModel::pianoKeyboardPanelName() const
 {
     return PIANO_KEYBOARD_PANEL_NAME;
 }
 
+QString NotationPageModel::practicePianoKeyboardPanelName() const
+{
+    return PRACTICE_PIANO_KEYBOARD_PANEL_NAME;
+}
+
 QString NotationPageModel::timelinePanelName() const
 {
     return TIMELINE_PANEL_NAME;
+}
+
+QString NotationPageModel::practiceTimelinePanelName() const
+{
+    return PRACTICE_TIMELINE_PANEL_NAME;
 }
 
 QString NotationPageModel::percussionPanelName() const
@@ -172,6 +231,11 @@ QString NotationPageModel::percussionPanelName() const
 QString NotationPageModel::statusBarName() const
 {
     return NOTATION_STATUSBAR_NAME;
+}
+
+QString NotationPageModel::practiceStatusBarName() const
+{
+    return PRACTICE_STATUSBAR_NAME;
 }
 
 void NotationPageModel::onNotationChanged()
@@ -194,6 +258,7 @@ void NotationPageModel::onNotationChanged()
 
 void NotationPageModel::toggleDock(const QString& name)
 {
+
     if (name == NOTATION_NAVIGATOR_PANEL_NAME) {
         appShellState()->setIsNotationNavigatorVisible(!isNavigatorVisible());
         emit isNavigatorVisibleChanged();

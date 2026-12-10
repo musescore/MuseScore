@@ -74,6 +74,8 @@ qt_add_qml_module(notationscene_qml
         notationnavigator.h
         notationpaintview.cpp
         notationpaintview.h
+        practicenotationpaintview.cpp
+        practicenotationpaintview.h
         notationruler.cpp
         notationruler.h
         notationstatusbarmodel.cpp

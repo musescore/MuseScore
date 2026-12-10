@@ -36,6 +36,7 @@ using namespace muse::dock;
 using namespace mu::appshell;
 
 static const muse::Uri PROJECT_PAGE_URI("musescore://notation");
+static const muse::Uri PRACTICE_PAGE_URI("musescore://practice");
 
 static const std::vector<Command> PROJECT_PAGE_COMMANDS = {
     DOCK_TOGGLE_PLAYBACK_COMMAND,
@@ -52,6 +53,12 @@ static const std::vector<Command> PROJECT_PAGE_COMMANDS = {
     DOCK_TOGGLE_PIANO_KEYBOARD_COMMAND,
     DOCK_TOGGLE_PERCUSSION_COMMAND,
     DOCK_TOGGLE_STATUSBAR_COMMAND,
+};
+
+static const std::vector<Command> PRACTICE_PAGE_COMMANDS = {
+    DOCK_TOGGLE_TIMELINE_COMMAND,
+    DOCK_TOGGLE_MIXER_COMMAND,
+    DOCK_TOGGLE_PIANO_KEYBOARD_COMMAND,
 };
 
 std::string AppshellCommandsState::moduleName() const
@@ -137,6 +144,10 @@ CommandState AppshellCommandsState::commandState(const Command& command) const
         if (!isProjectPage()) {
             return CommandState(false, false);
         }
+
+        if (isPracticePage() && !muse::contains(PRACTICE_PAGE_COMMANDS, command)) {
+            return CommandState(false, false);
+        }
     }
 
     if (command == DOCK_TOGGLE_NAVIGATOR_COMMAND) {
@@ -168,5 +179,15 @@ bool AppshellCommandsState::isProjectPage() const
         return false;
     }
 
-    return interactive()->isOpened(PROJECT_PAGE_URI).val;
+    return interactive()->isOpened(PROJECT_PAGE_URI).val
+           || interactive()->isOpened(PRACTICE_PAGE_URI).val;
+}
+
+bool AppshellCommandsState::isPracticePage() const
+{
+    if (!interactive()) {
+        return false;
+    }
+
+    return interactive()->isOpened(PRACTICE_PAGE_URI).val;
 }

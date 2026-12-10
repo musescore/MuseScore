@@ -22,6 +22,8 @@
 #include "playbacktoolbarmodel.h"
 
 #include <vector>
+#include <cmath>
+#include <limits>
 
 #include "global/containers.h"
 #include "types/translatablestring.h"
@@ -29,6 +31,9 @@
 #include "ui/view/musicalsymbolcodes.h"
 #include "playback/playbacktypes.h"
 #include "playback/playbackcommands.h"
+#include "notation/imasternotation.h"
+#include "translation.h"
+#include "log.h"
 
 #include "ui/toolconfig.h"
 
@@ -84,6 +89,7 @@ void PlaybackToolBarModel::setupConnections()
 
     playbackController()->playbackPositionChanged().onReceive(this, [this](secs_t secs) {
         updatePlayPosition(secs);
+        emit repeatOccurrenceChanged();
     });
 
     playbackController()->totalPlayTimeChanged().onNotify(this, [this]() {
@@ -95,6 +101,60 @@ void PlaybackToolBarModel::setupConnections()
     playbackController()->currentTempoChanged().onNotify(this, [this]() {
         emit tempoChanged();
     });
+    notationConfiguration()->isPlayRepeatsChanged().onNotify(this, [this]() {
+        emit repeatOccurrenceChanged();
+    });
+    projectSession()->currentNotationChanged().onNotify(this, [this]() {
+        emit repeatOccurrenceChanged();
+    });
+    if (const auto controller = practiceController()) {
+        controller->practicePositionChanged().onNotify(this, [this]() {
+            emit repeatOccurrenceChanged();
+        });
+    }
+}
+
+int PlaybackToolBarModel::repeatOccurrenceCount() const
+{
+    const auto controller = practiceController();
+    const auto master = projectSession() ? projectSession()->masterNotation() : nullptr;
+    if (!controller || !master || !master->playback()) {
+        return 0;
+    }
+    const auto occurrences = controller->startPositionOccurrences(
+        master->playback()->secToTick(m_playbackPositionSecs));
+    return occurrences.size() > 1 ? static_cast<int>(occurrences.size()) : 0;
+}
+
+int PlaybackToolBarModel::repeatOccurrenceIndex() const
+{
+    const auto controller = practiceController();
+    const auto master = projectSession() ? projectSession()->masterNotation() : nullptr;
+    if (!controller || !master || !master->playback()) {
+        return 0;
+    }
+    const auto playback = master->playback();
+    const auto occurrences = controller->startPositionOccurrences(playback->secToTick(m_playbackPositionSecs));
+    const int playedTick = playback->secToPlayedTick(m_playbackPositionSecs);
+    int result = 0;
+    int distance = std::numeric_limits<int>::max();
+    for (const auto& occurrence : occurrences) {
+        const int candidate = std::abs(occurrence.playbackTick - playedTick);
+        if (candidate < distance) {
+            distance = candidate;
+            result = occurrence.occurrenceIndex;
+        }
+    }
+    return result;
+}
+
+void PlaybackToolBarModel::setRepeatOccurrenceIndex(int index)
+{
+    const auto controller = practiceController();
+    const auto master = projectSession() ? projectSession()->masterNotation() : nullptr;
+    if (controller && !controller->sessionState().isActive && master && master->playback()) {
+        controller->setStartPositionOccurrence(master->playback()->secToTick(m_playbackPositionSecs), index);
+    }
 }
 
 void PlaybackToolBarModel::updateActions()

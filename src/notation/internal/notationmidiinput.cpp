@@ -22,6 +22,8 @@
 
 #include "notationmidiinput.h"
 
+#include <chrono>
+
 #include <QGuiApplication>
 
 #include "containers.h"
@@ -87,12 +89,24 @@ NotationMidiInput::NotationMidiInput(IGetScore* getScore, INotationInteractionPt
 
 void NotationMidiInput::onMidiEventReceived(const muse::midi::Event& event)
 {
+    const auto arrivalTime = std::chrono::steady_clock::now();
+
     if (event.isChannelVoice20()) {
         auto events = event.toMIDI10();
         for (auto& midi10event : events) {
-            onMidiEventReceived(midi10event);
+            const static std::unordered_set<muse::midi::Event::Opcode> ACCEPTED_OPCODES {
+                muse::midi::Event::Opcode::NoteOn,
+                muse::midi::Event::Opcode::NoteOff,
+                muse::midi::Event::Opcode::ControlChange,
+                muse::midi::Event::Opcode::PitchBend,
+            };
+            if (muse::contains(ACCEPTED_OPCODES, midi10event.opcode())) {
+                m_eventsQueue.push_back(midi10event);
+            }
         }
-
+        if (!m_eventsQueue.empty() && !m_processTimer.isActive()) {
+            m_processTimer.start(PROCESS_INTERVAL);
+        }
         return;
     }
 
@@ -148,6 +162,16 @@ Score* NotationMidiInput::score() const
     return m_getScore->score();
 }
 
+void NotationMidiInput::setPreviewOnlyStaff(const std::optional<staff_idx_t>& staffIdx)
+{
+    m_previewOnlyStaff = staffIdx;
+}
+
+staff_idx_t NotationMidiInput::previewStaffIdx() const
+{
+    return m_previewOnlyStaff ? *m_previewOnlyStaff : score()->inputState().staffIdx();
+}
+
 void NotationMidiInput::doProcessEvents()
 {
     DEFER {
@@ -169,7 +193,7 @@ void NotationMidiInput::doProcessEvents()
     ControllerEventMap controllers;
 
     startNoteInputIfNeed();
-    bool isNoteInput = isNoteInputMode();
+    bool isNoteInput = isNoteInputMode() && !m_previewOnlyStaff;
     bool isSoundPreview = !isNoteInput;
 
     if (isNoteInput && isInputByDuration()) {
@@ -232,7 +256,7 @@ void NotationMidiInput::doProcessEvents()
 
 void NotationMidiInput::startNoteInputIfNeed()
 {
-    if (isNoteInputMode()) {
+    if (isNoteInputMode() || m_previewOnlyStaff) {
         return;
     }
 
@@ -382,7 +406,8 @@ Note* NotationMidiInput::makePreviewNote(const muse::midi::Event& e)
     Chord* chord = engraving::Factory::createChord(seg);
 
     const ChordRest* cr = inputState.cr();
-    const staff_idx_t staffIdx = cr ? engraving::track2staff(cr->track()) : 0;
+    const staff_idx_t staffIdx = m_previewOnlyStaff ? *m_previewOnlyStaff
+                                                     : (cr ? engraving::track2staff(cr->track()) : 0);
 
     Note* note = engraving::Factory::createNote(chord);
     note->setStaffIdx(staffIdx);
@@ -403,6 +428,7 @@ void NotationMidiInput::triggerControllers(const ControllerEventMap& events)
     };
 
     const InputState& is = score()->inputState();
+    const staff_idx_t staffIdx = previewStaffIdx();
 
     for (const auto& pair : events) {
         const muse::midi::Event& e = pair.second;
@@ -422,7 +448,7 @@ void NotationMidiInput::triggerControllers(const ControllerEventMap& events)
         }
     }
 
-    playbackController()->triggerControllers(controllers, is.staffIdx(), is.tick().ticks());
+    playbackController()->triggerControllers(controllers, staffIdx, is.tick().ticks());
 }
 
 void NotationMidiInput::releasePlayingNotes(const std::vector<int>& pitches)
@@ -430,7 +456,7 @@ void NotationMidiInput::releasePlayingNotes(const std::vector<int>& pitches)
     std::vector<const EngravingItem*> notesOff;
     std::vector<Note*> notesToDelete;
 
-    const staff_idx_t staffIdx = score()->inputState().staffIdx();
+    const staff_idx_t staffIdx = previewStaffIdx();
     const bool useWrittenPitch = configuration()->midiUseWrittenPitch().val;
 
     for (int pitch : pitches) {

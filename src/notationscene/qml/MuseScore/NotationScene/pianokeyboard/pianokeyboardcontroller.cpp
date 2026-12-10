@@ -31,6 +31,10 @@
 #include "notation/inotationnoteinput.h" // IWYU pragma: keep
 #include "notation/inotationselection.h" // IWYU pragma: keep
 
+#include "log.h"
+
+#include <chrono>
+
 using namespace mu::notation;
 using namespace muse::midi;
 
@@ -180,6 +184,7 @@ void PianoKeyboardController::sendNoteOn(piano_key_t key)
     ev.setNote(key);
     ev.setVelocity7(80);
 
+    sendPracticeObservation(key, ev.channel(), true);
     notation->midiInput()->onMidiEventReceived(ev);
 }
 
@@ -195,7 +200,23 @@ void PianoKeyboardController::sendNoteOff(piano_key_t key)
     ev.setOpcode(muse::midi::Event::Opcode::NoteOff);
     ev.setNote(key);
 
+    sendPracticeObservation(key, ev.channel(), false);
     notation->midiInput()->onMidiEventReceived(ev);
+}
+
+void PianoKeyboardController::sendPracticeObservation(piano_key_t key, int channel, bool noteOn)
+{
+    const auto practice = practiceController();
+    const auto sessionToken = practice ? practice->midiObservationSessionToken() : 0;
+    if (!sessionToken) {
+        return;
+    }
+
+    const auto arrivalTime = std::chrono::steady_clock::now();
+    const double timestampSeconds = std::chrono::duration<double>(arrivalTime.time_since_epoch()).count();
+    practice->addMidiObservationForSession(sessionToken,
+                                           { static_cast<int>(key), channel, noteOn, timestampSeconds, "VIRTUAL_PIANO",
+                                             arrivalTime });
 }
 
 INotationPtr PianoKeyboardController::currentNotation() const
