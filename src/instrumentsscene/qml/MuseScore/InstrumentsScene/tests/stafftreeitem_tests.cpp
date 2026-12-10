@@ -141,7 +141,6 @@ TEST_F(InstrumentsScene_StaffTreeItemTests, Init_StaffInScore)
 
     // [THEN] It's visible, has its settings, and can be selected and removed
     EXPECT_TRUE(item->isVisible());
-    EXPECT_TRUE(item->settingsAvailable());
     EXPECT_TRUE(item->settingsEnabled());
     EXPECT_TRUE(item->isSelectable());
     EXPECT_TRUE(item->isRemovable());

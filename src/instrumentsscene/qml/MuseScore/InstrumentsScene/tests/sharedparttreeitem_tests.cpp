@@ -185,7 +185,6 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, Init_Combined)
     // [THEN] It's combined and can collapse, with settings
     EXPECT_TRUE(item->isCombined());
     EXPECT_FALSE(item->isAlwaysExpanded());
-    EXPECT_TRUE(item->settingsAvailable());
     EXPECT_TRUE(item->settingsEnabled());
 }
 

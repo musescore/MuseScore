@@ -53,7 +53,6 @@ class AbstractLayoutPanelTreeItem : public QObject
     Q_PROPERTY(bool isRemovable READ isRemovable NOTIFY isRemovableChanged)
     Q_PROPERTY(bool isSelectable READ isSelectable CONSTANT)
     Q_PROPERTY(bool isSelected READ isSelected NOTIFY isSelectedChanged)
-    Q_PROPERTY(bool settingsAvailable READ settingsAvailable CONSTANT)
     Q_PROPERTY(bool settingsEnabled READ settingsEnabled NOTIFY settingsEnabledChanged)
     Q_PROPERTY(bool isLastChild READ isLastChild NOTIFY isLastChildChanged)
     Q_PROPERTY(AbstractLayoutPanelTreeItem * parentItem READ parentItem NOTIFY parentItemChanged)
@@ -81,7 +80,6 @@ public:
     bool isSelectable() const;
     bool isSelected() const;
 
-    bool settingsAvailable() const;
     bool settingsEnabled() const;
 
     Q_INVOKABLE virtual void appendNewItem();
@@ -153,7 +151,6 @@ public slots:
     void setIsRemovable(bool removable);
     void setIsSelectable(bool selectable);
     void setIsSelected(bool selected);
-    void setSettingsAvailable(bool available);
     void setSettingsEnabled(bool enabled);
 
 signals:
@@ -194,7 +191,6 @@ private:
     bool m_isRemovable = false;
     bool m_isSelectable = false;
     bool m_isSelected = false;
-    bool m_settingsAvailable = false;
     bool m_settingsEnabled = false;
     bool m_isLastChild = false;
 

@@ -259,7 +259,6 @@ TEST_F(InstrumentsScene_PartTreeItemTests, Init_PartInScore)
     // [THEN] It's visible and has its settings
     EXPECT_TRUE(m_partItem->existsInScore());
     EXPECT_TRUE(m_partItem->isVisible());
-    EXPECT_TRUE(m_partItem->settingsAvailable());
     EXPECT_TRUE(m_partItem->settingsEnabled());
     EXPECT_FALSE(m_partItem->isAlwaysExpanded());
     EXPECT_TRUE(m_partItem->isRemovable());
@@ -277,9 +276,8 @@ TEST_F(InstrumentsScene_PartTreeItemTests, Init_HiddenPart)
     // [WHEN] Its row is built
     m_partItem = appendPartItem(part);
 
-    // [THEN] The row is hidden, but still has its settings
+    // [THEN] The row is hidden
     EXPECT_FALSE(m_partItem->isVisible());
-    EXPECT_TRUE(m_partItem->settingsAvailable());
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, Init_PartMissingFromPartScore)
@@ -296,11 +294,10 @@ TEST_F(InstrumentsScene_PartTreeItemTests, Init_PartMissingFromPartScore)
     EXPECT_EQ(m_partItem->part(), part);
     EXPECT_EQ(m_partItem->title(), QString("Flute"));
 
-    // [THEN] It's hidden and can't be removed, but can be expanded; its settings show but are disabled
+    // [THEN] It's hidden and can't be removed, but can be expanded; its settings are disabled
     EXPECT_FALSE(m_partItem->existsInScore());
     EXPECT_FALSE(m_partItem->isVisible());
     EXPECT_FALSE(m_partItem->isRemovable());
-    EXPECT_TRUE(m_partItem->settingsAvailable());
     EXPECT_FALSE(m_partItem->settingsEnabled());
     EXPECT_FALSE(m_partItem->isAlwaysExpanded());
 }
