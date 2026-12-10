@@ -37,9 +37,12 @@ FocusableControl {
     required property int depth
     required property bool isExpanded
     required property bool isStaveSharingEnabled
-    property bool isDragged: false
     property bool isPooled: false
     property bool isHovered: false
+    property bool isPressed: root.mouseArea.pressed
+
+    // A group header's background is drawn by its group, except when dragged
+    property bool hasGroupBackground: true
 
     property bool isInCombinedGroup: false
     property bool isInGroup: false
@@ -72,15 +75,15 @@ FocusableControl {
         id: prv
 
         readonly property bool isSelected: Boolean(root.item?.isSelected)
-        readonly property bool isPressed: root.mouseArea.pressed || root.isDragged
 
         // A group header's state is drawn on the whole group's background
         readonly property bool usesRowHighlight: root.type !== LayoutPanelItemType.SHARED_PART && root.isSelectable
 
         readonly property bool isExpandedPart: root.isExpanded && root.type === LayoutPanelItemType.PART
 
-        readonly property bool isCardTop: root.depth === 0 || root.isDragged
-        readonly property bool isCardBottom: (root.depth === 0 && !prv.isExpandedPart) || root.isDragged
+        readonly property bool isCardTop: root.depth === 0
+        readonly property bool isCardBottom: root.depth === 0 && !prv.isExpandedPart
+
         readonly property bool isInExpandedCard: root.depth > 0 || prv.isExpandedPart
     }
 
@@ -133,14 +136,6 @@ FocusableControl {
         }
     }
 
-    StyledRectangularShadow {
-        id: shadow
-
-        anchors.fill: root.background
-        visible: false
-        z: -1
-    }
-
     LayoutPanelCardContent {
         id: cardContent
 
@@ -150,7 +145,7 @@ FocusableControl {
         item: root.item
         isStaveSharingEnabled: root.isStaveSharingEnabled
         isHovered: root.isHovered
-        isHighlighted: prv.isSelected || prv.isPressed || root.navigation.highlight
+        isHighlighted: prv.isSelected || root.isPressed || root.navigation.highlight
 
         navigationPanel: root.navigation.panel
         navigationRow: root.navigation.row
@@ -190,7 +185,7 @@ FocusableControl {
     background.states: [
         State {
             name: "HOVERED"
-            when: prv.usesRowHighlight && root.isHovered && !prv.isPressed && !prv.isSelected
+            when: prv.usesRowHighlight && root.isHovered && !root.isPressed && !prv.isSelected
 
             PropertyChanges {
                 target: root.background
@@ -201,7 +196,7 @@ FocusableControl {
 
         State {
             name: "PRESSED"
-            when: prv.usesRowHighlight && root.mouseArea.pressed && !prv.isSelected && !root.isDragged
+            when: prv.usesRowHighlight && root.mouseArea.pressed && !prv.isSelected
 
             PropertyChanges {
                 target: root.background
@@ -212,7 +207,7 @@ FocusableControl {
 
         State {
             name: "SELECTED"
-            when: prv.usesRowHighlight && prv.isSelected && !root.isHovered && !prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && !root.isHovered && !root.isPressed
 
             PropertyChanges {
                 target: root.background
@@ -223,7 +218,7 @@ FocusableControl {
 
         State {
             name: "SELECTED_HOVERED"
-            when: prv.usesRowHighlight && prv.isSelected && root.isHovered && !prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && root.isHovered && !root.isPressed
 
             PropertyChanges {
                 target: root.background
@@ -234,7 +229,7 @@ FocusableControl {
 
         State {
             name: "SELECTED_PRESSED"
-            when: prv.usesRowHighlight && prv.isSelected && prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && root.isPressed
 
             PropertyChanges {
                 target: root.background
@@ -244,19 +239,8 @@ FocusableControl {
         },
 
         State {
-            name: "DRAGGED_GROUP"
-            when: root.isDragged && root.type === LayoutPanelItemType.SHARED_PART
-
-            PropertyChanges {
-                target: root.background
-                color: ui.blendColors(ui.theme.backgroundPrimaryColor, ui.theme.buttonColor, 0.5)
-                opacity: 1
-            }
-        },
-
-        State {
             name: "GROUP_HEADER"
-            when: root.type === LayoutPanelItemType.SHARED_PART && !root.isDragged
+            when: root.type === LayoutPanelItemType.SHARED_PART && root.hasGroupBackground
 
             PropertyChanges {
                 target: root.background
@@ -283,23 +267,6 @@ FocusableControl {
                 target: root.background
                 color: ui.theme.backgroundPrimaryColor
                 opacity: 1
-            }
-        }
-    ]
-
-    states: [
-        State {
-            when: root.isDragged
-            name: "DRAGGED"
-
-            PropertyChanges {
-                target: shadow
-                visible: true
-            }
-
-            PropertyChanges {
-                target: root
-                opacity: 0.9
             }
         }
     ]
