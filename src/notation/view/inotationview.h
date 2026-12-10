@@ -40,11 +40,11 @@ class INotationView
 public:
     virtual ~INotationView() = default;
 
+    virtual void setViewSize(const muse::SizeF& size) = 0;
+    virtual muse::SizeF viewSize() const = 0;
+
     virtual INotationPtr notation() const = 0;
     virtual muse::async::Notification notationChanged() const = 0;
-
-    virtual double viewWidth() const = 0;
-    virtual double viewHeight() const = 0;
 
     virtual muse::PointF viewportTopLeft() const = 0;
     virtual muse::RectF notationContentRect() const = 0;

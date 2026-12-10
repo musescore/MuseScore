@@ -79,7 +79,8 @@ int main()
     check(sceneView != nullptr, "the view of the scene");
 
     sceneView->setViewSize(SizeF(800, 600));
-    check(equal(sceneView->viewWidth(), 800) && equal(sceneView->viewHeight(), 600), "the size of the view");
+    const auto viewSize = sceneView->viewSize();
+    check(equal(viewSize.width(), 800) && equal(viewSize.height(), 600), "the size of the view");
 
     sceneView->setMatrix(draw::Transform().scale(2.0, 2.0));
     check(equal(sceneView->currentScaling(), 2.0), "the scaling of the matrix");

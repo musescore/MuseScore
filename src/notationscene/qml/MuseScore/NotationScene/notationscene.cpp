@@ -36,8 +36,6 @@
 #include "async/async.h"
 
 #include "engraving/dom/mscore.h"
-#include "engraving/dom/score.h"
-#include "engraving/dom/shadownote.h"
 
 #include "notation/imasternotation.h" // IWYU pragma: keep
 #include "notation/inotationaccessibility.h" // IWYU pragma: keep
@@ -76,18 +74,6 @@ public:
         return m_scene->foregroundWallpaper();
     }
 
-protected:
-    void onMatrixChanged(const Transform& oldMatrix, const Transform& newMatrix, bool overrideZoomType) override
-    {
-        NotationViewBase::onMatrixChanged(oldMatrix, newMatrix, overrideZoomType);
-        m_scene->onViewMatrixChanged(newMatrix);
-    }
-
-    void onPublishModeChanged() override
-    {
-        m_scene->onPublishModeChanged();
-    }
-
 private:
     NotationScene* m_scene = nullptr;
 };
@@ -103,21 +89,12 @@ NotationScene::NotationScene(QQuickItem* parent)
 
     // Must be connected before the handlers of the size change, they use the size of the transform
     connect(this, &QQuickPaintedItem::widthChanged, this, [this]() {
-        view()->setViewSize(SizeF(width(), height()));
+        setSceneSize(SizeF(width(), height()));
+        onViewSizeChanged();
     });
     connect(this, &QQuickPaintedItem::heightChanged, this, [this]() {
-        view()->setViewSize(SizeF(width(), height()));
-    });
-
-    connect(this, &QQuickPaintedItem::widthChanged, this, &NotationScene::onViewSizeChanged);
-    connect(this, &QQuickPaintedItem::heightChanged, this, &NotationScene::onViewSizeChanged);
-
-    connect(this, &NotationScene::horizontalScrollChanged, [this]() {
-        m_previousHorizontalScrollPosition = startHorizontalScrollPosition();
-    });
-
-    connect(this, &NotationScene::verticalScrollChanged, [this]() {
-        m_previousVerticalScrollPosition = startVerticalScrollPosition();
+        setSceneSize(SizeF(width(), height()));
+        onViewSizeChanged();
     });
 
     m_advanceTimer.setSingleShot(true);
@@ -220,38 +197,22 @@ void NotationScene::initNavigatorOrientation()
 
 void NotationScene::scrollHorizontal(qreal position)
 {
-    TRACEFUNC;
-
-    qreal scrollStep = position - m_previousHorizontalScrollPosition;
-    if (qFuzzyIsNull(scrollStep)) {
-        return;
-    }
-
-    qreal dx = view()->viewTransform().horizontalScrollableSize() * scrollStep;
-    view()->moveCanvasHorizontal(-dx);
+    NotationSceneBase::scrollHorizontal(position);
 }
 
 void NotationScene::scrollVertical(qreal position)
 {
-    TRACEFUNC;
-
-    qreal scrollStep = position - m_previousVerticalScrollPosition;
-    if (qFuzzyIsNull(scrollStep)) {
-        return;
-    }
-
-    qreal dy = view()->viewTransform().verticalScrollableSize() * scrollStep;
-    view()->moveCanvasVertical(-dy);
+    NotationSceneBase::scrollVertical(position);
 }
 
 void NotationScene::zoomIn()
 {
-    view()->viewController()->zoomIn();
+    NotationSceneBase::zoomIn();
 }
 
 void NotationScene::zoomOut()
 {
-    view()->viewController()->zoomOut();
+    NotationSceneBase::zoomOut();
 }
 
 void NotationScene::selectOnNavigationActive()
@@ -289,19 +250,6 @@ void NotationScene::onCurrentNotationChanged()
 
 void NotationScene::onLoadNotation(INotationPtr)
 {
-    if (view()->viewport().isValid() && !view()->notation()->viewState()->isMatrixInited()) {
-        view()->initZoomAndCanvasPosition();
-    }
-
-    if (publishMode()) {
-        view()->notation()->painting()->setViewMode(ViewMode::PAGE);
-    } else {
-        view()->notation()->painting()->setViewMode(view()->notation()->viewState()->viewMode());
-    }
-
-    // The view mode changes the layout, and the subscriptions below that keep the content up to date are not installed yet
-    view()->updateContent();
-
     if (isNoteEnterMode()) {
         emit activeFocusRequested();
     }
@@ -338,10 +286,6 @@ void NotationScene::onLoadNotation(INotationPtr)
 
             return res;
         });
-
-        view()->notation()->interaction()->setGetViewRectFunc([this]() {
-            return view()->viewport();
-        });
     }
 
     async::Async::call(this, [this](){
@@ -365,12 +309,13 @@ void NotationScene::onUnloadNotation(INotationPtr)
     if (isMainView()) {
         disconnect(this, &QQuickPaintedItem::focusChanged, this, nullptr);
         view()->notation()->accessibility()->setMapToScreenFunc(nullptr);
-        view()->notation()->interaction()->setGetViewRectFunc(nullptr);
     }
 }
 
 void NotationScene::onViewMatrixChanged(const Transform& newMatrix)
 {
+    NotationSceneBase::onViewMatrixChanged(newMatrix);
+
     if (m_notationAutomationController) {
         m_notationAutomationController->setViewMatrix(newMatrix);
     }
@@ -386,12 +331,6 @@ void NotationScene::onViewMatrixChanged(const Transform& newMatrix)
 void NotationScene::onViewSizeChanged()
 {
     TRACEFUNC;
-
-    if (!view()->notation()) {
-        return;
-    }
-
-    view()->adjustToViewSize();
 
     emit horizontalScrollChanged();
     emit verticalScrollChanged();
@@ -428,21 +367,6 @@ void NotationScene::setViewCursor(ViewCursor cursor)
 INotationNoteInputPtr NotationScene::notationNoteInput() const
 {
     return notationInteraction() ? notationInteraction()->noteInput() : nullptr;
-}
-
-INotationElementsPtr NotationScene::notationElements() const
-{
-    return view()->notation() ? view()->notation()->elements() : nullptr;
-}
-
-INotationStylePtr NotationScene::notationStyle() const
-{
-    return view()->notation() ? view()->notation()->style() : nullptr;
-}
-
-INotationSelectionPtr NotationScene::notationSelection() const
-{
-    return notationInteraction() ? notationInteraction()->selection() : nullptr;
 }
 
 INotationAutomationPtr NotationScene::notationAutomation() const
@@ -603,17 +527,7 @@ qreal NotationScene::startVerticalScrollPosition() const
 
 bool NotationScene::moveCanvas(double dx, double dy)
 {
-    return view()->moveCanvas(dx, dy);
-}
-
-bool NotationScene::publishMode() const
-{
-    return view()->publishMode();
-}
-
-void NotationScene::setPublishMode(bool publishMode)
-{
-    view()->setPublishMode(publishMode);
+    return NotationSceneBase::moveCanvas(dx, dy);
 }
 
 bool NotationScene::syncMatrixWithViewState() const
@@ -1019,9 +933,55 @@ void NotationScene::setTextInputActive(bool active)
     forceFocusIn();
 }
 
+bool NotationScene::isMainView() const
+{
+    return m_isMainView;
+}
+
+void NotationScene::setIsMainView(bool isMainView)
+{
+    if (m_isMainView == isMainView) {
+        return;
+    }
+
+    m_isMainView = isMainView;
+    emit isMainViewChanged(m_isMainView);
+}
+
+bool NotationScene::readonly() const
+{
+    return view()->readonly();
+}
+
+void NotationScene::setReadonly(bool readonly)
+{
+    if (view()->readonly() == readonly) {
+        return;
+    }
+
+    if (inputController()) {
+        inputController()->setReadonly(readonly);
+    }
+
+    view()->setReadonly(readonly);
+
+    onReadonlyChanged();
+}
+
 void NotationScene::onReadonlyChanged()
 {
     emit readonlyChanged();
+}
+
+bool NotationScene::publishMode() const
+{
+    return view()->publishMode();
+}
+
+void NotationScene::setPublishMode(bool publishMode)
+{
+    view()->setPublishMode(publishMode);
+    onPublishModeChanged();
 }
 
 void NotationScene::onPublishModeChanged()
@@ -1032,11 +992,6 @@ void NotationScene::onPublishModeChanged()
     }
 
     emit publishModeChanged();
-}
-
-void NotationScene::onIsMainViewChanged()
-{
-    emit isMainViewChanged(isMainView());
 }
 
 void NotationScene::onPlaybackCursorChanged()

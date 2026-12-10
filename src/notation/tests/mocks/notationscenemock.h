@@ -30,6 +30,9 @@ namespace mu::notation {
 class NotationSceneMock : public INotationScene
 {
 public:
+    MOCK_METHOD(void, setSceneSize, (const muse::SizeF&), (override));
+    MOCK_METHOD(muse::SizeF, sceneSize, (), (const, override));
+
     MOCK_METHOD(INotationView*, view, (), (const, override));
 
     MOCK_METHOD(void, setViewCursor, (ViewCursor), (override));

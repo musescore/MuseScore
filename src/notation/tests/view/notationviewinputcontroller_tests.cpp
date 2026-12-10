@@ -316,8 +316,8 @@ TEST_F(NotationViewInputControllerTests, WheelEvent_ScrollVertical)
     EXPECT_CALL(m_view, moveCanvas(0, 50))
     .Times(1);
 
-    EXPECT_CALL(m_view, viewHeight())
-    .WillOnce(Return(500));
+    EXPECT_CALL(m_view, viewSize())
+    .WillOnce(Return(SizeF(500, 500)));
 
     //! [WHEN] User scrolled mouse wheel
     m_controller->wheelEvent(make_wheelEvent(muse::Point(), muse::Point(0, 120)));
@@ -354,8 +354,8 @@ TEST_F(NotationViewInputControllerTests, DISABLED_WheelEvent_Zoom)
 //    EXPECT_CALL(env.view, setZoom(110, QPoint(100, 100)))
 //    .Times(1);
 
-    EXPECT_CALL(m_view, viewHeight())
-    .WillOnce(Return(500));
+    EXPECT_CALL(m_view, viewSize())
+    .WillOnce(Return(SizeF(500, 500)));
 
     EXPECT_CALL(m_view, toLogical(muse::PointF(100, 100)))
     .WillOnce(Return(PointF(100, 100)));

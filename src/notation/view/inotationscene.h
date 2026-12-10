@@ -40,6 +40,9 @@ class INotationScene
 public:
     virtual ~INotationScene() = default;
 
+    virtual void setSceneSize(const muse::SizeF& size) = 0;
+    virtual muse::SizeF sceneSize() const = 0;
+
     //! NOTE The view of the scene: the score on the screen, its matrix and its painting
     virtual INotationView* view() const = 0;
 

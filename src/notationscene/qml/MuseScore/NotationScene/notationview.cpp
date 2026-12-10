@@ -51,14 +51,6 @@ NotationView::NotationView(QQuickItem* parent)
 
     connect(this, &QQuickPaintedItem::widthChanged, this, &NotationView::onViewSizeChanged);
     connect(this, &QQuickPaintedItem::heightChanged, this, &NotationView::onViewSizeChanged);
-
-    connect(this, &NotationView::horizontalScrollChanged, [this]() {
-        m_previousHorizontalScrollPosition = startHorizontalScrollPosition();
-    });
-
-    connect(this, &NotationView::verticalScrollChanged, [this]() {
-        m_previousVerticalScrollPosition = startVerticalScrollPosition();
-    });
 }
 
 void NotationView::load()
@@ -130,15 +122,6 @@ void NotationView::onCurrentNotationChanged()
 
 void NotationView::onLoadNotation(INotationPtr)
 {
-    if (viewport().isValid() && !notation()->viewState()->isMatrixInited()) {
-        initZoomAndPosition();
-    }
-
-    notation()->painting()->setViewMode(notation()->viewState()->viewMode());
-
-    // The view mode changes the layout
-    updateContent();
-
     scheduleRedraw();
 
     emit horizontalScrollChanged();
@@ -192,42 +175,22 @@ bool NotationView::isInited() const
 
 void NotationView::scrollHorizontal(qreal position)
 {
-    TRACEFUNC;
-
-    qreal scrollStep = position - m_previousHorizontalScrollPosition;
-    if (qFuzzyIsNull(scrollStep)) {
-        return;
-    }
-
-    qreal dx = viewTransform().horizontalScrollableSize() * scrollStep;
-    moveCanvasHorizontal(-dx);
+    NotationViewBase::scrollHorizontal(position);
 }
 
 void NotationView::scrollVertical(qreal position)
 {
-    TRACEFUNC;
-
-    qreal scrollStep = position - m_previousVerticalScrollPosition;
-    if (qFuzzyIsNull(scrollStep)) {
-        return;
-    }
-
-    qreal dy = viewTransform().verticalScrollableSize() * scrollStep;
-    moveCanvasVertical(-dy);
+    NotationViewBase::scrollVertical(position);
 }
 
 void NotationView::zoomIn()
 {
-    if (viewController()) {
-        viewController()->zoomIn();
-    }
+    NotationViewBase::zoomIn();
 }
 
 void NotationView::zoomOut()
 {
-    if (viewController()) {
-        viewController()->zoomOut();
-    }
+    NotationViewBase::zoomOut();
 }
 
 bool NotationView::moveCanvas(double dx, double dy)

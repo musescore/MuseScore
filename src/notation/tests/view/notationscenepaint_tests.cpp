@@ -212,7 +212,7 @@ TEST_F(Notation_NotationScenePaintTests, Paint_Readonly_DoesNotPaintTheInteracti
 {
     //! [GIVEN] A selected measure in the readonly view
     m_realNotation->interaction()->select({ m_score->firstMeasure() }, SelectType::SINGLE);
-    m_scene->setReadonly(true);
+    m_scene->view()->setReadonly(true);
 
     //! [WHEN] The scene paints the frame
     const RectF viewRect(0, 0, 800, 600);

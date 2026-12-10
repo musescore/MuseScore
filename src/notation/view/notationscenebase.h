@@ -62,6 +62,10 @@ public:
     explicit NotationSceneBase(const muse::Contextable::GetContext& getContext);
     ~NotationSceneBase() override;
 
+    //! NOTE The size of the scene
+    void setSceneSize(const muse::SizeF& size) override;
+    muse::SizeF sceneSize() const override;
+
     //! NOTE The host sets its own view (e.g. the one that redraws its item) before init()
     void setView(std::unique_ptr<NotationViewBase> view);
 
@@ -92,17 +96,15 @@ public:
     bool isElementPopupOpen(ElementPopupType popupType) const override;
     // -----------------------
 
+    void zoomIn();
+    void zoomOut();
+    void scrollHorizontal(double position);
+    void scrollVertical(double position);
+    bool moveCanvas(double dx, double dy);
+
     //! NOTE The host tells whether its context menu is open, and which popup is open (e.g. the user closed it)
     void setContextMenuOpen(bool open);
     void setElementPopupOpen(ElementPopupType popupType);
-
-    //! NOTE The readonly scene: the view and the controllers are readonly. It is set through the scene
-    bool readonly() const;
-    void setReadonly(bool readonly);
-
-    //! NOTE The main view drives the blinking of the text cursor (not e.g. the navigator)
-    bool isMainView() const;
-    void setIsMainView(bool isMainView);
 
     //! NOTE The continuous view follows the playback smoothly, keeping the cursor in the middle
     void setSmoothPanning(bool smooth);
@@ -160,6 +162,9 @@ protected:
     //! NOTE The view got another notation (or none), the scene already follows it
     virtual void onNotationSet();
 
+    //! NOTE The matrix of the scene (view) is changed
+    virtual void onViewMatrixChanged(const muse::draw::Transform& newMatrix);
+
     // The host: the menus, the popups, the focus, the input of the text
 
     //! NOTE Shows the context menu of the element at the position of the view
@@ -193,10 +198,6 @@ protected:
 
     //! NOTE The playback is started or stopped
     virtual void onPlayingChanged(bool isPlaying);
-
-    //! NOTE The state of the scene is changed by its setter (e.g. the host tells its UI)
-    virtual void onIsMainViewChanged();
-    virtual void onReadonlyChanged();
 
     //! NOTE The geometry of the cursor of the playback is changed. By default it redraws the view
     virtual void onPlaybackCursorChanged();
@@ -244,7 +245,6 @@ private:
     bool m_isContextMenuOpen = false;
     ElementPopupType m_currentElementPopupType = ElementPopupType::Undefined;
 
-    bool m_isMainView = false;
     bool m_isSmoothPanningEnabled = false;
 
     bool m_isPlaybackSubscribed = false;

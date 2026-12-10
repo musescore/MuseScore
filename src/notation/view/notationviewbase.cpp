@@ -55,6 +55,8 @@ NotationViewBase::~NotationViewBase()
     if (m_viewController) {
         m_viewController->deinit();
     }
+
+    setNotation(nullptr);
 }
 
 void NotationViewBase::init()
@@ -111,6 +113,9 @@ void NotationViewBase::setNotation(INotationPtr notation)
 {
     if (m_notation) {
         unsubscribeFromNotation();
+        if (!readonly()) {
+            m_notation->interaction()->setGetViewRectFunc(nullptr);
+        }
     }
 
     m_notation = notation;
@@ -120,7 +125,28 @@ void NotationViewBase::setNotation(INotationPtr notation)
 
     if (m_notation) {
         subscribeToNotation();
+
+        if (viewport().isValid() && !m_notation->viewState()->isMatrixInited()) {
+            initZoomAndCanvasPosition();
+        }
+
+        if (publishMode()) {
+            m_notation->painting()->setViewMode(ViewMode::PAGE);
+        } else {
+            m_notation->painting()->setViewMode(m_notation->viewState()->viewMode());
+        }
+
+        if (!readonly()) {
+            m_notation->interaction()->setGetViewRectFunc([this]() -> RectF {
+                return viewport();
+            });
+        }
+
+        // The view mode changes the layout, and the subscriptions below that keep the content up to date are not installed yet
+        updateContent();
     }
+
+    updatePreviousScrollPositions();
 
     m_notationChanged.notify();
 }
@@ -215,6 +241,7 @@ void NotationViewBase::unsubscribeFromNotation()
     m_notation->interaction()->selectionChanged().disconnect(this);
     m_notation->interaction()->showItemRequested().disconnect(this);
     m_notation->viewModeChanged().disconnect(this);
+    m_notation->interaction()->setGetViewRectFunc(nullptr);
 }
 
 void NotationViewBase::onNotationChanged(const RectF& logicRect)
@@ -372,11 +399,12 @@ bool NotationViewBase::adjustCanvasPosition(const RectF& logicRect, bool adjustV
     PointF oldPos = pos;
 
     RectF showRect = logicRect;
+    const SizeF viewSize = this->viewSize();
 
     if (showRect.left() < viewRect.left()) {
         pos.setX(showRect.left() - border - panelWidth);
     } else if (showRect.left() > viewRect.right()) {
-        pos.setX(showRect.right() - viewWidth() / _scale + border);
+        pos.setX(showRect.right() - viewSize.width() / _scale + border);
     } else if (viewRect.width() >= showRect.width() && showRect.right() > viewRect.right()) {
         pos.setX(showRect.left() - border - panelWidth);
     }
@@ -385,7 +413,7 @@ bool NotationViewBase::adjustCanvasPosition(const RectF& logicRect, bool adjustV
         if (showRect.top() < viewRect.top() && showRect.bottom() < viewRect.bottom()) {
             pos.setY(showRect.top() - border);
         } else if (showRect.top() > viewRect.bottom()) {
-            pos.setY(showRect.bottom() - viewHeight() / _scale + border);
+            pos.setY(showRect.bottom() - viewSize.height() / _scale + border);
         } else if (viewRect.height() >= showRect.height() && showRect.bottom() > viewRect.bottom()) {
             pos.setY(showRect.top() - border);
         }
@@ -451,20 +479,20 @@ PointF NotationViewBase::alignToCurrentPageBorder(const RectF& showRect, const P
 }
 
 // The geometry and the matrix
-
-double NotationViewBase::viewWidth() const
-{
-    return m_transform.viewSize().width();
-}
-
-double NotationViewBase::viewHeight() const
-{
-    return m_transform.viewSize().height();
-}
-
 void NotationViewBase::setViewSize(const SizeF& size)
 {
     m_transform.setViewSize(size);
+
+    if (!notation()) {
+        return;
+    }
+
+    adjustToViewSize();
+}
+
+SizeF NotationViewBase::viewSize() const
+{
+    return m_transform.viewSize();
 }
 
 void NotationViewBase::adjustToViewSize()
@@ -503,12 +531,14 @@ void NotationViewBase::initZoomAndCanvasPosition()
 
 bool NotationViewBase::isViewSizeEmpty() const
 {
-    return muse::RealIsNull(viewWidth()) || muse::RealIsNull(viewHeight());
+    const SizeF viewSize = this->viewSize();
+    return viewSize.isNull();
 }
 
 void NotationViewBase::setScrollAreaLimited(bool limited)
 {
     m_transform.setScrollAreaLimited(limited);
+    updatePreviousScrollPositions();
 }
 
 PointF NotationViewBase::viewportTopLeft() const
@@ -545,6 +575,7 @@ RectF NotationViewBase::notationContentRect() const
 void NotationViewBase::updateContent()
 {
     m_transform.setContentRect(notationContentRect());
+    updatePreviousScrollPositions();
 }
 
 PointF NotationViewBase::toLogical(const PointF& point) const
@@ -567,6 +598,20 @@ RectF NotationViewBase::fromLogical(const RectF& rect) const
     return m_transform.fromLogical(rect);
 }
 
+void NotationViewBase::zoomIn()
+{
+    if (m_viewController) {
+        m_viewController->zoomIn();
+    }
+}
+
+void NotationViewBase::zoomOut()
+{
+    if (m_viewController) {
+        m_viewController->zoomOut();
+    }
+}
+
 double NotationViewBase::currentScaling() const
 {
     return m_transform.scaling();
@@ -585,6 +630,38 @@ void NotationViewBase::setScaling(double scaling, const PointF& pos, bool overri
         onMatrixChanged(oldMatrix, m_transform.matrix(), overrideZoomType);
         m_scalingChanged.notify();
     }
+}
+
+void NotationViewBase::scrollHorizontal(double position)
+{
+    TRACEFUNC;
+
+    double scrollStep = position - m_previousHorizontalScrollPosition;
+    if (RealIsNull(scrollStep)) {
+        return;
+    }
+
+    double dx = m_transform.horizontalScrollableSize() * scrollStep;
+    moveCanvasHorizontal(-dx);
+}
+
+void NotationViewBase::scrollVertical(double position)
+{
+    TRACEFUNC;
+
+    double scrollStep = position - m_previousVerticalScrollPosition;
+    if (RealIsNull(scrollStep)) {
+        return;
+    }
+
+    double dy = m_transform.verticalScrollableSize() * scrollStep;
+    moveCanvasVertical(-dy);
+}
+
+void NotationViewBase::updatePreviousScrollPositions()
+{
+    m_previousHorizontalScrollPosition = m_transform.startHorizontalScrollPosition();
+    m_previousVerticalScrollPosition = m_transform.startVerticalScrollPosition();
 }
 
 bool NotationViewBase::moveCanvas(double dx, double dy)
@@ -713,6 +790,8 @@ void NotationViewBase::onMatrixChanged(const Transform&, const Transform& newMat
             m_notation->viewState()->setZoomType(ZoomType::Percentage);
         }
     }
+
+    updatePreviousScrollPositions();
 
     scheduleRedraw();
 

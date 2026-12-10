@@ -86,11 +86,11 @@ public:
 
     Q_INVOKABLE void load();
 
-    Q_INVOKABLE void scrollHorizontal(qreal position);
-    Q_INVOKABLE void scrollVertical(qreal position);
-
     Q_INVOKABLE void zoomIn();
     Q_INVOKABLE void zoomOut();
+    Q_INVOKABLE void scrollHorizontal(qreal position);
+    Q_INVOKABLE void scrollVertical(qreal position);
+    Q_INVOKABLE bool moveCanvas(double dx, double dy);
 
     Q_INVOKABLE void selectOnNavigationActive();
 
@@ -100,8 +100,6 @@ public:
     Q_INVOKABLE void onElementPopupIsOpenChanged(const PopupModelType& popupType = PopupModelType::TYPE_UNDEFINED);
 
     Q_INVOKABLE void setPlaybackCursorItem(QQuickItem* cursor);
-
-    Q_INVOKABLE bool moveCanvas(double dx, double dy);
 
     Q_INVOKABLE void pinchToZoom(qreal scaleFactor, const QPointF& pos);
 
@@ -120,11 +118,17 @@ public:
 
     bool automationMode() const;
 
-    bool publishMode() const;
-    void setPublishMode(bool publishMode);
-
     bool syncMatrixWithViewState() const;
     void setSyncMatrixWithViewState(bool sync);
+
+    //! NOTE The main view drives the blinking of the text cursor (not e.g. the navigator)
+    bool isMainView() const;
+    void setIsMainView(bool isMainView);
+    //! NOTE The readonly or published view paints the notation as printed
+    bool readonly() const;
+    void setReadonly(bool readonly);
+    bool publishMode() const;
+    void setPublishMode(bool publishMode);
 
     // NotationSceneBase: the platform part
     void setViewCursor(ViewCursor cursor) override;
@@ -180,8 +184,6 @@ protected:
 
     void scheduleAdvance() override;
     void onPlayingChanged(bool isPlaying) override;
-    void onReadonlyChanged() override;
-    void onIsMainViewChanged() override;
     void onPlaybackCursorChanged() override;
     muse::PointF pointerPosition() const override;
     void onNotationSet() override;
@@ -197,13 +199,11 @@ private:
     // The view of the scene
     void redraw(const muse::RectF& rect);
     muse::draw::Pixmap foregroundWallpaper() const;
-    void onViewMatrixChanged(const muse::draw::Transform& newMatrix);
+    void onViewMatrixChanged(const muse::draw::Transform& newMatrix) override;
     void onPublishModeChanged();
+    void onReadonlyChanged();
 
     INotationNoteInputPtr notationNoteInput() const;
-    INotationElementsPtr notationElements() const;
-    INotationStylePtr notationStyle() const;
-    INotationSelectionPtr notationSelection() const;
     INotationAutomationPtr notationAutomation() const;
 
     void initBackground();
@@ -239,13 +239,11 @@ private:
     void paintBackground(const muse::RectF& rect, muse::draw::Painter* painter);
 
     bool m_loadCalled = false;
+    bool m_isMainView = false;
     QQuickItem* m_automationLinesContainer = nullptr;
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;
     WallpaperLoader m_backgroundWallpaperLoader;
     mutable WallpaperLoader m_foregroundWallpaperLoader; // the cache, the scene asks for the wallpaper in a const method
-
-    qreal m_previousVerticalScrollPosition = 0;
-    qreal m_previousHorizontalScrollPosition = 0;
 
     bool m_isMousePressed = false; // the press is not released yet: the loss of the grab cancels it
     int m_lastAcceptedKey = -1;

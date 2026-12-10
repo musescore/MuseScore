@@ -114,8 +114,8 @@ protected:
         ON_CALL(*m_notation, viewMode()).WillByDefault(Return(ViewMode::PAGE));
 
         ON_CALL(m_view, notation()).WillByDefault(Return(m_notation));
-        ON_CALL(m_view, viewWidth()).WillByDefault(Return(VIEW_WIDTH));
-        ON_CALL(m_view, viewHeight()).WillByDefault(Return(VIEW_HEIGHT));
+        ON_CALL(m_view, viewSize()).WillByDefault(Return(SizeF(VIEW_WIDTH, VIEW_HEIGHT)));
+        ON_CALL(m_view, setViewSize(SizeF(VIEW_WIDTH, VIEW_HEIGHT))).WillByDefault(Return());
         ON_CALL(m_view, currentScaling()).WillByDefault(Return(1.0));
 
         m_controller = std::make_unique<NotationViewController>(&m_view, m_iocCtx);
@@ -341,7 +341,7 @@ TEST_F(Notation_NotationViewControllerTests, UpdateZoomAfterSizeChange_PageWidth
     givenTheZoomFrom1Percent();
     m_controller->init();
     ON_CALL(*m_viewState, zoomType()).WillByDefault(Return(ValCh<ZoomType> { ZoomType::PageWidth }));
-    ON_CALL(m_view, viewWidth()).WillByDefault(Return(2 * VIEW_WIDTH));
+    ON_CALL(m_view, viewSize()).WillByDefault(Return(SizeF(2 * VIEW_WIDTH, VIEW_HEIGHT)));
 
     //! [THEN] The page width fits into the new width
     EXPECT_CALL(m_view, setScaling(DoubleEq(2 * VIEW_WIDTH / pageWithGaps(8.5)), PointF(), false)).Times(1);
