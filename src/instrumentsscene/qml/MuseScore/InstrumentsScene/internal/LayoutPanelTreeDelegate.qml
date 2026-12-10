@@ -44,6 +44,7 @@ DropArea {
     required property AbstractLayoutPanelTreeItem hoveredItem
     required property PartTreeItem hoveredGroupHeader
     required property PartTreeItem pressedGroupHeader
+    required property AbstractLayoutPanelTreeItem settingsItem
 
     property int sideMargin: 0
     property int cardRadius: 0
@@ -65,6 +66,7 @@ DropArea {
     signal combinedRequested(bool combined)
     signal expandRequested(bool expand)
     signal popupOpenedChanged(bool opened)
+    signal settingsRequested(FlatButton button)
     signal navigationActivated(string name)
     signal dragMoved(int position)
     signal dragLeft()
@@ -225,6 +227,7 @@ DropArea {
             isInCombinedGroup: prv.isInCombinedGroup
             isInGroup: prv.isInGroup && !prv.isGroupHeader
             isStaveSharingEnabled: root.treeModel.isStaveSharingEnabled
+            settingsItem: root.settingsItem
 
             cardRadius: root.cardRadius
 
@@ -289,6 +292,10 @@ DropArea {
 
             onIsPopupOpenedChanged: {
                 root.popupOpenedChanged(card.isPopupOpened)
+            }
+
+            onSettingsRequested: function(button) {
+                root.settingsRequested(button)
             }
         }
     }

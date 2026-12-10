@@ -32,43 +32,55 @@ import MuseScore.InstrumentsScene
 Item {
     id: root
 
-    required property AbstractLayoutPanelTreeItem item
-
-    // Ends the popup's shadow padding before the button's right edge, so the visible popup sits flush with it
-    width: parent.width - (popupLoader.openedPopup ? popupLoader.openedPopup.padding : 0)
-    height: parent.height
-
-    readonly property int type: root.item ? root.item.type : LayoutPanelItemType.UNDEFINED
     readonly property bool isOpened: Boolean(popupLoader.openedPopup) && popupLoader.openedPopup.isOpened
+    readonly property AbstractLayoutPanelTreeItem openedItem: root.isOpened ? prv.item : null
 
-    // System markings rows keep their cog enabled when there's nothing to configure yet: it then explains them
-    readonly property bool showsSystemObjectsHelp: root.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER
-                                                   && Boolean(root.item) && !root.item.settingsEnabled
+    QtObject {
+        id: prv
 
-    function toggle(button: FlatButton) {
+        property AbstractLayoutPanelTreeItem item: null
+    }
+
+    // Moved onto the clicked cog. Ends the popup's shadow padding before the cog's right edge
+    width: root.parent ? root.parent.width - (popupLoader.openedPopup ? popupLoader.openedPopup.padding : 0) : 0
+    height: root.parent ? root.parent.height : 0
+
+    // The cog's row was destroyed
+    onParentChanged: {
+        if (!root.parent && root.isOpened) {
+            popupLoader.openedPopup.close()
+        }
+    }
+
+    function toggle(item: AbstractLayoutPanelTreeItem, button: FlatButton) {
         if (root.isOpened) {
             popupLoader.openedPopup.close()
             return
         }
 
+        prv.item = item
+        root.parent = button
+
+        const type = item ? item.type : LayoutPanelItemType.UNDEFINED
         let comp = null
         let params = {}
 
-        if (root.type === LayoutPanelItemType.PART) {
+        if (type === LayoutPanelItemType.PART) {
             comp = instrumentSettingsComp
 
-            params["partId"] = root.item.id
-            params["instrumentId"] = (root.item as PartTreeItem).instrumentId()
-        } else if (root.type === LayoutPanelItemType.STAFF) {
+            params["partId"] = item.id
+            params["instrumentId"] = (item as PartTreeItem).instrumentId()
+        } else if (type === LayoutPanelItemType.STAFF) {
             comp = staffSettingsComp
 
-            params["id"] = root.item.id
-        } else if (root.showsSystemObjectsHelp) {
+            params["id"] = item.id
+        } else if (type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER && !item.settingsEnabled) {
+            // Nothing to configure yet: explains system markings instead
             comp = systemObjectsLayerHelpComp
-        } else if (root.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER) {
+        } else if (type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER) {
             comp = systemObjectsLayerSettingsComp
 
-            params["staffId"] = (root.item as SystemObjectsLayerTreeItem).staffId()
+            params["staffId"] = (item as SystemObjectsLayerTreeItem).staffId()
         }
 
         popupLoader.open(comp, button, params)
@@ -124,12 +136,12 @@ Item {
                 // To prevent that, let the popup close itself, and perform the
                 // actual operation "later", i.e. not (directly or indirectly)
                 // inside the signal handler in the popup.
-                Qt.callLater((root.item as PartTreeItem).replaceInstrument)
+                Qt.callLater((prv.item as PartTreeItem).replaceInstrument)
             }
 
             onResetAllFormattingRequested: {
                 // Same as above
-                Qt.callLater((root.item as PartTreeItem).resetAllFormatting)
+                Qt.callLater((prv.item as PartTreeItem).resetAllFormatting)
             }
         }
     }

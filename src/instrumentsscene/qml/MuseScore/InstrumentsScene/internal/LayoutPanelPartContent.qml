@@ -37,14 +37,14 @@ RowLayout {
     required property bool isExpanded
     required property bool isInCombinedGroup
     required property bool showSettingsButton
+    required property AbstractLayoutPanelTreeItem settingsItem
 
     required property NavigationPanel navigationPanel
     required property int navigationRow
 
-    readonly property bool isPopupOpened: settingsButton.isPopupOpened
-
     signal visibilityToggled(bool visible)
     signal expandToggled(bool expand)
+    signal settingsRequested(FlatButton button)
 
     spacing: 2
 
@@ -79,9 +79,14 @@ RowLayout {
         id: settingsButton
 
         item: root.item
+        settingsItem: root.settingsItem
         opacity: root.showSettingsButton || settingsButton.isActive ? 1 : 0
 
         navigation.panel: root.navigationPanel
         navigation.row: root.navigationRow
+
+        onSettingsRequested: function(button) {
+            root.settingsRequested(button)
+        }
     }
 }
