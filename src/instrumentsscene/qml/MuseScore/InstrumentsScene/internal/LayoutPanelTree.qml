@@ -57,7 +57,7 @@ Item {
         property int draggedDepth: 0
 
         // Rows clear it only if it's still theirs, as enter/leave can come in either order
-        property LayoutPanelTreeDelegate hoveredGroupRow: null
+        property PartTreeItem hoveredGroupHeader: null
         property PartTreeItem pressedGroupHeader: null
 
         function startDrag() {
@@ -201,7 +201,7 @@ Item {
             navigationPanel: treeNavigationPanel
 
             draggedItem: root.model.draggedItem
-            hoveredGroupHeader: prv.hoveredGroupRow?.groupHeader ?? null
+            hoveredGroupHeader: prv.hoveredGroupHeader
             pressedGroupHeader: prv.pressedGroupHeader
 
             sideMargin: root.sideMargin
@@ -210,11 +210,11 @@ Item {
             groupPadding: prv.groupPadding
             groupRadius: prv.groupRadius
 
-            onGroupHoverChanged: function(hovered) {
+            onGroupHoverChanged: function(groupHeader, hovered) {
                 if (hovered) {
-                    prv.hoveredGroupRow = treeDelegate
-                } else if (prv.hoveredGroupRow === treeDelegate) {
-                    prv.hoveredGroupRow = null
+                    prv.hoveredGroupHeader = groupHeader
+                } else if (prv.hoveredGroupHeader === groupHeader) {
+                    prv.hoveredGroupHeader = null
                 }
             }
 
