@@ -33,9 +33,13 @@ import MuseScore.InstrumentsScene
 RowLayout {
     id: root
 
-    required property SharedPartTreeItem item
+    property alias title: visibilityControls.title
+    property alias isItemVisible: visibilityControls.isVisible
+    property alias settingsEnabled: settingsButton.enabled
+    property alias isStaveSharingEnabled: combineToggle.visible
+
+    required property bool isCombined
     required property bool isExpanded
-    required property bool isStaveSharingEnabled
     required property bool isPooled
     required property bool showSettingsButton
 
@@ -49,31 +53,28 @@ RowLayout {
     signal combinedToggled(bool combined)
     signal ungroupRequested()
 
-    QtObject {
-        id: prv
-
-        readonly property bool isCombined: Boolean(root.item?.isCombined)
-    }
-
     spacing: 2
 
     LayoutPanelVisibilityControls {
+        id: visibilityControls
+
         Layout.fillWidth: true
         Layout.fillHeight: true
         // Keeps the title in line while the eye is hidden
-        Layout.leftMargin: prv.isCombined ? 0 : ui.theme.defaultButtonSize + root.spacing
+        Layout.leftMargin: root.isCombined ? 0 : ui.theme.defaultButtonSize + root.spacing
 
-        item: root.item
-        isItemExpanded: root.isExpanded
+        // An uncombined group can't collapse: its chevron is disabled
+        isEnabled: root.isCombined
+        isExpanded: root.isExpanded && root.isCombined
 
         navigationPanel: root.navigationPanel
         navigationRow: root.navigationRow
 
         spacing: root.spacing
 
-        isRootControl: prv.isCombined
-        useVisibilityButton: prv.isCombined
-        opacity: prv.isCombined ? 1 : 0.7
+        isRootControl: root.isCombined
+        useVisibilityButton: root.isCombined
+        opacity: root.isCombined ? 1 : 0.7
 
         onVisibilityToggled: function(visible) {
             root.visibilityToggled(visible)
@@ -87,7 +88,6 @@ RowLayout {
     LayoutPanelSettingsButton {
         id: settingsButton
 
-        item: root.item
         opacity: root.showSettingsButton || combineToggle.navigation.highlight || settingsButton.isActive ? 1 : 0
         isPopupOpened: root.isPopupOpened
 
@@ -119,8 +119,7 @@ RowLayout {
 
         Layout.rightMargin: 5
 
-        visible: root.isStaveSharingEnabled
-        checked: prv.isCombined
+        checked: root.isCombined
         // A recycled row gets its new state while pooled
         animationEnabled: !root.isPooled
 

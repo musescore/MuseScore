@@ -33,11 +33,14 @@ import MuseScore.InstrumentsScene
 RowLayout {
     id: root
 
-    required property PartTreeItem item
-    required property bool isExpanded
+    property alias title: visibilityControls.title
+    property alias isItemVisible: visibilityControls.isVisible
+    property alias isExpanded: visibilityControls.isExpanded
+    property alias settingsEnabled: settingsButton.enabled
+    property alias isSettingsOpened: settingsButton.isPopupOpened
+
     required property bool isInCombinedGroup
     required property bool showSettingsButton
-    required property AbstractLayoutPanelTreeItem settingsItem
 
     required property NavigationPanel navigationPanel
     required property int navigationRow
@@ -49,13 +52,12 @@ RowLayout {
     spacing: 2
 
     LayoutPanelVisibilityControls {
+        id: visibilityControls
+
         Layout.fillWidth: true
         Layout.fillHeight: true
         // Keeps the title in line with the group's while the eye is hidden
         Layout.leftMargin: root.isInCombinedGroup ? ui.theme.defaultButtonSize + root.spacing + ui.theme.defaultButtonSize / 2 : 0
-
-        item: root.item
-        isItemExpanded: root.isExpanded
 
         navigationPanel: root.navigationPanel
         navigationRow: root.navigationRow
@@ -75,18 +77,16 @@ RowLayout {
         }
     }
 
-    LayoutPanelItemSettingsButton {
+    LayoutPanelSettingsButton {
         id: settingsButton
 
-        item: root.item
-        settingsItem: root.settingsItem
         opacity: root.showSettingsButton || settingsButton.isActive ? 1 : 0
 
         navigation.panel: root.navigationPanel
         navigation.row: root.navigationRow
 
-        onSettingsRequested: function(button) {
-            root.settingsRequested(button)
+        onClicked: {
+            root.settingsRequested(settingsButton)
         }
     }
 }

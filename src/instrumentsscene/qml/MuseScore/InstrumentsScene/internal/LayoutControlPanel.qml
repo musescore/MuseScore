@@ -31,14 +31,14 @@ import MuseScore.InstrumentsScene
 Column {
     id: root
 
-    property bool isMovingUpAvailable: false
-    property bool isMovingDownAvailable: false
-    property bool isRemovingAvailable: false
+    property alias isMovingUpAvailable: moveUpButton.enabled
+    property alias isMovingDownAvailable: moveDownButton.enabled
+    property alias isRemovingAvailable: removeButton.enabled
     property bool isAddingAvailable: false
-    property bool isAddingSystemMarkingsAvailable: false
-    property bool isHideEmptyStavesEnabled: false
-    property bool isStaveSharingEnabled: false
-    property bool isStaveSharingAvailable: false
+    property alias isAddingSystemMarkingsAvailable: addButton.addSystemMarkingsAvailable
+    property alias isHideEmptyStavesEnabled: hideEmptyStavesToggle.checked
+    property alias isStaveSharingEnabled: staveSharingToggle.checked
+    property alias isStaveSharingAvailable: staveSharingToggle.visible
 
     property int selectedItemsType: LayoutPanelItemType.UNDEFINED
 
@@ -74,13 +74,14 @@ Column {
         spacing: 6
 
         LayoutPanelAddButton {
+            id: addButton
+
             Layout.fillWidth: true
 
             navigation.panel: keynavSub
             navigation.order: 1
 
             enabled: root.isAddingAvailable
-            addSystemMarkingsAvailable: root.isAddingSystemMarkingsAvailable
 
             onAddInstrumentRequested: {
                 root.addInstrumentRequested()
@@ -92,6 +93,8 @@ Column {
         }
 
         FlatButton {
+            id: moveUpButton
+
             Layout.preferredWidth: width
 
             navigation.name: "Up"
@@ -107,8 +110,6 @@ Column {
                 }
             }
 
-            enabled: root.isMovingUpAvailable
-
             icon: IconCode.ARROW_UP
 
             onClicked: {
@@ -117,6 +118,8 @@ Column {
         }
 
         FlatButton {
+            id: moveDownButton
+
             Layout.preferredWidth: width
 
             navigation.name: "Down"
@@ -132,8 +135,6 @@ Column {
                 }
             }
 
-            enabled: root.isMovingDownAvailable
-
             icon: IconCode.ARROW_DOWN
 
             onClicked: {
@@ -142,6 +143,8 @@ Column {
         }
 
         FlatButton {
+            id: removeButton
+
             Layout.preferredWidth: width
 
             navigation.name: "Remove"
@@ -156,8 +159,6 @@ Column {
                 default: return ""
                 }
             }
-
-            enabled: root.isRemovingAvailable
 
             icon: IconCode.DELETE_TANK
 
@@ -176,7 +177,6 @@ Column {
         enabled: root.isAddingAvailable
 
         text: qsTrc("layoutpanel", "Automatically hide all empty staves")
-        checked: root.isHideEmptyStavesEnabled
         onToggled: root.hideEmptyStavesToggled(!hideEmptyStavesToggle.checked)
     }
 
@@ -186,10 +186,7 @@ Column {
         navigation.panel: keynavSub
         navigation.order: 6
 
-        visible: root.isStaveSharingAvailable
-
         text: qsTrc("layoutpanel", "Combine instruments onto shared staves")
-        checked: root.isStaveSharingEnabled
         onToggled: root.staveSharingToggled(!staveSharingToggle.checked)
     }
 }

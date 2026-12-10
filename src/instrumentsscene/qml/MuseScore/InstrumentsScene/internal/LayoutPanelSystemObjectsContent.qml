@@ -33,9 +33,11 @@ import MuseScore.InstrumentsScene
 RowLayout {
     id: root
 
-    required property SystemObjectsLayerTreeItem item
+    property alias title: titleLabel.text
+    property alias isSettingsOpened: settingsButton.isPopupOpened
+
+    required property bool isLastChild
     required property bool showSettingsButton
-    required property AbstractLayoutPanelTreeItem settingsItem
 
     required property NavigationPanel navigationPanel
     required property int navigationRow
@@ -48,30 +50,30 @@ RowLayout {
         Layout.preferredWidth: ui.theme.defaultButtonSize // same as the eye, so the titles line up
 
         // Below the bottom staff, otherwise above the next one
-        iconCode: Boolean(root.item?.isLastChild) ? IconCode.ARROW_TURN_UP : IconCode.ARROW_TURN_DOWN
+        iconCode: root.isLastChild ? IconCode.ARROW_TURN_UP : IconCode.ARROW_TURN_DOWN
     }
 
     StyledTextLabel {
+        id: titleLabel
+
         Layout.fillWidth: true
         Layout.leftMargin: ui.theme.defaultButtonSize + 4 // past the expand button's place, like other titles
         Layout.rightMargin: 8
 
-        text: root.item?.title ?? ""
         horizontalAlignment: Text.AlignLeft
     }
 
-    LayoutPanelItemSettingsButton {
+    // Always enabled: without markings, it opens their help
+    LayoutPanelSettingsButton {
         id: settingsButton
 
-        item: root.item
-        settingsItem: root.settingsItem
         opacity: root.showSettingsButton || settingsButton.isActive ? 1 : 0
 
         navigation.panel: root.navigationPanel
         navigation.row: root.navigationRow
 
-        onSettingsRequested: function(button) {
-            root.settingsRequested(button)
+        onClicked: {
+            root.settingsRequested(settingsButton)
         }
     }
 }

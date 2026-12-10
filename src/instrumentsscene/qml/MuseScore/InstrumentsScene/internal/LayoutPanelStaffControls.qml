@@ -33,10 +33,10 @@ import MuseScore.InstrumentsScene
 RowLayout {
     id: root
 
-    required property string title
-    required property bool isItemVisible
-    required property var linkLines
-    required property string linkDescription
+    property string title: ""
+    property bool isItemVisible: false
+    property var linkLines: ({})
+    property string linkDescription: ""
     required property bool canChangeVisibility
 
     required property NavigationPanel navigationPanel
