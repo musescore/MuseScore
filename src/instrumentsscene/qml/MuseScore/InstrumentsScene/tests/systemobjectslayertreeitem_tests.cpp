@@ -145,8 +145,7 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_TopStaff)
     EXPECT_EQ(m_item->id(), staff(0)->id());
     EXPECT_EQ(m_item->staffId(), staff(0)->id().toQString());
 
-    // [THEN] It has settings, but can't be selected, removed, expanded or dropped on
-    EXPECT_TRUE(m_item->settingsAvailable());
+    // [THEN] It can't be selected, removed, expanded or dropped on
     EXPECT_FALSE(m_item->isSelectable());
     EXPECT_FALSE(m_item->isRemovable());
     EXPECT_FALSE(m_item->canAcceptDrop(m_item, LayoutPanelItemType::ON_ITEM_TOP_HALF));

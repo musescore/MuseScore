@@ -45,7 +45,6 @@ StaffTreeItem::StaffTreeItem(IMasterNotationPtr masterNotation, INotationPtr not
     // After setTitle() has set the title as the accessible title
     connect(this, &AbstractLayoutPanelTreeItem::titleChanged, this, &StaffTreeItem::updateAccessibleTitle);
 
-    setSettingsAvailable(true);
     setSettingsEnabled(true);
     setIsRemovable(true);
     setIsSelectable(true);

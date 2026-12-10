@@ -95,11 +95,6 @@ bool AbstractLayoutPanelTreeItem::isAlwaysExpanded() const
     return false;
 }
 
-bool AbstractLayoutPanelTreeItem::settingsAvailable() const
-{
-    return m_settingsAvailable;
-}
-
 bool AbstractLayoutPanelTreeItem::settingsEnabled() const
 {
     return m_settingsEnabled;
@@ -391,15 +386,6 @@ void AbstractLayoutPanelTreeItem::setIsVisible(bool isVisible, bool setChildren)
 void AbstractLayoutPanelTreeItem::setId(const ID& id)
 {
     m_id = id;
-}
-
-void AbstractLayoutPanelTreeItem::setSettingsAvailable(bool available)
-{
-    m_settingsAvailable = available;
-
-    if (!available) {
-        setSettingsEnabled(false);
-    }
 }
 
 void AbstractLayoutPanelTreeItem::setSettingsEnabled(bool enabled)

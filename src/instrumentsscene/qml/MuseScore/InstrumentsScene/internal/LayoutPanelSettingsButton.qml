@@ -38,7 +38,6 @@ FlatButton {
     // Rows hide it via opacity, not visible, to keep it keyboard-accessible
     readonly property bool isActive: root.isPopupOpened || root.mouseArea.containsMouse || root.navigation.highlight
 
-    visible: Boolean(root.item?.settingsAvailable)
     enabled: Boolean(root.item?.settingsEnabled)
 
     transparent: !root.isPopupOpened
