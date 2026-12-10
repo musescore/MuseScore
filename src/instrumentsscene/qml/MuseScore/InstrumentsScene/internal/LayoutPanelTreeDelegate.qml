@@ -182,15 +182,17 @@ DropArea {
         visible: !prv.isPooled
 
         // Where the dragged row will land; its slot follows the drag, as rows are moved live
-        Rectangle {
+        Loader {
             anchors.fill: parent
 
-            visible: prv.isDragged && !prv.isDraggedGroup && !root.treeModel.dropTarget
+            active: prv.isDragged && !prv.isDraggedGroup && !root.treeModel.dropTarget
 
-            radius: root.cardRadius
-            color: Qt.rgba(ui.theme.accentColor.r, ui.theme.accentColor.g, ui.theme.accentColor.b, 0.15)
-            border.width: 1.5
-            border.color: ui.theme.accentColor
+            sourceComponent: Rectangle {
+                radius: root.cardRadius
+                color: Qt.rgba(ui.theme.accentColor.r, ui.theme.accentColor.g, ui.theme.accentColor.b, 0.15)
+                border.width: 1.5
+                border.color: ui.theme.accentColor
+            }
         }
 
         Loader {
