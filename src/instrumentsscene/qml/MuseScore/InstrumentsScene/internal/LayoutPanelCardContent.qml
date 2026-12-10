@@ -47,7 +47,6 @@ RowLayout {
 
     readonly property string title: root.item ? root.item.title : ""
     readonly property bool isPopupOpened: settingsPopup.isOpened || groupMenu.isMenuOpened
-    readonly property bool isStaffHovered: staffHover.hovered
 
     signal visibilityToggled(bool visible)
     signal expandToggled(bool expand)
@@ -67,44 +66,6 @@ RowLayout {
     }
 
     spacing: 2
-
-    // Also over the row's buttons, unlike isHovered
-    HoverHandler {
-        id: staffHover
-
-        property PartTreeItem hoveredPart: null
-        property string hoveredStaffId: ""
-
-        enabled: prv.type === LayoutPanelItemType.STAFF
-
-        function setStaffHovered(hovered) {
-            if (hovered) {
-                const part = root.item?.parentItem as PartTreeItem
-                if (!part) {
-                    return
-                }
-                staffHover.hoveredPart = part
-                staffHover.hoveredStaffId = root.item.id
-                part.hoveredStaffId = root.item.id
-                return
-            }
-
-            if (staffHover.hoveredPart?.hoveredStaffId === staffHover.hoveredStaffId) {
-                staffHover.hoveredPart.hoveredStaffId = ""
-            }
-            staffHover.hoveredPart = null
-            staffHover.hoveredStaffId = ""
-        }
-
-        onHoveredChanged: {
-            staffHover.setStaffHovered(staffHover.hovered)
-        }
-
-        // No hoveredChanged when destroyed while hovered
-        Component.onDestruction: {
-            staffHover.setStaffHovered(false)
-        }
-    }
 
     Loader {
         Layout.fillWidth: true
