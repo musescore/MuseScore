@@ -228,18 +228,13 @@ Item {
             Drag.hotSpot.x: draggedItemLoader.width / 2
             Drag.hotSpot.y: draggedItemLoader.height / 2
 
-            sourceComponent: LayoutPanelCard {
+            sourceComponent: LayoutPanelDraggedCard {
                 item: root.model.draggedItem
-                row: -1
                 depth: prv.draggedDepth
-                isExpanded: false
                 isStaveSharingEnabled: root.model.isStaveSharingEnabled
-                isDragged: true
 
                 contentPadding: draggedItemLoader.isGroup ? prv.groupPadding : 0
                 cardRadius: draggedItemLoader.isGroup ? prv.groupRadius : prv.cardRadius
-
-                navigation.enabled: false
             }
         }
 
