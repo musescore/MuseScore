@@ -845,7 +845,9 @@ TEST_F(Engraving_NoteTests, LongNoteAfterShort_183746)
     score->inputState().setDuration(DurationType::V_128TH);
     score->inputState().setNoteEntryMode(true);
 
-    score->cmdEnterRest(DurationType::V_128TH);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving note tests"), [&](Transaction& tx) {
+        score->cmdEnterRest(tx, DurationType::V_128TH);
+    });
 
     score->inputState().setDuration(DurationType::V_BREVE);
     NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 47, 0, 0);

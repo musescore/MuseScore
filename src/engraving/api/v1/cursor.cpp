@@ -576,7 +576,7 @@ void Cursor::addRest()
     if (!inputState().duration().isValid()) {
         setDuration(1, 4);
     }
-    m_score->enterRest(inputState().duration(), is.get());
+    m_score->enterRest(m_score->transactionManager()->currentOrDummyTransaction(), inputState().duration(), is.get());
 }
 
 //---------------------------------------------------------

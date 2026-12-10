@@ -5494,10 +5494,9 @@ void NotationInteraction::putRest(Duration duration)
         return;
     }
 
-    // Calls `startEdit` internally
-    const muse::Ret ret = score()->cmdEnterRest(duration);
-    // e.g. a waiting tuplet that doesn't fit
-    showError(ret);
+    transaction(TranslatableString("undoableAction", "Enter rest"), [&](auto& tx) {
+        score()->cmdEnterRest(tx, duration);
+    });
 
     notifyAboutNotationChanged();
 }

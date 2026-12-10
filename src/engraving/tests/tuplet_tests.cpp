@@ -3548,8 +3548,8 @@ static muse::Ret enterLetter(Score* score, int note = 0, bool addToChord = false
 
 static muse::Ret enterRest(Score* score)
 {
-    return score->transactionManager()->transaction(TranslatableString::untranslatable("Pending tuplet tests"), [&](Transaction&) {
-        score->enterRest(score->inputState().duration());
+    return score->transactionManager()->transaction(TranslatableString::untranslatable("Pending tuplet tests"), [&](Transaction& tx) {
+        score->enterRest(tx, score->inputState().duration());
     });
 }
 
