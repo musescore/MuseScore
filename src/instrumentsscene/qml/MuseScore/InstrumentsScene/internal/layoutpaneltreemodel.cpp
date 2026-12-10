@@ -1291,17 +1291,27 @@ int LayoutPanelTreeModel::columnCount(const QModelIndex&) const
 
 QVariant LayoutPanelTreeModel::data(const QModelIndex& index, int role) const
 {
-    if (!index.isValid() || role != ItemRole) {
+    AbstractLayoutPanelTreeItem* item = index.isValid() ? modelIndexToItem(index) : nullptr;
+    if (!item) {
         return QVariant();
     }
 
-    AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-    return item ? QVariant::fromValue<AbstractLayoutPanelTreeItem*>(item) : QVariant();
+    switch (role) {
+    case ItemRole: return QVariant::fromValue<AbstractLayoutPanelTreeItem*>(item);
+    case ItemTypeRole: return static_cast<int>(item->type());
+    }
+
+    return QVariant();
 }
 
 QHash<int, QByteArray> LayoutPanelTreeModel::roleNames() const
 {
-    return { { ItemRole, "item" } };
+    static const QHash<int, QByteArray> roles {
+        { ItemRole, "item" },
+        { ItemTypeRole, "itemType" }
+    };
+
+    return roles;
 }
 
 void LayoutPanelTreeModel::setIsMovingUpAvailable(bool isMovingUpAvailable)

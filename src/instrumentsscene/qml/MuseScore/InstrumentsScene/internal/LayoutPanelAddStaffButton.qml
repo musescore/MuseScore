@@ -33,11 +33,6 @@ FlatButton {
 
     property int cardRadius: 0
 
-    anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
-
-    height: parent ? parent.height : implicitHeight
-    width: parent ? parent.width : implicitWidth
-
     icon: IconCode.PLUS
     orientation: Qt.Horizontal
 

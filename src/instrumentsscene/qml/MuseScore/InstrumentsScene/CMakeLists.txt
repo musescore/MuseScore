@@ -70,6 +70,7 @@ qt_add_qml_module(instrumentsscene_qml
         internal/LayoutPanelGroupHeaderContent.qml
         internal/LayoutPanelItemSettingsPopup.qml
         internal/LayoutPanelPartContent.qml
+        internal/LayoutPanelRowContext.qml
         internal/LayoutPanelSettingsButton.qml
         internal/LayoutPanelStaffContent.qml
         internal/LayoutPanelStaffControls.qml

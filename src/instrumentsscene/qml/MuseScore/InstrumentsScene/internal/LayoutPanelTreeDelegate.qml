@@ -36,54 +36,24 @@ DropArea {
     required property bool expanded
     required property AbstractLayoutPanelTreeItem item
 
-    required property LayoutPanelTreeModel treeModel
-    required property NavigationPanel navigationPanel
+    required property LayoutPanelRowContext rowContext
 
-    // Shared by all rows, owned by the tree
-    required property AbstractLayoutPanelTreeItem draggedItem
-    required property AbstractLayoutPanelTreeItem hoveredItem
-    required property PartTreeItem hoveredGroupHeader
-    required property PartTreeItem pressedGroupHeader
-    required property AbstractLayoutPanelTreeItem settingsItem
-
-    property int sideMargin: 0
-    property int cardRadius: 0
-    property int cardHeight: 30
-    property int groupPadding: 0
-    property int groupRadius: 0
-
-    // A staff or "Add staff" row
-    readonly property int cardDepth: root.item?.parentItem?.type === LayoutPanelItemType.PART ? 1 : 0
+    readonly property int cardDepth: root.rowContext.cardDepth(root.item)
 
     readonly property PartTreeItem groupHeader: prv.groupPart?.sharedGroupHeader ?? null
-
-    signal groupPressChanged(bool pressed)
-
-    signal cardPressed(LayoutPanelCard card)
-    signal cardReleased()
-    signal selectRequested(bool extend)
-    signal changeVisibilityRequested(bool visible)
-    signal combinedRequested(bool combined)
-    signal expandRequested(bool expand)
-    signal popupOpenedChanged(bool opened)
-    signal settingsRequested(FlatButton button)
-    signal navigationActivated(string name)
-    signal dragMoved(int position)
-    signal dragLeft()
-    signal contextMenuRequested(LayoutPanelCard card, real x, real y)
 
     QtObject {
         id: prv
 
-        readonly property int itemSpacing: 8
-
         // Pooled delegates are only skipped when drawing: they stay visible and keep hover and navigation
         property bool isPooled: false
 
-        readonly property bool isDragged: Boolean(root.draggedItem) && root.item === root.draggedItem
+        readonly property real dropOutlineWidth: 1.5
+
+        readonly property bool isDragged: Boolean(root.rowContext.draggedItem) && root.item === root.rowContext.draggedItem
         readonly property bool isGroupHeader: root.item?.type === LayoutPanelItemType.SHARED_PART
         readonly property bool isDraggedGroup: prv.isDragged && prv.isGroupHeader
-        readonly property bool isDropTarget: Boolean(root.groupHeader) && root.groupHeader === root.treeModel.dropTarget
+        readonly property bool isDropTarget: prv.isInGroup && root.groupHeader === root.rowContext.dropTarget
 
         //! NOTE A group header's rows are separate cards
         readonly property bool isCardBottom: root.cardDepth === 0 ? !root.expanded || prv.isGroupHeader : Boolean(root.item?.isLastChild)
@@ -108,43 +78,43 @@ DropArea {
     }
 
     implicitHeight: {
-        let height = content.anchors.topMargin + root.cardHeight
+        let height = content.anchors.topMargin + root.rowContext.cardHeight
         if (!prv.isCardBottom) {
             return height
         }
 
         if (!prv.isInGroup) {
-            return height + prv.itemSpacing
+            return height + root.rowContext.itemSpacing
         }
 
-        return height + root.groupPadding + (prv.isGroupBottom ? prv.itemSpacing : 0)
+        return height + root.rowContext.groupPadding + (prv.isGroupBottom ? root.rowContext.itemSpacing : 0)
     }
 
     // The gaps between cards; clicks on the cards are handled by the cards
     MouseArea {
         anchors.fill: parent
-        onClicked: root.treeModel.clearSelection()
+        onClicked: root.rowContext.clearSelectionRequested()
     }
 
     // The group's background behind this row
     Rectangle {
         id: groupBackground
 
-        readonly property bool isHovered: Boolean(root.groupHeader) && root.hoveredGroupHeader === root.groupHeader
-        readonly property bool isPressed: Boolean(root.groupHeader) && root.pressedGroupHeader === root.groupHeader
+        readonly property bool isHovered: prv.isInGroup && root.rowContext.hoveredGroupHeader === root.groupHeader
+        readonly property bool isPressed: prv.isInGroup && root.rowContext.pressedItem === root.groupHeader
         readonly property bool isSelected: Boolean(root.groupHeader?.isSelected)
 
         anchors.fill: parent
-        anchors.leftMargin: root.sideMargin - root.groupPadding
-        anchors.rightMargin: root.sideMargin - root.groupPadding
-        anchors.bottomMargin: prv.isGroupBottom ? prv.itemSpacing : 0
+        anchors.leftMargin: root.rowContext.sideMargin - root.rowContext.groupPadding
+        anchors.rightMargin: root.rowContext.sideMargin - root.rowContext.groupPadding
+        anchors.bottomMargin: prv.isGroupBottom ? root.rowContext.itemSpacing : 0
 
         visible: prv.isInGroup && !prv.isDraggedGroup
 
-        topLeftRadius: prv.isGroupHeader ? root.groupRadius : 0
-        topRightRadius: prv.isGroupHeader ? root.groupRadius : 0
-        bottomLeftRadius: prv.isGroupBottom ? root.groupRadius : 0
-        bottomRightRadius: prv.isGroupBottom ? root.groupRadius : 0
+        topLeftRadius: prv.isGroupHeader ? root.rowContext.groupRadius : 0
+        topRightRadius: prv.isGroupHeader ? root.rowContext.groupRadius : 0
+        bottomLeftRadius: prv.isGroupBottom ? root.rowContext.groupRadius : 0
+        bottomRightRadius: prv.isGroupBottom ? root.rowContext.groupRadius : 0
 
         color: groupBackground.isSelected ? ui.theme.accentColor : ui.theme.buttonColor
         opacity: {
@@ -184,11 +154,11 @@ DropArea {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.topMargin: prv.isGroupHeader ? root.groupPadding : 0
-        anchors.leftMargin: root.sideMargin
-        anchors.rightMargin: root.sideMargin
+        anchors.topMargin: prv.isGroupHeader ? root.rowContext.groupPadding : 0
+        anchors.leftMargin: root.rowContext.sideMargin
+        anchors.rightMargin: root.rowContext.sideMargin
 
-        height: root.cardHeight
+        height: root.rowContext.cardHeight
 
         visible: !prv.isPooled
 
@@ -196,12 +166,12 @@ DropArea {
         Loader {
             anchors.fill: parent
 
-            active: prv.isDragged && !prv.isDraggedGroup && !root.treeModel.dropTarget
+            active: prv.isDragged && !prv.isDraggedGroup && !root.rowContext.dropTarget
 
             sourceComponent: Rectangle {
-                radius: root.cardRadius
+                radius: root.rowContext.cardRadius
                 color: Qt.rgba(ui.theme.accentColor.r, ui.theme.accentColor.g, ui.theme.accentColor.b, 0.15)
-                border.width: 1.5
+                border.width: prv.dropOutlineWidth
                 border.color: ui.theme.accentColor
             }
         }
@@ -222,89 +192,83 @@ DropArea {
         LayoutPanelCard {
             id: card
 
-            readonly property bool isGroupPressed: prv.isGroupHeader && card.mouseArea.pressed
-
-            onIsGroupPressedChanged: {
-                root.groupPressChanged(card.isGroupPressed)
-            }
-
             item: root.item
             isExpanded: root.expanded
             isPooled: prv.isPooled
-            isHovered: Boolean(root.item) && root.item === root.hoveredItem
+            isHovered: Boolean(root.item) && root.item === root.rowContext.hoveredItem
             depth: root.cardDepth
             isInCombinedGroup: prv.isInCombinedGroup
             isInGroup: prv.isInGroup && !prv.isGroupHeader
-            isStaveSharingEnabled: root.treeModel.isStaveSharingEnabled
-            isSettingsOpened: Boolean(root.item) && root.item === root.settingsItem
+            isStaveSharingEnabled: root.rowContext.isStaveSharingEnabled
+            isSettingsOpened: Boolean(root.item) && root.item === root.rowContext.settingsItem
 
-            cardRadius: root.cardRadius
+            cardRadius: root.rowContext.cardRadius
 
             navigation.name: card.item?.title || "LayoutPanelCard"
-            navigation.panel: root.navigationPanel
+            navigation.panel: root.rowContext.navigationPanel
             navigation.row: root.row
             navigation.onActiveChanged: {
                 if (card.navigation.active) {
-                    root.navigationActivated(card.navigation.name)
+                    root.rowContext.navigationActivated(root.row, card.navigation.name)
                 }
             }
 
             onClicked: function(mouse) {
                 if (card.isSelectable) {
-                    root.selectRequested(Boolean(mouse) && mouse.modifiers === Qt.ShiftModifier)
+                    root.rowContext.selectRequested(root.row, Boolean(mouse) && mouse.modifiers === Qt.ShiftModifier)
                 }
             }
 
             onDoubleClicked: {
-                root.expandRequested(!card.isExpanded)
+                root.rowContext.expandRequested(root.row, !card.isExpanded)
             }
 
             onExpandRequested: function(expand) {
-                root.expandRequested(expand)
+                root.rowContext.expandRequested(root.row, expand)
             }
 
             onRemoveSelectionRequested: {
-                root.treeModel.removeSelectedRows()
+                root.rowContext.removeSelectedRowsRequested()
             }
 
             onChangeVisibilityOfSelectedRowsRequested: function(visible) {
-                root.treeModel.changeVisibilityOfSelectedRows(visible)
+                root.rowContext.selectedRowsVisibilityRequested(visible)
             }
 
             onChangeVisibilityRequested: function(visible) {
-                root.changeVisibilityRequested(visible)
+                root.rowContext.changeVisibilityRequested(root.row, visible)
             }
 
             onSelectedGroupsCombinedRequested: function(combined) {
-                root.treeModel.setSelectedSharedGroupsCombined(combined)
+                root.rowContext.selectedGroupsCombinedRequested(combined)
             }
 
             onCombinedRequested: function(combined) {
-                root.combinedRequested(combined)
+                root.rowContext.combinedRequested(root.row, combined)
             }
 
             onUngroupRequested: {
-                Qt.callLater(root.treeModel.ungroupSharedGroup, card.item.id)
+                root.rowContext.ungroupRequested(card.item.id)
             }
 
             onContextMenuRequested: function(x, y) {
-                root.contextMenuRequested(card, x, y)
+                root.rowContext.contextMenuRequested(root.row, card, x, y)
             }
 
             onMousePressed: {
-                root.cardPressed(card)
+                root.rowContext.cardPressed(card)
             }
 
             onMouseReleased: {
-                root.cardReleased()
+                root.rowContext.cardReleased()
             }
 
             onIsPopupOpenedChanged: {
-                root.popupOpenedChanged(card.isPopupOpened)
+                root.rowContext.popupOpenedChanged(card.isPopupOpened)
             }
 
             onSettingsRequested: function(button) {
-                root.settingsRequested(button)
+                root.rowContext.settingsRequested(root.item, button)
             }
         }
     }
@@ -317,10 +281,10 @@ DropArea {
             isInCombinedGroup: prv.isInCombinedGroup
             isSelected: Boolean(root.item?.isSelected)
 
-            navigation.panel: root.navigationPanel
+            navigation.panel: root.rowContext.navigationPanel
             navigation.row: root.row
 
-            cardRadius: root.cardRadius
+            cardRadius: root.rowContext.cardRadius
 
             onClicked: {
                 root.item.appendNewItem()
@@ -333,9 +297,9 @@ DropArea {
         id: draggedGroupOutlineComponent
 
         Rectangle {
-            radius: root.groupRadius
+            radius: root.rowContext.groupRadius
             color: "transparent"
-            border.width: 1.5
+            border.width: prv.dropOutlineWidth
             border.color: ui.theme.accentColor
         }
     }
@@ -351,14 +315,14 @@ DropArea {
             Rectangle {
                 id: groupStrokeRect
 
-                readonly property real strokeWidth: prv.isDropTarget ? 1.5 : ui.theme.borderWidth
-                readonly property real overflow: -(root.groupRadius + groupStrokeRect.strokeWidth)
+                readonly property real strokeWidth: prv.isDropTarget ? prv.dropOutlineWidth : ui.theme.borderWidth
+                readonly property real overflow: -(root.rowContext.groupRadius + groupStrokeRect.strokeWidth)
 
                 anchors.fill: groupStroke
                 anchors.topMargin: prv.isGroupHeader ? 0 : groupStrokeRect.overflow
                 anchors.bottomMargin: prv.isGroupBottom ? 0 : groupStrokeRect.overflow
 
-                radius: root.groupRadius
+                radius: root.rowContext.groupRadius
                 color: "transparent"
                 border.width: groupStrokeRect.strokeWidth
                 border.color: prv.isDropTarget ? ui.theme.accentColor : ui.theme.strokeColor
@@ -383,14 +347,14 @@ DropArea {
     }
 
     onEntered: function(drag) {
-        root.dragMoved(prv.dropPosition(drag))
+        root.rowContext.dragMoved(root.row, prv.dropPosition(drag))
     }
 
     onPositionChanged: function(drag) {
-        root.dragMoved(prv.dropPosition(drag))
+        root.rowContext.dragMoved(root.row, prv.dropPosition(drag))
     }
 
     onExited: {
-        root.dragLeft()
+        root.rowContext.dragLeft(root.row)
     }
 }
