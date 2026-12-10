@@ -57,6 +57,7 @@ public:
     MOCK_METHOD(std::vector<Page*>, pagesContainingSelection, (), (const, override));
 
     MOCK_METHOD(bool, elementsSelected, (const mu::engraving::ElementTypeSet&), (const, override));
+    MOCK_METHOD(bool, isOnSharedStave, (), (const, override));
 };
 }
 

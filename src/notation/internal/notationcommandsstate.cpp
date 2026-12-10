@@ -383,7 +383,17 @@ static const std::vector<Command> ADD_LINE_COMMANDS = {
 
 // Commands that edit or add to the selection. A shared stave's content is generated
 // from its origin staves, so these are disabled while the selection is on a shared stave
-static const std::vector<Command> SHARED_STAVE_BLOCKED_COMMANDS = {
+
+template<typename ... Lists>
+static std::vector<Command> joined(const Lists&... lists)
+{
+    std::vector<Command> result;
+    (muse::join(result, lists), ...);
+    return result;
+}
+
+static const std::vector<Command> SHARED_STAVE_BLOCKED_COMMANDS = joined(
+    std::vector<Command> {
     SetDurationCommand::id,
     ToggleDotsCommand::id,
     ToggleAccidentalCommand::id,
@@ -396,23 +406,11 @@ static const std::vector<Command> SHARED_STAVE_BLOCKED_COMMANDS = {
     CrossStaffMoveDownCommand::id,
     AddFretboardDiagramCommand::id,
     RepeatSelectionCommand::id,
-};
-
-static const std::vector<Command>& sharedStaveBlockedCommands()
-{
-    static const std::vector<Command> result = [] {
-        std::vector<Command> commandList = SHARED_STAVE_BLOCKED_COMMANDS;
-        for (const std::vector<Command>& list : { NOTE_COMMANDS, TUPLET_COMMANDS, ADD_COMMANDS, commands(DURATION_COMMANDS),
-                                                  commands(DOT_COUNT_COMMANDS), commands(ACCIDENTAL_COMMANDS),
-                                                  commands(ADD_ARTICULATION_COMMANDS), commands(VOICE_COMMANDS),
-                                                  NOTE_INPUT_COMMANDS, INTERVAL_COMMANDS, ADD_STAFF_TEXT_COMMANDS, ADD_LINE_COMMANDS }) {
-            commandList.insert(commandList.end(), list.begin(), list.end());
-        }
-        return commandList;
-    }();
-
-    return result;
-}
+},
+    NOTE_COMMANDS, TUPLET_COMMANDS, ADD_COMMANDS, NOTE_INPUT_COMMANDS,
+    INTERVAL_COMMANDS, ADD_STAFF_TEXT_COMMANDS, ADD_LINE_COMMANDS,
+    commands(DURATION_COMMANDS), commands(DOT_COUNT_COMMANDS), commands(ACCIDENTAL_COMMANDS),
+    commands(ADD_ARTICULATION_COMMANDS), commands(VOICE_COMMANDS));
 
 static const std::vector<Command> DEBUG_COMMANDS = {
     SHOW_ELEMENT_BOUNDING_RECTS_COMMAND,
@@ -466,13 +464,13 @@ void NotationCommandsState::init()
         updateCommandStates({ MakeIntoSystemCommand::id });
         updateCommandStates({ MakeIntoPageCommand::id });
         updateCommandStates(TAB_COMMANDS);
-        updateCommandStates(sharedStaveBlockedCommands());
+        updateCommandStates(SHARED_STAVE_BLOCKED_COMMANDS);
     });
 
     controller()->stackChanged().onNotify(this, [this]() {
         updateCommandStates(UNDO_REDO_COMMANDS);
         // turning stave sharing on or off changes which staves are shared
-        updateCommandStates(sharedStaveBlockedCommands());
+        updateCommandStates(SHARED_STAVE_BLOCKED_COMMANDS);
     });
 
     controller()->textEditingChanged().onReceive(this, [this](bool) {
@@ -503,7 +501,7 @@ void NotationCommandsState::init()
         updateCommandStates(TUPLET_COMMANDS);
         updateCommandStates(TAB_COMMANDS);
         // also notified when switching to another notation, which has its own selection
-        updateCommandStates(sharedStaveBlockedCommands());
+        updateCommandStates(SHARED_STAVE_BLOCKED_COMMANDS);
     });
 
     controller()->scoreConfigChanged().onReceive(this, [this](ScoreConfigType configType) {
@@ -712,7 +710,7 @@ CommandState NotationCommandsState::doCommandState(const Command& command) const
 CommandState NotationCommandsState::commandState(const Command& command) const
 {
     CommandState state = doCommandState(command);
-    if (state.enabled && muse::contains(sharedStaveBlockedCommands(), command) && controller()->selectionIsOnSharedStave()) {
+    if (state.enabled && muse::contains(SHARED_STAVE_BLOCKED_COMMANDS, command) && controller()->selectionIsOnSharedStave()) {
         state.enabled = false;
     }
     // LOGDA() << "command: " << command

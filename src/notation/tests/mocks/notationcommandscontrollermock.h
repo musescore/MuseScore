@@ -39,6 +39,7 @@ public:
     MOCK_METHOD(bool, selectionHasTie, (), (const, override));
     MOCK_METHOD(bool, selectionHasLaissezVib, (), (const, override));
     MOCK_METHOD(bool, selectionHasSlur, (), (const, override));
+    MOCK_METHOD(bool, selectionIsOnSharedStave, (), (const, override));
     MOCK_METHOD(bool, canUndo, (), (const, override));
     MOCK_METHOD(bool, canRedo, (), (const, override));
     MOCK_METHOD(muse::async::Notification, stackChanged, (), (const, override));

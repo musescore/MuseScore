@@ -90,6 +90,7 @@ public:
     std::vector<mu::engraving::Page*> pagesContainingSelection() const override;
 
     bool elementsSelected(const mu::engraving::ElementTypeSet& types) const override;
+    bool isOnSharedStave() const override;
 
     muse::Ret select(SelectionTarget target);
     muse::Ret addToSelection(SelectionTarget target);
