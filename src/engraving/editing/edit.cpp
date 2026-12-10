@@ -1904,8 +1904,8 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
 {
     // Reconnect or remove slurs that intersect with these deleted measures
     Fraction sTick = mbStart->tick();
-    Fraction eTick = mbEnd->tick();
-    for (auto overlappingSlur : spannerMap().findOverlapping(sTick.ticks(), eTick.ticks())) {
+    Fraction eTick = mbEnd->endTick();
+    for (auto overlappingSlur : spannerMap().findOverlapping(sTick.ticks(), eTick.ticks() - 1)) {
         Spanner* sp = overlappingSlur.value;
         if (!sp->isSlur()) {
             continue;
@@ -1935,87 +1935,60 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
             undoRemoveElement(sp);
             continue;
         } else if (adjust1) {
-            // endpoint 1 is in deleted range. move endpoint forward to first non-deleted CR after range
+            // endpoint 1 is in deleted range. move endpoint forward to first non-deleted chord after range
+            ChordRest* newStartCr = nullptr;
             Measure* mNext = mbEnd->next() && mbEnd->next()->isMeasure() ? toMeasure(mbEnd->next()) : nullptr;
-            if (!mNext) {
-                undoRemoveElement(sp);
-                continue;
-            }
-            ChordRest* firstAvailableCr = nullptr;
-            // search for last cr in this voice
-            Segment* seg = mNext->first(SegmentType::ChordRest);
-            track_idx_t spTrack = sp->track();
-            ChordRest* spEndCr = sp->endCR();
-            Fraction spEndCrTick = spEndCr->tick();
-            while (seg) {
-                firstAvailableCr = seg->cr(spTrack);
-                if (!firstAvailableCr || !firstAvailableCr->isChord()) {
-                    seg = seg->next(SegmentType::ChordRest);
+            Segment* seg = mNext ? mNext->first(SegmentType::ChordRest) : nullptr;
+            for (; seg && seg->tick() <= cr2->tick(); seg = seg->next1(SegmentType::ChordRest)) {
+                ChordRest* cr = seg->cr(sp->track());
+                if (!cr || !cr->isChord()) {
                     continue;
                 }
-                auto gracesBefore = toChord(firstAvailableCr)->graceNotesBefore();
-                if (firstAvailableCr->tick() > spEndCrTick) {
-                    // we would create a negative-length slur. remove it entirely.
-                    undoRemoveElement(sp);
-                    break;
-                } else if (spEndCr == firstAvailableCr) {
-                    // this would be a zero-length slur, but a possibility exists that this cr has grace after
-                    if (gracesBefore.empty()) {
-                        undoRemoveElement(sp);
-                        break;
-                    }
-                }
+                const GraceNotesGroup& gracesBefore = toChord(cr)->graceNotesBefore();
                 if (!gracesBefore.empty()) {
-                    firstAvailableCr = gracesBefore.front();
+                    newStartCr = gracesBefore.front();
+                } else if (cr != cr2) {
+                    // otherwise this would be a zero-length slur
+                    newStartCr = cr;
                 }
-                Spanner* newSp = toSpanner(sp->clone());
-                newSp->setStartElement(firstAvailableCr);
-                newSp->setTick(firstAvailableCr->tick());
-                undoChangeElement(sp, newSp);
                 break;
             }
-        } else if (adjust2) {
-            // endpoint 2 is in deleted range. move endpoint backward to last non-deleted CR before range
-            Measure* mPrev = mbStart->prev() && mbStart->prev()->isMeasure() ? toMeasure(mbStart->prev()) : nullptr;
-            if (!mPrev) {
+            if (!newStartCr) {
                 undoRemoveElement(sp);
                 continue;
             }
-            ChordRest* firstAvailableCr = nullptr;
-            // search for last cr in this voice
-            Segment* seg = mPrev->last();
-            if (seg->segmentType() != SegmentType::ChordRest) {
-                seg = seg->prev(SegmentType::ChordRest);
-            }
-            ChordRest* spStartCr = sp->startCR();
-            Fraction spStartCrTick = spStartCr->tick();
-            while (seg) {
-                firstAvailableCr = seg->cr(sp->track2());
-                if (!firstAvailableCr || !firstAvailableCr->isChord()) {
-                    seg = seg->prev(SegmentType::ChordRest);
+            Spanner* newSp = toSpanner(sp->clone());
+            newSp->setStartElement(newStartCr);
+            newSp->setTick(newStartCr->tick());
+            newSp->setTick2(sp->tick2());
+            undoChangeElement(sp, newSp);
+        } else if (adjust2) {
+            // endpoint 2 is in deleted range. move endpoint backward to last non-deleted chord before range
+            ChordRest* newEndCr = nullptr;
+            Measure* mPrev = mbStart->prev() && mbStart->prev()->isMeasure() ? toMeasure(mbStart->prev()) : nullptr;
+            Segment* seg = mPrev ? mPrev->last(SegmentType::ChordRest) : nullptr;
+            for (; seg && seg->tick() >= cr1->tick(); seg = seg->prev1(SegmentType::ChordRest)) {
+                ChordRest* cr = seg->cr(sp->track2());
+                if (!cr || !cr->isChord()) {
                     continue;
                 }
-                auto gracesAfter = toChord(firstAvailableCr)->graceNotesAfter();
-                if (firstAvailableCr->tick() < spStartCrTick) {
-                    // we would create a negative-length slur. remove it entirely.
-                    undoRemoveElement(sp);
-                    break;
-                } else if (spStartCr == toChordRest(firstAvailableCr)) {
-                    // this would be a zero-length slur, but a possibility exists that this cr has grace after
-                    if (gracesAfter.empty()) {
-                        undoRemoveElement(sp);
-                        break;
-                    }
-                }
+                const GraceNotesGroup& gracesAfter = toChord(cr)->graceNotesAfter();
                 if (!gracesAfter.empty()) {
-                    firstAvailableCr = gracesAfter.back();
+                    newEndCr = gracesAfter.back();
+                } else if (cr != cr1) {
+                    // otherwise this would be a zero-length slur
+                    newEndCr = cr;
                 }
-                Spanner* newSp = toSpanner(sp->clone());
-                newSp->setEndElement(firstAvailableCr);
-                newSp->setTick2(firstAvailableCr->tick());
-                undoChangeElement(sp, newSp);
                 break;
             }
+            if (!newEndCr) {
+                undoRemoveElement(sp);
+                continue;
+            }
+            Spanner* newSp = toSpanner(sp->clone());
+            newSp->setEndElement(newEndCr);
+            newSp->setTick2(newEndCr->tick());
+            undoChangeElement(sp, newSp);
         } else {
             // both of the endpoints are outside of the deleted range. there is no reason to change or delete anything
         }

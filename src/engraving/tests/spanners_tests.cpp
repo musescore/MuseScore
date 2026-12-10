@@ -34,6 +34,7 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/part.h"
+#include "engraving/dom/slur.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/system.h"
 #include "engraving/editing/editexcerpt.h"
@@ -678,4 +679,72 @@ TEST_F(Engraving_SpannersTests, linkedHairpinRangeFirstSave)
 TEST_F(Engraving_SpannersTests, linkedHairpinRangeExistingIds)
 {
     linkedHairpinRangeRoundTrip(true);
+}
+
+//---------------------------------------------------------
+///  timeDeleteSlurEndpoint
+///   Remove the measure containing one end of a slur: the slur must be
+///   reconnected to the nearest chord outside the removed measure
+//---------------------------------------------------------
+
+static void timeDeleteSlurEndpoint(const String& fileName, int measureIdx, const Fraction& expectedTick, const Fraction& expectedTick2)
+{
+    MasterScore* score = ScoreRW::readScore(SPANNERS_DATA_DIR + fileName);
+    ASSERT_TRUE(score);
+
+    auto slurs = [&]() {
+        std::vector<Slur*> result;
+        for (const auto& [tick, spanner] : score->spanner()) {
+            if (spanner->isSlur()) {
+                result.push_back(toSlur(spanner));
+            }
+        }
+        return result;
+    };
+    auto isInScore = [&](const ChordRest* cr) {
+        return cr && score->findCR(cr->tick(), cr->track()) == cr;
+    };
+
+    const std::vector<Slur*> slursBefore = slurs();
+    ASSERT_EQ(slursBefore.size(), 1);
+
+    Measure* measure = score->crMeasure(measureIdx);
+    ASSERT_TRUE(measure);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
+        score->select(measure);
+        score->cmdTimeDelete(tx);
+    });
+
+    const std::vector<Slur*> slursAfter = slurs();
+    ASSERT_EQ(slursAfter.size(), 1);
+    Slur* slur = slursAfter.front();
+    EXPECT_TRUE(isInScore(slur->startCR()));
+    EXPECT_TRUE(isInScore(slur->endCR()));
+    EXPECT_EQ(slur->tick(), expectedTick);
+    EXPECT_EQ(slur->tick2(), expectedTick2);
+
+    score->undoRedo(true, nullptr);
+    EXPECT_EQ(slurs(), slursBefore);
+
+    delete score;
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteSlurStartMidMeasure)
+{
+    timeDeleteSlurEndpoint(u"slur-timedelete-midbar.mscx", 0, Fraction(0, 1), Fraction(3, 4));
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteSlurEndMidMeasure)
+{
+    timeDeleteSlurEndpoint(u"slur-timedelete-midbar.mscx", 1, Fraction(1, 2), Fraction(3, 4));
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteSlurStartBeforeRestMeasure)
+{
+    timeDeleteSlurEndpoint(u"slur-timedelete-restbar.mscx", 0, Fraction(1, 1), Fraction(3, 2));
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteSlurEndAfterRestMeasure)
+{
+    timeDeleteSlurEndpoint(u"slur-timedelete-restbar.mscx", 2, Fraction(0, 1), Fraction(3, 4));
 }
