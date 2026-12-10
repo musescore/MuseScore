@@ -52,10 +52,10 @@ protected:
             EditPageLocks::undoRemoveAllLocks(tx, score);
         });
         score->startCmd(TranslatableString::untranslatable("Engraving page locks tests"));
-        Measure* barWithNotes = score->crMeasure(barWithNotesIdx);
+        Measure* barWithNotes = score->measureAtIdx(barWithNotesIdx);
         score->setNoteRest(barWithNotes->first(SegmentType::ChordRest), 0, NoteVal(60), barWithNotes->ticks());
-        score->crMeasure(6)->undoSetBreak(true, LayoutBreakType::PAGE);
-        score->crMeasure(7)->undoChangeProperty(Pid::BREAK_MMR, true); // page breaks don't split multimeasure rests
+        score->measureAtIdx(6)->undoSetBreak(true, LayoutBreakType::PAGE);
+        score->measureAtIdx(7)->undoChangeProperty(Pid::BREAK_MMR, true); // page breaks don't split multimeasure rests
         score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
         score->endCmd();
         return score;
@@ -167,9 +167,9 @@ TEST_F(Engraving_PageLocksTests, makeIntoPage)
     MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
-    MeasureBase* thirdMeasure = score->measure(2);
+    MeasureBase* thirdMeasure = score->measureBaseAtIdx(2);
     ASSERT_TRUE(thirdMeasure);
-    MeasureBase* sixthMeasure = score->measure(5);
+    MeasureBase* sixthMeasure = score->measureBaseAtIdx(5);
     ASSERT_TRUE(sixthMeasure);
 
     EXPECT_NE(thirdMeasure->system(), sixthMeasure->system());
@@ -193,9 +193,9 @@ TEST_F(Engraving_PageLocksTests, moveToPreviousNext)
     MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
-    MeasureBase* thirdMeasure = score->measure(2);
+    MeasureBase* thirdMeasure = score->measureBaseAtIdx(2);
     ASSERT_TRUE(thirdMeasure);
-    MeasureBase* sixthMeasure = score->measure(5);
+    MeasureBase* sixthMeasure = score->measureBaseAtIdx(5);
     ASSERT_TRUE(sixthMeasure);
 
     EXPECT_NE(thirdMeasure->system(), sixthMeasure->system());
@@ -444,7 +444,7 @@ TEST_F(Engraving_PageLocksTests, moveSystemEndingWithMMRestToNextPage)
     //! [GIVEN] A system on page 1 holding bar 1 (with notes) and a multimeasure rest
     MasterScore* score = readScoreWithMMRests(0);
     ASSERT_TRUE(score);
-    Measure* bar1 = score->crMeasure(0);
+    Measure* bar1 = score->measureAtIdx(0);
     System* system = bar1->system();
     ASSERT_TRUE(system);
     ASSERT_EQ(system->first(), bar1);
@@ -469,7 +469,7 @@ TEST_F(Engraving_PageLocksTests, moveSystemStartingWithMMRestToPrevPage)
     //! [GIVEN] A system on page 2 holding a multimeasure rest and bar 15 (with notes)
     MasterScore* score = readScoreWithMMRests(14);
     ASSERT_TRUE(score);
-    Measure* bar15 = score->crMeasure(14);
+    Measure* bar15 = score->measureAtIdx(14);
     System* system = bar15->system();
     ASSERT_TRUE(system);
     ASSERT_EQ(system->last(), bar15);
@@ -504,7 +504,7 @@ TEST_F(Engraving_PageLocksTests, resetToDefaultLayoutRemovesBreaksAndLocks)
 
     MeasureBase* frame = score->first();
     ASSERT_TRUE(frame->isBox());
-    Measure* hiddenBar = score->crMeasure(3);
+    Measure* hiddenBar = score->measureAtIdx(3);
     Measure* lastBar = score->lastMeasure();
     score->transactionManager()->transaction(TranslatableString::untranslatable("Add breaks"), [&](auto& tx) {
         UNUSED(tx);
@@ -514,9 +514,9 @@ TEST_F(Engraving_PageLocksTests, resetToDefaultLayoutRemovesBreaksAndLocks)
     });
     ASSERT_TRUE(score->lastMeasureMM()->sectionBreak());
 
-    Measure* mmRest = score->crMeasure(1)->mmRest(); // bars 2-7
+    Measure* mmRest = score->measureAtIdx(1)->mmRest(); // bars 2-7
     ASSERT_TRUE(mmRest);
-    ASSERT_EQ(mmRest->mmRestLast(), score->crMeasure(6));
+    ASSERT_EQ(mmRest->mmRestLast(), score->measureAtIdx(6));
     EXPECT_TRUE(mmRest->pageBreak());
     EXPECT_TRUE(frame->noBreak());
     EXPECT_TRUE(hiddenBar->noBreak());
@@ -546,7 +546,7 @@ TEST_F(Engraving_PageLocksTests, resetToDefaultLayoutRemovesBreaksAndLocks)
     //! [THEN] One undo brings everything back
     score->undoRedo(true, nullptr);
     EXPECT_FALSE(score->pageLocks()->allLocks().empty());
-    EXPECT_TRUE(score->crMeasure(1)->mmRest() && score->crMeasure(1)->mmRest()->pageBreak());
+    EXPECT_TRUE(score->measureAtIdx(1)->mmRest() && score->measureAtIdx(1)->mmRest()->pageBreak());
     EXPECT_TRUE(frame->noBreak());
     EXPECT_TRUE(hiddenBar->noBreak());
 

@@ -236,9 +236,9 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
 
     // Measures 1 to 5 - deselect bottom notes
     //! [WHEN] Editing the selection filter and making a range selection over the first five measures...
-    MeasureBase* rangeStart = score->measure(0);
-    MeasureBase* rangeEnd = score->measure(4);
-    MeasureBase* auxMeasure = score->measure(25);
+    MeasureBase* rangeStart = score->measureBaseAtIdx(0);
+    MeasureBase* rangeEnd = score->measureBaseAtIdx(4);
+    MeasureBase* auxMeasure = score->measureBaseAtIdx(25);
     ASSERT_TRUE(rangeStart);
     ASSERT_TRUE(rangeEnd);
     ASSERT_TRUE(auxMeasure);
@@ -253,9 +253,9 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
 
     // Measures 6 to 10 - deselect top notes and thirds
     //! [WHEN] Editing the selection filter and making a range selection over the next five measures...
-    rangeStart = score->measure(5);
-    rangeEnd = score->measure(9);
-    auxMeasure = score->measure(30);
+    rangeStart = score->measureBaseAtIdx(5);
+    rangeEnd = score->measureBaseAtIdx(9);
+    auxMeasure = score->measureBaseAtIdx(30);
     ASSERT_TRUE(rangeStart);
     ASSERT_TRUE(rangeEnd);
     ASSERT_TRUE(auxMeasure);
@@ -271,9 +271,9 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
 
     // Measures 11 to 15 - deselect single notes
     //! [WHEN] Editing the selection filter and making a range selection over the next five measures...
-    rangeStart = score->measure(10);
-    rangeEnd = score->measure(14);
-    auxMeasure = score->measure(35);
+    rangeStart = score->measureBaseAtIdx(10);
+    rangeEnd = score->measureBaseAtIdx(14);
+    auxMeasure = score->measureBaseAtIdx(35);
     ASSERT_TRUE(rangeStart);
     ASSERT_TRUE(rangeEnd);
     ASSERT_TRUE(auxMeasure);
@@ -287,9 +287,9 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
 
     // Measures 16 to 20 - select seconds and sixths
     //! [WHEN] Editing the selection filter and making a range selection over the next five measures...
-    rangeStart = score->measure(15);
-    rangeEnd = score->measure(19);
-    auxMeasure = score->measure(40);
+    rangeStart = score->measureBaseAtIdx(15);
+    rangeEnd = score->measureBaseAtIdx(19);
+    auxMeasure = score->measureBaseAtIdx(40);
     ASSERT_TRUE(rangeStart);
     ASSERT_TRUE(rangeEnd);
     ASSERT_TRUE(auxMeasure);
@@ -305,9 +305,9 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
 
     // Measures 21 to 25 - select bottom notes, thirds, fourths, and top notes
     //! [WHEN] Editing the selection filter and making a range selection over the next five measures...
-    rangeStart = score->measure(20);
-    rangeEnd = score->measure(24);
-    auxMeasure = score->measure(45);
+    rangeStart = score->measureBaseAtIdx(20);
+    rangeEnd = score->measureBaseAtIdx(24);
+    auxMeasure = score->measureBaseAtIdx(45);
     ASSERT_TRUE(rangeStart);
     ASSERT_TRUE(rangeEnd);
     ASSERT_TRUE(auxMeasure);
@@ -382,7 +382,7 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
 
     // Measure 1
     //! [WHEN] Performing a delete with nothing filtered...
-    MeasureBase* currentMeasure = score->measure(0);
+    MeasureBase* currentMeasure = score->measureBaseAtIdx(0);
     ASSERT_TRUE(currentMeasure);
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);
@@ -397,7 +397,7 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
     score->selectionFilter().setFiltered(ElementsSelectionFilterTypes::SLUR, true);
     score->selectionFilter().setFiltered(ElementsSelectionFilterTypes::GRACE_NOTE, true);
 
-    currentMeasure = score->measure(1);
+    currentMeasure = score->measureBaseAtIdx(1);
     ASSERT_TRUE(currentMeasure);
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);
@@ -411,7 +411,7 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
     //! [WHEN] Performing a delete with graces only filtered...
     score->selectionFilter().setFiltered(ElementsSelectionFilterTypes::SLUR, false);
 
-    currentMeasure = score->measure(2);
+    currentMeasure = score->measureBaseAtIdx(2);
     ASSERT_TRUE(currentMeasure);
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);
@@ -426,7 +426,7 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
     score->selectionFilter().setFiltered(ElementsSelectionFilterTypes::GRACE_NOTE, false);
     score->selectionFilter().setFiltered(ElementsSelectionFilterTypes::SLUR, true);
 
-    currentMeasure = score->measure(3);
+    currentMeasure = score->measureBaseAtIdx(3);
     ASSERT_TRUE(currentMeasure);
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);

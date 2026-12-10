@@ -458,9 +458,9 @@ TEST_F(Engraving_StaveSharingTests, testLocalClefKeyTimeSigsCopiedToSharedStaves
     const track_idx_t firstSharedTrack = sharedPart->staff(0)->idx() * VOICES;
     const track_idx_t secondSharedTrack = sharedPart->staff(1)->idx() * VOICES;
 
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
-    Measure* m4 = score->crMeasure(3);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
+    Measure* m4 = score->measureAtIdx(3);
     ASSERT_TRUE(m2 && m3 && m4);
 
     Segment* clefSeg = m3->findSegmentR(SegmentType::Clef, m3->ticks());
@@ -643,7 +643,7 @@ TEST_F(Engraving_StaveSharingTests, testDefualtStaveSharingPatterns)
     };
 
     for (size_t i = 0; i < expectedTrackMaps.size(); ++i) {
-        Measure* m = score->crMeasure(static_cast<int>(i));
+        Measure* m = score->measureAtIdx(i);
         ASSERT_TRUE(m);
         const SharedTrackMap& trackMap = sharedPart->staveSharingStateAtTick(m->tick()).sharedTrackMap();
         EXPECT_EQ(trackMap, expectedTrackMaps.at(i)) << "Measure " << i + 1 << ": " << dump(trackMap);
@@ -734,7 +734,7 @@ TEST_F(Engraving_StaveSharingTests, testChordsDontCombine)
     const track_idx_t shared3 = staff2track(sharedPart->staff(2)->idx());
 
     // [THEN] Instruments with chords have a voice to themselves
-    const std::map<int, SharedTrackMap> expectedTrackMaps = {
+    const std::map<size_t, SharedTrackMap> expectedTrackMaps = {
         { 0, { { origin1, shared1 }, { origin2, shared1Voice2 }, { origin3, shared1Voice2 } } }, // m1: chord in its own voice
         { 1, { { origin1, shared1 }, { origin2, shared2 }, { origin3, shared2Voice2 } } },       // m2: identical chords don't combine
         { 2, { { origin1, shared1 }, { origin2, shared1Voice2 }, { origin3, shared2 } } },       // m3: different chords don't combine
@@ -742,17 +742,17 @@ TEST_F(Engraving_StaveSharingTests, testChordsDontCombine)
     };
 
     for (const auto& [measureIdx, expectedTrackMap] : expectedTrackMaps) {
-        Measure* m = score->crMeasure(measureIdx);
+        Measure* m = score->measureAtIdx(measureIdx);
         ASSERT_TRUE(m);
         const SharedTrackMap& trackMap = sharedPart->staveSharingStateAtTick(m->tick()).sharedTrackMap();
         EXPECT_EQ(trackMap, expectedTrackMap) << "Measure " << measureIdx + 1 << ": " << dump(trackMap);
     }
 
     // [THEN] Every note of a chord is copied to the shared stave
-    const Measure* m1 = score->crMeasure(0);
-    const Measure* m2 = score->crMeasure(1);
-    const Measure* m3 = score->crMeasure(2);
-    const Measure* m5 = score->crMeasure(4);
+    const Measure* m1 = score->measureAtIdx(0);
+    const Measure* m2 = score->measureAtIdx(1);
+    const Measure* m3 = score->measureAtIdx(2);
+    const Measure* m5 = score->measureAtIdx(4);
     EXPECT_EQ(chordPitchesInMeasure(m1, shared1), (std::vector<int> { 72, 76 }));
     EXPECT_EQ(chordPitchesInMeasure(m1, shared1Voice2), (std::vector<int> { 65, 67 }));
     EXPECT_EQ(chordPitchesInMeasure(m2, shared1), (std::vector<int> { 72, 76 }));
@@ -799,7 +799,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapCombinesUnisonChords)
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
 
     // [WHEN] A user track map puts flutes 1 and 2 in the same voice in measure 2
-    Measure* m2 = score->crMeasure(1);
+    Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m2);
     const SharedTrackMap userTrackMap = { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared2 } };
     setUserTrackMap(score, sharedPart, m2, userTrackMap);
@@ -851,7 +851,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapRejectsDifferentChords)
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
 
     // [WHEN] A user track map puts flutes 1 and 2 in the same voice in measure 3
-    Measure* m3 = score->crMeasure(2);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m3);
     setUserTrackMap(score, sharedPart, m3, { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared2 } });
 
@@ -889,7 +889,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapCombinesUnisonChordsWithGrac
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
 
     // [WHEN] A user track map puts all three flutes in the same voice in measure 5
-    Measure* m5 = score->crMeasure(4);
+    Measure* m5 = score->measureAtIdx(4);
     ASSERT_TRUE(m5);
     const SharedTrackMap userTrackMap = { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared1 } };
     setUserTrackMap(score, sharedPart, m5, userTrackMap);
@@ -936,15 +936,15 @@ TEST_F(Engraving_StaveSharingTests, testTiedChordOnSharedStave)
     const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
 
-    const Chord* originM7Chord = chordInMeasure(score->crMeasure(6), origin1);
+    const Chord* originM7Chord = chordInMeasure(score->measureAtIdx(6), origin1);
     ASSERT_TRUE(originM7Chord);
     for (const Note* note : originM7Chord->notes()) {
         ASSERT_TRUE(note->tieBack()) << "origin pitch " << note->pitch();
     }
 
     // [THEN] Every note of the shared chord in measure 7 is tied from the note of the same pitch in measure 6
-    const Chord* m6Chord = chordInMeasure(score->crMeasure(5), shared1);
-    const Chord* m7Chord = chordInMeasure(score->crMeasure(6), shared1);
+    const Chord* m6Chord = chordInMeasure(score->measureAtIdx(5), shared1);
+    const Chord* m7Chord = chordInMeasure(score->measureAtIdx(6), shared1);
     ASSERT_TRUE(m6Chord && m7Chord);
     ASSERT_EQ(m6Chord->notes().size(), 2);
     ASSERT_EQ(m7Chord->notes().size(), 2);
@@ -990,7 +990,7 @@ TEST_F(Engraving_StaveSharingTests, testMultipleVoicesTakeWholeStave)
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
 
     // [THEN] Flute 1 takes the whole first shared stave, with each of its voices in the same shared voice
-    Measure* m4 = score->crMeasure(3);
+    Measure* m4 = score->measureAtIdx(3);
     ASSERT_TRUE(m4);
     const SharedTrackMap expectedTrackMap = {
         { origin1, shared1 },
@@ -1039,7 +1039,7 @@ TEST_F(Engraving_StaveSharingTests, testMultipleVoicesAfterSingleVoice)
     const track_idx_t shared3 = staff2track(sharedPart->staff(2)->idx());
 
     // [THEN] Flute 2 moves on from the stave flute 1 is on to a stave of its own, and flute 3 moves on to the next stave
-    Measure* m8 = score->crMeasure(7);
+    Measure* m8 = score->measureAtIdx(7);
     ASSERT_TRUE(m8);
     const SharedTrackMap expectedTrackMap = {
         { origin1, shared1 },
@@ -1085,7 +1085,7 @@ TEST_F(Engraving_StaveSharingTests, testBarRestInVoice2IsNotMultipleVoices)
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
 
     // [THEN] The bar rest doesn't count as a second voice, so all three flutes combine into one voice
-    Measure* m9 = score->crMeasure(8);
+    Measure* m9 = score->measureAtIdx(8);
     ASSERT_TRUE(m9);
     const SharedTrackMap expectedTrackMap = { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared1 } };
     const SharedTrackMap& trackMap = sharedPart->staveSharingStateAtTick(m9->tick()).sharedTrackMap();
@@ -1118,7 +1118,7 @@ TEST_F(Engraving_StaveSharingTests, testItemsOnStaveOfPartWithMultipleVoicesKeep
     const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
 
-    Measure* m10 = score->crMeasure(9);
+    Measure* m10 = score->measureAtIdx(9);
     ASSERT_TRUE(m10);
     Segment* seg = m10->first(SegmentType::ChordRest);
     ASSERT_TRUE(seg);
@@ -1161,7 +1161,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapWithMultipleVoices)
     const track_idx_t shared1 = staff2track(sharedStaff1);
     const track_idx_t shared2 = staff2track(sharedStaff2);
 
-    Measure* m4 = score->crMeasure(3);
+    Measure* m4 = score->measureAtIdx(3);
     ASSERT_TRUE(m4);
     Segment* seg = m4->first(SegmentType::ChordRest);
     ASSERT_TRUE(seg);
@@ -1264,7 +1264,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapInvalidInLaterSystemIsInvali
 
     // [WHEN] A user track map from measure 9 to the end of the score puts flute 2 on the same stave as flute 1.
     // This is valid in measure 9, but not in measure 10, where flute 1 has two voices
-    Measure* m9 = score->crMeasure(8);
+    Measure* m9 = score->measureAtIdx(8);
     ASSERT_TRUE(m9);
     setUserTrackMapToEndOfScore(score, sharedPart, m9, { { origin1, shared1 }, { origin2, shared1Voice2 }, { origin3, shared2 } });
 
@@ -1306,7 +1306,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapInvalidInFirstSystemStaysInv
 
     // [WHEN] A user track map from measure 4 to the end of the score puts flutes 1 and 2 in the same voice,
     // which is invalid in measure 4, where flute 1 has two voices
-    Measure* m4 = score->crMeasure(3);
+    Measure* m4 = score->measureAtIdx(3);
     ASSERT_TRUE(m4);
     setUserTrackMapToEndOfScore(score, sharedPart, m4, { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared2 } });
 
@@ -1315,7 +1315,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapInvalidInFirstSystemStaysInv
     EXPECT_FALSE(state->isUserMapValid());
 
     // [THEN] Later systems don't use the user track map either: measure 5 uses its computed map, with each chord in its own voice
-    Measure* m5 = score->crMeasure(4);
+    Measure* m5 = score->measureAtIdx(4);
     ASSERT_TRUE(m5);
     const SharedTrackMap& m5TrackMap = sharedPart->staveSharingStateAtTick(m5->tick()).sharedTrackMap();
     const SharedTrackMap expectedM5TrackMap = { { origin1, shared1 }, { origin2, shared2 }, { origin3, shared3 } };
@@ -1355,7 +1355,7 @@ static MasterScore* readFlutesInUnisonFromMeasure3()
     const track_idx_t flute1 = staff2track(originParts.at(0)->staff(0)->idx());
     const track_idx_t flute2 = staff2track(originParts.at(1)->staff(0)->idx());
     score->startCmd(muse::TranslatableString::untranslatable("Add notes"));
-    for (const auto& [measure, track] : { std::pair { score->crMeasure(3), flute2 }, std::pair { score->crMeasure(4), flute1 } }) {
+    for (const auto& [measure, track] : { std::pair { score->measureAtIdx(3), flute2 }, std::pair { score->measureAtIdx(4), flute1 } }) {
         for (int beat = 0; beat < 4; ++beat) {
             Segment* seg = score->tick2segment(measure->tick() + Fraction(beat, 4), true, SegmentType::ChordRest);
             score->setNoteRest(seg, track, NoteVal(77), Fraction(1, 4));
@@ -1403,9 +1403,9 @@ TEST_F(Engraving_StaveSharingTests, testEditInLaterSystemInvalidatesUserTrackMap
     const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
 
-    Measure* m3 = score->crMeasure(2);
-    Measure* m4 = score->crMeasure(3);
-    Measure* m5 = score->crMeasure(4);
+    Measure* m3 = score->measureAtIdx(2);
+    Measure* m4 = score->measureAtIdx(3);
+    Measure* m5 = score->measureAtIdx(4);
     ASSERT_TRUE(m3 && m4 && m5);
 
     // [GIVEN] A user track map from measure 3 to the end of the score puts both flutes in the same voice, which is valid
@@ -1470,8 +1470,8 @@ TEST_F(Engraving_StaveSharingTests, testEditInLaterSystemKeepsUserTrackMapValid)
     const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
 
-    Measure* m3 = score->crMeasure(2);
-    Measure* m5 = score->crMeasure(4);
+    Measure* m3 = score->measureAtIdx(2);
+    Measure* m5 = score->measureAtIdx(4);
     ASSERT_TRUE(m3 && m5);
 
     // [GIVEN] A valid user track map from measure 3 to the end of the score puts both flutes in the same voice
@@ -1519,8 +1519,8 @@ TEST_F(Engraving_StaveSharingTests, testVoiceAddedInLaterSystemUpdatesUserTrackM
     const track_idx_t shared1Voice2 = staff2track(sharedStaff1, 1);
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
 
-    Measure* m3 = score->crMeasure(2);
-    Measure* m5 = score->crMeasure(4);
+    Measure* m3 = score->measureAtIdx(2);
+    Measure* m5 = score->measureAtIdx(4);
     ASSERT_TRUE(m3 && m5);
 
     // [GIVEN] A valid user track map from measure 3 to the end of the score puts the flutes on separate staves
@@ -1571,9 +1571,9 @@ TEST_F(Engraving_StaveSharingTests, testAddingChangeInLaterSystemRechecksPreviou
     const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
 
-    Measure* m3 = score->crMeasure(2);
-    Measure* m4 = score->crMeasure(3);
-    Measure* m5 = score->crMeasure(4);
+    Measure* m3 = score->measureAtIdx(2);
+    Measure* m4 = score->measureAtIdx(3);
+    Measure* m5 = score->measureAtIdx(4);
     ASSERT_TRUE(m3 && m4 && m5);
 
     // [GIVEN] Flute 2's first note in measure 5 is a half note, so the flutes have different rhythms there
@@ -1688,7 +1688,7 @@ TEST_F(Engraving_StaveSharingTests, testInvalidUserTrackMaps)
     // [WHEN] The invalid user track maps are applied to each measure
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Set track mapping"), [&](Transaction& tx) {
         for (size_t i = 0; i < userTrackMaps.size(); ++i) {
-            Measure* m = score->crMeasure(static_cast<int>(i));
+            Measure* m = score->measureAtIdx(i);
             ASSERT_TRUE(m);
             Segment* seg = m->first(SegmentType::ChordRest);
             ASSERT_TRUE(seg);
@@ -1701,7 +1701,7 @@ TEST_F(Engraving_StaveSharingTests, testInvalidUserTrackMaps)
 
     // [THEN] Each user track map should be stored but flagged as invalid
     for (size_t i = 0; i < userTrackMaps.size(); ++i) {
-        Measure* m = score->crMeasure(static_cast<int>(i));
+        Measure* m = score->measureAtIdx(i);
         ASSERT_TRUE(m);
         std::optional<StaveSharingState> state = sharedPart->exactStaveSharingStateAtTick(m->tick());
         ASSERT_TRUE(state) << "Measure " << i + 1;
@@ -1731,8 +1731,8 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapInvalidInLaterSystem)
     ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
     ASSERT_EQ(originParts.size(), 3);
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m2 = score->crMeasure(1);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m1 && m2);
 
     // [WHEN] A stave sharing change is added at the start of the score, with no reset after it
@@ -1908,7 +1908,7 @@ TEST_F(Engraving_StaveSharingTests, testStaveSharingChangeMovesWithMeasure)
     ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
 
     // [WHEN] A stave sharing change is added at the start of measure 3
-    Measure* m3 = score->crMeasure(2);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m3);
     ASSERT_EQ(m3->tick(), Fraction(2, 1));
 
@@ -1923,7 +1923,7 @@ TEST_F(Engraving_StaveSharingTests, testStaveSharingChangeMovesWithMeasure)
 
     // [WHEN] A measure is inserted before measure 2
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Insert measure"), [&](Transaction& tx) {
-        score->insertMeasure(tx, score->crMeasure(1));
+        score->insertMeasure(tx, score->measureAtIdx(1));
     });
 
     // [THEN] The changes should move with their measures
@@ -1938,7 +1938,7 @@ TEST_F(Engraving_StaveSharingTests, testStaveSharingChangeMovesWithMeasure)
 
     // [WHEN] A measure is inserted after measure 4
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Insert measure"), [&](Transaction& tx) {
-        score->insertMeasure(tx, score->crMeasure(4));
+        score->insertMeasure(tx, score->measureAtIdx(4));
     });
 
     // [THEN] The changes should not move
@@ -1948,7 +1948,7 @@ TEST_F(Engraving_StaveSharingTests, testStaveSharingChangeMovesWithMeasure)
 
     // [WHEN] Measure 1 is deleted
     score->startCmd(muse::TranslatableString::untranslatable("Delete measure"));
-    score->deleteMeasures(score->crMeasure(0), score->crMeasure(0));
+    score->deleteMeasures(score->measureAtIdx(0), score->measureAtIdx(0));
     score->endCmd();
 
     // [THEN] The changes should move with their measures
@@ -1979,7 +1979,7 @@ TEST_F(Engraving_StaveSharingTests, testStaveSharingChangeMovesWithMeasure)
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Add time signature"), [&](Transaction& tx) {
         TimeSig* ts = Factory::createTimeSig(score->dummy());
         ts->setSig(Fraction(2, 4));
-        EditTimeSig::addTimeSig(tx, score, score->crMeasure(1), 0, ts, false);
+        EditTimeSig::addTimeSig(tx, score, score->measureAtIdx(1), 0, ts, false);
     });
 
     // [THEN] The changes should keep their ticks
@@ -2056,7 +2056,7 @@ TEST_F(Engraving_StaveSharingTests, testTieBetweenVoicesAfterStaveSharingChange)
 
     // [WHEN] A stave sharing change is added at the start of measure 2, mapping origin stave 1 to shared stave 2
     // and origin stave 2 to voice 1 of shared stave 1
-    Measure* m2 = score->crMeasure(1);
+    Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m2);
     ASSERT_EQ(m2->tick(), Fraction(1, 1));
     Segment* seg = m2->first(SegmentType::ChordRest);
@@ -2155,7 +2155,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapWithVoiceCrossing)
 
     // [WHEN] A stave sharing change is added at the start of measure 2, mapping origin stave 1 to voice 2 of shared stave 1
     // and origin stave 2 to voice 1 of shared stave 1
-    Measure* m2 = score->crMeasure(1);
+    Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m2);
     ASSERT_EQ(m2->tick(), Fraction(1, 1));
     Segment* seg = m2->first(SegmentType::ChordRest);
@@ -2204,7 +2204,7 @@ TEST_F(Engraving_StaveSharingTests, testTimeDeleteAtStaveSharingChangeUndo)
     collectSharedAndOriginParts(score, &sharedPart, originParts);
     ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
 
-    Measure* m2 = score->crMeasure(1);
+    Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m2);
     ASSERT_EQ(m2->tick(), Fraction(1, 1));
 
@@ -2477,7 +2477,7 @@ TEST_F(Engraving_StaveSharingTests, RemovePart_AboveSharedPart_KeepsCustomVoiceM
     score->doLayout();
 
     // [GIVEN] From measure 2, the second flute (track 8) is put in voice 2 of the shared staff (track 5)
-    Segment* m2Seg = score->crMeasure(1)->first(SegmentType::ChordRest);
+    Segment* m2Seg = score->measureAtIdx(1)->first(SegmentType::ChordRest);
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Custom voice map"), [&](Transaction& tx) {
         EditStaveSharing::setTrackMapping(tx, m2Seg, sharedPart, 8, 5);
     });
@@ -2528,7 +2528,7 @@ TEST_F(Engraving_StaveSharingTests, InsertStaff_AboveSharedPart_KeepsCustomVoice
     score->doLayout();
 
     // [GIVEN] From measure 2, the second flute (track 8) is put in voice 2 of the shared staff (track 5)
-    Segment* m2Seg = score->crMeasure(1)->first(SegmentType::ChordRest);
+    Segment* m2Seg = score->measureAtIdx(1)->first(SegmentType::ChordRest);
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Custom voice map"), [&](Transaction& tx) {
         EditStaveSharing::setTrackMapping(tx, m2Seg, sharedPart, 8, 5);
     });
@@ -2581,7 +2581,7 @@ TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_Join_MapsNewMemberInCustom
     score->doLayout();
 
     // [GIVEN] A custom voice map from measure 2, a copy of the default one: the first flute (track 4) in voice 1 (track 0)
-    Measure* m2 = score->crMeasure(1);
+    Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m2);
     Segment* m2Seg = m2->first(SegmentType::ChordRest);
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Custom voice map"), [&](Transaction& tx) {
@@ -2664,7 +2664,7 @@ TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_Join_MapsNewMemberInResetV
     score->doLayout();
 
     // [GIVEN] A reset from measure 2, storing the first flute (track 4) in voice 1 (track 0)
-    Segment* m2Seg = score->crMeasure(1)->first(SegmentType::ChordRest);
+    Segment* m2Seg = score->measureAtIdx(1)->first(SegmentType::ChordRest);
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Reset voice map"), [&](Transaction& tx) {
         EditStaveSharing::addStaveSharingChange(tx, m2Seg, sharedPart, true);
     });
@@ -2711,7 +2711,7 @@ TEST_F(Engraving_StaveSharingTests, ChangeSharedParts_Leave_ResetsCustomVoiceMap
 
     // [GIVEN] From measure 2, the first flute (track 8) is on the second shared staff (track 4),
     //         and the second flute (track 12) on the first one (track 0)
-    Segment* m2Seg = score->crMeasure(1)->first(SegmentType::ChordRest);
+    Segment* m2Seg = score->measureAtIdx(1)->first(SegmentType::ChordRest);
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Custom voice map"), [&](Transaction& tx) {
         EditStaveSharing::setTrackMapping(tx, m2Seg, sharedPart, 8, 4);
         EditStaveSharing::setTrackMapping(tx, m2Seg, sharedPart, 12, 0);
@@ -2825,8 +2825,8 @@ TEST_F(Engraving_StaveSharingTests, testHeaderAndCourtesyKeySigsOnSharedStaves)
     const staff_idx_t secondSharedStaff = sharedPart->staff(1)->idx();
     const track_idx_t secondSharedTrack = staff2track(secondSharedStaff);
 
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m2 && m3);
 
     // [THEN] The second shared staff should be visible on the final system
@@ -2919,8 +2919,8 @@ TEST_F(Engraving_StaveSharingTests, testNoCourtesyKeySigWhenMappingChanges)
     ASSERT_EQ(sharedPart->nstaves(), 3);
     ASSERT_EQ(originParts.size(), 3);
 
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m2 && m3);
     ASSERT_TRUE(m2->system() && m3->system());
     ASSERT_NE(m2->system(), m3->system());
@@ -2964,8 +2964,8 @@ TEST_F(Engraving_StaveSharingTests, testTimeSigsFollowOriginWhenMappingChanges)
     ASSERT_EQ(sharedPart->nstaves(), 3);
     ASSERT_EQ(originParts.size(), 3);
 
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m2 && m3);
     ASSERT_TRUE(m2->system() && m3->system());
     ASSERT_NE(m2->system(), m3->system());
@@ -3012,8 +3012,8 @@ TEST_F(Engraving_StaveSharingTests, testSingleClefChangeAtEndOfSystemOnSharedSta
     MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_22.mscx");
     ASSERT_TRUE(score);
 
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m2 && m3);
 
     // [WHEN] Stave sharing is enabled and the first staff changes to treble clef at the start of the second system
@@ -3073,8 +3073,8 @@ TEST_F(Engraving_StaveSharingTests, testMultipleClefChangesAtEndOfSystemOnShared
     MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_22.mscx");
     ASSERT_TRUE(score);
 
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m2 && m3);
 
     // [WHEN] Stave sharing is enabled and both staves change to different clefs at the start of the second system
@@ -3133,8 +3133,8 @@ TEST_F(Engraving_StaveSharingTests, testMultipleClefChangesMidSystemOnSharedStav
     MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_22.mscx");
     ASSERT_TRUE(score);
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m2 = score->crMeasure(1);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m1 && m2);
 
     // [WHEN] Stave sharing is enabled and both staves change to tenor clef at the start of bar 2, in the middle of the first system
@@ -3180,8 +3180,8 @@ TEST_F(Engraving_StaveSharingTests, testMatchingClefChangesAtEndOfSystemOnShared
     MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_22.mscx");
     ASSERT_TRUE(score);
 
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m2 && m3);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
@@ -3243,8 +3243,8 @@ TEST_F(Engraving_StaveSharingTests, testEndOfSystemClefChangeOnOneOfSeveralShare
     MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_21.mscx");
     ASSERT_TRUE(score);
 
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m2 && m3);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
@@ -3292,7 +3292,7 @@ TEST_F(Engraving_StaveSharingTests, testPreferFlatsOnSharedStaves)
     MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_09.mscx");
     ASSERT_TRUE(score);
 
-    const Fraction keyChangeTick = score->crMeasure(1)->tick();
+    const Fraction keyChangeTick = score->measureAtIdx(1)->tick();
 
     // [WHEN] Stave sharing is enabled
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
@@ -3333,8 +3333,8 @@ TEST_F(Engraving_StaveSharingTests, testInstrumentChangeForAllOriginParts)
     MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"staveSharing_10.mscx");
     ASSERT_TRUE(score);
 
-    const Fraction instrumentChangeTick = score->crMeasure(1)->tick();
-    const Fraction keyChangeTick = score->crMeasure(3)->tick();
+    const Fraction instrumentChangeTick = score->measureAtIdx(1)->tick();
+    const Fraction keyChangeTick = score->measureAtIdx(3)->tick();
 
     // [WHEN] Stave sharing is enabled
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
@@ -3381,8 +3381,8 @@ TEST_F(Engraving_StaveSharingTests, testNoStaleHeaderKeySigAfterDisablingStaveSh
     score->doLayout();
 
     // [WHEN] A system break is added at measure 3
-    Measure* m3 = score->crMeasure(2);
-    Measure* m8 = score->crMeasure(7);
+    Measure* m3 = score->measureAtIdx(2);
+    Measure* m8 = score->measureAtIdx(7);
     ASSERT_TRUE(m3 && m8);
     ASSERT_TRUE(m8->system());
     ASSERT_EQ(m8->system()->firstMeasure(), m8);
@@ -3426,8 +3426,8 @@ TEST_F(Engraving_StaveSharingTests, testHeaderKeySigUpdatedWhenStavesSplitMidSys
     ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
     ASSERT_EQ(sharedPart->nstaves(), 2);
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m1 && m3);
     ASSERT_TRUE(m1->system());
     ASSERT_EQ(m1->system(), m3->system());
@@ -3461,7 +3461,7 @@ TEST_F(Engraving_StaveSharingTests, testNoStaleSystemHeaderAfterTogglingStaveSha
     };
 
     auto addSystemBreak = [score](int measureIdx) {
-        Measure* m = score->crMeasure(measureIdx);
+        Measure* m = score->measureAtIdx(measureIdx);
         ASSERT_TRUE(m);
         score->startCmd(muse::TranslatableString::untranslatable("Add system break"));
         m->undoSetLineBreak(true);
@@ -3525,7 +3525,7 @@ TEST_F(Engraving_StaveSharingTests, testUserTrackMapValidAfterLocalTimeSig)
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
 
     // [WHEN] A stave sharing change is added at the start of measure 5, mapping both origin staves to the first shared stave
-    Measure* m5 = score->crMeasure(4);
+    Measure* m5 = score->measureAtIdx(4);
     ASSERT_TRUE(m5);
     Segment* seg = m5->first(SegmentType::ChordRest);
     ASSERT_TRUE(seg);
@@ -3610,8 +3610,8 @@ TEST_F(Engraving_StaveSharingTests, testClefAtSharingChangeMovingPlayerInOtherCl
     ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
     ASSERT_EQ(originParts.size(), 3);
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m2 = score->crMeasure(1);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m1 && m2);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Change clef"), [&](Transaction& tx) {
@@ -3685,9 +3685,9 @@ TEST_F(Engraving_StaveSharingTests, testKeySigsAtSharingChangeSwappingTransposit
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m3 = score->crMeasure(2);
-    Measure* m6 = score->crMeasure(5);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m3 = score->measureAtIdx(2);
+    Measure* m6 = score->measureAtIdx(5);
     ASSERT_TRUE(m1 && m3 && m6);
 
     // [THEN] Cl.1 and Cl.2 share the first shared staff, and Cl.3 is on the second
@@ -3767,8 +3767,8 @@ TEST_F(Engraving_StaveSharingTests, testKeySigOnStaffBroughtInBySharingChange)
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
     const track_idx_t shared2 = staff2track(sharedStaff2);
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m1 && m3);
 
     // [THEN] All players share the first shared staff, so nothing is mapped to the second
@@ -3914,9 +3914,9 @@ TEST_F(Engraving_StaveSharingTests, testTimeSigsAtSharingChangeSwappingLocalTime
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m1 && m2 && m3);
 
     // [THEN] The different time signatures keep the flutes on separate shared staves
@@ -3958,8 +3958,8 @@ TEST_F(Engraving_StaveSharingTests, testTimeSigsAtSharingChangeSwappingLocalTime
     MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"localTimeSigSwap.mscx");
     ASSERT_TRUE(score);
 
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m2 && m3);
     score->startCmd(muse::TranslatableString::untranslatable("Add system break"));
     m2->undoSetLineBreak(true);
@@ -4008,10 +4008,10 @@ TEST_F(Engraving_StaveSharingTests, testTimeSigsAtSharingChangeSwappingLocalTime
 static void stretchBars1And2OntoFirstSystem(MasterScore* score)
 {
     // Bars 1 & 2 on the first system, bars 3 & 4 on the second
-    Measure* m1 = score->crMeasure(0);
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
-    Measure* m4 = score->crMeasure(3);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
+    Measure* m4 = score->measureAtIdx(3);
     for (double stretch : { 3.0, 4.0, 5.0, 6.0, 8.0 }) {
         score->startCmd(muse::TranslatableString::untranslatable("Stretch bars 1 & 2"));
         m1->undoChangeProperty(Pid::USER_STRETCH, stretch);
@@ -4036,8 +4036,8 @@ TEST_F(Engraving_StaveSharingTests, testNextSystemUnchangedAfterPartialRelayoutO
     std::vector<Part*> originParts;
     collectSharedAndOriginParts(score, &sharedPart, originParts);
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
-    Measure* m1 = score->crMeasure(0);
-    Measure* m4 = score->crMeasure(3);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m4 = score->measureAtIdx(3);
     const Segment* m4FirstSeg = m4->first(SegmentType::ChordRest);
     ASSERT_TRUE(m4FirstSeg && m4FirstSeg->element(shared1) && m4FirstSeg->element(shared1)->isChord());
 
@@ -4071,9 +4071,9 @@ TEST_F(Engraving_StaveSharingTests, testSystemStartKeyKeptAfterPartialRelayoutOf
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
     const Staff* sharedStaff2 = sharedPart->staff(1);
-    Measure* m1 = score->crMeasure(0);
-    Measure* m3 = score->crMeasure(2);
-    Measure* m4 = score->crMeasure(3);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m3 = score->measureAtIdx(2);
+    Measure* m4 = score->measureAtIdx(3);
 
     // [GIVEN] A user change keeping all clarinets on the first shared staff at the start of the second system
     addSharingChange(score, m3->first(SegmentType::ChordRest), sharedPart,
@@ -4116,10 +4116,10 @@ TEST_F(Engraving_StaveSharingTests, testNoCourtesyKeySigForStaffBroughtInOnNextS
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
     const track_idx_t shared3 = staff2track(sharedPart->staff(2)->idx());
-    Measure* m1 = score->crMeasure(0);
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
-    Measure* m4 = score->crMeasure(3);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
+    Measure* m4 = score->measureAtIdx(3);
 
     const SharedTrackMap& m1TrackMap = sharedPart->staveSharingStateAtTick(m1->tick()).sharedTrackMap();
     ASSERT_EQ(m1TrackMap, SharedTrackMap({ { origin1, shared1 }, { origin2, shared1 }, { origin3, shared2 } })) << dump(m1TrackMap);
@@ -4155,9 +4155,9 @@ TEST_F(Engraving_StaveSharingTests, testKeyChangeBetweenSystemStartAndStaffBroug
     // [GIVEN] Three clarinets in unison in written D major, changing to written G major at bar 2 on every staff
     MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"sharingChangeClarinets.mscx");
     ASSERT_TRUE(score);
-    Measure* m1 = score->crMeasure(0);
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
     toggleStaveSharing(score, true);
     score->startCmd(muse::TranslatableString::untranslatable("Change key"));
     for (Staff* staff : score->staves()) {
@@ -4213,8 +4213,8 @@ TEST_F(Engraving_StaveSharingTests, testKeySigsAtMidMeasureSharingChangeSwapping
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m1 && m3);
 
     const SharedTrackMap& m1TrackMap = sharedPart->staveSharingStateAtTick(m1->tick()).sharedTrackMap();
@@ -4268,8 +4268,8 @@ TEST_F(Engraving_StaveSharingTests, testNoStaleClefAfterUndoingSharingChange)
     ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
     ASSERT_EQ(originParts.size(), 3);
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m2 = score->crMeasure(1);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m1 && m2);
 
     score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Change clef"), [&](Transaction& tx) {
@@ -4327,8 +4327,8 @@ TEST_F(Engraving_StaveSharingTests, testNoStaleKeySigsAfterUndoingSharingChange)
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m1 && m3);
 
     const SharedTrackMap userTrackMap = { { origin1, shared2 }, { origin2, shared2 }, { origin3, shared1 } };
@@ -4374,9 +4374,9 @@ TEST_F(Engraving_StaveSharingTests, testKeySigsAtSharingChangeAfterRemovingSyste
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m2 = score->crMeasure(1);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m2 = score->measureAtIdx(1);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m1 && m2 && m3);
 
     const SharedTrackMap userTrackMap = { { origin1, shared2 }, { origin2, shared2 }, { origin3, shared1 } };
@@ -4446,8 +4446,8 @@ TEST_F(Engraving_StaveSharingTests, testKeySigsAtSharingChangeAfterTogglingStave
     const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
     const track_idx_t shared2 = staff2track(sharedPart->staff(1)->idx());
 
-    Measure* m1 = score->crMeasure(0);
-    Measure* m3 = score->crMeasure(2);
+    Measure* m1 = score->measureAtIdx(0);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m1 && m3);
 
     const SharedTrackMap userTrackMap = { { origin1, shared2 }, { origin2, shared2 }, { origin3, shared1 } };
@@ -4521,7 +4521,7 @@ TEST_F(Engraving_StaveSharingTests, testRedoSharingChangeMappingEdits)
     const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
     const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
 
-    Measure* m2 = score->crMeasure(1);
+    Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m2);
     Segment* seg = m2->first(SegmentType::ChordRest);
     ASSERT_TRUE(seg);

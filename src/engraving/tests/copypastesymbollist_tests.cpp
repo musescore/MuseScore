@@ -72,10 +72,7 @@ void Engraving_CopyPasteSymbolListTests::copypastecommon(MasterScore* score, con
     mimeData->setData(mimeType, score->selection().mimeData().toQByteArray());
 
     // select first chord in 5th measure
-    Measure* m = score->firstMeasure();
-    for (int i=0; i < 4; i++) {
-        m = m->nextMeasure();
-    }
+    Measure* m = score->measureAtIdx(4);
     score->select(m->first()->element(0));
 
     score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests"));
@@ -251,11 +248,8 @@ void Engraving_CopyPasteSymbolListTests::copypasteLyricsAcrossSymbol(
     QMimeData* mimeData = new QMimeData;
     mimeData->setData(mimeSymbolListFormat, score->selection().mimeData().toQByteArray());
 
-    Measure* m5 = m1;
-    for (int i = 0; i < 4; ++i) {
-        m5 = m5->nextMeasure();
-        ASSERT_TRUE(m5);
-    }
+    Measure* m5 = score->measureAtIdx(4);
+    ASSERT_TRUE(m5);
     score->select(m5->first(SegmentType::ChordRest)->element(0));
 
     score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests"));
@@ -355,10 +349,7 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSpannerAcrossSystemBreak)
     QMimeData* mimeData = new QMimeData;
     mimeData->setData(mimeType, data.toQByteArray());
 
-    Measure* m = first;
-    for (int i = 0; i < 4; ++i) {
-        m = m->nextMeasure();
-    }
+    Measure* m = score->measureAtIdx(4);
     score->select(m->first()->element(0));
 
     score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests"));

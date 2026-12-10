@@ -5065,7 +5065,7 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, int beforeBoxInde
         return {};
     };
 
-    mu::engraving::MeasureBase* beforeBox = beforeBoxIndex >= 0 ? score()->measure(beforeBoxIndex) : nullptr;
+    mu::engraving::MeasureBase* beforeBox = beforeBoxIndex >= 0 ? score()->measureBaseAtIdx(beforeBoxIndex) : nullptr;
 
     mu::engraving::Score::InsertMeasureOptions options;
     options.createMeasureRests = false;
@@ -5081,13 +5081,13 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, int beforeBoxInde
     notifyAboutNotationChanged();
 
     int indexOfFirstAddedMeasure = beforeBoxIndex >= 0 ? beforeBoxIndex : score()->measures()->size() - count;
-    MeasureBase* firstAddedMeasure = score()->measure(indexOfFirstAddedMeasure);
+    MeasureBase* firstAddedMeasure = score()->measureBaseAtIdx(indexOfFirstAddedMeasure);
     m_selection->select({ firstAddedMeasure }, SelectType::REPLACE);
     showItem(firstAddedMeasure);
 
     // For other box types, it makes little sense to select them all
     if (boxType == BoxType::Measure) {
-        m_selection->select({ score()->measure(indexOfFirstAddedMeasure + count - 1) }, SelectType::RANGE);
+        m_selection->select({ score()->measureBaseAtIdx(indexOfFirstAddedMeasure + count - 1) }, SelectType::RANGE);
     }
 
     m_selection->notifyAboutSelectionChangedIfNeed();

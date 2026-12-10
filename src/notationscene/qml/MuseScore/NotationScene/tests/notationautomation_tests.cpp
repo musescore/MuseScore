@@ -138,7 +138,7 @@ TEST_F(NotationScene_NotationAutomationTests, PolylineKey_Validity)
 TEST_F(NotationScene_NotationAutomationTests, PolylineKey_Ordering)
 {
     const System* system = s_score->systems().at(0);
-    const Measure* measure = s_score->crMeasure(0);
+    const Measure* measure = s_score->measureAtIdx(0);
     ASSERT_TRUE(system && measure);
 
     const int barTicks = measure->ticks().ticks();
@@ -155,8 +155,8 @@ TEST_F(NotationScene_NotationAutomationTests, PolylineKey_Ordering)
 TEST_F(NotationScene_NotationAutomationTests, RegionCanvasRect_Width)
 {
     const System* system = s_score->systems().at(0);
-    const Measure* first = s_score->crMeasure(0);
-    const Measure* last = s_score->crMeasure(1);
+    const Measure* first = s_score->measureAtIdx(0);
+    const Measure* last = s_score->measureAtIdx(1);
     ASSERT_TRUE(system && first && last);
 
     //! [WHEN] Getting the rect of a region of two measures
@@ -172,8 +172,8 @@ TEST_F(NotationScene_NotationAutomationTests, RegionCanvasRect_Height)
 {
     const System* system = s_score->systems().at(0);
     const SysStaff* sysStaff = system ? system->staff(0) : nullptr;
-    const Measure* first = s_score->crMeasure(0);
-    const Measure* last = s_score->crMeasure(1);
+    const Measure* first = s_score->measureAtIdx(0);
+    const Measure* last = s_score->measureAtIdx(1);
     ASSERT_TRUE(system && sysStaff && first && last);
 
     const muse::RectF staffRect = sysStaff->bbox().translated(system->canvasPos());
@@ -189,12 +189,12 @@ TEST_F(NotationScene_NotationAutomationTests, RegionCanvasRect_Height)
 
 TEST_F(NotationScene_NotationAutomationTests, TickFromX_LeftEdge)
 {
-    const Measure* firstMeasure = s_score->crMeasure(0);
-    const Measure* secondMeasure = s_score->crMeasure(1);
-    const Measure* thirdMeasure = s_score->crMeasure(2);
-    const Measure* fourthMeasure = s_score->crMeasure(3);
-    const Measure* fifthMeasure = s_score->crMeasure(4);
-    const Measure* sixthMeasure = s_score->crMeasure(5);
+    const Measure* firstMeasure = s_score->measureAtIdx(0);
+    const Measure* secondMeasure = s_score->measureAtIdx(1);
+    const Measure* thirdMeasure = s_score->measureAtIdx(2);
+    const Measure* fourthMeasure = s_score->measureAtIdx(3);
+    const Measure* fifthMeasure = s_score->measureAtIdx(4);
+    const Measure* sixthMeasure = s_score->measureAtIdx(5);
     ASSERT_TRUE(firstMeasure && secondMeasure && thirdMeasure && fourthMeasure && fifthMeasure && sixthMeasure);
 
     const int barTicks = firstMeasure->ticks().ticks();
@@ -208,12 +208,12 @@ TEST_F(NotationScene_NotationAutomationTests, TickFromX_LeftEdge)
 
 TEST_F(NotationScene_NotationAutomationTests, TickFromX_RightEdge)
 {
-    const Measure* firstMeasure = s_score->crMeasure(0);
-    const Measure* secondMeasure = s_score->crMeasure(1);
-    const Measure* thirdMeasure = s_score->crMeasure(2);
-    const Measure* fourthMeasure = s_score->crMeasure(3);
-    const Measure* fifthMeasure = s_score->crMeasure(4);
-    const Measure* sixthMeasure = s_score->crMeasure(5);
+    const Measure* firstMeasure = s_score->measureAtIdx(0);
+    const Measure* secondMeasure = s_score->measureAtIdx(1);
+    const Measure* thirdMeasure = s_score->measureAtIdx(2);
+    const Measure* fourthMeasure = s_score->measureAtIdx(3);
+    const Measure* fifthMeasure = s_score->measureAtIdx(4);
+    const Measure* sixthMeasure = s_score->measureAtIdx(5);
     ASSERT_TRUE(firstMeasure && secondMeasure && thirdMeasure && fourthMeasure && fifthMeasure && sixthMeasure);
 
     const int barTicks = firstMeasure->ticks().ticks();

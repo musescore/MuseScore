@@ -32,6 +32,7 @@
 #include "engraving/dom/excerpt.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/stafftext.h"
 
 #include "modularity/ioc.h"
 
@@ -868,6 +869,27 @@ TEST_F(GuitarPro_Tests, gp4MidiChannelOutOfRange) {
     ASSERT_TRUE(score);
     EXPECT_EQ(err, Err::NoError);
     EXPECT_EQ(collect(score, ElementType::CHORD), 0u);
+    delete score;
+}
+
+// GuitarPro5::read() places each direction ("Fine", "Da Capo", ...) at a one-based measure
+// number, here patched to 0, 1 and 9999. Only the direction with a valid number is imported.
+TEST_F(GuitarPro_Tests, gp5DirectionOutOfRange) {
+    Err err = Err::UnknownError;
+    MasterScore* score = gpRead("direction-out-of-range", "gp5", err);
+    ASSERT_TRUE(score);
+    EXPECT_EQ(err, Err::NoError);
+
+    std::vector<String> directions;
+    for (const Segment* segment = score->firstMeasure()->first(); segment; segment = segment->next1()) {
+        for (const EngravingItem* annotation : segment->annotations()) {
+            if (annotation->isStaffText()) {
+                directions.push_back(toStaffText(annotation)->plainText());
+            }
+        }
+    }
+    EXPECT_EQ(directions, std::vector<String> { u"Da Capo" });
+
     delete score;
 }
 

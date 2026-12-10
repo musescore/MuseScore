@@ -296,7 +296,7 @@ public:
     {
         INotationInteraction::HitElementContext context;
 
-        engraving::MeasureBase* measure = score->measure(index);
+        engraving::MeasureBase* measure = score->measureBaseAtIdx(index);
         context.element = measure;
         context.staff = score->staff(0);
 

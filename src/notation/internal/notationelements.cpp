@@ -147,7 +147,7 @@ mu::engraving::RehearsalMark* NotationElements::rehearsalMark(const String& name
 
 mu::engraving::Measure* NotationElements::measure(const int measureIndex) const
 {
-    return score()->crMeasure(measureIndex);
+    return score()->measureAtIdx(measureIndex);
 }
 
 const PageList& NotationElements::pages() const

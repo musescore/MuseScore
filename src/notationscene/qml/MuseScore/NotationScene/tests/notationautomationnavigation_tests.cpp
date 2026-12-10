@@ -206,7 +206,7 @@ TEST_F(NotationScene_NotationAutomationNavigationTests, Navigate_PrevSystem)
 TEST_F(NotationScene_NotationAutomationNavigationTests, Navigate_NextRegion)
 {
     const System* system = s_score->systems().at(0);
-    const Measure* measure = s_score->crMeasure(0);
+    const Measure* measure = s_score->measureAtIdx(0);
     ASSERT_TRUE(system && measure);
 
     const int barTicks = measure->ticks().ticks();
@@ -229,7 +229,7 @@ TEST_F(NotationScene_NotationAutomationNavigationTests, Navigate_NextRegion)
 TEST_F(NotationScene_NotationAutomationNavigationTests, Navigate_PrevRegion)
 {
     const System* system = s_score->systems().at(0);
-    const Measure* measure = s_score->crMeasure(0);
+    const Measure* measure = s_score->measureAtIdx(0);
     ASSERT_TRUE(system && measure);
 
     const int barTicks = measure->ticks().ticks();
@@ -390,7 +390,7 @@ TEST_F(NotationScene_NotationAutomationNavigationTests, Navigate_NoUpInRegion)
 {
     const System* system = s_score->systems().at(0);
     const System* nextSystem = s_score->systems().at(1);
-    const Measure* measure = s_score->crMeasure(0);
+    const Measure* measure = s_score->measureAtIdx(0);
     ASSERT_TRUE(system && nextSystem && measure);
 
     const int barTicks = measure->ticks().ticks();
@@ -416,7 +416,7 @@ TEST_F(NotationScene_NotationAutomationNavigationTests, Navigate_NoDownInRegion)
 {
     const System* system = s_score->systems().at(0);
     const System* nextSystem = s_score->systems().at(1);
-    const Measure* measure = s_score->crMeasure(0);
+    const Measure* measure = s_score->measureAtIdx(0);
     ASSERT_TRUE(system && nextSystem && measure);
 
     const int barTicks = measure->ticks().ticks();

@@ -1061,7 +1061,7 @@ MasterScore* Engraving_PartsTests::doRemoveMeasureRepeat()
     }
     EXPECT_TRUE(ScoreRW::saveScore(score, "part-measure-repeat-del-before.mscx"));
 
-    Measure* m = score->firstMeasure()->nextMeasure()->nextMeasure();
+    Measure* m = score->measureAtIdx(2);
     MeasureRepeat* mr = m->measureRepeatElement(0);
     score->select(mr);
 
@@ -1470,7 +1470,7 @@ TEST_F(Engraving_PartsTests, inputFromParts) {
     ASSERT_TRUE(chord);
 
     voice = 1;
-    partSegment = clarinetPart->firstMeasure()->nextMeasure()->nextMeasure()->findFirstR(SegmentType::ChordRest, Fraction(0, 1));
+    partSegment = clarinetPart->measureAtIdx(2)->findFirstR(SegmentType::ChordRest, Fraction(0, 1));
     ASSERT_TRUE(partSegment);
     clarinetPart->setNoteRest(partSegment, voice, NoteVal(60), Fraction(1, 1));
     scoreSegment = score->tick2segment(partSegment->tick(), true, SegmentType::ChordRest);
@@ -1479,8 +1479,7 @@ TEST_F(Engraving_PartsTests, inputFromParts) {
     ASSERT_TRUE(chord);
 
     voice = 0;
-    partSegment = bassoonPart->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->findFirstR(SegmentType::ChordRest, Fraction(0,
-                                                                                                                                        1));
+    partSegment = bassoonPart->measureAtIdx(3)->findFirstR(SegmentType::ChordRest, Fraction(0, 1));
     ASSERT_TRUE(partSegment);
     bassoonPart->setNoteRest(partSegment, voice, NoteVal(60), Fraction(1, 1));
     scoreSegment = score->tick2segment(partSegment->tick(), true, SegmentType::ChordRest);

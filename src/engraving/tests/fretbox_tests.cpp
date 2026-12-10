@@ -147,7 +147,7 @@ public:
     std::vector<EID> chordsEIDs(MasterScore* score)
     {
         std::vector<EID> eids;
-        FBox* fretBox = toFBox(score->measure(0));
+        FBox* fretBox = toFBox(score->measureBaseAtIdx(0));
 
         for (EngravingItem* item : fretBox->el()) {
             eids.push_back(item->eid());
@@ -159,9 +159,9 @@ public:
     void checkFretBox(MasterScore* score, const StringList& chords)
     {
         ASSERT_TRUE(!score->measures()->empty());
-        ASSERT_TRUE(score->measure(0)->isFBox());
+        ASSERT_TRUE(score->measureBaseAtIdx(0)->isFBox());
 
-        FBox* fretBox = toFBox(score->measure(0));
+        FBox* fretBox = toFBox(score->measureBaseAtIdx(0));
         ASSERT_TRUE(fretBox);
 
         ElementList elements;
@@ -185,7 +185,7 @@ public:
 
     void reorderElements(MasterScore* score, const StringList& newOrder)
     {
-        FBox* fretBox = toFBox(score->measure(0));
+        FBox* fretBox = toFBox(score->measureBaseAtIdx(0));
         ASSERT_TRUE(fretBox);
         ASSERT_EQ(fretBox->el().size(), newOrder.size());
 

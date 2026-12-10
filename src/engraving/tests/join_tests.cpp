@@ -51,12 +51,8 @@ void Engraving_JoinTests::join(const char* p1, const char* p2, int index)
     MasterScore* score = ScoreRW::readScore(JOIN_DATA_DIR + String::fromUtf8(p1));
     ASSERT_TRUE(score);
 
-    Measure* m1 = score->firstMeasure();
+    Measure* m1 = score->measureAtIdx(index);
     ASSERT_TRUE(m1);
-
-    for (int i = 0; i < index; ++i) {
-        m1 = m1->nextMeasure();
-    }
 
     Measure* m2 = m1->nextMeasure();
     ASSERT_TRUE(m2);
