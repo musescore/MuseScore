@@ -23,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include "engraving/compat/scoreaccess.h"
+#include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/harppedaldiagram.h"
 #include "engraving/dom/masterscore.h"
@@ -252,4 +253,50 @@ TEST_F(Engraving_HarpDiagramTests, testmap)
     HarpPedalDiagram* h3 = p->prevHarpDiagram(h2->tick());
 
     EXPECT_EQ(h3, h1);
+}
+
+// Laying out a part must not invalidate the text of the linked diagrams in the main score (#35622)
+TEST_F(Engraving_HarpDiagramTests, diagramsSurvivePartCreation)
+{
+    MasterScore* score = ScoreRW::readScore(HARPDIAGRAM_DATA_DIR + "harpdiagram-part.mscx");
+    ASSERT_TRUE(score);
+
+    auto collectDiagrams = [](const Score* s) {
+        std::vector<HarpPedalDiagram*> diagrams;
+        for (const Segment* seg = s->firstSegment(SegmentType::All); seg; seg = seg->next1()) {
+            for (EngravingItem* e : seg->annotations()) {
+                if (e->isHarpPedalDiagram()) {
+                    diagrams.push_back(toHarpPedalDiagram(e));
+                }
+            }
+        }
+        return diagrams;
+    };
+
+    const std::vector<HarpPedalDiagram*> masterDiagrams = collectDiagrams(score);
+    ASSERT_EQ(masterDiagrams.size(), 2);
+
+    Excerpt* excerpt = Excerpt::createExcerptsFromParts({ score->parts().front() }, score).front();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Harp diagram tests"), [&](Transaction&) {
+        score->initAndAddExcerpt(excerpt, false);
+    });
+    ASSERT_EQ(score->excerpts().size(), 1);
+    Score* partScore = excerpt->excerptScore();
+
+    // The main score is laid out before its parts
+    score->doLayout();
+    partScore->doLayout();
+
+    const std::vector<HarpPedalDiagram*> partDiagrams = collectDiagrams(partScore);
+    ASSERT_EQ(partDiagrams.size(), masterDiagrams.size());
+
+    for (const std::vector<HarpPedalDiagram*>& diagrams : { masterDiagrams, partDiagrams }) {
+        for (const HarpPedalDiagram* diagram : diagrams) {
+            EXPECT_FALSE(diagram->xmlText().isEmpty());
+            EXPECT_FALSE(diagram->ldata()->layoutInvalid);
+            EXPECT_FALSE(diagram->ldata()->blocks.empty());
+        }
+    }
+
+    delete score;
 }
