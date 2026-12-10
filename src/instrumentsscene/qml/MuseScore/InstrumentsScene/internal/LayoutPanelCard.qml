@@ -47,6 +47,9 @@ FocusableControl {
     property bool isInCombinedGroup: false
     property bool isInGroup: false
 
+    // The item whose settings popup is open, if any
+    property AbstractLayoutPanelTreeItem settingsItem: null
+
     readonly property int type: item ? item.type : LayoutPanelItemType.UNDEFINED
     readonly property bool isSelectable: item && item.isSelectable
 
@@ -66,6 +69,7 @@ FocusableControl {
 
     signal expandRequested(bool expand)
     signal ungroupRequested()
+    signal settingsRequested(FlatButton button)
     signal contextMenuRequested(real x, real y)
 
     signal mousePressed()
@@ -180,6 +184,7 @@ FocusableControl {
             isExpanded: root.isExpanded
             isInCombinedGroup: root.isInCombinedGroup
             showSettingsButton: prv.showSettingsButton
+            settingsItem: root.settingsItem
 
             navigationPanel: root.navigation.panel
             navigationRow: root.navigation.row
@@ -191,6 +196,10 @@ FocusableControl {
             onExpandToggled: function(expand) {
                 root.expandRequested(expand)
             }
+
+            onSettingsRequested: function(button) {
+                root.settingsRequested(button)
+            }
         }
     }
 
@@ -201,12 +210,17 @@ FocusableControl {
             item: root.item as StaffTreeItem
             isInCombinedGroup: root.isInCombinedGroup
             showSettingsButton: prv.showSettingsButton
+            settingsItem: root.settingsItem
 
             navigationPanel: root.navigation.panel
             navigationRow: root.navigation.row
 
             onVisibilityToggled: function(visible) {
                 prv.requestVisibility(visible)
+            }
+
+            onSettingsRequested: function(button) {
+                root.settingsRequested(button)
             }
         }
     }
@@ -248,9 +262,14 @@ FocusableControl {
         LayoutPanelSystemObjectsContent {
             item: root.item as SystemObjectsLayerTreeItem
             showSettingsButton: prv.showSettingsButton
+            settingsItem: root.settingsItem
 
             navigationPanel: root.navigation.panel
             navigationRow: root.navigation.row
+
+            onSettingsRequested: function(button) {
+                root.settingsRequested(button)
+            }
         }
     }
 

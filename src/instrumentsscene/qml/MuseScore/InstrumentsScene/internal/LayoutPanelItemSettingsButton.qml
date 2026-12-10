@@ -24,21 +24,23 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import Muse.UiComponents
+
 import MuseScore.InstrumentsScene
 
 LayoutPanelSettingsButton {
     id: root
 
-    enabled: Boolean(root.item?.settingsEnabled) || settingsPopup.showsSystemObjectsHelp
-    isPopupOpened: settingsPopup.isOpened
+    // The item whose settings popup is open, if any
+    required property AbstractLayoutPanelTreeItem settingsItem
+
+    signal settingsRequested(FlatButton button)
+
+    // Without markings, a system markings row's cog opens their help
+    enabled: Boolean(root.item?.settingsEnabled) || root.item?.type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER
+    isPopupOpened: Boolean(root.item) && root.settingsItem === root.item
 
     onClicked: {
-        settingsPopup.toggle(root)
-    }
-
-    LayoutPanelItemSettingsPopup {
-        id: settingsPopup
-
-        item: root.item
+        root.settingsRequested(root)
     }
 }

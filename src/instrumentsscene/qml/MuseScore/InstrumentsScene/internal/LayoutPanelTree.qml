@@ -159,6 +159,11 @@ Item {
         }
     }
 
+    // Shared by all rows; moves onto the clicked cog
+    LayoutPanelItemSettingsPopup {
+        id: settingsPopup
+    }
+
     Connections {
         target: root.model
 
@@ -179,7 +184,7 @@ Item {
 
         anchors.fill: parent
 
-        interactive: !prv.pressedDelegate && !rowDragHandler.active && !prv.isPopupOpened
+        interactive: !prv.pressedDelegate && !rowDragHandler.active && !prv.isPopupOpened && !settingsPopup.isOpened
 
         model: root.model
 
@@ -248,6 +253,7 @@ Item {
             hoveredItem: prv.hoveredItem
             hoveredGroupHeader: prv.hoveredGroupHeader
             pressedGroupHeader: prv.pressedGroupHeader
+            settingsItem: settingsPopup.openedItem
 
             sideMargin: root.sideMargin
             cardRadius: prv.cardRadius
@@ -290,6 +296,10 @@ Item {
 
             onPopupOpenedChanged: function(opened) {
                 prv.isPopupOpened = opened
+            }
+
+            onSettingsRequested: function(button) {
+                settingsPopup.toggle(treeDelegate.item, button)
             }
 
             onNavigationActivated: function(name) {
