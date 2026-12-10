@@ -87,8 +87,6 @@ FocusableControl {
         readonly property bool isCardTop: root.depth === 0
         readonly property bool isCardBottom: root.depth === 0 && !prv.isExpandedPart
 
-        readonly property bool isInExpandedCard: root.depth > 0 || prv.isExpandedPart
-
         readonly property bool showSettingsButton: root.isHovered || prv.isSelected || root.isPressed || root.navigation.highlight
 
         function requestVisibility(visible) {
@@ -351,7 +349,7 @@ FocusableControl {
 
         State {
             name: "IN_EXPANDED_CARD"
-            when: prv.isInExpandedCard && !prv.isSelected
+            when: !prv.isCardBottom && !prv.isSelected
 
             PropertyChanges {
                 target: root.background

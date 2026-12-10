@@ -61,26 +61,24 @@ Item {
         prv.item = item
         root.parent = button
 
-        const type = item ? item.type : LayoutPanelItemType.UNDEFINED
         let comp = null
         let params = {}
 
-        if (type === LayoutPanelItemType.PART) {
+        switch (item.type) {
+        case LayoutPanelItemType.PART:
             comp = instrumentSettingsComp
-
             params["partId"] = item.id
             params["instrumentId"] = (item as PartTreeItem).instrumentId()
-        } else if (type === LayoutPanelItemType.STAFF) {
+            break
+        case LayoutPanelItemType.STAFF:
             comp = staffSettingsComp
-
             params["id"] = item.id
-        } else if (type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER && !item.settingsEnabled) {
+            break
+        case LayoutPanelItemType.SYSTEM_OBJECTS_LAYER:
             // Nothing to configure yet: explains system markings instead
-            comp = systemObjectsLayerHelpComp
-        } else if (type === LayoutPanelItemType.SYSTEM_OBJECTS_LAYER) {
-            comp = systemObjectsLayerSettingsComp
-
+            comp = item.settingsEnabled ? systemObjectsLayerSettingsComp : systemObjectsLayerHelpComp
             params["staffId"] = (item as SystemObjectsLayerTreeItem).staffId()
+            break
         }
 
         popupLoader.open(comp, button, params)

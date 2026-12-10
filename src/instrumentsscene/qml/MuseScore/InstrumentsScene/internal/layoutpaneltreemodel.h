@@ -187,7 +187,8 @@ private:
     void init();
 
     enum RoleNames {
-        ItemRole = Qt::UserRole + 1
+        ItemRole = Qt::UserRole + 1,
+        ItemTypeRole
     };
 
     void onMasterNotationChanged();

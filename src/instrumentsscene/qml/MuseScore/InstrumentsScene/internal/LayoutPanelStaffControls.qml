@@ -47,9 +47,6 @@ RowLayout {
     spacing: 2
 
     VisibilityBox {
-        Layout.alignment: Qt.AlignLeft
-        Layout.preferredWidth: width
-
         enabled: root.canChangeVisibility
         isVisible: root.isItemVisible
 
