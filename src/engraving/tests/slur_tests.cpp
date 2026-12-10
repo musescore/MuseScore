@@ -439,3 +439,31 @@ TEST_F(Engraving_SlurTests, hammerOnPullOffReplacesSlur)
 
     delete score;
 }
+
+TEST_F(Engraving_SlurTests, hammerOnPullOffToRestAddsEndNote)
+{
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
+    ASSERT_TRUE(score);
+    Measure* m2 = score->firstMeasure()->nextMeasure();
+    ASSERT_TRUE(chordRestAt(m2, 1)->isRest());
+
+    // a hammer-on/pull-off from a note before a rest puts a note in place of the rest and ends there
+    score->select(noteAt(m2, 0), SelectType::SINGLE);
+    HammerOnPullOff* hopo = Factory::createHammerOnPullOff(score->dummy());
+    const std::vector<EditSlur::AddedSlur> added = addSlurs(score, hopo);
+    delete hopo;
+    ASSERT_EQ(added.size(), 1);
+    EXPECT_TRUE(added[0].slur->isHammerOnPullOff());
+    EXPECT_EQ(added[0].slur->startElement(), chordRestAt(m2, 0));
+    ASSERT_TRUE(chordRestAt(m2, 1)->isChord());
+    EXPECT_EQ(added[0].slur->endElement(), chordRestAt(m2, 1));
+    EXPECT_EQ(slurs(score).size(), 1);
+    EXPECT_TRUE(score->sanityCheck());
+
+    // undo takes the slur and the note away
+    score->undoRedo(true, nullptr);
+    EXPECT_TRUE(slurs(score).empty());
+    EXPECT_TRUE(chordRestAt(m2, 1)->isRest());
+
+    delete score;
+}
