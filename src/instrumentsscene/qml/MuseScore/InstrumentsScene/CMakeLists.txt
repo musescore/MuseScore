@@ -68,7 +68,6 @@ qt_add_qml_module(instrumentsscene_qml
         internal/LayoutPanelCard.qml
         internal/LayoutPanelDraggedCard.qml
         internal/LayoutPanelGroupHeaderContent.qml
-        internal/LayoutPanelItemSettingsButton.qml
         internal/LayoutPanelItemSettingsPopup.qml
         internal/LayoutPanelPartContent.qml
         internal/LayoutPanelSettingsButton.qml

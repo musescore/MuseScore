@@ -96,6 +96,15 @@ DropArea {
         // A collapsed group ends at its header
         readonly property bool isGroupBottom: prv.isCardBottom
                                               && (prv.isGroupHeader ? !root.expanded : Boolean(prv.groupPart?.isLastChild))
+
+        // The gap under the group
+        function dropPosition(drag) {
+            if (drag.y >= groupBackground.height) {
+                return LayoutPanelItemType.BELOW_ITEM
+            }
+
+            return drag.y < groupBackground.height / 2 ? LayoutPanelItemType.ON_ITEM_TOP_HALF : LayoutPanelItemType.ON_ITEM_BOTTOM_HALF
+        }
     }
 
     implicitHeight: {
@@ -227,7 +236,7 @@ DropArea {
             isInCombinedGroup: prv.isInCombinedGroup
             isInGroup: prv.isInGroup && !prv.isGroupHeader
             isStaveSharingEnabled: root.treeModel.isStaveSharingEnabled
-            settingsItem: root.settingsItem
+            isSettingsOpened: Boolean(root.item) && root.item === root.settingsItem
 
             cardRadius: root.cardRadius
 
@@ -304,7 +313,7 @@ DropArea {
         id: addStaffButtonComponent
 
         LayoutPanelAddStaffButton {
-            title: root.item?.title || ""
+            text: root.item?.title || ""
             isInCombinedGroup: prv.isInCombinedGroup
             isSelected: Boolean(root.item?.isSelected)
 
@@ -365,15 +374,6 @@ DropArea {
         return prv.isInGroup && groupBackground.contains(groupBackground.mapFromItem(root, position))
     }
 
-    // The gap under the group
-    function dropPosition(drag) {
-        if (drag.y >= groupBackground.height) {
-            return LayoutPanelItemType.BELOW_ITEM
-        }
-
-        return drag.y < groupBackground.height / 2 ? LayoutPanelItemType.ON_ITEM_TOP_HALF : LayoutPanelItemType.ON_ITEM_BOTTOM_HALF
-    }
-
     TableView.onPooled: {
         prv.isPooled = true
     }
@@ -383,11 +383,11 @@ DropArea {
     }
 
     onEntered: function(drag) {
-        root.dragMoved(root.dropPosition(drag))
+        root.dragMoved(prv.dropPosition(drag))
     }
 
     onPositionChanged: function(drag) {
-        root.dragMoved(root.dropPosition(drag))
+        root.dragMoved(prv.dropPosition(drag))
     }
 
     onExited: {

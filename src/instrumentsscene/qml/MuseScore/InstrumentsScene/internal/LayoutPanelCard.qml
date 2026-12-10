@@ -47,8 +47,7 @@ FocusableControl {
     property bool isInCombinedGroup: false
     property bool isInGroup: false
 
-    // The item whose settings popup is open, if any
-    property AbstractLayoutPanelTreeItem settingsItem: null
+    property bool isSettingsOpened: false
 
     readonly property int type: item ? item.type : LayoutPanelItemType.UNDEFINED
     readonly property bool isSelectable: item && item.isSelectable
@@ -180,11 +179,13 @@ FocusableControl {
         id: partContentComp
 
         LayoutPanelPartContent {
-            item: root.item as PartTreeItem
+            title: root.item?.title ?? ""
+            isItemVisible: Boolean(root.item?.isVisible)
             isExpanded: root.isExpanded
             isInCombinedGroup: root.isInCombinedGroup
             showSettingsButton: prv.showSettingsButton
-            settingsItem: root.settingsItem
+            settingsEnabled: Boolean(root.item?.settingsEnabled)
+            isSettingsOpened: root.isSettingsOpened
 
             navigationPanel: root.navigation.panel
             navigationRow: root.navigation.row
@@ -207,10 +208,13 @@ FocusableControl {
         id: staffContentComp
 
         LayoutPanelStaffContent {
-            item: root.item as StaffTreeItem
+            title: root.item?.title ?? ""
+            isItemVisible: root.isInCombinedGroup ? Boolean(root.item?.parentItem?.isVisible) : Boolean(root.item?.isVisible)
+            linkLines: (root.item as StaffTreeItem)?.linkLines ?? ({})
+            linkDescription: (root.item as StaffTreeItem)?.linkDescription ?? ""
             isInCombinedGroup: root.isInCombinedGroup
             showSettingsButton: prv.showSettingsButton
-            settingsItem: root.settingsItem
+            isSettingsOpened: root.isSettingsOpened
 
             navigationPanel: root.navigation.panel
             navigationRow: root.navigation.row
@@ -229,7 +233,10 @@ FocusableControl {
         id: groupHeaderContentComp
 
         LayoutPanelGroupHeaderContent {
-            item: root.item as SharedPartTreeItem
+            title: root.item?.title ?? ""
+            isItemVisible: Boolean(root.item?.isVisible)
+            isCombined: Boolean((root.item as SharedPartTreeItem)?.isCombined)
+            settingsEnabled: Boolean(root.item?.settingsEnabled)
             isExpanded: root.isExpanded
             isStaveSharingEnabled: root.isStaveSharingEnabled
             isPooled: root.isPooled
@@ -260,9 +267,10 @@ FocusableControl {
         id: systemObjectsContentComp
 
         LayoutPanelSystemObjectsContent {
-            item: root.item as SystemObjectsLayerTreeItem
+            title: root.item?.title ?? ""
+            isLastChild: Boolean(root.item?.isLastChild)
             showSettingsButton: prv.showSettingsButton
-            settingsItem: root.settingsItem
+            isSettingsOpened: root.isSettingsOpened
 
             navigationPanel: root.navigation.panel
             navigationRow: root.navigation.row

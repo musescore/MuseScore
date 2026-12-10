@@ -34,8 +34,8 @@ Item {
 
     required property LayoutPanelTreeModel model
 
-    property NavigationSection navigationSection: null
-    property int navigationOrder: 0
+    property alias navigationSection: treeNavigationPanel.section
+    property alias navigationOrder: treeNavigationPanel.order
 
     property int sideMargin: 0
 
@@ -107,7 +107,7 @@ Item {
             prv.dragStartY = delegate.mapToItem(layoutPanelTreeView.contentItem, 0, 0).y - (isGroupHeader ? prv.groupPadding : 0)
             prv.draggedDepth = delegate.depth
 
-            root.model.startActiveDrag(prv.modelIndex(delegate.row))
+            root.model.startActiveDrag(prv.modelIndex(delegate.navigation.row))
         }
 
         function modelIndex(row) {
@@ -119,10 +119,8 @@ Item {
         id: treeNavigationPanel
 
         name: "LayoutPanelTree"
-        section: root.navigationSection
         direction: NavigationPanel.Both
         enabled: root.enabled && root.visible
-        order: root.navigationOrder
 
         onNavigationEvent: function(event) {
             if (event.type === NavigationEvent.AboutActive) {

@@ -28,7 +28,6 @@ import Muse.UiComponents
 FlatButton {
     id: root
 
-    required property string title
     required property bool isInCombinedGroup
     required property bool isSelected
 
@@ -40,7 +39,6 @@ FlatButton {
     width: parent ? parent.width : implicitWidth
 
     icon: IconCode.PLUS
-    text: root.title
     orientation: Qt.Horizontal
 
     navigation.column: 0
@@ -92,7 +90,7 @@ FlatButton {
 
             StyledTextLabel {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.title
+                text: root.text
             }
         }
     }

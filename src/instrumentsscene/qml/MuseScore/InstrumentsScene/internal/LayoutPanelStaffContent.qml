@@ -33,10 +33,14 @@ import MuseScore.InstrumentsScene
 RowLayout {
     id: root
 
-    required property StaffTreeItem item
+    property alias title: staffControls.title
+    property alias isItemVisible: staffControls.isItemVisible
+    property alias linkLines: staffControls.linkLines
+    property alias linkDescription: staffControls.linkDescription
+    property alias isSettingsOpened: settingsButton.isPopupOpened
+
     required property bool isInCombinedGroup
     required property bool showSettingsButton
-    required property AbstractLayoutPanelTreeItem settingsItem
 
     required property NavigationPanel navigationPanel
     required property int navigationRow
@@ -47,14 +51,12 @@ RowLayout {
     spacing: 2
 
     LayoutPanelStaffControls {
+        id: staffControls
+
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.leftMargin: root.isInCombinedGroup ? ui.theme.defaultButtonSize / 2 : 0
 
-        title: root.item?.title ?? ""
-        isItemVisible: root.isInCombinedGroup ? Boolean(root.item?.parentItem?.isVisible) : Boolean(root.item?.isVisible)
-        linkLines: root.item?.linkLines ?? ({})
-        linkDescription: root.item?.linkDescription ?? ""
         canChangeVisibility: !root.isInCombinedGroup
 
         navigationPanel: root.navigationPanel
@@ -65,18 +67,16 @@ RowLayout {
         }
     }
 
-    LayoutPanelItemSettingsButton {
+    LayoutPanelSettingsButton {
         id: settingsButton
 
-        item: root.item
-        settingsItem: root.settingsItem
         opacity: root.showSettingsButton || settingsButton.isActive ? 1 : 0
 
         navigation.panel: root.navigationPanel
         navigation.row: root.navigationRow
 
-        onSettingsRequested: function(button) {
-            root.settingsRequested(button)
+        onClicked: {
+            root.settingsRequested(settingsButton)
         }
     }
 }

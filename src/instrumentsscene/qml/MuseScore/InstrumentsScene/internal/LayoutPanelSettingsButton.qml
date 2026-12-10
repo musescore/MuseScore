@@ -27,18 +27,13 @@ import QtQuick
 import Muse.Ui
 import Muse.UiComponents
 
-import MuseScore.InstrumentsScene
-
 FlatButton {
     id: root
 
-    required property AbstractLayoutPanelTreeItem item
     property bool isPopupOpened: false
 
     // Rows hide it via opacity, not visible, to keep it keyboard-accessible
     readonly property bool isActive: root.isPopupOpened || root.mouseArea.containsMouse || root.navigation.highlight
-
-    enabled: Boolean(root.item?.settingsEnabled)
 
     transparent: !root.isPopupOpened
     accentButton: root.isPopupOpened

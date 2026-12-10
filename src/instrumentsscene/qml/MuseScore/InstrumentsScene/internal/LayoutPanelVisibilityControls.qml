@@ -26,26 +26,15 @@ import QtQuick
 
 import Muse.UiComponents
 
-import MuseScore.InstrumentsScene
-
 VisibilityControls {
     id: root
 
-    required property PartTreeItem item
-    required property bool isItemExpanded
-
     signal visibilityToggled(bool visible)
 
-    title: root.item?.title ?? ""
-
-    isVisible: Boolean(root.item?.isVisible)
     onVisibilityButtonClicked: function(isVisible) {
         root.visibilityToggled(!isVisible)
     }
 
-    // A row that can't collapse shows a disabled chevron
     isExpandable: true
-    isEnabled: !root.item?.isAlwaysExpanded
     makeRoomForExpandButton: true
-    isExpanded: root.isItemExpanded && !root.item?.isAlwaysExpanded
 }
