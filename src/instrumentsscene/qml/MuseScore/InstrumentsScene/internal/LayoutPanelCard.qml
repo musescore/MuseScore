@@ -39,6 +39,7 @@ FocusableControl {
     required property bool isExpanded
     property bool isDragged: false
     property bool isPooled: false
+    property bool isHovered: false
 
     property bool isInCombinedGroup: false
     property bool isInGroup: false
@@ -77,9 +78,6 @@ FocusableControl {
         readonly property bool isSelected: Boolean(root.item?.isSelected)
         readonly property bool isPressed: root.mouseArea.pressed || root.isDragged
 
-        // staffHover takes the hover from mouseArea, its sibling below
-        readonly property bool isHovered: root.mouseArea.containsMouse || cardContent.isStaffHovered
-
         // A group header's state is drawn on the whole group's background
         readonly property bool usesRowHighlight: root.type !== LayoutPanelItemType.SHARED_PART && root.isSelectable
 
@@ -103,9 +101,6 @@ FocusableControl {
 
     mouseArea.propagateComposedEvents: true
 
-    mouseArea.hoverEnabled: root.visible
-
-    // Hover only on rows that can't be selected, for the cog
     mouseArea.acceptedButtons: root.isSelectable ? Qt.LeftButton | Qt.RightButton : Qt.NoButton
     mouseArea.onClicked: function(mouse) {
         if (mouse.button === Qt.RightButton) {
@@ -158,7 +153,7 @@ FocusableControl {
 
         item: root.item
         isStaveSharingEnabled: root.treeView.model.isStaveSharingEnabled
-        isHovered: prv.isHovered
+        isHovered: root.isHovered
         isHighlighted: prv.isSelected || prv.isPressed || root.navigation.highlight
 
         navigationPanel: root.navigation.panel
@@ -199,7 +194,7 @@ FocusableControl {
     background.states: [
         State {
             name: "HOVERED"
-            when: prv.usesRowHighlight && prv.isHovered && !prv.isPressed && !prv.isSelected
+            when: prv.usesRowHighlight && root.isHovered && !prv.isPressed && !prv.isSelected
 
             PropertyChanges {
                 target: root.background
@@ -221,7 +216,7 @@ FocusableControl {
 
         State {
             name: "SELECTED"
-            when: prv.usesRowHighlight && prv.isSelected && !prv.isHovered && !prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && !root.isHovered && !prv.isPressed
 
             PropertyChanges {
                 target: root.background
@@ -232,7 +227,7 @@ FocusableControl {
 
         State {
             name: "SELECTED_HOVERED"
-            when: prv.usesRowHighlight && prv.isSelected && prv.isHovered && !prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && root.isHovered && !prv.isPressed
 
             PropertyChanges {
                 target: root.background

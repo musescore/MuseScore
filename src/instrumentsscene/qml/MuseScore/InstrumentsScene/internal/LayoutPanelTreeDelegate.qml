@@ -43,6 +43,7 @@ DropArea {
 
     // Shared by all rows, owned by the tree
     required property AbstractLayoutPanelTreeItem draggedItem
+    required property AbstractLayoutPanelTreeItem hoveredItem
     required property PartTreeItem hoveredGroupHeader
     required property PartTreeItem pressedGroupHeader
 
@@ -57,7 +58,6 @@ DropArea {
 
     readonly property PartTreeItem groupHeader: prv.groupPart?.sharedGroupHeader ?? null
 
-    signal groupHoverChanged(PartTreeItem groupHeader, bool hovered)
     signal groupPressChanged(bool pressed)
 
     signal cardPressed(LayoutPanelCard card)
@@ -76,8 +76,6 @@ DropArea {
 
         // Pooled delegates are only skipped when drawing: they stay visible and keep hover and navigation
         property bool isPooled: false
-
-        property PartTreeItem hoveredGroupHeader: null
 
         readonly property bool isDragged: Boolean(root.draggedItem) && root.item === root.draggedItem
         readonly property bool isGroupHeader: root.item?.type === LayoutPanelItemType.SHARED_PART
@@ -115,27 +113,6 @@ DropArea {
     MouseArea {
         anchors.fill: parent
         onClicked: root.treeModel.clearSelection()
-    }
-
-    HoverHandler {
-        id: groupHover
-
-        // Not over the gap below the group
-        readonly property bool isOverGroup: groupHover.hovered && groupHover.point.position.y < groupBackground.height
-
-        enabled: prv.isInGroup
-
-        // The row may show another group by the time hover ends
-        onIsOverGroupChanged: {
-            if (groupHover.isOverGroup) {
-                prv.hoveredGroupHeader = root.groupHeader
-                root.groupHoverChanged(prv.hoveredGroupHeader, true)
-                return
-            }
-
-            root.groupHoverChanged(prv.hoveredGroupHeader, false)
-            prv.hoveredGroupHeader = null
-        }
     }
 
     // The group's background behind this row
@@ -243,6 +220,7 @@ DropArea {
             row: root.row
             isExpanded: root.expanded
             isPooled: prv.isPooled
+            isHovered: Boolean(root.item) && root.item === root.hoveredItem
             depth: root.cardDepth
             isInCombinedGroup: prv.isInCombinedGroup
             isInGroup: prv.isInGroup && !prv.isGroupHeader
@@ -378,6 +356,14 @@ DropArea {
 
     function modelIndex() {
         return root.treeView.index(root.row, root.column)
+    }
+
+    function containsCard(position) {
+        return content.contains(content.mapFromItem(root, position))
+    }
+
+    function containsGroup(position) {
+        return prv.isInGroup && groupBackground.contains(groupBackground.mapFromItem(root, position))
     }
 
     // The gap under the group

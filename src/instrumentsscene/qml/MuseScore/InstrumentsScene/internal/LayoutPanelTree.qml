@@ -56,9 +56,46 @@ Item {
         property real dragStartY: 0
         property int draggedDepth: 0
 
-        // Rows clear it only if it's still theirs, as enter/leave can come in either order
-        property PartTreeItem hoveredGroupHeader: null
         property PartTreeItem pressedGroupHeader: null
+
+        // Not the rows' own hover: recycled rows only update it when the mouse moves
+        property AbstractLayoutPanelTreeItem hoveredItem: null
+        property PartTreeItem hoveredGroupHeader: null
+
+        function updateHoveredItem() {
+            if (!treeHover.hovered) {
+                prv.setHoveredItem(null)
+                prv.hoveredGroupHeader = null
+                return
+            }
+
+            const position = treeHover.point.position
+            const cell = layoutPanelTreeView.cellAtPosition(layoutPanelTreeView.contentItem.mapFromItem(layoutPanelTreeView, position), true)
+            const delegate = layoutPanelTreeView.itemAtCell(cell) as LayoutPanelTreeDelegate
+            const delegatePosition = delegate?.mapFromItem(layoutPanelTreeView, position)
+            prv.setHoveredItem(delegate?.containsCard(delegatePosition) ? delegate.item : null)
+            prv.hoveredGroupHeader = delegate?.containsGroup(delegatePosition) ? delegate.groupHeader : null
+        }
+
+        function setHoveredItem(item) {
+            if (prv.hoveredItem === item) {
+                return
+            }
+
+            const oldStaff = prv.hoveredItem as StaffTreeItem
+            const oldPart = oldStaff?.parentItem as PartTreeItem
+            if (oldPart && oldPart.hoveredStaffId === oldStaff.id) {
+                oldPart.hoveredStaffId = ""
+            }
+
+            prv.hoveredItem = item
+
+            const staff = item as StaffTreeItem
+            const part = staff?.parentItem as PartTreeItem
+            if (part) {
+                part.hoveredStaffId = staff.id
+            }
+        }
 
         function startDrag() {
             const delegate = prv.pressedDelegate
@@ -144,6 +181,14 @@ Item {
 
         onLayoutChanged: {
             root.model.restoreNavigation()
+            prv.updateHoveredItem()
+        }
+
+        HoverHandler {
+            id: treeHover
+
+            onPointChanged: prv.updateHoveredItem()
+            onHoveredChanged: prv.updateHoveredItem()
         }
 
         columnWidthProvider: function(column) {
@@ -201,6 +246,7 @@ Item {
             navigationPanel: treeNavigationPanel
 
             draggedItem: root.model.draggedItem
+            hoveredItem: prv.hoveredItem
             hoveredGroupHeader: prv.hoveredGroupHeader
             pressedGroupHeader: prv.pressedGroupHeader
 
@@ -209,14 +255,6 @@ Item {
             cardHeight: prv.rowContentHeight
             groupPadding: prv.groupPadding
             groupRadius: prv.groupRadius
-
-            onGroupHoverChanged: function(groupHeader, hovered) {
-                if (hovered) {
-                    prv.hoveredGroupHeader = groupHeader
-                } else if (prv.hoveredGroupHeader === groupHeader) {
-                    prv.hoveredGroupHeader = null
-                }
-            }
 
             onGroupPressChanged: function(pressed) {
                 prv.pressedGroupHeader = pressed ? treeDelegate.groupHeader : null
