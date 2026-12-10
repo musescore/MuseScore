@@ -57,7 +57,7 @@ DropArea {
 
     readonly property PartTreeItem groupHeader: prv.groupPart?.sharedGroupHeader ?? null
 
-    signal groupHoverChanged(bool hovered)
+    signal groupHoverChanged(PartTreeItem groupHeader, bool hovered)
     signal groupPressChanged(bool pressed)
 
     signal cardPressed(LayoutPanelCard card)
@@ -76,6 +76,8 @@ DropArea {
 
         // Pooled delegates are only skipped when drawing: they stay visible and keep hover and navigation
         property bool isPooled: false
+
+        property PartTreeItem hoveredGroupHeader: null
 
         readonly property bool isDragged: Boolean(root.draggedItem) && root.item === root.draggedItem
         readonly property bool isGroupHeader: root.item?.type === LayoutPanelItemType.SHARED_PART
@@ -123,8 +125,16 @@ DropArea {
 
         enabled: prv.isInGroup
 
+        // The row may show another group by the time hover ends
         onIsOverGroupChanged: {
-            root.groupHoverChanged(groupHover.isOverGroup)
+            if (groupHover.isOverGroup) {
+                prv.hoveredGroupHeader = root.groupHeader
+                root.groupHoverChanged(prv.hoveredGroupHeader, true)
+                return
+            }
+
+            root.groupHoverChanged(prv.hoveredGroupHeader, false)
+            prv.hoveredGroupHeader = null
         }
     }
 
