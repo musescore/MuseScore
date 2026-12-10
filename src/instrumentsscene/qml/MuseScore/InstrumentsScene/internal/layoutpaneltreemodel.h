@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <set>
 
@@ -221,6 +222,11 @@ private:
     bool applyExpanded(const AbstractLayoutPanelTreeItem* item, bool expand);
     void notifyExpanded(const AbstractLayoutPanelTreeItem* item);
 
+    void forEachShownRow(const AbstractLayoutPanelTreeItem* item,
+                         const std::function<void(const AbstractLayoutPanelTreeItem*)>& visit) const;
+    int shownRowCount(const AbstractLayoutPanelTreeItem* item) const;
+    std::vector<const AbstractLayoutPanelTreeItem*> visibleRows() const;
+
     QModelIndexList sortedSelectedIndexes() const;
     bool isMovableSelection(const QModelIndexList& sortedIndexes) const;
     QItemSelection rowRange(const QModelIndex& from, const QModelIndex& to) const;
@@ -248,7 +254,6 @@ private:
     void applyDragHover();
     void dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position);
     bool isDraggedRowAbove(const AbstractLayoutPanelTreeItem* target) const;
-    int shownRowCount(const AbstractLayoutPanelTreeItem* item) const;
     bool isInTargetBottomHalf(const AbstractLayoutPanelTreeItem* target, const AbstractLayoutPanelTreeItem* hovered,
                               LayoutPanelItemType::DropPosition position) const;
     bool moveDraggedRowOnto(const AbstractLayoutPanelTreeItem* target);

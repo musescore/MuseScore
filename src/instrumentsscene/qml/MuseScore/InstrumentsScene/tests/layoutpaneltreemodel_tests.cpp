@@ -241,13 +241,13 @@ protected:
         ON_CALL(*m_parts, partExists(_)).WillByDefault(Invoke(contains));
     }
 
-    //! Keyboard focus on the control at the index of the "Section" section's "Panel" panel
-    void focusNavigationControl(const muse::ui::INavigation::Index& index)
+    //! Keyboard focus on the control at the index of the "Section" section's panel
+    void focusNavigationControl(const muse::ui::INavigation::Index& index, const QString& panelName = "LayoutPanelTree")
     {
         m_focusedControlIndex = index;
 
         ON_CALL(m_navigationSection, name()).WillByDefault(Return(QString("Section")));
-        ON_CALL(m_navigationPanel, name()).WillByDefault(Return(QString("Panel")));
+        ON_CALL(m_navigationPanel, name()).WillByDefault(Return(panelName));
         ON_CALL(m_navigationPanel, section()).WillByDefault(Return(&m_navigationSection));
         ON_CALL(m_navigationControl, panel()).WillByDefault(Return(&m_navigationPanel));
         ON_CALL(m_navigationControl, index()).WillByDefault(ReturnRef(m_focusedControlIndex));
@@ -2967,21 +2967,54 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetAllExpanded)
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RestoreNavigation_AfterExpanding)
 {
-    // [GIVEN] An instrument, and keyboard focus on a control
+    // [GIVEN] Two instruments, and keyboard focus on a control of Oboe's row
     addPart(u"Flute");
-    createModel(); // Markings (Flute), Flute
-    focusNavigationControl({ 2, 1 });
+    addPart(u"Oboe");
+    createModel(); // Markings (Flute), Flute, Oboe
+    focusNavigationControl({ 2, 2 });
 
-    // [WHEN] The instrument is expanded
+    // [WHEN] Flute is expanded
     m_model->setExpanded(row(1), true);
 
-    // [THEN] The control is focused again once the view is relaid out
-    EXPECT_CALL(*m_navigation, requestActivateByIndex("Section", "Panel", m_focusedControlIndex)).Times(1);
+    // [THEN] The control is focused again in Oboe's row, below Flute's rows
+    const int oboeRow = 2 + item(1)->childCount();
+    EXPECT_CALL(*m_navigation, requestActivateByIndex("Section", "LayoutPanelTree", muse::ui::INavigation::Index { 2, oboeRow })).Times(1);
     m_model->restoreNavigation();
 
     Mock::VerifyAndClearExpectations(m_navigation.get());
 
     // [THEN] Only once
+    EXPECT_CALL(*m_navigation, requestActivateByIndex(_, _, _)).Times(0);
+    m_model->restoreNavigation();
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RestoreNavigation_AfterCollapsing)
+{
+    // [GIVEN] An expanded instrument, and keyboard focus on a control of its first staff
+    addPart(u"Flute");
+    createModel(); // Markings (Flute), Flute
+    m_model->setExpanded(row(1), true);
+    focusNavigationControl({ 2, 2 });
+
+    // [WHEN] The instrument is collapsed
+    m_model->setExpanded(row(1), false);
+
+    // [THEN] The instrument's row is focused instead, from its first control
+    EXPECT_CALL(*m_navigation, requestActivateByIndex("Section", "LayoutPanelTree", muse::ui::INavigation::Index { 0, 1 })).Times(1);
+    m_model->restoreNavigation();
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RestoreNavigation_FocusOutsideTree)
+{
+    // [GIVEN] An instrument, and keyboard focus on a control outside the tree
+    addPart(u"Flute");
+    createModel(); // Markings (Flute), Flute
+    focusNavigationControl({ 2, 1 }, "Toolbar");
+
+    // [WHEN] The instrument is expanded
+    m_model->setExpanded(row(1), true);
+
+    // [THEN] There's nothing to bring back
     EXPECT_CALL(*m_navigation, requestActivateByIndex(_, _, _)).Times(0);
     m_model->restoreNavigation();
 }
