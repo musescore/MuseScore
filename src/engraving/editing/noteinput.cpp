@@ -1703,13 +1703,28 @@ void NoteInput::nextInputPos(Transaction&, Score* score, const ChordRest* cr, bo
     InputState& is = score->inputState();
 
     ChordRest* ncr = Navigation::nextChordRest(cr);
-    if ((!ncr) && (is.track() % VOICES)) {
+    Segment* target = ncr ? ncr->segment() : nullptr;
+
+    // Empty measures in voices 2-4 have no rests, so nextChordRest may skip several measures.
+    // Stop at the start of the next measure instead, as normal note entry does
+    // (InputState::nextInputPos), except in re-pitch mode, which moves to the next chord.
+    if (ncr && cr->voice() != 0 && !cr->isGrace() && !is.usingNoteEntryMethod(NoteEntryMethod::REPITCH)) {
+        Measure* next = cr->measure()->nextMeasure();
+        Segment* nextStart = next ? next->first(SegmentType::ChordRest) : nullptr;
+        if (nextStart && ncr->tick() > nextStart->tick()) {
+            target = nextStart;
+            ncr = nullptr;
+        }
+    }
+
+    if (!target && (is.track() % VOICES)) {
         Segment* s = score->tick2segment(cr->endTick(), false, SegmentType::ChordRest);
         ncr = s ? toChordRest(s->element(cr->staffIdx() * VOICES)) : nullptr;
+        target = ncr ? ncr->segment() : nullptr;
     }
-    if (ncr) {
-        is.setSegment(ncr->segment());
-        if (doSelect) {
+    if (target) {
+        is.setSegment(target);
+        if (doSelect && ncr) {
             score->select(ncr, SelectType::SINGLE, 0);
         }
         for (MuseScoreView* v : score->getViewer()) {
