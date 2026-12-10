@@ -32,7 +32,6 @@ import MuseScore.InstrumentsScene
 LayoutPanelCard {
     id: root
 
-    row: -1
     isExpanded: false
     isPressed: true
     hasGroupBackground: false

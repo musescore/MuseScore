@@ -33,10 +33,10 @@ FocusableControl {
     id: root
 
     required property AbstractLayoutPanelTreeItem item
-    required property int row
     required property int depth
     required property bool isExpanded
     required property bool isStaveSharingEnabled
+
     property bool isPooled: false
     property bool isHovered: false
     property bool isPressed: root.mouseArea.pressed
@@ -53,7 +53,7 @@ FocusableControl {
     property int contentPadding: 0
     property int cardRadius: 0
 
-    readonly property alias isPopupOpened: cardContent.isPopupOpened
+    readonly property bool isPopupOpened: Boolean(contentLoader.item?.isPopupOpened)
 
     signal clicked(var mouse)
     signal doubleClicked(var mouse)
@@ -85,6 +85,24 @@ FocusableControl {
         readonly property bool isCardBottom: root.depth === 0 && !prv.isExpandedPart
 
         readonly property bool isInExpandedCard: root.depth > 0 || prv.isExpandedPart
+
+        readonly property bool showSettingsButton: root.isHovered || prv.isSelected || root.isPressed || root.navigation.highlight
+
+        function requestVisibility(visible) {
+            if (prv.isSelected) {
+                root.changeVisibilityOfSelectedRowsRequested(visible)
+            } else {
+                root.changeVisibilityRequested(visible)
+            }
+        }
+
+        function requestCombined(combined) {
+            if (prv.isSelected) {
+                root.selectedGroupsCombinedRequested(combined)
+            } else {
+                root.combinedRequested(combined)
+            }
+        }
     }
 
     implicitHeight: 30
@@ -136,47 +154,103 @@ FocusableControl {
         }
     }
 
-    LayoutPanelCardContent {
-        id: cardContent
+    Loader {
+        id: contentLoader
 
         anchors.fill: parent
         anchors.margins: root.contentPadding
 
-        item: root.item
-        isStaveSharingEnabled: root.isStaveSharingEnabled
-        isHovered: root.isHovered
-        isHighlighted: prv.isSelected || root.isPressed || root.navigation.highlight
+        sourceComponent: {
+            switch (root.type) {
+            case LayoutPanelItemType.PART: return partContentComp
+            case LayoutPanelItemType.STAFF: return staffContentComp
+            case LayoutPanelItemType.SHARED_PART: return groupHeaderContentComp
+            case LayoutPanelItemType.SYSTEM_OBJECTS_LAYER: return systemObjectsContentComp
+            }
 
-        navigationPanel: root.navigation.panel
-        navigationRow: root.navigation.row
+            return null
+        }
+    }
 
-        depth: root.depth
-        isExpanded: root.isExpanded
-        isInCombinedGroup: root.isInCombinedGroup
-        isPooled: root.isPooled
+    Component {
+        id: partContentComp
 
-        onVisibilityToggled: function(visible) {
-            if (prv.isSelected) {
-                root.changeVisibilityOfSelectedRowsRequested(visible)
-            } else {
-                root.changeVisibilityRequested(visible)
+        LayoutPanelPartContent {
+            item: root.item as PartTreeItem
+            isExpanded: root.isExpanded
+            isInCombinedGroup: root.isInCombinedGroup
+            showSettingsButton: prv.showSettingsButton
+
+            navigationPanel: root.navigation.panel
+            navigationRow: root.navigation.row
+
+            onVisibilityToggled: function(visible) {
+                prv.requestVisibility(visible)
+            }
+
+            onExpandToggled: function(expand) {
+                root.expandRequested(expand)
             }
         }
+    }
 
-        onExpandToggled: function(expand) {
-            root.expandRequested(expand)
-        }
+    Component {
+        id: staffContentComp
 
-        onCombinedToggled: function(combined) {
-            if (prv.isSelected) {
-                root.selectedGroupsCombinedRequested(combined)
-            } else {
-                root.combinedRequested(combined)
+        LayoutPanelStaffContent {
+            item: root.item as StaffTreeItem
+            isInCombinedGroup: root.isInCombinedGroup
+            showSettingsButton: prv.showSettingsButton
+
+            navigationPanel: root.navigation.panel
+            navigationRow: root.navigation.row
+
+            onVisibilityToggled: function(visible) {
+                prv.requestVisibility(visible)
             }
         }
+    }
 
-        onUngroupRequested: {
-            root.ungroupRequested()
+    Component {
+        id: groupHeaderContentComp
+
+        LayoutPanelGroupHeaderContent {
+            item: root.item as SharedPartTreeItem
+            isExpanded: root.isExpanded
+            isStaveSharingEnabled: root.isStaveSharingEnabled
+            isPooled: root.isPooled
+            showSettingsButton: prv.showSettingsButton
+
+            navigationPanel: root.navigation.panel
+            navigationRow: root.navigation.row
+
+            onVisibilityToggled: function(visible) {
+                prv.requestVisibility(visible)
+            }
+
+            onExpandToggled: function(expand) {
+                root.expandRequested(expand)
+            }
+
+            onCombinedToggled: function(combined) {
+                prv.requestCombined(combined)
+            }
+
+            onUngroupRequested: {
+                root.ungroupRequested()
+            }
+        }
+    }
+
+    Component {
+        id: systemObjectsContentComp
+
+        LayoutPanelSystemObjectsContent {
+            item: root.item as SystemObjectsLayerTreeItem
+            showSettingsButton: prv.showSettingsButton
+
+            navigationPanel: root.navigation.panel
+            navigationRow: root.navigation.row
         }
     }
 
