@@ -1905,10 +1905,18 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
     // Reconnect or remove slurs that intersect with these deleted measures
     Fraction sTick = mbStart->tick();
     Fraction eTick = mbEnd->endTick();
+
+    // undoRemoveElement and undoChangeElement also handle linked slurs (e.g. on linked staves),
+    // so each linked group must be handled only once
+    std::unordered_set<const EngravingObject*> handledSlurs;
+
     for (auto overlappingSlur : spannerMap().findOverlapping(sTick.ticks(), eTick.ticks() - 1)) {
         Spanner* sp = overlappingSlur.value;
-        if (!sp->isSlur()) {
+        if (!sp->isSlur() || muse::contains(handledSlurs, static_cast<const EngravingObject*>(sp))) {
             continue;
+        }
+        for (const EngravingObject* linked : sp->linkList()) {
+            handledSlurs.insert(linked);
         }
         ChordRest* cr1 = sp->startCR();
         ChordRest* cr2 = sp->endCR();

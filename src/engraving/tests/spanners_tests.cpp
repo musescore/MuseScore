@@ -748,3 +748,59 @@ TEST_F(Engraving_SpannersTests, timeDeleteSlurEndAfterRestMeasure)
 {
     timeDeleteSlurEndpoint(u"slur-timedelete-restbar.mscx", 2, Fraction(0, 1), Fraction(3, 4));
 }
+
+//---------------------------------------------------------
+///  timeDeleteLinkedSlurEndpoint
+///   As timeDeleteSlurEndpoint, with a linked staff: each linked
+///   slur must be reconnected once, not duplicated
+//---------------------------------------------------------
+
+static void timeDeleteLinkedSlurEndpoint(int measureIdx)
+{
+    MasterScore* score = ScoreRW::readScore(SPANNERS_DATA_DIR + "slur-timedelete-midbar.mscx");
+    ASSERT_TRUE(score);
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction&) {
+        Staff* staff = score->staff(0);
+        Staff* linkedStaff = Factory::createStaff(staff->part());
+        linkedStaff->setPart(staff->part());
+        score->undoInsertStaff(linkedStaff, 1, false);
+        Excerpt::cloneStaff(staff, linkedStaff);
+    });
+
+    auto slurTracks = [&]() {
+        std::vector<track_idx_t> result;
+        for (const auto& [tick, spanner] : score->spanner()) {
+            if (spanner->isSlur()) {
+                result.push_back(spanner->track());
+            }
+        }
+        std::sort(result.begin(), result.end());
+        return result;
+    };
+    const std::vector<track_idx_t> expectedTracks { staff2track(0), staff2track(1) };
+    ASSERT_EQ(slurTracks(), expectedTracks);
+
+    Measure* measure = score->crMeasure(measureIdx);
+    ASSERT_TRUE(measure);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
+        score->select(measure);
+        score->cmdTimeDelete(tx);
+    });
+    EXPECT_EQ(slurTracks(), expectedTracks);
+
+    score->undoRedo(true, nullptr);
+    EXPECT_EQ(slurTracks(), expectedTracks);
+
+    delete score;
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteLinkedSlurStart)
+{
+    timeDeleteLinkedSlurEndpoint(0);
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteLinkedSlurEnd)
+{
+    timeDeleteLinkedSlurEndpoint(1);
+}
