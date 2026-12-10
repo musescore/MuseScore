@@ -708,13 +708,26 @@ void LayoutPanelTreeModel::removeChildRows(const QModelIndexList& indexes)
     INotationParts::ItemsRemoval removal;
 
     for (const ChildRows& rows : rowsByParent) {
-        for (AbstractLayoutPanelTreeItem* child : rows.children) {
-            const int row = child->row();
-            beginRemoveRows(indexOf(rows.parent), row, row);
-            rows.parent->removeChildren(row);
-            endRemoveRows();
-
+        std::vector<int> childRows;
+        for (const AbstractLayoutPanelTreeItem* child : rows.children) {
+            childRows.push_back(child->row());
             child->collectRemoval(removal);
+        }
+
+        std::sort(childRows.begin(), childRows.end(), std::greater<int>());
+
+        const QModelIndex parentIndex = indexOf(rows.parent);
+        size_t i = 0;
+        while (i < childRows.size()) {
+            const int lastRow = childRows[i];
+            int firstRow = lastRow;
+            while (++i < childRows.size() && childRows[i] == firstRow - 1) {
+                firstRow = childRows[i];
+            }
+
+            beginRemoveRows(parentIndex, firstRow, lastRow);
+            rows.parent->removeChildren(firstRow, lastRow - firstRow + 1);
+            endRemoveRows();
         }
     }
 
