@@ -100,7 +100,7 @@ RetVal<MixerChannelPtr> Mixer::addChannel(const TrackId trackId, ITrackAudioInpu
             return;
         }
 
-        ITrackAudioInputPtr source = std::static_pointer_cast<ITrackAudioInput>(channel->source());
+        ITrackAudioInputPtr source = channel->source();
 
         if (channel->muted()) {
             if (source) {
@@ -224,6 +224,11 @@ samples_t Mixer::process(float* outBuffer, samples_t samplesPerChannel)
 {
     ONLY_AUDIO_ENGINE_THREAD;
 
+    return processBlock(outBuffer, samplesPerChannel);
+}
+
+samples_t Mixer::processBlock(float* outBuffer, samples_t samplesPerChannel)
+{
     for (const IClockPtr& clock : m_clocks) {
         clock->forward((samplesPerChannel * 1000000) / m_outputSpec.sampleRate);
     }

@@ -26,14 +26,34 @@
 
 #include "log.h"
 
+#include <string>
+
 using namespace muse;
 using namespace muse::async;
 using namespace muse::audio;
 using namespace muse::audio::rpc;
 
+static void unsubscribePlaybackStream(const std::shared_ptr<IRpcChannel>& rpcChannel,
+                                      TrackSequenceId sequenceId, StreamId streamId)
+{
+    rpcChannel->send(rpc::make_request(Method::UnsubscribePlaybackStream, RpcPacker::pack(sequenceId, streamId)));
+}
+
 Player::Player(const TrackSequenceId sequenceId, const muse::modularity::ContextPtr& iocCtx)
     : Contextable(iocCtx), m_sequenceId(sequenceId)
 {
+}
+
+Player::~Player()
+{
+    if (m_playbackStatusStreamId) {
+        channel()->removeStream(m_playbackStatusStreamId);
+        unsubscribePlaybackStream(channel(), m_sequenceId, m_playbackStatusStreamId);
+    }
+    if (m_playbackPositionStreamId) {
+        channel()->removeStream(m_playbackPositionStreamId);
+        unsubscribePlaybackStream(channel(), m_sequenceId, m_playbackPositionStreamId);
+    }
 }
 
 void Player::init()
@@ -48,7 +68,10 @@ void Player::init()
         });
 
         Msg msg = rpc::make_request(Method::GetPlaybackStatus, RpcPacker::pack(m_sequenceId));
-        channel()->send(msg, [this](const Msg& res) {
+        std::weak_ptr<Player> weak = shared_from_this();
+        std::weak_ptr<IRpcChannel> weakChannel = channel();
+        const TrackSequenceId sequenceId = m_sequenceId;
+        channel()->send(msg, [weak, weakChannel, sequenceId](const Msg& res) {
             ONLY_AUDIO_MAIN_THREAD;
             PlaybackStatus status = PlaybackStatus::Stopped;
             StreamId streamId = 0;
@@ -56,9 +79,18 @@ void Player::init()
                 return;
             }
 
-            channel()->addReceiveStream(StreamName::PlaybackStatusStream, streamId, m_playbackStatusChanged);
+            auto player = weak.lock();
+            if (!player) {
+                if (auto rpcChannel = weakChannel.lock()) {
+                    unsubscribePlaybackStream(rpcChannel, sequenceId, streamId);
+                }
+                return;
+            }
+            player->m_playbackStatusStreamId = streamId;
+            player->channel()->addReceiveStream(
+                StreamName::PlaybackStatusStream, streamId, player->m_playbackStatusChanged);
             //! NOTE Send initial state
-            m_playbackStatusChanged.send(status);
+            player->m_playbackStatusChanged.send(status);
         });
     }
 
@@ -68,7 +100,10 @@ void Player::init()
         });
 
         Msg msg = rpc::make_request(Method::GetPlaybackPosition, RpcPacker::pack(m_sequenceId));
-        channel()->send(msg, [this](const Msg& res) {
+        std::weak_ptr<Player> weak = shared_from_this();
+        std::weak_ptr<IRpcChannel> weakChannel = channel();
+        const TrackSequenceId sequenceId = m_sequenceId;
+        channel()->send(msg, [weak, weakChannel, sequenceId](const Msg& res) {
             ONLY_AUDIO_MAIN_THREAD;
             secs_t pos = 0.0;
             StreamId streamId = 0;
@@ -76,9 +111,18 @@ void Player::init()
                 return;
             }
 
-            channel()->addReceiveStream(StreamName::PlaybackPositionStream, streamId, m_playbackPositionChanged);
+            auto player = weak.lock();
+            if (!player) {
+                if (auto rpcChannel = weakChannel.lock()) {
+                    unsubscribePlaybackStream(rpcChannel, sequenceId, streamId);
+                }
+                return;
+            }
+            player->m_playbackPositionStreamId = streamId;
+            player->channel()->addReceiveStream(
+                StreamName::PlaybackPositionStream, streamId, player->m_playbackPositionChanged);
             //! NOTE Send initial state
-            m_playbackPositionChanged.send(pos);
+            player->m_playbackPositionChanged.send(pos);
         });
     }
 }
@@ -120,10 +164,7 @@ void Player::seek(const secs_t newPosition, const bool flushSound)
 {
     ONLY_AUDIO_MAIN_THREAD;
 
-    if (m_playbackPosition == newPosition) {
-        return;
-    }
-
+    // The cached position can precede queued stop or seek requests.
     Msg msg = rpc::make_request(Method::Seek, RpcPacker::pack(m_sequenceId, newPosition, flushSound));
     channel()->send(msg);
 }

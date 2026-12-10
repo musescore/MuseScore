@@ -22,6 +22,7 @@
 
 #include "playbackeventsrenderer.h"
 
+#include <algorithm>
 #include "log.h"
 
 #include "dom/chord.h"
@@ -263,9 +264,12 @@ void PlaybackEventsRenderer::renderMetronome(const Score* score, const int tick,
     result[actualTimestamp].emplace_back(std::move(event));
 }
 
-void PlaybackEventsRenderer::renderCountIn(const Score* score, const int startTick, const muse::mpe::timestamp_t actualTimestamp,
+void PlaybackEventsRenderer::renderCountIn(const Score* score, const int startTick,
+                                           const muse::mpe::timestamp_t actualTimestamp,
                                            const muse::mpe::ArticulationsProfilePtr profile,
-                                           muse::mpe::PlaybackEventsMap& result, muse::mpe::duration_t& countInDuration) const
+                                           muse::mpe::PlaybackEventsMap& result,
+                                           muse::mpe::duration_t& countInDuration,
+                                           const int bars) const
 {
     const Measure* measure = score->tick2measure(Fraction::fromTicks(startTick));
     if (!measure) {
@@ -284,6 +288,7 @@ void PlaybackEventsRenderer::renderCountIn(const Score* score, const int startTi
 
     // Add extra clicks if...
     int endTick = ticksPerMeasure + (startTick - measureStartTick); // ... not starting playback at beginning of measure
+    endTick += (std::max(bars, 1) - 1) * ticksPerMeasure; // ... more than one bar requested
     int remainingTicks = 0;
 
     if (measure->isAnacrusis()) { // ... measure is incomplete (anacrusis)

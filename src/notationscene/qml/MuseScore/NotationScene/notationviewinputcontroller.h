@@ -34,6 +34,7 @@
 #include "notation/inotationinteraction.h"
 #include "notation/inotationplayback.h"
 #include "notation/inotationconfiguration.h"
+#include "practice/ipracticecontroller.h"
 
 #include "playback/iplaybackcontroller.h"
 
@@ -96,6 +97,7 @@ public:
     muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
     muse::ContextInject<muse::actions::IActionsDispatcher> dispatcher = { this };
     muse::ContextInject<playback::IPlaybackController> playbackController = { this };
+    muse::ContextInject<practice::IPracticeController> practiceController = { this };
     muse::ContextInject<context::IGlobalContext> globalContext = { this };
     muse::ContextInject<muse::ui::IDragController> dragController = { this };
 
@@ -120,6 +122,9 @@ public:
 
     bool readonly() const;
     void setReadonly(bool readonly);
+
+    bool interactionLocked() const { return m_interactionLocked; }
+    void setInteractionLocked(bool locked) { m_interactionLocked = locked; }
 
     void pinchToZoom(qreal scaleFactor, const QPointF& pos);
     void wheelEvent(QWheelEvent* event);
@@ -206,6 +211,8 @@ private:
     void updateTextCursorPosition();
 
     bool isAnchorEditingEvent(QKeyEvent* event) const;
+    bool canSeekInStoppedPracticeMode() const;
+    void seekPracticePosition(const muse::PointF& logicPos);
 
     bool tryPercussionShortcut(QKeyEvent* event);
 
@@ -214,6 +221,7 @@ private:
     QList<int> m_possibleZoomPercentages;
 
     bool m_readonly = false;
+    bool m_interactionLocked = false;
     bool m_isCanvasDragged = false;
     bool m_tripleClickPending = false;
 
@@ -222,6 +230,7 @@ private:
             DragOutgoingElement,
             DragOutgoingRange,
             PasteRangeOnRelease,
+            PracticeSeek,
             Other,
             Nothing
         } dragAction = Other;

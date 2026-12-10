@@ -34,6 +34,7 @@ Item {
     id: root
 
     property PlaybackToolBarModel playbackModel: null
+    property var playbackPageAdapter: null
 
     property NavigationPanel navPanel: null
     readonly property int navigationOrderEnd: tempoLoader.navigationOrderEnd
@@ -73,8 +74,13 @@ Item {
 
             width: 30
             height: width
+            enabled: Boolean(item) && item.enabled
+                     && (item.id !== "play" || !Boolean(root.playbackPageAdapter)
+                         || root.playbackPageAdapter.canTogglePlayback)
 
-            icon: Boolean(item) ? item.icon : IconCode.NONE
+            icon: Boolean(item) && item.id === "play" && Boolean(root.playbackPageAdapter)
+                  ? (root.playbackPageAdapter.isPlaybackRunning ? IconCode.PAUSE : IconCode.PLAY)
+                  : (Boolean(item) ? item.icon : IconCode.NONE)
 
             toolTipTitle: Boolean(item) ? item.title : ""
             toolTipDescription: Boolean(item) ? item.description : ""
@@ -94,6 +100,11 @@ Item {
             onClicked: {
                 if (menuLoader.isMenuOpened || item.subitems.length) {
                     menuLoader.toggleOpened(item.subitems)
+                    return
+                }
+
+                if (item.id === "play" && Boolean(root.playbackPageAdapter)) {
+                    root.playbackPageAdapter.togglePlayback()
                     return
                 }
 
@@ -137,7 +148,10 @@ Item {
 
         maxTime: root.playbackModel.maxPlayTime
         maxMillisecondsNumber: 9
-        time: root.playbackModel.playTime
+        time: root.playbackPageAdapter?.isActive
+              ? root.playbackPageAdapter.playTime
+              : root.playbackModel.playTime
+        enabled: !root.playbackPageAdapter?.isActive
 
         navigationPanel: root.navPanel
         navigationOrderStart: buttonsListView.navigationOrderEnd + 1
@@ -155,10 +169,15 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: 1 // for nicer visual alignment
 
-        measureNumber: root.playbackModel.measureNumber
+        measureNumber: root.playbackPageAdapter?.isActive
+                       ? root.playbackPageAdapter.measureNumber
+                       : root.playbackModel.measureNumber
         maxMeasureNumber: root.playbackModel.maxMeasureNumber
-        beatNumber: root.playbackModel.beatNumber
+        beatNumber: root.playbackPageAdapter?.isActive
+                    ? root.playbackPageAdapter.beatNumber
+                    : root.playbackModel.beatNumber
         maxBeatNumber: root.playbackModel.maxBeatNumber
+        enabled: !root.playbackPageAdapter?.isActive
 
         font: timeField.font
 
@@ -174,10 +193,57 @@ Item {
         }
     }
 
+    Row {
+        id: repeatOccurrenceField
+        anchors.left: measureAndBeatFields.right
+        anchors.leftMargin: 6
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 3
+        enabled: (!root.playbackPageAdapter || !root.playbackPageAdapter.isActive)
+                 && repeatOccurrenceField.occurrenceCount > 1
+
+        readonly property int occurrenceCount: root.playbackPageAdapter
+                                              ? root.playbackPageAdapter.repeatOccurrenceCount
+                                              : root.playbackModel.repeatOccurrenceCount
+        readonly property int navigationOrderEnd: occurrenceNumberField.navigation.order
+
+        StyledIconLabel {
+            anchors.verticalCenter: parent.verticalCenter
+            iconCode: IconCode.PLAY_REPEATS
+            font: ui.theme.toolbarIconsFont
+        }
+
+        NumberInputField {
+            id: occurrenceNumberField
+            anchors.verticalCenter: parent.verticalCenter
+            width: 24
+            value: repeatOccurrenceField.occurrenceCount > 1
+                   ? (root.playbackPageAdapter ? root.playbackPageAdapter.repeatOccurrenceIndex
+                                               : root.playbackModel.repeatOccurrenceIndex) + 1 : 1
+            minValue: 1
+            maxValue: Math.max(1, repeatOccurrenceField.occurrenceCount)
+            addLeadingZeros: false
+            font: timeField.font
+            navigation.panel: root.navPanel
+            navigation.name: "RepeatOccurrence"
+            navigation.order: measureAndBeatFields.navigationOrderEnd + 1
+            accessible.name: qsTrc("playback", "Repeat occurrence")
+
+            onValueEdited: function(newValue) {
+                const index = Math.max(0, Math.round(newValue) - 1)
+                if (root.playbackPageAdapter) {
+                    root.playbackPageAdapter.setRepeatOccurrenceIndex(index)
+                } else {
+                    root.playbackModel.setRepeatOccurrenceIndex(index)
+                }
+            }
+        }
+    }
+
     Loader {
         id: tempoLoader
 
-        anchors.left: measureAndBeatFields.right
+        anchors.left: repeatOccurrenceField.right
         anchors.leftMargin: 6
 
         readonly property int navigationOrderEnd: item?.navigation?.order ?? measureAndBeatFields.navigationOrderEnd
@@ -223,7 +289,9 @@ Item {
                 toolTipTitle: qsTrc("playback", "Speed")
 
                 navigation.panel: root.navPanel
-                navigation.order: measureAndBeatFields.navigationOrderEnd + 1
+                navigation.order: (repeatOccurrenceField.visible
+                                   ? repeatOccurrenceField.navigationOrderEnd
+                                   : measureAndBeatFields.navigationOrderEnd) + 1
 
                 contentItem: TempoView {
                     anchors.centerIn: parent

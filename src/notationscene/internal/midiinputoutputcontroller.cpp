@@ -23,7 +23,14 @@
 
 #include "midi/miditypes.h"
 
+#include <chrono>
+#include <cmath>
+#include <limits>
+#include <optional>
+
+#include "async/async.h"
 #include "log.h"
+#include "runtime.h"
 
 using namespace mu::notation;
 using namespace muse;
@@ -31,18 +38,32 @@ using namespace muse::midi;
 
 void MidiInputOutputController::init()
 {
-    if (!midiConfiguration()->midiPortIsAvalaible()) {
+    const auto midiConfig = midiConfiguration();
+    const auto inputPort = midiInPort();
+    const auto outputPort = midiOutPort();
+    if (!midiConfig || !inputPort || !outputPort || !configuration()) {
+        LOGE() << "Could not initialize MIDI input/output: required services are unavailable.";
         return;
     }
 
-    checkInputConnection();
-    checkOutputConnection();
+    if (!midiConfig->midiPortIsAvalaible()) {
+        return;
+    }
 
-    midiInPort()->availableDevicesChanged().onNotify(this, [this]() {
+    inputPort->eventReceived().onReceive(this, [this](const muse::midi::tick_t tick, const muse::midi::Event& event) {
+        const auto notationConfig = configuration();
+        if (!notationConfig || !notationConfig->isMidiInputEnabled()) {
+            return;
+        }
+
+        onMidiEventReceived(tick, event);
+    });
+
+    inputPort->availableDevicesChanged().onNotify(this, [this]() {
         checkInputConnection();
     });
 
-    midiConfiguration()->midiInputDeviceIdChanged().onNotify(this, [this]() {
+    midiConfig->midiInputDeviceIdChanged().onNotify(this, [this]() {
         MidiDeviceID deviceId = midiConfiguration()->midiInputDeviceId();
         Ret ret = midiInPort()->connect(deviceId);
         if (!ret) {
@@ -50,11 +71,11 @@ void MidiInputOutputController::init()
         }
     });
 
-    midiOutPort()->availableDevicesChanged().onNotify(this, [this]() {
+    outputPort->availableDevicesChanged().onNotify(this, [this]() {
         checkOutputConnection();
     });
 
-    midiConfiguration()->midiOutputDeviceIdChanged().onNotify(this, [this]() {
+    midiConfig->midiOutputDeviceIdChanged().onNotify(this, [this]() {
         MidiDeviceID deviceId = midiConfiguration()->midiOutputDeviceId();
         Ret ret = midiOutPort()->connect(deviceId);
         if (!ret) {
@@ -62,13 +83,8 @@ void MidiInputOutputController::init()
         }
     });
 
-    midiInPort()->eventReceived().onReceive(this, [this](const muse::midi::tick_t tick, const muse::midi::Event& event) {
-        if (!configuration()->isMidiInputEnabled()) {
-            return;
-        }
-
-        onMidiEventReceived(tick, event);
-    });
+    checkInputConnection();
+    checkOutputConnection();
 }
 
 void MidiInputOutputController::checkInputConnection()
@@ -133,8 +149,15 @@ void MidiInputOutputController::checkConnection(const muse::midi::MidiDeviceID& 
 void MidiInputOutputController::onMidiEventReceived(const muse::midi::tick_t tick, const muse::midi::Event& event)
 {
     UNUSED(tick)
+    const auto eventArrivalTime = std::chrono::steady_clock::now();
 
-    Ret ret = midiRemote()->process(event);
+    const auto remote = midiRemote();
+    if (!remote) {
+        LOGE() << "Could not process MIDI input: MIDI remote service is unavailable.";
+        return;
+    }
+
+    Ret ret = remote->process(event);
     if (check_ret(ret, Ret::Code::Undefined)) {
         //! NOTE Event not command, pass further
         // pass
@@ -146,10 +169,41 @@ void MidiInputOutputController::onMidiEventReceived(const muse::midi::tick_t tic
         return;
     }
 
-    auto notation = globalContext()->currentNotation();
-    if (notation) {
-        notation->midiInput()->onMidiEventReceived(event);
+    if (event.isChannelVoice()
+        && (event.opcode() == Event::Opcode::NoteOn || event.opcode() == Event::Opcode::NoteOff)) {
+        const auto practice = practiceController();
+        const auto sessionToken = practice ? practice->midiObservationSessionToken() : 0;
+        if (sessionToken != 0) {
+            // Sound goes through the default input path below; the practice controller only scores
+            muse::async::Async::call(this, [this, event, sessionToken, eventArrivalTime]() {
+                const auto practice = practiceController();
+                if (!practice) {
+                    return;
+                }
+
+                const auto playback = playbackController();
+                const std::optional<muse::audio::secs_t> playbackPosition = playback
+                                                                            ? playback->currentPlaybackPosition()
+                                                                            : std::optional<muse::audio::secs_t>();
+                const double timestampSeconds = playbackPosition && std::isfinite(*playbackPosition)
+                                                ? static_cast<double>(*playbackPosition)
+                                                : std::numeric_limits<double>::quiet_NaN();
+
+                const bool noteOn = event.opcode() == Event::Opcode::NoteOn && event.velocity16() != 0;
+                practice->addMidiObservationForSession(
+                    sessionToken,
+                    { event.pitchNote(), event.channel(), noteOn, timestampSeconds, "MIDI", eventArrivalTime });
+            }, muse::runtime::mainThreadId());
+        }
     }
+
+    muse::async::Async::call(this, [this, event]() {
+        const auto context = globalContext();
+        auto notation = context ? context->currentNotation() : nullptr;
+        if (notation) {
+            notation->midiInput()->onMidiEventReceived(event);
+        }
+    }, muse::runtime::mainThreadId());
 }
 
 muse::midi::MidiDeviceID MidiInputOutputController::firstAvailableDeviceId(const muse::midi::MidiDeviceList& devices) const

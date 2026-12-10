@@ -39,6 +39,36 @@ bool PlaybackControllerStub::isPlaying() const
     return false;
 }
 
+bool PlaybackControllerStub::startPlayback(muse::audio::secs_t)
+{
+    return false;
+}
+
+bool PlaybackControllerStub::pausePlayback()
+{
+    return false;
+}
+
+bool PlaybackControllerStub::resumePlayback()
+{
+    return false;
+}
+
+bool PlaybackControllerStub::stopPlayback()
+{
+    return false;
+}
+
+bool PlaybackControllerStub::seekPlaybackPosition(muse::audio::secs_t)
+{
+    return false;
+}
+
+std::optional<muse::audio::secs_t> PlaybackControllerStub::currentPlaybackPosition() const
+{
+    return std::nullopt;
+}
+
 muse::async::Notification PlaybackControllerStub::isPlayingChanged() const
 {
     return muse::async::Notification();
@@ -122,6 +152,15 @@ void PlaybackControllerStub::playNotes(const notation::NoteValList&, notation::s
 }
 
 void PlaybackControllerStub::playMetronome(int)
+{
+}
+
+muse::secs_t PlaybackControllerStub::startPracticeCountIn(int, int)
+{
+    return 0.0;
+}
+
+void PlaybackControllerStub::finishPracticeCountIn()
 {
 }
 

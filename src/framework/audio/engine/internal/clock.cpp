@@ -21,6 +21,8 @@
  */
 #include "clock.h"
 
+#include <utility>
+
 #include "common/audioerrors.h"
 
 using namespace muse;
@@ -51,6 +53,9 @@ void Clock::forward(const msecs_t nextMsecs)
         return;
     } else if (m_countDown != 0) {
         m_countDown = 0;
+        if (m_onCountDownEndedFunc) {
+            m_onCountDownEndedFunc();
+        }
         m_countDownEnded.notify();
     }
 
@@ -86,7 +91,7 @@ void Clock::setCurrentTime(msecs_t time)
 
 void Clock::start()
 {
-    m_status.set(PlaybackStatus::Running);
+    setStatus(PlaybackStatus::Running);
 }
 
 void Clock::reset()
@@ -98,19 +103,19 @@ void Clock::reset()
 
 void Clock::stop()
 {
-    m_status.set(PlaybackStatus::Stopped);
+    setStatus(PlaybackStatus::Stopped);
     seek(0);
     m_countDown = 0;
 }
 
 void Clock::pause()
 {
-    m_status.set(PlaybackStatus::Paused);
+    setStatus(PlaybackStatus::Paused);
 }
 
 void Clock::resume()
 {
-    m_status.set(PlaybackStatus::Running);
+    setStatus(PlaybackStatus::Running);
     seek(m_currentTime);
 }
 
@@ -180,6 +185,25 @@ PlaybackStatus Clock::status() const
 async::Channel<PlaybackStatus> Clock::statusChanged() const
 {
     return m_status.ch;
+}
+
+void Clock::setStatus(PlaybackStatus status)
+{
+    m_status.val = status;
+    if (m_onStatusChangedFunc) {
+        m_onStatusChangedFunc(status);
+    }
+    m_status.ch.send(status);
+}
+
+void Clock::setOnStatusChanged(OnStatusChangedFunc func)
+{
+    m_onStatusChangedFunc = std::move(func);
+}
+
+void Clock::setOnCountDownEnded(OnCountDownEndedFunc func)
+{
+    m_onCountDownEndedFunc = std::move(func);
 }
 
 void Clock::setOnAction(OnActionFunc func)

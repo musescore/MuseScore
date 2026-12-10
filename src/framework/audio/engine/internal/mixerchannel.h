@@ -38,13 +38,13 @@ class MixerChannel : public ITrackAudioOutput, public Contextable, public async:
     ContextInject<fx::IFxResolver> fxResolver = { this };
 
 public:
-    explicit MixerChannel(const TrackId trackId, const OutputSpec& outputSpec, IAudioSourcePtr source,
+    explicit MixerChannel(const TrackId trackId, const OutputSpec& outputSpec, ITrackAudioInputPtr source,
                           const IGetPlaybackPosition* getPlaybackPosition, const modularity::ContextPtr& iocCtx);
     explicit MixerChannel(const TrackId trackId, const OutputSpec& outputSpec, const IGetPlaybackPosition* getPlaybackPosition,
                           const modularity::ContextPtr& iocCtx);
 
     TrackId trackId() const;
-    IAudioSourcePtr source() const;
+    ITrackAudioInputPtr source() const;
 
     bool muted() const;
     async::Notification mutedChanged() const;
@@ -80,7 +80,7 @@ private:
     OutputSpec m_outputSpec;
     AudioOutputParams m_params;
 
-    IAudioSourcePtr m_audioSource = nullptr;
+    ITrackAudioInputPtr m_audioSource = nullptr;
     const IGetPlaybackPosition* m_getPlaybackPosition = nullptr;
     std::vector<IFxProcessorPtr> m_fxProcessors = {};
 

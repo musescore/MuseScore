@@ -51,7 +51,7 @@ const UiActionList PlaybackUiActions::s_mainActions = {
              IconCode::Code::PLAY
              ),
     UiAction("pause",
-             mu::context::UiCtxProjectOpened,
+             mu::context::UiCtxProjectOrPracticeOpened,
              mu::context::CTX_NOTATION_FOCUSED,
              TranslatableString("action", "Pause"),
              TranslatableString("action", "Pause playback"),
@@ -65,7 +65,7 @@ const UiActionList PlaybackUiActions::s_mainActions = {
              IconCode::Code::PAUSE
              ),
     UiAction("stop",
-             mu::context::UiCtxProjectOpened,
+             mu::context::UiCtxProjectOrPracticeOpened,
              mu::context::CTX_NOTATION_OPENED,
              TranslatableString("action", "Stop"),
              TranslatableString("action", "Stop playback"),
@@ -79,7 +79,7 @@ const UiActionList PlaybackUiActions::s_mainActions = {
              IconCode::Code::REWIND
              ),
     UiAction("loop",
-             mu::context::UiCtxProjectOpened,
+             mu::context::UiCtxProjectOrPracticeOpened,
              mu::context::CTX_NOTATION_FOCUSED,
              TranslatableString("action", "Loop playback"),
              TranslatableString("action", "Toggle ‘Loop playback’"),
@@ -87,7 +87,7 @@ const UiActionList PlaybackUiActions::s_mainActions = {
              Checkable::Yes
              ),
     UiAction("metronome",
-             mu::context::UiCtxProjectOpened,
+             mu::context::UiCtxProjectOrPracticeOpened,
              mu::context::CTX_NOTATION_FOCUSED,
              TranslatableString("action", "Metronome"),
              TranslatableString("action", "Toggle metronome playback"),
@@ -95,7 +95,7 @@ const UiActionList PlaybackUiActions::s_mainActions = {
              Checkable::Yes
              ),
     UiAction("playback-setup",
-             mu::context::UiCtxProjectOpened,
+             mu::context::UiCtxProjectOrPracticeOpened,
              mu::context::CTX_NOTATION_FOCUSED,
              TranslatableString("action", "Playback setup"),
              TranslatableString("action", "Open playback setup dialog"),

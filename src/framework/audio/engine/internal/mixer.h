@@ -87,6 +87,7 @@ private:
     msecs_t playbackPosition() const override;
     samples_t playbackPositionSamples() const override;
 
+    samples_t processBlock(float* outBuffer, samples_t samplesPerChannel);
     void processTrackChannels(size_t outBufferSize, size_t samplesPerChannel, TracksData& outTracksData);
     void mixOutputFromChannel(float* outBuffer, const float* inBuffer, unsigned int samplesCount) const;
     void prepareAuxBuffers(size_t outBufferSize);

@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "async/channel.h"
 
 #include "notationtypes.h"
@@ -40,6 +42,9 @@ public:
     virtual muse::async::Channel<std::vector<const Note*> > notesReceived() const = 0;
 
     virtual void onRealtimeAdvance() = 0;
+
+    // While set, MIDI input only plays sound on the given staff's instrument: it never enters or writes note input
+    virtual void setPreviewOnlyStaff(const std::optional<staff_idx_t>& staffIdx) = 0;
 };
 
 using INotationMidiInputPtr = std::shared_ptr<INotationMidiInput>;

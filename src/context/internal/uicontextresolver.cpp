@@ -38,6 +38,7 @@ using namespace muse::ui;
 static const muse::Uri HOME_PAGE_URI("musescore://home");
 static const muse::Uri NOTATION_PAGE_URI("musescore://notation");
 static const muse::Uri PUBLISH_PAGE_URI("musescore://publish");
+static const muse::Uri PRACTICE_PAGE_URI("musescore://practice");
 static const muse::Uri DEVTOOLS_PAGE_URI("musescore://devtools");
 
 static const muse::Uri EXTENSIONS_DIALOG_URI("muse://extensions/viewer");
@@ -116,6 +117,10 @@ UiContext UiContextResolver::resolveCurrentUiContext() const
         return context::UiCtxPublishOpened;
     }
 
+    if (currentUri == PRACTICE_PAGE_URI) {
+        return context::UiCtxPracticeOpened;
+    }
+
     if (currentUri == DEVTOOLS_PAGE_URI) {
         return context::UiCtxDevToolsOpened;
     }
@@ -134,6 +139,10 @@ bool UiContextResolver::match(const muse::ui::UiContext& currentCtx, const muse:
 {
     if (actCtx == context::UiCtxAny) {
         return true;
+    }
+
+    if (actCtx == context::UiCtxProjectOrPracticeOpened) {
+        return currentCtx == context::UiCtxPracticeOpened || match(currentCtx, context::UiCtxProjectOpened);
     }
 
     UiContext currCtx = currentCtx;

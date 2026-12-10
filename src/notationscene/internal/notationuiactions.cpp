@@ -1507,21 +1507,21 @@ const UiActionList NotationUiActions::s_actions = {
              TranslatableString("action", "Reset entire score to default layout")
              ),
     UiAction("zoomin",
-             mu::context::UiCtxProjectOpened,
+             mu::context::UiCtxProjectOrPracticeOpened,
              mu::context::CTX_NOTATION_OPENED,
              TranslatableString("action", "Zoom in"),
              TranslatableString("action", "Zoom in"),
              IconCode::Code::ZOOM_IN
              ),
     UiAction("zoomout",
-             mu::context::UiCtxProjectOpened,
+             mu::context::UiCtxProjectOrPracticeOpened,
              mu::context::CTX_NOTATION_OPENED,
              TranslatableString("action", "Zoom out"),
              TranslatableString("action", "Zoom out"),
              IconCode::Code::ZOOM_OUT
              ),
     UiAction("zoom100",
-             mu::context::UiCtxProjectOpened,
+             mu::context::UiCtxProjectOrPracticeOpened,
              mu::context::CTX_NOTATION_OPENED,
              TranslatableString("action", "Zoom to 100%"),
              TranslatableString("action", "Zoom to 100%")

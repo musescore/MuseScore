@@ -21,6 +21,7 @@
  */
 #pragma once
 
+#include <atomic>
 #include <functional>
 
 #include "global/modularity/imoduleinterface.h"
@@ -120,6 +121,8 @@ enum class Method {
 
     // Transport
     TransportEventReceived,
+
+    UnsubscribePlaybackStream,
 };
 
 inline std::string to_string(Method m)
@@ -207,6 +210,7 @@ inline std::string to_string(Method m)
 
     // Transport
     case Method::TransportEventReceived: return "TransportEventReceived";
+    case Method::UnsubscribePlaybackStream: return "UnsubscribePlaybackStream";
     }
 
     assert(false && "unknown enum value");
@@ -258,7 +262,7 @@ enum class StreamName {
     PlaybackPositionStream,
 
     InputProcessingProgressStream,
-    SaveSoundTrackProgressStream
+    SaveSoundTrackProgressStream,
 };
 
 inline std::string to_string(StreamName n)
@@ -281,21 +285,20 @@ inline std::string to_string(StreamName n)
 
 using StreamId = uint32_t;
 
-inline StreamId& last_stream_id()
+inline std::atomic<StreamId>& last_stream_id()
 {
-    static StreamId lastStreamId = 0;
+    static std::atomic<StreamId> lastStreamId { 0 };
     return lastStreamId;
 }
 
 inline void set_last_stream_id(StreamId id)
 {
-    last_stream_id() = id;
+    last_stream_id().store(id, std::memory_order_relaxed);
 }
 
 inline StreamId new_stream_id()
 {
-    ++last_stream_id();
-    return last_stream_id();
+    return last_stream_id().fetch_add(1, std::memory_order_relaxed) + 1;
 }
 
 struct StreamMsg {
@@ -460,9 +463,8 @@ void RpcStream<Types...>::deinit()
 // msgs
 inline CallId new_call_id()
 {
-    static CallId lastId = 0;
-    ++lastId;
-    return lastId;
+    static std::atomic<CallId> lastId { 0 };
+    return lastId.fetch_add(1, std::memory_order_relaxed) + 1;
 }
 
 inline Msg make_request(Method m, const ByteArray& data = ByteArray())

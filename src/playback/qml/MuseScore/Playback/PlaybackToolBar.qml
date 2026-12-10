@@ -32,6 +32,7 @@ Item {
     id: root
 
     property alias floating: thePlaybackModel.isToolbarFloating
+    property var playbackPageAdapter: null
 
     property NavigationPanel navigationPanel: NavigationPanel {
         id: navPanel
@@ -61,12 +62,14 @@ Item {
 
         width: childrenRect.width
 
-        enabled: thePlaybackModel.isPlayAllowed
+        enabled: Boolean(root.playbackPageAdapter) ? root.playbackPageAdapter.isActive
+                                                    : thePlaybackModel.isPlayAllowed
 
         PlaybackToolBarActions {
             id: playbackActions
 
             playbackModel: thePlaybackModel
+            playbackPageAdapter: root.playbackPageAdapter
             floating: root.floating
 
             navPanel: root.navigationPanel

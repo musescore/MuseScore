@@ -664,7 +664,8 @@ Color EngravingItem::curColor(bool isVisible, Color normalColor, const rendering
 {
     // the default element color is always interpreted as black in printing
     if (opt.isPrinting) {
-        return (normalColor == configuration()->defaultColor()) ? Color::BLACK : normalColor;
+        Color color = (normalColor == configuration()->defaultColor()) ? Color::BLACK : normalColor;
+        return opt.overrideItemColor ? opt.overrideItemColor(this, color) : color;
     }
 
     if (flag(ElementFlag::DROP_TARGET)) {
@@ -676,6 +677,10 @@ Color EngravingItem::curColor(bool isVisible, Color normalColor, const rendering
         marked = toNote(this)->mark();
     }
 
+    auto maybeOverrideColor = [&](Color color) -> Color {
+        return opt.overrideItemColor ? opt.overrideItemColor(this, color) : color;
+    };
+
     if (selected() || marked) {
         voice_idx_t voiceForColorChoice = track() == muse::nidx ? 0 : voice();
         if (hasVoiceAssignmentProperties()) {
@@ -684,7 +689,8 @@ Color EngravingItem::curColor(bool isVisible, Color normalColor, const rendering
                 voiceForColorChoice = VOICES;
             }
         }
-        return configuration()->selectionColor(voiceForColorChoice, isVisible, isUnlinkedFromMaster());
+        return maybeOverrideColor(
+            configuration()->selectionColor(voiceForColorChoice, isVisible, isUnlinkedFromMaster()));
     }
 
     if (!isVisible) {
@@ -693,12 +699,12 @@ Color EngravingItem::curColor(bool isVisible, Color normalColor, const rendering
 
     if (opt.invertColors) {
         if (normalColor == configuration()->defaultColor()) {
-            return configuration()->scoreInversionColor();
+            return maybeOverrideColor(configuration()->scoreInversionColor());
         }
-        return normalColor.inverted();
+        return maybeOverrideColor(normalColor.inverted());
     }
 
-    return normalColor;
+    return maybeOverrideColor(normalColor);
 }
 
 PointF EngravingItem::systemPos() const

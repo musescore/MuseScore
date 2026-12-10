@@ -24,6 +24,7 @@
 
 #include <unordered_map>
 #include <map>
+#include <set>
 #include <functional>
 
 #include "async/asyncable.h"
@@ -62,6 +63,9 @@ public:
     void setSendEventsOnScoreChange(const InstrumentTrackId& trackId, bool send);
     void sendEventsForChangedTracks();
 
+    // Drops the score's own notes for every track of the part (live/off-stream sound is unaffected)
+    void setPartPlaybackSilenced(const ID& partId, bool silenced);
+
     muse::async::Channel<InstrumentTrackIdSet> tracksDataChanged() const;
 
     bool isPlayRepeatsEnabled() const;
@@ -86,14 +90,19 @@ public:
     muse::mpe::PlaybackData& resolveTrackPlaybackData(const ID& partId, const String& instrumentId);
 
     void triggerEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::duration_t duration, bool flushSound);
+    void triggerTimedEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::timestamp_t delay,
+                                    muse::mpe::duration_t duration);
+    void flushTimedOffStream(const InstrumentTrackId& trackId);
     void triggerMetronome(int tick);
-    void triggerCountIn(int tick, muse::mpe::duration_t& countInDuration);
+    void triggerCountIn(int tick, muse::mpe::duration_t& countInDuration, int bars = 1);
 
     InstrumentTrackIdSet existingTrackIdSet() const;
     muse::async::Channel<InstrumentTrackId> trackAdded() const;
     muse::async::Channel<InstrumentTrackId> trackRemoved() const;
 
 private:
+    void triggerEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::duration_t duration,
+                               muse::mpe::timestamp_t timestamp, bool flushSound, bool timed);
     static const InstrumentTrackId METRONOME_TRACK_ID;
     static const InstrumentTrackId CHORD_SYMBOLS_TRACK_ID;
 
@@ -141,6 +150,7 @@ private:
     void notifyAboutChanges(const InstrumentTrackIdSet& oldTracks, const InstrumentTrackIdSet& changedTracks);
 
     void sendEvents(const InstrumentTrackId& trackId);
+    void sendMainStream(const InstrumentTrackId& trackId, muse::mpe::PlaybackData& data);
 
     void removeEventsFromRange(const track_idx_t trackFrom, const track_idx_t trackTo, const muse::mpe::timestamp_t timestampFrom = -1,
                                const muse::mpe::timestamp_t timestampTo = -1, ChangedTrackIdSet* trackChanges = nullptr);
@@ -173,6 +183,7 @@ private:
     std::unordered_map<InstrumentTrackId, PlaybackContextPtr> m_playbackCtxMap;
     std::unordered_map<InstrumentTrackId, muse::mpe::PlaybackData> m_playbackDataMap;
     std::unordered_map<InstrumentTrackId, bool> m_sendEventsOnScoreChangeMap;
+    std::set<ID> m_silencedParts;
 
     InstrumentTrackIdSet m_changedTrackIdSet;
 

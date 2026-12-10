@@ -101,15 +101,12 @@ void NotationSceneModule::onInit(const IApplication::RunMode& mode)
     m_configuration->init();
     m_actionController->init();
     m_notationUiActions->init();
-
-    if (mode == IApplication::RunMode::GuiApp) {
-        m_midiInputOutputController->init();
-    }
 }
 
 void NotationSceneModule::onAllInited(const IApplication::RunMode& mode)
 {
     if (mode == IApplication::RunMode::GuiApp) {
+        m_midiInputOutputController->init();
         NotationActionsShortcutsMigrator::migrate();
     }
 }

@@ -23,6 +23,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <set>
 
 #include "global/async/asyncable.h"
@@ -52,6 +53,7 @@ public:
     {
         m_playbackData.mainStream.disconnect(this);
         m_playbackData.offStream.disconnect(this);
+        m_playbackData.timedOffStream.disconnect(this);
     }
 
     void load(const mpe::PlaybackData& data)
@@ -79,6 +81,16 @@ public:
             }
 
             updateOffStreamEvents(events, dynamics);
+        });
+
+        m_playbackData.timedOffStream.onReceive(this, [this](const mpe::PlaybackEventsMap& events,
+                                                             const mpe::DynamicLevelLayers& dynamics,
+                                                             bool flush) {
+            if (flush) {
+                flushOffstream();
+            }
+
+            appendTimedOffStreamEvents(events, dynamics);
         });
 
         updateMainStreamEvents(data.originEvents, data.dynamics);
@@ -113,6 +125,20 @@ public:
 
         if (m_onOffStreamFlushed) {
             m_onOffStreamFlushed();
+        }
+    }
+
+    void appendTimedOffStreamEventSequences(const EventSequenceMap& events)
+    {
+        ONLY_AUDIO_ENGINE_THREAD;
+
+        for (const auto& pair : events) {
+            EventSequence& destination = m_offStreamEvents[m_offstreamPosition + pair.first];
+            destination.insert(destination.end(), pair.second.cbegin(), pair.second.cend());
+        }
+
+        if (!events.empty()) {
+            m_currentOffSequenceIt = m_offStreamEvents.lower_bound(m_offstreamPosition);
         }
     }
 
@@ -198,8 +224,15 @@ public:
         }
 
         // Empty sequence means to continue the previous sequence
-        result.emplace(m_playbackPosition, EventSequence());
+        const msecs_t sequenceStart = m_playbackPosition;
+        result.emplace(sequenceStart, EventSequence());
         m_playbackPosition += nextMsecs;
+
+        // Live (off stream) events keep sounding while the transport runs
+        if (m_currentOffSequenceIt != m_offStreamEvents.cend()) {
+            m_offstreamPosition += nextMsecs;
+            handleOffStream(result, sequenceStart);
+        }
 
         if (m_currentMainSequenceIt == m_mainStreamEvents.cend()) {
             return result;
@@ -212,6 +245,8 @@ public:
 
 protected:
     virtual void updateOffStreamEvents(const mpe::PlaybackEventsMap& events, const mpe::DynamicLevelLayers& dynamics) = 0;
+    virtual void appendTimedOffStreamEvents(const mpe::PlaybackEventsMap& events,
+                                            const mpe::DynamicLevelLayers& dynamics) = 0;
     virtual void updateMainStreamEvents(const mpe::PlaybackEventsMap& events, const mpe::DynamicLevelLayers& dynamics) = 0;
 
     void resetAllIterators()
@@ -242,7 +277,7 @@ protected:
         }
     }
 
-    void handleOffStream(EventSequenceMap& result)
+    void handleOffStream(EventSequenceMap& result, const std::optional<msecs_t> targetKey = std::nullopt)
     {
         if (m_offStreamEvents.empty()) {
             return;
@@ -250,7 +285,7 @@ protected:
 
         while (m_currentOffSequenceIt != m_offStreamEvents.end()
                && m_currentOffSequenceIt->first <= m_offstreamPosition) {
-            EventSequence& sequence = result[m_currentOffSequenceIt->first];
+            EventSequence& sequence = result[targetKey.value_or(m_currentOffSequenceIt->first)];
             sequence.insert(sequence.end(), std::make_move_iterator(m_currentOffSequenceIt->second.begin()),
                             std::make_move_iterator(m_currentOffSequenceIt->second.end()));
             m_currentOffSequenceIt = m_offStreamEvents.erase(m_currentOffSequenceIt);

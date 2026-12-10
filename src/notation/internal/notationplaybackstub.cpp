@@ -48,6 +48,10 @@ void NotationPlaybackStub::sendEventsForChangedTracks()
 {
 }
 
+void NotationPlaybackStub::setPartPlaybackSilenced(const muse::ID&, bool)
+{
+}
+
 muse::async::Channel<InstrumentTrackIdSet> NotationPlaybackStub::tracksDataChanged() const
 {
     return {};
@@ -79,11 +83,20 @@ void NotationPlaybackStub::triggerEventsForItems(const std::vector<const Engravi
 {
 }
 
+void NotationPlaybackStub::triggerTimedEventsForItems(const std::vector<const EngravingItem*>&, muse::mpe::timestamp_t,
+                                                      muse::mpe::duration_t)
+{
+}
+
+void NotationPlaybackStub::flushTimedOffStream(const engraving::InstrumentTrackId&)
+{
+}
+
 void NotationPlaybackStub::triggerMetronome(muse::midi::tick_t)
 {
 }
 
-void NotationPlaybackStub::triggerCountIn(muse::midi::tick_t, muse::secs_t&)
+void NotationPlaybackStub::triggerCountIn(muse::midi::tick_t, muse::secs_t&, int)
 {
 }
 
@@ -121,6 +134,11 @@ muse::audio::secs_t NotationPlaybackStub::playedTickToSec(tick_t) const
     return muse::audio::secs_t();
 }
 
+muse::audio::secs_t NotationPlaybackStub::playedTickToSec(tick_t, bool) const
+{
+    return muse::audio::secs_t();
+}
+
 tick_t NotationPlaybackStub::secToPlayedTick(muse::audio::secs_t) const
 {
     return 0;
@@ -132,6 +150,11 @@ tick_t NotationPlaybackStub::secToTick(muse::audio::secs_t) const
 }
 
 RetVal<muse::midi::tick_t> NotationPlaybackStub::playPositionTickByRawTick(muse::midi::tick_t) const
+{
+    return RetVal<muse::midi::tick_t>::make_ok(0);
+}
+
+RetVal<muse::midi::tick_t> NotationPlaybackStub::playPositionTickByRawTick(muse::midi::tick_t, bool) const
 {
     return RetVal<muse::midi::tick_t>::make_ok(0);
 }

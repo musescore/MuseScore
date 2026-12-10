@@ -42,6 +42,10 @@ qt_add_qml_module(appshell_qml
         mainwindowtitleprovider.h
         notationpagemodel.cpp
         notationpagemodel.h
+        practicepanelmodel.cpp
+        practicepanelmodel.h
+        practicepartlist.cpp
+        practicepartlist.h
         notationstatusbarmodel.cpp
         notationstatusbarmodel.h
         PublishPage/publishtoolbarmodel.cpp
@@ -80,6 +84,9 @@ qt_add_qml_module(appshell_qml
         platform/AppButtonBackground.qml
         platform/AppMenuBar.qml
         platform/PlatformMenuBar.qml
+        PracticePage/PracticePage.qml
+        PracticePage/PracticeProgressPanel.qml
+        PracticePage/PracticeToolBar.qml
         PublishPage/PublishPage.qml
         PublishPage/PublishToolBar.qml
         WelcomeDialog.qml
@@ -144,6 +151,12 @@ if (NOT OS_IS_MAC)
 endif(NOT OS_IS_MAC)
 
 fixup_qml_module_dependencies(appshell_qml)
+
+target_link_libraries(appshell_qml PRIVATE
+    context
+    notation
+    practice
+)
 
 # Not adding this to the QML module because it isn't really part of the QML code
 qt_add_resources(appshell_qml appshell_qml_resources

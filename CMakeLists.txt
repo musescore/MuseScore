@@ -125,6 +125,9 @@ option(MUE_BUILD_PLAYBACK_MODULE "Build playback module" ON)
 option(MUE_BUILD_PLAYBACK_QML "Build playback QML" ${MUE_BUILD_PLAYBACK_MODULE})
 option(MUE_BUILD_PLAYBACK_TESTS "Build playback tests" ${MUE_BUILD_PLAYBACK_MODULE})
 
+option(MUE_BUILD_PRACTICE_MODULE "Build practice module" ON)
+option(MUE_BUILD_PRACTICE_TESTS "Build practice tests" ${MUE_BUILD_PRACTICE_MODULE})
+
 option(MUE_BUILD_PREFERENCES_MODULE "Build preferences module" ON)
 option(MUE_BUILD_PRINT_MODULE "Build print module" ON)
 

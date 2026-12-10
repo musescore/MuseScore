@@ -24,6 +24,8 @@
 
 #include "async/notifylist.h"
 
+#include <algorithm>
+
 #include "defer.h"
 
 #include "log.h"
@@ -64,6 +66,10 @@ void MixerPanelModel::init()
 
     controller()->trackRemoved().onReceive(this, [this](const TrackId trackId) {
         removeItem(trackId);
+    });
+
+    practiceController()->practiceTracksChanged().onNotify(this, [this]() {
+        syncPracticeItems();
     });
 
     load();
@@ -173,6 +179,10 @@ void MixerPanelModel::loadItems()
         if (configuration()->isAuxChannelVisible(it->first)) {
             m_mixerChannelList.push_back(buildAuxChannelItem(it->first, it->second));
         }
+    }
+
+    for (const TrackId practiceTrackId : practiceController()->practiceTrackIds()) {
+        m_mixerChannelList.push_back(buildPracticeChannelItem(practiceTrackId));
     }
 
     m_masterChannelItem = buildMasterChannelItem();
@@ -546,6 +556,81 @@ MixerChannelItem* MixerPanelModel::buildAuxChannelItem(aux_channel_idx_t index, 
     });
 
     return item;
+}
+
+MixerChannelItem* MixerPanelModel::buildPracticeChannelItem(const TrackId trackId)
+{
+    MixerChannelItem* item = new MixerChannelItem(
+        this, MixerChannelItem::Type::Practice, false /*outputOnly*/, trackId);
+    item->setPanelSection(m_navigationSection);
+
+    playback()->inputParams(m_currentTrackSequenceId, trackId)
+    .onResolve(this, [this, trackId](AudioInputParams inParams) {
+        if (MixerChannelItem* item = findChannelItem(trackId)) {
+            item->loadInputParams(std::move(inParams));
+        }
+    });
+
+    playback()->trackName(m_currentTrackSequenceId, trackId)
+    .onResolve(this, [this, trackId](const RetVal<TrackName>& trackName) {
+        if (trackName.ret) {
+            if (MixerChannelItem* item = findChannelItem(trackId)) {
+                item->setTitle(QString::fromStdString(trackName.val));
+            }
+        }
+    });
+
+    playback()->outputParams(m_currentTrackSequenceId, trackId)
+    .onResolve(this, [this, trackId](AudioOutputParams outParams) {
+        if (MixerChannelItem* item = findChannelItem(trackId)) {
+            loadOutputParams(item, std::move(outParams));
+        }
+    });
+
+    playback()->signalChanges(m_currentTrackSequenceId, trackId)
+    .onResolve(this, [this, trackId](AudioSignalChanges signalChanges) {
+        if (MixerChannelItem* item = findChannelItem(trackId)) {
+            item->subscribeOnAudioSignalChanges(std::move(signalChanges));
+        }
+    });
+
+    connect(item, &MixerChannelItem::inputParamsChanged, this, [this, trackId](const AudioInputParams& params) {
+        playback()->setInputParams(m_currentTrackSequenceId, trackId, params);
+    });
+
+    connect(item, &MixerChannelItem::outputParamsChanged, this, [this, trackId](const AudioOutputParams& params) {
+        playback()->setOutputParams(m_currentTrackSequenceId, trackId, params);
+    });
+
+    connect(item, &MixerChannelItem::soloMuteStateChanged, this,
+            [this, trackId, item](const notation::INotationSoloMuteState::SoloMuteState&) {
+        playback()->setOutputParams(m_currentTrackSequenceId, trackId, item->outputParams());
+    });
+
+    return item;
+}
+
+void MixerPanelModel::syncPracticeItems()
+{
+    if (m_currentTrackSequenceId == -1 || !m_masterChannelItem) {
+        return;
+    }
+
+    const std::vector<TrackId> ids = practiceController()->practiceTrackIds();
+
+    for (int i = m_mixerChannelList.size() - 1; i >= 0; --i) {
+        const MixerChannelItem* item = m_mixerChannelList.at(i);
+        if (item->type() == MixerChannelItem::Type::Practice
+            && std::find(ids.begin(), ids.end(), item->trackId()) == ids.end()) {
+            removeItem(item->trackId());
+        }
+    }
+
+    for (const TrackId id : ids) {
+        if (indexOf(id) == INVALID_INDEX) {
+            addItem(buildPracticeChannelItem(id), masterChannelIndex());
+        }
+    }
 }
 
 MixerChannelItem* MixerPanelModel::buildMasterChannelItem()

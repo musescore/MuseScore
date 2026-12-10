@@ -255,6 +255,12 @@
 #include "stubs/playback/playbackstubmodule.h"
 #endif
 
+#ifdef MUE_BUILD_PRACTICE_MODULE
+#include "practice/practicemodule.h"
+#else
+#include "stubs/practice/practicestubmodule.h"
+#endif
+
 #ifdef MUE_BUILD_PREFERENCES_MODULE
 #include "preferences/preferencesmodule.h"
 #endif
@@ -410,6 +416,7 @@ std::shared_ptr<muse::IApplication> AppFactory::newGuiApp(const CmdOptions& opti
     app->addModule(new mu::notation::NotationSceneModule());
     app->addModule(new mu::palette::PaletteModule());
     app->addModule(new mu::playback::PlaybackModule());
+    app->addModule(new mu::practice::PracticeModule());
 #ifdef MUE_BUILD_PREFERENCES_MODULE
     app->addModule(new mu::preferences::PreferencesModule());
 #endif

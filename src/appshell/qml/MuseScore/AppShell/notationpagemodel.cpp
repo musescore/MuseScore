@@ -156,9 +156,19 @@ QString NotationPageModel::pianoKeyboardPanelName() const
     return PIANO_KEYBOARD_PANEL_NAME;
 }
 
+QString NotationPageModel::practicePianoKeyboardPanelName() const
+{
+    return PRACTICE_PIANO_KEYBOARD_PANEL_NAME;
+}
+
 QString NotationPageModel::timelinePanelName() const
 {
     return TIMELINE_PANEL_NAME;
+}
+
+QString NotationPageModel::practiceTimelinePanelName() const
+{
+    return PRACTICE_TIMELINE_PANEL_NAME;
 }
 
 QString NotationPageModel::drumsetPanelName() const
@@ -210,7 +220,21 @@ void NotationPageModel::toggleDock(const QString& name)
         return;
     }
 
-    dispatcher()->dispatch("dock-toggle", ActionData::make_arg1<QString>(name));
+    QString dockName = name;
+    if (dockName == MIXER_PANEL_NAME && uiContextResolver()->currentUiContext() == context::UiCtxPracticeOpened) {
+        dockName = PRACTICE_MIXER_PANEL_NAME;
+    }
+
+    if (dockName == PIANO_KEYBOARD_PANEL_NAME
+        && uiContextResolver()->currentUiContext() == context::UiCtxPracticeOpened) {
+        dockName = PRACTICE_PIANO_KEYBOARD_PANEL_NAME;
+    }
+
+    if (dockName == TIMELINE_PANEL_NAME && uiContextResolver()->currentUiContext() == context::UiCtxPracticeOpened) {
+        dockName = PRACTICE_TIMELINE_PANEL_NAME;
+    }
+
+    dispatcher()->dispatch("dock-toggle", ActionData::make_arg1<QString>(dockName));
 }
 
 void NotationPageModel::scheduleUpdateDrumsetPanelVisibility()

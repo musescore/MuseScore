@@ -802,7 +802,8 @@ TEST_F(Audio_RpcPackerTests, MPE_PlaybackData)
                  origin.setupData,
                  origin.dynamics,
                  origin.mainStream,
-                 origin.offStream);
+                 origin.offStream,
+                 origin.timedOffStream);
 
     ByteArray data = rpc::RpcPacker::pack(origin);
 

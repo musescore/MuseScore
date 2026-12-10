@@ -48,6 +48,8 @@ MixerPanelSection {
                 return ui.theme.accentColor
             case MixerChannelItem.Aux:
                 return "#63D47B"
+            case MixerChannelItem.Practice:
+                return "#F5A623"
             case MixerChannelItem.Master:
                 return "#F87BDC"
             }

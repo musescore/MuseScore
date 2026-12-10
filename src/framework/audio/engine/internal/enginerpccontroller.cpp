@@ -133,6 +133,14 @@ void EngineRpcController::init()
         IF_ASSERT_FAILED(RpcPacker::unpack(msg.data, seqId)) {
             return;
         }
+        for (auto it = m_playbackStreams.begin(); it != m_playbackStreams.end();) {
+            if (it->second == seqId) {
+                channel()->removeStream(it->first);
+                it = m_playbackStreams.erase(it);
+            } else {
+                ++it;
+            }
+        }
         playback()->removeSequence(seqId);
         channel()->send(rpc::make_response(msg, RpcPacker::pack(true)));
     });
@@ -482,6 +490,7 @@ void EngineRpcController::init()
         PlaybackStatus status = playback()->playbackStatus(seqId);
         async::Channel<PlaybackStatus> ch = playback()->playbackStatusChanged(seqId);
         StreamId streamId = channel()->addSendStream(StreamName::PlaybackStatusStream, ch);
+        m_playbackStreams.emplace(streamId, seqId);
         channel()->send(rpc::make_response(msg, RpcPacker::pack(status, streamId)));
     });
 
@@ -495,7 +504,22 @@ void EngineRpcController::init()
         secs_t pos = playback()->playbackPosition(seqId);
         async::Channel<secs_t> ch = playback()->playbackPositionChanged(seqId);
         StreamId streamId = channel()->addSendStream(StreamName::PlaybackPositionStream, ch);
+        m_playbackStreams.emplace(streamId, seqId);
         channel()->send(rpc::make_response(msg, RpcPacker::pack(pos, streamId)));
+    });
+
+    onQuickMethod(Method::UnsubscribePlaybackStream, [this](const Msg& msg) {
+        TrackSequenceId seqId = 0;
+        StreamId streamId = 0;
+        if (!RpcPacker::unpack(msg.data, seqId, streamId)) {
+            LOGE() << "Invalid playback stream unsubscription request.";
+            return;
+        }
+        auto it = m_playbackStreams.find(streamId);
+        if (it != m_playbackStreams.end() && it->second == seqId) {
+            channel()->removeStream(streamId);
+            m_playbackStreams.erase(it);
+        }
     });
 
     // Output
@@ -663,6 +687,11 @@ void EngineRpcController::deinit()
 
     m_terminated = true;
 
+    for (const auto& stream : m_playbackStreams) {
+        channel()->removeStream(stream.first);
+    }
+    m_playbackStreams.clear();
+
     playback()->trackAdded().disconnect(this);
     playback()->trackRemoved().disconnect(this);
     playback()->inputParamsChanged().disconnect(this);
@@ -673,4 +702,5 @@ void EngineRpcController::deinit()
         channel()->onMethod(m, nullptr);
     }
     m_usedMethods.clear();
+
 }

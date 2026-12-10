@@ -37,8 +37,14 @@
 #include "audio/devtools/inputlag.h"
 
 #include "containers.h"
+#include "context/uicontext.h"
 #include "defer.h"
 #include "log.h"
+
+#include <atomic>
+#include <cmath>
+#include <limits>
+#include <string>
 
 using namespace muse;
 using namespace muse::actions;
@@ -203,6 +209,78 @@ bool PlaybackController::isPlaying() const
     return currentPlayer()->playbackStatus() == PlaybackStatus::Running;
 }
 
+bool PlaybackController::startPlayback(const secs_t position)
+{
+    IPlayerPtr player = currentPlayer();
+    if (!isPlayAllowed() || !player || !std::isfinite(position) || position < 0.0 || position >= totalPlayTime()) {
+        return false;
+    }
+
+    player->stop();
+    seek(position);
+    if (notationPlayback()) {
+        notationPlayback()->sendEventsForChangedTracks();
+    }
+    m_currentTick = notationPlayback() ? notationPlayback()->secToTick(position) : m_currentTick;
+    play(false /*useLoopStart*/, false /*useCountIn*/);
+    return true;
+}
+
+bool PlaybackController::pausePlayback()
+{
+    const IPlayerPtr player = currentPlayer();
+    if (!player) {
+        return false;
+    }
+    if (!isPlaying()) {
+        return false;
+    }
+
+    pause(/*select*/ false);
+    return true;
+}
+
+bool PlaybackController::resumePlayback()
+{
+    if (!currentPlayer() || !isPaused() || !isPlayAllowed()) {
+        return false;
+    }
+
+    resume(false /*useCountIn*/);
+    return true;
+}
+
+bool PlaybackController::stopPlayback()
+{
+    if (!currentPlayer()) {
+        return false;
+    }
+
+    ++m_playbackRequestGeneration;
+    currentPlayer()->stop();
+    return true;
+}
+
+bool PlaybackController::seekPlaybackPosition(const secs_t position)
+{
+    if (!currentPlayer() || !std::isfinite(position) || position < 0.0 || position >= totalPlayTime()) {
+        return false;
+    }
+
+    seek(position);
+    return true;
+}
+
+std::optional<secs_t> PlaybackController::currentPlaybackPosition() const
+{
+    IPlayerPtr player = currentPlayer();
+    if (!player) {
+        return std::nullopt;
+    }
+
+    return player->playbackPosition();
+}
+
 bool PlaybackController::isPaused() const
 {
     if (!currentPlayer()) {
@@ -256,7 +334,12 @@ void PlaybackController::seek(const audio::secs_t secs, const bool flushSound)
         return;
     }
 
+    ++m_playbackRequestGeneration;
+    if (notationPlayback()) {
+        m_currentTick = notationPlayback()->secToTick(secs);
+    }
     currentPlayer()->seek(secs, flushSound);
+    m_currentPlaybackPositionChanged.send(secs, m_currentTick);
 }
 
 muse::async::Channel<secs_t, tick_t> PlaybackController::currentPlaybackPositionChanged() const
@@ -282,6 +365,27 @@ const IPlaybackController::InstrumentTrackIdMap& PlaybackController::instrumentT
 const IPlaybackController::AuxTrackIdMap& PlaybackController::auxTrackIdMap() const
 {
     return m_auxTrackIdMap;
+}
+
+const IPlaybackController::PracticeTrackIdMap& PlaybackController::practiceTrackIdMap() const
+{
+    return m_practiceTrackIdMap;
+}
+
+void PlaybackController::registerPracticeTrack(const std::string& trackKey, muse::audio::TrackId trackId)
+{
+    m_practiceTrackIdMap[trackKey] = trackId;
+    m_trackAdded.send(trackId);
+}
+
+void PlaybackController::unregisterPracticeTrack(const std::string& trackKey)
+{
+    auto it = m_practiceTrackIdMap.find(trackKey);
+    if (it != m_practiceTrackIdMap.end()) {
+        muse::audio::TrackId trackId = it->second;
+        m_practiceTrackIdMap.erase(it);
+        m_trackRemoved.send(trackId);
+    }
 }
 
 Channel<TrackId> PlaybackController::trackAdded() const
@@ -408,6 +512,29 @@ void PlaybackController::playNotes(const NoteValList& notes, staff_idx_t staffId
 void PlaybackController::playMetronome(int tick)
 {
     notationPlayback()->triggerMetronome(tick);
+}
+
+secs_t PlaybackController::startPracticeCountIn(int bars, int rawTick)
+{
+    if (bars <= 0 || !notationPlayback() || !audioSettings() || !playback()) {
+        return 0.0;
+    }
+
+    setTrackActivity(notationPlayback()->metronomeTrackId(), true);
+
+    secs_t duration = 0.0;
+    notationPlayback()->triggerCountIn(rawTick, duration, bars);
+    return duration;
+}
+
+void PlaybackController::finishPracticeCountIn()
+{
+    if (!notationPlayback() || !audioSettings() || !playback()) {
+        return;
+    }
+
+    const bool active = notationConfiguration()->isMetronomeEnabled() || notationConfiguration()->isCountInEnabled();
+    setTrackActivity(notationPlayback()->metronomeTrackId(), active);
 }
 
 void PlaybackController::triggerControllers(const muse::mpe::ControllerChangeEventList& list, staff_idx_t staffIdx, int tick)
@@ -615,6 +742,17 @@ void PlaybackController::onSelectionChanged()
 
 void PlaybackController::togglePlay(bool showErrors)
 {
+    if (uiContextResolver()->currentUiContext() == context::UiCtxPracticeOpened) {
+        if (practiceController() && practiceController()->sessionState().isActive) {
+            if (practiceController()->sessionState().state == practice::PracticeState::Paused) {
+                practiceController()->resumeSession();
+            } else {
+                practiceController()->pauseSession();
+            }
+        }
+        return;
+    }
+
     if (!isPlayAllowed()) {
         LOGW() << "playback not allowed";
         return;
@@ -691,19 +829,21 @@ void PlaybackController::playFromSelection(bool showErrors)
     }
 }
 
-void PlaybackController::play()
+void PlaybackController::play(bool useLoopStart, bool useCountIn)
 {
-    IF_ASSERT_FAILED(currentPlayer()) {
+    const IPlayerPtr player = currentPlayer();
+    IF_ASSERT_FAILED(player) {
         return;
     }
 
-    if (isLoopEnabled()) {
+    if (useLoopStart && isLoopEnabled()) {
         secs_t startSecs = playbackStartSecs();
         seek(startSecs);
     }
 
-    currentPlayer()->prepareToPlay().onResolve(this, [this](const Ret& ret) {
-        if (!currentPlayer()) {
+    const size_t generation = ++m_playbackRequestGeneration;
+    player->prepareToPlay().onResolve(this, [this, player, generation, useCountIn](const Ret& ret) {
+        if (generation != m_playbackRequestGeneration || currentPlayer() != player) {
             return;
         }
 
@@ -712,11 +852,11 @@ void PlaybackController::play()
         }
 
         secs_t delay = 0.;
-        if (notationConfiguration()->isCountInEnabled()) {
+        if (useCountIn && notationConfiguration()->isCountInEnabled()) {
             notationPlayback()->triggerCountIn(m_currentTick, delay);
         }
 
-        currentPlayer()->play(delay);
+        player->play(delay);
     });
 }
 
@@ -732,6 +872,14 @@ void PlaybackController::rewind(const ActionData& args)
 
 void PlaybackController::pause(bool select)
 {
+    if (uiContextResolver()->currentUiContext() == context::UiCtxPracticeOpened) {
+        if (practiceController()) {
+            practiceController()->pauseSession();
+        }
+        return;
+    }
+
+    ++m_playbackRequestGeneration;
     IF_ASSERT_FAILED(currentPlayer()) {
         return;
     }
@@ -750,6 +898,14 @@ void PlaybackController::pause(bool select)
 
 void PlaybackController::stop()
 {
+    if (uiContextResolver()->currentUiContext() == context::UiCtxPracticeOpened) {
+        if (practiceController() && practiceController()->sessionState().isActive) {
+            practiceController()->stopSession();
+            return;
+        }
+    }
+
+    ++m_playbackRequestGeneration;
     IF_ASSERT_FAILED(currentPlayer()) {
         return;
     }
@@ -757,14 +913,16 @@ void PlaybackController::stop()
     currentPlayer()->stop();
 }
 
-void PlaybackController::resume()
+void PlaybackController::resume(bool useCountIn)
 {
-    IF_ASSERT_FAILED(currentPlayer()) {
+    const IPlayerPtr player = currentPlayer();
+    IF_ASSERT_FAILED(player) {
         return;
     }
 
-    currentPlayer()->prepareToPlay().onResolve(this, [this](const Ret& ret) {
-        if (!currentPlayer()) {
+    const size_t generation = ++m_playbackRequestGeneration;
+    player->prepareToPlay().onResolve(this, [this, player, generation, useCountIn](const Ret& ret) {
+        if (generation != m_playbackRequestGeneration || currentPlayer() != player) {
             return;
         }
 
@@ -773,11 +931,11 @@ void PlaybackController::resume()
         }
 
         secs_t delay = 0.;
-        if (notationConfiguration()->isCountInEnabled()) {
+        if (useCountIn && notationConfiguration()->isCountInEnabled()) {
             notationPlayback()->triggerCountIn(m_currentTick, delay);
         }
 
-        currentPlayer()->resume(delay);
+        player->resume(delay);
     });
 }
 
@@ -1036,6 +1194,7 @@ mu::project::IProjectAudioSettingsPtr PlaybackController::audioSettings() const
 
 void PlaybackController::resetCurrentSequence()
 {
+    ++m_playbackRequestGeneration;
     if (currentPlayer()) {
         currentPlayer()->playbackPositionChanged().disconnect(this);
         currentPlayer()->playbackStatusChanged().disconnect(this);
@@ -1057,6 +1216,7 @@ void PlaybackController::resetCurrentSequence()
 
     m_instrumentTrackIdMap.clear();
     m_auxTrackIdMap.clear();
+    m_practiceTrackIdMap.clear();
 
     m_isRangeSelection = false;
 
@@ -1465,8 +1625,9 @@ void PlaybackController::setupSequencePlayer()
         if (m_isExportingAudio) {
             return;
         }
-
-        m_currentTick = notationPlayback()->secToTick(pos);
+        if (notationPlayback()) {
+            m_currentTick = notationPlayback()->secToTick(pos);
+        }
         m_currentPlaybackPositionChanged.send(pos, m_currentTick);
 
         updateCurrentTempo();
@@ -1697,6 +1858,8 @@ void PlaybackController::setNotation(notation::INotationPtr notation)
     if (m_notation == notation) {
         return;
     }
+
+    ++m_playbackRequestGeneration;
 
     if (m_notation) {
         INotationPartsPtr notationParts = m_notation->parts();

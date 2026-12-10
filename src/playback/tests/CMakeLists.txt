@@ -22,11 +22,11 @@ set(MODULE_TEST playback_test)
 
 set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/mocks/playbackcontrollermock.h
+    ${PROJECT_SOURCE_DIR}/src/notationscene/utilities/percussionutilities.cpp
 )
 
-set(MODULE_TEST_LINK playback)
+set(MODULE_TEST_LINK playback engraving)
 
 set(MODULE_TEST_DATA_ROOT ${CMAKE_CURRENT_LIST_DIR})
 
 include(SetupGTest)
-

@@ -70,7 +70,7 @@ DockPage {
         DockToolBar {
             id: playbackToolBar
 
-            objectName: root.pageModel.playbackToolBarName()
+            objectName: root.objectName + "_playbackToolBar"
             title: qsTrc("appshell", "Playback controls")
 
             floatable: false
@@ -102,7 +102,7 @@ DockPage {
         DockToolBar {
             id: extDockToolBar
 
-            objectName: root.pageModel.extensionsToolBarName()
+            objectName: root.objectName + "_extensionsToolBar"
             title: qsTrc("appshell", "Extensions toolbar")
 
             floatable: false
@@ -136,7 +136,7 @@ DockPage {
         DockToolBar {
             id: undoRedoToolBar
 
-            objectName: root.pageModel.undoRedoToolBarName()
+            objectName: root.objectName + "_undoRedoToolBar"
             title: qsTrc("appshell", "Undo/redo")
 
             floatable: false

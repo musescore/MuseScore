@@ -136,6 +136,11 @@ void NotationPlayback::sendEventsForChangedTracks()
     m_playbackModel.sendEventsForChangedTracks();
 }
 
+void NotationPlayback::setPartPlaybackSilenced(const muse::ID& partId, bool silenced)
+{
+    m_playbackModel.setPartPlaybackSilenced(partId, silenced);
+}
+
 muse::async::Channel<InstrumentTrackIdSet> NotationPlayback::tracksDataChanged() const
 {
     return m_playbackModel.tracksDataChanged();
@@ -167,15 +172,27 @@ void NotationPlayback::triggerEventsForItems(const std::vector<const EngravingIt
     m_playbackModel.triggerEventsForItems(items, duration, flushSound);
 }
 
+void NotationPlayback::triggerTimedEventsForItems(const std::vector<const EngravingItem*>& items,
+                                                  muse::mpe::timestamp_t delay,
+                                                  muse::mpe::duration_t duration)
+{
+    m_playbackModel.triggerTimedEventsForItems(items, delay, duration);
+}
+
+void NotationPlayback::flushTimedOffStream(const engraving::InstrumentTrackId& trackId)
+{
+    m_playbackModel.flushTimedOffStream(trackId);
+}
+
 void NotationPlayback::triggerMetronome(muse::midi::tick_t tick)
 {
     m_playbackModel.triggerMetronome(tick);
 }
 
-void NotationPlayback::triggerCountIn(muse::midi::tick_t tick, muse::secs_t& countInDuration)
+void NotationPlayback::triggerCountIn(muse::midi::tick_t tick, muse::secs_t& countInDuration, int bars)
 {
     muse::mpe::duration_t durationInMicrosecs = 0;
-    m_playbackModel.triggerCountIn(tick, durationInMicrosecs);
+    m_playbackModel.triggerCountIn(tick, durationInMicrosecs, bars);
     countInDuration = audio::microsecsToSecs(durationInMicrosecs);
 }
 
@@ -266,6 +283,11 @@ muse::audio::secs_t NotationPlayback::playedTickToSec(tick_t tick) const
     return score() ? score()->utick2utime(tick) : 0.0;
 }
 
+muse::audio::secs_t NotationPlayback::playedTickToSec(tick_t tick, bool withRepeats) const
+{
+    return score() ? score()->repeatList(withRepeats).utick2utime(tick) : 0.0;
+}
+
 tick_t NotationPlayback::secToPlayedTick(muse::audio::secs_t sec) const
 {
     if (!score()) {
@@ -288,11 +310,16 @@ tick_t NotationPlayback::secToTick(muse::audio::secs_t sec) const
 
 RetVal<muse::midi::tick_t> NotationPlayback::playPositionTickByRawTick(muse::midi::tick_t tick) const
 {
+    return playPositionTickByRawTick(tick, m_playbackModel.isPlayRepeatsEnabled());
+}
+
+RetVal<muse::midi::tick_t> NotationPlayback::playPositionTickByRawTick(muse::midi::tick_t tick, bool withRepeats) const
+{
     if (!score()) {
         return make_ret(Err::Undefined);
     }
 
-    muse::midi::tick_t playbackTick = score()->repeatList(m_playbackModel.isPlayRepeatsEnabled()).tick2utick(tick);
+    muse::midi::tick_t playbackTick = score()->repeatList(withRepeats).tick2utick(tick);
 
     return RetVal<muse::midi::tick_t>::make_ok(std::move(playbackTick));
 }

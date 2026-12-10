@@ -70,6 +70,19 @@ void FluidSequencer::updateOffStreamEvents(const mpe::PlaybackEventsMap& events,
     updateOffSequenceIterator();
 }
 
+void FluidSequencer::appendTimedOffStreamEvents(const mpe::PlaybackEventsMap& events,
+                                                const mpe::DynamicLevelLayers& dynamics)
+{
+    EventSequenceMap convertedEvents;
+    addPlaybackEvents(convertedEvents, events);
+
+    if (m_useDynamicEvents) {
+        addDynamicEvents(convertedEvents, dynamics);
+    }
+
+    appendTimedOffStreamEventSequences(convertedEvents);
+}
+
 void FluidSequencer::updateMainStreamEvents(const mpe::PlaybackEventsMap& events, const mpe::DynamicLevelLayers& dynamics)
 {
     m_mainStreamEvents.clear();

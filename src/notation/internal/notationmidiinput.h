@@ -54,7 +54,11 @@ public:
 
     void onRealtimeAdvance() override;
 
+    void setPreviewOnlyStaff(const std::optional<staff_idx_t>& staffIdx) override;
+
 private:
+    staff_idx_t previewStaffIdx() const;
+
     mu::engraving::Score* score() const;
 
     void doProcessEvents();
@@ -100,6 +104,7 @@ private:
 
     bool m_shouldDisableMetronome = false;
     bool m_holdingNotesInInputByDuration = false;
+    std::optional<staff_idx_t> m_previewOnlyStaff;
 
     struct PlayingNote {
         bool isPreview = false;

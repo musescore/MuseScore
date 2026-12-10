@@ -45,6 +45,8 @@ public:
 
     PlaybackStatus status() const override;
     async::Channel<PlaybackStatus> statusChanged() const override;
+    void setOnStatusChanged(OnStatusChangedFunc func) override;
+    void setOnCountDownEnded(OnCountDownEndedFunc func) override;
 
     msecs_t timeDuration() const override;
     void setTimeDuration(const msecs_t duration) override;
@@ -61,6 +63,7 @@ public:
 
 private:
     void setCurrentTime(msecs_t time);
+    void setStatus(PlaybackStatus status);
     void onAction(ActionType type, msecs_t time);
 
     ValCh<PlaybackStatus> m_status;
@@ -69,10 +72,11 @@ private:
     msecs_t m_timeLoopStart = 0;
     msecs_t m_timeLoopEnd = 0;
     msecs_t m_countDown = 0;
-
     async::Channel<secs_t> m_timeChangedInSecs;
     async::Notification m_countDownEnded;
 
     OnActionFunc m_onActionFunc;
+    OnStatusChangedFunc m_onStatusChangedFunc;
+    OnCountDownEndedFunc m_onCountDownEndedFunc;
 };
 }

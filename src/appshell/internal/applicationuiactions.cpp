@@ -179,14 +179,14 @@ const UiActionList ApplicationUiActions::m_actions = {
 
     // Horizontal panels
     UiAction("toggle-timeline",
-             mu::context::UiCtxProjectOpened,
+             mu::context::UiCtxProjectOrPracticeOpened,
              mu::context::CTX_ANY,
              TranslatableString("action", "Tim&eline"),
              TranslatableString("action", "Show/hide timeline"),
              Checkable::Yes
              ),
     UiAction("toggle-mixer",
-             mu::context::UiCtxProjectOpened,
+             mu::context::UiCtxProjectOrPracticeOpened,
              mu::context::CTX_ANY,
              TranslatableString("action", "Mixer"),
              TranslatableString("action", "Show/hide mixer"),
@@ -194,7 +194,7 @@ const UiActionList ApplicationUiActions::m_actions = {
              Checkable::Yes
              ),
     UiAction("toggle-piano-keyboard",
-             mu::context::UiCtxProjectOpened,
+             mu::context::UiCtxProjectOrPracticeOpened,
              mu::context::CTX_ANY,
              TranslatableString("action", "Piano &keyboard"),
              TranslatableString("action", "Show/hide piano keyboard"),

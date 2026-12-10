@@ -137,12 +137,37 @@ void PlaybackModel::reload()
     trackIdSet.reserve(m_playbackDataMap.size());
 
     for (auto& pair : m_playbackDataMap) {
-        pair.second.mainStream.send(pair.second.originEvents, pair.second.dynamics);
+        sendMainStream(pair.first, pair.second);
         trackIdSet.insert(pair.first);
     }
 
     m_tracksDataChanged.send(trackIdSet);
     m_changedTrackIdSet.clear();
+}
+
+void PlaybackModel::setPartPlaybackSilenced(const ID& partId, bool silenced)
+{
+    const bool changed = silenced ? m_silencedParts.insert(partId).second : m_silencedParts.erase(partId) > 0;
+    if (!changed) {
+        return;
+    }
+
+    for (auto& pair : m_playbackDataMap) {
+        if (pair.first.partId == partId) {
+            sendMainStream(pair.first, pair.second);
+        }
+    }
+}
+
+void PlaybackModel::sendMainStream(const InstrumentTrackId& trackId, PlaybackData& data)
+{
+    // The off stream (live notes) is unaffected, so the part stays playable while the score's own notes are dropped
+    if (m_silencedParts.find(trackId.partId) != m_silencedParts.end()) {
+        data.mainStream.send({}, data.dynamics);
+        return;
+    }
+
+    data.mainStream.send(data.originEvents, data.dynamics);
 }
 
 void PlaybackModel::setSendEventsOnScoreChange(const InstrumentTrackId& trackId, bool send)
@@ -276,6 +301,33 @@ PlaybackData& PlaybackModel::resolveTrackPlaybackData(const ID& partId, const St
 
 void PlaybackModel::triggerEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::duration_t duration, bool flushSound)
 {
+    triggerEventsForItems(items, duration, 0, flushSound, false);
+}
+
+void PlaybackModel::triggerTimedEventsForItems(const std::vector<const EngravingItem*>& items,
+                                               muse::mpe::timestamp_t delay,
+                                               muse::mpe::duration_t duration)
+{
+    if (delay < 0) {
+        LOGE() << "Cannot schedule practice events with a negative delay.";
+        return;
+    }
+
+    triggerEventsForItems(items, duration, delay, false, true);
+}
+
+void PlaybackModel::flushTimedOffStream(const InstrumentTrackId& trackId)
+{
+    auto it = m_playbackDataMap.find(trackId);
+    if (it != m_playbackDataMap.end()) {
+        it->second.timedOffStream.send({}, {}, true);
+    }
+}
+
+void PlaybackModel::triggerEventsForItems(const std::vector<const EngravingItem*>& items,
+                                          muse::mpe::duration_t duration,
+                                          muse::mpe::timestamp_t timestamp, bool flushSound, bool timed)
+{
     if (items.empty()) {
         return;
     }
@@ -302,8 +354,6 @@ void PlaybackModel::triggerEventsForItems(const std::vector<const EngravingItem*
     const int firstItemUtick = repeats.tick2utick(items.front()->tick().ticks());
     const track_idx_t firstItemTrackIdx = items.front()->track();
     const PlaybackContextPtr ctx = playbackCtx(trackId);
-    constexpr timestamp_t timestamp = 0;
-
     PlaybackEventsMap result;
     PlaybackEventList& events = result[timestamp];
     DynamicLevelLayers dynamics;
@@ -343,7 +393,11 @@ void PlaybackModel::triggerEventsForItems(const std::vector<const EngravingItem*
         m_renderer.render(item, timestamp, duration, dynamicLevel, ctx, profile, result);
     }
 
-    trackPlaybackData.offStream.send(result, dynamics, flushSound);
+    if (timed) {
+        trackPlaybackData.timedOffStream.send(result, dynamics, flushSound);
+    } else {
+        trackPlaybackData.offStream.send(result, dynamics, flushSound);
+    }
 }
 
 void PlaybackModel::triggerMetronome(int tick)
@@ -360,7 +414,7 @@ void PlaybackModel::triggerMetronome(int tick)
     trackPlaybackData->second.offStream.send(result, {}, true /*flushOffstream*/);
 }
 
-void PlaybackModel::triggerCountIn(int tick, muse::mpe::duration_t& countInDuration)
+void PlaybackModel::triggerCountIn(int tick, muse::mpe::duration_t& countInDuration, int bars)
 {
     auto trackPlaybackData = m_playbackDataMap.find(METRONOME_TRACK_ID);
     if (trackPlaybackData == m_playbackDataMap.cend()) {
@@ -370,7 +424,7 @@ void PlaybackModel::triggerCountIn(int tick, muse::mpe::duration_t& countInDurat
     const ArticulationsProfilePtr profile = defaultActiculationProfile(METRONOME_TRACK_ID);
 
     PlaybackEventsMap result;
-    m_renderer.renderCountIn(m_score, tick, 0, profile, result, countInDuration);
+    m_renderer.renderCountIn(m_score, tick, 0, profile, result, countInDuration, bars);
     trackPlaybackData->second.offStream.send(result, {}, true /*flushOffstream*/);
 }
 
@@ -952,7 +1006,7 @@ void PlaybackModel::sendEvents(const InstrumentTrackId& trackId)
     }
 
     PlaybackData& data = it->second;
-    data.mainStream.send(data.originEvents, data.dynamics);
+    sendMainStream(trackId, data);
 }
 
 void PlaybackModel::removeTrackEvents(const InstrumentTrackId& trackId, const muse::mpe::timestamp_t timestampFrom,

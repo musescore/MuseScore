@@ -32,6 +32,8 @@
 #include "dockwindow/idockwindowprovider.h"
 #include "extensions/iextensionsprovider.h"
 #include "context/iglobalcontext.h"
+#include "context/iuicontextresolver.h"
+#include "context/uicontext.h"
 #include "notation/inotationconfiguration.h"
 #include "notationscene/inotationsceneconfiguration.h"
 #include "braille/ibrailleconfiguration.h"
@@ -55,6 +57,7 @@ class NotationPageModel : public QObject, public muse::Contextable, public muse:
     muse::ContextInject<muse::dock::IDockWindowProvider> dockWindowProvider = { this };
     muse::ContextInject<muse::extensions::IExtensionsProvider> extensionsProvider = { this };
     muse::ContextInject<context::IGlobalContext> globalContext = { this };
+    muse::ContextInject<context::IUiContextResolver> uiContextResolver = { this };
 
 public:
     explicit NotationPageModel(QObject* parent = nullptr);
@@ -78,7 +81,9 @@ public:
 
     Q_INVOKABLE QString mixerPanelName() const;
     Q_INVOKABLE QString pianoKeyboardPanelName() const;
+    Q_INVOKABLE QString practicePianoKeyboardPanelName() const;
     Q_INVOKABLE QString timelinePanelName() const;
+    Q_INVOKABLE QString practiceTimelinePanelName() const;
     Q_INVOKABLE QString drumsetPanelName() const;
     Q_INVOKABLE QString percussionPanelName() const;
 

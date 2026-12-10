@@ -33,6 +33,7 @@ import "./HomePage"
 import "./NotationPage"
 import "./NotationReviewPage"
 import "./PublishPage"
+import "./PracticePage"
 import "./DevTools"
 
 DockWindow {
@@ -111,6 +112,11 @@ DockWindow {
 
         PublishPage {
             topToolbarKeyNavSec: topToolbarKeyNavSec
+        },
+
+        PracticePage {
+            topToolbarKeyNavSec: topToolbarKeyNavSec
+            isCurrentPage: root.currentPageUri === uri
         },
 
         DevToolsPage {}

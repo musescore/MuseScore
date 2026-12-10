@@ -35,7 +35,7 @@ using namespace muse::async;
 using namespace muse::audio;
 using namespace muse::audio::engine;
 
-MixerChannel::MixerChannel(const TrackId trackId, const OutputSpec& outputSpec, IAudioSourcePtr source,
+MixerChannel::MixerChannel(const TrackId trackId, const OutputSpec& outputSpec, ITrackAudioInputPtr source,
                            const IGetPlaybackPosition* getPlaybackPosition,
                            const modularity::ContextPtr& iocCtx)
     : Contextable(iocCtx), m_trackId(trackId),
@@ -59,7 +59,7 @@ TrackId MixerChannel::trackId() const
     return m_trackId;
 }
 
-IAudioSourcePtr MixerChannel::source() const
+ITrackAudioInputPtr MixerChannel::source() const
 {
     return m_audioSource;
 }

@@ -23,6 +23,7 @@
 #include "sequenceplayer.h"
 
 #include "audio/common/audiosanitizer.h"
+#include "audio/common/audioerrors.h"
 
 #include "log.h"
 
@@ -46,9 +47,7 @@ SequencePlayer::SequencePlayer(IGetTracks* getTracks, IClockPtr clock, const mod
         }
     });
 
-    // Fires synchronously from within execOperation (via play/pause/etc.),
-    // adding execOperation here would cause a deadlock
-    m_clock->statusChanged().onReceive(this, [this](const PlaybackStatus status) {
+    m_clock->setOnStatusChanged([this](const PlaybackStatus status) {
         const bool active = status == PlaybackStatus::Running;
 
         if (!m_countDownIsSet) {
@@ -58,20 +57,18 @@ SequencePlayer::SequencePlayer(IGetTracks* getTracks, IClockPtr clock, const mod
         }
     });
 
-    // Fires only from the driver thread and is forwarded to the engine thread,
-    // so execOperation is needed to guard setIsActive() and prevent data race
-    m_clock->countDownEnded().onNotify(this, [this]() {
+    m_clock->setOnCountDownEnded([this]() {
         m_countDownIsSet = false;
-
-        audioEngine()->execOperation(OperationType::QuickOperation, [this]() {
-            audioEngine()->mixer()->setIsActive(m_clock->status() == PlaybackStatus::Running);
-        });
+        audioEngine()->mixer()->setIsActive(m_clock->status() == PlaybackStatus::Running);
     });
+
 }
 
 SequencePlayer::~SequencePlayer()
 {
     m_clock->setOnAction(nullptr);
+    m_clock->setOnStatusChanged(nullptr);
+    m_clock->setOnCountDownEnded(nullptr);
 }
 
 async::Promise<Ret> SequencePlayer::prepareToPlay()
@@ -122,6 +119,7 @@ void SequencePlayer::stop()
 
     audioEngine()->setMode(RenderMode::IdleMode);
     m_clock->stop();
+    m_countDownIsSet = false;
     m_notYetReadyToPlayTrackIdSet.clear();
 }
 

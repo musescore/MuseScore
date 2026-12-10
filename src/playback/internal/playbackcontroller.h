@@ -22,11 +22,14 @@
 
 #pragma once
 
+#include <functional>
+
 #include "modularity/ioc.h"
 #include "async/asyncable.h"
 #include "actions/iactionsdispatcher.h"
 #include "actions/actionable.h"
 #include "context/iglobalcontext.h"
+#include "context/iuicontextresolver.h"
 #include "notation/notationtypes.h"
 #include "engraving/types/types.h"
 #include "notation/inotationconfiguration.h"
@@ -36,6 +39,7 @@
 #include "audio/common/audiotypes.h"
 #include "iinteractive.h"
 #include "tours/itoursservice.h"
+#include "practice/ipracticecontroller.h"
 
 #include "drumsetloader.h"
 
@@ -52,6 +56,8 @@ class PlaybackController : public IPlaybackController, public muse::actions::Act
     muse::GlobalInject<notation::INotationConfiguration> notationConfiguration;
     muse::ContextInject<muse::actions::IActionsDispatcher> dispatcher = { this };
     muse::ContextInject<context::IGlobalContext> globalContext = { this };
+    muse::ContextInject<context::IUiContextResolver> uiContextResolver = { this };
+    muse::ContextInject<practice::IPracticeController> practiceController = { this };
     muse::ContextInject<muse::audio::IPlayback> playback = { this };
     muse::ContextInject<ISoundProfilesRepository> profilesRepo = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
@@ -69,6 +75,13 @@ public:
     bool isPlaying() const override;
     muse::async::Notification isPlayingChanged() const override;
 
+    bool startPlayback(muse::audio::secs_t position) override;
+    bool pausePlayback() override;
+    bool resumePlayback() override;
+    bool stopPlayback() override;
+    bool seekPlaybackPosition(muse::audio::secs_t position) override;
+    std::optional<muse::audio::secs_t> currentPlaybackPosition() const override;
+
     void reset() override;
 
     muse::async::Channel<muse::audio::secs_t, muse::midi::tick_t> currentPlaybackPositionChanged() const override;
@@ -78,6 +91,10 @@ public:
 
     const InstrumentTrackIdMap& instrumentTrackIdMap() const override;
     const AuxTrackIdMap& auxTrackIdMap() const override;
+
+    const PracticeTrackIdMap& practiceTrackIdMap() const override;
+    void registerPracticeTrack(const std::string& trackKey, muse::audio::TrackId trackId) override;
+    void unregisterPracticeTrack(const std::string& trackKey) override;
 
     muse::async::Channel<muse::audio::TrackId> trackAdded() const override;
     muse::async::Channel<muse::audio::TrackId> trackRemoved() const override;
@@ -96,6 +113,8 @@ public:
     void playNotes(const notation::NoteValList& notes, notation::staff_idx_t staffIdx, const notation::Segment* segment,
                    const PlayParams& params = PlayParams()) override;
     void playMetronome(int tick) override;
+    muse::secs_t startPracticeCountIn(int bars, int rawTick) override;
+    void finishPracticeCountIn() override;
 
     void triggerControllers(const muse::mpe::ControllerChangeEventList& list, notation::staff_idx_t staffIdx, int tick) override;
 
@@ -172,10 +191,10 @@ private:
     void togglePlay(bool showErrors = true);
     void playFromSelection(bool showErrors = true);
     void rewind(const muse::actions::ActionData& args);
-    void play();
+    void play(bool useLoopStart = true, bool useCountIn = true);
     void pause(bool select = false);
     void stop();
-    void resume();
+    void resume(bool useCountIn = true);
 
     muse::audio::secs_t playbackStartSecs() const;
 
@@ -257,12 +276,14 @@ private:
 
     InstrumentTrackIdMap m_instrumentTrackIdMap;
     AuxTrackIdMap m_auxTrackIdMap;
+    PracticeTrackIdMap m_practiceTrackIdMap;
 
     muse::Progress m_loadingProgress;
     size_t m_loadingTrackCount = 0;
 
     bool m_isExportingAudio = false;
     bool m_isRangeSelection = false;
+    size_t m_playbackRequestGeneration = 0;
 
     DrumsetLoader m_drumsetLoader;
     std::unique_ptr<OnlineSoundsController> m_onlineSoundsController;

@@ -55,6 +55,8 @@ private:
     std::vector<rpc::Method> m_usedMethods;
     std::atomic<bool> m_terminated = false;
 
+    std::map<rpc::StreamId, TrackSequenceId> m_playbackStreams;
+
     struct PendingTrack {
         rpc::Msg msg;
         TrackSequenceId seqId;

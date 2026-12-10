@@ -21,6 +21,8 @@
  */
 #pragma once
 
+#include <optional>
+
 #include <QTimer>
 #include <qqmlintegration.h>
 
@@ -33,6 +35,7 @@
 #include "async/asyncable.h"
 #include "context/iglobalcontext.h"
 #include "playback/iplaybackcontroller.h"
+#include "audio/main/iplayback.h"
 #include "ui/imainwindow.h"
 #include "ui/iuiactionsregister.h"
 #include "ui/iuiconfiguration.h"
@@ -65,6 +68,8 @@ class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, p
     Q_PROPERTY(QRectF viewport READ viewport_property NOTIFY viewportChanged)
 
     Q_PROPERTY(bool publishMode READ publishMode WRITE setPublishMode NOTIFY publishModeChanged)
+    Q_PROPERTY(bool interactionLocked READ interactionLocked
+               WRITE setInteractionLocked NOTIFY interactionLockedChanged)
 
     Q_PROPERTY(bool isMainView READ isMainView WRITE setIsMainView NOTIFY isMainViewChanged)
 
@@ -77,6 +82,7 @@ class AbstractNotationPaintView : public muse::uicomponents::QuickPaintedView, p
     muse::ContextInject<muse::actions::IActionsDispatcher> dispatcher = { this };
     muse::ContextInject<context::IGlobalContext> globalContext = { this };
     muse::ContextInject<playback::IPlaybackController> playbackController = { this };
+    muse::ContextInject<muse::audio::IPlayback> audioPlayback = { this };
     muse::ContextInject<muse::ui::IUiContextResolver> uiContextResolver = { this };
     muse::ContextInject<muse::ui::IMainWindow> mainWindow = { this };
     muse::ContextInject<muse::ui::IUiActionsRegister> actionsRegister = { this };
@@ -153,6 +159,9 @@ public:
     bool publishMode() const;
     void setPublishMode(bool arg);
 
+    bool interactionLocked() const;
+    void setInteractionLocked(bool locked);
+
     bool isMainView() const;
     void setIsMainView(bool isMainView);
 
@@ -174,6 +183,7 @@ signals:
     void matrixChanged();
     void viewportChanged();
     void publishModeChanged();
+    void interactionLockedChanged();
 
     void activeFocusRequested();
 
@@ -184,8 +194,8 @@ signals:
 protected:
     INotationPtr notation() const;
     void setNotation(INotationPtr notation);
-
     NotationViewInputController* inputController() const;
+    void scheduleRedraw(const muse::RectF& rect = muse::RectF());
 
     void setMatrix(const muse::draw::Transform& matrix);
 
@@ -196,6 +206,10 @@ protected:
 
     // Draw
     void paint(QPainter* painter) override;
+    virtual void paintOverlay(muse::draw::Painter* painter);
+    virtual bool practicePainting() const;
+    virtual muse::RectF playbackCursorFollowRect(const muse::RectF& cursorRect) const;
+    virtual bool shouldFollowPlaybackCursor() const;
 
     virtual void onNotationSetup();
 
@@ -205,6 +219,12 @@ protected:
     virtual void initZoomAndPosition();
 
     virtual void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType);
+    virtual void onPlayingChanged();
+    virtual void onPlaybackPositionChanged(muse::midi::tick_t tick);
+
+    void movePlaybackCursor(muse::midi::tick_t tick);
+    virtual void updatePlaybackCursorAppearance();
+    void setPlaybackCursorAppearance(bool visible, bool practiceMode);
 
 protected slots:
     virtual void onViewSizeChanged();
@@ -225,7 +245,6 @@ private:
 
     bool doMoveCanvas(qreal dx, qreal dy);
 
-    void scheduleRedraw(const muse::RectF& rect = muse::RectF());
     muse::RectF correctDrawRect(const muse::RectF& rect) const;
 
     // Input
@@ -261,8 +280,6 @@ private:
 
     void onShowItemRequested(const INotationInteraction::ShowItemRequest& request);
 
-    void onPlayingChanged();
-    void movePlaybackCursor(muse::midi::tick_t tick);
     bool needAdjustCanvasVerticallyWhilePlayback(const muse::RectF& cursorRect);
 
     void onPlaybackCursorRectChanged();
@@ -295,6 +312,7 @@ private:
 
     bool m_readonly = false;
     bool m_publishMode = false;
+    bool m_interactionLocked = false;
     int m_lastAcceptedKey = -1;
     bool m_isMainView = false;
 

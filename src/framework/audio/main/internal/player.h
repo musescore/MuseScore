@@ -31,12 +31,13 @@
 #include "audio/common/rpc/irpcchannel.h"
 
 namespace muse::audio {
-class Player : public IPlayer, public async::Asyncable, public Contextable
+class Player : public IPlayer, public async::Asyncable, public Contextable, public std::enable_shared_from_this<Player>
 {
     ContextInject<rpc::IRpcChannel> channel = { this };
 
 public:
     Player(const TrackSequenceId sequenceId, const muse::modularity::ContextPtr& iocCtx);
+    ~Player() override;
 
     void init();
 
@@ -49,10 +50,8 @@ public:
     void stop() override;
     void pause() override;
     void resume(const secs_t delay = 0) override;
-
     PlaybackStatus playbackStatus() const override;
     async::Channel<PlaybackStatus> playbackStatusChanged() const override;
-
     void setDuration(const msecs_t durationMsec) override;
     async::Promise<bool> setLoop(const msecs_t fromMsec, const msecs_t toMsec) override;
     void resetLoop() override;
@@ -65,9 +64,11 @@ private:
     TrackSequenceId m_sequenceId = -1;
     PlaybackStatus m_playbackStatus = PlaybackStatus::Stopped;
     async::Channel<PlaybackStatus> m_playbackStatusChanged;
+    rpc::StreamId m_playbackStatusStreamId = 0;
 
     secs_t m_playbackPosition = 0.0;
     async::Channel<secs_t> m_playbackPositionChanged;
+    rpc::StreamId m_playbackPositionStreamId = 0;
 };
 }
 

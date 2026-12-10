@@ -24,6 +24,10 @@
 #include "defer.h"
 #include "log.h"
 
+#include <chrono>
+#include <cmath>
+#include <limits>
+
 using namespace mu::notation;
 using namespace muse::midi;
 
@@ -173,6 +177,7 @@ void PianoKeyboardController::sendNoteOn(piano_key_t key)
     ev.setNote(key);
     ev.setVelocity7(80);
 
+    sendPracticeObservation(key, ev.channel(), true);
     notation->midiInput()->onMidiEventReceived(ev);
 }
 
@@ -188,7 +193,30 @@ void PianoKeyboardController::sendNoteOff(piano_key_t key)
     ev.setOpcode(muse::midi::Event::Opcode::NoteOff);
     ev.setNote(key);
 
+    sendPracticeObservation(key, ev.channel(), false);
     notation->midiInput()->onMidiEventReceived(ev);
+}
+
+void PianoKeyboardController::sendPracticeObservation(piano_key_t key, int channel, bool noteOn)
+{
+    const auto practice = practiceController();
+    const uint64_t sessionToken = practice ? practice->midiObservationSessionToken() : 0;
+    if (!sessionToken) {
+        return;
+    }
+
+    const auto arrivalTime = std::chrono::steady_clock::now();
+    double timestampSeconds = std::numeric_limits<double>::quiet_NaN();
+    if (const auto playback = playbackController()) {
+        const auto playbackPosition = playback->currentPlaybackPosition();
+        if (playbackPosition && std::isfinite(*playbackPosition)) {
+            timestampSeconds = static_cast<double>(*playbackPosition);
+        }
+    }
+
+    practice->addMidiObservationForSession(sessionToken, {
+        static_cast<int>(key), channel, noteOn, timestampSeconds, "VIRTUAL_PIANO", arrivalTime
+    });
 }
 
 INotationPtr PianoKeyboardController::currentNotation() const

@@ -34,6 +34,13 @@ public:
     bool isPlaying() const override;
     muse::async::Notification isPlayingChanged() const override;
 
+    bool startPlayback(muse::audio::secs_t position) override;
+    bool pausePlayback() override;
+    bool resumePlayback() override;
+    bool stopPlayback() override;
+    bool seekPlaybackPosition(muse::audio::secs_t position) override;
+    std::optional<muse::audio::secs_t> currentPlaybackPosition() const override;
+
     void reset() override;
 
     muse::async::Channel<muse::audio::secs_t, muse::midi::tick_t> currentPlaybackPositionChanged() const override;
@@ -43,6 +50,10 @@ public:
 
     const InstrumentTrackIdMap& instrumentTrackIdMap() const override;
     const AuxTrackIdMap& auxTrackIdMap() const override;
+
+    const PracticeTrackIdMap& practiceTrackIdMap() const override;
+    void registerPracticeTrack(const std::string& trackKey, muse::audio::TrackId trackId) override;
+    void unregisterPracticeTrack(const std::string& trackKey) override;
 
     muse::async::Channel<muse::audio::TrackId> trackAdded() const override;
     muse::async::Channel<muse::audio::TrackId> trackRemoved() const override;
@@ -61,6 +72,8 @@ public:
     void playNotes(const notation::NoteValList& notes, notation::staff_idx_t staffIdx, const notation::Segment* segment,
                    const PlayParams& params = PlayParams()) override;
     void playMetronome(int tick) override;
+    muse::secs_t startPracticeCountIn(int bars, int rawTick) override;
+    void finishPracticeCountIn() override;
 
     void triggerControllers(const muse::mpe::ControllerChangeEventList& list, notation::staff_idx_t staffIdx, int tick) override;
 

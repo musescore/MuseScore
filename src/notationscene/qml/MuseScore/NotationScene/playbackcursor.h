@@ -44,6 +44,8 @@ public:
 
     void setNotation(INotationPtr notation);
     void move(muse::midi::tick_t tick);
+    void refresh();
+    void setPracticeMode(bool practiceMode);
 
     bool visible() const;
     void setVisible(bool arg);
@@ -55,6 +57,8 @@ private:
     muse::RectF resolveCursorRectByTick(muse::midi::tick_t tick) const;
 
     bool m_visible = false;
+    bool m_practiceMode = false;
+    muse::midi::tick_t m_tick = 0;
     muse::RectF m_rect;
 
     INotationPtr m_notation;

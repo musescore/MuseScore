@@ -342,6 +342,7 @@ using DynamicLevelLayers = SharedMap<layer_idx_t, DynamicLevelMap>;
 
 using MainStreamChanges = async::Channel<PlaybackEventsMap, DynamicLevelLayers>;
 using OffStreamChanges = async::Channel<PlaybackEventsMap, DynamicLevelLayers, bool /*flushOffstream*/>;
+using TimedOffStreamChanges = async::Channel<PlaybackEventsMap, DynamicLevelLayers, bool /*flushOffstream*/>;
 
 struct PlaybackData {
     PlaybackEventsMap originEvents;
@@ -350,6 +351,7 @@ struct PlaybackData {
 
     MainStreamChanges mainStream;
     OffStreamChanges offStream;
+    TimedOffStreamChanges timedOffStream;
 
     bool operator==(const PlaybackData& other) const
     {

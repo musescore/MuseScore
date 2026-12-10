@@ -30,10 +30,37 @@
 
 #include "log.h"
 
+#include "engraving/dom/beam.h"
+#include "engraving/dom/chord.h"
+#include "engraving/dom/note.h"
+
 using namespace mu;
 using namespace mu::notation;
 using namespace mu::engraving;
 using namespace muse::draw;
+
+static bool isGraceItem(const EngravingItem* item)
+{
+    if (!item) {
+        return false;
+    }
+
+    if (item->isChord()) {
+        return toChord(item)->isGrace();
+    }
+    if (item->isNote()) {
+        return toNote(item)->isGrace();
+    }
+    if (item->isBeam()) {
+        return toBeam(item)->isGrace();
+    }
+
+    if (const EngravingItem* chordAncestor = item->findAncestor(ElementType::CHORD)) {
+        return toChord(chordAncestor)->isGrace();
+    }
+
+    return false;
+}
 
 NotationPainting::NotationPainting(Notation* notation, const muse::modularity::ContextPtr& ctx)
     : muse::Contextable(ctx), m_notation(notation)
@@ -183,7 +210,7 @@ void NotationPainting::paintPageSheet(Painter* painter, const Page* page, const 
     }
 }
 
-void NotationPainting::paintView(Painter* painter, const RectF& frameRect, bool isPrinting)
+void NotationPainting::paintView(Painter* painter, const RectF& frameRect, bool isPrinting, bool isPracticeMode)
 {
     Options opt;
     opt.isSetViewport = false;
@@ -192,6 +219,13 @@ void NotationPainting::paintView(Painter* painter, const RectF& frameRect, bool 
     opt.deviceDpi = uiConfiguration()->logicalDpi();
     opt.isPrinting = isPrinting;
     opt.invertColors = configuration()->shouldInvertScore();
+
+    if (isPracticeMode) {
+        opt.overrideItemColor = [](const EngravingItem* item, Color defaultColor) {
+            return isGraceItem(item) ? Color(128, 128, 128) : defaultColor;
+        };
+    }
+
     doPaint(painter, opt);
 }
 

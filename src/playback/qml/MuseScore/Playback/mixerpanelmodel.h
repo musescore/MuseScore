@@ -32,6 +32,7 @@
 #include "audio/main/iplayback.h"
 #include "context/iglobalcontext.h"
 #include "playback/iplaybackconfiguration.h"
+#include "practice/ipracticecontroller.h"
 #include "ui/qml/Muse/Ui/navigationsection.h"
 
 #include "iplaybackcontroller.h"
@@ -55,6 +56,7 @@ class MixerPanelModel : public QAbstractListModel, public QQmlParserStatus, publ
     muse::ContextInject<muse::audio::IPlayback> playback = { this };
     muse::ContextInject<IPlaybackController> controller = { this };
     muse::ContextInject<context::IGlobalContext> context = { this };
+    muse::ContextInject<practice::IPracticeController> practiceController = { this };
 
 public:
     explicit MixerPanelModel(QObject* parent = nullptr);
@@ -101,6 +103,8 @@ private:
                                                  bool isPrimary = true);
     MixerChannelItem* buildAuxChannelItem(muse::audio::aux_channel_idx_t index, const muse::audio::TrackId trackId);
     MixerChannelItem* buildMasterChannelItem();
+    MixerChannelItem* buildPracticeChannelItem(const muse::audio::TrackId trackId);
+    void syncPracticeItems();
 
     int masterChannelIndex() const;
 

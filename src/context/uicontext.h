@@ -41,6 +41,9 @@ static constexpr muse::ui::UiContext UiCtxDialogOpened = muse::ui::UiCtxDialogOp
 
 // application-specific contexts
 static constexpr muse::ui::UiContext UiCtxPublishOpened = "UiCtxPublishOpened";
+static constexpr muse::ui::UiContext UiCtxPracticeOpened = "UiCtxPracticeOpened";
+// Action context: enabled in the project (notation) page and on the Practice page
+static constexpr muse::ui::UiContext UiCtxProjectOrPracticeOpened = "UiCtxProjectOrPracticeOpened";
 static constexpr muse::ui::UiContext UiCtxDevToolsOpened = "UiCtxDevToolsOpened";
 }
 

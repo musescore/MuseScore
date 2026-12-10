@@ -112,7 +112,7 @@ const UiActionList ProjectUiActions::m_actions = {
              IconCode::Code::IMPORT
              ),
     UiAction("project-properties",
-             mu::context::UiCtxAny,
+             mu::context::UiCtxProjectOpened,
              mu::context::CTX_ANY,
              TranslatableString("action", "Project propert&ies…"),
              TranslatableString("action", "Project properties")

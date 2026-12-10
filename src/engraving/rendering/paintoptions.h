@@ -21,10 +21,20 @@
  */
 #pragma once
 
+#include <functional>
+
+#include "types/color.h"
+
+namespace mu::engraving {
+class EngravingItem;
+}
+
 namespace mu::engraving::rendering {
 struct PaintOptions
 {
     bool isPrinting = false;
     bool invertColors = false;
+
+    std::function<muse::Color(const EngravingItem* item, muse::Color defaultColor)> overrideItemColor;
 };
 }

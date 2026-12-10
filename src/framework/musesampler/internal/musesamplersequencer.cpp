@@ -162,6 +162,30 @@ void MuseSamplerSequencer::updateOffStreamEvents(const PlaybackEventsMap& events
     updateOffSequenceIterator();
 }
 
+void MuseSamplerSequencer::appendTimedOffStreamEvents(const PlaybackEventsMap& events, const DynamicLevelLayers&)
+{
+    EventSequenceMap pendingEvents = std::move(m_offStreamEvents);
+    m_offStreamEvents.clear();
+    m_auditionParamsCache.clear();
+
+    for (const auto& pair : events) {
+        for (const auto& event : pair.second) {
+            if (std::holds_alternative<mpe::NoteEvent>(event)) {
+                addAuditionNoteEvent(std::get<mpe::NoteEvent>(event));
+            } else if (std::holds_alternative<mpe::ControllerChangeEvent>(event)) {
+                addAuditionCCEvent(std::get<mpe::ControllerChangeEvent>(event), pair.first);
+            } else {
+                parseAuditionParams(event, m_auditionParamsCache);
+            }
+        }
+    }
+
+    EventSequenceMap timedEvents = std::move(m_offStreamEvents);
+    m_offStreamEvents = std::move(pendingEvents);
+    m_currentOffSequenceIt = m_offStreamEvents.lower_bound(m_offstreamPosition);
+    appendTimedOffStreamEventSequences(timedEvents);
+}
+
 void MuseSamplerSequencer::updateMainStreamEvents(const PlaybackEventsMap& events, const DynamicLevelLayers& dynamics)
 {
     IF_ASSERT_FAILED(m_samplerLib && m_sampler) {

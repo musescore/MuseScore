@@ -23,6 +23,7 @@
 #pragma once
 
 #include <memory>
+#include <functional>
 
 #include "global/types/ret.h"
 #include "global/async/channel.h"
@@ -47,9 +48,15 @@ public:
     virtual void resume() = 0;
     virtual void seek(const msecs_t msecs) = 0;
     virtual bool isRunning() const = 0;
-
     virtual PlaybackStatus status() const = 0;
     virtual async::Channel<PlaybackStatus> statusChanged() const = 0;
+
+    // Internal callbacks run synchronously in the clock's operation or render
+    // context. They must not call execOperation or change the clock.
+    using OnStatusChangedFunc = std::function<void (PlaybackStatus)>;
+    using OnCountDownEndedFunc = std::function<void ()>;
+    virtual void setOnStatusChanged(OnStatusChangedFunc func) = 0;
+    virtual void setOnCountDownEnded(OnCountDownEndedFunc func) = 0;
 
     virtual msecs_t timeDuration() const = 0;
     virtual void setTimeDuration(const msecs_t duration) = 0;

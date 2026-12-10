@@ -34,6 +34,13 @@ class IAudioDriverController : MODULE_CONTEXT_INTERFACE
 public:
     virtual ~IAudioDriverController() = default;
 
+    struct OutputBufferSnapshot {
+        sample_rate_t sampleRate = 0;
+        samples_t configuredBufferFrames = 0;
+
+        bool isValid() const { return sampleRate > 0 && configuredBufferFrames > 0; }
+    };
+
     // Api
     virtual std::vector<std::string> availableAudioApiList() const = 0;
 
@@ -51,6 +58,16 @@ public:
 
     virtual const IAudioDriver::Spec& activeSpec() const = 0;
     virtual async::Channel<IAudioDriver::Spec> activeSpecChanged() const = 0;
+
+    // Reports the active render buffer duration inputs only. This is not a
+    // measurement of queued device frames, output latency, or acoustic audibility.
+    virtual OutputBufferSnapshot outputBufferSnapshot() const
+    {
+        const OutputSpec& spec = activeSpec().output;
+        return spec.isValid()
+               ? OutputBufferSnapshot { spec.sampleRate, spec.samplesPerChannel }
+               : OutputBufferSnapshot {};
+    }
 
     virtual AudioDeviceID outputDevice() const = 0;
     virtual bool selectOutputDevice(const AudioDeviceID& deviceId) = 0;

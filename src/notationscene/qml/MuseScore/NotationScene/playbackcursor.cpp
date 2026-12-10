@@ -38,11 +38,28 @@ void PlaybackCursor::paint(muse::draw::Painter* painter)
 void PlaybackCursor::setNotation(INotationPtr notation)
 {
     m_notation = notation;
+    refresh();
 }
 
 void PlaybackCursor::move(muse::midi::tick_t tick)
 {
-    m_rect = resolveCursorRectByTick(tick);
+    m_tick = tick;
+    refresh();
+}
+
+void PlaybackCursor::refresh()
+{
+    m_rect = resolveCursorRectByTick(m_tick);
+}
+
+void PlaybackCursor::setPracticeMode(bool practiceMode)
+{
+    if (m_practiceMode == practiceMode) {
+        return;
+    }
+
+    m_practiceMode = practiceMode;
+    refresh();
 }
 
 //! NOTE Copied from ScoreView::moveCursor(const Fraction& tick)
@@ -107,11 +124,12 @@ muse::RectF PlaybackCursor::resolveCursorRectByTick(muse::midi::tick_t _tick) co
     }
 
     const double _spatium = score->style().spatium();
+    const double width = 0.4 * _spatium;
 
-    x -= _spatium;
+    x -= m_practiceMode ? width / 2.0 : _spatium;
 
     const double y = system->staffCanvasYpage(0) - 3 * _spatium;
-    const double w = 0.4 * _spatium;
+    const double w = width;
     //
     // set cursor height for whole system
     //
@@ -147,5 +165,9 @@ const muse::RectF& PlaybackCursor::rect() const
 
 QColor PlaybackCursor::color() const
 {
+    if (m_practiceMode) {
+        return QColor(45, 112, 225, 76);
+    }
+
     return configuration()->playbackCursorColor();
 }

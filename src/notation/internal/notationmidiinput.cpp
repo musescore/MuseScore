@@ -138,6 +138,16 @@ mu::engraving::Score* NotationMidiInput::score() const
     return m_getScore->score();
 }
 
+void NotationMidiInput::setPreviewOnlyStaff(const std::optional<staff_idx_t>& staffIdx)
+{
+    m_previewOnlyStaff = staffIdx;
+}
+
+staff_idx_t NotationMidiInput::previewStaffIdx() const
+{
+    return m_previewOnlyStaff ? *m_previewOnlyStaff : score()->inputState().staffIdx();
+}
+
 void NotationMidiInput::doProcessEvents()
 {
     DEFER {
@@ -159,7 +169,7 @@ void NotationMidiInput::doProcessEvents()
     ControllerEventMap controllers;
 
     startNoteInputIfNeed();
-    bool isNoteInput = isNoteInputMode();
+    bool isNoteInput = isNoteInputMode() && !m_previewOnlyStaff;
     bool isSoundPreview = !isNoteInput;
 
     if (isNoteInput && isInputByDuration()) {
@@ -222,7 +232,7 @@ void NotationMidiInput::doProcessEvents()
 
 void NotationMidiInput::startNoteInputIfNeed()
 {
-    if (isNoteInputMode()) {
+    if (isNoteInputMode() || m_previewOnlyStaff) {
         return;
     }
 
@@ -380,7 +390,8 @@ Note* NotationMidiInput::makePreviewNote(const muse::midi::Event& e)
     chord->setParent(seg);
 
     const ChordRest* cr = inputState.cr();
-    const mu::engraving::staff_idx_t staffIdx = cr ? engraving::track2staff(cr->track()) : 0;
+    const mu::engraving::staff_idx_t staffIdx = m_previewOnlyStaff ? *m_previewOnlyStaff
+                                                : (cr ? engraving::track2staff(cr->track()) : 0);
 
     Note* note = engraving::Factory::createNote(chord);
     note->setParent(chord);
@@ -421,7 +432,7 @@ void NotationMidiInput::triggerControllers(const ControllerEventMap& events)
         }
     }
 
-    playbackController()->triggerControllers(controllers, is.staffIdx(), is.tick().ticks());
+    playbackController()->triggerControllers(controllers, previewStaffIdx(), is.tick().ticks());
 }
 
 void NotationMidiInput::releasePlayingNotes(const std::vector<int>& pitches)
@@ -429,7 +440,7 @@ void NotationMidiInput::releasePlayingNotes(const std::vector<int>& pitches)
     std::vector<const EngravingItem*> notesOff;
     std::vector<Note*> notesToDelete;
 
-    const staff_idx_t staffIdx = score()->inputState().staffIdx();
+    const staff_idx_t staffIdx = previewStaffIdx();
     const bool useWrittenPitch = configuration()->midiUseWrittenPitch().val;
 
     for (int pitch : pitches) {

@@ -45,11 +45,17 @@ EventAudioSource::EventAudioSource(const TrackId trackId,
                                                                             bool) {
         onOffStreamReceived(trackId);
     });
+    m_playbackData.timedOffStream.onReceive(this, [onOffStreamReceived, trackId](const PlaybackEventsMap&,
+                                                                                 const DynamicLevelLayers&,
+                                                                                 bool) {
+        onOffStreamReceived(trackId);
+    });
 }
 
 EventAudioSource::~EventAudioSource()
 {
     m_playbackData.offStream.disconnect(this);
+    m_playbackData.timedOffStream.disconnect(this);
 }
 
 bool EventAudioSource::isActive() const
@@ -76,7 +82,11 @@ void EventAudioSource::setIsActive(const bool active)
     }
 
     m_synth->setIsActive(active);
-    m_synth->flushSound();
+
+    // A track without timeline content (e.g. a live practice track) has nothing to cut when the transport toggles
+    if (!m_synth->playbackData().originEvents.empty()) {
+        m_synth->flushSound();
+    }
 }
 
 void EventAudioSource::setOutputSpec(const OutputSpec& spec)
@@ -138,7 +148,7 @@ void EventAudioSource::seek(const msecs_t newPositionMsecs, const bool flushSoun
 
     m_synth->setPlaybackPosition(newPositionMsecs);
 
-    if (flushSound) {
+    if (flushSound && !m_synth->playbackData().originEvents.empty()) {
         m_synth->flushSound();
     }
 }

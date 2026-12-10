@@ -36,6 +36,13 @@ public:
     MOCK_METHOD(bool, isPlaying, (), (const, override));
     MOCK_METHOD(muse::async::Notification, isPlayingChanged, (), (const, override));
 
+    MOCK_METHOD(bool, startPlayback, (muse::audio::secs_t), (override));
+    MOCK_METHOD(bool, pausePlayback, (), (override));
+    MOCK_METHOD(bool, resumePlayback, (), (override));
+    MOCK_METHOD(bool, stopPlayback, (), (override));
+    MOCK_METHOD(bool, seekPlaybackPosition, (muse::audio::secs_t), (override));
+    MOCK_METHOD((std::optional<muse::audio::secs_t>), currentPlaybackPosition, (), (const, override));
+
     MOCK_METHOD(void, reset, (), (override));
 
     MOCK_METHOD((muse::async::Channel<muse::audio::secs_t, muse::midi::tick_t>), currentPlaybackPositionChanged, (), (const, override));
@@ -46,6 +53,10 @@ public:
     MOCK_METHOD(const InstrumentTrackIdMap&, instrumentTrackIdMap, (), (const, override));
 
     MOCK_METHOD(const AuxTrackIdMap&, auxTrackIdMap, (), (const, override));
+
+    MOCK_METHOD(const PracticeTrackIdMap&, practiceTrackIdMap, (), (const, override));
+    MOCK_METHOD(void, registerPracticeTrack, (const std::string&, muse::audio::TrackId), (override));
+    MOCK_METHOD(void, unregisterPracticeTrack, (const std::string&), (override));
 
     MOCK_METHOD(muse::async::Channel<muse::audio::TrackId>, trackAdded, (), (const, override));
     MOCK_METHOD(muse::async::Channel<muse::audio::TrackId>, trackRemoved, (), (const, override));
@@ -65,6 +76,8 @@ public:
     MOCK_METHOD(void, playNotes, (const notation::NoteValList&, notation::staff_idx_t, const notation::Segment*, const PlayParams&),
                 (override));
     MOCK_METHOD(void, playMetronome, (int), (override));
+    MOCK_METHOD(muse::secs_t, startPracticeCountIn, (int, int), (override));
+    MOCK_METHOD(void, finishPracticeCountIn, (), (override));
 
     MOCK_METHOD(void, triggerControllers, (const muse::mpe::ControllerChangeEventList&, notation::staff_idx_t, int), (override));
 

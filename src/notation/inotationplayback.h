@@ -42,6 +42,7 @@ public:
 
     virtual void setSendEventsOnScoreChange(const InstrumentTrackId& trackId, bool send) = 0;
     virtual void sendEventsForChangedTracks() = 0;
+    virtual void setPartPlaybackSilenced(const muse::ID& partId, bool silenced) = 0;
 
     virtual muse::async::Channel<InstrumentTrackIdSet> tracksDataChanged() const = 0;
 
@@ -52,8 +53,12 @@ public:
     virtual const muse::mpe::PlaybackData& trackPlaybackData(const engraving::InstrumentTrackId& trackId) const = 0;
 
     virtual void triggerEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::duration_t duration, bool flushSound) = 0;
+    virtual void triggerTimedEventsForItems(const std::vector<const EngravingItem*>& items,
+                                            muse::mpe::timestamp_t delay,
+                                            muse::mpe::duration_t duration) = 0;
+    virtual void flushTimedOffStream(const engraving::InstrumentTrackId& trackId) = 0;
     virtual void triggerMetronome(muse::midi::tick_t tick) = 0;
-    virtual void triggerCountIn(muse::midi::tick_t tick, muse::secs_t& countInDuration) = 0;
+    virtual void triggerCountIn(muse::midi::tick_t tick, muse::secs_t& countInDuration, int bars = 1) = 0;
     virtual void triggerControllers(const muse::mpe::ControllerChangeEventList& list, notation::staff_idx_t staffIdx, int tick) = 0;
 
     virtual engraving::InstrumentTrackIdSet existingTrackIdSet() const = 0;
@@ -64,10 +69,13 @@ public:
     virtual muse::async::Channel<muse::audio::secs_t> totalPlayTimeChanged() const = 0;
 
     virtual muse::audio::secs_t playedTickToSec(muse::midi::tick_t tick) const = 0;
+    virtual muse::audio::secs_t playedTickToSec(muse::midi::tick_t tick, bool withRepeats) const = 0;
     virtual muse::midi::tick_t secToPlayedTick(muse::audio::secs_t sec) const = 0;
     virtual muse::midi::tick_t secToTick(muse::audio::secs_t sec) const = 0;
 
     virtual muse::RetVal<muse::midi::tick_t> playPositionTickByRawTick(muse::midi::tick_t tick) const = 0;
+    virtual muse::RetVal<muse::midi::tick_t> playPositionTickByRawTick(
+        muse::midi::tick_t tick, bool withRepeats) const = 0;
     virtual muse::RetVal<muse::midi::tick_t> playPositionTickByElement(const EngravingItem* element) const = 0;
 
     enum BoundaryTick {
