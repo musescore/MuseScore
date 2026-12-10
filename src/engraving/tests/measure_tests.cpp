@@ -30,7 +30,9 @@
 #include "engraving/dom/factory.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/measurenumber.h"
 #include "engraving/dom/mmrest.h"
+#include "engraving/dom/mmrestrange.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/rest.h"
@@ -1154,5 +1156,68 @@ TEST_F(Engraving_MeasureTests, undoReplaceSpacer)
     ASSERT_TRUE(m->vspacerDown(0));
     EXPECT_EQ(m->vspacerDown(0)->spacerType(), SpacerType::FIXED);
 
+    delete score;
+}
+
+// Issue #35849
+TEST_F(Engraving_MeasureTests, sortStavesMovesMStaffElements)
+{
+    // [GIVEN] Three staves, with elements stored on the first and last staff
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-1.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_EQ(score->nstaves(), 3u);
+
+    Measure* m = score->firstMeasure();
+    ASSERT_TRUE(m);
+    for (staff_idx_t staffIdx = 0; staffIdx < score->nstaves(); ++staffIdx) {
+        ASSERT_FALSE(m->vspacerDown(staffIdx));
+        ASSERT_FALSE(m->vspacerUp(staffIdx));
+        ASSERT_FALSE(m->measureNumber(staffIdx));
+        ASSERT_FALSE(m->mmRangeText(staffIdx));
+    }
+
+    auto addToStaff = [m](EngravingItem* e, staff_idx_t staffIdx) {
+        e->setTrack(staffIdx * VOICES);
+        m->add(e);
+    };
+
+    Spacer* spacerDown = Factory::createSpacer(m);
+    spacerDown->setSpacerType(SpacerType::DOWN);
+    addToStaff(spacerDown, 0);
+    MeasureNumber* measureNumber = new MeasureNumber(m);
+    addToStaff(measureNumber, 0);
+
+    Spacer* spacerUp = Factory::createSpacer(m);
+    spacerUp->setSpacerType(SpacerType::UP);
+    addToStaff(spacerUp, 2);
+    MMRestRange* mmRangeText = new MMRestRange(m);
+    addToStaff(mmRangeText, 2);
+
+    // [WHEN] The last staff is moved to the top
+    std::vector<staff_idx_t> order { 2, 0, 1 };
+    score->sortStaves(order);
+
+    // [THEN] Each element is in its staff's new slot, and its own staff index agrees
+    EXPECT_EQ(m->vspacerUp(0), spacerUp);
+    EXPECT_EQ(m->mmRangeText(0), mmRangeText);
+    EXPECT_EQ(m->vspacerDown(1), spacerDown);
+    EXPECT_EQ(m->measureNumber(1), measureNumber);
+
+    EXPECT_EQ(spacerUp->staffIdx(), 0u);
+    EXPECT_EQ(mmRangeText->staffIdx(), 0u);
+    EXPECT_EQ(spacerDown->staffIdx(), 1u);
+    EXPECT_EQ(measureNumber->staffIdx(), 1u);
+
+    // [WHEN] An element is removed from the measure
+    m->remove(spacerDown);
+
+    // [THEN] Its slot is cleared (before the fix, the slot of its old staff was cleared instead)
+    EXPECT_FALSE(m->vspacerDown(0));
+    EXPECT_FALSE(m->vspacerDown(1));
+
+    // (If a staff still holds the spacer, the measure deletes it with the score)
+    if (m->vspacerDown(0) != spacerDown && m->vspacerDown(1) != spacerDown) {
+        delete spacerDown;
+    }
     delete score;
 }
