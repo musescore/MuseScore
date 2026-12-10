@@ -120,6 +120,7 @@
 #include "inserttime.h"
 #include "mscoreview.h"
 #include "navigation.h"
+#include "noteinput.h"
 #include "splitjoinmeasure.h"
 #include "transaction/transaction.h"
 #include "transaction/undostack.h"
@@ -2726,24 +2727,27 @@ void Score::cmdCreateTuplet(ChordRest* ocr, Tuplet* tuplet)
 //   cmdEnterRest
 //---------------------------------------------------------
 
-void Score::cmdEnterRest(const TDuration& d)
+void Score::cmdEnterRest(Transaction& tx, const TDuration& d)
 {
     if (m_is.track() == muse::nidx) {
         LOGD("cmdEnterRest: track invalid");
         return;
     }
-    startCmd(TranslatableString("undoableAction", "Enter rest"));
-    enterRest(d);
-    endCmd();
+    enterRest(tx, d);
 }
 
 //---------------------------------------------------------
 //   enterRest
 //---------------------------------------------------------
 
-void Score::enterRest(const TDuration& d, InputState* externalInputState)
+void Score::enterRest(Transaction& tx, const TDuration& d, InputState* externalInputState)
 {
     InputState& is = externalInputState ? (*externalInputState) : m_is;
+
+    // a tuplet waiting here takes the rest
+    if (!externalInputState && !NoteInput::addPendingTupletForNote(tx, this, -1)) {
+        return;
+    }
 
     if (is.beyondScore()) {
         appendMeasures(1);

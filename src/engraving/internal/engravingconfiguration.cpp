@@ -384,6 +384,11 @@ Color EngravingConfiguration::highlightSelectionColor(voice_idx_t voice) const
     return Color::fromQColor(selectionColor(voice).toQColor().lighter(135));
 }
 
+Color EngravingConfiguration::highlightCriticalColor() const
+{
+    return Color::fromQColor(criticalColor().toQColor().lighter(135));
+}
+
 bool EngravingConfiguration::dynamicsApplyToAllVoices() const
 {
     return settings()->value(DYNAMICS_APPLY_TO_ALL_VOICES).toBool();

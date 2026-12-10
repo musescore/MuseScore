@@ -25,6 +25,7 @@
 #include "modularity/ioc.h"
 #include "notation/view/controls/inotationscenecontrol.h"
 
+#include "engraving/iengravingconfiguration.h"
 #include "notation/view/inotationviewconfiguration.h"
 
 namespace muse::draw {
@@ -36,12 +37,13 @@ class InputState;
 }
 
 namespace mu::notation {
-// The number or ratio of a tuplet waiting for its first duration in note input. Like the ruler, it is drawn at a
-// fixed distance from the staff at the input position, over whatever is there: above the staff, between it and the
-// ruler, or below it in voices 2 and 4.
+// The number or ratio of a tuplet waiting in note input, with a bracket over its time where its length is known. Like
+// the ruler, it is drawn at a fixed distance from the staff at the input position, over whatever is there: above the
+// staff, between it and the ruler, or below it in voices 2 and 4.
 class PendingTupletMarker : public INotationSceneControl, public muse::Contextable
 {
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
+    muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
 
 public:
     PendingTupletMarker(const muse::modularity::ContextPtr& iocCtx)

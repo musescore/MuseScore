@@ -508,7 +508,7 @@ muse::Ret NotationActionController::resetState()
     if (noteInput->isNoteInputMode()) {
         noteInput->forgetPendingTuplets();
 
-        // the first Escape cancels a pending tuplet, the next one ends note input
+        // Escape cancels one level of a pending tuplet, else ends note input
         if (noteInput->tupletPending()) {
             noteInput->cancelPendingTuplet();
             return muse::make_ok();
@@ -1470,9 +1470,11 @@ muse::Ret NotationActionController::putTuplet(const AddTupletCommand& command)
         options.ratio.setDenominator(Tuplet::conventionalTupletDenominator(numerator));
     }
 
-    // in By duration and Rhythm input, the next duration sizes the tuplet
+    // the tuplet waits for the next note (By note name) or duration (By duration and Rhythm)
     if (noteInput->isNoteInputMode()
-        && (noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION) || noteInput->usingNoteInputMethod(NoteInputMethod::RHYTHM))) {
+        && (noteInput->usingNoteInputMethod(NoteInputMethod::BY_NOTE_NAME)
+            || noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)
+            || noteInput->usingNoteInputMethod(NoteInputMethod::RHYTHM))) {
         noteInput->setPendingTuplet(options);
         return muse::make_ok();
     }

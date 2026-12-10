@@ -5495,8 +5495,9 @@ void NotationInteraction::putRest(Duration duration)
         return;
     }
 
-    // Calls `startEdit` internally
-    score()->cmdEnterRest(duration);
+    transaction(TranslatableString("undoableAction", "Enter rest"), [&](auto& tx) {
+        score()->cmdEnterRest(tx, duration);
+    });
 
     notifyAboutNotationChanged();
 }
