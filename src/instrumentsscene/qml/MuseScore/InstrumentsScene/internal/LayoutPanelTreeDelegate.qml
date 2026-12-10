@@ -32,9 +32,7 @@ import MuseScore.InstrumentsScene
 DropArea {
     id: root
 
-    required property TreeView treeView
     required property int row
-    required property int column
     required property bool expanded
     required property AbstractLayoutPanelTreeItem item
 
@@ -62,7 +60,10 @@ DropArea {
 
     signal cardPressed(LayoutPanelCard card)
     signal cardReleased()
-    signal expandRequested(LayoutPanelCard card, bool expand)
+    signal selectRequested(bool extend)
+    signal changeVisibilityRequested(bool visible)
+    signal combinedRequested(bool combined)
+    signal expandRequested(bool expand)
     signal popupOpenedChanged(bool opened)
     signal navigationActivated(string name)
     signal dragMoved(int position)
@@ -215,7 +216,6 @@ DropArea {
                 root.groupPressChanged(card.isGroupPressed)
             }
 
-            treeView: root.treeView
             item: root.item
             row: root.row
             isExpanded: root.expanded
@@ -224,6 +224,7 @@ DropArea {
             depth: root.cardDepth
             isInCombinedGroup: prv.isInCombinedGroup
             isInGroup: prv.isInGroup && !prv.isGroupHeader
+            isStaveSharingEnabled: root.treeModel.isStaveSharingEnabled
 
             cardRadius: root.cardRadius
 
@@ -233,22 +234,21 @@ DropArea {
             navigation.onActiveChanged: {
                 if (card.navigation.active) {
                     root.navigationActivated(card.navigation.name)
-                    root.treeView.positionViewAtRow(root.row, TableView.Contain)
                 }
             }
 
             onClicked: function(mouse) {
                 if (card.isSelectable) {
-                    root.treeModel.selectRow(root.modelIndex(), Boolean(mouse) && mouse.modifiers === Qt.ShiftModifier)
+                    root.selectRequested(Boolean(mouse) && mouse.modifiers === Qt.ShiftModifier)
                 }
             }
 
             onDoubleClicked: {
-                root.expandRequested(card, !card.isExpanded)
+                root.expandRequested(!card.isExpanded)
             }
 
             onExpandRequested: function(expand) {
-                root.expandRequested(card, expand)
+                root.expandRequested(expand)
             }
 
             onRemoveSelectionRequested: {
@@ -259,16 +259,16 @@ DropArea {
                 root.treeModel.changeVisibilityOfSelectedRows(visible)
             }
 
-            onChangeVisibilityRequested: function(modelIndex, visible) {
-                root.treeModel.changeVisibility(modelIndex, visible)
+            onChangeVisibilityRequested: function(visible) {
+                root.changeVisibilityRequested(visible)
             }
 
             onSelectedGroupsCombinedRequested: function(combined) {
                 root.treeModel.setSelectedSharedGroupsCombined(combined)
             }
 
-            onCombinedRequested: function(modelIndex, combined) {
-                root.treeModel.setSharedGroupCombined(modelIndex, combined)
+            onCombinedRequested: function(combined) {
+                root.combinedRequested(combined)
             }
 
             onUngroupRequested: {
@@ -276,10 +276,6 @@ DropArea {
             }
 
             onContextMenuRequested: function(x, y) {
-                if (card.isSelectable && !card.item.isSelected) {
-                    root.treeModel.selectRow(root.modelIndex())
-                }
-
                 root.contextMenuRequested(card, x, y)
             }
 
@@ -352,10 +348,6 @@ DropArea {
                 border.color: prv.isDropTarget ? ui.theme.accentColor : ui.theme.strokeColor
             }
         }
-    }
-
-    function modelIndex() {
-        return root.treeView.index(root.row, root.column)
     }
 
     function containsCard(position) {

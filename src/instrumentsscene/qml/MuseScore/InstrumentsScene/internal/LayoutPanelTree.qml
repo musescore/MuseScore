@@ -107,7 +107,11 @@ Item {
             prv.dragStartY = delegate.mapToItem(layoutPanelTreeView.contentItem, 0, 0).y - (isGroupHeader ? prv.groupPadding : 0)
             prv.draggedDepth = delegate.depth
 
-            root.model.startActiveDrag(delegate.modelIndex())
+            root.model.startActiveDrag(prv.modelIndex(delegate.row))
+        }
+
+        function modelIndex(row) {
+            return layoutPanelTreeView.index(row, 0)
         }
     }
 
@@ -225,11 +229,11 @@ Item {
             Drag.hotSpot.y: draggedItemLoader.height / 2
 
             sourceComponent: LayoutPanelCard {
-                treeView: layoutPanelTreeView
                 item: root.model.draggedItem
                 row: -1
                 depth: prv.draggedDepth
                 isExpanded: false
+                isStaveSharingEnabled: root.model.isStaveSharingEnabled
                 isDragged: true
 
                 contentPadding: draggedItemLoader.isGroup ? prv.groupPadding : 0
@@ -273,8 +277,20 @@ Item {
                 })
             }
 
-            onExpandRequested: function(card, expand) {
-                root.model.setExpanded(card.modelIndex(), expand)
+            onSelectRequested: function(extend) {
+                root.model.selectRow(prv.modelIndex(treeDelegate.row), extend)
+            }
+
+            onChangeVisibilityRequested: function(visible) {
+                root.model.changeVisibility(prv.modelIndex(treeDelegate.row), visible)
+            }
+
+            onCombinedRequested: function(combined) {
+                root.model.setSharedGroupCombined(prv.modelIndex(treeDelegate.row), combined)
+            }
+
+            onExpandRequested: function(expand) {
+                root.model.setExpanded(prv.modelIndex(treeDelegate.row), expand)
             }
 
             onPopupOpenedChanged: function(opened) {
@@ -283,17 +299,22 @@ Item {
 
             onNavigationActivated: function(name) {
                 prv.currentItemNavigationName = name
+                layoutPanelTreeView.positionViewAtRow(treeDelegate.row, TableView.Contain)
             }
 
             onDragMoved: function(position) {
-                root.model.dragEnter(treeDelegate.modelIndex(), position)
+                root.model.dragEnter(prv.modelIndex(treeDelegate.row), position)
             }
 
             onDragLeft: {
-                root.model.dragLeave(treeDelegate.modelIndex())
+                root.model.dragLeave(prv.modelIndex(treeDelegate.row))
             }
 
             onContextMenuRequested: function(card, x, y) {
+                if (card.isSelectable && !card.item.isSelected) {
+                    root.model.selectRow(prv.modelIndex(treeDelegate.row))
+                }
+
                 const pos = card.mapToItem(root, x, y)
 
                 // Once the click is handled

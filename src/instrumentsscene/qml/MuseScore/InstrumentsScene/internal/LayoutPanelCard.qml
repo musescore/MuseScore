@@ -33,10 +33,10 @@ FocusableControl {
     id: root
 
     required property AbstractLayoutPanelTreeItem item
-    required property TreeView treeView
     required property int row
     required property int depth
     required property bool isExpanded
+    required property bool isStaveSharingEnabled
     property bool isDragged: false
     property bool isPooled: false
     property bool isHovered: false
@@ -57,9 +57,9 @@ FocusableControl {
     signal removeSelectionRequested()
 
     signal changeVisibilityOfSelectedRowsRequested(bool visible)
-    signal changeVisibilityRequested(var modelIndex, bool visible)
+    signal changeVisibilityRequested(bool visible)
     signal selectedGroupsCombinedRequested(bool combined)
-    signal combinedRequested(var modelIndex, bool combined)
+    signal combinedRequested(bool combined)
 
     signal expandRequested(bool expand)
     signal ungroupRequested()
@@ -67,10 +67,6 @@ FocusableControl {
 
     signal mousePressed()
     signal mouseReleased()
-
-    function modelIndex() {
-        return root.treeView.index(root.row, 0)
-    }
 
     QtObject {
         id: prv
@@ -152,7 +148,7 @@ FocusableControl {
         anchors.margins: root.contentPadding
 
         item: root.item
-        isStaveSharingEnabled: root.treeView.model.isStaveSharingEnabled
+        isStaveSharingEnabled: root.isStaveSharingEnabled
         isHovered: root.isHovered
         isHighlighted: prv.isSelected || prv.isPressed || root.navigation.highlight
 
@@ -168,7 +164,7 @@ FocusableControl {
             if (prv.isSelected) {
                 root.changeVisibilityOfSelectedRowsRequested(visible)
             } else {
-                root.changeVisibilityRequested(root.modelIndex(), visible)
+                root.changeVisibilityRequested(visible)
             }
         }
 
@@ -180,7 +176,7 @@ FocusableControl {
             if (prv.isSelected) {
                 root.selectedGroupsCombinedRequested(combined)
             } else {
-                root.combinedRequested(root.modelIndex(), combined)
+                root.combinedRequested(combined)
             }
         }
 
