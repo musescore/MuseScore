@@ -175,8 +175,8 @@ signals:
 
 private slots:
     void updateRearrangementAvailability();
-    void updateRemovingAvailability();
-    void updateSelectedItemsType();
+    void updateRemovingAvailability(const QModelIndexList& selectedIndexes);
+    void updateSelectedItemsType(const QModelIndexList& selectedIndexes);
     void updateIsAddingSystemMarkingsAvailable();
     void updateIsStaveSharingEnabled();
     void updateIsHideEmptyStavesEnabled();
