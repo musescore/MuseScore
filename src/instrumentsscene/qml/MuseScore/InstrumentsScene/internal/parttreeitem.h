@@ -22,8 +22,6 @@
 
 #pragma once
 
-#include <QPointer>
-
 #include "abstractlayoutpaneltreeitem.h"
 
 #include "async/asyncable.h"
@@ -42,8 +40,7 @@ class PartTreeItem : public AbstractLayoutPanelTreeItem, public muse::Contextabl
 {
     Q_OBJECT
 
-    Q_PROPERTY(LayoutPanelItemType::SharedGroupRole sharedGroupRole READ sharedGroupRole NOTIFY sharedGroupChanged)
-    Q_PROPERTY(PartTreeItem * sharedGroupHeader READ sharedGroupHeader NOTIFY sharedGroupChanged)
+    Q_PROPERTY(mu::instrumentsscene::PartTreeItem * sharedGroupHeader READ sharedGroupHeader NOTIFY parentItemChanged)
     Q_PROPERTY(QString hoveredStaffId READ hoveredStaffId WRITE setHoveredStaffId NOTIFY hoveredStaffIdChanged FINAL)
 
     QML_ELEMENT;
@@ -61,25 +58,21 @@ public:
     const notation::Part* part() const;
     bool existsInScore() const;
 
-    LayoutPanelItemType::SharedGroupRole sharedGroupRole() const;
     PartTreeItem* sharedGroupHeader() const;
-    void setSharedGroup(LayoutPanelItemType::SharedGroupRole role, PartTreeItem* header);
 
     void applyChildrenOrderToScore() override;
 
     bool needsRemovalConfirmation() const override;
-    void removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children) override;
+    void collectRemoval(notation::INotationParts::ItemsRemoval& removal) const override;
 
     bool canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition position) const override;
 
     AbstractLayoutPanelTreeItem* dropTarget(const AbstractLayoutPanelTreeItem* dragged,
                                             LayoutPanelItemType::DropPosition position) const override;
 
-    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow, bool isDrag) const override;
+    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow) const override;
 
     bool isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const override;
-
-    bool isHiddenByCollapse() const override;
 
     void updateStaffLinks();
 
@@ -91,7 +84,6 @@ public:
     Q_INVOKABLE void resetAllFormatting();
 
 signals:
-    void sharedGroupChanged();
     void hoveredStaffIdChanged();
 
 protected:
@@ -118,8 +110,6 @@ private:
     const notation::Part* m_part = nullptr;
     bool m_ignoreVisibilityChange = true;
     bool m_partExists = false;
-    LayoutPanelItemType::SharedGroupRole m_sharedGroupRole = LayoutPanelItemType::NOT_IN_GROUP;
-    QPointer<PartTreeItem> m_sharedGroupHeader;
     muse::ID m_hoveredStaffId;
 };
 }

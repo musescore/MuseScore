@@ -26,7 +26,6 @@
 #include "engraving/dom/timesig.h"
 #include "engraving/editing/transaction/undoablecommand.h"
 
-#include "layoutpanelutils.h"
 #include "translation.h"
 #include "log.h"
 
@@ -140,6 +139,11 @@ QString SystemObjectsLayerTreeItem::staffId() const
 bool SystemObjectsLayerTreeItem::canAcceptDrop(const AbstractLayoutPanelTreeItem*, LayoutPanelItemType::DropPosition) const
 {
     return m_staffIdx != 0; // all except the first
+}
+
+void SystemObjectsLayerTreeItem::collectRemoval(INotationParts::ItemsRemoval& removal) const
+{
+    removal.systemObjectStaffIds.push_back(id());
 }
 
 void SystemObjectsLayerTreeItem::onScoreChanged(const mu::engraving::ScoreChanges& changes)

@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <QVariantMap>
+
 #include "abstractlayoutpaneltreeitem.h"
 
 #include "notation/inotation.h"
@@ -61,6 +63,8 @@ public:
     const LinkLines& linkLines() const;
     QVariantMap linkLinesMap() const;
     void setLinkLines(const LinkLines& lines);
+
+    void collectRemoval(notation::INotationParts::ItemsRemoval& removal) const override;
 
 signals:
     void linkedStavesChanged();
