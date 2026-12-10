@@ -172,8 +172,6 @@ Item {
             } else {
                 layoutPanelTreeView.collapse(row)
             }
-
-            Qt.callLater(layoutPanelTreeView.forceLayout)
         }
     }
 
