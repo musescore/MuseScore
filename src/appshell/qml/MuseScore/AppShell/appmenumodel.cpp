@@ -279,7 +279,7 @@ MenuItem* AppMenuModel::makeViewMenu()
         makeMenuItem(APP_FULLSCREEN_COMMAND),
 #endif
         makeMenuItem(DOCK_TOGGLE_PALETTES_COMMAND),
-        makeMenuItem(TOGGLE_MASTER_PALETTE_COMMAND),
+        makeMenuItem(ToggleMasterPaletteCommand::id),
         makeMenuItem(DOCK_TOGGLE_INSTRUMENTS_COMMAND),
         makeMenuItem(DOCK_TOGGLE_PROPERTIES_COMMAND),
         makeMenuItem(DOCK_TOGGLE_SELECTION_FILTER_COMMAND),

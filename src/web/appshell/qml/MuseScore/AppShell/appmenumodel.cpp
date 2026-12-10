@@ -128,7 +128,7 @@ MenuItem* AppMenuModel::makeEditMenu()
 MenuItem* AppMenuModel::makeViewMenu()
 {
     MenuItemList viewItems {
-        makeMenuItem(TOGGLE_MASTER_PALETTE_COMMAND),
+        makeMenuItem(ToggleMasterPaletteCommand::id),
         makeSeparator(),
         makeMenu(TranslatableString("appshell/menu/view", "&Show"), {
             makeMenuItem(ShowInvisibleCommand::id),

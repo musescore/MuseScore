@@ -329,7 +329,7 @@ void PercussionPanelModel::finishEditing(bool discardChanges)
 
 void PercussionPanelModel::customizeKit()
 {
-    commandDispatcher()->dispatch(OPEN_CUSTOMIZE_KIT_COMMAND);
+    commandDispatcher()->dispatch(OpenCustomizeKitCommand {});
 }
 
 void PercussionPanelModel::onCurrentNotationChanged()

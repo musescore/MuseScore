@@ -45,12 +45,12 @@ void PalettesPanelContextMenuModel::load()
     }, Asyncable::Mode::SetReplace);
 
     MenuItemList items {
-        makeMenuItem(PALETTE_TOGGLE_SINGLE_CLICK_TO_OPEN_COMMAND),
-        makeMenuItem(PALETTE_TOGGLE_SINGLE_PALETTE_COMMAND),
-        makeMenuItem(PALETTE_TOGGLE_DRAG_ENABLED_COMMAND),
+        makeMenuItem(ToggleSingleClickToOpenCommand::id),
+        makeMenuItem(ToggleSinglePaletteCommand::id),
+        makeMenuItem(ToggleDragEnabledCommand::id),
         makeSeparator(),
-        makeMenuItem(PALETTE_EXPAND_ALL_COMMAND),
-        makeMenuItem(PALETTE_COLLAPSE_ALL_COMMAND),
+        makeMenuItem(ExpandAllCommand::id),
+        makeMenuItem(CollapseAllCommand::id),
     };
 
     setItems(items);
