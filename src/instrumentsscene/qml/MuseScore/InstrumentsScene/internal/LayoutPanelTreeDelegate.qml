@@ -90,8 +90,7 @@ DropArea {
         readonly property PartTreeItem groupPart: (root.cardDepth > 0 ? root.item?.parentItem : root.item) as PartTreeItem
 
         readonly property bool isInGroup: Boolean(root.groupHeader)
-        readonly property bool isInCombinedGroup: !prv.isGroupHeader
-                                                  && Boolean((root.groupHeader as SharedPartTreeItem)?.isCombined)
+        readonly property bool isInCombinedGroup: Boolean((root.groupHeader as SharedPartTreeItem)?.isCombined)
         // A collapsed group ends at its header
         readonly property bool isGroupBottom: prv.isCardBottom
                                               && (prv.isGroupHeader ? !root.expanded : Boolean(prv.groupPart?.isLastChild))
@@ -217,7 +216,6 @@ DropArea {
             }
 
             item: root.item
-            row: root.row
             isExpanded: root.expanded
             isPooled: prv.isPooled
             isHovered: Boolean(root.item) && root.item === root.hoveredItem
