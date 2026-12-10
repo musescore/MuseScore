@@ -229,8 +229,10 @@ void MusicXmlLyricsExtend::setExtend(const int verse, const track_idx_t track, c
         const ChordRest* par = l->chordRest();
         if (par) {
             // no = -1: stop all extends on this track
-            // otherwise, stop all extends in the stave with the same no and placement
+            // otherwise, stop all extends on this track with the same no (whatever the placement)
+            // and all extends in the stave with the same no and placement
             if ((verse == -1 && par->track() == track)
+                || (l->verse() == verse && par->track() == track)
                 || (l->verse() == verse && track2staff(par->track()) == track2staff(track) && prevAddedLyrics
                     && prevAddedLyrics->placement() == l->placement())) {
                 Fraction lct = lastChordTicks(l->segment(), tick, track);
