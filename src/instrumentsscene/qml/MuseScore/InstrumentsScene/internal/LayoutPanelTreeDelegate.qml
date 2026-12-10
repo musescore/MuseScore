@@ -242,6 +242,7 @@ DropArea {
             item: root.item
             row: root.row
             isExpanded: root.expanded
+            isPooled: prv.isPooled
             depth: root.cardDepth
             isInCombinedGroup: prv.isInCombinedGroup
             isInGroup: prv.isInGroup && !prv.isGroupHeader

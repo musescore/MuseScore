@@ -40,6 +40,7 @@ RowLayout {
     required property bool isStaveSharingEnabled
     required property bool isHovered
     required property bool isHighlighted
+    property bool isPooled: false
 
     required property NavigationPanel navigationPanel
     required property int navigationRow
@@ -187,6 +188,8 @@ RowLayout {
 
         visible: prv.isSharedPart && root.isStaveSharingEnabled
         checked: prv.isCombined
+        // A recycled row gets its new state while pooled
+        animationEnabled: !root.isPooled
 
         navigation.panel: root.navigationPanel
         navigation.row: root.navigationRow
