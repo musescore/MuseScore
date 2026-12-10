@@ -74,6 +74,9 @@ DropArea {
 
         readonly property int itemSpacing: 8
 
+        // Pooled delegates are only skipped when drawing: they stay visible and keep hover and navigation
+        property bool isPooled: false
+
         readonly property bool isDragged: Boolean(root.draggedItem) && root.item === root.draggedItem
         readonly property bool isGroupHeader: root.item?.type === LayoutPanelItemType.SHARED_PART
         readonly property bool isDraggedGroup: prv.isDragged && prv.isGroupHeader
@@ -188,6 +191,8 @@ DropArea {
         anchors.rightMargin: root.sideMargin
 
         height: root.cardHeight
+
+        visible: !prv.isPooled
 
         // Where the dragged row will land; its slot follows the drag, as rows are moved live
         Rectangle {
@@ -371,6 +376,14 @@ DropArea {
         }
 
         return drag.y < groupBackground.height / 2 ? LayoutPanelItemType.ON_ITEM_TOP_HALF : LayoutPanelItemType.ON_ITEM_BOTTOM_HALF
+    }
+
+    TableView.onPooled: {
+        prv.isPooled = true
+    }
+
+    TableView.onReused: {
+        prv.isPooled = false
     }
 
     onEntered: function(drag) {

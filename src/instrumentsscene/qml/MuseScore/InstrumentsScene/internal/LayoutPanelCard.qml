@@ -192,19 +192,6 @@ FocusableControl {
         }
     }
 
-    onVisibleChanged: {
-        if (visible) {
-            opacity = 1.0
-        } else {
-            opacity = 0.0
-        }
-    }
-
-    Behavior on opacity {
-        enabled: root.depth !== 0
-        NumberAnimation { duration: 150 }
-    }
-
     focusBorder.drawOutsideParent: false
 
     background.states: [
