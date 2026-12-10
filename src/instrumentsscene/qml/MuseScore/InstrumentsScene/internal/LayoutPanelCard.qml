@@ -38,6 +38,7 @@ FocusableControl {
     required property int depth
     required property bool isExpanded
     property bool isDragged: false
+    property bool isPooled: false
 
     property bool isInCombinedGroup: false
     property bool isInGroup: false
@@ -166,6 +167,7 @@ FocusableControl {
         depth: root.depth
         isExpanded: root.isExpanded
         isInCombinedGroup: root.isInCombinedGroup
+        isPooled: root.isPooled
 
         onVisibilityToggled: function(visible) {
             if (prv.isSelected) {
