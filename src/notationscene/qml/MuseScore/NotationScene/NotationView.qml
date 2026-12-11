@@ -109,6 +109,8 @@ FocusScope {
                     syncMatrixWithViewState: true
                     anchors.fill: parent
 
+                    accessibleParent: fakeNavCtrl.accessible
+
                     property NavigationPanel navigationPanel: NavigationPanel {
                         name: "ScoreView"
                         section: navSec

@@ -22,7 +22,9 @@
 
 #include "notationautomationcontroller.h"
 
+#include "automation/notationautomationaccessibility.h"
 #include "automation/notationautomationdisplaymapping.h"
+#include "automation/notationautomationnavigation.h"
 #include "automation/notationautomationutils.h"
 
 #include <algorithm>
@@ -43,7 +45,9 @@
 
 #include "notation/imasternotation.h"
 #include "notation/inotation.h"
+#include "notation/inotationaccessibility.h" // IWYU pragma: keep
 #include "notation/inotationautomation.h"
+#include "notation/inotationinteraction.h" // IWYU pragma: keep
 #include "notation/inotationelements.h" // IWYU pragma: keep
 
 #include "project/inotationproject.h" // IWYU pragma: keep
@@ -207,6 +211,11 @@ void NotationAutomationController::init()
     onCurrentNotationChanged();
 
     automation()->automationModeEnabledChanged().onNotify(this, [this]() {
+        if (!automation()->isAutomationModeEnabled()) {
+            clearSelectedPoints();
+            releaseAccessibleFocus(/*restoreScoreFocus*/ true);
+        }
+
         if (automation()->isAutomationModeEnabled() && !m_pendingChanges.isEmpty()) {
             applyAutomationChanges(m_pendingChanges);
             m_pendingChanges.clear();
@@ -477,6 +486,13 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
             return;
         }
         requestRemovePoint(pointsData.at(pointIdx), key);
+    });
+
+    QObject::connect(polyline, &muse::uicomponents::PolylinePlot::selectedPointsChanged, [this, polyline]() {
+        // Only one polyline holds the selection at a time (e.g. clicking a point deselects the points of the others)
+        if (polyline->hasSelectedPoints()) {
+            clearSelectedPoints(polyline);
+        }
     });
 }
 
@@ -799,6 +815,10 @@ void NotationAutomationController::onCurrentNotationChanged()
     if (currentNotation()) {
         currentNotation()->viewModeChanged().onNotify(this, [this]() {
             rebuildAllPolylines();
+        }, Asyncable::Mode::SetReplace /* FIXME */);
+
+        currentNotation()->interaction()->selectionChanged().onNotify(this, [this]() {
+            releaseAccessibleFocus(/*restoreScoreFocus*/ true);
         }, Asyncable::Mode::SetReplace /* FIXME */);
     }
 
@@ -1288,29 +1308,196 @@ muse::async::Channel<const QPointF&, const QString&> NotationAutomationControlle
 
 void NotationAutomationController::navigate(MoveDirection direction, bool toTopBottom)
 {
-    switch (direction) {
-    case MoveDirection::Up:
-        LOGD() << "GOING UP";
-        if (toTopBottom) {
-            LOGD() << "TO TOP";
-        }
-        return;
-    case MoveDirection::Down:
-        LOGD() << "GOING DOWN";
-        if (toTopBottom) {
-            LOGD() << "TO BOTTOM";
-        }
-        return;
-    case MoveDirection::Left:
-        LOGD() << "GOING LEFT";
-        return;
-    case MoveDirection::Right:
-        LOGD() << "GOING RIGHT";
-        return;
-    case MoveDirection::Undefined:
-        LOGD() << "GOING BADLY";
+    if (!m_linesParent || !m_linesParent->isVisible() || m_currentlyEditedPolyline) {
         return;
     }
+
+    const std::vector<NotationAutomationNavigation::Target> selection = selectedPoints();
+    const std::optional<NotationAutomationNavigation::Target> target = NotationAutomationNavigation::findTarget(m_polylinesDataMap,
+                                                                                                                selection, direction,
+                                                                                                                toTopBottom);
+    if (!target) {
+        announce(NotationAutomationAccessibility::noTargetDescription(direction, !selection.empty()));
+        return;
+    }
+
+    const staff_idx_t staffIdx = target->key.staffIdx;
+    const bool staffChanged = std::none_of(selection.begin(), selection.end(), [staffIdx](const NotationAutomationNavigation::Target& s) {
+        return s.key.staffIdx == staffIdx;
+    });
+
+    selectPoint(target.value());
+    showPoint(target.value());
+    announcePoint(target.value(), staffChanged);
+}
+
+std::vector<NotationAutomationNavigation::Target> NotationAutomationController::selectedPoints() const
+{
+    std::vector<NotationAutomationNavigation::Target> selected;
+
+    for (const auto& [key, data] : m_polylinesDataMap) {
+        if (!data.polyline || !data.polyline->hasSelectedPoints()) {
+            continue;
+        }
+
+        for (const int pointIdx : data.polyline->selectedPointsIndices()) {
+            if (pointIdx < static_cast<int>(data.pointsData.size())) {
+                selected.push_back({ key, pointIdx });
+            }
+        }
+    }
+
+    return selected;
+}
+
+void NotationAutomationController::selectPoint(const NotationAutomationNavigation::Target& target)
+{
+    PolylinePlot* polyline = m_polylinesDataMap.at(target.key).polyline;
+    IF_ASSERT_FAILED(polyline) {
+        return;
+    }
+    clearSelectedPoints(polyline);
+    polyline->setSelectedPointsIndices({ target.pointIdx });
+}
+
+void NotationAutomationController::clearSelectedPoints(const PolylinePlot* except)
+{
+    for (const auto& entry : m_polylinesDataMap) {
+        PolylinePlot* polyline = entry.second.polyline;
+        if (polyline && polyline != except) {
+            polyline->clearSelectedPoints();
+        }
+    }
+}
+
+void NotationAutomationController::showPoint(const NotationAutomationNavigation::Target& target)
+{
+    const PolylineKey& key = target.key;
+    const PolylineData& data = m_polylinesDataMap.at(key);
+
+    const muse::RectF regionRect = NotationAutomationUtils::regionCanvasRect(key.system, key.staffIdx, data.startMeasure,
+                                                                             data.endMeasure);
+    IF_ASSERT_FAILED(regionRect.isValid() && target.pointIdx >= 0 && target.pointIdx < static_cast<int>(data.pointsData.size())) {
+        return;
+    }
+
+    // Points are positioned relative to their region - show a staff-high square around the point
+    const double x = regionRect.x() + data.pointsData.at(target.pointIdx).pointF.x() * regionRect.width();
+    const double size = regionRect.height();
+    m_showRectRequested.send(muse::RectF(x - size / 2.0, regionRect.y(), size, size));
+}
+
+void NotationAutomationController::announcePoint(const NotationAutomationNavigation::Target& target, bool includeScope)
+{
+    const PolylineKey& key = target.key;
+    const PolylineData& data = m_polylinesDataMap.at(key);
+
+    const Staff* staff = score() ? score()->staff(key.staffIdx) : nullptr;
+    IF_ASSERT_FAILED(staff && target.pointIdx >= 0 && target.pointIdx < static_cast<int>(data.pointsData.size())) {
+        return;
+    }
+
+    const PointData& pointData = data.pointsData.at(target.pointIdx);
+
+    NotationAutomationAccessibility::PointInfo info;
+    info.lane = notationConfiguration()->currentAutomationLane();
+    info.curveKey = currentCurveKey(staff);
+    info.staff = staff;
+    info.tick = pointData.tick;
+    info.pointType = pointData.pointType;
+    info.value = pointValue(key, pointData);
+
+    announce(NotationAutomationAccessibility::pointDescription(info, includeScope));
+}
+
+void NotationAutomationController::setAccessibleParent(muse::ui::AccessibleItem* parent)
+{
+    m_accessibleParent = parent;
+
+    if (m_accessibleItem) {
+        m_accessibleItem->setAccessibleParent(parent);
+    }
+}
+
+//! NOTE: A single accessible item takes focus for the announcements - its name is changed to the announcement
+void NotationAutomationController::announce(const muse::String& announcement)
+{
+    if (announcement.isEmpty()) {
+        return;
+    }
+
+    if (!m_accessibleItem) {
+        m_accessibleItem = new muse::ui::AccessibleItem(iocContext(), m_linesParent);
+        m_accessibleItem->setRole(muse::ui::MUAccessible::Role::ElementOnScore);
+        m_accessibleItem->setAccessibleParent(m_accessibleParent);
+        m_accessibleItem->componentComplete();
+    }
+
+    // Otherwise the focused score element (e.g. the first measure) would be found as the focused item instead
+    setScoreAccessibilityEnabled(false);
+
+    // An unchanged name doesn't notify anything, so re-focus the item to have it announced again
+    const QString name = announcement.toQString();
+    if (m_accessibleItem->name() == name) {
+        m_accessibleItem->setState(muse::ui::AccessibleItem::State::Focused, false);
+    } else {
+        m_accessibleItem->setName(name);
+    }
+
+    m_accessibleItem->setState(muse::ui::AccessibleItem::State::Focused, true);
+}
+
+void NotationAutomationController::announceSelectedPoint()
+{
+    if (!automation() || !automation()->isAutomationModeEnabled() || !m_linesParent || !m_linesParent->isVisible()) {
+        return;
+    }
+
+    const std::vector<NotationAutomationNavigation::Target> selection = selectedPoints();
+    if (!selection.empty()) {
+        announcePoint(selection.front(), true);
+    }
+}
+
+void NotationAutomationController::releaseAccessibleFocus(bool restoreScoreFocus)
+{
+    if (!m_accessibleItem || !m_accessibleItem->focused()) {
+        return;
+    }
+
+    m_accessibleItem->setState(muse::ui::AccessibleItem::State::Focused, false);
+
+    if (restoreScoreFocus) {
+        setScoreAccessibilityEnabled(true);
+    }
+}
+
+void NotationAutomationController::setScoreAccessibilityEnabled(bool enabled)
+{
+    if (const INotationPtr notation = currentNotation()) {
+        notation->accessibility()->setEnabled(enabled);
+    }
+}
+
+std::optional<muse::real_t> NotationAutomationController::pointValue(const PolylineKey& key, const PointData& pointData) const
+{
+    const Staff* staff = score() ? score()->staff(key.staffIdx) : nullptr;
+    if (!staff || !automationData()) {
+        return std::nullopt;
+    }
+
+    const mu::engraving::AutomationCurve& curve = automationData()->curve(currentCurveKey(staff));
+    const auto it = curve.find(pointData.tick);
+    if (it == curve.end()) {
+        return std::nullopt;
+    }
+
+    return pointData.pointType == PointData::PointType::IN ? mu::engraving::resolveInValue(curve, it) : it->second.value.outValue;
+}
+
+muse::async::Channel<muse::RectF> NotationAutomationController::showRectRequested() const
+{
+    return m_showRectRequested;
 }
 
 AutomationType NotationAutomationController::currentAutomationType() const

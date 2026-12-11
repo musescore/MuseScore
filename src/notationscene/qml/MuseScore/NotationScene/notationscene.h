@@ -39,6 +39,7 @@
 #include "ui/idragcontroller.h"
 #include "ui/imainwindow.h"
 #include "ui/iuiconfiguration.h"
+#include "ui/qml/Muse/Ui/qmlaccessible.h"
 
 #include "notationscene/inotationsceneconfiguration.h"
 #include "notationautomationcontroller.h"
@@ -66,6 +67,9 @@ class NotationScene : public muse::uicomponents::QuickPaintedView, public Notati
     Q_PROPERTY(bool automationMode READ automationMode NOTIFY automationModeChanged)
 
     Q_PROPERTY(bool isMainView READ isMainView WRITE setIsMainView NOTIFY isMainViewChanged)
+
+    Q_PROPERTY(muse::ui::AccessibleItem
+               * accessibleParent READ accessibleParent WRITE setAccessibleParent NOTIFY accessibleParentChanged)
 
     Q_PROPERTY(bool readOnly READ readonly WRITE setReadonly NOTIFY readonlyChanged)
 
@@ -130,6 +134,9 @@ public:
     bool publishMode() const;
     void setPublishMode(bool publishMode);
 
+    muse::ui::AccessibleItem* accessibleParent() const;
+    void setAccessibleParent(muse::ui::AccessibleItem* parent);
+
     // NotationSceneBase: the platform part
     void setViewCursor(ViewCursor cursor) override;
     void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
@@ -162,6 +169,8 @@ signals:
     void activeFocusRequested();
 
     void isMainViewChanged(bool isMainView);
+
+    void accessibleParentChanged();
 
     void readonlyChanged();
 
@@ -240,6 +249,7 @@ private:
 
     bool m_loadCalled = false;
     bool m_isMainView = false;
+    QPointer<muse::ui::AccessibleItem> m_accessibleParent;
     QQuickItem* m_automationLinesContainer = nullptr;
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;
     WallpaperLoader m_backgroundWallpaperLoader;
