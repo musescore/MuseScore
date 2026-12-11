@@ -182,7 +182,8 @@ void Score::replaceInstrument(apiv1::Part* part, const QString& instrumentId)
 
     mu::engraving::Instrument newInstrument = mu::engraving::Instrument::fromTemplate(t);
     Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
-    mu::engraving::EditPart::replacePartInstrument(tx, score(), part->part(), newInstrument);
+    mu::engraving::EditPart::replaceInstrument(tx, score(), part->part(), mu::engraving::Part::MAIN_INSTRUMENT_TICK, newInstrument,
+                                               nullptr);
 }
 
 void Score::setPartVisible(apiv1::Part* part, bool visible)
