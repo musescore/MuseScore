@@ -36,11 +36,14 @@ set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/editpercussionshortcutmodel_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/percussionutilities_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/notationactioncontroller_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/notationautomation_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/notationautomationnavigation_tests.cpp
 )
 
 set(MODULE_TEST_LINK
     Qt::Quick
     engraving
+    muse::uicomponents_qml
     notationscene_qml
 )
 
