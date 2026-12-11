@@ -15,7 +15,9 @@
                 {
                     "sources": [
                         {
-                            "labelref": "name",
+                            "labelRef": {
+                                "ref": "name"
+                            },
                             "part": "P1",
                             "staff": 1
                         }
@@ -30,7 +32,9 @@
                 {
                     "sources": [
                         {
-                            "labelref": "name",
+                            "labelRef": {
+                                "ref": "name"
+                            },
                             "part": "P1",
                             "staff": 1
                         }

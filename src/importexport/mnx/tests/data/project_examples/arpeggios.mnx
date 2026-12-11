@@ -8,7 +8,8 @@
                 },
                 "tempos": [
                     {
-                        "bpm": 120,
+                        "bpm": 120.0,
+                        "id": "m1.textExp24.inci0",
                         "value": {
                             "base": "quarter"
                         }
@@ -117,7 +118,6 @@
                 {
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P1",
                             "staff": 1
                         }
@@ -156,7 +156,6 @@
                 {
                     "sources": [
                         {
-                            "labelref": "name",
                             "part": "P1",
                             "staff": 1
                         }
@@ -195,7 +194,6 @@
                 {
                     "sources": [
                         {
-                            "labelref": "shortName",
                             "part": "P1",
                             "staff": 1
                         }
@@ -234,7 +232,6 @@
                 {
                     "sources": [
                         {
-                            "labelref": "shortName",
                             "part": "P1",
                             "staff": 1
                         }
@@ -273,7 +270,6 @@
                 {
                     "sources": [
                         {
-                            "labelref": "shortName",
                             "part": "P1",
                             "staff": 1
                         }
@@ -312,7 +308,6 @@
                 {
                     "sources": [
                         {
-                            "labelref": "shortName",
                             "part": "P1",
                             "staff": 1
                         }
@@ -351,7 +346,6 @@
                 {
                     "sources": [
                         {
-                            "labelref": "shortName",
                             "part": "P1",
                             "staff": 1
                         }
@@ -390,7 +384,6 @@
                 {
                     "sources": [
                         {
-                            "labelref": "shortName",
                             "part": "P1",
                             "staff": 1
                         }
@@ -555,14 +548,14 @@
         "_x": {
             "mnxdom": {
                 "client": {
-                    "commit": "cb7c616c47a7",
+                    "commit": "588bbe2a19c1",
                     "name": "denigma",
                     "version": "4.0.0"
                 },
-                "createdAt": "2026-07-31T22:16:07Z",
-                "mnxSchema": "https://w3c-cg.github.io/mnx/docs/mnx-schema.json/version/27",
+                "createdAt": "2026-12-02T16:31:18Z",
+                "mnxSchema": "https://w3c-cg.github.io/mnx/docs/mnx-schema.json/version/64",
                 "mnxdom": {
-                    "commit": "45bf462",
+                    "commit": "62c6507",
                     "version": "3.1.0"
                 },
                 "provenanceSchemaVersion": 1,
@@ -573,9 +566,10 @@
             }
         },
         "support": {
-            "useBeams": true
+            "useBeams": true,
+            "useLyricExtenders": true
         },
-        "version": 27
+        "version": 64
     },
     "parts": [
         {
@@ -914,119 +908,264 @@
                 },
                 {
                     "id": "P1.m3",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m4",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m5",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m6",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m7",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m8",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m9",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m10",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m11",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m12",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m13",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m14",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m15",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m16",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m17",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m18",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m19",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m20",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m21",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m22",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m23",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m24",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m25",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m26",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m27",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m28",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m29",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m30",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 },
                 {
                     "id": "P1.m31",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        }
+                    ]
                 }
             ]
         },
@@ -1053,7 +1192,17 @@
                         }
                     ],
                     "id": "P2.m1",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "arpeggios": [
@@ -1120,6 +1269,11 @@
                             ],
                             "staff": 1,
                             "voice": "s1layer1"
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
                         }
                     ]
                 },
@@ -1242,115 +1396,395 @@
                 },
                 {
                     "id": "P2.m4",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m5",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m6",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m7",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m8",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m9",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m10",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m11",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m12",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m13",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m14",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m15",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m16",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m17",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m18",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m19",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m20",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m21",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m22",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m23",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m24",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m25",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m26",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m27",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m28",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m29",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m30",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 },
                 {
                     "id": "P2.m31",
-                    "sequences": []
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {}
+                        },
+                        {
+                            "content": [],
+                            "fullMeasure": {},
+                            "staff": 2
+                        }
+                    ]
                 }
             ],
             "staves": 2
@@ -1358,10 +1792,12 @@
     ],
     "scores": [
         {
+            "id": "score0",
             "layout": "S0-ScrVw",
             "name": "SCORE",
             "pages": [
                 {
+                    "id": "score0.page1",
                     "systems": [
                         {
                             "layout": "S0-Sys1",
@@ -1382,6 +1818,7 @@
                     ]
                 },
                 {
+                    "id": "score0.page2",
                     "systems": [
                         {
                             "layout": "S0-Sys5",
@@ -1400,10 +1837,12 @@
             ]
         },
         {
+            "id": "score1",
             "layout": "S1-ScrVw",
             "name": "Part 1",
             "pages": [
                 {
+                    "id": "score1.page1",
                     "systems": [
                         {
                             "layout": "S1-Sys1",

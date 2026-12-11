@@ -346,9 +346,7 @@ static void buildContent(LayoutBuildContext& ctx, mnx::layout::LayoutContent con
                 break;
             }
             const mnx::LayoutSymbol symbol = toMnxLayoutSymbol(node.span.type);
-            if (symbol != mnx::LayoutSymbol::NoSymbol) {
-                mnxGroup.set_symbol(symbol);
-            }
+            mnxGroup.set_or_clear_symbol(symbol);
             buildContent(ctx, mnxGroup.content(), node.span.start, node.span.end, node.children);
             staffIdx = node.span.end + 1;
             ++childPos;
@@ -367,7 +365,7 @@ void MnxExporter::createLayout(const std::vector<Staff*>& staves, const std::str
 {
     auto mnxLayout = m_mnxDocument.ensure_layouts().append();
     if (!layoutId.empty()) {
-        mnxLayout.set_id(layoutId);
+        m_mnxDocument.assignId(mnxLayout, layoutId);
     }
 
     const size_t staffCount = staves.size();

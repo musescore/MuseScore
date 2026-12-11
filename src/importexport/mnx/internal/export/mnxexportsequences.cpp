@@ -34,12 +34,15 @@
 #include "engraving/dom/beam.h"
 #include "engraving/dom/breath.h"
 #include "engraving/dom/chord.h"
+#include "engraving/dom/chordline.h"
 #include "engraving/dom/chordrest.h"
+#include "engraving/dom/drumset.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/instrument.h"
 #include "engraving/dom/lyrics.h"
 #include "engraving/dom/key.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/parenthesis.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/pitchspelling.h"
 #include "engraving/dom/rest.h"
@@ -75,10 +78,113 @@ static void exportAccidentalDetails(mnx::sequence::Note& mnxNote, const Note* no
             accDisp.set_force(force);
             if (bracket != AccidentalBracket::NONE) {
                 auto mnxAcciBracket = bracket == AccidentalBracket::PARENTHESIS
-                                      ? mnx::AccidentalEnclosureSymbol::Parentheses
-                                      : mnx::AccidentalEnclosureSymbol::Brackets;
+                                      ? mnx::BracketEnclosureSymbol::Parentheses
+                                      : mnx::BracketEnclosureSymbol::Brackets;
                 auto enclosure = accDisp.ensure_enclosure(mnxAcciBracket);
             }
+        }
+    }
+}
+
+//---------------------------------------------------------
+//   exportEnclosure
+//   export user-added parentheses around a note or rest
+//---------------------------------------------------------
+
+// MnxItem is an MNX note, kit note, rest, or full-measure rest, whose markings may carry an enclosure.
+template<typename MnxItem>
+static void exportEnclosure(MnxItem& mnxItem, const EngravingItem* item)
+{
+    // Layout adds generated parentheses of its own, so only the ones a user added are exported.
+    // A note keeps its user parentheses in HAS_PARENTHESES.
+    ParenthesesMode mode = ParenthesesMode::NONE;
+    if (item->isNote()) {
+        mode = item->getProperty(Pid::HAS_PARENTHESES).value<ParenthesesMode>();
+    } else {
+        if (item->leftParen() && !item->leftParen()->generated()) {
+            mode |= ParenthesesMode::LEFT;
+        }
+        if (item->rightParen() && !item->rightParen()->generated()) {
+            mode |= ParenthesesMode::RIGHT;
+        }
+    }
+
+    switch (mode) {
+    case ParenthesesMode::BOTH:
+        mnxItem.ensure_markings().ensure_enclosure(mnx::BracketEnclosureSymbol::Parentheses);
+        break;
+    case ParenthesesMode::LEFT:
+    case ParenthesesMode::RIGHT:
+        LOGI() << "A " << item->typeName() << " with a parenthesis on one side only has no MNX representation.";
+        break;
+    case ParenthesesMode::NONE:
+        break;
+    }
+}
+
+//---------------------------------------------------------
+//   exportNotehead
+//   export a notehead that differs from the one a reader would choose
+//---------------------------------------------------------
+
+// MnxItem is an MNX note or kit note.
+// defaultGroup is the group a reader would use without a notehead: normal for a note, and the
+// kit component's for a kit note.
+template<typename MnxItem>
+static void exportNotehead(MnxItem& mnxItem, const Note* note, NoteHeadGroup defaultGroup)
+{
+    const NoteHeadGroup group = note->headGroup();
+    const NoteHeadType type = note->headType();
+    if (group == defaultGroup && type == NoteHeadType::HEAD_AUTO) {
+        return;
+    }
+
+    // Name the glyph from the group itself rather than from the staff's notehead scheme, so
+    // that the reader can recover the group. A custom group is the drumset's, so ask the note.
+    const Chord* chord = note->chord();
+    const NoteHeadType resolvedType = type != NoteHeadType::HEAD_AUTO ? type : chord->durationType().headType();
+    const SymId sym = group == NoteHeadGroup::HEAD_CUSTOM ? note->noteHead() : Note::noteHead(chord->up(), group, resolvedType);
+    // An explicit head type changes the glyph but not the shape, so only the glyph carries it.
+    const auto [shape, glyph] = toMnxNotehead(group, sym, type != NoteHeadType::HEAD_AUTO);
+    if (shape == mnx::NoteheadShape::Custom && !glyph) {
+        LOGI() << "Notehead group " << int(group) << " has no MNX representation.";
+        return;
+    }
+    auto mnxNotehead = mnxItem.ensure_notehead(shape);
+    if (glyph) {
+        mnxNotehead.set_glyph(glyph.value());
+    }
+}
+
+//---------------------------------------------------------
+//   exportNoteMarkings
+//---------------------------------------------------------
+
+static void exportNoteMarkings(mnx::sequence::Note& mnxNote, const Note* note)
+{
+    for (const EngravingItem* item : note->chord()->el()) {
+        if (!item->isChordLine()) {
+            continue;
+        }
+        const ChordLine* line = toChordLine(item);
+        if (line->note() != note && (line->note() || note != note->chord()->upNote())) {
+            continue;
+        }
+        switch (line->chordLineType()) {
+        case ChordLineType::SCOOP:
+            mnxNote.ensure_markings().ensure_slideIn(mnx::SlideIntoNoteType::Scoop);
+            break;
+        case ChordLineType::PLOP:
+            mnxNote.ensure_markings().ensure_slideIn(mnx::SlideIntoNoteType::Plop);
+            break;
+        case ChordLineType::FALL:
+            mnxNote.ensure_markings().ensure_slideOut(mnx::SlideOutOfNoteType::Falloff);
+            break;
+        case ChordLineType::DOIT:
+            mnxNote.ensure_markings().ensure_slideOut(mnx::SlideOutOfNoteType::Doit);
+            break;
+        default:
+            break;
         }
     }
 }
@@ -134,8 +240,8 @@ static int calcWrittenDiatonicDelta(const Note* note)
 //   export lyrics on a chord/rest into mnxEvent
 //---------------------------------------------------------
 
-static void createLyrics(mnx::sequence::Event& mnxEvent, const ChordRest* cr,
-                         std::set<std::string>& lyricLineIds)
+void MnxExporter::createLyrics(mnx::sequence::Event& mnxEvent, const ChordRest* cr,
+                               std::set<std::string>& lyricLineIds)
 {
     IF_ASSERT_FAILED(cr) {
         return;
@@ -155,7 +261,18 @@ static void createLyrics(mnx::sequence::Event& mnxEvent, const ChordRest* cr,
         auto mnxLine = mnxLines.append(lineId, lyric->plainText().toStdString());
         mnxLine.set_type(toMnxLyricLineType(lyric->syllabic()));
         /// @todo export styled text when supported by MNX.
-        /// @todo export word extension span when supported by MNX.
+        if (lyric->ticks() > Fraction(0, 1)) {
+            const Fraction lastTick = cr->tick() + lyric->ticks();
+            const ChordRest* target = cr;
+            for (const Segment* segment = cr->segment()->next1(SegmentType::ChordRest);
+                 segment && segment->tick() <= lastTick; segment = segment->next1(SegmentType::ChordRest)) {
+                const EngravingItem* item = segment->element(cr->track());
+                if (item && item->isChordRest() && !(item->isRest() && toRest(item)->isGap())) {
+                    target = toChordRest(item);
+                }
+            }
+            mnxLine.ensure_extender().set_target(getOrAssignEID(const_cast<ChordRest*>(target)).toStdString());
+        }
     }
 }
 
@@ -248,8 +365,8 @@ void static processAnnotations(EventType& mnxEvent, ChordRest* cr)
 
 //---------------------------------------------------------
 //   createMarkings
-//   export articulations, breath marks, single-note
-//   tremolo
+//   export articulations, breath marks, caesuras,
+//   single-note tremolo
 //---------------------------------------------------------
 
 void MnxExporter::createMarkings(mnx::sequence::Event& mnxEvent, ChordRest* cr)
@@ -266,7 +383,7 @@ void MnxExporter::createMarkings(mnx::sequence::Event& mnxEvent, ChordRest* cr)
             }
             auto mnxMarkings = mnxEvent.ensure_markings();
             if (auto marking = createMarking(a, mnxMarkings)) {
-                marking->set_or_clear_orient(toMnxOrientation(a->anchor()));
+                marking->set_or_clear_placement(toMnxPlacement(a->anchor()));
             }
         }
 
@@ -282,10 +399,20 @@ void MnxExporter::createMarkings(mnx::sequence::Event& mnxEvent, ChordRest* cr)
 
     if (Breath* breath = cr->hasBreathMark()) {
         auto mnxMarkings = mnxEvent.ensure_markings();
-        auto mnxBreath = mnxMarkings.ensure_breath();
-        mnxBreath.set_or_clear_orient(toMnxOrientation(breath->placement()));
-        if (const auto breathSym = toMnxBreathMarkSym(breath->symId())) {
-            mnxBreath.set_symbol(breathSym.value());
+        if (breath->isCaesura()) {
+            const MnxCaesura caesura = toMnxCaesura(breath->symId());
+            const auto globalMeasure = m_mnxDocument.global().measures()[m_measToMnxMeas.at(cr->measure())];
+            const auto globalCaesura = globalMeasure.caesura();
+            if (!globalCaesura || breath->tick() != cr->measure()->endTick()
+                || globalCaesura->shape() != caesura.shape || globalCaesura->marks() != caesura.marks) {
+                auto mnxCaesura = mnxMarkings.ensure_caesura();
+                mnxCaesura.set_or_clear_shape(caesura.shape);
+                mnxCaesura.set_or_clear_marks(caesura.marks);
+            }
+        } else {
+            auto mnxBreath = mnxMarkings.ensure_breath();
+            mnxBreath.set_or_clear_placement(toMnxPlacement(breath->placement()));
+            mnxBreath.set_or_clear_symbol(toMnxBreathMarkSym(breath->symId()));
         }
     }
 
@@ -437,8 +564,11 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
         }
         const std::string kitId = "drum-midi-" + std::to_string(pitch);
         auto mnxKitNote = mnxKitNotes.append(kitId);
-        mnxKitNote.set_id(getOrAssignEID(note).toStdString());
+        m_mnxDocument.assignId(mnxKitNote, getOrAssignEID(note).toStdString());
+        const Drumset* drumset = note->part()->instrument(note->tick())->drumset();
+        exportNotehead(mnxKitNote, note, drumset ? drumset->noteHead(pitch) : NoteHeadGroup::HEAD_NORMAL);
         createTies(mnxKitNote, note);
+        exportEnclosure(mnxKitNote, note);
         return true;
     };
 
@@ -449,9 +579,12 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
             return false;
         }
         auto mnxNote = mnxNotes.append(*pitch);
-        mnxNote.set_id(getOrAssignEID(note).toStdString());
+        m_mnxDocument.assignId(mnxNote, getOrAssignEID(note).toStdString());
+        exportNotehead(mnxNote, note, NoteHeadGroup::HEAD_NORMAL);
         createTies(mnxNote, note);
         exportAccidentalDetails(mnxNote, note);
+        exportNoteMarkings(mnxNote, note);
+        exportEnclosure(mnxNote, note);
         const int delta = calcWrittenDiatonicDelta(note);
         if (delta != 0) {
             mnxNote.ensure_written().set_diatonicDelta(delta);
@@ -469,10 +602,27 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
     const Staff* staff = chord->staff();
     const bool isDrumset = staff && staff->isDrumStaff(chord->tick());
     if (isDrumset) {
-        auto mnxKitNotes = mnxEvent.ensure_kitNotes();
-        bool hasNote = false;
+        // Only the drumset's pitches have kit components. MNX lets a kit part also hold pitched
+        // notes, and that is how the importer brings in any other note, so export it that way.
+        const Drumset* drumset = chord->part()->instrument(chord->tick())->drumset();
+        std::vector<Note*> kitNotes;
+        std::vector<Note*> pitchedNotes;
         for (Note* note : chordNotes) {
-            hasNote = appendKitNote(mnxKitNotes, note) || hasNote;
+            const bool isKitNote = drumset && pitchIsValid(note->pitch()) && drumset->isValid(note->pitch());
+            (isKitNote ? kitNotes : pitchedNotes).push_back(note);
+        }
+        bool hasNote = false;
+        if (!kitNotes.empty()) {
+            auto mnxKitNotes = mnxEvent.ensure_kitNotes();
+            for (Note* note : kitNotes) {
+                hasNote = appendKitNote(mnxKitNotes, note) || hasNote;
+            }
+        }
+        if (!pitchedNotes.empty()) {
+            auto mnxNotes = mnxEvent.ensure_notes();
+            for (Note* note : pitchedNotes) {
+                hasNote = appendNote(mnxNotes, note) || hasNote;
+            }
         }
         if (!hasNote) {
             LOGW() << "Skipping chord event with no valid kit notes.";
@@ -506,6 +656,7 @@ bool MnxExporter::createRest(mnx::sequence::Event& mnxEvent, ChordRest* chordRes
         return false;
     }
     auto mnxRest = mnxEvent.ensure_rest();
+    exportEnclosure(mnxRest, chordRest);
 
     if (m_exportRestPositions) {
         if (Rest* rest = toRest(chordRest)) {
@@ -723,7 +874,6 @@ bool MnxExporter::appendEvent(mnx::sequence::SequenceContent content, ExportCont
     }
     auto mnxEvent = content.appendEvent(noteValue->base, noteValue->dots);
 
-    mnxEvent.set_id(getOrAssignEID(chordRest).toStdString());
     createLyrics(mnxEvent, chordRest, m_lyricLineIds);
     createMarkings(mnxEvent, chordRest);
     if (chordRest->staffMove() != 0) {
@@ -735,6 +885,8 @@ bool MnxExporter::appendEvent(mnx::sequence::SequenceContent content, ExportCont
         }
     }
     if (chordRest->isChord()) {
+        // Only stems the score forces are written. The stems MuseScore gives a voice on a staff
+        // with several voices are carried by the sequence's direction hint (see createSequences).
         DirectionV stemDir = chordRest->beam() ? chordRest->beam()->direction() : DirectionV::AUTO;
         if (stemDir == DirectionV::AUTO) {
             stemDir = toChord(chordRest)->stemDirection();
@@ -750,6 +902,9 @@ bool MnxExporter::appendEvent(mnx::sequence::SequenceContent content, ExportCont
                          : createNotes(mnxEvent, chordRest);
 
     if (success) {
+        // Assign the id only once the event is kept: assignId maps the event's location, and
+        // erasing it afterwards would leave the mapping pointing at whatever comes next.
+        m_mnxDocument.assignId(mnxEvent, getOrAssignEID(chordRest).toStdString());
         m_crToMnxEvent.emplace(chordRest, mnxEvent.pointer());
         if (m_exportBeams) {
             createBeam(ctx, chordRest);
@@ -868,6 +1023,7 @@ size_t MnxExporter::appendTuplet(mnx::sequence::SequenceContent content, ExportC
     auto mnxTuplet = content.appendTuplet(inner, outer);
     mnxTuplet.set_or_clear_showNumber(toMnxTupletNumberType(tuplet->numberType()));
     mnxTuplet.set_or_clear_bracket(toMnxTupletBracketType(tuplet->bracketType()));
+    mnxTuplet.set_or_clear_placement(toMnxPlacement(tuplet->direction()));
     /// @todo add `showValue` if MuseScore supports showing note values on tuplet relation text.
 
     ctx.tupletStack.push_back(tuplet);
@@ -1043,6 +1199,8 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
     auto mnxSequences = mnxMeasure.sequences();
 
     for (size_t staffIdx = 0; staffIdx < staves; ++staffIdx) {
+        // (sequence index, voice) for each sequence written for this staff
+        std::vector<std::pair<size_t, voice_idx_t> > staffSequences;
         for (voice_idx_t voice = 0; voice < VOICES; ++voice) {
             const track_idx_t curTrackIdx = partStartTrack + VOICES * staffIdx + voice;
             std::vector<ChordRest*> chordRests;
@@ -1086,7 +1244,9 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
                                     LOGW() << "Skipping MNX fullMeasure staffPosition export; invalid staff step.";
                                 }
                             }
+                            exportEnclosure(fullMeasure, rest);
                             processAnnotations(fullMeasure, rest);
+                            staffSequences.emplace_back(mnxSequences.size() - 1, voice);
                         } else {
                             /// @todo If MNX adds explicit rest visibility, export hidden (non-gap) full-measure rests; keep omitting gap rests.
                             // Hidden/gap measure rests should not generate a sequence.
@@ -1099,17 +1259,20 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
 
             ExportContext ctx(part, measure, mnxMeasure, static_cast<staff_idx_t>(staffIdx), voice, mnxSequence.staff());
             appendContent(mnxSequence.content(), ctx, chordRests, ContentContext::Sequence);
+            staffSequences.emplace_back(mnxSequences.size() - 1, voice);
         }
-    }
 
-    // Avoid cluttering the output with unnecessary full-measure rests.
-    // Keep a solitary full-measure sequence only when the full measure rest
-    // carries additional information, such as a staff position or fermata.
-    if (mnxSequences.size() == 1) {
-        auto onlySequence = mnxSequences.at(0);
-        const auto fullMeasure = onlySequence.fullMeasure();
-        if (fullMeasure && onlySequence.content().empty() && fullMeasure->empty()) {
-            mnxSequences.erase(0);
+        // MuseScore points stems up in voices 1 and 3 and down in voices 2 and 4 when a staff has
+        // more than one voice. MNX carries that as each sequence's direction hint, so stems are
+        // written only where the score forces them. A lone sequence in voice 2 or 4 is still a
+        // lower voice: its upper voice holds only hidden rests, which are not exported.
+        const bool isMultiVoice = staffSequences.size() > 1;
+        for (const auto& [sequenceIdx, voice] : staffSequences) {
+            const bool isLowerVoice = (voice % 2) != 0;
+            if (isMultiVoice || isLowerVoice) {
+                mnxSequences[sequenceIdx].set_or_clear_directionHint(isLowerVoice ? mnx::DirectionHint::Lower
+                                                                     : mnx::DirectionHint::Upper);
+            }
         }
     }
 }
