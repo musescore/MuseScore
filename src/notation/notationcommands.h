@@ -3947,6 +3947,48 @@ struct SelectAutomationTypeCommand {
     };
 };
 
+struct AutomationNextNodeCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/next-node");
+    cprop_decl title = MnemonicString("action", "Next node");
+    cprop_decl description = TranslatableString("action", "Select next automation node");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct AutomationPrevNodeCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/prev-node");
+    cprop_decl title = MnemonicString("action", "Previous node");
+    cprop_decl description = TranslatableString("action", "Select previous automation node");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct AutomationClosestNodeAboveCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/closest-node-above");
+    cprop_decl title = MnemonicString("action", "Closest node above");
+    cprop_decl description = TranslatableString("action", "Select the closest automation node on a staff above");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct AutomationClosestNodeBelowCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/closest-node-below");
+    cprop_decl title = MnemonicString("action", "Closest node below");
+    cprop_decl description = TranslatableString("action", "Select the closest automation node on a staff below");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct AutomationClosestNodeTopCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/closest-node-top");
+    cprop_decl title = MnemonicString("action", "Closest node top staff");
+    cprop_decl description = TranslatableString("action", "Select the closest automation node on the top staff");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct AutomationClosestNodeBottomCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/closest-node-bottom");
+    cprop_decl title = MnemonicString("action", "Closest node bottom staff");
+    cprop_decl description = TranslatableString("action", "Select the closest automation node on the bottom staff");
+    cprop_decl availabilities = Availability::All;
+};
+
 struct AddGuitarBendCommand {
     cprop_decl id = Command("command://notation/add-guitar-bend");
     cprop_decl title = MnemonicString("action", "Add guitar bend");
