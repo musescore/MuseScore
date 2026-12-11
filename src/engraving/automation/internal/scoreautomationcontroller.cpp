@@ -388,6 +388,32 @@ void ScoreAutomationController::fullRebuild(AutomationCurveMap& curves, bool inc
     update(request, curves);
 }
 
+ScoreAutomationController::DynamicPlaybackCounts ScoreAutomationController::collectDynamicPlaybackCounts(const RepeatList& repeatList)
+{
+    DynamicPlaybackCounts playbackCounts;
+    std::map<const Dynamic*, int> visitCounts;
+
+    for (const RepeatSegment* playbackSegment : repeatList) {
+        const int tickOffset = playbackSegment->utick - playbackSegment->tick;
+        for (const Measure* measure : playbackSegment->measureList()) {
+            for (const Segment* segment = measure->first(RELEVANT_SEGMENT_TYPES); segment;
+                 segment = segment->next(RELEVANT_SEGMENT_TYPES)) {
+                for (const EngravingItem* annotation : segment->annotations()) {
+                    if (!annotation || !annotation->isDynamic()) {
+                        continue;
+                    }
+
+                    const Dynamic* dynamic = toDynamic(annotation);
+                    const utick_t playbackTick = dynamic->tick().ticks() + tickOffset;
+                    playbackCounts[{ dynamic, playbackTick }] = ++visitCounts[dynamic];
+                }
+            }
+        }
+    }
+
+    return playbackCounts;
+}
+
 void ScoreAutomationController::ensureInitialized(Score* score)
 {
     if (m_score) {
@@ -472,7 +498,7 @@ void ScoreAutomationController::update(const ScoreChanges& changes)
         request.tickFrom = std::max(changes.tickFrom, 0);
 
         // Old points on staves outside the new voice assignment must also be cleared
-        if (!relevance.voiceAssignment) {
+        if (!relevance.voiceAssignment && !relevance.dynamics) {
             request.staffIdxFrom = changes.staffIdxFrom;
             request.staffIdxTo = changes.staffIdxTo;
         }
@@ -551,6 +577,10 @@ void ScoreAutomationController::update(const UpdateRequest& request, const Autom
     ctx.request = request;
     ctx.request.tickFrom = tickFrom;
     ctx.tempoMultiplier = m_tempoTimeline.tempoMultiplier();
+
+    if (request.includeDynamics) {
+        ctx.dynamicPlaybackCounts = collectDynamicPlaybackCounts(repeatList);
+    }
 
     // The first utick the rebuild will regenerate; everything before it is kept as is
     ctx.clearFromUTick = std::max(firstSeg->utick, tickFrom + (firstSeg->utick - firstSeg->tick));
@@ -796,7 +826,12 @@ void ScoreAutomationController::addSegmentPoints(const Segment* segment, int tic
 
         if (annotation->isDynamic()) {
             if (ctx.request.includeDynamics && range.contains(annotation->staffIdx())) {
-                addDynamicPoints(toDynamic(annotation), tickOffset, range, ctx);
+                // Count also visits to the same dynamic, not just repeat passes,
+                // to add dynamic points from jumps such as D.C. al Fine.
+                const Dynamic* dynamic = toDynamic(annotation);
+                const utick_t dynamicTick = dynamic->tick().ticks() + tickOffset;
+                const auto visitIt = ctx.dynamicPlaybackCounts.find({ dynamic, dynamicTick });
+                addDynamicPoints(dynamic, tickOffset, visitIt->second, range, ctx);
             }
         } else if (ctx.request.includeTempo && annotation->isFermata() && toFermata(annotation)->play()) {
             const Fermata* f = toFermata(annotation);
@@ -814,7 +849,8 @@ void ScoreAutomationController::addSegmentPoints(const Segment* segment, int tic
     }
 }
 
-void ScoreAutomationController::addDynamicPoints(const Dynamic* dynamic, int tickOffset, const StaffRange& range, UpdateContext& ctx)
+void ScoreAutomationController::addDynamicPoints(const Dynamic* dynamic, int tickOffset, int playbackCount, const StaffRange& range,
+                                                 UpdateContext& ctx)
 {
     TRACEFUNC;
 
@@ -822,7 +858,7 @@ void ScoreAutomationController::addDynamicPoints(const Dynamic* dynamic, int tic
         return;
     }
 
-    const DynamicType dynamicType = dynamic->dynamicType();
+    const DynamicType dynamicType = dynamic->dynamicTypeForPlayback(playbackCount);
     const utick_t tick = dynamic->tick().ticks() + tickOffset;
 
     DynamicInfo info;
