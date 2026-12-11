@@ -221,6 +221,20 @@ private:
 
     void updateSoloMuteStates();
     void updateAuxMuteStates();
+    void updateVcaSoloMuteTrackIds(engraving::InstrumentTrackIdSet& mutedTrackIds, engraving::InstrumentTrackIdSet& soloedTrackIds) const;
+
+    //! What decides whether tracks are force-muted: solos, muted and soloed VCA groups, and range playback
+    struct ForceMuteContext {
+        engraving::InstrumentTrackIdSet vcaMutedTrackIds;
+        engraving::InstrumentTrackIdSet vcaSoloedTrackIds;
+        engraving::InstrumentTrackIdSet rangePlaybackTrackIds;
+        bool hasSolo = false;
+        bool isRangePlaybackMode = false;
+    };
+
+    ForceMuteContext makeForceMuteContext() const;
+    bool isTrackSoloed(const engraving::InstrumentTrackId& instrumentTrackId, const ForceMuteContext& context) const;
+    bool shouldForceMute(const engraving::InstrumentTrackId& instrumentTrackId, const ForceMuteContext& context) const;
 
     using TrackAddFinished = std::function<void ()>;
 
@@ -289,6 +303,10 @@ private:
 
     std::unordered_map<engraving::InstrumentTrackId, AutomationEnvelopes> m_automationEnvelopesCache; // only tracks with automation
     AutomationEnvelopes m_masterAutomationEnvelopes;
+
+    project::IProjectAudioSettingsPtr m_vcaAudioSettings;
+    engraving::InstrumentTrackIdSet m_vcaMutedTrackIds;
+    engraving::InstrumentTrackIdSet m_vcaSoloedTrackIds;
 
     muse::Progress m_loadingProgress;
     size_t m_loadingTrackCount = 0;

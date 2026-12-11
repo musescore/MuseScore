@@ -24,6 +24,8 @@
 
 #include <QPointer>
 
+#include <cmath>
+
 #include "defer.h"
 #include "translation.h"
 #include "log.h"
@@ -107,6 +109,11 @@ void MixerChannelItem::setInstrumentTrackId(const mu::engraving::InstrumentTrack
 QString MixerChannelItem::title() const
 {
     return m_title;
+}
+
+QColor MixerChannelItem::color() const
+{
+    return m_color;
 }
 
 float MixerChannelItem::leftChannelPressure() const
@@ -369,6 +376,21 @@ void MixerChannelItem::loadAuxSendItems(const AuxSendsParams& auxSends)
         emit auxSendItemListChanged();
     }, async::Asyncable::Mode::SetReplace);
 
+    // Show the new values on the existing knobs without sending them back as a change
+    {
+        m_auxSendItemsLoading = true;
+        DEFER {
+            m_auxSendItemsLoading = false;
+        };
+
+        for (auto it = m_auxSendItems.begin(); it != m_auxSendItems.end(); ++it) {
+            if (it.key() < auxSends.size()) {
+                it.value()->setIsActive(auxSends[it.key()].active);
+                it.value()->setAudioSignalPercentage(static_cast<int>(std::lround(auxSends[it.key()].signalAmount * 100.f)));
+            }
+        }
+    }
+
     if (m_auxSendItems.size() == static_cast<int>(auxSends.size())) {
         return;
     }
@@ -458,6 +480,16 @@ void MixerChannelItem::setTitle(QString title)
 
     m_title = title;
     emit titleChanged(m_title);
+}
+
+void MixerChannelItem::setColor(const QColor& color)
+{
+    if (m_color == color) {
+        return;
+    }
+
+    m_color = color;
+    emit colorChanged();
 }
 
 void MixerChannelItem::setLeftChannelPressure(float leftChannelPressure)
@@ -747,6 +779,10 @@ AuxSendItem* MixerChannelItem::buildAuxSendItem(aux_channel_idx_t index, const A
     newItem->blockSignals(false);
 
     connect(newItem, &AuxSendItem::isActiveChanged, this, [this, index](bool active) {
+        if (m_auxSendItemsLoading) {
+            return;
+        }
+
         IF_ASSERT_FAILED(index < m_outParams.auxSends.size()) {
             return;
         }
@@ -756,6 +792,10 @@ AuxSendItem* MixerChannelItem::buildAuxSendItem(aux_channel_idx_t index, const A
     });
 
     connect(newItem, &AuxSendItem::audioSignalPercentageChanged, this, [this, index](int percentage) {
+        if (m_auxSendItemsLoading) {
+            return;
+        }
+
         IF_ASSERT_FAILED(index < m_outParams.auxSends.size()) {
             return;
         }
