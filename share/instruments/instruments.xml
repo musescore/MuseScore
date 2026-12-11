@@ -6726,12 +6726,8 @@
                   <shortName>Almg.</shortName>
                   <description>Almglocken, or cow bells.</description>
                   <musicXMLid>metal.bells.almglocken</musicXMLid>
-                  <staves>2</staves>
-                  <clef>G15ma</clef>
-                  <bracket>1</bracket>
-                  <bracketSpan>2</bracketSpan>
-                  <barlineSpan>2</barlineSpan>
-                  <clef staff="2">F15ma</clef>
+                  <clef>G</clef>
+                  <barlineSpan>1</barlineSpan>
                   <aPitchRange>60-105</aPitchRange>
                   <pPitchRange>60-105</pPitchRange>
                   <singleNoteDynamics>0</singleNoteDynamics>
@@ -6749,7 +6745,7 @@
                   <musicXMLid>pitched-percussion.tubular-bells</musicXMLid>
                   <clef>G</clef>
                   <barlineSpan>1</barlineSpan>
-                  <aPitchRange>60-79</aPitchRange>
+                  <aPitchRange>60-77</aPitchRange>
                   <pPitchRange>53-79</pPitchRange>
                   <singleNoteDynamics>0</singleNoteDynamics>
                   <Channel>
@@ -7595,6 +7591,87 @@
                         <line>-1</line>
                         <voice>0</voice>
                         <name>Tom 1</name>
+                        <stem>1</stem>
+                        <shortcut>F</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>5</panelColumn>
+                  </Drum>
+                  <Channel>
+                        <!--MIDI: Bank 128, Prog 48; MS General: Orchestra Kit-->
+                        <controller ctrl="0" value="1"/> <!--Bank MSB-->
+                        <program value="48"/> <!--Orchestra Kit-->
+                  </Channel>
+                  <genre>orchestra</genre>
+                  <genre>concertband</genre>
+                  <genre>marching</genre>
+            </Instrument>
+            <Instrument id="roto-toms-unpitched">
+                  <family>drums</family>
+                  <trackName>Roto-Toms (unpitched)</trackName>
+                  <longName>Roto-Toms</longName>
+                  <shortName>Roto</shortName>
+                  <description>Set of roto-toms notated as unpitched drums, like concert toms, rather than at their tuned pitches.</description>
+                  <musicXMLid>drum.rototom</musicXMLid>
+                  <clef>PERC</clef>
+                  <stafftype staffTypePreset="perc5Line">percussion</stafftype>
+                  <barlineSpan>1</barlineSpan>
+                  <drumset>1</drumset>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <Drum pitch="41"> <!--Low Floor Tom-->
+                        <head>normal</head>
+                        <line>9</line>
+                        <voice>0</voice>
+                        <name>Roto-Tom 6</name>
+                        <stem>1</stem>
+                        <shortcut>A</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Drum pitch="43"> <!--High Floor Tom-->
+                        <head>normal</head>
+                        <line>7</line>
+                        <voice>0</voice>
+                        <name>Roto-Tom 5</name>
+                        <stem>1</stem>
+                        <shortcut>B</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>1</panelColumn>
+                  </Drum>
+                  <Drum pitch="45"> <!--Low Tom-->
+                        <head>normal</head>
+                        <line>5</line>
+                        <voice>0</voice>
+                        <name>Roto-Tom 4</name>
+                        <stem>1</stem>
+                        <shortcut>C</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>2</panelColumn>
+                  </Drum>
+                  <Drum pitch="47"> <!--Low-Mid Tom-->
+                        <head>normal</head>
+                        <line>3</line>
+                        <voice>0</voice>
+                        <name>Roto-Tom 3</name>
+                        <stem>1</stem>
+                        <shortcut>D</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>3</panelColumn>
+                  </Drum>
+                  <Drum pitch="48"> <!--Hi-Mid Tom-->
+                        <head>normal</head>
+                        <line>1</line>
+                        <voice>0</voice>
+                        <name>Roto-Tom 2</name>
+                        <stem>1</stem>
+                        <shortcut>E</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>4</panelColumn>
+                  </Drum>
+                  <Drum pitch="50"> <!--High Tom-->
+                        <head>normal</head>
+                        <line>-1</line>
+                        <voice>0</voice>
+                        <name>Roto-Tom 1</name>
                         <stem>1</stem>
                         <shortcut>F</shortcut>
                         <panelRow>0</panelRow>
@@ -8489,6 +8566,187 @@
                   <genre>concertband</genre>
                   <genre>marching</genre>
             </Instrument>
+            <Instrument id="electric-drum-kit">
+                  <family>drums</family>
+                  <trackName>Electric Drum Kit</trackName>
+                  <longName>Electric Drum Kit</longName>
+                  <shortName>E. D. Kit</shortName>
+                  <description>Electronic drum kit with sampled or synthesized kick, snare, toms, hi-hats and cymbals.</description>
+                  <musicXMLid>drum.group.set</musicXMLid>
+                  <clef>PERC</clef>
+                  <stafftype staffTypePreset="perc5Line">percussion</stafftype>
+                  <barlineSpan>1</barlineSpan>
+                  <drumset>1</drumset>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <Drum pitch="36"> <!--Electric Bass Drum-->
+                        <head>normal</head>
+                        <line>7</line>
+                        <voice>1</voice>
+                        <name>Kick</name>
+                        <stem>2</stem>
+                        <shortcut>A</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Drum pitch="37"> <!--Side Stick-->
+                        <head>slashed1</head>
+                        <line>3</line>
+                        <voice>0</voice>
+                        <name>Side Stick</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>1</panelColumn>
+                  </Drum>
+                  <Drum pitch="38"> <!--Acoustic Snare-->
+                        <head>normal</head>
+                        <line>3</line>
+                        <voice>0</voice>
+                        <name>Snare</name>
+                        <stem>1</stem>
+                        <shortcut>B</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>1</panelColumn>
+                  </Drum>
+                  <Drum pitch="39"> <!--Hand Clap-->
+                        <head>triangle-up</head>
+                        <line>3</line>
+                        <voice>0</voice>
+                        <name>Hand Clap</name>
+                        <stem>1</stem>
+                        <panelRow>2</panelRow>
+                        <panelColumn>1</panelColumn>
+                  </Drum>
+                  <Drum pitch="40"> <!--Electric Snare-->
+                        <head>slash</head>
+                        <line>3</line>
+                        <voice>0</voice>
+                        <name>Snare 2</name>
+                        <stem>1</stem>
+                        <panelRow>2</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Drum pitch="41"> <!--Low Floor Tom-->
+                        <head>normal</head>
+                        <line>6</line>
+                        <voice>0</voice>
+                        <name>Low Floor Tom</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>7</panelColumn>
+                  </Drum>
+                  <Drum pitch="42"> <!--Closed Hi-hat-->
+                        <head>cross</head>
+                        <line>-1</line>
+                        <voice>0</voice>
+                        <name>Closed Hi-Hat</name>
+                        <stem>1</stem>
+                        <shortcut>C</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>2</panelColumn>
+                  </Drum>
+                  <Drum pitch="43"> <!--High Floor Tom-->
+                        <head>normal</head>
+                        <line>5</line>
+                        <voice>0</voice>
+                        <name>High Floor Tom</name>
+                        <stem>1</stem>
+                        <shortcut>H</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>7</panelColumn>
+                  </Drum>
+                  <Drum pitch="44"> <!--Pedal Hi-hat-->
+                        <head>cross</head>
+                        <line>9</line>
+                        <voice>1</voice>
+                        <name>Pedal Hi-Hat</name>
+                        <stem>2</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>2</panelColumn>
+                  </Drum>
+                  <Drum pitch="45"> <!--Low Tom-->
+                        <head>normal</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Low Tom</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>6</panelColumn>
+                  </Drum>
+                  <Drum pitch="46"> <!--Open Hi-hat-->
+                        <head>xcircle</head>
+                        <line>-1</line>
+                        <voice>0</voice>
+                        <name>Open Hi-Hat</name>
+                        <stem>1</stem>
+                        <shortcut>D</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>3</panelColumn>
+                  </Drum>
+                  <Drum pitch="47"> <!--Low-Mid Tom-->
+                        <head>normal</head>
+                        <line>2</line>
+                        <voice>0</voice>
+                        <name>Low-Mid Tom</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>5</panelColumn>
+                  </Drum>
+                  <Drum pitch="48"> <!--Hi-Mid Tom-->
+                        <head>normal</head>
+                        <line>1</line>
+                        <voice>0</voice>
+                        <name>Hi-Mid Tom</name>
+                        <stem>1</stem>
+                        <shortcut>G</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>6</panelColumn>
+                  </Drum>
+                  <Drum pitch="49"> <!--Crash Cymbal 1-->
+                        <head>cross</head>
+                        <line>-2</line>
+                        <voice>0</voice>
+                        <name>Crash Cymbal</name>
+                        <stem>1</stem>
+                        <shortcut>E</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>4</panelColumn>
+                  </Drum>
+                  <Drum pitch="50"> <!--High Tom-->
+                        <head>normal</head>
+                        <line>0</line>
+                        <voice>0</voice>
+                        <name>High Tom</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>4</panelColumn>
+                  </Drum>
+                  <Drum pitch="51"> <!--Ride Cymbal 1-->
+                        <head>cross</head>
+                        <line>0</line>
+                        <voice>0</voice>
+                        <name>Ride Cymbal</name>
+                        <stem>1</stem>
+                        <shortcut>F</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>5</panelColumn>
+                  </Drum>
+                  <Drum pitch="56"> <!--Cowbell-->
+                        <head>triangle-down</head>
+                        <line>1</line>
+                        <voice>0</voice>
+                        <name>Cowbell</name>
+                        <stem>1</stem>
+                        <panelRow>2</panelRow>
+                        <panelColumn>2</panelColumn>
+                  </Drum>
+                  <Channel>
+                        <!--MIDI: Bank 128, Prog 24; MS General: Electronic-->
+                        <controller ctrl="0" value="1"/> <!--Bank MSB-->
+                        <program value="24"/> <!--Electronic Kit-->
+                  </Channel>
+                  <genre>popular</genre>
+                  <genre>electronic</genre>
+            </Instrument>
             <Instrument id="military-drum">
                   <family>drums</family>
                   <trackName>Field Drum</trackName>
@@ -8649,6 +8907,46 @@
                         <controller ctrl="0" value="1"/> <!--Bank MSB-->
                         <program value="0"/> <!--Standard Kit-->
                   </Channel>
+            </Instrument>
+            <Instrument id="surdo">
+                  <family>drums</family>
+                  <trackName>Surdo</trackName>
+                  <longName>Surdo</longName>
+                  <shortName>Sur.</shortName>
+                  <description>Large Brazilian bass drum used in samba, played with a mallet while the free hand mutes or opens the head.</description>
+                  <musicXMLid>drum.surdo</musicXMLid>
+                  <clef>PERC</clef>
+                  <stafftype staffTypePreset="perc1Line">percussion</stafftype>
+                  <barlineSpan>1</barlineSpan>
+                  <drumset>1</drumset>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <Drum pitch="86"> <!--Mute Surdo-->
+                        <head>cross</head>
+                        <line>0</line>
+                        <voice>0</voice>
+                        <name>Muted</name>
+                        <stem>1</stem>
+                        <shortcut>B</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>1</panelColumn>
+                  </Drum>
+                  <Drum pitch="87"> <!--Open Surdo-->
+                        <head>normal</head>
+                        <line>0</line>
+                        <voice>0</voice>
+                        <name>Open</name>
+                        <stem>1</stem>
+                        <shortcut>A</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Channel>
+                        <!--MIDI: Bank 128, Prog 0; MS General: Standard-->
+                        <controller ctrl="0" value="1"/> <!--Bank MSB-->
+                        <program value="0"/> <!--Standard Kit-->
+                  </Channel>
+                  <genre>marching</genre>
+                  <genre>world</genre>
             </Instrument>
             <Instrument id="tablas">
                   <family>drums</family>
@@ -9154,6 +9452,37 @@
                         <line>0</line>
                         <voice>0</voice>
                         <name>China Cymbal</name>
+                        <stem>1</stem>
+                        <shortcut>A</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Channel>
+                        <!--MIDI: Bank 128, Prog 0; MS General: Standard-->
+                        <controller ctrl="0" value="1"/> <!--Bank MSB-->
+                        <program value="0"/> <!--Standard Kit-->
+                  </Channel>
+                  <genre>orchestra</genre>
+                  <genre>concertband</genre>
+                  <genre>marching</genre>
+            </Instrument>
+            <Instrument id="gong">
+                  <family>unpitched-metal-percussion</family>
+                  <trackName>Gong</trackName>
+                  <longName>Gong</longName>
+                  <shortName>Gong</shortName>
+                  <description>Large suspended bronze gong with a raised central boss, giving a clearer pitch center than the flat tam-tam.</description>
+                  <musicXMLid>metal.gong</musicXMLid>
+                  <clef>PERC</clef>
+                  <stafftype staffTypePreset="perc1Line">percussion</stafftype>
+                  <barlineSpan>1</barlineSpan>
+                  <drumset>1</drumset>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <Drum pitch="52"> <!--Chinese Cymbal-->
+                        <head>normal</head>
+                        <line>0</line>
+                        <voice>0</voice>
+                        <name>Gong</name>
                         <stem>1</stem>
                         <shortcut>A</shortcut>
                         <panelRow>0</panelRow>
@@ -9766,6 +10095,37 @@
                         <controller ctrl="0" value="1"/> <!--Bank MSB-->
                         <program value="0"/> <!--Standard Kit-->
                   </Channel>
+                  <genre>orchestra</genre>
+                  <genre>concertband</genre>
+            </Instrument>
+            <Instrument id="sizzle-cymbal">
+                  <family>unpitched-metal-percussion</family>
+                  <trackName>Sizzle Cymbal</trackName>
+                  <longName>Sizzle Cymbal</longName>
+                  <shortName>Sz. Cym.</shortName>
+                  <description>Suspended cymbal fitted with rivets or a chain that rattle against it, sustaining a sizzling wash after each stroke.</description>
+                  <musicXMLid>metal.cymbal.sizzle</musicXMLid>
+                  <clef>PERC</clef>
+                  <stafftype staffTypePreset="perc1Line">percussion</stafftype>
+                  <barlineSpan>1</barlineSpan>
+                  <drumset>1</drumset>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <Drum pitch="57"> <!--Crash Cymbal 2-->
+                        <head>normal</head>
+                        <line>0</line>
+                        <voice>0</voice>
+                        <name>Sizzle Cymbal</name>
+                        <stem>1</stem>
+                        <shortcut>A</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Channel>
+                        <!--MIDI: Bank 128, Prog 48; MS General: Orchestra Kit-->
+                        <controller ctrl="0" value="1"/> <!--Bank MSB-->
+                        <program value="48"/> <!--Orchestra Kit-->
+                  </Channel>
+                  <genre>jazz</genre>
                   <genre>orchestra</genre>
                   <genre>concertband</genre>
             </Instrument>
@@ -10473,6 +10833,37 @@
                         <program value="0"/> <!--Standard Kit-->
                   </Channel>
             </Instrument>
+            <Instrument id="rain-stick">
+                  <family>other-percussion</family>
+                  <trackName>Rainstick</trackName>
+                  <longName>Rainstick</longName>
+                  <shortName>Rain.</shortName>
+                  <description>Hollow tube filled with small pebbles or seeds that produces the sound of rain when tilted.</description>
+                  <musicXMLid>rattle.rain-stick</musicXMLid>
+                  <clef>PERC</clef>
+                  <stafftype staffTypePreset="perc1Line">percussion</stafftype>
+                  <barlineSpan>1</barlineSpan>
+                  <drumset>1</drumset>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <Drum pitch="48"> <!--Hi-Mid Tom-->
+                        <head>normal</head>
+                        <line>0</line>
+                        <voice>0</voice>
+                        <name>Rainstick</name>
+                        <stem>1</stem>
+                        <shortcut>A</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Channel>
+                        <!--MIDI: Bank 0, Prog 122; MS General: Seashore-->
+                        <program value="122"/> <!--Non-GS drum kit-->
+                  </Channel>
+                  <genre>orchestra</genre>
+                  <genre>concertband</genre>
+                  <genre>world</genre>
+                  <genre>classroom</genre>
+            </Instrument>
             <Instrument id="sandpaper-blocks">
                   <family>other-percussion</family>
                   <trackName>Sandpaper Blocks</trackName>
@@ -10840,6 +11231,116 @@
                   </Channel>
                   <genre>orchestra</genre>
                   <genre>concertband</genre>
+            </Instrument>
+            <Instrument id="whistle">
+                  <family>other-percussion</family>
+                  <trackName>Whistle</trackName>
+                  <longName>Whistle</longName>
+                  <shortName>Whs.</shortName>
+                  <description>Referee or police whistle. Unpitched, with short and long blasts.</description>
+                  <musicXMLid>effect.whistle</musicXMLid>
+                  <clef>PERC</clef>
+                  <stafftype staffTypePreset="perc1Line">percussion</stafftype>
+                  <barlineSpan>1</barlineSpan>
+                  <drumset>1</drumset>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <Drum pitch="71"> <!--Short Whistle-->
+                        <head>normal</head>
+                        <line>0</line>
+                        <voice>0</voice>
+                        <name>Short Whistle</name>
+                        <stem>1</stem>
+                        <shortcut>A</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Drum pitch="72"> <!--Long Whistle-->
+                        <head>normal</head>
+                        <line>-1</line>
+                        <voice>0</voice>
+                        <name>Long Whistle</name>
+                        <stem>1</stem>
+                        <shortcut>B</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>1</panelColumn>
+                  </Drum>
+                  <Channel>
+                        <!--MIDI: Bank 128, Prog 0; MS General: Standard-->
+                        <controller ctrl="0" value="1"/> <!--Bank MSB-->
+                        <program value="0"/> <!--Standard Kit-->
+                  </Channel>
+                  <genre>orchestra</genre>
+                  <genre>concertband</genre>
+                  <genre>marching</genre>
+            </Instrument>
+            <Instrument id="wind-machine">
+                  <family>other-percussion</family>
+                  <trackName>Wind Machine</trackName>
+                  <longName>Wind Machine</longName>
+                  <shortName>W. Mach.</shortName>
+                  <description>Slatted wooden drum turned against a canvas sheet to imitate the sound of wind. Also known as an aeoliphone.</description>
+                  <musicXMLid>effect.wind</musicXMLid>
+                  <clef>PERC</clef>
+                  <stafftype staffTypePreset="perc1Line">percussion</stafftype>
+                  <barlineSpan>1</barlineSpan>
+                  <drumset>1</drumset>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <Drum pitch="48"> <!--Hi-Mid Tom-->
+                        <head>normal</head>
+                        <line>0</line>
+                        <voice>0</voice>
+                        <name>Wind Machine</name>
+                        <stem>1</stem>
+                        <shortcut>A</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Channel>
+                        <!--MIDI: Bank 0, Prog 122; MS General: Seashore-->
+                        <program value="122"/> <!--Non-GS drum kit-->
+                  </Channel>
+                  <genre>orchestra</genre>
+                  <genre>concertband</genre>
+            </Instrument>
+            <Instrument id="metronome">
+                  <family>other-percussion</family>
+                  <trackName>Metronome</trackName>
+                  <longName>Metronome</longName>
+                  <shortName>Met.</shortName>
+                  <description>Mechanical or electronic metronome click, with an accented bell for the downbeat.</description>
+                  <musicXMLid>effect.metronome-click</musicXMLid>
+                  <clef>PERC</clef>
+                  <stafftype staffTypePreset="perc1Line">percussion</stafftype>
+                  <barlineSpan>1</barlineSpan>
+                  <drumset>1</drumset>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <Drum pitch="33"> <!--Metronome Click-->
+                        <head>normal</head>
+                        <line>0</line>
+                        <voice>0</voice>
+                        <name>Click</name>
+                        <stem>1</stem>
+                        <shortcut>A</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Drum pitch="34"> <!--Metronome Bell-->
+                        <head>normal</head>
+                        <line>-1</line>
+                        <voice>0</voice>
+                        <name>Bell</name>
+                        <stem>1</stem>
+                        <shortcut>B</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>1</panelColumn>
+                  </Drum>
+                  <Channel>
+                        <!--MIDI: Bank 128, Prog 0; MS General: Standard-->
+                        <controller ctrl="0" value="1"/> <!--Bank MSB-->
+                        <program value="0"/> <!--Standard Kit-->
+                  </Channel>
+                  <genre>marching</genre>
+                  <genre>classroom</genre>
             </Instrument>
             <Instrument id="percussion-synthesizer">
                   <family>other-percussion</family>
@@ -11419,6 +11920,140 @@
                   <Articulation name="sforzato">
                         <velocity>130</velocity>
                   </Articulation>
+                  <genre>marching</genre>
+            </Instrument>
+            <Instrument id="marching-snare-5line">
+                  <family>batterie</family>
+                  <trackName>Marching Snare Drum (5-line staff)</trackName>
+                  <longName>Snare Drum</longName>
+                  <shortName>S.D.</shortName>
+                  <description>Marching snare drum notated on a five-line percussion staff.</description>
+                  <musicXMLid>drum.snare-drum</musicXMLid>
+                  <clef>PERC</clef>
+                  <stafftype staffTypePreset="perc5Line">percussion</stafftype>
+                  <drumset>1</drumset>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <Drum pitch="48"> <!--Hi-Mid Tom-->
+                        <head>normal</head>
+                        <line>3</line>
+                        <voice>0</voice>
+                        <name>Buzz</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Drum pitch="50"> <!--High Tom-->
+                        <head>normal</head>
+                        <line>3</line>
+                        <voice>0</voice>
+                        <name>Battery Snare</name>
+                        <stem>1</stem>
+                        <shortcut>A</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Drum pitch="52"> <!--Chinese Cymbal-->
+                        <head>normal</head>
+                        <noteheads>
+                              <quarter>noteheadXOrnate</quarter>
+                              <half>noteheadXOrnate</half>
+                              <whole>noteheadXOrnate</whole>
+                              <breve>noteheadXOrnate</breve>
+                        </noteheads>
+                        <line>3</line>
+                        <voice>0</voice>
+                        <name>Rim Shot</name>
+                        <stem>1</stem>
+                        <shortcut>D</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>3</panelColumn>
+                  </Drum>
+                  <Drum pitch="53"> <!--Ride Bell-->
+                        <head>cross</head>
+                        <line>1</line>
+                        <voice>0</voice>
+                        <name>Rim Click</name>
+                        <stem>1</stem>
+                        <shortcut>B</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>1</panelColumn>
+                  </Drum>
+                  <Drum pitch="55"> <!--Splash Cymbal-->
+                        <head>plus</head>
+                        <line>-1</line>
+                        <voice>0</voice>
+                        <name>Stick Click</name>
+                        <stem>1</stem>
+                        <panelRow>3</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Drum pitch="57"> <!--Crash Cymbal 2-->
+                        <head>slashed2</head>
+                        <line>3</line>
+                        <voice>0</voice>
+                        <name>Stick Shot</name>
+                        <stem>1</stem>
+                        <shortcut>G</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>6</panelColumn>
+                  </Drum>
+                  <Drum pitch="59"> <!--Ride Cymbal 2-->
+                        <head>cross</head>
+                        <line>7</line>
+                        <voice>0</voice>
+                        <name>Shell</name>
+                        <stem>1</stem>
+                        <panelRow>3</panelRow>
+                        <panelColumn>2</panelColumn>
+                  </Drum>
+                  <Drum pitch="60"> <!--High Bongo-->
+                        <head>normal</head>
+                        <noteheads>
+                              <quarter>noteheadTriangleRoundDownBlack</quarter>
+                              <half>noteheadTriangleRoundDownWhite</half>
+                              <whole>noteheadTriangleRoundDownWhite</whole>
+                              <breve>noteShapeTriangleRoundDoubleWhole</breve>
+                        </noteheads>
+                        <line>3</line>
+                        <voice>0</voice>
+                        <name>Backstick</name>
+                        <stem>1</stem>
+                        <shortcut>H</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>7</panelColumn>
+                  </Drum>
+                  <Drum pitch="72"> <!--Long Whistle-->
+                        <head>cross</head>
+                        <line>0</line>
+                        <voice>0</voice>
+                        <name>Ride Cymbal 1</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>6</panelColumn>
+                  </Drum>
+                  <Drum pitch="74"> <!--Long Guiro-->
+                        <head>xcircle</head>
+                        <line>-1</line>
+                        <voice>0</voice>
+                        <name>Open Hi-Hat</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>5</panelColumn>
+                  </Drum>
+                  <Drum pitch="76"> <!--High Woodblock-->
+                        <head>cross</head>
+                        <line>-1</line>
+                        <voice>0</voice>
+                        <name>Closed Hi-Hat</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>4</panelColumn>
+                  </Drum>
+                  <Channel>
+                        <!--MIDI: Bank 128, Prog 56; MS General: Marching Snare-->
+                        <controller ctrl="0" value="1"/> <!--Bank MSB-->
+                        <program value="56"/> <!--SFX Kit-->
+                  </Channel>
                   <genre>marching</genre>
             </Instrument>
             <Instrument id="marching-tenor-drums">
@@ -14461,11 +15096,7 @@
             </Instrument>
             <Instrument id="acoustic-bass">
                   <family>bass-guitars</family>
-                  <!--Same instrument as the orchestral contrabass, but used by default plucked, rather than bowed can't init from it, as it has not been read yet.-->
-                  <trackName>Acoustic Bass</trackName>
-                  <longName>Acoustic Bass</longName>
-                  <shortName>Bass</shortName>
-                  <description>Acoustic bass guitar.</description>
+                  <description>Ambiguous. Either the acoustic bass guitar or the double bass.</description>
                   <musicXMLid>pluck.bass.acoustic</musicXMLid>
                   <StringData>
                         <frets>24</frets>
@@ -14483,6 +15114,10 @@
                   <transposeDiatonic>-7</transposeDiatonic>
                   <transposeChromatic>-12</transposeChromatic>
                   <glissandoStyle>portamento</glissandoStyle>
+                  <Channel name="pizzicato">
+                        <!--MIDI: Bank 0, Prog 32; MS General: Acoustic Bass-->
+                        <program value="32"/> <!--Acoustic Bass-->
+                  </Channel>
                   <Channel name="slap">
                         <!--MIDI: Bank 0, Prog 36; MS General: Slap Bass-->
                         <program value="36"/> <!--Slap Bass 1-->
@@ -14491,9 +15126,82 @@
                         <!--MIDI: Bank 0, Prog 37; MS General: Pop Bass-->
                         <program value="37"/> <!--Slap Bass 2-->
                   </Channel>
+                  <Channel name="arco">
+                        <!--MIDI: Bank 0, Prog 43; MS General: Contrabass-->
+                        <program value="43"/> <!--Contrabass-->
+                  </Channel>
+                  <Channel name="tremolo">
+                        <!--MIDI: Bank 0, Prog 44; MS General: Strings Tremolo-->
+                        <program value="44"/> <!--Tremolo Strings-->
+                  </Channel>
+                  <genre>common</genre>
+                  <genre>jazz</genre>
+            </Instrument>
+            <Instrument id="acoustic-bass-guitar">
+                  <family>bass-guitars</family>
+                  <trackName>Acoustic Bass Guitar</trackName>
+                  <longName>Acoustic Bass Guitar</longName>
+                  <shortName>Ac. B. Guit.</shortName>
+                  <description>Hollow-bodied bass guitar, usually fretted. Most have electric pickups to amplify the naturally quiet sound.</description>
+                  <musicXMLid>pluck.bass.acoustic</musicXMLid>
+                  <StringData>
+                        <frets>24</frets>
+                        <string>40</string>
+                        <string>45</string>
+                        <string>50</string>
+                        <string>55</string>
+                  </StringData>
+                  <transposingClef>F</transposingClef>
+                  <concertClef>F8vb</concertClef>
+                  <barlineSpan>1</barlineSpan>
+                  <aPitchRange>28-62</aPitchRange>
+                  <pPitchRange>28-67</pPitchRange>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <transposeDiatonic>-7</transposeDiatonic>
+                  <transposeChromatic>-12</transposeChromatic>
+                  <glissandoStyle>portamento</glissandoStyle>
+                  <Channel>
+                        <!--MIDI: Bank 0, Prog 32; MS General: Acoustic Bass-->
+                        <program value="32"/> <!--Acoustic Bass-->
+                  </Channel>
+                  <Channel name="slap">
+                        <!--MIDI: Bank 0, Prog 36; MS General: Slap Bass-->
+                        <program value="36"/> <!--Slap Bass 1-->
+                  </Channel>
+                  <Channel name="pop">
+                        <!--MIDI: Bank 0, Prog 37; MS General: Pop Bass-->
+                        <program value="37"/> <!--Slap Bass 2-->
+                  </Channel>
+                  <genre>common</genre>
+                  <genre>jazz</genre>
+            </Instrument>
+            <Instrument id="double-bass-plucked">
+                  <family>bass-guitars</family>
+                  <trackName>Double Bass (plucked)</trackName>
+                  <longName>Double Bass</longName>
+                  <shortName>D. B.</shortName>
+                  <description>Orchestral contrabass but played pizzicato (plucked) as is common in jazz music. Fretless.</description>
+                  <musicXMLid>pluck.bass.acoustic</musicXMLid>
+                  <transposingClef>F</transposingClef>
+                  <concertClef>F8vb</concertClef>
+                  <barlineSpan>1</barlineSpan>
+                  <aPitchRange>28-62</aPitchRange>
+                  <pPitchRange>28-67</pPitchRange>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <transposeDiatonic>-7</transposeDiatonic>
+                  <transposeChromatic>-12</transposeChromatic>
+                  <glissandoStyle>portamento</glissandoStyle>
                   <Channel name="pizzicato">
                         <!--MIDI: Bank 0, Prog 32; MS General: Acoustic Bass-->
                         <program value="32"/> <!--Acoustic Bass-->
+                  </Channel>
+                  <Channel name="slap">
+                        <!--MIDI: Bank 0, Prog 36; MS General: Slap Bass-->
+                        <program value="36"/> <!--Slap Bass 1-->
+                  </Channel>
+                  <Channel name="pop">
+                        <!--MIDI: Bank 0, Prog 37; MS General: Pop Bass-->
+                        <program value="37"/> <!--Slap Bass 2-->
                   </Channel>
                   <Channel name="arco">
                         <!--MIDI: Bank 0, Prog 43; MS General: Contrabass-->
@@ -16258,7 +16966,7 @@
                   <trackName>Contrabass</trackName>
                   <longName>Contrabass</longName>
                   <shortName>Cb.</shortName>
-                  <description>Contrabass (double bass).</description>
+                  <description>Double bass played arco (with a bow) unless a pizzicato marking is present. Lowest string is tuned to E, or to C if an extension is used.</description>
                   <musicXMLid>strings.contrabass</musicXMLid>
                   <transposingClef>F</transposingClef>
                   <concertClef>F8vb</concertClef>
@@ -16281,7 +16989,6 @@
                         <program value="44"/> <!--Tremolo Strings-->
                   </Channel>
                   <genre>common</genre>
-                  <genre>jazz</genre>
                   <genre>orchestra</genre>
                   <genre>concertband</genre>
             </Instrument>
