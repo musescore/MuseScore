@@ -3796,7 +3796,7 @@ bool NotationActionController::isNoteInputActionAllowed() const
 template<muse::rcommand::TypedCommand C>
 void NotationActionController::registerCommand(std::function<muse::Ret()> handler)
 {
-    commandDispatcher()->onRequest<C>(this, [this, handler](const C&) {
+    commandDispatcher()->onRequest<C>(this, [this, handler]() {
         if (!commandsState()->commandState(C::id).enabled) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
@@ -3807,7 +3807,7 @@ void NotationActionController::registerCommand(std::function<muse::Ret()> handle
 template<muse::rcommand::TypedCommand C>
 void NotationActionController::registerCommand(muse::Ret (NotationActionController::* handler)())
 {
-    commandDispatcher()->onRequest<C>(this, [this, handler](const C&) {
+    commandDispatcher()->onRequest<C>(this, [this, handler]() {
         if (!commandsState()->commandState(C::id).enabled) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
@@ -3832,7 +3832,7 @@ void NotationActionController::registerCommand(muse::Ret (NotationActionControll
 template<muse::rcommand::HasOutput C>
 void NotationActionController::registerRequestCommand(muse::RetVal<typename C::Output>(NotationActionController::* handler)() const)
 {
-    commandDispatcher()->onRequest<C>(this, [this, handler](const C&) {
+    commandDispatcher()->onRequest<C>(this, [this, handler]() {
         if (!commandsState()->commandState(C::id).enabled) {
             return muse::RetVal<typename C::Output>::make_ret(Ret::Code::NotAllowed);
         }
