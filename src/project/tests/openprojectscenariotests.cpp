@@ -43,6 +43,7 @@
 #include "notation/tests/mocks/notationmock.h"
 
 #include "mocks/convertfiletoscorescenariomock.h"
+#include "mocks/downloadfileservicemock.h"
 #include "mocks/mscmetareadermock.h"
 #include "mocks/notationprojectmock.h"
 #include "mocks/notationreadermock.h"
@@ -88,6 +89,7 @@ protected:
         m_mscMetaReader = std::make_shared<NiceMock<notation::MscMetaReaderMock> >();
         m_convertFileToScoreScenario = std::make_shared<NiceMock<ConvertFileToScoreScenarioMock> >();
         m_migrator = std::make_shared<NiceMock<ProjectMigratorMock> >();
+        m_downloadFileService = std::make_shared<NiceMock<DownloadFileServiceMock> >();
 
         m_scenario->configuration.set(m_configuration);
         m_scenario->fileSystem.set(m_fileSystem);
@@ -104,6 +106,7 @@ protected:
         m_scenario->mscMetaReader.set(m_mscMetaReader);
         m_scenario->convertFileToScoreScenario.set(m_convertFileToScoreScenario);
         m_scenario->migrator.set(m_migrator);
+        m_scenario->downloadFileService.set(m_downloadFileService);
 
         m_project = std::make_shared<NiceMock<NotationProjectMock> >();
         m_masterNotation = std::make_shared<NiceMock<notation::MasterNotationMock> >();
@@ -155,6 +158,22 @@ protected:
         QDir().mkpath(m_downloadDir.toQString());
         ON_CALL(*m_configuration, cloudProjectPath(_))
         .WillByDefault([this](int id) { return m_downloadDir + "/" + std::to_string(id) + ".mscz"; });
+
+        // Files from a link: only the test host is trusted, and a download never finishes
+        // unless a test says otherwise (see givenFileDownloadFinishesWith).
+        ON_CALL(*m_downloadFileService, validateUrl(_)).WillByDefault([](const QUrl& url) {
+            if (url.isEmpty()) {
+                return resolvedPromise(make_ret(Err::MalformedOpenFileUrl));
+            }
+            return resolvedPromise(url.host() == TRUSTED_HOST ? make_ok() : make_ret(Err::UntrustedOpenFileUrl));
+        });
+        ON_CALL(*m_downloadFileService, downloadFile(_, _)).WillByDefault([] {
+            return Progress();
+        });
+        ON_CALL(*m_readers, reader(std::string("gp5")))
+        .WillByDefault(Return(std::make_shared<NiceMock<NotationReaderMock> >()));
+        ON_CALL(*m_readers, reader(std::string("gpx")))
+        .WillByDefault(Return(std::make_shared<NiceMock<NotationReaderMock> >()));
     }
 
     void TearDown() override
@@ -244,6 +263,36 @@ protected:
         });
     }
 
+    static constexpr const char* TRUSTED_HOST = "files.example.com";
+    static constexpr const char* FILE_URL = "https://files.example.com/scores/123/file";
+
+    //! An open-file deep link to fileUrl
+    static QUrl openFileLink(const QString& fileUrl = FILE_URL, const QString& token = "tok")
+    {
+        return QUrl(QStringLiteral("musescore://open-file?url=") + QUrl::toPercentEncoding(fileUrl)
+                    + "&token=" + token + "&source=example&utm_source=example");
+    }
+
+    //! The download of the file from the link finishes from a deferred call with `rv`: the path of the file or an error
+    void givenFileDownloadFinishesWith(const RetVal<io::path_t>& rv)
+    {
+        ON_CALL(*m_downloadFileService, downloadFile(_, _)).WillByDefault([rv] {
+            Progress progress;
+            async::Async::call(nullptr, [progress, rv]() mutable {
+                progress.finish(rv.ret ? ProgressResult::make_ok(Val(rv.val)) : ProgressResult::make_ret(rv.ret));
+            });
+            return progress;
+        });
+    }
+
+    //! The download of the file from the link fails with the HTTP `status`
+    void givenFileDownloadFailsWith(int status)
+    {
+        Ret ret = make_ret(Err::OpenFileDownloadFailed);
+        ret.setData("status", status);
+        givenFileDownloadFinishesWith(RetVal<io::path_t>::make_ret(ret));
+    }
+
     std::shared_ptr<OpenProjectScenario> m_scenario;
 
     std::shared_ptr<ProjectConfigurationMock> m_configuration;
@@ -262,6 +311,7 @@ protected:
     std::shared_ptr<notation::MscMetaReaderMock> m_mscMetaReader;
     std::shared_ptr<ConvertFileToScoreScenarioMock> m_convertFileToScoreScenario;
     std::shared_ptr<ProjectMigratorMock> m_migrator;
+    std::shared_ptr<DownloadFileServiceMock> m_downloadFileService;
 
     std::shared_ptr<NotationProjectMock> m_project;
     std::shared_ptr<notation::MasterNotationMock> m_masterNotation;
@@ -1219,5 +1269,161 @@ TEST_F(OpenProjectScenarioTests, DownloadCloudScore_SignedOutButLogsIn_ProceedsW
     //! [WHEN] Opening a cloud score, and letting it get as far as the download...
     startDownloadAndOpenCloudProject(42);
     drainDeferredCalls();
+}
+
+// ─── Opening a file from a link (open-file) ──────────────────────────────────
+
+TEST_F(OpenProjectScenarioTests, IsUrlSupported_OpenFileLink_IsAccepted)
+{
+    EXPECT_TRUE(m_scenario->isUrlSupported(openFileLink()));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_NoFileUrl_IsRejected)
+{
+    //! [GIVEN] An open-file link without the file url...
+    //! [THEN] Nothing is downloaded, and the user is told
+    EXPECT_CALL(*m_downloadFileService, downloadFile(_, _)).Times(0);
+    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(1);
+
+    //! [WHEN] Following it...
+    Ret ret = openProject(ProjectFile(QUrl("musescore://open-file?token=tok")));
+
+    EXPECT_EQ(ret.code(), int(Err::MalformedOpenFileUrl));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_UntrustedHost_IsRejectedWithoutDownloading)
+{
+    //! [GIVEN] A link to a file on a host that is not trusted...
+    //! [THEN] Nothing is downloaded, and the user is told
+    EXPECT_CALL(*m_downloadFileService, downloadFile(_, _)).Times(0);
+    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(1);
+
+    //! [WHEN] Following it...
+    Ret ret = openProject(ProjectFile(openFileLink("https://evil.example.com/file.gp5")));
+
+    EXPECT_EQ(ret.code(), int(Err::UntrustedOpenFileUrl));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_TrustedHost_DownloadsTheFileWithTheToken)
+{
+    //! [GIVEN] A link to a file on a trusted host...
+    //! [THEN] The file from the link is downloaded with the token from the link
+    EXPECT_CALL(*m_downloadFileService, downloadFile(QUrl(FILE_URL), QString("tok"))).Times(1);
+
+    //! [THEN] No musescore.com sign-in is needed
+    EXPECT_CALL(*m_interactive, open(IsLoginDialog())).Times(0);
+
+    //! [WHEN] Following the link, and letting it get as far as the download...
+    startOpenProject(ProjectFile(openFileLink()));
+    drainDeferredCalls();
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_Downloaded_OpensAsANewUnsavedScoreAndRemovesTheFile)
+{
+    //! [GIVEN] The file is downloaded...
+    const io::path_t downloadedPath = m_downloadDir + "/downloadedFile_123456.gp5";
+    givenFileDownloadFinishesWith(RetVal<io::path_t>::make_ok(downloadedPath));
+
+    //! [THEN] It is opened from there and removed
+    EXPECT_CALL(*m_project, load(downloadedPath, _, _)).Times(1);
+    EXPECT_CALL(*m_fileSystem, remove(downloadedPath, _)).Times(1);
+
+    //! [THEN] As a new score that is not in the recent files
+    EXPECT_CALL(*m_project, markAsNewlyCreated()).Times(1);
+    EXPECT_CALL(*m_recentFiles, prependRecentFile(_)).Times(0);
+    EXPECT_CALL(*m_projectSession, setProject(_)).Times(1);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_TRUE(ret);
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_LinkExpired_SendsTheUserBackWithoutRetry)
+{
+    //! [GIVEN] The token has expired...
+    givenFileDownloadFailsWith(410);
+
+    //! [THEN] The user is told once, with no retry offered, and nothing is opened
+    EXPECT_CALL(*m_interactive, warning(_, _, ::testing::IsEmpty(), _, _, _)).Times(1);
+    EXPECT_CALL(*m_downloadFileService, downloadFile(_, _)).Times(1);
+    EXPECT_CALL(*m_project, load(_, _, _)).Times(0);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_EQ(ret.code(), int(Err::OpenFileDownloadFailed));
+    EXPECT_EQ(ret.data<int>("status", -1), 410);
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_ServerErrorAndUserRetries_DownloadsAgain)
+{
+    //! [GIVEN] The server fails, and the user retries once and then gives up...
+    givenFileDownloadFailsWith(503);
+    EXPECT_CALL(*m_interactive, warning(_, _, ::testing::SizeIs(2), _, _, _))
+    .WillOnce([] { return dialogResult(IInteractive::Button::Retry); })
+    .WillOnce([] { return dialogResult(IInteractive::Button::Cancel); });
+
+    //! [THEN] The file is downloaded twice
+    EXPECT_CALL(*m_downloadFileService, downloadFile(_, _)).Times(2);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_EQ(ret.code(), int(Err::OpenFileDownloadFailed));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_Downloading_ShowsTheProgress)
+{
+    //! [GIVEN] The file is being downloaded...
+    Progress downloadProgress;
+    ON_CALL(*m_downloadFileService, downloadFile(_, _)).WillByDefault(Return(downloadProgress));
+
+    //! [THEN] The user sees the progress of the download, named after the host
+    Progress shownProgress;
+    EXPECT_CALL(*m_interactive, showProgress(::testing::HasSubstr(TRUSTED_HOST), _))
+    .WillOnce([&shownProgress](const std::string&, Progress progress) {
+        shownProgress = progress;
+    });
+
+    //! [WHEN] Following the link...
+    startOpenProject(ProjectFile(openFileLink()));
+    drainDeferredCalls();
+
+    //! [THEN] Canceling it in the dialog cancels the download
+    shownProgress.cancel();
+    EXPECT_TRUE(downloadProgress.isCanceled());
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_UserCancelsTheDownload_NothingElseIsShownOrOpened)
+{
+    //! [GIVEN] The user cancels the download in the progress dialog...
+    givenFileDownloadFinishesWith(RetVal<io::path_t>::make_ret(Ret::Code::Cancel));
+
+    //! [THEN] No error is shown, nothing is downloaded again or opened
+    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(0);
+    EXPECT_CALL(*m_downloadFileService, downloadFile(_, _)).Times(1);
+    EXPECT_CALL(*m_project, load(_, _, _)).Times(0);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_EQ(ret.code(), int(Ret::Code::Cancel));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_WindowIsTaken_OpensTheLinkInANewWindow)
+{
+    //! [GIVEN] This window already holds a score...
+    ON_CALL(*m_projectSession, project()).WillByDefault(Return(m_project));
+
+    //! [THEN] The link goes to a new window, and nothing is downloaded here
+    const QUrl link = openFileLink();
+    EXPECT_CALL(*m_multiwindows, openNewWindow(QStringList { link.toString(QUrl::FullyEncoded) })).Times(1);
+    EXPECT_CALL(*m_downloadFileService, downloadFile(_, _)).Times(0);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(link));
+
+    EXPECT_TRUE(ret);
 }
 }
