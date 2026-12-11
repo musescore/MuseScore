@@ -22,6 +22,7 @@
 
 #include "splitjoinmeasure.h"
 
+#include "dom/chord.h"
 #include "dom/chordrest.h"
 #include "dom/factory.h"
 #include "dom/masterscore.h"
@@ -40,6 +41,45 @@
 #include "transaction/transaction.h"
 
 using namespace mu::engraving;
+
+// Find grace chord at same index
+static EngravingItem* matchGraceChord(Spanner* spanner, EngravingItem* found, const EngravingItem* oldElement, bool isStart)
+{
+    if (!found || !found->isChord() || !oldElement || !oldElement->isChord() || !toChord(oldElement)->isGrace()) {
+        return found;
+    }
+    Chord* chord = toChord(found);
+    const size_t graceIndex = toChord(oldElement)->graceIndex();
+    if (graceIndex >= chord->graceNotes().size()) {
+        return found;
+    }
+    Chord* graceChord = chord->graceNotes().at(graceIndex);
+    if (isStart) {
+        chord->removeStartingSpanner(spanner);
+        graceChord->addStartingSpanner(spanner);
+    } else {
+        chord->removeEndingSpanner(spanner);
+        graceChord->addEndingSpanner(spanner);
+    }
+    return graceChord;
+}
+
+static void reanchorSpanner(Transaction& tx, Spanner* spanner)
+{
+    EngravingItem* oldStart = spanner->startElement();
+    EngravingItem* oldEnd = spanner->endElement();
+
+    spanner->setStartElement(nullptr);
+    spanner->setEndElement(nullptr);
+    spanner->computeStartElement();
+    spanner->computeEndElement();
+    EngravingItem* newStart = matchGraceChord(spanner, spanner->startElement(), oldStart, /*isStart*/ true);
+    EngravingItem* newEnd = matchGraceChord(spanner, spanner->endElement(), oldEnd, /*isStart*/ false);
+
+    spanner->setStartElement(oldStart);
+    spanner->setEndElement(oldEnd);
+    tx.push(new ChangeStartEndSpanner(spanner, newStart, newEnd));
+}
 
 //---------------------------------------------------------
 //   splitMeasure
@@ -67,29 +107,64 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
         }
     }
 
-    ScoreRange range;
-    range.read(measure->first(), measure->last());
-
     Fraction stick = measure->tick();
     Fraction etick = measure->endTick();
 
+    Fraction ticks1 = tick - stick;
+    Fraction ticks2 = measure->ticks() - ticks1;
+
+    ticks1.reduce();
+    ticks2.reduce();
+    // Now make sure this reduction doesn't go 'beyond' the original measure's
+    // actual denominator for both resultant measures.
+    if (ticks1.denominator() < measure->ticks().denominator()) {
+        if (measure->ticks().denominator() % measure->timesig().denominator() == 0) {
+            int mult = measure->ticks().denominator() / ticks1.denominator();
+            // *= operator automatically reduces via GCD, so rather do literal multiplication:
+            ticks1.setDenominator(ticks1.denominator() * mult);
+            ticks1.setNumerator(ticks1.numerator() * mult);
+        }
+    }
+    if (ticks2.denominator() < measure->ticks().denominator()) {
+        if (measure->ticks().denominator() % measure->timesig().denominator() == 0) {
+            int mult = measure->ticks().denominator() / ticks2.denominator();
+            ticks2.setDenominator(ticks2.denominator() * mult);
+            ticks2.setNumerator(ticks2.numerator() * mult);
+        }
+    }
+    if (ticks1.denominator() > 128 || ticks2.denominator() > 128) {
+        tx.fail(EditError::CANNOT_SPLIT_MEASURE_TOO_SHORT);
+        return;
+    }
+
+    // Spanners are kept rather than copied with the range, so that they keep their identity, links and part edits
+    ScoreRange range;
+    range.read(measure->first(), measure->last(), /*readSpanner*/ false);
+
+    // Spanners starting or ending in the measure are kept out of the spanner maps while it is replaced
+    // Afterwards they are re-anchored to the new measures' elements.
+    std::vector<Spanner*> detachedSpanners;
+    for (Score* score : masterScore->scoreList()) {
+        for (const auto& spannerEntry : score->spanner()) {
+            Spanner* spanner = spannerEntry.second;
+            const bool startsInMeasure = spanner->tick() >= stick && spanner->tick() < etick;
+            const bool endsInMeasure = spanner->tick2() >= stick && spanner->tick2() < etick;
+            if (startsInMeasure || endsInMeasure) {
+                detachedSpanners.push_back(spanner);
+            }
+        }
+    }
+    for (Spanner* s : detachedSpanners) {
+        s->score()->spannerMap().removeSpanner(s);
+    }
+
+    // The time changes alter the ticks of the spanners crossing the measure, and of those starting right after it:
+    // inserting the new measures there lengthens a volta instead of moving it. Their ticks are restored afterwards.
     std::vector<std::tuple<Spanner*, Fraction, Fraction> > spanners;
-    for (auto i : masterScore->spanner()) {
-        Spanner* s = i.second;
-        EngravingItem* start = s->startElement();
-        EngravingItem* end = s->endElement();
-        if (s->tick() >= stick && s->tick() < etick) {
-            start = nullptr;
-        }
-        if (s->tick2() >= stick && s->tick2() < etick) {
-            end = nullptr;
-        }
-        if (start != s->startElement() || end != s->endElement()) {
-            spanners.push_back(std::make_tuple(s, s->tick(), s->ticks()));
-            tx.push(new ChangeStartEndSpanner(s, start, end));
-        }
-        if (s->tick() < stick && s->tick2() > stick) {
-            spanners.push_back(std::make_tuple(s, s->tick(), s->ticks()));
+    for (const auto& spannerEntry : masterScore->spanner()) {
+        Spanner* spanner = spannerEntry.second;
+        if ((spanner->tick() < stick && spanner->tick2() > stick) || spanner->tick() == etick) {
+            spanners.emplace_back(spanner, spanner->tick(), spanner->ticks());
         }
     }
 
@@ -116,35 +191,8 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
     m1->setTick(measure->tick());
     m2->setTick(tick);
 
-    Fraction ticks1 = tick - measure->tick();
-    Fraction ticks2 = measure->ticks() - ticks1;
-
     m1->setTimesig(measure->timesig());
     m2->setTimesig(measure->timesig());
-
-    ticks1.reduce();
-    ticks2.reduce();
-    // Now make sure this reduction doesn't go 'beyond' the original measure's
-    // actual denominator for both resultant measures.
-    if (ticks1.denominator() < measure->ticks().denominator()) {
-        if (measure->ticks().denominator() % m1->timesig().denominator() == 0) {
-            int mult = measure->ticks().denominator() / ticks1.denominator();
-            // *= operator automatically reduces via GCD, so rather do literal multiplication:
-            ticks1.setDenominator(ticks1.denominator() * mult);
-            ticks1.setNumerator(ticks1.numerator() * mult);
-        }
-    }
-    if (ticks2.denominator() < measure->ticks().denominator()) {
-        if (measure->ticks().denominator() % m2->timesig().denominator() == 0) {
-            int mult = measure->ticks().denominator() / ticks2.denominator();
-            ticks2.setDenominator(ticks2.denominator() * mult);
-            ticks2.setNumerator(ticks2.numerator() * mult);
-        }
-    }
-    if (ticks1.denominator() > 128 || ticks2.denominator() > 128) {
-        tx.fail(EditError::CANNOT_SPLIT_MEASURE_TOO_SHORT);
-        return;
-    }
 
     m1->adjustToLen(ticks1, false);
     m2->adjustToLen(ticks2, false);
@@ -171,6 +219,11 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
         if (s->ticks() != ticks) {
             s->undoChangeProperty(Pid::SPANNER_TICKS, ticks);
         }
+    }
+
+    for (Spanner* spanner : detachedSpanners) {
+        spanner->score()->spannerMap().addSpanner(spanner);
+        reanchorSpanner(tx, spanner);
     }
 
     for (size_t staffIdx = 0; staffIdx < masterScore->nstaves(); ++staffIdx) {

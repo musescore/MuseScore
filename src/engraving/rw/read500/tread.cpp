@@ -621,12 +621,41 @@ static Spanner* tryCreateSpanner(const AsciiStringView& tag, ReadContext& ctx, b
     return spanner;
 }
 
+// Unlike segment-anchored spanners, which are placed by tick, these are always written with
+// their start and end elements (see TWrite::writeProperties(const Spanner*, ...))
+static bool isMissingStartOrEndElement(const Spanner* spanner)
+{
+    if (spanner->anchor() == Spanner::Anchor::SEGMENT || spanner->isGuitarBendHold()) {
+        return false;
+    }
+    return !spanner->startElement() || !spanner->endElement();
+}
+
+static void discardSpannerEID(Spanner* spanner)
+{
+    EIDRegister* eidRegister = spanner->masterScore()->eidRegister();
+    for (const EngravingObject* item : spanner->spannerSegments()) {
+        if (item->eid().isValid()) {
+            eidRegister->removeItem(item);
+        }
+    }
+    if (spanner->eid().isValid()) {
+        eidRegister->removeItem(spanner);
+    }
+    delete spanner;
+}
+
 void TRead::readScoreSpanners(Score* score, XmlReader& e, ReadContext& ctx)
 {
     while (e.readNextStartElement()) {
         const AsciiStringView tag(e.name());
         if (Spanner* spanner = tryCreateSpanner(tag, ctx, /*requireNoteAnchor*/ false)) {
             TRead::readItem(spanner, e, ctx);
+            if (isMissingStartOrEndElement(spanner)) {
+                LOGW() << "Discarding " << spanner->typeName() << ": start or end element not found";
+                discardSpannerEID(spanner);
+                continue;
+            }
             if (ctx.pasteMode()) {
                 score->undoAddElement(spanner);
             } else {
@@ -3931,7 +3960,7 @@ bool TRead::readProperties(Spanner* s, XmlReader& e, ReadContext& ctx)
 
         EngravingItem* startEl = toEngravingItem(eidRegister->itemFromEID(startElEID));
         IF_ASSERT_FAILED(startEl) {
-            return false;
+            return true;
         }
         s->setStartElement(startEl);
         s->setTick(startEl->tick());
@@ -3953,7 +3982,7 @@ bool TRead::readProperties(Spanner* s, XmlReader& e, ReadContext& ctx)
 
         EngravingItem* endEl = toEngravingItem(eidRegister->itemFromEID(endElEID));
         IF_ASSERT_FAILED(endEl) {
-            return false;
+            return true;
         }
         s->setEndElement(endEl);
         if (s->anchor() == Spanner::Anchor::MEASURE) {
