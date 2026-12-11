@@ -20,8 +20,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <algorithm>
 #include <gtest/gtest.h>
 #include <memory>
+
+#include <QFile>
 
 #include "engraving/engravingerrors.h"
 #include "engraving/compat/scoreaccess.h"
@@ -29,6 +32,7 @@
 #include "engraving/dom/jump.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/noteevent.h"
 #include "engraving/dom/marker.h"
 #include "engraving/dom/masterscore.h"
 
@@ -713,6 +717,41 @@ TEST_F(MusicXml_Tests, DISABLED_graceAfter4) {
 }
 TEST_F(MusicXml_Tests, graceFermata) {
     musicXmlIoTest("testGraceFermata");
+}
+TEST_F(MusicXml_Tests, graceNoZeroLengthEvent)
+{
+    // Read MusicXML file and check that the importer doesn't add a zero-length event to the grace note
+    std::unique_ptr<MasterScore> score(readScore(XML_IO_DATA_DIR + "testGraceNoZeroLengthEvent.musicxml"));
+    ASSERT_TRUE(score);
+    Measure* measure = score->firstMeasure();
+    ASSERT_TRUE(measure);
+    Chord* mainChord = measure->findChord(Fraction(0, 1), 0);
+    ASSERT_TRUE(mainChord);
+    ASSERT_EQ(mainChord->graceNotesBefore().size(), 1);
+    Chord* graceChord = mainChord->graceNotesBefore().front();
+    ASSERT_EQ(graceChord->notes().size(), 1);
+    EXPECT_EQ(graceChord->playEventType(), PlayEventType::Auto);
+    ASSERT_FALSE(graceChord->notes().front()->playEvents().empty());
+    for (const NoteEvent& event : graceChord->notes().front()->playEvents()) {
+        EXPECT_NE(event.len(), 0);
+    }
+    // Save as MuseScore file and check that the grace note doesn't have an <Events> block
+    const muse::io::path_t path = ScoreRW::rootPath().appendingComponent("data")
+                                  .appendingComponent("testGraceNoZeroLengthEvent.mscx");
+    ASSERT_TRUE(ScoreRW::saveScore(score.get(), path));
+    QFile saved(path.toQString());
+    ASSERT_TRUE(saved.open(QIODevice::ReadOnly));
+    const QByteArray contents = saved.readAll();
+    saved.close();
+    EXPECT_TRUE(QFile::remove(path.toQString()));
+    const qsizetype pitchPosition = contents.indexOf("<pitch>76</pitch>");
+    ASSERT_NE(pitchPosition, -1);
+    const qsizetype noteStart = contents.lastIndexOf("<Note>", pitchPosition);
+    ASSERT_NE(noteStart, -1);
+    const qsizetype noteEnd = contents.indexOf("</Note>", pitchPosition);
+    ASSERT_NE(noteEnd, -1);
+    const QByteArray graceNoteXml = contents.mid(noteStart, noteEnd + QByteArray("</Note>").size() - noteStart);
+    EXPECT_EQ(graceNoteXml.indexOf("<Events>"), -1);
 }
 TEST_F(MusicXml_Tests, groupTime) {
     musicXmlIoTest("testGroupTime");
