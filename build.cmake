@@ -194,6 +194,14 @@ list(APPEND CONFIGURE_ARGS "-G" "${GENERATOR}")
 list(APPEND CONFIGURE_ARGS "-DCMAKE_INSTALL_PREFIX=${INSTALL_PATH}")
 list(APPEND CONFIGURE_ARGS "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}")
 
+# With MSVC, the compiler needs the Visual Studio environment (INCLUDE, LIB,
+# etc.) when configuring and building. The wrapper sets it up and calls cmake.
+if(QT_COMPILER MATCHES "msvc")
+    set(CMAKE_WRAPPER "${SOURCE_PATH}/buildscripts/tools/cmake_wrapper.bat")
+else()
+    set(CMAKE_WRAPPER "cmake")
+endif()
+
 #### ACTUAL BUILD STEPS START HERE ####
 
 # Clean - delete an existing build directory.
@@ -217,11 +225,6 @@ endif()
 if(ARG_CONFIGURE AND NOT EXISTS "${BUILD_PATH}/CMakeCache.txt")
     message("\n~~~~ Actualizing Configure step ~~~~\n")
     file(MAKE_DIRECTORY "${BUILD_PATH}")
-    if(QT_COMPILER MATCHES "msvc")
-        set(CMAKE_WRAPPER "${SOURCE_PATH}/buildscripts/tools/cmake_wrapper.bat")
-    else()
-        set(CMAKE_WRAPPER "cmake")
-    endif()
     fn__command_string(ARGS_STR ${CONFIGURE_ARGS})
     message("CONFIGURE_ARGS: ${ARGS_STR}")
     execute_process(
@@ -244,7 +247,7 @@ endif()
 if(ARG_BUILD)
     message("\n~~~~ Actualizing Build step ~~~~\n")
     execute_process(
-        COMMAND cmake --build . --config "${BUILD_TYPE}" --parallel "${CPUS}"
+        COMMAND "${CMAKE_WRAPPER}" --build . --config "${BUILD_TYPE}" --parallel "${CPUS}"
         WORKING_DIRECTORY "${BUILD_PATH}"
         RESULT_VARIABLE EXIT_STATUS
     )
