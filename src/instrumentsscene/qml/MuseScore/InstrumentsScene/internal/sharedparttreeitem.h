@@ -40,6 +40,7 @@ public:
     void init(const notation::Part* part) override;
 
     bool isCombined() const;
+    bool isAlwaysExpanded() const override;
 
     bool applyDrop(const AbstractLayoutPanelTreeItem* dragged) override;
 

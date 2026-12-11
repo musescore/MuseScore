@@ -33,61 +33,77 @@ FocusableControl {
     id: root
 
     required property AbstractLayoutPanelTreeItem item
-    required property TreeView treeView
-    required property int row
     required property int depth
     required property bool isExpanded
-    property bool isDragged: false
+    required property bool isStaveSharingEnabled
+
+    property bool isPooled: false
+    property bool isHovered: false
+    property bool isPressed: root.mouseArea.pressed
+
+    // A group header's background is drawn by its group, except when dragged
+    property bool hasGroupBackground: true
 
     property bool isInCombinedGroup: false
     property bool isInGroup: false
 
+    property bool isSettingsOpened: false
+
     readonly property int type: item ? item.type : LayoutPanelItemType.UNDEFINED
     readonly property bool isSelectable: item && item.isSelectable
-    readonly property bool isExpandable: item && item.isExpandable
 
     property int contentPadding: 0
     property int cardRadius: 0
 
-    readonly property alias isPopupOpened: cardContent.isPopupOpened
+    readonly property bool isPopupOpened: Boolean(contentLoader.item?.isPopupOpened)
 
     signal clicked(var mouse)
     signal doubleClicked(var mouse)
     signal removeSelectionRequested()
 
     signal changeVisibilityOfSelectedRowsRequested(bool visible)
-    signal changeVisibilityRequested(var modelIndex, bool visible)
+    signal changeVisibilityRequested(bool visible)
     signal selectedGroupsCombinedRequested(bool combined)
-    signal combinedRequested(var modelIndex, bool combined)
+    signal combinedRequested(bool combined)
 
     signal expandRequested(bool expand)
     signal ungroupRequested()
+    signal settingsRequested(FlatButton button)
     signal contextMenuRequested(real x, real y)
 
     signal mousePressed()
     signal mouseReleased()
 
-    function modelIndex() {
-        return root.treeView.index(root.row, 0)
-    }
-
     QtObject {
         id: prv
 
         readonly property bool isSelected: Boolean(root.item?.isSelected)
-        readonly property bool isPressed: root.mouseArea.pressed || root.isDragged
-
-        // staffHover takes the hover from mouseArea, its sibling below
-        readonly property bool isHovered: root.mouseArea.containsMouse || cardContent.isStaffHovered
 
         // A group header's state is drawn on the whole group's background
-        readonly property bool usesRowHighlight: root.type !== LayoutPanelItemType.SHARED_PART
+        readonly property bool usesRowHighlight: root.type !== LayoutPanelItemType.SHARED_PART && root.isSelectable
 
         readonly property bool isExpandedPart: root.isExpanded && root.type === LayoutPanelItemType.PART
 
-        readonly property bool isCardTop: root.depth === 0 || root.isDragged
-        readonly property bool isCardBottom: (root.depth === 0 && !prv.isExpandedPart) || root.isDragged
-        readonly property bool isInExpandedCard: root.depth > 0 || prv.isExpandedPart
+        readonly property bool isCardTop: root.depth === 0
+        readonly property bool isCardBottom: root.depth === 0 && !prv.isExpandedPart
+
+        readonly property bool showSettingsButton: root.isHovered || prv.isSelected || root.isPressed || root.navigation.highlight
+
+        function requestVisibility(visible) {
+            if (prv.isSelected) {
+                root.changeVisibilityOfSelectedRowsRequested(visible)
+            } else {
+                root.changeVisibilityRequested(visible)
+            }
+        }
+
+        function requestCombined(combined) {
+            if (prv.isSelected) {
+                root.selectedGroupsCombinedRequested(combined)
+            } else {
+                root.combinedRequested(combined)
+            }
+        }
     }
 
     implicitHeight: 30
@@ -103,9 +119,7 @@ FocusableControl {
 
     mouseArea.propagateComposedEvents: true
 
-    mouseArea.hoverEnabled: root.visible
-
-    mouseArea.acceptedButtons: Qt.LeftButton | Qt.RightButton
+    mouseArea.acceptedButtons: root.isSelectable ? Qt.LeftButton | Qt.RightButton : Qt.NoButton
     mouseArea.onClicked: function(mouse) {
         if (mouse.button === Qt.RightButton) {
             const pos = root.mouseArea.mapToItem(root, mouse.x, mouse.y)
@@ -123,7 +137,6 @@ FocusableControl {
     mouseArea.onPressed: { root.mousePressed() }
     mouseArea.onReleased: { root.mouseReleased() }
     mouseArea.onCanceled: { root.mouseReleased() }
-    mouseArea.enabled: root.isSelectable
 
     background.topLeftRadius: prv.isCardTop ? root.cardRadius : 0
     background.topRightRadius: prv.isCardTop ? root.cardRadius : 0
@@ -142,68 +155,128 @@ FocusableControl {
         }
     }
 
-    StyledRectangularShadow {
-        id: shadow
-
-        anchors.fill: root.background
-        visible: false
-        z: -1
-    }
-
-    LayoutPanelCardContent {
-        id: cardContent
+    Loader {
+        id: contentLoader
 
         anchors.fill: parent
         anchors.margins: root.contentPadding
 
-        item: root.item
-        isStaveSharingEnabled: root.treeView.model.isStaveSharingEnabled
-        isHovered: prv.isHovered
-        isHighlighted: prv.isSelected || prv.isPressed || root.navigation.highlight
-
-        navigationPanel: root.navigation.panel
-        navigationRow: root.navigation.row
-
-        depth: root.depth
-        isExpanded: root.isExpanded
-        isInCombinedGroup: root.isInCombinedGroup
-
-        onVisibilityToggled: function(visible) {
-            if (prv.isSelected) {
-                root.changeVisibilityOfSelectedRowsRequested(visible)
-            } else {
-                root.changeVisibilityRequested(root.modelIndex(), visible)
+        sourceComponent: {
+            switch (root.type) {
+            case LayoutPanelItemType.PART: return partContentComp
+            case LayoutPanelItemType.STAFF: return staffContentComp
+            case LayoutPanelItemType.SHARED_PART: return groupHeaderContentComp
+            case LayoutPanelItemType.SYSTEM_OBJECTS_LAYER: return systemObjectsContentComp
             }
-        }
 
-        onExpandToggled: function(expand) {
-            root.expandRequested(expand)
-        }
-
-        onCombinedToggled: function(combined) {
-            if (prv.isSelected) {
-                root.selectedGroupsCombinedRequested(combined)
-            } else {
-                root.combinedRequested(root.modelIndex(), combined)
-            }
-        }
-
-        onUngroupRequested: {
-            root.ungroupRequested()
+            return null
         }
     }
 
-    onVisibleChanged: {
-        if (visible) {
-            opacity = 1.0
-        } else {
-            opacity = 0.0
+    Component {
+        id: partContentComp
+
+        LayoutPanelPartContent {
+            title: root.item?.title ?? ""
+            isItemVisible: Boolean(root.item?.isVisible)
+            isExpanded: root.isExpanded
+            isInCombinedGroup: root.isInCombinedGroup
+            showSettingsButton: prv.showSettingsButton
+            settingsEnabled: Boolean(root.item?.settingsEnabled)
+            isSettingsOpened: root.isSettingsOpened
+
+            navigationPanel: root.navigation.panel
+            navigationRow: root.navigation.row
+
+            onVisibilityToggled: function(visible) {
+                prv.requestVisibility(visible)
+            }
+
+            onExpandToggled: function(expand) {
+                root.expandRequested(expand)
+            }
+
+            onSettingsRequested: function(button) {
+                root.settingsRequested(button)
+            }
         }
     }
 
-    Behavior on opacity {
-        enabled: root.depth !== 0
-        NumberAnimation { duration: 150 }
+    Component {
+        id: staffContentComp
+
+        LayoutPanelStaffContent {
+            title: root.item?.title ?? ""
+            isItemVisible: root.isInCombinedGroup ? Boolean(root.item?.parentItem?.isVisible) : Boolean(root.item?.isVisible)
+            linkLines: (root.item as StaffTreeItem)?.linkLines ?? ({})
+            linkDescription: (root.item as StaffTreeItem)?.linkDescription ?? ""
+            isInCombinedGroup: root.isInCombinedGroup
+            showSettingsButton: prv.showSettingsButton
+            isSettingsOpened: root.isSettingsOpened
+
+            navigationPanel: root.navigation.panel
+            navigationRow: root.navigation.row
+
+            onVisibilityToggled: function(visible) {
+                prv.requestVisibility(visible)
+            }
+
+            onSettingsRequested: function(button) {
+                root.settingsRequested(button)
+            }
+        }
+    }
+
+    Component {
+        id: groupHeaderContentComp
+
+        LayoutPanelGroupHeaderContent {
+            title: root.item?.title ?? ""
+            isItemVisible: Boolean(root.item?.isVisible)
+            isCombined: Boolean((root.item as SharedPartTreeItem)?.isCombined)
+            settingsEnabled: Boolean(root.item?.settingsEnabled)
+            isExpanded: root.isExpanded
+            isStaveSharingEnabled: root.isStaveSharingEnabled
+            isPooled: root.isPooled
+            showSettingsButton: prv.showSettingsButton
+
+            navigationPanel: root.navigation.panel
+            navigationRow: root.navigation.row
+
+            onVisibilityToggled: function(visible) {
+                prv.requestVisibility(visible)
+            }
+
+            onExpandToggled: function(expand) {
+                root.expandRequested(expand)
+            }
+
+            onCombinedToggled: function(combined) {
+                prv.requestCombined(combined)
+            }
+
+            onUngroupRequested: {
+                root.ungroupRequested()
+            }
+        }
+    }
+
+    Component {
+        id: systemObjectsContentComp
+
+        LayoutPanelSystemObjectsContent {
+            title: root.item?.title ?? ""
+            isLastChild: Boolean(root.item?.isLastChild)
+            showSettingsButton: prv.showSettingsButton
+            isSettingsOpened: root.isSettingsOpened
+
+            navigationPanel: root.navigation.panel
+            navigationRow: root.navigation.row
+
+            onSettingsRequested: function(button) {
+                root.settingsRequested(button)
+            }
+        }
     }
 
     focusBorder.drawOutsideParent: false
@@ -211,7 +284,7 @@ FocusableControl {
     background.states: [
         State {
             name: "HOVERED"
-            when: prv.usesRowHighlight && prv.isHovered && !prv.isPressed && !prv.isSelected
+            when: prv.usesRowHighlight && root.isHovered && !root.isPressed && !prv.isSelected
 
             PropertyChanges {
                 target: root.background
@@ -222,7 +295,7 @@ FocusableControl {
 
         State {
             name: "PRESSED"
-            when: prv.usesRowHighlight && root.mouseArea.pressed && !prv.isSelected && !root.isDragged
+            when: prv.usesRowHighlight && root.mouseArea.pressed && !prv.isSelected
 
             PropertyChanges {
                 target: root.background
@@ -233,7 +306,7 @@ FocusableControl {
 
         State {
             name: "SELECTED"
-            when: prv.usesRowHighlight && prv.isSelected && !prv.isHovered && !prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && !root.isHovered && !root.isPressed
 
             PropertyChanges {
                 target: root.background
@@ -244,7 +317,7 @@ FocusableControl {
 
         State {
             name: "SELECTED_HOVERED"
-            when: prv.usesRowHighlight && prv.isSelected && prv.isHovered && !prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && root.isHovered && !root.isPressed
 
             PropertyChanges {
                 target: root.background
@@ -255,7 +328,7 @@ FocusableControl {
 
         State {
             name: "SELECTED_PRESSED"
-            when: prv.usesRowHighlight && prv.isSelected && prv.isPressed
+            when: prv.usesRowHighlight && prv.isSelected && root.isPressed
 
             PropertyChanges {
                 target: root.background
@@ -265,19 +338,8 @@ FocusableControl {
         },
 
         State {
-            name: "DRAGGED_GROUP"
-            when: root.isDragged && root.type === LayoutPanelItemType.SHARED_PART
-
-            PropertyChanges {
-                target: root.background
-                color: ui.blendColors(ui.theme.backgroundPrimaryColor, ui.theme.buttonColor, 0.5)
-                opacity: 1
-            }
-        },
-
-        State {
             name: "GROUP_HEADER"
-            when: root.type === LayoutPanelItemType.SHARED_PART && !root.isDragged
+            when: root.type === LayoutPanelItemType.SHARED_PART && root.hasGroupBackground
 
             PropertyChanges {
                 target: root.background
@@ -287,7 +349,7 @@ FocusableControl {
 
         State {
             name: "IN_EXPANDED_CARD"
-            when: prv.isInExpandedCard && !prv.isSelected
+            when: !prv.isCardBottom && !prv.isSelected
 
             PropertyChanges {
                 target: root.background
@@ -304,23 +366,6 @@ FocusableControl {
                 target: root.background
                 color: ui.theme.backgroundPrimaryColor
                 opacity: 1
-            }
-        }
-    ]
-
-    states: [
-        State {
-            when: root.isDragged
-            name: "DRAGGED"
-
-            PropertyChanges {
-                target: shadow
-                visible: true
-            }
-
-            PropertyChanges {
-                target: root
-                opacity: 0.9
             }
         }
     ]

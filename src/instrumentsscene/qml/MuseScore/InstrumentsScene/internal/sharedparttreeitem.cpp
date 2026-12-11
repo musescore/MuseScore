@@ -49,6 +49,11 @@ bool SharedPartTreeItem::isCombined() const
     return m_isCombined;
 }
 
+bool SharedPartTreeItem::isAlwaysExpanded() const
+{
+    return !m_isCombined;
+}
+
 bool SharedPartTreeItem::applyDrop(const AbstractLayoutPanelTreeItem* dragged)
 {
     return notation()->parts()->movePartsToSharedPart({ dragged->id() }, id());
@@ -147,12 +152,11 @@ int SharedPartTreeItem::lastPartRow() const
 void SharedPartTreeItem::updateCombined()
 {
     const bool combined = engraving::toSharedPart(part())->enabled();
-    setIsExpandable(combined);
-
     if (m_isCombined == combined) {
         return;
     }
 
     m_isCombined = combined;
     emit isCombinedChanged();
+    emit isAlwaysExpandedChanged();
 }

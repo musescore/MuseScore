@@ -43,8 +43,6 @@ using namespace muse;
 PartTreeItem::PartTreeItem(IMasterNotationPtr masterNotation, INotationPtr notation, QObject* parent, LayoutPanelItemType::ItemType type)
     : AbstractLayoutPanelTreeItem(type, masterNotation, notation, parent), Contextable(iocCtxForQmlObject(this))
 {
-    setSettingsAvailable(true);
-    setIsExpandable(true);
     setIsSelectable(true);
 
     listenVisibilityChanged();
@@ -240,7 +238,7 @@ bool PartTreeItem::canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, Lay
 AbstractLayoutPanelTreeItem* PartTreeItem::dropTarget(const AbstractLayoutPanelTreeItem* dragged,
                                                       LayoutPanelItemType::DropPosition position) const
 {
-    return position == LayoutPanelItemType::ON_ITEM ? groupToJoin(dragged) : nullptr;
+    return position != LayoutPanelItemType::BELOW_ITEM ? groupToJoin(dragged) : nullptr;
 }
 
 PartTreeItem* PartTreeItem::groupToJoin(const AbstractLayoutPanelTreeItem* dragged) const

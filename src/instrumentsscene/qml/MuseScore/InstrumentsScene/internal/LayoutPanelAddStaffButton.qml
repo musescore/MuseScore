@@ -28,23 +28,19 @@ import Muse.UiComponents
 FlatButton {
     id: root
 
-    required property string title
+    required property bool isInCombinedGroup
+    required property bool isSelected
 
     property int cardRadius: 0
 
-    anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
-
-    height: parent ? parent.height : implicitHeight
-    width: parent ? parent.width : implicitWidth
-
     icon: IconCode.PLUS
-    text: root.title
     orientation: Qt.Horizontal
 
     navigation.column: 0
 
     backgroundItem: Rectangle {
-        color: ui.theme.textFieldColor
+        color: root.isSelected ? ui.theme.accentColor : ui.theme.textFieldColor
+        opacity: root.isSelected ? ui.theme.accentOpacityNormal : 1
         bottomLeftRadius: root.cardRadius
         bottomRightRadius: root.cardRadius
     }
@@ -57,7 +53,8 @@ FlatButton {
         Rectangle {
             id: chipBackground
 
-            x: 2 * ui.theme.defaultButtonSize + 4 // past the row's eye and expand buttons
+            // Past the row's eye and expand buttons
+            x: 2 * ui.theme.defaultButtonSize + 6 + (root.isInCombinedGroup ? ui.theme.defaultButtonSize / 2 : 0)
             anchors.verticalCenter: parent.verticalCenter
             width: chipContent.implicitWidth + 2 * 8
             height: 24
@@ -88,7 +85,7 @@ FlatButton {
 
             StyledTextLabel {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.title
+                text: root.text
             }
         }
     }

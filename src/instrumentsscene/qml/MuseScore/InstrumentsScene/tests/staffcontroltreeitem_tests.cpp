@@ -108,8 +108,7 @@ TEST_F(InstrumentsScene_StaffControlTreeItemTests, Init)
     EXPECT_EQ(m_item->title(), QString("Add staff"));
     EXPECT_EQ(m_item->id(), ID());
 
-    // [THEN] It has no settings, and can't be selected or removed
-    EXPECT_FALSE(m_item->settingsAvailable());
+    // [THEN] It can't be selected or removed
     EXPECT_FALSE(m_item->isSelectable());
     EXPECT_FALSE(m_item->isRemovable());
 }

@@ -63,6 +63,8 @@ static const QString REMOVE_MENU_ITEM_ID("remove");
 static const QString MOVE_TO_GROUP_MENU_ITEM_ID("move-to-group");
 static const QString NEW_GROUP_MENU_ITEM_ID("move-to-new-group");
 
+static const QString TREE_NAVIGATION_PANEL_NAME("LayoutPanelTree");
+
 static bool needsAddStaffRow(const Part* masterPart, const PartTreeItem* partItem)
 {
     // Instruments in a shared-staves group can't add staves
@@ -91,15 +93,19 @@ void LayoutPanelTreeModel::init()
         setItemsSelected(deselected.indexes(), false);
         setItemsSelected(selected.indexes(), true);
 
+        const QModelIndexList selectedIndexes = m_selectionModel->selectedIndexes();
         updateRearrangementAvailability();
-        updateRemovingAvailability();
-        updateSelectedItemsType();
-        updateIsAddingSystemMarkingsAvailable();
+        updateRemovingAvailability(selectedIndexes);
+        updateSelectedItemsType(selectedIndexes);
     });
 
     connect(this, &LayoutPanelTreeModel::rowsInserted, this, [this]() {
-        updateRemovingAvailability();
+        updateRemovingAvailability(m_selectionModel->selectedIndexes());
+        updateIsAddingSystemMarkingsAvailable();
     });
+
+    connect(this, &LayoutPanelTreeModel::rowsRemoved, this, &LayoutPanelTreeModel::updateIsAddingSystemMarkingsAvailable);
+    connect(this, &LayoutPanelTreeModel::modelReset, this, &LayoutPanelTreeModel::updateIsAddingSystemMarkingsAvailable);
 
     onMasterNotationChanged();
     context()->masterNotationChanged().onNotify(this, [this]() {
@@ -184,7 +190,7 @@ void LayoutPanelTreeModel::setupPartsConnections()
         }
 
         partItem->init(m_masterNotation->parts()->part(partId));
-        updateRemovingAvailability();
+        updateRemovingAvailability(m_selectionModel->selectedIndexes());
     };
 
     notationParts.onItemAdded(m_partsNotifyReceiver.get(), [updateMasterPartItem](const Part* part) {
@@ -451,18 +457,10 @@ void LayoutPanelTreeModel::load()
     flushGroup();
     m_rootItem->insertChildren(rootRows, 0);
 
-    const std::vector<AbstractLayoutPanelTreeItem*> flatRows = m_rootItem->partLevelRows();
-    for (AbstractLayoutPanelTreeItem* item : flatRows) {
-        initExpanded(item);
-    }
-
     endResetModel();
 
-    // The view shows expanded rows only when told; a group that can't collapse too
-    for (const AbstractLayoutPanelTreeItem* item : flatRows) {
-        if (item->isExpanded() && !item->isEmpty()) {
-            emit expandedChanged(indexOf(item), true);
-        }
+    for (AbstractLayoutPanelTreeItem* item : m_rootItem->partLevelRows()) {
+        initExpanded(item);
     }
 
     m_shouldUpdateSystemObjectLayers = false;
@@ -710,13 +708,26 @@ void LayoutPanelTreeModel::removeChildRows(const QModelIndexList& indexes)
     INotationParts::ItemsRemoval removal;
 
     for (const ChildRows& rows : rowsByParent) {
-        for (AbstractLayoutPanelTreeItem* child : rows.children) {
-            const int row = child->row();
-            beginRemoveRows(indexOf(rows.parent), row, row);
-            rows.parent->removeChildren(row);
-            endRemoveRows();
-
+        std::vector<int> childRows;
+        for (const AbstractLayoutPanelTreeItem* child : rows.children) {
+            childRows.push_back(child->row());
             child->collectRemoval(removal);
+        }
+
+        std::sort(childRows.begin(), childRows.end(), std::greater<int>());
+
+        const QModelIndex parentIndex = indexOf(rows.parent);
+        size_t i = 0;
+        while (i < childRows.size()) {
+            const int lastRow = childRows[i];
+            int firstRow = lastRow;
+            while (++i < childRows.size() && childRows[i] == firstRow - 1) {
+                firstRow = childRows[i];
+            }
+
+            beginRemoveRows(parentIndex, firstRow, lastRow);
+            rows.parent->removeChildren(firstRow, lastRow - firstRow + 1);
+            endRemoveRows();
         }
     }
 
@@ -888,11 +899,12 @@ void LayoutPanelTreeModel::movePartsToNewSharedGroup(const IDList& partIds)
 
 void LayoutPanelTreeModel::expandSharedGroup(const ID& sharedPartId)
 {
-    // Also for a new group, opened on the next reload
-    m_expandedItems.insert(sharedPartId);
     if (const AbstractLayoutPanelTreeItem* group = m_rootItem->childAtId(sharedPartId, LayoutPanelItemType::SHARED_PART)) {
         setExpanded(indexOf(group), true);
     }
+
+    // Also for a new group, opened on the next reload
+    m_userExpandedItems.insert(sharedPartId);
 }
 
 bool LayoutPanelTreeModel::moveRowRange(const QModelIndex& parent, int firstRow, int lastRow, int targetRow)
@@ -954,21 +966,27 @@ void LayoutPanelTreeModel::startActiveDrag(const QModelIndex& draggedIndex)
     m_dragHoverIndex = QPersistentModelIndex();
     m_isDragHoverPending = false;
 
-    m_draggedIndex = draggedIndex;
-
     const AbstractLayoutPanelTreeItem* dragged = modelIndexToItem(draggedIndex);
+    const bool wasExpanded = dragged && isExpanded(dragged);
+
+    m_draggedIndex = draggedIndex;
     m_dragStartRow = draggedIndex.row();
     m_dragStartParent = dragged ? dragged->parentItem() : nullptr;
     emit draggedIndexChanged();
 
-    if (AbstractLayoutPanelTreeItem* item = draggedItem()) {
-        updateExpanded(item);
+    if (wasExpanded) {
+        notifyExpanded(dragged);
     }
 }
 
 void LayoutPanelTreeModel::dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position)
 {
     if (!m_draggedIndex.isValid()) {
+        return;
+    }
+
+    // Reported on every mouse move
+    if (index == m_dragHoverIndex && position == m_dragHoverPosition) {
         return;
     }
 
@@ -1030,7 +1048,8 @@ void LayoutPanelTreeModel::applyDragHover()
 void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position)
 {
     AbstractLayoutPanelTreeItem* source = draggedItem();
-    const AbstractLayoutPanelTreeItem* target = modelIndexToItem(targetIndex);
+    const AbstractLayoutPanelTreeItem* hovered = modelIndexToItem(targetIndex);
+    const AbstractLayoutPanelTreeItem* target = hovered;
     if (!source || !target) {
         return;
     }
@@ -1053,9 +1072,48 @@ void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelI
     AbstractLayoutPanelTreeItem* dropTarget = target->dropTarget(source, position);
     setDropTarget(dropTarget);
 
-    if (!dropTarget && target->canAcceptDrop(source, position) && moveDraggedRowOnto(target)) {
+    if (dropTarget || !target->canAcceptDrop(source, position)) {
+        return;
+    }
+
+    // Past a row with its children shown only from its far half: the move shifts it, and it would move straight back
+    const bool showsChildren = isExpanded(target);
+    if (showsChildren && isDraggedRowAbove(target) != isInTargetBottomHalf(target, hovered, position)) {
+        return;
+    }
+
+    if (moveDraggedRowOnto(target)) {
         emit draggedIndexChanged();
     }
+}
+
+bool LayoutPanelTreeModel::isDraggedRowAbove(const AbstractLayoutPanelTreeItem* target) const
+{
+    const AbstractLayoutPanelTreeItem* source = draggedItem();
+    const AbstractLayoutPanelTreeItem* sourceParent = source->parentItem();
+
+    // On the parent's level, the parent's row counts
+    const int sourceRow = target->parentItem() == sourceParent ? source->row() : sourceParent->row();
+
+    return sourceRow < target->row();
+}
+
+bool LayoutPanelTreeModel::isInTargetBottomHalf(const AbstractLayoutPanelTreeItem* target, const AbstractLayoutPanelTreeItem* hovered,
+                                                LayoutPanelItemType::DropPosition position) const
+{
+    // hovered is target or one of its rows; they're all about the same height
+    int rowsAbove = 0;
+    for (const AbstractLayoutPanelTreeItem* item = hovered; item != target; item = item->parentItem()) {
+        rowsAbove += 1; // the parent's own row
+        for (int row = 0; row < item->row(); ++row) {
+            rowsAbove += shownRowCount(item->parentItem()->childAtRow(row));
+        }
+    }
+
+    // In half rows; below the row counts as its bottom half
+    const int halfRow = 2 * rowsAbove + (position == LayoutPanelItemType::ON_ITEM_TOP_HALF ? 0 : 1);
+
+    return halfRow >= shownRowCount(target);
 }
 
 bool LayoutPanelTreeModel::moveDraggedRowOnto(const AbstractLayoutPanelTreeItem* target)
@@ -1074,7 +1132,7 @@ bool LayoutPanelTreeModel::moveDraggedRowOnto(const AbstractLayoutPanelTreeItem*
     }
 
     AbstractLayoutPanelTreeItem* destinationParent = sourceParent->parentItem();
-    const bool up = target->row() <= sourceParent->row();
+    const bool up = !isDraggedRowAbove(target);
     if (!moveItemRows(sourceParent, row, 1, destinationParent, up ? target->row() : target->row() + 1)) {
         return false;
     }
@@ -1107,8 +1165,8 @@ void LayoutPanelTreeModel::endActiveDrag()
     const bool isMoved = item && (item->row() != m_dragStartRow || item->parentItem() != m_dragStartParent);
     resetDrag();
 
-    if (item) {
-        updateExpanded(item);
+    if (item && isExpanded(item)) {
+        notifyExpanded(item);
     }
 
     AbstractLayoutPanelTreeItem* dropTarget = m_dropTarget;
@@ -1151,24 +1209,36 @@ void LayoutPanelTreeModel::changeVisibility(const QModelIndex& index, bool visib
 
 void LayoutPanelTreeModel::setExpanded(const QModelIndex& index, bool expand)
 {
-    AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
+    const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
     if (!item) {
         return;
     }
 
-    const bool wasExpanded = item->isExpanded();
-    applyExpanded(item, expand);
-    if (item->isExpanded() == wasExpanded) {
+    const muse::ui::INavigationControl* control = navigationController()->activeControl();
+    const bool isTreeFocused = control && control->panel()->name() == TREE_NAVIGATION_PANEL_NAME;
+    const AbstractLayoutPanelTreeItem* focusedItem = isTreeFocused
+                                                     ? muse::value(visibleRows(), static_cast<size_t>(control->index().row))
+                                                     : nullptr;
+
+    if (!applyExpanded(item, expand) || !focusedItem) {
         return;
     }
 
-    // The rebuilt row's control keeps its index
-    const muse::ui::INavigationControl* control = navigationController()->activeControl();
-    if (control) {
-        const muse::ui::INavigationPanel* panel = control->panel();
-        m_navigationToRestore = NavigationTarget { panel->section()->name().toStdString(), panel->name().toStdString(),
-                                                   control->index() };
+    const muse::ui::INavigationPanel* panel = control->panel();
+    NavigationTarget target { panel->section()->name().toStdString(), panel->name().toStdString(), control->index() };
+
+    // Rows move, so focus goes to the focused item's new row
+    const std::vector<const AbstractLayoutPanelTreeItem*> rows = visibleRows();
+    size_t row = muse::indexOf(rows, focusedItem);
+
+    // The collapse hid the focused row
+    if (row == muse::nidx) {
+        row = muse::indexOf(rows, item);
+        target.index.column = 0;
     }
+
+    target.index.row = static_cast<int>(row);
+    m_navigationToRestore = target;
 }
 
 void LayoutPanelTreeModel::setAllExpanded(bool expand)
@@ -1177,7 +1247,7 @@ void LayoutPanelTreeModel::setAllExpanded(bool expand)
         return;
     }
 
-    for (AbstractLayoutPanelTreeItem* item : m_rootItem->partLevelRows()) {
+    for (const AbstractLayoutPanelTreeItem* item : m_rootItem->partLevelRows()) {
         applyExpanded(item, expand);
     }
 }
@@ -1221,17 +1291,27 @@ int LayoutPanelTreeModel::columnCount(const QModelIndex&) const
 
 QVariant LayoutPanelTreeModel::data(const QModelIndex& index, int role) const
 {
-    if (!index.isValid() || role != ItemRole) {
+    AbstractLayoutPanelTreeItem* item = index.isValid() ? modelIndexToItem(index) : nullptr;
+    if (!item) {
         return QVariant();
     }
 
-    AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-    return item ? QVariant::fromValue<AbstractLayoutPanelTreeItem*>(item) : QVariant();
+    switch (role) {
+    case ItemRole: return QVariant::fromValue<AbstractLayoutPanelTreeItem*>(item);
+    case ItemTypeRole: return static_cast<int>(item->type());
+    }
+
+    return QVariant();
 }
 
 QHash<int, QByteArray> LayoutPanelTreeModel::roleNames() const
 {
-    return { { ItemRole, "item" } };
+    static const QHash<int, QByteArray> roles {
+        { ItemRole, "item" },
+        { ItemTypeRole, "itemType" }
+    };
+
+    return roles;
 }
 
 void LayoutPanelTreeModel::setIsMovingUpAvailable(bool isMovingUpAvailable)
@@ -1319,6 +1399,15 @@ AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::dropTarget() const
     return m_dropTarget;
 }
 
+bool LayoutPanelTreeModel::isExpanded(const AbstractLayoutPanelTreeItem* item) const
+{
+    if (item == draggedItem() || item->isEmpty()) {
+        return false;
+    }
+
+    return item->isAlwaysExpanded() || muse::contains(m_userExpandedItems, item->id());
+}
+
 QString LayoutPanelTreeModel::addInstrumentsKeyboardShortcut() const
 {
     muse::shortcuts::Shortcut shortcut = commandShortcutsRegister()->shortcut(INSTRUMENTS_SELECT_COMMAND);
@@ -1392,10 +1481,8 @@ bool LayoutPanelTreeModel::isMovableSelection(const QModelIndexList& sortedIndex
     return true;
 }
 
-void LayoutPanelTreeModel::updateRemovingAvailability()
+void LayoutPanelTreeModel::updateRemovingAvailability(const QModelIndexList& selectedIndexes)
 {
-    const QModelIndexList selectedIndexes = m_selectionModel->selectedIndexes();
-
     const auto isRemovable = [this](const QModelIndex& index) {
         const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
         return item && item->isRemovable();
@@ -1454,10 +1541,8 @@ std::vector<LayoutPanelTreeModel::ChildRows> LayoutPanelTreeModel::childRowsByPa
     return result;
 }
 
-void LayoutPanelTreeModel::updateSelectedItemsType()
+void LayoutPanelTreeModel::updateSelectedItemsType(const QModelIndexList& selectedIndexes)
 {
-    const QModelIndexList selectedIndexes = m_selectionModel->selectedIndexes();
-
     LayoutPanelItemType::ItemType selectedItemsType = LayoutPanelItemType::ItemType::UNDEFINED;
 
     for (const QModelIndex& index : selectedIndexes) {
@@ -1530,50 +1615,87 @@ void LayoutPanelTreeModel::setItemsSelected(const QModelIndexList& indexes, bool
 
 void LayoutPanelTreeModel::initExpanded(AbstractLayoutPanelTreeItem* item)
 {
-    updateExpanded(item);
-
-    connect(item, &AbstractLayoutPanelTreeItem::isExpandableChanged, this, [this, item]() {
-        updateExpanded(item);
-    });
-
-    connect(item, &AbstractLayoutPanelTreeItem::isExpandedChanged, this, [this, item]() {
-        emit expandedChanged(indexOf(item), item->isExpanded());
-
-        // The view doesn't keep the state of rows it doesn't show, e.g. a collapsed group's instruments
-        if (item->isExpanded()) {
-            for (const AbstractLayoutPanelTreeItem* child : item->childItems()) {
-                if (!child->isEmpty()) {
-                    emit expandedChanged(indexOf(child), child->isExpanded());
-                }
-            }
+    connect(item, &AbstractLayoutPanelTreeItem::isAlwaysExpandedChanged, this, [this, item]() {
+        // Rows kept open don't change
+        if (item != draggedItem() && !muse::contains(m_userExpandedItems, item->id())) {
+            notifyExpanded(item);
         }
     });
+
+    // The view shows expanded rows only when told; a group that can't collapse too
+    if (isExpanded(item)) {
+        emit expandedChanged(indexOf(item), true);
+    }
 }
 
-void LayoutPanelTreeModel::applyExpanded(AbstractLayoutPanelTreeItem* item, bool expand)
+bool LayoutPanelTreeModel::applyExpanded(const AbstractLayoutPanelTreeItem* item, bool expand)
 {
-    if (!item->isExpandable()) {
-        return;
+    if (item->isEmpty() || item->isAlwaysExpanded()) {
+        return false;
     }
 
+    const bool wasExpanded = isExpanded(item);
     if (expand) {
-        m_expandedItems.insert(item->id());
+        m_userExpandedItems.insert(item->id());
     } else {
-        m_expandedItems.erase(item->id());
+        m_userExpandedItems.erase(item->id());
     }
 
-    updateExpanded(item);
+    if (isExpanded(item) == wasExpanded) {
+        return false;
+    }
+
+    notifyExpanded(item);
+    return true;
 }
 
-void LayoutPanelTreeModel::updateExpanded(AbstractLayoutPanelTreeItem* item)
+void LayoutPanelTreeModel::notifyExpanded(const AbstractLayoutPanelTreeItem* item)
 {
-    if (item == draggedItem()) {
-        item->setIsExpanded(false);
+    const bool expanded = isExpanded(item);
+    emit expandedChanged(indexOf(item), expanded);
+
+    // The view doesn't keep the state of rows it doesn't show, e.g. a collapsed group's instruments
+    if (expanded) {
+        for (const AbstractLayoutPanelTreeItem* child : item->childItems()) {
+            emit expandedChanged(indexOf(child), isExpanded(child));
+        }
+    }
+}
+
+void LayoutPanelTreeModel::forEachShownRow(const AbstractLayoutPanelTreeItem* item,
+                                           const std::function<void(const AbstractLayoutPanelTreeItem*)>& visit) const
+{
+    visit(item);
+
+    if (!isExpanded(item)) {
         return;
     }
 
-    // E.g. a group that isn't combined can't collapse
-    item->setIsExpanded(!item->isExpandable() || muse::contains(m_expandedItems, item->id()));
+    for (const AbstractLayoutPanelTreeItem* child : item->childItems()) {
+        forEachShownRow(child, visit);
+    }
+}
+
+int LayoutPanelTreeModel::shownRowCount(const AbstractLayoutPanelTreeItem* item) const
+{
+    int count = 0;
+    forEachShownRow(item, [&count](const AbstractLayoutPanelTreeItem*) { ++count; });
+    return count;
+}
+
+std::vector<const AbstractLayoutPanelTreeItem*> LayoutPanelTreeModel::visibleRows() const
+{
+    std::vector<const AbstractLayoutPanelTreeItem*> rows;
+    if (!m_rootItem) {
+        return rows;
+    }
+
+    // Same order as the view
+    for (const AbstractLayoutPanelTreeItem* item : m_rootItem->childItems()) {
+        forEachShownRow(item, [&rows](const AbstractLayoutPanelTreeItem* row) { rows.push_back(row); });
+    }
+
+    return rows;
 }
 
 QModelIndexList LayoutPanelTreeModel::sortedSelectedIndexes() const
