@@ -45,6 +45,14 @@ public:
 
     muse::async::Notification resetEditStateRequested() const override;
 
+    muse::Ret navigate(MoveDirection direction, bool toTopBottom) override;
+    muse::Ret nudge(MoveDirection direction, bool more) override;
+    muse::Ret deleteSelected(MoveDirection selectDirection) override;
+
+    void setNavigateFunc(const std::function<void(MoveDirection direction, bool toTopBottom)>& func) override;
+    void setNudgeFunc(const std::function<void(MoveDirection direction, bool more)>& func) override;
+    void setDeleteSelectedFunc(const std::function<void(MoveDirection selectDirection)>& func) override;
+
     //! NOTE: called by MasterNotation whenever the underlying score changes
     void setMasterScore(engraving::MasterScore* masterScore);
 
@@ -53,6 +61,10 @@ private:
     muse::async::Notification m_automationModeEnabledChanged;
 
     muse::async::Notification m_resetEditStateRequested;
+
+    std::function<void(MoveDirection direction, bool toTopBottom)> m_navigateFunc;
+    std::function<void(MoveDirection direction, bool more)> m_nudgeFunc;
+    std::function<void(MoveDirection selectDirection)> m_deleteSelectedFunc;
 
     engraving::MasterScore* m_masterScore = nullptr;
     const INotationUndoStackPtr m_undoStack;

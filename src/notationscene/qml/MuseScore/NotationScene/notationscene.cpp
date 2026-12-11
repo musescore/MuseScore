@@ -108,10 +108,15 @@ NotationScene::~NotationScene()
     if (view()->notation() && isMainView()) {
         view()->notation()->accessibility()->setMapToScreenFunc(nullptr);
         view()->notation()->interaction()->setGetViewRectFunc(nullptr);
+
+        if (m_notationAutomationController) {
+            m_notationAutomationController->resetActionFuncs(notationAutomation());
+        }
     }
 
     if (m_notationAutomationController) {
         m_notationAutomationController->editedPointDataChannel().disconnect(this);
+        m_notationAutomationController->showRectRequested().disconnect(this);
     }
 }
 
@@ -143,6 +148,7 @@ void NotationScene::load()
 
     if (m_notationAutomationController) {
         m_notationAutomationController->editedPointDataChannel().disconnect(this);
+        m_notationAutomationController->showRectRequested().disconnect(this);
     }
     m_notationAutomationController = std::make_unique<NotationAutomationController>(m_automationLinesContainer, iocContext());
     m_notationAutomationController->editedPointDataChannel().onReceive(this, [this](const QPointF& viewPos, const QString& val) {
@@ -151,6 +157,19 @@ void NotationScene::load()
             return;
         }
         emit showAutomationTooltipRequested(viewPos, val);
+    });
+    m_notationAutomationController->showRectRequested().onReceive(this, [this](const muse::RectF& logicRect) {
+        view()->adjustCanvasPosition(logicRect);
+    });
+    m_notationAutomationController->setAccessibleParent(m_accessibleParent);
+
+    connect(this, &QQuickItem::focusChanged, this, [this](bool focused) {
+        if (focused) {
+            m_notationAutomationController->announceSelectedPoint();
+        } else {
+            m_notationAutomationController->releaseAccessibleFocus(/*restoreScoreFocus*/ false);
+            m_notationAutomationController->hideValueTooltip();
+        }
     });
 
     // Before the notation is loaded: the saved matrix is restored with the constraints of the scrollable area
@@ -286,6 +305,8 @@ void NotationScene::onLoadNotation(INotationPtr)
 
             return res;
         });
+
+        m_notationAutomationController->setActionFuncs(notationAutomation());
     }
 
     async::Async::call(this, [this](){
@@ -309,6 +330,7 @@ void NotationScene::onUnloadNotation(INotationPtr)
     if (isMainView()) {
         disconnect(this, &QQuickPaintedItem::focusChanged, this, nullptr);
         view()->notation()->accessibility()->setMapToScreenFunc(nullptr);
+        m_notationAutomationController->resetActionFuncs(notationAutomation());
     }
 }
 
@@ -873,6 +895,26 @@ void NotationScene::onPlaybackCursorRectChanged()
 bool NotationScene::automationMode() const
 {
     return notationAutomation() ? notationAutomation()->isAutomationModeEnabled() : false;
+}
+
+muse::ui::AccessibleItem* NotationScene::accessibleParent() const
+{
+    return m_accessibleParent;
+}
+
+void NotationScene::setAccessibleParent(muse::ui::AccessibleItem* parent)
+{
+    if (m_accessibleParent == parent) {
+        return;
+    }
+
+    m_accessibleParent = parent;
+
+    if (m_notationAutomationController) {
+        m_notationAutomationController->setAccessibleParent(parent);
+    }
+
+    emit accessibleParentChanged();
 }
 
 void NotationScene::setPlaybackCursorItem(QQuickItem* cursor)

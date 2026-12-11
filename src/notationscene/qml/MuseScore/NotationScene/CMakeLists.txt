@@ -60,6 +60,16 @@ qt_add_qml_module(notationscene_qml
         internal/undohistorymodel.h
         internal/undoredotoolbarmodel.cpp
         internal/undoredotoolbarmodel.h
+        automation/notationautomationaccessibility.h
+        automation/notationautomationaccessibility.cpp
+        automation/notationautomationdisplaymapping.h
+        automation/notationautomationdisplaymapping.cpp
+        automation/notationautomationnavigation.h
+        automation/notationautomationnavigation.cpp
+        automation/notationautomationtypes.h
+        automation/notationautomationtypes.cpp
+        automation/notationautomationutils.h
+        automation/notationautomationutils.cpp
         notationautomationcontroller.h
         notationautomationcontroller.cpp
         notationcontextmenumodel.cpp
@@ -317,6 +327,7 @@ target_include_directories(notationscene_qml PRIVATE
 
 target_link_libraries(notationscene_qml PRIVATE
     Qt::Widgets # for QApplication
+    muse::ui_qml # for AccessibleItem
     muse::uicomponents_qml
     muse::workspace_qml # for the status bar
 )

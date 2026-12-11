@@ -533,6 +533,25 @@ static const std::vector<CommandInfo>& s_commandInfos()
 
         makeCommandInfo<ToggleAutomationCommand>(),
         makeCommandInfo<SelectAutomationTypeCommand>(),
+        makeCommandInfo<AutomationNavigateCommand>(),
+        makeCommandInfo<AutomationNudgeCommand>(),
+        makeCommandInfo<AutomationDeleteCommand>(),
+        makeCommandInfo<AutomationNextNodeCommand>(),
+        makeCommandInfo<AutomationPrevNodeCommand>(),
+        makeCommandInfo<AutomationClosestNodeAboveCommand>(),
+        makeCommandInfo<AutomationClosestNodeBelowCommand>(),
+        makeCommandInfo<AutomationClosestNodeTopCommand>(),
+        makeCommandInfo<AutomationClosestNodeBottomCommand>(),
+        makeCommandInfo<AutomationNudgeUpCommand>(),
+        makeCommandInfo<AutomationNudgeDownCommand>(),
+        makeCommandInfo<AutomationNudgeUpMoreCommand>(),
+        makeCommandInfo<AutomationNudgeDownMoreCommand>(),
+        makeCommandInfo<AutomationNudgeLeftCommand>(),
+        makeCommandInfo<AutomationNudgeRightCommand>(),
+        makeCommandInfo<AutomationNudgeLeftMoreCommand>(),
+        makeCommandInfo<AutomationNudgeRightMoreCommand>(),
+        makeCommandInfo<AutomationDeletePrevNodeCommand>(),
+        makeCommandInfo<AutomationDeleteNextNodeCommand>(),
 
         // screen commands
 
