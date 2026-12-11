@@ -109,7 +109,7 @@ private:
         void clear();
 
         void restoreStaveSharing(LayoutContext& ctx, bool triedOnPrevSystem);
-        void restoreMeasure(LayoutContext& ctx);
+        void restoreMeasure();
     };
 
     struct ElementsToLayout
