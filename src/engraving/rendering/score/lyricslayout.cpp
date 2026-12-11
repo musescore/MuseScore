@@ -299,7 +299,6 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
     adjustLyricsLineYOffset(item, endLyrics);
 
     item->mutldata()->setPosX(startX);
-    item->setPos2(PointF(endX - startX, 0.0));
 
     bool isDashOnFirstSyllable = lyricsLine->tick2() == system->firstMeasure()->tick();
     const double userStart = startX + item->offset().x();
@@ -330,9 +329,12 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
             endX += 0.5 * diff;
         }
         item->mutldata()->setPosX(startX);
-        item->setPos2(PointF(endX - startX, 0.0));
         curLength = endX - startX;
     }
+
+    // For dashes, unlike other lines, the offset moves only the start, while the end stays at the end of the
+    // line (plus OFFSET2). So pos2 is set to span the drawn dashes, rather than to endX - startX.
+    item->setPos2(PointF(curLength - item->userOff2().x(), 0.0));
 
     double dashWidth = std::min(curLength, style.styleAbsolute(Sid::lyricsDashMaxLength));
 
