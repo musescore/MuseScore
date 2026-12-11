@@ -96,13 +96,17 @@ void SharedPart::sortOriginParts()
     });
 }
 
-Staff* SharedPart::mappedOriginStaff(track_idx_t sharedTrack, const Fraction& tick) const
+track_idx_t SharedPart::mappedOriginTrack(track_idx_t sharedTrack, const Fraction& tick) const
 {
     const SharedTrackMap& trackMap = staveSharingStateAtTick(tick.negative() ? Fraction(0, 1) : tick).sharedTrackMap();
+    return muse::key(trackMap, sharedTrack, muse::nidx);
+}
 
-    track_idx_t originTrack = muse::key(trackMap, sharedTrack, muse::nidx);
+Staff* SharedPart::mappedOriginStaff(track_idx_t sharedTrack, const Fraction& tick) const
+{
+    const track_idx_t mappedTrack = mappedOriginTrack(sharedTrack, tick);
 
-    Staff* originStaff = originTrack != muse::nidx ? score()->staff(track2staff(originTrack)) : nullptr;
+    Staff* originStaff = mappedTrack != muse::nidx ? score()->staff(track2staff(mappedTrack)) : nullptr;
 
     return originStaff;
 }
@@ -122,6 +126,12 @@ const Part* SharedPart::originPart(track_idx_t sharedTrack, const Fraction& tick
     }
 
     return m_originParts.empty() ? this : m_originParts.front();
+}
+
+track_idx_t SharedPart::originTrack(track_idx_t sharedTrack, const Fraction& tick) const
+{
+    const track_idx_t mappedTrack = sharedTrack != muse::nidx ? mappedOriginTrack(sharedTrack, tick) : muse::nidx;
+    return mappedTrack != muse::nidx ? mappedTrack : sharedTrack;
 }
 
 Part* SharedPart::originPartForStaff(staff_idx_t sharedStaffIdx, const Fraction& tick) const
