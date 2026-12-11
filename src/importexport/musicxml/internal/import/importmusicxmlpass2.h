@@ -49,6 +49,7 @@ class Marker;
 class Measure;
 class Note;
 class Pedal;
+class PartialTie;
 class Score;
 class SLine;
 class Slur;
@@ -334,6 +335,7 @@ using SystemElements = std::multimap<int, engraving::EngravingItem*>;
 // Ties are identified by the pitch and track of their first note
 typedef std::pair<int, engraving::track_idx_t> TieLocation;
 using MusicXmlTieMap = std::map<TieLocation, engraving::Tie*>;
+using MusicXmlPartialTieMap = std::map<engraving::Note*, engraving::PartialTie*>;
 
 //---------------------------------------------------------
 //   MusicXmlParserNotations
@@ -347,7 +349,7 @@ public:
     void addToScore(engraving::ChordRest* const cr, engraving::Note* const note, const engraving::Fraction& tick, SlurStack& slurs,
                     engraving::Glissando* glissandi[MAX_NUMBER_LEVEL][2], MusicXmlSpannerMap& spanners, TrillStack& trills,
                     MusicXmlTieMap& ties, std::vector<engraving::Note*>& unstartedTieNotes, std::vector<engraving::Note*>& unendedTieNotes,
-                    ArpeggioMap& arpMap, DelayedArpMap& delayedArps);
+                    bool hasTieStopElement, MusicXmlPartialTieMap& pendingPartialTies, ArpeggioMap& arpMap, DelayedArpMap& delayedArps);
     muse::String errors() const { return m_errors; }
     MusicXmlTupletDesc tupletDesc() const { return m_tupletDesc; }
     bool hasTremolo() const { return m_hasTremolo; }
@@ -521,6 +523,7 @@ private:
     MusicXmlTieMap m_ties;
     std::vector<engraving::Note*> m_unstartedTieNotes;
     std::vector<engraving::Note*> m_unendedTieNotes;
+    MusicXmlPartialTieMap m_pendingPartialTies; // <tied type="stop"/> without <tie type="stop"/>, resolved at end of part
     engraving::Volta* m_lastVolta = nullptr;
     bool m_hasDrumset = false;                     // drumset defined TODO: move to pass 1
 

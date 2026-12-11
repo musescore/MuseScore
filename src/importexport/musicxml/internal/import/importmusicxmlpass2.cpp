@@ -67,6 +67,7 @@
 #include "engraving/dom/note.h"
 #include "engraving/dom/ottava.h"
 #include "engraving/dom/part.h"
+#include "engraving/dom/partialtie.h"
 #include "engraving/dom/pedal.h"
 #include "engraving/dom/pitchspelling.h"
 #include "engraving/dom/rehearsalmark.h"
@@ -137,8 +138,8 @@ constexpr int MAX_LYRICS       = 16;
 //---------------------------------------------------------
 
 static void addTie(const Notation& notation, Note* note, const track_idx_t track, MusicXmlTieMap& tie,
-                   std::vector<Note*>& unstartedTieNotes, std::vector<Note*>& unendedTieNotes, MusicXmlLogger* logger,
-                   const XmlStreamReader* const xmlreader);
+                   std::vector<Note*>& unstartedTieNotes, std::vector<Note*>& unendedTieNotes, bool hasTieStopElement,
+                   MusicXmlPartialTieMap& pendingPartialTies, MusicXmlLogger* logger, const XmlStreamReader* const xmlreader);
 
 //---------------------------------------------------------
 //   support enums / structs / classes
@@ -2020,6 +2021,23 @@ static void cleanupUnterminatedTie(Tie* tie, const Score* score, bool fixForCros
 }
 
 //---------------------------------------------------------
+//   resolvePendingPartialTies
+//---------------------------------------------------------
+
+static void resolvePendingPartialTies(MusicXmlPartialTieMap& pendingPartialTies)
+{
+    for (auto& [note, partialTie] : pendingPartialTies) {
+        // a start note was matched after all, possibly in another voice
+        if (note->tieBack()) {
+            delete partialTie;
+        } else {
+            note->add(partialTie);
+        }
+    }
+    pendingPartialTies.clear();
+}
+
+//---------------------------------------------------------
 //   isLikelyIncorrectPartName
 //---------------------------------------------------------
 /**
@@ -2525,6 +2543,8 @@ void MusicXmlParserPass2::part()
             cleanupUnterminatedTie(unendedTie, m_score, m_pass1.exporterSoftware() == MusicXmlExporterSoftware::DOLET6);
         }
     }
+
+    resolvePendingPartialTies(m_pendingPartialTies);
 
     m_ties.clear();
     m_unstartedTieNotes.clear();
@@ -7137,6 +7157,7 @@ Note* MusicXmlParserPass2::note(const String& partId,
     String beamFan;
     String instrumentId;
     String tieType;
+    bool hasTieStopElement = false;
     MusicXmlParserLyric lyric { m_pass1.getMusicXmlPart(partId).lyricNumberHandler(), m_e, m_score, m_logger,
                                 m_pass1.isVocalStaff(partId) };
     MusicXmlParserNotations notations { m_e, m_score, m_logger, *this };
@@ -7225,6 +7246,7 @@ Note* MusicXmlParserPass2::note(const String& partId,
             stem(stemDir, noStem);
         } else if (m_e.name() == "tie") {
             tieType = m_e.attribute("type");
+            hasTieStopElement = hasTieStopElement || tieType == u"stop";
             m_e.skipCurrentElement();
         } else if (m_e.name() == "type") {
             isSmall = m_e.asciiAttribute("size") == "cue" || m_e.asciiAttribute("size") == "grace-cue";
@@ -7502,14 +7524,15 @@ Note* MusicXmlParserPass2::note(const String& partId,
     if (cr) {
         notations.addToScore(cr, note,
                              noteStartTime, m_slurs, m_glissandi, m_spanners, m_trills, m_ties, m_unstartedTieNotes,
-                             m_unendedTieNotes, arpMap, delayedArps);
+                             m_unendedTieNotes, hasTieStopElement, m_pendingPartialTies, arpMap, delayedArps);
 
         // if no tie added yet, convert the "tie" into "tied" and add it.
         if (note && !note->tieFor() && !note->tieBack() && !tieType.empty()) {
             Notation notation = Notation(u"tied");
             const String type2 = u"type";
             notation.addAttribute(type2, tieType);
-            addTie(notation, note, cr->track(), m_ties, m_unstartedTieNotes, m_unendedTieNotes, m_logger, &m_e);
+            addTie(notation, note, cr->track(), m_ties, m_unstartedTieNotes, m_unendedTieNotes, hasTieStopElement,
+                   m_pendingPartialTies, m_logger, &m_e);
         }
     }
 
@@ -9202,22 +9225,47 @@ static void addArpeggio(ChordRest* cr, String& arpeggioType, int arpeggioNo, Col
     }
 }
 
+static void applyTieAttributes(Tie* tie, const Notation& notation, MusicXmlLogger* logger, const XmlStreamReader* const xmlreader)
+{
+    const String orientation = notation.attribute(u"orientation");
+    const String placement = notation.attribute(u"placement");
+    const String lineType = notation.attribute(u"line-type");
+
+    tie->setVisible(notation.visible());
+    colorItem(tie, Color::fromString(notation.attribute(u"color")));
+
+    if (configuration()->importLayout()) {
+        if (orientation == u"over" || placement == u"above") {
+            tie->setSlurDirection(DirectionV::UP);
+        } else if (orientation == u"under" || placement == u"below") {
+            tie->setSlurDirection(DirectionV::DOWN);
+        } else if (!orientation.empty() || !placement.empty()) {
+            logger->logError(String(u"unknown tied orientation/placement: %1/%2").arg(orientation).arg(placement), xmlreader);
+        }
+    }
+
+    if (lineType == u"dashed") {
+        tie->setStyleType(SlurStyleType::Dashed);
+    } else if (lineType == u"dotted") {
+        tie->setStyleType(SlurStyleType::Dotted);
+    } else if (lineType == u"solid" || lineType.empty()) {
+        tie->setStyleType(SlurStyleType::Solid);
+    }
+}
+
 //---------------------------------------------------------
 //   addTie
 //---------------------------------------------------------
 
 static void addTie(const Notation& notation, Note* note, const track_idx_t track, MusicXmlTieMap& ties,
-                   std::vector<Note*>& unstartedTieNotes, std::vector<Note*>& unendedTieNotes, MusicXmlLogger* logger,
-                   const XmlStreamReader* const xmlreader)
+                   std::vector<Note*>& unstartedTieNotes, std::vector<Note*>& unendedTieNotes, bool hasTieStopElement,
+                   MusicXmlPartialTieMap& pendingPartialTies, MusicXmlLogger* logger, const XmlStreamReader* const xmlreader)
 {
     IF_ASSERT_FAILED(note) {
         return;
     }
 
     const String type = notation.attribute(u"type");
-    const String orientation = notation.attribute(u"orientation");
-    const String placement = notation.attribute(u"placement");
-    const String lineType = notation.attribute(u"line-type");
 
     TieLocation loc = TieLocation(note->pitch(), note->track());
 
@@ -9234,26 +9282,7 @@ static void addTie(const Notation& notation, Note* note, const track_idx_t track
         note->setTieFor(currTie);
         currTie->setStartNote(note);
         currTie->setTrack(track);
-        currTie->setVisible(notation.visible());
-        colorItem(currTie, Color::fromString(notation.attribute(u"color")));
-
-        if (configuration()->importLayout()) {
-            if (orientation == u"over" || placement == u"above") {
-                currTie->setSlurDirection(DirectionV::UP);
-            } else if (orientation == u"under" || placement == u"below") {
-                currTie->setSlurDirection(DirectionV::DOWN);
-            } else if (!orientation.empty() || !placement.empty()) {
-                logger->logError(String(u"unknown tied orientation/placement: %1/%2").arg(orientation).arg(placement), xmlreader);
-            }
-        }
-
-        if (lineType == u"dashed") {
-            currTie->setStyleType(SlurStyleType::Dashed);
-        } else if (lineType == u"dotted") {
-            currTie->setStyleType(SlurStyleType::Dotted);
-        } else if (lineType == u"solid" || lineType.empty()) {
-            currTie->setStyleType(SlurStyleType::Solid);
-        }
+        applyTieAttributes(currTie, notation, logger, xmlreader);
         currTie = nullptr;
     } else if (type == "stop") {
         if (Tie* currTie = muse::value(ties, loc, nullptr)) {
@@ -9274,9 +9303,21 @@ static void addTie(const Notation& notation, Note* note, const track_idx_t track
             ties.erase(loc);
         } else {
             unstartedTieNotes.push_back(note);
-            logger->logError(String(u"Non-started tie terminated. No-op."), xmlreader);
+            if (!hasTieStopElement) {
+                // possibly an incoming partial tie, e.g. into a volta, which is exported without <tie>
+                // wait until the end of the part, a start note in another voice can still match
+                PartialTie* pt = Factory::createPartialTie(note);
+                pt->setEndNote(note);
+                pt->setTrack(track);
+                applyTieAttributes(pt, notation, logger, xmlreader);
+                pendingPartialTies[note] = pt;
+            }
+            logger->logError(String(u"Tie stop without a started tie."), xmlreader);
         }
     } else if (type == "let-ring") {
+        const String orientation = notation.attribute(u"orientation");
+        const String placement = notation.attribute(u"placement");
+        const String lineType = notation.attribute(u"line-type");
         LaissezVib* lvTie = Factory::createLaissezVib(note);
         lvTie->setVisible(notation.visible());
         colorItem(lvTie, Color::fromString(notation.attribute(u"color")));
@@ -9617,7 +9658,8 @@ void MusicXmlParserNotations::addNotation(const Notation& notation, ChordRest* c
 void MusicXmlParserNotations::addToScore(ChordRest* const cr, Note* const note, const Fraction& tick, SlurStack& slurs,
                                          Glissando* glissandi[MAX_NUMBER_LEVEL][2], MusicXmlSpannerMap& spanners,
                                          TrillStack& trills, MusicXmlTieMap& ties, std::vector<Note*>& unstartedTieNotes,
-                                         std::vector<Note*>& unendedTieNotes, ArpeggioMap& arpMap,
+                                         std::vector<Note*>& unendedTieNotes, bool hasTieStopElement,
+                                         MusicXmlPartialTieMap& pendingPartialTies, ArpeggioMap& arpMap,
                                          DelayedArpMap& delayedArps)
 {
     addArpeggio(cr, m_arpeggioType, m_arpeggioNo, m_arpeggioColor, arpMap, delayedArps);
@@ -9631,7 +9673,8 @@ void MusicXmlParserNotations::addToScore(ChordRest* const cr, Note* const note, 
         } else if (note && (notation.name() == "glissando" || notation.name() == "slide")) {
             addGlissandoSlide(notation, note, glissandi, spanners, m_logger, &m_e);
         } else if (note && notation.name() == "tied") {
-            addTie(notation, note, cr->track(), ties, unstartedTieNotes, unendedTieNotes, m_logger, &m_e);
+            addTie(notation, note, cr->track(), ties, unstartedTieNotes, unendedTieNotes, hasTieStopElement, pendingPartialTies, m_logger,
+                   &m_e);
         } else if (note && notation.parent() == "technical") {
             addTechnical(notation, note);
         } else {

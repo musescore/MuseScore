@@ -1465,6 +1465,18 @@ TEST_F(MusicXml_Tests, unnecessaryBarlines) {
 TEST_F(MusicXml_Tests, unusualDurations) {
     musicXmlIoTestRef("testUnusualDurations");
 }
+TEST_F(MusicXml_Tests, partialTieImport) {
+    musicXmlImportTestRef("testPartialTieImport");
+}
+TEST_F(MusicXml_Tests, partialTieExported) {
+    musicXmlImportTestRef("testPartialTieExported");
+}
+TEST_F(MusicXml_Tests, partialTieIo) {
+    musicXmlIoTest("testPartialTieIo");
+}
+TEST_F(MusicXml_Tests, tiedOnlyCrossVoice) {
+    musicXmlImportTestRef("testTiedOnlyCrossVoice");
+}
 TEST_F(MusicXml_Tests, unterminatedTies) {
     musicXmlImportTestRef("testUnterminatedTies");
 }
