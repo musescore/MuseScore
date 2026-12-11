@@ -3123,7 +3123,7 @@ TEST_F(Engraving_TupletTests, pendingTupletTieBeyondScore)
     MasterScore* score = tripletBeyondScoreScore(DurationType::V_EIGHTH);
     ASSERT_TRUE(score);
     ASSERT_TRUE(score->inputState().beyondScore());
-    const int measures = score->nmeasures();
+    const size_t measures = score->nmeasures();
 
     // [WHEN] The tie key is pressed
     const muse::Ret ret = EditTie::cmdAddTie(score);
@@ -3132,7 +3132,7 @@ TEST_F(Engraving_TupletTests, pendingTupletTieBeyondScore)
     EXPECT_TRUE(ret);
     EXPECT_TRUE(score->sanityCheck());
     ASSERT_EQ(score->nmeasures(), measures + 1);
-    EXPECT_EQ(rhythm(measureAt(score, measures - 1)), "4 4 4 4~");
+    EXPECT_EQ(rhythm(measureAt(score, static_cast <int>(measures) - 1)), "4 4 4 4~");
     EXPECT_EQ(rhythm(score->lastMeasure()), "3:2[8 r8 r8] r4 r2");
     EXPECT_FALSE(score->inputState().pendingTuplet());
 
@@ -3146,7 +3146,7 @@ TEST_F(Engraving_TupletTests, pendingTupletTieBeyondScoreDoesNotFit)
     MasterScore* score = tripletBeyondScoreScore(DurationType::V_WHOLE);
     ASSERT_TRUE(score);
     ASSERT_TRUE(score->inputState().beyondScore());
-    const int measures = score->nmeasures();
+    const size_t measures = score->nmeasures();
 
     // [WHEN] The tie key is pressed
     const muse::Ret ret = EditTie::cmdAddTie(score);
