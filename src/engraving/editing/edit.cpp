@@ -1972,11 +1972,10 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
                     continue;
                 }
                 const GraceNotesGroup& gracesBefore = toChord(cr)->graceNotesBefore();
-                if (!gracesBefore.empty()) {
-                    newStartCr = gracesBefore.front();
-                } else if (cr != cr2) {
+                ChordRest* candidate = gracesBefore.empty() ? cr : gracesBefore.front();
+                if (candidate != cr2) {
                     // otherwise this would be a zero-length slur
-                    newStartCr = cr;
+                    newStartCr = candidate;
                 }
                 break;
             }
@@ -1996,11 +1995,10 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
                     continue;
                 }
                 const GraceNotesGroup& gracesAfter = toChord(cr)->graceNotesAfter();
-                if (!gracesAfter.empty()) {
-                    newEndCr = gracesAfter.back();
-                } else if (cr != cr1) {
+                ChordRest* candidate = gracesAfter.empty() ? cr : gracesAfter.back();
+                if (candidate != cr1) {
                     // otherwise this would be a zero-length slur
-                    newEndCr = cr;
+                    newEndCr = candidate;
                 }
                 break;
             }

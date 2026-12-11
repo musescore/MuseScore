@@ -821,3 +821,73 @@ TEST_F(Engraving_SpannersTests, timeDeleteLinkedSlurEnd)
 {
     timeDeleteLinkedSlurEndpoint(1);
 }
+
+//---------------------------------------------------------
+///  timeDeleteSlurToGraceNote
+///   Remove the measure containing one end of a slur whose other end is
+///   on a grace note of the nearest chord outside the removed measure:
+///   reconnecting to that grace note would make a zero-length slur, so
+///   the slur must be removed
+//---------------------------------------------------------
+
+static void timeDeleteSlurToGraceNote(NoteType graceType)
+{
+    MasterScore* score = ScoreRW::readScore(SPANNERS_DATA_DIR + "slur-timedelete-restbar.mscx");
+    ASSERT_TRUE(score);
+
+    auto slurs = [&]() {
+        std::vector<Slur*> result;
+        for (const auto& [tick, spanner] : score->spanner()) {
+            if (spanner->isSlur()) {
+                result.push_back(toSlur(spanner));
+            }
+        }
+        return result;
+    };
+
+    // Replace the slur with one to/from a grace note:
+    // before the first chord of measure 3, from measure 1; or after the last chord of measure 1, to measure 3
+    const bool graceBefore = graceType == NoteType::APPOGGIATURA;
+    Chord* graceParent = toChord(score->findCR(graceBefore ? Fraction(2, 1) : Fraction(3, 4), 0));
+    Chord* otherEnd = toChord(score->findCR(graceBefore ? Fraction(0, 1) : Fraction(2, 1), 0));
+    ASSERT_TRUE(graceParent && otherEnd);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction&) {
+        for (Slur* slur : slurs()) {
+            score->undoRemoveElement(slur);
+        }
+        score->setGraceNote(graceParent, graceParent->upNote()->pitch(), graceType, Constants::DIVISION / 2);
+        Chord* grace = graceParent->graceNotes().front();
+        if (graceBefore) {
+            score->addSlur(otherEnd, grace, nullptr);
+        } else {
+            score->addSlur(grace, otherEnd, nullptr);
+        }
+    });
+    const std::vector<Slur*> slursBefore = slurs();
+    ASSERT_EQ(slursBefore.size(), 1);
+    ASSERT_TRUE(graceBefore ? slursBefore.front()->endCR()->isGrace() : slursBefore.front()->startCR()->isGrace());
+
+    // Remove measure 1 (slur start) or measure 3 (slur end); measure 2 is a full-measure rest
+    Measure* measure = score->crMeasure(graceBefore ? 0 : 2);
+    ASSERT_TRUE(measure);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
+        score->select(measure);
+        score->cmdTimeDelete(tx);
+    });
+    EXPECT_TRUE(slurs().empty());
+
+    score->undoRedo(true, nullptr);
+    EXPECT_EQ(slurs(), slursBefore);
+
+    delete score;
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteSlurStartBeforeGraceEnd)
+{
+    timeDeleteSlurToGraceNote(NoteType::APPOGGIATURA);
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteSlurEndAfterGraceStart)
+{
+    timeDeleteSlurToGraceNote(NoteType::GRACE8_AFTER);
+}
