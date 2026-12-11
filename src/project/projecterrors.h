@@ -41,6 +41,11 @@ enum class Err {
 
     UnsupportedUrl,
     MalformedOpenScoreUrl,
+    MalformedOpenFileUrl,
+    UntrustedOpenFileUrl,
+    OpenFileDownloadFailed,
+    OpenFileUnsupportedFormat,
+    OpenFileTooLarge,
 
     ConvertValidationFailed,
     ConvertUnsupportedFormat,

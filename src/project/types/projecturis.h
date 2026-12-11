@@ -37,4 +37,5 @@ inline const muse::Uri UPLOAD_PROGRESS_URI("musescore://project/upload/progress"
 
 inline const QString MUSESCORE_URL_SCHEME("musescore");
 inline const QString OPEN_SCORE_URL_HOSTNAME("open-score");
+inline const QString OPEN_FILE_URL_HOSTNAME("open-file");
 }
