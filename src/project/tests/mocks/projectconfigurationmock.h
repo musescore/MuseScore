@@ -137,6 +137,7 @@ public:
     MOCK_METHOD(muse::async::Channel<int>, numberOfSavesToGenerateAudioChanged, (), (const, override));
 
     MOCK_METHOD(muse::io::path_t, temporaryMp3FilePathTemplate, (), (const, override));
+    MOCK_METHOD(muse::io::path_t, temporaryDownloadedFilePathTemplate, (const std::string& suffix), (const, override));
 
     MOCK_METHOD(muse::io::path_t, projectBackupPath, (const muse::io::path_t&), (const, override));
 

@@ -741,6 +741,11 @@ muse::io::path_t ProjectConfiguration::temporaryMp3FilePathTemplate() const
     return globalConfiguration()->userAppDataPath() + "/audioFile_XXXXXX.mp3";
 }
 
+muse::io::path_t ProjectConfiguration::temporaryDownloadedFilePathTemplate(const std::string& suffix) const
+{
+    return globalConfiguration()->userAppDataPath() + "/downloadedFile_XXXXXX." + suffix.c_str();
+}
+
 muse::io::path_t ProjectConfiguration::projectBackupPath(const muse::io::path_t& projectPath) const
 {
     muse::io::path_t projectDir = io::absoluteDirpath(projectPath);
