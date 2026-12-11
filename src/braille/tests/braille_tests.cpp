@@ -236,3 +236,7 @@ TEST_F(Braille_Tests, hairpins) {
 TEST_F(Braille_Tests, sectionBreak) {
     brailleSaveTest("testSectionBreak");
 }
+TEST_F(Braille_Tests, laissezVibrerTiesInChord)
+{
+    brailleSaveTest("testLaissezVibrerTiesInChord");
+}

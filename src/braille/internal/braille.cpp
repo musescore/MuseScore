@@ -2711,12 +2711,14 @@ QString Braille::brailleTie(Chord* chord)
     int nrTies = 0;
     Tie* firstTie = nullptr;
     for (Note* note : chord->notes()) {
-        if (note->tieFor() != nullptr) {
-            if (firstTie == nullptr) {
-                firstTie = note->tieFor();
-            }
-            nrTies++;
+        Tie* tie = note->tieFor();
+        if (!tie || !tie->endNote()) {
+            continue;
         }
+        if (!firstTie) {
+            firstTie = tie;
+        }
+        nrTies++;
     }
 
     // There are no notes in this chord with ties
