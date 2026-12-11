@@ -18,5 +18,6 @@
         <file>configs/ui.cfg</file>
         <file alias="resources/appIcon.png">../../share/icons/AppIcon/MS4_AppIcon_96x96.png</file>
         <file>configs/user_agent.cfg</file>
+        <file>configs/trusted_hosts.cfg</file>
     </qresource>
 </RCC>
