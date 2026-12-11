@@ -3252,7 +3252,7 @@ void SystemLayout::MeasureState::restoreStaveSharing(LayoutContext& ctx, bool tr
     }
 }
 
-void SystemLayout::MeasureState::restoreMeasure(LayoutContext& ctx)
+void SystemLayout::MeasureState::restoreMeasure()
 {
     measure->mutldata()->setPosX(measurePos);
     measure->setWidth(measureWidth);
