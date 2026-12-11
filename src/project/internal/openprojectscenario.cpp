@@ -50,6 +50,22 @@ using namespace mu::notation;
 using namespace muse;
 using muse::async::Promise;
 
+//! NOTE A deep link may carry a token: it must not get into the log
+static QString urlForLog(const QUrl& url)
+{
+    QUrlQuery query(url);
+    if (!query.hasQueryItem(QStringLiteral("token"))) {
+        return url.toString();
+    }
+
+    query.removeAllQueryItems(QStringLiteral("token"));
+    query.addQueryItem(QStringLiteral("token"), QStringLiteral("***"));
+
+    QUrl redacted(url);
+    redacted.setQuery(query);
+    return redacted.toString();
+}
+
 bool OpenProjectScenario::isBusy(BusyStatus status) const
 {
     return m_busyStatuses.contains(status);
@@ -211,7 +227,7 @@ bool OpenProjectScenario::isUrlSupported(const QUrl& url) const
     }
 
     if (url.scheme() == MUSESCORE_URL_SCHEME) {
-        if (url.host() == OPEN_SCORE_URL_HOSTNAME) {
+        if (url.host() == OPEN_SCORE_URL_HOSTNAME || url.host() == OPEN_FILE_URL_HOSTNAME) {
             return true;
         }
     }
@@ -250,7 +266,7 @@ Promise<Ret> OpenProjectScenario::openProject(const muse::rcommand::Params& para
 
 Promise<Ret> OpenProjectScenario::openProject(const ProjectFile& file)
 {
-    LOGI() << "Try open project: url = " << file.url.toString() << ", displayNameOverride = " << file.displayNameOverride;
+    LOGI() << "Try open project: url = " << urlForLog(file.url) << ", displayNameOverride = " << file.displayNameOverride;
 
     if (file.isNull()) {
         return selectScoreOpeningFile().then<Ret>(this, [this](const io::path_t& askedPath, auto resolve) {
@@ -692,6 +708,10 @@ Promise<Ret> OpenProjectScenario::openMuseScoreUrl(const QUrl& url)
         return openScoreFromMuseScoreCom(url);
     }
 
+    if (url.host() == OPEN_FILE_URL_HOSTNAME) {
+        return openFileFromUrl(url);
+    }
+
     return resolvedPromise(make_ret(Err::UnsupportedUrl));
 }
 
@@ -780,6 +800,132 @@ Promise<Ret> OpenProjectScenario::openScoreFromMuseScoreCom(const QUrl& url, int
         });
 
         return Promise<Ret>::dummy_result();
+    });
+}
+
+Promise<Ret> OpenProjectScenario::openFileFromUrl(const QUrl& url)
+{
+    const QUrlQuery query(url);
+    const QUrl fileUrl(query.queryItemValue(QStringLiteral("url"), QUrl::FullyDecoded), QUrl::StrictMode);
+    const QString token = query.queryItemValue(QStringLiteral("token"), QUrl::FullyDecoded);
+    //! NOTE The user is told where the file comes from by its host, whatever the link says about its source
+    const QString sourceName = fileUrl.host();
+
+    return runIfNotBusy(BusyStatus::Downloading, [this, url, fileUrl, token, sourceName]() {
+        return downloadFileService()->validateUrl(fileUrl)
+               .then<Ret>(this, [this, url, fileUrl, token, sourceName](const Ret& ret, auto resolve) {
+            if (!ret) {
+                showOpenFileError(ret, sourceName);
+                return resolve(ret);
+            }
+
+            //! NOTE If this instance already has an open project, open the file in a new one
+            if (projectSession()->project()) {
+                multiwindowsProvider()->openNewWindow({ url.toString(QUrl::FullyEncoded) });
+                return resolve(make_ok());
+            }
+
+            downloadAndOpenFile(fileUrl, token, sourceName).onResolve(this, [resolve](const Ret& ret) {
+                (void)resolve(ret);
+            });
+
+            return Promise<Ret>::dummy_result();
+        });
+    });
+}
+
+Promise<Ret> OpenProjectScenario::downloadAndOpenFile(const QUrl& fileUrl, const QString& token, const QString& sourceName)
+{
+    return async::make_promise<Ret>([this, fileUrl, token, sourceName](auto resolve) {
+        //! NOTE The dialog shows how much is downloaded and lets the user cancel the download
+        Progress progress = downloadFileService()->downloadFile(fileUrl, token);
+        interactive()->showProgress(muse::qtrc("project", "Downloading from %1…").arg(sourceName).toStdString(), progress);
+
+        progress.finished().onReceive(this, [this, fileUrl, token, sourceName, resolve](const ProgressResult& res) {
+            if (res.ret.code() == int(Ret::Code::Cancel)) {
+                (void)resolve(res.ret);
+                return;
+            }
+
+            if (res.ret) {
+                const io::path_t path = res.val.toPath();
+                doOpenCloudProject(path, CloudProjectInfo(), /*isOwner*/ false)
+                .onResolve(this, [this, path, resolve](const Ret& ret) {
+                    if (Ret removed = fileSystem()->remove(path); !removed) {
+                        LOGW() << "failed to remove the downloaded file " << path << ": " << removed.toString();
+                    }
+                    (void)resolve(ret);
+                });
+                return;
+            }
+
+            showOpenFileError(res.ret, sourceName)
+            .onResolve(this, [this, fileUrl, token, sourceName, resolve, ret = res.ret](bool retry) {
+                if (!retry) {
+                    (void)resolve(ret);
+                    return;
+                }
+
+                downloadAndOpenFile(fileUrl, token, sourceName).onResolve(this, [resolve](const Ret& ret) {
+                    (void)resolve(ret);
+                });
+            });
+        });
+
+        return Promise<Ret>::dummy_result();
+    });
+}
+
+Promise<bool> OpenProjectScenario::showOpenFileError(const Ret& ret, const QString& sourceName)
+{
+    const std::string title = muse::trc("project", "Couldn’t open the file");
+    const QString source = sourceName.isEmpty() ? muse::qtrc("project", "the website") : sourceName;
+
+    std::string message;
+    bool canRetry = false;
+
+    switch (static_cast<Err>(ret.code())) {
+    case Err::MalformedOpenFileUrl:
+        message = muse::trc("project", "The link is invalid.");
+        break;
+    case Err::UntrustedOpenFileUrl:
+        message = muse::qtrc("project", "MuseScore Studio can’t open files from %1.").arg(source).toStdString();
+        break;
+    case Err::OpenFileUnsupportedFormat:
+        message = muse::trc("project", "The format of this file is not supported.");
+        break;
+    case Err::OpenFileTooLarge:
+        message = muse::trc("project", "The file is too large.");
+        break;
+    case Err::OpenFileDownloadFailed: {
+        const int status = ret.data<int>("status", -1);
+        if (status == 403) {
+            message = muse::qtrc("project", "This link is no longer valid, or the file is no longer available. "
+                                            "Go back to %1 and try again.").arg(source).toStdString();
+        } else if (status == 410) {
+            message = muse::qtrc("project", "This link has expired. Go back to %1 and try again.").arg(source).toStdString();
+        } else if (status == 429) {
+            message = muse::trc("project", "Too many requests. Please wait a few minutes and try again.");
+        } else {
+            message = muse::qtrc("project", "Could not download the file from %1. "
+                                            "Please check your internet connection or try again later.").arg(source).toStdString();
+            canRetry = true;
+        }
+    } break;
+    default:
+        message = muse::trc("project", "Please try again later.");
+        break;
+    }
+
+    if (!canRetry) {
+        interactive()->warning(title, message);
+        return resolvedPromise(false);
+    }
+
+    return interactive()->warning(title, message, { IInteractive::Button::Retry, IInteractive::Button::Cancel },
+                                  IInteractive::Button::Retry)
+           .then<bool>(this, [](const IInteractive::Result& res, auto resolve) {
+        return resolve(res.standardButton() == IInteractive::Button::Retry);
     });
 }
 

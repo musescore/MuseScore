@@ -40,6 +40,7 @@
 #include "internal/convertfiletoscoreservice.h"
 #include "internal/convertfiletoscorescenario.h"
 #include "internal/deletecloudscorescenario.h"
+#include "internal/downloadfileservice.h"
 #include "internal/projectsession.h"
 #include "internal/notationreadersregister.h"
 #include "internal/notationwritersregister.h"
@@ -159,6 +160,7 @@ void ProjectContext::registerExports()
     ioc()->registerExport<IRecentFilesController>(mname, m_recentFilesController);
     ioc()->registerExport<ITemplatesRepository>(mname, new TemplatesRepository());
     ioc()->registerExport<IProjectMigrator>(mname, new ProjectMigrator(iocContext()));
+    ioc()->registerExport<IDownloadFileService>(mname, new DownloadFileService(iocContext()));
     ioc()->registerExport<IProjectAutoSaver>(mname, m_projectAutoSaver);
     ioc()->registerExport<mu::engraving::IEngravingPluginAPIHelper>(mname, m_engravingPluginAPIHelper);
     ioc()->registerExport<IConvertFileToScoreService>(mname, m_convertFileToScoreService);
