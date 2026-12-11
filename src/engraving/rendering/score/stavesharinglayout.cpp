@@ -254,7 +254,7 @@ bool StaveSharingLayout::isValid(const SharedTrackMap& userMap, StaveSharingLayo
         TrackGroup curTrackGroup = { originTracks.front() };
         std::unordered_set<Note*> localUnisonNotes;
         for (size_t i = 1; i < originTracks.size(); ++i) {
-            if (!canGoToSameVoice(originTracks[i - 1], originTracks[i], ctx, curTrackGroup, localUnisonNotes)) {
+            if (!canGoToSameVoice(originTracks[i - 1], originTracks[i], ctx, curTrackGroup, localUnisonNotes, /*allowUnisonChords*/ true)) {
                 return false;
             }
             curTrackGroup.push_back(originTracks[i]);
@@ -287,6 +287,74 @@ bool StaveSharingLayout::isValid(const SharedTrackMap& userMap, StaveSharingLayo
     return true;
 }
 
+std::optional<SharedTrackMap> StaveSharingLayout::layoutMapForUserTrackMap(SharedPart* sharedPart, const SharedTrackMap& userMap,
+                                                                           const Fraction& tick, LayoutContext& ctx)
+{
+    // A user change applies until the next one or the end of the score, which can be past the end of this system.
+    // If anything in that range makes it invalid, it is invalid and nullopt is returned
+    Score* score = sharedPart->score();
+    const Fraction endTick = sharedPart->nextUserModifiedStaveSharingTick(tick);
+
+    Measure* firstMeasure = score->tick2measure(tick);
+    Measure* lastMeasure = endTick < score->endTick() ? score->tick2measure(endTick) : score->lastMeasure();
+    IF_ASSERT_FAILED(firstMeasure && lastMeasure) {
+        return std::nullopt;
+    }
+
+    StaveSharingContext changeCtx(firstMeasure, lastMeasure, ctx);
+    changeCtx.curSharedPart = sharedPart;
+    changeCtx.sTick = tick;
+    changeCtx.eTick = endTick;
+
+    if (!isValid(userMap, changeCtx)) {
+        return std::nullopt;
+    }
+
+    return trackMapWithOtherVoices(userMap, changeCtx);
+}
+
+void StaveSharingLayout::extendLayoutRange(Fraction& stick, Fraction& etick, LayoutContext& ctx)
+{
+    // A user change's validity is checked up to the next user change when its own system is laid out, and later systems reuse the result.
+    // If an edit outside that system changed the result, lay out the whole range of the change from its own system
+    // Linear layout doesn't lay out stave sharing
+    if (ctx.state().isLayoutAll() || ctx.conf().isLinearMode()) {
+        return;
+    }
+
+    for (Part* p : ctx.dom().parts()) {
+        SharedPart* sharedPart = p->isSharedPart() && toSharedPart(p)->show() ? toSharedPart(p) : nullptr;
+        if (!sharedPart) {
+            continue;
+        }
+
+        // User changes starting inside the range are checked when their own systems are laid out
+        std::set<Fraction> changeTicks;
+        for (const Fraction& tick : { stick, etick }) {
+            if (const std::optional<Fraction> changeTick = sharedPart->currentUserModifiedStaveSharingTick(tick)) {
+                changeTicks.insert(*changeTick);
+            }
+        }
+
+        for (const Fraction& changeTick : changeTicks) {
+            // A change whose whole range is laid out is checked when its own system is laid out
+            const Fraction nextChangeTick = sharedPart->nextUserModifiedStaveSharingTick(changeTick);
+            if (changeTick >= stick && nextChangeTick <= etick) {
+                continue;
+            }
+
+            const StaveSharingState& state = sharedPart->staveSharingStateAtTick(changeTick);
+            const std::optional<SharedTrackMap> layoutMap
+                = layoutMapForUserTrackMap(sharedPart, state.userTrackMap().value(), changeTick, ctx);
+            const bool isUpToDate = layoutMap ? state.isUserMapValid() && *layoutMap == state.sharedTrackMap() : !state.isUserMapValid();
+            if (!isUpToDate) {
+                stick = std::min(stick, changeTick);
+                etick = std::max(etick, nextChangeTick);
+            }
+        }
+    }
+}
+
 void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
 {
     // 1. Clear all non-user states
@@ -311,22 +379,10 @@ void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
         if (sTick.isZero()) {
             return false;
         }
-        StaveSharingState& prevState = sharedPart->staveSharingStateAtTick(sTick);
-        if (!prevState.isUserModified() || prevState.isReset()) {
-            return false;
-        }
-
-        // Get the tick for the next user state. Check the active change is valid up to this or the end of the system
-        // The active change is on a previous system
-        const Fraction nextUserTick = !states.empty() ? states.begin()->first : eTick;
-
-        ctx.eTick = nextUserTick;
-        const SharedTrackMap& userMap = prevState.userTrackMap().value();
-        const bool valid = isValid(userMap, ctx);
-        ctx.eTick = eTick;
-
-        prevState.setIsUserMapValid(valid);
-        return valid;
+        // A user change on an earlier system was checked up to the next user change when that system was laid out,
+        // and its layout map covers all of that
+        const StaveSharingState& prevState = sharedPart->staveSharingStateAtTick(sTick);
+        return prevState.isUserModified() && !prevState.isReset() && prevState.isUserMapValid();
     };
 
     if (!muse::contains(states, sTick) && !precededByValidUserTrackMap()) {
@@ -343,11 +399,11 @@ void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
 
         if (state.isUserModified() && !state.isReset()) {
             // User track map - copy into the cached layout map if valid
-            const SharedTrackMap& userMap = state.userTrackMap().value();
-            const bool valid = isValid(userMap, ctx);
-            state.setIsUserMapValid(valid);
-            if (valid) {
-                state.setSharedTrackMap(userMap);
+            const std::optional<SharedTrackMap> layoutMap = layoutMapForUserTrackMap(sharedPart, state.userTrackMap().value(), tick,
+                                                                                     ctx.layoutCtx);
+            state.setIsUserMapValid(layoutMap.has_value());
+            if (layoutMap) {
+                state.setSharedTrackMap(*layoutMap);
                 sharedPart->setStaveSharingStateAtTick(state, tick);
                 continue;
             }
@@ -426,7 +482,7 @@ SharedTrackMap StaveSharingLayout::computeTrackMap(StaveSharingContext& ctx)
             if (muse::contains(processedTracks, track2)) {
                 continue;
             }
-            if (canGoToSameVoice(lastInThisVoice, track2, ctx, curTrackGroup, localUnisonNotes)) {
+            if (canGoToSameVoice(lastInThisVoice, track2, ctx, curTrackGroup, localUnisonNotes, /*allowUnisonChords*/ false)) {
                 processedTracks.insert(track2);
                 curTrackGroup.push_back(track2);
                 lastInThisVoice = track2;
@@ -473,7 +529,8 @@ SharedTrackMap StaveSharingLayout::computeTrackMap(StaveSharingContext& ctx)
         track2voice(curSharedTrack) == 0 ? ++curSharedTrack : curSharedTrack = trackZeroVoice(curSharedTrack + VOICES);
     }
 
-    return trackMap;
+    // Origin parts with multiple voices have a stave to themselves, so their other voices go in the same voices of that stave
+    return trackMapWithOtherVoices(trackMap, ctx);
 }
 
 bool StaveSharingLayout::isEmpty(track_idx_t track, StaveSharingContext& ctx)
@@ -486,6 +543,37 @@ bool StaveSharingLayout::isEmpty(track_idx_t track, StaveSharingContext& ctx)
     }
 
     return true;
+}
+
+bool StaveSharingLayout::hasMultipleVoices(track_idx_t originTrack, StaveSharingContext& ctx)
+{
+    const staff_idx_t originStaff = track2staff(originTrack);
+    for (voice_idx_t voice = 1; voice < VOICES; ++voice) {
+        if (!isEmpty(staff2track(originStaff, voice), ctx)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+SharedTrackMap StaveSharingLayout::trackMapWithOtherVoices(const SharedTrackMap& map, StaveSharingContext& ctx)
+{
+    // Adds voices 2-4 of each multi-voice origin part, mapped to the same voices of its shared stave
+    SharedTrackMap result = map;
+    for (const auto& [originTrack, sharedTrack] : map) {
+        if (track2voice(originTrack) != 0 || !hasMultipleVoices(originTrack, ctx)) {
+            continue;
+        }
+
+        const staff_idx_t originStaff = track2staff(originTrack);
+        const staff_idx_t sharedStaff = track2staff(sharedTrack);
+        for (voice_idx_t voice = 1; voice < VOICES; ++voice) {
+            result.emplace(staff2track(originStaff, voice), staff2track(sharedStaff, voice));
+        }
+    }
+
+    return result;
 }
 
 bool StaveSharingLayout::sameInstrument(track_idx_t prevTrack, track_idx_t nextTrack, const Fraction& tick, StaveSharingContext& ctx)
@@ -507,6 +595,10 @@ bool StaveSharingLayout::sameInstrument(track_idx_t prevTrack, track_idx_t nextT
 
 bool StaveSharingLayout::isUnison(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx)
 {
+    if (hasMultipleVoices(prevTrack, ctx) || hasMultipleVoices(nextTrack, ctx)) {
+        return false;
+    }
+
     for (Segment* segment : ctx.crSegmentsInRange()) {
         if (!sameInstrument(prevTrack, nextTrack, segment->tick(), ctx)) {
             return false;
@@ -544,7 +636,8 @@ bool StaveSharingLayout::isUnison(track_idx_t prevTrack, track_idx_t nextTrack, 
 
             const std::vector<Note*>& notes1 = c1->notes();
             const std::vector<Note*>& notes2 = c2->notes();
-            if (notes1.size() != notes2.size()) {
+            // Chords are only combined into one voice by a user track map
+            if (notes1.size() != 1 || notes2.size() != 1) {
                 return false;
             }
 
@@ -602,8 +695,14 @@ bool StaveSharingLayout::isUnison(track_idx_t prevTrack, track_idx_t nextTrack, 
 }
 
 bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx,
-                                          const TrackGroup& curTrackGroup, std::unordered_set<Note*>& localUnisonNotes)
+                                          const TrackGroup& curTrackGroup, std::unordered_set<Note*>& localUnisonNotes,
+                                          bool allowUnisonChords)
 {
+    // An instrument with multiple voices has a shared stave to itself
+    if (hasMultipleVoices(prevTrack, ctx) || hasMultipleVoices(nextTrack, ctx)) {
+        return false;
+    }
+
     std::vector<Note*> potentialUnisonNotes;
 
     for (Segment* segment : ctx.crSegmentsInRange()) {
@@ -635,7 +734,8 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
         Chord* c1 = toChord(cr1);
         Chord* c2 = toChord(cr2);
 
-        auto checkChordsForSameVoice = [&](Chord* c1, Chord* c2) {
+        // graceIdx is the index of c1 and c2 in their main chords' grace notes, or nidx for the main chords
+        auto checkChordsForSameVoice = [&](Chord* c1, Chord* c2, size_t graceIdx) {
             if (c1->durationType() != c2->durationType() || c1->noteType() != c2->noteType()) {
                 return false;
             }
@@ -644,6 +744,18 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
             const std::vector<Note*>& notes2 = c2->notes();
             if (notes1.size() != notes2.size()) {
                 return false;
+            }
+
+            // An instrument playing chords has a voice to itself, unless a user track map puts it with identical chords
+            if (notes1.size() > 1) {
+                if (!allowUnisonChords) {
+                    return false;
+                }
+                for (size_t i = 0; i < notes1.size(); ++i) {
+                    if (!notes2[i]->isExactUnison(notes1[i])) {
+                        return false;
+                    }
+                }
             }
 
             for (size_t i = 0; i < notes1.size(); ++i) {
@@ -670,12 +782,18 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
                     if (track == prevTrack) {
                         continue;
                     }
-                    if (ChordRest* cr = toChordRest(segment->element(track)); cr && cr->isChord()) {
-                        for (Note* n : toChord(cr)->notes()) {
-                            if (!n2->isExactUnison(n)) {
-                                return false;
-                            }
-                        }
+                    ChordRest* cr = toChordRest(segment->element(track));
+                    if (!cr || !cr->isChord()) {
+                        continue;
+                    }
+                    // Compare with the chord in the same position: the main chord, or the grace chord at graceIdx
+                    const Chord* chord = toChord(cr);
+                    if (graceIdx != muse::nidx) {
+                        const std::vector<Chord*>& graces = chord->graceNotes();
+                        chord = graceIdx < graces.size() ? graces[graceIdx] : nullptr;
+                    }
+                    if (!chord || chord->notes().size() != notes2.size() || !n2->isExactUnison(chord->notes()[i])) {
+                        return false;
                     }
                 }
 
@@ -685,7 +803,7 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
             return true;
         };
 
-        if (!checkChordsForSameVoice(c1, c2)) {
+        if (!checkChordsForSameVoice(c1, c2, muse::nidx)) {
             return false;
         }
 
@@ -695,7 +813,7 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
             return false;
         }
         for (size_t i = 0; i < grace1.size(); ++i) {
-            if (!checkChordsForSameVoice(grace1[i], grace2[i])) {
+            if (!checkChordsForSameVoice(grace1[i], grace2[i], i)) {
                 return false;
             }
         }
@@ -974,6 +1092,11 @@ bool StaveSharingLayout::checkArticulationsForSameVoice(Chord* chord1, Chord* ch
 
 bool StaveSharingLayout::canGoToSameStave(track_idx_t prevTrack, track_idx_t nextTrack, bool allowVoiceCrossing, StaveSharingContext& ctx)
 {
+    // An instrument with multiple voices has a shared stave to itself
+    if (hasMultipleVoices(prevTrack, ctx) || hasMultipleVoices(nextTrack, ctx)) {
+        return false;
+    }
+
     if (!checkClefKeyTimeSigForSameVoice(prevTrack, nextTrack, ctx)) {
         return false;
     }
@@ -1617,29 +1740,33 @@ void StaveSharingLayout::makeSharedChordRests(StaveSharingContext& ctx)
             }
 
             auto makeSharedNotes = [&](Chord* originChord, Chord* sharedChord) {
-                Note* originNote = originChord->upNote();
-                Note* sharedNote = nullptr;
-                for (Note* n : sharedChord->notes()) {
-                    if (n->isExactUnison(originNote)) {
-                        sharedNote = n;
-                        break;
+                // Each note of the origin chord needs its own shared note
+                std::unordered_set<Note*> usedSharedNotes;
+                for (Note* originNote : originChord->notes()) {
+                    Note* sharedNote = nullptr;
+                    for (Note* n : sharedChord->notes()) {
+                        if (n->isExactUnison(originNote) && !muse::contains(usedSharedNotes, n)) {
+                            sharedNote = n;
+                            break;
+                        }
                     }
+
+                    if (!sharedNote) {
+                        sharedNote = originNote->clone();
+                        sharedNote->setTrack(sharedTrack);
+                        sharedNote->setOwnershipParent(sharedChord);
+                        score->undoAddElement(sharedNote);
+                    }
+                    usedSharedNotes.insert(sharedNote);
+
+                    EngravingItem::connectSharedItem(sharedNote, originNote);
+
+                    if (sharedNote->originItems().size() > 1) {
+                        ctx.sharedUnisonNotes.insert(sharedNote);
+                    }
+
+                    makeSharedTiesAndNoteSpanners(originNote, sharedNote);
                 }
-
-                if (!sharedNote) {
-                    sharedNote = originNote->clone();
-                    sharedNote->setTrack(sharedTrack);
-                    sharedNote->setOwnershipParent(sharedChord);
-                    score->undoAddElement(sharedNote);
-                }
-
-                EngravingItem::connectSharedItem(sharedNote, originNote);
-
-                if (sharedNote->originItems().size() > 1) {
-                    ctx.sharedUnisonNotes.insert(sharedNote);
-                }
-
-                makeSharedTiesAndNoteSpanners(originNote, sharedNote);
 
                 makeSharedArticulations(originChord, sharedChord);
             };
@@ -2060,7 +2187,7 @@ String StaveSharingLayout::formatUnisonLabel(Note* unisonNote, const SharedTrack
     tracksMappedToThisStave.reserve(originUnisonsCount);
 
     for (auto [originTrack, sharedTrack] : trackMap) {
-        if (track2staff(sharedTrack) == curStaff) {
+        if (track2staff(sharedTrack) == curStaff && track2voice(originTrack) == 0) {
             tracksMappedToThisStave.push_back(originTrack);
         }
         if (sharedTrack == curTrack) {
@@ -2177,12 +2304,27 @@ void StaveSharingLayout::manageVoicePropertyAndTrackForSharedItems(const std::ve
                                                                    const SharedTrackMap& trackMap)
 {
     for (EngravingItem* sharedItem : sharedItems) {
+        // A shared stave whose origin stave has more than 1 voice must keep voice and direction the same
+        const staff_idx_t sharedStaff = track2staff(sharedItem->track());
+        const bool staveOfPartWithMultipleVoices = std::any_of(trackMap.begin(), trackMap.end(), [sharedStaff](const auto& entry) {
+            return track2voice(entry.first) != 0 && track2staff(entry.second) == sharedStaff;
+        });
+        const EngravingItem* originItem = !sharedItem->originItems().empty() ? sharedItem->originItems().front() : nullptr;
+        if (staveOfPartWithMultipleVoices && originItem) {
+            if (sharedItem->hasVoiceAssignmentProperties()) {
+                sharedItem->setProperty(Pid::VOICE_ASSIGNMENT, originItem->getProperty(Pid::VOICE_ASSIGNMENT));
+                sharedItem->setProperty(Pid::DIRECTION, originItem->getProperty(Pid::DIRECTION));
+            }
+            sharedItem->setPlacement(originItem->placement());
+            continue;
+        }
+
         bool refersToVoice2 = track2voice(sharedItem->track()) != 0;
         bool voice2isUsed = refersToVoice2;
         if (!voice2isUsed) {
-            track_idx_t trackOfVoice2 = trackZeroVoice(sharedItem->track()) + 1;
-            for (track_idx_t originTrack = startOriginTrack; originTrack <= endOriginTrack; originTrack += VOICES) {
-                if (trackMap.contains(originTrack) && trackMap.at(originTrack) == trackOfVoice2) {
+            const track_idx_t trackOfVoice2 = staff2track(track2staff(sharedItem->track()), 1);
+            for (const auto& [originTrack, sharedTrack] : trackMap) {
+                if (originTrack >= startOriginTrack && originTrack <= endOriginTrack && sharedTrack == trackOfVoice2) {
                     voice2isUsed = true;
                     break;
                 }

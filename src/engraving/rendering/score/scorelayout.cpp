@@ -32,6 +32,7 @@
 #include "scorepageviewlayout.h"
 #include "scorehorizontalviewlayout.h"
 #include "scoreverticalviewlayout.h"
+#include "stavesharinglayout.h"
 
 #include "dumplayoutdata.h"
 
@@ -79,6 +80,8 @@ void ScoreLayout::layoutRange(Score* score, const Fraction& st, const Fraction& 
     }
 
     ctx.mutState().setIsLayoutAll(isLayoutAll);
+
+    StaveSharingLayout::extendLayoutRange(stick, etick, ctx);
 
     // Init context and layout
     switch (ctx.conf().viewMode()) {

@@ -230,6 +230,32 @@ Fraction SharedPart::nextUserModifiedStaveSharingTick(const Fraction& tick) cons
     return score()->endTick();
 }
 
+std::optional<Fraction> SharedPart::currentUserModifiedStaveSharingTick(const Fraction& tick) const
+{
+    // Computed states are skipped, as layout can store one at the start of each system within a user change's range
+    for (auto iter = m_staveSharingStateByTick.upper_bound(tick); iter != m_staveSharingStateByTick.begin();) {
+        --iter;
+        if (iter->second.isUserModified()) {
+            return iter->second.isReset() ? std::nullopt : std::optional<Fraction>(iter->first);
+        }
+    }
+
+    return std::nullopt;
+}
+
+std::optional<Fraction> SharedPart::prevUserModifiedStaveSharingTick(const Fraction& tick) const
+{
+    // Computed states are skipped, as layout can store one at the start of each system within a user change's range
+    for (auto iter = m_staveSharingStateByTick.lower_bound(tick); iter != m_staveSharingStateByTick.begin();) {
+        --iter;
+        if (iter->second.isUserModified()) {
+            return iter->second.isReset() ? std::nullopt : std::optional<Fraction>(iter->first);
+        }
+    }
+
+    return std::nullopt;
+}
+
 bool SharedPart::isSameInstrumentsAtTick(const Fraction& tick)
 {
     if (m_originParts.empty()) {

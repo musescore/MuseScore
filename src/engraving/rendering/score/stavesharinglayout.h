@@ -40,6 +40,9 @@ public:
 
     static void relayoutMeasuresOnTrackMapChanged(System* system, LayoutContext& ctx);
 
+    // Widens the range to the whole range of a user change at either end of it, if its layout data is out of date
+    static void extendLayoutRange(Fraction& stick, Fraction& etick, LayoutContext& ctx);
+
 private:
     using TrackGroup = std::vector<track_idx_t>;
 
@@ -80,14 +83,18 @@ private:
     static SharedTrackMap computeTrackMap(StaveSharingContext& ctx);
 
     static bool isValid(const SharedTrackMap& userMap, StaveSharingContext& ctx);
+    static std::optional<SharedTrackMap> layoutMapForUserTrackMap(SharedPart* sharedPart, const SharedTrackMap& userMap,
+                                                                  const Fraction& tick, LayoutContext& ctx);
 
     static bool isEmpty(track_idx_t track, StaveSharingContext& ctx);
+    static bool hasMultipleVoices(track_idx_t originTrack, StaveSharingContext& ctx);
+    static SharedTrackMap trackMapWithOtherVoices(const SharedTrackMap& map, StaveSharingContext& ctx);
 
     static bool sameInstrument(track_idx_t prevTrack, track_idx_t nextTrack, const Fraction& tick, StaveSharingContext& ctx);
 
     static bool isUnison(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx);
     static bool canGoToSameVoice(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx, const TrackGroup& curTrackGroup,
-                                 std::unordered_set<Note*>& localUnisonNotes);
+                                 std::unordered_set<Note*>& localUnisonNotes, bool allowUnisonChords);
 
     static bool checkSegmentForSameVoice(Segment* segment, track_idx_t prevTrack, track_idx_t nextTrack);
     static bool checkClefKeyTimeSigForSameVoice(track_idx_t prevTrack, track_idx_t nextTrack, const StaveSharingContext& ctx);
