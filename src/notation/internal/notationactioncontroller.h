@@ -40,7 +40,8 @@
 #include "notation/inotation_fwd.h"
 #include "notation/notationtypes.h"
 
-#include "../inotationviewcontroller.h"
+#include "../view/inotationviewcontroller.h"
+#include "../view/inotationscenecontroller.h"
 #include "../notationcommands.h"
 
 namespace mu::notation {
@@ -62,8 +63,8 @@ public:
 
     void init();
 
-    void setViewController(INotationViewController* controller) override;
-    INotationViewController* viewController() const override;
+    void setSceneController(INotationSceneController* controller) override;
+    INotationSceneController* sceneController() const override;
 
     bool hasSelection() const override;
     bool isSingleSelection() const override;
@@ -385,9 +386,13 @@ private:
     template<typename P1>
     void registerViewCommand(const muse::rcommand::Command&, void (INotationViewController::*)(P1), P1);
 
+    void registerSceneCommand(const muse::rcommand::Command&, void (INotationSceneController::*)());
+    template<typename P1>
+    void registerSceneCommand(const muse::rcommand::Command&, void (INotationSceneController::*)(P1), P1);
+
     muse::Ret zoomToPercent(const muse::rcommand::Params& params);
 
-    INotationViewController* m_viewController = nullptr;
+    INotationSceneController* m_sceneController = nullptr;
 
     muse::async::Channel<bool> m_hasSelectionChanged;
     muse::async::Channel<bool> m_textEditingChanged;

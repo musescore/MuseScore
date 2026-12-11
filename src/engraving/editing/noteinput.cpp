@@ -82,7 +82,7 @@ bool NoteInput::resolveNoteInputParams(const Score* score, int note, bool addFla
 {
     const InputState& is = score->inputState();
 
-    //! NOTE: Drumset params should be defined explicitly (see NotationViewInputController::tryPercussionShortcut)
+    //! NOTE: Drumset params should be defined explicitly (see NotationSceneInputController::tryPercussionShortcut)
     if (!is.isValid() || is.drumset()) {
         return false;
     }

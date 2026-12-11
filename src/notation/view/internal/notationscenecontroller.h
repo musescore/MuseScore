@@ -1,0 +1,55 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-only
+ * MuseScore-Studio-CLA-applies
+ *
+ * MuseScore Studio
+ * Music Composition & Notation
+ *
+ * Copyright (C) 2026 MuseScore Limited and others
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3 as
+ * published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+#pragma once
+
+#include "../inotationscenecontroller.h"
+
+#include "modularity/ioc.h"
+#include "../../inotationcommandscontroller.h"
+
+namespace mu::notation {
+class INotationScene;
+class NotationViewController;
+class NotationSceneController : public INotationSceneController, public muse::Contextable
+{
+    muse::ContextInject<INotationCommandsController> commandsController = { this };
+
+public:
+    NotationSceneController(INotationScene* scene, NotationViewController* viewController, const muse::modularity::ContextPtr& iocCtx);
+
+    void init();
+    void deinit();
+
+    INotationViewController* viewController() const override;
+
+    void openContextMenuOfSelection() override;
+
+    void togglePopupForItemIfSupports(const engraving::EngravingItem* item) override;
+    bool elementHasEditPopup(const engraving::EngravingItem* item) const override;
+
+    void showSearch() override;
+
+private:
+    INotationScene* m_scene = nullptr;
+    NotationViewController* m_viewController = nullptr;
+};
+}

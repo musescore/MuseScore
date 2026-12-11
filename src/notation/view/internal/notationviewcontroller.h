@@ -26,13 +26,12 @@
 
 #include "modularity/ioc.h"
 
-#include "../inotationcommandscontroller.h"
-#include "../inotationconfiguration.h"
-#include "../inotationcontextconfiguration.h"
+#include "../../inotationconfiguration.h"
+#include "../../inotationcontextconfiguration.h"
 #include "../inotationviewcontroller.h"
-#include "inotationscene.h"
-#include "inotationview.h"
-#include "viewtypes.h"
+#include "../inotationscene.h"
+#include "../inotationview.h"
+#include "../viewtypes.h"
 
 namespace mu::notation {
 //! NOTE The zoom and the navigation of the view, and the commands of the view (INotationViewController).
@@ -42,17 +41,12 @@ class NotationViewController : public INotationViewController, public muse::Cont
 {
     muse::GlobalInject<INotationConfiguration> configuration;
     muse::ContextInject<INotationContextConfiguration> contextConfiguration = { this };
-    muse::ContextInject<INotationCommandsController> commandsController = { this };
 
 public:
     NotationViewController(INotationView* view, const muse::modularity::ContextPtr& iocCtx);
 
-    //! NOTE Not readonly view receives the commands of the view (e.g. zoom)
     void init();
     void deinit();
-
-    //! NOTE The scene of the view, nullptr if the view has no scene (e.g. the navigator): then the commands of the UI do nothing
-    void setScene(INotationScene* scene);
 
     bool readonly() const;
     void setReadonly(bool readonly);
@@ -89,13 +83,6 @@ public:
     void startOfScore() override;
     void endOfScore() override;
 
-    void openContextMenuOfSelection() override;
-
-    void togglePopupForItemIfSupports(const engraving::EngravingItem* item) override;
-    bool elementHasEditPopup(const engraving::EngravingItem* item) const override;
-
-    void showSearch() override;
-
     void redrawView() override;
 
 private:
@@ -118,7 +105,6 @@ private:
     void movePage(int direction);
 
     INotationView* m_view = nullptr;
-    INotationScene* m_scene = nullptr;
     std::vector<int> m_possibleZoomPercentages;
     bool m_readonly = false;
 };

@@ -20,7 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "notationviewinputcontroller.h"
+#include "notationsceneinputcontroller.h"
 
 #include <cmath>
 #include <set>
@@ -45,8 +45,11 @@
 #include "notation/inotationpainting.h" // IWYU pragma: keep
 #include "notation/inotationselection.h"
 #include "notation/inotationstyle.h"
-#include "notation/inotationviewstate.h" // IWYU pragma: keep
+#include "notation/view/inotationviewstate.h" // IWYU pragma: keep
 #include "notation/view/elementpopuptypes.h"
+#include "notation/view/inotationscenecontroller.h"
+
+#include "notation/view/internal/notationviewcontroller.h"
 
 #include "notation/notationcommands.h"
 
@@ -74,17 +77,19 @@ static bool seekAllowed(const mu::engraving::EngravingItem* element)
     return muse::contains(ALLOWED_TYPES, element->type());
 }
 
-NotationViewInputController::NotationViewInputController(INotationView* view, INotationScene* scene, NotationViewController* viewController,
-                                                         const muse::modularity::ContextPtr& iocCtx)
-    : muse::Contextable(iocCtx), m_view(view), m_scene(scene), m_viewController(viewController)
+NotationSceneInputController::NotationSceneInputController(INotationView* view,
+                                                           INotationScene* scene,
+                                                           INotationSceneController* sceneController,
+                                                           const muse::modularity::ContextPtr& iocCtx)
+    : muse::Contextable(iocCtx), m_view(view), m_scene(scene), m_sceneController(sceneController)
 {
 }
 
-NotationViewInputController::~NotationViewInputController()
+NotationSceneInputController::~NotationSceneInputController()
 {
 }
 
-void NotationViewInputController::init()
+void NotationSceneInputController::init()
 {
     if (!m_readonly) {
         onNotationChanged();
@@ -94,7 +99,7 @@ void NotationViewInputController::init()
     }
 }
 
-void NotationViewInputController::onNotationChanged()
+void NotationSceneInputController::onNotationChanged()
 {
     // The callbacks of the previous notation must not react to its changes anymore
     if (INotationInteractionPtr prevInteraction = m_subscribedInteraction.lock()) {
@@ -196,45 +201,50 @@ void NotationViewInputController::onNotationChanged()
     }, Asyncable::Mode::SetReplace /* FIXME */);
 }
 
-bool NotationViewInputController::readonly() const
+bool NotationSceneInputController::readonly() const
 {
     return m_readonly;
 }
 
-void NotationViewInputController::setReadonly(bool readonly)
+void NotationSceneInputController::setReadonly(bool readonly)
 {
     m_readonly = readonly;
 }
 
-INotationPtr NotationViewInputController::currentNotation() const
+INotationPtr NotationSceneInputController::currentNotation() const
 {
     return m_view->notation();
 }
 
-INotationInteractionPtr NotationViewInputController::viewInteraction() const
+INotationInteractionPtr NotationSceneInputController::viewInteraction() const
 {
     const INotationPtr notation = m_view->notation();
     return notation ? notation->interaction() : nullptr;
 }
 
-bool NotationViewInputController::isNoteInputMode() const
+bool NotationSceneInputController::isNoteInputMode() const
 {
     const INotationInteractionPtr interaction = viewInteraction();
     const INotationNoteInputPtr noteInput = interaction ? interaction->noteInput() : nullptr;
     return noteInput ? noteInput->isNoteInputMode() : false;
 }
 
-const INotationInteraction::HitElementContext& NotationViewInputController::hitElementContext() const
+const INotationInteraction::HitElementContext& NotationSceneInputController::hitElementContext() const
 {
     return viewInteraction()->hitElementContext();
 }
 
-void NotationViewInputController::wheelEvent(const WheelEvent& event)
+void NotationSceneInputController::wheelEvent(const WheelEvent& event)
 {
-    m_viewController->wheelEvent(event);
+    //! HACK Temporary
+    NotationViewController* viewController = dynamic_cast<NotationViewController*>(m_sceneController->viewController());
+    IF_ASSERT_FAILED(viewController) {
+        return;
+    }
+    viewController->wheelEvent(event);
 }
 
-void NotationViewInputController::pointerEvent(const PointerEvent& event)
+void NotationSceneInputController::pointerEvent(const PointerEvent& event)
 {
     switch (event.type) {
     case PointerEvent::Type::Press:
@@ -255,12 +265,12 @@ void NotationViewInputController::pointerEvent(const PointerEvent& event)
     }
 }
 
-void NotationViewInputController::cancelPointerAction()
+void NotationSceneInputController::cancelPointerAction()
 {
     endPointerAction(viewInteraction());
 }
 
-void NotationViewInputController::endPointerAction(const INotationInteractionPtr& interaction)
+void NotationSceneInputController::endPointerAction(const INotationInteractionPtr& interaction)
 {
     if (interaction && m_mouseDownInfo.dragAction == MouseDownInfo::PasteRangeOnRelease) {
         interaction->endDrop();
@@ -284,16 +294,21 @@ void NotationViewInputController::endPointerAction(const INotationInteractionPtr
     m_scene->setViewCursor(ViewCursor::Default);
 }
 
-void NotationViewInputController::pinchEvent(PinchEvent& event)
+void NotationSceneInputController::pinchEvent(PinchEvent& event)
 {
     if (event.type == PinchEvent::Type::Update) {
-        m_viewController->scaleBy(event.scaleFactor, event.position);
+        //! HACK Temporary
+        NotationViewController* viewController = dynamic_cast<NotationViewController*>(m_sceneController->viewController());
+        IF_ASSERT_FAILED(viewController) {
+            return;
+        }
+        viewController->scaleBy(event.scaleFactor, event.position);
     }
 
     event.accept();
 }
 
-void NotationViewInputController::contextMenuEvent(ContextMenuEvent& event)
+void NotationSceneInputController::contextMenuEvent(ContextMenuEvent& event)
 {
     event.accept();
 
@@ -302,11 +317,17 @@ void NotationViewInputController::contextMenuEvent(ContextMenuEvent& event)
         return;
     }
 
-    const std::optional<PointF> viewPos = event.position ? event.position : m_viewController->selectionElementViewPos();
-    m_scene->showContextMenu(m_viewController->selectionType(), viewPos);
+    //! HACK Temporary
+    NotationViewController* viewController = dynamic_cast<NotationViewController*>(m_sceneController->viewController());
+    IF_ASSERT_FAILED(viewController) {
+        return;
+    }
+
+    const std::optional<PointF> viewPos = event.position ? event.position : viewController->selectionElementViewPos();
+    m_scene->showContextMenu(viewController->selectionType(), viewPos);
 }
 
-void NotationViewInputController::keyEvent(KeyEvent& event)
+void NotationSceneInputController::keyEvent(KeyEvent& event)
 {
     if (event.type == KeyEvent::Type::Release) {
         keyReleaseEvent(event);
@@ -315,7 +336,7 @@ void NotationViewInputController::keyEvent(KeyEvent& event)
     }
 }
 
-void NotationViewInputController::mousePressEvent(const PointerEvent& event)
+void NotationSceneInputController::mousePressEvent(const PointerEvent& event)
 {
     m_pressedButtons = event.buttons;
     PointF logicPos = m_view->toLogical(event.position);
@@ -417,7 +438,7 @@ void NotationViewInputController::mousePressEvent(const PointerEvent& event)
     }
 }
 
-void NotationViewInputController::handleClickInNoteInputMode(const PointerEvent& event)
+void NotationSceneInputController::handleClickInNoteInputMode(const PointerEvent& event)
 {
     const PointF logicPos = m_view->toLogical(event.position);
 
@@ -438,7 +459,7 @@ void NotationViewInputController::handleClickInNoteInputMode(const PointerEvent&
     }
 }
 
-bool NotationViewInputController::mousePress_considerGrip(const ClickContext& ctx)
+bool NotationSceneInputController::mousePress_considerGrip(const ClickContext& ctx)
 {
     if (ctx.isHitGrip && ctx.event->button == notation::LeftButton) {
         viewInteraction()->startEditGrip(ctx.logicClickPos);
@@ -450,7 +471,7 @@ bool NotationViewInputController::mousePress_considerGrip(const ClickContext& ct
     return false;
 }
 
-bool NotationViewInputController::mousePress_considerDragOutgoingElement(const ClickContext& ctx)
+bool NotationSceneInputController::mousePress_considerDragOutgoingElement(const ClickContext& ctx)
 {
     if (ctx.event->button != notation::LeftButton
         || ctx.event->modifiers != (notation::ShiftModifier | notation::ControlModifier)) {
@@ -468,7 +489,7 @@ bool NotationViewInputController::mousePress_considerDragOutgoingElement(const C
     return true;
 }
 
-bool NotationViewInputController::mousePress_considerStartPasteRangeOnRelease(const ClickContext& ctx)
+bool NotationSceneInputController::mousePress_considerStartPasteRangeOnRelease(const ClickContext& ctx)
 {
     // Check if this is a left click with Alt modifier
     if (ctx.event->button != notation::LeftButton || !(ctx.event->modifiers & notation::AltModifier)) {
@@ -501,7 +522,7 @@ bool NotationViewInputController::mousePress_considerStartPasteRangeOnRelease(co
     return true;
 }
 
-void NotationViewInputController::mousePress_considerSelect(const ClickContext& ctx)
+void NotationSceneInputController::mousePress_considerSelect(const ClickContext& ctx)
 {
     if (!ctx.hitElement) {
         return;
@@ -547,7 +568,7 @@ void NotationViewInputController::mousePress_considerSelect(const ClickContext& 
     viewInteraction()->select({ ctx.hitElement }, selectType, ctx.hitStaff, ctx.event->modifiers);
 }
 
-void NotationViewInputController::mousePress_seekSelection(const ClickContext& ctx)
+void NotationSceneInputController::mousePress_seekSelection(const ClickContext& ctx)
 {
     const INotationSelectionPtr selection = viewInteraction()->selection();
     const std::vector<EngravingItem*>& elements = selection->elements();
@@ -581,8 +602,8 @@ void NotationViewInputController::mousePress_seekSelection(const ClickContext& c
     viewPlayback()->seekElement(elementToSeek);
 }
 
-void NotationViewInputController::cycleOverlappingHitElements(const std::vector<EngravingItem*>& hitElements,
-                                                              staff_idx_t hitStaffIndex, notation::KeyboardModifiers modifiers)
+void NotationSceneInputController::cycleOverlappingHitElements(const std::vector<EngravingItem*>& hitElements,
+                                                               staff_idx_t hitStaffIndex, notation::KeyboardModifiers modifiers)
 {
     const size_t numHitElements = hitElements.size();
     size_t currTop = numHitElements - 1;
@@ -615,7 +636,7 @@ void NotationViewInputController::cycleOverlappingHitElements(const std::vector<
     }
 }
 
-bool NotationViewInputController::mousePress_considerDragOutgoingRange(const ClickContext& ctx)
+bool NotationSceneInputController::mousePress_considerDragOutgoingRange(const ClickContext& ctx)
 {
     if (ctx.event->button != notation::LeftButton) {
         return false;
@@ -633,7 +654,7 @@ bool NotationViewInputController::mousePress_considerDragOutgoingRange(const Cli
     return false;
 }
 
-void NotationViewInputController::handleLeftClick(const ClickContext& ctx)
+void NotationSceneInputController::handleLeftClick(const ClickContext& ctx)
 {
     if (!ctx.hitElement || !ctx.hitElement->selected()) {
         return;
@@ -654,20 +675,20 @@ void NotationViewInputController::handleLeftClick(const ClickContext& ctx)
     }
 }
 
-void NotationViewInputController::handleRightClick()
+void NotationSceneInputController::handleRightClick()
 {
     m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
 
     // The context menu is shown by contextMenuEvent
 }
 
-bool NotationViewInputController::startTextEditingAllowed() const
+bool NotationSceneInputController::startTextEditingAllowed() const
 {
     INotationInteractionPtr interaction = viewInteraction();
     return interaction->isTextSelected() && !interaction->isTextEditingStarted();
 }
 
-void NotationViewInputController::updateTextCursorPosition()
+void NotationSceneInputController::updateTextCursorPosition()
 {
     if (viewInteraction()->isTextEditingStarted()) {
         viewInteraction()->changeTextCursorPosition(m_mouseDownInfo.logicalBeginPoint);
@@ -681,7 +702,7 @@ void NotationViewInputController::updateTextCursorPosition()
     }
 }
 
-bool NotationViewInputController::tryPercussionShortcut(const KeyEvent& event)
+bool NotationSceneInputController::tryPercussionShortcut(const KeyEvent& event)
 {
     INotationNoteInputPtr noteInput = viewInteraction()->noteInput();
     const mu::engraving::Drumset* drumset = noteInput ? noteInput->state().drumset() : nullptr;
@@ -718,7 +739,7 @@ bool NotationViewInputController::tryPercussionShortcut(const KeyEvent& event)
     return true;
 }
 
-void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
+void NotationSceneInputController::mouseMoveEvent(const PointerEvent& event)
 {
     m_pressedButtons = event.buttons;
     if (m_mouseDownInfo.dragAction == MouseDownInfo::Nothing) {
@@ -838,8 +859,8 @@ void NotationViewInputController::mouseMoveEvent(const PointerEvent& event)
     }
 }
 
-void NotationViewInputController::startDragElements(ElementType elementsType, const PointF& elementsOffset,
-                                                    notation::KeyboardModifiers modifiers)
+void NotationSceneInputController::startDragElements(ElementType elementsType, const PointF& elementsOffset,
+                                                     notation::KeyboardModifiers modifiers)
 {
     if (elementsType == ElementType::INVALID) {
         return;
@@ -868,7 +889,7 @@ void NotationViewInputController::startDragElements(ElementType elementsType, co
     }
 }
 
-void NotationViewInputController::mouseReleaseEvent(const PointerEvent& event)
+void NotationSceneInputController::mouseReleaseEvent(const PointerEvent& event)
 {
     m_pressedButtons = event.buttons;
     if (m_mouseDownInfo.dragAction == MouseDownInfo::Nothing) {
@@ -936,7 +957,7 @@ void NotationViewInputController::mouseReleaseEvent(const PointerEvent& event)
     m_notesBeingDragged.clear();
 }
 
-void NotationViewInputController::handleLeftClickRelease(const PointF& releasePoint)
+void NotationSceneInputController::handleLeftClickRelease(const PointF& releasePoint)
 {
     if (isNoteInputMode() || viewPlayback()->isPlaying()) {
         return;
@@ -985,11 +1006,11 @@ void NotationViewInputController::handleLeftClickRelease(const PointF& releasePo
             viewInteraction()->startEditText(ctx.element, m_mouseDownInfo.logicalBeginPoint);
         }
     } else {
-        m_viewController->togglePopupForItemIfSupports(ctx.element);
+        m_sceneController->togglePopupForItemIfSupports(ctx.element);
     }
 }
 
-void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& event)
+void NotationSceneInputController::mouseDoubleClickEvent(const PointerEvent& event)
 {
     if (isNoteInputMode()) {
         return;
@@ -1076,7 +1097,7 @@ void NotationViewInputController::mouseDoubleClickEvent(const PointerEvent& even
     }
 }
 
-void NotationViewInputController::hoverMoveEvent(const HoverEvent& event)
+void NotationSceneInputController::hoverMoveEvent(const HoverEvent& event)
 {
     if (!isNoteInputMode()) {
         return;
@@ -1102,12 +1123,12 @@ void NotationViewInputController::hoverMoveEvent(const HoverEvent& event)
     }
 }
 
-void NotationViewInputController::hoverLeaveEvent(const HoverEvent&)
+void NotationSceneInputController::hoverLeaveEvent(const HoverEvent&)
 {
     viewInteraction()->hideShadowNote();
 }
 
-bool NotationViewInputController::isAnchorEditingEvent(const KeyEvent& event) const
+bool NotationSceneInputController::isAnchorEditingEvent(const KeyEvent& event) const
 {
     bool anchorEditingKeyCombo = (event.key == engraving::Key_Left || event.key == engraving::Key_Right)
                                  && event.modifiers & notation::ShiftModifier;
@@ -1125,7 +1146,7 @@ static EditKeyInput toEditKeyInput(const KeyEvent& event)
     return input;
 }
 
-bool NotationViewInputController::shortcutOverrideEvent(const KeyEvent& event)
+bool NotationSceneInputController::shortcutOverrideEvent(const KeyEvent& event)
 {
     auto key = event.key;
 
@@ -1149,7 +1170,7 @@ bool NotationViewInputController::shortcutOverrideEvent(const KeyEvent& event)
     return tryPercussionShortcut(event);
 }
 
-void NotationViewInputController::keyPressEvent(KeyEvent& event)
+void NotationSceneInputController::keyPressEvent(KeyEvent& event)
 {
     auto key = event.key;
 
@@ -1180,7 +1201,7 @@ void NotationViewInputController::keyPressEvent(KeyEvent& event)
     updateShadowNotePopupVisibility(/*forceHide*/ true);
 }
 
-void NotationViewInputController::keyReleaseEvent(KeyEvent& event)
+void NotationSceneInputController::keyReleaseEvent(KeyEvent& event)
 {
     if (event.key != engraving::Key_Shift) {
         return;
@@ -1194,7 +1215,7 @@ void NotationViewInputController::keyReleaseEvent(KeyEvent& event)
     viewInteraction()->updateTimeTickAnchors(input);
 }
 
-void NotationViewInputController::inputMethodEvent(InputMethodEvent& event)
+void NotationSceneInputController::inputMethodEvent(InputMethodEvent& event)
 {
     if (viewInteraction()->isTextEditingStarted()) {
         EditTextInput input;
@@ -1207,7 +1228,7 @@ void NotationViewInputController::inputMethodEvent(InputMethodEvent& event)
 }
 
 //! NOTE: Copied from ScoreView::inputMethodQuery
-std::optional<RectF> NotationViewInputController::textCursorRect() const
+std::optional<RectF> NotationSceneInputController::textCursorRect() const
 {
     if (!viewInteraction()->isTextEditingStarted()) {
         return std::nullopt;
@@ -1219,13 +1240,13 @@ std::optional<RectF> NotationViewInputController::textCursorRect() const
     return m_view->fromLogical(cursorRect);
 }
 
-bool NotationViewInputController::isTripleClickPending() const
+bool NotationSceneInputController::isTripleClickPending() const
 {
     const auto elapsed = std::chrono::steady_clock::now() - m_lastDoubleClickTime;
     return elapsed < std::chrono::milliseconds(notationViewConfiguration()->doubleClickIntervalMs());
 }
 
-void NotationViewInputController::dragEnterEvent(DragDropEvent& event)
+void NotationSceneInputController::dragEnterEvent(DragDropEvent& event)
 {
     //! NOTE Another drop would replace the one that waits for the user's answer
     if (m_readonly || m_pendingDrop) {
@@ -1290,7 +1311,7 @@ void NotationViewInputController::dragEnterEvent(DragDropEvent& event)
     event.ignore();
 }
 
-void NotationViewInputController::dragMoveEvent(DragDropEvent& event)
+void NotationSceneInputController::dragMoveEvent(DragDropEvent& event)
 {
     PointF pos = m_view->toLogical(event.position);
     const notation::KeyboardModifiers modifiers = event.modifiers;
@@ -1318,7 +1339,7 @@ void NotationViewInputController::dragMoveEvent(DragDropEvent& event)
     }
 }
 
-void NotationViewInputController::dragLeaveEvent()
+void NotationSceneInputController::dragLeaveEvent()
 {
     if (!notationViewConfiguration()->isSystemDragSupported()) {
         doDrop(m_lastDragMoveEvent);
@@ -1331,7 +1352,7 @@ void NotationViewInputController::dragLeaveEvent()
     m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
 }
 
-void NotationViewInputController::dropEvent(DragDropEvent& event)
+void NotationSceneInputController::dropEvent(DragDropEvent& event)
 {
     if (!notationViewConfiguration()->isSystemDragSupported()) {
         event.setAccepted(false);
@@ -1341,7 +1362,7 @@ void NotationViewInputController::dropEvent(DragDropEvent& event)
     event.setAccepted(doDrop(event));
 }
 
-bool NotationViewInputController::doDrop(const DragDropEvent& event)
+bool NotationSceneInputController::doDrop(const DragDropEvent& event)
 {
     if (m_readonly) {
         return false;
@@ -1361,7 +1382,7 @@ bool NotationViewInputController::doDrop(const DragDropEvent& event)
     return isAccepted;
 }
 
-bool NotationViewInputController::dropSingle(const PointF& pos, notation::KeyboardModifiers modifiers)
+bool NotationSceneInputController::dropSingle(const PointF& pos, notation::KeyboardModifiers modifiers)
 {
     INotationInteractionPtr interaction = viewInteraction();
     const Ret canDrop = interaction->canDropSingle(pos);
@@ -1391,7 +1412,7 @@ bool NotationViewInputController::dropSingle(const PointF& pos, notation::Keyboa
     return true;
 }
 
-void NotationViewInputController::selectInstrumentForPendingDrop()
+void NotationSceneInputController::selectInstrumentForPendingDrop()
 {
     //! NOTE The notation may be closed while the user confirms the drop
     if (m_pendingDrop->interaction.expired()) {
@@ -1408,7 +1429,7 @@ void NotationViewInputController::selectInstrumentForPendingDrop()
     });
 }
 
-void NotationViewInputController::finishPendingDrop(bool drop, const std::optional<InstrumentTemplate>& instrument)
+void NotationSceneInputController::finishPendingDrop(bool drop, const std::optional<InstrumentTemplate>& instrument)
 {
     IF_ASSERT_FAILED(m_pendingDrop) {
         return;
@@ -1429,7 +1450,7 @@ void NotationViewInputController::finishPendingDrop(bool drop, const std::option
     interaction->endDrop();
 }
 
-std::vector<int> NotationViewInputController::pitchesBeingDragged() const
+std::vector<int> NotationSceneInputController::pitchesBeingDragged() const
 {
     std::vector<int> pitches;
     pitches.reserve(m_notesBeingDragged.size());
@@ -1441,12 +1462,12 @@ std::vector<int> NotationViewInputController::pitchesBeingDragged() const
     return pitches;
 }
 
-float NotationViewInputController::hitWidth() const
+float NotationSceneInputController::hitWidth() const
 {
     return configuration()->selectionProximity() * 0.5 / m_view->currentScaling();
 }
 
-void NotationViewInputController::updateShadowNotePopupVisibility(bool forceHide)
+void NotationSceneInputController::updateShadowNotePopupVisibility(bool forceHide)
 {
     const mu::engraving::ShadowNote* shadowNote = viewInteraction()->shadowNote();
     if (forceHide || !shadowNote || !hasElementEditPopup(shadowNote)) {

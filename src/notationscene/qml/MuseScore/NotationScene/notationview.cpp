@@ -25,7 +25,7 @@
 #include <QPainter>
 
 #include "notation/inotationpainting.h"
-#include "notation/inotationviewstate.h"
+#include "notation/view/inotationviewstate.h"
 
 #include "notationscene/internal/qt/qtconvert.h"
 

@@ -34,7 +34,7 @@
 #include "notation/inotationstyle.h"
 
 namespace mu::notation {
-class INotationViewController;
+class INotationSceneController;
 class INotationCommandsController : MODULE_CONTEXT_INTERFACE
 {
     INTERFACE_ID(INotationCommandsController)
@@ -43,8 +43,8 @@ public:
 
     //! NOTE We need to set a "current" view controller that will "receive" commands, such as zoom.
     //! Don't forget to reset the current view controller when deleting, but only if it is the current one.
-    virtual void setViewController(INotationViewController* controller) = 0;
-    virtual INotationViewController* viewController() const = 0;
+    virtual void setSceneController(INotationSceneController* controller) = 0;
+    virtual INotationSceneController* sceneController() const = 0;
 
     virtual bool hasSelection() const = 0;
     virtual bool isSingleSelection() const = 0;

@@ -28,7 +28,8 @@
 #include "engraving/dom/mscore.h"
 #include "engraving/tests/utils/scorerw.h"
 
-#include "notation/view/notationviewcontroller.h"
+#include "notation/view/internal/notationviewcontroller.h"
+#include "notation/view/internal/notationscenecontroller.h"
 
 #include "notation/tests/mocks/notationcommandscontrollermock.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
@@ -119,10 +120,12 @@ protected:
         ON_CALL(m_view, currentScaling()).WillByDefault(Return(1.0));
 
         m_controller = std::make_unique<NotationViewController>(&m_view, m_iocCtx);
+        m_sceneController = std::make_unique<NotationSceneController>(&m_scene, m_controller.get(), m_iocCtx);
     }
 
     void TearDown() override
     {
+        m_sceneController.reset();
         m_controller.reset();
 
         modularity::globalIoc()->unregister<INotationConfiguration>(TEST_MODULE);
@@ -153,55 +156,58 @@ protected:
     std::shared_ptr<NotationElementsMock> m_elements;
     std::shared_ptr<NotationMock> m_notation;
     NiceMock<NotationViewMock> m_view;
+    NiceMock<NotationSceneMock> m_scene;
 
     PropertyValue m_pageWidth = 8.5;
     PropertyValue m_pageHeight = 11.0;
 
     std::unique_ptr<NotationViewController> m_controller;
+    std::unique_ptr<NotationSceneController> m_sceneController;
 };
 
 TEST_F(Notation_NotationViewControllerTests, Init_NotReadonly_ReceivesTheCommandsOfTheView)
 {
-    //! [THEN] The controller receives the commands of the view
-    EXPECT_CALL(*m_commandsController, setViewController(m_controller.get())).Times(1);
+    //! [THEN] The scene controller receives the commands of the view
+    EXPECT_CALL(*m_commandsController, setSceneController(m_sceneController.get())).Times(1);
 
-    //! [WHEN] The not readonly controller is inited
-    m_controller->init();
+    //! [WHEN] The scene of the not readonly view is inited
+    m_sceneController->init();
 }
 
 TEST_F(Notation_NotationViewControllerTests, Init_Readonly_DoesNotReceiveTheCommandsOfTheView)
 {
-    //! [THEN] The readonly controller doesn't receive the commands
-    EXPECT_CALL(*m_commandsController, setViewController(_)).Times(0);
+    //! [THEN] The readonly view doesn't receive the commands
+    EXPECT_CALL(*m_commandsController, setSceneController(_)).Times(0);
 
-    //! [WHEN] The readonly controller is inited
+    //! [WHEN] The scene of the readonly view is inited
     m_controller->setReadonly(true);
-    m_controller->init();
+    m_sceneController->init();
 }
 
 TEST_F(Notation_NotationViewControllerTests, Deinit_AnotherControllerReceivesTheCommands_KeepsIt)
 {
-    //! [GIVEN] Another controller receives the commands
-    NotationViewController another(&m_view, m_iocCtx);
-    ON_CALL(*m_commandsController, viewController()).WillByDefault(Return(&another));
+    //! [GIVEN] Another scene controller receives the commands
+    NotationViewController anotherView(&m_view, m_iocCtx);
+    NotationSceneController another(&m_scene, &anotherView, m_iocCtx);
+    ON_CALL(*m_commandsController, sceneController()).WillByDefault(Return(&another));
 
     //! [THEN] It still receives them
-    EXPECT_CALL(*m_commandsController, setViewController(_)).Times(0);
+    EXPECT_CALL(*m_commandsController, setSceneController(_)).Times(0);
 
-    //! [WHEN] This controller is deinited
-    m_controller->deinit();
+    //! [WHEN] This scene controller is deinited
+    m_sceneController->deinit();
 }
 
 TEST_F(Notation_NotationViewControllerTests, Deinit_ThisControllerReceivesTheCommands_StopsReceivingThem)
 {
-    //! [GIVEN] This controller receives the commands
-    ON_CALL(*m_commandsController, viewController()).WillByDefault(Return(m_controller.get()));
+    //! [GIVEN] This scene controller receives the commands
+    ON_CALL(*m_commandsController, sceneController()).WillByDefault(Return(m_sceneController.get()));
 
     //! [THEN] Nobody receives them
-    EXPECT_CALL(*m_commandsController, setViewController(nullptr)).Times(1);
+    EXPECT_CALL(*m_commandsController, setSceneController(nullptr)).Times(1);
 
-    //! [WHEN] This controller is deinited
-    m_controller->deinit();
+    //! [WHEN] This scene controller is deinited
+    m_sceneController->deinit();
 }
 
 TEST_F(Notation_NotationViewControllerTests, ZoomIn_NoSelection_ZoomsToTheNextZoomAtTheCenterOfTheView)
@@ -446,22 +452,11 @@ TEST_F(Notation_NotationViewControllerTests, EndOfScore_ShowsTheLastMeasureAtThe
 
 TEST_F(Notation_NotationViewControllerTests, ShowSearch_TheViewHasTheScene_TheSceneShowsIt)
 {
-    //! [GIVEN] The view has the scene
-    NiceMock<NotationSceneMock> scene;
-    m_controller->setScene(&scene);
+    //! [GIVEN] The scene controller has the scene
 
     //! [THEN] The scene shows the search
-    EXPECT_CALL(scene, showSearch()).Times(1);
+    EXPECT_CALL(m_scene, showSearch()).Times(1);
 
     //! [WHEN] The search is requested
-    m_controller->showSearch();
-}
-
-TEST_F(Notation_NotationViewControllerTests, UiCommands_TheViewHasNoScene_DoNothing)
-{
-    //! [GIVEN] The view without the scene (e.g. the navigator)
-    //! [WHEN] The commands of the UI are requested
-    //! [THEN] Nothing happens: the view has no menus, no search and no popups
-    m_controller->showSearch();
-    m_controller->openContextMenuOfSelection();
+    m_sceneController->showSearch();
 }

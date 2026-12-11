@@ -264,11 +264,6 @@ TEST_F(Notation_NotationViewBaseTests, NotationChanged_RedrawsTheChangedAreaOfTh
 
 TEST_F(Notation_NotationViewBaseTests, Init_CreatesTheViewController_ItFollowsTheReadonlyOfTheView)
 {
-    //! [GIVEN] The commands of the view are received by the view controller
-    auto commandsController = std::make_shared<NiceMock<NotationCommandsControllerMock> >();
-    modularity::ioc(m_iocCtx)->registerExport<INotationCommandsController>(TEST_MODULE, commandsController);
-    EXPECT_CALL(*commandsController, setViewController(NotNull())).Times(1);
-
     //! [WHEN] The view without the scene is inited
     m_view->init();
 
