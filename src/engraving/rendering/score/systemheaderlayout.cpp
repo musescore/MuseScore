@@ -1134,7 +1134,7 @@ String SystemHeaderLayout::formattedGroupName(System* system, Part* part, const 
 }
 
 String SystemHeaderLayout::formattedSharedStaffLabel(staff_idx_t staffIdx, const SharedTrackMap& trackMap,
-                                                     const std::vector<Part*>& originParts)
+                                                     const std::vector<Part*>& originParts, const Fraction& tick)
 {
     if (originParts.empty()) {
         return String();
@@ -1158,9 +1158,9 @@ String SystemHeaderLayout::formattedSharedStaffLabel(staff_idx_t staffIdx, const
         }
         if (track2staff(sharedTrack) == staffIdx) {
             if (track2voice(sharedTrack) == 0) {
-                instrumentsMappedToFirstVoice.push_back(score->staff(track2staff(originTrack))->part()->instrument());
+                instrumentsMappedToFirstVoice.push_back(score->staff(track2staff(originTrack))->part()->instrument(tick));
             } else {
-                instrumentsMappedToSecondVoice.push_back(score->staff(track2staff(originTrack))->part()->instrument());
+                instrumentsMappedToSecondVoice.push_back(score->staff(track2staff(originTrack))->part()->instrument(tick));
             }
         }
     }
@@ -1487,7 +1487,7 @@ void SystemHeaderLayout::setSharedPartNames(SharedPart* sharedPart, staff_idx_t 
 
         String staffLabel;
         if (!hidePartName) {
-            staffLabel = formattedSharedStaffLabel(globalStaffIdx, trackMap, originParts);
+            staffLabel = formattedSharedStaffLabel(globalStaffIdx, trackMap, originParts, tick);
         }
 
         updateName(system, globalStaffIdx, ctx, staffLabel, partNameType, InstrumentNameRole::STAFF);
