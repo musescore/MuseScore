@@ -294,7 +294,7 @@ muse::Ret ProjectActionsController::closeProject()
         if (ret && anyInstanceWithoutProject) {
             //! NOTE: we need to call `quit` in the next event loop due to controlling the lifecycle of this method
             async::Async::call(this, [this]() {
-                commandDispatcher()->dispatch(appshell::APP_QUIT_COMMAND, { { "all_instances", muse::Val(false) } });
+                commandDispatcher()->dispatch(appshell::QuitCommand { false, {} });
             });
             multiwindowsProvider()->activateWindowWithoutProject();
         }

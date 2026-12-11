@@ -218,7 +218,7 @@ MenuItem* AppMenuModel::makeFileMenu()
         makeSeparator(),
         makeMenuItem(PrintCommand::id),
         makeSeparator(),
-        makeMenuItem(APP_QUIT_COMMAND, MenuItemRole::QuitRole)
+        makeMenuItem(QuitCommand::id, MenuItemRole::QuitRole)
     };
 
     return makeMenu(TranslatableString("appshell/menu/file", "&File"), fileItems, "menu-file");
@@ -229,7 +229,7 @@ MenuItem* AppMenuModel::makeEditMenu()
     MenuItemList editItems {
         makeMenuItem(UndoCommand::id),
         makeMenuItem(RedoCommand::id),
-        makeMenuItem(DOCK_TOGGLE_UNDO_HISTORY_COMMAND),
+        makeMenuItem(ToggleUndoHistoryDockCommand::id),
         makeSeparator(),
         makeMenuItem(CutCommand::id),
         makeMenuItem(CopyCommand::id),
@@ -243,7 +243,7 @@ MenuItem* AppMenuModel::makeEditMenu()
         makeMenuItem(SelectSectionCommand::id),
         makeMenuItem(SHOW_SEARCH_COMMAND),
         makeSeparator(),
-        makeMenuItem(APP_PREFERENCES_COMMAND, MenuItemRole::PreferencesRole)
+        makeMenuItem(PreferencesCommand::id, MenuItemRole::PreferencesRole)
     };
 
     return makeMenu(TranslatableString("appshell/menu/edit", "&Edit"), editItems, "menu-edit");
@@ -276,26 +276,26 @@ MenuItem* AppMenuModel::makeViewMenu()
 {
     MenuItemList viewItems {
 #ifndef Q_OS_MAC
-        makeMenuItem(APP_FULLSCREEN_COMMAND),
+        makeMenuItem(FullScreenCommand::id),
 #endif
-        makeMenuItem(DOCK_TOGGLE_PALETTES_COMMAND),
+        makeMenuItem(TogglePalettesDockCommand::id),
         makeMenuItem(ToggleMasterPaletteCommand::id),
-        makeMenuItem(DOCK_TOGGLE_INSTRUMENTS_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_PROPERTIES_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_SELECTION_FILTER_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_UNDO_HISTORY_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_NAVIGATOR_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_BRAILLE_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_TIMELINE_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_MIXER_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_PIANO_KEYBOARD_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_PERCUSSION_COMMAND),
+        makeMenuItem(ToggleInstrumentsDockCommand::id),
+        makeMenuItem(TogglePropertiesDockCommand::id),
+        makeMenuItem(ToggleSelectionFilterDockCommand::id),
+        makeMenuItem(ToggleUndoHistoryDockCommand::id),
+        makeMenuItem(ToggleNavigatorDockCommand::id),
+        makeMenuItem(ToggleBrailleDockCommand::id),
+        makeMenuItem(ToggleTimelineDockCommand::id),
+        makeMenuItem(ToggleMixerDockCommand::id),
+        makeMenuItem(TogglePianoKeyboardDockCommand::id),
+        makeMenuItem(TogglePercussionDockCommand::id),
         makeMenuItem(OpenPlaybackSetupCommand::id),
         makeSeparator(),
         makeMenu(TranslatableString("appshell/menu/view", "&Toolbars"), {
-            makeMenuItem(DOCK_TOGGLE_PLAYBACK_COMMAND),
-            makeMenuItem(DOCK_TOGGLE_NOTEINPUT_COMMAND),
-            makeMenuItem(DOCK_TOGGLE_STATUSBAR_COMMAND)
+            makeMenuItem(TogglePlaybackDockCommand::id),
+            makeMenuItem(ToggleNoteInputDockCommand::id),
+            makeMenuItem(ToggleStatusBarDockCommand::id)
         }, "menu-toolbars"),
 #ifdef MUSE_MODULE_WORKSPACE
         makeMenu(TranslatableString("appshell/menu/view", "W&orkspaces"), m_workspacesMenuModel->items(), "menu-workspaces"),
@@ -405,7 +405,7 @@ MenuItem* AppMenuModel::makeToolsMenu()
 muse::uicomponents::MenuItemList AppMenuModel::makeExtensionsSubitems()
 {
     MenuItemList subitems {
-        makeMenuItem(APP_EXTENSIONS_COMMAND),
+        makeMenuItem(ExtensionsCommand::id),
     };
 
     MenuItemList extensions = makeExtensionsItems();
@@ -432,8 +432,8 @@ MenuItem* AppMenuModel::makeHelpMenu(bool addDiagnosticsSubMenu)
         helpItems << makeSeparator();
     }
 
-    helpItems << makeMenuItem(APP_ONLINE_HANDBOOK_COMMAND);
-    helpItems << makeMenuItem(APP_ASK_HELP_COMMAND);
+    helpItems << makeMenuItem(OnlineHandbookCommand::id);
+    helpItems << makeMenuItem(AskHelpCommand::id);
     helpItems << makeSeparator();
 
     if (addDiagnosticsSubMenu) {
@@ -441,10 +441,10 @@ MenuItem* AppMenuModel::makeHelpMenu(bool addDiagnosticsSubMenu)
         helpItems << makeSeparator();
     }
 
-    helpItems << makeMenuItem(APP_ABOUT_MUSESCORE_COMMAND, MenuItemRole::AboutRole);
-    helpItems << makeMenuItem(APP_ABOUT_QT_COMMAND, MenuItemRole::AboutQtRole);
-    helpItems << makeMenuItem(APP_ABOUT_MUSICXML_COMMAND);
-    helpItems << makeMenuItem(APP_ACCESSIBILITY_STATEMENT_COMMAND);
+    helpItems << makeMenuItem(AboutMuseScoreCommand::id, MenuItemRole::AboutRole);
+    helpItems << makeMenuItem(AboutQtCommand::id, MenuItemRole::AboutQtRole);
+    helpItems << makeMenuItem(AboutMusicXmlCommand::id);
+    helpItems << makeMenuItem(AccessibilityStatementCommand::id);
     helpItems << makeSeparator();
 
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
@@ -454,7 +454,7 @@ MenuItem* AppMenuModel::makeHelpMenu(bool addDiagnosticsSubMenu)
     }
 #endif
 
-    helpItems << makeMenuItem(APP_REVERT_TO_FACTORY_COMMAND);
+    helpItems << makeMenuItem(RevertToFactoryCommand::id);
 
     return makeMenu(TranslatableString("appshell/menu/help", "&Help"), helpItems, "menu-help");
 }

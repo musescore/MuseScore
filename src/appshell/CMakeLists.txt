@@ -26,6 +26,7 @@ target_sources(appshell PRIVATE
     iappshellconfiguration.h
     appshelltypes.h
     appshellcommands.h
+    appshellcommandsenums.h
 
     internal/iappshellcommandscontroller.h
     internal/appshellcommandscontroller.cpp

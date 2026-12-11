@@ -41,7 +41,7 @@ void NotationToolBarModel::load()
 
     std::vector<rcommand::Command> commands = {
         OpenPartsCommand::id,
-        appshell::DOCK_TOGGLE_MIXER_COMMAND,
+        appshell::ToggleMixerDockCommand::id,
         ToggleAutomationCommand::id
     };
 
