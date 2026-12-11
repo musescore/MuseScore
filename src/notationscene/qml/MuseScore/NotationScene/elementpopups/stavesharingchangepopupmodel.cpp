@@ -258,6 +258,31 @@ void StaveSharingChangePopupModel::setTrackMapping(TrackMappingItem* item, track
     refreshTrackMappingItems();
 }
 
+track_idx_t StaveSharingChangePopupModel::lowestAvailableTrack(const TrackMappingItem* item, staff_idx_t destStaff) const
+{
+    StaveSharingChange* change = toStaveSharingChange(m_item);
+    const StaveSharingState* state = change ? change->staveSharingState() : nullptr;
+
+    const SharedTrackMap userMap = state ? state->userTrackMap().value_or(SharedTrackMap()) : SharedTrackMap();
+
+    std::set<track_idx_t> usedTracks;
+    for (const auto& [originTrack, sharedTrack] : userMap) {
+        if (originTrack != item->originTrack) {
+            usedTracks.insert(sharedTrack);
+        }
+    }
+
+    for (voice_idx_t voice = 0; voice < VOICES; ++voice) {
+        const track_idx_t track = staff2track(destStaff, voice);
+        if (!muse::contains(usedTracks, track)) {
+            return track;
+        }
+    }
+
+    // All voices taken - keep the current voice
+    return staff2track(destStaff, static_cast<voice_idx_t>(item->voiceIndex() - 1));
+}
+
 void StaveSharingChangePopupModel::setTrackMappingStave(int row, int staveIndex)
 {
     if (row < 0 || row >= m_trackMappings.size()) {
@@ -273,9 +298,8 @@ void StaveSharingChangePopupModel::setTrackMappingStave(int row, int staveIndex)
 
     staff_idx_t sharedFirstStaff = track2staff(part->trackRange().startTrack);
     staff_idx_t destStaff = sharedFirstStaff + static_cast<staff_idx_t>(staveIndex - 1);
-    voice_idx_t voice = static_cast<voice_idx_t>(item->voiceIndex() - 1);
 
-    setTrackMapping(item, staff2track(destStaff, voice));
+    setTrackMapping(item, lowestAvailableTrack(item, destStaff));
 }
 
 void StaveSharingChangePopupModel::setTrackMappingVoice(int row, int voiceIndex)
