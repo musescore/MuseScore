@@ -24,6 +24,7 @@
 
 #include "engraving/dom/box.h"
 #include "engraving/dom/figuredbass.h"
+#include "engraving/dom/instrumentname.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/system.h"
@@ -78,6 +79,71 @@ TEST_F(Engraving_BoxTests, undoRemoveVBox)
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile2, beforeFile, /*compareWithSavedFile*/ true));
 
     delete score;
+}
+
+//---------------------------------------------------------
+//   leadingHBoxBeforeInstrumentNames
+///   Place a horizontal frame before instrument name. It should retain that placement after saving.
+//---------------------------------------------------------
+TEST_F(Engraving_BoxTests, leadingHBoxBeforeInstrumentNames)
+{
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BOX_DATA_DIR + u"undoRemoveVBox.mscx"));
+    ASSERT_TRUE(score);
+    score->style().set(Sid::enableIndentationOnFirstSystem, false);
+    score->style().set(Sid::hideInstrumentNameIfOneInstrument, false);
+
+    Measure* firstMeasure = score->firstMeasure();
+    HBox* afterNames = nullptr;
+    HBox* beforeNames = nullptr;
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Insert horizontal frames"), [&](Transaction& tx) {
+        afterNames = toHBox(score->insertBox(tx, ElementType::HBOX, firstMeasure));
+        beforeNames = toHBox(score->insertBox(tx, ElementType::HBOX, firstMeasure));
+        beforeNames->undoChangeProperty(Pid::TOP_GAP, 1.5_sp);
+        beforeNames->undoChangeProperty(Pid::BOTTOM_GAP, 0.5_sp);
+    });
+
+    auto nameFor = [](const MeasureBase* frame) {
+        return frame->system()->staff(0)->name(InstrumentNameRole::PART);
+    };
+    ASSERT_EQ(afterNames->next(), beforeNames);
+    ASSERT_EQ(beforeNames->system(), firstMeasure->system());
+    ASSERT_TRUE(nameFor(beforeNames));
+    EXPECT_FALSE(beforeNames->beforeInstrumentNames());
+    EXPECT_LT(nameFor(beforeNames)->pageBoundingRect().right(), afterNames->pageBoundingRect().left());
+    EXPECT_LT(afterNames->x(), beforeNames->x());
+    const double measureX = firstMeasure->x();
+
+    score->startCmd(TranslatableString::untranslatable("Move horizontal frame before instrument names"));
+    beforeNames->undoChangeProperty(Pid::HBOX_BEFORE_INSTRUMENT_NAMES, true);
+    score->endCmd();
+
+    auto checkPlacement = [nameFor](const HBox* leftFrame, const HBox* rightFrame) {
+        const InstrumentName* name = nameFor(leftFrame);
+        ASSERT_TRUE(name);
+        EXPECT_LE(leftFrame->pageBoundingRect().right(), name->pageBoundingRect().left() + 1e-6);
+        EXPECT_LT(name->pageBoundingRect().right(), rightFrame->pageBoundingRect().left());
+        EXPECT_NEAR(rightFrame->x() + rightFrame->spacingWidth(), rightFrame->system()->firstMeasure()->x(), 1e-6);
+    };
+    checkPlacement(beforeNames, afterNames);
+    EXPECT_NEAR(firstMeasure->x(), measureX, 1e-6);
+
+    const String fileName(u"leadingHBoxBeforeInstrumentNames-test.mscx");
+    ASSERT_TRUE(ScoreRW::saveScore(score.get(), fileName));
+    std::unique_ptr<MasterScore> reopened(ScoreRW::readScore(fileName, true));
+    ASSERT_TRUE(reopened);
+    MeasureBase* savedBeforeNames = reopened->firstMeasure()->prev();
+    ASSERT_TRUE(savedBeforeNames && savedBeforeNames->isHBox());
+    MeasureBase* savedAfterNames = savedBeforeNames->prev();
+    ASSERT_TRUE(savedAfterNames && savedAfterNames->isHBox());
+    EXPECT_TRUE(toHBox(savedBeforeNames)->beforeInstrumentNames());
+    EXPECT_FALSE(toHBox(savedAfterNames)->beforeInstrumentNames());
+    checkPlacement(toHBox(savedBeforeNames), toHBox(savedAfterNames));
+
+    for (LayoutMode mode : { LayoutMode::LINE, LayoutMode::HORIZONTAL_FIXED }) {
+        score->setLayoutMode(mode);
+        score->doLayout();
+        checkPlacement(beforeNames, afterNames);
+    }
 }
 
 //---------------------------------------------------------

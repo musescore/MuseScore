@@ -70,7 +70,12 @@ Box::Box(const ElementType& type, Score* parent)
 
 void HBox::computeMinWidth()
 {
-    setWidth(absoluteFromSpatium(boxWidth() + topGap() + bottomGap()));    // top/bottom is really left/right
+    setWidth(spacingWidth());
+}
+
+double HBox::spacingWidth() const
+{
+    return absoluteFromSpatium(boxWidth() + topGap() + bottomGap()); // top and bottom gaps are left and right gaps here
 }
 
 bool Box::isEditAllowed(EditData&) const
@@ -455,6 +460,9 @@ void Box::manageExclusionFromParts(bool exclude)
             options.cloneBoxToAllParts = false;
             MeasureBase* newFrame = score->insertBox(score->transactionManager()->currentOrDummyTransaction(), type(), newMB, options);
             newFrame->setExcludeFromOtherParts(false);
+            if (isHBox()) {
+                newFrame->setProperty(Pid::HBOX_BEFORE_INSTRUMENT_NAMES, getProperty(Pid::HBOX_BEFORE_INSTRUMENT_NAMES));
+            }
             // newFrame->setSizeIsSpatiumDependent(!titleFrame);
 
             if (!isFBox()) {
@@ -535,6 +543,8 @@ PropertyValue HBox::getProperty(Pid propertyId) const
     switch (propertyId) {
     case Pid::CREATE_SYSTEM_HEADER:
         return createSystemHeader();
+    case Pid::HBOX_BEFORE_INSTRUMENT_NAMES:
+        return beforeInstrumentNames();
     default:
         return Box::getProperty(propertyId);
     }
@@ -549,6 +559,10 @@ bool HBox::setProperty(Pid propertyId, const PropertyValue& v)
     switch (propertyId) {
     case Pid::CREATE_SYSTEM_HEADER:
         setCreateSystemHeader(v.toBool());
+        triggerLayout();
+        break;
+    case Pid::HBOX_BEFORE_INSTRUMENT_NAMES:
+        m_beforeInstrumentNames = v.toBool();
         triggerLayout();
         break;
     default:
@@ -566,6 +580,8 @@ PropertyValue HBox::propertyDefault(Pid id) const
     switch (id) {
     case Pid::CREATE_SYSTEM_HEADER:
         return true;
+    case Pid::HBOX_BEFORE_INSTRUMENT_NAMES:
+        return false;
     case Pid::BOX_WIDTH:
         return 5.0_sp;
     default:

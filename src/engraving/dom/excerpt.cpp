@@ -891,6 +891,7 @@ static MeasureBase* cloneMeasure(MeasureBase* mb, Score* score, const Score* osc
 
     if (mb->isHBox()) {
         nmb = Factory::createHBox(score);
+        nmb->setProperty(Pid::HBOX_BEFORE_INSTRUMENT_NAMES, mb->getProperty(Pid::HBOX_BEFORE_INSTRUMENT_NAMES));
         nmb->setTick(mb->tick());
         nmb->setTicks(mb->ticks());
     } else if (mb->isVBox()) {
