@@ -9126,7 +9126,6 @@ static void addGlissandoSlide(const Notation& notation, Note* note,
                 cl->setChordLineType(ChordLineType::FALL);
                 cl->setWavy(glissandoTag || (lineType == u"wavy"));
                 cl->setStraight(true);
-                cl->setOwnershipParent(note);
                 note->chord()->add(cl);
             } else if ((endTick + (endNote ? endNote->chord()->ticks() : Fraction(0, 1))) - tick >= Fraction(4, 1)) {
                 // Remove glissandos longer than 16 beats
@@ -9165,7 +9164,6 @@ static void addGlissandoSlide(const Notation& notation, Note* note,
                 cl->setChordLineType(ChordLineType::FALL);
                 cl->setWavy(gliss->glissandoType() == GlissandoType::WAVY ? true : false);
                 cl->setStraight(true);
-                cl->setOwnershipParent(note);
                 note->chord()->add(cl);
                 spanners.erase(gliss);
                 delete gliss;
