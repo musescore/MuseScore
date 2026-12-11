@@ -891,6 +891,7 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
     bool done        = false;
     int segDelta    = 0;
     Segment* startSegm = currSegm;
+    Segment* anchorSegm = currSegm;    // advanced only by segDelta
     Fraction startTick   = dst->tick();        // the initial tick and track where to start pasting
     track_idx_t startTrack  = dst->track();
     track_idx_t maxTrack    = score->ntracks();
@@ -917,11 +918,15 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
             if (tag == "trackOffset") {
                 destTrack = startTrack + e.readInt();
                 currSegm  = startSegm;
+                anchorSegm = startSegm;
             } else if (tag == "tickOffset") {
                 destTick = startTick + Fraction::fromTicks(e.readInt());
             } else if (tag == "segDelta") {
                 segDelta = e.readInt();
                 if (destTrack < maxTrack) {
+                    for (int i = 0; anchorSegm && i < segDelta; ++i) {
+                        anchorSegm = anchorSegm->nextCR(destTrack);
+                    }
                     for (; currSegm && segDelta > 0; segDelta--) {
                         currSegm = currSegm->nextCR(destTrack);
                     }
@@ -983,8 +988,12 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
                     e.skipCurrentElement();
                     continue;
                 }
-                Measure* meas = score->tick2measure(destTick);
-                Segment* seg = meas ? meas->undoGetSegment(SegmentType::Breath, destTick) : nullptr;
+                // Breaths are copied relative to the chord they follow. Find that chord by segDelta
+                // on anchorSegm, which Lyrics can't advance, and use its measure since its end tick
+                // may be the next measure's tick.
+                EngravingItem* crItem = anchorSegm ? anchorSegm->element(destTrack) : nullptr;
+                ChordRest* cr = crItem ? toChordRest(crItem) : nullptr;
+                Segment* seg = cr ? cr->measure()->undoGetSegment(SegmentType::Breath, cr->endTick()) : nullptr;
                 if (!seg) {
                     LOGD() << "No Breath segment for Breath at tick " << destTick.ticks();
                     e.skipCurrentElement();
@@ -1197,6 +1206,7 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
                             score->undoAddElement(nextSegm);
                         }
                         currSegm = nextSegm;
+                        anchorSegm = currSegm;
                     } else {
                         // by default, assign to FiguredBass element the duration of the chord it refers to
                         ticks = toChordRest(currSegm->element(destTrack))->ticks();
