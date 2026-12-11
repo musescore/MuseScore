@@ -219,6 +219,7 @@ private:
     muse::Ret toggleBow(const ToggleBowCommand& command);
 
     void automationNavigationRequested(MoveDirection direction, bool toTopBottom = false);
+    void automationNudgeRequested(MoveDirection direction, bool more = false);
 
     muse::Ret swapChordRest(const SwapChordRestCommand& command);
     muse::Ret moveHorizontal(const MoveHorizontalCommand& command);

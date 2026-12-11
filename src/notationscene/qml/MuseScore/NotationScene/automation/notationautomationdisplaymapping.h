@@ -37,6 +37,10 @@ public:
     static muse::real_t fromDisplay(mu::engraving::AutomationType type, bool isMuseSampler, double displayValue,
                                     std::optional<muse::real_t> existingValue = std::nullopt);
 
+    //! NOTE: One unit is 1% for Dynamics, 1 dB for Volume, 1 pan step (of -100..100) for Pan and 1 BPM for Tempo.
+    //! The result stays within the range reachable by dragging a point (a value already outside it is never moved the wrong way)
+    static muse::real_t nudged(mu::engraving::AutomationType type, bool isMuseSampler, muse::real_t value, int units);
+
     static muse::String valueText(mu::engraving::AutomationType type, muse::real_t value);
 };
 }

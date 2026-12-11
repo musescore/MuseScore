@@ -79,6 +79,9 @@ static muse::real_t dynamicsValueFromDisplay(double displayValue, const Dynamics
     return muse::real_t(range.minSounding + t * (range.maxSounding - range.minSounding));
 }
 
+static constexpr double DYNAMICS_NUDGE_UNIT = 0.01;
+static constexpr double PAN_NUDGE_UNIT = 1.0 / 200.0;
+
 // Must match muse::audio::VOLUME_DB_MIN/MAX
 static constexpr double VOLUME_RANGE_MIN_DB = -60.0;
 static constexpr double VOLUME_RANGE_MAX_DB = 12.0;
@@ -240,6 +243,37 @@ muse::real_t NotationAutomationDisplayMapping::fromDisplay(AutomationType type, 
     }
 
     return muse::real_t(displayValue);
+}
+
+muse::real_t NotationAutomationDisplayMapping::nudged(AutomationType type, bool isMuseSampler, muse::real_t value, int units)
+{
+    const double current = static_cast<double>(value);
+    double result = current;
+
+    switch (type) {
+    case AutomationType::Dynamics:
+        result += units * DYNAMICS_NUDGE_UNIT;
+        break;
+    case AutomationType::Volume:
+        result += units / (VOLUME_RANGE_MAX_DB - VOLUME_RANGE_MIN_DB);
+        break;
+    case AutomationType::Pan:
+        result += units * PAN_NUDGE_UNIT;
+        break;
+    case AutomationType::Tempo: {
+        const double bpm = mu::engraving::denormalizeTempo(value).toBPM().val + units;
+        result = static_cast<double>(mu::engraving::normalizeTempo(mu::engraving::BeatsPerSecond::fromBPM(bpm)));
+        break;
+    }
+    case AutomationType::Unknown:
+        return value;
+    }
+
+    const double lowest = static_cast<double>(fromDisplay(type, isMuseSampler, 0.0));
+    const double highest = static_cast<double>(fromDisplay(type, isMuseSampler, 1.0));
+    const double clamped = std::clamp(result, lowest, highest);
+
+    return muse::real_t(units > 0 ? std::max(current, clamped) : std::min(current, clamped));
 }
 
 muse::String NotationAutomationDisplayMapping::valueText(AutomationType type, muse::real_t value)

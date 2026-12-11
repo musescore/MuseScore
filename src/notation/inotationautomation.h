@@ -56,6 +56,7 @@ public:
     virtual muse::async::Notification resetEditStateRequested() const = 0;
 
     virtual muse::async::Channel<MoveDirection, /*toTopBottom*/ bool> navigateRequested() const = 0;
+    virtual muse::async::Channel<MoveDirection, /*more*/ bool> nudgeRequested() const = 0;
 };
 
 using INotationAutomationPtr = std::shared_ptr<INotationAutomation>;

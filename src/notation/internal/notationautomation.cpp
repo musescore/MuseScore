@@ -81,6 +81,11 @@ muse::async::Channel<MoveDirection, /*toTopBottom*/ bool> NotationAutomation::na
     return m_navigateRequested;
 }
 
+muse::async::Channel<MoveDirection, /*more*/ bool> NotationAutomation::nudgeRequested() const
+{
+    return m_nudgeRequested;
+}
+
 void NotationAutomation::setMasterScore(engraving::MasterScore* masterScore)
 {
     m_masterScore = masterScore;

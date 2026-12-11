@@ -113,22 +113,9 @@ String NotationAutomationAccessibility::pointDescription(const PointInfo& info, 
     //: %1 will be replaced by the name of an automation type (e.g. "Dynamics", "Tempo", "Volume").
     parts << muse::mtrc("notation/automation", "%1 node").arg(laneTitle(info.lane));
 
-    if (info.value) {
-        const String value = NotationAutomationDisplayMapping::valueText(automationTypeOf(info.lane), *info.value);
-        switch (info.pointType) {
-        case PointData::PointType::IN:
-            //: The value of the incoming side of an automation node. %1 will be replaced by the value (e.g. "50%", "-6 dB").
-            parts << muse::mtrc("notation/automation", "Incoming %1").arg(value);
-            break;
-        case PointData::PointType::OUT:
-            //: The value of the outgoing side of an automation node. %1 will be replaced by the value (e.g. "50%", "-6 dB").
-            parts << muse::mtrc("notation/automation", "Outgoing %1").arg(value);
-            break;
-        case PointData::PointType::BOTH:
-        case PointData::PointType::UNKNOWN:
-            parts << value;
-            break;
-        }
+    const String value = valueDescription(info);
+    if (!value.isEmpty()) {
+        parts << value;
     }
 
     if (info.staff && info.staff->score()) {
@@ -136,6 +123,47 @@ String NotationAutomationAccessibility::pointDescription(const PointInfo& info, 
     }
 
     return parts.join(u", ");
+}
+
+String NotationAutomationAccessibility::valueDescription(const PointInfo& info)
+{
+    if (!info.value) {
+        return String();
+    }
+
+    const String value = NotationAutomationDisplayMapping::valueText(automationTypeOf(info.lane), *info.value);
+    switch (info.pointType) {
+    case PointData::PointType::IN:
+        //: The value of the incoming side of an automation node. %1 will be replaced by the value (e.g. "50%", "-6 dB").
+        return muse::mtrc("notation/automation", "Incoming %1").arg(value);
+    case PointData::PointType::OUT:
+        //: The value of the outgoing side of an automation node. %1 will be replaced by the value (e.g. "50%", "-6 dB").
+        return muse::mtrc("notation/automation", "Outgoing %1").arg(value);
+    case PointData::PointType::BOTH:
+    case PointData::PointType::UNKNOWN:
+        break;
+    }
+
+    return value;
+}
+
+String NotationAutomationAccessibility::positionDescription(const PointInfo& info)
+{
+    if (!info.staff || !info.staff->score()) {
+        return String();
+    }
+
+    return barsAndBeatsText(info.staff->score(), info.tick);
+}
+
+String NotationAutomationAccessibility::noSelectionDescription()
+{
+    return muse::mtrc("notation/automation", "No node selected");
+}
+
+String NotationAutomationAccessibility::cannotMoveDescription()
+{
+    return muse::mtrc("notation/automation", "Can’t move node");
 }
 
 String NotationAutomationAccessibility::noTargetDescription(MoveDirection direction, bool hadSelection)

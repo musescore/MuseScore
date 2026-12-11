@@ -164,6 +164,7 @@ void NotationScene::load()
             m_notationAutomationController->announceSelectedPoint();
         } else {
             m_notationAutomationController->releaseAccessibleFocus(/*restoreScoreFocus*/ false);
+            m_notationAutomationController->hideValueTooltip();
         }
     });
 
