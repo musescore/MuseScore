@@ -276,18 +276,6 @@ void NotationAutomationController::init()
         m_currentlyEditedPolyline = nullptr;
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
-    automation()->navigateRequested().onReceive(this, [this](MoveDirection direction, bool toTopBottom) {
-        navigate(direction, toTopBottom);
-    }, Asyncable::Mode::SetReplace /* FIXME */);
-
-    automation()->nudgeRequested().onReceive(this, [this](MoveDirection direction, bool more) {
-        nudge(direction, more);
-    }, Asyncable::Mode::SetReplace /* FIXME */);
-
-    automation()->deleteRequested().onReceive(this, [this](MoveDirection selectDirection) {
-        deleteSelectedPoints(selectDirection);
-    }, Asyncable::Mode::SetReplace /* FIXME */);
-
     notationConfiguration()->currentAutomationLaneChanged().onNotify(this, [this]() {
         rebuildAllPolylines();
     }, Asyncable::Mode::SetReplace /* FIXME */);
@@ -314,6 +302,36 @@ void NotationAutomationController::init()
             updatePolylinesColors();
         }
     }, Asyncable::Mode::SetReplace /* FIXME */);
+}
+
+void NotationAutomationController::setActionFuncs(const INotationAutomationPtr& notationAutomation)
+{
+    IF_ASSERT_FAILED(notationAutomation) {
+        return;
+    }
+
+    notationAutomation->setNavigateFunc([this](MoveDirection direction, bool toTopBottom) {
+        navigate(direction, toTopBottom);
+    });
+
+    notationAutomation->setNudgeFunc([this](MoveDirection direction, bool more) {
+        nudge(direction, more);
+    });
+
+    notationAutomation->setDeleteSelectedFunc([this](MoveDirection selectDirection) {
+        deleteSelectedPoints(selectDirection);
+    });
+}
+
+void NotationAutomationController::resetActionFuncs(const INotationAutomationPtr& notationAutomation)
+{
+    if (!notationAutomation) {
+        return;
+    }
+
+    notationAutomation->setNavigateFunc(nullptr);
+    notationAutomation->setNudgeFunc(nullptr);
+    notationAutomation->setDeleteSelectedFunc(nullptr);
 }
 
 void NotationAutomationController::buildAndAddPolylinesForSystem(const System* system)

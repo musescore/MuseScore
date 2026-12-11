@@ -218,9 +218,9 @@ private:
     muse::Ret toggleArticulation(const ToggleArticulationCommand& command);
     muse::Ret toggleBow(const ToggleBowCommand& command);
 
-    void automationNavigationRequested(MoveDirection direction, bool toTopBottom = false);
-    void automationNudgeRequested(MoveDirection direction, bool more = false);
-    void automationDeleteRequested(MoveDirection selectDirection);
+    muse::Ret automationNavigate(const AutomationNavigateCommand& command);
+    muse::Ret automationNudge(const AutomationNudgeCommand& command);
+    muse::Ret automationDelete(const AutomationDeleteCommand& command);
 
     muse::Ret swapChordRest(const SwapChordRestCommand& command);
     muse::Ret moveHorizontal(const MoveHorizontalCommand& command);

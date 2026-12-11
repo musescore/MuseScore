@@ -413,6 +413,9 @@ static const std::vector<Command> SHARED_STAVE_BLOCKED_COMMANDS = joined(
     commands(ADD_ARTICULATION_COMMANDS), commands(VOICE_COMMANDS));
 
 static const std::vector<Command> AUTOMATION_COMMANDS = {
+    AutomationNavigateCommand::id,
+    AutomationNudgeCommand::id,
+    AutomationDeleteCommand::id,
     AutomationNextNodeCommand::id,
     AutomationPrevNodeCommand::id,
     AutomationClosestNodeAboveCommand::id,

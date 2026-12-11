@@ -66,6 +66,8 @@ public:
     NotationAutomationController(QQuickItem* linesParent, const muse::modularity::ContextPtr& iocCtx);
 
     void init();
+    void setActionFuncs(const INotationAutomationPtr& notationAutomation);
+    void resetActionFuncs(const INotationAutomationPtr& notationAutomation);
     void setViewMatrix(const muse::draw::Transform& viewMatrix);
 
     void setAccessibleParent(muse::ui::AccessibleItem* parent);

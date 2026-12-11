@@ -76,19 +76,49 @@ muse::async::Notification NotationAutomation::resetEditStateRequested() const
     return m_resetEditStateRequested;
 }
 
-muse::async::Channel<MoveDirection, /*toTopBottom*/ bool> NotationAutomation::navigateRequested() const
+muse::Ret NotationAutomation::navigate(MoveDirection direction, bool toTopBottom)
 {
-    return m_navigateRequested;
+    if (!m_navigateFunc) {
+        return muse::make_ret(muse::Ret::Code::NotSupported);
+    }
+
+    m_navigateFunc(direction, toTopBottom);
+    return muse::make_ok();
 }
 
-muse::async::Channel<MoveDirection, /*more*/ bool> NotationAutomation::nudgeRequested() const
+muse::Ret NotationAutomation::nudge(MoveDirection direction, bool more)
 {
-    return m_nudgeRequested;
+    if (!m_nudgeFunc) {
+        return muse::make_ret(muse::Ret::Code::NotSupported);
+    }
+
+    m_nudgeFunc(direction, more);
+    return muse::make_ok();
 }
 
-muse::async::Channel<MoveDirection> NotationAutomation::deleteRequested() const
+muse::Ret NotationAutomation::deleteSelected(MoveDirection selectDirection)
 {
-    return m_deleteRequested;
+    if (!m_deleteSelectedFunc) {
+        return muse::make_ret(muse::Ret::Code::NotSupported);
+    }
+
+    m_deleteSelectedFunc(selectDirection);
+    return muse::make_ok();
+}
+
+void NotationAutomation::setNavigateFunc(const std::function<void(MoveDirection direction, bool toTopBottom)>& func)
+{
+    m_navigateFunc = func;
+}
+
+void NotationAutomation::setNudgeFunc(const std::function<void(MoveDirection direction, bool more)>& func)
+{
+    m_nudgeFunc = func;
+}
+
+void NotationAutomation::setDeleteSelectedFunc(const std::function<void(MoveDirection selectDirection)>& func)
+{
+    m_deleteSelectedFunc = func;
 }
 
 void NotationAutomation::setMasterScore(engraving::MasterScore* masterScore)
