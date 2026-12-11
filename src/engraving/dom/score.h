@@ -32,6 +32,7 @@
 #include <optional>
 
 #include "global/async/channel.h"
+#include "global/async/notification.h"
 #include "global/types/ret.h"
 
 #include "modularity/ioc.h"
@@ -313,6 +314,7 @@ public:
     muse::async::Channel<EngravingItem*> elementDestroyed();
 
     muse::async::Channel<float> layoutProgressChannel() const;
+    muse::async::Notification layoutCompleted() const;
 
     void rebuildBspTree();
     bool noStaves() const { return m_staves.empty(); }
@@ -1014,6 +1016,7 @@ private:
     muse::async::Channel<LoopBoundaryType, unsigned> m_loopBoundaryTickChanged;
 
     muse::async::Channel<float> m_layoutProgressChannel;
+    muse::async::Notification m_layoutCompleted;
 
     PaddingTables m_paddingTables;
     double m_minimumPaddingUnit = 0.0;

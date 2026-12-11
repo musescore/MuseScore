@@ -56,6 +56,17 @@ Column {
         propertyItem: root.model ? root.model.isSizeSpatiumDependent : null
     }
 
+    PropertyCheckBox {
+        id: autoSize
+
+        navigation.name: "Adjust height automatically"
+        navigation.panel: root.navigationPanel
+        navigation.row: matchStaffSize.navigationRowEnd + 1
+
+        text: qsTrc("propertiespanel", "Adjust height automatically")
+        propertyItem: root.model ? root.model.autoSize : null
+    }
+
     SpinBoxPropertyView {
         id: heightSection
         anchors.left: parent.left
@@ -68,7 +79,7 @@ Column {
         icon: IconCode.VERTICAL
 
         navigationPanel: root.navigationPanel
-        navigationRowStart: root.navigationRowStart + 1
+        navigationRowStart: autoSize.navigationRowEnd
     }
 
     SeparatorLine { anchors.margins: -12 }
