@@ -25,19 +25,23 @@
 #include <QJSEngine>
 
 #include "engraving/compat/scoreaccess.h"
+#include "engraving/dom/chord.h"
 #include "engraving/dom/drumset.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/fret.h"
 #include "engraving/dom/harmony.h"
 #include "engraving/dom/instrtemplate.h"
 #include "engraving/dom/instrument.h"
+#include "engraving/dom/note.h"
 #include "engraving/dom/scoreorder.h"
 #include "engraving/dom/part.h"
+#include "engraving/dom/segment.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/stafftype.h"
 #include "engraving/editing/editpart.h"
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/types/types.h"
+#include "engraving/tests/utils/scorerw.h"
 
 #include "engraving/api/v1/score.h"
 #include "engraving/api/v1/part.h"
@@ -46,6 +50,8 @@
 #include "engraving/api/v1/apistructs.h"
 
 using namespace mu::engraving;
+
+static const muse::io::path_t SCORE_DATA_DIR("score_data/");
 
 class Engraving_ApiScoreTests : public ::testing::Test
 {
@@ -261,6 +267,45 @@ TEST_F(Engraving_ApiScoreTests, replaceInstrumentApiInvalidInstrument)
 
     // [THEN] Instrument should remain unchanged
     EXPECT_EQ(domPart->instrumentId(), u"test.initial");
+
+    delete apiPart;
+    delete domScore;
+}
+
+//---------------------------------------------------------
+//   testReplaceInstrumentApiTransposition
+//   Test that replacing a transposing instrument updates
+//   the written key signature and note spelling
+//---------------------------------------------------------
+
+TEST_F(Engraving_ApiScoreTests, replaceInstrumentApiTransposition)
+{
+    // [GIVEN] A score with a B-flat clarinet
+    MasterScore* domScore = ScoreRW::readScore(SCORE_DATA_DIR + "replace-instrument-transposing.mscx");
+    ASSERT_TRUE(domScore);
+
+    Part* domPart = domScore->parts().front();
+    Staff* domStaff = domPart->staff(0);
+    ASSERT_NE(domStaff->key(Fraction(0, 1)), domStaff->concertKey(Fraction(0, 1)));
+
+    apiv1::Score apiScore(domScore);
+    apiv1::Part* apiPart = new apiv1::Part(domPart, true);
+
+    // [WHEN] We replace it with a non-transposing instrument through the API
+    apiScore.replaceInstrument(apiPart, "flute");
+
+    // [THEN] The written key equals the concert key
+    EXPECT_EQ(domStaff->key(Fraction(0, 1)), domStaff->concertKey(Fraction(0, 1)));
+
+    // [THEN] Notes are written as they sound
+    for (Segment* s = domScore->firstSegment(SegmentType::ChordRest); s; s = s->next1(SegmentType::ChordRest)) {
+        EngravingItem* e = s->element(0);
+        if (e && e->isChord()) {
+            for (const Note* n : toChord(e)->notes()) {
+                EXPECT_EQ(n->tpc2(), n->tpc1());
+            }
+        }
+    }
 
     delete apiPart;
     delete domScore;
