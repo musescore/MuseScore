@@ -110,6 +110,7 @@ private:
     mu::engraving::SharedPart* sharedPart() const;
     void refreshTrackMappingItems();
     void setTrackMapping(TrackMappingItem* item, mu::engraving::track_idx_t sharedTrack);
+    mu::engraving::track_idx_t lowestAvailableTrack(const TrackMappingItem* item, mu::engraving::staff_idx_t destStaff) const;
 
     QList<TrackMappingItem*> m_trackMappings;
 };
