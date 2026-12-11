@@ -378,6 +378,11 @@ muse::io::path_t ProjectConfigurationStub::temporaryMp3FilePathTemplate() const
     return muse::io::path_t();
 }
 
+muse::io::path_t ProjectConfigurationStub::temporaryDownloadedFilePathTemplate(const std::string&) const
+{
+    return muse::io::path_t();
+}
+
 muse::io::path_t ProjectConfigurationStub::projectBackupPath(const muse::io::path_t&) const
 {
     return muse::io::path_t();
