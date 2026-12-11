@@ -85,9 +85,9 @@ Column {
         navigationRowStart: lineStyleSection.navigationRowEnd + 1
 
         model: [
-            { text: qsTrc("propertiespanel", "Above"), value: BoxLineSettingsModel.Above },
-            { text: qsTrc("propertiespanel", "Center"), value: BoxLineSettingsModel.Center },
-            { text: qsTrc("propertiespanel", "Below"), value: BoxLineSettingsModel.Below }
+            { text: qsTrc("propertiespanel", "Above"), value: PropertiesPanelAbstractModel.POSITION_ABOVE },
+            { text: qsTrc("propertiespanel", "Center"), value: PropertiesPanelAbstractModel.POSITION_CENTER },
+            { text: qsTrc("propertiespanel", "Below"), value: PropertiesPanelAbstractModel.POSITION_BELOW }
         ]
     }
 }
