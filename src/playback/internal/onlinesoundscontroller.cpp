@@ -52,10 +52,10 @@ OnlineSoundsController::OnlineSoundsController(const muse::modularity::ContextPt
 
 void OnlineSoundsController::regActions()
 {
-    commandsDispatcher()->onRequest<ProcessOnlineSoundsCommand>(this, [this](const ProcessOnlineSoundsCommand&) {
+    commandsDispatcher()->onRequest<ProcessOnlineSoundsCommand>(this, [this]() {
         return processOnlineSounds();
     });
-    commandsDispatcher()->onRequest<ClearOnlineSoundsCacheCommand>(this, [this](const ClearOnlineSoundsCacheCommand&) {
+    commandsDispatcher()->onRequest<ClearOnlineSoundsCacheCommand>(this, [this]() {
         return clearOnlineSoundsCache();
     });
 }

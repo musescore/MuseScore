@@ -33,8 +33,6 @@
 #include "global/async/async.h"
 #include "global/types/ret.h"
 #include "global/translation.h"
-#include "global/containers.h"
-
 #include "audio/common/soundfonttypes.h"
 
 #include "../appshellcommands.h"
@@ -47,23 +45,6 @@ using namespace muse;
 using namespace mu::appshell;
 using namespace mu::playback;
 
-static const std::map<rcommand::Command, DockName> s_dockToggleCommands = {
-    { DOCK_TOGGLE_PLAYBACK_COMMAND, PLAYBACK_TOOLBAR_NAME },
-    { DOCK_TOGGLE_NOTEINPUT_COMMAND, NOTE_INPUT_BAR_NAME },
-    { DOCK_TOGGLE_PALETTES_COMMAND, PALETTES_PANEL_NAME },
-    { DOCK_TOGGLE_INSTRUMENTS_COMMAND, LAYOUT_PANEL_NAME },
-    { DOCK_TOGGLE_PROPERTIES_COMMAND, PROPERTIES_PANEL_NAME },
-    { DOCK_TOGGLE_SELECTION_FILTER_COMMAND, SELECTION_FILTERS_PANEL_NAME },
-    { DOCK_TOGGLE_UNDO_HISTORY_COMMAND, UNDO_HISTORY_PANEL_NAME },
-    { DOCK_TOGGLE_NAVIGATOR_COMMAND, NOTATION_NAVIGATOR_PANEL_NAME },
-    { DOCK_TOGGLE_BRAILLE_COMMAND, NOTATION_BRAILLE_PANEL_NAME },
-    { DOCK_TOGGLE_TIMELINE_COMMAND, TIMELINE_PANEL_NAME },
-    { DOCK_TOGGLE_MIXER_COMMAND, MIXER_PANEL_NAME },
-    { DOCK_TOGGLE_PIANO_KEYBOARD_COMMAND, PIANO_KEYBOARD_PANEL_NAME },
-    { DOCK_TOGGLE_PERCUSSION_COMMAND, PERCUSSION_PANEL_NAME },
-    { DOCK_TOGGLE_STATUSBAR_COMMAND, NOTATION_STATUSBAR_NAME },
-};
-
 void AppshellCommandsController::preInit()
 {
     qApp->installEventFilter(this);
@@ -72,27 +53,26 @@ void AppshellCommandsController::preInit()
 void AppshellCommandsController::init()
 {
     auto cd = commandDispatcher();
-    cd->onRequest(this, APP_QUIT_COMMAND, [this](const rcommand::Params& params) { return quit(params); });
-    cd->onRequest(this, APP_RESTART_COMMAND, [this]() { restart(); return muse::make_ok(); });
-    cd->onRequest(this, APP_FULLSCREEN_COMMAND, [this]() { toggleFullScreen(); return muse::make_ok(); });
+    cd->onRequest<QuitCommand>(this, [this](const QuitCommand& command) {
+        return quit(command.allInstances, command.installerPath);
+    });
 
-    cd->onRequest(this, APP_ABOUT_MUSESCORE_COMMAND, [this]() { openAboutDialog(); return muse::make_ok(); });
-    cd->onRequest(this, APP_ABOUT_QT_COMMAND, [this]() { openAboutQtDialog(); return muse::make_ok(); });
-    cd->onRequest(this, APP_ABOUT_MUSICXML_COMMAND, [this]() { openAboutMusicXMLDialog(); return muse::make_ok(); });
-    cd->onRequest(this, APP_ONLINE_HANDBOOK_COMMAND, [this]() { openOnlineHandbookPage(); return muse::make_ok(); });
-    cd->onRequest(this, APP_ASK_HELP_COMMAND, [this]() { openAskForHelpPage(); return muse::make_ok(); });
+    cd->onRequest<RestartCommand>(this, [this]() { return restart(); });
+    cd->onRequest<FullScreenCommand>(this, [this]() { return toggleFullScreen(); });
 
-    cd->onRequest(this, APP_ACCESSIBILITY_STATEMENT_COMMAND, [this]() { openAccessibilityStatementPage(); return muse::make_ok(); });
-    cd->onRequest(this, APP_PREFERENCES_COMMAND, [this]() { openPreferencesDialog(); return muse::make_ok(); });
-    cd->onRequest(this, APP_REVERT_TO_FACTORY_COMMAND, [this]() { revertToFactorySettings(); return muse::make_ok(); });
-    cd->onRequest(this, APP_EXTENSIONS_COMMAND, [this]() { openExtensions(); return muse::make_ok(); });
+    cd->onRequest<AboutMuseScoreCommand>(this, [this]() { return openAboutDialog(); });
+    cd->onRequest<AboutQtCommand>(this, [this]() { return openAboutQtDialog(); });
+    cd->onRequest<AboutMusicXmlCommand>(this, [this]() { return openAboutMusicXMLDialog(); });
+    cd->onRequest<OnlineHandbookCommand>(this, [this]() { return openOnlineHandbookPage(); });
+    cd->onRequest<AskHelpCommand>(this, [this]() { return openAskForHelpPage(); });
+    cd->onRequest<AccessibilityStatementCommand>(this, [this]() { return openAccessibilityStatementPage(); });
+    cd->onRequest<PreferencesCommand>(this, [this]() { return openPreferencesDialog(); });
+    cd->onRequest<RevertToFactoryCommand>(this, [this]() { return revertToFactorySettings(); });
+    cd->onRequest<ExtensionsCommand>(this, [this]() { return openExtensions(); });
 
-    for (const auto& [command, dockName] : s_dockToggleCommands) {
-        cd->onRequest(this, command, [this, dockName]() {
-            m_dockToggleRequested.send(dockName);
-            return muse::make_ok();
-        });
-    }
+    cd->onRequest<ToggleDockCommand>(this, [this](const ToggleDockCommand& command) {
+        return toggleDock(command);
+    });
 }
 
 bool AppshellCommandsController::eventFilter(QObject* watched, QEvent* event)
@@ -140,16 +120,6 @@ bool AppshellCommandsController::eventFilter(QObject* watched, QEvent* event)
     }
 
     return QObject::eventFilter(watched, event);
-}
-
-muse::rcommand::Command AppshellCommandsController::dockToggleCommand(const DockName& dockName) const
-{
-    return muse::key(s_dockToggleCommands, dockName);
-}
-
-DockName AppshellCommandsController::commandDockName(const muse::rcommand::Command& command) const
-{
-    return muse::value(s_dockToggleCommands, command);
 }
 
 muse::async::Channel<DockName> AppshellCommandsController::dockToggleRequested() const
@@ -265,13 +235,6 @@ bool AppshellCommandsController::onDropEvent(QDropEvent* event)
     return false;
 }
 
-muse::async::Promise<muse::Ret> AppshellCommandsController::quit(const muse::rcommand::Params& params)
-{
-    bool isAllInstances = params.at("all_instances", Val(true)).toBool();
-    muse::io::path_t installatorPath = params.at("installer_path").toString();
-    return quit(isAllInstances, installatorPath);
-}
-
 muse::async::Promise<muse::Ret> AppshellCommandsController::quit(bool isAllInstances, const muse::io::path_t& installerPath)
 {
     if (m_quiting) {
@@ -339,7 +302,7 @@ void AppshellCommandsController::doQuit(bool isAllInstances, const muse::io::pat
     }
 }
 
-void AppshellCommandsController::restart()
+muse::Ret AppshellCommandsController::restart()
 {
     closeProjectScenario()->closeOpenedProject(false)
     .onResolve(this, [this](const Ret& ret) {
@@ -356,47 +319,56 @@ void AppshellCommandsController::restart()
             QCoreApplication::exit();
         }
     });
+
+    return muse::make_ok();
 }
 
-void AppshellCommandsController::toggleFullScreen()
+muse::Ret AppshellCommandsController::toggleFullScreen()
 {
     mainWindow()->toggleFullScreen();
+    return muse::make_ok();
 }
 
-void AppshellCommandsController::openAboutDialog()
+muse::Ret AppshellCommandsController::openAboutDialog()
 {
     interactive()->open("musescore://about/musescore");
+    return muse::make_ok();
 }
 
-void AppshellCommandsController::openAboutQtDialog()
+muse::Ret AppshellCommandsController::openAboutQtDialog()
 {
     QApplication::aboutQt();
+    return muse::make_ok();
 }
 
-void AppshellCommandsController::openAboutMusicXMLDialog()
+muse::Ret AppshellCommandsController::openAboutMusicXMLDialog()
 {
     interactive()->open("musescore://about/musicxml");
+    return muse::make_ok();
 }
 
-void AppshellCommandsController::openOnlineHandbookPage()
+muse::Ret AppshellCommandsController::openOnlineHandbookPage()
 {
     std::string handbookUrl = configuration()->handbookUrl();
     platformInteractive()->openUrl(handbookUrl);
+    return muse::make_ok();
 }
 
-void AppshellCommandsController::openAskForHelpPage()
+muse::Ret AppshellCommandsController::openAskForHelpPage()
 {
     std::string askForHelpUrl = configuration()->askForHelpUrl();
     platformInteractive()->openUrl(askForHelpUrl);
+    return muse::make_ok();
 }
 
-void AppshellCommandsController::openAccessibilityStatementPage()
+muse::Ret AppshellCommandsController::openAccessibilityStatementPage()
 {
     std::string accessibilityStatementUrl = configuration()->accessibilityStatementUrl();
     platformInteractive()->openUrl(accessibilityStatementUrl);
+    return muse::make_ok();
 }
 
-void AppshellCommandsController::openPreferencesDialog()
+muse::Ret AppshellCommandsController::openPreferencesDialog()
 {
     if (!playbackState()->isPlaying()) {
         doOpenPreferencesDialog();
@@ -406,6 +378,8 @@ void AppshellCommandsController::openPreferencesDialog()
             doOpenPreferencesDialog();
         });
     }
+
+    return muse::make_ok();
 }
 
 void AppshellCommandsController::doOpenPreferencesDialog()
@@ -418,7 +392,7 @@ void AppshellCommandsController::doOpenPreferencesDialog()
     interactive()->open("muse://preferences");
 }
 
-void AppshellCommandsController::revertToFactorySettings()
+muse::Ret AppshellCommandsController::revertToFactorySettings()
 {
     std::string title = muse::trc("appshell", "Are you sure you want to revert to factory settings?");
     std::string question = muse::trc("appshell", "This action will reset all your app preferences and delete all custom palettes and custom shortcuts. "
@@ -460,9 +434,23 @@ void AppshellCommandsController::revertToFactorySettings()
             }
         });
     });
+
+    return muse::make_ok();
 }
 
-void AppshellCommandsController::openExtensions()
+muse::Ret AppshellCommandsController::openExtensions()
 {
     interactive()->open("musescore://home?section=plugins");
+    return muse::make_ok();
+}
+
+muse::Ret AppshellCommandsController::toggleDock(const ToggleDockCommand& command)
+{
+    const DockName name = dockName(command.panel);
+    if (name.isEmpty()) {
+        return make_ret(Ret::Code::BadArgs);
+    }
+
+    m_dockToggleRequested.send(name);
+    return muse::make_ok();
 }

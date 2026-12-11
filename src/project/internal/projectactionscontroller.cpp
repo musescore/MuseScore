@@ -55,9 +55,9 @@ void ProjectActionsController::init()
 {
     auto d = commandDispatcher();
 
-    d->onRequest<NewCommand>(this, [this](const NewCommand&) { return newProject(); });
+    d->onRequest<NewCommand>(this, [this]() { return newProject(); });
     d->onRequest<OpenCommand>(this, [this](const OpenCommand& command) { return openProject(command); });
-    d->onRequest<CloseCommand>(this, [this](const CloseCommand&) { return closeProject(); });
+    d->onRequest<CloseCommand>(this, [this]() { return closeProject(); });
 
     d->onRequest<SaveCommand>(this, [this](const SaveCommand& command) {
         switch (command.kind) {
@@ -78,16 +78,16 @@ void ProjectActionsController::init()
         return make_ret(Ret::Code::NotSupported);
     });
 
-    d->onRequest<PublishCommand>(this, [this](const PublishCommand&) { return runAsync(publish()); });
-    d->onRequest<ShareAudioCommand>(this, [this](const ShareAudioCommand&) { return runAsync(sharedAudio()); });
+    d->onRequest<PublishCommand>(this, [this]() { return runAsync(publish()); });
+    d->onRequest<ShareAudioCommand>(this, [this]() { return runAsync(sharedAudio()); });
 
-    d->onRequest<ExportCommand>(this, [this](const ExportCommand&) { return exportScore(); });
-    d->onRequest<ConvertToScoreCommand>(this, [this](const ConvertToScoreCommand&) { return convertFileToScore(); });
+    d->onRequest<ExportCommand>(this, [this]() { return exportScore(); });
+    d->onRequest<ConvertToScoreCommand>(this, [this]() { return convertFileToScore(); });
 
-    d->onRequest<PrintCommand>(this, [this](const PrintCommand&) { return printScore(); });
-    d->onRequest<ClearRecentCommand>(this, [this](const ClearRecentCommand&) { return clearRecentScores(); });
-    d->onRequest<ContinueLastSessionCommand>(this, [this](const ContinueLastSessionCommand&) { return continueLastSession(); });
-    d->onRequest<PropertiesCommand>(this, [this](const PropertiesCommand&) { return openProjectProperties(); });
+    d->onRequest<PrintCommand>(this, [this]() { return printScore(); });
+    d->onRequest<ClearRecentCommand>(this, [this]() { return clearRecentScores(); });
+    d->onRequest<ContinueLastSessionCommand>(this, [this]() { return continueLastSession(); });
+    d->onRequest<PropertiesCommand>(this, [this]() { return openProjectProperties(); });
 
     saveProjectScenario()->busyChanged().onNotify(this, [this]() {
         m_busyChanged.notify();
@@ -294,7 +294,7 @@ muse::Ret ProjectActionsController::closeProject()
         if (ret && anyInstanceWithoutProject) {
             //! NOTE: we need to call `quit` in the next event loop due to controlling the lifecycle of this method
             async::Async::call(this, [this]() {
-                commandDispatcher()->dispatch(appshell::APP_QUIT_COMMAND, { { "all_instances", muse::Val(false) } });
+                commandDispatcher()->dispatch(appshell::QuitCommand { false, {} });
             });
             multiwindowsProvider()->activateWindowWithoutProject();
         }

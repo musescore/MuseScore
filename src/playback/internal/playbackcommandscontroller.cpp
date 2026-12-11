@@ -130,7 +130,7 @@ muse::Ret PlaybackCommandsController::toggleAuxChannel(const ToggleAuxChannelCom
 template<muse::rcommand::TypedCommand C>
 void PlaybackCommandsController::registerCommand(muse::Ret (IPlaybackController::* handler)())
 {
-    dispatcher()->onRequest<C>(this, [this, handler](const C&) {
+    dispatcher()->onRequest<C>(this, [this, handler]() {
         if (!commandsState()->commandState(C::id).enabled) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
@@ -142,7 +142,7 @@ void PlaybackCommandsController::registerCommand(muse::Ret (IPlaybackController:
 template<muse::rcommand::TypedCommand C>
 void PlaybackCommandsController::registerCommand(muse::Ret (PlaybackCommandsController::* handler)())
 {
-    dispatcher()->onRequest<C>(this, [this, handler](const C&) {
+    dispatcher()->onRequest<C>(this, [this, handler]() {
         if (!commandsState()->commandState(C::id).enabled) {
             return muse::make_ret(Ret::Code::NotSupported);
         }

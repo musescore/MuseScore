@@ -43,42 +43,42 @@ void PaletteActionsController::init()
     cd->onRequest<ToggleMasterPaletteCommand>(this, [this](const ToggleMasterPaletteCommand& command) {
         return toggleMasterPalette(command);
     });
-    cd->onRequest<ToggleSpecialCharactersCommand>(this, [this](const ToggleSpecialCharactersCommand&) {
+    cd->onRequest<ToggleSpecialCharactersCommand>(this, [this]() {
         toggleSpecialCharactersDialog();
         return muse::make_ok();
     });
-    cd->onRequest<OpenTimeSignaturePropertiesCommand>(this, [this](const OpenTimeSignaturePropertiesCommand&) {
+    cd->onRequest<OpenTimeSignaturePropertiesCommand>(this, [this]() {
         openTimeSignaturePropertiesDialog();
         return muse::make_ok();
     });
-    cd->onRequest<OpenCustomizeKitCommand>(this, [this](const OpenCustomizeKitCommand&) {
+    cd->onRequest<OpenCustomizeKitCommand>(this, [this]() {
         openCustomizeKitDialog();
         return muse::make_ok();
     });
 
-    cd->onRequest<ToggleSingleClickToOpenCommand>(this, [this](const ToggleSingleClickToOpenCommand&) {
+    cd->onRequest<ToggleSingleClickToOpenCommand>(this, [this]() {
         return toggleSingleClickToOpen();
     });
-    cd->onRequest<ToggleSinglePaletteCommand>(this, [this](const ToggleSinglePaletteCommand&) {
+    cd->onRequest<ToggleSinglePaletteCommand>(this, [this]() {
         return toggleSinglePalette();
     });
-    cd->onRequest<ToggleDragEnabledCommand>(this, [this](const ToggleDragEnabledCommand&) {
+    cd->onRequest<ToggleDragEnabledCommand>(this, [this]() {
         return toggleDragEnabled();
     });
 
-    cd->onRequest<SearchCommand>(this, [this](const SearchCommand&) {
+    cd->onRequest<SearchCommand>(this, [this]() {
         m_paletteSearchRequested.notify();
         return muse::make_ok();
     });
-    cd->onRequest<ApplyCurrentElementCommand>(this, [this](const ApplyCurrentElementCommand&) {
+    cd->onRequest<ApplyCurrentElementCommand>(this, [this]() {
         m_applyElementRequested.notify();
         return muse::make_ok();
     });
-    cd->onRequest<ExpandAllCommand>(this, [this](const ExpandAllCommand&) {
+    cd->onRequest<ExpandAllCommand>(this, [this]() {
         m_expandCollapseAllRequested.send(true);
         return muse::make_ok();
     });
-    cd->onRequest<CollapseAllCommand>(this, [this](const CollapseAllCommand&) {
+    cd->onRequest<CollapseAllCommand>(this, [this]() {
         m_expandCollapseAllRequested.send(false);
         return muse::make_ok();
     });
