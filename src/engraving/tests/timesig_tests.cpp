@@ -28,6 +28,7 @@
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/segment.h"
 #include "engraving/dom/timesig.h"
 #include "engraving/editing/edittimesig.h"
 #include "engraving/editing/transaction/transaction.h"
@@ -615,4 +616,174 @@ TEST_F(Engraving_TimesigTests, deleteMMRTimeSig)
         EXPECT_FALSE(tsMeasure2 == endMeasure);
         EXPECT_EQ(tsMeasure2->timesig(), Fraction(4, 4));
     }
+}
+
+//---------------------------------------------------------
+//   Issue #35360: undo of a time signature replacement must
+//   restore the old value, type and custom strings.
+//---------------------------------------------------------
+
+struct TimeSigState {
+    Fraction sig;
+    TimeSigType type;
+    String num;
+    String den;
+};
+
+static TimeSig* timeSigAt(Score* score, const Fraction& tick, staff_idx_t staffIdx)
+{
+    Measure* m = score->tick2measure(tick);
+    if (!m) {
+        return nullptr;
+    }
+    Segment* seg = m->findSegment(SegmentType::TimeSig, tick);
+    return seg ? toTimeSig(seg->element(staffIdx * VOICES)) : nullptr;
+}
+
+static void expectState(const TimeSig* ts, const TimeSigState& s)
+{
+    ASSERT_TRUE(ts);
+    EXPECT_TRUE(ts->sig().identical(s.sig)) << "sig is " << ts->sig().toString().toStdString()
+                                            << ", expected " << s.sig.toString().toStdString();
+    EXPECT_EQ(ts->timeSigType(), s.type);
+    EXPECT_EQ(ts->numeratorString(), s.num);
+    EXPECT_EQ(ts->denominatorString(), s.den);
+}
+
+static void expectStateOnStaves(Score* score, const TimeSigState& s)
+{
+    for (staff_idx_t staffIdx = 0; staffIdx < 2; ++staffIdx) {
+        SCOPED_TRACE("staff " + std::to_string(staffIdx));
+        expectState(timeSigAt(score, Fraction(0, 1), staffIdx), s);
+    }
+}
+
+static TimeSig* makeTimeSig(Score* score, const Fraction& f, TimeSigType t,
+                            const String& num = String(), const String& den = String())
+{
+    TimeSig* ts = Factory::createTimeSig(score->dummy());
+    ts->setSig(f, TimeSigType::NORMAL);
+    ts->setNumeratorString(num);
+    ts->setDenominatorString(den);
+    // set the type last, so a symbol type may still carry strings
+    ts->setProperty(Pid::TIMESIG_TYPE, static_cast<int>(t));
+    return ts;
+}
+
+static void replace(Score* score, Measure* m, staff_idx_t staffIdx, TimeSig* ts)
+{
+    score->startCmd(TranslatableString::untranslatable("Engraving time signature tests"));
+    EditTimeSig::addTimeSig(score->transactionManager()->currentOrDummyTransaction(), score, m, staffIdx, ts, false);
+    score->endCmd();
+}
+
+static void undo(Score* score)
+{
+    score->undoRedo(true, nullptr);
+}
+
+static void redo(Score* score)
+{
+    score->undoRedo(false, nullptr);
+}
+
+// Load `file`, check `start`, replace the first measure's time signature with `ts`,
+// then check the state after the drop, after undo and after redo on both staves.
+static void runReplaceCase(const String& file, const TimeSigState& start, const Fraction& f, TimeSigType t,
+                           const String& num, const String& den,
+                           const TimeSigState& afterDrop, const TimeSigState& afterUndo, const TimeSigState& afterRedo)
+{
+    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + file);
+    ASSERT_TRUE(score);
+    {
+        SCOPED_TRACE("start");
+        expectStateOnStaves(score, start);
+    }
+
+    replace(score, score->firstMeasure(), 0, makeTimeSig(score, f, t, num, den));
+    {
+        SCOPED_TRACE("after drop");
+        expectStateOnStaves(score, afterDrop);
+    }
+
+    undo(score);
+    {
+        SCOPED_TRACE("after undo");
+        expectStateOnStaves(score, afterUndo);
+    }
+
+    redo(score);
+    {
+        SCOPED_TRACE("after redo");
+        expectStateOnStaves(score, afterRedo);
+    }
+
+    delete score;
+}
+
+static const TimeSigState CUT_2_2 { Fraction(2, 2), TimeSigType::ALLA_BREVE, String(), String() };
+static const TimeSigState PLAIN_4_4 { Fraction(4, 4), TimeSigType::NORMAL, String(), String() };
+static const TimeSigState PLAIN_6_8 { Fraction(6, 8), TimeSigType::NORMAL, String(), String() };
+static const TimeSigState CUSTOM_3_4 { Fraction(3, 4), TimeSigType::NORMAL, u"129", u"37" };
+
+// Replace cut-time 2/2 with plain 4/4 (same duration), then undo: cut time must come back.
+TEST_F(Engraving_TimesigTests, undoEquivalentReplaceRestoresCutTime)
+{
+    runReplaceCase(u"timesig-undo-cut.mscx", CUT_2_2, Fraction(4, 4), TimeSigType::NORMAL, String(), String(),
+                   PLAIN_4_4, CUT_2_2, PLAIN_4_4);
+}
+
+// Replace 3/4 with custom text "129"/"37" by plain 6/8, then undo: the custom text must come back.
+TEST_F(Engraving_TimesigTests, undoEquivalentReplaceRestoresCustomText)
+{
+    runReplaceCase(u"timesig-undo-custom34.mscx", CUSTOM_3_4, Fraction(6, 8), TimeSigType::NORMAL, String(), String(),
+                   PLAIN_6_8, CUSTOM_3_4, PLAIN_6_8);
+}
+
+// Each setProperty() call changes one field, so undo can restore them in any order.
+TEST_F(Engraving_TimesigTests, setPropertyChangesOneFieldOnly)
+{
+    MasterScore* score = ScoreRW::readScore(TIMESIG_DATA_DIR + u"timesig-undo-cut.mscx");
+    ASSERT_TRUE(score);
+
+    {
+        TimeSig* ts = makeTimeSig(score, Fraction(2, 2), TimeSigType::ALLA_BREVE);
+        ts->setProperty(Pid::TIMESIG, Fraction(4, 4));
+        EXPECT_TRUE(ts->sig().identical(Fraction(4, 4)));
+        EXPECT_EQ(ts->timeSigType(), TimeSigType::ALLA_BREVE);
+        delete ts;
+    }
+    {
+        TimeSig* ts = makeTimeSig(score, Fraction(3, 4), TimeSigType::NORMAL, u"x", u"y");
+        ts->setProperty(Pid::TIMESIG, Fraction(6, 8));
+        EXPECT_EQ(ts->numeratorString(), u"x");
+        EXPECT_EQ(ts->denominatorString(), u"y");
+        delete ts;
+    }
+    {
+        TimeSig* ts = makeTimeSig(score, Fraction(4, 4), TimeSigType::NORMAL);
+        ts->setLargeParentheses(true);
+        ts->setProperty(Pid::TIMESIG, Fraction(3, 4));
+        EXPECT_FALSE(ts->largeParentheses());
+        delete ts;
+    }
+    {
+        TimeSig* ts = makeTimeSig(score, Fraction(4, 4), TimeSigType::FOUR_FOUR);
+        ts->setProperty(Pid::NUMERATOR_STRING, String(u"x"));
+        ts->setProperty(Pid::DENOMINATOR_STRING, String(u"y"));
+        EXPECT_EQ(ts->numeratorString(), u"x");
+        EXPECT_EQ(ts->denominatorString(), u"y");
+        delete ts;
+    }
+    {
+        // setSig() still resets the whole appearance
+        TimeSig* ts = makeTimeSig(score, Fraction(2, 2), TimeSigType::ALLA_BREVE, u"x", u"y");
+        ts->setSig(Fraction(3, 4));
+        EXPECT_EQ(ts->timeSigType(), TimeSigType::NORMAL);
+        EXPECT_TRUE(ts->numeratorString().isEmpty());
+        EXPECT_TRUE(ts->denominatorString().isEmpty());
+        delete ts;
+    }
+
+    delete score;
 }
