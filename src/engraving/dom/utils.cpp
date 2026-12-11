@@ -1449,7 +1449,7 @@ String bendAmountToString(int fulls, int quarts, bool useFractions)
 
 InstrumentTrackId makeInstrumentTrackId(const EngravingItem* item)
 {
-    const Part* part = item->part();
+    const Part* part = item->originPart();
     if (!part) {
         return InstrumentTrackId();
     }

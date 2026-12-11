@@ -162,6 +162,11 @@ Part* Part::originPart(track_idx_t track, const Fraction& tick)
     return const_cast<Part*>(const_cast<const Part*>(this)->originPart(track, tick));
 }
 
+track_idx_t Part::originTrack(track_idx_t track, const Fraction&) const
+{
+    return track;
+}
+
 size_t Part::nstaves() const
 {
     return m_staves.size();
