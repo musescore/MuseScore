@@ -42,7 +42,7 @@ Column {
     spacing: 12
 
     function focusOnFirst() {
-        heightSection.focusOnFirst()
+        matchStaffSize.navigation.requestActive()
     }
 
     PropertyCheckBox {
@@ -50,7 +50,7 @@ Column {
 
         navigation.name: "Scale with staff size"
         navigation.panel: root.navigationPanel
-        navigation.row: root.navigationRowStart + 1
+        navigation.row: root.navigationRowStart
 
         text: qsTrc("propertiespanel", "Scale with staff size")
         propertyItem: root.model ? root.model.isSizeSpatiumDependent : null
@@ -68,7 +68,7 @@ Column {
         icon: IconCode.VERTICAL
 
         navigationPanel: root.navigationPanel
-        navigationRowStart: root.navigationRowStart + 1
+        navigationRowStart: matchStaffSize.navigation.row + 1
     }
 
     SeparatorLine { anchors.margins: -12 }
