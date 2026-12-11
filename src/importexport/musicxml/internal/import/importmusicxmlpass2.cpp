@@ -1924,7 +1924,8 @@ void MusicXmlParserPass2::initPartState(const String& partId)
         m_trills[i] = 0;
     }
     for (auto& i : m_glissandi) {
-        i[0] = i[1] = 0;
+        i[0].clear();
+        i[1].clear();
     }
     m_pedalContinue = 0;
     m_harmony = 0;
@@ -1973,6 +1974,14 @@ SpannerSet MusicXmlParserPass2::findIncompleteSpannersAtPartEnd()
         LOGD("pedal not terminated at end of part");
         res.insert(m_pedal.sp);
         m_pedal = {};
+    }
+    for (auto& gPair : m_glissandi) {
+        for (GlissandoDesc& gd : gPair) {
+            if (gd.isStart() && gd.glissando()) {
+                res.insert(gd.glissando());
+            }
+            gd.clear();
+        }
     }
     return res;
 }
@@ -9057,8 +9066,34 @@ void MusicXmlParserNotations::glissandoSlide()
 //   addGlissandoSlide
 //---------------------------------------------------------
 
+static void applyGlissandoProperties(Glissando* gliss, const Notation& notation, Note* note,
+                                     const Fraction& tick, const track_idx_t track,
+                                     bool glissandoTag, const String& lineType)
+{
+    gliss->setStartElement(note);
+    gliss->setTick(tick);
+    gliss->setTrack(track);
+    gliss->setVisible(notation.visible());
+    colorItem(gliss, Color::fromString(notation.attribute(u"color")));
+    if (lineType == u"dashed") {
+        gliss->setLineStyle(LineType::DASHED);
+    } else if (lineType == u"dotted") {
+        gliss->setLineStyle(LineType::DOTTED);
+    } else if (lineType == u"solid" || lineType.empty()) {
+        gliss->setLineStyle(LineType::SOLID);
+    }
+    gliss->setText(notation.text());
+    gliss->setGlissandoType(glissandoTag || (lineType == u"wavy") ? GlissandoType::WAVY : GlissandoType::STRAIGHT);
+    const GlissandoStyle instrumentStyle = note->part()->instrument(tick)->glissandoStyle();
+    if (instrumentStyle != gliss->glissandoStyle()) {
+        gliss->setGlissandoStyle(instrumentStyle);
+        // the instrument's style, not the score's: keep it when the score is saved
+        gliss->setPropertyFlags(Pid::GLISS_STYLE, PropertyFlags::UNSTYLED);
+    }
+}
+
 static void addGlissandoSlide(const Notation& notation, Note* note,
-                              Glissando* glissandi[MAX_NUMBER_LEVEL][2], MusicXmlSpannerMap& spanners,
+                              GlissandoStack& glissandi, MusicXmlSpannerMap& spanners,
                               MusicXmlLogger* logger, const XmlStreamReader* const xmlreader)
 {
     int glissandoNumber = notation.attribute(u"number").toInt();
@@ -9067,73 +9102,90 @@ static void addGlissandoSlide(const Notation& notation, Note* note,
     }
     const String glissandoType = notation.attribute(u"type");
     const bool glissandoTag = notation.name() != u"slide";
-    const String lineType  = notation.attribute(u"line-type");
-    Glissando*& gliss = glissandi[glissandoNumber][glissandoTag];
+    const String lineType = notation.attribute(u"line-type");
+    GlissandoDesc& desc = glissandi[glissandoNumber][glissandoTag ? 1 : 0];
 
     const Fraction tick = note->tick();
     const track_idx_t track = note->track();
 
     if (glissandoType == u"start") {
-        const String glissandoText = notation.text();
-        if (gliss) {
+        if (desc.isStart()) {
             logger->logError(String(u"overlapping glissando/slide number %1").arg(glissandoNumber + 1), xmlreader);
         } else if (!note) {
             logger->logError(String(u"no note for glissando/slide number %1 start").arg(glissandoNumber + 1), xmlreader);
+        } else if (desc.isStop()) {
+            // Stop was parsed earlier (out-of-order)
+            Note* endNote = desc.stopNote();
+            const Fraction endTick = desc.stopTick();
+            const track_idx_t endTrack = desc.stopTrack();
+            desc.clear();
+
+            if (endTick == tick) {
+                // A gliss starting and ending on the same tick is a fall
+                ChordLine* cl = Factory::createChordLine(note->chord());
+                cl->setChordLineType(ChordLineType::FALL);
+                cl->setWavy(glissandoTag || (lineType == u"wavy"));
+                cl->setStraight(true);
+                cl->setOwnershipParent(note);
+                note->chord()->add(cl);
+            } else if ((endTick + (endNote ? endNote->chord()->ticks() : Fraction(0, 1))) - tick >= Fraction(4, 1)) {
+                // Remove glissandos longer than 16 beats
+                logger->logError(String(u"glissando/slide number %1 too long (%2)").arg(glissandoNumber + 1,
+                                                                                        ((endTick
+                                                                                          + (endNote ? endNote->chord()->ticks() : Fraction(
+                                                                                                 0, 1)))
+                                                                                         - tick).ticks()), xmlreader);
+            } else {
+                Glissando* gliss = Factory::createGlissando(note);
+                applyGlissandoProperties(gliss, notation, note, tick, track, glissandoTag, lineType);
+                if (endNote) {
+                    gliss->setEndElement(endNote);
+                }
+                gliss->setTick2(endTick);
+                gliss->setTrack2(endTrack);
+                spanners[gliss] = std::pair<int, int>(tick.ticks(), endTick.ticks() + (endNote ? endNote->chord()->ticks().ticks() : 0));
+            }
         } else {
-            gliss = Factory::createGlissando(note);
-            gliss->setStartElement(note);
-            gliss->setTick(tick);
-            gliss->setTrack(track);
-            gliss->setVisible(notation.visible());
-            colorItem(gliss, Color::fromString(notation.attribute(u"color")));
-            if (lineType == u"dashed") {
-                gliss->setLineStyle(LineType::DASHED);
-            } else if (lineType == u"dotted") {
-                gliss->setLineStyle(LineType::DOTTED);
-            } else if (lineType == u"solid" || lineType.empty()) {
-                gliss->setLineStyle(LineType::SOLID);
-            }
-            gliss->setText(glissandoText);
-            gliss->setGlissandoType(glissandoTag || (lineType == u"wavy") ? GlissandoType::WAVY : GlissandoType::STRAIGHT);
-            const GlissandoStyle instrumentStyle = note->part()->instrument(tick)->glissandoStyle();
-            if (instrumentStyle != gliss->glissandoStyle()) {
-                gliss->setGlissandoStyle(instrumentStyle);
-                // the instrument's style, not the score's: keep it when the score is saved
-                gliss->setPropertyFlags(Pid::GLISS_STYLE, PropertyFlags::UNSTYLED);
-            }
+            Glissando* gliss = Factory::createGlissando(note);
+            applyGlissandoProperties(gliss, notation, note, tick, track, glissandoTag, lineType);
             spanners[gliss] = std::pair<int, int>(tick.ticks(), -1);
-            // LOGD("glissando/slide=%p inserted at first tick %d", gliss, tick);
+            desc.start(gliss);
         }
     } else if (glissandoType == u"stop") {
-        if (!gliss) {
-            logger->logError(String(u"glissando/slide number %1 stop without start").arg(glissandoNumber + 1), xmlreader);
-        } else if (!note) {
+        if (!note) {
             logger->logError(String(u"no note for glissando/slide number %1 stop").arg(glissandoNumber + 1), xmlreader);
-        } else if (gliss->tick() == tick) {
-            // A gliss starting and ending on the same tick is a fall
-            ChordLine* cl = Factory::createChordLine(note->chord());
-            cl->setChordLineType(ChordLineType::FALL);
-            cl->setWavy(gliss->glissandoType() == GlissandoType::WAVY ? true : false);
-            cl->setStraight(true);
-            note->chord()->add(cl);
-            spanners.erase(gliss);
-            delete gliss;
-            gliss = nullptr;
-        } else {
-            // Remove glissandos longer than 16 beats
-            if ((tick + note->chord()->ticks()) - gliss->tick() >= Fraction(4, 1)) {
-                logger->logError(String(u"glissando/slide number %1 too long (%2)").arg(glissandoNumber + 1,
-                                                                                        ((tick + note->chord()->ticks())
-                                                                                         - gliss->tick()).ticks()), xmlreader);
+        } else if (desc.isStop()) {
+            logger->logError(String(u"glissando/slide number %1 already stopped").arg(glissandoNumber + 1), xmlreader);
+        } else if (desc.isStart()) {
+            Glissando* gliss = desc.glissando();
+            desc.clear();
+            if (gliss->tick() == tick) {
+                // A gliss starting and ending on the same tick is a fall
+                ChordLine* cl = Factory::createChordLine(note->chord());
+                cl->setChordLineType(ChordLineType::FALL);
+                cl->setWavy(gliss->glissandoType() == GlissandoType::WAVY ? true : false);
+                cl->setStraight(true);
+                cl->setOwnershipParent(note);
+                note->chord()->add(cl);
                 spanners.erase(gliss);
+                delete gliss;
             } else {
-                spanners[gliss].second = tick.ticks() + note->chord()->ticks().ticks();
-                gliss->setEndElement(note);
-                gliss->setTick2(tick);
-                gliss->setTrack2(track);
-                // LOGD("glissando/slide=%p second tick %d", gliss, tick);
+                // Remove glissandos longer than 16 beats
+                if ((tick + note->chord()->ticks()) - gliss->tick() >= Fraction(4, 1)) {
+                    logger->logError(String(u"glissando/slide number %1 too long (%2)").arg(glissandoNumber + 1,
+                                                                                            ((tick + note->chord()->ticks())
+                                                                                             - gliss->tick()).ticks()), xmlreader);
+                    spanners.erase(gliss);
+                } else {
+                    spanners[gliss].second = tick.ticks() + note->chord()->ticks().ticks();
+                    gliss->setEndElement(note);
+                    gliss->setTick2(tick);
+                    gliss->setTrack2(track);
+                }
             }
-            gliss = nullptr;
+        } else {
+            // Stop encountered before start (out-of-order)
+            desc.stop(note, tick, track);
         }
     } else {
         logger->logError(String(u"unknown glissando/slide type %1").arg(glissandoType), xmlreader);
@@ -9615,7 +9667,7 @@ void MusicXmlParserNotations::addNotation(const Notation& notation, ChordRest* c
  */
 
 void MusicXmlParserNotations::addToScore(ChordRest* const cr, Note* const note, const Fraction& tick, SlurStack& slurs,
-                                         Glissando* glissandi[MAX_NUMBER_LEVEL][2], MusicXmlSpannerMap& spanners,
+                                         GlissandoStack& glissandi, MusicXmlSpannerMap& spanners,
                                          TrillStack& trills, MusicXmlTieMap& ties, std::vector<Note*>& unstartedTieNotes,
                                          std::vector<Note*>& unendedTieNotes, ArpeggioMap& arpMap,
                                          DelayedArpMap& delayedArps)
