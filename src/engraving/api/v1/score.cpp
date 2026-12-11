@@ -23,6 +23,7 @@
 #include "score.h"
 
 #include "compat/midi/compatmidirender.h"
+#include "dom/excerpt.h"
 #include "dom/factory.h"
 #include "dom/instrtemplate.h"
 #include "dom/measure.h"
@@ -36,6 +37,7 @@
 #include "dom/text.h"
 #include "editing/editpart.h"
 #include "editing/editsystemlocks.h"
+#include "editing/transpose.h"
 #include "types/typesconv.h"
 
 // api
@@ -177,7 +179,23 @@ void Score::replaceInstrument(apiv1::Part* part, const QString& instrumentId)
     }
 
     mu::engraving::Instrument newInstrument = mu::engraving::Instrument::fromTemplate(t);
-    mu::engraving::EditPart::replacePartInstrument(score(), part->part(), newInstrument);
+    mu::engraving::Part* domPart = part->part();
+    const mu::engraving::Interval oldTranspose = domPart->instrument()->transpose();
+
+    mu::engraving::EditPart::replacePartInstrument(score(), domPart, newInstrument);
+
+    if (score()->isMaster()) {
+        for (mu::engraving::Excerpt* excerpt : score()->masterScore()->excerpts()) {
+            mu::engraving::Score* excerptScore = excerpt->excerptScore();
+            mu::engraving::Part* excerptPart = excerptScore ? excerptScore->partById(domPart->id()) : nullptr;
+            if (excerptPart) {
+                mu::engraving::EditPart::replacePartInstrument(excerptScore, excerptPart, newInstrument);
+            }
+        }
+    }
+
+    // also transposes all linked parts
+    mu::engraving::Transpose::transpositionChanged(score(), domPart, mu::engraving::Part::MAIN_INSTRUMENT_TICK, oldTranspose);
 }
 
 void Score::setPartVisible(apiv1::Part* part, bool visible)
