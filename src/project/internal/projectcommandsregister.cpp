@@ -28,24 +28,28 @@ using namespace muse;
 using namespace muse::rcommand;
 using namespace mu::project;
 
-static const std::vector<CommandInfo> s_commandInfos = {
-    makeCommandInfo<NewCommand>(),
-    makeCommandInfo<OpenCommand>(),
-    makeCommandInfo<CloseCommand>(),
-    makeCommandInfo<SaveCommand>(),
-    makeCommandInfo<SaveAsCommand>(),
-    makeCommandInfo<SaveACopyCommand>(),
-    makeCommandInfo<SaveSelectionCommand>(),
-    makeCommandInfo<SaveToCloudCommand>(),
-    makeCommandInfo<PublishCommand>(),
-    makeCommandInfo<ShareAudioCommand>(),
-    makeCommandInfo<ExportCommand>(),
-    makeCommandInfo<ConvertToScoreCommand>(),
-    makeCommandInfo<PropertiesCommand>(),
-    makeCommandInfo<PrintCommand>(),
-    makeCommandInfo<ClearRecentCommand>(),
-    makeCommandInfo<ContinueLastSessionCommand>(),
-};
+static const std::vector<CommandInfo>& s_commandInfos()
+{
+    static const std::vector<CommandInfo> infos = {
+        makeCommandInfo<NewCommand>(),
+        makeCommandInfo<OpenCommand>(),
+        makeCommandInfo<CloseCommand>(),
+        makeCommandInfo<SaveCommand>(),
+        makeCommandInfo<SaveAsCommand>(),
+        makeCommandInfo<SaveACopyCommand>(),
+        makeCommandInfo<SaveSelectionCommand>(),
+        makeCommandInfo<SaveToCloudCommand>(),
+        makeCommandInfo<PublishCommand>(),
+        makeCommandInfo<ShareAudioCommand>(),
+        makeCommandInfo<ExportCommand>(),
+        makeCommandInfo<ConvertToScoreCommand>(),
+        makeCommandInfo<PropertiesCommand>(),
+        makeCommandInfo<PrintCommand>(),
+        makeCommandInfo<ClearRecentCommand>(),
+        makeCommandInfo<ContinueLastSessionCommand>(),
+    };
+    return infos;
+}
 
 std::string ProjectCommandsRegister::moduleName() const
 {
@@ -56,8 +60,8 @@ const std::vector<muse::rcommand::Command>& ProjectCommandsRegister::commandList
 {
     static std::vector<muse::rcommand::Command> commands;
     if (commands.empty()) {
-        commands.reserve(s_commandInfos.size());
-        for (const auto& info : s_commandInfos) {
+        commands.reserve(s_commandInfos().size());
+        for (const auto& info : s_commandInfos()) {
             commands.push_back(info.command);
         }
     }
@@ -66,5 +70,5 @@ const std::vector<muse::rcommand::Command>& ProjectCommandsRegister::commandList
 
 const std::vector<muse::rcommand::CommandInfo>& ProjectCommandsRegister::commandInfoList() const
 {
-    return s_commandInfos;
+    return s_commandInfos();
 }

@@ -28,19 +28,23 @@ using namespace muse;
 using namespace muse::rcommand;
 using namespace mu::palette;
 
-static const std::vector<CommandInfo> s_commandInfos = {
-    makeCommandInfo<ToggleMasterPaletteCommand>(),
-    makeCommandInfo<ToggleSpecialCharactersCommand>(),
-    makeCommandInfo<OpenTimeSignaturePropertiesCommand>(),
-    makeCommandInfo<OpenCustomizeKitCommand>(),
-    makeCommandInfo<SearchCommand>(),
-    makeCommandInfo<ApplyCurrentElementCommand>(),
-    makeCommandInfo<ToggleSingleClickToOpenCommand>(),
-    makeCommandInfo<ToggleSinglePaletteCommand>(),
-    makeCommandInfo<ToggleDragEnabledCommand>(),
-    makeCommandInfo<ExpandAllCommand>(),
-    makeCommandInfo<CollapseAllCommand>(),
-};
+static const std::vector<CommandInfo>& s_commandInfos()
+{
+    static const std::vector<CommandInfo> infos = {
+        makeCommandInfo<ToggleMasterPaletteCommand>(),
+        makeCommandInfo<ToggleSpecialCharactersCommand>(),
+        makeCommandInfo<OpenTimeSignaturePropertiesCommand>(),
+        makeCommandInfo<OpenCustomizeKitCommand>(),
+        makeCommandInfo<SearchCommand>(),
+        makeCommandInfo<ApplyCurrentElementCommand>(),
+        makeCommandInfo<ToggleSingleClickToOpenCommand>(),
+        makeCommandInfo<ToggleSinglePaletteCommand>(),
+        makeCommandInfo<ToggleDragEnabledCommand>(),
+        makeCommandInfo<ExpandAllCommand>(),
+        makeCommandInfo<CollapseAllCommand>(),
+    };
+    return infos;
+}
 
 std::string PaletteCommandsRegister::moduleName() const
 {
@@ -51,8 +55,8 @@ const std::vector<muse::rcommand::Command>& PaletteCommandsRegister::commandList
 {
     static std::vector<muse::rcommand::Command> commands;
     if (commands.empty()) {
-        commands.reserve(s_commandInfos.size());
-        for (const auto& info : s_commandInfos) {
+        commands.reserve(s_commandInfos().size());
+        for (const auto& info : s_commandInfos()) {
             commands.push_back(info.command);
         }
     }
@@ -61,5 +65,5 @@ const std::vector<muse::rcommand::Command>& PaletteCommandsRegister::commandList
 
 const std::vector<CommandInfo>& PaletteCommandsRegister::commandInfoList() const
 {
-    return s_commandInfos;
+    return s_commandInfos();
 }
