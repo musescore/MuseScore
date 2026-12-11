@@ -95,6 +95,7 @@ set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/stafftype_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/stavecentering_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/stavesharing_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/sticking_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/styledproperties_rw_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/system_locks_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/system_dividers_tests.cpp
@@ -144,6 +145,10 @@ set(MODULE_TEST_SRC ${MODULE_TEST_SRC}
     ${CMAKE_CURRENT_LIST_DIR}/playback/bendsrenderer_tests.cpp
 )
 endif()
+
+set(MODULE_TEST_INCLUDE
+    ${CMAKE_CURRENT_LIST_DIR}/..
+)
 
 set(MODULE_TEST_LINK
     engraving

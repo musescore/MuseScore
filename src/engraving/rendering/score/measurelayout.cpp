@@ -45,6 +45,7 @@
 #include "dom/sharedpart.h"
 #include "dom/staff.h"
 #include "dom/stafflines.h"
+#include "dom/sticking.h"
 #include "dom/system.h"
 #include "dom/tie.h"
 #include "dom/timesig.h"
@@ -67,6 +68,7 @@
 #include "restlayout.h"
 #include "segmentlayout.h"
 #include "slurtielayout.h"
+#include "textlayout.h"
 #include "tlayout.h"
 #include "tremololayout.h"
 
@@ -500,6 +502,9 @@ void MeasureLayout::computePreSpacingItems(Measure* m, LayoutContext& ctx)
         for (EngravingItem* annotation : seg.annotations()) {
             if (annotation->isFermata()) {
                 TLayout::layoutItem(annotation, ctx);
+            } else if (annotation->isSticking()) {
+                // Spacing needs the shape of the sticking text. Autoplace is done later.
+                TextLayout::layoutBaseTextBase(toSticking(annotation), toSticking(annotation)->mutldata());
             }
         }
 
