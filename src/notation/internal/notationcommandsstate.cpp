@@ -427,6 +427,8 @@ static const std::vector<Command> AUTOMATION_COMMANDS = {
     AutomationNudgeRightCommand::id,
     AutomationNudgeLeftMoreCommand::id,
     AutomationNudgeRightMoreCommand::id,
+    AutomationDeletePrevNodeCommand::id,
+    AutomationDeleteNextNodeCommand::id,
 };
 
 static const std::vector<Command> DEBUG_COMMANDS = {

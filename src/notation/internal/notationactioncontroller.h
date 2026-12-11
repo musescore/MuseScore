@@ -220,6 +220,7 @@ private:
 
     void automationNavigationRequested(MoveDirection direction, bool toTopBottom = false);
     void automationNudgeRequested(MoveDirection direction, bool more = false);
+    void automationDeleteRequested(MoveDirection selectDirection);
 
     muse::Ret swapChordRest(const SwapChordRestCommand& command);
     muse::Ret moveHorizontal(const MoveHorizontalCommand& command);

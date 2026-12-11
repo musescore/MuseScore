@@ -166,6 +166,16 @@ String NotationAutomationAccessibility::cannotMoveDescription()
     return muse::mtrc("notation/automation", "Can’t move node");
 }
 
+String NotationAutomationAccessibility::deletedDescription()
+{
+    return muse::mtrc("notation/automation", "Node deleted");
+}
+
+String NotationAutomationAccessibility::cannotDeleteDescription()
+{
+    return muse::mtrc("notation/automation", "Can’t delete node");
+}
+
 String NotationAutomationAccessibility::noTargetDescription(MoveDirection direction, bool hadSelection)
 {
     if (!hadSelection) {

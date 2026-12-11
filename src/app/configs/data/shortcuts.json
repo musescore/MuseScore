@@ -357,7 +357,9 @@
             {"command": "command://notation/automation-nudge/left",  "sequences": ["Left"]},
             {"command": "command://notation/automation-nudge/right",  "sequences": ["Right"]},
             {"command": "command://notation/automation-nudge/left-more",  "sequences": ["Ctrl+Left"]},
-            {"command": "command://notation/automation-nudge/right-more",  "sequences": ["Ctrl+Right"]}
+            {"command": "command://notation/automation-nudge/right-more",  "sequences": ["Ctrl+Right"]},
+            {"command": "command://notation/automation-delete/select-prev-node",  "sequences": ["Backspace"]},
+            {"command": "command://notation/automation-delete/select-next-node",  "sequences": ["Del"]}
         ]
     },
     {

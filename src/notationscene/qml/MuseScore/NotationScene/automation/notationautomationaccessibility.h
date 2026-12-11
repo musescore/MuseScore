@@ -60,6 +60,8 @@ public:
     static muse::String noTargetDescription(MoveDirection direction, bool hadSelection);
     static muse::String noSelectionDescription();
     static muse::String cannotMoveDescription();
+    static muse::String deletedDescription();
+    static muse::String cannotDeleteDescription();
 
 private:
     static muse::String laneTitle(AutomationLane lane);
