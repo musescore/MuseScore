@@ -1167,6 +1167,15 @@ String SystemHeaderLayout::formattedSharedStaffLabel(staff_idx_t staffIdx, const
 
     size_t totInstrumentCount = instrumentsMappedToFirstVoice.size() + instrumentsMappedToSecondVoice.size();
 
+    if (totInstrumentCount == 1) {
+        const Instrument* singleInstr = instrumentsMappedToFirstVoice.empty()
+                                        ? instrumentsMappedToSecondVoice.front()
+                                        : instrumentsMappedToFirstVoice.front();
+        if (singleInstr->number() == 0) {
+            return String();
+        }
+    }
+
     SharedLabelOrientation actualOrientation;
     switch (orientation) {
     case SharedLabelOrientation::VOICE:
@@ -1427,11 +1436,6 @@ void SystemHeaderLayout::setSharedPartNames(SharedPart* sharedPart, staff_idx_t 
             updateName(system, globalStaffIdx, ctx, String(), type, InstrumentNameRole::STAFF);
         }
 
-        return;
-    }
-
-    if (!sharedPart->isSameInstruments()) {
-        // TODO
         return;
     }
 

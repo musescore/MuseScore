@@ -70,8 +70,6 @@ void SharedPart::addOriginPart(Part* p)
     }
 
     p->setSharedPart(this);
-
-    computeIsSameInstruments();
 }
 
 void SharedPart::removeOriginPart(Part* p)
@@ -79,8 +77,6 @@ void SharedPart::removeOriginPart(Part* p)
     DO_ASSERT(muse::remove(m_originParts, p));
 
     p->setSharedPart(nullptr);
-
-    computeIsSameInstruments();
 }
 
 void SharedPart::sortOriginParts()
@@ -270,11 +266,6 @@ bool SharedPart::isSameInstrumentsAtTick(const Fraction& tick)
     }
 
     return true;
-}
-
-void SharedPart::computeIsSameInstruments()
-{
-    m_isSameInstruments = isSameInstrumentsAtTick(Fraction(0, 1));
 }
 
 static std::pair<String, int> splitTrailingNumber(const String& name)

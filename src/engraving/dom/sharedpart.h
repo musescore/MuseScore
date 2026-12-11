@@ -114,16 +114,11 @@ public:
 
     bool isSameInstrumentsAtTick(const Fraction& tick);
 
-    bool isSameInstruments() const { return m_isSameInstruments; }
-
 private:
     Staff* mappedOriginStaff(track_idx_t sharedTrack, const Fraction& tick) const;
     Part* mappedOriginPart(track_idx_t sharedTrack, const Fraction& tick) const;
 
     String instrumentName() const;
-
-    void computeIsSameInstruments();
-    bool m_isSameInstruments = true;
 
     bool m_enabled = true;
     std::vector<Part*> m_originParts;
