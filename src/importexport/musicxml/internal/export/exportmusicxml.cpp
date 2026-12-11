@@ -7101,10 +7101,7 @@ void ExportMusicXml::keysigTimesig(const Measure* m, const Part* p)
     // search all staves for non-generated time and key signatures
     std::map<staff_idx_t, KeySig*> keysigs;     // map staff to key signature
     std::map<staff_idx_t, TimeSig*> timesigs;   // map staff to time signature
-    for (Segment* seg = m->first(); seg; seg = seg->next()) {
-        if (seg->tick() > m->tick()) {
-            break;
-        }
+    auto collectSigs = [&](const Segment* seg) {
         for (track_idx_t t = trackRange.startTrack; t < trackRange.endTrack; t += VOICES) {
             EngravingItem* el = seg->element(t);
             if (!el) {
@@ -7126,6 +7123,24 @@ void ExportMusicXml::keysigTimesig(const Measure* m, const Part* p)
                 }
             }
         }
+    };
+
+    // Layout moves the key and time signatures of this measure to the end of
+    // the previous measure if that measure ends with a repeat.
+    // Signatures found in this measure itself override these.
+    if (const Measure* prevMeasure = m->prevMeasure()) {
+        for (SegmentType st : { SegmentType::KeySig, SegmentType::TimeSig }) {
+            if (const Segment* seg = prevMeasure->findSegment(st, m->tick())) {
+                collectSigs(seg);
+            }
+        }
+    }
+
+    for (const Segment* seg = m->first(); seg; seg = seg->next()) {
+        if (seg->tick() > m->tick()) {
+            break;
+        }
+        collectSigs(seg);
     }
 
     // write the key signatues
