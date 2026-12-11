@@ -1143,12 +1143,11 @@ void MnxImporter::importMnx(const mnx::DocumentIdIndex& ids)
     std::exception_ptr failure;
     m_score->transactionManager()->transaction(muse::TranslatableString::untranslatable("MNX import"), [&](Transaction&) {
         try {
-            if (!m_mnxDocument.hasEntityMap()) {
-                auto policies = mnx::EntityMapPolicies();
-                policies.ottavasRespectGraceTargets = false;    // MuseScore can't target grace notes with ottavas
-                policies.ottavasRespectVoiceTargets = false;    // MuseScore can't target voices with ottavas
-                m_mnxDocument.buildEntityMapFromIndex(ids, policies);
-            }
+            // Also builds the state index, which the sequence walker and calcTransposed require.
+            auto policies = mnx::EntityMapPolicies();
+            policies.ottavasRespectGraceTargets = false;    // MuseScore can't target grace notes with ottavas
+            policies.ottavasRespectVoiceTargets = false;    // MuseScore can't target voices with ottavas
+            m_mnxDocument.buildEntityMapFromIndex(ids, policies);
             if (const auto& support = m_mnxDocument.mnx().support()) {
                 m_useBeams = support->useBeams();
                 m_useAccidentalDisplay = support->useAccidentalDisplay();
