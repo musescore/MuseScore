@@ -350,7 +350,7 @@ static const ElementStyle partialLyricsLineSegmentElementStyle {
 };
 
 PartialLyricsLineSegment::PartialLyricsLineSegment(PartialLyricsLine* line)
-    : LyricsLineSegment(ElementType::PARTIAL_LYRICSLINE_SEGMENT, line, ElementFlag::ON_STAFF)
+    : LyricsLineSegment(ElementType::PARTIAL_LYRICSLINE_SEGMENT, line, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
 {
     setGenerated(false);
     initElementStyle(&partialLyricsLineSegmentElementStyle);
