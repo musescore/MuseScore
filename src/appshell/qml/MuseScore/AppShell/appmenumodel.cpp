@@ -34,6 +34,7 @@
 #include "notation/inotation.h"
 #include "notation/inotationundostack.h"
 #include "notation/notationcommands.h"
+#include "notationscene/notationmenus.h"
 
 #include "appshell/appshellcommands.h"
 #include "project/projectcommands.h"
@@ -192,30 +193,30 @@ MenuItem* AppMenuModel::makeFileMenu()
     bool openRecentEnabled = !recentSubMenuItems.isEmpty();
 
     MenuItemList fileItems {
-        makeMenuItem(PROJECT_NEW_COMMAND),
-        makeMenuItem(PROJECT_OPEN_COMMAND),
+        makeMenuItem(NewCommand::id),
+        makeMenuItem(OpenCommand::id),
         makeMenu(TranslatableString("appshell/menu/file", "Open &recent"), recentSubMenuItems, "menu-file-open", openRecentEnabled),
-        makeMenuItem(PROJECT_CLOSE_COMMAND),
+        makeMenuItem(CloseCommand::id),
         makeSeparator(),
-        makeMenuItem(PROJECT_SAVE_COMMAND),
-        makeMenuItem(PROJECT_SAVE_AS_COMMAND),
-        makeMenuItem(PROJECT_SAVE_TO_CLOUD_COMMAND),
+        makeMenuItem(SaveCommand::id),
+        makeMenuItem(SaveAsCommand::id),
+        makeMenuItem(SaveToCloudCommand::id),
         makeMenu(TranslatableString("appshell/menu/file", "Save o&ther"), {
-            makeMenuItem(PROJECT_SAVE_A_COPY_COMMAND),
-            makeMenuItem(PROJECT_SAVE_SELECTION_COMMAND),
+            makeMenuItem(SaveACopyCommand::id),
+            makeMenuItem(SaveSelectionCommand::id),
         }),
         makeMenu(TranslatableString("appshell/menu/file", "Pu&blish online"), {
-            makeMenuItem(PROJECT_PUBLISH_COMMAND),
-            makeMenuItem(PROJECT_SHARE_AUDIO_COMMAND),
+            makeMenuItem(PublishCommand::id),
+            makeMenuItem(ShareAudioCommand::id),
         }),
         makeSeparator(),
-        makeMenuItem(PROJECT_CONVERT_TO_SCORE_COMMAND),
-        makeMenuItem(PROJECT_EXPORT_COMMAND),
+        makeMenuItem(ConvertToScoreCommand::id),
+        makeMenuItem(ExportCommand::id),
         makeSeparator(),
-        makeMenuItem(PROJECT_PROPERTIES_COMMAND),
+        makeMenuItem(PropertiesCommand::id),
         makeMenuItem(OpenPartsCommand::id),
         makeSeparator(),
-        makeMenuItem(PROJECT_PRINT_COMMAND),
+        makeMenuItem(PrintCommand::id),
         makeSeparator(),
         makeMenuItem(APP_QUIT_COMMAND, MenuItemRole::QuitRole)
     };
@@ -278,7 +279,7 @@ MenuItem* AppMenuModel::makeViewMenu()
         makeMenuItem(APP_FULLSCREEN_COMMAND),
 #endif
         makeMenuItem(DOCK_TOGGLE_PALETTES_COMMAND),
-        makeMenuItem(TOGGLE_MASTER_PALETTE_COMMAND),
+        makeMenuItem(ToggleMasterPaletteCommand::id),
         makeMenuItem(DOCK_TOGGLE_INSTRUMENTS_COMMAND),
         makeMenuItem(DOCK_TOGGLE_PROPERTIES_COMMAND),
         makeMenuItem(DOCK_TOGGLE_SELECTION_FILTER_COMMAND),
@@ -289,7 +290,7 @@ MenuItem* AppMenuModel::makeViewMenu()
         makeMenuItem(DOCK_TOGGLE_MIXER_COMMAND),
         makeMenuItem(DOCK_TOGGLE_PIANO_KEYBOARD_COMMAND),
         makeMenuItem(DOCK_TOGGLE_PERCUSSION_COMMAND),
-        makeMenuItem(OPEN_PLAYBACK_SETUP_COMMAND),
+        makeMenuItem(OpenPlaybackSetupCommand::id),
         makeSeparator(),
         makeMenu(TranslatableString("appshell/menu/view", "&Toolbars"), {
             makeMenuItem(DOCK_TOGGLE_PLAYBACK_COMMAND),
@@ -448,7 +449,7 @@ MenuItem* AppMenuModel::makeHelpMenu(bool addDiagnosticsSubMenu)
 
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     if (isMuseSamplerModuleAdded()) {
-        helpItems << makeMenuItem(CLEAR_ONLINESOUNDS_CACHE_COMMAND);
+        helpItems << makeMenuItem(ClearOnlineSoundsCacheCommand::id);
         helpItems << makeSeparator();
     }
 #endif
@@ -462,7 +463,7 @@ MenuItem* AppMenuModel::makeDiagnosticsMenu()
 {
     MenuItemList items {
         makeMenuItem(DIAGNOSTICS_SAVE_FILES_COMMAND),
-        makeMenuItem(RELOAD_PLAYBACK_CACHE_COMMAND),
+        makeMenuItem(ReloadPlaybackCacheCommand::id),
         makeMenu(TranslatableString("appshell/menu/diagnostics", "&System"), {
             makeMenuItem(DIAGNOSTICS_SHOW_PATHS_COMMAND),
             makeMenuItem(DIAGNOSTICS_SHOW_GRAPHICSINFO_COMMAND),
@@ -558,9 +559,10 @@ MenuItemList AppMenuModel::makeRecentSubMenuItems()
     const RecentFilesList& recentFiles = recentFilesController()->recentFilesList();
 
     for (const RecentFile& file : recentFiles) {
-        rcommand::CommandQuery query(PROJECT_OPEN_COMMAND);
-        query.set("url", Val(file.path.toQUrl().toString().toStdString()));
-        query.set("display_name", Val(file.displayNameOverride.toStdString()));
+        OpenCommand openCommand;
+        openCommand.url = file.path.toQUrl().toString().toStdString();
+        openCommand.displayName = file.displayNameOverride.toStdString();
+        rcommand::CommandQuery query = rcommand::make_query(OpenCommand::id, rcommand::toInputParams(openCommand));
 
         MenuItem* item = new MenuItem(this);
         item->setCommandQuery(query);
@@ -577,7 +579,7 @@ MenuItemList AppMenuModel::makeRecentSubMenuItems()
 
     if (!items.empty()) {
         items << makeSeparator()
-              << makeMenuItem(PROJECT_CLEAR_RECENT_COMMAND);
+              << makeMenuItem(ClearRecentCommand::id);
     }
 
     return items;
@@ -655,18 +657,7 @@ MenuItemList AppMenuModel::makeTupletsItems()
 
 MenuItemList AppMenuModel::makeMeasuresItems()
 {
-    MenuItemList items {
-        makeMenuItem(InsertMeasureCommand::id),
-        makeMenuItem(AppendMeasureCommand::id),
-        makeSeparator(),
-        makeMenuItem(InsertMeasuresCommand::id),
-        makeMenuItem(InsertMeasuresAfterSelectionCommand::id),
-        makeSeparator(),
-        makeMenuItem(InsertMeasuresAtStartOfScoreCommand::id),
-        makeMenuItem(AppendMeasuresCommand::id)
-    };
-
-    return items;
+    return makeItems(MEASURES_MENU_COMMANDS);
 }
 
 MenuItemList AppMenuModel::makeFramesItems()

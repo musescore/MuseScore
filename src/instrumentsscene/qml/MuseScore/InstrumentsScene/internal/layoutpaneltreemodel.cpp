@@ -23,6 +23,9 @@
 #include "layoutpaneltreemodel.h"
 
 #include <algorithm>
+#include <map>
+
+#include <QSet>
 
 #include "async/notifylist.h"
 
@@ -175,7 +178,7 @@ void LayoutPanelTreeModel::setupPartsConnections()
     }, Mode::SetReplace);
 
     auto updateMasterPartItem = [this](const muse::ID& partId) {
-        auto partItem = dynamic_cast<PartTreeItem*>(m_rootItem->childAtId(partId, LayoutPanelItemType::PART));
+        PartTreeItem* partItem = m_rootItem->partItem(partId);
         if (!partItem) {
             return;
         }
@@ -201,6 +204,7 @@ void LayoutPanelTreeModel::setupPartsConnections()
 
     m_notation->parts()->sharedPartsChanged().onNotify(this, [this]() {
         updateIsStaveSharingEnabled();
+        syncSharedGroups();
         updateAddStaffControls();
     }, Mode::SetReplace);
 }
@@ -210,40 +214,40 @@ void LayoutPanelTreeModel::setupStavesConnections(const muse::ID& partId)
     async::NotifyList<const Staff*> notationStaves = m_notation->parts()->staffList(partId);
 
     notationStaves.onItemChanged(m_partsNotifyReceiver.get(), [this, partId](const Staff* staff) {
-        auto partItem = m_rootItem->childAtId(partId, LayoutPanelItemType::PART);
+        PartTreeItem* partItem = m_rootItem->partItem(partId);
         if (!partItem) {
             return;
         }
 
-        auto staffItem = dynamic_cast<StaffTreeItem*>(partItem->childAtId(staff->id(), LayoutPanelItemType::STAFF));
+        auto staffItem = static_cast<StaffTreeItem*>(partItem->childAtId(staff->id(), LayoutPanelItemType::STAFF));
         if (!staffItem) {
             return;
         }
 
         staffItem->init(m_masterNotation->parts()->staff(staff->id()));
+        partItem->updateStaffLinks();
     }, Mode::SetReplace);
 
     notationStaves.onItemRemoved(m_partsNotifyReceiver.get(), [this, partId](const Staff* staff) {
-        auto partItem = m_rootItem->childAtId(partId, LayoutPanelItemType::PART);
+        PartTreeItem* partItem = m_rootItem->partItem(partId);
         if (!partItem) {
             return;
         }
 
-        auto staffItem = partItem->childAtId(staff->id(), LayoutPanelItemType::STAFF);
-        if (!staffItem) {
+        const int staffRow = partItem->childRowAtId(staff->id(), LayoutPanelItemType::STAFF);
+        if (staffRow == -1) {
             return;
         }
 
-        QModelIndex partIndex = index(partItem->row(), 0, QModelIndex());
-        int staffRow = staffItem->row();
+        QModelIndex partIndex = indexOf(partItem);
 
         beginRemoveRows(partIndex, staffRow, staffRow);
-        partItem->removeChildren(staffRow, 1);
+        partItem->removeChildren(staffRow);
         endRemoveRows();
     }, Mode::SetReplace);
 
     notationStaves.onItemAdded(m_partsNotifyReceiver.get(), [this, partId](const Staff* staff) {
-        auto partItem = m_rootItem->childAtId(partId, LayoutPanelItemType::PART);
+        PartTreeItem* partItem = m_rootItem->partItem(partId);
         if (!partItem) {
             return;
         }
@@ -258,8 +262,8 @@ void LayoutPanelTreeModel::setupStavesConnections(const muse::ID& partId)
             return;
         }
 
-        auto staffItem = buildMasterStaffItem(masterStaff, partItem);
-        QModelIndex partIndex = index(partItem->row(), 0, QModelIndex());
+        StaffTreeItem* staffItem = buildMasterStaffItem(masterStaff, partItem);
+        QModelIndex partIndex = indexOf(partItem);
         int dstRow = static_cast<int>(staffIdx);
 
         beginInsertRows(partIndex, dstRow, dstRow);
@@ -313,7 +317,7 @@ void LayoutPanelTreeModel::updateSelectedRows()
         return;
     }
 
-    for (AbstractLayoutPanelTreeItem* item : m_rootItem->childItems()) {
+    for (AbstractLayoutPanelTreeItem* item : m_rootItem->partLevelRows()) {
         if (item->isSelectedInScore(selectedElements)) {
             m_selectionModel->select(createIndex(item->row(), 0, item), QItemSelectionModel::Select);
         }
@@ -355,9 +359,7 @@ void LayoutPanelTreeModel::deleteItems()
     setDropTarget(nullptr);
 
     if (isDragInProgress()) {
-        m_draggedIndex = QPersistentModelIndex();
-        m_dragStartRow = -1;
-        emit draggedIndexChanged();
+        resetDrag();
     }
 
     m_selectionModel->clear();
@@ -396,7 +398,16 @@ void LayoutPanelTreeModel::load()
     const bool hidesOtherInstruments = !isMasterScore() && !m_showsOtherInstruments;
     bool hasHiddenOtherInstruments = false;
 
-    QList<AbstractLayoutPanelTreeItem*> rows;
+    QList<AbstractLayoutPanelTreeItem*> rootRows;
+    QList<AbstractLayoutPanelTreeItem*> groupRows;
+    SharedPartTreeItem* currentGroup = nullptr;
+
+    auto flushGroup = [&currentGroup, &groupRows]() {
+        if (currentGroup) {
+            currentGroup->insertChildren(groupRows, 0);
+            groupRows.clear();
+        }
+    };
 
     for (const Part* part : masterParts) {
         if (!isMasterScore() && part->isSharedPart()) {
@@ -408,6 +419,10 @@ void LayoutPanelTreeModel::load()
             continue;
         }
 
+        // A group's instruments, and the markings above them, are its rows
+        const bool isInGroup = currentGroup && part->sharedPart() == currentGroup->part();
+        QList<AbstractLayoutPanelTreeItem*>& rows = isInGroup ? groupRows : rootRows;
+
         if (showSystemObjectLayers) {
             for (Staff* staff : part->staves()) {
                 if (!staff->hasSystemObjectsBelowBottomStaff() && muse::contains(systemObjectStaves, staff)) {
@@ -416,29 +431,37 @@ void LayoutPanelTreeModel::load()
             }
         }
 
-        rows << (part->isSharedPart() ? buildSharedPartItem(part) : buildMasterPartItem(part));
+        if (part->isSharedPart()) {
+            flushGroup();
+            currentGroup = buildSharedPartItem(part);
+            rootRows << currentGroup;
+        } else {
+            rows << buildMasterPartItem(part);
+        }
 
         if (showSystemObjectLayers) {
             for (Staff* staff : part->staves()) {
                 if (staff->hasSystemObjectsBelowBottomStaff()) {
-                    rows << buildSystemObjectsLayerItem(staff, systemObjects[staff]);
+                    rootRows << buildSystemObjectsLayerItem(staff, systemObjects[staff]);
                 }
             }
         }
     }
 
-    m_rootItem->setChildren(rows);
+    flushGroup();
+    m_rootItem->insertChildren(rootRows, 0);
 
-    for (AbstractLayoutPanelTreeItem* item : rows) {
+    const std::vector<AbstractLayoutPanelTreeItem*> flatRows = m_rootItem->partLevelRows();
+    for (AbstractLayoutPanelTreeItem* item : flatRows) {
         initExpanded(item);
     }
 
     endResetModel();
 
-    // The view shows expanded rows only when told
-    for (const AbstractLayoutPanelTreeItem* item : rows) {
-        if (item->isExpandable() && item->isExpanded()) {
-            emit expandedChanged(index(item->row(), 0, QModelIndex()), true);
+    // The view shows expanded rows only when told; a group that can't collapse too
+    for (const AbstractLayoutPanelTreeItem* item : flatRows) {
+        if (item->isExpanded() && !item->isEmpty()) {
+            emit expandedChanged(indexOf(item), true);
         }
     }
 
@@ -484,6 +507,26 @@ void LayoutPanelTreeModel::ungroupSharedGroup(const QString& sharedPartId)
     parts->ungroupSharedPart(ID(sharedPartId));
 }
 
+void LayoutPanelTreeModel::setSelectedSharedGroupsCombined(bool combined)
+{
+    const QModelIndexList selectedIndices = m_selectionModel->selectedIndexes();
+    for (const QModelIndex& index : selectedIndices) {
+        setSharedGroupCombined(index, combined);
+    }
+}
+
+void LayoutPanelTreeModel::setSharedGroupCombined(const QModelIndex& index, bool combined)
+{
+    const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
+    if (!item) {
+        return;
+    }
+
+    setLoadingBlocked(true);
+    m_notation->parts()->setSharedPartEnabled(item->id(), combined);
+    setLoadingBlocked(false);
+}
+
 void LayoutPanelTreeModel::toggleHideEmptyStaves(bool on)
 {
     if (!m_notation || isHideEmptyStavesEnabled() == on) {
@@ -499,30 +542,20 @@ void LayoutPanelTreeModel::toggleHideEmptyStaves(bool on)
 
 void LayoutPanelTreeModel::sortParts(PartList& parts, const PartList& referenceParts)
 {
-    // First collect ids of referenceParts to use in sorting further
-
-    std::vector<ID> referenceIdOrder;
-    referenceIdOrder.reserve(referenceParts.size());
-
+    std::map<ID, size_t> referenceIdx;
     for (const Part* part : referenceParts) {
-        referenceIdOrder.push_back(part->id());
+        referenceIdx.emplace(part->id(), referenceIdx.size());
     }
 
-    // Now we can define ordering function based on reference order
-    auto comparator = [&referenceIdOrder] (const Part* partA, const Part* partB) {
-        const ID& idA = partA->id();
-        const ID& idB = partB->id();
-
-        auto itA = std::find(referenceIdOrder.begin(), referenceIdOrder.end(), idA);
-        auto itB = std::find(referenceIdOrder.begin(), referenceIdOrder.end(), idB);
-
-        auto idxA = std::distance(referenceIdOrder.begin(), itA);
-        auto idxB = std::distance(referenceIdOrder.begin(), itB);
-
-        return idxA < idxB;
+    // Parts not in referenceParts go last
+    const auto idx = [&referenceIdx](const Part* part) {
+        const std::map<ID, size_t>::const_iterator it = referenceIdx.find(part->id());
+        return it != referenceIdx.end() ? it->second : referenceIdx.size();
     };
 
-    std::stable_sort(parts.begin(), parts.end(), comparator);
+    std::stable_sort(parts.begin(), parts.end(), [&idx](const Part* partA, const Part* partB) {
+        return idx(partA) < idx(partB);
+    });
 }
 
 void LayoutPanelTreeModel::setLayoutPanelVisible(bool visible)
@@ -544,9 +577,39 @@ void LayoutPanelTreeModel::setLayoutPanelVisible(bool visible)
     }
 }
 
-void LayoutPanelTreeModel::selectRow(const QModelIndex& rowIndex)
+void LayoutPanelTreeModel::selectRow(const QModelIndex& rowIndex, bool extend)
 {
-    m_selectionModel->select(rowIndex);
+    const QModelIndexList selectedIndexes = m_selectionModel->selectedIndexes();
+    if (!extend || selectedIndexes.empty()) {
+        m_selectionModel->select(rowIndex, QItemSelectionModel::ClearAndSelect);
+        return;
+    }
+
+    m_selectionModel->select(rowRange(selectedIndexes.last(), rowIndex), QItemSelectionModel::Select);
+}
+
+QItemSelection LayoutPanelTreeModel::rowRange(const QModelIndex& from, const QModelIndex& to) const
+{
+    QItemSelection range;
+
+    // In score order, group instruments included
+    const std::vector<AbstractLayoutPanelTreeItem*> rows = m_rootItem->partLevelRows();
+    const size_t fromRow = muse::indexOf(rows, modelIndexToItem(from));
+    const size_t toRow = muse::indexOf(rows, modelIndexToItem(to));
+    if (fromRow != muse::nidx && toRow != muse::nidx) {
+        for (size_t row = std::min(fromRow, toRow); row <= std::max(fromRow, toRow); ++row) {
+            const QModelIndex index = indexOf(rows.at(row));
+            range.select(index, index);
+        }
+
+        return range;
+    }
+
+    if (from.parent() == to.parent()) {
+        range.select(from, to);
+    }
+
+    return range;
 }
 
 void LayoutPanelTreeModel::clearSelection()
@@ -573,13 +636,7 @@ void LayoutPanelTreeModel::moveSelectedRowsUp()
         return;
     }
 
-    const QModelIndexList selectedIndexList = sortedSelectedIndexes();
-    if (selectedIndexList.isEmpty()) {
-        return;
-    }
-
-    const QModelIndex& first = selectedIndexList.first();
-    moveRowRange(first.parent(), first.row(), selectedIndexList.last().row(), first.row() - 1);
+    moveSelectedRows(/*up*/ true);
 }
 
 void LayoutPanelTreeModel::moveSelectedRowsDown()
@@ -588,14 +645,19 @@ void LayoutPanelTreeModel::moveSelectedRowsDown()
         return;
     }
 
+    moveSelectedRows(/*up*/ false);
+}
+
+void LayoutPanelTreeModel::moveSelectedRows(bool up)
+{
     const QModelIndexList selectedIndexList = sortedSelectedIndexes();
     if (selectedIndexList.isEmpty()) {
         return;
     }
 
     const QModelIndex& first = selectedIndexList.first();
-    const QModelIndex& last = selectedIndexList.last();
-    moveRowRange(first.parent(), first.row(), last.row(), last.row() + 1);
+    const int lastRow = selectedIndexList.last().row();
+    moveRowRange(first.parent(), first.row(), lastRow, up ? first.row() - 1 : lastRow + 1);
 }
 
 void LayoutPanelTreeModel::removeSelectedRows()
@@ -641,29 +703,30 @@ void LayoutPanelTreeModel::removeSelectedRows()
 
 void LayoutPanelTreeModel::removeChildRows(const QModelIndexList& indexes)
 {
-    const QModelIndex parent = indexes.first().parent();
-    AbstractLayoutPanelTreeItem* parentItem = itemOrRoot(parent);
-
-    QList<AbstractLayoutPanelTreeItem*> children;
-    children.reserve(indexes.size());
-    for (const QModelIndex& index : indexes) {
-        children << modelIndexToItem(index);
-    }
+    const std::vector<ChildRows> rowsByParent = childRowsByParent(indexes);
 
     setLoadingBlocked(true);
 
-    for (AbstractLayoutPanelTreeItem* child : children) {
-        const int row = child->row();
-        beginRemoveRows(parent, row, row);
-        parentItem->removeChildren(row, 1);
-        endRemoveRows();
+    INotationParts::ItemsRemoval removal;
+
+    for (const ChildRows& rows : rowsByParent) {
+        for (AbstractLayoutPanelTreeItem* child : rows.children) {
+            const int row = child->row();
+            beginRemoveRows(indexOf(rows.parent), row, row);
+            rows.parent->removeChildren(row);
+            endRemoveRows();
+
+            child->collectRemoval(removal);
+        }
     }
 
-    // After the rows, so the score's notifications don't find them
-    parentItem->removeChildrenFromScore(children);
+    // After the rows, so the score's notifications don't find them; one undo step
+    m_masterNotation->parts()->removeItems(removal);
 
-    for (AbstractLayoutPanelTreeItem* child : children) {
-        child->deleteLater();
+    for (const ChildRows& rows : rowsByParent) {
+        for (AbstractLayoutPanelTreeItem* child : rows.children) {
+            child->deleteLater();
+        }
     }
 
     setLoadingBlocked(false);
@@ -828,7 +891,7 @@ void LayoutPanelTreeModel::expandSharedGroup(const ID& sharedPartId)
     // Also for a new group, opened on the next reload
     m_expandedItems.insert(sharedPartId);
     if (const AbstractLayoutPanelTreeItem* group = m_rootItem->childAtId(sharedPartId, LayoutPanelItemType::SHARED_PART)) {
-        setExpanded(index(group->row(), 0, QModelIndex()), true);
+        setExpanded(indexOf(group), true);
     }
 }
 
@@ -839,8 +902,7 @@ bool LayoutPanelTreeModel::moveRowRange(const QModelIndex& parent, int firstRow,
         return false;
     }
 
-    const bool isDrag = isDragInProgress();
-    const std::optional<AbstractLayoutPanelTreeItem::RowMove> move = parentItem->resolveMove(firstRow, lastRow, targetRow, isDrag);
+    const std::optional<AbstractLayoutPanelTreeItem::RowMove> move = parentItem->resolveMove(firstRow, lastRow, targetRow);
     if (!move) {
         return false;
     }
@@ -850,22 +912,39 @@ bool LayoutPanelTreeModel::moveRowRange(const QModelIndex& parent, int firstRow,
         setLoadingBlocked(false);
     };
 
-    const int sourceLastRow = move->sourceRow + move->count - 1;
-    const int destinationRow = sourceLastRow > move->destinationRow ? move->destinationRow : move->destinationRow + 1;
+    AbstractLayoutPanelTreeItem* destinationParent = move->destinationParent ? move->destinationParent : parentItem;
 
     // E.g. a destination inside the moved rows, or right below them
-    if (!beginMoveRows(parent, move->sourceRow, sourceLastRow, parent, destinationRow)) {
+    if (!moveItemRows(parentItem, move->sourceRow, move->count, destinationParent, move->destinationRow)) {
         return false;
     }
 
-    parentItem->moveChildren(move->sourceRow, move->count, destinationRow, !isDrag);
-    endMoveRows();
-
-    if (!isDrag) {
+    if (!isDragInProgress()) {
+        destinationParent->applyChildrenOrderToScore();
         updateSystemObjectLayers();
     }
 
     updateRearrangementAvailability();
+
+    return true;
+}
+
+bool LayoutPanelTreeModel::moveItemRows(AbstractLayoutPanelTreeItem* sourceParent, int sourceRow, int count,
+                                        AbstractLayoutPanelTreeItem* destinationParent, int destinationRow)
+{
+    if (!beginMoveRows(indexOf(sourceParent), sourceRow, sourceRow + count - 1, indexOf(destinationParent), destinationRow)) {
+        return false;
+    }
+
+    if (sourceParent == destinationParent) {
+        sourceParent->moveChildren(sourceRow, count, destinationRow);
+    } else {
+        const QList<AbstractLayoutPanelTreeItem*> rows = sourceParent->childItems().mid(sourceRow, count);
+        sourceParent->removeChildren(sourceRow, count);
+        destinationParent->insertChildren(rows, destinationRow);
+    }
+
+    endMoveRows();
 
     return true;
 }
@@ -876,7 +955,10 @@ void LayoutPanelTreeModel::startActiveDrag(const QModelIndex& draggedIndex)
     m_isDragHoverPending = false;
 
     m_draggedIndex = draggedIndex;
+
+    const AbstractLayoutPanelTreeItem* dragged = modelIndexToItem(draggedIndex);
     m_dragStartRow = draggedIndex.row();
+    m_dragStartParent = dragged ? dragged->parentItem() : nullptr;
     emit draggedIndexChanged();
 
     if (AbstractLayoutPanelTreeItem* item = draggedItem()) {
@@ -909,6 +991,14 @@ void LayoutPanelTreeModel::dragLeave(const QModelIndex& index)
 bool LayoutPanelTreeModel::isDragInProgress() const
 {
     return m_dragStartRow != -1;
+}
+
+void LayoutPanelTreeModel::resetDrag()
+{
+    m_draggedIndex = QPersistentModelIndex();
+    m_dragStartRow = -1;
+    m_dragStartParent = nullptr;
+    emit draggedIndexChanged();
 }
 
 void LayoutPanelTreeModel::queueDragHover()
@@ -945,12 +1035,17 @@ void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelI
         return;
     }
 
-    // A row deeper than the dragged one stands for its ancestor at the dragged row's level
-    while (target->parentItem() && target->parentItem() != source->parentItem()) {
+    // A deeper row stands for its ancestor at the dragged row's level, or at its parent's level to leave the parent
+    const AbstractLayoutPanelTreeItem* sourceParent = source->parentItem();
+    const auto isOnDragLevel = [sourceParent](const AbstractLayoutPanelTreeItem* item) {
+        return item->parentItem() == sourceParent || item->parentItem() == sourceParent->parentItem();
+    };
+
+    while (target->parentItem() && !isOnDragLevel(target)) {
         target = target->parentItem();
     }
 
-    if (target->parentItem() != source->parentItem()) {
+    if (!isOnDragLevel(target)) {
         setDropTarget(nullptr);
         return;
     }
@@ -958,11 +1053,35 @@ void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelI
     AbstractLayoutPanelTreeItem* dropTarget = target->dropTarget(source, position);
     setDropTarget(dropTarget);
 
-    const int row = m_draggedIndex.row();
-    if (!dropTarget && target->canAcceptDrop(source, position)
-        && moveRowRange(m_draggedIndex.parent(), row, row, target->row())) {
+    if (!dropTarget && target->canAcceptDrop(source, position) && moveDraggedRowOnto(target)) {
         emit draggedIndexChanged();
     }
+}
+
+bool LayoutPanelTreeModel::moveDraggedRowOnto(const AbstractLayoutPanelTreeItem* target)
+{
+    AbstractLayoutPanelTreeItem* source = draggedItem();
+    AbstractLayoutPanelTreeItem* sourceParent = source->parentItem();
+    const int row = m_draggedIndex.row();
+
+    if (target->parentItem() == sourceParent) {
+        return moveRowRange(m_draggedIndex.parent(), row, row, target->row());
+    }
+
+    // On the parent's level: out of the parent, past the target
+    if (!sourceParent->canDragChildOut(row)) {
+        return false;
+    }
+
+    AbstractLayoutPanelTreeItem* destinationParent = sourceParent->parentItem();
+    const bool up = target->row() <= sourceParent->row();
+    if (!moveItemRows(sourceParent, row, 1, destinationParent, up ? target->row() : target->row() + 1)) {
+        return false;
+    }
+
+    updateRearrangementAvailability();
+
+    return true;
 }
 
 void LayoutPanelTreeModel::setDropTarget(AbstractLayoutPanelTreeItem* target)
@@ -985,10 +1104,8 @@ void LayoutPanelTreeModel::endActiveDrag()
     applyDragHover();
 
     AbstractLayoutPanelTreeItem* item = draggedItem();
-    const bool isMoved = item && item->row() != m_dragStartRow;
-    m_draggedIndex = QPersistentModelIndex();
-    m_dragStartRow = -1;
-    emit draggedIndexChanged();
+    const bool isMoved = item && (item->row() != m_dragStartRow || item->parentItem() != m_dragStartParent);
+    resetDrag();
 
     if (item) {
         updateExpanded(item);
@@ -1005,13 +1122,11 @@ void LayoutPanelTreeModel::endActiveDrag()
         return;
     }
 
-    setLoadingBlocked(true);
-
     if (isMoved) {
+        setLoadingBlocked(true);
         item->parentItem()->applyChildrenOrderToScore();
+        setLoadingBlocked(false);
     }
-
-    setLoadingBlocked(false);
 
     updateSystemObjectLayers();
 }
@@ -1030,24 +1145,6 @@ void LayoutPanelTreeModel::changeVisibility(const QModelIndex& index, bool visib
 
     AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
     item->setIsVisible(visible);
-
-    setLoadingBlocked(false);
-}
-
-void LayoutPanelTreeModel::changeEnabledOfSelectedRows(bool enable)
-{
-    const QModelIndexList selectedIndices = m_selectionModel->selectedIndexes();
-    for (const QModelIndex& index : selectedIndices) {
-        changeEnabled(index, enable);
-    }
-}
-
-void LayoutPanelTreeModel::changeEnabled(const QModelIndex& index, bool enable)
-{
-    setLoadingBlocked(true);
-
-    AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-    item->setIsEnabled(enable);
 
     setLoadingBlocked(false);
 }
@@ -1080,15 +1177,9 @@ void LayoutPanelTreeModel::setAllExpanded(bool expand)
         return;
     }
 
-    for (AbstractLayoutPanelTreeItem* item : m_rootItem->childItems()) {
+    for (AbstractLayoutPanelTreeItem* item : m_rootItem->partLevelRows()) {
         applyExpanded(item, expand);
     }
-}
-
-bool LayoutPanelTreeModel::isRowHidden(const QModelIndex& index) const
-{
-    const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-    return item && item->isHiddenByCollapse();
 }
 
 void LayoutPanelTreeModel::restoreNavigation()
@@ -1109,51 +1200,17 @@ QModelIndex LayoutPanelTreeModel::index(int row, int column, const QModelIndex& 
         return QModelIndex();
     }
 
-    const AbstractLayoutPanelTreeItem* parentItem = nullptr;
-
-    if (!parent.isValid()) {
-        parentItem = m_rootItem;
-    } else {
-        parentItem = modelIndexToItem(parent);
-    }
-
-    if (!parentItem) {
-        return QModelIndex();
-    }
-
-    AbstractLayoutPanelTreeItem* childItem = parentItem->childAtRow(row);
-
-    if (childItem) {
-        return createIndex(row, column, childItem);
-    }
-
-    return QModelIndex();
+    return createIndex(row, column, itemOrRoot(parent)->childAtRow(row));
 }
 
 QModelIndex LayoutPanelTreeModel::parent(const QModelIndex& child) const
 {
-    if (!child.isValid()) {
-        return QModelIndex();
-    }
-
-    const AbstractLayoutPanelTreeItem* childItem = modelIndexToItem(child);
-    AbstractLayoutPanelTreeItem* parentItem = childItem->parentItem();
-
-    if (parentItem == m_rootItem) {
-        return QModelIndex();
-    }
-
-    return createIndex(parentItem->row(), 0, parentItem);
+    return child.isValid() ? indexOf(modelIndexToItem(child)->parentItem()) : QModelIndex();
 }
 
 int LayoutPanelTreeModel::rowCount(const QModelIndex& parent) const
 {
-    const AbstractLayoutPanelTreeItem* parentItem = m_rootItem;
-
-    if (parent.isValid()) {
-        parentItem = modelIndexToItem(parent);
-    }
-
+    const AbstractLayoutPanelTreeItem* parentItem = itemOrRoot(parent);
     return parentItem ? parentItem->childCount() : 0;
 }
 
@@ -1306,8 +1363,8 @@ void LayoutPanelTreeModel::updateRearrangementAvailability()
     const int lastRow = selectedIndexList.last().row();
     const AbstractLayoutPanelTreeItem* parentItem = itemOrRoot(selectedIndexList.first().parent());
 
-    setIsMovingUpAvailable(parentItem->resolveMove(firstRow, lastRow, firstRow - 1, false /*isDrag*/).has_value());
-    setIsMovingDownAvailable(parentItem->resolveMove(firstRow, lastRow, lastRow + 1, false /*isDrag*/).has_value());
+    setIsMovingUpAvailable(parentItem->resolveMove(firstRow, lastRow, firstRow - 1).has_value());
+    setIsMovingDownAvailable(parentItem->resolveMove(firstRow, lastRow, lastRow + 1).has_value());
 }
 
 bool LayoutPanelTreeModel::isMovableSelection(const QModelIndexList& sortedIndexes) const
@@ -1338,29 +1395,63 @@ bool LayoutPanelTreeModel::isMovableSelection(const QModelIndexList& sortedIndex
 void LayoutPanelTreeModel::updateRemovingAvailability()
 {
     const QModelIndexList selectedIndexes = m_selectionModel->selectedIndexes();
-    const QModelIndex parent = selectedIndexes.empty() ? QModelIndex() : selectedIndexes.first().parent();
 
-    //! NOTE: all selected items must have the same parent
-    const auto isRemovable = [this, &parent](const QModelIndex& index) {
+    const auto isRemovable = [this](const QModelIndex& index) {
         const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-        return item && item->isRemovable() && index.parent() == parent;
+        return item && item->isRemovable();
     };
 
-    bool isRemovingAvailable = !selectedIndexes.empty()
-                               && std::all_of(selectedIndexes.cbegin(), selectedIndexes.cend(), isRemovable);
-
-    //! NOTE: the user is allowed to remove all children only for the root item
-    if (isRemovingAvailable && parent.isValid()) {
-        const QList<AbstractLayoutPanelTreeItem*>& children = modelIndexToItem(parent)->childItems();
-        const qsizetype removableChildCount = std::count_if(children.cbegin(), children.cend(),
-                                                            [](const AbstractLayoutPanelTreeItem* item) {
-            return item->isRemovable();
-        });
-
-        isRemovingAvailable = selectedIndexes.size() < removableChildCount;
+    if (selectedIndexes.empty() || !std::all_of(selectedIndexes.cbegin(), selectedIndexes.cend(), isRemovable)) {
+        setIsRemovingAvailable(false);
+        return;
     }
 
-    setIsRemovingAvailable(isRemovingAvailable);
+    // Each parent decides about its own rows
+    const std::vector<ChildRows> rowsByParent = childRowsByParent(selectedIndexes);
+    setIsRemovingAvailable(std::all_of(rowsByParent.cbegin(), rowsByParent.cend(), [](const ChildRows& rows) {
+        return rows.parent->canRemoveChildren(rows.children);
+    }));
+}
+
+std::vector<LayoutPanelTreeModel::ChildRows> LayoutPanelTreeModel::childRowsByParent(const QModelIndexList& indexes) const
+{
+    QSet<const AbstractLayoutPanelTreeItem*> items;
+    for (const QModelIndex& index : indexes) {
+        items << modelIndexToItem(index);
+    }
+
+    const auto hasSelectedAncestor = [&items](const AbstractLayoutPanelTreeItem* item) {
+        for (const AbstractLayoutPanelTreeItem* parent = item->parentItem(); parent; parent = parent->parentItem()) {
+            if (items.contains(parent)) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    std::vector<ChildRows> result;
+
+    for (const QModelIndex& index : indexes) {
+        AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
+
+        // Removed with its ancestor
+        if (hasSelectedAncestor(item)) {
+            continue;
+        }
+
+        AbstractLayoutPanelTreeItem* parent = item->parentItem();
+        std::vector<ChildRows>::iterator it = std::find_if(result.begin(), result.end(), [parent](const ChildRows& rows) {
+            return rows.parent == parent;
+        });
+
+        if (it == result.end()) {
+            result.push_back({ parent, { item } });
+        } else {
+            it->children << item;
+        }
+    }
+
+    return result;
 }
 
 void LayoutPanelTreeModel::updateSelectedItemsType()
@@ -1388,12 +1479,13 @@ void LayoutPanelTreeModel::updateIsAddingSystemMarkingsAvailable()
     bool addingSysMarkAvailable = false;
 
     if (isAddingAvailable() && isMasterScore()) {
-        const QList<AbstractLayoutPanelTreeItem*>& children = m_rootItem->childItems();
-        const qsizetype systemLayerCount = std::count_if(children.cbegin(), children.cend(), [](const AbstractLayoutPanelTreeItem* item) {
+        const std::vector<AbstractLayoutPanelTreeItem*> children = m_rootItem->partLevelRows();
+        const std::ptrdiff_t systemLayerCount = std::count_if(children.cbegin(),
+                                                              children.cend(), [](const AbstractLayoutPanelTreeItem* item) {
             return item->type() == LayoutPanelItemType::SYSTEM_OBJECTS_LAYER;
         });
 
-        addingSysMarkAvailable = systemLayerCount < 0.5 * m_rootItem->childCount();
+        addingSysMarkAvailable = systemLayerCount < 0.5 * children.size();
     }
 
     if (addingSysMarkAvailable != m_isAddingSystemMarkingsAvailable) {
@@ -1445,7 +1537,16 @@ void LayoutPanelTreeModel::initExpanded(AbstractLayoutPanelTreeItem* item)
     });
 
     connect(item, &AbstractLayoutPanelTreeItem::isExpandedChanged, this, [this, item]() {
-        emit expandedChanged(index(item->row(), 0, QModelIndex()), item->isExpanded());
+        emit expandedChanged(indexOf(item), item->isExpanded());
+
+        // The view doesn't keep the state of rows it doesn't show, e.g. a collapsed group's instruments
+        if (item->isExpanded()) {
+            for (const AbstractLayoutPanelTreeItem* child : item->childItems()) {
+                if (!child->isEmpty()) {
+                    emit expandedChanged(indexOf(child), child->isExpanded());
+                }
+            }
+        }
     });
 }
 
@@ -1511,7 +1612,7 @@ muse::async::Promise<bool> LayoutPanelTreeModel::askAboutRemovingInstruments(int
     }, muse::async::PromiseType::AsyncByBody);
 }
 
-AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::buildSharedPartItem(const Part* part)
+SharedPartTreeItem* LayoutPanelTreeModel::buildSharedPartItem(const Part* part)
 {
     auto sharedPartItem = new SharedPartTreeItem(m_masterNotation, m_notation, m_rootItem);
     sharedPartItem->init(part);
@@ -1519,28 +1620,30 @@ AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::buildSharedPartItem(const Par
     return sharedPartItem;
 }
 
-AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::buildMasterPartItem(const Part* masterPart)
+PartTreeItem* LayoutPanelTreeModel::buildMasterPartItem(const Part* masterPart)
 {
     TRACEFUNC;
 
     auto partItem = new PartTreeItem(m_masterNotation, m_notation, m_rootItem);
     partItem->init(masterPart);
 
+    QList<AbstractLayoutPanelTreeItem*> rows;
     for (const Staff* staff : m_masterNotation->parts()->staffList(partItem->id())) {
-        auto staffItem = buildMasterStaffItem(staff, partItem);
-        partItem->appendChild(staffItem);
+        rows << buildMasterStaffItem(staff, partItem);
     }
 
     if (needsAddStaffRow(masterPart, partItem)) {
-        partItem->appendChild(buildAddStaffControlItem(partItem->id(), partItem));
+        rows << buildAddStaffControlItem(partItem->id(), partItem);
     }
+
+    partItem->insertChildren(rows, 0);
 
     setupStavesConnections(partItem->id());
 
     return partItem;
 }
 
-AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::buildMasterStaffItem(const Staff* masterStaff, QObject* parent)
+StaffTreeItem* LayoutPanelTreeModel::buildMasterStaffItem(const Staff* masterStaff, QObject* parent)
 {
     auto result = new StaffTreeItem(m_masterNotation, m_notation, parent);
     result->init(masterStaff);
@@ -1548,8 +1651,8 @@ AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::buildMasterStaffItem(const St
     return result;
 }
 
-AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::buildSystemObjectsLayerItem(const mu::notation::Staff* masterStaff,
-                                                                               const SystemObjectGroups& systemObjects)
+SystemObjectsLayerTreeItem* LayoutPanelTreeModel::buildSystemObjectsLayerItem(const mu::notation::Staff* masterStaff,
+                                                                              const SystemObjectGroups& systemObjects)
 {
     auto result = new SystemObjectsLayerTreeItem(m_masterNotation, m_notation, m_rootItem);
     result->init(masterStaff, systemObjects);
@@ -1557,7 +1660,7 @@ AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::buildSystemObjectsLayerItem(c
     return result;
 }
 
-AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::buildAddStaffControlItem(const muse::ID& partId, QObject* parent)
+StaffControlTreeItem* LayoutPanelTreeModel::buildAddStaffControlItem(const muse::ID& partId, QObject* parent)
 {
     auto result = new StaffControlTreeItem(m_masterNotation, m_notation, parent);
     result->init(partId);
@@ -1582,13 +1685,21 @@ void LayoutPanelTreeModel::updateSystemObjectLayers()
     // Create copy, because we're going to modify them
     const INotationPartsPtr notationParts = m_masterNotation->notation()->parts();
     std::vector<Staff*> newSystemObjectStaves = notationParts->systemObjectStaves();
-    QList<AbstractLayoutPanelTreeItem*> children = m_rootItem->childItems();
+    const std::vector<AbstractLayoutPanelTreeItem*> children = m_rootItem->partLevelRows();
 
     // Remove old system object layers
     std::vector<SystemObjectsLayerTreeItem*> existingSystemObjectLayers;
+    QHash<const Part*, const PartTreeItem*> partItems;
 
     for (AbstractLayoutPanelTreeItem* item : children) {
-        if (item->type() != LayoutPanelItemType::SYSTEM_OBJECTS_LAYER) {
+        const LayoutPanelItemType::ItemType type = item->type();
+        if (type == LayoutPanelItemType::PART || type == LayoutPanelItemType::SHARED_PART) {
+            const PartTreeItem* partItem = static_cast<const PartTreeItem*>(item);
+            partItems.insert(partItem->part(), partItem);
+            continue;
+        }
+
+        if (type != LayoutPanelItemType::SYSTEM_OBJECTS_LAYER) {
             continue;
         }
 
@@ -1598,29 +1709,36 @@ void LayoutPanelTreeModel::updateSystemObjectLayers()
             continue;
         }
 
+        AbstractLayoutPanelTreeItem* parentItem = layerItem->parentItem();
         int row = layerItem->row();
-        beginRemoveRows(QModelIndex(), row, row);
-        m_rootItem->removeChildren(row, 1);
+        beginRemoveRows(indexOf(parentItem), row, row);
+        parentItem->removeChildren(row);
         endRemoveRows();
     }
 
     SystemObjectGroupsByStaff systemObjects = collectSystemObjectGroups(notationParts->systemObjectStaves());
 
+    auto layerAnchor = [](const Staff* staff, const PartTreeItem* partItem) -> const AbstractLayoutPanelTreeItem* {
+        // Below: after the whole group
+        const PartTreeItem* group = partItem->sharedGroupHeader();
+        return staff->hasSystemObjectsBelowBottomStaff() && group ? group : partItem;
+    };
+
     // Update position of existing layers if changed
     for (SystemObjectsLayerTreeItem* layerItem : existingSystemObjectLayers) {
-        const PartTreeItem* partItem = findPartItemByStaff(layerItem->staff());
+        const PartTreeItem* partItem = partItems.value(layerItem->staff()->part());
         IF_ASSERT_FAILED(partItem) {
             continue;
         }
 
-        const int partRow = partItem->row();
-        const int layerRow = layerItem->row();
-        const int correctLayerRow = layerItem->staff()->hasSystemObjectsBelowBottomStaff() ? partRow + 1 : partRow - 1;
+        const bool isBelow = layerItem->staff()->hasSystemObjectsBelowBottomStaff();
+        const AbstractLayoutPanelTreeItem* anchor = layerAnchor(layerItem->staff(), partItem);
+        AbstractLayoutPanelTreeItem* parent = anchor->parentItem();
+        const int targetRow = isBelow ? anchor->row() + 1 : anchor->row();
+        const int correctLayerRow = isBelow ? anchor->row() + 1 : anchor->row() - 1;
 
-        if (layerRow != correctLayerRow) {
-            beginMoveRows(QModelIndex(), layerRow, layerRow, QModelIndex(), partRow);
-            m_rootItem->moveChildren(layerRow, 1, partRow, false /*updateNotation*/);
-            endMoveRows();
+        if (layerItem->parentItem() != parent || layerItem->row() != correctLayerRow) {
+            moveItemRows(layerItem->parentItem(), layerItem->row(), 1, parent, targetRow);
         }
 
         layerItem->setSystemObjects(systemObjects[layerItem->staff()]);
@@ -1628,20 +1746,23 @@ void LayoutPanelTreeModel::updateSystemObjectLayers()
 
     // Create new system object layers
     for (const Staff* staff : newSystemObjectStaves) {
-        const PartTreeItem* partItem = findPartItemByStaff(staff);
+        const PartTreeItem* partItem = partItems.value(staff->part());
         if (!partItem) {
             continue;
         }
 
         AbstractLayoutPanelTreeItem* newItem = buildSystemObjectsLayerItem(staff, systemObjects[staff]);
-        const int row = staff->hasSystemObjectsBelowBottomStaff() ? partItem->row() + 1 : partItem->row();
+        const AbstractLayoutPanelTreeItem* anchor = layerAnchor(staff, partItem);
+        AbstractLayoutPanelTreeItem* parent = anchor->parentItem();
+        const int row = staff->hasSystemObjectsBelowBottomStaff() ? anchor->row() + 1 : anchor->row();
 
-        beginInsertRows(QModelIndex(), row, row);
-        m_rootItem->insertChild(newItem, row);
+        beginInsertRows(indexOf(parent), row, row);
+        parent->insertChild(newItem, row);
         endInsertRows();
 
-        if (row != 0 && m_systemStaffToSelect == staff->id()) {
-            m_selectionModel->select(createIndex(row, 0, newItem));
+        const bool isFirstRow = parent == m_rootItem && row == 0;
+        if (!isFirstRow && m_systemStaffToSelect == staff->id()) {
+            m_selectionModel->select(indexOf(newItem));
             m_systemStaffToSelect = ID();
         }
     }
@@ -1655,17 +1776,17 @@ void LayoutPanelTreeModel::updateAddStaffControls()
         return;
     }
 
-    for (int row = 0; row < m_rootItem->childCount(); ++row) {
-        PartTreeItem* partItem = dynamic_cast<PartTreeItem*>(m_rootItem->childAtRow(row));
-        if (!partItem || partItem->type() != LayoutPanelItemType::PART) {
+    for (AbstractLayoutPanelTreeItem* item : m_rootItem->partLevelRows()) {
+        if (item->type() != LayoutPanelItemType::PART) {
             continue;
         }
 
+        PartTreeItem* partItem = static_cast<PartTreeItem*>(item);
         const Part* masterPart = m_masterNotation->parts()->part(partItem->id());
         const int lastRow = partItem->childCount() - 1;
         const bool hasControl = partItem->childType(lastRow) == LayoutPanelItemType::CONTROL_ADD_STAFF;
         const bool needsControl = needsAddStaffRow(masterPart, partItem);
-        const QModelIndex partIndex = index(row, 0, QModelIndex());
+        const QModelIndex partIndex = indexOf(partItem);
 
         if (needsControl && !hasControl) {
             beginInsertRows(partIndex, lastRow + 1, lastRow + 1);
@@ -1675,28 +1796,12 @@ void LayoutPanelTreeModel::updateAddStaffControls()
             AbstractLayoutPanelTreeItem* control = partItem->childAtRow(lastRow);
 
             beginRemoveRows(partIndex, lastRow, lastRow);
-            partItem->removeChildren(lastRow, 1);
+            partItem->removeChildren(lastRow);
             endRemoveRows();
 
             control->deleteLater();
         }
     }
-}
-
-const PartTreeItem* LayoutPanelTreeModel::findPartItemByStaff(const Staff* staff) const
-{
-    for (const AbstractLayoutPanelTreeItem* item : m_rootItem->childItems()) {
-        if (item->type() != LayoutPanelItemType::PART && item->type() != LayoutPanelItemType::SHARED_PART) {
-            continue;
-        }
-
-        const PartTreeItem* partItem = static_cast<const PartTreeItem*>(item);
-        if (partItem->part() == staff->part()) {
-            return partItem;
-        }
-    }
-
-    return nullptr;
 }
 
 const Staff* LayoutPanelTreeModel::resolveNewSystemObjectStaff() const
@@ -1726,11 +1831,66 @@ const Staff* LayoutPanelTreeModel::resolveNewSystemObjectStaff() const
         }
     }
 
-    for (const AbstractLayoutPanelTreeItem* item : m_rootItem->childItems()) {
+    for (const AbstractLayoutPanelTreeItem* item : m_rootItem->partLevelRows()) {
         if (const Staff* staff = resolveStaff(item)) {
             return staff;
         }
     }
 
     return nullptr;
+}
+
+QModelIndex LayoutPanelTreeModel::indexOf(const AbstractLayoutPanelTreeItem* item) const
+{
+    if (!item || item == m_rootItem) {
+        return QModelIndex();
+    }
+
+    return createIndex(item->row(), 0, item);
+}
+
+void LayoutPanelTreeModel::syncSharedGroups()
+{
+    if (!m_rootItem || !isMasterScore()) {
+        return;
+    }
+
+    // E.g. undo of a drag out of a group: the score's order is the same, the instrument's group isn't
+    bool isChanged = false;
+    PartTreeItem* group = nullptr;
+    int nextRootRow = 0;
+
+    for (AbstractLayoutPanelTreeItem* item : m_rootItem->partLevelRows()) {
+        if (item->type() == LayoutPanelItemType::SHARED_PART) {
+            group = static_cast<PartTreeItem*>(item);
+            nextRootRow = group->row() + 1;
+            continue;
+        }
+
+        if (item->type() != LayoutPanelItemType::PART) {
+            continue;
+        }
+
+        const PartTreeItem* partItem = static_cast<const PartTreeItem*>(item);
+        const bool isInGroup = group && partItem->part()->sharedPart() == group->part();
+        AbstractLayoutPanelTreeItem* parentItem = item->parentItem();
+
+        if (isInGroup && parentItem != group) {
+            moveItemRows(parentItem, item->row(), 1, group, group->childCount());
+            isChanged = true;
+        } else if (!isInGroup && parentItem != m_rootItem) {
+            moveItemRows(parentItem, item->row(), 1, m_rootItem, nextRootRow);
+            isChanged = true;
+        }
+
+        if (!isInGroup) {
+            nextRootRow = item->row() + 1;
+        }
+    }
+
+    if (isChanged) {
+        // The markings above the moved instruments
+        m_shouldUpdateSystemObjectLayers = true;
+        updateSystemObjectLayers();
+    }
 }

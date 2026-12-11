@@ -25,6 +25,7 @@
 #include "modularity/ioc.h"
 
 #include "../inotationselection.h"
+#include "../view/viewtypes.h"
 
 #include "igetscore.h"
 #include "../notationtypes.h"
@@ -93,7 +94,7 @@ public:
     muse::Ret select(SelectionTarget target);
     muse::Ret addToSelection(SelectionTarget target);
     muse::Ret select(const std::vector<EngravingItem*>& items, SelectType type = SelectType::REPLACE, staff_idx_t staffIdx = 0,
-                     engraving::KeyboardModifiers modifiers = {});
+                     KeyboardModifiers modifiers = {});
     void clearSelection();
     muse::async::Notification selectionChanged() const;
     void notifyAboutSelectionChangedIfNeed();
@@ -103,7 +104,7 @@ private:
     mu::engraving::Score* score() const;
 
     void doSelect(const std::vector<EngravingItem*>& elements, SelectType type, engraving::staff_idx_t staffIndex = 0,
-                  engraving::KeyboardModifiers modifiers = {});
+                  KeyboardModifiers modifiers = {});
 
     void selectElementsWithSameTypeOnSegment(mu::engraving::ElementType elementType, mu::engraving::Segment* segment);
     void selectFirstElement(bool frame = false);

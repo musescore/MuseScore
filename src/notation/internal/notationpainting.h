@@ -59,6 +59,7 @@ public:
     muse::SizeF pageSizeInch(const Options& opt) const override;
 
     void paintView(muse::draw::Painter* painter, const ViewOptions& viewOpt) override;
+    void paintInteraction(muse::draw::Painter* painter) override;
     void paintPdf(muse::draw::Painter* painter, const Options& opt) override;
     void paintPrint(muse::draw::Painter* painter, const Options& opt) override;
     void paintPng(muse::draw::Painter* painter, const Options& opt) override;
@@ -68,6 +69,7 @@ private:
 
     bool isPaintPageBorder() const;
     void doPaint(muse::draw::Painter* painter, const Options& opt, const muse::draw::Pixmap& pageWallpaper = muse::draw::Pixmap());
+    void doPaintInteraction(muse::draw::Painter* painter, bool invertColors);
     void paintPageBorder(muse::draw::Painter* painter, const mu::engraving::Page* page) const;
     void paintPageSheet(muse::draw::Painter* painter, const engraving::Page* page, const muse::RectF& pageRect, bool printPageBackground,
                         const muse::draw::Pixmap& pageWallpaper) const;

@@ -27,6 +27,7 @@
 #include "engraving/dom/articulation.h"
 #include "engraving/dom/chord.h"
 #include "engraving/dom/chordrest.h"
+#include "engraving/dom/drumset.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/input.h"
 #include "engraving/dom/jianpudurationline.h"
@@ -723,18 +724,21 @@ TEST_F(Engraving_NoteTests, jianpuDurationLinesReserveSpace)
 
 TEST_F(Engraving_NoteTests, jianpuOctave)
 {
-    EXPECT_EQ(pitch2JianpuOctave(36, Tpc::TPC_C, Key::C, KeyMode::MAJOR), -1);
-    EXPECT_EQ(pitch2JianpuOctave(48, Tpc::TPC_C, Key::C, KeyMode::MAJOR), 0);
-    EXPECT_EQ(pitch2JianpuOctave(60, Tpc::TPC_C, Key::C, KeyMode::MAJOR), 1);
-    EXPECT_EQ(pitch2JianpuOctave(72, Tpc::TPC_C, Key::C, KeyMode::MAJOR), 2);
+    EXPECT_EQ(pitch2JianpuOctave(48, Tpc::TPC_C, Key::C, KeyMode::MAJOR), -1);
+    EXPECT_EQ(pitch2JianpuOctave(60, Tpc::TPC_C, Key::C, KeyMode::MAJOR), 0);
+    EXPECT_EQ(pitch2JianpuOctave(72, Tpc::TPC_C, Key::C, KeyMode::MAJOR), 1);
+    EXPECT_EQ(pitch2JianpuOctave(84, Tpc::TPC_C, Key::C, KeyMode::MAJOR), 2);
 
-    EXPECT_EQ(pitch2JianpuOctave(43, Tpc::TPC_G, Key::G, KeyMode::MAJOR), -1);
-    EXPECT_EQ(pitch2JianpuOctave(48, Tpc::TPC_C, Key::G, KeyMode::MAJOR), -1);
-    EXPECT_EQ(pitch2JianpuOctave(55, Tpc::TPC_G, Key::G, KeyMode::MAJOR), 0);
-    EXPECT_EQ(pitch2JianpuOctave(60, Tpc::TPC_C, Key::G, KeyMode::MAJOR), 0);
-    EXPECT_EQ(pitch2JianpuOctave(66, Tpc::TPC_F_S, Key::G, KeyMode::MAJOR), 0);
-    EXPECT_EQ(pitch2JianpuOctave(67, Tpc::TPC_G, Key::G, KeyMode::MAJOR), 1);
-    EXPECT_EQ(pitch2JianpuOctave(79, Tpc::TPC_G, Key::G, KeyMode::MAJOR), 2);
+    EXPECT_EQ(pitch2JianpuOctave(48, Tpc::TPC_C, Key::C, KeyMode::MAJOR, -1), 0);
+    EXPECT_EQ(pitch2JianpuOctave(72, Tpc::TPC_C, Key::C, KeyMode::MAJOR, +1), 0);
+
+    EXPECT_EQ(pitch2JianpuOctave(55, Tpc::TPC_G, Key::G, KeyMode::MAJOR), -1);
+    EXPECT_EQ(pitch2JianpuOctave(60, Tpc::TPC_C, Key::G, KeyMode::MAJOR), -1);
+    EXPECT_EQ(pitch2JianpuOctave(67, Tpc::TPC_G, Key::G, KeyMode::MAJOR), 0);
+    EXPECT_EQ(pitch2JianpuOctave(72, Tpc::TPC_C, Key::G, KeyMode::MAJOR), 0);
+    EXPECT_EQ(pitch2JianpuOctave(78, Tpc::TPC_F_S, Key::G, KeyMode::MAJOR), 0);
+    EXPECT_EQ(pitch2JianpuOctave(79, Tpc::TPC_G, Key::G, KeyMode::MAJOR), 1);
+    EXPECT_EQ(pitch2JianpuOctave(91, Tpc::TPC_G, Key::G, KeyMode::MAJOR), 2);
 }
 
 TEST_F(Engraving_NoteTests, jianpuModeMapping)
@@ -785,13 +789,13 @@ TEST_F(Engraving_NoteTests, jianpuModeMapping)
     EXPECT_EQ(degree, u"1");
     EXPECT_TRUE(accidental.empty());
 
-    EXPECT_EQ(pitch2JianpuOctave(58, Tpc::TPC_B_B, cDorianTonic, KeyMode::DORIAN), 0);
-    EXPECT_EQ(pitch2JianpuOctave(60, Tpc::TPC_C, cDorianTonic, KeyMode::DORIAN), 0);
-    EXPECT_EQ(pitch2JianpuOctave(57, Tpc::TPC_A, aMinorTonic, KeyMode::MINOR), -1);
-    EXPECT_EQ(pitch2JianpuOctave(59, Tpc::TPC_B, aMinorTonic, KeyMode::MINOR), -1);
-    EXPECT_EQ(pitch2JianpuOctave(60, Tpc::TPC_C, aMinorTonic, KeyMode::MINOR), 0);
-    EXPECT_EQ(pitch2JianpuOctave(69, Tpc::TPC_A, aMinorTonic, KeyMode::MINOR), 0);
-    EXPECT_EQ(pitch2JianpuOctave(72, Tpc::TPC_C, aMinorTonic, KeyMode::MINOR), 1);
+    EXPECT_EQ(pitch2JianpuOctave(70, Tpc::TPC_B_B, cDorianTonic, KeyMode::DORIAN), 0);
+    EXPECT_EQ(pitch2JianpuOctave(72, Tpc::TPC_C, cDorianTonic, KeyMode::DORIAN), 0);
+    EXPECT_EQ(pitch2JianpuOctave(69, Tpc::TPC_A, aMinorTonic, KeyMode::MINOR), -1);
+    EXPECT_EQ(pitch2JianpuOctave(71, Tpc::TPC_B, aMinorTonic, KeyMode::MINOR), -1);
+    EXPECT_EQ(pitch2JianpuOctave(72, Tpc::TPC_C, aMinorTonic, KeyMode::MINOR), 0);
+    EXPECT_EQ(pitch2JianpuOctave(81, Tpc::TPC_A, aMinorTonic, KeyMode::MINOR), 0);
+    EXPECT_EQ(pitch2JianpuOctave(84, Tpc::TPC_C, aMinorTonic, KeyMode::MINOR), 1);
 }
 
 // KeyMode::UNKNOWN is the mode stored for any ordinary key signature that never had an
@@ -844,7 +848,9 @@ TEST_F(Engraving_NoteTests, LongNoteAfterShort_183746)
     score->inputState().setDuration(DurationType::V_128TH);
     score->inputState().setNoteEntryMode(true);
 
-    score->cmdEnterRest(DurationType::V_128TH);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving note tests"), [&](Transaction& tx) {
+        score->cmdEnterRest(tx, DurationType::V_128TH);
+    });
 
     score->inputState().setDuration(DurationType::V_BREVE);
     NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 47, 0, 0);
@@ -866,6 +872,88 @@ TEST_F(Engraving_NoteTests, LongNoteAfterShort_183746)
     }
     Fraction breveTicks = TDuration(DurationType::V_BREVE).ticks();
     EXPECT_TRUE(totalTicks == breveTicks);   // total duration same as a breve
+}
+
+//---------------------------------------------------------
+///   addTieVoice2FillsMeasure_34692
+///    adding a tie in voice 2 that fills the measure must leave the input cursor
+///    at the start of the next measure, not at the next voice-2 element further on
+//---------------------------------------------------------
+
+TEST_F(Engraving_NoteTests, addTieVoice2FillsMeasure_34692)
+{
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    InputState& is = score->inputState();
+    is.setTrack(1);
+    is.setNoteEntryMode(true);
+
+    // a voice-2 note far away, in measure 9
+    is.setSegment(score->tick2segment(Fraction(8, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_QUARTER);
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 35, false, false);
+
+    // a voice-2 half note at the start of measure 1
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_HALF);
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 35, false, false);
+
+    // tie it to a second half note, which fills measure 1
+    Note* note = firstNoteAtTick(score, Fraction(0, 1), 1);
+    ASSERT_TRUE(note);
+    score->select(note);
+    EditTie::cmdAddTie(score);
+
+    EXPECT_TRUE(note->tieFor());
+    EXPECT_EQ(is.tick(), Fraction(1, 1));
+    EXPECT_EQ(is.track(), 1u);
+
+    delete score;
+}
+
+//---------------------------------------------------------
+///   addTieVoice2RepitchMode_34692
+///    in re-pitch mode, adding a tie in voice 2 still moves the input cursor
+///    to the next chord, even when it is several measures later
+//---------------------------------------------------------
+
+TEST_F(Engraving_NoteTests, addTieVoice2RepitchMode_34692)
+{
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + u"empty.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    InputState& is = score->inputState();
+    is.setTrack(1);
+    is.setNoteEntryMode(true);
+
+    // a voice-2 note far away, in measure 9
+    is.setSegment(score->tick2segment(Fraction(8, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_QUARTER);
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 35, false, false);
+
+    // two voice-2 half notes filling measure 1
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_HALF);
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 35, false, false);
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 35, false, false);
+
+    // re-pitch the first half note, then tie it: the tie re-pitches the second half note
+    is.setNoteEntryMethod(NoteEntryMethod::REPITCH);
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    NoteInput::addPitch(score->transactionManager()->currentOrDummyTransaction(), score, 37, false, false);
+    Note* note = firstNoteAtTick(score, Fraction(0, 1), 1);
+    ASSERT_TRUE(note);
+    score->select(note);
+    EditTie::cmdAddTie(score);
+
+    EXPECT_TRUE(note->tieFor());
+    EXPECT_EQ(is.tick(), Fraction(8, 1));
+    EXPECT_EQ(is.track(), 1u);
+
+    delete score;
 }
 
 TEST_F(Engraving_NoteTests, PreserveLyricsOnRepitch)
@@ -1429,6 +1517,88 @@ TEST_F(Engraving_NoteTests, clickOnTabNoteSelectsIt)
     click(score, pos);
 
     EXPECT_EQ(score->selection().element(), tabNote);
+
+    delete score;
+}
+
+// the drum set, four quarter snares, and real-time input on the first
+static MasterScore* realtimeDrumScore()
+{
+    MasterScore* score = ScoreRW::readScore(NOTE_DATA_DIR + "drums.mscx");
+    if (!score) {
+        return nullptr;
+    }
+    InputState& is = score->inputState();
+    is.setTrack(0);
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setDuration(DurationType::V_QUARTER);
+    is.setNoteEntryMode(true);
+    for (int i = 0; i < 4; ++i) {
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Note tests"), [&](Transaction& tx) {
+            NoteInput::addMidiPitch(tx, score, 38, false, false);
+        });
+    }
+    is.setSegment(score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    is.setNoteEntryMethod(NoteEntryMethod::REALTIME_MANUAL);
+    return score;
+}
+
+static int unmappedDrumPitch(const Score* score)
+{
+    int pitch = 0;
+    while (score->inputState().drumset()->isValid(pitch)) {
+        ++pitch;
+    }
+    return pitch;
+}
+
+static void realtimeAdvance(Score* score, const std::vector<int>& heldPitches)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Note tests"), [&](Transaction& tx) {
+        NoteInput::realtimeAdvance(tx, score, false, heldPitches);
+    });
+}
+
+TEST_F(Engraving_NoteTests, RealtimeUnmappedDrumHeld)
+{
+    // [GIVEN] Real-time input on the first of four snares
+    MasterScore* score = realtimeDrumScore();
+    ASSERT_TRUE(score);
+
+    // [WHEN] The input advances with a key held that the drum set doesn't map
+    realtimeAdvance(score, { unmappedDrumPitch(score) });
+
+    // [THEN] The key is ignored: a rest replaces the second snare
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(score->inputState().tick(), Fraction(1, 4));
+    const ChordRest* cr = chordRestAtTick(score, Fraction(1, 4), 0);
+    ASSERT_TRUE(cr);
+    EXPECT_TRUE(cr->isRest());
+
+    delete score;
+}
+
+TEST_F(Engraving_NoteTests, RealtimeUnmappedDrumHeldWithSnare)
+{
+    // [GIVEN] Real-time input on the first of four snares
+    MasterScore* score = realtimeDrumScore();
+    ASSERT_TRUE(score);
+
+    // [WHEN] The input advances with a key held that the drum set doesn't map, then the snare
+    realtimeAdvance(score, { unmappedDrumPitch(score), 38 });
+
+    // [THEN] The snare is entered at the new position, tied from the first snare
+    EXPECT_TRUE(score->sanityCheck());
+    const ChordRest* first = chordRestAtTick(score, Fraction(0, 1), 0);
+    ASSERT_TRUE(first);
+    ASSERT_TRUE(first->isChord());
+    EXPECT_EQ(toChord(first)->notes().size(), 1u);
+    const ChordRest* second = chordRestAtTick(score, Fraction(1, 4), 0);
+    ASSERT_TRUE(second);
+    ASSERT_TRUE(second->isChord());
+    ASSERT_EQ(toChord(second)->notes().size(), 1u);
+    EXPECT_EQ(toChord(second)->upNote()->pitch(), 38);
+    EXPECT_TRUE(toChord(second)->upNote()->tieBack());
 
     delete score;
 }

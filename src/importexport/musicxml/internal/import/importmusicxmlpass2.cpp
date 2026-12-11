@@ -3189,7 +3189,8 @@ void MusicXmlParserPass2::measureLayout(Measure* measure)
         if (m_e.name() == "measure-distance") {
             const Spatium val(m_e.readDouble() / 10.0);
             if (!measure->prev() || !measure->prev()->isHBox()) {
-                MeasureBase* gap = m_score->insertBox(ElementType::HBOX, measure);
+                MeasureBase* gap
+                    = m_score->insertBox(m_score->transactionManager()->currentOrDummyTransaction(), ElementType::HBOX, measure);
                 toHBox(gap)->setBoxWidth(val);
             }
         } else {
@@ -4860,7 +4861,8 @@ void MusicXmlParserDirection::handleRepeats(Measure* measure, const Fraction tic
             MeasureBase* prevMeasureBase = measure->prev();
             bool hbox = prevMeasureBase && prevMeasureBase->isHBox();
             if (tb->isMarker() && toMarker(tb)->markerType() == MarkerType::CODA && !hbox) {
-                MeasureBase* gap = m_score->insertBox(ElementType::HBOX, measure);
+                MeasureBase* gap
+                    = m_score->insertBox(m_score->transactionManager()->currentOrDummyTransaction(), ElementType::HBOX, measure);
                 toHBox(gap)->setBoxWidth(10_sp);
             }
             tb->setVisible(m_visible);
@@ -8284,8 +8286,8 @@ void MusicXmlParserLyric::skipLogCurrElem()
 
 void MusicXmlParserLyric::readElision(String& formattedText)
 {
-    const String text = m_e.readText();
     const String smufl = m_e.attribute("smufl");
+    const String text = m_e.readText();
     if (!text.empty()) {
         formattedText += text;
     } else if (!smufl.empty()) {
@@ -9757,8 +9759,9 @@ void MusicXmlParserNotations::otherNotation()
                                                              m_e.attributes(), u"notations", id);
         notation.setVisible(m_visible);
         m_notations.push_back(notation);
-        m_e.skipCurrentElement();
     }
+
+    m_e.skipCurrentElement();
 }
 
 //---------------------------------------------------------

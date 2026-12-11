@@ -102,16 +102,6 @@ protected:
         return addElement(Factory::createSystemText(m_score->dummy()), staff);
     }
 
-    RehearsalMark* addRehearsalMark(const Staff* staff)
-    {
-        return addElement(Factory::createRehearsalMark(m_score->dummy()), staff);
-    }
-
-    Marker* addMarker(const Staff* staff)
-    {
-        return addElement(Factory::createMarker(m_score->dummy()), staff);
-    }
-
     static SystemObjectsGroup group(std::vector<EngravingItem*> items)
     {
         return SystemObjectsGroup { items.front()->type(), items, nullptr };
@@ -189,6 +179,19 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, SetStaff_None)
     EXPECT_TRUE(m_item->staffId().isEmpty());
 }
 
+TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, CollectRemoval_Markings)
+{
+    // [GIVEN] The second staff's markings row
+    m_item->init(staff(1), {});
+
+    // [WHEN] Its removal is collected
+    INotationParts::ItemsRemoval removal;
+    m_item->collectRemoval(removal);
+
+    // [THEN] Only the staff's markings are in it
+    EXPECT_EQ(removal, (INotationParts::ItemsRemoval { {}, {}, IDList { staff(1)->id() } }));
+}
+
 TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Title_NoMarkings)
 {
     // [WHEN] The row is built for a staff without markings
@@ -223,8 +226,8 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Title_SeveralGroups)
     const SystemObjectGroups groups {
         group({ tempo }),
         group({ addSystemText(staff(0)) }),
-        group({ addRehearsalMark(staff(0)) }),
-        group({ addMarker(staff(0)) }),
+        group({ addElement(Factory::createRehearsalMark(m_score->dummy()), staff(0)) }),
+        group({ addElement(Factory::createMarker(m_score->dummy()), staff(0)) }),
     };
 
     // [WHEN] The row is built

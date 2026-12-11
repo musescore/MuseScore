@@ -38,6 +38,11 @@ enum class PlaybackCursorType {
     STEPPED
 };
 
+enum class MidiInputPitch {
+    Written,
+    Sounding
+};
+
 enum class MixerSectionType {
     Unknown,
     Labels,

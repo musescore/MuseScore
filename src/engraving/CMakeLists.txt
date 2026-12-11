@@ -130,8 +130,12 @@ target_sources(engraving PRIVATE
     editing/editdata.h
     editing/editduration.cpp
     editing/editduration.h
+    editing/editdynamic.cpp
+    editing/editdynamic.h
     editing/editenharmonicspelling.cpp
     editing/editenharmonicspelling.h
+    editing/editerror.cpp
+    editing/editerror.h
     editing/editexcerpt.cpp
     editing/editexcerpt.h
     editing/editfretboarddiagram.cpp

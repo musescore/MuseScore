@@ -26,6 +26,7 @@
 #include <set>
 
 #include <QAbstractItemModel>
+#include <QItemSelection>
 #include <QPersistentModelIndex>
 #include <QQmlParserStatus>
 #include <QVariant>
@@ -51,6 +52,10 @@ class ItemMultiSelectionModel;
 namespace mu::instrumentsscene {
 class PartTreeItem;
 class RootTreeItem;
+class SharedPartTreeItem;
+class StaffControlTreeItem;
+class StaffTreeItem;
+class SystemObjectsLayerTreeItem;
 class LayoutPanelTreeModel : public QAbstractItemModel, public QQmlParserStatus, public muse::async::Asyncable, public muse::Contextable
 {
     Q_OBJECT
@@ -112,14 +117,21 @@ public:
 
     Q_INVOKABLE void load();
     Q_INVOKABLE void showOtherInstruments();
+
     Q_INVOKABLE void toggleStaveSharing(bool on);
     Q_INVOKABLE void ungroupSharedGroup(const QString& sharedPartId);
+    Q_INVOKABLE void setSelectedSharedGroupsCombined(bool combined);
+    Q_INVOKABLE void setSharedGroupCombined(const QModelIndex& index, bool combined);
+
     Q_INVOKABLE void toggleHideEmptyStaves(bool on);
     Q_INVOKABLE void setLayoutPanelVisible(bool visible);
-    Q_INVOKABLE void selectRow(const QModelIndex& rowIndex);
+
+    Q_INVOKABLE void selectRow(const QModelIndex& rowIndex, bool extend = false);
     Q_INVOKABLE void clearSelection();
+
     Q_INVOKABLE void addInstruments();
     Q_INVOKABLE void addSystemMarkings();
+
     Q_INVOKABLE void moveSelectedRowsUp();
     Q_INVOKABLE void moveSelectedRowsDown();
     Q_INVOKABLE void removeSelectedRows();
@@ -129,12 +141,9 @@ public:
 
     Q_INVOKABLE void changeVisibilityOfSelectedRows(bool visible);
     Q_INVOKABLE void changeVisibility(const QModelIndex& index, bool visible);
-    Q_INVOKABLE void changeEnabledOfSelectedRows(bool enable);
-    Q_INVOKABLE void changeEnabled(const QModelIndex& index, bool enable);
 
     Q_INVOKABLE void setExpanded(const QModelIndex& index, bool expand);
     Q_INVOKABLE void setAllExpanded(bool expand);
-    Q_INVOKABLE bool isRowHidden(const QModelIndex& index) const;
 
     Q_INVOKABLE void restoreNavigation();
 
@@ -212,17 +221,31 @@ private:
 
     QModelIndexList sortedSelectedIndexes() const;
     bool isMovableSelection(const QModelIndexList& sortedIndexes) const;
+    QItemSelection rowRange(const QModelIndex& from, const QModelIndex& to) const;
 
+    struct ChildRows {
+        AbstractLayoutPanelTreeItem* parent = nullptr;
+        QList<AbstractLayoutPanelTreeItem*> children;
+    };
+
+    std::vector<ChildRows> childRowsByParent(const QModelIndexList& indexes) const;
+
+    void moveSelectedRows(bool up);
     bool moveRowRange(const QModelIndex& parent, int firstRow, int lastRow, int targetRow);
+    bool moveItemRows(AbstractLayoutPanelTreeItem* sourceParent, int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent,
+                      int destinationRow);
     void removeChildRows(const QModelIndexList& indexes);
 
     AbstractLayoutPanelTreeItem* modelIndexToItem(const QModelIndex& index) const;
     AbstractLayoutPanelTreeItem* itemOrRoot(const QModelIndex& index) const;
+    QModelIndex indexOf(const AbstractLayoutPanelTreeItem* item) const;
 
     bool isDragInProgress() const;
+    void resetDrag();
     void queueDragHover();
     void applyDragHover();
     void dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position);
+    bool moveDraggedRowOnto(const AbstractLayoutPanelTreeItem* target);
     void setDropTarget(AbstractLayoutPanelTreeItem* target);
 
     muse::async::Promise<bool> askAboutRemovingInstruments(int count);
@@ -235,17 +258,18 @@ private:
     void movePartsToNewSharedGroup(const muse::IDList& partIds);
     void expandSharedGroup(const muse::ID& sharedPartId);
 
-    AbstractLayoutPanelTreeItem* buildSharedPartItem(const notation::Part* part);
-    AbstractLayoutPanelTreeItem* buildMasterPartItem(const notation::Part* masterPart);
-    AbstractLayoutPanelTreeItem* buildMasterStaffItem(const mu::notation::Staff* masterStaff, QObject* parent);
-    AbstractLayoutPanelTreeItem* buildSystemObjectsLayerItem(const mu::notation::Staff* masterStaff,
-                                                             const SystemObjectGroups& systemObjects);
-    AbstractLayoutPanelTreeItem* buildAddStaffControlItem(const muse::ID& partId, QObject* parent);
+    SharedPartTreeItem* buildSharedPartItem(const notation::Part* part);
+    PartTreeItem* buildMasterPartItem(const notation::Part* masterPart);
+    StaffTreeItem* buildMasterStaffItem(const mu::notation::Staff* masterStaff, QObject* parent);
+    SystemObjectsLayerTreeItem* buildSystemObjectsLayerItem(const mu::notation::Staff* masterStaff,
+                                                            const SystemObjectGroups& systemObjects);
+    StaffControlTreeItem* buildAddStaffControlItem(const muse::ID& partId, QObject* parent);
 
     void updateSystemObjectLayers();
+
+    void syncSharedGroups();
     void updateAddStaffControls();
 
-    const PartTreeItem* findPartItemByStaff(const notation::Staff* staff) const;
     const notation::Staff* resolveNewSystemObjectStaff() const;
 
     bool m_isMovingUpAvailable = false;
@@ -269,14 +293,13 @@ private:
     mu::notation::INotationPtr m_notation = nullptr;
     std::shared_ptr<muse::async::Asyncable> m_partsNotifyReceiver = nullptr;
 
-    using NotationKey = QString;
-
     bool m_layoutPanelVisible = true;
     bool m_scoreChanged = false;
     bool m_shouldUpdateSystemObjectLayers = false;
 
     QPersistentModelIndex m_draggedIndex;
     int m_dragStartRow = -1;
+    AbstractLayoutPanelTreeItem* m_dragStartParent = nullptr;
     AbstractLayoutPanelTreeItem* m_dropTarget = nullptr;
     QPersistentModelIndex m_dragHoverIndex;
     LayoutPanelItemType::DropPosition m_dragHoverPosition = LayoutPanelItemType::ON_ITEM;

@@ -45,6 +45,7 @@
 #include "../dom/tremolotwochord.h"
 
 #include "addremoveelement.h"
+#include "editerror.h"
 #include "editmeasures.h"
 #include "editspanner.h"
 #include "edittremolo.h"
@@ -231,7 +232,7 @@ bool EditTimeSig::rewriteMeasures(Transaction& tx, Score* score, Measure* startM
         score->undoInsertTime(endMeasure->endTick(), fill);
     }
 
-    if (!range.write(score->masterScore(), startMeasure->tick())) {
+    if (!range.write(tx, score->masterScore(), startMeasure->tick())) {
         return false;
     }
 
@@ -325,7 +326,7 @@ bool EditTimeSig::rewriteMeasures(Transaction& tx, Score* score, Measure* fm, co
 
             if (!rewriteMeasures(tx, score, fm1, lm, ns, staffIdx)) {
                 if (staffIdx != muse::nidx) {
-                    MScore::setError(MsError::CANNOT_CHANGE_LOCAL_TIMESIG_MEASURE_NOT_EMPTY);
+                    tx.fail(EditError::CANNOT_CHANGE_LOCAL_TIMESIG_MEASURE_NOT_EMPTY);
                     // restore measure rests that were prematurely modified
                     Fraction fr(score->staff(staffIdx)->timeSig(fm->tick())->sig());
                     for (Measure* m = fm1; m; m = m->nextMeasure()) {

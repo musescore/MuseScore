@@ -55,29 +55,39 @@ void ProjectActionsController::init()
 {
     auto d = commandDispatcher();
 
-    d->onRequest(this, PROJECT_NEW_COMMAND, [this]() { return newProject(); });
-    d->onRequest(this, PROJECT_OPEN_COMMAND, [this](const rcommand::Params& params) { return openProject(params); });
-    d->onRequest(this, PROJECT_CLOSE_COMMAND, [this]() { return closeProject(); });
+    d->onRequest<NewCommand>(this, [this](const NewCommand&) { return newProject(); });
+    d->onRequest<OpenCommand>(this, [this](const OpenCommand& command) { return openProject(command); });
+    d->onRequest<CloseCommand>(this, [this](const CloseCommand&) { return closeProject(); });
 
-    d->onRequest(this, PROJECT_SAVE_COMMAND, [this]() { return runAsync(saveProject(SaveMode::Save)); });
-    d->onRequest(this, PROJECT_SAVE_AS_COMMAND, [this]() { return runAsync(saveProject(SaveMode::SaveAs)); });
-    d->onRequest(this, PROJECT_SAVE_A_COPY_COMMAND, [this]() { return runAsync(saveProject(SaveMode::SaveCopy)); });
-    d->onRequest(this, PROJECT_SAVE_SELECTION_COMMAND, [this]() {
-        return runAsync(saveProject(SaveMode::SaveSelection, SaveLocationType::Local));
+    d->onRequest<SaveCommand>(this, [this](const SaveCommand& command) {
+        switch (command.kind) {
+            case SaveKind::Save:
+                return runAsync(saveProject(SaveMode::Save));
+            case SaveKind::As:
+                return runAsync(saveProject(SaveMode::SaveAs));
+            case SaveKind::At:
+                return runAsync(saveProjectAt(command.path));
+            case SaveKind::Copy:
+                return runAsync(saveProject(SaveMode::SaveCopy));
+            case SaveKind::Selection:
+                return runAsync(saveProject(SaveMode::SaveSelection, SaveLocationType::Local));
+            case SaveKind::Cloud:
+                return runAsync(saveProject(SaveMode::Save, SaveLocationType::Cloud));
+        }
+
+        return make_ret(Ret::Code::NotSupported);
     });
-    d->onRequest(this, PROJECT_SAVE_TO_CLOUD_COMMAND, [this]() { return runAsync(saveProject(SaveMode::Save, SaveLocationType::Cloud)); });
-    d->onRequest(this, PROJECT_SAVE_AT_COMMAND, [this](const rcommand::Params& params) { return runAsync(saveProjectAt(params)); });
 
-    d->onRequest(this, PROJECT_PUBLISH_COMMAND, [this]() { return runAsync(publish()); });
-    d->onRequest(this, PROJECT_SHARE_AUDIO_COMMAND, [this]() { return runAsync(sharedAudio()); });
+    d->onRequest<PublishCommand>(this, [this](const PublishCommand&) { return runAsync(publish()); });
+    d->onRequest<ShareAudioCommand>(this, [this](const ShareAudioCommand&) { return runAsync(sharedAudio()); });
 
-    d->onRequest(this, PROJECT_EXPORT_COMMAND, [this]() { return exportScore(); });
-    d->onRequest(this, PROJECT_CONVERT_TO_SCORE_COMMAND, [this]() { return convertFileToScore(); });
+    d->onRequest<ExportCommand>(this, [this](const ExportCommand&) { return exportScore(); });
+    d->onRequest<ConvertToScoreCommand>(this, [this](const ConvertToScoreCommand&) { return convertFileToScore(); });
 
-    d->onRequest(this, PROJECT_PRINT_COMMAND, [this]() { return printScore(); });
-    d->onRequest(this, PROJECT_CLEAR_RECENT_COMMAND, [this]() { return clearRecentScores(); });
-    d->onRequest(this, PROJECT_CONTINUE_LAST_SESSION_COMMAND, [this]() { return continueLastSession(); });
-    d->onRequest(this, PROJECT_PROPERTIES_COMMAND, [this]() { return openProjectProperties(); });
+    d->onRequest<PrintCommand>(this, [this](const PrintCommand&) { return printScore(); });
+    d->onRequest<ClearRecentCommand>(this, [this](const ClearRecentCommand&) { return clearRecentScores(); });
+    d->onRequest<ContinueLastSessionCommand>(this, [this](const ContinueLastSessionCommand&) { return continueLastSession(); });
+    d->onRequest<PropertiesCommand>(this, [this](const PropertiesCommand&) { return openProjectProperties(); });
 
     saveProjectScenario()->busyChanged().onNotify(this, [this]() {
         m_busyChanged.notify();
@@ -206,9 +216,9 @@ muse::Ret ProjectActionsController::openProject(const muse::io::path_t& path, co
     return runAsync(openProjectScenario()->openProject(path, displayNameOverride));
 }
 
-muse::Ret ProjectActionsController::openProject(const muse::rcommand::Params& params)
+muse::Ret ProjectActionsController::openProject(const OpenCommand& command)
 {
-    return runAsync(openProjectScenario()->openProject(params));
+    return runAsync(openProjectScenario()->openProject(rcommand::toInputParams(command)));
 }
 
 bool ProjectActionsController::isProjectOpened(const muse::io::path_t& scorePath) const
@@ -254,7 +264,7 @@ muse::Ret ProjectActionsController::newProject()
 
     if (projectSession()->project()) {
         if (multiwindowsProvider()->isHasWindowWithoutProject()) {
-            multiwindowsProvider()->activateWindowWithoutProject({ QString::fromStdString(PROJECT_NEW_COMMAND.toString()) });
+            multiwindowsProvider()->activateWindowWithoutProject({ QString::fromStdString(NewCommand::id.toString()) });
             return make_ok();
         }
         QStringList args;
@@ -320,9 +330,9 @@ async::Promise<Ret> ProjectActionsController::sharedAudio()
     return saveProjectScenario()->shareAudio();
 }
 
-async::Promise<Ret> ProjectActionsController::saveProjectAt(const muse::rcommand::Params& params)
+async::Promise<Ret> ProjectActionsController::saveProjectAt(const muse::io::path_t& path)
 {
-    return saveProjectScenario()->saveProjectAt(params);
+    return saveProjectScenario()->saveProjectAt(path);
 }
 
 muse::Ret ProjectActionsController::convertFileToScore()

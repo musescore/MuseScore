@@ -24,15 +24,16 @@
 
 namespace mu::engraving {
 class Score;
+class Transaction;
 
 class ImplodeExplode
 {
 public:
     /// Explodes contents of top selected staff into subsequent staves.
-    static bool explode(Score* score);
+    static bool explode(Transaction& tx, Score* score);
 
     /// Implodes contents of selected staves into top staff.
     /// For single staff, merges voices.
-    static bool implode(Score* score);
+    static bool implode(Transaction& tx, Score* score);
 };
 }

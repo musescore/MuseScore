@@ -26,6 +26,8 @@ target_sources(notationscene PRIVATE
 
     inotationsceneconfiguration.h
 
+    notationmenus.h
+
     internal/notationsceneconfiguration.cpp
     internal/notationsceneconfiguration.h
     internal/midiinputoutputcontroller.cpp
@@ -37,6 +39,8 @@ target_sources(notationscene PRIVATE
     internal/qt/qtconvert.h
     internal/notationviewconfiguration.cpp
     internal/notationviewconfiguration.h
+    internal/notationviewplayback.cpp
+    internal/notationviewplayback.h
     internal/wallpaperloader.h
 
     utilities/engravingitempreviewpainter.cpp

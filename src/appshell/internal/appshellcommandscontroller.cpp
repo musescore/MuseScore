@@ -113,7 +113,7 @@ bool AppshellCommandsController::eventFilter(QObject* watched, QEvent* event)
 
             if (openProjectScenario()->isUrlSupported(url)) {
                 if (startupScenario()->startupCompleted()) {
-                    commandDispatcher()->dispatch(project::PROJECT_OPEN_COMMAND, { { "url", muse::Val(url.toString()) } });
+                    commandDispatcher()->dispatch(project::OpenCommand { url.toString().toStdString(), {} });
                 } else {
                     startupScenario()->setStartupScoreFile(project::ProjectFile { url });
                 }
@@ -401,7 +401,7 @@ void AppshellCommandsController::openPreferencesDialog()
     if (!playbackState()->isPlaying()) {
         doOpenPreferencesDialog();
     } else {
-        commandDispatcher()->dispatch(STOP_COMMAND)
+        commandDispatcher()->dispatch(StopCommand {})
         .onResolve(this, [this](const muse::rcommand::Response& ) {
             doOpenPreferencesDialog();
         });

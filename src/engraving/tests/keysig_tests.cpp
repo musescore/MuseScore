@@ -254,9 +254,9 @@ TEST_F(Engraving_KeySigTests, linkedPrecedingKeyDeletion)
         ASSERT_FALSE(toKeySig(item)->forInstrumentChange());
         ASSERT_EQ(item->linkList().size(), 2u);
         owner->select(item, SelectType::SINGLE, 0);
-        owner->startCmd(TranslatableString::untranslatable("Delete preceding key"));
-        owner->cmdDeleteSelection();
-        owner->endCmd();
+        owner->transactionManager()->transaction(TranslatableString::untranslatable("Delete preceding key"), [&](Transaction& tx) {
+            owner->cmdDeleteSelection(tx);
+        });
         for (Score* target : { static_cast<Score*>(score.get()), excerpt }) {
             ASSERT_NO_FATAL_FAILURE(checkInstrumentChangeKey(target, Key::C, Key::D));
         }

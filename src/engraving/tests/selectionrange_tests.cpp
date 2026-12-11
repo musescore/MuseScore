@@ -27,6 +27,7 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
+#include "engraving/editing/transaction/transaction.h"
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
@@ -45,9 +46,9 @@ public:
 
 void Engraving_SelectionRangeTests::verifyDelete(MasterScore* score, size_t spanners)
 {
-    score->startCmd(TranslatableString::untranslatable("Selection range delete tests"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection range delete tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     EXPECT_EQ(score->spanner().size(), spanners - 1);
     score->undoRedo(true, 0);
@@ -56,9 +57,9 @@ void Engraving_SelectionRangeTests::verifyDelete(MasterScore* score, size_t span
 
 void Engraving_SelectionRangeTests::verifyNoDelete(MasterScore* score, size_t spanners)
 {
-    score->startCmd(TranslatableString::untranslatable("Selection range delete tests"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection range delete tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     EXPECT_EQ(score->spanner().size(), spanners);
     score->undoRedo(true, 0);
@@ -242,9 +243,9 @@ void Engraving_SelectionRangeTests::deleteVoice(int voice, const muse::io::path_
     score->selectionFilter().setFiltered(voiceFilterType, false);
     score->select(m1, SelectType::RANGE);
 
-    score->startCmd(TranslatableString::untranslatable("Selection range delete tests"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection range delete tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     score->doLayout();
 
@@ -274,10 +275,10 @@ TEST_F(Engraving_SelectionRangeTests, deleteSkipAnnotations)
     ElementsSelectionFilterTypes annotationFilterType = ElementsSelectionFilterTypes((int)ElementsSelectionFilterTypes::CHORD_SYMBOL);
     score->selectionFilter().setFiltered(annotationFilterType, false);
 
-    score->startCmd(TranslatableString::untranslatable("Selection range delete tests"));
-    score->cmdSelectAll();
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection range delete tests"), [&](Transaction& tx) {
+        score->cmdSelectAll();
+        score->cmdDeleteSelection(tx);
+    });
 
     score->doLayout();
 
@@ -318,7 +319,7 @@ TEST_F(Engraving_SelectionRangeTests, deletePartialNestedTuplets)
         }
 
         if (score->selection().isRange()) {
-            score->cmdDeleteSelection();
+            score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
 
             EXPECT_TRUE(score->sanityCheck());
         }
@@ -345,9 +346,9 @@ TEST_F(Engraving_SelectionRangeTests, rangeDeleteBoxes)
     EXPECT_TRUE(sel.startMeasureBase() && sel.startMeasureBase()->isVBox());
     EXPECT_TRUE(sel.endMeasureBase() && sel.endMeasureBase()->isHBox());
 
-    score->startCmd(TranslatableString::untranslatable("Selection range delete tests"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection range delete tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     score->doLayout();
 
@@ -395,9 +396,9 @@ TEST_F(Engraving_SelectionRangeTests, deleteSelectionListElements)
     EXPECT_EQ(13, score->selection().elements().size());
     EXPECT_EQ(13, score->selection().uniqueElements().size());
 
-    score->startCmd(TranslatableString::untranslatable("Selection range delete tests"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection range delete tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     collectAndCheckCount(0, 2, 36);
 

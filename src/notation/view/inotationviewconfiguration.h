@@ -47,6 +47,9 @@ public:
     //! If not, the view finishes the drag of an element when it leaves the view
     virtual bool isSystemDragSupported() const = 0;
 
+    //! NOTE The font of the icons of the UI, e.g. the ruler of the note input draws its lines with it
+    virtual std::string iconsFontFamily() const = 0;
+
     //! NOTE The default color of the notation elements (depends on whether the score is inverted)
     virtual muse::Color notationColor() const = 0;
     virtual void setNotationColor(const muse::Color& color) = 0;

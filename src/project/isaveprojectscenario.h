@@ -26,7 +26,6 @@
 #include "async/notification.h"
 #include "async/promise.h"
 #include "io/path.h"
-#include "rcommand/commandtypes.h"
 
 #include "types/projecttypes.h"
 #include "types/savelocation.h"
@@ -42,7 +41,7 @@ public:
     virtual muse::async::Promise<muse::Ret> saveProject(SaveMode saveMode, SaveLocationType saveLocationType = SaveLocationType::Undefined,
                                                         bool force = false) = 0;
     virtual muse::async::Promise<muse::Ret> saveProject(const muse::io::path_t& path = muse::io::path_t()) = 0;
-    virtual muse::async::Promise<muse::Ret> saveProjectAt(const muse::rcommand::Params& params) = 0;
+    virtual muse::async::Promise<muse::Ret> saveProjectAt(const muse::io::path_t& path) = 0;
 
     virtual muse::async::Promise<muse::Ret> publish() = 0;
     virtual muse::async::Promise<muse::Ret> shareAudio() = 0;

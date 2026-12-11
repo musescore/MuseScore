@@ -41,4 +41,7 @@ fi
 
 ninja -j $JOBS
 
+# The base scene of the notation works without Qt
+./notation_view_check
+
 

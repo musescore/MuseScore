@@ -34,12 +34,14 @@
 #include "types/instrumentstypes.h"
 #include "types/noteinputtypes.h"
 #include "view/outgoingdrag.h"
+#include "view/viewtypes.h"
 
 namespace mu::engraving {
 class EngravingItem;
 class ShadowNote;
 class Staff;
 
+enum class EditError;
 enum class HDuration : signed char;
 enum class Voicing : signed char;
 }
@@ -89,7 +91,7 @@ public:
     virtual INotationSelectionPtr selection() const = 0;
     virtual muse::async::Notification selectionChanged() const = 0;
     virtual muse::Ret select(const std::vector<EngravingItem*>& items, SelectType type = SelectType::REPLACE, staff_idx_t staffIdx = 0,
-                             engraving::KeyboardModifiers modifiers = {}) = 0;
+                             KeyboardModifiers modifiers = {}) = 0;
     virtual muse::Ret select(SelectionTarget target) = 0;
     virtual muse::Ret addToSelection(SelectionTarget target) = 0;
     virtual void showLocation() = 0;
@@ -111,9 +113,8 @@ public:
     using IsDraggable = std::function<bool (const EngravingItem*)>;
     virtual bool isDragStarted() const = 0;
     virtual void startDrag(const std::vector<EngravingItem*>& elems, const muse::PointF& eoffset, const IsDraggable& isDrag,
-                           engraving::KeyboardModifiers modifiers = {}) = 0;
-    virtual void drag(const muse::PointF& fromPos, const muse::PointF& toPos, DragMode mode,
-                      engraving::KeyboardModifiers modifiers = {}) = 0;
+                           KeyboardModifiers modifiers = {}) = 0;
+    virtual void drag(const muse::PointF& fromPos, const muse::PointF& toPos, DragMode mode, KeyboardModifiers modifiers = {}) = 0;
     virtual void endDrag() = 0;
     virtual muse::async::Notification dragChanged() const = 0;
 
@@ -128,12 +129,12 @@ public:
     virtual bool startDropRange(const Fraction& sourceTick, const Fraction& tickLength, engraving::staff_idx_t sourceStaffIdx,
                                 size_t numStaves, bool preserveMeasureAlignment) = 0;
     virtual bool startDropImage(const muse::io::path_t& path) = 0;
-    virtual bool updateDropSingle(const muse::PointF& pos, engraving::KeyboardModifiers modifiers) = 0; //! NOTE Also may set drop target
+    virtual bool updateDropSingle(const muse::PointF& pos, KeyboardModifiers modifiers) = 0; //! NOTE Also may set drop target
     virtual bool updateDropRange(const muse::PointF& pos, std::optional<bool> preserveMeasureAlignment = std::nullopt) = 0;
 
     virtual muse::Ret canDropSingle(const muse::PointF& pos) = 0;
     virtual bool isDroppingInstrumentChange() const = 0;
-    virtual bool dropSingle(const muse::PointF& pos, engraving::KeyboardModifiers modifiers,
+    virtual bool dropSingle(const muse::PointF& pos, KeyboardModifiers modifiers,
                             const std::optional<InstrumentTemplate>& instrument = std::nullopt) = 0;
 
     virtual bool dropRange(const muse::ByteArray& data, const muse::PointF& pos, bool deleteSourceMaterial) = 0;
@@ -143,7 +144,7 @@ public:
     virtual muse::async::Notification dropChanged() const = 0;
 
     virtual muse::Ret canApplyPaletteElement(mu::engraving::EngravingItem* element) const = 0;
-    virtual bool applyPaletteElement(mu::engraving::EngravingItem* element, engraving::KeyboardModifiers modifiers = {}) = 0;
+    virtual bool applyPaletteElement(mu::engraving::EngravingItem* element, KeyboardModifiers modifiers = {}) = 0;
 
     virtual void undo() = 0;
     virtual void redo() = 0;
@@ -250,7 +251,8 @@ public:
     virtual void applyPageLock() = 0;
 
     virtual void addRemoveSystemLocks(AddRemoveSystemLockType intervalType, int interval = 0) = 0;
-    virtual bool transpose(const TransposeOptions& options) = 0;
+    /// See engraving::Transpose::transpose
+    virtual muse::Ret transpose(const TransposeOptions& options) = 0;
     virtual void swapVoices(voice_idx_t voiceIndex1, voice_idx_t voiceIndex2) = 0;
     virtual void addIntervalToSelectedNotes(int interval) = 0;
 
@@ -350,7 +352,9 @@ public:
 
     virtual void setGetViewRectFunc(const std::function<muse::RectF()>& func) = 0;
 
-    virtual void checkAndShowError() = 0;
+    virtual void showError(mu::engraving::EditError error) = 0;
+    /// Shows the error that `ret` carries, if it carries an engraving::EditError
+    virtual void showError(const muse::Ret& ret) = 0;
 
     virtual void toggleDebugShowGapRests() = 0;
 };

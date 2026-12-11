@@ -27,6 +27,7 @@
 
 #include "measure.h"
 
+#include "../editing/editerror.h"
 #include "../editing/editstaffbrackets.h"
 #include "../editing/editclef.h"
 #include "../editing/editkeysig.h"
@@ -1602,7 +1603,7 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
             Measure* m2 = isMMRest() ? mmRestFirst() : this;
             for (size_t stIdx = 0; stIdx < score()->nstaves(); ++stIdx) {
                 if (m2->isMeasureRepeatGroupWithPrevM(stIdx)) {
-                    MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                     return nullptr;
                 }
             }
@@ -1616,7 +1617,7 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
             Measure* m2 = isMMRest() ? mmRestLast() : this;
             for (size_t stIdx = 0; stIdx < score()->nstaves(); ++stIdx) {
                 if (m2->isMeasureRepeatGroupWithNextM(stIdx)) {
-                    MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                     return nullptr;
                 }
             }
@@ -1631,7 +1632,7 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
             Measure* m2 = isMMRest() ? mmRestLast() : this;
             for (size_t stIdx = 0; stIdx < score()->nstaves(); ++stIdx) {
                 if (m2->isMeasureRepeatGroupWithNextM(stIdx)) {
-                    MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                     return nullptr;
                 }
             }
@@ -1672,19 +1673,19 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
     case ElementType::ACTION_ICON:
         switch (toActionIcon(e)->actionType()) {
         case ActionIconType::VFRAME:
-            return score()->insertBox(ElementType::VBOX, this);
+            return score()->insertBox(tx, ElementType::VBOX, this);
         case ActionIconType::HFRAME:
-            return score()->insertBox(ElementType::HBOX, this);
+            return score()->insertBox(tx, ElementType::HBOX, this);
         case ActionIconType::TFRAME:
-            return score()->insertBox(ElementType::TBOX, this);
+            return score()->insertBox(tx, ElementType::TBOX, this);
         case ActionIconType::FFRAME:
         {
             Score::InsertMeasureOptions options;
             options.cloneBoxToAllParts = false;
-            return score()->insertBox(ElementType::FBOX, this, options);
+            return score()->insertBox(tx, ElementType::FBOX, this, options);
         }
         case ActionIconType::MEASURE:
-            score()->insertMeasure(ElementType::MEASURE, this);
+            score()->insertMeasure(tx, ElementType::MEASURE, this);
             break;
         case ActionIconType::STAFF_TYPE_CHANGE: {
             if (!canAddStaffTypeChange(staffIdx)) {
@@ -1712,7 +1713,7 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
     case ElementType::TBOX:
     case ElementType::FBOX:
     case ElementType::HBOX:
-        return score()->insertBox(toMeasureBase(e), this);
+        return score()->insertBox(tx, toMeasureBase(e), this);
 
     default:
         return MeasureBase::drop(tx, data);
@@ -2160,7 +2161,7 @@ void Measure::sortStaves(std::vector<staff_idx_t>& dst)
     m_mstaves = ms;
 
     for (staff_idx_t staffIdx = 0; staffIdx < m_mstaves.size(); ++staffIdx) {
-        m_mstaves[staffIdx]->lines()->setTrack(staffIdx * VOICES);
+        m_mstaves[staffIdx]->setTrack(staff2track(staffIdx));
     }
     for (Segment& s : m_segments) {
         s.sortStaves(dst);

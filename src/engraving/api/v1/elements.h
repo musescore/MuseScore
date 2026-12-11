@@ -77,12 +77,6 @@ class Tuplet;
 class Measure;
 class Beam;
 
-//---------------------------------------------------------
-//   wrap
-//---------------------------------------------------------
-
-extern EngravingItem* wrap(mu::engraving::EngravingItem* se, bool addedToScore = true);
-
 #define API_PROPERTY(name, pid) \
     Q_PROPERTY(QVariant name READ get_##name WRITE set_##name RESET reset_##name) \
     QVariant get_##name() const { return get(mu::engraving::Pid::pid); }  \

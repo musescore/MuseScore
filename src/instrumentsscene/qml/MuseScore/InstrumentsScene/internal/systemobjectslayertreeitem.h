@@ -49,6 +49,8 @@ public:
 
     bool canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition position) const override;
 
+    void collectRemoval(notation::INotationParts::ItemsRemoval& removal) const override;
+
 private:
     void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
 

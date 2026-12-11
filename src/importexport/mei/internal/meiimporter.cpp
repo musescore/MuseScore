@@ -75,6 +75,7 @@
 #include "engraving/dom/utils.h"
 
 #include "engraving/editing/editstaffbrackets.h"
+#include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transpose.h"
 
 #include "thirdparty/libmei/cmn.h"
@@ -1063,16 +1064,28 @@ bool MeiImporter::readScoreDef(pugi::xml_node scoreDefNode, bool isInitial)
 
     meiScoreDef.Read(scoreDefNode);
 
+    pugi::xml_node meterSigNode = scoreDefNode.child("meterSig");
+    if (meterSigNode) {
+        meiScoreDef.SetMeterCount(meiScoreDef.AttMeterSigDefaultLog::StrToMetercountPair(meterSigNode.attribute("count").value()));
+        meiScoreDef.SetMeterUnit(meterSigNode.attribute("unit").as_int());
+        meiScoreDef.SetMeterSym(meiScoreDef.AttMeterSigDefaultLog::StrToMetersign(meterSigNode.attribute("sym").value()));
+    }
     if (meiScoreDef.HasMeterSym() || meiScoreDef.HasMeterCount()) {
         m_timeSigs[SCOREDEF_IDX] = Convert::meterFromMEI(meiScoreDef, warning);
         if (warning) {
-            this->addLog("meter signature", scoreDefNode);
+            this->addLog("meter signature", meterSigNode ? meterSigNode : scoreDefNode);
         }
     }
     if (meiScoreDef.HasKeysig()) {
         m_keySigs[SCOREDEF_IDX] = Convert::keyFromMEI(meiScoreDef.GetKeysig(), warning);
         if (warning) {
             this->addLog("key signature", scoreDefNode);
+        }
+    } else if (pugi::xml_node keySigNode = scoreDefNode.child("keySig")) {
+        m_keySigs[SCOREDEF_IDX] = Convert::keyFromMEI(
+            meiScoreDef.AttKeySigDefaultLog::StrToKeysignature(keySigNode.attribute("sig").value()), warning);
+        if (warning) {
+            this->addLog("key signature", keySigNode);
         }
     }
 
@@ -1349,7 +1362,7 @@ bool MeiImporter::readSectionElements(pugi::xml_node parentNode)
     if (meiSection.HasRestart() && meiSection.GetRestart() == libmei::BOOLEAN_true) {
         MeasureBase* lastMeasureBase = !m_score->measures()->empty() ? m_score->measures()->last() : nullptr;
         if (lastMeasureBase) {
-            m_score->insertBox(ElementType::HBOX, lastMeasureBase);
+            m_score->insertBox(m_score->transactionManager()->currentOrDummyTransaction(), ElementType::HBOX, lastMeasureBase);
         }
     }
 

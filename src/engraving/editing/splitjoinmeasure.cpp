@@ -35,6 +35,7 @@
 #include "dom/timesig.h"
 
 #include "addremoveelement.h"
+#include "editerror.h"
 #include "editspanner.h"
 #include "transaction/transaction.h"
 
@@ -49,11 +50,11 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
     Segment* segment = masterScore->tick2segment(tick, false, SegmentType::ChordRest);
 
     if (segment->rtick().isZero()) {
-        MScore::setError(MsError::CANNOT_SPLIT_MEASURE_FIRST_BEAT);
+        tx.fail(EditError::CANNOT_SPLIT_MEASURE_FIRST_BEAT);
         return;
     }
     if (segment->splitsTuplet()) {
-        MScore::setError(MsError::CANNOT_SPLIT_MEASURE_TUPLET);
+        tx.fail(EditError::CANNOT_SPLIT_MEASURE_TUPLET);
         return;
     }
 
@@ -61,7 +62,7 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
 
     for (size_t staffIdx = 0; staffIdx < masterScore->nstaves(); ++staffIdx) {
         if (measure->isMeasureRepeatGroup(static_cast<int>(staffIdx))) {
-            MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+            tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
             return;
         }
     }
@@ -101,9 +102,9 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
     options.moveStaffTypeChanges = false;
     options.ignoreBarLines = true;
 
-    masterScore->insertMeasure(nm, options);
+    masterScore->insertMeasure(tx, nm, options);
     Measure* m2 = toMeasure(nm ? nm->prev() : masterScore->lastMeasure());
-    masterScore->insertMeasure(m2, options);
+    masterScore->insertMeasure(tx, m2, options);
     Measure* m1 = toMeasure(m2->prev());
 
     for (Score* s : masterScore->scoreList()) {
@@ -141,7 +142,7 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
         }
     }
     if (ticks1.denominator() > 128 || ticks2.denominator() > 128) {
-        MScore::setError(MsError::CANNOT_SPLIT_MEASURE_TOO_SHORT);
+        tx.fail(EditError::CANNOT_SPLIT_MEASURE_TOO_SHORT);
         return;
     }
 
@@ -161,7 +162,7 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
         }
     }
 
-    range.write(masterScore, m1->tick());
+    range.write(tx, masterScore, m1->tick());
 
     for (const auto& [s, t, ticks] : spanners) {
         if (s->tick() != t) {
@@ -198,11 +199,11 @@ void SplitJoinMeasure::joinMeasures(Transaction& tx, MasterScore* masterScore, c
     for (size_t staffIdx = 0; staffIdx < masterScore->nstaves(); ++staffIdx) {
         if (m1->isMeasureRepeatGroupWithPrevM(static_cast<int>(staffIdx))
             || m2->isMeasureRepeatGroupWithNextM(static_cast<int>(staffIdx))) {
-            MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+            tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
             return;
         }
         if (masterScore->staves().at(staffIdx)->staffTypeRange(tick2).first > tick1.ticks()) {
-            MScore::setError(MsError::CANNOT_JOIN_MEASURE_STAFFTYPE_CHANGE);
+            tx.fail(EditError::CANNOT_JOIN_MEASURE_STAFFTYPE_CHANGE);
             return;
         }
     }
@@ -256,7 +257,7 @@ void SplitJoinMeasure::joinMeasures(Transaction& tx, MasterScore* masterScore, c
     options.moveSignaturesClef = false;
     options.moveStaffTypeChanges = false;
     options.ignoreBarLines = true;
-    Measure* joinedMeasure = toMeasure(masterScore->insertMeasure(next, options));
+    Measure* joinedMeasure = toMeasure(masterScore->insertMeasure(tx, next, options));
 
     for (auto spannerToFixup : spannersEndingInRange) {
         Spanner* sp = spannerToFixup.first;
@@ -300,7 +301,7 @@ void SplitJoinMeasure::joinMeasures(Transaction& tx, MasterScore* masterScore, c
     Measure* inserted = (next ? next->prevMeasure() : masterScore->lastMeasure());
     inserted->adjustToLen(newLen, /* appendRests... */ false);
 
-    range.write(masterScore, m1->tick());
+    range.write(tx, masterScore, m1->tick());
 
     // if there are some Time Signatures in joined measures, move last one to the next measure (if there is not one already)
     Segment* ts = inserted->last()->prev(SegmentType::TimeSig);

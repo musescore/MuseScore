@@ -52,7 +52,7 @@ void NotationNavigatorCursorView::setRect(const RectF& cursorRect)
 }
 
 NotationNavigator::NotationNavigator(QQuickItem* parent)
-    : AbstractNotationPaintView(parent), m_cursorRectView(new NotationNavigatorCursorView(this))
+    : NotationView(parent), m_cursorRectView(new NotationNavigatorCursorView(this))
 {
     setReadonly(true);
 }
@@ -69,14 +69,14 @@ void NotationNavigator::load()
         m_cursorRectView->update();
     });
 
-    AbstractNotationPaintView::load();
+    NotationView::load();
 
     rescaleIfVisible();
 }
 
 void NotationNavigator::onLoadNotation(INotationPtr notation)
 {
-    AbstractNotationPaintView::onLoadNotation(notation);
+    NotationView::onLoadNotation(notation);
     rescaleIfVisible();
 }
 
@@ -135,7 +135,7 @@ void NotationNavigator::mousePressEvent(QMouseEvent* event)
 {
     TRACEFUNC;
 
-    PointF logicPos = toLogical(event->pos());
+    PointF logicPos = toLogical(PointF::fromQPointF(event->position()));
     m_startMove = logicPos;
     if (m_cursorRect.contains(logicPos)) {
         return;
@@ -151,7 +151,7 @@ void NotationNavigator::mouseMoveEvent(QMouseEvent* event)
 {
     TRACEFUNC;
 
-    PointF logicPos = toLogical(event->pos());
+    PointF logicPos = toLogical(PointF::fromQPointF(event->position()));
     PointF delta = logicPos - m_startMove;
     emit moveNotationRequested(-delta.x(), -delta.y());
 
@@ -266,7 +266,7 @@ void NotationNavigator::paint(QPainter* painter)
 
     TRACEFUNC;
 
-    AbstractNotationPaintView::paint(painter);
+    NotationView::paint(painter);
 
     paintPageNumbers(painter);
 }

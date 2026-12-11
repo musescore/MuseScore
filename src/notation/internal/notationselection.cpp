@@ -77,11 +77,7 @@ Ret NotationSelection::canCopy() const
         return make_ret(Err::EmptySelection);
     }
 
-    if (!score()->selection().canCopy()) {
-        return make_ret(Err::SelectCompleteTupletOrTremolo);
-    }
-
-    return muse::make_ok();
+    return score()->selection().canCopy();
 }
 
 muse::ByteArray NotationSelection::mimeData() const
@@ -388,7 +384,7 @@ void NotationSelection::expandSelection(SelectionTarget target)
 }
 
 muse::Ret NotationSelection::select(const std::vector<EngravingItem*>& elements, SelectType type, staff_idx_t staffIndex,
-                                    engraving::KeyboardModifiers modifiers)
+                                    notation::KeyboardModifiers modifiers)
 {
     TRACEFUNC;
 
@@ -425,11 +421,11 @@ muse::Ret NotationSelection::select(const std::vector<EngravingItem*>& elements,
 }
 
 void NotationSelection::doSelect(const std::vector<EngravingItem*>& elements, SelectType type, staff_idx_t staffIndex,
-                                 engraving::KeyboardModifiers modifiers)
+                                 notation::KeyboardModifiers modifiers)
 {
     TRACEFUNC;
 
-    if (elements.size() == 1 && type == SelectType::ADD && modifiers == engraving::ControlModifier) {
+    if (elements.size() == 1 && type == SelectType::ADD && modifiers == notation::ControlModifier) {
         if (score()->selection().isRange()) {
             score()->selection().setState(mu::engraving::SelState::LIST);
             score()->setUpdateAll();

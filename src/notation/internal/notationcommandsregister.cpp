@@ -675,8 +675,8 @@ static const std::vector<CommandInfo> s_commandInfos = {
 
     CommandInfo {
         SHOW_SEARCH_COMMAND,
-        TranslatableString("action", "Show search"),
-        TranslatableString("action", "Show search"),
+        TranslatableString("action", "&Find / Go to"),
+        TranslatableString("action", "Find / Go to"),
         InputSchema(),
         Decoration()
     },

@@ -234,6 +234,16 @@ void NotationMidiInput::doProcessEvents()
 
         const std::vector<const EngravingItem*> elements(notesOn.begin(), notesOn.end());
         playbackController()->playElements(elements, makeNoteOnParams(useDurationAndVelocity), true);
+
+        if (isNoteInput && useDurationAndVelocity) {
+            // The MIDI velocity is only needed to render the note-on event above.
+            // Don't keep it in the score: otherwise it is copied to new notes
+            // when the held note gets tied/regrouped in real-time input (see #35745)
+            for (const Note* note : notesOn) {
+                const_cast<Note*>(note)->setUserVelocity(0);
+            }
+        }
+
         m_notesReceivedChannel.send(notesOn);
     }
 
@@ -335,7 +345,8 @@ Note* NotationMidiInput::addNoteToScore(const muse::midi::Event& e)
     }
 
     DEFER {
-        m_undoStack->commitChanges();
+        // e.g. a waiting tuplet that doesn't fit
+        m_notationInteraction->showError(m_undoStack->commitChanges());
     };
 
     m_undoStack->prepareChanges(muse::TranslatableString("undoableAction", "Enter note"));
@@ -376,7 +387,9 @@ Note* NotationMidiInput::addNoteToScore(const muse::midi::Event& e)
     Note* note = NoteInput::addMidiPitch(sc->transactionManager()->currentOrDummyTransaction(), sc, pitch,
                                          addToChord, configuration()->midiUseWrittenPitch().val);
 
-    m_activeMidiPitches.push_back(pitch);
+    if (note) {
+        m_activeMidiPitches.push_back(pitch);
+    }
 
     if (is.cr()) {
         m_notationInteraction->showItem(is.cr());
@@ -480,7 +493,7 @@ void NotationMidiInput::enableMetronome()
         return;
     }
 
-    commandsDispatcher()->dispatch(mu::playback::METRONOME_TOGGLE_COMMAND);
+    commandsDispatcher()->dispatch(mu::playback::ToggleMetronomeCommand {});
     m_shouldDisableMetronome = true;
 }
 
@@ -490,7 +503,7 @@ void NotationMidiInput::disableMetronome()
         return;
     }
 
-    commandsDispatcher()->dispatch(mu::playback::METRONOME_TOGGLE_COMMAND);
+    commandsDispatcher()->dispatch(mu::playback::ToggleMetronomeCommand {});
 
     m_shouldDisableMetronome = false;
 }

@@ -39,6 +39,7 @@ public:
     MOCK_METHOD(muse::SizeF, pageSizeInch, (const Options& opt), (const, override));
 
     MOCK_METHOD(void, paintView, (muse::draw::Painter * painter, const ViewOptions& opt), (override));
+    MOCK_METHOD(void, paintInteraction, (muse::draw::Painter * painter), (override));
     MOCK_METHOD(void, paintPdf, (muse::draw::Painter * painter, const Options& opt), (override));
     MOCK_METHOD(void, paintPrint, (muse::draw::Painter * painter, const Options& opt), (override));
     MOCK_METHOD(void, paintPng, (muse::draw::Painter * painter, const Options& opt), (override));

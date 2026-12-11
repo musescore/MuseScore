@@ -223,11 +223,13 @@ void TransposeDialog::apply()
 
     saveState();
 
-    interaction()->transpose(options);
+    const muse::Ret ret = interaction()->transpose(options);
 
     if (m_allSelected) {
         interaction()->clearSelection();
     }
+
+    interaction()->showError(ret);
 }
 
 void TransposeDialog::setEnableTransposeKeys(bool val)

@@ -31,6 +31,7 @@
 
 namespace mu::engraving {
 class EngravingObject;
+class EngravingItem;
 }
 
 namespace mu::engraving::apiv1 {
@@ -135,6 +136,12 @@ Wrapper* wrap(T* t, bool addedToScore = true)
 }
 
 extern ScoreElement* wrap(mu::engraving::EngravingObject* se, bool addedToScore = true);
+
+class EngravingItem;
+//! NOTE Declared here, not in elements.h: QmlListAccess calls wrap() with an argument
+//! from mu::engraving only, so argument-dependent lookup does not find it in apiv1,
+//! and it must be visible where QmlListAccess is defined
+extern EngravingItem* wrap(mu::engraving::EngravingItem* e, bool addedToScore = true);
 
 //  Can be used to construct wrappers which do not
 //  take the addedToScore argument or require

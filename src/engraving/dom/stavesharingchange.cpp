@@ -42,15 +42,14 @@ char16_t StaveSharingChange::iconCode() const
 {
     const StaveSharingState* state = staveSharingState();
     if (state && state->isReset()) {
-        return 0xEF19;
+        return 0xF4E6;
     }
 
     if (state && !state->isUserMapValid()) {
-        return 0xF3CE;
+        return 0xF4E8;
     }
 
-    // TODO: placeholder icon
-    return 0xF499;
+    return 0xF4E7;
 }
 
 const StaveSharingState* StaveSharingChange::staveSharingState() const

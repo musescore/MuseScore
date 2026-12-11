@@ -35,8 +35,10 @@
 #include "notation/imasternotation.h"
 #include "notation/inotation.h"
 #include "notation/inotationselection.h"
-
 #include "notation/notationcommands.h"
+
+#include "notationscene/notationmenus.h"
+
 #include "palette/palettecommands.h"
 #include "instrumentsscene/instrumentscommands.h"
 
@@ -139,6 +141,7 @@ MenuItemList NotationContextMenuModel::makeMeasureItems()
 
     MenuItem* clearItem = makeMenuItem(DeleteCommand::id);
     clearItem->setTitle(TranslatableString("notation", "Clear measures"));
+    clearItem->setIcon(ui::IconCode::Code::ERASER);
     MenuItem* deleteItem = makeMenuItem(RemoveSelectedRangeCommand::id);
     deleteItem->setTitle(TranslatableString("notation", "Delete measures"));
     items << clearItem;
@@ -146,19 +149,18 @@ MenuItemList NotationContextMenuModel::makeMeasureItems()
 
     items << makeSeparator();
 
-    if (isDrumsetStaff()) {
-        items << makeMenuItem(OPEN_CUSTOMIZE_KIT_COMMAND);
-    }
-
-    items << makeMenuItem(OpenStaffPropertiesCommand::id);
-    items << makeSeparator();
     items << makeMenu(TranslatableString("notation", "Insert measures"), makeInsertMeasuresItems());
-    if (projectSession()->currentNotation()->viewMode() == mu::notation::ViewMode::PAGE) {
-        items << makeMenu(TranslatableString("notation", "Move measures"), makeMoveMeasureItems());
-    }
-    items << makeMenuItem(MakeIntoSystemCommand::id);
+
+    items << makeMenu(TranslatableString("notation", "System && page layout"), makeSystemAndPageLayoutItems());
     items << makeSeparator();
+
     items << makeMenuItem(OpenMeasurePropertiesCommand::id);
+    items << makeMenuItem(OpenStaffPropertiesCommand::id);
+
+    if (isDrumsetStaff()) {
+        items << makeSeparator();
+        items << makeMenuItem(OpenCustomizeKitCommand::id);
+    }
 
     return items;
 }
@@ -185,7 +187,7 @@ MenuItemList NotationContextMenuModel::makeTimeSignatureItems()
 {
     MenuItemList items = makeElementItems();
     items << makeSeparator();
-    items << makeMenuItem(OPEN_TIME_SIGNATURE_PROPERTIES_COMMAND);
+    items << makeMenuItem(OpenTimeSignaturePropertiesCommand::id);
 
     return items;
 }
@@ -311,25 +313,67 @@ MenuItemList NotationContextMenuModel::makeElementItems()
 
 MenuItemList NotationContextMenuModel::makeInsertMeasuresItems()
 {
-    MenuItemList items {
-        makeMenuItem(InsertMeasuresAfterSelectionCommand::id, TranslatableString("notation", "After selection…")),
-        makeMenuItem(InsertMeasuresCommand::id, TranslatableString("notation", "Before selection…")),
-        makeSeparator(),
-        makeMenuItem(InsertMeasuresAtStartOfScoreCommand::id, TranslatableString("notation", "At start of score…")),
-        makeMenuItem(AppendMeasuresCommand::id, TranslatableString("notation", "At end of score…"))
-    };
+    return makeItems(MEASURES_MENU_COMMANDS);
+}
+
+MenuItemList NotationContextMenuModel::makeSystemAndPageLayoutItems()
+{
+    MenuItemList items;
+
+    INotationSelectionPtr sel = selection();
+    if (!sel) {
+        return items;
+    }
+
+    std::vector<engraving::System*> systems = sel->selectedSystems();
+    std::vector<engraving::Page*> pages = sel->pagesContainingSelection();
+    int nSystems = static_cast<int>(systems.size());
+    int nMeasures = static_cast<int>(sel->measureBasesInSelection().size());
+    int nPages = static_cast<int>(pages.size());
+    bool systemslocked = System::allLocked(systems);
+    bool pageslocked = Page::allLocked(pages);
+
+    items << makeSystemLayoutItems(systemslocked, nSystems, nMeasures);
+    items << makeSeparator();
+    items << makePageLayoutItems(pageslocked, nPages, nSystems);
+    items << makeSeparator();
+    items << makeMenuItem(OpenBreaksCommand::id);
 
     return items;
 }
 
-MenuItemList NotationContextMenuModel::makeMoveMeasureItems()
+MenuItemList NotationContextMenuModel::makeSystemLayoutItems(bool locked, int nSystems, int nMeasures)
 {
-    MenuItemList items {
-        makeMenuItem(MoveMeasureToPrevSystemCommand::id, TranslatableString("notation", "To previous system")),
-        makeMenuItem(MoveMeasureToNextSystemCommand::id, TranslatableString("notation", "To next system"))
-    };
+    TranslatableString lockLabel = locked ? TranslatableString("notation", "Unlock selected system(s)", nullptr, nSystems)
+                                   : TranslatableString("notation", "Lock selected system(s)", nullptr, nSystems);
+    MenuItem* systemLockMenuItem = makeMenuItem(ToggleSystemLockCommand::id, lockLabel);
+    systemLockMenuItem->setIcon(locked ? ui::IconCode::Code::LOCK_CLOSED : ui::IconCode::Code::LOCK_OPEN);
 
-    return items;
+    return {
+        systemLockMenuItem,
+        makeMenuItem(MoveMeasureToPrevSystemCommand::id,
+                     TranslatableString("notation", "Move measure(s) to previous system", nullptr, nMeasures)),
+        makeMenuItem(MoveMeasureToNextSystemCommand::id,
+                     TranslatableString("notation", "Move measure(s) to next system", nullptr, nMeasures)),
+        makeMenuItem(MakeIntoSystemCommand::id)
+    };
+}
+
+MenuItemList NotationContextMenuModel::makePageLayoutItems(bool locked, int nPages, int nSystems)
+{
+    TranslatableString lockLabel = locked ? TranslatableString("notation", "Unlock selected page(s)", nullptr, nPages)
+                                   : TranslatableString("notation", "Lock selected page(s)", nullptr, nPages);
+    MenuItem* pageLockMenuItem = makeMenuItem(TogglePageLockCommand::id, lockLabel);
+    pageLockMenuItem->setIcon(locked ? ui::IconCode::Code::LOCK_CLOSED : ui::IconCode::Code::LOCK_OPEN);
+
+    return {
+        pageLockMenuItem,
+        makeMenuItem(MoveSystemToPrevPageCommand::id,
+                     TranslatableString("notation", "Move system(s) to previous page", nullptr, nSystems)),
+        makeMenuItem(MoveSystemToNextPageCommand::id,
+                     TranslatableString("notation", "Move system(s) to next page", nullptr, nSystems)),
+        makeMenuItem(MakeIntoPageCommand::id)
+    };
 }
 
 MenuItemList NotationContextMenuModel::makeChangeInstrumentItems()

@@ -35,7 +35,7 @@
 #include "project/iprojectsession.h"
 #include "ui/iuiconfiguration.h"
 #include "engraving/iengravingconfiguration.h"
-#include "abstractnotationpaintview.h"
+#include "notationview.h"
 
 namespace mu::notation {
 class NotationNavigatorCursorView : public QQuickPaintedItem, public muse::Contextable
@@ -55,7 +55,7 @@ private:
     muse::RectF m_cursorRect;
 };
 
-class NotationNavigator : public AbstractNotationPaintView
+class NotationNavigator : public NotationView
 {
     Q_OBJECT
 

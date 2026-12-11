@@ -28,6 +28,7 @@
 
 #include "translation.h"
 
+#include "editerror.h"
 #include "editmeasures.h"
 #include "editnote.h"
 #include "inserttime.h"
@@ -595,7 +596,40 @@ Note* NoteInput::addPitchToChord(Transaction& tx, Score* score, NoteVal& nval, C
 Note* NoteInput::addMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, bool allowTransposition)
 {
     NoteVal nval = noteVal(score, pitch, score->inputState().staffIdx(), allowTransposition);
+    if (!addFlag) {
+        // an unmapped drum leaves a waiting tuplet waiting
+        const Drumset* ds = score->inputState().drumset();
+        if (ds && !ds->isValid(nval.pitch)) {
+            return nullptr;
+        }
+        if (!addPendingTupletForNote(tx, score, nval.pitch)) {
+            return nullptr;
+        }
+    }
     return addPitch(tx, score, nval, addFlag);
+}
+
+//---------------------------------------------------------
+//   repeatChord
+//    R in note input: the chord again, as a new chord at the
+//    input position
+//---------------------------------------------------------
+
+void NoteInput::repeatChord(Transaction& tx, Score* score, const Chord* chord)
+{
+    const std::vector<Note*>& notes = chord->notes();
+    // an unmapped drum leaves a waiting tuplet waiting
+    const Drumset* ds = score->inputState().drumset();
+    if (ds && !ds->isValid(notes.front()->pitch())) {
+        return;
+    }
+    if (!addPendingTupletForNote(tx, score, notes.front()->pitch())) {
+        return;
+    }
+    for (const Note* note : notes) {
+        NoteVal nval = note->noteVal();
+        addPitch(tx, score, nval, note != notes.front());
+    }
 }
 
 //---------------------------------------------------------
@@ -605,6 +639,9 @@ Note* NoteInput::addMidiPitch(Transaction& tx, Score* score, int pitch, bool add
 Note* NoteInput::addTiedMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, Chord* prevChord, bool allowTransposition)
 {
     Note* n = addMidiPitch(tx, score, pitch, addFlag, allowTransposition);
+    if (!n) {
+        return nullptr;
+    }
     if (prevChord) {
         Note* nn = prevChord->findNote(n->pitch());
         if (nn) {
@@ -822,16 +859,36 @@ static std::optional<PendingTupletShape> pendingTupletShape(const PendingTuplet&
 }
 
 //---------------------------------------------------------
-//   pendingTupletFits
-//    Whether the tuplet waiting at the input position fits
-//    there when `duration` sizes it
+//   nestedPendingTupletsFit
+//    Whether each nested waiting tuplet fits in the one it is
+//    nested in; `content` is the outer one's notated length
 //---------------------------------------------------------
 
-static bool pendingTupletFits(const Score* score, const TDuration& duration)
+static bool nestedPendingTupletsFit(const PendingTuplet& pending, const Fraction& content)
+{
+    Fraction space = content;
+    for (const PendingTuplet& nested : pending.nested) {
+        const std::optional<PendingTupletShape> shape = nested.duration ? pendingTupletShape(nested, *nested.duration) : std::nullopt;
+        if (!shape || shape->baseLen.fraction() * shape->ratio.denominator() > space) {
+            return false;
+        }
+        space = shape->baseLen.fraction() * shape->ratio.numerator();
+    }
+    return true;
+}
+
+//---------------------------------------------------------
+//   pendingTupletFits
+//    Whether the tuplet waiting at the input position fits
+//    there when `duration` sizes it, with its nested tuplets
+//    unless `withNested` is false
+//---------------------------------------------------------
+
+static bool pendingTupletFits(const Score* score, const TDuration& duration, bool withNested = true)
 {
     const InputState& is = score->inputState();
     const std::optional<PendingTupletShape> shape = pendingTupletShape(*is.pendingTuplet(), duration);
-    if (!shape) {
+    if (!shape || (withNested && !nestedPendingTupletsFit(*is.pendingTuplet(), shape->baseLen.fraction() * shape->ratio.numerator()))) {
         return false;
     }
 
@@ -856,31 +913,179 @@ static bool pendingTupletFits(const Score* score, const TDuration& duration)
 }
 
 //---------------------------------------------------------
+//   pendingTupletDuration
+//    The duration that sizes the pending tuplet
+//---------------------------------------------------------
+
+static TDuration pendingTupletDuration(const InputState& is)
+{
+    return is.pendingTuplet()->duration.value_or(is.duration());
+}
+
+//---------------------------------------------------------
+//   pendingTupletFitsHere
+//    Whether the tuplet waiting at the input position fits
+//    there
+//---------------------------------------------------------
+
+bool NoteInput::pendingTupletFitsHere(const Score* score)
+{
+    const InputState& is = score->inputState();
+    return is.pendingTupletHere() && pendingTupletFits(score, pendingTupletDuration(is));
+}
+
+//---------------------------------------------------------
+//   setPendingTuplet
+//    In By note name input, make a tuplet wait at the input
+//    position, sized by the input duration, even where it
+//    doesn't fit. Asked for again, it nests in the waiting
+//    one's first note where it fits there, else replaces it.
+//    Returns the error if it can't divide the duration.
+//---------------------------------------------------------
+
+muse::Ret NoteInput::setPendingTuplet(Score* score, PendingTuplet pending)
+{
+    InputState& is = score->inputState();
+    const std::optional<PendingTuplet> old = is.pendingTuplet();
+    const TDuration duration = is.duration();
+    bool nests = false;
+    bool replacesNested = false;
+    if (is.pendingTupletHere() && old->duration) {
+        const bool fits = pendingTupletFits(score, *old->duration);
+        // the innermost nested one, unless the outermost doesn't fit
+        replacesNested = !old->nested.empty() && (fits || pendingTupletFits(score, *old->duration, /*withNested*/ false));
+        const PendingTuplet& waiting = replacesNested ? old->nested.back() : *old;
+        if (const std::optional<PendingTupletShape> waitingShape = pendingTupletShape(waiting, *waiting.duration)) {
+            // as the length, a duration that fits in its first note; as the subdivision, a shorter note value
+            const bool goesInFirstNote = pending.durationAsSubdivision
+                                         ? is.duration().fraction() < waitingShape->baseLen.fraction()
+                                         : is.duration().fraction() <= waitingShape->baseLen.fraction();
+            // never in By duration or Rhythm input, where a tuplet command replaces the waiting one
+            nests = is.usingNoteEntryMethod(NoteEntryMethod::BY_NOTE_NAME) && fits && goesInFirstNote;
+        }
+    }
+
+    const std::optional<PendingTupletShape> shape = pendingTupletShape(pending, duration);
+    if (!shape) {
+        return make_ret(EditError::TUPLET_RATIO_NOT_POSSIBLE);
+    }
+
+    pending.duration = duration;
+    pending.tick = is.tick();
+    pending.track = is.track();
+    pending.beyondScore = is.beyondScore();
+    if (nests || replacesNested) {
+        PendingTuplet outer = *old;
+        if (!nests) {
+            outer.nested.pop_back();
+        }
+        outer.nested.push_back(pending);
+        pending = outer;
+    }
+    is.setPendingTuplet(pending);
+
+    // the first note gets the tuplet's note value
+    is.setDuration(shape->baseLen);
+    return muse::make_ok();
+}
+
+//---------------------------------------------------------
+//   cancelPendingTuplet
+//    Cancel the innermost waiting tuplet, or all of them with
+//    `allLevels`, and restore the input duration
+//---------------------------------------------------------
+
+void NoteInput::cancelPendingTuplet(Score* score, bool allLevels)
+{
+    InputState& is = score->inputState();
+    if (!is.pendingTuplet()) {
+        return;
+    }
+
+    PendingTuplet pending = *is.pendingTuplet();
+    if (allLevels || pending.nested.empty()) {
+        if (pending.duration) {
+            is.setDuration(*pending.duration);
+        }
+        is.setPendingTuplet(std::nullopt);
+        return;
+    }
+
+    pending.nested.pop_back();
+    const PendingTuplet& waiting = pending.nested.empty() ? pending : pending.nested.back();
+    if (const std::optional<PendingTupletShape> shape = pendingTupletShape(waiting, *waiting.duration)) {
+        is.setDuration(shape->baseLen);
+    }
+    // a new number: what still waits comes back with undo, also after Escape
+    pending.number = 0;
+    is.setPendingTuplet(pending);
+}
+
+//---------------------------------------------------------
 //   tupletPreview
-//    The tuplet waiting at the input position for the
-//    duration that sizes it
+//    The tuplet waiting at the input position, with its
+//    nested tuplets
 //---------------------------------------------------------
 
 std::optional<TupletPreview> NoteInput::tupletPreview(const Score* score)
 {
     const InputState& is = score->inputState();
-    if (!is.segment() || !is.pendingTupletHere()) {
+    const Staff* staff = is.track() != muse::nidx ? score->staff(track2staff(is.track())) : nullptr;
+    if (!is.segment() || !staff || !is.pendingTupletHere()) {
         return std::nullopt;
     }
 
-    const PendingTuplet& pending = *is.pendingTuplet();
     TupletPreview preview;
-    // its ratio as if the input duration sized it, also when that duration can't
-    preview.ratio = pendingTupletRatio(pending, is.duration());
-    preview.numberType = pending.numberType;
+    Tuplet* parent = nullptr;
+    if (is.beyondScore()) {
+        // the measure appendMeasures() adds, as in pendingTupletFits()
+        preview.tick = score->endTick();
+    } else {
+        const ChordRest* cr = is.cr();
+        if (!cr) {
+            // a longer chord or rest that covers the input position
+            const ChordRest* prevCr = is.segment()->nextChordRest(is.track(), /*backwards*/ true, /*stopAtMeasureBoundary*/ true);
+            cr = prevCr && prevCr->endTick() > is.tick() ? prevCr : nullptr;
+        }
+        parent = cr ? cr->tuplet() : nullptr;
+        preview.tick = is.tick();
+        preview.space = (parent ? parent->tick() + parent->actualTicks() : is.segment()->measure()->endTick()) - preview.tick;
+    }
+
+    const PendingTuplet& pending = *is.pendingTuplet();
+    const TDuration duration = pendingTupletDuration(is);
+    TupletPreview::Level level;
+    // its ratio, also where the duration can't size it
+    level.ratio = pendingTupletRatio(pending, duration);
+    level.numberType = pending.numberType;
+    const std::optional<PendingTupletShape> shape = pendingTupletShape(pending, duration);
+    Fraction factor = actualTicks(Fraction(1, 1), parent, staff->timeStretch(preview.tick));
+    if (shape) {
+        level.ticks = shape->baseLen.fraction() * shape->ratio.denominator() * factor;
+    }
+    preview.levels.push_back(level);
+    // the tuplets waiting inside it
+    for (const PendingTuplet& nested : pending.nested) {
+        factor /= level.ratio;
+        const std::optional<PendingTupletShape> nestedShape = pendingTupletShape(nested, *nested.duration);
+        if (!nestedShape) {
+            break;
+        }
+        level.ratio = nestedShape->ratio;
+        level.numberType = nested.numberType;
+        level.ticks = nestedShape->baseLen.fraction() * nestedShape->ratio.denominator() * factor;
+        preview.levels.push_back(level);
+    }
+    preview.fits = pendingTupletFits(score, duration);
+    preview.sized = pending.duration.has_value();
     return preview;
 }
 
 //---------------------------------------------------------
 //   addPendingTuplet
-//    Create the tuplet waiting at the input position, sized
-//    by the input duration, and make its note value the input
-//    duration. If it can't, set the error.
+//    Create the tuplet waiting at the input position. In By
+//    duration and Rhythm input, the input duration sizes it
+//    and becomes its note value. If it can't, set the error.
 //---------------------------------------------------------
 
 static bool addPendingTuplet(Transaction& tx, Score* score)
@@ -892,13 +1097,14 @@ static bool addPendingTuplet(Transaction& tx, Score* score)
     }
 
     const PendingTuplet pending = *is.pendingTuplet();
-    const std::optional<PendingTupletShape> shape = pendingTupletShape(pending, is.duration());
+    const TDuration duration = pendingTupletDuration(is);
+    const std::optional<PendingTupletShape> shape = pendingTupletShape(pending, duration);
     if (!shape) {
-        MScore::setError(MsError::TUPLET_RATIO_NOT_POSSIBLE);
+        tx.fail(EditError::TUPLET_RATIO_NOT_POSSIBLE);
         return false;
     }
-    if (!pendingTupletFits(score, is.duration())) {
-        MScore::setError(MsError::NO_SPACE_FOR_TUPLET);
+    if (!pendingTupletFits(score, duration)) {
+        tx.fail(EditError::NO_SPACE_FOR_TUPLET);
         return false;
     }
 
@@ -923,18 +1129,55 @@ static bool addPendingTuplet(Transaction& tx, Score* score)
         }
     }
     ChordRest* cr = is.cr();
-    Tuplet* tuplet = cr ? score->addTuplet(cr, shape->ratio, shape->baseLen, pending.numberType, pending.bracketType) : nullptr;
-    if (!tuplet || tuplet->elements().empty()) {
-        MScore::setError(MsError::NO_SPACE_FOR_TUPLET);
+    Tuplet* outer = cr ? score->addTuplet(tx, cr, shape->ratio, shape->baseLen, pending.numberType, pending.bracketType) : nullptr;
+    if (!outer || outer->elements().empty()) {
+        tx.fail(EditError::NO_SPACE_FOR_TUPLET);
         return false;
+    }
+    // the tuplets waiting inside it, each in the first note of the one before
+    Tuplet* tuplet = outer;
+    for (const PendingTuplet& nested : pending.nested) {
+        ChordRest* first = toChordRest(tuplet->elements().front());
+        const std::optional<PendingTupletShape> nestedShape = pendingTupletShape(nested, *nested.duration);
+        Tuplet* inner = nestedShape && score->canAddTuplet(first, nestedShape->ratio, nestedShape->baseLen)
+                        ? score->addTuplet(tx, first, nestedShape->ratio, nestedShape->baseLen, nested.numberType, nested.bracketType)
+                        : nullptr;
+        if (!inner || inner->elements().empty()) {
+            tx.fail(EditError::NO_SPACE_FOR_TUPLET);
+            return false;
+        }
+        tuplet = inner;
     }
 
     // addTuplet can reselect the selection, which moves the input position to its voice
     is.setTrack(tuplet->track());
     is.setPendingTuplet(std::nullopt);
     is.setSegment(toChordRest(tuplet->elements().front())->segment());
-    is.setDuration(shape->baseLen);
+    if (!pending.duration) {
+        is.setDuration(shape->baseLen);
+    }
     return true;
+}
+
+//---------------------------------------------------------
+//   addPendingTupletForNote
+//    A note or rest (`pitch` -1) entered where a tuplet waits
+//    takes it up, in a drum's own voice. False if it can't;
+//    it then keeps waiting. A tuplet waiting elsewhere is
+//    dropped.
+//---------------------------------------------------------
+
+bool NoteInput::addPendingTupletForNote(Transaction& tx, Score* score, int pitch)
+{
+    InputState& is = score->inputState();
+    if (!is.pendingTuplet()) {
+        return true;
+    }
+    const Drumset* ds = is.drumset();
+    if (ds && ds->isValid(pitch)) {
+        is.moveToDrumVoice(ds->voice(pitch));
+    }
+    return addPendingTuplet(tx, score);
 }
 
 //---------------------------------------------------------
@@ -1002,15 +1245,8 @@ Ret NoteInput::putNote(Transaction& tx, Score* score, const Position& p, bool re
         return make_ret(Ret::Code::UnknownError);
     }
 
-    // a note entered where a tuplet waits takes it up, sized by the input duration, in a drum's own voice
-    if (pendingTupletHere) {
-        const Drumset* ds = is.drumset();
-        if (ds && ds->isValid(nval.pitch)) {
-            is.moveToDrumVoice(ds->voice(nval.pitch));
-        }
-        if (!addPendingTuplet(tx, score)) {
-            return make_ret(Ret::Code::UnknownError);
-        }
+    if (pendingTupletHere && !addPendingTupletForNote(tx, score, nval.pitch)) {
+        return make_ret(Ret::Code::UnknownError);
     }
 
     // delete MeasureRepeat if necessary, the user is asked beforehand
@@ -1291,6 +1527,11 @@ Ret NoteInput::insertChordByInsertingTime(Transaction& tx, Score* score, const P
     //    - check voices
     //    - split chord/rest
 
+    // past the end of the score, the first note goes in a new measure, as in the other input methods
+    if (pos.beyondScore) {
+        return putNote(tx, score, pos, true);
+    }
+
     EngravingItem* el = score->selection().element();
     if (!el || !(el->isNote() || el->isRest())) {
         return make_ret(Ret::Code::UnknownError);
@@ -1299,7 +1540,7 @@ Ret NoteInput::insertChordByInsertingTime(Transaction& tx, Score* score, const P
     Segment* seg = pos.segment;
     // inserting time changes every staff of the main score, also from a part
     if (tickInTuplet(score->masterScore()->tick2measure(seg->tick()), seg->tick())) {
-        MScore::setError(MsError::CANNOT_INSERT_TUPLET);
+        tx.fail(EditError::CANNOT_INSERT_TUPLET);
         return make_ret(Ret::Code::UnknownError);
     }
 
@@ -1462,13 +1703,28 @@ void NoteInput::nextInputPos(Transaction&, Score* score, const ChordRest* cr, bo
     InputState& is = score->inputState();
 
     ChordRest* ncr = Navigation::nextChordRest(cr);
-    if ((!ncr) && (is.track() % VOICES)) {
+    Segment* target = ncr ? ncr->segment() : nullptr;
+
+    // Empty measures in voices 2-4 have no rests, so nextChordRest may skip several measures.
+    // Stop at the start of the next measure instead, as normal note entry does
+    // (InputState::nextInputPos), except in re-pitch mode, which moves to the next chord.
+    if (ncr && cr->voice() != 0 && !cr->isGrace() && !is.usingNoteEntryMethod(NoteEntryMethod::REPITCH)) {
+        Measure* next = cr->measure()->nextMeasure();
+        Segment* nextStart = next ? next->first(SegmentType::ChordRest) : nullptr;
+        if (nextStart && ncr->tick() > nextStart->tick()) {
+            target = nextStart;
+            ncr = nullptr;
+        }
+    }
+
+    if (!target && (is.track() % VOICES)) {
         Segment* s = score->tick2segment(cr->endTick(), false, SegmentType::ChordRest);
         ncr = s ? toChordRest(s->element(cr->staffIdx() * VOICES)) : nullptr;
+        target = ncr ? ncr->segment() : nullptr;
     }
-    if (ncr) {
-        is.setSegment(ncr->segment());
-        if (doSelect) {
+    if (target) {
+        is.setSegment(target);
+        if (doSelect && ncr) {
             score->select(ncr, SelectType::SINGLE, 0);
         }
         for (MuseScoreView* v : score->getViewer()) {
@@ -2094,15 +2350,16 @@ void NoteInput::realtimeAdvance(Transaction& tx, Score* score, bool allowTranspo
 
     is.moveToNextInputPos();
 
-    if (activeMidiPitches.empty()) {
-        score->setNoteRest(is.segment(), is.track(), NoteVal(), is.duration().fraction(), DirectionV::AUTO);
-    } else {
-        Chord* prevChord = prevCR->isChord() ? toChord(prevCR) : 0;
-        bool partOfChord = false;
-        for (int pitch : activeMidiPitches) {
-            NoteInput::addTiedMidiPitch(tx, score, pitch, partOfChord, prevChord, allowTransposition);
+    Chord* prevChord = prevCR->isChord() ? toChord(prevCR) : 0;
+    // a key the drum set doesn't map gives no note
+    bool partOfChord = false;
+    for (int pitch : activeMidiPitches) {
+        if (NoteInput::addTiedMidiPitch(tx, score, pitch, partOfChord, prevChord, allowTransposition)) {
             partOfChord = true;
         }
+    }
+    if (!partOfChord) {
+        score->setNoteRest(is.segment(), is.track(), NoteVal(), is.duration().fraction(), DirectionV::AUTO);
     }
 
     if (prevCR->measure() != is.segment()->measure()) {

@@ -2386,6 +2386,7 @@ void TLayout::layoutFiguredBass(const FiguredBass* item, FiguredBass::LayoutData
 
     // BOUNDING BOX and individual item layout (if required)
     TextLayout::layoutBaseTextBase1(item, ldata);  // prepare structs and data expected by Text methods
+    ldata->move(item->defaultPos());
     // if element could be parsed into items, layout each element
     // Items list will be empty in edit mode (see FiguredBass::startEdit).
     // TODO: consider disabling specific layout in case text style is changed (tid() != TextStyleName::FIGURED_BASS).
@@ -3015,7 +3016,19 @@ void TLayout::fillGuitarBendSegmentShape(const GuitarBendSegment* item, GuitarBe
 {
     LAYOUT_CALL_ITEM(item);
     Shape shape;
-    shape.add(ldata->bbox(), item);
+
+    const PainterPath& path = ldata->path();
+    if (path.elementCount() < 2) {
+        shape.add(ldata->bbox(), item);
+    } else {
+        shape.addPath(path, 0.5 * item->lineWidth(), 0.5 * item->spatium(), item);
+
+        const PolygonF& arrow = ldata->arrow();
+        if (!arrow.empty() && item->staff()->isTabStaff(item->tick())) {
+            shape.add(arrow.boundingRect(), item);
+        }
+    }
+
     if (!item->bendText()->empty()) {
         shape.add(item->bendText()->shape().translate(item->bendText()->pos()));
     }
@@ -4923,7 +4936,8 @@ void TLayout::layoutShadowNote(ShadowNote* item, LayoutContext& ctx)
 
                 if (tpc != Tpc::TPC_INVALID) {
                     String accName, stepName;
-                    KeySigEvent ks = staff->keySigEvent(item->tick());
+                    const Fraction tick = pos.segment->tick();
+                    KeySigEvent ks = staff->keySigEvent(tick);
                     KeyMode mode;
                     int tonicTpc;
                     jianpuKeyMapping(ks, mode, tonicTpc);
@@ -4931,9 +4945,10 @@ void TLayout::layoutShadowNote(ShadowNote* item, LayoutContext& ctx)
                     item->setJianpuDigit(stepName);
                     item->setJianpuAccidental(jianpuAccidentalMark(accName));
 
-                    Interval transpose = item->part()->instrument(item->tick())->transpose();
-                    int epitch = nval.pitch - transpose.chromatic;
-                    dots = -pitch2JianpuOctave(epitch, tpc, tonicTpc, mode);
+                    const Interval transpose = item->part()->instrument(tick)->transpose();
+                    const int epitch = nval.pitch - (concertPitch ? 0 : transpose.chromatic);
+                    const int referenceOctaveOffset = ClefInfo::octaveOffset(staff->clef(tick));
+                    dots = -pitch2JianpuOctave(epitch, tpc, tonicTpc, mode, referenceOctaveOffset);
                 }
             }
         }

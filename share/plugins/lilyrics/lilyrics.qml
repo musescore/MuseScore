@@ -21,9 +21,8 @@ MuseScore {
     width: 800
     height: 400
 
-    property var font:"\"FreeSerif\"";
     property var sinalefas:
-        ["<font face=\"ScoreText\"/><font face="+font+"/>", // recommended in musescore docs
+        ["<sym>lyricsElision</sym>", // recommended in musescore docs
         "‿", // unicode undertie, the musicxml standard is <elision>‿</elision>
         "_"  // ASCII underscore
     ];

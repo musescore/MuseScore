@@ -54,6 +54,7 @@ Item {
 
         property LayoutPanelCard pressedDelegate: null
         property real dragStartY: 0
+        property int draggedDepth: 0
 
         // Rows clear it only if it's still theirs, as enter/leave can come in either order
         property LayoutPanelTreeDelegate hoveredGroupRow: null
@@ -67,6 +68,7 @@ Item {
 
             const isGroupHeader = delegate.type === LayoutPanelItemType.SHARED_PART
             prv.dragStartY = delegate.mapToItem(layoutPanelTreeView.contentItem, 0, 0).y - (isGroupHeader ? prv.groupPadding : 0)
+            prv.draggedDepth = delegate.depth
 
             root.model.startActiveDrag(delegate.modelIndex())
         }
@@ -119,7 +121,6 @@ Item {
     Connections {
         target: root.model
 
-        // Group instruments are hidden by rowHeightProvider, not by collapse
         function onExpandedChanged(index, expanded) {
             const row = layoutPanelTreeView.rowAtIndex(index)
             if (expanded) {
@@ -149,11 +150,6 @@ Item {
             return layoutPanelTreeView.width
         }
 
-        // 0 hides the row; -1 keeps the delegate's implicitHeight
-        rowHeightProvider: function(row) {
-            return root.model.isRowHidden(layoutPanelTreeView.index(row, 0)) ? 0 : -1
-        }
-
         // Blank space below the last row; sits behind the rows
         MouseArea {
             parent: layoutPanelTreeView
@@ -169,8 +165,10 @@ Item {
             active: Boolean(root.model.draggedItem)
 
             readonly property bool isGroup: root.model.draggedItem?.type === LayoutPanelItemType.SHARED_PART
+            readonly property int inset: root.sideMargin - (draggedItemLoader.isGroup ? prv.groupPadding : 0)
 
-            width: layoutPanelTreeView.width
+            x: draggedItemLoader.inset
+            width: layoutPanelTreeView.width - 2 * draggedItemLoader.inset
             height: prv.rowContentHeight + (draggedItemLoader.isGroup ? 2 * prv.groupPadding : 0)
             y: prv.dragStartY + rowDragHandler.centroid.position.y - rowDragHandler.centroid.pressPosition.y
             z: 2 // above the rows
@@ -185,11 +183,10 @@ Item {
                 treeView: layoutPanelTreeView
                 item: root.model.draggedItem
                 row: -1
-                depth: root.model.draggedItem?.parentItem?.type === LayoutPanelItemType.ROOT ? 0 : 1
+                depth: prv.draggedDepth
                 isExpanded: false
                 isDragged: true
 
-                sideMargin: root.sideMargin
                 contentPadding: draggedItemLoader.isGroup ? prv.groupPadding : 0
                 cardRadius: draggedItemLoader.isGroup ? prv.groupRadius : prv.cardRadius
 

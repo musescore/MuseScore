@@ -33,7 +33,7 @@ public:
     MOCK_METHOD(muse::async::Promise<muse::Ret>, saveProject, (SaveMode saveMode, SaveLocationType saveLocationType, bool force),
                 (override));
     MOCK_METHOD(muse::async::Promise<muse::Ret>, saveProject, (const muse::io::path_t& path), (override));
-    MOCK_METHOD(muse::async::Promise<muse::Ret>, saveProjectAt, (const muse::rcommand::Params& params), (override));
+    MOCK_METHOD(muse::async::Promise<muse::Ret>, saveProjectAt, (const muse::io::path_t& path), (override));
     MOCK_METHOD(muse::async::Promise<muse::Ret>, publish, (), (override));
     MOCK_METHOD(muse::async::Promise<muse::Ret>, shareAudio, (), (override));
     MOCK_METHOD(bool, isBusy, (BusyStatus status), (const, override));

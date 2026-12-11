@@ -23,11 +23,13 @@
 #pragma once
 
 #include <optional>
+#include <vector>
 
 #include "abstractlayoutpaneltreeitem.h"
 
 namespace mu::instrumentsscene {
 class PartTreeItem;
+
 class RootTreeItem : public AbstractLayoutPanelTreeItem
 {
     Q_OBJECT
@@ -40,23 +42,12 @@ public:
 
     void applyChildrenOrderToScore() override;
 
-    void removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>& children) override;
+    bool canRemoveChildren(const QList<AbstractLayoutPanelTreeItem*>& children) const override;
 
-    void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
+    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow) const override;
 
-    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow, bool isDrag) const override;
-
-private:
-    struct RowRange {
-        int first = 0;
-        int last = 0;
-    };
-
-    void onChildrenChanged() override;
-    void updateSharedGroupRoles();
-
-    std::optional<RowRange> sharedGroupRange(int row) const;
-    int partItemCount(const RowRange& range) const;
-    static bool crossesGroupEdge(const std::optional<RowRange>& group, int firstRow, int lastRow);
+    //! The instrument, group and markings rows in score order, a group's rows after it
+    std::vector<AbstractLayoutPanelTreeItem*> partLevelRows() const;
+    PartTreeItem* partItem(const muse::ID& partId) const;
 };
 }

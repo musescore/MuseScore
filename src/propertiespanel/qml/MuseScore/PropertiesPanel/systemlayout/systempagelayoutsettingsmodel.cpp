@@ -29,8 +29,10 @@
 
 #include "engraving/dom/score.h"
 #include "engraving/dom/page.h"
+#include "engraving/dom/system.h"
 
 #include "notation/notationcommands.h"
+#include "notation/types/viewmode.h"
 
 using namespace mu::propertiespanel;
 using namespace mu::notation;
@@ -73,11 +75,12 @@ void SystemPageLayoutSettingsModel::loadProperties()
 {
     updateAllSystemsAreLocked();
     updateAllPagesAreLocked();
-    updateScoreIsInPageView();
 
     const QSet<BoxType> boxTypes = boxTypesInSelection();
     updateIsBoxOnlySelection(boxTypes);
     updateIsSystemTabAvailable(boxTypes);
+
+    updateIsSystemLayoutAvailable();
 
     updateSystemCount();
     updatePageCount();
@@ -133,6 +136,11 @@ void SystemPageLayoutSettingsModel::makeIntoPage()
     }
 
     currentNotation()->interaction()->makeIntoPage();
+}
+
+void SystemPageLayoutSettingsModel::switchToPageView()
+{
+    commandDispatcher()->dispatch(VIEW_MODE_PAGE_COMMAND);
 }
 
 bool SystemPageLayoutSettingsModel::isEmpty() const
@@ -222,15 +230,7 @@ void SystemPageLayoutSettingsModel::updateAllSystemsAreLocked()
         return;
     }
 
-    std::vector<System*> systems = selection()->selectedSystems();
-
-    bool allLocked = true;
-    for (System* system : systems) {
-        if (!system->isLocked()) {
-            allLocked = false;
-            break;
-        }
-    }
+    const bool allLocked = System::allLocked(selection()->selectedSystems());
 
     if (m_allSystemsAreLocked != allLocked) {
         m_allSystemsAreLocked = allLocked;
@@ -244,25 +244,12 @@ void SystemPageLayoutSettingsModel::updateAllPagesAreLocked()
         return;
     }
 
-    std::vector<Page*> pages = selection()->pagesContainingSelection();
-
-    bool allLocked = true;
-    for (Page* page : pages) {
-        if (!page->isLocked()) {
-            allLocked = false;
-            break;
-        }
-    }
+    const bool allLocked = Page::allLocked(selection()->pagesContainingSelection());
 
     if (m_allPagesAreLocked != allLocked) {
         m_allPagesAreLocked = allLocked;
         emit allPagesAreLockedChanged(m_allPagesAreLocked);
     }
-}
-
-bool SystemPageLayoutSettingsModel::scoreIsInPageView() const
-{
-    return m_scoreIsInPageView;
 }
 
 bool SystemPageLayoutSettingsModel::isBoxOnlySelection() const
@@ -273,6 +260,11 @@ bool SystemPageLayoutSettingsModel::isBoxOnlySelection() const
 bool SystemPageLayoutSettingsModel::isSystemTabAvailable() const
 {
     return m_isSystemTabAvailable;
+}
+
+bool SystemPageLayoutSettingsModel::isSystemLayoutAvailable() const
+{
+    return m_isSystemLayoutAvailable;
 }
 
 int SystemPageLayoutSettingsModel::systemCount() const
@@ -313,20 +305,6 @@ bool SystemPageLayoutSettingsModel::isMoveNextPrevPageEnabled() const
 bool SystemPageLayoutSettingsModel::isMakeIntoPageEnabled() const
 {
     return muse::value(m_commandsEnabledMap, MakeIntoPageCommand::id);
-}
-
-void SystemPageLayoutSettingsModel::updateScoreIsInPageView()
-{
-    if (!currentNotation()) {
-        return;
-    }
-
-    bool isInPageView = currentNotation()->viewMode() != LayoutMode::LINE;
-
-    if (m_scoreIsInPageView != isInPageView) {
-        m_scoreIsInPageView = isInPageView;
-        emit scoreIsInPageViewChanged(m_scoreIsInPageView);
-    }
 }
 
 void SystemPageLayoutSettingsModel::updateIsBoxOnlySelection(const QSet<BoxType>& boxTypes)
@@ -417,4 +395,17 @@ void SystemPageLayoutSettingsModel::makeIntoSystem()
 QString SystemPageLayoutSettingsModel::shortcutMakeIntoSystem() const
 {
     return shortcutsForCommand(MakeIntoSystemCommand::id);
+}
+
+void SystemPageLayoutSettingsModel::updateIsSystemLayoutAvailable()
+{
+    if (!currentNotation()) {
+        return;
+    }
+
+    const bool available = mu::notation::isSystemLayoutAvailable(currentNotation()->viewMode());
+    if (m_isSystemLayoutAvailable != available) {
+        m_isSystemLayoutAvailable = available;
+        emit isSystemLayoutAvailableChanged(m_isSystemLayoutAvailable);
+    }
 }

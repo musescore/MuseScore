@@ -379,11 +379,16 @@ void NotationActionController::init()
                     m_automationModeEnabledChanged.notify();
                 }, Asyncable::Mode::SetReplace);
             }
+
+            notation->viewModeChanged().onNotify(this, [this]() {
+                m_viewModeChanged.notify();
+            }, Asyncable::Mode::SetReplace);
         }
 
         m_textEditingChanged.send(isTextEditing());
         m_noteInputStateChanged.notify();
         m_currentNotationStyleChanged.notify();
+        m_viewModeChanged.notify();
     });
 
     playbackController()->isPlayingChanged().onReceive(this, [this](bool) {
@@ -492,7 +497,7 @@ muse::Ret NotationActionController::resetState()
     TRACEFUNC;
 
     if (playbackController()->isPlaying()) {
-        commandDispatcher()->dispatch(playback::STOP_COMMAND);
+        commandDispatcher()->dispatch(playback::StopCommand {});
     }
 
     auto noteInput = currentNotationNoteInput();
@@ -503,7 +508,7 @@ muse::Ret NotationActionController::resetState()
     if (noteInput->isNoteInputMode()) {
         noteInput->forgetPendingTuplets();
 
-        // the first Escape cancels a pending tuplet, the next one ends note input
+        // Escape cancels one level of a pending tuplet, else ends note input
         if (noteInput->tupletPending()) {
             noteInput->cancelPendingTuplet();
             return muse::make_ok();
@@ -1465,9 +1470,11 @@ muse::Ret NotationActionController::putTuplet(const AddTupletCommand& command)
         options.ratio.setDenominator(Tuplet::conventionalTupletDenominator(numerator));
     }
 
-    // in By duration and Rhythm input, the next duration sizes the tuplet
+    // the tuplet waits for the next note (By note name) or duration (By duration and Rhythm)
     if (noteInput->isNoteInputMode()
-        && (noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION) || noteInput->usingNoteInputMethod(NoteInputMethod::RHYTHM))) {
+        && (noteInput->usingNoteInputMethod(NoteInputMethod::BY_NOTE_NAME)
+            || noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)
+            || noteInput->usingNoteInputMethod(NoteInputMethod::RHYTHM))) {
         noteInput->setPendingTuplet(options);
         return muse::make_ok();
     }
@@ -1551,6 +1558,17 @@ bool NotationActionController::isToggleLayoutBreakAvailable() const
 {
     auto interaction = currentNotationInteraction();
     return interaction && interaction->toggleLayoutBreakAvailable();
+}
+
+ViewMode NotationActionController::viewMode() const
+{
+    INotationPtr notation = currentNotation();
+    return notation ? notation->viewMode() : ViewMode::PAGE;
+}
+
+muse::async::Notification NotationActionController::viewModeChanged() const
+{
+    return m_viewModeChanged;
 }
 
 ScoreConfig NotationActionController::scoreConfig() const
@@ -2957,9 +2975,7 @@ muse::Ret NotationActionController::openBreaksDialog()
 
 muse::Ret NotationActionController::openTransposeDialog()
 {
-    interactive()->open("musescore://notation/transpose").onResolve(this, [this](const Val&) {
-        currentNotationInteraction()->checkAndShowError();
-    });
+    interactive()->open("musescore://notation/transpose");
     return muse::make_ok();
 }
 

@@ -37,6 +37,15 @@
 //! so the logic of the view does not depend on the toolkit. The values of keys, modifiers and buttons are the same as in Qt.
 //! The positions are in the view coordinates (pixels)
 namespace mu::notation {
+using MouseButton = engraving::MouseButton;
+using MouseButtons = engraving::MouseButtons;
+using KeyboardModifiers = engraving::KeyboardModifiers;
+using KeyboardKey = engraving::KeyboardKey;
+
+using enum engraving::MouseButton;
+using enum engraving::KeyboardModifier;
+using engraving::TextEditingControlModifier;
+
 class ViewEvent
 {
 public:
@@ -57,8 +66,8 @@ struct KeyEvent : public ViewEvent
     };
 
     Type type = Type::Press;
-    int key = 0; // engraving::KeyboardKey or a character code
-    engraving::KeyboardModifiers modifiers;
+    int key = 0; // KeyboardKey or a character code
+    KeyboardModifiers modifiers;
     muse::String text;
     bool isAutoRepeat = false;
 };
@@ -95,16 +104,16 @@ struct PointerEvent : public ViewEvent
     Device device = Device::Mouse;
     int pointerId = 0;
     muse::PointF position;
-    engraving::MouseButton button = engraving::NoButton; // the button that caused the event
-    engraving::MouseButtons buttons; // the buttons that are pressed
-    engraving::KeyboardModifiers modifiers;
+    MouseButton button = NoButton; // the button that caused the event
+    MouseButtons buttons; // the buttons that are pressed
+    KeyboardModifiers modifiers;
 };
 
 struct HoverEvent : public ViewEvent
 {
     muse::PointF position;
     muse::PointF oldPosition;
-    engraving::KeyboardModifiers modifiers;
+    KeyboardModifiers modifiers;
 };
 
 struct WheelEvent : public ViewEvent
@@ -115,7 +124,7 @@ struct WheelEvent : public ViewEvent
     muse::PointF position;
     muse::Point pixelDelta; // zero if the device doesn't provide it
     muse::Point angleDelta; // in the eighths of a degree
-    engraving::KeyboardModifiers modifiers;
+    KeyboardModifiers modifiers;
 };
 
 //! NOTE Zoom gesture (pinch on a touch screen or a touchpad).
@@ -131,7 +140,7 @@ struct PinchEvent : public ViewEvent
     Type type = Type::Update;
     muse::PointF position; // the center of the gesture
     double scaleFactor = 1.0; // relative to the previous event of the gesture
-    engraving::KeyboardModifiers modifiers;
+    KeyboardModifiers modifiers;
 };
 
 struct ContextMenuEvent : public ViewEvent
@@ -144,7 +153,7 @@ struct ContextMenuEvent : public ViewEvent
 
     Reason reason = Reason::Mouse;
     std::optional<muse::PointF> position; // empty: the receiver chooses the position (e.g. at the selection)
-    engraving::KeyboardModifiers modifiers;
+    KeyboardModifiers modifiers;
 };
 
 //! NOTE The values are the same as in Qt
@@ -161,7 +170,7 @@ DECLARE_OPERATORS_FOR_FLAGS(DropActions)
 struct DragDropEvent : public ViewEvent
 {
     muse::PointF position;
-    engraving::KeyboardModifiers modifiers;
+    KeyboardModifiers modifiers;
 
     std::shared_ptr<engraving::IMimeData> mimeData; // the formats that the receiver asked for
     std::vector<muse::io::path_t> localFiles;

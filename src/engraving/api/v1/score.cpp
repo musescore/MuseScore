@@ -75,7 +75,7 @@ void Score::addText(const QString& type, const QString& txt)
 
     mu::engraving::MeasureBase* mb = score()->first();
     if (!mb || !mb->isVBox()) {
-        score()->insertBox(ElementType::VBOX, mb);
+        score()->insertBox(score()->transactionManager()->currentOrDummyTransaction(), ElementType::VBOX, mb);
         mb = score()->first();
     }
 

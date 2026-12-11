@@ -28,6 +28,7 @@
 #include "engraving/dom/harmony.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
+#include "engraving/editing/transaction/transaction.h"
 
 #include "utils/scorerw.h"
 
@@ -210,7 +211,7 @@ TEST_F(Engraving_FretBoxTests, Init)
     addChords(score, { u"A", u"B", u"C", u"D" });
 
     // [WHEN] Insert fret box
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
     score->doLayout();
 
     // [THEN] Check fret box and chords
@@ -227,7 +228,7 @@ TEST_F(Engraving_FretBoxTests, ReorderChords)
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A", u"B", u"C", u"D" });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
     score->doLayout();
 
     // [WHEN] Reorder chords in the fret box
@@ -254,7 +255,7 @@ TEST_F(Engraving_FretBoxTests, DISABLED_AddChords)
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [WHEN] Add more chords to the fret box
     insertChord(score, u"Dd", 3);
@@ -280,7 +281,7 @@ TEST_F(Engraving_FretBoxTests, AddChords_SameChordAfterPreviousOne) {
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [WHEN] Add the same chord after the previous one
     insertChord(score, u"C", 7);
@@ -308,7 +309,7 @@ TEST_F(Engraving_FretBoxTests, DISABLED_AddChords_SameChordBeforePreviousOne)
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [WHEN] Add the same chord before the first one
     insertChord(score, u"C", 1);
@@ -336,7 +337,7 @@ TEST_F(Engraving_FretBoxTests, DISABLED_RemoveChords)
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [WHEN] Remove chord from the score
     removeChord(score, 2); // Remove "B"
@@ -364,7 +365,7 @@ TEST_F(Engraving_FretBoxTests, DISABLED_RemoveChords_SameChord_RemoveFirst)
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [GIVEN] There is a few same chords in the score
     insertChord(score, u"B", 5); // Insert new "B" after "C"
@@ -395,7 +396,7 @@ TEST_F(Engraving_FretBoxTests, RemoveChords_SameChord_RemoveSecond)
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [GIVEN] There is a few same chords in the score
     insertChord(score, u"B", 5); // Insert new "B" after "C"
@@ -426,7 +427,7 @@ TEST_F(Engraving_FretBoxTests, DISABLED_RenameChords)
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [WHEN] Rename chord in the score
     renameChord(score, 2, u"G"); // Rename "B" to "G"
@@ -453,7 +454,7 @@ TEST_F(Engraving_FretBoxTests, DISABLED_RenameChords_SameChordBefore)
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [WHEN] After renaming, there is a few same chords in the score
     renameChord(score, 6, u"B"); // Rename "D" to "B"
@@ -481,7 +482,7 @@ TEST_F(Engraving_FretBoxTests, DISABLED_RenameChords_SameChordAfter)
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [WHEN] Rename the chord before the same one
     renameChord(score, 2, u"D"); // Rename "B" to "D"
@@ -509,7 +510,7 @@ TEST_F(Engraving_FretBoxTests, DISABLED_RenameChords_SameChordBefore_NoDuplicate
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [WHEN] Rename the chord after the same one
     renameChord(score, 6, u"B"); // Rename "D" to "B"
@@ -538,7 +539,7 @@ TEST_F(Engraving_FretBoxTests, DISABLED_RenameChords_SameChordAfter_NoDuplicates
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [WHEN] Rename the chord to the new chord that already exists
     renameChord(score, 6, u"E"); // Rename first "D" to "E"
@@ -567,7 +568,7 @@ TEST_F(Engraving_FretBoxTests, DISABLED_RenameChords_SameChordAfter_NoDuplicates
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     // [WHEN] Rename the chord to the new chord that already exists
     renameChord(score, 6, u"A"); // Rename "D" to "A"
@@ -595,7 +596,7 @@ TEST_F(Engraving_FretBoxTests, DISABLED_RenameChords_AfterMoving)
 
     // [GIVEN] Add chords to the score
     addChords(score, { u"A" /*0*/, u"B" /*2*/, u"C" /*4*/, u"D" /*6*/, u"E" /*8*/, u"F" /*10*/ });
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
 
     StringList newOrder = { u"B", u"C", u"D", u"E", u"F", u"A" };
     reorderElements(score, newOrder);
@@ -636,7 +637,7 @@ TEST_F(Engraving_FretBoxTests, TestChordCase)
     addChords(score, { u"AM", u"Am", u"am" });
 
     // [WHEN] Insert fret box
-    score->insertBox(mu::engraving::ElementType::FBOX, score->firstMeasure());
+    score->insertBox(score->transactionManager()->currentOrDummyTransaction(), mu::engraving::ElementType::FBOX, score->firstMeasure());
     score->doLayout();
 
     // [THEN] Check fret box and chords

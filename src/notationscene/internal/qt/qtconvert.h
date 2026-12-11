@@ -43,33 +43,33 @@
 //! NOTE Conversion of the Qt events and types to the types of the notation view, and back.
 //! The numeric values of keys, modifiers and buttons are the same as in Qt
 namespace mu::notation {
-inline engraving::KeyboardModifiers fromQtModifiers(Qt::KeyboardModifiers modifiers)
+inline KeyboardModifiers fromQtModifiers(Qt::KeyboardModifiers modifiers)
 {
-    return engraving::KeyboardModifiers(muse::Flag(int(modifiers)));
+    return KeyboardModifiers(muse::Flag(int(modifiers)));
 }
 
-inline Qt::KeyboardModifiers toQtModifiers(engraving::KeyboardModifiers modifiers)
+inline Qt::KeyboardModifiers toQtModifiers(KeyboardModifiers modifiers)
 {
     return Qt::KeyboardModifiers::fromInt(int(modifiers));
 }
 
 //! NOTE Only the buttons that the engraving knows. The others (BackButton, ForwardButton, ...) are ignored
-inline engraving::MouseButtons fromQtMouseButtons(Qt::MouseButtons buttons)
+inline MouseButtons fromQtMouseButtons(Qt::MouseButtons buttons)
 {
     constexpr int known = Qt::LeftButton | Qt::RightButton | Qt::MiddleButton;
-    return engraving::MouseButtons(muse::Flag(int(buttons) & known));
+    return MouseButtons(muse::Flag(int(buttons) & known));
 }
 
-inline engraving::MouseButton fromQtMouseButton(Qt::MouseButton button)
+inline MouseButton fromQtMouseButton(Qt::MouseButton button)
 {
     switch (button) {
-    case Qt::LeftButton: return engraving::LeftButton;
-    case Qt::RightButton: return engraving::RightButton;
-    case Qt::MiddleButton: return engraving::MiddleButton;
+    case Qt::LeftButton: return LeftButton;
+    case Qt::RightButton: return RightButton;
+    case Qt::MiddleButton: return MiddleButton;
     default: break;
     }
 
-    return engraving::NoButton;
+    return NoButton;
 }
 
 inline KeyEvent fromQtKeyEvent(const QKeyEvent* event)

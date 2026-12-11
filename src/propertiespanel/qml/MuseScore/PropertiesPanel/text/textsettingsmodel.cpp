@@ -301,7 +301,7 @@ void TextSettingsModel::onNotationChanged(const PropertyIdSet& changedProperyIds
 
 void TextSettingsModel::insertSpecialCharacters()
 {
-    commandDispatcher()->dispatch(TOGGLE_SPECIAL_CHARACTERS_COMMAND);
+    commandDispatcher()->dispatch(ToggleSpecialCharactersCommand {});
 }
 
 void TextSettingsModel::showStaffTextProperties()

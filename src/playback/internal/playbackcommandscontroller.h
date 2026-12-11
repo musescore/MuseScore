@@ -22,20 +22,18 @@
 
 #pragma once
 
-#include <functional>
-
 #include "iplaybackcommandscontroller.h"
 
 #include "global/types/ret.h"
 
 #include "global/modularity/ioc.h"
 #include "rcommand/commandable.h"
-#include "rcommand/commandtypes.h"
 #include "rcommand/icommanddispatcher.h"
 #include "rcommand/icommandsstate.h"
 #include "interactive/iinteractive.h"
 #include "../iplaybackcontroller.h"
 #include "../iplaybackconfiguration.h"
+#include "../playbackcommands.h"
 
 namespace mu::playback {
 class PlaybackCommandsController : public IPlaybackCommandsController, public muse::Contextable, public muse::rcommand::Commandable
@@ -53,18 +51,23 @@ public:
 
 private:
 
-    muse::Ret rewind(const muse::rcommand::Params& params);
+    muse::Ret play(const PlayCommand& command);
+    muse::Ret pause(const PauseCommand& command);
+    muse::Ret rewind(const RewindCommand& command);
+    muse::Ret addLoop(const AddLoopCommand& command);
+    muse::Ret setMidiInputPitch(const SetMidiInputPitchCommand& command);
     muse::Ret showPlaybackSetup();
 
-    muse::Ret toggleMixerSection(const muse::rcommand::Params& params);
-    muse::Ret toggleAuxSend(const muse::rcommand::Params& params);
-    muse::Ret toggleAuxChannel(const muse::rcommand::Params& params);
+    muse::Ret toggleMixerSection(const ToggleMixerSectionCommand& command);
+    muse::Ret toggleAuxSend(const ToggleAuxSendCommand& command);
+    muse::Ret toggleAuxChannel(const ToggleAuxChannelCommand& command);
 
-    void registerCommand(const muse::rcommand::Command&, const std::function<muse::Ret()>&);
-    void registerCommand(const muse::rcommand::Command&, const std::function<muse::Ret(const muse::rcommand::Params&)>&);
+    template<muse::rcommand::TypedCommand C>
+    void registerCommand(muse::Ret (IPlaybackController::*)());
 
-    void registerCommand(const muse::rcommand::Command&, muse::Ret (IPlaybackController::*)());
-    template<typename P1>
-    void registerCommand(const muse::rcommand::Command&, muse::Ret (IPlaybackController::*)(P1), P1);
+    template<muse::rcommand::TypedCommand C>
+    void registerCommand(muse::Ret (PlaybackCommandsController::*)());
+    template<muse::rcommand::TypedCommand C>
+    void registerCommand(muse::Ret (PlaybackCommandsController::*)(const C&));
 };
 }

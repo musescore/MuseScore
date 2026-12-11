@@ -23,14 +23,14 @@
 
 #include "types/string.h"
 
-#include "engraving/editing/editdata.h"
+#include "notation/view/viewtypes.h"
 
 namespace mu::notation {
 //! NOTE The key input of editing an element. It is the data of the domain,
 //! the view converts its key events to it
 struct EditKeyInput {
-    int key = 0; // engraving::KeyboardKey or a character code
-    engraving::KeyboardModifiers modifiers;
+    int key = 0; // KeyboardKey or a character code
+    KeyboardModifiers modifiers;
     muse::String text;
     bool isRelease = false;
 };

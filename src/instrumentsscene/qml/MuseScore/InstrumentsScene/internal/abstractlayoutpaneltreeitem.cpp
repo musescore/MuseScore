@@ -22,6 +22,8 @@
 
 #include "abstractlayoutpaneltreeitem.h"
 
+#include <algorithm>
+
 #include "log.h"
 
 using namespace mu::instrumentsscene;
@@ -58,6 +60,11 @@ QString AbstractLayoutPanelTreeItem::title() const
     return m_title;
 }
 
+QString AbstractLayoutPanelTreeItem::accessibleTitle() const
+{
+    return m_accessibleTitle;
+}
+
 int AbstractLayoutPanelTreeItem::typeInt() const
 {
     return static_cast<int>(m_type);
@@ -66,11 +73,6 @@ int AbstractLayoutPanelTreeItem::typeInt() const
 LayoutPanelItemType::ItemType AbstractLayoutPanelTreeItem::type() const
 {
     return m_type;
-}
-
-bool AbstractLayoutPanelTreeItem::isEnabled() const
-{
-    return m_isEnabled;
 }
 
 bool AbstractLayoutPanelTreeItem::isVisible() const
@@ -134,13 +136,23 @@ bool AbstractLayoutPanelTreeItem::applyDrop(const AbstractLayoutPanelTreeItem*)
 }
 
 std::optional<AbstractLayoutPanelTreeItem::RowMove> AbstractLayoutPanelTreeItem::resolveMove(int firstRow, int lastRow,
-                                                                                             int targetRow, bool) const
+                                                                                             int targetRow) const
 {
     if (targetRow == firstRow || targetRow < 0 || targetRow >= childCount()) {
         return std::nullopt;
     }
 
-    return RowMove { firstRow, lastRow - firstRow + 1, targetRow };
+    return RowMove { firstRow, lastRow - firstRow + 1, targetRow > lastRow ? targetRow + 1 : targetRow };
+}
+
+bool AbstractLayoutPanelTreeItem::canDragChildOut(int) const
+{
+    return false;
+}
+
+bool AbstractLayoutPanelTreeItem::passesStateToChildren() const
+{
+    return true;
 }
 
 void AbstractLayoutPanelTreeItem::applyChildrenOrderToScore()
@@ -152,22 +164,31 @@ bool AbstractLayoutPanelTreeItem::needsRemovalConfirmation() const
     return false;
 }
 
-void AbstractLayoutPanelTreeItem::removeChildrenFromScore(const QList<AbstractLayoutPanelTreeItem*>&)
+bool AbstractLayoutPanelTreeItem::canRemoveChildren(const QList<AbstractLayoutPanelTreeItem*>& children) const
+{
+    // Not all of them
+    const qsizetype removableChildCount = std::count_if(m_children.cbegin(),
+                                                        m_children.cend(), [](const AbstractLayoutPanelTreeItem* child) {
+        return child->isRemovable();
+    });
+
+    return children.size() < removableChildCount;
+}
+
+void AbstractLayoutPanelTreeItem::collectRemoval(INotationParts::ItemsRemoval&) const
 {
 }
 
-void AbstractLayoutPanelTreeItem::onScoreChanged(const mu::engraving::ScoreChanges&)
+void AbstractLayoutPanelTreeItem::onScoreChanged(const mu::engraving::ScoreChanges& changes)
 {
+    for (AbstractLayoutPanelTreeItem* child : m_children) {
+        child->onScoreChanged(changes);
+    }
 }
 
 bool AbstractLayoutPanelTreeItem::isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>&) const
 {
     return false;
-}
-
-bool AbstractLayoutPanelTreeItem::isHiddenByCollapse() const
-{
-    return m_parent && m_parent->isHiddenByCollapse();
 }
 
 AbstractLayoutPanelTreeItem* AbstractLayoutPanelTreeItem::parentItem() const
@@ -187,13 +208,20 @@ void AbstractLayoutPanelTreeItem::setParentItem(AbstractLayoutPanelTreeItem* par
 
 AbstractLayoutPanelTreeItem* AbstractLayoutPanelTreeItem::childAtId(const ID& id, LayoutPanelItemType::ItemType type) const
 {
-    for (AbstractLayoutPanelTreeItem* item: m_children) {
+    const int row = childRowAtId(id, type);
+    return row != -1 ? m_children.at(row) : nullptr;
+}
+
+int AbstractLayoutPanelTreeItem::childRowAtId(const ID& id, LayoutPanelItemType::ItemType type) const
+{
+    for (int row = 0; row < static_cast<int>(m_children.size()); ++row) {
+        const AbstractLayoutPanelTreeItem* item = m_children.at(row);
         if (item->m_id == id && item->m_type == type) {
-            return item;
+            return row;
         }
     }
 
-    return nullptr;
+    return -1;
 }
 
 AbstractLayoutPanelTreeItem* AbstractLayoutPanelTreeItem::childAtRow(int row) const
@@ -235,37 +263,26 @@ void AbstractLayoutPanelTreeItem::setIsLastChild(bool isLast)
     emit isLastChildChanged(isLast);
 }
 
-void AbstractLayoutPanelTreeItem::setChildren(const QList<AbstractLayoutPanelTreeItem*>& children)
+void AbstractLayoutPanelTreeItem::moveChildren(int sourceRow, int count, int destinationRow)
 {
-    for (AbstractLayoutPanelTreeItem* child : children) {
-        doInsertChild(child, m_children.size());
+    const QList<AbstractLayoutPanelTreeItem*> children = m_children.mid(sourceRow, count);
+    doRemoveChildren(sourceRow, count);
+
+    const int beforeRow = destinationRow > sourceRow ? destinationRow - count : destinationRow;
+    for (int i = 0; i < children.size(); ++i) {
+        doInsertChild(children.at(i), beforeRow + i);
     }
 
     onChildrenChanged();
 }
 
-void AbstractLayoutPanelTreeItem::moveChildren(int sourceRow, int count, int destinationRow, bool updateNotation)
+void AbstractLayoutPanelTreeItem::removeChildren(int row, int count)
 {
-    QList<AbstractLayoutPanelTreeItem*> childrenToMove;
-    for (int i = sourceRow; i < sourceRow + count; ++i) {
-        childrenToMove << childAtRow(i);
-    }
-
-    int destinationRow_ = destinationRow;
-    for (AbstractLayoutPanelTreeItem* child: childrenToMove) {
-        doInsertChild(child, destinationRow_);
-        destinationRow_++;
-    }
-
-    const int childToRemoveIndex = sourceRow > destinationRow ? sourceRow + count : sourceRow;
-    removeChildren(childToRemoveIndex, count);
-
-    if (updateNotation) {
-        applyChildrenOrderToScore();
-    }
+    doRemoveChildren(row, count);
+    onChildrenChanged();
 }
 
-void AbstractLayoutPanelTreeItem::removeChildren(int row, int count)
+void AbstractLayoutPanelTreeItem::doRemoveChildren(int row, int count)
 {
     for (int i = row + count - 1; i >= row; --i) {
         m_children.at(i)->setIsLastChild(false);
@@ -275,8 +292,6 @@ void AbstractLayoutPanelTreeItem::removeChildren(int row, int count)
     if (!m_children.isEmpty()) {
         m_children.last()->setIsLastChild(true);
     }
-
-    onChildrenChanged();
 }
 
 void AbstractLayoutPanelTreeItem::appendChild(AbstractLayoutPanelTreeItem* child)
@@ -288,6 +303,15 @@ void AbstractLayoutPanelTreeItem::appendChild(AbstractLayoutPanelTreeItem* child
 void AbstractLayoutPanelTreeItem::insertChild(AbstractLayoutPanelTreeItem* child, int beforeRow)
 {
     doInsertChild(child, beforeRow);
+    onChildrenChanged();
+}
+
+void AbstractLayoutPanelTreeItem::insertChildren(const QList<AbstractLayoutPanelTreeItem*>& children, int beforeRow)
+{
+    for (int i = 0; i < children.size(); ++i) {
+        doInsertChild(children.at(i), beforeRow + i);
+    }
+
     onChildrenChanged();
 }
 
@@ -307,7 +331,7 @@ void AbstractLayoutPanelTreeItem::doInsertChild(AbstractLayoutPanelTreeItem* chi
     m_children.insert(beforeRow, child);
     child->setIsLastChild(isLast);
 
-    if (isSelected()) {
+    if (isSelected() && passesStateToChildren()) {
         child->setIsSelected(true);
     }
 }
@@ -339,17 +363,18 @@ void AbstractLayoutPanelTreeItem::setTitle(QString title)
     }
 
     m_title = title;
+    setAccessibleTitle(m_title);
     emit titleChanged(m_title);
 }
 
-void AbstractLayoutPanelTreeItem::setIsEnabled(bool isEnabled)
+void AbstractLayoutPanelTreeItem::setAccessibleTitle(const QString& title)
 {
-    if (m_isEnabled == isEnabled) {
+    if (m_accessibleTitle == title) {
         return;
     }
 
-    m_isEnabled = isEnabled;
-    emit isEnabledChanged(m_isEnabled);
+    m_accessibleTitle = title;
+    emit accessibleTitleChanged(m_accessibleTitle);
 }
 
 void AbstractLayoutPanelTreeItem::setIsVisible(bool isVisible, bool setChildren)
@@ -361,7 +386,7 @@ void AbstractLayoutPanelTreeItem::setIsVisible(bool isVisible, bool setChildren)
     m_isVisible = isVisible;
     emit isVisibleChanged(isVisible);
 
-    if (setChildren) {
+    if (setChildren && passesStateToChildren()) {
         for (auto child : m_children) {
             child->setIsVisible(isVisible);
         }
@@ -390,17 +415,12 @@ void AbstractLayoutPanelTreeItem::setIsExpanded(bool expanded)
     }
 
     m_isExpanded = expanded;
-    emit isExpandedChanged();
+    emit isExpandedChanged(expanded);
 }
 
 void AbstractLayoutPanelTreeItem::setSettingsAvailable(bool available)
 {
-    if (m_settingsAvailable == available) {
-        return;
-    }
-
     m_settingsAvailable = available;
-    emit settingsAvailableChanged(available);
 
     if (!available) {
         setSettingsEnabled(false);
@@ -429,12 +449,7 @@ void AbstractLayoutPanelTreeItem::setIsRemovable(bool removable)
 
 void AbstractLayoutPanelTreeItem::setIsSelectable(bool selectable)
 {
-    if (m_isSelectable == selectable) {
-        return;
-    }
-
     m_isSelectable = selectable;
-    emit isSelectableChanged(selectable);
 }
 
 void AbstractLayoutPanelTreeItem::setIsSelected(bool selected)
@@ -443,8 +458,10 @@ void AbstractLayoutPanelTreeItem::setIsSelected(bool selected)
         return;
     }
 
-    for (AbstractLayoutPanelTreeItem* child: m_children) {
-        child->setIsSelected(selected);
+    if (passesStateToChildren()) {
+        for (AbstractLayoutPanelTreeItem* child: m_children) {
+            child->setIsSelected(selected);
+        }
     }
 
     m_isSelected = selected;

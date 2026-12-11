@@ -55,6 +55,7 @@ public:
 private:
 
     bool isProjectOpened() const;
+    bool isAvailableInViewMode(const muse::rcommand::Command& command) const;
     void updateCommandStates(const std::vector<muse::rcommand::Command>& commands = {});
     muse::rcommand::CommandState doCommandState(const muse::rcommand::Command& command) const;
 

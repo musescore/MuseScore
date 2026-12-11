@@ -34,10 +34,6 @@ qt_add_qml_module(notationscene_qml
     SOURCES
         abstractelementpopupmodel.cpp
         abstractelementpopupmodel.h
-        abstractnotationpaintview.cpp
-        abstractnotationpaintview.h
-        continuouspanel.cpp
-        continuouspanel.h
         editgridsizedialogmodel.cpp
         editgridsizedialogmodel.h
         editpercussionshortcutmodel.cpp
@@ -64,40 +60,32 @@ qt_add_qml_module(notationscene_qml
         internal/undohistorymodel.h
         internal/undoredotoolbarmodel.cpp
         internal/undoredotoolbarmodel.h
-        loopmarker.cpp
-        loopmarker.h
         notationautomationcontroller.h
         notationautomationcontroller.cpp
         notationcontextmenumodel.cpp
         notationcontextmenumodel.h
         notationnavigator.cpp
         notationnavigator.h
-        notationpaintview.cpp
-        notationpaintview.h
-        notationruler.cpp
-        notationruler.h
+        notationscene.cpp
+        notationscene.h
         notationstatusbarmodel.cpp
         notationstatusbarmodel.h
         notationswitchlistmodel.cpp
         notationswitchlistmodel.h
         notationtoolbarmodel.cpp
         notationtoolbarmodel.h
-        notationviewinputcontroller.cpp
-        notationviewinputcontroller.h
+        notationview.cpp
+        notationview.h
         noteinputbarcustomiseitem.cpp
         noteinputbarcustomiseitem.h
         noteinputbarcustomisemodel.cpp
         noteinputbarcustomisemodel.h
         noteinputbarmodel.cpp
         noteinputbarmodel.h
-        noteinputcursor.cpp
-        noteinputcursor.h
         paintedengravingitem.cpp
         paintedengravingitem.h
         partlistmodel.cpp
         partlistmodel.h
-        pendingtupletmarker.cpp
-        pendingtupletmarker.h
         percussionpanel/percussionpanelmodel.cpp
         percussionpanel/percussionpanelmodel.h
         percussionpanel/percussionpanelpadlistmodel.cpp
@@ -111,8 +99,7 @@ qt_add_qml_module(notationscene_qml
         pianokeyboard/pianokeyboardtypes.h
         pianokeyboard/pianokeyboardview.cpp
         pianokeyboard/pianokeyboardview.h
-        playbackcursor.cpp
-        playbackcursor.h
+        qtplaybackcursor.h
         searchpopupmodel.cpp
         searchpopupmodel.h
         selectionfilter/abstractselectionfiltermodel.cpp

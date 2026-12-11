@@ -205,9 +205,9 @@ TEST_F(Engraving_PartsTests, appendMeasure)
     TestUtils::createParts(score, 2);
     EXPECT_TRUE(ScoreRW::saveScore(score, "part-all-appendmeasures-before.mscx"));
 
-    score->startCmd(TranslatableString::untranslatable("Engraving parts tests"));
-    score->insertMeasure(0);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parts tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, 0);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "part-all-appendmeasures.mscx", PARTS_DATA_DIR + "part-all-appendmeasures.mscx"));
 
@@ -230,10 +230,10 @@ TEST_F(Engraving_PartsTests, insertMeasure)
     TestUtils::createParts(score, 2);
     EXPECT_TRUE(ScoreRW::saveScore(score, "part-all-insertmeasures-before.mscx"));
 
-    score->startCmd(TranslatableString::untranslatable("Engraving parts tests"));
     Measure* m = score->firstMeasure();
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parts tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "part-all-insertmeasures.mscx", PARTS_DATA_DIR + "part-all-insertmeasures.mscx"));
 
@@ -458,10 +458,10 @@ MasterScore* Engraving_PartsTests::doRemoveBreath()
     Breath* b    = toBreath(s->element(0));
 
     score->select(b);
-    score->startCmd(TranslatableString::untranslatable("Engraving parts tests"));
-    score->cmdDeleteSelection();
-    score->setLayoutAll();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parts tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+        score->setLayoutAll();
+    });
     return score;
 }
 
@@ -613,10 +613,10 @@ MasterScore* Engraving_PartsTests::doRemoveFingering()
     }
     score->select(fingering);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving parts tests"));
-    score->cmdDeleteSelection();
-    score->setLayoutAll();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parts tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+        score->setLayoutAll();
+    });
     return score;
 }
 
@@ -767,10 +767,10 @@ MasterScore* Engraving_PartsTests::doRemoveSymbol()
     }
     score->select(se);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving parts tests"));
-    score->cmdDeleteSelection();
-    score->setLayoutAll();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parts tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+        score->setLayoutAll();
+    });
     return score;
 }
 
@@ -921,10 +921,10 @@ MasterScore* Engraving_PartsTests::doRemoveChordline()
     }
     score->select(se);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving parts tests"));
-    score->cmdDeleteSelection();
-    score->setLayoutAll();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parts tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+        score->setLayoutAll();
+    });
     return score;
 }
 
@@ -1065,10 +1065,10 @@ MasterScore* Engraving_PartsTests::doRemoveMeasureRepeat()
     MeasureRepeat* mr = m->measureRepeatElement(0);
     score->select(mr);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving parts tests"));
-    score->cmdDeleteSelection();
-    score->setLayoutAll();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parts tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+        score->setLayoutAll();
+    });
     return score;
 }
 
@@ -1218,10 +1218,10 @@ MasterScore* Engraving_PartsTests::doRemoveImage()
     }
     score->select(fingering);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving parts tests"));
-    score->cmdDeleteSelection();
-    score->setLayoutAll();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parts tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+        score->setLayoutAll();
+    });
     return score;
 }
 
@@ -1665,10 +1665,10 @@ TEST_F(Engraving_PartsTests, deleteLinkedRestsRemovesEmptySegments)
         };
         check(4);
         Score* owner = fromPart ? part : score;
-        score->startCmd(TranslatableString::untranslatable("Engraving parts tests"));
-        owner->select(owner->firstMeasure(), SelectType::SINGLE, 0);
-        owner->cmdDeleteSelection();
-        score->endCmd();
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving parts tests"), [&](Transaction& tx) {
+            owner->select(owner->firstMeasure(), SelectType::SINGLE, 0);
+            owner->cmdDeleteSelection(tx);
+        });
         check(1);
         score->undoRedo(true, nullptr);
         check(4);
