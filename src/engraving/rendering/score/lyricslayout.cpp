@@ -359,7 +359,7 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
     }
 }
 
-Lyrics* LyricsLayout::findNextLyrics(const ChordRest* endChordRest, int verseNumber, std::optional<PlacementV> placement)
+Lyrics* LyricsLayout::findNextLyrics(const ChordRest* endChordRest, int verseNumber)
 {
     if (!endChordRest) {
         return nullptr;
@@ -371,7 +371,7 @@ Lyrics* LyricsLayout::findNextLyrics(const ChordRest* endChordRest, int verseNum
         }
         ChordRest* nextCR = toChordRest(segment->element(endChordRest->track()));
         for (Lyrics* lyr : nextCR->lyrics()) {
-            if (lyr->verse() == verseNumber && (!placement || lyr->placement() == placement)) {
+            if (lyr->verse() == verseNumber) {
                 return lyr;
             }
         }
@@ -874,22 +874,11 @@ void LyricsLayout::adjustLyricsLineYOffset(LyricsLineSegment* item, const Lyrics
 
     // Partial melisma or dashes
     if (lyricsLine->isPartialLyricsLine()) {
-        // A partial dash ends on the chord of the syllable it leads into, so look there before searching the following chords:
-        Lyrics* nextLyrics = endChordRest ? endChordRest->lyrics(item->verse(), lyricsLine->placement()) : nullptr;
-        if (!nextLyrics) {
-            nextLyrics = findNextLyrics(endChordRest, item->verse(), lyricsLine->placement());
-        }
-
         // A partial lyrics line's placement is independent of the lyrics around it: it has its own autoplace, centering
-        // and offset. So it only takes its default Y from a lyric on the same side of the staff, and doesn't follow
-        // that lyric's offset.
-        if (nextLyrics) {
-            ldata->setPosY(nextLyrics->defaultPos().y());
-        } else {
-            PointF lyricsOffset = item->styleValue(Pid::OFFSET,
-                                                   item->placeBelow() ? Sid::lyricsPosBelow : Sid::lyricsPosAbove).value<PointF>();
-            ldata->setPosY(lyricsOffset.y());
-        }
+        // and offset. So it doesn't follow any lyric, and takes the default lyrics Y for its side of the staff:
+        PointF lyricsOffset = item->styleValue(Pid::OFFSET,
+                                               lyricsLine->placeBelow() ? Sid::lyricsPosBelow : Sid::lyricsPosAbove).value<PointF>();
+        ldata->setPosY(lyricsOffset.y());
         return;
     }
 
