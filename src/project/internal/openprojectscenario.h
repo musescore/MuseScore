@@ -38,6 +38,9 @@
 #include "multiwindows/imultiwindowsprovider.h"
 #include "musesounds/imusesamplercheckstatusscenario.h"
 #include "musesounds/imusesoundscheckupdatescenario.h"
+#include "network/inetworkconfiguration.h"
+#include "network/inetworkmanagercreator.h"
+#include "network/itrustedhostsservice.h"
 
 #include "imscmetareader.h"
 #include "iprojectautosaver.h"
@@ -62,6 +65,9 @@ public:
     muse::GlobalInject<INotationReadersRegister> readers;
     muse::GlobalInject<IMscMetaReader> mscMetaReader;
     muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
+    muse::GlobalInject<muse::network::INetworkConfiguration> networkConfiguration;
+    muse::GlobalInject<muse::network::INetworkManagerCreator> networkManagerCreator;
+    muse::GlobalInject<muse::network::ITrustedHostsService> trustedHostsService;
     muse::ContextInject<IProjectAutoSaver> projectAutoSaver = { this };
     muse::ContextInject<IRecentFilesController> recentFilesController = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
@@ -124,6 +130,12 @@ private:
     muse::async::Promise<muse::Ret> openScoreFromMuseScoreCom(const QUrl& url);
     muse::async::Promise<muse::Ret> openScoreFromMuseScoreCom(const QUrl& url, int scoreId, const muse::cloud::ScoreInfo& scoreInfo);
 
+    muse::async::Promise<muse::Ret> openFileFromUrl(const QUrl& url);
+    muse::async::Promise<muse::Ret> downloadAndOpenFile(const QUrl& fileUrl, const QString& token, const QString& sourceName);
+    muse::async::Promise<muse::RetVal<muse::io::path_t> > downloadFile(const QUrl& fileUrl, const QString& token,
+                                                                       const QString& sourceName);
+    muse::async::Promise<bool> showOpenFileError(const muse::Ret& ret, const QString& sourceName);
+
     muse::Ret openPageIfNeed(muse::Uri pageUri);
 
     muse::async::Promise<muse::RetVal<muse::Val> > openDialog(const muse::UriQuery& query) const;
@@ -147,6 +159,7 @@ private:
     muse::async::Notification m_busyChanged;
 
     ProjectBeingDownloaded m_projectBeingDownloaded;
+    muse::network::INetworkManagerPtr m_fileNetworkManager;
     muse::async::Notification m_projectBeingDownloadedChanged;
 
     //! NOTE The context of the timers, so that they do not outlive the scenario

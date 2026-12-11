@@ -139,6 +139,7 @@ public:
     muse::async::Channel<int> numberOfSavesToGenerateAudioChanged() const override;
 
     muse::io::path_t temporaryMp3FilePathTemplate() const override;
+    muse::io::path_t temporaryDownloadedFilePathTemplate(const std::string& suffix) const override;
 
     muse::io::path_t projectBackupPath(const muse::io::path_t& projectPath) const override;
 

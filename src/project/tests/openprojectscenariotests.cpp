@@ -37,6 +37,11 @@
 #include "global/tests/mocks/filesystemmock.h"
 #include "interactive/tests/mocks/interactivemock.h"
 #include "multiwindows/tests/mocks/multiwindowsprovidermock.h"
+#include "network/networkerrors.h"
+#include "network/tests/mocks/networkconfigurationmock.h"
+#include "network/tests/mocks/networkmanagercreatormock.h"
+#include "network/tests/mocks/networkmanagermock.h"
+#include "network/tests/mocks/trustedhostsservicemock.h"
 #include "musesounds/tests/mocks/musesamplercheckstatusscenariomock.h"
 #include "musesounds/tests/mocks/musesoundscheckupdatescenariomock.h"
 #include "notation/tests/mocks/masternotationmock.h"
@@ -88,6 +93,10 @@ protected:
         m_mscMetaReader = std::make_shared<NiceMock<notation::MscMetaReaderMock> >();
         m_convertFileToScoreScenario = std::make_shared<NiceMock<ConvertFileToScoreScenarioMock> >();
         m_migrator = std::make_shared<NiceMock<ProjectMigratorMock> >();
+        m_networkConfiguration = std::make_shared<NiceMock<network::NetworkConfigurationMock> >();
+        m_networkManagerCreator = std::make_shared<NiceMock<network::NetworkManagerCreatorMock> >();
+        m_networkManager = std::make_shared<NiceMock<network::NetworkManagerMock> >();
+        m_trustedHostsService = std::make_shared<NiceMock<network::TrustedHostsServiceMock> >();
 
         m_scenario->configuration.set(m_configuration);
         m_scenario->fileSystem.set(m_fileSystem);
@@ -104,6 +113,9 @@ protected:
         m_scenario->mscMetaReader.set(m_mscMetaReader);
         m_scenario->convertFileToScoreScenario.set(m_convertFileToScoreScenario);
         m_scenario->migrator.set(m_migrator);
+        m_scenario->networkConfiguration.set(m_networkConfiguration);
+        m_scenario->networkManagerCreator.set(m_networkManagerCreator);
+        m_scenario->trustedHostsService.set(m_trustedHostsService);
 
         m_project = std::make_shared<NiceMock<NotationProjectMock> >();
         m_masterNotation = std::make_shared<NiceMock<notation::MasterNotationMock> >();
@@ -155,6 +167,26 @@ protected:
         QDir().mkpath(m_downloadDir.toQString());
         ON_CALL(*m_configuration, cloudProjectPath(_))
         .WillByDefault([this](int id) { return m_downloadDir + "/" + std::to_string(id) + ".mscz"; });
+
+        // Files from a link: only the test host is trusted, and a download never finishes
+        // unless a test says otherwise (see givenFileDownloadFinishesWith).
+        ON_CALL(*m_trustedHostsService, isTrustedUrl(_)).WillByDefault([](const std::string& url) {
+            return resolvedPromise(QUrl(QString::fromStdString(url)).host() == TRUSTED_HOST);
+        });
+        ON_CALL(*m_networkConfiguration, defaultHeaders(_)).WillByDefault([](const std::string&) {
+            network::RequestHeaders headers;
+            headers.knownHeaders[QNetworkRequest::UserAgentHeader] = "TestAgent";
+            return headers;
+        });
+        ON_CALL(*m_networkManagerCreator, makeNetworkManager()).WillByDefault(Return(m_networkManager));
+        ON_CALL(*m_networkManager, get(_, _, _)).WillByDefault(Return(RetVal<Progress>::make_ok(Progress())));
+        ON_CALL(*m_configuration, temporaryDownloadedFilePathTemplate(_))
+        .WillByDefault([this](const std::string& suffix) { return m_downloadDir + "/downloadedFile_XXXXXX." + suffix.c_str(); });
+        ON_CALL(*m_fileSystem, writeFile(_, _)).WillByDefault(Return(make_ok()));
+        ON_CALL(*m_readers, reader(std::string("gp5")))
+        .WillByDefault(Return(std::make_shared<NiceMock<NotationReaderMock> >()));
+        ON_CALL(*m_readers, reader(std::string("gpx")))
+        .WillByDefault(Return(std::make_shared<NiceMock<NotationReaderMock> >()));
     }
 
     void TearDown() override
@@ -244,6 +276,45 @@ protected:
         });
     }
 
+    static constexpr const char* TRUSTED_HOST = "files.example.com";
+    static constexpr const char* FILE_URL = "https://files.example.com/scores/123/file";
+
+    //! An open-file deep link to fileUrl
+    static QUrl openFileLink(const QString& fileUrl = FILE_URL, const QString& token = "tok")
+    {
+        return QUrl(QStringLiteral("musescore://open-file?url=") + QUrl::toPercentEncoding(fileUrl)
+                    + "&token=" + token + "&source=example&utm_source=example");
+    }
+
+    //! The file download reports back from a deferred call with the HTTP `status`,
+    //! the Content-Disposition header and the body.
+    void givenFileDownloadFinishesWith(int status, const QString& contentDisposition = QString(),
+                                       const QByteArray& body = QByteArray("data"))
+    {
+        ON_CALL(*m_networkManager, get(_, _, _))
+        .WillByDefault([status, contentDisposition, body](const QUrl&, network::IncomingDevicePtr device,
+                                                          const network::RequestHeaders&) {
+            Progress progress;
+            async::Async::call(nullptr, [progress, device, status, contentDisposition, body]() mutable {
+                device->open(QIODevice::WriteOnly);
+                device->write(body);
+
+                ProgressResult res;
+                res.ret = status == 200 ? make_ok() : make_ret(Ret::Code::UnknownError);
+                res.ret.setData("status", status);
+
+                QVariantMap headers;
+                if (!contentDisposition.isEmpty()) {
+                    headers.insert("content-disposition", contentDisposition);
+                }
+                res.ret.setData("headers", headers);
+
+                progress.finish(res);
+            });
+            return RetVal<Progress>::make_ok(progress);
+        });
+    }
+
     std::shared_ptr<OpenProjectScenario> m_scenario;
 
     std::shared_ptr<ProjectConfigurationMock> m_configuration;
@@ -262,6 +333,10 @@ protected:
     std::shared_ptr<notation::MscMetaReaderMock> m_mscMetaReader;
     std::shared_ptr<ConvertFileToScoreScenarioMock> m_convertFileToScoreScenario;
     std::shared_ptr<ProjectMigratorMock> m_migrator;
+    std::shared_ptr<network::NetworkConfigurationMock> m_networkConfiguration;
+    std::shared_ptr<network::NetworkManagerCreatorMock> m_networkManagerCreator;
+    std::shared_ptr<network::NetworkManagerMock> m_networkManager;
+    std::shared_ptr<network::TrustedHostsServiceMock> m_trustedHostsService;
 
     std::shared_ptr<NotationProjectMock> m_project;
     std::shared_ptr<notation::MasterNotationMock> m_masterNotation;
@@ -1219,5 +1294,234 @@ TEST_F(OpenProjectScenarioTests, DownloadCloudScore_SignedOutButLogsIn_ProceedsW
     //! [WHEN] Opening a cloud score, and letting it get as far as the download...
     startDownloadAndOpenCloudProject(42);
     drainDeferredCalls();
+}
+
+// ─── Opening a file from a link (open-file) ──────────────────────────────────
+
+TEST_F(OpenProjectScenarioTests, IsUrlSupported_OpenFileLink_IsAccepted)
+{
+    EXPECT_TRUE(m_scenario->isUrlSupported(openFileLink()));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_NoFileUrl_IsRejected)
+{
+    //! [GIVEN] An open-file link without the file url...
+    //! [THEN] Nothing is downloaded, and the user is told
+    EXPECT_CALL(*m_networkManager, get(_, _, _)).Times(0);
+    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(1);
+
+    //! [WHEN] Following it...
+    Ret ret = openProject(ProjectFile(QUrl("musescore://open-file?token=tok")));
+
+    EXPECT_EQ(ret.code(), int(Err::MalformedOpenFileUrl));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_UntrustedHost_IsRejectedWithoutDownloading)
+{
+    //! [GIVEN] A link to a file on a host that is not trusted...
+    //! [THEN] Nothing is requested, so the token never leaves the app
+    EXPECT_CALL(*m_networkManager, get(_, _, _)).Times(0);
+    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(1);
+
+    //! [WHEN] Following it...
+    Ret ret = openProject(ProjectFile(openFileLink("https://evil.example.com/file.gp5")));
+
+    EXPECT_EQ(ret.code(), int(Err::UntrustedOpenFileUrl));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_TrustedHost_DownloadsWithTheTokenAndWithoutRedirects)
+{
+    //! [GIVEN] A link to a file on a trusted host...
+    //! [THEN] The file is requested with the token, the app's user agent and no redirects followed
+    auto expectedHeaders = ::testing::Truly([](const network::RequestHeaders& h) {
+        return h.rawHeaders.value("Authorization") == "Bearer tok"
+               && h.knownHeaders.value(QNetworkRequest::UserAgentHeader).toString() == "TestAgent"
+               && h.attributes.contains(QNetworkRequest::RedirectPolicyAttribute)
+               && h.attributes.value(QNetworkRequest::RedirectPolicyAttribute).toInt() == int(QNetworkRequest::ManualRedirectPolicy);
+    });
+    EXPECT_CALL(*m_networkManager, get(QUrl(FILE_URL), _, expectedHeaders)).Times(1);
+
+    //! [THEN] No musescore.com sign-in is needed
+    EXPECT_CALL(*m_interactive, open(IsLoginDialog())).Times(0);
+
+    //! [WHEN] Following the link, and letting it get as far as the download...
+    startOpenProject(ProjectFile(openFileLink()));
+    drainDeferredCalls();
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_Downloaded_OpensAsANewUnsavedScore)
+{
+    //! [GIVEN] The server sends a Guitar Pro 5 file...
+    givenFileDownloadFinishesWith(200, "attachment; filename=\"Song.gp5\"");
+
+    //! [THEN] It is saved to a temporary file of its format, opened from there and removed
+    io::path_t savedPath;
+    EXPECT_CALL(*m_configuration, temporaryDownloadedFilePathTemplate(std::string("gp5"))).Times(1);
+    EXPECT_CALL(*m_fileSystem, writeFile(_, _)).WillOnce([&savedPath](const io::path_t& path, const ByteArray&) {
+        savedPath = path;
+        return make_ok();
+    });
+    EXPECT_CALL(*m_project, load(_, _, _)).WillOnce([&savedPath](const io::path_t& path, const OpenParams&, const std::string&) {
+        EXPECT_EQ(path, savedPath);
+        return make_ok();
+    });
+    EXPECT_CALL(*m_fileSystem, remove(_, _)).WillOnce([&savedPath](const io::path_t& path, bool) {
+        EXPECT_EQ(path, savedPath);
+        return make_ok();
+    });
+
+    //! [THEN] As a new score that is not in the recent files
+    EXPECT_CALL(*m_project, markAsNewlyCreated()).Times(1);
+    EXPECT_CALL(*m_recentFiles, prependRecentFile(_)).Times(0);
+    EXPECT_CALL(*m_projectSession, setProject(_)).Times(1);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_TRUE(ret);
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_ExtendedFileName_GivesTheFormat)
+{
+    //! [GIVEN] A Content-Disposition with both forms of the file name...
+    givenFileDownloadFinishesWith(200, "attachment; filename=\"fallback.txt\"; filename*=UTF-8''Song%20Name.gpx");
+
+    //! [THEN] The extended form wins
+    EXPECT_CALL(*m_configuration, temporaryDownloadedFilePathTemplate(std::string("gpx"))).Times(1);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_TRUE(ret);
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_ParameterWithFileNameInItsName_IsNotTakenForTheFileName)
+{
+    //! [GIVEN] A Content-Disposition with other parameters that end with "filename"...
+    givenFileDownloadFinishesWith(200, "attachment; x-filename*=UTF-8''evil.exe; x-filename=\"evil.exe\"; filename=\"Song.gp5\"");
+
+    //! [THEN] The format comes from the filename parameter itself
+    EXPECT_CALL(*m_configuration, temporaryDownloadedFilePathTemplate(std::string("gp5"))).Times(1);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_TRUE(ret);
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_UnsupportedFormat_IsNotOpened)
+{
+    //! [GIVEN] The server sends a file no reader understands...
+    givenFileDownloadFinishesWith(200, "attachment; filename=\"tool.exe\"");
+
+    //! [THEN] Nothing is saved or loaded
+    EXPECT_CALL(*m_fileSystem, writeFile(_, _)).Times(0);
+    EXPECT_CALL(*m_project, load(_, _, _)).Times(0);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_EQ(ret.code(), int(Err::OpenFileUnsupportedFormat));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_LinkExpired_SendsTheUserBackWithoutRetry)
+{
+    //! [GIVEN] The token has expired...
+    givenFileDownloadFinishesWith(410);
+
+    //! [THEN] The user is told once, with no retry offered, and nothing is opened
+    EXPECT_CALL(*m_interactive, warning(_, _, ::testing::IsEmpty(), _, _, _)).Times(1);
+    EXPECT_CALL(*m_networkManager, get(_, _, _)).Times(1);
+    EXPECT_CALL(*m_project, load(_, _, _)).Times(0);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_EQ(ret.code(), int(Err::OpenFileDownloadFailed));
+    EXPECT_EQ(ret.data<int>("status", -1), 410);
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_ServerErrorAndUserRetries_DownloadsAgain)
+{
+    //! [GIVEN] The server fails, and the user retries once and then gives up...
+    givenFileDownloadFinishesWith(503);
+    EXPECT_CALL(*m_interactive, warning(_, _, ::testing::SizeIs(2), _, _, _))
+    .WillOnce([] { return dialogResult(IInteractive::Button::Retry); })
+    .WillOnce([] { return dialogResult(IInteractive::Button::Cancel); });
+
+    //! [THEN] The file is requested twice
+    EXPECT_CALL(*m_networkManager, get(_, _, _)).Times(2);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_EQ(ret.code(), int(Err::OpenFileDownloadFailed));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_Downloading_ShowsTheProgress)
+{
+    //! [GIVEN] The file is downloaded...
+    givenFileDownloadFinishesWith(200, "attachment; filename=\"song.gp5\"");
+
+    //! [THEN] The user sees the progress of the download, named after the host
+    EXPECT_CALL(*m_interactive, showProgress(::testing::HasSubstr(TRUSTED_HOST), _)).Times(1);
+
+    //! [WHEN] Following the link...
+    openProject(ProjectFile(openFileLink()));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_UserCancelsTheDownload_NothingElseIsShownOrOpened)
+{
+    //! [GIVEN] The user cancels the download in the progress dialog...
+    ON_CALL(*m_networkManager, get(_, _, _))
+    .WillByDefault([](const QUrl&, network::IncomingDevicePtr, const network::RequestHeaders&) {
+        Progress progress;
+        async::Async::call(nullptr, [progress]() mutable {
+            ProgressResult res;
+            res.ret = make_ret(network::Err::Abort);
+            progress.finish(res);
+        });
+        return RetVal<Progress>::make_ok(progress);
+    });
+
+    //! [THEN] No error is shown, nothing is downloaded again or opened
+    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(0);
+    EXPECT_CALL(*m_networkManager, get(_, _, _)).Times(1);
+    EXPECT_CALL(*m_project, load(_, _, _)).Times(0);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_EQ(ret.code(), int(Ret::Code::Cancel));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_Redirect_IsNotFollowed)
+{
+    //! [GIVEN] The server answers with a redirect...
+    givenFileDownloadFinishesWith(302);
+
+    //! [THEN] Nothing is opened
+    EXPECT_CALL(*m_project, load(_, _, _)).Times(0);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(openFileLink()));
+
+    EXPECT_EQ(ret.code(), int(Err::OpenFileDownloadFailed));
+}
+
+TEST_F(OpenProjectScenarioTests, OpenFileUrl_WindowIsTaken_OpensTheLinkInANewWindow)
+{
+    //! [GIVEN] This window already holds a score...
+    ON_CALL(*m_projectSession, project()).WillByDefault(Return(m_project));
+
+    //! [THEN] The link goes to a new window, and nothing is downloaded here
+    const QUrl link = openFileLink();
+    EXPECT_CALL(*m_multiwindows, openNewWindow(QStringList { link.toString(QUrl::FullyEncoded) })).Times(1);
+    EXPECT_CALL(*m_networkManager, get(_, _, _)).Times(0);
+
+    //! [WHEN] Following the link...
+    Ret ret = openProject(ProjectFile(link));
+
+    EXPECT_TRUE(ret);
 }
 }
