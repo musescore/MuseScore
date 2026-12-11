@@ -72,6 +72,9 @@ public:
     void enterQuarters(MasterScore* score, track_idx_t track);
     void addQuarterTriplet(MasterScore* score, track_idx_t track);
     void insertQuarter(Score* score, track_idx_t track, const Fraction& tick, muse::Ret& ret);
+    void fillLastMeasure(MasterScore* score);
+    void startInsertInput(Score* score, track_idx_t track, const Fraction& tick, DurationType duration);
+    muse::Ret insertTuplet(Score* score, const Fraction& ratio, bool autoBaseLen, bool durationAsSubdivision);
 };
 
 bool Engraving_TupletTests::createTuplet(int n, ChordRest* cr)
@@ -175,6 +178,61 @@ void Engraving_TupletTests::insertQuarter(Score* score, track_idx_t track, const
     is.setDuration(DurationType::V_QUARTER);
     ret = score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
         NoteInput::addPitch(tx, score, NoteInputParams { 0 }, false, false);
+    });
+}
+
+// four quarters C D E F in the last bar; the input position is then past the end of the score
+void Engraving_TupletTests::fillLastMeasure(MasterScore* score)
+{
+    InputState& is = score->inputState();
+    is.setTrack(0);
+    is.setSegment(score->lastMeasure()->first(SegmentType::ChordRest));
+    is.setDuration(DurationType::V_QUARTER);
+    is.setNoteEntryMode(true);
+    is.setNoteEntryMethod(NoteEntryMethod::BY_DURATION);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        for (int pitch : { 60, 62, 64, 65 }) {
+            NoteVal nval(pitch);
+            NoteInput::addPitch(tx, score, nval, false);
+        }
+    });
+    ASSERT_TRUE(is.beyondScore());
+}
+
+// Insert input on the chord or rest at tick, with `duration` selected
+void Engraving_TupletTests::startInsertInput(Score* score, track_idx_t track, const Fraction& tick, DurationType duration)
+{
+    InputState& is = score->inputState();
+    is.setNoteEntryMode(true);
+    is.setNoteEntryMethod(NoteEntryMethod::TIMEWISE);
+    is.setTrack(track);
+    is.setSegment(score->tick2segment(tick, false, SegmentType::ChordRest));
+    ChordRest* cr = is.cr();
+    ASSERT_TRUE(cr);
+    score->select(cr->isChord() ? static_cast<EngravingItem*>(toChord(cr)->upNote()) : cr);
+    is.setTrack(track);
+    is.setDuration(duration);
+}
+
+// the tuplet of a tuplet command: a triplet command with `autoBaseLen`, else a custom ratio from the dialog
+static PendingTuplet tupletCommand(const Fraction& ratio, bool autoBaseLen, bool durationAsSubdivision)
+{
+    PendingTuplet tuplet;
+    tuplet.ratio = ratio;
+    tuplet.numberType = TupletNumberType::SHOW_NUMBER;
+    tuplet.bracketType = TupletBracketType::AUTO_BRACKET;
+    tuplet.autoBaseLen = autoBaseLen;
+    tuplet.durationAsSubdivision = durationAsSubdivision;
+    return tuplet;
+}
+
+// a tuplet command in Insert input, which selects where input continues
+muse::Ret Engraving_TupletTests::insertTuplet(Score* score, const Fraction& ratio, bool autoBaseLen, bool durationAsSubdivision)
+{
+    return score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        if (Tuplet* inserted = NoteInput::insertTuplet(tx, score, tupletCommand(ratio, autoBaseLen, durationAsSubdivision))) {
+            score->selectNewTuplet(inserted);
+        }
     });
 }
 
@@ -775,6 +833,292 @@ TEST_F(Engraving_TupletTests, insertMeasureMovesOuterTuplets)
     score->undoRedo(true, nullptr);
     EXPECT_EQ(outer->tick(), Fraction(0, 1));
     EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+//-----------------------------------------
+//    insertTuplet
+//     a tuplet command in Insert input inserts the tuplet's
+//     length at the input position, filled with rests
+//-----------------------------------------
+
+TEST_F(Engraving_TupletTests, insertTupletInsertsTime)
+{
+    // [GIVEN] Four quarters, and Insert input on beat 2 with an eighth selected
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(enterQuarters(score, 0));
+    ASSERT_NO_FATAL_FAILURE(startInsertInput(score, 0, Fraction(1, 4), DurationType::V_EIGHTH));
+
+    // [WHEN] A triplet is added, the selected duration as its subdivision
+    const muse::Ret ret = insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true);
+
+    // [THEN] An eighth triplet of rests is inserted before the second quarter, and input continues on its first rest
+    EXPECT_TRUE(ret);
+    EXPECT_TRUE(score->sanityCheck());
+    Measure* m1 = score->firstMeasure();
+    EXPECT_EQ(m1->ticks(), Fraction(5, 4));
+    EXPECT_EQ(rhythm(m1), "4 3:2[r8 r8 r8] 4 4 4");
+    const InputState& is = score->inputState();
+    ASSERT_TRUE(is.cr());
+    EXPECT_TRUE(is.cr()->isRest());
+    EXPECT_EQ(is.tick(), Fraction(1, 4));
+    EXPECT_EQ(score->selection().element(), is.cr());
+    EXPECT_EQ(is.duration(), TDuration(DurationType::V_EIGHTH));
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertTupletCustomRatioNoteValue)
+{
+    // [GIVEN] Four quarters, and Insert input on beat 2 with a half selected
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(enterQuarters(score, 0));
+    ASSERT_NO_FATAL_FAILURE(startInsertInput(score, 0, Fraction(1, 4), DurationType::V_HALF));
+
+    // [WHEN] A 5:4 tuplet is added from the dialog, the selected duration as its length
+    const muse::Ret ret = insertTuplet(score, Fraction(5, 4), /*autoBaseLen*/ false, /*durationAsSubdivision*/ false);
+
+    // [THEN] A half's worth of eighth quintuplet rests is inserted, and the eighth becomes the input duration
+    EXPECT_TRUE(ret);
+    EXPECT_TRUE(score->sanityCheck());
+    Measure* m1 = score->firstMeasure();
+    EXPECT_EQ(m1->ticks(), Fraction(6, 4));
+    EXPECT_EQ(rhythm(m1), "4 5:4[r8 r8 r8 r8 r8] 4 4 4");
+    EXPECT_EQ(score->inputState().duration(), TDuration(DurationType::V_EIGHTH));
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertTupletRatioNotPossible)
+{
+    // [GIVEN] Four quarters, and Insert input on beat 2 with a quarter selected
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(enterQuarters(score, 0));
+    ASSERT_NO_FATAL_FAILURE(startInsertInput(score, 0, Fraction(1, 4), DurationType::V_QUARTER));
+
+    // [WHEN] A 5:3 tuplet is added from the dialog, the selected duration as its length, which 3 doesn't divide
+    const muse::Ret ret = insertTuplet(score, Fraction(5, 3), /*autoBaseLen*/ false, /*durationAsSubdivision*/ false);
+
+    // [THEN] It is refused, and nothing is inserted
+    EXPECT_EQ(editErrorFromRet(ret), EditError::TUPLET_RATIO_NOT_POSSIBLE);
+    Measure* m1 = score->firstMeasure();
+    EXPECT_EQ(m1->ticks(), Fraction(4, 4));
+    EXPECT_EQ(rhythm(m1), "4 4 4 4");
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertTupletAtTupletStart)
+{
+    // [GIVEN] A quarter triplet on beats 1-2, and Insert input on its first note with an eighth selected
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(addQuarterTriplet(score, 0));
+    ASSERT_NO_FATAL_FAILURE(startInsertInput(score, 0, Fraction(0, 1), DurationType::V_EIGHTH));
+
+    // [WHEN] A triplet is added, the selected duration as its subdivision
+    const muse::Ret ret = insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true);
+
+    // [THEN] The new triplet is inserted before the quarter triplet
+    EXPECT_TRUE(ret);
+    EXPECT_TRUE(score->sanityCheck());
+    Measure* m1 = score->firstMeasure();
+    EXPECT_EQ(m1->ticks(), Fraction(5, 4));
+    EXPECT_EQ(rhythm(m1), "3:2[r8 r8 r8] 3:2[4 r4 r4] r2");
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertTupletRefusedInTupletInOtherVoice)
+{
+    // [GIVEN] Voice 1: four quarters; voice 2: a quarter triplet on beats 1-2; Insert input on beat 2 of voice 1
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(enterQuarters(score, 0));
+    ASSERT_NO_FATAL_FAILURE(addQuarterTriplet(score, 1));
+    ASSERT_NO_FATAL_FAILURE(startInsertInput(score, 0, Fraction(1, 4), DurationType::V_EIGHTH));
+
+    // [WHEN] A triplet is added, which would split the voice 2 triplet's second note
+    const muse::Ret ret = insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true);
+
+    // [THEN] It is refused, and nothing is inserted
+    EXPECT_EQ(editErrorFromRet(ret), EditError::CANNOT_INSERT_TUPLET);
+    Measure* m1 = score->firstMeasure();
+    EXPECT_EQ(m1->ticks(), Fraction(4, 4));
+    EXPECT_EQ(rhythm(m1), "4 4 4 4");
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertTupletMeasureRepeat)
+{
+    // [GIVEN] Four quarters, a 1-bar repeat in bar 2, and Insert input on the repeat with an eighth selected
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(enterQuarters(score, 0));
+    Measure* m2 = score->firstMeasure()->nextMeasure();
+    ASSERT_TRUE(m2);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        EditMeasureRepeat::addMeasureRepeat(tx, score, m2, 1, 0);
+    });
+    ASSERT_TRUE(m2->isMeasureRepeatGroup(0));
+    ASSERT_NO_FATAL_FAILURE(startInsertInput(score, 0, m2->tick(), DurationType::V_EIGHTH));
+
+    // [WHEN] A triplet is added, the selected duration as its subdivision
+    const muse::Ret ret = insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true);
+
+    // [THEN] The repeat is removed first, as when a note is entered, and the triplet is inserted at the start of the bar
+    EXPECT_TRUE(ret);
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_FALSE(m2->isMeasureRepeatGroup(0));
+    EXPECT_EQ(m2->ticks(), Fraction(5, 4));
+    EXPECT_EQ(rhythm(m2), "3:2[r8 r8 r8] r4 r2 r4");
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertTupletBeyondScoreAddsMeasure)
+{
+    // [GIVEN] A full last bar, and Insert input past the end of the score with a quarter selected
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(fillLastMeasure(score));
+    InputState& is = score->inputState();
+    is.setNoteEntryMethod(NoteEntryMethod::TIMEWISE);
+    Measure* last = score->lastMeasure();
+    const size_t measures = score->nmeasures();
+
+    // [WHEN] A triplet is added, the selected duration as its subdivision
+    const muse::Ret ret = insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true);
+
+    // [THEN] A new bar starts with a quarter triplet of rests, input continues on its first rest, and the last bar
+    // stays as it was
+    EXPECT_TRUE(ret);
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(rhythm(last), "4 4 4 4");
+    ASSERT_EQ(score->nmeasures(), measures + 1);
+    EXPECT_EQ(score->lastMeasure()->ticks(), Fraction(4, 4));
+    EXPECT_EQ(rhythm(score->lastMeasure()), "3:2[r4 r4 r4] r2");
+    EXPECT_FALSE(is.beyondScore());
+    EXPECT_EQ(is.tick(), score->lastMeasure()->tick());
+    EXPECT_EQ(score->selection().element(), is.cr());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertTupletBeyondScoreDoesNotFit)
+{
+    // [GIVEN] A full last bar of 4/4, and Insert input past the end of the score with a whole selected
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(fillLastMeasure(score));
+    InputState& is = score->inputState();
+    is.setNoteEntryMethod(NoteEntryMethod::TIMEWISE);
+    is.setDuration(DurationType::V_WHOLE);
+    const size_t measures = score->nmeasures();
+
+    // [WHEN] A triplet of wholes is added, longer than a new bar
+    const muse::Ret ret = insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true);
+
+    // [THEN] It is refused, and no bar is added
+    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(score->nmeasures(), measures);
+    EXPECT_TRUE(is.beyondScore());
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertTupletLocalTimeSigRefused)
+{
+    // [GIVEN] Instrument 2 with a local 2/4 in the first bar of 4/4, holding two quarters,
+    // and Insert input on its second quarter with an eighth selected
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "twoInstruments.mscx");
+    ASSERT_TRUE(score);
+    const track_idx_t track = staff2track(1);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        TimeSig* ts = Factory::createTimeSig(score->dummy());
+        ts->setSig(Fraction(2, 4));
+        EditTimeSig::addTimeSig(tx, score, score->firstMeasure(), 1, ts, true);
+    });
+    InputState& is = score->inputState();
+    is.setTrack(track);
+    is.setSegment(score->firstMeasure()->first(SegmentType::ChordRest));
+    is.setDuration(DurationType::V_QUARTER);
+    is.setNoteEntryMode(true);
+    is.setNoteEntryMethod(NoteEntryMethod::BY_DURATION);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        for (int pitch : { 60, 62 }) {
+            NoteVal nval(pitch);
+            NoteInput::addPitch(tx, score, nval, false);
+        }
+    });
+    Measure* m1 = score->firstMeasure();
+    ASSERT_EQ(rhythm(m1, track), "4 4");
+    const ChordRest* second = m1->first(SegmentType::ChordRest)->next(SegmentType::ChordRest)->cr(track);
+    ASSERT_TRUE(second);
+    ASSERT_NO_FATAL_FAILURE(startInsertInput(score, track, second->tick(), DurationType::V_EIGHTH));
+    Segment* inputSegment = is.segment();
+
+    // [WHEN] A triplet is added, longer on this staff than the time inserted for it
+    const muse::Ret ret = insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true);
+
+    // [THEN] It is refused before any time is inserted: the score and the input position are as they were
+    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(m1->ticks(), Fraction(4, 4));
+    EXPECT_EQ(rhythm(m1, track), "4 4");
+    EXPECT_EQ(rhythm(m1), "R");
+    EXPECT_EQ(is.segment(), inputSegment);
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertTupletThenInsertNote)
+{
+    // [GIVEN] An eighth triplet of rests inserted on beat 2 of four quarters
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(enterQuarters(score, 0));
+    ASSERT_NO_FATAL_FAILURE(startInsertInput(score, 0, Fraction(1, 4), DurationType::V_EIGHTH));
+    ASSERT_TRUE(insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true));
+
+    // [WHEN] A note is inserted
+    const muse::Ret ret = score->transactionManager()->transaction(
+        TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        NoteInput::addPitch(tx, score, NoteInputParams { 0 }, false, false);
+    });
+
+    // [THEN] It goes before the triplet, as Insert input inserts before the input position
+    EXPECT_TRUE(ret);
+    EXPECT_TRUE(score->sanityCheck());
+    Measure* m1 = score->firstMeasure();
+    EXPECT_EQ(m1->ticks(), Fraction(11, 8));
+    EXPECT_EQ(rhythm(m1), "4 8 3:2[r8 r8 r8] 4 4 4");
+
+    delete score;
+}
+
+TEST_F(Engraving_TupletTests, insertTupletUndo)
+{
+    // [GIVEN] An eighth triplet of rests inserted on beat 2 of four quarters
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(enterQuarters(score, 0));
+    ASSERT_NO_FATAL_FAILURE(startInsertInput(score, 0, Fraction(1, 4), DurationType::V_EIGHTH));
+    ASSERT_TRUE(insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true));
+
+    // [WHEN] It is undone
+    score->undoRedo(true, nullptr);
+
+    // [THEN] The bar is as it was
+    EXPECT_TRUE(score->sanityCheck());
+    Measure* m1 = score->firstMeasure();
+    EXPECT_EQ(m1->ticks(), Fraction(4, 4));
+    EXPECT_EQ(rhythm(m1), "4 4 4 4");
 
     delete score;
 }
@@ -1877,12 +2221,7 @@ static MasterScore* pendingTupletScore(NoteEntryMethod method = NoteEntryMethod:
 static void setPendingTriplet(Score* score, bool durationAsSubdivision)
 {
     InputState& is = score->inputState();
-    PendingTuplet pending;
-    pending.ratio = Fraction(3, 2);
-    pending.numberType = TupletNumberType::SHOW_NUMBER;
-    pending.bracketType = TupletBracketType::AUTO_BRACKET;
-    pending.autoBaseLen = true;
-    pending.durationAsSubdivision = durationAsSubdivision;
+    PendingTuplet pending = tupletCommand(Fraction(3, 2), /*autoBaseLen*/ true, durationAsSubdivision);
     pending.tick = is.tick();
     pending.track = is.track();
     pending.beyondScore = is.beyondScore();
@@ -3632,13 +3971,7 @@ static void enterDrum(Score* score, int drumPitch)
 // like a tuplet command in By note name input
 static bool waitForTuplet(Score* score, bool durationAsSubdivision, const Fraction& ratio = Fraction(3, 2))
 {
-    PendingTuplet pending;
-    pending.ratio = ratio;
-    pending.numberType = TupletNumberType::SHOW_NUMBER;
-    pending.bracketType = TupletBracketType::AUTO_BRACKET;
-    pending.autoBaseLen = true;
-    pending.durationAsSubdivision = durationAsSubdivision;
-    return NoteInput::setPendingTuplet(score, pending);
+    return NoteInput::setPendingTuplet(score, tupletCommand(ratio, /*autoBaseLen*/ true, durationAsSubdivision));
 }
 
 // in By note name input, `duration`, then a tuplet command: the tuplet waits at the start

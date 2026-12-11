@@ -55,6 +55,7 @@ public:
 
     MOCK_METHOD(void, removeNote, (const muse::PointF&), (override));
 
+    MOCK_METHOD(muse::Ret, canAddTuplet, (), (const, override));
     MOCK_METHOD(void, addTuplet, (const TupletOptions&), (override));
 
     MOCK_METHOD(bool, tupletPending, (), (const, override));
