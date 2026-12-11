@@ -805,6 +805,10 @@ std::vector<LineF> LineSegment::dragAnchorLines() const
 
 RectF LineSegment::drag(EditData& ed)
 {
+    if (!isMovable()) {
+        return RectF();
+    }
+
     setOffset(offset() + ed.evtDelta);
     rebaseAnchors(ed, Grip::MIDDLE);
 
