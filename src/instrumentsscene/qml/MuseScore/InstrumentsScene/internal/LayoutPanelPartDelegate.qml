@@ -25,68 +25,51 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-import Muse.Ui
-import Muse.UiComponents
-
 import MuseScore.InstrumentsScene
 
-RowLayout {
+LayoutPanelGroupedRowDelegate {
     id: root
 
-    property alias title: visibilityControls.title
-    property alias isItemVisible: visibilityControls.isVisible
-    property alias isExpanded: visibilityControls.isExpanded
-    property alias settingsEnabled: settingsButton.enabled
-    property alias isSettingsOpened: settingsButton.isPopupOpened
-
-    required property bool isInCombinedGroup
-    required property bool showSettingsButton
-
-    required property NavigationPanel navigationPanel
-    required property int navigationRow
-
-    signal visibilityToggled(bool visible)
-    signal expandToggled(bool expand)
-    signal settingsRequested(FlatButton button)
-
-    spacing: 2
-
     LayoutPanelVisibilityControls {
-        id: visibilityControls
-
         Layout.fillWidth: true
         Layout.fillHeight: true
         // Keeps the title in line with the group's while the eye is hidden
-        Layout.leftMargin: root.isInCombinedGroup ? ui.theme.defaultButtonSize + root.spacing + ui.theme.defaultButtonSize / 2 : 0
+        Layout.leftMargin: root.isInCombinedGroup ? ui.theme.defaultButtonSize + root.contentSpacing + ui.theme.defaultButtonSize / 2 : 0
+
+        title: root.item?.title ?? ""
+        isVisible: Boolean(root.item?.isVisible)
+        isExpanded: root.expanded
 
         navigationPanel: root.navigationPanel
-        navigationRow: root.navigationRow
+        navigationRow: root.row
 
-        spacing: root.spacing
+        spacing: root.contentSpacing
 
         isRootControl: !root.isInCombinedGroup
         useVisibilityButton: !root.isInCombinedGroup
         canChangeVisibility: !root.isInCombinedGroup
 
         onVisibilityToggled: function(visible) {
-            root.visibilityToggled(visible)
+            root.rowContext.visibilityRequested(root, visible)
         }
 
         onExpandButtonClicked: function(expand) {
-            root.expandToggled(expand)
+            root.rowContext.expandRequested(root, expand)
         }
     }
 
     LayoutPanelSettingsButton {
         id: settingsButton
 
-        opacity: root.showSettingsButton || settingsButton.isActive ? 1 : 0
+        enabled: Boolean(root.item?.settingsEnabled)
+        isPopupOpened: root.isSettingsOpened
+        opacity: root.isActive || settingsButton.isActive ? 1 : 0
 
         navigation.panel: root.navigationPanel
-        navigation.row: root.navigationRow
+        navigation.row: root.row
 
         onClicked: {
-            root.settingsRequested(settingsButton)
+            root.rowContext.settingsRequested(root, settingsButton)
         }
     }
 }

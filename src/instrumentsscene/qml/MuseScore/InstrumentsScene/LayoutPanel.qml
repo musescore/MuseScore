@@ -28,7 +28,7 @@ import MuseScore.InstrumentsScene
 
 import "internal"
 
-Item {
+Rectangle {
     id: root
 
     property NavigationSection navigationSection: null
@@ -36,25 +36,19 @@ Item {
 
     property alias contextMenuModel: contextMenuModel
 
+    color: ui.theme.backgroundPrimaryColor
+
     onVisibleChanged: {
         treeModel.setLayoutPanelVisible(root.visible)
     }
 
-    Rectangle {
-        id: background
-
+    MouseArea {
         anchors.fill: parent
 
-        color: ui.theme.backgroundPrimaryColor
-
-        MouseArea {
-            anchors.fill: parent
-
-            // Only below the header: clicks on its (disabled) buttons and switches don't deselect
-            onClicked: function(mouse) {
-                if (mouse.y > headerDivider.mapToItem(background, 0, 0).y) {
-                    treeModel.clearSelection()
-                }
+        // Only below the header: clicks on its (disabled) buttons and switches don't deselect
+        onClicked: function(mouse) {
+            if (mouse.y > headerDivider.mapToItem(root, 0, 0).y) {
+                treeModel.clearSelection()
             }
         }
     }
@@ -73,6 +67,15 @@ Item {
 
     Component.onCompleted: {
         contextMenuModel.load()
+    }
+
+    NavigationPanel {
+        id: otherInstrumentsNavigationPanel
+
+        name: "LayoutPanelOtherInstruments"
+        section: root.navigationSection
+        enabled: showOtherInstrumentsButton.visible
+        order: tree.navigationOrder + 1
     }
 
     ColumnLayout {
@@ -192,15 +195,6 @@ Item {
             navigationOrder: controlPanel.navigation.order + 1
 
             sideMargin: contentColumn.sideMargin
-        }
-
-        NavigationPanel {
-            id: otherInstrumentsNavigationPanel
-
-            name: "LayoutPanelOtherInstruments"
-            section: root.navigationSection
-            enabled: showOtherInstrumentsButton.visible
-            order: tree.navigationOrder + 1
         }
 
         FlatButton {

@@ -24,42 +24,23 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import Muse.Ui
-import Muse.UiComponents
-
 import MuseScore.InstrumentsScene
 
-LayoutPanelCard {
+LayoutPanelGroupedRowDelegate {
     id: root
 
-    isExpanded: false
-    isPressed: true
-    hasGroupBackground: false
+    content: LayoutPanelAddStaffButton {
+        text: root.item?.title || ""
+        isInCombinedGroup: root.isInCombinedGroup
+        isSelected: root.isSelected
 
-    background.topLeftRadius: root.cardRadius
-    background.topRightRadius: root.cardRadius
-    background.bottomLeftRadius: root.cardRadius
-    background.bottomRightRadius: root.cardRadius
+        navigation.panel: root.navigationPanel
+        navigation.row: root.row
 
-    opacity: 0.9
+        bottomRadius: root.rowContext.contentRadius
 
-    navigation.enabled: false
-
-    StyledRectangularShadow {
-        anchors.fill: root.background
-        z: -1
-    }
-
-    states: [
-        State {
-            name: "DRAGGED_GROUP"
-            when: root.type === LayoutPanelItemType.SHARED_PART
-
-            PropertyChanges {
-                target: root.background
-                color: ui.blendColors(ui.theme.backgroundPrimaryColor, ui.theme.buttonColor, 0.5)
-                opacity: 1
-            }
+        onClicked: {
+            root.item.appendNewItem()
         }
-    ]
+    }
 }

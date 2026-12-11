@@ -28,8 +28,6 @@ import QtQuick.Layouts
 import Muse.Ui
 import Muse.UiComponents
 
-import MuseScore.InstrumentsScene
-
 RowLayout {
     id: root
 

@@ -31,7 +31,7 @@ FlatButton {
     required property bool isInCombinedGroup
     required property bool isSelected
 
-    property int cardRadius: 0
+    property int bottomRadius: 0
 
     icon: IconCode.PLUS
     orientation: Qt.Horizontal
@@ -41,8 +41,8 @@ FlatButton {
     backgroundItem: Rectangle {
         color: root.isSelected ? ui.theme.accentColor : ui.theme.textFieldColor
         opacity: root.isSelected ? ui.theme.accentOpacityNormal : 1
-        bottomLeftRadius: root.cardRadius
-        bottomRightRadius: root.cardRadius
+        bottomLeftRadius: root.bottomRadius
+        bottomRightRadius: root.bottomRadius
     }
 
     contentItem: Item {

@@ -25,58 +25,45 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-import Muse.Ui
-import Muse.UiComponents
-
 import MuseScore.InstrumentsScene
 
-RowLayout {
+LayoutPanelGroupedRowDelegate {
     id: root
-
-    property alias title: staffControls.title
-    property alias isItemVisible: staffControls.isItemVisible
-    property alias linkLines: staffControls.linkLines
-    property alias linkDescription: staffControls.linkDescription
-    property alias isSettingsOpened: settingsButton.isPopupOpened
-
-    required property bool isInCombinedGroup
-    required property bool showSettingsButton
-
-    required property NavigationPanel navigationPanel
-    required property int navigationRow
-
-    signal visibilityToggled(bool visible)
-    signal settingsRequested(FlatButton button)
-
-    spacing: 2
 
     LayoutPanelStaffControls {
         id: staffControls
+
+        readonly property StaffTreeItem staff: root.item as StaffTreeItem
 
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.leftMargin: root.isInCombinedGroup ? ui.theme.defaultButtonSize / 2 : 0
 
+        title: root.item?.title ?? ""
+        isItemVisible: root.isInCombinedGroup ? Boolean(root.item?.parentItem?.isVisible) : Boolean(root.item?.isVisible)
+        linkLines: staffControls.staff?.linkLines ?? ({})
+        linkDescription: staffControls.staff?.linkDescription ?? ""
         canChangeVisibility: !root.isInCombinedGroup
 
         navigationPanel: root.navigationPanel
-        navigationRow: root.navigationRow
+        navigationRow: root.row
 
         onVisibilityToggled: function(visible) {
-            root.visibilityToggled(visible)
+            root.rowContext.visibilityRequested(root, visible)
         }
     }
 
     LayoutPanelSettingsButton {
         id: settingsButton
 
-        opacity: root.showSettingsButton || settingsButton.isActive ? 1 : 0
+        isPopupOpened: root.isSettingsOpened
+        opacity: root.isActive || settingsButton.isActive ? 1 : 0
 
         navigation.panel: root.navigationPanel
-        navigation.row: root.navigationRow
+        navigation.row: root.row
 
         onClicked: {
-            root.settingsRequested(settingsButton)
+            root.rowContext.settingsRequested(root, settingsButton)
         }
     }
 }

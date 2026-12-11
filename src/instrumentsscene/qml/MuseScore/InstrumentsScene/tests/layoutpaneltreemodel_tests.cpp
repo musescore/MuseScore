@@ -310,14 +310,14 @@ protected:
         return m_model->rowCount(QModelIndex());
     }
 
-    //! Same as the dragged card entering a row, once the panel handles it
+    //! Same as the dragged row entering a row, once the panel handles it
     void dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position)
     {
         m_model->dragEnter(index, position);
         QCoreApplication::processEvents();
     }
 
-    //! Same as the dragged card leaving a row, once the panel handles it
+    //! Same as the dragged row leaving a row, once the panel handles it
     void dragLeave(const QModelIndex& index)
     {
         m_model->dragLeave(index);

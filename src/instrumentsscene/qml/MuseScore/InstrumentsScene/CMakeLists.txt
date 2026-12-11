@@ -65,18 +65,19 @@ qt_add_qml_module(instrumentsscene_qml
         internal/LayoutControlPanel.qml
         internal/LayoutPanelAddButton.qml
         internal/LayoutPanelAddStaffButton.qml
-        internal/LayoutPanelCard.qml
-        internal/LayoutPanelDraggedCard.qml
-        internal/LayoutPanelGroupHeaderContent.qml
+        internal/LayoutPanelAddStaffDelegate.qml
+        internal/LayoutPanelDragPreview.qml
+        internal/LayoutPanelGroupedRowDelegate.qml
         internal/LayoutPanelItemSettingsPopup.qml
-        internal/LayoutPanelPartContent.qml
+        internal/LayoutPanelPartDelegate.qml
         internal/LayoutPanelRowContext.qml
+        internal/LayoutPanelRowDelegate.qml
         internal/LayoutPanelSettingsButton.qml
-        internal/LayoutPanelStaffContent.qml
+        internal/LayoutPanelSharedGroupDelegate.qml
         internal/LayoutPanelStaffControls.qml
-        internal/LayoutPanelSystemObjectsContent.qml
+        internal/LayoutPanelStaffDelegate.qml
+        internal/LayoutPanelSystemObjectsDelegate.qml
         internal/LayoutPanelTree.qml
-        internal/LayoutPanelTreeDelegate.qml
         internal/LayoutPanelVisibilityControls.qml
         internal/StaffSettingsPopup.qml
         internal/SystemObjectsLayerHelpPopup.qml

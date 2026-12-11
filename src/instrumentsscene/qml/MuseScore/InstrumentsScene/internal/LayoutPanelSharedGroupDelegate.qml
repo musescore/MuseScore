@@ -25,74 +25,80 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-import Muse.Ui
 import Muse.UiComponents
 
 import MuseScore.InstrumentsScene
 
-RowLayout {
+LayoutPanelGroupedRowDelegate {
     id: root
 
-    property alias title: visibilityControls.title
-    property alias isItemVisible: visibilityControls.isVisible
-    property alias settingsEnabled: settingsButton.enabled
-    property alias isStaveSharingEnabled: combineToggle.visible
+    property bool isStaveSharingEnabled: false
 
-    required property bool isCombined
-    required property bool isExpanded
-    required property bool isPooled
-    required property bool showSettingsButton
-
-    required property NavigationPanel navigationPanel
-    required property int navigationRow
-
-    readonly property bool isPopupOpened: groupMenu.isMenuOpened
-
-    signal visibilityToggled(bool visible)
-    signal expandToggled(bool expand)
-    signal combinedToggled(bool combined)
+    signal combinedRequested(bool combined)
     signal ungroupRequested()
+    signal menuOpenedChanged(bool opened)
 
-    spacing: 2
+    topInset: root.rowContext.groupPadding
+    bottomInset: root.rowContext.groupPadding + (root.expanded ? 0 : root.rowContext.itemSpacing)
+
+    // Where the dragged group will land, the size of the collapsed group
+    dragPlaceholder: Rectangle {
+        radius: root.rowContext.groupRadius
+        color: "transparent"
+        border.width: root.rowContext.dropOutlineWidth
+        border.color: ui.theme.accentColor
+    }
+    dragPlaceholderMargins: -root.rowContext.groupPadding
+
+    // The group's background shows the header's state
+    hasContentBackground: false
+
+    QtObject {
+        id: prv
+
+        readonly property bool isCombined: Boolean((root.item as SharedPartTreeItem)?.isCombined)
+    }
 
     LayoutPanelVisibilityControls {
-        id: visibilityControls
-
         Layout.fillWidth: true
         Layout.fillHeight: true
         // Keeps the title in line while the eye is hidden
-        Layout.leftMargin: root.isCombined ? 0 : ui.theme.defaultButtonSize + root.spacing
+        Layout.leftMargin: prv.isCombined ? 0 : ui.theme.defaultButtonSize + root.contentSpacing
+
+        title: root.item?.title ?? ""
+        isVisible: Boolean(root.item?.isVisible)
 
         // An uncombined group can't collapse: its chevron is disabled
-        isEnabled: root.isCombined
-        isExpanded: root.isExpanded && root.isCombined
+        isEnabled: prv.isCombined
+        isExpanded: root.expanded && prv.isCombined
 
         navigationPanel: root.navigationPanel
-        navigationRow: root.navigationRow
+        navigationRow: root.row
 
-        spacing: root.spacing
+        spacing: root.contentSpacing
 
-        isRootControl: root.isCombined
-        useVisibilityButton: root.isCombined
-        opacity: root.isCombined ? 1 : 0.7
+        isRootControl: prv.isCombined
+        useVisibilityButton: prv.isCombined
+        opacity: prv.isCombined ? 1 : 0.7
 
         onVisibilityToggled: function(visible) {
-            root.visibilityToggled(visible)
+            root.rowContext.visibilityRequested(root, visible)
         }
 
         onExpandButtonClicked: function(expand) {
-            root.expandToggled(expand)
+            root.rowContext.expandRequested(root, expand)
         }
     }
 
     LayoutPanelSettingsButton {
         id: settingsButton
 
-        opacity: root.showSettingsButton || combineToggle.navigation.highlight || settingsButton.isActive ? 1 : 0
-        isPopupOpened: root.isPopupOpened
+        enabled: Boolean(root.item?.settingsEnabled)
+        opacity: root.isActive || combineToggle.navigation.highlight || settingsButton.isActive ? 1 : 0
+        isPopupOpened: groupMenu.isMenuOpened
 
         navigation.panel: root.navigationPanel
-        navigation.row: root.navigationRow
+        navigation.row: root.row
 
         onClicked: {
             groupMenu.toggleOpened([
@@ -105,6 +111,10 @@ RowLayout {
 
             menuAnchorItem: root.Window.window ? root.Window.window.contentItem : null
             placementPolicies: PopupView.PreferRight
+
+            onIsMenuOpenedChanged: {
+                root.menuOpenedChanged(groupMenu.isMenuOpened)
+            }
 
             onHandleMenuItem: function(itemId) {
                 if (itemId === "ungroup-instruments") {
@@ -119,18 +129,19 @@ RowLayout {
 
         Layout.rightMargin: 5
 
-        checked: root.isCombined
+        visible: root.isStaveSharingEnabled
+        checked: prv.isCombined
         // A recycled row gets its new state while pooled
         animationEnabled: !root.isPooled
 
         navigation.panel: root.navigationPanel
-        navigation.row: root.navigationRow
+        navigation.row: root.row
         navigation.column: 4
         navigation.accessible.name: combineToggle.toolTipTitle
         toolTipTitle: qsTrc("layoutpanel", "Combine onto shared staves")
 
         onToggled: function() {
-            root.combinedToggled(!combineToggle.checked)
+            root.combinedRequested(!combineToggle.checked)
         }
     }
 }

@@ -32,6 +32,7 @@ QtObject {
     id: root
 
     required property NavigationPanel navigationPanel
+    required property int sideMargin
 
     property AbstractLayoutPanelTreeItem draggedItem: null
     property AbstractLayoutPanelTreeItem dropTarget: null
@@ -42,42 +43,28 @@ QtObject {
     property AbstractLayoutPanelTreeItem pressedItem: null
     property AbstractLayoutPanelTreeItem settingsItem: null
 
-    property bool isStaveSharingEnabled: false
-    property int sideMargin: 0
-
-    readonly property int cardRadius: 3
-    readonly property int cardHeight: 30
+    readonly property int contentRadius: 3
+    readonly property int contentHeight: 30
     readonly property int groupPadding: 4
     readonly property int groupRadius: 6
     readonly property int itemSpacing: 8
+    readonly property real dropOutlineWidth: 1.5
 
-    signal cardPressed(LayoutPanelCard card)
-    signal cardReleased()
+    signal rowPressed(LayoutPanelRowDelegate delegate)
+    signal rowReleased()
 
-    signal selectRequested(int row, bool extend)
+    signal selectRequested(LayoutPanelRowDelegate delegate, bool extend)
     signal clearSelectionRequested()
     signal removeSelectedRowsRequested()
 
-    signal changeVisibilityRequested(int row, bool visible)
-    signal selectedRowsVisibilityRequested(bool visible)
+    signal visibilityRequested(LayoutPanelRowDelegate delegate, bool visible)
+    signal expandRequested(LayoutPanelRowDelegate delegate, bool expand)
 
-    signal combinedRequested(int row, bool combined)
-    signal selectedGroupsCombinedRequested(bool combined)
-    signal ungroupRequested(string groupId)
+    signal settingsRequested(LayoutPanelRowDelegate delegate, FlatButton button)
+    signal contextMenuRequested(LayoutPanelRowDelegate delegate, real x, real y)
 
-    signal expandRequested(int row, bool expand)
+    signal navigationActivated(LayoutPanelRowDelegate delegate, string name)
 
-    signal popupOpenedChanged(bool opened)
-    signal settingsRequested(AbstractLayoutPanelTreeItem item, FlatButton button)
-    signal contextMenuRequested(int row, LayoutPanelCard card, real x, real y)
-
-    signal navigationActivated(int row, string name)
-
-    signal dragMoved(int row, int position)
-    signal dragLeft(int row)
-
-    // A staff or "Add staff" row
-    function cardDepth(item) {
-        return item?.parentItem?.type === LayoutPanelItemType.PART ? 1 : 0
-    }
+    signal dragMoved(LayoutPanelRowDelegate delegate, int position)
+    signal dragLeft(LayoutPanelRowDelegate delegate)
 }

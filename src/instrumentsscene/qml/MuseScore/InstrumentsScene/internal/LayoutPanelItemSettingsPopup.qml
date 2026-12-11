@@ -24,7 +24,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import Muse.Ui
 import Muse.UiComponents
 
 import MuseScore.InstrumentsScene
