@@ -72,6 +72,27 @@ void TransposeDialog::componentComplete()
 
     //! NOTE: It is necessary for the correct start of navigation in the dialog
     setFocus();
+
+    // focus the active mode's control so screen readers read it right after the dialog title.
+    // a disabled widget ignores setFocus(). a non-range selection disables the "to key" group,
+    // but the restored mode can still be TO_KEY.
+    QWidget* target = nullptr;
+    switch (mode()) {
+    case TransposeMode::TO_KEY: target = keyList;
+        break;
+    case TransposeMode::BY_INTERVAL: target = intervalList;
+        break;
+    case TransposeMode::DIATONICALLY: target = degreeList;
+        break;
+    case TransposeMode::UNKNOWN:
+        break;
+    }
+
+    if (target && target->isEnabled()) {
+        target->setFocus();
+    } else {
+        focusNextChild();
+    }
 }
 
 //---------------------------------------------------------
