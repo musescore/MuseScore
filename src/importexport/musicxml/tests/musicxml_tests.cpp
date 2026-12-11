@@ -682,7 +682,7 @@ TEST_F(MusicXml_Tests, fractionTicks) {
     musicXmlIoTestRef("testFractionTicks");
 }
 TEST_F(MusicXml_Tests, glissandoCrossStaff) {
-    musicXmlMscxExportTestRef("testGlissandoCrossStaff");
+    musicXmlIoTest("testGlissandoCrossStaff");
 }
 TEST_F(MusicXml_Tests, glissandoLines) {
     musicXmlIoTest("testGlissandoLines");
