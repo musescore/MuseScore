@@ -80,6 +80,7 @@ public:
     virtual std::vector<mu::engraving::Page*> pagesContainingSelection() const = 0;
 
     virtual bool elementsSelected(const mu::engraving::ElementTypeSet& types) const = 0;
+    virtual bool isOnSharedStave() const = 0;
 };
 
 using INotationSelectionPtr = std::shared_ptr<INotationSelection>;

@@ -33,6 +33,7 @@
 #include "engraving/dom/chord.h"
 #include "engraving/dom/text.h"
 #include "engraving/dom/sig.h"
+#include "engraving/dom/staff.h"
 #include "engraving/dom/tuplet.h"
 #include "engraving/editing/noteinput.h"
 
@@ -813,6 +814,9 @@ void NotationActionController::doAddNote(const NoteInputParams& params, const No
     }
 
     startNoteInput();
+    if (!noteInput->isNoteInputMode()) {
+        return;
+    }
 
     if (addingMode == NoteAddingMode::NextChord) {
         if (noteInput->usingNoteInputMethod(NoteInputMethod::BY_DURATION)) {
@@ -1270,6 +1274,11 @@ bool NotationActionController::selectionHasSlur() const
 
     bool hasSlur = interaction->noteInput()->state().slur() != nullptr;
     return hasSlur;
+}
+
+bool NotationActionController::selectionIsOnSharedStave() const
+{
+    return currentNotationSelection() ? currentNotationSelection()->isOnSharedStave() : false;
 }
 
 muse::Ret NotationActionController::putNote(const ScreenPutNoteCommand& command)
@@ -2533,6 +2542,17 @@ muse::Ret NotationActionController::addText(const AddTextCommand& command)
     auto interaction = currentNotationInteraction();
     if (!interaction) {
         return muse::make_ret(muse::Ret::Code::InternalError);
+    }
+
+    static const std::set<TextStyleType> NON_STAFF_TEXT_TYPES {
+        TextStyleType::SYSTEM,
+        TextStyleType::REHEARSAL_MARK,
+        TextStyleType::TEMPO,
+        TextStyleType::FRAME,
+    };
+    const bool isStaffText = !muse::contains(NON_STAFF_TEXT_TYPES, command.type) && !isVerticalBoxTextStyle(command.type);
+    if (isStaffText && selectionIsOnSharedStave()) {
+        return muse::make_ret(muse::Ret::Code::NotAllowed);
     }
 
     interaction->addText(command.type);

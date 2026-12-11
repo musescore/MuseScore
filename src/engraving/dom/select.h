@@ -134,6 +134,7 @@ public:
 
     bool isSingle() const { return (m_state == SelState::LIST) && (m_el.size() == 1); }
     bool elementsSelected(const ElementTypeSet& types) const;
+    bool isOnSharedStave() const;
 
     void add(EngravingItem*);
     void deselectAll();

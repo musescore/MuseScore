@@ -183,6 +183,11 @@ bool NotationSelection::elementsSelected(const mu::engraving::ElementTypeSet& ty
     return score()->selection().elementsSelected(types);
 }
 
+bool NotationSelection::isOnSharedStave() const
+{
+    return score()->selection().isOnSharedStave();
+}
+
 muse::Ret NotationSelection::select(SelectionTarget target)
 {
     //! TODO It's better to change the implementation,

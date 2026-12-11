@@ -199,6 +199,40 @@ void NoteInputBarModel::load()
 
     items << makeAddItem(QString::number(++section));
     setItems(items);
+    updateMenusEnabled(items);
+}
+
+void NoteInputBarModel::onCommandStateChanged(const rcommand::Command& command, const rcommand::CommandState& state)
+{
+    AbstractMenuModel::onCommandStateChanged(command, state);
+    updateMenusEnabled(items());
+}
+
+bool NoteInputBarModel::updateMenusEnabled(const MenuItemList& items)
+{
+    // an item that only opens a menu is enabled while any of its items is
+    bool anyEnabled = false;
+    for (MenuItem* item : items) {
+        if (!item) {
+            continue;
+        }
+
+        if (!item->command().isValid()) {
+            // a separator
+            if (item->translatedTitle().isEmpty()) {
+                continue;
+            }
+
+            const MenuItemList& subitems = item->subitems();
+            if (!subitems.empty()) {
+                item->setCommandState(rcommand::CommandState(updateMenusEnabled(subitems), item->checked()));
+            }
+        }
+
+        anyEnabled |= item->enabled();
+    }
+
+    return anyEnabled;
 }
 
 void NoteInputBarModel::updateTupletItemChecked()
@@ -239,6 +273,7 @@ MenuItem* NoteInputBarModel::makeCommandItem(const muse::rcommand::Command& comm
     const rcommand::CommandInfo info = commandsRegister()->commandInfo(command);
     MenuItem* item = new MenuItem(info, this);
     item->setSection(section);
+    item->setCommandState(commandsState()->commandState(command));
     return item;
 }
 

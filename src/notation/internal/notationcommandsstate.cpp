@@ -333,6 +333,85 @@ static const std::vector<Command> TAB_COMMANDS = {
     GotoStringBelowCommand::id
 };
 
+static const std::vector<Command> INTERVAL_COMMANDS = {
+    AddIntervalCommand::id,
+    AddInterval1Command::id,
+    AddInterval2Command::id,
+    AddInterval3Command::id,
+    AddInterval4Command::id,
+    AddInterval5Command::id,
+    AddInterval6Command::id,
+    AddInterval7Command::id,
+    AddInterval8Command::id,
+    AddInterval9Command::id,
+    AddInterval10Command::id,
+    AddIntervalMinus2Command::id,
+    AddIntervalMinus3Command::id,
+    AddIntervalMinus4Command::id,
+    AddIntervalMinus5Command::id,
+    AddIntervalMinus6Command::id,
+    AddIntervalMinus7Command::id,
+    AddIntervalMinus8Command::id,
+    AddIntervalMinus9Command::id,
+    AddIntervalMinus10Command::id,
+};
+
+static const std::vector<Command> ADD_STAFF_TEXT_COMMANDS = {
+    AddStaffTextCommand::id,
+    AddDynamicCommand::id,
+    AddExpressionTextCommand::id,
+    AddInstrumentChangeTextCommand::id,
+    AddFingeringTextCommand::id,
+    AddStickingTextCommand::id,
+    AddChordTextCommand::id,
+    AddRomanNumeralTextCommand::id,
+    AddNashvilleNumberTextCommand::id,
+    AddLyricsCommand::id,
+    AddFiguredBassCommand::id,
+};
+
+static const std::vector<Command> ADD_LINE_COMMANDS = {
+    AddHairpinCommand::id,
+    AddHairpinCrescendoCommand::id,
+    AddHairpinDiminuendoCommand::id,
+    AddOttavaCommand::id,
+    AddOttava8vaCommand::id,
+    AddOttava8vbCommand::id,
+    AddNoteLineCommand::id,
+    AddBoxLineCommand::id,
+};
+
+// Commands that edit or add to the selection. A shared stave's content is generated
+// from its origin staves, so these are disabled while the selection is on a shared stave
+
+template<typename ... Lists>
+static std::vector<Command> joined(const Lists&... lists)
+{
+    std::vector<Command> result;
+    (muse::join(result, lists), ...);
+    return result;
+}
+
+static const std::vector<Command> SHARED_STAVE_BLOCKED_COMMANDS = joined(
+    std::vector<Command> {
+    SetDurationCommand::id,
+    ToggleDotsCommand::id,
+    ToggleAccidentalCommand::id,
+    ToggleArticulationCommand::id,
+    UseVoiceCommand::id,
+    ToggleRestCommand::id,
+    FlipCommand::id,
+    CrossStaffMoveCommand::id,
+    CrossStaffMoveUpCommand::id,
+    CrossStaffMoveDownCommand::id,
+    AddFretboardDiagramCommand::id,
+    RepeatSelectionCommand::id,
+},
+    NOTE_COMMANDS, TUPLET_COMMANDS, ADD_COMMANDS, NOTE_INPUT_COMMANDS,
+    INTERVAL_COMMANDS, ADD_STAFF_TEXT_COMMANDS, ADD_LINE_COMMANDS,
+    commands(DURATION_COMMANDS), commands(DOT_COUNT_COMMANDS), commands(ACCIDENTAL_COMMANDS),
+    commands(ADD_ARTICULATION_COMMANDS), commands(VOICE_COMMANDS));
+
 static const std::vector<Command> DEBUG_COMMANDS = {
     SHOW_ELEMENT_BOUNDING_RECTS_COMMAND,
     COLOR_ELEMENT_SHAPES_COMMAND,
@@ -385,10 +464,13 @@ void NotationCommandsState::init()
         updateCommandStates({ MakeIntoSystemCommand::id });
         updateCommandStates({ MakeIntoPageCommand::id });
         updateCommandStates(TAB_COMMANDS);
+        updateCommandStates(SHARED_STAVE_BLOCKED_COMMANDS);
     });
 
     controller()->stackChanged().onNotify(this, [this]() {
         updateCommandStates(UNDO_REDO_COMMANDS);
+        // turning stave sharing on or off changes which staves are shared
+        updateCommandStates(SHARED_STAVE_BLOCKED_COMMANDS);
     });
 
     controller()->textEditingChanged().onReceive(this, [this](bool) {
@@ -418,6 +500,8 @@ void NotationCommandsState::init()
         updateCommandStates(NOTE_OR_REST_SELECTED_COMMANDS);
         updateCommandStates(TUPLET_COMMANDS);
         updateCommandStates(TAB_COMMANDS);
+        // also notified when switching to another notation, which has its own selection
+        updateCommandStates(SHARED_STAVE_BLOCKED_COMMANDS);
     });
 
     controller()->scoreConfigChanged().onReceive(this, [this](ScoreConfigType configType) {
@@ -626,6 +710,9 @@ CommandState NotationCommandsState::doCommandState(const Command& command) const
 CommandState NotationCommandsState::commandState(const Command& command) const
 {
     CommandState state = doCommandState(command);
+    if (state.enabled && muse::contains(SHARED_STAVE_BLOCKED_COMMANDS, command) && controller()->selectionIsOnSharedStave()) {
+        state.enabled = false;
+    }
     // LOGDA() << "command: " << command
     //         << ", enabled: " << state.enabled
     //         << ", checked: " << state.checked;

@@ -28,6 +28,7 @@
 #include "global/containers.h"
 
 #include "../editing/editerror.h"
+#include "../editing/editstavesharing.h"
 #include "../types/types.h"
 
 #include "rw/rwregister.h"
@@ -1724,6 +1725,30 @@ bool Selection::elementsSelected(const ElementTypeSet& types) const
     }
 
     return false;
+}
+
+bool Selection::isOnSharedStave() const
+{
+    if (!m_score || !m_score->style().styleB(Sid::enableStaveSharing)) {
+        return false;
+    }
+
+    if (!muse::contains_if(m_score->parts(), EditStaveSharing::isSharedPartEnabled)) {
+        return false;
+    }
+
+    if (isRange()) {
+        for (staff_idx_t staffIdx = m_staffStart; staffIdx < m_staffEnd; ++staffIdx) {
+            if (EditStaveSharing::isSharedPartEnabled(m_score->staff(staffIdx)->part())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    return muse::contains_if(m_el, [](const EngravingItem* item) {
+        return EditStaveSharing::isSharedPartEnabled(item->part());
+    });
 }
 
 //---------------------------------------------------------
