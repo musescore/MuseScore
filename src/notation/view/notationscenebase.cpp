@@ -41,6 +41,8 @@
 #include "controls/pendingtupletmarker.h"
 #include "controls/playbackcursor.h"
 
+#include "internal/notationscenecontroller.h"
+
 #include "log.h"
 
 using namespace muse;
@@ -83,6 +85,11 @@ NotationSceneBase::NotationSceneBase(const muse::Contextable::GetContext& getCon
 NotationSceneBase::~NotationSceneBase()
 {
     unsubscribeFromView();
+
+    if (m_sceneController) {
+        m_sceneController->deinit();
+        m_sceneController = nullptr;
+    }
 }
 
 void NotationSceneBase::setSceneSize(const muse::SizeF& size)
@@ -185,22 +192,31 @@ void NotationSceneBase::init()
 
     m_view->init();
 
-    // The commands of the UI (the context menu of the selection, the search, the popups) are the scene's
-    m_view->viewController()->setScene(this);
+    m_sceneController = std::make_shared<NotationSceneController>(this, m_view->viewController(), iocContext());
+    m_sceneController->init();
 
     m_inputController = createInputController();
     m_inputController->setReadonly(view()->readonly());
     m_inputController->init();
 }
 
-std::unique_ptr<NotationViewInputController> NotationSceneBase::createInputController()
+std::unique_ptr<NotationSceneInputController> NotationSceneBase::createInputController()
 {
-    return std::make_unique<NotationViewInputController>(m_view.get(), this, m_view->viewController(), iocContext());
+    return std::make_unique<NotationSceneInputController>(
+        m_view.get(),
+        this,
+        m_sceneController.get(),
+        iocContext());
 }
 
-NotationViewInputController* NotationSceneBase::inputController() const
+NotationSceneInputController* NotationSceneBase::inputController() const
 {
     return m_inputController.get();
+}
+
+NotationSceneController* NotationSceneBase::sceneController() const
+{
+    return m_sceneController.get();
 }
 
 void NotationSceneBase::onViewNotationChanged()

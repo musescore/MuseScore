@@ -30,8 +30,8 @@ namespace mu::notation {
 class NotationCommandsControllerMock : public INotationCommandsController
 {
 public:
-    MOCK_METHOD(void, setViewController, (INotationViewController*), (override));
-    MOCK_METHOD(INotationViewController*, viewController, (), (const, override));
+    MOCK_METHOD(void, setSceneController, (INotationSceneController*), (override));
+    MOCK_METHOD(INotationSceneController*, sceneController, (), (const, override));
     MOCK_METHOD(bool, hasSelection, (), (const, override));
     MOCK_METHOD(bool, isSingleSelection, (), (const, override));
     MOCK_METHOD(bool, isRangeSelection, (), (const, override));

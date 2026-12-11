@@ -34,7 +34,7 @@
 #include "../inotationinteraction.h"
 #include "inotationview.h"
 #include "inotationviewconfiguration.h"
-#include "notationviewcontroller.h"
+#include "internal/notationviewcontroller.h"
 #include "engraving/iengravingconfiguration.h"
 #include "viewtransform.h"
 

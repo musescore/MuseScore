@@ -28,8 +28,8 @@
 #include "io/path.h"
 #include "types/retval.h"
 
-#include "types/viewmode.h"
-#include "types/zoomtype.h"
+#include "notation/types/viewmode.h"
+#include "notation/types/zoomtype.h"
 
 namespace muse::draw {
 class Transform;

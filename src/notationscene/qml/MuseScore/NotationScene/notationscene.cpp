@@ -45,7 +45,7 @@
 #include "notation/inotationpainting.h" // IWYU pragma: keep
 #include "notation/inotationselection.h"
 #include "notation/inotationstyle.h"
-#include "notation/inotationviewstate.h"
+#include "notation/view/inotationviewstate.h"
 
 #include "notationscene/internal/qt/qtconvert.h"
 

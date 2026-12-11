@@ -22,33 +22,17 @@
 
 #pragma once
 
-#include "notation/types/viewmode.h"
+#include <memory>
 
-namespace mu::engraving {
-class EngravingItem;
-}
+#include "inotationviewcontroller.h"
 
 namespace mu::notation {
-class INotationViewController
+class INotationSceneController
 {
 public:
-    virtual ~INotationViewController() = default;
+    virtual ~INotationSceneController() = default;
 
-    virtual void zoomIn() = 0;
-    virtual void zoomOut() = 0;
-    virtual void zoomToPageWidth() = 0;
-    virtual void zoomToWholePage() = 0;
-    virtual void zoomToTwoPages() = 0;
-    virtual void setZoom(int zoomPercentage) = 0;
-
-    virtual void setViewMode(ViewMode viewMode) = 0;
-
-    virtual void nextScreen() = 0;
-    virtual void previousScreen() = 0;
-    virtual void nextPage() = 0;
-    virtual void previousPage() = 0;
-    virtual void startOfScore() = 0;
-    virtual void endOfScore() = 0;
+    virtual INotationViewController* viewController() const = 0;
 
     virtual void openContextMenuOfSelection() = 0;
 
@@ -56,8 +40,5 @@ public:
     virtual bool elementHasEditPopup(const mu::engraving::EngravingItem* item) const = 0;
 
     virtual void showSearch() = 0;
-
-    // diagnostic
-    virtual void redrawView() = 0;
 };
 }

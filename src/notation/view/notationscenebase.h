@@ -34,7 +34,7 @@
 #include "inotationviewconfiguration.h"
 #include "inotationviewplayback.h"
 #include "notationviewbase.h"
-#include "notationviewinputcontroller.h"
+#include "notationsceneinputcontroller.h"
 
 namespace mu::notation {
 //! NOTE The base scene of the notation, without a toolkit. It has the view of the notation (NotationViewBase) as its member
@@ -46,6 +46,7 @@ namespace mu::notation {
 //! which does the redraw, and overrides the virtual methods where it needs its own behavior: the cursor, the menus,
 //! the popups, the focus... By default they do nothing, and the scene has the base view, so the scene works without a host
 //! (e.g. in the tests)
+class NotationSceneController;
 class NotationSceneBase : public INotationScene, public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
@@ -74,7 +75,8 @@ public:
     void init();
 
     //! NOTE The host passes the events of its platform to it
-    NotationViewInputController* inputController() const;
+    NotationSceneInputController* inputController() const;
+    NotationSceneController* sceneController() const;
 
     // INotationScene
     NotationViewBase* view() const override;
@@ -182,7 +184,7 @@ protected:
     virtual void setTextInputActive(bool active);
 
     //! NOTE A product can change the policy of the input by its own controller
-    virtual std::unique_ptr<NotationViewInputController> createInputController();
+    virtual std::unique_ptr<NotationSceneInputController> createInputController();
 
     //! NOTE The position of the pointer in the view, the last one set by default
     virtual muse::PointF pointerPosition() const;
@@ -232,7 +234,8 @@ private:
     void updateTextCursorBlinking();
 
     std::unique_ptr<NotationViewBase> m_view;
-    std::unique_ptr<NotationViewInputController> m_inputController;
+    std::shared_ptr<NotationSceneController> m_sceneController;
+    std::unique_ptr<NotationSceneInputController> m_inputController;
 
     //! NOTE The receiver of the subscriptions to the notation of the view
     muse::async::Asyncable m_notationReceiver;

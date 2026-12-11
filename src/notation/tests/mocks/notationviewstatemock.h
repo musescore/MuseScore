@@ -26,7 +26,7 @@
 
 #include "draw/types/transform.h"
 
-#include "notation/inotationviewstate.h"
+#include "notation/view/inotationviewstate.h"
 
 namespace mu::notation {
 class NotationViewStateMock : public INotationViewState

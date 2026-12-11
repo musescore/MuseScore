@@ -40,7 +40,7 @@
 #include "notation/inotationaccessibility.h"
 #include "notation/inotationstyle.h" // IWYU pragma: keep
 #include "notation/inotationundostack.h" // IWYU pragma: keep
-#include "notation/inotationviewstate.h" // IWYU pragma: keep
+#include "notation/view/inotationviewstate.h" // IWYU pragma: keep
 
 #include "notation/notationcommands.h"
 #include "workspace/workspacecommands.h"

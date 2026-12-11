@@ -30,6 +30,7 @@
 #include "engraving/tests/utils/scorerw.h"
 
 #include "notation/view/notationscenebase.h"
+#include "notation/view/internal/notationscenecontroller.h"
 
 #include "notation/tests/mocks/masternotationmock.h"
 #include "notation/tests/mocks/notationcommandscontrollermock.h"
@@ -1118,10 +1119,10 @@ TEST_F(Notation_NotationSceneBaseTests, SetNotation_NotifiesAfterTheNotationIsSe
 
 namespace {
 //! NOTE The input controller of a product
-class ProductInputController : public NotationViewInputController
+class ProductInputController : public NotationSceneInputController
 {
 public:
-    using NotationViewInputController::NotationViewInputController;
+    using NotationSceneInputController::NotationSceneInputController;
 };
 
 class NotationContextConfigurationMock : public INotationContextConfiguration
@@ -1139,22 +1140,22 @@ public:
     using NotationSceneBase::NotationSceneBase;
 
 protected:
-    std::unique_ptr<NotationViewInputController> createInputController() override
+    std::unique_ptr<NotationSceneInputController> createInputController() override
     {
-        return std::make_unique<ProductInputController>(view(), this, view()->viewController(), iocContext());
+        return std::make_unique<ProductInputController>(view(), this, sceneController(), iocContext());
     }
 };
 }
 
-TEST_F(Notation_NotationSceneBaseTests, Init_CreatesTheControllers_TheViewControllerReceivesTheCommandsOfTheView)
+TEST_F(Notation_NotationSceneBaseTests, Init_CreatesTheControllers_TheSceneControllerReceivesTheCommandsOfTheView)
 {
     //! [GIVEN] The services of the controllers (the configuration of the engraving is registered by its module)
     auto commandsController = std::make_shared<NiceMock<NotationCommandsControllerMock> >();
     modularity::ioc(m_iocCtx)->registerExport<INotationCommandsController>(TEST_MODULE, commandsController);
     ON_CALL(*m_configuration, possibleZoomPercentageList()).WillByDefault(Return(std::vector<int> { 100 }));
 
-    //! [THEN] The view controller of the scene receives the commands of the view
-    EXPECT_CALL(*commandsController, setViewController(NotNull())).Times(1);
+    //! [THEN] The scene controller receives the commands of the view
+    EXPECT_CALL(*commandsController, setSceneController(NotNull())).Times(1);
 
     //! [WHEN] The scene of a product is inited
     ProductScene scene(m_iocCtx);

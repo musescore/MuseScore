@@ -30,7 +30,7 @@
 #include "notation/inotationinteraction.h"
 #include "notation/inotationselection.h"
 #include "notation/inotationundostack.h"
-#include "notation/inotationviewstate.h"
+#include "notation/view/inotationviewstate.h"
 #include "notation/view/elementpopuptypes.h"
 
 #include "log.h"

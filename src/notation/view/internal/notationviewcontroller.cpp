@@ -31,13 +31,12 @@
 #include "engraving/dom/mscore.h"
 #include "engraving/dom/page.h"
 
-#include "../inotationelements.h"
-#include "../inotationinteraction.h"
-#include "../inotationpainting.h"
-#include "../inotationselection.h"
-#include "../inotationstyle.h"
+#include "../../inotationelements.h"
+#include "../../inotationinteraction.h"
+#include "../../inotationpainting.h"
+#include "../../inotationselection.h"
+#include "../../inotationstyle.h"
 #include "../inotationviewstate.h"
-#include "elementpopuptypes.h"
 
 #include "log.h"
 
@@ -58,17 +57,10 @@ NotationViewController::NotationViewController(INotationView* view, const muse::
 void NotationViewController::init()
 {
     m_possibleZoomPercentages = configuration()->possibleZoomPercentageList();
-
-    if (!m_readonly) {
-        commandsController()->setViewController(this);
-    }
 }
 
 void NotationViewController::deinit()
 {
-    if (commandsController()->viewController() == this) {
-        commandsController()->setViewController(nullptr);
-    }
 }
 
 bool NotationViewController::readonly() const
@@ -461,11 +453,6 @@ void NotationViewController::endOfScore()
     m_view->moveCanvas(offset.x() - desiredX, offset.y() - desiredY);
 }
 
-void NotationViewController::setScene(INotationScene* scene)
-{
-    m_scene = scene;
-}
-
 void NotationViewController::wheelEvent(const WheelEvent& event)
 {
     const muse::Point pixelsScrolled = event.pixelDelta;
@@ -509,15 +496,6 @@ void NotationViewController::wheelEvent(const WheelEvent& event)
     }
 }
 
-void NotationViewController::openContextMenuOfSelection()
-{
-    if (!m_scene) {
-        return;
-    }
-
-    m_scene->showContextMenu(selectionType(), selectionElementViewPos());
-}
-
 ElementType NotationViewController::selectionType() const
 {
     auto selection = interaction()->selection();
@@ -559,29 +537,6 @@ std::optional<PointF> NotationViewController::selectionElementViewPos() const
 {
     const std::optional<PointF> logicPos = selectionElementPos();
     return logicPos ? std::optional<PointF>(m_view->fromLogical(*logicPos)) : std::nullopt;
-}
-
-bool NotationViewController::elementHasEditPopup(const EngravingItem* item) const
-{
-    return hasElementEditPopup(item);
-}
-
-void NotationViewController::togglePopupForItemIfSupports(const EngravingItem* item)
-{
-    if (!item) {
-        return;
-    }
-
-    if (m_scene && elementHasEditPopup(item)) {
-        m_scene->toggleElementPopup(item->type());
-    }
-}
-
-void NotationViewController::showSearch()
-{
-    if (m_scene) {
-        m_scene->showSearch();
-    }
 }
 
 void NotationViewController::redrawView()

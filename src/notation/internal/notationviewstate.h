@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include "../inotationviewstate.h"
+#include "../view/inotationviewstate.h"
 #include "async/asyncable.h"
 
 #include "draw/types/transform.h"

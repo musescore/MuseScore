@@ -29,7 +29,6 @@ target_sources(notation PRIVATE
     imasternotation.h
     iexcerptnotation.h
     inotationpainting.h
-    inotationviewstate.h
     inotationsolomutestate.h
     inotationnoteinput.h
     inotationselection.h
@@ -50,7 +49,6 @@ target_sources(notation PRIVATE
     inotationparts.h
     iinstrumentsrepository.h
     inotationcommandscontroller.h
-    inotationviewcontroller.h
     iselectinstrumentscenario.h
 
     notationcommands.h
@@ -92,20 +90,26 @@ target_sources(notation PRIVATE
     view/inotationscene.h
     view/inotationview.h
     view/inotationviewconfiguration.h
+    view/inotationviewcontroller.h
     view/inotationviewplayback.h
+    view/inotationviewstate.h
+    view/inotationscenecontroller.h
     view/notationscenebase.cpp
     view/notationscenebase.h
     view/notationviewbase.cpp
     view/notationviewbase.h
-    view/notationviewcontroller.cpp
-    view/notationviewcontroller.h
-    view/notationviewinputcontroller.cpp
-    view/notationviewinputcontroller.h
+    view/notationsceneinputcontroller.cpp
+    view/notationsceneinputcontroller.h
     view/outgoingdrag.h
     view/viewcursor.h
     view/viewtransform.cpp
     view/viewtransform.h
     view/viewtypes.h
+
+    view/internal/notationscenecontroller.cpp
+    view/internal/notationscenecontroller.h
+    view/internal/notationviewcontroller.cpp
+    view/internal/notationviewcontroller.h
 
     internal/editerrorscontroller.cpp
     internal/editerrorscontroller.h

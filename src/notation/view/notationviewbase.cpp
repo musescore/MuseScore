@@ -31,7 +31,7 @@
 #include "../inotationelements.h"
 #include "../inotationpainting.h"
 #include "../inotationstyle.h"
-#include "../inotationviewstate.h"
+#include "inotationviewstate.h"
 
 #include "log.h"
 
