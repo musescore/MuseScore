@@ -1354,6 +1354,9 @@ TEST_F(MusicXml_Tests, tempoOverlap) {
 TEST_F(MusicXml_Tests, tempoPrecision) {
     musicXmlMscxExportTestRef("testTempoPrecision");
 }
+TEST_F(MusicXml_Tests, tempoTextCyrillic) {
+    musicXmlMscxExportTestRef("testTempoTextCyrillic");
+}
 TEST_F(MusicXml_Tests, tempoTextSpace1) {
     musicXmlImportTestRef("testTempoTextSpace1");
 }
