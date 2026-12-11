@@ -752,7 +752,7 @@ TEST_F(Engraving_SpannersTests, timeDeleteSlurEndAfterRestMeasure)
 //---------------------------------------------------------
 ///  timeDeleteLinkedSlurEndpoint
 ///   As timeDeleteSlurEndpoint, with a linked staff: each linked
-///   slur must be reconnected once, not duplicated
+///   slur must be reconnected once, not duplicated, to chords on its own staff
 //---------------------------------------------------------
 
 static void timeDeleteLinkedSlurEndpoint(int measureIdx)
@@ -778,8 +778,23 @@ static void timeDeleteLinkedSlurEndpoint(int measureIdx)
         std::sort(result.begin(), result.end());
         return result;
     };
+    auto expectAnchoredOnOwnStaff = [&]() {
+        for (const auto& [tick, spanner] : score->spanner()) {
+            if (!spanner->isSlur()) {
+                continue;
+            }
+            const ChordRest* startCR = spanner->startCR();
+            const ChordRest* endCR = spanner->endCR();
+            ASSERT_TRUE(startCR && endCR);
+            EXPECT_EQ(startCR->track(), spanner->track());
+            EXPECT_EQ(endCR->track(), spanner->track2());
+            EXPECT_EQ(score->findCR(startCR->tick(), startCR->track()), startCR);
+            EXPECT_EQ(score->findCR(endCR->tick(), endCR->track()), endCR);
+        }
+    };
     const std::vector<track_idx_t> expectedTracks { staff2track(0), staff2track(1) };
     ASSERT_EQ(slurTracks(), expectedTracks);
+    expectAnchoredOnOwnStaff();
 
     Measure* measure = score->crMeasure(measureIdx);
     ASSERT_TRUE(measure);
@@ -788,9 +803,11 @@ static void timeDeleteLinkedSlurEndpoint(int measureIdx)
         score->cmdTimeDelete(tx);
     });
     EXPECT_EQ(slurTracks(), expectedTracks);
+    expectAnchoredOnOwnStaff();
 
     score->undoRedo(true, nullptr);
     EXPECT_EQ(slurTracks(), expectedTracks);
+    expectAnchoredOnOwnStaff();
 
     delete score;
 }

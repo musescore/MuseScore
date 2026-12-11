@@ -1906,9 +1906,39 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
     Fraction sTick = mbStart->tick();
     Fraction eTick = mbEnd->endTick();
 
-    // undoRemoveElement and undoChangeElement also handle linked slurs (e.g. on linked staves),
+    // undoRemoveElement and replaceLinkedSlurs also handle linked slurs (e.g. on linked staves),
     // so each linked group must be handled only once
     std::unordered_set<const EngravingObject*> handledSlurs;
+
+    // Replace each linked slur with a copy anchored to its own staff's linked counterpart of the new endpoint
+    auto replaceLinkedSlurs = [](Spanner* sp, ChordRest* newStartCr, ChordRest* newEndCr) {
+        auto inStaffOf = [](ChordRest* cr, const ChordRest* oldCr) -> EngravingItem* {
+            if (!oldCr) {
+                return nullptr;
+            }
+            return cr->staff() == oldCr->staff() ? cr : cr->findLinkedInStaff(oldCr->staff());
+        };
+        const std::list<EngravingObject*> links = sp->linkList();
+        for (EngravingObject* obj : links) {
+            Spanner* linkedSp = toSpanner(obj);
+            Score* linkedScore = linkedSp->score();
+            if (!linkedScore) {
+                continue;
+            }
+            EngravingItem* start = newStartCr ? inStaffOf(newStartCr, linkedSp->startCR()) : linkedSp->startElement();
+            EngravingItem* end = newEndCr ? inStaffOf(newEndCr, linkedSp->endCR()) : linkedSp->endElement();
+            if (!start || !end) {
+                linkedScore->undo(new RemoveElement(linkedSp));
+                continue;
+            }
+            Spanner* newSp = toSpanner(linkedSp->clone());
+            newSp->setStartElement(start);
+            newSp->setEndElement(end);
+            newSp->setTick(newStartCr ? start->tick() : linkedSp->tick());
+            newSp->setTick2(newEndCr ? end->tick() : linkedSp->tick2());
+            linkedScore->undo(new ChangeElement(linkedSp, newSp));
+        }
+    };
 
     for (auto overlappingSlur : spannerMap().findOverlapping(sTick.ticks(), eTick.ticks() - 1)) {
         Spanner* sp = overlappingSlur.value;
@@ -1965,11 +1995,7 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
                 undoRemoveElement(sp);
                 continue;
             }
-            Spanner* newSp = toSpanner(sp->clone());
-            newSp->setStartElement(newStartCr);
-            newSp->setTick(newStartCr->tick());
-            newSp->setTick2(sp->tick2());
-            undoChangeElement(sp, newSp);
+            replaceLinkedSlurs(sp, newStartCr, nullptr);
         } else if (adjust2) {
             // endpoint 2 is in deleted range. move endpoint backward to last non-deleted chord before range
             ChordRest* newEndCr = nullptr;
@@ -1993,10 +2019,7 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
                 undoRemoveElement(sp);
                 continue;
             }
-            Spanner* newSp = toSpanner(sp->clone());
-            newSp->setEndElement(newEndCr);
-            newSp->setTick2(newEndCr->tick());
-            undoChangeElement(sp, newSp);
+            replaceLinkedSlurs(sp, nullptr, newEndCr);
         } else {
             // both of the endpoints are outside of the deleted range. there is no reason to change or delete anything
         }
