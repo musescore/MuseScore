@@ -292,7 +292,7 @@ public:
     int verse() const override { return lyricsLine()->verse(); }
     double lineSpacing() const override;
     bool lyricsPlaceAbove() const override { return lyricsLine()->placeAbove(); }// Delegate?
-    bool lyricsAddToSkyline() const override { return lyricsLine()->addToSkyline(); }
+    bool lyricsAddToSkyline() const override { return addToSkyline(); }
     Color color() const override { return lyricsLine()->color(); }
     double baseLineShift() const override;
 
