@@ -970,6 +970,10 @@ TEST_F(MusicXml_Tests, lyricExtension3) {
 TEST_F(MusicXml_Tests, lyricExtension4) {
     musicXmlImportTestRef("testLyricExtension2");
 }
+TEST_F(MusicXml_Tests, lyricExtensionPlacement) {
+    // #35750: a lyric in the same voice ends an extend, whatever its placement
+    musicXmlImportTestRef("testLyricsExtendPlacement");
+}
 TEST_F(MusicXml_Tests, lyricsNorwegianOSlash) {
     musicXmlImportTestRef("testLyricsNorwegianOSlash");
 }
