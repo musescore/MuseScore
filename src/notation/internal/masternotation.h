@@ -41,6 +41,7 @@ namespace mu::notation {
 class MasterNotation : public IMasterNotation, public Notation, public std::enable_shared_from_this<MasterNotation>
 {
 public:
+    explicit MasterNotation(project::INotationProject* project, const muse::modularity::ContextPtr& iocCtx);
     ~MasterNotation();
 
     project::INotationProject* project() const override;
@@ -76,8 +77,6 @@ public:
     INotationAutomationPtr automation() const override;
 
 private:
-    friend class project::NotationProject;
-    explicit MasterNotation(project::INotationProject* project, const muse::modularity::ContextPtr& iocCtx);
 
     void initAfterSettingScore(const engraving::MasterScore* score, bool disablePlayback = false);
 
