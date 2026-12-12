@@ -378,3 +378,94 @@ TEST_F(Notation_NotationInteractionTests, SwapSelection_PasteChangesTheSelection
     EXPECT_EQ(swapped.data(originalType), originalData);
     EXPECT_EQ(swapped.formats().size(), 1u);
 }
+
+TEST_F(Notation_NotationInteractionTests, EndEditText_EscOnNewEmptyStaffText_LeavesTheStackCleanAndNotifies)
+{
+    //! [GIVEN] A new, still empty staff text is being edited
+    selectFirstChordRest();
+    ASSERT_TRUE(m_notation->undoStack()->isStackClean());
+
+    async::Asyncable asyncable;
+    int notifications = 0;
+    m_notation->undoStack()->stackChanged().onNotify(&asyncable, [&notifications]() {
+        ++notifications;
+    });
+
+    m_notation->interaction()->addText(TextStyleType::STAFF);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    async::processMessages();
+    const int notificationsBeforeEnd = notifications;
+
+    //! [WHEN] The user presses Esc
+    m_notation->interaction()->endEditText();
+    async::processMessages();
+
+    //! [THEN] The text is gone and the score is not modified
+    EXPECT_FALSE(m_notation->undoStack()->canUndo());
+    EXPECT_TRUE(m_notation->undoStack()->isStackClean());
+
+    //! [THEN] The listeners (History panel, need-save) are told
+    EXPECT_GT(notifications, notificationsBeforeEnd);
+}
+
+TEST_F(Notation_NotationInteractionTests, EndEditText_TypedText_IsOneUndoStepAndNotifiesAfterEnd)
+{
+    //! [GIVEN] A new staff text is being edited
+    selectFirstChordRest();
+    m_notation->interaction()->addText(TextStyleType::STAFF);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    async::Asyncable asyncable;
+    int notifications = 0;
+    m_notation->undoStack()->stackChanged().onNotify(&asyncable, [&notifications]() {
+        ++notifications;
+    });
+
+    //! [WHEN] The user types text and finishes editing
+    EditTextInput input;
+    input.commitString = u"abc";
+    m_notation->interaction()->editText(input);
+    async::processMessages();
+    const int notificationsBeforeEnd = notifications;
+
+    m_notation->interaction()->endEditText();
+    async::processMessages();
+
+    //! [THEN] Listeners are told after the end of editing (the steps were merged)
+    EXPECT_GT(notifications, notificationsBeforeEnd);
+
+    //! [THEN] Adding the text is a single undo step
+    EXPECT_FALSE(m_notation->undoStack()->isStackClean());
+    m_notation->undoStack()->undo(nullptr);
+    EXPECT_FALSE(m_notation->undoStack()->canUndo());
+    EXPECT_TRUE(m_notation->undoStack()->isStackClean());
+}
+
+TEST_F(Notation_NotationInteractionTests, EndEditText_NewDynamicTyped_NotifiesAfterEnd)
+{
+    //! [GIVEN] A new dynamic is being edited (as when opened by Ctrl+D)
+    selectFirstChordRest();
+    m_notation->interaction()->addText(TextStyleType::DYNAMICS);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    async::Asyncable asyncable;
+    int notifications = 0;
+    m_notation->undoStack()->stackChanged().onNotify(&asyncable, [&notifications]() {
+        ++notifications;
+    });
+
+    EditTextInput input;
+    input.commitString = u"p";
+    m_notation->interaction()->editText(input);
+
+    async::processMessages();
+    const int notificationsBeforeEnd = notifications;
+
+    //! [WHEN] The popup flow closes the text editing
+    m_notation->interaction()->endEditText();
+    async::processMessages();
+
+    //! [THEN] The History is refreshed after the end of editing
+    EXPECT_GT(notifications, notificationsBeforeEnd);
+    EXPECT_TRUE(m_notation->undoStack()->canUndo());
+}

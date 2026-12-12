@@ -58,6 +58,7 @@ public:
     bool isStackClean() const override;
 
     void mergeTransactions(size_t startIdx) override;
+    void notifyAboutStateChanged() override;
 
     void lock() override;
     void unlock() override;
@@ -75,7 +76,6 @@ public:
 
 private:
     void notifyAboutNotationChanged();
-    void notifyAboutStateChanged();
     void notifyAboutUndoRedo();
 
     mu::engraving::Score* score() const;

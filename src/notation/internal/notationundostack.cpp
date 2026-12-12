@@ -141,7 +141,11 @@ muse::Ret NotationUndoStack::rollbackChanges()
         return muse::make_ok();
     }
 
-    return transactionManager()->endTransaction(true);
+    muse::Ret ret = transactionManager()->endTransaction(true);
+
+    notifyAboutStateChanged();
+
+    return ret;
 }
 
 muse::Ret NotationUndoStack::commitChanges()
@@ -177,6 +181,8 @@ void NotationUndoStack::mergeTransactions(size_t startIdx)
     }
 
     undoStack()->mergeTransactions(startIdx);
+
+    notifyAboutStateChanged();
 }
 
 void NotationUndoStack::lock()

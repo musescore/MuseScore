@@ -47,6 +47,7 @@ public:
     MOCK_METHOD(muse::Ret, commitChanges, (), (override));
 
     MOCK_METHOD(void, mergeTransactions, (const size_t), (override));
+    MOCK_METHOD(void, notifyAboutStateChanged, (), (override));
 
     MOCK_METHOD(bool, isStackClean, (), (const, override));
 

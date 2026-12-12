@@ -146,6 +146,7 @@ Ret NotationProject::load(const muse::io::path_t& path, const OpenParams& openPa
 
     listenIfNeedSaveChanges();
     setNeedSave(treatAsImported);
+    m_needSaveFromLoad = treatAsImported;
 
     m_isNewlyCreated = treatAsImported;
     m_isImported = treatAsImported;
@@ -1069,13 +1070,26 @@ void NotationProject::listenIfNeedSaveChanges()
         m_masterNotation->notation()->setIsOpen(true);
     }
 
-    m_masterNotation->notation()->undoStack()->changesChannel().onReceive(this, [this](const ScoreChanges&) {
+    auto updateNeedSave = [this]() {
         bool isStackClean = m_masterNotation && m_masterNotation->notation()->undoStack()->isStackClean();
 
         if (isStackClean && !m_hasNonUndoStackChanges) {
             setNeedSave(false);
         } else {
             setNeedSave(true);
+        }
+    };
+
+    m_masterNotation->notation()->undoStack()->changesChannel().onReceive(this, [this, updateNeedSave](const ScoreChanges&) {
+        m_needSaveFromLoad = false;
+        updateNeedSave();
+    });
+
+    //! NOTE: rollbacks and merges change the stack without sending changes
+    //! They must not clear needSave set on load (imported or old projects) while nothing has really changed
+    m_masterNotation->notation()->undoStack()->stackChanged().onNotify(this, [this, updateNeedSave]() {
+        if (!m_needSaveFromLoad) {
+            updateNeedSave();
         }
     });
 
@@ -1140,6 +1154,7 @@ void NotationProject::setNeedSave(bool needSave)
 
     if (!needSave) {
         m_hasNonUndoStackChanges = false;
+        m_needSaveFromLoad = false;
     }
 
     if (m_isNeedSave == needSave) {

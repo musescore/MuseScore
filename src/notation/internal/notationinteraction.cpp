@@ -4344,6 +4344,9 @@ void NotationInteraction::endEditText()
     TextBase* editedElement = toTextBase(m_editData.element);
     doEndEditElement();
 
+    //! NOTE: ending text edit may merge, reopen or roll back transactions inside engraving
+    m_undoStack->notifyAboutStateChanged();
+
     m_isEditingElementChanged.notify();
     notifyAboutTextEditingEnded(editedElement);
 

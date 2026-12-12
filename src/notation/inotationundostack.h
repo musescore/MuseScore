@@ -57,6 +57,9 @@ public:
 
     virtual void mergeTransactions(const size_t startIdx) = 0;
 
+    //! call when the engraving undo stack was changed directly, so the History panel, menus and needSave update
+    virtual void notifyAboutStateChanged() = 0;
+
     virtual bool isStackClean() const = 0;
 
     virtual void lock() = 0;
