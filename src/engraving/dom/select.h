@@ -179,6 +179,9 @@ public:
     Fraction tickEnd() const;
     staff_idx_t staffStart() const { return m_staffStart; }
     staff_idx_t staffEnd() const { return m_staffEnd; }
+    // Staves of the range to add to, so that each ends up with one element: skips a staff
+    // that adding on an earlier kept staff already covers
+    std::vector<staff_idx_t> staffIdxsToAddElement(ElementType type, bool isSystemLine = false, bool ctrlModifier = false) const;
     track_idx_t activeTrack() const { return m_activeTrack; }
     void setStaffStart(int v) { m_staffStart = v; }
     void setStaffEnd(int v) { m_staffEnd = v; }

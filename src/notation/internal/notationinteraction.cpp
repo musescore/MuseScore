@@ -2578,16 +2578,19 @@ void NotationInteraction::applyPaletteElementToRange(EngravingItem* element, mu:
         Segment* startSegment = sel.startSegment();
         Segment* endSegment = sel.endSegment();
         bool firstStaffOnly = isSystemTextLine(element) && !(modifiers & notation::ControlModifier);
-        staff_idx_t startStaff = firstStaffOnly ? 0 : sel.staffStart();
-        staff_idx_t endStaff   = firstStaffOnly ? 1 : sel.staffEnd();
-        for (staff_idx_t i = startStaff; i < endStaff; ++i) {
+        const std::vector<staff_idx_t> staffIdxs = firstStaffOnly
+                                                   ? std::vector<staff_idx_t> { 0 }
+        : sel.staffIdxsToAddElement(element->type(), isSystemTextLine(element),
+                                    modifiers & notation::ControlModifier);
+        for (staff_idx_t i : staffIdxs) {
             Spanner* spanner = toSpanner(element->clone());
             spanner->setScore(score);
             spanner->styleChanged();
-            EditSpanner::addSpanner(tx, score, spanner, i, startSegment, endSegment, modifiers & notation::ControlModifier);
+            // before adding, so that linked copies get it too
             if (spanner->hasVoiceAssignmentProperties()) {
                 spanner->setInitialTrackAndVoiceAssignment(staff2track(i), modifiers & notation::ControlModifier);
             }
+            EditSpanner::addSpanner(tx, score, spanner, i, startSegment, endSegment, modifiers & notation::ControlModifier);
             selectAndStartEditIfNeeded(spanner);
         }
         return;
