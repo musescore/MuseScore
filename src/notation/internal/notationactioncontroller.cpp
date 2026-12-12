@@ -538,6 +538,11 @@ muse::Ret NotationActionController::resetState()
         interaction->endEditElement();
     }
 
+    // after an edit, the first Escape only restores the range
+    if (interaction->revertToRange()) {
+        return muse::make_ok();
+    }
+
     if (!interaction->selection()->isNone()) {
         interaction->clearSelection();
     }

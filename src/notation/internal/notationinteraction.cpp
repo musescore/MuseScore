@@ -1023,6 +1023,42 @@ void NotationInteraction::clearSelection()
     setHitElementContext(HitElementContext());
 }
 
+bool NotationInteraction::canRevertToRange() const
+{
+    return score() && score()->selection().canRevertToRange();
+}
+
+bool NotationInteraction::revertToRange()
+{
+    if (!canRevertToRange()) {
+        return false;
+    }
+
+    if (isEditingElement()) {
+        endEditElement();
+    }
+
+    if (!m_selection->revertToRange()) {
+        return false;
+    }
+
+    setHitElementContext(HitElementContext());
+    return true;
+}
+
+void NotationInteraction::selectKeepingRevertRange(EngravingItem* element)
+{
+    const std::optional<mu::engraving::RangeSnapshot> range = score()->selection().revertRange();
+
+    select({ element }, SelectType::SINGLE);
+
+    if (range) {
+        score()->selection().setRevertRange(range);
+        score()->setSelectionChanged(true);
+        m_selection->notifyAboutSelectionChangedIfNeed();
+    }
+}
+
 muse::async::Notification NotationInteraction::selectionChanged() const
 {
     return m_selection->selectionChanged();
@@ -4133,7 +4169,7 @@ void NotationInteraction::startEditText(EngravingItem* element, const PointF& cu
     }
 
     if (element != m_selection->element()) {
-        select({ element }, SelectType::SINGLE);
+        selectKeepingRevertRange(element);
     }
 
     m_editData.clear();
@@ -7514,7 +7550,7 @@ void NotationInteraction::addGuitarBend(GuitarBendType bendType)
 
     if (guitarBend) {
         apply();
-        select({ guitarBend });
+        selectKeepingRevertRange(guitarBend);
     } else {
         rollback();
     }
@@ -7591,7 +7627,7 @@ void NotationInteraction::addFretboardDiagram()
     apply();
 
     if (lastAddedDiagram) {
-        select({ lastAddedDiagram });
+        selectKeepingRevertRange(lastAddedDiagram);
     }
 }
 
@@ -7665,7 +7701,7 @@ mu::engraving::Harmony* NotationInteraction::createHarmony(mu::engraving::Segmen
 void NotationInteraction::startEditText(mu::engraving::TextBase* text)
 {
     doEndEditElement();
-    select({ text }, SelectType::SINGLE);
+    selectKeepingRevertRange(text);
 
     //! NOTE: Copied from ScoreView::cmdAddText
     Measure* measure = text->findMeasure();

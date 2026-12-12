@@ -112,6 +112,8 @@ public:
     void selectAndStartEditIfNeeded(EngravingItem* element) override;
 
     void clearSelection() override;
+    bool canRevertToRange() const override;
+    bool revertToRange() override;
 
     void findAndSelectChordRest(const Fraction& tick) override;
 
@@ -369,6 +371,9 @@ public:
     void toggleDebugShowGapRests() override;
 
 private:
+    //! Selects an element and keeps the range that can be restored
+    void selectKeepingRevertRange(EngravingItem* element);
+
     mu::engraving::Score* score() const;
     void onScoreInited();
     void onViewModeChanged();

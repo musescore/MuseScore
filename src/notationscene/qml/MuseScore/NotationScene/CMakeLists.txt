@@ -108,6 +108,8 @@ qt_add_qml_module(notationscene_qml
         selectionfilter/elementsselectionfiltermodel.h
         selectionfilter/notesinchordselectionfiltermodel.cpp
         selectionfilter/notesinchordselectionfiltermodel.h
+        selectionfilter/selectionrangestatusmodel.cpp
+        selectionfilter/selectionrangestatusmodel.h
         selectionfilter/voicesselectionfiltermodel.cpp
         selectionfilter/voicesselectionfiltermodel.h
         styledialog/abstractstyledialogmodel.cpp

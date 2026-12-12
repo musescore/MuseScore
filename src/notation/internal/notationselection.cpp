@@ -473,6 +473,16 @@ void NotationSelection::clearSelection()
     notifyAboutSelectionChangedIfNeed();
 }
 
+bool NotationSelection::revertToRange()
+{
+    if (!score()->selection().revertToRange()) {
+        return false;
+    }
+
+    notifyAboutSelectionChangedIfNeed();
+    return true;
+}
+
 void NotationSelection::notifyAboutSelectionChangedIfNeed()
 {
     if (!score()->selectionChanged()) {

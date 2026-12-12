@@ -41,6 +41,10 @@ Item {
     readonly property bool isAllSelected: notesInChordModel.isAllSelected && elementsModel.isAllSelected
     readonly property bool isNoneSelected: notesInChordModel.isNoneSelected && elementsModel.isNoneSelected
 
+    SelectionRangeStatusModel {
+        id: rangeStatusModel
+    }
+
     StyledFlickable {
         id: flickable
 
@@ -56,6 +60,7 @@ Item {
         contentHeight: contentColumn.implicitHeight
 
         Component.onCompleted: {
+            rangeStatusModel.load()
             voicesModel.load()
             notesInChordModel.load()
             elementsModel.load()
@@ -73,6 +78,49 @@ Item {
             }
 
             spacing: 10
+
+            Column {
+                id: rangeStatus
+
+                width: parent.width
+                spacing: 6
+
+                visible: rangeStatusModel.canRevertToRange
+
+                NavigationPanel {
+                    id: rangeStatusNavigation
+
+                    name: "RangeStatus"
+                    section: root.navigationSection
+                    order: root.navigationOrderStart
+                    enabled: rangeStatus.visible
+                }
+
+                StyledTextLabel {
+                    width: parent.width
+
+                    //: Shown in the selection filter after an edit has turned a range selection into a list selection
+                    text: qsTrc("notation", "The range is now a list selection")
+                    horizontalAlignment: Text.AlignLeft
+                    wrapMode: Text.WordWrap
+                }
+
+                FlatButton {
+                    width: parent.width
+                    height: contentColumn.buttonHeight
+
+                    //: Button that selects the previous range again. "Esc" is the keyboard key
+                    text: qsTrc("notation", "Back to range (Esc)")
+
+                    navigation.panel: rangeStatusNavigation
+
+                    onClicked: {
+                        rangeStatusModel.revertToRange()
+                    }
+                }
+            }
+
+            SeparatorLine { visible: rangeStatus.visible }
 
             SelectionFilterSection {
                 id: voicesSection

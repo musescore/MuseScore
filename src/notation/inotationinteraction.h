@@ -96,6 +96,9 @@ public:
     virtual muse::Ret addToSelection(SelectionTarget target) = 0;
     virtual void showLocation() = 0;
     virtual void clearSelection() = 0;
+    //! An edit turns a range selection into a list selection, from which the range can be restored
+    virtual bool canRevertToRange() const = 0;
+    virtual bool revertToRange() = 0;
 
     virtual void selectAndStartEditIfNeeded(EngravingItem* element) = 0;
     virtual void findAndSelectChordRest(const Fraction& tick) = 0;

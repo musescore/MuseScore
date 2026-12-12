@@ -97,6 +97,7 @@ public:
     muse::Ret select(const std::vector<EngravingItem*>& items, SelectType type = SelectType::REPLACE, staff_idx_t staffIdx = 0,
                      KeyboardModifiers modifiers = {});
     void clearSelection();
+    bool revertToRange();
     muse::async::Notification selectionChanged() const;
     void notifyAboutSelectionChangedIfNeed();
     void moveSelection(MoveDirection d, MoveSelectionType type);
