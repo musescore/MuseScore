@@ -25,7 +25,6 @@
 #include <QTemporaryDir>
 
 #include "async/processevents.h"
-#include "io/internal/filesystem.h"
 #include "modularity/ioc.h"
 
 #include "engraving/dom/box.h"
@@ -76,7 +75,6 @@ protected:
         modularity::globalIoc()->registerExport<IClipboard>(TEST_MODULE, std::make_shared<NiceMock<ClipboardMock> >());
         modularity::globalIoc()->registerExport<mu::playback::IPlaybackConfiguration>(
             TEST_MODULE, std::make_shared<NiceMock<mu::playback::PlaybackConfigurationMock> >());
-        modularity::globalIoc()->registerExport<io::IFileSystem>(TEST_MODULE, std::make_shared<io::FileSystem>());
 
         m_project = std::make_shared<NotationProject>(m_iocCtx);
     }
@@ -90,7 +88,6 @@ protected:
         modularity::globalIoc()->unregister<INotationConfiguration>(TEST_MODULE);
         modularity::globalIoc()->unregister<IClipboard>(TEST_MODULE);
         modularity::globalIoc()->unregister<mu::playback::IPlaybackConfiguration>(TEST_MODULE);
-        modularity::globalIoc()->unregister<io::IFileSystem>(TEST_MODULE);
         modularity::removeIoC(m_iocCtx);
     }
 
