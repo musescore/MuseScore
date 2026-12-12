@@ -4094,6 +4094,147 @@ void Score::undoInsertStaff(Staff* staff, staff_idx_t ridx, bool createRests)
     //adjustBracketsIns(idx, idx+1);
 }
 
+static bool isSystemObjectType(ElementType type)
+{
+    switch (type) {
+    case ElementType::REHEARSAL_MARK:
+    case ElementType::SYSTEM_TEXT:
+    case ElementType::TRIPLET_FEEL:
+    case ElementType::JUMP:
+    case ElementType::MARKER:
+    case ElementType::TEMPO_TEXT:
+    case ElementType::PLAY_COUNT_TEXT:
+        return true;
+    default:
+        return false;
+    }
+}
+
+static bool isCopiedToLinkedStaves(ElementType type)
+{
+    switch (type) {
+    case ElementType::ARTICULATION:
+    case ElementType::ORNAMENT:
+    case ElementType::TAPPING:
+    case ElementType::CHORDLINE:
+    case ElementType::LYRICS:
+    case ElementType::SLUR:
+    case ElementType::HAMMER_ON_PULL_OFF:
+    case ElementType::TIE:
+    case ElementType::NOTE:
+    case ElementType::INSTRUMENT_CHANGE:
+    case ElementType::HAIRPIN:
+    case ElementType::OTTAVA:
+    case ElementType::TRILL:
+    case ElementType::VIBRATO:
+    case ElementType::BOXLINE:
+    case ElementType::TEXTLINE:
+    case ElementType::PEDAL:
+    case ElementType::LET_RING:
+    case ElementType::PALM_MUTE:
+    case ElementType::WHAMMY_BAR:
+    case ElementType::PARTIAL_LYRICSLINE:
+    case ElementType::BREATH:
+    case ElementType::DYNAMIC:
+    case ElementType::EXPRESSION:
+    case ElementType::STAFF_TEXT:
+    case ElementType::STAVE_SHARING_LABEL:
+    case ElementType::SYSTEM_TEXT:
+    case ElementType::TRIPLET_FEEL:
+    case ElementType::PLAYTECH_ANNOTATION:
+    case ElementType::CAPO:
+    case ElementType::STRING_TUNINGS:
+    case ElementType::STICKING:
+    case ElementType::TREMOLO_SINGLECHORD:
+    case ElementType::TREMOLO_TWOCHORD:
+    case ElementType::ARPEGGIO:
+    case ElementType::CHORD_BRACKET:
+    case ElementType::SYMBOL:
+    case ElementType::IMAGE:
+    case ElementType::TREMOLOBAR:
+    case ElementType::FRET_DIAGRAM:
+    case ElementType::FERMATA:
+    case ElementType::HARMONY:
+    case ElementType::HARP_DIAGRAM:
+    case ElementType::FIGURED_BASS:
+    case ElementType::CLEF:
+    case ElementType::AMBITUS:
+    case ElementType::PLAY_COUNT_TEXT:
+        return true;
+    default:
+        return false;
+    }
+}
+
+static bool isCopiedOnlyToCorrespondingStaff(ElementType type)
+{
+    switch (type) {
+    // exclude certain element types except on corresponding staff in part
+    // this should be same list excluded in cloneStaff()
+    case ElementType::STAFF_TEXT:
+    case ElementType::SYSTEM_TEXT:
+    case ElementType::TRIPLET_FEEL:
+    case ElementType::PLAYTECH_ANNOTATION:
+    case ElementType::CAPO:
+    case ElementType::STRING_TUNINGS:
+    case ElementType::FRET_DIAGRAM:
+    case ElementType::HARMONY:
+    case ElementType::FIGURED_BASS:
+    case ElementType::DYNAMIC:
+    case ElementType::EXPRESSION:
+    case ElementType::LYRICS:                       // not normally segment-attached
+    case ElementType::PARTIAL_LYRICSLINE:
+    case ElementType::PLAY_COUNT_TEXT:
+    case ElementType::WHAMMY_BAR:
+        return true;
+    default:
+        return false;
+    }
+}
+
+//---------------------------------------------------------
+//   stavesForUndoAddElement
+//---------------------------------------------------------
+
+std::vector<Staff*> Score::stavesForUndoAddElement(ElementType type, bool isSystemLine, Staff* ostaff,
+                                                   bool addToLinkedStaves, bool ctrlModifier)
+{
+    if (isSystemObjectType(type) || isSystemLine) {
+        if (!addToLinkedStaves) {
+            return { ostaff };
+        }
+
+        if (ctrlModifier && isSystemLine) {
+            return ostaff->staffList();
+        }
+
+        std::vector<Staff*> staves;
+        for (Score* s : scoreList()) {
+            staves.push_back(s->staff(0)); // system objects always appear on the top staff
+            for (Staff* staff : s->systemObjectStaves()) {
+                IF_ASSERT_FAILED(staff->idx() != muse::nidx) {
+                    continue;
+                }
+
+                staves.push_back(staff);
+            }
+        }
+        return staves;
+    }
+
+    if (!ostaff || !addToLinkedStaves || !isCopiedToLinkedStaves(type)) {
+        return { ostaff };
+    }
+
+    std::vector<Staff*> staves = ostaff->staffList();
+    if (isCopiedOnlyToCorrespondingStaff(type)) {
+        muse::remove_if(staves, [ostaff](const Staff* staff) {
+            return staff != ostaff && staff->rstaff() != ostaff->rstaff();
+        });
+    }
+    return staves;
+}
+
 //---------------------------------------------------------
 //   undoAddElement
 //---------------------------------------------------------
@@ -4114,33 +4255,11 @@ void Score::undoAddElement(EngravingItem* element, bool addToLinkedStaves, bool 
 
     bool isSystemLine = isSystemTextLine(element);
 
-    if ((et == ElementType::REHEARSAL_MARK)
-        || (et == ElementType::SYSTEM_TEXT)
-        || (et == ElementType::TRIPLET_FEEL)
-        || (et == ElementType::JUMP)
-        || (et == ElementType::MARKER)
-        || (et == ElementType::TEMPO_TEXT)
-        || (et == ElementType::PLAY_COUNT_TEXT)
-        || isSystemLine
-        ) {
-        std::vector<Staff* > staffList;
+    if (isSystemObjectType(et) || isSystemLine) {
+        std::vector<Staff*> staffList = stavesForUndoAddElement(et, isSystemLine, ostaff, addToLinkedStaves, ctrlModifier);
 
-        if (!addToLinkedStaves) {
-            staffList.push_back(element->staff());
-        } else if (ctrlModifier && isSystemLine) {
-            staffList = ostaff->staffList();
+        if (addToLinkedStaves && ctrlModifier && isSystemLine) {
             element->setSystemFlag(false);
-        } else {
-            for (Score* s : scoreList()) {
-                staffList.push_back(s->staff(0)); // system objects always appear on the top staff
-                for (Staff* staff : s->systemObjectStaves()) {
-                    IF_ASSERT_FAILED(staff->idx() != muse::nidx) {
-                        continue;
-                    }
-
-                    staffList.push_back(staff);
-                }
-            }
         }
 
         if (elementToRelink) {
@@ -4314,65 +4433,12 @@ void Score::undoAddElement(EngravingItem* element, bool addToLinkedStaves, bool 
         }
     }
 
-    if (ostaff == 0 || (
-            et != ElementType::ARTICULATION
-            && et != ElementType::ORNAMENT
-            && et != ElementType::TAPPING
-            && et != ElementType::CHORDLINE
-            && et != ElementType::LYRICS
-            && et != ElementType::SLUR
-            && et != ElementType::HAMMER_ON_PULL_OFF
-            && et != ElementType::TIE
-            && et != ElementType::NOTE
-            && et != ElementType::INSTRUMENT_CHANGE
-            && et != ElementType::HAIRPIN
-            && et != ElementType::OTTAVA
-            && et != ElementType::TRILL
-            && et != ElementType::VIBRATO
-            && et != ElementType::BOXLINE
-            && et != ElementType::TEXTLINE
-            && et != ElementType::PEDAL
-            && et != ElementType::LET_RING
-            && et != ElementType::PALM_MUTE
-            && et != ElementType::WHAMMY_BAR
-            && et != ElementType::PARTIAL_LYRICSLINE
-            && et != ElementType::BREATH
-            && et != ElementType::DYNAMIC
-            && et != ElementType::EXPRESSION
-            && et != ElementType::STAFF_TEXT
-            && et != ElementType::STAVE_SHARING_LABEL
-            && et != ElementType::SYSTEM_TEXT
-            && et != ElementType::TRIPLET_FEEL
-            && et != ElementType::PLAYTECH_ANNOTATION
-            && et != ElementType::CAPO
-            && et != ElementType::STRING_TUNINGS
-            && et != ElementType::STICKING
-            && et != ElementType::TREMOLO_SINGLECHORD
-            && et != ElementType::TREMOLO_TWOCHORD
-            && et != ElementType::ARPEGGIO
-            && et != ElementType::CHORD_BRACKET
-            && et != ElementType::SYMBOL
-            && et != ElementType::IMAGE
-            && et != ElementType::TREMOLOBAR
-            && et != ElementType::FRET_DIAGRAM
-            && et != ElementType::FERMATA
-            && et != ElementType::HARMONY
-            && et != ElementType::HARP_DIAGRAM
-            && et != ElementType::FIGURED_BASS
-            && et != ElementType::CLEF
-            && et != ElementType::AMBITUS
-            && et != ElementType::PLAY_COUNT_TEXT)
-        ) {
+    if (!ostaff || !isCopiedToLinkedStaves(et)) {
         doUndoAddElement(element);
         return;
     }
 
-    std::vector<Staff*> staves;
-    if (addToLinkedStaves) {
-        staves = ostaff->staffList();
-    } else {
-        staves.push_back(ostaff);
-    }
+    std::vector<Staff*> staves = stavesForUndoAddElement(et, isSystemLine, ostaff, addToLinkedStaves, ctrlModifier);
 
     if (elementToRelink) {
         muse::remove(staves, ostaff);
@@ -4424,30 +4490,6 @@ void Score::undoAddElement(EngravingItem* element, bool addToLinkedStaves, bool 
         if (staff == ostaff) {
             ne = element;
         } else {
-            if (staff->rstaff() != ostaff->rstaff()) {
-                switch (element->type()) {
-                // exclude certain element types except on corresponding staff in part
-                // this should be same list excluded in cloneStaff()
-                case ElementType::STAFF_TEXT:
-                case ElementType::SYSTEM_TEXT:
-                case ElementType::TRIPLET_FEEL:
-                case ElementType::PLAYTECH_ANNOTATION:
-                case ElementType::CAPO:
-                case ElementType::STRING_TUNINGS:
-                case ElementType::FRET_DIAGRAM:
-                case ElementType::HARMONY:
-                case ElementType::FIGURED_BASS:
-                case ElementType::DYNAMIC:
-                case ElementType::EXPRESSION:
-                case ElementType::LYRICS:                       // not normally segment-attached
-                case ElementType::PARTIAL_LYRICSLINE:
-                case ElementType::PLAY_COUNT_TEXT:
-                case ElementType::WHAMMY_BAR:
-                    continue;
-                default:
-                    break;
-                }
-            }
             ne = element->linkedClone();
             ne->setScore(score);
             ne->setSelected(false);

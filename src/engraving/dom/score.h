@@ -365,6 +365,10 @@ public:
     Measure* pos2measure(const PointF& p, staff_idx_t* staffIdx, int* pitch, Segment** seg, PointF* offset) const;
     void dragPosition(const PointF&, staff_idx_t* staffIdx, Segment**, double spacingFactor = 0.5, bool allowTimeAnchor = false) const;
 
+    // Staves (ostaff included) on which undoAddElement puts an element of this type added on ostaff.
+    // Not for note-anchored elements, which follow their parent's links.
+    std::vector<Staff*> stavesForUndoAddElement(ElementType type, bool isSystemLine, Staff* ostaff, bool addToLinkedStaves = true,
+                                                bool ctrlModifier = false);
     void undoAddElement(EngravingItem* element, bool addToLinkedStaves = true, bool ctrlModifier = false,
                         EngravingItem* elementToRelink = nullptr);
     void undoAddCR(ChordRest* element, Measure*, const Fraction& tick);
