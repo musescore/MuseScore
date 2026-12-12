@@ -2196,15 +2196,13 @@ void NoteInput::applyToSelection(Score* score, const TDuration& oldDuration, boo
         }
     }
 
-    // where the changed note ends, if its length change splits it into tied pieces
-    Fraction changedEnd;
-    if (crs.size() == 1) {
-        changedEnd = is.duration().fraction();
-        for (const Tuplet* t = crs.front()->tuplet(); t; t = t->tuplet()) {
-            changedEnd /= t->ratio();
-        }
-        changedEnd += crs.front()->tick();
-    }
+    // what the selected note is like before its length changes, to find the tied pieces made by the change
+    const EngravingItem* single = score->selection().isSingle() ? score->selection().element() : nullptr;
+    const Note* note = single && single->isNote() ? toNote(single) : nullptr;
+    const auto tiedTo = [](const Note* n) { return n->tieFor() ? n->tieFor()->endNote() : nullptr; };
+    const Note* oldTiedTo = note ? tiedTo(note) : nullptr;
+    const Fraction oldLength = note ? note->chord()->ticks() : Fraction();
+    const Fraction newLength = is.duration().fraction();
 
     for (ChordRest* cr : crs) {
         if (cr->isChord() && (toChord(cr)->isGrace())) {
@@ -2239,11 +2237,14 @@ void NoteInput::applyToSelection(Score* score, const TDuration& oldDuration, boo
                 // the length change may have split the note into a tie chain: continue after its last piece
                 const EngravingItem* selected = score->selection().isSingle() ? score->selection().element() : nullptr;
                 if (selected && selected->isNote()) {
-                    // only the pieces made by the length change, not an older tie to later notes
+                    // only the pieces made by the length change, not an older tie to later notes. The change can be
+                    // rejected, e.g. in a tuplet. Lengths are written ones, the same on a staff with a local time signature
+                    const bool changed = selected == note && (note->chord()->ticks() != oldLength || tiedTo(note) != oldTiedTo);
                     const Note* last = toNote(selected);
-                    while (last->tieFor() && last->tieFor()->endNote()
-                           && last->chord()->tick() + last->chord()->actualTicks() < changedEnd) {
-                        last = last->tieFor()->endNote();
+                    Fraction length = last->chord()->ticks();
+                    while (changed && length < newLength && tiedTo(last)) {
+                        last = tiedTo(last);
+                        length += last->chord()->ticks();
                     }
                     const ChordRest* lastCr = last->chord();
                     if (lastCr->segment() && lastCr->track() == is.track()) {

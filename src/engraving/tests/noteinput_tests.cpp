@@ -23,13 +23,17 @@
 #include <gtest/gtest.h>
 
 #include "engraving/dom/chord.h"
+#include "engraving/dom/factory.h"
 #include "engraving/dom/input.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/rest.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/staff.h"
+#include "engraving/dom/timesig.h"
 #include "engraving/editing/edittie.h"
+#include "engraving/editing/edittimesig.h"
 #include "engraving/editing/noteinput.h"
 #include "engraving/editing/transaction/transaction.h"
 
@@ -459,4 +463,68 @@ TEST_F(Engraving_NoteInputTests, tiedCursorAfterDottingHalfAcrossBarline)
     const EngravingItem* atCursor = is.segment()->element(0);
     ASSERT_TRUE(atCursor && atCursor->isRest());
     EXPECT_EQ(toRest(atCursor)->durationType().type(), DurationType::V_EIGHTH);
+}
+
+// A staff in local 2/4 under a 4/4 score: its quarter lasts a half of score time. The quarter starts in the middle
+// of the bar, so dotting it ties it over the barline
+TEST_F(Engraving_NoteInputTests, tiedCursorAfterDottingOnStretchedStaff)
+{
+    // [GIVEN] The first staff in local 2/4, holding a quarter rest and a quarter
+    TimeSig* ts = Factory::createTimeSig(m_score->dummy());
+    ts->setSig(Fraction(2, 4), TimeSigType::NORMAL);
+    m_score->transactionManager()->transaction(TranslatableString::untranslatable("Note input tests"), [&](Transaction& tx) {
+        EditTimeSig::addTimeSig(tx, m_score, m_score->firstMeasure(), 0, ts, true /*local*/);
+    });
+    ASSERT_EQ(m_score->staff(0)->timeStretch(Fraction(0, 1)), Fraction(1, 2));
+    startInputAtScoreStart();
+    InputState& is = m_score->inputState();
+    is.setRest(true);
+    pressDuration(DurationType::V_QUARTER);
+    is.setRest(false);
+    pressDuration(DurationType::V_QUARTER);
+    ASSERT_EQ(rhythm(measureAt(0)), "r4 4");
+
+    // [WHEN] The quarter is dotted
+    dotPrevious(1);
+
+    // [THEN] The cursor is behind the tied eighth in the next bar
+    EXPECT_TRUE(m_score->sanityCheck());
+    EXPECT_EQ(rhythm(measureAt(0)), "r4 4~");
+    EXPECT_EQ(rhythm(measureAt(1)), "8 r8 r4");
+    EXPECT_EQ(tieChainEnd(), Fraction(5, 4));
+    EXPECT_EQ(is.tick(), Fraction(5, 4));
+}
+
+// The last eighth of a triplet cannot be dotted. It is tied to the eighth after the triplet, and the input position
+// is on it: the cursor stops on that eighth, as after any note which keeps its length
+TEST_F(Engraving_NoteInputTests, tiedCursorAfterRejectedDotInTriplet)
+{
+    // [GIVEN] A triplet of eighths, its last note tied to an ordinary eighth
+    startInputAtScoreStart();
+    InputState& is = m_score->inputState();
+    pressDuration(DurationType::V_QUARTER);
+    Chord* first = toChord(measureAt(0)->first(SegmentType::ChordRest)->element(0));
+    m_score->transactionManager()->transaction(TranslatableString::untranslatable("Note input tests"), [&](Transaction& tx) {
+        m_score->addTuplet(tx, first, Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET);
+    });
+    is.setSegment(m_score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    for (int i = 0; i < 4; ++i) {
+        pressDuration(DurationType::V_EIGHTH);
+    }
+    Chord* third = toChord(m_score->tick2segment(Fraction(1, 6), false, SegmentType::ChordRest)->element(0));
+    m_score->select(third->upNote());
+    toggleTie();
+    ASSERT_TRUE(third->upNote()->tieFor());
+    is.setSegment(third->segment());
+    is.setDuration(DurationType::V_EIGHTH);
+    m_score->select(third->upNote());
+    ASSERT_EQ(is.tick(), Fraction(1, 6));
+    const std::string before = rhythm(measureAt(0));
+
+    // [WHEN] The dot is pressed
+    dotPrevious(1);
+
+    // [THEN] Nothing changes length, and the cursor is on the tied eighth
+    EXPECT_EQ(rhythm(measureAt(0)), before);
+    EXPECT_EQ(is.tick(), Fraction(1, 4));
 }
