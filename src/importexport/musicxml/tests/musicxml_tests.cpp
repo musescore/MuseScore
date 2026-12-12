@@ -922,6 +922,12 @@ TEST_F(MusicXml_Tests, keysig1) {
 TEST_F(MusicXml_Tests, keysig2) {
     musicXmlIoTest("testKeysig2");
 }
+TEST_F(MusicXml_Tests, keySigAfterRepeat) {
+    musicXmlIoTest("testKeySigAfterRepeat");
+}
+TEST_F(MusicXml_Tests, keySigAfterRepeatReported) {
+    musicXmlIoTestRef("testKeySigAfterRepeatReported");
+}
 TEST_F(MusicXml_Tests, DISABLED_EXCEPT_ON_LINUX(layout)) {
     musicXmlIoTest("testLayout", true);
 }
