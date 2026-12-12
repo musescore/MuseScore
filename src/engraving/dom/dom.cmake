@@ -247,6 +247,7 @@ set(DOM_SRC
     ${CMAKE_CURRENT_LIST_DIR}/range.h
     ${CMAKE_CURRENT_LIST_DIR}/rangelock.cpp
     ${CMAKE_CURRENT_LIST_DIR}/rangelock.h
+    ${CMAKE_CURRENT_LIST_DIR}/rangesnapshot.h
     ${CMAKE_CURRENT_LIST_DIR}/rasgueado.cpp
     ${CMAKE_CURRENT_LIST_DIR}/rasgueado.h
     ${CMAKE_CURRENT_LIST_DIR}/realizedharmony.cpp

@@ -153,8 +153,9 @@ TEST_F(Engraving_SlurTests, addSlursToRange)
     EXPECT_EQ(added[0].slur->endElement(), chordRestAt(m1, 4));
     EXPECT_TRUE(score->sanityCheck());
 
-    // the range is kept
-    EXPECT_TRUE(score->selection().isRange());
+    // as after any edit, the range is now a list and can be restored
+    EXPECT_TRUE(score->selection().isList());
+    EXPECT_TRUE(score->selection().canRevertToRange());
 
     score->undoRedo(true, nullptr);
     EXPECT_TRUE(slurs(score).empty());

@@ -347,17 +347,12 @@ void UndoableTransaction::fillSelectionInfo(SelectionInfo& info, const Selection
     info.staffStart = info.staffEnd = muse::nidx;
     info.startBox = info.endBox = nullptr;
     info.elements.clear();
+    info.revertRange.reset();
 
     if (sel.isList()) {
-        for (EngravingItem* e : sel.elements()) {
-            if (canRecordSelectedElement(e)) {
-                info.elements.push_back(e);
-            } else {
-                // don't remember selection we are unable to restore
-                info.elements.clear();
-                return;
-            }
-        }
+        // elements that we are unable to select again are left out
+        std::copy_if(sel.elements().begin(), sel.elements().end(), std::back_inserter(info.elements), canRecordSelectedElement);
+        info.revertRange = sel.revertRange();
     } else if (sel.isRange()) {
         info.staffStart = sel.staffStart();
         info.staffEnd = sel.staffEnd();
@@ -374,6 +369,7 @@ void UndoableTransaction::applySelectionInfo(const SelectionInfo& info, Selectio
         for (EngravingItem* e : info.elements) {
             sel.add(e);
         }
+        sel.setRevertRange(info.revertRange);
     } else if (info.staffStart != muse::nidx) {
         sel.setRangeTicks(info.tickStart, info.tickEnd, info.staffStart, info.staffEnd, info.startBox, info.endBox);
     }

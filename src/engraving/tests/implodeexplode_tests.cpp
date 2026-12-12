@@ -23,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include "engraving/dom/masterscore.h"
+#include "engraving/dom/measure.h"
 #include "engraving/editing/implodeexplode.h"
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transaction/undostack.h"
@@ -147,4 +148,62 @@ TEST_F(Engraving_ImplodeExplodeTests, implodeDynamics)
 TEST_F(Engraving_ImplodeExplodeTests, implodeArticulations)
 {
     testUndoImplode(u"implodeArticulations");
+}
+
+TEST_F(Engraving_ImplodeExplodeTests, implodeVoicesOnOneStaffKeepsRange)
+{
+    MasterScore* score = ScoreRW::readScore(IMPLODEEXP_DATA_DIR + u"undoImplodeVoice.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] All measures of one staff are selected
+    score->select(score->firstMeasure(), SelectType::RANGE, 0);
+    score->select(score->lastMeasure(), SelectType::RANGE, 0);
+    const Fraction tickStart = score->selection().tickStart();
+    const Fraction tickEnd = score->selection().tickEnd();
+
+    //! [WHEN] Imploding its voices
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Implode/explode tests"), [&](Transaction& tx) {
+        ImplodeExplode::implode(tx, score);
+    });
+
+    //! [EXPECT] The range stays, not a list of what was left of the old content
+    ASSERT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().tickStart(), tickStart);
+    EXPECT_EQ(score->selection().tickEnd(), tickEnd);
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    delete score;
+}
+
+TEST_F(Engraving_ImplodeExplodeTests, explodeVoicesToSelectedStavesKeepsRange)
+{
+    MasterScore* score = ScoreRW::readScore(IMPLODEEXP_DATA_DIR + u"undoImplode.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] All measures of two staves are selected, imploding has left voices on the first one
+    ASSERT_GT(score->nstaves(), 1u);
+    score->select(score->firstMeasure(), SelectType::RANGE, 0);
+    score->select(score->lastMeasure(), SelectType::RANGE, 1);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Implode/explode tests"), [&](Transaction& tx) {
+        ImplodeExplode::implode(tx, score);
+    });
+    ASSERT_TRUE(score->firstMeasure()->hasVoices(0));
+    score->deselectAll();
+    score->select(score->firstMeasure(), SelectType::RANGE, 0);
+    score->select(score->lastMeasure(), SelectType::RANGE, 1);
+    ASSERT_EQ(score->selection().staffEnd(), 2u);
+
+    //! [WHEN] Exploding the voices
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Implode/explode tests"), [&](Transaction& tx) {
+        ImplodeExplode::explode(tx, score);
+    });
+
+    //! [EXPECT] The range stays
+    ASSERT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().staffEnd(), 2u);
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    delete score;
 }

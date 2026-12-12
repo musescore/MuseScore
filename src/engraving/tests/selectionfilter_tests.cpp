@@ -22,11 +22,21 @@
 
 #include <gtest/gtest.h>
 
+#include "engraving/dom/chord.h"
+#include "engraving/dom/chordrest.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/note.h"
+#include "engraving/dom/segment.h"
+#include "engraving/dom/stem.h"
 
+#include "engraving/editing/editduration.h"
+#include "engraving/editing/editnote.h"
+#include "engraving/editing/edittuplet.h"
 #include "engraving/editing/paste.h"
+#include "engraving/editing/regroup.h"
 #include "engraving/editing/transaction/transaction.h"
+#include "engraving/rw/xmlreader.h"
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
@@ -439,4 +449,498 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
     //! [EXPECT] The result matches the given reference...
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "selectionfilter_gracesandslurs.mscx",
                                             SELECTIONFILTER_DATA_DIR + "selectionfilter_gracesandslurs-ref.mscx"));
+}
+
+//! A range over measure 1 that selects only the bottom note of every chord
+static MasterScore* readScoreWithBottomNotesRange()
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
+    if (!score) {
+        return nullptr;
+    }
+    score->doLayout();
+
+    score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::NONE, true);
+    score->selectionFilter().setIncludeSingleNotes(false);
+    score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::BOTTOM_NOTE, true);
+
+    score->select(score->firstMeasure());
+    return score;
+}
+
+static std::vector<Note*> selectedNotes(const Score* score)
+{
+    std::vector<Note*> notes;
+    for (EngravingItem* e : score->selection().elements()) {
+        if (e->isNote()) {
+            notes.push_back(toNote(e));
+        }
+    }
+    return notes;
+}
+
+static void movePitch(Score* score, bool up)
+{
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - move pitch"));
+    EditNote::upDown(score, up, UpDownMode::CHROMATIC);
+    score->endCmd();
+}
+
+static void expectSelectedFlagOnlyOn(const Score* score, const std::vector<Note*>& expected)
+{
+    for (Measure* m = score->firstMeasure(); m; m = m->nextMeasure()) {
+        for (Segment* s = m->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+            for (EngravingItem* el : s->elist()) {
+                if (!el || !el->isChord()) {
+                    continue;
+                }
+                for (Note* note : toChord(el)->notes()) {
+                    EXPECT_EQ(note->selected(), muse::contains(expected, note));
+                }
+            }
+        }
+    }
+}
+
+TEST_F(Engraving_SelectionFilterTests, pitchChangeTurnsRangeIntoList)
+{
+    MasterScore* score = readScoreWithBottomNotesRange();
+    ASSERT_TRUE(score);
+    ASSERT_TRUE(score->selection().isRange());
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    movePitch(score, true);
+
+    EXPECT_TRUE(score->selection().isList());
+    EXPECT_TRUE(score->selection().canRevertToRange());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeKeepsOnlyPreviouslySelectedNotes)
+{
+    MasterScore* score = readScoreWithBottomNotesRange();
+    ASSERT_TRUE(score);
+
+    const std::vector<Note*> before = selectedNotes(score);
+    ASSERT_FALSE(before.empty());
+
+    //! [WHEN] The bottom notes move up far enough to stop being the bottom ones
+    for (int i = 0; i < 12; ++i) {
+        movePitch(score, true);
+    }
+
+    //! [EXPECT] The same notes are selected, and no new bottom note is
+    ASSERT_TRUE(score->selection().isList());
+    const std::vector<Note*> after = selectedNotes(score);
+    EXPECT_EQ(after.size(), before.size());
+    for (Note* note : before) {
+        EXPECT_TRUE(muse::contains(after, note));
+    }
+    expectSelectedFlagOnlyOn(score, before);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, revertToRangeThenDeselect)
+{
+    MasterScore* score = readScoreWithBottomNotesRange();
+    ASSERT_TRUE(score);
+
+    const Fraction tickStart = score->selection().tickStart();
+    const Fraction tickEnd = score->selection().tickEnd();
+
+    movePitch(score, false);
+    const std::vector<Note*> notes = selectedNotes(score);
+
+    //! [WHEN] First Esc
+    EXPECT_TRUE(score->selection().revertToRange());
+
+    //! [EXPECT] The same range, with the filter applied
+    ASSERT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().tickStart(), tickStart);
+    EXPECT_EQ(score->selection().tickEnd(), tickEnd);
+    EXPECT_EQ(selectedNotes(score), notes);
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    //! [WHEN] Second Esc
+    score->deselectAll();
+
+    //! [EXPECT] Nothing is selected and there is nothing to go back to
+    EXPECT_TRUE(score->selection().isNone());
+    EXPECT_FALSE(score->selection().canRevertToRange());
+    EXPECT_FALSE(score->selection().revertToRange());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, laterEditsKeepRevertRange)
+{
+    MasterScore* score = readScoreWithBottomNotesRange();
+    ASSERT_TRUE(score);
+
+    const Fraction tickEnd = score->selection().tickEnd();
+
+    movePitch(score, true);
+    movePitch(score, true);
+    EXPECT_TRUE(score->selection().isList());
+    EXPECT_TRUE(score->selection().canRevertToRange());
+
+    //! [WHEN] An edit that chooses a new selection itself
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - delete"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
+
+    //! [EXPECT] The range can still be restored
+    EXPECT_TRUE(score->selection().canRevertToRange());
+    EXPECT_TRUE(score->selection().revertToRange());
+    EXPECT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().tickEnd(), tickEnd);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, undoRedoOfListFromRange)
+{
+    MasterScore* score = readScoreWithBottomNotesRange();
+    ASSERT_TRUE(score);
+
+    const std::vector<Note*> notes = selectedNotes(score);
+
+    movePitch(score, true);
+    movePitch(score, true);
+
+    score->undoRedo(true, nullptr);
+    EXPECT_TRUE(score->selection().isList());
+    EXPECT_TRUE(score->selection().canRevertToRange());
+    EXPECT_EQ(selectedNotes(score).size(), notes.size());
+
+    score->undoRedo(true, nullptr);
+    EXPECT_TRUE(score->selection().isRange());
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    score->undoRedo(false, nullptr);
+    EXPECT_TRUE(score->selection().isList());
+    EXPECT_TRUE(score->selection().canRevertToRange());
+    EXPECT_EQ(selectedNotes(score).size(), notes.size());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, emptyCommandKeepsRange)
+{
+    MasterScore* score = readScoreWithBottomNotesRange();
+    ASSERT_TRUE(score);
+
+    //! [WHEN] A command that changes nothing
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - nothing"));
+    score->endCmd();
+
+    //! [EXPECT] Still the range
+    EXPECT_TRUE(score->selection().isRange());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, userSelectionForgetsRange)
+{
+    MasterScore* score = readScoreWithBottomNotesRange();
+    ASSERT_TRUE(score);
+
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().canRevertToRange());
+
+    //! [WHEN] The user selects something else
+    score->select(selectedNotes(score).front());
+
+    //! [EXPECT] The old range is forgotten, also after a further edit
+    EXPECT_FALSE(score->selection().canRevertToRange());
+    movePitch(score, true);
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, commandThatSelectsAnotherRangeKeepsIt)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    score->select(score->firstMeasure());
+    const Fraction tickEnd = score->selection().tickEnd();
+    const muse::ByteArray data = score->selection().mimeData();
+
+    //! [WHEN] Repeating the selection, which selects the pasted range
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - repeat"));
+    XmlReader xml(data);
+    Segment* dst = score->firstMeasure()->nextMeasure()->first(SegmentType::ChordRest);
+    Paste::pasteStaff(score->transactionManager()->currentOrDummyTransaction(), score, xml, dst, 0);
+    score->endCmd();
+
+    //! [EXPECT] It stays a range
+    ASSERT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().tickStart(), tickEnd);
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, pasteOverRangeOfSameSizeKeepsRange)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] The second measure is copied and the first one, which has a fretboard diagram, is selected
+    score->select(score->firstMeasure()->nextMeasure());
+    const muse::ByteArray data = score->selection().mimeData();
+    score->select(score->firstMeasure());
+    const Fraction tickEnd = score->selection().tickEnd();
+
+    //! [WHEN] Pasting
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - paste"));
+    XmlReader xml(data);
+    Segment* dst = score->firstMeasure()->first(SegmentType::ChordRest);
+    Paste::pasteStaff(score->transactionManager()->currentOrDummyTransaction(), score, xml, dst, 0);
+    score->endCmd();
+
+    //! [EXPECT] A range over everything that is now in the measure, not only over what was there before
+    ASSERT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().tickStart(), Fraction(0, 1));
+    EXPECT_EQ(score->selection().tickEnd(), tickEnd);
+    EXPECT_TRUE(muse::contains(score->selection().elements(), score->firstMeasure()->first(SegmentType::ChordRest)->element(0)));
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    delete score;
+}
+
+static std::vector<Note*> allNotes(const Measure* first, const Measure* end)
+{
+    std::vector<Note*> notes;
+    for (const Measure* m = first; m != end; m = m->nextMeasure()) {
+        for (Segment* s = m->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+            for (EngravingItem* e : s->elist()) {
+                if (e && e->isChord()) {
+                    notes.insert(notes.end(), toChord(e)->notes().begin(), toChord(e)->notes().end());
+                }
+            }
+        }
+    }
+    return notes;
+}
+
+//! The selection is a list that holds all the notes, and the range can be restored
+static void expectListOfAllNotes(const Score* score, const std::vector<Note*>& notes)
+{
+    ASSERT_FALSE(notes.empty());
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_TRUE(score->selection().canRevertToRange());
+    for (Note* note : notes) {
+        EXPECT_TRUE(muse::contains(score->selection().elements(), static_cast<EngravingItem*>(note)));
+    }
+}
+
+TEST_F(Engraving_SelectionFilterTests, regroupRhythmsSelectsNewElements)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"rhythmicGrouping_data/group8ths4-4.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    score->cmdSelectAll();
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - regroup"),
+                                             [&](Transaction& tx) {
+        Regroup::regroupNotesAndRestsInSelection(tx, score);
+    });
+
+    expectListOfAllNotes(score, allNotes(score->firstMeasure(), nullptr));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, tupletsOnRangeKeepRange)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+    score->select(score->firstMeasure());
+    const Fraction tickEnd = score->selection().tickEnd();
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - tuplets"),
+                                             [&](Transaction& tx) {
+        EditTuplet::addTuplets(tx, score, Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET, false);
+    });
+
+    //! [EXPECT] Still the range, over all the new notes
+    ASSERT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().tickEnd(), tickEnd);
+    for (Note* note : allNotes(score->firstMeasure(), score->firstMeasure()->nextMeasure())) {
+        EXPECT_TRUE(muse::contains(score->selection().elements(), static_cast<EngravingItem*>(note)));
+    }
+
+    delete score;
+}
+
+static void doubleDuration(Score* score)
+{
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - double duration"));
+    EditDuration::doubleDuration(score->transactionManager()->currentOrDummyTransaction(), score);
+    score->endCmd();
+}
+
+//! Range over the first chord -> pitch up -> double duration -> Esc
+static void checkEscAfterPitchAndDoubleDuration(const char16_t* file)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + file);
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    ChordRest* cr = toChordRest(score->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    score->select(cr, SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+
+    movePitch(score, true);
+    doubleDuration(score);
+    ASSERT_TRUE(score->selection().canRevertToRange());
+
+    EXPECT_TRUE(score->selection().revertToRange());
+
+    //! [EXPECT] A range over the now longer chord, not the rest of the score
+    ASSERT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().tickStart(), Fraction(0, 1));
+    EXPECT_EQ(score->selection().tickEnd(), Fraction(1, 2));
+    EXPECT_FALSE(selectedNotes(score).empty());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, escAfterPitchAndDoubleDurationOfMultiNoteChord)
+{
+    checkEscAfterPitchAndDoubleDuration(u"selectionfilter11.mscx");
+}
+
+TEST_F(Engraving_SelectionFilterTests, escAfterPitchAndDoubleDurationOfSingleNote)
+{
+    checkEscAfterPitchAndDoubleDuration(u"selectionfilter1.mscx");
+}
+
+TEST_F(Engraving_SelectionFilterTests, escAfterInsertingMeasuresFollowsTheSelection)
+{
+    MasterScore* score = readScoreWithBottomNotesRange();
+    ASSERT_TRUE(score);
+
+    movePitch(score, true);
+    const std::vector<Note*> notes = selectedNotes(score);
+
+    //! [WHEN] A measure is inserted before the selected notes, keeping the selection
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - insert measure"),
+                                             [&](Transaction& tx) {
+        Score::InsertMeasureOptions options;
+        options.needDeselectAll = false;
+        // MasterScore hides this overload
+        static_cast<Score*>(score)->insertMeasure(tx, ElementType::MEASURE, score->firstMeasure(), options);
+    });
+
+    ASSERT_TRUE(score->selection().canRevertToRange());
+    EXPECT_TRUE(score->selection().revertToRange());
+
+    //! [EXPECT] The range has moved along with the notes
+    const Measure* m = score->firstMeasure()->nextMeasure();
+    ASSERT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().tickStart(), m->tick());
+    EXPECT_LE(score->selection().tickEnd(), m->endTick());
+    EXPECT_EQ(selectedNotes(score), notes);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, doubleDurationOfRangeMakesListOfNewElements)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    score->select(score->firstMeasure());
+    const size_t noteCount = selectedNotes(score).size();
+
+    doubleDuration(score);
+
+    ASSERT_TRUE(score->selection().isList());
+    ASSERT_TRUE(score->selection().canRevertToRange());
+    EXPECT_EQ(selectedNotes(score).size(), noteCount);
+
+    EXPECT_TRUE(score->selection().revertToRange());
+    ASSERT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().tickStart(), Fraction(0, 1));
+    EXPECT_EQ(score->selection().tickEnd(), score->firstMeasure()->nextMeasure()->endTick());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeKeepsAllElements)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    score->select(score->firstMeasure());
+    const Chord* chord = toChord(score->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    EngravingItem* stem = chord->stem();
+    ASSERT_TRUE(stem);
+    ASSERT_TRUE(muse::contains(score->selection().elements(), stem));
+
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_TRUE(muse::contains(score->selection().elements(), stem));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, undoKeepsListFromRangeWithStems)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    score->select(score->firstMeasure());
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+
+    //! [WHEN] Undoing an edit of a list that holds elements which undo cannot select again
+    movePitch(score, true);
+    score->undoRedo(true, nullptr);
+
+    //! [EXPECT] The other elements are still selected, and the range can still be restored
+    EXPECT_TRUE(score->selection().isList());
+    EXPECT_FALSE(selectedNotes(score).empty());
+    EXPECT_TRUE(score->selection().canRevertToRange());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListFromRange)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    score->select(score->firstMeasure());
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - delete list"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
+
+    //! [EXPECT] The notes are gone from the first measure
+    EXPECT_TRUE(score->sanityCheck());
+    for (Segment* s = score->firstMeasure()->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+        const EngravingItem* e = s->element(0);
+        EXPECT_FALSE(e && e->isChord());
+    }
+
+    //! [EXPECT] None of the deleted notes is still selected
+    EXPECT_TRUE(selectedNotes(score).empty());
+
+    delete score;
 }

@@ -289,4 +289,5 @@ void Regroup::regroupNotesAndRestsInSelection(Transaction& tx, Score* score)
     // Reset selection to original selection
     score->selection().setRangeTicks(sTick, eTick, sStaff, eStaff, sBox, eBox);
     score->selection().updateSelectedElements();
+    score->selection().setContentRewrittenByEdit();
 }

@@ -378,3 +378,40 @@ TEST_F(Notation_NotationInteractionTests, SwapSelection_PasteChangesTheSelection
     EXPECT_EQ(swapped.data(originalType), originalData);
     EXPECT_EQ(swapped.formats().size(), 1u);
 }
+
+TEST_F(Notation_NotationInteractionTests, CopySelection_ListMadeFromARange_CopiesAsAHandMadeList)
+{
+    //! [GIVEN] A pitch change turned the selected measure into a list of notes
+    //! NOTE Without slurs: a symbol list with them can't be written in a debug build
+    score()->selectionFilter().setFiltered(ElementsSelectionFilterTypes::SLUR, false);
+    selectFirstMeasure();
+    m_notation->interaction()->movePitch(MoveDirection::Up, PitchMode::CHROMATIC);
+    const INotationSelectionPtr selection = m_notation->interaction()->selection();
+    ASSERT_FALSE(selection->isRange());
+    ASSERT_GT(selection->elements().size(), 1u);
+    const std::vector<EngravingItem*> elements = selection->elements();
+
+    std::vector<MimeData> copied;
+    EXPECT_CALL(*m_clipboard, setMimeData(_)).Times(2).WillRepeatedly(Invoke([&copied](const mu::engraving::IMimeData& data) {
+        MimeData mimeData;
+        for (const std::string& format : data.formats()) {
+            mimeData.setData(format, data.data(format));
+        }
+        copied.push_back(mimeData);
+    }));
+
+    //! [WHEN] Copying it, then copying the same elements selected by hand
+    m_notation->interaction()->copySelection();
+
+    m_notation->interaction()->clearSelection();
+    m_notation->interaction()->select(elements, SelectType::ADD);
+    ASSERT_FALSE(score()->selection().canRevertToRange());
+    ASSERT_EQ(selection->elements(), elements);
+    m_notation->interaction()->copySelection();
+
+    //! [THEN] The clipboard gets the same data
+    ASSERT_EQ(copied.size(), 2u);
+    ASSERT_TRUE(copied.at(0).hasFormat(mimeSymbolListFormat));
+    ASSERT_TRUE(copied.at(1).hasFormat(mimeSymbolListFormat));
+    EXPECT_EQ(copied.at(0).data(mimeSymbolListFormat), copied.at(1).data(mimeSymbolListFormat));
+}

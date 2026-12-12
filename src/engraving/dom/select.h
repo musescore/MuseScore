@@ -22,12 +22,15 @@
 
 #pragma once
 
+#include <optional>
+
 #include "global/types/ret.h"
 
 #include "chord.h"
 #include "durationtype.h"
 #include "mscore.h"
 #include "pitchspelling.h"
+#include "rangesnapshot.h"
 #include "../types/types.h"
 
 #include "selectionfilter.h"
@@ -191,7 +194,34 @@ public:
                               Box* box = nullptr);
     bool rangeContainsMultiNoteChords() const;
 
+    //! Called around every transaction. An edit turns a range selection into a list of the elements
+    //! that were selected, and keeps the range so that the user can select it again
+    void beginEdit();
+    void endEdit(bool scoreChanged);
+    //! For edits that rewrite the selected range: the list is made of the new elements
+    void setContentRewrittenByEdit();
+    //! For edits that put new content into a range and select it, such as paste or tuplets: the range stays
+    void keepRangeAfterEdit();
+
+    bool canRevertToRange() const { return m_state == SelState::LIST && m_revertRange.has_value(); }
+    bool revertToRange();
+    const std::optional<RangeSnapshot>& revertRange() const { return m_revertRange; }
+    void setRevertRange(const std::optional<RangeSnapshot>& range) { m_revertRange = range; }
+
 private:
+    struct StateBeforeEdit {
+        bool isRange = false;
+        bool isContentRewritten = false;
+        bool isRangeKept = false;
+        Segment* startSegment = nullptr;
+        Segment* endSegment = nullptr;
+        std::vector<EngravingItem*> elements;
+        RangeSnapshot range;
+    };
+
+    RangeSnapshot currentRange() const;
+    void turnRangeIntoList(const std::vector<EngravingItem*>& previousElements, const RangeSnapshot& range);
+
     muse::ByteArray staffMimeData() const;
     muse::ByteArray symbolListMimeData() const;
     SelectionFilter selectionFilter() const;
@@ -238,5 +268,8 @@ private:
     bool m_rangeContainsMultiNoteChords = false; // cached - calculating this isn't free
 
     String m_lockReason;
+
+    std::optional<RangeSnapshot> m_revertRange; // set if a list selection was made from a range
+    std::optional<StateBeforeEdit> m_stateBeforeEdit;
 };
 } // namespace mu::engraving

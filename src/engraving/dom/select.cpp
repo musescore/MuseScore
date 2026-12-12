@@ -533,6 +533,11 @@ static RectF changeSelection(EngravingItem* e, bool b)
     return r;
 }
 
+RangeSnapshot Selection::currentRange() const
+{
+    return { tickStart(), tickEnd(), m_staffStart, m_staffEnd };
+}
+
 void Selection::clear()
 {
     IF_ASSERT_FAILED(!isLocked()) {
@@ -550,6 +555,7 @@ void Selection::clear()
         }
     }
     m_el.clear();
+    m_revertRange.reset();
     m_startSegment  = 0;
     m_endSegment    = 0;
     m_startBox      = 0;
@@ -566,6 +572,7 @@ void Selection::remove(EngravingItem* el)
     const bool removed = muse::remove(m_el, el);
     el->setSelected(false);
     if (removed) {
+        m_revertRange.reset();
         updateState();
     }
 }
@@ -577,6 +584,7 @@ void Selection::add(EngravingItem* el)
         return;
     }
     m_el.push_back(el);
+    m_revertRange.reset();
     update();
 }
 
@@ -954,6 +962,274 @@ void Selection::updateSelectedElements()
     m_score->setSelectionChanged(true);
 }
 
+//! The time and staff extent of the elements of a list selection
+struct ListExtent {
+    RangeSnapshot range;
+    Fraction lastElementTick;
+};
+
+static void addToExtent(std::optional<ListExtent>& extent, const Fraction& tick, const Fraction& endTick, staff_idx_t staffIdx)
+{
+    if (!extent) {
+        extent = ListExtent { RangeSnapshot { tick, endTick, staffIdx, staffIdx + 1 }, tick };
+        return;
+    }
+
+    extent->range.tick1 = std::min(extent->range.tick1, tick);
+    extent->range.tick2 = std::max(extent->range.tick2, endTick);
+    extent->range.staffStart = std::min(extent->range.staffStart, staffIdx);
+    extent->range.staffEnd = std::max(extent->range.staffEnd, staffIdx + 1);
+    extent->lastElementTick = std::max(extent->lastElementTick, tick);
+}
+
+static bool isInScore(const Score* score, const Segment* segment)
+{
+    const Measure* measure = segment->measure();
+    return score->tick2measure(measure->tick()) == measure || score->tick2measureMM(measure->tick()) == measure;
+}
+
+//! Beams and spanners can be much longer than the selection. Beams are ignored.
+//! Spanners are used only if there is nothing else
+static std::optional<ListExtent> listExtent(const Score* score, const std::vector<EngravingItem*>& elements)
+{
+    std::optional<ListExtent> extent;
+    std::optional<ListExtent> spannerExtent;
+
+    for (EngravingItem* element : elements) {
+        if (element->isSpannerSegment()) {
+            const Spanner* spanner = toSpannerSegment(element)->spanner();
+            addToExtent(spannerExtent, spanner->tick(), spanner->tick2(), element->staffIdx());
+            continue;
+        }
+
+        if (element->isBeam()) {
+            continue;
+        }
+
+        for (EngravingObject* object = element; object; object = object->ownershipParent()) {
+            if (object->isChordRest()) {
+                ChordRest* cr = toChordRest(object);
+                if (cr->isGrace() && cr->ownershipParent() && cr->ownershipParent()->isChord()) {
+                    cr = toChordRest(cr->ownershipParent());
+                }
+
+                const Segment* segment = cr->segment();
+                if (segment && segment->element(cr->track()) == cr && isInScore(score, segment)) {
+                    addToExtent(extent, cr->tick(), cr->tick() + cr->actualTicks(), cr->staffIdx());
+                }
+                break;
+            }
+
+            if (object->isSegment()) {
+                const Segment* segment = toSegment(object);
+                if (segment->isChordRestType() && isInScore(score, segment)) {
+                    addToExtent(extent, segment->tick(), segment->tick() + segment->ticks(), element->staffIdx());
+                }
+                break;
+            }
+        }
+    }
+
+    return extent ? extent : spannerExtent;
+}
+
+static bool isRangeInScore(const Score* score, const RangeSnapshot& range)
+{
+    if (range.staffStart >= range.staffEnd || range.staffEnd > score->nstaves()) {
+        return false;
+    }
+
+    if (range.tick1 < Fraction(0, 1) || range.tick1 >= range.tick2 || range.tick2 > score->endTick()) {
+        return false;
+    }
+
+    const Segment* first = score->tick2segmentMM(range.tick1);
+    if (!first || first->tick() != range.tick1) {
+        return false;
+    }
+
+    if (range.tick2 == score->endTick()) {
+        return true;
+    }
+
+    const Segment* end = score->tick2segmentMM(range.tick2, true);
+    return end && end->tick() == range.tick2;
+}
+
+//! Whether `range` still starts and ends where a chord or rest of its staves does, so that it does not cut through them
+static bool isOnChordRestBoundaries(const Score* score, const RangeSnapshot& range)
+{
+    auto isBoundary = [score, &range](const Fraction& tick) {
+        const Segment* segment = score->tick2segmentMM(tick, true, SegmentType::ChordRest);
+        if (!segment || segment->tick() != tick) {
+            return false;
+        }
+
+        for (track_idx_t track = staff2track(range.staffStart); track < staff2track(range.staffEnd); ++track) {
+            if (segment->element(track)) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    return isBoundary(range.tick1) && (range.tick2 == score->endTick() || isBoundary(range.tick2));
+}
+
+//! The range to restore from a list selection: `previous` if it still exists and covers the list,
+//! otherwise the range spanned by the listed elements
+static std::optional<RangeSnapshot> resolveRevertRange(const Score* score, const std::vector<EngravingItem*>& elements,
+                                                       const RangeSnapshot& previous)
+{
+    const std::optional<ListExtent> extent = listExtent(score, elements);
+
+    const bool coversList = !extent || (previous.tick1 <= extent->range.tick1 && extent->lastElementTick < previous.tick2
+                                        && previous.staffStart <= extent->range.staffStart
+                                        && previous.staffEnd >= extent->range.staffEnd);
+    if (coversList && isRangeInScore(score, previous) && isOnChordRestBoundaries(score, previous)) {
+        return previous;
+    }
+
+    if (extent && isRangeInScore(score, extent->range)) {
+        return extent->range;
+    }
+
+    return std::nullopt;
+}
+
+void Selection::beginEdit()
+{
+    m_stateBeforeEdit.reset();
+
+    if (isLocked()) {
+        return;
+    }
+
+    StateBeforeEdit state;
+
+    if (isRange()) {
+        const bool isPending = m_plannedTick1 != Fraction(-1, 1);
+        if (isPending || m_startBox || m_endBox || !m_startSegment) {
+            return;
+        }
+
+        state.isRange = true;
+        state.startSegment = m_startSegment;
+        state.endSegment = m_endSegment;
+        state.range = currentRange();
+        state.elements = m_el;
+    } else if (canRevertToRange()) {
+        state.range = *m_revertRange;
+    } else {
+        return;
+    }
+
+    m_stateBeforeEdit = std::move(state);
+}
+
+void Selection::endEdit(bool scoreChanged)
+{
+    if (!m_stateBeforeEdit) {
+        return;
+    }
+
+    const StateBeforeEdit before = std::move(*m_stateBeforeEdit);
+    m_stateBeforeEdit.reset();
+
+    if (!scoreChanged || isLocked()) {
+        return;
+    }
+
+    const RangeSnapshot& range = before.range;
+
+    if (before.isRange && isRange()) {
+        if (before.isContentRewritten) {
+            // Select the new elements instead of the old ones
+            if (m_startSegment) {
+                const std::vector<EngravingItem*> newElements = m_el;
+                turnRangeIntoList(newElements, currentRange());
+            }
+            return;
+        }
+
+        // Keep the range if the edit selected a different one
+        const bool isSameRange = m_startSegment == before.startSegment && m_endSegment == before.endSegment
+                                 && m_staffStart == range.staffStart && m_staffEnd == range.staffEnd;
+        // The new content can cover the same range as the old one
+        if (isSameRange && !before.isRangeKept) {
+            turnRangeIntoList(before.elements, range);
+        }
+    } else if (isList()) {
+        m_revertRange = resolveRevertRange(m_score, m_el, range);
+        m_score->setSelectionChanged(true);
+    }
+}
+
+void Selection::setContentRewrittenByEdit()
+{
+    if (m_stateBeforeEdit) {
+        m_stateBeforeEdit->isContentRewritten = true;
+    }
+}
+
+void Selection::keepRangeAfterEdit()
+{
+    if (m_stateBeforeEdit) {
+        m_stateBeforeEdit->isRangeKept = true;
+    }
+}
+
+void Selection::turnRangeIntoList(const std::vector<EngravingItem*>& previousElements, const RangeSnapshot& range)
+{
+    // Collect the range without the selection filter: the previously selected elements may not pass it anymore.
+    // This also tells which of them are still in the score (the others must not be dereferenced)
+    SelectionFilter& filter = m_score->selectionFilter();
+    const SelectionFilter userFilter = filter;
+    filter = SelectionFilter();
+    updateSelectedElements();
+    filter = userFilter;
+
+    const std::unordered_set<EngravingItem*> inRange(m_el.begin(), m_el.end());
+    std::vector<EngravingItem*> kept;
+    std::copy_if(previousElements.begin(), previousElements.end(), std::back_inserter(kept), [&inRange](EngravingItem* e) {
+        return muse::contains(inRange, e);
+    });
+
+    if (kept.empty()) {
+        updateSelectedElements();
+        return;
+    }
+
+    clear();
+    m_el = std::move(kept);
+    setState(SelState::LIST);
+    m_revertRange = resolveRevertRange(m_score, m_el, range);
+    update();
+    m_score->setUpdateAll();
+}
+
+bool Selection::revertToRange()
+{
+    if (!canRevertToRange() || isLocked()) {
+        return false;
+    }
+
+    // The score may have changed since the range was stored
+    const std::optional<RangeSnapshot> range = resolveRevertRange(m_score, m_el, *m_revertRange);
+    if (!range) {
+        m_revertRange.reset();
+        m_score->setSelectionChanged(true);
+        return false;
+    }
+
+    clear();
+    setRangeTicks(range->tick1, range->tick2, range->staffStart, range->staffEnd);
+    updateSelectedElements();
+    m_score->setUpdateAll();
+
+    return true;
+}
+
 bool Selection::rangeContainsMultiNoteChords() const
 {
     IF_ASSERT_FAILED(m_state == SelState::RANGE) {
@@ -1171,6 +1447,10 @@ void Selection::setState(SelState s)
 {
     if (m_state == s) {
         return;
+    }
+
+    if (s != SelState::LIST) {
+        m_revertRange.reset();
     }
 
     m_state = s;

@@ -197,6 +197,11 @@ void TransactionManager::beginTransaction(const muse::TranslatableString& descri
     }
 
     m_masterScore->cmdState().reset();
+
+    for (Score* score : m_masterScore->scoreList()) {
+        score->selection().beginEdit();
+    }
+
     stack->beginTransaction(m_masterScore, description);
     m_currentTransaction = std::unique_ptr<Transaction>(new Transaction(stack->activeTransaction()));
 }
@@ -251,6 +256,10 @@ muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts,
     }
 
     m_masterScore->cmdState().reset();
+
+    for (Score* score : m_masterScore->scoreList()) {
+        score->selection().endEdit(!rollback && !isCurrentTransactionEmpty);
+    }
 
     if (!isCurrentTransactionEmpty && !rollback) {
         m_masterScore->updateAutomation(changes);

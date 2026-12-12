@@ -236,6 +236,7 @@ bool ImplodeExplode::explode(Transaction& tx, Score* score)
     score->deselectAll();
     score->select(startMeasure, SelectType::RANGE, srcStaff);
     score->select(endMeasure, SelectType::RANGE, lastStaff - 1);
+    score->selection().keepRangeAfterEdit();
 
     return true;
 }
@@ -387,6 +388,7 @@ bool ImplodeExplode::implode(Transaction& tx, Score* score)
     score->deselectAll();
     score->select(startMeasure, SelectType::RANGE, dstStaff);
     score->select(endMeasure, SelectType::RANGE, dstStaff);
+    score->selection().keepRangeAfterEdit();
 
     return true;
 }

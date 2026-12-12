@@ -23,11 +23,13 @@
 #pragma once
 
 #include <map>
+#include <optional>
 
 #include "global/containers.h"
 #include "global/types/translatablestring.h"
 
 #include "../../dom/input.h"
+#include "../../dom/rangesnapshot.h"
 
 namespace mu::engraving {
 class EngravingObject;
@@ -74,6 +76,7 @@ public:
         staff_idx_t staffEnd = muse::nidx;
         Box* startBox = nullptr;
         Box* endBox = nullptr;
+        std::optional<RangeSnapshot> revertRange; // of a list selection made from a range
 
         bool isValid() const { return !elements.empty() || staffStart != muse::nidx; }
     };

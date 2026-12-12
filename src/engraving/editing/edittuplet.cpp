@@ -175,6 +175,7 @@ std::vector<Tuplet*> EditTuplet::addTuplets(Transaction& tx, Score* score, const
     if (wasRangeSelection) {
         selection.setRangeTicks(startTick, rangeEndTick, startStaff, endStaff, startBox, endBox);
         selection.updateSelectedElements();
+        selection.keepRangeAfterEdit();
     } else if (!tuplets.empty()) {
         selectTupletStart(score, tuplets.front());
     }

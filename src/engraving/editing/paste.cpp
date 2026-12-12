@@ -76,6 +76,8 @@ namespace mu::engraving {
 //---------------------------------------------------------
 void Paste::pasteStaff(Transaction& tx, Score*, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
 {
+    dst->score()->selection().keepRangeAfterEdit();
+
     //! NOTE Needs refactoring - reading should be separated from insertion
     //! (we read the elements into some structure, then inserted them)
     rw::RWRegister::reader()->pasteStaff(tx, e, dst, dstStaff, scale);

@@ -2374,6 +2374,60 @@ std::vector<ChordRest*> Score::deleteRange(Segment* s1, Segment* s2, track_idx_t
 //   cmdDeleteSelection
 //---------------------------------------------------------
 
+//! Selected elements that belong to selected notes or rests, and go away or become meaningless once those are deleted
+static std::unordered_set<const EngravingItem*> partsOfSelectedNoteRests(const std::vector<EngravingItem*>& elements)
+{
+    std::unordered_set<const EngravingItem*> noteRests;
+    for (const EngravingItem* e : elements) {
+        if (e->isNote() || e->isRestFamily()) {
+            noteRests.insert(e);
+        }
+    }
+
+    auto isSelected = [&noteRests](const EngravingItem* e) {
+        if (e && e->isChord()) {
+            for (const Note* note : toChord(e)->notes()) {
+                if (noteRests.count(note)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return noteRests.count(e) > 0;
+    };
+
+    std::unordered_set<const EngravingItem*> parts;
+    if (noteRests.empty()) {
+        return parts;
+    }
+
+    for (EngravingItem* e : elements) {
+        bool isPart = false;
+        if (e->isAccidental() || e->isNoteDot() || e->isStem() || e->isHook() || e->isStemSlash()) {
+            isPart = isSelected(e->ownershipParentItem());
+        } else if (e->isBeam()) {
+            for (const ChordRest* cr : toBeam(e)->elements()) {
+                isPart = isPart || isSelected(cr);
+            }
+        } else if (e->isTuplet()) {
+            for (const DurationElement* de : toTuplet(e)->elements()) {
+                isPart = isPart || isSelected(de);
+            }
+        } else if (e->isSpannerSegment()) {
+            // removed together with the note they are anchored to
+            const Spanner* spanner = toSpannerSegment(e)->spanner();
+            isPart = spanner->anchor() == Spanner::Anchor::NOTE
+                     && (isSelected(spanner->startElement()) || isSelected(spanner->endElement()));
+        }
+
+        if (isPart) {
+            parts.insert(e);
+        }
+    }
+
+    return parts;
+}
+
 void Score::cmdDeleteSelection(Transaction& tx)
 {
     std::vector<ChordRest*> crsSelectedAfterDeletion;              // select something after deleting notes
@@ -2387,6 +2441,7 @@ void Score::cmdDeleteSelection(Transaction& tx)
         // deleteItem modifies selection().elements() list,
         // so we need a local copy:
         std::vector<EngravingItem*> el = selection().elements();
+        const std::unordered_set<const EngravingItem*> parts = partsOfSelectedNoteRests(el);
 
         // keep track of linked elements that are deleted implicitly
         // so we don't try to delete them twice if they are also in selection
@@ -2403,6 +2458,10 @@ void Score::cmdDeleteSelection(Transaction& tx)
         };
 
         for (EngravingItem* e : el) {
+            if (parts.count(e)) {
+                continue;
+            }
+
             // these are the linked elements we are about to delete
             std::list<EngravingObject*> links;
             if (e->links()) {
@@ -2539,7 +2598,8 @@ void Score::cmdDeleteSelection(Transaction& tx)
     } else if (!crsSelectedAfterDeletion.empty()) {
         std::vector<EngravingItem*> elementsToSelect;
         for (ChordRest* cr : crsSelectedAfterDeletion) {
-            if (cr) {
+            // a chord remembered while deleting its notes may have been replaced by a rest since
+            if (cr && cr->segment()->element(cr->track()) == cr) {
                 if (cr->isChord()) {
                     elementsToSelect.push_back(dynamic_cast<EngravingItem*>(toChord(cr)->upNote()));
                 }

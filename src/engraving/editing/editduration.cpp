@@ -112,6 +112,7 @@ void EditDuration::incDecDuration(Transaction& tx, Score* score, int nSteps, boo
         score->deleteRange(selection.startSegment(), selection.endSegment(), staff2track(selection.staffStart()),
                            staff2track(selection.staffEnd()), score->selectionFilter(), selection.rangeContainsMultiNoteChords());
         Paste::pasteStaff(tx, score, e, selection.startSegment(), selection.staffStart(), scale);
+        selection.setContentRewrittenByEdit();
     } else if (selection.isList()) {
         const std::vector<Note*> notes = selection.noteList();
         const std::set<ChordRest*> crsSet = score->getSelectedChordRests();
@@ -255,6 +256,9 @@ void EditDuration::extendToNextNote(Transaction& tx, Score* score)
     if (wasRangeSelection) {
         selection.setRangeTicks(startTick, endTick, startStaff, endStaff, startBox, endBox);
         selection.updateSelectedElements();
+        if (!toSelect.empty()) {
+            selection.setContentRewrittenByEdit();
+        }
     } else {
         for (EngravingItem* ei : toSelect) {
             if (ei->isChord()) {
