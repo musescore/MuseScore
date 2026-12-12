@@ -110,7 +110,8 @@ Hairpin* EditHairpin::addHairpin(Transaction&, Score* score, HairpinType type, F
     return hairpin;
 }
 
-void EditHairpin::addHairpin(Transaction&, Score* score, Hairpin* hairpin, ChordRest* cr1, ChordRest* cr2)
+void EditHairpin::addHairpin(Transaction&, Score* score, Hairpin* hairpin, ChordRest* cr1, ChordRest* cr2,
+                             bool curVoiceOnlyOverride)
 {
     track_idx_t track = cr1->track();
     Fraction startTick = cr1->tick();
@@ -142,7 +143,7 @@ void EditHairpin::addHairpin(Transaction&, Score* score, Hairpin* hairpin, Chord
     hairpin->setTick(startTick);
     hairpin->setTick2(endTick);
     // before adding, so that linked copies get it too
-    hairpin->setInitialTrackAndVoiceAssignment(track, /*curVoiceOnlyOverride*/ false);
+    hairpin->setInitialTrackAndVoiceAssignment(track, curVoiceOnlyOverride);
 
     score->undoAddElement(hairpin);
 }

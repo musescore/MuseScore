@@ -516,7 +516,8 @@ std::vector<Page*> mu::engraving::Selection::pagesContainingSelection() const
     return pages;
 }
 
-std::vector<staff_idx_t> Selection::staffIdxsToAddElement(ElementType type, bool isSystemLine, bool ctrlModifier) const
+std::vector<staff_idx_t> Selection::staffIdxsToAddElement(ElementType type, bool isSystemLine, bool ctrlModifier,
+                                                          const std::function<bool(staff_idx_t)>& canAdd) const
 {
     std::vector<staff_idx_t> staffIdxs;
     std::set<const Staff*> coveredStaves;
@@ -524,6 +525,9 @@ std::vector<staff_idx_t> Selection::staffIdxsToAddElement(ElementType type, bool
     for (staff_idx_t staffIdx = m_staffStart; staffIdx < m_staffEnd; ++staffIdx) {
         Staff* staff = m_score->staff(staffIdx);
         if (muse::contains(coveredStaves, static_cast<const Staff*>(staff))) {
+            continue;
+        }
+        if (canAdd && !canAdd(staffIdx)) {
             continue;
         }
         staffIdxs.push_back(staffIdx);

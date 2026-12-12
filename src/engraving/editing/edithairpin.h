@@ -44,7 +44,8 @@ public:
     static std::vector<Hairpin*> addHairpins(Transaction& tx, Score* score, HairpinType type);
     static Hairpin* addHairpin(Transaction& tx, Score* score, HairpinType type, ChordRest* cr1, ChordRest* cr2 = nullptr);
     static Hairpin* addHairpin(Transaction& tx, Score* score, HairpinType type, Fraction sTick, Fraction eTick, track_idx_t track);
-    static void addHairpin(Transaction& tx, Score* score, Hairpin* hairpin, ChordRest* cr1, ChordRest* cr2 = nullptr);
+    static void addHairpin(Transaction& tx, Score* score, Hairpin* hairpin, ChordRest* cr1, ChordRest* cr2 = nullptr,
+                           bool curVoiceOnlyOverride = false);
     static void addHairpinToDynamic(Transaction& tx, Score* score, Hairpin* hairpin, Dynamic* dynamic);
     static Hairpin* addHairpinToDynamicOnGripDrag(Transaction& tx, Score* score, Dynamic* dynamic, bool isLeftGrip,
                                                   const muse::PointF& pos);

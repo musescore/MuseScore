@@ -1084,7 +1084,10 @@ void Score::cmdAddOttava(OttavaType type)
     const Selection sel = selection();   // copy selection state before the operation.
     // add on each staff if possible
     if (sel.isRange() && sel.staffStart() != sel.staffEnd() - 1) {
-        for (staff_idx_t staffIdx : sel.staffIdxsToAddElement(ElementType::OTTAVA)) {
+        // a staff with nothing to start on must not cover its linked staves,
+        // which can show other voices in a part
+        const auto hasChordRest = [&sel](staff_idx_t i) { return sel.firstChordRest(i * VOICES) != nullptr; };
+        for (staff_idx_t staffIdx : sel.staffIdxsToAddElement(ElementType::OTTAVA, false, false, hasChordRest)) {
             ChordRest* cr1 = sel.firstChordRest(staffIdx * VOICES);
             ChordRest* cr2 = sel.lastChordRest(staffIdx * VOICES);
             if (!cr1) {

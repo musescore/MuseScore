@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <functional>
+
 #include "global/types/ret.h"
 
 #include "chord.h"
@@ -180,8 +182,10 @@ public:
     staff_idx_t staffStart() const { return m_staffStart; }
     staff_idx_t staffEnd() const { return m_staffEnd; }
     // Staves of the range to add to, so that each ends up with one element: skips a staff
-    // that adding on an earlier kept staff already covers
-    std::vector<staff_idx_t> staffIdxsToAddElement(ElementType type, bool isSystemLine = false, bool ctrlModifier = false) const;
+    // that adding on an earlier kept staff already covers. A staff rejected by canAdd is not
+    // kept, so it covers no other staff
+    std::vector<staff_idx_t> staffIdxsToAddElement(ElementType type, bool isSystemLine = false, bool ctrlModifier = false,
+                                                   const std::function<bool(staff_idx_t)>& canAdd = nullptr) const;
     track_idx_t activeTrack() const { return m_activeTrack; }
     void setStaffStart(int v) { m_staffStart = v; }
     void setStaffEnd(int v) { m_staffEnd = v; }

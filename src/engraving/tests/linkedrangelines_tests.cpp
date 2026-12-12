@@ -65,6 +65,7 @@
 #include "engraving/editing/editspanner.h"
 #include "engraving/editing/transaction/transaction.h"
 
+#include "mocks/engravingconfigurationmock.h"
 #include "utils/testutils.h"
 
 using namespace mu::engraving;
@@ -109,6 +110,17 @@ static void addLinkedStaff(MasterScore* score, Staff* staff, staff_idx_t staffId
         linkedStaff->setStaffType(Fraction(0, 1), *StaffType::preset(StaffTypes::TAB_6COMMON));
     }
     score->endCmd();
+}
+
+//! Adds quarter notes in voice 2 of the first measure of staff 0
+static void addSecondVoiceQuarters(MasterScore* score)
+{
+    MCursor c(score);
+    c.move(1, Fraction(0, 1));
+    for (int i = 0; i < 4; ++i) {
+        c.addChord(67, TDuration(DurationType::V_QUARTER));
+    }
+    score->doLayout();
 }
 
 static void selectFirstTwoMeasures(Score* score, staff_idx_t staffStart, staff_idx_t staffEnd)
@@ -377,6 +389,85 @@ TEST(Engraving_LinkedRangeLinesPartTests, hairpinInPartScore)
     score->undoRedo(false, nullptr);
     EXPECT_EQ(hairpinsPerStaff(part), (std::vector<size_t> { 1, 1 }));
     EXPECT_EQ(hairpinsPerStaff(score), (std::vector<size_t> { 1, 1, 0 }));
+
+    delete score;
+}
+
+// Each staff of a part shows its own voices. A staff with no chord starting in the range
+// must not stop its linked staff from getting the ottava
+TEST(Engraving_LinkedRangeLinesPartTests, ottavaWithOtherVoicesOnLinkedStaff)
+{
+    MasterScore* score = createTwoPartScore();
+    addSecondVoiceQuarters(score);
+    addLinkedStaff(score, score->staff(0), 1, true);
+    score->startCmd(TranslatableString::untranslatable("Linked range lines tests"));
+    Score* part = TestUtils::createPart(score, 0);
+    score->endCmd();
+    ASSERT_TRUE(part);
+
+    // upper staff: the whole note only, lower staff: the quarters only
+    score->startCmd(TranslatableString::untranslatable("Linked range lines tests"));
+    score->excerpts().at(0)->setVoiceVisible(part->staff(0), 1, false);
+    score->excerpts().at(0)->setVoiceVisible(part->staff(1), 0, false);
+    score->endCmd();
+    part->doLayout();
+    ASSERT_EQ(part->nstaves(), 2);
+
+    // beats 3 and 4, where the whole note does not start
+    part->selection().setRangeTicks(Fraction(1, 2), Fraction(1, 1), 0, 2);
+    part->selection().updateSelectedElements();
+    ASSERT_FALSE(part->selection().firstChordRest(0));
+    ASSERT_TRUE(part->selection().firstChordRest(VOICES));
+
+    part->startCmd(TranslatableString::untranslatable("Linked range lines tests"));
+    part->cmdAddOttava(OttavaType::OTTAVA_8VA);
+    part->endCmd();
+
+    std::vector<size_t> ottavasPerStaff(part->nstaves(), 0);
+    for (const auto& pair : part->spanner()) {
+        if (pair.second->isOttava()) {
+            ++ottavasPerStaff.at(pair.second->staffIdx());
+        }
+    }
+    EXPECT_EQ(ottavasPerStaff, (std::vector<size_t> { 1, 1 }));
+
+    delete score;
+}
+
+// a hairpin added with Ctrl stays on the voice of its chord, and so do the linked copies
+TEST(Engraving_LinkedRangeLinesVoiceTests, currentVoiceOverrideReachesLinkedStaff)
+{
+    using ECMock = ::testing::NiceMock<EngravingConfigurationMock>;
+    auto configuration = muse::modularity::globalIoc()->resolve<IEngravingConfiguration>("utests");
+    ECMock* mock = dynamic_cast<ECMock*>(configuration.get());
+    ASSERT_TRUE(mock);
+
+    MasterScore* score = createTwoPartScore();
+    addSecondVoiceQuarters(score);
+    addLinkedStaff(score, score->staff(0), 1, true);
+
+    Segment* segment = score->firstMeasure()->findSegment(SegmentType::ChordRest, Fraction(0, 1));
+    ASSERT_TRUE(segment);
+    ChordRest* cr = toChordRest(segment->element(1));
+    ASSERT_TRUE(cr);
+
+    // without the override, the hairpin would apply to all voices
+    ON_CALL(*mock, dynamicsApplyToAllVoices()).WillByDefault(::testing::Return(true));
+
+    Hairpin* hairpin = Factory::createHairpin(score->dummy());
+    score->startCmd(TranslatableString::untranslatable("Linked range lines tests"));
+    EditHairpin::addHairpin(score->transactionManager()->currentOrDummyTransaction(), score, hairpin, cr, cr,
+                            /*curVoiceOnlyOverride*/ true);
+    score->endCmd();
+
+    ON_CALL(*mock, dynamicsApplyToAllVoices()).WillByDefault(::testing::Return(false));
+
+    EXPECT_EQ(hairpin->linkList().size(), 2u);
+    for (EngravingObject* linked : hairpin->linkList()) {
+        const Hairpin* copy = toHairpin(toEngravingItem(linked));
+        EXPECT_EQ(copy->voice(), 1) << "staff " << copy->staffIdx();
+        EXPECT_EQ(copy->voiceAssignment(), VoiceAssignment::CURRENT_VOICE_ONLY) << "staff " << copy->staffIdx();
+    }
 
     delete score;
 }

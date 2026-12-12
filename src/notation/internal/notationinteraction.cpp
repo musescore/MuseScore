@@ -2397,7 +2397,8 @@ void NotationInteraction::applyPaletteElementToList(EngravingItem* element, mu::
         spanner->setScore(score);
         spanner->styleChanged();
         if (spanner->isHairpin()) {
-            EditHairpin::addHairpin(tx, score, toHairpin(spanner), cr1, cr2);
+            // the override must be known before adding, as linked copies are made then
+            EditHairpin::addHairpin(tx, score, toHairpin(spanner), cr1, cr2, modifiers & notation::ControlModifier);
             if (!spanner->segmentsEmpty() && !score->noteEntryMode()) {
                 SpannerSegment* frontSegment = spanner->frontSegment();
                 score->select(frontSegment);
