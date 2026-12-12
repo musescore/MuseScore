@@ -158,6 +158,6 @@ private:
     bool m_isNeedSave = false;
     bool m_needAutoSave = false;
     bool m_hasNonUndoStackChanges = false;
-    bool m_needSaveFromLoad = false; /// needSave was set on load and no change has happened since
+    bool m_needSaveFromStack = false; /// needSave is caused by the undo stack only
 };
 }

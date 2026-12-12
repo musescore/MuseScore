@@ -146,7 +146,6 @@ Ret NotationProject::load(const muse::io::path_t& path, const OpenParams& openPa
 
     listenIfNeedSaveChanges();
     setNeedSave(treatAsImported);
-    m_needSaveFromLoad = treatAsImported;
 
     m_isNewlyCreated = treatAsImported;
     m_isImported = treatAsImported;
@@ -1060,6 +1059,7 @@ bool NotationProject::isImported() const
 
 void NotationProject::markAsUnsaved()
 {
+    m_needSaveFromStack = false;
     setNeedSave(true);
 }
 
@@ -1081,19 +1081,23 @@ void NotationProject::listenIfNeedSaveChanges()
     };
 
     m_masterNotation->notation()->undoStack()->changesChannel().onReceive(this, [this, updateNeedSave](const ScoreChanges&) {
-        m_needSaveFromLoad = false;
+        const bool wasNeedSave = m_isNeedSave;
         updateNeedSave();
-    });
 
-    //! NOTE: rollbacks and merges change the stack without sending changes
-    //! They must not clear needSave set on load (imported or old projects) while nothing has really changed
-    m_masterNotation->notation()->undoStack()->stackChanged().onNotify(this, [this, updateNeedSave]() {
-        if (!m_needSaveFromLoad) {
-            updateNeedSave();
+        if (!wasNeedSave) {
+            m_needSaveFromStack = m_isNeedSave;
         }
     });
 
-    auto listenNonUndoStackChanges = [this](const INotationPtr& notation) {
+    auto listenNotationChanges = [this, updateNeedSave](const INotationPtr& notation) {
+        //! NOTE: rollbacks change the stack without sending changes, and only the edited notation is notified
+        //! They may only clear needSave which was caused by the stack itself
+        notation->undoStack()->stackChanged().onNotify(this, [this, updateNeedSave]() {
+            if (m_needSaveFromStack) {
+                updateNeedSave();
+            }
+        }, Mode::SetReplace);
+
         notation->openChanged().onNotify(this, [this]() {
             markAsUnsaved();
             m_hasNonUndoStackChanges = true;
@@ -1111,15 +1115,15 @@ void NotationProject::listenIfNeedSaveChanges()
         }, Mode::SetReplace);
     };
 
-    listenNonUndoStackChanges(m_masterNotation->notation());
+    listenNotationChanges(m_masterNotation->notation());
 
     for (const IExcerptNotationPtr& excerpt : m_masterNotation->excerpts()) {
-        listenNonUndoStackChanges(excerpt->notation());
+        listenNotationChanges(excerpt->notation());
     }
 
-    m_masterNotation->excerptsChanged().onNotify(this, [this, listenNonUndoStackChanges]() {
+    m_masterNotation->excerptsChanged().onNotify(this, [this, listenNotationChanges]() {
         for (const IExcerptNotationPtr& excerpt : m_masterNotation->excerpts()) {
-            listenNonUndoStackChanges(excerpt->notation());
+            listenNotationChanges(excerpt->notation());
         }
     });
 
@@ -1154,7 +1158,7 @@ void NotationProject::setNeedSave(bool needSave)
 
     if (!needSave) {
         m_hasNonUndoStackChanges = false;
-        m_needSaveFromLoad = false;
+        m_needSaveFromStack = false;
     }
 
     if (m_isNeedSave == needSave) {
