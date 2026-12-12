@@ -2196,6 +2196,16 @@ void NoteInput::applyToSelection(Score* score, const TDuration& oldDuration, boo
         }
     }
 
+    // where the changed note ends, if its length change splits it into tied pieces
+    Fraction changedEnd;
+    if (crs.size() == 1) {
+        changedEnd = is.duration().fraction();
+        for (const Tuplet* t = crs.front()->tuplet(); t; t = t->tuplet()) {
+            changedEnd /= t->ratio();
+        }
+        changedEnd += crs.front()->tick();
+    }
+
     for (ChordRest* cr : crs) {
         if (cr->isChord() && (toChord(cr)->isGrace())) {
             //
@@ -2226,6 +2236,20 @@ void NoteInput::applyToSelection(Score* score, const TDuration& oldDuration, boo
 
         if (score->noteEntryMode()) {
             if (is.lastSegment() == is.segment()) {
+                // the length change may have split the note into a tie chain: continue after its last piece
+                const EngravingItem* selected = score->selection().isSingle() ? score->selection().element() : nullptr;
+                if (selected && selected->isNote()) {
+                    // only the pieces made by the length change, not an older tie to later notes
+                    const Note* last = toNote(selected);
+                    while (last->tieFor() && last->tieFor()->endNote()
+                           && last->chord()->tick() + last->chord()->actualTicks() < changedEnd) {
+                        last = last->tieFor()->endNote();
+                    }
+                    const ChordRest* lastCr = last->chord();
+                    if (lastCr->segment() && lastCr->track() == is.track()) {
+                        is.setSegment(lastCr->segment());
+                    }
+                }
                 is.moveToNextInputPos();
             }
             // a pending tuplet follows the input position when the previous note changes length
