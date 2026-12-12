@@ -2370,54 +2370,77 @@ std::vector<ChordRest*> Score::deleteRange(Segment* s1, Segment* s2, track_idx_t
     return crsForSelection;
 }
 
-//---------------------------------------------------------
-//   cmdDeleteSelection
-//---------------------------------------------------------
-
-//! Selected elements that belong to selected notes or rests, and go away or become meaningless once those are deleted
-static std::unordered_set<const EngravingItem*> partsOfSelectedNoteRests(const std::vector<EngravingItem*>& elements)
+static void addTupletContents(const Tuplet* tuplet, std::unordered_set<const EngravingItem*>& contents)
 {
-    std::unordered_set<const EngravingItem*> noteRests;
+    for (const DurationElement* de : tuplet->elements()) {
+        if (de->isChord()) {
+            const std::vector<Note*>& notes = toChord(de)->notes();
+            contents.insert(notes.begin(), notes.end());
+            continue;
+        }
+
+        contents.insert(de);
+        if (de->isTuplet()) {
+            addTupletContents(toTuplet(de), contents);
+        }
+    }
+}
+
+//! Selected elements to skip: they are removed when other selected elements are deleted
+static std::unordered_set<const EngravingItem*> partsOfSelectedElements(const std::vector<EngravingItem*>& elements)
+{
+    // deleting a tuplet also deletes everything in it
+    std::unordered_set<const EngravingItem*> tupletContents;
     for (const EngravingItem* e : elements) {
-        if (e->isNote() || e->isRestFamily()) {
-            noteRests.insert(e);
+        if (e->isTuplet()) {
+            addTupletContents(toTuplet(e), tupletContents);
         }
     }
 
-    auto isSelected = [&noteRests](const EngravingItem* e) {
+    std::unordered_set<const EngravingItem*> deletedDurations = tupletContents;
+    for (const EngravingItem* e : elements) {
+        if (e->isNote() || e->isRestFamily()) {
+            deletedDurations.insert(e);
+        }
+    }
+
+    auto isDeleted = [&deletedDurations](const EngravingItem* e) {
         if (e && e->isChord()) {
             for (const Note* note : toChord(e)->notes()) {
-                if (noteRests.count(note)) {
+                if (deletedDurations.count(note)) {
                     return true;
                 }
             }
             return false;
         }
-        return noteRests.count(e) > 0;
+        return deletedDurations.count(e) > 0;
     };
 
     std::unordered_set<const EngravingItem*> parts;
-    if (noteRests.empty()) {
-        return parts;
-    }
+    std::unordered_set<const NoteParenthesisInfo*> selectedNoteParens;
 
     for (EngravingItem* e : elements) {
-        bool isPart = false;
+        bool isPart = tupletContents.count(e) > 0;
         if (e->isAccidental() || e->isNoteDot() || e->isStem() || e->isHook() || e->isStemSlash()) {
-            isPart = isSelected(e->ownershipParentItem());
+            isPart = isDeleted(e->ownershipParentItem());
+        } else if (e->isParenthesis() && e->ownershipParentItem()->isChord()) {
+            Chord* chord = toChord(e->ownershipParentItem());
+            if (const NoteParenthesisInfo* info = chord->findNoteParenthesisInfo(toParenthesis(e))) {
+                // deleting one parenthesis removes the other one too
+                isPart = !selectedNoteParens.insert(info).second;
+                for (const Note* note : info->notes()) {
+                    isPart = isPart || isDeleted(note);
+                }
+            }
         } else if (e->isBeam()) {
             for (const ChordRest* cr : toBeam(e)->elements()) {
-                isPart = isPart || isSelected(cr);
-            }
-        } else if (e->isTuplet()) {
-            for (const DurationElement* de : toTuplet(e)->elements()) {
-                isPart = isPart || isSelected(de);
+                isPart = isPart || isDeleted(cr);
             }
         } else if (e->isSpannerSegment()) {
             // removed together with the note they are anchored to
             const Spanner* spanner = toSpannerSegment(e)->spanner();
             isPart = spanner->anchor() == Spanner::Anchor::NOTE
-                     && (isSelected(spanner->startElement()) || isSelected(spanner->endElement()));
+                     && (isDeleted(spanner->startElement()) || isDeleted(spanner->endElement()));
         }
 
         if (isPart) {
@@ -2427,6 +2450,10 @@ static std::unordered_set<const EngravingItem*> partsOfSelectedNoteRests(const s
 
     return parts;
 }
+
+//---------------------------------------------------------
+//   cmdDeleteSelection
+//---------------------------------------------------------
 
 void Score::cmdDeleteSelection(Transaction& tx)
 {
@@ -2441,7 +2468,9 @@ void Score::cmdDeleteSelection(Transaction& tx)
         // deleteItem modifies selection().elements() list,
         // so we need a local copy:
         std::vector<EngravingItem*> el = selection().elements();
-        const std::unordered_set<const EngravingItem*> parts = partsOfSelectedNoteRests(el);
+        const std::unordered_set<const EngravingItem*> parts = partsOfSelectedElements(el);
+        // delete tuplets last, so that selected elements inside them still exist when they are deleted
+        std::stable_partition(el.begin(), el.end(), [](const EngravingItem* e) { return !e->isTuplet(); });
 
         // keep track of linked elements that are deleted implicitly
         // so we don't try to delete them twice if they are also in selection

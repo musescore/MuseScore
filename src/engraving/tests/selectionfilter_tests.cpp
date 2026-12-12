@@ -29,6 +29,7 @@
 #include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/stem.h"
+#include "engraving/dom/tuplet.h"
 
 #include "engraving/editing/editduration.h"
 #include "engraving/editing/editnote.h"
@@ -502,6 +503,14 @@ static void expectSelectedFlagOnlyOn(const Score* score, const std::vector<Note*
     }
 }
 
+static void deleteSelection(Score* score)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - delete selection"),
+                                             [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
+}
+
 TEST_F(Engraving_SelectionFilterTests, pitchChangeTurnsRangeIntoList)
 {
     MasterScore* score = readScoreWithBottomNotesRange();
@@ -587,9 +596,7 @@ TEST_F(Engraving_SelectionFilterTests, laterEditsKeepRevertRange)
     EXPECT_TRUE(score->selection().canRevertToRange());
 
     //! [WHEN] An edit that chooses a new selection itself
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - delete"), [&](Transaction& tx) {
-        score->cmdDeleteSelection(tx);
-    });
+    deleteSelection(score);
 
     //! [EXPECT] The range can still be restored
     EXPECT_TRUE(score->selection().canRevertToRange());
@@ -928,9 +935,7 @@ TEST_F(Engraving_SelectionFilterTests, deleteListFromRange)
     movePitch(score, true);
     ASSERT_TRUE(score->selection().isList());
 
-    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - delete list"), [&](Transaction& tx) {
-        score->cmdDeleteSelection(tx);
-    });
+    deleteSelection(score);
 
     //! [EXPECT] The notes are gone from the first measure
     EXPECT_TRUE(score->sanityCheck());
@@ -941,6 +946,132 @@ TEST_F(Engraving_SelectionFilterTests, deleteListFromRange)
 
     //! [EXPECT] None of the deleted notes is still selected
     EXPECT_TRUE(selectedNotes(score).empty());
+
+    delete score;
+}
+
+static size_t tupletCount(const Score* score)
+{
+    std::set<const Tuplet*> tuplets;
+    for (Segment* s = score->firstSegment(SegmentType::ChordRest); s; s = s->next1(SegmentType::ChordRest)) {
+        for (const EngravingItem* e : s->elist()) {
+            for (const Tuplet* t = e ? toChordRest(e)->tuplet() : nullptr; t; t = t->tuplet()) {
+                tuplets.insert(t);
+            }
+        }
+    }
+    return tuplets.size();
+}
+
+static void checkDeleteListRemovesTuplets(const char16_t* file)
+{
+    MasterScore* score = ScoreRW::readScore(String(file));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    const size_t tupletsBefore = tupletCount(score);
+    ASSERT_GT(tupletsBefore, 0u);
+
+    score->cmdSelectAll();
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+    deleteSelection(score);
+
+    //! [EXPECT] No tuplet is left, as after deleting the range itself
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(tupletCount(score), 0u);
+
+    score->undoRedo(true, nullptr);
+    EXPECT_EQ(tupletCount(score), tupletsBefore);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListFromRangeRemovesTuplets)
+{
+    checkDeleteListRemovesTuplets(u"tuplet_data/save-load.mscx");
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListFromRangeRemovesNestedTuplets)
+{
+    checkDeleteListRemovesTuplets(u"tuplet_data/nestedTuplets_lengthen.mscx");
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListFromRangeRemovesSplitTuplets)
+{
+    checkDeleteListRemovesTuplets(u"tuplet_data/split4.mscx");
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListOfTupletAndOneOfItsNotes)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"tuplet_data/addTuplet.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    Tuplet* tuplet = nullptr;
+    Note* note = nullptr;
+    for (Segment* s = score->firstSegment(SegmentType::ChordRest); s && !note; s = s->next1(SegmentType::ChordRest)) {
+        const EngravingItem* e = s->element(0);
+        if (e && e->isChord() && toChord(e)->tuplet()) {
+            tuplet = toChord(e)->tuplet();
+            note = toChord(e)->upNote();
+        }
+    }
+    ASSERT_TRUE(note);
+
+    score->deselectAll();
+    score->select(note, SelectType::ADD);
+    score->select(tuplet, SelectType::ADD);
+    deleteSelection(score);
+
+    //! [EXPECT] The whole tuplet is removed
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_EQ(tupletCount(score), 0u);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListFromRangeWithNoteParentheses)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"copypaste_data/copypaste_repeatListSelection.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    score->cmdSelectAll();
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+    ASSERT_TRUE(std::any_of(score->selection().elements().begin(), score->selection().elements().end(),
+                            [](const EngravingItem* e) { return e->isParenthesis(); }));
+    deleteSelection(score);
+
+    //! [EXPECT] Notes and their parentheses are gone
+    EXPECT_TRUE(score->sanityCheck());
+    EXPECT_TRUE(selectedNotes(score).empty());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListOfBothNoteParentheses)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"copypaste_data/copypaste_repeatListSelection.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    score->cmdSelectAll();
+    std::vector<EngravingItem*> parentheses;
+    for (EngravingItem* e : score->selection().elements()) {
+        if (e->isParenthesis()) {
+            parentheses.push_back(e);
+        }
+    }
+    ASSERT_FALSE(parentheses.empty());
+
+    score->deselectAll();
+    for (EngravingItem* e : parentheses) {
+        score->select(e, SelectType::ADD);
+    }
+    deleteSelection(score);
+
+    EXPECT_TRUE(score->sanityCheck());
 
     delete score;
 }
