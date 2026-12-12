@@ -36,6 +36,7 @@ public:
 
     virtual bool writeScore(const QString& name, const QString& ext) = 0;
     virtual Score* readScore(const QString& name) = 0;
-    virtual void closeScore() = 0;
+    //! Closes the current score when the operation is run, or does nothing if \a expected is given and is not the current one
+    virtual void closeScore(Score* expected) = 0;
 };
 }

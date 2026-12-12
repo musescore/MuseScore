@@ -21,6 +21,7 @@
 set(MODULE_TEST project_test)
 
 set(MODULE_TEST_SRC
+    ${CMAKE_CURRENT_LIST_DIR}/mocks/closeprojectscenariomock.h
     ${CMAKE_CURRENT_LIST_DIR}/mocks/convertfiletoscorescenariomock.h
     ${CMAKE_CURRENT_LIST_DIR}/mocks/convertfiletoscoreservicemock.h
     ${CMAKE_CURRENT_LIST_DIR}/mocks/exportprojectscenariomock.h
@@ -48,6 +49,7 @@ set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/openprojectscenariotests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/saveprojectscenariotests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/closeprojectscenariotests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/engravingpluginapihelpertests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/templatesrepositorytest.cpp
     ${CMAKE_CURRENT_LIST_DIR}/recentfilescontroller_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/projectmigratortests.cpp

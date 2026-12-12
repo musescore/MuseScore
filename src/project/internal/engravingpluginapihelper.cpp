@@ -22,6 +22,8 @@
 
 #include "engravingpluginapihelper.h"
 
+#include "async/async.h"
+
 #include "notation/inotation.h"
 #include "notation/inotationelements.h" // IWYU pragma: keep
 
@@ -66,24 +68,61 @@ Score* EngravingPluginAPIHelper::readScore(const QString& name)
     const muse::io::path_t path(name);
     const ProjectFile file(path);
 
-    openProjectScenario()->openProject(file)
-    .onResolve(this, [](const Ret& ret) {
-        if (!ret) {
-            LOGD() << "score was not opened: " << ret.toString();
-        }
+    enqueue([this, file]() {
+        return openProjectScenario()->openProject(file);
     });
 
     //! TODO: return promise to js
     return nullptr;
 }
 
-void EngravingPluginAPIHelper::closeScore()
+void EngravingPluginAPIHelper::closeScore(Score* expected)
 {
-    closeProjectController()->closeOpenedProject()
-    .onResolve(this, [](const Ret& ret) {
-        if (!ret) {
-            LOGD() << "score was not closed: " << ret.toString();
+    //! The score to close may not be loaded yet when the plugin asks for it,
+    //! so what is current is checked when the operation is run
+    enqueue([this, expected]() {
+        if (expected) {
+            const INotationPtr notation = projectSession()->currentNotation();
+            if (!notation || !notation->elements() || notation->elements()->msScore() != expected) {
+                LOGW() << "Only closing the selected score is currently supported";
+                return async::make_promise<Ret>([](auto resolve) {
+                    return resolve(make_ok());
+                });
+            }
         }
+
+        return closeProjectController()->closeOpenedProject();
+    });
+}
+
+void EngravingPluginAPIHelper::enqueue(Op op)
+{
+    m_queue.push_back(std::move(op));
+    if (!m_running) {
+        runNext();
+    }
+}
+
+void EngravingPluginAPIHelper::runNext()
+{
+    if (m_queue.empty()) {
+        m_running = false;
+        return;
+    }
+
+    m_running = true;
+    Op op = std::move(m_queue.front());
+    m_queue.pop_front();
+
+    //! Any result (Busy, Cancel, an error) moves on, so that one failed operation does not stall the rest
+    op().onResolve(this, [this](const Ret& ret) {
+        if (!ret) {
+            LOGD() << "plugin operation failed: " << ret.toString();
+        }
+
+        async::Async::call(this, [this]() {
+            runNext();
+        });
     });
 }
 

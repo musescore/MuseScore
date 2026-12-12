@@ -314,7 +314,7 @@ apiv1::Score* PluginAPI::readScore(const QString& name, bool noninteractive)
     const bool hadScoreOpened = currentScore();
 
     if (hadScoreOpened) {
-        LOGW() << "Will open a score in a new window";
+        LOGW() << "Will open a score in a new window unless the current one is closed first";
     }
 
     if (noninteractive) {
@@ -335,7 +335,7 @@ apiv1::Score* PluginAPI::readScore(const QString& name, bool noninteractive)
 
 void PluginAPI::closeScore()
 {
-    return closeScore(curScore());
+    helper()->closeScore(nullptr);
 }
 
 void PluginAPI::closeScore(apiv1::Score* score)
@@ -345,12 +345,7 @@ void PluginAPI::closeScore(apiv1::Score* score)
         return;
     }
 
-    if (score->score() != currentScore()) {
-        LOGW() << "Only closing the selected score is currently supported";
-        return;
-    }
-
-    helper()->closeScore();
+    helper()->closeScore(score->score());
 }
 
 //---------------------------------------------------------
