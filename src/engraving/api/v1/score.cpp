@@ -194,8 +194,10 @@ void Score::replaceInstrument(apiv1::Part* part, const QString& instrumentId)
         }
     }
 
-    // also transposes all linked parts
-    mu::engraving::Transpose::transpositionChanged(score(), domPart, mu::engraving::Part::MAIN_INSTRUMENT_TICK, oldTranspose);
+    // also transposes all linked parts; a part without staves has nothing to transpose
+    if (domPart->nstaves() > 0) {
+        mu::engraving::Transpose::transpositionChanged(score(), domPart, mu::engraving::Part::MAIN_INSTRUMENT_TICK, oldTranspose);
+    }
 }
 
 void Score::setPartVisible(apiv1::Part* part, bool visible)
