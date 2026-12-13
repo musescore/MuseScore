@@ -23,6 +23,7 @@
 #include "editvoice.h"
 #include "editchord.h"
 
+#include <algorithm>
 #include <vector>
 
 #include "global/containers.h"
@@ -125,77 +126,114 @@ void EditVoice::changeSelectedElementsVoice(Transaction&, Score* score, voice_id
 
             if (dstCR && dstCR->globalTicks() == chord->globalTicks()) {
                 // existing chord/rest in destination with correct duration
-                //   this case allows for tuplets, unlike the more general case below
                 if (dstCR->isChord()) {
                     // can simply move note in
                     dstChord = toChord(dstCR);
                 } else {
                     // replace rest with chord, then move note in
+                    const Fraction newTicks = chord->globalTicks() * DurationElement::totalTupletRatio(dstCR);
                     dstChord = Factory::createChord(s);
                     dstChord->setTrack(dstTrack);
-                    dstChord->setDurationType(chord->durationType());
-                    dstChord->setTicks(chord->ticks());
+                    dstChord->setDurationType(newTicks);
+                    dstChord->setTicks(newTicks);
                     dstChord->setTuplet(dstCR->tuplet());
                     elementScore->undoRemoveElement(dstCR);
                 }
-            } else if (!chord->tuplet()) {
+            } else {
                 // rests or gap in destination
                 //   insert new chord if the rests / gap are long enough
                 //   then move note in
-                bool hasIncompatibleTuplet = false;
-                const Chord* cBefore = nullptr;
-                const Chord* cAfterStart = nullptr;
-                for (const Segment* s2 = m->first(SegmentType::ChordRest); s2; s2 = s2->next(SegmentType::ChordRest)) {
-                    const ChordRest* cr2 = toChordRest(s2->element(dstTrack));
+                const Fraction start = s->tick();
+                const Fraction end = chord->endTick();
+
+                bool hasChordInTheWay = false;
+                bool isPositionCovered = false; // whether a chord/rest spans the note's position
+                std::vector<Tuplet*> tuplets; // tuplets overlapping the note
+                for (Segment* s2 = m->first(SegmentType::ChordRest); s2; s2 = s2->next(SegmentType::ChordRest)) {
+                    ChordRest* cr2 = toChordRest(s2->element(dstTrack));
                     if (!cr2) {
                         continue;
                     }
-                    if (const Tuplet* topTuplet = cr2->topTuplet()) {
-                        if (topTuplet->tick() < s->tick()
-                            && topTuplet->endTick() > s->tick()) {
-                            hasIncompatibleTuplet = true;
-                            break;
-                        }
-                        if (topTuplet->tick() < chord->endTick()
-                            && topTuplet->endTick() > chord->endTick()) {
-                            hasIncompatibleTuplet = true;
-                            break;
+                    const bool overlaps = cr2->tick() < end && cr2->endTick() > start;
+                    hasChordInTheWay |= overlaps && cr2->isChord();
+                    isPositionCovered |= cr2->tick() <= start && cr2->endTick() > start;
+                    for (Tuplet* t = cr2->tuplet(); t; t = t->tuplet()) {
+                        if (t->tick() < end && t->endTick() > start && !muse::contains(tuplets, t)) {
+                            tuplets.push_back(t);
                         }
                     }
-                    if (!cr2->isChord()) {
+                }
+                if (hasChordInTheWay) {
+                    continue;
+                }
+
+                // A tuplet (of rests) lying entirely within the note gets replaced. Any other
+                // tuplet has to contain the whole note, the innermost such is the destination.
+                Tuplet* dstTuplet = nullptr;
+                std::vector<Tuplet*> replacedTuplets;
+                bool hasPartialOverlap = false;
+                for (Tuplet* t : tuplets) {
+                    if (t->tick() >= start && t->endTick() <= end) {
+                        replacedTuplets.push_back(t);
+                    } else if (t->tick() > start || t->endTick() < end) {
+                        hasPartialOverlap = true;
+                    } else if (!dstTuplet || t->actualTicks() < dstTuplet->actualTicks()) {
+                        dstTuplet = t;
+                    }
+                }
+                if (hasPartialOverlap) {
+                    continue;
+                }
+                if (dstTuplet) {
+                    // We cannot write into an empty part of a tuplet. makeGap() in turn
+                    // needs the nested tuplets it removes to have no hole at their start.
+                    const bool hasLeadingHole = std::any_of(replacedTuplets.begin(), replacedTuplets.end(), [&](const Tuplet* t) {
+                        const Segment* first = m->findSegment(SegmentType::ChordRest, t->tick());
+                        return !first || !first->element(dstTrack);
+                    });
+                    if (!isPositionCovered || hasLeadingHole) {
                         continue;
                     }
-                    if (s2->tick() < s->tick()) {
-                        cBefore = toChord(cr2);
-                    }
-                    if (s2->tick() >= s->tick()) {
-                        cAfterStart = toChord(cr2);
-                    }
-                    if (s2->tick() >= chord->endTick()) {
-                        break;
-                    }
                 }
-                if (hasIncompatibleTuplet) {
+
+                const Fraction dstTupletRatio = dstTuplet ? dstTuplet->totalTupletRatio() : Fraction(1, 1);
+                const Fraction newTicks = chord->globalTicks() * dstTupletRatio;
+
+                // sanity check - can we display it as a single note value in the destination tuplet?
+                if (TDuration(newTicks, true).fraction() != newTicks) {
                     continue;
                 }
-                if (cBefore && cBefore->endTick() > s->tick()) {
-                    // previous chord overlaps
+
+                // another sanity check - can the position of the note be represented?
+                const Fraction startPos = dstTuplet ? dstTuplet->tick() : m->tick();
+                if (!canBeRepresentedAsDurationList((start - startPos) * chord->staff()->timeStretch(start) * dstTupletRatio,
+                                                    true, 4)) {
                     continue;
                 }
-                if (cAfterStart && cAfterStart->tick() < chord->endTick()) {
-                    // next chord overlaps
-                    continue;
+
+                if (!dstTuplet) {
+                    // Turn them into rests upfront: makeGap() can't handle a tuplet with a hole at its start
+                    for (Tuplet* t : replacedTuplets) {
+                        if (!muse::contains(replacedTuplets, t->tuplet())) {
+                            elementScore->cmdDeleteTuplet(t, /*replaceWithRest*/ true);
+                        }
+                    }
                 }
-                // big enough gap found
-                dstChord = Factory::createChord(s);
-                dstChord->setTrack(dstTrack);
-                dstChord->setDurationType(chord->durationType());
-                dstChord->setTicks(chord->ticks());
+
                 // makeGapVoice will not back-fill an empty voice
-                if (voice && !dstCR) {
+                if (!s->element(dstTrack)) {
                     elementScore->expandVoice(s, /*m->first(SegmentType::ChordRest,*/ dstTrack);
                 }
-                elementScore->makeGapVoice(s, dstTrack, chord->ticks(), s->tick());
+                if (!elementScore->makeGapVoice(s, dstTrack, chord->globalTicks(), start, /*deleteAnnotations*/ true,
+                                                dstTuplet)) {
+                    continue;
+                }
+
+                dstChord = Factory::createChord(s);
+                dstChord->setTrack(dstTrack);
+                dstChord->setDurationType(newTicks);
+                dstChord->setTicks(newTicks);
+                dstChord->setTuplet(dstTuplet);
             }
 
             if (!dstChord) {

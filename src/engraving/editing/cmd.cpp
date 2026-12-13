@@ -437,15 +437,16 @@ void Score::expandVoice(Segment* s, track_idx_t track)
     }
     if (ps) {
         ChordRest* cr = toChordRest(ps->element(track));
-        Fraction tick = cr->endTick();
+        // nothing may be added inside a tuplet, so take the end of the whole tuplet
+        Fraction tick = cr->tuplet() ? cr->topTuplet()->endTick() : cr->endTick();
         if (tick > s->tick()) {
-            // previous cr extends past current segment
+            // previous cr or tuplet extends past current segment
             LOGD("expandVoice: cannot insert element here");
             return;
         }
-        if (cr->isChord()) {
+        if (cr->isChord() || cr->tuplet()) {
             // previous cr ends on or before current segment
-            // for chords, move ps to just after cr ends
+            // for chords and tuplets, move ps to just after cr ends
             // so we can fill any gap that might exist
             // but don't move ps if previous cr is a rest
             // this will be combined with any new rests needed to fill up to s->tick() below
@@ -478,7 +479,16 @@ void Score::expandVoice(Segment* s, track_idx_t track)
             break;
         }
     }
-    ticks  = ns ? (ns->tick() - s->tick()) : (m->ticks() - s->rtick());
+    Fraction nextTick = m->endTick();
+    if (ns) {
+        // nothing may be added inside a tuplet, even if its first elements are missing
+        const ChordRest* next = toChordRest(ns->element(track));
+        nextTick = next->tuplet() ? next->topTuplet()->tick() : next->tick();
+    }
+    ticks = nextTick - s->tick();
+    if (ticks <= Fraction(0, 1)) {
+        return;
+    }
     if (ticks == m->ticks()) {
         addRest(s, track, TDuration(DurationType::V_MEASURE), 0);
     } else {
@@ -913,7 +923,9 @@ Segment* Score::setNoteRest(Segment* segment, track_idx_t track, NoteVal nval, F
             segment = addRest(segment, track, cr->ticks(), cr->tuplet())->segment();
         }
         // the returned gap ends at the measure boundary or at tuplet end
-        Fraction dd = makeGap(segment, track, sd, tuplet);
+        Fraction totalTupletRatio = DurationElement::totalTupletRatio(cr);
+        Fraction dd = makeGap(segment, track, sd / totalTupletRatio, tuplet);
+        Fraction naturalDD = dd * totalTupletRatio;
 
         if (dd.isZero()) {
             LOGD("cannot get gap at %d type: %d/%d", tick.ticks(), sd.numerator(),
@@ -925,10 +937,10 @@ Segment* Score::setNoteRest(Segment* segment, track_idx_t track, NoteVal nval, F
         Fraction timeStretch = staff(track2staff(track))->timeStretch(tick);
         std::vector<TDuration> dl;
         if (rhythmic) {
-            dl = toRhythmicDurationList(dd, isRest, segment->rtick() * timeStretch, sigmap()->timesig(
+            dl = toRhythmicDurationList(naturalDD, isRest, segment->rtick() * timeStretch, sigmap()->timesig(
                                             tick).nominal(), measure, 1, timeStretch);
         } else {
-            dl = toDurationList(dd, true);
+            dl = toDurationList(naturalDD, true);
         }
         size_t n = dl.size();
         for (size_t i = 0; i < n; ++i) {
@@ -1009,7 +1021,7 @@ Segment* Score::setNoteRest(Segment* segment, track_idx_t track, NoteVal nval, F
             }
         }
 
-        sd -= dd;
+        sd -= naturalDD;
         if (sd.isZero()) {
             break;
         }
@@ -1092,16 +1104,18 @@ Segment* Score::setNoteRest(Segment* segment, track_idx_t track, NoteVal nval, F
 //
 //    if keepChord, the chord at tick is not removed
 //
-//    "sd" is in local (stretched) time
+//    "desiredDuration" is in global (untupleted, stretched) time,
+//    see DurationElement::globalTicks()
 //
 //    gap does not exceed measure or scope of tuplet
 //
-//    return size of actual gap in local time
+//    return size of actual gap in global time
 //---------------------------------------------------------
 
-Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd, Tuplet* tuplet, bool keepChord, bool deleteAnnotations)
+Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _desiredDuration, Tuplet* tuplet, bool keepChord,
+                        bool deleteAnnotations)
 {
-    assert(_sd.numerator());
+    assert(_desiredDuration.numerator());
 
     Staff* stf = staff(track2staff(track));
     IF_ASSERT_FAILED(stf) {
@@ -1110,7 +1124,8 @@ Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd
 
     Measure* measure = segment->measure();
     Fraction accumulated;
-    Fraction sd = _sd;
+    Fraction sd = _desiredDuration;
+    const Fraction totalTupletRatio = DurationElement::totalTupletRatio(tuplet);
 
     //
     // remember first segment which should
@@ -1133,7 +1148,7 @@ Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd
             Segment* seg1 = seg->next(SegmentType::ChordRest);
             Fraction tick2 = seg1 ? seg1->tick() : seg->measure()->endTick();
             Fraction td(tick2 - seg->tick());
-            td /= actualTicks(Fraction(1, 1), tuplet, timeStretch);
+            td *= timeStretch;
             if (td > sd) {
                 td = sd;
             }
@@ -1148,7 +1163,7 @@ Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd
         if (seg->tick() > nextTick) {
             // there was a gap
             Fraction td(seg->tick() - nextTick);
-            td /= actualTicks(Fraction(1, 1), tuplet, timeStretch);
+            td *= timeStretch;
             if (td > sd) {
                 td = sd;
             }
@@ -1175,7 +1190,7 @@ Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd
                 break;
             }
         }
-        Fraction td(cr->ticks());
+        Fraction td(cr->globalTicks());
 
         // remove tremolo between 2 notes, if present
         if (cr->isChord()) {
@@ -1203,7 +1218,7 @@ Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd
             seg = toChordRest(t->elements().back())->segment();
 
             // now delete the full tuplet
-            td = ltuplet->ticks();
+            td = ltuplet->globalTicks();
             cmdDeleteTuplet(ltuplet, false);
         } else {
             if (seg != firstSegment || !keepChord) {
@@ -1212,18 +1227,19 @@ Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd
             // even if there was a tuplet, we didn't remove it
             ltuplet = 0;
         }
-        nextTick += actualTicks(td, tuplet, timeStretch);
+        nextTick += td / timeStretch;
         if (sd < td) {
             //
             // we removed too much
             //
-            accumulated = _sd;
+            accumulated = _desiredDuration;
             Fraction rd = td - sd;
-            Fraction tick = cr->tick() + actualTicks(sd, tuplet, timeStretch);
+            Fraction tick = cr->tick() + sd / timeStretch;
 
             std::vector<TDuration> dList;
             if (tuplet) {
-                dList = toDurationList(rd, false);
+                // normalize to the tuplet's internal durations
+                dList = toDurationList(rd * totalTupletRatio, false);
                 std::reverse(dList.begin(), dList.end());
             } else {
                 TimeSig* timeSig = stf->timeSig(tick);
@@ -1238,7 +1254,7 @@ Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd
             for (TDuration d : dList) {
                 if (ltuplet) {
                     // take care not to recreate tuplet we just deleted
-                    Rest* r = setRest(tick, track, d.fraction(), false, tuplet, false);
+                    Rest* r = setRest(tick, track, d.fraction() / totalTupletRatio, false, tuplet, false);
                     tick += r->actualTicks();
                 } else {
                     tick += addClone(cr, tick, d)->actualTicks();
@@ -1254,7 +1270,7 @@ Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd
     }
 
     const Fraction t1 = firstSegmentEnd;
-    const Fraction t2 = firstSegment->tick() + actualTicks(accumulated, tuplet, stf->timeStretch(firstSegment->tick()));
+    const Fraction t2 = firstSegment->tick() + accumulated / stf->timeStretch(firstSegment->tick());
     if (t1 < t2) {
         // Delete annotations that require an anchor to the previous segment
         Segment* s1 = tick2rightSegment(t1);
@@ -1278,7 +1294,8 @@ Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd
     return accumulated;
 }
 
-bool Score::makeGapVoice(Segment* seg, track_idx_t track, Fraction len, const Fraction& tick, bool deleteAnnotations)
+bool Score::makeGapVoice(Segment* seg, track_idx_t track, Fraction len, const Fraction& tick, bool deleteAnnotations,
+                         Tuplet* tuplet)
 {
     ChordRest* cr = 0;
     cr = toChordRest(seg->element(track));
@@ -1292,7 +1309,7 @@ bool Score::makeGapVoice(Segment* seg, track_idx_t track, Fraction len, const Fr
                 }
                 // this happens only for voices other than voice 1
                 expandVoice(seg, track);
-                return makeGapVoice(seg, track, len, tick, deleteAnnotations);
+                return makeGapVoice(seg, track, len, tick, deleteAnnotations, tuplet);
             }
             if (seg1->element(track)) {
                 break;
@@ -1300,9 +1317,9 @@ bool Score::makeGapVoice(Segment* seg, track_idx_t track, Fraction len, const Fr
             seg1 = seg1->prev(SegmentType::ChordRest);
         }
         ChordRest* cr1 = toChordRest(seg1->element(track));
-        Fraction srcF = cr1->ticks();
+        Fraction srcF = cr1->globalTicks();
         Fraction dstF = (tick - cr1->tick()) * cr1->staff()->timeStretch(cr1->tick());
-        std::vector<TDuration> dList = toDurationList(dstF, true);
+        std::vector<TDuration> dList = toDurationList(dstF * DurationElement::totalTupletRatio(cr1), true);
         if (dList.empty()) {
             LOGD("Could not make durations for: %d/%d", dstF.numerator(), dstF.denominator());
             return false;
@@ -1336,7 +1353,7 @@ bool Score::makeGapVoice(Segment* seg, track_idx_t track, Fraction len, const Fr
                 }
             }
         }
-        setRest(tick, track, srcF - dstF, true, 0);
+        setRest(tick, track, srcF - dstF, true, cr1->tuplet());
         for (;;) {
             seg1 = seg1->next1(SegmentType::ChordRest);
             if (seg1 == 0) {
@@ -1355,12 +1372,17 @@ bool Score::makeGapVoice(Segment* seg, track_idx_t track, Fraction len, const Fr
             LOGD("cannot make gap");
             return false;
         }
-        Fraction l = makeGap(cr->segment(), cr->track(), len, nullptr, /*keepChord*/ false, deleteAnnotations);
+        Fraction l = makeGap(cr->segment(), cr->track(), len, tuplet, /*keepChord*/ false,
+                             deleteAnnotations);
         if (l.isZero()) {
             LOGD("returns zero gap");
             return false;
         }
         len -= l;
+        if (len.absValue() < TDuration(DurationType::V_1024TH).ticks()) {
+            // tuplet rounding: it will never become zero
+            break;
+        }
         if (len.isZero()) {
             break;
         }
@@ -1458,6 +1480,7 @@ void Score::changeCRlen(ChordRest* cr, const Fraction& dstF, bool fillWithRest)
         // operation mean for measure repeats.
         return;
     }
+    Fraction totalTupletRatio = DurationElement::totalTupletRatio(cr);
     Fraction srcF(cr->ticks());
     if (srcF == dstF) {
         if (cr->isFullMeasureRest()) {
@@ -1510,10 +1533,10 @@ void Score::changeCRlen(ChordRest* cr, const Fraction& dstF, bool fillWithRest)
         for (unsigned i = 1; i < dList.size(); ++i) {
             tick2 += actualTicks(dList[i - 1].ticks(), tuplet, timeStretch);
             TDuration d = dList[i];
-            setRest(tick2, track, d.fraction(), (d.dots() > 0), tuplet);
+            setRest(tick2, track, d.fraction() / totalTupletRatio, (d.dots() > 0), tuplet);
         }
         if (fillWithRest) {
-            setRest(cr->endTick(), track, srcF - dstF, false, tuplet);
+            setRest(cr->endTick(), track, (srcF - dstF) / totalTupletRatio, false, tuplet);
         }
 
         if (selElement) {
@@ -1548,7 +1571,7 @@ void Score::changeCRlen(ChordRest* cr, const Fraction& dstF, bool fillWithRest)
         }
 
         f  -= f2;
-        makeGap(cr1->segment(), cr1->track(), f2, tuplet, first);
+        makeGap(cr1->segment(), cr1->track(), f2 / totalTupletRatio, tuplet, first);
 
         if (cr->isRest()) {
             Fraction timeStretch = cr1->staff()->timeStretch(cr1->tick());
@@ -1560,10 +1583,10 @@ void Score::changeCRlen(ChordRest* cr, const Fraction& dstF, bool fillWithRest)
                 for (unsigned i = 1; i < dList.size(); ++i) {
                     tick2 += actualTicks(dList[i - 1].ticks(), tuplet, timeStretch);
                     TDuration d = dList[i];
-                    setRest(tick2, track, d.fraction(), (d.dots() > 0), tuplet);
+                    setRest(tick2, track, d.fraction() / totalTupletRatio, (d.dots() > 0), tuplet);
                 }
             } else {
-                r = setRest(tick, track, f2, false, tuplet);
+                r = setRest(tick, track, f2 / totalTupletRatio, false, tuplet);
             }
             if (first) {
                 elementToSelect = r;

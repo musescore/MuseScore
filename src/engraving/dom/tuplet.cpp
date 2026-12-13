@@ -334,6 +334,12 @@ bool Tuplet::calcHasBracket(const DurationElement* cr1, const DurationElement* c
     return true;
 }
 
+Fraction Tuplet::totalTupletRatio() const
+{
+    Fraction totalRatio = ratio();
+    return tuplet() ? totalRatio * tuplet()->totalTupletRatio() : totalRatio;
+}
+
 //---------------------------------------------------------
 //   scanElements
 //---------------------------------------------------------
