@@ -7211,7 +7211,8 @@ Note* MusicXmlParserPass2::note(const String& partId,
                 headScheme = isGerman ? NoteHeadScheme::HEAD_PITCHNAME_GERMAN : NoteHeadScheme::HEAD_PITCHNAME;
             } else {
                 const std::vector<String> names = { u"Do", u"Re", u"Mi", u"Fa", u"Sol", u"La", u"Si" };
-                const bool isFixed = mnp.step() >= 0 && mnp.step() < static_cast<int>(names.size()) && names.at(mnp.step()) == noteheadText;
+                const int step = (mnp.step() >= 0 && mnp.step() < static_cast<int>(names.size())) ? mnp.step() : 0;
+                const bool isFixed = names.at(step) == noteheadText;
                 headScheme = isFixed ? NoteHeadScheme::HEAD_SOLFEGE_FIXED : NoteHeadScheme::HEAD_SOLFEGE;
             }
         } else if (m_e.name() == "rest") {
