@@ -861,7 +861,7 @@ TEST_F(Engraving_SelectionFilterTests, escAfterInsertingMeasuresFollowsTheSelect
     delete score;
 }
 
-TEST_F(Engraving_SelectionFilterTests, doubleDurationOfRangeMakesListOfNewElements)
+TEST_F(Engraving_SelectionFilterTests, doubleDurationOfRangeKeepsRange)
 {
     MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
     ASSERT_TRUE(score);
@@ -872,12 +872,9 @@ TEST_F(Engraving_SelectionFilterTests, doubleDurationOfRangeMakesListOfNewElemen
 
     doubleDuration(score);
 
-    ASSERT_TRUE(score->selection().isList());
-    ASSERT_TRUE(score->selection().canRevertToRange());
-    EXPECT_EQ(selectedNotes(score).size(), noteCount);
-
-    EXPECT_TRUE(score->selection().revertToRange());
+    //! [EXPECT] The new, longer content is still selected as a range, so that it can be scaled again
     ASSERT_TRUE(score->selection().isRange());
+    EXPECT_EQ(selectedNotes(score).size(), noteCount);
     EXPECT_EQ(score->selection().tickStart(), Fraction(0, 1));
     EXPECT_EQ(score->selection().tickEnd(), score->firstMeasure()->nextMeasure()->endTick());
 
@@ -1072,6 +1069,38 @@ TEST_F(Engraving_SelectionFilterTests, deleteListOfBothNoteParentheses)
     deleteSelection(score);
 
     EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+static std::vector<int> durationsOfTrack(const Score* score, track_idx_t track)
+{
+    std::vector<int> durations;
+    for (Segment* s = score->firstSegment(SegmentType::ChordRest); s; s = s->next1(SegmentType::ChordRest)) {
+        if (const EngravingItem* e = s->element(track)) {
+            durations.push_back(toChordRest(e)->actualTicks().ticks());
+        }
+    }
+    return durations;
+}
+
+TEST_F(Engraving_SelectionFilterTests, halveThenDoubleRangeRestoresDurations)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+    const std::vector<int> durations = durationsOfTrack(score, 0);
+
+    score->select(score->firstMeasure());
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - halve duration"));
+    EditDuration::halfDuration(score->transactionManager()->currentOrDummyTransaction(), score);
+    score->endCmd();
+    ASSERT_TRUE(score->selection().isRange());
+
+    doubleDuration(score);
+
+    EXPECT_TRUE(score->selection().isRange());
+    EXPECT_EQ(durationsOfTrack(score, 0), durations);
 
     delete score;
 }
