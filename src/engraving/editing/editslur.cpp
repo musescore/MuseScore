@@ -25,6 +25,7 @@
 #include "../dom/barline.h"
 #include "../dom/chord.h"
 #include "../dom/factory.h"
+#include "../dom/guitarbend.h"
 #include "../dom/measure.h"
 #include "../dom/note.h"
 #include "../dom/score.h"
@@ -33,11 +34,28 @@
 #include "../dom/slur.h"
 #include "../dom/utils.h"
 
+#include "navigation.h"
+
 using namespace mu::engraving;
 
 static bool hasAutoDirection(const Slur* slur)
 {
     return slur && slur->slurDirection() == DirectionV::AUTO;
+}
+
+// The chord or rest the music goes on to after chordRest: none before a jump or at the end of a first ending
+static ChordRest* nextChordRestInRepeatSection(ChordRest* chordRest)
+{
+    ChordRestNavigateOptions options;
+    options.disableOverRepeats = true;
+    return Navigation::nextChordRest(chordRest, options);
+}
+
+// A hammer-on/pull-off from a chord needs an end note when no chord comes right after it
+static bool hammerOnPullOffNeedsEndNote(ChordRest* firstChordRest)
+{
+    const ChordRest* next = nextChordRestInRepeatSection(firstChordRest);
+    return firstChordRest->isChord() && !(next && next->isChord());
 }
 
 std::vector<EditSlur::AddedSlur> EditSlur::addSlurs(Transaction& tx, Score* score, const Slur* slurTemplate)
@@ -187,6 +205,7 @@ EditSlur::AddedSlur EditSlur::addSlur(Transaction&, Score* score, EngravingItem*
     }
 
     const bool toNextChord = !secondItem;
+    const bool endGiven = secondChordRest;
     Slur* slur = firstChordRest->slur(secondChordRest);
 
     // A slur whose direction was set by hand doesn't count, so another can be added
@@ -199,6 +218,11 @@ EditSlur::AddedSlur EditSlur::addSlur(Transaction&, Score* score, EngravingItem*
     if (alreadyThere) {
         // Replace existing slur with HOPO
         score->undoRemoveElement(slur);
+    }
+    if (isHammerOnPullOff && !endGiven && hammerOnPullOffNeedsEndNote(firstChordRest)) {
+        if (Note* endNote = GuitarBend::createEndNote(toChord(firstChordRest)->upNote())) {
+            secondChordRest = endNote->chord();
+        }
     }
 
     return { score->addSlur(firstChordRest, secondChordRest, slurTemplate), alreadyThere, toNextChord };

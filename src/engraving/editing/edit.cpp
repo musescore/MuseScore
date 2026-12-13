@@ -676,16 +676,8 @@ Slur* Score::addSlur(ChordRest* firstChordRest, ChordRest* secondChordRest, cons
         options.disableOverRepeats = true;
         secondChordRest = Navigation::nextChordRest(firstChordRest, options);
 
-        if (!secondChordRest || !secondChordRest->isChord()) {
-            if (slurTemplate && slurTemplate->isHammerOnPullOff() && firstChordRest->isChord()) {
-                Note* endNote = GuitarBend::createEndNote(toChord(firstChordRest)->upNote());
-                if (endNote) {
-                    secondChordRest = endNote->chord();
-                }
-            }
-            if (!secondChordRest) {
-                secondChordRest = firstChordRest;
-            }
+        if (!secondChordRest) {
+            secondChordRest = firstChordRest;
         } else if (secondChordRest->isChord()) {
             bool firstChordRestIsTiedToSecond = firstChordRest->isChord() && toChord(firstChordRest)->allNotesTiedToNext()
                                                 && toChord(firstChordRest)->upNote()->tieFor()->endNote()->parent() == secondChordRest;
