@@ -305,6 +305,14 @@ static void xmlSetPitch(Note* n, int step, int alter, double tuning, int octave,
     // ensure sane values
     pitch = std::clamp(pitch, 0, 127);
 
+    if (step < 0 || step > 6) {
+        // invalid step: step2tpc() would index outside its table
+        n->setPitch(pitch);
+        n->setTpcFromPitch();
+        n->setTuning(tuning);
+        return;
+    }
+
     int tpc2 = step2tpc(step, AccidentalVal(alter));
     int tpc1 = Transpose::transposeTpc(tpc2, intval, true);
     n->setPitch(pitch, tpc1, tpc2);
