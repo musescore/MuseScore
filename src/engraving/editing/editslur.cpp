@@ -35,6 +35,11 @@
 
 using namespace mu::engraving;
 
+static bool hasAutoDirection(const Slur* slur)
+{
+    return slur && slur->slurDirection() == DirectionV::AUTO;
+}
+
 std::vector<EditSlur::AddedSlur> EditSlur::addSlurs(Transaction& tx, Score* score, const Slur* slurTemplate)
 {
     std::vector<AddedSlur> addedSlurs;
@@ -183,13 +188,18 @@ EditSlur::AddedSlur EditSlur::addSlur(Transaction&, Score* score, EngravingItem*
 
     const bool toNextChord = !secondItem;
     Slur* slur = firstChordRest->slur(secondChordRest);
-    if (!slur || slur->slurDirection() != DirectionV::AUTO) {
-        return { score->addSlur(firstChordRest, secondChordRest, slurTemplate), false, toNextChord };
-    } else if (slurTemplate && slurTemplate->isHammerOnPullOff()) {
+
+    // A slur whose direction was set by hand doesn't count, so another can be added
+    const bool alreadyThere = hasAutoDirection(slur);
+    const bool isHammerOnPullOff = slurTemplate && slurTemplate->isHammerOnPullOff();
+
+    if (alreadyThere && !isHammerOnPullOff) {
+        return { slur, false, toNextChord };
+    }
+    if (alreadyThere) {
         // Replace existing slur with HOPO
         score->undoRemoveElement(slur);
-        return { score->addSlur(firstChordRest, secondChordRest, slurTemplate), true, toNextChord };
     }
 
-    return { slur, false, toNextChord };
+    return { score->addSlur(firstChordRest, secondChordRest, slurTemplate), alreadyThere, toNextChord };
 }
