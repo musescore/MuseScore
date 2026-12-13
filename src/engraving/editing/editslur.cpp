@@ -43,6 +43,21 @@ static bool hasAutoDirection(const Slur* slur)
     return slur && slur->slurDirection() == DirectionV::AUTO;
 }
 
+// The slur with automatic direction between two chords or rests that isn't partial: a partial one goes on past a
+// barline or comes from before it
+static Slur* nonPartialAutoSlur(const ChordRest* firstChordRest, const ChordRest* secondChordRest)
+{
+    const int tick = firstChordRest->tick().ticks();
+    for (const auto& interval : firstChordRest->score()->spannerMap().findOverlapping(tick, tick + 1)) {
+        Slur* slur = interval.value->isSlur() ? toSlur(interval.value) : nullptr;
+        if (hasAutoDirection(slur) && slur->startElement() == firstChordRest && slur->endElement() == secondChordRest
+            && !slur->isOutgoing() && !slur->isIncoming()) {
+            return slur;
+        }
+    }
+    return nullptr;
+}
+
 // The chord or rest the music goes on to after chordRest: none before a jump or at the end of a first ending
 static ChordRest* nextChordRestInRepeatSection(ChordRest* chordRest)
 {
@@ -243,6 +258,12 @@ EditSlur::AddedSlur EditSlur::addSlur(Transaction&, Score* score, EngravingItem*
     Slur* slur = firstChordRest->slur(secondChordRest);
     if (!endGiven) {
         secondChordRest = defaultSlurEnd(firstChordRest);
+
+        // ChordRest::slur() only finds a slur that ends on the next chord or rest.
+        // With tied notes the slur ends further on, so look for one there too
+        if (!hasAutoDirection(slur)) {
+            slur = nonPartialAutoSlur(firstChordRest, secondChordRest);
+        }
     }
 
     // A slur whose direction was set by hand doesn't count, so another can be added
