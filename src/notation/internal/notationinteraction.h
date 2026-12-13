@@ -54,6 +54,7 @@
 namespace mu::engraving {
 class Lasso;
 class Transaction;
+class UndoableTransaction;
 
 enum class HarmonyType : unsigned char;
 }
@@ -414,7 +415,9 @@ private:
     void notifyAboutTextEditingChanged();
     void notifyAboutTextEditingEnded(TextBase* text);
     void notifyAboutNoteInputStateChanged();
-    void showItemAfterUndoRedo();
+    const EngravingItem* undoRedoTargetItem() const;
+    void showItemAfterUndoRedo(const EngravingItem* prevItem,
+                               const std::vector<const mu::engraving::UndoableTransaction*>& transactions);
     void doDragLasso(const muse::PointF& p);
     void endLasso();
 

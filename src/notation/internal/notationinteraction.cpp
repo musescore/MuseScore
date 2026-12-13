@@ -123,6 +123,8 @@
 #include "engraving/editing/implodeexplode.h"
 #include "engraving/editing/splitjoinmeasure.h"
 #include "engraving/editing/textedit.h"
+#include "engraving/editing/transaction/undoablecommand.h"
+#include "engraving/editing/transaction/undostack.h"
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transpose.h"
 #include "engraving/rendering/iscorerenderer.h"
@@ -4467,41 +4469,103 @@ const TextBase* NotationInteraction::editedText() const
 
 void NotationInteraction::undo()
 {
+    const EngravingItem* prevItem = undoRedoTargetItem();
+    const mu::engraving::UndoStack* stack = score() ? score()->undoStack() : nullptr;
+    const mu::engraving::UndoableTransaction* transaction = stack ? stack->last() : nullptr;
+
     m_undoStack->undo(&m_editData);
-    showItemAfterUndoRedo();
+
+    showItemAfterUndoRedo(prevItem, { transaction });
 }
 
 void NotationInteraction::redo()
 {
+    const EngravingItem* prevItem = undoRedoTargetItem();
+    const mu::engraving::UndoStack* stack = score() ? score()->undoStack() : nullptr;
+    const mu::engraving::UndoableTransaction* transaction = stack ? stack->next() : nullptr;
+
     m_undoStack->redo(&m_editData);
-    showItemAfterUndoRedo();
+
+    showItemAfterUndoRedo(prevItem, { transaction });
 }
 
 void NotationInteraction::undoRedoToIndex(size_t idx)
 {
     endEditElement();
+
+    const EngravingItem* prevItem = undoRedoTargetItem();
+    std::vector<const mu::engraving::UndoableTransaction*> transactions;
+
+    if (const mu::engraving::UndoStack* stack = score() ? score()->undoStack() : nullptr) {
+        const size_t current = stack->currentIndex();
+        const size_t from = std::min(current, idx);
+        const size_t to = std::min(std::max(current, idx), stack->size());
+        for (size_t i = from + 1; i <= to; ++i) {
+            transactions.push_back(stack->lastAtIndex(i));
+        }
+    }
+
     m_undoStack->undoRedoToIndex(idx, &m_editData);
-    showItemAfterUndoRedo();
+
+    showItemAfterUndoRedo(prevItem, transactions);
 }
 
-void NotationInteraction::showItemAfterUndoRedo()
+const EngravingItem* NotationInteraction::undoRedoTargetItem() const
 {
     if (!score()) {
+        return nullptr;
+    }
+
+    if (m_noteInput->isNoteInputMode()) {
+        if (const EngravingItem* cr = m_noteInput->state().cr()) {
+            return cr;
+        }
+    }
+
+    const mu::engraving::Selection& sel = score()->selection();
+    return sel.isRange() ? sel.activeCR() : sel.element();
+}
+
+void NotationInteraction::showItemAfterUndoRedo(const EngravingItem* prevItem,
+                                                const std::vector<const mu::engraving::UndoableTransaction*>& transactions)
+{
+    const EngravingItem* item = undoRedoTargetItem();
+    if (!item) {
         return;
     }
 
-    const EngravingItem* item = nullptr;
-
-    if (m_noteInput->isNoteInputMode()) {
-        item = m_noteInput->state().cr();
+    //! NOTE: the cursor/selection has moved, e.g. undoing note input
+    //! (prevItem may be already deleted here, it is only compared, never dereferenced)
+    if (item != prevItem) {
+        showItem(item);
+        return;
     }
 
-    if (!item) {
-        const mu::engraving::Selection& sel = score()->selection();
-        item = sel.isRange() ? sel.activeCR() : sel.element();
-    }
+    //! NOTE: the cursor/selection is the same, so pan only if the item itself (or its children) has been changed.
+    //! Score-wide changes (style, page settings, layout panel, ...) should not move the view
+    auto isItemOrItsChild = [item](const mu::engraving::EngravingObject* obj) {
+        for (const mu::engraving::EngravingObject* o = obj; o; o = o->parent()) {
+            if (o == item) {
+                return true;
+            }
+        }
+        return false;
+    };
 
-    showItem(item);
+    for (const mu::engraving::UndoableTransaction* transaction : transactions) {
+        if (!transaction) {
+            continue;
+        }
+
+        for (const mu::engraving::UndoableCommand* command : transaction->commands()) {
+            for (const mu::engraving::EngravingObject* obj : command->objectItems()) {
+                if (isItemOrItsChild(obj)) {
+                    showItem(item);
+                    return;
+                }
+            }
+        }
+    }
 }
 
 muse::async::Notification NotationInteraction::textEditingStarted() const
