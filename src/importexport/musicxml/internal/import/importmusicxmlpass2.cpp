@@ -299,19 +299,17 @@ static void xmlSetPitch(Note* n, int step, int alter, double tuning, int octave,
     //LOGD("  staff=%p instr=%p dia=%d chro=%d",
     //       staff, instr, static_cast<int>(intval.diatonic), static_cast<int>(intval.chromatic));
 
+    if (step < 0 || step > 6) {
+        // invalid step: fall back to C so step2tpc() stays in range
+        LOGD("xmlSetPitch: illegal step %d", step);
+        step = 0;
+    }
+
     int pitch = MusicXmlStepAltOct2Pitch(step, alter, octave);
     pitch += intval.chromatic;   // assume not in concert pitch
     pitch += 12 * octaveShift;   // correct for octave shift
     // ensure sane values
     pitch = std::clamp(pitch, 0, 127);
-
-    if (step < 0 || step > 6) {
-        // invalid step: step2tpc() would index outside its table
-        n->setPitch(pitch);
-        n->setTpcFromPitch();
-        n->setTuning(tuning);
-        return;
-    }
 
     int tpc2 = step2tpc(step, AccidentalVal(alter));
     int tpc1 = Transpose::transposeTpc(tpc2, intval, true);
