@@ -61,8 +61,10 @@ public:
 
     static bool canNavigateToNextSyllable(const InitialState& state);
 
-    // nullptr when the dash only extends past a following repeat
-    static Lyrics* navigateToNextSyllable(Transaction& tx, Score* score, const InitialState& state);
+    // nullptr when the dash only extends past a following repeat.
+    // Without addNewLyrics, the caller adds new lyrics in a separate transaction.
+    // Leaving empty new lyrics rolls back the transaction that added them, so it must not hold other changes.
+    static Lyrics* navigateToNextSyllable(Transaction& tx, Score* score, const InitialState& state, bool addNewLyrics = true);
 
     struct MelismaEnds {
         Lyrics* nextLyrics = nullptr;
@@ -84,7 +86,9 @@ public:
     };
 
     // Unless moveOnly, a forward move ends the word
-    static NavigatedLyrics navigateToLyrics(Transaction& tx, Score* score, const InitialState& state, bool back, bool moveOnly);
+    // See navigateToNextSyllable for addNewLyrics
+    static NavigatedLyrics navigateToLyrics(Transaction& tx, Score* score, const InitialState& state, bool back, bool moveOnly,
+                                            bool addNewLyrics = true);
 
     static Lyrics* navigateToVerse(Transaction& tx, Score* score, const InitialState& state, int verse);
 

@@ -62,7 +62,7 @@ bool EditLyrics::canNavigateToNextSyllable(const InitialState& state)
     return findNextSyllableSegment(state, toLyricTrack) || state.hasFollowingRepeat || state.hasPrecedingRepeat;
 }
 
-Lyrics* EditLyrics::navigateToNextSyllable(Transaction&, Score* score, const InitialState& state)
+Lyrics* EditLyrics::navigateToNextSyllable(Transaction&, Score* score, const InitialState& state, bool addNewLyrics)
 {
     ChordRest* initialCR = state.chordRest;
     const track_idx_t track = state.track;
@@ -202,7 +202,7 @@ Lyrics* EditLyrics::navigateToNextSyllable(Transaction&, Score* score, const Ini
         prevPartialLyricsLine->triggerLayout();
     }
 
-    if (newLyrics) {
+    if (newLyrics && addNewLyrics) {
         score->undoAddElement(toLyrics);
     }
 
@@ -351,7 +351,7 @@ bool EditLyrics::canNavigateToLyrics(const InitialState& state, bool back)
 }
 
 EditLyrics::NavigatedLyrics EditLyrics::navigateToLyrics(Transaction&, Score* score, const InitialState& state, bool back,
-                                                         bool moveOnly)
+                                                         bool moveOnly, bool addNewLyrics)
 {
     const track_idx_t track = state.track;
     const int verse = state.verse;
@@ -424,7 +424,7 @@ EditLyrics::NavigatedLyrics EditLyrics::navigateToLyrics(Transaction&, Score* sc
         }
     }
 
-    if (newLyrics) {
+    if (newLyrics && addNewLyrics) {
         score->undoAddElement(nextLyrics);
     }
 

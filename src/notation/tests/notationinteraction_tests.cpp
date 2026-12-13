@@ -32,6 +32,7 @@
 #include "engraving/dom/factory.h"
 #include "engraving/dom/instrchange.h"
 #include "engraving/dom/instrtemplate.h"
+#include "engraving/dom/lyrics.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/mscore.h"
@@ -377,4 +378,84 @@ TEST_F(Notation_NotationInteractionTests, SwapSelection_PasteChangesTheSelection
     ASSERT_TRUE(swapped.hasFormat(originalType));
     EXPECT_EQ(swapped.data(originalType), originalData);
     EXPECT_EQ(swapped.formats().size(), 1u);
+}
+
+TEST_F(Notation_NotationInteractionTests, NavigateToNextSyllable_DashTwiceFromMelisma_KeepsHyphen)
+{
+    //! [GIVEN] "me" with a melisma over the 2nd note, "o" on the 3rd note
+    Segment* seg1 = score()->firstMeasure()->first(SegmentType::ChordRest);
+    Segment* seg3 = seg1->next1(SegmentType::ChordRest)->next1(SegmentType::ChordRest);
+    ChordRest* cr1 = toChordRest(seg1->element(0));
+    ChordRest* cr2 = toChordRest(seg1->next1(SegmentType::ChordRest)->element(0));
+    ChordRest* cr3 = toChordRest(seg3->element(0));
+
+    score()->startCmd(TranslatableString::untranslatable("setup lyrics"));
+    Lyrics* me = Factory::createLyrics(cr1);
+    me->setTrack(0);
+    me->setVerse(0);
+    me->setXmlText(u"me");
+    me->setSyllabic(LyricsSyllabic::SINGLE);
+    me->setTicks(cr2->ticks());
+    score()->undoAddElement(me);
+    Lyrics* o = Factory::createLyrics(cr3);
+    o->setTrack(0);
+    o->setVerse(0);
+    o->setXmlText(u"o");
+    o->setSyllabic(LyricsSyllabic::SINGLE);
+    score()->undoAddElement(o);
+    score()->endCmd();
+    ASSERT_EQ(me->ticks(), cr2->ticks());
+
+    //! [WHEN] Editing "me" and pressing `-` twice (the 2nd time in the empty lyric created by the 1st)
+    m_notation->interaction()->startEditText(me);
+    m_notation->interaction()->navigateToNextSyllable();
+    ASSERT_TRUE(cr2->lyrics(0, PlacementV::BELOW));
+    m_notation->interaction()->navigateToNextSyllable();
+
+    //! [THEN] "me" is the beginning of a hyphenated word, without melisma, "o" ends it
+    Lyrics* meAfter = cr1->lyrics(0, PlacementV::BELOW);
+    ASSERT_TRUE(meAfter);
+    EXPECT_EQ(meAfter->xmlText(), u"me");
+    EXPECT_EQ(meAfter->syllabic(), LyricsSyllabic::BEGIN);
+    EXPECT_TRUE(meAfter->ticks().isZero());
+    EXPECT_EQ(cr2->lyrics(0, PlacementV::BELOW), nullptr);
+    Lyrics* oAfter = cr3->lyrics(0, PlacementV::BELOW);
+    ASSERT_TRUE(oAfter);
+    EXPECT_EQ(oAfter->syllabic(), LyricsSyllabic::END);
+}
+
+TEST_F(Notation_NotationInteractionTests, NavigateToLyrics_SpaceIntoNewLyricAndExit_KeepsPreviousLyricChange)
+{
+    //! [GIVEN] "me" on the 1st note, nothing on the 2nd
+    Segment* seg1 = score()->firstMeasure()->first(SegmentType::ChordRest);
+    ChordRest* cr1 = toChordRest(seg1->element(0));
+    ChordRest* cr2 = toChordRest(seg1->next1(SegmentType::ChordRest)->element(0));
+
+    score()->startCmd(TranslatableString::untranslatable("setup lyrics"));
+    Lyrics* me = Factory::createLyrics(cr1);
+    me->setTrack(0);
+    me->setVerse(0);
+    me->setXmlText(u"me");
+    me->setSyllabic(LyricsSyllabic::BEGIN);
+    score()->undoAddElement(me);
+    score()->endCmd();
+
+    //! [WHEN] Pressing Space on "me" (creates an empty lyric on the 2nd note) and leaving that empty lyric
+    m_notation->interaction()->startEditText(me);
+    m_notation->interaction()->navigateToLyrics(MoveDirection::Right);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    m_notation->interaction()->endEditText();
+
+    //! [THEN] The empty lyric is gone, "me" is a single-syllable word
+    EXPECT_EQ(cr2->lyrics(0, PlacementV::BELOW), nullptr);
+    Lyrics* meAfter = cr1->lyrics(0, PlacementV::BELOW);
+    ASSERT_TRUE(meAfter);
+    EXPECT_EQ(meAfter->xmlText(), u"me");
+    EXPECT_EQ(meAfter->syllabic(), LyricsSyllabic::SINGLE);
+
+    //! [THEN] Undoing the navigation restores the beginning of the word
+    m_notation->undoStack()->undo(nullptr);
+    Lyrics* meUndone = cr1->lyrics(0, PlacementV::BELOW);
+    ASSERT_TRUE(meUndone);
+    EXPECT_EQ(meUndone->syllabic(), LyricsSyllabic::BEGIN);
 }

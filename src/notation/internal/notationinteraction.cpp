@@ -6734,8 +6734,14 @@ void NotationInteraction::navigateToLyrics(bool back, bool moveOnly, bool end)
 
     EditLyrics::NavigatedLyrics navigated;
     transaction(TranslatableString("undoableAction", "Navigate to lyrics"), [&](Transaction& tx) {
-        navigated = EditLyrics::navigateToLyrics(tx, score(), state, back, moveOnly);
+        navigated = EditLyrics::navigateToLyrics(tx, score(), state, back, moveOnly, /*addNewLyrics*/ false);
     });
+    if (navigated.isNew) {
+        // Leaving empty new lyrics rolls this back, so it must not hold the navigation changes
+        transaction(TranslatableString("undoableAction", "Navigate to lyrics"), [&](Transaction&) {
+            score()->undoAddElement(navigated.lyrics);
+        });
+    }
     Lyrics* nextLyrics = navigated.lyrics;
     if (!nextLyrics) {
         return;
@@ -6777,10 +6783,17 @@ void NotationInteraction::navigateToNextSyllable()
 
     Lyrics* toLyrics = nullptr;
     transaction(TranslatableString("undoableAction", "Navigate to next syllable"), [&](Transaction& tx) {
-        toLyrics = EditLyrics::navigateToNextSyllable(tx, score(), state);
+        toLyrics = EditLyrics::navigateToNextSyllable(tx, score(), state, /*addNewLyrics*/ false);
     });
     if (!toLyrics) {
         return;
+    }
+
+    if (toLyrics->chordRest()->lyrics(toLyrics->verse(), toLyrics->placement()) != toLyrics) {
+        // Leaving empty new lyrics rolls this back, so it must not hold the navigation changes
+        transaction(TranslatableString("undoableAction", "Navigate to next syllable"), [&](Transaction&) {
+            score()->undoAddElement(toLyrics);
+        });
     }
 
     score()->select(toLyrics, SelectType::SINGLE, 0);
