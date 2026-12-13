@@ -2318,6 +2318,12 @@ EngravingItem* Segment::prevElement(staff_idx_t activeStaff)
         assert(el->isChord());
         return toChord(el)->prevElement();
     }
+    case ElementType::PARENTHESIS: {
+        if (e->ownershipParent() && e->ownershipParent()->isChord()) {
+            return toChord(e->ownershipParent())->prevElement();
+        }
+        [[fallthrough]];
+    }
     default: {
         EngravingItem* el = e;
         Segment* seg = this;

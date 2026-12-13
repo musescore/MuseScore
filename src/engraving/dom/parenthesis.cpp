@@ -22,6 +22,9 @@
 
 #include "parenthesis.h"
 
+#include "translation.h"
+
+#include "chord.h"
 #include "segment.h"
 #include "types/typesconv.h"
 
@@ -73,6 +76,21 @@ PropertyValue Parenthesis::propertyDefault(Pid pid) const
 
 String Parenthesis::accessibleInfo() const
 {
+    const EngravingItem* parent = ownershipParentItem();
+    if (parent && parent->isChord()) {
+        const Chord* chord = toChord(parent);
+        const NoteParenthesisInfo* info = chord->findNoteParenthesisInfo(this);
+        if (info && info->notes().size() > 1) {
+            return muse::mtrc("engraving", "Parentheses around notes");
+        }
+        return muse::mtrc("engraving", "Parentheses around note");
+    }
+
+    if (parent && !parent->isType(ElementType::DUMMY)) {
+        return muse::mtrc("engraving", "%1: %2 around %3")
+               .arg(EngravingItem::accessibleInfo(), TConv::translatedUserName(direction()), parent->translatedTypeUserName());
+    }
+
     return String(u"%1: %2").arg(EngravingItem::accessibleInfo(), TConv::translatedUserName(direction()));
 }
 

@@ -1027,8 +1027,13 @@ EngravingItem* ChordRest::prevElement()
 
     staff_idx_t staffId = e->staffIdx();
     EngravingItem* prevItem = segment()->prevElement(staffId);
-    if (prevItem && prevItem->isNote()) {
-        const Chord* prevChord = toNote(prevItem)->chord();
+    if (prevItem) {
+        const Chord* prevChord = nullptr;
+        if (prevItem->isNote()) {
+            prevChord = toNote(prevItem)->chord();
+        } else if (prevItem->isParenthesis() && prevItem->ownershipParent() && prevItem->ownershipParent()->isChord()) {
+            prevChord = toChord(prevItem->ownershipParent());
+        }
         if (prevChord && !prevChord->articulations().empty()) {
             return prevChord->articulations().back();
         }

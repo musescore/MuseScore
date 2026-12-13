@@ -1310,6 +1310,17 @@ NoteParenthesisInfo* Chord::findNoteParenthesisInfo(const Parenthesis* paren)
     return nullptr;
 }
 
+const NoteParenthesisInfo* Chord::findNoteParenthesisInfo(const Parenthesis* paren) const
+{
+    for (const NoteParenthesisInfo* infoPtr : m_noteParens) {
+        if (paren == infoPtr->leftParen() || paren == infoPtr->rightParen()) {
+            return infoPtr;
+        }
+    }
+
+    return nullptr;
+}
+
 const NoteParenthesisInfo* Chord::findNoteParenthesisInfo(const Note* note) const
 {
     for (const NoteParenthesisInfo* infoPtr : m_noteParens) {
@@ -2353,6 +2364,22 @@ EngravingItem* Chord::nextElement()
         e = score()->selection().elements().front();
     }
 
+    auto afterNotesElement = [this]() -> EngravingItem* {
+        for (NoteParenthesisInfo* info : m_noteParens) {
+            if (info && info->leftParen()) {
+                return info->leftParen();
+            }
+        }
+        if (m_arpeggio) {
+            return m_arpeggio;
+        } else if (m_tremoloTwoChord) {
+            return m_tremoloTwoChord;
+        } else if (m_tremoloSingleChord) {
+            return m_tremoloSingleChord;
+        }
+        return nullptr;
+    };
+
     switch (e->type()) {
     case ElementType::SYMBOL:
     case ElementType::IMAGE:
@@ -2361,12 +2388,8 @@ EngravingItem* Chord::nextElement()
     case ElementType::BEND: {
         Note* n = toNote(e->ownershipParent());
         if (n == m_notes.front()) {
-            if (m_arpeggio) {
-                return m_arpeggio;
-            } else if (m_tremoloTwoChord) {
-                return m_tremoloTwoChord;
-            } else if (m_tremoloSingleChord) {
-                return m_tremoloSingleChord;
+            if (EngravingItem* next = afterNotesElement()) {
+                return next;
             }
             break;
         }
@@ -2391,12 +2414,8 @@ EngravingItem* Chord::nextElement()
         Note* n = toNote(elSt);
         assert(n != NULL);
         if (n == m_notes.front()) {
-            if (m_arpeggio) {
-                return m_arpeggio;
-            } else if (m_tremoloTwoChord) {
-                return m_tremoloTwoChord;
-            } else if (m_tremoloSingleChord) {
-                return m_tremoloSingleChord;
+            if (EngravingItem* next = afterNotesElement()) {
+                return next;
             }
             break;
         }
@@ -2404,6 +2423,27 @@ EngravingItem* Chord::nextElement()
             if (i == n) {
                 return *(&i - 1);
             }
+        }
+        break;
+    }
+    case ElementType::PARENTHESIS: {
+        const Parenthesis* paren = toParenthesis(e);
+        for (size_t i = 0; i < m_noteParens.size(); ++i) {
+            if (m_noteParens[i]->leftParen() == paren || m_noteParens[i]->rightParen() == paren) {
+                for (size_t j = i + 1; j < m_noteParens.size(); ++j) {
+                    if (m_noteParens[j] && m_noteParens[j]->leftParen()) {
+                        return m_noteParens[j]->leftParen();
+                    }
+                }
+                break;
+            }
+        }
+        if (m_arpeggio) {
+            return m_arpeggio;
+        } else if (m_tremoloTwoChord) {
+            return m_tremoloTwoChord;
+        } else if (m_tremoloSingleChord) {
+            return m_tremoloSingleChord;
         }
         break;
     }
@@ -2422,12 +2462,8 @@ EngravingItem* Chord::nextElement()
 
     case ElementType::NOTE: {
         if (e == m_notes.front()) {
-            if (m_arpeggio) {
-                return m_arpeggio;
-            } else if (m_tremoloTwoChord) {
-                return m_tremoloTwoChord;
-            } else if (m_tremoloSingleChord) {
-                return m_tremoloSingleChord;
+            if (EngravingItem* next = afterNotesElement()) {
+                return next;
             }
             break;
         }
@@ -2518,6 +2554,29 @@ EngravingItem* Chord::prevElement()
     case ElementType::ARPEGGIO:
     case ElementType::CHORD_BRACKET:
     {
+        for (auto it = m_noteParens.rbegin(); it != m_noteParens.rend(); ++it) {
+            if (*it && (*it)->leftParen()) {
+                return (*it)->leftParen();
+            }
+        }
+        Note* n = m_notes.front();
+        EngravingItem* elN = n->lastElementBeforeSegment();
+        assert(elN != NULL);
+        return elN;
+    }
+
+    case ElementType::PARENTHESIS: {
+        const Parenthesis* paren = toParenthesis(e);
+        for (size_t i = 0; i < m_noteParens.size(); ++i) {
+            if (m_noteParens[i]->leftParen() == paren || m_noteParens[i]->rightParen() == paren) {
+                for (size_t j = i; j > 0; --j) {
+                    if (m_noteParens[j - 1] && m_noteParens[j - 1]->leftParen()) {
+                        return m_noteParens[j - 1]->leftParen();
+                    }
+                }
+                break;
+            }
+        }
         Note* n = m_notes.front();
         EngravingItem* elN = n->lastElementBeforeSegment();
         assert(elN != NULL);
@@ -2542,12 +2601,18 @@ EngravingItem* Chord::lastElementBeforeSegment()
         return m_tremoloTwoChord;
     } else if (m_arpeggio) {
         return m_arpeggio;
-    } else {
-        Note* n = m_notes.front();
-        EngravingItem* elN = n->lastElementBeforeSegment();
-        assert(elN != NULL);
-        return elN;
     }
+
+    for (auto it = m_noteParens.rbegin(); it != m_noteParens.rend(); ++it) {
+        if (*it && (*it)->leftParen()) {
+            return (*it)->leftParen();
+        }
+    }
+
+    Note* n = m_notes.front();
+    EngravingItem* elN = n->lastElementBeforeSegment();
+    assert(elN != NULL);
+    return elN;
 }
 
 //---------------------------------------------------------

@@ -182,6 +182,7 @@ public:
     const NoteParenthesisInfoList& noteParentheses() const { return m_noteParens; }
     const NoteParenthesisInfo* findNoteParenthesisInfo(const Note* note) const;
     NoteParenthesisInfo* findNoteParenthesisInfo(const Parenthesis* paren);
+    const NoteParenthesisInfo* findNoteParenthesisInfo(const Parenthesis* paren) const;
     void addNoteParenthesisInfo(NoteParenthesisInfo* noteParenInfo);
     void removeNoteParenthesisInfo(const NoteParenthesisInfo* noteParenInfo);
     void addNoteToParenthesisInfo(Note* note, const Parenthesis* paren);

@@ -22,6 +22,8 @@
 
 #include "accidental.h"
 
+#include "translation.h"
+
 #include "types/symnames.h"
 #include "types/translatablestring.h"
 
@@ -546,6 +548,17 @@ bool Accidental::setProperty(Pid propertyId, const PropertyValue& v)
 
 String Accidental::accessibleInfo() const
 {
-    return String(u"%1: %2").arg(EngravingItem::accessibleInfo(), translatedSubtypeUserName());
+    String info = String(u"%1: %2").arg(EngravingItem::accessibleInfo(), translatedSubtypeUserName());
+    switch (m_bracket) {
+    case AccidentalBracket::PARENTHESIS:
+        return muse::mtrc("engraving", "%1 in parentheses").arg(info);
+    case AccidentalBracket::BRACKET:
+        return muse::mtrc("engraving", "%1 in brackets").arg(info);
+    case AccidentalBracket::BRACE:
+        return muse::mtrc("engraving", "%1 in braces").arg(info);
+    case AccidentalBracket::NONE:
+        break;
+    }
+    return info;
 }
 }
