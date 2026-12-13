@@ -7670,7 +7670,7 @@ void MusicXmlParserPass2::duration(Fraction& dura)
     if (elementText.toInt() > 0) {
         dura = m_pass1.calcTicks(elementText.toInt(), m_divs, &m_e);
     } else {
-        m_logger->logError(String(u"illegal duration %1").arg(dura.toString()), &m_e);
+        m_logger->logError(String(u"illegal duration %1").arg(elementText), &m_e);
     }
     //LOGD("duration %s valid %d", muPrintable(dura.print()), dura.isValid());
 }
