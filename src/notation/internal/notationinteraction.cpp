@@ -4334,9 +4334,19 @@ bool NotationInteraction::doTextEdit(const EditKeyInput& input, TextBase* tb)
     //: Double close quotation mark
     const String doubleCloseQuote = muse::mtrc("notation", u"”");
 
-    const String replacement = isSingleQuoteInput
-                               ? (useCloseQuote ? singleCloseQuote : singleOpenQuote)
-                               : (useCloseQuote ? doubleCloseQuote : doubleOpenQuote);
+    String replacement = isSingleQuoteInput
+                         ? (useCloseQuote ? singleCloseQuote : singleOpenQuote)
+                         : (useCloseQuote ? doubleCloseQuote : doubleOpenQuote);
+
+    // Use the quotation marks of the language of the score, if one was chosen
+    static muse::GlobalInject<IScoreTextTranslator> scoreTextTranslator;
+    const String language = score()->masterScore()->metaTag(SCORE_TEXT_LANGUAGE_META_TAG);
+    if (!language.empty() && scoreTextTranslator()) {
+        const String source = isSingleQuoteInput
+                              ? (useCloseQuote ? u"’" : u"‘")
+                              : (useCloseQuote ? u"”" : u"“");
+        replacement = scoreTextTranslator()->translate(language, "notation", source);
+    }
 
     tb->insertText(replacement);
     apply();
