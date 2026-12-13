@@ -51,6 +51,40 @@ static ChordRest* nextChordRestInRepeatSection(ChordRest* chordRest)
     return Navigation::nextChordRest(chordRest, options);
 }
 
+// Where a slur from firstChordRest ends when no end is given: on the next chord or rest, or past the notes tied on from
+// there. With nothing to go to, on firstChordRest itself
+static ChordRest* defaultSlurEnd(ChordRest* firstChordRest)
+{
+    ChordRest* secondChordRest = nextChordRestInRepeatSection(firstChordRest);
+
+    if (!secondChordRest) {
+        return firstChordRest;
+    }
+    if (!secondChordRest->isChord()) {
+        return secondChordRest;
+    }
+
+    bool firstChordRestIsTiedToSecond = firstChordRest->isChord() && toChord(firstChordRest)->allNotesTiedToNext()
+                                        && toChord(firstChordRest)->upNote()->tieFor()->endNote()->parent() == secondChordRest;
+
+    // Follow chain of tied notes and slur until the last
+    if (firstChordRestIsTiedToSecond || !firstChordRest->isGrace()) {
+        while (toChord(secondChordRest)->allNotesTiedToNext()) {
+            secondChordRest = toChord(secondChordRest)->upNote()->tieFor()->endNote()->chord();
+        }
+    }
+
+    // If the first chord rest is also tied to this chain, slur to the next non-tied note
+    if (firstChordRestIsTiedToSecond) {
+        ChordRest* nextCandidate = nextChordRestInRepeatSection(secondChordRest);
+        if (nextCandidate) {
+            secondChordRest = nextCandidate;
+        }
+    }
+
+    return secondChordRest;
+}
+
 // A hammer-on/pull-off from a chord needs an end note when no chord comes right after it
 static bool hammerOnPullOffNeedsEndNote(ChordRest* firstChordRest)
 {
@@ -207,6 +241,9 @@ EditSlur::AddedSlur EditSlur::addSlur(Transaction&, Score* score, EngravingItem*
     const bool toNextChord = !secondItem;
     const bool endGiven = secondChordRest;
     Slur* slur = firstChordRest->slur(secondChordRest);
+    if (!endGiven) {
+        secondChordRest = defaultSlurEnd(firstChordRest);
+    }
 
     // A slur whose direction was set by hand doesn't count, so another can be added
     const bool alreadyThere = hasAutoDirection(slur);

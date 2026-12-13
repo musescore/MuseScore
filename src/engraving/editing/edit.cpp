@@ -671,32 +671,8 @@ std::vector<Rest*> Score::setRests(const Fraction& _tick, track_idx_t track, con
 
 Slur* Score::addSlur(ChordRest* firstChordRest, ChordRest* secondChordRest, const Slur* slurTemplate)
 {
-    if (!secondChordRest) {
-        ChordRestNavigateOptions options;
-        options.disableOverRepeats = true;
-        secondChordRest = Navigation::nextChordRest(firstChordRest, options);
-
-        if (!secondChordRest) {
-            secondChordRest = firstChordRest;
-        } else if (secondChordRest->isChord()) {
-            bool firstChordRestIsTiedToSecond = firstChordRest->isChord() && toChord(firstChordRest)->allNotesTiedToNext()
-                                                && toChord(firstChordRest)->upNote()->tieFor()->endNote()->parent() == secondChordRest;
-
-            // Follow chain of tied notes and slur until the last
-            if (firstChordRestIsTiedToSecond || !firstChordRest->isGrace()) {
-                while (toChord(secondChordRest)->allNotesTiedToNext()) {
-                    secondChordRest = toChord(secondChordRest)->upNote()->tieFor()->endNote()->chord();
-                }
-            }
-
-            // If the first chord rest is also tied to this chain, slur to the next non-tied note
-            if (firstChordRestIsTiedToSecond) {
-                ChordRest* nextCandidate = Navigation::nextChordRest(secondChordRest, options);
-                if (nextCandidate) {
-                    secondChordRest = nextCandidate;
-                }
-            }
-        }
+    IF_ASSERT_FAILED(firstChordRest && secondChordRest) {
+        return nullptr;
     }
 
     Slur* slur = slurTemplate ? slurTemplate->clone() : Factory::createSlur(score()->dummy());
