@@ -1030,7 +1030,7 @@ bool NotationInteraction::canRevertToRange() const
 
 bool NotationInteraction::revertToRange()
 {
-    if (!canRevertToRange()) {
+    if (!canRevertToRange() || isDragStarted()) {
         return false;
     }
 

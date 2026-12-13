@@ -372,6 +372,10 @@ void UndoableTransaction::applySelectionInfo(const SelectionInfo& info, Selectio
         sel.setRevertRange(info.revertRange);
     } else if (info.staffStart != muse::nidx) {
         sel.setRangeTicks(info.tickStart, info.tickEnd, info.staffStart, info.staffEnd, info.startBox, info.endBox);
+    } else if (info.revertRange) {
+        // none of the listed elements can be selected again: select the range they came from
+        const RangeSnapshot& range = *info.revertRange;
+        sel.setRangeTicks(range.tick1, range.tick2, range.staffStart, range.staffEnd);
     }
 }
 

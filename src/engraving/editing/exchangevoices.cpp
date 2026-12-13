@@ -58,7 +58,20 @@ public:
 
     UNDO_TYPE(CommandType::ExchangeVoice)
     UNDO_NAME("ExchangeVoice")
-    UNDO_CHANGED_OBJECTS({ m_measure })
+
+    std::vector<EngravingObject*> objectItems() const override
+    {
+        std::vector<EngravingObject*> objects { m_measure };
+        // The measure has no staff, so also report the exchanged elements
+        for (Segment* s = m_measure->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+            for (track_idx_t track : { m_srcTrack, m_dstTrack }) {
+                if (EngravingItem* element = s->element(track)) {
+                    objects.push_back(element);
+                }
+            }
+        }
+        return objects;
+    }
 
 private:
     void doExchange(track_idx_t srcTrack, track_idx_t dstTrack);

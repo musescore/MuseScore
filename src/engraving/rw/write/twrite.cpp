@@ -1686,14 +1686,13 @@ void TWrite::writeProperties(const Spanner* item, XmlWriter& xml, WriteContext& 
         if (EngravingItem* startEl = item->startElement()) {
             EID startElEID = startEl->eid();
             if (!startElEID.isValid()) {
-                assert(item->anchor() == Spanner::Anchor::NOTE);
                 startElEID = startEl->assignNewEID();
             }
             xml.tag("startElement", startElEID.toStdString());
         }
         if (EngravingItem* endEl = item->endElement()) {
             EID endElEID = endEl->eid();
-            IF_ASSERT_FAILED(endElEID.isValid()) {
+            if (!endElEID.isValid()) {
                 endElEID = endEl->assignNewEID();
             }
             xml.tag("endElement", endElEID.toStdString());

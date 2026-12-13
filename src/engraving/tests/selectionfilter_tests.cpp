@@ -22,17 +22,24 @@
 
 #include <gtest/gtest.h>
 
+#include "engraving/dom/beam.h"
 #include "engraving/dom/chord.h"
 #include "engraving/dom/chordrest.h"
+#include "engraving/dom/excerpt.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/slur.h"
 #include "engraving/dom/stem.h"
 #include "engraving/dom/tuplet.h"
 
+#include "engraving/editing/editchord.h"
 #include "engraving/editing/editduration.h"
 #include "engraving/editing/editnote.h"
+#include "engraving/editing/edittie.h"
+#include "engraving/editing/exchangevoices.h"
+#include "engraving/editing/noteinput.h"
 #include "engraving/editing/edittuplet.h"
 #include "engraving/editing/paste.h"
 #include "engraving/editing/regroup.h"
@@ -1101,6 +1108,378 @@ TEST_F(Engraving_SelectionFilterTests, halveThenDoubleRangeRestoresDurations)
 
     EXPECT_TRUE(score->selection().isRange());
     EXPECT_EQ(durationsOfTrack(score, 0), durations);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, revertRangeCoversLengthenedElements)
+{
+    //! [GIVEN] A range over one beat of two voices, of which only the first one is selected
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter18.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+    score->selectionFilter().setFiltered(VoicesSelectionFilterTypes::SECOND_VOICE, false);
+    //! NOTE: the second beat, where the second voice has a note starting at the end of the range
+    ChordRest* cr = toChordRest(score->firstMeasure()->first(SegmentType::ChordRest)->next(SegmentType::ChordRest)->element(0));
+    score->select(cr, SelectType::RANGE);
+    const Fraction tickEnd = score->selection().tickEnd();
+
+    //! [WHEN] The list made from it is doubled in duration
+    movePitch(score, true);
+    doubleDuration(score);
+    ASSERT_TRUE(score->selection().canRevertToRange());
+    ASSERT_TRUE(score->selection().revertToRange());
+
+    //! [EXPECT] The range covers the longer chord
+    EXPECT_EQ(score->selection().tickEnd(), tickEnd + (tickEnd - score->selection().tickStart()));
+
+    delete score;
+}
+
+//! Two chords of measure 1 of addSlurs.mscx joined by a slur
+static MasterScore* readScoreWithSlur()
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    if (!score) {
+        return nullptr;
+    }
+    score->doLayout();
+
+    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
+    Segment* second = first->next(SegmentType::ChordRest);
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add slur"));
+    score->addSlur(toChordRest(first->element(0)), toChordRest(second->element(0)), nullptr);
+    score->endCmd();
+    return score;
+}
+
+static size_t slurCount(const Score* score)
+{
+    size_t count = 0;
+    for (const auto& [tick, spanner] : score->spannerMap().map()) {
+        count += spanner->isSlur() ? 1 : 0;
+    }
+    return count;
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListFromRangeWithSlur)
+{
+    MasterScore* score = readScoreWithSlur();
+    ASSERT_TRUE(score);
+    ASSERT_EQ(slurCount(score), 1u);
+
+    score->select(score->firstMeasure());
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+    deleteSelection(score);
+    EXPECT_EQ(slurCount(score), 0u);
+
+    //! [EXPECT] The slur was removed once, so that undo brings back only one
+    score->undoRedo(true, nullptr);
+    EXPECT_EQ(slurCount(score), 1u);
+    EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListWithReanchoredSlur)
+{
+    MasterScore* score = readScoreWithSlur();
+    ASSERT_TRUE(score);
+    ASSERT_EQ(slurCount(score), 1u);
+
+    Segment* second = score->firstMeasure()->first(SegmentType::ChordRest)->next(SegmentType::ChordRest);
+    Segment* third = second->next(SegmentType::ChordRest);
+    ASSERT_TRUE(third && third->element(0) && third->element(0)->isChord());
+    Chord* newStart = toChord(second->element(0));
+    Chord* newEnd = toChord(third->element(0));
+    Slur* slur = nullptr;
+    for (const auto& [tick, spanner] : score->spannerMap().map()) {
+        if (spanner->isSlur()) {
+            slur = toSlur(spanner);
+        }
+    }
+    ASSERT_TRUE(slur);
+
+    //! [GIVEN] The start of the slur is moved to the next chord, as when editing its anchors
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - move slur"));
+    slur->undoChangeProperty(Pid::SPANNER_TICK, newStart->tick());
+    slur->undoChangeProperty(Pid::SPANNER_TICKS, newEnd->tick() - newStart->tick());
+    slur->undoChangeStartEndElements(newStart, newEnd);
+    score->endCmd();
+    ASSERT_EQ(slur->startElement(), newStart);
+    ASSERT_FALSE(slur->spannerSegments().empty());
+
+    //! [WHEN] The slur is deleted together with all notes of its new start chord
+    std::vector<EngravingItem*> items { slur->frontSegment() };
+    items.insert(items.end(), newStart->notes().begin(), newStart->notes().end());
+    score->deselectAll();
+    for (EngravingItem* item : items) {
+        score->select(item, SelectType::ADD);
+    }
+    ASSERT_TRUE(score->selection().isList());
+    deleteSelection(score);
+    EXPECT_EQ(slurCount(score), 0u);
+
+    score->undoRedo(true, nullptr);
+    EXPECT_EQ(slurCount(score), 1u);
+    EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, undoOfListWithSlursOnlyRestoresRange)
+{
+    MasterScore* score = readScoreWithSlur();
+    ASSERT_TRUE(score);
+
+    //! [GIVEN] A range where no note position is selected, so that only items which undo cannot select again are listed
+    //! NOTE: note positions are only filtered in a range with a chord of several notes
+    Chord* chord = toChord(score->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add note"));
+    NoteVal noteVal(chord->upNote()->pitch() + 7);
+    NoteInput::addNote(score->transactionManager()->currentOrDummyTransaction(), score, chord, noteVal);
+    score->endCmd();
+    score->doLayout();
+    score->deselectAll();
+    score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::NONE, true);
+    score->selectionFilter().setIncludeSingleNotes(false);
+    score->select(score->firstMeasure());
+    const Fraction tickEnd = score->selection().tickEnd();
+
+    auto toggleVisible = [score]() {
+        score->startCmd(TranslatableString::untranslatable("Selection filter test - toggle visibility"));
+        const std::vector<EngravingItem*> elements = score->selection().elements();
+        for (EngravingItem* e : elements) {
+            e->undoChangeProperty(Pid::VISIBLE, !e->visible());
+        }
+        score->endCmd();
+    };
+    toggleVisible();
+    toggleVisible();
+    ASSERT_TRUE(score->selection().isList());
+    ASSERT_TRUE(selectedNotes(score).empty());
+
+    score->undoRedo(true, nullptr);
+
+    ASSERT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().tickEnd(), tickEnd);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, editElsewhereKeepsRangeOfPart)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"parts_data/part-all.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    ASSERT_EQ(score->parts().size(), 2u);
+
+    Excerpt* excerpt = Excerpt::createExcerptsFromParts({ score->parts().front() }, score).front();
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add part score"));
+    score->initAndAddExcerpt(excerpt, false);
+    score->endCmd();
+    Score* partScore = excerpt->excerptScore();
+    partScore->doLayout();
+    partScore->select(partScore->firstMeasure());
+    ASSERT_TRUE(partScore->selection().isRange());
+
+    auto movePitchOfStaff = [score](staff_idx_t staffIdx) {
+        score->deselectAll();
+        score->select(score->firstMeasure(), SelectType::RANGE, staffIdx);
+        movePitch(score, true);
+    };
+
+    //! [WHEN] The other part is edited
+    movePitchOfStaff(1);
+
+    //! [EXPECT] The range of the part score is kept
+    EXPECT_TRUE(partScore->selection().isRange());
+
+    //! [WHEN] The selected passage is edited
+    movePitchOfStaff(0);
+
+    //! [EXPECT] The range has turned into a list
+    EXPECT_TRUE(partScore->selection().isList());
+    EXPECT_TRUE(partScore->selection().canRevertToRange());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteBeamAndOneNoteOfChord)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    Chord* chord = toChord(score->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add note"));
+    NoteVal noteVal(chord->upNote()->pitch() + 7);
+    NoteInput::addNote(score->transactionManager()->currentOrDummyTransaction(), score, chord, noteVal);
+    score->endCmd();
+    score->doLayout();
+    ASSERT_EQ(chord->notes().size(), 2u);
+    Beam* beam = chord->beam();
+    ASSERT_TRUE(beam);
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - flatten beam"));
+    beam->undoChangeProperty(Pid::BEAM_NO_SLOPE, true);
+    score->endCmd();
+    score->doLayout();
+    beam = chord->beam();
+    ASSERT_TRUE(beam);
+
+    score->deselectAll();
+    score->select(chord->upNote(), SelectType::ADD);
+    score->select(beam, SelectType::ADD);
+    deleteSelection(score);
+
+    //! [EXPECT] The beam is deleted too
+    EXPECT_FALSE(chord->beam() && chord->beam()->noSlope());
+    EXPECT_EQ(chord->notes().size(), 1u);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteNoteParenthesesAndOneOfTheirNotes)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    Chord* chord = toChord(score->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add note with parentheses"));
+    NoteVal noteVal(chord->upNote()->pitch() + 7);
+    NoteInput::addNote(score->transactionManager()->currentOrDummyTransaction(), score, chord, noteVal);
+    EditChord::addChordParentheses(chord, chord->notes());
+    score->endCmd();
+    score->doLayout();
+    const NoteParenthesisInfo* info = chord->upNote()->parenthesisInfo();
+    ASSERT_TRUE(info);
+
+    score->deselectAll();
+    score->select(chord->downNote(), SelectType::ADD);
+    score->select(info->leftParen(), SelectType::ADD);
+    deleteSelection(score);
+
+    //! [EXPECT] No parentheses are left on the other note
+    ASSERT_EQ(chord->notes().size(), 1u);
+    EXPECT_FALSE(chord->upNote()->parenthesisInfo());
+
+    score->undoRedo(true, nullptr);
+    ASSERT_EQ(chord->notes().size(), 2u);
+    EXPECT_TRUE(chord->upNote()->parenthesisInfo());
+    EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+//! Measure 2 of this score is full of notes and rests of the first voice
+static MasterScore* readScoreForVoices()
+{
+    MasterScore* score = ScoreRW::readScore(String(u"exchangevoices_data/exchangevoices-range.mscx"));
+    if (score) {
+        score->doLayout();
+    }
+    return score;
+}
+
+static void exchangeVoices(Score* score, voice_idx_t voice1, voice_idx_t voice2)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - exchange voices"),
+                                             [&](Transaction& tx) {
+        ExchangeVoices::exchangeVoicesInSelection(tx, score, voice1, voice2);
+    });
+}
+
+TEST_F(Engraving_SelectionFilterTests, exchangeVoicesTurnsRangeIntoList)
+{
+    MasterScore* score = readScoreForVoices();
+    ASSERT_TRUE(score);
+
+    //! [GIVEN] The notes are in the second voice, so that exchanging it with the third one adds no rests to the first
+    Measure* measure = score->firstMeasure()->nextMeasure();
+    score->select(measure);
+    exchangeVoices(score, 0, 1);
+
+    //! [GIVEN] A range that starts in the middle of the measure
+    Segment* second = measure->first(SegmentType::ChordRest)->next(SegmentType::ChordRest);
+    ASSERT_TRUE(second);
+    ASSERT_TRUE(second->element(1));
+    score->deselectAll();
+    score->select(toChordRest(second->element(1)), SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+    const std::vector<Note*> notes = selectedNotes(score);
+    ASSERT_FALSE(notes.empty());
+
+    //! [WHEN] Exchanging the second and third voices
+    exchangeVoices(score, 1, 2);
+
+    //! [EXPECT] A list of the moved notes
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_TRUE(score->selection().canRevertToRange());
+    EXPECT_EQ(selectedNotes(score), notes);
+    EXPECT_EQ(notes.front()->voice(), 2u);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, exchangeVoicesOnAnotherStaffKeepsRange)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"parts_data/part-all.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A range on the first staff
+    score->select(score->firstMeasure(), SelectType::RANGE, 0);
+    ASSERT_TRUE(score->selection().isRange());
+
+    auto exchangeVoicesOfStaff = [score](staff_idx_t staffIdx) {
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - exchange voices"),
+                                                 [&](Transaction&) {
+            ExchangeVoices::exchangeVoices(score, score->firstMeasure(), 0, 1, staffIdx, staffIdx + 1);
+        });
+    };
+
+    //! [WHEN] The voices of the second staff are exchanged
+    exchangeVoicesOfStaff(1);
+
+    //! [EXPECT] The range is kept
+    EXPECT_TRUE(score->selection().isRange());
+
+    //! [WHEN] The voices of the selected staff are exchanged
+    exchangeVoicesOfStaff(0);
+
+    //! [EXPECT] The range has turned into a list
+    EXPECT_TRUE(score->selection().isList());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, laissezVibAtRangeStartTurnsRangeIntoList)
+{
+    MasterScore* score = readScoreForVoices();
+    ASSERT_TRUE(score);
+
+    //! [GIVEN] A range with one chord
+    Segment* segment = score->firstMeasure()->nextMeasure()->first(SegmentType::ChordRest);
+    Chord* chord = toChord(segment->element(0));
+    score->select(chord, SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+
+    //! [WHEN] Adding a laissez vibrer tie, which has no length
+    EditTie::cmdToggleLaissezVib(score);
+
+    //! [EXPECT] A list
+    ASSERT_TRUE(chord->upNote()->laissezVib());
+    EXPECT_TRUE(score->selection().isList());
+
+    //! [WHEN] Removing it from the range again
+    ASSERT_TRUE(score->selection().revertToRange());
+    EditTie::cmdToggleLaissezVib(score);
+
+    //! [EXPECT] A list too
+    EXPECT_FALSE(chord->upNote()->laissezVib());
+    EXPECT_TRUE(score->selection().isList());
 
     delete score;
 }

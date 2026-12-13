@@ -1120,6 +1120,9 @@ void Selection::beginEdit()
         state.elements = m_el;
     } else if (canRevertToRange()) {
         state.range = *m_revertRange;
+        if (const std::optional<ListExtent> extent = listExtent(m_score, m_el)) {
+            state.listExtent = extent->range;
+        }
     } else {
         return;
     }
@@ -1127,7 +1130,38 @@ void Selection::beginEdit()
     m_stateBeforeEdit = std::move(state);
 }
 
-void Selection::endEdit(bool scoreChanged)
+//! Whether the edit changed something inside `range`. It may have been made elsewhere, for example in another part
+static bool isRangeChanged(const ScoreChanges& changes, const Score* score, const RangeSnapshot& range)
+{
+    for (const auto& pair : changes.changedObjects) {
+        const EngravingObject* object = pair.first;
+        if (!object->isEngravingItem() || object->score() != score) {
+            continue;
+        }
+
+        const EngravingItem* item = toEngravingItem(object);
+
+        const staff_idx_t staffIdx = item->staffIdx();
+        if (staffIdx < range.staffStart || staffIdx >= range.staffEnd) {
+            continue;
+        }
+
+        if (item->isSpanner()) {
+            const Spanner* spanner = toSpanner(item);
+            // A laissez vibrer or partial tie has no length, see appendOverlapping
+            const bool isZeroLengthAtStart = spanner->tick() == spanner->tick2() && spanner->tick() == range.tick1;
+            if (isZeroLengthAtStart || (spanner->tick() < range.tick2 && spanner->tick2() > range.tick1)) {
+                return true;
+            }
+        } else if (item->tick() >= range.tick1 && item->tick() < range.tick2) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void Selection::endEdit(bool scoreChanged, const ScoreChanges& changes)
 {
     if (!m_stateBeforeEdit) {
         return;
@@ -1156,11 +1190,22 @@ void Selection::endEdit(bool scoreChanged)
         const bool isSameRange = m_startSegment == before.startSegment && m_endSegment == before.endSegment
                                  && m_staffStart == range.staffStart && m_staffEnd == range.staffEnd;
         // The new content can cover the same range as the old one
-        if (isSameRange && !before.isRangeKept) {
+        if (!isSameRange || before.isRangeKept) {
+            return;
+        }
+
+        if (isRangeChanged(changes, m_score, range)) {
             turnRangeIntoList(before.elements, range);
         }
     } else if (isList()) {
-        m_revertRange = resolveRevertRange(m_score, m_el, range);
+        RangeSnapshot previous = range;
+        // The edit may have made the listed elements longer than the range was. Elements that moved are not longer
+        const std::optional<ListExtent> extent = listExtent(m_score, m_el);
+        if (extent && before.listExtent && extent->range.tick1 == before.listExtent->tick1
+            && extent->range.tick2 > before.listExtent->tick2) {
+            previous.tick2 = std::max(previous.tick2, extent->range.tick2);
+        }
+        m_revertRange = resolveRevertRange(m_score, m_el, previous);
         m_score->setSelectionChanged(true);
     }
 }

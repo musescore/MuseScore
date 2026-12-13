@@ -2406,15 +2406,23 @@ static std::unordered_set<const EngravingItem*> partsOfSelectedElements(const st
 
     auto isDeleted = [&deletedDurations](const EngravingItem* e) {
         if (e && e->isChord()) {
-            for (const Note* note : toChord(e)->notes()) {
-                if (deletedDurations.count(note)) {
-                    return true;
-                }
-            }
-            return false;
+            const std::vector<Note*>& notes = toChord(e)->notes();
+            return std::all_of(notes.begin(), notes.end(), [&deletedDurations](const Note* note) {
+                return deletedDurations.count(note) > 0;
+            });
         }
         return deletedDurations.count(e) > 0;
     };
+
+    // Removing a chord also removes the slurs and trills it lists as starting on it. The list
+    // can differ from startElement(), e.g. after the start of a slur has been moved
+    std::unordered_set<const Spanner*> removedWithChords;
+    for (const EngravingItem* e : deletedDurations) {
+        if (e->isNote() && isDeleted(toNote(e)->chord())) {
+            const std::set<Spanner*>& spanners = toNote(e)->chord()->startingSpanners();
+            removedWithChords.insert(spanners.begin(), spanners.end());
+        }
+    }
 
     std::unordered_set<const EngravingItem*> parts;
     std::unordered_set<const NoteParenthesisInfo*> selectedNoteParens;
@@ -2428,19 +2436,21 @@ static std::unordered_set<const EngravingItem*> partsOfSelectedElements(const st
             if (const NoteParenthesisInfo* info = chord->findNoteParenthesisInfo(toParenthesis(e))) {
                 // deleting one parenthesis removes the other one too
                 isPart = !selectedNoteParens.insert(info).second;
-                for (const Note* note : info->notes()) {
-                    isPart = isPart || isDeleted(note);
-                }
+                const std::vector<Note*>& notes = info->notes();
+                isPart = isPart || std::all_of(notes.begin(), notes.end(), isDeleted);
             }
         } else if (e->isBeam()) {
             for (const ChordRest* cr : toBeam(e)->elements()) {
                 isPart = isPart || isDeleted(cr);
             }
         } else if (e->isSpannerSegment()) {
-            // removed together with the note they are anchored to
             const Spanner* spanner = toSpannerSegment(e)->spanner();
-            isPart = spanner->anchor() == Spanner::Anchor::NOTE
-                     && (isDeleted(spanner->startElement()) || isDeleted(spanner->endElement()));
+            if (spanner->anchor() == Spanner::Anchor::NOTE) {
+                // removed together with the note they are anchored to
+                isPart = isDeleted(spanner->startElement()) || isDeleted(spanner->endElement());
+            } else if (spanner->isSlur() || spanner->isTrill()) {
+                isPart = removedWithChords.count(spanner) > 0;
+            }
         }
 
         if (isPart) {
@@ -2469,6 +2479,8 @@ void Score::cmdDeleteSelection(Transaction& tx)
         // so we need a local copy:
         std::vector<EngravingItem*> el = selection().elements();
         const std::unordered_set<const EngravingItem*> parts = partsOfSelectedElements(el);
+        // delete parentheses first: deleting one of their notes can split or replace them
+        std::stable_partition(el.begin(), el.end(), [](const EngravingItem* e) { return e->isParenthesis(); });
         // delete tuplets last, so that selected elements inside them still exist when they are deleted
         std::stable_partition(el.begin(), el.end(), [](const EngravingItem* e) { return !e->isTuplet(); });
 

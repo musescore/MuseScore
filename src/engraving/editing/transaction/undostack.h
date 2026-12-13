@@ -78,7 +78,7 @@ public:
         Box* endBox = nullptr;
         std::optional<RangeSnapshot> revertRange; // of a list selection made from a range
 
-        bool isValid() const { return !elements.empty() || staffStart != muse::nidx; }
+        bool isValid() const { return !elements.empty() || staffStart != muse::nidx || revertRange.has_value(); }
     };
 
     const SelectionInfo& undoSelectionInfo() const;

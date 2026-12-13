@@ -37,6 +37,7 @@
 
 namespace mu::engraving {
 class Score;
+struct ScoreChanges;
 class Page;
 class System;
 class ChordRest;
@@ -197,7 +198,7 @@ public:
     //! Called around every transaction. An edit turns a range selection into a list of the elements
     //! that were selected, and keeps the range so that the user can select it again
     void beginEdit();
-    void endEdit(bool scoreChanged);
+    void endEdit(bool scoreChanged, const ScoreChanges& changes);
     //! For edits that rewrite the selected range: the list is made of the new elements
     void setContentRewrittenByEdit();
     //! For edits that put new content into a range and select it, such as paste or tuplets: the range stays
@@ -217,6 +218,7 @@ private:
         Segment* endSegment = nullptr;
         std::vector<EngravingItem*> elements;
         RangeSnapshot range;
+        std::optional<RangeSnapshot> listExtent; // of the elements of a list selection
     };
 
     RangeSnapshot currentRange() const;

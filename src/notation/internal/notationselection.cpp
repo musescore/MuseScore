@@ -475,12 +475,11 @@ void NotationSelection::clearSelection()
 
 bool NotationSelection::revertToRange()
 {
-    if (!score()->selection().revertToRange()) {
-        return false;
-    }
+    const bool reverted = score()->selection().revertToRange();
 
+    // a failed revert forgets the range, which is a change too
     notifyAboutSelectionChangedIfNeed();
-    return true;
+    return reverted;
 }
 
 void NotationSelection::notifyAboutSelectionChangedIfNeed()

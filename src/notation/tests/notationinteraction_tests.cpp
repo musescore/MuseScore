@@ -21,6 +21,7 @@
  */
 #include <gmock/gmock.h>
 
+#include "async/asyncable.h"
 #include "async/processevents.h"
 #include "modularity/ioc.h"
 
@@ -382,8 +383,6 @@ TEST_F(Notation_NotationInteractionTests, SwapSelection_PasteChangesTheSelection
 TEST_F(Notation_NotationInteractionTests, CopySelection_ListMadeFromARange_CopiesAsAHandMadeList)
 {
     //! [GIVEN] A pitch change turned the selected measure into a list of notes
-    //! NOTE Without slurs: a symbol list with them can't be written in a debug build
-    score()->selectionFilter().setFiltered(ElementsSelectionFilterTypes::SLUR, false);
     selectFirstMeasure();
     m_notation->interaction()->movePitch(MoveDirection::Up, PitchMode::CHROMATIC);
     const INotationSelectionPtr selection = m_notation->interaction()->selection();
@@ -414,4 +413,44 @@ TEST_F(Notation_NotationInteractionTests, CopySelection_ListMadeFromARange_Copie
     ASSERT_TRUE(copied.at(0).hasFormat(mimeSymbolListFormat));
     ASSERT_TRUE(copied.at(1).hasFormat(mimeSymbolListFormat));
     EXPECT_EQ(copied.at(0).data(mimeSymbolListFormat), copied.at(1).data(mimeSymbolListFormat));
+}
+
+TEST_F(Notation_NotationInteractionTests, RevertToRange_RangeIsGone_NotifiesAboutTheSelection)
+{
+    //! [GIVEN] A list without chords or rests, with a range that does not exist
+    Segment* barLine = score()->firstMeasure()->findSegment(SegmentType::EndBarLine, score()->firstMeasure()->endTick());
+    ASSERT_TRUE(barLine);
+    m_notation->interaction()->select({ barLine->element(0) }, SelectType::SINGLE);
+    score()->selection().setRevertRange(RangeSnapshot { Fraction(0, 1), Fraction(0, 1), 0, 1 });
+    ASSERT_TRUE(m_notation->interaction()->canRevertToRange());
+
+    async::Asyncable receiver;
+    int notifications = 0;
+    m_notation->interaction()->selectionChanged().onNotify(&receiver, [&notifications]() {
+        ++notifications;
+    });
+
+    //! [WHEN] Restoring the range
+    EXPECT_FALSE(m_notation->interaction()->revertToRange());
+
+    //! [THEN] The range is forgotten, and that is notified
+    EXPECT_FALSE(m_notation->interaction()->canRevertToRange());
+    EXPECT_EQ(notifications, 1);
+}
+
+TEST_F(Notation_NotationInteractionTests, RevertToRange_WhileDragging_DoesNothing)
+{
+    //! [GIVEN] A list made from a range, and one of its notes is being dragged
+    selectFirstMeasure();
+    m_notation->interaction()->movePitch(MoveDirection::Up, PitchMode::CHROMATIC);
+    ASSERT_TRUE(m_notation->interaction()->canRevertToRange());
+    const std::vector<EngravingItem*> elements = m_notation->interaction()->selection()->elements();
+    const auto note = std::find_if(elements.begin(), elements.end(), [](const EngravingItem* e) { return e->isNote(); });
+    ASSERT_NE(note, elements.end());
+    m_notation->interaction()->startDrag({ *note }, PointF(), [](const EngravingItem*) { return true; });
+    ASSERT_TRUE(m_notation->interaction()->isDragStarted());
+
+    //! [THEN] The range is not restored
+    EXPECT_FALSE(m_notation->interaction()->revertToRange());
+    EXPECT_TRUE(m_notation->interaction()->canRevertToRange());
 }

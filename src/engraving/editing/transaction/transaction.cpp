@@ -258,7 +258,7 @@ muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts,
     m_masterScore->cmdState().reset();
 
     for (Score* score : m_masterScore->scoreList()) {
-        score->selection().endEdit(!rollback && !isCurrentTransactionEmpty);
+        score->selection().endEdit(!rollback && !isCurrentTransactionEmpty, changes);
     }
 
     if (!isCurrentTransactionEmpty && !rollback) {
