@@ -311,6 +311,33 @@ TEST_F(Engraving_ApiScoreTests, replaceInstrumentApiTransposition)
     delete domScore;
 }
 
+TEST_F(Engraving_ApiScoreTests, replaceInstrumentApiPartWithoutStaves)
+{
+    // [GIVEN] A transposing part left without staves, as removeStaves() can leave it
+    const InstrumentTemplate* clarinetTempl = searchTemplate(u"bb-clarinet");
+    if (!clarinetTempl) {
+        GTEST_SKIP() << "Instrument templates not loaded";
+    }
+
+    MasterScore* domScore = compat::ScoreAccess::createMasterScore(nullptr);
+    Part* domPart = new Part(domScore);
+    domPart->setInstrument(Instrument::fromTemplate(clarinetTempl));
+    domScore->appendPart(domPart);
+    ASSERT_EQ(domPart->nstaves(), 0);
+
+    apiv1::Score apiScore(domScore);
+    apiv1::Part* apiPart = new apiv1::Part(domPart, true);
+
+    // [WHEN] We replace it with a non-transposing instrument through the API
+    apiScore.replaceInstrument(apiPart, "flute");
+
+    // [THEN] The instrument is replaced
+    EXPECT_EQ(domPart->instrument()->id(), u"flute");
+
+    delete apiPart;
+    delete domScore;
+}
+
 //---------------------------------------------------------
 //   testSetPartVisible
 //   Test setting part visibility and undo
