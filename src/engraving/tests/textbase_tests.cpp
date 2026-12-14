@@ -45,6 +45,7 @@
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transaction/undostack.h"
 #include "engraving/rendering/iscorerenderer.h"
+#include "engraving/style/defaultstyle.h"
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
@@ -572,14 +573,19 @@ TEST_F(Engraving_TextBaseTests, justifiedTextKeepsLinkOfSplitUrl)
     const std::list<TextFragment>& fragments = staffText->ldata()->blocks.front().fragments();
     ASSERT_GT(fragments.size(), 3u) << "the first line was not justified";
 
-    int links = 0;
-    for (const TextFragment& f : fragments) {
-        if (f.htmlText()) {
-            ++links;
-            EXPECT_TRUE(f.htmlText()->contains(u"<a href=\"https://example.com/path\">")) << f.htmlText()->toStdString();
+    std::vector<std::string> links;
+    for (const std::string& html : linkHtmlOfFragments(staffText)) {
+        if (!html.empty()) {
+            links.push_back(html);
         }
     }
-    EXPECT_EQ(links, 2);
+
+    //! CHECK Exactly the two parts of the URL are linked, and both target all of it
+    const std::string link = "<a href=\"https://example.com/path\">";
+    EXPECT_EQ(links, std::vector<std::string>({
+        linkHtml(link + "https://example.com/</a>"),
+        linkHtml(link + "path</a>"),
+    }));
 
     delete score;
 }
@@ -723,6 +729,9 @@ TEST_F(Engraving_TextBaseTests, footerMacroExpansionEndsUrl)
 
 TEST_F(Engraving_TextBaseTests, footerUrlGoesOnIntoMacroExpansion)
 {
+    //! GIVEN A page number formatted as the rest of the footer, whatever styles the test score carries.
+    //! In the default styles of a new score it is bigger and bold, which ends a URL before it,
+    //! see footerUrlEndsBeforePageNumberInOtherFont
     MasterScore* score = readScoreWithFooter();
     score->setMetaTag(u"workNumber", u"12");
 
@@ -751,6 +760,56 @@ TEST_F(Engraving_TextBaseTests, footerUrlGoesOnIntoMacroExpansion)
         //! CHECK The link targets what is read
         EXPECT_EQ(linksOf(footer), std::vector<std::string>({ wholeLink(c.url) }));
     }
+
+    delete score;
+}
+
+TEST_F(Engraving_TextBaseTests, footerUrlEndsBeforePageNumberInOtherFont)
+{
+    //! GIVEN The default styles of a new score, in which the page number is bigger and bold.
+    //! The test score itself carries older ones
+    MasterScore* score = ScoreRW::readScore("test.mscx");
+    score->style() = DefaultStyle::baseStyle();
+    score->style().set(Sid::showFooter, true);
+    score->style().set(Sid::footerFirstPage, true);
+    ASSERT_NE(score->style().styleD(Sid::pageNumberFontSize), score->style().styleD(Sid::footerFontSize));
+
+    //! DO End a URL with the page number
+    const Text* footer = layoutFooter(score, u"https://example.com/?page=$P");
+    ASSERT_TRUE(footer);
+    ASSERT_EQ(textOfLines(footer), "https://example.com/?page=1");
+
+    //! CHECK The URL ends where the font changes
+    EXPECT_EQ(linksOf(footer), std::vector<std::string>({ wholeLink("https://example.com/?page=") }));
+
+    delete score;
+}
+
+TEST_F(Engraving_TextBaseTests, footerMacroUrlEndsAfterDroppedCharacters)
+{
+    MasterScore* score = readScoreWithFooter();
+    const std::string source = "https://example.com/source";
+
+    //! GIVEN Metadata with characters which XML cannot carry, before and inside the URL
+    score->setMetaTag(u"movementTitle", u"A\u000BB\u0001");
+    score->setMetaTag(u"source", u"https://example.com/\u000Bsource");
+
+    //! DO Put text right after the URL
+    const Text* footer = layoutFooter(score, u"$:movementTitle: $:source:draft");
+    ASSERT_TRUE(footer);
+    ASSERT_EQ(textOfLines(footer), "AB " + source + "draft");
+
+    //! CHECK The link ends with the macro
+    EXPECT_EQ(linksOf(footer), std::vector<std::string>({ wholeLink(source) }));
+
+    //! DO Have them on the line before
+    score->setMetaTag(u"movementTitle", u"A\u000B\nB");
+    footer = layoutFooter(score, u"$:movementTitle: $:source:draft");
+    ASSERT_TRUE(footer);
+    ASSERT_EQ(textOfLines(footer), "A\nB " + source + "draft");
+
+    //! CHECK
+    EXPECT_EQ(linksOf(footer), std::vector<std::string>({ wholeLink(source) }));
 
     delete score;
 }

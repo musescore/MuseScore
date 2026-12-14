@@ -65,6 +65,8 @@ private:
     static void removeHeaderText(Page* page, int area);
     static void removeFooterText(Page* page, int area);
 
+    static void createLines(Text* text, const TextBlock& block);
+    static size_t lengthInLines(Text* text, const TextBlock& block, size_t length);
     static void setMacroRanges(std::vector<TextBlock>& lines, const std::vector<MacroRange>& ranges);
     static TextBlock replaceTextMacros(LayoutContext& ctx, const Page* page, const TextBlock& tb);
     static CharFormat formatForMacro(const LayoutContext& ctx, const String& macro);

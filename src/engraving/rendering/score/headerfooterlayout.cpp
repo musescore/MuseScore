@@ -171,10 +171,13 @@ bool HeaderFooterLayout::updateHeaderFooterText(LayoutContext& ctx, Page* page, 
     for (const TextBlock& oldBlock : text->ldata()->blocks) {
         Text* dummyText = Factory::createText(ctx.dom().dummyParent(), text->textStyleType());
         const TextBlock expanded = replaceTextMacros(ctx, page, oldBlock);
-        dummyText->mutldata()->blocks = { expanded };
-        dummyText->genText();
-        dummyText->createBlocks();
-        setMacroRanges(dummyText->mutldata()->blocks, expanded.macroRanges());
+        std::vector<MacroRange> macroRanges;
+        for (const MacroRange& range : expanded.macroRanges()) {
+            //! NOTE The lines can lack characters of the block, so the ranges have to be measured on them
+            macroRanges.push_back({ lengthInLines(dummyText, expanded, range.start), lengthInLines(dummyText, expanded, range.end) });
+        }
+        createLines(dummyText, expanded);
+        setMacroRanges(dummyText->mutldata()->blocks, macroRanges);
         if (dummyText->xmlText().isEmpty()) {
             emptyBlocks++; // count empty blocks to remove them later if there is only 1 empty block
         }
@@ -252,7 +255,39 @@ static size_t textLength(const std::list<TextFragment>& fragments)
     return length;
 }
 
-//! Gives every line its part of the ranges, which refer to the text before it was split into lines
+//! Splits the block into lines by way of XML, which drops what it cannot carry, such as control characters
+//! and unknown symbols
+void HeaderFooterLayout::createLines(Text* text, const TextBlock& block)
+{
+    text->mutldata()->blocks = { block };
+    text->genText();
+    text->createBlocks();
+}
+
+//! The length which the first `length` units of the block have in its lines, newlines included
+size_t HeaderFooterLayout::lengthInLines(Text* text, const TextBlock& block, size_t length)
+{
+    TextBlock prefix;
+    for (const TextFragment& f : block.fragments()) {
+        TextFragment part = f;
+        part.text = f.text.left(length);
+        length -= part.text.size();
+        prefix.fragments().push_back(part);
+        if (length == 0) {
+            break;
+        }
+    }
+
+    createLines(text, prefix);
+
+    size_t result = 0;
+    for (const TextBlock& line : text->ldata()->blocks) {
+        result += textLength(line.fragments()) + 1; // with the newline
+    }
+    return result - 1; // no newline after the last line
+}
+
+//! Gives every line its part of the ranges, which refer to the text of all lines, newlines included
 void HeaderFooterLayout::setMacroRanges(std::vector<TextBlock>& lines, const std::vector<MacroRange>& ranges)
 {
     size_t lineStart = 0;

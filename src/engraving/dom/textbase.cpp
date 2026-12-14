@@ -67,8 +67,8 @@ static const char* FALLBACK_SYMBOLTEXT_FONT = "Bravura Text";
 
 //! NOTE A URL ends at whitespace (including a non-breaking space) and at a CJK or full-width character,
 //! because such text follows a URL without a space. So an unescaped CJK path is cut short and a CJK host
-//! is not linked. It also ends at a private use character (a musical symbol). Other non-ASCII characters
-//! belong to the URL
+//! is not linked. It also ends at a private use character of the BMP, where the musical symbols are. Other
+//! non-ASCII characters belong to the URL
 static bool isUrlEnd(char16_t c)
 {
     static constexpr std::pair<char16_t, char16_t> TERMINATORS[] {
