@@ -624,6 +624,20 @@ TEST_F(Engraving_ExchangevoicesTests, changeVoiceIntoEmptyVoiceKeepsDotted128th)
     expectMovedWithExactDottedType(1);
 }
 
+//! The rest has the duration of the note, but no single note value can express it
+TEST_F(Engraving_ExchangevoicesTests, changeVoiceOntoRestOfUnrepresentableDuration)
+{
+    MasterScore* score = readLaidOutScore("unrepresentable-rest");
+    ASSERT_TRUE(score);
+    Measure* m = score->firstMeasure();
+
+    moveToVoice2(score, crAt(m, Fraction(0, 1), 0));
+
+    EXPECT_EQ(voiceContent(m, 0), "0/1:5/8c ");
+    EXPECT_EQ(voiceContent(m, 1), "0/1:5/8 ");
+    delete score;
+}
+
 TEST_F(Engraving_ExchangevoicesTests, changeVoiceFillsHoleAtTupletEnd)
 {
     MasterScore* score = readLaidOutScore("trailing-hole");

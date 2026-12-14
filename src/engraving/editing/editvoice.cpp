@@ -132,6 +132,9 @@ void EditVoice::changeSelectedElementsVoice(Transaction&, Score* score, voice_id
                 } else {
                     // replace rest with chord, then move note in
                     const Fraction newTicks = chord->globalTicks() * DurationElement::totalTupletRatio(dstCR);
+                    if (TDuration(newTicks, true).fraction() != newTicks) {
+                        continue;
+                    }
                     dstChord = Factory::createChord(s);
                     dstChord->setTrack(dstTrack);
                     dstChord->setDurationType(TDuration(newTicks));
