@@ -1546,3 +1546,50 @@ TEST_F(Engraving_SelectionFilterTests, changingSlurStartingBeforeRangeTurnsRange
 
     delete score;
 }
+
+TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeInsideListedSlur)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A slur over three chords, and a chord of two notes under its middle
+    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
+    Segment* second = first->next(SegmentType::ChordRest);
+    Segment* third = second->next(SegmentType::ChordRest);
+    Chord* chord = toChord(second->element(0));
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add slur and note"));
+    Slur* slur = score->addSlur(toChordRest(first->element(0)), toChordRest(third->element(0)), nullptr);
+    NoteVal noteVal(chord->upNote()->pitch() + 7);
+    NoteInput::addNote(score->transactionManager()->currentOrDummyTransaction(), score, chord, noteVal);
+    score->endCmd();
+    score->doLayout();
+    ASSERT_TRUE(slur);
+
+    //! [GIVEN] A range of that chord only, which selects no note, so that the slur is what gets listed
+    score->deselectAll();
+    score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::NONE, true);
+    score->selectionFilter().setIncludeSingleNotes(false);
+    score->select(chord, SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - hide slur"));
+    for (EngravingItem* e : std::vector<EngravingItem*>(score->selection().elements())) {
+        e->undoChangeProperty(Pid::VISIBLE, false);
+    }
+    score->endCmd();
+    ASSERT_TRUE(score->selection().isList());
+    for (const EngravingItem* e : score->selection().elements()) {
+        ASSERT_TRUE(e->isSlurSegment());
+    }
+
+    //! [WHEN] Reverting
+    ASSERT_TRUE(score->selection().revertToRange());
+
+    //! [EXPECT] The range as it was, not the longer one of the slur
+    EXPECT_EQ(score->selection().tickStart(), second->tick());
+    EXPECT_EQ(score->selection().tickEnd(), third->tick());
+
+    delete score;
+}
+

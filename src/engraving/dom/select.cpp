@@ -966,12 +966,13 @@ void Selection::updateSelectedElements()
 struct ListExtent {
     RangeSnapshot range;
     Fraction lastElementTick;
+    std::vector<const Spanner*> spanners; // set if the extent is of spanners only
 };
 
 static void addToExtent(std::optional<ListExtent>& extent, const Fraction& tick, const Fraction& endTick, staff_idx_t staffIdx)
 {
     if (!extent) {
-        extent = ListExtent { RangeSnapshot { tick, endTick, staffIdx, staffIdx + 1 }, tick };
+        extent = ListExtent { RangeSnapshot { tick, endTick, staffIdx, staffIdx + 1 }, tick, {} };
         return;
     }
 
@@ -999,6 +1000,7 @@ static std::optional<ListExtent> listExtent(const Score* score, const std::vecto
         if (element->isSpannerSegment()) {
             const Spanner* spanner = toSpannerSegment(element)->spanner();
             addToExtent(spannerExtent, spanner->tick(), spanner->tick2(), element->staffIdx());
+            spannerExtent->spanners.push_back(spanner);
             continue;
         }
 
@@ -1076,6 +1078,29 @@ static bool isOnChordRestBoundaries(const Score* score, const RangeSnapshot& ran
     return isBoundary(range.tick1) && (range.tick2 == score->endTick() || isBoundary(range.tick2));
 }
 
+static bool isSpannerInRange(const Spanner* spanner, const RangeSnapshot& range)
+{
+    // A laissez vibrer or partial tie has no length, see appendOverlapping
+    const bool isZeroLengthAtStart = spanner->tick() == spanner->tick2() && spanner->tick() == range.tick1;
+    return isZeroLengthAtStart || (spanner->tick() < range.tick2 && spanner->tick2() > range.tick1);
+}
+
+static bool isListInRange(const ListExtent& extent, const RangeSnapshot& range)
+{
+    if (extent.range.staffStart < range.staffStart || extent.range.staffEnd > range.staffEnd) {
+        return false;
+    }
+
+    // A range selects the spanners which reach into it, so it does not have to contain all of them
+    if (!extent.spanners.empty()) {
+        return std::all_of(extent.spanners.begin(), extent.spanners.end(), [&range](const Spanner* spanner) {
+            return isSpannerInRange(spanner, range);
+        });
+    }
+
+    return extent.range.tick1 >= range.tick1 && extent.lastElementTick < range.tick2;
+}
+
 //! The range to restore from a list selection: `previous` if it still exists and covers the list,
 //! otherwise the range spanned by the listed elements
 static std::optional<RangeSnapshot> resolveRevertRange(const Score* score, const std::vector<EngravingItem*>& elements,
@@ -1083,9 +1108,7 @@ static std::optional<RangeSnapshot> resolveRevertRange(const Score* score, const
 {
     const std::optional<ListExtent> extent = listExtent(score, elements);
 
-    const bool coversList = !extent || (previous.tick1 <= extent->range.tick1 && extent->lastElementTick < previous.tick2
-                                        && previous.staffStart <= extent->range.staffStart
-                                        && previous.staffEnd >= extent->range.staffEnd);
+    const bool coversList = !extent || isListInRange(*extent, previous);
     if (coversList && isRangeInScore(score, previous) && isOnChordRestBoundaries(score, previous)) {
         return previous;
     }
@@ -1152,10 +1175,7 @@ static bool isRangeChanged(const ScoreChanges& changes, const Score* score, cons
         }
 
         if (item->isSpanner()) {
-            const Spanner* spanner = toSpanner(item);
-            // A laissez vibrer or partial tie has no length, see appendOverlapping
-            const bool isZeroLengthAtStart = spanner->tick() == spanner->tick2() && spanner->tick() == range.tick1;
-            if (isZeroLengthAtStart || (spanner->tick() < range.tick2 && spanner->tick2() > range.tick1)) {
+            if (isSpannerInRange(toSpanner(item), range)) {
                 return true;
             }
         } else if (item->tick() >= range.tick1 && item->tick() < range.tick2) {
