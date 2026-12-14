@@ -4556,6 +4556,10 @@ void NotationInteraction::showItemAfterUndoRedo(const EngravingItem* prevItem,
     //! NOTE: some edits of the item are stored in the elements shared with other chords,
     //! e.g. flipping a beamed note changes the beam's stem direction, not the note's one
     auto isItemOrItsChild = [item, itemCR](const mu::engraving::EngravingObject* obj) {
+        if (!obj) {
+            return false;
+        }
+
         for (const mu::engraving::EngravingObject* o = obj; o; o = o->parent()) {
             if (o == item) {
                 return true;
