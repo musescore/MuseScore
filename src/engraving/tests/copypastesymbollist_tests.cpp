@@ -573,3 +573,84 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteCrossStaffSlur)
     delete mimeData;
     delete score;
 }
+
+//! Add a grace chord before each of the chords
+static void addGraceNotes(MasterScore* score, const std::vector<Segment*>& segments)
+{
+    score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests - add grace notes"));
+    for (Segment* segment : segments) {
+        Chord* chord = toChord(segment->element(0));
+        score->setGraceNote(chord, chord->upNote()->pitch(), NoteType::APPOGGIATURA, Constants::DIVISION / 2);
+    }
+    score->endCmd();
+    score->doLayout();
+}
+
+static Chord* graceChordAt(const Segment* segment)
+{
+    return toChord(segment->element(0))->graceNotes().at(0);
+}
+
+TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurFromGraceNote)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    const Measure* source = score->firstMeasure();
+    const Measure* destination = source->nextMeasure()->nextMeasure()->nextMeasure();
+    const std::vector<Segment*> from = threeSegments(source);
+    const std::vector<Segment*> to = threeSegments(destination);
+    addGraceNotes(score, { from[0], to[0] });
+
+    //! [GIVEN] A slur from a grace note to a later chord, copied as a list
+    QMimeData* mimeData = copySlur(score, graceChordAt(from[0]), toChordRest(from[2]->element(0)));
+
+    //! [WHEN] Pasting it where there is a grace note too
+    pasteAt(score, mimeData, toChord(to[0]->element(0))->upNote());
+
+    //! [EXPECT] The slur starts on the grace note
+    const std::vector<const Slur*> slurs = slursStartingAt(score, to[0]->tick());
+    ASSERT_EQ(slurs.size(), 1u);
+    EXPECT_EQ(slurs.front()->startElement(), graceChordAt(to[0]));
+    EXPECT_EQ(slurs.front()->endElement(), to[2]->element(0));
+
+    delete mimeData;
+    delete score;
+}
+
+TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurFromGraceNoteToItsChord)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    const Measure* source = score->firstMeasure();
+    const Measure* destination = source->nextMeasure()->nextMeasure()->nextMeasure();
+    const std::vector<Segment*> from = threeSegments(source);
+    const std::vector<Segment*> to = threeSegments(destination);
+    addGraceNotes(score, { from[0], to[0] });
+
+    //! [GIVEN] A slur from a grace note to its chord, copied as a list
+    QMimeData* mimeData = copySlur(score, graceChordAt(from[0]), toChordRest(from[0]->element(0)));
+    const size_t spannerCount = score->spanner().size();
+
+    //! [WHEN] Pasting it where there is no grace note
+    pasteAt(score, mimeData, toChord(to[1]->element(0))->upNote());
+
+    //! [EXPECT] No slur is added
+    EXPECT_EQ(score->spanner().size(), spannerCount);
+
+    //! [WHEN] Pasting it where there is one
+    pasteAt(score, mimeData, toChord(to[0]->element(0))->upNote());
+
+    //! [EXPECT] A slur from the grace note to its chord
+    const std::vector<const Slur*> slurs = slursStartingAt(score, to[0]->tick());
+    ASSERT_EQ(slurs.size(), 1u);
+    EXPECT_EQ(slurs.front()->startElement(), graceChordAt(to[0]));
+    EXPECT_EQ(slurs.front()->endElement(), to[0]->element(0));
+
+    delete mimeData;
+    delete score;
+}
+

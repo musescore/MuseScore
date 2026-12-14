@@ -23,6 +23,7 @@
 
 #include "../types/types.h"
 
+#include "dom/chord.h"
 #include "dom/score.h"
 #include "dom/masterscore.h"
 #include "dom/part.h"
@@ -320,6 +321,13 @@ muse::ByteArray Writer::writeStaffSelection(Score* score, const SelectionFilter&
     return buffer.data();
 }
 
+static void writeGraceIndex(XmlWriter& xml, const AsciiStringView& tag, const EngravingItem* slurEnd)
+{
+    if (slurEnd && slurEnd->isChord() && toChord(slurEnd)->isGrace()) {
+        xml.tag(tag, static_cast<int>(toChord(slurEnd)->graceIndex()));
+    }
+}
+
 muse::ByteArray Writer::writeSymbolListSelection(track_idx_t fromTrack, track_idx_t toTrack,
                                                  const std::vector<SelectedSymbol>& symbols)
 {
@@ -346,6 +354,9 @@ muse::ByteArray Writer::writeSymbolListSelection(track_idx_t fromTrack, track_id
             xml.tagFraction("slurTicks", slur->tick2() - slur->tick());
             const track_idx_t track2 = slur->track2() == muse::nidx ? slur->track() : slur->track2();
             xml.tag("slurTrackDiff", static_cast<int>(track2) - static_cast<int>(slur->track()));
+            // a grace chord has the same position as its main chord
+            writeGraceIndex(xml, "slurStartGrace", slur->startElement());
+            writeGraceIndex(xml, "slurEndGrace", slur->endElement());
         }
         doWriteItem(symbol.element, xml);
     }

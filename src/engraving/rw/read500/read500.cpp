@@ -21,6 +21,8 @@
  */
 #include "read500.h"
 
+#include <optional>
+
 #include "../editing/editerror.h"
 #include "../editing/mscoreview.h"
 #include "../editing/noteinput.h"
@@ -890,14 +892,36 @@ static ChordRest* chordRestAt(const Score* score, const Fraction& tick, track_id
     return element ? toChordRest(element) : nullptr;
 }
 
+static ChordRest* graceChordOf(ChordRest* main, size_t graceIndex)
+{
+    if (!main || !main->isChord() || graceIndex >= toChord(main)->graceNotes().size()) {
+        return nullptr;
+    }
+    return toChord(main)->graceNotes().at(graceIndex);
+}
+
+//! Where a pasted slur goes, relative to its start
+struct PastedSlurSpan {
+    Fraction ticks;
+    int trackDiff = 0;
+    std::optional<size_t> startGrace; // set if the slur starts on a grace chord
+    std::optional<size_t> endGrace;
+};
+
 //! Attach a pasted slur to the chords or rests at its destination.
 //! Returns false if there are none, or if they belong to different instruments
-static bool connectPastedSlur(const Score* score, Slur* slur, const Fraction& ticks, int trackDiff)
+static bool connectPastedSlur(const Score* score, Slur* slur, const PastedSlurSpan& span)
 {
-    const Fraction tick2 = slur->tick() + ticks;
-    const track_idx_t track2 = slur->track() + trackDiff;
+    const Fraction tick2 = slur->tick() + span.ticks;
+    const track_idx_t track2 = slur->track() + span.trackDiff;
     ChordRest* start = chordRestAt(score, slur->tick(), slur->track());
     ChordRest* end = chordRestAt(score, tick2, track2);
+    if (span.startGrace) {
+        start = graceChordOf(start, *span.startGrace);
+    }
+    if (span.endGrace) {
+        end = graceChordOf(end, *span.endGrace);
+    }
     if (!start || !end || start == end || start->part() != end->part()) {
         return false;
     }
@@ -921,8 +945,7 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
     track_idx_t destTrack = 0;
     bool done        = false;
     int segDelta    = 0;
-    Fraction slurTicks;
-    int slurTrackDiff = 0;
+    PastedSlurSpan slurSpan;
     Segment* startSegm = currSegm;
     Fraction startTick   = dst->tick();        // the initial tick and track where to start pasting
     track_idx_t startTrack  = dst->track();
@@ -953,9 +976,13 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
             } else if (tag == "tickOffset") {
                 destTick = startTick + Fraction::fromTicks(e.readInt());
             } else if (tag == "slurTicks") {
-                slurTicks = e.readFraction();
+                slurSpan.ticks = e.readFraction();
             } else if (tag == "slurTrackDiff") {
-                slurTrackDiff = e.readInt();
+                slurSpan.trackDiff = e.readInt();
+            } else if (tag == "slurStartGrace") {
+                slurSpan.startGrace = static_cast<size_t>(e.readInt());
+            } else if (tag == "slurEndGrace") {
+                slurSpan.endGrace = static_cast<size_t>(e.readInt());
             } else if (tag == "segDelta") {
                 segDelta = e.readInt();
                 if (destTrack < maxTrack) {
@@ -1089,7 +1116,7 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
                 s->setTrack(destTrack);
                 s->setTrack2(destTrack);
                 s->setTick(destTick);
-                if (s->isSlur() && !connectPastedSlur(score, toSlur(s), slurTicks, slurTrackDiff)) {
+                if (s->isSlur() && !connectPastedSlur(score, toSlur(s), slurSpan)) {
                     LOGD() << "Cannot attach the slur at tick " << destTick.ticks();
                     delete s;
                     continue;
