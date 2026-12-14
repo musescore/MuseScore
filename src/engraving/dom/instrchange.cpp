@@ -22,6 +22,8 @@
 
 #include "instrchange.h"
 
+#include <algorithm>
+
 #include "translation.h"
 
 #include "../editing/editclef.h"
@@ -118,14 +120,17 @@ void InstrumentChange::setupInstrument(const Instrument* instrument, bool update
 
     // Change key signature if necessary. CAUTION: not necessary in case of octave-transposing!
     if ((v.chromatic - oldV.chromatic) % 12) {
-        // Mark the key signature "for instrument change", unless some other one is already there.
-        // Read all staves first: changing one staff also adds key signatures to its linked staves.
+        // Mark the key signature "for instrument change", unless some other one is already there, on this
+        // or a linked staff. Read all staves first: changing one staff also changes its linked staves.
         std::vector<bool> forInstChange;
-        const Segment* seg = segment()->prev1(SegmentType::KeySig);
         for (size_t i = 0; i < part->nstaves(); i++) {
-            const voice_idx_t voice = part->staff(i)->idx() * VOICES;
-            const KeySig* ksig = seg ? toKeySig(seg->element(voice)) : nullptr;
-            forInstChange.push_back(!(ksig && ksig->tick() == tickStart && !ksig->generated() && !ksig->forInstrumentChange()));
+            const std::vector<Staff*> linkedStaves = part->staff(i)->staffList();
+            forInstChange.push_back(std::none_of(linkedStaves.begin(), linkedStaves.end(), [&tickStart](const Staff* staff) {
+                const Measure* m = staff->score()->tick2measure(tickStart);
+                const Segment* seg = m ? m->findSegment(SegmentType::KeySig, tickStart) : nullptr;
+                const KeySig* ksig = seg ? toKeySig(seg->element(staff->idx() * VOICES)) : nullptr;
+                return ksig && !ksig->generated() && !ksig->forInstrumentChange();
+            }));
         }
 
         for (size_t i = 0; i < part->nstaves(); i++) {

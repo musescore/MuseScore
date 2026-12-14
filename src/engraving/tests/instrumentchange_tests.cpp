@@ -40,6 +40,7 @@
 #include "engraving/compat/midi/midipatch.h"
 #include "engraving/dom/clef.h"
 #include "engraving/dom/excerpt.h"
+#include "engraving/dom/factory.h"
 #include "engraving/dom/instrtemplate.h"
 #include "engraving/dom/keysig.h"
 #include "engraving/dom/stafftype.h"
@@ -440,6 +441,109 @@ TEST_F(Engraving_InstrumentChangeTests, bug35145_setUpAgain_singleStaff)
 {
     run35145(ScoreRW::readScore("instrumentchange_data/bug35145-flute.mscx"),
              { .linkStaff = false, .toId = u"bb-clarinet", .changesClef = false, .changesKeySig = true, .thenToId = u"alto-saxophone" });
+}
+
+// A file can have an explicit key signature on only one of two linked staves, editing keeps them in sync
+static void runDesyncedKeySig35145(staff_idx_t keySigStaffIdx)
+{
+    MasterScore* score = ScoreRW::readScore("instrumentchange_data/bug35145-flute.mscx");
+    ASSERT_TRUE(score);
+    auto edit = [score](const std::function<void(Transaction&)>& f) {
+        score->startCmd(TranslatableString::untranslatable("35145"));
+        f(score->transactionManager()->currentOrDummyTransaction());
+        score->endCmd();
+    };
+
+    // [GIVEN] two linked staves, one of them with a key signature on measure 2
+    Part* part = score->parts().front();
+    edit([&](Transaction& tx) { EditPart::appendLinkedStaff(tx, score, part->staff(0), part); });
+    ASSERT_EQ(part->nstaves(), 2u);
+    ASSERT_TRUE(part->staff(0)->isLinked(part->staff(1)));
+
+    Measure* m2 = score->firstMeasure()->nextMeasure();
+    const Fraction tick = m2->tick();
+    Segment* keySigSeg = m2->getSegment(SegmentType::KeySig, tick);
+    KeySig* explicitKeySig = Factory::createKeySig(keySigSeg);
+    explicitKeySig->setTrack(keySigStaffIdx * VOICES);
+    KeySigEvent ks;
+    ks.setConcertKey(Key::D);
+    explicitKeySig->setKeySigEvent(ks);
+    keySigSeg->add(explicitKeySig);
+    part->staff(keySigStaffIdx)->setKey(tick, ks);
+    score->doLayout();
+
+    ASSERT_EQ(keySigSeg->element(keySigStaffIdx * VOICES), explicitKeySig);
+    ASSERT_FALSE(keySigSeg->element((1 - keySigStaffIdx) * VOICES));
+    const Snapshot35145 original = snapshot35145(score);
+
+    // [WHEN] an instrument change is added on measure 2 ...
+    ChordRest* cr = toChordRest(m2->first(SegmentType::ChordRest)->element(0));
+    ASSERT_TRUE(cr);
+    InstrumentChange* ic = nullptr;
+    const Instrument instrument = Instrument::fromTemplate(searchTemplate(u"bb-clarinet"));
+    edit([&](Transaction&) {
+        ic = toInstrumentChange(score->addText(TextStyleType::INSTRUMENT_CHANGE, cr));
+        ASSERT_TRUE(ic);
+        ic->setInit(true);
+        ic->setupInstrument(&instrument);
+    });
+    const Snapshot35145 added = snapshot35145(score);
+
+    // With the key signature on the second staff, adding the instrument change overwrites its key,
+    // so the key is only checked when it is on the first staff
+    auto checkKey = [&]() {
+        if (keySigStaffIdx == 0) {
+            EXPECT_EQ(part->staff(0)->concertKey(tick), Key::D);
+            EXPECT_EQ(part->staff(1)->concertKey(tick), Key::D);
+        }
+    };
+
+    // [THEN] The key signature element is unmarked and the instrument change holds no key signature
+    EXPECT_FALSE(explicitKeySig->forInstrumentChange());
+    EXPECT_TRUE(ic->keySigs().empty());
+    checkKey();
+
+    // ... and deleted
+    edit([&](Transaction&) { score->deleteItem(ic); });
+    const Snapshot35145 deleted = snapshot35145(score);
+
+    // [THEN] The key signature element is kept and unmarked, also after undo and redo
+    auto checkKeySig = [&]() {
+        EXPECT_EQ(keySigSeg->element(keySigStaffIdx * VOICES), explicitKeySig);
+        EXPECT_FALSE(explicitKeySig->forInstrumentChange());
+    };
+    auto undoRedo = [score](bool undo) {
+        score->undoRedo(undo, nullptr);
+        score->doLayout();
+    };
+    checkKeySig();
+    checkKey();
+    undoRedo(true);
+    EXPECT_EQ(snapshot35145(score).elements, added.elements);
+    checkKeySig();
+    checkKey();
+    undoRedo(true);
+    EXPECT_EQ(snapshot35145(score).elements, original.elements);
+    checkKeySig();
+    undoRedo(false);
+    EXPECT_EQ(snapshot35145(score).elements, added.elements);
+    checkKey();
+    undoRedo(false);
+    EXPECT_EQ(snapshot35145(score).elements, deleted.elements);
+    checkKeySig();
+    checkKey();
+
+    delete score;
+}
+
+TEST_F(Engraving_InstrumentChangeTests, bug35145_keySigOnOneLinkedStaff)
+{
+    runDesyncedKeySig35145(0);
+}
+
+TEST_F(Engraving_InstrumentChangeTests, bug35145_keySigOnOtherLinkedStaff)
+{
+    runDesyncedKeySig35145(1);
 }
 
 // guitar -> glockenspiel changes the clef; the instrument change and its clef are deleted as a list selection
