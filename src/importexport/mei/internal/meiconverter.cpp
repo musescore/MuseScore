@@ -1270,6 +1270,9 @@ libmei::Dir Convert::dirToMEI(const engraving::TextLineBase* textLineBase, Strin
     // @color
     Convert::colorlineToMEI(textLineBase, meiDir);
 
+    // @layer
+    Convert::layerIdentToMEI(textLineBase, meiDir);
+
     // @staff
     Convert::staffIdentToMEI(textLineBase, meiDir);
 
