@@ -155,6 +155,8 @@ public:
     PropertyValue propertyDefault(Pid id) const override;
     Sid getPropertyStyle(Pid) const override;
 
+    Sid defaultPosSid() const override;
+
 protected:
     LyricsLine(const ElementType& type, DummyParentOr<Lyrics> parent, ElementFlags = ElementFlag::NOTHING);
 

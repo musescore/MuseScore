@@ -1131,6 +1131,11 @@ void CompatUtils::migrateOffset480(EngravingItem* item, PropertyValue& offset)
         return;
     }
 
+    // Lyrics lines' offsets never included their default position
+    if (item->isLyricsLine() || item->isLyricsLineSegment()) {
+        return;
+    }
+
     // We need additional context for items with voice assignment properties
     // Migrate in EngravingCompat after layout
     if (item->hasVoiceAssignmentProperties()) {
