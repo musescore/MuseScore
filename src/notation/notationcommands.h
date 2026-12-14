@@ -3947,6 +3947,179 @@ struct SelectAutomationTypeCommand {
     };
 };
 
+struct AutomationNavigateCommand {
+    cprop_decl id = Command("command://notation/automation-navigate");
+    cprop_decl title = MnemonicString("action", "Navigate automation nodes");
+    cprop_decl description = TranslatableString("action", "Select an automation node relative to the selected one");
+    cprop_decl availabilities = Availability::API;
+
+    MoveDirection direction = MoveDirection::Right;
+    bool toTopBottom = false;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "direction", &AutomationNavigateCommand::direction, "Direction in which to move" },
+        Field{ "to-top-bottom", &AutomationNavigateCommand::toTopBottom,
+               "When moving up or down, move to the top or bottom staff", Presence::Optional },
+    };
+};
+
+struct AutomationNudgeCommand {
+    cprop_decl id = Command("command://notation/automation-nudge");
+    cprop_decl title = MnemonicString("action", "Nudge automation node");
+    cprop_decl description = TranslatableString("action", "Nudge the selected automation node");
+    cprop_decl availabilities = Availability::API;
+
+    MoveDirection direction = MoveDirection::Up;
+    bool more = false;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "direction", &AutomationNudgeCommand::direction, "Direction in which to nudge: up and down change the value, "
+                                                                "left and right change the position" },
+        Field{ "more", &AutomationNudgeCommand::more, "Nudge by a larger amount", Presence::Optional },
+    };
+};
+
+struct AutomationDeleteCommand {
+    cprop_decl id = Command("command://notation/automation-delete");
+    cprop_decl title = MnemonicString("action", "Delete automation node");
+    cprop_decl description = TranslatableString("action", "Delete the selected automation node and select an adjacent node");
+    cprop_decl availabilities = Availability::API;
+
+    HorizontalDirection selectDirection = HorizontalDirection::Right;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "select-direction", &AutomationDeleteCommand::selectDirection, "Direction of the node to select after deleting" },
+    };
+};
+
+struct AutomationNextNodeCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/next-node");
+    cprop_decl title = MnemonicString("action", "Next node");
+    cprop_decl description = TranslatableString("action", "Select next automation node");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNavigateCommand(MoveDirection::Right);
+};
+
+struct AutomationPrevNodeCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/prev-node");
+    cprop_decl title = MnemonicString("action", "Previous node");
+    cprop_decl description = TranslatableString("action", "Select previous automation node");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNavigateCommand(MoveDirection::Left);
+};
+
+struct AutomationClosestNodeAboveCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/closest-node-above");
+    cprop_decl title = MnemonicString("action", "Closest node above");
+    cprop_decl description = TranslatableString("action", "Select the closest automation node on a staff above");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNavigateCommand(MoveDirection::Up);
+};
+
+struct AutomationClosestNodeBelowCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/closest-node-below");
+    cprop_decl title = MnemonicString("action", "Closest node below");
+    cprop_decl description = TranslatableString("action", "Select the closest automation node on a staff below");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNavigateCommand(MoveDirection::Down);
+};
+
+struct AutomationClosestNodeTopCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/closest-node-top");
+    cprop_decl title = MnemonicString("action", "Closest node top staff");
+    cprop_decl description = TranslatableString("action", "Select the closest automation node on the top staff");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNavigateCommand(MoveDirection::Up, true);
+};
+
+struct AutomationClosestNodeBottomCommand {
+    cprop_decl id = Command("command://notation/automation-navigate/closest-node-bottom");
+    cprop_decl title = MnemonicString("action", "Closest node bottom staff");
+    cprop_decl description = TranslatableString("action", "Select the closest automation node on the bottom staff");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNavigateCommand(MoveDirection::Down, true);
+};
+
+struct AutomationNudgeUpCommand {
+    cprop_decl id = Command("command://notation/automation-nudge/up");
+    cprop_decl title = MnemonicString("action", "Nudge node up");
+    cprop_decl description = TranslatableString("action", "Nudge the selected automation node up");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNudgeCommand(MoveDirection::Up);
+};
+
+struct AutomationNudgeDownCommand {
+    cprop_decl id = Command("command://notation/automation-nudge/down");
+    cprop_decl title = MnemonicString("action", "Nudge node down");
+    cprop_decl description = TranslatableString("action", "Nudge the selected automation node down");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNudgeCommand(MoveDirection::Down);
+};
+
+struct AutomationNudgeUpMoreCommand {
+    cprop_decl id = Command("command://notation/automation-nudge/up-more");
+    cprop_decl title = MnemonicString("action", "Nudge node up more");
+    cprop_decl description = TranslatableString("action", "Nudge the selected automation node up by a larger amount");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNudgeCommand(MoveDirection::Up, true);
+};
+
+struct AutomationNudgeDownMoreCommand {
+    cprop_decl id = Command("command://notation/automation-nudge/down-more");
+    cprop_decl title = MnemonicString("action", "Nudge node down more");
+    cprop_decl description = TranslatableString("action", "Nudge the selected automation node down by a larger amount");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNudgeCommand(MoveDirection::Down, true);
+};
+
+struct AutomationDeletePrevNodeCommand {
+    cprop_decl id = Command("command://notation/automation-delete/select-prev-node");
+    cprop_decl title = MnemonicString("action", "Delete node and select previous");
+    cprop_decl description = TranslatableString("action", "Delete the selected automation node and select the previous node");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationDeleteCommand(HorizontalDirection::Left);
+};
+
+struct AutomationDeleteNextNodeCommand {
+    cprop_decl id = Command("command://notation/automation-delete/select-next-node");
+    cprop_decl title = MnemonicString("action", "Delete node and select next");
+    cprop_decl description = TranslatableString("action", "Delete the selected automation node and select the next node");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationDeleteCommand(HorizontalDirection::Right);
+};
+
+struct AutomationNudgeLeftCommand {
+    cprop_decl id = Command("command://notation/automation-nudge/left");
+    cprop_decl title = MnemonicString("action", "Nudge node left");
+    cprop_decl description = TranslatableString("action", "Nudge the selected automation node left");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNudgeCommand(MoveDirection::Left);
+};
+
+struct AutomationNudgeRightCommand {
+    cprop_decl id = Command("command://notation/automation-nudge/right");
+    cprop_decl title = MnemonicString("action", "Nudge node right");
+    cprop_decl description = TranslatableString("action", "Nudge the selected automation node right");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNudgeCommand(MoveDirection::Right);
+};
+
+struct AutomationNudgeLeftMoreCommand {
+    cprop_decl id = Command("command://notation/automation-nudge/left-more");
+    cprop_decl title = MnemonicString("action", "Nudge node left more");
+    cprop_decl description = TranslatableString("action", "Nudge the selected automation node left by a larger amount");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNudgeCommand(MoveDirection::Left, true);
+};
+
+struct AutomationNudgeRightMoreCommand {
+    cprop_decl id = Command("command://notation/automation-nudge/right-more");
+    cprop_decl title = MnemonicString("action", "Nudge node right more");
+    cprop_decl description = TranslatableString("action", "Nudge the selected automation node right by a larger amount");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AutomationNudgeCommand(MoveDirection::Right, true);
+};
+
 struct AddGuitarBendCommand {
     cprop_decl id = Command("command://notation/add-guitar-bend");
     cprop_decl title = MnemonicString("action", "Add guitar bend");

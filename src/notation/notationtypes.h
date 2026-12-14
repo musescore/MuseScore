@@ -47,6 +47,8 @@
 #include "engraving/dom/timesig.h"
 #include "engraving/types/types.h"
 
+#include "types/movedirection.h"
+
 namespace mu::notation {
 using Page = mu::engraving::Page;
 using System = mu::engraving::System;
@@ -153,15 +155,6 @@ enum class DragMode : unsigned char
     BothXY = 0,
     OnlyX,
     OnlyY
-};
-
-enum class MoveDirection : unsigned char
-{
-    Undefined = 0,
-    Left,
-    Right,
-    Up,
-    Down
 };
 
 //! NOTE How far a text navigation command moves the cursor.

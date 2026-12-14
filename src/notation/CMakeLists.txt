@@ -59,6 +59,7 @@ target_sources(notation PRIVATE
     types/instrumentstypes.h
     types/mimedata.h
     types/loopboundaries.h
+    types/movedirection.h
     types/noteinputtypes.h
     types/propertystyletypes.h
     types/scorecreateoptions.h

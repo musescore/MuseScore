@@ -218,6 +218,10 @@ private:
     muse::Ret toggleArticulation(const ToggleArticulationCommand& command);
     muse::Ret toggleBow(const ToggleBowCommand& command);
 
+    muse::Ret automationNavigate(const AutomationNavigateCommand& command);
+    muse::Ret automationNudge(const AutomationNudgeCommand& command);
+    muse::Ret automationDelete(const AutomationDeleteCommand& command);
+
     muse::Ret swapChordRest(const SwapChordRestCommand& command);
     muse::Ret moveHorizontal(const MoveHorizontalCommand& command);
     muse::Ret changePitch(const ChangePitchCommand& command);

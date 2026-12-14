@@ -296,6 +296,9 @@ void NotationActionController::init()
 
     registerCommand<ToggleAutomationCommand>(&Controller::toggleAutomation);
     registerCommand<SelectAutomationTypeCommand>(&Controller::selectAutomationType);
+    registerCommand<AutomationNavigateCommand>(&Controller::automationNavigate);
+    registerCommand<AutomationNudgeCommand>(&Controller::automationNudge);
+    registerCommand<AutomationDeleteCommand>(&Controller::automationDelete);
 
     registerCommand<EnterRestTabCommand>(&Controller::putRestToSelection);
 
@@ -1593,6 +1596,39 @@ ScoreConfig NotationActionController::scoreConfig() const
 muse::async::Channel<ScoreConfigType> NotationActionController::scoreConfigChanged() const
 {
     return m_scoreConfigChanged;
+}
+
+muse::Ret NotationActionController::automationNavigate(const AutomationNavigateCommand& command)
+{
+    INotationAutomationPtr notationAutomation = automation();
+    if (!notationAutomation) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    return notationAutomation->navigate(command.direction, command.toTopBottom);
+}
+
+muse::Ret NotationActionController::automationNudge(const AutomationNudgeCommand& command)
+{
+    INotationAutomationPtr notationAutomation = automation();
+    if (!notationAutomation) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    return notationAutomation->nudge(command.direction, command.more);
+}
+
+muse::Ret NotationActionController::automationDelete(const AutomationDeleteCommand& command)
+{
+    INotationAutomationPtr notationAutomation = automation();
+    if (!notationAutomation) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    const MoveDirection selectDirection = command.selectDirection == HorizontalDirection::Left ? MoveDirection::Left
+                                          : MoveDirection::Right;
+
+    return notationAutomation->deleteSelected(selectDirection);
 }
 
 muse::Ret NotationActionController::swapChordRest(const SwapChordRestCommand& command)

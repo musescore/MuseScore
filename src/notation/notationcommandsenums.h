@@ -341,6 +341,15 @@ struct AutomationLaneContract {
     } };
 };
 
+struct MoveDirectionContract {
+    static constexpr EnumTable<MoveDirection, 4> table { {
+        { "left", MoveDirection::Left, "left" },
+        { "right", MoveDirection::Right, "right" },
+        { "up", MoveDirection::Up, "up" },
+        { "down", MoveDirection::Down, "down" },
+    } };
+};
+
 struct OttavaTypeContract {
     static constexpr EnumTable<OttavaType, 6> table { {
         { "8va", OttavaType::OTTAVA_8VA, "8va alta" },
@@ -568,6 +577,7 @@ DECLARE_ENUM_CONTRACT(mu::notation::LayoutBreakModeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::AutoplaceScopeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::VoiceAssignmentContract);
 DECLARE_ENUM_CONTRACT(mu::notation::AutomationLaneContract);
+DECLARE_ENUM_CONTRACT(mu::notation::MoveDirectionContract);
 DECLARE_ENUM_CONTRACT(mu::notation::OttavaTypeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::HairpinTypeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::GuitarBendTypeContract);
