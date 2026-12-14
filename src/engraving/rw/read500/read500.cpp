@@ -897,7 +897,7 @@ static bool connectPastedSlur(const Score* score, Slur* slur, const Fraction& ti
     const track_idx_t track2 = slur->track() + trackDiff;
     ChordRest* start = chordRestAt(score, slur->tick(), slur->track());
     ChordRest* end = chordRestAt(score, tick2, track2);
-    if (!start || !end || start == end) {
+    if (!start || !start->isChord() || !end || !end->isChord() || start == end) {
         return false;
     }
 

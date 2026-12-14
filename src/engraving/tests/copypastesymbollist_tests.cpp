@@ -465,3 +465,41 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurWithoutPlaceForItsEnd)
     delete mimeData;
     delete score;
 }
+
+TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurOntoRests)
+{
+    //! The first and the last of the three destination chords, then each of them alone
+    const std::vector<std::vector<size_t> > restCases { { 0, 2 }, { 0 }, { 2 } };
+
+    for (const std::vector<size_t>& restIndexes : restCases) {
+        MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+        ASSERT_TRUE(score);
+        score->doLayout();
+        QMimeData* mimeData = copySlur(score);
+
+        Segment* first = score->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->first(SegmentType::ChordRest);
+        Segment* third = first->next(SegmentType::ChordRest)->next(SegmentType::ChordRest);
+        const std::vector<Segment*> segments { first, first->next(SegmentType::ChordRest), third };
+
+        score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests - add rests"));
+        for (size_t index : restIndexes) {
+            score->deleteItem(toChord(segments.at(index)->element(0))->upNote());
+        }
+        score->endCmd();
+        score->doLayout();
+        for (size_t index : restIndexes) {
+            ASSERT_TRUE(segments.at(index)->element(0)->isRest());
+        }
+        const size_t spannerCount = score->spanner().size();
+
+        EngravingItem* destination = first->element(0);
+        pasteAt(score, mimeData, destination->isChord() ? toChord(destination)->upNote() : destination);
+
+        //! [EXPECT] No slur is added: there is no chord at one of its ends or at both
+        EXPECT_EQ(score->spanner().size(), spannerCount) << "rest indexes starting with " << restIndexes.front()
+                                                         << ", count " << restIndexes.size();
+
+        delete mimeData;
+        delete score;
+    }
+}
