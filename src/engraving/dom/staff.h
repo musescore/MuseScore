@@ -81,6 +81,7 @@ public:
     Part* originPart(const Fraction& tick) const;
 
     ClefList& clefList() { return m_clefs; }
+    const ClefList& clefList() const { return m_clefs; }
     ClefTypeList clefType(const Fraction&) const;
     ClefTypeList defaultClefType() const { return m_defaultClefType; }
     void setDefaultClefType(const ClefTypeList& l) { m_defaultClefType = l; }
@@ -99,13 +100,15 @@ public:
     Fraction timeStretch(const Fraction&) const;
     TimeSig* timeSig(const Fraction&) const;
     TimeSig* nextTimeSig(const Fraction&) const;
+    const std::map<int, TimeSig*>& timeSigList() const { return m_timesigs; }
     Fraction currentTimeSigTick(const Fraction&) const;
 
     const Groups& group(const Fraction&) const;
 
     Interval transpose(const Fraction& tick) const;
 
-    KeyList* keyList() { return &m_keys; }
+    KeyList& keyList() { return m_keys; }
+    const KeyList& keyList() const { return m_keys; }
     Key key(const Fraction& tick) const { return keySigEvent(tick).key(); }
     Key concertKey(const Fraction& tick) const { return keySigEvent(tick).concertKey(); }
     KeySigEvent keySigEvent(const Fraction&) const;

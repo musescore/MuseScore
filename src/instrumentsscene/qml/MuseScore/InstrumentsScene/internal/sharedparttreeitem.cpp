@@ -21,7 +21,10 @@
  */
 #include "sharedparttreeitem.h"
 
+#include <algorithm>
+
 #include "engraving/dom/sharedpart.h"
+#include "engraving/dom/score.h"
 
 #include "notation/inotation.h"
 
@@ -32,61 +35,124 @@ using namespace muse;
 SharedPartTreeItem::SharedPartTreeItem(IMasterNotationPtr masterNotation, INotationPtr notation, QObject* parent)
     : PartTreeItem(masterNotation, notation, parent, LayoutPanelItemType::ItemType::SHARED_PART)
 {
-    setSettingsAvailable(false);
-
-    listenEnabledChanged();
 }
 
 void SharedPartTreeItem::init(const notation::Part* part)
 {
     PartTreeItem::init(part);
 
-    setSettingsAvailable(false);
-    setIsExpandable(true);
-    setIsEnabled(engraving::toSharedPart(part)->enabled());
-
-    m_ignoreEnabledChanged = false;
+    updateCombined();
 }
 
-void SharedPartTreeItem::onScoreChanged(const mu::engraving::ScoreChanges& sc)
+bool SharedPartTreeItem::isCombined() const
 {
-    PartTreeItem::onScoreChanged(sc);
-
-    m_ignoreEnabledChanged = true;
-    setIsEnabled(engraving::toSharedPart(part())->enabled());
-    m_ignoreEnabledChanged = false;
+    return m_isCombined;
 }
 
-void SharedPartTreeItem::moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent,
-                                      int destinationRow, bool updateNotation)
+bool SharedPartTreeItem::applyDrop(const AbstractLayoutPanelTreeItem* dragged)
 {
-    PartTreeItem::moveChildren(sourceRow, count, destinationParent, destinationRow, updateNotation);
+    return notation()->parts()->movePartsToSharedPart({ dragged->id() }, id());
 }
 
-void SharedPartTreeItem::removeChildren(int row, int count, bool deleteChild)
+std::optional<AbstractLayoutPanelTreeItem::RowMove> SharedPartTreeItem::resolveMove(int firstRow, int lastRow, int targetRow) const
 {
-    PartTreeItem::removeChildren(row, count, deleteChild);
-}
+    // Markings above the first instrument or below the last one are outside the group
+    if (childType(firstRow) == LayoutPanelItemType::SYSTEM_OBJECTS_LAYER) {
+        const int count = lastRow - firstRow + 1;
 
-void SharedPartTreeItem::listenEnabledChanged()
-{
-    connect(this, &AbstractLayoutPanelTreeItem::isEnabledChanged, this, [this](bool enable) {
-        if (m_ignoreEnabledChanged) {
-            return;
+        if (targetRow < 0) {
+            return RowMove { firstRow, count, row(), parentItem() };
         }
 
-        INotationPartsPtr parts = notation()->parts();
-        if (!parts) {
-            return;
+        if (targetRow > firstRow && targetRow >= lastPartRow()) {
+            return RowMove { firstRow, count, row() + 1, parentItem() };
         }
+    }
 
-        if (parts->partExists(id())) {
-            parts->setSharedPartEnabled(id(), enable);
-        }
-    });
+    return PartTreeItem::resolveMove(firstRow, lastRow, targetRow);
 }
 
-bool SharedPartTreeItem::canAcceptDrop(const QVariant& obj) const
+bool SharedPartTreeItem::canDragChildOut(int row) const
 {
-    return PartTreeItem::canAcceptDrop(obj);
+    return hasPartOutside({ childAtRow(row) });
+}
+
+bool SharedPartTreeItem::passesStateToChildren() const
+{
+    // Its instruments are selected and hidden on their own
+    return false;
+}
+
+void SharedPartTreeItem::applyChildrenOrderToScore()
+{
+    // The score has one order for all instruments, groups included
+    parentItem()->applyChildrenOrderToScore();
+}
+
+bool SharedPartTreeItem::canRemoveChildren(const QList<AbstractLayoutPanelTreeItem*>& children) const
+{
+    // Not all of its instruments: removing the group does that
+    return hasPartOutside(children);
+}
+
+void SharedPartTreeItem::collectRemoval(INotationParts::ItemsRemoval& removal) const
+{
+    PartTreeItem::collectRemoval(removal);
+
+    for (const AbstractLayoutPanelTreeItem* child : childItems()) {
+        if (child->type() == LayoutPanelItemType::PART) {
+            child->collectRemoval(removal);
+        }
+    }
+}
+
+bool SharedPartTreeItem::isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>&) const
+{
+    // Its instruments follow the selection instead
+    return false;
+}
+
+void SharedPartTreeItem::onScoreChanged(const mu::engraving::ScoreChanges& changes)
+{
+    updateVisibility();
+    setTitle(part()->partName().simplified());
+    updateCombined();
+
+    AbstractLayoutPanelTreeItem::onScoreChanged(changes);
+}
+
+bool SharedPartTreeItem::hasPartOutside(const QList<AbstractLayoutPanelTreeItem*>& children) const
+{
+    const auto isPart = [](const AbstractLayoutPanelTreeItem* child) {
+        return child->type() == LayoutPanelItemType::PART;
+    };
+
+    const QList<AbstractLayoutPanelTreeItem*>& allChildren = childItems();
+    const qsizetype leavingPartCount = std::count_if(children.cbegin(), children.cend(), isPart);
+
+    return leavingPartCount < std::count_if(allChildren.cbegin(), allChildren.cend(), isPart);
+}
+
+int SharedPartTreeItem::lastPartRow() const
+{
+    for (int row = childCount() - 1; row >= 0; --row) {
+        if (childType(row) == LayoutPanelItemType::PART) {
+            return row;
+        }
+    }
+
+    return -1;
+}
+
+void SharedPartTreeItem::updateCombined()
+{
+    const bool combined = engraving::toSharedPart(part())->enabled();
+    setIsExpandable(combined);
+
+    if (m_isCombined == combined) {
+        return;
+    }
+
+    m_isCombined = combined;
+    emit isCombinedChanged();
 }

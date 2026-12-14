@@ -23,7 +23,6 @@
 #include "musicxmlvalidation.h"
 
 #ifdef MUSICXML_NO_VALIDATION
-using namespace mu;
 using namespace mu::iex::musicxml;
 using namespace mu::engraving;
 

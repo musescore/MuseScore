@@ -29,54 +29,54 @@
 
 using namespace mu::engraving;
 
-static const String SPLITSTAFF_DATA_DIR(u"splitstaff_data/");
+static const muse::io::path_t SPLITSTAFF_DATA_DIR("splitstaff_data/");
 
 class Engraving_SplitStaffTests : public ::testing::Test
 {
 public:
-    void splitstaff(int, int);
+    void splitstaff(const muse::io::path_t& filename, int staffIdx);
 };
 
-void Engraving_SplitStaffTests::splitstaff(int idx, int staffIdx)
+void Engraving_SplitStaffTests::splitstaff(const muse::io::path_t& filename, int staffIdx)
 {
-    MasterScore* score = ScoreRW::readScore(SPLITSTAFF_DATA_DIR + String(u"splitstaff0%1.mscx").arg(idx));
+    MasterScore* score = ScoreRW::readScore(SPLITSTAFF_DATA_DIR + filename + ".mscx");
     ASSERT_TRUE(score);
 
     score->startCmd(TranslatableString::untranslatable("Engraving split staff tests"));
     score->splitStaff(staffIdx, 60);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"splitstaff0%1.mscx").arg(idx),
-                                            SPLITSTAFF_DATA_DIR + String(u"splitstaff0%1-ref.mscx").arg(idx)));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, filename + ".mscx",
+                                            SPLITSTAFF_DATA_DIR + filename + "-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_SplitStaffTests, splitstaff01)
 {
-    splitstaff(1, 0); //single notes
+    splitstaff("splitstaff01", 0); //single notes
 }
 
 TEST_F(Engraving_SplitStaffTests, splitstaff02)
 {
-    splitstaff(2, 0); //chord
+    splitstaff("splitstaff02", 0); //chord
 }
 
 TEST_F(Engraving_SplitStaffTests, splitstaff03)
 {
-    splitstaff(3, 1); //non-top staff
+    splitstaff("splitstaff03", 1); //non-top staff
 }
 
 TEST_F(Engraving_SplitStaffTests, splitstaff04)
 {
-    splitstaff(4, 0); //slur up
+    splitstaff("splitstaff04", 0); //slur up
 }
 
 TEST_F(Engraving_SplitStaffTests, splitstaff05)
 {
-    splitstaff(5, 0); //slur down
+    splitstaff("splitstaff05", 0); //slur down
 }
 
 TEST_F(Engraving_SplitStaffTests, splitstaff06)
 {
-    splitstaff(6, 0); //tuplet
+    splitstaff("splitstaff06", 0); //tuplet
 }

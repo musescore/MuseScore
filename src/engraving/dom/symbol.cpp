@@ -34,7 +34,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -143,10 +142,10 @@ bool Symbol::setProperty(Pid propertyId, const PropertyValue& v)
         m_symAngle = v.toDouble();
         break;
     default:
-        break;
+        return BSymbol::setProperty(propertyId, v);
     }
     triggerLayout();
-    return BSymbol::setProperty(propertyId, v);
+    return true;
 }
 
 //---------------------------------------------------------

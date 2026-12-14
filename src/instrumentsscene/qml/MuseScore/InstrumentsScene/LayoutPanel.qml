@@ -67,7 +67,7 @@ Item {
         id: contextMenuModel
 
         onExpandCollapseAllRequested: function(expand) {
-            tree.expandCollapseAll(expand)
+            treeModel.setAllExpanded(expand)
         }
     }
 
@@ -81,7 +81,8 @@ Item {
         anchors.fill: parent
 
         readonly property int sideMargin: 12
-        spacing: sideMargin
+        readonly property int listPadding: 8
+        spacing: 8
 
         StyledTextLabel {
             Layout.fillWidth: true
@@ -113,6 +114,9 @@ Item {
             isAddingAvailable: treeModel.isAddingAvailable
             isAddingSystemMarkingsAvailable: treeModel.isAddingSystemMarkingsAvailable
             isRemovingAvailable: treeModel.isRemovingAvailable
+            isHideEmptyStavesEnabled: treeModel.isHideEmptyStavesEnabled
+            isStaveSharingEnabled: treeModel.isStaveSharingEnabled
+            isStaveSharingAvailable: treeModel.isMasterScore
             selectedItemsType: treeModel.selectedItemsType
 
             onAddInstrumentRequested: {
@@ -134,32 +138,14 @@ Item {
             onRemovingRequested: {
                 treeModel.removeSelectedRows()
             }
-        }
 
-        ToggleButton {
-            Layout.leftMargin: contentColumn.sideMargin
+            onHideEmptyStavesToggled: function(on) {
+                treeModel.toggleHideEmptyStaves(on)
+            }
 
-            navigation.panel: controlPanel.navigation
-            navigation.order: 5
-
-            enabled: treeModel.isAddingAvailable
-
-            text: qsTrc("layoutpanel", "Automatically hide all empty staves")
-            checked: treeModel.isHideEmptyStavesEnabled
-            onToggled: treeModel.toggleHideEmptyStaves(!checked)
-        }
-
-        ToggleButton {
-            Layout.leftMargin: contentColumn.sideMargin
-
-            navigation.panel: controlPanel.navigation
-            navigation.order: 6
-
-            visible: treeModel.isMasterScore
-
-            text: qsTrc("layoutpanel", "Combine instruments onto shared staves")
-            checked: treeModel.isStaveSharingEnabled
-            onToggled: treeModel.toggleStaveSharing(!checked)
+            onStaveSharingToggled: function(on) {
+                treeModel.toggleStaveSharing(on)
+            }
         }
 
         SeparatorLine {
@@ -183,7 +169,7 @@ Item {
                     return qsTrc("layoutpanel", "There are no instruments in your score. To choose some, press <b>Add</b>.")
                 }
             }
-            visible: treeModel.isEmpty && treeModel.isAddingAvailable
+            visible: treeModel.isEmpty && treeModel.isAddingAvailable && !treeModel.hasHiddenOtherInstruments
 
             verticalAlignment: Qt.AlignTop
             wrapMode: Text.WordWrap
@@ -193,7 +179,10 @@ Item {
             id: tree
 
             Layout.fillWidth: true
+            // With hidden instruments, no taller than its rows, so the button sits right below them
             Layout.fillHeight: true
+            Layout.preferredHeight: treeModel.hasHiddenOtherInstruments ? tree.contentHeight : -1
+            Layout.maximumHeight: treeModel.hasHiddenOtherInstruments ? tree.contentHeight : contentColumn.height
 
             visible: !treeModel.isEmpty
 
@@ -205,10 +194,39 @@ Item {
             sideMargin: contentColumn.sideMargin
         }
 
+        NavigationPanel {
+            id: otherInstrumentsNavigationPanel
+
+            name: "LayoutPanelOtherInstruments"
+            section: root.navigationSection
+            enabled: showOtherInstrumentsButton.visible
+            order: tree.navigationOrder + 1
+        }
+
+        FlatButton {
+            id: showOtherInstrumentsButton
+
+            Layout.fillWidth: true
+            Layout.leftMargin: contentColumn.listPadding
+            Layout.rightMargin: contentColumn.listPadding
+
+            visible: treeModel.hasHiddenOtherInstruments
+
+            navigation.name: "ShowOtherInstruments"
+            navigation.panel: otherInstrumentsNavigationPanel
+            navigation.order: 0
+
+            text: qsTrc("layoutpanel", "Show other instruments")
+
+            onClicked: {
+                treeModel.showOtherInstruments()
+            }
+        }
+
         Item {
             Layout.fillHeight: true
 
-            visible: !treeModel.isAddingAvailable
+            visible: !treeModel.isAddingAvailable || treeModel.hasHiddenOtherInstruments
         }
     }
 }

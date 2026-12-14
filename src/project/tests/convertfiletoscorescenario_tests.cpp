@@ -53,11 +53,38 @@ inline void PrintTo(const UriQuery& q, std::ostream* os)
 }
 
 using namespace ::testing;
-using namespace mu::project;
 using namespace muse;
 using namespace muse::cloud;
 
 namespace {
+Matcher<const IInteractive::Text&> TextIs(const std::string& text)
+{
+    return Field(&IInteractive::Text::text, text);
+}
+
+//! NOTE: ButtonData and ToastAction have no operator==, so match lists by one int field, in order
+template<typename T>
+Matcher<const std::vector<T>&> FieldsAre(int T::* field, const std::vector<int>& expected)
+{
+    std::vector<Matcher<const T&> > matchers;
+    for (int value : expected) {
+        matchers.push_back(Field(field, value));
+    }
+    return ElementsAreArray(matchers);
+}
+
+Matcher<const IInteractive::ButtonDatas&> ButtonIdsAre(const std::vector<int>& expectedIds)
+{
+    return FieldsAre(&IInteractive::ButtonData::btn, expectedIds);
+}
+
+Matcher<const std::vector<toast::ToastAction>&> ToastActionCodesAre(const std::vector<int>& expectedCodes)
+{
+    return FieldsAre(&toast::ToastAction::code, expectedCodes);
+}
+}
+
+namespace mu::project {
 async::Promise<Val> resolvedValPromise(const Val& val = Val())
 {
     return resolvedPromise<Val>(val);
@@ -95,32 +122,6 @@ RetVal<Progress> uploadNotStarted(const Ret& ret)
     return RetVal<Progress>::make_ret(ret);
 }
 
-Matcher<const IInteractive::Text&> TextIs(const std::string& text)
-{
-    return Field(&IInteractive::Text::text, text);
-}
-
-//! NOTE: ButtonData and ToastAction have no operator==, so match lists by one int field, in order
-template<typename T>
-Matcher<const std::vector<T>&> FieldsAre(int T::* field, const std::vector<int>& expected)
-{
-    std::vector<Matcher<const T&> > matchers;
-    for (int value : expected) {
-        matchers.push_back(Field(field, value));
-    }
-    return ElementsAreArray(matchers);
-}
-
-Matcher<const IInteractive::ButtonDatas&> ButtonIdsAre(const std::vector<int>& expectedIds)
-{
-    return FieldsAre(&IInteractive::ButtonData::btn, expectedIds);
-}
-
-Matcher<const std::vector<toast::ToastAction>&> ToastActionCodesAre(const std::vector<int>& expectedCodes)
-{
-    return FieldsAre(&toast::ToastAction::code, expectedCodes);
-}
-
 //! NOTE: shared by the ConvertFiles_* tests, which resolve the picker with a single OMR file
 QVariantMap pickedOmrFileSelection()
 {
@@ -143,7 +144,7 @@ protected:
         m_service = std::make_shared<NiceMock<ConvertFileToScoreServiceMock> >();
         m_interactive = std::make_shared<NiceMock<InteractiveMock> >();
         m_commandDispatcher = std::make_shared<NiceMock<muse::rcommand::CommandDispatcherMock> >();
-        m_configuration = std::make_shared<NiceMock<ProjectConfigurationMock> >();
+        m_configuration = std::make_shared<NiceMock<mu::project::ProjectConfigurationMock> >();
         m_museScoreComService = std::make_shared<NiceMock<MuseScoreComServiceMock> >();
         m_authorization = std::make_shared<NiceMock<AuthorizationServiceMock> >();
         m_toastService = std::make_shared<NiceMock<toast::ToastServiceMock> >();
@@ -225,7 +226,6 @@ protected:
     async::Channel<Ret, WatchedScore> m_convertFinished;
     async::Channel<PollingStatus> m_pollingStatusChanged;
 };
-}
 
 // ==================================================
 // init()
@@ -292,7 +292,7 @@ TEST_F(Project_ConvertFileToScoreScenarioTest, Init_Success_OpenScoreButton_Disp
 
     // [THEN] The score is opened via the cloud open-score URL, not a local path
     EXPECT_CALL(*m_commandDispatcher, dispatch(Truly([](const rcommand::Request& request) {
-        return request.command == PROJECT_OPEN_COMMAND
+        return request.command == OpenCommand::id
                && QUrl(request.params.at("url").toQString()) == QUrl("musescore://open-score/555");
     }), _))
     .Times(1)
@@ -1555,4 +1555,5 @@ TEST_F(Project_ConvertFileToScoreScenarioTest, CancelConversion_UserKeepsConvert
     m_scenario->cancelConversion(ConvertType::Omr, 42);
 
     pumpEvents();
+}
 }

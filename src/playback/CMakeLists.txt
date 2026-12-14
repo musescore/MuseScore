@@ -28,6 +28,7 @@ target_sources(playback PRIVATE
     isoundprofilesrepository.h
     playbacktypes.h
     playbackcommands.h
+    playbackcommandenums.h
 
     internal/iplaybackcommandscontroller.h
     internal/playbackcommandscontroller.cpp

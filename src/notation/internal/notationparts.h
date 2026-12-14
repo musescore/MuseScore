@@ -56,7 +56,7 @@ public:
     const Staff* staff(const muse::ID& staffId) const override;
     bool staffExists(const muse::ID& staffId) const override;
 
-    StaffConfig staffConfig(const muse::ID& staffId, Fraction tick = Fraction(0, 1)) const override;
+    StaffConfig staffConfig(const muse::ID& staffId, engraving::Fraction tick = engraving::Fraction(0, 1)) const override;
     ScoreOrder scoreOrder() const override;
 
     void setParts(const PartInstrumentList& parts, const ScoreOrder& order) override;
@@ -65,19 +65,18 @@ public:
     bool setVoiceVisible(const muse::ID& staffId, int voiceIndex, bool visible) override;
     void setStaffVisible(const muse::ID& staffId, bool visible) override;
     void setPartSharpFlat(const muse::ID& partId, const SharpFlat& sharpFlat) override;
-    void setInstrumentName(const InstrumentKey& instrumentKey, const QString& name) override;
-    void setInstrumentAbbreviature(const InstrumentKey& instrumentKey, const QString& abbreviature) override;
-    void setInstrumentGroupNameOptions(const std::vector<InstrumentKey>& instruments, bool useCustom, const QString& longName,
-                                       const QString& shortName) override;
+    void setInstrumentName(const InstrumentKey& instrumentKey, const muse::String& name) override;
+    void setInstrumentAbbreviature(const InstrumentKey& instrumentKey, const muse::String& abbreviature) override;
+    void setInstrumentGroupNameOptions(const std::vector<InstrumentKey>& instruments, bool useCustom, const muse::String& longName,
+                                       const muse::String& shortName) override;
     void setInstrumentNumber(const InstrumentKey& instrumentKey, int v) override;
     void setStaffType(const muse::ID& staffId, StaffTypeId type) override;
-    void setStaffConfig(const muse::ID& staffId, const StaffConfig& config, Fraction tick = Fraction(0, 1)) override;
+    void setStaffConfig(const muse::ID& staffId, const StaffConfig& config, engraving::Fraction tick = engraving::Fraction(0, 1)) override;
     void setSharedPartEnabled(const muse::ID& partId, bool enable) override;
 
-    void removeParts(const muse::IDList& partsIds) override;
-    void removeStaves(const muse::IDList& stavesIds) override;
+    void removeItems(const ItemsRemoval& removal) override;
 
-    void reorderParts(const muse::IDList& partIds, const std::vector<SystemObjectsMove>& systemObjectsMoves) override;
+    bool setPartsLayout(const PartsLayout& layout) override;
     void reorderStaves(const muse::IDList& staffIds) override;
 
     bool appendStaff(Staff* staff, const muse::ID& destinationPartId) override;
@@ -94,9 +93,12 @@ public:
     muse::async::Notification systemObjectStavesChanged() const override;
 
     void addSystemObjects(const muse::IDList& stavesIds) override;
-    void removeSystemObjects(const muse::IDList& stavesIds) override;
 
     void toggleStaveSharing(bool on) override;
+    bool canShareStaves(const Part* part) const override;
+    const SharedPart* movePartsToNewSharedPart(const muse::IDList& partIds) override;
+    bool movePartsToSharedPart(const muse::IDList& partIds, const muse::ID& sharedPartId) override;
+    void ungroupSharedPart(const muse::ID& sharedPartId) override;
 
     muse::async::Notification partsChanged() const override;
     muse::async::Notification scoreOrderChanged() const override;
@@ -106,7 +108,7 @@ public:
 private:
     mu::engraving::Score* score() const;
 
-    void transaction(const muse::TranslatableString& actionName, const std::function<void(engraving::Transaction&)>& func);
+    muse::Ret transaction(const muse::TranslatableString& actionName, const std::function<void(engraving::Transaction&)>& func);
 
     void listenUndoStackChanges();
     void updatePartsAndSystemObjectStaves(const mu::engraving::ScoreChanges& changes = {});
@@ -116,6 +118,8 @@ private:
 
     std::vector<Staff*> staves(const muse::IDList& stavesIds) const;
     std::vector<Part*> parts(const muse::IDList& partsIds) const;
+
+    std::vector<engraving::EditPart::PartPlacement> editPartPlacements(const std::vector<PartPlacement>& placements) const;
     std::vector<engraving::EditPart::SystemObjectsMove> editPartSystemObjectsMoves(const std::vector<SystemObjectsMove>& moves) const;
 
     void endInteractionWithScore();

@@ -35,6 +35,7 @@
 #include "engraving/dom/tempotext.h"
 #include "engraving/dom/text.h"
 #include "engraving/editing/editexcerpt.h"
+#include "engraving/editing/transaction/transaction.h"
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
@@ -49,7 +50,7 @@ class Engraving_LinksTests : public ::testing::Test
 {
 };
 
-static const String LINKS_DATA_DIR("links_data/");
+static const muse::io::path_t LINKS_DATA_DIR("links_data/");
 
 //---------------------------------------------------------
 //   addTitleText
@@ -59,7 +60,7 @@ static void addTitleText(Score* score, const String& title)
 {
     MeasureBase* measure = score->first();
     if (!measure->isVBox()) {
-        score->insertBox(ElementType::VBOX, measure);
+        score->insertBox(score->transactionManager()->currentOrDummyTransaction(), ElementType::VBOX, measure);
         measure = score->first();
     }
 
@@ -95,7 +96,7 @@ TEST_F(Engraving_LinksTests, test3LinkedSameScore_99796)
     EXPECT_TRUE(e->isChord());
 
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);
@@ -199,7 +200,7 @@ TEST_F(Engraving_LinksTests, test3LinkedParts_99796)
     EngravingItem* e = s->element(0);
     EXPECT_TRUE(e->isChord());
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);
@@ -280,7 +281,7 @@ TEST_F(Engraving_LinksTests, DISABLED_test4LinkedParts_94911)
     EngravingItem* e = s->element(0);
     EXPECT_TRUE(e->isChord());
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);
@@ -403,7 +404,7 @@ TEST_F(Engraving_LinksTests, test5LinkedParts_94911)
     EngravingItem* e = s->element(0);
     EXPECT_TRUE(e->isChord());
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);
@@ -479,7 +480,7 @@ TEST_F(Engraving_LinksTests, DISABLED_testMMRestLink)
     // but that is not the case because the mscx file *doesn't contain the style information*, so this
     // score gets actually loaded *without* mmRest, making the test invalid. [M.S.]
 
-    MasterScore* score = ScoreRW::readScore(LINKS_DATA_DIR + u"testMMRestLink.mscx");
+    MasterScore* score = ScoreRW::readScore(LINKS_DATA_DIR + "testMMRestLink.mscx");
     ASSERT_TRUE(score);
 
     // Get item
@@ -515,7 +516,7 @@ TEST_F(Engraving_LinksTests, DISABLED_testMMRestLink)
 
 TEST_F(Engraving_LinksTests, testPickupLinkedStaff) {
     // Read test score file in
-    MasterScore* score = ScoreRW::readScore(LINKS_DATA_DIR + u"testPickupLinkedStaff.mscx");
+    MasterScore* score = ScoreRW::readScore(LINKS_DATA_DIR + "testPickupLinkedStaff.mscx");
     ASSERT_TRUE(score);
 
     // Create an original staff and a clone of that staff
@@ -534,9 +535,9 @@ TEST_F(Engraving_LinksTests, testPickupLinkedStaff) {
     // Check number of staves
     EXPECT_EQ(score->staves().size(), 2);
 
-    String outputPath = u"testPickupLinkedStaffCloned.mscx";
+    muse::io::path_t outputPath = "testPickupLinkedStaffCloned.mscx";
 
-    String referencePath = LINKS_DATA_DIR + u"testPickupLinkedStaff-ref.mscx";
+    muse::io::path_t referencePath = LINKS_DATA_DIR + "testPickupLinkedStaff-ref.mscx";
 
     // Save Cloned staff file, and compare with reference file
     bool saveAndCompare = ScoreComp::saveCompareScore(score, outputPath, referencePath);

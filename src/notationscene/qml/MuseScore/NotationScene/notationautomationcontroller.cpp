@@ -378,11 +378,11 @@ void NotationAutomationController::init()
         onCurrentNotationChanged();
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
-    notationConfiguration()->scoreInversionChanged().onNotify(this, [this]() {
+    notationViewConfiguration()->scoreInversionChanged().onNotify(this, [this]() {
         updatePolylinesColors();
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
-    notationConfiguration()->isOnlyInvertInDarkThemeChanged().onNotify(this, [this]() {
+    notationViewConfiguration()->isOnlyInvertInDarkThemeChanged().onNotify(this, [this]() {
         updatePolylinesColors();
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
@@ -542,6 +542,7 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
         };
 
         if (completed) {
+            m_editedPointDataChannel.send(QPointF(), QString());
             m_currentlyEditedPolyline = nullptr;
 
             if (oldPointData.isPending) {
@@ -559,7 +560,7 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
             return;
         }
 
-        m_currentlyEditedPolyline = polyline;
+        updateEditedPoint(polyline, clampedX, y);
 
         // Live drag preview
         setPreviewPoint({ clampedX, y });
@@ -568,6 +569,7 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
     QObject::connect(polyline, &muse::uicomponents::PolylinePlot::pointAdded,
                      [this, key, polyline](qreal x, qreal y, bool completed) {
         if (completed) {
+            m_editedPointDataChannel.send(QPointF(), QString());
             m_currentlyEditedPolyline = nullptr;
             requestAddPoint(key, x, y, /*useCurveValue*/ true);
             rebuildPolylinePoints(key);
@@ -584,7 +586,7 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
             return;
         }
 
-        m_currentlyEditedPolyline = polyline;
+        updateEditedPoint(polyline, x, y);
 
         QVector<PointData> pointsData = data.pointsData;
 
@@ -773,7 +775,7 @@ void NotationAutomationController::applyPolylineColors(PolylinePlot* polyline, c
     const QColor lineColor = inversionRelativeColor(muse::ui::FONT_PRIMARY_COLOR);
     polyline->setLineColor(lineColor);
 
-    const QColor foregroundColor = notationConfiguration()->foregroundColor();
+    const QColor foregroundColor = notationViewConfiguration()->foregroundColor().toQColor();
 
     PolylinePointStyle* standard = polyline->standardPointStyle();
     standard->setCenterColor(foregroundColor);
@@ -892,7 +894,7 @@ QColor NotationAutomationController::inversionRelativeColor(const muse::ui::Them
     const muse::ui::ThemeCode lightTheme = isHighContrast ? muse::ui::HIGH_CONTRAST_WHITE_THEME_CODE : muse::ui::LIGHT_THEME_CODE;
     const muse::ui::ThemeCode darkTheme = isHighContrast ? muse::ui::HIGH_CONTRAST_BLACK_THEME_CODE : muse::ui::DARK_THEME_CODE;
 
-    const bool inverted = notationConfiguration()->shouldInvertScore();
+    const bool inverted = notationViewConfiguration()->shouldInvertScore();
 
     const muse::ui::ThemeList& themes = uiConfiguration()->themes();
     for (const muse::ui::ThemeInfo& theme : themes) {
@@ -1051,19 +1053,20 @@ void NotationAutomationController::processPendingChanges()
 
     const bool automationVisible = automation() && automation()->isAutomationModeEnabled();
 
-    if (scoreState.structural) {
-        if (!automationVisible) {
-            // Nothing visible right now; defer the rebuild until automation mode is enabled again
+    if (!automationVisible) {
+        if (scoreState.hasChanges) {
+            // The layout may have deleted the systems our keys point to, so drop the polylines
+            // and defer the rebuild until automation mode is enabled again
+            deleteAllPolylines();
             m_pendingChanges.isFullReset = true;
-            return;
         }
-        rebuildAllPolylines();
-        m_pendingChanges.clear();
+        // Otherwise m_pendingChanges keeps accumulating for next time
         return;
     }
 
-    if (!automationVisible) {
-        // Nothing visible right now; m_pendingChanges keeps accumulating for next time
+    if (scoreState.structural) {
+        rebuildAllPolylines();
+        m_pendingChanges.clear();
         return;
     }
 
@@ -1102,15 +1105,23 @@ void NotationAutomationController::processPendingChanges()
     updatePolylinesGeometry();
 }
 
-void NotationAutomationController::rebuildAllPolylines()
+void NotationAutomationController::deleteAllPolylines()
 {
-    m_currentlyEditedPolyline = nullptr;
+    if (m_currentlyEditedPolyline) {
+        m_editedPointDataChannel.send(QPointF(), QString());
+        m_currentlyEditedPolyline = nullptr;
+    }
 
-    // TODO: More efficient if we don't clear/recreate the polylines every time...
     for (const auto& [key, data] : m_polylinesDataMap) {
         delete data.polyline;
     }
     m_polylinesDataMap.clear();
+}
+
+void NotationAutomationController::rebuildAllPolylines()
+{
+    // TODO: More efficient if we don't clear/recreate the polylines every time...
+    deleteAllPolylines();
 
     if (!score()) {
         // Happens on close...
@@ -1506,6 +1517,26 @@ muse::real_t NotationAutomationController::automationValueFromDisplay(Automation
     }
 
     return muse::real_t(displayValue);
+}
+
+void NotationAutomationController::updateEditedPoint(PolylinePlot* polyline, qreal x, qreal y)
+{
+    IF_ASSERT_FAILED(polyline && m_linesParent) {
+        return;
+    }
+
+    // x & y are normalized (0..1) relative to the polyline
+    const QPointF pointPos(x * polyline->width(), y * polyline->height());
+    const QPointF viewPos = polyline->mapToItem(m_linesParent, pointPos);
+    const QString val = QString::number(1.0 - y, 'f', 1); // TODO: Use the actual units of the edited parameter...
+
+    m_editedPointDataChannel.send(viewPos, val);
+    m_currentlyEditedPolyline = polyline;
+}
+
+muse::async::Channel<const QPointF&, const QString&> NotationAutomationController::editedPointDataChannel() const
+{
+    return m_editedPointDataChannel;
 }
 
 AutomationType NotationAutomationController::currentAutomationType() const

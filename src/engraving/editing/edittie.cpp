@@ -23,6 +23,7 @@
 #include "edittie.h"
 
 #include "../dom/chord.h"
+#include "../dom/drumset.h"
 #include "../dom/factory.h"
 #include "../dom/input.h"
 #include "../dom/laissezvib.h"
@@ -101,12 +102,22 @@ static Tie* createAndAddTie(Note* startNote, Note* endNote)
     return tie;
 }
 
-void EditTie::cmdAddTie(Score* score, bool addToChord)
+muse::Ret EditTie::cmdAddTie(Score* score, bool addToChord)
 {
     std::vector<Note*> noteList = cmdTieNoteList(score->selection(), score->noteEntryMode());
+
+    // with a tuplet waiting, the tie key ties into it from the chord that ends at the input position (none after a
+    // gap), not from the chord selected there
+    InputState& is = score->inputState();
+    if (score->noteEntryMode() && is.pendingTupletHere() && is.segment() && !is.beyondScore()) {
+        const Segment* before = is.segment()->prev1();
+        const ChordRest* prev = before ? before->nextChordRest(is.track(), /*backwards*/ true) : nullptr;
+        noteList = prev && prev->isChord() && prev->endTick() == is.tick() ? toChord(prev)->notes() : std::vector<Note*>();
+    }
+
     if (noteList.empty()) {
         LOGD("no notes selected");
-        return;
+        return muse::make_ok();
     }
 
     std::sort(noteList.begin(), noteList.end(), [](const Note* a, const Note* b) { return a->track() < b->track(); });
@@ -118,8 +129,6 @@ void EditTie::cmdAddTie(Score* score, bool addToChord)
     Chord* lastAddedChord = nullptr;
 
     Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
-
-    InputState& is = score->inputState();
 
     for (Note* note : noteList) {
         if (note->tieFor()) {
@@ -144,7 +153,17 @@ void EditTie::cmdAddTie(Score* score, bool addToChord)
             is.setTrack(note->chord()->track());
             is.setSegment(note->chord()->segment());
             is.moveToNextInputPos();
-            if (is.beyondScore()) {
+            if (is.pendingTupletHere()) {
+                // the tied note takes up the waiting tuplet, which past the end appends the measure itself; an
+                // unmapped drum leaves it waiting
+                if (is.drumset() && !is.drumset()->isValid(note->pitch())) {
+                    continue;
+                }
+                if (!NoteInput::addPendingTupletForNote(tx, score, note->pitch())) {
+                    // refused: the error rolls the whole command back
+                    break;
+                }
+            } else if (is.beyondScore()) {
                 score->appendMeasures(1);
                 is.moveToNextInputPos();
             }
@@ -225,7 +244,7 @@ void EditTie::cmdAddTie(Score* score, bool addToChord)
             score->select(e, SelectType::ADD);
         }
     }
-    score->endCmd();
+    return score->endCmd();
 }
 
 Tie* EditTie::cmdToggleTie(Score* score)

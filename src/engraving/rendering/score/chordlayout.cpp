@@ -31,6 +31,7 @@
 #include "dom/chordbracket.h"
 #include "dom/beam.h"
 #include "dom/chord.h"
+#include "dom/clef.h"
 #include "dom/factory.h"
 #include "dom/fingering.h"
 #include "dom/glissando.h"
@@ -398,6 +399,10 @@ void ChordLayout::layoutPitched(Chord* item, LayoutContext& ctx)
         f->mutldata()->setPosX(xNote);
     }
 
+    if (TremoloSingleChord* tremolo = item->tremoloSingleChord()) {
+        TremoloLayout::layout(tremolo, tremolo->mutldata(), ctx);
+    }
+
     layoutLvArticulation(item, ctx);
 
     createParenGroups(item);
@@ -755,6 +760,10 @@ void ChordLayout::layoutTablature(Chord* item, LayoutContext& ctx)
 
     if (item->stemSlash()) {
         TLayout::layoutStemSlash(item->stemSlash(), item->stemSlash()->mutldata(), ctx.conf());
+    }
+
+    if (TremoloSingleChord* tremolo = item->tremoloSingleChord()) {
+        TremoloLayout::layout(tremolo, tremolo->mutldata(), ctx);
     }
 
     layoutLvArticulation(item, ctx);
@@ -1203,14 +1212,8 @@ void ChordLayout::layoutArticulations2(Chord* item, LayoutContext& ctx, bool lay
             TLayout::layoutItem(a, ctx);
             if (a->up()) {
                 a->setPos(!item->up() || !a->isBasicArticulation() ? headSideX : stemSideX, staffTopY + kearnHeight - yOffset);
-                if (a->visible()) {
-                    staffTopY = a->y() - a->height() - minDist + yOffset;
-                }
             } else {
                 a->setPos(item->up() || !a->isBasicArticulation() ? headSideX : stemSideX, staffBotY - kearnHeight - yOffset);
-                if (a->visible()) {
-                    staffBotY = a->y() + a->height() + minDist + yOffset;
-                }
             }
             a->mutldata()->moveX(-a->ldata()->opticalCenter());
         }
@@ -1227,6 +1230,14 @@ void ChordLayout::layoutArticulations2(Chord* item, LayoutContext& ctx, bool lay
             }
             if (a->addToSkyline()) {
                 a->segment()->staffShape(a->vStaffIdx()).add(a->shape().translated(a->pos() + item->pos() + item->staffOffset()));
+            }
+        }
+
+        if (a->visible() && !a->layoutCloseToNote()) {
+            if (a->up()) {
+                staffTopY = a->y() - a->height() - minDist + yOffset;
+            } else {
+                staffBotY = a->y() + a->height() + minDist + yOffset;
             }
         }
     }
@@ -1775,10 +1786,11 @@ void ChordLayout::layoutJianpuOctaveDots(Chord* item, LayoutContext& ctx)
     KeyMode mode;
     int tonicTpc;
     jianpuKeyMapping(ks, mode, tonicTpc);
+    const int referenceOctaveOffset = ClefInfo::octaveOffset(staff->clef(tick));
 
     for (Note* note : item->notes()) {
         const double distance = ctx.conf().styleAbsolute(Sid::jianpuOctaveDotDistance) * item->magS();
-        const int octave = pitch2JianpuOctave(note->epitch(), note->tpc(), tonicTpc, mode);
+        const int octave = pitch2JianpuOctave(note->epitch(), note->tpc(), tonicTpc, mode, referenceOctaveOffset);
         const int dots = abs(octave);
         double offsetY = 0;
         if (octave > 0) {
@@ -3717,7 +3729,7 @@ void ChordLayout::layoutNote2(Note* item, LayoutContext& ctx)
             // don't set mag; fingerings should not scale with note
             Fingering* f = toFingering(e);
             if (f->propertyFlags(Pid::PLACEMENT) == PropertyFlags::STYLED) {
-                f->setPlacement(f->calculatePlacement());
+                f->setPlacement(f->calculateDefaultPlacement());
             }
             // layout fingerings that are placed relative to notehead
             // fingerings placed relative to chord will be laid out later
@@ -3830,7 +3842,7 @@ Shape ChordLayout::chordRestShape(const ChordRest* item)
     Shape shape;
     {
         for (Lyrics* l : item->lyrics()) {
-            if (!l || !l->addToSkyline() || l->xmlText().empty()) {
+            if (!l || l->xmlText().empty()) {
                 continue;
             }
             RectF bbox = l->ldata()->bbox().translated(l->pos());

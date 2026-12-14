@@ -59,15 +59,18 @@ qt_add_qml_module(instrumentsscene_qml
         InstrumentsDialog.qml
         internal/FamilyView.qml
         internal/InstrumentSettingsPopup.qml
+        internal/InstrumentsOnScoreDelegate.qml
         internal/InstrumentsOnScoreView.qml
         internal/InstrumentsView.qml
         internal/LayoutControlPanel.qml
         internal/LayoutPanelAddButton.qml
         internal/LayoutPanelAddStaffButton.qml
-        internal/LayoutPanelItemDelegate.qml
-        internal/LayoutPanelItemRow.qml
+        internal/LayoutPanelCard.qml
+        internal/LayoutPanelCardContent.qml
         internal/LayoutPanelItemSettingsPopup.qml
+        internal/LayoutPanelStaffControls.qml
         internal/LayoutPanelTree.qml
+        internal/LayoutPanelTreeDelegate.qml
         internal/StaffSettingsPopup.qml
         internal/SystemObjectsLayerHelpPopup.qml
         internal/SystemObjectsLayerSettingsPopup.qml

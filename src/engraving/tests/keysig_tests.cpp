@@ -43,7 +43,7 @@
 
 using namespace mu::engraving;
 
-static const String KEYSIG_DATA_DIR("keysig_data/");
+static const muse::io::path_t KEYSIG_DATA_DIR("keysig_data/");
 
 class Engraving_KeySigTests : public ::testing::Test
 {
@@ -69,24 +69,23 @@ protected:
 
 TEST_F(Engraving_KeySigTests, keysig)
 {
-    String writeFile1("keysig01-test.mscx");
-    String reference1(KEYSIG_DATA_DIR + "keysig01-ref.mscx");     // with D maj
-    String writeFile2("keysig02-test.mscx");
-    String reference2(KEYSIG_DATA_DIR + "keysig02-ref.mscx");     // with Eb maj
-    String writeFile3("keysig03-test.mscx");
-    String reference3(KEYSIG_DATA_DIR + "keysig03bis-ref.mscx");           // orig
-    String writeFile4("keysig04-test.mscx");
-    String reference4(KEYSIG_DATA_DIR + "keysig02-ref.mscx");     // with Eb maj
-    String writeFile5("keysig05-test.mscx");
-    String reference5(KEYSIG_DATA_DIR + "keysig01-ref.mscx");     // with D maj
-    String writeFile6("keysig06-test.mscx");
-    String reference6(KEYSIG_DATA_DIR + "keysig.mscx");           // orig
+    muse::io::path_t beforeFile("keysig-before.mscx");
+    muse::io::path_t writeFile1("keysig01-test.mscx");
+    muse::io::path_t reference1(KEYSIG_DATA_DIR + "keysig01-ref.mscx");     // with D maj
+    muse::io::path_t writeFile2("keysig02-test.mscx");
+    muse::io::path_t reference2(KEYSIG_DATA_DIR + "keysig02-ref.mscx");     // with Eb maj
+    muse::io::path_t writeFile3("keysig03-test.mscx");
+    muse::io::path_t reference3(KEYSIG_DATA_DIR + "keysig03bis-ref.mscx");           // orig
+    muse::io::path_t writeFile4("keysig04-test.mscx");
+    muse::io::path_t writeFile5("keysig05-test.mscx");
+    muse::io::path_t writeFile6("keysig06-test.mscx");
 
     // read file
     MasterScore* score = ScoreRW::readScore(KEYSIG_DATA_DIR + "keysig.mscx");
     ASSERT_TRUE(score);
     Measure* m2 = score->firstMeasure()->nextMeasure();
     ASSERT_TRUE(m2);
+    EXPECT_TRUE(ScoreRW::saveScore(score, beforeFile));
 
     // add a key signature (D major) in measure 2
     KeySigEvent ke2;
@@ -115,15 +114,15 @@ TEST_F(Engraving_KeySigTests, keysig)
     // undo remove
     EditData ed;
     score->transactionManager()->undoRedo(true, &ed);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile4, reference4));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile4, writeFile2, /*compareWithSavedFile*/ true));
 
     // undo change
     score->transactionManager()->undoRedo(true, &ed);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile5, reference5));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile5, writeFile1, /*compareWithSavedFile*/ true));
 
     // undo add
     score->transactionManager()->undoRedo(true, &ed);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile6, reference6));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile6, beforeFile, /*compareWithSavedFile*/ true));
 
     delete score;
 }
@@ -159,16 +158,16 @@ TEST_F(Engraving_KeySigTests, concertPitch)
     ASSERT_TRUE(score);
 
     score->cmdConcertPitchChanged(true);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"concert-pitch-01-test.mscx", KEYSIG_DATA_DIR + u"concert-pitch-01-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "concert-pitch-01-test.mscx", KEYSIG_DATA_DIR + "concert-pitch-01-ref.mscx"));
     score->cmdConcertPitchChanged(false);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"concert-pitch-02-test.mscx", KEYSIG_DATA_DIR + u"concert-pitch-02-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "concert-pitch-02-test.mscx", KEYSIG_DATA_DIR + "concert-pitch-02-ref.mscx"));
 
     delete score;
 }
 
 TEST_F(Engraving_KeySigTests, preferSharpFlat)
 {
-    MasterScore* score1 = ScoreRW::readScore(KEYSIG_DATA_DIR + u"preferSharpFlat-1.mscx");
+    MasterScore* score1 = ScoreRW::readScore(KEYSIG_DATA_DIR + "preferSharpFlat-1.mscx");
     ASSERT_TRUE(score1);
     auto parts = score1->parts();
     Part* part1 = parts[0];
@@ -176,30 +175,30 @@ TEST_F(Engraving_KeySigTests, preferSharpFlat)
     score1->transactionManager()->transaction(TranslatableString::untranslatable("Key signature tests"), [&](auto& tx) {
         Transpose::transpositionChanged(tx, score1, part1, part1->instrument(Fraction(0, 1))->transpose(), Fraction(0, 1), Fraction(16, 4));
     });
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score1, u"preferSharpFlat-1-test.mscx", KEYSIG_DATA_DIR + u"preferSharpFlat-1-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score1, "preferSharpFlat-1-test.mscx", KEYSIG_DATA_DIR + "preferSharpFlat-1-ref.mscx"));
     delete score1;
 
-    MasterScore* score2 = ScoreRW::readScore(KEYSIG_DATA_DIR + u"preferSharpFlat-2.mscx");
+    MasterScore* score2 = ScoreRW::readScore(KEYSIG_DATA_DIR + "preferSharpFlat-2.mscx");
     ASSERT_TRUE(score2);
     score2->cmdSelectAll();
     score2->transactionManager()->transaction(TranslatableString::untranslatable("Key signature tests"), [&](auto& tx) {
         // transpose augmented unison up
         Transpose::transpose(tx, score2, TransposeMode::BY_INTERVAL, TransposeDirection::UP, Key::C, 1, true, true, true);
     });
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score2, u"preferSharpFlat-2-test.mscx", KEYSIG_DATA_DIR + u"preferSharpFlat-2-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score2, "preferSharpFlat-2-test.mscx", KEYSIG_DATA_DIR + "preferSharpFlat-2-ref.mscx"));
     delete score2;
 }
 
 TEST_F(Engraving_KeySigTests, keysigMode)
 {
-    MasterScore* score = ScoreRW::readScore(KEYSIG_DATA_DIR + u"keysigMode.mscx");
+    MasterScore* score = ScoreRW::readScore(KEYSIG_DATA_DIR + "keysigMode.mscx");
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
     KeySig* ke = toKeySig(m1->findSegment(SegmentType::KeySig, m1->tick())->element(0));
     ke->setProperty(Pid::KEYSIG_MODE, KeyMode::DORIAN);
     score->update();
     score->doLayout();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"keysig03.mscx", KEYSIG_DATA_DIR + u"keysig03-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "keysig03.mscx", KEYSIG_DATA_DIR + "keysig03-ref.mscx"));
     delete score;
 }
 
@@ -207,7 +206,7 @@ TEST_F(Engraving_KeySigTests, linkedPrecedingKeyChange)
 {
     for (bool fromExcerpt : { false, true }) {
         SCOPED_TRACE(fromExcerpt);
-        std::unique_ptr<MasterScore> score(ScoreRW::readScore(KEYSIG_DATA_DIR + u"linked-instrument-change.mscx"));
+        std::unique_ptr<MasterScore> score(ScoreRW::readScore(KEYSIG_DATA_DIR + "linked-instrument-change.mscx"));
         ASSERT_TRUE(score);
         Score* excerpt = TestUtils::createPart(score.get());
         ASSERT_TRUE(excerpt);
@@ -239,7 +238,7 @@ TEST_F(Engraving_KeySigTests, linkedPrecedingKeyDeletion)
 {
     for (bool fromExcerpt : { false, true }) {
         SCOPED_TRACE(fromExcerpt);
-        std::unique_ptr<MasterScore> score(ScoreRW::readScore(KEYSIG_DATA_DIR + u"linked-instrument-change.mscx"));
+        std::unique_ptr<MasterScore> score(ScoreRW::readScore(KEYSIG_DATA_DIR + "linked-instrument-change.mscx"));
         ASSERT_TRUE(score);
         Score* excerpt = TestUtils::createPart(score.get());
         ASSERT_TRUE(excerpt);
@@ -255,9 +254,9 @@ TEST_F(Engraving_KeySigTests, linkedPrecedingKeyDeletion)
         ASSERT_FALSE(toKeySig(item)->forInstrumentChange());
         ASSERT_EQ(item->linkList().size(), 2u);
         owner->select(item, SelectType::SINGLE, 0);
-        owner->startCmd(TranslatableString::untranslatable("Delete preceding key"));
-        owner->cmdDeleteSelection();
-        owner->endCmd();
+        owner->transactionManager()->transaction(TranslatableString::untranslatable("Delete preceding key"), [&](Transaction& tx) {
+            owner->cmdDeleteSelection(tx);
+        });
         for (Score* target : { static_cast<Score*>(score.get()), excerpt }) {
             ASSERT_NO_FATAL_FAILURE(checkInstrumentChangeKey(target, Key::C, Key::D));
         }
@@ -388,7 +387,7 @@ TEST_F(Engraving_KeySigTests, jianpuEnumXmlConversions)
 
 TEST_F(Engraving_KeySigTests, jianpuKeySigProperties)
 {
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(KEYSIG_DATA_DIR + u"keysigMode.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(KEYSIG_DATA_DIR + "keysigMode.mscx"));
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
     ASSERT_TRUE(m1);
@@ -431,7 +430,7 @@ TEST_F(Engraving_KeySigTests, jianpuKeySigProperties)
 
 TEST_F(Engraving_KeySigTests, jianpuLinkedKeySigProperties)
 {
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(KEYSIG_DATA_DIR + u"keysigMode.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(KEYSIG_DATA_DIR + "keysigMode.mscx"));
     ASSERT_TRUE(score);
     Measure* measure = score->firstMeasure();
     ASSERT_TRUE(measure);
@@ -483,7 +482,7 @@ TEST_F(Engraving_KeySigTests, jianpuLinkedKeySigProperties)
 
 TEST_F(Engraving_KeySigTests, jianpuGeneratedKeySigProperties)
 {
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(u"beam_data/jianpuBeam.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore("beam_data/jianpuBeam.mscx"));
     ASSERT_TRUE(score);
     Measure* first = score->firstMeasure();
     ASSERT_TRUE(first);
@@ -569,7 +568,7 @@ TEST_F(Engraving_KeySigTests, jianpuGeneratedKeySigProperties)
 //---------------------------------------------------------
 TEST_F(Engraving_KeySigTests, jianpuKeyLabelLayout)
 {
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(u"beam_data/jianpuBeam.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore("beam_data/jianpuBeam.mscx"));
     ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();

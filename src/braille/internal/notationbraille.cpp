@@ -39,7 +39,7 @@
 #include "notation/inotationelements.h" // IWYU pragma: keep
 #include "notation/inotationinteraction.h"
 #include "notation/inotationnoteinput.h" // IWYU pragma: keep
-#include "notationscene/notationcommands.h"
+#include "notation/notationcommands.h"
 
 #include "braille.h"
 #include "braillecode.h"
@@ -521,7 +521,7 @@ void NotationBraille::setKeys(const QString& sequence)
                 String pitchName;
                 String accidental; // needed for tpc2name
                 tpc2name(rootNote->tpc(), NoteSpellingType::STANDARD, NoteCaseType::UPPER, pitchName, accidental);
-                size_t inote = String("CDEFGAB").indexOf(pitchName.at(0));
+                size_t inote = String(u"CDEFGAB").indexOf(pitchName.at(0));
                 IF_ASSERT_FAILED(inote <= 6) {
                 } else {
                     prevNoteName = static_cast<NoteName>(inote);
@@ -561,6 +561,11 @@ void NotationBraille::setKeys(const QString& sequence)
             const int note = static_cast<int>(brailleInput()->noteName());
             bool ok = mu::engraving::NoteInput::resolveNoteInputParams(score(), note, /*addFlag*/ false, params);
             if (!ok) {
+                return;
+            }
+
+            //! NOTE There is no one to ask whether to remove a measure repeat for it
+            if (!interaction()->noteInput()->canAddNote(NoteAddingMode::NextChord)) {
                 return;
             }
 
@@ -624,6 +629,11 @@ void NotationBraille::setKeys(const QString& sequence)
             const int note = static_cast<int>(brailleInput()->noteName());
             bool ok = mu::engraving::NoteInput::resolveNoteInputParams(score(), note, /*addFlag*/ true, params);
             if (!ok) {
+                return;
+            }
+
+            //! NOTE There is no one to ask whether to remove a measure repeat for it
+            if (!interaction()->noteInput()->canAddNote(NoteAddingMode::CurrentChord)) {
                 return;
             }
 

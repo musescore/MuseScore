@@ -24,6 +24,7 @@
 
 #include "translation.h"
 
+#include "../editing/transaction/transaction.h"
 #include "../types/symnames.h"
 
 #include "articulation.h"
@@ -42,7 +43,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace muse::draw;
 using namespace mu::engraving;
@@ -435,10 +435,10 @@ EngravingItem* BarLine::drop(Transaction& tx, EditData& data)
                 }
                 // if drop refers to subtype, update this bar line subtype
                 else {
-                    score()->undoChangeBarLineType(this, st, false);
+                    score()->undoChangeBarLineType(tx, this, st, false);
                 }
             } else {
-                score()->undoChangeBarLineType(this, st, true);
+                score()->undoChangeBarLineType(tx, this, st, true);
             }
             score()->undoUpdatePlayCountText(m);
         }
@@ -782,8 +782,8 @@ void BarLine::remove(EngravingItem* e)
 
 PropertyValue BarLine::getProperty(Pid id) const
 {
-    if (EngravingObject* e = const_cast<BarLine*>(this)->propertyDelegate(id)) {
-        return e->getProperty(id);
+    if (const PropertyDelegate d = resolvePropertyDelegate(id); d.hasDelegate) {
+        return d.delegate ? d.delegate->getProperty(id) : propertyDefault(id);
     }
 
     switch (id) {
@@ -809,8 +809,8 @@ PropertyValue BarLine::getProperty(Pid id) const
 
 bool BarLine::setProperty(Pid id, const PropertyValue& v)
 {
-    if (EngravingObject* e = propertyDelegate(id)) {
-        return e->setProperty(id, v);
+    if (const PropertyDelegate d = resolvePropertyDelegate(id); d.hasDelegate) {
+        return d.delegate ? d.delegate->setProperty(id, v) : false;
     }
 
     switch (id) {
@@ -843,27 +843,30 @@ bool BarLine::setProperty(Pid id, const PropertyValue& v)
 
 void BarLine::undoChangeProperty(Pid id, const PropertyValue& v, PropertyFlags ps)
 {
-    if (EngravingObject* e = propertyDelegate(id)) {
-        e->undoChangeProperty(id, v, ps);
+    if (const PropertyDelegate d = resolvePropertyDelegate(id); d.hasDelegate) {
+        if (d.delegate) {
+            d.delegate->undoChangeProperty(id, v, ps);
+        }
         return;
     }
 
     if (id == Pid::BARLINE_TYPE && segment() && segment()->segmentType() != SegmentType::BarLine) {
-        score()->undoChangeBarLineType(this, v.value<BarLineType>(), true, true);
+        Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+        score()->undoChangeBarLineType(tx, this, v.value<BarLineType>(), true, true);
     } else {
         EngravingObject::undoChangeProperty(id, v, ps);
     }
 }
 
-EngravingObject* BarLine::propertyDelegate(Pid pid) const
+PropertyDelegate BarLine::resolvePropertyDelegate(Pid pid) const
 {
     if (pid == Pid::REPEAT_COUNT) {
-        return measure();
+        return PropertyDelegate(measure());
     } else if (pid == Pid::PLAY_COUNT_TEXT || pid == Pid::PLAY_COUNT_TEXT_SETTING) {
-        return playCountText();
+        return PropertyDelegate(playCountText());
     }
 
-    return EngravingItem::propertyDelegate(pid);
+    return EngravingItem::resolvePropertyDelegate(pid);
 }
 
 PlayCountText* BarLine::playCountText() const
@@ -883,8 +886,8 @@ PlayCountText* BarLine::playCountText() const
 
 PropertyValue BarLine::propertyDefault(Pid propertyId) const
 {
-    if (EngravingObject* e = const_cast<BarLine*>(this)->propertyDelegate(propertyId)) {
-        return e->propertyDefault(propertyId);
+    if (const PropertyDelegate d = resolvePropertyDelegate(propertyId); d.hasDelegate) {
+        return d.delegate ? d.delegate->propertyDefault(propertyId) : PropertyValue();
     }
 
     switch (propertyId) {

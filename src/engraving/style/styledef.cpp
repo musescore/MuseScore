@@ -27,7 +27,6 @@
 #include "dom/mscore.h"
 #include "dom/realizedharmony.h"
 #include "dom/stafftype.h"
-#include "dom/tuplet.h"
 
 #include "types/notecoloringscheme.h"
 #include "types/types.h"
@@ -628,8 +627,10 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(minWigglyGlissandoLength,                   2.0_sp),
     styleDef(slurMinDistance,                            0.5_sp),
     styleDef(tieMinDistance,                             0.5_sp),
-    styleDef(maskSlurs,                                  true),
-    styleDef(maskTies,                                   true),
+    styleDef(maskSlursOverSignatures,                    true),
+    styleDef(maskTiesOverSignatures,                     true),
+    styleDef(maskSlursOverMeasureNumbers,                false),
+    styleDef(maskTiesOverMeasureNumbers,                 false),
     styleDef(laissezVibMinDistance,                      0.5_sp),
     styleDef(headerToLineStartDistance,                  1.0_sp),
     styleDef(lineEndToBarlineDistance,                   0.25_sp),
@@ -1134,6 +1135,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(jianpuNumberFrameRound,                    0.0_sp),
     styleDef(jianpuNumberFrameFgColor,                  PropertyValue::fromValue(Color::BLACK)),
     styleDef(jianpuNumberFrameBgColor,                  PropertyValue::fromValue(Color::transparent)),
+    styleDef(jianpuNumberPosition,                      AlignH::LEFT),
 
     styleDef(longInstrumentFontFace,                     "Edwin"),
     styleDef(longInstrumentFontSize,                     10.0),
@@ -1319,6 +1321,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
 
     styleDef(measureNumberTextStyle,                     TextStyleType::MEASURE_NUMBER),
     styleDef(measureNumberAlignToBarline,                true),
+    styleDef(measureNumberAvoidance,                     MeasureNumberAvoidance::FIT_IN_GAPS),
 
     styleDef(measureNumberAlternateFontFace,             "Edwin"),
     styleDef(measureNumberAlternateFontSize,             10.0),
@@ -1625,7 +1628,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(bendFontSpatiumDependent,                   true),
     styleDef(bendFontStyle,                              int(FontStyle::Normal)),
     styleDef(bendColor,                                  PropertyValue::fromValue(Color::BLACK)),
-    styleDef(bendAlign,                                  Align(AlignH::LEFT, AlignV::BASELINE)),
+    styleDef(bendAlign,                                  Align(AlignH::LEFT, AlignV::TOP)),
     styleDef(bendOffset,                                 PointF()),
     styleDef(bendFrameType,                              int(FrameType::NO_FRAME)),
     styleDef(bendFramePadding,                           0.2_sp),
@@ -2148,6 +2151,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(harpPedalTextDiagramMusicalSymbolSize,               8.0),
     styleDef(headerMusicalSymbolSize,                             9.0),
     styleDef(instrumentChangeMusicalSymbolSize,                   10.0),
+    styleDef(jianpuNumberMusicalSymbolSize,                       9.0),
     styleDef(letRingMusicalSymbolSize,                            10.0),
     styleDef(lhGuitarFingeringMusicalSymbolSize,                  8.0),
     styleDef(longInstrumentMusicalSymbolSize,                     10.0),
@@ -2289,6 +2293,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(jianpuDiminutionBeamPlacement,              PlacementV::BELOW),
     styleDef(jianpuDurationLineThickness,                0.1_sp),
 
+    styleDef(oversizedNoteheads,                         false),
     styleDef(noteColorTheme,                             static_cast<int>(NoteColoringScheme::OneColor)),
     styleDef(defaultNoteColor,                           PropertyValue::fromValue(Color::BLACK)),
     styleDef(noteColor0,                                 PropertyValue::fromValue(Color::BLACK)),

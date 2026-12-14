@@ -22,6 +22,9 @@
 
 #pragma once
 
+#include "global/types/ret.h"
+
+#include "chord.h"
 #include "durationtype.h"
 #include "mscore.h"
 #include "pitchspelling.h"
@@ -131,6 +134,7 @@ public:
 
     bool isSingle() const { return (m_state == SelState::LIST) && (m_el.size() == 1); }
     bool elementsSelected(const ElementTypeSet& types) const;
+    bool isOnSharedStave() const;
 
     void add(EngravingItem*);
     void deselectAll();
@@ -179,7 +183,7 @@ public:
     void setStaffStart(int v) { m_staffStart = v; }
     void setStaffEnd(int v) { m_staffEnd = v; }
     void setActiveTrack(track_idx_t v) { m_activeTrack = v; }
-    bool canCopy() const;
+    muse::Ret canCopy() const;
     void updateSelectedElements();
     bool measureBaseRange(MeasureBase** mb1, MeasureBase** mb2) const;
     void extendRangeSelection(ChordRest* cr);

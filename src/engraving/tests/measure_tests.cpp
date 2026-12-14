@@ -30,11 +30,14 @@
 #include "engraving/dom/factory.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/measurenumber.h"
 #include "engraving/dom/mmrest.h"
+#include "engraving/dom/mmrestrange.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/rest.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/spacer.h"
 #include "engraving/dom/stafftext.h"
 #include "engraving/dom/timesig.h"
 #include "engraving/editing/edittimesig.h"
@@ -47,7 +50,7 @@
 
 using namespace mu::engraving;
 
-static const String MEASURE_DATA_DIR("measure_data/");
+static const muse::io::path_t MEASURE_DATA_DIR("measure_data/");
 
 class Engraving_MeasureTests : public ::testing::Test
 {
@@ -55,29 +58,29 @@ class Engraving_MeasureTests : public ::testing::Test
 
 TEST_F(Engraving_MeasureTests, insertMeasureMiddle)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-1.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-1.mscx");
     ASSERT_TRUE(score);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
     Measure* m = score->firstMeasure()->nextMeasure();
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-1.mscx", MEASURE_DATA_DIR + u"measure-1-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-1.mscx", MEASURE_DATA_DIR + "measure-1-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_MeasureTests, insertMeasureBegin)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-1.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-1.mscx");
     ASSERT_TRUE(score);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
     Measure* m = score->firstMeasure();
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-2.mscx", MEASURE_DATA_DIR + u"measure-2-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-2.mscx", MEASURE_DATA_DIR + "measure-2-ref.mscx"));
     delete score;
 }
 
@@ -86,93 +89,97 @@ TEST_F(Engraving_MeasureTests, insertMeasureEnd)
     MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-1.mscx");
     ASSERT_TRUE(score);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(0);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, 0);
+    });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-3.mscx", MEASURE_DATA_DIR + u"measure-3-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-3.mscx", MEASURE_DATA_DIR + "measure-3-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_MeasureTests, insertAtBeginning)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-insert_beginning.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-insert_beginning.mscx");
     ASSERT_TRUE(score);
     Measure* m = score->firstMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-insert_beginning.mscx",
-                                            MEASURE_DATA_DIR + u"measure-insert_beginning-ref.mscx"));
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_beginning.mscx",
+                                            MEASURE_DATA_DIR + "measure-insert_beginning-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_MeasureTests, insertBfClefChange)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-insert_bf_clef.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-insert_bf_clef.mscx");
     ASSERT_TRUE(score);
+    EXPECT_TRUE(ScoreRW::saveScore(score, "measure-insert_bf_clef-before.mscx"));
 
     // 4th measure
     Measure* m = score->firstMeasure()->nextMeasure();
     m = m->nextMeasure()->nextMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-insert_bf_clef.mscx", MEASURE_DATA_DIR + u"measure-insert_bf_clef-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_clef.mscx", MEASURE_DATA_DIR + "measure-insert_bf_clef-ref.mscx"));
 
     score->undoRedo(true, 0);
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-insert_bf_clef_undo.mscx", MEASURE_DATA_DIR + u"measure-insert_bf_clef.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_clef_undo.mscx", "measure-insert_bf_clef-before.mscx",
+                                            /*compareWithSavedFile*/ true));
 
     m = score->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-insert_bf_clef-2.mscx",
-                                            MEASURE_DATA_DIR + u"measure-insert_bf_clef-2-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_clef-2.mscx",
+                                            MEASURE_DATA_DIR + "measure-insert_bf_clef-2-ref.mscx"));
 
     score->undoRedo(true, 0);
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-insert_bf_clef_undo.mscx", MEASURE_DATA_DIR + u"measure-insert_bf_clef.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_clef_undo.mscx", "measure-insert_bf_clef-before.mscx",
+                                            /*compareWithSavedFile*/ true));
     delete score;
 }
 
 TEST_F(Engraving_MeasureTests, insertBfKeyChange)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-insert_bf_key.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-insert_bf_key.mscx");
     ASSERT_TRUE(score);
+    EXPECT_TRUE(ScoreRW::saveScore(score, "measure-insert_bf_key-before.mscx"));
 
     // 4th measure
     Measure* m = score->firstMeasure()->nextMeasure();
     m = m->nextMeasure()->nextMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
     EXPECT_TRUE(score->checkKeys());
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-insert_bf_key.mscx", MEASURE_DATA_DIR + u"measure-insert_bf_key-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_key.mscx", MEASURE_DATA_DIR + "measure-insert_bf_key-ref.mscx"));
 
     score->undoRedo(true, 0);
 
     EXPECT_TRUE(score->checkKeys());
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-insert_bf_key_undo.mscx",
-                                            MEASURE_DATA_DIR + u"measure-insert_bf_key_undo-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_key_undo.mscx", "measure-insert_bf_key-before.mscx",
+                                            /*compareWithSavedFile*/ true));
 
     m = score->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
     EXPECT_TRUE(score->checkKeys());
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-insert_bf_key-2.mscx",
-                                            MEASURE_DATA_DIR + u"measure-insert_bf_key-2-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_key-2.mscx",
+                                            MEASURE_DATA_DIR + "measure-insert_bf_key-2-ref.mscx"));
 
     score->undoRedo(true, 0);
 
     EXPECT_TRUE(score->checkKeys());
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-insert_bf_key_undo.mscx",
-                                            MEASURE_DATA_DIR + u"measure-insert_bf_key_undo-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_key_undo.mscx", "measure-insert_bf_key-before.mscx",
+                                            /*compareWithSavedFile*/ true));
     delete score;
 }
 
@@ -186,15 +193,15 @@ TEST_F(Engraving_MeasureTests, insertBfKeyChange)
 
 TEST_F(Engraving_MeasureTests, spanner_a)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-3.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-3.mscx");
     ASSERT_TRUE(score);
 
     Measure* m = score->firstMeasure()->nextMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-4.mscx", MEASURE_DATA_DIR + u"measure-4-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-4.mscx", MEASURE_DATA_DIR + "measure-4-ref.mscx"));
     delete score;
 }
 
@@ -208,15 +215,15 @@ TEST_F(Engraving_MeasureTests, spanner_a)
 
 TEST_F(Engraving_MeasureTests, spanner_b)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-4.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-4.mscx");
     ASSERT_TRUE(score);
 
     Measure* m = score->firstMeasure();
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->insertMeasure(m);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, m);
+    });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-5.mscx", MEASURE_DATA_DIR + u"measure-5-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-5.mscx", MEASURE_DATA_DIR + "measure-5-ref.mscx"));
     delete score;
 }
 
@@ -229,16 +236,16 @@ TEST_F(Engraving_MeasureTests, spanner_b)
 
 TEST_F(Engraving_MeasureTests, spanner_A)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-6.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-6.mscx");
     ASSERT_TRUE(score);
 
     score->select(score->firstMeasure());
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-6.mscx", MEASURE_DATA_DIR + u"measure-6-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-6.mscx", MEASURE_DATA_DIR + "measure-6-ref.mscx"));
     delete score;
 }
 
@@ -252,16 +259,16 @@ TEST_F(Engraving_MeasureTests, spanner_A)
 
 TEST_F(Engraving_MeasureTests, spanner_B)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-7.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-7.mscx");
     ASSERT_TRUE(score);
 
     Measure* m = score->firstMeasure()->nextMeasure();
     score->select(m);
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-7.mscx", MEASURE_DATA_DIR + u"measure-7-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-7.mscx", MEASURE_DATA_DIR + "measure-7-ref.mscx"));
     delete score;
 }
 
@@ -275,16 +282,16 @@ TEST_F(Engraving_MeasureTests, spanner_B)
 
 TEST_F(Engraving_MeasureTests, spanner_C)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-8.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-8.mscx");
     ASSERT_TRUE(score);
 
     Measure* m = score->firstMeasure()->nextMeasure();
     score->select(m);
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-8.mscx", MEASURE_DATA_DIR + u"measure-8-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-8.mscx", MEASURE_DATA_DIR + "measure-8-ref.mscx"));
     delete score;
 }
 
@@ -298,16 +305,16 @@ TEST_F(Engraving_MeasureTests, spanner_C)
 
 TEST_F(Engraving_MeasureTests, spanner_D)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-9.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-9.mscx");
     ASSERT_TRUE(score);
 
     Measure* m = score->firstMeasure()->nextMeasure();
     score->select(m);
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-9.mscx", MEASURE_DATA_DIR + u"measure-9-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-9.mscx", MEASURE_DATA_DIR + "measure-9-ref.mscx"));
     delete score;
 }
 
@@ -317,16 +324,16 @@ TEST_F(Engraving_MeasureTests, spanner_D)
 
 TEST_F(Engraving_MeasureTests, deleteLast)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-10.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-10.mscx");
     ASSERT_TRUE(score);
 
     Measure* m = score->lastMeasure();
     score->select(m);
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measure-10.mscx", MEASURE_DATA_DIR + u"measure-10-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-10.mscx", MEASURE_DATA_DIR + "measure-10-ref.mscx"));
     delete score;
 }
 
@@ -336,19 +343,21 @@ TEST_F(Engraving_MeasureTests, deleteLast)
 
 TEST_F(Engraving_MeasureTests, gap)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"gaps.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "gaps.mscx");
     ASSERT_TRUE(score);
 
     EngravingItem* tst = 0;
 
     //Select and delete third quarter rest in first Measure (voice 2)
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    Measure* m  = score->firstMeasure();
-    Segment* s  = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(960));
-    EngravingItem* el = s->element(1);
-    score->select(el);
-    score->cmdDeleteSelection();
-    score->endCmd();
+    Measure* m = score->firstMeasure();
+    Segment* s = nullptr;
+    EngravingItem* el = nullptr;
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        s = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(960));
+        el = s->element(1);
+        score->select(el);
+        score->cmdDeleteSelection(tx);
+    });
 
     tst = s->element(1);
     ASSERT_TRUE(tst);
@@ -358,13 +367,13 @@ TEST_F(Engraving_MeasureTests, gap)
     /*&& toRest(tst)->durationType() == DurationType::V_QUARTER*/
 
     //Select and delete second quarter rest in third Measure (voice 4)
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    m  = m->nextMeasure()->nextMeasure();
-    s  = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(4320));
-    el = s->element(3);
-    score->select(el);
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        m  = m->nextMeasure()->nextMeasure();
+        s  = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(4320));
+        el = s->element(3);
+        score->select(el);
+        score->cmdDeleteSelection(tx);
+    });
 
     tst = s->element(3);
     ASSERT_TRUE(tst);
@@ -374,12 +383,12 @@ TEST_F(Engraving_MeasureTests, gap)
     /*&& toRest(tst)->durationType() == DurationType::V_QUARTER*/
 
     //Select and delete first quarter rest in third Measure (voice 4)
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    s  = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(3840));
-    el = s->element(3);
-    score->select(el);
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        s  = m->undoGetSegment(SegmentType::ChordRest, Fraction::fromTicks(3840));
+        el = s->element(3);
+        score->select(el);
+        score->cmdDeleteSelection(tx);
+    });
 
     tst = s->element(3);
     ASSERT_TRUE(tst);
@@ -401,7 +410,7 @@ TEST_F(Engraving_MeasureTests, gap)
 
 TEST_F(Engraving_MeasureTests, checkMeasure)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"checkMeasure.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "checkMeasure.mscx");
     ASSERT_TRUE(score);
 
     EngravingItem* tst = 0;
@@ -455,15 +464,16 @@ TEST_F(Engraving_MeasureTests, checkMeasure)
 
 TEST_F(Engraving_MeasureTests, undoDelInitialVBox_269919)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"undoDelInitialVBox_269919.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "undoDelInitialVBox_269919.mscx");
     ASSERT_TRUE(score);
+    EXPECT_TRUE(ScoreRW::saveScore(score, "undoDelInitialVBox_269919-before.mscx"));
 
     // 1. delete initial VBox
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
     MeasureBase* initialVBox = score->measure(0);
-    score->select(initialVBox);
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->select(initialVBox);
+        score->cmdDeleteSelection(tx);
+    });
 
     // 2. change duration of first chordrest
     score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
@@ -479,8 +489,8 @@ TEST_F(Engraving_MeasureTests, undoDelInitialVBox_269919)
     // 4. Undo to restore initial VBox resulted in assert failure crash
     score->undoRedo(true, 0);
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"undoDelInitialVBox_269919.mscx",
-                                            MEASURE_DATA_DIR + u"undoDelInitialVBox_269919-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "undoDelInitialVBox_269919.mscx",
+                                            "undoDelInitialVBox_269919-before.mscx", /*compareWithSavedFile*/ true));
     delete score;
 }
 
@@ -491,7 +501,7 @@ TEST_F(Engraving_MeasureTests, undoDelInitialVBox_269919)
 
 TEST_F(Engraving_MeasureTests, mmrest)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"mmrest.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "mmrest.mscx");
     ASSERT_TRUE(score);
 
     score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
@@ -499,7 +509,7 @@ TEST_F(Engraving_MeasureTests, mmrest)
     score->setLayoutAll();
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"mmrest.mscx", MEASURE_DATA_DIR + u"mmrest-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "mmrest.mscx", MEASURE_DATA_DIR + "mmrest-ref.mscx"));
     delete score;
 }
 
@@ -510,7 +520,7 @@ TEST_F(Engraving_MeasureTests, mmrest)
 
 TEST_F(Engraving_MeasureTests, measureNumbers)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measurenumber.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measurenumber.mscx");
     ASSERT_TRUE(score);
 
     // Place measure numbers below
@@ -518,20 +528,20 @@ TEST_F(Engraving_MeasureTests, measureNumbers)
     score->undoChangeStyleVal(Sid::measureNumberVPlacement, PlacementV::BELOW);
     score->setLayoutAll();
     score->endCmd();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measurenumber-1.mscx", MEASURE_DATA_DIR + u"measurenumber-1-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measurenumber-1.mscx", MEASURE_DATA_DIR + "measurenumber-1-ref.mscx"));
 
     // center measure numbers
     score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
     score->undoChangeStyleVal(Sid::measureNumberHPlacement, AlignH::HCENTER);
     score->setLayoutAll();
     score->endCmd();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measurenumber-2.mscx", MEASURE_DATA_DIR + u"measurenumber-2-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measurenumber-2.mscx", MEASURE_DATA_DIR + "measurenumber-2-ref.mscx"));
 
     // show on first system too
     score->undoChangeStyleVal(Sid::showMeasureNumberOne, true);
     score->setLayoutAll();
     score->endCmd();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measurenumber-3.mscx", MEASURE_DATA_DIR + u"measurenumber-3-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measurenumber-3.mscx", MEASURE_DATA_DIR + "measurenumber-3-ref.mscx"));
 
     // every 5 measures (default interval)
     score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
@@ -540,7 +550,7 @@ TEST_F(Engraving_MeasureTests, measureNumbers)
     score->undoChangeStyleVal(Sid::measureNumberSystem, false);
     score->setLayoutAll();
     score->endCmd();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measurenumber-4.mscx", MEASURE_DATA_DIR + u"measurenumber-4-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measurenumber-4.mscx", MEASURE_DATA_DIR + "measurenumber-4-ref.mscx"));
 
     // do not show first measure number. This should shift all measure numbers,
     // because they are still placed at regular intervals.
@@ -549,14 +559,14 @@ TEST_F(Engraving_MeasureTests, measureNumbers)
     score->undoChangeStyleVal(Sid::showMeasureNumberOne, false);
     score->setLayoutAll();
     score->endCmd();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measurenumber-5.mscx", MEASURE_DATA_DIR + u"measurenumber-5-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measurenumber-5.mscx", MEASURE_DATA_DIR + "measurenumber-5-ref.mscx"));
 
     // show at every measure (except fist)
     score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
     score->undoChangeStyleVal(Sid::measureNumberInterval, 1);
     score->setLayoutAll();
     score->endCmd();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measurenumber-6.mscx", MEASURE_DATA_DIR + u"measurenumber-6-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measurenumber-6.mscx", MEASURE_DATA_DIR + "measurenumber-6-ref.mscx"));
 
     // Disable measure numbers
     score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
@@ -565,13 +575,13 @@ TEST_F(Engraving_MeasureTests, measureNumbers)
     score->undoChangeStyleVal(Sid::showMeasureNumber, false);
     score->setLayoutAll();
     score->endCmd();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measurenumber-7.mscx", MEASURE_DATA_DIR + u"measurenumber-7-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measurenumber-7.mscx", MEASURE_DATA_DIR + "measurenumber-7-ref.mscx"));
 
     delete score;
 }
 
 TEST_F(Engraving_MeasureTests, changeMeasureLen) {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"changeMeasureLen.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "changeMeasureLen.mscx");
     ASSERT_TRUE(score);
 
     Measure* m = score->firstMeasure()->nextMeasure();
@@ -584,11 +594,11 @@ TEST_F(Engraving_MeasureTests, changeMeasureLen) {
 
     score->setLayoutAll();
     score->endCmd();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"changeMeasureLen.mscx", MEASURE_DATA_DIR + u"changeMeasureLen-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "changeMeasureLen.mscx", MEASURE_DATA_DIR + "changeMeasureLen-ref.mscx"));
 }
 
 TEST_F(Engraving_MeasureTests, measureSplit) {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"measureSplit.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measureSplit.mscx");
     ASSERT_TRUE(score);
 
     TestUtils::createParts(score, 2);
@@ -603,11 +613,11 @@ TEST_F(Engraving_MeasureTests, measureSplit) {
         score->setLayoutAll();
     });
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"measureSplit.mscx", MEASURE_DATA_DIR + u"measureSplit-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measureSplit.mscx", MEASURE_DATA_DIR + "measureSplit-ref.mscx"));
 }
 
 TEST_F(Engraving_MeasureTests, MMRestEndOfMeasureTS) {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"mmrEndOfMeasureTimeSig.mscz");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "mmrEndOfMeasureTimeSig.mscz");
     ASSERT_TRUE(score);
 
     Measure* m3 = score->crMeasure(2);
@@ -636,7 +646,7 @@ TEST_F(Engraving_MeasureTests, MMRestEndOfMeasureTS) {
 }
 
 TEST_F(Engraving_MeasureTests, MMRestContinuationCourtesies) {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"mmrContinuationCourtesies.mscz");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "mmrContinuationCourtesies.mscz");
     ASSERT_TRUE(score);
 
     auto checkSegmentsAndItems = [](Measure* m, bool continuationRepeat) {
@@ -694,7 +704,7 @@ TEST_F(Engraving_MeasureTests, MMRestContinuationCourtesies) {
 
 TEST_F(Engraving_MeasureTests, deleteBreathInMMRest)
 {
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"mmrest-breath.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "mmrest-breath.mscx");
     ASSERT_TRUE(score);
 
     score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
@@ -712,9 +722,9 @@ TEST_F(Engraving_MeasureTests, deleteBreathInMMRest)
     EXPECT_TRUE(breath2->isBreath());
 
     score->select(breath2);
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     Measure* m4 = score->crMeasure(4);
     ASSERT_TRUE(m4);
@@ -759,7 +769,7 @@ TEST_F(Engraving_MeasureTests, breathInPart)
         return toBreath(seg ? seg->element(0) : nullptr);
     };
 
-    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + u"breath-parts.mscx");
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "breath-parts.mscx");
     ASSERT_TRUE(score);
 
     Score* partScore = TestUtils::createPart(score);
@@ -822,9 +832,9 @@ TEST_F(Engraving_MeasureTests, breathInPart)
         EngravingItem* b = findBreath(score, 2);
         ASSERT_TRUE(b);
         score->select(b);
-        score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-        score->cmdDeleteSelection();
-        score->endCmd();
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+            score->cmdDeleteSelection(tx);
+        });
     }
 
     {
@@ -955,9 +965,9 @@ TEST_F(Engraving_MeasureTests, mmrestTimeSigSaveReload)
     }
 
     // [WHEN] The score is saved and reloaded
-    ASSERT_TRUE(ScoreRW::saveScore(score.get(), u"mmrest-timesig-test.mscx"));
+    ASSERT_TRUE(ScoreRW::saveScore(score.get(), "mmrest-timesig-test.mscx"));
 
-    std::unique_ptr<MasterScore> reopened(ScoreRW::readScore(u"mmrest-timesig-test.mscx", true));
+    std::unique_ptr<MasterScore> reopened(ScoreRW::readScore("mmrest-timesig-test.mscx", true));
     ASSERT_TRUE(reopened);
 
     // [THEN] The score isn't corrupted
@@ -986,7 +996,7 @@ TEST_F(Engraving_MeasureTests, mmrestTimeSigSaveReload)
 TEST_F(Engraving_MeasureTests, timeDeleteNoteAtMeasureStartUndo)
 {
     // [GIVEN] A 4/4 score of quarter notes on two staves
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-3.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(MEASURE_DATA_DIR + "measure-3.mscx"));
     ASSERT_TRUE(score);
 
     // Layout may replace segments (e.g. end barlines), so compare type and tick rather than pointers
@@ -1015,9 +1025,9 @@ TEST_F(Engraving_MeasureTests, timeDeleteNoteAtMeasureStartUndo)
     ASSERT_TRUE(cr && cr->isChord());
     score->select(toChord(cr)->upNote());
 
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
     score->doLayout();
 
     // [THEN] Measure 2 is shortened and the segment ticks are still in order
@@ -1042,7 +1052,7 @@ TEST_F(Engraving_MeasureTests, timeDeleteNoteAtMeasureStartUndo)
 TEST_F(Engraving_MeasureTests, timeDeleteNoteWithAnnotationUndo)
 {
     // [GIVEN] A 4/4 score of quarter notes on two staves, with staff text on the first note of measure 2
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(MEASURE_DATA_DIR + u"measure-3.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(MEASURE_DATA_DIR + "measure-3.mscx"));
     ASSERT_TRUE(score);
 
     Measure* m2 = score->firstMeasure()->nextMeasure();
@@ -1085,9 +1095,9 @@ TEST_F(Engraving_MeasureTests, timeDeleteNoteWithAnnotationUndo)
     ASSERT_TRUE(cr && cr->isChord());
     score->select(toChord(cr)->upNote());
 
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->cmdTimeDelete();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->cmdTimeDelete(tx);
+    });
     score->doLayout();
 
     // [THEN] Measure 2 is shortened, and every ChordRest segment still has ChordRests
@@ -1112,4 +1122,102 @@ TEST_F(Engraving_MeasureTests, timeDeleteNoteWithAnnotationUndo)
     const Segment* textSeg = m2->findSegment(SegmentType::ChordRest, m2->tick());
     ASSERT_TRUE(textSeg);
     EXPECT_TRUE(textSeg->element(0) && textSeg->element(0)->isChord());
+}
+
+TEST_F(Engraving_MeasureTests, undoReplaceSpacer)
+{
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "mmrest-breath.mscx");
+    ASSERT_TRUE(score);
+
+    Measure* m = score->firstMeasure();
+    ASSERT_TRUE(m);
+
+    auto dropSpacer = [&](SpacerType type) {
+        Spacer* spacer = Factory::createSpacer(score->dummy());
+        spacer->setSpacerType(type);
+        EditData dd(nullptr);
+        dd.dropElement = spacer;
+        dd.track = 0;
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+            m->drop(tx, dd);
+        });
+    };
+
+    dropSpacer(SpacerType::DOWN);
+    dropSpacer(SpacerType::FIXED);
+    ASSERT_TRUE(m->vspacerDown(0));
+    EXPECT_EQ(m->vspacerDown(0)->spacerType(), SpacerType::FIXED);
+
+    score->undoRedo(true, nullptr);
+    ASSERT_TRUE(m->vspacerDown(0));
+    EXPECT_EQ(m->vspacerDown(0)->spacerType(), SpacerType::DOWN);
+
+    score->undoRedo(false, nullptr);
+    ASSERT_TRUE(m->vspacerDown(0));
+    EXPECT_EQ(m->vspacerDown(0)->spacerType(), SpacerType::FIXED);
+
+    delete score;
+}
+
+// Issue #35849
+TEST_F(Engraving_MeasureTests, sortStavesMovesMStaffElements)
+{
+    // [GIVEN] Three staves, with elements stored on the first and last staff
+    MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "measure-1.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_EQ(score->nstaves(), 3u);
+
+    Measure* m = score->firstMeasure();
+    ASSERT_TRUE(m);
+    for (staff_idx_t staffIdx = 0; staffIdx < score->nstaves(); ++staffIdx) {
+        ASSERT_FALSE(m->vspacerDown(staffIdx));
+        ASSERT_FALSE(m->vspacerUp(staffIdx));
+        ASSERT_FALSE(m->measureNumber(staffIdx));
+        ASSERT_FALSE(m->mmRangeText(staffIdx));
+    }
+
+    auto addToStaff = [m](EngravingItem* e, staff_idx_t staffIdx) {
+        e->setTrack(staffIdx * VOICES);
+        m->add(e);
+    };
+
+    Spacer* spacerDown = Factory::createSpacer(m);
+    spacerDown->setSpacerType(SpacerType::DOWN);
+    addToStaff(spacerDown, 0);
+    MeasureNumber* measureNumber = new MeasureNumber(m);
+    addToStaff(measureNumber, 0);
+
+    Spacer* spacerUp = Factory::createSpacer(m);
+    spacerUp->setSpacerType(SpacerType::UP);
+    addToStaff(spacerUp, 2);
+    MMRestRange* mmRangeText = new MMRestRange(m);
+    addToStaff(mmRangeText, 2);
+
+    // [WHEN] The last staff is moved to the top
+    std::vector<staff_idx_t> order { 2, 0, 1 };
+    score->sortStaves(order);
+
+    // [THEN] Each element is in its staff's new slot, and its own staff index agrees
+    EXPECT_EQ(m->vspacerUp(0), spacerUp);
+    EXPECT_EQ(m->mmRangeText(0), mmRangeText);
+    EXPECT_EQ(m->vspacerDown(1), spacerDown);
+    EXPECT_EQ(m->measureNumber(1), measureNumber);
+
+    EXPECT_EQ(spacerUp->staffIdx(), 0u);
+    EXPECT_EQ(mmRangeText->staffIdx(), 0u);
+    EXPECT_EQ(spacerDown->staffIdx(), 1u);
+    EXPECT_EQ(measureNumber->staffIdx(), 1u);
+
+    // [WHEN] An element is removed from the measure
+    m->remove(spacerDown);
+
+    // [THEN] Its slot is cleared (before the fix, the slot of its old staff was cleared instead)
+    EXPECT_FALSE(m->vspacerDown(0));
+    EXPECT_FALSE(m->vspacerDown(1));
+
+    // (If a staff still holds the spacer, the measure deletes it with the score)
+    if (m->vspacerDown(0) != spacerDown && m->vspacerDown(1) != spacerDown) {
+        delete spacerDown;
+    }
+    delete score;
 }

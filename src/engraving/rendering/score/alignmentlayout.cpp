@@ -177,7 +177,7 @@ double AlignmentLayout::yOpticalCenter(const EngravingItem* item)
             break;
         case AlignV::BASELINE:
             if (item->isDynamic()) {
-                curY -= 0.46 * item->spatium() * toDynamic(item)->symbolScale(); // approximated half x-height of dynamic
+                curY -= toDynamic(item)->halfXHeight();
             } else {
                 curY -= 0.5 * toExpression(item)->fontMetrics().xHeight();
             }
@@ -186,21 +186,8 @@ double AlignmentLayout::yOpticalCenter(const EngravingItem* item)
         break;
     }
     case ElementType::HAIRPIN_SEGMENT:
-    {
-        const HairpinSegment* hairpinSeg = toHairpinSegment(item);
-        if (hairpinSeg->hairpin()->isLineType()) {
-            Text* text = hairpinSeg->text();
-            if (!text) {
-                text = hairpinSeg->endText();
-            }
-            if (text) {
-                curY -= 0.5 * text->fontMetrics().xHeight();
-            } else {
-                curY -= 0.5 * item->spatium();
-            }
-        }
+        curY -= toHairpinSegment(item)->textHalfXHeight();
         break;
-    }
     case ElementType::FRET_DIAGRAM:
         curY += toFretDiagram(item)->ldata()->gridHeight;
         break;

@@ -27,7 +27,6 @@
 
 #include "translation.h"
 
-using namespace mu;
 using namespace muse;
 using namespace mu::notation;
 

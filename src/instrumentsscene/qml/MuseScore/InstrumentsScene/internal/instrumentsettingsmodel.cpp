@@ -114,7 +114,7 @@ void InstrumentSettingsModel::setInstrumentName(const QString& name)
     }
 
     m_instrumentName = name;
-    notationParts()->setInstrumentName(m_instrumentKey, name);
+    notationParts()->setInstrumentName(m_instrumentKey, muse::String::fromQString(name));
 }
 
 void InstrumentSettingsModel::setAbbreviature(const QString& abbreviature)
@@ -124,7 +124,7 @@ void InstrumentSettingsModel::setAbbreviature(const QString& abbreviature)
     }
 
     m_instrumentAbbreviature = abbreviature;
-    notationParts()->setInstrumentAbbreviature(m_instrumentKey, abbreviature);
+    notationParts()->setInstrumentAbbreviature(m_instrumentKey, muse::String::fromQString(abbreviature));
 }
 
 void InstrumentSettingsModel::setNumber(int v)

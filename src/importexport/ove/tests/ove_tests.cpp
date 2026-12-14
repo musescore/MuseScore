@@ -34,12 +34,12 @@ using namespace mu::engraving;
 
 extern engraving::Err importOve(MasterScore*, const QString& name);
 
-static const String OVE_DIR(u"data/");
+static const muse::io::path_t OVE_DIR("data/");
 
 class Ove_Tests : public ::testing::Test
 {
 public:
-    MasterScore* oveRead(const char* file, engraving::Err& err);
+    MasterScore* oveRead(const muse::io::path_t& fileName, engraving::Err& err);
 };
 
 //---------------------------------------------------------
@@ -73,14 +73,14 @@ static std::vector<EngravingItem*> collect(Score* score, ElementType type)
 //   returns nullptr when it is rejected
 //---------------------------------------------------------
 
-MasterScore* Ove_Tests::oveRead(const char* file, engraving::Err& err)
+MasterScore* Ove_Tests::oveRead(const muse::io::path_t& fileName, engraving::Err& err)
 {
     auto importFunc = [&err](MasterScore* score, const muse::io::path_t& path) -> engraving::Err {
         err = importOve(score, path.toQString());
         return err;
     };
 
-    return ScoreRW::readScore(OVE_DIR + String::fromUtf8(file) + u".ove", false, importFunc);
+    return ScoreRW::readScore(OVE_DIR + fileName + ".ove", false, importFunc);
 }
 
 // The two unpatched files the malformed fixtures below are derived from. Also this

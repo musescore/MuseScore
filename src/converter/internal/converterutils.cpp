@@ -183,9 +183,9 @@ Ret ConverterUtils::applyTranspose(const INotationPtr notation, const TransposeO
 
     interaction->select(SelectionTarget::All);
 
-    bool ok = interaction->transpose(options);
+    Ret ret = interaction->transpose(options);
 
-    return ok ? make_ret(Ret::Code::Ok) : make_ret(Err::TransposeFailed);
+    return ret ? make_ret(Ret::Code::Ok) : make_ret(Err::TransposeFailed);
 }
 
 void ConverterUtils::setVisibleParts(const INotationPtr notation, const std::vector<size_t>& visibleParts)

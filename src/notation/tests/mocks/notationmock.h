@@ -35,12 +35,12 @@ public:
     MOCK_METHOD(project::INotationProject*, project, (), (const, override));
     MOCK_METHOD(IMasterNotationPtr, masterNotation, (), (const, override));
 
-    MOCK_METHOD(QString, name, (), (const, override));
-    MOCK_METHOD(QString, projectName, (), (const, override));
-    MOCK_METHOD(QString, projectNameAndPartName, (), (const, override));
-    MOCK_METHOD(QString, workTitle, (), (const, override));
-    MOCK_METHOD(QString, projectWorkTitle, (), (const, override));
-    MOCK_METHOD(QString, projectWorkTitleAndPartName, (), (const, override));
+    MOCK_METHOD(muse::String, name, (), (const, override));
+    MOCK_METHOD(muse::String, projectName, (), (const, override));
+    MOCK_METHOD(muse::String, projectNameAndPartName, (), (const, override));
+    MOCK_METHOD(muse::String, workTitle, (), (const, override));
+    MOCK_METHOD(muse::String, projectWorkTitle, (), (const, override));
+    MOCK_METHOD(muse::String, projectWorkTitleAndPartName, (), (const, override));
 
     MOCK_METHOD(bool, isOpen, (), (const, override));
     MOCK_METHOD(void, setIsOpen, (bool opened), (override));

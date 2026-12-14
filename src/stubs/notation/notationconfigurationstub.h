@@ -30,67 +30,6 @@ class NotationConfigurationStub : public INotationConfiguration
 public:
     NotationConfigurationStub() = default;
 
-    QColor notationColor() const override;
-    void setNotationColor(const QColor& color) override;
-    muse::async::Notification notationColorChanged() const override;
-    void resetNotationColor() override;
-
-    QColor backgroundColor() const override;
-    void setBackgroundColor(const QColor& color)  override;
-
-    muse::io::path_t backgroundWallpaperPath() const override;
-    const QPixmap& backgroundWallpaper() const override;
-    void setBackgroundWallpaperPath(const muse::io::path_t& path)  override;
-
-    bool backgroundUseColor() const override;
-    void setBackgroundUseColor(bool value)  override;
-
-    void resetBackground()  override;
-
-    muse::async::Notification backgroundChanged() const override;
-
-    QColor foregroundColor() const override;
-    void setForegroundColor(const QColor& color)  override;
-
-    muse::io::path_t foregroundWallpaperPath() const override;
-    const QPixmap& foregroundWallpaper() const override;
-    void setForegroundWallpaperPath(const muse::io::path_t& path)  override;
-
-    bool foregroundUseColor() const override;
-    void setForegroundUseColor(bool value)  override;
-
-    void resetForeground()  override;
-
-    muse::async::Notification foregroundChanged() const override;
-
-    muse::io::path_t wallpapersDefaultDirPath() const override;
-
-    bool shouldInvertScore() const override;
-
-    bool scoreInversionEnabled() const override;
-    void setScoreInversionEnabled(bool value) override;
-    muse::async::Notification scoreInversionChanged() const override;
-
-    bool isOnlyInvertInDarkTheme() const override;
-    void setOnlyInvertInDarkTheme(bool value) override;
-    muse::async::Notification isOnlyInvertInDarkThemeChanged() const override;
-
-    QColor borderColor() const override;
-    int borderWidth() const override;
-
-    QColor playbackCursorColor() const override;
-    QColor loopMarkerColor() const override;
-    int cursorOpacity() const override;
-
-    bool thinNoteInputCursor() const override;
-
-    QColor selectionColor(engraving::voice_idx_t voiceIndex = 0) const override;
-    QColor highlightSelectionColor(engraving::voice_idx_t voiceIndex = 0) const override;
-
-    QColor dropRectColor() const override;
-
-    muse::draw::Color noteInputPreviewColor() const override;
-
     bool useNoteInputCursorInInputByDuration() const override;
     void setUseNoteInputCursorInInputByDuration(bool use) override;
     muse::async::Notification useNoteInputCursorInInputByDurationChanged() const override;
@@ -107,21 +46,18 @@ public:
 
     muse::async::Notification defaultZoomChanged() const override;
 
-    QList<int> possibleZoomPercentageList() const override;
+    std::vector<int> possibleZoomPercentageList() const override;
 
     AutomationLane currentAutomationLane() const override;
     void setCurrentAutomationLane(AutomationLane lane) override;
     muse::async::Notification currentAutomationLaneChanged() const override;
 
-    qreal scalingFromZoomPercentage(int zoomPercentage) const override;
-    int zoomPercentageFromScaling(qreal scaling) const override;
+    double scalingFromZoomPercentage(int zoomPercentage) const override;
+    int zoomPercentageFromScaling(double scaling) const override;
 
     int mouseZoomPrecision() const override;
     void setMouseZoomPrecision(int precision)  override;
     muse::async::Notification mouseZoomPrecisionChanged() const override;
-
-    std::string fontFamily() const override;
-    int fontSize() const override;
 
     muse::io::path_t userStylesPath() const override;
     void setUserStylesPath(const muse::io::path_t& path)  override;

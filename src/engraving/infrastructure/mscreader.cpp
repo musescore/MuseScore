@@ -35,7 +35,6 @@
 
 using namespace muse;
 using namespace muse::io;
-using namespace mu;
 using namespace mu::engraving;
 
 MscReader::MscReader(const Params& params)

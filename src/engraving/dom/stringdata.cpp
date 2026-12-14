@@ -36,8 +36,6 @@
 
 #include "types/types.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   StringData

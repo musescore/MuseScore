@@ -90,6 +90,7 @@ public:
     MOCK_METHOD(muse::async::Channel<Color>, unlinkedColorChanged, (), (const, override));
 
     MOCK_METHOD(Color, highlightSelectionColor, (engraving::voice_idx_t), (const, override));
+    MOCK_METHOD(Color, highlightCriticalColor, (), (const, override));
 
     MOCK_METHOD(const DebuggingOptions&, debuggingOptions, (), (const, override));
     MOCK_METHOD(void, setDebuggingOptions, (const DebuggingOptions&), (override));

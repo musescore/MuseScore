@@ -25,7 +25,7 @@
 #include "engraving/dom/instrumentname.h"
 
 #include "notation/inotationselection.h" // IWYU pragma: keep
-#include "notationscene/notationcommands.h"
+#include "notation/notationcommands.h"
 
 using namespace mu::propertiespanel;
 using namespace mu::notation;
@@ -51,15 +51,12 @@ void InstrumentNameSettingsModel::openStyleSettings()
         subPageCode = "instrument-name-short";
     }
 
-    commandDispatcher()->dispatch(OPEN_EDIT_STYLE_COMMAND, {
-        { "page_code", muse::Val("text-styles") },
-        { "sub_page_code", muse::Val(subPageCode) },
-    });
+    commandDispatcher()->dispatch(OpenEditStyleCommand { "text-styles", subPageCode });
 }
 
 void InstrumentNameSettingsModel::openStaffAndPartProperties()
 {
-    commandDispatcher()->dispatch(OPEN_STAFF_PROPERTIES_COMMAND);
+    commandDispatcher()->dispatch(OpenStaffPropertiesCommand::id);
 }
 
 const mu::engraving::InstrumentName* InstrumentNameSettingsModel::selectedInstrumentName() const

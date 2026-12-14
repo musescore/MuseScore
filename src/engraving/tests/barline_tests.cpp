@@ -40,7 +40,7 @@
 
 using namespace mu::engraving;
 
-static const String BARLINE_DATA_DIR(u"barline_data/");
+static const muse::io::path_t BARLINE_DATA_DIR("barline_data/");
 
 //---------------------------------------------------------
 //   BarlineTests
@@ -421,14 +421,14 @@ TEST_F(Engraving_BarlineTests, deleteSkipBarlines)
     Measure* m1 = score->firstMeasure();
     ASSERT_TRUE(m1);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving barline tests"));
-    score->cmdSelectAll();
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving barline tests"), [&](Transaction& tx) {
+        score->cmdSelectAll();
+        score->cmdDeleteSelection(tx);
+    });
 
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("barlinedelete.mscx"), BARLINE_DATA_DIR + String("barlinedelete-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "barlinedelete.mscx", BARLINE_DATA_DIR + "barlinedelete-ref.mscx"));
 
     delete score;
 }

@@ -19,9 +19,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
+#include "serialization/json.h"
 
 #include "engraving/infrastructure/mscreader.h"
 
@@ -39,18 +37,19 @@ Ret NotationSoloMuteState::read(const engraving::MscReader& reader, const muse::
         return make_ret(Ret::Code::UnknownError);
     }
 
-    const QJsonObject rootObj = QJsonDocument::fromJson(json.toQByteArrayNoCopy()).object();
+    const JsonObject rootObj = JsonDocument::fromJson(json).rootObject();
 
-    const QJsonArray tracksArray = rootObj.value("tracks").toArray();
-    for (const QJsonValueConstRef track : tracksArray) {
-        const QJsonObject trackObject = track.toObject();
+    const JsonValue tracksValue = rootObj.value("tracks");
+    const JsonArray tracksArray = tracksValue.isArray() ? tracksValue.toArray() : JsonArray();
+    for (size_t i = 0; i < tracksArray.size(); ++i) {
+        const JsonObject trackObject = tracksArray.at(i).toObject();
 
         const InstrumentTrackId id = {
-            trackObject.value("partId").toString(),
+            ID(trackObject.value("partId").toStdString()),
             trackObject.value("instrumentId").toString()
         };
 
-        QJsonObject soloMuteObj = trackObject.value("soloMuteState").toObject();
+        const JsonObject soloMuteObj = trackObject.value("soloMuteState").toObject();
         SoloMuteState soloMuteState;
         soloMuteState.mute = soloMuteObj.value("mute").toBool();
         soloMuteState.solo = soloMuteObj.value("solo").toBool();
@@ -63,15 +62,15 @@ Ret NotationSoloMuteState::read(const engraving::MscReader& reader, const muse::
 
 Ret NotationSoloMuteState::write(io::IODevice* out)
 {
-    QJsonObject rootObj;
-    QJsonArray tracksArray;
+    JsonObject rootObj;
+    JsonArray tracksArray;
 
     for (const auto& pair : m_trackSoloMuteStatesMap) {
-        QJsonObject currentTrack;
-        currentTrack["instrumentId"] = pair.first.instrumentId.toQString();
-        currentTrack["partId"] = pair.first.partId.toQString();
+        JsonObject currentTrack;
+        currentTrack["instrumentId"] = pair.first.instrumentId;
+        currentTrack["partId"] = pair.first.partId.toStdString();
 
-        QJsonObject soloMuteStateObject;
+        JsonObject soloMuteStateObject;
         soloMuteStateObject["mute"] = pair.second.mute;
         soloMuteStateObject["solo"] = pair.second.solo;
 
@@ -81,7 +80,7 @@ Ret NotationSoloMuteState::write(io::IODevice* out)
 
     rootObj["tracks"] = tracksArray;
 
-    out->write(QJsonDocument(rootObj).toJson());
+    out->write(JsonDocument(rootObj).toJson());
 
     return make_ret(Ret::Code::Ok);
 }

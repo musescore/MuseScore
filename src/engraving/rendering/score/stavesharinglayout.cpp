@@ -25,6 +25,7 @@
 #include "measurelayout.h"
 #include "systemheaderlayout.h"
 
+#include "dom/box.h"
 #include "dom/breath.h"
 #include "dom/chord.h"
 #include "dom/factory.h"
@@ -43,18 +44,51 @@
 using namespace mu::engraving;
 
 namespace mu::engraving::rendering::score {
-bool StaveSharingLayout::updateStaveSharingForFullSystem(MeasureBase* firstMB, MeasureBase* lastMB, LayoutContext& ctx)
+static bool clefsEqual(const EngravingItem* origin, const EngravingItem* shared)
+{
+    IF_ASSERT_FAILED(origin->isClef() && shared->isClef()) {
+        return false;
+    }
+    return toClef(shared)->clefType() == toClef(origin)->clefType();
+}
+
+static bool keySigsEqual(const EngravingItem* origin, const EngravingItem* shared)
+{
+    IF_ASSERT_FAILED(origin->isKeySig() && shared->isKeySig()) {
+        return false;
+    }
+    return *toKeySig(shared) == *toKeySig(origin);
+}
+
+static bool timeSigsEqual(const EngravingItem* origin, const EngravingItem* shared)
+{
+    IF_ASSERT_FAILED(origin->isTimeSig() && shared->isTimeSig()) {
+        return false;
+    }
+    return *toTimeSig(shared) == *toTimeSig(origin);
+}
+
+static bool isSystemHeaderSegment(const Segment* seg, const Fraction& systemStartTick)
+{
+    // A segment can keep its header flag after its measure moves away from the start of a system
+    if (!seg->header()) {
+        return false;
+    }
+    const Measure* m = seg->measure();
+    const MeasureBase* prev = m->prev();
+    return m->tick() == systemStartTick || (prev && prev->isHBox() && toHBox(prev)->createSystemHeader());
+}
+
+void StaveSharingLayout::updateStaveSharingForFullSystem(MeasureBase* firstMB, MeasureBase* lastMB, LayoutContext& ctx)
 {
     StaveSharingContext ssctx(firstMB, lastMB, ctx);
     if (ssctx.crSegments.empty()) {
-        return false;
+        return;
     }
 
     ssctx.updateForLastAdded = false;
 
     updateStaveSharing(ssctx);
-
-    return ssctx.trackMapChanged;
 }
 
 bool StaveSharingLayout::updateStaveSharingForLastAddedMeasure(System* system, LayoutContext& ctx)
@@ -71,11 +105,14 @@ bool StaveSharingLayout::updateStaveSharingForLastAddedMeasure(System* system, L
     ssctx.updateForLastAdded = true;
 
     updateStaveSharing(ssctx);
-    if (ssctx.trackMapChanged) {
+    // A system with only the added measure gets that laid out with its header next anyway
+    const bool systemStartChanged = ssctx.systemStartClefKeyChanged && system->measures().size() > 1;
+    const bool changed = ssctx.trackMapChanged || systemStartChanged;
+    if (changed) {
         relayoutMeasuresOnTrackMapChanged(system, ctx);
     }
 
-    return ssctx.trackMapChanged;
+    return changed;
 }
 
 void StaveSharingLayout::relayoutMeasuresOnTrackMapChanged(System* system, LayoutContext& ctx)
@@ -87,6 +124,16 @@ void StaveSharingLayout::relayoutMeasuresOnTrackMapChanged(System* system, Layou
             toMeasure(mb)->mutldata()->setNeedLayout(true);
             // TODO: only relayout shared staves
             MeasureLayout::layoutMeasure(mb, ctx);
+
+            // Recreate system header clefs & keysigs as the new mapping could have changed these
+            Measure* m = toMeasure(mb);
+            const MeasureBase* prev = m->prev();
+            const bool needsHeader = m->isFirstInSystem() || (prev && prev->isHBox() && toHBox(prev)->createSystemHeader());
+            if (needsHeader) {
+                MeasureLayout::addSystemHeader(m, ctx.state().firstSystem() && m->isFirstInSystem(), ctx);
+            } else {
+                MeasureLayout::removeSystemHeader(m);
+            }
         }
         if (mb == system->last()) {
             break;
@@ -96,10 +143,15 @@ void StaveSharingLayout::relayoutMeasuresOnTrackMapChanged(System* system, Layou
 
 void StaveSharingLayout::updateNotationWithoutRecomputingTrackMap(Measure* measure, LayoutContext& ctx)
 {
-    StaveSharingContext ssctx(measure, measure, ctx);
+    // Take the rest of the measure's system into account, as a staff first mapped later in it can set the system start
+    MeasureBase* systemLast = measure->system() ? measure->system()->last() : nullptr;
+    StaveSharingContext ssctx(measure, systemLast && systemLast->tick() >= measure->tick() ? systemLast : measure, ctx);
     if (ssctx.crSegments.empty()) {
         return;
     }
+    ssctx.measureToUpdate = measure;
+    const Measure* systemFirstMeasure = measure->system() ? measure->system()->firstMeasure() : nullptr;
+    ssctx.systemStartTick = systemFirstMeasure ? systemFirstMeasure->tick() : ssctx.sTick;
 
     for (Part* p : ssctx.layoutCtx.dom().parts()) {
         if (p->isSharedPart() && toSharedPart(p)->show()) {
@@ -111,6 +163,65 @@ void StaveSharingLayout::updateNotationWithoutRecomputingTrackMap(Measure* measu
 
     measure->mutldata()->setNeedLayout(true);
     MeasureLayout::layoutMeasure(measure, ctx);
+}
+
+void StaveSharingLayout::updateEndOfSystemClefs(System* system, LayoutContext& ctx)
+{
+    // A clef change at the end of a system applies to the next system, where these staves may no longer be shared.
+    // Only show it on a shared stave if all clefs match
+    // Must be called once the system's measures are final, before the end barlines and trailer are laid out.
+
+    Measure* lastMeasure = system->lastMeasure();
+    Segment* seg = lastMeasure ? lastMeasure->findSegment(SegmentType::Clef, lastMeasure->endTick()) : nullptr;
+    if (!seg || seg->measure() != lastMeasure) {
+        return;
+    }
+
+    Score* score = seg->score();
+    const Fraction stateTick = lastMeasure->endTick() - Fraction::eps();
+
+    for (Part* p : ctx.dom().parts()) {
+        if (!p->isSharedPart() || !toSharedPart(p)->show()) {
+            continue;
+        }
+
+        const SharedTrackMap& trackMap = toSharedPart(p)->staveSharingStateAtTick(stateTick).sharedTrackMap();
+
+        std::map<staff_idx_t, std::vector<Clef*> > originClefsBySharedStaff;
+        for (const auto& [originTrack, sharedTrack] : trackMap) {
+            if (track2voice(sharedTrack) != 0) {
+                continue;
+            }
+            std::vector<Clef*>& originClefs = originClefsBySharedStaff[track2staff(sharedTrack)];
+            EngravingItem* originItem = seg->element(originTrack);
+            if (originItem && !originItem->generated()) {
+                originClefs.push_back(toClef(originItem));
+            }
+        }
+
+        for (const auto& [sharedStaffIdx, originClefs] : originClefsBySharedStaff) {
+            const track_idx_t sharedTrack = staff2track(sharedStaffIdx);
+            EngravingItem* sharedClef = seg->element(sharedTrack);
+
+            bool allClefsMatch = !originClefs.empty() && std::all_of(originClefs.begin(), originClefs.end(), [&](const Clef* clef) {
+                return clefsEqual(originClefs.front(), clef);
+            });
+
+            if (allClefsMatch) {
+                if (sharedClef && sharedClef->originItems().size() == 1 && sharedClef->originItems().front() == originClefs.front()
+                    && clefsEqual(originClefs.front(), sharedClef)) {
+                    continue;
+                }
+                if (sharedClef) {
+                    EngravingItem::disconnectAllOriginItems(sharedClef);
+                }
+                makeSharedItem(originClefs.front(), sharedClef, sharedTrack, seg, clefsEqual);
+            } else if (sharedClef) {
+                EngravingItem::disconnectAllOriginItems(sharedClef);
+                score->undoRemoveElement(sharedClef);
+            }
+        }
+    }
 }
 
 void StaveSharingLayout::updateStaveSharing(StaveSharingContext& ctx)
@@ -143,7 +254,7 @@ bool StaveSharingLayout::isValid(const SharedTrackMap& userMap, StaveSharingLayo
         TrackGroup curTrackGroup = { originTracks.front() };
         std::unordered_set<Note*> localUnisonNotes;
         for (size_t i = 1; i < originTracks.size(); ++i) {
-            if (!canGoToSameVoice(originTracks[i - 1], originTracks[i], ctx, curTrackGroup, localUnisonNotes)) {
+            if (!canGoToSameVoice(originTracks[i - 1], originTracks[i], ctx, curTrackGroup, localUnisonNotes, /*allowUnisonChords*/ true)) {
                 return false;
             }
             curTrackGroup.push_back(originTracks[i]);
@@ -176,6 +287,74 @@ bool StaveSharingLayout::isValid(const SharedTrackMap& userMap, StaveSharingLayo
     return true;
 }
 
+std::optional<SharedTrackMap> StaveSharingLayout::layoutMapForUserTrackMap(SharedPart* sharedPart, const SharedTrackMap& userMap,
+                                                                           const Fraction& tick, LayoutContext& ctx)
+{
+    // A user change applies until the next one or the end of the score, which can be past the end of this system.
+    // If anything in that range makes it invalid, it is invalid and nullopt is returned
+    Score* score = sharedPart->score();
+    const Fraction endTick = sharedPart->nextUserModifiedStaveSharingTick(tick);
+
+    Measure* firstMeasure = score->tick2measure(tick);
+    Measure* lastMeasure = endTick < score->endTick() ? score->tick2measure(endTick) : score->lastMeasure();
+    IF_ASSERT_FAILED(firstMeasure && lastMeasure) {
+        return std::nullopt;
+    }
+
+    StaveSharingContext changeCtx(firstMeasure, lastMeasure, ctx);
+    changeCtx.curSharedPart = sharedPart;
+    changeCtx.sTick = tick;
+    changeCtx.eTick = endTick;
+
+    if (!isValid(userMap, changeCtx)) {
+        return std::nullopt;
+    }
+
+    return trackMapWithOtherVoices(userMap, changeCtx);
+}
+
+void StaveSharingLayout::extendLayoutRange(Fraction& stick, Fraction& etick, LayoutContext& ctx)
+{
+    // A user change's validity is checked up to the next user change when its own system is laid out, and later systems reuse the result.
+    // If an edit outside that system changed the result, lay out the whole range of the change from its own system
+    // Linear layout doesn't lay out stave sharing
+    if (ctx.state().isLayoutAll() || ctx.conf().isLinearMode()) {
+        return;
+    }
+
+    for (Part* p : ctx.dom().parts()) {
+        SharedPart* sharedPart = p->isSharedPart() && toSharedPart(p)->show() ? toSharedPart(p) : nullptr;
+        if (!sharedPart) {
+            continue;
+        }
+
+        // User changes starting inside the range are checked when their own systems are laid out
+        std::set<Fraction> changeTicks;
+        for (const Fraction& tick : { stick, etick }) {
+            if (const std::optional<Fraction> changeTick = sharedPart->currentUserModifiedStaveSharingTick(tick)) {
+                changeTicks.insert(*changeTick);
+            }
+        }
+
+        for (const Fraction& changeTick : changeTicks) {
+            // A change whose whole range is laid out is checked when its own system is laid out
+            const Fraction nextChangeTick = sharedPart->nextUserModifiedStaveSharingTick(changeTick);
+            if (changeTick >= stick && nextChangeTick <= etick) {
+                continue;
+            }
+
+            const StaveSharingState& state = sharedPart->staveSharingStateAtTick(changeTick);
+            const std::optional<SharedTrackMap> layoutMap
+                = layoutMapForUserTrackMap(sharedPart, state.userTrackMap().value(), changeTick, ctx);
+            const bool isUpToDate = layoutMap ? state.isUserMapValid() && *layoutMap == state.sharedTrackMap() : !state.isUserMapValid();
+            if (!isUpToDate) {
+                stick = std::min(stick, changeTick);
+                etick = std::max(etick, nextChangeTick);
+            }
+        }
+    }
+}
+
 void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
 {
     // 1. Clear all non-user states
@@ -200,22 +379,10 @@ void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
         if (sTick.isZero()) {
             return false;
         }
-        StaveSharingState& prevState = sharedPart->staveSharingStateAtTick(sTick);
-        if (!prevState.isUserModified() || prevState.isReset()) {
-            return false;
-        }
-
-        // Get the tick for the next user state. Check the active change is valid up to this or the end of the system
-        // The active change is on a previous system
-        const Fraction nextUserTick = !states.empty() ? states.begin()->first : eTick;
-
-        ctx.eTick = nextUserTick;
-        const SharedTrackMap& userMap = prevState.userTrackMap().value();
-        const bool valid = isValid(userMap, ctx);
-        ctx.eTick = eTick;
-
-        prevState.setIsUserMapValid(valid);
-        return valid;
+        // A user change on an earlier system was checked up to the next user change when that system was laid out,
+        // and its layout map covers all of that
+        const StaveSharingState& prevState = sharedPart->staveSharingStateAtTick(sTick);
+        return prevState.isUserModified() && !prevState.isReset() && prevState.isUserMapValid();
     };
 
     if (!muse::contains(states, sTick) && !precededByValidUserTrackMap()) {
@@ -232,11 +399,11 @@ void StaveSharingLayout::updateTrackMaps(StaveSharingContext& ctx)
 
         if (state.isUserModified() && !state.isReset()) {
             // User track map - copy into the cached layout map if valid
-            const SharedTrackMap& userMap = state.userTrackMap().value();
-            const bool valid = isValid(userMap, ctx);
-            state.setIsUserMapValid(valid);
-            if (valid) {
-                state.setSharedTrackMap(userMap);
+            const std::optional<SharedTrackMap> layoutMap = layoutMapForUserTrackMap(sharedPart, state.userTrackMap().value(), tick,
+                                                                                     ctx.layoutCtx);
+            state.setIsUserMapValid(layoutMap.has_value());
+            if (layoutMap) {
+                state.setSharedTrackMap(*layoutMap);
                 sharedPart->setStaveSharingStateAtTick(state, tick);
                 continue;
             }
@@ -315,7 +482,7 @@ SharedTrackMap StaveSharingLayout::computeTrackMap(StaveSharingContext& ctx)
             if (muse::contains(processedTracks, track2)) {
                 continue;
             }
-            if (canGoToSameVoice(lastInThisVoice, track2, ctx, curTrackGroup, localUnisonNotes)) {
+            if (canGoToSameVoice(lastInThisVoice, track2, ctx, curTrackGroup, localUnisonNotes, /*allowUnisonChords*/ false)) {
                 processedTracks.insert(track2);
                 curTrackGroup.push_back(track2);
                 lastInThisVoice = track2;
@@ -362,7 +529,8 @@ SharedTrackMap StaveSharingLayout::computeTrackMap(StaveSharingContext& ctx)
         track2voice(curSharedTrack) == 0 ? ++curSharedTrack : curSharedTrack = trackZeroVoice(curSharedTrack + VOICES);
     }
 
-    return trackMap;
+    // Origin parts with multiple voices have a stave to themselves, so their other voices go in the same voices of that stave
+    return trackMapWithOtherVoices(trackMap, ctx);
 }
 
 bool StaveSharingLayout::isEmpty(track_idx_t track, StaveSharingContext& ctx)
@@ -375,6 +543,37 @@ bool StaveSharingLayout::isEmpty(track_idx_t track, StaveSharingContext& ctx)
     }
 
     return true;
+}
+
+bool StaveSharingLayout::hasMultipleVoices(track_idx_t originTrack, StaveSharingContext& ctx)
+{
+    const staff_idx_t originStaff = track2staff(originTrack);
+    for (voice_idx_t voice = 1; voice < VOICES; ++voice) {
+        if (!isEmpty(staff2track(originStaff, voice), ctx)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+SharedTrackMap StaveSharingLayout::trackMapWithOtherVoices(const SharedTrackMap& map, StaveSharingContext& ctx)
+{
+    // Adds voices 2-4 of each multi-voice origin part, mapped to the same voices of its shared stave
+    SharedTrackMap result = map;
+    for (const auto& [originTrack, sharedTrack] : map) {
+        if (track2voice(originTrack) != 0 || !hasMultipleVoices(originTrack, ctx)) {
+            continue;
+        }
+
+        const staff_idx_t originStaff = track2staff(originTrack);
+        const staff_idx_t sharedStaff = track2staff(sharedTrack);
+        for (voice_idx_t voice = 1; voice < VOICES; ++voice) {
+            result.emplace(staff2track(originStaff, voice), staff2track(sharedStaff, voice));
+        }
+    }
+
+    return result;
 }
 
 bool StaveSharingLayout::sameInstrument(track_idx_t prevTrack, track_idx_t nextTrack, const Fraction& tick, StaveSharingContext& ctx)
@@ -396,6 +595,10 @@ bool StaveSharingLayout::sameInstrument(track_idx_t prevTrack, track_idx_t nextT
 
 bool StaveSharingLayout::isUnison(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx)
 {
+    if (hasMultipleVoices(prevTrack, ctx) || hasMultipleVoices(nextTrack, ctx)) {
+        return false;
+    }
+
     for (Segment* segment : ctx.crSegmentsInRange()) {
         if (!sameInstrument(prevTrack, nextTrack, segment->tick(), ctx)) {
             return false;
@@ -433,7 +636,8 @@ bool StaveSharingLayout::isUnison(track_idx_t prevTrack, track_idx_t nextTrack, 
 
             const std::vector<Note*>& notes1 = c1->notes();
             const std::vector<Note*>& notes2 = c2->notes();
-            if (notes1.size() != notes2.size()) {
+            // Chords are only combined into one voice by a user track map
+            if (notes1.size() != 1 || notes2.size() != 1) {
                 return false;
             }
 
@@ -473,6 +677,10 @@ bool StaveSharingLayout::isUnison(track_idx_t prevTrack, track_idx_t nextTrack, 
         }
     }
 
+    if (!checkClefKeyTimeSigForSameVoice(prevTrack, nextTrack, ctx)) {
+        return false;
+    }
+
     for (Segment* segment : ctx.allSegmentsInRange()) {
         if (!checkSegmentForSameVoice(segment, prevTrack, nextTrack)) {
             return false;
@@ -487,8 +695,14 @@ bool StaveSharingLayout::isUnison(track_idx_t prevTrack, track_idx_t nextTrack, 
 }
 
 bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx,
-                                          const TrackGroup& curTrackGroup, std::unordered_set<Note*>& localUnisonNotes)
+                                          const TrackGroup& curTrackGroup, std::unordered_set<Note*>& localUnisonNotes,
+                                          bool allowUnisonChords)
 {
+    // An instrument with multiple voices has a shared stave to itself
+    if (hasMultipleVoices(prevTrack, ctx) || hasMultipleVoices(nextTrack, ctx)) {
+        return false;
+    }
+
     std::vector<Note*> potentialUnisonNotes;
 
     for (Segment* segment : ctx.crSegmentsInRange()) {
@@ -520,7 +734,8 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
         Chord* c1 = toChord(cr1);
         Chord* c2 = toChord(cr2);
 
-        auto checkChordsForSameVoice = [&](Chord* c1, Chord* c2) {
+        // graceIdx is the index of c1 and c2 in their main chords' grace notes, or nidx for the main chords
+        auto checkChordsForSameVoice = [&](Chord* c1, Chord* c2, size_t graceIdx) {
             if (c1->durationType() != c2->durationType() || c1->noteType() != c2->noteType()) {
                 return false;
             }
@@ -529,6 +744,18 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
             const std::vector<Note*>& notes2 = c2->notes();
             if (notes1.size() != notes2.size()) {
                 return false;
+            }
+
+            // An instrument playing chords has a voice to itself, unless a user track map puts it with identical chords
+            if (notes1.size() > 1) {
+                if (!allowUnisonChords) {
+                    return false;
+                }
+                for (size_t i = 0; i < notes1.size(); ++i) {
+                    if (!notes2[i]->isExactUnison(notes1[i])) {
+                        return false;
+                    }
+                }
             }
 
             for (size_t i = 0; i < notes1.size(); ++i) {
@@ -555,12 +782,18 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
                     if (track == prevTrack) {
                         continue;
                     }
-                    if (ChordRest* cr = toChordRest(segment->element(track)); cr && cr->isChord()) {
-                        for (Note* n : toChord(cr)->notes()) {
-                            if (!n2->isExactUnison(n)) {
-                                return false;
-                            }
-                        }
+                    ChordRest* cr = toChordRest(segment->element(track));
+                    if (!cr || !cr->isChord()) {
+                        continue;
+                    }
+                    // Compare with the chord in the same position: the main chord, or the grace chord at graceIdx
+                    const Chord* chord = toChord(cr);
+                    if (graceIdx != muse::nidx) {
+                        const std::vector<Chord*>& graces = chord->graceNotes();
+                        chord = graceIdx < graces.size() ? graces[graceIdx] : nullptr;
+                    }
+                    if (!chord || chord->notes().size() != notes2.size() || !n2->isExactUnison(chord->notes()[i])) {
+                        return false;
                     }
                 }
 
@@ -570,7 +803,7 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
             return true;
         };
 
-        if (!checkChordsForSameVoice(c1, c2)) {
+        if (!checkChordsForSameVoice(c1, c2, muse::nidx)) {
             return false;
         }
 
@@ -580,7 +813,7 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
             return false;
         }
         for (size_t i = 0; i < grace1.size(); ++i) {
-            if (!checkChordsForSameVoice(grace1[i], grace2[i])) {
+            if (!checkChordsForSameVoice(grace1[i], grace2[i], i)) {
                 return false;
             }
         }
@@ -588,6 +821,10 @@ bool StaveSharingLayout::canGoToSameVoice(track_idx_t prevTrack, track_idx_t nex
         if (!checkArticulationsForSameVoice(c1, c2)) {
             return false;
         }
+    }
+
+    if (!checkClefKeyTimeSigForSameVoice(prevTrack, nextTrack, ctx)) {
+        return false;
     }
 
     for (Segment* segment : ctx.allSegmentsInRange()) {
@@ -613,10 +850,6 @@ bool StaveSharingLayout::checkSegmentForSameVoice(Segment* segment, track_idx_t 
         return true;
     }
 
-    if (!checkClefKeyTimeSigForSameVoice(segment, prevTrack, nextTrack)) {
-        return false;
-    }
-
     if (segment->isBreathType()
         && !checkItemsForSameVoice(segment, prevTrack, nextTrack, [](const EngravingItem* item1, const EngravingItem* item2) {
         return toBreath(item1)->symId() == toBreath(item2)->symId();
@@ -631,68 +864,39 @@ bool StaveSharingLayout::checkSegmentForSameVoice(Segment* segment, track_idx_t 
     return true;
 }
 
-bool StaveSharingLayout::checkClefKeyTimeSigForSameVoice(Segment* segment, track_idx_t prevTrack, track_idx_t nextTrack)
+bool StaveSharingLayout::checkClefKeyTimeSigForSameVoice(track_idx_t prevTrack, track_idx_t nextTrack, const StaveSharingContext& ctx)
 {
-    if (segment->isClefType()
-        && !checkItemsForSameVoice(segment, prevTrack, nextTrack, [](const EngravingItem* item1, const EngravingItem* item2) {
-        return toClef(item1)->clefType() == toClef(item2)->clefType();
-    })) {
-        return false;
+    if (ctx.crSegments.empty()) {
+        return true;
     }
 
-    if (segment->isTimeSigType()
-        && !checkItemsForSameVoice(segment, prevTrack, nextTrack, [](const EngravingItem* item1, const EngravingItem* item2) {
-        IF_ASSERT_FAILED(item1->isTimeSig() && item2->isTimeSig()) {
+    const Staff* prevStaff = ctx.score->staff(track2staff(prevTrack));
+    const Staff* nextStaff = ctx.score->staff(track2staff(nextTrack));
+
+    for (Fraction tick = ctx.sTick; tick < ctx.eTick;
+         tick = std::min(prevStaff->nextClefTick(tick), nextStaff->nextClefTick(tick))) {
+        if (prevStaff->clefType(tick) != nextStaff->clefType(tick)) {
             return false;
         }
-        return *toTimeSig(item1) == *toTimeSig(item2);
-    })) {
-        return false;
     }
 
-    if (segment->isKeySigType()
-        && !checkItemsForSameVoice(segment, prevTrack, nextTrack, [](const EngravingItem* item1, const EngravingItem* item2) {
-        IF_ASSERT_FAILED(item1->isKeySig() && item2->isKeySig()) {
+    for (Fraction tick = ctx.sTick; tick < ctx.eTick;
+         tick = std::min(prevStaff->nextKeyTick(tick), nextStaff->nextKeyTick(tick))) {
+        if (!prevStaff->isDrumStaff(tick) && !nextStaff->isDrumStaff(tick)
+            && prevStaff->keySigEvent(tick) != nextStaff->keySigEvent(tick)) {
             return false;
         }
-        return *toKeySig(item1) == *toKeySig(item2);
-    })) {
-        return false;
+    }
+
+    for (const Measure* m = ctx.score->tick2measure(ctx.sTick); m && m->tick() < ctx.eTick; m = m->nextMeasure()) {
+        const TimeSig* prevStaffTimeSig = prevStaff->timeSig(m->tick());
+        const TimeSig* nextStaffTimeSig = nextStaff->timeSig(m->tick());
+        if (prevStaffTimeSig && nextStaffTimeSig && *prevStaffTimeSig != *nextStaffTimeSig) {
+            return false;
+        }
     }
 
     return true;
-}
-
-bool StaveSharingLayout::segHasLocalKeySig(const Segment* segment, const SharedPart* sharedPart)
-{
-    // Key signatures applying to all staves are added to the shared staves at the same time as the origin staves,
-    // so only key signatures which differ between origin staves need copying to the shared staves
-    const KeySig* firstKeySig = nullptr;
-    for (const Part* originPart : sharedPart->originParts()) {
-        for (const Staff* staff : originPart->staves()) {
-            if (staff->isDrumStaff(segment->tick())) {
-                continue;
-            }
-
-            const EngravingItem* item = segment->element(staff->idx() * VOICES);
-            if (!item || !item->isKeySig()) {
-                return true;
-            }
-
-            const KeySig* keySig = toKeySig(item);
-            if (keySig->forInstrumentChange()) {
-                return true;
-            }
-
-            if (!firstKeySig) {
-                firstKeySig = keySig;
-            } else if (!(*firstKeySig == *keySig)) {
-                return true;
-            }
-        }
-    }
-
-    return false;
 }
 
 bool StaveSharingLayout::checkSegmentAnnotationsForSameVoice(Segment* segment, track_idx_t prevTrack, track_idx_t nextTrack)
@@ -888,6 +1092,15 @@ bool StaveSharingLayout::checkArticulationsForSameVoice(Chord* chord1, Chord* ch
 
 bool StaveSharingLayout::canGoToSameStave(track_idx_t prevTrack, track_idx_t nextTrack, bool allowVoiceCrossing, StaveSharingContext& ctx)
 {
+    // An instrument with multiple voices has a shared stave to itself
+    if (hasMultipleVoices(prevTrack, ctx) || hasMultipleVoices(nextTrack, ctx)) {
+        return false;
+    }
+
+    if (!checkClefKeyTimeSigForSameVoice(prevTrack, nextTrack, ctx)) {
+        return false;
+    }
+
     for (Segment* segment : ctx.allSegmentsInRange()) {
         if (!sameInstrument(prevTrack, nextTrack, segment->tick(), ctx)) {
             return false;
@@ -895,10 +1108,6 @@ bool StaveSharingLayout::canGoToSameStave(track_idx_t prevTrack, track_idx_t nex
 
         if (segment->header()) {
             continue;
-        }
-
-        if (!checkClefKeyTimeSigForSameVoice(segment, prevTrack, nextTrack)) {
-            return false;
         }
 
         if (!segment->isChordRestType() || allowVoiceCrossing) {
@@ -943,8 +1152,8 @@ void StaveSharingLayout::computeSegmentsToUpdate(StaveSharingContext& ctx)
 
     ctx.segmentsToUpdate.clear();
     ctx.crSegmentsToUpdate.clear();
-    Measure* lastMeasure = ctx.crSegments.back()->measure();
-    for (Segment& seg : lastMeasure->segments()) {
+    Measure* measure = ctx.measureToUpdate ? ctx.measureToUpdate : ctx.crSegments.back()->measure();
+    for (Segment& seg : measure->segments()) {
         ctx.segmentsToUpdate.push_back(&seg);
         if (seg.isChordRestType()) {
             ctx.crSegmentsToUpdate.push_back(&seg);
@@ -977,14 +1186,14 @@ void StaveSharingLayout::disconnectAll(StaveSharingContext& ctx)
             }
         }
 
-        if (seg->header()) {
+        if (isSystemHeaderSegment(seg, ctx.systemStartTick)) {
             continue;
         }
 
         if (seg->isType(SegmentType::Breath | SegmentType::Clef | SegmentType::TimeSig | SegmentType::KeySig)) {
             for (track_idx_t track = range.startTrack; track < range.endTrack; ++track) {
                 EngravingItem* item = seg->element(track);
-                if (!item || (item->isTimeSig() && !toTimeSig(item)->isLocal())) {
+                if (!item) {
                     continue;
                 }
                 EngravingItem::disconnectAllOriginItems(item);
@@ -1066,13 +1275,145 @@ void StaveSharingLayout::disconnectAll(StaveSharingContext& ctx)
 
 void StaveSharingLayout::makeSharedNotation(StaveSharingContext& ctx)
 {
-    makeSharedClefKeyTimeSigs(ctx);
+    syncSharedClefKeyTimeSigs(ctx);
     makeSharedChordRests(ctx);
     makeSharedBreaths(ctx);
     makeSharedAnnotations(ctx);
     makeSharedSpanners(ctx);
     makeStaveSharingLabels(ctx);
     makeStaveSharingChanges(ctx);
+}
+
+void StaveSharingLayout::syncSharedClefKeyTimeSigs(StaveSharingContext& ctx)
+{
+    // Removing a shared clef or key sig erases its entry from the shared staff's list,
+    // so the lists can only be rebuilt once the stale items are gone
+    removeStaleClefKeyTimeSigs(ctx);
+    updateStaffClefKeyMaps(ctx);
+    makeAllClefKeyTimeSigs(ctx);
+}
+
+std::vector<std::pair<Fraction, Fraction> > StaveSharingLayout::mappingRanges(const StaveSharingContext& ctx)
+{
+    // Split sTick -> eTick into ranges with a single track mapping
+    std::vector<Fraction> starts { ctx.sTick };
+    for (const auto& [tick, state] : ctx.curSharedPart->staveSharingStatesBetweenTicks(ctx.sTick, ctx.eTick)) {
+        if (tick != ctx.sTick) {
+            starts.push_back(tick);
+        }
+    }
+
+    std::vector<std::pair<Fraction, Fraction> > ranges;
+    for (size_t i = 0; i < starts.size(); ++i) {
+        ranges.emplace_back(starts[i], i + 1 < starts.size() ? starts[i + 1] : ctx.eTick);
+    }
+    return ranges;
+}
+
+track_idx_t StaveSharingLayout::firstMappingInSystem(staff_idx_t sharedStaffIdx, const Fraction& tick, const StaveSharingContext& ctx)
+{
+    // The origin track mapped to the shared staff at tick, if nothing is mapped to it from the system start up to tick
+
+    if (tick <= ctx.systemStartTick) {
+        return muse::nidx;
+    }
+
+    auto originTrackForStaff = [sharedStaffIdx](const StaveSharingState& state) {
+        for (const auto& [originTrack, sharedTrack] : state.sharedTrackMap()) {
+            if (track2staff(sharedTrack) == sharedStaffIdx) {
+                return originTrack;
+            }
+        }
+        return muse::nidx;
+    };
+
+    if (originTrackForStaff(ctx.curStaveSharingState(ctx.systemStartTick)) != muse::nidx) {
+        return muse::nidx;
+    }
+    for (const auto& [stateTick, state] : ctx.curSharedPart->staveSharingStatesBetweenTicks(ctx.systemStartTick, tick)) {
+        if (originTrackForStaff(state) != muse::nidx) {
+            return muse::nidx;
+        }
+    }
+    return originTrackForStaff(ctx.curStaveSharingState(tick));
+}
+
+bool StaveSharingLayout::showsFirstMappingAtSystemStart(staff_idx_t sharedStaffIdx, const Fraction& tick, const StaveSharingContext& ctx)
+{
+    // True if the shared staff is first mapped in the system at tick, and that origin has no clef or key change
+    // since the system start, so the system start can show its clef and key at tick
+
+    const track_idx_t originTrack = firstMappingInSystem(sharedStaffIdx, tick, ctx);
+    if (originTrack == muse::nidx) {
+        return false;
+    }
+    const Staff* originStaff = ctx.score->staff(track2staff(originTrack));
+    auto changesBefore = [&](const auto& list) {
+        auto it = list.upper_bound(ctx.systemStartTick.ticks());
+        return it != list.end() && it->first < tick.ticks();
+    };
+    return !changesBefore(originStaff->clefList()) && !changesBefore(originStaff->keyList());
+}
+
+void StaveSharingLayout::updateStaffClefKeyMaps(StaveSharingContext& ctx)
+{
+    // Rebuild the shared staves' clef and key lists over sTick -> eTick from their origin staves.
+    // Erase the range first so we don't hold stale entries from a previous mapping.
+
+    // Snapshot the system start, so we can tell whether the header needs updating
+    std::vector<std::pair<ClefTypeList, KeySigEvent> > oldSystemStart;
+    for (const Staff* sharedStaff : ctx.curSharedPart->staves()) {
+        oldSystemStart.emplace_back(sharedStaff->clefType(ctx.systemStartTick), sharedStaff->keySigEvent(ctx.systemStartTick));
+    }
+
+    for (Staff* sharedStaff : ctx.curSharedPart->staves()) {
+        ClefList& sharedClefList = sharedStaff->clefList();
+        KeyList& sharedKeyList = sharedStaff->keyList();
+        sharedClefList.erase(sharedClefList.lower_bound(ctx.sTick.ticks()), sharedClefList.lower_bound(ctx.eTick.ticks()));
+        sharedKeyList.erase(sharedKeyList.lower_bound(ctx.sTick.ticks()), sharedKeyList.lower_bound(ctx.eTick.ticks()));
+    }
+
+    // A staff first mapped mid-system starts the system with the clef & key of its first origin
+    std::set<staff_idx_t> stavesWithSystemStartSet;
+
+    // Copy each range from the origin staves mapped in it
+    for (const auto& [rangeStart, rangeEnd] : mappingRanges(ctx)) {
+        auto copyRange = [&rangeStart, &rangeEnd](auto& sharedList, const auto& originList) {
+            sharedList.insert(originList.upper_bound(rangeStart.ticks()), originList.lower_bound(rangeEnd.ticks()));
+        };
+
+        for (const auto& [originTrack, sharedTrack] : ctx.curStaveSharingState(rangeStart).sharedTrackMap()) {
+            Staff* originStaff = ctx.score->staff(track2staff(originTrack));
+            Staff* sharedStaff = ctx.score->staff(track2staff(sharedTrack));
+
+            if (!muse::contains(stavesWithSystemStartSet, sharedStaff->idx())
+                && firstMappingInSystem(sharedStaff->idx(), rangeStart, ctx) != muse::nidx) {
+                // Take the clef & key the origin has at rangeStart, or at the system start if it changes them in between
+                const Fraction originTick = showsFirstMappingAtSystemStart(sharedStaff->idx(), rangeStart, ctx)
+                                            ? rangeStart : ctx.systemStartTick;
+                // The system start may be outside the erased range, so overwrite it
+                sharedStaff->clefList().insert_or_assign(ctx.systemStartTick.ticks(), originStaff->clefType(originTick));
+                sharedStaff->keyList().insert_or_assign(ctx.systemStartTick.ticks(), originStaff->keySigEvent(originTick));
+                stavesWithSystemStartSet.insert(sharedStaff->idx());
+            }
+
+            // Always set clef & key signature when a new mapping occurs
+            sharedStaff->clefList().try_emplace(rangeStart.ticks(), originStaff->clefType(rangeStart));
+            sharedStaff->keyList().try_emplace(rangeStart.ticks(), originStaff->keySigEvent(rangeStart));
+
+            copyRange(sharedStaff->clefList(), originStaff->clefList());
+            copyRange(sharedStaff->keyList(), originStaff->keyList());
+        }
+    }
+
+    for (size_t i = 0; i < ctx.curSharedPart->nstaves(); ++i) {
+        const Staff* sharedStaff = ctx.curSharedPart->staff(i);
+        const std::pair<ClefTypeList, KeySigEvent> newSystemStart { sharedStaff->clefType(ctx.systemStartTick),
+                                                                    sharedStaff->keySigEvent(ctx.systemStartTick) };
+        if (newSystemStart != oldSystemStart.at(i)) {
+            ctx.systemStartClefKeyChanged = true;
+        }
+    }
 }
 
 EngravingItem* StaveSharingLayout::makeSharedItem(EngravingItem* originItem, EngravingItem* possibleSharedItem, track_idx_t sharedTrack,
@@ -1085,7 +1426,8 @@ EngravingItem* StaveSharingLayout::makeSharedItem(EngravingItem* originItem, Eng
 
     EngravingItem* sharedItem = nullptr;
     if (possibleSharedItem) {
-        if (isEqual(originItem, possibleSharedItem)) {
+        // A generated item isn't saved, and a generated clef or key sig doesn't update the staff's lists, so it can't stand in for a user's item
+        if (!possibleSharedItem->generated() && isEqual(originItem, possibleSharedItem)) {
             sharedItem = possibleSharedItem;
         } else {
             score->undoRemoveElement(possibleSharedItem);
@@ -1104,63 +1446,215 @@ EngravingItem* StaveSharingLayout::makeSharedItem(EngravingItem* originItem, Eng
     return sharedItem;
 }
 
-void StaveSharingLayout::makeSharedClefKeyTimeSigs(StaveSharingContext& ctx)
+static Segment* findUserItemSegment(SegmentType type, const Fraction& tick, track_idx_t track, const Fraction& systemStartTick,
+                                    const Score* score)
 {
-    // This function copies local time signatures, key signatures and clefs to shared staves
-    // These items only apply to a single staff. Time signatures and key signatures applying to all staves
-    // were added at the same time as the origin items
+    // A clef at the start of a measure can be at the end of the previous one, unless that is in the previous system
+    Measure* m = score->tick2measure(tick);
+    if (!m) {
+        return nullptr;
+    }
+    Measure* prevMeasure = m->prevMeasure();
+    const bool checkPrevMeasure = type == SegmentType::Clef && tick == m->tick() && tick != systemStartTick && prevMeasure;
+    auto hasUserItem = [track, systemStartTick](const Segment* seg) -> bool {
+        if (!seg) {
+            return false;
+        }
+        const EngravingItem* item = seg->element(track);
+        return item && !item->generated() && !isSystemHeaderSegment(seg, systemStartTick);
+    };
+    Segment* prevMeasureSeg = checkPrevMeasure ? prevMeasure->findSegment(type, tick) : nullptr;
+    if (hasUserItem(prevMeasureSeg)) {
+        return prevMeasureSeg;
+    }
+
+    Segment* measureSeg = m->findSegment(type, tick);
+    if (hasUserItem(measureSeg)) {
+        return measureSeg;
+    }
+
+    return nullptr;
+}
+
+void StaveSharingLayout::removeStaleClefKeyTimeSigs(StaveSharingContext& ctx)
+{
+    // disconnectAll has run, so keep a real shared item only if its mapped origin has a user item in the same segment
+    // makeAllClefKeyTimeSigs reconnects it, so it isn't removed and recreated on every layout
+
+    const TrackRange range = ctx.curSharedPart->trackRange();
 
     for (Segment* seg : ctx.segmentsToUpdate) {
-        if (seg->header() || (!seg->isClefType() && !seg->isKeySigType() && !seg->isTimeSigType())) {
+        if (!seg->isType(SegmentType::Clef | SegmentType::KeySig | SegmentType::TimeSig)
+            || isSystemHeaderSegment(seg, ctx.systemStartTick)) {
             continue;
         }
-        if (seg->isKeySigType() && !segHasLocalKeySig(seg, ctx.curSharedPart)) {
+
+        if (seg->isKeySigType() && seg->header()) {
+            // Left over from when this measure started a system
+            MeasureLayout::removeHeaderKeySigs(seg);
+        }
+
+        // An end of system clef belongs to the map before eTick, not the next system's
+        const Fraction stateTick = seg->tick() == ctx.eTick ? seg->tick() - Fraction::eps() : seg->tick();
+        std::unordered_map<track_idx_t, std::vector<track_idx_t> > originTracksForShared;
+        std::unordered_set<staff_idx_t> mappedSharedStaves;
+        for (const auto& [originTrack, sharedTrack] : ctx.curStaveSharingState(stateTick).sharedTrackMap()) {
+            originTracksForShared[sharedTrack].push_back(originTrack);
+            mappedSharedStaves.insert(track2staff(sharedTrack));
+        }
+
+        for (track_idx_t track = range.startTrack; track < range.endTrack; ++track) {
+            EngravingItem* item = seg->element(track);
+            if (!item) {
+                continue;
+            }
+            if (item->generated()) {
+                ctx.score->undoRemoveElement(item);
+                continue;
+            }
+            const std::vector<track_idx_t> originTracks = muse::value(originTracksForShared, track, std::vector<track_idx_t> {});
+            const bool originHasItem = muse::contains_if(originTracks, [seg](track_idx_t originTrack) {
+                const EngravingItem* originItem = seg->element(originTrack);
+                return originItem && !originItem->generated();
+            });
+            if (originHasItem) {
+                // The system start already shows the origin's clef & key at the tick a staff is first mapped at
+                if (!item->isTimeSig() && showsFirstMappingAtSystemStart(track2staff(track), seg->tick(), ctx)) {
+                    ctx.score->undoRemoveElement(item);
+                }
+                continue;
+            }
+            // Keep key and time signatures applying to all staves
+            // These will have no linked origin item but will not be generated (as they were created by the user at the same time as those on origin staves were)
+            if ((item->isKeySig() || item->isTimeSig()) && !muse::contains(mappedSharedStaves, track2staff(track))) {
+                continue;
+            }
+            ctx.score->undoRemoveElement(item);
+        }
+    }
+}
+
+static Segment* getGeneratedItemSegment(Measure* m, SegmentType type, const Fraction& tick)
+{
+    // A segment created here isn't on the undo stack, so mark it generated so that undoRemoveElement removes it without recording it
+    Segment* seg = m->findSegment(type, tick);
+    if (!seg) {
+        seg = m->getSegment(type, tick);
+        seg->setGenerated(true);
+    }
+    return seg;
+}
+
+void StaveSharingLayout::makeAllClefKeyTimeSigs(StaveSharingContext& ctx)
+{
+    // Create clefs, key and time signatures where needed. There are 3 kinds of these items
+    // 1. Key & time signatures added by the user - these are added to all staves including shared at edit time. Leave these in place
+    // 2. Local clef, key and time signatures - these must be copied from items on origin staves in the same segment
+    // 3. Clef, key and time signature changes which happen due to sharing changes. There is no corresponding item on the origin stave, so create a generated one
+    // Finally, clefs, keys and time signatures which are usually generated (courtesies and headers) will be created like normal later on in the layout
+
+    for (const auto& [rangeStart, rangeEnd] : mappingRanges(ctx)) {
+        Measure* m = ctx.score->tick2measure(rangeStart);
+        if (!m) {
             continue;
         }
-        const SharedTrackMap& trackMap = ctx.curStaveSharingState(seg->tick()).sharedTrackMap();
-        if (trackMap.empty()) {
-            continue;
-        }
-        for (const auto& [originTrack, sharedTrack] : trackMap) {
-            if (track2voice(sharedTrack) != 0) {
+        const Fraction& tick = rangeStart;
+        const bool atSystemStart = tick == ctx.systemStartTick;
+        const bool atMeasureStart = tick == m->tick();
+        Measure* prevMeasure = m->prevMeasure();
+        const Fraction prevTick = tick - Fraction::eps();
+
+        for (const auto& [originTrack, track] : ctx.curStaveSharingState(tick).sharedTrackMap()) {
+            if (track2voice(track) != 0) {
                 // Clefs, key, and time signatures can only appear in the 1st voice
                 // At this point, any items in subsequent voices should match what is in voice 1
                 continue;
             }
+            Staff* originStaff = ctx.score->staff(track2staff(originTrack));
+            Staff* sharedStaff = ctx.score->staff(track2staff(track));
 
-            if (seg->isClefType()) {
-                Clef* originClef = toClef(seg->element(originTrack));
-                if (originClef) {
-                    makeSharedItem(originClef, seg->element(sharedTrack), sharedTrack, seg,
-                                   [](const EngravingItem* origin, const EngravingItem* shared) {
-                        return toClef(shared)->clefType() == toClef(origin)->clefType();
-                    });
+            // A staff first mapped mid-system starts the system with its first origin's clef and key, even at the start of the score,
+            // so they aren't restated at tick. Not if the origin changes either of them in between
+            const bool arrivalShownAtSystemStart = showsFirstMappingAtSystemStart(sharedStaff->idx(), tick, ctx);
+
+            // Copy the origin's items in this range
+            std::set<Fraction> itemTicks { tick };
+            auto addListTicks = [&](const auto& list) {
+                for (auto it = list.lower_bound(tick.ticks()); it != list.end() && it->first < rangeEnd.ticks(); ++it) {
+                    itemTicks.insert(Fraction::fromTicks(it->first));
+                }
+            };
+            addListTicks(originStaff->clefList());
+            addListTicks(originStaff->keyList());
+            addListTicks(originStaff->timeSigList());
+
+            auto copyOriginItem = [&](SegmentType type, const Fraction& itemTick,
+                                      const std::function<bool(const EngravingItem*, const EngravingItem*)>& isEqual) {
+                Segment* seg = findUserItemSegment(type, itemTick, originTrack, ctx.systemStartTick, ctx.score);
+                if (seg) {
+                    makeSharedItem(seg->element(originTrack), seg->element(track), track, seg, isEqual);
+                }
+            };
+            for (const Fraction& itemTick : itemTicks) {
+                if (!arrivalShownAtSystemStart || itemTick != tick) {
+                    copyOriginItem(SegmentType::Clef, itemTick, clefsEqual);
+                    copyOriginItem(SegmentType::KeySig, itemTick, keySigsEqual);
+                }
+                copyOriginItem(SegmentType::TimeSig, itemTick, timeSigsEqual);
+            }
+
+            // Generate an item where the new mapping changes the value and nothing was copied
+            if (tick.isZero()) {
+                continue;
+            }
+
+            if (!atSystemStart && sharedStaff->clefType(prevTick) != sharedStaff->clefType(tick)) {
+                // A clef at the start of a measure goes at the end of the previous one
+                Segment* endOfPrevSeg = atMeasureStart && prevMeasure ? prevMeasure->findSegment(SegmentType::Clef, tick) : nullptr;
+                Segment* inMeasureSeg = m->findSegment(SegmentType::Clef, tick);
+                const bool hasClef = (endOfPrevSeg && endOfPrevSeg->element(track)) || (inMeasureSeg && inMeasureSeg->element(track));
+                if (!hasClef) {
+                    Segment* seg = getGeneratedItemSegment(atMeasureStart && prevMeasure ? prevMeasure : m, SegmentType::Clef, tick);
+                    Clef* clef = Factory::createClef(seg);
+                    clef->setTrack(track);
+                    clef->setGenerated(true);
+                    clef->setSmall(true);
+                    clef->setClefType(sharedStaff->clefType(tick));
+                    seg->add(clef);
+                    seg->setEnabled(true);
                 }
             }
 
-            if (seg->isTimeSigType()) {
-                TimeSig* originTimeSig = toTimeSig(seg->element(originTrack));
-                if (originTimeSig && originTimeSig->isLocal()) {
-                    makeSharedItem(originTimeSig, seg->element(sharedTrack), sharedTrack, seg,
-                                   [](const EngravingItem* origin, const EngravingItem* shared) {
-                        IF_ASSERT_FAILED(origin->isTimeSig() && shared->isTimeSig()) {
-                            return false;
-                        }
-                        return *toTimeSig(shared) == *toTimeSig(origin);
-                    });
+            const bool keyChanged = sharedStaff->keySigEvent(prevTick) != sharedStaff->keySigEvent(tick);
+            if (!atSystemStart && sharedStaff->isPitchedStaff(tick) && keyChanged) {
+                Segment* seg = getGeneratedItemSegment(m, SegmentType::KeySig, tick);
+                const bool headerShowsKey = isSystemHeaderSegment(seg, ctx.systemStartTick);
+                if (seg->header() && !headerShowsKey) {
+                    MeasureLayout::removeHeaderKeySigs(seg);
+                }
+                if (!headerShowsKey && !seg->element(track)) {
+                    KeySig* keySig = Factory::createKeySig(seg);
+                    keySig->setTrack(track);
+                    keySig->setGenerated(true);
+                    keySig->setKeySigEvent(sharedStaff->keySigEvent(tick));
+                    seg->add(keySig);
+                    seg->setEnabled(true);
                 }
             }
 
-            if (seg->isKeySigType()) {
-                KeySig* originKeySig = toKeySig(seg->element(originTrack));
-                if (originKeySig) {
-                    makeSharedItem(originKeySig, seg->element(sharedTrack), sharedTrack, seg,
-                                   [](const EngravingItem* origin, const EngravingItem* shared) {
-                        IF_ASSERT_FAILED(origin->isKeySig() && shared->isKeySig()) {
-                            return false;
-                        }
-                        return *toKeySig(shared) == *toKeySig(origin);
-                    });
+            const TimeSig* prevTimeSig = sharedStaff->timeSig(prevTick);
+            // The shared stave's own time signatures before this range are already correct, but not those from tick on
+            const TimeSig* timeSig = originStaff->timeSig(tick);
+            const bool timeSigChanged = timeSig && prevTimeSig != timeSig && (!prevTimeSig || *prevTimeSig != *timeSig);
+            if (atMeasureStart && timeSigChanged) {
+                Segment* seg = getGeneratedItemSegment(m, SegmentType::TimeSig, tick);
+                if (!seg->element(track)) {
+                    TimeSig* sharedTimeSig = timeSig->clone();
+                    sharedTimeSig->setTrack(track);
+                    sharedTimeSig->setGenerated(true);
+                    sharedTimeSig->setOwnershipParent(seg);
+                    seg->add(sharedTimeSig);
+                    seg->setEnabled(true);
                 }
             }
         }
@@ -1246,29 +1740,33 @@ void StaveSharingLayout::makeSharedChordRests(StaveSharingContext& ctx)
             }
 
             auto makeSharedNotes = [&](Chord* originChord, Chord* sharedChord) {
-                Note* originNote = originChord->upNote();
-                Note* sharedNote = nullptr;
-                for (Note* n : sharedChord->notes()) {
-                    if (n->isExactUnison(originNote)) {
-                        sharedNote = n;
-                        break;
+                // Each note of the origin chord needs its own shared note
+                std::unordered_set<Note*> usedSharedNotes;
+                for (Note* originNote : originChord->notes()) {
+                    Note* sharedNote = nullptr;
+                    for (Note* n : sharedChord->notes()) {
+                        if (n->isExactUnison(originNote) && !muse::contains(usedSharedNotes, n)) {
+                            sharedNote = n;
+                            break;
+                        }
                     }
+
+                    if (!sharedNote) {
+                        sharedNote = originNote->clone();
+                        sharedNote->setTrack(sharedTrack);
+                        sharedNote->setOwnershipParent(sharedChord);
+                        score->undoAddElement(sharedNote);
+                    }
+                    usedSharedNotes.insert(sharedNote);
+
+                    EngravingItem::connectSharedItem(sharedNote, originNote);
+
+                    if (sharedNote->originItems().size() > 1) {
+                        ctx.sharedUnisonNotes.insert(sharedNote);
+                    }
+
+                    makeSharedTiesAndNoteSpanners(originNote, sharedNote);
                 }
-
-                if (!sharedNote) {
-                    sharedNote = originNote->clone();
-                    sharedNote->setTrack(sharedTrack);
-                    sharedNote->setOwnershipParent(sharedChord);
-                    score->undoAddElement(sharedNote);
-                }
-
-                EngravingItem::connectSharedItem(sharedNote, originNote);
-
-                if (sharedNote->originItems().size() > 1) {
-                    ctx.sharedUnisonNotes.insert(sharedNote);
-                }
-
-                makeSharedTiesAndNoteSpanners(originNote, sharedNote);
 
                 makeSharedArticulations(originChord, sharedChord);
             };
@@ -1559,7 +2057,6 @@ void StaveSharingLayout::makeSharedSpanners(StaveSharingContext& ctx)
             sharedSpanner->setTicks(spanner->ticks());
             sharedSpanner->setStartElement(nullptr);
             sharedSpanner->setEndElement(nullptr);
-            sharedSpanner->reset();
 
             ctx.score->undoAddElement(sharedSpanner);
             ctx.overlappingSpanners.push_back(sharedSpanner);
@@ -1616,15 +2113,20 @@ void StaveSharingLayout::makeStaveSharingLabels(StaveSharingContext& ctx)
 
 bool StaveSharingLayout::unisonNoteNeedsLabel(Note* unisonNote, bool& needsRestateOnNewSystem, StaveSharingContext& ctx)
 {
-    std::vector<track_idx_t> originTracksOfThisNote;
-    for (EngravingItem* originNote : unisonNote->originItems()) {
-        originTracksOfThisNote.push_back(originNote->track());
-    }
-
     Note* prevNote = nullptr;
-    track_idx_t curTrack = unisonNote->track();
-    Segment* curSegment = unisonNote->chord()->segment();
+    const track_idx_t curTrack = unisonNote->track();
+    const Segment* curSegment = unisonNote->chord()->segment();
+    const Measure* lastMeasure = curSegment->measure();
+
     for (Segment* seg = curSegment->prev1(SegmentType::ChordRest); seg; seg = seg->prev1(SegmentType::ChordRest)) {
+        // Treat a section break like the start of the score
+        const Measure* measure = seg->measure();
+        if (measure != lastMeasure) {
+            if (lastMeasure->isFirstInSection()) {
+                break;
+            }
+            lastMeasure = measure;
+        }
         if (EngravingItem* el = seg->element(curTrack); el && el->isChord()) {
             for (Note* note : toChord(el)->notes()) {
                 if (!note->originItems().empty()) {
@@ -1640,6 +2142,11 @@ bool StaveSharingLayout::unisonNoteNeedsLabel(Note* unisonNote, bool& needsResta
 
     if (!prevNote) {
         return true;
+    }
+
+    std::vector<track_idx_t> originTracksOfThisNote;
+    for (EngravingItem* originNote : unisonNote->originItems()) {
+        originTracksOfThisNote.push_back(originNote->track());
     }
 
     std::vector<track_idx_t> originTracksOfPrevNote;
@@ -1680,7 +2187,7 @@ String StaveSharingLayout::formatUnisonLabel(Note* unisonNote, const SharedTrack
     tracksMappedToThisStave.reserve(originUnisonsCount);
 
     for (auto [originTrack, sharedTrack] : trackMap) {
-        if (track2staff(sharedTrack) == curStaff) {
+        if (track2staff(sharedTrack) == curStaff && track2voice(originTrack) == 0) {
             tracksMappedToThisStave.push_back(originTrack);
         }
         if (sharedTrack == curTrack) {
@@ -1797,12 +2304,27 @@ void StaveSharingLayout::manageVoicePropertyAndTrackForSharedItems(const std::ve
                                                                    const SharedTrackMap& trackMap)
 {
     for (EngravingItem* sharedItem : sharedItems) {
+        // A shared stave whose origin stave has more than 1 voice must keep voice and direction the same
+        const staff_idx_t sharedStaff = track2staff(sharedItem->track());
+        const bool staveOfPartWithMultipleVoices = std::any_of(trackMap.begin(), trackMap.end(), [sharedStaff](const auto& entry) {
+            return track2voice(entry.first) != 0 && track2staff(entry.second) == sharedStaff;
+        });
+        const EngravingItem* originItem = !sharedItem->originItems().empty() ? sharedItem->originItems().front() : nullptr;
+        if (staveOfPartWithMultipleVoices && originItem) {
+            if (sharedItem->hasVoiceAssignmentProperties()) {
+                sharedItem->setProperty(Pid::VOICE_ASSIGNMENT, originItem->getProperty(Pid::VOICE_ASSIGNMENT));
+                sharedItem->setProperty(Pid::DIRECTION, originItem->getProperty(Pid::DIRECTION));
+            }
+            sharedItem->setPlacement(originItem->placement());
+            continue;
+        }
+
         bool refersToVoice2 = track2voice(sharedItem->track()) != 0;
         bool voice2isUsed = refersToVoice2;
         if (!voice2isUsed) {
-            track_idx_t trackOfVoice2 = trackZeroVoice(sharedItem->track()) + 1;
-            for (track_idx_t originTrack = startOriginTrack; originTrack <= endOriginTrack; originTrack += VOICES) {
-                if (trackMap.contains(originTrack) && trackMap.at(originTrack) == trackOfVoice2) {
+            const track_idx_t trackOfVoice2 = staff2track(track2staff(sharedItem->track()), 1);
+            for (const auto& [originTrack, sharedTrack] : trackMap) {
+                if (originTrack >= startOriginTrack && originTrack <= endOriginTrack && sharedTrack == trackOfVoice2) {
                     voice2isUsed = true;
                     break;
                 }
@@ -1853,14 +2375,13 @@ void StaveSharingLayout::cleanup(StaveSharingContext& ctx)
             continue;
         }
 
-        if (seg->isType(SegmentType::Breath | SegmentType::Clef | SegmentType::TimeSig)
-            || (seg->isKeySigType() && segHasLocalKeySig(seg, p))) {
+        // Clefs, key and time signatures are cleaned up in syncSharedClefKeyTimeSigs
+        if (seg->isType(SegmentType::Breath)) {
             for (track_idx_t track = range.startTrack; track < range.endTrack; ++track) {
                 EngravingItem* item = seg->element(track);
-                if (!item || !item->originItems().empty() || (item->isTimeSig() && !toTimeSig(item)->isLocal())) {
-                    continue;
+                if (item && !item->generated() && item->originItems().empty()) {
+                    ctx.score->undoRemoveElement(item);
                 }
-                ctx.score->undoRemoveElement(item);
             }
             continue;
         }
@@ -1967,6 +2488,8 @@ void StaveSharingLayout::cleanup(StaveSharingContext& ctx)
 void StaveSharingLayout::fillRestsIfNeed(StaveSharingContext& ctx)
 {
     // Make sure voice 1 is filled with rests
+    // Only as far as the measures being updated, which may end before eTick
+    const Fraction fillEnd = std::min(ctx.eTick, ctx.crSegmentsToUpdate.back()->measure()->endTick());
     const TrackRange trackRange = ctx.curSharedPart->trackRange();
     for (track_idx_t track = trackRange.startTrack; track < trackRange.endTrack; track += VOICES) {
         Fraction filledUntil = ctx.crSegmentsToUpdate.front()->tick();
@@ -1993,8 +2516,8 @@ void StaveSharingLayout::fillRestsIfNeed(StaveSharingContext& ctx)
             filledUntil = std::max(filledUntil, seg->tick() + cr->actualTicks());
             prevCr = cr;
         }
-        if (filledUntil < ctx.eTick) {
-            ctx.score->setRest(filledUntil, track, ctx.eTick - filledUntil, false, nullptr);
+        if (filledUntil < fillEnd) {
+            ctx.score->setRest(filledUntil, track, fillEnd - filledUntil, false, nullptr);
         }
     }
 }
@@ -2052,6 +2575,7 @@ StaveSharingLayout::StaveSharingContext::StaveSharingContext(MeasureBase* first,
 
     sTick = crSegments.front()->tick();
     eTick = crSegments.back()->measure()->endTick();
+    systemStartTick = sTick;
     score = crSegments.front()->score();
 
     auto spanners = score->spannerMap().findOverlapping(sTick.ticks(), eTick.ticks());

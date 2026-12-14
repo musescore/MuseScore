@@ -34,7 +34,7 @@
 
 using namespace mu::engraving;
 
-static const String VOICESWITCHING_DATA_DIR("voiceswitching_data/");
+static const muse::io::path_t VOICESWITCHING_DATA_DIR("voiceswitching_data/");
 
 class Engraving_VoiceSwitchingTests : public ::testing::Test
 {

@@ -24,6 +24,8 @@
 
 #include "io/file.h"
 
+#include "editing/editerror.h"
+#include "editing/transaction/transaction.h"
 #include "rendering/iscorerenderer.h"
 #include "rw/xmlreader.h"
 #include "style/textstyle.h"
@@ -39,7 +41,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::io;
 using namespace mu::engraving;
 
@@ -1119,12 +1120,12 @@ bool FiguredBassFont::read(XmlReader& e)
 //    resets everything and reads the built-in config file if fileName is null or empty
 //---------------------------------------------------------
 
-bool FiguredBass::readConfigFile(const String& fileName)
+bool FiguredBass::readConfigFile(const muse::io::path_t& fileName)
 {
-    String path;
+    muse::io::path_t path;
 
-    if (fileName.isEmpty()) {         // defaults to built-in xml
-        path = u":/fonts/fonts_figuredbass.xml";
+    if (fileName.empty()) {         // defaults to built-in xml
+        path = ":/fonts/fonts_figuredbass.xml";
         g_FBFonts.clear();
     } else {
         path = fileName;
@@ -1138,7 +1139,7 @@ bool FiguredBass::readConfigFile(const String& fileName)
     XmlReader e(&fi);
     while (e.readNextStartElement()) {
         if (e.name() == "museScore") {
-            // String version = e.attribute(String("version"));
+            // String version = e.attribute("version");
             // StringList sl = version.split('.');
             // int _mscVersion = sl[0].toInt() * 100 + sl[1].toInt();
 
@@ -1237,11 +1238,11 @@ bool FiguredBass::parenthesesMode() const
 //    called from Keyboard Accelerator & menus
 //---------------------------------------------------------
 
-FiguredBass* Score::addFiguredBass()
+FiguredBass* Score::addFiguredBass(Transaction& tx)
 {
     EngravingItem* el = selection().element();
     if (!el || (!(el->isNote()) && !(el->isRest()) && !(el->isFiguredBass()))) {
-        MScore::setError(MsError::NO_NOTE_FIGUREDBASS_SELECTED);
+        tx.fail(EditError::NO_NOTE_FIGUREDBASS_SELECTED);
         return 0;
     }
 

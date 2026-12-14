@@ -35,7 +35,7 @@
 
 using namespace mu::engraving;
 
-static const String LYRICS_DATA_DIR("lyrics_data/");
+static const muse::io::path_t LYRICS_DATA_DIR("lyrics_data/");
 
 class Engraving_LyricsTests : public ::testing::Test
 {
@@ -44,7 +44,7 @@ class Engraving_LyricsTests : public ::testing::Test
 TEST_F(Engraving_LyricsTests, PartialLyricsLineVerse)
 {
     // Check partial lyrics dash verses are linked to their ending lyric
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"partialLyricsLineVerse.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "partialLyricsLineVerse.mscx");
 
     Measure* m2 = score->first()->nextMeasure();
 
@@ -168,7 +168,7 @@ static EditLyrics::MelismaEnds addMelisma(Score* score, const EditLyrics::Initia
 
 TEST_F(Engraving_LyricsTests, CanNavigateToNextSyllable)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     EXPECT_TRUE(EditLyrics::canNavigateToNextSyllable(EditLyrics::initialState(lyricsAt(score, 0, 0))));
@@ -182,7 +182,7 @@ TEST_F(Engraving_LyricsTests, CanNavigateToNextSyllable)
 
 TEST_F(Engraving_LyricsTests, NavigateToNextSyllableDashesToExistingLyrics)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     Lyrics* a = lyricsAt(score, 0, 0);
@@ -203,7 +203,7 @@ TEST_F(Engraving_LyricsTests, NavigateToNextSyllableDashesToExistingLyrics)
 
 TEST_F(Engraving_LyricsTests, NavigateToNextSyllableCreatesLyrics)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     Lyrics* b = lyricsAt(score, 0, 1);
@@ -232,7 +232,7 @@ TEST_F(Engraving_LyricsTests, NavigateToNextSyllableCreatesLyrics)
 
 TEST_F(Engraving_LyricsTests, NavigateToNextSyllableBeforeRepeat)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     // The dash from the end of the 1st volta has no end syllable
@@ -253,7 +253,7 @@ TEST_F(Engraving_LyricsTests, NavigateToNextSyllableBeforeRepeat)
 
 TEST_F(Engraving_LyricsTests, NavigateToNextSyllableAfterRepeatAddsPartialDash)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     // Dashing from empty lyrics at the start of the 2nd volta, which has no syllable before it to dash from
@@ -281,7 +281,7 @@ TEST_F(Engraving_LyricsTests, NavigateToNextSyllableAfterRepeatAddsPartialDash)
 
 TEST_F(Engraving_LyricsTests, AddMelismaToExistingLyrics)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     Lyrics* a = lyricsAt(score, 0, 0);
@@ -302,7 +302,7 @@ TEST_F(Engraving_LyricsTests, AddMelismaToExistingLyrics)
 
 TEST_F(Engraving_LyricsTests, AddMelismaCreatesAndExtends)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     Lyrics* b = lyricsAt(score, 0, 1);
@@ -336,7 +336,7 @@ TEST_F(Engraving_LyricsTests, AddMelismaCreatesAndExtends)
 
 TEST_F(Engraving_LyricsTests, AddMelismaBeforeRepeat)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     Lyrics* c = lyricsAt(score, 2, 3);
@@ -355,7 +355,7 @@ TEST_F(Engraving_LyricsTests, AddMelismaBeforeRepeat)
 
 TEST_F(Engraving_LyricsTests, AddMelismaAfterRepeatAddsPartialMelisma)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     ChordRest* initialCR = chordRestAt(score, 3, 0);
@@ -378,7 +378,7 @@ TEST_F(Engraving_LyricsTests, AddMelismaAfterRepeatAddsPartialMelisma)
 
 TEST_F(Engraving_LyricsTests, AddVerse)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     Lyrics* a = lyricsAt(score, 0, 0);
@@ -422,7 +422,7 @@ static EditLyrics::NavigatedLyrics navigateToLyrics(Score* score, Lyrics* lyrics
 
 TEST_F(Engraving_LyricsTests, CanNavigateToLyrics)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     EXPECT_TRUE(EditLyrics::canNavigateToLyrics(EditLyrics::initialState(lyricsAt(score, 0, 0)), false));
@@ -436,7 +436,7 @@ TEST_F(Engraving_LyricsTests, CanNavigateToLyrics)
 
 TEST_F(Engraving_LyricsTests, NavigateToLyricsEndsWord)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     Lyrics* a = lyricsAt(score, 0, 0);
@@ -455,7 +455,7 @@ TEST_F(Engraving_LyricsTests, NavigateToLyricsEndsWord)
 
 TEST_F(Engraving_LyricsTests, NavigateToLyricsMoveOnly)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     Lyrics* a = lyricsAt(score, 0, 0);
@@ -473,7 +473,7 @@ TEST_F(Engraving_LyricsTests, NavigateToLyricsMoveOnly)
 
 TEST_F(Engraving_LyricsTests, NavigateToLyricsCreatesLyrics)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     const EditLyrics::NavigatedLyrics navigated = navigateToLyrics(score, lyricsAt(score, 0, 1), false, false);
@@ -489,7 +489,7 @@ TEST_F(Engraving_LyricsTests, NavigateToLyricsCreatesLyrics)
 
 TEST_F(Engraving_LyricsTests, NavigateToLyricsBack)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     Lyrics* a = lyricsAt(score, 0, 0);
@@ -509,7 +509,7 @@ TEST_F(Engraving_LyricsTests, NavigateToLyricsBack)
 
 TEST_F(Engraving_LyricsTests, NavigateToVerse)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     Lyrics* a = lyricsAt(score, 0, 0);
@@ -539,7 +539,7 @@ TEST_F(Engraving_LyricsTests, NavigateToVerse)
 
 TEST_F(Engraving_LyricsTests, ChangeLyricsVerse)
 {
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     Lyrics* a = lyricsAt(score, 0, 0);
@@ -565,7 +565,7 @@ TEST_F(Engraving_LyricsTests, ChangeLyricsVerse)
 TEST_F(Engraving_LyricsTests, AddLyrics)
 {
     // Tests the function which adds lyrics during midi import
-    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + u"editLyrics.mscx");
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
     ASSERT_TRUE(score);
 
     ChordRest* cr = chordRestAt(score, 0, 2);

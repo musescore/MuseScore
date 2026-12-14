@@ -33,7 +33,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -400,6 +399,9 @@ static constexpr PropertyMetaData propertyList[] = {
     { Pid::END_FONT_STYLE,                      P_TYPE::INT,                       PropertyGroup::APPEARANCE, false, "endFontStyle",                    QT_TRANSLATE_NOOP("engraving/propertyName", "end font style") },
     { Pid::END_TEXT_OFFSET,                     P_TYPE::POINT,                     PropertyGroup::POSITION,   false, "endTextOffset",                   QT_TRANSLATE_NOOP("engraving/propertyName", "end text offset") },
 
+    { Pid::BOXLINE_HEIGHT,                      P_TYPE::SPATIUM,                   PropertyGroup::POSITION,   false, "boxLineHeight",                   QT_TRANSLATE_NOOP("engraving/propertyName", "box line height") },
+    { Pid::BOXLINE_CENTER_ON_STAFF,             P_TYPE::BOOL,                      PropertyGroup::POSITION,   false, "centerOnStaff",                   QT_TRANSLATE_NOOP("engraving/propertyName", "center on staff") },
+
     { Pid::NOTELINE_PLACEMENT,                  P_TYPE::NOTELINE_PLACEMENT_TYPE,   PropertyGroup::APPEARANCE, false, "noteLinePlacement",               QT_TRANSLATE_NOOP("engraving/propertyName", "note-anchored line placement") },
 
     { Pid::AVOID_BARLINES,                      P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, false, "avoidBarLines",                   QT_TRANSLATE_NOOP("engraving/propertyName", "avoid barlines") },
@@ -471,6 +473,7 @@ static constexpr PropertyMetaData propertyList[] = {
     { Pid::PREFER_SHARP_FLAT,                   P_TYPE::INT,                       PropertyGroup::APPEARANCE, true,  "preferSharpFlat",                 QT_TRANSLATE_NOOP("engraving/propertyName", "prefer sharps or flats") },
 
     { Pid::PLAY_TECH_TYPE,                      P_TYPE::PLAYTECH_TYPE,             PropertyGroup::APPEARANCE, true,  "playTechType",                    QT_TRANSLATE_NOOP("engraving/propertyName", "playing technique type") },
+    { Pid::FERMATA_TYPE,                        P_TYPE::FERMATA_TYPE,              PropertyGroup::APPEARANCE, true,  "fermataType",                     QT_TRANSLATE_NOOP("engraving/propertyName", "fermata type") },
 
     { Pid::TEMPO_CHANGE_TYPE,                   P_TYPE::TEMPOCHANGE_TYPE,          PropertyGroup::APPEARANCE, true,  "tempoChangeType",                 QT_TRANSLATE_NOOP("engraving/propertyName", "gradual tempo change type") },
     { Pid::TEMPO_EASING_METHOD,                 P_TYPE::CHANGE_METHOD,             PropertyGroup::APPEARANCE, true,  "tempoEasingMethod",               QT_TRANSLATE_NOOP("engraving/propertyName", "tempo easing method") },
@@ -487,7 +490,8 @@ static constexpr PropertyMetaData propertyList[] = {
 
     { Pid::TIE_PLACEMENT,                       P_TYPE::TIE_PLACEMENT,             PropertyGroup::APPEARANCE, true,  "tiePlacement",                    QT_TRANSLATE_NOOP("engraving/propertyName", "tie placement") },
     { Pid::MIN_LENGTH,                          P_TYPE::SPATIUM,                   PropertyGroup::APPEARANCE, true,  "minLength",                       QT_TRANSLATE_NOOP("engraving/propertyName", "minimum length") },
-    { Pid::MASK_SLURTIE,                        P_TYPE::AUTO_ON_OFF,               PropertyGroup::APPEARANCE, true,  "maskSlurTie",                     QT_TRANSLATE_NOOP("engraving/propertyName", "mask slur/tie") },
+    { Pid::MASK_SLURTIE_SIGNATURES,             P_TYPE::AUTO_ON_OFF,               PropertyGroup::APPEARANCE, true,  "maskSlurTieSignatures",           QT_TRANSLATE_NOOP("engraving/propertyName", "mask slur/tie over clefs, key and time signatures") },
+    { Pid::MASK_SLURTIE_MEASURE_NUMBERS,        P_TYPE::AUTO_ON_OFF,               PropertyGroup::APPEARANCE, true,  "maskSlurTieMeasureNumbers",       QT_TRANSLATE_NOOP("engraving/propertyName", "mask slur/tie over measure numbers") },
     { Pid::PARTIAL_SPANNER_DIRECTION,           P_TYPE::PARTIAL_SPANNER_DIRECTION, PropertyGroup::NONE,       true,  "partialSpannerDirection",         QT_TRANSLATE_NOOP("engraving/propertyName", "partial spanner direction") },
 
     { Pid::POSITION_LINKED_TO_MASTER,           P_TYPE::BOOL,                      PropertyGroup::NONE,       false, "positionLinkedToMaster",          QT_TRANSLATE_NOOP("engraving/propertyName", "position linked to main score") },

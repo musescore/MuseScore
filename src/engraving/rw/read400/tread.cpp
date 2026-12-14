@@ -1381,7 +1381,7 @@ bool TRead::readProperties(Fermata* f, XmlReader& xml, ReadContext& ctx)
     if (tag == "subtype") {
         AsciiStringView s = xml.readAsciiText();
         SymId id = SymNames::symIdByName(s);
-        f->setSymIdAndTimeStretch(id);
+        f->setFermataTypeAndTimeStretch(Fermata::fermataTypeFromSymId(id));
     } else if (tag == "play") {
         f->setPlay(xml.readBool());
     } else if (tag == "timeStretch") {
@@ -3074,12 +3074,20 @@ bool TRead::readProperties(Note* n, XmlReader& e, ReadContext& ctx)
         n->setString(e.readInt());
     } else if (tag == "ghost") {
         if (n->score()->mscVersion() < 400) {
-            n->setDeadNote(e.readInt());
+            const bool dead = e.readInt();
+            n->setDeadNote(dead);
+            if (dead && n->staff() && !n->staff()->isDrumStaff(ctx.tick())) {
+                n->setHeadGroup(NoteHeadGroup::HEAD_CROSS);
+            }
         } else {
             n->setGhost(e.readInt());
         }
     } else if (tag == "dead") {
-        n->setDeadNote(e.readInt());
+        const bool dead = e.readInt();
+        n->setDeadNote(dead);
+        if (dead && n->staff() && !n->staff()->isDrumStaff(ctx.tick())) {
+            n->setHeadGroup(NoteHeadGroup::HEAD_CROSS);
+        }
     } else if (tag == "headType") {
         TRead::readProperty(n, e, ctx, Pid::HEAD_TYPE);
     } else if (tag == "veloType") {
@@ -3789,7 +3797,7 @@ bool TRead::readProperties(Staff* s, XmlReader& e, ReadContext& ctx, StaffHideMo
     } else if (tag == "isStaffVisible") {
         s->setVisible(e.readBool());
     } else if (tag == "keylist") {
-        read400::TRead::read(s->keyList(), e, ctx);
+        read400::TRead::read(&s->keyList(), e, ctx);
     } else if (tag == "bracket") {
         int col = e.intAttribute("col", -1);
         if (col == -1) {

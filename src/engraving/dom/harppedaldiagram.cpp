@@ -33,7 +33,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 // Position of separator character in diagram
@@ -243,7 +242,10 @@ String HarpPedalDiagram::createDiagramText()
 
 void HarpPedalDiagram::updateDiagramText()
 {
-    undoChangeProperty(Pid::TEXT, createDiagramText(), PropertyFlags::STYLED);
+    const String text = createDiagramText();
+    if (text != xmlText()) {
+        setXmlText(text);
+    }
 }
 
 void HarpPedalDiagram::undoChangePedalState(std::array<PedalPosition, HARP_STRING_NO> _pedalState)

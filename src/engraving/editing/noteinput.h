@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <optional>
 #include <set>
 #include <vector>
 #include <utility>
@@ -43,14 +44,35 @@ class TDuration;
 class Transaction;
 
 struct NoteVal;
+struct PendingTuplet;
 struct Position;
 
 enum class AccidentalType : unsigned char;
+enum class TupletNumberType : unsigned char;
 enum class SymId;
 
 struct NoteInputParams {
     int step = 0;
     int drumPitch = -1;
+};
+
+// the tuplet waiting at the input position
+struct TupletPreview {
+    struct Level {
+        Fraction ratio;
+        TupletNumberType numberType {};
+        // in score time
+        Fraction ticks;
+    };
+
+    Fraction tick;
+    // from the outermost to the innermost
+    std::vector<Level> levels;
+    // for the outermost: the time to the barline or the end of the enclosing tuplet
+    Fraction space;
+    bool fits = true;
+    // sized when asked for (By note name), so its length is known
+    bool sized = false;
 };
 
 class NoteInput
@@ -73,6 +95,7 @@ public:
                                  bool forceAccidental = false);
 
     static Note* addMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, bool allowTransposition);
+    static void repeatChord(Transaction& tx, Score* score, const Chord* chord);
     static Note* addTiedMidiPitch(Transaction& tx, Score* score, int pitch, bool addFlag, Chord* prevChord, bool allowTransposition);
 
     static std::pair<Note*, Note*> repitchReplaceNote(Transaction& tx, Score* score, Chord* chord, const NoteVal& nval,
@@ -92,7 +115,17 @@ public:
     static void addPitch(Transaction& tx, Score* score, int step, bool addFlag, bool insert);
     static void addFret(Transaction& tx, Score* score, int fret);
 
+    static bool putNoteRemovesMeasureRepeat(Score* score, const muse::PointF& pos);
+    static bool addPitchRemovesMeasureRepeat(Score* score, bool addFlag);
+    static bool addFretRemovesMeasureRepeat(Score* score);
+
     static void setDuration(Transaction& tx, Score* score, DurationType duration);
+    static muse::Ret setPendingTuplet(Score* score, PendingTuplet pending);
+    static void cancelPendingTuplet(Score* score, bool allLevels = false);
+    static bool pendingTupletFitsHere(const Score* score);
+    static bool addPendingTupletForNote(Transaction& tx, Score* score, int pitch);
+    static std::optional<TupletPreview> tupletPreview(const Score* score);
+    static void useSelectedNoteForRhythm(Score* score);
     static void toggleRest(Transaction& tx, Score* score);
     static void toggleDots(Transaction& tx, Score* score, int dots, bool toggleForSelectionOnly = false);
     static void increaseDuration(Transaction& tx, Score* score);

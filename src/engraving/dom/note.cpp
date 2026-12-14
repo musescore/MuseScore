@@ -85,7 +85,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
@@ -803,8 +802,6 @@ Note::Note(const Note& n, bool link)
         add(Factory::copyNoteDot(*dot));
     }
     m_mark = n.m_mark;
-    m_jianpuDigit = n.m_jianpuDigit;
-    m_jianpuAccidental = n.m_jianpuAccidental;
 
     setDropTarget(false);
 }
@@ -1100,7 +1097,7 @@ SymId Note::noteHead() const
 //---------------------------------------------------------
 double Note::bboxRightPos() const
 {
-    const auto& bbox = score()->engravingFont()->bbox(noteHead(), magS());
+    const auto& bbox = score()->engravingFont()->bbox(score()->resolveSym(noteHead()), magS());
     return bbox.right();
 }
 
@@ -1221,7 +1218,7 @@ double Note::headWidth() const
 //---------------------------------------------------------
 double Note::bboxXShift() const
 {
-    const auto& bbox = score()->engravingFont()->bbox(noteHead(), magS());
+    const auto& bbox = score()->engravingFont()->bbox(score()->resolveSym(noteHead()), magS());
     return bbox.bottomLeft().x();
 }
 
@@ -1232,7 +1229,7 @@ double Note::bboxXShift() const
 //---------------------------------------------------------
 double Note::noteheadCenterX() const
 {
-    return score()->engravingFont()->width(noteHead(), magS()) / 2 + bboxXShift();
+    return score()->engravingFont()->width(score()->resolveSym(noteHead()), magS()) / 2 + bboxXShift();
 }
 
 //---------------------------------------------------------
@@ -1245,7 +1242,7 @@ double Note::tabHeadWidth(const StaffType* tab) const
     if (tab && tab->isTabStaff() && m_fret != INVALID_FRET_INDEX && m_string != INVALID_STRING_INDEX) {
         Font f = tab->fretFont();
         f.setPointSizeF(tab->fretFontSize());
-        val = FontMetrics::width(f, m_fretString) * magS();
+        val = FontMetrics::width(f, ldata()->fretString.value()) * magS();
     } else {
         val = headWidth();
     }
@@ -2773,6 +2770,7 @@ void Note::startDrag(EditData& ed)
     ned->pushProperty(Pid::TPC2);
     ned->pushProperty(Pid::FRET);
     ned->pushProperty(Pid::STRING);
+    ned->pushProperty(Pid::OFFSET);
 
     ed.addData(ned);
 }
@@ -2820,9 +2818,13 @@ void Note::endDrag(EditData& ed)
     IF_ASSERT_FAILED(ned) {
         return;
     }
-    for (Note* nn : tiedNotes()) {
-        for (const auto& [id, data, flags] : ned->propertyData) {
-            setPropertyFlags(id, flags); // reset initial property flags state
+    for (const auto& [id, data, flags] : ned->propertyData) {
+        setPropertyFlags(id, flags); // reset initial property flags state
+        if (id == Pid::OFFSET) {
+            score()->undoPropertyChanged(this, id, data);
+            continue;
+        }
+        for (Note* nn : tiedNotes()) {
             score()->undoPropertyChanged(nn, id, data);
         }
     }
@@ -3237,8 +3239,7 @@ bool Note::setProperty(Pid propertyId, const PropertyValue& v)
     case Pid::DEAD:
         setDeadNote(v.toBool());
         if (!staff()->isDrumStaff(tick())) {
-            NoteHeadGroup head
-                = (m_deadNote && m_headGroup != NoteHeadGroup::HEAD_CROSS) ? NoteHeadGroup::HEAD_CROSS : NoteHeadGroup::HEAD_NORMAL;
+            NoteHeadGroup head = m_deadNote ? NoteHeadGroup::HEAD_CROSS : NoteHeadGroup::HEAD_NORMAL;
             setHeadGroup(head);
         }
         break;

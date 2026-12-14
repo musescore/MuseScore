@@ -242,9 +242,9 @@ private:
 
 #define EXPECT_NO_WARNINGS(capture, testName) expectNoWarnings((capture), (testName))
 
-static const String MNX_DATA_DIR(u"data/project_examples/");
-static const String MSCX_REFERENCE_DIR(u"data/mscx_reference_examples/");
-static const String MSCX_PROJECT_REFERENCE_DIR(u"data/project_examples/");
+static const muse::io::path_t MNX_DATA_DIR("data/project_examples/");
+static const muse::io::path_t MSCX_REFERENCE_DIR("data/mscx_reference_examples/");
+static const muse::io::path_t MSCX_PROJECT_REFERENCE_DIR("data/project_examples/");
 
 #ifndef MNX_W3C_EXAMPLES_PATH
 #error "MNX_W3C_EXAMPLES_PATH must be provided by mnxdom"
@@ -267,14 +267,14 @@ static const std::unordered_set<std::string> MNX_NO_ROUNDTRIP {
 class Mnx_Tests : public ::testing::Test
 {
 public:
-    MasterScore* readMnxScore(const String& fileName, bool isAbsolutePath = false);
+    MasterScore* readMnxScore(const muse::io::path_t& path, bool isAbsolutePath = false);
     std::string exportMnxJson(Score* score);
-    MasterScore* importMnxFromJson(const std::string& json, const String& virtualPath);
-    MasterScore* roundTripMnxScore(Score* sourceScore, const String& exportedFile);
+    MasterScore* importMnxFromJson(const std::string& json, const muse::io::path_t& virtualPath);
+    MasterScore* roundTripMnxScore(Score* sourceScore, const muse::io::path_t& exportedFile);
 
-    bool compareWithMscxReference(Score* score, const String& referencePath, const char* testName = nullptr,
+    bool compareWithMscxReference(Score* score, const muse::io::path_t& referencePath, const char* testName = nullptr,
                                   bool normalizeChordStemDirection = false);
-    std::unique_ptr<MasterScore> importReferenceExample(const String& baseName);
+    std::unique_ptr<MasterScore> importReferenceExample(const muse::io::path_t& baseName);
     void runProjectFileTest(const char* name);
     void runW3cExampleTest(const char* name);
 };
@@ -289,9 +289,9 @@ static void fixupScore(MasterScore* score)
     score->masterScore()->rebuildMidiMapping();
 }
 
-MasterScore* Mnx_Tests::readMnxScore(const String& fileName, bool isAbsolutePath)
+MasterScore* Mnx_Tests::readMnxScore(const muse::io::path_t& relOrAbsPath, bool isAbsolutePath)
 {
-    const muse::io::path_t path = isAbsolutePath ? fileName : (ScoreRW::rootPath() + u"/" + fileName);
+    const muse::io::path_t path = isAbsolutePath ? relOrAbsPath : ScoreRW::rootPath().appendingComponent(relOrAbsPath);
     MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(muse::modularity::globalCtx());
     score->setFileInfoProvider(std::make_shared<LocalFileInfoProvider>(path));
 
@@ -334,11 +334,11 @@ std::string Mnx_Tests::exportMnxJson(Score* score)
     return exporter.mnxDocument().root()->dump(2);
 }
 
-MasterScore* Mnx_Tests::importMnxFromJson(const std::string& json, const String& virtualPath)
+MasterScore* Mnx_Tests::importMnxFromJson(const std::string& json, const muse::io::path_t& virtualPath)
 {
     auto score = std::unique_ptr<MasterScore>(
         compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr));
-    score->setFileInfoProvider(std::make_shared<LocalFileInfoProvider>(muse::io::path_t(virtualPath)));
+    score->setFileInfoProvider(std::make_shared<LocalFileInfoProvider>(virtualPath));
 
     try {
         auto doc = mnx::Document::create(json.data(), json.size());
@@ -360,7 +360,7 @@ MasterScore* Mnx_Tests::importMnxFromJson(const std::string& json, const String&
     return score.release();
 }
 
-MasterScore* Mnx_Tests::roundTripMnxScore(Score* sourceScore, const String& exportedFile)
+MasterScore* Mnx_Tests::roundTripMnxScore(Score* sourceScore, const muse::io::path_t& exportedFile)
 {
     if (!sourceScore) {
         return nullptr;
@@ -382,11 +382,11 @@ MasterScore* Mnx_Tests::roundTripMnxScore(Score* sourceScore, const String& expo
     return roundTrip;
 }
 
-bool Mnx_Tests::compareWithMscxReference(Score* score, const String& referencePath, const char* testName,
+bool Mnx_Tests::compareWithMscxReference(Score* score, const muse::io::path_t& referencePath, const char* testName,
                                          bool normalizeChordStemDirection)
 {
 #if MUE_MNX_WRITE_REFS
-    const String referenceAbsPath = ScoreRW::rootPath() + u"/" + referencePath;
+    const muse::io::path_t referenceAbsPath = ScoreRW::rootPath().appendingComponent(referencePath);
     const io::path_t referenceDir = io::dirpath(referenceAbsPath);
     io::Dir dir(referenceDir);
     if (!dir.exists()) {
@@ -443,7 +443,7 @@ bool Mnx_Tests::compareWithMscxReference(Score* score, const String& referencePa
         normalizeBeamMode, normalizeChordStemDirection);
 
     ByteArray referenceData;
-    const String referenceAbsPath = ScoreRW::rootPath() + u"/" + referencePath;
+    const muse::io::path_t referenceAbsPath = ScoreRW::rootPath().appendingComponent(referencePath);
     Ret readRet = io::File::readFile(referenceAbsPath, referenceData);
     if (!readRet.success()) {
         ADD_FAILURE() << "Failed to read MSCX reference file: " << referenceAbsPath.toStdString()
@@ -487,36 +487,36 @@ bool Mnx_Tests::compareWithMscxReference(Score* score, const String& referencePa
 #endif
 }
 
-static String mnxBaseNameFromMacro(const char* name)
+static muse::io::path_t mnxBaseNameFromMacro(const char* name)
 {
     std::string baseName = name;
     std::replace(baseName.begin(), baseName.end(), '_', '-');
-    return String::fromUtf8(baseName.c_str());
+    return baseName;
 }
 
-static String mscxRefName(const String& baseName)
+static muse::io::path_t mscxRefName(const muse::io::path_t& baseName)
 {
-    return baseName + u"_ref.mscx";
+    return baseName + "_ref.mscx";
 }
 
-static String projectRefPath(const String& baseName)
+static muse::io::path_t projectRefPath(const muse::io::path_t& baseName)
 {
     return MSCX_PROJECT_REFERENCE_DIR + mscxRefName(baseName);
 }
 
-static String w3cRefPath(const String& baseName)
+static muse::io::path_t w3cRefPath(const muse::io::path_t& baseName)
 {
     return MSCX_REFERENCE_DIR + mscxRefName(baseName);
 }
 
-static String w3cSourcePath(const String& baseName)
+static muse::io::path_t w3cSourcePath(const muse::io::path_t& baseName)
 {
-    return String::fromUtf8(MNX_W3C_EXAMPLES_PATH) + u"/" + baseName + u".json";
+    return muse::io::path_t(MNX_W3C_EXAMPLES_PATH).appendingComponent(baseName + ".json");
 }
 
-static String tempRoundTripPath(const String& baseName)
+static muse::io::path_t tempRoundTripPath(const muse::io::path_t& baseName)
 {
-    return u"<roundtrip>/" + baseName + u".mnx";
+    return "<roundtrip>/" + baseName + ".mnx";
 }
 
 static std::string normalizeMscxText(const std::string& text, bool normalizeBeamMode, bool normalizeChordStemDirection)
@@ -544,10 +544,10 @@ static std::string normalizeMscxText(const std::string& text, bool normalizeBeam
     return std::regex_replace(out, tagWhitespaceRe, "><");
 }
 
-std::unique_ptr<MasterScore> Mnx_Tests::importReferenceExample(const String& baseName)
+std::unique_ptr<MasterScore> Mnx_Tests::importReferenceExample(const muse::io::path_t& baseName)
 {
-    const String referencePath = w3cRefPath(baseName);
-    const String referenceAbsPath = ScoreRW::rootPath() + u"/" + referencePath;
+    const muse::io::path_t referencePath = w3cRefPath(baseName);
+    const muse::io::path_t referenceAbsPath = ScoreRW::rootPath().appendingComponent(referencePath);
 #if !MUE_MNX_WRITE_REFS
     if (!io::FileInfo::exists(referenceAbsPath)) {
         ADD_FAILURE() << "Missing MSCX reference file: " << referencePath.toStdString();
@@ -556,7 +556,7 @@ std::unique_ptr<MasterScore> Mnx_Tests::importReferenceExample(const String& bas
 #endif
 
     SCOPED_TRACE(baseName.toStdString());
-    const String sourcePath = w3cSourcePath(baseName);
+    const muse::io::path_t sourcePath = w3cSourcePath(baseName);
 
     std::unique_ptr<MasterScore> score(readMnxScore(sourcePath, /*isAbsolutePath*/ true));
     if (!score) {
@@ -579,8 +579,8 @@ void Mnx_Tests::runProjectFileTest(const char* name)
     ScopedLogCapture logCapture;
     const std::string testName = std::string("project_") + name;
     ScopedWarningExpectation warningExpectation(logCapture, testName);
-    const String baseName = String::fromUtf8(name);
-    const String sourcePath = MNX_DATA_DIR + baseName + u".mnx";
+    const muse::io::path_t baseName(name);
+    const muse::io::path_t sourcePath = MNX_DATA_DIR + baseName + ".mnx";
 
     std::unique_ptr<MasterScore> score(readMnxScore(sourcePath));
     ASSERT_TRUE(score);
@@ -590,7 +590,7 @@ void Mnx_Tests::runProjectFileTest(const char* name)
         score->doLayout();
     });
 
-    const String referencePath = projectRefPath(baseName);
+    const muse::io::path_t referencePath = projectRefPath(baseName);
     EXPECT_TRUE(compareWithMscxReference(score.get(), referencePath, testName.c_str()));
 
     if (MUE_MNX_WRITE_REFS) {
@@ -600,8 +600,8 @@ void Mnx_Tests::runProjectFileTest(const char* name)
         return;
     }
 
-    const String exportName = tempRoundTripPath(baseName);
-    std::unique_ptr<MasterScore> roundTrip(roundTripMnxScore(score.get(), exportName));
+    const muse::io::path_t exportPath = tempRoundTripPath(baseName);
+    std::unique_ptr<MasterScore> roundTrip(roundTripMnxScore(score.get(), exportPath));
     ASSERT_TRUE(roundTrip);
 
     EXPECT_TRUE(compareWithMscxReference(roundTrip.get(), referencePath, testName.c_str(),
@@ -610,10 +610,10 @@ void Mnx_Tests::runProjectFileTest(const char* name)
 
 void Mnx_Tests::runW3cExampleTest(const char* name)
 {
-    const String baseName = mnxBaseNameFromMacro(name);
+    const muse::io::path_t baseName = mnxBaseNameFromMacro(name);
     const std::string baseNameUtf8 = baseName.toStdString();
     const std::string testName = std::string("w3c_") + name;
-    const String referencePath = w3cRefPath(baseName);
+    const muse::io::path_t referencePath = w3cRefPath(baseName);
     ScopedMnxBoolSetting exactValidationGuard(true, &IMnxConfiguration::mnxRequireExactSchemaValidation,
                                               &IMnxConfiguration::setMnxRequireExactSchemaValidation);
     ScopedMnxBoolSetting exportBeamsGuard(exportBeamsEnabledForW3c(baseNameUtf8),
@@ -638,14 +638,14 @@ void Mnx_Tests::runW3cExampleTest(const char* name)
         return;
     }
 
-    const String referenceAbsPath = ScoreRW::rootPath() + u"/" + referencePath;
+    const muse::io::path_t referenceAbsPath = ScoreRW::rootPath().appendingComponent(referencePath);
     if (!io::FileInfo::exists(referenceAbsPath)) {
         return;
     }
 
-    const String exportName = tempRoundTripPath(baseName);
+    const muse::io::path_t exportPath = tempRoundTripPath(baseName);
     std::unique_ptr<MasterScore> roundTrip(
-        roundTripMnxScore(score.get(), exportName));
+        roundTripMnxScore(score.get(), exportPath));
     ASSERT_TRUE(roundTrip);
 
     EXPECT_TRUE(compareWithMscxReference(roundTrip.get(), referencePath, testName.c_str(),

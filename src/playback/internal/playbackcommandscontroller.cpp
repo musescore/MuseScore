@@ -22,9 +22,6 @@
 
 #include "playbackcommandscontroller.h"
 
-#include <vector>
-
-#include "rcommand/commandtypes.h"
 #include "audio/common/audiotypes.h"
 
 #include "../playbackcommands.h"
@@ -36,37 +33,65 @@ using namespace mu::playback;
 
 void PlaybackCommandsController::init()
 {
-    registerCommand(PLAY_TOGGLE_COMMAND, &IPlaybackController::togglePlay);
-    registerCommand(PLAY_COMMAND, &IPlaybackController::play, false);
-    registerCommand(PLAY_SELECTION_COMMAND, &IPlaybackController::playFromSelection, false);
-    registerCommand(PAUSE_COMMAND, &IPlaybackController::pause, false);
-    registerCommand(PAUSE_AND_SELECT_COMMAND, &IPlaybackController::pause, true);
-    registerCommand(STOP_COMMAND, &IPlaybackController::stop);
-    registerCommand(REWIND_COMMAND, [this](const rcommand::Params& params) { return rewind(params); });
-    registerCommand(LOOP_TOGGLE_COMMAND, &IPlaybackController::toggleLoopPlayback);
-    registerCommand(LOOP_IN_COMMAND, &IPlaybackController::addLoopBoundary, LoopBoundaryType::LoopIn);
-    registerCommand(LOOP_OUT_COMMAND, &IPlaybackController::addLoopBoundary, LoopBoundaryType::LoopOut);
-    registerCommand(METRONOME_TOGGLE_COMMAND, &IPlaybackController::toggleMetronome);
-    registerCommand(MIDI_TOGGLE_COMMAND, &IPlaybackController::toggleMidiInput);
-    registerCommand(MIDI_INPUT_WRITTEN_PITCH_COMMAND, &IPlaybackController::setMidiUseWrittenPitch, true);
-    registerCommand(MIDI_INPUT_SOUNDING_PITCH_COMMAND, &IPlaybackController::setMidiUseWrittenPitch, false);
-    registerCommand(REPEATS_TOGGLE_COMMAND, &IPlaybackController::togglePlayRepeats);
-    registerCommand(CHORDSYMBOLS_TOGGLE_COMMAND, &IPlaybackController::togglePlayChordSymbols);
-    registerCommand(HEAR_PLAYBACK_WHEN_EDITING_TOGGLE_COMMAND, &IPlaybackController::toggleHearPlaybackWhenEditing);
-    registerCommand(PAN_TOGGLE_COMMAND, &IPlaybackController::toggleAutomaticallyPan);
-    registerCommand(COUNTIN_TOGGLE_COMMAND, &IPlaybackController::toggleCountIn);
-    registerCommand(OPEN_PLAYBACK_SETUP_COMMAND, [this]() { return showPlaybackSetup(); });
-    registerCommand(RELOAD_PLAYBACK_CACHE_COMMAND, &IPlaybackController::reloadPlaybackCache);
+    registerCommand<TogglePlayCommand>(&IPlaybackController::togglePlay);
+    registerCommand<PlayCommand>(&PlaybackCommandsController::play);
+    registerCommand<PauseCommand>(&PlaybackCommandsController::pause);
+    registerCommand<StopCommand>(&IPlaybackController::stop);
+    registerCommand<RewindCommand>(&PlaybackCommandsController::rewind);
+    registerCommand<ToggleLoopCommand>(&IPlaybackController::toggleLoopPlayback);
+    registerCommand<AddLoopCommand>(&PlaybackCommandsController::addLoop);
+    registerCommand<ToggleMetronomeCommand>(&IPlaybackController::toggleMetronome);
+    registerCommand<ToggleMidiCommand>(&IPlaybackController::toggleMidiInput);
+    registerCommand<SetMidiInputPitchCommand>(&PlaybackCommandsController::setMidiInputPitch);
+    registerCommand<ToggleRepeatsCommand>(&IPlaybackController::togglePlayRepeats);
+    registerCommand<ToggleChordSymbolsCommand>(&IPlaybackController::togglePlayChordSymbols);
+    registerCommand<ToggleHearPlaybackWhenEditingCommand>(&IPlaybackController::toggleHearPlaybackWhenEditing);
+    registerCommand<TogglePanCommand>(&IPlaybackController::toggleAutomaticallyPan);
+    registerCommand<ToggleCountInCommand>(&IPlaybackController::toggleCountIn);
+    registerCommand<OpenPlaybackSetupCommand>(&PlaybackCommandsController::showPlaybackSetup);
+    registerCommand<ReloadPlaybackCacheCommand>(&IPlaybackController::reloadPlaybackCache);
 
-    registerCommand(TOGGLE_MIXER_SECTION_COMMAND, [this](const rcommand::Params& params) { return toggleMixerSection(params); });
-    registerCommand(TOGGLE_AUX_SEND_COMMAND, [this](const rcommand::Params& params) { return toggleAuxSend(params); });
-    registerCommand(TOGGLE_AUX_CHANNEL_COMMAND, [this](const rcommand::Params& params) { return toggleAuxChannel(params); });
+    registerCommand<ToggleMixerSectionCommand>(&PlaybackCommandsController::toggleMixerSection);
+    registerCommand<ToggleAuxSendCommand>(&PlaybackCommandsController::toggleAuxSend);
+    registerCommand<ToggleAuxChannelCommand>(&PlaybackCommandsController::toggleAuxChannel);
 }
 
-muse::Ret PlaybackCommandsController::rewind(const muse::rcommand::Params& params)
+muse::Ret PlaybackCommandsController::play(const PlayCommand& command)
 {
-    double secs = params.at("position").toDouble();
-    return playbackController()->rewind(secs_t(secs));
+    if (command.selection) {
+        if (!commandsState()->commandState(PlaySelectionCommand::id).enabled) {
+            return make_ret(Ret::Code::NotSupported);
+        }
+
+        return playbackController()->playFromSelection(false);
+    }
+
+    return playbackController()->play(false);
+}
+
+muse::Ret PlaybackCommandsController::pause(const PauseCommand& command)
+{
+    return playbackController()->pause(command.select);
+}
+
+muse::Ret PlaybackCommandsController::rewind(const RewindCommand& command)
+{
+    return playbackController()->rewind(secs_t(command.position));
+}
+
+muse::Ret PlaybackCommandsController::addLoop(const AddLoopCommand& command)
+{
+    if (command.type == LoopBoundaryType::Unknown) {
+        return make_ret(Ret::Code::BadArgs);
+    }
+
+    return playbackController()->addLoopBoundary(command.type);
+}
+
+muse::Ret PlaybackCommandsController::setMidiInputPitch(const SetMidiInputPitchCommand& command)
+{
+    bool useWrittenPitch = command.pitch == MidiInputPitch::Written;
+    return playbackController()->setMidiUseWrittenPitch(useWrittenPitch);
 }
 
 muse::Ret PlaybackCommandsController::showPlaybackSetup()
@@ -75,78 +100,65 @@ muse::Ret PlaybackCommandsController::showPlaybackSetup()
     return make_ok();
 }
 
-muse::Ret PlaybackCommandsController::toggleMixerSection(const muse::rcommand::Params& params)
+muse::Ret PlaybackCommandsController::toggleMixerSection(const ToggleMixerSectionCommand& command)
 {
-    MixerSectionType section = str_conv(params.at("section").toString(), MixerSectionType::Unknown);
-    if (section == MixerSectionType::Unknown) {
+    if (command.section == MixerSectionType::Unknown) {
         return make_ret(Ret::Code::BadArgs);
     }
 
-    bool visible = configuration()->isMixerSectionVisible(section);
-    configuration()->setMixerSectionVisible(section, !visible);
+    bool visible = configuration()->isMixerSectionVisible(command.section);
+    configuration()->setMixerSectionVisible(command.section, !visible);
     return make_ok();
 }
 
-muse::Ret PlaybackCommandsController::toggleAuxSend(const muse::rcommand::Params& params)
+muse::Ret PlaybackCommandsController::toggleAuxSend(const ToggleAuxSendCommand& command)
 {
-    if (!params.contains("auxsend-index")) {
-        return make_ret(Ret::Code::BadArgs);
-    }
-
-    aux_channel_idx_t auxSendIndex = static_cast<aux_channel_idx_t>(params.at("auxsend-index").toInt());
+    aux_channel_idx_t auxSendIndex = static_cast<aux_channel_idx_t>(command.auxSendIndex);
     bool visible = configuration()->isAuxSendVisible(auxSendIndex);
     configuration()->setAuxSendVisible(auxSendIndex, !visible);
     return make_ok();
 }
 
-muse::Ret PlaybackCommandsController::toggleAuxChannel(const muse::rcommand::Params& params)
+muse::Ret PlaybackCommandsController::toggleAuxChannel(const ToggleAuxChannelCommand& command)
 {
-    if (!params.contains("auxchannel-index")) {
-        return make_ret(Ret::Code::BadArgs);
-    }
-
-    aux_channel_idx_t auxChannelIndex = static_cast<aux_channel_idx_t>(params.at("auxchannel-index").toInt());
+    aux_channel_idx_t auxChannelIndex = static_cast<aux_channel_idx_t>(command.auxChannelIndex);
     bool visible = configuration()->isAuxChannelVisible(auxChannelIndex);
     configuration()->setAuxChannelVisible(auxChannelIndex, !visible);
     return make_ok();
 }
 
-void PlaybackCommandsController::registerCommand(const muse::rcommand::Command& command, const std::function<Ret()>& handler)
+template<muse::rcommand::TypedCommand C>
+void PlaybackCommandsController::registerCommand(muse::Ret (IPlaybackController::* handler)())
 {
-    dispatcher()->onRequest(this, command, [this, command, handler]() {
-        if (!commandsState()->commandState(command).enabled) {
+    dispatcher()->onRequest<C>(this, [this, handler](const C&) {
+        if (!commandsState()->commandState(C::id).enabled) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
 
-        return handler();
-    });
-}
-
-void PlaybackCommandsController::registerCommand(const muse::rcommand::Command& command,
-                                                 const std::function<muse::Ret(const muse::rcommand::Params&)>& handler)
-{
-    dispatcher()->onRequest(this, command, [this, command, handler](const muse::rcommand::Params& params) {
-        if (!commandsState()->commandState(command).enabled) {
-            return muse::make_ret(Ret::Code::NotSupported);
-        }
-
-        return handler(params);
-    });
-}
-
-void PlaybackCommandsController::registerCommand(const muse::rcommand::Command& command, Ret (IPlaybackController::* handler)())
-{
-    registerCommand(command, [this, handler]()
-    {
         return (playbackController().get()->*handler)();
     });
 }
 
-template<typename P1>
-void PlaybackCommandsController::registerCommand(const muse::rcommand::Command& command, Ret (IPlaybackController::* handler)(P1), P1 p1)
+template<muse::rcommand::TypedCommand C>
+void PlaybackCommandsController::registerCommand(muse::Ret (PlaybackCommandsController::* handler)())
 {
-    registerCommand(command, [this, handler, p1]()
-    {
-        return (playbackController().get()->*handler)(p1);
+    dispatcher()->onRequest<C>(this, [this, handler](const C&) {
+        if (!commandsState()->commandState(C::id).enabled) {
+            return muse::make_ret(Ret::Code::NotSupported);
+        }
+
+        return (this->*handler)();
+    });
+}
+
+template<muse::rcommand::TypedCommand C>
+void PlaybackCommandsController::registerCommand(muse::Ret (PlaybackCommandsController::* handler)(const C&))
+{
+    dispatcher()->onRequest<C>(this, [this, handler](const C& command) {
+        if (!commandsState()->commandState(C::id).enabled) {
+            return muse::make_ret(Ret::Code::NotSupported);
+        }
+
+        return (this->*handler)(command);
     });
 }

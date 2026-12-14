@@ -34,7 +34,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace muse::io;
 using namespace muse::draw;
@@ -91,6 +90,15 @@ std::unordered_map<Sid, PropertyValue> EngravingFont::engravingDefaults() const
 double EngravingFont::textEnclosureThickness()
 {
     return m_textEnclosureThickness;
+}
+
+bool EngravingFont::hasOversizedNoteheadsSupport() const
+{
+    // Petaluma would map to identical glyphs with shifted bounding boxes
+    if (m_family == "Petaluma") {
+        return false;
+    }
+    return m_symbols[static_cast<size_t>(SymId::noteheadBlackOversized)].isValid();
 }
 
 // =============================================
@@ -246,23 +254,23 @@ static const struct GlyphWithAlternates {
     },
     { std::string("noteheadBlack"),
       std::string("noteheadBlackOversized"),
-      SymId::noteheadBlack
+      SymId::noteheadBlackOversized
     },
     { std::string("noteheadHalf"),
       std::string("noteheadHalfOversized"),
-      SymId::noteheadHalf
+      SymId::noteheadHalfOversized
     },
     { std::string("noteheadWhole"),
       std::string("noteheadWholeOversized"),
-      SymId::noteheadWhole
+      SymId::noteheadWholeOversized
     },
     { std::string("noteheadDoubleWhole"),
       std::string("noteheadDoubleWholeOversized"),
-      SymId::noteheadDoubleWhole
+      SymId::noteheadDoubleWholeOversized
     },
     { std::string("noteheadDoubleWholeSquare"),
       std::string("noteheadDoubleWholeSquareOversized"),
-      SymId::noteheadDoubleWholeSquare
+      SymId::noteheadDoubleWholeSquareOversized
     },
     { std::string("noteheadDoubleWhole"),
       std::string("noteheadDoubleWholeAlt"),
@@ -847,6 +855,9 @@ void EngravingFont::loadEngravingDefaults(const JsonObject& engravingDefaultsObj
         applyEngravingDefault(key, engravingDefaultsObject.value(key).toDouble());
     }
 
+    bool defaultOversized = (m_family == "Bravura");
+    m_engravingDefaults.insert({ Sid::oversizedNoteheads, defaultOversized });
+
     m_engravingDefaults.insert({ Sid::musicalTextFont, String(u"%1 Text").arg(String::fromStdString(m_family)) });
 }
 
@@ -907,7 +918,7 @@ bool EngravingFont::isValid(SymId id) const
 
 bool EngravingFont::useFallbackFont(SymId id) const
 {
-    return MScore::useFallbackFont && !sym(id).isValid() && !engravingFonts()->isFallbackFont(this);
+    return MScore::useFallbackFont && !sym(id).isValid() && !sym(id).isCompound() && !engravingFonts()->isFallbackFont(this);
 }
 
 // =============================================

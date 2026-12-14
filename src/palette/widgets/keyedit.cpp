@@ -50,7 +50,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 using namespace mu::palette;
@@ -131,10 +130,10 @@ void KeyCanvas::paintEvent(QPaintEvent*)
     QRectF r = imatrix.mapRect(QRectF(x, y, w, wh));
 
     RectF background = RectF::fromQRectF(imatrix.mapRect(QRectF(0, 0, ww, wh)));
-    painter.fillRect(background, notationConfiguration()->foregroundColor());
+    painter.fillRect(background, notationViewConfiguration()->foregroundColor());
 
     rendering::PaintOptions opt;
-    opt.invertColors = notationConfiguration()->shouldInvertScore();
+    opt.invertColors = notationViewConfiguration()->shouldInvertScore();
 
     muse::draw::Pen pen(engravingConfiguration()->displayedDefaultColor(opt.invertColors));
     pen.setWidthF(engraving::DefaultStyle::defaultStyle().styleS(

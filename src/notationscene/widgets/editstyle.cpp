@@ -75,7 +75,7 @@
 #include "notation/inotationelements.h" // IWYU pragma: keep
 #include "notation/inotationstyle.h" // IWYU pragma: keep
 #include "notation/inotationundostack.h" // IWYU pragma: keep
-#include "notation/inotationviewstate.h" // IWYU pragma: keep
+#include "notation/view/inotationviewstate.h" // IWYU pragma: keep
 #include "notation/utilities/offsetutilities.h"
 
 #include "ui/view/widgetstatestore.h"
@@ -84,7 +84,6 @@
 #include "defer.h"
 #include "log.h"
 
-using namespace mu;
 using namespace mu::notation;
 using namespace mu::engraving;
 using namespace muse::ui;
@@ -650,6 +649,7 @@ void EditStyle::classBegin()
         // { StyleId::chordsXmlFile,            false, chordsXmlFile,                0 },
         { StyleId::dotMag,                   true,  dotMag,                       0 },
         { StyleId::articulationMag,          true,  articulationMag,              resetArticulationMag },
+        { StyleId::oversizedNoteheads,       false, oversizedNoteheads,           0 },
         { StyleId::shortenStem,              false, shortenStem,                  0 },
         { StyleId::showHeader,               false, showHeader,                   0 },
         { StyleId::headerFirstPage,          false, showHeaderFirstPage,          0 },
@@ -2919,6 +2919,7 @@ void EditStyle::setValues()
     for (const auto& i : engravingFonts()->fonts()) {
         if (QString::fromStdString(i->name()).toLower() == mfont.toLower()) {
             musicalSymbolFont->setCurrentIndex(idx);
+            oversizedNoteheads->setVisible(i->hasOversizedNoteheadsSupport());
         }
         if (QString::fromStdString(i->name()).toLower() == dynFont.toLower()) {
             dynamicsFont->setCurrentIndex(idx);
@@ -3197,8 +3198,11 @@ void EditStyle::valueChanged(int i)
         if (!overrideDynamicsFont) {
             setStyleValue(StyleId::dynamicsFont, val); // Match dynamics font
         }
+        IEngravingFontPtr scoreFont = engravingFonts()->fontByName(val.value<String>().toStdString());
+        if (scoreFont) {
+            oversizedNoteheads->setVisible(scoreFont->hasOversizedNoteheadsSupport());
+        }
         if (optimizeStyleCheckbox->isChecked()) {
-            IEngravingFontPtr scoreFont = engravingFonts()->fontByName(val.value<String>().toStdString());
             if (scoreFont) {
                 for (auto j : scoreFont->engravingDefaults()) {
                     setStyleValue(j.first, j.second);

@@ -194,10 +194,10 @@ void StartupScenario::onStartupPageOpened(StartupModeType modeType)
     case StartupModeType::StartEmpty:
         break;
     case StartupModeType::StartWithNewScore:
-        commandDispatcher()->dispatch(project::PROJECT_NEW_COMMAND);
+        commandDispatcher()->dispatch(project::NewCommand {});
         break;
     case StartupModeType::ContinueLastSession:
-        commandDispatcher()->dispatch(project::PROJECT_CONTINUE_LAST_SESSION_COMMAND);
+        commandDispatcher()->dispatch(project::ContinueLastSessionCommand {});
         break;
     case StartupModeType::Recovery:
         restoreLastSession();
@@ -294,8 +294,10 @@ void StartupScenario::checkAndShowMuseSamplerStatusIfNeed()
 
 void StartupScenario::openScore(const project::ProjectFile& file)
 {
-    commandDispatcher()->dispatch(project::PROJECT_OPEN_COMMAND,
-                                  { { "url", muse::Val(file.url.toString()) }, { "display_name", muse::Val(file.displayNameOverride) } });
+    commandDispatcher()->dispatch(project::OpenCommand {
+        file.url.toString().toStdString(),
+        file.displayNameOverride.toStdString()
+    });
 }
 
 void StartupScenario::restoreLastSession()

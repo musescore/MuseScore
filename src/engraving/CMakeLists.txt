@@ -73,8 +73,6 @@ target_sources(engraving PRIVATE
     iengravingfont.h
     iengravingfontsprovider.h
 
-    infrastructure/messagebox.cpp
-    infrastructure/messagebox.h
     infrastructure/imimedata.h
     infrastructure/mscio.h
     infrastructure/mscreader.cpp
@@ -116,6 +114,8 @@ target_sources(engraving PRIVATE
     editing/editautomationpoints.h
     editing/editbeam.cpp
     editing/editbeam.h
+    editing/editboxline.cpp
+    editing/editboxline.h
     editing/editstaffbrackets.cpp
     editing/editstaffbrackets.h
     editing/editcapo.cpp
@@ -130,8 +130,12 @@ target_sources(engraving PRIVATE
     editing/editdata.h
     editing/editduration.cpp
     editing/editduration.h
+    editing/editdynamic.cpp
+    editing/editdynamic.h
     editing/editenharmonicspelling.cpp
     editing/editenharmonicspelling.h
+    editing/editerror.cpp
+    editing/editerror.h
     editing/editexcerpt.cpp
     editing/editexcerpt.h
     editing/editfretboarddiagram.cpp

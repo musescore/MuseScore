@@ -68,7 +68,7 @@ void SessionsManager::restore()
     }
 
     for (const muse::io::path_t& path : projects) {
-        commandDispatcher()->dispatch(project::PROJECT_OPEN_COMMAND, { { "url", muse::Val(path.toQUrl().toString()) } });
+        commandDispatcher()->dispatch(project::OpenCommand { path.toQUrl().toString().toStdString(), {} });
     }
 }
 

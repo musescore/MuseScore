@@ -38,7 +38,7 @@
 
 using namespace mu::engraving;
 
-static const String REMOVE_DATA_DIR("remove_data/");
+static const muse::io::path_t REMOVE_DATA_DIR("remove_data/");
 
 class Engraving_RemoveTests : public ::testing::Test
 {
@@ -80,7 +80,7 @@ static bool staffHasElements(Score* score, staff_idx_t staffIdx)
 
 TEST_F(Engraving_RemoveTests, removeStaff)
 {
-    MasterScore* score = ScoreRW::readScore(REMOVE_DATA_DIR + u"remove_staff.mscx");
+    MasterScore* score = ScoreRW::readScore(REMOVE_DATA_DIR + "remove_staff.mscx");
     ASSERT_TRUE(score);
 
     // Remove the second staff and see what happens
@@ -99,7 +99,7 @@ TEST_F(Engraving_RemoveTests, removeStaff)
 
 TEST_F(Engraving_RemoveTests, removeStaffWithCourtesyClefs)
 {
-    MasterScore* score = ScoreRW::readScore(REMOVE_DATA_DIR + u"remove_staff_courtesy.mscx");
+    MasterScore* score = ScoreRW::readScore(REMOVE_DATA_DIR + "remove_staff_courtesy.mscx");
     ASSERT_TRUE(score);
 
     score->startCmd(TranslatableString::untranslatable("Engraving remove tests"));
@@ -124,7 +124,7 @@ TEST_F(Engraving_RemoveTests, removeStaffWithCourtesyClefs)
 //! otherwise the system is left holding a bracket that points at freed memory.
 TEST_F(Engraving_RemoveTests, removingABracketItemRemovesItsBrackets)
 {
-    MasterScore* score = ScoreRW::readScore(REMOVE_DATA_DIR + u"remove_staff.mscx");
+    MasterScore* score = ScoreRW::readScore(REMOVE_DATA_DIR + "remove_staff.mscx");
     ASSERT_TRUE(score);
 
     System* system = nullptr;

@@ -29,7 +29,7 @@
 using namespace mu::converter;
 using namespace mu::engraving;
 
-static const muse::String CONVERTER_DATA_DIR("data/");
+static const muse::io::path_t CONVERTER_DATA_DIR("data/");
 
 class Converter_ScoreElementsTests : public ::testing::Test
 {

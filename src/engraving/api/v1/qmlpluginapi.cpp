@@ -33,7 +33,7 @@
 
 #include "notation/inotation.h"
 #include "notation/inotationelements.h" // IWYU pragma: keep
-#include "notationscene/notationcommands.h"
+#include "notation/notationcommands.h"
 
 // api
 #include "engravingapiv1.h"
@@ -257,7 +257,7 @@ PluginAPI::PluginAPI(const muse::modularity::ContextPtr& ctx)
 apiv1::Score* PluginAPI::curScore() const
 {
     if (currentScore()) {
-        return wrap<apiv1::Score>(currentScore(), Ownership::SCORE);
+        return wrap<apiv1::Score>(currentScore());
     }
 
     return nullptr;
@@ -324,7 +324,7 @@ apiv1::Score* PluginAPI::readScore(const QString& name, bool noninteractive)
 
     mu::engraving::Score* score = helper()->readScore(name);
     if (score) {
-        return wrap<apiv1::Score>(score, Ownership::SCORE);
+        return wrap<apiv1::Score>(score);
     }
     return nullptr;
 }
@@ -376,7 +376,7 @@ apiv1::EngravingItem* PluginAPI::newElement(int elementType)
 
     const ElementType type = ElementType(elementType);
     mu::engraving::EngravingItem* e = Factory::createItem(type, score->dummy());
-    return wrap(e, Ownership::PLUGIN);
+    return wrap(e, false);
 }
 
 //---------------------------------------------------------
@@ -417,7 +417,7 @@ apiv1::Score* PluginAPI::newScore(const QString& /*name*/, const QString& part, 
     qApp->processEvents();
     Q_ASSERT(currentScore() == score);
     score->startCmd(TranslatableString("undoableAction", "New score"));
-    return wrap<Score>(score, Ownership::SCORE);
+    return wrap<Score>(score);
 }
 
 void PluginAPI::cmd(const QString& s)
@@ -431,9 +431,9 @@ void PluginAPI::cmd(const QString& s)
         { "paste-double", notation::PasteDoubleCommand::id },
         { "select-all", notation::SelectAllCommand::id },
         { "delete", notation::DeleteCommand::id },
-        { "next-chord", notation::MOVE_RIGHT_COMMAND },
-        { "prev-chord", notation::MOVE_LEFT_COMMAND },
-        { "prev-measure", notation::MOVE_LEFT_QUICKLY_COMMAND }
+        { "next-chord", notation::MoveRightCommand::id },
+        { "prev-chord", notation::MoveLeftCommand::id },
+        { "prev-measure", notation::MoveLeftQuicklyCommand::id }
     };
 
     commandDispatcher()->dispatch(COMPAT_CMD_MAP.value(s, muse::rcommand::Command(s.toStdString())));

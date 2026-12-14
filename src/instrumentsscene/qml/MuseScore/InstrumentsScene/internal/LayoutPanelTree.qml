@@ -39,21 +39,7 @@ Item {
 
     property int sideMargin: 0
 
-    function expandCollapseAll(expand) {
-        for (let i = 0; i < root.model.rowCount(); ++i) {
-            const modelIndex = root.model.index(i, 0)
-            if (!root.model.modelIndexToItem(modelIndex).isExpandable) {
-                continue
-            }
-
-            const row = layoutPanelTreeView.rowAtIndex(modelIndex)
-            if (expand) {
-                layoutPanelTreeView.expand(row)
-            } else {
-                layoutPanelTreeView.collapse(row)
-            }
-        }
-    }
+    readonly property alias contentHeight: layoutPanelTreeView.contentHeight
 
     QtObject {
         id: prv
@@ -63,78 +49,16 @@ Item {
 
         readonly property int cardRadius: 3
         readonly property int rowContentHeight: 30
-        readonly property int itemSpacing: 8
+        readonly property int groupPadding: 4
+        readonly property int groupRadius: 6
 
-        property LayoutPanelItemDelegate pressedDelegate: null
-
-        property AbstractLayoutPanelTreeItem draggedItem: null
-        property var draggedIndex: null
-        property int draggedDepth: 0
+        property LayoutPanelCard pressedDelegate: null
         property real dragStartY: 0
+        property int draggedDepth: 0
 
-        property int focusedRow: -1
-        property int focusedColumn: -1
-        property bool focusedHighlight: false
-
-        function setExpanded(delegate, expand) {
-            if (treeNavigationPanel.active) {
-                const navigation = prv.findNavigation(delegate, function(nav) { return nav.active })
-                if (navigation) {
-                    prv.focusedRow = delegate.row
-                    prv.focusedColumn = navigation.column
-                    prv.focusedHighlight = navigation.highlight
-                }
-            }
-
-            if (expand) {
-                layoutPanelTreeView.expand(delegate.row)
-            } else {
-                layoutPanelTreeView.collapse(delegate.row)
-            }
-        }
-
-        //! NOTE Expanding or collapsing doesn't move the toggled row
-        function restoreFocus() {
-            const row = prv.focusedRow
-            prv.focusedRow = -1
-            if (row < 0) {
-                return
-            }
-
-            const cell = layoutPanelTreeView.itemAtCell(Qt.point(0, row))
-            if (!cell) {
-                return
-            }
-
-            const column = prv.focusedColumn
-            const navigation = prv.findNavigation(cell, function(nav) { return nav.column === column })
-            if (navigation) {
-                navigation.requestActive(prv.focusedHighlight)
-            }
-        }
-
-        //! NOTE Walks the row's items, so that VisibilityControls' buttons are found too
-        function findNavigation(item, predicate) {
-            const navigation = item.navigation
-            if (navigation && navigation.panel === treeNavigationPanel && predicate(navigation)) {
-                return navigation
-            }
-
-            for (let i = 0; i < item.children.length; ++i) {
-                const found = prv.findNavigation(item.children[i], predicate)
-                if (found) {
-                    return found
-                }
-            }
-
-            return null
-        }
-
-        function releasePressedDelegate() {
-            if (!rowDragHandler.active) {
-                prv.pressedDelegate = null
-            }
-        }
+        // Rows clear it only if it's still theirs, as enter/leave can come in either order
+        property LayoutPanelTreeDelegate hoveredGroupRow: null
+        property PartTreeItem pressedGroupHeader: null
 
         function startDrag() {
             const delegate = prv.pressedDelegate
@@ -142,44 +66,11 @@ Item {
                 return
             }
 
-            prv.draggedIndex = delegate.modelIndex
+            const isGroupHeader = delegate.type === LayoutPanelItemType.SHARED_PART
+            prv.dragStartY = delegate.mapToItem(layoutPanelTreeView.contentItem, 0, 0).y - (isGroupHeader ? prv.groupPadding : 0)
             prv.draggedDepth = delegate.depth
-            prv.dragStartY = delegate.mapToItem(layoutPanelTreeView.contentItem, 0, 0).y
-            prv.draggedItem = delegate.item
 
-            root.model.startActiveDrag()
-
-            if (delegate.isExpanded) {
-                layoutPanelTreeView.collapse(delegate.row)
-            }
-        }
-
-        function endDrag() {
-            const wasDragging = Boolean(prv.draggedItem)
-
-            prv.draggedItem = null
-            prv.draggedIndex = null
-            prv.pressedDelegate = null
-
-            if (wasDragging) {
-                root.model.endActiveDrag()
-            }
-        }
-
-        function cancelDrag() {
-            prv.draggedItem = null
-            prv.draggedIndex = null
-        }
-
-        function moveDraggedItem(targetIndex) {
-            const sourceIndex = prv.draggedIndex
-            if (!sourceIndex || sourceIndex.row < 0 || targetIndex.row < 0) {
-                return
-            }
-
-            if (root.model.moveRows(sourceIndex.parent, sourceIndex.row, 1, targetIndex.parent, targetIndex.row)) {
-                prv.draggedIndex = root.model.index(targetIndex.row, 0, targetIndex.parent)
-            }
+            root.model.startActiveDrag(delegate.modelIndex())
         }
     }
 
@@ -211,16 +102,34 @@ Item {
             if (rowDragHandler.active) {
                 prv.startDrag()
             } else {
-                prv.endDrag()
+                prv.pressedDelegate = null
+                root.model.endActiveDrag()
             }
+        }
+    }
+
+    StyledMenuLoader {
+        id: rowContextMenu
+
+        menuAnchorItem: root.Window.window ? root.Window.window.contentItem : null
+
+        onHandleMenuItem: function(itemId) {
+            root.model.handleRowContextMenuItem(itemId)
         }
     }
 
     Connections {
         target: root.model
 
-        function onModelAboutToBeReset() {
-            prv.cancelDrag()
+        function onExpandedChanged(index, expanded) {
+            const row = layoutPanelTreeView.rowAtIndex(index)
+            if (expanded) {
+                layoutPanelTreeView.expand(row)
+            } else {
+                layoutPanelTreeView.collapse(row)
+            }
+
+            Qt.callLater(layoutPanelTreeView.forceLayout)
         }
     }
 
@@ -234,7 +143,7 @@ Item {
         model: root.model
 
         onLayoutChanged: {
-            prv.restoreFocus()
+            root.model.restoreNavigation()
         }
 
         columnWidthProvider: function(column) {
@@ -253,187 +162,109 @@ Item {
         Loader {
             id: draggedItemLoader
 
-            active: Boolean(prv.draggedItem)
+            active: Boolean(root.model.draggedItem)
 
-            width: layoutPanelTreeView.width
-            height: prv.rowContentHeight
+            readonly property bool isGroup: root.model.draggedItem?.type === LayoutPanelItemType.SHARED_PART
+            readonly property int inset: root.sideMargin - (draggedItemLoader.isGroup ? prv.groupPadding : 0)
+
+            x: draggedItemLoader.inset
+            width: layoutPanelTreeView.width - 2 * draggedItemLoader.inset
+            height: prv.rowContentHeight + (draggedItemLoader.isGroup ? 2 * prv.groupPadding : 0)
             y: prv.dragStartY + rowDragHandler.centroid.position.y - rowDragHandler.centroid.pressPosition.y
             z: 2 // above the rows
 
-            Drag.active: rowDragHandler.active
+            // Not rowDragHandler.active: rows must exit after endActiveDrag()
+            Drag.active: Boolean(root.model.draggedItem)
             Drag.source: draggedItemLoader
             Drag.hotSpot.x: draggedItemLoader.width / 2
             Drag.hotSpot.y: draggedItemLoader.height / 2
 
-            sourceComponent: LayoutPanelItemDelegate {
+            sourceComponent: LayoutPanelCard {
                 treeView: layoutPanelTreeView
-                item: prv.draggedItem
-                modelIndex: prv.draggedIndex
+                item: root.model.draggedItem
                 row: -1
                 depth: prv.draggedDepth
                 isExpanded: false
                 isDragged: true
 
-                sideMargin: root.sideMargin
-                cardRadius: prv.cardRadius
+                contentPadding: draggedItemLoader.isGroup ? prv.groupPadding : 0
+                cardRadius: draggedItemLoader.isGroup ? prv.groupRadius : prv.cardRadius
 
                 navigation.enabled: false
             }
         }
 
-        delegate: DropArea {
-            id: dropArea
+        delegate: LayoutPanelTreeDelegate {
+            id: treeDelegate
 
-            required property TreeView treeView
-            required property int row
-            required property int column
-            required property int depth
-            required property bool expanded
-            required property AbstractLayoutPanelTreeItem item
+            treeModel: root.model
+            navigationPanel: treeNavigationPanel
 
-            readonly property var modelIndex: dropArea.treeView.index(dropArea.row, dropArea.column)
-            readonly property bool isDragged: Boolean(prv.draggedItem) && dropArea.item === prv.draggedItem
+            draggedItem: root.model.draggedItem
+            hoveredGroupHeader: prv.hoveredGroupRow?.groupHeader ?? null
+            pressedGroupHeader: prv.pressedGroupHeader
 
-            readonly property bool isCardBottom: dropArea.depth === 0
-                                                 ? !dropArea.expanded
-                                                 : dropArea.item?.type === LayoutPanelItemType.CONTROL_ADD_STAFF
+            sideMargin: root.sideMargin
+            cardRadius: prv.cardRadius
+            cardHeight: prv.rowContentHeight
+            groupPadding: prv.groupPadding
+            groupRadius: prv.groupRadius
 
-            implicitHeight: prv.rowContentHeight + (dropArea.isCardBottom ? prv.itemSpacing : 0)
-
-            // The gaps between cards; clicks on the cards are handled by the rows
-            MouseArea {
-                anchors.fill: parent
-                onClicked: root.model.clearSelection()
+            onGroupHoverChanged: function(hovered) {
+                if (hovered) {
+                    prv.hoveredGroupRow = treeDelegate
+                } else if (prv.hoveredGroupRow === treeDelegate) {
+                    prv.hoveredGroupRow = null
+                }
             }
 
-            // Where the dragged row will land; its slot follows the drag, as rows are moved live
-            Rectangle {
-                width: parent.width
-                height: prv.rowContentHeight
-
-                visible: dropArea.isDragged
-
-                radius: prv.cardRadius
-                color: Qt.rgba(ui.theme.accentColor.r, ui.theme.accentColor.g, ui.theme.accentColor.b, 0.15)
-                border.width: 1.5
-                border.color: ui.theme.accentColor
+            onGroupPressChanged: function(pressed) {
+                prv.pressedGroupHeader = pressed ? treeDelegate.groupHeader : null
             }
 
-            Loader {
-                width: parent.width
-                height: prv.rowContentHeight
+            onCardPressed: function(card) {
+                prv.pressedDelegate = card
+            }
 
-                opacity: dropArea.isDragged ? 0 : 1
-
-                sourceComponent: dropArea.item?.type === LayoutPanelItemType.CONTROL_ADD_STAFF
-                                 ? addStaffButtonComponent : treeItemDelegateComponent
-
-                Component {
-                    id: treeItemDelegateComponent
-
-                    LayoutPanelItemDelegate {
-                        id: itemDelegate
-
-                        treeView: layoutPanelTreeView
-                        item: dropArea.item
-                        modelIndex: dropArea.modelIndex
-                        row: dropArea.row
-                        depth: dropArea.depth
-                        isExpanded: dropArea.expanded
-
-                        sideMargin: root.sideMargin
-                        cardRadius: prv.cardRadius
-
-                        navigation.name: itemDelegate.item?.title || "LayoutPanelItemDelegate"
-                        navigation.panel: treeNavigationPanel
-                        navigation.row: dropArea.row
-                        navigation.onActiveChanged: {
-                            if (itemDelegate.navigation.active) {
-                                prv.currentItemNavigationName = itemDelegate.navigation.name
-                                layoutPanelTreeView.positionViewAtRow(dropArea.row, TableView.Contain)
-                            }
-                        }
-
-                        onClicked: {
-                            if (itemDelegate.isSelectable) {
-                                root.model.selectRow(dropArea.modelIndex)
-                            }
-                        }
-
-                        onDoubleClicked: {
-                            if (itemDelegate.isExpandable) {
-                                prv.setExpanded(itemDelegate, !itemDelegate.isExpanded)
-                            }
-                        }
-
-                        onExpandRequested: function(expand) {
-                            prv.setExpanded(itemDelegate, expand)
-                        }
-
-                        onRemoveSelectionRequested: {
-                            root.model.removeSelectedRows()
-                        }
-
-                        onChangeVisibilityOfSelectedRowsRequested: function(visible) {
-                            root.model.changeVisibilityOfSelectedRows(visible)
-                        }
-
-                        onChangeVisibilityRequested: function(modelIndex, visible) {
-                            root.model.changeVisibility(modelIndex, visible)
-                        }
-
-                        onChangeEnabledOfSelectedRowsRequested: function(enabled) {
-                            root.model.changeEnabledOfSelectedRows(enabled)
-                        }
-
-                        onChangeEnabledRequested: function(modelIndex, enabled) {
-                            root.model.changeEnabled(modelIndex, enabled)
-                        }
-
-                        onMousePressed: {
-                            prv.pressedDelegate = itemDelegate
-                        }
-
-                        onMouseReleased: {
-                            Qt.callLater(prv.releasePressedDelegate)
-                        }
-
-                        onIsPopupOpenedChanged: {
-                            prv.isPopupOpened = itemDelegate.isPopupOpened
-                        }
+            // Also on drag start; the drag clears pressedDelegate itself
+            onCardReleased: {
+                Qt.callLater(function() {
+                    if (!rowDragHandler.active) {
+                        prv.pressedDelegate = null
                     }
-                }
-
-                Component {
-                    id: addStaffButtonComponent
-
-                    LayoutPanelAddStaffButton {
-                        title: dropArea.item?.title || ""
-
-                        navigation.panel: treeNavigationPanel
-                        navigation.row: dropArea.row
-
-                        depth: dropArea.depth
-                        sideMargin: root.sideMargin
-                        cardRadius: prv.cardRadius
-
-                        onClicked: {
-                            dropArea.item.appendNewItem()
-                        }
-                    }
-                }
+                })
             }
 
-            onEntered: function(drag) {
-                if (!prv.draggedItem || !dropArea.item) {
-                    return
-                }
+            onExpandRequested: function(card, expand) {
+                root.model.setExpanded(card.modelIndex(), expand)
+            }
 
-                if (dropArea.item === prv.draggedItem || !dropArea.item.canAcceptDrop(prv.draggedItem)) {
-                    return
-                }
+            onPopupOpenedChanged: function(opened) {
+                prv.isPopupOpened = opened
+            }
 
-                Qt.callLater(prv.moveDraggedItem, dropArea.modelIndex)
+            onNavigationActivated: function(name) {
+                prv.currentItemNavigationName = name
+            }
+
+            onDragMoved: function(position) {
+                root.model.dragEnter(treeDelegate.modelIndex(), position)
+            }
+
+            onDragLeft: {
+                root.model.dragLeave(treeDelegate.modelIndex())
+            }
+
+            onContextMenuRequested: function(card, x, y) {
+                const pos = card.mapToItem(root, x, y)
+
+                // Once the click is handled
+                Qt.callLater(function() {
+                    const items = root.model.rowContextMenuItems()
+                    if (items.length > 0) {
+                        rowContextMenu.open(items, pos.x, pos.y)
+                    }
+                })
             }
         }
     }

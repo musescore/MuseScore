@@ -22,9 +22,14 @@
 
 #pragma once
 
+#include <optional>
+#include <vector>
+
 #include "abstractlayoutpaneltreeitem.h"
 
 namespace mu::instrumentsscene {
+class PartTreeItem;
+
 class RootTreeItem : public AbstractLayoutPanelTreeItem
 {
     Q_OBJECT
@@ -35,11 +40,14 @@ class RootTreeItem : public AbstractLayoutPanelTreeItem
 public:
     RootTreeItem(notation::IMasterNotationPtr masterNotation, notation::INotationPtr notation, QObject* parent = nullptr);
 
-    void moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent, int destinationRow,
-                      bool updateNotation) override;
+    void applyChildrenOrderToScore() override;
 
-    void applyToScore() override;
+    bool canRemoveChildren(const QList<AbstractLayoutPanelTreeItem*>& children) const override;
 
-    void removeChildren(int row, int count, bool deleteChild) override;
+    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow) const override;
+
+    //! The instrument, group and markings rows in score order, a group's rows after it
+    std::vector<AbstractLayoutPanelTreeItem*> partLevelRows() const;
+    PartTreeItem* partItem(const muse::ID& partId) const;
 };
 }

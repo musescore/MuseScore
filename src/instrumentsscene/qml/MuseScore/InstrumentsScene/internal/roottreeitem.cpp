@@ -21,8 +21,6 @@
  */
 #include "roottreeitem.h"
 
-#include <algorithm>
-
 #include "engraving/dom/score.h"
 
 #include "parttreeitem.h"
@@ -37,35 +35,70 @@ static inline bool isPartItem(const AbstractLayoutPanelTreeItem* item)
     return item->type() == LayoutPanelItemType::PART || item->type() == LayoutPanelItemType::SHARED_PART;
 }
 
+static const PartTreeItem* nextPartItemAfter(const std::vector<AbstractLayoutPanelTreeItem*>& items, size_t row)
+{
+    for (size_t i = row + 1; i < items.size(); ++i) {
+        if (items.at(i)->type() != LayoutPanelItemType::SYSTEM_OBJECTS_LAYER) {
+            return dynamic_cast<const PartTreeItem*>(items.at(i));
+        }
+    }
+
+    return nullptr;
+}
+
 RootTreeItem::RootTreeItem(IMasterNotationPtr masterNotation, INotationPtr notation, QObject* parent)
     : AbstractLayoutPanelTreeItem(LayoutPanelItemType::ROOT, masterNotation, notation, parent)
 {
 }
 
-void RootTreeItem::moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent,
-                                int destinationRow, bool updateNotation)
+std::vector<AbstractLayoutPanelTreeItem*> RootTreeItem::partLevelRows() const
 {
-    AbstractLayoutPanelTreeItem::moveChildren(sourceRow, count, destinationParent, destinationRow, updateNotation);
+    std::vector<AbstractLayoutPanelTreeItem*> rows;
+    rows.reserve(childCount());
 
-    if (updateNotation) {
-        applyToScore();
+    for (AbstractLayoutPanelTreeItem* child : childItems()) {
+        rows.push_back(child);
+        if (child->type() == LayoutPanelItemType::SHARED_PART) {
+            const QList<AbstractLayoutPanelTreeItem*>& members = child->childItems();
+            rows.insert(rows.end(), members.cbegin(), members.cend());
+        }
     }
+
+    return rows;
 }
 
-void RootTreeItem::applyToScore()
+PartTreeItem* RootTreeItem::partItem(const ID& partId) const
 {
-    IDList partIds;
-    std::vector<std::pair<SystemObjectsLayerTreeItem*, const Staff*> > layerDestinations;
-    std::vector<INotationParts::SystemObjectsMove> moves;
-    const Part* partBelow = nullptr;
+    for (AbstractLayoutPanelTreeItem* child : childItems()) {
+        if (child->type() == LayoutPanelItemType::PART && child->id() == partId) {
+            return static_cast<PartTreeItem*>(child);
+        }
 
-    for (int row = childCount() - 1; row >= 0; --row) {
-        AbstractLayoutPanelTreeItem* child = childAtRow(row);
-        if (isPartItem(child)) {
-            if (notation()->parts()->partExists(child->id())) {
-                partIds.push_back(child->id());
+        if (child->type() == LayoutPanelItemType::SHARED_PART) {
+            if (AbstractLayoutPanelTreeItem* member = child->childAtId(partId, LayoutPanelItemType::PART)) {
+                return static_cast<PartTreeItem*>(member);
             }
-            partBelow = static_cast<const PartTreeItem*>(child)->part();
+        }
+    }
+
+    return nullptr;
+}
+
+void RootTreeItem::applyChildrenOrderToScore()
+{
+    INotationParts::PartsLayout layout;
+    std::vector<std::pair<SystemObjectsLayerTreeItem*, const Staff*> > layerDestinations;
+
+    const std::vector<AbstractLayoutPanelTreeItem*> rows = partLevelRows();
+
+    for (size_t row = 0; row < rows.size(); ++row) {
+        AbstractLayoutPanelTreeItem* child = rows.at(row);
+        if (isPartItem(child)) {
+            INotationParts::PartPlacement placement { child->id() };
+            if (child->parentItem() != this) {
+                placement.sharedPartId = child->parentItem()->id();
+            }
+            layout.parts.push_back(placement);
             continue;
         }
 
@@ -76,6 +109,8 @@ void RootTreeItem::applyToScore()
 
         auto layer = static_cast<SystemObjectsLayerTreeItem*>(child);
         const Staff* staff = layer->staff();
+        const PartTreeItem* partItemBelow = nextPartItemAfter(rows, row);
+        const Part* partBelow = partItemBelow ? partItemBelow->part() : nullptr;
         const Staff* destination = nullptr;
 
         if (!partBelow) {
@@ -87,13 +122,10 @@ void RootTreeItem::applyToScore()
         }
 
         layerDestinations.emplace_back(layer, destination);
-        moves.push_back({ staff->id(), destination->id(), !partBelow });
+        layout.systemObjects.push_back({ staff->id(), destination->id(), !partBelow });
     }
 
-    std::reverse(partIds.begin(), partIds.end());
-    std::reverse(moves.begin(), moves.end());
-
-    notation()->parts()->reorderParts(partIds, moves);
+    notation()->parts()->setPartsLayout(layout);
 
     // Markings that couldn't move are put back when the panel updates its markings rows
     for (const auto& [layer, destination] : layerDestinations) {
@@ -101,25 +133,18 @@ void RootTreeItem::applyToScore()
     }
 }
 
-void RootTreeItem::removeChildren(int row, int count, bool deleteChild)
+bool RootTreeItem::canRemoveChildren(const QList<AbstractLayoutPanelTreeItem*>&) const
 {
-    if (deleteChild) {
-        IDList partIds;
-        IDList stavesIds;
+    return true;
+}
 
-        for (int i = row; i < row + count; ++i) {
-            const AbstractLayoutPanelTreeItem* child = childAtRow(i);
-
-            if (isPartItem(child)) {
-                partIds.push_back(child->id());
-            } else if (child->type() == LayoutPanelItemType::SYSTEM_OBJECTS_LAYER) {
-                stavesIds.push_back(child->id());
-            }
-        }
-
-        masterNotation()->notation()->parts()->removeParts(partIds);
-        masterNotation()->notation()->parts()->removeSystemObjects(stavesIds);
+std::optional<RootTreeItem::RowMove> RootTreeItem::resolveMove(int firstRow, int lastRow, int targetRow) const
+{
+    // The top markings row stays first
+    const int minRow = childType(0) == LayoutPanelItemType::SYSTEM_OBJECTS_LAYER ? 1 : 0;
+    if (firstRow < minRow || targetRow < minRow) {
+        return std::nullopt;
     }
 
-    AbstractLayoutPanelTreeItem::removeChildren(row, count, deleteChild);
+    return AbstractLayoutPanelTreeItem::resolveMove(firstRow, lastRow, targetRow);
 }

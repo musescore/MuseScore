@@ -13,3 +13,8 @@ TC2_CreateSimpleScoreByTemplate
 TC3_UsingNoteInputToolbar
 TC5_UsingInstruments
 TC8_EngravingText
+TC11_MeasuresUndoRedo
+TC12_ScorePartsSaveReopen
+TC13_Tuplets
+TC14_GuitarTabCustomPart
+TC15_TransposingInstruments

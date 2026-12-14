@@ -42,7 +42,7 @@ public:
     MOCK_METHOD(INotationPtr, notation, (), (override));
     MOCK_METHOD(int, mscVersion, (), (const, override));
 
-    MOCK_METHOD(IExcerptNotationPtr, createEmptyExcerpt, (const QString& name), (const, override));
+    MOCK_METHOD(IExcerptNotationPtr, createEmptyExcerpt, (const muse::String& name), (const, override));
     MOCK_METHOD(const ExcerptNotationList&, excerpts, (), (const, override));
     MOCK_METHOD(muse::async::Notification, excerptsChanged, (), (const, override));
     MOCK_METHOD(const ExcerptNotationList&, potentialExcerpts, (), (const, override));

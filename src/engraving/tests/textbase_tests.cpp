@@ -41,7 +41,7 @@
 
 using namespace mu::engraving;
 
-static const String TEXTBASE_DATA_DIR("textbase_data/");
+static const muse::io::path_t TEXTBASE_DATA_DIR("textbase_data/");
 
 class Engraving_TextBaseTests : public ::testing::Test
 {
@@ -63,14 +63,14 @@ Dynamic* Engraving_TextBaseTests::addDynamic(MasterScore* score)
 
 TEST_F(Engraving_TextBaseTests, createDynamic)
 {
-    MasterScore* score = ScoreRW::readScore(u"test.mscx");
+    MasterScore* score = ScoreRW::readScore("test.mscx");
     addDynamic(score);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"createDynamic.mscx", TEXTBASE_DATA_DIR + u"createDynamic-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "createDynamic.mscx", TEXTBASE_DATA_DIR + "createDynamic-ref.mscx"));
 }
 
 TEST_F(Engraving_TextBaseTests, dynamicAddTextBefore)
 {
-    MasterScore* score = ScoreRW::readScore(u"test.mscx");
+    MasterScore* score = ScoreRW::readScore("test.mscx");
     Dynamic* dynamic = addDynamic(score);
     EditData ed;
     dynamic->startEdit(ed);
@@ -78,12 +78,12 @@ TEST_F(Engraving_TextBaseTests, dynamicAddTextBefore)
     score->undo(new InsertText(dynamic->cursor(), String(u"poco ")));
     score->endCmd();
     dynamic->endEdit(ed);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"dynamicAddTextBefore.mscx", TEXTBASE_DATA_DIR + u"dynamicAddTextBefore-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "dynamicAddTextBefore.mscx", TEXTBASE_DATA_DIR + "dynamicAddTextBefore-ref.mscx"));
 }
 
 TEST_F(Engraving_TextBaseTests, dynamicAddTextAfter)
 {
-    MasterScore* score = ScoreRW::readScore(u"test.mscx");
+    MasterScore* score = ScoreRW::readScore("test.mscx");
     Dynamic* dynamic = addDynamic(score);
     EditData ed;
     ed.s = String(u" ma non troppo");
@@ -93,12 +93,12 @@ TEST_F(Engraving_TextBaseTests, dynamicAddTextAfter)
     dynamic->edit(ed);
     score->endCmd();
     dynamic->endEdit(ed);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"dynamicAddTextAfter.mscx", TEXTBASE_DATA_DIR + u"dynamicAddTextAfter-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "dynamicAddTextAfter.mscx", TEXTBASE_DATA_DIR + "dynamicAddTextAfter-ref.mscx"));
 }
 
 TEST_F(Engraving_TextBaseTests, dynamicAddTextNoItalic)
 {
-    MasterScore* score = ScoreRW::readScore(u"test.mscx");
+    MasterScore* score = ScoreRW::readScore("test.mscx");
     Dynamic* dynamic = addDynamic(score);
     EditData ed;
     dynamic->startEdit(ed);
@@ -107,7 +107,7 @@ TEST_F(Engraving_TextBaseTests, dynamicAddTextNoItalic)
     score->undo(new InsertText(dynamic->cursor(), String(u"moderately ")));
     score->endCmd();
     dynamic->endEdit(ed);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"dynamicAddTextNoItalic.mscx", TEXTBASE_DATA_DIR + u"dynamicAddTextNoItalic-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "dynamicAddTextNoItalic.mscx", TEXTBASE_DATA_DIR + "dynamicAddTextNoItalic-ref.mscx"));
 }
 
 StaffText* Engraving_TextBaseTests::addStaffText(MasterScore* score)
@@ -122,7 +122,7 @@ StaffText* Engraving_TextBaseTests::addStaffText(MasterScore* score)
 
 TEST_F(Engraving_TextBaseTests, getFontStyleProperty)
 {
-    MasterScore* score = ScoreRW::readScore(u"test.mscx");
+    MasterScore* score = ScoreRW::readScore("test.mscx");
     StaffText* staffText = addStaffText(score);
     EditData ed;
     staffText->startEdit(ed);
@@ -145,7 +145,7 @@ TEST_F(Engraving_TextBaseTests, getFontStyleProperty)
 
 TEST_F(Engraving_TextBaseTests, undoChangeFontStyleProperty)
 {
-    MasterScore* score = ScoreRW::readScore(u"test.mscx");
+    MasterScore* score = ScoreRW::readScore("test.mscx");
     StaffText* staffText = addStaffText(score);
     staffText->setXmlText(u"normal <b>bold</b> <u>underline</u> <i>italic</i>");
     score->renderer()->layoutItem(staffText);
@@ -183,7 +183,7 @@ TEST_F(Engraving_TextBaseTests, undoChangeFontStyleProperty)
 
 TEST_F(Engraving_TextBaseTests, undoChangeFontSizeEmptyLines)   // Testcase for Issue #19571
 {
-    MasterScore* score = ScoreRW::readScore(u"test.mscx");
+    MasterScore* score = ScoreRW::readScore("test.mscx");
     StaffText* staffText = addStaffText(score);
 
     String originalText = u"<font size=\"25\"/>Line 1\nLine 2\n\n\nLine 5"; // Two lines of text, two empty lines, one line of text.
@@ -212,7 +212,7 @@ TEST_F(Engraving_TextBaseTests, undoChangeFontSizeEmptyLines)   // Testcase for 
 
 TEST_F(Engraving_TextBaseTests, musicalSymbolsNotBold)
 {
-    MasterScore* score = ScoreRW::readScore(u"test.mscx");
+    MasterScore* score = ScoreRW::readScore("test.mscx");
     StaffText* staffText = addStaffText(score);
     staffText->setXmlText(u"<b>Allegro <sym>metNoteQuarterUp</sym> = 120</b>");
     score->renderer()->layoutItem(staffText);
@@ -223,7 +223,7 @@ TEST_F(Engraving_TextBaseTests, musicalSymbolsNotBold)
 
 TEST_F(Engraving_TextBaseTests, musicalSymbolsNotItalic)
 {
-    MasterScore* score = ScoreRW::readScore(u"test.mscx");
+    MasterScore* score = ScoreRW::readScore("test.mscx");
     Dynamic* dynamic = addDynamic(score);
     dynamic->setXmlText(u"molto <sym>dynamicForte</sym>");
     score->renderer()->layoutItem(dynamic);
@@ -238,7 +238,7 @@ TEST_F(Engraving_TextBaseTests, lineBreakTest)
 
     // Write
     {
-        MasterScore* score = ScoreRW::readScore(TEXTBASE_DATA_DIR + u"lineBreak.mscx");
+        MasterScore* score = ScoreRW::readScore(TEXTBASE_DATA_DIR + "lineBreak.mscx");
         StaffText* staffText = addStaffText(score);
         // Set xmltext with \n between <tags>
         staffText->setXmlText(TEXT);
@@ -246,12 +246,12 @@ TEST_F(Engraving_TextBaseTests, lineBreakTest)
         staffText->genText();
         // Save to file
         // \n should be converted to <br/>
-        EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"lineBreak.mscx", TEXTBASE_DATA_DIR + u"lineBreak-ref.mscx"));
+        EXPECT_TRUE(ScoreComp::saveCompareScore(score, "lineBreak.mscx", TEXTBASE_DATA_DIR + "lineBreak-ref.mscx"));
     }
 
     // Read
     {
-        MasterScore* score = ScoreRW::readScore(u"lineBreak.mscx", true);
+        MasterScore* score = ScoreRW::readScore("lineBreak.mscx", true);
         ASSERT_TRUE(score);
         Segment* seg = score->firstSegment(SegmentType::ChordRest);
         ASSERT_TRUE(seg);

@@ -23,6 +23,8 @@
 #include "score.h"
 #include "staff.h"
 
+#include <algorithm>
+#include <limits>
 #include <sstream>
 #include <utility>
 
@@ -81,13 +83,33 @@ void SharedPart::removeOriginPart(Part* p)
     computeIsSameInstruments();
 }
 
-Part* SharedPart::mappedOriginPart(track_idx_t sharedTrack, const Fraction& tick) const
+void SharedPart::sortOriginParts()
+{
+    const std::vector<Part*>& parts = score()->parts();
+    std::unordered_map<Part*, size_t> order;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        order[parts[i]] = i;
+    }
+
+    std::sort(m_originParts.begin(), m_originParts.end(), [&order](Part* part1, Part* part2) {
+        return order.at(part1) < order.at(part2);
+    });
+}
+
+Staff* SharedPart::mappedOriginStaff(track_idx_t sharedTrack, const Fraction& tick) const
 {
     const SharedTrackMap& trackMap = staveSharingStateAtTick(tick.negative() ? Fraction(0, 1) : tick).sharedTrackMap();
 
     track_idx_t originTrack = muse::key(trackMap, sharedTrack, muse::nidx);
 
-    const Staff* originStaff = originTrack != muse::nidx ? score()->staff(track2staff(originTrack)) : nullptr;
+    Staff* originStaff = originTrack != muse::nidx ? score()->staff(track2staff(originTrack)) : nullptr;
+
+    return originStaff;
+}
+
+Part* SharedPart::mappedOriginPart(track_idx_t sharedTrack, const Fraction& tick) const
+{
+    const Staff* originStaff = mappedOriginStaff(sharedTrack, tick);
     return originStaff ? originStaff->part() : nullptr;
 }
 
@@ -104,7 +126,12 @@ const Part* SharedPart::originPart(track_idx_t sharedTrack, const Fraction& tick
 
 Part* SharedPart::originPartForStaff(staff_idx_t sharedStaffIdx, const Fraction& tick) const
 {
-    return mappedOriginPart(staff2track(sharedStaffIdx, 0), tick);
+    return mappedOriginPart(staff2track(sharedStaffIdx), tick);
+}
+
+Staff* SharedPart::originStaffForStaff(staff_idx_t sharedStaffIdx, const Fraction& tick) const
+{
+    return mappedOriginStaff(staff2track(sharedStaffIdx), tick);
 }
 
 const StaveSharingState& SharedPart::staveSharingStateAtTick(const Fraction& tick) const
@@ -203,6 +230,32 @@ Fraction SharedPart::nextUserModifiedStaveSharingTick(const Fraction& tick) cons
     return score()->endTick();
 }
 
+std::optional<Fraction> SharedPart::currentUserModifiedStaveSharingTick(const Fraction& tick) const
+{
+    // Computed states are skipped, as layout can store one at the start of each system within a user change's range
+    for (auto iter = m_staveSharingStateByTick.upper_bound(tick); iter != m_staveSharingStateByTick.begin();) {
+        --iter;
+        if (iter->second.isUserModified()) {
+            return iter->second.isReset() ? std::nullopt : std::optional<Fraction>(iter->first);
+        }
+    }
+
+    return std::nullopt;
+}
+
+std::optional<Fraction> SharedPart::prevUserModifiedStaveSharingTick(const Fraction& tick) const
+{
+    // Computed states are skipped, as layout can store one at the start of each system within a user change's range
+    for (auto iter = m_staveSharingStateByTick.lower_bound(tick); iter != m_staveSharingStateByTick.begin();) {
+        --iter;
+        if (iter->second.isUserModified()) {
+            return iter->second.isReset() ? std::nullopt : std::optional<Fraction>(iter->first);
+        }
+    }
+
+    return std::nullopt;
+}
+
 bool SharedPart::isSameInstrumentsAtTick(const Fraction& tick)
 {
     if (m_originParts.empty()) {
@@ -224,33 +277,68 @@ void SharedPart::computeIsSameInstruments()
     m_isSameInstruments = isSameInstrumentsAtTick(Fraction(0, 1));
 }
 
+static std::pair<String, int> splitTrailingNumber(const String& name)
+{
+    // "Trumpet 2" -> { "Trumpet", 2 }; "Flutes" -> { "Flutes", 0 }
+    size_t start = name.size();
+    while (start > 0 && name.at(start - 1).isDigit()) {
+        --start;
+    }
+
+    if (start == name.size()) {
+        return { name, 0 };
+    }
+
+    return { name.left(start).trimmed(), name.mid(start).toInt() };
+}
+
 String SharedPart::partName() const
 {
+    String commonName;
+    bool hasMixedNames = false;
+    int firstNumber = std::numeric_limits<int>::max();
+    int lastNumber = std::numeric_limits<int>::min();
+
+    for (const Part* originPart : originParts()) {
+        const auto [name, nameNumber] = splitTrailingNumber(originPart->partName().simplified());
+
+        // The instrument's number; else one in its name (e.g. "Violins 1" from a template)
+        const int instrumentNumber = originPart->instrument()->number();
+        const int number = instrumentNumber > 0 ? instrumentNumber : nameNumber;
+
+        if (commonName.empty()) {
+            commonName = name;
+        } else if (name != commonName) {
+            hasMixedNames = true;
+        }
+
+        if (number > 0) {
+            firstNumber = std::min(firstNumber, number);
+            lastNumber = std::max(lastNumber, number);
+        }
+    }
+
+    // no numbers, a single number, or different instruments
+    if (hasMixedNames || commonName.empty() || firstNumber >= lastNumber) {
+        return instrumentName();
+    }
+
+    // e.g. "Trumpet 1–3"
+    return commonName + u" " + String::number(firstNumber) + u"–" + String::number(lastNumber);
+}
+
+String SharedPart::instrumentName() const
+{
     const Instrument* i = instrument();
-    String fullName = i->longName();
+    String name = i->longName();
 
     const String& transp = i->transposition();
     if (!transp.empty()) {
         //: For instrument transposition, e.g. Horn in F
-        fullName += u" " + muse::mtrc("engraving", "in") + u" " + transp;
+        name += u" " + muse::mtrc("engraving", "in") + u" " + transp;
     }
 
-    int firstNumber = 10000;
-    int lastNumber = 0;
-
-    for (const Part* originPart : originParts()) {
-        int number = originPart->instrument()->number();
-        firstNumber = std::min(firstNumber, number);
-        lastNumber = std::max(lastNumber, number);
-    }
-
-    if (firstNumber == lastNumber) {
-        return fullName;
-    }
-
-    fullName += u" " + String::number(firstNumber) + u"-" + String::number(lastNumber);
-
-    return fullName;
+    return name;
 }
 
 PropertyValue SharedPart::getProperty(Pid pid) const

@@ -121,7 +121,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace mu::engraving;
 
@@ -1066,7 +1065,7 @@ void Score::spatiumChanged(double oldValue, double newValue)
     for (Staff* staff : m_staves) {
         staff->spatiumChanged(oldValue, newValue);
     }
-    m_layoutOptions.noteHeadWidth = m_engravingFont->width(SymId::noteheadBlack, newValue / style().defaultSpatium());
+    m_layoutOptions.noteHeadWidth = m_engravingFont->width(resolveSym(SymId::noteheadBlack), newValue / style().defaultSpatium());
     updatePaddingTables();
 }
 
@@ -1160,6 +1159,7 @@ void Score::addElement(EngravingItem* element)
     case ElementType::VOLTA:
     case ElementType::TRILL:
     case ElementType::VIBRATO:
+    case ElementType::BOXLINE:
     case ElementType::PEDAL:
     case ElementType::TEXTLINE:
     case ElementType::HAIRPIN:
@@ -1356,6 +1356,7 @@ void Score::removeElement(EngravingItem* element)
     case ElementType::VOLTA:
     case ElementType::TRILL:
     case ElementType::VIBRATO:
+    case ElementType::BOXLINE:
     case ElementType::PEDAL:
     case ElementType::LET_RING:
     case ElementType::GRADUAL_TEMPO_CHANGE:
@@ -1634,6 +1635,12 @@ double Score::utick2utime(int tick) const
 int Score::utime2utick(double utime) const
 {
     return tempoTimeline(/*expandRepeats*/ true).utime2utick(utime);
+}
+
+double Score::utickToPlayedTime(int utick, bool expandRepeats) const
+{
+    const int playedTick = expandRepeats ? utick : expandedRepeatList().utick2tick(utick);
+    return tempoTimeline(expandRepeats).utick2utime(playedTick);
 }
 
 const TempoTimeline& Score::tempoTimeline() const
@@ -2116,7 +2123,7 @@ void Score::cmdRemovePart(Part* part)
     }
 
     Transaction& tx = transactionManager()->currentOrDummyTransaction();
-    EditStaveSharing::handleRemovePart(tx, part);
+    EditStaveSharing::disconnectBeforeRemovingPart(tx, part);
 
     staff_idx_t sidx = staffIdx(part);
     size_t n = part->nstaves();
@@ -2368,11 +2375,12 @@ void Score::adjustKeySigs(track_idx_t sidx, track_idx_t eidx, KeyList km)
             if (staff->isDrumStaff(tick)) {
                 continue;
             }
+            Part* part = staff->originPart(tick);
             KeySigEvent key = i->second;
-            Interval v = staff->part()->instrument(tick)->transpose();
+            Interval v = part->instrument(tick)->transpose();
             if (!v.isZero() && !style().styleB(Sid::concertPitch) && !key.isAtonal()) {
                 v.flip();
-                key.setKey(Transpose::transposeKey(key.concertKey(), v, staff->part()->preferSharpFlat()));
+                key.setKey(Transpose::transposeKey(key.concertKey(), v, part->preferSharpFlat()));
             }
             staff->setKey(tick, key);
 
@@ -2398,10 +2406,10 @@ KeyList Score::keyList() const
     bool isFirstStaff = true;
     for (Staff* s : masterScore()->staves()) {
         if (!s->isDrumStaff(Fraction(0, 1))) {
-            KeyList* km = s->keyList();
+            const KeyList& km = s->keyList();
             if (isFirstStaff) {
                 isFirstStaff = false;
-                tmpKeymap.insert(km->begin(), km->end());
+                tmpKeymap.insert(km.begin(), km.end());
                 firstStaff = s;
                 continue;
             }
@@ -2409,23 +2417,20 @@ KeyList Score::keyList() const
             // in terms of ticks, tmpKeymap = intersection(tmpKeymap, km)
             // note that if every single staff has a custom local keysig on this tick,
             // we will just copy the one from the top staff.
-            auto currKey = km->begin();
+            auto currKey = km.begin();
             KeyList kl;
             for (auto key : tmpKeymap) {
-                if (key.first < (*currKey).first) {
-                    continue;
+                while (currKey != km.end() && currKey->first < key.first) {
+                    ++currKey;
                 }
-                while ((*currKey).first < key.first && currKey != km->end()) {
-                    currKey++;
-                }
-                if (currKey == km->end()) {
+                if (currKey == km.end()) {
                     break;
                 }
-                if (key.first == (*currKey).first) {
+                if (key.first == currKey->first) {
                     // there is a matching key sig on this staff
                     ++currKey;
                     kl.insert(key);
-                    if (currKey == km->end()) {
+                    if (currKey == km.end()) {
                         break;
                     }
                 }
@@ -2577,6 +2582,10 @@ void Score::sortStaves(std::vector<staff_idx_t>& dst)
         }
     }
     m_staves = dl;
+
+    for (SharedPart* sharedPart : sharedParts()) {
+        sharedPart->sortOriginParts();
+    }
 
     for (Measure* m = firstMeasure(); m; m = m->nextMeasure()) {
         m->sortStaves(dst);
@@ -3767,10 +3776,11 @@ void Score::cmdSelectSection()
 //    and all part scores (if there are any)
 //---------------------------------------------------------
 
-std::list<Score*> Score::scoreList()
+std::vector<Score*> Score::scoreList()
 {
-    std::list<Score*> scores;
+    std::vector<Score*> scores;
     MasterScore* root = masterScore();
+    scores.reserve(1 + root->excerpts().size());
     scores.push_back(root);
     for (const Excerpt* ex : root->excerpts()) {
         if (ex->excerptScore()) {
@@ -3808,7 +3818,7 @@ void Score::appendMeasures(int n)
     options.createMeasureRests = false;
 
     for (int i = 0; i < n; ++i) {
-        insertMeasure(ElementType::MEASURE, nullptr, options);
+        insertMeasure(transactionManager()->currentOrDummyTransaction(), ElementType::MEASURE, nullptr, options);
     }
 }
 
@@ -4236,7 +4246,7 @@ MeasureBase* Score::getNextPrevSectionBreak(MeasureBase* mb, bool dir) const
             // Find previous section break
             auto inCurrentSection { true };
             while (inCurrentSection && destination) {
-                if (destination->index()) {
+                if (destination->measureBaseIndex()) {
                     // Safety: SegFaults if invoking prev() when index=0
                     //         even when MeasureBase* is valid!
                     destination = destination->prev();
@@ -4577,8 +4587,8 @@ PropertyValue Score::getProperty(Pid /*id*/) const
 
 bool Score::setProperty(Pid /*id*/, const PropertyValue& /*v*/)
 {
+    UNREACHABLE;
     LOGD("Score::setProperty: unhandled id");
-    setLayoutAll();
     return true;
 }
 
@@ -4633,6 +4643,58 @@ void Score::setStyle(const MStyle& s, const bool overlap)
             style().set(sid, styleCopy.value(sid));
         }
     }
+}
+
+//---------------------------------------------------------
+//   resolveSym
+//---------------------------------------------------------
+
+SymId Score::resolveSym(SymId id) const
+{
+    if (!style().styleB(Sid::oversizedNoteheads) || !m_engravingFont || !m_engravingFont->hasOversizedNoteheadsSupport()) {
+        return id;
+    }
+
+    SymId oversizedId = SymId::noSym;
+    switch (id) {
+    case SymId::noteheadBlack:
+        oversizedId = SymId::noteheadBlackOversized;
+        break;
+    case SymId::noteheadHalf:
+        oversizedId = SymId::noteheadHalfOversized;
+        break;
+    case SymId::noteheadWhole:
+        oversizedId = SymId::noteheadWholeOversized;
+        break;
+    case SymId::noteheadDoubleWhole:
+        oversizedId = SymId::noteheadDoubleWholeOversized;
+        break;
+    case SymId::noteheadDoubleWholeSquare:
+        oversizedId = SymId::noteheadDoubleWholeSquareOversized;
+        break;
+    default:
+        return id;
+    }
+
+    return m_engravingFont->isValid(oversizedId) ? oversizedId : id;
+}
+
+//---------------------------------------------------------
+//   resolveSyms
+//---------------------------------------------------------
+
+SymIdList Score::resolveSyms(const SymIdList& symbols) const
+{
+    if (!style().styleB(Sid::oversizedNoteheads) || !m_engravingFont || !m_engravingFont->hasOversizedNoteheadsSupport()) {
+        return symbols;
+    }
+
+    SymIdList resolved;
+    resolved.reserve(symbols.size());
+    for (SymId id : symbols) {
+        resolved.push_back(resolveSym(id));
+    }
+    return resolved;
 }
 
 //---------------------------------------------------------
@@ -4993,7 +5055,7 @@ void Score::doLayoutRange(const Fraction& st, const Fraction& et)
     }
 
     m_engravingFont = engravingFonts()->fontByName(style().value(Sid::musicalSymbolFont).value<String>().toStdString());
-    m_layoutOptions.noteHeadWidth = m_engravingFont->width(SymId::noteheadBlack, style().spatium() / style().defaultSpatium());
+    m_layoutOptions.noteHeadWidth = m_engravingFont->width(resolveSym(SymId::noteheadBlack), style().spatium() / style().defaultSpatium());
 
     if (this->cmdState().layoutFlags & LayoutFlag::REBUILD_MIDI_MAPPING) {
         if (this->isMaster()) {

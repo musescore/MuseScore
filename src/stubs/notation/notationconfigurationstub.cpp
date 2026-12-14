@@ -23,201 +23,6 @@
 
 using namespace mu::notation;
 
-QColor NotationConfigurationStub::notationColor() const
-{
-    return QColor();
-}
-
-void NotationConfigurationStub::setNotationColor(const QColor&)
-{
-}
-
-muse::async::Notification NotationConfigurationStub::notationColorChanged() const
-{
-    static muse::async::Notification n;
-    return n;
-}
-
-void NotationConfigurationStub::resetNotationColor()
-{
-}
-
-QColor NotationConfigurationStub::backgroundColor() const
-{
-    return QColor();
-}
-
-void NotationConfigurationStub::setBackgroundColor(const QColor&)
-{
-}
-
-muse::io::path_t NotationConfigurationStub::backgroundWallpaperPath() const
-{
-    return muse::io::path_t();
-}
-
-const QPixmap& NotationConfigurationStub::backgroundWallpaper() const
-{
-    static QPixmap p;
-    return p;
-}
-
-void NotationConfigurationStub::setBackgroundWallpaperPath(const muse::io::path_t&)
-{
-}
-
-bool NotationConfigurationStub::backgroundUseColor() const
-{
-    return false;
-}
-
-void NotationConfigurationStub::setBackgroundUseColor(bool)
-{
-}
-
-void NotationConfigurationStub::resetBackground()
-{
-}
-
-muse::async::Notification NotationConfigurationStub::backgroundChanged() const
-{
-    static muse::async::Notification n;
-    return n;
-}
-
-QColor NotationConfigurationStub::foregroundColor() const
-{
-    return QColor();
-}
-
-void NotationConfigurationStub::setForegroundColor(const QColor&)
-{
-}
-
-muse::io::path_t NotationConfigurationStub::foregroundWallpaperPath() const
-{
-    return muse::io::path_t();
-}
-
-const QPixmap& NotationConfigurationStub::foregroundWallpaper() const
-{
-    static QPixmap p;
-    return p;
-}
-
-void NotationConfigurationStub::setForegroundWallpaperPath(const muse::io::path_t&)
-{
-}
-
-bool NotationConfigurationStub::foregroundUseColor() const
-{
-    return false;
-}
-
-void NotationConfigurationStub::setForegroundUseColor(bool)
-{
-}
-
-void NotationConfigurationStub::resetForeground()
-{
-}
-
-muse::async::Notification NotationConfigurationStub::foregroundChanged() const
-{
-    static muse::async::Notification n;
-    return n;
-}
-
-muse::io::path_t NotationConfigurationStub::wallpapersDefaultDirPath() const
-{
-    return muse::io::path_t();
-}
-
-bool NotationConfigurationStub::shouldInvertScore() const
-{
-    return false;
-}
-
-bool NotationConfigurationStub::scoreInversionEnabled() const
-{
-    return false;
-}
-
-void NotationConfigurationStub::setScoreInversionEnabled(bool)
-{
-}
-
-muse::async::Notification NotationConfigurationStub::scoreInversionChanged() const
-{
-    static muse::async::Notification n;
-    return n;
-}
-
-bool NotationConfigurationStub::isOnlyInvertInDarkTheme() const
-{
-    return false;
-}
-
-void NotationConfigurationStub::setOnlyInvertInDarkTheme(bool)
-{
-}
-
-muse::async::Notification NotationConfigurationStub::isOnlyInvertInDarkThemeChanged() const
-{
-    static muse::async::Notification n;
-    return n;
-}
-
-QColor NotationConfigurationStub::borderColor() const
-{
-    return QColor();
-}
-
-int NotationConfigurationStub::borderWidth() const
-{
-    return 1;
-}
-
-QColor NotationConfigurationStub::playbackCursorColor() const
-{
-    return QColor();
-}
-
-QColor NotationConfigurationStub::loopMarkerColor() const
-{
-    return QColor();
-}
-
-int NotationConfigurationStub::cursorOpacity() const
-{
-    return 1;
-}
-
-bool NotationConfigurationStub::thinNoteInputCursor() const
-{
-    return false;
-}
-
-QColor NotationConfigurationStub::selectionColor(engraving::voice_idx_t) const
-{
-    return QColor();
-}
-
-QColor NotationConfigurationStub::highlightSelectionColor(engraving::voice_idx_t) const
-{
-    return QColor();
-}
-
-QColor NotationConfigurationStub::dropRectColor() const
-{
-    return QColor();
-}
-
-muse::draw::Color NotationConfigurationStub::noteInputPreviewColor() const
-{
-    return muse::draw::Color();
-}
-
 bool NotationConfigurationStub::useNoteInputCursorInInputByDuration() const
 {
     return false;
@@ -272,9 +77,9 @@ muse::async::Notification NotationConfigurationStub::defaultZoomChanged() const
     return n;
 }
 
-QList<int> NotationConfigurationStub::possibleZoomPercentageList() const
+std::vector<int> NotationConfigurationStub::possibleZoomPercentageList() const
 {
-    return QList<int>();
+    return {};
 }
 
 AutomationLane NotationConfigurationStub::currentAutomationLane() const
@@ -292,12 +97,12 @@ muse::async::Notification NotationConfigurationStub::currentAutomationLaneChange
     return n;
 }
 
-qreal NotationConfigurationStub::scalingFromZoomPercentage(int) const
+double NotationConfigurationStub::scalingFromZoomPercentage(int) const
 {
     return 0.0;
 }
 
-int NotationConfigurationStub::zoomPercentageFromScaling(qreal) const
+int NotationConfigurationStub::zoomPercentageFromScaling(double) const
 {
     return 1;
 }
@@ -315,16 +120,6 @@ muse::async::Notification NotationConfigurationStub::mouseZoomPrecisionChanged()
 {
     static muse::async::Notification n;
     return n;
-}
-
-std::string NotationConfigurationStub::fontFamily() const
-{
-    return std::string();
-}
-
-int NotationConfigurationStub::fontSize() const
-{
-    return 20;
 }
 
 muse::io::path_t NotationConfigurationStub::userStylesPath() const

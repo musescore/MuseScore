@@ -25,7 +25,6 @@
 
 #include "settings.h"
 
-using namespace mu;
 using namespace mu::iex::mnxio;
 using namespace muse;
 

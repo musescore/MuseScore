@@ -80,11 +80,13 @@ public:
 
     void addOriginPart(Part* p);
     void removeOriginPart(Part* p);
+    void sortOriginParts();
     const std::vector<Part*>& originParts() const { return m_originParts; }
 
     const Part* originPart(track_idx_t sharedTrack, const Fraction& tick) const override;
     using Part::originPart;
     Part* originPartForStaff(staff_idx_t sharedStaffIdx, const Fraction& tick) const;
+    Staff* originStaffForStaff(staff_idx_t sharedStaffIdx, const Fraction& tick) const;
 
     String partName() const override;
 
@@ -105,13 +107,20 @@ public:
     void removeStaveSharingStatesBetweenTicks(const Fraction& startTick, const Fraction& endTick, bool removeUserChanges);
     std::map<Fraction, StaveSharingState> staveSharingStatesBetweenTicks(const Fraction& startTick, const Fraction& endTick) const;
     Fraction nextUserModifiedStaveSharingTick(const Fraction& tick) const;
+    // The tick of the user track map change in effect at tick, or nullopt if there is none or a reset is in effect
+    std::optional<Fraction> currentUserModifiedStaveSharingTick(const Fraction& tick) const;
+    // As currentUserModifiedStaveSharingTick, but for the change in effect just before tick
+    std::optional<Fraction> prevUserModifiedStaveSharingTick(const Fraction& tick) const;
 
     bool isSameInstrumentsAtTick(const Fraction& tick);
 
     bool isSameInstruments() const { return m_isSameInstruments; }
 
 private:
+    Staff* mappedOriginStaff(track_idx_t sharedTrack, const Fraction& tick) const;
     Part* mappedOriginPart(track_idx_t sharedTrack, const Fraction& tick) const;
+
+    String instrumentName() const;
 
     void computeIsSameInstruments();
     bool m_isSameInstruments = true;

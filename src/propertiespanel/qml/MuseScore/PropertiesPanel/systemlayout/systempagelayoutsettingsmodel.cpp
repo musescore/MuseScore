@@ -29,12 +29,24 @@
 
 #include "engraving/dom/score.h"
 #include "engraving/dom/page.h"
+#include "engraving/dom/system.h"
 
-#include "notationscene/notationcommands.h"
+#include "notation/notationcommands.h"
+#include "notation/types/viewmode.h"
 
 using namespace mu::propertiespanel;
 using namespace mu::notation;
 using namespace mu::engraving;
+
+static const std::vector<muse::rcommand::Command> SYSTEM_PAGE_COMMANDS = {
+    ToggleSystemLockCommand::id,
+    MoveMeasureToPrevSystemCommand::id,
+    MakeIntoSystemCommand::id,
+    TogglePageLockCommand::id,
+    MoveSystemToPrevPageCommand::id,
+    MoveSystemToNextPageCommand::id,
+    MakeIntoPageCommand::id
+};
 
 SystemPageLayoutSettingsModel::SystemPageLayoutSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx,
                                                              IElementRepositoryService* repository)
@@ -42,19 +54,33 @@ SystemPageLayoutSettingsModel::SystemPageLayoutSettingsModel(QObject* parent, co
 {
     setSectionType(PropertiesPanelSectionType::SECTION_SYSTEM_PAGE_LAYOUT);
     setTitle(muse::qtrc("propertiespanel", "System & page layout"));
+
+    for (const muse::rcommand::Command& command : SYSTEM_PAGE_COMMANDS) {
+        const bool enabled = commandsState()->commandState(command).enabled;
+        m_commandsEnabledMap.emplace(command, enabled);
+    }
+
+    commandsState()->commandStateChanged().onReceive(this, [this](const muse::rcommand::Command& command,
+                                                                  const muse::rcommand::CommandState& state) {
+        auto it = m_commandsEnabledMap.find(command);
+        if (it == m_commandsEnabledMap.end() || it->second == state.enabled) {
+            return;
+        }
+        it->second = state.enabled;
+        emit commandStatesChanged();
+    });
 }
 
 void SystemPageLayoutSettingsModel::loadProperties()
 {
     updateAllSystemsAreLocked();
     updateAllPagesAreLocked();
-    updateScoreIsInPageView();
 
     const QSet<BoxType> boxTypes = boxTypesInSelection();
     updateIsBoxOnlySelection(boxTypes);
     updateIsSystemTabAvailable(boxTypes);
-    updateIsMakeIntoSystemAvailable(boxTypes);
-    updateIsMakeIntoPageAvailable(boxTypes);
+
+    updateIsSystemLayoutAvailable();
 
     updateSystemCount();
     updatePageCount();
@@ -90,17 +116,17 @@ void SystemPageLayoutSettingsModel::moveSystemUpPage()
 
 QString SystemPageLayoutSettingsModel::shortcutMoveSystemUpPage() const
 {
-    return shortcutsForCommand(MOVE_SYSTEM_TO_PREV_PAGE_COMMAND);
+    return shortcutsForCommand(MoveSystemToPrevPageCommand::id);
 }
 
 QString SystemPageLayoutSettingsModel::shortcutMoveSystemDownPage() const
 {
-    return shortcutsForCommand(MOVE_SYSTEM_TO_NEXT_PAGE_COMMAND);
+    return shortcutsForCommand(MoveSystemToNextPageCommand::id);
 }
 
 QString SystemPageLayoutSettingsModel::shortcutMakeIntoPage() const
 {
-    return shortcutsForCommand(MAKE_INTO_PAGE_COMMAND);
+    return shortcutsForCommand(MakeIntoPageCommand::id);
 }
 
 void SystemPageLayoutSettingsModel::makeIntoPage()
@@ -110,6 +136,11 @@ void SystemPageLayoutSettingsModel::makeIntoPage()
     }
 
     currentNotation()->interaction()->makeIntoPage();
+}
+
+void SystemPageLayoutSettingsModel::switchToPageView()
+{
+    commandDispatcher()->dispatch(VIEW_MODE_PAGE_COMMAND);
 }
 
 bool SystemPageLayoutSettingsModel::isEmpty() const
@@ -138,7 +169,7 @@ void SystemPageLayoutSettingsModel::moveMeasureUpSystem()
 
 QString SystemPageLayoutSettingsModel::shortcutMoveMeasureUpSystem() const
 {
-    return shortcutsForCommand(MOVE_MEASURE_TO_PREV_SYSTEM_COMMAND);
+    return shortcutsForCommand(MoveMeasureToPrevSystemCommand::id);
 }
 
 void SystemPageLayoutSettingsModel::moveMeasureDownSystem()
@@ -152,7 +183,7 @@ void SystemPageLayoutSettingsModel::moveMeasureDownSystem()
 
 QString SystemPageLayoutSettingsModel::shortcutMoveMeasureDownSystem() const
 {
-    return shortcutsForCommand(MOVE_MEASURE_TO_NEXT_SYSTEM_COMMAND);
+    return shortcutsForCommand(MoveMeasureToNextSystemCommand::id);
 }
 
 void SystemPageLayoutSettingsModel::toggleSystemLock()
@@ -166,7 +197,7 @@ void SystemPageLayoutSettingsModel::toggleSystemLock()
 
 QString SystemPageLayoutSettingsModel::shortcutToggleSystemLock() const
 {
-    return shortcutsForCommand(TOGGLE_SYSTEM_LOCK_COMMAND);
+    return shortcutsForCommand(ToggleSystemLockCommand::id);
 }
 
 void SystemPageLayoutSettingsModel::togglePageLock()
@@ -180,7 +211,7 @@ void SystemPageLayoutSettingsModel::togglePageLock()
 
 QString SystemPageLayoutSettingsModel::shortcutTogglePageLock() const
 {
-    return shortcutsForCommand(TOGGLE_PAGE_LOCK_COMMAND);
+    return shortcutsForCommand(TogglePageLockCommand::id);
 }
 
 bool SystemPageLayoutSettingsModel::allSystemsAreLocked() const
@@ -199,15 +230,7 @@ void SystemPageLayoutSettingsModel::updateAllSystemsAreLocked()
         return;
     }
 
-    std::vector<System*> systems = selection()->selectedSystems();
-
-    bool allLocked = true;
-    for (System* system : systems) {
-        if (!system->isLocked()) {
-            allLocked = false;
-            break;
-        }
-    }
+    const bool allLocked = System::allLocked(selection()->selectedSystems());
 
     if (m_allSystemsAreLocked != allLocked) {
         m_allSystemsAreLocked = allLocked;
@@ -221,15 +244,7 @@ void SystemPageLayoutSettingsModel::updateAllPagesAreLocked()
         return;
     }
 
-    std::vector<Page*> pages = selection()->pagesContainingSelection();
-
-    bool allLocked = true;
-    for (Page* page : pages) {
-        if (!page->isLocked()) {
-            allLocked = false;
-            break;
-        }
-    }
+    const bool allLocked = Page::allLocked(selection()->pagesContainingSelection());
 
     if (m_allPagesAreLocked != allLocked) {
         m_allPagesAreLocked = allLocked;
@@ -237,29 +252,19 @@ void SystemPageLayoutSettingsModel::updateAllPagesAreLocked()
     }
 }
 
-bool SystemPageLayoutSettingsModel::scoreIsInPageView() const
-{
-    return m_scoreIsInPageView;
-}
-
 bool SystemPageLayoutSettingsModel::isBoxOnlySelection() const
 {
     return m_isBoxOnlySelection;
 }
 
-bool SystemPageLayoutSettingsModel::isMakeIntoSystemAvailable() const
-{
-    return m_isMakeIntoSystemAvailable;
-}
-
-bool SystemPageLayoutSettingsModel::isMakeIntoPageAvailable() const
-{
-    return m_isMakeIntoPageAvailable;
-}
-
 bool SystemPageLayoutSettingsModel::isSystemTabAvailable() const
 {
     return m_isSystemTabAvailable;
+}
+
+bool SystemPageLayoutSettingsModel::isSystemLayoutAvailable() const
+{
+    return m_isSystemLayoutAvailable;
 }
 
 int SystemPageLayoutSettingsModel::systemCount() const
@@ -272,18 +277,34 @@ int SystemPageLayoutSettingsModel::pageCount() const
     return static_cast<int>(m_pageCount);
 }
 
-void SystemPageLayoutSettingsModel::updateScoreIsInPageView()
+bool SystemPageLayoutSettingsModel::isToggleSystemLockEnabled() const
 {
-    if (!currentNotation()) {
-        return;
-    }
+    return muse::value(m_commandsEnabledMap, ToggleSystemLockCommand::id);
+}
 
-    bool isInPageView = currentNotation()->viewMode() != LayoutMode::LINE;
+bool SystemPageLayoutSettingsModel::isMoveNextPrevSystemEnabled() const
+{
+    return muse::value(m_commandsEnabledMap, MoveMeasureToPrevSystemCommand::id);
+}
 
-    if (m_scoreIsInPageView != isInPageView) {
-        m_scoreIsInPageView = isInPageView;
-        emit scoreIsInPageViewChanged(m_scoreIsInPageView);
-    }
+bool SystemPageLayoutSettingsModel::isMakeIntoSystemEnabled() const
+{
+    return muse::value(m_commandsEnabledMap, MakeIntoSystemCommand::id);
+}
+
+bool SystemPageLayoutSettingsModel::isTogglePageLockEnabled() const
+{
+    return muse::value(m_commandsEnabledMap, TogglePageLockCommand::id);
+}
+
+bool SystemPageLayoutSettingsModel::isMoveNextPrevPageEnabled() const
+{
+    return muse::value(m_commandsEnabledMap, MoveSystemToPrevPageCommand::id);
+}
+
+bool SystemPageLayoutSettingsModel::isMakeIntoPageEnabled() const
+{
+    return muse::value(m_commandsEnabledMap, MakeIntoPageCommand::id);
 }
 
 void SystemPageLayoutSettingsModel::updateIsBoxOnlySelection(const QSet<BoxType>& boxTypes)
@@ -292,40 +313,6 @@ void SystemPageLayoutSettingsModel::updateIsBoxOnlySelection(const QSet<BoxType>
     if (m_isBoxOnlySelection != boxOnlySelection) {
         m_isBoxOnlySelection = boxOnlySelection;
         emit isBoxOnlySelectionChanged(m_isBoxOnlySelection);
-    }
-}
-
-void SystemPageLayoutSettingsModel::updateIsMakeIntoSystemAvailable(const QSet<BoxType>& boxTypes)
-{
-    if (isEmpty()) {
-        return;
-    }
-
-    const MeasureBase* startMB = selection()->startMeasureBase();
-    const MeasureBase* endMB = selection()->endMeasureBase();
-    if (!startMB || !endMB) {
-        return;
-    }
-
-    const bool selectionHasMeasures = boxTypes.contains(BoxType::Measure);
-    const bool systemAlreadyExists = startMB->isStartOfSystemLock() && endMB->isEndOfSystemLock()
-                                     && startMB->systemLock() == endMB->systemLock();
-
-    const bool available = selectionHasMeasures && !systemAlreadyExists;
-
-    if (m_isMakeIntoSystemAvailable != available) {
-        m_isMakeIntoSystemAvailable = available;
-        emit isMakeIntoSystemAvailableChanged(m_isMakeIntoSystemAvailable);
-    }
-}
-
-void SystemPageLayoutSettingsModel::updateIsMakeIntoPageAvailable(const QSet<BoxType>& boxTypes)
-{
-    const bool available = boxTypes.contains(BoxType::Measure);
-
-    if (m_isMakeIntoPageAvailable != available) {
-        m_isMakeIntoPageAvailable = available;
-        emit isMakeIntoPageAvailableChanged(m_isMakeIntoPageAvailable);
     }
 }
 
@@ -407,5 +394,18 @@ void SystemPageLayoutSettingsModel::makeIntoSystem()
 
 QString SystemPageLayoutSettingsModel::shortcutMakeIntoSystem() const
 {
-    return shortcutsForCommand(MAKE_INTO_SYSTEM_COMMAND);
+    return shortcutsForCommand(MakeIntoSystemCommand::id);
+}
+
+void SystemPageLayoutSettingsModel::updateIsSystemLayoutAvailable()
+{
+    if (!currentNotation()) {
+        return;
+    }
+
+    const bool available = mu::notation::isSystemLayoutAvailable(currentNotation()->viewMode());
+    if (m_isSystemLayoutAvailable != available) {
+        m_isSystemLayoutAvailable = available;
+        emit isSystemLayoutAvailableChanged(m_isSystemLayoutAvailable);
+    }
 }

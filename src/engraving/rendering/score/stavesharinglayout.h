@@ -32,11 +32,16 @@ namespace mu::engraving::rendering::score {
 class StaveSharingLayout
 {
 public:
-    static bool updateStaveSharingForFullSystem(MeasureBase* firstMB, MeasureBase* lastMB, LayoutContext& ctx);
+    static void updateStaveSharingForFullSystem(MeasureBase* firstMB, MeasureBase* lastMB, LayoutContext& ctx);
     static bool updateStaveSharingForLastAddedMeasure(System* system, LayoutContext& ctx);
     static void updateNotationWithoutRecomputingTrackMap(Measure* measure, LayoutContext& ctx);
 
+    static void updateEndOfSystemClefs(System* system, LayoutContext& ctx);
+
     static void relayoutMeasuresOnTrackMapChanged(System* system, LayoutContext& ctx);
+
+    // Widens the range to the whole range of a user change at either end of it, if its layout data is out of date
+    static void extendLayoutRange(Fraction& stick, Fraction& etick, LayoutContext& ctx);
 
 private:
     using TrackGroup = std::vector<track_idx_t>;
@@ -44,8 +49,11 @@ private:
     struct StaveSharingContext {
         bool updateForLastAdded = true;
         bool trackMapChanged = false;
+        bool systemStartClefKeyChanged = false;          // A staff first mapped mid-system changed what the system header shows
+        Measure* measureToUpdate = nullptr;              // In last added mode, the measure to update if not the last one
         Fraction sTick = Fraction(0, 1);
         Fraction eTick = Fraction(0, 1);
+        Fraction systemStartTick = Fraction(0, 1);
         std::vector<Segment*> allSegments;
         std::span<Segment* const> allSegmentsInRange() const;   // Subset of segments in update range for computing track mappings
         std::vector<Segment*> crSegments;
@@ -75,18 +83,21 @@ private:
     static SharedTrackMap computeTrackMap(StaveSharingContext& ctx);
 
     static bool isValid(const SharedTrackMap& userMap, StaveSharingContext& ctx);
+    static std::optional<SharedTrackMap> layoutMapForUserTrackMap(SharedPart* sharedPart, const SharedTrackMap& userMap,
+                                                                  const Fraction& tick, LayoutContext& ctx);
 
     static bool isEmpty(track_idx_t track, StaveSharingContext& ctx);
+    static bool hasMultipleVoices(track_idx_t originTrack, StaveSharingContext& ctx);
+    static SharedTrackMap trackMapWithOtherVoices(const SharedTrackMap& map, StaveSharingContext& ctx);
 
     static bool sameInstrument(track_idx_t prevTrack, track_idx_t nextTrack, const Fraction& tick, StaveSharingContext& ctx);
 
     static bool isUnison(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx);
     static bool canGoToSameVoice(track_idx_t prevTrack, track_idx_t nextTrack, StaveSharingContext& ctx, const TrackGroup& curTrackGroup,
-                                 std::unordered_set<Note*>& localUnisonNotes);
+                                 std::unordered_set<Note*>& localUnisonNotes, bool allowUnisonChords);
 
     static bool checkSegmentForSameVoice(Segment* segment, track_idx_t prevTrack, track_idx_t nextTrack);
-    static bool checkClefKeyTimeSigForSameVoice(Segment* segment, track_idx_t prevTrack, track_idx_t nextTrack);
-    static bool segHasLocalKeySig(const Segment* segment, const SharedPart* sharedPart);
+    static bool checkClefKeyTimeSigForSameVoice(track_idx_t prevTrack, track_idx_t nextTrack, const StaveSharingContext& ctx);
     static bool checkSegmentAnnotationsForSameVoice(Segment* segment, track_idx_t prevTrack, track_idx_t nextTrack);
     static bool checkItemsForSameVoice(Segment* segment, track_idx_t prevTrack, track_idx_t nextTrack,
                                        const std::function<bool(const EngravingItem*, const EngravingItem*)>& isEqual);
@@ -105,7 +116,13 @@ private:
                                                                                                  const EngravingItem*)>& isEqual);
 
     static void makeSharedNotation(StaveSharingContext& ctx);
-    static void makeSharedClefKeyTimeSigs(StaveSharingContext& ctx);
+    static void syncSharedClefKeyTimeSigs(StaveSharingContext& ctx);
+    static std::vector<std::pair<Fraction, Fraction> > mappingRanges(const StaveSharingContext& ctx);
+    static track_idx_t firstMappingInSystem(staff_idx_t sharedStaffIdx, const Fraction& tick, const StaveSharingContext& ctx);
+    static bool showsFirstMappingAtSystemStart(staff_idx_t sharedStaffIdx, const Fraction& tick, const StaveSharingContext& ctx);
+    static void removeStaleClefKeyTimeSigs(StaveSharingContext& ctx);
+    static void updateStaffClefKeyMaps(StaveSharingContext& ctx);
+    static void makeAllClefKeyTimeSigs(StaveSharingContext& ctx);
     static void makeSharedChordRests(StaveSharingContext& ctx);
     static void makeSharedBreaths(StaveSharingContext& ctx);
     static void makeSharedArticulations(Chord* originChord, Chord* sharedChord);

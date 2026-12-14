@@ -47,7 +47,7 @@ public:
 
     void scanElements(std::function<void(EngravingItem*)> func) override;
 
-    EngravingObject* propertyDelegate(Pid) const override;
+    PropertyDelegate resolvePropertyDelegate(Pid) const override;
 
     void remove(EngravingItem*) override;
 
@@ -104,8 +104,6 @@ public:
     void setAccidental(Accidental* a) { m_accidental = a; }
     Chord* cueNoteChord() const { return m_cueNoteChord; }
     void setCueNoteChord(Chord* c) { m_cueNoteChord = c; }
-
-    Segment* segment() const { return (Segment*)ownershipParent(); }
 
     PropertyValue getProperty(Pid propertyId) const override;
     bool setProperty(Pid propertyId, const PropertyValue&) override;

@@ -23,6 +23,7 @@
 #ifndef MU_ENGRAVING_INPUT_H
 #define MU_ENGRAVING_INPUT_H
 
+#include <optional>
 #include <set>
 
 #include "accidental.h"
@@ -42,6 +43,8 @@ class Segment;
 class Selection;
 class Slur;
 class Staff;
+enum class TupletNumberType : unsigned char;
+enum class TupletBracketType : unsigned char;
 
 // no ordinal for the visual repres. of string
 // (topmost in TAB varies according to visual order and presence of bass strings)
@@ -53,6 +56,33 @@ static constexpr int VISUAL_INVALID_STRING_INDEX = -100;
 
 enum class NoteEntryMethod : char {
     UNKNOWN, DEFAULT, BY_NOTE_NAME, BY_DURATION, REPITCH, RHYTHM, REALTIME_AUTO, REALTIME_MANUAL, TIMEWISE
+};
+
+//---------------------------------------------------------
+//   PendingTuplet
+//    A tuplet waiting at the input position for the next note
+//    or rest. The next duration sizes it in By duration and
+//    Rhythm input; the input duration sizes it when it is
+//    asked for in By note name input.
+//---------------------------------------------------------
+
+struct PendingTuplet {
+    Fraction ratio;
+    TupletNumberType numberType {};
+    TupletBracketType bracketType {};
+    bool autoBaseLen = false;
+    // the duration is the subdivision, rather than the length divided
+    bool durationAsSubdivision = false;
+    // By note name: the duration that sized it
+    std::optional<TDuration> duration;
+    // By note name: the tuplets waiting inside it, outermost first; only their options and duration are used
+    std::vector<PendingTuplet> nested;
+    // given when it starts waiting, see InputState::forgetPendingTuplets()
+    int number = 0;
+
+    Fraction tick;
+    track_idx_t track = muse::nidx;
+    bool beyondScore = false;
 };
 
 //---------------------------------------------------------
@@ -127,6 +157,16 @@ public:
     Slur* slur() const { return m_slur; }
     void setSlur(Slur* s) { m_slur = s; }
 
+    const std::optional<PendingTuplet>& pendingTuplet() const { return m_pendingTuplet; }
+    void setPendingTuplet(const std::optional<PendingTuplet>& t);
+    bool pendingTupletHere() const;
+    void movePendingTupletHere();
+    void moveToDrumVoice(voice_idx_t v);
+    std::optional<voice_idx_t> otherDrumVoice() const;
+    void forgetPendingTuplets();
+    void restoreFromUndoStack(const InputState& state);
+    void keepPendingTupletFrom(const InputState& state);
+
     void update(Selection& selection);
     void moveInputPos(EngravingItem* e);
     void moveToNextInputPos();
@@ -168,6 +208,12 @@ private:
     std::set<SymId> m_articulationIds;
 
     bool m_beyondScore = false;
+
+    std::optional<PendingTuplet> m_pendingTuplet;
+
+    // kept through undo and redo: the last number given to a waiting tuplet, and the last one cancelled
+    int m_pendingTupletNumber = 0;
+    int m_cancelledPendingTupletNumber = 0;
 };
 } // namespace mu::engraving
 #endif

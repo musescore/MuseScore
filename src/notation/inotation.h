@@ -26,11 +26,10 @@
 #include "async/notification.h"
 #include "draw/types/geometry.h"
 #include "modularity/ioc.h"
+#include "types/string.h"
 
 #include "inotation_fwd.h" // IWYU pragma: export
 #include "types/viewmode.h"
-
-class QString;
 
 namespace mu::project {
 class INotationProject;
@@ -49,16 +48,16 @@ public:
 
     /// For MasterScores: the filename without extension
     /// For Scores: the excerpt name
-    virtual QString name() const = 0;
+    virtual muse::String name() const = 0;
 
     /// Filename without extension
-    virtual QString projectName() const = 0;
-    virtual QString projectNameAndPartName() const = 0;
+    virtual muse::String projectName() const = 0;
+    virtual muse::String projectNameAndPartName() const = 0;
 
     /// Title from score meta information; uses filename as fallback
-    virtual QString workTitle() const = 0;
-    virtual QString projectWorkTitle() const = 0;
-    virtual QString projectWorkTitleAndPartName() const = 0;
+    virtual muse::String workTitle() const = 0;
+    virtual muse::String projectWorkTitle() const = 0;
+    virtual muse::String projectWorkTitleAndPartName() const = 0;
 
     virtual bool isOpen() const = 0;
     virtual void setIsOpen(bool opened) = 0;

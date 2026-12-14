@@ -104,8 +104,9 @@ FocusScope {
                 verticalScrollbarSize: notationView.verticalScrollbarSize
                 startVerticalScrollPosition: notationView.startVerticalScrollPosition
 
-                NotationPaintView {
+                NotationScene {
                     id: notationView
+                    syncMatrixWithViewState: true
                     anchors.fill: parent
 
                     property NavigationPanel navigationPanel: NavigationPanel {
@@ -175,6 +176,17 @@ FocusScope {
                         popUpLoader.updateShow(AbstractElementPopupModel.TYPE_UNDEFINED);
                     }
 
+                    onShowAutomationTooltipRequested: function(viewPos, val) {
+                        automationTooltipAnchor.x = viewPos.x
+                        automationTooltipAnchor.y = viewPos.y - 8 // 8 for padding between tooltip and point
+                        automationTooltip.value = val
+                        automationTooltip.show(/*noDelay*/ true)
+                    }
+
+                    onHideAutomationTooltipRequested: {
+                        automationTooltip.hide(/*noDelay*/ true)
+                    }
+
                     onViewportChanged: {
                         notationNavigator.setCursorRect(viewport)
                     }
@@ -223,6 +235,17 @@ FocusScope {
 
                         onClosed: {
                             notationView.onElementPopupIsOpenChanged(AbstractElementPopupModel.TYPE_UNDEFINED)
+                        }
+                    }
+
+                    Item {
+                        id: automationTooltipAnchor
+
+                        width: 0
+                        height: 0
+
+                        ValueTooltip {
+                            id: automationTooltip
                         }
                     }
 

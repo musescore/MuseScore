@@ -1152,6 +1152,10 @@ String SystemHeaderLayout::formattedSharedStaffLabel(staff_idx_t staffIdx, const
     std::vector<const Instrument*> instrumentsMappedToFirstVoice;
     std::vector<const Instrument*> instrumentsMappedToSecondVoice;
     for (auto [originTrack, sharedTrack] : trackMap) {
+        if (track2voice(originTrack) != 0) {
+            // Other voices of an origin part with multiple voices - the part is labelled for its first voice
+            continue;
+        }
         if (track2staff(sharedTrack) == staffIdx) {
             if (track2voice(sharedTrack) == 0) {
                 instrumentsMappedToFirstVoice.push_back(score->staff(track2staff(originTrack))->part()->instrument());

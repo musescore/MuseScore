@@ -262,7 +262,7 @@ public:
     static FiguredBass* addFiguredBassToSegment(Segment* seg, track_idx_t track, const Fraction& extTicks, bool* pNew);
 
     // static functions for font config files
-    static bool readConfigFile(const String& fileName);
+    static bool readConfigFile(const muse::io::path_t& fileName);
     static std::vector<String> fontNames();
     static bool fontData(int nIdx, String* pFamily, String* pDisplayName, double* pSize, double* pLineHeight);
 

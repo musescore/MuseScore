@@ -37,9 +37,9 @@ public:
     virtual bool isCustom() const = 0;
     virtual bool isEmpty() const = 0;
 
-    virtual QString name() const = 0;
-    virtual void setName(const QString& name) = 0; // not undoable
-    virtual void undoSetName(const QString& name) = 0; // undoable
+    virtual muse::String name() const = 0;
+    virtual void setName(const muse::String& name) = 0; // not undoable
+    virtual void undoSetName(const muse::String& name) = 0; // undoable
     virtual muse::async::Notification nameChanged() const = 0;
 
     virtual bool hasFileName() const = 0;

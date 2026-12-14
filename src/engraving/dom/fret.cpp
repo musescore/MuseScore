@@ -47,7 +47,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -60,7 +59,6 @@ namespace mu::engraving {
 //---------------------------------------------------------
 
 static const ElementStyle fretStyle {
-    { Sid::fretNumPos,                         Pid::FRET_NUM_POS },
     { Sid::fretMag,                            Pid::MAG },
     { Sid::fretPlacement,                      Pid::PLACEMENT },
     { Sid::fretStrings,                        Pid::FRET_STRINGS },

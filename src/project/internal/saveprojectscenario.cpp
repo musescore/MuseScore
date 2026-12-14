@@ -325,15 +325,14 @@ Promise<Ret> SaveProjectScenario::uploadAudioToAudioCom(const AudioFile& audio, 
     });
 }
 
-Promise<Ret> SaveProjectScenario::saveProjectAt(const muse::rcommand::Params& params)
+Promise<Ret> SaveProjectScenario::saveProjectAt(const muse::io::path_t& path)
 {
-    const std::string& path = params.at("path").toString();
     if (path.empty()) {
         return resolvedPromise(make_ret(Ret::Code::BadArgs));
     }
 
     return runIfNotBusy(BusyStatus::Saving, [this, path]() {
-        return saveProjectAt(SaveLocation(muse::io::path_t(path)));
+        return saveProjectAt(SaveLocation(path));
     });
 }
 
@@ -1283,7 +1282,7 @@ Promise<int> SaveProjectScenario::warnScoreHasBecomeCorruptedAfterSave(const Ret
 {
     const QString errDetailsMessage = QString::fromStdString(ret.toString()).toHtmlEscaped();
 
-    const QString supportForumLink = String("<a href=\"%1\" style=\"text-decoration: none\">MuseScore.org</a>")
+    const QString supportForumLink = QString(u"<a href=\"%1\" style=\"text-decoration: none\">MuseScore.org</a>")
                                      .arg(configuration()->supportForumUrl().toString());
 
     const std::string title = muse::trc("project/save", "An error occurred while saving your score");

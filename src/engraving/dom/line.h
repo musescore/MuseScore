@@ -61,7 +61,7 @@ public:
 
     friend class SLine;
 
-    virtual EngravingObject* propertyDelegate(Pid) const override;
+    PropertyDelegate resolvePropertyDelegate(Pid) const override;
 
     bool needStartEditingAfterSelecting() const override { return true; }
     int gripsCount() const override { return 3; }
@@ -94,7 +94,8 @@ private:
 
 //---------------------------------------------------------
 //   @@ SLine
-///    virtual base class for Hairpin, Trill and TextLine
+///    virtual base class for BoxLine, Glissando, GuitarBend,
+///    LyricsLine, TextLineBase, Trill, Vibrato
 //---------------------------------------------------------
 
 class SLine : public Spanner

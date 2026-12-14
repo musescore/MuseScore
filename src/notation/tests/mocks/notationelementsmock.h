@@ -32,7 +32,7 @@ class NotationElementsMock : public INotationElements
 public:
     MOCK_METHOD(mu::engraving::Score*, msScore, (), (const, override));
 
-    MOCK_METHOD(std::vector<EngravingItem*>, search, (const QString& searchText), (const, override));
+    MOCK_METHOD(std::vector<EngravingItem*>, search, (const muse::String& searchText), (const, override));
     MOCK_METHOD(std::vector<EngravingItem*>, elements, (const FilterElementsOptions& elementOptions), (const, override));
 
     MOCK_METHOD(Measure*, measure, (const int measureIndex), (const, override));

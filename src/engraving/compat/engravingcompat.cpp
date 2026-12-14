@@ -44,6 +44,7 @@
 #include "editing/editchord.h"
 #include "editing/reset.h"
 #include "editing/transaction/transaction.h"
+#include "iengravingfont.h"
 #include "rendering/iscorerenderer.h"
 #include "rw/compat/compatutils.h"
 #include "types/types.h"
@@ -71,6 +72,10 @@ void EngravingCompat::doPreLayoutCompatIfNeeded(MasterScore* score)
         resetMarkerLeftFontSize(score);
         resetRestVerticalOffsets(score);
         adjustVBoxDistances(score);
+    }
+
+    if (mscVersion < 500) {
+        migrateOversizedNoteheads(score);
     }
 
     if (mscVersion < 470) {
@@ -366,6 +371,17 @@ void EngravingCompat::migrateNoteParens(MasterScore* masterScore)
     }
 }
 
+void EngravingCompat::migrateOversizedNoteheads(MasterScore* masterScore)
+{
+    for (Score* score : masterScore->scoreList()) {
+        const std::string fontName = score->style().styleSt(Sid::musicalSymbolFont).toStdString();
+        const IEngravingFontPtr font = engravingFonts()->fontByName(fontName);
+        if (font && font->hasOversizedNoteheadsSupport()) {
+            score->style().set(Sid::oversizedNoteheads, true);
+        }
+    }
+}
+
 static void doMigrateOffset500(EngravingItem* item)
 {
     if (item->offset().isNull()
@@ -446,7 +462,7 @@ static void doMigrateOffsetAfterAutoplace(EngravingItem* item)
 
     // We can't fix the offset for some types.
     // These are types where layout is spread out in multiple steps and cannot be accurately calculated with one TLayout::layoutItem call.
-    if (item->generated() || !autoplaceAppliesToType(item->type()) || !item->autoplace() || item->offset().isNull()
+    if (item->generated() || !item->autoplaceApplies() || !item->autoplace() || item->offset().isNull()
         || item->isRest()
         || item->isLyrics()
         || item->isLyricsLineSegment()

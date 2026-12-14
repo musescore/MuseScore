@@ -28,12 +28,14 @@
 #include <QPointF>
 #include <QQuickItem>
 
+#include "global/async/channel.h"
 #include "project/iprojectsession.h"
 #include "async/asyncable.h"
 #include "ui/iuiconfiguration.h"
 #include "ui/iuicontextconfiguration.h"
 #include "notation/notationtypes.h"
 #include "notation/inotationconfiguration.h"
+#include "notation/view/inotationviewconfiguration.h"
 #include "notation/inotationcontextconfiguration.h"
 #include "engraving/automation/automationdata.h"
 #include "engraving/automation/automationtypes.h"
@@ -56,6 +58,7 @@ class NotationAutomationController : public muse::Contextable, public muse::asyn
     muse::ContextInject<muse::ui::IUiContextConfiguration> uiContextConfiguration = { this };
     muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::ContextInject<INotationContextConfiguration> notationContextConfiguration = { this };
     muse::GlobalInject<mu::engraving::IEngravingConfiguration> engravingConfiguration;
 
@@ -64,6 +67,8 @@ public:
 
     void init();
     void setViewMatrix(const muse::draw::Transform& viewMatrix);
+
+    muse::async::Channel</*viewPos*/ const QPointF&, /*val*/ const QString&> editedPointDataChannel() const;
 
 private:
     // A polyline can be uniquely identified using the system, staff, and startTick...
@@ -92,7 +97,7 @@ private:
             }
             if (system != k.system) {
                 // On different systems...
-                return system->first()->index() < k.system->first()->index();
+                return system->first()->measureBaseIndex() < k.system->first()->measureBaseIndex();
             }
             if (staffIdx != k.staffIdx) {
                 // On different staves...
@@ -158,6 +163,7 @@ private:
     void updatePolylinesColors();
     void onCurrentNotationChanged();
 
+    void deleteAllPolylines();
     void rebuildAllPolylines();
     void buildAndAddPolylinesForSystem(const System* system);
     void buildAndAddPolylinesForStaff(const System* system, staff_idx_t staffIdx);
@@ -188,6 +194,8 @@ private:
     muse::real_t automationValueFromDisplay(mu::engraving::AutomationType type, const mu::engraving::Staff* staff, int tick,
                                             double displayValue, std::optional<muse::real_t> existingValue = std::nullopt) const;
 
+    void updateEditedPoint(muse::uicomponents::PolylinePlot* polyline, qreal x, qreal y);
+
     INotationAutomationPtr automation() const;
     mu::engraving::AutomationDataConstPtr automationData() const;
     INotationPtr currentNotation() const;
@@ -203,5 +211,7 @@ private:
     bool m_updateScheduled = false;
 
     muse::uicomponents::PolylinePlot* m_currentlyEditedPolyline = nullptr;
+
+    muse::async::Channel</*viewPos*/ const QPointF&, /*val*/ const QString&> m_editedPointDataChannel;
 };
 }

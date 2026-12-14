@@ -24,6 +24,7 @@
 #define MU_PALETTE_PALETTEACTIONSCONTROLLER_H
 
 #include "ipalettecommandscontroller.h"
+#include "../palettecommands.h"
 
 #include "global/types/ret.h"
 
@@ -59,7 +60,7 @@ public:
     muse::async::Channel<bool /* expand */> expandCollapseAllRequested() const override;
 
 private:
-    muse::Ret toggleMasterPalette(const muse::rcommand::Params& params);
+    muse::Ret toggleMasterPalette(const ToggleMasterPaletteCommand& command);
     void toggleSpecialCharactersDialog();
     void openTimeSignaturePropertiesDialog();
     void openCustomizeKitDialog();

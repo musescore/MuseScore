@@ -28,24 +28,28 @@ using namespace muse;
 using namespace muse::rcommand;
 using namespace mu::instrumentsscene;
 
-static const std::vector<CommandInfo> s_commandInfos = {
-    CommandInfo{
-        INSTRUMENTS_SELECT_COMMAND,
-        TranslatableString("action", "Add/remove instruments…"),
-        TranslatableString("action", "Add/remove instruments"),
-        InputSchema(),
-        Decoration(),
-        Availability::All
-    },
-    CommandInfo{
-        INSTRUMENTS_CHANGE_COMMAND,
-        TranslatableString("action", "Select instrument…"),
-        TranslatableString("action", "Select instrument"),
-        InputSchema(),
-        Decoration(),
-        Availability::All
-    },
-};
+static const std::vector<CommandInfo>& s_commandInfos()
+{
+    static const std::vector<CommandInfo> infos = {
+        CommandInfo{
+            INSTRUMENTS_SELECT_COMMAND,
+            TranslatableString("action", "Add/remove instruments…"),
+            TranslatableString("action", "Add/remove instruments"),
+            InputSchema(),
+            Decoration(),
+            Availability::All
+        },
+        CommandInfo{
+            INSTRUMENTS_CHANGE_COMMAND,
+            TranslatableString("action", "Select instrument…"),
+            TranslatableString("action", "Select instrument"),
+            InputSchema(),
+            Decoration(),
+            Availability::All
+        },
+    };
+    return infos;
+}
 
 std::string InstrumentsCommandsRegister::moduleName() const
 {
@@ -56,8 +60,8 @@ const std::vector<muse::rcommand::Command>& InstrumentsCommandsRegister::command
 {
     static std::vector<muse::rcommand::Command> commands;
     if (commands.empty()) {
-        commands.reserve(s_commandInfos.size());
-        for (const auto& info : s_commandInfos) {
+        commands.reserve(s_commandInfos().size());
+        for (const auto& info : s_commandInfos()) {
             commands.push_back(info.command);
         }
     }
@@ -66,5 +70,5 @@ const std::vector<muse::rcommand::Command>& InstrumentsCommandsRegister::command
 
 const std::vector<CommandInfo>& InstrumentsCommandsRegister::commandInfoList() const
 {
-    return s_commandInfos;
+    return s_commandInfos();
 }

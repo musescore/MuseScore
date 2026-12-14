@@ -22,16 +22,18 @@
 
 #pragma once
 
-#include "io/iodevice.h"
-#include "types/string.h"
+namespace muse::io {
+class IODevice;
+struct path_t;
+}
 
 namespace mu::engraving {
 class Score;
 }
 
 namespace mu::iex::musicxml {
-bool saveMxl(engraving::Score*, muse::io::IODevice*);
-bool saveMxl(engraving::Score* score, const muse::String& name);
-bool saveXml(engraving::Score*, muse::io::IODevice*);
-bool saveXml(engraving::Score*, const muse::String&);
+bool saveMxl(engraving::Score* score, muse::io::IODevice*);
+bool saveMxl(engraving::Score* score, const muse::io::path_t& path);
+bool saveXml(engraving::Score* score, muse::io::IODevice*);
+bool saveXml(engraving::Score* score, const muse::io::path_t& path);
 }

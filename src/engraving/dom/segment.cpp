@@ -64,7 +64,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -686,6 +685,11 @@ void Segment::add(EngravingItem* el)
 
     if (el->ownershipParent() != this) {
         el->setOwnershipParent(this);
+    }
+
+    if (generated() && !el->generated()) {
+        // Layout created this segment for generated items, but it now holds a user item, so its removal must be undoable
+        setGenerated(false);
     }
 
     track_idx_t track = el->track();
@@ -1922,12 +1926,9 @@ Spanner* Segment::firstSpanner(staff_idx_t activeStaff) const
                 continue;
             }
 
-            EngravingItem* e = s->startElement();
-            if (!e) {
-                continue;
-            }
             if (s->startSegment() == this) {
-                if (e->staffIdx() == activeStaff || (e->isMeasure() && activeStaff == 0)) {
+                EngravingItem* e = s->startElement();
+                if (s->staffIdx() == activeStaff || (e && e->isMeasure() && activeStaff == 0)) {
                     return s;
                 }
             }
@@ -1951,12 +1952,9 @@ Spanner* Segment::lastSpanner(staff_idx_t activeStaff) const
                 continue;
             }
 
-            EngravingItem* e = s->startElement();
-            if (!e) {
-                continue;
-            }
             if (s->startSegment() == this) {
-                if (e->staffIdx() == activeStaff || (e->isMeasure() && activeStaff == 0)) {
+                EngravingItem* e = s->startElement();
+                if (s->staffIdx() == activeStaff || (e && e->isMeasure() && activeStaff == 0)) {
                     return s;
                 }
             }

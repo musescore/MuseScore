@@ -24,6 +24,8 @@
 
 #include <vector>
 
+#include "global/types/ret.h"
+
 #include "../dom/tuplet.h"
 
 namespace mu::engraving {
@@ -35,9 +37,9 @@ class EditTuplet
 {
 public:
     // Tuplets on the selected chords/rests that use their durations as the subdivision (3:2 on a quarter: 3 quarters
-    // in the time of 2). Tuplets that don't fit are left out, and so are measure rests; false (with
-    // MsError::NO_SPACE_FOR_TUPLET) if none does
-    static bool checkAddTupletsWithSelectedDurations(const Score* score, const Fraction& ratio);
+    // in the time of 2). Tuplets that don't fit are left out, and so are measure rests; fails with
+    // EditError::NO_SPACE_FOR_TUPLET if none does
+    static muse::Ret checkAddTupletsWithSelectedDurations(const Score* score, const Fraction& ratio);
 
     // Divides each selected chord/rest into a tuplet (3:2 on a quarter: 3 eighths in the time of a quarter). Keeps a range
     // selection, otherwise selects the start of the first tuplet. Returns the tuplets in score order

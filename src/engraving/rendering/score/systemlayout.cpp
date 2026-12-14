@@ -248,10 +248,9 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
 
             if (sharedTrackMapChanged) {
                 // The last added measure caused sharedTrackMap to change. Now we are removing that measure so we must restore it.
-                // If this causes another change to the track map, relayout measures within the system
-                if (StaveSharingLayout::updateStaveSharingForFullSystem(system->first(), system->last(), ctx)) {
-                    StaveSharingLayout::relayoutMeasuresOnTrackMapChanged(system, ctx);
-                }
+                // This recreates generated clefs, key and time signatures even if the track map ends up unchanged, so always relayout
+                StaveSharingLayout::updateStaveSharingForFullSystem(system->first(), system->last(), ctx);
+                StaveSharingLayout::relayoutMeasuresOnTrackMapChanged(system, ctx);
             }
 
             break;
@@ -368,6 +367,8 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
                 const MeasureBase* pbmb = ctx.state().prevMeasure()->mbWithPrecedingSectionBreak();
                 bool localFirstSystem = pbmb->sectionBreak() && !ctx.conf().isMode(LayoutMode::FLOAT);
                 MeasureBase* nm = breakMeasure ? breakMeasure : m;
+                // Before the header, as this can change the system start's clefs and key signatures
+                prevMeasureState.restoreStaveSharing(ctx, breakMeasure != nullptr);
                 if (prevMeasureState.curHeader) {
                     MeasureLayout::addSystemHeader(m, localFirstSystem, ctx);
                 } else {
@@ -409,6 +410,8 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
      * SYSTEM NOW HAS A COMPLETE SET OF MEASURES
      * Now perform all operation to finalize system.
      * **********************************************************/
+
+    StaveSharingLayout::updateEndOfSystemClefs(system, ctx);
 
     // Break cross-measure beams
     if (ctx.state().prevMeasure() && ctx.state().prevMeasure()->isMeasure()) {
@@ -1929,7 +1932,7 @@ void SystemLayout::processLines(System* system, LayoutContext& ctx, const std::v
     std::vector<SpannerSegment*> segments;
     for (Spanner* sp : lines) {
         SpannerSegment* ss = TLayout::layoutSystem(sp, system, ctx);        // create/layout spanner segment for this system
-        if (ss->autoplace()) {
+        if (ss->autoplaceApplies() && ss->autoplace()) {
             segments.push_back(ss);
         }
     }
@@ -2456,7 +2459,7 @@ void SystemLayout::restoreLayout2(System* system, LayoutContext& ctx)
     SystemHeaderLayout::setInstrumentNamesVerticalPos(system, ctx);
 }
 
-void SystemLayout::setMeasureHeight(System* system, double height, const LayoutContext& ctx)
+void SystemLayout::setMeasureHeight(System* system, double height, LayoutContext& ctx)
 {
     double spatium = system->spatium();
     for (MeasureBase* m : system->measures()) {
@@ -3224,7 +3227,7 @@ void SystemLayout::MeasureState::clear()
     staveSharingStates.clear();
 }
 
-void SystemLayout::MeasureState::restoreMeasure(LayoutContext& ctx)
+void SystemLayout::MeasureState::restoreStaveSharing(LayoutContext& ctx, bool triedOnPrevSystem)
 {
     bool mapChanged = false;
     Fraction tick = measure->tick();
@@ -3240,10 +3243,17 @@ void SystemLayout::MeasureState::restoreMeasure(LayoutContext& ctx)
         }
         mapChanged = true;
     }
-    if (mapChanged) {
+    // Trying the measure at the end of the previous system rebuilt its shared notation as part of that system
+    const bool hasStaveSharing = muse::contains_if(ctx.dom().parts(), [](const Part* p) {
+        return p->isSharedPart() && toSharedPart(p)->show();
+    });
+    if (mapChanged || (triedOnPrevSystem && hasStaveSharing)) {
         StaveSharingLayout::updateNotationWithoutRecomputingTrackMap(measure, ctx);
     }
+}
 
+void SystemLayout::MeasureState::restoreMeasure(LayoutContext&)
+{
     measure->mutldata()->setPosX(measurePos);
     measure->setWidth(measureWidth);
     for (auto pair : elementPositions) {

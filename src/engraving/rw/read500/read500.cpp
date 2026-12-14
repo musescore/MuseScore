@@ -21,6 +21,7 @@
  */
 #include "read500.h"
 
+#include "../editing/editerror.h"
 #include "../editing/mscoreview.h"
 #include "../editing/noteinput.h"
 #include "../editing/paste.h"
@@ -353,12 +354,11 @@ bool Read500::preparePasteDurationElement(Score* score, const Fraction& tick, co
     return true;
 }
 
-bool Read500::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
+void Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
 {
     assert(dst->isType(SegmentType::Duration));
 
     Score* score = dst->score();
-    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
 
     ReadContext ctx(score, /* pasteMode = */ true);
 
@@ -403,7 +403,8 @@ bool Read500::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
             Fraction tickLenStretched = tickLen * timeStretch;
             if (!TDuration(tickLenStretched).isValid()) {
                 LOGD("Can't paste: invalid duration %d/%d", tickLenStretched.numerator(), tickLenStretched.denominator());
-                return false;
+                tx.fail();
+                return;
             }
         }
 
@@ -450,8 +451,8 @@ bool Read500::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                     LOGD(
                         "Can't paste due to different time stretch ratios (src time stretch: %d/%d, dst time stretch: %d/%d)",
                         timeStretch.numerator(), timeStretch.denominator(), mTimeStretch.numerator(), mTimeStretch.denominator());
-                    MScore::setError(MsError::DEST_LOCAL_TIME_SIGNATURE);
-                    return false;
+                    tx.fail(EditError::DEST_LOCAL_TIME_SIGNATURE);
+                    return;
                 }
             }
 
@@ -477,26 +478,27 @@ bool Read500::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                     Measure* measure = score->tick2measure(tick);
                     tuplet = Factory::createTuplet(measure);
                     tuplet->setTrack(ctx.track());
+                    tuplet->setOwnershipParent(measure);
+                    tuplet->setTick(tick);
                     TRead::read(tuplet, e, ctx);
                     if (doScale) {
                         Fraction ticksScaled = tuplet->ticks() * scale;
                         if (!TDuration(ticksScaled).isValid()) {
                             LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                            return false;
+                            tx.fail();
+                            return;
                         }
                         tuplet->setTicks(ticksScaled);
                         tuplet->setBaseLen(tuplet->baseLen().fraction() * scale);
                     }
-                    tuplet->setOwnershipParent(measure);
-                    tuplet->setTick(tick);
                     tuplet->setTuplet(oldTuplet);
                     if (tuplet->rtick() + tuplet->actualTicks() > measure->ticks()) {
                         delete tuplet;
                         if (oldTuplet && oldTuplet->elements().empty()) {
                             delete oldTuplet;
                         }
-                        MScore::setError(MsError::TUPLET_CROSSES_BAR);
-                        return false;
+                        tx.fail(EditError::TUPLET_CROSSES_BAR);
+                        return;
                     }
                     if (!tuplet->tuplet()) {
                         IF_ASSERT_FAILED(preparePasteDurationElement(score, tick, tuplet->actualTicksAt(tick), tuplet->track())) {
@@ -550,7 +552,8 @@ bool Read500::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                             Fraction ticksScaled = cr->ticks() * scale;
                             if (!TDuration(ticksScaled).isValid()) {
                                 LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                                return false;
+                                tx.fail();
+                                return;
                             }
                             cr->setTicks(ticksScaled);
                             cr->setDurationType(cr->durationTypeTicks() * scale);
@@ -580,15 +583,16 @@ bool Read500::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                                     Fraction ticksScaled = tremolo->durationType().ticks() * scale;
                                     if (!TDuration(ticksScaled).isValid()) {
                                         LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                                        return false;
+                                        tx.fail();
+                                        return;
                                     }
                                     tremolo->setDurationType(ticksScaled);
                                 }
                                 Fraction tremoloEndTick = tick + chord->actualTicksAt(tick);
                                 Fraction measureEndTick = score->tick2measure(tick)->endTick();
                                 if (tremoloEndTick > measureEndTick) {
-                                    MScore::setError(MsError::DEST_TREMOLO);
-                                    return false;
+                                    tx.fail(EditError::DEST_TREMOLO);
+                                    return;
                                 }
                             }
                             for (size_t i = 0; i < graceNotes.size(); ++i) {
@@ -872,7 +876,6 @@ bool Read500::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
             score->m_selection.setState(SelState::RANGE);
         }
     }
-    return true;
 }
 
 void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
@@ -918,6 +921,11 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
                 destTick = startTick + Fraction::fromTicks(e.readInt());
             } else if (tag == "segDelta") {
                 segDelta = e.readInt();
+                if (destTrack < maxTrack) {
+                    for (; currSegm && segDelta > 0; segDelta--) {
+                        currSegm = currSegm->nextCR(destTrack);
+                    }
+                }
             } else if (tag == "Articulation"
                        || tag == "Ornament"
                        || tag == "Arpeggio"
@@ -985,6 +993,7 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
 
                 Breath* b = Factory::createBreath(score->dummy());
                 b->setTrack(destTrack);
+                b->resetProperty(Pid::PLACEMENT);
                 TRead::read(b, e, ctx);
                 b->setTrack(destTrack);
                 b->setOwnershipParent(seg);
@@ -1023,6 +1032,7 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
                        || tag == "Trill"
                        || tag == "LetRing"
                        || tag == "Vibrato"
+                       || tag == "BoxLine"
                        || tag == "PalmMute"
                        || tag == "WhammyBar"
                        || tag == "Rasgueado"
@@ -1079,13 +1089,11 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
                     score->undoAddElement(el);
                 }
             } else if (tag == "Lyrics" || tag == "FiguredBass") {
-                // These elements are positioned respecting the distance in chords,
-                // rather than the time distance.
+                // These elements are positioned respecting the distance in chords
+                // (currSegm, advanced by segDelta above), rather than the time distance.
                 // TODO: is that appropriate for FiguredBass too? To be considered
                 // when overhauling FiguredBass.
-                for (; currSegm && segDelta > 0; segDelta--) {
-                    currSegm = currSegm->nextCR(destTrack);
-                }
+
                 // check the intended dest. track and segment exist
                 if (destTrack >= maxTrack || currSegm == nullptr) {
                     LOGD("PasteSymbols: no track or segment for %s", tag.ascii());

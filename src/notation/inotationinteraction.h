@@ -25,19 +25,23 @@
 #include <functional>
 
 #include "async/notification.h"
+#include "io/path.h"
+#include "types/bytearray.h"
 
 #include "inotation_fwd.h"
 #include "notationtypes.h"
+#include "types/editinputtypes.h"
+#include "types/instrumentstypes.h"
 #include "types/noteinputtypes.h"
-
-class QKeyEvent;
-class QInputMethodEvent;
+#include "view/outgoingdrag.h"
+#include "view/viewtypes.h"
 
 namespace mu::engraving {
 class EngravingItem;
 class ShadowNote;
 class Staff;
 
+enum class EditError;
 enum class HDuration : signed char;
 enum class Voicing : signed char;
 }
@@ -86,7 +90,8 @@ public:
     // Select
     virtual INotationSelectionPtr selection() const = 0;
     virtual muse::async::Notification selectionChanged() const = 0;
-    virtual muse::Ret select(const std::vector<EngravingItem*>& items, SelectType type = SelectType::REPLACE, staff_idx_t staffIdx = 0) = 0;
+    virtual muse::Ret select(const std::vector<EngravingItem*>& items, SelectType type = SelectType::REPLACE, staff_idx_t staffIdx = 0,
+                             KeyboardModifiers modifiers = {}) = 0;
     virtual muse::Ret select(SelectionTarget target) = 0;
     virtual muse::Ret addToSelection(SelectionTarget target) = 0;
     virtual void showLocation() = 0;
@@ -107,34 +112,40 @@ public:
     // Drag
     using IsDraggable = std::function<bool (const EngravingItem*)>;
     virtual bool isDragStarted() const = 0;
-    virtual void startDrag(const std::vector<EngravingItem*>& elems, const muse::PointF& eoffset, const IsDraggable& isDrag) = 0;
-    virtual void drag(const muse::PointF& fromPos, const muse::PointF& toPos, DragMode mode) = 0;
+    virtual void startDrag(const std::vector<EngravingItem*>& elems, const muse::PointF& eoffset, const IsDraggable& isDrag,
+                           KeyboardModifiers modifiers = {}) = 0;
+    virtual void drag(const muse::PointF& fromPos, const muse::PointF& toPos, DragMode mode, KeyboardModifiers modifiers = {}) = 0;
     virtual void endDrag() = 0;
     virtual muse::async::Notification dragChanged() const = 0;
 
     virtual bool isOutgoingDragElementAllowed(const EngravingItem* element) const = 0;
-    virtual void startOutgoingDragElement(const EngravingItem* element, QObject* dragSource, const muse::PointF& hotSpot) = 0;
-    virtual void startOutgoingDragRange(QObject* dragSource) = 0;
-    virtual bool isOutgoingDragStarted() const = 0;
-    virtual void endOutgoingDrag() = 0;
+    virtual std::optional<OutgoingDrag> outgoingDragElement(const EngravingItem* element) const = 0;
+    virtual std::optional<OutgoingDrag> outgoingDragRange() const = 0;
 
     // Drop
     //! TODO Change KeyboardModifiers to modes
-    virtual bool startDropSingle(const QByteArray& edata) = 0;
-    virtual bool startDropRange(const QByteArray& data) = 0;
+    virtual bool startDropSingle(const muse::ByteArray& edata) = 0;
+    virtual bool startDropRange(const muse::ByteArray& data) = 0;
     virtual bool startDropRange(const Fraction& sourceTick, const Fraction& tickLength, engraving::staff_idx_t sourceStaffIdx,
                                 size_t numStaves, bool preserveMeasureAlignment) = 0;
-    virtual bool startDropImage(const QUrl& url) = 0;
-    virtual bool updateDropSingle(const muse::PointF& pos, Qt::KeyboardModifiers modifiers) = 0; //! NOTE Also may set drop target
+    virtual bool startDropImage(const muse::io::path_t& path) = 0;
+    virtual bool updateDropSingle(const muse::PointF& pos, KeyboardModifiers modifiers) = 0; //! NOTE Also may set drop target
     virtual bool updateDropRange(const muse::PointF& pos, std::optional<bool> preserveMeasureAlignment = std::nullopt) = 0;
-    virtual bool dropSingle(const muse::PointF& pos, Qt::KeyboardModifiers modifiers) = 0;
-    virtual bool dropRange(const QByteArray& data, const muse::PointF& pos, bool deleteSourceMaterial) = 0;
+
+    virtual muse::Ret canDropSingle(const muse::PointF& pos) = 0;
+    virtual bool isDroppingInstrumentChange() const = 0;
+    virtual bool dropSingle(const muse::PointF& pos, KeyboardModifiers modifiers,
+                            const std::optional<InstrumentTemplate>& instrument = std::nullopt) = 0;
+
+    virtual bool dropRange(const muse::ByteArray& data, const muse::PointF& pos, bool deleteSourceMaterial) = 0;
     virtual void setDropTarget(EngravingItem* item, bool notify = true) = 0;
     virtual void setDropRects(const std::vector<muse::RectF>& rects) = 0;
     virtual void endDrop() = 0;
     virtual muse::async::Notification dropChanged() const = 0;
 
-    virtual bool applyPaletteElement(mu::engraving::EngravingItem* element, Qt::KeyboardModifiers modifiers = {}) = 0;
+    virtual muse::Ret canApplyPaletteElement(mu::engraving::EngravingItem* element) const = 0;
+    virtual bool applyPaletteElement(mu::engraving::EngravingItem* element, KeyboardModifiers modifiers = {}) = 0;
+
     virtual void undo() = 0;
     virtual void redo() = 0;
     virtual void undoRedoToIndex(size_t idx) = 0;
@@ -144,15 +155,14 @@ public:
     virtual void movePitch(MoveDirection d, PitchMode mode) = 0;
     virtual void moveChordRestToStaff(MoveDirection d) = 0;
     virtual void swapChordRest(MoveDirection d) = 0;
-    virtual void toggleSnapToPrevious() = 0;
-    virtual void toggleSnapToNext() = 0;
+    virtual void toggleSnapTo(SnapDirection direction) = 0;
 
     // Text edit
     virtual bool isTextSelected() const = 0;
     virtual bool isTextEditingStarted() const = 0;
     virtual bool textEditingAllowed(const EngravingItem* element) const = 0;
     virtual void startEditText(EngravingItem* element, const muse::PointF& elementPos = muse::PointF()) = 0;
-    virtual void editText(QInputMethodEvent* event) = 0;
+    virtual bool editText(const EditTextInput& input) = 0;
     virtual void endEditText() = 0;
     virtual void changeTextCursorPosition(const muse::PointF& newCursorPos) = 0;
     virtual void selectText(mu::engraving::SelectTextType type) = 0;
@@ -160,6 +170,10 @@ public:
     virtual muse::async::Notification textEditingStarted() const = 0;
     virtual muse::async::Notification textEditingChanged() const = 0;
     virtual muse::async::Channel<TextBase*> textEditingEnded() const = 0;
+
+    virtual bool isTextCursorBlinking() const = 0;
+    virtual void blinkTextCursor() = 0;
+    virtual muse::async::Notification textCursorBlinkingChanged() const = 0;
 
     // Grip edit
     virtual bool isGripEditStarted() const = 0;
@@ -173,13 +187,13 @@ public:
     virtual muse::async::Notification isEditingElementChanged() const = 0;
     virtual void startEditElement(EngravingItem* element) = 0;
     virtual void changeEditElement(EngravingItem* newElement) = 0;
-    virtual bool isEditAllowed(QKeyEvent* event) = 0;
-    virtual void editElement(QKeyEvent* event) = 0;
+    virtual bool isEditAllowed(const EditKeyInput& input) = 0;
+    virtual bool editElement(const EditKeyInput& input) = 0;
     virtual void endEditElement() = 0;
 
     // Anchors edit
-    virtual void updateTimeTickAnchors(QKeyEvent* event) = 0;
-    virtual void moveElementAnchors(QKeyEvent* event) = 0;
+    virtual void updateTimeTickAnchors(const EditKeyInput& input) = 0;
+    virtual void moveElementAnchors(const EditKeyInput& input) = 0;
 
     virtual void splitSelectedMeasure() = 0;
     virtual void joinSelectedMeasures() = 0;
@@ -203,6 +217,7 @@ public:
     virtual void addOttavaToSelection(OttavaType type) = 0;
     virtual void addHairpinOnGripDrag(engraving::EditData& ed, bool isLeftGrip) = 0;
     virtual void addHairpinsToSelection(HairpinType type) = 0;
+    virtual void addBoxLineToSelection() = 0;
     virtual void putRestToSelection() = 0;
     virtual void putRest(Duration duration) = 0;
     virtual void addBracketsToSelection(BracketsType type) = 0;
@@ -236,10 +251,14 @@ public:
     virtual void applyPageLock() = 0;
 
     virtual void addRemoveSystemLocks(AddRemoveSystemLockType intervalType, int interval = 0) = 0;
-    virtual bool transpose(const TransposeOptions& options) = 0;
+    /// See engraving::Transpose::transpose
+    virtual muse::Ret transpose(const TransposeOptions& options) = 0;
     virtual void swapVoices(voice_idx_t voiceIndex1, voice_idx_t voiceIndex2) = 0;
     virtual void addIntervalToSelectedNotes(int interval) = 0;
+
+    virtual muse::Ret canAddFret() const = 0;
     virtual void addFret(int fretIndex) = 0;
+
     virtual void changeSelectedElementsVoice(voice_idx_t voiceIndex) = 0;
     virtual void changeSelectedElementsVoiceAssignment(VoiceAssignment voiceAssignment) = 0;
     virtual void addAnchoredLineToSelectedNotes() = 0;
@@ -252,7 +271,7 @@ public:
     virtual void addFiguredBass() = 0;
     virtual void addFretboardDiagram() = 0;
 
-    virtual void addStretch(qreal value) = 0;
+    virtual void addStretch(double value) = 0;
 
     virtual Measure* selectedMeasure() const = 0;
     virtual void addTimeSignature(Measure* measure, engraving::staff_idx_t staffIndex, TimeSignature* timeSignature) = 0;
@@ -309,12 +328,8 @@ public:
     virtual void navigateToNearText(MoveDirection direction) = 0;
 
     // Text style
-    virtual void toggleBold() = 0;
-    virtual void toggleItalic() = 0;
-    virtual void toggleUnderline() = 0;
-    virtual void toggleStrike() = 0;
-    virtual void toggleSubScript() = 0;
-    virtual void toggleSuperScript() = 0;
+    virtual void toggleTextFontStyle(FontStyle style) = 0;
+    virtual void toggleTextVAlign(VerticalAlignment align) = 0;
 
     virtual bool canInsertClef(mu::engraving::ClefType) const = 0;
     virtual void insertClef(mu::engraving::ClefType) = 0;
@@ -337,7 +352,9 @@ public:
 
     virtual void setGetViewRectFunc(const std::function<muse::RectF()>& func) = 0;
 
-    virtual void checkAndShowError() = 0;
+    virtual void showError(mu::engraving::EditError error) = 0;
+    /// Shows the error that `ret` carries, if it carries an engraving::EditError
+    virtual void showError(const muse::Ret& ret) = 0;
 
     virtual void toggleDebugShowGapRests() = 0;
 };

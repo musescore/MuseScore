@@ -635,8 +635,10 @@ enum class Sid : short {
     minWigglyGlissandoLength,
     slurMinDistance,
     tieMinDistance,
-    maskSlurs,
-    maskTies,
+    maskSlursOverSignatures,
+    maskTiesOverSignatures,
+    maskSlursOverMeasureNumbers,
+    maskTiesOverMeasureNumbers,
     laissezVibMinDistance,
     headerToLineStartDistance,   // determines start point of "dangling" lines (ties, gliss, lyrics...) when preceded by header clefs/timesigs/keysigs
     lineEndToBarlineDistance,  // determines end point of "dangling" lines (ties, gliss, lyrics...) in relation to barlines
@@ -1142,6 +1144,7 @@ enum class Sid : short {
     jianpuNumberFrameRound,
     jianpuNumberFrameFgColor,
     jianpuNumberFrameBgColor,
+    jianpuNumberPosition,
 
     longInstrumentFontFace,
     longInstrumentFontSize,
@@ -1325,6 +1328,7 @@ enum class Sid : short {
     measureNumberPosition,
     measureNumberTextStyle,
     measureNumberAlignToBarline,
+    measureNumberAvoidance,
 
     measureNumberAlternateFontFace,
     measureNumberAlternateFontSize,
@@ -2154,6 +2158,7 @@ enum class Sid : short {
     harpPedalTextDiagramMusicalSymbolSize,
     headerMusicalSymbolSize,
     instrumentChangeMusicalSymbolSize,
+    jianpuNumberMusicalSymbolSize,
     letRingMusicalSymbolSize,
     lhGuitarFingeringMusicalSymbolSize,
     longInstrumentMusicalSymbolSize,
@@ -2304,6 +2309,8 @@ enum class Sid : short {
     jianpuDiminutionBeamDistance,
     jianpuDiminutionBeamPlacement,
     jianpuDurationLineThickness,
+
+    oversizedNoteheads,
 
     noteColorTheme,                //!< @c NoteColoringScheme: one color, absolute pitch (diatonic/chromatic), or moveable-do (diatonic/chromatic).
     defaultNoteColor,              //!< Fallback note color when using a single-color scheme.

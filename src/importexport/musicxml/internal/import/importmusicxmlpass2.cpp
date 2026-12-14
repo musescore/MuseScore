@@ -109,7 +109,6 @@
 #include "log.h"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
 using namespace mu::iex::musicxml;
@@ -838,7 +837,7 @@ static String text2syms(const String& t, bool isDolet = false)
 namespace xmlpass2 {
 static String nextPartOfFormattedString(XmlStreamReader& e, bool isDolet = false)
 {
-    //String lang       = e.attribute(String("xml:lang"), "it");
+    //String lang       = e.attribute("xml:lang", "it");
     String fontWeight = e.attribute("font-weight");
     String fontSize   = e.attribute("font-size");
     String fontStyle  = e.attribute("font-style");
@@ -1372,7 +1371,7 @@ static void addFermataToChord(const Notation& notation, ChordRest* cr)
     const String direction = notation.attribute(u"type");
     Segment* seg = cr->segment();
     Fermata* fermata = Factory::createFermata(parentOrDummy(seg, cr->score()->dummy()));
-    fermata->setSymIdAndTimeStretch(articSym);
+    fermata->setFermataTypeAndTimeStretch(Fermata::fermataTypeFromSymId(articSym));
     fermata->setTrack(cr->track());
     fermata->setVisible(notation.visible());
     colorItem(fermata, Color::fromString(notation.attribute(u"color")));
@@ -2085,7 +2084,7 @@ int MusicXmlParserPass2::getAndDecMultiMeasureRestCount()
 
 void MusicXmlParserDirection::skipLogCurrElem()
 {
-    //_logger->logDebugInfo(String("skipping '%1'").arg(_e.name().toString()), &_e);
+    //_logger->logDebugInfo(String(u"skipping '%1'").arg(_e.name().toString()), &_e);
     m_e.skipCurrentElement();
 }
 
@@ -2099,7 +2098,7 @@ void MusicXmlParserDirection::skipLogCurrElem()
 
 void MusicXmlParserPass2::skipLogCurrElem()
 {
-    //_logger->logDebugInfo(String("skipping '%1'").arg(_e.name().toString()), &_e);
+    //_logger->logDebugInfo(String(u"skipping '%1'").arg(_e.name().toString()), &_e);
     m_e.skipCurrentElement();
 }
 
@@ -2380,6 +2379,11 @@ void MusicXmlParserPass2::part()
     }
 #endif
 
+    // Pass 1 records octave shifts in cumulative part time.
+    const bool hasOctaveShifts = mxmlPart.hasOctaveShifts();
+    const size_t partMeasureCount = mxmlPart.nMeasures();
+    Fraction partMeasureStart;
+
     // read the measures
     size_t nr = 0; // current measure sequence number (always increments by one for each measure)
     m_measureNumber = 0; // written measure number (doesn't always increment by 1)
@@ -2387,10 +2391,17 @@ void MusicXmlParserPass2::part()
         if (m_e.name() == "measure") {
             Fraction t = m_pass1.getMeasureStart(nr);
             if (t.isValid()) {
-                measure(id, t);
+                Fraction octaveShiftTimeOffset(0, 0); // Invalid when the part has no octave shifts.
+                if (hasOctaveShifts) {
+                    octaveShiftTimeOffset = nr < partMeasureCount ? partMeasureStart - t : Fraction(0, 1);
+                }
+                measure(id, t, octaveShiftTimeOffset);
             } else {
                 m_logger->logError(String(u"no valid start time for measure %1").arg(nr + 1), &m_e);
                 m_e.skipCurrentElement();
+            }
+            if (hasOctaveShifts && nr < partMeasureCount) {
+                partMeasureStart += mxmlPart.measureDuration(nr);
             }
             ++nr;
         } else {
@@ -2823,7 +2834,7 @@ static bool canAddTempoText(const Score* const score, const int tick)
  Parse the /score-partwise/part/measure node.
  */
 
-void MusicXmlParserPass2::measure(const String& partId, const Fraction time)
+void MusicXmlParserPass2::measure(const String& partId, const Fraction time, const Fraction& octaveShiftTimeOffset)
 {
     // "measure numbers" don't have to be actual numbers in MusicXML
     bool isNumericMeasureNumber = false;
@@ -2952,8 +2963,8 @@ void MusicXmlParserPass2::measure(const String& partId, const Fraction time)
             int alt = -10;                          // any number outside range of xml-tag "alter"
             // note: chord and grace note handling done in note()
             // dura > 0 if valid rest or first note of chord found
-            Note* n = note(partId, measure, time + mTime, time + prevTime, missingPrev, dura, missingCurr, cv, gcl, gac, beams, fbl, alt,
-                           tupletStates, tuplets, arpMap, delayedArps);
+            Note* n = note(partId, measure, time + mTime, time + prevTime, octaveShiftTimeOffset, missingPrev, dura, missingCurr,
+                           cv, gcl, gac, beams, fbl, alt, tupletStates, tuplets, arpMap, delayedArps);
             if (n && !n->chord()->isGrace()) {
                 prevChord = n->chord();          // remember last non-grace chord
             }
@@ -3178,7 +3189,8 @@ void MusicXmlParserPass2::measureLayout(Measure* measure)
         if (m_e.name() == "measure-distance") {
             const Spatium val(m_e.readDouble() / 10.0);
             if (!measure->prev() || !measure->prev()->isHBox()) {
-                MeasureBase* gap = m_score->insertBox(ElementType::HBOX, measure);
+                MeasureBase* gap
+                    = m_score->insertBox(m_score->transactionManager()->currentOrDummyTransaction(), ElementType::HBOX, measure);
                 toHBox(gap)->setBoxWidth(val);
             }
         } else {
@@ -4849,7 +4861,8 @@ void MusicXmlParserDirection::handleRepeats(Measure* measure, const Fraction tic
             MeasureBase* prevMeasureBase = measure->prev();
             bool hbox = prevMeasureBase && prevMeasureBase->isHBox();
             if (tb->isMarker() && toMarker(tb)->markerType() == MarkerType::CODA && !hbox) {
-                MeasureBase* gap = m_score->insertBox(ElementType::HBOX, measure);
+                MeasureBase* gap
+                    = m_score->insertBox(m_score->transactionManager()->currentOrDummyTransaction(), ElementType::HBOX, measure);
                 toHBox(gap)->setBoxWidth(10_sp);
             }
             tb->setVisible(m_visible);
@@ -5928,7 +5941,7 @@ void MusicXmlParserPass2::barline(const String& partId, Measure* measure, const 
             Segment* const segment = measure->getSegment(st, locTick);
             const track_idx_t track = m_pass1.trackForPart(partId);
             Fermata* fermata = Factory::createFermata(segment);
-            fermata->setSymId(convertFermataToSymId(m_e.readText()));
+            fermata->setFermataType(Fermata::fermataTypeFromSymId(convertFermataToSymId(m_e.readText())));
             fermata->setTrack(track);
             segment->add(fermata);
             colorItem(fermata, fermataColor);
@@ -7070,6 +7083,7 @@ Note* MusicXmlParserPass2::note(const String& partId,
                                 Measure* measure,
                                 const Fraction sTime,
                                 const Fraction prevSTime,
+                                const Fraction& octaveShiftTimeOffset,
                                 Fraction& missingPrev,
                                 Fraction& dura,
                                 Fraction& missingCurr,
@@ -7354,8 +7368,11 @@ Note* MusicXmlParserPass2::note(const String& partId,
             }
         }
         note = Factory::createNote(c);
-        const staff_idx_t ottavaStaff = (msTrack - m_pass1.trackForPart(partId)) / VOICES;
-        const int octaveShift = m_pass1.octaveShift(partId, ottavaStaff, noteStartTime);
+        int octaveShift = 0;
+        if (octaveShiftTimeOffset.isValid()) {
+            const staff_idx_t ottavaStaff = (msTrack - m_pass1.trackForPart(partId)) / VOICES;
+            octaveShift = m_pass1.octaveShift(partId, ottavaStaff, noteStartTime + octaveShiftTimeOffset);
+        }
         const Staff* st = c->staff();
         if (isSingleDrumset && mnp.unpitched() && instrumentId.empty()) {
             xmlSetDrumsetPitch(note, c, st, mnp.displayStep(), mnp.displayOctave(), headGroup, stemDir, instrument);
@@ -8262,14 +8279,14 @@ MusicXmlParserLyric::MusicXmlParserLyric(const LyricNumberHandler lyricNumberHan
 
 void MusicXmlParserLyric::skipLogCurrElem()
 {
-    //_logger->logDebugInfo(String("skipping '%1'").arg(_e.name().toString()), &_e);
+    //_logger->logDebugInfo(String(u"skipping '%1'").arg(_e.name().toString()), &_e);
     m_e.skipCurrentElement();
 }
 
 void MusicXmlParserLyric::readElision(String& formattedText)
 {
-    const String text = m_e.readText();
     const String smufl = m_e.attribute("smufl");
+    const String text = m_e.readText();
     if (!text.empty()) {
         formattedText += text;
     } else if (!smufl.empty()) {
@@ -9492,7 +9509,7 @@ void MusicXmlParserNotations::addError(const String& error)
 
 void MusicXmlParserNotations::skipLogCurrElem()
 {
-    //_logger->logDebugInfo(String("skipping '%1'").arg(_e.name().toString()), &_e);
+    //_logger->logDebugInfo(String(u"skipping '%1'").arg(_e.name().toString()), &_e);
     m_e.skipCurrentElement();
 }
 
@@ -9741,8 +9758,9 @@ void MusicXmlParserNotations::otherNotation()
                                                              m_e.attributes(), u"notations", id);
         notation.setVisible(m_visible);
         m_notations.push_back(notation);
-        m_e.skipCurrentElement();
     }
+
+    m_e.skipCurrentElement();
 }
 
 //---------------------------------------------------------
