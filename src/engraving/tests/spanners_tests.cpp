@@ -752,10 +752,11 @@ TEST_F(Engraving_SpannersTests, timeDeleteSlurEndAfterRestMeasure)
 //---------------------------------------------------------
 ///  timeDeleteLinkedSlurEndpoint
 ///   As timeDeleteSlurEndpoint, with a linked staff: each linked
-///   slur must be reconnected once, not duplicated, to chords on its own staff
+///   slur must be reconnected once, not duplicated, to chords on its own staff.
+///   The range [startTick, endTick) is deleted on all staves
 //---------------------------------------------------------
 
-static void timeDeleteLinkedSlurEndpoint(int measureIdx)
+static void timeDeleteLinkedSlurEndpoint(const Fraction& startTick, const Fraction& endTick)
 {
     MasterScore* score = ScoreRW::readScore(SPANNERS_DATA_DIR + "slur-timedelete-midbar.mscx");
     ASSERT_TRUE(score);
@@ -796,10 +797,11 @@ static void timeDeleteLinkedSlurEndpoint(int measureIdx)
     ASSERT_EQ(slurTracks(), expectedTracks);
     expectAnchoredOnOwnStaff();
 
-    Measure* measure = score->crMeasure(measureIdx);
-    ASSERT_TRUE(measure);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
-        score->select(measure);
+        Segment* start = score->tick2segment(startTick, true, SegmentType::ChordRest);
+        Segment* end = score->tick2segment(endTick, true, SegmentType::ChordRest); // null at the end of the score
+        score->selection().setRange(start, end, 0, score->nstaves());
+        score->selection().updateSelectedElements();
         score->cmdTimeDelete(tx);
     });
     EXPECT_EQ(slurTracks(), expectedTracks);
@@ -814,12 +816,18 @@ static void timeDeleteLinkedSlurEndpoint(int measureIdx)
 
 TEST_F(Engraving_SpannersTests, timeDeleteLinkedSlurStart)
 {
-    timeDeleteLinkedSlurEndpoint(0);
+    timeDeleteLinkedSlurEndpoint(Fraction(0, 1), Fraction(1, 1));
 }
 
 TEST_F(Engraving_SpannersTests, timeDeleteLinkedSlurEnd)
 {
-    timeDeleteLinkedSlurEndpoint(1);
+    timeDeleteLinkedSlurEndpoint(Fraction(1, 1), Fraction(2, 1));
+}
+
+// The range ends mid-measure, so the partial delete changes the ticks of every linked slur before reconnection
+TEST_F(Engraving_SpannersTests, timeDeleteLinkedSlurStartPartialRange)
+{
+    timeDeleteLinkedSlurEndpoint(Fraction(0, 1), Fraction(5, 4));
 }
 
 //---------------------------------------------------------

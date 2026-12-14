@@ -1914,8 +1914,10 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
             if (!linkedScore) {
                 continue;
             }
-            EngravingItem* start = newStartCr ? inStaffOf(newStartCr, linkedSp->startCR()) : linkedSp->startElement();
-            EngravingItem* end = newEndCr ? inStaffOf(newEndCr, linkedSp->endCR()) : linkedSp->endElement();
+            ChordRest* oldStartCr = linkedSp->startCR();
+            ChordRest* oldEndCr = linkedSp->endCR();
+            EngravingItem* start = newStartCr ? inStaffOf(newStartCr, oldStartCr) : oldStartCr;
+            EngravingItem* end = newEndCr ? inStaffOf(newEndCr, oldEndCr) : oldEndCr;
             if (!start || !end) {
                 linkedScore->undo(new RemoveElement(linkedSp));
                 continue;
