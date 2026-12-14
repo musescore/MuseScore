@@ -892,37 +892,53 @@ static ChordRest* chordRestAt(const Score* score, const Fraction& tick, track_id
     return element ? toChordRest(element) : nullptr;
 }
 
-static ChordRest* graceChordOf(ChordRest* main, size_t graceIndex)
+//! The place of a grace chord among the grace notes before or after its main chord
+struct GracePosition {
+    bool isAfter = false;
+    size_t index = 0;
+};
+
+static ChordRest* graceChordOf(ChordRest* main, const GracePosition& position)
 {
-    if (!main || !main->isChord() || graceIndex >= toChord(main)->graceNotes().size()) {
+    if (!main || !main->isChord()) {
         return nullptr;
     }
-    return toChord(main)->graceNotes().at(graceIndex);
+    const Chord* chord = toChord(main);
+    const GraceNotesGroup& group = position.isAfter ? chord->graceNotesAfter() : chord->graceNotesBefore();
+    return position.index < group.size() ? group.at(position.index) : nullptr;
 }
 
 //! Where a pasted slur goes, relative to its start
 struct PastedSlurSpan {
     Fraction ticks;
     int trackDiff = 0;
-    std::optional<size_t> startGrace; // set if the slur starts on a grace chord
-    std::optional<size_t> endGrace;
+    std::optional<GracePosition> startGrace; // set if the slur starts on a grace chord
+    std::optional<GracePosition> endGrace;
 };
 
 //! Attach a pasted slur to the chords or rests at its destination.
-//! Returns false if there are none, or if they belong to different instruments
+//! Where a grace chord is missing there, the slur goes to its main chord.
+//! Returns false if there are none, if the slur would not go forward, or if they belong to different instruments
 static bool connectPastedSlur(const Score* score, Slur* slur, const PastedSlurSpan& span)
 {
     const Fraction tick2 = slur->tick() + span.ticks;
     const track_idx_t track2 = slur->track() + span.trackDiff;
-    ChordRest* start = chordRestAt(score, slur->tick(), slur->track());
+    ChordRest* startMain = chordRestAt(score, slur->tick(), slur->track());
+    ChordRest* start = startMain;
     ChordRest* end = chordRestAt(score, tick2, track2);
     if (span.startGrace) {
-        start = graceChordOf(start, *span.startGrace);
+        if (ChordRest* grace = graceChordOf(start, *span.startGrace)) {
+            start = grace;
+        }
     }
     if (span.endGrace) {
-        end = graceChordOf(end, *span.endGrace);
+        if (ChordRest* grace = graceChordOf(end, *span.endGrace)) {
+            end = grace;
+        }
     }
-    if (!start || !end || start == end || start->part() != end->part()) {
+    // from a grace note after a chord back to that chord
+    const bool isBackwards = span.startGrace && span.startGrace->isAfter && start != startMain && end == startMain;
+    if (!start || !end || start == end || isBackwards || start->part() != end->part()) {
         return false;
     }
 
@@ -980,10 +996,10 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
                 slurSpan.ticks = e.readFraction();
             } else if (tag == "slurTrackDiff") {
                 slurSpan.trackDiff = e.readInt();
-            } else if (tag == "slurStartGrace") {
-                slurSpan.startGrace = static_cast<size_t>(e.readInt());
-            } else if (tag == "slurEndGrace") {
-                slurSpan.endGrace = static_cast<size_t>(e.readInt());
+            } else if (tag == "slurStartGraceBefore" || tag == "slurStartGraceAfter") {
+                slurSpan.startGrace = GracePosition { tag == "slurStartGraceAfter", static_cast<size_t>(e.readInt()) };
+            } else if (tag == "slurEndGraceBefore" || tag == "slurEndGraceAfter") {
+                slurSpan.endGrace = GracePosition { tag == "slurEndGraceAfter", static_cast<size_t>(e.readInt()) };
             } else if (tag == "segDelta") {
                 segDelta = e.readInt();
                 if (destTrack < maxTrack) {

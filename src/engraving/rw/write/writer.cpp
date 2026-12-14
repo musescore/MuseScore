@@ -321,11 +321,23 @@ muse::ByteArray Writer::writeStaffSelection(Score* score, const SelectionFilter&
     return buffer.data();
 }
 
-static void writeGraceIndex(XmlWriter& xml, const AsciiStringView& tag, const EngravingItem* slurEnd)
+//! If a slur ends on a grace chord, write its place among the grace notes before or after the main chord
+static void writeGracePosition(XmlWriter& xml, const AsciiStringView& beforeTag, const AsciiStringView& afterTag,
+                               const EngravingItem* slurEnd)
 {
-    if (slurEnd && slurEnd->isChord() && toChord(slurEnd)->isGrace()) {
-        xml.tag(tag, static_cast<int>(toChord(slurEnd)->graceIndex()));
+    if (!slurEnd || !slurEnd->isChord() || !toChord(slurEnd)->isGrace()) {
+        return;
     }
+
+    const Chord* grace = toChord(slurEnd);
+    const Chord* main = toChord(grace->ownershipParent());
+    const bool isAfter = grace->isGraceAfter();
+    const GraceNotesGroup& group = isAfter ? main->graceNotesAfter() : main->graceNotesBefore();
+    const auto it = std::find(group.begin(), group.end(), grace);
+    IF_ASSERT_FAILED(it != group.end()) {
+        return;
+    }
+    xml.tag(isAfter ? afterTag : beforeTag, static_cast<int>(std::distance(group.begin(), it)));
 }
 
 muse::ByteArray Writer::writeSymbolListSelection(track_idx_t fromTrack, track_idx_t toTrack,
@@ -355,8 +367,8 @@ muse::ByteArray Writer::writeSymbolListSelection(track_idx_t fromTrack, track_id
             const track_idx_t track2 = slur->track2() == muse::nidx ? slur->track() : slur->track2();
             xml.tag("slurTrackDiff", static_cast<int>(track2) - static_cast<int>(slur->track()));
             // a grace chord has the same position as its main chord
-            writeGraceIndex(xml, "slurStartGrace", slur->startElement());
-            writeGraceIndex(xml, "slurEndGrace", slur->endElement());
+            writeGracePosition(xml, "slurStartGraceBefore", "slurStartGraceAfter", slur->startElement());
+            writeGracePosition(xml, "slurEndGraceBefore", "slurEndGraceAfter", slur->endElement());
         }
         doWriteItem(symbol.element, xml);
     }
