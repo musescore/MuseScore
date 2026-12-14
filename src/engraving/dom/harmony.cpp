@@ -858,7 +858,7 @@ void Harmony::endEdit(EditData& ed)
 
         score()->transactionManager()->transaction(TranslatableString("undoableAction", "Transpose harmony"), [&](auto& tx) {
             Transpose::undoTransposeHarmony(tx, h, transposeDiff);
-        });
+        }, score());
 
         // Merge with end of text editing
         if (undoIdx != undoStack->currentIndex() && undoStack->currentIndex() >= 2) {

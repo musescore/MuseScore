@@ -111,7 +111,7 @@ muse::Ret NotationUndoStack::transaction(const muse::TranslatableString& actionN
         return muse::make_ret(muse::Ret::Code::InternalError);
     }
 
-    muse::Ret ret = transactionManager()->transaction(actionName, func);
+    muse::Ret ret = transactionManager()->transaction(actionName, func, score());
 
     notifyAboutStateChanged();
 
@@ -128,7 +128,7 @@ void NotationUndoStack::prepareChanges(const muse::TranslatableString& actionNam
         return;
     }
 
-    transactionManager()->beginTransaction(actionName);
+    transactionManager()->beginTransaction(actionName, score());
 }
 
 muse::Ret NotationUndoStack::rollbackChanges()

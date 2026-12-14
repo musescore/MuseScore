@@ -277,7 +277,7 @@ static void deletePostponed(CmdState& cmdState)
 
 void Score::startCmd(const TranslatableString& actionName)
 {
-    masterScore()->transactionManager()->beginTransaction(actionName);
+    masterScore()->transactionManager()->beginTransaction(actionName, this);
 }
 
 //---------------------------------------------------------

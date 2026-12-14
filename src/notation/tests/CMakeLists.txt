@@ -23,12 +23,15 @@ set(MODULE_TEST notation_tests)
 set(MODULE_TEST_SRC
     ${PROJECT_SOURCE_DIR}/src/engraving/tests/utils/scorerw.cpp
     ${PROJECT_SOURCE_DIR}/src/engraving/tests/utils/scorerw.h
+    ${PROJECT_SOURCE_DIR}/src/engraving/tests/utils/testutils.cpp
+    ${PROJECT_SOURCE_DIR}/src/engraving/tests/utils/testutils.h
 
     ${PROJECT_SOURCE_DIR}/src/notation/tests/mocks/selectinstrumentsscenariomock.h
 
     ${CMAKE_CURRENT_LIST_DIR}/environment.cpp
     ${CMAKE_CURRENT_LIST_DIR}/notationinteraction_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/notationpainting_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/notationundostack_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/view/controls/notationscenecontrolslot_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/view/controls/scenecontrols_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/view/elementpopuptypes_tests.cpp
@@ -62,3 +65,6 @@ set(MODULE_TEST_LINK
 set(MODULE_TEST_DATA_ROOT ${CMAKE_CURRENT_LIST_DIR})
 
 include(SetupGTest)
+
+# internal headers include their public interfaces by bare name
+target_include_directories(${MODULE_TEST} PRIVATE ${PROJECT_SOURCE_DIR}/src/notation)

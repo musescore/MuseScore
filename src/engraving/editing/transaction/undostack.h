@@ -63,6 +63,8 @@ public:
     bool hasCommandsNotMatchingFilters(const std::vector<UndoableCommandFilter>& filters, const EngravingItem* target) const;
     void removeCommandsMatchingFilter(UndoableCommandFilter f, EngravingItem* target);
 
+    Score* score() const { return m_scoreStates.front().score; }
+
     const InputState& undoInputState() const;
     const InputState& redoInputState() const;
 
@@ -74,6 +76,8 @@ public:
         staff_idx_t staffEnd = muse::nidx;
         Box* startBox = nullptr;
         Box* endBox = nullptr;
+        // there was a selection, but of a kind we are unable to restore
+        bool unrecordable = false;
 
         bool isValid() const { return !elements.empty() || staffStart != muse::nidx; }
     };
@@ -96,20 +100,28 @@ public:
     const muse::TranslatableString& actionName() const;
 
 private:
+    // What undo and redo restore in a score
+    struct ScoreState {
+        Score* score = nullptr;
+        InputState undoInputState;
+        InputState redoInputState;
+        SelectionInfo undoSelectionInfo;
+        SelectionInfo redoSelectionInfo;
+    };
+
     void appendCommands(UndoableTransaction& other);
 
     std::vector<UndoableCommand*> m_commands;
 
-    InputState m_undoInputState;
-    InputState m_redoInputState;
-    SelectionInfo m_undoSelectionInfo;
-    SelectionInfo m_redoSelectionInfo;
+    // the score the transaction was started on, then the master score if that is another one
+    std::vector<ScoreState> m_scoreStates;
     muse::TranslatableString m_actionName;
 
-    Score* m_score = nullptr;
-
+    static ScoreState makeScoreState(Score*);
     static void fillSelectionInfo(SelectionInfo&, const Selection&);
     static void applySelectionInfo(const SelectionInfo&, Selection&);
+    static void deselectBeforeRestore(Score*, const SelectionInfo&);
+    static void restore(Score*, const InputState&, const SelectionInfo&);
 };
 
 class UndoStack

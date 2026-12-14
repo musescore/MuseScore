@@ -37,6 +37,7 @@
 #include "containers.h"
 
 #include "dom/box.h"
+#include "dom/masterscore.h"
 #include "dom/select.h"
 
 #include "editing/editproperty.h"
@@ -244,9 +245,22 @@ void UndoStack::redo()
 //---------------------------------------------------------
 
 UndoableTransaction::UndoableTransaction(Score* s, const TranslatableString& actionName)
-    : m_undoInputState(s->inputState()), m_actionName(actionName), m_score(s)
+    : m_actionName(actionName)
 {
-    fillSelectionInfo(m_undoSelectionInfo, s->selection());
+    m_scoreStates.push_back(makeScoreState(s));
+    Score* master = s->masterScore();
+    if (master != s) {
+        m_scoreStates.push_back(makeScoreState(master));
+    }
+}
+
+UndoableTransaction::ScoreState UndoableTransaction::makeScoreState(Score* score)
+{
+    ScoreState state;
+    state.score = score;
+    state.undoInputState = score->inputState();
+    fillSelectionInfo(state.undoSelectionInfo, score->selection());
+    return state;
 }
 
 UndoableTransaction::~UndoableTransaction()
@@ -347,6 +361,7 @@ void UndoableTransaction::fillSelectionInfo(SelectionInfo& info, const Selection
     info.staffStart = info.staffEnd = muse::nidx;
     info.startBox = info.endBox = nullptr;
     info.elements.clear();
+    info.unrecordable = false;
 
     if (sel.isList()) {
         for (EngravingItem* e : sel.elements()) {
@@ -355,6 +370,7 @@ void UndoableTransaction::fillSelectionInfo(SelectionInfo& info, const Selection
             } else {
                 // don't remember selection we are unable to restore
                 info.elements.clear();
+                info.unrecordable = true;
                 return;
             }
         }
@@ -379,83 +395,108 @@ void UndoableTransaction::applySelectionInfo(const SelectionInfo& info, Selectio
     }
 }
 
+// Commands may remove selected elements, so deselect before running them.
+// A part keeps its current selection if the one to restore was not recorded, e.g. a slur.
+// The master score is always deselected.
+void UndoableTransaction::deselectBeforeRestore(Score* score, const SelectionInfo& selectionInfo)
+{
+    if (score->isMaster() || !selectionInfo.unrecordable) {
+        score->deselectAll();
+    }
+}
+
+void UndoableTransaction::restore(Score* score, const InputState& inputState, const SelectionInfo& selectionInfo)
+{
+    score->inputState().restoreFromUndoStack(inputState);
+    if (selectionInfo.isValid()) {
+        score->deselectAll();
+        applySelectionInfo(selectionInfo, score->selection());
+    }
+}
+
 void UndoableTransaction::undo()
 {
-    m_redoInputState = m_score->inputState();
-    fillSelectionInfo(m_redoSelectionInfo, m_score->selection());
-    m_score->deselectAll();
+    for (ScoreState& state : m_scoreStates) {
+        state.redoInputState = state.score->inputState();
+        fillSelectionInfo(state.redoSelectionInfo, state.score->selection());
+        deselectBeforeRestore(state.score, state.undoSelectionInfo);
+    }
 
     for (auto it = m_commands.rbegin(); it != m_commands.rend(); ++it) {
         LOG_UNDO() << "<" << (*it)->name() << ">";
         (*it)->undo();
     }
 
-    m_score->inputState().restoreFromUndoStack(m_undoInputState);
-    if (m_undoSelectionInfo.isValid()) {
-        m_score->deselectAll();
-        applySelectionInfo(m_undoSelectionInfo, m_score->selection());
+    for (const ScoreState& state : m_scoreStates) {
+        restore(state.score, state.undoInputState, state.undoSelectionInfo);
     }
 }
 
 void UndoableTransaction::redo()
 {
-    InputState undoInputState = m_score->inputState();
-    // a tuplet that waited here after the undo, and was cancelled by another undo, waits again after the next one
-    undoInputState.keepPendingTupletFrom(m_undoInputState);
-    m_undoInputState = undoInputState;
-    fillSelectionInfo(m_undoSelectionInfo, m_score->selection());
-    m_score->deselectAll();
+    for (ScoreState& state : m_scoreStates) {
+        InputState undoInputState = state.score->inputState();
+        // a tuplet that waited here after the undo, and was cancelled by another undo, waits again after the next one
+        undoInputState.keepPendingTupletFrom(state.undoInputState);
+        state.undoInputState = undoInputState;
+        fillSelectionInfo(state.undoSelectionInfo, state.score->selection());
+        deselectBeforeRestore(state.score, state.redoSelectionInfo);
+    }
 
     for (UndoableCommand* command : m_commands) {
         LOG_UNDO() << "<" << command->name() << ">";
         command->redo();
     }
 
-    m_score->inputState().restoreFromUndoStack(m_redoInputState);
-    if (m_redoSelectionInfo.isValid()) {
-        m_score->deselectAll();
-        applySelectionInfo(m_redoSelectionInfo, m_score->selection());
+    for (const ScoreState& state : m_scoreStates) {
+        restore(state.score, state.redoInputState, state.redoSelectionInfo);
     }
 }
 
 void UndoableTransaction::append(UndoableTransaction&& other)
 {
     appendCommands(other);
-    if (m_score == other.m_score) {
-        m_redoInputState = std::move(other.m_redoInputState);
-        m_redoSelectionInfo = std::move(other.m_redoSelectionInfo);
+    for (ScoreState& state : m_scoreStates) {
+        for (ScoreState& otherState : other.m_scoreStates) {
+            if (state.score == otherState.score) {
+                state.redoInputState = std::move(otherState.redoInputState);
+                state.redoSelectionInfo = std::move(otherState.redoSelectionInfo);
+            }
+        }
     }
 }
 
 const InputState& UndoableTransaction::undoInputState() const
 {
-    return m_undoInputState;
+    return m_scoreStates.front().undoInputState;
 }
 
 const InputState& UndoableTransaction::redoInputState() const
 {
-    return m_redoInputState;
+    return m_scoreStates.front().redoInputState;
 }
 
 void UndoableTransaction::excludeElementFromSelectionInfo(EngravingItem* element)
 {
-    if (m_undoSelectionInfo.isValid()) {
-        muse::remove(m_undoSelectionInfo.elements, element);
-    }
+    for (ScoreState& state : m_scoreStates) {
+        if (state.undoSelectionInfo.isValid()) {
+            muse::remove(state.undoSelectionInfo.elements, element);
+        }
 
-    if (m_redoSelectionInfo.isValid()) {
-        muse::remove(m_redoSelectionInfo.elements, element);
+        if (state.redoSelectionInfo.isValid()) {
+            muse::remove(state.redoSelectionInfo.elements, element);
+        }
     }
 }
 
 const UndoableTransaction::SelectionInfo& UndoableTransaction::undoSelectionInfo() const
 {
-    return m_undoSelectionInfo;
+    return m_scoreStates.front().undoSelectionInfo;
 }
 
 const UndoableTransaction::SelectionInfo& UndoableTransaction::redoSelectionInfo() const
 {
-    return m_redoSelectionInfo;
+    return m_scoreStates.front().redoSelectionInfo;
 }
 
 UndoableTransaction::ChangesInfo UndoableTransaction::changesInfo(bool undo) const

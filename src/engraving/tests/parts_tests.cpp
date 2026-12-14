@@ -33,7 +33,9 @@
 #include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/fingering.h"
+#include "engraving/dom/hairpin.h"
 #include "engraving/dom/image.h"
+#include "engraving/dom/input.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/measurerepeat.h"
@@ -41,14 +43,24 @@
 #include "engraving/dom/part.h"
 #include "engraving/dom/rest.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/select.h"
+#include "engraving/dom/slur.h"
 #include "engraving/dom/spanner.h"
 #include "engraving/dom/staff.h"
+#include "engraving/dom/stafftext.h"
 #include "engraving/dom/stem.h"
 
+#include "engraving/editing/editclef.h"
+#include "engraving/editing/edithairpin.h"
 #include "engraving/editing/editmeasurerepeat.h"
+#include "engraving/editing/editslur.h"
 #include "engraving/editing/editvisibility.h"
 #include "engraving/editing/editvoice.h"
+#include "engraving/editing/noteinput.h"
+#include "engraving/editing/paste.h"
 #include "engraving/editing/transaction/transaction.h"
+#include "engraving/editing/transaction/undostack.h"
+#include "engraving/rw/xmlreader.h"
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
@@ -1707,4 +1719,506 @@ TEST_F(Engraving_PartsTests, crossMeasureUpwardGlissExcerpt)
     EXPECT_EQ(cloned->spannerFor().front()->endElement()->findMeasure(), part->firstMeasure()->nextMeasure());
     EXPECT_EQ(toNote(cloned->spannerFor().front()->endElement())->pitch(), 84);
     delete master;
+}
+
+//---------------------------------------------------------
+//   undoRedoInParts
+//---------------------------------------------------------
+
+static const String EMPTY_SCORE(u"noteinput_data/empty.mscx");
+static const TranslatableString TRANSACTION_NAME = TranslatableString::untranslatable("Engraving parts tests");
+
+// The input position and the selection of a score, e.g. "input on, tick 480, track 0; selection: Rest@480/0"
+static std::string inputAndSelection(const Score* score)
+{
+    const InputState& is = score->inputState();
+    std::string result = std::string("input ") + (is.noteEntryMode() ? "on" : "off")
+                         + ", tick " + std::to_string(is.tick().ticks())
+                         + ", track " + std::to_string(is.track())
+                         + "; selection:";
+    for (const EngravingItem* item : score->selection().elements()) {
+        result += std::string(" ") + item->typeName()
+                  + "@" + std::to_string(item->tick().ticks())
+                  + "/" + std::to_string(item->track());
+    }
+    return result;
+}
+
+static void addNote(Score* score, int pitch)
+{
+    score->startCmd(TRANSACTION_NAME);
+    NoteVal nval(pitch);
+    NoteInput::addPitch(*score->transactionManager()->currentTransaction(), score, nval, false);
+    score->endCmd();
+}
+
+// Turns on note input at the start of the first measure
+static void startNoteInput(Score* score, track_idx_t track, TDuration duration = DurationType::V_QUARTER)
+{
+    InputState& is = score->inputState();
+    is.setTrack(track);
+    is.setSegment(score->firstMeasure()->first(SegmentType::ChordRest));
+    is.setDuration(duration);
+    is.setNoteEntryMode(true);
+    is.setNoteEntryMethod(NoteEntryMethod::BY_DURATION);
+}
+
+// Enters three quarter notes. Appends to `states` the input position and selection before the first and after each
+static void enterNotes(Score* score, std::vector<std::string>& states)
+{
+    Segment* segment = score->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    EngravingItem* rest = segment->element(0);
+    ASSERT_TRUE(rest && rest->isRest());
+    score->select(rest);
+
+    startNoteInput(score, 0);
+
+    states.push_back(inputAndSelection(score));
+    for (int pitch : { 60, 62, 64 }) {
+        addNote(score, pitch);
+        states.push_back(inputAndSelection(score));
+        ASSERT_NE(states.back(), states.at(states.size() - 2));
+    }
+}
+
+// `states` holds the expected input position and selection before the first step and after each step
+static void checkUndoRedo(Score* score, const std::vector<std::string>& states, const char* step)
+{
+    for (size_t i = states.size() - 1; i > 0; --i) {
+        score->undoRedo(true, 0);
+        EXPECT_EQ(inputAndSelection(score), states.at(i - 1)) << "after undoing " << step << " " << i;
+    }
+
+    for (size_t i = 1; i < states.size(); ++i) {
+        score->undoRedo(false, 0);
+        EXPECT_EQ(inputAndSelection(score), states.at(i)) << "after redoing " << step << " " << i;
+    }
+}
+
+static void testUndoRedoOfNoteInput(Score* score)
+{
+    std::vector<std::string> states;
+    ASSERT_NO_FATAL_FAILURE(enterNotes(score, states));
+
+    checkUndoRedo(score, states, "note");
+}
+
+TEST_F(Engraving_PartsTests, undoRedoNoteInputInMasterScore)
+{
+    MasterScore* masterScore = ScoreRW::readScore(EMPTY_SCORE);
+    ASSERT_TRUE(masterScore);
+    ASSERT_TRUE(TestUtils::createPart(masterScore, 0));
+
+    ASSERT_NO_FATAL_FAILURE(testUndoRedoOfNoteInput(masterScore));
+
+    delete masterScore;
+}
+
+TEST_F(Engraving_PartsTests, undoRedoNoteInputInPart)
+{
+    MasterScore* masterScore = ScoreRW::readScore(EMPTY_SCORE);
+    ASSERT_TRUE(masterScore);
+    Score* partScore = TestUtils::createPart(masterScore, 0);
+    ASSERT_TRUE(partScore);
+
+    ASSERT_NO_FATAL_FAILURE(testUndoRedoOfNoteInput(partScore));
+
+    delete masterScore;
+}
+
+TEST_F(Engraving_PartsTests, undoRedoNoteInputInPartAfterLeavingInputMode)
+{
+    MasterScore* masterScore = ScoreRW::readScore(EMPTY_SCORE);
+    ASSERT_TRUE(masterScore);
+    Score* partScore = TestUtils::createPart(masterScore, 0);
+    ASSERT_TRUE(partScore);
+
+    std::vector<std::string> states;
+    ASSERT_NO_FATAL_FAILURE(enterNotes(partScore, states));
+
+    // as pressing Esc twice: leave note input, then deselect
+    partScore->inputState().setNoteEntryMode(false);
+    partScore->deselectAll();
+    // redo of the last note restores the state from before its undo
+    states.back() = inputAndSelection(partScore);
+
+    checkUndoRedo(partScore, states, "note");
+
+    delete masterScore;
+}
+
+// A simplified version of the steps NotationInteraction::repeatSelection() takes for a range selection
+static void repeatRangeSelection(Score* score)
+{
+    const Selection& selection = score->selection();
+    ASSERT_TRUE(selection.isRange() && selection.canCopy());
+
+    XmlReader xml(selection.mimeData());
+    const staff_idx_t staffIdx = selection.staffStart();
+    Segment* segment = selection.endSegment();
+    if (segment && segment->segmentType() != SegmentType::ChordRest) {
+        segment = segment->next1(SegmentType::ChordRest);
+    }
+    ASSERT_TRUE(segment && segment->element(staff2track(staffIdx)));
+
+    score->startCmd(TRANSACTION_NAME);
+    Paste::pasteStaff(*score->transactionManager()->currentTransaction(), score, xml, segment, staffIdx);
+    score->endCmd();
+}
+
+TEST_F(Engraving_PartsTests, undoRedoRepeatMeasureInPart)
+{
+    MasterScore* masterScore = ScoreRW::readScore(EMPTY_SCORE);
+    ASSERT_TRUE(masterScore);
+    Score* partScore = TestUtils::createPart(masterScore, 0);
+    ASSERT_TRUE(partScore);
+
+    std::vector<std::string> ignoredStates;
+    ASSERT_NO_FATAL_FAILURE(enterNotes(partScore, ignoredStates));
+    partScore->inputState().setNoteEntryMode(false);
+    partScore->deselectAll();
+    partScore->select(partScore->firstMeasure(), SelectType::RANGE, 0);
+
+    std::vector<std::string> states { inputAndSelection(partScore) };
+    for (int i = 0; i < 3; ++i) {
+        ASSERT_NO_FATAL_FAILURE(repeatRangeSelection(partScore));
+        states.push_back(inputAndSelection(partScore));
+        ASSERT_NE(states.back(), states.at(states.size() - 2));
+    }
+
+    checkUndoRedo(partScore, states, "repeat");
+
+    delete masterScore;
+}
+
+static EngravingItem* noteOrRestAt(Score* score, const Fraction& tick)
+{
+    Segment* segment = score->tick2segment(tick, true, SegmentType::ChordRest);
+    EngravingItem* e = segment ? segment->element(0) : nullptr;
+    return e && e->isChord() ? static_cast<EngravingItem*>(toChord(e)->upNote()) : e;
+}
+
+// Undo/redo of an edit in a part restores the master selection. It never selects removed elements
+TEST_F(Engraving_PartsTests, undoRedoInPartRestoresMasterSelection)
+{
+    MasterScore* masterScore = ScoreRW::readScore(EMPTY_SCORE);
+    ASSERT_TRUE(masterScore);
+    Score* partScore = TestUtils::createPart(masterScore, 0);
+    ASSERT_TRUE(partScore);
+
+    std::vector<std::string> states;
+    ASSERT_NO_FATAL_FAILURE(enterNotes(partScore, states));
+
+    const Fraction lastNoteTick(1, 2);
+    masterScore->select(noteOrRestAt(masterScore, lastNoteTick));
+    EngravingItem* note = masterScore->selection().element();
+    ASSERT_TRUE(note && note->isNote());
+
+    // nothing was selected in the master score when the note was entered
+    partScore->undoRedo(true, 0);
+    EXPECT_TRUE(masterScore->selection().isNone());
+
+    masterScore->select(noteOrRestAt(masterScore, lastNoteTick));
+    ASSERT_TRUE(masterScore->selection().element() && masterScore->selection().element()->isRest());
+
+    // redo selects the note again, as it was selected at the time of the undo
+    partScore->undoRedo(false, 0);
+    EXPECT_EQ(masterScore->selection().element(), note);
+
+    // a range selection in measures that the undo removes
+    partScore->startCmd(TRANSACTION_NAME);
+    partScore->appendMeasures(1);
+    partScore->endCmd();
+    masterScore->select(masterScore->lastMeasure(), SelectType::RANGE, 0);
+    ASSERT_TRUE(masterScore->selection().isRange());
+
+    partScore->undoRedo(true, 0);
+    EXPECT_EQ(masterScore->selection().element(), note);
+
+    delete masterScore;
+}
+
+// An edit that does not touch the selected element keeps the master selection
+TEST_F(Engraving_PartsTests, undoRedoInPartKeepsUntouchedMasterSelection)
+{
+    MasterScore* masterScore = ScoreRW::readScore(EMPTY_SCORE);
+    ASSERT_TRUE(masterScore);
+    Score* partScore = TestUtils::createPart(masterScore, 0);
+    ASSERT_TRUE(partScore);
+
+    Measure* secondMeasure = masterScore->firstMeasure()->nextMeasure();
+    ASSERT_TRUE(secondMeasure);
+    EngravingItem* untouched = noteOrRestAt(masterScore, secondMeasure->tick());
+    ASSERT_TRUE(untouched);
+    masterScore->select(untouched);
+
+    // edits the first measure only
+    std::vector<std::string> states;
+    ASSERT_NO_FATAL_FAILURE(enterNotes(partScore, states));
+    ASSERT_EQ(masterScore->selection().element(), untouched);
+
+    partScore->undoRedo(true, 0);
+    EXPECT_EQ(masterScore->selection().element(), untouched);
+    partScore->undoRedo(false, 0);
+    EXPECT_EQ(masterScore->selection().element(), untouched);
+
+    delete masterScore;
+}
+
+// Undo that does nothing during a text edit keeps the master selection
+TEST_F(Engraving_PartsTests, noOpUndoDuringTextEditKeepsMasterSelection)
+{
+    MasterScore* masterScore = ScoreRW::readScore(EMPTY_SCORE);
+    ASSERT_TRUE(masterScore);
+    Score* partScore = TestUtils::createPart(masterScore, 0);
+    ASSERT_TRUE(partScore);
+
+    Segment* segment = masterScore->firstMeasure()->nextMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    StaffText* text = Factory::createStaffText(segment);
+    text->setTrack(0);
+    text->setXmlText(u"Text");
+    masterScore->startCmd(TRANSACTION_NAME);
+    masterScore->undoAddElement(text);
+    masterScore->endCmd();
+
+    // the last undo entry is a part edit
+    std::vector<std::string> states;
+    ASSERT_NO_FATAL_FAILURE(enterNotes(partScore, states));
+
+    masterScore->select(text);
+    EditData editData(nullptr);
+    editData.element = text;
+    text->startEdit(editData);
+    ASSERT_EQ(masterScore->selection().element(), text);
+
+    const size_t undoIndex = masterScore->undoStack()->currentIndex();
+    masterScore->undoRedo(true, &editData);
+    ASSERT_EQ(masterScore->undoStack()->currentIndex(), undoIndex); // nothing was undone
+
+    EXPECT_EQ(masterScore->selection().element(), text);
+    EXPECT_TRUE(text->selected());
+
+    text->endEdit(editData);
+    delete masterScore;
+}
+
+// Undo/redo restores a master selection on a hidden staff
+TEST_F(Engraving_PartsTests, undoRedoInPartRestoresMasterSelectionOnHiddenStaff)
+{
+    MasterScore* masterScore = ScoreRW::readScore(EMPTY_SCORE);
+    ASSERT_TRUE(masterScore);
+    Score* partScore = TestUtils::createPart(masterScore, 0);
+    ASSERT_TRUE(partScore);
+
+    masterScore->parts().front()->setShow(false);
+    masterScore->setLayoutAll();
+    masterScore->update();
+    ASSERT_FALSE(masterScore->staff(0)->show());
+
+    Measure* secondMeasure = masterScore->firstMeasure()->nextMeasure();
+    ASSERT_TRUE(secondMeasure);
+    EngravingItem* untouched = noteOrRestAt(masterScore, secondMeasure->tick());
+    ASSERT_TRUE(untouched);
+    masterScore->select(untouched);
+
+    // edits the first measure only
+    std::vector<std::string> states;
+    ASSERT_NO_FATAL_FAILURE(enterNotes(partScore, states));
+
+    partScore->undoRedo(true, 0);
+    EXPECT_EQ(masterScore->selection().element(), untouched);
+    partScore->undoRedo(false, 0);
+    EXPECT_EQ(masterScore->selection().element(), untouched);
+
+    // select the note which the next undo removes
+    masterScore->select(noteOrRestAt(masterScore, Fraction(1, 2)));
+    ASSERT_TRUE(masterScore->selection().element() && masterScore->selection().element()->isNote());
+
+    partScore->undoRedo(true, 0);
+    EXPECT_EQ(masterScore->selection().element(), untouched);
+
+    delete masterScore;
+}
+
+// Compares pointers only, `segment` may be dangling
+static bool isInScore(const Score* score, const Segment* segment)
+{
+    for (const Segment* s = score->firstMeasure()->first(); s; s = s->next1()) {
+        if (s == segment) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Undo in a part must not leave the master input position on a removed measure
+TEST_F(Engraving_PartsTests, undoRedoInPartRestoresMasterInputPosition)
+{
+    MasterScore* masterScore = ScoreRW::readScore(EMPTY_SCORE);
+    ASSERT_TRUE(masterScore);
+    Score* partScore = TestUtils::createPart(masterScore, 0);
+    ASSERT_TRUE(partScore);
+
+    startNoteInput(masterScore, 0);
+
+    partScore->startCmd(TRANSACTION_NAME);
+    partScore->insertMeasure(*partScore->transactionManager()->currentTransaction(), ElementType::MEASURE, nullptr);
+    partScore->endCmd();
+
+    Segment* appended = masterScore->lastMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(appended);
+    masterScore->inputState().setSegment(appended);
+
+    partScore->undoRedo(true, 0);
+    ASSERT_TRUE(isInScore(masterScore, masterScore->inputState().segment()));
+    EXPECT_EQ(masterScore->inputState().tick(), Fraction(0, 1));
+
+    partScore->undoRedo(false, 0);
+    EXPECT_EQ(masterScore->inputState().segment(), appended);
+
+    partScore->undoRedo(true, 0);
+
+    // a new edit frees the redo stack, then type a pitch in the master score
+    std::vector<std::string> states;
+    ASSERT_NO_FATAL_FAILURE(enterNotes(partScore, states));
+    addNote(masterScore, 67);
+    EngravingItem* typed = noteOrRestAt(masterScore, Fraction(0, 1));
+    ASSERT_TRUE(typed && typed->isNote());
+    EXPECT_EQ(toNote(typed)->pitch(), 67);
+
+    delete masterScore;
+}
+
+// The master input position needs a chord or rest on its own track, not only on another staff
+TEST_F(Engraving_PartsTests, undoInPartRestoresMasterInputPositionOnItsTrack)
+{
+    MasterScore* masterScore = ScoreRW::readScore(EMPTY_SCORE);
+    ASSERT_TRUE(masterScore);
+    masterScore->startCmd(TRANSACTION_NAME);
+    masterScore->undoInsertStaff(Factory::createStaff(masterScore->parts().front()), 1, true);
+    masterScore->endCmd();
+    Score* partScore = TestUtils::createPart(masterScore, 0);
+    ASSERT_TRUE(partScore);
+
+    // quarter notes on the second staff
+    startNoteInput(masterScore, VOICES);
+    for (int i = 0; i < 4; ++i) {
+        addNote(masterScore, 60);
+    }
+    startNoteInput(masterScore, 0);
+
+    // a dotted quarter in the part creates a segment which only the first staff uses
+    TDuration dottedQuarter(DurationType::V_QUARTER);
+    dottedQuarter.setDots(1);
+    startNoteInput(partScore, 0, dottedQuarter);
+    addNote(partScore, 60);
+
+    Segment* created = masterScore->tick2segment(Fraction(3, 8), true, SegmentType::ChordRest);
+    ASSERT_TRUE(created && created->element(0));
+    masterScore->inputState().setSegment(created);
+
+    partScore->undoRedo(true, 0);
+
+    ASSERT_TRUE(masterScore->inputState().segment());
+    EXPECT_TRUE(masterScore->inputState().cr());
+
+    delete masterScore;
+}
+
+// Undo in a part removes the segment where the master range ends. The range must stay
+TEST_F(Engraving_PartsTests, undoInPartKeepsMasterRangeWhenItsEndSegmentIsRemoved)
+{
+    MasterScore* masterScore = ScoreRW::readScore(EMPTY_SCORE);
+    ASSERT_TRUE(masterScore);
+    Score* partScore = TestUtils::createPart(masterScore, 0);
+    ASSERT_TRUE(partScore);
+
+    startNoteInput(masterScore, 0);
+    addNote(masterScore, 60);
+    masterScore->inputState().setNoteEntryMode(false);
+
+    masterScore->deselectAll();
+    masterScore->select(noteOrRestAt(masterScore, Fraction(0, 1)), SelectType::RANGE, 0);
+    ASSERT_TRUE(masterScore->selection().isRange());
+
+    // a clef on the second beat
+    EngravingItem* secondBeat = noteOrRestAt(partScore, Fraction(1, 4));
+    ASSERT_TRUE(secondBeat && secondBeat->isRest());
+    partScore->startCmd(TRANSACTION_NAME);
+    EditClef::undoChangeClef(*partScore->transactionManager()->currentTransaction(), partScore,
+                             partScore->staff(0), secondBeat, ClefType::F);
+    partScore->endCmd();
+
+    // the range now ends at the segment of the clef
+    masterScore->deselectAll();
+    masterScore->select(noteOrRestAt(masterScore, Fraction(0, 1)), SelectType::RANGE, 0);
+    ASSERT_TRUE(masterScore->selection().endSegment());
+    ASSERT_NE(masterScore->selection().endSegment()->segmentType(), SegmentType::ChordRest);
+    const Fraction tickStart = masterScore->selection().tickStart();
+    const Fraction tickEnd = masterScore->selection().tickEnd();
+
+    partScore->undoRedo(true, 0);
+
+    ASSERT_TRUE(masterScore->selection().isRange());
+    EXPECT_EQ(masterScore->selection().tickStart(), tickStart);
+    EXPECT_EQ(masterScore->selection().tickEnd(), tickEnd);
+
+    delete masterScore;
+}
+
+// A selection which cannot be recorded, like a slur or a hairpin, survives undo and redo of an edit in a part
+TEST_F(Engraving_PartsTests, undoRedoInPartKeepsUnrecordableSelectionAndSelectionAfterDeletion)
+{
+    MasterScore* masterScore = ScoreRW::readScore("slur_data/addSlurs.mscx");
+    ASSERT_TRUE(masterScore);
+    Score* partScore = TestUtils::createPart(masterScore, 0);
+    ASSERT_TRUE(partScore);
+
+    Segment* segment = partScore->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment && segment->element(0) && segment->element(0)->isChord());
+    Chord* first = toChord(segment->element(0));
+    Segment* nextSegment = segment->next1(SegmentType::ChordRest);
+    ASSERT_TRUE(nextSegment && nextSegment->element(0) && nextSegment->element(0)->isChord());
+    Chord* second = toChord(nextSegment->element(0));
+
+    partScore->startCmd(TRANSACTION_NAME);
+    Transaction& tx = *partScore->transactionManager()->currentTransaction();
+    Slur* slur = EditSlur::addSlur(tx, partScore, first, second, nullptr).slur;
+    Hairpin* hairpin = EditHairpin::addHairpin(tx, partScore, HairpinType::CRESC_HAIRPIN, first, second);
+    partScore->endCmd();
+    partScore->doLayout();
+    ASSERT_TRUE(slur && !slur->spannerSegments().empty());
+    ASSERT_TRUE(hairpin && !hairpin->spannerSegments().empty());
+
+    for (Spanner* spanner : { static_cast<Spanner*>(slur), static_cast<Spanner*>(hairpin) }) {
+        EngravingItem* selected = spanner->spannerSegments().front();
+        partScore->deselectAll();
+        partScore->select(selected);
+        ASSERT_EQ(partScore->selection().element(), selected);
+
+        partScore->startCmd(TRANSACTION_NAME);
+        selected->undoChangeProperty(Pid::COLOR, PropertyValue::fromValue(muse::draw::Color::RED));
+        partScore->endCmd();
+        ASSERT_EQ(partScore->selection().element(), selected);
+
+        partScore->undoRedo(true, 0);
+        EXPECT_EQ(partScore->selection().element(), selected) << "after undo, " << selected->typeName();
+        partScore->undoRedo(false, 0);
+        EXPECT_EQ(partScore->selection().element(), selected) << "after redo, " << selected->typeName();
+
+        // deleting it selects something else, which undo and redo leave selected
+        partScore->startCmd(TRANSACTION_NAME);
+        partScore->cmdDeleteSelection(*partScore->transactionManager()->currentTransaction());
+        partScore->endCmd();
+        EngravingItem* afterDelete = partScore->selection().element();
+        ASSERT_TRUE(afterDelete);
+        partScore->undoRedo(true, 0);
+        EXPECT_EQ(partScore->selection().element(), afterDelete) << "after undoing the deletion";
+        partScore->undoRedo(false, 0);
+        EXPECT_EQ(partScore->selection().element(), afterDelete) << "after redoing the deletion";
+    }
+
+    delete masterScore;
 }

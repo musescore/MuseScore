@@ -32,6 +32,7 @@
 namespace mu::engraving {
 class EditData;
 class MasterScore;
+class Score;
 class UndoableCommand;
 class UndoableTransaction;
 class UndoStack;
@@ -144,9 +145,12 @@ public:
 
     UndoStack* undoStack() const;
 
-    muse::Ret transaction(const muse::TranslatableString& description, std::function<void(Transaction&)> func);
+    /// `score` is the score the user is acting on (e.g. a part): undo/redo restores its input state
+    /// and selection, as well as those of the master score. Defaults to the master score.
+    /// If the part selection to restore could not be recorded (e.g. a slur), the current one is kept.
+    muse::Ret transaction(const muse::TranslatableString& description, std::function<void(Transaction&)> func, Score* score = nullptr);
 
-    void beginTransaction(const muse::TranslatableString& description);
+    void beginTransaction(const muse::TranslatableString& description, Score* score = nullptr);
 
     /// Returns the error the transaction failed with, if any (see `Transaction::fail`);
     /// otherwise `Err::TransactionRolledBack` if it was rolled back.

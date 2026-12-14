@@ -171,19 +171,20 @@ UndoStack* TransactionManager::undoStack() const
     return m_masterScore->undoStack();
 }
 
-muse::Ret TransactionManager::transaction(const muse::TranslatableString& description, std::function<void(Transaction&)> func)
+muse::Ret TransactionManager::transaction(const muse::TranslatableString& description, std::function<void(Transaction&)> func,
+                                          Score* score)
 {
     IF_ASSERT_FAILED(!m_currentTransaction) {
         LOGW() << "transaction already active";
         func(*m_currentTransaction);
         return muse::make_ok();
     }
-    beginTransaction(description);
+    beginTransaction(description, score);
     func(*m_currentTransaction);
     return endTransaction();
 }
 
-void TransactionManager::beginTransaction(const muse::TranslatableString& description)
+void TransactionManager::beginTransaction(const muse::TranslatableString& description, Score* score)
 {
     UndoStack* stack = undoStack();
 
@@ -197,7 +198,7 @@ void TransactionManager::beginTransaction(const muse::TranslatableString& descri
     }
 
     m_masterScore->cmdState().reset();
-    stack->beginTransaction(m_masterScore, description);
+    stack->beginTransaction(score ? score : m_masterScore, description);
     m_currentTransaction = std::unique_ptr<Transaction>(new Transaction(stack->activeTransaction()));
 }
 
@@ -337,6 +338,9 @@ void TransactionManager::undoRedo(bool undo, EditData* editData)
     m_masterScore->update(false);
     m_masterScore->invalidateRepeatList(); // TODO: flag individual operations
     m_masterScore->updateSelection();
+    if (transaction->score() != m_masterScore) {
+        transaction->score()->updateSelection();
+    }
 
     ScoreChanges result = buildScoreChanges(m_masterScore->cmdState(), changes, transaction->commands());
     m_masterScore->updateAutomation(result);
