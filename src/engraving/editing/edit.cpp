@@ -2418,6 +2418,12 @@ void Score::cmdDeleteSelection(Transaction& tx)
             if (e->links()) {
                 links = *e->links();
             }
+            if (e->isInstrumentChange()) {
+                // its clefs are removed together with it
+                for (const Clef* clef : toInstrumentChange(e)->clefs()) {
+                    links.splice(links.end(), clef->linkList());
+                }
+            }
 
             // find location of element to select after deleting notes
             // get tick of element itself if that is valid

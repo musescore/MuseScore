@@ -441,3 +441,35 @@ TEST_F(Engraving_InstrumentChangeTests, bug35145_setUpAgain_singleStaff)
     run35145(ScoreRW::readScore("instrumentchange_data/bug35145-flute.mscx"),
              { .linkStaff = false, .toId = u"bb-clarinet", .changesClef = false, .changesKeySig = true, .thenToId = u"alto-saxophone" });
 }
+
+// guitar -> glockenspiel changes the clef; the instrument change and its clef are deleted as a list selection
+static Setup35145 singleStaffList(ListDelete35145 order)
+{
+    return { .linkStaff = false, .listDelete = order };
+}
+
+TEST_F(Engraving_InstrumentChangeTests, bug35145_listIcThenClef)
+{
+    run35145(ScoreRW::readScore("instrumentchange_data/bug35145-guitar.mscx"), singleStaffList(ListDelete35145::IcThenClef));
+}
+
+TEST_F(Engraving_InstrumentChangeTests, bug35145_listClefThenIc)
+{
+    run35145(ScoreRW::readScore("instrumentchange_data/bug35145-guitar.mscx"), singleStaffList(ListDelete35145::ClefThenIc));
+}
+
+TEST_F(Engraving_InstrumentChangeTests, bug35145_listIcThenClef_linkedStaff)
+{
+    run35145(ScoreRW::readScore("instrumentchange_data/bug35145-guitar.mscx"), { .listDelete = ListDelete35145::IcThenClef });
+}
+
+TEST_F(Engraving_InstrumentChangeTests, bug35145_listIcThenOtherClef_linkedStaff)
+{
+    run35145(ScoreRW::readScore("instrumentchange_data/bug35145-guitar.mscx"),
+             { .icStaffIdx = 1, .listDelete = ListDelete35145::IcThenClef });
+}
+
+TEST_F(Engraving_InstrumentChangeTests, bug35145_listClefThenIc_linkedStaff)
+{
+    run35145(ScoreRW::readScore("instrumentchange_data/bug35145-guitar.mscx"), { .listDelete = ListDelete35145::ClefThenIc });
+}
