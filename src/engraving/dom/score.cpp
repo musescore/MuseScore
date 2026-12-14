@@ -1146,7 +1146,13 @@ void Score::addElement(EngravingItem* element)
         Beam* b = toBeam(element);
         size_t n = b->elements().size();
         for (size_t i = 0; i < n; ++i) {
-            b->elements().at(i)->setBeam(b);
+            ChordRest* cr = b->elements().at(i);
+            // undoing the removal of a beam: layout may have put its chords into another one since
+            Beam* previous = cr->beam();
+            if (previous && previous != b) {
+                muse::remove(previous->elements(), cr);
+            }
+            cr->setBeam(b);
         }
     }
     break;

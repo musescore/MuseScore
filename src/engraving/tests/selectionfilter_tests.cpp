@@ -1306,13 +1306,9 @@ TEST_F(Engraving_SelectionFilterTests, editElsewhereKeepsRangeOfPart)
     delete score;
 }
 
-TEST_F(Engraving_SelectionFilterTests, deleteBeamAndOneNoteOfChord)
+//! Delete the flattened beam together with the upper note of the first chord, which gets a second note
+static void deleteBeamAndUpperNote(MasterScore* score, Chord* chord)
 {
-    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
-    ASSERT_TRUE(score);
-    score->doLayout();
-
-    Chord* chord = toChord(score->firstMeasure()->first(SegmentType::ChordRest)->element(0));
     score->startCmd(TranslatableString::untranslatable("Selection filter test - add note"));
     NoteVal noteVal(chord->upNote()->pitch() + 7);
     NoteInput::addNote(score->transactionManager()->currentOrDummyTransaction(), score, chord, noteVal);
@@ -1332,10 +1328,43 @@ TEST_F(Engraving_SelectionFilterTests, deleteBeamAndOneNoteOfChord)
     score->select(chord->upNote(), SelectType::ADD);
     score->select(beam, SelectType::ADD);
     deleteSelection(score);
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteBeamAndOneNoteOfChord)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    Chord* chord = toChord(score->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    deleteBeamAndUpperNote(score, chord);
 
     //! [EXPECT] The beam is deleted too
     EXPECT_FALSE(chord->beam() && chord->beam()->noSlope());
     EXPECT_EQ(chord->notes().size(), 1u);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, undoDeleteBeamAndOneNoteOfChord)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    Chord* chord = toChord(score->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    deleteBeamAndUpperNote(score, chord);
+    Beam* newBeam = chord->beam();
+    ASSERT_TRUE(newBeam);
+
+    score->undoRedo(true, nullptr);
+    score->doLayout();
+
+    //! [EXPECT] The flat beam is back, and the beam made after the deletion does not keep its chords
+    ASSERT_TRUE(chord->beam());
+    EXPECT_TRUE(chord->beam()->noSlope());
+    EXPECT_NE(chord->beam(), newBeam);
+    EXPECT_TRUE(newBeam->elements().empty());
 
     delete score;
 }

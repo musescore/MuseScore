@@ -117,7 +117,10 @@ Beam::~Beam()
     // delete all references from chords
     //
     for (ChordRest* cr : m_elements) {
-        cr->setBeam(nullptr);
+        // a removed beam keeps its list of chords, which may be in another beam by now
+        if (cr->beam() == this) {
+            cr->setBeam(nullptr);
+        }
     }
 
     clearBeamSegments();
