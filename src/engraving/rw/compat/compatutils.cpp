@@ -51,6 +51,7 @@
 #include "dom/stafftext.h"
 #include "dom/stafftextbase.h"
 #include "dom/stem.h"
+#include "dom/symbol.h"
 #include "dom/tempotext.h"
 #include "dom/textline.h"
 
@@ -58,6 +59,9 @@
 #include "editing/editkeysig.h"
 #include "editing/transaction/transaction.h"
 #include "editing/transpose.h"
+
+#include "iengravingfont.h"
+#include "infrastructure/smufl.h"
 
 #include "style/defaultstyle.h"
 #include "style/styledef.h"
@@ -1067,6 +1071,15 @@ void CompatUtils::setMusicSymbolSize470(MStyle& style)
     }
 }
 
+void CompatUtils::setOversizedNoteheads500(MStyle& style)
+{
+    // Before 4.8, fonts with oversized noteheads always used them
+    const IEngravingFontPtr font = engravingFonts()->fontByName(style.styleSt(Sid::musicalSymbolFont).toStdString());
+    if (font && font->hasOversizedNoteheadsSupport()) {
+        style.set(Sid::oversizedNoteheads, true);
+    }
+}
+
 void CompatUtils::doMigrateNoteParens(EngravingItem* item)
 {
     if (!item->isNote()) {
@@ -1218,6 +1231,22 @@ void CompatUtils::removeMMRestElements(MasterScore* masterScore)
         }
         if (removedInstrumentChange) {
             reregisterInstrumentChanges(score);
+        }
+    }
+}
+
+void CompatUtils::useOversizedNoteheadSymbol(Symbol* symbol)
+{
+    // Symbols without a font of their own follow the score's font and setting
+    const IEngravingFontPtr font = symbol->scoreFont();
+    if (!font || !font->hasOversizedNoteheadsSupport()) {
+        return;
+    }
+
+    for (const auto& [regular, oversized] : Smufl::OVERSIZED_NOTEHEADS) {
+        if (symbol->sym() == regular) {
+            symbol->setSym(oversized);
+            return;
         }
     }
 }

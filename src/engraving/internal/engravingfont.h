@@ -148,5 +148,6 @@ private:
 
     std::unordered_map<Sid, PropertyValue> m_engravingDefaults;
     double m_textEnclosureThickness = 0;
+    bool m_hasOversizedNoteheads = false;
 };
 }

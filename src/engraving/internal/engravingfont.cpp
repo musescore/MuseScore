@@ -22,6 +22,7 @@
 #include "engravingfont.h"
 
 #include "engraving/dom/mscore.h"
+#include "global/stringutils.h"
 #include "serialization/json.h"
 #include "io/file.h"
 #include "draw/painter.h"
@@ -94,11 +95,7 @@ double EngravingFont::textEnclosureThickness()
 
 bool EngravingFont::hasOversizedNoteheadsSupport() const
 {
-    // Petaluma would map to identical glyphs with shifted bounding boxes
-    if (m_family == "Petaluma") {
-        return false;
-    }
-    return m_symbols[static_cast<size_t>(SymId::noteheadBlackOversized)].isValid();
+    return m_hasOversizedNoteheads;
 }
 
 // =============================================
@@ -157,6 +154,18 @@ void EngravingFont::ensureLoad()
     loadGlyphsWithAnchors(metadataJson.value("glyphsWithAnchors").toObject());
     loadComposedGlyphs();
     loadStylisticAlternates(metadataJson.value("glyphsWithAlternates").toObject());
+
+    // Petaluma's oversized noteheads are identical to the regular ones, but have no anchors
+    const bool isPetaluma = muse::strings::toLower(m_name) == "petaluma";
+    m_hasOversizedNoteheads = !isPetaluma && sym(SymId::noteheadBlackOversized).isValid();
+
+    // Without an oversized notehead, use the regular one
+    for (const auto& [regular, oversized] : Smufl::OVERSIZED_NOTEHEADS) {
+        if (!sym(oversized).isValid()) {
+            sym(oversized) = sym(regular);
+        }
+    }
+
     loadEngravingDefaults(metadataJson.value("engravingDefaults").toObject());
 
     m_loaded = true;
@@ -855,8 +864,8 @@ void EngravingFont::loadEngravingDefaults(const JsonObject& engravingDefaultsObj
         applyEngravingDefault(key, engravingDefaultsObject.value(key).toDouble());
     }
 
-    bool defaultOversized = (m_family == "Bravura");
-    m_engravingDefaults.insert({ Sid::oversizedNoteheads, defaultOversized });
+    const bool isBravura = muse::strings::toLower(m_name) == "bravura";
+    m_engravingDefaults.insert({ Sid::oversizedNoteheads, isBravura });
 
     m_engravingDefaults.insert({ Sid::musicalTextFont, String(u"%1 Text").arg(String::fromStdString(m_family)) });
 }

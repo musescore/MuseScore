@@ -6257,11 +6257,11 @@ const std::array<muse::TranslatableString, size_t(SymId::lastSym) + 1> SymNames:
     muse::TranslatableString::untranslatable("Parenthesised sharp accidental"),
     muse::TranslatableString::untranslatable("Parenthesised double sharp accidental"),
 
-    muse::TranslatableString::untranslatable("noteheadBlackOversized"),
-    muse::TranslatableString::untranslatable("noteheadHalfOversized"),
-    muse::TranslatableString::untranslatable("noteheadWholeOversized"),
-    muse::TranslatableString::untranslatable("noteheadDoubleWholeOversized"),
-    muse::TranslatableString::untranslatable("noteheadDoubleWholeSquareOversized"),
+    muse::TranslatableString::untranslatable("Black notehead (oversized)"),
+    muse::TranslatableString::untranslatable("Half (minim) notehead (oversized)"),
+    muse::TranslatableString::untranslatable("Whole (semibreve) notehead (oversized)"),
+    muse::TranslatableString::untranslatable("Double whole (breve) notehead (oversized)"),
+    muse::TranslatableString::untranslatable("Double whole (breve) notehead (square) (oversized)"),
 
     muse::TranslatableString::untranslatable("noteLongaUp"),
     muse::TranslatableString::untranslatable("noteLongaDown"),

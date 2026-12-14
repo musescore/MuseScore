@@ -76,6 +76,7 @@ set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/noteinput_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/noteinputmeasurerepeat_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/editmeasurerepeat_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/oversizednoteheads_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/parent_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/parts_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/partialtie_tests.cpp

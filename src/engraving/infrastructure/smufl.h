@@ -23,6 +23,7 @@
 
 #include <array>
 #include <map>
+#include <utility>
 
 #include "types/string.h"
 
@@ -47,6 +48,15 @@ public:
 
     static const std::map<muse::String, std::vector<SymId> >& smuflRanges();
     static constexpr const char* SMUFL_ALL_SYMBOLS = "All symbols";
+
+    // Regular noteheads and their oversized alternates
+    static constexpr std::array<std::pair<SymId, SymId>, 5> OVERSIZED_NOTEHEADS { {
+        { SymId::noteheadBlack, SymId::noteheadBlackOversized },
+        { SymId::noteheadHalf, SymId::noteheadHalfOversized },
+        { SymId::noteheadWhole, SymId::noteheadWholeOversized },
+        { SymId::noteheadDoubleWhole, SymId::noteheadDoubleWholeOversized },
+        { SymId::noteheadDoubleWholeSquare, SymId::noteheadDoubleWholeSquareOversized },
+    } };
 
 private:
 

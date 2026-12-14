@@ -159,6 +159,7 @@ private slots:
     void endEditUserStyleName();
     void resetUserStyleName();
     void updateParenthesisIndicatingTiesGroupState();
+    void updateOversizedNoteheadsState();
 
 private:
     QString m_currentPageCode;

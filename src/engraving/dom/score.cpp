@@ -48,6 +48,8 @@
 #include "editing/transpose.h"
 #include "editing/editstaffbrackets.h"
 
+#include "infrastructure/smufl.h"
+
 #include "rendering/iscorerenderer.h"
 
 #include "style/style.h"
@@ -4655,28 +4657,13 @@ SymId Score::resolveSym(SymId id) const
         return id;
     }
 
-    SymId oversizedId = SymId::noSym;
-    switch (id) {
-    case SymId::noteheadBlack:
-        oversizedId = SymId::noteheadBlackOversized;
-        break;
-    case SymId::noteheadHalf:
-        oversizedId = SymId::noteheadHalfOversized;
-        break;
-    case SymId::noteheadWhole:
-        oversizedId = SymId::noteheadWholeOversized;
-        break;
-    case SymId::noteheadDoubleWhole:
-        oversizedId = SymId::noteheadDoubleWholeOversized;
-        break;
-    case SymId::noteheadDoubleWholeSquare:
-        oversizedId = SymId::noteheadDoubleWholeSquareOversized;
-        break;
-    default:
-        return id;
+    for (const auto& [regular, oversized] : Smufl::OVERSIZED_NOTEHEADS) {
+        if (id == regular) {
+            return oversized;
+        }
     }
 
-    return m_engravingFont->isValid(oversizedId) ? oversizedId : id;
+    return id;
 }
 
 //---------------------------------------------------------

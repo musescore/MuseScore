@@ -2138,7 +2138,6 @@ void EditStyle::setValues()
     for (const auto& i : engravingFonts()->fonts()) {
         if (QString::fromStdString(i->name()).toLower() == mfont.toLower()) {
             musicalSymbolFont->setCurrentIndex(idx);
-            oversizedNoteheads->setVisible(i->hasOversizedNoteheadsSupport());
         }
         if (QString::fromStdString(i->name()).toLower() == dynFont.toLower()) {
             dynamicsFont->setCurrentIndex(idx);
@@ -2171,6 +2170,7 @@ void EditStyle::setValues()
                                            != defaultStyleValue(StyleId::lyricsDashMaxDistance));
 
     updateParenthesisIndicatingTiesGroupState();
+    updateOversizedNoteheadsState();
 
     bool textBracketRight = styleValue(StyleId::groupBracketTextAlign).value<DirectionH>() == DirectionH::RIGHT;
     bool vertical = styleValue(StyleId::groupBracketTextOrientation).value<mu::engraving::Orientation>()
@@ -2410,9 +2410,6 @@ void EditStyle::valueChanged(int i)
             setStyleValue(StyleId::dynamicsFont, val); // Match dynamics font
         }
         IEngravingFontPtr scoreFont = engravingFonts()->fontByName(val.value<String>().toStdString());
-        if (scoreFont) {
-            oversizedNoteheads->setVisible(scoreFont->hasOversizedNoteheadsSupport());
-        }
         if (optimizeStyleCheckbox->isChecked()) {
             if (scoreFont) {
                 for (auto j : scoreFont->engravingDefaults()) {
@@ -2424,6 +2421,9 @@ void EditStyle::valueChanged(int i)
     }
 
     setStyleValue(idx, val);
+    if (idx == StyleId::musicalSymbolFont) {
+        updateOversizedNoteheadsState();
+    }
     if (setValue) {
         setValues();
     }
@@ -2713,4 +2713,16 @@ void EditStyle::resetUserStyleName()
 void EditStyle::updateParenthesisIndicatingTiesGroupState()
 {
     tieParen->setEnabled(tabShowTies->isChecked() || tabShowNone->isChecked());
+}
+
+// Without oversized noteheads in the font, show the box unticked; the style value stays
+void EditStyle::updateOversizedNoteheadsState()
+{
+    const IEngravingFontPtr font = engravingFonts()->fontByName(styleValue(StyleId::musicalSymbolFont).value<String>().toStdString());
+    const bool canChoose = font && font->hasOversizedNoteheadsSupport();
+
+    oversizedNoteheads->blockSignals(true);
+    oversizedNoteheads->setEnabled(canChoose);
+    oversizedNoteheads->setChecked(canChoose && styleValue(StyleId::oversizedNoteheads).toBool());
+    oversizedNoteheads->blockSignals(false);
 }

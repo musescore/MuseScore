@@ -5602,16 +5602,10 @@
              </property>
             </widget>
            </item>
-          <item row="9" column="0">
+           <item row="9" column="0" colspan="2">
             <widget class="QCheckBox" name="oversizedNoteheads">
-             <property name="toolTip">
-              <string>Apply available SMuFL metrics for oversized notehead alternatives for a bolder appearance</string>
-             </property>
              <property name="text">
               <string>Use oversized noteheads</string>
-             </property>
-             <property name="checked">
-              <bool>false</bool>
              </property>
             </widget>
            </item>
@@ -14291,6 +14285,7 @@ followed by dashes</string>
   <tabstop>stemWidth</tabstop>
   <tabstop>ledgerLineWidth</tabstop>
   <tabstop>ledgerLineLength</tabstop>
+  <tabstop>oversizedNoteheads</tabstop>
   <tabstop>combineVoices</tabstop>
   <tabstop>resetCombineVoices</tabstop>
   <tabstop>scrollArea_4</tabstop>

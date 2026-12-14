@@ -201,6 +201,10 @@ PaletteCellPtr PaletteWidget::appendActionIcon(mu::engraving::ActionIconType typ
 void PaletteWidget::clear()
 {
     m_palette->clear();
+
+    setFixedHeight(heightForWidth(width()));
+    updateGeometry();
+    update();
 }
 
 // ====================================================
