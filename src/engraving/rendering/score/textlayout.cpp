@@ -300,7 +300,7 @@ void TextLayout::justifyLine(const TextBase* item, TextBlock* textBlock, double 
         double x = 0.0;
         for (const SubFragment& sf : subfrags) {
             TextFragment frag;
-            frag.text = sf.text;
+            frag.setText(sf.text);
             frag.format = sf.format;
             frag.pos.rx() = x;
             textBlock->fragments().push_back(frag);

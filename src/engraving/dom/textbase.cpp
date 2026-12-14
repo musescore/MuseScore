@@ -23,6 +23,8 @@
 #include <cmath>
 #include <stack>
 
+#include <QRegularExpression>
+
 #include "draw/fontmetrics.h"
 
 #include "iengravingfont.h"
@@ -58,10 +60,67 @@
 using namespace muse::draw;
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
+using namespace Qt::StringLiterals;
 
 namespace mu::engraving {
 static const char* FALLBACK_SYMBOL_FONT = "Bravura";
 static const char* FALLBACK_SYMBOLTEXT_FONT = "Bravura Text";
+
+//! NOTE A URL ends at whitespace (including a non-breaking space) and at a CJK or full-width character,
+//! because such text follows a URL without a space. So an unescaped CJK path is cut short and a CJK host
+//! is not linked. Other non-ASCII characters belong to the URL
+static const QRegularExpression URL_PATTERN(uR"(https?://[^\s\x{00A0}<>")"
+                                            uR"(\x{1100}-\x{11FF}\x{2E80}-\x{9FFF}\x{AC00}-\x{D7FF}\x{F900}-\x{FAFF})"
+                                            uR"(\x{FE10}-\x{FE6F}\x{FF00}-\x{FFEF}\x{20000}-\x{3FFFF}]+)"_s,
+                                            QRegularExpression::UseUnicodePropertiesOption);
+
+//! Sentence punctuation and unbalanced closing brackets after a URL are not part of it
+static qsizetype urlLength(QStringView match)
+{
+    static const QString PUNCTUATION = u".,;:!?'…«»“”‘’"_s;
+    static const QString OPENING = u"([{"_s;
+    static const QString CLOSING = u")]}"_s;
+
+    qsizetype length = match.size();
+    while (length > 0) {
+        const QStringView url = match.first(length);
+        const QChar last = url.back();
+        const qsizetype bracket = CLOSING.indexOf(last);
+        const bool unbalanced = bracket >= 0 && url.count(last) > url.count(OPENING.at(bracket));
+        if (!unbalanced && !PUNCTUATION.contains(last)) {
+            break;
+        }
+        --length;
+    }
+
+    return length;
+}
+
+//! The text as HTML with every URL turned into a link; empty if there is no URL
+static std::optional<String> convertUrlsToLinks(const QString& text)
+{
+    QString result;
+    qsizetype lastPos = 0;
+
+    for (QRegularExpressionMatchIterator it = URL_PATTERN.globalMatch(text); it.hasNext();) {
+        const QRegularExpressionMatch match = it.next();
+        const QString url = match.captured().left(urlLength(match.capturedView()));
+        if (url.endsWith(u"://") && url.indexOf(u"://") + 3 == url.size()) {
+            continue; // nothing but punctuation after the scheme
+        }
+        result += text.mid(lastPos, match.capturedStart() - lastPos).toHtmlEscaped();
+        result += u"<a href=\"%1\">%1</a>"_s.arg(url.toHtmlEscaped());
+        lastPos = match.capturedStart() + url.size();
+    }
+
+    if (lastPos == 0) {
+        return std::nullopt;
+    }
+
+    result += text.mid(lastPos).toHtmlEscaped();
+    //! NOTE Otherwise HTML drops and merges spaces, and the text no longer matches its layout
+    return String::fromQString(u"<span style=\"white-space: pre;\">%1</span>"_s.arg(result));
+}
 
 //---------------------------------------------------------
 //   isSorted
@@ -786,7 +845,7 @@ int TextCursor::position(int row, int column) const
 //---------------------------------------------------------
 TextFragment::TextFragment(const String& s)
 {
-    text = s;
+    setText(s);
 }
 
 TextFragment::TextFragment(TextCursor* cursor, const String& s)
@@ -800,6 +859,7 @@ TextFragment::TextFragment(const TextFragment& f)
     text = f.text;
     format = f.format;
     pos = f.pos;
+    m_htmlText = f.m_htmlText;
 }
 
 TextFragment& TextFragment::operator =(const TextFragment& f)
@@ -807,6 +867,7 @@ TextFragment& TextFragment::operator =(const TextFragment& f)
     text = f.text;
     format = f.format;
     pos = f.pos;
+    m_htmlText = f.m_htmlText;
     return *this;
 }
 
@@ -826,8 +887,8 @@ TextFragment TextFragment::split(int column)
         if (col == column) {
             if (idx) {
                 if (idx < text.size()) {
-                    f.text = text.mid(idx);
-                    text   = text.left(idx);
+                    f.setText(text.mid(idx));
+                    setText(text.left(idx));
                 }
             }
             return f;
@@ -1156,11 +1217,13 @@ void TextBlock::insert(TextCursor* cursor, const String& s)
                 m_fragments.insert(std::next(i), f2);
             }
         } else {
-            i->text.insert(ridx, s);
+            String newText = i->text;
+            newText.insert(ridx, s);
+            i->setText(newText);
         }
     } else {
         if (!m_fragments.empty() && m_fragments.back().format == *cursor->format()) {
-            m_fragments.back().text.append(s);
+            m_fragments.back().appendText(s);
         } else {
             m_fragments.push_back(TextFragment(cursor, s));
         }
@@ -1237,13 +1300,11 @@ String TextBlock::remove(int column, TextCursor* cursor)
 
         for (size_t i = 0; i < it->text.size(); ++i) {
             if (col == column) {
-                if (it->text.at(i).isSurrogate()) {
-                    s = it->text.mid(idx, 2);
-                    it->text.remove(idx, 2);
-                } else {
-                    s = it->text.mid(idx, 1);
-                    it->text.remove(idx, 1);
-                }
+                const size_t length = it->text.at(i).isSurrogate() ? 2 : 1;
+                s = it->text.mid(idx, length);
+                String newText = it->text;
+                newText.remove(idx, length);
+                it->setText(newText);
                 if (it->text.isEmpty()) {
                     m_fragments.erase(it);
                 }
@@ -1277,7 +1338,7 @@ void TextBlock::simplify()
     ++i;
     for (; i != m_fragments.end(); ++i) {
         while (i != m_fragments.end() && (i->format == f->format)) {
-            f->text.append(i->text);
+            f->appendText(i->text);
             i = m_fragments.erase(i);
         }
         if (i == m_fragments.end()) {
@@ -1305,11 +1366,15 @@ String TextBlock::remove(int start, int n, TextCursor* cursor)
             if (col == start) {
                 if (c.isHighSurrogate()) {
                     s += c;
-                    i->text.remove(idx, 1);
+                    String newText = i->text;
+                    newText.remove(idx, 1);
+                    i->setText(newText);
                     c = i->text.at(idx);
                 }
                 s += c;
-                i->text.remove(idx, 1);
+                String newText = i->text;
+                newText.remove(idx, 1);
+                i->setText(newText);
                 if (i->text.isEmpty() && (m_fragments.size() > 1)) {
                     i = m_fragments.erase(i);
                     inc = false;
@@ -1446,6 +1511,44 @@ void TextFragment::changeFormat(FormatId id, const FormatValue& data)
 }
 
 //---------------------------------------------------------
+//   setText
+//---------------------------------------------------------
+
+void TextFragment::setText(const String& s)
+{
+    text = s;
+    updateHtml();
+}
+
+void TextFragment::appendText(const String& s)
+{
+    text.append(s);
+    updateHtml();
+}
+
+void TextFragment::updateHtml()
+{
+    m_htmlText = convertUrlsToLinks(text.toQString());
+}
+
+String TextFragment::htmlTextFor(const Color& textColor) const
+{
+    IF_ASSERT_FAILED(m_htmlText) {
+        return String();
+    }
+
+    //! NOTE A link is blue only in black text. Otherwise (selected, invisible or recoloured) it follows the text
+    const Color linkColor = textColor == Color::BLACK ? Color::BLUE : textColor;
+    const QString linkStart = u"<a style=\"color: %1; text-decoration: underline;\" href="_s
+                              .arg(linkColor.toQColor().name(QColor::HexArgb));
+
+    //! NOTE The pattern cannot occur in the text itself, where '<' is escaped
+    QString html = m_htmlText->toQString();
+    html.replace(u"<a href="_s, linkStart);
+    return String::fromQString(html);
+}
+
+//---------------------------------------------------------
 //   split
 //---------------------------------------------------------
 
@@ -1463,7 +1566,7 @@ TextBlock TextBlock::split(int column, TextCursor* cursor)
                         TextFragment tf(it->text.mid(idx));
                         tf.format = it->format;
                         tl.m_fragments.push_back(tf);
-                        it->text = it->text.left(idx);
+                        it->setText(it->text.left(idx));
                         ++it;
                     }
                 }
@@ -2333,7 +2436,7 @@ std::list<TextFragment> TextBase::fragmentList() const
             res.push_back(f);
             if (block.eol()) {
                 // simply append a newline
-                res.back().text += u"\n";
+                res.back().appendText(u"\n");
             }
         }
     }

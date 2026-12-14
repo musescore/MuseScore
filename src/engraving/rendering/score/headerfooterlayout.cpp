@@ -295,44 +295,44 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
                     }
                     [[fallthrough]];
                 case 'I':
-                    newFragments.back().text += page->score()->metaTag(u"partName");
+                    newFragments.back().appendText(page->score()->metaTag(u"partName"));
                     break;
                 case 'f':
-                    newFragments.back().text += page->score()->masterScore()->fileInfo()->fileName(false).toString();
+                    newFragments.back().appendText(page->score()->masterScore()->fileInfo()->fileName(false).toString());
                     break;
                 case 'F':
-                    newFragments.back().text += page->score()->masterScore()->fileInfo()->path().toString();
+                    newFragments.back().appendText(page->score()->masterScore()->fileInfo()->path().toString());
                     break;
                 case 'd':
-                    newFragments.back().text += muse::Date::currentDate().toString(muse::DateFormat::ISODate);
+                    newFragments.back().appendText(muse::Date::currentDate().toString(muse::DateFormat::ISODate));
                     break;
                 case 'D':
                 {
                     String creationDate = page->score()->metaTag(u"creationDate");
                     if (creationDate.isEmpty()) {
-                        newFragments.back().text += page->score()->masterScore()->fileInfo()->birthTime().date().toString(
-                            muse::DateFormat::ISODate);
+                        newFragments.back().appendText(page->score()->masterScore()->fileInfo()->birthTime().date().toString(
+                                                           muse::DateFormat::ISODate));
                     } else {
-                        newFragments.back().text += muse::Date::fromStringISOFormat(creationDate).toString(
-                            muse::DateFormat::ISODate);
+                        newFragments.back().appendText(muse::Date::fromStringISOFormat(creationDate).toString(
+                                                           muse::DateFormat::ISODate));
                     }
                 }
                 break;
                 case 'm': {
                     IFileInfoProviderPtr fileInfo = page->score()->masterScore()->fileInfo();
                     if (fileInfo->isNewlyCreated()) {
-                        newFragments.back().text += String(u"HH:mm:ss");
+                        newFragments.back().appendText(String(u"HH:mm:ss"));
                     } else {
-                        newFragments.back().text += fileInfo->lastModified().time().toString(muse::DateFormat::ISODate);
+                        newFragments.back().appendText(fileInfo->lastModified().time().toString(muse::DateFormat::ISODate));
                     }
                 }
                 break;
                 case 'M': {
                     IFileInfoProviderPtr fileInfo = page->score()->masterScore()->fileInfo();
                     if (fileInfo->isNewlyCreated()) {
-                        newFragments.back().text += String(u"YYYY-MM-DD");
+                        newFragments.back().appendText(String(u"YYYY-MM-DD"));
                     } else {
-                        newFragments.back().text += fileInfo->lastModified().date().toString(muse::DateFormat::ISODate);
+                        newFragments.back().appendText(fileInfo->lastModified().date().toString(muse::DateFormat::ISODate));
                     }
                 }
                 break;
@@ -350,27 +350,27 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
                 break;
                 case 'v':
                     if (page->score()->dirty()) {
-                        newFragments.back().text += application()->version().toString();
+                        newFragments.back().appendText(application()->version().toString());
                     } else {
-                        newFragments.back().text += page->score()->mscoreVersion();
+                        newFragments.back().appendText(page->score()->mscoreVersion());
                     }
                     break;
                 case 'r':
                     if (page->score()->dirty()) {
-                        newFragments.back().text += application()->revision();
+                        newFragments.back().appendText(application()->revision());
                     } else {
                         int rev = page->score()->mscoreRevision();
                         if (rev > 0 && rev <= 5709) { // MuseScore 1.x and earlier used decimal numbers, referring to a commit on SourceForge.net, the largest being 5709
-                            newFragments.back().text += String::number(rev, 10);
+                            newFragments.back().appendText(String::number(rev, 10));
                         } else if (rev > 0xffffff) { // MuseScore 2.0 and later use a >= 7-digit hex SHA, referring to a commit on GitHub.com
-                            newFragments.back().text += String::number(rev, 16);
+                            newFragments.back().appendText(String::number(rev, 16));
                         } else { // unknown, like in a self-built development version, or in a very old version of MuseScore before the revision number was tracked
-                            newFragments.back().text += String::number(rev, 10); // or "" or "Unknown"?
+                            newFragments.back().appendText(String::number(rev, 10)); // or "" or "Unknown"?
                         }
                     }
                     break;
                 case '$':
-                    newFragments.back().text += '$';
+                    newFragments.back().appendText(u"$");
                     break;
                 case ':':
                 {
@@ -388,20 +388,20 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
                             const CharFormat copyrightFormat = formatForMacro(ctx, String(u"$:" + tag + u":"));
                             appendFormattedString(newFragments, copyrightString, defaultFormat, copyrightFormat);
                         } else {
-                            newFragments.back().text += page->score()->metaTag(tag);
+                            newFragments.back().appendText(page->score()->metaTag(tag));
                         }
                         i = k - 1;
                     }
                 }
                 break;
                 default:
-                    newFragments.back().text += '$';
-                    newFragments.back().text += nc;
+                    newFragments.back().appendText(u"$");
+                    newFragments.back().appendText(nc);
                     break;
                 }
                 ++i;
             } else {
-                newFragments.back().text += c;
+                newFragments.back().appendText(c);
             }
         }
     }
@@ -431,7 +431,7 @@ void HeaderFooterLayout::appendFormattedString(std::list<TextFragment>& fragment
 {
     // If the default format equals the format for this macro, we don't need to create a new fragment...
     if (defaultFormat == newFormat) {
-        fragments.back().text += string;
+        fragments.back().appendText(string);
         return;
     }
     TextFragment newFragment(string);

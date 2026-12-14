@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <optional>
 #include <variant>
 
 #include "draw/fontmetrics.h"
@@ -229,7 +230,7 @@ public:
 public:
     mutable CharFormat format;
     PointF pos;                    // y is relative to TextBlock->y()
-    mutable String text;
+    mutable String text;           // modify only through setText()/appendText(), which keep htmlText() in sync
 
     TextFragment() = default;
     TextFragment(const String& s);
@@ -246,8 +247,18 @@ public:
     int columns() const;
     void changeFormat(FormatId id, const FormatValue& data);
 
+    void setText(const String& s);
+    void appendText(const String& s);
+    //! The text as HTML with clickable links; empty if the text contains no URL
+    const std::optional<String>& htmlText() const { return m_htmlText; }
+    //! htmlText() with the links styled for text drawn in textColor; only if htmlText() is not empty
+    String htmlTextFor(const Color& textColor) const;
+
 private:
+    void updateHtml();
     void resolveFallback(muse::draw::Font::Type fontType, const muse::draw::FontMetrics& fm, String& family) const;
+
+    std::optional<String> m_htmlText;
 };
 
 //---------------------------------------------------------
