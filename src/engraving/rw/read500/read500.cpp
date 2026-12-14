@@ -975,6 +975,7 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
                 currSegm  = startSegm;
             } else if (tag == "tickOffset") {
                 destTick = startTick + Fraction::fromTicks(e.readInt());
+                slurSpan = {}; // the next symbol starts here, and a zero duration is not written
             } else if (tag == "slurTicks") {
                 slurSpan.ticks = e.readFraction();
             } else if (tag == "slurTrackDiff") {

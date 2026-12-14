@@ -654,3 +654,40 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurFromGraceNoteToItsChord)
     delete score;
 }
 
+TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurToGraceNoteChordAfterAnotherSlur)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    const Measure* source = score->firstMeasure();
+    const Measure* destination = source->nextMeasure()->nextMeasure()->nextMeasure();
+    const std::vector<Segment*> from = threeSegments(source);
+    const std::vector<Segment*> to = threeSegments(destination);
+    addGraceNotes(score, { from[2], to[2] });
+
+    //! [GIVEN] A list of a slur over two chords, followed by a slur from a grace note to its chord, which has no duration
+    score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests - add slurs"));
+    Slur* first = score->addSlur(toChordRest(from[0]->element(0)), toChordRest(from[1]->element(0)), nullptr);
+    Slur* second = score->addSlur(graceChordAt(from[2]), toChordRest(from[2]->element(0)), nullptr);
+    score->endCmd();
+    score->doLayout();
+    score->select(toChord(from[0]->element(0))->upNote(), SelectType::ADD);
+    score->select(first->frontSegment(), SelectType::ADD);
+    score->select(second->frontSegment(), SelectType::ADD);
+    QMimeData* mimeData = new QMimeData;
+    mimeData->setData(score->selection().mimeType(), score->selection().mimeData().toQByteArray());
+
+    pasteAt(score, mimeData, toChord(to[0]->element(0))->upNote());
+
+    //! [EXPECT] The second slur does not take the duration of the first one
+    const std::vector<const Slur*> slurs = slursStartingAt(score, to[2]->tick());
+    ASSERT_EQ(slurs.size(), 1u);
+    EXPECT_EQ(slurs.front()->startElement(), graceChordAt(to[2]));
+    EXPECT_EQ(slurs.front()->endElement(), to[2]->element(0));
+    EXPECT_EQ(slurs.front()->tick2(), to[2]->tick());
+
+    delete mimeData;
+    delete score;
+}
+
