@@ -587,6 +587,82 @@ TEST_F(Engraving_TextBaseTests, justifiedTextKeepsLinkOfSplitUrl)
     delete score;
 }
 
+TEST_F(Engraving_TextBaseTests, urlEndsWhereFontOrVerticalAlignmentChanges)
+{
+    MasterScore* score = ScoreRW::readScore("test.mscx");
+    StaffText* staffText = addStaffText(score);
+
+    const std::string link = "<a href=\"https://example.com/page\">";
+    const std::vector<std::pair<const char*, String> > suffixes {
+        { "superscript", u"<sup>1</sup>" },
+        { "subscript", u"<sub>1</sub>" },
+        { "font size", u"<font size=\"20\"/>1" },
+        { "font family", u"<font face=\"Leland Text\"/>1" },
+    };
+
+    for (const auto& [name, suffix] : suffixes) {
+        SCOPED_TRACE(name);
+
+        //! DO Type something in another format right after a URL
+        staffText->setXmlText(u"https://example.com/page" + suffix);
+        score->renderer()->layoutItem(staffText);
+
+        //! CHECK It is not a part of the URL
+        EXPECT_EQ(linkHtmlOfFragments(staffText), std::vector<std::string>({
+            linkHtml(link + "https://example.com/page</a>"),
+            "",
+        }));
+    }
+
+    delete score;
+}
+
+TEST_F(Engraving_TextBaseTests, footerTextAfterCopyrightMacroIsNotPartOfItsUrl)
+{
+    MasterScore* score = ScoreRW::readScore("test.mscx");
+    score->setMetaTag(u"copyright", u"https://example.com/license");
+    score->style().set(Sid::showFooter, true);
+    score->style().set(Sid::footerFirstPage, true);
+    score->style().set(Sid::copyrightFontSize, 14.0);
+    score->style().set(Sid::oddFooterC, String(u"$:copyright:draft"));
+    score->setLayoutAll();
+    score->doLayout();
+
+    ASSERT_FALSE(score->pages().empty());
+    const Text* footer = score->pages().front()->footerText(1);
+    ASSERT_TRUE(footer);
+
+    std::string text;
+    std::vector<std::string> links;
+    for (const TextFragment& f : footer->fragmentList()) {
+        text += f.text.toStdString();
+        if (f.htmlText()) {
+            links.push_back(f.htmlText()->toStdString());
+        }
+    }
+
+    ASSERT_EQ(text, "https://example.com/licensedraft");
+    EXPECT_EQ(links, std::vector<std::string>({
+        linkHtml("<a href=\"https://example.com/license\">https://example.com/license</a>"),
+    }));
+
+    delete score;
+}
+
+TEST_F(Engraving_TextBaseTests, urlHtmlTextKeepsTextAfterNullCharacter)
+{
+    using namespace std::string_literals;
+
+    //! GIVEN A text with U+0000 in it
+    const std::u16string text = u"https://x.org a\0b"s;
+    const TextFragment fragment(String(reinterpret_cast<const Char*>(text.data()), text.size()));
+
+    //! CHECK The HTML is not cut off there
+    ASSERT_TRUE(fragment.htmlText().has_value());
+    const std::u16string expected = u"<span style=\"white-space: pre;\"><a href=\"https://x.org\">https://x.org</a> a\0b</span>"s;
+    EXPECT_EQ(fragment.htmlText()->toStdU16String(), expected);
+}
+
 //! Draws the item on white, one pixel per score unit
 static QImage renderItem(const EngravingItem* item)
 {

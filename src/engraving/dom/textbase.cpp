@@ -196,7 +196,18 @@ static std::optional<String> convertUrlsToLinks(std::u16string_view text, size_t
 
     appendHtmlEscaped(result, text.substr(pos, end - pos));
     //! NOTE Otherwise HTML drops and merges spaces, and the text no longer matches its layout
-    return String((u"<span style=\"white-space: pre;\">" + result + u"</span>").c_str());
+    const std::u16string html = u"<span style=\"white-space: pre;\">" + result + u"</span>";
+    //! NOTE With the size, because the text can contain U+0000
+    return String(reinterpret_cast<const Char*>(html.data()), html.size());
+}
+
+//! A URL can go on in a part which is only bold, italic, underlined or struck out differently. Text in another
+//! font, size or vertical alignment is something else, such as a footnote mark
+static bool canContinueUrl(const CharFormat& previous, const CharFormat& next)
+{
+    return previous.valign() == next.valign()
+           && previous.fontSize() == next.fontSize()
+           && previous.fontFamily() == next.fontFamily();
 }
 
 //---------------------------------------------------------
@@ -1633,16 +1644,28 @@ String TextFragment::htmlTextFor(const Color& textColor) const
 
 void TextBlock::updateLinks()
 {
-    std::u16string str;
-    for (const TextFragment& f : m_fragments) {
-        str += f.text.toStdU16String();
-    }
+    for (auto first = m_fragments.begin(); first != m_fragments.end();) {
+        //! NOTE URLs are looked for in each run of fragments which a URL can span
+        std::u16string str = first->text.toStdU16String();
+        const CharFormat* format = &first->format;
+        auto last = std::next(first);
+        for (; last != m_fragments.end(); ++last) {
+            if (last->text.isEmpty()) {
+                continue; // nothing is drawn, so its format does not matter
+            }
+            if (!str.empty() && !canContinueUrl(*format, last->format)) {
+                break;
+            }
+            str += last->text.toStdU16String();
+            format = &last->format;
+        }
 
-    const std::vector<UrlRange> urls = findUrls(str);
-    size_t start = 0;
-    for (TextFragment& f : m_fragments) {
-        f.m_htmlText = convertUrlsToLinks(str, start, f.text.size(), urls);
-        start += f.text.size();
+        const std::vector<UrlRange> urls = findUrls(str);
+        size_t start = 0;
+        for (; first != last; ++first) {
+            first->m_htmlText = convertUrlsToLinks(str, start, first->text.size(), urls);
+            start += first->text.size();
+        }
     }
 }
 
