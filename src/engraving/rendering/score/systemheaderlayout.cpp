@@ -1440,7 +1440,7 @@ void SystemHeaderLayout::setSharedPartNames(SharedPart* sharedPart, staff_idx_t 
         return;
     }
 
-    const Instrument* instr = sharedPart->instrument();
+    const Instrument* instr = sharedPart->instrument(tick);
     bool useGroup = useGroupNames(instr->group(), ctx) && sharedPart->isSameInstrumentsAtTick(tick);
 
     const SharedTrackMap& trackMap = sharedPart->staveSharingStateAtTick(tick).sharedTrackMap();
