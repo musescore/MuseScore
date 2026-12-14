@@ -22,6 +22,7 @@
 #include "engravingfont.h"
 
 #include "engraving/dom/mscore.h"
+#include "global/stringutils.h"
 #include "serialization/json.h"
 #include "io/file.h"
 #include "draw/painter.h"
@@ -94,10 +95,6 @@ double EngravingFont::textEnclosureThickness()
 
 bool EngravingFont::hasOversizedNoteheadsSupport() const
 {
-    // Petaluma would map to identical glyphs with shifted bounding boxes
-    if (m_family == "Petaluma") {
-        return false;
-    }
     return m_symbols[static_cast<size_t>(SymId::noteheadBlackOversized)].isValid();
 }
 
@@ -157,6 +154,13 @@ void EngravingFont::ensureLoad()
     loadGlyphsWithAnchors(metadataJson.value("glyphsWithAnchors").toObject());
     loadComposedGlyphs();
     loadStylisticAlternates(metadataJson.value("glyphsWithAlternates").toObject());
+
+    // Oversized noteheads take any anchors they lack from the regular ones
+    for (const auto& [regular, oversized] : Smufl::OVERSIZED_NOTEHEADS) {
+        const std::map<SmuflAnchorId, PointF>& regularAnchors = sym(regular).smuflAnchors;
+        sym(oversized).smuflAnchors.insert(regularAnchors.begin(), regularAnchors.end());
+    }
+
     loadEngravingDefaults(metadataJson.value("engravingDefaults").toObject());
 
     m_loaded = true;
@@ -855,8 +859,8 @@ void EngravingFont::loadEngravingDefaults(const JsonObject& engravingDefaultsObj
         applyEngravingDefault(key, engravingDefaultsObject.value(key).toDouble());
     }
 
-    bool defaultOversized = (m_family == "Bravura");
-    m_engravingDefaults.insert({ Sid::oversizedNoteheads, defaultOversized });
+    const bool isBravura = muse::strings::toLower(m_name) == "bravura";
+    m_engravingDefaults.insert({ Sid::oversizedNoteheads, isBravura });
 
     m_engravingDefaults.insert({ Sid::musicalTextFont, String(u"%1 Text").arg(String::fromStdString(m_family)) });
 }
