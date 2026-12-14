@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<museScore version="5.00">
+  <Score>
+    <eid>B_B</eid>
+    <Division>480</Division>
+    <Style>
+      <spatium>1.75</spatium>
+      </Style>
+    <showInvisible>1</showInvisible>
+    <showUnprintable>1</showUnprintable>
+    <showFrames>1</showFrames>
+    <showMargins>0</showMargins>
+    <metaTag name="arranger"></metaTag>
+    <metaTag name="composer"></metaTag>
+    <metaTag name="copyright"></metaTag>
+    <metaTag name="lyricist"></metaTag>
+    <metaTag name="movementNumber"></metaTag>
+    <metaTag name="movementTitle"></metaTag>
+    <metaTag name="source"></metaTag>
+    <metaTag name="translator"></metaTag>
+    <metaTag name="workNumber"></metaTag>
+    <metaTag name="workTitle"></metaTag>
+    <Part id="1">
+      <eid>C_C</eid>
+      <Staff>
+        <eid>D_D</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        <BracketItem>
+          <type>Brace</type>
+          <bracketSpan>2</bracketSpan>
+          <level>0</level>
+          </BracketItem>
+        <barLineSpan>1</barLineSpan>
+        </Staff>
+      <Staff>
+        <eid>E_E</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <Instrument id="piano">
+        <InstrumentLabel>
+          <longName>Piano</longName>
+          </InstrumentLabel>
+        <trackName>Piano</trackName>
+        <minPitchP>21</minPitchP>
+        <maxPitchP>108</maxPitchP>
+        <minPitchA>21</minPitchA>
+        <maxPitchA>108</maxPitchA>
+        <instrumentId>keyboard.piano</instrumentId>
+        <clef staff="2">F</clef>
+        <Articulation>
+          <velocity>100</velocity>
+          <gateTime>95</gateTime>
+          </Articulation>
+        <Articulation name="staccatissimo">
+          <velocity>100</velocity>
+          <gateTime>33</gateTime>
+          </Articulation>
+        <Articulation name="staccato">
+          <velocity>100</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="portato">
+          <velocity>100</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="tenuto">
+          <velocity>100</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="marcato">
+          <velocity>120</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="sforzato">
+          <velocity>150</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="sforzatoStaccato">
+          <velocity>150</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoStaccato">
+          <velocity>120</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoTenuto">
+          <velocity>120</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Channel>
+          <program value="0"/>
+          </Channel>
+        </Instrument>
+      </Part>
+    <Staff id="1">
+      <Measure>
+        <eid>F_F</eid>
+        <voice>
+          <Clef>
+            <concertClefType>G</concertClefType>
+            <transposingClefType>G</transposingClefType>
+            <isHeader>1</isHeader>
+            <eid>G_G</eid>
+            </Clef>
+          <KeySig>
+            <eid>H_H</eid>
+            <concertKey>0</concertKey>
+            </KeySig>
+          <TimeSig>
+            <eid>I_I</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <StaffText>
+            <eid>J_J</eid>
+            <text>Allegro <sym>metNoteQuarterUp</sym> ca.</text>
+            </StaffText>
+          <Chord>
+            <eid>K_K</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>L_L</eid>
+              <pitch>72</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Expression>
+            <direction>up</direction>
+            <centerBetweenStaves>off</centerBetweenStaves>
+            <eid>M_M</eid>
+            <text>dolce &amp; &lt;espr.&gt;</text>
+            </Expression>
+          <Chord>
+            <eid>N_N</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>O_O</eid>
+              <pitch>71</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>P_P</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>Q_Q</eid>
+              <pitch>69</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>R_R</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>S_S</eid>
+              <pitch>67</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <eid>T_T</eid>
+        <voice>
+          <Chord>
+            <eid>U_U</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>V_V</eid>
+              <pitch>67</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <location>
+            <fractions>-3/4</fractions>
+            </location>
+          <Expression>
+            <voiceAssignment>currentVoiceOnly</voiceAssignment>
+            <eid>W_W</eid>
+            <text>espr.</text>
+            </Expression>
+          <location>
+            <fractions>1/4</fractions>
+            </location>
+          <StaffText>
+            <eid>X_X</eid>
+            <text><sym>metNoteQuarterUp</sym><sym>metAugmentationDot</sym> = 60</text>
+            </StaffText>
+          <Expression>
+            <centerBetweenStaves>on</centerBetweenStaves>
+            <eid>Y_Y</eid>
+            <text>cresc. poco a poco</text>
+            </Expression>
+          </voice>
+        <voice>
+          <Expression>
+            <voiceAssignment>currentVoiceOnly</voiceAssignment>
+            <direction>up</direction>
+            <centerBetweenStaves>off</centerBetweenStaves>
+            <eid>Z_Z</eid>
+            <text>dolce</text>
+            </Expression>
+          <Chord>
+            <eid>a_a</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>b_b</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      </Staff>
+    <Staff id="2">
+      <Measure>
+        <voice>
+          <Clef>
+            <concertClefType>F</concertClefType>
+            <transposingClefType>F</transposingClefType>
+            <isHeader>1</isHeader>
+            <eid>c_c</eid>
+            </Clef>
+          <KeySig>
+            <eid>d_d</eid>
+            <concertKey>0</concertKey>
+            </KeySig>
+          <TimeSig>
+            <eid>e_e</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Chord>
+            <eid>f_f</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>g_g</eid>
+              <pitch>48</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <location>
+            <fractions>-5/8</fractions>
+            </location>
+          <StaffText>
+            <eid>h_h</eid>
+            <placement>below</placement>
+            <text>una corda</text>
+            </StaffText>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Expression>
+            <voiceAssignment>allInStaff</voiceAssignment>
+            <eid>i_i</eid>
+            <text>sotto voce</text>
+            </Expression>
+          <StaffText>
+            <eid>j_j</eid>
+            <placement>below</placement>
+            <text>Ped.</text>
+            </StaffText>
+          <Chord>
+            <eid>k_k</eid>
+            <durationType>whole</durationType>
+            <Note>
+              <eid>l_l</eid>
+              <pitch>48</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <location>
+            <fractions>-1/2</fractions>
+            </location>
+          <StaffText>
+            <eid>m_m</eid>
+            <placement>below</placement>
+            <text>Ped. sempre</text>
+            </StaffText>
+          <location>
+            <fractions>1/4</fractions>
+            </location>
+          <StaffText>
+            <eid>n_n</eid>
+            <placement>below</placement>
+            <text>solo</text>
+            </StaffText>
+          <Expression>
+            <direction>down</direction>
+            <centerBetweenStaves>off</centerBetweenStaves>
+            <eid>o_o</eid>
+            <text>morendo</text>
+            </Expression>
+          </voice>
+        </Measure>
+      </Staff>
+    </Score>
+  </museScore>
