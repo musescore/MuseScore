@@ -893,7 +893,7 @@ bool MeiExporter::writeMeasure(const Measure* measure, int& measureN, bool& isFi
         if (spanner && (spanner->isHairpin() || spanner->isTextLine())) {
             if (spanner->tick() >= measure->tick() && spanner->tick() < measure->endTick()) {
                 double tstamp = Convert::tstampFromFraction(spanner->tick() - measure->tick(), measure->timesig());
-                                                            int measureOffset = 0;
+                int measureOffset = 0;
                 Measure* endM = spanner->findEndMeasure();
                 if (endM) {
                     for (Measure* m = const_cast<Measure*>(measure); m && m != endM; m = m->nextMeasure()) {
