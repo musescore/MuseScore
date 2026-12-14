@@ -627,10 +627,17 @@ void TRead::readScoreSpanners(Score* score, XmlReader& e, ReadContext& ctx)
         const AsciiStringView tag(e.name());
         if (Spanner* spanner = tryCreateSpanner(tag, ctx, /*requireNoteAnchor*/ false)) {
             TRead::readItem(spanner, e, ctx);
-            if (ctx.pasteMode()) {
-                score->undoAddElement(spanner);
-            } else {
+            if (!ctx.pasteMode()) {
                 score->addSpanner(spanner);
+                continue;
+            }
+            // one end may be left out of the clipboard, e.g. because its voice is filtered out
+            const bool endNotCopied = spanner->anchor() == Spanner::Anchor::CHORDREST
+                                      && (!spanner->startElement() || !spanner->endElement());
+            if (endNotCopied) {
+                delete spanner;
+            } else {
+                score->undoAddElement(spanner);
             }
         } else {
             e.unknown();

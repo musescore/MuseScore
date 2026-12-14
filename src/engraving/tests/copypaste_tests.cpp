@@ -33,6 +33,7 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/slur.h"
 
 #include "engraving/editing/paste.h"
 #include "engraving/editing/transaction/transaction.h"
@@ -190,6 +191,60 @@ TEST_F(Engraving_CopyPasteTests, copypaste26)
 TEST_F(Engraving_CopyPasteTests, copypaste27)
 {
     copypaste("copypaste27");    // Paste after local time signature (#18940)
+}
+
+//! Copy the first measure with a slur between its two voices, paste it into the second one.
+//! Returns the number of slurs added by pasting
+static size_t pasteCrossVoiceSlur(track_idx_t startTrack, std::optional<VoicesSelectionFilterTypes> filteredVoice)
+{
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypaste18.mscx");
+    score->doLayout();
+    Measure* m1 = score->firstMeasure();
+    Measure* m2 = m1->nextMeasure();
+
+    Segment* first = m1->first(SegmentType::ChordRest);
+    Segment* third = m1->findSegment(SegmentType::ChordRest, Fraction(2, 4));
+    score->startCmd(TranslatableString::untranslatable("Copy/paste tests - add slur"));
+    score->addSlur(toChordRest(first->element(startTrack)), toChordRest(third->element(1 - startTrack)), nullptr);
+    score->endCmd();
+    score->doLayout();
+    const size_t spannerCount = score->spanner().size();
+
+    score->select(m1, SelectType::RANGE, 0);
+    if (filteredVoice) {
+        score->selectionFilter().setFiltered(*filteredVoice, false);
+    }
+
+    QMimeData mimeData;
+    mimeData.setData(score->selection().mimeType(), score->selection().mimeData().toQByteArray());
+
+    score->deselectAll();
+    if (filteredVoice) {
+        score->selectionFilter().setFiltered(*filteredVoice, true);
+    }
+    score->select(m2, SelectType::RANGE);
+
+    score->startCmd(TranslatableString::untranslatable("Copy/paste tests"));
+    QMimeDataAdapter ma(&mimeData);
+    Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
+    score->endCmd();
+    score->doLayout();
+
+    const size_t added = score->spanner().size() - spannerCount;
+    delete score;
+    return added;
+}
+
+TEST_F(Engraving_CopyPasteTests, copypasteCrossVoiceSlur)
+{
+    for (track_idx_t startTrack : { 0, 1 }) {
+        //! [EXPECT] The slur is pasted together with both of its chords
+        EXPECT_EQ(pasteCrossVoiceSlur(startTrack, std::nullopt), 1u) << "start track " << startTrack;
+
+        //! [EXPECT] No slur is pasted if the chord at one of its ends is not copied
+        EXPECT_EQ(pasteCrossVoiceSlur(startTrack, VoicesSelectionFilterTypes::FIRST_VOICE), 0u) << "start track " << startTrack;
+        EXPECT_EQ(pasteCrossVoiceSlur(startTrack, VoicesSelectionFilterTypes::SECOND_VOICE), 0u) << "start track " << startTrack;
+    }
 }
 
 //---------------------------------------------------------
