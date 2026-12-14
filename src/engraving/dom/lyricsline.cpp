@@ -152,6 +152,25 @@ void LyricsLine::doComputeEndElement()
     }
 }
 
+ChordRest* LyricsLine::endChordRest() const
+{
+    return endElement() && endElement()->isChordRest() ? toChordRest(endElement()) : nullptr;
+}
+
+Lyrics* LyricsLine::endLyrics(int verse) const
+{
+    const ChordRest* endCR = endChordRest();
+    if (!endCR) {
+        return nullptr;
+    }
+    for (Lyrics* lyrics : endCR->lyrics()) {
+        if (lyrics->verse() == verse) {
+            return lyrics;
+        }
+    }
+    return nullptr;
+}
+
 Sid LyricsLine::defaultPosSid() const
 {
     const bool above = isPartialLyricsLine() ? placeAbove() : lyrics()->placeAbove();
@@ -316,21 +335,11 @@ Sid PartialLyricsLine::getPropertyStyle(Pid propertyId) const
 void PartialLyricsLine::undoChangeProperty(Pid id, const PropertyValue& v, PropertyFlags ps)
 {
     if (id == Pid::VERSE && verse() != v.toInt()) {
-        ChordRest* endCR = endElement()
-                           && endElement()->isChordRest() ? toChordRest(endElement()) : nullptr;
-        Lyrics* endLyrics = nullptr;
-        if (endCR) {
-            for (Lyrics* lyr : endCR->lyrics()) {
-                if (lyr->verse() == verse()) {
-                    endLyrics = lyr;
-                    break;
-                }
-            }
-        }
+        Lyrics* lyricsAtEnd = endLyrics(verse());
 
         LyricsLine::undoChangeProperty(id, v, ps);
-        if (endLyrics && endLyrics->verse() != v.toInt()) {
-            endLyrics->undoChangeProperty(id, v, ps);
+        if (lyricsAtEnd && lyricsAtEnd->verse() != v.toInt()) {
+            lyricsAtEnd->undoChangeProperty(id, v, ps);
         }
         return;
     }

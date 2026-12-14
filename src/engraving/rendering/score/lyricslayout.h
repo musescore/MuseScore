@@ -88,7 +88,8 @@ private:
 
     static double lyricsLineStartX(LyricsLineSegment* item);
     static double lyricsLineEndX(LyricsLineSegment* item, const Lyrics* endLyrics = nullptr);
-    static void adjustLyricsLineYOffset(LyricsLineSegment* item, const Lyrics* endLyrics = nullptr);
+    // The lyric whose vertical placement the segment follows, or nullptr if it follows its own
+    static const Lyrics* lyricsToTakeYFrom(const LyricsLineSegment* item);
 };
 }
 #endif // MU_ENGRAVING_LYRICSLAYOUT_DEV_H

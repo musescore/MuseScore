@@ -210,6 +210,11 @@ void LyricsLayout::layout(LyricsLineSegment* item, LayoutContext& ctx)
     ldata->clearDashes();
     ldata->clearReferenceLyrics();
 
+    if (const Lyrics* yLyrics = lyricsToTakeYFrom(item)) {
+        ldata->yLyrics = yLyrics;
+        ldata->yLyricsOffset = yLyrics->offset().y();
+    }
+
     if (item->lyricsLine()->isEndMelisma()) {
         layoutMelismaLine(item);
     } else {
@@ -248,8 +253,6 @@ void LyricsLayout::layoutMelismaLine(LyricsLineSegment* item)
         }
     }
 
-    adjustLyricsLineYOffset(item);
-
     item->mutldata()->setPosX(startX);
     item->setPos2(PointF(endX - startX, 0.0));
 
@@ -261,17 +264,8 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
     const bool isPartialLyricsLine = item->isPartialLyricsLineSegment();
     LyricsLine* lyricsLine = item->lyricsLine();
 
-    ChordRest* endCR = lyricsLine->endElement()
-                       && lyricsLine->endElement()->isChordRest() ? toChordRest(lyricsLine->endElement()) : nullptr;
-    Lyrics* endLyrics = nullptr;
-    if (endCR) {
-        for (Lyrics* lyr : endCR->lyrics()) {
-            if (lyr->verse() == item->verse()) {
-                endLyrics = lyr;
-                break;
-            }
-        }
-    }
+    ChordRest* endCR = lyricsLine->endChordRest();
+    const Lyrics* endLyrics = lyricsLine->endLyrics(item->verse());
 
     // When the end element is a timetick segment rather than a chordrest, the start element should be a chord with a following repeat
     ChordRest* startCR = lyricsLine->startElement()
@@ -295,8 +289,6 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
     } else {
         endX = startCR ? startCR->measure()->endingXForOpenEndedLines() : endX;
     }
-
-    adjustLyricsLineYOffset(item, endLyrics);
 
     item->mutldata()->setPosX(startX);
 
@@ -856,37 +848,24 @@ double LyricsLayout::lyricsLineEndX(LyricsLineSegment* item, const Lyrics* endLy
     return endChordRest->pageX() - systemPageX + endChordRest->rightEdge();
 }
 
-void LyricsLayout::adjustLyricsLineYOffset(LyricsLineSegment* item, const Lyrics* endLyrics)
+const Lyrics* LyricsLayout::lyricsToTakeYFrom(const LyricsLineSegment* item)
 {
     const LyricsLine* lyricsLine = item->lyricsLine();
-    ChordRest* endChordRest = lyricsLine->endElement()
-                              && lyricsLine->endElement()->isChordRest() ? toChordRest(lyricsLine->endElement()) : nullptr;
-    const Lyrics* startLyrics = lyricsLine->lyrics();
-    const bool melisma = lyricsLine->isEndMelisma();
 
-    LyricsLineSegment::LayoutData* ldata = item->mutldata();
-
-    auto followLyrics = [ldata](const Lyrics* lyrics) {
-        ldata->yLyrics = lyrics;
-        ldata->yLyricsOffset = lyrics->offset().y();
-    };
-
-    // Partial melisma or dashes
     if (lyricsLine->isPartialLyricsLine()) {
-        // A partial lyrics line's placement is independent of the lyrics around it: it has its own autoplace, centering and offset
-        return;
+        return nullptr;
     }
 
+    const Lyrics* startLyrics = lyricsLine->lyrics();
     if (item->isSingleBeginType()) {
-        followLyrics(startLyrics);
-        return;
+        return startLyrics;
     }
 
-    if (melisma || !endLyrics) {
-        const Lyrics* nextLyrics = findNextLyrics(endChordRest, item->verse());
-        followLyrics(nextLyrics ? nextLyrics : startLyrics);
-        return;
+    const Lyrics* endLyrics = lyricsLine->isEndMelisma() ? nullptr : lyricsLine->endLyrics(item->verse());
+    if (endLyrics) {
+        return endLyrics;
     }
 
-    followLyrics(endLyrics);
+    const Lyrics* nextLyrics = findNextLyrics(lyricsLine->endChordRest(), item->verse());
+    return nextLyrics ? nextLyrics : startLyrics;
 }

@@ -151,6 +151,11 @@ public:
     virtual bool isEndMelisma() const { return lyrics() && lyrics()->ticks().isNotZero(); }
     bool isDash() const { return !isEndMelisma(); }
 
+    // The chord or rest the line ends on, or nullptr if it ends on something else (e.g. a time tick segment before a repeat)
+    ChordRest* endChordRest() const;
+    // The lyric of the given verse on the line's end chord or rest, if any
+    Lyrics* endLyrics(int verse) const;
+
     bool setProperty(Pid propertyId, const PropertyValue& v) override;
     PropertyValue propertyDefault(Pid id) const override;
     Sid getPropertyStyle(Pid) const override;
@@ -216,7 +221,7 @@ public:
         const Lyrics* startXLyrics = nullptr;
         const Lyrics* endXLyrics = nullptr;
         const Lyrics* yLyrics = nullptr;
-        double yLyricsOffset = 0.0;
+        double yLyricsOffset = 0.0; // saved separately so that it will be harmless to use if stale, instead of dereferencing yLyrics
         void clearReferenceLyrics()
         {
             startXLyrics = nullptr;
