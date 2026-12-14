@@ -124,6 +124,7 @@
 #include "engraving/editing/splitjoinmeasure.h"
 #include "engraving/editing/textedit.h"
 #include "engraving/editing/transaction/transaction.h"
+#include "engraving/editing/transaction/undostack.h"
 #include "engraving/editing/transpose.h"
 #include "engraving/rendering/iscorerenderer.h"
 #include "engraving/rw/rwregister.h"
@@ -4219,6 +4220,11 @@ bool NotationInteraction::handleKeyPress(const EditKeyInput& input)
 
     if (editElem->isTextBase() && doTextEdit(input, toTextBase(editElem))) {
         return true;
+    }
+
+    // A key press can arrive while another command is still making changes
+    if (score()->undoStack()->hasActiveTransaction()) {
+        return false;
     }
 
     //: Means: an editing operation triggered by a keystroke
