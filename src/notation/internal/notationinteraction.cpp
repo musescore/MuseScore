@@ -4490,6 +4490,12 @@ void NotationInteraction::showItemAfterUndoRedo()
         return;
     }
 
+    //! NOTE: don't move the view on undo/redo of score-wide changes (style, page settings, layout panel, ...)
+    const mu::engraving::CmdState& cmdState = score()->cmdState();
+    if (cmdState.startTick().isZero() && cmdState.endTick() >= score()->endTick()) {
+        return;
+    }
+
     const EngravingItem* item = nullptr;
 
     if (m_noteInput->isNoteInputMode()) {
