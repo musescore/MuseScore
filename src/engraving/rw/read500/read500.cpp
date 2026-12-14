@@ -890,14 +890,15 @@ static ChordRest* chordRestAt(const Score* score, const Fraction& tick, track_id
     return element ? toChordRest(element) : nullptr;
 }
 
-//! Attach a pasted slur to the chords at its destination. Returns false if there are none
+//! Attach a pasted slur to the chords or rests at its destination.
+//! Returns false if there are none, or if they belong to different instruments
 static bool connectPastedSlur(const Score* score, Slur* slur, const Fraction& ticks, int trackDiff)
 {
     const Fraction tick2 = slur->tick() + ticks;
     const track_idx_t track2 = slur->track() + trackDiff;
     ChordRest* start = chordRestAt(score, slur->tick(), slur->track());
     ChordRest* end = chordRestAt(score, tick2, track2);
-    if (!start || !start->isChord() || !end || !end->isChord() || start == end) {
+    if (!start || !end || start == end || start->part() != end->part()) {
         return false;
     }
 
@@ -1089,7 +1090,7 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
                 s->setTrack2(destTrack);
                 s->setTick(destTick);
                 if (s->isSlur() && !connectPastedSlur(score, toSlur(s), slurTicks, slurTrackDiff)) {
-                    LOGD() << "No chords to attach the slur to at tick " << destTick.ticks();
+                    LOGD() << "Cannot attach the slur at tick " << destTick.ticks();
                     delete s;
                     continue;
                 }

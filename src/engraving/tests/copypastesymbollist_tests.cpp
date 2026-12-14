@@ -380,24 +380,37 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSpannerAcrossSystemBreak)
     delete score;
 }
 
-//! Copy a list with a slur over the first three chords of the score
-static QMimeData* copySlur(MasterScore* score)
+static EngravingItem* selectableElement(ChordRest* chordRest)
 {
-    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
-    ChordRest* start = toChordRest(first->element(0));
-    ChordRest* end = toChordRest(first->next(SegmentType::ChordRest)->next(SegmentType::ChordRest)->element(0));
+    if (chordRest->isChord()) {
+        return toChord(chordRest)->upNote();
+    }
+    return chordRest;
+}
+
+//! Add a slur from start to end and copy it as a list
+static QMimeData* copySlur(MasterScore* score, ChordRest* start, ChordRest* end)
+{
     score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests - add slur"));
     Slur* slur = score->addSlur(start, end, nullptr);
     score->endCmd();
     score->doLayout();
 
     // one selected element would be copied as itself instead of as a list
-    score->select(toChord(start)->upNote(), SelectType::ADD);
+    score->select(selectableElement(start), SelectType::ADD);
     score->select(slur->frontSegment(), SelectType::ADD);
 
     QMimeData* mimeData = new QMimeData;
     mimeData->setData(score->selection().mimeType(), score->selection().mimeData().toQByteArray());
     return mimeData;
+}
+
+//! Copy a list with a slur over the first three chords of the score
+static QMimeData* copySlur(MasterScore* score)
+{
+    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
+    Segment* third = first->next(SegmentType::ChordRest)->next(SegmentType::ChordRest);
+    return copySlur(score, toChordRest(first->element(0)), toChordRest(third->element(0)));
 }
 
 static void pasteAt(MasterScore* score, const QMimeData* mimeData, EngravingItem* destination)
@@ -466,40 +479,97 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurWithoutPlaceForItsEnd)
     delete score;
 }
 
+//! The first three segments of the measure
+static std::vector<Segment*> threeSegments(const Measure* measure)
+{
+    Segment* first = measure->first(SegmentType::ChordRest);
+    Segment* second = first->next(SegmentType::ChordRest);
+    return { first, second, second->next(SegmentType::ChordRest) };
+}
+
+static void makeRests(MasterScore* score, const std::vector<Segment*>& segments, const std::vector<size_t>& indexes)
+{
+    score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests - add rests"));
+    for (size_t index : indexes) {
+        score->deleteItem(toChord(segments.at(index)->element(0))->upNote());
+    }
+    score->endCmd();
+    score->doLayout();
+}
+
 TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurOntoRests)
 {
-    //! The first and the last of the three destination chords, then each of them alone
+    //! The first and the last of the three chords, then each of them alone. They are rests
+    //! at the destination only, or at the source too
     const std::vector<std::vector<size_t> > restCases { { 0, 2 }, { 0 }, { 2 } };
 
-    for (const std::vector<size_t>& restIndexes : restCases) {
-        MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
-        ASSERT_TRUE(score);
-        score->doLayout();
-        QMimeData* mimeData = copySlur(score);
+    for (const bool restsInSource : { false, true }) {
+        for (const std::vector<size_t>& restIndexes : restCases) {
+            SCOPED_TRACE(testing::Message() << "rests in source: " << restsInSource << ", rest indexes starting with "
+                                            << restIndexes.front() << ", count " << restIndexes.size());
 
-        Segment* first = score->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->first(SegmentType::ChordRest);
-        Segment* third = first->next(SegmentType::ChordRest)->next(SegmentType::ChordRest);
-        const std::vector<Segment*> segments { first, first->next(SegmentType::ChordRest), third };
+            MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+            ASSERT_TRUE(score);
+            score->doLayout();
 
-        score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests - add rests"));
-        for (size_t index : restIndexes) {
-            score->deleteItem(toChord(segments.at(index)->element(0))->upNote());
+            const std::vector<Segment*> source = threeSegments(score->firstMeasure());
+            const std::vector<Segment*> destination = threeSegments(score->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure());
+            makeRests(score, destination, restIndexes);
+            if (restsInSource) {
+                makeRests(score, source, restIndexes);
+            }
+            for (size_t index : restIndexes) {
+                ASSERT_TRUE(destination.at(index)->element(0)->isRest());
+            }
+
+            QMimeData* mimeData = copySlur(score, toChordRest(source.front()->element(0)), toChordRest(source.back()->element(0)));
+            pasteAt(score, mimeData, selectableElement(toChordRest(destination.front()->element(0))));
+
+            //! [EXPECT] The slur is attached to whatever is there, chord or rest
+            const std::vector<const Slur*> slurs = slursStartingAt(score, destination.front()->tick());
+            ASSERT_EQ(slurs.size(), 1u);
+            EXPECT_EQ(slurs.front()->startElement(), destination.front()->element(0));
+            EXPECT_EQ(slurs.front()->endElement(), destination.back()->element(0));
+            EXPECT_EQ(slurs.front()->tick2(), destination.back()->tick());
+
+            delete mimeData;
+            delete score;
         }
-        score->endCmd();
-        score->doLayout();
-        for (size_t index : restIndexes) {
-            ASSERT_TRUE(segments.at(index)->element(0)->isRest());
-        }
-        const size_t spannerCount = score->spanner().size();
-
-        EngravingItem* destination = first->element(0);
-        pasteAt(score, mimeData, destination->isChord() ? toChord(destination)->upNote() : destination);
-
-        //! [EXPECT] No slur is added: there is no chord at one of its ends or at both
-        EXPECT_EQ(score->spanner().size(), spannerCount) << "rest indexes starting with " << restIndexes.front()
-                                                         << ", count " << restIndexes.size();
-
-        delete mimeData;
-        delete score;
     }
+}
+
+TEST_F(Engraving_CopyPasteSymbolListTests, copypasteCrossStaffSlur)
+{
+    //! A piano, a flute and an oboe. The slur goes from the upper to the lower piano staff
+    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + u"copypastesymbollist-slur-parts.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    const track_idx_t lowerPianoTrack = VOICES;
+    const track_idx_t fluteTrack = 2 * VOICES;
+
+    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
+    Segment* second = first->next(SegmentType::ChordRest);
+    QMimeData* mimeData = copySlur(score, toChordRest(first->element(0)), toChordRest(second->element(lowerPianoTrack)));
+
+    Segment* destination = score->firstMeasure()->nextMeasure()->first(SegmentType::ChordRest);
+    Segment* destinationEnd = destination->next(SegmentType::ChordRest);
+    const size_t spannerCount = score->spanner().size();
+
+    pasteAt(score, mimeData, toChord(destination->element(fluteTrack))->upNote());
+
+    //! [EXPECT] No slur is added: it would go from the flute to the oboe
+    EXPECT_EQ(score->spanner().size(), spannerCount);
+
+    pasteAt(score, mimeData, toChord(destination->element(0))->upNote());
+
+    //! [EXPECT] Within the piano the slur still crosses staves
+    const std::vector<const Slur*> slurs = slursStartingAt(score, destination->tick());
+    ASSERT_EQ(slurs.size(), 1u);
+    EXPECT_EQ(slurs.front()->startElement(), destination->element(0));
+    EXPECT_EQ(slurs.front()->endElement(), destinationEnd->element(lowerPianoTrack));
+    EXPECT_EQ(slurs.front()->track2(), lowerPianoTrack);
+
+    delete mimeData;
+    delete score;
 }
