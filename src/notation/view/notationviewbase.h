@@ -43,6 +43,7 @@ class Page;
 }
 
 namespace mu::notation {
+class NotationViewInputController;
 //! NOTE The view of the notation, without a toolkit: the score on the screen.
 //! It keeps the notation, the matrix of the view and its geometry, the zoom and the scrolling,
 //! shows the requested elements and paints the score.
@@ -64,7 +65,7 @@ public:
     explicit NotationViewBase(const muse::Contextable::GetContext& getContext);
     ~NotationViewBase() override;
 
-    //! NOTE Creates the controller of the view and follows the settings of the look.
+    //! NOTE Creates the controllers of the view and follows the settings of the look.
     //! The host calls it when the context is available (e.g. the QML item after it is created), the next calls do nothing
     void init();
 
@@ -74,6 +75,9 @@ public:
 
     //! NOTE The zoom and the navigation of the view, it receives the commands of the view (if not readonly)
     NotationViewController* viewController() const;
+
+    //! NOTE The input of the view: the scroll, the zoom gesture and the dragging of the canvas
+    NotationViewInputController* viewInputController() const;
 
     // INotationView
     INotationPtr notation() const override;
@@ -208,6 +212,7 @@ private:
     ViewTransform m_transform;
 
     std::unique_ptr<NotationViewController> m_viewController;
+    std::unique_ptr<NotationViewInputController> m_viewInputController;
 
     bool m_syncMatrixWithViewState = false;
     bool m_isLocalMatrixUpdate = false;

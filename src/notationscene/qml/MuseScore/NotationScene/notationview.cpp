@@ -26,6 +26,7 @@
 
 #include "notation/inotationpainting.h"
 #include "notation/view/inotationviewstate.h"
+#include "notation/view/internal/notationviewinputcontroller.h"
 
 #include "notationscene/internal/qt/qtconvert.h"
 
@@ -200,8 +201,12 @@ bool NotationView::moveCanvas(double dx, double dy)
 
 void NotationView::pinchToZoom(qreal scaleFactor, const QPointF& pos)
 {
-    if (isInited() && viewController()) {
-        viewController()->scaleBy(scaleFactor, PointF::fromQPointF(pos));
+    if (isInited() && viewInputController()) {
+        PinchEvent event;
+        event.type = PinchEvent::Type::Update;
+        event.position = PointF::fromQPointF(pos);
+        event.scaleFactor = scaleFactor;
+        viewInputController()->pinchEvent(event);
     }
 }
 
@@ -307,44 +312,36 @@ void NotationView::wheelEvent(QWheelEvent* event)
 {
     TRACEFUNC;
 
-    if (isInited() && viewController()) {
-        viewController()->wheelEvent(fromQtWheelEvent(event));
+    if (isInited() && viewInputController()) {
+        viewInputController()->wheelEvent(fromQtWheelEvent(event));
     }
 }
 
 void NotationView::mousePressEvent(QMouseEvent* event)
 {
-    if (!isInited()) {
+    if (!isInited() || !viewInputController()) {
         return;
     }
 
-    m_isPointerPressed = true;
-    m_isCanvasDragged = false;
-    m_pressPosition = PointF::fromQPointF(event->position());
-    m_logicalPressPosition = toLogical(m_pressPosition);
+    PointerEvent pointerEvent;
+    pointerEvent.position = PointF::fromQPointF(event->position());
+    viewInputController()->mousePressEvent(pointerEvent);
 }
 
 void NotationView::mouseMoveEvent(QMouseEvent* event)
 {
-    if (!isInited() || !m_isPointerPressed) {
+    if (!isInited() || !viewInputController()) {
         return;
     }
 
-    const PointF position = PointF::fromQPointF(event->position());
-
-    // The canvas is dragged only after a minimum of movement
-    if (!m_isCanvasDragged && (position - m_pressPosition).manhattanLength() <= 4) {
-        return;
-    }
-
-    m_isCanvasDragged = true;
-
-    const PointF logicalDelta = toLogical(position) - m_logicalPressPosition;
-    moveCanvas(logicalDelta.x(), logicalDelta.y());
+    PointerEvent pointerEvent;
+    pointerEvent.position = PointF::fromQPointF(event->position());
+    viewInputController()->mouseMoveEvent(pointerEvent);
 }
 
 void NotationView::mouseReleaseEvent(QMouseEvent*)
 {
-    m_isPointerPressed = false;
-    m_isCanvasDragged = false;
+    if (viewInputController()) {
+        viewInputController()->mouseReleaseEvent(PointerEvent());
+    }
 }

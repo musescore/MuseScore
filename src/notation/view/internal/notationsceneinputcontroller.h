@@ -39,7 +39,7 @@
 #include "notation/view/inotationscenecontroller.h"
 #include "notation/view/inotationviewconfiguration.h"
 #include "notation/view/inotationviewplayback.h"
-#include "notation/view/internal/notationviewcontroller.h"
+#include "notation/view/internal/notationviewinputcontroller.h"
 #include "notation/types/viewmode.h"
 
 #include "notation/iselectinstrumentscenario.h"
@@ -62,7 +62,7 @@ public:
 
 public:
     NotationSceneInputController(INotationView* view, INotationScene* scene, INotationSceneController* sceneController,
-                                 const muse::modularity::ContextPtr& iocCtx);
+                                 NotationViewInputController* viewInputController, const muse::modularity::ContextPtr& iocCtx);
     ~NotationSceneInputController() override;
 
     void init();
@@ -149,9 +149,9 @@ private:
     INotationView* m_view = nullptr;
     INotationScene* m_scene = nullptr;
     INotationSceneController* m_sceneController = nullptr;
+    NotationViewInputController* m_viewInputController = nullptr;
 
     bool m_readonly = false;
-    bool m_isCanvasDragged = false;
     bool isTripleClickPending() const;
     std::chrono::steady_clock::time_point m_lastDoubleClickTime;
     MouseButtons m_pressedButtons;

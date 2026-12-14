@@ -40,8 +40,10 @@
 
 #include "engraving/tests/utils/scorerw.h"
 
-#include "notation/view/notationsceneinputcontroller.h"
+#include "notation/view/internal/notationsceneinputcontroller.h"
 #include "notation/view/internal/notationscenecontroller.h"
+#include "notation/view/internal/notationviewcontroller.h"
+#include "notation/view/internal/notationviewinputcontroller.h"
 
 using ::testing::_;
 using ::testing::NiceMock;
@@ -88,11 +90,15 @@ public:
         .WillByDefault(Return(1));
 
         m_viewController = std::make_unique<NotationViewController>(&m_view, muse::modularity::globalCtx());
+        m_viewInputController
+            = std::make_unique<NotationViewInputController>(&m_view, m_viewController.get(), muse::modularity::globalCtx());
         m_sceneController = std::make_unique<NotationSceneController>(&m_scene, m_viewController.get(), muse::modularity::globalCtx());
-        m_controller = new NotationSceneInputController(&m_view, &m_scene, m_sceneController.get(), muse::modularity::globalCtx());
+        m_controller = new NotationSceneInputController(&m_view, &m_scene, m_sceneController.get(), m_viewInputController.get(),
+                                                        muse::modularity::globalCtx());
 
         m_configuration = std::make_shared<NiceMock<NotationConfigurationMock> >();
         m_controller->configuration.set(m_configuration);
+        m_viewInputController->configuration.set(m_configuration);
 
         m_notationViewConfiguration = std::make_shared<NiceMock<NotationViewConfigurationMock> >();
         m_controller->notationViewConfiguration.set(m_notationViewConfiguration);
@@ -116,6 +122,7 @@ public:
     }
 
     std::unique_ptr<NotationViewController> m_viewController;
+    std::unique_ptr<NotationViewInputController> m_viewInputController;
     std::unique_ptr<NotationSceneController> m_sceneController;
     NotationSceneInputController* m_controller = nullptr;
     NiceMock<NotationViewMock> m_view;
@@ -1401,14 +1408,17 @@ public:
         m_pinchViewController->setReadonly(true);
         m_pinchViewController->init();
 
+        m_pinchViewInputController = std::make_unique<NotationViewInputController>(&m_view, m_pinchViewController.get(), m_iocCtx);
         m_pinchSceneController = std::make_unique<NotationSceneController>(&m_scene, m_pinchViewController.get(), m_iocCtx);
-        m_pinchController = std::make_unique<NotationSceneInputController>(&m_view, &m_scene, m_pinchSceneController.get(), m_iocCtx);
+        m_pinchController = std::make_unique<NotationSceneInputController>(&m_view, &m_scene, m_pinchSceneController.get(),
+                                                                           m_pinchViewInputController.get(), m_iocCtx);
     }
 
     void TearDown() override
     {
         m_pinchController.reset();
         m_pinchSceneController.reset();
+        m_pinchViewInputController.reset();
         m_pinchViewController.reset();
         modularity::globalIoc()->unregister<INotationConfiguration>("tests");
         modularity::removeIoC(m_iocCtx);
@@ -1427,6 +1437,7 @@ public:
 
     modularity::ContextPtr m_iocCtx;
     std::unique_ptr<NotationViewController> m_pinchViewController;
+    std::unique_ptr<NotationViewInputController> m_pinchViewInputController;
     std::unique_ptr<NotationSceneController> m_pinchSceneController;
     std::unique_ptr<NotationSceneInputController> m_pinchController;
 };

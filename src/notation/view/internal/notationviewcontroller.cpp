@@ -44,8 +44,6 @@ using namespace muse;
 using namespace mu::notation;
 using namespace mu::engraving;
 
-static constexpr int PIXELSSTEPSFACTOR = 5;
-
 static constexpr double SCROLL_STEP = 0.8;
 static constexpr double NOTATION_SCREEN_PADDING = 25.0;
 
@@ -451,49 +449,6 @@ void NotationViewController::endOfScore()
                                + lastMeasure->score()->style().styleD(Sid::spatium) * 5 - viewSize.height() / scale);
     PointF offset = m_view->toLogical(PointF());
     m_view->moveCanvas(offset.x() - desiredX, offset.y() - desiredY);
-}
-
-void NotationViewController::wheelEvent(const WheelEvent& event)
-{
-    const muse::Point pixelsScrolled = event.pixelDelta;
-    const muse::Point stepsScrolled = event.angleDelta;
-    const bool hasPixelsScrolled = pixelsScrolled.x() != 0 || pixelsScrolled.y() != 0;
-    const bool hasStepsScrolled = stepsScrolled.x() != 0 || stepsScrolled.y() != 0;
-
-    int dx = 0;
-    int dy = 0;
-    double stepsX = 0.0;
-    double stepsY = 0.0;
-
-    if (hasPixelsScrolled) {
-        dx = pixelsScrolled.x();
-        dy = pixelsScrolled.y();
-        stepsX = dx / static_cast<double>(PIXELSSTEPSFACTOR);
-        stepsY = dy / static_cast<double>(PIXELSSTEPSFACTOR);
-    } else if (hasStepsScrolled) {
-        const SizeF viewSize = m_view->viewSize();
-        dx = (stepsScrolled.x() * std::max(2.0, viewSize.width() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
-        dy = (stepsScrolled.y() * std::max(2.0, viewSize.height() / 10.0)) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
-        stepsX = static_cast<double>(stepsScrolled.x()) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
-        stepsY = static_cast<double>(stepsScrolled.y()) / static_cast<double>(WheelEvent::DefaultDeltasPerStep);
-    }
-
-    notation::KeyboardModifiers keyState = event.modifiers;
-
-    // Windows touch pad pinches also execute this
-    if (keyState & notation::ControlModifier) {
-        double zoomSpeed = std::pow(2.0, 1.0 / configuration()->mouseZoomPrecision());
-        double absSteps = std::sqrt(stepsX * stepsX + stepsY * stepsY) * (stepsY > -stepsX ? 1 : -1);
-        scaleBy(std::pow(zoomSpeed, absSteps), event.position);
-    } else {
-        double correction = 1.0 / m_view->currentScaling();
-        if (keyState & notation::ShiftModifier) {
-            int abs = sqrt(dx * dx + dy * dy) * (dy > -dx ? 1 : -1);
-            m_view->moveCanvasHorizontal(abs * correction);
-        } else {
-            m_view->moveCanvas(dx * correction, dy * correction);
-        }
-    }
 }
 
 ElementType NotationViewController::selectionType() const

@@ -1142,7 +1142,7 @@ public:
 protected:
     std::unique_ptr<NotationSceneInputController> createInputController() override
     {
-        return std::make_unique<ProductInputController>(view(), this, sceneController(), iocContext());
+        return std::make_unique<ProductInputController>(view(), this, sceneController(), view()->viewInputController(), iocContext());
     }
 };
 }
@@ -1163,6 +1163,7 @@ TEST_F(Notation_NotationSceneBaseTests, Init_CreatesTheControllers_TheSceneContr
 
     //! [THEN] The controllers are created, the input controller is the product's one, both use the scene
     ASSERT_NE(scene.view()->viewController(), nullptr);
+    ASSERT_NE(scene.view()->viewInputController(), nullptr);
     EXPECT_NE(dynamic_cast<ProductInputController*>(scene.inputController()), nullptr);
 }
 

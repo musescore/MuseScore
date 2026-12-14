@@ -34,7 +34,7 @@
 #include "inotationviewconfiguration.h"
 #include "inotationviewplayback.h"
 #include "notationviewbase.h"
-#include "notationsceneinputcontroller.h"
+#include "internal/notationsceneinputcontroller.h"
 
 namespace mu::notation {
 //! NOTE The base scene of the notation, without a toolkit. It has the view of the notation (NotationViewBase) as its member

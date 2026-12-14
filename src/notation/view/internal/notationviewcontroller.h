@@ -55,9 +55,6 @@ public:
     void initCanvasPos();
     void updateZoomAfterSizeChange();
 
-    //! NOTE Scrolls the view by the wheel, or zooms it with Ctrl (e.g. the pinch of the touch pad)
-    void wheelEvent(const WheelEvent& event);
-
     //! NOTE Scales the view by the factor at the position of the view (e.g. pinch or wheel with Ctrl), within the possible zoom
     void scaleBy(double factor, const muse::PointF& viewPos);
 

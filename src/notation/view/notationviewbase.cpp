@@ -32,6 +32,7 @@
 #include "../inotationpainting.h"
 #include "../inotationstyle.h"
 #include "inotationviewstate.h"
+#include "internal/notationviewinputcontroller.h"
 
 #include "log.h"
 
@@ -52,6 +53,10 @@ NotationViewBase::NotationViewBase(const muse::Contextable::GetContext& getConte
 
 NotationViewBase::~NotationViewBase()
 {
+    if (m_viewInputController) {
+        m_viewInputController->deinit();
+    }
+
     if (m_viewController) {
         m_viewController->deinit();
     }
@@ -68,6 +73,9 @@ void NotationViewBase::init()
     m_viewController = std::make_unique<NotationViewController>(this, iocContext());
     m_viewController->setReadonly(m_readonly);
     m_viewController->init();
+
+    m_viewInputController = std::make_unique<NotationViewInputController>(this, m_viewController.get(), iocContext());
+    m_viewInputController->init();
 
     // The look of the notation
     notationViewConfiguration()->foregroundChanged().onNotify(this, [this]() {
@@ -102,6 +110,11 @@ void NotationViewBase::init()
 NotationViewController* NotationViewBase::viewController() const
 {
     return m_viewController.get();
+}
+
+NotationViewInputController* NotationViewBase::viewInputController() const
+{
+    return m_viewInputController.get();
 }
 
 INotationPtr NotationViewBase::notation() const
