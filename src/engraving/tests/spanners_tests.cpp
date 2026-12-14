@@ -891,3 +891,101 @@ TEST_F(Engraving_SpannersTests, timeDeleteSlurEndAfterGraceStart)
 {
     timeDeleteSlurToGraceNote(NoteType::GRACE8_AFTER);
 }
+
+//---------------------------------------------------------
+///  timeDeleteCrossStaffSlur
+///   Remove the measure containing one end of a cross-staff slur whose
+///   nearest chord outside the removed measure is at the same tick as
+///   the other end, on the other staff: reconnecting would make a
+///   zero-length slur, so the slur must be removed. If there is a grace
+///   note to reconnect to instead, the slur must be kept on it
+//---------------------------------------------------------
+
+static void timeDeleteCrossStaffSlur(int measureIdx, NoteType graceType)
+{
+    MasterScore* score = ScoreRW::readScore(SPANNERS_DATA_DIR + "slur-timedelete-crossstaff.mscx");
+    ASSERT_TRUE(score);
+
+    auto slurs = [&]() {
+        std::vector<Slur*> result;
+        for (const auto& [tick, spanner] : score->spanner()) {
+            if (spanner->isSlur()) {
+                result.push_back(toSlur(spanner));
+            }
+        }
+        return result;
+    };
+
+    // Slur from beat 3 of measure 1 on the upper staff to beat 1 of measure 2 on the lower staff
+    Chord* start = toChord(score->findCR(Fraction(1, 2), staff2track(0)));
+    Chord* end = toChord(score->findCR(Fraction(1, 1), staff2track(1)));
+    ASSERT_TRUE(start && end);
+
+    // A grace note before beat 1 of measure 2 on the upper staff, or after beat 3 of measure 1 on the lower staff
+    const bool hasGrace = graceType != NoteType::NORMAL;
+    Chord* graceParent = nullptr;
+    if (hasGrace) {
+        const bool graceBefore = graceType == NoteType::APPOGGIATURA;
+        graceParent = toChord(score->findCR(graceBefore ? Fraction(1, 1) : Fraction(1, 2), staff2track(graceBefore ? 0 : 1)));
+        ASSERT_TRUE(graceParent);
+    }
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction&) {
+        if (graceParent) {
+            score->setGraceNote(graceParent, graceParent->upNote()->pitch(), graceType, Constants::DIVISION / 2);
+        }
+        score->addSlur(start, end, nullptr);
+    });
+    const std::vector<Slur*> slursBefore = slurs();
+    ASSERT_EQ(slursBefore.size(), 1);
+    ASSERT_EQ(slursBefore.front()->track(), staff2track(0));
+    ASSERT_EQ(slursBefore.front()->track2(), staff2track(1));
+
+    Measure* measure = score->crMeasure(measureIdx);
+    ASSERT_TRUE(measure);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
+        score->select(measure);
+        score->cmdTimeDelete(tx);
+    });
+
+    const std::vector<Slur*> slursAfter = slurs();
+    if (hasGrace) {
+        ASSERT_EQ(slursAfter.size(), 1);
+        Slur* slur = slursAfter.front();
+        const ChordRest* startCR = slur->startCR();
+        const ChordRest* endCR = slur->endCR();
+        ASSERT_TRUE(startCR && endCR);
+        EXPECT_TRUE(measureIdx == 0 ? startCR->isGraceBefore() : endCR->isGraceAfter());
+        EXPECT_TRUE(startCR->isBefore(endCR));
+        const Fraction expectedTick = measureIdx == 0 ? Fraction(0, 1) : Fraction(1, 2);
+        EXPECT_EQ(slur->tick(), expectedTick);
+        EXPECT_EQ(slur->tick2(), expectedTick);
+    } else {
+        EXPECT_TRUE(slursAfter.empty());
+    }
+
+    score->undoRedo(true, nullptr);
+    EXPECT_EQ(slurs(), slursBefore);
+
+    delete score;
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteCrossStaffSlurStart)
+{
+    timeDeleteCrossStaffSlur(0, NoteType::NORMAL);
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteCrossStaffSlurEnd)
+{
+    timeDeleteCrossStaffSlur(1, NoteType::NORMAL);
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteCrossStaffSlurStartToGraceBefore)
+{
+    timeDeleteCrossStaffSlur(0, NoteType::APPOGGIATURA);
+}
+
+TEST_F(Engraving_SpannersTests, timeDeleteCrossStaffSlurEndToGraceAfter)
+{
+    timeDeleteCrossStaffSlur(1, NoteType::GRACE8_AFTER);
+}

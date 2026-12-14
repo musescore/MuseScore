@@ -1973,7 +1973,7 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
                 }
                 const GraceNotesGroup& gracesBefore = toChord(cr)->graceNotesBefore();
                 ChordRest* candidate = gracesBefore.empty() ? cr : gracesBefore.front();
-                if (candidate != cr2) {
+                if (candidate->isBefore(cr2)) {
                     // otherwise this would be a zero-length slur
                     newStartCr = candidate;
                 }
@@ -1996,7 +1996,7 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
                 }
                 const GraceNotesGroup& gracesAfter = toChord(cr)->graceNotesAfter();
                 ChordRest* candidate = gracesAfter.empty() ? cr : gracesAfter.back();
-                if (candidate != cr1) {
+                if (cr1->isBefore(candidate)) {
                     // otherwise this would be a zero-length slur
                     newEndCr = candidate;
                 }
