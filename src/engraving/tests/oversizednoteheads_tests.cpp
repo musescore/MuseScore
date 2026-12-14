@@ -121,14 +121,21 @@ protected:
     muse::GlobalInject<IEngravingFontsProvider> engravingFonts;
 };
 
-// An oversized notehead takes the anchors it lacks from the regular one.
-// Petaluma's oversized noteheads have no anchors at all.
-TEST_F(Engraving_OversizedNoteheadsTests, missingAnchors)
+// An oversized notehead doesn't take anchors from the regular one, which has another size
+TEST_F(Engraving_OversizedNoteheadsTests, anchorsNotShared)
 {
-    const IEngravingFontPtr petaluma = font("Petaluma");
-    const PointF regularStem = petaluma->smuflAnchor(SymId::noteheadBlack, SmuflAnchorId::stemUpSE, 1.0);
-    EXPECT_FALSE(regularStem.isNull());
-    EXPECT_EQ(petaluma->smuflAnchor(SymId::noteheadBlackOversized, SmuflAnchorId::stemUpSE, 1.0), regularStem);
+    const IEngravingFontPtr bravura = font("Bravura");
+    const PointF regularCutOut = bravura->smuflAnchor(SymId::noteheadBlack, SmuflAnchorId::cutOutNW, 1.0);
+    EXPECT_FALSE(regularCutOut.isNull());
+    EXPECT_NE(bravura->smuflAnchor(SymId::noteheadBlackOversized, SmuflAnchorId::cutOutNW, 1.0), regularCutOut);
+}
+
+// Petaluma always uses its regular noteheads: its oversized ones are identical, but have no anchors
+TEST_F(Engraving_OversizedNoteheadsTests, petalumaStaysRegular)
+{
+    std::unique_ptr<MasterScore> score = createScore(u"Petaluma");
+    setOversizedNoteheads(score.get(), true);
+    EXPECT_EQ(score->resolveSym(SymId::noteheadBlack), SymId::noteheadBlack);
 }
 
 // Choosing Bravura with its engraving defaults turns oversized noteheads on
@@ -137,10 +144,10 @@ TEST_F(Engraving_OversizedNoteheadsTests, bravuraDefaults)
     EXPECT_TRUE(turnedOnByFontDefaults("Bravura"));
 }
 
-// Choosing another font with its engraving defaults turns them off, also when it has oversized noteheads
+// Choosing another font with its engraving defaults turns them off
 TEST_F(Engraving_OversizedNoteheadsTests, otherFontDefaults)
 {
-    EXPECT_TRUE(font("Petaluma")->hasOversizedNoteheadsSupport());
+    EXPECT_FALSE(font("Petaluma")->hasOversizedNoteheadsSupport());
     EXPECT_FALSE(turnedOnByFontDefaults("Petaluma"));
 
     EXPECT_FALSE(font("Leland")->hasOversizedNoteheadsSupport());

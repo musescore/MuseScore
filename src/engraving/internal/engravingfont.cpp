@@ -155,16 +155,14 @@ void EngravingFont::ensureLoad()
     loadComposedGlyphs();
     loadStylisticAlternates(metadataJson.value("glyphsWithAlternates").toObject());
 
-    m_hasOversizedNoteheads = sym(SymId::noteheadBlackOversized).isValid();
+    // Petaluma's oversized noteheads are identical to the regular ones, but have no anchors
+    const bool isPetaluma = muse::strings::toLower(m_name) == "petaluma";
+    m_hasOversizedNoteheads = !isPetaluma && sym(SymId::noteheadBlackOversized).isValid();
 
-    // Oversized noteheads take what they lack from the regular ones: the glyph, or only some anchors
+    // Without an oversized notehead, use the regular one
     for (const auto& [regular, oversized] : Smufl::OVERSIZED_NOTEHEADS) {
-        const Sym& regularSym = sym(regular);
-        Sym& oversizedSym = sym(oversized);
-        if (oversizedSym.isValid()) {
-            oversizedSym.smuflAnchors.insert(regularSym.smuflAnchors.begin(), regularSym.smuflAnchors.end());
-        } else {
-            oversizedSym = regularSym;
+        if (!sym(oversized).isValid()) {
+            sym(oversized) = sym(regular);
         }
     }
 
