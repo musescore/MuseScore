@@ -598,7 +598,7 @@ void LyricsLayout::setDefaultPositions(staff_idx_t staffIdx, const LyricsVersesM
         }
         for (LyricsLineSegment* lyricsLineSegment : lyricsVerse.lines()) {
             double y = -(maxVerseAbove - verse) * lyricsLineSegment->lineSpacing() * lyricsLineHeightFactor;
-            lyricsLineSegment->move(PointF(0.0, y + lyricsLineSegment->baseLineShift()));
+            lyricsLineSegment->mutldata()->setPosY(y + lyricsLineSegment->defaultPos().y() + lyricsLineSegment->baseLineShift());
         }
     }
 
@@ -613,7 +613,7 @@ void LyricsLayout::setDefaultPositions(staff_idx_t staffIdx, const LyricsVersesM
         }
         for (LyricsLineSegment* lyricsLineSegment : lyricsVerse.lines()) {
             double y = staffHeight + verse * lyricsLineSegment->lineSpacing() * lyricsLineHeightFactor;
-            lyricsLineSegment->move(PointF(0.0, y + lyricsLineSegment->baseLineShift()));
+            lyricsLineSegment->mutldata()->setPosY(y + lyricsLineSegment->defaultPos().y() + lyricsLineSegment->baseLineShift());
         }
     }
 }
@@ -867,18 +867,13 @@ void LyricsLayout::adjustLyricsLineYOffset(LyricsLineSegment* item, const Lyrics
     LyricsLineSegment::LayoutData* ldata = item->mutldata();
 
     auto followLyrics = [ldata](const Lyrics* lyrics) {
-        ldata->setPosY(lyrics->defaultPos().y());
         ldata->yLyrics = lyrics;
         ldata->yLyricsOffset = lyrics->offset().y();
     };
 
     // Partial melisma or dashes
     if (lyricsLine->isPartialLyricsLine()) {
-        // A partial lyrics line's placement is independent of the lyrics around it: it has its own autoplace, centering
-        // and offset. So it doesn't follow any lyric, and takes the default lyrics Y for its side of the staff:
-        PointF lyricsOffset = item->styleValue(Pid::OFFSET,
-                                               lyricsLine->placeBelow() ? Sid::lyricsPosBelow : Sid::lyricsPosAbove).value<PointF>();
-        ldata->setPosY(lyricsOffset.y());
+        // A partial lyrics line's placement is independent of the lyrics around it: it has its own autoplace, centering and offset
         return;
     }
 
@@ -889,7 +884,6 @@ void LyricsLayout::adjustLyricsLineYOffset(LyricsLineSegment* item, const Lyrics
 
     if (melisma || !endLyrics) {
         const Lyrics* nextLyrics = findNextLyrics(endChordRest, item->verse());
-
         followLyrics(nextLyrics ? nextLyrics : startLyrics);
         return;
     }

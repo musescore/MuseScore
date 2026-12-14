@@ -152,6 +152,12 @@ void LyricsLine::doComputeEndElement()
     }
 }
 
+Sid LyricsLine::defaultPosSid() const
+{
+    const bool above = isPartialLyricsLine() ? placeAbove() : lyrics()->placeAbove();
+    return above ? Sid::lyricsPosAbove : Sid::lyricsPosBelow;
+}
+
 //=========================================================
 //   LyricsLineSegment
 //=========================================================
