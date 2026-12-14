@@ -3622,3 +3622,153 @@ TEST_F(Engraving_PlaybackEventsRendererTests, HandbellsLetVibrate)
 
     delete score;
 }
+
+/**
+ * @brief PlaybackEventsRendererTests_PartialTieFromUnplayedNote
+ * @details A note in the 4th ending is partially tied to a note of the 1st measure which doesn't play (a cue note)
+ */
+TEST_F(Engraving_PlaybackEventsRendererTests, PartialTieFromUnplayedNote)
+{
+    // [GIVEN] 2/4, 120 bpm, m1 is repeated 4 times, m2 is the 1st-3rd ending, m3 is the 4th ending
+    Score* score = ScoreRW::readScore(PLAYBACK_EVENTS_RENDERING_DIR + "partial_tie_from_unplayed_note.mscx");
+    ASSERT_TRUE(score);
+
+    // [GIVEN] Dummy context
+    PlaybackContextPtr ctx = std::make_shared<PlaybackContext>(score);
+
+    // [WHEN] Render the score
+    PlaybackEventsMap result;
+    for (const RepeatSegment* repeat : score->repeatList()) {
+        const int tickPositionOffset = repeat->utick - repeat->tick;
+
+        for (const Measure* m : repeat->measureList()) {
+            for (const Segment* s = m->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+                const EngravingItem* el = s->element(0);
+                if (!el || !el->isChord()) {
+                    continue;
+                }
+
+                m_renderer.render(toChord(el), tickPositionOffset, m_defaultProfile, ctx, result);
+            }
+        }
+    }
+
+    std::vector<timestamp_t> timestamps;
+    for (const auto& pair : result) {
+        if (!pair.second.empty()) {
+            timestamps.push_back(pair.first);
+        }
+    }
+
+    // [THEN] The partially tied note of the 4th ending (at 7s) is played, as its source was silent
+    const std::vector<timestamp_t> expectedTimestamps {
+        0, 1500000, 2000000, 3500000, 4000000, 5500000, 6000000, 7000000, 7500000
+    };
+    EXPECT_EQ(timestamps, expectedTimestamps);
+
+    delete score;
+}
+
+/**
+ * @brief PlaybackEventsRendererTests_PartialTieFromUnisonWithUnplayedNote
+ * @details The last chord of a repeat is a unison, both notes are partially tied, the first one doesn't play
+ */
+TEST_F(Engraving_PlaybackEventsRendererTests, PartialTieFromUnisonWithUnplayedNote)
+{
+    // [GIVEN] 2/4, 120 bpm, a single measure played twice, partial ties lead from its second chord to its first one, both unisons
+    Score* score = ScoreRW::readScore(PLAYBACK_EVENTS_RENDERING_DIR + "partial_tie_from_unison_muted_twin.mscx");
+    ASSERT_TRUE(score);
+
+    // [GIVEN] Fulfill articulations profile with dummy patterns
+    m_defaultProfile->setPattern(ArticulationType::Standard, m_dummyPattern);
+
+    // [GIVEN] Dummy context
+    PlaybackContextPtr ctx = std::make_shared<PlaybackContext>(score);
+
+    // [WHEN] Render the score
+    PlaybackEventsMap result;
+    for (const RepeatSegment* repeat : score->repeatList()) {
+        const int tickPositionOffset = repeat->utick - repeat->tick;
+
+        for (const Measure* m : repeat->measureList()) {
+            for (const Segment* s = m->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+                const EngravingItem* el = s->element(0);
+                if (!el || !el->isChord()) {
+                    continue;
+                }
+
+                m_renderer.render(toChord(el), tickPositionOffset, m_defaultProfile, ctx, result);
+            }
+        }
+    }
+
+    std::vector<std::pair<timestamp_t, duration_t> > events;
+    for (const auto& pair : result) {
+        for (const PlaybackEvent& event : pair.second) {
+            if (std::holds_alternative<mpe::NoteEvent>(event)) {
+                const ArrangementContext& arrangement = std::get<mpe::NoteEvent>(event).arrangementCtx();
+                events.emplace_back(arrangement.actualTimestamp, arrangement.actualDuration);
+            }
+        }
+    }
+
+    // [THEN] The played note of the unison sustains into the next repeat, the first chord isn't attacked again
+    const std::vector<std::pair<timestamp_t, duration_t> > expectedEvents {
+        { 0, 500000 }, { 0, 500000 }, { 500000, 1000000 }, { 1500000, 500000 }
+    };
+    EXPECT_EQ(events, expectedEvents);
+
+    delete score;
+}
+
+/**
+ * @brief PlaybackEventsRendererTests_PartialTieIntoUnplayedNote
+ * @details A partial tie leads to a note of the next repeat which doesn't play
+ */
+TEST_F(Engraving_PlaybackEventsRendererTests, PartialTieIntoUnplayedNote)
+{
+    // [GIVEN] 2/4, 120 bpm, a single measure played twice, a partial tie leads from its second note to its unplayed first one
+    Score* score = ScoreRW::readScore(PLAYBACK_EVENTS_RENDERING_DIR + "partial_tie_into_unplayed_note.mscx");
+    ASSERT_TRUE(score);
+
+    // [GIVEN] Fulfill articulations profile with dummy patterns
+    m_defaultProfile->setPattern(ArticulationType::Standard, m_dummyPattern);
+
+    // [GIVEN] Dummy context
+    PlaybackContextPtr ctx = std::make_shared<PlaybackContext>(score);
+
+    // [WHEN] Render the score
+    PlaybackEventsMap result;
+    for (const RepeatSegment* repeat : score->repeatList()) {
+        const int tickPositionOffset = repeat->utick - repeat->tick;
+
+        for (const Measure* m : repeat->measureList()) {
+            for (const Segment* s = m->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+                const EngravingItem* el = s->element(0);
+                if (!el || !el->isChord()) {
+                    continue;
+                }
+
+                m_renderer.render(toChord(el), tickPositionOffset, m_defaultProfile, ctx, result);
+            }
+        }
+    }
+
+    std::vector<std::pair<timestamp_t, duration_t> > events;
+    for (const auto& pair : result) {
+        for (const PlaybackEvent& event : pair.second) {
+            if (std::holds_alternative<mpe::NoteEvent>(event)) {
+                const ArrangementContext& arrangement = std::get<mpe::NoteEvent>(event).arrangementCtx();
+                events.emplace_back(arrangement.actualTimestamp, arrangement.actualDuration);
+            }
+        }
+    }
+
+    // [THEN] The second note is not extended into the unplayed one
+    const std::vector<std::pair<timestamp_t, duration_t> > expectedEvents {
+        { 500000, 500000 }, { 1500000, 500000 }
+    };
+    EXPECT_EQ(events, expectedEvents);
+
+    delete score;
+}

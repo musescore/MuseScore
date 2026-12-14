@@ -60,10 +60,12 @@ inline PartiallyTiedNoteInfo findOutgoingNoteInPreviousRepeat(const Note* incomi
         return PartiallyTiedNoteInfo();
     }
 
-    const Note* outgoingNote = toChord(lastChordRest)->findNote(incomingNote->pitch());
-    const Tie* tie = outgoingNote ? outgoingNote->tieFor() : nullptr;
-    if (tie && tie->playSpanner()) {
-        return { prevRepeat, outgoingNote };
+    // A unison may hold several notes of this pitch, not all of them played or tied
+    for (const Note* outgoingNote : toChord(lastChordRest)->notes()) {
+        const Tie* tie = outgoingNote->tieFor();
+        if (outgoingNote->pitch() == incomingNote->pitch() && outgoingNote->play() && tie && tie->playSpanner()) {
+            return { prevRepeat, outgoingNote };
+        }
     }
 
     return PartiallyTiedNoteInfo();
@@ -99,10 +101,11 @@ inline PartiallyTiedNoteInfo findIncomingNoteInNextRepeat(const Note* outgoingNo
         return PartiallyTiedNoteInfo();
     }
 
-    const Note* incomingNote = toChord(firstChordRest)->findNote(outgoingNote->pitch());
-    const Tie* tie = incomingNote ? incomingNote->tieBack() : nullptr;
-    if (tie && tie->playSpanner()) {
-        return { nextRepeat, incomingNote };
+    for (const Note* incomingNote : toChord(firstChordRest)->notes()) {
+        const Tie* tie = incomingNote->tieBack();
+        if (incomingNote->pitch() == outgoingNote->pitch() && incomingNote->play() && tie && tie->playSpanner()) {
+            return { nextRepeat, incomingNote };
+        }
     }
 
     return PartiallyTiedNoteInfo();
