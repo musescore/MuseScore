@@ -42,6 +42,7 @@
 #include "engraving/dom/anchors.h"
 #include "engraving/dom/articulation.h"
 #include "engraving/dom/barline.h"
+#include "engraving/dom/beam.h"
 #include "engraving/dom/boxline.h"
 #include "engraving/dom/box.h"
 #include "engraving/dom/bracket.h"
@@ -80,6 +81,7 @@
 #include "engraving/dom/stafftype.h"
 #include "engraving/dom/stafftypechange.h"
 #include "engraving/dom/system.h"
+#include "engraving/dom/tremolotwochord.h"
 #include "engraving/dom/tuplet.h"
 #include "engraving/dom/utils.h"
 #include "engraving/editing/editbeam.h"
@@ -4543,12 +4545,36 @@ void NotationInteraction::showItemAfterUndoRedo(const EngravingItem* prevItem,
 
     //! NOTE: the cursor/selection is the same, so pan only if the item itself (or its children) has been changed.
     //! Score-wide changes (style, page settings, layout panel, ...) should not move the view
-    auto isItemOrItsChild = [item](const mu::engraving::EngravingObject* obj) {
+    const mu::engraving::ChordRest* itemCR = nullptr;
+    for (const mu::engraving::EngravingObject* o = item; o; o = o->parent()) {
+        if (o->isChordRest()) {
+            itemCR = mu::engraving::toChordRest(o);
+            break;
+        }
+    }
+
+    //! NOTE: some edits of the item are stored in the elements shared with other chords,
+    //! e.g. flipping a beamed note changes the beam's stem direction, not the note's one
+    auto isItemOrItsChild = [item, itemCR](const mu::engraving::EngravingObject* obj) {
         for (const mu::engraving::EngravingObject* o = obj; o; o = o->parent()) {
             if (o == item) {
                 return true;
             }
         }
+
+        if (!itemCR) {
+            return false;
+        }
+
+        if (obj->isBeam()) {
+            return muse::contains(mu::engraving::toBeam(obj)->elements(), const_cast<mu::engraving::ChordRest*>(itemCR));
+        }
+
+        if (obj->isType(mu::engraving::ElementType::TREMOLO_TWOCHORD)) {
+            const mu::engraving::TremoloTwoChord* tremolo = mu::engraving::item_cast<const mu::engraving::TremoloTwoChord*>(obj);
+            return tremolo->chord1() == itemCR || tremolo->chord2() == itemCR;
+        }
+
         return false;
     };
 
