@@ -28,6 +28,7 @@
 
 #include <QImage>
 #include <QPainter>
+#include <QRegularExpression>
 #include <QTextDocument>
 #include <QtMath>
 
@@ -613,26 +614,91 @@ TEST_F(Engraving_TextBaseTests, urlEndsWhereFontOrVerticalAlignmentChanges)
     delete score;
 }
 
-TEST_F(Engraving_TextBaseTests, footerMacroExpansionEndsUrl)
+//! A score whose first page shows a footer. The page number is formatted as the rest of the footer,
+//! so that the font does not end a URL before it
+static MasterScore* readScoreWithFooter()
 {
     MasterScore* score = ScoreRW::readScore("test.mscx");
-    score->setMetaTag(u"copyright", u"https://example.com/license");
-    score->setMetaTag(u"source", u"https://example.com/source");
     score->style().set(Sid::showFooter, true);
     score->style().set(Sid::footerFirstPage, true);
+    score->style().set(Sid::pageNumberFontFace, score->style().styleSt(Sid::footerFontFace));
+    score->style().set(Sid::pageNumberFontSize, score->style().styleD(Sid::footerFontSize));
+    score->style().set(Sid::pageNumberFontStyle, score->style().styleV(Sid::footerFontStyle));
+    return score;
+}
+
+//! Lays out the string as the central footer of the first page
+static Text* layoutFooter(MasterScore* score, const String& footer)
+{
+    score->style().set(Sid::oddFooterC, footer);
+    score->setLayoutAll();
+    score->doLayout();
+    return score->pages().empty() ? nullptr : score->pages().front()->footerText(1);
+}
+
+static std::string textOfLine(const TextBlock& line)
+{
+    std::string result;
+    for (const TextFragment& f : line.fragments()) {
+        result += f.text.toStdString();
+    }
+    return result;
+}
+
+static std::string textOfLines(const Text* text)
+{
+    std::string result;
+    for (const TextBlock& line : text->ldata()->blocks) {
+        result += (result.empty() ? "" : "\n") + textOfLine(line);
+    }
+    return result;
+}
+
+//! Every linked piece of the text as "target|linked text"
+static std::vector<std::string> linksOf(const Text* text)
+{
+    static const QRegularExpression link("<a href=\"([^\"]*)\">([^<]*)</a>");
+
+    std::vector<std::string> result;
+    for (const TextBlock& line : text->ldata()->blocks) {
+        for (const TextFragment& f : line.fragments()) {
+            auto it = link.globalMatch(f.htmlText().value_or(String()).toQString());
+            while (it.hasNext()) {
+                const QRegularExpressionMatch match = it.next();
+                result.push_back((match.captured(1) + "|" + match.captured(2)).toStdString());
+            }
+        }
+    }
+    return result;
+}
+
+//! A link whose text is its whole target
+static std::string wholeLink(const std::string& url)
+{
+    return url + "|" + url;
+}
+
+TEST_F(Engraving_TextBaseTests, footerMacroExpansionEndsUrl)
+{
+    MasterScore* score = readScoreWithFooter();
+    score->setMetaTag(u"copyright", u"https://example.com/license");
+    score->setMetaTag(u"source", u"https://example.com/source");
 
     struct Case {
         const char* footer;
         std::string text;
-        std::string url;
+        std::vector<std::string> links;
     };
 
     const std::string license = "https://example.com/license";
+    const std::string source = "https://example.com/source";
     const std::vector<Case> cases {
-        { "$:copyright:draft", license + "draft", license },
-        { "$:copyright:$P", license + "1", license },
-        { "$:source:draft", "https://example.com/sourcedraft", "https://example.com/source" },
-        { "https://example.com/$P", "https://example.com/1", "https://example.com/" },
+        { "$:copyright:draft", license + "draft", { wholeLink(license) } },
+        { "$:copyright:$P", license + "1", { wholeLink(license) } },
+        { "$:copyright:$n", license + "1", { wholeLink(license) } },
+        { "$:source:draft", source + "draft", { wholeLink(source) } },
+        { "$:source:/about", source + "/about", { wholeLink(source) } },
+        { "$:source:https://example.org", source + "https://example.org", { wholeLink(source), wholeLink("https://example.org") } },
     };
 
     //! NOTE By default the copyright text is formatted as the rest of the footer, with a bold one only the style differs
@@ -642,29 +708,124 @@ TEST_F(Engraving_TextBaseTests, footerMacroExpansionEndsUrl)
         for (const Case& c : cases) {
             SCOPED_TRACE(std::string(c.footer) + (copyrightStyle == FontStyle::Bold ? ", bold copyright" : ", default styles"));
 
-            //! DO Put text right after or before a macro in the footer
-            score->style().set(Sid::oddFooterC, String::fromUtf8(c.footer));
-            score->setLayoutAll();
-            score->doLayout();
-
-            ASSERT_FALSE(score->pages().empty());
-            const Text* footer = score->pages().front()->footerText(1);
+            //! DO Put text right after a macro in the footer
+            const Text* footer = layoutFooter(score, String::fromUtf8(c.footer));
             ASSERT_TRUE(footer);
+            ASSERT_EQ(textOfLines(footer), c.text);
 
-            std::string text;
-            std::vector<std::string> links;
-            for (const TextFragment& f : footer->fragmentList()) {
-                text += f.text.toStdString();
-                if (f.htmlText()) {
-                    links.push_back(f.htmlText()->toStdString());
-                }
-            }
-
-            //! CHECK The URL ends where the expansion of the macro begins or ends
-            ASSERT_EQ(text, c.text);
-            EXPECT_EQ(links, std::vector<std::string>({ linkHtml("<a href=\"" + c.url + "\">" + c.url + "</a>") }));
+            //! CHECK A URL which the macro expands to ends with the expansion
+            EXPECT_EQ(linksOf(footer), c.links);
         }
     }
+
+    delete score;
+}
+
+TEST_F(Engraving_TextBaseTests, footerUrlGoesOnIntoMacroExpansion)
+{
+    MasterScore* score = readScoreWithFooter();
+    score->setMetaTag(u"workNumber", u"12");
+
+    struct Case {
+        const char* footer;
+        std::string url;
+    };
+
+    const std::string base = "https://example.com/";
+    const std::vector<Case> cases {
+        { "https://example.com/$:workNumber:", base + "12" },
+        { "https://example.com/$:workNumber:/about", base + "12/about" },
+        { "https://example.com/?page=$P", base + "?page=1" },
+        { "https://example.com/$P-$n", base + "1-1" },
+        { "https://example.com/$:noSuchTag:about", base + "about" },
+    };
+
+    for (const Case& c : cases) {
+        SCOPED_TRACE(c.footer);
+
+        //! DO Type a URL with a macro in it
+        const Text* footer = layoutFooter(score, String::fromUtf8(c.footer));
+        ASSERT_TRUE(footer);
+        ASSERT_EQ(textOfLines(footer), c.url);
+
+        //! CHECK The link targets what is read
+        EXPECT_EQ(linksOf(footer), std::vector<std::string>({ wholeLink(c.url) }));
+    }
+
+    delete score;
+}
+
+TEST_F(Engraving_TextBaseTests, footerMacroDoesNotSplitTextWithoutUrl)
+{
+    MasterScore* score = readScoreWithFooter();
+    score->setMetaTag(u"workNumber", u"12");
+    score->setMetaTag(u"source", u"archive");
+
+    const std::vector<std::pair<const char*, const char*> > cases {
+        { "Ed.($:workNumber:) $:source:, p. $P", "Ed.(12) archive, p. 1" },
+        { "שלום $:source: עולם", "שלום archive עולם" },
+    };
+
+    for (const auto& [footerString, expected] : cases) {
+        SCOPED_TRACE(footerString);
+
+        const Text* footer = layoutFooter(score, String::fromUtf8(footerString));
+        ASSERT_TRUE(footer);
+        ASSERT_EQ(textOfLines(footer), expected);
+
+        //! CHECK The line is laid out as one piece, as a line without macros is
+        ASSERT_EQ(footer->ldata()->blocks.size(), 1u);
+        EXPECT_EQ(footer->ldata()->blocks.front().fragments().size(), 1u);
+    }
+
+    delete score;
+}
+
+TEST_F(Engraving_TextBaseTests, justifiedFooterKeepsMacroUrl)
+{
+    MasterScore* score = readScoreWithFooter();
+    score->setMetaTag(u"copyright", u"https://example.com/license");
+    const String footerString = u"see $:copyright:draft\na considerably longer second line of this footer text";
+
+    Text* footer = layoutFooter(score, footerString);
+    ASSERT_TRUE(footer);
+
+    //! DO Justify the footer
+    footer->setAlign({ AlignH::JUSTIFY, AlignV::BOTTOM });
+    score->renderer()->layoutItem(footer);
+    ASSERT_EQ(footer->ldata()->blocks.size(), 2u);
+    const TextBlock& line = footer->ldata()->blocks.front();
+    ASSERT_GT(line.fragments().size(), 1u) << "the first line was not justified";
+    ASSERT_EQ(textOfLine(line), "see https://example.com/licensedraft");
+
+    //! CHECK The URL still ends with the macro
+    EXPECT_EQ(linksOf(footer), std::vector<std::string>({ wholeLink("https://example.com/license") }));
+
+    delete score;
+}
+
+TEST_F(Engraving_TextBaseTests, footerMultiLineMacroLeavesNoEmptyPiece)
+{
+    MasterScore* score = readScoreWithFooter();
+    score->style().set(Sid::copyrightFontSize, 20.0);
+
+    //! DO End the copyright with a newline
+    score->setMetaTag(u"copyright", u"Line\n");
+    const Text* footer = layoutFooter(score, u"$C tail");
+    ASSERT_TRUE(footer);
+    ASSERT_EQ(textOfLines(footer), "Line\n tail");
+
+    //! CHECK Nothing in the big font is left on the second line
+    EXPECT_EQ(footer->ldata()->blocks.back().fragments().size(), 1u);
+
+    //! DO Put a URL on the second line of the copyright
+    score->setMetaTag(u"copyright", u"First\nhttps://example.com/license");
+    footer = layoutFooter(score, u"$Cdraft");
+    ASSERT_TRUE(footer);
+    ASSERT_EQ(textOfLines(footer), "First\nhttps://example.com/licensedraft");
+
+    //! CHECK It ends with the macro there, too
+    EXPECT_EQ(linksOf(footer), std::vector<std::string>({ wholeLink("https://example.com/license") }));
 
     delete score;
 }

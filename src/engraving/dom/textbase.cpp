@@ -119,7 +119,8 @@ struct UrlRange {
     size_t length = 0;
 };
 
-static std::vector<UrlRange> findUrls(std::u16string_view text)
+//! text starts textStart units into its line, which macroRanges refer to
+static std::vector<UrlRange> findUrls(std::u16string_view text, size_t textStart = 0, const std::vector<MacroRange>& macroRanges = {})
 {
     std::vector<UrlRange> urls;
 
@@ -134,8 +135,16 @@ static std::vector<UrlRange> findUrls(std::u16string_view text)
         }
         body += 3;
 
+        size_t maxEnd = text.size();
+        for (const MacroRange& range : macroRanges) {
+            const size_t pos = textStart + start;
+            if (pos >= range.start && pos < range.end) {
+                maxEnd = std::min(maxEnd, range.end - textStart);
+            }
+        }
+
         size_t end = body;
-        while (end < text.size() && !isUrlEnd(text[end])) {
+        while (end < maxEnd && !isUrlEnd(text[end])) {
             ++end;
         }
 
@@ -947,7 +956,6 @@ TextFragment::TextFragment(const TextFragment& f)
     text = f.text;
     format = f.format;
     pos = f.pos;
-    startsUrlScope = f.startsUrlScope;
     m_htmlText = f.m_htmlText;
 }
 
@@ -956,7 +964,6 @@ TextFragment& TextFragment::operator =(const TextFragment& f)
     text = f.text;
     format = f.format;
     pos = f.pos;
-    startsUrlScope = f.startsUrlScope;
     m_htmlText = f.m_htmlText;
     return *this;
 }
@@ -1646,15 +1653,13 @@ String TextFragment::htmlTextFor(const Color& textColor) const
 
 void TextBlock::updateLinks()
 {
+    size_t runStart = 0;
     for (auto first = m_fragments.begin(); first != m_fragments.end();) {
         //! NOTE URLs are looked for in each run of fragments which a URL can span
         std::u16string str = first->text.toStdU16String();
         const CharFormat* format = &first->format;
         auto last = std::next(first);
         for (; last != m_fragments.end(); ++last) {
-            if (last->startsUrlScope) {
-                break;
-            }
             if (last->text.isEmpty()) {
                 continue; // nothing is drawn, so its format does not matter
             }
@@ -1665,12 +1670,13 @@ void TextBlock::updateLinks()
             format = &last->format;
         }
 
-        const std::vector<UrlRange> urls = findUrls(str);
+        const std::vector<UrlRange> urls = findUrls(str, runStart, m_macroRanges);
         size_t start = 0;
         for (; first != last; ++first) {
             first->m_htmlText = convertUrlsToLinks(str, start, first->text.size(), urls);
             start += first->text.size();
         }
+        runStart += str.size();
     }
 }
 

@@ -170,26 +170,15 @@ bool HeaderFooterLayout::updateHeaderFooterText(LayoutContext& ctx, Page* page, 
     std::vector<TextBlock> newBlocks;
     for (const TextBlock& oldBlock : text->ldata()->blocks) {
         Text* dummyText = Factory::createText(ctx.dom().dummyParent(), text->textStyleType());
-        TextBlock expanded = replaceTextMacros(ctx, page, oldBlock);
-        std::list<TextFragment>& fragments = expanded.fragments();
-        std::vector<TextBlock> lines;
-        bool isEmpty = true;
-        //! NOTE The XML cannot keep the boundaries of URL scopes, so each scope goes through it on its own
-        while (!fragments.empty()) {
-            const auto end = std::find_if(std::next(fragments.begin()), fragments.end(),
-                                          [](const TextFragment& f) { return f.startsUrlScope; });
-            TextBlock scope;
-            scope.fragments().splice(scope.fragments().end(), fragments, fragments.begin(), end);
-            dummyText->mutldata()->blocks = { scope };
-            dummyText->genText();
-            dummyText->createBlocks();
-            isEmpty &= dummyText->xmlText().isEmpty();
-            appendUrlScope(lines, dummyText->ldata()->blocks);
-        }
-        if (isEmpty) {
+        const TextBlock expanded = replaceTextMacros(ctx, page, oldBlock);
+        dummyText->mutldata()->blocks = { expanded };
+        dummyText->genText();
+        dummyText->createBlocks();
+        setMacroRanges(dummyText->mutldata()->blocks, expanded.macroRanges());
+        if (dummyText->xmlText().isEmpty()) {
             emptyBlocks++; // count empty blocks to remove them later if there is only 1 empty block
         }
-        newBlocks.insert(newBlocks.end(), lines.cbegin(), lines.cend());
+        newBlocks.insert(newBlocks.end(), dummyText->ldata()->blocks.cbegin(), dummyText->ldata()->blocks.cend());
         delete dummyText;
     }
 
@@ -254,34 +243,35 @@ void HeaderFooterLayout::removeFooterText(Page* page, int area)
 //       workTitle
 //---------------------------------------------------------
 
-void HeaderFooterLayout::startUrlScope(std::list<TextFragment>& fragments, const CharFormat& format)
+static size_t textLength(const std::list<TextFragment>& fragments)
 {
-    TextFragment fragment;
-    fragment.format = format;
-    fragment.startsUrlScope = true;
-    fragments.emplace_back(fragment);
+    size_t length = 0;
+    for (const TextFragment& f : fragments) {
+        length += f.text.size();
+    }
+    return length;
 }
 
-//! Continues the last line with the first line of the scope
-void HeaderFooterLayout::appendUrlScope(std::vector<TextBlock>& lines, std::vector<TextBlock> scope)
+//! Gives every line its part of the ranges, which refer to the text before it was split into lines
+void HeaderFooterLayout::setMacroRanges(std::vector<TextBlock>& lines, const std::vector<MacroRange>& ranges)
 {
-    if (lines.empty()) {
-        lines = std::move(scope);
-        return;
+    size_t lineStart = 0;
+    for (TextBlock& line : lines) {
+        std::vector<MacroRange> lineRanges;
+        for (const MacroRange& range : ranges) {
+            if (range.end > lineStart) {
+                lineRanges.push_back({ std::max(range.start, lineStart) - lineStart, range.end - lineStart });
+            }
+        }
+        line.setMacroRanges(std::move(lineRanges));
+        lineStart += textLength(line.fragments()) + 1; // with the newline
     }
-
-    std::list<TextFragment>& first = scope.front().fragments();
-    if (!first.empty()) {
-        first.front().startsUrlScope = true;
-    }
-    lines.back().fragments().splice(lines.back().fragments().end(), first);
-    lines.back().setEol(scope.front().eol());
-    lines.insert(lines.end(), std::next(scope.begin()), scope.end());
 }
 
 TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* page, const TextBlock& tb)
 {
     std::list<TextFragment> newFragments;
+    std::vector<MacroRange> macroRanges;
     for (const TextFragment& tf: tb.fragments()) {
         const CharFormat defaultFormat = tf.format;
         const String& s = tf.text;
@@ -296,11 +286,9 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
             Char c = s.at(i);
             if (c == '$' && (i < (n - 1))) {
                 Char nc = s.at(i + 1);
-                //! NOTE What a macro expands to is a URL scope of its own; "$$" and unknown macros are plain text
+                //! NOTE "$$" and unknown macros are not expansions, but plain text
                 const bool isMacro = String(u"pNPniIfFdDmMCcvr:").contains(nc);
-                if (isMacro) {
-                    startUrlScope(newFragments, defaultFormat);
-                }
+                const size_t expansionStart = textLength(newFragments);
                 switch (nc.toAscii()) {
                 case 'p': // not on first page of the project nor page number 1
                     if (!page->pageNumber() || page->getDisplayPageNumber() <= 1) {
@@ -443,7 +431,10 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
                     break;
                 }
                 if (isMacro) {
-                    startUrlScope(newFragments, defaultFormat);
+                    const size_t expansionEnd = textLength(newFragments);
+                    if (expansionEnd > expansionStart) {
+                        macroRanges.push_back({ expansionStart, expansionEnd });
+                    }
                 }
                 ++i;
             } else {
@@ -454,6 +445,7 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
 
     TextBlock newBlock;
     newBlock.fragments() = newFragments;
+    newBlock.setMacroRanges(std::move(macroRanges));
     return newBlock;
 }
 

@@ -230,7 +230,6 @@ public:
 public:
     mutable CharFormat format;
     PointF pos;                    // y is relative to TextBlock->y()
-    bool startsUrlScope = false;   // no URL goes on into this fragment from the previous one
     mutable String text;           // modify only through setText()/appendText(), which keep htmlText() in sync
 
     TextFragment() = default;
@@ -262,6 +261,12 @@ private:
     void resolveFallback(muse::draw::Font::Type fontType, const muse::draw::FontMetrics& fm, String& family) const;
 
     std::optional<String> m_htmlText;
+};
+
+//! A part of a line which a header/footer macro expanded to, in UTF-16 units from the start of the line
+struct MacroRange {
+    size_t start = 0;
+    size_t end = 0;
 };
 
 //---------------------------------------------------------
@@ -304,6 +309,9 @@ public:
     bool eol() const { return m_eol; }
     void setEol(bool val) { m_eol = val; }
     void changeFormat(FormatId, const FormatValue& val, int start, int n);
+    //! A URL which starts in one of these ranges ends with it, so that the text after a macro is not glued to it
+    const std::vector<MacroRange>& macroRanges() const { return m_macroRanges; }
+    void setMacroRanges(std::vector<MacroRange> ranges) { m_macroRanges = std::move(ranges); }
     //! Links every URL of the block's text, also one which formatting splits into several fragments
     void updateLinks();
 
@@ -311,6 +319,7 @@ private:
     void simplify();
 
     std::list<TextFragment> m_fragments;
+    std::vector<MacroRange> m_macroRanges;
     double m_y = 0.0;
     double m_lineSpacing = 0.0;
     Shape m_shape;
