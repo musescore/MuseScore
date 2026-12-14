@@ -32,12 +32,18 @@
 #include "engraving/dom/note.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/symbol.h"
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/iengravingfont.h"
 #include "engraving/iengravingfontsprovider.h"
+#include "engraving/rw/compat/compatutils.h"
 #include "engraving/style/defaultstyle.h"
 
+#include "utils/scorerw.h"
+
 using namespace mu::engraving;
+
+static const String OVERSIZED_NOTEHEADS_DATA_DIR(u"oversizednoteheads_data/");
 
 class Engraving_OversizedNoteheadsTests : public ::testing::Test
 {
@@ -92,6 +98,24 @@ protected:
         buffer.open(muse::io::IODevice::ReadOnly);
         EXPECT_TRUE(style.read(&buffer));
         return style.styleB(Sid::oversizedNoteheads);
+    }
+
+    // The symbol with the given font of its own, attached to a note in the first bar
+    static const Symbol* findSymbol(const MasterScore* score, const std::string& fontName)
+    {
+        for (const Segment* segment = score->firstMeasure()->first(SegmentType::ChordRest); segment;
+             segment = segment->next(SegmentType::ChordRest)) {
+            const EngravingItem* item = segment->element(0);
+            if (!item || !item->isChord()) {
+                continue;
+            }
+            for (const EngravingItem* child : toChord(item)->upNote()->el()) {
+                if (child->isSymbol() && toSymbol(child)->scoreFont() && toSymbol(child)->scoreFont()->name() == fontName) {
+                    return toSymbol(child);
+                }
+            }
+        }
+        return nullptr;
     }
 
     muse::GlobalInject<IEngravingFontsProvider> engravingFonts;
@@ -159,4 +183,33 @@ TEST_F(Engraving_OversizedNoteheadsTests, olderStyleFileWithoutOversized)
 TEST_F(Engraving_OversizedNoteheadsTests, currentStyleFile)
 {
     EXPECT_FALSE(turnedOnByStyleFile("5.00", "Bravura"));
+}
+
+// A font without oversized noteheads draws its regular ones in their place
+TEST_F(Engraving_OversizedNoteheadsTests, regularInPlaceOfOversized)
+{
+    const IEngravingFontPtr leland = font("Leland");
+    EXPECT_TRUE(leland->isValid(SymId::noteheadBlackOversized));
+    EXPECT_EQ(leland->symCode(SymId::noteheadBlackOversized), leland->symCode(SymId::noteheadBlack));
+    EXPECT_EQ(leland->bbox(SymId::noteheadBlackOversized, 1.0), leland->bbox(SymId::noteheadBlack, 1.0));
+}
+
+// In a 4.7.6 score, a notehead symbol with Bravura as its own font becomes the oversized notehead
+TEST_F(Engraving_OversizedNoteheadsTests, olderSymbolWithOversizedFont)
+{
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(OVERSIZED_NOTEHEADS_DATA_DIR + u"notehead-symbols-476.mscz"));
+    ASSERT_TRUE(score);
+    const Symbol* symbol = findSymbol(score.get(), "Bravura");
+    ASSERT_TRUE(symbol);
+    EXPECT_EQ(symbol->sym(), SymId::noteheadBlackOversized);
+}
+
+// An older notehead symbol without a font of its own stays regular: it follows the score's font and setting
+TEST_F(Engraving_OversizedNoteheadsTests, olderSymbolWithoutFont)
+{
+    std::unique_ptr<MasterScore> score = createScore(u"Bravura");
+    std::unique_ptr<Symbol> symbol(Factory::createSymbol(score->dummy()));
+    symbol->setSym(SymId::noteheadBlack);
+    compat::CompatUtils::useOversizedNoteheadSymbol(symbol.get());
+    EXPECT_EQ(symbol->sym(), SymId::noteheadBlack);
 }

@@ -95,7 +95,7 @@ double EngravingFont::textEnclosureThickness()
 
 bool EngravingFont::hasOversizedNoteheadsSupport() const
 {
-    return m_symbols[static_cast<size_t>(SymId::noteheadBlackOversized)].isValid();
+    return m_hasOversizedNoteheads;
 }
 
 // =============================================
@@ -155,10 +155,17 @@ void EngravingFont::ensureLoad()
     loadComposedGlyphs();
     loadStylisticAlternates(metadataJson.value("glyphsWithAlternates").toObject());
 
-    // Oversized noteheads take any anchors they lack from the regular ones
+    m_hasOversizedNoteheads = sym(SymId::noteheadBlackOversized).isValid();
+
+    // Oversized noteheads take what they lack from the regular ones: the glyph, or only some anchors
     for (const auto& [regular, oversized] : Smufl::OVERSIZED_NOTEHEADS) {
-        const std::map<SmuflAnchorId, PointF>& regularAnchors = sym(regular).smuflAnchors;
-        sym(oversized).smuflAnchors.insert(regularAnchors.begin(), regularAnchors.end());
+        const Sym& regularSym = sym(regular);
+        Sym& oversizedSym = sym(oversized);
+        if (oversizedSym.isValid()) {
+            oversizedSym.smuflAnchors.insert(regularSym.smuflAnchors.begin(), regularSym.smuflAnchors.end());
+        } else {
+            oversizedSym = regularSym;
+        }
     }
 
     loadEngravingDefaults(metadataJson.value("engravingDefaults").toObject());

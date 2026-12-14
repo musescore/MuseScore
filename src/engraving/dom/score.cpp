@@ -4659,7 +4659,7 @@ SymId Score::resolveSym(SymId id) const
 
     for (const auto& [regular, oversized] : Smufl::OVERSIZED_NOTEHEADS) {
         if (id == regular) {
-            return m_engravingFont->isValid(oversized) ? oversized : id;
+            return oversized;
         }
     }
 
