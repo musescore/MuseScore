@@ -194,6 +194,12 @@ protected:
         syncSystemObjectStaves();
     }
 
+    void setMarkingsBelowBottomStaff(bool below)
+    {
+        m_score->style().set(Sid::systemObjectsBelowBottomStaff, below);
+        syncSystemObjectStaves();
+    }
+
     //! A text on the staff, or without a staff for nullptr
     EngravingItem* addTextElement(const Staff* staff)
     {
@@ -1716,6 +1722,335 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsDown_Markings
     // [THEN] One markings row is left above Clarinet, without reloading the panel
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe", "Markings (Clarinet)", "Clarinet" }));
     EXPECT_EQ(*resets, 0);
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragMarkingsBelowMarkedBottomStaff)
+{
+    // [GIVEN] Three instruments
+    const Part* flute = addPart(u"Flute");
+    const Part* oboe = addPart(u"Oboe");
+    const Part* clarinet = addPart(u"Clarinet");
+
+    // [GIVEN] System markings on Oboe and on the bottom instrument
+    addSystemObjects(oboe->staff(0));
+    addSystemObjects(clarinet->staff(0));
+    createModel(); // Markings (Flute), Flute, Markings (Oboe), Oboe, Markings (Clarinet), Clarinet
+
+    // [THEN] The score moves the markings
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).WillOnce(Invoke([&](const INotationParts::PartsLayout& layout) {
+        EXPECT_THAT(layout.parts, ::testing::ElementsAre(
+                        INotationParts::PartPlacement { flute->id() },
+                        INotationParts::PartPlacement { oboe->id() },
+                        INotationParts::PartPlacement { clarinet->id() }));
+        EXPECT_THAT(layout.systemObjects, ::testing::UnorderedElementsAre(
+                        INotationParts::SystemObjectsMove { oboe->staff(0)->id(), clarinet->staff(0)->id(), true },
+                        INotationParts::SystemObjectsMove { clarinet->staff(0)->id(), clarinet->staff(0)->id(), false }));
+        removeSystemObjects(oboe->staff(0));
+        setMarkingsBelowBottomStaff(true);
+        m_systemObjectStavesChanged.notify();
+        return true;
+    }));
+
+    // [WHEN] The row is dragged
+    m_model->startActiveDrag(row(2));
+    dragEnter(row(5), LayoutPanelItemType::BELOW_ITEM);
+    m_model->endActiveDrag();
+
+    // [THEN] The panel shows one markings row, below Clarinet
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe", "Clarinet", "Markings (Clarinet)" }));
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragMarkingsAboveMarkedBottomStaff)
+{
+    // [GIVEN] Three instruments
+    const Part* flute = addPart(u"Flute");
+    const Part* oboe = addPart(u"Oboe");
+    const Part* clarinet = addPart(u"Clarinet");
+
+    // [GIVEN] System markings on Oboe and on Clarinet
+    addSystemObjects(oboe->staff(0));
+    addSystemObjects(clarinet->staff(0));
+    createModel(); // Markings (Flute), Flute, Markings (Oboe), Oboe, Markings (Clarinet), Clarinet
+
+    // [THEN] The score moves the markings
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).WillOnce(Invoke([&](const INotationParts::PartsLayout& layout) {
+        EXPECT_THAT(layout.parts, ::testing::ElementsAre(
+                        INotationParts::PartPlacement { flute->id() },
+                        INotationParts::PartPlacement { oboe->id() },
+                        INotationParts::PartPlacement { clarinet->id() }));
+        EXPECT_THAT(layout.systemObjects, ::testing::UnorderedElementsAre(
+                        INotationParts::SystemObjectsMove { oboe->staff(0)->id(), clarinet->staff(0)->id(), false },
+                        INotationParts::SystemObjectsMove { clarinet->staff(0)->id(), clarinet->staff(0)->id(), false }));
+        removeSystemObjects(oboe->staff(0));
+        m_systemObjectStavesChanged.notify();
+        return true;
+    }));
+
+    // [WHEN] The row is dragged
+    m_model->startActiveDrag(row(2));
+    dragEnter(row(4), LayoutPanelItemType::ON_ITEM);
+    m_model->endActiveDrag();
+
+    // [THEN] The panel shows one markings row, above Clarinet
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe", "Markings (Clarinet)", "Clarinet" }));
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragMarkingsBelowUnmarkedBottomStaff)
+{
+    // [GIVEN] Three instruments
+    const Part* flute = addPart(u"Flute");
+    const Part* oboe = addPart(u"Oboe");
+    Part* clarinet = addPart(u"Clarinet");
+
+    // [GIVEN] System markings on Oboe only, with its measure numbers hidden
+    m_score->style().set(Sid::measureNumberPlacementMode, MeasureNumberPlacement::ON_SYSTEM_OBJECT_STAVES);
+    addSystemObjects(oboe->staff(0));
+    createModel(); // Markings (Flute), Flute, Markings (Oboe), Oboe, Clarinet
+
+    // [THEN] The score moves the markings
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).WillOnce(Invoke([&](const INotationParts::PartsLayout& layout) {
+        EXPECT_THAT(layout.parts, ::testing::ElementsAre(
+                        INotationParts::PartPlacement { flute->id() },
+                        INotationParts::PartPlacement { oboe->id() },
+                        INotationParts::PartPlacement { clarinet->id() }));
+        EXPECT_THAT(layout.systemObjects, ::testing::UnorderedElementsAre(
+                        INotationParts::SystemObjectsMove { oboe->staff(0)->id(), clarinet->staff(0)->id(), true }));
+        removeSystemObjects(oboe->staff(0));
+        addSystemObjects(clarinet->staff(0), true);
+        // Oboe's are hidden, so only a row refreshed from Clarinet shows them
+        clarinet->staff(0)->setProperty(Pid::SHOW_MEASURE_NUMBERS, AutoOnOff::ON);
+        m_systemObjectStavesChanged.notify();
+        return true;
+    }));
+
+    // [WHEN] The row is dragged
+    const AbstractLayoutPanelTreeItem* dragged = item(2);
+    ASSERT_EQ(dragged->type(), ItemType::SYSTEM_OBJECTS_LAYER);
+    ASSERT_FALSE(dragged->isVisible());
+    m_model->startActiveDrag(row(2));
+    dragEnter(row(4), LayoutPanelItemType::BELOW_ITEM);
+    m_model->endActiveDrag();
+
+    // [THEN] The rows stay as dragged, with the markings below Clarinet; the move itself is checked on the sent layout
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe", "Clarinet", "Markings (Clarinet)" }));
+    EXPECT_EQ(item(4), dragged); // moved, not rebuilt, so it stays selected
+    EXPECT_EQ(dragged->title(), QString("Measure number(s)"));
+    EXPECT_TRUE(dragged->isVisible());
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragLowestMarkingsBelowBottomStaff)
+{
+    // [GIVEN] Three instruments
+    const Part* flute = addPart(u"Flute");
+    const Part* oboe = addPart(u"Oboe");
+    const Part* clarinet = addPart(u"Clarinet");
+
+    // [GIVEN] System markings above the bottom instrument
+    addSystemObjects(clarinet->staff(0));
+    createModel(); // Markings (Flute), Flute, Oboe, Markings (Clarinet), Clarinet
+
+    // [THEN] The score moves the markings
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).WillOnce(Invoke([&](const INotationParts::PartsLayout& layout) {
+        EXPECT_THAT(layout.parts, ::testing::ElementsAre(
+                        INotationParts::PartPlacement { flute->id() },
+                        INotationParts::PartPlacement { oboe->id() },
+                        INotationParts::PartPlacement { clarinet->id() }));
+        EXPECT_THAT(layout.systemObjects, ::testing::UnorderedElementsAre(
+                        INotationParts::SystemObjectsMove { clarinet->staff(0)->id(), clarinet->staff(0)->id(), true }));
+        setMarkingsBelowBottomStaff(true); // the staff list is unchanged, so the score doesn't notify
+        return true;
+    }));
+
+    // [WHEN] The row is dragged
+    m_model->startActiveDrag(row(3));
+    dragEnter(row(4), LayoutPanelItemType::BELOW_ITEM);
+    m_model->endActiveDrag();
+
+    // [THEN] The rows stay as dragged, with the markings below Clarinet; the move itself is checked on the sent layout
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe", "Clarinet", "Markings (Clarinet)" }));
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragMarkingsBelowBottomStaffBackUp)
+{
+    // [GIVEN] Three instruments
+    const Part* flute = addPart(u"Flute");
+    const Part* oboe = addPart(u"Oboe");
+    const Part* clarinet = addPart(u"Clarinet");
+
+    // [GIVEN] System markings below the bottom instrument
+    addSystemObjects(clarinet->staff(0), true);
+    createModel(); // Markings (Flute), Flute, Oboe, Clarinet, Markings (Clarinet)
+
+    // [THEN] The score moves the markings
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).WillOnce(Invoke([&](const INotationParts::PartsLayout& layout) {
+        EXPECT_THAT(layout.parts, ::testing::ElementsAre(
+                        INotationParts::PartPlacement { flute->id() },
+                        INotationParts::PartPlacement { oboe->id() },
+                        INotationParts::PartPlacement { clarinet->id() }));
+        EXPECT_THAT(layout.systemObjects, ::testing::UnorderedElementsAre(
+                        INotationParts::SystemObjectsMove { clarinet->staff(0)->id(), clarinet->staff(0)->id(), false }));
+        setMarkingsBelowBottomStaff(false); // the staff list is unchanged, so the score doesn't notify
+        return true;
+    }));
+
+    // [WHEN] The row is dragged
+    m_model->startActiveDrag(row(4));
+    dragEnter(row(3), LayoutPanelItemType::ON_ITEM);
+    m_model->endActiveDrag();
+
+    // [THEN] The rows stay as dragged, with the markings above Clarinet; the move itself is checked on the sent layout
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe", "Markings (Clarinet)", "Clarinet" }));
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragInstrumentPastMarkings)
+{
+    // [GIVEN] Four instruments
+    const Part* flute = addPart(u"Flute");
+    const Part* oboe = addPart(u"Oboe");
+    const Part* clarinet = addPart(u"Clarinet");
+    const Part* bassoon = addPart(u"Bassoon");
+
+    // [GIVEN] System markings on Clarinet
+    addSystemObjects(clarinet->staff(0));
+    createModel(); // Markings (Flute), Flute, Oboe, Markings (Clarinet), Clarinet, Bassoon
+
+    // [THEN] The score gets the new order, and the markings stay on their staff
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).WillOnce(Invoke([&](const INotationParts::PartsLayout& layout) {
+        EXPECT_THAT(layout.parts, ::testing::ElementsAre(
+                        INotationParts::PartPlacement { flute->id() },
+                        INotationParts::PartPlacement { clarinet->id() },
+                        INotationParts::PartPlacement { oboe->id() },
+                        INotationParts::PartPlacement { bassoon->id() }));
+        EXPECT_THAT(layout.systemObjects, ::testing::UnorderedElementsAre(
+                        INotationParts::SystemObjectsMove { clarinet->staff(0)->id(), clarinet->staff(0)->id(), false }));
+
+        return true;
+    }));
+
+    // [WHEN] The row is dragged
+    m_model->startActiveDrag(row(2));
+    dragEnter(row(4), LayoutPanelItemType::ON_ITEM);
+    m_model->endActiveDrag();
+
+    // [THEN] The rows stay as dragged; the order and the markings' staff are checked on the sent layout
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Markings (Clarinet)", "Clarinet", "Oboe", "Bassoon" }));
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragMarkingsBelowBottomSharedGroup)
+{
+    // [GIVEN] Flute, Oboe with system markings, then Clarinet in a shared-staves group
+    const Part* flute = addPart(u"Flute");
+    const Part* oboe = addPart(u"Oboe");
+    const Part* winds = addSharedPart(u"Winds");
+    const Part* clarinet = addPart(u"Clarinet");
+    addToSharedPart(winds, clarinet);
+    addSystemObjects(oboe->staff(0));
+    createModel(); // Markings (Flute), Flute, Markings (Oboe), Oboe, Winds [Clarinet]
+
+    // [THEN] The score moves the markings below the bottom staff
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).WillOnce(Invoke([&](const INotationParts::PartsLayout& layout) {
+        // Clarinet stays in its group
+        EXPECT_THAT(layout.parts, ::testing::ElementsAre(
+                        INotationParts::PartPlacement { flute->id() },
+                        INotationParts::PartPlacement { oboe->id() },
+                        INotationParts::PartPlacement { winds->id() },
+                        INotationParts::PartPlacement { clarinet->id(), winds->id() }));
+        EXPECT_THAT(layout.systemObjects, ::testing::UnorderedElementsAre(
+                        INotationParts::SystemObjectsMove { oboe->staff(0)->id(), clarinet->staff(0)->id(), true }));
+        removeSystemObjects(oboe->staff(0));
+        addSystemObjects(clarinet->staff(0), true);
+        m_systemObjectStavesChanged.notify();
+        return true;
+    }));
+
+    // [WHEN] The markings row is dragged below the group
+    const AbstractLayoutPanelTreeItem* dragged = item(2);
+    ASSERT_EQ(dragged->type(), ItemType::SYSTEM_OBJECTS_LAYER);
+    m_model->startActiveDrag(row(2));
+    dragEnter(row(4), LayoutPanelItemType::BELOW_ITEM);
+    m_model->endActiveDrag();
+
+    // [THEN] The markings row stays below the group, where it was dragged; the move itself is checked on the sent layout
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe", "Winds", "Markings (Clarinet)" }));
+    EXPECT_EQ(item(4), dragged); // moved, not rebuilt, so it stays selected
+}
+
+// A later staff list change, as an undo makes. A style-only undo, such as below to above, doesn't notify the panel
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragMarkings_LaterStavesChangeReloadsOnce)
+{
+    // [GIVEN] Three instruments, system markings on Oboe
+    addPart(u"Flute");
+    const Part* oboe = addPart(u"Oboe");
+    const Part* clarinet = addPart(u"Clarinet");
+    addSystemObjects(oboe->staff(0));
+    createModel(); // Markings (Flute), Flute, Markings (Oboe), Oboe, Clarinet
+
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).WillOnce(InvokeWithoutArgs([&]() {
+        removeSystemObjects(oboe->staff(0));
+        addSystemObjects(clarinet->staff(0), true);
+        m_systemObjectStavesChanged.notify();
+        return true;
+    }));
+
+    std::shared_ptr<int> resets = countEmits(&QAbstractItemModel::modelReset);
+
+    // [WHEN] The markings are dragged below the bottom staff
+    const AbstractLayoutPanelTreeItem* dragged = item(2);
+    ASSERT_EQ(dragged->type(), ItemType::SYSTEM_OBJECTS_LAYER);
+    m_model->startActiveDrag(row(2));
+    dragEnter(row(4), LayoutPanelItemType::BELOW_ITEM);
+    m_model->endActiveDrag();
+
+    // [THEN] The panel shows them there, without reloading
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe", "Clarinet", "Markings (Clarinet)" }));
+    EXPECT_EQ(item(4), dragged); // moved, not rebuilt, so it stays selected
+    EXPECT_EQ(*resets, 0);
+
+    // [WHEN] The score reports the original markings again
+    removeSystemObjects(clarinet->staff(0));
+    m_score->style().set(Sid::systemObjectsBelowBottomStaff, false);
+    addSystemObjects(oboe->staff(0));
+    m_systemObjectStavesChanged.notify();
+
+    // [THEN] The panel reloads once, with the original rows
+    EXPECT_EQ(*resets, 1);
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Markings (Oboe)", "Oboe", "Clarinet" }));
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragTopMarkings_StaysFirst)
+{
+    // [GIVEN] Two instruments
+    const Part* flute = addPart(u"Flute");
+    const Part* oboe = addPart(u"Oboe");
+    createModel(); // Markings (Flute), Flute, Oboe
+
+    // [THEN] Nothing is sent to the score
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(0);
+
+    // [WHEN] The top staff's markings row is dragged below the bottom instrument
+    m_model->startActiveDrag(row(0));
+    dragEnter(row(2), LayoutPanelItemType::BELOW_ITEM);
+    m_model->endActiveDrag();
+
+    // [THEN] It stays first
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe" }));
+
+    // The top markings row has no legal move, so another row shows that dragging works here at all
+    ::testing::Mock::VerifyAndClearExpectations(m_parts.get());
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).WillOnce(Invoke([&](const INotationParts::PartsLayout& layout) {
+        EXPECT_THAT(layout.parts, ::testing::ElementsAre(
+                        INotationParts::PartPlacement { oboe->id() },
+                        INotationParts::PartPlacement { flute->id() }));
+        return true;
+    }));
+
+    // [WHEN] Oboe is dragged above Flute
+    m_model->startActiveDrag(row(2));
+    dragEnter(row(1), LayoutPanelItemType::ON_ITEM);
+    m_model->endActiveDrag();
+
+    // [THEN] It moves, below the top markings
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Oboe", "Flute" }));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsUp_MarkingsRowsNotRebuiltAfterReload)

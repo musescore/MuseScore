@@ -20,6 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -138,6 +139,11 @@ protected:
         score->undoRedo(true, nullptr);
     }
 
+    void redo(MasterScore* score)
+    {
+        score->undoRedo(false, nullptr);
+    }
+
     Segment* firstSegment(const MasterScore* score) const
     {
         return score->firstMeasure()->first(SegmentType::ChordRest);
@@ -164,6 +170,17 @@ protected:
 
         std::sort(result.begin(), result.end());
         return result;
+    }
+
+    EngravingItem* systemTextOn(const MasterScore* score, staff_idx_t staffIdx) const
+    {
+        for (EngravingItem* annotation : firstSegment(score)->annotations()) {
+            if (annotation->isSystemText() && annotation->staffIdx() == staffIdx) {
+                return annotation;
+            }
+        }
+
+        return nullptr;
     }
 
     const Note* addNote(MasterScore* score, int pitch)
@@ -1234,6 +1251,124 @@ TEST_F(Engraving_EditPartTests, SetPartsLayout_SystemObjectsBelowBottomStaff_Set
     EXPECT_FALSE(pianoUpper->isSystemObjectStaff());
     EXPECT_TRUE(pianoLower->isSystemObjectStaff());
     EXPECT_TRUE(score->style().styleB(Sid::systemObjectsBelowBottomStaff));
+
+    delete score;
+}
+
+TEST_F(Engraving_EditPartTests, SetPartsLayout_SystemObjectsBelowMarkedBottomStaff_ReplacesItsMarkings)
+{
+    // [GIVEN] Flute and piano, with a system text copied to both of the piano's staves
+    MasterScore* score = createMasterScore({ u"flute", u"piano" });
+    ASSERT_EQ(score->nstaves(), 3u);
+
+    Staff* pianoUpper = score->staff(1);
+    Staff* pianoLower = score->staff(2);
+
+    addSystemText(score);
+    edit(score, [score, pianoUpper, pianoLower](Transaction& tx) {
+        EditPart::addSystemObjects(tx, score, { pianoUpper, pianoLower });
+    });
+    ASSERT_EQ(systemTextStaves(score), std::vector<staff_idx_t>({ 0, 1, 2 }));
+
+    // [GIVEN] The upper copy is hidden, to tell it from the lower one
+    systemTextOn(score, 1)->setVisible(false);
+    ASSERT_TRUE(systemTextOn(score, 2)->visible());
+
+    // [WHEN] The upper staff's markings are moved below the bottom staff, listed before the lower staff's own move
+    edit(score, [score, pianoUpper, pianoLower](Transaction& tx) {
+        EditPart::setPartsLayout(tx, score, layout(score->parts(), { { pianoUpper, pianoLower, true },
+                                                       { pianoLower, pianoLower, false } }));
+    });
+
+    // [THEN] The bottom staff has one set of markings, below it
+    EXPECT_FALSE(pianoUpper->isSystemObjectStaff());
+    EXPECT_TRUE(pianoLower->isSystemObjectStaff());
+    EXPECT_EQ(score->systemObjectStaves(), std::vector<Staff*>({ pianoLower }));
+    EXPECT_TRUE(score->style().styleB(Sid::systemObjectsBelowBottomStaff));
+    ASSERT_EQ(systemTextStaves(score), std::vector<staff_idx_t>({ 0, 2 }));
+    EXPECT_FALSE(systemTextOn(score, 2)->visible()); // the upper copy replaced the lower one
+
+    // [WHEN] Undo
+    undo(score);
+
+    // [THEN] Both staves have their markings again, above them
+    EXPECT_TRUE(pianoUpper->isSystemObjectStaff());
+    EXPECT_TRUE(pianoLower->isSystemObjectStaff());
+    EXPECT_THAT(score->systemObjectStaves(), ::testing::UnorderedElementsAre(pianoUpper, pianoLower));
+    EXPECT_FALSE(score->style().styleB(Sid::systemObjectsBelowBottomStaff));
+    ASSERT_EQ(systemTextStaves(score), std::vector<staff_idx_t>({ 0, 1, 2 }));
+    EXPECT_FALSE(systemTextOn(score, 1)->visible());
+    EXPECT_TRUE(systemTextOn(score, 2)->visible());
+
+    // [WHEN] Redo
+    redo(score);
+
+    // [THEN] The bottom staff has one set of markings again, below it
+    EXPECT_FALSE(pianoUpper->isSystemObjectStaff());
+    EXPECT_TRUE(pianoLower->isSystemObjectStaff());
+    EXPECT_EQ(score->systemObjectStaves(), std::vector<Staff*>({ pianoLower }));
+    EXPECT_TRUE(score->style().styleB(Sid::systemObjectsBelowBottomStaff));
+    ASSERT_EQ(systemTextStaves(score), std::vector<staff_idx_t>({ 0, 2 }));
+    EXPECT_FALSE(systemTextOn(score, 2)->visible());
+
+    delete score;
+}
+
+TEST_F(Engraving_EditPartTests, SetPartsLayout_SystemObjectsBelowMarkedBottomStaff_ReplacesItsMarkingsInRowOrder)
+{
+    // [GIVEN] Flute and piano, with a system text copied to both of the piano's staves
+    MasterScore* score = createMasterScore({ u"flute", u"piano" });
+    ASSERT_EQ(score->nstaves(), 3u);
+
+    Staff* pianoUpper = score->staff(1);
+    Staff* pianoLower = score->staff(2);
+
+    addSystemText(score);
+    edit(score, [score, pianoUpper, pianoLower](Transaction& tx) {
+        EditPart::addSystemObjects(tx, score, { pianoUpper, pianoLower });
+    });
+    ASSERT_EQ(systemTextStaves(score), std::vector<staff_idx_t>({ 0, 1, 2 }));
+
+    // [GIVEN] The upper copy is hidden, to tell it from the lower one
+    systemTextOn(score, 1)->setVisible(false);
+    ASSERT_TRUE(systemTextOn(score, 2)->visible());
+
+    // [WHEN] The upper staff's row is dragged below the piano: the panel lists the moves in row order, the lower staff's first
+    edit(score, [score, pianoUpper, pianoLower](Transaction& tx) {
+        EditPart::setPartsLayout(tx, score, layout(score->parts(), { { pianoLower, pianoLower, false },
+                                                       { pianoUpper, pianoLower, true } }));
+    });
+
+    // [THEN] The bottom staff has one set of markings, below it
+    EXPECT_FALSE(pianoUpper->isSystemObjectStaff());
+    EXPECT_TRUE(pianoLower->isSystemObjectStaff());
+    EXPECT_EQ(score->systemObjectStaves(), std::vector<Staff*>({ pianoLower }));
+    EXPECT_TRUE(score->style().styleB(Sid::systemObjectsBelowBottomStaff));
+    ASSERT_EQ(systemTextStaves(score), std::vector<staff_idx_t>({ 0, 2 }));
+    EXPECT_FALSE(systemTextOn(score, 2)->visible()); // the upper copy replaced the lower one
+
+    // [WHEN] Undo
+    undo(score);
+
+    // [THEN] Both staves have their markings again, above them
+    EXPECT_TRUE(pianoUpper->isSystemObjectStaff());
+    EXPECT_TRUE(pianoLower->isSystemObjectStaff());
+    EXPECT_THAT(score->systemObjectStaves(), ::testing::UnorderedElementsAre(pianoUpper, pianoLower));
+    EXPECT_FALSE(score->style().styleB(Sid::systemObjectsBelowBottomStaff));
+    ASSERT_EQ(systemTextStaves(score), std::vector<staff_idx_t>({ 0, 1, 2 }));
+    EXPECT_FALSE(systemTextOn(score, 1)->visible());
+    EXPECT_TRUE(systemTextOn(score, 2)->visible());
+
+    // [WHEN] Redo
+    redo(score);
+
+    // [THEN] The bottom staff has one set of markings again, below it
+    EXPECT_FALSE(pianoUpper->isSystemObjectStaff());
+    EXPECT_TRUE(pianoLower->isSystemObjectStaff());
+    EXPECT_EQ(score->systemObjectStaves(), std::vector<Staff*>({ pianoLower }));
+    EXPECT_TRUE(score->style().styleB(Sid::systemObjectsBelowBottomStaff));
+    ASSERT_EQ(systemTextStaves(score), std::vector<staff_idx_t>({ 0, 2 }));
+    EXPECT_FALSE(systemTextOn(score, 2)->visible());
 
     delete score;
 }
