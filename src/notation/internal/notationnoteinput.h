@@ -77,6 +77,7 @@ public:
 
     void removeNote(const muse::PointF& pos) override;
 
+    muse::Ret canAddTuplet() const override;
     void addTuplet(const TupletOptions& options) override;
 
     bool tupletPending() const override;

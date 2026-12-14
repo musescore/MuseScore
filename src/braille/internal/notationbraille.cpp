@@ -549,6 +549,11 @@ void NotationBraille::setKeys(const QString& sequence)
                 int tuplet = brailleInput()->tupletNumber();
                 setTupletDuration(tuplet, duration);
                 TupletOptions option = makeTupletOption(brailleInput()->tupletNumber());
+                // There is no one to ask whether to remove a measure repeat for it
+                if (!interaction()->noteInput()->canAddTuplet()) {
+                    brailleInput()->clearTuplet();
+                    return;
+                }
                 interaction()->noteInput()->addTuplet(option);
                 brailleInput()->clearTuplet();
             }
