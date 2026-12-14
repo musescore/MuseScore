@@ -23,7 +23,7 @@
 #pragma once
 
 #include "notation/notationcommands.h"
-#include "uicomponents/qml/Muse/UiComponents/abstractmenumodel.h"
+#include "uicomponents/qml/Muse/UiComponents/menucommandtypes.h"
 
 namespace mu::notation {
 inline const muse::uicomponents::MenuCommandGroups MEASURES_MENU_COMMANDS {
