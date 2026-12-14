@@ -195,6 +195,9 @@ public:
     MOCK_METHOD(void, togglePageLock, (), (override));
     MOCK_METHOD(void, makeIntoPage, (), (override));
     MOCK_METHOD(void, applyPageLock, (), (override));
+    MOCK_METHOD(void, toggleScorePageLock, (), (override));
+    MOCK_METHOD(void, lockAllSystemsAndPages, (), (override));
+    MOCK_METHOD(void, removeLayoutBreaksAndLocks, (), (override));
 
     MOCK_METHOD(void, addRemoveSystemLocks, (AddRemoveSystemLockType, int), (override));
     MOCK_METHOD(muse::Ret, transpose, (const TransposeOptions&), (override));

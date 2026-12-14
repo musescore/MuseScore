@@ -3324,6 +3324,29 @@ struct ToggleScoreLockCommand {
     cprop_decl availabilities = Availability::All;
 };
 
+struct LockAllSystemsAndPagesCommand {
+    cprop_decl id = Command("command://notation/lock-all-systems-and-pages");
+    cprop_decl title = MnemonicString("action", "Lock all systems and pages");
+    cprop_decl description = TranslatableString("action",
+                                                "Lock all systems and pages in the selection, or in the whole score if nothing is selected");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct RemoveLayoutBreaksAndLocksCommand {
+    cprop_decl id = Command("command://notation/remove-layout-breaks-and-locks");
+    cprop_decl title = MnemonicString("action", "Remove all layout breaks and locks");
+    cprop_decl description = TranslatableString("action",
+                                                "Remove all layout breaks and locks from the selection, or from the whole score if nothing is selected");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct ToggleScorePageLockCommand {
+    cprop_decl id = Command("command://notation/toggle-score-page-lock");
+    cprop_decl title = MnemonicString("action", "Lock/unlock all pages");
+    cprop_decl description = TranslatableString("action", "Lock/unlock all pages");
+    cprop_decl availabilities = Availability::All;
+};
+
 // layout commands: stretch
 
 struct ChangeStretchCommand {

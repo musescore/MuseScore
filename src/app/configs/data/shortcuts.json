@@ -184,9 +184,13 @@
         {"command": "command://notation/enharmonic-spell/both",  "sequences": ["J"]},
         {"command": "command://notation/enharmonic-spell/current",  "sequences": ["Ctrl+J"]},
         {"command": "command://notation/toggle-visible",  "sequences": ["V"]},
-        {"command": "command://notation/toggle-score-lock",  "sequences": ["Ctrl+Alt+L"]},
-        {"command": "command://notation/toggle-system-lock",  "sequences": ["Alt+L"]},
+        {"command": "command://notation/toggle-score-lock",  "sequences": ["Ctrl+Alt+L"], "autorepeat": false},
+        {"command": "command://notation/toggle-system-lock",  "sequences": ["Alt+L"], "autorepeat": false},
         {"command": "command://notation/make-into-system",  "sequences": ["Alt+S"]},
+        {"command": "command://notation/toggle-page-lock",  "sequences": ["Alt+Shift+L"], "autorepeat": false},
+        {"command": "command://notation/toggle-score-page-lock",  "sequences": ["Ctrl+Alt+Shift+L"], "autorepeat": false},
+        {"command": "command://notation/make-into-page",  "sequences": ["Alt+P"], "autorepeat": false},
+        {"command": "command://notation/lock-all-systems-and-pages",  "sequences": ["Ctrl+Alt+P"], "autorepeat": false},
         {"command": "command://notation/add-parentheses",  "sequences": ["("]},
         {"command": "command://notation/toggle-mmrest",  "sequences": ["Ctrl+Shift+M"], "autorepeat": false},
         {"command": "command://notation/toggle-note-input/toggle-insert-mode",  "sequences": ["Ctrl+I"]},
@@ -302,6 +306,8 @@
       "shortcuts": [
         {"command": "command://notation/move-measure-to-system/previous",  "sequences": ["Alt+Up"]},
         {"command": "command://notation/move-measure-to-system/next",  "sequences": ["Alt+Down"]},
+        {"command": "command://notation/move-system-to-page/previous",  "sequences": ["Ctrl+Alt+Up"]},
+        {"command": "command://notation/move-system-to-page/next",  "sequences": ["Ctrl+Alt+Down"]},
         {"command": "command://notation/set-beam/selected-range",  "sequences": ["Alt+="]}
       ]
     },

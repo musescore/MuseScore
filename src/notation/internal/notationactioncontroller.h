@@ -288,6 +288,9 @@ private:
     muse::Ret applyPageLock();
     muse::Ret togglePageLock();
     muse::Ret toggleScoreLock();
+    muse::Ret toggleScorePageLock();
+    muse::Ret lockAllSystemsAndPages();
+    muse::Ret removeLayoutBreaksAndLocks();
     muse::Ret makeIntoSystem();
     muse::Ret makeIntoPage();
 
