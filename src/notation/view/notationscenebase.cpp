@@ -206,6 +206,7 @@ std::unique_ptr<NotationSceneInputController> NotationSceneBase::createInputCont
         m_view.get(),
         this,
         m_sceneController.get(),
+        m_view->viewInputController(),
         iocContext());
 }
 

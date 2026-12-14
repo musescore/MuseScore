@@ -22,7 +22,6 @@
 
 #include "notationsceneinputcontroller.h"
 
-#include <cmath>
 #include <set>
 
 #ifndef NO_QT_SUPPORT
@@ -80,9 +79,14 @@ static bool seekAllowed(const mu::engraving::EngravingItem* element)
 NotationSceneInputController::NotationSceneInputController(INotationView* view,
                                                            INotationScene* scene,
                                                            INotationSceneController* sceneController,
+                                                           NotationViewInputController* viewInputController,
                                                            const muse::modularity::ContextPtr& iocCtx)
-    : muse::Contextable(iocCtx), m_view(view), m_scene(scene), m_sceneController(sceneController)
+    : muse::Contextable(iocCtx), m_view(view), m_scene(scene), m_sceneController(sceneController),
+    m_viewInputController(viewInputController)
 {
+    IF_ASSERT_FAILED(m_viewInputController) {
+        return;
+    }
 }
 
 NotationSceneInputController::~NotationSceneInputController()
@@ -236,12 +240,11 @@ const INotationInteraction::HitElementContext& NotationSceneInputController::hit
 
 void NotationSceneInputController::wheelEvent(const WheelEvent& event)
 {
-    //! HACK Temporary
-    NotationViewController* viewController = dynamic_cast<NotationViewController*>(m_sceneController->viewController());
-    IF_ASSERT_FAILED(viewController) {
+    IF_ASSERT_FAILED(m_viewInputController) {
         return;
     }
-    viewController->wheelEvent(event);
+
+    m_viewInputController->wheelEvent(event);
 }
 
 void NotationSceneInputController::pointerEvent(const PointerEvent& event)
@@ -286,7 +289,9 @@ void NotationSceneInputController::endPointerAction(const INotationInteractionPt
 
     m_mouseDownInfo.dragAction = MouseDownInfo::Nothing;
     m_notesBeingDragged.clear();
-    m_isCanvasDragged = false;
+    if (m_viewInputController) {
+        m_viewInputController->endCanvasDrag();
+    }
     m_pressedButtons = notation::NoButton;
     m_shouldSelectOnLeftClickRelease = false;
     m_shouldStartEditOnLeftClickRelease = false;
@@ -296,16 +301,11 @@ void NotationSceneInputController::endPointerAction(const INotationInteractionPt
 
 void NotationSceneInputController::pinchEvent(PinchEvent& event)
 {
-    if (event.type == PinchEvent::Type::Update) {
-        //! HACK Temporary
-        NotationViewController* viewController = dynamic_cast<NotationViewController*>(m_sceneController->viewController());
-        IF_ASSERT_FAILED(viewController) {
-            return;
-        }
-        viewController->scaleBy(event.scaleFactor, event.position);
+    IF_ASSERT_FAILED(m_viewInputController) {
+        return;
     }
 
-    event.accept();
+    m_viewInputController->pinchEvent(event);
 }
 
 void NotationSceneInputController::contextMenuEvent(ContextMenuEvent& event)
@@ -748,7 +748,7 @@ void NotationSceneInputController::mouseMoveEvent(const PointerEvent& event)
 
     const PointF physicalDragDelta = event.position - m_mouseDownInfo.physicalBeginPoint;
 
-    const bool isDragStarted = m_isCanvasDragged
+    const bool isDragStarted = (m_viewInputController && m_viewInputController->isCanvasDragged())
                                || viewInteraction()->isDragStarted()
                                || m_scene->isOutgoingDragStarted();
     if (!isDragStarted) {
@@ -852,10 +852,10 @@ void NotationSceneInputController::mouseMoveEvent(const PointerEvent& event)
 
     // move canvas
     if (!isNoteEnterMode || isMiddleButton) {
-        const PointF logicalDragDelta = logicPos - m_mouseDownInfo.logicalBeginPoint;
-        m_view->moveCanvas(logicalDragDelta.x(), logicalDragDelta.y());
-
-        m_isCanvasDragged = true;
+        IF_ASSERT_FAILED(m_viewInputController) {
+            return;
+        }
+        m_viewInputController->dragCanvas(m_mouseDownInfo.logicalBeginPoint, event.position);
     }
 }
 
@@ -921,8 +921,9 @@ void NotationSceneInputController::mouseReleaseEvent(const PointerEvent& event)
         return;
     }
 
+    const bool canvasDragged = m_viewInputController && m_viewInputController->isCanvasDragged();
     if (event.modifiers != notation::ControlModifier && event.modifiers != notation::ShiftModifier) {
-        if (!hitElement && !m_isCanvasDragged && !interaction->isGripEditStarted()
+        if (!hitElement && !canvasDragged && !interaction->isGripEditStarted()
             && !interaction->isDragStarted() && !noteInput->isNoteInputMode()) {
             interaction->clearSelection();
         }
@@ -932,7 +933,9 @@ void NotationSceneInputController::mouseReleaseEvent(const PointerEvent& event)
         handleLeftClickRelease(event.position);
     }
 
-    m_isCanvasDragged = false;
+    if (m_viewInputController) {
+        m_viewInputController->endCanvasDrag();
+    }
 
     if (interaction->isDragStarted()) {
         bool isDraggingHairpinSegmentStartEndGrip

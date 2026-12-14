@@ -106,7 +106,7 @@ protected:
     void onMatrixChanged(const muse::draw::Transform& oldMatrix, const muse::draw::Transform& newMatrix, bool overrideZoomType) override;
     muse::draw::Pixmap foregroundWallpaper() const override;
 
-    // Input: the canvas is dragged by the pointer, scrolled and zoomed by the wheel
+    //! NOTE The platform events of the view are passed to the input controller
     void wheelEvent(QWheelEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
@@ -125,11 +125,5 @@ private:
 
     WallpaperLoader m_backgroundWallpaperLoader;
     mutable WallpaperLoader m_foregroundWallpaperLoader; // the cache, the view asks for the wallpaper in a const method
-
-    //! NOTE The dragging of the canvas: the logical point under the pointer stays under it
-    bool m_isPointerPressed = false;
-    bool m_isCanvasDragged = false;
-    muse::PointF m_pressPosition;
-    muse::PointF m_logicalPressPosition;
 };
 }

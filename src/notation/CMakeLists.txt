@@ -98,8 +98,6 @@ target_sources(notation PRIVATE
     view/notationscenebase.h
     view/notationviewbase.cpp
     view/notationviewbase.h
-    view/notationsceneinputcontroller.cpp
-    view/notationsceneinputcontroller.h
     view/outgoingdrag.h
     view/viewcursor.h
     view/viewtransform.cpp
@@ -110,6 +108,10 @@ target_sources(notation PRIVATE
     view/internal/notationscenecontroller.h
     view/internal/notationviewcontroller.cpp
     view/internal/notationviewcontroller.h
+    view/internal/notationviewinputcontroller.cpp
+    view/internal/notationviewinputcontroller.h
+    view/internal/notationsceneinputcontroller.cpp
+    view/internal/notationsceneinputcontroller.h
 
     internal/editerrorscontroller.cpp
     internal/editerrorscontroller.h
