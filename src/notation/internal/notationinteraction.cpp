@@ -4344,6 +4344,11 @@ void NotationInteraction::endEditText()
     TextBase* editedElement = toTextBase(m_editData.element);
     doEndEditElement();
 
+    notifyAboutEndOfTextEditing(editedElement);
+}
+
+void NotationInteraction::notifyAboutEndOfTextEditing(TextBase* editedElement)
+{
     m_isEditingElementChanged.notify();
     notifyAboutTextEditingEnded(editedElement);
 
@@ -7415,12 +7420,15 @@ void NotationInteraction::navigateToNearText(MoveDirection direction)
         startEditText(existingText);
         existingText->selectAll();
         showItem(existingText);
-    } else {
+    } else if (type != ElementType::TEMPO_TEXT) {
         // add new text if no existing element to edit
         // TODO: for tempo text, would be better to create empty tempo element
-        if (type != ElementType::TEMPO_TEXT) {
-            addTextToItem(textStyleType, target, newPlacement);
-        }
+        addTextToItem(textStyleType, target, newPlacement);
+    }
+
+    // no new text is being edited, so tell listeners that editing has ended
+    if (!isTextEditingStarted()) {
+        notifyAboutEndOfTextEditing(nullptr);
     }
 }
 

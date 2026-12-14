@@ -118,6 +118,10 @@ static const std::vector<Command> LYRICS_EDITING_COMMANDS = {
 
 static const std::vector<Command> NOT_TEXT_EDITING_COMMANDS = {
     ToggleMmrestCommand::id,
+#ifdef __APPLE__
+    // The native menu item would take Cmd+B away from bold text.
+    AppendMeasureCommand::id,
+#endif
 };
 
 static const std::vector<Command> NOTE_INPUT_COMMANDS = {

@@ -121,6 +121,34 @@ protected:
         return nullptr;
     }
 
+    InstrumentChange* addFluteInstrumentChange()
+    {
+        selectFirstChordRest();
+        EXPECT_CALL(*m_selectInstrumentScenario, selectInstrument(_)).WillOnce(Return(pendingAnswer()));
+        m_notation->interaction()->addText(TextStyleType::INSTRUMENT_CHANGE);
+        async::processMessages();
+
+        const InstrumentTemplate* flute = searchTemplate(u"flute");
+        if (!flute) {
+            return nullptr;
+        }
+
+        (void)m_resolve(*flute);
+        async::processMessages();
+
+        return findInstrumentChange();
+    }
+
+    void countTextEditingNotifications()
+    {
+        m_notation->interaction()->textEditingEnded().onReceive(&m_receiver, [this](TextBase*) {
+            ++m_textEditingEndedCount;
+        });
+        m_notation->interaction()->textEditingChanged().onNotify(&m_receiver, [this]() {
+            ++m_textEditingChangedCount;
+        });
+    }
+
     MasterScore* score() const
     {
         return m_score.get();
@@ -134,6 +162,9 @@ protected:
     std::shared_ptr<Notation> m_notation;
     async::Promise<InstrumentTemplate>::Resolve m_resolve;
     async::Promise<InstrumentTemplate>::Reject m_reject;
+    async::Asyncable m_receiver;
+    int m_textEditingEndedCount = 0;
+    int m_textEditingChangedCount = 0;
 };
 
 TEST_F(Notation_NotationInteractionTests, AddInstrumentChange_UserChoosesAnInstrument_AddsItInOneUndoStep)
@@ -289,6 +320,49 @@ TEST_F(Notation_NotationInteractionTests, DropInstrumentChange_WithTheChosenInst
     m_notation->undoStack()->undo(nullptr);
     EXPECT_EQ(findInstrumentChange(), nullptr);
     EXPECT_FALSE(m_notation->undoStack()->canUndo());
+}
+
+TEST_F(Notation_NotationInteractionTests, NavigateToNearText_NoNextTempoText_EndsTextEditing)
+{
+    //! [GIVEN] The tempo text on the first chord is being edited, the next chord has none
+    selectFirstChordRest();
+    m_notation->interaction()->addText(TextStyleType::TEMPO);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    countTextEditingNotifications();
+
+    //! [WHEN] Navigating to the next text
+    m_notation->interaction()->navigateToNearText(MoveDirection::Right);
+
+    //! [THEN] Text editing is ended and the listeners are told about it
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_EQ(m_textEditingEndedCount, 1);
+    EXPECT_EQ(m_textEditingChangedCount, 1);
+}
+
+TEST_F(Notation_NotationInteractionTests, NavigateToNearText_InstrumentChangeCancelledForTheNextChord_EndsTextEditing)
+{
+    //! [GIVEN] There is an instrument change on the first chord only
+    InstrumentChange* instrumentChange = addFluteInstrumentChange();
+    ASSERT_TRUE(instrumentChange);
+
+    //! [GIVEN] Its text is being edited
+    m_notation->interaction()->startEditText(instrumentChange, PointF());
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    countTextEditingNotifications();
+
+    //! [WHEN] Navigating to the next text, and the user cancels the choice of the instrument for it
+    EXPECT_CALL(*m_selectInstrumentScenario, selectInstrument(_)).WillOnce(Return(pendingAnswer()));
+    m_notation->interaction()->navigateToNearText(MoveDirection::Right);
+    async::processMessages();
+    (void)m_reject(int(Ret::Code::Cancel), "");
+    async::processMessages();
+
+    //! [THEN] Text editing is ended and the listeners are told about it
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_EQ(m_textEditingEndedCount, 1);
+    EXPECT_EQ(m_textEditingChangedCount, 1);
 }
 
 TEST_F(Notation_NotationInteractionTests, OutgoingDragElement_ProvidesTheSymbolDataAndThePreview)
