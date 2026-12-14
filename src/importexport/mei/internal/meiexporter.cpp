@@ -898,9 +898,6 @@ bool MeiExporter::writeMeasure(const Measure* measure, int& measureN, bool& isFi
                 if (endM) {
                     for (Measure* m = const_cast<Measure*>(measure); m && m != endM; m = m->nextMeasure()) {
                         measureOffset++;
-                        if (measureOffset > 1000) { // safety break
-                            break;
-                        }
                     }
                     libmei::data_MEASUREBEAT tstamp2 = Convert::tstamp2FromFraction(spanner->tick2() - endM->tick(),
                                                                                     endM->timesig(),
