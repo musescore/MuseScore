@@ -134,7 +134,7 @@ void EditVoice::changeSelectedElementsVoice(Transaction&, Score* score, voice_id
                     const Fraction newTicks = chord->globalTicks() * DurationElement::totalTupletRatio(dstCR);
                     dstChord = Factory::createChord(s);
                     dstChord->setTrack(dstTrack);
-                    dstChord->setDurationType(newTicks);
+                    dstChord->setDurationType(TDuration(newTicks));
                     dstChord->setTicks(newTicks);
                     dstChord->setTuplet(dstCR->tuplet());
                     elementScore->undoRemoveElement(dstCR);
@@ -185,8 +185,9 @@ void EditVoice::changeSelectedElementsVoice(Transaction&, Score* score, voice_id
                     continue;
                 }
                 if (dstTuplet) {
-                    // We cannot write into an empty part of a tuplet. makeGap() in turn
-                    // needs the nested tuplets it removes to have no hole at their start.
+                    // The note has to start on or within a chord/rest of the destination voice, not in an
+                    // empty part of the tuplet. It also stays where it is if a nested tuplet it would
+                    // replace has nothing at its start.
                     const bool hasLeadingHole = std::any_of(replacedTuplets.begin(), replacedTuplets.end(), [&](const Tuplet* t) {
                         const Segment* first = m->findSegment(SegmentType::ChordRest, t->tick());
                         return !first || !first->element(dstTrack);
@@ -212,7 +213,7 @@ void EditVoice::changeSelectedElementsVoice(Transaction&, Score* score, voice_id
                 }
 
                 if (!dstTuplet) {
-                    // Turn them into rests upfront: makeGap() can't handle a tuplet with a hole at its start
+                    // Turn the tuplets lying within the note into rests before making the gap
                     for (Tuplet* t : replacedTuplets) {
                         if (!muse::contains(replacedTuplets, t->tuplet())) {
                             elementScore->cmdDeleteTuplet(t, /*replaceWithRest*/ true);
@@ -231,7 +232,7 @@ void EditVoice::changeSelectedElementsVoice(Transaction&, Score* score, voice_id
 
                 dstChord = Factory::createChord(s);
                 dstChord->setTrack(dstTrack);
-                dstChord->setDurationType(newTicks);
+                dstChord->setDurationType(TDuration(newTicks));
                 dstChord->setTicks(newTicks);
                 dstChord->setTuplet(dstTuplet);
             }

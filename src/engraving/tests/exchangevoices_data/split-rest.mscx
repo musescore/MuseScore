@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<museScore version="4.60">
+  <Score>
+    <Division>480</Division>
+    <Part id="1">
+      <Staff>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <trackName>Piano</trackName>
+      <Instrument id="piano">
+        <longName>Piano</longName>
+        <trackName>Piano</trackName>
+        </Instrument>
+      </Part>
+    <Staff id="1">
+      <Measure>
+        <voice><TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig><Rest><durationType>16th</durationType></Rest><Tuplet><normalNotes>2</normalNotes><actualNotes>3</actualNotes><baseNote>32nd</baseNote></Tuplet><Rest><durationType>32nd</durationType></Rest><Rest><durationType>32nd</durationType></Rest><Chord><durationType>32nd</durationType><Note><pitch>72</pitch><tpc>14</tpc></Note></Chord><endTuplet/><Rest><durationType>eighth</durationType></Rest><Rest><durationType>quarter</durationType></Rest><Rest><durationType>half</durationType></Rest></voice>
+        <voice><Tuplet><normalNotes>2</normalNotes><actualNotes>3</actualNotes><baseNote>half</baseNote></Tuplet><Rest><durationType>half</durationType></Rest><Rest><durationType>half</durationType></Rest><Rest><durationType>half</durationType></Rest><endTuplet/></voice>
+        </Measure>
+      </Staff>
+    </Score>
+  </museScore>

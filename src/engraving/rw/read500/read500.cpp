@@ -338,7 +338,8 @@ bool Read500::preparePasteDurationElement(Score* score, const Fraction& tick, co
     }
 
     // First make a gap for as long as we need...
-    IF_ASSERT_FAILED(score->makeGapVoice(pasteDestinationSeg, track, ticks, tick, /*deleteAnnotations*/ false)) {
+    // fails e.g. in the empty beginning of a tuplet, if this voice has nothing before it in the measure
+    if (!score->makeGapVoice(pasteDestinationSeg, track, ticks, tick, /*deleteAnnotations*/ false)) {
         return false;
     }
 
@@ -501,9 +502,10 @@ void Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                         return;
                     }
                     if (!tuplet->tuplet()) {
-                        IF_ASSERT_FAILED(preparePasteDurationElement(score, tick, tuplet->actualTicksAt(tick), tuplet->track())) {
-                            e.skipCurrentElement();
-                            continue;
+                        if (!preparePasteDurationElement(score, tick, tuplet->globalTicks(), tuplet->track())) {
+                            delete tuplet;
+                            tx.fail();
+                            return;
                         }
                     }
                     if (oldTuplet) {
@@ -653,9 +655,9 @@ void Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                             }
                         }
                         if (!cr->tuplet()) {
-                            IF_ASSERT_FAILED(preparePasteDurationElement(score, tick, cr->actualTicksAt(tick), cr->track())) {
-                                e.skipCurrentElement();
-                                continue;
+                            if (!preparePasteDurationElement(score, tick, cr->globalTicks(), cr->track())) {
+                                tx.fail();
+                                return;
                             }
                         }
                         Paste::pasteChordRest(tx, score, cr, tick);
