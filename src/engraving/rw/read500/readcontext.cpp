@@ -238,6 +238,12 @@ EID ReadContext::resolvePastedEID(const EID& clipboardEid) const
     return it->second;
 }
 
+//! Whether the element with this EID is available: when pasting, it is only if it was part of the clipboard
+bool ReadContext::isCopiedEID(const EID& clipboardEid) const
+{
+    return !_pasteMode || muse::contains(m_pastedEIDs, clipboardEid);
+}
+
 void ReadContext::addNoteAnchoredSpannerStartEl(Spanner* spanner, EID startElementEID)
 {
     auto it = m_incompleteNoteAnchoredSpanners.find(spanner);

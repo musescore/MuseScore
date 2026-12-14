@@ -126,6 +126,7 @@ public:
 
     void registerPastedEID(const EID& clipboardEid, const EID& fileEid);
     EID resolvePastedEID(const EID& clipboardEid) const;
+    bool isCopiedEID(const EID& clipboardEid) const;
 
     void addNoteAnchoredSpannerStartEl(Spanner* spanner, EID startElementEID);
     void addNoteAnchoredSpannerEndEl(Spanner* spanner, EID endElementEID);

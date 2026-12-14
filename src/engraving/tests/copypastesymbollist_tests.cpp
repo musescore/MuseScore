@@ -35,7 +35,9 @@
 #include "engraving/dom/lyrics.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/slur.h"
 
 #include "engraving/editing/paste.h"
 #include "engraving/editing/transaction/transaction.h"
@@ -373,6 +375,92 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSpannerAcrossSystemBreak)
         }
     }
     EXPECT_EQ(hairpins, 2u);
+
+    delete mimeData;
+    delete score;
+}
+
+//! Copy a list with a slur over the first three chords of the score
+static QMimeData* copySlur(MasterScore* score)
+{
+    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
+    ChordRest* start = toChordRest(first->element(0));
+    ChordRest* end = toChordRest(first->next(SegmentType::ChordRest)->next(SegmentType::ChordRest)->element(0));
+    score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests - add slur"));
+    Slur* slur = score->addSlur(start, end, nullptr);
+    score->endCmd();
+    score->doLayout();
+
+    // one selected element would be copied as itself instead of as a list
+    score->select(toChord(start)->upNote(), SelectType::ADD);
+    score->select(slur->frontSegment(), SelectType::ADD);
+
+    QMimeData* mimeData = new QMimeData;
+    mimeData->setData(score->selection().mimeType(), score->selection().mimeData().toQByteArray());
+    return mimeData;
+}
+
+static void pasteAt(MasterScore* score, const QMimeData* mimeData, EngravingItem* destination)
+{
+    score->deselectAll();
+    score->select(destination);
+    score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests - paste"));
+    QMimeDataAdapter ma(mimeData);
+    Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
+    score->endCmd();
+    score->doLayout();
+}
+
+static std::vector<const Slur*> slursStartingAt(const Score* score, const Fraction& tick)
+{
+    std::vector<const Slur*> slurs;
+    for (const auto& [startTick, spanner] : score->spanner()) {
+        if (spanner->isSlur() && spanner->tick() == tick) {
+            slurs.push_back(toSlur(spanner));
+        }
+    }
+    return slurs;
+}
+
+TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlur)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    QMimeData* mimeData = copySlur(score);
+    ASSERT_TRUE(mimeData->hasFormat(mimeSymbolListFormat));
+
+    Segment* first = score->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->first(SegmentType::ChordRest);
+    Segment* third = first->next(SegmentType::ChordRest)->next(SegmentType::ChordRest);
+    pasteAt(score, mimeData, toChord(first->element(0))->upNote());
+
+    //! [EXPECT] A slur over the first three chords of the fourth measure
+    const std::vector<const Slur*> slurs = slursStartingAt(score, first->tick());
+    ASSERT_EQ(slurs.size(), 1u);
+    EXPECT_EQ(slurs.front()->startElement(), first->element(0));
+    EXPECT_EQ(slurs.front()->endElement(), third->element(0));
+    EXPECT_EQ(slurs.front()->tick2(), third->tick());
+
+    delete mimeData;
+    delete score;
+}
+
+TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurWithoutPlaceForItsEnd)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    QMimeData* mimeData = copySlur(score);
+    const size_t spannerCount = score->spanner().size();
+
+    Segment* lastSegment = score->lastMeasure()->last(SegmentType::ChordRest);
+    ASSERT_TRUE(lastSegment);
+    ChordRest* last = toChordRest(lastSegment->element(0));
+    ASSERT_TRUE(last);
+    pasteAt(score, mimeData, last->isChord() ? static_cast<EngravingItem*>(toChord(last)->upNote()) : last);
+
+    //! [EXPECT] No slur is added: there is no chord where it would end
+    EXPECT_EQ(score->spanner().size(), spannerCount);
 
     delete mimeData;
     delete score;

@@ -33,6 +33,7 @@
 #include "dom/beam.h"
 #include "dom/breath.h"
 #include "dom/chord.h"
+#include "dom/chordrest.h"
 #include "dom/dynamic.h"
 #include "dom/excerpt.h"
 #include "dom/factory.h"
@@ -47,6 +48,7 @@
 #include "dom/part.h"
 #include "dom/score.h"
 #include "dom/sharedpart.h"
+#include "dom/slur.h"
 #include "dom/spanner.h"
 #include "dom/staff.h"
 #include "dom/text.h"
@@ -878,6 +880,34 @@ void Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
     }
 }
 
+static ChordRest* chordRestAt(const Score* score, const Fraction& tick, track_idx_t track)
+{
+    const Segment* segment = score->tick2segment(tick, true, SegmentType::ChordRest);
+    if (!segment || segment->tick() != tick || track >= score->ntracks()) {
+        return nullptr;
+    }
+    EngravingItem* element = segment->element(track);
+    return element ? toChordRest(element) : nullptr;
+}
+
+//! Attach a pasted slur to the chords at its destination. Returns false if there are none
+static bool connectPastedSlur(const Score* score, Slur* slur, const Fraction& ticks, int trackDiff)
+{
+    const Fraction tick2 = slur->tick() + ticks;
+    const track_idx_t track2 = slur->track() + trackDiff;
+    ChordRest* start = chordRestAt(score, slur->tick(), slur->track());
+    ChordRest* end = chordRestAt(score, tick2, track2);
+    if (!start || !end || start == end) {
+        return false;
+    }
+
+    slur->setStartElement(start);
+    slur->setEndElement(end);
+    slur->setTick2(tick2);
+    slur->setTrack2(track2);
+    return true;
+}
+
 void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
 {
     Score* score = dst->score();
@@ -890,6 +920,8 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
     track_idx_t destTrack = 0;
     bool done        = false;
     int segDelta    = 0;
+    Fraction slurTicks;
+    int slurTrackDiff = 0;
     Segment* startSegm = currSegm;
     Fraction startTick   = dst->tick();        // the initial tick and track where to start pasting
     track_idx_t startTrack  = dst->track();
@@ -919,6 +951,10 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
                 currSegm  = startSegm;
             } else if (tag == "tickOffset") {
                 destTick = startTick + Fraction::fromTicks(e.readInt());
+            } else if (tag == "slurTicks") {
+                slurTicks = e.readFraction();
+            } else if (tag == "slurTrackDiff") {
+                slurTrackDiff = e.readInt();
             } else if (tag == "segDelta") {
                 segDelta = e.readInt();
                 if (destTrack < maxTrack) {
@@ -1052,6 +1088,11 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
                 s->setTrack(destTrack);
                 s->setTrack2(destTrack);
                 s->setTick(destTick);
+                if (s->isSlur() && !connectPastedSlur(score, toSlur(s), slurTicks, slurTrackDiff)) {
+                    LOGD() << "No chords to attach the slur to at tick " << destTick.ticks();
+                    delete s;
+                    continue;
+                }
                 score->undoAddElement(s);
             } else if (tag == "Harmony" || tag == "FretDiagram") {
                 //

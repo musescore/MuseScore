@@ -27,6 +27,7 @@
 #include "dom/masterscore.h"
 #include "dom/part.h"
 #include "dom/excerpt.h"
+#include "dom/slur.h"
 #include "dom/staff.h"
 #include "dom/segment.h"
 
@@ -339,6 +340,13 @@ muse::ByteArray Writer::writeSymbolListSelection(track_idx_t fromTrack, track_id
         }
         xml.tag("tickOffset", symbol.tickOffset);
         xml.tag("segDelta", symbol.segDelta);
+        if (symbol.element->isSlur()) {
+            // the chords under a slur are not part of the list: describe where it ends by position
+            const Slur* slur = toSlur(symbol.element);
+            xml.tagFraction("slurTicks", slur->tick2() - slur->tick());
+            const track_idx_t track2 = slur->track2() == muse::nidx ? slur->track() : slur->track2();
+            xml.tag("slurTrackDiff", static_cast<int>(track2) - static_cast<int>(slur->track()));
+        }
         doWriteItem(symbol.element, xml);
     }
 

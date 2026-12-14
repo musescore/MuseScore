@@ -3920,6 +3920,9 @@ bool TRead::readProperties(Spanner* s, XmlReader& e, ReadContext& ctx)
         IF_ASSERT_FAILED(startElEID.isValid()) {
             return false;
         }
+        if (!ctx.isCopiedEID(startElEID)) {
+            return true; // the caller connects the spanner
+        }
         if (ctx.pasteMode()) {
             startElEID = ctx.resolvePastedEID(startElEID);
         }
@@ -3941,6 +3944,9 @@ bool TRead::readProperties(Spanner* s, XmlReader& e, ReadContext& ctx)
         EID endElEID = EID::fromStdString(e.readAsciiText());
         IF_ASSERT_FAILED(endElEID.isValid()) {
             return false;
+        }
+        if (!ctx.isCopiedEID(endElEID)) {
+            return true; // the caller connects the spanner
         }
         if (ctx.pasteMode()) {
             endElEID = ctx.resolvePastedEID(endElEID);
