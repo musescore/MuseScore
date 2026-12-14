@@ -3143,8 +3143,10 @@ double SystemLayout::gapConvergeDistance(const std::vector<const CenterableItem*
         }
     }
 
-    // Nothing to do for a group that is on one staff only, or whose halves are already as close as possible
-    return slack == DBL_MAX ? 0.0 : std::max(slack, 0.0);
+    /* Nothing to do for a group that is on one staff only. The slack may be negative: a system that isn't laid out again is
+     * centered again from its previous centered positions, and if its staves were brought closer since (e.g. by distributing the
+     * page's staves differently), its halves now overlap, so they must move apart */
+    return slack == DBL_MAX ? 0.0 : slack;
 }
 
 void SystemLayout::centerItemGroup(const std::vector<const CenterableItem*>& group, const System* system,
