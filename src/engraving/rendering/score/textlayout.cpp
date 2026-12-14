@@ -306,12 +306,14 @@ void TextLayout::justifyLine(const TextBase* item, TextBlock* textBlock, double 
             textBlock->fragments().push_back(frag);
             x += sf.width + extraSpacing;
         }
+        textBlock->updateLinks();
     }
 }
 
 void TextLayout::layoutTextBlock(TextBlock* item, const TextBase* t)
 {
     std::list<TextFragment>& fragments = item->fragments();
+    item->updateLinks();
     Shape& shape = item->shape();
     shape.clear();
     double x      = 0.0;

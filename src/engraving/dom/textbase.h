@@ -255,6 +255,8 @@ public:
     String htmlTextFor(const Color& textColor) const;
 
 private:
+    friend class TextBlock; // sets the links of URLs which span several fragments
+
     void updateHtml();
     void resolveFallback(muse::draw::Font::Type fontType, const muse::draw::FontMetrics& fm, String& family) const;
 
@@ -301,6 +303,8 @@ public:
     bool eol() const { return m_eol; }
     void setEol(bool val) { m_eol = val; }
     void changeFormat(FormatId, const FormatValue& val, int start, int n);
+    //! Links every URL of the block's text, also one which formatting splits into several fragments
+    void updateLinks();
 
 private:
     void simplify();

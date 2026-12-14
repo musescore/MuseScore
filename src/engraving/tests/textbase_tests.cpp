@@ -26,6 +26,8 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
+
 #include <QImage>
 #include <QPainter>
 #include <QTextDocument>
@@ -449,6 +451,8 @@ TEST_F(Engraving_TextBaseTests, urlEndsBeforeCjkAndFullWidthText)
         { u"https://x.org/a\uC774\uB2E4", u"https://x.org/a" },
         { u"https://x.org/a\u3002", u"https://x.org/a" },
         { u"https://x.org/a\uFF0C\u3001", u"https://x.org/a" },
+        { u"https://x.org/a\U00020000", u"https://x.org/a" }, // outside the BMP
+        { u"https://x.org/a\uE520", u"https://x.org/a" }, // a musical symbol
     };
 
     for (const auto& [text, url] : texts) {
@@ -483,6 +487,102 @@ TEST_F(Engraving_TextBaseTests, footerMultiLineUrlIsSplitIntoLines)
     EXPECT_FALSE(blocks.at(0).fragments().front().htmlText().has_value());
     ASSERT_TRUE(blocks.at(1).fragments().front().htmlText().has_value());
     EXPECT_TRUE(blocks.at(1).fragments().front().htmlText()->contains(u"><a href=\"https://example.com/license\""));
+
+    delete score;
+}
+
+TEST_F(Engraving_TextBaseTests, urlLinkExcludesLongRunOfClosingBrackets)
+{
+    //! GIVEN Many closing brackets after a URL, which quadratic trimming would take minutes over
+    String brackets;
+    for (int i = 0; i < 200000; ++i) {
+        brackets += u")]";
+    }
+
+    //! DO
+    const auto begin = std::chrono::steady_clock::now();
+    const TextFragment fragment(u"https://x.org/Foo_(bar)" + brackets);
+    const auto elapsed = std::chrono::steady_clock::now() - begin;
+
+    //! CHECK
+    ASSERT_TRUE(fragment.htmlText().has_value());
+    EXPECT_TRUE(fragment.htmlText()->contains(u"href=\"https://x.org/Foo_(bar)\""));
+    EXPECT_LT(elapsed, std::chrono::seconds(5));
+}
+
+//! The HTML of each fragment of the first block; empty for a fragment without a link
+static std::vector<std::string> linkHtmlOfFragments(const TextBase* text)
+{
+    std::vector<std::string> result;
+    for (const TextFragment& f : text->ldata()->blocks.front().fragments()) {
+        result.push_back(f.htmlText().value_or(String()).toStdString());
+    }
+    return result;
+}
+
+static std::string linkHtml(const std::string& content)
+{
+    return "<span style=\"white-space: pre;\">" + content + "</span>";
+}
+
+TEST_F(Engraving_TextBaseTests, urlSplitByFormattingLinksWholeUrlOnEveryPart)
+{
+    MasterScore* score = ScoreRW::readScore("test.mscx");
+    StaffText* staffText = addStaffText(score);
+
+    const std::string link = "<a href=\"https://example.com/path\">";
+
+    //! DO Make "path" bold
+    staffText->setXmlText(u"see https://example.com/<b>path</b> now");
+    score->renderer()->layoutItem(staffText);
+
+    //! CHECK Both parts of the URL target all of it, the text after it is not linked
+    EXPECT_EQ(linkHtmlOfFragments(staffText), std::vector<std::string>({
+        linkHtml("see " + link + "https://example.com/</a>"),
+        linkHtml(link + "path</a>"),
+        "",
+    }));
+
+    //! DO Lay out again without recreating the blocks
+    score->renderer()->layoutItem(staffText);
+
+    //! CHECK
+    ASSERT_EQ(linkHtmlOfFragments(staffText).size(), 3u);
+    EXPECT_EQ(linkHtmlOfFragments(staffText).at(1), linkHtml(link + "path</a>"));
+
+    //! DO Split inside the scheme, so no part is a URL on its own
+    staffText->setXmlText(u"htt<i>ps://example.com/path</i>");
+    score->renderer()->layoutItem(staffText);
+
+    //! CHECK
+    EXPECT_EQ(linkHtmlOfFragments(staffText), std::vector<std::string>({
+        linkHtml(link + "htt</a>"),
+        linkHtml(link + "ps://example.com/path</a>"),
+    }));
+
+    delete score;
+}
+
+TEST_F(Engraving_TextBaseTests, justifiedTextKeepsLinkOfSplitUrl)
+{
+    MasterScore* score = ScoreRW::readScore("test.mscx");
+    StaffText* staffText = addStaffText(score);
+    staffText->setXmlText(u"see https://example.com/<b>path</b> now\na considerably longer second line of this text block\nend");
+    staffText->setAlign({ AlignH::JUSTIFY, AlignV::TOP });
+    score->renderer()->layoutItem(staffText);
+
+    ASSERT_EQ(staffText->ldata()->blocks.size(), 3u);
+    const std::list<TextFragment>& fragments = staffText->ldata()->blocks.front().fragments();
+    ASSERT_GT(fragments.size(), 3u) << "the first line was not justified";
+
+    int links = 0;
+    for (const TextFragment& f : fragments) {
+        if (f.htmlText()) {
+            ++links;
+            EXPECT_TRUE(f.htmlText()->contains(u"<a href=\"https://example.com/path\">")) << f.htmlText()->toStdString();
+        }
+    }
+    EXPECT_EQ(links, 2);
 
     delete score;
 }

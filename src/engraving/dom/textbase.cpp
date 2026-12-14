@@ -20,10 +20,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <array>
 #include <cmath>
+#include <cstdio>
 #include <stack>
-
-#include <QRegularExpression>
 
 #include "draw/fontmetrics.h"
 
@@ -60,7 +60,6 @@
 using namespace muse::draw;
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
-using namespace Qt::StringLiterals;
 
 namespace mu::engraving {
 static const char* FALLBACK_SYMBOL_FONT = "Bravura";
@@ -68,58 +67,136 @@ static const char* FALLBACK_SYMBOLTEXT_FONT = "Bravura Text";
 
 //! NOTE A URL ends at whitespace (including a non-breaking space) and at a CJK or full-width character,
 //! because such text follows a URL without a space. So an unescaped CJK path is cut short and a CJK host
-//! is not linked. Other non-ASCII characters belong to the URL
-static const QRegularExpression URL_PATTERN(uR"(https?://[^\s\x{00A0}<>")"
-                                            uR"(\x{1100}-\x{11FF}\x{2E80}-\x{9FFF}\x{AC00}-\x{D7FF}\x{F900}-\x{FAFF})"
-                                            uR"(\x{FE10}-\x{FE6F}\x{FF00}-\x{FFEF}\x{20000}-\x{3FFFF}]+)"_s,
-                                            QRegularExpression::UseUnicodePropertiesOption);
+//! is not linked. It also ends at a private use character (a musical symbol). Other non-ASCII characters
+//! belong to the URL
+static bool isUrlEnd(char16_t c)
+{
+    static constexpr std::pair<char16_t, char16_t> TERMINATORS[] {
+        { u'"', u'"' }, { u'<', u'<' }, { u'>', u'>' },
+        { 0x1100, 0x11FF }, { 0x2E80, 0x9FFF }, { 0xAC00, 0xD7FF },
+        { 0xD840, 0xD8BF }, // high surrogates of U+20000..U+3FFFF
+        { 0xE000, 0xFAFF }, { 0xFE10, 0xFE6F }, { 0xFF00, 0xFFEF },
+    };
+
+    return Char::isSpace(c) || std::any_of(std::begin(TERMINATORS), std::end(TERMINATORS), [c](const auto& range) {
+        return c >= range.first && c <= range.second;
+    });
+}
 
 //! Sentence punctuation and unbalanced closing brackets after a URL are not part of it
-static qsizetype urlLength(QStringView match)
+static size_t urlLength(std::u16string_view url)
 {
-    static const QString PUNCTUATION = u".,;:!?'…«»“”‘’"_s;
-    static const QString OPENING = u"([{"_s;
-    static const QString CLOSING = u")]}"_s;
+    static constexpr std::u16string_view PUNCTUATION = u".,;:!?'…«»“”‘’";
+    static constexpr std::u16string_view OPENING = u"([{";
+    static constexpr std::u16string_view CLOSING = u")]}";
 
-    qsizetype length = match.size();
-    while (length > 0) {
-        const QStringView url = match.first(length);
-        const QChar last = url.back();
-        const qsizetype bracket = CLOSING.indexOf(last);
-        const bool unbalanced = bracket >= 0 && url.count(last) > url.count(OPENING.at(bracket));
-        if (!unbalanced && !PUNCTUATION.contains(last)) {
+    //! NOTE Counted once: a URL can be followed by any number of closing brackets
+    std::array<int, CLOSING.size()> unopened {};
+    for (const char16_t c : url) {
+        if (const size_t closing = CLOSING.find(c); closing != std::u16string_view::npos) {
+            ++unopened[closing];
+        } else if (const size_t opening = OPENING.find(c); opening != std::u16string_view::npos) {
+            --unopened[opening];
+        }
+    }
+
+    size_t length = url.size();
+    for (; length > 0; --length) {
+        const char16_t last = url[length - 1];
+        const size_t bracket = CLOSING.find(last);
+        if (bracket != std::u16string_view::npos && unopened[bracket] > 0) {
+            --unopened[bracket];
+        } else if (PUNCTUATION.find(last) == std::u16string_view::npos) {
             break;
         }
-        --length;
     }
 
     return length;
 }
 
-//! The text as HTML with every URL turned into a link; empty if there is no URL
-static std::optional<String> convertUrlsToLinks(const QString& text)
-{
-    QString result;
-    qsizetype lastPos = 0;
+struct UrlRange {
+    size_t start = 0;
+    size_t length = 0;
+};
 
-    for (QRegularExpressionMatchIterator it = URL_PATTERN.globalMatch(text); it.hasNext();) {
-        const QRegularExpressionMatch match = it.next();
-        const QString url = match.captured().left(urlLength(match.capturedView()));
-        if (url.endsWith(u"://") && url.indexOf(u"://") + 3 == url.size()) {
-            continue; // nothing but punctuation after the scheme
+static std::vector<UrlRange> findUrls(std::u16string_view text)
+{
+    std::vector<UrlRange> urls;
+
+    for (size_t start = text.find(u"http"); start != std::u16string_view::npos; start = text.find(u"http", start)) {
+        size_t body = start + 4;
+        if (body < text.size() && text[body] == u's') {
+            ++body;
         }
-        result += text.mid(lastPos, match.capturedStart() - lastPos).toHtmlEscaped();
-        result += u"<a href=\"%1\">%1</a>"_s.arg(url.toHtmlEscaped());
-        lastPos = match.capturedStart() + url.size();
+        if (text.substr(body, 3) != u"://") {
+            start = body;
+            continue;
+        }
+        body += 3;
+
+        size_t end = body;
+        while (end < text.size() && !isUrlEnd(text[end])) {
+            ++end;
+        }
+
+        const size_t length = urlLength(text.substr(start, end - start));
+        if (length > body - start) { // otherwise there is nothing but punctuation after the scheme
+            urls.push_back({ start, length });
+        }
+        start = end;
     }
 
-    if (lastPos == 0) {
+    return urls;
+}
+
+static void appendHtmlEscaped(std::u16string& html, std::u16string_view text)
+{
+    for (const char16_t c : text) {
+        switch (c) {
+        case u'<': html += u"&lt;";
+            break;
+        case u'>': html += u"&gt;";
+            break;
+        case u'&': html += u"&amp;";
+            break;
+        case u'"': html += u"&quot;";
+            break;
+        default: html += c;
+        }
+    }
+}
+
+//! The part [start, start + size) of text as HTML, with the URLs of text turned into links;
+//! empty if no URL reaches into this part. A link always targets its whole URL
+static std::optional<String> convertUrlsToLinks(std::u16string_view text, size_t start, size_t size,
+                                                const std::vector<UrlRange>& urls)
+{
+    const size_t end = start + size;
+    std::u16string result;
+    size_t pos = start;
+
+    for (const UrlRange& url : urls) {
+        const size_t linkStart = std::max(url.start, start);
+        const size_t linkEnd = std::min(url.start + url.length, end);
+        if (linkStart >= linkEnd) {
+            continue;
+        }
+        appendHtmlEscaped(result, text.substr(pos, linkStart - pos));
+        result += u"<a href=\"";
+        appendHtmlEscaped(result, text.substr(url.start, url.length));
+        result += u"\">";
+        appendHtmlEscaped(result, text.substr(linkStart, linkEnd - linkStart));
+        result += u"</a>";
+        pos = linkEnd;
+    }
+
+    if (pos == start) {
         return std::nullopt;
     }
 
-    result += text.mid(lastPos).toHtmlEscaped();
+    appendHtmlEscaped(result, text.substr(pos, end - pos));
     //! NOTE Otherwise HTML drops and merges spaces, and the text no longer matches its layout
-    return String::fromQString(u"<span style=\"white-space: pre;\">%1</span>"_s.arg(result));
+    return String((u"<span style=\"white-space: pre;\">" + result + u"</span>").c_str());
 }
 
 //---------------------------------------------------------
@@ -1528,7 +1605,8 @@ void TextFragment::appendText(const String& s)
 
 void TextFragment::updateHtml()
 {
-    m_htmlText = convertUrlsToLinks(text.toQString());
+    const std::u16string str = text.toStdU16String();
+    m_htmlText = convertUrlsToLinks(str, 0, str.size(), findUrls(str));
 }
 
 String TextFragment::htmlTextFor(const Color& textColor) const
@@ -1539,13 +1617,33 @@ String TextFragment::htmlTextFor(const Color& textColor) const
 
     //! NOTE A link is blue only in black text. Otherwise (selected, invisible or recoloured) it follows the text
     const Color linkColor = textColor == Color::BLACK ? Color::BLUE : textColor;
-    const QString linkStart = u"<a style=\"color: %1; text-decoration: underline;\" href="_s
-                              .arg(linkColor.toQColor().name(QColor::HexArgb));
+    char argb[10];
+    std::snprintf(argb, sizeof(argb), "#%02x%02x%02x%02x", linkColor.alpha(), linkColor.red(), linkColor.green(), linkColor.blue());
+    const String linkStart = String(u"<a style=\"color: %1; text-decoration: underline;\" href=").arg(String::fromAscii(argb));
 
     //! NOTE The pattern cannot occur in the text itself, where '<' is escaped
-    QString html = m_htmlText->toQString();
-    html.replace(u"<a href="_s, linkStart);
-    return String::fromQString(html);
+    String html = *m_htmlText;
+    html.replace(u"<a href=", linkStart);
+    return html;
+}
+
+//---------------------------------------------------------
+//   updateLinks
+//---------------------------------------------------------
+
+void TextBlock::updateLinks()
+{
+    std::u16string str;
+    for (const TextFragment& f : m_fragments) {
+        str += f.text.toStdU16String();
+    }
+
+    const std::vector<UrlRange> urls = findUrls(str);
+    size_t start = 0;
+    for (TextFragment& f : m_fragments) {
+        f.m_htmlText = convertUrlsToLinks(str, start, f.text.size(), urls);
+        start += f.text.size();
+    }
 }
 
 //---------------------------------------------------------
