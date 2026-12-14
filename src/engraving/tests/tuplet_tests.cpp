@@ -22,6 +22,7 @@
 
 #include <gtest/gtest.h>
 
+#include "engraving/dom/beam.h"
 #include "engraving/dom/chord.h"
 #include "engraving/dom/drumset.h"
 #include "engraving/dom/excerpt.h"
@@ -37,6 +38,8 @@
 #include "engraving/dom/stringdata.h"
 #include "engraving/dom/timesig.h"
 #include "engraving/dom/tuplet.h"
+#include "engraving/editing/editbeam.h"
+#include "engraving/editing/editcrossstaff.h"
 #include "engraving/editing/editerror.h"
 #include "engraving/editing/editmeasurerepeat.h"
 #include "engraving/editing/edittie.h"
@@ -1783,6 +1786,200 @@ TEST_F(Engraving_TupletTests, nestedTupletsAvoidEachOther)
     ASSERT_FALSE(outer->hasBracket());
     ASSERT_TRUE(outer->number());
     expectOuterClear();
+
+    delete score;
+}
+
+// moves to the staff below the chords from index `from` up to, but not including, index `to`
+static void moveToStaffBelow(Measure* measure, size_t from, size_t to)
+{
+    Score* score = measure->score();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        for (size_t i = from; i < to; ++i) {
+            EditCrossStaff::moveDown(tx, score, chordRestAt(measure, i));
+        }
+    });
+}
+
+// writes an eighth note over the rest at `index` and joins its beam to the previous chord's
+static void addEighthJoinedToBeam(Measure* measure, size_t index, int pitch)
+{
+    Score* score = measure->score();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
+        score->setNoteRest(chordRestAt(measure, index)->segment(), 0, NoteVal(pitch), Fraction(1, 8));
+    });
+    score->select(chordRestAt(measure, index), SelectType::SINGLE);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        EditBeam::setBeamMode(tx, score, BeamMode::MID);
+    });
+}
+
+//-----------------------------------------
+//    nestedTupletsOuterBracketInvisible
+//     invisible nested tuplets don't give the outer tuplet a bracket
+//-----------------------------------------
+
+TEST_F(Engraving_TupletTests, nestedTupletsOuterBracketInvisible)
+{
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    // E4 F4 G4: stems up, all nine notes under one beam
+    Tuplet* outer = addNestedTriplets(score->firstMeasure(), { 64, 65, 67 });
+    ASSERT_TRUE(outer);
+    ASSERT_TRUE(outer->hasBracket());
+
+    for (DurationElement* e : outer->elements()) {
+        changeProperty(toTuplet(e), Pid::VISIBLE, false);
+    }
+    EXPECT_FALSE(outer->hasBracket());
+
+    delete score;
+}
+
+//-----------------------------------------
+//    nestedTupletsOuterBracketCrossStaff
+//     where a nested note is cross-staff, the nested tuplets
+//     don't give the outer tuplet a bracket
+//-----------------------------------------
+
+TEST_F(Engraving_TupletTests, nestedTupletsOuterBracketCrossStaff)
+{
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    addSecondStaff(score, false);
+    // D4 E4 F4: stems up, all nine notes under one beam
+    Measure* m1 = score->firstMeasure();
+    Tuplet* outer = addNestedTriplets(m1, { 62, 64, 65 });
+    ASSERT_TRUE(outer);
+
+    // the second and third nested triplets moved to the staff below, still above their notes
+    moveToStaffBelow(m1, 3, 9);
+    ASSERT_TRUE(outer->cross());
+    ASSERT_EQ(toChord(chordRestAt(m1, 0))->beam(), toChord(chordRestAt(m1, 8))->beam());
+    ASSERT_TRUE(outer->isUp());
+    ASSERT_TRUE(toTuplet(outer->elements().at(2))->isUp());
+    EXPECT_FALSE(outer->hasBracket());
+
+    delete score;
+}
+
+//-----------------------------------------
+//    nestedTupletsOuterDirectionCrossStaffGroup
+//     where any note of a nested group is cross-staff, a tuplet in it without cross-staff notes
+//     doesn't take its side from its nested chords
+//-----------------------------------------
+
+TEST_F(Engraving_TupletTests, nestedTupletsOuterDirectionCrossStaffGroup)
+{
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    addSecondStaff(score, false);
+    // three levels: a half-note triplet whose first two notes are quarter triplets of eighth triplets,
+    // the first one D4 E4 F4, the second one D5 E5 F5 with its own beam: stems down
+    Measure* m1 = score->firstMeasure();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
+        score->setNoteRest(m1->first(SegmentType::ChordRest), 0, NoteVal(62), Fraction(1, 1));
+    });
+    ASSERT_TRUE(addTuplet(chordRestAt(m1, 0), Fraction(3, 2), DurationType::V_HALF));
+    for (size_t start : { size_t(0), size_t(9) }) {
+        ASSERT_TRUE(addTuplet(chordRestAt(m1, start), Fraction(3, 2), DurationType::V_QUARTER));
+        for (size_t i = start; i < start + 9; i += 3) {
+            ASSERT_TRUE(addTuplet(chordRestAt(m1, i), Fraction(3, 2), DurationType::V_EIGHTH));
+        }
+    }
+    const int pitches[] = { 62, 64, 65, 74, 76, 77 };
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
+        for (size_t i = 0; i < 18; ++i) {
+            score->setNoteRest(chordRestAt(m1, i)->segment(), 0, NoteVal(pitches[i % 3 + (i < 9 ? 0 : 3)]), Fraction(1, 8));
+        }
+    });
+    ASSERT_EQ(rhythm(m1), "3:2[ 3:2[ 3:2[8 8 8] 3:2[8 8 8] 3:2[8 8 8]] 3:2[ 3:2[8 8 8] 3:2[8 8 8] 3:2[8 8 8]] r2]");
+    score->select(chordRestAt(m1, 9), SelectType::SINGLE);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction& tx) {
+        EditBeam::setBeamMode(tx, score, BeamMode::BEGIN);
+    });
+    const Tuplet* second = toTuplet(chordRestAt(m1, 0)->topTuplet()->elements().at(1));
+    ASSERT_FALSE(second->isUp());
+
+    // only the first note of the group moved to the staff below: the second quarter triplet goes above,
+    // although its stems are still down and its beam isn't cross-staff
+    moveToStaffBelow(m1, 0, 1);
+    ASSERT_FALSE(second->cross());
+    ASSERT_FALSE(toChord(chordRestAt(m1, 9))->up());
+    ASSERT_FALSE(toChord(chordRestAt(m1, 9))->beam()->cross());
+    EXPECT_TRUE(second->isUp());
+
+    delete score;
+}
+
+//-----------------------------------------
+//    nestedTupletsOuterDirectionCrossStaffBeam
+//     where a nested group is under a cross-staff beam, the outer tuplet
+//     doesn't take its side from its nested chords
+//-----------------------------------------
+
+TEST_F(Engraving_TupletTests, nestedTupletsOuterDirectionCrossStaffBeam)
+{
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    addSecondStaff(score, false);
+    // D4 E4 F4: stems up
+    Measure* m1 = score->firstMeasure();
+    Tuplet* outer = addNestedTriplets(m1, { 62, 64, 65 });
+    ASSERT_TRUE(outer);
+    ASSERT_TRUE(outer->isUp());
+
+    // a G4 beamed to the group and moved to the staff below: no note of the group is cross-staff, but the
+    // cross-staff beam turns its stems down, and the outer tuplet stays above
+    addEighthJoinedToBeam(m1, 9, 67);
+    moveToStaffBelow(m1, 9, 10);
+    ASSERT_FALSE(outer->cross());
+    const Beam* beam = toChord(chordRestAt(m1, 0))->beam();
+    ASSERT_TRUE(beam);
+    ASSERT_EQ(beam, toChord(chordRestAt(m1, 9))->beam());
+    ASSERT_TRUE(beam->cross());
+    ASSERT_FALSE(toChord(chordRestAt(m1, 0))->up());
+    EXPECT_TRUE(outer->isUp());
+
+    delete score;
+}
+
+//-----------------------------------------
+//    nestedTupletsOppositeSideVoiceAfter
+//     the style still applies where another voice
+//     starts only after the outer tuplet
+//-----------------------------------------
+
+TEST_F(Engraving_TupletTests, nestedTupletsOppositeSideVoiceAfter)
+{
+    MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+    // E4 F4 G4: stems up, in the first half of the bar
+    Measure* m1 = score->firstMeasure();
+    Tuplet* outer = addNestedTriplets(m1, { 64, 65, 67 });
+    ASSERT_TRUE(outer);
+
+    // a note in voice 2 in the second half, and no voice 2 rests before it
+    Segment* afterTuplets = m1->findSegment(SegmentType::ChordRest, m1->tick() + outer->ticks());
+    ASSERT_TRUE(afterTuplets);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
+        score->undoChangeStyleVal(Sid::tupletNestedOppositeSide, true);
+        score->setNoteRest(afterTuplets, 1, NoteVal(60), Fraction(1, 4));
+    });
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Tuplet tests"), [&](Transaction&) {
+        for (Segment* s = m1->first(SegmentType::ChordRest); s != afterTuplets; s = s->next(SegmentType::ChordRest)) {
+            if (EngravingItem* rest = s->element(1)) {
+                score->deleteItem(rest);
+            }
+        }
+    });
+    ASSERT_TRUE(m1->hasVoices(0));
+    ASSERT_FALSE(m1->hasVoices(0, outer->tick(), outer->ticks()));
+
+    EXPECT_TRUE(outer->isUp());
+    for (const DurationElement* e : outer->elements()) {
+        EXPECT_FALSE(toTuplet(e)->isUp());
+    }
 
     delete score;
 }
