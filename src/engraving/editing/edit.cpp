@@ -1671,13 +1671,23 @@ void Score::deleteItem(EngravingItem* el)
         Part* part = ic->part();
         Interval oldV = part->staff(0)->transpose(tickStart);
         undoRemoveElement(el);
+        // deleteItem() removes the whole link group, so visit each group once
+        std::set<EngravingObject*> deleted;
+        auto deleteOnce = [this, &deleted](EngravingItem* item) {
+                if (muse::contains(deleted, static_cast<EngravingObject*>(item))) {
+                    return;
+                }
+                const std::list<EngravingObject*> linked = item->linkList();
+                deleted.insert(linked.begin(), linked.end());
+                deleteItem(item);
+            };
         if (tickStart != Fraction(0, 1)) {
             for (KeySig* keySig : ic->keySigs()) {
-                deleteItem(keySig);
+                deleteOnce(keySig);
             }
         }
         for (Clef* clef : ic->clefs()) {
-            deleteItem(clef);
+            deleteOnce(clef);
         }
         if (part->staff(0)->transpose(tickStart) != oldV) {
             auto i = part->instruments().upper_bound(tickStart.ticks());
