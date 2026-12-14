@@ -98,6 +98,7 @@ Item {
         var menuItem = menuItemComponent.createObject(parentMenu)
 
         setUpMenuItem(menuItem, itemInfo)
+        menuItem.info = itemInfo
 
         return menuItem
     }
@@ -164,7 +165,22 @@ Item {
         id: menuItemComponent
 
         PLATFORM.MenuItem {
+            id: nativeItem
+
             property string id: ""
+            property var info: null
+
+            // AppKit checks the enabled flag for shortcuts even while the menu is closed,
+            // so aboutToShow is too late to update it.
+            property Connections infoConnections: Connections {
+                target: nativeItem.info
+
+                function onStateChanged() {
+                    // Connections has its own `enabled`
+                    nativeItem.enabled = nativeItem.info.enabled
+                    nativeItem.checked = nativeItem.info.checked
+                }
+            }
 
             onTriggered: {
                 Qt.callLater(menuModel.handleMenuItem, id)
