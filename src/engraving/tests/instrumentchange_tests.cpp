@@ -223,14 +223,18 @@ static Snapshot35145 snapshot35145(Score* score)
                         continue;
                     }
                     int value = 0;
+                    bool forInstChange = false;
                     if (e->isClef()) {
                         value = int(toClef(e)->clefType());
+                        forInstChange = toClef(e)->forInstrumentChange();
                         ++result.clefs;
                     } else if (e->isKeySig()) {
                         value = int(toKeySig(e)->key());
+                        forInstChange = toKeySig(e)->forInstrumentChange();
                         ++result.keySigs;
                     }
-                    result.elements.push_back(where + " " + std::to_string(track) + " " + e->typeName() + " " + std::to_string(value));
+                    result.elements.push_back(where + " " + std::to_string(track) + " " + e->typeName() + " " + std::to_string(value)
+                                              + (forInstChange ? " ic" : ""));
                 }
                 // Undo does not keep the order of linked annotations, so compare them as a multiset
                 std::vector<std::string> annotations;
@@ -248,6 +252,10 @@ static Snapshot35145 snapshot35145(Score* score)
     return result;
 }
 
+enum class ListDelete35145 {
+    None, IcThenClef, ClefThenIc
+};
+
 struct Setup35145 {
     bool linkStaff = true;
     bool toTab = true;
@@ -257,6 +265,8 @@ struct Setup35145 {
     const char16_t* toId = u"glockenspiel";
     bool changesClef = true;
     bool changesKeySig = false;
+    const char16_t* thenToId = nullptr; // set up the same instrument change once more
+    ListDelete35145 listDelete = ListDelete35145::None;
 };
 
 static void run35145(MasterScore* score, const Setup35145& setup)
@@ -309,7 +319,7 @@ static void run35145(MasterScore* score, const Setup35145& setup)
         ic->setInit(true);
         ic->setupInstrument(&instrument);
     });
-    const Snapshot35145 added = snapshot35145(score);
+    Snapshot35145 added = snapshot35145(score);
     if (setup.changesClef) {
         ASSERT_GT(added.clefs, original.clefs);
     }
@@ -317,18 +327,50 @@ static void run35145(MasterScore* score, const Setup35145& setup)
         ASSERT_GT(added.keySigs, original.keySigs);
     }
 
+    auto undoRedo = [score](bool undo) {
+        score->undoRedo(undo, nullptr);
+        score->doLayout();
+    };
+
+    // ... possibly changed to another instrument, the way NotationInteraction::setupInstrumentChange does it
+    if (setup.thenToId) {
+        const Instrument other = Instrument::fromTemplate(searchTemplate(setup.thenToId));
+        edit([&](Transaction&) {
+            ic->setInit(true);
+            ic->setupInstrument(&other);
+        });
+        const Snapshot35145 changed = snapshot35145(score);
+        EXPECT_EQ(ic->keySigs().size(), part->nstaves());
+        undoRedo(true);
+        EXPECT_EQ(snapshot35145(score).elements, added.elements);
+        undoRedo(false);
+        EXPECT_EQ(snapshot35145(score).elements, changed.elements);
+        added = changed;
+    }
+
     // ... and deleted
-    edit([&](Transaction&) { score->deleteItem(ic); });
+    if (setup.listDelete == ListDelete35145::None) {
+        edit([&](Transaction&) { score->deleteItem(ic); });
+    } else {
+        const std::vector<Clef*> clefs = ic->clefs();
+        ASSERT_GT(clefs.size(), setup.icStaffIdx);
+        EngravingItem* first = ic;
+        EngravingItem* second = clefs.at(setup.icStaffIdx);
+        if (setup.listDelete == ListDelete35145::ClefThenIc) {
+            std::swap(first, second);
+        }
+        score->select(first, SelectType::SINGLE);
+        score->select(second, SelectType::ADD);
+        ASSERT_TRUE(score->selection().isList());
+        ASSERT_EQ(score->selection().elements().size(), 2u);
+        edit([&](Transaction& tx) { score->cmdDeleteSelection(tx); });
+    }
     const Snapshot35145 deleted = snapshot35145(score);
 
     // [THEN] The deletion removes the clefs and key signatures, and survives undo and redo
     EXPECT_EQ(deleted.clefs, original.clefs);
     EXPECT_EQ(deleted.keySigs, original.keySigs);
 
-    auto undoRedo = [score](bool undo) {
-        score->undoRedo(undo, nullptr);
-        score->doLayout();
-    };
     undoRedo(true);
     EXPECT_EQ(snapshot35145(score).elements, added.elements);
     undoRedo(false);
@@ -385,4 +427,17 @@ TEST_F(Engraving_InstrumentChangeTests, bug35145_linkedKeySigOnly)
 {
     run35145(ScoreRW::readScore("instrumentchange_data/bug35145-flute.mscx"),
              { .toTab = false, .toId = u"bb-clarinet", .changesClef = false, .changesKeySig = true });
+}
+
+// flute -> clarinet -> alto sax on the same instrument change: the key signature stays marked
+TEST_F(Engraving_InstrumentChangeTests, bug35145_setUpAgain_linkedStaff)
+{
+    run35145(ScoreRW::readScore("instrumentchange_data/bug35145-flute.mscx"),
+             { .toTab = false, .toId = u"bb-clarinet", .changesClef = false, .changesKeySig = true, .thenToId = u"alto-saxophone" });
+}
+
+TEST_F(Engraving_InstrumentChangeTests, bug35145_setUpAgain_singleStaff)
+{
+    run35145(ScoreRW::readScore("instrumentchange_data/bug35145-flute.mscx"),
+             { .linkStaff = false, .toId = u"bb-clarinet", .changesClef = false, .changesKeySig = true, .thenToId = u"alto-saxophone" });
 }
