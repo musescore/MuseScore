@@ -1182,6 +1182,7 @@ void Convert::dirFromMEI(engraving::TextLineBase* textLineBase, const StringList
             hairpinType = engraving::HairpinType::CRESC_LINE;
         }
         hairpin->setHairpinType(hairpinType);
+        Convert::layerIdentFromMEI(hairpin, meiDir);
     }
 
     // @lform
