@@ -1156,24 +1156,25 @@ String SystemHeaderLayout::formattedSharedStaffLabel(staff_idx_t staffIdx, const
             // Other voices of an origin part with multiple voices - the part is labelled for its first voice
             continue;
         }
-        if (track2staff(sharedTrack) == staffIdx) {
-            if (track2voice(sharedTrack) == 0) {
-                instrumentsMappedToFirstVoice.push_back(score->staff(track2staff(originTrack))->part()->instrument(tick));
-            } else {
-                instrumentsMappedToSecondVoice.push_back(score->staff(track2staff(originTrack))->part()->instrument(tick));
-            }
+        if (track2staff(sharedTrack) != staffIdx) {
+            continue;
+        }
+        const Instrument* instr = score->staff(track2staff(originTrack))->part()->instrument(tick);
+        if (instr->number() == 0) {
+            // Unnumbered instruments aren't labelled
+            continue;
+        }
+        if (track2voice(sharedTrack) == 0) {
+            instrumentsMappedToFirstVoice.push_back(instr);
+        } else {
+            instrumentsMappedToSecondVoice.push_back(instr);
         }
     }
 
     size_t totInstrumentCount = instrumentsMappedToFirstVoice.size() + instrumentsMappedToSecondVoice.size();
 
-    if (totInstrumentCount == 1) {
-        const Instrument* singleInstr = instrumentsMappedToFirstVoice.empty()
-                                        ? instrumentsMappedToSecondVoice.front()
-                                        : instrumentsMappedToFirstVoice.front();
-        if (singleInstr->number() == 0) {
-            return String();
-        }
+    if (totInstrumentCount == 0) {
+        return String();
     }
 
     SharedLabelOrientation actualOrientation;
