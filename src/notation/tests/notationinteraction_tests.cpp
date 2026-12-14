@@ -122,6 +122,33 @@ protected:
         return nullptr;
     }
 
+    void repeatFirstMeasure()
+    {
+        score()->startCmd(TranslatableString::untranslatable("setup repeat"));
+        score()->firstMeasure()->undoChangeProperty(Pid::REPEAT_END, true);
+        score()->endCmd();
+    }
+
+    Lyrics* addLyrics(ChordRest* cr, const String& text = String())
+    {
+        score()->startCmd(TranslatableString::untranslatable("setup lyrics"));
+        Lyrics* lyrics = Factory::createLyrics(cr);
+        lyrics->setTrack(0);
+        lyrics->setVerse(0);
+        lyrics->setXmlText(text);
+        score()->undoAddElement(lyrics);
+        score()->endCmd();
+        return lyrics;
+    }
+
+    size_t partialDashCount() const
+    {
+        const auto& spanners = score()->spannerMap().map();
+        return std::count_if(spanners.cbegin(), spanners.cend(), [](const auto& pair) {
+            return pair.second->isPartialLyricsLine();
+        });
+    }
+
     MasterScore* score() const
     {
         return m_score.get();
@@ -422,6 +449,104 @@ TEST_F(Notation_NotationInteractionTests, NavigateToNextSyllable_DashTwiceFromMe
     Lyrics* oAfter = cr3->lyrics(0, PlacementV::BELOW);
     ASSERT_TRUE(oAfter);
     EXPECT_EQ(oAfter->syllabic(), LyricsSyllabic::END);
+}
+
+TEST_F(Notation_NotationInteractionTests, NavigateToNextSyllable_DashTwiceAfterRepeat_RegistersPartialDashOnce)
+{
+    //! [GIVEN] A repeated measure with an empty lyric on its 1st note
+    ChordRest* cr1 = toChordRest(score()->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    repeatFirstMeasure();
+    Lyrics* lyrics = addLyrics(cr1);
+
+    //! [WHEN] Pressing `-` twice (both times in an empty lyric)
+    m_notation->interaction()->startEditText(lyrics);
+    m_notation->interaction()->navigateToNextSyllable();
+    ASSERT_EQ(partialDashCount(), 1u);
+    m_notation->interaction()->navigateToNextSyllable();
+
+    //! [THEN] The incoming partial dash is registered once
+    EXPECT_EQ(partialDashCount(), 1u);
+
+    //! [THEN] Leaving the empty lyric leaves no dash and no lyric behind
+    m_notation->interaction()->endEditText();
+    EXPECT_EQ(partialDashCount(), 0u);
+    EXPECT_TRUE(cr1->lyrics().empty());
+}
+
+TEST_F(Notation_NotationInteractionTests, NavigateToNextSyllable_DashAfterRepeatAndExit_LeavesNoPartialDash)
+{
+    //! [GIVEN] A repeated measure with an empty lyric on its 1st note, followed by more notes
+    ChordRest* cr1 = toChordRest(score()->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    repeatFirstMeasure();
+    Lyrics* lyrics = addLyrics(cr1);
+
+    //! [WHEN] Pressing `-` and leaving the new lyric empty
+    m_notation->interaction()->startEditText(lyrics);
+    m_notation->interaction()->navigateToNextSyllable();
+    ASSERT_EQ(partialDashCount(), 1u);
+    m_notation->interaction()->endEditText();
+
+    //! [THEN] No dash is left without its ending syllable
+    EXPECT_EQ(partialDashCount(), 0u);
+    EXPECT_TRUE(cr1->lyrics().empty());
+}
+
+TEST_F(Notation_NotationInteractionTests, NavigateToNextSyllable_DashAfterRepeatWithoutNextNote_AddsLyricOnce)
+{
+    //! [GIVEN] A repeated measure with a single note, that has the syllable "la"
+    Segment* seg1 = score()->firstMeasure()->first(SegmentType::ChordRest);
+    ChordRest* cr1 = toChordRest(seg1->element(0));
+
+    score()->startCmd(TranslatableString::untranslatable("setup rests"));
+    for (Segment* seg = seg1->next1(SegmentType::ChordRest); seg && seg->measure() == seg1->measure();
+         seg = seg->next1(SegmentType::ChordRest)) {
+        score()->deleteItem(seg->element(0));
+    }
+    score()->endCmd();
+
+    repeatFirstMeasure();
+    Lyrics* la = addLyrics(cr1, u"la");
+
+    //! [WHEN] Pressing `-` on "la"
+    m_notation->interaction()->startEditText(la);
+    m_notation->interaction()->navigateToNextSyllable();
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    //! [THEN] The new lyric is added to the same note once
+    ASSERT_EQ(cr1->lyrics().size(), 2u);
+    EXPECT_NE(cr1->lyrics().front(), cr1->lyrics().back());
+
+    //! [THEN] Leaving the empty lyric keeps only "la"
+    m_notation->interaction()->endEditText();
+    ASSERT_EQ(cr1->lyrics().size(), 1u);
+    EXPECT_EQ(cr1->lyrics().front()->xmlText(), u"la");
+    EXPECT_EQ(partialDashCount(), 0u);
+}
+
+TEST_F(Notation_NotationInteractionTests, NavigateToNextSyllable_DashBeforeExistingPartialDash_KeepsSingleDash)
+{
+    //! [GIVEN] A repeated measure with an incoming partial dash and an empty lyric on its 1st note
+    ChordRest* cr1 = toChordRest(score()->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    repeatFirstMeasure();
+
+    score()->startCmd(TranslatableString::untranslatable("setup partial dash"));
+    PartialLyricsLine* dash = Factory::createPartialLyricsLine(score()->dummy());
+    dash->setVerse(0);
+    dash->setTick(cr1->tick());
+    dash->setTicks(Fraction(0, 1));
+    dash->setTrack(0);
+    dash->setTrack2(0);
+    score()->undoAddElement(dash);
+    score()->endCmd();
+
+    Lyrics* lyrics = addLyrics(cr1);
+
+    //! [WHEN] Pressing `-`
+    m_notation->interaction()->startEditText(lyrics);
+    m_notation->interaction()->navigateToNextSyllable();
+
+    //! [THEN] The existing dash is reused, not registered again
+    EXPECT_EQ(partialDashCount(), 1u);
 }
 
 TEST_F(Notation_NotationInteractionTests, NavigateToLyrics_SpaceIntoNewLyricAndExit_KeepsPreviousLyricChange)

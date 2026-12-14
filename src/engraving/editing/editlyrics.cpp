@@ -198,11 +198,19 @@ Lyrics* EditLyrics::navigateToNextSyllable(Transaction&, Score* score, const Ini
     } else if (prevPartialLyricsLine) {
         const Fraction tickDiff = cr->tick() - prevPartialLyricsLine->tick2();
         prevPartialLyricsLine->undoMoveEnd(tickDiff);
-        score->undoAddElement(prevPartialLyricsLine);
+        // The dash survives leaving an empty lyric, don't register it twice
+        const auto& spanners = score->spannerMap().map();
+        const bool isInScore = std::any_of(spanners.cbegin(), spanners.cend(), [prevPartialLyricsLine](const auto& pair) {
+            return pair.second == prevPartialLyricsLine;
+        });
+        if (!isInScore) {
+            score->undoAddElement(prevPartialLyricsLine);
+        }
         prevPartialLyricsLine->triggerLayout();
     }
 
-    if (newLyrics && addNewLyrics) {
+    // Without fromLyrics there is nothing to keep when empty new lyrics are left: roll them back with the dash
+    if (newLyrics && (addNewLyrics || !fromLyrics)) {
         score->undoAddElement(toLyrics);
     }
 

@@ -62,8 +62,8 @@ public:
     static bool canNavigateToNextSyllable(const InitialState& state);
 
     // nullptr when the dash only extends past a following repeat.
-    // Without addNewLyrics, the caller adds new lyrics in a separate transaction.
-    // Leaving empty new lyrics rolls back the transaction that added them, so it must not hold other changes.
+    // Leaving empty new lyrics rolls back the transaction that added them, so it must not hold changes to keep.
+    // Without addNewLyrics, new lyrics may be left for the caller to add in a separate transaction.
     static Lyrics* navigateToNextSyllable(Transaction& tx, Score* score, const InitialState& state, bool addNewLyrics = true);
 
     struct MelismaEnds {

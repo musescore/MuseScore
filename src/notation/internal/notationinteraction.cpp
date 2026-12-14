@@ -6789,7 +6789,7 @@ void NotationInteraction::navigateToNextSyllable()
         return;
     }
 
-    if (toLyrics->chordRest()->lyrics(toLyrics->verse(), toLyrics->placement()) != toLyrics) {
+    if (!muse::contains(toLyrics->chordRest()->lyrics(), toLyrics)) {
         // Leaving empty new lyrics rolls this back, so it must not hold the navigation changes
         transaction(TranslatableString("undoableAction", "Navigate to next syllable"), [&](Transaction&) {
             score()->undoAddElement(toLyrics);
