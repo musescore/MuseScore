@@ -170,13 +170,26 @@ bool HeaderFooterLayout::updateHeaderFooterText(LayoutContext& ctx, Page* page, 
     std::vector<TextBlock> newBlocks;
     for (const TextBlock& oldBlock : text->ldata()->blocks) {
         Text* dummyText = Factory::createText(ctx.dom().dummyParent(), text->textStyleType());
-        dummyText->mutldata()->blocks = { replaceTextMacros(ctx, page, oldBlock) };
-        dummyText->genText();
-        dummyText->createBlocks();
-        if (dummyText->xmlText().isEmpty()) {
+        TextBlock expanded = replaceTextMacros(ctx, page, oldBlock);
+        std::list<TextFragment>& fragments = expanded.fragments();
+        std::vector<TextBlock> lines;
+        bool isEmpty = true;
+        //! NOTE The XML cannot keep the boundaries of URL scopes, so each scope goes through it on its own
+        while (!fragments.empty()) {
+            const auto end = std::find_if(std::next(fragments.begin()), fragments.end(),
+                                          [](const TextFragment& f) { return f.startsUrlScope; });
+            TextBlock scope;
+            scope.fragments().splice(scope.fragments().end(), fragments, fragments.begin(), end);
+            dummyText->mutldata()->blocks = { scope };
+            dummyText->genText();
+            dummyText->createBlocks();
+            isEmpty &= dummyText->xmlText().isEmpty();
+            appendUrlScope(lines, dummyText->ldata()->blocks);
+        }
+        if (isEmpty) {
             emptyBlocks++; // count empty blocks to remove them later if there is only 1 empty block
         }
-        newBlocks.insert(newBlocks.end(), dummyText->ldata()->blocks.cbegin(), dummyText->ldata()->blocks.cend());
+        newBlocks.insert(newBlocks.end(), lines.cbegin(), lines.cend());
         delete dummyText;
     }
 
@@ -241,6 +254,31 @@ void HeaderFooterLayout::removeFooterText(Page* page, int area)
 //       workTitle
 //---------------------------------------------------------
 
+void HeaderFooterLayout::startUrlScope(std::list<TextFragment>& fragments, const CharFormat& format)
+{
+    TextFragment fragment;
+    fragment.format = format;
+    fragment.startsUrlScope = true;
+    fragments.emplace_back(fragment);
+}
+
+//! Continues the last line with the first line of the scope
+void HeaderFooterLayout::appendUrlScope(std::vector<TextBlock>& lines, std::vector<TextBlock> scope)
+{
+    if (lines.empty()) {
+        lines = std::move(scope);
+        return;
+    }
+
+    std::list<TextFragment>& first = scope.front().fragments();
+    if (!first.empty()) {
+        first.front().startsUrlScope = true;
+    }
+    lines.back().fragments().splice(lines.back().fragments().end(), first);
+    lines.back().setEol(scope.front().eol());
+    lines.insert(lines.end(), std::next(scope.begin()), scope.end());
+}
+
 TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* page, const TextBlock& tb)
 {
     std::list<TextFragment> newFragments;
@@ -258,6 +296,11 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
             Char c = s.at(i);
             if (c == '$' && (i < (n - 1))) {
                 Char nc = s.at(i + 1);
+                //! NOTE What a macro expands to is a URL scope of its own; "$$" and unknown macros are plain text
+                const bool isMacro = String(u"pNPniIfFdDmMCcvr:").contains(nc);
+                if (isMacro) {
+                    startUrlScope(newFragments, defaultFormat);
+                }
                 switch (nc.toAscii()) {
                 case 'p': // not on first page of the project nor page number 1
                     if (!page->pageNumber() || page->getDisplayPageNumber() <= 1) {
@@ -398,6 +441,9 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
                     newFragments.back().appendText(u"$");
                     newFragments.back().appendText(nc);
                     break;
+                }
+                if (isMacro) {
+                    startUrlScope(newFragments, defaultFormat);
                 }
                 ++i;
             } else {

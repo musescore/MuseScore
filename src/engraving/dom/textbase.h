@@ -230,6 +230,7 @@ public:
 public:
     mutable CharFormat format;
     PointF pos;                    // y is relative to TextBlock->y()
+    bool startsUrlScope = false;   // no URL goes on into this fragment from the previous one
     mutable String text;           // modify only through setText()/appendText(), which keep htmlText() in sync
 
     TextFragment() = default;

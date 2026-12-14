@@ -64,6 +64,8 @@ private:
     static void removeHeaderText(Page* page, int area);
     static void removeFooterText(Page* page, int area);
 
+    static void startUrlScope(std::list<TextFragment>& fragments, const CharFormat& format);
+    static void appendUrlScope(std::vector<TextBlock>& lines, std::vector<TextBlock> scope);
     static TextBlock replaceTextMacros(LayoutContext& ctx, const Page* page, const TextBlock& tb);
     static CharFormat formatForMacro(const LayoutContext& ctx, const String& macro);
     static void appendFormattedString(std::list<TextFragment>& fragments, const String& s, const CharFormat& defaultFormat,

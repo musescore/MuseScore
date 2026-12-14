@@ -947,6 +947,7 @@ TextFragment::TextFragment(const TextFragment& f)
     text = f.text;
     format = f.format;
     pos = f.pos;
+    startsUrlScope = f.startsUrlScope;
     m_htmlText = f.m_htmlText;
 }
 
@@ -955,6 +956,7 @@ TextFragment& TextFragment::operator =(const TextFragment& f)
     text = f.text;
     format = f.format;
     pos = f.pos;
+    startsUrlScope = f.startsUrlScope;
     m_htmlText = f.m_htmlText;
     return *this;
 }
@@ -1650,6 +1652,9 @@ void TextBlock::updateLinks()
         const CharFormat* format = &first->format;
         auto last = std::next(first);
         for (; last != m_fragments.end(); ++last) {
+            if (last->startsUrlScope) {
+                break;
+            }
             if (last->text.isEmpty()) {
                 continue; // nothing is drawn, so its format does not matter
             }

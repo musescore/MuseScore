@@ -613,34 +613,58 @@ TEST_F(Engraving_TextBaseTests, urlEndsWhereFontOrVerticalAlignmentChanges)
     delete score;
 }
 
-TEST_F(Engraving_TextBaseTests, footerTextAfterCopyrightMacroIsNotPartOfItsUrl)
+TEST_F(Engraving_TextBaseTests, footerMacroExpansionEndsUrl)
 {
     MasterScore* score = ScoreRW::readScore("test.mscx");
     score->setMetaTag(u"copyright", u"https://example.com/license");
+    score->setMetaTag(u"source", u"https://example.com/source");
     score->style().set(Sid::showFooter, true);
     score->style().set(Sid::footerFirstPage, true);
-    score->style().set(Sid::copyrightFontSize, 14.0);
-    score->style().set(Sid::oddFooterC, String(u"$:copyright:draft"));
-    score->setLayoutAll();
-    score->doLayout();
 
-    ASSERT_FALSE(score->pages().empty());
-    const Text* footer = score->pages().front()->footerText(1);
-    ASSERT_TRUE(footer);
+    struct Case {
+        const char* footer;
+        std::string text;
+        std::string url;
+    };
 
-    std::string text;
-    std::vector<std::string> links;
-    for (const TextFragment& f : footer->fragmentList()) {
-        text += f.text.toStdString();
-        if (f.htmlText()) {
-            links.push_back(f.htmlText()->toStdString());
+    const std::string license = "https://example.com/license";
+    const std::vector<Case> cases {
+        { "$:copyright:draft", license + "draft", license },
+        { "$:copyright:$P", license + "1", license },
+        { "$:source:draft", "https://example.com/sourcedraft", "https://example.com/source" },
+        { "https://example.com/$P", "https://example.com/1", "https://example.com/" },
+    };
+
+    //! NOTE By default the copyright text is formatted as the rest of the footer, with a bold one only the style differs
+    for (FontStyle copyrightStyle : { FontStyle::Normal, FontStyle::Bold }) {
+        score->style().set(Sid::copyrightFontStyle, int(copyrightStyle));
+
+        for (const Case& c : cases) {
+            SCOPED_TRACE(std::string(c.footer) + (copyrightStyle == FontStyle::Bold ? ", bold copyright" : ", default styles"));
+
+            //! DO Put text right after or before a macro in the footer
+            score->style().set(Sid::oddFooterC, String::fromUtf8(c.footer));
+            score->setLayoutAll();
+            score->doLayout();
+
+            ASSERT_FALSE(score->pages().empty());
+            const Text* footer = score->pages().front()->footerText(1);
+            ASSERT_TRUE(footer);
+
+            std::string text;
+            std::vector<std::string> links;
+            for (const TextFragment& f : footer->fragmentList()) {
+                text += f.text.toStdString();
+                if (f.htmlText()) {
+                    links.push_back(f.htmlText()->toStdString());
+                }
+            }
+
+            //! CHECK The URL ends where the expansion of the macro begins or ends
+            ASSERT_EQ(text, c.text);
+            EXPECT_EQ(links, std::vector<std::string>({ linkHtml("<a href=\"" + c.url + "\">" + c.url + "</a>") }));
         }
     }
-
-    ASSERT_EQ(text, "https://example.com/licensedraft");
-    EXPECT_EQ(links, std::vector<std::string>({
-        linkHtml("<a href=\"https://example.com/license\">https://example.com/license</a>"),
-    }));
 
     delete score;
 }
