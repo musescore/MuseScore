@@ -1146,6 +1146,11 @@ static bool isRangeChanged(const ScoreChanges& changes, const Score* score, cons
             continue;
         }
 
+        // some changes of a spanner, such as hiding it, are recorded for its segment only
+        if (item->isSpannerSegment()) {
+            item = toSpannerSegment(item)->spanner();
+        }
+
         if (item->isSpanner()) {
             const Spanner* spanner = toSpanner(item);
             // A laissez vibrer or partial tie has no length, see appendOverlapping

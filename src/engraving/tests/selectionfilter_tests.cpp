@@ -1512,3 +1512,37 @@ TEST_F(Engraving_SelectionFilterTests, laissezVibAtRangeStartTurnsRangeIntoList)
 
     delete score;
 }
+
+TEST_F(Engraving_SelectionFilterTests, changingSlurStartingBeforeRangeTurnsRangeIntoList)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A range which starts in the middle of a slur
+    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
+    Segment* second = first->next(SegmentType::ChordRest);
+    Segment* third = second->next(SegmentType::ChordRest);
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add slur"));
+    Slur* slur = score->addSlur(toChordRest(first->element(0)), toChordRest(third->element(0)), nullptr);
+    score->endCmd();
+    score->doLayout();
+    ASSERT_TRUE(slur);
+    ASSERT_FALSE(slur->segmentsEmpty());
+
+    score->select(toChord(second->element(0)), SelectType::RANGE);
+    score->select(toChord(third->element(0)), SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+
+    //! [WHEN] Hiding the slur, which only records its segment as changed
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - hide slur"));
+    EngravingItem* slurSegment = slur->frontSegment();
+    slurSegment->undoChangeProperty(Pid::VISIBLE, false);
+    score->endCmd();
+
+    //! [EXPECT] A list
+    EXPECT_TRUE(score->selection().isList());
+    EXPECT_TRUE(score->selection().canRevertToRange());
+
+    delete score;
+}
