@@ -259,6 +259,13 @@ protected:
         static_cast<QQmlParserStatus*>(m_model)->classBegin();
     }
 
+    void createModelWithoutScore()
+    {
+        ON_CALL(*m_session, masterNotation()).WillByDefault(Return(nullptr));
+        ON_CALL(*m_session, currentNotation()).WillByDefault(Return(nullptr));
+        createModel();
+    }
+
     QModelIndex row(int r) const
     {
         return m_model->index(r, 0, QModelIndex());
@@ -3001,4 +3008,86 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, UngroupSharedGroup)
 
     // [WHEN] The group is ungrouped
     m_model->ungroupSharedGroup(winds->id().toQString());
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnNotationChanged_ResetsStaveSharing)
+{
+    // [GIVEN] A score with stave sharing on
+    addPart(u"Flute");
+    m_score->style().set(Sid::enableStaveSharing, true);
+    createModel();
+    ASSERT_TRUE(m_model->isStaveSharingEnabled());
+
+    std::shared_ptr<int> sharingChanges = countEmits(&LayoutPanelTreeModel::isStaveSharingEnabledChanged);
+
+    // [WHEN] The score is closed
+    ON_CALL(*m_session, currentNotation()).WillByDefault(Return(INotationPtr()));
+    m_currentNotationChanged.notify();
+
+    // [THEN] Stave sharing is off
+    EXPECT_FALSE(m_model->isStaveSharingEnabled());
+    EXPECT_EQ(*sharingChanges, 1);
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, NoScore_ToggleStaveSharing)
+{
+    // [GIVEN] No score is open
+    createModelWithoutScore();
+
+    // [WHEN] Stave sharing is toggled
+    m_model->toggleStaveSharing(true);
+
+    // [THEN] It stays off
+    EXPECT_FALSE(m_model->isStaveSharingEnabled());
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, NoScore_Load)
+{
+    // [GIVEN] No score is open
+    createModelWithoutScore();
+
+    // [WHEN] The panel is loaded
+    m_model->load();
+
+    // [THEN] It stays empty
+    EXPECT_EQ(rowCount(), 0);
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, NoScore_AddSystemMarkings)
+{
+    // [GIVEN] No score is open
+    createModelWithoutScore();
+
+    // [WHEN] System markings are added
+    m_model->addSystemMarkings();
+
+    // [THEN] The panel stays empty
+    EXPECT_EQ(rowCount(), 0);
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, NoScore_HandleRowContextMenuItem)
+{
+    // [GIVEN] No score is open
+    createModelWithoutScore();
+
+    // [WHEN] A shared-staves menu item is chosen
+    m_model->handleRowContextMenuItem(QString("move-to-new-group"));
+
+    // [THEN] The panel stays empty
+    EXPECT_EQ(rowCount(), 0);
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, NoScore_UpdateIsStaveSharingEnabled)
+{
+    // [GIVEN] No score is open
+    createModelWithoutScore();
+
+    std::shared_ptr<int> sharingChanges = countEmits(&LayoutPanelTreeModel::isStaveSharingEnabledChanged);
+
+    // [WHEN] The stave sharing setting is read
+    ASSERT_TRUE(QMetaObject::invokeMethod(m_model, "updateIsStaveSharingEnabled"));
+
+    // [THEN] It stays off
+    EXPECT_FALSE(m_model->isStaveSharingEnabled());
+    EXPECT_EQ(*sharingChanges, 0);
 }

@@ -346,6 +346,7 @@ void LayoutPanelTreeModel::clear()
     deleteItems();
     endResetModel();
 
+    updateIsStaveSharingEnabled();
     updateIsHideEmptyStavesEnabled();
     setHasHiddenOtherInstruments(false);
 
@@ -369,6 +370,10 @@ void LayoutPanelTreeModel::deleteItems()
 
 void LayoutPanelTreeModel::load()
 {
+    if (!m_notation) {
+        return;
+    }
+
     if (m_isLoadingBlocked) {
         return;
     }
@@ -493,6 +498,10 @@ void LayoutPanelTreeModel::showOtherInstruments()
 
 void LayoutPanelTreeModel::toggleStaveSharing(bool on)
 {
+    if (!m_notation) {
+        return;
+    }
+
     m_notation->parts()->toggleStaveSharing(on);
     updateIsStaveSharingEnabled();
 }
@@ -518,7 +527,7 @@ void LayoutPanelTreeModel::setSelectedSharedGroupsCombined(bool combined)
 void LayoutPanelTreeModel::setSharedGroupCombined(const QModelIndex& index, bool combined)
 {
     const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-    if (!item) {
+    if (!m_notation || !item) {
         return;
     }
 
@@ -863,6 +872,10 @@ std::vector<const PartTreeItem*> LayoutPanelTreeModel::selectedPartItems() const
 
 std::vector<const PartTreeItem*> LayoutPanelTreeModel::selectedSharablePartItems() const
 {
+    if (!m_notation) {
+        return {};
+    }
+
     const INotationPartsPtr notationParts = m_notation->parts();
 
     std::vector<const PartTreeItem*> parts = selectedPartItems();
@@ -1496,7 +1509,7 @@ void LayoutPanelTreeModel::updateIsAddingSystemMarkingsAvailable()
 
 void LayoutPanelTreeModel::updateIsStaveSharingEnabled()
 {
-    bool enabled = m_notation->style()->styleValue(StyleId::enableStaveSharing).toBool();
+    bool enabled = m_notation && m_notation->style()->styleValue(StyleId::enableStaveSharing).toBool();
     if (enabled == m_isStaveSharingEnabled) {
         return;
     }
@@ -1806,6 +1819,10 @@ void LayoutPanelTreeModel::updateAddStaffControls()
 
 const Staff* LayoutPanelTreeModel::resolveNewSystemObjectStaff() const
 {
+    if (!m_notation) {
+        return nullptr;
+    }
+
     const std::vector<Staff*>& systemObjectStaves = m_notation->parts()->systemObjectStaves();
 
     const auto resolveStaff = [&](const AbstractLayoutPanelTreeItem* item) -> const Staff* {
