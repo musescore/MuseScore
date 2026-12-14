@@ -3844,7 +3844,7 @@ double Convert::tstampFromFraction(const engraving::Fraction& fraction, const en
 }
 
 libmei::data_MEASUREBEAT Convert::tstamp2FromFraction(const engraving::Fraction& fraction, const engraving::Fraction& timesig,
-                                               int measureOffset)
+                                                      int measureOffset)
 {
     double beat = tstampFromFraction(fraction, timesig);
     return { measureOffset, beat };

@@ -893,7 +893,7 @@ bool MeiExporter::writeMeasure(const Measure* measure, int& measureN, bool& isFi
         if (spanner && (spanner->isHairpin() || spanner->isTextLine())) {
             if (spanner->tick() >= measure->tick() && spanner->tick() < measure->endTick()) {
                 double tstamp = Convert::tstampFromFraction(spanner->tick() - measure->tick(), measure->timesig());
-                int measureOffset = 0;
+                                                            int measureOffset = 0;
                 Measure* endM = spanner->findEndMeasure();
                 if (endM) {
                     for (Measure* m = const_cast<Measure*>(measure); m && m != endM; m = m->nextMeasure()) {
@@ -903,8 +903,8 @@ bool MeiExporter::writeMeasure(const Measure* measure, int& measureN, bool& isFi
                         }
                     }
                     libmei::data_MEASUREBEAT tstamp2 = Convert::tstamp2FromFraction(spanner->tick2() - endM->tick(),
-                                                                             endM->timesig(),
-                                                                             measureOffset);
+                                                                                    endM->timesig(),
+                                                                                    measureOffset);
                     if (spanner->isHairpin()) {
                         success = success && this->writeHairpin(toHairpin(spanner), tstamp, tstamp2);
                     } else if (spanner->isTextLine()) {
