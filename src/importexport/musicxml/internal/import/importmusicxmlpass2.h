@@ -523,7 +523,7 @@ private:
     MusicXmlTieMap m_ties;
     std::vector<engraving::Note*> m_unstartedTieNotes;
     std::vector<engraving::Note*> m_unendedTieNotes;
-    MusicXmlPartialTieMap m_pendingPartialTies; // <tied type="stop"/> without <tie type="stop"/>, resolved at end of part
+    MusicXmlPartialTieMap m_pendingPartialTies; // <tied type="stop"/> without <tie type="stop"/>, resolved after all parts
     engraving::Volta* m_lastVolta = nullptr;
     bool m_hasDrumset = false;                     // drumset defined TODO: move to pass 1
 

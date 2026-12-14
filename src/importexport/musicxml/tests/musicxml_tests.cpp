@@ -21,6 +21,8 @@
  */
 
 #include <gtest/gtest.h>
+
+#include <algorithm>
 #include <memory>
 
 #include "engraving/engravingerrors.h"
@@ -31,6 +33,8 @@
 #include "engraving/dom/note.h"
 #include "engraving/dom/marker.h"
 #include "engraving/dom/masterscore.h"
+#include "engraving/dom/partialtie.h"
+#include "engraving/dom/segment.h"
 
 #include "settings.h"
 #include "importexport/musicxml/imusicxmlconfiguration.h"
@@ -1470,6 +1474,47 @@ TEST_F(MusicXml_Tests, partialTieImport) {
 }
 TEST_F(MusicXml_Tests, partialTieExported) {
     musicXmlImportTestRef("testPartialTieExported");
+}
+TEST_F(MusicXml_Tests, partialTieLinkedToStartTie) {
+    MasterScore* score = readScore(XML_IO_DATA_DIR + "testPartialTieExported.xml");
+    ASSERT_TRUE(score);
+
+    // first note of the fourth ending
+    const Measure* measure = score->firstMeasure()->nextMeasure()->nextMeasure();
+    const Note* note = toChord(measure->first(SegmentType::ChordRest)->element(0))->upNote();
+    const PartialTie* partialTie = note->incomingPartialTie();
+    ASSERT_TRUE(partialTie);
+    EXPECT_TRUE(partialTie->jumpPoint());
+    EXPECT_TRUE(partialTie->startNote());
+
+    delete score;
+}
+TEST_F(MusicXml_Tests, partialTieDuplicateStop) {
+    MasterScore* score = readScore(XML_IO_DATA_DIR + "testPartialTieDuplicateStop.xml");
+    ASSERT_TRUE(score);
+
+    // first note of the fourth ending, which has two <tied type="stop"/>
+    const Measure* measure = score->firstMeasure()->nextMeasure()->nextMeasure();
+    const Note* note = toChord(measure->first(SegmentType::ChordRest)->element(0))->upNote();
+    EXPECT_TRUE(note->incomingPartialTie());
+
+    // no second partial tie may be left behind on the note
+    const auto partialTies = std::count_if(note->children().cbegin(), note->children().cend(), [](const EngravingObject* child) {
+        return child->isPartialTie();
+    });
+    EXPECT_EQ(partialTies, 1);
+
+    delete score;
+}
+TEST_F(MusicXml_Tests, tiedOnlyWithoutRepeat) {
+    MasterScore* score = readScore(XML_IO_DATA_DIR + "testTiedOnlyWithoutRepeat.xml");
+    ASSERT_TRUE(score);
+
+    const Measure* measure = score->firstMeasure()->nextMeasure();
+    const Note* note = toChord(measure->first(SegmentType::ChordRest)->element(0))->upNote();
+    EXPECT_FALSE(note->tieBack());
+
+    delete score;
 }
 TEST_F(MusicXml_Tests, partialTieIo) {
     musicXmlIoTest("testPartialTieIo");

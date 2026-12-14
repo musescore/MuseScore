@@ -62,6 +62,7 @@
 #include "engraving/dom/line.h"
 #include "engraving/dom/lyrics.h"
 #include "engraving/dom/marker.h"
+#include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/mscore.h"
 #include "engraving/dom/note.h"
@@ -73,6 +74,7 @@
 #include "engraving/dom/rehearsalmark.h"
 #include "engraving/dom/rest.h"
 #include "engraving/dom/score.h"
+#include "engraving/dom/segment.h"
 #include "engraving/dom/slur.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/stafftext.h"
@@ -2024,17 +2026,51 @@ static void cleanupUnterminatedTie(Tie* tie, const Score* score, bool fixForCros
 //   resolvePendingPartialTies
 //---------------------------------------------------------
 
-static void resolvePendingPartialTies(MusicXmlPartialTieMap& pendingPartialTies)
+static void resolvePendingPartialTies(Score* score, MusicXmlPartialTieMap& pendingPartialTies)
 {
+    if (pendingPartialTies.empty()) {
+        return;
+    }
+
+    std::vector<PartialTie*> addedPartialTies;
     for (auto& [note, partialTie] : pendingPartialTies) {
         // a start note was matched after all, possibly in another voice
         if (note->tieBack()) {
             delete partialTie;
         } else {
             note->add(partialTie);
+            addedPartialTies.push_back(partialTie);
         }
     }
     pendingPartialTies.clear();
+
+    // link the partial ties to the ties they continue, this needs all repeats and endings
+    score->masterScore()->invalidateRepeatList();
+    for (Segment* s = score->firstSegment(SegmentType::ChordRest); s; s = s->next1(SegmentType::ChordRest)) {
+        for (track_idx_t track = 0; track < score->ntracks(); ++track) {
+            EngravingItem* e = s->element(track);
+            if (!e || !e->isChord()) {
+                continue;
+            }
+            std::vector<Chord*> chords = { toChord(e) };
+            muse::join(chords, toChord(e)->graceNotes());
+            for (const Chord* chord : chords) {
+                for (const Note* note : chord->notes()) {
+                    if (note->tieFor() && !note->laissezVib()) {
+                        note->tieFor()->updatePossibleJumpPoints();
+                    }
+                }
+            }
+        }
+    }
+
+    // a partial tie that continues no tie would silence its note on playback
+    for (PartialTie* partialTie : addedPartialTies) {
+        if (!partialTie->jumpPoint()) {
+            partialTie->endNote()->remove(partialTie);
+            delete partialTie;
+        }
+    }
 }
 
 //---------------------------------------------------------
@@ -2274,6 +2310,8 @@ void MusicXmlParserPass2::scorePartwise()
             }
         }
     }
+
+    resolvePendingPartialTies(m_score, m_pendingPartialTies);
 }
 
 //---------------------------------------------------------
@@ -2543,8 +2581,6 @@ void MusicXmlParserPass2::part()
             cleanupUnterminatedTie(unendedTie, m_score, m_pass1.exporterSoftware() == MusicXmlExporterSoftware::DOLET6);
         }
     }
-
-    resolvePendingPartialTies(m_pendingPartialTies);
 
     m_ties.clear();
     m_unstartedTieNotes.clear();
@@ -9303,9 +9339,10 @@ static void addTie(const Notation& notation, Note* note, const track_idx_t track
             ties.erase(loc);
         } else {
             unstartedTieNotes.push_back(note);
-            if (!hasTieStopElement) {
+            if (!hasTieStopElement && !muse::contains(pendingPartialTies, note)) {
                 // possibly an incoming partial tie, e.g. into a volta, which is exported without <tie>
-                // wait until the end of the part, a start note in another voice can still match
+                // wait until all parts are read: a start note in another voice can still match,
+                // and linking needs all repeats and endings
                 PartialTie* pt = Factory::createPartialTie(note);
                 pt->setEndNote(note);
                 pt->setTrack(track);
