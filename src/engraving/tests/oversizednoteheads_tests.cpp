@@ -22,6 +22,8 @@
 
 #include <gtest/gtest.h>
 
+#include "global/io/buffer.h"
+
 #include "engraving/compat/scoreaccess.h"
 #include "engraving/dom/chord.h"
 #include "engraving/dom/factory.h"
@@ -33,6 +35,7 @@
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/iengravingfont.h"
 #include "engraving/iengravingfontsprovider.h"
+#include "engraving/style/defaultstyle.h"
 
 using namespace mu::engraving;
 
@@ -77,6 +80,18 @@ protected:
         score->transactionManager()->transaction(TranslatableString::untranslatable("Use oversized noteheads"), [&](Transaction&) {
             score->undoChangeStyleVal(Sid::oversizedNoteheads, use);
         });
+    }
+
+    // Reads a style file that has the given font and doesn't mention the setting
+    static bool turnedOnByStyleFile(const char* version, const char* fontName)
+    {
+        MStyle style = DefaultStyle::baseStyle();
+        muse::ByteArray data(String(u"<museScore version=\"%1\"><Style><musicalSymbolFont>%2</musicalSymbolFont></Style></museScore>")
+                             .arg(String::fromAscii(version), String::fromAscii(fontName)).toUtf8());
+        muse::io::Buffer buffer(&data);
+        buffer.open(muse::io::IODevice::ReadOnly);
+        EXPECT_TRUE(style.read(&buffer));
+        return style.styleB(Sid::oversizedNoteheads);
     }
 
     muse::GlobalInject<IEngravingFontsProvider> engravingFonts;
@@ -126,4 +141,22 @@ TEST_F(Engraving_OversizedNoteheadsTests, turnOnAndUndo)
     score->undoRedo(true, nullptr);
     EXPECT_EQ(score->resolveSym(note->noteHead()), SymId::noteheadBlack);
     EXPECT_DOUBLE_EQ(note->headWidth(), regularWidth);
+}
+
+// A style file from before 4.8 turns oversized noteheads on if its font has them
+TEST_F(Engraving_OversizedNoteheadsTests, olderStyleFile)
+{
+    EXPECT_TRUE(turnedOnByStyleFile("4.70", "Bravura"));
+}
+
+// A style file from before 4.8 leaves them off if its font doesn't have them
+TEST_F(Engraving_OversizedNoteheadsTests, olderStyleFileWithoutOversized)
+{
+    EXPECT_FALSE(turnedOnByStyleFile("4.70", "Leland"));
+}
+
+// A current style file gets the default when it doesn't mention the setting
+TEST_F(Engraving_OversizedNoteheadsTests, currentStyleFile)
+{
+    EXPECT_FALSE(turnedOnByStyleFile("5.00", "Bravura"));
 }

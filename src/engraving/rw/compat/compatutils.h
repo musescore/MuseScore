@@ -24,7 +24,10 @@
 #include <vector>
 #include <set>
 
+#include "modularity/ioc.h"
+
 #include "../../dom/articulation.h"
+#include "../../iengravingfontsprovider.h"
 
 namespace mu::engraving {
 class ChordLine;
@@ -53,6 +56,7 @@ public:
     static void setTextLineTextPositionFromAlign(TextLineBase* tl);
     static void resetHookHeightSign(TextLineBase* tl);
     static void setMusicSymbolSize470(MStyle& style);
+    static void setOversizedNoteheads500(MStyle& style);
     static Spatium convertPre470FrameRadius(double frameRadius);
     static void convertPre470ImageSize(Image* image);
     static void doMigrateNoteParens(EngravingItem* item);
@@ -62,6 +66,8 @@ public:
     static void readChordLinePath(ChordLine* chordLine, XmlReader& e);
 
 private:
+    static inline muse::GlobalInject<IEngravingFontsProvider> engravingFonts;
+
     static Sid positionStyleFromAlign(Sid align);
     static void replaceStaffTextWithPlayTechniqueAnnotation(MasterScore* score);
     static void replaceOldWithNewOrnaments(MasterScore* score);

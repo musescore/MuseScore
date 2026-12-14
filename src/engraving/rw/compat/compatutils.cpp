@@ -59,6 +59,8 @@
 #include "editing/transaction/transaction.h"
 #include "editing/transpose.h"
 
+#include "iengravingfont.h"
+
 #include "style/defaultstyle.h"
 #include "style/styledef.h"
 #include "style/textstyle.h"
@@ -1064,6 +1066,15 @@ void CompatUtils::setMusicSymbolSize470(MStyle& style)
         }
 
         style.set(musicSymbolSizeSid, size);
+    }
+}
+
+void CompatUtils::setOversizedNoteheads500(MStyle& style)
+{
+    // Before 4.8, fonts with oversized noteheads always used them
+    const IEngravingFontPtr font = engravingFonts()->fontByName(style.styleSt(Sid::musicalSymbolFont).toStdString());
+    if (font && font->hasOversizedNoteheadsSupport()) {
+        style.set(Sid::oversizedNoteheads, true);
     }
 }
 
