@@ -1048,11 +1048,12 @@ bool NotationInteraction::revertToRange()
 
 void NotationInteraction::selectKeepingRevertRange(EngravingItem* element)
 {
-    const std::optional<mu::engraving::RangeSnapshot> range = score()->selection().revertRange();
+    std::optional<mu::engraving::RangeSnapshot> range = score()->selection().revertRange();
 
     select({ element }, SelectType::SINGLE);
 
     if (range) {
+        range->listStart.reset(); // another element is listed now
         score()->selection().setRevertRange(range);
         score()->setSelectionChanged(true);
         m_selection->notifyAboutSelectionChangedIfNeed();

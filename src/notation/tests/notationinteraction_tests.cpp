@@ -37,6 +37,7 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/mscore.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/stafftext.h"
 
 #include "notation/inotationinteraction.h"
 #include "notation/inotationselection.h"
@@ -415,13 +416,39 @@ TEST_F(Notation_NotationInteractionTests, CopySelection_ListMadeFromARange_Copie
     EXPECT_EQ(copied.at(0).data(mimeSymbolListFormat), copied.at(1).data(mimeSymbolListFormat));
 }
 
+TEST_F(Notation_NotationInteractionTests, RevertToRange_AfterEditingTextInTheRange_SelectsTheRange)
+{
+    //! [GIVEN] A staff text on the second beat of the first measure
+    Segment* second = score()->firstMeasure()->first(SegmentType::ChordRest)->next(SegmentType::ChordRest);
+    ASSERT_TRUE(second);
+    StaffText* text = Factory::createStaffText(second);
+    text->setTrack(0);
+    text->setPlainText(u"text");
+    score()->startCmd(TranslatableString::untranslatable("Notation interaction test - add text"));
+    score()->undoAddElement(text);
+    score()->endCmd();
+
+    //! [GIVEN] A pitch change turned the selected measure into a list of notes
+    selectFirstMeasure();
+    m_notation->interaction()->movePitch(MoveDirection::Up, PitchMode::CHROMATIC);
+    ASSERT_TRUE(m_notation->interaction()->canRevertToRange());
+
+    //! [WHEN] Editing the text, which selects only it, and then reverting
+    m_notation->interaction()->startEditText(text, PointF());
+    ASSERT_TRUE(m_notation->interaction()->revertToRange());
+
+    //! [THEN] The range is the whole measure again
+    EXPECT_EQ(score()->selection().tickStart(), Fraction(0, 1));
+    EXPECT_EQ(score()->selection().tickEnd(), score()->firstMeasure()->endTick());
+}
+
 TEST_F(Notation_NotationInteractionTests, RevertToRange_RangeIsGone_NotifiesAboutTheSelection)
 {
     //! [GIVEN] A list without chords or rests, with a range that does not exist
     Segment* barLine = score()->firstMeasure()->findSegment(SegmentType::EndBarLine, score()->firstMeasure()->endTick());
     ASSERT_TRUE(barLine);
     m_notation->interaction()->select({ barLine->element(0) }, SelectType::SINGLE);
-    score()->selection().setRevertRange(RangeSnapshot { Fraction(0, 1), Fraction(0, 1), 0, 1 });
+    score()->selection().setRevertRange(RangeSnapshot { Fraction(0, 1), Fraction(0, 1), 0, 1, std::nullopt });
     ASSERT_TRUE(m_notation->interaction()->canRevertToRange());
 
     async::Asyncable receiver;

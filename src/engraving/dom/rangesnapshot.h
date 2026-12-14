@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "../types/fraction.h"
 #include "../types/types.h"
 
@@ -32,5 +34,7 @@ struct RangeSnapshot {
     Fraction tick2;
     staff_idx_t staffStart = 0;
     staff_idx_t staffEnd = 0;
+    //! Set for the range of a list selection: where the listed elements started when it was stored
+    std::optional<Fraction> listStart;
 };
 }

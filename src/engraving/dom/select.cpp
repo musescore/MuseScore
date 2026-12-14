@@ -966,13 +966,14 @@ void Selection::updateSelectedElements()
 struct ListExtent {
     RangeSnapshot range;
     Fraction lastElementTick;
+    Fraction coveredEnd; // where the music under the elements ends
     std::vector<const Spanner*> spanners; // set if the extent is of spanners only
 };
 
 static void addToExtent(std::optional<ListExtent>& extent, const Fraction& tick, const Fraction& endTick, staff_idx_t staffIdx)
 {
     if (!extent) {
-        extent = ListExtent { RangeSnapshot { tick, endTick, staffIdx, staffIdx + 1 }, tick, {} };
+        extent = ListExtent { RangeSnapshot { tick, endTick, staffIdx, staffIdx + 1 }, tick, endTick, {} };
         return;
     }
 
@@ -981,6 +982,25 @@ static void addToExtent(std::optional<ListExtent>& extent, const Fraction& tick,
     extent->range.staffStart = std::min(extent->range.staffStart, staffIdx);
     extent->range.staffEnd = std::max(extent->range.staffEnd, staffIdx + 1);
     extent->lastElementTick = std::max(extent->lastElementTick, tick);
+    extent->coveredEnd = std::max(extent->coveredEnd, endTick);
+}
+
+//! The tick2 of a spanner which ends on a chord, rest or note is where that starts, so it covers its duration too.
+//! Other spanners end at their tick2
+static Fraction coveredEndTick(const Spanner* spanner)
+{
+    const bool isOnChordRest = spanner->anchor() == Spanner::Anchor::CHORDREST || spanner->anchor() == Spanner::Anchor::NOTE;
+    for (const EngravingObject* object = isOnChordRest ? spanner->endElement() : nullptr; object; object = object->ownershipParent()) {
+        if (!object->isChordRest()) {
+            continue;
+        }
+        const ChordRest* cr = toChordRest(object);
+        if (cr->isGrace() && cr->ownershipParent() && cr->ownershipParent()->isChord()) {
+            cr = toChordRest(cr->ownershipParent());
+        }
+        return spanner->tick2() + cr->actualTicks();
+    }
+    return spanner->tick2();
 }
 
 static bool isInScore(const Score* score, const Segment* segment)
@@ -1001,6 +1021,7 @@ static std::optional<ListExtent> listExtent(const Score* score, const std::vecto
             const Spanner* spanner = toSpannerSegment(element)->spanner();
             addToExtent(spannerExtent, spanner->tick(), spanner->tick2(), element->staffIdx());
             spannerExtent->spanners.push_back(spanner);
+            spannerExtent->coveredEnd = std::max(spannerExtent->coveredEnd, coveredEndTick(spanner));
             continue;
         }
 
@@ -1102,22 +1123,46 @@ static bool isListInRange(const ListExtent& extent, const RangeSnapshot& range)
 }
 
 //! The range to restore from a list selection: `previous` if it still exists and covers the list,
-//! otherwise the range spanned by the listed elements
+//! otherwise the range spanned by the listed elements.
+//! If the listed elements do not start where they did, measures may have been added or removed before them,
+//! for example by an undo in another score, so the ticks of `previous` may point at different music
 static std::optional<RangeSnapshot> resolveRevertRange(const Score* score, const std::vector<EngravingItem*>& elements,
                                                        const RangeSnapshot& previous)
 {
     const std::optional<ListExtent> extent = listExtent(score, elements);
 
-    const bool coversList = !extent || isListInRange(*extent, previous);
+    const bool isListMoved = extent && previous.listStart && extent->range.tick1 != *previous.listStart;
+    const bool coversList = !extent || (!isListMoved && isListInRange(*extent, previous));
     if (coversList && isRangeInScore(score, previous) && isOnChordRestBoundaries(score, previous)) {
-        return previous;
+        RangeSnapshot range = previous;
+        if (extent) {
+            range.listStart = extent->range.tick1;
+        }
+        return range;
     }
 
-    if (extent && isRangeInScore(score, extent->range)) {
-        return extent->range;
+    if (!extent) {
+        return std::nullopt;
+    }
+
+    RangeSnapshot range = extent->range;
+    range.tick2 = extent->coveredEnd;
+    range.listStart = range.tick1;
+    if (isRangeInScore(score, range)) {
+        return range;
     }
 
     return std::nullopt;
+}
+
+void Selection::setRevertRange(const std::optional<RangeSnapshot>& range)
+{
+    m_revertRange = range;
+    if (m_revertRange && !m_revertRange->listStart) {
+        if (const std::optional<ListExtent> extent = listExtent(m_score, m_el)) {
+            m_revertRange->listStart = extent->range.tick1;
+        }
+    }
 }
 
 void Selection::beginEdit()
@@ -1145,6 +1190,7 @@ void Selection::beginEdit()
         state.range = *m_revertRange;
         if (const std::optional<ListExtent> extent = listExtent(m_score, m_el)) {
             state.listExtent = extent->range;
+            state.listExtent->tick2 = extent->coveredEnd;
         }
     } else {
         return;
@@ -1223,12 +1269,15 @@ void Selection::endEdit(bool scoreChanged, const ScoreChanges& changes)
             turnRangeIntoList(before.elements, range);
         }
     } else if (isList()) {
-        RangeSnapshot previous = range;
+        // The edit may have selected another element and kept the range, see setRevertRange
+        RangeSnapshot previous = m_revertRange.value_or(range);
         // The edit may have made the listed elements longer than the range was. Elements that moved are not longer
         const std::optional<ListExtent> extent = listExtent(m_score, m_el);
         if (extent && before.listExtent && extent->range.tick1 == before.listExtent->tick1
-            && extent->range.tick2 > before.listExtent->tick2) {
-            previous.tick2 = std::max(previous.tick2, extent->range.tick2);
+            && extent->coveredEnd > before.listExtent->tick2
+            // the range does not have to contain spanners which only reach into it, see isListInRange
+            && (extent->spanners.empty() || before.listExtent->tick2 <= range.tick2)) {
+            previous.tick2 = std::max(previous.tick2, extent->coveredEnd);
         }
         m_revertRange = resolveRevertRange(m_score, m_el, previous);
         m_score->setSelectionChanged(true);

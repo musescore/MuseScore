@@ -207,7 +207,8 @@ public:
     bool canRevertToRange() const { return m_state == SelState::LIST && m_revertRange.has_value(); }
     bool revertToRange();
     const std::optional<RangeSnapshot>& revertRange() const { return m_revertRange; }
-    void setRevertRange(const std::optional<RangeSnapshot>& range) { m_revertRange = range; }
+    //! A range without a listStart gets the one of the elements which are listed now
+    void setRevertRange(const std::optional<RangeSnapshot>& range);
 
 private:
     struct StateBeforeEdit {
@@ -218,7 +219,7 @@ private:
         Segment* endSegment = nullptr;
         std::vector<EngravingItem*> elements;
         RangeSnapshot range;
-        std::optional<RangeSnapshot> listExtent; // of the elements of a list selection
+        std::optional<RangeSnapshot> listExtent; // of the elements of a list selection, up to the end of the last one
     };
 
     RangeSnapshot currentRange() const;

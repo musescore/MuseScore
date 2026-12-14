@@ -37,6 +37,7 @@
 #include "engraving/editing/editchord.h"
 #include "engraving/editing/editduration.h"
 #include "engraving/editing/editnote.h"
+#include "engraving/editing/editspanner.h"
 #include "engraving/editing/edittie.h"
 #include "engraving/editing/exchangevoices.h"
 #include "engraving/editing/noteinput.h"
@@ -48,6 +49,7 @@
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
+#include "utils/testutils.h"
 
 using namespace mu::engraving;
 
@@ -1593,3 +1595,313 @@ TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeInsideListedSlur)
     delete score;
 }
 
+TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeInsideListedSlurWhichGotLonger)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A slur into the third measure, and a chord of two notes under it
+    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
+    Segment* second = first->next(SegmentType::ChordRest);
+    Segment* third = second->next(SegmentType::ChordRest);
+    Segment* end = score->firstMeasure()->nextMeasure()->nextMeasure()->first(SegmentType::ChordRest);
+    Chord* chord = toChord(second->element(0));
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add slur and note"));
+    Slur* slur = score->addSlur(toChordRest(first->element(0)), toChordRest(end->element(0)), nullptr);
+    NoteVal noteVal(chord->upNote()->pitch() + 7);
+    NoteInput::addNote(score->transactionManager()->currentOrDummyTransaction(), score, chord, noteVal);
+    score->endCmd();
+    score->doLayout();
+    ASSERT_TRUE(slur);
+
+    //! [GIVEN] A range of that chord only, turned into a list of the slur
+    score->deselectAll();
+    score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::NONE, true);
+    score->selectionFilter().setIncludeSingleNotes(false);
+    score->select(chord, SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - hide slur"));
+    for (EngravingItem* e : std::vector<EngravingItem*>(score->selection().elements())) {
+        e->undoChangeProperty(Pid::VISIBLE, false);
+    }
+    score->endCmd();
+    ASSERT_TRUE(score->selection().isList());
+
+    //! [WHEN] A measure is inserted under the slur, after the range, and then reverting
+    const Fraction slurEnd = slur->tick2();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - insert measure"),
+                                             [&](Transaction& tx) {
+        Score::InsertMeasureOptions options;
+        options.needDeselectAll = false;
+        // MasterScore hides this overload
+        static_cast<Score*>(score)->insertMeasure(tx, ElementType::MEASURE, score->firstMeasure()->nextMeasure(), options);
+    });
+    ASSERT_GT(slur->tick2(), slurEnd);
+    ASSERT_TRUE(score->selection().revertToRange());
+
+    //! [EXPECT] The range as it was
+    EXPECT_EQ(score->selection().tickStart(), second->tick());
+    EXPECT_EQ(score->selection().tickEnd(), third->tick());
+
+    delete score;
+}
+
+//! Turn a range which selects no note into a list of the slurs reaching into it, by hiding them
+static void hideListedSlurs(Score* score)
+{
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - hide slur"));
+    for (EngravingItem* e : std::vector<EngravingItem*>(score->selection().elements())) {
+        e->undoChangeProperty(Pid::VISIBLE, false);
+    }
+    score->endCmd();
+}
+
+static void selectNoNotes(Score* score)
+{
+    score->deselectAll();
+    score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::NONE, true);
+    score->selectionFilter().setIncludeSingleNotes(false);
+}
+
+//! selectNoNotes leaves out the notes of chords with several of them only
+static void addSecondNote(Score* score, Chord* chord)
+{
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add note"));
+    NoteVal noteVal(chord->upNote()->pitch() + 7);
+    NoteInput::addNote(score->transactionManager()->currentOrDummyTransaction(), score, chord, noteVal);
+    score->endCmd();
+    score->doLayout();
+}
+
+static void insertMeasureBefore(Score* score, MeasureBase* before)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - insert measure"),
+                                             [&](Transaction& tx) {
+        Score::InsertMeasureOptions options;
+        options.needDeselectAll = false;
+        // MasterScore hides this overload
+        score->insertMeasure(tx, ElementType::MEASURE, before, options);
+    });
+}
+
+TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeBeforeListedSlurEndWhichMoved)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A slur into the second measure, ending after its first beat, and the last chord of the first measure
+    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
+    Segment* end = score->firstMeasure()->nextMeasure()->first(SegmentType::ChordRest);
+    Segment* last = end->prev1(SegmentType::ChordRest);
+    Segment* slurEnd = end->next(SegmentType::ChordRest);
+    Chord* chord = toChord(last->element(0));
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add slur"));
+    Slur* slur = score->addSlur(toChordRest(first->element(0)), toChordRest(slurEnd->element(0)), nullptr);
+    score->endCmd();
+    score->doLayout();
+    ASSERT_TRUE(slur);
+    addSecondNote(score, chord);
+
+    //! [GIVEN] A range of the chord before the end of the slur, turned into a list of the slur
+    selectNoNotes(score);
+    score->select(chord, SelectType::RANGE);
+    hideListedSlurs(score);
+    ASSERT_TRUE(score->selection().isList());
+
+    //! [WHEN] A measure is inserted under the slur, after the range, and then reverting
+    insertMeasureBefore(score, score->firstMeasure()->nextMeasure());
+    ASSERT_TRUE(score->selection().revertToRange());
+
+    //! [EXPECT] The range as it was, without the new measure
+    EXPECT_EQ(score->selection().tickStart(), last->tick());
+    EXPECT_EQ(score->selection().tickEnd(), score->firstMeasure()->endTick());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, revertIncludesEndChordOfListedSlurWhichGotLonger)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A slur over the first two chords, and a range of the first three, turned into a list of the slur
+    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
+    Segment* second = first->next(SegmentType::ChordRest);
+    Segment* third = second->next(SegmentType::ChordRest);
+    Segment* newEnd = score->firstMeasure()->nextMeasure()->first(SegmentType::ChordRest);
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add slur"));
+    Slur* slur = score->addSlur(toChordRest(first->element(0)), toChordRest(second->element(0)), nullptr);
+    score->endCmd();
+    score->doLayout();
+    ASSERT_TRUE(slur);
+    for (Segment* segment : { first, second, third }) {
+        addSecondNote(score, toChord(segment->element(0)));
+    }
+
+    selectNoNotes(score);
+    score->select(toChord(first->element(0)), SelectType::RANGE);
+    score->select(toChord(third->element(0)), SelectType::RANGE);
+    hideListedSlurs(score);
+    ASSERT_TRUE(score->selection().isList());
+
+    //! [WHEN] The slur gets an end past the range, and then reverting
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - lengthen slur"));
+    score->undo(new ChangeSpannerElements(slur, slur->startElement(), newEnd->element(0)));
+    slur->undoChangeProperty(Pid::SPANNER_TICKS, newEnd->tick() - slur->tick());
+    score->endCmd();
+    ASSERT_TRUE(score->selection().revertToRange());
+
+    //! [EXPECT] The range reaches to the end of the new end chord
+    EXPECT_EQ(score->selection().tickStart(), first->tick());
+    EXPECT_EQ(score->selection().tickEnd(), newEnd->tick() + toChordRest(newEnd->element(0))->actualTicks());
+
+    delete score;
+}
+
+//! A slur from the first measure into the fourth one. The chords under it which are to be selected get a second note
+static void addSlurOverChords(MasterScore* score, const std::vector<Chord*>& chords)
+{
+    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
+    Measure* fourth = score->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure();
+    Segment* end = fourth->first(SegmentType::ChordRest);
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add slur"));
+    score->addSlur(toChordRest(first->element(0)), toChordRest(end->element(0)), nullptr);
+    score->endCmd();
+    score->doLayout();
+    for (Chord* chord : chords) {
+        addSecondNote(score, chord);
+    }
+}
+
+//! Beams may be listed too
+static const Spanner* listedSpanner(const Score* score)
+{
+    const Spanner* spanner = nullptr;
+    for (const EngravingItem* e : score->selection().elements()) {
+        EXPECT_TRUE(e->isSlurSegment() || e->isBeam()) << e->typeName();
+        if (e->isSlurSegment()) {
+            spanner = toSlurSegment(e)->spanner();
+        }
+    }
+    return spanner;
+}
+
+static void expectRangeOverSlur(const Score* score, const Spanner* slur)
+{
+    EXPECT_EQ(score->selection().tickStart(), slur->tick());
+    EXPECT_EQ(score->selection().tickEnd(), slur->tick2() + toChordRest(slur->endElement())->actualTicks());
+}
+
+TEST_F(Engraving_SelectionFilterTests, revertFallsBackToListedSlurAfterInsertingMeasureBeforeIt)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A range of the first chord of the second measure, under a slur, turned into a list of the slur.
+    //! After inserting a measure, its ticks are still on chord boundaries and under the slur
+    Chord* chord = toChord(score->firstMeasure()->nextMeasure()->first(SegmentType::ChordRest)->element(0));
+    addSlurOverChords(score, { chord });
+    selectNoNotes(score);
+    score->select(chord, SelectType::RANGE);
+    hideListedSlurs(score);
+    ASSERT_TRUE(score->selection().isList());
+    const Spanner* slur = listedSpanner(score);
+    ASSERT_TRUE(slur);
+
+    //! [WHEN] A measure is inserted at the start, and then reverting
+    insertMeasureBefore(score, score->firstMeasure());
+    ASSERT_TRUE(score->selection().revertToRange());
+
+    //! [EXPECT] The ticks of the range are not reused: the range is over the whole slur, including its last chord
+    expectRangeOverSlur(score, slur);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, revertInPartFallsBackToListedSlurAfterUndoInScore)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    std::vector<Chord*> firstBeats;
+    Segment* segment = score->firstMeasure()->first(SegmentType::ChordRest);
+    for (int i = 0; i < 4; ++i, segment = segment->next(SegmentType::ChordRest)) {
+        firstBeats.push_back(toChord(segment->element(0)));
+    }
+    addSlurOverChords(score, firstBeats);
+    Score* part = TestUtils::createPart(score);
+    ASSERT_TRUE(part);
+    part->doLayout();
+
+    //! [GIVEN] A measure inserted at the start of the score, and then a range over the first four chords after it in the part,
+    //! turned into a list of the slur. After the undo, its ticks are on chord boundaries and under the slur too
+    insertMeasureBefore(score, score->firstMeasure());
+    Segment* first = part->firstMeasure()->nextMeasure()->first(SegmentType::ChordRest);
+    Segment* last = first->next(SegmentType::ChordRest)->next(SegmentType::ChordRest)->next(SegmentType::ChordRest);
+    selectNoNotes(part);
+    part->select(toChord(first->element(0)), SelectType::RANGE);
+    part->select(toChord(last->element(0)), SelectType::RANGE);
+    hideListedSlurs(part);
+    ASSERT_TRUE(part->selection().isList());
+    const Spanner* slur = listedSpanner(part);
+    ASSERT_TRUE(slur);
+    const Fraction slurTickBefore = slur->tick();
+
+    //! [WHEN] The score undoes the hiding and the insertion, which does not tell the selection of the part anything
+    score->undoRedo(true, nullptr);
+    score->undoRedo(true, nullptr);
+    ASSERT_LT(slur->tick(), slurTickBefore);
+    ASSERT_TRUE(part->selection().revertToRange());
+
+    //! [EXPECT] The range is over the slur, not over the music which moved to the old ticks
+    expectRangeOverSlur(part, slur);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, revertFallsBackToChordOfListedGraceSlur)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A slur from a grace note to its chord, so that it starts where it ends
+    Chord* chord = toChord(score->firstMeasure()->nextMeasure()->first(SegmentType::ChordRest)->element(0));
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add grace note"));
+    score->setGraceNote(chord, chord->upNote()->pitch(), NoteType::APPOGGIATURA, Constants::DIVISION / 2);
+    score->endCmd();
+    score->doLayout();
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add slur"));
+    Slur* slur = score->addSlur(chord->graceNotes().at(0), chord, nullptr);
+    score->endCmd();
+    score->doLayout();
+    ASSERT_TRUE(slur);
+    ASSERT_EQ(slur->tick(), slur->tick2());
+    addSecondNote(score, chord);
+    addSecondNote(score, chord->graceNotes().at(0));
+
+    //! [GIVEN] A range of the chord, turned into a list of the slur
+    selectNoNotes(score);
+    score->select(chord, SelectType::RANGE);
+    hideListedSlurs(score);
+    ASSERT_TRUE(score->selection().isList());
+    //! Only the slur, so the range is not found from a listed note
+    for (const EngravingItem* e : score->selection().elements()) {
+        ASSERT_TRUE(e->isSlurSegment()) << e->typeName();
+    }
+
+    //! [WHEN] A measure is inserted at the start, and then reverting
+    insertMeasureBefore(score, score->firstMeasure());
+    ASSERT_TRUE(score->selection().revertToRange());
+
+    //! [EXPECT] The range is over the chord
+    EXPECT_EQ(score->selection().tickStart(), chord->tick());
+    EXPECT_EQ(score->selection().tickEnd(), chord->tick() + chord->actualTicks());
+
+    delete score;
+}
