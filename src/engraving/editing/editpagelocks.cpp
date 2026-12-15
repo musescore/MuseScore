@@ -275,7 +275,7 @@ void EditPageLocks::moveMeasuresToPrevPage(Transaction& tx, Score* score, Measur
     // Lock systems we are moving to the previous page
     std::vector<System*> systemsToLock;
     System* curSystem = nullptr;
-    for (MeasureBase* curMeasure = last; curMeasure && curMeasure != first->prev(); curMeasure = curMeasure->prev()) {
+    for (MeasureBase* curMeasure = last; curMeasure && curMeasure != first->prevMM(); curMeasure = curMeasure->prevMM()) {
         if (curMeasure->system() == curSystem) {
             continue;
         }
@@ -323,8 +323,8 @@ void EditPageLocks::moveMeasuresToNextPage(Transaction& tx, Score* score, Measur
     // Lock systems we are moving to the next page
     std::vector<System*> systemsToLock;
     System* curSystem = nullptr;
-    for (MeasureBase* curMeasure = first; curMeasure && curMeasure != last->next();
-         curMeasure = curMeasure->next()) {
+    for (MeasureBase* curMeasure = first; curMeasure && curMeasure != last->nextMM();
+         curMeasure = curMeasure->nextMM()) {
         if (curMeasure->system() == curSystem) {
             continue;
         }
