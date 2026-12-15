@@ -70,11 +70,10 @@ void NotationViewBase::init()
         return;
     }
 
-    m_viewController = std::make_unique<NotationViewController>(this, iocContext());
-    m_viewController->setReadonly(m_readonly);
+    m_viewController = std::make_shared<NotationViewController>(this, iocContext());
     m_viewController->init();
 
-    m_viewInputController = std::make_unique<NotationViewInputController>(this, m_viewController.get(), iocContext());
+    m_viewInputController = std::make_shared<NotationViewInputController>(this, iocContext());
     m_viewInputController->init();
 
     // The look of the notation
@@ -107,7 +106,7 @@ void NotationViewBase::init()
     });
 }
 
-NotationViewController* NotationViewBase::viewController() const
+INotationViewController* NotationViewBase::viewController() const
 {
     return m_viewController.get();
 }
@@ -283,10 +282,6 @@ void NotationViewBase::setReadonly(bool readonly)
     }
 
     m_readonly = readonly;
-
-    if (m_viewController) {
-        m_viewController->setReadonly(readonly);
-    }
 
     onReadonlyChanged();
 }
@@ -643,6 +638,11 @@ void NotationViewBase::setScaling(double scaling, const PointF& pos, bool overri
         onMatrixChanged(oldMatrix, m_transform.matrix(), overrideZoomType);
         m_scalingChanged.notify();
     }
+}
+
+void NotationViewBase::scaleBy(double factor, const PointF& viewPos)
+{
+    setScaling(currentScaling() * factor, viewPos);
 }
 
 void NotationViewBase::scrollHorizontal(double position)

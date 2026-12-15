@@ -1140,9 +1140,9 @@ public:
     using NotationSceneBase::NotationSceneBase;
 
 protected:
-    std::unique_ptr<NotationSceneInputController> createInputController() override
+    std::shared_ptr<NotationSceneInputController> createInputController() override
     {
-        return std::make_unique<ProductInputController>(view(), this, sceneController(), view()->viewInputController(), iocContext());
+        return std::make_shared<ProductInputController>(this, view()->viewInputController(), iocContext());
     }
 };
 }

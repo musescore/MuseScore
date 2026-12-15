@@ -61,16 +61,6 @@ void NotationViewController::deinit()
 {
 }
 
-bool NotationViewController::readonly() const
-{
-    return m_readonly;
-}
-
-void NotationViewController::setReadonly(bool readonly)
-{
-    m_readonly = readonly;
-}
-
 INotationPtr NotationViewController::notation() const
 {
     return m_view->notation();
@@ -155,11 +145,6 @@ void NotationViewController::updateZoomAfterSizeChange()
         doZoomToTwoPages();
         break;
     }
-}
-
-void NotationViewController::scaleBy(double factor, const PointF& viewPos)
-{
-    setScaling(m_view->currentScaling() * factor, viewPos);
 }
 
 void NotationViewController::zoomIn()
@@ -469,7 +454,7 @@ ElementType NotationViewController::selectionType() const
     return ElementType::PAGE;
 }
 
-std::optional<PointF> NotationViewController::selectionElementPos() const
+std::optional<PointF> NotationViewController::selectionElementLogicPos() const
 {
     auto selection = interaction()->selection();
     if (!selection) {
@@ -490,7 +475,7 @@ std::optional<PointF> NotationViewController::selectionElementPos() const
 
 std::optional<PointF> NotationViewController::selectionElementViewPos() const
 {
-    const std::optional<PointF> logicPos = selectionElementPos();
+    const std::optional<PointF> logicPos = selectionElementLogicPos();
     return logicPos ? std::optional<PointF>(m_view->fromLogical(*logicPos)) : std::nullopt;
 }
 

@@ -29,12 +29,10 @@
 #include "../../inotationconfiguration.h"
 #include "../../inotationcontextconfiguration.h"
 #include "../inotationviewcontroller.h"
-#include "../inotationscene.h"
 #include "../inotationview.h"
-#include "../viewtypes.h"
 
 namespace mu::notation {
-//! NOTE The zoom and the navigation of the view, and the commands of the view (INotationViewController).
+//! NOTE The zoom and the navigation of the view.
 //! Works only through INotationView, so it doesn't depend on the platform of the view.
 //! The commands of the UI (the context menu of the selection, the search, the popups) go to the scene, if the view has it
 class NotationViewController : public INotationViewController, public muse::Contextable
@@ -48,20 +46,14 @@ public:
     void init();
     void deinit();
 
-    bool readonly() const;
-    void setReadonly(bool readonly);
-
     void initZoom();
     void initCanvasPos();
     void updateZoomAfterSizeChange();
 
-    //! NOTE Scales the view by the factor at the position of the view (e.g. pinch or wheel with Ctrl), within the possible zoom
-    void scaleBy(double factor, const muse::PointF& viewPos);
-
     //! NOTE The type and the position (logical) of the element for the context menu of the selection
-    engraving::ElementType selectionType() const;
-    std::optional<muse::PointF> selectionElementPos() const;
-    std::optional<muse::PointF> selectionElementViewPos() const;
+    engraving::ElementType selectionType() const override;
+    std::optional<muse::PointF> selectionElementLogicPos() const override;
+    std::optional<muse::PointF> selectionElementViewPos() const override;
 
     // INotationViewController
     void zoomIn() override;
@@ -103,6 +95,5 @@ private:
 
     INotationView* m_view = nullptr;
     std::vector<int> m_possibleZoomPercentages;
-    bool m_readonly = false;
 };
 }

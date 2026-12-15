@@ -22,27 +22,22 @@
 
 #include "notationscenecontroller.h"
 
-#include "notationviewcontroller.h"
+#include "../inotationviewcontroller.h"
+#include "../inotationscene.h"
+#include "../inotationview.h"
 #include "../elementpopuptypes.h"
 
 using namespace mu::notation;
 
 NotationSceneController::NotationSceneController(INotationScene* scene,
-                                                 NotationViewController* viewController,
                                                  const muse::modularity::ContextPtr& iocCtx)
-    : muse::Contextable(iocCtx), m_scene(scene), m_viewController(viewController)
+    : muse::Contextable(iocCtx), m_scene(scene)
 {
 }
 
 void NotationSceneController::init()
 {
-    IF_ASSERT_FAILED(m_viewController) {
-        return;
-    }
-
-    if (!m_viewController->readonly()) {
-        commandsController()->setSceneController(this);
-    }
+    commandsController()->setSceneController(this);
 }
 
 void NotationSceneController::deinit()
@@ -54,7 +49,7 @@ void NotationSceneController::deinit()
 
 INotationViewController* NotationSceneController::viewController() const
 {
-    return m_viewController;
+    return m_scene->view()->viewController();
 }
 
 void NotationSceneController::openContextMenuOfSelection()
@@ -63,11 +58,12 @@ void NotationSceneController::openContextMenuOfSelection()
         return;
     }
 
-    IF_ASSERT_FAILED(m_viewController) {
+    auto vc = viewController();
+    IF_ASSERT_FAILED(vc) {
         return;
     }
 
-    m_scene->showContextMenu(m_viewController->selectionType(), m_viewController->selectionElementViewPos());
+    m_scene->showContextMenu(vc->selectionType(), vc->selectionElementViewPos());
 }
 
 bool NotationSceneController::elementHasEditPopup(const EngravingItem* item) const

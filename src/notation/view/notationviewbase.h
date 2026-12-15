@@ -69,19 +69,17 @@ public:
     //! The host calls it when the context is available (e.g. the QML item after it is created), the next calls do nothing
     void init();
 
-    //! NOTE The size of the view
-    void setViewSize(const muse::SizeF& size) override;
-    muse::SizeF viewSize() const override;
-
-    //! NOTE The zoom and the navigation of the view, it receives the commands of the view (if not readonly)
-    NotationViewController* viewController() const;
-
+    // INotationView
+    INotationViewController* viewController() const override;
     //! NOTE The input of the view: the scroll, the zoom gesture and the dragging of the canvas
     NotationViewInputController* viewInputController() const;
 
-    // INotationView
     INotationPtr notation() const override;
     muse::async::Notification notationChanged() const override;
+
+    //! NOTE The size of the view
+    void setViewSize(const muse::SizeF& size) override;
+    muse::SizeF viewSize() const override;
 
     muse::PointF viewportTopLeft() const override;
     muse::RectF notationContentRect() const override;
@@ -94,6 +92,8 @@ public:
     void zoomOut();
     double currentScaling() const override;
     void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
+    //! NOTE Scales the view by the factor at the position of the view (e.g. pinch or wheel with Ctrl), within the possible zoom
+    void scaleBy(double factor, const muse::PointF& viewPos) override;
 
     void scrollHorizontal(double position);
     void scrollVertical(double position);
@@ -211,8 +211,8 @@ private:
     INotationPtr m_notation;
     ViewTransform m_transform;
 
-    std::unique_ptr<NotationViewController> m_viewController;
-    std::unique_ptr<NotationViewInputController> m_viewInputController;
+    std::shared_ptr<NotationViewController> m_viewController;
+    std::shared_ptr<NotationViewInputController> m_viewInputController;
 
     bool m_syncMatrixWithViewState = false;
     bool m_isLocalMatrixUpdate = false;

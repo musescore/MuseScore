@@ -76,12 +76,10 @@ static bool seekAllowed(const mu::engraving::EngravingItem* element)
     return muse::contains(ALLOWED_TYPES, element->type());
 }
 
-NotationSceneInputController::NotationSceneInputController(INotationView* view,
-                                                           INotationScene* scene,
-                                                           INotationSceneController* sceneController,
+NotationSceneInputController::NotationSceneInputController(INotationScene* scene,
                                                            NotationViewInputController* viewInputController,
                                                            const muse::modularity::ContextPtr& iocCtx)
-    : muse::Contextable(iocCtx), m_view(view), m_scene(scene), m_sceneController(sceneController),
+    : muse::Contextable(iocCtx), m_view(scene->view()), m_scene(scene), m_sceneController(scene->sceneController()),
     m_viewInputController(viewInputController)
 {
     IF_ASSERT_FAILED(m_viewInputController) {

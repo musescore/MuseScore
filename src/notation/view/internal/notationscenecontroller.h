@@ -34,7 +34,7 @@ class NotationSceneController : public INotationSceneController, public muse::Co
     muse::ContextInject<INotationCommandsController> commandsController = { this };
 
 public:
-    NotationSceneController(INotationScene* scene, NotationViewController* viewController, const muse::modularity::ContextPtr& iocCtx);
+    NotationSceneController(INotationScene* scene, const muse::modularity::ContextPtr& iocCtx);
 
     void init();
     void deinit();
@@ -50,6 +50,5 @@ public:
 
 private:
     INotationScene* m_scene = nullptr;
-    NotationViewController* m_viewController = nullptr;
 };
 }

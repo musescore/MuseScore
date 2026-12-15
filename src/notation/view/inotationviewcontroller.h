@@ -22,11 +22,10 @@
 
 #pragma once
 
-#include "notation/types/viewmode.h"
+#include "draw/types/geometry.h"
 
-namespace mu::engraving {
-class EngravingItem;
-}
+#include "notation/types/viewmode.h"
+#include "engraving/types/types.h"
 
 namespace mu::notation {
 class INotationViewController
@@ -49,6 +48,11 @@ public:
     virtual void previousPage() = 0;
     virtual void startOfScore() = 0;
     virtual void endOfScore() = 0;
+
+    //! NOTE The type and the position (logical) of the element for the context menu of the selection
+    virtual engraving::ElementType selectionType() const = 0;
+    virtual std::optional<muse::PointF> selectionElementLogicPos() const = 0;
+    virtual std::optional<muse::PointF> selectionElementViewPos() const = 0;
 
     // diagnostic
     virtual void redrawView() = 0;

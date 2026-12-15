@@ -261,18 +261,3 @@ TEST_F(Notation_NotationViewBaseTests, NotationChanged_RedrawsTheChangedAreaOfTh
     ASSERT_EQ(m_view->redraws.size(), 1u);
     EXPECT_EQ(m_view->redraws.front(), m_view->fromLogical(logicRect));
 }
-
-TEST_F(Notation_NotationViewBaseTests, Init_CreatesTheViewController_ItFollowsTheReadonlyOfTheView)
-{
-    //! [WHEN] The view without the scene is inited
-    m_view->init();
-
-    //! [THEN] The view controller works through the view
-    ASSERT_NE(m_view->viewController(), nullptr);
-
-    //! [WHEN] The view becomes readonly
-    m_view->setReadonly(true);
-
-    //! [THEN] The view controller is readonly too
-    EXPECT_TRUE(m_view->viewController()->readonly());
-}

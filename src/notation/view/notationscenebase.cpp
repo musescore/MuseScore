@@ -192,20 +192,17 @@ void NotationSceneBase::init()
 
     m_view->init();
 
-    m_sceneController = std::make_shared<NotationSceneController>(this, m_view->viewController(), iocContext());
+    m_sceneController = std::make_shared<NotationSceneController>(this, iocContext());
     m_sceneController->init();
 
     m_inputController = createInputController();
-    m_inputController->setReadonly(view()->readonly());
     m_inputController->init();
 }
 
-std::unique_ptr<NotationSceneInputController> NotationSceneBase::createInputController()
+std::shared_ptr<NotationSceneInputController> NotationSceneBase::createInputController()
 {
-    return std::make_unique<NotationSceneInputController>(
-        m_view.get(),
+    return std::make_shared<NotationSceneInputController>(
         this,
-        m_sceneController.get(),
         m_view->viewInputController(),
         iocContext());
 }
@@ -215,7 +212,7 @@ NotationSceneInputController* NotationSceneBase::inputController() const
     return m_inputController.get();
 }
 
-NotationSceneController* NotationSceneBase::sceneController() const
+INotationSceneController* NotationSceneBase::sceneController() const
 {
     return m_sceneController.get();
 }
@@ -859,10 +856,6 @@ void NotationSceneBase::endOutgoingDrag()
 void NotationSceneBase::showContextMenu(ElementType elementType, const std::optional<PointF>& viewPos)
 {
     TRACEFUNC;
-
-    if (view()->readonly()) {
-        return;
-    }
 
     const SizeF viewSize = m_view->viewSize();
     const PointF pos = viewPos ? *viewPos : PointF(viewSize.width() / 2.0, viewSize.height() / 2.0);
