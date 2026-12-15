@@ -309,7 +309,7 @@ MenuItem* AppMenuModel::makeViewMenu()
             makeMenuItem(ShowSoundFlagsCommand::id),
         }, "menu-show"),
         makeSeparator(),
-        makeMenuItem(DOCK_RESTORE_DEFAULT_LAYOUT_COMMAND),
+        makeMenuItem(RestoreDefaultLayoutCommand::id),
     };
 
     return makeMenu(TranslatableString("appshell/menu/view", "&View"), viewItems, "menu-view");
@@ -427,7 +427,7 @@ MenuItem* AppMenuModel::makeHelpMenu(bool addDiagnosticsSubMenu)
     MenuItemList helpItems;
 
     if (updateConfiguration()->isAppUpdatable()) {
-        helpItems << makeMenuItem(UPDATE_CHECK_COMMAND);
+        helpItems << makeMenuItem(CheckForUpdateCommand::id);
         helpItems << makeSeparator();
     }
 
@@ -461,22 +461,22 @@ MenuItem* AppMenuModel::makeHelpMenu(bool addDiagnosticsSubMenu)
 MenuItem* AppMenuModel::makeDiagnosticsMenu()
 {
     MenuItemList items {
-        makeMenuItem(DIAGNOSTICS_SAVE_FILES_COMMAND),
+        makeMenuItem(SaveFilesCommand::id),
         makeMenuItem(ReloadPlaybackCacheCommand::id),
         makeMenu(TranslatableString("appshell/menu/diagnostics", "&System"), makeItems({
-            DIAGNOSTICS_SHOW_PATHS_COMMAND,
-            DIAGNOSTICS_SHOW_GRAPHICSINFO_COMMAND,
-            DIAGNOSTICS_SHOW_PROFILER_COMMAND
+            ShowPathsCommand::id,
+            ShowGraphicsInfoCommand::id,
+            ShowProfilerCommand::id
         }), "menu-system")
     };
 
     if (isMuseSamplerModuleAdded()) {
         MenuItemList museSamplerItems {
-            makeMenuItem(MUSESAMPLER_CHECK_COMMAND),
+            makeMenuItem(CheckCommand::id),
         };
 
         if (globalConfiguration()->devModeEnabled()) {
-            museSamplerItems << makeMenuItem(MUSESAMPLER_RELOAD_COMMAND);
+            museSamplerItems << makeMenuItem(ReloadCommand::id);
         }
 
         items << makeMenu(TranslatableString("appshell/menu/diagnostics", "&MuseSampler"), museSamplerItems, "menu-musesampler");
@@ -484,21 +484,21 @@ MenuItem* AppMenuModel::makeDiagnosticsMenu()
 
     if (globalConfiguration()->devModeEnabled()) {
         MenuItemList actionsItems = makeItems({
-            DIAGNOSTICS_SHOW_ACTIONS_COMMAND,
-            DIAGNOSTICS_SHOW_RCOMMANDS_COMMAND
+            ShowActionsCommand::id,
+            ShowRCommandsCommand::id
         });
 
         MenuItemList accessibilityItems = makeItems({
-            DIAGNOSTICS_SHOW_NAVIGATION_TREE_COMMAND,
-            DIAGNOSTICS_SHOW_ACCESSIBLE_TREE_COMMAND,
-            DIAGNOSTICS_DUMP_ACCESSIBLE_TREE_COMMAND
+            ShowNavigationTreeCommand::id,
+            ShowAccessibleTreeCommand::id,
+            DumpAccessibleTreeCommand::id
         });
 
         MenuItemList engravingItems = makeItems({
             {
-                DIAGNOSTICS_SHOW_ENGRAVING_ELEMENTS_COMMAND,
-                DIAGNOSTICS_SHOW_ENGRAVING_UNDOSTACK_COMMAND,
-                DIAGNOSTICS_SHOW_ENGRAVING_STYLE_COMMAND
+                ShowEngravingElementsCommand::id,
+                ShowEngravingUndoStackCommand::id,
+                ShowEngravingStyleCommand::id
             },
             {
                 SHOW_ELEMENT_BOUNDING_RECTS_COMMAND,
@@ -522,19 +522,19 @@ MenuItem* AppMenuModel::makeDiagnosticsMenu()
         };
 
         MenuItemList testflowItems {
-            makeMenuItem(TESTFLOW_OPEN_SCRIPTS_COMMAND),
+            makeMenuItem(OpenScriptsCommand::id),
         };
 
 #ifdef MUSE_MODULE_VST
         MenuItemList vstItems = makeItems({
-            VST_USE_OLDVIEW_COMMAND,
-            VST_USE_NEWVIEW_COMMAND
+            UseOldViewCommand::id,
+            UseNewViewCommand::id
         });
 #endif
 
         MenuItemList audioItems = makeItems({
-            AUDIO_DEV_USE_DRIVER_MODE_COMMAND,
-            AUDIO_DEV_USE_HYBRID_MODE_COMMAND
+            UseDriverModeCommand::id,
+            UseHybridModeCommand::id
         });
 
         items << makeMenu(TranslatableString("appshell/menu/diagnostics", "A&ctions"), actionsItems, "menu-diagnostics-actions")

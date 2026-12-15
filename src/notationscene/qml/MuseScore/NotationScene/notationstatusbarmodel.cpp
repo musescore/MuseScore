@@ -99,7 +99,7 @@ void NotationStatusBarModel::init()
 
     m_concertPitchItem = makeMenuItem(ToggleConcertPitchCommand::id);
 #ifdef MUSE_MODULE_WORKSPACE
-    m_currentWorkspaceItem = makeMenuItem(WORKSPACES_CONFIGURE_COMMAND);
+    m_currentWorkspaceItem = makeMenuItem(ConfigureWorkspacesCommand::id);
 #else
     m_currentWorkspaceItem = new MenuItem(this);
 #endif

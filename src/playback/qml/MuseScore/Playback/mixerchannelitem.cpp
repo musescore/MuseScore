@@ -48,10 +48,6 @@ static constexpr float BALANCE_SCALING_FACTOR = 100.f;
 
 static constexpr int OUTPUT_RESOURCE_COUNT_LIMIT = 4;
 
-static const std::string TRACK_ID_KEY("trackId");
-static const std::string RESOURCE_ID_KEY("resourceId");
-static const std::string CHAIN_ORDER_KEY("chainOrder");
-
 MixerChannelItem::MixerChannelItem(QObject* parent, Type type, bool outputOnly, audio::TrackId trackId)
     : QObject(parent), muse::Contextable(muse::iocCtxForQmlObject(this)),
     m_type(type),
@@ -684,9 +680,10 @@ InputResourceItem* MixerChannelItem::buildInputResourceItem()
             return;
         }
 
-        rcommand::CommandQuery aq(VST_OPEN_INSTRUMENT_EDITOR_COMMAND);
-        aq.addParam(TRACK_ID_KEY, Val(m_trackId));
-        aq.addParam(RESOURCE_ID_KEY, Val(newItem->params().resourceMeta.id));
+        OpenInstrumentEditorCommand command;
+        command.trackId = m_trackId;
+        command.resourceId = newItem->params().resourceMeta.id;
+        rcommand::CommandQuery aq = rcommand::make_query(command.id, rcommand::toInputParams(command));
 
         openEditor(newItem, aq);
     });
@@ -721,11 +718,11 @@ OutputResourceItem* MixerChannelItem::buildOutputResourceItem(const audio::Audio
             return;
         }
 
-        rcommand::CommandQuery aq(VST_OPEN_FX_EDITOR_COMMAND);
-
-        aq.addParam(TRACK_ID_KEY, Val(m_trackId));
-        aq.addParam(RESOURCE_ID_KEY, Val(newItem->params().resourceMeta.id));
-        aq.addParam(CHAIN_ORDER_KEY, Val(newItem->params().chainOrder));
+        OpenFxEditorCommand command;
+        command.trackId = m_trackId;
+        command.resourceId = newItem->params().resourceMeta.id;
+        command.chainOrder = newItem->params().chainOrder;
+        rcommand::CommandQuery aq = rcommand::make_query(command.id, rcommand::toInputParams(command));
 
         openEditor(newItem, aq);
     });

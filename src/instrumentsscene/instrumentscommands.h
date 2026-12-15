@@ -20,11 +20,27 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
- #pragma once
+#pragma once
 
- #include "rcommand/commandtypes.h"
+#include "rcommand/typedcommand.h"
 
 namespace mu::instrumentsscene {
-inline static const muse::rcommand::Command INSTRUMENTS_SELECT_COMMAND("command://instruments/select");
-inline static const muse::rcommand::Command INSTRUMENTS_CHANGE_COMMAND("command://instruments/change");
+using muse::MnemonicString;
+using muse::TranslatableString;
+using muse::rcommand::Command;
+using muse::rcommand::Availability;
+
+struct SelectInstrumentsCommand {
+    cprop_decl id = Command("command://instruments/select");
+    cprop_decl title = MnemonicString("action", "Add/remove instruments…");
+    cprop_decl description = TranslatableString("action", "Add/remove instruments");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct ChangeInstrumentCommand {
+    cprop_decl id = Command("command://instruments/change");
+    cprop_decl title = MnemonicString("action", "Select instrument…");
+    cprop_decl description = TranslatableString("action", "Select instrument");
+    cprop_decl availabilities = Availability::All;
+};
 }

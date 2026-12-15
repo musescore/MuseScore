@@ -206,7 +206,7 @@ void NotationPageModel::toggleDock(const QString& name)
         return;
     }
 
-    commandDispatcher()->dispatch(dock::DOCK_TOGGLE_COMMAND, { { "dock_name", muse::Val(name) } });
+    commandDispatcher()->dispatch(dock::ToggleCommand { .dockName = name.toStdString() });
 }
 
 void NotationPageModel::scheduleUpdatePercussionPanelVisibility()
@@ -240,8 +240,10 @@ void NotationPageModel::doUpdatePercussionPanelVisibility()
             return;
         }
 
-        commandDispatcher()->dispatch(dock::DOCK_SET_OPEN_COMMAND,
-                                      { { "dock_name", muse::Val(PERCUSSION_PANEL_NAME) }, { "open", muse::Val(open) } });
+        commandDispatcher()->dispatch(dock::SetOpenCommand {
+            .dockName = PERCUSSION_PANEL_NAME.toStdString(),
+            .open = open
+        });
     };
 
     const PercussionPanelAutoShowMode autoShowMode = notationSceneConfiguration()->percussionPanelAutoShowMode();
@@ -337,8 +339,10 @@ void NotationPageModel::doUpdateExtensionsToolBarVisibility()
             return;
         }
 
-        commandDispatcher()->dispatch(dock::DOCK_SET_OPEN_COMMAND,
-                                      { { "dock_name", muse::Val(EXTENSIONS_TOOLBAR_NAME) }, { "open", muse::Val(open) } });
+        commandDispatcher()->dispatch(dock::SetOpenCommand {
+            .dockName = EXTENSIONS_TOOLBAR_NAME.toStdString(),
+            .open = open
+        });
     };
 
     muse::extensions::ManifestList enabledExtensions = extensionsProvider()->manifestList(muse::extensions::Filter::Enabled);

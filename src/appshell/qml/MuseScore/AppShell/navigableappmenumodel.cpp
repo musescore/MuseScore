@@ -184,7 +184,7 @@ void NavigableAppMenuModel::setOpenedMenuId(QString openedMenuId)
 
     //! NOTE: after opening the menu, position on the first control
     if (navigationStarted && menuOpened) {
-        commandDispatcher()->dispatch(FIRST_CONTROL_COMMAND);
+        commandDispatcher()->dispatch(FirstControlCommand {});
     }
 
     emit openedMenuIdChanged(m_openedMenuId);

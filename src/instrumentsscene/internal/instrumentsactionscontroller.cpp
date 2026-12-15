@@ -41,8 +41,8 @@ static const muse::Uri NOTATION_REVIEW_PAGE_URI("musescore://notation/review");
 
 void InstrumentsActionsController::init()
 {
-    commandDispatcher()->onRequest(this, INSTRUMENTS_SELECT_COMMAND, [this]() { selectInstruments(); return muse::make_ok(); });
-    commandDispatcher()->onRequest(this, INSTRUMENTS_CHANGE_COMMAND, [this]() { changeInstrument(); return muse::make_ok(); });
+    commandDispatcher()->onRequest<SelectInstrumentsCommand>(this, [this]() { selectInstruments(); return muse::make_ok(); });
+    commandDispatcher()->onRequest<ChangeInstrumentCommand>(this, [this]() { changeInstrument(); return muse::make_ok(); });
 }
 
 void InstrumentsActionsController::selectInstruments()
