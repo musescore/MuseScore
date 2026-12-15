@@ -23,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <functional>
 
 #include "engraving/dom/beam.h"
 #include "engraving/dom/chord.h"
@@ -43,6 +44,7 @@
 
 #include "engraving/editing/editclef.h"
 #include "engraving/editing/editkeysig.h"
+#include "engraving/editing/editnote.h"
 #include "engraving/editing/editstavesharing.h"
 #include "engraving/editing/edittimesig.h"
 #include "engraving/editing/flip.h"
@@ -4608,4 +4610,113 @@ TEST_F(Engraving_StaveSharingTests, testKeySigsAtMidMeasureSharingChange)
     EXPECT_GT(keySigSeg->width(), 0.0);
 
     delete score;
+}
+
+// "staff N, bar M: text" for every stave sharing label, in score order
+static std::vector<std::string> collectSharingLabels(const Score* score)
+{
+    std::vector<std::string> labels;
+    int bar = 1;
+    for (const Measure* m = score->firstMeasure(); m; m = m->nextMeasure(), ++bar) {
+        for (const Segment* seg = m->first(); seg; seg = seg->next()) {
+            for (const EngravingItem* e : seg->annotations()) {
+                if (e->isStaveSharingLabel()) {
+                    labels.push_back("staff " + std::to_string(e->staffIdx() + 1) + ", bar " + std::to_string(bar) + ": "
+                                     + toStaveSharingLabel(e)->plainText().toStdString());
+                }
+            }
+        }
+    }
+    return labels;
+}
+
+// Undoing a change that rewrites measures must not leave stale items behind,
+// otherwise a following edit can touch freed items
+static void runUndoMeasureRewriteTest(const std::function<void(Transaction&, MasterScore*)>& rewrite, size_t expectedMeasureCount)
+{
+    const std::vector<std::string> expectedLabels { "staff 6, bar 1: a 2", "staff 6, bar 4: (a 2)" };
+
+    // [GIVEN] Two groups of shared staves, with "(a 2)" at bar 4
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"undoJoinMeasuresSharedStave.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+    ASSERT_EQ(score->nmeasures(), 4u);
+    ASSERT_EQ(collectSharingLabels(score), expectedLabels);
+    // Bar 4 must wrap to a new system by width, without a system break.
+    // Only then is its "(a 2)" label removed and created again during layout
+    ASSERT_NE(score->crMeasure(2)->system(), score->crMeasure(3)->system());
+
+    // [WHEN] The measures are rewritten
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Rewrite measures"), [&](Transaction& tx) {
+        rewrite(tx, score);
+    });
+    ASSERT_EQ(score->nmeasures(), expectedMeasureCount);
+
+    // [WHEN] The rewrite is undone
+    score->undoRedo(true, nullptr);
+
+    // [THEN] The original measures and labels are back
+    ASSERT_EQ(score->nmeasures(), 4u);
+    for (const Measure* m = score->firstMeasure(); m; m = m->nextMeasure()) {
+        EXPECT_EQ(m->timesig(), Fraction(4, 4));
+    }
+    ASSERT_EQ(collectSharingLabels(score), expectedLabels);
+
+    // [WHEN] A piccolo note is raised
+    ChordRest* cr = score->firstMeasure()->findChordRest(Fraction(0, 1), 0);
+    ASSERT_TRUE(cr && cr->isChord());
+    Note* note = toChord(cr)->upNote();
+    const int pitch = note->pitch();
+    score->select(note);
+    ASSERT_EQ(score->selection().element(), note);
+
+    score->transactionManager()->transaction(muse::TranslatableString::untranslatable("Pitch up"), [&](Transaction&) {
+        EditNote::upDown(score, true, UpDownMode::CHROMATIC);
+    });
+
+    // [THEN] The pitch is raised and the labels are unchanged
+    EXPECT_EQ(note->pitch(), pitch + 1);
+    EXPECT_EQ(collectSharingLabels(score), expectedLabels);
+    EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testEditAfterUndoingJoinMeasures)
+{
+    runUndoMeasureRewriteTest([](Transaction& tx, MasterScore* score) {
+        Measure* m3 = score->crMeasure(2);
+        Measure* m4 = score->crMeasure(3);
+        SplitJoinMeasure::joinMeasures(tx, score, m3->tick(), m4->tick());
+    }, 3);
+}
+
+// Bars before the time signature are kept, the rest (4 quarters each) are rewritten into 3/4
+static void runUndoAddTimeSigTest(size_t bar, size_t expectedMeasureCount)
+{
+    runUndoMeasureRewriteTest([bar](Transaction& tx, MasterScore* score) {
+        TimeSig* ts = Factory::createTimeSig(score->dummy());
+        ts->setSig(Fraction(3, 4), TimeSigType::NORMAL);
+        EditTimeSig::addTimeSig(tx, score, score->crMeasure(bar - 1), 0, ts, false);
+    }, expectedMeasureCount);
+}
+
+TEST_F(Engraving_StaveSharingTests, testEditAfterUndoingAddTimeSigBar1)
+{
+    runUndoAddTimeSigTest(1, 6);
+}
+
+TEST_F(Engraving_StaveSharingTests, testEditAfterUndoingAddTimeSigBar2)
+{
+    runUndoAddTimeSigTest(2, 5);
+}
+
+TEST_F(Engraving_StaveSharingTests, testEditAfterUndoingAddTimeSigBar3)
+{
+    runUndoAddTimeSigTest(3, 5);
+}
+
+TEST_F(Engraving_StaveSharingTests, testEditAfterUndoingAddTimeSigBar4)
+{
+    runUndoAddTimeSigTest(4, 5);
 }

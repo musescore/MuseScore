@@ -1,0 +1,4242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<museScore version="5.00">
+  <programVersion>5.0.0</programVersion>
+  <programRevision>2f9111d</programRevision>
+  <Score>
+    <Style>
+      <pageWidth>8.5</pageWidth>
+      <pageHeight>11</pageHeight>
+      <pagePrintableWidth>7.3189</pagePrintableWidth>
+      <pageEvenLeftMargin>0.590551</pageEvenLeftMargin>
+      <pageOddLeftMargin>0.590551</pageOddLeftMargin>
+      <pageEvenTopMargin>0.590551</pageEvenTopMargin>
+      <pageEvenBottomMargin>0.590551</pageEvenBottomMargin>
+      <pageOddTopMargin>0.590551</pageOddTopMargin>
+      <pageOddBottomMargin>0.590551</pageOddBottomMargin>
+      <pageTwosided>1</pageTwosided>
+      <staffUpperBorder>7</staffUpperBorder>
+      <staffLowerBorder>7</staffLowerBorder>
+      <staffHeaderFooterPadding>1</staffHeaderFooterPadding>
+      <staffDistance>6.5</staffDistance>
+      <instrumentNameOffset>1</instrumentNameOffset>
+      <akkoladeDistance>6.5</akkoladeDistance>
+      <minSystemDistance>8.5</minSystemDistance>
+      <maxSystemDistance>15</maxSystemDistance>
+      <alignSystemToMargin>1</alignSystemToMargin>
+      <instrumentNamesShowTranspositionLong>1</instrumentNamesShowTranspositionLong>
+      <instrumentNamesShowTranspositionShort>1</instrumentNamesShowTranspositionShort>
+      <instrumentNamesFormatLong>name-in-transp-num</instrumentNamesFormatLong>
+      <instrumentNamesCustomFormatLong>$name in $transposition $number</instrumentNamesCustomFormatLong>
+      <instrumentNamesFormatShort>name-in-transp-num</instrumentNamesFormatShort>
+      <instrumentNamesCustomFormatShort>$name in $transposition $number</instrumentNamesCustomFormatShort>
+      <instrumentNamesAlignLong>right-right</instrumentNamesAlignLong>
+      <instrumentNamesAlignShort>right-right</instrumentNamesAlignShort>
+      <instrumentNamesStackVertically>0</instrumentNamesStackVertically>
+      <instrumentNamesAlignIncludeGroupBrackets>1</instrumentNamesAlignIncludeGroupBrackets>
+      <instrumentNumeralsTrailingDotSingle>0</instrumentNumeralsTrailingDotSingle>
+      <instrumentNumeralsTrailingDotMultiple>0</instrumentNumeralsTrailingDotMultiple>
+      <instrumentNumeralsOrientation>horizontal</instrumentNumeralsOrientation>
+      <instrumentNumeralsVerticalThreshold>2</instrumentNumeralsVerticalThreshold>
+      <instrumentNumeralsHorizontalThreshold>2</instrumentNumeralsHorizontalThreshold>
+      <instrumentNumeralsHyphenEnable>1</instrumentNumeralsHyphenEnable>
+      <instrumentNumeralsHyphenThreshold>1</instrumentNumeralsHyphenThreshold>
+      <textForUnisonLabel>a </textForUnisonLabel>
+      <unisonLabelRestateOnNewSystem>auto</unisonLabelRestateOnNewSystem>
+      <sharedOnStaffNumeralsFollowInstrumentNumerals>1</sharedOnStaffNumeralsFollowInstrumentNumerals>
+      <sharedOnStaffNumeralsTrailingDotSingle>0</sharedOnStaffNumeralsTrailingDotSingle>
+      <sharedOnStaffNumeralsTrailingDotMultiple>0</sharedOnStaffNumeralsTrailingDotMultiple>
+      <sharedOnStaffNumeralsHyphenEnable>1</sharedOnStaffNumeralsHyphenEnable>
+      <sharedOnStaffNumeralsHyphenThreshold>1</sharedOnStaffNumeralsHyphenThreshold>
+      <staveSharingInstrChangePlayerNum>1</staveSharingInstrChangePlayerNum>
+      <windsNameByGroup>1</windsNameByGroup>
+      <vocalsNameByGroup>1</vocalsNameByGroup>
+      <stringsNameByGroup>0</stringsNameByGroup>
+      <othersNameByGroup>0</othersNameByGroup>
+      <enableVerticalSpread>1</enableVerticalSpread>
+      <spreadSystem>2.5</spreadSystem>
+      <spreadSquareBracket>1.2</spreadSquareBracket>
+      <spreadCurlyBracket>1.1</spreadCurlyBracket>
+      <minSystemSpread>8.5</minSystemSpread>
+      <maxSystemSpread>32</maxSystemSpread>
+      <minStaffSpread>3.5</minStaffSpread>
+      <maxStaffSpread>20</maxStaffSpread>
+      <maxAkkoladeDistance>6.5</maxAkkoladeDistance>
+      <maxPageFillSpread>6</maxPageFillSpread>
+      <lyricsPlacement>1</lyricsPlacement>
+      <lyricsPosAbove x="0" y="-2"/>
+      <lyricsPosBelow x="0" y="3"/>
+      <lyricsMinTopDistance>1</lyricsMinTopDistance>
+      <lyricsMinBottomDistance>1.5</lyricsMinBottomDistance>
+      <lyricsMinDistance>0.25</lyricsMinDistance>
+      <lyricsLineHeight>1</lyricsLineHeight>
+      <lyricsDashMinLength>0.4</lyricsDashMinLength>
+      <lyricsDashMaxLength>0.6</lyricsDashMaxLength>
+      <lyricsDashMaxDistance>16</lyricsDashMaxDistance>
+      <lyricsDashForce>1</lyricsDashForce>
+      <lyricsDashFirstAndLastGapAreHalf>1</lyricsDashFirstAndLastGapAreHalf>
+      <lyricsAlignVerseNumber>1</lyricsAlignVerseNumber>
+      <lyricsLineThickness>0.1</lyricsLineThickness>
+      <lyricsMelismaAlign>left,baseline</lyricsMelismaAlign>
+      <lyricsMelismaPad>0.2</lyricsMelismaPad>
+      <lyricsDashPad>0.05</lyricsDashPad>
+      <lyricsDashLineThickness>0.1</lyricsDashLineThickness>
+      <lyricsDashYposRatio>0.5</lyricsDashYposRatio>
+      <lyricsShowDashIfSyllableOnFirstNote>1</lyricsShowDashIfSyllableOnFirstNote>
+      <lyricsMelismaForce>0</lyricsMelismaForce>
+      <lyricsMelismaMinLength>1</lyricsMelismaMinLength>
+      <lyricsDashPosAtStartOfSystem>0</lyricsDashPosAtStartOfSystem>
+      <lyricsAvoidBarlines>1</lyricsAvoidBarlines>
+      <lyricsAutoCenterOnGrandStaff>0</lyricsAutoCenterOnGrandStaff>
+      <lyricsAutoCenterOnVocalStaves>0</lyricsAutoCenterOnVocalStaves>
+      <lyricsStackingOrder>1</lyricsStackingOrder>
+      <lyricsLimitDashCount>0</lyricsLimitDashCount>
+      <lyricsMaxDashCount>1</lyricsMaxDashCount>
+      <lyricsCenterDashedSyllables>0</lyricsCenterDashedSyllables>
+      <lyricsOddFontFace>Edwin</lyricsOddFontFace>
+      <lyricsOddFontSize>10</lyricsOddFontSize>
+      <lyricsOddLineSpacing>1</lyricsOddLineSpacing>
+      <lyricsOddFontSpatiumDependent>1</lyricsOddFontSpatiumDependent>
+      <lyricsOddFontStyle>0</lyricsOddFontStyle>
+      <lyricsOddColor r="0" g="0" b="0" a="255"/>
+      <lyricsOddAlign>center,baseline</lyricsOddAlign>
+      <lyricsOddFrameType>0</lyricsOddFrameType>
+      <lyricsOddFramePadding>0.2</lyricsOddFramePadding>
+      <lyricsOddFrameWidth>0.1</lyricsOddFrameWidth>
+      <lyricsOddFrameRound>0</lyricsOddFrameRound>
+      <lyricsOddFrameFgColor r="0" g="0" b="0" a="255"/>
+      <lyricsOddFrameBgColor r="255" g="255" b="255" a="0"/>
+      <lyricsOddPosition>center</lyricsOddPosition>
+      <lyricsEvenFontFace>Edwin</lyricsEvenFontFace>
+      <lyricsEvenFontSize>10</lyricsEvenFontSize>
+      <lyricsEvenLineSpacing>1</lyricsEvenLineSpacing>
+      <lyricsEvenFontSpatiumDependent>1</lyricsEvenFontSpatiumDependent>
+      <lyricsEvenFontStyle>0</lyricsEvenFontStyle>
+      <lyricsEvenColor r="0" g="0" b="0" a="255"/>
+      <lyricsEvenAlign>center,baseline</lyricsEvenAlign>
+      <lyricsEvenFrameType>0</lyricsEvenFrameType>
+      <lyricsEvenFramePadding>0.2</lyricsEvenFramePadding>
+      <lyricsEvenFrameWidth>0.1</lyricsEvenFrameWidth>
+      <lyricsEvenFrameRound>0</lyricsEvenFrameRound>
+      <lyricsEvenFrameFgColor r="0" g="0" b="0" a="255"/>
+      <lyricsEvenFrameBgColor r="255" g="255" b="255" a="0"/>
+      <lyricsEvenPosition>center</lyricsEvenPosition>
+      <figuredBassFontFamily>MScoreBC</figuredBassFontFamily>
+      <figuredBassYOffset>6</figuredBassYOffset>
+      <figuredBassLineHeight>1</figuredBassLineHeight>
+      <figuredBassAlignment>0</figuredBassAlignment>
+      <figuredBassStyle>0</figuredBassStyle>
+      <systemFrameDistance>7</systemFrameDistance>
+      <frameSystemDistance>7</frameSystemDistance>
+      <paddingToNotationAbove>2</paddingToNotationAbove>
+      <paddingToNotationBelow>2</paddingToNotationBelow>
+      <minMeasureWidth>8</minMeasureWidth>
+      <barWidth>0.18</barWidth>
+      <doubleBarWidth>0.18</doubleBarWidth>
+      <endBarWidth>0.55</endBarWidth>
+      <dashBarWidth>0.18</dashBarWidth>
+      <dashBarDash>0.6</dashBarDash>
+      <dashBarGap>0.57</dashBarGap>
+      <doubleBarDistance>0.37</doubleBarDistance>
+      <endBarDistance>0.37</endBarDistance>
+      <repeatBarlineDotSeparation>0.37</repeatBarlineDotSeparation>
+      <repeatBarTips>0</repeatBarTips>
+      <startBarlineSingle>0</startBarlineSingle>
+      <startBarlineMultiple>1</startBarlineMultiple>
+      <maskBarlinesForText>1</maskBarlinesForText>
+      <bracketWidth>0.45</bracketWidth>
+      <bracketDistance>0.45</bracketDistance>
+      <akkoladeWidth>1.5</akkoladeWidth>
+      <akkoladeBarDistance>0.35</akkoladeBarDistance>
+      <groupBracketLineWidth>0.11</groupBracketLineWidth>
+      <groupBracketHookLen>1</groupBracketHookLen>
+      <groupBracketTextOrientation>vertical</groupBracketTextOrientation>
+      <groupBracketTextAlign>0</groupBracketTextAlign>
+      <groupBracketHangTextIntoMargin>1</groupBracketHangTextIntoMargin>
+      <groupBracketDistanceToNames>1</groupBracketDistanceToNames>
+      <groupBracketDistanceToGroupBracket>1</groupBracketDistanceToGroupBracket>
+      <dividerLeft>0</dividerLeft>
+      <dividerLeftSym>systemDivider</dividerLeftSym>
+      <dividerLeftX>0</dividerLeftX>
+      <dividerLeftY>0</dividerLeftY>
+      <dividerRight>0</dividerRight>
+      <dividerRightSym>systemDivider</dividerRightSym>
+      <dividerRightX>0</dividerRightX>
+      <dividerRightY>0</dividerRightY>
+      <dividerLeftAlignToSystemBarline>1</dividerLeftAlignToSystemBarline>
+      <dividerRightAlignToSystemBarline>1</dividerRightAlignToSystemBarline>
+      <dividerLeftSize>1</dividerLeftSize>
+      <dividerRightSize>1</dividerRightSize>
+      <clefLeftMargin>0.75</clefLeftMargin>
+      <keysigLeftMargin>0.5</keysigLeftMargin>
+      <ambitusMargin>0.5</ambitusMargin>
+      <timesigLeftMargin>0.63</timesigLeftMargin>
+      <midClefKeyRightMargin>1</midClefKeyRightMargin>
+      <clefKeyRightMargin>0.8</clefKeyRightMargin>
+      <clefKeyDistance>0.75</clefKeyDistance>
+      <clefTimesigDistance>1</clefTimesigDistance>
+      <keyTimesigDistance>1</keyTimesigDistance>
+      <keyBarlineDistance>1</keyBarlineDistance>
+      <systemHeaderDistance>2.5</systemHeaderDistance>
+      <systemHeaderTimeSigDistance>2</systemHeaderTimeSigDistance>
+      <systemHeaderMinStartOfSystemDistance>1.25</systemHeaderMinStartOfSystemDistance>
+      <systemTrailerRightMargin>0.5</systemTrailerRightMargin>
+      <clefBarlineDistance>0.5</clefBarlineDistance>
+      <timesigBarlineDistance>0.5</timesigBarlineDistance>
+      <timeSigPlacement>normal</timeSigPlacement>
+      <timeSigCenterOnBarline>1</timeSigCenterOnBarline>
+      <timeSigVSMarginCentered>hangIntoMargin</timeSigVSMarginCentered>
+      <timeSigVSMarginNonCentered>rightAlignToBarline</timeSigVSMarginNonCentered>
+      <timeSigCenterAcrossStaveGroup>0</timeSigCenterAcrossStaveGroup>
+      <timeSigNormalStyle>normal</timeSigNormalStyle>
+      <timeSigNormalScale w="1" h="1"/>
+      <timeSigNormalScaleLock>1</timeSigNormalScaleLock>
+      <timeSigNormalNumDist>0</timeSigNormalNumDist>
+      <timeSigNormalY>0</timeSigNormalY>
+      <timeSigAboveStyle>normal</timeSigAboveStyle>
+      <timeSigAboveScale w="2" h="2"/>
+      <timeSigAboveScaleLock>1</timeSigAboveScaleLock>
+      <timeSigAboveNumDist>0.1</timeSigAboveNumDist>
+      <timeSigAboveY>-1</timeSigAboveY>
+      <timeSigAcrossStyle>narrow</timeSigAcrossStyle>
+      <timeSigAcrossScale w="4" h="4"/>
+      <timeSigAcrossScaleLock>1</timeSigAcrossScaleLock>
+      <timeSigAcrossNumDist>0.1</timeSigAcrossNumDist>
+      <timeSigAcrossY>0</timeSigAcrossY>
+      <useStraightNoteFlags>0</useStraightNoteFlags>
+      <stemWidth>0.1</stemWidth>
+      <shortenStem>1</shortenStem>
+      <stemLength>3.5</stemLength>
+      <shortStemStartLocation>1</shortStemStartLocation>
+      <shortestStem>2.5</shortestStem>
+      <combineVoice>1</combineVoice>
+      <beginRepeatLeftMargin>1</beginRepeatLeftMargin>
+      <minNoteDistance>0.35</minNoteDistance>
+      <barNoteDistance>1.25</barNoteDistance>
+      <barAccidentalDistance>0.65</barAccidentalDistance>
+      <noteBarDistance>1.5</noteBarDistance>
+      <spacingDensity>1</spacingDensity>
+      <measureSpacing>1.5</measureSpacing>
+      <measureRepeatNumberPos>-0.5</measureRepeatNumberPos>
+      <mrNumberSeries>0</mrNumberSeries>
+      <mrNumberEveryXMeasures>4</mrNumberEveryXMeasures>
+      <mrNumberSeriesWithParentheses>1</mrNumberSeriesWithParentheses>
+      <oneMeasureRepeatShow1>0</oneMeasureRepeatShow1>
+      <fourMeasureRepeatShowExtenders>0</fourMeasureRepeatShowExtenders>
+      <staffLineWidth>0.11</staffLineWidth>
+      <ledgerLineWidth>0.16</ledgerLineWidth>
+      <ledgerLineLength>0.33</ledgerLineLength>
+      <stemSlashPosition>2</stemSlashPosition>
+      <stemSlashAngle>40</stemSlashAngle>
+      <stemSlashThickness>0.125</stemSlashThickness>
+      <accidentalDistance>0.25</accidentalDistance>
+      <accidentalNoteDistance>0.25</accidentalNoteDistance>
+      <bracketedAccidentalPadding>0.175</bracketedAccidentalPadding>
+      <alignAccidentalsLeft>0</alignAccidentalsLeft>
+      <accidentalOrderFollowsNoteDisplacement>0</accidentalOrderFollowsNoteDisplacement>
+      <alignAccidentalOctavesAcrossSubChords>0</alignAccidentalOctavesAcrossSubChords>
+      <keepAccidentalSecondsTogether>0</keepAccidentalSecondsTogether>
+      <alignOffsetOctaveAccidentals>0</alignOffsetOctaveAccidentals>
+      <keysigAccidentalDistance>0.3</keysigAccidentalDistance>
+      <keysigNaturalDistance>0.4</keysigNaturalDistance>
+      <beamWidth>0.5</beamWidth>
+      <useWideBeams>0</useWideBeams>
+      <beamMinLen>1.1</beamMinLen>
+      <beamNoSlope>0</beamNoSlope>
+      <snapCustomBeamsToGrid>1</snapCustomBeamsToGrid>
+      <frenchStyleBeams>0</frenchStyleBeams>
+      <dotMag>1</dotMag>
+      <dotNoteDistance>0.5</dotNoteDistance>
+      <dotRestDistance>0.25</dotRestDistance>
+      <dotDotDistance>0.65</dotDotDistance>
+      <propertyDistanceHead>0.4</propertyDistanceHead>
+      <propertyDistanceStem>0.4</propertyDistanceStem>
+      <propertyDistance>0.4</propertyDistance>
+      <articulationMag>1</articulationMag>
+      <articulationPosAbove x="0" y="0"/>
+      <articulationAnchorDefault>2</articulationAnchorDefault>
+      <articulationAnchorLuteFingering>1</articulationAnchorLuteFingering>
+      <articulationAnchorOther>0</articulationAnchorOther>
+      <articulationStemHAlign>2</articulationStemHAlign>
+      <articulationKeepTogether>1</articulationKeepTogether>
+      <trillAlwaysShowCueNote>0</trillAlwaysShowCueNote>
+      <lastSystemFillLimit>0.3</lastSystemFillLimit>
+      <enableStaveSharing>1</enableStaveSharing>
+      <allowVoiceCrossing>0</allowVoiceCrossing>
+      <hairpinPlacement>1</hairpinPlacement>
+      <hairpinPosAbove x="0" y="-1.75"/>
+      <hairpinPosBelow x="0" y="1.75"/>
+      <hairpinLinePosAbove x="0" y="-1"/>
+      <hairpinLinePosBelow x="0" y="2"/>
+      <hairpinHeight>1.15</hairpinHeight>
+      <hairpinContHeight>0.5</hairpinContHeight>
+      <hairpinLineWidth>0.12</hairpinLineWidth>
+      <hairpinFontFace>Edwin</hairpinFontFace>
+      <hairpinFontSize>10</hairpinFontSize>
+      <hairpinLineSpacing>1</hairpinLineSpacing>
+      <hairpinFontSpatiumDependent>1</hairpinFontSpatiumDependent>
+      <hairpinFontStyle>2</hairpinFontStyle>
+      <hairpinColor r="0" g="0" b="0" a="255"/>
+      <hairpinTextAlign>left,baseline</hairpinTextAlign>
+      <hairpinFrameType>0</hairpinFrameType>
+      <hairpinFramePadding>0.2</hairpinFramePadding>
+      <hairpinFrameWidth>0.1</hairpinFrameWidth>
+      <hairpinFrameRound>0</hairpinFrameRound>
+      <hairpinFrameFgColor r="0" g="0" b="0" a="255"/>
+      <hairpinFrameBgColor r="255" g="255" b="255" a="0"/>
+      <hairpinPosition>left</hairpinPosition>
+      <hairpinText></hairpinText>
+      <hairpinCrescText>cresc.</hairpinCrescText>
+      <hairpinDecrescText>dim.</hairpinDecrescText>
+      <hairpinCrescContText>(cresc.)</hairpinCrescContText>
+      <hairpinDecrescContText>(dim.)</hairpinDecrescContText>
+      <hairpinLineStyle>solid</hairpinLineStyle>
+      <hairpinDashLineLen>3</hairpinDashLineLen>
+      <hairpinDashGapLen>3</hairpinDashGapLen>
+      <hairpinLineLineStyle>dashed</hairpinLineLineStyle>
+      <hairpinLineDashLineLen>6</hairpinLineDashLineLen>
+      <hairpinLineDashGapLen>9</hairpinLineDashGapLen>
+      <hairpinOffset x="0" y="0"/>
+      <pedalPlacement>1</pedalPlacement>
+      <pedalPosAbove x="0" y="-1"/>
+      <pedalPosBelow x="0" y="2.5"/>
+      <pedalLineWidth>0.11</pedalLineWidth>
+      <pedalLineStyle>solid</pedalLineStyle>
+      <pedalDashLineLen>4</pedalDashLineLen>
+      <pedalDashGapLen>4</pedalDashGapLen>
+      <pedalHookHeight>1.2</pedalHookHeight>
+      <pedalFontFace>Edwin</pedalFontFace>
+      <pedalFontSize>10</pedalFontSize>
+      <pedalLineSpacing>1</pedalLineSpacing>
+      <pedalFontSpatiumDependent>1</pedalFontSpatiumDependent>
+      <pedalMusicalSymbolsScale>1</pedalMusicalSymbolsScale>
+      <pedalFontStyle>0</pedalFontStyle>
+      <pedalColor r="0" g="0" b="0" a="255"/>
+      <pedalTextAlign>left,baseline</pedalTextAlign>
+      <pedalFrameType>0</pedalFrameType>
+      <pedalFramePadding>0.2</pedalFramePadding>
+      <pedalFrameWidth>0.1</pedalFrameWidth>
+      <pedalFrameRound>0</pedalFrameRound>
+      <pedalFrameFgColor r="0" g="0" b="0" a="255"/>
+      <pedalFrameBgColor r="255" g="255" b="255" a="0"/>
+      <pedalPosition>left</pedalPosition>
+      <pedalText>&lt;sym&gt;keyboardPedalPed&lt;/sym&gt;</pedalText>
+      <pedalHookText></pedalHookText>
+      <pedalContinueText>&lt;sym&gt;keyboardPedalParensLeft&lt;/sym&gt;&lt;sym&gt;keyboardPedalPed&lt;/sym&gt;&lt;sym&gt;keyboardPedalParensRight&lt;/sym&gt;</pedalContinueText>
+      <pedalContinueHookText></pedalContinueHookText>
+      <pedalEndText></pedalEndText>
+      <pedalRosetteEndText>&lt;sym&gt;keyboardPedalUp&lt;/sym&gt;</pedalRosetteEndText>
+      <pedalOffset x="0" y="0"/>
+      <trillPlacement>0</trillPlacement>
+      <trillPosAbove x="0" y="-0.5"/>
+      <trillPosBelow x="0" y="2"/>
+      <vibratoPlacement>0</vibratoPlacement>
+      <vibratoPosAbove x="0" y="-1"/>
+      <vibratoPosBelow x="0" y="1"/>
+      <harmonyFretDist>1</harmonyFretDist>
+      <minHarmonyDistance>0.5</minHarmonyDistance>
+      <harmonyHarmonyDistance>0.5</harmonyHarmonyDistance>
+      <maxHarmonyBarDistance>3</maxHarmonyBarDistance>
+      <maxChordShiftAbove>0</maxChordShiftAbove>
+      <maxChordShiftBelow>0</maxChordShiftBelow>
+      <harmonyPlacement>0</harmonyPlacement>
+      <romanNumeralPlacement>1</romanNumeralPlacement>
+      <nashvilleNumberPlacement>0</nashvilleNumberPlacement>
+      <harmonyVoiceLiteral>1</harmonyVoiceLiteral>
+      <harmonyVoicing>0</harmonyVoicing>
+      <harmonyDuration>0</harmonyDuration>
+      <chordSymbolAPosAbove x="0" y="-2.5"/>
+      <chordSymbolAPosBelow x="0" y="3.5"/>
+      <chordSymbolBPosAbove x="0" y="-5"/>
+      <chordSymbolBPosBelow x="0" y="3.5"/>
+      <romanNumeralPosAbove x="0" y="-2.5"/>
+      <romanNumeralPosBelow x="0" y="3.5"/>
+      <nashvilleNumberPosAbove x="0" y="-2.5"/>
+      <nashvilleNumberPosBelow x="0" y="3.5"/>
+      <chordSymbolAFontFace>Edwin</chordSymbolAFontFace>
+      <chordSymbolAFontSize>10</chordSymbolAFontSize>
+      <chordSymbolALineSpacing>1</chordSymbolALineSpacing>
+      <chordSymbolAFontSpatiumDependent>1</chordSymbolAFontSpatiumDependent>
+      <chordSymbolAFontStyle>0</chordSymbolAFontStyle>
+      <chordSymbolAColor r="0" g="0" b="0" a="255"/>
+      <chordSymbolAAlign>center,baseline</chordSymbolAAlign>
+      <chordSymbolAFrameType>0</chordSymbolAFrameType>
+      <chordSymbolAFramePadding>0.2</chordSymbolAFramePadding>
+      <chordSymbolAFrameWidth>0.1</chordSymbolAFrameWidth>
+      <chordSymbolAFrameRound>0</chordSymbolAFrameRound>
+      <chordSymbolAFrameFgColor r="0" g="0" b="0" a="255"/>
+      <chordSymbolAFrameBgColor r="255" g="255" b="255" a="0"/>
+      <chordSymbolBFontFace>Edwin</chordSymbolBFontFace>
+      <chordSymbolBFontSize>10</chordSymbolBFontSize>
+      <chordSymbolBLineSpacing>1</chordSymbolBLineSpacing>
+      <chordSymbolBFontSpatiumDependent>1</chordSymbolBFontSpatiumDependent>
+      <chordSymbolBFontStyle>2</chordSymbolBFontStyle>
+      <chordSymbolBColor r="0" g="0" b="0" a="255"/>
+      <chordSymbolBAlign>center,baseline</chordSymbolBAlign>
+      <chordSymbolBFrameType>0</chordSymbolBFrameType>
+      <chordSymbolBFramePadding>0.2</chordSymbolBFramePadding>
+      <chordSymbolBFrameWidth>0.1</chordSymbolBFrameWidth>
+      <chordSymbolBFrameRound>0</chordSymbolBFrameRound>
+      <chordSymbolBFrameFgColor r="0" g="0" b="0" a="255"/>
+      <chordSymbolBFrameBgColor r="255" g="255" b="255" a="0"/>
+      <romanNumeralFontFace>Campania</romanNumeralFontFace>
+      <romanNumeralFontSize>12</romanNumeralFontSize>
+      <romanNumeralLineSpacing>1</romanNumeralLineSpacing>
+      <romanNumeralFontSpatiumDependent>1</romanNumeralFontSpatiumDependent>
+      <romanNumeralFontStyle>0</romanNumeralFontStyle>
+      <romanNumeralColor r="0" g="0" b="0" a="255"/>
+      <romanNumeralAlign>left,baseline</romanNumeralAlign>
+      <romanNumeralFrameType>0</romanNumeralFrameType>
+      <romanNumeralFramePadding>0.2</romanNumeralFramePadding>
+      <romanNumeralFrameWidth>0.1</romanNumeralFrameWidth>
+      <romanNumeralFrameRound>0</romanNumeralFrameRound>
+      <romanNumeralFrameFgColor r="0" g="0" b="0" a="255"/>
+      <romanNumeralFrameBgColor r="255" g="255" b="255" a="0"/>
+      <nashvilleNumberFontFace>Edwin</nashvilleNumberFontFace>
+      <nashvilleNumberFontSize>12</nashvilleNumberFontSize>
+      <nashvilleNumberLineSpacing>1</nashvilleNumberLineSpacing>
+      <nashvilleNumberFontSpatiumDependent>1</nashvilleNumberFontSpatiumDependent>
+      <nashvilleNumberFontStyle>0</nashvilleNumberFontStyle>
+      <nashvilleNumberColor r="0" g="0" b="0" a="255"/>
+      <nashvilleNumberAlign>left,baseline</nashvilleNumberAlign>
+      <nashvilleNumberFrameType>0</nashvilleNumberFrameType>
+      <nashvilleNumberFramePadding>0.2</nashvilleNumberFramePadding>
+      <nashvilleNumberFrameWidth>0.1</nashvilleNumberFrameWidth>
+      <nashvilleNumberFrameRound>0</nashvilleNumberFrameRound>
+      <nashvilleNumberFrameFgColor r="0" g="0" b="0" a="255"/>
+      <nashvilleNumberFrameBgColor r="255" g="255" b="255" a="0"/>
+      <displayCapoChords>0</displayCapoChords>
+      <capoPosition>0</capoPosition>
+      <fretNumMag>2</fretNumMag>
+      <fretNumPos>0</fretNumPos>
+      <fretY>1</fretY>
+      <fretMinDistance>0.5</fretMinDistance>
+      <fretMag>1</fretMag>
+      <fretPlacement>0</fretPlacement>
+      <fretStrings>6</fretStrings>
+      <fretFrets>4</fretFrets>
+      <fretNut>1</fretNut>
+      <fretDotSize>1</fretDotSize>
+      <fretDotSpatiumSize>0.5</fretDotSpatiumSize>
+      <fretStringSpacing>0.7</fretStringSpacing>
+      <fretFretSpacing>0.7</fretFretSpacing>
+      <fretOrientation>0</fretOrientation>
+      <maxFretShiftAbove>0</maxFretShiftAbove>
+      <maxFretShiftBelow>0</maxFretShiftBelow>
+      <fretNutThickness>0.3</fretNutThickness>
+      <fretUseCustomSuffix>0</fretUseCustomSuffix>
+      <fretCustomSuffix>fr</fretCustomSuffix>
+      <barreAppearanceSlur>0</barreAppearanceSlur>
+      <barreLineWidth>0.85</barreLineWidth>
+      <fretShowFingerings>0</fretShowFingerings>
+      <fretStyleExtended>0</fretStyleExtended>
+      <showPageNumber>1</showPageNumber>
+      <showPageNumberOne>0</showPageNumberOne>
+      <pageNumberOddEven>1</pageNumberOddEven>
+      <showMeasureNumber>1</showMeasureNumber>
+      <showMeasureNumberOne>0</showMeasureNumberOne>
+      <measureNumberInterval>5</measureNumberInterval>
+      <measureNumberSystem>1</measureNumberSystem>
+      <measureNumberPlacementMode>above-system</measureNumberPlacementMode>
+      <smallNoteMag>0.7</smallNoteMag>
+      <scaleRythmicSpacingForSmallNotes>1</scaleRythmicSpacingForSmallNotes>
+      <graceNoteMag>0.7</graceNoteMag>
+      <graceToMainNoteDist>0.45</graceToMainNoteDist>
+      <graceToGraceNoteDist>0.3</graceToGraceNoteDist>
+      <smallStaffMag>0.7</smallStaffMag>
+      <smallClefMag>0.8</smallClefMag>
+      <genClef>1</genClef>
+      <hideTabClefAfterFirst>1</hideTabClefAfterFirst>
+      <genKeysig>1</genKeysig>
+      <genCourtesyTimesig>1</genCourtesyTimesig>
+      <genCourtesyKeysig>1</genCourtesyKeysig>
+      <genCourtesyClef>1</genCourtesyClef>
+      <keySigCourtesyBarlineMode>2</keySigCourtesyBarlineMode>
+      <timeSigCourtesyBarlineMode>0</timeSigCourtesyBarlineMode>
+      <barlineBeforeSigChange>0</barlineBeforeSigChange>
+      <doubleBarlineBeforeKeySig>0</doubleBarlineBeforeKeySig>
+      <doubleBarlineBeforeTimeSig>0</doubleBarlineBeforeTimeSig>
+      <swingRatio>60</swingRatio>
+      <swingUnit></swingUnit>
+      <chordSymbolSpelling>standard</chordSymbolSpelling>
+      <automaticCapitalization>1</automaticCapitalization>
+      <lowerCaseMinorChords>0</lowerCaseMinorChords>
+      <lowerCaseBassNotes>0</lowerCaseBassNotes>
+      <allCapsNoteNames>0</allCapsNoteNames>
+      <chordStyle>std</chordStyle>
+      <chordsXmlFile>0</chordsXmlFile>
+      <chordDescriptionFile>chords_std.xml</chordDescriptionFile>
+      <chordExtensionMag>1</chordExtensionMag>
+      <chordExtensionAdjust>0</chordExtensionAdjust>
+      <chordModifierMag>1</chordModifierMag>
+      <chordModifierAdjust>0</chordModifierAdjust>
+      <verticallyStackModifiers>0</verticallyStackModifiers>
+      <chordStackedModifierMag>0.75</chordStackedModifierMag>
+      <chordBassNoteStagger>0</chordBassNoteStagger>
+      <chordBassNoteScale>1</chordBassNoteScale>
+      <polychordDividerThickness>0.11</polychordDividerThickness>
+      <polychordDividerSpacing>0.4</polychordDividerSpacing>
+      <verticallyAlignChordSymbols>1</verticallyAlignChordSymbols>
+      <chordSymPosition>center</chordSymPosition>
+      <chordAlignmentToFretboard>center</chordAlignmentToFretboard>
+      <chordAlignmentExcludeModifiers>0</chordAlignmentExcludeModifiers>
+      <concertPitch>0</concertPitch>
+      <multiVoiceRestTwoSpaceOffset>0</multiVoiceRestTwoSpaceOffset>
+      <mergeMatchingRests>0</mergeMatchingRests>
+      <createMultiMeasureRests>0</createMultiMeasureRests>
+      <minEmptyMeasures>1</minEmptyMeasures>
+      <singleMeasureMMRestUseNormalRest>1</singleMeasureMMRestUseNormalRest>
+      <singleMeasureMMRestShowNumber>1</singleMeasureMMRestShowNumber>
+      <minMMRestWidth>6</minMMRestWidth>
+      <mmRestConstantWidth>0</mmRestConstantWidth>
+      <mmRestReferenceWidth>2</mmRestReferenceWidth>
+      <mmRestMaxWidthIncrease>8</mmRestMaxWidthIncrease>
+      <mmRestNumberPos>-0.5</mmRestNumberPos>
+      <mmRestBetweenStaves>1</mmRestBetweenStaves>
+      <mmRestNumberMaskHBar>1</mmRestNumberMaskHBar>
+      <multiMeasureRestMargin>1.25</multiMeasureRestMargin>
+      <mmRestHBarThickness>0.7</mmRestHBarThickness>
+      <mmRestHBarVStrokeThickness>0.2</mmRestHBarVStrokeThickness>
+      <mmRestHBarVStrokeHeight>2</mmRestHBarVStrokeHeight>
+      <oldStyleMultiMeasureRests>0</oldStyleMultiMeasureRests>
+      <mmRestOldStyleMaxMeasures>9</mmRestOldStyleMaxMeasures>
+      <mmRestOldStyleSpacing>0.85</mmRestOldStyleSpacing>
+      <hideEmptyStaves>0</hideEmptyStaves>
+      <dontHideStavesInFirstSystem>1</dontHideStavesInFirstSystem>
+      <enableIndentationOnFirstSystem>1</enableIndentationOnFirstSystem>
+      <firstSystemIndentationValue>5</firstSystemIndentationValue>
+      <alwaysShowBracketsWhenEmptyStavesAreHidden>0</alwaysShowBracketsWhenEmptyStavesAreHidden>
+      <alwaysShowSquareBracketsWhenEmptyStavesAreHidden>0</alwaysShowSquareBracketsWhenEmptyStavesAreHidden>
+      <hideInstrumentNameIfOneInstrument>1</hideInstrumentNameIfOneInstrument>
+      <firstSystemInstNameVisibility>0</firstSystemInstNameVisibility>
+      <subsSystemInstNameVisibility>1</subsSystemInstNameVisibility>
+      <gateTime>100</gateTime>
+      <tenutoGateTime>100</tenutoGateTime>
+      <staccatoGateTime>50</staccatoGateTime>
+      <slurGateTime>100</slurGateTime>
+      <arpeggioNoteDistance>0.4</arpeggioNoteDistance>
+      <arpeggioAccidentalDistance>0.3</arpeggioAccidentalDistance>
+      <arpeggioAccidentalDistanceMin>0.33</arpeggioAccidentalDistanceMin>
+      <arpeggioLineWidth>0.18</arpeggioLineWidth>
+      <arpeggioHookLen>0.8</arpeggioHookLen>
+      <arpeggioHiddenInStdIfTab>0</arpeggioHiddenInStdIfTab>
+      <chordBracketNoteDistance>0.15</chordBracketNoteDistance>
+      <chordBracketLineWidth>0.1</chordBracketLineWidth>
+      <chordBracketHookLen>0.7</chordBracketHookLen>
+      <slurEndWidth>0.05</slurEndWidth>
+      <slurMidWidth>0.21</slurMidWidth>
+      <slurDottedWidth>0.1</slurDottedWidth>
+      <angleHangingSlursAwayFromStaff>0</angleHangingSlursAwayFromStaff>
+      <tieEndWidth>0.05</tieEndWidth>
+      <tieMidWidth>0.21</tieMidWidth>
+      <tieDottedWidth>0.1</tieDottedWidth>
+      <minTieLength>1</minTieLength>
+      <minHangingTieLength>1.5</minHangingTieLength>
+      <minStraightGlissandoLength>1.2</minStraightGlissandoLength>
+      <minWigglyGlissandoLength>2</minWigglyGlissandoLength>
+      <slurMinDistance>0.5</slurMinDistance>
+      <tieMinDistance>0.5</tieMinDistance>
+      <maskSlurs>1</maskSlurs>
+      <maskTies>1</maskTies>
+      <laissezVibMinDistance>0.5</laissezVibMinDistance>
+      <headerToLineStartDistance>1</headerToLineStartDistance>
+      <lineEndToBarlineDistance>0.25</lineEndToBarlineDistance>
+      <barlineToLineStartDistance>0.65</barlineToLineStartDistance>
+      <tiePlacementSingleNote>outside</tiePlacementSingleNote>
+      <tiePlacementChord>outside</tiePlacementChord>
+      <tieDotsPlacement>auto</tieDotsPlacement>
+      <tieMinShoulderHeight>0.3</tieMinShoulderHeight>
+      <tieMaxShoulderHeight>2</tieMaxShoulderHeight>
+      <minLaissezVibLength>2</minLaissezVibLength>
+      <laissezVibUseSmuflSym>0</laissezVibUseSmuflSym>
+      <sectionPause>3</sectionPause>
+      <musicalSymbolFont>Leland</musicalSymbolFont>
+      <musicalTextFont>Leland Text</musicalTextFont>
+      <showHeader>1</showHeader>
+      <headerFirstPage>0</headerFirstPage>
+      <headerOddEven>1</headerOddEven>
+      <evenHeaderL>$p</evenHeaderL>
+      <evenHeaderC></evenHeaderC>
+      <evenHeaderR></evenHeaderR>
+      <oddHeaderL></oddHeaderL>
+      <oddHeaderC></oddHeaderC>
+      <oddHeaderR>$p</oddHeaderR>
+      <showFooter>1</showFooter>
+      <footerFirstPage>1</footerFirstPage>
+      <footerOddEven>1</footerOddEven>
+      <evenFooterL></evenFooterL>
+      <evenFooterC>$C</evenFooterC>
+      <evenFooterR></evenFooterR>
+      <oddFooterL></oddFooterL>
+      <oddFooterC>$C</oddFooterC>
+      <oddFooterR></oddFooterR>
+      <voltaPosAbove x="0" y="-3"/>
+      <voltaHook>2.2</voltaHook>
+      <voltaLineWidth>0.11</voltaLineWidth>
+      <voltaLineStyle>solid</voltaLineStyle>
+      <voltaDashLineLen>5</voltaDashLineLen>
+      <voltaDashGapLen>5</voltaDashGapLen>
+      <voltaFontFace>Edwin</voltaFontFace>
+      <voltaFontSize>11</voltaFontSize>
+      <voltaLineSpacing>1</voltaLineSpacing>
+      <voltaFontSpatiumDependent>1</voltaFontSpatiumDependent>
+      <voltaFontStyle>1</voltaFontStyle>
+      <voltaColor r="0" g="0" b="0" a="255"/>
+      <voltaAlign>left,baseline</voltaAlign>
+      <voltaOffset x="0.6" y="2.2"/>
+      <voltaFrameType>0</voltaFrameType>
+      <voltaFramePadding>0.2</voltaFramePadding>
+      <voltaFrameWidth>0.1</voltaFrameWidth>
+      <voltaFrameRound>0</voltaFrameRound>
+      <voltaFrameFgColor r="0" g="0" b="0" a="255"/>
+      <voltaFrameBgColor r="255" g="255" b="255" a="0"/>
+      <voltaPosition>left</voltaPosition>
+      <voltaAlignStartBeforeKeySig>0</voltaAlignStartBeforeKeySig>
+      <voltaAlignEndLeftOfBarline>0</voltaAlignEndLeftOfBarline>
+      <ottava8VAPlacement>0</ottava8VAPlacement>
+      <ottava8VBPlacement>1</ottava8VBPlacement>
+      <ottava15MAPlacement>0</ottava15MAPlacement>
+      <ottava15MBPlacement>1</ottava15MBPlacement>
+      <ottava22MAPlacement>0</ottava22MAPlacement>
+      <ottava22MBPlacement>1</ottava22MBPlacement>
+      <ottava8VAText>&lt;sym&gt;ottavaAlta&lt;/sym&gt;</ottava8VAText>
+      <ottava8VAContinueText>&lt;sym&gt;ottavaAlta&lt;/sym&gt;</ottava8VAContinueText>
+      <ottava8VBText>&lt;sym&gt;ottavaBassa&lt;/sym&gt;</ottava8VBText>
+      <ottava8VBContinueText>&lt;sym&gt;ottavaBassa&lt;/sym&gt;</ottava8VBContinueText>
+      <ottava15MAText>&lt;sym&gt;quindicesimaAlta&lt;/sym&gt;</ottava15MAText>
+      <ottava15MAContinueText>&lt;sym&gt;quindicesimaAlta&lt;/sym&gt;</ottava15MAContinueText>
+      <ottava15MBText>&lt;sym&gt;quindicesimaBassa&lt;/sym&gt;</ottava15MBText>
+      <ottava15MBContinueText>&lt;sym&gt;quindicesimaBassa&lt;/sym&gt;</ottava15MBContinueText>
+      <ottava22MAText>&lt;sym&gt;ventiduesimaAlta&lt;/sym&gt;</ottava22MAText>
+      <ottava22MAContinueText>&lt;sym&gt;ventiduesimaAlta&lt;/sym&gt;</ottava22MAContinueText>
+      <ottava22MBText>&lt;sym&gt;ventiduesimaBassa&lt;/sym&gt;</ottava22MBText>
+      <ottava22MBContinueText>&lt;sym&gt;ventiduesimaBassa&lt;/sym&gt;</ottava22MBContinueText>
+      <ottava8VAnoText>&lt;sym&gt;ottava&lt;/sym&gt;</ottava8VAnoText>
+      <ottava8VAnoContinueText>&lt;sym&gt;ottava&lt;/sym&gt;</ottava8VAnoContinueText>
+      <ottava8VBnoText>&lt;sym&gt;ottava&lt;/sym&gt;</ottava8VBnoText>
+      <ottava8VBnoContinueText>&lt;sym&gt;ottava&lt;/sym&gt;</ottava8VBnoContinueText>
+      <ottava15MAnoText>&lt;sym&gt;quindicesima&lt;/sym&gt;</ottava15MAnoText>
+      <ottava15MAnoContinueText>&lt;sym&gt;quindicesima&lt;/sym&gt;</ottava15MAnoContinueText>
+      <ottava15MBnoText>&lt;sym&gt;quindicesima&lt;/sym&gt;</ottava15MBnoText>
+      <ottava15MBnoContinueText>&lt;sym&gt;quindicesima&lt;/sym&gt;</ottava15MBnoContinueText>
+      <ottava22MAnoText>&lt;sym&gt;ventiduesima&lt;/sym&gt;</ottava22MAnoText>
+      <ottava22MAnoContinueText>&lt;sym&gt;ventiduesima&lt;/sym&gt;</ottava22MAnoContinueText>
+      <ottava22MBnoText>&lt;sym&gt;ventiduesima&lt;/sym&gt;</ottava22MBnoText>
+      <ottava22MBnoContinueText>&lt;sym&gt;ventiduesima&lt;/sym&gt;</ottava22MBnoContinueText>
+      <ottavaPosAbove x="0" y="-2"/>
+      <ottavaPosBelow x="0" y="2"/>
+      <ottavaHookAbove>1</ottavaHookAbove>
+      <ottavaHookBelow>1</ottavaHookBelow>
+      <ottavaLineWidth>0.11</ottavaLineWidth>
+      <ottavaLineStyle>dashed</ottavaLineStyle>
+      <ottavaDashLineLen>6</ottavaDashLineLen>
+      <ottavaDashGapLen>6</ottavaDashGapLen>
+      <ottavaNumbersOnly>1</ottavaNumbersOnly>
+      <ottavaFontFace>Edwin</ottavaFontFace>
+      <ottavaFontSize>10</ottavaFontSize>
+      <ottavaLineSpacing>1</ottavaLineSpacing>
+      <ottavaFontSpatiumDependent>1</ottavaFontSpatiumDependent>
+      <ottavaMusicalSymbolsScale>1</ottavaMusicalSymbolsScale>
+      <ottavaFontStyle>0</ottavaFontStyle>
+      <ottavaColor r="0" g="0" b="0" a="255"/>
+      <ottavaTextAlignAbove>left,top</ottavaTextAlignAbove>
+      <ottavaTextAlignBelow>left,baseline</ottavaTextAlignBelow>
+      <ottavaFrameType>0</ottavaFrameType>
+      <ottavaFramePadding>0.2</ottavaFramePadding>
+      <ottavaFrameWidth>0.1</ottavaFrameWidth>
+      <ottavaFrameRound>0</ottavaFrameRound>
+      <ottavaFrameFgColor r="0" g="0" b="0" a="255"/>
+      <ottavaFrameBgColor r="255" g="255" b="255" a="0"/>
+      <ottavaPosition>left</ottavaPosition>
+      <tabClef>31</tabClef>
+      <tremoloWidth>1.2</tremoloWidth>
+      <tremoloBoxHeight>0.65</tremoloBoxHeight>
+      <tremoloLineWidth>0.5</tremoloLineWidth>
+      <tremoloDistance>0.8</tremoloDistance>
+      <tremoloStyle>0</tremoloStyle>
+      <tremoloStrokeLengthMultiplier>0.62</tremoloStrokeLengthMultiplier>
+      <tremoloNoteSidePadding>1.25</tremoloNoteSidePadding>
+      <tremoloOutSidePadding>0.5</tremoloOutSidePadding>
+      <linearStretch>1.5</linearStretch>
+      <crossMeasureValues>0</crossMeasureValues>
+      <keySigNaturals>0</keySigNaturals>
+      <keySigShowNaturalsChangingSharpsFlats>1</keySigShowNaturalsChangingSharpsFlats>
+      <tupletMaxSlope>0.5</tupletMaxSlope>
+      <tupletOutOfStaff>1</tupletOutOfStaff>
+      <tupletVHeadDistance>0.5</tupletVHeadDistance>
+      <tupletVStemDistance>0.5</tupletVStemDistance>
+      <tupletStemLeftDistance>0.5</tupletStemLeftDistance>
+      <tupletStemRightDistance>0.5</tupletStemRightDistance>
+      <tupletNoteLeftDistance>0</tupletNoteLeftDistance>
+      <tupletNoteRightDistance>0</tupletNoteRightDistance>
+      <tupletBracketWidth>0.1</tupletBracketWidth>
+      <tupletDirection>0</tupletDirection>
+      <tupletNumberType>0</tupletNumberType>
+      <tupletBracketType>0</tupletBracketType>
+      <tupletFontFace>Edwin</tupletFontFace>
+      <tupletFontSize>9</tupletFontSize>
+      <tupletLineSpacing>1</tupletLineSpacing>
+      <tupletFontSpatiumDependent>1</tupletFontSpatiumDependent>
+      <tupletMusicalSymbolsScale>1</tupletMusicalSymbolsScale>
+      <tupletFontStyle>2</tupletFontStyle>
+      <tupletColor r="0" g="0" b="0" a="255"/>
+      <tupletAlign>center,center</tupletAlign>
+      <tupletUseSymbols>0</tupletUseSymbols>
+      <tupletBracketHookHeight>0.75</tupletBracketHookHeight>
+      <tupletOffset x="0" y="0"/>
+      <tupletFrameType>0</tupletFrameType>
+      <tupletFramePadding>0.2</tupletFramePadding>
+      <tupletFrameWidth>0.1</tupletFrameWidth>
+      <tupletFrameRound>0</tupletFrameRound>
+      <tupletFrameFgColor r="0" g="0" b="0" a="255"/>
+      <tupletFrameBgColor r="255" g="255" b="255" a="0"/>
+      <tupletPosition>center</tupletPosition>
+      <tupletExtendToEndOfDuration>0</tupletExtendToEndOfDuration>
+      <tupletNumberRythmicCenter>0</tupletNumberRythmicCenter>
+      <scaleBarlines>0</scaleBarlines>
+      <barGraceDistance>1</barGraceDistance>
+      <minVerticalDistance>0.5</minVerticalDistance>
+      <skylineMinHorizontalClearance>0.25</skylineMinHorizontalClearance>
+      <ornamentStyle>0</ornamentStyle>
+      <autoplaceHairpinDynamicsDistance>0.5</autoplaceHairpinDynamicsDistance>
+      <dynamicsHairpinVoiceBasedPlacement>0</dynamicsHairpinVoiceBasedPlacement>
+      <dynamicsHairpinsAutoCenterOnGrandStaff>1</dynamicsHairpinsAutoCenterOnGrandStaff>
+      <dynamicsHairpinsAutoCenterOnVocalStaves>0</dynamicsHairpinsAutoCenterOnVocalStaves>
+      <dynamicsHairpinsAboveForVocalStaves>1</dynamicsHairpinsAboveForVocalStaves>
+      <dynamicsOverrideFont>0</dynamicsOverrideFont>
+      <dynamicsFont>Leland</dynamicsFont>
+      <dynamicsSize>1</dynamicsSize>
+      <dynamicsPlacement>1</dynamicsPlacement>
+      <dynamicsPosAbove x="0" y="-1"/>
+      <dynamicsPosBelow x="0" y="2"/>
+      <avoidBarLines>1</avoidBarLines>
+      <snapToDynamics>1</snapToDynamics>
+      <centerOnNotehead>1</centerOnNotehead>
+      <dynamicsMinDistance>0.5</dynamicsMinDistance>
+      <textLinePlacement>0</textLinePlacement>
+      <textLinePosAbove x="0" y="-1"/>
+      <textLinePosBelow x="0" y="1"/>
+      <textLineLineWidth>0.15</textLineLineWidth>
+      <textLineLineStyle>solid</textLineLineStyle>
+      <textLineDashLineLen>4</textLineDashLineLen>
+      <textLineDashGapLen>4</textLineDashGapLen>
+      <textLineHookHeight>1.5</textLineHookHeight>
+      <textLineFrameType>0</textLineFrameType>
+      <textLineFramePadding>0.2</textLineFramePadding>
+      <textLineFrameWidth>0.1</textLineFrameWidth>
+      <textLineFrameRound>0</textLineFrameRound>
+      <textLineFrameFgColor r="0" g="0" b="0" a="255"/>
+      <textLineFrameBgColor r="255" g="255" b="255" a="0"/>
+      <textLinePosition>left</textLinePosition>
+      <systemTextLinePlacement>0</systemTextLinePlacement>
+      <systemTextLinePosAbove x="0" y="-1"/>
+      <systemTextLinePosBelow x="0" y="1"/>
+      <systemTextLineLineWidth>0.15</systemTextLineLineWidth>
+      <systemTextLineLineStyle>solid</systemTextLineLineStyle>
+      <systemTextLineDashLineLen>4</systemTextLineDashLineLen>
+      <systemTextLineDashGapLen>4</systemTextLineDashGapLen>
+      <systemTextLineHookHeight>1.5</systemTextLineHookHeight>
+      <systemTextLineFrameType>0</systemTextLineFrameType>
+      <systemTextLineFramePadding>0.2</systemTextLineFramePadding>
+      <systemTextLineFrameWidth>0.1</systemTextLineFrameWidth>
+      <systemTextLineFrameRound>0</systemTextLineFrameRound>
+      <systemTextLineFrameFgColor r="0" g="0" b="0" a="255"/>
+      <systemTextLineFrameBgColor r="255" g="255" b="255" a="0"/>
+      <systemTextLinePosition>left</systemTextLinePosition>
+      <tremoloBarLineWidth>0.12</tremoloBarLineWidth>
+      <jumpPosAbove x="0" y="-2"/>
+      <markerPosAbove x="0" y="-2"/>
+      <defaultFontFace>Edwin</defaultFontFace>
+      <defaultFontSize>10</defaultFontSize>
+      <defaultLineSpacing>1</defaultLineSpacing>
+      <defaultFontSpatiumDependent>1</defaultFontSpatiumDependent>
+      <defaultFontStyle>0</defaultFontStyle>
+      <defaultColor r="0" g="0" b="0" a="255"/>
+      <defaultAlign>left,top</defaultAlign>
+      <defaultFrameType>0</defaultFrameType>
+      <defaultFramePadding>0.2</defaultFramePadding>
+      <defaultFrameWidth>0.1</defaultFrameWidth>
+      <defaultFrameRound>0</defaultFrameRound>
+      <defaultFrameFgColor r="0" g="0" b="0" a="255"/>
+      <defaultFrameBgColor r="255" g="255" b="255" a="0"/>
+      <defaultOffset x="0" y="0"/>
+      <defaultOffsetType>1</defaultOffsetType>
+      <defaultSystemFlag>0</defaultSystemFlag>
+      <defaultText></defaultText>
+      <defaultPosition>left</defaultPosition>
+      <titleFontFace>Edwin</titleFontFace>
+      <titleFontSize>22</titleFontSize>
+      <titleLineSpacing>1</titleLineSpacing>
+      <titleFontSpatiumDependent>0</titleFontSpatiumDependent>
+      <titleFontStyle>0</titleFontStyle>
+      <titleColor r="0" g="0" b="0" a="255"/>
+      <titleAlign>center,top</titleAlign>
+      <titleOffset x="0" y="0"/>
+      <titleOffsetType>0</titleOffsetType>
+      <titleFrameType>0</titleFrameType>
+      <titleFramePadding>0.2</titleFramePadding>
+      <titleFrameWidth>0.1</titleFrameWidth>
+      <titleFrameRound>0</titleFrameRound>
+      <titleFrameFgColor r="0" g="0" b="0" a="255"/>
+      <titleFrameBgColor r="255" g="255" b="255" a="0"/>
+      <titlePosition>center</titlePosition>
+      <subTitleFontFace>Edwin</subTitleFontFace>
+      <subTitleFontSize>14</subTitleFontSize>
+      <subTitleLineSpacing>1</subTitleLineSpacing>
+      <subTitleFontSpatiumDependent>0</subTitleFontSpatiumDependent>
+      <subTitleFontStyle>0</subTitleFontStyle>
+      <subTitleColor r="0" g="0" b="0" a="255"/>
+      <subTitleAlign>center,top</subTitleAlign>
+      <subTitleOffset x="0" y="10"/>
+      <subTitleOffsetType>0</subTitleOffsetType>
+      <subTitleFrameType>0</subTitleFrameType>
+      <subTitleFramePadding>0.2</subTitleFramePadding>
+      <subTitleFrameWidth>0.1</subTitleFrameWidth>
+      <subTitleFrameRound>0</subTitleFrameRound>
+      <subTitleFrameFgColor r="0" g="0" b="0" a="255"/>
+      <subTitleFrameBgColor r="255" g="255" b="255" a="0"/>
+      <subTitlePosition>center</subTitlePosition>
+      <composerFontFace>Edwin</composerFontFace>
+      <composerFontSize>10</composerFontSize>
+      <composerLineSpacing>1</composerLineSpacing>
+      <composerFontSpatiumDependent>0</composerFontSpatiumDependent>
+      <composerFontStyle>0</composerFontStyle>
+      <composerColor r="0" g="0" b="0" a="255"/>
+      <composerAlign>right,bottom</composerAlign>
+      <composerOffset x="0" y="0"/>
+      <composerOffsetType>0</composerOffsetType>
+      <composerFrameType>0</composerFrameType>
+      <composerFramePadding>0.2</composerFramePadding>
+      <composerFrameWidth>0.1</composerFrameWidth>
+      <composerFrameRound>0</composerFrameRound>
+      <composerFrameFgColor r="0" g="0" b="0" a="255"/>
+      <composerFrameBgColor r="255" g="255" b="255" a="0"/>
+      <composerPosition>right</composerPosition>
+      <lyricistFontFace>Edwin</lyricistFontFace>
+      <lyricistFontSize>10</lyricistFontSize>
+      <lyricistLineSpacing>1</lyricistLineSpacing>
+      <lyricistFontSpatiumDependent>0</lyricistFontSpatiumDependent>
+      <lyricistFontStyle>0</lyricistFontStyle>
+      <lyricistColor r="0" g="0" b="0" a="255"/>
+      <lyricistAlign>left,bottom</lyricistAlign>
+      <lyricistOffset x="0" y="0"/>
+      <lyricistOffsetType>0</lyricistOffsetType>
+      <lyricistFrameType>0</lyricistFrameType>
+      <lyricistFramePadding>0.2</lyricistFramePadding>
+      <lyricistFrameWidth>0.1</lyricistFrameWidth>
+      <lyricistFrameRound>0</lyricistFrameRound>
+      <lyricistFrameFgColor r="0" g="0" b="0" a="255"/>
+      <lyricistFrameBgColor r="255" g="255" b="255" a="0"/>
+      <lyricistPosition>left</lyricistPosition>
+      <fingeringFontFace>Edwin</fingeringFontFace>
+      <fingeringFontSize>8</fingeringFontSize>
+      <fingeringLineSpacing>1</fingeringLineSpacing>
+      <fingeringFontSpatiumDependent>1</fingeringFontSpatiumDependent>
+      <fingeringFontStyle>0</fingeringFontStyle>
+      <fingeringColor r="0" g="0" b="0" a="255"/>
+      <fingeringAlign>center,center</fingeringAlign>
+      <fingeringFrameType>0</fingeringFrameType>
+      <fingeringFramePadding>0.2</fingeringFramePadding>
+      <fingeringFrameWidth>0.1</fingeringFrameWidth>
+      <fingeringFrameRound>0</fingeringFrameRound>
+      <fingeringFrameFgColor r="0" g="0" b="0" a="255"/>
+      <fingeringFrameBgColor r="255" g="255" b="255" a="0"/>
+      <fingeringOffset x="0" y="0"/>
+      <fingeringPosition>center</fingeringPosition>
+      <tabFretNumberFontFace>FreeSans</tabFretNumberFontFace>
+      <tabFretNumberFontSize>9</tabFretNumberFontSize>
+      <tabFretNumberLineSpacing>1</tabFretNumberLineSpacing>
+      <tabFretNumberFontSpatiumDependent>1</tabFretNumberFontSpatiumDependent>
+      <tabFretNumberFontStyle>0</tabFretNumberFontStyle>
+      <tabFretNumberColor r="0" g="0" b="0" a="255"/>
+      <tabFretNumberAlign>left,baseline</tabFretNumberAlign>
+      <tabFretNumberOffset x="0" y="0"/>
+      <tabFretNumberFrameType>0</tabFretNumberFrameType>
+      <tabFretNumberFramePadding>0.2</tabFretNumberFramePadding>
+      <tabFretNumberFrameWidth>0.1</tabFretNumberFrameWidth>
+      <tabFretNumberFrameRound>0</tabFretNumberFrameRound>
+      <tabFretNumberFrameFgColor r="0" g="0" b="0" a="255"/>
+      <tabFretNumberFrameBgColor r="255" g="255" b="255" a="0"/>
+      <lhGuitarFingeringFontFace>Edwin</lhGuitarFingeringFontFace>
+      <lhGuitarFingeringFontSize>8</lhGuitarFingeringFontSize>
+      <lhGuitarFingeringLineSpacing>1</lhGuitarFingeringLineSpacing>
+      <lhGuitarFingeringFontSpatiumDependent>1</lhGuitarFingeringFontSpatiumDependent>
+      <lhGuitarFingeringFontStyle>0</lhGuitarFingeringFontStyle>
+      <lhGuitarFingeringColor r="0" g="0" b="0" a="255"/>
+      <lhGuitarFingeringAlign>right,center</lhGuitarFingeringAlign>
+      <lhGuitarFingeringFrameType>0</lhGuitarFingeringFrameType>
+      <lhGuitarFingeringFramePadding>0.2</lhGuitarFingeringFramePadding>
+      <lhGuitarFingeringFrameWidth>0.1</lhGuitarFingeringFrameWidth>
+      <lhGuitarFingeringFrameRound>0</lhGuitarFingeringFrameRound>
+      <lhGuitarFingeringFrameFgColor r="0" g="0" b="0" a="255"/>
+      <lhGuitarFingeringFrameBgColor r="255" g="255" b="255" a="0"/>
+      <lhGuitarFingeringOffset x="-0.5" y="0"/>
+      <lhGuitarFingeringPosition>right</lhGuitarFingeringPosition>
+      <rhGuitarFingeringFontFace>Edwin</rhGuitarFingeringFontFace>
+      <rhGuitarFingeringFontSize>8</rhGuitarFingeringFontSize>
+      <rhGuitarFingeringLineSpacing>1</rhGuitarFingeringLineSpacing>
+      <rhGuitarFingeringFontSpatiumDependent>1</rhGuitarFingeringFontSpatiumDependent>
+      <rhGuitarFingeringFontStyle>2</rhGuitarFingeringFontStyle>
+      <rhGuitarFingeringColor r="0" g="0" b="0" a="255"/>
+      <rhGuitarFingeringAlign>center,center</rhGuitarFingeringAlign>
+      <rhGuitarFingeringFrameType>0</rhGuitarFingeringFrameType>
+      <rhGuitarFingeringFramePadding>0.2</rhGuitarFingeringFramePadding>
+      <rhGuitarFingeringFrameWidth>0.1</rhGuitarFingeringFrameWidth>
+      <rhGuitarFingeringFrameRound>0</rhGuitarFingeringFrameRound>
+      <rhGuitarFingeringFrameFgColor r="0" g="0" b="0" a="255"/>
+      <rhGuitarFingeringFrameBgColor r="255" g="255" b="255" a="0"/>
+      <rhGuitarFingeringOffset x="0" y="0"/>
+      <rhGuitarFingeringPosition>center</rhGuitarFingeringPosition>
+      <hammerOnPullOffTappingFontFace>Edwin</hammerOnPullOffTappingFontFace>
+      <hammerOnPullOffTappingFontSize>8</hammerOnPullOffTappingFontSize>
+      <hammerOnPullOffTappingLineSpacing>1</hammerOnPullOffTappingLineSpacing>
+      <hammerOnPullOffTappingFontSpatiumDependent>1</hammerOnPullOffTappingFontSpatiumDependent>
+      <hammerOnPullOffTappingFontStyle>0</hammerOnPullOffTappingFontStyle>
+      <hammerOnPullOffTappingColor r="0" g="0" b="0" a="255"/>
+      <hammerOnPullOffTappingAlign>left,baseline</hammerOnPullOffTappingAlign>
+      <hammerOnPullOffTappingFrameType>0</hammerOnPullOffTappingFrameType>
+      <hammerOnPullOffTappingFramePadding>0.2</hammerOnPullOffTappingFramePadding>
+      <hammerOnPullOffTappingFrameWidth>0.1</hammerOnPullOffTappingFrameWidth>
+      <hammerOnPullOffTappingFrameRound>0</hammerOnPullOffTappingFrameRound>
+      <hammerOnPullOffTappingFrameFgColor r="0" g="0" b="0" a="255"/>
+      <hammerOnPullOffTappingFrameBgColor r="255" g="255" b="255" a="0"/>
+      <hammerOnPullOffTappingOffset x="0" y="0"/>
+      <hammerOnPullOffTappingPosition>left</hammerOnPullOffTappingPosition>
+      <hopoShowOnStandardStaves>1</hopoShowOnStandardStaves>
+      <hopoShowOnTabStaves>1</hopoShowOnTabStaves>
+      <hopoUpperCase>1</hopoUpperCase>
+      <hopoShowAll>1</hopoShowAll>
+      <hopoAlignLettersStandardStaves>1</hopoAlignLettersStandardStaves>
+      <hopoAlignLettersTabStaves>1</hopoAlignLettersTabStaves>
+      <lhTappingSymbolNormalStave>dot</lhTappingSymbolNormalStave>
+      <lhTappingSymbolTab>dot</lhTappingSymbolTab>
+      <lhTappingShowItemsNormalStave>0</lhTappingShowItemsNormalStave>
+      <lhTappingShowItemsTab>0</lhTappingShowItemsTab>
+      <lhTappingSlurTopAndBottomNoteOnTab>1</lhTappingSlurTopAndBottomNoteOnTab>
+      <rhTappingSymbolNormalStave>plus</rhTappingSymbolNormalStave>
+      <rhTappingSymbolTab>T</rhTappingSymbolTab>
+      <stringNumberFontFace>Edwin</stringNumberFontFace>
+      <stringNumberFontSize>8</stringNumberFontSize>
+      <stringNumberLineSpacing>1</stringNumberLineSpacing>
+      <stringNumberFontSpatiumDependent>1</stringNumberFontSpatiumDependent>
+      <stringNumberFontStyle>0</stringNumberFontStyle>
+      <stringNumberColor r="0" g="0" b="0" a="255"/>
+      <stringNumberAlign>center,center</stringNumberAlign>
+      <stringNumberFrameType>2</stringNumberFrameType>
+      <stringNumberFramePadding>0.2</stringNumberFramePadding>
+      <stringNumberFrameWidth>0.1</stringNumberFrameWidth>
+      <stringNumberFrameRound>0</stringNumberFrameRound>
+      <stringNumberFrameFgColor r="0" g="0" b="0" a="255"/>
+      <stringNumberFrameBgColor r="255" g="255" b="255" a="0"/>
+      <stringNumberOffset x="0" y="0"/>
+      <stringNumberPosition>center</stringNumberPosition>
+      <stringTuningsFontSize>9</stringTuningsFontSize>
+      <harpPedalDiagramFontFace>Edwin</harpPedalDiagramFontFace>
+      <harpPedalDiagramFontSize>10</harpPedalDiagramFontSize>
+      <harpPedalDiagramLineSpacing>1</harpPedalDiagramLineSpacing>
+      <harpPedalDiagramFontSpatiumDependent>1</harpPedalDiagramFontSpatiumDependent>
+      <harpPedalDiagramMusicalSymbolsScale>1</harpPedalDiagramMusicalSymbolsScale>
+      <harpPedalDiagramFontStyle>0</harpPedalDiagramFontStyle>
+      <harpPedalDiagramColor r="0" g="0" b="0" a="255"/>
+      <harpPedalDiagramAlign>center,center</harpPedalDiagramAlign>
+      <harpPedalDiagramFrameType>0</harpPedalDiagramFrameType>
+      <harpPedalDiagramFramePadding>0.2</harpPedalDiagramFramePadding>
+      <harpPedalDiagramFrameWidth>0.1</harpPedalDiagramFrameWidth>
+      <harpPedalDiagramFrameRound>0</harpPedalDiagramFrameRound>
+      <harpPedalDiagramFrameFgColor r="0" g="0" b="0" a="255"/>
+      <harpPedalDiagramFrameBgColor r="255" g="255" b="255" a="0"/>
+      <harpPedalDiagramOffset x="0" y="0"/>
+      <harpPedalDiagramPlacement>0</harpPedalDiagramPlacement>
+      <harpPedalDiagramPosAbove x="0" y="-1"/>
+      <harpPedalDiagramPosBelow x="0" y="2.5"/>
+      <harpPedalDiagramMinDistance>0.5</harpPedalDiagramMinDistance>
+      <harpPedalDiagramPosition>center</harpPedalDiagramPosition>
+      <harpPedalTextDiagramFontFace>Edwin</harpPedalTextDiagramFontFace>
+      <harpPedalTextDiagramFontSize>8</harpPedalTextDiagramFontSize>
+      <harpPedalTextDiagramLineSpacing>1</harpPedalTextDiagramLineSpacing>
+      <harpPedalTextDiagramFontSpatiumDependent>1</harpPedalTextDiagramFontSpatiumDependent>
+      <harpPedalTextDiagramFontStyle>0</harpPedalTextDiagramFontStyle>
+      <harpPedalTextDiagramColor r="0" g="0" b="0" a="255"/>
+      <harpPedalTextDiagramAlign>left,baseline</harpPedalTextDiagramAlign>
+      <harpPedalTextDiagramFrameType>0</harpPedalTextDiagramFrameType>
+      <harpPedalTextDiagramFramePadding>0.2</harpPedalTextDiagramFramePadding>
+      <harpPedalTextDiagramFrameWidth>0.1</harpPedalTextDiagramFrameWidth>
+      <harpPedalTextDiagramFrameRound>0</harpPedalTextDiagramFrameRound>
+      <harpPedalTextDiagramFrameFgColor r="0" g="0" b="0" a="255"/>
+      <harpPedalTextDiagramFrameBgColor r="255" g="255" b="255" a="0"/>
+      <harpPedalTextDiagramOffset x="0" y="0"/>
+      <harpPedalTextDiagramPlacement>1</harpPedalTextDiagramPlacement>
+      <harpPedalTextDiagramPosAbove x="0" y="-1.5"/>
+      <harpPedalTextDiagramPosBelow x="0" y="2.5"/>
+      <harpPedalTextDiagramMinDistance>0.5</harpPedalTextDiagramMinDistance>
+      <harpPedalTextDiagramPosition>left</harpPedalTextDiagramPosition>
+      <articulationFontFace>Edwin</articulationFontFace>
+      <articulationFontSize>8</articulationFontSize>
+      <articulationLineSpacing>1</articulationLineSpacing>
+      <articulationFontSpatiumDependent>1</articulationFontSpatiumDependent>
+      <articulationFontStyle>0</articulationFontStyle>
+      <articulationColor r="0" g="0" b="0" a="255"/>
+      <articulationAlign>left,baseline</articulationAlign>
+      <articulationFrameType>0</articulationFrameType>
+      <articulationFramePadding>0.2</articulationFramePadding>
+      <articulationFrameWidth>0.1</articulationFrameWidth>
+      <articulationFrameRound>0</articulationFrameRound>
+      <articulationFrameFgColor r="0" g="0" b="0" a="255"/>
+      <articulationFrameBgColor r="255" g="255" b="255" a="0"/>
+      <articulationOffset x="0" y="0"/>
+      <articulationPosition>left</articulationPosition>
+      <longInstrumentFontFace>Edwin</longInstrumentFontFace>
+      <longInstrumentFontSize>10</longInstrumentFontSize>
+      <longInstrumentLineSpacing>1</longInstrumentLineSpacing>
+      <longInstrumentFontSpatiumDependent>1</longInstrumentFontSpatiumDependent>
+      <longInstrumentFontStyle>0</longInstrumentFontStyle>
+      <longInstrumentColor r="0" g="0" b="0" a="255"/>
+      <longInstrumentAlign>right,baseline</longInstrumentAlign>
+      <longInstrumentOffset x="0" y="0"/>
+      <longInstrumentFrameType>0</longInstrumentFrameType>
+      <longInstrumentFramePadding>0.2</longInstrumentFramePadding>
+      <longInstrumentFrameWidth>0.1</longInstrumentFrameWidth>
+      <longInstrumentFrameRound>0</longInstrumentFrameRound>
+      <longInstrumentFrameFgColor r="0" g="0" b="0" a="255"/>
+      <longInstrumentFrameBgColor r="255" g="255" b="255" a="0"/>
+      <longInstrumentPosition>right</longInstrumentPosition>
+      <shortInstrumentFontFace>Edwin</shortInstrumentFontFace>
+      <shortInstrumentFontSize>10</shortInstrumentFontSize>
+      <shortInstrumentLineSpacing>1</shortInstrumentLineSpacing>
+      <shortInstrumentFontSpatiumDependent>1</shortInstrumentFontSpatiumDependent>
+      <shortInstrumentFontStyle>0</shortInstrumentFontStyle>
+      <shortInstrumentColor r="0" g="0" b="0" a="255"/>
+      <shortInstrumentAlign>right,baseline</shortInstrumentAlign>
+      <shortInstrumentOffset x="0" y="0"/>
+      <shortInstrumentFrameType>0</shortInstrumentFrameType>
+      <shortInstrumentFramePadding>0.2</shortInstrumentFramePadding>
+      <shortInstrumentFrameWidth>0.1</shortInstrumentFrameWidth>
+      <shortInstrumentFrameRound>0</shortInstrumentFrameRound>
+      <shortInstrumentFrameFgColor r="0" g="0" b="0" a="255"/>
+      <shortInstrumentFrameBgColor r="255" g="255" b="255" a="0"/>
+      <shortInstrumentPosition>right</shortInstrumentPosition>
+      <partInstrumentFontFace>Edwin</partInstrumentFontFace>
+      <partInstrumentFontSize>14</partInstrumentFontSize>
+      <partInstrumentLineSpacing>1</partInstrumentLineSpacing>
+      <partInstrumentFontSpatiumDependent>0</partInstrumentFontSpatiumDependent>
+      <partInstrumentFontStyle>0</partInstrumentFontStyle>
+      <partInstrumentColor r="0" g="0" b="0" a="255"/>
+      <partInstrumentAlign>left,top</partInstrumentAlign>
+      <partInstrumentOffset x="0" y="0"/>
+      <partInstrumentFrameType>0</partInstrumentFrameType>
+      <partInstrumentFramePadding>0.2</partInstrumentFramePadding>
+      <partInstrumentFrameWidth>0.1</partInstrumentFrameWidth>
+      <partInstrumentFrameRound>0</partInstrumentFrameRound>
+      <partInstrumentFrameFgColor r="0" g="0" b="0" a="255"/>
+      <partInstrumentFrameBgColor r="255" g="255" b="255" a="0"/>
+      <partInstrumentPosition>left</partInstrumentPosition>
+      <groupBracketFontFace>Edwin</groupBracketFontFace>
+      <groupBracketFontSize>10</groupBracketFontSize>
+      <groupBracketLineSpacing>1</groupBracketLineSpacing>
+      <groupBracketFontSpatiumDependent>1</groupBracketFontSpatiumDependent>
+      <groupBracketFontStyle>0</groupBracketFontStyle>
+      <groupBracketColor r="0" g="0" b="0" a="255"/>
+      <groupBracketAlign>center,center</groupBracketAlign>
+      <groupBracketOffset x="0" y="0"/>
+      <groupBracketFrameType>0</groupBracketFrameType>
+      <groupBracketFramePadding>0.2</groupBracketFramePadding>
+      <groupBracketFrameWidth>0.1</groupBracketFrameWidth>
+      <groupBracketFrameRound>0</groupBracketFrameRound>
+      <groupBracketFrameFgColor r="0" g="0" b="0" a="255"/>
+      <groupBracketFrameBgColor r="255" g="255" b="255" a="0"/>
+      <groupBracketPosition>center</groupBracketPosition>
+      <dynamicsFontFace>Edwin</dynamicsFontFace>
+      <dynamicsFontSize>10</dynamicsFontSize>
+      <dynamicsLineSpacing>1</dynamicsLineSpacing>
+      <dynamicsFontSpatiumDependent>1</dynamicsFontSpatiumDependent>
+      <dynamicsFontStyle>2</dynamicsFontStyle>
+      <dynamicsColor r="0" g="0" b="0" a="255"/>
+      <dynamicsAlign>center,baseline</dynamicsAlign>
+      <dynamicsFrameType>0</dynamicsFrameType>
+      <dynamicsFramePadding>0.2</dynamicsFramePadding>
+      <dynamicsFrameWidth>0.1</dynamicsFrameWidth>
+      <dynamicsFrameRound>0</dynamicsFrameRound>
+      <dynamicsFrameFgColor r="0" g="0" b="0" a="255"/>
+      <dynamicsFrameBgColor r="255" g="255" b="255" a="0"/>
+      <dynamicsPosition>center</dynamicsPosition>
+      <expressionFontFace>Edwin</expressionFontFace>
+      <expressionFontSize>10</expressionFontSize>
+      <expressionLineSpacing>1</expressionLineSpacing>
+      <expressionFontSpatiumDependent>1</expressionFontSpatiumDependent>
+      <expressionFontStyle>2</expressionFontStyle>
+      <expressionColor r="0" g="0" b="0" a="255"/>
+      <expressionAlign>left,baseline</expressionAlign>
+      <expressionPlacement>1</expressionPlacement>
+      <expressionOffset x="0" y="2.5"/>
+      <expressionPosAbove x="0" y="-1.5"/>
+      <expressionPosBelow x="0" y="2.5"/>
+      <expressionFrameType>0</expressionFrameType>
+      <expressionFramePadding>0.2</expressionFramePadding>
+      <expressionFrameWidth>0.1</expressionFrameWidth>
+      <expressionFrameRound>0</expressionFrameRound>
+      <expressionFrameFgColor r="0" g="0" b="0" a="255"/>
+      <expressionFrameBgColor r="255" g="255" b="255" a="0"/>
+      <expressionMinDistance>0.5</expressionMinDistance>
+      <expressionPosition>left</expressionPosition>
+      <tempoFontFace>Edwin</tempoFontFace>
+      <tempoFontSize>12</tempoFontSize>
+      <tempoLineSpacing>1</tempoLineSpacing>
+      <tempoFontSpatiumDependent>1</tempoFontSpatiumDependent>
+      <tempoFontStyle>1</tempoFontStyle>
+      <tempoColor r="0" g="0" b="0" a="255"/>
+      <tempoAlign>left,baseline</tempoAlign>
+      <tempoSystemFlag>1</tempoSystemFlag>
+      <tempoPlacement>0</tempoPlacement>
+      <tempoPosAbove x="0" y="-2"/>
+      <tempoPosBelow x="0" y="3"/>
+      <tempoMinDistance>0.5</tempoMinDistance>
+      <tempoFrameType>0</tempoFrameType>
+      <tempoFramePadding>0.2</tempoFramePadding>
+      <tempoFrameWidth>0.1</tempoFrameWidth>
+      <tempoFrameRound>0</tempoFrameRound>
+      <tempoFrameFgColor r="0" g="0" b="0" a="255"/>
+      <tempoFrameBgColor r="255" g="255" b="255" a="0"/>
+      <tempoPosition>left</tempoPosition>
+      <tempoChangeFontFace>Edwin</tempoChangeFontFace>
+      <tempoChangeFontSize>12</tempoChangeFontSize>
+      <tempoChangeLineSpacing>1</tempoChangeLineSpacing>
+      <tempoChangeFontSpatiumDependent>1</tempoChangeFontSpatiumDependent>
+      <tempoChangeFontStyle>1</tempoChangeFontStyle>
+      <tempoChangeColor r="0" g="0" b="0" a="255"/>
+      <tempoChangeAlign>left,baseline</tempoChangeAlign>
+      <tempoChangeSystemFlag>1</tempoChangeSystemFlag>
+      <tempoChangePlacement>0</tempoChangePlacement>
+      <tempoChangePosAbove x="0" y="-2"/>
+      <tempoChangePosBelow x="0" y="3"/>
+      <tempoChangeMinDistance>0.5</tempoChangeMinDistance>
+      <tempoChangeFrameType>0</tempoChangeFrameType>
+      <tempoChangeFramePadding>0.2</tempoChangeFramePadding>
+      <tempoChangeFrameWidth>0.1</tempoChangeFrameWidth>
+      <tempoChangeFrameRound>0</tempoChangeFrameRound>
+      <tempoChangeFrameFgColor r="0" g="0" b="0" a="255"/>
+      <tempoChangeFrameBgColor r="255" g="255" b="255" a="0"/>
+      <tempoChangePosition>left</tempoChangePosition>
+      <tempoChangeLineWidth>0.15</tempoChangeLineWidth>
+      <tempoChangeLineStyle>dashed</tempoChangeLineStyle>
+      <tempoChangeDashLineLen>6</tempoChangeDashLineLen>
+      <tempoChangeDashGapLen>9</tempoChangeDashGapLen>
+      <metronomeFontFace>Edwin</metronomeFontFace>
+      <metronomeFontSize>12</metronomeFontSize>
+      <metronomeLineSpacing>1</metronomeLineSpacing>
+      <metronomeFontSpatiumDependent>0</metronomeFontSpatiumDependent>
+      <metronomeFontStyle>0</metronomeFontStyle>
+      <metronomeColor r="0" g="0" b="0" a="255"/>
+      <metronomePlacement>0</metronomePlacement>
+      <metronomeAlign>left,top</metronomeAlign>
+      <metronomeOffset x="0" y="0"/>
+      <metronomeFrameType>0</metronomeFrameType>
+      <metronomeFramePadding>0.2</metronomeFramePadding>
+      <metronomeFrameWidth>0.1</metronomeFrameWidth>
+      <metronomeFrameRound>0</metronomeFrameRound>
+      <metronomeFrameFgColor r="0" g="0" b="0" a="255"/>
+      <metronomeFrameBgColor r="255" g="255" b="255" a="0"/>
+      <metronomePosition>left</metronomePosition>
+      <measureNumberFontFace>Edwin</measureNumberFontFace>
+      <measureNumberFontSize>8</measureNumberFontSize>
+      <measureNumberLineSpacing>1</measureNumberLineSpacing>
+      <measureNumberFontSpatiumDependent>0</measureNumberFontSpatiumDependent>
+      <measureNumberFontStyle>2</measureNumberFontStyle>
+      <measureNumberColor r="0" g="0" b="0" a="255"/>
+      <measureNumberPosAbove x="0" y="-2"/>
+      <measureNumberPosBelow x="0" y="2"/>
+      <measureNumberOffsetType>1</measureNumberOffsetType>
+      <measureNumberVPlacement>0</measureNumberVPlacement>
+      <measureNumberHPlacement>left</measureNumberHPlacement>
+      <measureNumberMinDistance>0.5</measureNumberMinDistance>
+      <measureNumberAlign>left,baseline</measureNumberAlign>
+      <measureNumberFrameType>0</measureNumberFrameType>
+      <measureNumberFramePadding>0.2</measureNumberFramePadding>
+      <measureNumberFrameWidth>0.1</measureNumberFrameWidth>
+      <measureNumberFrameRound>0</measureNumberFrameRound>
+      <measureNumberFrameFgColor r="0" g="0" b="0" a="255"/>
+      <measureNumberFrameBgColor r="255" g="255" b="255" a="0"/>
+      <measureNumberPosition>left</measureNumberPosition>
+      <measureNumberTextStyle>measure_number</measureNumberTextStyle>
+      <measureNumberAlignToBarline>1</measureNumberAlignToBarline>
+      <measureNumberAlternateFontFace>Edwin</measureNumberAlternateFontFace>
+      <measureNumberAlternateFontSize>10</measureNumberAlternateFontSize>
+      <measureNumberAlternateLineSpacing>1</measureNumberAlternateLineSpacing>
+      <measureNumberAlternateFontSpatiumDependent>0</measureNumberAlternateFontSpatiumDependent>
+      <measureNumberAlternateFontStyle>3</measureNumberAlternateFontStyle>
+      <measureNumberAlternateColor r="0" g="0" b="0" a="255"/>
+      <measureNumberAlternateAlign>left,baseline</measureNumberAlternateAlign>
+      <measureNumberAlternatePosAbove x="0" y="-4"/>
+      <measureNumberAlternatePosBelow x="0" y="4"/>
+      <measureNumberAlternateFrameType>1</measureNumberAlternateFrameType>
+      <measureNumberAlternateFramePadding>0.2</measureNumberAlternateFramePadding>
+      <measureNumberAlternateFrameWidth>0.1</measureNumberAlternateFrameWidth>
+      <measureNumberAlternateFrameRound>0</measureNumberAlternateFrameRound>
+      <measureNumberAlternateFrameFgColor r="0" g="0" b="0" a="255"/>
+      <measureNumberAlternateFrameBgColor r="255" g="255" b="255" a="0"/>
+      <measureNumberAlternatePosition>left</measureNumberAlternatePosition>
+      <mmRestShowMeasureNumberRange>0</mmRestShowMeasureNumberRange>
+      <mmRestRangeBracketType>0</mmRestRangeBracketType>
+      <mmRestRangeFontFace>Edwin</mmRestRangeFontFace>
+      <mmRestRangeFontSize>8</mmRestRangeFontSize>
+      <mmRestRangeFontSpatiumDependent>0</mmRestRangeFontSpatiumDependent>
+      <mmRestRangeFontStyle>2</mmRestRangeFontStyle>
+      <mmRestRangeColor r="0" g="0" b="0" a="255"/>
+      <mmRestRangePosAbove x="0" y="-3"/>
+      <mmRestRangePosBelow x="0" y="1"/>
+      <mmRestRangeOffsetType>1</mmRestRangeOffsetType>
+      <mmRestRangeVPlacement>1</mmRestRangeVPlacement>
+      <mmRestRangeHPlacement>center</mmRestRangeHPlacement>
+      <mmRestRangeAlign>center,baseline</mmRestRangeAlign>
+      <mmRestRangeFrameType>0</mmRestRangeFrameType>
+      <mmRestRangeFramePadding>0.2</mmRestRangeFramePadding>
+      <mmRestRangeFrameWidth>0.1</mmRestRangeFrameWidth>
+      <mmRestRangeFrameRound>0</mmRestRangeFrameRound>
+      <mmRestRangeFrameFgColor r="0" g="0" b="0" a="255"/>
+      <mmRestRangeFrameBgColor r="255" g="255" b="255" a="0"/>
+      <mmRestRangePosition>center</mmRestRangePosition>
+      <mmRestRangeMinDistance>0.5</mmRestRangeMinDistance>
+      <mmRestRangeTextStyle>mmrest_range</mmRestRangeTextStyle>
+      <translatorFontFace>Edwin</translatorFontFace>
+      <translatorFontSize>10</translatorFontSize>
+      <translatorLineSpacing>1</translatorLineSpacing>
+      <translatorFontSpatiumDependent>0</translatorFontSpatiumDependent>
+      <translatorFontStyle>0</translatorFontStyle>
+      <translatorColor r="0" g="0" b="0" a="255"/>
+      <translatorAlign>left,top</translatorAlign>
+      <translatorOffset x="0" y="0"/>
+      <translatorFrameType>0</translatorFrameType>
+      <translatorFramePadding>0.2</translatorFramePadding>
+      <translatorFrameWidth>0.1</translatorFrameWidth>
+      <translatorFrameRound>0</translatorFrameRound>
+      <translatorFrameFgColor r="0" g="0" b="0" a="255"/>
+      <translatorFrameBgColor r="255" g="255" b="255" a="0"/>
+      <translatorPosition>left</translatorPosition>
+      <systemTextFontFace>Edwin</systemTextFontFace>
+      <systemTextFontSize>10</systemTextFontSize>
+      <systemTextLineSpacing>1</systemTextLineSpacing>
+      <systemTextFontSpatiumDependent>1</systemTextFontSpatiumDependent>
+      <systemTextFontStyle>0</systemTextFontStyle>
+      <systemTextColor r="0" g="0" b="0" a="255"/>
+      <systemTextAlign>left,baseline</systemTextAlign>
+      <systemTextOffsetType>1</systemTextOffsetType>
+      <systemTextPlacement>0</systemTextPlacement>
+      <systemTextPosAbove x="0" y="-2"/>
+      <systemTextPosBelow x="0" y="3.5"/>
+      <systemTextMinDistance>0.5</systemTextMinDistance>
+      <systemTextFrameType>0</systemTextFrameType>
+      <systemTextFramePadding>0.2</systemTextFramePadding>
+      <systemTextFrameWidth>0.1</systemTextFrameWidth>
+      <systemTextFrameRound>0</systemTextFrameRound>
+      <systemTextFrameFgColor r="0" g="0" b="0" a="255"/>
+      <systemTextFrameBgColor r="255" g="255" b="255" a="0"/>
+      <systemTextPosition>left</systemTextPosition>
+      <staffTextFontFace>Edwin</staffTextFontFace>
+      <staffTextFontSize>10</staffTextFontSize>
+      <staffTextLineSpacing>1</staffTextLineSpacing>
+      <staffTextFontSpatiumDependent>1</staffTextFontSpatiumDependent>
+      <staffTextFontStyle>0</staffTextFontStyle>
+      <staffTextColor r="0" g="0" b="0" a="255"/>
+      <staffTextAlign>left,baseline</staffTextAlign>
+      <staffTextOffsetType>1</staffTextOffsetType>
+      <staffTextPlacement>0</staffTextPlacement>
+      <staffTextPosAbove x="0" y="-1"/>
+      <staffTextPosBelow x="0" y="2.5"/>
+      <staffTextMinDistance>0.5</staffTextMinDistance>
+      <staffTextFrameType>0</staffTextFrameType>
+      <staffTextFramePadding>0.2</staffTextFramePadding>
+      <staffTextFrameWidth>0.1</staffTextFrameWidth>
+      <staffTextFrameRound>0</staffTextFrameRound>
+      <staffTextFrameFgColor r="0" g="0" b="0" a="255"/>
+      <staffTextFrameBgColor r="255" g="255" b="255" a="0"/>
+      <staffTextPosition>left</staffTextPosition>
+      <staveSharingLabelFontFace>Edwin</staveSharingLabelFontFace>
+      <staveSharingLabelFontSize>10</staveSharingLabelFontSize>
+      <staveSharingLabelLineSpacing>1</staveSharingLabelLineSpacing>
+      <staveSharingLabelFontSpatiumDependent>1</staveSharingLabelFontSpatiumDependent>
+      <staveSharingLabelFontStyle>0</staveSharingLabelFontStyle>
+      <staveSharingLabelColor r="0" g="0" b="0" a="255"/>
+      <staveSharingLabelAlign>left,baseline</staveSharingLabelAlign>
+      <staveSharingLabelOffsetType>1</staveSharingLabelOffsetType>
+      <staveSharingLabelPlacement>0</staveSharingLabelPlacement>
+      <staveSharingLabelPosAbove x="0" y="-1"/>
+      <staveSharingLabelPosBelow x="0" y="2.5"/>
+      <staveSharingLabelMinDistance>0.5</staveSharingLabelMinDistance>
+      <staveSharingLabelFrameType>0</staveSharingLabelFrameType>
+      <staveSharingLabelFramePadding>0.2</staveSharingLabelFramePadding>
+      <staveSharingLabelFrameWidth>0.1</staveSharingLabelFrameWidth>
+      <staveSharingLabelFrameRound>0</staveSharingLabelFrameRound>
+      <staveSharingLabelFrameFgColor r="0" g="0" b="0" a="255"/>
+      <staveSharingLabelFrameBgColor r="255" g="255" b="255" a="0"/>
+      <staveSharingLabelPosition>left</staveSharingLabelPosition>
+      <fretDiagramFingeringFontFace>FreeSans</fretDiagramFingeringFontFace>
+      <fretDiagramFingeringFontSize>6</fretDiagramFingeringFontSize>
+      <fretDiagramFingeringLineSpacing>1</fretDiagramFingeringLineSpacing>
+      <fretDiagramFingeringFontSpatiumDependent>1</fretDiagramFingeringFontSpatiumDependent>
+      <fretDiagramFingeringFontStyle>0</fretDiagramFingeringFontStyle>
+      <fretDiagramFingeringColor r="0" g="0" b="0" a="255"/>
+      <fretDiagramFingeringAlign>left,baseline</fretDiagramFingeringAlign>
+      <fretDiagramFingeringPosAbove x="0" y="-1"/>
+      <fretDiagramFingeringFrameType>0</fretDiagramFingeringFrameType>
+      <fretDiagramFingeringFramePadding>0.2</fretDiagramFingeringFramePadding>
+      <fretDiagramFingeringFrameWidth>0.1</fretDiagramFingeringFrameWidth>
+      <fretDiagramFingeringFrameRound>0</fretDiagramFingeringFrameRound>
+      <fretDiagramFingeringFrameFgColor r="0" g="0" b="0" a="255"/>
+      <fretDiagramFingeringFrameBgColor r="255" g="255" b="255" a="0"/>
+      <fretDiagramFingeringPosition>left</fretDiagramFingeringPosition>
+      <fretDiagramFretNumberFontFace>FreeSans</fretDiagramFretNumberFontFace>
+      <fretDiagramFretNumberFontSize>6</fretDiagramFretNumberFontSize>
+      <fretDiagramFretNumberLineSpacing>1</fretDiagramFretNumberLineSpacing>
+      <fretDiagramFretNumberFontSpatiumDependent>1</fretDiagramFretNumberFontSpatiumDependent>
+      <fretDiagramFretNumberFontStyle>0</fretDiagramFretNumberFontStyle>
+      <fretDiagramFretNumberColor r="0" g="0" b="0" a="255"/>
+      <fretDiagramFretNumberAlign>left,baseline</fretDiagramFretNumberAlign>
+      <fretDiagramFretNumberPosAbove x="0" y="-1"/>
+      <fretDiagramFretNumberFrameType>0</fretDiagramFretNumberFrameType>
+      <fretDiagramFretNumberFramePadding>0.2</fretDiagramFretNumberFramePadding>
+      <fretDiagramFretNumberFrameWidth>0.1</fretDiagramFretNumberFrameWidth>
+      <fretDiagramFretNumberFrameRound>0</fretDiagramFretNumberFrameRound>
+      <fretDiagramFretNumberFrameFgColor r="0" g="0" b="0" a="255"/>
+      <fretDiagramFretNumberFrameBgColor r="255" g="255" b="255" a="0"/>
+      <fretDiagramFretNumberPosition>left</fretDiagramFretNumberPosition>
+      <rehearsalMarkFontFace>Edwin</rehearsalMarkFontFace>
+      <rehearsalMarkFontSize>14</rehearsalMarkFontSize>
+      <rehearsalMarkLineSpacing>1</rehearsalMarkLineSpacing>
+      <rehearsalMarkFontSpatiumDependent>1</rehearsalMarkFontSpatiumDependent>
+      <rehearsalMarkFontStyle>1</rehearsalMarkFontStyle>
+      <rehearsalMarkColor r="0" g="0" b="0" a="255"/>
+      <rehearsalMarkAlign>center,baseline</rehearsalMarkAlign>
+      <rehearsalMarkFrameType>1</rehearsalMarkFrameType>
+      <rehearsalMarkFramePadding>0.5</rehearsalMarkFramePadding>
+      <rehearsalMarkFrameWidth>0.16</rehearsalMarkFrameWidth>
+      <rehearsalMarkFrameRound>0</rehearsalMarkFrameRound>
+      <rehearsalMarkFrameFgColor r="0" g="0" b="0" a="255"/>
+      <rehearsalMarkFrameBgColor r="255" g="255" b="255" a="0"/>
+      <rehearsalMarkPosition>center</rehearsalMarkPosition>
+      <rehearsalMarkPlacement>0</rehearsalMarkPlacement>
+      <rehearsalMarkPosAbove x="0" y="-2"/>
+      <rehearsalMarkPosBelow x="0" y="4"/>
+      <rehearsalMarkMinDistance>0.5</rehearsalMarkMinDistance>
+      <repeatPlayCountFontFace>Edwin</repeatPlayCountFontFace>
+      <repeatPlayCountFontSize>10</repeatPlayCountFontSize>
+      <repeatPlayCountLineSpacing>1</repeatPlayCountLineSpacing>
+      <repeatPlayCountFontSpatiumDependent>1</repeatPlayCountFontSpatiumDependent>
+      <repeatPlayCountFontStyle>0</repeatPlayCountFontStyle>
+      <repeatPlayCountColor r="0" g="0" b="0" a="255"/>
+      <repeatPlayCountAlign>left,baseline</repeatPlayCountAlign>
+      <repeatPlayCountPlacement>0</repeatPlayCountPlacement>
+      <repeatPlayCountFrameType>0</repeatPlayCountFrameType>
+      <repeatPlayCountFramePadding>0.2</repeatPlayCountFramePadding>
+      <repeatPlayCountFrameWidth>0.1</repeatPlayCountFrameWidth>
+      <repeatPlayCountFrameRound>0</repeatPlayCountFrameRound>
+      <repeatPlayCountFrameFgColor r="0" g="0" b="0" a="255"/>
+      <repeatPlayCountFrameBgColor r="255" g="255" b="255" a="0"/>
+      <repeatPlayCountPosition>left</repeatPlayCountPosition>
+      <repeatPlayCountPosAbove x="0" y="-2"/>
+      <repeatPlayCountPosBelow x="0" y="4"/>
+      <repeatPlayCountMinDistance>0.5</repeatPlayCountMinDistance>
+      <repeatLeftFontFace>Edwin</repeatLeftFontFace>
+      <repeatLeftFontSize>10</repeatLeftFontSize>
+      <repeatLeftLineSpacing>1</repeatLeftLineSpacing>
+      <repeatLeftFontSpatiumDependent>1</repeatLeftFontSpatiumDependent>
+      <repeatLeftFontStyle>0</repeatLeftFontStyle>
+      <repeatLeftColor r="0" g="0" b="0" a="255"/>
+      <repeatLeftAlign>left,baseline</repeatLeftAlign>
+      <repeatLeftPlacement>0</repeatLeftPlacement>
+      <repeatLeftFrameType>0</repeatLeftFrameType>
+      <repeatLeftFramePadding>0.2</repeatLeftFramePadding>
+      <repeatLeftFrameWidth>0.1</repeatLeftFrameWidth>
+      <repeatLeftFrameRound>0</repeatLeftFrameRound>
+      <repeatLeftFrameFgColor r="0" g="0" b="0" a="255"/>
+      <repeatLeftFrameBgColor r="255" g="255" b="255" a="0"/>
+      <repeatLeftPosition>left</repeatLeftPosition>
+      <repeatRightFontFace>Edwin</repeatRightFontFace>
+      <repeatRightFontSize>10</repeatRightFontSize>
+      <repeatRightLineSpacing>1</repeatRightLineSpacing>
+      <repeatRightFontSpatiumDependent>1</repeatRightFontSpatiumDependent>
+      <repeatRightFontStyle>0</repeatRightFontStyle>
+      <repeatRightColor r="0" g="0" b="0" a="255"/>
+      <repeatRightAlign>right,baseline</repeatRightAlign>
+      <repeatRightPlacement>0</repeatRightPlacement>
+      <repeatRightFrameType>0</repeatRightFrameType>
+      <repeatRightFramePadding>0.2</repeatRightFramePadding>
+      <repeatRightFrameWidth>0.1</repeatRightFrameWidth>
+      <repeatRightFrameRound>0</repeatRightFrameRound>
+      <repeatRightFrameFgColor r="0" g="0" b="0" a="255"/>
+      <repeatRightFrameBgColor r="255" g="255" b="255" a="0"/>
+      <repeatRightPosition>right</repeatRightPosition>
+      <frameFontFace>Edwin</frameFontFace>
+      <frameFontSize>10</frameFontSize>
+      <frameLineSpacing>1</frameLineSpacing>
+      <frameFontSpatiumDependent>0</frameFontSpatiumDependent>
+      <frameFontStyle>0</frameFontStyle>
+      <frameColor r="0" g="0" b="0" a="255"/>
+      <frameAlign>left,top</frameAlign>
+      <frameOffset x="0" y="0"/>
+      <frameFrameType>0</frameFrameType>
+      <frameFramePadding>0.2</frameFramePadding>
+      <frameFrameWidth>0.1</frameFrameWidth>
+      <frameFrameRound>0</frameFrameRound>
+      <frameFrameFgColor r="0" g="0" b="0" a="255"/>
+      <frameFrameBgColor r="255" g="255" b="255" a="0"/>
+      <framePosition>left</framePosition>
+      <textLineFontFace>Edwin</textLineFontFace>
+      <textLineFontSize>10</textLineFontSize>
+      <textLineLineSpacing>1</textLineLineSpacing>
+      <textLineFontSpatiumDependent>1</textLineFontSpatiumDependent>
+      <textLineFontStyle>0</textLineFontStyle>
+      <textLineColor r="0" g="0" b="0" a="255"/>
+      <textLineTextAlign>left,center</textLineTextAlign>
+      <textLineSystemFlag>0</textLineSystemFlag>
+      <systemTextLineFontFace>Edwin</systemTextLineFontFace>
+      <systemTextLineFontSize>10</systemTextLineFontSize>
+      <systemTextLineLineSpacing>1</systemTextLineLineSpacing>
+      <systemTextLineFontSpatiumDependent>1</systemTextLineFontSpatiumDependent>
+      <systemTextLineFontStyle>0</systemTextLineFontStyle>
+      <systemTextLineColor r="0" g="0" b="0" a="255"/>
+      <systemTextLineTextAlign>left,center</systemTextLineTextAlign>
+      <systemTextLineSystemFlag>1</systemTextLineSystemFlag>
+      <noteLinePlacement>0</noteLinePlacement>
+      <noteLineFontFace>Edwin</noteLineFontFace>
+      <noteLineFontSize>10</noteLineFontSize>
+      <noteLineLineSpacing>1</noteLineLineSpacing>
+      <noteLineFontSpatiumDependent>1</noteLineFontSpatiumDependent>
+      <noteLineFontStyle>0</noteLineFontStyle>
+      <noteLineColor r="0" g="0" b="0" a="255"/>
+      <noteLineAlign>left,center</noteLineAlign>
+      <noteLineOffset x="0" y="0"/>
+      <noteLineFrameType>0</noteLineFrameType>
+      <noteLineFramePadding>0.2</noteLineFramePadding>
+      <noteLineFrameWidth>0.1</noteLineFrameWidth>
+      <noteLineFrameRound>0</noteLineFrameRound>
+      <noteLineFrameFgColor r="0" g="0" b="0" a="255"/>
+      <noteLineFrameBgColor r="255" g="255" b="255" a="0"/>
+      <noteLinePosition>left</noteLinePosition>
+      <noteLineWidth>0.15</noteLineWidth>
+      <noteLineStyle>solid</noteLineStyle>
+      <noteLineDashLineLen>5</noteLineDashLineLen>
+      <noteLineDashGapLen>5</noteLineDashGapLen>
+      <glissandoFontFace>Edwin</glissandoFontFace>
+      <glissandoFontSize>8</glissandoFontSize>
+      <glissandoLineSpacing>1</glissandoLineSpacing>
+      <glissandoFontSpatiumDependent>1</glissandoFontSpatiumDependent>
+      <glissandoFontStyle>2</glissandoFontStyle>
+      <glissandoColor r="0" g="0" b="0" a="255"/>
+      <glissandoAlign>left,top</glissandoAlign>
+      <glissandoOffset x="0" y="0"/>
+      <glissandoFrameType>0</glissandoFrameType>
+      <glissandoFramePadding>0.2</glissandoFramePadding>
+      <glissandoFrameWidth>0.1</glissandoFrameWidth>
+      <glissandoFrameRound>0</glissandoFrameRound>
+      <glissandoFrameFgColor r="0" g="0" b="0" a="255"/>
+      <glissandoFrameBgColor r="255" g="255" b="255" a="0"/>
+      <glissandoPosition>left</glissandoPosition>
+      <glissandoLineWidth>0.15</glissandoLineWidth>
+      <glissandoText>gliss.</glissandoText>
+      <glissandoStyle>0</glissandoStyle>
+      <glissandoStyleHarp>3</glissandoStyleHarp>
+      <glissandoType>0</glissandoType>
+      <glissandoLineStyle>solid</glissandoLineStyle>
+      <glissandoDashLineLen>5</glissandoDashLineLen>
+      <glissandoDashGapLen>5</glissandoDashGapLen>
+      <glissandoShowText>1</glissandoShowText>
+      <bendFontFace>Edwin</bendFontFace>
+      <bendFontSize>8</bendFontSize>
+      <bendLineSpacing>1</bendLineSpacing>
+      <bendFontSpatiumDependent>1</bendFontSpatiumDependent>
+      <bendFontStyle>0</bendFontStyle>
+      <bendColor r="0" g="0" b="0" a="255"/>
+      <bendAlign>left,baseline</bendAlign>
+      <bendOffset x="0" y="0"/>
+      <bendFrameType>0</bendFrameType>
+      <bendFramePadding>0.2</bendFramePadding>
+      <bendFrameWidth>0.1</bendFrameWidth>
+      <bendFrameRound>0</bendFrameRound>
+      <bendFrameFgColor r="0" g="0" b="0" a="255"/>
+      <bendFrameBgColor r="255" g="255" b="255" a="0"/>
+      <bendPosition>left</bendPosition>
+      <bendLineWidth>0.15</bendLineWidth>
+      <bendArrowWidth>0.5</bendArrowWidth>
+      <guitarBendLineWidth>0.13</guitarBendLineWidth>
+      <guitarBendLineWidthTab>0.15</guitarBendLineWidthTab>
+      <guitarBendHeightAboveTABStaff>1.5</guitarBendHeightAboveTABStaff>
+      <guitarBendPartialBendHeight>1.5</guitarBendPartialBendHeight>
+      <guitarBendUseFull>0</guitarBendUseFull>
+      <guitarBendArrowWidth>1</guitarBendArrowWidth>
+      <guitarBendArrowHeight>1</guitarBendArrowHeight>
+      <useCueSizeFretForGraceBends>0</useCueSizeFretForGraceBends>
+      <showFretOnFullBendRelease>1</showFretOnFullBendRelease>
+      <alignPreBendAndPreDiveToGraceNote>0</alignPreBendAndPreDiveToGraceNote>
+      <useFractionCharacters>1</useFractionCharacters>
+      <guitarDivesAboveStaff>0</guitarDivesAboveStaff>
+      <guitarDiveLineWidth>0.13</guitarDiveLineWidth>
+      <guitarDiveLineWidthTab>0.15</guitarDiveLineWidthTab>
+      <headerFontFace>Edwin</headerFontFace>
+      <headerFontSize>9</headerFontSize>
+      <headerLineSpacing>1</headerLineSpacing>
+      <headerFontSpatiumDependent>0</headerFontSpatiumDependent>
+      <headerFontStyle>0</headerFontStyle>
+      <headerColor r="0" g="0" b="0" a="255"/>
+      <headerAlign>center,top</headerAlign>
+      <headerOffset x="0" y="0"/>
+      <headerFrameType>0</headerFrameType>
+      <headerFramePadding>0.2</headerFramePadding>
+      <headerFrameWidth>0.1</headerFrameWidth>
+      <headerFrameRound>0</headerFrameRound>
+      <headerFrameFgColor r="0" g="0" b="0" a="255"/>
+      <headerFrameBgColor r="255" g="255" b="255" a="0"/>
+      <headerPosition>center</headerPosition>
+      <footerFontFace>Edwin</footerFontFace>
+      <footerFontSize>9</footerFontSize>
+      <footerLineSpacing>1</footerLineSpacing>
+      <footerFontSpatiumDependent>0</footerFontSpatiumDependent>
+      <footerFontStyle>0</footerFontStyle>
+      <footerColor r="0" g="0" b="0" a="255"/>
+      <footerAlign>center,bottom</footerAlign>
+      <footerOffset x="0" y="0"/>
+      <footerFrameType>0</footerFrameType>
+      <footerFramePadding>0.2</footerFramePadding>
+      <footerFrameWidth>0.1</footerFrameWidth>
+      <footerFrameRound>0</footerFrameRound>
+      <footerFrameFgColor r="0" g="0" b="0" a="255"/>
+      <footerFrameBgColor r="255" g="255" b="255" a="0"/>
+      <footerPosition>center</footerPosition>
+      <copyrightFontFace>Edwin</copyrightFontFace>
+      <copyrightFontSize>9</copyrightFontSize>
+      <copyrightLineSpacing>1</copyrightLineSpacing>
+      <copyrightFontSpatiumDependent>0</copyrightFontSpatiumDependent>
+      <copyrightFontStyle>0</copyrightFontStyle>
+      <copyrightColor r="0" g="0" b="0" a="255"/>
+      <copyrightAlign>center,bottom</copyrightAlign>
+      <copyrightOffset x="0" y="0"/>
+      <copyrightFrameType>0</copyrightFrameType>
+      <copyrightFramePadding>0.2</copyrightFramePadding>
+      <copyrightFrameWidth>0.1</copyrightFrameWidth>
+      <copyrightFrameRound>0</copyrightFrameRound>
+      <copyrightFrameFgColor r="0" g="0" b="0" a="255"/>
+      <copyrightFrameBgColor r="255" g="255" b="255" a="0"/>
+      <copyrightPosition>center</copyrightPosition>
+      <pageNumberFontFace>Edwin</pageNumberFontFace>
+      <pageNumberFontSize>11</pageNumberFontSize>
+      <pageNumberLineSpacing>1</pageNumberLineSpacing>
+      <pageNumberFontSpatiumDependent>0</pageNumberFontSpatiumDependent>
+      <pageNumberFontStyle>1</pageNumberFontStyle>
+      <pageNumberColor r="0" g="0" b="0" a="255"/>
+      <pageNumberAlign>center,top</pageNumberAlign>
+      <pageNumberOffset x="0" y="0"/>
+      <pageNumberFrameType>0</pageNumberFrameType>
+      <pageNumberFramePadding>0.2</pageNumberFramePadding>
+      <pageNumberFrameWidth>0.1</pageNumberFrameWidth>
+      <pageNumberFrameRound>0</pageNumberFrameRound>
+      <pageNumberFrameFgColor r="0" g="0" b="0" a="255"/>
+      <pageNumberFrameBgColor r="255" g="255" b="255" a="0"/>
+      <pageNumberPosition>center</pageNumberPosition>
+      <instrumentChangeFontFace>Edwin</instrumentChangeFontFace>
+      <instrumentChangeFontSize>10</instrumentChangeFontSize>
+      <instrumentChangeLineSpacing>1</instrumentChangeLineSpacing>
+      <instrumentChangeFontSpatiumDependent>1</instrumentChangeFontSpatiumDependent>
+      <instrumentChangeFontStyle>1</instrumentChangeFontStyle>
+      <instrumentChangeColor r="0" g="0" b="0" a="255"/>
+      <instrumentChangeAlign>left,baseline</instrumentChangeAlign>
+      <instrumentChangeOffset x="0" y="0"/>
+      <instrumentChangePlacement>0</instrumentChangePlacement>
+      <instrumentChangePosAbove x="0" y="-2"/>
+      <instrumentChangePosBelow x="0" y="3.5"/>
+      <instrumentChangeMinDistance>0.5</instrumentChangeMinDistance>
+      <instrumentChangeFrameType>0</instrumentChangeFrameType>
+      <instrumentChangeFramePadding>0.2</instrumentChangeFramePadding>
+      <instrumentChangeFrameWidth>0.1</instrumentChangeFrameWidth>
+      <instrumentChangeFrameRound>0</instrumentChangeFrameRound>
+      <instrumentChangeFrameFgColor r="0" g="0" b="0" a="255"/>
+      <instrumentChangeFrameBgColor r="255" g="255" b="255" a="0"/>
+      <instrumentChangePosition>left</instrumentChangePosition>
+      <stickingFontFace>Edwin</stickingFontFace>
+      <stickingFontSize>10</stickingFontSize>
+      <stickingLineSpacing>1</stickingLineSpacing>
+      <stickingFontSpatiumDependent>1</stickingFontSpatiumDependent>
+      <stickingFontStyle>0</stickingFontStyle>
+      <stickingColor r="0" g="0" b="0" a="255"/>
+      <stickingAlign>center,baseline</stickingAlign>
+      <stickingOffset x="0" y="0"/>
+      <stickingPlacement>1</stickingPlacement>
+      <stickingPosAbove x="0" y="-1"/>
+      <stickingPosBelow x="0" y="2"/>
+      <stickingMinDistance>0.5</stickingMinDistance>
+      <stickingFrameType>0</stickingFrameType>
+      <stickingFramePadding>0.2</stickingFramePadding>
+      <stickingFrameWidth>0.1</stickingFrameWidth>
+      <stickingFrameRound>0</stickingFrameRound>
+      <stickingFrameFgColor r="0" g="0" b="0" a="255"/>
+      <stickingFrameBgColor r="255" g="255" b="255" a="0"/>
+      <stickingPosition>center</stickingPosition>
+      <figuredBassFontFace>MScoreBC</figuredBassFontFace>
+      <figuredBassFontSize>8</figuredBassFontSize>
+      <figuredBassLineSpacing>1</figuredBassLineSpacing>
+      <figuredBassFontSpatiumDependent>1</figuredBassFontSpatiumDependent>
+      <figuredBassFontStyle>0</figuredBassFontStyle>
+      <figuredBassColor r="0" g="0" b="0" a="255"/>
+      <user1Name></user1Name>
+      <user1FontFace>Edwin</user1FontFace>
+      <user1FontSize>10</user1FontSize>
+      <user1LineSpacing>1</user1LineSpacing>
+      <user1FontSpatiumDependent>1</user1FontSpatiumDependent>
+      <user1FontStyle>0</user1FontStyle>
+      <user1Color r="0" g="0" b="0" a="255"/>
+      <user1Align>left,top</user1Align>
+      <user1Offset x="0" y="0"/>
+      <user1OffsetType>1</user1OffsetType>
+      <user1FrameType>0</user1FrameType>
+      <user1FramePadding>0.2</user1FramePadding>
+      <user1FrameWidth>0.1</user1FrameWidth>
+      <user1FrameRound>0</user1FrameRound>
+      <user1FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user1FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user1Position>left</user1Position>
+      <user2Name></user2Name>
+      <user2FontFace>Edwin</user2FontFace>
+      <user2FontSize>10</user2FontSize>
+      <user2LineSpacing>1</user2LineSpacing>
+      <user2FontSpatiumDependent>1</user2FontSpatiumDependent>
+      <user2FontStyle>0</user2FontStyle>
+      <user2Color r="0" g="0" b="0" a="255"/>
+      <user2Align>left,top</user2Align>
+      <user2Offset x="0" y="0"/>
+      <user2OffsetType>1</user2OffsetType>
+      <user2FrameType>0</user2FrameType>
+      <user2FramePadding>0.2</user2FramePadding>
+      <user2FrameWidth>0.1</user2FrameWidth>
+      <user2FrameRound>0</user2FrameRound>
+      <user2FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user2FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user2Position>left</user2Position>
+      <user3Name></user3Name>
+      <user3FontFace>Edwin</user3FontFace>
+      <user3FontSize>10</user3FontSize>
+      <user3LineSpacing>1</user3LineSpacing>
+      <user3FontSpatiumDependent>1</user3FontSpatiumDependent>
+      <user3FontStyle>0</user3FontStyle>
+      <user3Color r="0" g="0" b="0" a="255"/>
+      <user3Align>left,top</user3Align>
+      <user3Offset x="0" y="0"/>
+      <user3OffsetType>1</user3OffsetType>
+      <user3FrameType>0</user3FrameType>
+      <user3FramePadding>0.2</user3FramePadding>
+      <user3FrameWidth>0.1</user3FrameWidth>
+      <user3FrameRound>0</user3FrameRound>
+      <user3FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user3FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user3Position>left</user3Position>
+      <user4Name></user4Name>
+      <user4FontFace>Edwin</user4FontFace>
+      <user4FontSize>10</user4FontSize>
+      <user4LineSpacing>1</user4LineSpacing>
+      <user4FontSpatiumDependent>1</user4FontSpatiumDependent>
+      <user4FontStyle>0</user4FontStyle>
+      <user4Color r="0" g="0" b="0" a="255"/>
+      <user4Align>left,top</user4Align>
+      <user4Offset x="0" y="0"/>
+      <user4OffsetType>1</user4OffsetType>
+      <user4FrameType>0</user4FrameType>
+      <user4FramePadding>0.2</user4FramePadding>
+      <user4FrameWidth>0.1</user4FrameWidth>
+      <user4FrameRound>0</user4FrameRound>
+      <user4FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user4FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user4Position>left</user4Position>
+      <user5Name></user5Name>
+      <user5FontFace>Edwin</user5FontFace>
+      <user5FontSize>10</user5FontSize>
+      <user5LineSpacing>1</user5LineSpacing>
+      <user5FontSpatiumDependent>1</user5FontSpatiumDependent>
+      <user5FontStyle>0</user5FontStyle>
+      <user5Color r="0" g="0" b="0" a="255"/>
+      <user5Align>left,top</user5Align>
+      <user5Offset x="0" y="0"/>
+      <user5OffsetType>1</user5OffsetType>
+      <user5FrameType>0</user5FrameType>
+      <user5FramePadding>0.2</user5FramePadding>
+      <user5FrameWidth>0.1</user5FrameWidth>
+      <user5FrameRound>0</user5FrameRound>
+      <user5FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user5FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user5Position>left</user5Position>
+      <user6Name></user6Name>
+      <user6FontFace>Edwin</user6FontFace>
+      <user6FontSize>10</user6FontSize>
+      <user6LineSpacing>1</user6LineSpacing>
+      <user6FontSpatiumDependent>1</user6FontSpatiumDependent>
+      <user6FontStyle>0</user6FontStyle>
+      <user6Color r="0" g="0" b="0" a="255"/>
+      <user6Align>left,top</user6Align>
+      <user6Offset x="0" y="0"/>
+      <user6OffsetType>1</user6OffsetType>
+      <user6FrameType>0</user6FrameType>
+      <user6FramePadding>0.2</user6FramePadding>
+      <user6FrameWidth>0.1</user6FrameWidth>
+      <user6FrameRound>0</user6FrameRound>
+      <user6FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user6FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user6Position>left</user6Position>
+      <user7Name></user7Name>
+      <user7FontFace>Edwin</user7FontFace>
+      <user7FontSize>10</user7FontSize>
+      <user7LineSpacing>1</user7LineSpacing>
+      <user7FontSpatiumDependent>1</user7FontSpatiumDependent>
+      <user7FontStyle>0</user7FontStyle>
+      <user7Color r="0" g="0" b="0" a="255"/>
+      <user7Align>left,top</user7Align>
+      <user7Offset x="0" y="0"/>
+      <user7OffsetType>1</user7OffsetType>
+      <user7FrameType>0</user7FrameType>
+      <user7FramePadding>0.2</user7FramePadding>
+      <user7FrameWidth>0.1</user7FrameWidth>
+      <user7FrameRound>0</user7FrameRound>
+      <user7FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user7FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user7Position>left</user7Position>
+      <user8Name></user8Name>
+      <user8FontFace>Edwin</user8FontFace>
+      <user8FontSize>10</user8FontSize>
+      <user8LineSpacing>1</user8LineSpacing>
+      <user8FontSpatiumDependent>1</user8FontSpatiumDependent>
+      <user8FontStyle>0</user8FontStyle>
+      <user8Color r="0" g="0" b="0" a="255"/>
+      <user8Align>left,top</user8Align>
+      <user8Offset x="0" y="0"/>
+      <user8OffsetType>1</user8OffsetType>
+      <user8FrameType>0</user8FrameType>
+      <user8FramePadding>0.2</user8FramePadding>
+      <user8FrameWidth>0.1</user8FrameWidth>
+      <user8FrameRound>0</user8FrameRound>
+      <user8FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user8FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user8Position>left</user8Position>
+      <user9Name></user9Name>
+      <user9FontFace>Edwin</user9FontFace>
+      <user9FontSize>10</user9FontSize>
+      <user9LineSpacing>1</user9LineSpacing>
+      <user9FontSpatiumDependent>1</user9FontSpatiumDependent>
+      <user9FontStyle>0</user9FontStyle>
+      <user9Color r="0" g="0" b="0" a="255"/>
+      <user9Align>left,top</user9Align>
+      <user9Offset x="0" y="0"/>
+      <user9OffsetType>1</user9OffsetType>
+      <user9FrameType>0</user9FrameType>
+      <user9FramePadding>0.2</user9FramePadding>
+      <user9FrameWidth>0.1</user9FrameWidth>
+      <user9FrameRound>0</user9FrameRound>
+      <user9FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user9FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user9Position>left</user9Position>
+      <user10Name></user10Name>
+      <user10FontFace>Edwin</user10FontFace>
+      <user10FontSize>10</user10FontSize>
+      <user10LineSpacing>1</user10LineSpacing>
+      <user10FontSpatiumDependent>1</user10FontSpatiumDependent>
+      <user10FontStyle>0</user10FontStyle>
+      <user10Color r="0" g="0" b="0" a="255"/>
+      <user10Align>left,top</user10Align>
+      <user10Offset x="0" y="0"/>
+      <user10OffsetType>1</user10OffsetType>
+      <user10FrameType>0</user10FrameType>
+      <user10FramePadding>0.2</user10FramePadding>
+      <user10FrameWidth>0.1</user10FrameWidth>
+      <user10FrameRound>0</user10FrameRound>
+      <user10FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user10FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user10Position>left</user10Position>
+      <user11Name></user11Name>
+      <user11FontFace>Edwin</user11FontFace>
+      <user11FontSize>10</user11FontSize>
+      <user11LineSpacing>1</user11LineSpacing>
+      <user11FontSpatiumDependent>1</user11FontSpatiumDependent>
+      <user11FontStyle>0</user11FontStyle>
+      <user11Color r="0" g="0" b="0" a="255"/>
+      <user11Align>left,top</user11Align>
+      <user11Offset x="0" y="0"/>
+      <user11OffsetType>1</user11OffsetType>
+      <user11FrameType>0</user11FrameType>
+      <user11FramePadding>0.2</user11FramePadding>
+      <user11FrameWidth>0.1</user11FrameWidth>
+      <user11FrameRound>0</user11FrameRound>
+      <user11FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user11FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user11Position>left</user11Position>
+      <user12Name></user12Name>
+      <user12FontFace>Edwin</user12FontFace>
+      <user12FontSize>10</user12FontSize>
+      <user12LineSpacing>1</user12LineSpacing>
+      <user12FontSpatiumDependent>1</user12FontSpatiumDependent>
+      <user12FontStyle>0</user12FontStyle>
+      <user12Color r="0" g="0" b="0" a="255"/>
+      <user12Align>left,top</user12Align>
+      <user12Offset x="0" y="0"/>
+      <user12OffsetType>1</user12OffsetType>
+      <user12FrameType>0</user12FrameType>
+      <user12FramePadding>0.2</user12FramePadding>
+      <user12FrameWidth>0.1</user12FrameWidth>
+      <user12FrameRound>0</user12FrameRound>
+      <user12FrameFgColor r="0" g="0" b="0" a="255"/>
+      <user12FrameBgColor r="255" g="255" b="255" a="0"/>
+      <user12Position>left</user12Position>
+      <letRingFontFace>Edwin</letRingFontFace>
+      <letRingFontSize>10</letRingFontSize>
+      <letRingLineSpacing>1</letRingLineSpacing>
+      <letRingFontSpatiumDependent>1</letRingFontSpatiumDependent>
+      <letRingFontStyle>0</letRingFontStyle>
+      <letRingColor r="0" g="0" b="0" a="255"/>
+      <letRingTextAlign>left,center</letRingTextAlign>
+      <letRingHookHeight>0.6</letRingHookHeight>
+      <letRingPlacement>1</letRingPlacement>
+      <letRingPosAbove x="0" y="0"/>
+      <letRingPosBelow x="0" y="0"/>
+      <letRingLineWidth>0.11</letRingLineWidth>
+      <letRingLineStyle>dashed</letRingLineStyle>
+      <letRingDashLineLen>5</letRingDashLineLen>
+      <letRingDashGapLen>5</letRingDashGapLen>
+      <letRingText>let ring</letRingText>
+      <letRingFrameType>0</letRingFrameType>
+      <letRingFramePadding>0.2</letRingFramePadding>
+      <letRingFrameWidth>0.1</letRingFrameWidth>
+      <letRingFrameRound>0</letRingFrameRound>
+      <letRingFrameFgColor r="0" g="0" b="0" a="255"/>
+      <letRingFrameBgColor r="255" g="255" b="255" a="0"/>
+      <letRingPosition>left</letRingPosition>
+      <letRingEndHookType>3</letRingEndHookType>
+      <letRingOffset x="0" y="0"/>
+      <whammyBarFontFace>Edwin</whammyBarFontFace>
+      <whammyBarFontSize>10</whammyBarFontSize>
+      <whammyBarLineSpacing>1</whammyBarLineSpacing>
+      <whammyBarFontSpatiumDependent>1</whammyBarFontSpatiumDependent>
+      <whammyBarFontStyle>0</whammyBarFontStyle>
+      <whammyBarColor r="0" g="0" b="0" a="255"/>
+      <whammyBarTextAlign>left,center</whammyBarTextAlign>
+      <whammyBarHookHeight>0.6</whammyBarHookHeight>
+      <whammyBarPlacement>1</whammyBarPlacement>
+      <whammyBarPosAbove x="0" y="0"/>
+      <whammyBarPosBelow x="0" y="0"/>
+      <whammyBarLineWidth>0.11</whammyBarLineWidth>
+      <whammyBarLineStyle>dashed</whammyBarLineStyle>
+      <whammyBarDashLineLen>5</whammyBarDashLineLen>
+      <whammyBarDashGapLen>5</whammyBarDashGapLen>
+      <whammyBarText>w/bar</whammyBarText>
+      <whammyBarFrameType>0</whammyBarFrameType>
+      <whammyBarFramePadding>0.2</whammyBarFramePadding>
+      <whammyBarFrameWidth>0.1</whammyBarFrameWidth>
+      <whammyBarFrameRound>0</whammyBarFrameRound>
+      <whammyBarFrameFgColor r="0" g="0" b="0" a="255"/>
+      <whammyBarFrameBgColor r="255" g="255" b="255" a="0"/>
+      <whammyBarPosition>left</whammyBarPosition>
+      <whammyBarEndHookType>3</whammyBarEndHookType>
+      <whammyBarOffset x="0" y="0"/>
+      <palmMuteFontFace>Edwin</palmMuteFontFace>
+      <palmMuteFontSize>10</palmMuteFontSize>
+      <palmMuteLineSpacing>1</palmMuteLineSpacing>
+      <palmMuteFontSpatiumDependent>1</palmMuteFontSpatiumDependent>
+      <palmMuteFontStyle>0</palmMuteFontStyle>
+      <palmMuteColor r="0" g="0" b="0" a="255"/>
+      <palmMuteTextAlign>left,center</palmMuteTextAlign>
+      <palmMuteHookHeight>0.6</palmMuteHookHeight>
+      <palmMutePlacement>1</palmMutePlacement>
+      <palmMutePosAbove x="0" y="0"/>
+      <palmMutePosBelow x="0" y="0"/>
+      <palmMuteLineWidth>0.11</palmMuteLineWidth>
+      <palmMuteLineStyle>dashed</palmMuteLineStyle>
+      <palmMuteDashLineLen>5</palmMuteDashLineLen>
+      <palmMuteDashGapLen>5</palmMuteDashGapLen>
+      <palmMuteText>P.M.</palmMuteText>
+      <palmMuteFrameType>0</palmMuteFrameType>
+      <palmMuteFramePadding>0.2</palmMuteFramePadding>
+      <palmMuteFrameWidth>0.1</palmMuteFrameWidth>
+      <palmMuteFrameRound>0</palmMuteFrameRound>
+      <palmMuteFrameFgColor r="0" g="0" b="0" a="255"/>
+      <palmMuteFrameBgColor r="255" g="255" b="255" a="0"/>
+      <palmMutePosition>left</palmMutePosition>
+      <palmMuteEndHookType>3</palmMuteEndHookType>
+      <palmMuteOffset x="0" y="0"/>
+      <fermataPosAbove x="0" y="-0.5"/>
+      <fermataPosBelow x="0" y="0.5"/>
+      <fermataMinDistance>0.4</fermataMinDistance>
+      <fingeringPlacement>0</fingeringPlacement>
+      <articulationMinDistance>0.4</articulationMinDistance>
+      <fingeringMinDistance>0.5</fingeringMinDistance>
+      <hairpinMinDistance>0.7</hairpinMinDistance>
+      <letRingMinDistance>0.7</letRingMinDistance>
+      <ottavaMinDistance>0.7</ottavaMinDistance>
+      <palmMuteMinDistance>0.7</palmMuteMinDistance>
+      <pedalMinDistance>0.7</pedalMinDistance>
+      <repeatMinDistance>0.5</repeatMinDistance>
+      <textLineMinDistance>0.7</textLineMinDistance>
+      <systemTextLineMinDistance>0.7</systemTextLineMinDistance>
+      <trillMinDistance>0.5</trillMinDistance>
+      <vibratoMinDistance>1</vibratoMinDistance>
+      <voltaMinDistance>1</voltaMinDistance>
+      <figuredBassMinDistance>0.5</figuredBassMinDistance>
+      <tupletMinDistance>0.5</tupletMinDistance>
+      <slurShowTabSimple>1</slurShowTabSimple>
+      <slurShowTabCommon>1</slurShowTabCommon>
+      <fermataShowTabSimple>1</fermataShowTabSimple>
+      <fermataShowTabCommon>1</fermataShowTabCommon>
+      <dynamicsShowTabSimple>1</dynamicsShowTabSimple>
+      <dynamicsShowTabCommon>1</dynamicsShowTabCommon>
+      <hairpinShowTabSimple>1</hairpinShowTabSimple>
+      <hairpinShowTabCommon>1</hairpinShowTabCommon>
+      <accentShowTabSimple>1</accentShowTabSimple>
+      <accentShowTabCommon>1</accentShowTabCommon>
+      <staccatoShowTabSimple>1</staccatoShowTabSimple>
+      <staccatoShowTabCommon>1</staccatoShowTabCommon>
+      <harmonicMarkShowTabSimple>1</harmonicMarkShowTabSimple>
+      <harmonicMarkShowTabCommon>1</harmonicMarkShowTabCommon>
+      <letRingShowTabSimple>1</letRingShowTabSimple>
+      <letRingShowTabCommon>1</letRingShowTabCommon>
+      <palmMuteShowTabSimple>1</palmMuteShowTabSimple>
+      <palmMuteShowTabCommon>1</palmMuteShowTabCommon>
+      <rasgueadoShowTabSimple>1</rasgueadoShowTabSimple>
+      <rasgueadoShowTabCommon>1</rasgueadoShowTabCommon>
+      <mordentShowTabSimple>1</mordentShowTabSimple>
+      <mordentShowTabCommon>1</mordentShowTabCommon>
+      <turnShowTabSimple>1</turnShowTabSimple>
+      <turnShowTabCommon>1</turnShowTabCommon>
+      <wahShowTabSimple>1</wahShowTabSimple>
+      <wahShowTabCommon>1</wahShowTabCommon>
+      <golpeShowTabSimple>1</golpeShowTabSimple>
+      <golpeShowTabCommon>1</golpeShowTabCommon>
+      <tabShowTiedFret>0</tabShowTiedFret>
+      <tabParenthesizeTiedFret>0</tabParenthesizeTiedFret>
+      <parenthesizeTiedFretIfArticulation>1</parenthesizeTiedFretIfArticulation>
+      <tabFretPadding>0.1</tabFretPadding>
+      <chordlineThickness>0.16</chordlineThickness>
+      <dummyMusicalSymbolsScale>1</dummyMusicalSymbolsScale>
+      <dummyMusicalSymbolSize>12</dummyMusicalSymbolSize>
+      <articulationMusicalSymbolSize>8</articulationMusicalSymbolSize>
+      <bendMusicalSymbolSize>8</bendMusicalSymbolSize>
+      <chordSymbolAMusicalSymbolSize>10</chordSymbolAMusicalSymbolSize>
+      <chordSymbolBMusicalSymbolSize>10</chordSymbolBMusicalSymbolSize>
+      <composerMusicalSymbolSize>10</composerMusicalSymbolSize>
+      <copyrightMusicalSymbolSize>9</copyrightMusicalSymbolSize>
+      <defaultMusicalSymbolSize>10</defaultMusicalSymbolSize>
+      <dynamicsMusicalSymbolSize>10</dynamicsMusicalSymbolSize>
+      <expressionMusicalSymbolSize>10</expressionMusicalSymbolSize>
+      <figuredBassMusicalSymbolSize>8</figuredBassMusicalSymbolSize>
+      <fingeringMusicalSymbolSize>8</fingeringMusicalSymbolSize>
+      <footerMusicalSymbolSize>9</footerMusicalSymbolSize>
+      <frameMusicalSymbolSize>10</frameMusicalSymbolSize>
+      <fretDiagramFingeringMusicalSymbolSize>6</fretDiagramFingeringMusicalSymbolSize>
+      <fretDiagramFretNumberMusicalSymbolSize>6</fretDiagramFretNumberMusicalSymbolSize>
+      <glissandoMusicalSymbolSize>8</glissandoMusicalSymbolSize>
+      <groupBracketMusicalSymbolSize>10</groupBracketMusicalSymbolSize>
+      <hairpinMusicalSymbolSize>10</hairpinMusicalSymbolSize>
+      <hammerOnPullOffTappingMusicalSymbolSize>8</hammerOnPullOffTappingMusicalSymbolSize>
+      <harpPedalDiagramMusicalSymbolSize>10</harpPedalDiagramMusicalSymbolSize>
+      <harpPedalTextDiagramMusicalSymbolSize>8</harpPedalTextDiagramMusicalSymbolSize>
+      <headerMusicalSymbolSize>9</headerMusicalSymbolSize>
+      <instrumentChangeMusicalSymbolSize>10</instrumentChangeMusicalSymbolSize>
+      <letRingMusicalSymbolSize>10</letRingMusicalSymbolSize>
+      <lhGuitarFingeringMusicalSymbolSize>8</lhGuitarFingeringMusicalSymbolSize>
+      <longInstrumentMusicalSymbolSize>10</longInstrumentMusicalSymbolSize>
+      <lyricistMusicalSymbolSize>10</lyricistMusicalSymbolSize>
+      <lyricsEvenMusicalSymbolSize>10</lyricsEvenMusicalSymbolSize>
+      <lyricsOddMusicalSymbolSize>10</lyricsOddMusicalSymbolSize>
+      <measureNumberAlternateMusicalSymbolSize>10</measureNumberAlternateMusicalSymbolSize>
+      <measureNumberMusicalSymbolSize>8</measureNumberMusicalSymbolSize>
+      <metronomeMusicalSymbolSize>12</metronomeMusicalSymbolSize>
+      <mmRestRangeMusicalSymbolSize>8</mmRestRangeMusicalSymbolSize>
+      <nashvilleNumberMusicalSymbolSize>12</nashvilleNumberMusicalSymbolSize>
+      <noteLineMusicalSymbolSize>10</noteLineMusicalSymbolSize>
+      <ottavaMusicalSymbolSize>10</ottavaMusicalSymbolSize>
+      <pageNumberMusicalSymbolSize>11</pageNumberMusicalSymbolSize>
+      <palmMuteMusicalSymbolSize>10</palmMuteMusicalSymbolSize>
+      <whammyBarMusicalSymbolSize>10</whammyBarMusicalSymbolSize>
+      <partInstrumentMusicalSymbolSize>14</partInstrumentMusicalSymbolSize>
+      <pedalMusicalSymbolSize>10</pedalMusicalSymbolSize>
+      <rehearsalMarkMusicalSymbolSize>14</rehearsalMarkMusicalSymbolSize>
+      <repeatLeftMusicalSymbolSize>18</repeatLeftMusicalSymbolSize>
+      <repeatPlayCountMusicalSymbolSize>10</repeatPlayCountMusicalSymbolSize>
+      <repeatRightMusicalSymbolSize>18</repeatRightMusicalSymbolSize>
+      <rhGuitarFingeringMusicalSymbolSize>8</rhGuitarFingeringMusicalSymbolSize>
+      <romanNumeralMusicalSymbolSize>12</romanNumeralMusicalSymbolSize>
+      <shortInstrumentMusicalSymbolSize>10</shortInstrumentMusicalSymbolSize>
+      <staffTextMusicalSymbolSize>10</staffTextMusicalSymbolSize>
+      <stickingMusicalSymbolSize>10</stickingMusicalSymbolSize>
+      <stringNumberMusicalSymbolSize>8</stringNumberMusicalSymbolSize>
+      <stringTuningsMusicalSymbolSize>9</stringTuningsMusicalSymbolSize>
+      <subTitleMusicalSymbolSize>14</subTitleMusicalSymbolSize>
+      <systemTextLineMusicalSymbolSize>10</systemTextLineMusicalSymbolSize>
+      <systemTextMusicalSymbolSize>10</systemTextMusicalSymbolSize>
+      <tabFretNumberMusicalSymbolSize>9</tabFretNumberMusicalSymbolSize>
+      <tempoChangeMusicalSymbolSize>12</tempoChangeMusicalSymbolSize>
+      <tempoMusicalSymbolSize>20</tempoMusicalSymbolSize>
+      <textLineMusicalSymbolSize>10</textLineMusicalSymbolSize>
+      <titleMusicalSymbolSize>22</titleMusicalSymbolSize>
+      <translatorMusicalSymbolSize>10</translatorMusicalSymbolSize>
+      <tupletMusicalSymbolSize>9</tupletMusicalSymbolSize>
+      <user1MusicalSymbolSize>10</user1MusicalSymbolSize>
+      <user2MusicalSymbolSize>10</user2MusicalSymbolSize>
+      <user3MusicalSymbolSize>10</user3MusicalSymbolSize>
+      <user4MusicalSymbolSize>10</user4MusicalSymbolSize>
+      <user5MusicalSymbolSize>10</user5MusicalSymbolSize>
+      <user6MusicalSymbolSize>10</user6MusicalSymbolSize>
+      <user7MusicalSymbolSize>10</user7MusicalSymbolSize>
+      <user8MusicalSymbolSize>10</user8MusicalSymbolSize>
+      <user9MusicalSymbolSize>10</user9MusicalSymbolSize>
+      <user10MusicalSymbolSize>10</user10MusicalSymbolSize>
+      <user11MusicalSymbolSize>10</user11MusicalSymbolSize>
+      <user12MusicalSymbolSize>10</user12MusicalSymbolSize>
+      <voltaMusicalSymbolSize>11</voltaMusicalSymbolSize>
+      <autoplaceEnabled>1</autoplaceEnabled>
+      <defaultsVersion>500</defaultsVersion>
+      <changesBeforeBarlineRepeats>1</changesBeforeBarlineRepeats>
+      <changesBeforeBarlineOtherJumps>1</changesBeforeBarlineOtherJumps>
+      <placeClefsBeforeRepeats>0</placeClefsBeforeRepeats>
+      <changesBetweenEndStartRepeat>1</changesBetweenEndStartRepeat>
+      <showCourtesiesRepeats>1</showCourtesiesRepeats>
+      <useParensRepeatCourtesies>1</useParensRepeatCourtesies>
+      <showCourtesiesOtherJumps>1</showCourtesiesOtherJumps>
+      <useParensOtherJumpCourtesies>1</useParensOtherJumpCourtesies>
+      <showCourtesiesAfterCancellingRepeats>1</showCourtesiesAfterCancellingRepeats>
+      <useParensRepeatCourtesiesAfterCancelling>1</useParensRepeatCourtesiesAfterCancelling>
+      <showCourtesiesAfterCancellingOtherJumps>1</showCourtesiesAfterCancellingOtherJumps>
+      <useParensOtherJumpCourtesiesAfterCancelling>1</useParensOtherJumpCourtesiesAfterCancelling>
+      <smallParens>1</smallParens>
+      <harmonyParenUseSmuflSym>0</harmonyParenUseSmuflSym>
+      <repeatPlayCountPreset>nx</repeatPlayCountPreset>
+      <repeatPlayCountShow>1</repeatPlayCountShow>
+      <repeatPlayCountShowSingleRepeats>0</repeatPlayCountShowSingleRepeats>
+      <systemObjectsBelowBottomStaff>0</systemObjectsBelowBottomStaff>
+      <gradualTempoChangeBeginLineArrowHeight>1</gradualTempoChangeBeginLineArrowHeight>
+      <gradualTempoChangeBeginLineArrowWidth>0.5</gradualTempoChangeBeginLineArrowWidth>
+      <gradualTempoChangeEndLineArrowHeight>1</gradualTempoChangeEndLineArrowHeight>
+      <gradualTempoChangeEndLineArrowWidth>0.5</gradualTempoChangeEndLineArrowWidth>
+      <hairpinBeginLineArrowHeight>1</hairpinBeginLineArrowHeight>
+      <hairpinBeginLineArrowWidth>0.5</hairpinBeginLineArrowWidth>
+      <hairpinEndLineArrowHeight>1</hairpinEndLineArrowHeight>
+      <hairpinEndLineArrowWidth>0.5</hairpinEndLineArrowWidth>
+      <noteLineBeginLineArrowHeight>1</noteLineBeginLineArrowHeight>
+      <noteLineBeginLineArrowWidth>0.5</noteLineBeginLineArrowWidth>
+      <noteLineEndLineArrowHeight>1</noteLineEndLineArrowHeight>
+      <noteLineEndLineArrowWidth>0.5</noteLineEndLineArrowWidth>
+      <ottavaBeginLineArrowHeight>1</ottavaBeginLineArrowHeight>
+      <ottavaBeginLineArrowWidth>0.5</ottavaBeginLineArrowWidth>
+      <ottavaEndLineArrowHeight>1</ottavaEndLineArrowHeight>
+      <ottavaEndLineArrowWidth>0.5</ottavaEndLineArrowWidth>
+      <pedalBeginLineArrowHeight>1</pedalBeginLineArrowHeight>
+      <pedalBeginLineArrowWidth>0.5</pedalBeginLineArrowWidth>
+      <pedalEndLineArrowHeight>1</pedalEndLineArrowHeight>
+      <pedalEndLineArrowWidth>0.5</pedalEndLineArrowWidth>
+      <textLineBeginLineArrowHeight>1</textLineBeginLineArrowHeight>
+      <textLineBeginLineArrowWidth>0.5</textLineBeginLineArrowWidth>
+      <textLineEndLineArrowHeight>1</textLineEndLineArrowHeight>
+      <textLineEndLineArrowWidth>0.5</textLineEndLineArrowWidth>
+      <palmMuteBeginLineArrowHeight>1</palmMuteBeginLineArrowHeight>
+      <palmMuteBeginLineArrowWidth>0.5</palmMuteBeginLineArrowWidth>
+      <palmMuteEndLineArrowHeight>1</palmMuteEndLineArrowHeight>
+      <palmMuteEndLineArrowWidth>0.5</palmMuteEndLineArrowWidth>
+      <gradualTempoChangeBeginFilledArrowHeight>1</gradualTempoChangeBeginFilledArrowHeight>
+      <gradualTempoChangeBeginFilledArrowWidth>0.85</gradualTempoChangeBeginFilledArrowWidth>
+      <gradualTempoChangeEndFilledArrowHeight>1</gradualTempoChangeEndFilledArrowHeight>
+      <gradualTempoChangeEndFilledArrowWidth>0.85</gradualTempoChangeEndFilledArrowWidth>
+      <hairpinBeginFilledArrowHeight>1</hairpinBeginFilledArrowHeight>
+      <hairpinBeginFilledArrowWidth>0.85</hairpinBeginFilledArrowWidth>
+      <hairpinEndFilledArrowHeight>1</hairpinEndFilledArrowHeight>
+      <hairpinEndFilledArrowWidth>0.85</hairpinEndFilledArrowWidth>
+      <noteLineBeginFilledArrowHeight>1</noteLineBeginFilledArrowHeight>
+      <noteLineBeginFilledArrowWidth>0.85</noteLineBeginFilledArrowWidth>
+      <noteLineEndFilledArrowHeight>1</noteLineEndFilledArrowHeight>
+      <noteLineEndFilledArrowWidth>0.85</noteLineEndFilledArrowWidth>
+      <ottavaBeginFilledArrowHeight>1</ottavaBeginFilledArrowHeight>
+      <ottavaBeginFilledArrowWidth>0.85</ottavaBeginFilledArrowWidth>
+      <ottavaEndFilledArrowHeight>1</ottavaEndFilledArrowHeight>
+      <ottavaEndFilledArrowWidth>0.85</ottavaEndFilledArrowWidth>
+      <pedalBeginFilledArrowHeight>1</pedalBeginFilledArrowHeight>
+      <pedalBeginFilledArrowWidth>0.85</pedalBeginFilledArrowWidth>
+      <pedalEndFilledArrowHeight>1</pedalEndFilledArrowHeight>
+      <pedalEndFilledArrowWidth>0.85</pedalEndFilledArrowWidth>
+      <textLineBeginFilledArrowHeight>1</textLineBeginFilledArrowHeight>
+      <textLineBeginFilledArrowWidth>0.85</textLineBeginFilledArrowWidth>
+      <textLineEndFilledArrowHeight>1</textLineEndFilledArrowHeight>
+      <textLineEndFilledArrowWidth>0.85</textLineEndFilledArrowWidth>
+      <palmMuteBeginFilledArrowHeight>1</palmMuteBeginFilledArrowHeight>
+      <palmMuteBeginFilledArrowWidth>0.85</palmMuteBeginFilledArrowWidth>
+      <palmMuteEndFilledArrowHeight>1</palmMuteEndFilledArrowHeight>
+      <palmMuteEndFilledArrowWidth>0.85</palmMuteEndFilledArrowWidth>
+      <spatium>1.75</spatium>
+      </Style>
+    <eid>ilueR1NsJoM_6Cawcc16obF</eid>
+    <Division>480</Division>
+    <showInvisible>1</showInvisible>
+    <showUnprintable>1</showUnprintable>
+    <showFrames>1</showFrames>
+    <showMargins>0</showMargins>
+    <open>1</open>
+    <metaTag name="arranger"></metaTag>
+    <metaTag name="audioComUrl"></metaTag>
+    <metaTag name="composer"></metaTag>
+    <metaTag name="copyright"></metaTag>
+    <metaTag name="creationDate">2026-10-14</metaTag>
+    <metaTag name="lyricist"></metaTag>
+    <metaTag name="movementNumber"></metaTag>
+    <metaTag name="movementTitle"></metaTag>
+    <metaTag name="originalFormat">musicxml</metaTag>
+    <metaTag name="platform">Linux</metaTag>
+    <metaTag name="source"></metaTag>
+    <metaTag name="sourceRevisionId"></metaTag>
+    <metaTag name="translator"></metaTag>
+    <metaTag name="workNumber"></metaTag>
+    <metaTag name="workTitle"></metaTag>
+    <Part id="6">
+      <eid>O/TsCAKKKFE_1PAcMyZuuxE</eid>
+      <Staff>
+        <eid>d8xjgjEKuAM_JG9LRo5HRDB</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        <defaultConcertClef>G8va</defaultConcertClef>
+        <defaultTransposingClef>G</defaultTransposingClef>
+        </Staff>
+      <Instrument id="piccolo">
+        <InstrumentLabel>
+          <longName>Piccolo</longName>
+          <shortName>Picc.</shortName>
+          </InstrumentLabel>
+        <trackName>Piccolo</trackName>
+        <minPitchP>74</minPitchP>
+        <maxPitchP>108</maxPitchP>
+        <minPitchA>74</minPitchA>
+        <maxPitchA>105</maxPitchA>
+        <transposeDiatonic>7</transposeDiatonic>
+        <transposeChromatic>12</transposeChromatic>
+        <instrumentId>wind.flutes.flute.piccolo</instrumentId>
+        <concertClef>G8va</concertClef>
+        <transposingClef>G</transposingClef>
+        <Channel>
+          <program value="72"/>
+          <synti>Fluid</synti>
+          <midiPort>0</midiPort>
+          <midiChannel>5</midiChannel>
+          </Channel>
+        </Instrument>
+      </Part>
+    <SharedPart id="7">
+      <eid>Z2UOhX0QWcB_kIpm+2S2TmP</eid>
+      <sharedPartEnabled>1</sharedPartEnabled>
+      <Staff>
+        <eid>pH2IeGY11BI_zCWj9GjM5jF</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <Staff>
+        <eid>TzRWJJZlQFK_Rxn/OU+/GYD</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <Instrument id="flute">
+        <InstrumentLabel>
+          <longName>Flute</longName>
+          <showNumberLong>0</showNumberLong>
+          <showNumberShort>0</showNumberShort>
+          <allowGroupName>0</allowGroupName>
+          </InstrumentLabel>
+        <trackName>Flute</trackName>
+        <minPitchP>59</minPitchP>
+        <maxPitchP>98</maxPitchP>
+        <minPitchA>60</minPitchA>
+        <maxPitchA>93</maxPitchA>
+        <instrumentId>wind.flutes.flute</instrumentId>
+        <Articulation>
+          <velocity>100</velocity>
+          <gateTime>95</gateTime>
+          </Articulation>
+        <Articulation name="staccatissimo">
+          <velocity>100</velocity>
+          <gateTime>33</gateTime>
+          </Articulation>
+        <Articulation name="staccato">
+          <velocity>100</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="portato">
+          <velocity>100</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="tenuto">
+          <velocity>100</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="marcato">
+          <velocity>120</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="sforzato">
+          <velocity>150</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="sforzatoStaccato">
+          <velocity>150</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoStaccato">
+          <velocity>120</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoTenuto">
+          <velocity>120</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Channel>
+          <program value="73"/>
+          <controller ctrl="10" value="63"/>
+          <synti>Fluid</synti>
+          <midiPort>0</midiPort>
+          <midiChannel>4</midiChannel>
+          </Channel>
+        </Instrument>
+      </SharedPart>
+    <Part id="1">
+      <eid>XCBeuxd3YSO_xDGJj60kATL</eid>
+      <Staff>
+        <eid>Ox9ZWAjEwUB_G/g/yqiwzyK</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <Instrument id="flute">
+        <InstrumentLabel>
+          <longName>Flute</longName>
+          <number>1</number>
+          </InstrumentLabel>
+        <trackName>Flute</trackName>
+        <minPitchP>59</minPitchP>
+        <maxPitchP>98</maxPitchP>
+        <minPitchA>60</minPitchA>
+        <maxPitchA>93</maxPitchA>
+        <instrumentId>wind.flutes.flute</instrumentId>
+        <Articulation>
+          <velocity>100</velocity>
+          <gateTime>95</gateTime>
+          </Articulation>
+        <Articulation name="staccatissimo">
+          <velocity>100</velocity>
+          <gateTime>33</gateTime>
+          </Articulation>
+        <Articulation name="staccato">
+          <velocity>100</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="portato">
+          <velocity>100</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="tenuto">
+          <velocity>100</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="marcato">
+          <velocity>120</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="sforzato">
+          <velocity>150</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="sforzatoStaccato">
+          <velocity>150</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoStaccato">
+          <velocity>120</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoTenuto">
+          <velocity>120</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Channel>
+          <program value="73"/>
+          <controller ctrl="10" value="63"/>
+          <synti>Fluid</synti>
+          <midiPort>0</midiPort>
+          <midiChannel>0</midiChannel>
+          </Channel>
+        </Instrument>
+      <sharedPart>Z2UOhX0QWcB_kIpm+2S2TmP</sharedPart>
+      </Part>
+    <Part id="2">
+      <eid>zXXtiXEMouN_HMFQAXZ+VCK</eid>
+      <Staff>
+        <eid>moz+9EqMqdF_vqX+Tg2T3UF</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <Instrument id="flute">
+        <InstrumentLabel>
+          <longName>Flute</longName>
+          <number>2</number>
+          </InstrumentLabel>
+        <trackName>Flute</trackName>
+        <minPitchP>59</minPitchP>
+        <maxPitchP>98</maxPitchP>
+        <minPitchA>60</minPitchA>
+        <maxPitchA>93</maxPitchA>
+        <instrumentId>wind.flutes.flute</instrumentId>
+        <Articulation>
+          <velocity>100</velocity>
+          <gateTime>95</gateTime>
+          </Articulation>
+        <Articulation name="staccatissimo">
+          <velocity>100</velocity>
+          <gateTime>33</gateTime>
+          </Articulation>
+        <Articulation name="staccato">
+          <velocity>100</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="portato">
+          <velocity>100</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="tenuto">
+          <velocity>100</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="marcato">
+          <velocity>120</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="sforzato">
+          <velocity>150</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="sforzatoStaccato">
+          <velocity>150</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoStaccato">
+          <velocity>120</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoTenuto">
+          <velocity>120</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Channel>
+          <program value="73"/>
+          <controller ctrl="10" value="63"/>
+          <synti>Fluid</synti>
+          <midiPort>0</midiPort>
+          <midiChannel>1</midiChannel>
+          </Channel>
+        </Instrument>
+      <sharedPart>Z2UOhX0QWcB_kIpm+2S2TmP</sharedPart>
+      </Part>
+    <SharedPart id="8">
+      <eid>JPLl6HloCnK_FiFDK6BWrzI</eid>
+      <sharedPartEnabled>1</sharedPartEnabled>
+      <Staff>
+        <eid>xkH9rqfr4EC_s3FkBINKy3M</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <Staff>
+        <eid>G6haPJBdeYL_pFedbCGfCBP</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <Instrument id="bb-clarinet">
+        <InstrumentLabel>
+          <longName>Clarinet in B♭</longName>
+          <showNumberLong>0</showNumberLong>
+          <showNumberShort>0</showNumberShort>
+          <allowGroupName>0</allowGroupName>
+          </InstrumentLabel>
+        <trackName>Clarinet in B♭</trackName>
+        <minPitchP>50</minPitchP>
+        <maxPitchP>94</maxPitchP>
+        <minPitchA>50</minPitchA>
+        <maxPitchA>89</maxPitchA>
+        <transposeDiatonic>-1</transposeDiatonic>
+        <transposeChromatic>-2</transposeChromatic>
+        <instrumentId>wind.reed.clarinet.bflat</instrumentId>
+        <Articulation>
+          <velocity>100</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="staccatissimo">
+          <velocity>100</velocity>
+          <gateTime>33</gateTime>
+          </Articulation>
+        <Articulation name="staccato">
+          <velocity>100</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="portato">
+          <velocity>100</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="tenuto">
+          <velocity>100</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="marcato">
+          <velocity>120</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="sforzato">
+          <velocity>150</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="sforzatoStaccato">
+          <velocity>150</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoStaccato">
+          <velocity>120</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoTenuto">
+          <velocity>120</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Channel>
+          <program value="71"/>
+          <controller ctrl="10" value="63"/>
+          <synti>Fluid</synti>
+          <midiPort>0</midiPort>
+          <midiChannel>6</midiChannel>
+          </Channel>
+        </Instrument>
+      </SharedPart>
+    <Part id="3">
+      <eid>M09mh1ut3jE_hV9Z68feYKE</eid>
+      <Staff>
+        <eid>ze9pYXRG24_N+CEHiZcSKB</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <Instrument id="bb-clarinet">
+        <InstrumentLabel>
+          <longName>Clarinet in B♭</longName>
+          <number>1</number>
+          </InstrumentLabel>
+        <trackName>Clarinet in B♭</trackName>
+        <minPitchP>50</minPitchP>
+        <maxPitchP>94</maxPitchP>
+        <minPitchA>50</minPitchA>
+        <maxPitchA>89</maxPitchA>
+        <transposeDiatonic>-1</transposeDiatonic>
+        <transposeChromatic>-2</transposeChromatic>
+        <instrumentId>wind.reed.clarinet.bflat</instrumentId>
+        <Articulation>
+          <velocity>100</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="staccatissimo">
+          <velocity>100</velocity>
+          <gateTime>33</gateTime>
+          </Articulation>
+        <Articulation name="staccato">
+          <velocity>100</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="portato">
+          <velocity>100</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="tenuto">
+          <velocity>100</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="marcato">
+          <velocity>120</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="sforzato">
+          <velocity>150</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="sforzatoStaccato">
+          <velocity>150</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoStaccato">
+          <velocity>120</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoTenuto">
+          <velocity>120</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Channel>
+          <program value="71"/>
+          <controller ctrl="10" value="63"/>
+          <synti>Fluid</synti>
+          <midiPort>0</midiPort>
+          <midiChannel>2</midiChannel>
+          </Channel>
+        </Instrument>
+      <sharedPart>JPLl6HloCnK_FiFDK6BWrzI</sharedPart>
+      </Part>
+    <Part id="4">
+      <eid>FrYw46kigYH_k3+MWPot+XB</eid>
+      <Staff>
+        <eid>45ZckPz1HVM_VOI+4Db12ZF</eid>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <Instrument id="bb-clarinet">
+        <InstrumentLabel>
+          <longName>Clarinet in B♭</longName>
+          <number>2</number>
+          </InstrumentLabel>
+        <trackName>Clarinet in B♭</trackName>
+        <minPitchP>50</minPitchP>
+        <maxPitchP>94</maxPitchP>
+        <minPitchA>50</minPitchA>
+        <maxPitchA>89</maxPitchA>
+        <transposeDiatonic>-1</transposeDiatonic>
+        <transposeChromatic>-2</transposeChromatic>
+        <instrumentId>wind.reed.clarinet.bflat</instrumentId>
+        <Articulation>
+          <velocity>100</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="staccatissimo">
+          <velocity>100</velocity>
+          <gateTime>33</gateTime>
+          </Articulation>
+        <Articulation name="staccato">
+          <velocity>100</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="portato">
+          <velocity>100</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="tenuto">
+          <velocity>100</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="marcato">
+          <velocity>120</velocity>
+          <gateTime>67</gateTime>
+          </Articulation>
+        <Articulation name="sforzato">
+          <velocity>150</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="sforzatoStaccato">
+          <velocity>150</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoStaccato">
+          <velocity>120</velocity>
+          <gateTime>50</gateTime>
+          </Articulation>
+        <Articulation name="marcatoTenuto">
+          <velocity>120</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Channel>
+          <program value="71"/>
+          <controller ctrl="10" value="63"/>
+          <synti>Fluid</synti>
+          <midiPort>0</midiPort>
+          <midiChannel>3</midiChannel>
+          </Channel>
+        </Instrument>
+      <sharedPart>JPLl6HloCnK_FiFDK6BWrzI</sharedPart>
+      </Part>
+    <Staff id="1">
+      <VBox>
+        <height>10</height>
+        <eid>PzjdBKDwXnI_8VG23XCOtdC</eid>
+        </VBox>
+      <Measure>
+        <eid>kQDRjCr6viE_OM9mknrcf1E</eid>
+        <voice>
+          <KeySig>
+            <eid>ZLtu80cyuM_Yxw+yQI23wM</eid>
+            <concertKey>0</concertKey>
+            </KeySig>
+          <TimeSig>
+            <eid>p7STYzd0aSC_qbvRz/kt3UI</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Chord>
+            <eid>kAB8cQCP6MI_NStYK4NYO/J</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>ro1DCx2PZ4J_cuVrkIu3BQO</eid>
+              <pitch>84</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>MDtjShe+ZEB_QfcoHmd6vBO</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>tO4epQ9ugXK_u/oR5UFrvNO</eid>
+              <pitch>86</pitch>
+              <tpc>16</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>PF1p0WvPJmK_ZSFNJ/Li28G</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>NXq6Go73SbM_Q13Zr9ZOETE</eid>
+              <pitch>88</pitch>
+              <tpc>18</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>N0zQr45aHvO_5Z3pYreB8VJ</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>O87XO3soybE_4I5GsGyzAvJ</eid>
+              <pitch>86</pitch>
+              <tpc>16</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <eid>AT8MqDjHrbJ_hyFCVsj/w6K</eid>
+        <voice>
+          <Chord>
+            <eid>Z1XtuxEzer_4zmGzIifl/K</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>IwWec3Z1FgF_FYcvWCURBCF</eid>
+              <pitch>84</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Rest>
+            <eid>3wc6VW7owiJ_FFIlmaR051G</eid>
+            <durationType>quarter</durationType>
+            </Rest>
+          <Rest>
+            <eid>CxZsjva7C6G_T7/VeDXzkZM</eid>
+            <durationType>half</durationType>
+            </Rest>
+          </voice>
+        </Measure>
+      <Measure>
+        <eid>WDXKcU0KV4N_KxSQilqiaMO</eid>
+        <voice>
+          <Rest>
+            <eid>K0iYra0OebO_Qkrsvi77p3K</eid>
+            <durationType>measure</durationType>
+            <duration>4/4</duration>
+            </Rest>
+          </voice>
+        </Measure>
+      <Measure>
+        <eid>w+5Ac5cXvwM_mavdjrqr2hK</eid>
+        <voice>
+          <Rest>
+            <eid>LCnkEIQmYUD_cSDOfUcx9tH</eid>
+            <durationType>measure</durationType>
+            <duration>4/4</duration>
+            </Rest>
+          </voice>
+        </Measure>
+      </Staff>
+    <Staff id="2">
+      <Measure>
+        <voice>
+          <KeySig>
+            <eid>Acwwoz8XtUH_NR1FTZugaI</eid>
+            <concertKey>0</concertKey>
+            </KeySig>
+          <TimeSig>
+            <eid>1bjGll6xK3J_LbEISf1VroN</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Chord>
+            <eid>jqJ43O2OtLJ_MBt2RQnwi5F</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>G1UwdmSkiBJ_zHeE75S4T1G</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>l8cjaW9GaRM_p9e817NXjoO</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>stwDzBkxtaH_LsIrrKFxHnN</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>x2AZlqH1AQO_MIg1CaU3lUF</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>JS4o7vWw5xE_WbG+A+BDRhM</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>5HQ2KWRzS+O_vpDkw77WmkD</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>pejBizxyAoK_ZrcAY7L+VwD</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>Zz5zyBZfRPJ_FzOMhzL6SmD</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>RVg1A/tZVmK_3qAB4FzjKON</eid>
+              <pitch>77</pitch>
+              <tpc>13</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>yhqftUn6fEM_1FaP5vOjsOL</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>/KzG87L/H4H_cDqh5nhjjjO</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>xWhyIaIjsID_1AroS1Eb32K</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>XDo7tNHDiRJ_pCuXfc86hSG</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>UvWQLxPK7CL_QZxz7ke4j7C</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>JHY1cBCAyqB_r75QcrMtL6G</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        <voice>
+          <Chord>
+            <eid>rPdlvCw75GF_KcaiUCCry3J</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>rPToNH25V8O_ER0SG1uoxEL</eid>
+              <pitch>72</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>WIk5EPQjgJD_xc9X1UvwDLO</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>1hW8R2qvlUC_3gKNr+sOOvO</eid>
+              <pitch>76</pitch>
+              <tpc>18</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>/+Yts86GvbE_0h+NBlnjuDO</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>24FoPy1tNFL_vMF8obVdnOF</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>awmNzB28G9_X9CYg356qzJ</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>O757pJvkkzL_bboI+7pMvyC</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>cbgNAWnF1IF_n4PTrBQf4VP</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>6b5jBSUBi2K_1SPxHxblNcM</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>vcyxwOKNgCF_U4qHMJyX1IG</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>peo1ayCsCvL_73Q7Ps33DOH</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>SdjYyooSL3L_4HKQWh2XuyC</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>wUd5zSWLmDE_aDDx6ipTzkB</eid>
+              <pitch>77</pitch>
+              <tpc>13</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>hKGZO1bkV7L_5renOxQBxAD</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>lL6LNj3TYaF_jpb2Z9AMjLG</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>Unund/pRcaE_aeXu8lsWp+F</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>oTC3Tryxo3I_Aof2vJnv3lM</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>Fs0KMei0/h_GnbfFPVuX9H</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>oIlcNATrBZG_yktXvBSrQMP</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        <voice>
+          <Chord>
+            <eid>aHAu/Qa2bGC_D1AprNoLdyI</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>xkW9HmzNGYK_PSjBHY0WIaI</eid>
+              <pitch>72</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>P8Y4Gk5f35L_2EpaXpjKZpH</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>MKmLGEzUhCC_TibaCLM20LD</eid>
+              <pitch>76</pitch>
+              <tpc>18</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>n+pZif9EIxE_3Tjy3xM7mbP</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>8Mf+rkuBvuK_Nc+DrQFLIvC</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>/ZjMzmkP+jG_JZqaBFhqFO</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>pUg9ujVY3HC_QOKecNtFiKC</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>KO7MpOC6g9N_YPbWQQzK+ZO</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>dK1bya7v4vO_kV/6wFBfwiI</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>SqYb+3Ntq/F_jcl1CZpr3G</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>oDDTun0iOcP_aEgUVjaeV6I</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>5HLXGZuTQZJ_pA1TfHkrUBI</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>Kr2X5mOhBtL_nxrJVrGh1VG</eid>
+              <pitch>77</pitch>
+              <tpc>13</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>viPbI9DqK7E_FJlalrH52ED</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>EY5kon2MSFK_pt1JxL+f7mC</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>JSaiHfNhveF_yVbLj+2lV1B</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>8R0daW9ebwF_/knZqLZeAJC</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>pMK7usL/CkO_9rIuXjeqpSK</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>T/zArH8fgcB_iIxDG+2VMhJ</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        <voice>
+          <Chord>
+            <eid>zVIDIaNAEIK_PIg04YM1iHM</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>A3CZ2eIFELK_BJPLPip0y7</eid>
+              <pitch>72</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>ChrrTsnPVBH_wZ7hCGo/J5E</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>HFHBm76s7mF_BWZYhuchRzJ</eid>
+              <pitch>76</pitch>
+              <tpc>18</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>w5YRQdRqGAK_TOmJ2Ys7IxD</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>R2VS/nM7I2P_GP7E1OL27sO</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>M4F/nlSG2yI_8+YSs15CJME</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>X+Sk6UPIDlM_/ngbIi7qm3J</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>inYuBRTGOQD_cQk37KTNo3N</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>fLyZS+0m3vB_O/PMYhBsEcF</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>iWmTFMJj/QL_2GxrDMG3xtF</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>wRzdK10L9kB_JDXUl3ycrBL</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>9YE+PWpz9NB_raHfm2M0YJE</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>niWeLx5TRM_JM9UtMeYE7F</eid>
+              <pitch>77</pitch>
+              <tpc>13</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>GZSK5NSperJ_Grr6HfjfTvG</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>0y21JWz8+xN_2aPYSnR+TtL</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>Z10OVB1dk0D_RMEbDvhNNAH</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>CTK6SkvdZmO_HPhKeaPcnhK</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>irmUMGW/6rE_12di7UK35RL</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>po1UbqcKyWJ_qV6mcGvPuIC</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        <voice>
+          <Chord>
+            <eid>oTYW3KooGuD_ApNttqDwBfO</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>zZv+Sqo6MuD_QJqWkPEv16C</eid>
+              <pitch>72</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>28RS01ELMbL_OzRZw156DzF</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>PAX16lgyjHH_LYu3i+Js0vH</eid>
+              <pitch>76</pitch>
+              <tpc>18</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      </Staff>
+    <Staff id="3">
+      <Measure>
+        <voice>
+          <KeySig>
+            <eid>VZD+DAxAhKD_qwo/UAN6kPG</eid>
+            <concertKey>0</concertKey>
+            </KeySig>
+          <TimeSig>
+            <eid>2IjoZfvshJJ_5f0bAlyYMsE</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Rest>
+            <eid>gXZRJqD6r6J_jtoottbw6IO</eid>
+            <durationType>measure</durationType>
+            <duration>4/4</duration>
+            </Rest>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Rest>
+            <eid>uK4d4u67dXM_WzvynM4Vq0</eid>
+            <durationType>measure</durationType>
+            <duration>4/4</duration>
+            </Rest>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Rest>
+            <eid>PGKOtGvUsLK_uUOTlPj70JN</eid>
+            <durationType>measure</durationType>
+            <duration>4/4</duration>
+            </Rest>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Rest>
+            <eid>lEyriAWRD3H_SN6fAOBqOQJ</eid>
+            <durationType>measure</durationType>
+            <duration>4/4</duration>
+            </Rest>
+          </voice>
+        </Measure>
+      </Staff>
+    <Staff id="4">
+      <Measure>
+        <voice>
+          <Clef>
+            <concertClefType>G</concertClefType>
+            <transposingClefType>G</transposingClefType>
+            <isHeader>1</isHeader>
+            <eid>BdZFVS/IMiJ_0Q7u/+PMcpM</eid>
+            </Clef>
+          <TimeSig>
+            <eid>k0OuLIibNQG_S1iomLWm1hH</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Chord>
+            <eid>egV8WtSEppD_PpHviX6JcqK</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>cJgYy2N81vC_87QDQfQEpYK</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>wA+MYZlhCiG_LBDMSXnBXIO</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>v6e6nrVFc/_iCJN2XreXgJ</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>c2k8SImpt7E_0SeyoFQWU6M</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>h0fGR2GzAQM_xP6iL/WBocJ</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>0lcxPFX3FdC_Bjw4ZMQMeWB</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>6pOZZoUj7gC_ltfYzlf3jjM</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>VS3P4hmq5WD_Bvp8NJgkDhN</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>Gsal09EE1HB_vUlYn1FwGrP</eid>
+              <pitch>77</pitch>
+              <tpc>13</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>P2f9XVaEBCO_VlZp7SlrYzL</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>gO3f63i0+PE_uIXdh1cr1OD</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>5jRkbvZZBLO_dl3MkbN4PUI</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>DLQVDQfduGF_sAeos85Ch8B</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>YiQ0HrXRpKD_tK6C3k/0pJM</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>z2EOza81zJN_CeqJwDewayK</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>xgpJhStROSP_ElDTCOHyBsC</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>2M+sCtziaRB_nsohs4fsi6M</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>xv5r4YPgWqD_Fdj6W1rYXV</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>VgD3pL90UkB_tCUE8edIXs</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>J0dbJue23jF_+pdtZHMLA8H</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>QEPjmWIfAkE_Zb9uaeQDDME</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>mjqdzDs9DFJ_M5FXVc0KncL</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>KoPzmWThPm_vrc/503x4B</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>y6l/gVL1pBP_cMotiHnEGZO</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>9+uds1ZeD/J_cux3q8cGB9B</eid>
+              <pitch>77</pitch>
+              <tpc>13</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>mevrVePPubL_72XDnzk9jqP</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>4tXG842iAXD_ZDHxb2Zt4TC</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>1if4Qzyo/pI_P6s8RkUwXGD</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>4jdyJbiHoAK_e8Q9qM/rneC</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>RuZq6xjDoOC_H4Dik5NmyE</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>ra/TVBv+C6J_QM0nuYNYNVK</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>rO3MESqFbCO_rmrFPYmGerM</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>Z3UmR5dEyQ_mulSSVQtiUB</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>4/ryBD/8DZO_YvkAT6tEq9G</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>mUfCVktxX7I_/he2j9nLteJ</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>/n33N6WVPgF_qEbdFzOEpnG</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>1D7t7GggktD_aW2zj2qNuAC</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>NYHoCHHhHvM_sWsgV0ilnSP</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>A/uUKhkpctE_7chAqh6Y3hE</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>mGVQpPabUMM_p9AnGsR6bU</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>qi8zSwHT2eK_wxIovBGPm+O</eid>
+              <pitch>77</pitch>
+              <tpc>13</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>Bo7j6TCp3ZM_xFc0v7mtLtE</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>JfuqcR5236J_+cnSpadCRcN</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>mh5Q33i77NF_/v5eU9eM6l</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>TclXd7PCclN_yG0xrz4268K</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>rpFNdTwMfTI_DP3m8rwhZ+F</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>d4VGBCu9L3H_dc8OZftfOME</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>AliCZQea/4K_a0fbBQ3bco</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>lP+TSqbvfxB_0SHUwuXZJSM</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>bULlsA6CLqC_mrhjD5lJamH</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>ZAWzctfaxKN_Ge7k7XaChcC</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>2o0V7KR5xjD_wB32fwWv/TJ</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>9R0PReY24jH_ll11vpkB5sC</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>hSprd3j+XBL_Ty0RpX+WIaJ</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>TjfXt1XHtnE_oJz4YSwU49F</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>Z1LlhmXLq2E_s1VHbI5bdAK</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>RRvHiujZXlM_lFquQGNPTvO</eid>
+              <pitch>77</pitch>
+              <tpc>13</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>GmiBbNdW0yL_G7uNyRLMTGE</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>FpTFp+zAdpC_f/WCzoKTPcB</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>EKTC3taAFyM_9dvm+ydil8J</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>Ja0f641xwZL_GP/ntEQ0lZ</eid>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>MGo1cs6qnyH_xuMeI/AejPE</eid>
+            <durationType>eighth</durationType>
+            <Note>
+              <eid>wliWvEjN9VO_A6/ZHUchCcB</eid>
+              <pitch>83</pitch>
+              <tpc>19</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      </Staff>
+    <Staff id="5">
+      <Measure>
+        <voice>
+          <Clef>
+            <concertClefType>G</concertClefType>
+            <transposingClefType>G</transposingClefType>
+            <isHeader>1</isHeader>
+            <eid>YjHTPT1ojZF_0R3dlv9LkZL</eid>
+            </Clef>
+          <TimeSig>
+            <eid>e9l+VZBT/MM_v1VSiHDzbVD</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Chord>
+            <eid>KbFaEb/IHMI_H33gUAEWySP</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>kaXX5T4yFjC_BDyQssCDX8</eid>
+              <pitch>72</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>dQAmpEGCobK_qWMLZBqaH+I</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>upfD+HKdLMB_d/desS/zWf</eid>
+              <pitch>76</pitch>
+              <tpc>18</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>SqNGgEeWf9F_vjUfF/IP0/B</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>ot1lRXHA+wB_XoYxUduw1CF</eid>
+              <pitch>72</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>IcpU80CUwdL_yGnsYloetbN</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>dGZ3iqDd56K_bN8Ktujy7AI</eid>
+              <pitch>76</pitch>
+              <tpc>18</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>EKYfPm9bnCH_yFaXjXs2nLB</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>mb+0cORrqNG_ZVJcmLEZaeL</eid>
+              <pitch>72</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>zqEw4YGe/JI_G0THMJfS89P</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>gowKmejmOaE_DsA9wykw3kN</eid>
+              <pitch>76</pitch>
+              <tpc>18</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>DwjNyX7nm0K_2OlTWEcFedF</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>ofVpfHJwkzG_WQY2eH5WkYC</eid>
+              <pitch>72</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>kZI2zl0p6aG_p8804ESKQ1I</eid>
+            <durationType>half</durationType>
+            <Note>
+              <eid>90KRd2JUG9E_kcq6EtrbnMH</eid>
+              <pitch>76</pitch>
+              <tpc>18</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      </Staff>
+    <Staff id="6">
+      <Measure>
+        <voice>
+          <KeySig>
+            <eid>WYJoCk3vFVB_Djz94ZVmGDP</eid>
+            <concertKey>0</concertKey>
+            <actualKey>2</actualKey>
+            </KeySig>
+          <TimeSig>
+            <eid>otzQHyz4vOO_5Z78TK6SkDG</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <StaveSharingLabel>
+            <style>stave_sharing</style>
+            <eid>VyexgWx58cE_S4NtB5aOx4</eid>
+            <text>a 2</text>
+            </StaveSharingLabel>
+          <Chord>
+            <eid>pJfiJ8q6yaC_MtXZoj6XbcL</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>uvfYq4q6gLL_HgthL4Na09B</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>s8Dn9YtaciB_W9C04YDkyKC</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>QLYDEl00V9F_IE4nb2XENpG</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>/LP5JNgBQEJ_S3Do72gXMjL</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>geBsduuE0PF_fV/M5LG3YBI</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>SrMvL6KIau_uuoS5jzltcH</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>ZIbl8LZ7HvK_74Xl5Z6FCnJ</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>am42VybohU_SAFKVDVVyoI</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>vI43S6kLlCH_26jXuQq+gCL</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>W7X0y8P1vIK_YLQ6awxYhSH</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>F7QkLqH61SL_eaNAWhlx9sM</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>UjLx/LdaY/O_rCRmDnK5bCF</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>IlZSv3+XeCE_pQ8YeljgiFM</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>tUAusm6yn6M_Dwe7JwFoclF</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>r8tk6//ISuC_LWqqPyKiNKH</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>LZfJX1/VRxC_ARoWNvIkRBI</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>EVjna4gBBUF_b3o2f9xqYSP</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>pIE/MeRgJ/J_xoFDz5afUkC</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>AN9pqzkE3aB_Kad225/mUYH</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>0YRpEnlKgzK_mCqduMouK7F</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>EqUgTT2KXDN_VmZO2pUrKNP</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>Ye1QW+pAs3K_uEjUHAOIAXM</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>02aIB6RENhF_uL9NO7ZiuyM</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>gNAMlV4ZStF_XLVozzC4OTL</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>J2i54pLugEG_ZN4GWNIV40E</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>5pBGlxgKqPE_RX5t3rs9u1L</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>sSz6br0podE_PX1QRlFXriG</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>NNo3w9yzT2L_9OTrKyFEIOD</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>aeJyI1LNxjI_8WdK5lT+mqO</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <StaveSharingLabel>
+            <style>stave_sharing</style>
+            <eid>g19AfYPk37F_KHTQuxLtYtJ</eid>
+            <text>(a 2)</text>
+            </StaveSharingLabel>
+          <Chord>
+            <eid>Kgm7eMgBLhF_6sblblwAFiP</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>Sa4Rhv1zeUK_Cx4DUN8L6cG</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>ae5ZqyMRkOL_xKpppFdMFB</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>SDUcrSC86eJ_NtWpFASVLgO</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>9Y2MYlNfh1K_KNvY4KYxR+N</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>CPOBdGfWwNI_KMZEMet69wB</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>RirgSmcLVsN_zE3dAVuZ/rL</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>QA9IwcTiDZH_ckockUG1gXK</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>oUvqgU75udJ_eypjzDlbsrE</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>WqLOmyq6mhH_/3EbbYLIKu</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      </Staff>
+    <Staff id="7">
+      <Measure>
+        <voice>
+          <KeySig>
+            <eid>Hb/R+V3jjSG_s2TRuJOXcrJ</eid>
+            <concertKey>0</concertKey>
+            <actualKey>2</actualKey>
+            </KeySig>
+          <TimeSig>
+            <eid>i3HUdcBNoqJ_Fvc1744h+4E</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Rest>
+            <eid>/S+joSiQTVG_HnJQLCq6iDD</eid>
+            <durationType>measure</durationType>
+            <duration>4/4</duration>
+            </Rest>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Rest>
+            <eid>xBHLUrVexbO_57VxjbztmXF</eid>
+            <durationType>measure</durationType>
+            <duration>4/4</duration>
+            </Rest>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Rest>
+            <eid>2CSn+XI5TrJ_2ZNVh72SaaD</eid>
+            <durationType>measure</durationType>
+            <duration>4/4</duration>
+            </Rest>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Rest>
+            <eid>NAZWE+MEmUC_6x6B4F6c1jN</eid>
+            <durationType>measure</durationType>
+            <duration>4/4</duration>
+            </Rest>
+          </voice>
+        </Measure>
+      </Staff>
+    <Staff id="8">
+      <Measure>
+        <voice>
+          <Clef>
+            <concertClefType>G</concertClefType>
+            <transposingClefType>G</transposingClefType>
+            <isHeader>1</isHeader>
+            <eid>ubbPFYeJwID_uU9XEGHNl+K</eid>
+            </Clef>
+          <KeySig>
+            <eid>cUNoXwsFcON_UEqPozpW3XN</eid>
+            <concertKey>0</concertKey>
+            <actualKey>2</actualKey>
+            </KeySig>
+          <TimeSig>
+            <eid>ilKWPkxsX3_TFVTRrp81KB</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Chord>
+            <eid>qUfR6ec8LoH_Hlfaitrw5FP</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>OrckccmplQM_Ri9eP2o6KaE</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>EguuEp3pZbK_2itPj8KDqQK</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>00auqGbtQdH_AvTMU7ac84M</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>0hKs6lAwF4C_m3NMrJrW++B</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>BZOzai3q5HO_Xs1uzZAgGfH</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>Eb3KvLSy2zM_EWICsbyyjtL</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>Tqip/NWde1L_l0S/Gqa9ojI</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>YrN8ZzcyT6G_SAQsBwo+1B</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>uNvNK4lRQGC_GEwD0fNHMHD</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>Bd9BGGI8u4L_ii5nBqUSQSG</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>fHLFRyHpN6G_VO+f63tCRLF</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>OXzSdRN/MbH_m6HGmbZVOPM</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>c6NcdGdnkeB_S9c/TaNFL8I</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>nDgsUffgzvF_a1Ze+PaeoyC</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>6AbYj5hN80E_vcqFLRUTtSC</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>7YnhHRZMcYC_P3P+7enZIUI</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>OP4Yo0db+9P_0twcT+MHSoH</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>Rd5I2P1XhAH_RrVnR10efkI</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>dSdXqBLCtDL_IrFerAmvGbE</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>DfGAK2+BiuG_sVxjiCuII1M</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>6khr2GQ/rRP_wyxVYzTVVdB</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>TI4TMNvPN0D_IHHHItb0p9M</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>GoSG0sffBcI_g2oXGJCQ3gM</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>mHfIyC85I6D_3NdAmUb4irC</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>y+MEXjJ+AlP_/8iX3Vi/4VK</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>/F5N8fNKwZL_ozUccBpjbTB</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>DyP64hmBTOL_hwqZI0f52YK</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>q4iPduvV+OM_zTZ4zJJqL/M</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>ak9a/dD+x5D_qPROOAor+kM</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>fvOLTGbVGBB_e2SMVg4MCNE</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>IQ4KjUzYsFN_gJhs4Klb7iK</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>hbzX1eJ591N_lHza6qqF45O</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>RRYs7FmfGGC_5uDiDquO1ON</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>4nj+3G6gp6D_hwcbM9XDW3G</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>FjnPaoUHhDK_C25zKJH8E6N</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>vTvD55YofQH_fD3WGxHsTYP</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>i/OCGuMNw7L_2G9KfZ6PbZM</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>ZjdqQFovC8O_oja/LzwE3JL</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>08VtcgiMtS_RwjFJxx9b7C</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      </Staff>
+    <Staff id="9">
+      <Measure>
+        <voice>
+          <Clef>
+            <concertClefType>G</concertClefType>
+            <transposingClefType>G</transposingClefType>
+            <isHeader>1</isHeader>
+            <eid>t2wWz0+Y6SD_WdFO3jBtZHH</eid>
+            </Clef>
+          <KeySig>
+            <eid>Hl6m2mvMGIK_UGLOKGb4e5B</eid>
+            <concertKey>0</concertKey>
+            <actualKey>2</actualKey>
+            </KeySig>
+          <TimeSig>
+            <eid>h4JHeR9ht1_tJvmfWBaHnJ</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Chord>
+            <eid>2bBZYmGlTvC_VPjN6/ooiL</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>UxlwMHHgemE_PxiHatqg6lG</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>hmpm1F2nnWO_R0AZCYRlvBP</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>0gCIqIQhdYK_JVpd963v8tD</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>sWQTPEHHYeM_tQGQs2BGxpL</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>DaNzJLTc52_7KUkof8fimH</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>0A9rYlqIzIE_brRCBFtfi2H</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>sng2HsdkDeN_ZKTN4TC+SdK</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>ZzIqGu9UKmO_xLNACopKWqL</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>Fh+8dRBoQVI_9M1yzEcj0zO</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>bPXr7YPPPzL_1bN7xd4DmGB</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>SdgB6sTPJNP_hZfA/dCtw2C</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>BCNS1Tlu50E_hZQlCyKWRwJ</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>elsCGG5vDaM_sVvDYwRA1vK</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>ODzW9eW5sRN_P8sWdpwoN9G</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>FwWYl6agEiG_Z7PP1wuviyK</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>YbANdAbAtpP_3IkDJCZCG/H</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>GPSDlUr3qOO_G8r2dw27aDF</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>JosK79kUREH_jf006mlbiaK</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>xv82kX51ftD_4wdHY2kdH0</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>davy6HUmpDM_67DJOsfW7wK</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>E9MRhBgNR+I_mavu0lfGCvH</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>2UCub3kmdkJ_n9sLjuhQqGL</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>nRga8NBTxtM_nWEJLaO6VOC</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>HzxSI3oo4RE_sahBcsjkBlB</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>2fr4IA3yRsE_vFLo/iqRLcK</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>TkmG4gwvLSG_DnQjNb6vm3K</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>AjVtMuEwQ1F_58l3EHx7SWF</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>Rg23ZCTvI/M_9ulppGzD0MG</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>Bga7srdWxKB_++lYQv+zuEL</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <eid>+jCl2rZ7lsI_PAnJotWLrnP</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>sxg5KQo5OxN_cL8xi0E1OFI</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>3f05W1IM4EC_Dlu84UiqY4B</eid>
+                </Accidental>
+              <pitch>58</pitch>
+              <tpc>12</tpc>
+              <tpc2>14</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>DWweXFXdm/J_5tqHteUIkm</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>dqPY5XNtibD_FWd5nR1iVgD</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              <tpc2>16</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>QSsRfK0nfVM_WwyxdDdxKFF</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>PzSukM0navD_TpRZqird9dL</eid>
+              <pitch>62</pitch>
+              <tpc>16</tpc>
+              <tpc2>18</tpc2>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>xUPcAGQFKEJ_LfgziDkkhzD</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>cvuSk91Qy6B_znMdHgMnwPC</eid>
+              <Accidental>
+                <subtype>accidentalNatural</subtype>
+                <eid>vuYLqB1NJVJ_KxW7bQQVJHF</eid>
+                </Accidental>
+              <pitch>63</pitch>
+              <tpc>11</tpc>
+              <tpc2>13</tpc2>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      </Staff>
+    </Score>
+  </museScore>
