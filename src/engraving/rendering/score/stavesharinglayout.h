@@ -37,6 +37,7 @@ public:
     static void updateNotationWithoutRecomputingTrackMap(Measure* measure, LayoutContext& ctx);
 
     static void updateEndOfSystemClefs(System* system, LayoutContext& ctx);
+    static void removeStaleRestateLabels(System* system, LayoutContext& ctx);
 
     static void relayoutMeasuresOnTrackMapChanged(System* system, LayoutContext& ctx);
 
@@ -131,7 +132,8 @@ private:
     static void makeSharedSpanners(StaveSharingContext& ctx);
 
     static void makeStaveSharingLabels(StaveSharingContext& ctx);
-    static bool unisonNoteNeedsLabel(Note* unisonNote, bool& isForNewSystem, StaveSharingContext& ctx);
+    // couldRestate: the label is only unneeded because the note is on the same system as the previous unison
+    static bool unisonNoteNeedsLabel(Note* unisonNote, bool& needsRestateOnNewSystem, bool& couldRestate, const MStyle& style);
     static String formatUnisonLabel(Note* unisonNote, const SharedTrackMap& trackMap, bool isForNewSystem, const StaveSharingContext& ctx);
     static String formatInstrumentChangeLabel(const InstrumentChange* originChange, const InstrumentChange* sharedChange,
                                               const StaveSharingContext& ctx);
