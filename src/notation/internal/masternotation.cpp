@@ -273,8 +273,6 @@ Ret MasterNotation::setupNewScore(mu::engraving::MasterScore* score, const Score
 
     applyOptions(score, scoreOptions);
 
-    score->initAutomation();
-
     initAfterSettingScore(score);
     addExcerptsToMasterScore(score->excerpts());
 
@@ -443,6 +441,7 @@ void MasterNotation::applyOptions(mu::engraving::MasterScore* score, const Score
     }
 
     score->updateTicksAndTimeSigMap();
+    score->initAutomation();
     AutoSpatium::update(score);
 
     {
