@@ -269,9 +269,7 @@ void StaveSharingLayout::removeStaleRestateLabels(System* system, LayoutContext&
                     }
                 }
 
-                bool needsRestateOnNewSystem = false;
-                bool couldRestate = false;
-                if (unisonNote && !unisonNoteNeedsLabel(unisonNote, needsRestateOnNewSystem, couldRestate, style) && couldRestate) {
+                if (unisonNote && unisonNoteLabelState(unisonNote, style) == UnisonLabelState::POSSIBLE_RESTATE) {
                     staleLabels.push_back(toStaveSharingLabel(item));
                 }
             }
@@ -2134,23 +2132,22 @@ void StaveSharingLayout::makeStaveSharingLabels(StaveSharingContext& ctx)
         std::vector<EngravingItem*> updatedStaveSharingLabels;
         const SharedTrackMap& trackMap = ctx.curStaveSharingState(unisonNote->tick()).sharedTrackMap();
         Segment* segment = unisonNote->chord()->segment();
-        bool needsRestateOnNewSystem = false;
-        bool couldRestate = false;
-        if (!unisonNoteNeedsLabel(unisonNote, needsRestateOnNewSystem, couldRestate, ctx.style)) {
-            if (couldRestate) {
-                // The measure may only be on the previous note's system while it is tried at the end of it.
-                // Keep its restate label, so that it is reused if the measure starts the next system.
-                // Labels left on a measure that stays there are removed in removeStaleRestateLabels.
-                for (EngravingItem* item : segment->annotations()) {
-                    if (item->isStaveSharingLabel() && item->track() == unisonNote->track()) {
-                        ctx.updatedStaveSharingLabels.push_back(toStaveSharingLabel(item));
-                    }
+        const UnisonLabelState need = unisonNoteLabelState(unisonNote, ctx.style);
+        if (need == UnisonLabelState::NO_LABEL) {
+            continue;
+        }
+        if (need == UnisonLabelState::POSSIBLE_RESTATE) {
+            // This measure may be moved to the next system
+            // Decide whether to remove the restate label when we know the system's full set of measures
+            for (EngravingItem* item : segment->annotations()) {
+                if (item->isStaveSharingLabel() && item->track() == unisonNote->track()) {
+                    ctx.updatedStaveSharingLabels.push_back(toStaveSharingLabel(item));
                 }
             }
             continue;
         }
 
-        String text = formatUnisonLabel(unisonNote, trackMap, needsRestateOnNewSystem, ctx);
+        String text = formatUnisonLabel(unisonNote, trackMap, need == UnisonLabelState::NEEDS_RESTATE, ctx);
 
         StaveSharingLabel* label = nullptr;
         for (EngravingItem* item : segment->annotations()) {
@@ -2181,11 +2178,8 @@ void StaveSharingLayout::makeStaveSharingLabels(StaveSharingContext& ctx)
     }
 }
 
-bool StaveSharingLayout::unisonNoteNeedsLabel(Note* unisonNote, bool& needsRestateOnNewSystem, bool& couldRestate, const MStyle& style)
+StaveSharingLayout::UnisonLabelState StaveSharingLayout::unisonNoteLabelState(Note* unisonNote, const MStyle& style)
 {
-    needsRestateOnNewSystem = false;
-    couldRestate = false;
-
     Note* prevNote = nullptr;
     const track_idx_t curTrack = unisonNote->track();
     const Segment* curSegment = unisonNote->chord()->segment();
@@ -2214,7 +2208,7 @@ bool StaveSharingLayout::unisonNoteNeedsLabel(Note* unisonNote, bool& needsResta
     }
 
     if (!prevNote) {
-        return true;
+        return UnisonLabelState::NEEDS_LABEL;
     }
 
     std::vector<track_idx_t> originTracksOfThisNote;
@@ -2228,15 +2222,18 @@ bool StaveSharingLayout::unisonNoteNeedsLabel(Note* unisonNote, bool& needsResta
     }
 
     if (originTracksOfPrevNote != originTracksOfThisNote) {
-        return true;
+        return UnisonLabelState::NEEDS_LABEL;
     }
 
     // A previous note in the same measure is always on the same system
-    couldRestate = style.styleV(Sid::unisonLabelRestateOnNewSystem).value<AutoOnOff>() != AutoOnOff::OFF
-                   && prevNote->chord()->measure() != unisonNote->chord()->measure();
-    needsRestateOnNewSystem = couldRestate && curSegment->system() != prevNote->chord()->segment()->system();
+    const bool couldRestate = style.styleV(Sid::unisonLabelRestateOnNewSystem).value<AutoOnOff>() != AutoOnOff::OFF
+                              && prevNote->chord()->measure() != unisonNote->chord()->measure();
+    if (!couldRestate) {
+        return UnisonLabelState::NO_LABEL;
+    }
 
-    return needsRestateOnNewSystem;
+    return curSegment->system()
+           != prevNote->chord()->segment()->system() ? UnisonLabelState::NEEDS_RESTATE : UnisonLabelState::POSSIBLE_RESTATE;
 }
 
 String StaveSharingLayout::formatUnisonLabel(Note* unisonNote, const SharedTrackMap& trackMap, bool needsRestateOnNewSystem,
