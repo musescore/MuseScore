@@ -1284,15 +1284,17 @@ PalettePtr PaletteCreator::newLinesPalette(bool defaultPalette)
     }
 
     auto staffTextLine = makeElement<TextLine>(paletteScore());
-    staffTextLine->setBeginText(u"Staff");
+    //: Begin text of the staff text line in the palette
+    staffTextLine->setBeginText(String::fromAscii(QT_TRANSLATE_NOOP("palette", "Staff")));
     staffTextLine->setEndHookType(HookType::HOOK_90);
-    sp->appendElement(staffTextLine, QT_TRANSLATE_NOOP("palette", "Staff text line"));
+    sp->appendElement(staffTextLine, QT_TRANSLATE_NOOP("palette", "Staff text line"))->setElementTranslated(true);
 
     auto systemTextLine = makeElement<TextLine>(paletteScore(), true);
     systemTextLine->setLen(12 * paletteScore()->style().spatium());
-    systemTextLine->setBeginText(u"System");
+    //: Begin text of the system text line in the palette
+    systemTextLine->setBeginText(String::fromAscii(QT_TRANSLATE_NOOP("palette", "System")));
     systemTextLine->setEndHookType(HookType::HOOK_90);
-    sp->appendElement(systemTextLine, QT_TRANSLATE_NOOP("palette", "System text line"));
+    sp->appendElement(systemTextLine, QT_TRANSLATE_NOOP("palette", "System text line"))->setElementTranslated(true);
 
     if (!defaultPalette) {
         auto textLine = makeElement<TextLine>(paletteScore());
@@ -1532,9 +1534,10 @@ PalettePtr PaletteCreator::newTextPalette(bool defaultPalette)
     sp->appendElement(st, QT_TRANSLATE_NOOP("palette", "Staff text"))->setElementTranslated(true);
 
     auto staffTextLine = makeElement<TextLine>(paletteScore());
-    staffTextLine->setBeginText(u"Staff");
+    //: Begin text of the staff text line in the palette
+    staffTextLine->setBeginText(String::fromAscii(QT_TRANSLATE_NOOP("palette", "Staff")));
     staffTextLine->setEndHookType(HookType::HOOK_90);
-    sp->appendElement(staffTextLine, QT_TRANSLATE_NOOP("palette", "Staff text line"));
+    sp->appendElement(staffTextLine, QT_TRANSLATE_NOOP("palette", "Staff text line"))->setElementTranslated(true);
 
     auto stxt = makeElement<SystemText>(paletteScore());
     stxt->setXmlText(QT_TRANSLATE_NOOP("palette", "System text"));
@@ -1542,9 +1545,10 @@ PalettePtr PaletteCreator::newTextPalette(bool defaultPalette)
 
     auto systemTextLine = makeElement<TextLine>(paletteScore(), true);
     systemTextLine->setLen(12 * paletteScore()->style().spatium());
-    systemTextLine->setBeginText(u"System");
+    //: Begin text of the system text line in the palette
+    systemTextLine->setBeginText(String::fromAscii(QT_TRANSLATE_NOOP("palette", "System")));
     systemTextLine->setEndHookType(HookType::HOOK_90);
-    sp->appendElement(systemTextLine, QT_TRANSLATE_NOOP("palette", "System text line"));
+    sp->appendElement(systemTextLine, QT_TRANSLATE_NOOP("palette", "System text line"))->setElementTranslated(true);
 
     auto expressionText = makeElement<Expression>(paletteScore());
     expressionText->setTextStyleType(TextStyleType::EXPRESSION);

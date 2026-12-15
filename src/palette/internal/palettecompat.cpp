@@ -214,6 +214,16 @@ void PaletteCompat::migrateOldPaletteCellIfNeeded(PaletteCell* cell, Score* pale
         newInstrumentChange->setXmlText(QT_TRANSLATE_NOOP("palette", "Change instr."));
 
         cell->element.reset(newInstrumentChange);
+        cell->setElementTranslated(true);
+        return;
+    }
+
+    // Older versions saved the Staff/System text lines without the translation flag.
+    if (item->isTextLine() && !cell->custom && !cell->untranslatedElement) {
+        const String& beginText = toTextLine(item)->beginText();
+        if (beginText == u"Staff" || beginText == u"System") {
+            cell->setElementTranslated(true);
+        }
         return;
     }
 }

@@ -30,6 +30,7 @@
 #include "engraving/dom/fret.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/textbase.h"
+#include "engraving/dom/textline.h"
 #include "engraving/dom/tremolosinglechord.h"
 #include "engraving/dom/tremolotwochord.h"
 
@@ -172,6 +173,10 @@ void PaletteCell::retranslate()
         TextBase* orig = toTextBase(untranslatedElement.get());
         const QString& text = orig->xmlText();
         target->setXmlText(muse::qtrc("palette", text.toUtf8().constData()));
+    } else if (untranslatedElement && element->isTextLine()) {
+        TextLine* target = toTextLine(element.get());
+        TextLine* orig = toTextLine(untranslatedElement.get());
+        target->setBeginText(String::fromQString(muse::qtrc("palette", orig->beginText())));
     }
 }
 
@@ -330,7 +335,11 @@ PaletteCellPtr PaletteCell::fromElementMimeData(const QByteArray& data, const mu
 
     const String name = (element->isFretDiagram()) ? toFretDiagram(element.get())->harmonyPlainText() : element->translatedTypeUserName();
 
-    return std::make_shared<PaletteCell>(iocCtx, element, name);
+    PaletteCellPtr cell = std::make_shared<PaletteCell>(iocCtx, element, name);
+    // Set here so it is saved with the cell: reading a non-custom cell may treat
+    // the user's text as a default one and translate it
+    cell->custom = true;
+    return cell;
 }
 
 QByteArray PaletteCell::toMimeData() const
