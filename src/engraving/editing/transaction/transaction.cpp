@@ -332,6 +332,7 @@ void TransactionManager::undoRedo(bool undo, EditData* editData)
     //! 2. for the redo operation, the list of changed elements will be available after redo()
     UndoableTransaction::ChangesInfo changes;
     UndoableTransaction* transaction = nullptr;
+    const size_t undoIndexBefore = stack->currentIndex();
 
     if (undo) {
         transaction = stack->last();
@@ -348,6 +349,17 @@ void TransactionManager::undoRedo(bool undo, EditData* editData)
     m_masterScore->updateSelection();
 
     ScoreChanges result = buildScoreChanges(m_masterScore->cmdState(), changes, transaction->commands());
+
+    // Only the selection of the master score is saved with the transaction. An undo of a text edit may do nothing,
+    // and then the changes are those of the last edit
+    if (stack->currentIndex() != undoIndexBefore) {
+        for (Score* score : m_masterScore->scoreList()) {
+            if (score != m_masterScore) {
+                score->selection().endUndoRedoOfAnotherScore(result);
+            }
+        }
+    }
+
     m_masterScore->updateAutomation(result);
     m_masterScore->changesChannel().send(result);
 }

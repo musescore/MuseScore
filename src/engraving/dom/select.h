@@ -199,6 +199,9 @@ public:
     //! that were selected, and keeps the range so that the user can select it again
     void beginEdit();
     void endEdit(bool scoreChanged, const ScoreChanges& changes);
+    //! Called for the scores which did not make an undo or redo, and so did not select anything: the list of such a score
+    //! may hold elements that the undo or redo has taken out of the score
+    void endUndoRedoOfAnotherScore(const ScoreChanges& changes);
     //! For edits that rewrite the selected range: the list is made of the new elements
     void setContentRewrittenByEdit();
     //! For edits that put new content into a range and select it, such as paste or tuplets: the range stays
@@ -226,7 +229,7 @@ private:
     };
 
     RangeSnapshot currentRange() const;
-    void turnRangeIntoList(const std::vector<EngravingItem*>& previousElements, const RangeSnapshot& range);
+    void turnRangeIntoList(const std::vector<EngravingItem*>& previousElements, const RangeSnapshot& range, bool keepAll);
     void selectRange(const RangeSnapshot& range);
 
     muse::ByteArray staffMimeData() const;

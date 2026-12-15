@@ -32,6 +32,7 @@
 
 #include "../editing/editerror.h"
 #include "../editing/editstavesharing.h"
+#include "../editing/transaction/undoablecommand.h"
 #include "../types/types.h"
 
 #include "rw/rwregister.h"
@@ -1296,6 +1297,33 @@ void Selection::endEdit(bool scoreChanged, const ScoreChanges& changes)
         }
         m_revertRange = resolveRevertRange(m_score, m_el, previous);
         m_score->setSelectionChanged(true);
+    }
+}
+
+void Selection::endUndoRedoOfAnotherScore(const ScoreChanges& changes)
+{
+    if (!isList() || isLocked()) {
+        return;
+    }
+
+    //! The undone or redone commands were turned around, so a removal is what takes an element out of the score
+    auto isRemoved = [&changes](EngravingObject* e) {
+        for (; e; e = e->parent()) {
+            const auto it = changes.changedObjects.find(e);
+            if (it != changes.changedObjects.end() && muse::contains(it->second, CommandType::RemoveElement)) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    if (!std::any_of(m_el.begin(), m_el.end(), isRemoved)) {
+        return;
+    }
+
+    // The score tab of an undo shows the range the edit started from. The removed elements are not selected again
+    if (!revertToRange()) {
+        m_score->deselectAll();
     }
 }
 

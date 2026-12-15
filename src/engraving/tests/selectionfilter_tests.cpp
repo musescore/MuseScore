@@ -34,6 +34,8 @@
 #include "engraving/dom/note.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/staff.h"
+#include "engraving/dom/stafftext.h"
+#include "engraving/dom/timesig.h"
 #include "engraving/dom/parenthesis.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/slur.h"
@@ -42,17 +44,21 @@
 #include "engraving/dom/tuplet.h"
 
 #include "engraving/editing/editchord.h"
+#include "engraving/editing/editdata.h"
 #include "engraving/editing/editduration.h"
 #include "engraving/editing/editnote.h"
 #include "engraving/editing/editspanner.h"
 #include "engraving/editing/edittie.h"
+#include "engraving/editing/edittimesig.h"
 #include "engraving/editing/exchangevoices.h"
 #include "engraving/editing/noteinput.h"
 #include "engraving/editing/edittuplet.h"
 #include "engraving/editing/paste.h"
 #include "engraving/editing/regroup.h"
+#include "engraving/editing/textedit.h"
 #include "engraving/editing/splitjoinmeasure.h"
 #include "engraving/editing/transaction/transaction.h"
+#include "engraving/editing/transaction/undostack.h"
 #include "engraving/rw/xmlreader.h"
 
 #include "utils/scorerw.h"
@@ -2268,6 +2274,322 @@ TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeAfterJoiningMeasuresAfter
     //! [EXPECT] The range still has the four measures
     EXPECT_EQ(part->selection().tickStart(), Fraction(0, 1));
     EXPECT_EQ(part->selection().tickEnd(), rangeEnd);
+
+    delete score;
+}
+
+//! A part with a list of the notes which a regroup of its range made
+static Score* createPartWithRegroupedList(MasterScore* score)
+{
+    score->doLayout();
+    Score* part = TestUtils::createPart(score);
+    if (!part) {
+        return nullptr;
+    }
+    part->setIsOpen(true);
+    part->doLayout();
+    part->select(part->firstMeasure());
+    part->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - regroup"),
+                                            [&](Transaction& tx) {
+        Regroup::regroupNotesAndRestsInSelection(tx, part);
+    });
+    return part;
+}
+
+TEST_F(Engraving_SelectionFilterTests, undoWhichDoesNothingInTextEditKeepsListOfPart)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"rhythmicGrouping_data/group8ths4-4.mscx"));
+    ASSERT_TRUE(score);
+    Score* part = createPartWithRegroupedList(score);
+    ASSERT_TRUE(part);
+    ASSERT_TRUE(part->selection().isList());
+    const std::vector<Note*> listed = selectedNotes(part);
+    ASSERT_FALSE(listed.empty());
+
+    //! [GIVEN] A text which is edited, and nothing was done since the edit began
+    Segment* segment = score->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    StaffText* text = Factory::createStaffText(segment);
+    {
+        EditData ed;
+        ed.element = text;
+        auto ted = std::make_shared<TextEditData>(text);
+        ted->e = text;
+        ted->startUndoIdx = score->undoStack()->currentIndex();
+        ed.addData(ted);
+
+        //! [WHEN] The undo is asked for: it does nothing in the score, as the text has no changes to undo
+        score->undoRedo(true, &ed);
+    }
+    delete text;
+
+    //! [THEN] The notes are still in the score, and the part still lists them
+    ASSERT_EQ(score->undoStack()->currentIndex(), score->undoStack()->size());
+    EXPECT_TRUE(part->selection().isList());
+    EXPECT_EQ(selectedNotes(part), listed);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, undoInPartOfListKeepsListWhichStaysInScore)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"rhythmicGrouping_data/group8ths4-4.mscx"));
+    ASSERT_TRUE(score);
+    Score* part = createPartWithRegroupedList(score);
+    ASSERT_TRUE(part);
+
+    //! [GIVEN] A list in the part, and a later edit in the score which does not touch its notes
+    ASSERT_TRUE(part->selection().isList());
+    const std::vector<Note*> listed = selectedNotes(part);
+    ASSERT_FALSE(listed.empty());
+    Measure* last = score->lastMeasure();
+    ASSERT_TRUE(last);
+    Segment* lastSegment = last->first(SegmentType::ChordRest);
+    ASSERT_TRUE(lastSegment && lastSegment->element(0));
+    ASSERT_TRUE(last != score->firstMeasure());
+    EngravingItem* lastItem = lastSegment->element(0);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - hide"),
+                                             [&](Transaction&) {
+        lastItem->undoChangeProperty(Pid::VISIBLE, false);
+    });
+    ASSERT_FALSE(lastItem->visible());
+    ASSERT_TRUE(part->selection().isList());
+    ASSERT_EQ(selectedNotes(part), listed);
+
+    //! [WHEN] That edit is undone
+    score->undoRedo(true, nullptr);
+
+    //! [THEN] The list of the part is left alone
+    ASSERT_TRUE(lastItem->visible());
+    EXPECT_TRUE(part->selection().isList());
+    EXPECT_EQ(selectedNotes(part), listed);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, redoWhichRemovesListedNoteOfPartClearsSelection)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"rhythmicGrouping_data/group8ths4-4.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Score* part = TestUtils::createPart(score);
+    ASSERT_TRUE(part);
+    part->setIsOpen(true);
+    part->doLayout();
+
+    //! [GIVEN] A note deleted in the score and brought back
+    Segment* segment = score->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment && segment->element(0) && segment->element(0)->isChord());
+    score->select(toChord(segment->element(0))->upNote(), SelectType::SINGLE);
+    deleteSelection(score);
+    ASSERT_FALSE(score->firstMeasure()->first(SegmentType::ChordRest)->element(0)->isChord());
+    score->undoRedo(true, nullptr);
+    part->doLayout();
+
+    //! [GIVEN] A single note selected in the part: a list without a range
+    Segment* partSegment = part->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(partSegment && partSegment->element(0) && partSegment->element(0)->isChord());
+    Note* partNote = toChord(partSegment->element(0))->upNote();
+    part->select(partNote, SelectType::SINGLE);
+    ASSERT_TRUE(part->selection().isList());
+    ASSERT_FALSE(part->selection().canRevertToRange());
+
+    //! [WHEN] The deletion is redone
+    score->undoRedo(false, nullptr);
+    part->doLayout();
+
+    //! [THEN] The part does not select the note which is gone
+    EXPECT_TRUE(part->selection().isNone());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, undoOfRewrittenMeasuresDoesNotKeepTheirNotesSelectedInPart)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"rhythmicGrouping_data/group8ths4-4.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Score* part = TestUtils::createPart(score);
+    ASSERT_TRUE(part);
+    part->setIsOpen(true);
+    part->doLayout();
+
+    //! [GIVEN] The time signature is changed: the measures are written again, with new notes
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - time signature"),
+                                             [&](Transaction& tx) {
+        TimeSig* ts = Factory::createTimeSig(score->dummy());
+        ts->setSig(Fraction(3, 4));
+        EditTimeSig::addTimeSig(tx, score, score->firstMeasure(), 0, ts, false);
+    });
+    score->doLayout();
+    part->doLayout();
+    Segment* partSegment = part->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(partSegment && partSegment->element(0) && partSegment->element(0)->isChord());
+    Note* partNote = toChord(partSegment->element(0))->upNote();
+    part->select(partNote, SelectType::SINGLE);
+    ASSERT_TRUE(part->selection().isList());
+
+    //! [WHEN] It is undone
+    score->undoRedo(true, nullptr);
+    part->doLayout();
+
+    //! [THEN] The part does not list a note which is not in the score
+    for (Note* note : selectedNotes(part)) {
+        EXPECT_TRUE(muse::contains(allNotes(part->firstMeasure(), nullptr), note));
+    }
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, undoOfInsertedMeasureDoesNotKeepItsRestSelectedInPart)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"rhythmicGrouping_data/group8ths4-4.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Score* part = TestUtils::createPart(score);
+    ASSERT_TRUE(part);
+    part->setIsOpen(true);
+    part->doLayout();
+    const int measuresBefore = static_cast<int>(part->nmeasures());
+
+    //! [GIVEN] A measure inserted in the part, and its rest selected
+    part->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - insert measure"),
+                                            [&](Transaction& tx) {
+        part->insertMeasure(tx, ElementType::MEASURE, part->firstMeasure());
+    });
+    part->doLayout();
+    ASSERT_EQ(static_cast<int>(part->nmeasures()), measuresBefore + 1);
+    Segment* segment = part->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment && segment->element(0) && segment->element(0)->isRest());
+    EngravingItem* rest = segment->element(0);
+    part->select(rest, SelectType::SINGLE);
+    ASSERT_TRUE(part->selection().isList());
+
+    //! [WHEN] The insertion is undone
+    score->undoRedo(true, nullptr);
+    part->doLayout();
+
+    //! [THEN] The part does not list the rest of a measure which is gone
+    ASSERT_EQ(static_cast<int>(part->nmeasures()), measuresBefore);
+    for (EngravingItem* e : part->selection().elements()) {
+        const Measure* m = e->findMeasure();
+        bool inScore = false;
+        for (const Measure* x = part->firstMeasure(); x; x = x->nextMeasure()) {
+            inScore = inScore || x == m;
+        }
+        EXPECT_TRUE(inScore);
+    }
+
+    delete score;
+}
+
+//! The nth chord of the second measure of exchangevoices-range.mscx: a partial tie comes in at the first chord,
+//! a laissez vibrer tie and a tie leave the fourth, and a partial tie leaves the fifth
+static Chord* voicesChord(const Score* score, size_t n)
+{
+    Segment* segment = score->firstMeasure()->nextMeasure()->first(SegmentType::ChordRest);
+    for (; n > 0 && segment; --n) {
+        segment = segment->next(SegmentType::ChordRest);
+    }
+    return segment && segment->element(0) && segment->element(0)->isChord() ? toChord(segment->element(0)) : nullptr;
+}
+
+//! A selection holds a tie itself or one of its segments
+static bool isListedTie(const Score* score, const Tie* tie)
+{
+    for (const EngravingItem* e : score->selection().elements()) {
+        if (e == tie || (e->isTieSegment() && static_cast<const SpannerSegment*>(e)->spanner() == tie)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+TEST_F(Engraving_SelectionFilterTests, undoInPartKeepsListWithLaissezVibWhichStaysInScore)
+{
+    MasterScore* score = readScoreForVoices();
+    ASSERT_TRUE(score);
+    Score* part = TestUtils::createPart(score);
+    ASSERT_TRUE(part);
+    part->setIsOpen(true);
+    part->doLayout();
+
+    //! [GIVEN] A list in the part with a laissez vibrer tie, which is a spanner of its own
+    Chord* chord = voicesChord(part, 3);
+    ASSERT_TRUE(chord);
+    ASSERT_TRUE(chord->upNote()->laissezVib());
+    part->select(chord, SelectType::RANGE);
+    movePitch(part, true);
+    ASSERT_TRUE(part->selection().isList());
+    ASSERT_TRUE(isListedTie(part, chord->upNote()->laissezVib()));
+    const std::vector<EngravingItem*> listed = part->selection().elements();
+
+    //! [GIVEN] A later edit in the score which does not touch the list
+    EngravingItem* rest = score->firstMeasure()->first(SegmentType::ChordRest)->element(0);
+    ASSERT_TRUE(rest);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - hide"),
+                                             [&](Transaction&) {
+        rest->undoChangeProperty(Pid::VISIBLE, false);
+    });
+    ASSERT_FALSE(rest->visible());
+    ASSERT_EQ(part->selection().elements(), listed);
+
+    //! [WHEN] That edit is undone
+    score->undoRedo(true, nullptr);
+    ASSERT_TRUE(rest->visible());
+
+    //! [THEN] Every element of the list is still in the part, so the list stays
+    EXPECT_TRUE(part->selection().isList());
+    EXPECT_EQ(part->selection().elements(), listed);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, undoInPartOfListFromRangeGivesRangeBack)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"rhythmicGrouping_data/group8ths4-4.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Score* part = TestUtils::createPart(score);
+    ASSERT_TRUE(part);
+    part->setIsOpen(true);
+    part->doLayout();
+
+    //! [GIVEN] A range in the part, regrouped: the part lists the new notes
+    part->select(part->firstMeasure());
+    ASSERT_TRUE(part->selection().isRange());
+    const Fraction tickEnd = part->selection().tickEnd();
+    part->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - regroup"),
+                                            [&](Transaction& tx) {
+        Regroup::regroupNotesAndRestsInSelection(tx, part);
+    });
+    ASSERT_TRUE(part->selection().isList());
+    ASSERT_TRUE(part->selection().canRevertToRange());
+    ASSERT_FALSE(selectedNotes(part).empty());
+
+    //! [WHEN] The edit is undone: it removes the new notes, and only the selection of the score is restored
+    score->undoRedo(true, nullptr);
+    part->doLayout();
+
+    //! [EXPECT] The part has the range back, and does not list notes which are not in the score
+    EXPECT_TRUE(part->selection().isRange());
+    EXPECT_EQ(part->selection().tickEnd(), tickEnd);
+    const std::vector<Note*> notesAfterUndo = allNotes(part->firstMeasure(), nullptr);
+    ASSERT_FALSE(notesAfterUndo.empty());
+    for (Note* note : selectedNotes(part)) {
+        EXPECT_TRUE(muse::contains(notesAfterUndo, note));
+    }
+
+    //! [WHEN] The edit is redone
+    score->undoRedo(false, nullptr);
+    part->doLayout();
+
+    //! [EXPECT] Nothing in the part is selected that the redo took out of the score
+    const std::vector<Note*> notesAfterRedo = allNotes(part->firstMeasure(), nullptr);
+    ASSERT_FALSE(notesAfterRedo.empty());
+    for (Note* note : selectedNotes(part)) {
+        EXPECT_TRUE(muse::contains(notesAfterRedo, note));
+    }
 
     delete score;
 }
