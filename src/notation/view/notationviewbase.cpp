@@ -111,7 +111,7 @@ INotationViewController* NotationViewBase::viewController() const
     return m_viewController.get();
 }
 
-NotationViewInputController* NotationViewBase::viewInputController() const
+INotationViewInputController* NotationViewBase::viewInputController() const
 {
     return m_viewInputController.get();
 }

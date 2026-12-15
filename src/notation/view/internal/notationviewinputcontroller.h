@@ -25,7 +25,7 @@
 
 #include "../../inotationconfiguration.h"
 #include "../inotationview.h"
-#include "../viewtypes.h"
+#include "../inotationviewinputcontroller.h"
 
 namespace mu::notation {
 class NotationViewController;
@@ -33,7 +33,7 @@ class NotationViewController;
 //! NOTE The input of the view itself: the scroll and the zoom by the wheel and the pinch, and the dragging of the canvas.
 //! Works only through INotationView, so it doesn't depend on the platform of the view.
 //! The plain view passes its events here. The scene uses the same controller for these gestures
-class NotationViewInputController : public muse::Contextable
+class NotationViewInputController : public INotationViewInputController, public muse::Contextable
 {
 public:
     muse::GlobalInject<INotationConfiguration> configuration;
@@ -41,27 +41,27 @@ public:
 public:
 
     NotationViewInputController(INotationView* view, const muse::modularity::ContextPtr& iocCtx);
-    ~NotationViewInputController();
+    ~NotationViewInputController() override;
 
     void init();
     void deinit();
 
     //! NOTE Scrolls the view by the wheel, or zooms it with Ctrl (e.g. the pinch of the touch pad)
-    void wheelEvent(const WheelEvent& event);
+    void wheelEvent(const WheelEvent& event) override;
 
     //! NOTE Scales the view by the pinch, within the possible zoom
-    void pinchEvent(PinchEvent& event);
+    void pinchEvent(PinchEvent& event) override;
 
     //! NOTE The plain view: the pointer drags the canvas
-    void mousePressEvent(const PointerEvent& event);
-    void mouseMoveEvent(const PointerEvent& event);
-    void mouseReleaseEvent(const PointerEvent& event);
+    void mousePressEvent(const PointerEvent& event) override;
+    void mouseMoveEvent(const PointerEvent& event) override;
+    void mouseReleaseEvent(const PointerEvent& event) override;
 
     //! NOTE Moves the canvas so the logical point where the drag started stays under the pointer.
     //! The scene calls it when its own gesture is a canvas drag (the begin point is the scene's)
-    void dragCanvas(const muse::PointF& logicalBeginPoint, const muse::PointF& currentViewPos);
-    void endCanvasDrag();
-    bool isCanvasDragged() const;
+    void dragCanvas(const muse::PointF& logicalBeginPoint, const muse::PointF& currentViewPos) override;
+    void endCanvasDrag() override;
+    bool isCanvasDragged() const override;
 
 private:
     INotationView* m_view = nullptr;

@@ -31,10 +31,10 @@
 #include "controls/iplaybackcursorcontrol.h"
 #include "controls/notationscenecontrolslot.h"
 #include "inotationscene.h"
+#include "inotationsceneinputcontroller.h"
 #include "inotationviewconfiguration.h"
 #include "inotationviewplayback.h"
 #include "notationviewbase.h"
-#include "internal/notationsceneinputcontroller.h"
 
 namespace mu::notation {
 //! NOTE The base scene of the notation, without a toolkit. It has the view of the notation (NotationViewBase) as its member
@@ -47,6 +47,7 @@ namespace mu::notation {
 //! the popups, the focus... By default they do nothing, and the scene has the base view, so the scene works without a host
 //! (e.g. in the tests)
 class NotationSceneController;
+class NotationSceneInputController;
 class NotationSceneBase : public INotationScene, public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
@@ -75,7 +76,7 @@ public:
     void init();
 
     //! NOTE The host passes the events of its platform to it
-    NotationSceneInputController* inputController() const;
+    INotationSceneInputController* inputController() const;
 
     // INotationScene
     INotationSceneController* sceneController() const override;

@@ -34,6 +34,7 @@
 #include "../inotationinteraction.h"
 #include "inotationview.h"
 #include "inotationviewconfiguration.h"
+#include "inotationviewinputcontroller.h"
 #include "internal/notationviewcontroller.h"
 #include "engraving/iengravingconfiguration.h"
 #include "viewtransform.h"
@@ -72,7 +73,7 @@ public:
     // INotationView
     INotationViewController* viewController() const override;
     //! NOTE The input of the view: the scroll, the zoom gesture and the dragging of the canvas
-    NotationViewInputController* viewInputController() const;
+    INotationViewInputController* viewInputController() const;
 
     INotationPtr notation() const override;
     muse::async::Notification notationChanged() const override;

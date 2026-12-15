@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "draw/types/geometry.h"
 
 #include "notation/types/viewmode.h"

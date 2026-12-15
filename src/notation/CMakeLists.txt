@@ -89,9 +89,11 @@ target_sources(notation PRIVATE
     view/elementpopuptypes.cpp
     view/elementpopuptypes.h
     view/inotationscene.h
+    view/inotationsceneinputcontroller.h
     view/inotationview.h
     view/inotationviewconfiguration.h
     view/inotationviewcontroller.h
+    view/inotationviewinputcontroller.h
     view/inotationviewplayback.h
     view/inotationviewstate.h
     view/inotationscenecontroller.h

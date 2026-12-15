@@ -35,11 +35,12 @@
 #include "notation/inotationconfiguration.h"
 #include "notation/view/viewtypes.h"
 #include "notation/view/inotationscene.h"
+#include "notation/view/inotationsceneinputcontroller.h"
 #include "notation/view/inotationview.h"
 #include "notation/view/inotationscenecontroller.h"
 #include "notation/view/inotationviewconfiguration.h"
+#include "notation/view/inotationviewinputcontroller.h"
 #include "notation/view/inotationviewplayback.h"
-#include "notation/view/internal/notationviewinputcontroller.h"
 #include "notation/types/viewmode.h"
 
 #include "notation/iselectinstrumentscenario.h"
@@ -50,7 +51,7 @@ namespace mu::notation {
 //! NOTE The base controller of the input of the view: what a click, a drag, a key, a drop... means for the notation.
 //! The host converts the events of its platform and passes them here. A product can change the policy by inheritance:
 //! the inputs and the steps of the handling of a click are virtual
-class NotationSceneInputController : public muse::Contextable, public muse::async::Asyncable
+class NotationSceneInputController : public INotationSceneInputController, public muse::Contextable, public muse::async::Asyncable
 {
 public:
     muse::GlobalInject<INotationConfiguration> configuration;
@@ -61,40 +62,40 @@ public:
     muse::ContextInject<ISelectInstrumentsScenario> selectInstrumentScenario = { this };
 
 public:
-    NotationSceneInputController(INotationScene* scene, NotationViewInputController* viewInputController,
+    NotationSceneInputController(INotationScene* scene, INotationViewInputController* viewInputController,
                                  const muse::modularity::ContextPtr& iocCtx);
     ~NotationSceneInputController() override;
 
     void init();
 
-    bool readonly() const;
-    void setReadonly(bool readonly);
+    bool readonly() const override;
+    void setReadonly(bool readonly) override;
 
     // The inputs
 
     //! NOTE Passes the event to the handler of its type, Cancel stops the current action (see cancelPointerAction)
-    virtual void pointerEvent(const PointerEvent& event);
-    virtual void mousePressEvent(const PointerEvent& event);
-    virtual void mouseMoveEvent(const PointerEvent& event);
-    virtual void mouseReleaseEvent(const PointerEvent& event);
-    virtual void mouseDoubleClickEvent(const PointerEvent& event);
-    virtual void hoverMoveEvent(const HoverEvent& event);
-    virtual void hoverLeaveEvent(const HoverEvent& event);
-    virtual void wheelEvent(const WheelEvent& event);
-    virtual void pinchEvent(PinchEvent& event);
-    virtual bool shortcutOverrideEvent(const KeyEvent& event);
-    virtual void keyEvent(KeyEvent& event);
-    virtual void keyPressEvent(KeyEvent& event);
-    virtual void keyReleaseEvent(KeyEvent& event);
-    virtual void inputMethodEvent(InputMethodEvent& event);
-    virtual void contextMenuEvent(ContextMenuEvent& event);
-    virtual void dragEnterEvent(DragDropEvent& event);
-    virtual void dragLeaveEvent();
-    virtual void dragMoveEvent(DragDropEvent& event);
-    virtual void dropEvent(DragDropEvent& event);
+    void pointerEvent(const PointerEvent& event) override;
+    void mousePressEvent(const PointerEvent& event) override;
+    void mouseMoveEvent(const PointerEvent& event) override;
+    void mouseReleaseEvent(const PointerEvent& event) override;
+    void mouseDoubleClickEvent(const PointerEvent& event) override;
+    void hoverMoveEvent(const HoverEvent& event) override;
+    void hoverLeaveEvent(const HoverEvent& event) override;
+    void wheelEvent(const WheelEvent& event) override;
+    void pinchEvent(PinchEvent& event) override;
+    bool shortcutOverrideEvent(const KeyEvent& event) override;
+    void keyEvent(KeyEvent& event) override;
+    void keyPressEvent(KeyEvent& event) override;
+    void keyReleaseEvent(KeyEvent& event) override;
+    void inputMethodEvent(InputMethodEvent& event) override;
+    void contextMenuEvent(ContextMenuEvent& event) override;
+    void dragEnterEvent(DragDropEvent& event) override;
+    void dragLeaveEvent() override;
+    void dragMoveEvent(DragDropEvent& event) override;
+    void dropEvent(DragDropEvent& event) override;
 
     //! The cursor of the edited text in the view coordinates, if the text is being edited
-    std::optional<muse::RectF> textCursorRect() const;
+    std::optional<muse::RectF> textCursorRect() const override;
 
 protected:
     struct ClickContext {
@@ -149,7 +150,7 @@ private:
     INotationView* m_view = nullptr;
     INotationScene* m_scene = nullptr;
     INotationSceneController* m_sceneController = nullptr;
-    NotationViewInputController* m_viewInputController = nullptr;
+    INotationViewInputController* m_viewInputController = nullptr;
 
     bool m_readonly = false;
     bool isTripleClickPending() const;

@@ -77,7 +77,7 @@ static bool seekAllowed(const mu::engraving::EngravingItem* element)
 }
 
 NotationSceneInputController::NotationSceneInputController(INotationScene* scene,
-                                                           NotationViewInputController* viewInputController,
+                                                           INotationViewInputController* viewInputController,
                                                            const muse::modularity::ContextPtr& iocCtx)
     : muse::Contextable(iocCtx), m_view(scene->view()), m_scene(scene), m_sceneController(scene->sceneController()),
     m_viewInputController(viewInputController)

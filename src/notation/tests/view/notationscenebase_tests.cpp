@@ -31,6 +31,7 @@
 
 #include "notation/view/notationscenebase.h"
 #include "notation/view/internal/notationscenecontroller.h"
+#include "notation/view/internal/notationsceneinputcontroller.h"
 
 #include "notation/tests/mocks/masternotationmock.h"
 #include "notation/tests/mocks/notationcommandscontrollermock.h"
@@ -1000,16 +1001,18 @@ TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_AtTheTopLeftCorner_Opens
     EXPECT_EQ(m_scene->openedMenus.front().second, PointF(0, 0));
 }
 
-TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_Readonly_DoesNotOpenIt)
+TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_ReadonlyView_OpensIt)
 {
-    //! [GIVEN] The readonly view
+    //! [GIVEN] The readonly view. The scene shows the menu anyway, the readonly input is the controller's
     m_scene->view()->setReadonly(true);
 
     //! [WHEN] The context menu is shown
     m_scene->showContextMenu(ElementType::NOTE, PointF(10, 10));
 
-    //! [THEN] Nothing is opened
-    EXPECT_TRUE(m_scene->openedMenus.empty());
+    //! [THEN] It is opened at the given position
+    ASSERT_EQ(m_scene->openedMenus.size(), 1u);
+    EXPECT_EQ(m_scene->openedMenus.front().first, ElementType::NOTE);
+    EXPECT_EQ(m_scene->openedMenus.front().second, PointF(10, 10));
 }
 
 TEST_F(Notation_NotationSceneBaseTests, HideContextMenu_ClosesItOnlyIfItIsOpen)
