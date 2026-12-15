@@ -902,7 +902,7 @@ PointF EngravingItem::canvasPos() const
         } else if (parent->isMeasure()) {
             Measure* measure = toMeasure(parent)->coveringMMRestOrThis();
             System* system = measure->system();
-            Page* page = system->page();
+            Page* page = system ? system->page() : nullptr; // no system if the measure was removed
             p.ry() += measureStaffY(measure, idx) + systemStaffY(system, idx) + pageY(page);
         } else if (parent->isSystem()) {
             System* system = toSystem(parent);

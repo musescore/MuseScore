@@ -44,6 +44,7 @@
 #include "engraving/editing/edittuplet.h"
 #include "engraving/editing/paste.h"
 #include "engraving/editing/regroup.h"
+#include "engraving/editing/splitjoinmeasure.h"
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/rw/xmlreader.h"
 
@@ -1902,6 +1903,48 @@ TEST_F(Engraving_SelectionFilterTests, revertFallsBackToChordOfListedGraceSlur)
     //! [EXPECT] The range is over the chord
     EXPECT_EQ(score->selection().tickStart(), chord->tick());
     EXPECT_EQ(score->selection().tickEnd(), chord->tick() + chord->actualTicks());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeAfterJoiningMeasuresAfterList)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Segment* first = score->firstMeasure()->first(SegmentType::ChordRest);
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add slur"));
+    score->addSlur(toChordRest(first->element(0)), toChordRest(first->next(SegmentType::ChordRest)->element(0)), nullptr);
+    score->endCmd();
+    score->doLayout();
+    Score* part = TestUtils::createPart(score);
+    ASSERT_TRUE(part);
+    part->setIsOpen(true); // as in the app, the part is laid out after edits of the score
+    part->doLayout();
+
+    //! [GIVEN] A range of four measures of the part, turned into a list of the slur in the first one and the tuplet in the third
+    Measure* fourth = part->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure();
+    const Fraction rangeEnd = fourth->endTick();
+    selectNoNotes(part);
+    part->select(toChord(part->firstMeasure()->first(SegmentType::ChordRest)->element(0)), SelectType::RANGE);
+    part->select(toChordRest(fourth->last()->prev1(SegmentType::ChordRest)->element(0)), SelectType::RANGE);
+    ASSERT_EQ(part->selection().tickEnd(), rangeEnd);
+    hideListedSlurs(part);
+    ASSERT_TRUE(part->selection().isList());
+    const std::vector<EngravingItem*>& listed = part->selection().elements();
+    ASSERT_TRUE(std::any_of(listed.begin(), listed.end(), [](const EngravingItem* e) { return e->isTuplet(); }));
+
+    //! [WHEN] The third and fourth measures are joined in the score, and then reverting in the part
+    const Measure* third = score->firstMeasure()->nextMeasure()->nextMeasure();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - join measures"),
+                                             [&](Transaction& tx) {
+        SplitJoinMeasure::joinMeasures(tx, score, third->tick(), third->nextMeasure()->tick());
+    });
+    ASSERT_TRUE(part->selection().revertToRange());
+
+    //! [EXPECT] The range still has the four measures
+    EXPECT_EQ(part->selection().tickStart(), Fraction(0, 1));
+    EXPECT_EQ(part->selection().tickEnd(), rangeEnd);
 
     delete score;
 }
