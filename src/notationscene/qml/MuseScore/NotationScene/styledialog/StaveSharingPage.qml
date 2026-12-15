@@ -117,7 +117,7 @@ StyledFlickable {
                             Repeater {
                                 model: [
                                     { text: qsTrc("notation/editstyle/instrumentnames", "Restate label"), value: 1 },
-                                    { text: qsTrc("notation/editstyle/instrumentnames", "Restate with parenthesis"), value: 0 },
+                                    { text: qsTrc("notation/editstyle/instrumentnames", "Restate with parentheses"), value: 0 },
                                     { text: qsTrc("notation/editstyle/instrumentnames", "Do not restate"), value: 2 },
                                 ]
 
