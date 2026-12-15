@@ -430,11 +430,11 @@ void InstrumentsOnScoreListModel::removeSelectedBlocks()
     SelectableItemListModel::removeSelection();
 }
 
-void InstrumentsOnScoreListModel::toggleSoloistForSelection()
+int InstrumentsOnScoreListModel::toggleSoloistForSelection()
 {
     const QList<InstrumentItem*> instruments = selectedInstruments();
     if (instruments.isEmpty()) {
-        return;
+        return -1;
     }
 
     // In a mixed selection, all of them become soloists
@@ -463,13 +463,20 @@ void InstrumentsOnScoreListModel::toggleSoloistForSelection()
         }
     }
 
+    int firstRow = -1;
+
     if (reordered) {
         setItems(items);
 
         QItemSelection restored;
         for (const QObject* item : selectedItems) {
-            const QModelIndex selected = index(static_cast<int>(items.indexOf(item)));
+            const int row = static_cast<int>(items.indexOf(item));
+            const QModelIndex selected = index(row);
             restored.select(selected, selected);
+
+            if (firstRow < 0 || row < firstRow) {
+                firstRow = row;
+            }
         }
         selection()->select(restored, QItemSelectionModel::Select);
     }
@@ -478,6 +485,8 @@ void InstrumentsOnScoreListModel::toggleSoloistForSelection()
 
     // Also when only the soloist flags changed, not the selection
     emit soloistStateChanged();
+
+    return firstRow;
 }
 
 QVariant InstrumentsOnScoreListModel::currentOrder() const

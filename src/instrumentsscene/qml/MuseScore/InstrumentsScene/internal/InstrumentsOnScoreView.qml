@@ -145,7 +145,15 @@ Item {
             enabled: root.instrumentsOnScoreModel.isSoloistAvailable
 
             onClicked: {
-                root.instrumentsOnScoreModel.toggleSoloistForSelection()
+                const contentY = instrumentsView.contentY
+                const row = root.instrumentsOnScoreModel.toggleSoloistForSelection()
+
+                instrumentsView.contentY = contentY
+                instrumentsView.forceLayout()
+
+                if (row >= 0) {
+                    instrumentsView.positionViewAtIndex(row, ListView.Contain)
+                }
             }
         }
 

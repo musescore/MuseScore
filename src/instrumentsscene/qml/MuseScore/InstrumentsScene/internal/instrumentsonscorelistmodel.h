@@ -81,7 +81,7 @@ public:
 
     Q_INVOKABLE void removeSelectedBlocks();
 
-    Q_INVOKABLE void toggleSoloistForSelection();
+    Q_INVOKABLE int toggleSoloistForSelection();
 
     Q_INVOKABLE QVariant currentOrder() const;
     Q_INVOKABLE QVariantList instruments() const;
