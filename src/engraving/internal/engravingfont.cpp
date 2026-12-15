@@ -155,6 +155,13 @@ void EngravingFont::ensureLoad()
     loadComposedGlyphs();
     loadStylisticAlternates(metadataJson.value("glyphsWithAlternates").toObject());
 
+    // Bravura's stem anchors on the double whole notehead are inside its side bars: use its edges, as in other fonts
+    if (muse::strings::toLower(m_name) == "bravura") {
+        std::map<SmuflAnchorId, PointF>& anchors = sym(SymId::noteheadDoubleWhole).smuflAnchors;
+        anchors.erase(SmuflAnchorId::stemUpSE);
+        anchors.erase(SmuflAnchorId::stemDownNW);
+    }
+
     // Petaluma's oversized noteheads are identical to the regular ones, but have no anchors
     const bool isPetaluma = muse::strings::toLower(m_name) == "petaluma";
     m_hasOversizedNoteheads = !isPetaluma && sym(SymId::noteheadBlackOversized).isValid();

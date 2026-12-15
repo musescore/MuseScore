@@ -2808,9 +2808,10 @@ void TDraw::draw(const ShadowNote* item, Painter* painter, const PaintOptions&)
 
     // Draw stem and flag
     if (item->hasStem()) {
-        double x = item->symSmuflAnchor(item->noteheadSymbol(), up ? SmuflAnchorId::stemUpSE : SmuflAnchorId::stemDownNW).x();
+        const PointF stemAnchor = item->symSmuflAnchor(item->noteheadSymbol(), up ? SmuflAnchorId::stemUpSE : SmuflAnchorId::stemDownNW);
+        double x = up && stemAnchor.isNull() ? noteheadWidth : stemAnchor.x();
         x += up ? -0.5 * lw : 0.5 * lw;
-        double y1 = item->symSmuflAnchor(item->noteheadSymbol(), up ? SmuflAnchorId::stemUpSE : SmuflAnchorId::stemDownNW).y();
+        double y1 = stemAnchor.y();
         double y2 = (up ? -3.5 : 3.5) * sp;
 
         if (item->hasFlag()) {
