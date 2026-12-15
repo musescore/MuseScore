@@ -469,13 +469,28 @@ void EditPageLocks::removeLayoutBreaksAndLocks(Transaction& tx, Score* score, Me
         }
     };
 
-    for (MeasureBase* mb = first; mb && (!last || mb->isBeforeOrEqual(last)); mb = mb->nextMM()) {
+    // Collect the locks containing mb and remove its breaks
+    auto processMeasure = [&](MeasureBase* mb) {
         addUnique(systemLocks, score->systemLocks()->lockContaining(mb));
         addUnique(pageLocks, score->pageLocks()->lockContaining(mb));
 
         mb->undoSetBreak(false, LayoutBreakType::LINE);
         mb->undoSetBreak(false, LayoutBreakType::PAGE);
         mb->undoSetBreak(false, LayoutBreakType::NOBREAK);
+    };
+
+    for (MeasureBase* mb = first; mb && (!last || mb->isBeforeOrEqual(last)); mb = mb->nextMM()) {
+        processMeasure(mb);
+
+        if (mb->isMeasure() && toMeasure(mb)->isMMRest()) {
+            const Measure* mmRest = toMeasure(mb);
+            for (Measure* m = mmRest->mmRestFirst(); m; m = m->nextMeasure()) {
+                processMeasure(m);
+                if (m == mmRest->mmRestLast()) {
+                    break;
+                }
+            }
+        }
     }
 
     for (const RangeLock* lock : systemLocks) {
