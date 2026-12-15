@@ -238,10 +238,7 @@ jobs:
           bash ./tools/translations/run_lupdate.sh
       - name: Update .ts files (tx pull)
         if: env.DO_UPDATE_TS == 'true'
-        uses: transifex/cli-action@v2
-        with:
-          token: ${{ secrets.TRANSIFEX_API_TOKEN }}
-          args: "pull -f"
+        run: cmake -P ./muse/buildscripts/ci/translation/tx.cmake --pull --token ${{ secrets.TRANSIFEX_API_TOKEN }}
 
     - name: Register gcc problem matcher
       run: echo "::add-matcher::.github/problem_matchers/gcc.json"

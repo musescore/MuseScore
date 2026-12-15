@@ -30,8 +30,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+
+      - name: Install CMake
+        run: |
+          sudo apt update
+          sudo apt install -y cmake
+
       - name: Push strings to Transifex (tx push)
-        uses: transifex/cli-action@v2
-        with:
-          token: ${{ secrets.TRANSIFEX_API_TOKEN }}
-          args: "push -s"
+        run: cmake -P ./muse/buildscripts/ci/translation/tx.cmake --push --token ${{ secrets.TRANSIFEX_API_TOKEN }}
