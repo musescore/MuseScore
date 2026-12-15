@@ -75,9 +75,6 @@ public:
     //! The host calls it when the context is available (e.g. the QML item after it is created), the next calls do nothing
     void init();
 
-    //! NOTE The host passes the events of its platform to it
-    INotationSceneInputController* inputController() const;
-
     // INotationScene
     INotationSceneController* sceneController() const override;
     NotationViewBase* view() const override;
@@ -184,9 +181,6 @@ protected:
     //! NOTE The text is edited: the view accepts the input of the text (e.g. IME, the keyboard on the screen)
     virtual void setTextInputActive(bool active);
 
-    //! NOTE A product can change the policy of the input by its own controller
-    virtual std::shared_ptr<NotationSceneInputController> createInputController();
-
     //! NOTE The position of the pointer in the view, the last one set by default
     virtual muse::PointF pointerPosition() const;
 
@@ -211,7 +205,6 @@ protected:
 protected:
     std::shared_ptr<NotationViewBase> m_view;
     std::shared_ptr<NotationSceneController> m_sceneController;
-    std::shared_ptr<NotationSceneInputController> m_inputController;
 
 private:
     void initControlSlots();

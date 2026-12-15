@@ -402,13 +402,13 @@ void NotationActionController::init()
     }, Asyncable::Mode::SetReplace);
 }
 
-void NotationActionController::setSceneController(INotationSceneController* controller)
+void NotationActionController::setSceneController(std::shared_ptr<INotationSceneController> controller)
 {
     m_sceneController = controller;
     LOGD() << "scene controller changed";
 }
 
-INotationSceneController* NotationActionController::sceneController() const
+std::shared_ptr<INotationSceneController> NotationActionController::sceneController() const
 {
     return m_sceneController;
 }
@@ -4024,7 +4024,7 @@ void NotationActionController::registerViewCommand(const muse::rcommand::Command
             return muse::make_ret(Ret::Code::NotSupported);
         }
 
-        (m_sceneController->viewController()->*handler)();
+        (m_sceneController->viewController().get()->*handler)();
         return muse::make_ok();
     });
 }
@@ -4044,7 +4044,7 @@ void NotationActionController::registerViewCommand(const muse::rcommand::Command
             return muse::make_ret(Ret::Code::NotSupported);
         }
 
-        (m_sceneController->viewController()->*handler)(p1);
+        (m_sceneController->viewController().get()->*handler)(p1);
         return muse::make_ok();
     });
 }
@@ -4062,7 +4062,7 @@ void NotationActionController::registerSceneCommand(const muse::rcommand::Comman
             return muse::make_ret(Ret::Code::NotSupported);
         }
 
-        (m_sceneController->*handler)();
+        (m_sceneController.get()->*handler)();
         return muse::make_ok();
     });
 }
@@ -4082,7 +4082,7 @@ void NotationActionController::registerSceneCommand(const muse::rcommand::Comman
             return muse::make_ret(Ret::Code::NotSupported);
         }
 
-        (m_sceneController->*handler)(p1);
+        (m_sceneController.get()->*handler)(p1);
         return muse::make_ok();
     });
 }

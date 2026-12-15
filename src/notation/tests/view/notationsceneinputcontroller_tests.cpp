@@ -95,10 +95,10 @@ public:
 
         //! NOTE The scene has the view, and the view has its controller. The input controller reads them from the scene
         ON_CALL(m_scene, view()).WillByDefault(Return(&m_view));
-        ON_CALL(m_view, viewController()).WillByDefault(Return(m_viewController.get()));
+        ON_CALL(m_view, controller()).WillByDefault(Return(m_viewController));
         ON_CALL(m_scene, sceneController()).WillByDefault(Return(m_sceneController.get()));
 
-        m_controller = new NotationSceneInputController(&m_scene, m_viewInputController.get(),
+        m_controller = new NotationSceneInputController(&m_scene, m_viewInputController,
                                                         muse::modularity::globalCtx());
 
         m_configuration = std::make_shared<NiceMock<NotationConfigurationMock> >();
@@ -1415,7 +1415,7 @@ public:
         m_pinchViewInputController = std::make_shared<NotationViewInputController>(&m_view, m_iocCtx);
         m_pinchSceneController = std::make_shared<NotationSceneController>(&m_scene, m_iocCtx);
         m_pinchController = std::make_shared<NotationSceneInputController>(&m_scene,
-                                                                           m_pinchViewInputController.get(), m_iocCtx);
+                                                                           m_pinchViewInputController, m_iocCtx);
     }
 
     void TearDown() override

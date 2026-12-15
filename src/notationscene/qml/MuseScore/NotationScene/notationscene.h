@@ -50,6 +50,7 @@ namespace mu::notation {
 //! It converts the events of Qt for the input controller, paints the background, shows the menus and the popups by QML.
 //! Its view (NotationScene::View) redraws this item.
 //! The views without the controls (e.g. the navigator, the preview of the template) are NotationView
+class NotationSceneInputController;
 class NotationScene : public muse::uicomponents::QuickPaintedView, public NotationSceneBase
 {
     Q_OBJECT
@@ -223,6 +224,8 @@ private:
 
     muse::RectF correctDrawRect(const muse::RectF& rect) const;
 
+    INotationSceneInputController* inputController() const;
+
     // Input
     void wheelEvent(QWheelEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
@@ -249,6 +252,7 @@ private:
 
     bool m_loadCalled = false;
     bool m_isMainView = false;
+    std::shared_ptr<NotationSceneInputController> m_inputController;
     QPointer<muse::ui::AccessibleItem> m_accessibleParent;
     QQuickItem* m_automationLinesContainer = nullptr;
     std::unique_ptr<NotationAutomationController> m_notationAutomationController;

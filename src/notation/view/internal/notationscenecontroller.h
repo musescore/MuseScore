@@ -21,6 +21,8 @@
  */
 #pragma once
 
+#include <memory>
+
 #include "../inotationscenecontroller.h"
 
 #include "modularity/ioc.h"
@@ -29,7 +31,8 @@
 namespace mu::notation {
 class INotationScene;
 class NotationViewController;
-class NotationSceneController : public INotationSceneController, public muse::Contextable
+class NotationSceneController : public INotationSceneController, public muse::Contextable,
+    public std::enable_shared_from_this<NotationSceneController>
 {
     muse::ContextInject<INotationCommandsController> commandsController = { this };
 
@@ -39,7 +42,7 @@ public:
     void init();
     void deinit();
 
-    INotationViewController* viewController() const override;
+    std::shared_ptr<INotationViewController> viewController() const override;
 
     void openContextMenuOfSelection() override;
 

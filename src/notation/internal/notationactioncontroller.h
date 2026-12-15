@@ -63,8 +63,8 @@ public:
 
     void init();
 
-    void setSceneController(INotationSceneController* controller) override;
-    INotationSceneController* sceneController() const override;
+    void setSceneController(std::shared_ptr<INotationSceneController> controller) override;
+    std::shared_ptr<INotationSceneController> sceneController() const override;
 
     bool hasNotation() const override;
     muse::async::Channel<bool> hasNotationChanged() const override;
@@ -399,7 +399,7 @@ private:
 
     muse::Ret zoomToPercent(const muse::rcommand::Params& params);
 
-    INotationSceneController* m_sceneController = nullptr;
+    std::shared_ptr<INotationSceneController> m_sceneController = nullptr;
 
     muse::async::Channel<bool> m_hasNotationChanged;
 

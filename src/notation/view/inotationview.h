@@ -44,7 +44,7 @@ public:
     virtual INotationPtr notation() const = 0;
     virtual muse::async::Notification notationChanged() const = 0;
 
-    virtual INotationViewController* viewController() const = 0;
+    virtual std::shared_ptr<INotationViewController> controller() const = 0;
 
     virtual void setViewSize(const muse::SizeF& size) = 0;
     virtual muse::SizeF viewSize() const = 0;

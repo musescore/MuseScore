@@ -34,6 +34,7 @@
 #include <QtMath>
 
 #include "async/async.h"
+#include "draw/painter.h"
 
 #include "engraving/dom/mscore.h"
 
@@ -46,6 +47,8 @@
 #include "notation/inotationselection.h"
 #include "notation/inotationstyle.h"
 #include "notation/view/inotationviewstate.h"
+#include "notation/view/internal/notationsceneinputcontroller.h"
+#include "notation/view/internal/notationviewinputcontroller.h"
 
 #include "notationscene/internal/qt/qtconvert.h"
 
@@ -133,6 +136,12 @@ void NotationScene::load()
     m_loadCalled = true;
 
     init();
+
+    auto viewInputController = std::make_shared<NotationViewInputController>(view(), iocContext());
+    viewInputController->init();
+
+    m_inputController = std::make_shared<NotationSceneInputController>(this, viewInputController, iocContext());
+    m_inputController->init();
 
     // Clip automation lines to the view bounds
     m_automationLinesContainer = new QQuickItem(this);
@@ -608,6 +617,11 @@ void NotationScene::pinchToZoom(qreal scaleFactor, const QPointF& pos)
         pinchEvent.scaleFactor = scaleFactor;
         inputController()->pinchEvent(pinchEvent);
     }
+}
+
+INotationSceneInputController* NotationScene::inputController() const
+{
+    return m_inputController.get();
 }
 
 void NotationScene::wheelEvent(QWheelEvent* event)

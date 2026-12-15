@@ -37,6 +37,7 @@ namespace mu::notation {
 //! NOTE The view of the notation on the desktop (QtQuick): the score without the controls and the editing
 //! (e.g. the navigator, the preview of the template). It is scrolled and zoomed by the wheel, the pinch and the dragging of the canvas.
 //! The main view of the notation is the scene (NotationScene)
+class NotationViewInputController;
 class NotationView : public muse::uicomponents::QuickPaintedView, public NotationViewBase
 {
     Q_OBJECT
@@ -57,6 +58,7 @@ class NotationView : public muse::uicomponents::QuickPaintedView, public Notatio
 
 public:
     explicit NotationView(QQuickItem* parent = nullptr);
+    ~NotationView() override;
 
     Q_INVOKABLE void load();
 
@@ -123,6 +125,7 @@ private:
 
     muse::RectF correctDrawRect(const muse::RectF& rect) const;
 
+    std::shared_ptr<NotationViewInputController> m_inputController;
     WallpaperLoader m_backgroundWallpaperLoader;
     mutable WallpaperLoader m_foregroundWallpaperLoader; // the cache, the view asks for the wallpaper in a const method
 };

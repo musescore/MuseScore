@@ -62,7 +62,7 @@ public:
     muse::ContextInject<ISelectInstrumentsScenario> selectInstrumentScenario = { this };
 
 public:
-    NotationSceneInputController(INotationScene* scene, INotationViewInputController* viewInputController,
+    NotationSceneInputController(INotationScene* scene, std::shared_ptr<INotationViewInputController> viewInputController,
                                  const muse::modularity::ContextPtr& iocCtx);
     ~NotationSceneInputController() override;
 
@@ -150,7 +150,7 @@ private:
     INotationView* m_view = nullptr;
     INotationScene* m_scene = nullptr;
     INotationSceneController* m_sceneController = nullptr;
-    INotationViewInputController* m_viewInputController = nullptr;
+    std::shared_ptr<INotationViewInputController> m_viewInputController = nullptr;
 
     bool m_readonly = false;
     bool isTripleClickPending() const;

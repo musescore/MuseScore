@@ -53,12 +53,8 @@ NotationViewBase::NotationViewBase(const muse::Contextable::GetContext& getConte
 
 NotationViewBase::~NotationViewBase()
 {
-    if (m_viewInputController) {
-        m_viewInputController->deinit();
-    }
-
-    if (m_viewController) {
-        m_viewController->deinit();
+    if (m_controller) {
+        m_controller->deinit();
     }
 
     setNotation(nullptr);
@@ -66,15 +62,12 @@ NotationViewBase::~NotationViewBase()
 
 void NotationViewBase::init()
 {
-    if (m_viewController) {
+    if (m_controller) {
         return;
     }
 
-    m_viewController = std::make_shared<NotationViewController>(this, iocContext());
-    m_viewController->init();
-
-    m_viewInputController = std::make_shared<NotationViewInputController>(this, iocContext());
-    m_viewInputController->init();
+    m_controller = std::make_shared<NotationViewController>(this, iocContext());
+    m_controller->init();
 
     // The look of the notation
     notationViewConfiguration()->foregroundChanged().onNotify(this, [this]() {
@@ -106,14 +99,9 @@ void NotationViewBase::init()
     });
 }
 
-INotationViewController* NotationViewBase::viewController() const
+std::shared_ptr<INotationViewController> NotationViewBase::controller() const
 {
-    return m_viewController.get();
-}
-
-INotationViewInputController* NotationViewBase::viewInputController() const
-{
-    return m_viewInputController.get();
+    return m_controller;
 }
 
 INotationPtr NotationViewBase::notation() const
@@ -514,8 +502,8 @@ void NotationViewBase::adjustToViewSize()
     if (viewport().isValid()) {
         if (!m_notation->viewState()->isMatrixInited()) {
             initZoomAndPosition();
-        } else if (m_viewController) {
-            m_viewController->updateZoomAfterSizeChange();
+        } else if (m_controller) {
+            m_controller->updateZoomAfterSizeChange();
         }
     }
 
@@ -531,9 +519,9 @@ void NotationViewBase::initZoomAndPosition()
 
 void NotationViewBase::initZoomAndCanvasPosition()
 {
-    if (m_notation && m_viewController && !m_notation->viewState()->isMatrixInited()) {
-        m_viewController->initZoom();
-        m_viewController->initCanvasPos();
+    if (m_notation && m_controller && !m_notation->viewState()->isMatrixInited()) {
+        m_controller->initZoom();
+        m_controller->initCanvasPos();
     }
 }
 
@@ -608,15 +596,15 @@ RectF NotationViewBase::fromLogical(const RectF& rect) const
 
 void NotationViewBase::zoomIn()
 {
-    if (m_viewController) {
-        m_viewController->zoomIn();
+    if (m_controller) {
+        m_controller->zoomIn();
     }
 }
 
 void NotationViewBase::zoomOut()
 {
-    if (m_viewController) {
-        m_viewController->zoomOut();
+    if (m_controller) {
+        m_controller->zoomOut();
     }
 }
 
