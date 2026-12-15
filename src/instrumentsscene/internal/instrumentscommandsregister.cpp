@@ -20,9 +20,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
- #include "instrumentscommandsregister.h"
+#include "instrumentscommandsregister.h"
 
- #include "../instrumentscommands.h"
+#include "../instrumentscommands.h"
 
 using namespace muse;
 using namespace muse::rcommand;
@@ -31,22 +31,8 @@ using namespace mu::instrumentsscene;
 static const std::vector<CommandInfo>& s_commandInfos()
 {
     static const std::vector<CommandInfo> infos = {
-        CommandInfo{
-            INSTRUMENTS_SELECT_COMMAND,
-            TranslatableString("action", "Add/remove instruments…"),
-            TranslatableString("action", "Add/remove instruments"),
-            InputSchema(),
-            Decoration(),
-            Availability::All
-        },
-        CommandInfo{
-            INSTRUMENTS_CHANGE_COMMAND,
-            TranslatableString("action", "Select instrument…"),
-            TranslatableString("action", "Select instrument"),
-            InputSchema(),
-            Decoration(),
-            Availability::All
-        },
+        makeCommandInfo<SelectInstrumentsCommand>(),
+        makeCommandInfo<ChangeInstrumentCommand>(),
     };
     return infos;
 }

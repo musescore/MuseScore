@@ -146,11 +146,11 @@ MenuItem* AppMenuModel::makeViewMenu()
 MenuItem* AppMenuModel::makeDiagnosticsMenu()
 {
     MenuItemList items {
-        makeMenuItem(DIAGNOSTICS_SHOW_RCOMMANDS_COMMAND),
+        makeMenuItem(ShowRCommandsCommand::id),
         makeMenu(TranslatableString("appshell/menu/diagnostics", "&Engraving"), {
-            makeMenuItem(DIAGNOSTICS_SHOW_ENGRAVING_ELEMENTS_COMMAND),
-            makeMenuItem(DIAGNOSTICS_SHOW_ENGRAVING_UNDOSTACK_COMMAND),
-            makeMenuItem(DIAGNOSTICS_SHOW_ENGRAVING_STYLE_COMMAND),
+            makeMenuItem(ShowEngravingElementsCommand::id),
+            makeMenuItem(ShowEngravingUndoStackCommand::id),
+            makeMenuItem(ShowEngravingStyleCommand::id),
             makeSeparator(),
             makeMenuItem(SHOW_ELEMENT_BOUNDING_RECTS_COMMAND),
             makeMenuItem(COLOR_ELEMENT_SHAPES_COMMAND),

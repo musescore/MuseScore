@@ -2954,7 +2954,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, AddInstruments)
     createModel();
 
     // [THEN] The instruments dialog is requested
-    EXPECT_CALL(*m_dispatcher, dispatch(Field(&muse::rcommand::Request::command, INSTRUMENTS_SELECT_COMMAND), _))
+    EXPECT_CALL(*m_dispatcher, dispatch(Field(&muse::rcommand::Request::command, SelectInstrumentsCommand::id), _))
     .WillOnce([](const muse::rcommand::Request& request, bool) {
         return async::make_promise<muse::rcommand::Response>([request](auto resolve) {
             return resolve(muse::rcommand::make_response(request, make_ok()));
@@ -2970,7 +2970,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, AddInstrumentsKeyboardShortcu
     // [GIVEN] The instruments dialog has two shortcuts
     muse::shortcuts::Shortcut shortcut;
     shortcut.sequences = { "I", "Shift+I" };
-    ON_CALL(*m_shortcuts, shortcut(INSTRUMENTS_SELECT_COMMAND)).WillByDefault(ReturnRef(shortcut));
+    ON_CALL(*m_shortcuts, shortcut(SelectInstrumentsCommand::id)).WillByDefault(ReturnRef(shortcut));
 
     addPart(u"Flute");
 

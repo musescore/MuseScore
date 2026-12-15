@@ -380,7 +380,7 @@ MenuItemList NotationContextMenuModel::makeChangeInstrumentItems()
 {
     MenuItemList items = makeElementItems();
     items << makeSeparator();
-    items << makeMenuItem(INSTRUMENTS_CHANGE_COMMAND);
+    items << makeMenuItem(ChangeInstrumentCommand::id);
 
     return items;
 }

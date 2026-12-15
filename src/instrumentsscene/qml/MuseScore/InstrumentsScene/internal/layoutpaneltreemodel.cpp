@@ -619,7 +619,7 @@ void LayoutPanelTreeModel::clearSelection()
 
 void LayoutPanelTreeModel::addInstruments()
 {
-    commandDispatcher()->dispatch(INSTRUMENTS_SELECT_COMMAND);
+    commandDispatcher()->dispatch(SelectInstrumentsCommand {});
 }
 
 void LayoutPanelTreeModel::addSystemMarkings()
@@ -1321,7 +1321,7 @@ AbstractLayoutPanelTreeItem* LayoutPanelTreeModel::dropTarget() const
 
 QString LayoutPanelTreeModel::addInstrumentsKeyboardShortcut() const
 {
-    muse::shortcuts::Shortcut shortcut = commandShortcutsRegister()->shortcut(INSTRUMENTS_SELECT_COMMAND);
+    muse::shortcuts::Shortcut shortcut = commandShortcutsRegister()->shortcut(SelectInstrumentsCommand::id);
     if (shortcut.sequences.empty()) {
         return {};
     }
