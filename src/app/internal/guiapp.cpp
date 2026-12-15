@@ -1,6 +1,8 @@
 #include "guiapp.h"
 
 #include <QCoreApplication>
+#include <QQuickWindow>
+#include <QTimer>
 
 #include "modularity/ioc.h"
 #include "appshell/internal/istartupscenario.h"
@@ -139,13 +141,12 @@ void MuseScoreGuiApp::doStartupScenario(const muse::modularity::ContextPtr& ctxI
     startupScenario->runOnSplashScreen();
 
     QMetaObject::invokeMethod(qApp, [this, ctxId, startupScenario, options]() {
-#ifdef MUE_ENABLE_SPLASHSCREEN
-        if (m_splashScreen) {
-            m_splashScreen->close();
-            delete m_splashScreen;
-            m_splashScreen = nullptr;
-        }
-#endif
+        //! NOTE Show the main window only when the startup page is ready, so that the user never sees it unfinished.
+        //! It's shown before the startup actions run, so that their dialogs (e.g. when opening a score) have a visible parent
+        startupScenario->startupPageOpened().onNotify(this, [this, ctxId, startupScenario]() {
+            startupScenario->startupPageOpened().disconnect(this);
+            showMainWindowAndCloseSplash(ctxId);
+        });
 
         muse::async::Promise<muse::Ret> startup = startupScenario->runAfterSplashScreen();
 
@@ -158,6 +159,47 @@ void MuseScoreGuiApp::doStartupScenario(const muse::modularity::ContextPtr& ctxI
         }
 #endif
     }, Qt::QueuedConnection);
+}
+
+void MuseScoreGuiApp::showMainWindowAndCloseSplash(const muse::modularity::ContextPtr& ctxId)
+{
+    auto it = m_windows.find(ctxId->id);
+    QQuickWindow* window = it != m_windows.end() ? it->second : nullptr;
+    if (!window) {
+        closeSplash();
+        return;
+    }
+
+    //! NOTE Close the splash only after the window has rendered its first frame,
+    //! so that the empty window is never visible
+    auto conn = std::make_shared<QMetaObject::Connection>();
+    *conn = QObject::connect(window, &QQuickWindow::frameSwapped, qApp, [this, conn]() {
+        QObject::disconnect(*conn);
+        closeSplash();
+    }, Qt::QueuedConnection);
+
+    //! NOTE Safety net for the case when the window never renders a frame;
+    //! long enough so that it cannot fire before the first frame of a healthy startup
+    static constexpr int SPLASH_CLOSE_TIMEOUT_MS = 10000;
+    QTimer::singleShot(SPLASH_CLOSE_TIMEOUT_MS, qApp, [this]() {
+        if (m_splashScreen) {
+            LOGW() << "the main window has not rendered any frame, closing the splash screen forcibly";
+            closeSplash();
+        }
+    });
+
+    window->setVisible(true);
+}
+
+void MuseScoreGuiApp::closeSplash()
+{
+#ifdef MUE_ENABLE_SPLASHSCREEN
+    if (m_splashScreen) {
+        m_splashScreen->close();
+        delete m_splashScreen;
+        m_splashScreen = nullptr;
+    }
+#endif
 }
 
 void MuseScoreGuiApp::applyCommandLineOptions(const std::shared_ptr<CmdOptions>& opt)
