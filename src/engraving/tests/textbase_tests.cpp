@@ -413,6 +413,61 @@ TEST_F(Engraving_TextBaseTests, urlLinkExcludesTrailingPunctuation)
     EXPECT_FALSE(TextFragment(u"https://.").htmlText().has_value());
 }
 
+TEST_F(Engraving_TextBaseTests, urlSchemeIsCaseInsensitive)
+{
+    for (const String& url : { String(u"HTTPS://example.com"), String(u"HTTP://example.com"), String(u"httpS://example.com"),
+                               String(u"Http://example.com/A") }) {
+        const TextFragment fragment(u"see " + url);
+        ASSERT_TRUE(fragment.htmlText().has_value()) << url.toStdString();
+        EXPECT_TRUE(fragment.htmlText()->contains(u"<a href=\"" + url + u"\">" + url + u"</a>"))
+            << fragment.htmlText()->toStdString();
+    }
+}
+
+TEST_F(Engraving_TextBaseTests, delimitedUrlKeepsTrailingPunctuation)
+{
+    const std::vector<std::pair<String, String> > texts {
+        { u"<https://example.com/Hello!>", u"https://example.com/Hello!" },
+        { u"see <https://x.org/a...>.", u"https://x.org/a..." },
+        { u"See https://example.com/Hello!", u"https://example.com/Hello" },
+        { u"<see https://x.org/a!>", u"https://x.org/a" },
+        { u"<https://x.org/a! b>", u"https://x.org/a" },
+        { u"<https://x.org/a.\"", u"https://x.org/a" },
+    };
+
+    for (const auto& [text, url] : texts) {
+        const TextFragment fragment(text);
+        ASSERT_TRUE(fragment.htmlText().has_value()) << text.toStdString();
+        EXPECT_TRUE(fragment.htmlText()->contains(u"href=\"" + url + u"\"")) << fragment.htmlText()->toStdString();
+    }
+
+    EXPECT_FALSE(TextFragment(u"<https://>").htmlText().has_value());
+}
+
+//! Quotes are also how prose quotes, so they do not delimit a URL as <> does
+TEST_F(Engraving_TextBaseTests, quotedUrlEndsBeforeSentencePunctuation)
+{
+    const std::vector<std::pair<String, String> > texts {
+        { u"He cited \"https://musescore.org/en/handbook.\"", u"https://musescore.org/en/handbook" },
+        { u"\"https://x.org/a,\" then left", u"https://x.org/a" },
+    };
+
+    for (const auto& [text, url] : texts) {
+        const TextFragment fragment(text);
+        ASSERT_TRUE(fragment.htmlText().has_value()) << text.toStdString();
+        EXPECT_TRUE(fragment.htmlText()->contains(u"<a href=\"" + url + u"\">" + url + u"</a>"))
+            << fragment.htmlText()->toStdString();
+    }
+}
+
+TEST_F(Engraving_TextBaseTests, punctuationAfterSchemeIsNotALink)
+{
+    for (const String& text : { String(u"<https://...>"), String(u"<http://\u2026>"), String(u"\"https://...\""),
+                                String(u"Links start with \"https://.\"") }) {
+        EXPECT_FALSE(TextFragment(text).htmlText().has_value()) << text.toStdString();
+    }
+}
+
 TEST_F(Engraving_TextBaseTests, urlHtmlTextKeepsSpaces)
 {
     for (const String& text : { String(u"  Visit   https://x.org "), String(u" https://x.org"), String(u"https://x.org  a  ") }) {

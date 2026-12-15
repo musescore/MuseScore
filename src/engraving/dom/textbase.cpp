@@ -114,6 +114,27 @@ static size_t urlLength(std::u16string_view url)
     return length;
 }
 
+//! Schemes are case-insensitive (RFC 3986, 3.1)
+static size_t findHttp(std::u16string_view text, size_t from)
+{
+    static constexpr std::u16string_view HTTP = u"http";
+    const auto it = std::search(text.begin() + from, text.end(), HTTP.begin(), HTTP.end(), [](char16_t c, char16_t lower) {
+        return c == lower || c == lower - u'a' + u'A';
+    });
+
+    return it == text.end() ? std::u16string_view::npos : static_cast<size_t>(it - text.begin());
+}
+
+//! A URL written as <URL> ends at the closing delimiter, so its punctuation belongs to it
+static bool isDelimited(std::u16string_view text, size_t start, size_t end)
+{
+    if (start == 0 || end >= text.size()) {
+        return false;
+    }
+
+    return text[start - 1] == u'<' && text[end] == u'>';
+}
+
 struct UrlRange {
     size_t start = 0;
     size_t length = 0;
@@ -124,9 +145,9 @@ static std::vector<UrlRange> findUrls(std::u16string_view text, size_t textStart
 {
     std::vector<UrlRange> urls;
 
-    for (size_t start = text.find(u"http"); start != std::u16string_view::npos; start = text.find(u"http", start)) {
+    for (size_t start = findHttp(text, 0); start != std::u16string_view::npos; start = findHttp(text, start)) {
         size_t body = start + 4;
-        if (body < text.size() && text[body] == u's') {
+        if (body < text.size() && (text[body] == u's' || text[body] == u'S')) {
             ++body;
         }
         if (text.substr(body, 3) != u"://") {
@@ -150,7 +171,7 @@ static std::vector<UrlRange> findUrls(std::u16string_view text, size_t textStart
 
         const size_t length = urlLength(text.substr(start, end - start));
         if (length > body - start) { // otherwise there is nothing but punctuation after the scheme
-            urls.push_back({ start, length });
+            urls.push_back({ start, isDelimited(text, start, end) ? end - start : length });
         }
         start = end;
     }
