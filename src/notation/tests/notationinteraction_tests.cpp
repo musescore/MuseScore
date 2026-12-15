@@ -813,5 +813,35 @@ TEST_P(Notation_NotationInteractionEmptyTextTests, CtrlClickingAnotherElement_Wh
     EXPECT_EQ(actual.elements.size(), 1u);
 }
 
+TEST_P(Notation_NotationInteractionEmptyTextTests, Escape_TextEmptiedWithNoRange_NotifiesThatNothingIsSelected)
+{
+    //! [GIVEN] A text which is selected and edited, and no range to go back to
+    StaffText* text = addText(u"text");
+    ASSERT_TRUE(text);
+    interaction()->select({ text }, SelectType::SINGLE);
+    interaction()->startEditText(text, PointF());
+    ASSERT_TRUE(interaction()->isTextEditingStarted());
+    ASSERT_FALSE(interaction()->canRevertToRange());
+    text->selectAll();
+    ASSERT_TRUE(text->deleteSelectedText());
+    ASSERT_TRUE(text->empty());
+
+    async::Asyncable receiver;
+    int notifications = 0;
+    bool lastSawNothingSelected = false;
+    interaction()->selectionChanged().onNotify(&receiver, [this, &notifications, &lastSawNothingSelected]() {
+        ++notifications;
+        lastSawNothingSelected = interaction()->selection()->isNone();
+    });
+
+    //! [WHEN] Escape ends the edit, which removes the text
+    interaction()->endEditElementRestoringRange();
+
+    //! [THEN] Nothing is selected, and the last notification came after that
+    EXPECT_TRUE(interaction()->selection()->isNone());
+    EXPECT_GE(notifications, 1);
+    EXPECT_TRUE(lastSawNothingSelected);
+}
+
 INSTANTIATE_TEST_SUITE_P(Notation_NotationInteractionTests, Notation_NotationInteractionEmptyTextTests, ::testing::Bool(),
                          [](const ::testing::TestParamInfo<bool>& info) { return info.param ? "InPart" : "InScore"; });

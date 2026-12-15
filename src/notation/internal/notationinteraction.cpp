@@ -4812,8 +4812,9 @@ void NotationInteraction::endEditElementRestoringRange()
 
     if (revertRange && score()->selection().isNone() && score()->selection().restoreRange(*revertRange)) {
         score()->setSelectionChanged(true);
-        m_selection->notifyAboutSelectionChangedIfNeed();
     }
+
+    m_selection->notifyAboutSelectionChangedIfNeed();
 }
 
 void NotationInteraction::endEditElement()
