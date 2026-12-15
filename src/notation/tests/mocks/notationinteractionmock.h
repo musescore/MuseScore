@@ -104,6 +104,7 @@ public:
     MOCK_METHOD(void, movePitch, (MoveDirection, PitchMode), (override));
     MOCK_METHOD(void, moveChordRestToStaff, (MoveDirection), (override));
     MOCK_METHOD(void, swapChordRest, (MoveDirection), (override));
+    MOCK_METHOD(bool, changeLeadingSpace, (MoveDirection, bool), (override));
     MOCK_METHOD(void, toggleSnapTo, (SnapDirection), (override));
 
     MOCK_METHOD(bool, isTextSelected, (), (const, override));

@@ -3773,6 +3773,44 @@ void NotationInteraction::swapChordRest(MoveDirection direction)
     apply();
 }
 
+bool NotationInteraction::changeLeadingSpace(MoveDirection d, bool quickly)
+{
+    if (d != MoveDirection::Left && d != MoveDirection::Right) {
+        return false;
+    }
+
+    // Leading space belongs to the segment, so this affects all staves at that position
+    std::vector<Segment*> segments;
+    for (EngravingItem* el : score()->selection().elements()) {
+        Segment* segment = nullptr;
+        if (el->isNote()) {
+            segment = toNote(el)->chord()->segment();
+        } else if (el->isRest()) {
+            segment = toRest(el)->segment();
+        }
+
+        if (segment && !muse::contains(segments, segment)) {
+            segments.push_back(segment);
+        }
+    }
+
+    if (segments.empty()) {
+        return false;
+    }
+
+    const double step = quickly ? MScore::nudgeStep10 : MScore::nudgeStep;
+    const double delta = d == MoveDirection::Left ? -step : step;
+
+    transaction(TranslatableString("undoableAction", "Change leading space"), [&](Transaction&) {
+        for (Segment* segment : segments) {
+            segment->undoChangeProperty(Pid::LEADING_SPACE, segment->extraLeadingSpace() + Spatium(delta));
+        }
+    });
+
+    notifyAboutNotationChanged();
+    return true;
+}
+
 void NotationInteraction::toggleSnapTo(SnapDirection direction)
 {
     const bool snapBefore = direction == SnapDirection::Prev;

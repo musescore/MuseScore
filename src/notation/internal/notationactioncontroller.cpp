@@ -198,6 +198,7 @@ void NotationActionController::init()
     registerCommand<AddFullMeasureRestCommand>(&Controller::addFullMeasureRest);
 
     registerCommand<SwapChordRestCommand>(&Controller::swapChordRest);
+    registerCommand<ChangeLeadingSpaceCommand>(&Controller::changeLeadingSpace);
 
     // move commands
     registerCommand<MoveHorizontalCommand>(&Controller::moveHorizontal);
@@ -1648,6 +1649,21 @@ muse::Ret NotationActionController::swapChordRest(const SwapChordRestCommand& co
     }
 
     interaction->swapChordRest(static_cast<MoveDirection>(command.direction));
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::changeLeadingSpace(const ChangeLeadingSpaceCommand& command)
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    const bool quickly = command.step == HorizontalMoveStep::Quick;
+    if (!interaction->changeLeadingSpace(static_cast<MoveDirection>(command.direction), quickly)) {
+        return muse::make_ret(Ret::Code::NotAllowed);
+    }
+
     return muse::make_ok();
 }
 

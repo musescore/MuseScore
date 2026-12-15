@@ -378,3 +378,37 @@ TEST_F(Notation_NotationInteractionTests, SwapSelection_PasteChangesTheSelection
     EXPECT_EQ(swapped.data(originalType), originalData);
     EXPECT_EQ(swapped.formats().size(), 1u);
 }
+
+TEST_F(Notation_NotationInteractionTests, ChangeLeadingSpace_NoteSelected)
+{
+    //! [GIVEN] A note is selected, its segment has no leading space
+    Segment* segment = score()->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment->element(0)->isChord());
+    m_notation->interaction()->select({ toChord(segment->element(0))->upNote() }, SelectType::SINGLE);
+    ASSERT_EQ(segment->extraLeadingSpace(), 0.0_sp);
+
+    //! [WHEN] Increasing the leading space twice
+    EXPECT_TRUE(m_notation->interaction()->changeLeadingSpace(MoveDirection::Right, false));
+    EXPECT_TRUE(m_notation->interaction()->changeLeadingSpace(MoveDirection::Right, false));
+
+    //! [THEN] The leading space of its segment grows by a nudge step each time
+    EXPECT_EQ(segment->extraLeadingSpace(), Spatium(2 * MScore::nudgeStep));
+
+    //! [WHEN] Decreasing it quickly
+    EXPECT_TRUE(m_notation->interaction()->changeLeadingSpace(MoveDirection::Left, true));
+
+    //! [THEN] It can go below zero, to tighten the spacing
+    EXPECT_EQ(segment->extraLeadingSpace(), Spatium(2 * MScore::nudgeStep - MScore::nudgeStep10));
+
+    //! [THEN] Each change is undone on its own
+    m_notation->undoStack()->undo(nullptr);
+    EXPECT_EQ(segment->extraLeadingSpace(), Spatium(2 * MScore::nudgeStep));
+}
+
+TEST_F(Notation_NotationInteractionTests, ChangeLeadingSpace_NothingSelected)
+{
+    m_notation->interaction()->clearSelection();
+
+    EXPECT_FALSE(m_notation->interaction()->changeLeadingSpace(MoveDirection::Right, false));
+    EXPECT_FALSE(m_notation->undoStack()->canUndo());
+}

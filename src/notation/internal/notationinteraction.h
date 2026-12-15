@@ -170,6 +170,7 @@ public:
     void movePitch(MoveDirection d, PitchMode mode) override;
     void moveChordRestToStaff(MoveDirection d) override;
     void swapChordRest(MoveDirection d) override;
+    bool changeLeadingSpace(MoveDirection d, bool quickly) override;
     void toggleSnapTo(SnapDirection direction) override;
 
     // Text edit

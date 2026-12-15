@@ -130,6 +130,8 @@
         {"command": "command://notation/move-horizontal/left-quick",  "sequences": ["Ctrl+Left"]},
         {"command": "command://notation/move-horizontal/right",  "sequences": ["Right"]},
         {"command": "command://notation/move-horizontal/right-quick",  "sequences": ["Ctrl+Right"]},
+        {"command": "command://notation/change-leading-space/decrease",  "sequences": ["Alt+Shift+Left"]},
+        {"command": "command://notation/change-leading-space/increase",  "sequences": ["Alt+Shift+Right"]},
         {"command": "command://notation/view/prev-screen",  "sequences": ["PgUp"]},
         {"command": "command://notation/view/next-screen",  "sequences": ["PgDown"]},
         {"command": "command://notation/view/prev-page",  "sequences": ["Ctrl+PgUp"]},

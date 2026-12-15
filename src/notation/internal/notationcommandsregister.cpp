@@ -319,6 +319,9 @@ static const std::vector<CommandInfo>& s_commandInfos()
         makeCommandInfo<SwapChordRestCommand>(),
         makeCommandInfo<SwapChordRestLeftCommand>(),
         makeCommandInfo<SwapChordRestRightCommand>(),
+        makeCommandInfo<ChangeLeadingSpaceCommand>(),
+        makeCommandInfo<IncreaseLeadingSpaceCommand>(),
+        makeCommandInfo<DecreaseLeadingSpaceCommand>(),
 
         makeCommandInfo<ChangePitchCommand>(),
         makeCommandInfo<PitchUpCommand>(),
