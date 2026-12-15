@@ -315,8 +315,9 @@ void EditPageLocks::moveMeasuresToNextPage(Transaction& tx, Score* score, Measur
     MeasureBase* startMeas = curPage->firstMeasureBase();
     bool refMeasureIsStartOfPage = first == startMeas;
 
+    // With no next page, a new one is made for the systems
     const Page* nextPage = first->nextPage();
-    if (!nextPage) {
+    if (!nextPage && refMeasureIsStartOfPage) {
         return;
     }
 
@@ -351,7 +352,7 @@ void EditPageLocks::moveMeasuresToNextPage(Transaction& tx, Score* score, Measur
         }
     }
 
-    const RangeLock* nextPageLock = score->pageLocks()->lockStartingAt(nextPage->firstMeasureBase());
+    const RangeLock* nextPageLock = nextPage ? score->pageLocks()->lockStartingAt(nextPage->firstMeasureBase()) : nullptr;
     if (nextPageLock) {
         undoRemovePageLock(tx, nextPageLock);
     }
