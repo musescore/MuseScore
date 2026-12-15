@@ -20,16 +20,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
- #pragma once
+#pragma once
 
- #include <map>
+#include <map>
 
- #include "rcommand/imodulecommandsstate.h"
- #include "global/async/asyncable.h"
+#include "rcommand/imodulecommandsstate.h"
+#include "global/async/asyncable.h"
 
- #include "global/modularity/ioc.h"
- #include "interactive/iinteractive.h"
-#include "project/iprojectsession.h"
+#include "global/modularity/ioc.h"
 #include "rcommand/icommandsregister.h"
 #include "../inotationcommandscontroller.h"
 
@@ -37,8 +35,6 @@ namespace mu::notation {
 class NotationCommandsState : public muse::rcommand::IModuleCommandsState, public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<muse::rcommand::ICommandsRegister> commandsRegister;
-    muse::ContextInject<muse::IInteractive> interactive = { this };
-    muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<INotationCommandsController> controller = { this };
 public:
     NotationCommandsState(const muse::modularity::ContextPtr& ctx)

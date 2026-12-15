@@ -461,15 +461,9 @@ void NotationCommandsState::init()
         return;
     }
 
-    projectSession()->projectChanged().onNotify(this, [this]() {
+    controller()->hasNotationChanged().onReceive(this, [this](bool) {
         updateCommandStates();
     });
-
-    if (interactive()) {
-        interactive()->opened().onReceive(this, [this](const muse::Uri&) {
-            updateCommandStates();
-        });
-    }
 
     controller()->selectionChanged().onNotify(this, [this]() {
         updateCommandStates(HAS_SELECTION_REQUIRED_COMMANDS);
@@ -553,10 +547,7 @@ void NotationCommandsState::init()
 
 void NotationCommandsState::deinit()
 {
-    projectSession()->projectChanged().disconnect(this);
-    if (interactive()) {
-        interactive()->opened().disconnect(this);
-    }
+    controller()->hasNotationChanged().disconnect(this);
     controller()->selectionChanged().disconnect(this);
     controller()->stackChanged().disconnect(this);
     controller()->textEditingChanged().disconnect(this);
@@ -753,15 +744,8 @@ async::Channel<Command, CommandState> NotationCommandsState::commandStateChanged
 
 bool NotationCommandsState::isProjectOpened() const
 {
-    if (!projectSession()->project()) {
-        return false;
-    }
-
-    if (!interactive() || !interactive()->isOpened(PROJECT_PAGE_URI).val) {
-        return false;
-    }
-
-    return true;
+    //! NOTE Essentially answers the question whether the project is open
+    return controller()->hasNotation();
 }
 
 bool NotationCommandsState::isAvailableInViewMode(const Command& command) const
