@@ -94,11 +94,10 @@ Shape StaffLines::hitShape() const
     return Shape(hitBBox(), this);
 }
 
-bool StaffLines::collectForDrawing() const
+bool StaffLines::collectForDrawingIgnoringVisibility() const
 {
     staff_idx_t idx = staffIdx();
-    return EngravingItem::collectForDrawing() && (measure()->visible(idx) || measure()->isCutawayClef(idx))
-           && score()->staff(idx)->show();
+    return (measure()->visible(idx) || measure()->isCutawayClef(idx)) && score()->staff(idx)->show();
 }
 
 //---------------------------------------------------------

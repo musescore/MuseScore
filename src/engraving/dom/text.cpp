@@ -120,6 +120,11 @@ bool Text::hasVoiceAssignmentProperties() const
 
 bool mu::engraving::Text::collectForDrawing() const
 {
+    return collectForDrawingIgnoringVisibility();
+}
+
+bool mu::engraving::Text::collectForDrawingIgnoringVisibility() const
+{
     return !(parent() && parent()->isTuplet());
 }
 

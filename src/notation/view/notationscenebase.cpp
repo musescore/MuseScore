@@ -679,18 +679,18 @@ void NotationSceneBase::paintScene(Painter* painter, const RectF& viewRect)
 
     m_view->paintView(painter, viewRect);
 
-    paintInteraction(painter);
+    paintInteraction(painter, viewRect);
     paintControls(painter);
 }
 
-void NotationSceneBase::paintInteraction(Painter* painter)
+void NotationSceneBase::paintInteraction(Painter* painter, const RectF& viewRect)
 {
     const INotationPtr notation = viewNotation();
     if (!notation || m_view->publishMode() || m_view->readonly()) {
         return;
     }
 
-    notation->painting()->paintInteraction(painter);
+    notation->painting()->paintInteraction(painter, viewRect.isNull() ? RectF() : m_view->viewTransform().toLogical(viewRect));
 }
 
 void NotationSceneBase::paintControls(Painter* painter)

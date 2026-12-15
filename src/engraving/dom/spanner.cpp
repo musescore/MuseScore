@@ -1722,8 +1722,8 @@ String SpannerSegment::formatEndBarsAndBeats(const Segment* segment) const
     return result;
 }
 
-bool SpannerSegment::collectForDrawing() const
+bool SpannerSegment::collectForDrawingIgnoringVisibility() const
 {
-    return EngravingItem::collectForDrawing() && (spanner()->eitherEndVisible() || systemFlag());
+    return spanner()->eitherEndVisible() || systemFlag();
 }
 }

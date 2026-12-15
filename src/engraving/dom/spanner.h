@@ -124,7 +124,7 @@ public:
     void setColor(const Color& col) override;
     void setZ(int val) override;
 
-    bool collectForDrawing() const override;
+    bool collectForDrawingIgnoringVisibility() const override;
 
     EngravingItem* nextSegmentElement() override;
     EngravingItem* prevSegmentElement() override;

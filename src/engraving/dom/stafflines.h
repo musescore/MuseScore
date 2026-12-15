@@ -59,7 +59,7 @@ public:
     RectF hitBBox() const override;
     Shape hitShape() const override;
 
-    bool collectForDrawing() const override;
+    bool collectForDrawingIgnoringVisibility() const override;
 
 private:
     friend class Factory;

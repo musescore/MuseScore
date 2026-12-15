@@ -51,6 +51,7 @@ public:
     VoiceAssignment voiceAssignment() const;
 
     bool collectForDrawing() const override;
+    bool collectForDrawingIgnoringVisibility() const override;
 
     bool positionRelativeToNoteheadRest() const override;
 };

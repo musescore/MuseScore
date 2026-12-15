@@ -76,7 +76,7 @@ class NotationInteraction : public INotationInteraction, public IInteractionForS
 public:
     NotationInteraction(Notation* notation, INotationUndoStackPtr undoStack);
 
-    void paint(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt);
+    void paint(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt, const muse::RectF& frameRect = muse::RectF());
 
     // Put notes
     INotationNoteInputPtr noteInput() const override;
@@ -448,6 +448,7 @@ private:
 
     mu::engraving::Page* point2page(const muse::PointF& p, bool useNearestPage = false) const;
     std::vector<EngravingItem*> elementsAt(const muse::PointF& p) const;
+    std::vector<EngravingItem*> hiddenSelectedItems() const;
     EngravingItem* elementAt(const muse::PointF& p) const;
 
     // Sorting using this function will place the elements that are the most
@@ -470,6 +471,7 @@ private:
 
     void drawAnchorLines(muse::draw::Painter* painter);
     void drawTextEditMode(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt);
+    void drawHiddenSelectedItems(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt, const muse::RectF& frameRect);
     void drawSelectionRange(muse::draw::Painter* painter);
     void drawGripPoints(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt);
     void drawLasso(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt);

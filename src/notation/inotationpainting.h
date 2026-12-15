@@ -59,7 +59,8 @@ public:
 
     //! NOTE Paints the interaction over the score of the view: the selection, the grips, the shadow note, the lasso, the drop target...
     //! The same as paintView paints after the score, so the score can be painted separately (e.g. cached)
-    virtual void paintInteraction(muse::draw::Painter* painter) = 0;
+    //! frameRect is the visible area in the coordinates of the score, what lies outside of it is not painted. Empty means everything
+    virtual void paintInteraction(muse::draw::Painter* painter, const muse::RectF& frameRect = muse::RectF()) = 0;
     virtual void paintPdf(muse::draw::Painter* painter, const Options& opt) = 0;
     virtual void paintPrint(muse::draw::Painter* painter, const Options& opt) = 0;
     virtual void paintPng(muse::draw::Painter* painter, const Options& opt) = 0;

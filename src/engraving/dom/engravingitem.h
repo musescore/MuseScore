@@ -395,6 +395,8 @@ public:
 
     void scanElements(std::function<void(EngravingItem*)> func) override;
     virtual bool collectForDrawing() const;
+    //! NOTE The part of collectForDrawing() that does not depend on the visibility of the item
+    virtual bool collectForDrawingIgnoringVisibility() const { return true; }
 
     virtual void reset() override;           // reset all properties & position to default
 

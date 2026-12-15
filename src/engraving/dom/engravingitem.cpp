@@ -403,7 +403,7 @@ bool EngravingItem::collectForDrawing() const
         return false;
     }
 
-    return true;
+    return collectForDrawingIgnoringVisibility();
 }
 
 //---------------------------------------------------------

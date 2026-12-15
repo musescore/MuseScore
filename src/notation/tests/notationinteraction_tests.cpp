@@ -21,6 +21,8 @@
  */
 #include <gmock/gmock.h>
 
+#include <algorithm>
+
 #include "async/asyncable.h"
 #include "async/processevents.h"
 #include "modularity/ioc.h"
@@ -38,9 +40,12 @@
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/mscore.h"
+#include "engraving/dom/note.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/stafftext.h"
+#include "engraving/dom/box.h"
+#include "engraving/dom/text.h"
 #include "engraving/editing/transaction/transaction.h"
 
 #include "notation/inotationinteraction.h"
@@ -871,3 +876,89 @@ TEST_P(Notation_NotationInteractionEmptyTextTests, Escape_TextEmptiedWithNoRange
 
 INSTANTIATE_TEST_SUITE_P(Notation_NotationInteractionTests, Notation_NotationInteractionEmptyTextTests, ::testing::Bool(),
                          [](const ::testing::TestParamInfo<bool>& info) { return info.param ? "InPart" : "InScore"; });
+
+TEST_F(Notation_NotationInteractionTests, HitElements_HiddenSelectedNote_IsHitUntilDeselected)
+{
+    //! [GIVEN] A hidden note, "Show invisible" is off
+    Segment* segment = score()->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    ASSERT_TRUE(segment->element(0) && segment->element(0)->isChord());
+    Note* note = toChord(segment->element(0))->upNote();
+    ASSERT_TRUE(note);
+    note->setVisible(false);
+    score()->setShowInvisible(false);
+    ASSERT_FALSE(score()->isShowInvisible());
+    const PointF centre = note->pageBoundingRect().center() + note->findAncestor(ElementType::PAGE)->pos();
+
+    //! [THEN] The hidden note is not hit
+    EXPECT_FALSE(muse::contains(m_notation->interaction()->hitElements(centre, 1.0f), static_cast<EngravingItem*>(note)));
+
+    //! [WHEN] Selecting it
+    m_notation->interaction()->select({ note }, SelectType::SINGLE);
+    ASSERT_TRUE(note->selected());
+
+    //! [THEN] It is hit
+    EXPECT_TRUE(muse::contains(m_notation->interaction()->hitElements(centre, 1.0f), static_cast<EngravingItem*>(note)));
+
+    //! [WHEN] Deselecting it
+    m_notation->interaction()->clearSelection();
+
+    //! [THEN] It is not hit again
+    EXPECT_FALSE(muse::contains(m_notation->interaction()->hitElements(centre, 1.0f), static_cast<EngravingItem*>(note)));
+}
+
+TEST_F(Notation_NotationInteractionTests, HitElements_HiddenSelectedTitleOutsideItsFrame_IsHitOnce)
+{
+    //! [GIVEN] A title that lies outside of its frame, and is hidden, "Show invisible" is off
+    m_notation->interaction()->addBoxes(BoxType::Vertical, 1, AddBoxesTarget::AtStartOfScore);
+    EngravingItem* frame = score()->first();
+    ASSERT_TRUE(frame && frame->isVBox());
+    score()->startCmd(TranslatableString::untranslatable("Notation interaction test - add title"));
+    Text* text = Factory::createText(toVBox(frame), TextStyleType::TITLE);
+    text->setPlainText(u"Title");
+    score()->undoAddElement(text);
+    score()->endCmd();
+    ASSERT_FALSE(toVBox(frame)->el().empty());
+    EngravingItem* title = toVBox(frame)->el().front();
+    ASSERT_TRUE(title && title->isText());
+    score()->startCmd(TranslatableString::untranslatable("Notation interaction test - move title"));
+    title->undoChangeProperty(Pid::OFFSET, PointF(0.0, 3000.0));
+    score()->endCmd();
+    score()->setShowInvisible(false);
+    title->setVisible(false);
+    m_notation->interaction()->select({ title }, SelectType::SINGLE);
+    ASSERT_TRUE(title->selected());
+    const PointF centre = title->pageBoundingRect().center() + title->findAncestor(ElementType::PAGE)->pos();
+    ASSERT_FALSE(frame->pageBoundingRect().contains(title->pageBoundingRect().center()))
+        << "frame " << frame->pageBoundingRect().y() << "+" << frame->pageBoundingRect().height() << " title "
+        << title->pageBoundingRect().y() << "+" << title->pageBoundingRect().height() << " offset " << title->offset().y();
+
+    //! [THEN] It is in the hit list once, so that Ctrl+click can deselect it
+    const std::vector<EngravingItem*> hit = m_notation->interaction()->hitElements(centre, 1.0f);
+    EXPECT_EQ(std::count(hit.begin(), hit.end(), title), 1);
+}
+
+TEST_F(Notation_NotationInteractionTests, SetScoreConfig_ShowInvisibleOff_KeepsTheHiddenSelection)
+{
+    //! [GIVEN] "Show invisible" is on and a hidden note is selected
+    score()->setShowInvisible(true);
+    Segment* segment = score()->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    ASSERT_TRUE(segment->element(0) && segment->element(0)->isChord());
+    Note* note = toChord(segment->element(0))->upNote();
+    ASSERT_TRUE(note);
+    note->setVisible(false);
+    m_notation->interaction()->select({ note }, SelectType::SINGLE);
+    ASSERT_TRUE(note->selected());
+
+    //! [WHEN] Turning "Show invisible" off
+    ScoreConfig config = m_notation->interaction()->scoreConfig();
+    ASSERT_TRUE(config.isShown(ScoreConfigType::ShowInvisibleElements));
+    config.setShown(ScoreConfigType::ShowInvisibleElements, false);
+    m_notation->interaction()->setScoreConfig(config);
+    ASSERT_FALSE(score()->isShowInvisible());
+
+    //! [THEN] The note stays selected
+    EXPECT_TRUE(note->selected());
+    EXPECT_EQ(m_notation->interaction()->selection()->element(), note);
+}

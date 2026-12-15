@@ -415,7 +415,7 @@ void NotationInteraction::notifyAboutNoteInputStateChanged()
     m_noteInput->stateChanged().notify();
 }
 
-void NotationInteraction::paint(Painter* painter, const engraving::rendering::PaintOptions& opt)
+void NotationInteraction::paint(Painter* painter, const engraving::rendering::PaintOptions& opt, const RectF& frameRect)
 {
     m_previewMeasure.paint(painter);
 
@@ -427,6 +427,7 @@ void NotationInteraction::paint(Painter* painter, const engraving::rendering::Pa
 
     drawAnchorLines(painter);
     drawTextEditMode(painter, opt);
+    drawHiddenSelectedItems(painter, opt, frameRect);
     drawSelectionRange(painter);
     drawGripPoints(painter, opt);
     drawLasso(painter, opt);
@@ -721,6 +722,97 @@ EngravingItem* NotationInteraction::elementAt(const PointF& p) const
     return el.empty() || el.back()->isPage() ? nullptr : el.back();
 }
 
+//! NOTE With "Show invisible" off the page does not draw hidden items, so a hidden item that is still selected
+//! is drawn and hit by the interaction until it is deselected
+std::vector<EngravingItem*> NotationInteraction::hiddenSelectedItems() const
+{
+    if (score()->isShowInvisible()) {
+        return {};
+    }
+
+    auto isOnShownStaff = [](const EngravingItem* item) {
+        // Items which are not on a page are not drawn, e.g. the content of the measures under a multimeasure rest
+        if (!item->findAncestor(ElementType::PAGE)) {
+            return false;
+        }
+
+        // The page draws the items of the system, whatever staff they belong to, over the first staff that is shown
+        const bool isSystemItem = item->isSpannerSegment() ? toSpannerSegment(item)->spanner()->systemFlag() : item->systemFlag();
+        const Staff* staff = item->staff();
+        if (!staff || isSystemItem) {
+            return true;
+        }
+
+        if (!staff->show()) {
+            return false;
+        }
+
+        const staff_idx_t staffIdx = item->staffIdx();
+        const EngravingItem* systemItem = item->findAncestor(ElementType::SYSTEM);
+        const System* system = systemItem ? toSystem(systemItem) : nullptr;
+        if (system && staffIdx < system->staves().size() && !system->staff(staffIdx)->show()) {
+            return false;
+        }
+
+        const Measure* measure = item->isMeasure() ? nullptr : item->findMeasure();
+        return !measure || measure->visible(staffIdx);
+    };
+
+    std::vector<EngravingItem*> result;
+    std::unordered_set<const EngravingItem*> added;
+    auto addIfHiddenSelected = [&](EngravingItem* item) {
+        if (!item->selected() || item->isInteractionAvailable() || !item->parent()
+            || !item->collectForDrawingIgnoringVisibility() || !isOnShownStaff(item)
+            || !added.insert(item).second) {
+            return;
+        }
+
+        result.push_back(item);
+    };
+
+    for (EngravingItem* element : score()->selection().elements()) {
+        if (element->isSpanner()) {
+            for (SpannerSegment* segment : toSpanner(element)->spannerSegments()) {
+                addIfHiddenSelected(segment);
+            }
+        } else {
+            addIfHiddenSelected(element);
+        }
+    }
+
+    return result;
+}
+
+void NotationInteraction::drawHiddenSelectedItems(Painter* painter, const engraving::rendering::PaintOptions& opt, const RectF& frameRect)
+{
+    std::vector<EngravingItem*> items = hiddenSelectedItems();
+
+    //! NOTE The items are in the coordinates of their page, and the page is not translated here
+    auto pageOf = [](const EngravingItem* item) {
+        return item->findAncestor(ElementType::PAGE);
+    };
+
+    if (!frameRect.isNull()) {
+        muse::remove_if(items, [&](const EngravingItem* item) {
+            const EngravingItem* page = pageOf(item);
+            return !page || !item->pageBoundingRect().translated(page->pos()).intersects(frameRect);
+        });
+    }
+
+    std::sort(items.begin(), items.end(), mu::engraving::elementLessThan);
+
+    for (const EngravingItem* item : items) {
+        const EngravingItem* page = pageOf(item);
+        IF_ASSERT_FAILED(page) {
+            continue;
+        }
+
+        painter->translate(page->pos());
+        score()->renderer()->paintItem(*painter, item, opt);
+        painter->translate(-page->pos());
+    }
+}
+
 std::vector<EngravingItem*> NotationInteraction::hitElements(const PointF& pos, float width) const
 {
     mu::engraving::Page* page = point2page(pos);
@@ -745,7 +837,19 @@ std::vector<EngravingItem*> NotationInteraction::hitElements(const PointF& pos, 
 
     std::vector<EngravingItem*> potentiallyHitElements = page->items(hitRect);
 
-    auto canHitElement = [](const EngravingItem* element) {
+    //! NOTE The hidden selected items are not in the page, but they are drawn, so they can be hit. Some of them are
+    //! in the page anyway: it does not look at the visibility of a text
+    const std::vector<EngravingItem*> hiddenSelectedList = hiddenSelectedItems();
+    const std::unordered_set<const EngravingItem*> hiddenSelected(hiddenSelectedList.begin(), hiddenSelectedList.end());
+    const std::unordered_set<const EngravingItem*> inPage(potentiallyHitElements.begin(), potentiallyHitElements.end());
+    for (EngravingItem* element : hiddenSelectedList) {
+        if (element->findAncestor(ElementType::PAGE) == page && element->pageBoundingRect().intersects(hitRect)
+            && !muse::contains(inPage, static_cast<const EngravingItem*>(element))) {
+            potentiallyHitElements.push_back(element);
+        }
+    }
+
+    auto canHitElement = [&hiddenSelected](const EngravingItem* element) {
         if (!element->selectable() || element->isPage()) {
             return false;
         }
@@ -753,7 +857,7 @@ std::vector<EngravingItem*> NotationInteraction::hitElements(const PointF& pos, 
         if (element->isSoundFlag()) {
             return !toSoundFlag(element)->shouldHide();
         } else if (!element->isInteractionAvailable()) {
-            return false;
+            return muse::contains(hiddenSelected, element);
         }
 
         return true;
@@ -6708,11 +6812,6 @@ void NotationInteraction::setScoreConfig(const ScoreConfig& config)
     score()->setShowPageborders(config.isShown(ScoreConfigType::ShowPageMargins));
     score()->setShowSoundFlags(config.isShown(ScoreConfigType::ShowSoundFlags));
     score()->setMarkIrregularMeasures(config.isShown(ScoreConfigType::MarkIrregularMeasures));
-
-    EngravingItem* selectedElement = selection()->element();
-    if (selectedElement && !selectedElement->isInteractionAvailable()) {
-        clearSelection();
-    }
 
     apply();
 

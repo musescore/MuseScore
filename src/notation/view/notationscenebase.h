@@ -130,7 +130,7 @@ public:
 
     //! NOTE The scene paints the view (the score), then the interaction and the controls over it
     void paintScene(muse::draw::Painter* painter, const muse::RectF& viewRect);
-    void paintInteraction(muse::draw::Painter* painter);
+    void paintInteraction(muse::draw::Painter* painter, const muse::RectF& viewRect = muse::RectF());
     void paintControls(muse::draw::Painter* painter);
 
     //! NOTE The loop markers follow the loop of the playback of the notation
