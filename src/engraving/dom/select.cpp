@@ -1242,6 +1242,81 @@ static bool isRangeChanged(const ScoreChanges& changes, const Score* score, cons
     return false;
 }
 
+//! Whether the item reaches outside of `range`, or is something that Delete on the range leaves alone. See
+//! Score::deleteOrShortenOutSpannersFromRange and Score::deleteAnnotationsFromRange. Such an item is not selected
+//! when an edit turns the range into a list, so that Delete on the list removes what is selected and nothing else
+static bool isLeftOutOfList(const EngravingItem* item, const RangeSnapshot& range)
+{
+    // Delete on the range never removes a barline
+    if (item->isBarLine()) {
+        return true;
+    }
+
+    if (item->isSpannerSegment()) {
+        const Spanner* spanner = toSpannerSegment(item)->spanner();
+        if (!spanner) {
+            return false;
+        }
+        if (spanner->systemFlag()) {
+            return true;
+        }
+
+        const Fraction start = spanner->tick();
+        const Fraction end = spanner->tick2();
+        const bool startsInside = start >= range.tick1 && start < range.tick2;
+        const bool endsInside = end > range.tick1 && end <= range.tick2;
+        if (spanner->isSlur()) {
+            return !startsInside && !(end >= range.tick1 && end < range.tick2);
+        }
+        return !(startsInside && endsInside);
+    }
+
+    const EngravingObject* parent = item->parent();
+    if (parent && parent->isSegment() && muse::contains(toSegment(parent)->annotations(), const_cast<EngravingItem*>(item))) {
+        return item->systemFlag();
+    }
+
+    return false;
+}
+
+static bool isInMultimeasureRest(const EngravingObject* object)
+{
+    for (; object; object = object->parent()) {
+        if (object->isMeasure()) {
+            return toMeasure(object)->isMMRest();
+        }
+    }
+    return false;
+}
+
+//! Whether the edit only changed the visibility of elements
+static bool isVisibilityOnlyEdit(const ScoreChanges& changes)
+{
+    static const PropertyIdSet allowed { Pid::VISIBLE, Pid::GENERATED, Pid::APPEARANCE_LINKED_TO_MASTER };
+
+    if (!muse::contains(changes.changedPropertyIdSet, Pid::VISIBLE)) {
+        return false;
+    }
+    for (const Pid pid : changes.changedPropertyIdSet) {
+        if (!muse::contains(allowed, pid)) {
+            return false;
+        }
+    }
+    for (const auto& pair : changes.changedObjects) {
+        // The layout of the edit lays out the multimeasure rests again, whatever the edit was: a hide can regroup them,
+        // and then the rests, their segments and what they hold, and the measures under them are changed
+        if (pair.first->isSegment() || isInMultimeasureRest(pair.first)) {
+            continue;
+        }
+        for (const CommandType type : pair.second) {
+            if (type != CommandType::ChangeProperty && type != CommandType::ChangeMMRest && type != CommandType::ChangeParent) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 void Selection::endEdit(bool scoreChanged, const ScoreChanges& changes)
 {
     if (!m_stateBeforeEdit) {
@@ -1262,7 +1337,7 @@ void Selection::endEdit(bool scoreChanged, const ScoreChanges& changes)
             // Select the new elements instead of the old ones
             if (m_startSegment) {
                 const std::vector<EngravingItem*> newElements = m_el;
-                turnRangeIntoList(newElements, currentRange());
+                turnRangeIntoList(newElements, currentRange(), /*keepAll*/ false);
             }
             return;
         }
@@ -1276,7 +1351,7 @@ void Selection::endEdit(bool scoreChanged, const ScoreChanges& changes)
         }
 
         if (isRangeChanged(changes, m_score, range)) {
-            turnRangeIntoList(before.elements, range);
+            turnRangeIntoList(before.elements, range, isVisibilityOnlyEdit(changes));
         }
     } else if (isList()) {
         // The edit may have selected another element and kept the range, see setRevertRange
@@ -1341,7 +1416,8 @@ void Selection::keepRangeAfterEdit()
     }
 }
 
-void Selection::turnRangeIntoList(const std::vector<EngravingItem*>& previousElements, const RangeSnapshot& range)
+//! `keepAll`: the edit hid or showed elements. Everything stays selected, so that doing it again undoes it
+void Selection::turnRangeIntoList(const std::vector<EngravingItem*>& previousElements, const RangeSnapshot& range, bool keepAll)
 {
     // Collect the range without the selection filter: the previously selected elements may not pass it anymore.
     // This also tells which of them are still in the score (the others must not be dereferenced)
@@ -1353,8 +1429,9 @@ void Selection::turnRangeIntoList(const std::vector<EngravingItem*>& previousEle
 
     const std::unordered_set<EngravingItem*> inRange(m_el.begin(), m_el.end());
     std::vector<EngravingItem*> kept;
-    std::copy_if(previousElements.begin(), previousElements.end(), std::back_inserter(kept), [&inRange](EngravingItem* e) {
-        return muse::contains(inRange, e);
+    std::copy_if(previousElements.begin(), previousElements.end(), std::back_inserter(kept),
+                 [&inRange, &range, keepAll](EngravingItem* e) {
+        return muse::contains(inRange, e) && (keepAll || !isLeftOutOfList(e, range));
     });
 
     if (kept.empty()) {

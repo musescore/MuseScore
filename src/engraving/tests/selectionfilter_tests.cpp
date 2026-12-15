@@ -21,13 +21,19 @@
  */
 
 #include <gtest/gtest.h>
+#include <iostream>
 
+#include "engraving/dom/barline.h"
 #include "engraving/dom/beam.h"
 #include "engraving/dom/chord.h"
 #include "engraving/dom/chordrest.h"
 #include "engraving/dom/excerpt.h"
 #include "engraving/dom/fret.h"
+#include "engraving/dom/factory.h"
 #include "engraving/dom/harmony.h"
+#include "engraving/dom/hairpin.h"
+#include "engraving/dom/jump.h"
+#include "engraving/dom/laissezvib.h"
 #include "engraving/dom/linkedobjects.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
@@ -36,10 +42,13 @@
 #include "engraving/dom/staff.h"
 #include "engraving/dom/stafftext.h"
 #include "engraving/dom/timesig.h"
+#include "engraving/dom/ottava.h"
 #include "engraving/dom/parenthesis.h"
+#include "engraving/dom/rehearsalmark.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/slur.h"
 #include "engraving/dom/stem.h"
+#include "engraving/dom/tempotext.h"
 #include "engraving/dom/tremolotwochord.h"
 #include "engraving/dom/tuplet.h"
 
@@ -48,6 +57,7 @@
 #include "engraving/editing/editduration.h"
 #include "engraving/editing/editnote.h"
 #include "engraving/editing/editspanner.h"
+#include "engraving/editing/editvisibility.h"
 #include "engraving/editing/edittie.h"
 #include "engraving/editing/edittimesig.h"
 #include "engraving/editing/exchangevoices.h"
@@ -2590,6 +2600,801 @@ TEST_F(Engraving_SelectionFilterTests, undoInPartOfListFromRangeGivesRangeBack)
     for (Note* note : selectedNotes(part)) {
         EXPECT_TRUE(muse::contains(notesAfterRedo, note));
     }
+
+    delete score;
+}
+
+// An edit turns a range into a list, and what range Delete only shortens or leaves alone is not listed,
+// so that Delete on the list removes what is highlighted and nothing else
+
+static bool isListed(const Score* score, const EngravingItem* item)
+{
+    return muse::contains(score->selection().elements(), const_cast<EngravingItem*>(item));
+}
+
+static bool isListedSpanner(const Score* score, const Spanner* spanner)
+{
+    for (const EngravingItem* e : score->selection().elements()) {
+        if (e->isSpannerSegment() && toSpannerSegment(e)->spanner() == spanner) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool hasBarLine(const Score* score)
+{
+    for (const EngravingItem* e : score->selection().elements()) {
+        if (e->isBarLine()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+//! The nth chord of the first measure of addSlurs.mscx, which holds eight eighths
+static Chord* nthChord(const Score* score, size_t n)
+{
+    Segment* segment = score->firstMeasure()->first(SegmentType::ChordRest);
+    for (; n > 0 && segment; --n) {
+        segment = segment->next(SegmentType::ChordRest);
+    }
+    return segment && segment->element(0) && segment->element(0)->isChord() ? toChord(segment->element(0)) : nullptr;
+}
+
+static MasterScore* readScoreForUnlisting()
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    if (score) {
+        score->doLayout();
+    }
+    return score;
+}
+
+template<class T>
+static T* addLine(Score* score, T* line, const Fraction& tick, const Fraction& ticks)
+{
+    line->setTrack(0);
+    line->setTrack2(0);
+    line->setTick(tick);
+    line->setTicks(ticks);
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add line"));
+    score->undoAddElement(line);
+    score->endCmd();
+    score->doLayout();
+    return line;
+}
+
+static Ottava* addOttava(Score* score, const Fraction& tick, const Fraction& ticks)
+{
+    return addLine(score, Factory::createOttava(score->dummy()), tick, ticks);
+}
+
+static Hairpin* addHairpin(Score* score, const Fraction& tick, const Fraction& ticks)
+{
+    return addLine(score, Factory::createHairpin(score->dummy()), tick, ticks);
+}
+
+static Spanner* findSpanner(const Score* score, ElementType type)
+{
+    for (const auto& [tick, spanner] : score->spannerMap().map()) {
+        if (spanner->type() == type) {
+            return spanner;
+        }
+    }
+    return nullptr;
+}
+
+static void toggleVisible(Score* score)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - toggle visible"),
+                                             [&](Transaction& tx) {
+        EditVisibility::toggleVisible(tx, score);
+    });
+}
+
+//! The second chord of the first measure as a range, with the spanner reaching over it
+static Chord* selectSecondChord(Score* score)
+{
+    Chord* chord = nthChord(score, 1);
+    if (chord) {
+        score->select(chord, SelectType::RANGE);
+    }
+    return chord;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeDropsEnclosingOttava)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Ottava* ottava = addOttava(score, Fraction(0, 1), Fraction(1, 1));
+    ASSERT_TRUE(ottava);
+    Chord* chord = selectSecondChord(score);
+    ASSERT_TRUE(chord);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_EQ(score->selection().tickStart(), chord->tick());
+    ASSERT_EQ(score->selection().tickEnd(), chord->endTick());
+    ASSERT_TRUE(isListedSpanner(score, ottava));
+
+    //! [WHEN] The range is edited
+    movePitch(score, true);
+
+    //! [EXPECT] The ottava reaches outside of the range, so it is not highlighted anymore
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(isListedSpanner(score, ottava));
+    EXPECT_TRUE(isListed(score, chord->upNote()));
+    EXPECT_TRUE(score->selection().canRevertToRange());
+
+    //! [WHEN] Deleting the list
+    deleteSelection(score);
+
+    //! [EXPECT] The ottava is untouched
+    ASSERT_TRUE(findSpanner(score, ElementType::OTTAVA));
+    EXPECT_EQ(findSpanner(score, ElementType::OTTAVA)->tick(), Fraction(0, 1));
+    EXPECT_EQ(findSpanner(score, ElementType::OTTAVA)->ticks(), Fraction(1, 1));
+    EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, backToRangeAndUndoRedoOfListWithoutEnclosingOttava)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Ottava* ottava = addOttava(score, Fraction(0, 1), Fraction(1, 1));
+    ASSERT_TRUE(ottava);
+    Chord* chord = selectSecondChord(score);
+    ASSERT_TRUE(chord);
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+    ASSERT_FALSE(isListedSpanner(score, ottava));
+
+    //! [WHEN] Going back to the range
+    ASSERT_TRUE(score->selection().revertToRange());
+
+    //! [EXPECT] The range is the same, and highlights the ottava again
+    EXPECT_TRUE(score->selection().isRange());
+    EXPECT_EQ(score->selection().tickStart(), chord->tick());
+    EXPECT_EQ(score->selection().tickEnd(), chord->endTick());
+    EXPECT_TRUE(isListedSpanner(score, ottava));
+
+    //! [WHEN] Editing again, undoing and redoing
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+    score->undoRedo(true, nullptr);
+    EXPECT_TRUE(score->selection().isRange());
+    EXPECT_TRUE(isListedSpanner(score, ottava));
+    score->undoRedo(false, nullptr);
+
+    //! [EXPECT] The redo does not bring the ottava back into the list
+    EXPECT_TRUE(score->selection().isList());
+    EXPECT_FALSE(isListedSpanner(score, ottava));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeDropsHairpinEndingInsideRange)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Chord* chord = nthChord(score, 1);
+    ASSERT_TRUE(chord);
+    //! [GIVEN] A hairpin which starts before the range and ends at its end
+    Hairpin* hairpin = addHairpin(score, Fraction(0, 1), chord->endTick());
+    ASSERT_TRUE(hairpin);
+    ASSERT_EQ(hairpin->tick2(), chord->endTick());
+    selectSecondChord(score);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_TRUE(isListedSpanner(score, hairpin));
+
+    movePitch(score, true);
+
+    //! [EXPECT] Delete on the range would shorten it, Delete on the list leaves it
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(isListedSpanner(score, hairpin));
+    deleteSelection(score);
+    ASSERT_TRUE(findSpanner(score, ElementType::HAIRPIN));
+    EXPECT_EQ(findSpanner(score, ElementType::HAIRPIN)->ticks(), chord->endTick());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeKeepsHairpinInsideRange)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Chord* first = nthChord(score, 0);
+    Chord* second = nthChord(score, 1);
+    ASSERT_TRUE(first && second);
+    Hairpin* hairpin = addHairpin(score, first->tick(), second->endTick() - first->tick());
+    ASSERT_TRUE(hairpin);
+    score->select(first, SelectType::SINGLE);
+    score->select(second, SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_EQ(score->selection().tickEnd(), second->endTick());
+    ASSERT_TRUE(isListedSpanner(score, hairpin));
+
+    movePitch(score, true);
+
+    //! [EXPECT] Delete on the range removes it, so it stays highlighted and Delete removes it
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_TRUE(isListedSpanner(score, hairpin));
+    deleteSelection(score);
+    EXPECT_FALSE(findSpanner(score, ElementType::HAIRPIN));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeDropsEnclosingSlurAndKeepsSlurEndingInside)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Chord* first = nthChord(score, 0);
+    Chord* second = nthChord(score, 1);
+    Chord* third = nthChord(score, 2);
+    Chord* fourth = nthChord(score, 3);
+    ASSERT_TRUE(first && second && third && fourth);
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add slurs"));
+    Slur* enclosing = score->addSlur(first, fourth, nullptr);
+    Slur* endingInside = score->addSlur(first, third, nullptr);
+    score->endCmd();
+    score->doLayout();
+    ASSERT_TRUE(enclosing && endingInside);
+    //! The range of the second and the third chord
+    score->select(second, SelectType::SINGLE);
+    score->select(third, SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_EQ(score->selection().tickStart(), second->tick());
+    ASSERT_EQ(score->selection().tickEnd(), third->endTick());
+    ASSERT_TRUE(isListedSpanner(score, enclosing));
+    ASSERT_TRUE(isListedSpanner(score, endingInside));
+
+    movePitch(score, true);
+
+    //! [EXPECT] Delete on the range removes a slur with an end inside, but not one which encloses the range
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(isListedSpanner(score, enclosing));
+    EXPECT_TRUE(isListedSpanner(score, endingInside));
+    deleteSelection(score);
+    EXPECT_EQ(slurCount(score), 1u);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeDropsTempoTextAndRehearsalMark)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Segment* segment = score->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    TempoText* tempo = Factory::createTempoText(segment);
+    tempo->setTrack(0);
+    tempo->setXmlText(u"Allegro");
+    RehearsalMark* mark = Factory::createRehearsalMark(segment);
+    mark->setTrack(0);
+    mark->setXmlText(u"A");
+    TempoText* ownTempo = Factory::createTempoText(segment);
+    ownTempo->setTrack(0);
+    ownTempo->setXmlText(u"Presto");
+    ownTempo->setSystemFlag(false);
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add texts"));
+    score->undoAddElement(tempo);
+    score->undoAddElement(mark);
+    score->undoAddElement(ownTempo);
+    score->endCmd();
+    score->doLayout();
+    ASSERT_TRUE(tempo->systemFlag());
+    ASSERT_TRUE(mark->systemFlag());
+    ASSERT_FALSE(ownTempo->systemFlag());
+
+    score->select(score->firstMeasure());
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_TRUE(isListed(score, tempo));
+    ASSERT_TRUE(isListed(score, mark));
+    ASSERT_TRUE(isListed(score, ownTempo));
+
+    movePitch(score, true);
+
+    //! [EXPECT] Delete on the range keeps the system text, and removes the text which is not
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(isListed(score, tempo));
+    EXPECT_FALSE(isListed(score, mark));
+    EXPECT_TRUE(isListed(score, ownTempo));
+    deleteSelection(score);
+    EXPECT_TRUE(segment->findAnnotation(ElementType::TEMPO_TEXT, 0, 0) != nullptr);
+    EXPECT_TRUE(segment->findAnnotation(ElementType::REHEARSAL_MARK, 0, 0) != nullptr);
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeDropsBarLineInsideRange)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Chord* third = nthChord(score, 2);
+    Chord* fourth = nthChord(score, 3);
+    ASSERT_TRUE(third && fourth);
+
+    //! [GIVEN] A barline in the middle of the measure
+    EditData dropData(0);
+    BarLine* barLine = Factory::createBarLine(score->dummy());
+    barLine->setBarLineType(BarLineType::NORMAL);
+    dropData.dropElement = barLine;
+    dropData.track = 0;
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - add barline"),
+                                             [&](Transaction& tx) {
+        third->drop(tx, dropData);
+    });
+    score->doLayout();
+    ASSERT_TRUE(score->firstMeasure()->findSegment(SegmentType::BarLine, fourth->tick()));
+
+    score->select(third, SelectType::SINGLE);
+    score->select(fourth, SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_TRUE(hasBarLine(score));
+
+    movePitch(score, true);
+
+    //! [EXPECT] Delete on the range keeps the barline
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(hasBarLine(score));
+    deleteSelection(score);
+    EXPECT_TRUE(score->firstMeasure()->findSegment(SegmentType::BarLine, fourth->tick()));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, handMadeListKeepsEnclosingOttava)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Ottava* ottava = addOttava(score, Fraction(0, 1), Fraction(1, 1));
+    Chord* chord = nthChord(score, 1);
+    ASSERT_TRUE(ottava && chord);
+    ASSERT_FALSE(ottava->spannerSegments().empty());
+
+    score->select(ottava->spannerSegments().front(), SelectType::SINGLE);
+    score->select(chord->upNote(), SelectType::ADD);
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(score->selection().canRevertToRange());
+    movePitch(score, true);
+
+    //! [EXPECT] What the user picked stays picked
+    EXPECT_TRUE(isListedSpanner(score, ottava));
+    deleteSelection(score);
+    EXPECT_FALSE(findSpanner(score, ElementType::OTTAVA));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listOfOnlyDroppedElementsStaysRange)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Ottava* ottava = addOttava(score, Fraction(0, 1), Fraction(1, 1));
+    ASSERT_TRUE(ottava);
+    Chord* chord = nthChord(score, 1);
+    ASSERT_TRUE(chord);
+    //! The range has a chord of two notes, so that the filter can leave out all notes
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add note"));
+    NoteVal noteVal(chord->upNote()->pitch() + 7);
+    NoteInput::addNote(score->transactionManager()->currentOrDummyTransaction(), score, chord, noteVal);
+    score->endCmd();
+    score->doLayout();
+    ASSERT_EQ(chord->notes().size(), 2u);
+    score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::NONE, true);
+    score->selectionFilter().setIncludeSingleNotes(false);
+    score->select(chord, SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_EQ(score->selection().elements().size(), ottava->spannerSegments().size());
+    ASSERT_TRUE(isListedSpanner(score, ottava));
+
+    //! [WHEN] The only highlighted element is changed, not hidden
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - move below"));
+    for (EngravingItem* e : std::vector<EngravingItem*>(score->selection().elements())) {
+        ASSERT_TRUE(e->isSpannerSegment());
+        toSpannerSegment(e)->spanner()->undoChangeProperty(Pid::PLACEMENT, PlacementV::BELOW);
+    }
+    score->endCmd();
+    ASSERT_EQ(ottava->placement(), PlacementV::BELOW);
+
+    //! [EXPECT] Nothing is left to list, so the range stays
+    EXPECT_TRUE(score->selection().isRange());
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, hideKeepsEnclosingLinesListedAndShowRoundTrips)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Ottava* ottava = addOttava(score, Fraction(0, 1), Fraction(1, 1));
+    Hairpin* hairpin = addHairpin(score, Fraction(0, 1), Fraction(2, 1));
+    ASSERT_TRUE(ottava && hairpin);
+    Chord* chord = selectSecondChord(score);
+    ASSERT_TRUE(chord);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_TRUE(isListedSpanner(score, ottava));
+    ASSERT_TRUE(isListedSpanner(score, hairpin));
+
+    //! [WHEN] The range is hidden
+    toggleVisible(score);
+    ASSERT_FALSE(chord->upNote()->visible());
+    ASSERT_FALSE(ottava->visible());
+
+    //! [EXPECT] Everything stays highlighted
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_TRUE(isListedSpanner(score, ottava));
+    EXPECT_TRUE(isListedSpanner(score, hairpin));
+    EXPECT_TRUE(score->selection().canRevertToRange());
+
+    //! [WHEN] And shown again
+    toggleVisible(score);
+
+    //! [EXPECT] Everything is visible again
+    EXPECT_TRUE(chord->upNote()->visible());
+    EXPECT_TRUE(ottava->visible());
+    EXPECT_TRUE(hairpin->visible());
+    EXPECT_TRUE(isListedSpanner(score, ottava));
+
+    //! [WHEN] Hiding, editing something else, deleting
+    toggleVisible(score);
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+
+    //! [EXPECT] The list made by hiding is not ruled again: Delete removes what is highlighted
+    EXPECT_TRUE(isListedSpanner(score, ottava));
+    deleteSelection(score);
+    EXPECT_FALSE(findSpanner(score, ElementType::OTTAVA));
+    EXPECT_FALSE(findSpanner(score, ElementType::HAIRPIN));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, hideWholeMeasureWithBeamsAndRestKeepsLinesListed)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Hairpin* hairpin = addHairpin(score, Fraction(0, 1), Fraction(2, 1));
+    ASSERT_TRUE(hairpin);
+    //! The second measure has a chord and a rest, the first one beamed eighths
+    score->select(score->firstMeasure());
+    score->select(score->firstMeasure()->nextMeasure(), SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_TRUE(isListedSpanner(score, hairpin));
+
+    toggleVisible(score);
+
+    //! [EXPECT] Whatever layout changes in the transaction, a hide is still a hide
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_TRUE(isListedSpanner(score, hairpin));
+    EXPECT_FALSE(hairpin->visible());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, hideWithMultimeasureRestInScoreKeepsLinesListed)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    //! [GIVEN] Empty measures at the end which form a multimeasure rest
+    for (int i = 0; i < 3; ++i) {
+        insertMeasureBefore(score, nullptr);
+    }
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - multimeasure rests"));
+    score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
+    score->endCmd();
+    score->doLayout();
+    bool hasMMRest = false;
+    for (Measure* m = score->firstMeasure(); m; m = m->nextMeasure()) {
+        hasMMRest = hasMMRest || m->mmRest();
+    }
+    ASSERT_TRUE(hasMMRest);
+
+    Ottava* ottava = addOttava(score, Fraction(0, 1), Fraction(1, 1));
+    ASSERT_TRUE(ottava);
+    selectSecondChord(score);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_TRUE(isListedSpanner(score, ottava));
+
+    //! [WHEN] Hiding the range, the layout of the edit goes over the multimeasure rest
+    toggleVisible(score);
+
+    //! [EXPECT] A hide is still a hide, the line stays selected
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(ottava->visible());
+    EXPECT_TRUE(isListedSpanner(score, ottava));
+
+    //! [WHEN] Showing again
+    toggleVisible(score);
+
+    //! [EXPECT] Everything is shown
+    EXPECT_TRUE(ottava->visible());
+    EXPECT_TRUE(isListedSpanner(score, ottava));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, hideTogetherWithAnotherChangeUnlistsEnclosingOttava)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Ottava* ottava = addOttava(score, Fraction(0, 1), Fraction(1, 1));
+    ASSERT_TRUE(ottava);
+    Chord* chord = selectSecondChord(score);
+    ASSERT_TRUE(chord);
+    ASSERT_TRUE(isListedSpanner(score, ottava));
+
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - hide and move below"));
+    for (EngravingItem* e : std::vector<EngravingItem*>(score->selection().elements())) {
+        e->undoChangeProperty(Pid::VISIBLE, false);
+        if (e->isSpannerSegment()) {
+            toSpannerSegment(e)->spanner()->undoChangeProperty(Pid::PLACEMENT, PlacementV::BELOW);
+        } else {
+            e->undoChangeProperty(Pid::PLACEMENT, PlacementV::BELOW);
+        }
+    }
+    score->endCmd();
+    ASSERT_FALSE(ottava->visible());
+
+    //! [EXPECT] It is an ordinary edit
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(isListedSpanner(score, ottava));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeInPartDropsOttavaAndHideKeepsIt)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    ASSERT_TRUE(addOttava(score, Fraction(0, 1), Fraction(1, 1)));
+    Score* part = TestUtils::createPart(score);
+    ASSERT_TRUE(part);
+    part->setIsOpen(true);
+    part->doLayout();
+    Spanner* partOttava = findSpanner(part, ElementType::OTTAVA);
+    ASSERT_TRUE(partOttava);
+    Chord* chord = nthChord(part, 1);
+    ASSERT_TRUE(chord);
+    part->select(chord, SelectType::RANGE);
+    ASSERT_TRUE(part->selection().isRange());
+    ASSERT_TRUE(isListedSpanner(part, partOttava));
+
+    //! [WHEN] The range of the part is hidden
+    toggleVisible(part);
+    ASSERT_FALSE(chord->upNote()->visible());
+
+    //! [EXPECT] The ottava stays highlighted
+    ASSERT_TRUE(part->selection().isList());
+    EXPECT_TRUE(isListedSpanner(part, partOttava));
+
+    //! [WHEN] Another range of the part is edited
+    part->deselectAll();
+    part->select(chord, SelectType::RANGE);
+    ASSERT_TRUE(part->selection().isRange());
+    movePitch(part, true);
+
+    //! [EXPECT] The ottava is left out
+    ASSERT_TRUE(part->selection().isList());
+    EXPECT_FALSE(isListedSpanner(part, partOttava));
+
+    delete score;
+}
+
+static void addStaffTextToChord(Score* score, Chord* chord)
+{
+    StaffText* text = Factory::createStaffText(chord->segment());
+    text->setTrack(chord->track());
+    score->undoAddElement(text);
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeKeepsTieToNextChord)
+{
+    MasterScore* score = readScoreForVoices();
+    ASSERT_TRUE(score);
+    Chord* chord = voicesChord(score, 2);
+    ASSERT_TRUE(chord);
+    Tie* tie = chord->upNote()->tieFor();
+    ASSERT_TRUE(tie);
+
+    //! [GIVEN] A range of the chord whose note is tied to the next one
+    score->select(chord, SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_TRUE(isListedTie(score, tie));
+
+    //! [WHEN] The range becomes a list
+    movePitch(score, true);
+
+    //! [EXPECT] The tie is listed: it goes with its note
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_TRUE(isListedTie(score, tie));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeKeepsLaissezVib)
+{
+    MasterScore* score = readScoreForVoices();
+    ASSERT_TRUE(score);
+    Chord* chord = voicesChord(score, 3);
+    ASSERT_TRUE(chord);
+    LaissezVib* laissezVib = chord->upNote()->laissezVib();
+    ASSERT_TRUE(laissezVib);
+
+    //! [GIVEN] A range of the chord whose note has a laissez vibrer tie
+    score->select(chord, SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_TRUE(isListedTie(score, laissezVib));
+
+    //! [WHEN] The range becomes a list
+    movePitch(score, true);
+
+    //! [EXPECT] The tie is listed
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_TRUE(isListedTie(score, laissezVib));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, listFromRangeKeepsPartialTies)
+{
+    MasterScore* score = readScoreForVoices();
+    ASSERT_TRUE(score);
+    Chord* first = voicesChord(score, 0);
+    Chord* last = voicesChord(score, 4);
+    ASSERT_TRUE(first && last);
+    Tie* incoming = first->upNote()->tieBack();
+    Tie* outgoing = last->upNote()->tieFor();
+    ASSERT_TRUE(incoming && outgoing);
+    ASSERT_TRUE(incoming->isPartialTie() && outgoing->isPartialTie());
+
+    //! [GIVEN] A range of the chord which a partial tie comes into and the one which a partial tie leaves
+    score->select(first, SelectType::SINGLE);
+    score->select(last, SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_TRUE(isListedTie(score, incoming));
+    ASSERT_TRUE(isListedTie(score, outgoing));
+
+    //! [WHEN] The range becomes a list
+    movePitch(score, true);
+
+    //! [EXPECT] The partial ties are listed with their notes
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_TRUE(isListedTie(score, incoming));
+    EXPECT_TRUE(isListedTie(score, outgoing));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, hideTogetherWithAddedElementUnlistsEnclosingOttava)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Ottava* ottava = addOttava(score, Fraction(0, 1), Fraction(1, 1));
+    ASSERT_TRUE(ottava);
+    Chord* chord = selectSecondChord(score);
+    ASSERT_TRUE(chord);
+    ASSERT_TRUE(isListedSpanner(score, ottava));
+
+    //! [WHEN] The edit hides the range and also adds an element
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - hide and add text"));
+    for (EngravingItem* e : std::vector<EngravingItem*>(score->selection().elements())) {
+        e->undoChangeProperty(Pid::VISIBLE, false);
+    }
+    addStaffTextToChord(score, chord);
+    score->endCmd();
+    ASSERT_FALSE(ottava->visible());
+
+    //! [EXPECT] It is an ordinary edit
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(isListedSpanner(score, ottava));
+
+    delete score;
+}
+
+//! Four empty measures at the end, with a text on the third: the text splits the multimeasure rest
+static Measure* addEmptyMeasuresWithBreakingText(MasterScore* score)
+{
+    for (int i = 0; i < 4; ++i) {
+        insertMeasureBefore(score, nullptr);
+    }
+    Measure* third = score->lastMeasure()->prevMeasure();
+    Segment* segment = third ? third->first(SegmentType::ChordRest) : nullptr;
+    if (!segment || !segment->element(0)) {
+        return nullptr;
+    }
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add text"));
+    StaffText* text = Factory::createStaffText(segment);
+    text->setTrack(0);
+    score->undoAddElement(text);
+    score->endCmd();
+    return third;
+}
+
+static void enableMultimeasureRests(Score* score)
+{
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - multimeasure rests"));
+    score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
+    score->endCmd();
+    score->doLayout();
+}
+
+static int multimeasureRestLength(const Measure* first)
+{
+    return first->mmRest() ? first->mmRest()->mmRestCount() : 0;
+}
+
+TEST_F(Engraving_SelectionFilterTests, hideWhichRegroupsMultimeasureRestsKeepsLinesListed)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Measure* third = addEmptyMeasuresWithBreakingText(score);
+    ASSERT_TRUE(third);
+    enableMultimeasureRests(score);
+    Measure* firstEmpty = third->prevMeasure()->prevMeasure();
+    ASSERT_EQ(multimeasureRestLength(firstEmpty), 2);
+
+    //! [GIVEN] A range from the second chord to the text, which an ottava reaches over
+    Ottava* ottava = addOttava(score, Fraction(0, 1), Fraction(1, 1));
+    ASSERT_TRUE(ottava);
+    Chord* chord = selectSecondChord(score);
+    ASSERT_TRUE(chord);
+    score->select(third->first(SegmentType::ChordRest)->element(0), SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_TRUE(isListedSpanner(score, ottava));
+
+    //! [WHEN] Hiding the range hides the text, so the multimeasure rests are one
+    toggleVisible(score);
+    ASSERT_EQ(multimeasureRestLength(firstEmpty), 4);
+
+    //! [EXPECT] A hide is still a hide, the line stays selected
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(ottava->visible());
+    EXPECT_TRUE(isListedSpanner(score, ottava));
+
+    //! [WHEN] Showing again
+    toggleVisible(score);
+
+    //! [EXPECT] Everything is shown
+    EXPECT_TRUE(ottava->visible());
+    EXPECT_TRUE(isListedSpanner(score, ottava));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, hideWhichRegroupsMultimeasureRestsOfPartKeepsLinesListed)
+{
+    MasterScore* score = readScoreForUnlisting();
+    ASSERT_TRUE(score);
+    Measure* third = addEmptyMeasuresWithBreakingText(score);
+    ASSERT_TRUE(third);
+    Score* part = TestUtils::createPart(score);
+    ASSERT_TRUE(part);
+    part->setIsOpen(true);
+    enableMultimeasureRests(part);
+    Measure* partFirstEmpty = part->lastMeasure()->prevMeasure()->prevMeasure()->prevMeasure();
+    ASSERT_EQ(multimeasureRestLength(partFirstEmpty), 2);
+
+    //! [GIVEN] A range in the score from the second chord to the text, which an ottava reaches over
+    Ottava* ottava = addOttava(score, Fraction(0, 1), Fraction(1, 1));
+    ASSERT_TRUE(ottava);
+    Chord* chord = selectSecondChord(score);
+    ASSERT_TRUE(chord);
+    score->select(third->first(SegmentType::ChordRest)->element(0), SelectType::RANGE);
+    ASSERT_TRUE(score->selection().isRange());
+    ASSERT_TRUE(isListedSpanner(score, ottava));
+
+    //! [WHEN] Hiding the range regroups the multimeasure rests of the part, not those of the score
+    toggleVisible(score);
+    ASSERT_EQ(multimeasureRestLength(partFirstEmpty), 4);
+
+    //! [EXPECT] The line stays selected
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(ottava->visible());
+    EXPECT_TRUE(isListedSpanner(score, ottava));
 
     delete score;
 }
