@@ -880,6 +880,9 @@ void EditPart::movePartsToSharedPart(Transaction& tx, Score* score, const std::v
     }
 
     std::vector<Part*> movingParts;
+    std::vector<Part*> partsAbove;
+    std::vector<Part*> partsBelow;
+    Part* firstMember = nullptr;
     Part* lastMember = nullptr;
 
     for (Part* part : score->parts()) {
@@ -888,9 +891,17 @@ void EditPart::movePartsToSharedPart(Transaction& tx, Score* score, const std::v
         }
 
         if (part->sharedPart() == sharedPart) {
+            if (!firstMember) {
+                firstMember = part;
+            }
             lastMember = part;
         } else if (muse::contains(parts, part) && EditStaveSharing::canShareStaves(part)) {
             movingParts.push_back(part);
+            if (firstMember) {
+                partsBelow.push_back(part);
+            } else {
+                partsAbove.push_back(part);
+            }
         }
     }
 
@@ -898,8 +909,12 @@ void EditPart::movePartsToSharedPart(Transaction& tx, Score* score, const std::v
         return;
     }
 
-    if (lastMember) {
-        moveParts(tx, score, movingParts, lastMember, true);
+    // Parts from above join at the top, parts from below at the bottom
+    if (firstMember && !partsAbove.empty()) {
+        moveParts(tx, score, partsAbove, firstMember, false);
+    }
+    if (lastMember && !partsBelow.empty()) {
+        moveParts(tx, score, partsBelow, lastMember, true);
     }
 
     EditStaveSharing::changeSharedParts(tx, score, SharedPartsChange().join(movingParts, sharedPart));
