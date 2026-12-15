@@ -24,7 +24,8 @@
 
 #include <QPainter>
 
-#include "notation/inotationpainting.h"
+#include "draw/painter.h"
+
 #include "notation/view/inotationviewstate.h"
 #include "notation/view/internal/notationviewinputcontroller.h"
 
@@ -54,11 +55,21 @@ NotationView::NotationView(QQuickItem* parent)
     connect(this, &QQuickPaintedItem::heightChanged, this, &NotationView::onViewSizeChanged);
 }
 
+NotationView::~NotationView()
+{
+    if (m_inputController) {
+        m_inputController->deinit();
+    }
+}
+
 void NotationView::load()
 {
     TRACEFUNC;
 
     init();
+
+    m_inputController = std::make_shared<NotationViewInputController>(this, iocContext());
+    m_inputController->init();
 
     // Before the notation is loaded: the matrix is set with the constraints of the scrollable area
     setScrollAreaLimited(configuration()->isLimitCanvasScrollArea());
@@ -201,12 +212,12 @@ bool NotationView::moveCanvas(double dx, double dy)
 
 void NotationView::pinchToZoom(qreal scaleFactor, const QPointF& pos)
 {
-    if (isInited() && viewInputController()) {
+    if (isInited() && m_inputController) {
         PinchEvent event;
         event.type = PinchEvent::Type::Update;
         event.position = PointF::fromQPointF(pos);
         event.scaleFactor = scaleFactor;
-        viewInputController()->pinchEvent(event);
+        m_inputController->pinchEvent(event);
     }
 }
 
@@ -312,36 +323,36 @@ void NotationView::wheelEvent(QWheelEvent* event)
 {
     TRACEFUNC;
 
-    if (isInited() && viewInputController()) {
-        viewInputController()->wheelEvent(fromQtWheelEvent(event));
+    if (isInited() && m_inputController) {
+        m_inputController->wheelEvent(fromQtWheelEvent(event));
     }
 }
 
 void NotationView::mousePressEvent(QMouseEvent* event)
 {
-    if (!isInited() || !viewInputController()) {
+    if (!isInited() || !m_inputController) {
         return;
     }
 
     PointerEvent pointerEvent;
     pointerEvent.position = PointF::fromQPointF(event->position());
-    viewInputController()->mousePressEvent(pointerEvent);
+    m_inputController->mousePressEvent(pointerEvent);
 }
 
 void NotationView::mouseMoveEvent(QMouseEvent* event)
 {
-    if (!isInited() || !viewInputController()) {
+    if (!isInited() || !m_inputController) {
         return;
     }
 
     PointerEvent pointerEvent;
     pointerEvent.position = PointF::fromQPointF(event->position());
-    viewInputController()->mouseMoveEvent(pointerEvent);
+    m_inputController->mouseMoveEvent(pointerEvent);
 }
 
 void NotationView::mouseReleaseEvent(QMouseEvent*)
 {
-    if (viewInputController()) {
-        viewInputController()->mouseReleaseEvent(PointerEvent());
+    if (m_inputController) {
+        m_inputController->mouseReleaseEvent(PointerEvent());
     }
 }

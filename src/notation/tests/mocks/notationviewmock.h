@@ -33,7 +33,7 @@ public:
     MOCK_METHOD(INotationPtr, notation, (), (const, override));
     MOCK_METHOD(muse::async::Notification, notationChanged, (), (const, override));
 
-    MOCK_METHOD(INotationViewController*, viewController, (), (const, override));
+    MOCK_METHOD(std::shared_ptr<INotationViewController>, controller, (), (const, override));
 
     MOCK_METHOD(muse::SizeF, viewSize, (), (const, override));
     MOCK_METHOD(void, setViewSize, (const muse::SizeF&), (override));

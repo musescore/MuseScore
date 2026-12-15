@@ -168,7 +168,8 @@ protected:
 TEST_F(Notation_NotationViewControllerTests, Init_NotReadonly_ReceivesTheCommandsOfTheView)
 {
     //! [THEN] The scene controller receives the commands of the view
-    EXPECT_CALL(*m_commandsController, setSceneController(m_sceneController.get())).Times(1);
+    EXPECT_CALL(*m_commandsController,
+                setSceneController(std::shared_ptr<INotationSceneController>(m_sceneController))).Times(1);
 
     //! [WHEN] The scene of the not readonly view is inited
     m_sceneController->init();
@@ -177,10 +178,10 @@ TEST_F(Notation_NotationViewControllerTests, Init_NotReadonly_ReceivesTheCommand
 TEST_F(Notation_NotationViewControllerTests, Deinit_ThisControllerReceivesTheCommands_StopsReceivingThem)
 {
     //! [GIVEN] This scene controller receives the commands
-    ON_CALL(*m_commandsController, sceneController()).WillByDefault(Return(m_sceneController.get()));
+    ON_CALL(*m_commandsController, sceneController()).WillByDefault(Return(m_sceneController));
 
     //! [THEN] Nobody receives them
-    EXPECT_CALL(*m_commandsController, setSceneController(nullptr)).Times(1);
+    EXPECT_CALL(*m_commandsController, setSceneController(std::shared_ptr<INotationSceneController>())).Times(1);
 
     //! [WHEN] This scene controller is deinited
     m_sceneController->deinit();

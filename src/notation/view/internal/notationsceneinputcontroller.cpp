@@ -77,7 +77,7 @@ static bool seekAllowed(const mu::engraving::EngravingItem* element)
 }
 
 NotationSceneInputController::NotationSceneInputController(INotationScene* scene,
-                                                           INotationViewInputController* viewInputController,
+                                                           std::shared_ptr<INotationViewInputController> viewInputController,
                                                            const muse::modularity::ContextPtr& iocCtx)
     : muse::Contextable(iocCtx), m_view(scene->view()), m_scene(scene), m_sceneController(scene->sceneController()),
     m_viewInputController(viewInputController)
@@ -315,8 +315,7 @@ void NotationSceneInputController::contextMenuEvent(ContextMenuEvent& event)
         return;
     }
 
-    //! HACK Temporary
-    NotationViewController* viewController = dynamic_cast<NotationViewController*>(m_sceneController->viewController());
+    auto viewController = m_sceneController->viewController();
     IF_ASSERT_FAILED(viewController) {
         return;
     }

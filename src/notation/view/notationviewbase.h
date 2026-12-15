@@ -44,7 +44,6 @@ class Page;
 }
 
 namespace mu::notation {
-class NotationViewInputController;
 //! NOTE The view of the notation, without a toolkit: the score on the screen.
 //! It keeps the notation, the matrix of the view and its geometry, the zoom and the scrolling,
 //! shows the requested elements and paints the score.
@@ -71,12 +70,10 @@ public:
     void init();
 
     // INotationView
-    INotationViewController* viewController() const override;
-    //! NOTE The input of the view: the scroll, the zoom gesture and the dragging of the canvas
-    INotationViewInputController* viewInputController() const;
-
     INotationPtr notation() const override;
     muse::async::Notification notationChanged() const override;
+
+    std::shared_ptr<INotationViewController> controller() const override;
 
     //! NOTE The size of the view
     void setViewSize(const muse::SizeF& size) override;
@@ -212,8 +209,7 @@ private:
     INotationPtr m_notation;
     ViewTransform m_transform;
 
-    std::shared_ptr<NotationViewController> m_viewController;
-    std::shared_ptr<NotationViewInputController> m_viewInputController;
+    std::shared_ptr<NotationViewController> m_controller;
 
     bool m_syncMatrixWithViewState = false;
     bool m_isLocalMatrixUpdate = false;

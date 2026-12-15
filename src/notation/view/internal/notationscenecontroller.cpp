@@ -37,19 +37,19 @@ NotationSceneController::NotationSceneController(INotationScene* scene,
 
 void NotationSceneController::init()
 {
-    commandsController()->setSceneController(this);
+    commandsController()->setSceneController(shared_from_this());
 }
 
 void NotationSceneController::deinit()
 {
-    if (commandsController()->sceneController() == this) {
+    if (commandsController()->sceneController().get() == this) {
         commandsController()->setSceneController(nullptr);
     }
 }
 
-INotationViewController* NotationSceneController::viewController() const
+std::shared_ptr<INotationViewController> NotationSceneController::viewController() const
 {
-    return m_scene->view()->viewController();
+    return m_scene->view()->controller();
 }
 
 void NotationSceneController::openContextMenuOfSelection()

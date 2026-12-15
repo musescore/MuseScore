@@ -36,7 +36,7 @@ class INotationSceneController
 public:
     virtual ~INotationSceneController() = default;
 
-    virtual INotationViewController* viewController() const = 0;
+    virtual std::shared_ptr<INotationViewController> viewController() const = 0;
 
     virtual void openContextMenuOfSelection() = 0;
 

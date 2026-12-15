@@ -132,11 +132,6 @@ void NotationSceneBase::setView(std::unique_ptr<NotationViewBase> view)
         return;
     }
 
-    // The controllers work through the view they were created with
-    IF_ASSERT_FAILED(!m_inputController) {
-        return;
-    }
-
     if (m_view) {
         unsubscribeFromView();
     }
@@ -187,7 +182,7 @@ void NotationSceneBase::unsubscribeFromView()
 
 void NotationSceneBase::init()
 {
-    if (m_inputController) {
+    if (m_sceneController) {
         return;
     }
 
@@ -195,22 +190,6 @@ void NotationSceneBase::init()
 
     m_sceneController = std::make_shared<NotationSceneController>(this, iocContext());
     m_sceneController->init();
-
-    m_inputController = createInputController();
-    m_inputController->init();
-}
-
-std::shared_ptr<NotationSceneInputController> NotationSceneBase::createInputController()
-{
-    return std::make_shared<NotationSceneInputController>(
-        this,
-        m_view->viewInputController(),
-        iocContext());
-}
-
-INotationSceneInputController* NotationSceneBase::inputController() const
-{
-    return m_inputController.get();
 }
 
 INotationSceneController* NotationSceneBase::sceneController() const

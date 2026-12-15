@@ -43,8 +43,8 @@ public:
 
     //! NOTE We need to set a "current" view controller that will "receive" commands, such as zoom.
     //! Don't forget to reset the current view controller when deleting, but only if it is the current one.
-    virtual void setSceneController(INotationSceneController* controller) = 0;
-    virtual INotationSceneController* sceneController() const = 0;
+    virtual void setSceneController(std::shared_ptr<INotationSceneController> controller) = 0;
+    virtual std::shared_ptr<INotationSceneController> sceneController() const = 0;
 
     //! NOTE Essentially answers the question whether the project is open
     virtual bool hasNotation() const = 0;

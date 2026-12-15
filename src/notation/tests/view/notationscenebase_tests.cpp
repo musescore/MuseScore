@@ -1141,12 +1141,6 @@ class ProductScene : public NotationSceneBase
 {
 public:
     using NotationSceneBase::NotationSceneBase;
-
-protected:
-    std::shared_ptr<NotationSceneInputController> createInputController() override
-    {
-        return std::make_shared<ProductInputController>(this, view()->viewInputController(), iocContext());
-    }
 };
 }
 
@@ -1165,9 +1159,7 @@ TEST_F(Notation_NotationSceneBaseTests, Init_CreatesTheControllers_TheSceneContr
     scene.init();
 
     //! [THEN] The controllers are created, the input controller is the product's one, both use the scene
-    ASSERT_NE(scene.view()->viewController(), nullptr);
-    ASSERT_NE(scene.view()->viewInputController(), nullptr);
-    EXPECT_NE(dynamic_cast<ProductInputController*>(scene.inputController()), nullptr);
+    ASSERT_NE(scene.view()->controller(), nullptr);
 }
 
 TEST_F(Notation_NotationSceneBaseTests, AdjustToViewSize_TheFirstTime_InitsTheZoomAndThePosition)
