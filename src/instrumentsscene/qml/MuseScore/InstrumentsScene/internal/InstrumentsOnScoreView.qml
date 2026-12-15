@@ -40,20 +40,25 @@ Item {
     property bool highlightsNewInstruments: false
 
     function addInstruments(instrumentIdList) {
-        const contentY = instrumentsView.contentY
-        const row = root.instrumentsOnScoreModel.addInstruments(instrumentIdList)
-
-        // The model is reset, which scrolls the list back to the top
-        instrumentsView.contentY = contentY
-        instrumentsView.forceLayout()
-
-        if (row >= 0) {
-            instrumentsView.positionViewAtIndex(row, ListView.Contain)
-        }
+        prv.keepScrollPosition(() => root.instrumentsOnScoreModel.addInstruments(instrumentIdList))
     }
 
     QtObject {
         id: prv
+
+        // change: returns the row to bring into view, or -1
+        function keepScrollPosition(change) {
+            const contentY = instrumentsView.contentY
+            const row = change()
+
+            // The model is reset, which scrolls the list back to the top
+            instrumentsView.contentY = contentY
+            instrumentsView.forceLayout()
+
+            if (row >= 0) {
+                instrumentsView.positionViewAtIndex(row, ListView.Contain)
+            }
+        }
 
         // group id -> expanded; collapsed by default
         property var expandedGroups: ({})
@@ -145,15 +150,7 @@ Item {
             enabled: root.instrumentsOnScoreModel.isSoloistAvailable
 
             onClicked: {
-                const contentY = instrumentsView.contentY
-                const row = root.instrumentsOnScoreModel.toggleSoloistForSelection()
-
-                instrumentsView.contentY = contentY
-                instrumentsView.forceLayout()
-
-                if (row >= 0) {
-                    instrumentsView.positionViewAtIndex(row, ListView.Contain)
-                }
+                prv.keepScrollPosition(() => root.instrumentsOnScoreModel.toggleSoloistForSelection())
             }
         }
 
@@ -168,10 +165,10 @@ Item {
             icon: IconCode.DELETE_TANK
             toolTipTitle: qsTrc("instruments", "Remove selected instruments from score")
 
-            enabled: root.instrumentsOnScoreModel.isRemovingAvailable
+            enabled: root.instrumentsOnScoreModel.hasSelection
 
             onClicked: {
-                root.instrumentsOnScoreModel.removeSelectedBlocks()
+                root.instrumentsOnScoreModel.removeSelection()
             }
         }
     }
@@ -207,11 +204,11 @@ Item {
             isGroupPressed: item.isInGroup && prv.pressedGroupId === item.sharedGroupId
 
             onClicked: function(mouse) {
-                root.instrumentsOnScoreModel.selectRowByBlocks(item.index, Boolean(mouse) && mouse.modifiers === Qt.ShiftModifier)
+                root.instrumentsOnScoreModel.selectRow(item.index, Boolean(mouse) && mouse.modifiers === Qt.ShiftModifier)
             }
 
             onRemoveSelectionRequested: {
-                root.instrumentsOnScoreModel.removeSelectedBlocks()
+                root.instrumentsOnScoreModel.removeSelection()
             }
 
             onSelectRequested: {

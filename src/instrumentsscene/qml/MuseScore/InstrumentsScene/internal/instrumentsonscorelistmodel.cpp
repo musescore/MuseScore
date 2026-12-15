@@ -24,11 +24,13 @@
 
 #include <algorithm>
 #include <set>
+#include <unordered_set>
 #include <utility>
-#include <vector>
 
 #include "async/notifylist.h"
 #include "containers.h"
+
+#include "uicomponents/qml/Muse/UiComponents/itemmultiselectionmodel.h"
 
 #include "log.h"
 
@@ -46,31 +48,21 @@ using namespace muse::async;
 using namespace mu::instrumentsscene;
 using namespace mu::notation;
 
-namespace mu::instrumentsscene {
-class InstrumentsOnScoreListModel::InstrumentItem : public QObject
-{
-public:
-    InstrumentItem(QObject* parent)
-        : QObject(parent)
-    {
-    }
-
-    QString id; // the instrument (template) id
-    ID partId; // existing instruments only
-    ID sharedPartId; // the shared part the instrument is on, or (group header) the shared part itself
-    QString name;
-    QString description; // new instruments only
-    bool isSoloist = false;
-    bool isExistingPart = false;
-    bool isSharedGroupHeader = false; // the header of a shared-staves group
-    bool hasTablatureVersion = false; // new instruments only: they can be added as tablature
-    TablatureOption tablatureOption = TablatureOption::Notation;
-};
-}
-
 InstrumentsOnScoreListModel::InstrumentsOnScoreListModel(QObject* parent)
-    : SelectableItemListModel(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
+    : QAbstractListModel(parent), muse::Contextable(muse::iocCtxForQmlObject(this)),
+    m_selection(new ItemMultiSelectionModel(this))
 {
+    connect(m_selection, &ItemMultiSelectionModel::selectionChanged, this,
+            [this](const QItemSelection& selected, const QItemSelection& deselected) {
+        for (const QItemSelectionRange& range : selected + deselected) {
+            emit dataChanged(range.topLeft(), range.bottomRight(), { RoleIsSelected });
+        }
+
+        emit selectionChanged();
+        emit isSoloistAvailableChanged();
+        emit isSelectionSoloistChanged();
+        updateMovingAvailability();
+    });
 }
 
 QVariant InstrumentsOnScoreListModel::data(const QModelIndex& index, int role) const
@@ -81,6 +73,8 @@ QVariant InstrumentsOnScoreListModel::data(const QModelIndex& index, int role) c
     }
 
     switch (role) {
+    case RoleIsSelected:
+        return m_selection->isSelected(index);
     case RoleName:
         return instrument->name;
     case RoleDescription:
@@ -99,70 +93,105 @@ QVariant InstrumentsOnScoreListModel::data(const QModelIndex& index, int role) c
         break;
     }
 
-    return SelectableItemListModel::data(index, role);
+    return QVariant();
 }
 
 bool InstrumentsOnScoreListModel::setData(const QModelIndex& index, const QVariant& value, int role)
 {
-    InstrumentItem* instrument = modelIndexToItem(index);
-    if (!instrument) {
+    const InstrumentItem* instrument = modelIndexToItem(index);
+    if (!instrument || role != RoleTablatureOption) {
         return false;
     }
 
-    switch (role) {
-    case RoleIsSoloist:
-        // Groups themselves can't be soloists (their instruments can)
-        if (instrument->isSharedGroupHeader) {
-            return false;
-        }
-
-        instrument->isSoloist = value.toBool();
-
-        // A group's instruments stay in their group
-        if (isGroupMember(instrument)) {
-            emit dataChanged(index, index, { RoleIsSoloist });
-        } else {
-            ItemList items = this->items();
-            items.removeAll(instrument);
-            insertInstrument(items, instrument);
-            setItems(items);
-        }
-        verifyScoreOrder();
-        emit soloistStateChanged();
-        return true;
-    case RoleTablatureOption: {
-        const int option = value.toInt();
-        if (!instrument->hasTablatureVersion || option < static_cast<int>(TablatureOption::Notation)
-            || option > static_cast<int>(TablatureOption::TablatureAndNotation)) {
-            return false;
-        }
-
-        instrument->tablatureOption = static_cast<TablatureOption>(option);
-        emit dataChanged(index, index, { RoleTablatureOption });
-        return true;
-    }
-    case RoleName:
-    case RoleDescription:
-        break;
-    default:
-        return SelectableItemListModel::setData(index, role);
+    const int option = value.toInt();
+    if (!instrument->hasTablatureVersion || option < static_cast<int>(TablatureOption::Notation)
+        || option > static_cast<int>(TablatureOption::TablatureAndNotation)) {
+        return false;
     }
 
-    return false;
+    m_instruments[index.row()].tablatureOption = static_cast<TablatureOption>(option);
+    emit dataChanged(index, index, { RoleTablatureOption });
+    return true;
+}
+
+int InstrumentsOnScoreListModel::rowCount(const QModelIndex&) const
+{
+    return static_cast<int>(m_instruments.size());
 }
 
 QHash<int, QByteArray> InstrumentsOnScoreListModel::roleNames() const
 {
-    QHash<int, QByteArray> roles = SelectableItemListModel::roleNames();
-    roles[RoleName] = "name";
-    roles[RoleDescription] = "description";
-    roles[RoleIsSoloist] = "isSoloist";
-    roles[RoleSharedGroupRole] = "sharedGroupRole";
-    roles[RoleSharedGroupId] = "sharedGroupId";
-    roles[RoleIsNew] = "isNew";
-    roles[RoleTablatureOption] = "tablatureOption";
+    static const QHash<int, QByteArray> roles {
+        { RoleIsSelected, "isSelected" },
+        { RoleName, "name" },
+        { RoleDescription, "description" },
+        { RoleIsSoloist, "isSoloist" },
+        { RoleSharedGroupRole, "sharedGroupRole" },
+        { RoleSharedGroupId, "sharedGroupId" },
+        { RoleIsNew, "isNew" },
+        { RoleTablatureOption, "tablatureOption" },
+    };
 
     return roles;
+}
+
+bool InstrumentsOnScoreListModel::hasSelection() const
+{
+    return m_selection->hasSelection();
+}
+
+bool InstrumentsOnScoreListModel::isMovingUpAvailable() const
+{
+    return m_isMovingUpAvailable;
+}
+
+bool InstrumentsOnScoreListModel::isMovingDownAvailable() const
+{
+    return m_isMovingDownAvailable;
+}
+
+void InstrumentsOnScoreListModel::updateMovingAvailability()
+{
+    const QList<int> rows = m_selection->selectedRows();
+    if (rows.isEmpty() || !isSelectionMovable(rows)) {
+        setIsMovingUpAvailable(false);
+        setIsMovingDownAvailable(false);
+        return;
+    }
+
+    const int firstBlockLast = blockLast(0);
+    const int lastBlockFirst = blockFirst(static_cast<int>(m_instruments.size()) - 1);
+
+    setIsMovingUpAvailable(*std::min_element(rows.cbegin(), rows.cend()) > firstBlockLast);
+    setIsMovingDownAvailable(*std::max_element(rows.cbegin(), rows.cend()) < lastBlockFirst);
+}
+
+void InstrumentsOnScoreListModel::setIsMovingUpAvailable(bool available)
+{
+    if (m_isMovingUpAvailable == available) {
+        return;
+    }
+
+    m_isMovingUpAvailable = available;
+    emit isMovingUpAvailableChanged();
+}
+
+void InstrumentsOnScoreListModel::setIsMovingDownAvailable(bool available)
+{
+    if (m_isMovingDownAvailable == available) {
+        return;
+    }
+
+    m_isMovingDownAvailable = available;
+    emit isMovingDownAvailableChanged();
+}
+
+bool InstrumentsOnScoreListModel::isSelectionMovable(const QList<int>& rows) const
+{
+    // a group's instruments can't be moved, unless the group isn't shown
+    return !m_showsSharedGroups || std::none_of(rows.cbegin(), rows.cend(), [this](int row) {
+        return m_instruments.at(row).isGroupMember();
+    });
 }
 
 QStringList InstrumentsOnScoreListModel::orders() const
@@ -184,20 +213,20 @@ int InstrumentsOnScoreListModel::currentOrderIndex() const
 
 bool InstrumentsOnScoreListModel::isSoloistAvailable() const
 {
-    const QList<int> rows = selection()->selectedRows();
+    const QList<int> rows = m_selection->selectedRows();
 
     // Not with a group selected, even along with instruments
     return !rows.isEmpty() && std::none_of(rows.cbegin(), rows.cend(), [this](int row) {
-        return static_cast<const InstrumentItem*>(items().at(row))->isSharedGroupHeader;
+        return m_instruments.at(row).isSharedGroupHeader;
     });
 }
 
 bool InstrumentsOnScoreListModel::isSelectionSoloist() const
 {
-    const QList<InstrumentItem*> instruments = selectedInstruments();
+    const QList<int> rows = selectedInstrumentRows();
 
-    return !instruments.isEmpty() && std::all_of(instruments.cbegin(), instruments.cend(), [](const InstrumentItem* instrument) {
-        return instrument->isSoloist;
+    return !rows.isEmpty() && std::all_of(rows.cbegin(), rows.cend(), [this](int row) {
+        return m_instruments.at(row).isSoloist;
     });
 }
 
@@ -211,7 +240,7 @@ void InstrumentsOnScoreListModel::load()
     INotationPtr notation = master ? master->notation() : nullptr;
     m_showsSharedGroups = notation && notation->style()->styleValue(StyleId::enableStaveSharing).toBool();
 
-    ItemList instruments;
+    InstrumentList instruments;
     instruments.reserve(static_cast<int>(parts.size()));
     m_sharedParts.clear();
 
@@ -228,8 +257,8 @@ void InstrumentsOnScoreListModel::load()
         }
 
         if (m_showsSharedGroups) {
-            InstrumentItem* header = createItem(sharedPart);
-            header->isSharedGroupHeader = true;
+            InstrumentItem header = createItem(sharedPart);
+            header.isSharedGroupHeader = true;
             instruments << header;
         }
 
@@ -238,24 +267,25 @@ void InstrumentsOnScoreListModel::load()
         }
     }
 
-    setItems(instruments);
+    setInstruments(instruments);
 
     loadOrders();
 }
 
-InstrumentsOnScoreListModel::InstrumentItem* InstrumentsOnScoreListModel::createItem(const Part* part)
+InstrumentsOnScoreListModel::InstrumentItem InstrumentsOnScoreListModel::createItem(const Part* part)
 {
-    InstrumentItem* instrument = new InstrumentItem(this);
-    instrument->id = part->instrument()->id();
-    instrument->partId = part->id();
-    instrument->isExistingPart = true;
-    instrument->name = part->partName();
-    instrument->isSoloist = part->soloist();
+    InstrumentItem instrument;
+    instrument.id = ++m_lastInstrumentItemId;
+    instrument.instrumentId = part->instrument()->id();
+    instrument.partId = part->id();
+    instrument.isExistingPart = true;
+    instrument.name = part->partName();
+    instrument.isSoloist = part->soloist();
 
     if (part->isSharedPart()) {
-        instrument->sharedPartId = part->id();
+        instrument.sharedPartId = part->id();
     } else if (const mu::engraving::SharedPart* sharedPart = part->sharedPart()) {
-        instrument->sharedPartId = sharedPart->id();
+        instrument.sharedPartId = sharedPart->id();
     }
 
     return instrument;
@@ -299,8 +329,8 @@ int InstrumentsOnScoreListModel::addInstruments(const QStringList& instrumentIdL
 {
     TRACEFUNC;
 
-    ItemList items = this->items();
-    ItemList added;
+    InstrumentList instruments = m_instruments;
+    int firstRow = -1;
 
     for (const QString& id : instrumentIdList) {
         const InstrumentTemplate& templ = repository()->instrumentTemplate(id);
@@ -308,68 +338,57 @@ int InstrumentsOnScoreListModel::addInstruments(const QStringList& instrumentIdL
             continue;
         }
 
-        InstrumentItem* instrument = new InstrumentItem(this);
+        InstrumentItem instrument;
+        instrument.id = ++m_lastInstrumentItemId;
+        instrument.instrumentId = templ.id;
+        instrument.name = formatInstrumentTitle(templ.trackName, templ.trait).toQString();
+        instrument.description = templ.description.toQString();
+        instrument.hasTablatureVersion = mu::engraving::searchTablatureTemplate(templ.id) != nullptr;
 
-        instrument->id = templ.id;
-        instrument->name = formatInstrumentTitle(templ.trackName, templ.trait).toQString();
-        instrument->description = templ.description.toQString();
-        instrument->hasTablatureVersion = mu::engraving::searchTablatureTemplate(templ.id) != nullptr;
-
-        insertInstrument(items, instrument);
-        added << instrument;
-    }
-
-    setItems(items);
-    verifyScoreOrder();
-
-    // A later instrument can be inserted above an earlier one
-    int firstRow = -1;
-    for (const QObject* item : added) {
-        const int row = static_cast<int>(items.indexOf(item));
+        // Inserting above an earlier instrument shifts it down
+        const int row = insertInstrument(instruments, instrument);
         firstRow = firstRow < 0 ? row : std::min(firstRow, row);
     }
+
+    setInstruments(instruments);
+    verifyScoreOrder();
 
     return firstRow;
 }
 
-void InstrumentsOnScoreListModel::selectRowByBlocks(int row, bool extend)
+void InstrumentsOnScoreListModel::selectRow(int row, bool extend)
 {
-    if (!extend || !selection()->hasSelection()) {
-        selectRow(row);
+    if (!extend || !m_selection->hasSelection()) {
+        m_selection->select(index(row));
         return;
     }
 
-    const int anchorRow = selection()->selectedIndexes().last().row();
-    auto anchor = static_cast<const InstrumentItem*>(items().at(anchorRow));
-    auto clicked = static_cast<const InstrumentItem*>(items().at(row));
-    const bool isInOneGroup = isGroupMember(anchor) && isGroupMember(clicked) && anchor->sharedPartId == clicked->sharedPartId;
+    const int anchorRow = m_selection->selectedIndexes().last().row();
+    const InstrumentItem& anchor = m_instruments.at(anchorRow);
+    const InstrumentItem& clicked = m_instruments.at(row);
+    const bool isInOneGroup = anchor.isInGroupOf(clicked) && clicked.isGroupMember();
 
     // A range across groups leaves out their instruments
     QItemSelection range;
     for (int rangeRow = std::min(anchorRow, row); rangeRow <= std::max(anchorRow, row); ++rangeRow) {
-        if (rangeRow == row || isInOneGroup || !m_showsSharedGroups || !isGroupMember(static_cast<const InstrumentItem*>(items().at(rangeRow)))) {
+        if (rangeRow == row || isInOneGroup || !m_showsSharedGroups || !m_instruments.at(rangeRow).isGroupMember()) {
             range.select(index(rangeRow), index(rangeRow));
         }
     }
 
-    selection()->select(range, QItemSelectionModel::Select);
+    m_selection->select(range, QItemSelectionModel::Select);
 }
 
-void InstrumentsOnScoreListModel::moveSelectedBlocksUp()
+void InstrumentsOnScoreListModel::moveSelectionUp()
 {
-    const std::vector<RowRange> selected = selectedBlocks();
-    if (selected.empty() || selected.front().first == 0) {
+    if (!m_isMovingUpAvailable) {
         return;
     }
 
+    const std::vector<RowRange> selected = selectedBlocks();
+
     // Gathered, in order, above the block above the first one (an instrument, or a whole group), which closes the gaps
-    int destinationRow = 0;
-    for (const RowRange& block : blocks(items())) {
-        if (block.last == selected.front().first - 1) {
-            destinationRow = block.first;
-            break;
-        }
-    }
+    int destinationRow = blockFirst(selected.front().first - 1);
 
     // Moving a block up doesn't shift the selected blocks below it
     for (const RowRange& block : selected) {
@@ -379,23 +398,21 @@ void InstrumentsOnScoreListModel::moveSelectedBlocksUp()
 
         destinationRow += block.count();
     }
+
+    updateMovingAvailability();
+    verifyScoreOrder();
 }
 
-void InstrumentsOnScoreListModel::moveSelectedBlocksDown()
+void InstrumentsOnScoreListModel::moveSelectionDown()
 {
-    const std::vector<RowRange> selected = selectedBlocks();
-    if (selected.empty() || selected.back().last == rowCount() - 1) {
+    if (!m_isMovingDownAvailable) {
         return;
     }
 
+    const std::vector<RowRange> selected = selectedBlocks();
+
     // Gathered, in order, below the block below the last one
-    int destinationRow = rowCount() - 1;
-    for (const RowRange& block : blocks(items())) {
-        if (block.first == selected.back().last + 1) {
-            destinationRow = block.last;
-            break;
-        }
-    }
+    int destinationRow = blockLast(selected.back().last + 1);
 
     // From the bottom up: moving a block down doesn't shift the selected blocks above it
     for (auto it = selected.crbegin(); it != selected.crend(); ++it) {
@@ -405,86 +422,92 @@ void InstrumentsOnScoreListModel::moveSelectedBlocksDown()
 
         destinationRow -= it->count();
     }
+
+    updateMovingAvailability();
+    verifyScoreOrder();
 }
 
-void InstrumentsOnScoreListModel::removeSelectedBlocks()
+void InstrumentsOnScoreListModel::removeSelection()
 {
-    const ItemList& items = this->items();
+    if (!hasSelection()) {
+        return;
+    }
 
-    // removing a group's header, or all its instruments, removes both
-    for (const RowRange& block : blocks(items)) {
-        if (!static_cast<const InstrumentItem*>(items.at(block.first))->isSharedGroupHeader) {
+    InstrumentList remaining;
+    for (const RowRange& block : blocks(m_instruments)) {
+        bool allInstrumentsSelected = true;
+        for (int row = block.first + 1; row <= block.last && allInstrumentsSelected; ++row) {
+            allInstrumentsSelected = m_selection->isSelected(index(row));
+        }
+
+        // removing a group's header, or all its instruments, removes both
+        const bool isHeader = m_instruments.at(block.first).isSharedGroupHeader;
+        if (isHeader && (allInstrumentsSelected || m_selection->isSelected(index(block.first)))) {
             continue;
         }
 
-        bool allInstrumentsSelected = true;
-        for (int row = block.first + 1; row <= block.last && allInstrumentsSelected; ++row) {
-            allInstrumentsSelected = selection()->isSelected(index(row));
-        }
-
-        if (allInstrumentsSelected || selection()->isSelected(index(block.first))) {
-            selection()->select(QItemSelection(index(block.first), index(block.last)), QItemSelectionModel::Select);
+        for (int row = block.first; row <= block.last; ++row) {
+            if (!m_selection->isSelected(index(row))) {
+                remaining << m_instruments.at(row);
+            }
         }
     }
 
-    SelectableItemListModel::removeSelection();
+    setInstruments(remaining);
+    verifyScoreOrder();
 }
 
 int InstrumentsOnScoreListModel::toggleSoloistForSelection()
 {
-    const QList<InstrumentItem*> instruments = selectedInstruments();
-    if (instruments.isEmpty()) {
+    const QList<int> instrumentRows = selectedInstrumentRows();
+    if (instrumentRows.isEmpty()) {
         return -1;
     }
 
     // In a mixed selection, all of them become soloists
     const bool makeSoloists = !isSelectionSoloist();
 
-    ItemList items = this->items();
-
-    // setItems() clears the selection: it's restored afterwards, so that the selection can be toggled back
-    ItemList selectedItems;
-    for (int row : selection()->selectedRows()) {
-        selectedItems << items.at(row);
+    for (int row : instrumentRows) {
+        m_instruments[row].isSoloist = makeSoloists;
     }
 
-    bool reordered = false;
-    for (InstrumentItem* instrument : instruments) {
-        instrument->isSoloist = makeSoloists;
+    InstrumentList reorderedInstruments = m_instruments;
+    InstrumentList movedInstruments;
 
-        // Soloists are sorted separately, but a group's instruments stay in their group
-        if (isGroupMember(instrument)) {
-            const QModelIndex changed = index(static_cast<int>(this->items().indexOf(instrument)));
-            emit dataChanged(changed, changed, { RoleIsSoloist });
-        } else {
-            items.removeAll(instrument);
-            insertInstrument(items, instrument);
-            reordered = true;
+    // Soloists are sorted separately, but a group's instruments stay in their group
+    for (int row : instrumentRows) {
+        const InstrumentItem& instrument = m_instruments.at(row);
+        if (instrument.isGroupMember()) {
+            emit dataChanged(index(row), index(row), { RoleIsSoloist });
+            continue;
         }
+
+        movedInstruments << instrument;
+    }
+
+    reorderedInstruments.removeIf([&movedInstruments](const InstrumentItem& item) {
+        return std::any_of(movedInstruments.cbegin(), movedInstruments.cend(), [&item](const InstrumentItem& moved) {
+            return moved.id == item.id;
+        });
+    });
+
+    for (const InstrumentItem& instrument : movedInstruments) {
+        insertInstrument(reorderedInstruments, instrument);
     }
 
     int firstRow = -1;
 
-    if (reordered) {
-        setItems(items);
+    if (!movedInstruments.isEmpty()) {
+        // Kept, so that the selection can be toggled back
+        setInstruments(reorderedInstruments, true);
 
-        QItemSelection restored;
-        for (const QObject* item : selectedItems) {
-            const int row = static_cast<int>(items.indexOf(item));
-            const QModelIndex selected = index(row);
-            restored.select(selected, selected);
-
-            if (firstRow < 0 || row < firstRow) {
-                firstRow = row;
-            }
-        }
-        selection()->select(restored, QItemSelectionModel::Select);
+        const QList<int> rows = m_selection->selectedRows();
+        firstRow = *std::min_element(rows.cbegin(), rows.cend());
     }
 
     verifyScoreOrder();
 
-    // Also when only the soloist flags changed, not the selection
-    emit soloistStateChanged();
+    emit isSelectionSoloistChanged();
 
     return firstRow;
 }
@@ -505,7 +528,7 @@ QVariantList InstrumentsOnScoreListModel::instruments() const
     TRACEFUNC;
 
     QVariantList result;
-    result.reserve(items().size() + static_cast<int>(m_sharedParts.size()));
+    result.reserve(m_instruments.size() + static_cast<int>(m_sharedParts.size()));
 
     auto appendPart = [&result](const ID& partId, const QString& instrumentId, bool isExistingPart, bool isSoloist,
                                 TablatureOption tablatureOption = TablatureOption::Notation) {
@@ -523,21 +546,20 @@ QVariantList InstrumentsOnScoreListModel::instruments() const
     //! instrument, so they stay. A shared part none of whose instruments are left is removed
     std::set<ID> listedSharedParts;
 
-    for (const QObject* item : items()) {
-        auto instrument = static_cast<const InstrumentItem*>(item);
-        if (instrument->isSharedGroupHeader) {
+    for (const InstrumentItem& instrument : m_instruments) {
+        if (instrument.isSharedGroupHeader) {
             continue;
         }
 
-        const ID& sharedPartId = instrument->sharedPartId;
+        const ID& sharedPartId = instrument.sharedPartId;
         if (sharedPartId.isValid() && listedSharedParts.insert(sharedPartId).second) {
             if (auto it = m_sharedParts.find(sharedPartId); it != m_sharedParts.end()) {
                 appendPart(sharedPartId, it->second, true, false);
             }
         }
 
-        appendPart(instrument->partId, instrument->id, instrument->isExistingPart, instrument->isSoloist,
-                   instrument->tablatureOption);
+        appendPart(instrument.partId, instrument.instrumentId, instrument.isExistingPart, instrument.isSoloist,
+                   instrument.tablatureOption);
     }
 
     return result;
@@ -550,12 +572,11 @@ bool InstrumentsOnScoreListModel::isSharedGroupSelected(const QString& sharedGro
     }
 
     const ID groupId(sharedGroupId);
-    const ItemList& items = this->items();
 
-    for (int row = 0; row < items.size(); ++row) {
-        auto instrument = static_cast<const InstrumentItem*>(items.at(row));
-        if (instrument->isSharedGroupHeader && instrument->sharedPartId == groupId) {
-            return selection()->isSelected(index(row));
+    for (int row = 0; row < m_instruments.size(); ++row) {
+        const InstrumentItem& instrument = m_instruments.at(row);
+        if (instrument.isSharedGroupHeader && instrument.sharedPartId == groupId) {
+            return m_selection->isSelected(index(row));
         }
     }
 
@@ -579,62 +600,46 @@ void InstrumentsOnScoreListModel::doSetCurrentOrderIndex(int index)
     emit currentOrderChanged();
 }
 
-QList<InstrumentsOnScoreListModel::InstrumentItem*> InstrumentsOnScoreListModel::selectedInstruments() const
+QList<int> InstrumentsOnScoreListModel::selectedInstrumentRows() const
 {
-    QList<int> rows = selection()->selectedRows();
+    QList<int> rows = m_selection->selectedRows();
     std::sort(rows.begin(), rows.end());
 
     // Groups themselves can't be soloists (their instruments can)
-    QList<InstrumentItem*> result;
-    result.reserve(rows.size());
+    rows.removeIf([this](int row) {
+        return m_instruments.at(row).isSharedGroupHeader;
+    });
 
-    for (int row : rows) {
-        auto instrument = static_cast<InstrumentItem*>(items().at(row));
-        if (!instrument->isSharedGroupHeader) {
-            result << instrument;
-        }
-    }
-
-    return result;
+    return rows;
 }
 
 InstrumentsOnScoreListModel::SharedGroupRole InstrumentsOnScoreListModel::sharedGroupRole(int row) const
 {
-    const ItemList& items = this->items();
-    if (!m_showsSharedGroups || row < 0 || row >= items.size()) {
+    if (!m_showsSharedGroups) {
         return NotInGroup;
     }
 
-    auto instrument = static_cast<const InstrumentItem*>(items.at(row));
-    if (!instrument->sharedPartId.isValid()) {
+    const InstrumentItem& instrument = m_instruments.at(row);
+    if (!instrument.sharedPartId.isValid()) {
         return NotInGroup;
     }
 
-    if (instrument->isSharedGroupHeader) {
+    if (instrument.isSharedGroupHeader) {
         return GroupHeader;
     }
 
-    auto next = row + 1 < items.size() ? static_cast<const InstrumentItem*>(items.at(row + 1)) : nullptr;
-    const bool nextIsMember = next && !next->isSharedGroupHeader && next->sharedPartId == instrument->sharedPartId;
+    const bool nextIsMember = row + 1 < m_instruments.size() && m_instruments.at(row + 1).isInGroupOf(instrument);
 
     return nextIsMember ? GroupMember : GroupLastMember;
 }
 
-bool InstrumentsOnScoreListModel::isGroupMember(const InstrumentItem* instrument) const
-{
-    return !instrument->isSharedGroupHeader && instrument->sharedPartId.isValid();
-}
-
-std::vector<InstrumentsOnScoreListModel::RowRange> InstrumentsOnScoreListModel::blocks(const ItemList& instruments) const
+std::vector<InstrumentsOnScoreListModel::RowRange> InstrumentsOnScoreListModel::blocks(const InstrumentList& instruments) const
 {
     // a group's header (sharing on only) with its instruments, or a single row
     std::vector<RowRange> result;
 
     for (int row = 0; row < instruments.size(); ++row) {
-        auto instrument = static_cast<const InstrumentItem*>(instruments.at(row));
-
-        auto previous = result.empty() ? nullptr : static_cast<const InstrumentItem*>(instruments.at(result.back().first));
-        const bool continuesGroup = previous && isGroupMember(instrument) && instrument->sharedPartId == previous->sharedPartId;
+        const bool continuesGroup = !result.empty() && instruments.at(row).isInGroupOf(instruments.at(result.back().first));
 
         if (continuesGroup) {
             result.back().last = row;
@@ -646,35 +651,42 @@ std::vector<InstrumentsOnScoreListModel::RowRange> InstrumentsOnScoreListModel::
     return result;
 }
 
-int InstrumentsOnScoreListModel::sortingIndex(const ItemList& instruments, const RowRange& block) const
+int InstrumentsOnScoreListModel::blockFirst(int row) const
+{
+    while (row > 0 && m_instruments.at(row).isInGroupOf(m_instruments.at(row - 1))) {
+        --row;
+    }
+
+    return row;
+}
+
+int InstrumentsOnScoreListModel::blockLast(int row) const
+{
+    const int first = blockFirst(row);
+    while (row + 1 < m_instruments.size() && m_instruments.at(row + 1).isInGroupOf(m_instruments.at(first))) {
+        ++row;
+    }
+
+    return row;
+}
+
+int InstrumentsOnScoreListModel::sortingIndex(const InstrumentList& instruments, const RowRange& block) const
 {
     // a group is sorted by its first instrument, not its header
-    auto first = static_cast<const InstrumentItem*>(instruments.at(block.first));
-    const int row = first->isSharedGroupHeader && block.count() > 1 ? block.first + 1 : block.first;
-    auto instrument = static_cast<const InstrumentItem*>(instruments.at(row));
+    const int row = instruments.at(block.first).isSharedGroupHeader && block.count() > 1 ? block.first + 1 : block.first;
+    const InstrumentItem& instrument = instruments.at(row);
 
-    return currentScoreOrder().instrumentSortingIndex(instrument->id, instrument->isSoloist);
+    return currentScoreOrder().instrumentSortingIndex(instrument.instrumentId, instrument.isSoloist);
 }
 
 std::vector<InstrumentsOnScoreListModel::RowRange> InstrumentsOnScoreListModel::selectedBlocks() const
 {
-    const ItemList& items = this->items();
-
-    // a group's instruments can't be moved, unless the group isn't shown
-    if (m_showsSharedGroups) {
-        for (int row : selection()->selectedRows()) {
-            if (isGroupMember(static_cast<const InstrumentItem*>(items.at(row)))) {
-                return {};
-            }
-        }
-    }
-
     // A selected header, or (group not shown) instrument, brings the whole group
     std::vector<RowRange> result;
-    for (const RowRange& block : blocks(items)) {
+    for (const RowRange& block : blocks(m_instruments)) {
         bool isBlockSelected = false;
         for (int row = block.first; row <= block.last && !isBlockSelected; ++row) {
-            isBlockSelected = selection()->isSelected(index(row));
+            isBlockSelected = m_selection->isSelected(index(row));
         }
 
         if (isBlockSelected) {
@@ -685,29 +697,70 @@ std::vector<InstrumentsOnScoreListModel::RowRange> InstrumentsOnScoreListModel::
     return result;
 }
 
+void InstrumentsOnScoreListModel::setInstruments(const InstrumentList& instruments, bool keepSelection)
+{
+    std::unordered_set<int> selectedIds;
+    if (keepSelection) {
+        for (int row : m_selection->selectedRows()) {
+            selectedIds.insert(m_instruments.at(row).id);
+        }
+    }
+
+    beginResetModel();
+    m_selection->clear();
+    m_instruments = instruments;
+    endResetModel();
+
+    emit countChanged();
+
+    if (selectedIds.empty()) {
+        return;
+    }
+
+    QItemSelection restored;
+    for (int row = 0; row < m_instruments.size(); ++row) {
+        if (selectedIds.contains(m_instruments.at(row).id)) {
+            restored.select(index(row), index(row));
+        }
+    }
+
+    m_selection->select(restored, QItemSelectionModel::Select);
+}
+
 void InstrumentsOnScoreListModel::moveBlock(const RowRange& block, int destinationRow)
 {
     // destinationRow: where the block's first row (moving up) / last row (moving down) ends up
-    // the base's moveRows() is private
-    QAbstractItemModel* model = this;
-    model->moveRows(QModelIndex(), block.first, block.count(), QModelIndex(), destinationRow);
+    const bool movingUp = destinationRow < block.first;
+
+    beginMoveRows(QModelIndex(), block.first, block.last, QModelIndex(), movingUp ? destinationRow : destinationRow + 1);
+
+    if (movingUp) {
+        std::rotate(m_instruments.begin() + destinationRow, m_instruments.begin() + block.first, m_instruments.begin() + block.last + 1);
+    } else {
+        std::rotate(m_instruments.begin() + block.first, m_instruments.begin() + block.last + 1,
+                    m_instruments.begin() + destinationRow + 1);
+    }
+
+    endMoveRows();
 }
 
 void InstrumentsOnScoreListModel::updateInstrumentsOrder()
 {
-    ItemList items = this->items();
-    sortInstruments(items);
-    setItems(items);
+    InstrumentList instruments = m_instruments;
+    sortInstruments(instruments);
+    setInstruments(instruments);
 }
 
-void InstrumentsOnScoreListModel::sortInstruments(ItemList& instruments)
+void InstrumentsOnScoreListModel::sortInstruments(InstrumentList& instruments)
 {
     TRACEFUNC;
 
     //! NOTE Groups are sorted as a whole. The sorting index is worked out once per block: it searches all
     //! instrument templates
+    const std::vector<RowRange> instrumentBlocks = blocks(instruments);
     std::vector<std::pair<int, RowRange> > keyed;
-    for (const RowRange& block : blocks(instruments)) {
+    keyed.reserve(instrumentBlocks.size());
+    for (const RowRange& block : instrumentBlocks) {
         keyed.emplace_back(sortingIndex(instruments, block), block);
     }
 
@@ -716,7 +769,7 @@ void InstrumentsOnScoreListModel::sortInstruments(ItemList& instruments)
         return a.first < b.first;
     });
 
-    ItemList sorted;
+    InstrumentList sorted;
     sorted.reserve(instruments.size());
     for (const auto& entry : keyed) {
         sorted << instruments.mid(entry.second.first, entry.second.count());
@@ -725,25 +778,30 @@ void InstrumentsOnScoreListModel::sortInstruments(ItemList& instruments)
     instruments = std::move(sorted);
 }
 
-void InstrumentsOnScoreListModel::insertInstrument(ItemList& instruments, InstrumentItem* newInstrument)
+int InstrumentsOnScoreListModel::insertInstrument(InstrumentList& instruments, const InstrumentItem& newInstrument)
 {
-    const int newIndex = currentScoreOrder().instrumentSortingIndex(newInstrument->id, newInstrument->isSoloist);
+    const int newIndex = currentScoreOrder().instrumentSortingIndex(newInstrument.instrumentId, newInstrument.isSoloist);
 
     // Never in among a group's instruments
     for (const RowRange& block : blocks(instruments)) {
         if (sortingIndex(instruments, block) > newIndex) {
             instruments.insert(block.first, newInstrument);
-            return;
+            return block.first;
         }
     }
 
     instruments << newInstrument;
+    return static_cast<int>(instruments.size()) - 1;
 }
 
-InstrumentsOnScoreListModel::InstrumentItem* InstrumentsOnScoreListModel::modelIndexToItem(const QModelIndex& index) const
+const InstrumentsOnScoreListModel::InstrumentItem* InstrumentsOnScoreListModel::modelIndexToItem(const QModelIndex& index) const
 {
-    //! NOTE All items are InstrumentItems; item() returns null for an invalid index
-    return static_cast<InstrumentItem*>(item(index));
+    const int row = index.row();
+    if (row < 0 || row >= m_instruments.size()) {
+        return nullptr;
+    }
+
+    return &m_instruments.at(row);
 }
 
 const ScoreOrder& InstrumentsOnScoreListModel::currentScoreOrder() const
@@ -756,37 +814,15 @@ const ScoreOrder& InstrumentsOnScoreListModel::currentScoreOrder() const
     return m_scoreOrders.at(m_currentOrderIndex);
 }
 
-void InstrumentsOnScoreListModel::onUpdateOperationsAvailability()
-{
-    SelectableItemListModel::onUpdateOperationsAvailability();
-
-    const std::vector<RowRange> selected = selectedBlocks();
-    setIsMovingUpAvailable(!selected.empty() && selected.front().first > 0);
-    setIsMovingDownAvailable(!selected.empty() && selected.back().last < rowCount() - 1);
-
-    emit soloistStateChanged();
-}
-
-void InstrumentsOnScoreListModel::onRowsMoved()
-{
-    verifyScoreOrder();
-}
-
-void InstrumentsOnScoreListModel::onRowsRemoved()
-{
-    verifyScoreOrder();
-}
-
 bool InstrumentsOnScoreListModel::matchesScoreOrder() const
 {
-    const ItemList& instruments = items();
-    const std::vector<RowRange> instrumentBlocks = blocks(instruments);
+    const std::vector<RowRange> instrumentBlocks = blocks(m_instruments);
 
     std::vector<int> blockIndices;
     blockIndices.reserve(instrumentBlocks.size());
 
     for (const RowRange& block : instrumentBlocks) {
-        blockIndices.push_back(sortingIndex(instruments, block));
+        blockIndices.push_back(sortingIndex(m_instruments, block));
     }
 
     return currentScoreOrder().isScoreOrder(blockIndices);

@@ -461,7 +461,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, Instruments_CombineOff
 
     // [WHEN] C is moved up
     m_model->selectRow(2);
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
 
     // [THEN] B moves with it, above A
     EXPECT_EQ(rowNames(), QStringList({ "B", "C", "A" }));
@@ -482,14 +482,14 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, Instruments_KeepsShare
 
     // [WHEN] B is removed
     m_model->selectRow(1);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] S is kept with C
     EXPECT_EQ(keptPartIds(), std::vector<ID>({ a->id(), s->id(), c->id() }));
 
     // [WHEN] C is removed too
     m_model->selectRow(1);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] S is removed with its last instrument
     EXPECT_EQ(keptPartIds(), std::vector<ID>({ a->id() }));
@@ -563,27 +563,6 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, AddInstruments_Inserts
 }
 
 // ---- setData()
-
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_Soloist_MovesToSoloists)
-{
-    // [GIVEN] A flute and a violin, in orchestral order
-    m_scoreOrder = m_orders.at(0);
-    addPart(u"A", u"flute");
-    const Part* b = addPart(u"B", u"violin");
-    m_model->load();
-
-    // [WHEN] The violin is made a soloist
-    EXPECT_TRUE(m_model->setData(m_model->index(1), true, role("isSoloist")));
-
-    // [THEN] It moves to the soloists, at the top
-    EXPECT_EQ(rowNames(), QStringList({ "B", "A" }));
-    EXPECT_TRUE(rowData(0, "isSoloist").toBool());
-
-    // [THEN] It's made a soloist on accepting
-    const QVariantMap kept = keptInstrument(0);
-    EXPECT_EQ(kept.value("partId").toString(), b->id().toQString());
-    EXPECT_TRUE(kept.value("isSoloist").toBool());
-}
 
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_TablatureOption_KeptOnAccepting)
 {
@@ -752,7 +731,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_Remove
 
     // [WHEN] A is removed
     m_model->selectRow(0);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] Only B is listed, and kept on accepting
     EXPECT_EQ(rowNames(), QStringList({ "B" }));
@@ -769,7 +748,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionDown_Move
 
     // [WHEN] A is moved down
     m_model->selectRow(0);
-    m_model->moveSelectedBlocksDown();
+    m_model->moveSelectionDown();
 
     // [THEN] It's below B
     EXPECT_EQ(rowNames(), QStringList({ "B", "A", "C" }));
@@ -786,7 +765,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, OperationsAvailability
     // [THEN] Nothing can be moved or removed
     EXPECT_FALSE(m_model->isMovingUpAvailable());
     EXPECT_FALSE(m_model->isMovingDownAvailable());
-    EXPECT_FALSE(m_model->isRemovingAvailable());
+    EXPECT_FALSE(m_model->hasSelection());
 
     // [WHEN] The first row is selected
     m_model->selectRow(0);
@@ -794,7 +773,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, OperationsAvailability
     // [THEN] It can be moved down and removed, not moved up
     EXPECT_FALSE(m_model->isMovingUpAvailable());
     EXPECT_TRUE(m_model->isMovingDownAvailable());
-    EXPECT_TRUE(m_model->isRemovingAvailable());
+    EXPECT_TRUE(m_model->hasSelection());
 
     // [WHEN] The last row is selected
     m_model->selectRow(2);
@@ -814,14 +793,14 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveOutOfOrder_Customi
 
     // [WHEN] The violin is moved above the flute
     m_model->selectRow(1);
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
 
     // [THEN] The order becomes customized
     EXPECT_EQ(m_model->orders(), QStringList({ "Orchestral", "Orchestral (Customized)", "Choral", "Custom" }));
     EXPECT_EQ(m_model->currentOrderIndex(), 1);
 
     // [WHEN] It's moved back
-    m_model->moveSelectedBlocksDown();
+    m_model->moveSelectionDown();
 
     // [THEN] The order is orchestral again
     EXPECT_EQ(m_model->orders(), QStringList({ "Orchestral", "Choral", "Custom" }));
@@ -904,7 +883,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionUp_GroupH
 
     // [WHEN] S's header is moved up
     m_model->selectRow(1);
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
 
     // [THEN] The whole group moves above A
     EXPECT_EQ(rowNames(), QStringList({ "S", "B", "C", "A" }));
@@ -922,7 +901,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionDown_Skip
 
     // [WHEN] A is moved down
     m_model->selectRow(0);
-    m_model->moveSelectedBlocksDown();
+    m_model->moveSelectionDown();
 
     // [THEN] It goes below the whole group, not in among its instruments
     EXPECT_EQ(rowNames(), QStringList({ "S", "B", "C", "A" }));
@@ -945,10 +924,10 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveAvailability_Group
     // [THEN] It can't be moved, but can be removed
     EXPECT_FALSE(m_model->isMovingUpAvailable());
     EXPECT_FALSE(m_model->isMovingDownAvailable());
-    EXPECT_TRUE(m_model->isRemovingAvailable());
+    EXPECT_TRUE(m_model->hasSelection());
 
     // [WHEN] Moving it is asked for anyway
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
 
     // [THEN] Nothing moves
     EXPECT_EQ(rowNames(), QStringList({ "A", "S", "B", "C", "D" }));
@@ -975,7 +954,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionUp_Select
     EXPECT_TRUE(m_model->isMovingDownAvailable());
 
     // [WHEN] They're moved up
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
 
     // [THEN] Both groups are above A, in order, with X below them
     EXPECT_EQ(rowNames(), QStringList({ "S", "B", "T", "C", "A", "X", "Y" }));
@@ -999,7 +978,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionDown_Sele
 
     // [WHEN] Both headers are selected, and moved down
     selectRows({ 1, 4 });
-    m_model->moveSelectedBlocksDown();
+    m_model->moveSelectionDown();
 
     // [THEN] Both groups are below Y, in order
     EXPECT_EQ(rowNames(), QStringList({ "A", "X", "Y", "S", "B", "T", "C" }));
@@ -1019,7 +998,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionUp_Instru
 
     // [WHEN] B and S's header are selected and moved up
     selectRows({ 1, 2 });
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
 
     // [THEN] B and the whole group move above A
     EXPECT_EQ(rowNames(), QStringList({ "B", "S", "C", "D", "A" }));
@@ -1097,7 +1076,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_Soloist_GroupI
     EXPECT_TRUE(rowData(2, "isSoloist").toBool());
 }
 
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SelectRowByBlocks_RangeAcrossGroups_SkipsMembers)
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SelectRow_RangeAcrossGroups_SkipsMembers)
 {
     // [GIVEN] Combine is on; B and C on a shared part S, D and E on a shared part T, then F
     setCombineOnSharedStaves(true);
@@ -1111,8 +1090,8 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SelectRowByBlocks_Rang
     m_model->load(); // S B C T D E F
 
     // [WHEN] S's header is selected, then T's header with Shift
-    m_model->selectRowByBlocks(0, false);
-    m_model->selectRowByBlocks(3, true);
+    m_model->selectRow(0, false);
+    m_model->selectRow(3, true);
 
     // [THEN] Only the headers are selected, not S's instruments in between
     EXPECT_EQ(selectedRows(), QList<int>({ 0, 3 }));
@@ -1121,7 +1100,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SelectRowByBlocks_Rang
     EXPECT_TRUE(m_model->isMovingDownAvailable());
 }
 
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SelectRowByBlocks_RangeInGroup_KeepsMembers)
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SelectRow_RangeInGroup_KeepsMembers)
 {
     // [GIVEN] Combine is on; B, C and D on a shared part S
     setCombineOnSharedStaves(true);
@@ -1132,8 +1111,8 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SelectRowByBlocks_Rang
     m_model->load(); // S B C D
 
     // [WHEN] B is selected, then D with Shift
-    m_model->selectRowByBlocks(1, false);
-    m_model->selectRowByBlocks(3, true);
+    m_model->selectRow(1, false);
+    m_model->selectRow(3, true);
 
     // [THEN] B, C and D are selected
     EXPECT_EQ(selectedRows(), QList<int>({ 1, 2, 3 }));
@@ -1252,7 +1231,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_SplitG
 
     // [WHEN] S's header is removed
     m_model->selectRow(0);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] Both its instruments are removed with it
     EXPECT_EQ(rowNames(), QStringList({ "A" }));
@@ -1271,9 +1250,9 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, Instruments_CombineOn_
 
     // [WHEN] A is moved above the group's header
     m_model->selectRow(3);
-    m_model->moveSelectedBlocksUp();
-    m_model->moveSelectedBlocksUp();
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
+    m_model->moveSelectionUp();
+    m_model->moveSelectionUp();
 
     // [THEN] S is kept where its header is listed, as an existing part
     EXPECT_EQ(keptPartIds(), std::vector<ID>({ a->id(), s->id(), b->id(), c->id() }));
@@ -1292,7 +1271,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_GroupH
 
     // [WHEN] The group's header is removed
     m_model->selectRow(1);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] B and C are removed with S
     EXPECT_EQ(rowNames(), QStringList({ "A" }));
@@ -1311,7 +1290,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_AllGro
 
     // [WHEN] B and C are removed together
     selectRows({ 2, 3 });
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] S is removed with them
     EXPECT_EQ(rowNames(), QStringList({ "A" }));
@@ -1330,7 +1309,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_LastGr
 
     // [WHEN] B is removed
     m_model->selectRow(2);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] S is kept with C
     EXPECT_EQ(rowNames(), QStringList({ "A", "S", "C" }));
@@ -1338,7 +1317,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_LastGr
 
     // [WHEN] C, the group's last instrument, is removed
     m_model->selectRow(2);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] S is removed with it
     EXPECT_EQ(rowNames(), QStringList({ "A" }));

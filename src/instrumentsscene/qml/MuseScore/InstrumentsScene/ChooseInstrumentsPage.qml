@@ -239,7 +239,7 @@ Rectangle {
                 toolTipTitle: qsTrc("instruments", "Move selected instruments up")
 
                 onClicked: {
-                    root.instrumentsOnScoreModel.moveSelectedBlocksUp()
+                    root.instrumentsOnScoreModel.moveSelectionUp()
                 }
             }
 
@@ -254,7 +254,7 @@ Rectangle {
                 toolTipTitle: qsTrc("instruments", "Move selected instruments down")
 
                 onClicked: {
-                    root.instrumentsOnScoreModel.moveSelectedBlocksDown()
+                    root.instrumentsOnScoreModel.moveSelectionDown()
                 }
             }
         }
