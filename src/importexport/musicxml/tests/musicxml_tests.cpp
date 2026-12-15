@@ -699,6 +699,9 @@ TEST_F(MusicXml_Tests, grace2) {
 TEST_F(MusicXml_Tests, grace3) {
     musicXmlIoTest("testGrace3");
 }
+TEST_F(MusicXml_Tests, graceNoteNoDuration) {
+    musicXmlImportTestRef("testGraceNoteNoDuration");
+}
 TEST_F(MusicXml_Tests, graceAfter1) {
     musicXmlIoTest("testGraceAfter1");
 }
