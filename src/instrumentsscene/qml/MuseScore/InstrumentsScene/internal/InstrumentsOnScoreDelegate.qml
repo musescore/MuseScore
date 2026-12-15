@@ -77,7 +77,7 @@ ListItemBlank {
 
         readonly property int contentTop: root.isGroupHeader ? prv.groupPadding : 0
         readonly property int contentBottom: root.isInGroup ? prv.groupPadding : 0
-        readonly property int gap: prv.isGroupEnd ? prv.groupGap : 0
+        readonly property int gap: prv.isGroupEnd || !root.isInGroup ? prv.groupGap : 0
     }
 
     height: prv.isHidden ? 0 : prv.contentTop + prv.rowHeight + prv.contentBottom + prv.gap
@@ -86,7 +86,7 @@ ListItemBlank {
     // In a group, the row's own state is shown on its card; a header's is shown on the whole group
     background.anchors.fill: contentArea
     background.visible: !root.isGroupHeader
-    radius: root.isInGroup ? prv.cardRadius : 0
+    radius: prv.cardRadius
     mouseArea.anchors.fill: contentArea
 
     navigation.name: root.name
