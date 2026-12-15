@@ -62,9 +62,11 @@ void GeneralSettingsModel::createProperties()
 
     m_isAutoPlaceAllowed = buildPropertyItem(Pid::AUTOPLACE, [this](const mu::engraving::Pid, const QVariant& newValue) {
         setPropertyValue(elementsForIsAutoPlaceProperty(), Pid::AUTOPLACE, newValue);
+        m_appearanceSettingsModel->onNotationChanged({ Pid::AUTOPLACE }, {});
     }, nullptr, [this](const mu::engraving::Pid pid) {
         resetPropertyValue(elementsForIsAutoPlaceProperty(), pid);
         loadProperties();
+        m_appearanceSettingsModel->onNotationChanged({ Pid::AUTOPLACE }, {});
     });
     m_isPlayable = buildPropertyItem(Pid::PLAY);
 }

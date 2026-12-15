@@ -31,6 +31,8 @@ class Transaction;
 class EditPosition
 {
 public:
+    // Whether freezing would change the item: it has autoplace on, or is centered between staves
+    static bool canFreezeItemPosition(const EngravingItem* item);
     static void freezeItemsPositions(Transaction& tx, const std::vector<EngravingItem*>& items);
 };
 }

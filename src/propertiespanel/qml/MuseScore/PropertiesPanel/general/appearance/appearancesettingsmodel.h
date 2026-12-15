@@ -45,7 +45,7 @@ class AppearanceSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(bool isSnappedToGrid READ isSnappedToGrid WRITE setIsSnappedToGrid NOTIFY isSnappedToGridChanged)
     Q_PROPERTY(QString freezeCurrentPlacementShortcut READ freezeCurrentPlacementShortcut CONSTANT)
     Q_PROPERTY(bool isVerticalOffsetAvailable READ isVerticalOffsetAvailable NOTIFY isVerticalOffsetAvailableChanged)
-    Q_PROPERTY(bool isAutoplaceEnabled READ isAutoplaceEnabled NOTIFY isAutoplaceEnabledChanged)
+    Q_PROPERTY(bool isFreezePlacementAvailable READ isFreezePlacementAvailable NOTIFY isFreezePlacementAvailableChanged)
 
     muse::GlobalInject<notation::INotationConfiguration> notationConfiguration;
 
@@ -80,23 +80,23 @@ public:
 
     void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
                            const mu::engraving::StyleIdSet& changedStyleIdSet) override;
-    bool isAutoplaceEnabled() const;
+    bool isFreezePlacementAvailable() const;
 
 public slots:
     void setIsSnappedToGrid(bool isSnapped);
     void setIsVerticalOffsetAvailable(bool isAvailable);
-    void setIsAutoplaceEnabled(bool isEnabled);
+    void setIsFreezePlacementAvailable(bool isAvailable);
 
 signals:
     void isSnappedToGridChanged(bool isSnappedToGrid);
     void isVerticalOffsetAvailableChanged(bool isVerticalOffsetAvailable);
-    void isAutoplaceEnabledChanged(bool isAutoplaceEnabled);
+    void isFreezePlacementAvailableChanged(bool isFreezePlacementAvailable);
 
 private:
     void loadProperties(const mu::engraving::PropertyIdSet& allowedPropertyIdSet);
 
     void updateIsVerticalOffsetAvailable();
-    void updateIsAutoplaceEnabled();
+    void updateIsFreezePlacementAvailable();
 
     mu::engraving::Page* page() const;
     std::vector<mu::engraving::EngravingItem*> allElementsInPage() const;
@@ -110,7 +110,7 @@ private:
     PointFPropertyItem* m_offset = nullptr;
 
     bool m_isVerticalOffsetAvailable = true;
-    bool m_isAutoplaceEnabled = true;
+    bool m_isFreezePlacementAvailable = true;
 
     QList<engraving::EngravingItem*> m_elementsForOffsetProperty;
     QList<engraving::EngravingItem*> m_elementsForArrangeProperty;

@@ -172,7 +172,7 @@ void AppearanceSettingsModel::loadProperties(const PropertyIdSet& propertyIdSet)
 
     emit isSnappedToGridChanged(isSnappedToGrid());
 
-    updateIsAutoplaceEnabled();
+    updateIsFreezePlacementAvailable();
 }
 
 Page* AppearanceSettingsModel::page() const
@@ -345,9 +345,9 @@ bool AppearanceSettingsModel::isVerticalOffsetAvailable() const
     return m_isVerticalOffsetAvailable;
 }
 
-bool AppearanceSettingsModel::isAutoplaceEnabled() const
+bool AppearanceSettingsModel::isFreezePlacementAvailable() const
 {
-    return m_isAutoplaceEnabled;
+    return m_isFreezePlacementAvailable;
 }
 
 bool AppearanceSettingsModel::isSnappedToGrid() const
@@ -397,24 +397,24 @@ void AppearanceSettingsModel::updateIsVerticalOffsetAvailable()
     setIsVerticalOffsetAvailable(isAvailable);
 }
 
-void AppearanceSettingsModel::setIsAutoplaceEnabled(bool isEnabled)
+void AppearanceSettingsModel::setIsFreezePlacementAvailable(bool isAvailable)
 {
-    if (isEnabled == m_isAutoplaceEnabled) {
+    if (isAvailable == m_isFreezePlacementAvailable) {
         return;
     }
 
-    m_isAutoplaceEnabled = isEnabled;
-    emit isAutoplaceEnabledChanged(m_isAutoplaceEnabled);
+    m_isFreezePlacementAvailable = isAvailable;
+    emit isFreezePlacementAvailableChanged(m_isFreezePlacementAvailable);
 }
 
-void AppearanceSettingsModel::updateIsAutoplaceEnabled()
+void AppearanceSettingsModel::updateIsFreezePlacementAvailable()
 {
-    bool isEnabled = false;
-    for (EngravingItem* item : m_elementsForOffsetProperty) {
-        if (item->autoplaceApplies() && item->autoplace()) {
-            isEnabled = true;
+    bool isAvailable = false;
+    for (const EngravingItem* item : m_elementsForOffsetProperty) {
+        if (EditPosition::canFreezeItemPosition(item)) {
+            isAvailable = true;
             break;
         }
     }
-    setIsAutoplaceEnabled(isEnabled);
+    setIsFreezePlacementAvailable(isAvailable);
 }
