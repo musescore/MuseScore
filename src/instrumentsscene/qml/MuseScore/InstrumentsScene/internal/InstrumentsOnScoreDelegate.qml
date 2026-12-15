@@ -54,8 +54,6 @@ ListItemBlank {
     property bool isGroupPressed: false
 
     readonly property bool isInGroup: root.sharedGroupRole !== InstrumentsOnScoreListModel.NotInGroup
-    readonly property bool isGroupHeader: root.sharedGroupRole === InstrumentsOnScoreListModel.GroupHeader
-    readonly property bool isGroupMember: root.isInGroup && !root.isGroupHeader
 
     signal groupExpandToggled()
     signal groupHoverChanged(bool hovered)
@@ -71,11 +69,14 @@ ListItemBlank {
         readonly property int groupRadius: 6
         readonly property int cardRadius: 3
 
-        readonly property bool isHidden: root.isGroupMember && !root.isGroupExpanded
-        readonly property bool isGroupEnd: root.sharedGroupRole === InstrumentsOnScoreListModel.GroupLastMember
-                                           || (root.isGroupHeader && !root.isGroupExpanded)
+        readonly property bool isGroupHeader: root.sharedGroupRole === InstrumentsOnScoreListModel.GroupHeader
+        readonly property bool isGroupMember: root.isInGroup && !prv.isGroupHeader
 
-        readonly property int contentTop: root.isGroupHeader ? prv.groupPadding : 0
+        readonly property bool isHidden: prv.isGroupMember && !root.isGroupExpanded
+        readonly property bool isGroupEnd: root.sharedGroupRole === InstrumentsOnScoreListModel.GroupLastMember
+                                           || (prv.isGroupHeader && !root.isGroupExpanded)
+
+        readonly property int contentTop: prv.isGroupHeader ? prv.groupPadding : 0
         readonly property int contentBottom: root.isInGroup ? prv.groupPadding : 0
         readonly property int gap: prv.isGroupEnd || !root.isInGroup ? prv.groupGap : 0
     }
@@ -85,7 +86,7 @@ ListItemBlank {
 
     // In a group, the row's own state is shown on its card; a header's is shown on the whole group
     background.anchors.fill: contentArea
-    background.visible: !root.isGroupHeader
+    background.visible: !prv.isGroupHeader
     radius: prv.cardRadius
     mouseArea.anchors.fill: contentArea
 
@@ -105,14 +106,14 @@ ListItemBlank {
     }
 
     onPressed: function(isPressed) {
-        if (root.isGroupHeader) {
+        if (prv.isGroupHeader) {
             root.groupPressChanged(isPressed)
         }
     }
 
     onDoubleClicked: {
         // a header expands / collapses (removing it would ungroup its instruments)
-        if (root.isGroupHeader) {
+        if (prv.isGroupHeader) {
             root.groupExpandToggled()
             return
         }
@@ -130,8 +131,8 @@ ListItemBlank {
 
         visible: root.isInGroup
 
-        topLeftRadius: root.isGroupHeader ? prv.groupRadius : 0
-        topRightRadius: root.isGroupHeader ? prv.groupRadius : 0
+        topLeftRadius: prv.isGroupHeader ? prv.groupRadius : 0
+        topRightRadius: prv.isGroupHeader ? prv.groupRadius : 0
         bottomLeftRadius: prv.isGroupEnd ? prv.groupRadius : 0
         bottomRightRadius: prv.isGroupEnd ? prv.groupRadius : 0
 
@@ -153,7 +154,7 @@ ListItemBlank {
         anchors.fill: contentArea
         z: -1
 
-        visible: root.isGroupMember
+        visible: prv.isGroupMember
         radius: prv.cardRadius
         color: ui.theme.backgroundPrimaryColor
     }
@@ -169,12 +170,12 @@ ListItemBlank {
         FlatButton {
             id: expandButton
 
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: contentArea.left
+            anchors.verticalCenter: contentArea.verticalCenter
             width: prv.rowHeight
             height: prv.rowHeight
 
-            visible: root.isGroupHeader
+            visible: prv.isGroupHeader
             transparent: true
             icon: root.isGroupExpanded ? IconCode.SMALL_ARROW_DOWN : IconCode.SMALL_ARROW_RIGHT
 
@@ -197,17 +198,17 @@ ListItemBlank {
         StyledTextLabel {
             id: itemTitleLabel
 
-            anchors.left: parent.left
+            anchors.left: contentArea.left
             // A group's name follows its expand button; its instruments line up with the name
             anchors.leftMargin: root.isInGroup ? prv.rowHeight + 4 : 12
-            anchors.right: tablatureDropdown.visible ? tablatureDropdown.left : parent.right
+            anchors.right: tablatureDropdown.visible ? tablatureDropdown.left : contentArea.right
             anchors.rightMargin: 4
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenter: contentArea.verticalCenter
 
             horizontalAlignment: Text.AlignLeft
             text: root.isSoloist ? qsTrc("instruments", "Soloist:") + " " + root.name : root.name
             font: {
-                const font = root.isGroupMember ? ui.theme.bodyFont : ui.theme.bodyBoldFont
+                const font = prv.isGroupMember ? ui.theme.bodyFont : ui.theme.bodyBoldFont
                 return root.isNew && root.highlightsNewInstruments ? Qt.font(Object.assign({}, font, { italic: true })) : font
             }
         }
@@ -215,9 +216,9 @@ ListItemBlank {
         StyledDropdown {
             id: tablatureDropdown
 
-            anchors.right: parent.right
+            anchors.right: contentArea.right
             anchors.rightMargin: 4
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenter: contentArea.verticalCenter
             width: 112
             height: 24
 
@@ -250,7 +251,7 @@ ListItemBlank {
         NavigationFocusBorder {
             navigationCtrl: root.navigation
             drawOutsideParent: false
-            visible: root.isGroupHeader && root.navigation.highlight
+            visible: prv.isGroupHeader && root.navigation.highlight
             radius: prv.cardRadius
         }
     }

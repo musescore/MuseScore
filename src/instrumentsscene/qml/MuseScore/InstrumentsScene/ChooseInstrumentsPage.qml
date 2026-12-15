@@ -36,10 +36,10 @@ Rectangle {
 
     property bool canSelectMultipleInstruments: true
     property string currentInstrumentId: ""
-    property string description: instrumentsModel.selectedInstrument ? instrumentsModel.selectedInstrument.description : ""
+    readonly property string description: instrumentsModel.selectedInstrument ? instrumentsModel.selectedInstrument.description : ""
 
     readonly property bool hasSelectedInstruments: root.canSelectMultipleInstruments
-                                                   ? instrumentsOnScoreModel.count > 0
+                                                   ? root.instrumentsOnScoreModel.count > 0
                                                    : Boolean(instrumentsModel.selectedInstrument)
 
     property NavigationSection navigationSection: null
@@ -89,7 +89,7 @@ Rectangle {
     }
 
     Component.onCompleted: {
-        instrumentsModel.load(canSelectMultipleInstruments, currentInstrumentId)
+        instrumentsModel.load(root.canSelectMultipleInstruments, root.currentInstrumentId)
     }
 
     RowLayout {

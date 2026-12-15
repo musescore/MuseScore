@@ -134,8 +134,6 @@ Item {
         FlatButton {
             id: makeSoloistButton
 
-            Layout.preferredWidth: makeSoloistButton.width
-
             navigation.name: "MakeSoloist"
             navigation.panel: instrumentsView.navigation
             navigation.row: 0
@@ -155,8 +153,6 @@ Item {
         }
 
         FlatButton {
-            Layout.preferredWidth: width
-
             navigation.name: "Delete"
             navigation.panel: instrumentsView.navigation
             navigation.row: 0
@@ -230,11 +226,8 @@ Item {
     }
 
     StyledTextLabel {
-        anchors.top: operationsRow.bottom
-        anchors.topMargin: 20
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.fill: instrumentsView
+        anchors.topMargin: 12
 
         visible: instrumentsView.count === 0
 
