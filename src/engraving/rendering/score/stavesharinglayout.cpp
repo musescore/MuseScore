@@ -119,24 +119,22 @@ void StaveSharingLayout::relayoutMeasuresOnTrackMapChanged(System* system, Layou
 {
     SystemHeaderLayout::updateSystemHeaderWidth(system, ctx);
 
-    for (MeasureBase* mb = system->first(); mb; mb = mb->next()) {
-        if (mb->isMeasure()) {
-            toMeasure(mb)->mutldata()->setNeedLayout(true);
-            // TODO: only relayout shared staves
-            MeasureLayout::layoutMeasure(mb, ctx);
-
-            // Recreate system header clefs & keysigs as the new mapping could have changed these
-            Measure* m = toMeasure(mb);
-            const MeasureBase* prev = m->prev();
-            const bool needsHeader = m->isFirstInSystem() || (prev && prev->isHBox() && toHBox(prev)->createSystemHeader());
-            if (needsHeader) {
-                MeasureLayout::addSystemHeader(m, ctx.state().firstSystem() && m->isFirstInSystem(), ctx);
-            } else {
-                MeasureLayout::removeSystemHeader(m);
-            }
+    for (MeasureBase* mb : system->measures()) {
+        if (!mb->isMeasure()) {
+            continue;
         }
-        if (mb == system->last()) {
-            break;
+        Measure* m = toMeasure(mb);
+        m->mutldata()->setNeedLayout(true);
+        // TODO: only relayout shared staves
+        MeasureLayout::layoutMeasure(m, ctx);
+
+        // Recreate system header clefs & keysigs as the new mapping could have changed these
+        const MeasureBase* prev = m->prev();
+        const bool needsHeader = m->isFirstInSystem() || (prev && prev->isHBox() && toHBox(prev)->createSystemHeader());
+        if (needsHeader) {
+            MeasureLayout::addSystemHeader(m, ctx.state().firstSystem() && m->isFirstInSystem(), ctx);
+        } else {
+            MeasureLayout::removeSystemHeader(m);
         }
     }
 }
@@ -244,8 +242,11 @@ void StaveSharingLayout::removeStaleRestateLabels(System* system, LayoutContext&
     const MStyle& style = ctx.conf().style();
     Score* score = system->score();
 
-    for (Measure* m = firstMeasure->nextMeasure(); m && m->system() == system; m = m->nextMeasure()) {
-        for (Segment* seg = m->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
+    for (MeasureBase* mb : system->measures()) {
+        if (!mb->isMeasure() || mb == firstMeasure) {
+            continue;
+        }
+        for (Segment* seg = toMeasure(mb)->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
             std::vector<StaveSharingLabel*> staleLabels;
             for (EngravingItem* item : seg->annotations()) {
                 if (!item->isStaveSharingLabel()) {
