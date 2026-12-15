@@ -394,6 +394,7 @@ void NotationActionController::init()
         m_noteInputStateChanged.notify();
         m_currentNotationStyleChanged.notify();
         m_viewModeChanged.notify();
+        m_hasNotationChanged.send(hasNotation());
     });
 
     playbackController()->isPlayingChanged().onReceive(this, [this](bool) {
@@ -410,6 +411,16 @@ void NotationActionController::setSceneController(INotationSceneController* cont
 INotationSceneController* NotationActionController::sceneController() const
 {
     return m_sceneController;
+}
+
+bool NotationActionController::hasNotation() const
+{
+    return currentNotation() != nullptr;
+}
+
+muse::async::Channel<bool> NotationActionController::hasNotationChanged() const
+{
+    return m_hasNotationChanged;
 }
 
 INotationPtr NotationActionController::currentNotation() const

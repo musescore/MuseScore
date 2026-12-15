@@ -46,6 +46,10 @@ public:
     virtual void setSceneController(INotationSceneController* controller) = 0;
     virtual INotationSceneController* sceneController() const = 0;
 
+    //! NOTE Essentially answers the question whether the project is open
+    virtual bool hasNotation() const = 0;
+    virtual muse::async::Channel<bool> hasNotationChanged() const = 0;
+
     virtual bool hasSelection() const = 0;
     virtual bool isSingleSelection() const = 0;
     virtual bool isRangeSelection() const = 0;

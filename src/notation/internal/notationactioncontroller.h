@@ -66,6 +66,9 @@ public:
     void setSceneController(INotationSceneController* controller) override;
     INotationSceneController* sceneController() const override;
 
+    bool hasNotation() const override;
+    muse::async::Channel<bool> hasNotationChanged() const override;
+
     bool hasSelection() const override;
     bool isSingleSelection() const override;
     bool isRangeSelection() const override;
@@ -397,6 +400,8 @@ private:
     muse::Ret zoomToPercent(const muse::rcommand::Params& params);
 
     INotationSceneController* m_sceneController = nullptr;
+
+    muse::async::Channel<bool> m_hasNotationChanged;
 
     muse::async::Channel<bool> m_hasSelectionChanged;
     muse::async::Channel<bool> m_textEditingChanged;

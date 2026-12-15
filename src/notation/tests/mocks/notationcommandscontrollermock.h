@@ -32,6 +32,8 @@ class NotationCommandsControllerMock : public INotationCommandsController
 public:
     MOCK_METHOD(void, setSceneController, (INotationSceneController*), (override));
     MOCK_METHOD(INotationSceneController*, sceneController, (), (const, override));
+    MOCK_METHOD(bool, hasNotation, (), (const, override));
+    MOCK_METHOD(muse::async::Channel<bool>, hasNotationChanged, (), (const, override));
     MOCK_METHOD(bool, hasSelection, (), (const, override));
     MOCK_METHOD(bool, isSingleSelection, (), (const, override));
     MOCK_METHOD(bool, isRangeSelection, (), (const, override));
