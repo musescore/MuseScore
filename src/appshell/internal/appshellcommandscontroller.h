@@ -64,6 +64,8 @@ class AppshellCommandsController : public QObject, public IAppshellCommandsContr
     muse::GlobalInject<muse::languages::ILanguagesService> languagesService;
     muse::GlobalInject<muse::IApplication> application;
     muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
+    muse::GlobalInject<muse::update::IAppUpdateService> appUpdateService;
+
     muse::ContextInject<muse::extensions::IExtensionInstaller> extensionInstaller = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
     muse::ContextInject<muse::ui::IMainWindow> mainWindow = { this };
@@ -71,7 +73,6 @@ class AppshellCommandsController : public QObject, public IAppshellCommandsContr
     muse::ContextInject<project::IOpenProjectScenario> openProjectScenario = { this };
     muse::ContextInject<project::ICloseProjectScenario> closeProjectScenario = { this };
     muse::ContextInject<project::IConvertFileToScoreScenario> convertFileToScoreScenario = { this };
-    muse::ContextInject<muse::update::IAppUpdateService> appUpdateService = { this };
     muse::ContextInject<muse::audio::ISoundFontInstallScenario> soundFontInstallScenario = { this };
     muse::ContextInject<IStartupScenario> startupScenario = { this };
     muse::ContextInject<project::IProjectSession> projectSession = { this };
