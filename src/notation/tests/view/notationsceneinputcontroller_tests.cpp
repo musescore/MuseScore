@@ -92,6 +92,12 @@ public:
         m_viewController = std::make_shared<NotationViewController>(&m_view, muse::modularity::globalCtx());
         m_viewInputController = std::make_shared<NotationViewInputController>(&m_view, muse::modularity::globalCtx());
         m_sceneController = std::make_shared<NotationSceneController>(&m_scene, muse::modularity::globalCtx());
+
+        //! NOTE The scene has the view, and the view has its controller. The input controller reads them from the scene
+        ON_CALL(m_scene, view()).WillByDefault(Return(&m_view));
+        ON_CALL(m_view, viewController()).WillByDefault(Return(m_viewController.get()));
+        ON_CALL(m_scene, sceneController()).WillByDefault(Return(m_sceneController.get()));
+
         m_controller = new NotationSceneInputController(&m_scene, m_viewInputController.get(),
                                                         muse::modularity::globalCtx());
 
@@ -1384,7 +1390,7 @@ public:
 };
 }
 
-//! NOTE The pinch scales by the view controller, so it needs the possible zoom and the scaling of the context
+//! NOTE The pinch asks the view to scale by the factor at the center of the gesture
 class NotationSceneInputControllerPinchTests : public NotationSceneInputControllerTests
 {
 public:
@@ -1443,7 +1449,7 @@ public:
 TEST_F(NotationSceneInputControllerPinchTests, Pinch_Update_ScalesTheViewAtTheCenterOfTheGesture)
 {
     //! [THEN] The view is scaled by the factor at the center of the gesture
-    EXPECT_CALL(m_view, setScaling(1.5, PointF(10, 20), true)).Times(1);
+    EXPECT_CALL(m_view, scaleBy(1.5, PointF(10, 20))).Times(1);
 
     //! [WHEN] The pinch is updated by 1.5
     PinchEvent event = make_pinchEvent(PinchEvent::Type::Update, 1.5, PointF(10, 20));
@@ -1455,7 +1461,7 @@ TEST_F(NotationSceneInputControllerPinchTests, Pinch_Update_ScalesTheViewAtTheCe
 TEST_F(NotationSceneInputControllerPinchTests, Pinch_BeginAndEnd_DoNotScaleTheView)
 {
     //! [THEN] The view is not scaled
-    EXPECT_CALL(m_view, setScaling(_, _, _)).Times(0);
+    EXPECT_CALL(m_view, scaleBy(_, _)).Times(0);
 
     //! [WHEN] The pinch begins and ends
     PinchEvent begin = make_pinchEvent(PinchEvent::Type::Begin, 1.5, PointF(10, 20));
@@ -1464,10 +1470,10 @@ TEST_F(NotationSceneInputControllerPinchTests, Pinch_BeginAndEnd_DoNotScaleTheVi
     m_pinchController->pinchEvent(end);
 }
 
-TEST_F(NotationSceneInputControllerPinchTests, Pinch_TooMuch_IsLimitedByThePossibleZoom)
+TEST_F(NotationSceneInputControllerPinchTests, Pinch_Update_PassesTheFactorToTheView)
 {
-    //! [THEN] The scaling is limited by the max zoom 400%
-    EXPECT_CALL(m_view, setScaling(4.0, _, true)).Times(1);
+    //! [THEN] The factor is passed to the view, the view applies the possible zoom
+    EXPECT_CALL(m_view, scaleBy(10.0, PointF(10, 20))).Times(1);
 
     //! [WHEN] The pinch is updated by 10
     PinchEvent event = make_pinchEvent(PinchEvent::Type::Update, 10.0, PointF(10, 20));

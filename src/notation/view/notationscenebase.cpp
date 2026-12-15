@@ -42,6 +42,7 @@
 #include "controls/playbackcursor.h"
 
 #include "internal/notationscenecontroller.h"
+#include "internal/notationsceneinputcontroller.h"
 
 #include "log.h"
 
@@ -207,7 +208,7 @@ std::shared_ptr<NotationSceneInputController> NotationSceneBase::createInputCont
         iocContext());
 }
 
-NotationSceneInputController* NotationSceneBase::inputController() const
+INotationSceneInputController* NotationSceneBase::inputController() const
 {
     return m_inputController.get();
 }
