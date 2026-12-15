@@ -3227,19 +3227,10 @@ void SystemLayout::centerUnplacedItemsInGap(const Gap& gap, const System* system
     const double gapBottom = gap.yStaffDiff + lowerLines->ldata()->bbox().top();
     const double gapMiddle = 0.5 * (gapTop + gapBottom);
 
-    std::unordered_map<const Lyrics*, double> lyricsMoves;
-
-    for (const CenterableItem& gapItem : gap.unplacedItems) {
-        if (!gapItem.item->isLyrics()) {
-            continue;
-        }
-        const Lyrics* lyrics = toLyrics(gapItem.item);
-        const double baseline = lyrics->yRelativeToStaff() + (gapItem.onUpperGapStaff ? 0.0 : gap.yStaffDiff);
-        const double xHeightMiddle = baseline - 0.5 * lyrics->fontMetrics().xHeight();
-        const double yMove = gapMiddle - xHeightMiddle;
-        gapItem.item->mutldata()->moveY(yMove);
-        lyricsMoves[lyrics] = yMove;
-    }
+    /* A lyric's x-height middle goes on the midpoint, so its baseline is half an x-height below it */
+    auto centeredBaseline = [gapMiddle](const Lyrics* lyrics) {
+        return gapMiddle + 0.5 * lyrics->fontMetrics().xHeight();
+    };
 
     std::unordered_map<const EngravingItem*, const CenterableItem*> unplacedItemsByItem;
     for (const CenterableItem& gapItem : gap.unplacedItems) {
@@ -3250,14 +3241,22 @@ void SystemLayout::centerUnplacedItemsInGap(const Gap& gap, const System* system
 
     for (const CenterableItem& gapItem : gap.unplacedItems) {
         const EngravingItem* item = gapItem.item;
-        if (item->isLyrics() || muse::contains(movedItems, item)) {
+        if (muse::contains(movedItems, item)) {
             continue;
         }
-        // Lyrics lines whose lyric was centered: move them by the same amount
+
+        const double yOnGap = gapItem.onUpperGapStaff ? 0.0 : gap.yStaffDiff;
+        if (item->isLyrics()) {
+            const Lyrics* lyrics = toLyrics(item);
+            gapItem.item->mutldata()->moveY(centeredBaseline(lyrics) - (lyrics->yRelativeToStaff() + yOnGap));
+            continue;
+        }
+
         if (item->isLyricsLineSegment()) {
-            const Lyrics* yLyrics = toLyricsLineSegment(item)->ldata()->yLyrics;
-            if (yLyrics && muse::contains(lyricsMoves, yLyrics)) {
-                gapItem.item->mutldata()->moveY(lyricsMoves.at(yLyrics));
+            const LyricsLineSegment* lineSegment = toLyricsLineSegment(item);
+            if (const Lyrics* yLyrics = lineSegment->ldata()->yLyrics) {
+                const double lineTargetY = centeredBaseline(yLyrics) + lineSegment->baseLineShift();
+                gapItem.item->mutldata()->moveY(lineTargetY - (lineSegment->ldata()->pos().y() + yOnGap));
                 continue;
             }
         }
