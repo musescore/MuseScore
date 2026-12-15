@@ -209,6 +209,9 @@ public:
     const std::optional<RangeSnapshot>& revertRange() const { return m_revertRange; }
     //! A range without a listStart gets the one of the elements which are listed now
     void setRevertRange(const std::optional<RangeSnapshot>& range);
+    //! Selects `snapshot` again when nothing is selected any more, for example when the only listed element,
+    //! an empty text, was removed. A range which does not exist in the score any more is not restored
+    bool restoreRange(const RangeSnapshot& snapshot);
 
 private:
     struct StateBeforeEdit {
@@ -224,6 +227,7 @@ private:
 
     RangeSnapshot currentRange() const;
     void turnRangeIntoList(const std::vector<EngravingItem*>& previousElements, const RangeSnapshot& range);
+    void selectRange(const RangeSnapshot& range);
 
     muse::ByteArray staffMimeData() const;
     muse::ByteArray symbolListMimeData() const;

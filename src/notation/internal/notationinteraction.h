@@ -208,6 +208,7 @@ public:
     bool isEditAllowed(const EditKeyInput& input) override;
     bool editElement(const EditKeyInput& input) override;
     void endEditElement() override;
+    void endEditElementRestoringRange() override;
 
     // Anchors edit
     void updateTimeTickAnchors(const EditKeyInput& input) override;

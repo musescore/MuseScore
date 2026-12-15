@@ -193,6 +193,8 @@ public:
     virtual bool isEditAllowed(const EditKeyInput& input) = 0;
     virtual bool editElement(const EditKeyInput& input) = 0;
     virtual void endEditElement() = 0;
+    //! Ends the edit as Esc and "Back to range" do: when that removes an empty text, the range which the list was made from comes back
+    virtual void endEditElementRestoringRange() = 0;
 
     // Anchors edit
     virtual void updateTimeTickAnchors(const EditKeyInput& input) = 0;

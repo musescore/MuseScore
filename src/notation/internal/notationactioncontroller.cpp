@@ -532,7 +532,7 @@ muse::Ret NotationActionController::resetState()
     }
 
     if (interaction->isTextEditingStarted()) {
-        interaction->endEditElement();
+        interaction->endEditElementRestoringRange();
         return muse::make_ok();
     } else if (interaction->isEditingElement()) {
         interaction->endEditElement();

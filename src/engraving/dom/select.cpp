@@ -1341,12 +1341,31 @@ bool Selection::revertToRange()
         return false;
     }
 
+    selectRange(*range);
+    return true;
+}
+
+bool Selection::restoreRange(const RangeSnapshot& snapshot)
+{
+    if (isLocked() || !m_el.empty()) {
+        return false;
+    }
+
+    const std::optional<RangeSnapshot> range = resolveRevertRange(m_score, m_el, snapshot);
+    if (!range) {
+        return false;
+    }
+
+    selectRange(*range);
+    return true;
+}
+
+void Selection::selectRange(const RangeSnapshot& range)
+{
     clear();
-    setRangeTicks(range->tick1, range->tick2, range->staffStart, range->staffEnd);
+    setRangeTicks(range.tick1, range.tick2, range.staffStart, range.staffEnd);
     updateSelectedElements();
     m_score->setUpdateAll();
-
-    return true;
 }
 
 bool Selection::rangeContainsMultiNoteChords() const

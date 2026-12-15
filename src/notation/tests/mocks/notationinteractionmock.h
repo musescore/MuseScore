@@ -139,6 +139,7 @@ public:
     MOCK_METHOD(bool, isEditAllowed, (const EditKeyInput&), (override));
     MOCK_METHOD(bool, editElement, (const EditKeyInput&), (override));
     MOCK_METHOD(void, endEditElement, (), (override));
+    MOCK_METHOD(void, endEditElementRestoringRange, (), (override));
 
     MOCK_METHOD(void, updateTimeTickAnchors, (const EditKeyInput&), (override));
     MOCK_METHOD(void, moveElementAnchors, (const EditKeyInput&), (override));

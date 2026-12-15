@@ -29,15 +29,19 @@
 
 #include "engraving/tests/utils/scorerw.h"
 
+#include "engraving/dom/chord.h"
 #include "engraving/dom/dummyparent.h"
+#include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/instrchange.h"
 #include "engraving/dom/instrtemplate.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/mscore.h"
+#include "engraving/dom/part.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/stafftext.h"
+#include "engraving/editing/transaction/transaction.h"
 
 #include "notation/inotationinteraction.h"
 #include "notation/inotationselection.h"
@@ -481,3 +485,331 @@ TEST_F(Notation_NotationInteractionTests, RevertToRange_WhileDragging_DoesNothin
     EXPECT_FALSE(m_notation->interaction()->revertToRange());
     EXPECT_TRUE(m_notation->interaction()->canRevertToRange());
 }
+
+//! An empty text is removed when its edit ends. The range a list selection came from has to survive that,
+//! in the score and in a part
+class Notation_NotationInteractionEmptyTextTests : public Notation_NotationInteractionTests, public ::testing::WithParamInterface<bool>
+{
+protected:
+    void SetUp() override
+    {
+        Notation_NotationInteractionTests::SetUp();
+
+        m_currentNotation = m_notation;
+        m_currentScore = score();
+        if (!GetParam()) {
+            return;
+        }
+
+        Excerpt* excerpt = Excerpt::createExcerptsFromParts({ score()->parts().front() }, score()).front();
+        score()->transactionManager()->transaction(TranslatableString::untranslatable("Notation interaction test - add part"),
+                                                   [&](Transaction&) {
+            score()->initAndAddExcerpt(excerpt, false);
+        });
+        ASSERT_EQ(score()->excerpts().size(), 1u);
+
+        score()->doLayout();
+        m_currentScore = excerpt->excerptScore();
+        ASSERT_TRUE(m_currentScore);
+        m_currentScore->doLayout();
+        m_partNotation = std::make_shared<Notation>(nullptr, m_iocCtx, m_currentScore);
+        m_currentNotation = m_partNotation;
+    }
+
+    void TearDown() override
+    {
+        m_currentNotation.reset();
+        m_partNotation.reset();
+        Notation_NotationInteractionTests::TearDown();
+    }
+
+    INotationInteractionPtr interaction() const
+    {
+        return m_currentNotation->interaction();
+    }
+
+    //! A pitch change turns the selected first measure into a list of notes, which remembers the measure
+    void makeListFromFirstMeasure()
+    {
+        interaction()->select({ m_currentScore->firstMeasure() }, SelectType::SINGLE);
+        ASSERT_TRUE(interaction()->selection()->isRange());
+
+        interaction()->movePitch(MoveDirection::Up, PitchMode::CHROMATIC);
+        ASSERT_FALSE(interaction()->selection()->isRange());
+        ASSERT_GT(interaction()->selection()->elements().size(), 1u);
+        ASSERT_TRUE(interaction()->canRevertToRange());
+    }
+
+    //! Adds a text with the given content to the second beat of the first measure
+    StaffText* addText(const String& content)
+    {
+        Segment* second = m_currentScore->firstMeasure()->first(SegmentType::ChordRest)->next(SegmentType::ChordRest);
+        EXPECT_TRUE(second);
+        StaffText* text = Factory::createStaffText(second);
+        text->setTrack(0);
+        text->setPlainText(content);
+        m_currentScore->startCmd(TranslatableString::untranslatable("Notation interaction test - add text"));
+        m_currentScore->undoAddElement(text);
+        m_currentScore->endCmd();
+        return text;
+    }
+
+    ChordRest* firstChordRest() const
+    {
+        return toChordRest(m_currentScore->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    }
+
+    ChordRest* firstChordRestOfSecondMeasure() const
+    {
+        return toChordRest(m_currentScore->firstMeasure()->nextMeasure()->first(SegmentType::ChordRest)->element(0));
+    }
+
+    //! Leaves a new text empty, the way a click on an empty text style does
+    void startEditingNewEmptyText()
+    {
+        //! NOTE A list of several elements has no context item, the text goes to the one which was hit last
+        interaction()->setHitElementContext({ firstChordRest(), firstChordRest()->staff() });
+        interaction()->addText(TextStyleType::STAFF);
+        ASSERT_TRUE(interaction()->isTextEditingStarted());
+        ASSERT_TRUE(interaction()->editedText());
+        ASSERT_TRUE(interaction()->editedText()->empty());
+        ASSERT_FALSE(interaction()->selection()->isRange());
+        ASSERT_TRUE(interaction()->canRevertToRange());
+    }
+
+    //! Edits a text which exists, and deletes everything in it
+    void startEditingTextEmptiedByUser()
+    {
+        StaffText* text = addText(u"text");
+        ASSERT_TRUE(text);
+
+        ASSERT_NO_FATAL_FAILURE(makeListFromFirstMeasure());
+        interaction()->startEditText(text, PointF());
+        ASSERT_TRUE(interaction()->isTextEditingStarted());
+        ASSERT_EQ(interaction()->editedText(), text);
+        ASSERT_TRUE(interaction()->canRevertToRange());
+
+        text->selectAll();
+        ASSERT_TRUE(text->deleteSelectedText());
+        ASSERT_TRUE(text->empty());
+        ASSERT_TRUE(interaction()->isTextEditingStarted());
+        ASSERT_TRUE(interaction()->canRevertToRange());
+    }
+
+    void expectFirstMeasureIsSelected()
+    {
+        const INotationSelectionPtr selection = interaction()->selection();
+        EXPECT_TRUE(selection->isRange());
+        EXPECT_EQ(m_currentScore->selection().tickStart(), Fraction(0, 1));
+        EXPECT_EQ(m_currentScore->selection().tickEnd(), m_currentScore->firstMeasure()->endTick());
+        EXPECT_FALSE(interaction()->canRevertToRange());
+    }
+
+    struct SelectionState {
+        bool isRange = false;
+        bool canRevertToRange = false;
+        Fraction tickStart;
+        Fraction tickEnd;
+        staff_idx_t staffStart = 0;
+        staff_idx_t staffEnd = 0;
+        std::vector<EngravingItem*> elements;
+
+        bool operator==(const SelectionState& other) const
+        {
+            return isRange == other.isRange && canRevertToRange == other.canRevertToRange && tickStart == other.tickStart
+                   && tickEnd == other.tickEnd && staffStart == other.staffStart && staffEnd == other.staffEnd
+                   && elements == other.elements;
+        }
+    };
+
+    SelectionState selectionState() const
+    {
+        const mu::engraving::Selection& selection = m_currentScore->selection();
+        SelectionState state;
+        state.isRange = selection.isRange();
+        state.canRevertToRange = interaction()->canRevertToRange();
+        if (state.isRange) {
+            state.tickStart = selection.tickStart();
+            state.tickEnd = selection.tickEnd();
+            state.staffStart = selection.staffStart();
+            state.staffEnd = selection.staffEnd();
+        }
+        state.elements = selection.elements();
+        return state;
+    }
+
+    //! What the same click gives when there is no old range, and nothing is edited
+    SelectionState selectionOfFreshClick(EngravingItem* item, SelectType type)
+    {
+        interaction()->clearSelection();
+        interaction()->select({ item }, type);
+        return selectionState();
+    }
+
+    INotationPtr m_currentNotation;
+    std::shared_ptr<Notation> m_partNotation;
+    Score* m_currentScore = nullptr;
+};
+
+TEST_P(Notation_NotationInteractionEmptyTextTests, BackToRange_NewTextLeftEmpty_SelectsTheRange)
+{
+    //! [GIVEN] A list made from a range, and a new text which is empty and being edited
+    ASSERT_NO_FATAL_FAILURE(makeListFromFirstMeasure());
+    ASSERT_NO_FATAL_FAILURE(startEditingNewEmptyText());
+
+    //! [WHEN] Going back to the range
+    EXPECT_TRUE(interaction()->revertToRange());
+
+    //! [THEN] The empty text is gone, and the range is selected
+    EXPECT_FALSE(interaction()->isTextEditingStarted());
+    expectFirstMeasureIsSelected();
+}
+
+TEST_P(Notation_NotationInteractionEmptyTextTests, BackToRange_TextEmptiedByUser_SelectsTheRange)
+{
+    //! [GIVEN] A list made from a range, and a text in it which the user emptied while editing
+    ASSERT_NO_FATAL_FAILURE(startEditingTextEmptiedByUser());
+
+    //! [WHEN] Going back to the range
+    EXPECT_TRUE(interaction()->revertToRange());
+
+    //! [THEN] The text is gone, and the range is selected
+    EXPECT_FALSE(interaction()->isTextEditingStarted());
+    expectFirstMeasureIsSelected();
+}
+
+TEST_P(Notation_NotationInteractionEmptyTextTests, Escape_NewTextLeftEmpty_SelectsTheRange)
+{
+    //! [GIVEN] A list made from a range, and a new text which is empty and being edited
+    ASSERT_NO_FATAL_FAILURE(makeListFromFirstMeasure());
+    ASSERT_NO_FATAL_FAILURE(startEditingNewEmptyText());
+
+    //! [WHEN] Escape ends the text edit, which is all it does while a text is edited
+    interaction()->endEditElementRestoringRange();
+
+    //! [THEN] The empty text is gone, and the range is selected
+    EXPECT_FALSE(interaction()->isTextEditingStarted());
+    expectFirstMeasureIsSelected();
+}
+
+TEST_P(Notation_NotationInteractionEmptyTextTests, Escape_TextEmptiedByUser_SelectsTheRange)
+{
+    //! [GIVEN] A list made from a range, and a text in it which the user emptied while editing
+    ASSERT_NO_FATAL_FAILURE(startEditingTextEmptiedByUser());
+
+    //! [WHEN] Escape ends the text edit, which is all it does while a text is edited
+    interaction()->endEditElementRestoringRange();
+
+    //! [THEN] The text is gone, and the range is selected
+    EXPECT_FALSE(interaction()->isTextEditingStarted());
+    expectFirstMeasureIsSelected();
+}
+
+TEST_P(Notation_NotationInteractionEmptyTextTests, Escape_TextWithOnlyFormattingLeft_SelectsTheRange)
+{
+    //! [GIVEN] A list made from a range, and a text in it which holds no characters, but still has formatting
+    ASSERT_NO_FATAL_FAILURE(startEditingTextEmptiedByUser());
+    TextBase* text = const_cast<TextBase*>(interaction()->editedText());
+    text->setXmlText(u"<b></b>");
+    ASSERT_FALSE(text->empty());
+    ASSERT_TRUE(text->plainText().isEmpty());
+
+    //! [WHEN] Escape ends the text edit
+    interaction()->endEditElementRestoringRange();
+
+    //! [THEN] The text is removed with the edit, and the range is selected
+    EXPECT_FALSE(interaction()->isTextEditingStarted());
+    expectFirstMeasureIsSelected();
+}
+
+TEST_P(Notation_NotationInteractionEmptyTextTests, EscapeThenSelectingAnother_LeavesNoRangeToGoBackTo)
+{
+    //! [GIVEN] A list made from a range, and an empty new text whose edit was ended by Escape
+    ASSERT_NO_FATAL_FAILURE(makeListFromFirstMeasure());
+    ASSERT_NO_FATAL_FAILURE(startEditingNewEmptyText());
+    interaction()->endEditElementRestoringRange();
+    ASSERT_NO_FATAL_FAILURE(expectFirstMeasureIsSelected());
+
+    //! [WHEN] The user selects another element
+    interaction()->select({ firstChordRest() }, SelectType::SINGLE);
+
+    //! [THEN] The range is gone, and there is no range to go back to
+    EXPECT_FALSE(interaction()->selection()->isRange());
+    EXPECT_FALSE(interaction()->canRevertToRange());
+    EXPECT_FALSE(interaction()->revertToRange());
+}
+
+TEST_P(Notation_NotationInteractionEmptyTextTests, EndEditElement_NewTextLeftEmpty_DoesNotRestoreTheRange)
+{
+    //! [GIVEN] A list made from a range, and a new text which is empty and being edited
+    ASSERT_NO_FATAL_FAILURE(makeListFromFirstMeasure());
+    ASSERT_NO_FATAL_FAILURE(startEditingNewEmptyText());
+
+    //! [WHEN] The edit ends in any other way than by Escape or Back to range, like by a click on the empty space
+    interaction()->endEditElement();
+
+    //! [THEN] The text is gone, and nothing is selected, as before the range came back
+    EXPECT_FALSE(interaction()->isTextEditingStarted());
+    EXPECT_TRUE(interaction()->selection()->isNone());
+    EXPECT_FALSE(interaction()->canRevertToRange());
+}
+
+TEST_P(Notation_NotationInteractionEmptyTextTests, SelectingAnotherElement_WhileTheTextIsEdited_NeverSelectsTheRange)
+{
+    //! [GIVEN] A list made from a range, and an empty new text which is edited
+    ASSERT_NO_FATAL_FAILURE(makeListFromFirstMeasure());
+    ASSERT_NO_FATAL_FAILURE(startEditingNewEmptyText());
+
+    //! [WHEN] The user selects a note instead, and the selection is watched for the range
+    bool rangeWasSelected = false;
+    async::Asyncable observer;
+    interaction()->selectionChanged().onNotify(&observer, [&]() {
+        rangeWasSelected = rangeWasSelected || interaction()->selection()->isRange();
+    });
+    interaction()->select({ firstChordRest() }, SelectType::SINGLE);
+    interaction()->selectionChanged().disconnect(&observer);
+
+    //! [THEN] The text is gone, and the range was not brought back even for a moment
+    EXPECT_FALSE(rangeWasSelected);
+    EXPECT_FALSE(interaction()->isTextEditingStarted());
+    EXPECT_FALSE(interaction()->selection()->isRange());
+    EXPECT_FALSE(interaction()->canRevertToRange());
+}
+
+TEST_P(Notation_NotationInteractionEmptyTextTests, ShiftClickingAnotherElement_WhileTheTextIsEdited_IgnoresTheOldRange)
+{
+    //! [GIVEN] A list made from a range, and an empty new text which is edited
+    ASSERT_NO_FATAL_FAILURE(makeListFromFirstMeasure());
+    ASSERT_NO_FATAL_FAILURE(startEditingNewEmptyText());
+
+    //! [WHEN] The user shift-clicks a note of the next measure
+    EngravingItem* clicked = firstChordRestOfSecondMeasure();
+    interaction()->select({ clicked }, SelectType::RANGE);
+    const SelectionState actual = selectionState();
+
+    //! [THEN] It is what the same click gives without any old range, not an extension of the old one
+    EXPECT_FALSE(interaction()->isTextEditingStarted());
+    EXPECT_EQ(actual, selectionOfFreshClick(clicked, SelectType::RANGE));
+    EXPECT_NE(actual.tickStart, Fraction(0, 1));
+}
+
+TEST_P(Notation_NotationInteractionEmptyTextTests, CtrlClickingAnotherElement_WhileTheTextIsEdited_IgnoresTheOldRange)
+{
+    //! [GIVEN] A list made from a range, and an empty new text which is edited
+    ASSERT_NO_FATAL_FAILURE(makeListFromFirstMeasure());
+    ASSERT_NO_FATAL_FAILURE(startEditingNewEmptyText());
+
+    //! [WHEN] The user ctrl-clicks a note of the next measure
+    EngravingItem* clicked = firstChordRestOfSecondMeasure();
+    interaction()->select({ clicked }, SelectType::ADD);
+    const SelectionState actual = selectionState();
+
+    //! [THEN] It is what the same click gives without any old range, not an addition to it
+    EXPECT_FALSE(interaction()->isTextEditingStarted());
+    EXPECT_EQ(actual, selectionOfFreshClick(clicked, SelectType::ADD));
+    EXPECT_FALSE(actual.isRange);
+    EXPECT_EQ(actual.elements.size(), 1u);
+}
+
+INSTANTIATE_TEST_SUITE_P(Notation_NotationInteractionTests, Notation_NotationInteractionEmptyTextTests, ::testing::Bool(),
+                         [](const ::testing::TestParamInfo<bool>& info) { return info.param ? "InPart" : "InScore"; });

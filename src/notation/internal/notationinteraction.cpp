@@ -1035,7 +1035,13 @@ bool NotationInteraction::revertToRange()
     }
 
     if (isEditingElement()) {
-        endEditElement();
+        endEditElementRestoringRange();
+
+        // Ending the edit of an empty text removes it, and brings the range back
+        if (selection()->isRange()) {
+            setHitElementContext(HitElementContext());
+            return true;
+        }
     }
 
     if (!m_selection->revertToRange()) {
@@ -4785,6 +4791,29 @@ bool NotationInteraction::editElement(const EditKeyInput& input)
     }
 
     return handled;
+}
+
+void NotationInteraction::endEditElementRestoringRange()
+{
+    // Removing an empty text deselects it, which forgets the range the listed elements came from
+    const std::optional<mu::engraving::RangeSnapshot> revertRange = score() ? score()->selection().revertRange() : std::nullopt;
+
+    // The rule of TextBase::endEdit: a text with no characters is removed, even if it still holds formatting
+    // An empty text which ends up removed, but stays in the undo stack, is not deselected by its removal
+    TextBase* emptyText = isTextEditingStarted() && editedText()->plainText().isEmpty() ? toTextBase(m_editData.element) : nullptr;
+    const bool isRemovedWithTheEdit = emptyText && !(emptyText->ownershipParentItem() && emptyText->ownershipParentItem()->isTBox());
+
+    endEditElement();
+
+    //! NOTE The pointer is only compared: a text which was added just now is deleted later, and was deselected by that
+    if (isRemovedWithTheEdit && muse::contains(score()->selection().elements(), static_cast<EngravingItem*>(emptyText))) {
+        score()->deselect(emptyText);
+    }
+
+    if (revertRange && score()->selection().isNone() && score()->selection().restoreRange(*revertRange)) {
+        score()->setSelectionChanged(true);
+        m_selection->notifyAboutSelectionChangedIfNeed();
+    }
 }
 
 void NotationInteraction::endEditElement()
