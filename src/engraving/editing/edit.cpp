@@ -2614,6 +2614,11 @@ void Score::cmdDeleteSelection(Transaction& tx)
                 deleteItem(e);
             }
 
+            // deleting an item also deletes its links, which may be in another staff
+            if (e == elSelectedAfterDeletion || muse::contains(links, static_cast<EngravingObject*>(elSelectedAfterDeletion))) {
+                elSelectedAfterDeletion = nullptr;
+            }
+
             if (!elSelectedAfterDeletion) {
                 selectCRAtTickAndTrack(tick, track);
             }

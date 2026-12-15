@@ -26,9 +26,14 @@
 #include "engraving/dom/chord.h"
 #include "engraving/dom/chordrest.h"
 #include "engraving/dom/excerpt.h"
+#include "engraving/dom/fret.h"
+#include "engraving/dom/harmony.h"
+#include "engraving/dom/linkedobjects.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/part.h"
+#include "engraving/dom/staff.h"
 #include "engraving/dom/parenthesis.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/slur.h"
@@ -1493,6 +1498,107 @@ TEST_F(Engraving_SelectionFilterTests, deleteListFromRangeKeepsNoteParenthesesRe
     //! [THEN] The parentheses are gone with the note, as when the list was made by hand
     ASSERT_EQ(chord->notes().size(), 1u);
     EXPECT_FALSE(chord->upNote()->parenthesisInfo());
+    EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListWithDiagramOfLinkedStaffDoesNotSelectDeletedDiagram)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A staff linked to the staff of a fretboard diagram
+    Segment* segment = score->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    FretDiagram* original = nullptr;
+    for (EngravingItem* annotation : segment->annotations()) {
+        if (annotation->isFretDiagram()) {
+            original = toFretDiagram(annotation);
+        }
+    }
+    ASSERT_TRUE(original);
+    Staff* oStaff = score->staff(0);
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - link staff"));
+    Staff* staff = Factory::createStaff(oStaff->part());
+    staff->setPart(oStaff->part());
+    score->undoInsertStaff(staff, 1, false);
+    Excerpt::cloneStaff(oStaff, staff);
+    score->endCmd();
+
+    //! [GIVEN] A fretboard diagram with a chord symbol, and its link in the other staff
+    original->setHarmony(u"C");
+    FretDiagram* d1 = toFretDiagram(original->clone());
+    ASSERT_TRUE(d1->harmony());
+    d1->setTrack(0);
+    FretDiagram* d2 = toFretDiagram(d1->linkedClone());
+    ASSERT_TRUE(d2->harmony());
+    d2->setScore(score);
+    d2->setTrack(VOICES);
+    d2->harmony()->setScore(score);
+    d2->harmony()->setTrack(VOICES);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - add diagrams"),
+                                             [&](Transaction&) {
+        score->doUndoAddElement(d1);
+        score->doUndoAddElement(d2);
+    });
+    score->doLayout();
+    ASSERT_TRUE(muse::contains(segment->annotations(), static_cast<EngravingItem*>(d1)));
+    ASSERT_TRUE(muse::contains(segment->annotations(), static_cast<EngravingItem*>(d2)));
+    ASSERT_TRUE(d1->links());
+    ASSERT_TRUE(std::find(d1->links()->begin(), d1->links()->end(), d2) != d1->links()->end());
+    ASSERT_TRUE(d1->harmony()->links());
+    ASSERT_TRUE(std::find(d1->harmony()->links()->begin(), d1->harmony()->links()->end(), d2->harmony()) != d1->harmony()->links()->end());
+    Harmony* h1 = d1->harmony();
+
+    //! [WHEN] The chord symbol of one diagram and the other diagram are deleted together
+    score->select(h1, SelectType::SINGLE);
+    score->select(d2, SelectType::ADD);
+    ASSERT_TRUE(score->selection().isList());
+    deleteSelection(score);
+
+    //! [THEN] Neither diagram is in the score, and neither is selected
+    ASSERT_FALSE(muse::contains(segment->annotations(), static_cast<EngravingItem*>(d1)));
+    ASSERT_FALSE(muse::contains(segment->annotations(), static_cast<EngravingItem*>(d2)));
+    EXPECT_FALSE(muse::contains(score->selection().elements(), static_cast<EngravingItem*>(d1)));
+    EXPECT_FALSE(muse::contains(score->selection().elements(), static_cast<EngravingItem*>(d2)));
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListFromRangeWithFretDiagramAndChordSymbol)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter11.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A fretboard diagram with a chord symbol
+    Segment* segment = score->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    FretDiagram* diagram = nullptr;
+    for (EngravingItem* annotation : segment->annotations()) {
+        if (annotation->isFretDiagram()) {
+            diagram = toFretDiagram(annotation);
+        }
+    }
+    ASSERT_TRUE(diagram);
+    diagram->setHarmony(u"C");
+    ASSERT_TRUE(diagram->harmony());
+    score->doLayout();
+
+    //! [GIVEN] A range changed into a list, which holds both
+    score->select(score->firstMeasure());
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+    ASSERT_TRUE(muse::contains(score->selection().elements(), static_cast<EngravingItem*>(diagram)));
+    ASSERT_TRUE(muse::contains(score->selection().elements(), static_cast<EngravingItem*>(diagram->harmony())));
+
+    //! [WHEN] The list is deleted
+    deleteSelection(score);
+
+    //! [THEN] Nothing that was deleted stays selected
+    EXPECT_FALSE(muse::contains(score->selection().elements(), static_cast<EngravingItem*>(diagram)));
     EXPECT_TRUE(score->sanityCheck());
 
     delete score;
