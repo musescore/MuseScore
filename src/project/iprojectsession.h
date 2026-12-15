@@ -25,7 +25,10 @@
 #include "async/notification.h"
 #include "modularity/imoduleinterface.h"
 #include "notation/inotation_fwd.h"
+
+#ifdef MUE_PROJECT_SUPPORT
 #include "project/inotationproject_fwd.h"
+#endif
 
 namespace mu::project {
 class IProjectSession : MODULE_CONTEXT_INTERFACE
@@ -35,9 +38,11 @@ class IProjectSession : MODULE_CONTEXT_INTERFACE
 public:
     virtual ~IProjectSession() = default;
 
+#ifdef MUE_PROJECT_SUPPORT
     virtual void setProject(const project::INotationProjectPtr& project) = 0;
     virtual project::INotationProjectPtr project() const = 0;
     virtual muse::async::Notification projectChanged() const = 0;
+#endif
 
     virtual notation::IMasterNotationPtr masterNotation() const = 0;
     virtual muse::async::Notification masterNotationChanged() const = 0;
