@@ -397,6 +397,8 @@ muse::Ret NotationSelection::select(const std::vector<EngravingItem*>& elements,
     const std::vector<EngravingItem*> oldSelectedElements = selection.elements();
     const mu::engraving::SelState oldSelectionState = selection.state();
 
+    const bool couldRevertToRange = selection.canRevertToRange();
+
     const Fraction oldStartTick = selection.tickStart();
     const Fraction oldEndTick = selection.tickEnd();
 
@@ -416,7 +418,8 @@ muse::Ret NotationSelection::select(const std::vector<EngravingItem*>& elements,
         rangeChanged = ticksChanged || stavesChanged || boxesChanged;
     }
 
-    if (rangeChanged || oldSelectionState != selection.state() || oldSelectedElements != selection.elements()) {
+    if (rangeChanged || oldSelectionState != selection.state() || oldSelectedElements != selection.elements()
+        || couldRevertToRange != selection.canRevertToRange()) {
         notifyAboutSelectionChangedIfNeed();
     } else {
         score()->setSelectionChanged(false);

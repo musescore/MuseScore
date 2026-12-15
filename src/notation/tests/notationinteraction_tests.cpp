@@ -490,6 +490,32 @@ TEST_F(Notation_NotationInteractionTests, RevertToRange_WhileDragging_DoesNothin
 
 //! An empty text is removed when its edit ends. The range a list selection came from has to survive that,
 //! in the score and in a part
+TEST_F(Notation_NotationInteractionTests, Select_OnlyListedElementAgain_NotifiesThatTheRangeCannotBeRestored)
+{
+    //! [GIVEN] One selected note, and a range which the list was made from
+    Segment* segment = score()->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment && segment->element(0) && segment->element(0)->isChord());
+    Note* note = toChord(segment->element(0))->upNote();
+    ASSERT_TRUE(note);
+    m_notation->interaction()->select({ note }, SelectType::SINGLE);
+    ASSERT_TRUE(score()->selection().isList());
+    score()->selection().setRevertRange(RangeSnapshot { Fraction(0, 1), score()->firstMeasure()->endTick(), 0, 1, std::nullopt });
+    ASSERT_TRUE(m_notation->interaction()->canRevertToRange());
+
+    async::Asyncable receiver;
+    int notifications = 0;
+    m_notation->interaction()->selectionChanged().onNotify(&receiver, [&notifications]() {
+        ++notifications;
+    });
+
+    //! [WHEN] The same note is selected as the only one, which forgets the range
+    m_notation->interaction()->select({ note }, SelectType::SINGLE);
+
+    //! [THEN] The button which goes back to the range is told to hide
+    EXPECT_FALSE(m_notation->interaction()->canRevertToRange());
+    EXPECT_EQ(notifications, 1);
+}
+
 class Notation_NotationInteractionEmptyTextTests : public Notation_NotationInteractionTests, public ::testing::WithParamInterface<bool>
 {
 protected:
