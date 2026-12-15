@@ -29,6 +29,7 @@
 #include "engraving/tests/utils/scorerw.h"
 
 #include "engraving/dom/dummyparent.h"
+#include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/instrchange.h"
 #include "engraving/dom/instrtemplate.h"
@@ -36,6 +37,7 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/mscore.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/textbase.h"
 
 #include "notation/inotationinteraction.h"
 #include "notation/inotationselection.h"
@@ -119,6 +121,87 @@ protected:
         }
 
         return nullptr;
+    }
+
+    //! Reads a score with two staves: a chord followed by empty measures on each
+    void readMMRestScore()
+    {
+        m_notation.reset();
+        m_score.reset(ScoreRW::readScore("data/part-mmrest.mscx"));
+        ASSERT_TRUE(score());
+        ASSERT_EQ(score()->nstaves(), 2u);
+    }
+
+    //! Opens the notation of `openedScore`, and selects the first rest of a staff
+    void openAndSelectFirstRest(Score* openedScore, bool mmRests, staff_idx_t staffIdx = 0)
+    {
+        openedScore->style().set(Sid::createMultiMeasureRests, mmRests);
+        openedScore->setLayoutAll();
+        openedScore->doLayout();
+
+        m_notation = std::make_shared<Notation>(nullptr, m_iocCtx, openedScore);
+
+        EngravingItem* rest = nullptr;
+        for (Measure* measure = openedScore->firstMeasureMM(); measure && !rest; measure = measure->nextMeasureMM()) {
+            const Segment* segment = measure->first(SegmentType::ChordRest);
+            EngravingItem* element = segment ? segment->element(staff2track(staffIdx)) : nullptr;
+            if (element && element->isRestFamily()) {
+                rest = element;
+            }
+        }
+
+        ASSERT_TRUE(rest);
+        ASSERT_TRUE(mmRests ? rest->isMMRest() : rest->isRest());
+        m_notation->interaction()->select({ rest }, SelectType::SINGLE);
+    }
+
+    void openScoreAndSelectFirstRest(bool mmRests, staff_idx_t staffIdx = 0)
+    {
+        ASSERT_NO_FATAL_FAILURE(readMMRestScore());
+        openAndSelectFirstRest(score(), mmRests, staffIdx);
+    }
+
+    //! Same, but opens a part made of all the instruments
+    void openPartAndSelectFirstRest(bool mmRests)
+    {
+        ASSERT_NO_FATAL_FAILURE(readMMRestScore());
+
+        Score* partScore = score()->createScore();
+        Excerpt* excerpt = new Excerpt(score());
+        excerpt->setExcerptScore(partScore);
+        excerpt->setParts(score()->parts());
+        Excerpt::createExcerpt(excerpt);
+        score()->excerpts().push_back(excerpt);
+        partScore->setIsOpen(true);
+
+        openAndSelectFirstRest(partScore, mmRests);
+    }
+
+    //! The added text is being edited, and `word` is selected in it.
+    //! An empty `word` means all of the text.
+    void expectEditedWordSelected(TextStyleType type, const String& word = String()) const
+    {
+        ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+        const TextBase* text = m_notation->interaction()->editedText();
+        ASSERT_TRUE(text);
+        EXPECT_EQ(text->textStyleType(), type);
+        EXPECT_FALSE(text->plainText().isEmpty());
+        EXPECT_EQ(text->cursor()->selectedText(), word.isEmpty() ? text->plainText() : word);
+    }
+
+    //! The edited text is the one shown on a multimeasure rest
+    void expectEditedTextInMMRest() const
+    {
+        const TextBase* text = m_notation->interaction()->editedText();
+        ASSERT_TRUE(text);
+        const Measure* measure = text->findMeasure();
+        ASSERT_TRUE(measure);
+        EXPECT_TRUE(measure->isMMRest());
+
+        //! The parent alone is not enough: the segment has to hold the text to show it
+        const EngravingObject* parent = text->ownershipParent();
+        ASSERT_TRUE(parent && parent->isSegment());
+        EXPECT_THAT(toSegment(parent)->annotations(), Contains(text));
     }
 
     MasterScore* score() const
@@ -411,4 +494,72 @@ TEST_F(Notation_NotationInteractionTests, ChangeLeadingSpace_NothingSelected)
 
     EXPECT_FALSE(m_notation->interaction()->changeLeadingSpace(MoveDirection::Right, false));
     EXPECT_FALSE(m_notation->undoStack()->canUndo());
+}
+
+TEST_F(Notation_NotationInteractionTests, AddRehearsalMark_ToMMRestInPart_SelectsItsText)
+{
+    //! [GIVEN] A multimeasure rest is selected in a part
+    ASSERT_NO_FATAL_FAILURE(openPartAndSelectFirstRest(true));
+
+    //! [WHEN] Adding a rehearsal mark
+    m_notation->interaction()->addText(TextStyleType::REHEARSAL_MARK);
+
+    //! [THEN] Its text is being edited and selected
+    expectEditedWordSelected(TextStyleType::REHEARSAL_MARK);
+    expectEditedTextInMMRest();
+    m_notation->interaction()->endEditElement();
+}
+
+TEST_F(Notation_NotationInteractionTests, AddRehearsalMark_ToMMRestInScore_SelectsItsText)
+{
+    //! [GIVEN] A multimeasure rest is selected in the full score
+    ASSERT_NO_FATAL_FAILURE(openScoreAndSelectFirstRest(true));
+
+    //! [WHEN] Adding a rehearsal mark
+    m_notation->interaction()->addText(TextStyleType::REHEARSAL_MARK);
+
+    //! [THEN] Its text is being edited and selected
+    expectEditedWordSelected(TextStyleType::REHEARSAL_MARK);
+    expectEditedTextInMMRest();
+    m_notation->interaction()->endEditElement();
+}
+
+TEST_F(Notation_NotationInteractionTests, AddRehearsalMark_ToMMRestOnLowerStaffInScore_SelectsItsText)
+{
+    //! [GIVEN] A multimeasure rest is selected on the lower staff of the full score
+    ASSERT_NO_FATAL_FAILURE(openScoreAndSelectFirstRest(true, 1));
+
+    //! [WHEN] Adding a rehearsal mark
+    m_notation->interaction()->addText(TextStyleType::REHEARSAL_MARK);
+
+    //! [THEN] Its text is being edited and selected
+    expectEditedWordSelected(TextStyleType::REHEARSAL_MARK);
+    expectEditedTextInMMRest();
+    m_notation->interaction()->endEditElement();
+}
+
+TEST_F(Notation_NotationInteractionTests, AddRehearsalMark_ToRestInPart_SelectsItsText)
+{
+    //! [GIVEN] A rest is selected in a part
+    ASSERT_NO_FATAL_FAILURE(openPartAndSelectFirstRest(false));
+
+    //! [WHEN] Adding a rehearsal mark
+    m_notation->interaction()->addText(TextStyleType::REHEARSAL_MARK);
+
+    //! [THEN] Its text is being edited and selected
+    expectEditedWordSelected(TextStyleType::REHEARSAL_MARK);
+    m_notation->interaction()->endEditElement();
+}
+
+TEST_F(Notation_NotationInteractionTests, AddTempoText_ToMMRestInPart_SelectsItsText)
+{
+    //! [GIVEN] A multimeasure rest is selected in a part
+    ASSERT_NO_FATAL_FAILURE(openPartAndSelectFirstRest(true));
+
+    //! [WHEN] Adding a tempo marking
+    m_notation->interaction()->addText(TextStyleType::TEMPO);
+
+    //! [THEN] Its text is being edited and the beats per minute are selected
+    expectEditedWordSelected(TextStyleType::TEMPO, u"80");
+    m_notation->interaction()->endEditElement();
 }

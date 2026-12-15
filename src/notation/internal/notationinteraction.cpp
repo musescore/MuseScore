@@ -6340,7 +6340,9 @@ void NotationInteraction::doAddText(TextStyleType type, EngravingItem* item, con
     }
 
     if (text->isRehearsalMark() || text->isTempoText()) {
-        text->cursor()->selectWord();
+        // With a multimeasure rest, the edited text may be a linked copy of `text`.
+        // Only the copy in the rest is laid out, so select the word in the edited text.
+        toTextBase(m_editData.element)->cursor()->selectWord();
     }
 }
 
