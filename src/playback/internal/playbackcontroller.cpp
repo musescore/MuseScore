@@ -1146,6 +1146,7 @@ void PlaybackController::resetPlayback()
 
     m_player = nullptr;
     m_currentTick = 0;
+    m_currentPlayedTick = 0;
 
     if (player) {
         player->playbackPositionChanged().disconnect(this);
@@ -1855,6 +1856,7 @@ void PlaybackController::setupPlayer()
         m_playbackPositionChanged.send(pos);
 
         m_currentTick = notationPlayback()->secToTick(pos);
+        m_currentPlayedTick = notationPlayback()->secToPlayedTick(pos);
 
         updateCurrentTempo();
 
@@ -1999,7 +2001,8 @@ void PlaybackController::setTempoMultiplier(double multiplier)
         return;
     }
 
-    tick_t tick = m_currentTick;
+    // Use the played tick, not the raw one, to stay in the same pass of a repeat
+    const tick_t playedTick = m_currentPlayedTick;
     bool playing = isPlaying();
 
     if (playing) {
@@ -2007,7 +2010,9 @@ void PlaybackController::setTempoMultiplier(double multiplier)
     }
 
     notationPlayback()->setTempoMultiplier(multiplier);
-    seekRawTick(tick);
+
+    // The tick is unchanged, but its position in seconds depends on the multiplier
+    seek(playedTickToSecs(playedTick));
     updateLoop();
 
     if (playing) {
