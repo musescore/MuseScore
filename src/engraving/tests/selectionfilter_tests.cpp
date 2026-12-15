@@ -1604,6 +1604,96 @@ TEST_F(Engraving_SelectionFilterTests, deleteListFromRangeWithFretDiagramAndChor
     delete score;
 }
 
+TEST_F(Engraving_SelectionFilterTests, selectingElsewhereInEditDropsRevertRange)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    score->select(score->firstMeasure());
+    ASSERT_TRUE(score->selection().isRange());
+    const Measure* second = score->firstMeasure()->nextMeasure();
+    ASSERT_TRUE(second);
+    const Segment* segment = second->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment && segment->element(0) && segment->element(0)->isChord());
+    Chord* far = toChord(segment->element(0));
+
+    //! [WHEN] A command selects an element outside the range, as a drop does
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - select elsewhere"),
+                                             [&](Transaction&) {
+        far->upNote()->undoChangeProperty(Pid::VISIBLE, false);
+        score->select(far->upNote(), SelectType::SINGLE);
+    });
+
+    //! [THEN] There is no range to go back to, because the user never had it as a list
+    ASSERT_FALSE(far->upNote()->visible());
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, selectingElsewhereInEditOfListWithRangeDropsRevertRange)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A range changed into a list, which keeps the range
+    score->select(score->firstMeasure());
+    ASSERT_TRUE(score->selection().isRange());
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+    ASSERT_TRUE(score->selection().canRevertToRange());
+    const Measure* second = score->firstMeasure()->nextMeasure();
+    ASSERT_TRUE(second);
+    const Segment* segment = second->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment && segment->element(0) && segment->element(0)->isChord());
+    Chord* far = toChord(segment->element(0));
+
+    //! [WHEN] A command selects an element outside the range, as a drop does
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - select elsewhere"),
+                                             [&](Transaction&) {
+        far->upNote()->undoChangeProperty(Pid::VISIBLE, false);
+        score->select(far->upNote(), SelectType::SINGLE);
+    });
+
+    //! [THEN] There is no range to go back to, because the user never had it as a list
+    ASSERT_FALSE(far->upNote()->visible());
+    ASSERT_TRUE(score->selection().isList());
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, selectingElementWithoutPositionInEditDropsRevertRange)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Measure* second = score->firstMeasure()->nextMeasure();
+    ASSERT_TRUE(second);
+
+    //! [GIVEN] The first measure as a range, then a list
+    score->select(score->firstMeasure());
+    ASSERT_TRUE(score->selection().isRange());
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+    ASSERT_TRUE(score->selection().canRevertToRange());
+
+    //! [WHEN] An edit adds a jump to the second measure and selects it: it is not over any chord or rest
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add jump"));
+    Jump* jump = Factory::createJump(second);
+    score->undoAddElement(jump);
+    score->select(jump, SelectType::SINGLE);
+    score->endCmd();
+    ASSERT_TRUE(score->selection().isSingle());
+
+    //! [EXPECT] There is no range of the first measure to go back to
+    EXPECT_FALSE(score->selection().canRevertToRange());
+
+    delete score;
+}
 
 //! Measure 2 of this score is full of notes and rests of the first voice
 static MasterScore* readScoreForVoices()

@@ -1282,6 +1282,12 @@ void Selection::endEdit(bool scoreChanged, const ScoreChanges& changes)
         RangeSnapshot previous = m_revertRange.value_or(range);
         // The edit may have made the listed elements longer than the range was. Elements that moved are not longer
         const std::optional<ListExtent> extent = listExtent(m_score, m_el);
+        // The edit selected something outside the range itself, so there is nothing of the range to go back to
+        if (!m_revertRange && (!extent || !isListInRange(*extent, range))) {
+            m_revertRange.reset();
+            m_score->setSelectionChanged(true);
+            return;
+        }
         if (extent && before.listExtent && extent->range.tick1 == before.listExtent->tick1
             && extent->coveredEnd > before.listExtent->tick2
             // the range does not have to contain spanners which only reach into it, see isListInRange
