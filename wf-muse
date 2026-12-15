@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# muse submodule: switch between musescore/muse_framework and a personal fork.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+FORK_FILE="$ROOT/wf_muse_fork_url.local"
+SUBFORK="$ROOT/tools/subforks/subfork.sh"
+
+for arg in "$@"; do
+    if [[ "$arg" == "-h" || "$arg" == "--help" ]]; then
+        exec "$SUBFORK" --module muse "$@"
+    fi
+done
+
+if [[ ! -f "$FORK_FILE" ]]; then
+    echo "error: fork URL is not set (write it to wf_muse_fork_url.local)"
+    exit 1
+fi
+FORK_URL="$(tr -d '[:space:]' < "$FORK_FILE")"
+if [[ -z "$FORK_URL" ]]; then
+    echo "error: wf_muse_fork_url.local is empty"
+    exit 1
+fi
+
+exec "$SUBFORK" --module muse -f "$FORK_URL" "$@"
