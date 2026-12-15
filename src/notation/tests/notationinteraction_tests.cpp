@@ -439,6 +439,7 @@ TEST_F(Notation_NotationInteractionTests, RevertToRange_AfterEditingTextInTheRan
 
     //! [WHEN] Editing the text, which selects only it, and then reverting
     m_notation->interaction()->startEditText(text, PointF());
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
     ASSERT_TRUE(m_notation->interaction()->revertToRange());
 
     //! [THEN] The range is the whole measure again
@@ -451,6 +452,7 @@ TEST_F(Notation_NotationInteractionTests, RevertToRange_RangeIsGone_NotifiesAbou
     //! [GIVEN] A list without chords or rests, with a range that does not exist
     Segment* barLine = score()->firstMeasure()->findSegment(SegmentType::EndBarLine, score()->firstMeasure()->endTick());
     ASSERT_TRUE(barLine);
+    ASSERT_TRUE(barLine->element(0));
     m_notation->interaction()->select({ barLine->element(0) }, SelectType::SINGLE);
     score()->selection().setRevertRange(RangeSnapshot { Fraction(0, 1), Fraction(0, 1), 0, 1, std::nullopt });
     ASSERT_TRUE(m_notation->interaction()->canRevertToRange());

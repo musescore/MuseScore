@@ -787,6 +787,7 @@ TEST_F(Engraving_SelectionFilterTests, tupletsOnRangeKeepRange)
                                              [&](Transaction& tx) {
         EditTuplet::addTuplets(tx, score, Fraction(3, 2), TupletNumberType::SHOW_NUMBER, TupletBracketType::AUTO_BRACKET, false);
     });
+    ASSERT_TRUE(toChordRest(score->firstMeasure()->first(SegmentType::ChordRest)->element(0))->tuplet());
 
     //! [EXPECT] Still the range, over all the new notes
     ASSERT_TRUE(score->selection().isRange());
@@ -1105,6 +1106,7 @@ TEST_F(Engraving_SelectionFilterTests, halveThenDoubleRangeRestoresDurations)
     score->startCmd(TranslatableString::untranslatable("Selection filter test - halve duration"));
     EditDuration::halfDuration(score->transactionManager()->currentOrDummyTransaction(), score);
     score->endCmd();
+    ASSERT_NE(durationsOfTrack(score, 0), durations);
     ASSERT_TRUE(score->selection().isRange());
 
     doubleDuration(score);
@@ -1244,10 +1246,12 @@ TEST_F(Engraving_SelectionFilterTests, undoOfListWithSlursOnlyRestoresRange)
     NoteInput::addNote(score->transactionManager()->currentOrDummyTransaction(), score, chord, noteVal);
     score->endCmd();
     score->doLayout();
+    ASSERT_EQ(chord->notes().size(), 2u);
     score->deselectAll();
     score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::NONE, true);
     score->selectionFilter().setIncludeSingleNotes(false);
     score->select(score->firstMeasure());
+    ASSERT_FALSE(score->selection().elements().empty());
     const Fraction tickEnd = score->selection().tickEnd();
 
     auto toggleVisible = [score]() {
@@ -1291,6 +1295,7 @@ TEST_F(Engraving_SelectionFilterTests, editElsewhereKeepsRangeOfPart)
         score->deselectAll();
         score->select(score->firstMeasure(), SelectType::RANGE, staffIdx);
         movePitch(score, true);
+        EXPECT_TRUE(score->selection().isList());
     };
 
     //! [WHEN] The other part is edited
@@ -1385,8 +1390,10 @@ TEST_F(Engraving_SelectionFilterTests, deleteNoteParenthesesAndOneOfTheirNotes)
     EditChord::addChordParentheses(chord, chord->notes());
     score->endCmd();
     score->doLayout();
+    ASSERT_EQ(chord->notes().size(), 2u);
     const NoteParenthesisInfo* info = chord->upNote()->parenthesisInfo();
     ASSERT_TRUE(info);
+    ASSERT_TRUE(info->leftParen());
 
     score->deselectAll();
     score->select(chord->downNote(), SelectType::ADD);
@@ -1568,6 +1575,7 @@ TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeInsideListedSlur)
     score->endCmd();
     score->doLayout();
     ASSERT_TRUE(slur);
+    ASSERT_EQ(chord->notes().size(), 2u);
 
     //! [GIVEN] A range of that chord only, which selects no note, so that the slur is what gets listed
     score->deselectAll();
@@ -1615,6 +1623,7 @@ TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeInsideListedSlurWhichGotL
     score->endCmd();
     score->doLayout();
     ASSERT_TRUE(slur);
+    ASSERT_EQ(chord->notes().size(), 2u);
 
     //! [GIVEN] A range of that chord only, turned into a list of the slur
     score->deselectAll();
@@ -1652,11 +1661,20 @@ TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeInsideListedSlurWhichGotL
 //! Turn a range which selects no note into a list of the slurs reaching into it, by hiding them
 static void hideListedSlurs(Score* score)
 {
+    std::vector<const Spanner*> slurs;
     score->startCmd(TranslatableString::untranslatable("Selection filter test - hide slur"));
     for (EngravingItem* e : std::vector<EngravingItem*>(score->selection().elements())) {
+        if (e->isSlurSegment()) {
+            slurs.push_back(toSlurSegment(e)->spanner());
+        }
         e->undoChangeProperty(Pid::VISIBLE, false);
     }
     score->endCmd();
+
+    EXPECT_FALSE(slurs.empty());
+    for (const Spanner* slur : slurs) {
+        EXPECT_FALSE(slur->visible());
+    }
 }
 
 static void selectNoNotes(Score* score)
@@ -1669,15 +1687,18 @@ static void selectNoNotes(Score* score)
 //! selectNoNotes leaves out the notes of chords with several of them only
 static void addSecondNote(Score* score, Chord* chord)
 {
+    const size_t notesBefore = chord->notes().size();
     score->startCmd(TranslatableString::untranslatable("Selection filter test - add note"));
     NoteVal noteVal(chord->upNote()->pitch() + 7);
     NoteInput::addNote(score->transactionManager()->currentOrDummyTransaction(), score, chord, noteVal);
     score->endCmd();
     score->doLayout();
+    EXPECT_EQ(chord->notes().size(), notesBefore + 1);
 }
 
 static void insertMeasureBefore(Score* score, MeasureBase* before)
 {
+    const int measuresBefore = score->nmeasures();
     score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - insert measure"),
                                              [&](Transaction& tx) {
         Score::InsertMeasureOptions options;
@@ -1685,6 +1706,7 @@ static void insertMeasureBefore(Score* score, MeasureBase* before)
         // MasterScore hides this overload
         score->insertMeasure(tx, ElementType::MEASURE, before, options);
     });
+    EXPECT_EQ(score->nmeasures(), measuresBefore + 1);
 }
 
 TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeBeforeListedSlurEndWhichMoved)
@@ -1713,7 +1735,9 @@ TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeBeforeListedSlurEndWhichM
     ASSERT_TRUE(score->selection().isList());
 
     //! [WHEN] A measure is inserted under the slur, after the range, and then reverting
+    const Fraction slurEndBefore = slur->tick2();
     insertMeasureBefore(score, score->firstMeasure()->nextMeasure());
+    ASSERT_GT(slur->tick2(), slurEndBefore);
     ASSERT_TRUE(score->selection().revertToRange());
 
     //! [EXPECT] The range as it was, without the new measure
@@ -1851,10 +1875,13 @@ TEST_F(Engraving_SelectionFilterTests, revertInPartFallsBackToListedSlurAfterUnd
     ASSERT_TRUE(part->selection().isList());
     const Spanner* slur = listedSpanner(part);
     ASSERT_TRUE(slur);
+    ASSERT_FALSE(slur->visible());
     const Fraction slurTickBefore = slur->tick();
 
     //! [WHEN] The score undoes the hiding and the insertion, which does not tell the selection of the part anything
     score->undoRedo(true, nullptr);
+    ASSERT_TRUE(slur->visible());
+    ASSERT_EQ(slur->tick(), slurTickBefore);
     score->undoRedo(true, nullptr);
     ASSERT_LT(slur->tick(), slurTickBefore);
     ASSERT_TRUE(part->selection().revertToRange());
@@ -1896,8 +1923,13 @@ TEST_F(Engraving_SelectionFilterTests, revertFallsBackToChordOfListedGraceSlur)
         ASSERT_TRUE(e->isSlurSegment()) << e->typeName();
     }
 
-    //! [WHEN] A measure is inserted at the start, and then reverting
+    //! [WHEN] A measure is inserted at the start, which moves the slur with the chord, and then reverting
+    const Fraction chordTickBefore = chord->tick();
+    const Fraction slurTickBefore = slur->tick();
     insertMeasureBefore(score, score->firstMeasure());
+    ASSERT_GT(chord->tick(), chordTickBefore);
+    ASSERT_GT(slur->tick(), slurTickBefore);
+    ASSERT_EQ(slur->tick(), chord->tick());
     ASSERT_TRUE(score->selection().revertToRange());
 
     //! [EXPECT] The range is over the chord
@@ -1932,14 +1964,22 @@ TEST_F(Engraving_SelectionFilterTests, revertKeepsRangeAfterJoiningMeasuresAfter
     hideListedSlurs(part);
     ASSERT_TRUE(part->selection().isList());
     const std::vector<EngravingItem*>& listed = part->selection().elements();
+    ASSERT_TRUE(std::any_of(listed.begin(), listed.end(), [](const EngravingItem* e) { return e->isSlurSegment(); }));
     ASSERT_TRUE(std::any_of(listed.begin(), listed.end(), [](const EngravingItem* e) { return e->isTuplet(); }));
 
     //! [WHEN] The third and fourth measures are joined in the score, and then reverting in the part
     const Measure* third = score->firstMeasure()->nextMeasure()->nextMeasure();
+    const Fraction thirdTick = third->tick();
+    const Fraction fourthTick = third->nextMeasure()->tick();
+    const int measuresBefore = part->nmeasures();
     score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter test - join measures"),
                                              [&](Transaction& tx) {
-        SplitJoinMeasure::joinMeasures(tx, score, third->tick(), third->nextMeasure()->tick());
+        SplitJoinMeasure::joinMeasures(tx, score, thirdTick, fourthTick);
     });
+    ASSERT_EQ(part->nmeasures(), measuresBefore - 1);
+    const Measure* joined = part->firstMeasure()->nextMeasure()->nextMeasure();
+    ASSERT_EQ(joined->tick(), thirdTick);
+    ASSERT_EQ(joined->endTick(), rangeEnd);
     ASSERT_TRUE(part->selection().revertToRange());
 
     //! [EXPECT] The range still has the four measures

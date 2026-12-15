@@ -464,6 +464,7 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurWithoutPlaceForItsEnd)
     ASSERT_TRUE(score);
     score->doLayout();
     QMimeData* mimeData = copySlur(score);
+    ASSERT_TRUE(mimeData->hasFormat(mimeSymbolListFormat));
     const size_t spannerCount = score->spanner().size();
 
     Segment* lastSegment = score->lastMeasure()->last(SegmentType::ChordRest);
@@ -517,6 +518,9 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurOntoRests)
             makeRests(score, destination, restIndexes);
             if (restsInSource) {
                 makeRests(score, source, restIndexes);
+                for (size_t index : restIndexes) {
+                    ASSERT_TRUE(source.at(index)->element(0)->isRest());
+                }
             }
             for (size_t index : restIndexes) {
                 ASSERT_TRUE(destination.at(index)->element(0)->isRest());
@@ -667,6 +671,7 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurFromGraceNoteBeforeSkips
     addGraceNotes(score, { from[0] });
     addGraceNotes(score, { to[0], to[1] }, NoteType::GRACE8_AFTER);
     addGraceNotes(score, { to[1] });
+    ASSERT_EQ(toChord(to[0]->element(0))->graceNotesAfter().size(), 1u);
 
     //! [GIVEN] A slur from a grace note to its chord, copied as a list
     QMimeData* mimeData = copySlur(score, graceChordAt(from[0]), toChordRest(from[0]->element(0)));
@@ -703,6 +708,7 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSlurToGraceNoteAfter)
     const std::vector<Segment*> to = threeSegments(destination);
     addGraceNotes(score, { from[0], to[1] }, NoteType::GRACE8_AFTER);
     addGraceNotes(score, { to[0] });
+    ASSERT_EQ(toChord(to[0]->element(0))->graceNotesBefore().size(), 1u);
 
     //! [GIVEN] A slur from a chord to the grace note which follows it, copied as a list
     QMimeData* mimeData = copySlur(score, toChordRest(from[0]->element(0)), graceChordAt(from[0]));
