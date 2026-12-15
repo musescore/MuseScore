@@ -22,6 +22,7 @@
 
 #include "dom/chord.h"
 #include "dom/harmony.h"
+#include "dom/keysig.h"
 #include "dom/ledgerline.h"
 #include "dom/measure.h"
 #include "dom/note.h"
@@ -543,6 +544,13 @@ void ParenthesisLayout::setDefaultValues(Parenthesis* item, Parenthesis::LayoutD
 
 Shape ParenthesisLayout::getParentShape(const EngravingItem* parent)
 {
+    if (parent->isKeySig()) {
+        Shape keySigShape = getKeySigShape(toKeySig(parent));
+        if (!keySigShape.empty()) {
+            return keySigShape;
+        }
+    }
+
     Shape parentShape = parent->shape();
 
     bool isChord = parent->isChord();
@@ -557,6 +565,23 @@ Shape ParenthesisLayout::getParentShape(const EngravingItem* parent)
     });
 
     return parentShape;
+}
+
+Shape ParenthesisLayout::getKeySigShape(const KeySig* keySig)
+{
+    // Use the full symbol boxes, so that parentheses don't move into the cutouts
+    const StaffType* staffType = keySig->staffType();
+    const double spatium = keySig->spatium();
+    const double step = spatium * (staffType ? staffType->lineDistance().val() * 0.5 : 0.5);
+
+    Shape keySigShape;
+    // Empty when there are no symbols, e.g. for a Jianpu label
+    for (const KeySym& keySym : keySig->ldata()->keySymbols) {
+        const PointF symPos(keySym.xPos.toAbsolute(spatium), keySym.line * step);
+        keySigShape.add(keySig->symBbox(keySym.sym).translated(symPos), keySig);
+    }
+
+    return keySigShape;
 }
 
 Shape ParenthesisLayout::getNoteShape(const Note* note, Parenthesis* paren)
