@@ -29,9 +29,11 @@
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/parenthesis.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/slur.h"
 #include "engraving/dom/stem.h"
+#include "engraving/dom/tremolotwochord.h"
 #include "engraving/dom/tuplet.h"
 
 #include "engraving/editing/editchord.h"
@@ -490,6 +492,21 @@ static std::vector<Note*> selectedNotes(const Score* score)
     return notes;
 }
 
+static std::vector<Note*> allNotes(const Measure* first, const Measure* end)
+{
+    std::vector<Note*> notes;
+    for (const Measure* m = first; m != end; m = m->nextMeasure()) {
+        for (Segment* s = m->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+            for (EngravingItem* e : s->elist()) {
+                if (e && e->isChord()) {
+                    notes.insert(notes.end(), toChord(e)->notes().begin(), toChord(e)->notes().end());
+                }
+            }
+        }
+    }
+    return notes;
+}
+
 static void movePitch(Score* score, bool up)
 {
     score->startCmd(TranslatableString::untranslatable("Selection filter test - move pitch"));
@@ -730,21 +747,6 @@ TEST_F(Engraving_SelectionFilterTests, pasteOverRangeOfSameSizeKeepsRange)
     EXPECT_FALSE(score->selection().canRevertToRange());
 
     delete score;
-}
-
-static std::vector<Note*> allNotes(const Measure* first, const Measure* end)
-{
-    std::vector<Note*> notes;
-    for (const Measure* m = first; m != end; m = m->nextMeasure()) {
-        for (Segment* s = m->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
-            for (EngravingItem* e : s->elist()) {
-                if (e && e->isChord()) {
-                    notes.insert(notes.end(), toChord(e)->notes().begin(), toChord(e)->notes().end());
-                }
-            }
-        }
-    }
-    return notes;
 }
 
 //! The selection is a list that holds all the notes, and the range can be restored
@@ -1054,6 +1056,7 @@ TEST_F(Engraving_SelectionFilterTests, deleteListFromRangeWithNoteParentheses)
     //! [EXPECT] Notes and their parentheses are gone
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_TRUE(selectedNotes(score).empty());
+    EXPECT_TRUE(allNotes(score->firstMeasure(), nullptr).empty());
 
     delete score;
 }
@@ -1080,6 +1083,9 @@ TEST_F(Engraving_SelectionFilterTests, deleteListOfBothNoteParentheses)
     deleteSelection(score);
 
     EXPECT_TRUE(score->sanityCheck());
+    for (const Note* note : allNotes(score->firstMeasure(), nullptr)) {
+        EXPECT_FALSE(note->parenthesisInfo());
+    }
 
     delete score;
 }
@@ -1411,6 +1417,87 @@ TEST_F(Engraving_SelectionFilterTests, deleteNoteParenthesesAndOneOfTheirNotes)
 
     delete score;
 }
+
+static size_t countOf(const std::vector<EngravingItem*>& elements, const EngravingItem* item)
+{
+    return std::count(elements.begin(), elements.end(), item);
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListFromRangeWithTwoChordTremolo)
+{
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + u"selectionfilter16.mscx");
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] Two chords joined by one tremolo
+    Segment* segment = score->firstMeasure()->first(SegmentType::ChordRest)->next(SegmentType::ChordRest)->next(SegmentType::ChordRest);
+    ASSERT_TRUE(segment && segment->next(SegmentType::ChordRest));
+    ASSERT_TRUE(segment->element(0) && segment->element(0)->isChord());
+    const Chord* chord3 = toChord(segment->element(0));
+    ASSERT_TRUE(segment->next(SegmentType::ChordRest)->element(0) && segment->next(SegmentType::ChordRest)->element(0)->isChord());
+    const Chord* chord4 = toChord(segment->next(SegmentType::ChordRest)->element(0));
+    const TremoloTwoChord* tremolo = chord3->tremoloTwoChord();
+    ASSERT_TRUE(tremolo);
+    ASSERT_EQ(chord4->tremoloTwoChord(), tremolo);
+
+    //! [WHEN] The range becomes a list
+    score->select(score->firstMeasure());
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+
+    //! [THEN] The tremolo is listed once, so that deleting it does not remove it twice
+    EXPECT_EQ(countOf(score->selection().elements(), tremolo), 1u);
+
+    deleteSelection(score);
+    EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
+TEST_F(Engraving_SelectionFilterTests, deleteListFromRangeKeepsNoteParenthesesRemovedWithFilteredChord)
+{
+    MasterScore* score = ScoreRW::readScore(String(u"slur_data/addSlurs.mscx"));
+    ASSERT_TRUE(score);
+    score->doLayout();
+
+    //! [GIVEN] A chord of two notes with one pair of parentheses around both
+    Chord* chord = toChord(score->firstMeasure()->first(SegmentType::ChordRest)->element(0));
+    score->startCmd(TranslatableString::untranslatable("Selection filter test - add note with parentheses"));
+    NoteVal noteVal(chord->upNote()->pitch() + 7);
+    NoteInput::addNote(score->transactionManager()->currentOrDummyTransaction(), score, chord, noteVal);
+    EditChord::addChordParentheses(chord, chord->notes());
+    score->endCmd();
+    score->doLayout();
+    ASSERT_EQ(chord->notes().size(), 2u);
+    ASSERT_TRUE(chord->upNote()->parenthesisInfo());
+
+    //! [GIVEN] A range which selects the bottom note only, changed into a list
+    score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::NONE, true);
+    score->selectionFilter().setIncludeSingleNotes(false);
+    score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::BOTTOM_NOTE, true);
+    score->select(score->firstMeasure());
+    movePitch(score, true);
+    ASSERT_TRUE(score->selection().isList());
+    ASSERT_TRUE(muse::contains(score->selection().elements(), static_cast<EngravingItem*>(chord->downNote())));
+    ASSERT_FALSE(muse::contains(score->selection().elements(), static_cast<EngravingItem*>(chord->upNote())));
+    const NoteParenthesisInfo* info = chord->upNote()->parenthesisInfo();
+    ASSERT_TRUE(info && info->leftParen() && info->rightParen());
+
+    //! [THEN] Each parenthesis is listed once
+    EXPECT_EQ(countOf(score->selection().elements(), info->leftParen()), 1u);
+    EXPECT_EQ(countOf(score->selection().elements(), info->rightParen()), 1u);
+
+    //! [WHEN] The list is deleted
+    deleteSelection(score);
+
+    //! [THEN] The parentheses are gone with the note, as when the list was made by hand
+    ASSERT_EQ(chord->notes().size(), 1u);
+    EXPECT_FALSE(chord->upNote()->parenthesisInfo());
+    EXPECT_TRUE(score->sanityCheck());
+
+    delete score;
+}
+
 
 //! Measure 2 of this score is full of notes and rests of the first voice
 static MasterScore* readScoreForVoices()

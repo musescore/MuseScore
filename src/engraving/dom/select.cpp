@@ -25,6 +25,9 @@
  Implementation of class Selection plus other selection related functions.
 */
 
+#include <algorithm>
+#include <unordered_set>
+
 #include "global/containers.h"
 
 #include "../editing/editerror.h"
@@ -958,6 +961,12 @@ void Selection::updateSelectedElements()
             appendFiltered(seg);
         }
     }
+
+    // An element anchored to several chords or notes was added once per anchor
+    std::unordered_set<const EngravingItem*> seen;
+    m_el.erase(std::remove_if(m_el.begin(), m_el.end(), [&seen](const EngravingItem* e) { return !seen.insert(e).second; }),
+               m_el.end());
+
     update();
     m_score->setSelectionChanged(true);
 }
