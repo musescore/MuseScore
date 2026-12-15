@@ -35,16 +35,19 @@ namespace mu::notation {
 //! The coordinates are the pixels of the view with the origin at the top left corner,
 //! the logical coordinates are the coordinates of the score.
 //! The controller of the zoom and the navigation works only through it
+class INotationViewController;
 class INotationView
 {
 public:
     virtual ~INotationView() = default;
 
-    virtual void setViewSize(const muse::SizeF& size) = 0;
-    virtual muse::SizeF viewSize() const = 0;
-
     virtual INotationPtr notation() const = 0;
     virtual muse::async::Notification notationChanged() const = 0;
+
+    virtual INotationViewController* viewController() const = 0;
+
+    virtual void setViewSize(const muse::SizeF& size) = 0;
+    virtual muse::SizeF viewSize() const = 0;
 
     virtual muse::PointF viewportTopLeft() const = 0;
     virtual muse::RectF notationContentRect() const = 0;
@@ -55,6 +58,8 @@ public:
 
     virtual double currentScaling() const = 0;
     virtual void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) = 0;
+    //! NOTE Scales the view by the factor at the position of the view (e.g. pinch or wheel with Ctrl), within the possible zoom
+    virtual void scaleBy(double factor, const muse::PointF& viewPos) = 0;
 
     //! NOTE Returns true if the canvas has been moved
     virtual bool moveCanvas(double dx, double dy) = 0;

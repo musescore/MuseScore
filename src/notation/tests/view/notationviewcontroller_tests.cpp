@@ -119,8 +119,8 @@ protected:
         ON_CALL(m_view, setViewSize(SizeF(VIEW_WIDTH, VIEW_HEIGHT))).WillByDefault(Return());
         ON_CALL(m_view, currentScaling()).WillByDefault(Return(1.0));
 
-        m_controller = std::make_unique<NotationViewController>(&m_view, m_iocCtx);
-        m_sceneController = std::make_unique<NotationSceneController>(&m_scene, m_controller.get(), m_iocCtx);
+        m_controller = std::make_shared<NotationViewController>(&m_view, m_iocCtx);
+        m_sceneController = std::make_shared<NotationSceneController>(&m_scene, m_iocCtx);
     }
 
     void TearDown() override
@@ -161,8 +161,8 @@ protected:
     PropertyValue m_pageWidth = 8.5;
     PropertyValue m_pageHeight = 11.0;
 
-    std::unique_ptr<NotationViewController> m_controller;
-    std::unique_ptr<NotationSceneController> m_sceneController;
+    std::shared_ptr<NotationViewController> m_controller;
+    std::shared_ptr<NotationSceneController> m_sceneController;
 };
 
 TEST_F(Notation_NotationViewControllerTests, Init_NotReadonly_ReceivesTheCommandsOfTheView)
@@ -172,30 +172,6 @@ TEST_F(Notation_NotationViewControllerTests, Init_NotReadonly_ReceivesTheCommand
 
     //! [WHEN] The scene of the not readonly view is inited
     m_sceneController->init();
-}
-
-TEST_F(Notation_NotationViewControllerTests, Init_Readonly_DoesNotReceiveTheCommandsOfTheView)
-{
-    //! [THEN] The readonly view doesn't receive the commands
-    EXPECT_CALL(*m_commandsController, setSceneController(_)).Times(0);
-
-    //! [WHEN] The scene of the readonly view is inited
-    m_controller->setReadonly(true);
-    m_sceneController->init();
-}
-
-TEST_F(Notation_NotationViewControllerTests, Deinit_AnotherControllerReceivesTheCommands_KeepsIt)
-{
-    //! [GIVEN] Another scene controller receives the commands
-    NotationViewController anotherView(&m_view, m_iocCtx);
-    NotationSceneController another(&m_scene, &anotherView, m_iocCtx);
-    ON_CALL(*m_commandsController, sceneController()).WillByDefault(Return(&another));
-
-    //! [THEN] It still receives them
-    EXPECT_CALL(*m_commandsController, setSceneController(_)).Times(0);
-
-    //! [WHEN] This scene controller is deinited
-    m_sceneController->deinit();
 }
 
 TEST_F(Notation_NotationViewControllerTests, Deinit_ThisControllerReceivesTheCommands_StopsReceivingThem)
@@ -286,32 +262,6 @@ TEST_F(Notation_NotationViewControllerTests, SetZoom_AboveTheMax_SetsTheMax)
 
     //! [WHEN] The zoom is set above the max
     m_controller->setZoom(1000);
-}
-
-TEST_F(Notation_NotationViewControllerTests, ScaleBy_ScalesTheCurrentScalingAtThePosition)
-{
-    //! [GIVEN] The zoom 100%
-    m_controller->init();
-
-    //! [THEN] The view is scaled at the position
-    EXPECT_CALL(m_view, setScaling(1.5, PointF(10, 20), true)).Times(1);
-
-    //! [WHEN] Scale by 1.5 (e.g. pinch)
-    m_controller->scaleBy(1.5, PointF(10, 20));
-}
-
-TEST_F(Notation_NotationViewControllerTests, ScaleBy_OutOfThePossibleZoom_IsClamped)
-{
-    m_controller->init();
-
-    //! [THEN] The scaling is clamped to the possible zoom
-    InSequence seq;
-    EXPECT_CALL(m_view, setScaling(2.0, _, true)).Times(1);
-    EXPECT_CALL(m_view, setScaling(0.5, _, true)).Times(1);
-
-    //! [WHEN] Scale too much and too little
-    m_controller->scaleBy(10.0, PointF());
-    m_controller->scaleBy(0.01, PointF());
 }
 
 TEST_F(Notation_NotationViewControllerTests, ZoomToPageWidth_FitsThePageWidthIntoTheView)

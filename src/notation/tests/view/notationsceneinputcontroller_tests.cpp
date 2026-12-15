@@ -89,11 +89,10 @@ public:
         ON_CALL(m_view, currentScaling())
         .WillByDefault(Return(1));
 
-        m_viewController = std::make_unique<NotationViewController>(&m_view, muse::modularity::globalCtx());
-        m_viewInputController
-            = std::make_unique<NotationViewInputController>(&m_view, m_viewController.get(), muse::modularity::globalCtx());
-        m_sceneController = std::make_unique<NotationSceneController>(&m_scene, m_viewController.get(), muse::modularity::globalCtx());
-        m_controller = new NotationSceneInputController(&m_view, &m_scene, m_sceneController.get(), m_viewInputController.get(),
+        m_viewController = std::make_shared<NotationViewController>(&m_view, muse::modularity::globalCtx());
+        m_viewInputController = std::make_shared<NotationViewInputController>(&m_view, muse::modularity::globalCtx());
+        m_sceneController = std::make_shared<NotationSceneController>(&m_scene, muse::modularity::globalCtx());
+        m_controller = new NotationSceneInputController(&m_scene, m_viewInputController.get(),
                                                         muse::modularity::globalCtx());
 
         m_configuration = std::make_shared<NiceMock<NotationConfigurationMock> >();
@@ -121,9 +120,9 @@ public:
         delete m_controller;
     }
 
-    std::unique_ptr<NotationViewController> m_viewController;
-    std::unique_ptr<NotationViewInputController> m_viewInputController;
-    std::unique_ptr<NotationSceneController> m_sceneController;
+    std::shared_ptr<NotationViewController> m_viewController;
+    std::shared_ptr<NotationViewInputController> m_viewInputController;
+    std::shared_ptr<NotationSceneController> m_sceneController;
     NotationSceneInputController* m_controller = nullptr;
     NiceMock<NotationViewMock> m_view;
     NiceMock<NotationSceneMock> m_scene;
@@ -1404,13 +1403,12 @@ public:
         ON_CALL(*m_configuration, possibleZoomPercentageList()).WillByDefault(Return(std::vector<int> { 25, 100, 400 }));
         modularity::globalIoc()->registerExport<INotationConfiguration>("tests", m_configuration);
 
-        m_pinchViewController = std::make_unique<NotationViewController>(&m_view, m_iocCtx);
-        m_pinchViewController->setReadonly(true);
+        m_pinchViewController = std::make_shared<NotationViewController>(&m_view, m_iocCtx);
         m_pinchViewController->init();
 
-        m_pinchViewInputController = std::make_unique<NotationViewInputController>(&m_view, m_pinchViewController.get(), m_iocCtx);
-        m_pinchSceneController = std::make_unique<NotationSceneController>(&m_scene, m_pinchViewController.get(), m_iocCtx);
-        m_pinchController = std::make_unique<NotationSceneInputController>(&m_view, &m_scene, m_pinchSceneController.get(),
+        m_pinchViewInputController = std::make_shared<NotationViewInputController>(&m_view, m_iocCtx);
+        m_pinchSceneController = std::make_shared<NotationSceneController>(&m_scene, m_iocCtx);
+        m_pinchController = std::make_shared<NotationSceneInputController>(&m_scene,
                                                                            m_pinchViewInputController.get(), m_iocCtx);
     }
 
@@ -1436,10 +1434,10 @@ public:
     }
 
     modularity::ContextPtr m_iocCtx;
-    std::unique_ptr<NotationViewController> m_pinchViewController;
-    std::unique_ptr<NotationViewInputController> m_pinchViewInputController;
-    std::unique_ptr<NotationSceneController> m_pinchSceneController;
-    std::unique_ptr<NotationSceneInputController> m_pinchController;
+    std::shared_ptr<NotationViewController> m_pinchViewController;
+    std::shared_ptr<NotationViewInputController> m_pinchViewInputController;
+    std::shared_ptr<NotationSceneController> m_pinchSceneController;
+    std::shared_ptr<NotationSceneInputController> m_pinchController;
 };
 
 TEST_F(NotationSceneInputControllerPinchTests, Pinch_Update_ScalesTheViewAtTheCenterOfTheGesture)

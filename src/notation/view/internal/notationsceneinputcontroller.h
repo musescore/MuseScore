@@ -61,8 +61,8 @@ public:
     muse::ContextInject<ISelectInstrumentsScenario> selectInstrumentScenario = { this };
 
 public:
-    NotationSceneInputController(INotationView* view, INotationScene* scene, INotationSceneController* sceneController,
-                                 NotationViewInputController* viewInputController, const muse::modularity::ContextPtr& iocCtx);
+    NotationSceneInputController(INotationScene* scene, NotationViewInputController* viewInputController,
+                                 const muse::modularity::ContextPtr& iocCtx);
     ~NotationSceneInputController() override;
 
     void init();

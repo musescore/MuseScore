@@ -33,14 +33,11 @@ using namespace mu::notation;
 static constexpr int PIXELS_STEPS_FACTOR = 5;
 static constexpr double CANVAS_DRAG_THRESHOLD = 4;
 
-NotationViewInputController::NotationViewInputController(INotationView* view, NotationViewController* viewController,
+NotationViewInputController::NotationViewInputController(INotationView* view,
                                                          const muse::modularity::ContextPtr& iocCtx)
-    : muse::Contextable(iocCtx), m_view(view), m_viewController(viewController)
+    : muse::Contextable(iocCtx), m_view(view)
 {
     IF_ASSERT_FAILED(m_view) {
-        return;
-    }
-    IF_ASSERT_FAILED(m_viewController) {
         return;
     }
 }
@@ -86,13 +83,9 @@ void NotationViewInputController::wheelEvent(const WheelEvent& event)
 
     // Windows touch pad pinches also execute this
     if (keyState & notation::ControlModifier) {
-        IF_ASSERT_FAILED(m_viewController) {
-            return;
-        }
-
         const double zoomSpeed = std::pow(2.0, 1.0 / configuration()->mouseZoomPrecision());
         const double absSteps = std::sqrt(stepsX * stepsX + stepsY * stepsY) * (stepsY > -stepsX ? 1 : -1);
-        m_viewController->scaleBy(std::pow(zoomSpeed, absSteps), event.position);
+        m_view->scaleBy(std::pow(zoomSpeed, absSteps), event.position);
     } else {
         const double correction = 1.0 / m_view->currentScaling();
         if (keyState & notation::ShiftModifier) {
@@ -107,10 +100,7 @@ void NotationViewInputController::wheelEvent(const WheelEvent& event)
 void NotationViewInputController::pinchEvent(PinchEvent& event)
 {
     if (event.type == PinchEvent::Type::Update) {
-        IF_ASSERT_FAILED(m_viewController) {
-            return;
-        }
-        m_viewController->scaleBy(event.scaleFactor, event.position);
+        m_view->scaleBy(event.scaleFactor, event.position);
     }
 
     event.accept();

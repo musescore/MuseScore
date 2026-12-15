@@ -26,6 +26,10 @@
 
 #include "inotationviewcontroller.h"
 
+namespace mu::engraving {
+class EngravingItem;
+}
+
 namespace mu::notation {
 class INotationSceneController
 {

@@ -33,6 +33,8 @@ public:
     MOCK_METHOD(INotationPtr, notation, (), (const, override));
     MOCK_METHOD(muse::async::Notification, notationChanged, (), (const, override));
 
+    MOCK_METHOD(INotationViewController*, viewController, (), (const, override));
+
     MOCK_METHOD(muse::SizeF, viewSize, (), (const, override));
     MOCK_METHOD(void, setViewSize, (const muse::SizeF&), (override));
 
@@ -45,6 +47,7 @@ public:
 
     MOCK_METHOD(double, currentScaling, (), (const, override));
     MOCK_METHOD(void, setScaling, (double, const muse::PointF&, bool), (override));
+    MOCK_METHOD(void, scaleBy, (double, const muse::PointF&), (override));
 
     MOCK_METHOD(bool, moveCanvas, (double, double), (override));
     MOCK_METHOD(void, moveCanvasHorizontal, (double), (override));

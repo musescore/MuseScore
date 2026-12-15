@@ -38,7 +38,9 @@ class NotationViewInputController : public muse::Contextable
 public:
     muse::GlobalInject<INotationConfiguration> configuration;
 
-    NotationViewInputController(INotationView* view, NotationViewController* viewController, const muse::modularity::ContextPtr& iocCtx);
+public:
+
+    NotationViewInputController(INotationView* view, const muse::modularity::ContextPtr& iocCtx);
     ~NotationViewInputController();
 
     void init();
@@ -63,7 +65,6 @@ public:
 
 private:
     INotationView* m_view = nullptr;
-    NotationViewController* m_viewController = nullptr;
 
     bool m_isPointerPressed = false;
     bool m_isCanvasDragged = false;

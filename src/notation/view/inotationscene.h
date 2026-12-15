@@ -34,17 +34,18 @@
 namespace mu::notation {
 //! NOTE The scene of the notation: it has the view (INotationView) and the UI of the host for the editing
 //! (the cursor, the dragging out of the view, the context menu, the search, the popups of the elements).
-//! The input controller works through the view and the scene
+class INotationSceneController;
 class INotationScene
 {
 public:
     virtual ~INotationScene() = default;
 
-    virtual void setSceneSize(const muse::SizeF& size) = 0;
-    virtual muse::SizeF sceneSize() const = 0;
-
+    virtual INotationSceneController* sceneController() const = 0;
     //! NOTE The view of the scene: the score on the screen, its matrix and its painting
     virtual INotationView* view() const = 0;
+
+    virtual void setSceneSize(const muse::SizeF& size) = 0;
+    virtual muse::SizeF sceneSize() const = 0;
 
     virtual void setViewCursor(ViewCursor cursor) = 0;
 

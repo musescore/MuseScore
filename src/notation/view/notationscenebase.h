@@ -76,9 +76,9 @@ public:
 
     //! NOTE The host passes the events of its platform to it
     NotationSceneInputController* inputController() const;
-    NotationSceneController* sceneController() const;
 
     // INotationScene
+    INotationSceneController* sceneController() const override;
     NotationViewBase* view() const override;
 
     void setViewCursor(ViewCursor cursor) override;
@@ -184,7 +184,7 @@ protected:
     virtual void setTextInputActive(bool active);
 
     //! NOTE A product can change the policy of the input by its own controller
-    virtual std::unique_ptr<NotationSceneInputController> createInputController();
+    virtual std::shared_ptr<NotationSceneInputController> createInputController();
 
     //! NOTE The position of the pointer in the view, the last one set by default
     virtual muse::PointF pointerPosition() const;
@@ -206,6 +206,11 @@ protected:
 
     //! NOTE The slots in the order of the painting
     std::vector<INotationSceneControlPtr> controlsInPaintOrder();
+
+protected:
+    std::shared_ptr<NotationViewBase> m_view;
+    std::shared_ptr<NotationSceneController> m_sceneController;
+    std::shared_ptr<NotationSceneInputController> m_inputController;
 
 private:
     void initControlSlots();
@@ -232,10 +237,6 @@ private:
     void movePlaybackCursor(muse::midi::tick_t tick, TimePoint now);
 
     void updateTextCursorBlinking();
-
-    std::unique_ptr<NotationViewBase> m_view;
-    std::shared_ptr<NotationSceneController> m_sceneController;
-    std::unique_ptr<NotationSceneInputController> m_inputController;
 
     //! NOTE The receiver of the subscriptions to the notation of the view
     muse::async::Asyncable m_notationReceiver;
