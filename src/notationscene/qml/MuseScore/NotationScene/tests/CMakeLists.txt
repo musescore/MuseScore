@@ -35,7 +35,7 @@ set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/qtconvert_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/editpercussionshortcutmodel_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/percussionutilities_tests.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/notationactioncontroller_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/notationcommandcontroller_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/notationautomation_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/notationautomationnavigation_tests.cpp
 )

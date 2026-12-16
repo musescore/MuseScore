@@ -44,7 +44,7 @@
 #include "../view/inotationscenecommandcontroller.h"
 
 namespace mu::notation {
-class NotationActionController : public INotationCommandsController, public muse::rcommand::Commandable, public muse::async::Asyncable,
+class NotationCommandController : public INotationCommandsController, public muse::rcommand::Commandable, public muse::async::Asyncable,
     public muse::Contextable
 {
     muse::GlobalInject<INotationConfiguration> configuration;
@@ -58,7 +58,7 @@ class NotationActionController : public INotationCommandsController, public muse
 
 public:
 
-    NotationActionController(const muse::modularity::ContextPtr& iocCtx)
+    NotationCommandController(const muse::modularity::ContextPtr& iocCtx)
         : muse::Contextable(iocCtx) {}
 
     void init();
@@ -138,7 +138,7 @@ public:
     muse::async::Notification currentMasterNotationChanged() const;
 
 private:
-    friend class NotationScene_NotationActionControllerTests;
+    friend class NotationScene_NotationCommandControllerTests;
 
     INotationPtr currentNotation() const;
     INotationElementsPtr currentNotationElements() const;
@@ -364,27 +364,28 @@ private:
     template<muse::rcommand::TypedCommand C>
     void registerCommand(std::function<muse::Ret()>);
     template<muse::rcommand::TypedCommand C>
-    void registerCommand(muse::Ret (NotationActionController::*)());
+    void registerCommand(muse::Ret (NotationCommandController::*)());
     template<muse::rcommand::TypedCommand C>
-    void registerCommand(muse::Ret (NotationActionController::*)(const C&));
+    void registerCommand(muse::Ret (NotationCommandController::*)(const C&));
     template<muse::rcommand::HasOutput C>
-    void registerRequestCommand(muse::RetVal<typename C::Output>(NotationActionController::*)() const);
+    void registerRequestCommand(muse::RetVal<typename C::Output>(NotationCommandController::*)() const);
     template<muse::rcommand::HasOutput C>
-    void registerRequestCommand(muse::RetVal<typename C::Output>(NotationActionController::*)(const C&) const);
+    void registerRequestCommand(muse::RetVal<typename C::Output>(NotationCommandController::*)(const C&) const);
 
     void registerCommand(const muse::rcommand::Command&, std::function<void()>);
-    void registerCommand(const muse::rcommand::Command&, std::function<void()>, bool (NotationActionController::*)() const);
-    void registerCommand(const muse::rcommand::Command&, void (NotationActionController::*)());
-    void registerCommand(const muse::rcommand::Command&, void (NotationActionController::*)(), bool (NotationActionController::*)() const);
+    void registerCommand(const muse::rcommand::Command&, std::function<void()>, bool (NotationCommandController::*)() const);
+    void registerCommand(const muse::rcommand::Command&, void (NotationCommandController::*)());
+    void registerCommand(const muse::rcommand::Command&, void (NotationCommandController::*)(),
+                         bool (NotationCommandController::*)() const);
 
     void registerCommand(const muse::rcommand::Command&, void (INotationInteraction::*)(), PlayMode = PlayMode::NoPlay,
-                         bool (NotationActionController::*)() const = nullptr);
+                         bool (NotationCommandController::*)() const = nullptr);
     template<typename P1>
     void registerCommand(const muse::rcommand::Command&, void (INotationInteraction::*)(P1), P1, PlayMode = PlayMode::NoPlay,
-                         bool (NotationActionController::*)() const = nullptr);
+                         bool (NotationCommandController::*)() const = nullptr);
 
     void registerGetCommand(const muse::rcommand::Command&, std::function<muse::RetVal<muse::rcommand::Params>()>);
-    void registerGetCommand(const muse::rcommand::Command&, muse::RetVal<muse::rcommand::Params>(NotationActionController::*)() const);
+    void registerGetCommand(const muse::rcommand::Command&, muse::RetVal<muse::rcommand::Params>(NotationCommandController::*)() const);
 
     muse::async::Channel<bool> m_hasNotationChanged;
 

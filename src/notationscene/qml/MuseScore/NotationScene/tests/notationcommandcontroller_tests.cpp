@@ -36,7 +36,7 @@
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/rootitem.h"
 
-#include "notation/internal/notationactioncontroller.h"
+#include "notation/internal/notationcommandcontroller.h"
 
 using namespace ::testing;
 using namespace mu::notation;
@@ -70,7 +70,7 @@ async::Promise<IInteractive::Result> pendingResult()
 }
 
 namespace mu::notation {
-class NotationScene_NotationActionControllerTests : public ::testing::Test
+class NotationScene_NotationCommandControllerTests : public ::testing::Test
 {
 protected:
     void SetUp() override
@@ -80,7 +80,7 @@ protected:
         modularity::globalIoc()->unregister<io::IFileSystem>("utests");
         modularity::globalIoc()->registerExport<io::IFileSystem>("utests", m_fileSystem);
 
-        m_controller = std::make_shared<NotationActionController>(muse::modularity::globalCtx());
+        m_controller = std::make_shared<NotationCommandController>(muse::modularity::globalCtx());
 
         m_interactive = std::make_shared<NiceMock<InteractiveMock> >();
         m_configuration = std::make_shared<NiceMock<NotationConfigurationMock> >();
@@ -117,7 +117,7 @@ protected:
     void loadStyle() { m_controller->loadStyle(); }
     void saveStyle() { m_controller->saveStyle(); }
 
-    std::shared_ptr<NotationActionController> m_controller;
+    std::shared_ptr<NotationCommandController> m_controller;
     std::shared_ptr<InteractiveMock> m_interactive;
     std::shared_ptr<NotationConfigurationMock> m_configuration;
     std::shared_ptr<project::ProjectSessionMock> m_projectSession;
@@ -133,7 +133,7 @@ protected:
 // addImage()
 // ==================================================
 
-TEST_F(NotationScene_NotationActionControllerTests, AddImage_UserChoosesAFile_AddsItToTheItem)
+TEST_F(NotationScene_NotationCommandControllerTests, AddImage_UserChoosesAFile_AddsItToTheItem)
 {
     //! [GIVEN] An item is selected, and the user chooses an image
     std::unique_ptr<mu::engraving::MasterScore> score(mu::engraving::compat::ScoreAccess::createMasterScore(modularity::globalCtx()));
@@ -152,7 +152,7 @@ TEST_F(NotationScene_NotationActionControllerTests, AddImage_UserChoosesAFile_Ad
     async::processMessages();
 }
 
-TEST_F(NotationScene_NotationActionControllerTests, AddImage_UserCancels_AddsNothing)
+TEST_F(NotationScene_NotationCommandControllerTests, AddImage_UserCancels_AddsNothing)
 {
     //! [GIVEN] An item is selected, and the user cancels
     std::unique_ptr<mu::engraving::MasterScore> score(mu::engraving::compat::ScoreAccess::createMasterScore(modularity::globalCtx()));
@@ -171,7 +171,7 @@ TEST_F(NotationScene_NotationActionControllerTests, AddImage_UserCancels_AddsNot
     async::processMessages();
 }
 
-TEST_F(NotationScene_NotationActionControllerTests, AddImage_ImageCannotBeAdded_AsksNothing)
+TEST_F(NotationScene_NotationCommandControllerTests, AddImage_ImageCannotBeAdded_AsksNothing)
 {
     //! [GIVEN] An image cannot be added to the selected item
     ON_CALL(*m_interaction, canAddImageToItem(_)).WillByDefault(Return(make_ret(Ret::Code::UnknownError)));
@@ -188,7 +188,7 @@ TEST_F(NotationScene_NotationActionControllerTests, AddImage_ImageCannotBeAdded_
 // loadStyle()
 // ==================================================
 
-TEST_F(NotationScene_NotationActionControllerTests, LoadStyle_UserChoosesAStyleFile_LoadsIt)
+TEST_F(NotationScene_NotationCommandControllerTests, LoadStyle_UserChoosesAStyleFile_LoadsIt)
 {
     //! [GIVEN] The user chooses a style file from the styles folder
     const io::path_t path("style.mss");
@@ -208,7 +208,7 @@ TEST_F(NotationScene_NotationActionControllerTests, LoadStyle_UserChoosesAStyleF
     async::processMessages();
 }
 
-TEST_F(NotationScene_NotationActionControllerTests, LoadStyle_UserChoosesNotAStyleFile_ShowsAnError)
+TEST_F(NotationScene_NotationCommandControllerTests, LoadStyle_UserChoosesNotAStyleFile_ShowsAnError)
 {
     //! [GIVEN] The user chooses a file that is not a style
     EXPECT_CALL(*m_interactive, selectOpeningFile(_, _, _)).WillOnce(Return(chosenFile("missing.mss")));
@@ -222,7 +222,7 @@ TEST_F(NotationScene_NotationActionControllerTests, LoadStyle_UserChoosesNotASty
     async::processMessages();
 }
 
-TEST_F(NotationScene_NotationActionControllerTests, LoadStyle_UserCancels_LoadsNothing)
+TEST_F(NotationScene_NotationCommandControllerTests, LoadStyle_UserCancels_LoadsNothing)
 {
     //! [GIVEN] The user cancels
     EXPECT_CALL(*m_interactive, selectOpeningFile(_, _, _)).WillOnce(Return(cancelled()));
@@ -239,7 +239,7 @@ TEST_F(NotationScene_NotationActionControllerTests, LoadStyle_UserCancels_LoadsN
 // saveStyle()
 // ==================================================
 
-TEST_F(NotationScene_NotationActionControllerTests, SaveStyle_UserChoosesAFile_SavesTheStyle)
+TEST_F(NotationScene_NotationCommandControllerTests, SaveStyle_UserChoosesAFile_SavesTheStyle)
 {
     //! [GIVEN] The user chooses a file in the styles folder
     EXPECT_CALL(*m_interactive, selectSavingFile(_, STYLES_DIR, _, _)).WillOnce(Return(chosenFile("style.mss")));
@@ -253,7 +253,7 @@ TEST_F(NotationScene_NotationActionControllerTests, SaveStyle_UserChoosesAFile_S
     async::processMessages();
 }
 
-TEST_F(NotationScene_NotationActionControllerTests, SaveStyle_UserCancels_SavesNothing)
+TEST_F(NotationScene_NotationCommandControllerTests, SaveStyle_UserCancels_SavesNothing)
 {
     //! [GIVEN] The user cancels
     EXPECT_CALL(*m_interactive, selectSavingFile(_, _, _, _)).WillOnce(Return(cancelled()));
