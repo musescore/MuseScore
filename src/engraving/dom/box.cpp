@@ -454,6 +454,9 @@ void Box::manageExclusionFromParts(bool exclude)
             Score::InsertMeasureOptions options;
             options.cloneBoxToAllParts = false;
             MeasureBase* newFrame = score->insertBox(score->transactionManager()->currentOrDummyTransaction(), type(), newMB, options);
+            IF_ASSERT_FAILED(newFrame) {
+                return;
+            }
             newFrame->setExcludeFromOtherParts(false);
             // newFrame->setSizeIsSpatiumDependent(!titleFrame);
 

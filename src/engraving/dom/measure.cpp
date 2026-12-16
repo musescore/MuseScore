@@ -1372,16 +1372,7 @@ bool Measure::acceptDrop(EditData& data) const
     case ElementType::VBOX:
     case ElementType::TBOX:
     case ElementType::FBOX:
-    case ElementType::HBOX: {
-        const Measure* m = isMMRest() ? mmRestFirst() : this;
-        for (staff_idx_t staffIdxLoop = 0; staffIdxLoop < score()->nstaves(); ++staffIdxLoop) {
-            if (m->isMeasureRepeatGroupWithPrevM(staffIdxLoop)) {
-                return false;
-            }
-        }
-        [[fallthrough]];
-    }
-
+    case ElementType::HBOX:
     case ElementType::MEASURE_NUMBER:
     case ElementType::JUMP:
     case ElementType::MARKER:
@@ -1413,6 +1404,7 @@ bool Measure::acceptDrop(EditData& data) const
         case ActionIconType::HFRAME:
         case ActionIconType::TFRAME:
         case ActionIconType::FFRAME:
+            return true;
         case ActionIconType::MEASURE: {
             const Measure* m = isMMRest() ? mmRestFirst() : this;
             for (staff_idx_t staffIdxLoop = 0; staffIdxLoop < score()->nstaves(); ++staffIdxLoop) {

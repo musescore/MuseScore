@@ -2878,6 +2878,8 @@ MeasureBase* Score::insertBox(Transaction& tx, ElementType type, MeasureBase* be
 
 MeasureBase* Score::insertBox(Transaction& tx, MeasureBase* box, MeasureBase* beforeMeasure, const InsertMeasureOptions& options)
 {
+    UNUSED(tx);
+
     IF_ASSERT_FAILED(box) {
         return nullptr;
     }
@@ -2900,12 +2902,6 @@ MeasureBase* Score::insertBox(Transaction& tx, MeasureBase* box, MeasureBase* be
             if (m->isMMRest()) {
                 beforeMeasure = m->mmRestFirst();
                 deselectAll();
-            }
-            for (size_t staffIdx = 0; staffIdx < nstaves(); ++staffIdx) {
-                if (m->isMeasureRepeatGroupWithPrevM(staffIdx)) {
-                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
-                    return nullptr;
-                }
             }
         } else {
             beforeMeasure = beforeMeasure->top(); // don't try to insert in front of nested frame

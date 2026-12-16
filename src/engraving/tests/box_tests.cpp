@@ -23,16 +23,19 @@
 #include <gtest/gtest.h>
 
 #include "engraving/dom/box.h"
+#include "engraving/dom/excerpt.h"
 #include "engraving/dom/figuredbass.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/system.h"
 #include "engraving/dom/text.h"
+#include "engraving/editing/editmeasurerepeat.h"
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transaction/undostack.h"
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
+#include "utils/testutils.h"
 
 using namespace mu::engraving;
 
@@ -137,4 +140,149 @@ TEST_F(Engraving_BoxTests, editVBoxKeepsNextSystemLayout)
     EXPECT_EQ(figuredBass->ldata()->lineLengths, initialFiguredBassLines);
 
     delete score;
+}
+
+//! A frame can go between the bars of a measure repeat group, and a frame added in a part goes to the
+//! main score and the other parts too
+class Engraving_BoxMeasureRepeatTests : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        //! Alto and Tenor, each with its part; a 2-measure repeat on Alto in measures 2 and 3
+        m_score = ScoreRW::readScore(BOX_DATA_DIR + "twoInstruments.mscx");
+        ASSERT_TRUE(m_score);
+        TestUtils::createParts(m_score, 2);
+        ASSERT_EQ(m_score->excerpts().size(), 2);
+
+        Measure* groupStart = m_score->firstMeasure()->nextMeasure();
+        ASSERT_TRUE(groupStart);
+        m_score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving box tests"), [&](Transaction& tx) {
+            EditMeasureRepeat::addMeasureRepeat(tx, m_score, groupStart, 2, 0);
+        });
+        ASSERT_TRUE(groupStart->nextMeasure()->isMeasureRepeatGroupWithPrevM(0));
+        m_insideGroupTick = groupStart->nextMeasure()->tick();
+
+        m_initialFrameCounts = frameCounts();
+    }
+
+    void TearDown() override
+    {
+        delete m_score;
+    }
+
+    Score* tenorPart() const
+    {
+        return m_score->excerpts().at(1)->excerptScore();
+    }
+
+    muse::Ret insertFrame(Score* score, MeasureBase* before)
+    {
+        return m_score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving box tests"), [&](Transaction& tx) {
+            m_insertedFrame = score->insertBox(tx, ElementType::VBOX, before);
+        });
+    }
+
+    muse::Ret insertFrameInsideGroup(Score* score)
+    {
+        return insertFrame(score, score->tick2measure(m_insideGroupTick));
+    }
+
+    static size_t frameCount(const Score* score)
+    {
+        size_t count = 0;
+        for (const MeasureBase* mb = score->first(); mb; mb = mb->next()) {
+            if (mb->isBox()) {
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    std::vector<size_t> frameCounts() const
+    {
+        std::vector<size_t> counts;
+        for (const Score* score : m_score->scoreList()) {
+            counts.push_back(frameCount(score));
+        }
+        return counts;
+    }
+
+    bool hasVBoxInsideGroup(const Score* score) const
+    {
+        for (const MeasureBase* mb = score->first(); mb; mb = mb->next()) {
+            if (mb->isVBox() && mb->tick() == m_insideGroupTick) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void expectFrameInEveryScore(const std::vector<size_t>& countsBefore) const
+    {
+        std::vector<size_t> expected = countsBefore;
+        for (size_t& count : expected) {
+            ++count;
+        }
+        EXPECT_EQ(frameCounts(), expected);
+        for (const Score* score : m_score->scoreList()) {
+            EXPECT_TRUE(hasVBoxInsideGroup(score));
+        }
+        EXPECT_TRUE(m_score->tick2measure(m_insideGroupTick)->isMeasureRepeatGroupWithPrevM(0));
+    }
+
+    MasterScore* m_score = nullptr;
+    Fraction m_insideGroupTick;
+    std::vector<size_t> m_initialFrameCounts;
+    MeasureBase* m_insertedFrame = nullptr;
+};
+
+TEST_F(Engraving_BoxMeasureRepeatTests, InsertFrame_MainScoreInsideGroup_AddsItEverywhere)
+{
+    const muse::Ret ret = insertFrameInsideGroup(m_score);
+
+    EXPECT_TRUE(ret);
+    EXPECT_TRUE(m_insertedFrame);
+    expectFrameInEveryScore(m_initialFrameCounts);
+}
+
+TEST_F(Engraving_BoxMeasureRepeatTests, InsertFrame_PartWithoutTheGroup_AddsItEverywhere)
+{
+    const muse::Ret ret = insertFrameInsideGroup(tenorPart());
+
+    EXPECT_TRUE(ret);
+    EXPECT_TRUE(m_insertedFrame);
+    expectFrameInEveryScore(m_initialFrameCounts);
+}
+
+TEST_F(Engraving_BoxMeasureRepeatTests, InsertFrame_PartBeforeLocalFrameInsideGroup_AddsItEverywhere)
+{
+    // a fretboard diagram legend stays in the part
+    Score* part = tenorPart();
+    MeasureBase* legend = nullptr;
+    Score::InsertMeasureOptions options;
+    options.cloneBoxToAllParts = false;
+    m_score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving box tests"), [&](Transaction& tx) {
+        legend = part->insertBox(tx, ElementType::FBOX, part->tick2measure(m_insideGroupTick), options);
+    });
+    ASSERT_TRUE(legend);
+    const std::vector<size_t> countsWithLegend = frameCounts();
+
+    const muse::Ret ret = insertFrame(part, legend);
+
+    EXPECT_TRUE(ret);
+    EXPECT_TRUE(m_insertedFrame);
+    expectFrameInEveryScore(countsWithLegend);
+}
+
+TEST_F(Engraving_BoxMeasureRepeatTests, InsertFrame_PartWithoutTheGroup_UndoRemovesItEverywhere)
+{
+    ASSERT_TRUE(insertFrameInsideGroup(tenorPart()));
+
+    m_score->undoStack()->undo(nullptr);
+
+    EXPECT_EQ(frameCounts(), m_initialFrameCounts);
+    for (const Score* score : m_score->scoreList()) {
+        EXPECT_FALSE(hasVBoxInsideGroup(score));
+    }
 }
