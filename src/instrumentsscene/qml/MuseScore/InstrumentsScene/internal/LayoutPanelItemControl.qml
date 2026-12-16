@@ -53,9 +53,28 @@ Item {
         width: parent.width - 8
         height: root.contentHeight
 
-        color: ui.theme.textFieldColor
+        // As on staff rows, the card's colour is dropped on the hovered row, so that the (translucent)
+        // hover / pressed fill looks the same as on the other rows
+        color: rowHover.hovered ? ui.theme.backgroundPrimaryColor : ui.theme.textFieldColor
         bottomLeftRadius: 3
         bottomRightRadius: 3
+
+        // Sees the pointer over the button too, so the row stays highlighted while the button shows its own states
+        HoverHandler {
+            id: rowHover
+        }
+
+        // Row hover / pressed fill, as on staff rows (see LayoutPanelItemDelegate's background states)
+        Rectangle {
+            anchors.fill: parent
+
+            visible: rowHover.hovered
+            color: ui.theme.buttonColor
+            opacity: rowMouseArea.pressed ? ui.theme.buttonOpacityHit : ui.theme.buttonOpacityHover
+
+            bottomLeftRadius: parent.bottomLeftRadius
+            bottomRightRadius: parent.bottomRightRadius
+        }
 
         // High contrast: bottom of the instrument card's stroke (see LayoutPanelItemDelegate)
         Item {
@@ -78,6 +97,8 @@ Item {
 
         // The whole row is clickable, not just the button
         MouseArea {
+            id: rowMouseArea
+
             anchors.fill: parent
             onClicked: root.clicked()
         }
@@ -89,7 +110,7 @@ Item {
             // to make sure that the Add button aligns vertically with the text of the item above it
             x: 66
             anchors.verticalCenter: parent.verticalCenter
-            height: 26
+            height: 24
             margins: 8
 
             orientation: Qt.Horizontal

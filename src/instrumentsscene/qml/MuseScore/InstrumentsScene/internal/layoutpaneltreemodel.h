@@ -136,6 +136,8 @@ public:
     Q_INVOKABLE void startActiveDrag();
     // Ends the drag without applying its move to the score (when the drop does something else, as one step)
     Q_INVOKABLE void cancelActiveDrag();
+    // Ends the drag without applying it (e.g. Esc pressed): the rows it moved go back to where they were
+    Q_INVOKABLE void revertActiveDrag();
     // Ends the drag of an instrument moved out of its shared-staves group: moves it and leaves the group, as one step
     Q_INVOKABLE void endActiveDragLeavingSharedGroup(const QString& partId);
     Q_INVOKABLE void endActiveDrag();
@@ -250,6 +252,7 @@ private:
         muse::ID originSharedPartId;        // the group it was, before all its instruments left (if any)
     };
     QList<EmptySharedGroup> m_emptySharedGroups;
+    QList<EmptySharedGroup> m_emptySharedGroupsBeforeDrag; // to put them back if the drag is reverted
     int m_lastEmptySharedGroupNumber = 0;
 
     EmptySharedGroup* findEmptySharedGroup(const QString& emptyGroupId);

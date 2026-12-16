@@ -118,11 +118,15 @@ FocusableControl {
 
     signal dragStarted()
     signal dropped()
+    signal dragCancelled() // Esc pressed while dragging: the drag ends without dropping
 
     QtObject {
         id: prv
 
-        property bool dragged: root.mouseArea.drag.active && root.mouseArea.pressed
+        property bool dragged: root.mouseArea.drag.active && root.mouseArea.pressed && !dragCancelled
+
+        // Until the mouse button is released, after Esc was pressed while dragging
+        property bool dragCancelled: false
 
         onDraggedChanged: {
             if (dragged) {
@@ -131,7 +135,11 @@ FocusableControl {
                     root.treeView.collapse(root.modelIndex)
                 }
             } else {
-                root.dropped()
+                if (dragCancelled) {
+                    root.dragCancelled()
+                } else {
+                    root.dropped()
+                }
 
                 // On release, the DRAGGED state's ParentChange restores the size the row had before the drag as fixed
                 // values, replacing the bindings to the row's slot below. As the row may have moved to a slot of a
@@ -195,11 +203,27 @@ FocusableControl {
     mouseArea.enabled: root.isSelectable
 
     // Only the left button drags
-    mouseArea.drag.target: (root.mouseArea.pressedButtons & Qt.LeftButton) ? root : null
+    mouseArea.drag.target: (root.mouseArea.pressedButtons & Qt.LeftButton) && !prv.dragCancelled ? root : null
     mouseArea.drag.axis: Drag.YAxis
+
+    Connections {
+        target: root.mouseArea
+
+        function onPressedChanged() {
+            if (!root.mouseArea.pressed) {
+                prv.dragCancelled = false
+            }
+        }
+    }
 
     Keys.onShortcutOverride: function(event) {
         switch (event.key) {
+        case Qt.Key_Escape:
+            if (prv.dragged) {
+                event.accepted = true
+                prv.dragCancelled = true
+            }
+            break
         case Qt.Key_Backspace:
         case Qt.Key_Delete:
             event.accepted = true

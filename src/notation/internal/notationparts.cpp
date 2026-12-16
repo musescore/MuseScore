@@ -22,6 +22,7 @@
 #include "notationparts.h"
 
 #include <map>
+#include <set>
 
 #include "translation.h"
 
@@ -205,8 +206,8 @@ void NotationParts::setParts(const PartInstrumentList& parts, const ScoreOrder& 
     startEdit(TranslatableString("undoableAction", "Add/remove instruments"));
 
     doSetScoreOrder(order);
-    removeMissingParts(parts);
-    insertNewParts(parts);
+    const std::set<String> removedInstrumentIds = removeMissingParts(parts);
+    insertNewParts(parts, score()->keyList(), removedInstrumentIds);
     updateSoloist(parts);
     sortParts(parts);
     setBracketsAndBarlines();
@@ -1124,6 +1125,11 @@ void NotationParts::rollback()
 
 void NotationParts::removeParts(const IDList& partsIds)
 {
+    removeParts(partsIds, /*renumberInstruments*/ true);
+}
+
+void NotationParts::removeParts(const IDList& partsIds, bool renumberInstruments)
+{
     TRACEFUNC;
 
     std::vector<Part*> partsToRemove = parts(partsIds);
@@ -1134,6 +1140,7 @@ void NotationParts::removeParts(const IDList& partsIds)
     endInteractionWithScore();
     startEdit(TranslatableString("undoableAction", "Remove instruments"));
 
+    const std::set<String> removedInstrumentIds = instrumentIds(partsToRemove);
     doRemoveParts(partsToRemove);
 
     PartInstrumentList parts;
@@ -1142,6 +1149,10 @@ void NotationParts::removeParts(const IDList& partsIds)
         pi.isExistingPart = true;
         pi.partId = part->id();
         parts << pi;
+    }
+
+    if (renumberInstruments) {
+        renumberExistingParts(parts, removedInstrumentIds);
     }
 
     sortParts(parts);
@@ -1371,7 +1382,7 @@ void NotationParts::insertStaff(Staff* staff, staff_idx_t destinationStaffIndex,
     score()->undoInsertStaff(staff, destinationStaffIndex, createRest);
 }
 
-void NotationParts::removeMissingParts(const PartInstrumentList& newParts)
+std::set<String> NotationParts::removeMissingParts(const PartInstrumentList& newParts)
 {
     TRACEFUNC;
 
@@ -1393,10 +1404,14 @@ void NotationParts::removeMissingParts(const PartInstrumentList& newParts)
         }
     }
 
+    const std::set<String> removedInstrumentIds = instrumentIds(partsToRemove);
     doRemoveParts(partsToRemove);
+
+    return removedInstrumentIds;
 }
 
-void NotationParts::insertNewParts(const PartInstrumentList& parts, const mu::engraving::KeyList& keyList)
+void NotationParts::insertNewParts(const PartInstrumentList& parts, const mu::engraving::KeyList& keyList,
+                                   const std::set<String>& removedInstrumentIds)
 {
     TRACEFUNC;
 
@@ -1407,10 +1422,11 @@ void NotationParts::insertNewParts(const PartInstrumentList& parts, const mu::en
         const int instrumentNumber = instrumentNumbers.at(partIdx);
 
         if (pi.isExistingPart) {
-            // Only renumber existing parts of instruments being added (see #34998)
+            // Only renumber existing parts of instruments being added or removed (see #34998)
             Part* existingPart = score()->partById(pi.partId);
             if (existingPart && instrumentNumber >= 0 && existingPart->number() != instrumentNumber
-                && isNewInstrument(pi.instrumentTemplate, parts)) {
+                && (isNewInstrument(pi.instrumentTemplate, parts)
+                    || muse::contains(removedInstrumentIds, existingPart->instrument()->id()))) {
                 score()->undo(new mu::engraving::ChangeInstrumentNumber(Fraction(-1, 1), existingPart, instrumentNumber));
             }
             ++partIdx;
@@ -1495,6 +1511,39 @@ bool NotationParts::isNewInstrument(const InstrumentTemplate& instrument, const 
     }
 
     return false;
+}
+
+std::set<String> NotationParts::instrumentIds(const std::vector<Part*>& parts) const
+{
+    std::set<String> ids;
+    for (const Part* part : parts) {
+        if (!part->isSharedPart()) {
+            ids.insert(part->instrument()->id());
+        }
+    }
+
+    return ids;
+}
+
+void NotationParts::renumberExistingParts(const PartInstrumentList& parts, const std::set<String>& instrumentIds)
+{
+    // E.g. after removing "Flute 2", the remaining flute is just "Flute" again
+    if (instrumentIds.empty()) {
+        return;
+    }
+
+    const std::vector<int> instrumentNumbers = resolveInstrumentNumbers(parts);
+
+    for (size_t i = 0; i < instrumentNumbers.size(); ++i) {
+        const PartInstrument& pi = parts.at(i);
+        Part* part = pi.isExistingPart ? score()->partById(pi.partId) : nullptr;
+        const int instrumentNumber = instrumentNumbers.at(i);
+
+        if (part && instrumentNumber >= 0 && part->number() != instrumentNumber
+            && muse::contains(instrumentIds, part->instrument()->id())) {
+            score()->undo(new mu::engraving::ChangeInstrumentNumber(Fraction(-1, 1), part, instrumentNumber));
+        }
+    }
 }
 
 std::vector<int> NotationParts::resolveInstrumentNumbers(const PartInstrumentList& parts) const

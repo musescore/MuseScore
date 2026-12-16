@@ -1081,6 +1081,20 @@ Item {
                                 treeModel.startActiveDrag()
                             }
 
+                            onDragCancelled: {
+                                if (isGroupHeader && prv.draggedGroupId === groupId) {
+                                    prv.draggedGroupId = ""
+                                }
+
+                                prv.dropGroupTarget = null
+                                prv.dragStartGroupId = ""
+
+                                // After this delegate has handled the end of its drag (it may be destroyed by the reload)
+                                Qt.callLater(function() {
+                                    treeModel.revertActiveDrag()
+                                })
+                            }
+
                             onDropped: {
                                 if (isGroupHeader && prv.draggedGroupId === groupId) {
                                     prv.draggedGroupId = ""
@@ -1261,8 +1275,10 @@ Item {
         FlatButton {
             Layout.fillWidth: true
             Layout.preferredHeight: prv.rowContentHeight
-            Layout.leftMargin: contentColumn.listMargin
-            Layout.rightMargin: contentColumn.listMargin
+            // The list already ends with the last row's trailing gap (prv.itemSpacing), so this tops it up to 12px
+            Layout.topMargin: contentColumn.sideMargin - prv.itemSpacing
+            Layout.leftMargin: contentColumn.sideMargin
+            Layout.rightMargin: contentColumn.sideMargin
 
             visible: prv.hidesOtherInstruments && prv.hasOtherInstruments && !treeModel.isEmpty
 

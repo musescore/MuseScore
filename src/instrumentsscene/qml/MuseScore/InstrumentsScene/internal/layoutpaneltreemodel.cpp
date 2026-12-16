@@ -568,9 +568,14 @@ void LayoutPanelTreeModel::updateEmptySharedGroupPositions()
         return;
     }
 
-    // Each empty group's position is the instrument (or group) above it in the panel
+    // Each empty group's position is the instrument (or group) above it in the panel. While dragging, the dragged rows
+    // aren't: they're only passing by, and dropping one onto the group mustn't move the group to where it came from
     ID anchorPartId;
     for (const AbstractLayoutPanelTreeItem* item : m_rootItem->childItems()) {
+        if (m_dragInProgress && m_activeDragItems.contains(item)) {
+            continue;
+        }
+
         if (item->type() == LayoutPanelItemType::PART || item->type() == LayoutPanelItemType::SHARED_PART) {
             anchorPartId = item->id();
         } else if (item->type() == LayoutPanelItemType::EMPTY_SHARED_GROUP) {
@@ -1125,6 +1130,15 @@ bool LayoutPanelTreeModel::moveRows(const QModelIndex& sourceParent, int sourceR
 void LayoutPanelTreeModel::startActiveDrag()
 {
     m_dragInProgress = true;
+    m_emptySharedGroupsBeforeDrag = m_emptySharedGroups;
+}
+
+void LayoutPanelTreeModel::revertActiveDrag()
+{
+    // Rows are only moved in the panel while dragging (the score changes on drop): reloading puts them back
+    cancelActiveDrag();
+    m_emptySharedGroups = m_emptySharedGroupsBeforeDrag;
+    load();
 }
 
 void LayoutPanelTreeModel::cancelActiveDrag()
@@ -1141,6 +1155,7 @@ void LayoutPanelTreeModel::endActiveDragLeavingSharedGroup(const QString& partId
     INotationParts::InsertMode mode = INotationParts::InsertMode::After;
     const bool moved = m_dragSourceParentItem == m_rootItem && findActiveDragDestination(destinationPartId, mode);
     cancelActiveDrag();
+    updateEmptySharedGroupPositions(); // now that the instrument has landed
 
     INotationPartsPtr parts = m_masterNotation ? m_masterNotation->parts() : nullptr;
     if (!parts) {
@@ -1165,6 +1180,8 @@ void LayoutPanelTreeModel::endActiveDrag()
     m_activeDragMoveParams = MoveParams();
     m_activeDragItems.clear();
     m_dragInProgress = false;
+
+    updateEmptySharedGroupPositions(); // now that the dragged rows have landed
 
     setLoadingBlocked(false);
 

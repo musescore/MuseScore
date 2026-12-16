@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <set>
+
 #include "async/asyncable.h"
 #include "async/notifylist.h"
 
@@ -139,12 +141,18 @@ private:
     void appendStaves(Part* part, const InstrumentTemplate& templ, const mu::engraving::KeyList& keyList);
     void insertStaff(Staff* staff, engraving::staff_idx_t destinationStaffIndex, bool createRests=true);
 
-    void removeMissingParts(const PartInstrumentList& newParts);
-    void insertNewParts(const PartInstrumentList& parts, const mu::engraving::KeyList& keyList);
+    void removeParts(const muse::IDList& partsIds, bool renumberInstruments);
+    // Returns the instrument ids of the removed parts
+    std::set<muse::String> removeMissingParts(const PartInstrumentList& newParts);
+    void insertNewParts(const PartInstrumentList& parts, const mu::engraving::KeyList& keyList,
+                        const std::set<muse::String>& removedInstrumentIds = {});
     void insertNewParts(const PartInstrumentList& parts);
     void updateSoloist(const PartInstrumentList& parts);
     void sortParts(const PartInstrumentList& parts);
 
+    std::set<muse::String> instrumentIds(const std::vector<Part*>& parts) const;
+    // Renumbers the existing parts of these instruments (by their order in parts)
+    void renumberExistingParts(const PartInstrumentList& parts, const std::set<muse::String>& instrumentIds);
     std::vector<int> resolveInstrumentNumbers(const PartInstrumentList& parts) const;
     bool isNewInstrument(const InstrumentTemplate& instrument, const PartInstrumentList& parts) const;
     void appendLinkedTablatureStaff(Part* part, TablatureOption option);

@@ -76,8 +76,8 @@ void MasterNotationParts::setParts(const PartInstrumentList& partList, const Sco
     startGlobalEdit(TranslatableString("undoableAction", "Add/remove instruments"));
 
     doSetScoreOrder(order);
-    removeMissingParts(partList);
-    insertNewParts(partList, keyList);
+    const std::set<String> removedInstrumentIds = removeMissingParts(partList);
+    insertNewParts(partList, keyList, removedInstrumentIds);
     updateSoloist(partList);
     sortParts(partList);
     setBracketsAndBarlines();
@@ -112,8 +112,9 @@ void MasterNotationParts::removeParts(const IDList& partsIds)
 
     NotationParts::removeParts(partsIds);
 
+    // As when adding/removing instruments with the dialog, only the main score's instruments are renumbered
     for (const INotationPartsPtr& parts : excerptsParts()) {
-        parts->removeParts(partsIds);
+        get_impl(parts)->removeParts(partsIds, /*renumberInstruments*/ false);
     }
 
     endGlobalEdit();
