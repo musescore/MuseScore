@@ -184,6 +184,14 @@ protected:
             score->undoAddElement(mark);
         });
     }
+
+    // The first staff's rest in the multimeasure rest starting at measureIdx
+    EngravingItem* mmRestItem(Score* score, int measureIdx)
+    {
+        Measure* mmRest = score->crMeasure(measureIdx)->mmRest();
+        Segment* seg = mmRest ? mmRest->first(SegmentType::ChordRest) : nullptr;
+        return seg ? seg->element(0) : nullptr;
+    }
 };
 
 TEST_F(Engraving_MeasureTests, insertMeasureMiddle)
@@ -1804,4 +1812,103 @@ TEST_F(Engraving_MeasureTests, mmrestSectionBreakFrameExcludedFromPartsUndo)
     EXPECT_FALSE(partScore->crMeasure(7)->sectionBreakElementIncludingMMRest(false));
     EXPECT_EQ(mmRestMeasureCount(partScore, 0), 8);
     EXPECT_EQ(mmRestMeasureCount(partScore, 8), 8);
+}
+
+/**
+ *  Select section from a multimeasure rest after a section break stops at the break.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakSelectSectionFromRest)
+{
+    // [GIVEN] Multimeasure rests on either side of a section break on measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    showMMRests(score.get());
+    EngravingItem* secondRest = mmRestItem(score.get(), 8);
+    ASSERT_TRUE(secondRest);
+
+    // [WHEN] The second rest is selected, then its section
+    score->select(secondRest, SelectType::RANGE);
+    score->cmdSelectSection();
+
+    // [THEN] Only the second section is selected
+    EXPECT_EQ(score->selection().tickStart(), score->crMeasure(8)->tick());
+    EXPECT_EQ(score->selection().tickEnd(), score->crMeasure(15)->endTick());
+}
+
+/**
+ *  Select section from the first measure ends on the multimeasure rest ending at the section break.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakSelectSectionFromFirstMeasure)
+{
+    // [GIVEN] Notes in measures 1 and 12, a section break on measure 8, multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    addNote(score.get(), 0);
+    addNote(score.get(), 11);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 1), 7);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 12), 4);
+    EngravingItem* restBeforeBreak = mmRestItem(score.get(), 1);
+    EngravingItem* lastRest = mmRestItem(score.get(), 12);
+    ASSERT_TRUE(restBeforeBreak);
+    ASSERT_TRUE(lastRest);
+
+    // [WHEN] Measure 1 is selected, then its section
+    score->select(score->crMeasure(0)->first(SegmentType::ChordRest)->element(0), SelectType::RANGE);
+    score->cmdSelectSection();
+
+    // [THEN] The selection ends with the rest before the break
+    EXPECT_TRUE(restBeforeBreak->selected());
+    EXPECT_FALSE(lastRest->selected());
+    EXPECT_EQ(score->selection().tickEnd(), score->crMeasure(7)->endTick());
+}
+
+/**
+ *  Select section from a measure after a section break starts on the multimeasure rest after the break.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakSelectSectionFromSecondSection)
+{
+    // [GIVEN] Notes in measures 1 and 12, a section break on measure 8, multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    addNote(score.get(), 0);
+    addNote(score.get(), 11);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 1), 7);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 3);
+    EngravingItem* restBeforeBreak = mmRestItem(score.get(), 1);
+    EngravingItem* restAfterBreak = mmRestItem(score.get(), 8);
+    ASSERT_TRUE(restBeforeBreak);
+    ASSERT_TRUE(restAfterBreak);
+
+    // [WHEN] Measure 12 is selected, then its section
+    score->select(score->crMeasure(11)->first(SegmentType::ChordRest)->element(0), SelectType::RANGE);
+    score->cmdSelectSection();
+
+    // [THEN] The selection starts with the rest after the break
+    EXPECT_TRUE(restAfterBreak->selected());
+    EXPECT_FALSE(restBeforeBreak->selected());
+    EXPECT_EQ(score->selection().tickStart(), score->crMeasure(8)->tick());
+}
+
+/**
+ *  Select section from a multimeasure rest before a frame holding a section break ends on that rest.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakSelectSectionFrameBreak)
+{
+    // [GIVEN] Multimeasure rests on either side of a frame with a section break after measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithFrameSectionBreak());
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+    EngravingItem* restBeforeBreak = mmRestItem(score.get(), 0);
+    EngravingItem* restAfterBreak = mmRestItem(score.get(), 8);
+    ASSERT_TRUE(restBeforeBreak);
+    ASSERT_TRUE(restAfterBreak);
+
+    // [WHEN] The first rest is selected, then its section
+    score->select(restBeforeBreak, SelectType::RANGE);
+    score->cmdSelectSection();
+
+    // [THEN] Only the first section is selected
+    EXPECT_FALSE(restAfterBreak->selected());
+    EXPECT_EQ(score->selection().tickStart(), score->crMeasure(0)->tick());
+    EXPECT_EQ(score->selection().tickEnd(), score->crMeasure(7)->endTick());
 }

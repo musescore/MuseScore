@@ -3734,6 +3734,11 @@ void Score::cmdSelectAll()
 //   cmdSelectSection
 //---------------------------------------------------------
 
+static bool hasSectionBreak(const MeasureBase* mb)
+{
+    return mb->isMeasure() ? toMeasure(mb)->hasSectionBreakIncludingMMRest() : mb->sectionBreak();
+}
+
 void Score::cmdSelectSection()
 {
     TRACEFUNC;
@@ -3745,13 +3750,13 @@ void Score::cmdSelectSection()
     MeasureBase* sm = s->measure();
     MeasureBase* em = sm;
     while (sm->prev()) {
-        if (sm->prev()->sectionBreak()) {
+        if (hasSectionBreak(sm->prev())) {
             break;
         }
         sm = sm->prev();
     }
     while (em->next()) {
-        if (em->sectionBreak()) {
+        if (hasSectionBreak(em)) {
             break;
         }
         em = em->next();
@@ -3759,14 +3764,18 @@ void Score::cmdSelectSection()
     while (sm && !sm->isMeasure()) {
         sm = sm->next();
     }
+    // A frame ends the section on the measure before it
     while (em && !em->isMeasure()) {
-        em = em->next();
+        em = em->prev();
     }
     if (sm == 0 || em == 0) {
         return;
     }
 
-    m_selection.setRange(toMeasure(sm)->first(), toMeasure(em)->last(), 0, nstaves());
+    // While multimeasure rests are shown, the range starts and ends on shown measures
+    Measure* startMeasure = toMeasure(sm)->coveringMMRestOrThis();
+    Measure* endMeasure = toMeasure(em)->coveringMMRestOrThis();
+    m_selection.setRange(startMeasure->first(), endMeasure->last(), 0, nstaves());
 
     setUpdateAll();
     update();
