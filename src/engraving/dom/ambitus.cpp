@@ -39,6 +39,11 @@
 
 using namespace mu::engraving;
 
+static const ElementStyle ambitusStyle {
+    { Sid::ambitusSmall,   Pid::SMALL },
+    { Sid::ambitusHasLine, Pid::GHOST },
+};
+
 //---------------------------------------------------------
 //   Ambitus
 //---------------------------------------------------------
@@ -58,6 +63,8 @@ Ambitus::Ambitus(DummyParentOr<Segment> parent)
 
     m_topAccidental = Factory::createAccidental(this, false);
     m_bottomAccidental = Factory::createAccidental(this, false);
+
+    initElementStyle(&ambitusStyle);
 }
 
 Ambitus::Ambitus(const Ambitus& a)
@@ -67,6 +74,7 @@ Ambitus::Ambitus(const Ambitus& a)
     m_noteHeadType = a.m_noteHeadType;
     m_direction = a.m_direction;
     m_hasLine = a.m_hasLine;
+    m_isSmall = a.m_isSmall;
     m_lineWidth = a.m_lineWidth;
 
     m_topAccidental = a.m_topAccidental->clone();
@@ -93,7 +101,18 @@ Ambitus::~Ambitus()
 
 double Ambitus::mag() const
 {
-    return staff() ? staff()->staffMag(tick()) : 1.0;
+    const double staffMag = staff() ? staff()->staffMag(tick()) : 1.0;
+    return staffMag * intrinsicMag();
+}
+
+//---------------------------------------------------------
+//   intrinsicMag
+//    the size factor of the ambitus itself, not including staff size
+//---------------------------------------------------------
+
+double Ambitus::intrinsicMag() const
+{
+    return m_isSmall ? style().styleD(Sid::smallNoteMag) : 1.0;
 }
 
 //---------------------------------------------------------
@@ -106,6 +125,7 @@ void Ambitus::initFrom(Ambitus* a)
     m_noteHeadType    = a->m_noteHeadType;
     m_direction       = a->m_direction;
     m_hasLine         = a->m_hasLine;
+    m_isSmall         = a->m_isSmall;
     m_lineWidth       = a->m_lineWidth;
     m_topPitch        = a->m_topPitch;
     m_bottomPitch     = a->m_bottomPitch;
@@ -342,6 +362,8 @@ PropertyValue Ambitus::getProperty(Pid propertyId) const
         return direction();
     case Pid::GHOST:                         // recycled property = _hasLine
         return hasLine();
+    case Pid::SMALL:
+        return isSmall();
     case Pid::LINE_WIDTH:
         return lineWidth();
     case Pid::TPC1:
@@ -379,6 +401,9 @@ bool Ambitus::setProperty(Pid propertyId, const PropertyValue& v)
         break;
     case Pid::GHOST:                         // recycled property = _hasLine
         setHasLine(v.toBool());
+        break;
+    case Pid::SMALL:
+        setSmall(v.toBool());
         break;
     case Pid::LINE_WIDTH:
         setLineWidth(v.value<Spatium>());
@@ -427,8 +452,6 @@ PropertyValue Ambitus::propertyDefault(Pid id) const
         return NOTEHEADTYPE_DEFAULT;
     case Pid::MIRROR_HEAD:
         return DIRECTION_DEFAULT;
-    case Pid::GHOST:
-        return HASLINE_DEFAULT;
     case Pid::LINE_WIDTH:
         return LINEWIDTH_DEFAULT;
     case Pid::TPC1:

@@ -230,6 +230,28 @@ Column {
                 navigationRowStart: noteheadGroup.navigationRowEnd + 1
             }
 
+            CheckBoxPropertyView {
+                id: smallCheckBox
+
+                navigationName: "Small noteheads"
+                navigationPanel: root.navigationPanel
+                navigationRowStart: noteheadType.navigationRowEnd + 1
+
+                titleText: qsTrc("propertiespanel", "Small noteheads")
+                propertyItem: root.model ? root.model.isSmall : null
+            }
+
+            CheckBoxPropertyView {
+                id: hasLineCheckBox
+
+                navigationName: "Show line"
+                navigationPanel: root.navigationPanel
+                navigationRowStart: smallCheckBox.navigationRowEnd + 1
+
+                titleText: qsTrc("propertiespanel", "Show line")
+                propertyItem: root.model ? root.model.hasLine : null
+            }
+
             SpinBoxPropertyView {
                 anchors.left: parent.left
                 anchors.right: parent.horizontalCenter
@@ -243,8 +265,10 @@ Column {
                 minValue: 0.1
                 decimals: 2
 
+                enabled: !root.model || !root.model.hasLine || root.model.hasLine.isUndefined || Boolean(root.model.hasLine.value)
+
                 navigationPanel: root.navigationPanel
-                navigationRowStart: noteheadType.navigationRowEnd + 1
+                navigationRowStart: hasLineCheckBox.navigationRowEnd + 1
             }
         }
     }

@@ -1678,7 +1678,9 @@ bool TRead::readProperties(Ambitus* a, XmlReader& e, ReadContext& ctx)
     } else if (tag == "mirror") {
         TRead::readProperty(a, e, ctx, Pid::MIRROR_HEAD);
     } else if (tag == "hasLine") {
-        a->setHasLine(e.readInt());
+        TRead::readProperty(a, e, ctx, Pid::GHOST);
+    } else if (tag == "small") {
+        TRead::readProperty(a, e, ctx, Pid::SMALL);
     } else if (tag == "lineWidth") {
         TRead::readProperty(a, e, ctx, Pid::LINE_WIDTH);
     } else if (tag == "topPitch") {

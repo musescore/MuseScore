@@ -62,6 +62,7 @@ public:
     NoteHeadType noteHeadType() const { return m_noteHeadType; }
     DirectionH direction() const { return m_direction; }
     bool hasLine() const { return m_hasLine; }
+    bool isSmall() const { return m_isSmall; }
     Spatium lineWidth() const { return m_lineWidth; }
     int topOctave() const { return (m_topPitch / PITCH_DELTA_OCTAVE) - 1; }
     int bottomOctave() const { return (m_bottomPitch / PITCH_DELTA_OCTAVE) - 1; }
@@ -77,6 +78,7 @@ public:
     void setNoteHeadType(NoteHeadType val) { m_noteHeadType  = val; }
     void setDirection(DirectionH val) { m_direction = val; }
     void setHasLine(bool val) { m_hasLine = val; }
+    void setSmall(bool val) { m_isSmall = val; }
     void setLineWidth(Spatium val) { m_lineWidth = val; }
     void setTopPitch(int val, bool applyLogic = true);
     void setBottomPitch(int val, bool applyLogic = true);
@@ -87,6 +89,7 @@ public:
     Segment* segment() const { return (Segment*)ownershipParent(); }
     SymId noteHead() const;
     double headWidth() const;
+    double intrinsicMag() const;
 
     // re-implemented virtual functions
     void scanElements(std::function<void(EngravingItem*)> func) override;
@@ -135,6 +138,7 @@ private:
     NoteHeadType m_noteHeadType = NOTEHEADTYPE_DEFAULT;
     DirectionH m_direction = DIRECTION_DEFAULT;
     bool m_hasLine = HASLINE_DEFAULT;
+    bool m_isSmall = false;
     Spatium m_lineWidth;
     Accidental* m_topAccidental = nullptr;
     Accidental* m_bottomAccidental = nullptr;

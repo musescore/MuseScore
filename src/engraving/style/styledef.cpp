@@ -222,6 +222,8 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(clefLeftMargin,                             0.75_sp),
     styleDef(keysigLeftMargin,                           0.5_sp),
     styleDef(ambitusMargin,                              0.5_sp),
+    styleDef(ambitusSmall,                               false),
+    styleDef(ambitusHasLine,                             true),
 
     styleDef(timesigLeftMargin,                          0.63_sp),
     styleDef(midClefKeyRightMargin,                      1.0_sp),

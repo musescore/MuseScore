@@ -231,6 +231,8 @@ enum class Sid : short {
     clefLeftMargin,
     keysigLeftMargin,
     ambitusMargin,
+    ambitusSmall,
+    ambitusHasLine,
     timesigLeftMargin,
 
     midClefKeyRightMargin,
