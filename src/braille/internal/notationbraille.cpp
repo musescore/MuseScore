@@ -203,6 +203,7 @@ void NotationBraille::doBraille(bool force)
             current_group.clear();
             brailleEngravingItemList()->clear();
             setBrailleInfo(QString());
+            setCurrentItemPosition(-1, -1);
         }
         if (e) {
             setCurrentEngravingItem(e, false);
