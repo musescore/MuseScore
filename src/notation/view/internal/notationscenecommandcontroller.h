@@ -21,13 +21,14 @@
  */
 #pragma once
 
+#include <functional>
 #include <memory>
 
 #include "modularity/ioc.h"
 #include "rcommand/commandable.h"
-#include "rcommand/commandtypes.h"
 #include "rcommand/icommanddispatcher.h"
 #include "rcommand/icommandsstate.h"
+#include "rcommand/typedcommand.h"
 #include "types/ret.h"
 
 #include "../inotationscenecommandcontroller.h"
@@ -35,9 +36,11 @@
 #include "../inotationviewcontroller.h"
 
 namespace mu::notation {
+struct SetViewModeCommand;
+struct ZoomToPercentCommand;
+
 //! NOTE Receives the commands of the view and the scene and sends them to the current scene.
-class NotationSceneCommandController : public INotationSceneCommandController, public muse::rcommand::Commandable,
-    public muse::Contextable
+class NotationSceneCommandController : public INotationSceneCommandController, public muse::rcommand::Commandable, public muse::Contextable
 {
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
     muse::ContextInject<muse::rcommand::ICommandsState> commandsState = { this };
@@ -55,16 +58,16 @@ public:
     void togglePopupForItemIfSupports(const engraving::EngravingItem* item) override;
 
 private:
-    void registerViewCommand(const muse::rcommand::Command&, void (INotationViewController::*)());
-    template<typename P1>
-    void registerViewCommand(const muse::rcommand::Command&, void (INotationViewController::*)(P1), P1);
 
-    void registerSceneCommand(const muse::rcommand::Command&, void (INotationSceneController::*)());
+    muse::Ret setZoom(const ZoomToPercentCommand& command);
+    muse::Ret setViewMode(const SetViewModeCommand& command);
 
-    void registerCommandWithParams(const muse::rcommand::Command&,
-                                   muse::Ret (NotationSceneCommandController::*)(const muse::rcommand::Params&));
-
-    muse::Ret zoomToPercent(const muse::rcommand::Params& params);
+    template<muse::rcommand::TypedCommand C>
+    void registerCommand(muse::Ret (NotationSceneCommandController::*)(const C&));
+    template<muse::rcommand::TypedCommand C>
+    void registerViewCommand(void (INotationViewController::*)());
+    template<muse::rcommand::TypedCommand C>
+    void registerSceneCommand(void (INotationSceneController::*)());
 
     std::shared_ptr<INotationSceneController> m_sceneController = nullptr;
 };

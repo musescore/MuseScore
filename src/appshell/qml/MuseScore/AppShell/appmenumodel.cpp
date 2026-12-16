@@ -240,7 +240,7 @@ MenuItem* AppMenuModel::makeEditMenu()
         makeSeparator(),
         makeMenuItem(SelectAllCommand::id),
         makeMenuItem(SelectSectionCommand::id),
-        makeMenuItem(SHOW_SEARCH_COMMAND),
+        makeMenuItem(ShowSearchCommand::id),
         makeSeparator(),
         makeMenuItem(PreferencesCommand::id, MenuItemRole::PreferencesRole)
     };

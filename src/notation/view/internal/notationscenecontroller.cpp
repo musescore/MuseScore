@@ -27,6 +27,10 @@
 #include "../inotationview.h"
 #include "../elementpopuptypes.h"
 
+#include "engraving/dom/engravingitem.h"
+
+#include "log.h"
+
 using namespace mu::notation;
 
 NotationSceneController::NotationSceneController(INotationScene* scene,
@@ -66,12 +70,12 @@ void NotationSceneController::openContextMenuOfSelection()
     m_scene->showContextMenu(vc->selectionType(), vc->selectionElementViewPos());
 }
 
-bool NotationSceneController::elementHasEditPopup(const EngravingItem* item) const
+bool NotationSceneController::elementHasEditPopup(const engraving::EngravingItem* item) const
 {
     return hasElementEditPopup(item);
 }
 
-void NotationSceneController::togglePopupForItemIfSupports(const EngravingItem* item)
+void NotationSceneController::togglePopupForItemIfSupports(const engraving::EngravingItem* item)
 {
     if (!item) {
         return;

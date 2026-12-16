@@ -119,7 +119,7 @@ MenuItem* AppMenuModel::makeEditMenu()
         makeSeparator(),
         makeMenuItem(SelectAllCommand::id),
         makeMenuItem(SelectSectionCommand::id),
-        makeMenuItem(SHOW_SEARCH_COMMAND)
+        makeMenuItem(ShowSearchCommand::id)
     };
 
     return makeMenu(TranslatableString("appshell/menu/edit", "&Edit"), editItems, "menu-edit");

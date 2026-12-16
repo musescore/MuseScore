@@ -4271,35 +4271,179 @@ struct AddHammerOnPullOffCommand {
 };
 
 // view commands
-inline static const muse::rcommand::Command ZOOM_IN_COMMAND("command://notation/view/zoom-in");
-inline static const muse::rcommand::Command ZOOM_OUT_COMMAND("command://notation/view/zoom-out");
-inline static const muse::rcommand::Command ZOOM_TO_PAGE_WIDTH_COMMAND("command://notation/view/zoom-to-page-width");
-inline static const muse::rcommand::Command ZOOM_TO_WHOLE_PAGE_COMMAND("command://notation/view/zoom-to-whole-page");
-inline static const muse::rcommand::Command ZOOM_TO_TWO_PAGES_COMMAND("command://notation/view/zoom-to-two-pages");
-inline static const muse::rcommand::Command ZOOM_TO_100_COMMAND("command://notation/view/zoom-to-100");
-inline static const muse::rcommand::Command ZOOM_TO_PERCENT_COMMAND("command://notation/view/zoom-to-percent"); // with params
 
-inline static const muse::rcommand::Command VIEW_MODE_PAGE_COMMAND("command://notation/view/mode-page");
-inline static const muse::rcommand::Command VIEW_MODE_FLOAT_COMMAND("command://notation/view/mode-float");
-inline static const muse::rcommand::Command VIEW_MODE_CONTINUOUS_COMMAND("command://notation/view/mode-continuous");
-inline static const muse::rcommand::Command VIEW_MODE_SINGLE_COMMAND("command://notation/view/mode-single");
+struct ZoomInCommand {
+    cprop_decl id = Command("command://notation/view/zoom-in");
+    cprop_decl title = MnemonicString("action", "Zoom in");
+    cprop_decl description = TranslatableString("action", "Zoom in");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::ZOOM_IN);
+    cprop_decl availabilities = Availability::All;
+};
 
-inline static const muse::rcommand::Command NEXT_SCREEN_COMMAND("command://notation/view/next-screen");
-inline static const muse::rcommand::Command PREV_SCREEN_COMMAND("command://notation/view/prev-screen");
-inline static const muse::rcommand::Command NEXT_PAGE_COMMAND("command://notation/view/next-page");
-inline static const muse::rcommand::Command PREV_PAGE_COMMAND("command://notation/view/prev-page");
-inline static const muse::rcommand::Command TOP_OF_FIRST_PAGE_COMMAND("command://notation/view/top-of-first-page");
-inline static const muse::rcommand::Command BOTTOM_OF_LAST_PAGE_COMMAND("command://notation/view/bottom-of-last-page");
+struct ZoomOutCommand {
+    cprop_decl id = Command("command://notation/view/zoom-out");
+    cprop_decl title = MnemonicString("action", "Zoom out");
+    cprop_decl description = TranslatableString("action", "Zoom out");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::ZOOM_OUT);
+    cprop_decl availabilities = Availability::All;
+};
 
-inline static const muse::rcommand::Command CONTEXT_MENU_OF_SELECTION_COMMAND("command://notation/view/context-menu-of-selection");
+struct ZoomToPageWidthCommand {
+    cprop_decl id = Command("command://notation/view/zoom-to-page-width");
+    cprop_decl title = MnemonicString("action", "Zoom to page width");
+    cprop_decl description = TranslatableString("action", "Zoom to page width");
+    cprop_decl availabilities = Availability::All;
+};
 
-inline static const muse::rcommand::Command SHOW_SEARCH_COMMAND("command://notation/view/show-search");
+struct ZoomToWholePageCommand {
+    cprop_decl id = Command("command://notation/view/zoom-to-whole-page");
+    cprop_decl title = MnemonicString("action", "Zoom to whole page");
+    cprop_decl description = TranslatableString("action", "Zoom to whole page");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct ZoomToTwoPagesCommand {
+    cprop_decl id = Command("command://notation/view/zoom-to-two-pages");
+    cprop_decl title = MnemonicString("action", "Zoom to two pages");
+    cprop_decl description = TranslatableString("action", "Zoom to two pages");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct ZoomToPercentCommand {
+    cprop_decl id = Command("command://notation/view/zoom-to-percent");
+    cprop_decl title = MnemonicString("action", "Zoom to percent");
+    cprop_decl description = TranslatableString("action", "Zoom to percent");
+    cprop_decl availabilities = Availability::All;
+
+    int percent = 100;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "percent", &ZoomToPercentCommand::percent, "Percent" },
+    };
+};
+
+struct ZoomTo100Command {
+    cprop_decl id = Command("command://notation/view/zoom-to-100");
+    cprop_decl title = MnemonicString("action", "Zoom to 100%");
+    cprop_decl description = TranslatableString("action", "Zoom to 100%");
+    cprop_decl availabilities = Availability::All;
+    cprop_decl redirect = ZoomToPercentCommand(100);
+};
+
+struct SetViewModeCommand {
+    cprop_decl id = Command("command://notation/view/set-view-mode");
+    cprop_decl title = MnemonicString("action", "Set view mode");
+    cprop_decl description = TranslatableString("action", "Set the view mode");
+    cprop_decl availabilities = Availability::API;
+
+    ViewMode viewMode = ViewMode::PAGE;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "view-mode", &SetViewModeCommand::viewMode, "View mode" },
+    };
+};
+
+struct ViewModePageCommand {
+    cprop_decl id = Command("command://notation/view/mode-page");
+    cprop_decl title = MnemonicString("action", "Page view");
+    cprop_decl description = TranslatableString("action", "Display page view");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::PAGE_VIEW);
+    cprop_decl availabilities = Availability::All;
+    cprop_decl redirect = SetViewModeCommand(ViewMode::PAGE);
+};
+
+struct ViewModeFloatCommand {
+    cprop_decl id = Command("command://notation/view/mode-float");
+    cprop_decl title = MnemonicString("action", "Floating");
+    cprop_decl description = TranslatableString("action", "Display floating view");
+    cprop_decl availabilities = Availability::All;
+    cprop_decl redirect = SetViewModeCommand(ViewMode::FLOAT);
+};
+
+struct ViewModeContinuousCommand {
+    cprop_decl id = Command("command://notation/view/mode-continuous");
+    cprop_decl title = MnemonicString("action", "Continuous view (horizontal)");
+    cprop_decl description = TranslatableString("action", "Display continuous view (horizontal)");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::CONTINUOUS_VIEW);
+    cprop_decl availabilities = Availability::All;
+    cprop_decl redirect = SetViewModeCommand(ViewMode::LINE);
+};
+
+struct ViewModeSingleCommand {
+    cprop_decl id = Command("command://notation/view/mode-single");
+    cprop_decl title = MnemonicString("action", "Continuous view (vertical)");
+    cprop_decl description = TranslatableString("action", "Display continuous view (vertical)");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::CONTINUOUS_VIEW_VERTICAL);
+    cprop_decl availabilities = Availability::All;
+    cprop_decl redirect = SetViewModeCommand(ViewMode::SYSTEM);
+};
+
+struct NextScreenCommand {
+    cprop_decl id = Command("command://notation/view/next-screen");
+    cprop_decl title = MnemonicString("action", "Screen: Next");
+    cprop_decl description = TranslatableString("action", "Jump to next screen");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct PrevScreenCommand {
+    cprop_decl id = Command("command://notation/view/prev-screen");
+    cprop_decl title = MnemonicString("action", "Screen: Previous");
+    cprop_decl description = TranslatableString("action", "Jump to previous screen");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct NextPageCommand {
+    cprop_decl id = Command("command://notation/view/next-page");
+    cprop_decl title = MnemonicString("action", "Page: Next");
+    cprop_decl description = TranslatableString("action", "Jump to next page");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct PrevPageCommand {
+    cprop_decl id = Command("command://notation/view/prev-page");
+    cprop_decl title = MnemonicString("action", "Page: Previous");
+    cprop_decl description = TranslatableString("action", "Jump to previous page");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct TopOfFirstPageCommand {
+    cprop_decl id = Command("command://notation/view/top-of-first-page");
+    cprop_decl title = MnemonicString("action", "Page: Top of first");
+    cprop_decl description = TranslatableString("action", "Jump to top of first page");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct BottomOfLastPageCommand {
+    cprop_decl id = Command("command://notation/view/bottom-of-last-page");
+    cprop_decl title = MnemonicString("action", "Page: Bottom of last");
+    cprop_decl description = TranslatableString("action", "Jump to bottom of last page");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct ContextMenuOfSelectionCommand {
+    cprop_decl id = Command("command://notation/view/context-menu-of-selection");
+    cprop_decl title = MnemonicString("action", "Context menu of selection");
+    cprop_decl description = TranslatableString("action", "Open context menu of selection");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct ShowSearchCommand {
+    cprop_decl id = Command("command://notation/view/show-search");
+    cprop_decl title = MnemonicString("action", "&Find / Go to");
+    cprop_decl description = TranslatableString("action", "Find / Go to");
+    cprop_decl availabilities = Availability::All;
+};
 
 // piano keyboard commands
 inline static const muse::rcommand::Command PIANO_KEYBOARD_SET_NUMBER_OF_KEYS_COMMAND("command://notation/piano-keyboard/set-number-of-keys");
 
 // diagnostic commands
-inline static const muse::rcommand::Command DIAGNOSTIC_VIEW_REDRAW_COMMAND("command://notation/diagnostic/view-redraw");
+struct DiagnosticViewRedrawCommand {
+    cprop_decl id = Command("command://notation/diagnostic/view-redraw");
+    cprop_decl title = MnemonicString("action", "View redraw");
+    cprop_decl description = TranslatableString("action", "Diagnostic: Redraw the view");
+    cprop_decl availabilities = Availability::All;
+};
 
 inline static const muse::rcommand::Command SHOW_ELEMENT_BOUNDING_RECTS_COMMAND("command://notation/diagnostic/show-element-bounding-rects");
 inline static const muse::rcommand::Command COLOR_ELEMENT_SHAPES_COMMAND("command://notation/diagnostic/color-element-shapes");

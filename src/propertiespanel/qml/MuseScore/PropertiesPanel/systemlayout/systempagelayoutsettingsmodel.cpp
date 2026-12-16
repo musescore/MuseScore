@@ -140,7 +140,7 @@ void SystemPageLayoutSettingsModel::makeIntoPage()
 
 void SystemPageLayoutSettingsModel::switchToPageView()
 {
-    commandDispatcher()->dispatch(VIEW_MODE_PAGE_COMMAND);
+    commandDispatcher()->dispatch(ViewModePageCommand::id);
 }
 
 bool SystemPageLayoutSettingsModel::isEmpty() const
