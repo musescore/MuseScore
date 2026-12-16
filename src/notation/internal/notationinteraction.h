@@ -266,6 +266,9 @@ public:
     void togglePageLock() override;
     void makeIntoPage() override;
     void applyPageLock() override;
+    void toggleScorePageLock() override;
+    void lockAllSystemsAndPages() override;
+    void removeLayoutBreaksAndLocks() override;
 
     void addRemoveSystemLocks(AddRemoveSystemLockType intervalType, int interval = 0) override;
     muse::Ret transpose(const TransposeOptions& options) override;

@@ -68,8 +68,10 @@
 #include "engraving/dom/measurerepeat.h"
 #include "engraving/dom/mscore.h"
 #include "engraving/dom/page.h"
+#include "engraving/dom/pagelockindicator.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/pitchspelling.h"
+#include "engraving/dom/rangelock.h"
 #include "engraving/dom/realizedharmony.h"
 #include "engraving/dom/rest.h"
 #include "engraving/dom/shadownote.h"
@@ -80,6 +82,7 @@
 #include "engraving/dom/stafftype.h"
 #include "engraving/dom/stafftypechange.h"
 #include "engraving/dom/system.h"
+#include "engraving/dom/systemlockindicator.h"
 #include "engraving/dom/tuplet.h"
 #include "engraving/dom/utils.h"
 #include "engraving/editing/editbeam.h"
@@ -5934,6 +5937,72 @@ void NotationInteraction::applyPageLock()
 {
     transaction(TranslatableString("undoableAction", "Apply page lock to selection"), [&](auto& tx) {
         EditPageLocks::applyLockToSelection(tx, score());
+    });
+}
+
+void NotationInteraction::toggleScorePageLock()
+{
+    transaction(TranslatableString("undoableAction", "Lock/unlock all pages"), [&](auto& tx) {
+        EditPageLocks::toggleScoreLock(tx, score());
+    });
+}
+
+/* The first and last measure bases covered by the selection.
+ * If nothing is selected, returns true with first and last set to null.
+ * Returns false if the selection covers no measures, in which case nothing should be done.
+ */
+static bool selectedMeasureBaseRange(const Selection& selection, MeasureBase*& first, MeasureBase*& last)
+{
+    first = nullptr;
+    last = nullptr;
+
+    if (selection.isNone()) {
+        return true;
+    }
+
+    const RangeLock* lock = nullptr;
+    if (const EngravingItem* el = selection.element()) {
+        if (el->isSystemLockIndicator()) {
+            lock = toSystemLockIndicator(el)->systemLock();
+        } else if (el->isPageLockIndicator()) {
+            lock = toPageLockIndicator(el)->pageLock();
+        }
+    }
+
+    if (lock) {
+        first = lock->startMB();
+        last = lock->endMB();
+    } else {
+        first = selection.startMeasureBase();
+        last = selection.endMeasureBase();
+    }
+
+    return first && last;
+}
+
+void NotationInteraction::lockAllSystemsAndPages()
+{
+    MeasureBase* first = nullptr;
+    MeasureBase* last = nullptr;
+    if (!selectedMeasureBaseRange(score()->selection(), first, last)) {
+        return;
+    }
+
+    transaction(TranslatableString("undoableAction", "Lock all systems and pages"), [&](auto& tx) {
+        EditPageLocks::lockAllSystemsAndPages(tx, score(), first, last);
+    });
+}
+
+void NotationInteraction::removeLayoutBreaksAndLocks()
+{
+    MeasureBase* first = nullptr;
+    MeasureBase* last = nullptr;
+    if (!selectedMeasureBaseRange(score()->selection(), first, last)) {
+        return;
+    }
+
+    transaction(TranslatableString("undoableAction", "Remove all layout breaks and locks"), [&](auto& tx) {
+        EditPageLocks::removeLayoutBreaksAndLocks(tx, score(), first, last);
     });
 }
 

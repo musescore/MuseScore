@@ -294,6 +294,8 @@ static const std::vector<Command> SYSTEM_LAYOUT_COMMANDS = {
 static const std::vector<Command> PAGE_LAYOUT_COMMANDS = {
     ApplyPageLockCommand::id,
     TogglePageLockCommand::id,
+    ToggleScorePageLockCommand::id,
+    LockAllSystemsAndPagesCommand::id,
     MoveSystemToPrevPageCommand::id,
     MoveSystemToNextPageCommand::id
 };

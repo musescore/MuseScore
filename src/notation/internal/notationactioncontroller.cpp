@@ -220,6 +220,9 @@ void NotationActionController::init()
     registerCommand<ApplyPageLockCommand>(&Controller::applyPageLock);
     registerCommand<TogglePageLockCommand>(&Controller::togglePageLock);
     registerCommand<ToggleScoreLockCommand>(&Controller::toggleScoreLock);
+    registerCommand<ToggleScorePageLockCommand>(&Controller::toggleScorePageLock);
+    registerCommand<LockAllSystemsAndPagesCommand>(&Controller::lockAllSystemsAndPages);
+    registerCommand<RemoveLayoutBreaksAndLocksCommand>(&Controller::removeLayoutBreaksAndLocks);
 
     registerCommand<MakeIntoSystemCommand>(&Controller::makeIntoSystem);
     registerCommand<MakeIntoPageCommand>(&Controller::makeIntoPage);
@@ -2381,6 +2384,39 @@ muse::Ret NotationActionController::toggleScoreLock()
     }
 
     interaction->toggleScoreLock();
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::toggleScorePageLock()
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    interaction->toggleScorePageLock();
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::lockAllSystemsAndPages()
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    interaction->lockAllSystemsAndPages();
+    return muse::make_ok();
+}
+
+muse::Ret NotationActionController::removeLayoutBreaksAndLocks()
+{
+    auto interaction = currentNotationInteraction();
+    if (!interaction) {
+        return muse::make_ret(Ret::Code::InternalError);
+    }
+
+    interaction->removeLayoutBreaksAndLocks();
     return muse::make_ok();
 }
 

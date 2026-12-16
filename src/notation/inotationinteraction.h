@@ -249,6 +249,9 @@ public:
     virtual void togglePageLock() = 0;
     virtual void makeIntoPage() = 0;
     virtual void applyPageLock() = 0;
+    virtual void toggleScorePageLock() = 0;
+    virtual void lockAllSystemsAndPages() = 0;
+    virtual void removeLayoutBreaksAndLocks() = 0;
 
     virtual void addRemoveSystemLocks(AddRemoveSystemLockType intervalType, int interval = 0) = 0;
     /// See engraving::Transpose::transpose
