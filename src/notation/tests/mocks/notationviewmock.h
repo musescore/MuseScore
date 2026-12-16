@@ -52,6 +52,11 @@ public:
     MOCK_METHOD(bool, moveCanvas, (double, double), (override));
     MOCK_METHOD(void, moveCanvasHorizontal, (double), (override));
     MOCK_METHOD(void, moveCanvasVertical, (double), (override));
+    MOCK_METHOD(bool, moveCanvasToPosition, (const muse::PointF&), (override));
+
+    MOCK_METHOD(muse::RectF, viewport, (), (const, override));
+    MOCK_METHOD(double, leftInset, (), (const, override));
+    MOCK_METHOD(const mu::engraving::Page*, pageByPoint, (const muse::PointF&), (const, override));
 
     MOCK_METHOD(void, paintView, (muse::draw::Painter*, const muse::RectF&), (override));
     MOCK_METHOD(void, scheduleRedraw, (const muse::RectF&), (override));

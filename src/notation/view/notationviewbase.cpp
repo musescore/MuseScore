@@ -30,7 +30,6 @@
 #include "../inotationautomation.h"
 #include "../inotationelements.h"
 #include "../inotationpainting.h"
-#include "../inotationstyle.h"
 #include "inotationviewstate.h"
 #include "internal/notationviewinputcontroller.h"
 
@@ -335,93 +334,9 @@ void NotationViewBase::paintNotation(Painter* painter, const RectF& viewRect)
 
 void NotationViewBase::onShowItemRequested(const INotationInteraction::ShowItemRequest& request)
 {
-    IF_ASSERT_FAILED(request.item) {
-        return;
+    if (m_controller) {
+        m_controller->showItem(request);
     }
-
-    RectF viewRect = viewport();
-
-    RectF showRect = request.showRect;
-    RectF itemBoundingRect = request.item->canvasBoundingRect();
-
-    if (viewRect.width() < showRect.width()) {
-        showRect.setLeft(itemBoundingRect.x());
-        showRect.setWidth(itemBoundingRect.width());
-    }
-
-    if (viewRect.height() < showRect.height()) {
-        showRect.setTop(itemBoundingRect.y());
-        showRect.setHeight(itemBoundingRect.height());
-    }
-
-    adjustCanvasPosition(showRect);
-}
-
-bool NotationViewBase::adjustCanvasPosition(const RectF& logicRect, bool adjustVertically)
-{
-    TRACEFUNC;
-
-    if (!m_notation) {
-        return false;
-    }
-
-    RectF viewRect = viewport();
-    PointF pos = viewRect.topLeft();
-
-    // The left side covered by the scene (e.g. the continuous panel) is not visible
-    const double panelWidth = m_leftInset;
-    viewRect.adjust(panelWidth, 0, 0, 0);
-
-    double viewArea = viewRect.width() * viewRect.height();
-    double logicRectArea = logicRect.width() * logicRect.height();
-
-    if (viewArea < logicRectArea) {
-        return false;
-    }
-
-    if (viewRect.contains(logicRect)) {
-        return false;
-    }
-
-    constexpr int BORDER_SPACING_RATIO = 3;
-
-    double _spatium = m_notation->style()->styleValue(StyleId::spatium).toDouble();
-    double border = _spatium * BORDER_SPACING_RATIO;
-    double _scale = currentScaling();
-    if (muse::RealIsNull(_scale)) {
-        _scale = 1;
-    }
-
-    PointF oldPos = pos;
-
-    RectF showRect = logicRect;
-    const SizeF viewSize = this->viewSize();
-
-    if (showRect.left() < viewRect.left()) {
-        pos.setX(showRect.left() - border - panelWidth);
-    } else if (showRect.left() > viewRect.right()) {
-        pos.setX(showRect.right() - viewSize.width() / _scale + border);
-    } else if (viewRect.width() >= showRect.width() && showRect.right() > viewRect.right()) {
-        pos.setX(showRect.left() - border - panelWidth);
-    }
-
-    if (adjustVertically) {
-        if (showRect.top() < viewRect.top() && showRect.bottom() < viewRect.bottom()) {
-            pos.setY(showRect.top() - border);
-        } else if (showRect.top() > viewRect.bottom()) {
-            pos.setY(showRect.bottom() - viewSize.height() / _scale + border);
-        } else if (viewRect.height() >= showRect.height() && showRect.bottom() > viewRect.bottom()) {
-            pos.setY(showRect.top() - border);
-        }
-    }
-
-    pos = alignToCurrentPageBorder(showRect, pos);
-
-    if (pos == oldPos) {
-        return false;
-    }
-
-    return moveCanvasToPosition(pos);
 }
 
 double NotationViewBase::leftInset() const
@@ -446,32 +361,6 @@ const Page* NotationViewBase::pageByPoint(const PointF& point) const
     m_cachedPage = m_notation ? m_notation->elements()->pageByPoint(point) : nullptr;
 
     return m_cachedPage;
-}
-
-PointF NotationViewBase::alignToCurrentPageBorder(const RectF& showRect, const PointF& pos) const
-{
-    TRACEFUNC;
-
-    PointF result = pos;
-    const Page* page = pageByPoint(showRect.topLeft());
-    if (!page) {
-        return result;
-    }
-
-    RectF viewRect = viewport();
-
-    if (result.x() < page->x() || viewRect.width() >= page->width()) {
-        result.setX(page->x());
-    } else if (viewRect.width() < page->width() && viewRect.width() + pos.x() > page->width() + page->x()) {
-        result.setX((page->width() + page->x()) - viewRect.width());
-    }
-    if (result.y() < page->y() || viewRect.height() >= page->height()) {
-        result.setY(page->y());
-    } else if (viewRect.height() < page->height() && viewRect.height() + pos.y() > page->height() + page->y()) {
-        result.setY((page->height() + page->y()) - viewRect.height());
-    }
-
-    return result;
 }
 
 // The geometry and the matrix

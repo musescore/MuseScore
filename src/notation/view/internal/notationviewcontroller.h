@@ -28,6 +28,7 @@
 
 #include "../../inotationconfiguration.h"
 #include "../../inotationcontextconfiguration.h"
+#include "../../inotationinteraction.h"
 #include "../inotationviewcontroller.h"
 #include "../inotationview.h"
 
@@ -49,6 +50,9 @@ public:
     void initZoom();
     void initCanvasPos();
     void updateZoomAfterSizeChange();
+
+    //! NOTE Shows the requested element: the rect is shrunk to the element if it is larger than the view, then the canvas is moved
+    void showItem(const INotationInteraction::ShowItemRequest& request);
 
     //! NOTE The type and the position (logical) of the element for the context menu of the selection
     engraving::ElementType selectionType() const override;
@@ -72,6 +76,8 @@ public:
     void startOfScore() override;
     void endOfScore() override;
 
+    bool adjustCanvasPosition(const muse::RectF& logicRect, bool adjustVertically) override;
+
     void redrawView() override;
 
 private:
@@ -92,6 +98,8 @@ private:
 
     void moveScreen(int direction);
     void movePage(int direction);
+
+    muse::PointF alignToCurrentPageBorder(const muse::RectF& showRect, const muse::PointF& pos) const;
 
     INotationView* m_view = nullptr;
     std::vector<int> m_possibleZoomPercentages;

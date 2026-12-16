@@ -230,7 +230,9 @@ TEST_F(Notation_NotationViewBaseTests, SetScaling_ZoomsAroundThePoint)
 
 TEST_F(Notation_NotationViewBaseTests, ShowItemRequested_ItemOutsideTheView_MovesTheCanvasToShowIt)
 {
-    //! [GIVEN] The zoom 400% shows only the top left of the score
+    //! [GIVEN] The zoom 400% shows only the top left of the score. The matrix is already inited, so the controller is not asked to zoom
+    ON_CALL(*m_viewState, isMatrixInited()).WillByDefault(Return(true));
+    m_view->init();
     m_view->setScrollAreaLimited(false);
     m_view->setNotation(m_notation);
     m_view->setMatrix(Transform().scale(4.0, 4.0));

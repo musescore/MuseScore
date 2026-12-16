@@ -168,7 +168,9 @@ void NotationScene::load()
         emit showAutomationTooltipRequested(viewPos, val);
     });
     m_notationAutomationController->showRectRequested().onReceive(this, [this](const muse::RectF& logicRect) {
-        m_view->adjustCanvasPosition(logicRect);
+        if (const std::shared_ptr<INotationViewController> viewController = m_view->controller()) {
+            viewController->adjustCanvasPosition(logicRect);
+        }
     });
     m_notationAutomationController->setAccessibleParent(m_accessibleParent);
 

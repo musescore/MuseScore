@@ -45,8 +45,8 @@ class Page;
 
 namespace mu::notation {
 //! NOTE The view of the notation, without a toolkit: the score on the screen.
-//! It keeps the notation, the matrix of the view and its geometry, the zoom and the scrolling,
-//! shows the requested elements and paints the score.
+//! It keeps the notation, the matrix of the view and its geometry, applies the zoom and the scrolling
+//! and paints the score. The controller decides the zoom and where to scroll.
 //! The scene (NotationSceneBase) has the view as its member and adds the controls and the overlays over it:
 //! they are painted in the matrix of the view, so the zoom and the scrolling of the view are the ones of the whole scene.
 //! The scene follows the view by its notifications.
@@ -107,7 +107,7 @@ public:
     // -----------------------
 
     muse::RectF toLogical(const muse::RectF& rect) const;
-    muse::RectF viewport() const;
+    muse::RectF viewport() const override;
 
     const ViewTransform& viewTransform() const;
 
@@ -140,12 +140,9 @@ public:
 
     void setMatrix(const muse::draw::Transform& matrix);
     void resetMatrix();
-    bool moveCanvasToPosition(const muse::PointF& logicPos);
+    bool moveCanvasToPosition(const muse::PointF& logicPos) override;
     void moveCanvasToCenter();
     bool ensureViewportInsideScrollableArea();
-
-    //! NOTE Moves the canvas so that the logical rect is visible (aligned to the border of its page), returns true if moved
-    bool adjustCanvasPosition(const muse::RectF& logicRect, bool adjustVertically = true);
 
     muse::async::Notification viewMatrixChanged() const;
 
@@ -157,14 +154,14 @@ public:
 
     //! NOTE The width of the left side of the view covered by the scene (e.g. the continuous panel), in the logical coordinates.
     //! The area under it is not visible, the canvas is moved so that the shown rect is to the right of it
-    double leftInset() const;
+    double leftInset() const override;
     void setLeftInset(double inset);
 
     //! NOTE The wallpaper of the pages, if the host has one
     virtual muse::draw::Pixmap foregroundWallpaper() const;
 
     //! NOTE The page at the logical point, cached until the notation is changed
-    const engraving::Page* pageByPoint(const muse::PointF& point) const;
+    const engraving::Page* pageByPoint(const muse::PointF& point) const override;
 
     //! NOTE Paints the score, the painter is in the logical coordinates
     void paintNotation(muse::draw::Painter* painter, const muse::RectF& viewRect);
@@ -201,8 +198,6 @@ private:
     void subscribeToViewStateMatrix();
 
     void onShowItemRequested(const INotationInteraction::ShowItemRequest& request);
-
-    muse::PointF alignToCurrentPageBorder(const muse::RectF& showRect, const muse::PointF& pos) const;
 
     void updatePreviousScrollPositions();
 

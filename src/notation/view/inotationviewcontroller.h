@@ -51,6 +51,9 @@ public:
     virtual void startOfScore() = 0;
     virtual void endOfScore() = 0;
 
+    //! NOTE Moves the canvas so that the logical rect is visible (aligned to the border of its page), returns true if moved
+    virtual bool adjustCanvasPosition(const muse::RectF& logicRect, bool adjustVertically = true) = 0;
+
     //! NOTE The type and the position (logical) of the element for the context menu of the selection
     virtual engraving::ElementType selectionType() const = 0;
     virtual std::optional<muse::PointF> selectionElementLogicPos() const = 0;
