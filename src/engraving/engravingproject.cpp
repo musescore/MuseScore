@@ -33,7 +33,6 @@
 #include "log.h"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::engraving;
 
 std::shared_ptr<EngravingProject> EngravingProject::create(const modularity::ContextPtr& iocCtx)
@@ -112,9 +111,8 @@ Ret EngravingProject::setupMasterScore(bool forceMode)
 {
     TRACEFUNC;
 
-    m_masterScore->createPaddingTable();
     for (Score* s : m_masterScore->scoreList()) {
-        s->createPaddingTable();
+        s->updatePaddingTables();
     }
 
     m_masterScore->setLayoutAll();
@@ -135,8 +133,6 @@ MasterScore* EngravingProject::masterScore() const
 Ret EngravingProject::loadMscz(const MscReader& msc, rw::ReadInOutData* data, bool ignoreVersionError)
 {
     TRACEFUNC;
-
-    MScore::setError(MsError::MS_NO_ERROR);
 
     MscLoader loader;
     return loader.loadMscz(m_masterScore, msc, data, ignoreVersionError);

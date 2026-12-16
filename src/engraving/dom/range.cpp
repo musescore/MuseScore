@@ -40,6 +40,10 @@
 #include "marker.h"
 #include "volta.h"
 
+#include "../editing/editerror.h"
+#include "../editing/editstavesharing.h"
+#include "../editing/transaction/transaction.h"
+
 #include "tremolosinglechord.h"
 #include "tremolotwochord.h"
 #include "tuplet.h"
@@ -47,7 +51,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -181,8 +184,8 @@ void TrackList::appendTuplet(Tuplet* srcTuplet, Tuplet* dstTuplet)
             Tuplet* st = toTuplet(de);
             Tuplet* dt = toTuplet(e);
             appendTuplet(st, dt);
-        } else if (de->explicitParent() && de->explicitParent()->isSegment()) {
-            Segment* seg = toSegment(de->explicitParent());
+        } else if (de->ownershipParent() && de->ownershipParent()->isSegment()) {
+            Segment* seg = toSegment(de->ownershipParent());
             for (EngravingItem* ee : seg->annotations()) {
                 bool addSysObject = ee->systemFlag() && !ee->isLinked() && ee->track() == 0 && e->track() == 0;
                 if (addSysObject || (!ee->systemFlag() && ee->track() == e->track())) {
@@ -304,7 +307,8 @@ void TrackList::append(EngravingItem* e)
                             ++idx;
                         }
                         delete element;
-                        element = 0;
+                        element = nullptr;
+                        m_clonedChord.erase(chord);
                     }
                 }
             }
@@ -315,7 +319,7 @@ void TrackList::append(EngravingItem* e)
         }
     } else {
         EngravingItem* c = e->clone();
-        c->resetExplicitParent();
+        c->moveToDummy();   // the clone is unattached until it is written back into a segment
         std::vector<EngravingItem*>::push_back(c);
     }
 }
@@ -337,7 +341,7 @@ void TrackList::appendGap(const Fraction& du, Score* score)
         m_duration   += du;
         rest->setTicks(dd);
     } else {
-        Rest* rest = Factory::createRest(score->dummy()->segment());
+        Rest* rest = Factory::createRest(score->dummy());
         rest->setTicks(du);
         std::vector<EngravingItem*>::push_back(rest);
         m_duration   += du;
@@ -510,7 +514,7 @@ Tuplet* TrackList::writeTuplet(Tuplet* parent, Tuplet* tuplet, Measure*& measure
 {
     Score* score = measure->score();
     Tuplet* dt   = tuplet->clone();
-    dt->setParent(measure);
+    dt->setOwnershipParent(measure);
     Fraction du  = tuplet->ticks();
     if (du > rest) {
         // we must split the tuplet
@@ -540,12 +544,12 @@ Tuplet* TrackList::writeTuplet(Tuplet* parent, Tuplet* tuplet, Measure*& measure
                         // create second part of split tuplet
                         dt = dt->clone();
                         dt->setGenerated(true);
-                        dt->setParent(measure);
+                        dt->setOwnershipParent(measure);
                         Tuplet* pt = dt;
                         while (parent) {
                             Tuplet* tt1 = parent->clone();
                             tt1->setGenerated(true);
-                            tt1->setParent(measure);
+                            tt1->setOwnershipParent(measure);
                             tt1->add(pt);
                             pt = tt1;
                             parent = parent->tuplet();
@@ -604,7 +608,7 @@ Tuplet* TrackList::writeTuplet(Tuplet* parent, Tuplet* tuplet, Measure*& measure
 //    rewrite notes into measure list measure
 //---------------------------------------------------------
 
-bool TrackList::write(Score* score, const Fraction& tick) const
+bool TrackList::write(Transaction& tx, Score* score, const Fraction& tick) const
 {
     if ((m_track % VOICES) && size() == 1 && at(0)->isRest()) {     // don’t write rests in voice > 0
         return true;
@@ -619,13 +623,13 @@ bool TrackList::write(Score* score, const Fraction& tick) const
         if (e->isDurationElement()) {
             Fraction duration = toDurationElement(e)->ticks();
             if (!checkRest(remains, m, duration)) {     // go to next measure, if necessary
-                MScore::setError(MsError::CORRUPTED_MEASURE);
+                tx.fail(EditError::CORRUPTED_MEASURE);
                 return false;
             }
             if (duration > remains && e->isTuplet()) {
                 // experimental: allow tuplet split in the middle
                 if (duration != remains * 2) {
-                    MScore::setError(MsError::CANNOT_SPLIT_TUPLET);
+                    tx.fail(EditError::CANNOT_SPLIT_TUPLET);
                     return false;
                 }
             }
@@ -654,7 +658,7 @@ bool TrackList::write(Score* score, const Fraction& tick) const
                     Fraction du               = std::min(remains, duration);
                     std::vector<TDuration> dl = toDurationList(du, e->isChord());
                     if (dl.empty()) {
-                        MScore::setError(MsError::CORRUPTED_MEASURE);
+                        tx.fail(EditError::CORRUPTED_MEASURE);
                         return false;
                     }
                     for (const TDuration& k : dl) {
@@ -703,7 +707,7 @@ bool TrackList::write(Score* score, const Fraction& tick) const
                 firstpart = false;
                 if (duration > Fraction(0, 1)) {
                     if (!checkRest(remains, m, duration)) {     // go to next measure, if necessary
-                        MScore::setError(MsError::CORRUPTED_MEASURE);
+                        tx.fail(EditError::CORRUPTED_MEASURE);
                         return false;
                     }
                 }
@@ -825,7 +829,7 @@ void ScoreRange::read(Segment* first, Segment* last, bool readSpanner)
 
             if (s->tick() >= stick && s->tick() < etick && s->track() >= startTrack && s->track() < endTrack) {
                 Spanner* ns = toSpanner(s->clone());
-                ns->resetExplicitParent();
+                ns->moveToDummy();
                 ns->setStartElement(0);
                 ns->setEndElement(0);
                 ns->setTick(ns->tick() - stick);
@@ -867,6 +871,7 @@ void ScoreRange::read(Segment* first, Segment* last, bool readSpanner)
     backupRepeats(first, last);
     backupSpacers(first, last);
     backupJumpsAndMarkers(first, last);
+    backupStaveSharingStates(first, last);
 }
 
 //---------------------------------------------------------
@@ -929,11 +934,11 @@ void ScoreRange::restoreVolta(Score* score, const Fraction& tick, Volta* v) cons
 //   write
 //---------------------------------------------------------
 
-bool ScoreRange::write(Score* score, const Fraction& tick) const
+bool ScoreRange::write(Transaction& tx, Score* score, const Fraction& tick) const
 {
     for (TrackList* dl : m_tracks) {
         track_idx_t track = dl->track();
-        if (!dl->write(score, tick)) {
+        if (!dl->write(tx, score, tick)) {
             return false;
         }
         if ((track % VOICES) == VOICES - 1) {
@@ -992,11 +997,11 @@ bool ScoreRange::write(Score* score, const Fraction& tick) const
     }
     for (const Annotation& a : m_annotations) {
         Measure* tm = score->tick2measure(a.tick);
-        Segment* op = toSegment(a.e->explicitParent());
+        Segment* op = toSegment(a.e->ownershipParent());
         Fraction destTick = a.e->isRehearsalMark() ? tm->tick() : a.tick; // Ensure reharsal mark can only go at measure start
         Segment* s = tm->undoGetSegment(op->segmentType(), destTick);
         if (s) {
-            a.e->setParent(s);
+            a.e->setOwnershipParent(s);
             score->undoAddElement(a.e);
         }
     }
@@ -1017,6 +1022,7 @@ bool ScoreRange::write(Score* score, const Fraction& tick) const
     restoreRepeats(score, tick);
     restoreSpacers(score, tick);
     restoreJumpsAndMarkers(score, tick);
+    restoreStaveSharingStates(tx);
     return true;
 }
 
@@ -1115,7 +1121,7 @@ bool ScoreRange::insertBarLine(Measure* m, const BarLinesBackup& barLine) const
             if (!nbl) {
                 // no suitable bar line: create a new one
                 nbl = Factory::createBarLine(seg);
-                nbl->setParent(seg);
+                nbl->setOwnershipParent(seg);
                 nbl->setTrack(bl->track());
                 // A BL in the middle of a Measure does have SpanStaff to false
                 nbl->setSpanStaff(middle ? false : bl->spanStaff());
@@ -1455,7 +1461,7 @@ void ScoreRange::restoreJumpsAndMarkers(Score* score, const Fraction& tick) cons
     {
         // We add every element as a Measure could have as many elements (even of the same type) as the users decides
         EngravingItem* ce = e->clone();
-        ce->setParent(m);
+        ce->setOwnershipParent(m);
         ce->setTrack(0);
         m->add(ce);
     };
@@ -1486,6 +1492,26 @@ void ScoreRange::deleteJumpsAndMarkers()
         delete jmb.e;
     }
     m_jumpsMarkers.clear();
+}
+
+//---------------------------------------------------------
+//   backupStaveSharingStates
+//    stave sharing states aren't stored in the measures,
+//    so keep the user states to restore at the same ticks
+//---------------------------------------------------------
+
+void ScoreRange::backupStaveSharingStates(Segment* first, Segment* last)
+{
+    m_staveSharingStates = EditStaveSharing::userStaveSharingStatesBetweenTicks(first->score(), first->tick(), last->tick());
+}
+
+//---------------------------------------------------------
+//   restoreStaveSharingStates
+//---------------------------------------------------------
+
+void ScoreRange::restoreStaveSharingStates(Transaction& tx) const
+{
+    EditStaveSharing::restoreStaveSharingStates(tx, m_staveSharingStates);
 }
 
 //---------------------------------------------------------

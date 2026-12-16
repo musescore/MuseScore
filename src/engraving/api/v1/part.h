@@ -123,8 +123,8 @@ class Part : public ScoreElement
 
 public:
     /// \cond MS_INTERNAL
-    Part(mu::engraving::Part* p = nullptr, Ownership o = Ownership::SCORE)
-        : ScoreElement(p, o) {}
+    Part(mu::engraving::Part* p = nullptr, bool addedToScore = true)
+        : ScoreElement(p, addedToScore) {}
 
     mu::engraving::Part* part() { return toPart(e); }
     const mu::engraving::Part* part() const { return toPart(e); }

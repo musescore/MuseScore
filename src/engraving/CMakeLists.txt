@@ -73,8 +73,6 @@ target_sources(engraving PRIVATE
     iengravingfont.h
     iengravingfontsprovider.h
 
-    infrastructure/messagebox.cpp
-    infrastructure/messagebox.h
     infrastructure/imimedata.h
     infrastructure/mscio.h
     infrastructure/mscreader.cpp
@@ -103,6 +101,8 @@ target_sources(engraving PRIVATE
 
     editing/addremoveelement.cpp
     editing/addremoveelement.h
+    editing/autospatium.cpp
+    editing/autospatium.h
     editing/clonevoice.cpp
     editing/clonevoice.h
     editing/cmd.cpp
@@ -114,6 +114,8 @@ target_sources(engraving PRIVATE
     editing/editautomationpoints.h
     editing/editbeam.cpp
     editing/editbeam.h
+    editing/editboxline.cpp
+    editing/editboxline.h
     editing/editstaffbrackets.cpp
     editing/editstaffbrackets.h
     editing/editcapo.cpp
@@ -128,8 +130,12 @@ target_sources(engraving PRIVATE
     editing/editdata.h
     editing/editduration.cpp
     editing/editduration.h
+    editing/editdynamic.cpp
+    editing/editdynamic.h
     editing/editenharmonicspelling.cpp
     editing/editenharmonicspelling.h
+    editing/editerror.cpp
+    editing/editerror.h
     editing/editexcerpt.cpp
     editing/editexcerpt.h
     editing/editfretboarddiagram.cpp
@@ -142,6 +148,8 @@ target_sources(engraving PRIVATE
     editing/editinstrumentchange.h
     editing/editkeysig.cpp
     editing/editkeysig.h
+    editing/editlyrics.cpp
+    editing/editlyrics.h
     editing/editmeasurerepeat.cpp
     editing/editmeasurerepeat.h
     editing/editmeasures.cpp
@@ -154,6 +162,8 @@ target_sources(engraving PRIVATE
     editing/editparentheses.h
     editing/editpart.cpp
     editing/editpart.h
+    editing/editposition.cpp
+    editing/editposition.h
     editing/editproperty.cpp
     editing/editproperty.h
     editing/editrehearsalmark.cpp
@@ -162,6 +172,8 @@ target_sources(engraving PRIVATE
     editing/editscoreproperties.h
     editing/editslashnotation.cpp
     editing/editslashnotation.h
+    editing/editslur.cpp
+    editing/editslur.h
     editing/editsoundflag.cpp
     editing/editsoundflag.h
     editing/editspanner.cpp
@@ -182,6 +194,8 @@ target_sources(engraving PRIVATE
     editing/edittimesig.h
     editing/edittremolo.cpp
     editing/edittremolo.h
+    editing/edittuplet.cpp
+    editing/edittuplet.h
     editing/editvisibility.cpp
     editing/editvisibility.h
     editing/editvoice.cpp
@@ -211,6 +225,7 @@ target_sources(engraving PRIVATE
     editing/reset.h
     editing/splitjoinmeasure.cpp
     editing/splitjoinmeasure.h
+    editing/staffconfig.h
     editing/textedit.cpp
     editing/textedit.h
     editing/transaction/transaction.cpp
@@ -328,8 +343,6 @@ target_sources(engraving PRIVATE
     compat/pageformat.h
     compat/writescorehook.cpp
     compat/writescorehook.h
-    compat/dummyelement.cpp
-    compat/dummyelement.h
     compat/engravingcompat.cpp
     compat/engravingcompat.h
 

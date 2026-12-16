@@ -41,8 +41,6 @@
 #include "translation.h"
 #include "types/bytearray.h"
 
-#include "actions/actiontypes.h"
-
 #include "draw/types/color.h"
 #include "draw/types/pen.h"
 
@@ -69,13 +67,11 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace muse::io;
 using namespace mu::palette;
 using namespace mu::engraving;
 using namespace muse::draw;
-using namespace muse::actions;
 
 PaletteWidget::PaletteWidget(QWidget* parent, bool setIocContext)
     : QWidget(parent), muse::Contextable(muse::iocCtxForQWidget(this))
@@ -191,9 +187,9 @@ PaletteCellPtr PaletteWidget::appendElement(ElementPtr element, const QString& n
     return cell;
 }
 
-PaletteCellPtr PaletteWidget::appendActionIcon(mu::engraving::ActionIconType type, ActionCode code)
+PaletteCellPtr PaletteWidget::appendActionIcon(mu::engraving::ActionIconType type)
 {
-    PaletteCellPtr cell = m_palette->appendActionIcon(type, code);
+    PaletteCellPtr cell = m_palette->appendActionIcon(type);
 
     setFixedHeight(heightForWidth(width()));
     updateGeometry();
@@ -205,6 +201,10 @@ PaletteCellPtr PaletteWidget::appendActionIcon(mu::engraving::ActionIconType typ
 void PaletteWidget::clear()
 {
     m_palette->clear();
+
+    setFixedHeight(heightForWidth(width()));
+    updateGeometry();
+    update();
 }
 
 // ====================================================
@@ -469,7 +469,7 @@ void PaletteWidget::applyElementAtIndex(int index, Qt::KeyboardModifiers modifie
         return;
     }
 
-    notation::INotationPtr notation = globalContext()->currentNotation();
+    notation::INotationPtr notation = projectSession()->currentNotation();
     if (!notation) {
         return;
     }
@@ -479,7 +479,23 @@ void PaletteWidget::applyElementAtIndex(int index, Qt::KeyboardModifiers modifie
         return;
     }
 
-    notation->interaction()->applyPaletteElement(cell->element.get(), modifiers);
+    mu::notation::INotationInteractionPtr interaction = notation->interaction();
+    mu::engraving::ElementPtr element = cell->element;
+
+    Ret ret = interaction->canApplyPaletteElement(element.get());
+    if (!ret) {
+        //! NOTE The element is applied once the user agrees, unless the notation is closed or changed meanwhile
+        std::weak_ptr<mu::notation::INotation> weakNotation = notation;
+        interactive()->askToContinue(ret).onResolve(this, [this, weakNotation, element, modifiers](bool proceed) {
+            mu::notation::INotationPtr notation = weakNotation.lock();
+            if (proceed && notation && notation == projectSession()->currentNotation()) {
+                notation->interaction()->applyPaletteElement(element.get(), mu::engraving::KeyboardModifiers(muse::Flag(int(modifiers))));
+            }
+        });
+        return;
+    }
+
+    interaction->applyPaletteElement(element.get(), mu::engraving::KeyboardModifiers(muse::Flag(int(modifiers))));
     mainWindow()->qWindow()->requestActivate();
 }
 
@@ -591,7 +607,7 @@ QPixmap PaletteWidget::pixmapForCellAt(int paletteIdx) const
     }
 
     qreal cellMag = cell->mag * mag;
-    ElementPtr element = cell->element;
+    mu::engraving::ElementPtr element = cell->element;
 
     engravingRender()->layoutItem(element.get());
 
@@ -901,14 +917,6 @@ void PaletteWidget::dropEvent(QDropEvent* event)
             if (element) {
                 rw::RWRegister::reader()->readItem(element.get(), xml);
                 element->setTrack(0);
-
-                if (element->isActionIcon()) {
-                    ActionIcon* icon = toActionIcon(element.get());
-                    const muse::ui::UiAction& actionItem = actionsRegister()->action(icon->actionCode());
-                    if (actionItem.isValid()) {
-                        icon->setAction(icon->actionCode(), static_cast<char16_t>(actionItem.iconCode));
-                    }
-                }
             }
         }
     }

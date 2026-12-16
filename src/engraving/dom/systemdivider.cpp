@@ -27,7 +27,6 @@
 #include "score.h"
 #include "system.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -40,7 +39,7 @@ static const ElementStyle dividerStyle {
     { Sid::musicalSymbolFont, Pid::SCORE_FONT }
 };
 
-SystemDivider::SystemDivider(System* parent)
+SystemDivider::SystemDivider(DummyParentOr<System> parent)
     : Symbol(ElementType::SYSTEM_DIVIDER, parent, ElementFlag::SYSTEM | ElementFlag::MOVABLE)
 {
     // default value, but not valid until setDividerType()
@@ -103,7 +102,7 @@ std::vector<LineF> SystemDivider::dragAnchorLines() const
 {
     std::vector<LineF> result;
 
-    const System* system = toSystem(parentItem());
+    const System* system = this->system();
     IF_ASSERT_FAILED(system) {
         return result;
     }

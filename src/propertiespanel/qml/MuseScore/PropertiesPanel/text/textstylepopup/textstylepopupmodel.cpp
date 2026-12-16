@@ -58,6 +58,12 @@ void TextStylePopupModel::init()
 {
 }
 
+void TextStylePopupModel::onItemDestroyed()
+{
+    AbstractElementPopupModel::onItemDestroyed();
+    m_elementRepositoryService->updateElementList({}, engraving::SelState::NONE);
+}
+
 TextSettingsModel* TextStylePopupModel::textSettingsModel() const
 {
     return m_textSettingsModel;

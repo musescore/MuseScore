@@ -6,7 +6,7 @@ on:
     inputs:
       platforms:
         description: 'Platforms to build:'
-        default: 'windows_x64 windows_portable'
+        default: 'windows_x64 windows_arm64 windows_portable'
         required: true
       build_mode:
         description: 'Build mode: devel, nightly, testing, stable'
@@ -20,15 +20,11 @@ on:
         description: 'Upload symbols and dumps to Sentry (choose a project): mu4(default for stable build), mu4-sandbox'
         default: ''
         required: false
-      dockwidgets_v2:
-        description: 'Use KDDockWidgets v2: ON/OFF'
-        default: 'ON'
-        required: false
   workflow_call:
     inputs:
       platforms:
         description: 'Platforms to build:'
-        default: 'windows_x64 windows_portable'
+        default: 'windows_x64 windows_arm64 windows_portable'
         type: string
         required: true
       build_mode:
@@ -49,11 +45,6 @@ on:
       build_number:
         description: "Build number (if not provided, will be generated)"
         default: ""
-        type: string
-        required: false
-      dockwidgets_v2:
-        description: 'Use KDDockWidgets v2: ON/OFF'
-        default: 'ON'
         type: string
         required: false
       app_repo:
@@ -80,13 +71,24 @@ on:
 concurrency:
   # If run via workflow_call, ${{ github.workflow }} is the root workflow's name (e.g. 'Deploy'),
   # which is the same for all workflows called in that run, hence we must add a unique suffix here.
-  group: ${{ github.workflow }} ${{ github.event_name }} ${{ github.ref }} windows
+  group: ${{ github.workflow }} ${{ github.event_name }} ${{ github.ref }} ${{ github.event.issue.number }} windows
   cancel-in-progress: true
 
 jobs:
-  windows_x64:
-    if: inputs.platforms == '' || contains(inputs.platforms, 'windows_x64')
-    runs-on: windows-2025
+  windows:
+    if: inputs.platforms == '' || contains(inputs.platforms, 'windows_x64') || contains(inputs.platforms, 'windows_arm64')
+    runs-on: ${{ matrix.platform == 'windows_arm64' && 'windows-11-arm' || 'windows-2025' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{
+          (inputs.platforms == ''
+           || (contains(inputs.platforms, 'windows_x64') && contains(inputs.platforms, 'windows_arm64')))
+          && fromJson('["windows_x64","windows_arm64"]')
+          || (contains(inputs.platforms, 'windows_x64') && fromJson('["windows_x64"]')
+          || (contains(inputs.platforms, 'windows_arm64') && fromJson('["windows_arm64"]')
+          || fromJson('[]')))
+          }}
     steps:
     - name: Clone repository
       uses: actions/checkout@v7
@@ -154,7 +156,8 @@ jobs:
         fi
 
         if [ -z "$SENTRY_PROJECT" ] && [ "$BUILD_MODE" == "nightly" ]; then
-          SENTRY_PROJECT="mu4-sandbox"
+          # DO_UPLOAD_SYMBOLS is turned off because the files are large, and sending them every night is costly
+          SENTRY_URL=https://sentry.musescore.com/api/3/minidump/?sentry_key=$SENTRY_MUSE_MU4_SANDBOX_KEY
         fi
 
         if [ "$SENTRY_PROJECT" == "mu4-sandbox" ] && [ "$SENTRY_MUSE_MU4_SANDBOX_KEY" != "" ]; then
@@ -175,7 +178,7 @@ jobs:
         if [ "${{ github.event_name }}" == "pull_request" ]; then
           ADD_INFO="_${{ github.event.pull_request.number }}_${pull_request_title}"
         fi
-        UPLOAD_ARTIFACT_NAME="$(tr '":<>|*?/\\’' '_' <<<"MU4_${BUILD_NUMBER}_Win${ADD_INFO}")"
+        UPLOAD_ARTIFACT_NAME="$(tr '":<>|*?/\\’' '_' <<<"MU4_${BUILD_NUMBER}_Win${{ matrix.platform == 'windows_arm64' && '_aarch64' || '' }}${ADD_INFO}")"
 
         echo "github.repository: ${{ github.repository }}"
         echo "BUILD_MODE=$BUILD_MODE" | tee -a $GITHUB_ENV
@@ -188,29 +191,32 @@ jobs:
         echo "DO_PUBLISH=$DO_PUBLISH" | tee -a $GITHUB_ENV
         echo "UPLOAD_ARTIFACT_NAME=$UPLOAD_ARTIFACT_NAME" | tee -a $GITHUB_ENV
 
-    # - parallel:
-    #   - name: Restore ccache files
-    #     id: restore-ccache
-    #     uses: actions/cache/restore@v6
-    #     with:
-    #       path: ${{ github.workspace }}/.ccache
-    #       key: ${{runner.os}}-${{runner.arch}}-ccache-
-    #       restore-keys: ${{runner.os}}-${{runner.arch}}-ccache-
-    #   - name: Setup ccache
-    #     run: |
-    #       choco install -y ccache
-    #       bash ./buildscripts/ci/tools/setup_ccache_config.sh
+    - parallel:
+      - name: Restore ccache files
+        id: restore-ccache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ${{runner.os}}-${{runner.arch}}-ccache-
+          restore-keys: ${{runner.os}}-${{runner.arch}}-ccache-
+      - name: Setup ccache
+        run: |
+          choco install -y ccache
+          bash ./muse/buildscripts/ci/tools/setup_ccache_config.sh
 
     - parallel:
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          version: 6.10.2
-          host: 'windows'
+          version: 6.11.2
+          host: ${{ matrix.platform == 'windows_arm64' && 'windows_arm64' || 'windows' }}
           target: 'desktop'
-          arch: 'win64_msvc2022_64'
+          arch: ${{ matrix.platform == 'windows_arm64' && 'win64_msvc2022_arm64' || 'win64_msvc2022_64' }}
           modules: 'qt5compat qtnetworkauth qtshadertools qtwebsockets'
           cache: true
+          # https://github.com/miurahr/aqtinstall/pull/1000#issuecomment-4109913885
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git'
+          py7zrversion: '@git+https://github.com/miurahr/py7zr.git'
       - name: Setup environment
         run: |
           buildscripts\ci\windows\setup.bat
@@ -226,10 +232,7 @@ jobs:
           bash ./tools/translations/run_lupdate.sh
       - name: Update .ts files (tx pull)
         if: env.DO_UPDATE_TS == 'true'
-        uses: cbjeukendrup/cli-action@windows
-        with:
-          token: ${{ secrets.TRANSIFEX_API_TOKEN }}
-          args: "pull -f"
+        run: cmake -P ./muse/buildscripts/ci/translation/tx.cmake --pull --token ${{ secrets.TRANSIFEX_API_TOKEN }}
 
     - name: Register msvc problem matcher
       run: echo "::add-matcher::.github/problem_matchers/msvc.json"
@@ -237,12 +240,39 @@ jobs:
     - name: Build
       shell: cmd
       env:
-        DOCKWIDGETS_V2: ${{ inputs.dockwidgets_v2 == 'ON' && 'ON' || 'OFF' }}
+        # Debug info is needed only for uploading symbols, without it the ccache is much smaller
+        DEBUG_INFO: ${{ env.DO_UPLOAD_SYMBOLS == 'true' && 'ON' || 'OFF' }}
       run: |
-        buildscripts\ci\windows\build.bat -n %BUILD_NUMBER% --crash_log_url "%SENTRY_URL%" --dockwidgets_v2 %DOCKWIDGETS_V2%
-    # - name: Show ccache stats
-    #   run: |
-    #     ccache -sv
+        buildscripts\ci\windows\build.bat -n %BUILD_NUMBER% --crash_log_url "%SENTRY_URL%" --debug_info %DEBUG_INFO%
+    - name: Show ccache stats
+      shell: bash
+      run: |
+        ccache -sv
+        echo "ccache: restored '${{ steps.restore-ccache.outputs.cache-matched-key || 'nothing' }}', $(ccache -s | grep -m1 -E '^ *Hits:' | sed -E 's/^ *Hits: *//')" | tee -a $GITHUB_STEP_SUMMARY
+    - name: Upload debug files
+      if: env.DO_UPLOAD_SYMBOLS == 'true'
+      shell: bash
+      env:
+        SENTRY_URL: https://sentry.musescore.com
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_MUSE_AUTH_TOKEN }}
+        SENTRY_ORG: sentry
+      run: |
+        PDB=$(find build.release -name 'MuseScore*.pdb' -print -quit)
+        if [ -z "$PDB" ]; then echo "error: pdb not found"; exit 1; fi
+
+        EXE=$(find build.install -name "$(basename "$PDB" .pdb).exe" -print -quit)
+        if [ -z "$EXE" ]; then echo "error: exe not found"; exit 1; fi
+
+        cmake -DFILES="$PDB;$EXE" -P ./muse/buildscripts/ci/tools/sentry/upload_debug_files.cmake
+
+    - name: Install WiX
+      # WiX (needed for the MSI) is not preinstalled on the ARM64 runner image
+      if: matrix.platform == 'windows_arm64' && (env.BUILD_MODE == 'testing' || env.BUILD_MODE == 'stable')
+      shell: cmd
+      run: |
+        choco install -y wixtoolset
+        CALL refreshenv
+        ECHO WIX=%WIX%>> "%GITHUB_ENV%"
     - name: Package
       shell: cmd
       env:
@@ -250,31 +280,18 @@ jobs:
         WIN_SIGN_S3_KEY: ${{ secrets.WIN_SIGN_S3_KEY }}
         WIN_MSI_GUID: ${{ env.BUILD_MODE == 'stable' && secrets.WIN_MSI_STABLE_MU4_GUID || secrets.WIN_MSI_TESTING_MU4_GUID }}
       run: |
-        buildscripts\ci\windows\package.bat --signsecret "%WIN_SIGN_S3_SECRET%" --signkey "%WIN_SIGN_S3_KEY%" --guid %WIN_MSI_GUID%
+        buildscripts\ci\windows\package.bat --arch ${{ matrix.platform == 'windows_arm64' && 'aarch64' || 'x86_64' }} --signsecret "%WIN_SIGN_S3_SECRET%" --signkey "%WIN_SIGN_S3_KEY%" --guid %WIN_MSI_GUID%
     - name: Checksum
       run: |
-        bash ./buildscripts/ci/tools/checksum.sh
-    - name: Generate and upload dump symbols
-      if: env.DO_UPLOAD_SYMBOLS == 'true'
-      shell: bash
-      env:
-        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_MUSE_AUTH_TOKEN }}
-      run: |
-        APP_BIN=$(pwd)/build.release/MuseScore5.pdb
-        cmake -DAPP_BIN=${APP_BIN} \
-              -DSENTRY_URL=https://sentry.musescore.com \
-              -DSENTRY_ORG=sentry \
-              -DSENTRY_AUTH_TOKEN="${SENTRY_AUTH_TOKEN}" \
-              -DSENTRY_PROJECT=${SENTRY_PROJECT} \
-              -DSTAGE=${BUILD_MODE} \
-              -P buildscripts/ci/crashdumps/ci_generate_and_upload.cmake
+        bash ./muse/buildscripts/ci/tools/checksum.sh
+
     - name: Publish to OSUOSL
       if: env.DO_PUBLISH == 'true'
       shell: bash
       env:
         OSUOSL_SSH_ENCRYPT_SECRET: ${{ secrets.OSUOSL_SSH_ENCRYPT_SECRET }}
       run: |
-        bash ./buildscripts/ci/tools/osuosl/publish.sh -s "${OSUOSL_SSH_ENCRYPT_SECRET}" --os windows -v 4
+        bash ./buildscripts/ci/tools/osuosl/publish.sh -s "${OSUOSL_SSH_ENCRYPT_SECRET}" --os windows --arch ${{ matrix.platform == 'windows_arm64' && 'aarch64' || 'x86_64' }} -v 4
     - name: Upload artifacts on GitHub
       if: ${{ always() }}
       uses: actions/upload-artifact@v7
@@ -282,19 +299,19 @@ jobs:
         name: ${{ env.UPLOAD_ARTIFACT_NAME }}
         path: build.artifacts\
 
-    # - name: Prepare ccache files for saving
-    #   id: prepare-save-ccache
-    #   if: always()
-    #   shell: bash
-    #   run: |
-    #     ccache --recompress 10
-    #     echo "CCACHE_TIMESTAMP=$(date -u +"%F-%T")" | tee -a $GITHUB_OUTPUT
-    # - name: Save ccache files
-    #   if: always()
-    #   uses: actions/cache/save@v6
-    #   with:
-    #     key: ${{ steps.restore-ccache.outputs.cache-primary-key }}${{ steps.prepare-save-ccache.outputs.CCACHE_TIMESTAMP }}
-    #     path: ${{ github.workspace }}/.ccache
+    - name: Prepare ccache files for saving
+      id: prepare-save-ccache
+      if: always() && github.event_name != 'pull_request' && env.DO_UPLOAD_SYMBOLS != 'true'
+      shell: bash
+      run: |
+        ccache --recompress 10
+        echo "CCACHE_TIMESTAMP=$(date -u +"%F-%T")" | tee -a $GITHUB_OUTPUT
+    - name: Save ccache files
+      if: always() && github.event_name != 'pull_request' && env.DO_UPLOAD_SYMBOLS != 'true' && steps.prepare-save-ccache.outcome == 'success'
+      uses: actions/cache/save@v6
+      with:
+        key: ${{ steps.restore-ccache.outputs.cache-primary-key }}${{ steps.prepare-save-ccache.outputs.CCACHE_TIMESTAMP }}
+        path: ${{ github.workspace }}/.ccache
 
 
   windows_portable:
@@ -375,29 +392,32 @@ jobs:
         echo "DO_PUBLISH=$DO_PUBLISH" | tee -a $GITHUB_ENV
         echo "UPLOAD_ARTIFACT_NAME=$UPLOAD_ARTIFACT_NAME" | tee -a $GITHUB_ENV
 
-    # - parallel:
-    #   - name: Restore ccache files
-    #     id: restore-ccache
-    #     uses: actions/cache/restore@v6
-    #     with:
-    #       path: ${{ github.workspace }}/.ccache
-    #       key: ${{runner.os}}-${{runner.arch}}-ccache-
-    #       restore-keys: ${{runner.os}}-${{runner.arch}}-ccache-
-    #   - name: Setup ccache
-    #     run: |
-    #       choco install -y ccache
-    #       bash ./buildscripts/ci/tools/setup_ccache_config.sh
+    - parallel:
+      - name: Restore ccache files
+        id: restore-ccache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ${{runner.os}}-${{runner.arch}}-ccache-
+          restore-keys: ${{runner.os}}-${{runner.arch}}-ccache-
+      - name: Setup ccache
+        run: |
+          choco install -y ccache
+          bash ./muse/buildscripts/ci/tools/setup_ccache_config.sh
 
     - parallel:
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          version: 6.10.2
+          version: 6.11.2
           host: 'windows'
           target: 'desktop'
           arch: 'win64_msvc2022_64'
           modules: 'qt5compat qtnetworkauth qtshadertools qtwebsockets'
           cache: true
+          # https://github.com/miurahr/aqtinstall/pull/1000#issuecomment-4109913885
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git'
+          py7zrversion: '@git+https://github.com/miurahr/py7zr.git'
       - name: Setup environment
         run: |
           buildscripts\ci\windows\setup.bat --portable ON
@@ -413,10 +433,7 @@ jobs:
           bash ./tools/translations/run_lupdate.sh
       - name: Update .ts files (tx pull)
         if: env.DO_UPDATE_TS == 'true'
-        uses: cbjeukendrup/cli-action@windows
-        with:
-          token: ${{ secrets.TRANSIFEX_API_TOKEN }}
-          args: "pull -f"
+        run: cmake -P ./muse/buildscripts/ci/translation/tx.cmake --pull --token ${{ secrets.TRANSIFEX_API_TOKEN }}
 
     - name: Register msvc problem matcher
       run: echo "::add-matcher::.github/problem_matchers/msvc.json"
@@ -425,13 +442,13 @@ jobs:
       # Note: no --crash_log_url, because we don't upload dump symbols for the portable build,
       # so crash reports from it would not be usable anyway.
       shell: cmd
-      env:
-        DOCKWIDGETS_V2: ${{ inputs.dockwidgets_v2 == 'ON' && 'ON' || 'OFF' }}
       run: |
-        buildscripts\ci\windows\build.bat --portable ON -n %BUILD_NUMBER% --dockwidgets_v2 %DOCKWIDGETS_V2%
-    # - name: Show ccache stats
-    #   run: |
-    #     ccache -sv
+        buildscripts\ci\windows\build.bat --portable ON -n %BUILD_NUMBER% --debug_info OFF
+    - name: Show ccache stats
+      shell: bash
+      run: |
+        ccache -sv
+        echo "ccache: restored '${{ steps.restore-ccache.outputs.cache-matched-key || 'nothing' }}', $(ccache -s | grep -m1 -E '^ *Hits:' | sed -E 's/^ *Hits: *//')" | tee -a $GITHUB_STEP_SUMMARY
     - name: Package
       shell: cmd
       env:
@@ -441,7 +458,7 @@ jobs:
         buildscripts\ci\windows\package.bat --portable ON --signsecret "%WIN_SIGN_S3_SECRET%" --signkey "%WIN_SIGN_S3_KEY%"
     - name: Checksum
       run: |
-        bash ./buildscripts/ci/tools/checksum.sh
+        bash ./muse/buildscripts/ci/tools/checksum.sh
     - name: Publish to OSUOSL
       if: env.DO_PUBLISH == 'true'
       shell: bash
@@ -456,19 +473,7 @@ jobs:
         name: ${{ env.UPLOAD_ARTIFACT_NAME }}
         path: build.artifacts\
 
-    # - name: Prepare ccache files for saving
-    #   id: prepare-save-ccache
-    #   if: always()
-    #   shell: bash
-    #   run: |
-    #     ccache --recompress 10
-    #     echo "CCACHE_TIMESTAMP=$(date -u +"%F-%T")" | tee -a $GITHUB_OUTPUT
-    # - name: Save ccache files
-    #   if: always()
-    #   uses: actions/cache/save@v6
-    #   with:
-    #     key: ${{ steps.restore-ccache.outputs.cache-primary-key }}${{ steps.prepare-save-ccache.outputs.CCACHE_TIMESTAMP }}
-    #     path: ${{ github.workspace }}/.ccache
+    # The portable build only restores the cache of the regular build (almost the same build), it does not save its own
 
   # windows_sign_test:
   #   if: github.event_name != 'workflow_dispatch' || contains(inputs.platforms, 'sign_test')

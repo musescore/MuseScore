@@ -33,7 +33,7 @@
 
 using namespace mu::engraving;
 
-static const String RHYTHMICGRP_DATA_DIR("rhythmicGrouping_data/");
+static const muse::io::path_t RHYTHMICGRP_DATA_DIR("rhythmicGrouping_data/");
 
 class Engraving_RhythmicGroupingTests : public ::testing::Test
 {
@@ -44,7 +44,7 @@ public:
 void Engraving_RhythmicGroupingTests::group(const char* p1, const char* p2, size_t staves)
 {
     MasterScore* score = ScoreRW::readScore(RHYTHMICGRP_DATA_DIR + String::fromUtf8(p1));
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     score->transactionManager()->transaction(TranslatableString::untranslatable("Regroup notes and rests"), [&](Transaction& tx) {
         if (!staves) {

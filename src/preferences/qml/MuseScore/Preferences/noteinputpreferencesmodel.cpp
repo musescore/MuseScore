@@ -22,6 +22,8 @@
 
 #include "noteinputpreferencesmodel.h"
 
+#include "notation/notationcommands.h"
+
 using namespace mu::preferences;
 
 NoteInputPreferencesModel::NoteInputPreferencesModel(QObject* parent)
@@ -37,6 +39,10 @@ void NoteInputPreferencesModel::load()
 
     notationConfiguration()->addAccidentalDotsArticulationsToNextNoteEnteredChanged().onNotify(this, [this]() {
         emit addAccidentalDotsArticulationsToNextNoteEnteredChanged(addAccidentalDotsArticulationsToNextNoteEntered());
+    });
+
+    notationConfiguration()->tupletCommandsSelectedDurationAsChanged().onNotify(this, [this]() {
+        emit tupletCommandsSelectedDurationAsChanged(tupletCommandsSelectedDurationAs());
     });
 
     notationConfiguration()->useNoteInputCursorInInputByDurationChanged().onNotify(this, [this]() {
@@ -110,26 +116,37 @@ void NoteInputPreferencesModel::load()
 
 QVariantList NoteInputPreferencesModel::noteInputMethods() const
 {
+    using namespace mu::notation;
     using Method = mu::notation::NoteInputMethod;
 
-    std::vector<std::pair<muse::actions::ActionCode, Method > > noteInputActions {
-        { "command://notation/toggle-note-input-by-note-name", Method::BY_NOTE_NAME },
-        { "command://notation/toggle-note-input-by-duration", Method::BY_DURATION },
+    std::vector<std::pair<muse::rcommand::Command, Method > > noteInputCommands {
+        { ToggleNoteInputByNameCommand::id, Method::BY_NOTE_NAME },
+        { ToggleNoteInputByDurationCommand::id, Method::BY_DURATION },
     };
 
     QVariantList methods;
 
-    for (const auto& pair : noteInputActions) {
-        const muse::ui::UiAction& action = uiActionsRegister()->action(pair.first);
+    for (const auto& pair : noteInputCommands) {
+        const muse::rcommand::CommandInfo& commandInfo = commandsRegister()->commandInfo(pair.first);
 
         QVariantMap method;
         method["value"] = static_cast<int>(pair.second);
-        method["text"] = action.title.qTranslatedWithoutMnemonic();
+        method["text"] = commandInfo.title.qTranslatedWithoutMnemonic();
 
         methods.emplace_back(std::move(method));
     }
 
     return methods;
+}
+
+QVariantList NoteInputPreferencesModel::tupletCommandsSelectedDurationAsOptions() const
+{
+    using SelectedDuration = mu::engraving::TupletSelectedDuration;
+
+    return {
+        QVariantMap { { "value", int(SelectedDuration::SUBDIVISION) }, { "text", muse::qtrc("preferences", "Subdivision") } },
+        QVariantMap { { "value", int(SelectedDuration::TUPLET_LENGTH) }, { "text", muse::qtrc("preferences", "Tuplet length") } },
+    };
 }
 
 int NoteInputPreferencesModel::defaultNoteInputMethod() const
@@ -140,6 +157,11 @@ int NoteInputPreferencesModel::defaultNoteInputMethod() const
 bool NoteInputPreferencesModel::addAccidentalDotsArticulationsToNextNoteEntered() const
 {
     return notationConfiguration()->addAccidentalDotsArticulationsToNextNoteEntered();
+}
+
+int NoteInputPreferencesModel::tupletCommandsSelectedDurationAs() const
+{
+    return static_cast<int>(notationConfiguration()->tupletCommandsSelectedDurationAs());
 }
 
 bool NoteInputPreferencesModel::useNoteInputCursorInInputByDuration() const
@@ -238,6 +260,15 @@ void NoteInputPreferencesModel::setAddAccidentalDotsArticulationsToNextNoteEnter
     }
 
     notationConfiguration()->setAddAccidentalDotsArticulationsToNextNoteEntered(value);
+}
+
+void NoteInputPreferencesModel::setTupletCommandsSelectedDurationAs(int value)
+{
+    if (value == tupletCommandsSelectedDurationAs()) {
+        return;
+    }
+
+    notationConfiguration()->setTupletCommandsSelectedDurationAs(static_cast<mu::engraving::TupletSelectedDuration>(value));
 }
 
 void NoteInputPreferencesModel::setUseNoteInputCursorInInputByDuration(bool value)

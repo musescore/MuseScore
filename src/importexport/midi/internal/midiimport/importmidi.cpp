@@ -25,12 +25,8 @@
 #include <QFile>
 #include <QFileInfo>
 
-#include "translation.h"
-
 #include "engraving/engravingerrors.h"
 #include "engraving/rw/xmlwriter.h"
-
-#include "engraving/infrastructure/messagebox.h"
 
 #include "engraving/dom/articulation.h"
 #include "engraving/dom/barline.h"
@@ -371,7 +367,7 @@ void MTrack::processMeta(int tick, const MidiEvent& mm)
         text->setPlainText(String::fromUtf8((const char*)(mm.edata())));
 
         if (!measure->isVBox()) {
-            measure = Factory::createVBox(cs->dummy()->system());
+            measure = Factory::createVBox(cs);
             measure->setTick(Fraction(0, 1));
             measure->setNext(cs->first());
             cs->measures()->append(measure);
@@ -533,14 +529,12 @@ void setMusicNotesFromMidi(Score*,
     }
 }
 
-void setTies(Chord* chord,
-             Score* score,
-             QList<MidiNote>& midiNotes)
+void setTies(Chord* chord, QList<MidiNote>& midiNotes)
 {
     for (int i = 0; i < midiNotes.size(); ++i) {
         const MidiNote& midiNote = midiNotes[i];
         Note* note = chord->findNote(midiNote.pitch);
-        midiNotes[i].tie = new Tie(score->dummy());
+        midiNotes[i].tie = new Tie(note);
         midiNotes[i].tie->setStartNote(note);
         note->setTieFor(midiNotes[i].tie);
     }
@@ -608,7 +602,7 @@ void MTrack::processPendingNotes(QList<MidiChord>& midiChords,
                 --k;
                 continue;
             }
-            setTies(chord, score, midiChord.notes);
+            setTies(chord, midiChord.notes);
         }
         startChordTick += len;
     }
@@ -617,7 +611,7 @@ void MTrack::processPendingNotes(QList<MidiChord>& midiChords,
 
 void MTrack::createKeys(Key defaultKey, const KeyList& allKeyList)
 {
-    KeyList& staffKeyList = *staff->keyList();
+    KeyList& staffKeyList = staff->keyList();
 
     if (!hasKey && !mtrack->drumTrack()) {
         if (allKeyList.empty()) {
@@ -833,7 +827,7 @@ void tryCreatePickupMeasure(
     const Fraction secondTimeSig = score->sigmap()->timesig(secondBarTick).timesig();
 
     if (isPickupWithLessTimeSig(firstTimeSig, secondTimeSig)) {
-        Measure* pickup = Factory::createMeasure(score->dummy()->system());
+        Measure* pickup = Factory::createMeasure(score);
         pickup->setTick(Fraction::fromTicks(firstBarTick));
         pickup->setMeasureNumber(0);
         pickup->setExcludeFromNumbering(true);
@@ -849,14 +843,14 @@ void tryCreatePickupMeasure(
 
         score->sigmap()->add(firstBarTick, secondTimeSig);
 
-        Measure* firstBar = Factory::createMeasure(score->dummy()->system());
+        Measure* firstBar = Factory::createMeasure(score);
         firstBar->setTick(Fraction::fromTicks(firstBarTick));
         firstBar->setMeasureNumber(0);
         firstBar->setTimesig(secondTimeSig);
         firstBar->setTicks(secondTimeSig);
         score->measures()->append(firstBar);
 
-        Measure* secondBar = Factory::createMeasure(score->dummy()->system());
+        Measure* secondBar = Factory::createMeasure(score);
         secondBar->setTick(Fraction::fromTicks(firstBarTick + secondTimeSig.ticks()));
         secondBar->setMeasureNumber(1);
         secondBar->setTimesig(secondTimeSig);
@@ -889,7 +883,7 @@ void createMeasures(const ReducedFraction& firstTick, ReducedFraction& lastTick,
     }
 
     for (int i = begBarIndex; i < barCount; ++i) {
-        Measure* m = Factory::createMeasure(score->dummy()->system());
+        Measure* m = Factory::createMeasure(score);
         const int t = score->sigmap()->bar2tick(i, 0);
         m->setTick(Fraction::fromTicks(tick));
         m->setMeasureNumber(i);
@@ -901,7 +895,7 @@ void createMeasures(const ReducedFraction& firstTick, ReducedFraction& lastTick,
 
     const Measure* m = score->lastMeasure();
     if (m) {
-        score->setUpTempoMap();
+        score->updateTicksAndTimeSigMap();
         lastTick = ReducedFraction(m->endTick());
     }
 }
@@ -996,7 +990,7 @@ KeyList findAllKeyList(const QList<MTrack>& tracks)
     KeyList kl;
     for (int i = 0; i < tracks.size(); ++i) {
         if (tracks[i].hasKey) {
-            for (const auto& key: *tracks[i].staff->keyList()) {
+            for (const auto& key: tracks[i].staff->keyList()) {
                 kl.setKey(key.first, key.second);
             }
         }
@@ -1238,10 +1232,10 @@ void loadMidiData(MidiFile& mf)
     }
 }
 
-Err importMidi(MasterScore* score, const QString& name)
+muse::Ret importMidi(MasterScore* score, const QString& name)
 {
     if (name.isEmpty()) {
-        return Err::FileNotFound;
+        return make_ret(Err::FileNotFound, muse::io::path_t(name));
     }
 
     auto& opers = midiImportOperations;
@@ -1261,21 +1255,17 @@ Err importMidi(MasterScore* score, const QString& name)
         QFile fp(name);
         if (!fp.open(QIODevice::ReadOnly)) {
             LOGD("importMidi: file open error <%s>", qPrintable(name));
-            return Err::FileOpenError;
+            return make_ret(Err::FileOpenError, muse::io::path_t(name));
         }
         MidiFile mf;
         try {
             mf.read(&fp);
         }
         catch (QString errorText) {
-            if (!MScore::noGui) {
-                MessageBox(score->iocContext()).warning(muse::trc("iex_midi", "Import MIDI"),
-                                                        muse::qtrc("iex_midi", "Import failed: %1").arg(errorText).toStdString(),
-                                                        { MessageBox::Ok });
-            }
             fp.close();
             LOGD("importMidi: bad file format");
-            return Err::FileBadFormat;
+            //! NOTE The caller tells the user about it, the error is the details
+            return make_ret(Err::FileBadFormat, muse::String::fromQString(errorText));
         }
         fp.close();
 
@@ -1287,6 +1277,6 @@ Err importMidi(MasterScore* score, const QString& name)
     opers.data()->tracks = convertMidi(score, opers.midiFile(name));
     ++opers.data()->processingsOfOpenedFile;
 
-    return Err::NoError;
+    return muse::make_ok();
 }
 }

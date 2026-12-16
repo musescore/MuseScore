@@ -73,8 +73,9 @@ public:
     Rest& operator=(const Rest&) = delete;
 
     Rest* clone() const override { return new Rest(*this, false); }
+    void setOwnershipParent(DummyParentOr<Segment> parent) { EngravingItem::setOwnershipParent(parent); }
     EngravingItem* linkedClone() override { return new Rest(*this, true); }
-    Measure* measure() const override { return explicitParent() ? toMeasure(explicitParent()->explicitParent()) : 0; }
+    Measure* measure() const override { return ownershipParent() ? toMeasure(ownershipParent()->ownershipParent()) : 0; }
     double mag() const override;
     double intrinsicMag() const override;
 
@@ -139,8 +140,8 @@ public:
     double symWidthNoLedgerLines(LayoutData* ldata) const;
 
 protected:
-    Rest(const ElementType& type, Segment* parent = 0);
-    Rest(const ElementType& type, Segment* parent, const TDuration&);
+    Rest(const ElementType& type, DummyParentOr<Segment> parent);
+    Rest(const ElementType& type, DummyParentOr<Segment> parent, const TDuration&);
     Rest(const Rest&, bool link = false);
 
     Sid getPropertyStyle(Pid pid) const override;
@@ -149,8 +150,8 @@ protected:
 private:
 
     friend class Factory;
-    Rest(Segment* parent);
-    Rest(Segment* parent, const TDuration&);
+    Rest(DummyParentOr<Segment> parent);
+    Rest(DummyParentOr<Segment> parent, const TDuration&);
 
     RectF drag(EditData&) override;
     double upPos() const override;

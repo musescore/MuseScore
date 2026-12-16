@@ -39,6 +39,7 @@ class Tapping : public Articulation
 public:
     Tapping(const Tapping&);
     Tapping* clone() const override { return new Tapping(*this); }
+    void setOwnershipParent(DummyParentOr<ChordRest> parent) { EngravingItem::setOwnershipParent(parent); }
 
     struct LayoutData : public Articulation::LayoutData
     {
@@ -72,7 +73,7 @@ public:
 
 protected:
     friend class mu::engraving::Factory;
-    Tapping(ChordRest* parent);
+    Tapping(DummyParentOr<ChordRest> parent);
 
 private:
     TappingHand m_hand = TappingHand::INVALID;
@@ -87,7 +88,7 @@ class TappingHalfSlurSegment : public SlurSegment
     DECLARE_CLASSOF(ElementType::TAPPING_HALF_SLUR_SEGMENT)
 
 public:
-    TappingHalfSlurSegment(System* parent);
+    TappingHalfSlurSegment(TappingHalfSlur* sp);
     TappingHalfSlurSegment(const TappingHalfSlurSegment& other);
     TappingHalfSlurSegment* clone() const override { return new TappingHalfSlurSegment(*this); }
 
@@ -103,12 +104,13 @@ class TappingHalfSlur : public Slur
     void setIsHalfSlurAbove(bool v) { m_isHalfSlurAbove = v; }
 
 public:
-    TappingHalfSlur(EngravingItem* parent);
+    TappingHalfSlur(DummyParentOr<Tapping> parent);
     TappingHalfSlur(const TappingHalfSlur&);
     TappingHalfSlur* clone() const override { return new TappingHalfSlur(*this); }
-    TappingHalfSlurSegment* newSlurTieSegment(System* parent) override { return new TappingHalfSlurSegment(parent); }
+    void setOwnershipParent(DummyParentOr<Tapping> parent) { EngravingItem::setOwnershipParent(parent); }
+    TappingHalfSlurSegment* newSlurTieSegment() override { return new TappingHalfSlurSegment(this); }
 
-    Tapping* tapping() const { return toTapping(parent()); }
+    Tapping* tapping() const { return toTapping(ownershipParent()); }
 
 protected:
     bool isInSpannerMap() const override { return false; }
@@ -126,6 +128,8 @@ public:
     TappingText(Tapping* parent = nullptr);
     TappingText(const TappingText& t);
     TappingText* clone() const override { return new TappingText(*this); }
+
+    Tapping* tapping() const { return toTapping(ownershipParent()); }
 
     Color curColor(const rendering::PaintOptions& opt) const override;
 

@@ -100,7 +100,7 @@ void MusicXmlNotePitch::displayStepOctave(muse::XmlStreamReader& e)
             if (step.size() == 1 && pos >= 0 && pos < 7) {
                 m_displayStep = pos;
             } else {
-                //logError(String("invalid step '%1'").arg(strStep));
+                //logError(String(u"invalid step '%1'").arg(strStep));
                 LOGD("invalid step '%s'", muPrintable(step));                // TODO
             }
         } else if (e.name() == "display-octave") {
@@ -108,7 +108,7 @@ void MusicXmlNotePitch::displayStepOctave(muse::XmlStreamReader& e)
             bool ok;
             m_displayOctave = oct.toInt(&ok);
             if (!ok || m_displayOctave < 0 || m_displayOctave > 9) {
-                //logError(String("invalid octave '%1'").arg(strOct));
+                //logError(String(u"invalid octave '%1'").arg(strOct));
                 LOGD("invalid octave '%s'", muPrintable(oct));               // TODO
                 m_displayOctave = -1;
             }
@@ -138,7 +138,7 @@ void MusicXmlNotePitch::pitch(muse::XmlStreamReader& e)
         if (e.name() == "alter") {
             const String alter = e.readText();
             bool ok;
-            m_alter = MusicXmlSupport::stringToInt(alter, &ok);             // fractions not supported by mscore
+            m_alter = MusicXmlSupport::stringToInt(alter, &ok);
             if (!ok || m_alter < -3 || m_alter > 3) {
                 m_logger->logError(String(u"invalid alter '%1'").arg(alter), &e);
                 bool ok2;

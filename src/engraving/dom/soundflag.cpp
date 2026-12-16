@@ -34,7 +34,7 @@
 using namespace muse::draw;
 using namespace mu::engraving;
 
-SoundFlag::SoundFlag(EngravingItem* parent)
+SoundFlag::SoundFlag(DummyParentOr<StaffText> parent)
     : EngravingItem(ElementType::SOUND_FLAG, parent)
 {
     String fontFamily = configuration()->iconsFontFamily();
@@ -58,7 +58,7 @@ bool SoundFlag::isEditable() const
 
 void SoundFlag::setSelected(bool f)
 {
-    EngravingItem* parent = parentItem();
+    EngravingItem* parent = ownershipParentItem();
     if (parent) {
         parent->setSelected(f);
     }
@@ -192,7 +192,7 @@ bool SoundFlag::shouldHide() const
         return false;
     }
 
-    const EngravingItem* parent = parentItem();
+    const EngravingItem* parent = ownershipParentItem();
     if (parent && parent->selected() && score()->selection().isSingle()) {
         return false;
     }

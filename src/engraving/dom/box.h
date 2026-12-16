@@ -38,7 +38,7 @@ class Box : public MeasureBase
     OBJECT_ALLOCATOR(engraving, Box)
 
 public:
-    Box(const ElementType& type, System* parent);
+    Box(const ElementType& type, Score* parent);
 
     virtual bool isEditable() const override { return true; }
 
@@ -115,7 +115,7 @@ class HBox final : public Box
     DECLARE_CLASSOF(ElementType::HBOX)
 
 public:
-    HBox(System* parent);
+    HBox(Score* parent);
 
     HBox* clone() const override { return new HBox(*this); }
 
@@ -148,9 +148,11 @@ class VBox : public Box
     DECLARE_CLASSOF(ElementType::VBOX)
 
 public:
-    VBox(System* parent);
+    VBox(Score* parent);
 
     VBox* clone() const override { return new VBox(*this); }
+
+    void add(EngravingItem* e) override;
 
     double minHeight() const;
     double maxHeight() const;
@@ -161,13 +163,15 @@ public:
 
     void startDragGrip(EditData&) override;
 
+    bool acceptDrop(EditData&) const override;
+
     std::vector<PointF> gripsPositions(const EditData&) const override;
 
     Spatium paddingToNotationAbove() const { return m_paddingToNotationAbove; }
     Spatium paddingToNotationBelow() const { return m_paddingToNotationBelow; }
 
 protected:
-    VBox(const ElementType& type, System* parent);
+    VBox(const ElementType& type, Score* parent);
 
 private:
     Spatium m_paddingToNotationAbove;
@@ -185,7 +189,7 @@ class FBox : public VBox
     DECLARE_CLASSOF(ElementType::FBOX)
 
 public:
-    FBox(System* parent);
+    FBox(Score* parent);
     FBox* clone() const override { return new FBox(*this); }
 
     void init();
@@ -248,7 +252,7 @@ class TBox : public VBox
     DECLARE_CLASSOF(ElementType::TBOX)
 
 public:
-    TBox(System* parent);
+    TBox(Score* parent);
     TBox(const TBox&);
     ~TBox() override;
 

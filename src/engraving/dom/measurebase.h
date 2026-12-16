@@ -31,6 +31,7 @@
 #include "engravingitem.h"
 
 namespace mu::engraving {
+class Box;
 class LayoutBreak;
 class Measure;
 class Score;
@@ -79,13 +80,22 @@ public:
 
     ~MeasureBase();
 
-    System* system() const { return toSystem(explicitParent()); }
+    //! The system this measure is currently laid out on; null if not placed.
+    System* system() const { return m_system; }
+    void setSystem(System* s) { m_system = s; }
+    EngravingItem* layoutParent() const override;
+
+    //! A measure or frame is owned by its score, or by the frame it is nested in.
+    //! A system merely places it; see setSystem(). These overloads hide
+    //! EngravingItem::setOwnershipParent, so that no other parent can be set by accident.
+    void setOwnershipParent(Score* score);
+    void setOwnershipParent(Box* box);
+
     System* prevNonVBoxSystem() const;
     System* nextNonVBoxSystem() const;
     Page* page() const;
     Page* prevPage() const;
     Page* nextPage() const;
-    void setParent(System* s) { EngravingItem::setParent((EngravingObject*)(s)); }
 
     virtual void scanElements(std::function<void(EngravingItem*)> func) override;
 
@@ -122,6 +132,9 @@ public:
 
     virtual void moveTicks(const Fraction& diff) { setTick(tick() + diff); }
 
+    bool acceptDrop(EditData&) const override;
+    EngravingItem* drop(Transaction& tx, EditData&) override;
+
     void add(EngravingItem*) override;
     void remove(EngravingItem*) override;
 
@@ -154,8 +167,7 @@ public:
 
     virtual void computeMinWidth() { }
 
-    int index() const;
-    int measureIndex() const;
+    int measureBaseIndex() const; //! NOTE: counts all MeasureBase types (i.e. boxes too)
 
     bool isBefore(const EngravingItem* other) const override;
     bool isBefore(const MeasureBase* other) const;
@@ -172,7 +184,7 @@ public:
     bool isEndOfPageLock() const;
 
 protected:
-    MeasureBase(const ElementType& type, System* system = 0);
+    MeasureBase(const ElementType& type, Score* parent);
     MeasureBase(const MeasureBase&);
 
     Fraction m_len  { Fraction(0, 1) };    // actual length of measure
@@ -182,6 +194,8 @@ protected:
 private:
     MeasureBase* m_next = nullptr;
     MeasureBase* m_prev = nullptr;
+
+    System* m_system = nullptr;   // current layout placement; not owned, not copied
 
     Fraction m_tick = Fraction(0, 1);
 };

@@ -23,9 +23,12 @@
 #pragma once
 
 #include "async/notification.h"
+#include "global/types/ret.h"
 
 #include "engraving/automation/automationdata.h"
 #include "engraving/automation/automationtypes.h"
+
+#include "notation/notationtypes.h"
 
 namespace mu::notation {
 using AutomationType = mu::engraving::AutomationType;
@@ -50,6 +53,17 @@ public:
 
     virtual AutomationDataConstPtr automationData() const = 0;
     virtual void editPoints(const AutomationCurveKey& key, AutomationPointEdits& edits) = 0;
+
+    virtual muse::async::Notification resetEditStateRequested() const = 0;
+
+    virtual muse::Ret navigate(MoveDirection direction, bool toTopBottom) = 0;
+    virtual muse::Ret nudge(MoveDirection direction, bool more) = 0;
+    virtual muse::Ret deleteSelected(MoveDirection selectDirection) = 0;
+
+    //! NOTE: Until the actions no longer depend on the view, they are carried out by the view
+    virtual void setNavigateFunc(const std::function<void(MoveDirection direction, bool toTopBottom)>& func) = 0;
+    virtual void setNudgeFunc(const std::function<void(MoveDirection direction, bool more)>& func) = 0;
+    virtual void setDeleteSelectedFunc(const std::function<void(MoveDirection selectDirection)>& func) = 0;
 };
 
 using INotationAutomationPtr = std::shared_ptr<INotationAutomation>;

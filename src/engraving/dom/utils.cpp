@@ -63,10 +63,9 @@
 #include "tuplet.h"
 #include "drumset.h"
 #include "barline.h"
+#include "durationtype.h"
 
 #include "log.h"
-
-using namespace mu;
 
 namespace mu::engraving {
 //---------------------------------------------------------
@@ -122,7 +121,7 @@ MeasureBase* Score::tick2measureBase(const Fraction& tick) const
     if (tick == Fraction(-1, 1)) {   // special number
         return m_measures.last();
     }
-    if (tick <= Fraction(0, 1)) {
+    if (tick < Fraction(0, 1)) {
         return m_measures.first();
     }
 
@@ -535,7 +534,7 @@ Note* searchTieNote(const Note* note, const Segment* nextSegment, const bool dis
     }
 
     if (chord->isGraceBefore()) {
-        chord = toChord(chord->explicitParent());
+        chord = toChord(chord->ownershipParent());
 
         // try to tie to next grace note
 
@@ -558,7 +557,7 @@ Note* searchTieNote(const Note* note, const Segment* nextSegment, const bool dis
         // grace after
         // we will try to tie to note in next normal chord, below
         // meanwhile, set chord to parent chord so the endTick calculation will make sense
-        chord = toChord(chord->explicitParent());
+        chord = toChord(chord->ownershipParent());
     } else {
         // normal chord
         // try to tie to grace note after if present
@@ -809,7 +808,7 @@ static void noteValToEffectivePitchAndTpc(const NoteVal& nval, const Staff* staf
     if (concertPitch) {
         epitch = nval.pitch;
     } else {
-        const int pitchOffset = staff->part()->instrument(tick)->transpose().chromatic;
+        const int pitchOffset = staff->originPart(tick)->instrument(tick)->transpose().chromatic;
         epitch = nval.pitch - pitchOffset;
     }
 
@@ -822,7 +821,7 @@ static void noteValToEffectivePitchAndTpc(const NoteVal& nval, const Staff* staf
 int noteValToLine(const NoteVal& nval, const Staff* staff, const Fraction& tick)
 {
     if (staff->isDrumStaff(tick)) {
-        const Drumset* drumset = staff->part()->instrument(tick)->drumset();
+        const Drumset* drumset = staff->originPart(tick)->instrument(tick)->drumset();
         if (drumset) {
             return drumset->line(nval.pitch);
         }
@@ -1014,7 +1013,8 @@ bool dragPositionToMeasure(const PointF& pos, const Score* score,
 {
     const System* preferredSystem = (*measure) ? (*measure)->system() : nullptr;
 
-    Measure* m = score->searchMeasure(pos, preferredSystem, spacingFactor);
+    MeasureBase* mb = score->searchMeasureBase(pos, /*scanMeasuresOnly*/ true, preferredSystem, spacingFactor);
+    Measure* m = mb && mb->isMeasure() ? toMeasure(mb) : nullptr;
     if (!m) {
         return false;
     }
@@ -1555,8 +1555,8 @@ bool segmentsAreAdjacent(const Segment* firstSeg, const Segment* secondSeg)
     }
     const MasterScore* master = firstSeg->masterScore();
 
-    Measure* firstMeasure = firstSeg->measure();
-    Measure* secondMeasure = secondSeg->measure();
+    const Measure* firstMeasure = firstSeg->measure();
+    const Measure* secondMeasure = secondSeg->measure();
 
     if (firstMeasure == secondMeasure) {
         return true;
@@ -1572,8 +1572,11 @@ bool segmentsAreAdjacent(const Segment* firstSeg, const Segment* secondSeg)
         secondMasterMeasure = secondMasterMeasure->coveringMMRestOrThis();
     }
 
-    Score* score = firstSeg->score();
+    IF_ASSERT_FAILED(firstMasterMeasure && secondMasterMeasure) {
+        return false;
+    }
 
+    const Score* score = firstSeg->score();
     const RepeatList& repeatList = score->repeatList(true, false);
 
     std::vector<const Measure*> measures;
@@ -1937,6 +1940,63 @@ void updatePercussionNotes(Chord* c, const Drumset* drumset)
                 note->setLine(drumset->line(pitch));
             }
         }
+    }
+}
+
+int jianpuAugmentationLinesForDuration(const TDuration& duration)
+{
+    const auto getLinesByDots = [&duration](int base) {
+        int lines = base - 1;
+        int dots = duration.dots();
+        while (dots > 0) {
+            base /= 2;
+            lines += base;
+            dots--;
+        }
+        return lines;
+    };
+
+    switch (duration.type()) {
+    case DurationType::V_LONG:
+        return getLinesByDots(16);
+    case DurationType::V_BREVE:
+        return getLinesByDots(8);
+    case DurationType::V_WHOLE:
+        return getLinesByDots(4);
+    case DurationType::V_HALF:
+        return getLinesByDots(2);
+    default:
+        return 0;
+    }
+}
+
+int jianpuDiminutionLinesForDuration(const TDuration& duration)
+{
+    switch (duration.type()) {
+    case DurationType::V_LONG:
+    case DurationType::V_BREVE:
+    case DurationType::V_WHOLE:
+    case DurationType::V_HALF:
+    case DurationType::V_QUARTER:
+        return 0;
+    case DurationType::V_EIGHTH:
+        return 1;
+    case DurationType::V_16TH:
+        return 2;
+    case DurationType::V_32ND:
+        return 3;
+    case DurationType::V_64TH:
+        return 4;
+    case DurationType::V_128TH:
+        return 5;
+    case DurationType::V_256TH:
+        return 6;
+    case DurationType::V_512TH:
+        return 7;
+    case DurationType::V_1024TH:
+        return 8;
+    default:
+        return 0;
     }
 }
 }

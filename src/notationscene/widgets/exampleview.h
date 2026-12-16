@@ -31,6 +31,7 @@
 
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
+#include "notation/view/inotationviewconfiguration.h"
 
 namespace mu::engraving {
 class EngravingItem;
@@ -42,7 +43,7 @@ class ExampleView : public QFrame, public engraving::MuseScoreView
 {
     Q_OBJECT
 
-    muse::GlobalInject<notation::INotationConfiguration> notationConfiguration;
+    muse::GlobalInject<notation::INotationViewConfiguration> notationViewConfiguration;
 
 public:
     ExampleView(QWidget* parent = 0);
@@ -56,7 +57,6 @@ public:
     void removeScore() override;
 
     void changeEditElement(engraving::EngravingItem*) override;
-    void setDropRectangles(const std::vector<muse::RectF>& rects) override;
     void drawBackground(muse::draw::Painter*, const muse::RectF&) const override;
     void dragExampleView(QMouseEvent* ev);
 

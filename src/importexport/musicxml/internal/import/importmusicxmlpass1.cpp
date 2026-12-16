@@ -54,7 +54,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace muse::draw;
 using namespace mu::engraving;
@@ -424,6 +423,14 @@ void MusicXmlParserPass1::setExporterSoftware(String& exporter)
         m_exporterSoftware = MusicXmlExporterSoftware::FINALE;
     } else if (exporter.contains(u"noteflight")) {
         m_exporterSoftware = MusicXmlExporterSoftware::NOTEFLIGHT;
+    }
+}
+
+void MusicXmlParserPass1::setExporterStyles()
+{
+    // If exporters have different default styles to MuseScore, assume they are being used here
+    if (sibOrDolet()) {
+        m_score->style().set(Sid::fretFrets, 5);
     }
 }
 
@@ -917,7 +924,7 @@ static TextStyleType tidForCreditWords(const CreditWords* const word, std::vecto
 
 VBox* MusicXmlParserPass1::createAndAddVBoxForCreditWords(Score* score, Fraction tick)
 {
-    VBox* vbox = Factory::createTitleVBox(score->dummy()->system());
+    VBox* vbox = Factory::createTitleVBox(score);
     vbox->setTick(tick);
     score->measures()->append(vbox);
     return vbox;
@@ -1188,7 +1195,7 @@ void MusicXmlParserPass1::createMeasuresAndVboxes(Score* score,
         }
 
         // create and add the measure
-        Measure* measure  = Factory::createMeasure(score->dummy()->system());
+        Measure* measure  = Factory::createMeasure(score);
         measure->setTick(ms.at(i));
         measure->setTicks(ml.at(i));
         measure->setMeasureNumber(int(i));
@@ -1530,6 +1537,7 @@ void MusicXmlParserPass1::identification()
                 } else if (m_e.name() == "software") {
                     String exporterString = m_e.readText().toLower();
                     setExporterSoftware(exporterString);
+                    setExporterStyles();
                 } else if (m_e.name() == "supports" && m_e.asciiAttribute("element") == "beam" && m_e.asciiAttribute("type") == "yes") {
                     m_hasBeamingInfo = true;
                     m_e.skipCurrentElement();
@@ -1640,7 +1648,7 @@ static String text2syms(const String& t)
 
 static String nextPartOfFormattedString(XmlStreamReader& e)
 {
-    //String lang       = e.attribute(String("xml:lang"), "it");
+    //String lang       = e.attribute("xml:lang", "it");
     String fontWeight = e.attribute("font-weight");
     String fontSize   = e.attribute("font-size");
     String fontStyle  = e.attribute("font-style");
@@ -1846,7 +1854,8 @@ static void updateStyles(Score* score,
 
         if (tid == TextStyleType::LYRICS_ODD || tid == TextStyleType::LYRICS_EVEN
             || tid == TextStyleType::FRET_DIAGRAM_FINGERING || tid == TextStyleType::FRET_DIAGRAM_FRET_NUMBER
-            || tid == TextStyleType::HARMONY_ROMAN || tid == TextStyleType::TAB_FRET_NUMBER) {
+            || tid == TextStyleType::HARMONY_ROMAN || tid == TextStyleType::TAB_FRET_NUMBER
+            || tid == TextStyleType::JIANPU_NUMBER) {
             continue;
         }
 

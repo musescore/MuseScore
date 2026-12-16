@@ -75,12 +75,11 @@ void Score::addText(const QString& type, const QString& txt)
 
     mu::engraving::MeasureBase* mb = score()->first();
     if (!mb || !mb->isVBox()) {
-        score()->insertBox(ElementType::VBOX, mb);
+        score()->insertBox(score()->transactionManager()->currentOrDummyTransaction(), ElementType::VBOX, mb);
         mb = score()->first();
     }
 
     mu::engraving::Text* text = mu::engraving::Factory::createText(mb, tid);
-    text->setParent(mb);
     text->setXmlText(txt);
     score()->undoAddElement(text);
 }
@@ -121,7 +120,7 @@ const mu::engraving::InstrumentTemplate* Score::instrTemplateFromName(const QStr
 
 mu::notation::INotationPtr Score::notation() const
 {
-    return context()->currentNotation();
+    return projectSession()->currentNotation();
 }
 
 mu::notation::INotationUndoStackPtr Score::undoStack() const
@@ -182,7 +181,8 @@ void Score::replaceInstrument(apiv1::Part* part, const QString& instrumentId)
     }
 
     mu::engraving::Instrument newInstrument = mu::engraving::Instrument::fromTemplate(t);
-    mu::engraving::EditPart::replacePartInstrument(score(), part->part(), newInstrument);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::replacePartInstrument(tx, score(), part->part(), newInstrument);
 }
 
 void Score::setPartVisible(apiv1::Part* part, bool visible)
@@ -192,7 +192,8 @@ void Score::setPartVisible(apiv1::Part* part, bool visible)
         return;
     }
 
-    mu::engraving::EditPart::setPartVisible(score(), part->part(), visible);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::setPartVisible(tx, score(), part->part(), visible);
 }
 
 void Score::setPartSharpFlat(apiv1::Part* part, int sharpFlat)
@@ -202,7 +203,8 @@ void Score::setPartSharpFlat(apiv1::Part* part, int sharpFlat)
         return;
     }
 
-    mu::engraving::EditPart::setPartSharpFlat(score(), part->part(), mu::engraving::PreferSharpFlat(sharpFlat));
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::setPartSharpFlat(tx, score(), part->part(), mu::engraving::PreferSharpFlat(sharpFlat));
 }
 
 void Score::setInstrumentName(apiv1::Part* part, apiv1::Fraction* tick, const QString& name)
@@ -216,7 +218,8 @@ void Score::setInstrumentName(apiv1::Part* part, apiv1::Fraction* tick, const QS
         return;
     }
 
-    mu::engraving::EditPart::setInstrumentName(score(), part->part(), tick->fraction(), name);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::setInstrumentName(tx, score(), part->part(), tick->fraction(), name);
 }
 
 void Score::setInstrumentAbbreviature(apiv1::Part* part, apiv1::Fraction* tick, const QString& abbreviature)
@@ -230,7 +233,8 @@ void Score::setInstrumentAbbreviature(apiv1::Part* part, apiv1::Fraction* tick, 
         return;
     }
 
-    mu::engraving::EditPart::setInstrumentAbbreviature(score(), part->part(), tick->fraction(), abbreviature);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::setInstrumentAbbreviature(tx, score(), part->part(), tick->fraction(), abbreviature);
 }
 
 void Score::setStaffType(apiv1::Staff* staff, int staffTypeId)
@@ -240,7 +244,8 @@ void Score::setStaffType(apiv1::Staff* staff, int staffTypeId)
         return;
     }
 
-    mu::engraving::EditPart::setStaffType(score(), staff->staff(), mu::engraving::StaffTypes(staffTypeId));
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::setStaffType(tx, score(), staff->staff(), mu::engraving::StaffTypes(staffTypeId));
 }
 
 void Score::removeParts(QList<apiv1::Part*> parts)
@@ -254,7 +259,8 @@ void Score::removeParts(QList<apiv1::Part*> parts)
         domParts.push_back(p->part());
     }
 
-    mu::engraving::EditPart::removeParts(score(), domParts);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::removeParts(tx, score(), domParts);
 }
 
 void Score::removeStaves(QList<apiv1::Staff*> staves)
@@ -268,7 +274,8 @@ void Score::removeStaves(QList<apiv1::Staff*> staves)
         domStaves.push_back(s->staff());
     }
 
-    mu::engraving::EditPart::removeStaves(score(), domStaves);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::removeStaves(tx, score(), domStaves);
 }
 
 void Score::moveParts(QList<apiv1::Part*> sourceParts, apiv1::Part* destinationPart, int insertMode)
@@ -287,7 +294,8 @@ void Score::moveParts(QList<apiv1::Part*> sourceParts, apiv1::Part* destinationP
         domParts.push_back(p->part());
     }
 
-    mu::engraving::EditPart::moveParts(score(), domParts, destinationPart->part(), insertMode == 1);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::moveParts(tx, score(), domParts, destinationPart->part(), insertMode == 1);
 }
 
 void Score::moveStaves(QList<apiv1::Staff*> sourceStaves, apiv1::Staff* destinationStaff, int insertMode)
@@ -306,7 +314,8 @@ void Score::moveStaves(QList<apiv1::Staff*> sourceStaves, apiv1::Staff* destinat
         domStaves.push_back(s->staff());
     }
 
-    mu::engraving::EditPart::moveStaves(score(), domStaves, destinationStaff->staff(), insertMode == 1);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::moveStaves(tx, score(), domStaves, destinationStaff->staff(), insertMode == 1);
 }
 
 void Score::addSystemObjects(QList<apiv1::Staff*> staves)
@@ -320,7 +329,8 @@ void Score::addSystemObjects(QList<apiv1::Staff*> staves)
         domStaves.push_back(s->staff());
     }
 
-    mu::engraving::EditPart::addSystemObjects(score(), domStaves);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::addSystemObjects(tx, score(), domStaves);
 }
 
 void Score::removeSystemObjects(QList<apiv1::Staff*> staves)
@@ -334,7 +344,8 @@ void Score::removeSystemObjects(QList<apiv1::Staff*> staves)
         domStaves.push_back(s->staff());
     }
 
-    mu::engraving::EditPart::removeSystemObjects(score(), domStaves);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::removeSystemObjects(tx, score(), domStaves);
 }
 
 void Score::moveSystemObjects(apiv1::Staff* sourceStaff, apiv1::Staff* destinationStaff)
@@ -348,7 +359,8 @@ void Score::moveSystemObjects(apiv1::Staff* sourceStaff, apiv1::Staff* destinati
         return;
     }
 
-    mu::engraving::EditPart::moveSystemObjects(score(), sourceStaff->staff(), destinationStaff->staff());
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::moveSystemObjects(tx, score(), sourceStaff->staff(), destinationStaff->staff());
 }
 
 Staff* Score::appendStaff(Part* destinationPart)
@@ -358,8 +370,9 @@ Staff* Score::appendStaff(Part* destinationPart)
         return nullptr;
     }
 
-    mu::engraving::Staff* staff = mu::engraving::EditPart::appendStaff(score(), destinationPart->part());
-    return staff ? wrap<Staff>(staff, Ownership::SCORE) : nullptr;
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::Staff* staff = mu::engraving::EditPart::appendStaff(tx, score(), destinationPart->part());
+    return staff ? wrap<Staff>(staff) : nullptr;
 }
 
 Staff* Score::appendLinkedStaff(Staff* sourceStaff, Part* destinationPart)
@@ -373,8 +386,9 @@ Staff* Score::appendLinkedStaff(Staff* sourceStaff, Part* destinationPart)
         return nullptr;
     }
 
-    mu::engraving::Staff* staff = mu::engraving::EditPart::appendLinkedStaff(score(), sourceStaff->staff(), destinationPart->part());
-    return staff ? wrap<Staff>(staff, Ownership::SCORE) : nullptr;
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::Staff* staff = mu::engraving::EditPart::appendLinkedStaff(tx, score(), sourceStaff->staff(), destinationPart->part());
+    return staff ? wrap<Staff>(staff) : nullptr;
 }
 
 bool Score::setVoiceVisible(Staff* staff, int voiceIndex, bool visible)
@@ -384,7 +398,8 @@ bool Score::setVoiceVisible(Staff* staff, int voiceIndex, bool visible)
         return false;
     }
 
-    return mu::engraving::EditPart::setVoiceVisible(score(), staff->staff(), voiceIndex, visible);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    return mu::engraving::EditPart::setVoiceVisible(tx, score(), staff->staff(), voiceIndex, visible);
 }
 
 void Score::replaceDrumset(Part* part, apiv1::Fraction* tick, Drumset* drumset)
@@ -402,7 +417,8 @@ void Score::replaceDrumset(Part* part, apiv1::Fraction* tick, Drumset* drumset)
         return;
     }
 
-    mu::engraving::EditPart::replaceDrumset(score(), part->part(), tick->fraction(), *drumset->drumset());
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::replaceDrumset(tx, score(), part->part(), tick->fraction(), *drumset->drumset());
 }
 
 void Score::insertPart(const QString& instrumentId, int index)
@@ -413,7 +429,8 @@ void Score::insertPart(const QString& instrumentId, int index)
         return;
     }
 
-    mu::engraving::EditPart::insertPart(score(), t, static_cast<size_t>(index));
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::insertPart(tx, score(), t, static_cast<size_t>(index));
 }
 
 void Score::replacePart(Part* part, const QString& instrumentId)
@@ -429,7 +446,8 @@ void Score::replacePart(Part* part, const QString& instrumentId)
         return;
     }
 
-    mu::engraving::EditPart::replacePart(score(), part->part(), t);
+    Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+    mu::engraving::EditPart::replacePart(tx, score(), part->part(), t);
 }
 
 void Score::setScoreOrder(const QString& orderId)
@@ -438,7 +456,8 @@ void Score::setScoreOrder(const QString& orderId)
 
     for (const mu::engraving::ScoreOrder& order : mu::engraving::instrumentOrders) {
         if (order.id == id) {
-            mu::engraving::EditPart::setScoreOrder(score(), order);
+            Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+            mu::engraving::EditPart::setScoreOrder(tx, score(), order);
             return;
         }
     }
@@ -452,7 +471,7 @@ void Score::setScoreOrder(const QString& orderId)
 
 Segment* Score::firstSegment(int segmentType)
 {
-    return wrap<Segment>(score()->firstSegment(engraving::SegmentType(segmentType)), Ownership::SCORE);
+    return wrap<Segment>(score()->firstSegment(engraving::SegmentType(segmentType)));
 }
 
 Measure* Score::tick2measure(Fraction* f)
@@ -472,7 +491,7 @@ Segment* Score::findSegmentAtTick(int segmentTypes, Fraction* f)
     }
     mu::engraving::Measure* measure = score()->tick2measure(tick);
     mu::engraving::Segment* segment = measure->findSegment(engraving::SegmentType(segmentTypes), tick);
-    return segment ? wrap<Segment>(segment, Ownership::SCORE) : nullptr;
+    return segment ? wrap<Segment>(segment) : nullptr;
 }
 
 //---------------------------------------------------------
@@ -481,7 +500,7 @@ Segment* Score::findSegmentAtTick(int segmentTypes, Fraction* f)
 
 Segment* Score::lastSegment()
 {
-    return wrap<Segment>(score()->lastSegment(), Ownership::SCORE);
+    return wrap<Segment>(score()->lastSegment());
 }
 
 //---------------------------------------------------------
@@ -490,7 +509,7 @@ Segment* Score::lastSegment()
 
 Measure* Score::firstMeasure()
 {
-    return wrap<Measure>(score()->firstMeasure(), Ownership::SCORE);
+    return wrap<Measure>(score()->firstMeasure());
 }
 
 //---------------------------------------------------------
@@ -499,7 +518,7 @@ Measure* Score::firstMeasure()
 
 Measure* Score::firstMeasureMM()
 {
-    return wrap<Measure>(score()->firstMeasureMM(), Ownership::SCORE);
+    return wrap<Measure>(score()->firstMeasureMM());
 }
 
 //---------------------------------------------------------
@@ -508,7 +527,7 @@ Measure* Score::firstMeasureMM()
 
 Measure* Score::lastMeasure()
 {
-    return wrap<Measure>(score()->lastMeasure(), Ownership::SCORE);
+    return wrap<Measure>(score()->lastMeasure());
 }
 
 //---------------------------------------------------------
@@ -517,7 +536,7 @@ Measure* Score::lastMeasure()
 
 Measure* Score::lastMeasureMM()
 {
-    return wrap<Measure>(score()->lastMeasureMM(), Ownership::SCORE);
+    return wrap<Measure>(score()->lastMeasureMM());
 }
 
 QString Score::name() const

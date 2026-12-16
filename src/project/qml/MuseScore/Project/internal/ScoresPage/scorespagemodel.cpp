@@ -24,10 +24,10 @@
 
 #include <QString>
 
-#include "actions/actiontypes.h"
+#include "project/projectcommands.h"
+#include "log.h"
 
 using namespace mu::project;
-using namespace muse::actions;
 
 ScoresPageModel::ScoresPageModel(QObject* parent)
     : QObject(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
@@ -36,17 +36,61 @@ ScoresPageModel::ScoresPageModel(QObject* parent)
 
 void ScoresPageModel::createNewScore()
 {
-    dispatcher()->dispatch("file-new");
+    commandDispatcher()->dispatch(project::NewCommand {});
+}
+
+void ScoresPageModel::convertFileToScore()
+{
+    commandDispatcher()->dispatch(project::ConvertToScoreCommand {});
 }
 
 void ScoresPageModel::openOther()
 {
-    dispatcher()->dispatch("file-open");
+    commandDispatcher()->dispatch(project::OpenCommand {});
 }
 
 void ScoresPageModel::openScore(const QString& scorePath, const QString& displayNameOverride)
 {
-    dispatcher()->dispatch("file-open", ActionData::make_arg2<QUrl, QString>(QUrl::fromLocalFile(scorePath), displayNameOverride));
+    commandDispatcher()->dispatch(project::OpenCommand {
+        QUrl::fromLocalFile(scorePath).toString().toStdString(),
+        displayNameOverride.toStdString()
+    });
+}
+
+void ScoresPageModel::revealInFileBrowser(const QString& scorePath)
+{
+    muse::Ret ret = platformInteractive()->revealInFileBrowser(scorePath);
+    if (!ret) {
+        LOGE() << ret.toString();
+    }
+}
+
+void ScoresPageModel::viewOnline(int scoreId)
+{
+    if (scoreId <= 0) {
+        return;
+    }
+
+    museScoreComService()->downloadScoreInfo(scoreId)
+    .onResolve(this, [this, scoreId](const muse::RetVal<muse::cloud::ScoreInfo>& scoreInfo) {
+        if (!scoreInfo.ret) {
+            LOGE() << scoreInfo.ret.toString();
+            return;
+        }
+
+        QUrl scoreUrl = QUrl::fromUserInput(scoreInfo.val.url);
+        if (!scoreUrl.isValid() || scoreUrl.isEmpty()) {
+            LOGE() << "Invalid score URL for cloud score" << scoreId << ":" << scoreInfo.val.url;
+            return;
+        }
+
+        platformInteractive()->openUrl(scoreUrl);
+    });
+}
+
+void ScoresPageModel::deleteScore(int scoreId, const QString& scoreName)
+{
+    deleteCloudScoreScenario()->deleteScore(scoreId, scoreName);
 }
 
 void ScoresPageModel::openScoreManager()

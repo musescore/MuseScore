@@ -23,6 +23,8 @@
 #include "editpagelocks.h"
 #include "editsystemlocks.h"
 
+#include <algorithm>
+
 #include "transaction/transaction.h"
 #include "transaction/undoablecommand.h"
 
@@ -142,13 +144,7 @@ void EditPageLocks::undoRemoveAllLocks(Transaction& tx, Score* score)
 
 void EditPageLocks::togglePageLock(Transaction& tx, Score* score, const std::vector<Page*>& pages)
 {
-    bool unlockAll = true;
-    for (const Page* page : pages) {
-        if (!page->isLocked()) {
-            unlockAll = false;
-            break;
-        }
-    }
+    const bool unlockAll = Page::allLocked(pages);
 
     for (Page* page : pages) {
         MeasureBase* startMeas = page->firstMeasureBase();
@@ -165,13 +161,7 @@ void EditPageLocks::togglePageLock(Transaction& tx, Score* score, const std::vec
 
 void EditPageLocks::toggleScoreLock(Transaction& tx, Score* score)
 {
-    bool unlockAll = true;
-    for (const Page* page : score->pages()) {
-        if (!page->isLocked()) {
-            unlockAll = false;
-            break;
-        }
-    }
+    const bool unlockAll = Page::allLocked(score->pages());
 
     for (Page* page : score->pages()) {
         MeasureBase* startMeas = page->firstMeasureBase();
@@ -287,7 +277,7 @@ void EditPageLocks::moveMeasuresToPrevPage(Transaction& tx, Score* score, Measur
     // Lock systems we are moving to the previous page
     std::vector<System*> systemsToLock;
     System* curSystem = nullptr;
-    for (MeasureBase* curMeasure = last; curMeasure && curMeasure != first->prev(); curMeasure = curMeasure->prev()) {
+    for (MeasureBase* curMeasure = last; curMeasure && curMeasure != first->prevMM(); curMeasure = curMeasure->prevMM()) {
         if (curMeasure->system() == curSystem) {
             continue;
         }
@@ -335,8 +325,8 @@ void EditPageLocks::moveMeasuresToNextPage(Transaction& tx, Score* score, Measur
     // Lock systems we are moving to the next page
     std::vector<System*> systemsToLock;
     System* curSystem = nullptr;
-    for (MeasureBase* curMeasure = first; curMeasure && curMeasure != last->next();
-         curMeasure = curMeasure->next()) {
+    for (MeasureBase* curMeasure = first; curMeasure && curMeasure != last->nextMM();
+         curMeasure = curMeasure->nextMM()) {
         if (curMeasure->system() == curSystem) {
             continue;
         }
@@ -417,6 +407,100 @@ void EditPageLocks::applyLockToSelection(Transaction& tx, Score* score)
     }
 }
 
+void EditPageLocks::lockAllSystemsAndPages(Transaction& tx, Score* score, MeasureBase* first, MeasureBase* last)
+{
+    if (!first || !last) {
+        first = score->firstMM();
+        last = nullptr;
+    }
+
+    // Collect the ranges up front: adding locks must not change which systems/pages we act on
+    std::vector<std::pair<MeasureBase*, MeasureBase*> > systemRanges;
+    std::vector<std::pair<MeasureBase*, MeasureBase*> > pageRanges;
+    const System* prevSystem = nullptr;
+    const Page* prevPage = nullptr;
+
+    for (MeasureBase* mb = first; mb && (!last || mb->isBeforeOrEqual(last)); mb = mb->nextMM()) {
+        const System* system = mb->system();
+        if (system && system != prevSystem) {
+            prevSystem = system;
+            MeasureBase* sysFirst = system->first();
+            const bool isMeasureSystem = sysFirst && (sysFirst->isMeasure() || sysFirst->isHBox());
+            if (isMeasureSystem && !system->isLocked()) {
+                systemRanges.emplace_back(sysFirst, system->last());
+            }
+        }
+
+        const Page* page = mb->page();
+        if (page && page != prevPage) {
+            prevPage = page;
+            MeasureBase* pageFirst = page->firstMeasureBase();
+            MeasureBase* pageLast = page->lastMeasureBase();
+            if (pageFirst && pageLast && !page->isLocked()) {
+                pageRanges.emplace_back(pageFirst, pageLast);
+            }
+        }
+    }
+
+    for (const auto& [sysFirst, sysLast] : systemRanges) {
+        EditSystemLocks::undoAddSystemLock(tx, new RangeLock(sysFirst, sysLast));
+    }
+
+    for (const auto& [pageFirst, pageLast] : pageRanges) {
+        if (score->pageLocks()->lockStartingAt(pageFirst)) {
+            continue;
+        }
+        undoAddPageLock(tx, new RangeLock(pageFirst, pageLast));
+    }
+}
+
+void EditPageLocks::removeLayoutBreaksAndLocks(Transaction& tx, Score* score, MeasureBase* first, MeasureBase* last)
+{
+    if (!first || !last) {
+        first = score->firstMM();
+        last = nullptr;
+    }
+
+    std::vector<const RangeLock*> systemLocks;
+    std::vector<const RangeLock*> pageLocks;
+    auto addUnique = [](std::vector<const RangeLock*>& locks, const RangeLock* lock) {
+        if (lock && std::find(locks.begin(), locks.end(), lock) == locks.end()) {
+            locks.push_back(lock);
+        }
+    };
+
+    // Collect the locks containing mb and remove its breaks
+    auto processMeasure = [&](MeasureBase* mb) {
+        addUnique(systemLocks, score->systemLocks()->lockContaining(mb));
+        addUnique(pageLocks, score->pageLocks()->lockContaining(mb));
+
+        mb->undoSetBreak(false, LayoutBreakType::LINE);
+        mb->undoSetBreak(false, LayoutBreakType::PAGE);
+        mb->undoSetBreak(false, LayoutBreakType::NOBREAK);
+    };
+
+    for (MeasureBase* mb = first; mb && (!last || mb->isBeforeOrEqual(last)); mb = mb->nextMM()) {
+        processMeasure(mb);
+
+        if (mb->isMeasure() && toMeasure(mb)->isMMRest()) {
+            const Measure* mmRest = toMeasure(mb);
+            for (Measure* m = mmRest->mmRestFirst(); m; m = m->nextMeasure()) {
+                processMeasure(m);
+                if (m == mmRest->mmRestLast()) {
+                    break;
+                }
+            }
+        }
+    }
+
+    for (const RangeLock* lock : systemLocks) {
+        EditSystemLocks::undoRemoveSystemLock(tx, lock);
+    }
+    for (const RangeLock* lock : pageLocks) {
+        undoRemovePageLock(tx, lock);
+    }
+}
+
 void EditPageLocks::removePageLocksOnAddLayoutBreak(Transaction& tx, Score* score, LayoutBreakType breakType, const MeasureBase* measure)
 {
     IF_ASSERT_FAILED(breakType != LayoutBreakType::NOBREAK) {
@@ -471,6 +555,11 @@ void EditPageLocks::removePageLocksContainingMMRests(Transaction& tx, Score* sco
 {
     std::vector<const RangeLock*> allLocks = score->pageLocks()->allLocks(); // copy
     for (const RangeLock* lock : allLocks) {
+        if ((lock->startMB()->isMeasure() && toMeasure(lock->startMB())->isMMRest())
+            || (lock->endMB()->isMeasure() && toMeasure(lock->endMB())->isMMRest())) {
+            undoRemovePageLock(tx, lock);
+            continue;
+        }
         for (MeasureBase* mb = lock->startMB(); mb; mb = mb->next()) {
             if (mb->isMeasure() && toMeasure(mb)->mmRest()) {
                 undoRemovePageLock(tx, lock);

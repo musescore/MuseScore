@@ -36,7 +36,7 @@
 #include "global/iapplication.h"
 #include "media/ivideoencoderresolver.h"
 #include "../ivideoexportconfiguration.h"
-#include "context/iglobalcontext.h"
+#include "project/iprojectsession.h"
 
 #include "project/inotationwriter.h"
 #include "project/inotationwritersregister.h"
@@ -55,7 +55,7 @@ class VideoWriter : public project::INotationWriter, public muse::Contextable, p
     muse::GlobalInject<muse::IApplication> application;
     muse::GlobalInject<muse::media::IVideoEncoderResolver> videoEncodeResolver;
     muse::GlobalInject<project::INotationWritersRegister> writers;
-    muse::ContextInject<context::IGlobalContext> globalContext = { this };
+    muse::ContextInject<project::IProjectSession> projectSession = { this };
 
 public:
     VideoWriter(const muse::modularity::ContextPtr& iocCtx)
@@ -64,9 +64,9 @@ public:
     std::vector<UnitType> supportedUnitTypes() const override;
     bool supportsUnitType(UnitType unitType) const override;
 
-    muse::Ret write(notation::INotationPtr notation, muse::io::IODevice& device, const Options& options = Options()) override;
-    muse::Ret writeList(const notation::INotationPtrList& notations, muse::io::IODevice& device,
-                        const Options& options = Options()) override;
+    muse::Ret writeSync(notation::INotationPtr notation, muse::io::IODevice& device, const Options& options = Options()) override;
+    muse::Ret writeListSync(const notation::INotationPtrList& notations, muse::io::IODevice& device,
+                            const Options& options = Options()) override;
 
     muse::Progress* progress() override;
     void abort() override;

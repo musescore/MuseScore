@@ -24,18 +24,21 @@
 #include <memory>
 
 #include "modularity/imodulesetup.h"
+#include "global/async/asyncable.h"
 
 namespace mu::notation {
 class NotationConfiguration;
 class InstrumentsRepository;
 class EngravingFontsController;
-class NotationModule : public muse::modularity::IModuleSetup
+class NotationActionController;
+class NotationModule : public muse::modularity::IModuleSetup, public muse::async::Asyncable
 {
 public:
     std::string moduleName() const override;
 
     void registerExports() override;
     void resolveImports() override;
+    void registerApi() override;
     void onInit(const muse::IApplication::RunMode&) override;
 
     muse::modularity::IContextSetup* newContext(const muse::modularity::ContextPtr& ctx) const override;
@@ -53,5 +56,10 @@ public:
         : muse::modularity::IContextSetup(ctx) {}
 
     void registerExports() override;
+    void resolveImports() override;
+    void onInit(const muse::IApplication::RunMode& mode) override;
+
+private:
+    std::shared_ptr<NotationActionController> m_actionController;
 };
 }

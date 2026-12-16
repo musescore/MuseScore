@@ -22,8 +22,7 @@
 
 #include "masternotation.h"
 
-#include <QFileInfo>
-
+#include "async/notifylist.h"
 #include "log.h"
 #include "realfn.h"
 #include "translation.h"
@@ -42,14 +41,15 @@
 #include "engraving/dom/sig.h"
 #include "engraving/dom/tempotext.h"
 
+#include "engraving/editing/autospatium.h"
 #include "engraving/editing/editkeysig.h"
 #include "engraving/editing/edittimesig.h"
 #include "engraving/editing/transaction/transaction.h"
 
 #include "inotationelements.h" // IWYU pragma: keep
+#include "inotationparts.h"
 #include "inotationsolomutestate.h"
 #include "excerptnotation.h"
-#include "masternotationparts.h"
 #include "notationautomation.h"
 #include "types/scorecreateoptions.h"
 
@@ -83,8 +83,6 @@ static IExcerptNotationPtr createAndInitExcerptNotation(MasterNotation* master, 
 MasterNotation::MasterNotation(project::INotationProject* project, const muse::modularity::ContextPtr& iocCtx)
     : Notation(this, iocCtx), m_project(project)
 {
-    m_parts = std::make_shared<MasterNotationParts>(this, interaction(), undoStack(), style());
-
 #ifdef MUE_BUILD_ENGRAVING_PLAYBACK
     m_notationPlayback = std::make_shared<NotationPlayback>(this, m_notationChanged, iocCtx);
 #else
@@ -92,10 +90,6 @@ MasterNotation::MasterNotation(project::INotationProject* project, const muse::m
 #endif
 
     m_notationAutomation = std::make_shared<NotationAutomation>(undoStack());
-
-    m_parts->partsChanged().onNotify(this, [this]() {
-        notifyAboutNotationChanged();
-    });
 
     async::NotifyList<const Part*> partList = m_parts->partList();
 
@@ -223,13 +217,13 @@ static void createMeasures(MasterScore* masterScore, const ScoreCreateOptions& s
 
     // Ensure all key sigs that may have been in the template file are cleared
     for (Staff* staff : masterScore->staves()) {
-        KeyList* keys = staff->keyList();
-        keys->clear();
+        KeyList& keys = staff->keyList();
+        keys.clear();
     }
 
     const int totalMeasures = scoreOptions.withPickupMeasure ? scoreOptions.totalMeasures + 1 : scoreOptions.totalMeasures;
     for (int i = 0; i < totalMeasures; ++i) {
-        MeasureBase* measureBase = masterScore->insertMeasure();
+        MeasureBase* measureBase = masterScore->insertMeasure(masterScore->transactionManager()->currentOrDummyTransaction());
         Measure* measure = measureBase && measureBase->isMeasure() ? toMeasure(measureBase) : nullptr;
         IF_ASSERT_FAILED(measure) {
             break;
@@ -248,7 +242,7 @@ static void createMeasures(MasterScore* masterScore, const ScoreCreateOptions& s
         measure->adjustToLen(scoreOptions.withPickupMeasure ? scoreOptions.pickupTimesig : scoreOptions.globalTimesig);
 
         // Add timesigs...
-        TimeSig* timesig = Factory::createTimeSig(masterScore->dummy()->segment());
+        TimeSig* timesig = Factory::createTimeSig(masterScore->dummy());
         timesig->setSig(scoreOptions.globalTimesig, scoreOptions.timesigType);
         Transaction& tx = masterScore->transactionManager()->currentOrDummyTransaction();
         EditTimeSig::addTimeSig(tx, masterScore, measure, /*staffIdx*/ 0, timesig, /*local*/ false);
@@ -267,6 +261,7 @@ Ret MasterNotation::setupNewScore(mu::engraving::MasterScore* score, const Score
     TRACEFUNC;
 
     setScore(score);
+    std::static_pointer_cast<NotationAutomation>(m_notationAutomation)->setMasterScore(score);
 
     undoStack()->lock();
 
@@ -298,7 +293,7 @@ void MasterNotation::applyOptions(mu::engraving::MasterScore* score, const Score
         mu::engraving::MeasureBase* mb = score->first();
         if (mb && mb->isVBox()) {
             mu::engraving::VBox* tvb = toVBox(mb);
-            nvb = Factory::createTitleVBox(score->dummy()->system());
+            nvb = Factory::createTitleVBox(score);
             nvb->setBoxHeight(tvb->boxHeight());
             nvb->setBoxWidth(tvb->boxWidth());
             nvb->setTopGap(tvb->topGap());
@@ -328,16 +323,16 @@ void MasterNotation::applyOptions(mu::engraving::MasterScore* score, const Score
     createMeasures(score, scoreOptions);
 
     {
-        const QString title = score->metaTag(u"workTitle");
-        const QString subtitle = score->metaTag(u"subtitle");
-        const QString composer = score->metaTag(u"composer");
-        const QString lyricist = score->metaTag(u"lyricist");
+        const String title = score->metaTag(u"workTitle");
+        const String subtitle = score->metaTag(u"subtitle");
+        const String composer = score->metaTag(u"composer");
+        const String lyricist = score->metaTag(u"lyricist");
 
         if (!title.isEmpty() || !subtitle.isEmpty() || !composer.isEmpty() || !lyricist.isEmpty()) {
             mu::engraving::MeasureBase* measure = score->measures()->first();
             if (!measure->isVBox()) {
                 if (!nvb) {
-                    nvb = Factory::createTitleVBox(score->dummy()->system());
+                    nvb = Factory::createTitleVBox(score);
                 }
                 nvb->setTick(mu::engraving::Fraction(0, 1));
                 nvb->setNext(measure);
@@ -347,7 +342,7 @@ void MasterNotation::applyOptions(mu::engraving::MasterScore* score, const Score
                 nvb = nullptr;
             }
 
-            auto setText = [score](mu::engraving::TextStyleType textItemId, const QString& text) {
+            auto setText = [score](mu::engraving::TextStyleType textItemId, const String& text) {
                 mu::engraving::TextBase* textItem = score->getText(textItemId);
 
                 if (!textItem) {
@@ -389,42 +384,42 @@ void MasterNotation::applyOptions(mu::engraving::MasterScore* score, const Score
         const bool withDot = scoreOptions.tempo.withDot;
         switch (scoreOptions.tempo.duration) {
         case DurationType::V_WHOLE:
-            text = "<sym>metNoteWhole</sym> = %1";
+            text = u"<sym>metNoteWhole</sym> = %1";
             qpm *= 4.0;
             break;
         case DurationType::V_HALF:
             if (withDot) {
-                text = "<sym>metNoteHalfUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
+                text = u"<sym>metNoteHalfUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
                 qpm *= 3.0;
             } else {
-                text = "<sym>metNoteHalfUp</sym> = %1";
+                text = u"<sym>metNoteHalfUp</sym> = %1";
                 qpm *= 2.0;
             }
             break;
         case DurationType::V_QUARTER:
             if (withDot) {
-                text = "<sym>metNoteQuarterUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
+                text = u"<sym>metNoteQuarterUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
                 qpm *= 1.5;
             } else {
-                text = "<sym>metNoteQuarterUp</sym> = %1";
+                text = u"<sym>metNoteQuarterUp</sym> = %1";
                 //qpm *= 1.0;
             }
             break;
         case DurationType::V_EIGHTH:
             if (withDot) {
-                text = "<sym>metNote8thUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
+                text = u"<sym>metNote8thUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
                 qpm *= 0.75;
             } else {
-                text = "<sym>metNote8thUp</sym> = %1";
+                text = u"<sym>metNote8thUp</sym> = %1";
                 qpm *= 0.5;
             }
             break;
         case DurationType::V_16TH:
             if (withDot) {
-                text = "<sym>metNote16thUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
+                text = u"<sym>metNote16thUp</sym><sym>space</sym><sym>metAugmentationDot</sym> = %1";
                 qpm *= 0.375;
             } else {
-                text = "<sym>metNote16thUp</sym> = %1";
+                text = u"<sym>metNote16thUp</sym> = %1";
                 qpm *= 0.25;
             }
             break;
@@ -447,8 +442,8 @@ void MasterNotation::applyOptions(mu::engraving::MasterScore* score, const Score
         }
     }
 
-    score->setUpTempoMap();
-    score->autoUpdateSpatium();
+    score->updateTicksAndTimeSigMap();
+    AutoSpatium::update(score);
 
     {
         mu::engraving::ScoreLoad sl;
@@ -616,8 +611,6 @@ void MasterNotation::doSetExcerpts(const ExcerptNotationList& excerpts)
     m_excerpts = excerpts;
     m_excerptsChanged.notify();
 
-    static_cast<MasterNotationParts*>(m_parts.get())->setExcerpts(excerpts);
-
     updatePotentialExcerpts();
 }
 
@@ -679,7 +672,7 @@ void MasterNotation::updatePotentialExcerpts() const
     std::vector<Part*> partsWithoutExcerpt;
 
     for (Part* part : score()->parts()) {
-        if (findExcerptByPart(m_excerpts, part) != m_excerpts.end()) {
+        if (part->isSharedPart() || findExcerptByPart(m_excerpts, part) != m_excerpts.end()) {
             continue;
         }
 
@@ -722,7 +715,7 @@ void MasterNotation::onPartsChanged()
     m_potentialExcerptsForcedDirty = true;
 }
 
-IExcerptNotationPtr MasterNotation::createEmptyExcerpt(const QString& name) const
+IExcerptNotationPtr MasterNotation::createEmptyExcerpt(const String& name) const
 {
     auto excerptNotation
         = std::make_shared<ExcerptNotation>(const_cast<MasterNotation*>(this), new mu::engraving::Excerpt(masterScore()), iocContext());

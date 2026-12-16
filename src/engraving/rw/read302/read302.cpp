@@ -44,7 +44,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 using namespace mu::engraving::rw;
 using namespace mu::engraving::read400;
@@ -213,7 +212,7 @@ bool Read302::readScoreTag(Score* score, XmlReader& e, ReadContext& ctx)
         }
     }
 
-    score->setUpTempoMap();
+    score->updateTicksAndTimeSigMap();
     if (score->isMaster()) {
         // While reading the score, some elements might use `score->repeatList()` (which is incorrect
         // anyway, because the repeatList will be incomplete because the score is incomplete, but some
@@ -333,10 +332,9 @@ void Read302::fixInstrumentId(Instrument* instrument)
     instrument->setId(id);
 }
 
-bool Read302::pasteStaff(XmlReader&, Segment*, staff_idx_t, Fraction)
+void Read302::pasteStaff(Transaction&, XmlReader&, Segment*, staff_idx_t, Fraction)
 {
     UNREACHABLE;
-    return false;
 }
 
 void Read302::pasteSymbols(XmlReader&, ChordRest*)

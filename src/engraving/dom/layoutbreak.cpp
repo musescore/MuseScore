@@ -30,7 +30,6 @@
 #include "measurebase.h"
 #include "score.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -47,7 +46,7 @@ static const ElementStyle sectionBreakStyle {
 //   LayoutBreak
 //---------------------------------------------------------
 
-LayoutBreak::LayoutBreak(MeasureBase* parent)
+LayoutBreak::LayoutBreak(DummyParentOr<MeasureBase> parent)
     : EngravingItem(ElementType::LAYOUT_BREAK, parent, ElementFlag::SYSTEM)
 {
     m_pause = 0.;
@@ -77,9 +76,9 @@ LayoutBreak::LayoutBreak(const LayoutBreak& lb)
     m_showCourtesy           = lb.m_showCourtesy;
 }
 
-void LayoutBreak::setParent(MeasureBase* parent)
+void LayoutBreak::setOwnershipParent(DummyParentOr<MeasureBase> parent)
 {
-    EngravingItem::setParent(parent);
+    EngravingItem::setOwnershipParent(parent);
 }
 
 char16_t LayoutBreak::iconCode() const
@@ -164,7 +163,6 @@ bool LayoutBreak::setProperty(Pid propertyId, const PropertyValue& v)
         break;
     case Pid::PAUSE:
         setPause(v.toDouble());
-        score()->setUpTempoMapLater();
         break;
     case Pid::START_WITH_LONG_NAMES:
         setStartWithLongNames(v.toBool());
@@ -189,7 +187,7 @@ bool LayoutBreak::setProperty(Pid propertyId, const PropertyValue& v)
         triggerLayoutToEnd();
     } else {
         triggerLayout();
-        if (explicitParent() && measure()->next()) {
+        if (ownershipParent() && measure()->next()) {
             measure()->next()->triggerLayout();
         }
     }
@@ -238,24 +236,6 @@ muse::TranslatableString LayoutBreak::subtypeUserName() const
 String LayoutBreak::accessibleInfo() const
 {
     return translatedSubtypeUserName();
-}
-
-void LayoutBreak::added()
-{
-    IF_ASSERT_FAILED(score()) {
-        return;
-    }
-
-    score()->setUpTempoMapLater();
-}
-
-void LayoutBreak::removed()
-{
-    IF_ASSERT_FAILED(score()) {
-        return;
-    }
-
-    score()->setUpTempoMapLater();
 }
 
 Font LayoutBreak::font() const

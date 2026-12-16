@@ -42,6 +42,7 @@ class StaffLines final : public EngravingItem
 public:
 
     StaffLines* clone() const override { return new StaffLines(*this); }
+    void setOwnershipParent(DummyParentOr<Measure> parent) { EngravingItem::setOwnershipParent(parent); }
 
     PointF pagePos() const override;      ///< position in page coordinates
     PointF canvasPos() const override;    ///< position in page coordinates
@@ -49,7 +50,7 @@ public:
     const std::vector<LineF>& lines() const { return m_lines; }
     void setLines(const std::vector<LineF>& l) { m_lines = l; }
 
-    Measure* measure() const { return (Measure*)explicitParent(); }
+    Measure* measure() const { return (Measure*)ownershipParent(); }
     double y1() const;
 
     double lw() const { return m_lw; }
@@ -62,7 +63,7 @@ public:
 
 private:
     friend class Factory;
-    StaffLines(Measure* parent);
+    StaffLines(DummyParentOr<Measure> parent);
 
     double m_lw = 0.0;
     std::vector<LineF> m_lines;

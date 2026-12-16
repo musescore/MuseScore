@@ -110,7 +110,7 @@ void MMRestLayout::reuseExistingMMRest(LayoutContext& ctx, Measure* mmrMeasure, 
             nextLastMeasure = nextLastMeasure ? nextLastMeasure : ctx.mutDom().lastMeasure();
             const int numMeasuresInNewMMRest = nextLastMeasure->measureIndex() - nextFirstMeasure->measureIndex() + 1;
 
-            Measure* nextMMRMeasure = Factory::createMeasure(ctx.mutDom().dummyParent()->system());
+            Measure* nextMMRMeasure = Factory::createMeasure(ctx.mutDom().score());
             nextMMRMeasure->setTicks(remainingMMRDuration);
             nextMMRMeasure->setTick(nextFirstMeasure->tick());
             ctx.mutDom().undo(new ChangeMMRest(nextFirstMeasure, nextMMRMeasure));
@@ -183,7 +183,7 @@ void MMRestLayout::createMMRest(LayoutContext& ctx, Measure* firstMeasure, Measu
     if (mmrMeasure) {
         reuseExistingMMRest(ctx, mmrMeasure, lastMeasure, len);
     } else {
-        mmrMeasure = Factory::createMeasure(ctx.mutDom().dummyParent()->system());
+        mmrMeasure = Factory::createMeasure(ctx.mutDom().score());
         mmrMeasure->setTicks(len);
         mmrMeasure->setTick(firstMeasure->tick());
         ctx.mutDom().undo(new ChangeMMRest(firstMeasure, mmrMeasure));
@@ -201,13 +201,16 @@ void MMRestLayout::createMMRest(LayoutContext& ctx, Measure* firstMeasure, Measu
     Segment* chordRestSeg = mmrMeasure->undoGetSegmentR(SegmentType::ChordRest, Fraction(0, 1));
     for (size_t staffIdx = 0; staffIdx < ctx.dom().nstaves(); ++staffIdx) {
         track_idx_t track = staffIdx * VOICES;
-        if (chordRestSeg->element(track) == 0) {
+        EngravingItem* existing = chordRestSeg->element(track);
+        if (!existing) {
             MMRest* mmr = Factory::createMMRest(chordRestSeg);
             mmr->setDurationType(DurationType::V_MEASURE);
             mmr->setTicks(mmrMeasure->ticks());
             mmr->setTrack(track);
-            mmr->setParent(chordRestSeg);
             ctx.mutDom().doUndoAddElement(mmr);
+        } else if (existing->isMMRest()) {
+            // a reused mmrMeasure may have changed length, so keep its MM rests in sync
+            toMMRest(existing)->setTicks(mmrMeasure->ticks());
         }
     }
 
@@ -378,6 +381,13 @@ void MMRestLayout::changeAnnotationsParent(Segment* oldParent, Segment* newParen
         }
         if (checkVisibility && (!e->visible() || !ctx.dom().staff(e->staffIdx())->show())) {
             continue;
+        }
+
+        if (e->isInstrumentChange()) {
+            /* InstrumentChange items register their Instrument in Part::instruments(), keyed by the tick of
+             * the segment they belong to (see Segment::add/remove). Re-parenting one to a segment at a different
+             * tick would re-key that entry, making the instrument change take effect at the wrong time: */
+            DO_ASSERT_X(oldParent->tick() == newParent->tick(), "Changing InstrumentChange's parent to a different tick");
         }
 
         e->score()->undoChangeParent(e, newParent, e->staffIdx(), false);
@@ -657,6 +667,7 @@ bool MMRestLayout::breakMultiMeasureRest(const LayoutContext& ctx, Measure* m)
         ElementType::VOLTA,
         ElementType::GRADUAL_TEMPO_CHANGE,
         ElementType::TEXTLINE,
+        ElementType::BOXLINE
     };
     // Break for spanners/textLines in this measure
     auto sl = ctx.dom().spannerMap().findOverlapping(m->tick().ticks(), m->endTick().ticks());
@@ -811,7 +822,6 @@ void MMRestLayout::layoutMMRestRange(Measure* m, LayoutContext& ctx)
             rr = new MMRestRange(m);
             rr->setTrack(staffIdx * VOICES);
             rr->setGenerated(true);
-            rr->setParent(m);
             m->add(rr);
         }
         // setXmlText is reimplemented to take care of brackets

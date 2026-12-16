@@ -29,20 +29,12 @@
 
 #include "log.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   NoteDot
 //---------------------------------------------------------
 
-NoteDot::NoteDot(Note* parent)
-    : EngravingItem(ElementType::NOTEDOT, parent)
-{
-    setFlag(ElementFlag::MOVABLE, false);
-}
-
-NoteDot::NoteDot(Rest* parent)
+NoteDot::NoteDot(DummyParentOr<Note, Rest> parent)
     : EngravingItem(ElementType::NOTEDOT, parent)
 {
     setFlag(ElementFlag::MOVABLE, false);
@@ -54,7 +46,7 @@ NoteDot::NoteDot(Rest* parent)
 
 EngravingItem* NoteDot::elementBase() const
 {
-    return parentItem();
+    return ownershipParentItem(); // a dot can belong to a note or a rest
 }
 
 //---------------------------------------------------------
@@ -63,6 +55,6 @@ EngravingItem* NoteDot::elementBase() const
 
 double NoteDot::mag() const
 {
-    return parentItem()->mag() * style().styleD(Sid::dotMag);
+    return layoutParent()->mag() * style().styleD(Sid::dotMag);
 }
 }

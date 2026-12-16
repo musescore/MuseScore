@@ -24,6 +24,7 @@
 
 #include "translation.h"
 
+#include "../editing/transaction/transaction.h"
 #include "../types/symnames.h"
 
 #include "articulation.h"
@@ -42,7 +43,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace muse::draw;
 using namespace mu::engraving;
@@ -84,7 +84,7 @@ String BarLine::translatedUserTypeName(BarLineType t)
 //   BarLine
 //---------------------------------------------------------
 
-BarLine::BarLine(Segment* parent)
+BarLine::BarLine(DummyParentOr<Segment> parent)
     : EngravingItem(ElementType::BAR_LINE, parent)
 {
     setHeight(4 * spatium());   // for use in palettes
@@ -109,9 +109,9 @@ BarLine::~BarLine()
     muse::DeleteAll(m_el);
 }
 
-void BarLine::setParent(Segment* parent)
+void BarLine::setOwnershipParent(DummyParentOr<Segment> parent)
 {
-    EngravingItem::setParent(parent);
+    EngravingItem::setOwnershipParent(parent);
 }
 
 //---------------------------------------------------------
@@ -121,7 +121,7 @@ void BarLine::setParent(Segment* parent)
 PointF BarLine::canvasPos() const
 {
     PointF pos = EngravingItem::canvasPos();
-    if (explicitParent()) {
+    if (ownershipParent()) {
         System* system = measure()->system();
         double yoff = system ? system->staff(staffIdx())->y() : 0.0;
         pos.ry() += yoff;
@@ -231,7 +231,7 @@ void BarLine::calcY()
 {
     BarLine::LayoutData* data = mutldata();
     double _spatium = spatium();
-    if (!explicitParent()) {
+    if (!ownershipParent()) {
         // for use in palette
         data->y1 = m_spanFrom * _spatium * .5;
         data->y2 = (8 - m_spanTo) * _spatium * .5;
@@ -435,22 +435,22 @@ EngravingItem* BarLine::drop(Transaction& tx, EditData& data)
                 }
                 // if drop refers to subtype, update this bar line subtype
                 else {
-                    score()->undoChangeBarLineType(this, st, false);
+                    score()->undoChangeBarLineType(tx, this, st, false);
                 }
             } else {
-                score()->undoChangeBarLineType(this, st, true);
+                score()->undoChangeBarLineType(tx, this, st, true);
             }
             score()->undoUpdatePlayCountText(m);
         }
         delete e;
     } else if (e->isArticulationFamily()) {
         Articulation* atr = toArticulation(e);
-        atr->setParent(this);
+        atr->setOwnershipParent(this);
         atr->setTrack(track());
         score()->undoAddElement(atr);
         return atr;
     } else if (e->isSymbol() || e->isImage()) {
-        e->setParent(this);
+        e->setOwnershipParent(this);
         e->setTrack(track());
         score()->undoAddElement(e);
         return e;
@@ -464,14 +464,14 @@ EngravingItem* BarLine::drop(Transaction& tx, EditData& data)
                 } else {
                     e->setPlacement(el->placement());
                     e->setTrack(track());
-                    e->setParent(segment());
+                    e->setOwnershipParent(segment());
                     score()->undoChangeElement(el, e);
                     return e;
                 }
             }
         }
         e->setTrack(track());
-        e->setParent(segment());
+        e->setOwnershipParent(segment());
         score()->undoAddElement(e);
         return e;
     } else if (e->isMeasureNumber() || e->isJump() || e->isMarker() || e->isLayoutBreak()) {
@@ -545,7 +545,7 @@ std::vector<PointF> BarLine::gripsPositions(const EditData& ed) const
 
 void BarLine::styleChanged()
 {
-    if (explicitParent() && m_barLineType == BarLineType::END_REPEAT) {
+    if (ownershipParent() && m_barLineType == BarLineType::END_REPEAT) {
         score()->undoUpdatePlayCountText(measure());
     }
     EngravingItem::styleChanged();
@@ -633,11 +633,9 @@ void BarLine::endDragGrip(EditData& ed)
 {
     calcY();
     BarLineEditData* bed = static_cast<BarLineEditData*>(ed.getData(this).get());
-    mutldata()->y1 += bed->yoff1;
-    mutldata()->y2 += bed->yoff2;
 
     double ay0      = pagePos().y();
-    double ay2      = ay0 + mutldata()->y2;                       // absolute (page-relative) bar line bottom coord
+    double ay2      = ay0 + ldata()->y2 + bed->yoff2;             // absolute (page-relative) bar line bottom coord
     staff_idx_t staffIdx1 = staffIdx();
     System* syst   = segment()->measure()->system();
     double systTopY = syst->pagePos().y();
@@ -682,7 +680,7 @@ void BarLine::endDragGrip(EditData& ed)
                 b = toBarLine(linkedClone());
                 b->setSpanStaff(true);
                 b->setTrack(staffIdx * VOICES);
-                b->setParent(s);
+                b->setOwnershipParent(s);
                 score()->undoAddElement(b);
             }
             breakLast = b->spanTo();
@@ -741,7 +739,7 @@ void BarLine::setTrack(track_idx_t t)
 
 void BarLine::add(EngravingItem* e)
 {
-    e->setParent(this);
+    e->setOwnershipParent(this);
     switch (e->type()) {
     case ElementType::ARTICULATION:
     case ElementType::SYMBOL:
@@ -752,7 +750,6 @@ void BarLine::add(EngravingItem* e)
         break;
     default:
         LOGD("BarLine::add() not impl. %s", e->typeName());
-        delete e;
         break;
     }
 }
@@ -785,8 +782,8 @@ void BarLine::remove(EngravingItem* e)
 
 PropertyValue BarLine::getProperty(Pid id) const
 {
-    if (EngravingObject* e = const_cast<BarLine*>(this)->propertyDelegate(id)) {
-        return e->getProperty(id);
+    if (const PropertyDelegate d = resolvePropertyDelegate(id); d.hasDelegate) {
+        return d.delegate ? d.delegate->getProperty(id) : propertyDefault(id);
     }
 
     switch (id) {
@@ -812,8 +809,8 @@ PropertyValue BarLine::getProperty(Pid id) const
 
 bool BarLine::setProperty(Pid id, const PropertyValue& v)
 {
-    if (EngravingObject* e = propertyDelegate(id)) {
-        return e->setProperty(id, v);
+    if (const PropertyDelegate d = resolvePropertyDelegate(id); d.hasDelegate) {
+        return d.delegate ? d.delegate->setProperty(id, v) : false;
     }
 
     switch (id) {
@@ -846,27 +843,30 @@ bool BarLine::setProperty(Pid id, const PropertyValue& v)
 
 void BarLine::undoChangeProperty(Pid id, const PropertyValue& v, PropertyFlags ps)
 {
-    if (EngravingObject* e = propertyDelegate(id)) {
-        e->undoChangeProperty(id, v, ps);
+    if (const PropertyDelegate d = resolvePropertyDelegate(id); d.hasDelegate) {
+        if (d.delegate) {
+            d.delegate->undoChangeProperty(id, v, ps);
+        }
         return;
     }
 
     if (id == Pid::BARLINE_TYPE && segment() && segment()->segmentType() != SegmentType::BarLine) {
-        score()->undoChangeBarLineType(this, v.value<BarLineType>(), true, true);
+        Transaction& tx = score()->transactionManager()->currentOrDummyTransaction();
+        score()->undoChangeBarLineType(tx, this, v.value<BarLineType>(), true, true);
     } else {
         EngravingObject::undoChangeProperty(id, v, ps);
     }
 }
 
-EngravingObject* BarLine::propertyDelegate(Pid pid) const
+PropertyDelegate BarLine::resolvePropertyDelegate(Pid pid) const
 {
     if (pid == Pid::REPEAT_COUNT) {
-        return measure();
+        return PropertyDelegate(measure());
     } else if (pid == Pid::PLAY_COUNT_TEXT || pid == Pid::PLAY_COUNT_TEXT_SETTING) {
-        return playCountText();
+        return PropertyDelegate(playCountText());
     }
 
-    return EngravingItem::propertyDelegate(pid);
+    return EngravingItem::resolvePropertyDelegate(pid);
 }
 
 PlayCountText* BarLine::playCountText() const
@@ -886,8 +886,8 @@ PlayCountText* BarLine::playCountText() const
 
 PropertyValue BarLine::propertyDefault(Pid propertyId) const
 {
-    if (EngravingObject* e = const_cast<BarLine*>(this)->propertyDelegate(propertyId)) {
-        return e->propertyDefault(propertyId);
+    if (const PropertyDelegate d = resolvePropertyDelegate(propertyId); d.hasDelegate) {
+        return d.delegate ? d.delegate->propertyDefault(propertyId) : PropertyValue();
     }
 
     switch (propertyId) {

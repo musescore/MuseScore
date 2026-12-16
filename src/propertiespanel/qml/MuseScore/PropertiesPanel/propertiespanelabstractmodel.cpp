@@ -31,9 +31,9 @@
 #include "notation/inotationinteraction.h" // IWYU pragma: keep
 #include "notation/inotationstyle.h"
 #include "notation/inotationundostack.h"
+#include "notation/utilities/offsetutilities.h"
 
 #include "modularity/ioc.h"
-#include "shortcuts/shortcutstypes.h"
 
 #include "types/texttypes.h"
 
@@ -56,6 +56,8 @@ static const QMap<mu::engraving::ElementType, PropertiesPanelModelType> NOTATION
     { mu::engraving::ElementType::GLISSANDO_SEGMENT, PropertiesPanelModelType::TYPE_GLISSANDO },
     { mu::engraving::ElementType::VIBRATO, PropertiesPanelModelType::TYPE_VIBRATO },
     { mu::engraving::ElementType::VIBRATO_SEGMENT, PropertiesPanelModelType::TYPE_VIBRATO },
+    { mu::engraving::ElementType::BOXLINE, PropertiesPanelModelType::TYPE_BOXLINE },
+    { mu::engraving::ElementType::BOXLINE_SEGMENT, PropertiesPanelModelType::TYPE_BOXLINE },
     { mu::engraving::ElementType::SLUR, PropertiesPanelModelType::TYPE_SLUR },
     { mu::engraving::ElementType::SLUR_SEGMENT, PropertiesPanelModelType::TYPE_SLUR },
     { mu::engraving::ElementType::HAMMER_ON_PULL_OFF, PropertiesPanelModelType::TYPE_HAMMER_ON_PULL_OFF },
@@ -157,9 +159,9 @@ static const QMap<mu::engraving::TempoTextType, PropertiesPanelModelType> TEMPO_
     { mu::engraving::TempoTextType::TEMPO_PRIMO, PropertiesPanelModelType::TYPE_TEMPO_PRIMO },
 };
 
-QString PropertiesPanelAbstractModel::shortcutsForActionCode(std::string code) const
+QString PropertiesPanelAbstractModel::shortcutsForCommand(const muse::rcommand::Command& command) const
 {
-    std::vector<std::string> shortcuts = shortcutsRegister()->shortcut(code).sequences;
+    std::vector<std::string> shortcuts = commandShortcutsRegister()->shortcut(command).sequences;
     return muse::shortcuts::sequencesToNativeText(shortcuts);
 }
 
@@ -354,13 +356,13 @@ static bool barlineWithPlayText(const QList<mu::engraving::EngravingItem*>& sele
     return false;
 }
 
-static bool hasValidTextLineBaseSegment(const QList<mu::engraving::EngravingItem*>& selectedElementList)
+static bool hasValidTextLineBaseSegment(const QList<mu::engraving::EngravingItem*>& elementList)
 {
-    if (selectedElementList.empty()) {
+    if (elementList.empty()) {
         return false;
     }
 
-    for (const EngravingItem* item : selectedElementList) {
+    for (const EngravingItem* item : elementList) {
         if (!item->isTextLineBaseSegment()) {
             continue;
         }
@@ -378,10 +380,16 @@ static bool hasValidTextLineBaseSegment(const QList<mu::engraving::EngravingItem
 }
 
 PropertiesPanelSectionTypeSet PropertiesPanelAbstractModel::sectionTypesByElementKeys(const ElementKeySet& elementKeySet, bool isRange,
-                                                                                      const QList<mu::engraving::EngravingItem*>&
-                                                                                      selectedElementList)
+                                                                                      const QList<mu::engraving::EngravingItem*>& elementList)
 {
     PropertiesPanelSectionTypeSet types;
+
+    static const std::unordered_set<ElementType> boxTypes {
+        ElementType::HBOX,
+        ElementType::VBOX,
+        ElementType::TBOX,
+        ElementType::FBOX,
+    };
 
     for (const ElementKey& key : elementKeySet) {
         if (NOTATION_ELEMENT_MODEL_TYPES.contains(key.type)
@@ -390,34 +398,43 @@ PropertiesPanelSectionTypeSet PropertiesPanelAbstractModel::sectionTypesByElemen
         }
 
         // Don't show the "Text" propertiespanel panel for "pure" dynamics (i.e. without custom text)
-        if ((TEXT_ELEMENT_TYPES.contains(key.type) && !isPureDynamics(selectedElementList)) || barlineWithPlayText(selectedElementList)) {
+        if ((TEXT_ELEMENT_TYPES.contains(key.type) && !isPureDynamics(elementList)) || barlineWithPlayText(elementList)) {
             types << PropertiesPanelSectionType::SECTION_TEXT;
         }
 
         // Look for a TextLineBaseSegment with begin, continue, or end text...
-        if (hasValidTextLineBaseSegment(selectedElementList)) {
+        if (hasValidTextLineBaseSegment(elementList)) {
             types << PropertiesPanelSectionType::SECTION_TEXT;
         }
 
         if (key.type != mu::engraving::ElementType::INSTRUMENT_NAME) {
             types << PropertiesPanelSectionType::SECTION_GENERAL;
         }
+
+        if (boxTypes.contains(key.type)) {
+            types << PropertiesPanelSectionType::SECTION_SYSTEM_PAGE_LAYOUT;
+        }
     }
 
     if (isRange) {
-        types << PropertiesPanelSectionType::SECTION_MEASURES;
-        types << PropertiesPanelSectionType::SECTION_SYSTEM_PAGE_LAYOUT;
-        types << PropertiesPanelSectionType::SECTION_EMPTY_STAVES;
+        const bool rangeHasNonBoxes = std::any_of(elementList.cbegin(), elementList.cend(), [](const EngravingItem* item) {
+            return !item->isBox();
+        });
+        if (rangeHasNonBoxes) {
+            types << PropertiesPanelSectionType::SECTION_MEASURES;
+            types << PropertiesPanelSectionType::SECTION_SYSTEM_PAGE_LAYOUT;
+            types << PropertiesPanelSectionType::SECTION_EMPTY_STAVES;
+        }
     }
 
-    if (showPartsSection(selectedElementList)) {
+    if (showPartsSection(elementList)) {
         types << PropertiesPanelSectionType::SECTION_PARTS;
     }
 
     return types;
 }
 
-bool PropertiesPanelAbstractModel::showPartsSection(const QList<EngravingItem*>& selectedElementList)
+bool PropertiesPanelAbstractModel::showPartsSection(const QList<EngravingItem*>& elementList)
 {
     static const std::unordered_set<ElementType> noAvailableChangePartsSettingsTypes {
         ElementType::LAYOUT_BREAK,
@@ -425,7 +442,7 @@ bool PropertiesPanelAbstractModel::showPartsSection(const QList<EngravingItem*>&
         ElementType::SOUND_FLAG
     };
 
-    for (EngravingItem* element : selectedElementList) {
+    for (EngravingItem* element : elementList) {
         if ((!element->score()->isMaster() && !muse::contains(noAvailableChangePartsSettingsTypes, element->type()))
             || element->canBeExcludedFromOtherParts()) {
             return true;
@@ -543,6 +560,11 @@ void PropertiesPanelAbstractModel::requestElements()
     }
 }
 
+void PropertiesPanelAbstractModel::disconnectAll()
+{
+    async_disconnectAll();
+}
+
 void PropertiesPanelAbstractModel::onCurrentNotationChanged()
 {
 }
@@ -626,7 +648,7 @@ PropertyValue PropertiesPanelAbstractModel::valueToElementUnits(const mu::engrav
         if (pid == Pid::OFFSET) {
             // Displayed: positive = up, negative = down
             // Internal:  negative = up, positive = down
-            point.setY(-point.y());
+            point = OffsetUtils::flipYSign(point);
         }
 
         if (pid == Pid::OFFSET ? element->offsetIsSpatiumDependent() : element->sizeIsSpatiumDependent()) {
@@ -685,7 +707,7 @@ QVariant PropertiesPanelAbstractModel::valueFromElementUnits(const mu::engraving
         if (pid == Pid::OFFSET) {
             // Displayed: positive = up, negative = down
             // Internal:  negative = up, positive = down
-            point.setY(-point.y());
+            point = OffsetUtils::flipYSign(point);
         }
 
         return point.toQPointF();
@@ -868,7 +890,7 @@ void PropertiesPanelAbstractModel::loadPropertyItem(PropertyItem* propertyItem, 
 
 bool PropertiesPanelAbstractModel::isNotationExisting() const
 {
-    return context()->currentProject() != nullptr;
+    return context()->project() != nullptr;
 }
 
 INotationStylePtr PropertiesPanelAbstractModel::style() const

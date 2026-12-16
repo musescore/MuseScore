@@ -48,7 +48,7 @@ class HairpinSegment final : public TextLineBaseSegment
     DECLARE_CLASSOF(ElementType::HAIRPIN_SEGMENT)
 
 public:
-    HairpinSegment(Hairpin* sp, System* parent);
+    HairpinSegment(Hairpin* sp);
 
     HairpinSegment* clone() const override { return new HairpinSegment(*this); }
 
@@ -61,7 +61,10 @@ public:
     PointF circledTip() const { return m_circledTip; }
     void setCircledTip(const PointF& p) { m_circledTip = p; }
 
-    EngravingObject* propertyDelegate(Pid) const override;
+    // 0 for wedges; for cresc./dim. lines, half the text's x-height (0.5 sp without text)
+    double textHalfXHeight() const;
+
+    PropertyDelegate resolvePropertyDelegate(Pid) const override;
 
     int gripsCount() const override;
     std::vector<PointF> gripsPositions(const EditData& = EditData()) const override;
@@ -106,9 +109,10 @@ class Hairpin final : public TextLineBase
     DECLARE_CLASSOF(ElementType::HAIRPIN)
 
 public:
-    Hairpin(EngravingItem* parent);
+    Hairpin(DummyParent* parent);
 
     Hairpin* clone() const override { return new Hairpin(*this); }
+    void setOwnershipParent(EngravingObject*) = delete;
 
     Anchor anchor() const override { return Anchor::SEGMENT; }
 
@@ -121,7 +125,7 @@ public:
     HairpinType hairpinType() const { return m_hairpinType; }
     void setHairpinType(HairpinType val);
 
-    LineSegment* createLineSegment(System* parent) override;
+    LineSegment* createLineSegment() override;
 
     bool hairpinCircledTip() const { return m_hairpinCircledTip; }
     void setHairpinCircledTip(bool val) { m_hairpinCircledTip = val; }

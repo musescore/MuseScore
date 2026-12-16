@@ -97,6 +97,9 @@ enum class Sid : short {
     sharedOnStaffNumeralsTrailingDotMultiple,
     sharedOnStaffNumeralsHyphenEnable,
     sharedOnStaffNumeralsHyphenThreshold,
+    staveSharingInstrChangePlayerNum,
+
+    staveSharingChangeMinDistance,
 
     windsNameByGroup,
     vocalsNameByGroup,
@@ -139,6 +142,9 @@ enum class Sid : short {
     lyricsMelismaMinLength,
     lyricsDashPosAtStartOfSystem,
     lyricsAvoidBarlines,
+    lyricsAutoCenterOnGrandStaff,
+    lyricsAutoCenterOnVocalStaves,
+    lyricsStackingOrder,
     lyricsLimitDashCount,
     lyricsMaxDashCount,
     lyricsCenterDashedSyllables,
@@ -187,6 +193,9 @@ enum class Sid : short {
     barWidth,
     doubleBarWidth,
     endBarWidth,
+    dashBarWidth,
+    dashBarDash,
+    dashBarGap,
     doubleBarDistance,
     endBarDistance,
     repeatBarlineDotSeparation,
@@ -624,8 +633,10 @@ enum class Sid : short {
     minWigglyGlissandoLength,
     slurMinDistance,
     tieMinDistance,
-    maskSlurs,
-    maskTies,
+    maskSlursOverSignatures,
+    maskTiesOverSignatures,
+    maskSlursOverMeasureNumbers,
+    maskTiesOverMeasureNumbers,
     laissezVibMinDistance,
     headerToLineStartDistance,   // determines start point of "dangling" lines (ties, gliss, lyrics...) when preceded by header clefs/timesigs/keysigs
     lineEndToBarlineDistance,  // determines end point of "dangling" lines (ties, gliss, lyrics...) in relation to barlines
@@ -797,6 +808,7 @@ enum class Sid : short {
     tupletPosition,
     tupletExtendToEndOfDuration,
     tupletNumberRythmicCenter,
+    tupletNestedOppositeSide,
 
     scaleBarlines,
     barGraceDistance,
@@ -810,6 +822,7 @@ enum class Sid : short {
 
     dynamicsHairpinVoiceBasedPlacement,
     dynamicsHairpinsAutoCenterOnGrandStaff,
+    dynamicsHairpinsAutoCenterOnVocalStaves,
     dynamicsHairpinsAboveForVocalStaves,
 
     dynamicsOverrideFont,
@@ -1116,6 +1129,22 @@ enum class Sid : short {
     articulationOffset,
     articulationPosition,
 
+    jianpuNumberFontFace,
+    jianpuNumberFontSize,
+    jianpuNumberLineSpacing,
+    jianpuNumberFontSpatiumDependent,
+    jianpuNumberFontStyle,
+    jianpuNumberColor,
+    jianpuNumberAlign,
+    jianpuNumberOffset,
+    jianpuNumberFrameType,
+    jianpuNumberFramePadding,
+    jianpuNumberFrameWidth,
+    jianpuNumberFrameRound,
+    jianpuNumberFrameFgColor,
+    jianpuNumberFrameBgColor,
+    jianpuNumberPosition,
+
     longInstrumentFontFace,
     longInstrumentFontSize,
     longInstrumentLineSpacing,
@@ -1298,6 +1327,7 @@ enum class Sid : short {
     measureNumberPosition,
     measureNumberTextStyle,
     measureNumberAlignToBarline,
+    measureNumberAvoidance,
 
     measureNumberAlternateFontFace,
     measureNumberAlternateFontSize,
@@ -2127,6 +2157,7 @@ enum class Sid : short {
     harpPedalTextDiagramMusicalSymbolSize,
     headerMusicalSymbolSize,
     instrumentChangeMusicalSymbolSize,
+    jianpuNumberMusicalSymbolSize,
     letRingMusicalSymbolSize,
     lhGuitarFingeringMusicalSymbolSize,
     longInstrumentMusicalSymbolSize,
@@ -2269,6 +2300,16 @@ enum class Sid : short {
     palmMuteEndFilledArrowHeight,
     palmMuteEndFilledArrowWidth,
 
+    jianpuNumberVerticalDistance,
+    jianpuVoiceVerticalDistance,
+    jianpuOctaveDotRadius,
+    jianpuOctaveDotDistance,
+    jianpuDiminutionBeamThickness,
+    jianpuDiminutionBeamDistance,
+    jianpuDiminutionBeamPlacement,
+    jianpuDurationLineThickness,
+
+    oversizedNoteheads,
     STYLES
 };
 

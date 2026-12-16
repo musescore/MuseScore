@@ -25,6 +25,7 @@
 
 #include "types/typesconv.h"
 
+#include "dummyparent.h"
 #include "iengravingfont.h"
 
 #include "score.h"
@@ -33,12 +34,11 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
-VibratoSegment::VibratoSegment(Vibrato* sp, System* parent)
-    : LineSegment(ElementType::VIBRATO_SEGMENT, sp, parent, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
+VibratoSegment::VibratoSegment(Vibrato* sp)
+    : LineSegment(ElementType::VIBRATO_SEGMENT, sp, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
 {
 }
 
@@ -92,12 +92,12 @@ void VibratoSegment::symbolLine(SymId start, SymId fill, SymId end)
 //   propertyDelegate
 //---------------------------------------------------------
 
-EngravingObject* VibratoSegment::propertyDelegate(Pid pid) const
+PropertyDelegate VibratoSegment::resolvePropertyDelegate(Pid pid) const
 {
     if (pid == Pid::VIBRATO_TYPE || pid == Pid::PLACEMENT) {
-        return spanner();
+        return PropertyDelegate(spanner());
     }
-    return LineSegment::propertyDelegate(pid);
+    return LineSegment::resolvePropertyDelegate(pid);
 }
 
 //---------------------------------------------------------
@@ -112,7 +112,7 @@ static const ElementStyle vibratoStyle {
 //   Vibrato
 //---------------------------------------------------------
 
-Vibrato::Vibrato(EngravingItem* parent)
+Vibrato::Vibrato(DummyParent* parent)
     : SLine(ElementType::VIBRATO, parent)
 {
     initElementStyle(&vibratoStyle);
@@ -131,9 +131,9 @@ static const ElementStyle vibratoSegmentStyle {
 //   createLineSegment
 //---------------------------------------------------------
 
-LineSegment* Vibrato::createLineSegment(System* parent)
+LineSegment* Vibrato::createLineSegment()
 {
-    VibratoSegment* seg = new VibratoSegment(this, parent);
+    VibratoSegment* seg = new VibratoSegment(this);
     seg->setTrack(track());
     seg->setColor(lineColor());
     seg->initElementStyle(&vibratoSegmentStyle);
@@ -161,6 +161,11 @@ String Vibrato::vibratoTypeUserName() const
 muse::TranslatableString Vibrato::subtypeUserName() const
 {
     return TConv::userName(vibratoType());
+}
+
+Sid Vibrato::defaultPosSid() const
+{
+    return placeAbove() ? Sid::vibratoPosAbove : Sid::vibratoPosBelow;
 }
 
 //---------------------------------------------------------

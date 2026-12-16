@@ -41,7 +41,7 @@ static muse::testing::SuiteEnvironment engraving_api_se(
     []() {
     LOGI() << "engraving API tests suite post init";
 
-    mu::engraving::ScoreRW::setRootPath(muse::String::fromUtf8(engraving_api_tests_DATA_ROOT));
+    mu::engraving::ScoreRW::setRootPath(engraving_api_tests_DATA_ROOT);
 
     mu::engraving::MScore::testMode = true;
     mu::engraving::MScore::noGui = true;

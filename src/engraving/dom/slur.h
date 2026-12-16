@@ -42,7 +42,7 @@ class SlurSegment : public SlurTieSegment
     M_PROPERTY2(PointF, endPointOff2, setEndPointOff2, PointF(0.0, 0.0))
 
 public:
-    SlurSegment(System* parent, ElementType type = ElementType::SLUR_SEGMENT);
+    SlurSegment(Slur* sp, ElementType type = ElementType::SLUR_SEGMENT);
     SlurSegment(const SlurSegment& ss);
 
     SlurSegment* clone() const override { return new SlurSegment(*this); }
@@ -76,7 +76,7 @@ class Slur : public SlurTie
     DECLARE_CLASSOF(ElementType::SLUR)
 
 public:
-    Slur(EngravingItem* parent, ElementType type = ElementType::SLUR);
+    Slur(DummyParent* parent);
     Slur(const Slur&);
 
     Anchor anchor() const override { return Anchor::CHORDREST; }
@@ -101,6 +101,7 @@ public:
     ~Slur() {}
 
     Slur* clone() const override { return new Slur(*this); }
+    void setOwnershipParent(EngravingObject*) = delete;
 
     void setTrack(track_idx_t val) override;
 
@@ -120,7 +121,7 @@ public:
     const StemFloated& stemFloated() const { return m_stemFloated; }
     StemFloated& stemFloated() { return m_stemFloated; }
 
-    SlurTieSegment* newSlurTieSegment(System* parent) override { return new SlurSegment(parent); }
+    SlurTieSegment* newSlurTieSegment() override { return new SlurSegment(this); }
 
     double scalingFactor() const override;
 
@@ -132,6 +133,9 @@ public:
     bool isOutgoing() const;
 
     void undoChangeStartEndElements(ChordRest* scr, ChordRest* ecr);
+
+protected:
+    Slur(const ElementType& type, EngravingObject* parent);
 
 private:
     M_PROPERTY2(ConnectedElement, connectedElement, setConnectedElement, ConnectedElement::NONE)

@@ -36,7 +36,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -53,7 +52,7 @@ static const ElementStyle lyricsElementStyle {
 //   Lyrics
 //---------------------------------------------------------
 
-Lyrics::Lyrics(ChordRest* parent)
+Lyrics::Lyrics(DummyParentOr<ChordRest> parent)
     : TextBase(ElementType::LYRICS, parent, TextStyleType::LYRICS_ODD, ElementFlag::ON_STAFF)
 {
     m_separator  = 0;
@@ -252,7 +251,7 @@ EngravingItem* Lyrics::drop(Transaction& tx, EditData& data)
         return 0;
     }
     Text* e = toText(data.dropElement);
-    e->setParent(this);
+    e->setOwnershipParent(this);
     score()->undoAddElement(e);
     return e;
 }
@@ -576,6 +575,16 @@ void Lyrics::undoChangeProperty(Pid id, const PropertyValue& v, PropertyFlags ps
     }
 
     TextBase::undoChangeProperty(id, v, ps);
+}
+
+//---------------------------------------------------------
+//   reset
+//---------------------------------------------------------
+
+void Lyrics::reset()
+{
+    undoResetProperty(Pid::CENTER_BETWEEN_STAVES);
+    TextBase::reset();
 }
 
 //---------------------------------------------------------

@@ -31,7 +31,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -39,7 +38,7 @@ static const ElementStyle stemStyle {
     { Sid::stemWidth, Pid::LINE_WIDTH }
 };
 
-Stem::Stem(Chord* parent)
+Stem::Stem(DummyParentOr<Chord> parent)
     : EngravingItem(ElementType::STEM, parent)
 {
     initElementStyle(&stemStyle);
@@ -48,7 +47,7 @@ Stem::Stem(Chord* parent)
 
 EngravingItem* Stem::elementBase() const
 {
-    return parentItem();
+    return chord();
 }
 
 staff_idx_t Stem::vStaffIdx() const
@@ -133,7 +132,7 @@ EngravingItem* Stem::drop(Transaction&, EditData& data)
 
     switch (e->type()) {
     case ElementType::TREMOLO_SINGLECHORD:
-        item_cast<TremoloSingleChord*>(e)->setParent(ch);
+        item_cast<TremoloSingleChord*>(e)->setOwnershipParent(ch);
         undoAddElement(e);
         return e;
     default:

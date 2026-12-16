@@ -52,6 +52,8 @@ qt_add_qml_module(propertiespanel_qml
         propertiespanellistmodel.h
         propertiespanelmodelfactory.cpp
         propertiespanelmodelfactory.h
+        modelwithstavecenteringoptions.cpp
+        modelwithstavecenteringoptions.h
         modelwithvoiceandpositionoptions.cpp
         modelwithvoiceandpositionoptions.h
         propertiespanelpopupcontrollermodel.cpp
@@ -136,6 +138,8 @@ qt_add_qml_module(propertiespanel_qml
         notation/lines/textlinesettingsmodel.h
         notation/lines/vibratosettingsmodel.cpp
         notation/lines/vibratosettingsmodel.h
+        notation/lines/boxlinesettingsmodel.cpp
+        notation/lines/boxlinesettingsmodel.h
         notation/lines/voltasettingsmodel.cpp
         notation/lines/voltasettingsmodel.h
         notation/lines/lyricslinesettingsmodel.cpp
@@ -224,22 +228,21 @@ qt_add_qml_module(propertiespanel_qml
         types/chordsymboltypes.h
         types/commontypes.h
         types/directiontypes.h
-        types/dynamictypes.h
         types/fretdiagramtypes.h
         types/glissandotypes.h
-        types/hairpintypes.h
         types/keysignaturetypes.h
         types/linetypes.h
-        types/markertypes.h
         types/noteheadtypes.h
         types/ornamenttypes.h
         types/slurtietypes.h
+        types/stafftypelabeltypes.h
         types/texttypes.h
         types/tremolobartypes.h
         types/tremolotypes.h
         types/voicetypes.h
 
     QML_FILES
+        common/CenterBetweenStavesSection.qml
         common/CheckBoxPropertyView.qml
         common/ColorSection.qml
         common/DirectionSection.qml
@@ -334,6 +337,7 @@ qt_add_qml_module(propertiespanel_qml
         notation/lines/SlurAndTieSettings.qml
         notation/lines/ChordBracketSettings.qml
         notation/lines/VibratoSettings.qml
+        notation/lines/BoxLineSettings.qml
         notation/lines/LyricsLineSettings.qml
         notation/lyrics/LyricsSettings.qml
         notation/markers/MarkerSettings.qml
@@ -380,6 +384,11 @@ qt_add_qml_module(propertiespanel_qml
 )
 
 fixup_qml_module_dependencies(propertiespanel_qml)
+
+target_link_libraries(propertiespanel_qml PRIVATE
+    muse::uicomponents_qml
+    notationscene_qml
+)
 
 # Necessary for the auto-generated sources
 target_include_directories(propertiespanel_qml PRIVATE

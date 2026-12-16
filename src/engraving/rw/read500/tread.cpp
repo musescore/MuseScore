@@ -41,6 +41,7 @@
 #include "../../dom/beam.h"
 #include "../../dom/bend.h"
 #include "../../dom/box.h"
+#include "../../dom/boxline.h"
 #include "../../dom/bracket.h"
 #include "../../dom/breath.h"
 #include "../../dom/capo.h"
@@ -189,6 +190,8 @@ void TRead::readItem(EngravingItem* item, XmlReader& xml, ReadContext& ctx)
         break;
     case ElementType::TBOX: read(item_cast<TBox*>(item), xml, ctx);
         break;
+    case ElementType::BOXLINE: read(item_cast<BoxLine*>(item), xml, ctx);
+        break;
     case ElementType::BRACKET: read(item_cast<Bracket*>(item), xml, ctx);
         break;
     case ElementType::BREATH: read(item_cast<Breath*>(item), xml, ctx);
@@ -278,6 +281,8 @@ void TRead::readItem(EngravingItem* item, XmlReader& xml, ReadContext& ctx)
     case ElementType::PARTIAL_TIE: read(item_cast<PartialTie*>(item), xml, ctx);
         break;
     case ElementType::PEDAL: read(item_cast<Pedal*>(item), xml, ctx);
+        break;
+    case ElementType::PICK_SCRAPE: read(toTextLineBase(item), xml, ctx);
         break;
     case ElementType::PLAY_COUNT_TEXT: read(item_cast<PlayCountText*>(item), xml, ctx);
         break;
@@ -446,6 +451,11 @@ PropertyValue TRead::readPropertyValue(Pid id, XmlReader& e, ReadContext& ctx)
 
     case P_TYPE::KEY_MODE:
         return PropertyValue(TConv::fromXml(e.readAsciiText(), KeyMode::NONE));
+    case P_TYPE::KEY:
+        return PropertyValue(TConv::fromXml(e.readAsciiText(), Key::C));
+
+    case P_TYPE::JIANPU_NUMBERING:
+        return PropertyValue(TConv::fromXml(e.readAsciiText(), JianpuNumbering::FOLLOW_SCORE_KEY));
 
     case P_TYPE::TEXT_STYLE:
         return PropertyValue(TConv::fromXml(e.readAsciiText(), TextStyleType::DEFAULT));
@@ -484,6 +494,8 @@ PropertyValue TRead::readPropertyValue(Pid id, XmlReader& e, ReadContext& ctx)
         return PropertyValue(TConv::fromXml(e.readAsciiText(), AutoCustomHide::AUTO));
     case P_TYPE::MARKER_TYPE:
         return PropertyValue(TConv::fromXml(e.readAsciiText(), MarkerType::USER));
+    case P_TYPE::FERMATA_TYPE:
+        return PropertyValue(TConv::fromXml(e.readAsciiText(), FermataType::Undefined));
     default:
         ASSERT_X("unhandled PID type");
         break;
@@ -579,7 +591,6 @@ bool TRead::readItemProperties(EngravingItem* item, XmlReader& e, ReadContext& c
     } else if (tag == "Parenthesis") {
         Parenthesis* p = Factory::createParenthesis(item);
         TRead::read(p, e, ctx);
-        p->setParent(item);
         p->setTrack(ctx.track());
         item->add(p);
     } else {
@@ -923,7 +934,7 @@ void TRead::read(FretDiagram* d, XmlReader& e, ReadContext& ctx)
         } else if (tag == "mag") {
             TRead::readProperty(d, e, ctx, Pid::MAG);
         } else if (tag == "Harmony") {
-            Harmony* h = new Harmony(d->score()->dummy()->segment());
+            Harmony* h = new Harmony(d->score()->dummy());
             read(h, e, ctx);
             if (h->chords().empty()) {
                 // Invalid harmony
@@ -1023,7 +1034,12 @@ void TRead::read(Instrument* item, XmlReader& e, ReadContext& ctx, Part* part)
 
     item->updateInstrumentId();
 
-    if (item->channel(0) && item->channel(0)->program() == -1) {
+    if (item->channel().empty()) { // for backward compatibility
+        InstrChannel* fallbackChannel = new InstrChannel;
+        fallbackChannel->setName(String::fromUtf8(InstrChannel::DEFAULT_NAME));
+        fallbackChannel->setProgram(item->recognizeMidiProgram());
+        item->appendChannel(fallbackChannel);
+    } else if (item->channel(0)->program() == -1) {
         item->channel(0)->setProgram(item->recognizeMidiProgram());
     }
 
@@ -1373,6 +1389,12 @@ void TRead::read(KeySig* s, XmlReader& e, ReadContext& ctx)
             sig.setCustom(true);
         } else if (tag == "mode") {
             sig.setMode(TConv::fromXml(e.readAsciiText(), KeyMode::UNKNOWN));
+        } else if (tag == "jianpuNumbering") {
+            sig.setJianpuNumbering(TConv::fromXml(e.readAsciiText(), JianpuNumbering::FOLLOW_SCORE_KEY));
+        } else if (tag == "jianpuTonicKey") {
+            sig.setJianpuTonicKey(TConv::fromXml(e.readAsciiText(), Key::C));
+        } else if (tag == "jianpuTonicMode") {
+            sig.setJianpuTonicMode(TConv::fromXml(e.readAsciiText(), KeyMode::MAJOR));
         } else if (tag == "subtype") {
             subtype = e.readInt();
         } else if (tag == "forInstrumentChange") {
@@ -1439,7 +1461,7 @@ void TRead::read(FiguredBass* b, XmlReader& e, ReadContext& ctx)
         } else if (tag == "FiguredBassItem") {
             FiguredBassItem* pItem = b->createItem(idx++);
             pItem->setTrack(b->track());
-            pItem->setParent(b);
+            pItem->setOwnershipParent(b);
             TRead::read(pItem, e, ctx);
             b->appendItem(pItem);
             // add item normalized text
@@ -1519,10 +1541,7 @@ bool TRead::readProperties(Fermata* f, XmlReader& xml, ReadContext& ctx)
 {
     const AsciiStringView tag(xml.name());
 
-    if (tag == "subtype") {
-        AsciiStringView s = xml.readAsciiText();
-        SymId id = SymNames::symIdByName(s);
-        f->setSymIdAndTimeStretch(id);
+    if (readProperty(f, tag, xml, ctx, Pid::FERMATA_TYPE)) {
     } else if (tag == "play") {
         f->setPlay(xml.readBool());
     } else if (tag == "timeStretch") {
@@ -1628,7 +1647,6 @@ void TRead::read(Tuplet* t, XmlReader& e, ReadContext& ctx)
         } else if (tag == "Number") {
             number = Factory::createText(t, TextStyleType::TUPLET);
             number->setComposition(true);
-            number->setParent(t);
             Tuplet::resetNumberProperty(number);
             TRead::read(number, e, ctx);
             number->setVisible(t->visible());         //?? override saved property
@@ -1844,68 +1862,12 @@ void TRead::read(SystemDivider* d, XmlReader& e, ReadContext& ctx)
     TRead::read(static_cast<Symbol*>(d), e, ctx);
 }
 
-static void setActionIconTypeFromAction(ActionIcon* i, const std::string& actionCode)
-{
-    static const std::map<std::string_view, ActionIconType> map {
-        { "acciaccatura", ActionIconType::ACCIACCATURA },
-        { "appoggiatura", ActionIconType::APPOGGIATURA },
-        { "grace4", ActionIconType::GRACE4 },
-        { "grace16", ActionIconType::GRACE16 },
-        { "grace32", ActionIconType::GRACE32 },
-        { "grace8after", ActionIconType::GRACE8_AFTER },
-        { "grace16after", ActionIconType::GRACE16_AFTER },
-        { "grace32after", ActionIconType::GRACE32_AFTER },
-
-        { "beam-auto", ActionIconType::BEAM_AUTO },
-        { "beam-none", ActionIconType::BEAM_NONE },
-        { "beam-break-left", ActionIconType::BEAM_BREAK_LEFT },
-        { "beam-break-inner-8th", ActionIconType::BEAM_BREAK_INNER_8TH },
-        { "beam-break-inner-16th", ActionIconType::BEAM_BREAK_INNER_16TH },
-        { "beam-join", ActionIconType::BEAM_JOIN },
-
-        { "beam-feathered-decelerate", ActionIconType::BEAM_FEATHERED_DECELERATE },
-        { "beam-feathered-accelerate", ActionIconType::BEAM_FEATHERED_ACCELERATE },
-
-        { "add-parentheses", ActionIconType::PARENTHESES },
-        { "add-brackets", ActionIconType::BRACKETS },
-
-        { "insert-vbox", ActionIconType::VFRAME },
-        { "insert-hbox", ActionIconType::HFRAME },
-        { "insert-textframe", ActionIconType::TFRAME },
-        { "insert-fretframe", ActionIconType::FFRAME },
-        { "insert-staff-type-change", ActionIconType::STAFF_TYPE_CHANGE },
-        { "insert-measure", ActionIconType::MEASURE },
-
-        { "standard-bend", ActionIconType::STANDARD_BEND },
-        { "pre-bend", ActionIconType::PRE_BEND },
-        { "grace-note-bend", ActionIconType::GRACE_NOTE_BEND },
-        { "slight-bend", ActionIconType::SLIGHT_BEND },
-
-        { "dive", ActionIconType::DIVE },
-        { "pre-dive", ActionIconType::PRE_DIVE },
-        { "dip", ActionIconType::DIP },
-        { "scoop", ActionIconType::SCOOP },
-
-        { "add-noteline", ActionIconType::NOTE_ANCHORED_LINE },
-
-        { "toggle-system-lock", ActionIconType::SYSTEM_LOCK },
-        { "toggle-page-lock", ActionIconType::PAGE_LOCK }
-    };
-
-    auto it = map.find(actionCode);
-    if (it != map.end()) {
-        i->setActionType(it->second);
-    }
-}
-
 void TRead::read(ActionIcon* i, XmlReader& e, ReadContext&)
 {
     while (e.readNextStartElement()) {
         const AsciiStringView tag(e.name());
         if (tag == "action") {
-            const std::string actionCode = e.readText().toStdString();
-            i->setAction(actionCode, 0);
-            setActionIconTypeFromAction(i, actionCode);
+            i->setActionType(TConv::fromXml(e.readAsciiText(), ActionIconType::UNDEFINED));
         } else {
             e.unknown();
         }
@@ -1979,10 +1941,9 @@ bool TRead::readProperties(Ornament* o, XmlReader& xml, ReadContext& ctx)
         Accidental* accidental = Factory::createAccidental(o);
         TRead::read(accidental, xml, ctx);
         accidental->setTrack(ctx.track());
-        accidental->setParent(o);
         accidental->placement() == PlacementV::ABOVE ? o->setAccidentalAbove(accidental) : o->setAccidentalBelow(accidental);
     } else if (tag == "Chord") {
-        Chord* chord = Factory::createChord(ctx.score()->dummy()->segment());
+        Chord* chord = Factory::createChord(ctx.score()->dummy());
         TRead::read(chord, xml, ctx);
         chord->setTrack(ctx.track());
         chord->setIsTrillCueNote(true);
@@ -2047,7 +2008,6 @@ void TRead::read(Tapping* t, XmlReader& xml, ReadContext& ctx)
         } else if (tag == TConv::toXml(ElementType::TAPPING_HALF_SLUR)) {
             TappingHalfSlur* tappingHalfSlur = new TappingHalfSlur(t);
             read(tappingHalfSlur, xml, ctx);
-            tappingHalfSlur->setParent(t);
             if (tappingHalfSlur->isHalfSlurAbove()) {
                 t->setHalfSlurAbove(tappingHalfSlur);
             } else {
@@ -2100,7 +2060,7 @@ void TRead::read(BarLine* b, XmlReader& e, ReadContext& ctx)
         } else if (tag == "spanToOffset") {
             b->setSpanTo(e.readInt());
         } else if (tag == "Articulation") {
-            Articulation* a = Factory::createArticulation(b->score()->dummy()->chord());
+            Articulation* a = Factory::createArticulation(b->score()->dummy());
             TRead::read(a, e, ctx);
             b->add(a);
         } else if (tag == "Symbol") {
@@ -2267,7 +2227,7 @@ bool TRead::readProperties(Box* b, XmlReader& e, ReadContext& ctx)
             b->add(image);
         }
     } else if (tag == "FretDiagram") {
-        FretDiagram* f = Factory::createFretDiagram(b->score()->dummy()->segment());
+        FretDiagram* f = Factory::createFretDiagram(b->score()->dummy());
         TRead::read(f, e, ctx);
         //! TODO Looks like a bug.
         //! The FretDiagram parent must be Segment
@@ -2280,7 +2240,7 @@ bool TRead::readProperties(Box* b, XmlReader& e, ReadContext& ctx)
         // If we do not set the parent of this new box correctly, it will cause a crash on read()
         // because it needs access to the system it is being added to. (c.r. issue #14643)
         if (b->parent() && b->parent()->isSystem()) {
-            HBox* hb = new HBox(toSystem(b->parent()));
+            HBox* hb = new HBox(b->score());
             TRead::read(hb, e, ctx);
             //! TODO Looks like a bug.
             //! The HBox parent must be System
@@ -2290,7 +2250,7 @@ bool TRead::readProperties(Box* b, XmlReader& e, ReadContext& ctx)
         }
     } else if (tag == "VBox") {
         if (b->parent() && b->parent()->isSystem()) {
-            VBox* vb = new VBox(toSystem(b->parent()));
+            VBox* vb = new VBox(b->score());
             TRead::read(vb, e, ctx);
             //! TODO Looks like a bug.
             //! The VBox parent must be System
@@ -2344,7 +2304,6 @@ bool TRead::readProperties(MeasureBase* b, XmlReader& e, ReadContext& ctx)
     } else if (tag == "StaffTypeChange") {
         StaffTypeChange* stc = Factory::createStaffTypeChange(b);
         stc->setTrack(ctx.track());
-        stc->setParent(b);
         TRead::read(stc, e, ctx);
         b->add(stc);
     } else if (readItemProperties(b, e, ctx)) {
@@ -2352,6 +2311,20 @@ bool TRead::readProperties(MeasureBase* b, XmlReader& e, ReadContext& ctx)
         return false;
     }
     return true;
+}
+
+void TRead::read(BoxLine* b, XmlReader& e, ReadContext& ctx)
+{
+    b->eraseSpannerSegments();
+
+    while (e.readNextStartElement()) {
+        const AsciiStringView tag(e.name());
+        if (readProperty(b, tag, e, ctx, Pid::BOXLINE_HEIGHT)) {
+        } else if (readProperty(b, tag, e, ctx, Pid::BOXLINE_CENTER_ON_STAFF)) {
+        } else if (!readProperties(static_cast<SLine*>(b), e, ctx)) {
+            e.unknown();
+        }
+    }
 }
 
 void TRead::read(Bracket* b, XmlReader& e, ReadContext& ctx)
@@ -2516,7 +2489,6 @@ bool TRead::readProperties(Chord* ch, XmlReader& e, ReadContext& ctx)
         Note* note = Factory::createNote(ch);
         // the note needs to know the properties of the track it belongs to
         note->setTrack(ch->track());
-        note->setParent(ch);
         TRead::read(note, e, ctx);
         ch->add(note);
     } else if (TRead::readProperties(toChordRest(ch), e, ctx)) {
@@ -2566,24 +2538,21 @@ bool TRead::readProperties(Chord* ch, XmlReader& e, ReadContext& ctx)
         Arpeggio* arpeggio = Factory::createArpeggio(ch);
         arpeggio->setTrack(ch->track());
         TRead::read(arpeggio, e, ctx);
-        arpeggio->setParent(ch);
         ch->setArpeggio(arpeggio);
     } else if (tag == "ChordBracket") {
         ChordBracket* bracket = Factory::createChordBracket(ch);
         bracket->setTrack(ch->track());
         TRead::read(bracket, e, ctx);
-        bracket->setParent(ch);
         ch->add(bracket);
     } else if (tag == "Tremolo") { // compat
-        compat::TremoloCompat tcompat;
-        tcompat.parent = ch;
+        compat::TremoloCompat tcompat { ch };
         TRead::read(&tcompat, e, ctx);
         if (tcompat.two) {
-            tcompat.two->setParent(ch);
+            tcompat.two->setOwnershipParent(ch);
             tcompat.two->setDurationType(ch->durationType());
             ch->setTremoloTwoChord(tcompat.two, false);
         } else if (tcompat.single) {
-            tcompat.single->setParent(ch);
+            tcompat.single->setOwnershipParent(ch);
             tcompat.single->setDurationType(ch->durationType());
             ch->setTremoloSingleChord(tcompat.single);
         } else {
@@ -2593,14 +2562,12 @@ bool TRead::readProperties(Chord* ch, XmlReader& e, ReadContext& ctx)
         TremoloSingleChord* trem = Factory::createTremoloSingleChord(ch);
         trem->setTrack(ch->track());
         TRead::read(trem, e, ctx);
-        trem->setParent(ch);
         trem->setDurationType(ch->durationType());
         ch->setTremoloSingleChord(trem);
     } else if (tag == "TremoloTwoChord") {
         TremoloTwoChord* trem = Factory::createTremoloTwoChord(ch);
         trem->setTrack(ch->track());
         TRead::read(trem, e, ctx);
-        trem->setParent(ch);
         trem->setDurationType(ch->durationType());
         ch->setTremoloTwoChord(trem, false);
     } else if (tag == "ChordLine") {
@@ -2675,65 +2642,22 @@ bool TRead::readProperties(ChordRest* ch, XmlReader& e, ReadContext& ctx)
 
 void TRead::read(ChordLine* l, XmlReader& e, ReadContext& ctx)
 {
-    //! NOTE Need separated "given" data and layout data
-    ChordLine::LayoutData* ldata = l->mutldata();
-    ldata->path = PainterPath();
     while (e.readNextStartElement()) {
         const AsciiStringView tag(e.name());
         if (tag == "Path") {
-            PainterPath path;
-            PointF curveTo;
-            PointF p1;
-            int state = 0;
-            while (e.readNextStartElement()) {
-                const AsciiStringView nextTag(e.name());
-                if (nextTag == "Element") {
-                    int type = e.intAttribute("type");
-                    double x  = e.doubleAttribute("x");
-                    double y  = e.doubleAttribute("y");
-                    double spatium = ctx.spatium();
-                    x *= spatium;
-                    y *= spatium;
-                    switch (PainterPath::ElementType(type)) {
-                    case PainterPath::ElementType::MoveToElement:
-                        path.moveTo(x, y);
-                        break;
-                    case PainterPath::ElementType::LineToElement:
-                        path.lineTo(x, y);
-                        break;
-                    case PainterPath::ElementType::CurveToElement:
-                        curveTo.rx() = x;
-                        curveTo.ry() = y;
-                        state = 1;
-                        break;
-                    case PainterPath::ElementType::CurveToDataElement:
-                        if (state == 1) {
-                            p1.rx() = x;
-                            p1.ry() = y;
-                            state = 2;
-                        } else if (state == 2) {
-                            path.cubicTo(curveTo, p1, PointF(x, y));
-                            state = 0;
-                        }
-                        break;
-                    }
-                    e.skipCurrentElement();           //needed to go to next EngravingItem in Path
-                } else {
-                    e.unknown();
-                }
-            }
-            ldata->path = path;
-            l->setModified(true);
+            compat::CompatUtils::readChordLinePath(l, e);
         } else if (tag == "subtype") {
             l->setChordLineType(TConv::fromXml(e.readAsciiText(), ChordLineType::NOTYPE));
         } else if (tag == "straight") {
             l->setStraight(e.readInt());
         } else if (tag == "wavy") {
             l->setWavy(e.readInt());
-        } else if (tag == "lengthX") {
-            l->setLengthX(e.readInt());
-        } else if (tag == "lengthY") {
-            l->setLengthY(e.readInt());
+        } else if (tag == "lengthX" || tag == "lengthY") { // obsolete
+            e.skipCurrentElement();
+        } else if (readProperty(l, tag, e, ctx, Pid::BEZIER_OFFSET1)) {
+        } else if (readProperty(l, tag, e, ctx, Pid::BEZIER_OFFSET2)) {
+        } else if (readProperty(l, tag, e, ctx, Pid::BEZIER_OFFSET3)) {
+        } else if (readProperty(l, tag, e, ctx, Pid::BEZIER_OFFSET4)) {
         } else if (tag == "play") {
             l->setPlayChordLine(e.readBool());
         } else if (!readItemProperties(l, e, ctx)) {
@@ -2742,7 +2666,7 @@ void TRead::read(ChordLine* l, XmlReader& e, ReadContext& ctx)
     }
 }
 
-void TRead::read(Clef* c, XmlReader& e, ReadContext& ctx)
+void TRead::read(Clef* c, XmlReader& e, ReadContext& ctx, bool* isHeader)
 {
     while (e.readNextStartElement()) {
         const AsciiStringView tag(e.name());
@@ -2757,7 +2681,10 @@ void TRead::read(Clef* c, XmlReader& e, ReadContext& ctx)
         } else if (tag == "clefToBarlinePos") {
             c->setClefToBarlinePosition(ClefToBarlinePosition(e.readInt()));
         } else if (tag == "isHeader") {
-            c->setIsHeader(e.readBool());
+            const bool header = e.readBool();
+            if (isHeader) {
+                *isHeader = header;
+            }
         } else if (!readItemProperties(c, e, ctx)) {
             e.unknown();
         }
@@ -2846,7 +2773,6 @@ void TRead::read(Glissando* g, XmlReader& e, ReadContext& ctx)
             g->setEaseOut(e.readInt());
         } else if (tag == "glissandoShift") {
             g->setGlissandoShift(e.readBool());
-        } else if (TRead::readStyledProperty(g, tag, e, ctx)) {
         } else if (!TRead::readProperties(static_cast<SLine*>(g), e, ctx)) {
             e.unknown();
         }
@@ -2857,11 +2783,6 @@ void TRead::read(GradualTempoChange* c, XmlReader& xml, ReadContext& ctx)
 {
     while (xml.readNextStartElement()) {
         const AsciiStringView tag(xml.name());
-
-        if (TRead::readProperty(c, tag, xml, ctx, Pid::LINE_WIDTH)) {
-            c->setPropertyFlags(Pid::LINE_WIDTH, PropertyFlags::UNSTYLED);
-            continue;
-        }
 
         if (TRead::readProperty(c, tag, xml, ctx, Pid::TEMPO_CHANGE_TYPE)) {
             continue;
@@ -2915,7 +2836,6 @@ void TRead::read(GuitarBend* g, XmlReader& e, ReadContext& ctx)
         } else if (tag == "GuitarBendHold") {
             GuitarBendHold* hold = new GuitarBendHold(g);
             TRead::read(hold, e, ctx);
-            hold->setParent(g);
             g->setHoldLine(hold);
         } else if (TRead::readProperty(g, tag, e, ctx, Pid::DIRECTION)) {
         } else if (TRead::readProperty(g, tag, e, ctx, Pid::BEND_SHOW_HOLD_LINE)) {
@@ -2926,7 +2846,6 @@ void TRead::read(GuitarBend* g, XmlReader& e, ReadContext& ctx)
         } else if (TRead::readProperty(g, tag, e, ctx, Pid::GUITAR_BEND_AMOUNT)) {
         } else if (TRead::readProperty(g, tag, e, ctx, Pid::VIBRATO_LINE_TYPE)) {
         } else if (TRead::readProperty(g, tag, e, ctx, Pid::GUITAR_DIVE_IS_SLACK)) {
-        } else if (TRead::readStyledProperty(g, tag, e, ctx)) {
         } else if (!TRead::readProperties(static_cast<SLine*>(g), e, ctx)) {
             e.unknown();
         }
@@ -2950,7 +2869,6 @@ bool TRead::readProperties(GuitarBendSegment* g, const AsciiStringView& tag, Xml
         g->setVertexPointOff(xml.readPoint() * g->style().spatium());
     } else if (tag == "GuitarBendText") {
         GuitarBendText* bendText = new GuitarBendText(g);
-        bendText->setParent(g);
         read(toTextBase(bendText), xml, ctx);
         g->setBendText(bendText);
     } else {
@@ -2968,7 +2886,6 @@ void TRead::read(Hairpin* h, XmlReader& e, ReadContext& ctx)
         const AsciiStringView tag(e.name());
         if (tag == "subtype") {
             h->setHairpinType(HairpinType(e.readInt()));
-        } else if (TRead::readStyledProperty(h, tag, e, ctx)) {
         } else if (tag == "hairpinCircledTip") {
             h->setHairpinCircledTip(e.readInt());
         } else if (tag == "veloChange") {
@@ -3164,9 +3081,7 @@ bool TRead::readProperties(LedgerLine* l, XmlReader& e, ReadContext&)
 void TRead::read(LetRing* r, XmlReader& e, ReadContext& ctx)
 {
     while (e.readNextStartElement()) {
-        if (readProperty(r, e.name(), e, ctx, Pid::LINE_WIDTH)) {
-            r->setPropertyFlags(Pid::LINE_WIDTH, PropertyFlags::UNSTYLED);
-        } else if (!readProperties(toTextLineBase(r), e, ctx)) {
+        if (!readProperties(toTextLineBase(r), e, ctx)) {
             e.unknown();
         }
     }
@@ -3258,7 +3173,6 @@ bool TRead::readProperties(Lyrics* l, XmlReader& e, ReadContext& ctx)
     } else if (tag == "LyricsLine") {
         LyricsLine* ll = Factory::createLyricsLine(l);
         TRead::read(ll, e, ctx);
-        ll->setParent(l);
         ll->setTick(ctx.tick());
         l->setSeparator(ll);
         ctx.score()->addUnmanagedSpanner(ll);
@@ -3274,6 +3188,7 @@ void TRead::read(MeasureRepeat* r, XmlReader& e, ReadContext& ctx)
         const AsciiStringView tag(e.name());
         if (tag == "subtype") {
             r->setNumMeasures(e.readInt());
+        } else if (TRead::readProperty(r, tag, e, ctx, Pid::MEASURE_REPEAT_NUMBER_OFFSET)) {
         } else if (!readProperties(toRest(r), e, ctx)) {
             e.unknown();
         }
@@ -3388,7 +3303,11 @@ bool TRead::readProperties(Note* n, XmlReader& e, ReadContext& ctx)
     } else if (tag == "ghost") {
         n->setGhost(e.readInt());
     } else if (tag == "dead") {
-        n->setDeadNote(e.readInt());
+        const bool dead = e.readInt();
+        n->setDeadNote(dead);
+        if (dead && n->staff() && !n->staff()->isDrumStaff(ctx.tick())) {
+            n->setHeadGroup(NoteHeadGroup::HEAD_CROSS);
+        }
     } else if (tag == "headType") {
         TRead::readProperty(n, e, ctx, Pid::HEAD_TYPE);
     } else if (tag == "veloType") {
@@ -3454,7 +3373,6 @@ bool TRead::readProperties(Note* n, XmlReader& e, ReadContext& ctx)
     } else if (tag == "LaissezVib") {
         LaissezVib* lv = Factory::createLaissezVib(n);
         TRead::read(lv, e, ctx);
-        lv->setParent(n);
         n->add(lv);
     } else if (tag == "PartialTie") {
         PartialTie* pt = Factory::createPartialTie(n);
@@ -3544,8 +3462,6 @@ bool TRead::readProperties(Ottava* o, XmlReader& e, ReadContext& ctx)
         } else {
             o->setOttavaType(OttavaType(idx));
         }
-    } else if (readStyledProperty(o, tag, e, ctx)) {
-        return true;
     } else if (!readProperties(toTextLineBase(o), e, ctx)) {
         e.unknown();
         return false;
@@ -3557,7 +3473,7 @@ void TRead::read(Page* p, XmlReader& e, ReadContext& ctx)
 {
     while (e.readNextStartElement()) {
         if (e.name() == "System") {
-            System* system = Factory::createSystem(p->score()->dummy()->page());
+            System* system = Factory::createSystem(p->score());
             p->score()->systems().push_back(system);
             read(system, e, ctx);
         } else {
@@ -3569,9 +3485,7 @@ void TRead::read(Page* p, XmlReader& e, ReadContext& ctx)
 void TRead::read(PalmMute* p, XmlReader& e, ReadContext& ctx)
 {
     while (e.readNextStartElement()) {
-        if (readProperty(p, e.name(), e, ctx, Pid::LINE_WIDTH)) {
-            p->setPropertyFlags(Pid::LINE_WIDTH, PropertyFlags::UNSTYLED);
-        } else if (!readProperties(toTextLineBase(p), e, ctx)) {
+        if (!readProperties(toTextLineBase(p), e, ctx)) {
             e.unknown();
         }
     }
@@ -3602,6 +3516,32 @@ void TRead::read(Part* p, XmlReader& e, ReadContext& ctx)
     }
 }
 
+static void readStaveSharingState(SharedPart* p, XmlReader& e)
+{
+    const Fraction tick = Fraction::fromString(e.attribute("tick"));
+    StaveSharingState state;
+    SharedTrackMap trackMap;
+
+    while (e.readNextStartElement()) {
+        const AsciiStringView tag(e.name());
+        if (tag == "isReset") {
+            state.setIsReset(e.readBool());
+        } else if (tag == "trackMap") {
+            const int originTrack = e.intAttribute("origin", -1);
+            const int sharedTrack = e.intAttribute("shared", -1);
+            if (originTrack != -1 && sharedTrack != -1) {
+                trackMap.insert({ static_cast<track_idx_t>(originTrack), static_cast<track_idx_t>(sharedTrack) });
+            }
+            e.skipCurrentElement();
+        } else {
+            e.unknown();
+        }
+    }
+
+    state.setUserTrackMap(trackMap);
+    p->setStaveSharingStateAtTick(state, tick);
+}
+
 void TRead::read(SharedPart* p, XmlReader& e, ReadContext& ctx)
 {
     p->setId(e.intAttribute("id", 0));
@@ -3610,6 +3550,8 @@ void TRead::read(SharedPart* p, XmlReader& e, ReadContext& ctx)
         const AsciiStringView tag(e.name());
         if (tag == "sharedPartEnabled") {
             p->setProperty(Pid::SHARED_PART_ENABLED, e.readBool());
+        } else if (tag == "StaveSharingState") {
+            readStaveSharingState(p, e);
         } else if (!readProperties(p, e, ctx)) {
             e.unknown();
         }
@@ -3623,6 +3565,7 @@ void TRead::read(PartialLyricsLine* p, XmlReader& xml, ReadContext& ctx)
         if (tag == "isEndMelisma") {
             p->setIsEndMelisma(xml.readBool());
         } else if (TRead::readProperty(p, tag, xml, ctx, Pid::VERSE)) {
+        } else if (TRead::readProperty(p, tag, xml, ctx, Pid::CENTER_BETWEEN_STAVES)) {
         } else if (!readProperties(static_cast<SLine*>(p), xml, ctx)) {
             xml.unknown();
         }
@@ -3668,7 +3611,7 @@ bool TRead::readProperties(Part* p, XmlReader& e, ReadContext& ctx)
     } else if (tag == "name") {
         p->instrument()->setLongName(e.readText());
     } else if (tag == "color") {
-        p->setColor(e.readInt());
+        e.skipCurrentElement(); // Unused
     } else if (tag == "shortName") {
         p->instrument()->setShortName(e.readText());
     } else if (tag == "show") {
@@ -3708,8 +3651,7 @@ void TRead::read(Pedal* p, XmlReader& e, ReadContext& ctx)
         continueTextTag = continueTextTag || tag == "continueText";
         endTextTag = endTextTag || tag == "endText";
 
-        if (readStyledProperty(p, tag, e, ctx)) {
-        } else if (TRead::readProperty(p, tag, e, ctx, Pid::LINE_VISIBLE)) {
+        if (TRead::readProperty(p, tag, e, ctx, Pid::LINE_VISIBLE)) {
             p->resetProperty(Pid::END_TEXT);
         } else if (TRead::readProperty(p, tag, e, ctx, Pid::BEGIN_HOOK_TYPE)) {
             if (p->beginHookType() != HookType::NONE) {
@@ -3783,11 +3725,12 @@ bool TRead::readProperties(SLine* l, XmlReader& e, ReadContext& ctx)
     const AsciiStringView tag(e.name());
 
     if (tag == "Segment") {
-        LineSegment* ls = l->createLineSegment(l->score()->dummy()->system());
+        LineSegment* ls = l->createLineSegment();
         ls->setTrack(l->track());     // needed in read to get the right staff mag
         l->add(ls);
         TRead::read(ls, e, ctx);
         ls->setVisible(l->visible());
+    } else if (TRead::readStyledProperty(l, tag, e, ctx)) {
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::DIAGONAL)) {
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::LINE_WIDTH)) {
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::LINE_STYLE)) {
@@ -3835,7 +3778,8 @@ bool TRead::readProperties(SlurTie* s, XmlReader& e, ReadContext& ctx)
     const AsciiStringView tag(e.name());
 
     if (TRead::readProperty(s, tag, e, ctx, Pid::SLUR_DIRECTION)) {
-    } else if (TRead::readProperty(s, tag, e, ctx, Pid::MASK_SLURTIE)) {
+    } else if (TRead::readProperty(s, tag, e, ctx, Pid::MASK_SLURTIE_SIGNATURES)) {
+    } else if (TRead::readProperty(s, tag, e, ctx, Pid::MASK_SLURTIE_MEASURE_NUMBERS)) {
     } else if (tag == "lineType") {
         s->setStyleType(static_cast<SlurStyleType>(e.readInt()));
     } else if (tag == "SlurSegment" || tag == "TieSegment" || tag == "LaissezVibSegment" || tag == "PartialTieSegment"
@@ -3843,9 +3787,9 @@ bool TRead::readProperties(SlurTie* s, XmlReader& e, ReadContext& ctx)
         const int idx = e.intAttribute("no", 0);
         const int n = int(s->spannerSegments().size());
         for (int i = n; i < idx; ++i) {
-            s->add(s->newSlurTieSegment(s->score()->dummy()->system()));
+            s->add(s->newSlurTieSegment());
         }
-        SlurTieSegment* sts = s->newSlurTieSegment(s->score()->dummy()->system());
+        SlurTieSegment* sts = s->newSlurTieSegment();
         s->add(sts);
         TRead::read(sts, e, ctx);
     } else if (!readProperties(toSpanner(s), e, ctx)) {
@@ -3856,17 +3800,12 @@ bool TRead::readProperties(SlurTie* s, XmlReader& e, ReadContext& ctx)
 
 void TRead::read(SlurTieSegment* s, XmlReader& e, ReadContext& ctx)
 {
-    double _spatium = s->style().spatium();
     while (e.readNextStartElement()) {
         const AsciiStringView tag(e.name());
-        if (tag == "o1") {
-            s->ups(Grip::START).off = e.readPoint() * _spatium;
-        } else if (tag == "o2") {
-            s->ups(Grip::BEZIER1).off = e.readPoint() * _spatium;
-        } else if (tag == "o3") {
-            s->ups(Grip::BEZIER2).off = e.readPoint() * _spatium;
-        } else if (tag == "o4") {
-            s->ups(Grip::END).off = e.readPoint() * _spatium;
+        if (readProperty(s, tag, e, ctx, Pid::BEZIER_OFFSET1)) {
+        } else if (readProperty(s, tag, e, ctx, Pid::BEZIER_OFFSET2)) {
+        } else if (readProperty(s, tag, e, ctx, Pid::BEZIER_OFFSET3)) {
+        } else if (readProperty(s, tag, e, ctx, Pid::BEZIER_OFFSET4)) {
         } else if (tag == "HammerOnPullOffText") {
             DO_ASSERT(s->isHammerOnPullOffSegment());
             readHopoText(toHammerOnPullOffSegment(s), e, ctx, e.intAttribute("idx"));
@@ -3911,7 +3850,6 @@ void TRead::readNoteParenGroup(Chord* ch, XmlReader& e, ReadContext& ctx)
         if (t == "Parenthesis") {
             Parenthesis* paren = Factory::createParenthesis(ch);
             TRead::read(paren, e, ctx);
-            paren->setParent(ch);
             paren->setTrack(ctx.track());
 
             if (paren->direction() == DirectionH::LEFT) {
@@ -3948,29 +3886,13 @@ void TRead::readNoteParenGroup(Chord* ch, XmlReader& e, ReadContext& ctx)
 
     if (!leftParen) {
         leftParen = Factory::createParenthesis(ch);
-        leftParen->setParent(ch);
         leftParen->setTrack(ctx.track());
     }
 
     if (!rightParen) {
         rightParen = Factory::createParenthesis(ch);
         rightParen->setDirection(DirectionH::RIGHT);
-        rightParen->setParent(ch);
         rightParen->setTrack(ctx.track());
-    }
-
-    if (ch->links() && ch->links()->mainElement() != ch) {
-        Chord* mainChord = toChord(ch->links()->mainElement());
-        Note* firstNote = notes.front();
-        Note* mainNote = firstNote ? toNote(firstNote->findLinkedInStaff(mainChord->staff())) : nullptr;
-        const NoteParenthesisInfo* mainNoteParenInfo = mainChord && mainNote ? mainChord->findNoteParenthesisInfo(mainNote) : nullptr;
-        Parenthesis* mainLeftParen = mainNoteParenInfo ? mainNoteParenInfo->leftParen() : nullptr;
-        Parenthesis* mainRightParen = mainNoteParenInfo ? mainNoteParenInfo->rightParen() : nullptr;
-
-        if (mainLeftParen && mainRightParen) {
-            leftParen->linkTo(mainLeftParen);
-            rightParen->linkTo(mainRightParen);
-        }
     }
 
     NoteParenthesisInfo* noteParenInfo = new NoteParenthesisInfo(leftParen, rightParen, notes);
@@ -4072,7 +3994,7 @@ void TRead::read(StaffType* t, XmlReader& e, ReadContext& ctx)
     while (e.readNextStartElement()) {
         const AsciiStringView tag(e.name());
         if (tag == "name") {
-            t->setXmlName(e.readText());
+            t->setType(TConv::fromXml(e.readAsciiText(), StaffTypes::STANDARD));
         } else if (tag == "StaffLabel") {
             StaffLabel& staffLabel = t->staffLabel();
             readStaffLabel(staffLabel, e);
@@ -4101,6 +4023,8 @@ void TRead::read(StaffType* t, XmlReader& e, ReadContext& ctx)
             t->setGenTimesig(e.readInt());
         } else if (tag == "noteheadScheme") {
             t->setNoteHeadScheme(TConv::fromXml(e.readAsciiText(), NoteHeadScheme::HEAD_NORMAL));
+        } else if (tag == "instrumentLabelVisibility") {
+            t->setInstrumentLabelVisibility(TConv::fromXml(e.readAsciiText(), InstrumentLabelVisibility::AUTO));
         } else if (tag == "keysig") {
             t->setGenKeysig(e.readInt());
         } else if (tag == "ledgerlines") {
@@ -4127,6 +4051,8 @@ void TRead::read(StaffType* t, XmlReader& e, ReadContext& ctx)
             t->setFretUseTextStyle(e.readBool());
         } else if (tag == "fretTextStyle") {
             t->setFretTextStyle(TextStyleType(TConv::fromXml(e.readAsciiText(), TextStyleType::TAB_FRET_NUMBER)));
+        } else if (tag == "jianpuTextStyle") {
+            t->setJianpuTextStyle(TextStyleType(TConv::fromXml(e.readAsciiText(), TextStyleType::JIANPU_NUMBER)));
         } else if (tag == "symbolRepeat") {
             t->setSymbolRepeat((TablatureSymbolRepeat)e.readInt());
         } else if (tag == "linesThrough") {
@@ -4208,7 +4134,7 @@ bool TRead::readProperties(Staff* s, XmlReader& e, ReadContext& ctx)
     } else if (tag == "isStaffVisible") {
         s->setVisible(e.readBool());
     } else if (tag == "keylist") {
-        TRead::read(s->keyList(), e, ctx);
+        TRead::read(&s->keyList(), e, ctx);
     } else if (tag == "bracket") { // LEGACY
         Color color = Color::fromString(e.attribute("color"));
         int col = e.intAttribute("col", -1);
@@ -4353,7 +4279,7 @@ bool TRead::readProperties(InstrumentLabel& item, XmlReader& xml)
     } else if (tag == "showNumberLong") {
         item.setShowNumberLong(xml.readBool());
     } else if (tag == "showNumberShort") {
-        item.setShowNumberLong(xml.readBool());
+        item.setShowNumberShort(xml.readBool());
     } else if (tag == "useCustomName") {
         item.setUseCustomName(xml.readBool());
     } else if (tag == "customNameLong") {
@@ -4585,14 +4511,14 @@ void TRead::read(TimeSig* s, XmlReader& e, ReadContext& ctx)
 
 void TRead::read(TremoloTwoChord* t, XmlReader& xml, ReadContext& ctx)
 {
-    compat::TremoloCompat tc;
+    compat::TremoloCompat tc { parentOrDummy(t->chord(), ctx.dummy()) };
     tc.two = t;
     read(&tc, xml, ctx);
 }
 
 void TRead::read(TremoloSingleChord* t, XmlReader& xml, ReadContext& ctx)
 {
-    compat::TremoloCompat tc;
+    compat::TremoloCompat tc { parentOrDummy(t->chord(), ctx.dummy()) };
     tc.single = t;
     read(&tc, xml, ctx);
 }
@@ -4606,6 +4532,9 @@ void TRead::read(compat::TremoloCompat* tc, XmlReader& e, ReadContext& ctx)
         return tc->single;
     };
 
+    const Chord* chord = tc->parent.as<Chord>();
+    const track_idx_t track = chord ? chord->track() : 0;
+
     while (e.readNextStartElement()) {
         const AsciiStringView tag(e.name());
         if (tag == "subtype") {
@@ -4613,13 +4542,13 @@ void TRead::read(compat::TremoloCompat* tc, XmlReader& e, ReadContext& ctx)
             if (isTremoloTwoChord(type)) {
                 if (!tc->two) {
                     tc->two = Factory::createTremoloTwoChord(tc->parent);
-                    tc->two->setTrack(tc->parent->track());
+                    tc->two->setTrack(track);
                 }
                 tc->two->setTremoloType(type);
             } else {
                 if (!tc->single) {
                     tc->single = Factory::createTremoloSingleChord(tc->parent);
-                    tc->single->setTrack(tc->parent->track());
+                    tc->single->setTrack(track);
                 }
                 tc->single->setTremoloType(type);
             }
@@ -4774,7 +4703,6 @@ bool TRead::readProperties(TextLineBase* b, XmlReader& e, ReadContext& ctx)
     const AsciiStringView tag(e.name());
     for (Pid i : TextLineBase::textLineBasePropertyIds()) {
         if (TRead::readProperty(b, tag, e, ctx, i)) {
-            b->setPropertyFlags(i, PropertyFlags::UNSTYLED);
             return true;
         }
     }
@@ -4792,7 +4720,7 @@ void TRead::read(Trill* t, XmlReader& e, ReadContext& ctx)
         } else if (tag == "Ornament") {
             Ornament* ornament = t->ornament();
             if (!ornament) {
-                ornament = Factory::createOrnament(toChordRest(t->parentItem(true)));
+                ornament = Factory::createOrnament(toChordRest(t->ownershipParent()));
                 t->setOrnament(ornament);
             }
             ornament->setSymId(Ornament::fromTrillType(t->trillType()));
@@ -4801,7 +4729,6 @@ void TRead::read(Trill* t, XmlReader& e, ReadContext& ctx)
         } else if (tag == "Accidental") {
             Accidental* accidental = Factory::createAccidental(t);
             TRead::read(accidental, e, ctx);
-            accidental->setParent(t);
             t->setAccidental(accidental);
             if (t->ornament()) {
                 t->ornament()->setTrillOldCompatAccidental(accidental);
@@ -4836,7 +4763,6 @@ void TRead::read(Volta* v, XmlReader& e, ReadContext& ctx)
         const AsciiStringView tag(e.name());
         if (tag == "endings") {
             v->setEndings(TConv::fromXml(e.readText(), std::vector<int>()));
-        } else if (TRead::readStyledProperty(v, tag, e, ctx)) {
         } else if (!readProperties(v, e, ctx)) {
             e.unknown();
         }
@@ -4936,7 +4862,7 @@ void TRead::readSystemDividers(Score* score, XmlReader& e, ReadContext& ctx)
             size_t systemIdx = e.intAttribute("idx");
             while (e.readNextStartElement()) {
                 if (e.name() == "SystemDivider") {
-                    SystemDivider* divider = new SystemDivider(score->dummy()->system());
+                    SystemDivider* divider = new SystemDivider(score->dummy());
                     read(divider, e, ctx);
                     score->addSystemDivider(systemIdx, divider);
                 } else {

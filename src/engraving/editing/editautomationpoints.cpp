@@ -22,6 +22,9 @@
 
 #include "editautomationpoints.h"
 
+#include "engraving/automation/internal/scoreautomationcontroller.h"
+
+#include "engraving/dom/measure.h"
 #include "engraving/dom/repeatlist.h"
 #include "engraving/dom/staff.h"
 
@@ -29,53 +32,57 @@
 
 using namespace mu::engraving;
 
-static std::optional<ChangedRange> computeChangedRange(const Score* score, const AutomationCurveKey& key,
-                                                       const std::map<utick_t, std::optional<AutomationPoint> >& pointStates)
+static std::optional<staff_idx_t> staffIdxForKey(const Score* score, const AutomationCurveKey& key)
 {
-    IF_ASSERT_FAILED(score && !pointStates.empty()) {
+    const std::optional<muse::ID> staffId = key.staffId();
+    if (!staffId) {
+        return muse::nidx; // Global/Instrument-scoped key
+    }
+
+    for (staff_idx_t i = 0; i < score->nstaves(); ++i) {
+        const Staff* staff = score->staff(i);
+        if (staff && staff->id() == *staffId) {
+            return i;
+        }
+    }
+
+    return std::nullopt;
+}
+
+static std::optional<ChangedRange> computeChangedRange(const Score* score, const AutomationCurveKey& key, staff_idx_t staffIdx,
+                                                       const AutomationPointEdits& edits)
+{
+    IF_ASSERT_FAILED(!edits.empty()) {
         return std::nullopt;
     }
 
-    size_t staffIdx = muse::nidx;
-    if (const std::optional<muse::ID> staffId = key.staffId()) {
-        for (size_t i = 0; i < score->nstaves(); ++i) {
-            const Staff* staff = score->staff(i);
-            if (staff && staff->id() == *staffId) {
-                staffIdx = i;
-                break;
-            }
-        }
-
-        IF_ASSERT_FAILED(staffIdx != muse::nidx) {
-            return std::nullopt;
-        }
-    }
-    // else: Global/Instrument-scoped key - not tied to any staff, leave staffIdx as muse::nidx
-
-    const RepeatList& repeatList = score->repeatList();
+    const RepeatList& repeatList = score->expandedRepeatList();
 
     //! NOTE: utick2tick can be non-monotonic across repeat passes (e.g. D.S. al Coda),
     //! so the base-tick extremes aren't necessarily at the utick extremes
-    Fraction tickFrom = Fraction::fromTicks(repeatList.utick2tick(pointStates.begin()->first));
+    Fraction tickFrom = Fraction::fromTicks(repeatList.utick2tick(edits.front().tick));
     Fraction tickTo = tickFrom;
-    for (const auto& state : pointStates) {
-        const Fraction tick = Fraction::fromTicks(repeatList.utick2tick(state.first));
-        if (tick < tickFrom) {
-            tickFrom = tick;
-        }
-        if (tick > tickTo) {
-            tickTo = tick;
+    for (const AutomationPointEdit& edit : edits) {
+        const Fraction tick = Fraction::fromTicks(repeatList.utick2tick(edit.tick));
+        tickFrom = std::min(tickFrom, tick);
+        tickTo = std::max(tickTo, tick);
+    }
+
+    // A tempo change shifts the timing of everything after it
+    if (key.type == AutomationType::Tempo) {
+        if (const Measure* lastMeasure = score->lastMeasure()) {
+            tickTo = lastMeasure->endTick();
         }
     }
 
     return ChangedRange { tickFrom, tickTo, staffIdx, staffIdx };
 }
 
-EditAutomationPoints::EditAutomationPoints(Score* score, AutomationDataPtr automationData, const AutomationCurveKey& key,
-                                           const AutomationPointEdits& edits)
-    : m_score(score), m_automationData(automationData), m_key(key)
+EditAutomationPoints::EditAutomationPoints(Score* score, ScoreAutomationController* controller,
+                                           const AutomationCurveKey& key, const AutomationPointEdits& edits)
+    : m_score(score), m_controller(controller), m_key(key)
 {
-    assert(score && automationData && !edits.empty());
+    assert(score && controller && !edits.empty());
 
     // Collapse the edit list into the final value to write at each touched tick,
     // replaying the same erase-then-write order AutomationData::editPoints itself would apply
@@ -102,12 +109,13 @@ void EditAutomationPoints::flip()
 {
     TRACEFUNC;
 
-    IF_ASSERT_FAILED(m_score && m_automationData) {
+    IF_ASSERT_FAILED(m_score && m_controller && m_controller->automationData()) {
         return;
     }
 
-    const AutomationCurve& curve = m_automationData->curve(m_key);
-    m_changedRange = computeChangedRange(m_score, m_key, m_pointStates);
+    const AutomationCurve& curve = m_controller->automationData()->curve(m_key);
+    const std::optional<staff_idx_t> staffIdx = staffIdxForKey(m_score, m_key);
+    m_changedRange = std::nullopt;
 
     std::map<utick_t, std::optional<AutomationPoint> > previousStates;
     AutomationPointEdits automationEdits;
@@ -128,6 +136,14 @@ void EditAutomationPoints::flip()
         }
     }
 
-    m_automationData->editPoints(m_key, automationEdits);
+    IF_ASSERT_FAILED(staffIdx) {
+        m_pointStates = std::move(previousStates);
+        return;
+    }
+
+    // Appends the copies mirrored into other repeat passes and measure repeats, so the range covers them too
+    m_controller->editPoints(m_key, automationEdits);
+    m_changedRange = computeChangedRange(m_score, m_key, *staffIdx, automationEdits);
+
     m_pointStates = std::move(previousStates);
 }

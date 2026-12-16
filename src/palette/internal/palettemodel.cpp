@@ -30,12 +30,12 @@
 #include "engraving/dom/actionicon.h"
 #include "engraving/dom/beam.h"
 #include "engraving/dom/chordrest.h"
+#include "engraving/dom/note.h"
 #include "engraving/dom/select.h"
 
 #include "modularity/ioc.h"
 #include "translation.h"
 
-using namespace mu;
 using namespace mu::palette;
 using namespace mu::engraving;
 
@@ -887,7 +887,7 @@ void PaletteTreeModel::updateCellsState(const Selection& sel)
 
     for (EngravingItem* e : sel.elements()) {
         if (e->isNote()) {
-            e = e->parentItem();
+            e = toNote(e)->chord();
         }
         if (e->isChordRest()) {
             if (toChordRest(e)->beamMode() != bm) {

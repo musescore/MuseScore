@@ -25,6 +25,7 @@
 #include "types/translatablestring.h"
 
 #include "chordrest.h"
+#include "dummyparent.h"
 #include "measure.h"
 #include "score.h"
 #include "staff.h"
@@ -81,8 +82,8 @@ static const ElementStyle ottavaStyle {
     { Sid::ottavaBeginFilledArrowWidth,        Pid::BEGIN_FILLED_ARROW_WIDTH },
 };
 
-OttavaSegment::OttavaSegment(Ottava* sp, System* parent)
-    : TextLineBaseSegment(ElementType::OTTAVA_SEGMENT, sp, parent, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
+OttavaSegment::OttavaSegment(Ottava* sp)
+    : TextLineBaseSegment(ElementType::OTTAVA_SEGMENT, sp, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
 {
     m_text->setTextStyleType(propertyDefault(Pid::TEXT_STYLE).value<TextStyleType>());
     m_endText->setTextStyleType(propertyDefault(Pid::TEXT_STYLE).value<TextStyleType>());
@@ -92,12 +93,12 @@ OttavaSegment::OttavaSegment(Ottava* sp, System* parent)
 //   propertyDelegate
 //---------------------------------------------------------
 
-EngravingObject* OttavaSegment::propertyDelegate(Pid pid) const
+PropertyDelegate OttavaSegment::resolvePropertyDelegate(Pid pid) const
 {
     if (pid == Pid::OTTAVA_TYPE || pid == Pid::NUMBERS_ONLY) {
-        return spanner();
+        return PropertyDelegate(spanner());
     }
-    return TextLineBaseSegment::propertyDelegate(pid);
+    return TextLineBaseSegment::resolvePropertyDelegate(pid);
 }
 
 //---------------------------------------------------------
@@ -227,7 +228,7 @@ Sid Ottava::getPropertyStyle(Pid pid) const
 //   Ottava
 //---------------------------------------------------------
 
-Ottava::Ottava(EngravingItem* parent)
+Ottava::Ottava(DummyParent* parent)
     : TextLineBase(ElementType::OTTAVA, parent, ElementFlag::ON_STAFF | ElementFlag::MOVABLE)
 {
     m_ottavaType  = OttavaType::OTTAVA_8VA;
@@ -266,9 +267,9 @@ static const ElementStyle ottavaSegmentStyle {
     { Sid::ottavaMinDistance, Pid::MIN_DISTANCE },
 };
 
-LineSegment* Ottava::createLineSegment(System* parent)
+LineSegment* Ottava::createLineSegment()
 {
-    OttavaSegment* os = new OttavaSegment(this, parent);
+    OttavaSegment* os = new OttavaSegment(this);
     os->setTrack(track());
     os->initElementStyle(&ottavaSegmentStyle);
     return os;

@@ -34,7 +34,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -43,13 +42,13 @@ namespace mu::engraving {
 //   Symbol
 //---------------------------------------------------------
 
-Symbol::Symbol(const ElementType& type, EngravingItem* parent, ElementFlags f)
+Symbol::Symbol(const ElementType& type, EngravingObject* parent, ElementFlags f)
     : BSymbol(type, parent, f)
 {
     m_sym = SymId::accidentalSharp;          // arbitrary valid default
 }
 
-Symbol::Symbol(EngravingItem* parent, ElementFlags f)
+Symbol::Symbol(EngravingObject* parent, ElementFlags f)
     : Symbol(ElementType::SYMBOL, parent, f)
 {
 }
@@ -143,10 +142,10 @@ bool Symbol::setProperty(Pid propertyId, const PropertyValue& v)
         m_symAngle = v.toDouble();
         break;
     default:
-        break;
+        return BSymbol::setProperty(propertyId, v);
     }
     triggerLayout();
-    return BSymbol::setProperty(propertyId, v);
+    return true;
 }
 
 //---------------------------------------------------------
@@ -186,7 +185,7 @@ void Symbol::reset()
 //   FSymbol
 //---------------------------------------------------------
 
-FSymbol::FSymbol(EngravingItem* parent)
+FSymbol::FSymbol(DummyParentOr<EngravingItem> parent)
     : BSymbol(ElementType::FSYMBOL, parent)
 {
     m_code = 0;

@@ -37,42 +37,42 @@
 #include "engraving/editing/paste.h"
 #include "engraving/editing/transaction/transaction.h"
 
+#include "io/path.h"
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
 #include "utils/testutils.h"
 
 using namespace mu::engraving;
 
-static const String COPYPASTE_DATA_DIR(u"copypaste_data/");
+static const muse::io::path_t COPYPASTE_DATA_DIR("copypaste_data/");
 
 class Engraving_CopyPasteTests : public ::testing::Test
 {
 public:
-    void copypaste(const char*);
-    void copypastestaff(const char*);
-    void copypastevoice(const char*, int);
-    void copypastetuplet(const char*);
-    void copypastenote(const String&, Fraction = Fraction(1, 1));
+    void copypaste(const muse::io::path_t& filename);
+    void copypastestaff(const muse::io::path_t& filename);
+    void copypastevoice(const muse::io::path_t& filename, int);
+    void copypastetuplet(const muse::io::path_t& filename);
+    void copypastenote(const muse::io::path_t& filename, Fraction = Fraction(1, 1));
 };
 
 //---------------------------------------------------------
 //    copy measure 2, paste into measure 4
 //---------------------------------------------------------
 
-void Engraving_CopyPasteTests::copypaste(const char* idx)
+void Engraving_CopyPasteTests::copypaste(const muse::io::path_t& filename)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String(u"copypaste%1.mscx").arg(String::fromUtf8(idx)));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + filename + ".mscx");
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();      // src
+    ASSERT_TRUE(m2);
     Measure* m3 = m2->nextMeasure();
+    ASSERT_TRUE(m3);
     Measure* m4 = m3->nextMeasure();      // dst
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
-    EXPECT_TRUE(m3);
-    EXPECT_TRUE(m4);
+    ASSERT_TRUE(m4);
 
     score->select(m2);
     if (score->nstaves() > 1) {
@@ -85,7 +85,7 @@ void Engraving_CopyPasteTests::copypaste(const char* idx)
     QByteArray ba = score->selection().mimeData().toQByteArray();
     mimeData->setData(mimeType, ba);
 
-    EXPECT_TRUE(m4->first()->element(0));
+    ASSERT_TRUE(m4->first()->element(0));
     score->select(m4->first()->element(0));
 
     score->startCmd(TranslatableString::untranslatable("Copy/paste tests"));
@@ -93,120 +93,118 @@ void Engraving_CopyPasteTests::copypaste(const char* idx)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"copypaste%1.mscx").arg(String::fromUtf8(idx)),
-                                            COPYPASTE_DATA_DIR + String(u"copypaste%1-ref.mscx").arg(String::fromUtf8(idx))));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, filename + ".mscx", COPYPASTE_DATA_DIR + filename + "-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste01)
 {
-    copypaste("01");    // start slur
+    copypaste("copypaste01");    // start slur
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste02)
 {
-    copypaste("02");    // end slur
+    copypaste("copypaste02");    // end slur
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste03)
 {
-    copypaste("03");    // slur
+    copypaste("copypaste03");    // slur
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste04)
 {
-    copypaste("04");    // start tie
+    copypaste("copypaste04");    // start tie
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste05)
 {
-    copypaste("05");    // end tie
+    copypaste("copypaste05");    // end tie
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste06)
 {
-    copypaste("06");    // tie
+    copypaste("copypaste06");    // tie
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste07)
 {
-    copypaste("07");    // start ottava
+    copypaste("copypaste07");    // start ottava
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste08)
 {
-    copypaste("08");    // end ottava
+    copypaste("copypaste08");    // end ottava
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste09)
 {
-    copypaste("09");    // ottava
+    copypaste("copypaste09");    // ottava
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste10)
 {
-    copypaste("10");    // two slurs
+    copypaste("copypaste10");    // two slurs
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste11)
 {
-    copypaste("11");    // grace notes
+    copypaste("copypaste11");    // grace notes
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste12)
 {
-    copypaste("12");    // voices
+    copypaste("copypaste12");    // voices
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste19)
 {
-    copypaste("19");    // chord symbols
+    copypaste("copypaste19");    // chord symbols
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste22)
 {
-    copypaste("22");    // cross-staff slur
+    copypaste("copypaste22");    // cross-staff slur
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste23)
 {
-    copypaste("23");    // full measure tuplet 10/8
+    copypaste("copypaste23");    // full measure tuplet 10/8
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste24)
 {
-    copypaste("24");    // more complex non reduced tuplet
+    copypaste("copypaste24");    // more complex non reduced tuplet
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste25)
 {
-    copypaste("25");    // copy full measure rest
+    copypaste("copypaste25");    // copy full measure rest
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste26)
 {
-    copypaste("26");    // Copy chords (#298541)
+    copypaste("copypaste26");    // Copy chords (#298541)
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste27)
 {
-    copypaste("27");    // Paste after local time signature (#18940)
+    copypaste("copypaste27");    // Paste after local time signature (#18940)
 }
 
 //---------------------------------------------------------
 //    copy measure 2 from first staff, paste into staff 2
 //---------------------------------------------------------
 
-void Engraving_CopyPasteTests::copypastevoice(const char* idx, int voice)
+void Engraving_CopyPasteTests::copypastevoice(const muse::io::path_t& filename, int voice)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String(u"copypaste%1.mscx").arg(String::fromUtf8(idx)));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + filename + ".mscx");
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
+    ASSERT_TRUE(m2);
 
     // create a range selection on 2 and 3 beat of first measure
     SegmentType segTypeCR = SegmentType::ChordRest;
@@ -229,21 +227,19 @@ void Engraving_CopyPasteTests::copypastevoice(const char* idx, int voice)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"copypaste%1.mscx").arg(String::fromUtf8(idx)),
-                                            COPYPASTE_DATA_DIR + String(u"copypaste%1-ref.mscx").arg(String::fromUtf8(idx))));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, filename + ".mscx", COPYPASTE_DATA_DIR + filename + "-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste2Voice)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String(u"copypaste13.mscx"));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypaste13.mscx");
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
+    ASSERT_TRUE(m2);
 
     // select 2 chord rests at the start of the first measure
     Segment* s = m1->first(SegmentType::ChordRest);
@@ -266,18 +262,17 @@ TEST_F(Engraving_CopyPasteTests, copypaste2Voice)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"copypaste13.mscx"),
-                                            COPYPASTE_DATA_DIR + String(u"copypaste13-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypaste13.mscx", COPYPASTE_DATA_DIR + "copypaste13-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste2Voice5)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String(u"copypaste17.mscx"));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypaste17.mscx");
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
-    EXPECT_TRUE(m1);
+    ASSERT_TRUE(m1);
 
     // create a range selection from 2 eighth note to the end of first measure
     SegmentType segTypeCR = SegmentType::ChordRest;
@@ -293,7 +288,7 @@ TEST_F(Engraving_CopyPasteTests, copypaste2Voice5)
     QMimeData* mimeData = new QMimeData;
     mimeData->setData(mimeType, score->selection().mimeData().toQByteArray());
 
-    score->cmdDeleteSelection();   //cut
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());   //cut
 
     //paste to quarter rest
     EngravingItem* dest = m1->first()->next(segTypeCR)->next(segTypeCR)->next(segTypeCR)->element(0);
@@ -306,18 +301,17 @@ TEST_F(Engraving_CopyPasteTests, copypaste2Voice5)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"copypaste17.mscx"),
-                                            COPYPASTE_DATA_DIR + String(u"copypaste17-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypaste17.mscx", COPYPASTE_DATA_DIR + "copypaste17-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_CopyPasteTests, copypaste2Voice6)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String(u"copypaste20.mscx"));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypaste20.mscx");
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
-    EXPECT_TRUE(m1);
+    ASSERT_TRUE(m1);
 
     // create a range selection from 2nd eighth note to the end of first measure
     SegmentType segTypeCR = SegmentType::ChordRest;
@@ -345,21 +339,19 @@ TEST_F(Engraving_CopyPasteTests, copypaste2Voice6)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypaste20.mscx"),
-                                            COPYPASTE_DATA_DIR + String("copypaste20-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypaste20.mscx", COPYPASTE_DATA_DIR + "copypaste20-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteOnlySecondVoice)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String("copypaste18.mscx"));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypaste18.mscx");
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
+    ASSERT_TRUE(m2);
 
     score->select(m1, SelectType::RANGE, 0);
 
@@ -381,8 +373,7 @@ TEST_F(Engraving_CopyPasteTests, copypasteOnlySecondVoice)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypaste18.mscx"),
-                                            COPYPASTE_DATA_DIR + String("copypaste18-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypaste18.mscx", COPYPASTE_DATA_DIR + "copypaste18-ref.mscx"));
     delete score;
 }
 
@@ -390,16 +381,15 @@ TEST_F(Engraving_CopyPasteTests, copypasteOnlySecondVoice)
 //    copy measure 2 from first staff, paste into staff 2
 //---------------------------------------------------------
 
-void Engraving_CopyPasteTests::copypastestaff(const char* idx)
+void Engraving_CopyPasteTests::copypastestaff(const muse::io::path_t& filename)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String("copypaste%1.mscx").arg(String::fromUtf8(idx)));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + filename + ".mscx");
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();      // src
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
+    ASSERT_TRUE(m2);
 
     score->select(m2, SelectType::RANGE, 0);
     EXPECT_TRUE(score->selection().canCopy());
@@ -417,23 +407,22 @@ void Engraving_CopyPasteTests::copypastestaff(const char* idx)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypaste%1.mscx").arg(String::fromUtf8(idx)),
-                                            COPYPASTE_DATA_DIR + String("copypaste%1-ref.mscx").arg(String::fromUtf8(idx))));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, filename + ".mscx", COPYPASTE_DATA_DIR + filename + "-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_CopyPasteTests, copypastestaff50)
 {
-    copypastestaff("50");    // staff & slurs
+    copypastestaff("copypaste50");    // staff & slurs
 }
 
 TEST_F(Engraving_CopyPasteTests, copypastePartial)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String("copypaste_partial_01.mscx"));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypaste_partial_01.mscx");
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
-    EXPECT_TRUE(m1);
+    ASSERT_TRUE(m1);
 
     Segment* s = m1->first(SegmentType::ChordRest);
     s = s->next(SegmentType::ChordRest);
@@ -454,21 +443,19 @@ TEST_F(Engraving_CopyPasteTests, copypastePartial)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypaste_partial_01.mscx"),
-                                            COPYPASTE_DATA_DIR + String("copypaste_partial_01-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypaste_partial_01.mscx", COPYPASTE_DATA_DIR + "copypaste_partial_01-ref.mscx"));
     delete score;
 }
 
-void Engraving_CopyPasteTests::copypastetuplet(const char* idx)
+void Engraving_CopyPasteTests::copypastetuplet(const muse::io::path_t& filename)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String("copypaste_tuplet_%1.mscx").arg(String::fromUtf8(idx)));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + filename + ".mscx");
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
+    ASSERT_TRUE(m2);
 
     Segment* s = m1->first(SegmentType::ChordRest);
     score->select(toChord(s->element(0))->notes().at(0));
@@ -488,31 +475,29 @@ void Engraving_CopyPasteTests::copypastetuplet(const char* idx)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypaste_tuplet_%1.mscx").arg(String::fromUtf8(idx)),
-                                            COPYPASTE_DATA_DIR + String("copypaste_tuplet_%1-ref.mscx").arg(String::fromUtf8(idx))));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, filename + ".mscx", COPYPASTE_DATA_DIR + filename + "-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteTuplet01)
 {
-    copypastetuplet("01");
+    copypastetuplet("copypaste_tuplet_01");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteTuplet02)
 {
-    copypastetuplet("02");
+    copypastetuplet("copypaste_tuplet_02");
 }
 
-void Engraving_CopyPasteTests::copypastenote(const String& idx, Fraction scale)
+void Engraving_CopyPasteTests::copypastenote(const muse::io::path_t& filename, Fraction scale)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypasteNote" + idx + ".mscx");
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + filename + ".mscx");
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
+    ASSERT_TRUE(m2);
 
     Segment* s = m2->first(SegmentType::ChordRest);
     score->select(toChord(s->element(0))->notes().at(0));
@@ -524,81 +509,79 @@ void Engraving_CopyPasteTests::copypastenote(const String& idx, Fraction scale)
     QMimeDataAdapter ma(&mimeData);
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0, scale);
     score->endCmd();
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypasteNote" + idx + ".mscx",
-                                            COPYPASTE_DATA_DIR + "copypasteNote" + idx + "-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, filename + ".mscx", COPYPASTE_DATA_DIR + filename + "-ref.mscx"));
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteQtrNoteOntoWholeRest)
 {
-    copypastenote(u"01");
+    copypastenote("copypasteNote01");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteQtrNoteOntoWholeNote)
 {
-    copypastenote(u"02");
+    copypastenote("copypasteNote02");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteQtrNoteOntoQtrRest)
 {
-    copypastenote(u"03");
+    copypastenote("copypasteNote03");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteQtrNoteOntoQtrNote)
 {
-    copypastenote(u"04");
+    copypastenote("copypasteNote04");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteWholeNoteOntoQtrNote)
 {
-    copypastenote(u"05");
+    copypastenote("copypasteNote05");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteWholeNoteOntoQtrRest)
 {
-    copypastenote(u"06");
+    copypastenote("copypasteNote06");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteQtrNoteOntoTriplet)
 {
-    copypastenote(u"07");
+    copypastenote("copypasteNote07");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteWholeNoteOntoTriplet)
 {
-    copypastenote(u"08");
+    copypastenote("copypasteNote08");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteQtrNoteIntoChord)
 {
-    copypastenote(u"09");
+    copypastenote("copypasteNote09");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteQtrNoteOntoMMRest)
 {
-    copypastenote(u"10");
+    copypastenote("copypasteNote10");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteQtrNoteDoubleDuration)
 {
-    copypastenote(u"11", Fraction(2, 1));
+    copypastenote("copypasteNote11", Fraction(2, 1));
 }
 
 TEST_F(Engraving_CopyPasteTests, copyPasteNoteDrumStave)
 {
-    copypastenote(u"12");
+    copypastenote("copypasteNote12");
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteSplitNoteOverBar)
 {
     // Copy first note m2 to last note m1
     MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypasteSplit01.mscx");
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
+    ASSERT_TRUE(m2);
 
     Segment* s = m2->first(SegmentType::ChordRest);
     score->select(toChord(s->element(0))->notes().at(0));
@@ -611,21 +594,19 @@ TEST_F(Engraving_CopyPasteTests, copypasteSplitNoteOverBar)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypasteSplit01.mscx"),
-                                            COPYPASTE_DATA_DIR + "copypasteSplit01-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypasteSplit01.mscx", COPYPASTE_DATA_DIR + "copypasteSplit01-ref.mscx"));
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteSplitTiedNoteOverBar)
 {
     // Copy range first 2 beats of m2 to 2nd to last note m1
     MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypasteSplit02.mscx");
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
+    ASSERT_TRUE(m2);
 
     // create a range selection on 1st to 2nd beat (voice 1) of 2nd measure
     Segment* s = m2->first(SegmentType::ChordRest);
@@ -638,56 +619,52 @@ TEST_F(Engraving_CopyPasteTests, copypasteSplitTiedNoteOverBar)
     QMimeData mimeData;
     mimeData.setData(score->selection().mimeType(), score->selection().mimeData().toQByteArray());
     ChordRest* cr = m1->findChordRest(Fraction(6, 8), 0);
-    EXPECT_TRUE(cr);
+    ASSERT_TRUE(cr);
     score->select(cr->isChord() ? toChord(cr)->upNote() : static_cast<EngravingItem*>(cr));
     score->startCmd(TranslatableString::untranslatable("Copy/paste tests"));
     QMimeDataAdapter ma(&mimeData);
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypasteSplit02.mscx"),
-                                            COPYPASTE_DATA_DIR + "copypasteSplit02-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypasteSplit02.mscx", COPYPASTE_DATA_DIR + "copypasteSplit02-ref.mscx"));
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteSplitNoteOverManyBars)
 {
     // copy first note to last note m2
     MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypasteSplit03.mscx");
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
+    ASSERT_TRUE(m2);
 
     Segment* s = m1->first(SegmentType::ChordRest);
     score->select(toChord(s->element(0))->notes().at(0));
     QMimeData mimeData;
     mimeData.setData(score->selection().mimeType(), score->selection().mimeData().toQByteArray());
     ChordRest* cr = m2->findChordRest(Fraction(19, 8), 0);
-    EXPECT_TRUE(cr);
+    ASSERT_TRUE(cr);
     score->select(cr->isChord() ? toChord(cr)->upNote() : static_cast<EngravingItem*>(cr));
     score->startCmd(TranslatableString::untranslatable("Copy/paste tests"));
     QMimeDataAdapter ma(&mimeData);
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypasteSplit03.mscx"),
-                                            COPYPASTE_DATA_DIR + "copypasteSplit03-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypasteSplit03.mscx", COPYPASTE_DATA_DIR + "copypasteSplit03-ref.mscx"));
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteSplitNoteOverBarDrumStave)
 {
     // Copy first note m2 to last note m1
     MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypasteSplit04.mscx");
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
+    ASSERT_TRUE(m2);
 
     Segment* s = m2->first(SegmentType::ChordRest);
     score->select(toChord(s->element(0))->notes().at(0));
@@ -700,8 +677,7 @@ TEST_F(Engraving_CopyPasteTests, copypasteSplitNoteOverBarDrumStave)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypasteSplit04.mscx"),
-                                            COPYPASTE_DATA_DIR + "copypasteSplit04-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypasteSplit04.mscx", COPYPASTE_DATA_DIR + "copypasteSplit04-ref.mscx"));
 }
 
 //---------------------------------------------------------
@@ -710,16 +686,15 @@ TEST_F(Engraving_CopyPasteTests, copypasteSplitNoteOverBarDrumStave)
 
 TEST_F(Engraving_CopyPasteTests, DISABLED_copypastetremolo)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String("copypaste_tremolo.mscx"));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypaste_tremolo.mscx");
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();
+    ASSERT_TRUE(m2);
     Measure* m3 = m2->nextMeasure();
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
-    EXPECT_TRUE(m3);
+    ASSERT_TRUE(m3);
 
     // create a range selection on 2nd to 3rd beat (voice 1) of first measure
     SegmentType segTypeCR = SegmentType::ChordRest;
@@ -760,28 +735,26 @@ TEST_F(Engraving_CopyPasteTests, DISABLED_copypastetremolo)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypaste_tremolo.mscx"),
-                                            COPYPASTE_DATA_DIR + String("copypaste_tremolo-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypaste_tremolo.mscx", COPYPASTE_DATA_DIR + "copypaste_tremolo-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_CopyPasteTests, copypasteparts)
 {
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String("copypaste_parts.mscx"));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypaste_parts.mscx");
+    ASSERT_TRUE(score);
     // create part
     TestUtils::createPart(score);
 
     // select measures 1-3
     Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
     Measure* m2 = m1->nextMeasure();
+    ASSERT_TRUE(m2);
     Measure* m3 = m2->nextMeasure();
+    ASSERT_TRUE(m3);
     Measure* m4 = m3->nextMeasure();
-
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
-    EXPECT_TRUE(m3);
-    EXPECT_TRUE(m4);
+    ASSERT_TRUE(m4);
 
     score->select(m1);
     score->select(m3, SelectType::RANGE);
@@ -803,23 +776,23 @@ TEST_F(Engraving_CopyPasteTests, copypasteparts)
     Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
     score->endCmd();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypaste_parts.mscx"),
-                                            COPYPASTE_DATA_DIR + String("copypaste_parts-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypaste_parts.mscx", COPYPASTE_DATA_DIR + "copypaste_parts-ref.mscx"));
 }
 
 // Use "repeat list selection" on the first chord in every measure of this score...
 TEST_F(Engraving_CopyPasteTests, repeatListSelection)
 {
     //! [GIVEN] A score with a variation of ChordRests at the start of each measure...
-    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + String("copypaste_repeatListSelection.mscx"));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(COPYPASTE_DATA_DIR + "copypaste_repeatListSelection.mscx");
+    ASSERT_TRUE(score);
 
     //! --
 
     //! 1.0 [GIVEN] A (single note) chord...
     Measure* m = score->firstMeasure();
     ChordRest* cr1 = m ? m->firstChordRest(0) : nullptr;
-    EXPECT_TRUE(cr1 && cr1->isChord());
+    ASSERT_TRUE(cr1);
+    ASSERT_TRUE(cr1->isChord());
 
     //! 1.1 [GIVEN] The parenthesized note...
     std::vector<Note*> notes = toChord(cr1)->notes();
@@ -835,7 +808,10 @@ TEST_F(Engraving_CopyPasteTests, repeatListSelection)
     m = m->next() ? toMeasure(m->next()) : nullptr;
     cr1 = m ? m->firstChordRest(0) : nullptr;
     ChordRest* cr2 = m ? m->firstChordRest(staff2track(1, 0)) : nullptr; // Staff 2, voice 1
-    EXPECT_TRUE(cr1 && cr1->isChord() && cr2 && cr2->isChord());
+    ASSERT_TRUE(cr1);
+    ASSERT_TRUE(cr1->isChord());
+    ASSERT_TRUE(cr2);
+    ASSERT_TRUE(cr2->isChord());
 
     //! 2.1 [GIVEN] All notes from both chords...
     notes = toChord(cr1)->notes();
@@ -851,7 +827,8 @@ TEST_F(Engraving_CopyPasteTests, repeatListSelection)
     //! 3.0 [GIVEN] Chords in two staves...
     m = m->next() ? toMeasure(m->next()) : nullptr;
     cr1 = m ? m->firstChordRest(0) : nullptr;
-    EXPECT_TRUE(cr1 && cr1->isChord());
+    ASSERT_TRUE(cr1);
+    ASSERT_TRUE(cr1->isChord());
 
     //! 3.1 [GIVEN] Some (not all) of the notes from one chord...
     notes.clear();
@@ -868,7 +845,8 @@ TEST_F(Engraving_CopyPasteTests, repeatListSelection)
     //! 4.0 [GIVEN] A chord with a mixture of parentheses...
     m = m->next() ? toMeasure(m->next()) : nullptr;
     cr1 = m ? m->firstChordRest(0) : nullptr;
-    EXPECT_TRUE(cr1 && cr1->isChord());
+    ASSERT_TRUE(cr1);
+    ASSERT_TRUE(cr1->isChord());
 
     //! 4.1 [GIVEN] Some (not all) of the notes the chord...
     score->deselectAll();
@@ -888,7 +866,10 @@ TEST_F(Engraving_CopyPasteTests, repeatListSelection)
     m = m->next() ? toMeasure(m->next()) : nullptr;
     cr1 = m ? m->firstChordRest(0) : nullptr;
     cr2 = m ? m->firstChordRest(1) : nullptr; // Voice 2
-    EXPECT_TRUE(cr1 && cr1->isChord() && cr2 && cr2->isChord());
+    ASSERT_TRUE(cr1);
+    ASSERT_TRUE(cr1->isChord());
+    ASSERT_TRUE(cr2);
+    ASSERT_TRUE(cr2->isChord());
 
     //! 5.1 [GIVEN] All notes from both chords...
     notes = toChord(cr1)->notes();
@@ -908,7 +889,8 @@ TEST_F(Engraving_CopyPasteTests, repeatListSelection)
     Segment* seg = m ? m->first(SegmentType::ChordRest) : nullptr;
     seg = seg ? seg->next(SegmentType::ChordRest) : nullptr;
     cr1 = seg ? seg->cr(0) : nullptr;
-    EXPECT_TRUE(cr1 && cr1->isChord());
+    ASSERT_TRUE(cr1);
+    ASSERT_TRUE(cr1->isChord());
 
     //! 6.1 [GIVEN] The parenthesized note...
     notes = toChord(cr1)->notes();
@@ -921,8 +903,8 @@ TEST_F(Engraving_CopyPasteTests, repeatListSelection)
     //! --
 
     //! [THEN] The result matches our expectations...
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("copypaste_repeatListSelection.mscx"),
-                                            COPYPASTE_DATA_DIR + String("copypaste_repeatListSelection-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "copypaste_repeatListSelection.mscx",
+                                            COPYPASTE_DATA_DIR + "copypaste_repeatListSelection-ref.mscx"));
 
     delete score;
 }

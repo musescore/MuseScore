@@ -29,7 +29,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace muse::io;
 
@@ -73,7 +72,7 @@ void ImageStoreItem::reference(Image* image)
 bool ImageStoreItem::isUsed(Score* score) const
 {
     for (Image* image : m_references) {
-        if (image->score() == score && image->explicitParent()) {
+        if (image->score() == score && image->ownershipParent()) {
             return true;
         }
     }

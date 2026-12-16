@@ -28,8 +28,6 @@
 #include "score.h"
 #include "segment.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 static std::pair<Hairpin*, Hairpin*> findAdjacentHairpins(Dynamic* d)
 {

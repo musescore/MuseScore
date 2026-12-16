@@ -88,6 +88,7 @@
 #include "dom/stafftext.h"
 #include "dom/stem.h"
 #include "dom/stemslash.h"
+#include "dom/system.h"
 #include "dom/systemdivider.h"
 #include "dom/systemtext.h"
 #include "dom/tempotext.h"
@@ -112,7 +113,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace mu::engraving;
 using namespace mu::engraving::rw;
@@ -836,7 +836,7 @@ static void readStaff(Staff* staff, XmlReader& e, ReadContext& ctx)
         } else if (tag == "hideSystemBarLine") {
             staff->setHideSystemBarLine(e.readInt());
         } else if (tag == "keylist") {
-            read400::TRead::read(staff->keyList(), e, ctx);
+            read400::TRead::read(&staff->keyList(), e, ctx);
         } else if (tag == "bracket") {
             int col = e.intAttribute("col", -1);
             if (col == -1) {
@@ -904,7 +904,7 @@ void Read206::readPart206(Part* part, XmlReader& e, ReadContext& ctx)
     while (e.readNextStartElement()) {
         const AsciiStringView tag(e.name());
         if (tag == "Instrument") {
-            Instrument* i = part->m_instruments.instrument(/* tick */ -1);
+            Instrument* i = part->instrument();
             readInstrument206(i, part, e, ctx);
             Drumset* ds = i->drumset();
             Staff* s = part->staff(0);
@@ -1129,7 +1129,6 @@ bool Read206::readNoteProperties206(Note* note, XmlReader& e, ReadContext& ctx)
         note->add(a);
     } else if (tag == "Tie") {
         Tie* tie = Factory::createTie(note);
-        tie->setParent(note);
         tie->setTrack(note->track());
         readTie206(e, ctx, tie);
         tie->setStartNote(note);
@@ -1226,10 +1225,6 @@ bool Read206::readNoteProperties206(Note* note, XmlReader& e, ReadContext& ctx)
             if (sp->isTie()) {
                 note->setTieBack(toTie(sp));
             } else {
-                bool isNoteAnchoredTextLine = sp->isNoteLine() && toNoteLine(sp)->enforceMinLength();
-                if ((sp->isGlissando() || isNoteAnchoredTextLine) && note->explicitParent() && note->explicitParent()->isChord()) {
-                    toChord(note->explicitParent())->setEndsNoteAnchoredLine(true);
-                }
                 note->addSpannerBack(sp);
             }
             ctx.removeSpanner(sp);
@@ -1286,7 +1281,7 @@ bool Read206::readNoteProperties206(Note* note, XmlReader& e, ReadContext& ctx)
             sp->setStartElement(note);
             sp->setTick(ctx.tick());
             note->addSpannerFor(sp);
-            sp->setParent(note);
+            sp->setOwnershipParent(note);
             adjustPlacement(sp);
         }
     } else if (tag == "offset") {
@@ -1414,6 +1409,8 @@ static bool readTextProperties206(XmlReader& e, ReadContext& ctx, TextBase* t)
             t->ryoffset() += .5 * ctx.spatium();           // HACK: bbox is different in 2.x
         }
         adjustPlacement(t);
+    } else if (tag == "subtype") {
+        e.skipCurrentElement();     // unused
     } else if (!read400::TRead::readTextProperties(t, e, ctx)) {
         return false;
     }
@@ -1494,6 +1491,19 @@ void TextReaderContext206::copyProperties(XmlReader& original, XmlReader& derive
 }
 
 //---------------------------------------------------------
+//   convertMScoreFontMarkerSymbols206
+//---------------------------------------------------------
+
+static String convertMScoreFontMarkerSymbols206(const String& xmlText)
+{
+    String s = xmlText;
+    s.replace(u"\ue177", u"<sym>segno</sym>");
+    s.replace(u"\ue178", u"<sym>coda</sym>");
+    s.replace(u"\ue179", u"<sym>codaSquare</sym>");
+    return s;
+}
+
+//---------------------------------------------------------
 //   readText206
 //---------------------------------------------------------
 
@@ -1560,6 +1570,7 @@ static void readMarker(Marker* m, XmlReader& e, ReadContext& ctx)
             tctx.reader().unknown();
         }
     }
+    m->setXmlText(convertMScoreFontMarkerSymbols206(m->xmlText()));
     m->setMarkerType(mt);
 
     CompatUtils::migrateOffsetPre302(m, ctx.mscVersion());
@@ -1604,7 +1615,6 @@ static void readTuplet206(Tuplet* tuplet, XmlReader& e, ReadContext& ctx)
         const AsciiStringView tag(e.name());
         if (tag == "Number") {
             Text* _number = Factory::createText(tuplet);
-            _number->setParent(tuplet);
             _number->setComposition(true);
             tuplet->setNumber(_number);
             // _number reads property defaults from parent tuplet as "composition" is set:
@@ -1644,7 +1654,7 @@ static void readLyrics(Lyrics* lyrics, XmlReader& e, ReadContext& ctx)
         } else if (tag == "Number") {
             _verseNumber = Factory::createText(lyrics);
             readText206(e, ctx, _verseNumber, lyrics);
-            _verseNumber->setParent(lyrics);
+            _verseNumber->setOwnershipParent(lyrics);
         } else if (tag == "style") {
             e.readText();          // ignore style
         } else if (!read400::TRead::readProperties(lyrics, e, ctx)) {
@@ -1715,7 +1725,6 @@ bool Read206::readTupletProperties206(XmlReader& e, ReadContext& ctx, Tuplet* de
         Text* _number = Factory::createText(de);
         de->setNumber(_number);
         _number->setComposition(true);
-        _number->setParent(de);
 //            _number->setSubStyleId(SubStyleId::TUPLET);
 //            initSubStyle(SubStyleId::TUPLET);   // hack: initialize number
         for (auto p : { Pid::FONT_FACE, Pid::FONT_SIZE, Pid::FONT_STYLE, Pid::ALIGN }) {
@@ -1966,7 +1975,6 @@ bool Read206::readChordProperties206(XmlReader& e, ReadContext& ctx, Chord* ch)
         Arpeggio* arpeggio = Factory::createArpeggio(ch);
         arpeggio->setTrack(ch->track());
         read400::TRead::read(arpeggio, e, ctx);
-        arpeggio->setParent(ch);
         ch->add(arpeggio);
     }
     // old glissando format, chord-to-chord, attached to its final chord
@@ -1993,11 +2001,11 @@ bool Read206::readChordProperties206(XmlReader& e, ReadContext& ctx, Chord* ch)
         tcompat.parent = ch;
         read400::TRead::read(tcompat, e, ctx);
         if (tcompat.two) {
-            tcompat.two->setParent(ch);
+            tcompat.two->setOwnershipParent(ch);
             tcompat.two->setDurationType(ch->durationType());
             ch->setTremoloTwoChord(tcompat.two, false);
         } else if (tcompat.single) {
-            tcompat.single->setParent(ch);
+            tcompat.single->setOwnershipParent(ch);
             tcompat.single->setDurationType(ch->durationType());
             ch->setTremoloSingleChord(tcompat.single);
         } else {
@@ -2113,7 +2121,6 @@ static void readChord(Chord* chord, XmlReader& e, ReadContext& ctx)
             Note* note = Factory::createNote(chord);
             // the note needs to know the properties of the track it belongs to
             note->setTrack(chord->track());
-            note->setParent(chord);
             readNote206(note, e, ctx);
             chord->add(note);
         } else if (tag == "Stem") {
@@ -2358,7 +2365,6 @@ void Read206::readTrill206(XmlReader& e, ReadContext& ctx, Trill* t)
         } else if (tag == "Accidental") {
             Accidental* _accidental = Factory::createAccidental(t);
             readAccidental206(_accidental, e, ctx);
-            _accidental->setParent(t);
             t->setAccidental(_accidental);
             if (t->ornament()) {
                 t->ornament()->setTrillOldCompatAccidental(_accidental);
@@ -2509,12 +2515,12 @@ EngravingItem* Read206::readArticulation(EngravingItem* parent, XmlReader& e, Re
             case SymId::fermataLongBelow:
             case SymId::fermataVeryLongAbove:
             case SymId::fermataVeryLongBelow: {
-                Fermata* fe = Factory::createFermata(ctx.dummy()->segment());
-                fe->setSymIdAndTimeStretch(sym);
+                Fermata* fe = Factory::createFermata(ctx.dummy());
+                fe->setFermataTypeAndTimeStretch(Fermata::fermataTypeFromSymId(sym));
                 el = fe;
             } break;
             default:
-                Articulation* ar = Factory::createArticulation(ctx.dummy()->chord());
+                Articulation* ar = Factory::createArticulation(ctx.dummy());
                 ar->setSymId(sym);
                 ar->setDirection(direction);
                 el = ar;
@@ -2547,8 +2553,8 @@ EngravingItem* Read206::readArticulation(EngravingItem* parent, XmlReader& e, Re
     }
     // Special case for "no type" = ufermata, with missing subtype tag
     if (!el) {
-        Fermata* f = Factory::createFermata(ctx.dummy()->segment());
-        f->setSymIdAndTimeStretch(sym);
+        Fermata* f = Factory::createFermata(ctx.dummy());
+        f->setFermataTypeAndTimeStretch(Fermata::fermataTypeFromSymId(sym));
         el = f;
     }
     if (el->isFermata()) {
@@ -2577,7 +2583,7 @@ static bool readSlurTieProperties(XmlReader& e, ReadContext& ctx, SlurTie* st)
     } else if (tag == "lineType") {
         st->setStyleType(static_cast<SlurStyleType>(e.readInt()));
     } else if (tag == "SlurSegment") {
-        SlurTieSegment* s = st->newSlurTieSegment(ctx.dummy()->system());
+        SlurTieSegment* s = st->newSlurTieSegment();
         st->add(s);
         read400::TRead::read(s, e, ctx);
     } else if (!TRead::readItemProperties(st, e, ctx)) {
@@ -2682,7 +2688,7 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
         } else if (tag == "BarLine") {
             Fermata* fermataAbove = nullptr;
             Fermata* fermataBelow = nullptr;
-            BarLine* bl = Factory::createBarLine(ctx.dummy()->segment());
+            BarLine* bl = Factory::createBarLine(ctx.dummy());
             bl->setTrack(ctx.track());
             while (e.readNextStartElement()) {
                 const AsciiStringView t(e.name());
@@ -2754,7 +2760,6 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
             segment = m->getSegment(SegmentType::ChordRest, ctx.tick());
             Chord* chord = Factory::createChord(segment);
             chord->setTrack(ctx.track());
-            chord->setParent(segment);
             readChord(chord, e, ctx);
             if (chord->noteType() != NoteType::NORMAL) {
                 graceNotes.push_back(chord);
@@ -2774,7 +2779,6 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
             if (m->isMMRest()) {
                 segment = m->getSegment(SegmentType::ChordRest, ctx.tick());
                 MMRest* mmr = Factory::createMMRest(segment);
-                mmr->setParent(segment);
                 mmr->setTrack(ctx.track());
                 read400::TRead::read(mmr, e, ctx);
                 mmr->setTicks(m->ticks());
@@ -2787,7 +2791,6 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
                 rest->setDurationType(DurationType::V_MEASURE);
                 rest->setTicks(m->timesig() / timeStretch);
                 rest->setTrack(ctx.track());
-                rest->setParent(segment);
                 readRest(rest, e, ctx);
                 segment->add(rest);
 
@@ -2799,7 +2802,7 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
                 ctx.incTick(rest->actualTicks());
             }
         } else if (tag == "Breath") {
-            Breath* breath = Factory::createBreath(ctx.dummy()->segment());
+            Breath* breath = Factory::createBreath(ctx.dummy());
             breath->setTrack(ctx.track());
             breath->setPlacement(PlacementV::ABOVE);
             Fraction tick = ctx.tick();
@@ -2881,7 +2884,7 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
             } else if (tag == "HairPin") {
                 Read206::readHairpin206(e, ctx, toHairpin(sp));
             } else if (tag == "Trill") {
-                Ornament* ornament = Factory::createOrnament(m->score()->dummy()->chord());
+                Ornament* ornament = Factory::createOrnament(m->score()->dummy());
                 toTrill(sp)->setOrnament(ornament);
                 Read206::readTrill206(e, ctx, toTrill(sp));
             } else {
@@ -2908,7 +2911,7 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
             lastTick = ctx.tick();
             ctx.incTick(m->ticks());
         } else if (tag == "Clef") {
-            Clef* clef = Factory::createClef(ctx.dummy()->segment());
+            Clef* clef = Factory::createClef(ctx.dummy());
             clef->setTrack(ctx.track());
             read400::TRead::read(clef, e, ctx);
             clef->setGenerated(false);
@@ -2971,7 +2974,7 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
 
             segment->add(clef);
         } else if (tag == "TimeSig") {
-            TimeSig* ts = Factory::createTimeSig(ctx.dummy()->segment());
+            TimeSig* ts = Factory::createTimeSig(ctx.dummy());
             ts->setTrack(ctx.track());
             read400::TRead::read(ts, e, ctx);
             // if time sig not at beginning of measure => courtesy time sig
@@ -2998,7 +3001,7 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
                 }
             }
         } else if (tag == "KeySig") {
-            KeySig* ks = Factory::createKeySig(ctx.dummy()->segment());
+            KeySig* ks = Factory::createKeySig(ctx.dummy());
             ks->setTrack(ctx.track());
             read400::TRead::read(ks, e, ctx);
             Fraction curTick = ctx.tick();
@@ -3017,9 +3020,9 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
             if (styleName == "System" || styleName == "Tempo"
                 || styleName == "Marker" || styleName == "Jump"
                 || styleName == "Volta") {    // TODO: is it possible to get it from style?
-                t = Factory::createSystemText(ctx.dummy()->segment());
+                t = Factory::createSystemText(ctx.dummy());
             } else {
-                t = Factory::createStaffText(ctx.dummy()->segment());
+                t = Factory::createStaffText(ctx.dummy());
             }
             t->setTrack(ctx.track());
             readTextPropertyStyle206(tctx.tag(), ctx, t, t);
@@ -3126,7 +3129,6 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
             Tuplet* tuplet = Factory::createTuplet(m);
             tuplet->setTrack(ctx.track());
             tuplet->setTick(ctx.tick());
-            tuplet->setParent(m);
             readTuplet206(tuplet, e, ctx);
             ctx.addTuplet(tupletId, tuplet);
         } else if (tag == "startRepeat") {
@@ -3157,10 +3159,9 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
             m->setStaffStemless(staffIdx, e.readInt());
         } else if (tag == "Beam") {
             int beamId = e.attribute("id").toInt();
-            Beam* beam = Factory::createBeam(ctx.dummy()->system());
+            Beam* beam = Factory::createBeam(ctx.score());
             beam->setTrack(ctx.track());
             read400::TRead::read(beam, e, ctx);
-            beam->resetExplicitParent();
             ctx.addBeam(beamId, beam);
         } else if (tag == "Segment") {
             if (segment) {
@@ -3172,17 +3173,15 @@ static void readMeasure206(Measure* m, int staffIdx, XmlReader& e, ReadContext& 
             MeasureNumber* noText = new MeasureNumber(m);
             readText206(e, ctx, noText, m);
             noText->setTrack(ctx.track());
-            noText->setParent(m);
             m->setMeasureNumber(noText->staffIdx(), noText);
         } else if (tag == "SystemDivider") {
-            SystemDivider* sd = new SystemDivider(ctx.dummy()->system());
+            SystemDivider* sd = new SystemDivider(ctx.dummy());
             read400::TRead::read(sd, e, ctx);
             m->add(sd);
         } else if (tag == "Ambitus") {
             segment = m->getSegment(SegmentType::Ambitus, ctx.tick());
             Ambitus* range = Factory::createAmbitus(segment);
             readAmbitus(range, e, ctx);
-            range->setParent(segment);                // a parent segment is needed for setTrack() to work
             range->setTrack(trackZeroVoice(ctx.track()));
             segment->add(range);
         } else if (tag == "multiMeasureRest") {
@@ -3213,11 +3212,11 @@ static void readBox(Box* b, XmlReader& e, ReadContext& ctx)
     while (e.readNextStartElement()) {
         const AsciiStringView tag(e.name());
         if (tag == "HBox") {
-            HBox* hb = Factory::createHBox(b->score()->dummy()->system());
+            HBox* hb = Factory::createHBox(b->score());
             read400::TRead::read(hb, e, ctx);
             b->add(hb);
         } else if (tag == "VBox") {
-            VBox* vb = Factory::createVBox(b->score()->dummy()->system());
+            VBox* vb = Factory::createVBox(b->score());
             read400::TRead::read(vb, e, ctx);
             b->add(vb);
         } else if (tag == "Text") {
@@ -3264,7 +3263,7 @@ static void readStaffContent206(Score* score, XmlReader& e, ReadContext& ctx)
                 readMeasureLast = true;
 
                 Measure* measure = nullptr;
-                measure = Factory::createMeasure(score->dummy()->system());
+                measure = Factory::createMeasure(score);
                 measure->setTick(ctx.tick());
                 //
                 // inherit timesig from previous measure
@@ -3325,7 +3324,7 @@ static void readStaffContent206(Score* score, XmlReader& e, ReadContext& ctx)
             if (tag == "Measure") {
                 if (measure == 0) {
                     LOGD("Score::readStaff(): missing measure!");
-                    measure = Factory::createMeasure(score->dummy()->system());
+                    measure = Factory::createMeasure(score);
                     measure->setTick(ctx.tick());
                     score->measures()->append(measure);
                 }
@@ -3573,7 +3572,7 @@ bool Read206::readScoreTag(Score* score, XmlReader& e, ReadContext& ctx)
 
     score->setFileDivision(Constants::DIVISION);
 
-    score->setUpTempoMap();
+    score->updateTicksAndTimeSigMap();
     if (score->isMaster()) {
         // While reading the score, some elements might use `score->repeatList()` (which is incorrect
         // anyway, because the repeatList will be incomplete because the score is incomplete, but some
@@ -3709,15 +3708,12 @@ Ret Read206::readScoreFile(Score* score, XmlReader& e, ReadInOutData* out)
         }
     }
 
-    compat::CompatUtils::doCompatibilityConversions(score->masterScore());
-
     return make_ok();
 }
 
-bool Read206::pasteStaff(XmlReader&, Segment*, staff_idx_t, Fraction)
+void Read206::pasteStaff(Transaction&, XmlReader&, Segment*, staff_idx_t, Fraction)
 {
     UNREACHABLE;
-    return false;
 }
 
 void Read206::pasteSymbols(XmlReader&, ChordRest*)

@@ -38,20 +38,37 @@ using namespace mu::appshell;
 static const muse::Uri PROJECT_PAGE_URI("musescore://notation");
 
 static const std::vector<Command> PROJECT_PAGE_COMMANDS = {
-    DOCK_TOGGLE_PLAYBACK_COMMAND,
-    DOCK_TOGGLE_NOTEINPUT_COMMAND,
-    DOCK_TOGGLE_PALETTES_COMMAND,
-    DOCK_TOGGLE_INSTRUMENTS_COMMAND,
-    DOCK_TOGGLE_PROPERTIES_COMMAND,
-    DOCK_TOGGLE_SELECTION_FILTER_COMMAND,
-    DOCK_TOGGLE_UNDO_HISTORY_COMMAND,
-    DOCK_TOGGLE_NAVIGATOR_COMMAND,
-    DOCK_TOGGLE_BRAILLE_COMMAND,
-    DOCK_TOGGLE_TIMELINE_COMMAND,
-    DOCK_TOGGLE_MIXER_COMMAND,
-    DOCK_TOGGLE_PIANO_KEYBOARD_COMMAND,
-    DOCK_TOGGLE_PERCUSSION_COMMAND,
-    DOCK_TOGGLE_STATUSBAR_COMMAND,
+    TogglePlaybackDockCommand::id,
+    ToggleNoteInputDockCommand::id,
+    TogglePalettesDockCommand::id,
+    ToggleInstrumentsDockCommand::id,
+    TogglePropertiesDockCommand::id,
+    ToggleSelectionFilterDockCommand::id,
+    ToggleUndoHistoryDockCommand::id,
+    ToggleNavigatorDockCommand::id,
+    ToggleBrailleDockCommand::id,
+    ToggleTimelineDockCommand::id,
+    ToggleMixerDockCommand::id,
+    TogglePianoKeyboardDockCommand::id,
+    TogglePercussionDockCommand::id,
+    ToggleStatusBarDockCommand::id,
+};
+
+static const std::map<rcommand::Command, DockName> DOCK_TOGGLE_COMMANDS = {
+    { TogglePlaybackDockCommand::id, PLAYBACK_TOOLBAR_NAME },
+    { ToggleNoteInputDockCommand::id, NOTE_INPUT_BAR_NAME },
+    { TogglePalettesDockCommand::id, PALETTES_PANEL_NAME },
+    { ToggleInstrumentsDockCommand::id, LAYOUT_PANEL_NAME },
+    { TogglePropertiesDockCommand::id, PROPERTIES_PANEL_NAME },
+    { ToggleSelectionFilterDockCommand::id, SELECTION_FILTERS_PANEL_NAME },
+    { ToggleUndoHistoryDockCommand::id, UNDO_HISTORY_PANEL_NAME },
+    { ToggleNavigatorDockCommand::id, NOTATION_NAVIGATOR_PANEL_NAME },
+    { ToggleBrailleDockCommand::id, NOTATION_BRAILLE_PANEL_NAME },
+    { ToggleTimelineDockCommand::id, TIMELINE_PANEL_NAME },
+    { ToggleMixerDockCommand::id, MIXER_PANEL_NAME },
+    { TogglePianoKeyboardDockCommand::id, PIANO_KEYBOARD_PANEL_NAME },
+    { TogglePercussionDockCommand::id, PERCUSSION_PANEL_NAME },
+    { ToggleStatusBarDockCommand::id, NOTATION_STATUSBAR_NAME },
 };
 
 std::string AppshellCommandsState::moduleName() const
@@ -67,15 +84,15 @@ void AppshellCommandsState::init()
     }
 
     mainWindow()->isFullScreenChanged().onNotify(this, [this]() {
-        updateCommandStates({ APP_FULLSCREEN_COMMAND });
+        updateCommandStates({ FullScreenCommand::id });
     });
 
     appShellState()->isNotationNavigatorVisibleChanged().onNotify(this, [this]() {
-        updateCommandStates({ DOCK_TOGGLE_NAVIGATOR_COMMAND });
+        updateCommandStates({ ToggleNavigatorDockCommand::id });
     });
 
     brailleConfiguration()->braillePanelEnabledChanged().onNotify(this, [this]() {
-        updateCommandStates({ DOCK_TOGGLE_BRAILLE_COMMAND });
+        updateCommandStates({ ToggleBrailleDockCommand::id });
     });
 
     dockWindowProvider()->windowChanged().onNotify(this, [this]() {
@@ -88,7 +105,7 @@ void AppshellCommandsState::init()
             std::vector<Command> commands;
             commands.reserve(dockNames.size());
             for (const QString& dockName : dockNames) {
-                Command cmd = commandsController()->dockToggleCommand(dockName);
+                Command cmd = muse::key(DOCK_TOGGLE_COMMANDS, dockName);
                 if (cmd.isValid()) {
                     commands.push_back(std::move(cmd));
                 }
@@ -129,7 +146,7 @@ void AppshellCommandsState::updateCommandStates(const std::vector<Command>& comm
 
 CommandState AppshellCommandsState::commandState(const Command& command) const
 {
-    if (command == APP_FULLSCREEN_COMMAND) {
+    if (command == FullScreenCommand::id) {
         return CommandState(true, mainWindow()->isFullScreen());
     }
 
@@ -139,15 +156,15 @@ CommandState AppshellCommandsState::commandState(const Command& command) const
         }
     }
 
-    if (command == DOCK_TOGGLE_NAVIGATOR_COMMAND) {
+    if (command == ToggleNavigatorDockCommand::id) {
         return CommandState(true, appShellState()->isNotationNavigatorVisible());
     }
 
-    if (command == DOCK_TOGGLE_BRAILLE_COMMAND) {
+    if (command == ToggleBrailleDockCommand::id) {
         return CommandState(true, brailleConfiguration()->braillePanelEnabled());
     }
 
-    const DockName dockName = commandsController()->commandDockName(command);
+    const DockName dockName = muse::value(DOCK_TOGGLE_COMMANDS, command);
     if (!dockName.isEmpty()) {
         const IDockWindow* window = dockWindowProvider()->window();
         bool opened = window ? window->isDockOpen(dockName) : false;

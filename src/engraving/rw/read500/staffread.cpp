@@ -46,7 +46,7 @@ void StaffRead::readStaff(Score* score, XmlReader& e, ReadContext& ctx)
             const AsciiStringView tag(e.name());
 
             if (tag == "Measure") {
-                Measure* measure = Factory::createMeasure(ctx.dummy()->system());
+                Measure* measure = Factory::createMeasure(ctx.score());
                 measure->setTick(ctx.tick());
                 ctx.setCurrentMeasureIndex(measureIdx++);
                 //
@@ -75,11 +75,6 @@ void StaffRead::readStaff(Score* score, XmlReader& e, ReadContext& ctx)
                         m1->setMMRest(measure);
                         measure->setTick(m1->tick());
                         measure->setPrev(m1->prev());
-
-                        if (ctx.score()->style().styleB(Sid::createMultiMeasureRests)) {
-                            m1->setTicks(measure->timesig());
-                            m1->setTimesig(measure->timesig());
-                        }
                     }
                 }
             } else if (tag == "HBox" || tag == "VBox" || tag == "TBox" || tag == "FBox") {
@@ -105,7 +100,7 @@ void StaffRead::readStaff(Score* score, XmlReader& e, ReadContext& ctx)
             if (tag == "Measure") {
                 if (measure == 0) {
                     LOGD("Score::readStaff(): missing measure!");
-                    measure = Factory::createMeasure(ctx.dummy()->system());
+                    measure = Factory::createMeasure(ctx.score());
                     measure->setTick(ctx.tick());
                     score->measures()->append(measure);
                 }

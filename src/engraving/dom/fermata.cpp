@@ -22,6 +22,8 @@
 
 #include "fermata.h"
 
+#include "containers.h"
+
 #include "types/symnames.h"
 #include "types/translatablestring.h"
 
@@ -37,7 +39,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -53,11 +54,10 @@ static const ElementStyle fermataStyle {
 //   Fermata
 //---------------------------------------------------------
 
-Fermata::Fermata(EngravingItem* parent)
+Fermata::Fermata(DummyParentOr<Segment> parent)
     : EngravingItem(ElementType::FERMATA, parent, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
 {
     setPlacement(PlacementV::ABOVE);
-    m_symId = SymId::noSym;
     setPlay(true);
     initElementStyle(&fermataStyle);
 }
@@ -68,12 +68,7 @@ Fermata::Fermata(EngravingItem* parent)
 
 int Fermata::subtype() const
 {
-    String s = String::fromAscii(SymNames::nameForSymId(m_symId).ascii());
-    if (s.endsWith(u"Below")) {
-        return int(SymNames::symIdByName(s.left(s.size() - 5) + u"Above"));
-    } else {
-        return int(m_symId);
-    }
+    return int(m_fermataType);
 }
 
 //---------------------------------------------------------
@@ -82,7 +77,7 @@ int Fermata::subtype() const
 
 muse::TranslatableString Fermata::subtypeUserName() const
 {
-    return SymNames::userNameForSymId(symId());
+    return SymNames::userNameForSymId(symIdForFermataType(m_fermataType, placeAbove()));
 }
 
 //---------------------------------------------------------
@@ -92,7 +87,7 @@ muse::TranslatableString Fermata::subtypeUserName() const
 Measure* Fermata::measure() const
 {
     Segment* s = segment();
-    return toMeasure(s ? s->explicitParent() : 0);
+    return toMeasure(s ? s->ownershipParent() : 0);
 }
 
 //---------------------------------------------------------
@@ -102,7 +97,7 @@ Measure* Fermata::measure() const
 System* Fermata::system() const
 {
     Measure* m = measure();
-    return toSystem(m ? m->explicitParent() : 0);
+    return m ? m->system() : nullptr;
 }
 
 //---------------------------------------------------------
@@ -112,7 +107,7 @@ System* Fermata::system() const
 Page* Fermata::page() const
 {
     System* s = system();
-    return toPage(s ? s->explicitParent() : 0);
+    return s ? s->page() : nullptr;
 }
 
 //---------------------------------------------------------
@@ -122,7 +117,7 @@ Page* Fermata::page() const
 std::vector<LineF> Fermata::dragAnchorLines() const
 {
     std::vector<LineF> result;
-    result.push_back(LineF(canvasPos(), parentItem()->canvasPos()));
+    result.push_back(LineF(canvasPos(), layoutParent()->canvasPos()));
     return result;
 }
 
@@ -133,8 +128,10 @@ std::vector<LineF> Fermata::dragAnchorLines() const
 PropertyValue Fermata::getProperty(Pid propertyId) const
 {
     switch (propertyId) {
+    case Pid::FERMATA_TYPE:
+        return m_fermataType;
     case Pid::SYMBOL:
-        return PropertyValue::fromValue(m_symId);
+        return PropertyValue::fromValue(symIdForFermataType(m_fermataType, placeAbove()));
     case Pid::TIME_STRETCH:
         return timeStretch();
     case Pid::PLAY:
@@ -151,28 +148,17 @@ PropertyValue Fermata::getProperty(Pid propertyId) const
 bool Fermata::setProperty(Pid propertyId, const PropertyValue& v)
 {
     switch (propertyId) {
-    case Pid::SYMBOL:
-        setSymIdAndTimeStretch(v.value<SymId>());
+    case Pid::FERMATA_TYPE:
+        setFermataTypeAndTimeStretch(v.value<FermataType>());
         break;
-    case Pid::PLACEMENT: {
-        PlacementV p = v.value<PlacementV>();
-        if (p != placement()) {
-            String s = String::fromAscii(SymNames::nameForSymId(m_symId).ascii());
-            bool up = placeAbove();
-            if (s.endsWith(up ? u"Above" : u"Below")) {
-                String s2 = s.left(s.size() - 5) + (up ? u"Below" : u"Above");
-                m_symId = SymNames::symIdByName(s2);
-            }
-            setPlacement(p);
-        }
-    }
-    break;
+    case Pid::SYMBOL:
+        setFermataTypeAndTimeStretch(fermataTypeFromSymId(v.value<SymId>()));
+        break;
     case Pid::PLAY:
         setPlay(v.toBool());
         break;
     case Pid::TIME_STRETCH:
         setTimeStretch(v.toDouble());
-        score()->setUpTempoMapLater();
         break;
     default:
         return EngravingItem::setProperty(propertyId, v);
@@ -198,6 +184,7 @@ PropertyValue Fermata::propertyDefault(Pid propertyId) const
         case FermataType::ShortHenze:
             return 1.5;
         case FermataType::Normal:
+        case FermataType::Curlew:
         case FermataType::Undefined:
             return 2.0;
         case FermataType::Long:
@@ -245,38 +232,41 @@ double Fermata::mag() const
     return m;
 }
 
-void Fermata::setSymIdAndTimeStretch(SymId id)
+void Fermata::setFermataTypeAndTimeStretch(FermataType type)
 {
-    m_symId = id;
+    m_fermataType = type;
     m_timeStretch = m_timeStretch == -1 ? propertyDefault(Pid::TIME_STRETCH).value<double>() : -1;
 }
 
-FermataType Fermata::fermataType() const
+struct FermataSymIds {
+    SymId above = SymId::noSym;
+    SymId below = SymId::noSym;
+};
+
+const std::unordered_map<FermataType, FermataSymIds> FERMATA_TYPES = {
+    { FermataType::VeryShort,  { SymId::fermataVeryShortAbove,  SymId::fermataVeryShortBelow } },
+    { FermataType::Short,      { SymId::fermataShortAbove,      SymId::fermataShortBelow } },
+    { FermataType::ShortHenze, { SymId::fermataShortHenzeAbove, SymId::fermataShortHenzeBelow } },
+    { FermataType::Normal,     { SymId::fermataAbove,           SymId::fermataBelow } },
+    { FermataType::Long,       { SymId::fermataLongAbove,       SymId::fermataLongBelow } },
+    { FermataType::LongHenze,  { SymId::fermataLongHenzeAbove,  SymId::fermataLongHenzeBelow } },
+    { FermataType::VeryLong,   { SymId::fermataVeryLongAbove,   SymId::fermataVeryLongBelow } },
+    { FermataType::Curlew,     { SymId::curlewSign,             SymId::curlewSign } },
+};
+
+SymId Fermata::symIdForFermataType(FermataType type, bool above)
 {
-    static const std::unordered_map<SymId, FermataType> FERMATA_TYPES = {
-        { SymId::fermataAbove, FermataType::Normal },
-        { SymId::fermataBelow, FermataType::Normal },
-        { SymId::fermataLongAbove, FermataType::Long },
-        { SymId::fermataLongBelow, FermataType::Long },
-        { SymId::fermataLongHenzeAbove, FermataType::LongHenze },
-        { SymId::fermataLongHenzeBelow, FermataType::LongHenze },
-        { SymId::fermataVeryLongAbove, FermataType::VeryLong },
-        { SymId::fermataVeryLongBelow, FermataType::VeryLong },
-        { SymId::fermataShortHenzeAbove, FermataType::ShortHenze },
-        { SymId::fermataShortHenzeBelow, FermataType::ShortHenze },
-        { SymId::fermataVeryShortAbove, FermataType::VeryShort },
-        { SymId::fermataVeryShortBelow, FermataType::VeryShort },
-        { SymId::fermataShortAbove, FermataType::Short },
-        { SymId::fermataShortBelow, FermataType::Short },
-    };
+    const FermataSymIds symIds = muse::value(FERMATA_TYPES, type, FermataSymIds());
+    return above ? symIds.above : symIds.below;
+}
 
-    auto search = FERMATA_TYPES.find(symId());
+FermataType Fermata::fermataTypeFromSymId(SymId id)
+{
+    const auto it = std::find_if(FERMATA_TYPES.cbegin(), FERMATA_TYPES.cend(), [id](const auto& pair) {
+        return pair.second.above == id || pair.second.below == id;
+    });
 
-    if (search != FERMATA_TYPES.cend()) {
-        return search->second;
-    }
-
-    return FermataType::Undefined;
+    return it != FERMATA_TYPES.cend() ? it->first : FermataType::Undefined;
 }
 
 //---------------------------------------------------------
@@ -285,29 +275,12 @@ FermataType Fermata::fermataType() const
 
 String Fermata::accessibleInfo() const
 {
-    return String(u"%1: %2").arg(EngravingItem::accessibleInfo(), SymNames::translatedUserNameForSymId(symId()));
+    return String(u"%1: %2").arg(EngravingItem::accessibleInfo(),
+                                 SymNames::translatedUserNameForSymId(symIdForFermataType(m_fermataType, placeAbove())));
 }
 
 Sid Fermata::defaultPosSid() const
 {
     return placeAbove() ? Sid::fermataPosAbove : Sid::fermataPosBelow;
-}
-
-void Fermata::added()
-{
-    IF_ASSERT_FAILED(score()) {
-        return;
-    }
-
-    score()->setUpTempoMapLater();
-}
-
-void Fermata::removed()
-{
-    IF_ASSERT_FAILED(score()) {
-        return;
-    }
-
-    score()->setUpTempoMapLater();
 }
 }

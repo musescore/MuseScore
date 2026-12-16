@@ -60,13 +60,26 @@ void SymbolDialog::createSymbols()
     engravingFonts()->fontByName(f->name());
     m_symbolsWidget->clear();
     auto paletteScore = paletteScoreProvider()->paletteScore();
-    for (SymId symId : Smufl::smuflRanges().at(range)) {
+    auto appendSymbol = [&](SymId symId) {
         String symName = SymNames::translatedUserNameForSymId(symId);
         if (search->text().isEmpty()
             || symName.toQString().contains(search->text(), Qt::CaseInsensitive)) {
             auto s = std::make_shared<Symbol>(paletteScore->dummy());
             s->setSym(symId, f);
             m_symbolsWidget->appendElement(s, symName);
+        }
+    };
+
+    // The SMuFL ranges don't list the oversized noteheads: add each after its regular one
+    for (SymId symId : Smufl::smuflRanges().at(range)) {
+        appendSymbol(symId);
+        if (!f->hasOversizedNoteheadsSupport()) {
+            continue;
+        }
+        for (const auto& [regular, oversized] : Smufl::OVERSIZED_NOTEHEADS) {
+            if (symId == regular && f->symCode(oversized) != f->symCode(regular)) {
+                appendSymbol(oversized);
+            }
         }
     }
 }
@@ -82,7 +95,7 @@ SymbolDialog::SymbolDialog(const QString& s, QWidget* parent)
     range = s;          // smufl symbol range
     int idx = 0;
     int currentIndex = 0;
-    Score* score = globalContext()->currentNotation()->elements()->msScore();
+    Score* score = projectSession()->currentNotation()->elements()->msScore();
     std::string styleFont = score ? score->style().styleSt(Sid::musicalSymbolFont).toStdString() : "";
     for (const IEngravingFontPtr& f : engravingFonts()->fonts()) {
         fontList->addItem(QString::fromStdString(f->name()));

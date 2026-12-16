@@ -45,6 +45,7 @@
 #include "../dom/tremolotwochord.h"
 
 #include "addremoveelement.h"
+#include "editerror.h"
 #include "editmeasures.h"
 #include "editspanner.h"
 #include "edittremolo.h"
@@ -53,7 +54,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 //---------------------------------------------------------
@@ -207,7 +207,7 @@ bool EditTimeSig::rewriteMeasures(Transaction& tx, Score* score, Measure* startM
         Measure* newLastMeasure = nullptr;
         Fraction tick     = startMeasure->tick();
         for (int i = 0; i < newMeasures; ++i) {
-            Measure* m = Factory::createMeasure(s->dummy()->system());
+            Measure* m = Factory::createMeasure(s);
             m->setPrev(newLastMeasure);
             if (newLastMeasure) {
                 newLastMeasure->setNext(m);
@@ -232,7 +232,7 @@ bool EditTimeSig::rewriteMeasures(Transaction& tx, Score* score, Measure* startM
         score->undoInsertTime(endMeasure->endTick(), fill);
     }
 
-    if (!range.write(score->masterScore(), startMeasure->tick())) {
+    if (!range.write(tx, score->masterScore(), startMeasure->tick())) {
         return false;
     }
 
@@ -326,7 +326,7 @@ bool EditTimeSig::rewriteMeasures(Transaction& tx, Score* score, Measure* fm, co
 
             if (!rewriteMeasures(tx, score, fm1, lm, ns, staffIdx)) {
                 if (staffIdx != muse::nidx) {
-                    MScore::setError(MsError::CANNOT_CHANGE_LOCAL_TIMESIG_MEASURE_NOT_EMPTY);
+                    tx.fail(EditError::CANNOT_CHANGE_LOCAL_TIMESIG_MEASURE_NOT_EMPTY);
                     // restore measure rests that were prematurely modified
                     Fraction fr(score->staff(staffIdx)->timeSig(fm->tick())->sig());
                     for (Measure* m = fm1; m; m = m->nextMeasure()) {
@@ -362,10 +362,10 @@ bool EditTimeSig::rewriteMeasures(Transaction& tx, Score* score, Measure* fm, co
             if (sectionBreak) {
                 // reinstate section break, then stop rewriting
                 if (measure && measure->prevMeasure()) {
-                    sectionBreak->setParent(measure->prevMeasure());
+                    sectionBreak->setOwnershipParent(measure->prevMeasure());
                     score->undoAddElement(sectionBreak);
                 } else if (!measure) {
-                    sectionBreak->setParent(score->lastMeasure());
+                    sectionBreak->setOwnershipParent(score->lastMeasure());
                     score->undoAddElement(sectionBreak);
                 } else {
                     LOGD("unable to restore section break");
@@ -430,7 +430,7 @@ bool EditTimeSig::rewriteMeasures(Transaction& tx, Score* score, Measure* fm, co
                            ? toTimeSig(endOfMeasureTimeSigSeg->element(staff2track(i))) : score->staff(i)->timeSig(nm->tick());
             if (ots) {
                 TimeSig* nts = Factory::copyTimeSig(*ots);
-                nts->setParent(timeSigSeg);
+                nts->setOwnershipParent(timeSigSeg);
                 if (sectionBreak) {
                     nts->setGenerated(false);
                     nts->setShowCourtesySig(false);
@@ -600,7 +600,7 @@ void EditTimeSig::addTimeSig(Transaction& tx, Score* score, Measure* fm, staff_i
                     nsig = Factory::copyTimeSig(*ts);
                     nsig->setScore(lscore);
                     nsig->setTrack(si * VOICES);
-                    nsig->setParent(seg);
+                    nsig->setOwnershipParent(seg);
                     nsig->styleChanged();
                     score->undoAddElement(nsig);
                     if (lscore->excerpt()) {

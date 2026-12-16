@@ -22,16 +22,17 @@
 
 #pragma once
 
+#include <memory>
 #include <vector>
 
-#include <QTimer>
-
 #include "midi/midievent.h"
+
+#include "async/asyncable.h"
+#include "global/timer.h"
 
 #include "modularity/ioc.h"
 #include "playback/iplaybackcontroller.h"
 #include "inotationconfiguration.h"
-#include "actions/iactionsdispatcher.h"
 #include "rcommand/icommanddispatcher.h"
 
 #include "../inotationmidiinput.h"
@@ -45,11 +46,10 @@ class Score;
 }
 
 namespace mu::notation {
-class NotationMidiInput : public INotationMidiInput, public muse::Contextable
+class NotationMidiInput : public INotationMidiInput, public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<INotationConfiguration> configuration;
     muse::ContextInject<playback::IPlaybackController> playbackController = { this };
-    muse::ContextInject<muse::actions::IActionsDispatcher> dispatcher = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandsDispatcher = { this };
 public:
     NotationMidiInput(IGetScore* getScore, INotationInteractionPtr notationInteraction, INotationUndoStackPtr undoStack,
@@ -78,6 +78,10 @@ private:
     void enableMetronome();
     void disableMetronome();
 
+    using TimerPtr = std::unique_ptr<muse::Timer>;
+    void startTimer(TimerPtr& timer, int intervalMs, std::function<void()> callback, bool singleShot);
+
+    bool isRealtimeTimerActive() const;
     void runRealtime();
     void stopRealtime();
 
@@ -97,13 +101,15 @@ private:
     INotationUndoStackPtr m_undoStack;
     muse::async::Channel<std::vector<const Note*> > m_notesReceivedChannel;
 
-    QTimer m_processTimer;
+    std::unique_ptr<muse::Timer> m_processTimer;
     std::vector<muse::midi::Event> m_eventsQueue;
 
     std::vector<int> m_activeMidiPitches; // pitches of MIDI keys currently being held down
 
-    QTimer m_realtimeTimer;
-    QTimer m_extendNoteTimer;
+    std::unique_ptr<muse::Timer> m_realtimeTimer;
+    std::unique_ptr<muse::Timer> m_extendNoteTimer; // single shot
+    std::unique_ptr<muse::Timer> m_realtimeAdvanceTimer; // single shot
+    std::unique_ptr<muse::Timer> m_disableMetronomeTimer; // single shot
     bool m_allowRealtimeRests = false;
 
     bool m_shouldDisableMetronome = false;

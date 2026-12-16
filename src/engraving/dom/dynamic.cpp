@@ -34,7 +34,6 @@
 #include "segment.h"
 #include "staff.h"
 #include "system.h"
-#include "tempo.h"
 
 #include "log.h"
 
@@ -116,7 +115,7 @@ static const ElementStyle dynamicsStyle {
 //   Dynamic
 //---------------------------------------------------------
 
-Dynamic::Dynamic(Segment* parent)
+Dynamic::Dynamic(DummyParentOr<Segment> parent)
     : TextBase(ElementType::DYNAMIC, parent, TextStyleType::DYNAMICS, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
 {
     m_velocity    = -1;
@@ -173,15 +172,11 @@ void Dynamic::setChangeInVelocity(int val)
 //    the time over which the velocity change occurs
 //---------------------------------------------------------
 
-Fraction Dynamic::velocityChangeLength() const
+static Fraction velocityChangeLengthForSpeed(BeatsPerSecond tempo, DynamicSpeed speed)
 {
-    if (changeInVelocity() == 0) {
-        return Fraction::fromTicks(0);
-    }
-
-    double ratio = score()->tempomap()->multipliedTempo(segment()->tick().ticks()).val / Constants::DEFAULT_TEMPO.val;
+    double ratio = tempo.val / Constants::DEFAULT_TEMPO.val;
     double speedMult;
-    switch (velChangeSpeed()) {
+    switch (speed) {
     case DynamicSpeed::SLOW:
         speedMult = 1.3;
         break;
@@ -195,6 +190,20 @@ Fraction Dynamic::velocityChangeLength() const
     }
 
     return Fraction::fromTicks(int(ratio * (speedMult * double(Constants::DIVISION))));
+}
+
+Fraction Dynamic::velocityChangeLength(BeatsPerSecond tempo) const
+{
+    if (changeInVelocity() == 0) {
+        return Fraction::fromTicks(0);
+    }
+
+    return velocityChangeLengthForSpeed(tempo, velChangeSpeed());
+}
+
+Fraction Dynamic::maxVelocityChangeLength(BeatsPerSecond tempo)
+{
+    return velocityChangeLengthForSpeed(tempo, DynamicSpeed::SLOW);
 }
 
 //---------------------------------------------------------
@@ -328,7 +337,7 @@ EngravingItem* Dynamic::drop(Transaction& tx, EditData& ed)
 
     if (item->isExpression()) {
         item->setTrack(track());
-        item->setParent(segment());
+        item->setOwnershipParent(segment());
         toExpression(item)->setVoiceAssignment(voiceAssignment());
         score()->undoAddElement(item);
         return item;
@@ -698,7 +707,7 @@ std::vector<PointF> Dynamic::gripsPositions(const EditData&) const
         case AlignV::BOTTOM:
             return -0.5 * bbox.height();
         case AlignV::BASELINE:
-            return -0.46 * spatium() * symbolScale(); // approximated half x-height of dynamic
+            return -halfXHeight();
         }
         return 0.0;
     }();

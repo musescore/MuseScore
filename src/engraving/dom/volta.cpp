@@ -26,17 +26,16 @@
 #include <vector>
 
 #include "barline.h"
+#include "dummyparent.h"
 #include "keysig.h"
 #include "measure.h"
 #include "score.h"
 #include "staff.h"
 #include "system.h"
-#include "tempo.h"
 #include "text.h"
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -78,8 +77,8 @@ static const ElementStyle voltaStyle {
 //   VoltaSegment
 //---------------------------------------------------------
 
-VoltaSegment::VoltaSegment(Volta* sp, System* parent)
-    : TextLineBaseSegment(ElementType::VOLTA_SEGMENT, sp, parent, ElementFlag::MOVABLE | ElementFlag::ON_STAFF | ElementFlag::SYSTEM)
+VoltaSegment::VoltaSegment(Volta* sp)
+    : TextLineBaseSegment(ElementType::VOLTA_SEGMENT, sp, ElementFlag::MOVABLE | ElementFlag::ON_STAFF | ElementFlag::SYSTEM)
 {
     m_text->setTextStyleType(propertyDefault(Pid::TEXT_STYLE).value<TextStyleType>());
     m_endText->setTextStyleType(propertyDefault(Pid::TEXT_STYLE).value<TextStyleType>());
@@ -89,19 +88,19 @@ VoltaSegment::VoltaSegment(Volta* sp, System* parent)
 //   propertyDelegate
 //---------------------------------------------------------
 
-EngravingObject* VoltaSegment::propertyDelegate(Pid pid) const
+PropertyDelegate VoltaSegment::resolvePropertyDelegate(Pid pid) const
 {
     if (pid == Pid::BEGIN_HOOK_TYPE || pid == Pid::END_HOOK_TYPE || pid == Pid::VOLTA_ENDING) {
-        return spanner();
+        return PropertyDelegate(spanner());
     }
-    return TextLineBaseSegment::propertyDelegate(pid);
+    return TextLineBaseSegment::resolvePropertyDelegate(pid);
 }
 
 //---------------------------------------------------------
 //   Volta
 //---------------------------------------------------------
 
-Volta::Volta(EngravingItem* parent)
+Volta::Volta(DummyParent* parent)
     : TextLineBase(ElementType::VOLTA, parent, ElementFlag::SYSTEM)
 {
     setPlacement(PlacementV::ABOVE);
@@ -155,9 +154,9 @@ static const ElementStyle voltaSegmentStyle {
     { Sid::voltaMinDistance,                   Pid::MIN_DISTANCE },
 };
 
-LineSegment* Volta::createLineSegment(System* parent)
+LineSegment* Volta::createLineSegment()
 {
-    VoltaSegment* vs = new VoltaSegment(this, parent);
+    VoltaSegment* vs = new VoltaSegment(this);
     vs->setTrack(track());
     vs->initElementStyle(&voltaSegmentStyle);
     return vs;
@@ -302,26 +301,6 @@ void Volta::setChannel() const
             int channel = st->channel(startTick, voice);
             st->insertIntoChannelList(voice, endTick, channel);
         }
-    }
-}
-
-//---------------------------------------------------------
-//   setTempo
-//---------------------------------------------------------
-
-void Volta::setTempo() const
-{
-    Measure* startMeasure = Spanner::startMeasure();
-    Measure* endMeasure = Spanner::endMeasure();
-
-    if (startMeasure && endMeasure) {
-        if (!endMeasure->repeatEnd()) {
-            return;
-        }
-        Fraction startTick = startMeasure->tick() - Fraction::eps();
-        Fraction endTick  = endMeasure->endTick() - Fraction::eps();
-        BeatsPerSecond tempoBeforeVolta = score()->tempomap()->tempo(startTick.ticks());
-        score()->setTempo(endTick, tempoBeforeVolta);
     }
 }
 

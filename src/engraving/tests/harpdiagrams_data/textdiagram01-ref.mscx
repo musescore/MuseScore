@@ -6,13 +6,15 @@
     <Style>
       <windsNameByGroup>0</windsNameByGroup>
       <vocalsNameByGroup>0</vocalsNameByGroup>
+      <lyricsStackingOrder>0</lyricsStackingOrder>
       <maskBarlinesForText>0</maskBarlinesForText>
       <dividerLeftAlignToSystemBarline>0</dividerLeftAlignToSystemBarline>
       <dividerRightAlignToSystemBarline>0</dividerRightAlignToSystemBarline>
       <scaleRythmicSpacingForSmallNotes>0</scaleRythmicSpacingForSmallNotes>
       <verticallyAlignChordSymbols>0</verticallyAlignChordSymbols>
-      <maskSlurs>0</maskSlurs>
-      <maskTies>0</maskTies>
+      <maskSlursOverSignatures>0</maskSlursOverSignatures>
+      <maskTiesOverSignatures>0</maskTiesOverSignatures>
+      <measureNumberAvoidance>move-clear</measureNumberAvoidance>
       <pageNumberFontSize>9</pageNumberFontSize>
       <pageNumberFontStyle>0</pageNumberFontStyle>
       <pageNumberMusicalSymbolSize>9</pageNumberMusicalSymbolSize>
@@ -149,8 +151,8 @@
               <string name="5">1</string>
               <string name="6">1</string>
               </pedalState>
-            <eid>H_H</eid>
             <style>harp_pedal_text_diagram</style>
+            <eid>H_H</eid>
             <text>E<sym>csymAccidentalNatural</sym> F<sym>csymAccidentalNatural</sym> G<sym>csymAccidentalNatural</sym> A<sym>csymAccidentalNatural</sym> <br/>D<sym>csymAccidentalNatural</sym> C<sym>csymAccidentalNatural</sym> B<sym>csymAccidentalNatural</sym> </text>
             </HarpPedalDiagram>
           <Rest>
@@ -174,8 +176,8 @@
               <string name="5">1</string>
               <string name="6">1</string>
               </pedalState>
-            <eid>K_K</eid>
             <style>harp_pedal_text_diagram</style>
+            <eid>K_K</eid>
             <text>F<sym>csymAccidentalSharp</sym> <br/>C<sym>csymAccidentalSharp</sym> </text>
             </HarpPedalDiagram>
           <Rest>
@@ -199,8 +201,8 @@
               <string name="5">1</string>
               <string name="6">1</string>
               </pedalState>
-            <eid>N_N</eid>
             <style>harp_pedal_text_diagram</style>
+            <eid>N_N</eid>
             <text>F<sym>csymAccidentalSharp</sym> <br/>C<sym>csymAccidentalSharp</sym> </text>
             </HarpPedalDiagram>
           <Rest>
@@ -224,8 +226,8 @@
               <string name="5">2</string>
               <string name="6">1</string>
               </pedalState>
-            <eid>Q_Q</eid>
             <style>harp_pedal_text_diagram</style>
+            <eid>Q_Q</eid>
             <text>G<sym>csymAccidentalSharp</sym> <br/></text>
             </HarpPedalDiagram>
           <Rest>

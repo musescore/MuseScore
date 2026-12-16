@@ -21,6 +21,8 @@
  */
 #include "twrite.h"
 
+#include <set>
+
 #include "../../iengravingconfiguration.h" // IWYU pragma: keep
 #include "../../iengravingfont.h"
 #include "../../types/typesconv.h"
@@ -49,6 +51,7 @@
 #include "dom/beam.h"
 #include "dom/bend.h"
 #include "dom/box.h"
+#include "dom/boxline.h"
 #include "dom/bracket.h"
 #include "dom/breath.h"
 
@@ -144,7 +147,6 @@
 #include "dom/soundflag.h"
 
 #include "dom/tapping.h"
-#include "dom/tempo.h"
 #include "dom/tempotext.h"
 #include "dom/text.h"
 #include "dom/textbase.h"
@@ -204,6 +206,8 @@ void TWrite::writeItem(const EngravingItem* item, XmlWriter& xml, WriteContext& 
     case ElementType::FBOX:         write(item_cast<const FBox*>(item), xml, ctx);
         break;
     case ElementType::TBOX:         write(item_cast<const TBox*>(item), xml, ctx);
+        break;
+    case ElementType::BOXLINE:      write(item_cast<const BoxLine*>(item), xml, ctx);
         break;
     case ElementType::BRACKET:      write(item_cast<const Bracket*>(item), xml, ctx);
         break;
@@ -515,13 +519,29 @@ void TWrite::writeScoreSpanners(const Score* score, XmlWriter& xml, WriteContext
     if (score->spannerMap().empty()) {
         return;
     }
-    xml.startElement("SpannerMap");
-    for (auto& i : score->spannerMap().map()) {
+    std::set<Spanner*> pending;
+    for (const auto& i : score->spannerMap().map()) {
         Spanner* s = i.second;
-        if (s->generated() || !ctx.canWrite(s)) {
+        if (!s->generated() && ctx.canWrite(s)) {
+            pending.insert(s);
+        }
+    }
+    xml.startElement("SpannerMap");
+    for (const auto& i : score->spannerMap().map()) {
+        Spanner* s = i.second;
+        if (!pending.count(s)) {
             continue;
         }
-        TWrite::writeItem(s, xml, ctx);
+        if (s->links()) {
+            // The reader resolves linkedTo immediately, so write the eligible main first.
+            Spanner* main = toSpanner(s->links()->mainElement());
+            if (pending.erase(main)) {
+                TWrite::writeItem(main, xml, ctx);
+            }
+        }
+        if (pending.erase(s)) {
+            TWrite::writeItem(s, xml, ctx);
+        }
     }
     xml.endElement();
 }
@@ -535,9 +555,8 @@ void TWrite::writeScoreSpanners(const Score* score, track_idx_t startTrack, trac
 
     std::vector<Spanner*> spannersToWrite;
     Fraction startTick = startSegment->tick();
-    Fraction endTick = endSegment->tick();
-    const SpannerMap::IntervalList& spanners
-        = score->spannerMap().findContained(startTick.ticks(), endTick.ticks());
+    Fraction endTick = endSegment ? endSegment->tick() : score->endTick();
+    const SpannerMap::IntervalList& spanners = score->spannerMap().findContained(startTick.ticks(), endTick.ticks());
     for (auto& i : spanners) {
         Spanner* s = i.value;
         if (s->generated() || s->track() < startTrack || s->effectiveTrack2() >= endTrack || !ctx.canWrite(s)) {
@@ -703,7 +722,7 @@ void TWrite::write(const Accidental* item, XmlWriter& xml, WriteContext& ctx)
 void TWrite::write(const ActionIcon* item, XmlWriter& xml, WriteContext&)
 {
     xml.startElement(item);
-    xml.tag("action", String::fromStdString(item->actionCode()));
+    xml.tag("action", TConv::toXml(item->actionType()));
     xml.endElement();
 }
 
@@ -807,9 +826,7 @@ void TWrite::writeProperties(const Articulation* item, XmlWriter& xml, WriteCont
 
     writeProperty(item, xml, Pid::PLAY);
     writeProperty(item, xml, Pid::ORNAMENT_STYLE);
-    for (const StyledProperty& spp : *item->styledProperties()) {
-        writeProperty(item, xml, spp.pid);
-    }
+    writeStyledProperties(item, xml);
     writeItemProperties(item, xml, ctx);
 }
 
@@ -1026,6 +1043,18 @@ void TWrite::write(const Bracket* item, XmlWriter& xml, WriteContext& ctx)
     }
 }
 
+void TWrite::write(const BoxLine* item, XmlWriter& xml, WriteContext& ctx)
+{
+    if (!ctx.canWrite(item)) {
+        return;
+    }
+    xml.startElement(item);
+    writeProperty(item, xml, Pid::BOXLINE_HEIGHT);
+    writeProperty(item, xml, Pid::BOXLINE_CENTER_ON_STAFF);
+    writeProperties(static_cast<const SLine*>(item), xml, ctx);
+    xml.endElement();
+}
+
 void TWrite::write(const Breath* item, XmlWriter& xml, WriteContext& ctx)
 {
     if (!ctx.canWrite(item)) {
@@ -1148,12 +1177,9 @@ void TWrite::write(const Chord* item, XmlWriter& xml, WriteContext& ctx)
     // Write parens
     for (const NoteParenthesisInfo* parenPair : item->noteParentheses()) {
         xml.startElement("NoteParenGroup");
-        if (parenPair->leftParen()->isUserModified()) {
-            write(parenPair->leftParen(), xml, ctx);
-        }
-        if (parenPair->rightParen()->isUserModified()) {
-            write(parenPair->rightParen(), xml, ctx);
-        }
+
+        write(parenPair->leftParen(), xml, ctx);
+        write(parenPair->rightParen(), xml, ctx);
 
         xml.startElement("Notes");
         for (const Note* note : parenPair->notes()) {
@@ -1260,23 +1286,9 @@ void TWrite::write(const ChordLine* item, XmlWriter& xml, WriteContext& ctx)
     writeProperty(item, xml, Pid::CHORD_LINE_STRAIGHT);
     writeProperty(item, xml, Pid::CHORD_LINE_WAVY);
     writeProperty(item, xml, Pid::PLAY);
-    xml.tag("lengthX", item->lengthX(), 0.0);
-    xml.tag("lengthY", item->lengthY(), 0.0);
     writeItemProperties(item, xml, ctx);
-    if (item->modified()) {
-        //! NOTE Need separated "given" data and layout data
-        const ChordLine::LayoutData* ldata = item->ldata();
-        const PainterPath& path = ldata->path;
-        size_t n = path.elementCount();
-        xml.startElement("Path");
-        for (size_t i = 0; i < n; ++i) {
-            const PainterPath::Element& e = path.elementAt(i);
-            double spatium = item->spatium();
-            double x = e.x / spatium;
-            double y = e.y / spatium;
-            xml.tag("Element", { { "type", int(e.type) }, { "x", x }, { "y", y } });
-        }
-        xml.endElement();
+    for (size_t i = 0; i < size_t(ChordLine::Point::POINTS_COUNT); ++i) {
+        writeProperty(item, xml, ChordLine::bezierOffsetPid(ChordLine::Point(i)));
     }
     xml.endElement();
 }
@@ -1287,7 +1299,9 @@ void TWrite::write(const Clef* item, XmlWriter& xml, WriteContext& ctx)
     writeProperty(item, xml, Pid::CLEF_TYPE_CONCERT);
     writeProperty(item, xml, Pid::CLEF_TYPE_TRANSPOSING);
     writeProperty(item, xml, Pid::CLEF_TO_BARLINE_POS);
-    writeProperty(item, xml, Pid::IS_HEADER);
+    if (item->isHeader()) {
+        xml.tag("isHeader", true);
+    }
     writeProperty(item, xml, Pid::IS_COURTESY);
     if (!item->showCourtesy()) {
         xml.tag("showCourtesyClef", item->showCourtesy());
@@ -1362,14 +1376,11 @@ void TWrite::writeProperties(const TextBase* item, XmlWriter& xml, WriteContext&
         writeProperty(item, xml, Pid::CENTER_BETWEEN_STAVES);
     }
 
-    writeItemProperties(item, xml, ctx);
     writeProperty(item, xml, Pid::TEXT_STYLE);
+    writeItemProperties(item, xml, ctx);
 
-    for (const StyledProperty& spp : *item->styledProperties()) {
-        if (!item->isStyled(spp.pid)) {
-            writeProperty(item, xml, spp.pid);
-        }
-    }
+    writeStyledProperties(item, xml);
+
     for (const auto& spp : *textStyle(item->textStyleType())) {
         if (item->isStyled(spp.pid)
             || (spp.pid == Pid::FONT_SIZE && item->getProperty(spp.pid).toDouble() == TextBase::UNDEFINED_FONT_SIZE)
@@ -1392,7 +1403,7 @@ void TWrite::write(const Fermata* item, XmlWriter& xml, WriteContext& ctx)
     }
 
     xml.startElement(item);
-    xml.tag("subtype", SymNames::nameForSymId(item->symId()));
+    writeProperty(item, xml, Pid::FERMATA_TYPE);
     writeProperty(item, xml, Pid::TIME_STRETCH);
     writeProperty(item, xml, Pid::PLAY);
     writeProperty(item, xml, Pid::MIN_DISTANCE);
@@ -1423,9 +1434,7 @@ void TWrite::write(const FiguredBass* item, XmlWriter& xml, WriteContext& ctx)
         for (FiguredBassItem* fBItem : item->items()) {
             write(fBItem, xml, ctx);
         }
-        for (const StyledProperty& spp : *item->styledProperties()) {
-            writeProperty(item, xml, spp.pid);
-        }
+        writeStyledProperties(item, xml);
         writeItemProperties(item, xml, ctx);
     }
     xml.endElement();
@@ -1474,7 +1483,7 @@ void TWrite::write(const FretDiagram* item, XmlWriter& xml, WriteContext& ctx)
     }
     xml.startElement(item);
 
-    static const std::array<Pid, 10> pids { {
+    static const std::array<Pid, 11> pids { {
         Pid::MIN_DISTANCE,
         Pid::FRET_OFFSET,
         Pid::FRET_FRETS,
@@ -1484,7 +1493,8 @@ void TWrite::write(const FretDiagram* item, XmlWriter& xml, WriteContext& ctx)
         Pid::ORIENTATION,
         Pid::FRET_SHOW_FINGERINGS,
         Pid::FRET_FINGERING,
-        Pid::EXCLUDE_VERTICAL_ALIGN
+        Pid::EXCLUDE_VERTICAL_ALIGN,
+        Pid::PLACEMENT
     } };
 
     // Write properties first and only once
@@ -1564,9 +1574,6 @@ void TWrite::write(const Glissando* item, XmlWriter& xml, WriteContext& ctx)
     for (auto id : { Pid::GLISS_SHIFT, Pid::GLISS_EASEIN, Pid::GLISS_EASEOUT }) {
         writeProperty(item, xml, id);
     }
-    for (const StyledProperty& spp : *item->styledProperties()) {
-        writeProperty(item, xml, spp.pid);
-    }
 
     writeProperties(static_cast<const SLine*>(item), xml, ctx);
     xml.endElement();
@@ -1627,23 +1634,17 @@ void TWrite::writeProperties(const SLine* item, XmlWriter& xml, WriteContext& ct
     if (item->diagonal()) {
         xml.tag("diagonal", item->diagonal());
     }
-    writeProperty(item, xml, Pid::LINE_WIDTH);
-    writeProperty(item, xml, Pid::LINE_STYLE);
-    writeProperty(item, xml, Pid::DASH_LINE_LEN);
-    writeProperty(item, xml, Pid::DASH_GAP_LEN);
 
-    // TO PREVENT CRASH IN VERSIONS <4.6.5
-    if (item->score()->isPaletteScore()) {
-        const double COMPAT_SCALE = 0.5;
-        // when used as icon
-        if (!item->spannerSegments().empty()) {
-            const LineSegment* s = item->frontSegment();
-            xml.tag("length", s->pos2().x() * COMPAT_SCALE);
-        } else {
-            xml.tag("length", item->spatium() * 4 * COMPAT_SCALE);
+    for (Pid pid : { Pid::LINE_WIDTH,
+                     Pid::LINE_STYLE,
+                     Pid::DASH_LINE_LEN,
+                     Pid::DASH_GAP_LEN }) {
+        if (item->propertyFlags(pid) == PropertyFlags::NOSTYLE) {
+            writeProperty(item, xml, pid);
         }
-        return;
     }
+
+    writeStyledProperties(item, xml);
 
     if (!item->isUserModified()) {
         return;
@@ -1670,9 +1671,12 @@ void TWrite::writeProperties(const Spanner* item, XmlWriter& xml, WriteContext& 
     if (item->anchor() == Spanner::Anchor::SEGMENT) {
         int t2 = static_cast<int>(item->track2()) + ctx.trackDiff();
         xml.tag("track2", t2);
-        xml.tagFraction("startTick", item->tick());
+        xml.tagFraction("startTick", item->tick(), /* default = */ Fraction(-1, 0)); // Need to be able to write start of score, so a different default is needed
         xml.tagFraction("ticks", item->ticks());
-    } else {
+    } else if (!item->isGuitarBendHold()) {
+        /* GuitarBendHold lines are regenerated during layout by GuitarBend::updateHoldLine(),
+         * which recomputes their endpoints, so there is no point in serializing them */
+
         const bool isPartialTieOrLV = item->isPartialTie() || item->isLaissezVib();
         const bool hasStartEndElements = item->startElement() && item->endElement();
         IF_ASSERT_FAILED(item->score()->isPaletteScore() || isPartialTieOrLV || hasStartEndElements) {
@@ -1701,11 +1705,14 @@ void TWrite::writeProperties(const Spanner* item, XmlWriter& xml, WriteContext& 
 void TWrite::write(const GradualTempoChange* item, XmlWriter& xml, WriteContext& ctx)
 {
     xml.startElement(item);
-    writeProperty(item, xml, Pid::TEMPO_CHANGE_TYPE);
-    writeProperty(item, xml, Pid::TEMPO_EASING_METHOD);
-    writeProperty(item, xml, Pid::TEMPO_CHANGE_FACTOR);
-    writeProperty(item, xml, Pid::PLACEMENT);
-    writeProperty(item, xml, Pid::SNAP_AFTER);
+    for (Pid pid : { Pid::TEMPO_CHANGE_TYPE,
+                     Pid::TEMPO_EASING_METHOD,
+                     Pid::TEMPO_CHANGE_FACTOR,
+                     Pid::SNAP_AFTER }) {
+        if (item->propertyFlags(pid) == PropertyFlags::NOSTYLE) {
+            writeProperty(item, xml, pid);
+        }
+    }
     writeProperties(static_cast<const TextLineBase*>(item), xml, ctx);
     xml.endElement();
 }
@@ -1713,7 +1720,7 @@ void TWrite::write(const GradualTempoChange* item, XmlWriter& xml, WriteContext&
 void TWrite::writeProperties(const TextLineBase* item, XmlWriter& xml, WriteContext& ctx)
 {
     for (Pid pid : TextLineBase::textLineBasePropertyIds()) {
-        if (!item->isStyled(pid)) {
+        if (item->propertyFlags(pid) == PropertyFlags::NOSTYLE) {
             writeProperty(item, xml, pid);
         }
     }
@@ -1737,20 +1744,22 @@ void TWrite::write(const Hairpin* item, XmlWriter& xml, WriteContext& ctx)
     }
     xml.startElement(item);
     xml.tag("subtype", int(item->hairpinType()));
-    writeProperty(item, xml, Pid::VELO_CHANGE);
-    writeProperty(item, xml, Pid::HAIRPIN_CIRCLEDTIP);
-    writeProperty(item, xml, Pid::SINGLE_NOTE_DYNAMICS);
-    writeProperty(item, xml, Pid::VELO_CHANGE_METHOD);
 
-    writeProperty(item, xml, Pid::VOICE_ASSIGNMENT);
-    writeProperty(item, xml, Pid::DIRECTION);
-    writeProperty(item, xml, Pid::CENTER_BETWEEN_STAVES);
-
-    writeProperty(item, xml, Pid::SNAP_BEFORE);
-    writeProperty(item, xml, Pid::SNAP_AFTER);
-
-    writeProperty(item, xml, Pid::HAIRPIN_HEIGHT);
-    writeProperty(item, xml, Pid::HAIRPIN_CONT_HEIGHT);
+    for (Pid pid : { Pid::VELO_CHANGE,
+                     Pid::HAIRPIN_CIRCLEDTIP,
+                     Pid::SINGLE_NOTE_DYNAMICS,
+                     Pid::VELO_CHANGE_METHOD,
+                     Pid::VOICE_ASSIGNMENT,
+                     Pid::DIRECTION,
+                     Pid::CENTER_BETWEEN_STAVES,
+                     Pid::SNAP_BEFORE,
+                     Pid::SNAP_AFTER,
+                     Pid::HAIRPIN_HEIGHT,
+                     Pid::HAIRPIN_CONT_HEIGHT }) {
+        if (item->propertyFlags(pid) == PropertyFlags::NOSTYLE) {
+            writeProperty(item, xml, pid);
+        }
+    }
 
     writeProperties(static_cast<const TextLineBase*>(item), xml, ctx);
     xml.endElement();
@@ -2300,6 +2309,12 @@ void TWrite::write(const KeySig* item, XmlWriter& xml, WriteContext& ctx)
         xml.tag("mode", TConv::toXml(item->mode()));
     }
 
+    if (item->jianpuNumbering() != JianpuNumbering::FOLLOW_SCORE_KEY) {
+        xml.tag("jianpuNumbering", TConv::toXml(item->jianpuNumbering()));
+        xml.tag("jianpuTonicKey", TConv::toXml(item->jianpuTonicKey()));
+        xml.tag("jianpuTonicMode", TConv::toXml(item->jianpuTonicMode()));
+    }
+
     writeProperty(item, xml, Pid::SHOW_COURTESY);
     writeProperty(item, xml, Pid::IS_COURTESY);
 
@@ -2380,6 +2395,7 @@ void TWrite::write(const Lyrics* item, XmlWriter& xml, WriteContext& ctx)
         xml.tag("syllabic", TConv::toXml(item->syllabic()));
     }
     writeProperty(item, xml, Pid::LYRIC_TICKS);
+    writeProperty(item, xml, Pid::CENTER_BETWEEN_STAVES);
 
     writeProperties(toTextBase(item), xml, ctx, true);
     if (item->separator() && !item->separator()->generated()) {
@@ -2423,6 +2439,7 @@ void TWrite::write(const MeasureRepeat* item, XmlWriter& xml, WriteContext& ctx)
     xml.startElement(item);
     writeProperty(item, xml, Pid::SUBTYPE);
     writeProperties(toRest(item), xml, ctx);
+    writeProperty(item, xml, Pid::MEASURE_REPEAT_NUMBER_OFFSET);
     writeItems(item->el(), xml, ctx);
     xml.endElement();
 }
@@ -2566,11 +2583,11 @@ void TWrite::write(const Ottava* item, XmlWriter& xml, WriteContext& ctx)
         return;
     }
     xml.startElement(item);
-    writeProperty(item, xml, Pid::OTTAVA_TYPE);
-    writeProperty(item, xml, Pid::PLACEMENT);
-    writeProperty(item, xml, Pid::NUMBERS_ONLY);
-//      for (const StyledProperty& spp : *styledProperties())
-//            writeProperty(xml, spp.pid);
+    for (Pid pid : { Pid::OTTAVA_TYPE, Pid::NUMBERS_ONLY }) {
+        if (item->propertyFlags(pid) == PropertyFlags::NOSTYLE) {
+            writeProperty(item, xml, pid);
+        }
+    }
     writeProperties(static_cast<const TextLineBase*>(item), xml, ctx);
     xml.endElement();
 }
@@ -2627,6 +2644,21 @@ void TWrite::write(const Part* item, XmlWriter& xml, WriteContext& ctx)
     xml.endElement();
 }
 
+static void writeStaveSharingState(const StaveSharingState& state, const Fraction& tick, XmlWriter& xml)
+{
+    if (!state.isUserModified()) {
+        return;
+    }
+    xml.startElement("StaveSharingState", { { "tick", tick.toString() } });
+    if (state.isReset()) {
+        xml.tag("isReset", state.isReset());
+    }
+    for (const auto& [originTrack, sharedTrack] : state.userTrackMap().value()) {
+        xml.tag("trackMap", { { "origin", originTrack }, { "shared", sharedTrack } });
+    }
+    xml.endElement();
+}
+
 void TWrite::write(const SharedPart* item, XmlWriter& xml, WriteContext& ctx)
 {
     xml.startElement(item, { { "id", item->id().toUint64() } });
@@ -2634,6 +2666,12 @@ void TWrite::write(const SharedPart* item, XmlWriter& xml, WriteContext& ctx)
     writeItemEid(item, xml);
 
     xml.tag(propertyName(Pid::SHARED_PART_ENABLED), item->getProperty(Pid::SHARED_PART_ENABLED).toBool());
+
+    const Fraction& endTick = item->score()->endTick();
+
+    for (const auto& [tick, state] : item->staveSharingStatesBetweenTicks(Fraction(0, 1), endTick)) {
+        writeStaveSharingState(state, tick, xml);
+    }
 
     writeProperties(item, xml, ctx);
 
@@ -2667,10 +2705,6 @@ void TWrite::writeProperties(const Part* item, XmlWriter& xml, WriteContext& ctx
         xml.tag("soloist", item->soloist());
     }
 
-    if (item->color() != Part::DEFAULT_COLOR) {
-        xml.tag("color", item->color());
-    }
-
     if (item->hideWhenEmpty() != AutoOnOff::AUTO) {
         xml.tag("hideWhenEmpty", TConv::toXml(item->hideWhenEmpty()));
     }
@@ -2687,7 +2721,7 @@ void TWrite::writeProperties(const Part* item, XmlWriter& xml, WriteContext& ctx
             xml.tag("preferSharpFlat", "flats");
             break;
         case PreferSharpFlat::SHARPS:
-            xml.tag("preferSharpFlat", "flats");
+            xml.tag("preferSharpFlat", "sharps");
             break;
         case PreferSharpFlat::NONE:
             xml.tag("preferSharpFlat", "none");
@@ -2715,7 +2749,11 @@ void TWrite::write(const PartialLyricsLine* item, XmlWriter& xml, WriteContext& 
         return;
     }
     xml.startElement(item);
-    writeProperty(item, xml, Pid::VERSE);
+    for (Pid pid : { Pid::VERSE, Pid::CENTER_BETWEEN_STAVES }) {
+        if (item->propertyFlags(pid) == PropertyFlags::NOSTYLE) {
+            writeProperty(item, xml, pid);
+        }
+    }
     xml.tag("isEndMelisma", item->isEndMelisma());
     writeProperties(static_cast<const SLine*>(item), xml, ctx);
     xml.endElement();
@@ -2843,7 +2881,8 @@ void TWrite::writeProperties(const SlurTie* item, XmlWriter& xml, WriteContext& 
     }
     writeProperty(item, xml, Pid::SLUR_DIRECTION);
     writeProperty(item, xml, Pid::SLUR_STYLE_TYPE);
-    writeProperty(item, xml, Pid::MASK_SLURTIE);
+    writeProperty(item, xml, Pid::MASK_SLURTIE_SIGNATURES);
+    writeProperty(item, xml, Pid::MASK_SLURTIE_MEASURE_NUMBERS);
 }
 
 void TWrite::writeSlur(const SlurTieSegment* seg, XmlWriter& xml, WriteContext& ctx, int no)
@@ -2854,19 +2893,10 @@ void TWrite::writeSlur(const SlurTieSegment* seg, XmlWriter& xml, WriteContext& 
 
     xml.startElement(seg, { { "no", no } });
 
-    double _spatium = seg->style().spatium();
-    if (!seg->ups(Grip::START).off.isNull()) {
-        xml.tagPoint("o1", seg->ups(Grip::START).off / _spatium);
-    }
-    if (!seg->ups(Grip::BEZIER1).off.isNull()) {
-        xml.tagPoint("o2", seg->ups(Grip::BEZIER1).off / _spatium);
-    }
-    if (!seg->ups(Grip::BEZIER2).off.isNull()) {
-        xml.tagPoint("o3", seg->ups(Grip::BEZIER2).off / _spatium);
-    }
-    if (!seg->ups(Grip::END).off.isNull()) {
-        xml.tagPoint("o4", seg->ups(Grip::END).off / _spatium);
-    }
+    writeProperty(seg, xml, Pid::BEZIER_OFFSET1);
+    writeProperty(seg, xml, Pid::BEZIER_OFFSET2);
+    writeProperty(seg, xml, Pid::BEZIER_OFFSET3);
+    writeProperty(seg, xml, Pid::BEZIER_OFFSET4);
 
     if (seg->isHammerOnPullOffSegment()) {
         writeProperties(toHammerOnPullOffSegment(seg), xml, ctx);
@@ -3103,10 +3133,15 @@ void TWrite::write(const StaffType* item, XmlWriter& xml, WriteContext& ctx)
     if (item->color() != ctx.configuration()->defaultColor()) {
         xml.tagProperty(Pid::COLOR, item->color());
     }
-    if (item->group() == StaffGroup::STANDARD) {
+    if (item->group() == StaffGroup::STANDARD || item->group() == StaffGroup::JIANPU) {
         xml.tag("noteheadScheme", TConv::toXml(item->noteHeadScheme()), TConv::toXml(NoteHeadScheme::HEAD_NORMAL));
+        if (item->group() == StaffGroup::JIANPU) {
+            xml.tag("jianpuTextStyle", TConv::toXml(item->jianpuTextStyle()));
+        }
     }
-    if (item->group() == StaffGroup::STANDARD || item->group() == StaffGroup::PERCUSSION) {
+    xml.tag("instrumentLabelVisibility", TConv::toXml(item->instrumentLabelVisibility()),
+            TConv::toXml(InstrumentLabelVisibility::AUTO));
+    if (item->group() == StaffGroup::STANDARD || item->group() == StaffGroup::JIANPU || item->group() == StaffGroup::PERCUSSION) {
         if (!item->genKeysig()) {
             xml.tag("keysig", item->genKeysig());
         }
@@ -3325,7 +3360,7 @@ void TWrite::write(const TempoText* item, XmlWriter& xml, WriteContext& ctx)
 {
     xml.startElement(item);
     writeProperty(item, xml, Pid::PLAY);
-    xml.tag("tempo", TConv::toXml(item->tempo(), TEMPO_PRECISION));
+    xml.tag("tempo", TConv::toXml(item->tempo(), Constants::TEMPO_PRECISION));
     if (item->followText()) {
         xml.tag("followText", item->followText());
     }
@@ -3363,9 +3398,6 @@ void TWrite::write(const TextLine* item, XmlWriter& xml, WriteContext& ctx)
     } else {
         xml.startElement(item);
     }
-    // other styled properties are included in TextLineBase pids list
-    writeProperty(item, xml, Pid::PLACEMENT);
-    writeProperty(item, xml, Pid::OFFSET);
     writeProperties(static_cast<const TextLineBase*>(item), xml, ctx);
     xml.endElement();
 }
@@ -3470,9 +3502,12 @@ void TWrite::write(const Trill* item, XmlWriter& xml, WriteContext& ctx)
     }
     xml.startElement(item);
     xml.tag("subtype", TConv::toXml(item->trillType()));
-    writeProperty(item, xml, Pid::ORNAMENT_STYLE);
-    writeProperty(item, xml, Pid::PLACEMENT);
+
+    if (item->propertyFlags(Pid::ORNAMENT_STYLE) == PropertyFlags::NOSTYLE) {
+        writeProperty(item, xml, Pid::ORNAMENT_STYLE);
+    }
     writeProperties(static_cast<const SLine*>(item), xml, ctx);
+
     if (item->ornament()) {
         write(item->ornament(), xml, ctx);
     }
@@ -3513,9 +3548,6 @@ void TWrite::write(const Vibrato* item, XmlWriter& xml, WriteContext& ctx)
     }
     xml.startElement(item);
     xml.tag("subtype", TConv::toXml(item->vibratoType()));
-    for (const StyledProperty& spp : *item->styledProperties()) {
-        writeProperty(item, xml, spp.pid);
-    }
     writeProperties(static_cast<const SLine*>(item), xml, ctx);
     xml.endElement();
 }
@@ -3584,7 +3616,7 @@ static bool writeVoiceMove(XmlWriter& xml, WriteContext& ctx, Segment* seg, cons
 static void writeTimeSig(Score* score, const Fraction& tick, XmlWriter& xml, WriteContext& ctx)
 {
     Fraction tsf = score->sigmap()->timesig(tick).nominal();
-    TimeSig* ts = Factory::createTimeSig(score->dummy()->segment());
+    TimeSig* ts = Factory::createTimeSig(score->dummy());
     ts->setSig(tsf);
     TWrite::write(ts, xml, ctx);
     ts->masterScore()->eidRegister()->removeItem(ts);
@@ -3599,9 +3631,7 @@ static void writeTimeSig(Score* score, const Fraction& tick, XmlWriter& xml, Wri
 void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack, track_idx_t etrack,
                            Segment* sseg, Segment* eseg, bool writeSystemElements, bool forceTimeSig)
 {
-    Score* score = sseg->score();
-    Fraction startTick = ctx.curTick();
-    bool clip          = ctx.clipboardmode();
+    bool clip = ctx.clipboardmode();
 
     // in clipboard mode, ls might be in an mmrest
     // since we are traversing regular measures,
@@ -3625,6 +3655,32 @@ void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack
         }
     }
 
+    std::vector<Segment*> segments;
+    for (Segment* segment = sseg; segment && segment != eseg; segment = segment->next1()) {
+        segments.push_back(segment);
+    }
+
+    writeSegments(xml, ctx, strack, etrack, segments, writeSystemElements, forceTimeSig);
+}
+
+static bool isSharedStaffTimeSig(const EngravingItem* item, const Segment* segment)
+{
+    // Timesigs on shared staves must always be written so shared staves do not register as corrupt on read
+    // They must be marked as generated for shared staves layout
+    return item->isTimeSig() && segment->isType(SegmentType::TimeSig) && item->part() && item->part()->isSharedPart();
+}
+
+void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack, track_idx_t etrack, const std::vector<Segment*>& segments,
+                           bool writeSystemElements, bool forceTimeSig)
+{
+    if (segments.empty()) {
+        return;
+    }
+
+    Segment* sseg = segments.front();
+    Score* score = sseg->score();
+    Fraction startTick = ctx.curTick();
+
     int lastTrackWritten = static_cast<int>(strack - 1);   // for counting necessary <voice> tags
     for (track_idx_t track = strack; track < etrack; ++track) {
         if (!ctx.canWriteVoice(track)) {
@@ -3644,7 +3700,7 @@ void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack
         bool crWritten = false;          // for forceTimeSig
         bool keySigWritten = false;      // for forceTimeSig
 
-        for (Segment* segment = sseg; segment && segment != eseg; segment = segment->next1()) {
+        for (Segment* segment : segments) {
             if (!segment->enabled()) {
                 continue;
             }
@@ -3705,7 +3761,7 @@ void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack
             if (!e || !ctx.canWrite(e)) {
                 continue;
             }
-            if (e->generated()) {
+            if (e->generated() && !isSharedStaffTimeSig(e, segment)) {
                 continue;
             }
             if (forceTimeSig && track2voice(track) == 0 && segment->segmentType() == SegmentType::ChordRest && !timeSigWritten
@@ -3716,7 +3772,7 @@ void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack
                 if (!keySigWritten) {
                     Key ck = score->staff(track2staff(track))->concertKey(segment->tick());
                     Key tk = score->staff(track2staff(track))->key(segment->tick());
-                    KeySig* ks = Factory::createKeySig(score->dummy()->segment());
+                    KeySig* ks = Factory::createKeySig(score->dummy());
                     ks->setKey(ck, tk);
                     TWrite::write(ks, xml, ctx);
                     ks->masterScore()->eidRegister()->removeItem(ks);

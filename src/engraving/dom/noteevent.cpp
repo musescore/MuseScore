@@ -22,8 +22,6 @@
 
 #include "noteevent.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   NoteEventList

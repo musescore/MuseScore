@@ -23,6 +23,8 @@
 #include "transaction.h"
 
 #include "../../dom/masterscore.h"
+#include "../../engravingerrors.h"
+#include "../editerror.h"
 
 #include "undoablecommand.h"
 #include "undostack.h"
@@ -129,6 +131,32 @@ void Transaction::pushWithoutPerforming(UndoableCommand* cmd)
     m_undoableTransaction->appendCommand(cmd);
 }
 
+void Transaction::fail(EditError error)
+{
+    if (m_isDummy) {
+        LOGW() << "Error outside a transaction: " << editErrorToString(error);
+        return;
+    }
+
+    m_failed = true;
+    m_error = error;
+}
+
+void Transaction::fail()
+{
+    if (m_isDummy) {
+        LOGW() << "Failure outside a transaction";
+        return;
+    }
+
+    m_failed = true;
+}
+
+bool Transaction::failed() const
+{
+    return m_failed;
+}
+
 //---------------------------------------------------------
 // TransactionManager
 //---------------------------------------------------------
@@ -143,16 +171,16 @@ UndoStack* TransactionManager::undoStack() const
     return m_masterScore->undoStack();
 }
 
-void TransactionManager::transaction(const muse::TranslatableString& description, std::function<void(Transaction&)> func)
+muse::Ret TransactionManager::transaction(const muse::TranslatableString& description, std::function<void(Transaction&)> func)
 {
     IF_ASSERT_FAILED(!m_currentTransaction) {
         LOGW() << "transaction already active";
         func(*m_currentTransaction);
-        return;
+        return muse::make_ok();
     }
     beginTransaction(description);
     func(*m_currentTransaction);
-    endTransaction();
+    return endTransaction();
 }
 
 void TransactionManager::beginTransaction(const muse::TranslatableString& description)
@@ -168,30 +196,32 @@ void TransactionManager::beginTransaction(const muse::TranslatableString& descri
         return;
     }
 
-    MScore::setError(MsError::MS_NO_ERROR);
-
     m_masterScore->cmdState().reset();
     stack->beginTransaction(m_masterScore, description);
     m_currentTransaction = std::unique_ptr<Transaction>(new Transaction(stack->activeTransaction()));
 }
 
-void TransactionManager::endTransaction(bool rollback, bool layoutAllParts, bool keepRolledBackElements)
+muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts, bool keepRolledBackElements)
 {
     UndoStack* stack = undoStack();
 
     if (stack->isLocked()) {
-        return;
+        return muse::make_ok();
     }
 
     if (!stack->hasActiveTransaction()) {
         LOGW() << "no command active";
         m_masterScore->update();
-        return;
+        return muse::make_ok();
     }
 
-    if (m_masterScore->readOnly() || (MScore::_error != MsError::MS_NO_ERROR && !MScore::_errorIsWarning)) {
-        rollback = true;
+    muse::Ret ret = muse::make_ok();
+    if (m_currentTransaction && m_currentTransaction->m_error) {
+        ret = make_ret(*m_currentTransaction->m_error);
+    } else if (rollback || m_masterScore->readOnly() || (m_currentTransaction && m_currentTransaction->m_failed)) {
+        ret = make_ret(Err::TransactionRolledBack);
     }
+    rollback = !ret;
 
     if (rollback) {
         /* When keepRolledBackElements is true, unwind removes the rolled-back elements from
@@ -226,6 +256,25 @@ void TransactionManager::endTransaction(bool rollback, bool layoutAllParts, bool
         m_masterScore->updateAutomation(changes);
         m_masterScore->changesChannel().send(changes);
     }
+
+    return ret;
+}
+
+void TransactionManager::reopen()
+{
+    UndoStack* stack = undoStack();
+
+    if (stack->isLocked()) {
+        return;
+    }
+
+    if (stack->hasActiveTransaction()) {
+        LOGD() << "cmd already active";
+        return;
+    }
+
+    stack->reopen();
+    m_currentTransaction = std::unique_ptr<Transaction>(new Transaction(stack->activeTransaction()));
 }
 
 Transaction* TransactionManager::currentTransaction() const

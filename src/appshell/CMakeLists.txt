@@ -26,6 +26,7 @@ target_sources(appshell PRIVATE
     iappshellconfiguration.h
     appshelltypes.h
     appshellcommands.h
+    appshellcommandsenums.h
 
     internal/iappshellcommandscontroller.h
     internal/appshellcommandscontroller.cpp
@@ -36,8 +37,8 @@ target_sources(appshell PRIVATE
     internal/appshellcommandsstate.h
     internal/appshellstate.cpp
     internal/appshellstate.h
-    internal/applicationuiactions.cpp
-    internal/applicationuiactions.h
+    internal/appshortcutsscopes.cpp
+    internal/appshortcutsscopes.h
     internal/appshellconfiguration.cpp
     internal/appshellconfiguration.h
     internal/iappmenumodelhook.h
@@ -47,6 +48,8 @@ target_sources(appshell PRIVATE
     internal/sessionsmanager.h
     internal/startupscenario.cpp
     internal/startupscenario.h
+    internal/extensioncontextresolver.cpp
+    internal/extensioncontextresolver.h
     widgets/splashscreen/splashscreen.cpp
     widgets/splashscreen/splashscreen.h
     widgets/splashscreen/loadingscreenview.cpp
@@ -77,6 +80,7 @@ qt_add_resources(appshell appshell_resources
         resources/welcomedialog/ExploreTutorials.png
         resources/welcomedialog/MuseScoreCom.png
         resources/welcomedialog/MuseSounds.png
+        resources/welcomedialog/MuseSoundsPro.png
         resources/welcomedialog/WhatsNew.png
         resources/win_opengl_buglist.json
 )

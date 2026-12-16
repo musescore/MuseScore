@@ -22,7 +22,10 @@
 
 #pragma once
 
+#include <optional>
+
 #include "async/notification.h"
+#include "types/string.h"
 
 #include "types/instrumentstypes.h"
 #include "types/staffparttypes.h"
@@ -58,29 +61,71 @@ public:
     virtual bool setVoiceVisible(const muse::ID& staffId, int voiceIndex, bool visible) = 0;
     virtual void setStaffVisible(const muse::ID& staffId, bool visible) = 0;
     virtual void setPartSharpFlat(const muse::ID& partId, const SharpFlat& sharpFlat) = 0;
-    virtual void setInstrumentName(const InstrumentKey& instrumentKey, const QString& name) = 0;
-    virtual void setInstrumentAbbreviature(const InstrumentKey& instrumentKey, const QString& abbreviature) = 0;
-    virtual void setInstrumentGroupNameOptions(const std::vector<InstrumentKey>& instruments, bool useCustom, const QString& longName,
-                                               const QString& shortName) = 0;
+    virtual void setInstrumentName(const InstrumentKey& instrumentKey, const muse::String& name) = 0;
+    virtual void setInstrumentAbbreviature(const InstrumentKey& instrumentKey, const muse::String& abbreviature) = 0;
+    virtual void setInstrumentGroupNameOptions(const std::vector<InstrumentKey>& instruments, bool useCustom, const muse::String& longName,
+                                               const muse::String& shortName) = 0;
     virtual void setInstrumentNumber(const InstrumentKey& instrumentKey, int v) = 0;
     virtual void setStaffType(const muse::ID& staffId, StaffTypeId type) = 0;
     virtual void setStaffConfig(const muse::ID& staffId, const StaffConfig& config, engraving::Fraction tick = { 0, 1 }) = 0;
     virtual void setSharedPartEnabled(const muse::ID& partId, bool enable) = 0;
 
-    virtual void removeParts(const muse::IDList& partsIds) = 0;
-    virtual void removeStaves(const muse::IDList& stavesIds) = 0;
+    struct ItemsRemoval {
+        muse::IDList partIds;
+        muse::IDList staffIds;
+        muse::IDList systemObjectStaffIds;
 
-    enum class InsertMode {
-        Before,
-        After
+        bool operator==(const ItemsRemoval& other) const
+        {
+            return partIds == other.partIds && staffIds == other.staffIds && systemObjectStaffIds == other.systemObjectStaffIds;
+        }
     };
 
-    virtual void moveParts(const muse::IDList& sourcePartsIds, const muse::ID& destinationPartId, InsertMode mode = InsertMode::Before) = 0;
-    virtual void moveStaves(const muse::IDList& sourceStavesIds, const muse::ID& destinationStaffId,
-                            InsertMode mode = InsertMode::Before) = 0;
+    //! Removes them all, as one undo step
+    virtual void removeItems(const ItemsRemoval& removal) = 0;
+
+    struct SystemObjectsMove {
+        muse::ID staffId;
+        muse::ID destinationStaffId;
+        bool belowBottomStaff = false;
+
+        bool operator==(const SystemObjectsMove& other) const
+        {
+            return staffId == other.staffId && destinationStaffId == other.destinationStaffId
+                   && belowBottomStaff == other.belowBottomStaff;
+        }
+    };
+
+    //! A part and its shared part afterwards
+    struct PartPlacement {
+        muse::ID partId;
+        std::optional<muse::ID> sharedPartId = std::nullopt; // nullopt: not in a shared part
+
+        bool operator==(const PartPlacement& other) const
+        {
+            return partId == other.partId && sharedPartId == other.sharedPartId;
+        }
+    };
+
+    //! The parts' new order and shared parts, and where their system markings go
+    struct PartsLayout {
+        std::vector<PartPlacement> parts;
+        std::vector<SystemObjectsMove> systemObjects;
+
+        bool operator==(const PartsLayout& other) const
+        {
+            return parts == other.parts && systemObjects == other.systemObjects;
+        }
+    };
+
+    //! Puts the parts in the given order and shared parts, and moves the system markings, as one undo step
+    //! Returns false if the layout is rejected
+    virtual bool setPartsLayout(const PartsLayout& layout) = 0;
+
+    //! Puts the part's staves in the given order, as one undo step
+    virtual void reorderStaves(const muse::IDList& staffIds) = 0;
 
     virtual bool appendStaff(Staff* staff, const muse::ID& destinationPartId) = 0;
-    virtual bool appendStaffLinkedToMaster(Staff* staff, Staff* masterSourceStaff, const muse::ID& destinationPartId) = 0;
     virtual bool appendLinkedStaff(Staff* staff, const muse::ID& sourceStaffId, const muse::ID& destinationPartId) = 0;
 
     virtual void insertPart(Part* part, size_t index) = 0;
@@ -94,12 +139,12 @@ public:
     virtual muse::async::Notification systemObjectStavesChanged() const = 0;
 
     virtual void addSystemObjects(const muse::IDList& stavesIds) = 0;
-    virtual void removeSystemObjects(const muse::IDList& stavesIds) = 0;
-    virtual void moveSystemObjects(const muse::ID& sourceStaffId, const muse::ID& destinationStaffId) = 0;
-    virtual void moveSystemObjectLayerBelowBottomStaff() = 0;
-    virtual void moveSystemObjectLayerAboveBottomStaff() = 0;
 
     virtual void toggleStaveSharing(bool on) = 0;
+    virtual bool canShareStaves(const Part* part) const = 0;
+    virtual const SharedPart* movePartsToNewSharedPart(const muse::IDList& partIds) = 0;
+    virtual bool movePartsToSharedPart(const muse::IDList& partIds, const muse::ID& sharedPartId) = 0;
+    virtual void ungroupSharedPart(const muse::ID& sharedPartId) = 0;
 
     virtual muse::async::Notification partsChanged() const = 0;
     virtual muse::async::Notification scoreOrderChanged() const = 0;

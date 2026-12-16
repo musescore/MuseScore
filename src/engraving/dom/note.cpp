@@ -38,6 +38,7 @@
 #include "../editing/editchord.h"
 #include "../editing/editnote.h"
 #include "../editing/editparentheses.h"
+#include "../editing/editstavesharing.h"
 #include "../editing/noteinput.h"
 #include "../editing/transaction/transaction.h"
 #include "../editing/transpose.h"
@@ -58,6 +59,7 @@
 #include "fingering.h"
 #include "glissando.h"
 #include "guitarbend.h"
+#include "jianpuoctavedot.h"
 #include "laissezvib.h"
 #include "linkedobjects.h"
 #include "measure.h"
@@ -79,7 +81,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
@@ -629,7 +630,7 @@ SymId Note::noteHead(int direction, NoteHeadGroup group, NoteHeadType t, int tpc
     return noteHeads[direction][int(group)][int(t)];
 }
 
-NoteHead::NoteHead(Note* parent)
+NoteHead::NoteHead(DummyParentOr<Note> parent)
     : Symbol(ElementType::NOTEHEAD, parent) {}
 
 //---------------------------------------------------------
@@ -654,7 +655,7 @@ NoteHeadGroup NoteHead::headGroup() const
 //   Note
 //---------------------------------------------------------
 
-Note::Note(Chord* ch)
+Note::Note(DummyParentOr<Chord> ch)
     : EngravingItem(ElementType::NOTE, ch, ElementFlag::MOVABLE)
 {
     m_playEvents.push_back(NoteEvent());      // add default play event
@@ -670,6 +671,7 @@ Note::~Note()
     }
 
     muse::DeleteAll(m_dots);
+    muse::DeleteAll(m_jianpuOctaveDots);
 }
 
 std::vector<Note*> Note::compoundNotes() const
@@ -761,7 +763,7 @@ Note::Note(const Note& n, bool link)
 
     if (n.laissezVib()) {
         m_tieFor = Factory::copyLaissezVib(*toLaissezVib(n.m_tieFor));
-        m_tieFor->setParent(this);
+        m_tieFor->setOwnershipParent(this);
         m_tieFor->setStartNote(this);
         m_tieFor->setTick(tick());
         if (link) {
@@ -769,7 +771,7 @@ Note::Note(const Note& n, bool link)
         }
     } else if (n.outgoingPartialTie()) {
         setTieFor(Factory::copyPartialTie(*toPartialTie(n.m_tieFor)));
-        m_tieFor->setParent(this);
+        m_tieFor->setOwnershipParent(this);
         m_tieFor->setStartNote(this);
         m_tieFor->setTick(tick());
         if (link) {
@@ -784,7 +786,7 @@ Note::Note(const Note& n, bool link)
 
     if (n.incomingPartialTie()) {
         setTieBack(Factory::copyPartialTie(*toPartialTie(n.m_tieBack)));
-        m_tieBack->setParent(this);
+        m_tieBack->setOwnershipParent(this);
         m_tieBack->setEndNote(this);
         m_tieBack->setTick(tick());
         if (link) {
@@ -795,14 +797,14 @@ Note::Note(const Note& n, bool link)
     for (NoteDot* dot : n.m_dots) {
         add(Factory::copyNoteDot(*dot));
     }
-    m_mark      = n.m_mark;
+    m_mark = n.m_mark;
 
     setDropTarget(false);
 }
 
-void Note::setParent(Chord* ch)
+void Note::setOwnershipParent(DummyParentOr<Chord> ch)
 {
-    EngravingItem::setParent(ch);
+    EngravingItem::setOwnershipParent(ch);
 }
 
 //---------------------------------------------------------
@@ -866,7 +868,7 @@ int Note::tpc2default(int p) const
         Fraction tick = chord()->tick();
         key = staff()->key(tick);
         if (concertPitch()) {
-            Interval interval = part()->instrument(tick)->transpose();
+            Interval interval = originPart()->instrument(tick)->transpose();
             if (!interval.isZero()) {
                 interval.flip();
                 key = Transpose::transposeKey(key, interval);
@@ -952,7 +954,7 @@ String Note::tpcUserName(const bool explicitAccidental, bool full) const
         // see Note::accessibleInfo(), but we return what we have
         return pitchName;
     }
-    if (staff()->isDrumStaff(tick()) && part()->instrument()->drumset()) {
+    if (staff()->isDrumStaff(tick()) && originPart()->instrument(tick())->drumset()) {
         // see Note::accessibleInfo(), but we return what we have
         return pitchName;
     }
@@ -1046,7 +1048,7 @@ SymId Note::noteHead() const
         if (st) {
             if (st->staffTypeForElement(chord())->isDrumStaff()) {
                 Fraction t = chord()->tick();
-                Instrument* inst = st->part()->instrument(t);
+                Instrument* inst = originPart()->instrument(t);
                 Drumset* d = inst->drumset();
                 if (d) {
                     return d->noteHeads(m_pitch, ht);
@@ -1091,7 +1093,7 @@ SymId Note::noteHead() const
 //---------------------------------------------------------
 double Note::bboxRightPos() const
 {
-    const auto& bbox = score()->engravingFont()->bbox(noteHead(), magS());
+    const auto& bbox = score()->engravingFont()->bbox(score()->resolveSym(noteHead()), magS());
     return bbox.right();
 }
 
@@ -1212,7 +1214,7 @@ double Note::headWidth() const
 //---------------------------------------------------------
 double Note::bboxXShift() const
 {
-    const auto& bbox = score()->engravingFont()->bbox(noteHead(), magS());
+    const auto& bbox = score()->engravingFont()->bbox(score()->resolveSym(noteHead()), magS());
     return bbox.bottomLeft().x();
 }
 
@@ -1223,7 +1225,7 @@ double Note::bboxXShift() const
 //---------------------------------------------------------
 double Note::noteheadCenterX() const
 {
-    return score()->engravingFont()->width(noteHead(), magS()) / 2 + bboxXShift();
+    return score()->engravingFont()->width(score()->resolveSym(noteHead()), magS()) / 2 + bboxXShift();
 }
 
 //---------------------------------------------------------
@@ -1236,7 +1238,7 @@ double Note::tabHeadWidth(const StaffType* tab) const
     if (tab && tab->isTabStaff() && m_fret != INVALID_FRET_INDEX && m_string != INVALID_STRING_INDEX) {
         Font f = tab->fretFont();
         f.setPointSizeF(tab->fretFontSize());
-        val = FontMetrics::width(f, m_fretString) * magS();
+        val = FontMetrics::width(f, ldata()->fretString.value()) * magS();
     } else {
         val = headWidth();
     }
@@ -1318,10 +1320,6 @@ void Note::addSpanner(Spanner* l)
     if (e && e->isNote()) {
         Note* note = toNote(e);
         note->addSpannerBack(l);
-        bool isNoteAnchoredTextLine = l->isNoteLine() && toNoteLine(l)->enforceMinLength();
-        if (l->isGlissando() || l->isGuitarBend() || isNoteAnchoredTextLine) {
-            note->chord()->setEndsNoteAnchoredLine(true);
-        }
     }
     addSpannerFor(l);
 }
@@ -1338,9 +1336,6 @@ void Note::removeSpanner(Spanner* l)
             LOGD("Note::removeSpanner(%p): cannot remove spannerBack %s %p", this, l->typeName(), l);
             // abort();
         }
-        if (l->isGlissando()) {
-            e->chord()->updateEndsNoteAnchoredLine();
-        }
     }
     if (!removeSpannerFor(l)) {
         LOGD("Note(%p): cannot remove spannerFor %s %p", this, l->typeName(), l);
@@ -1354,8 +1349,8 @@ void Note::removeSpanner(Spanner* l)
 
 void Note::add(EngravingItem* e)
 {
-    if (e->explicitParent() != this) {
-        e->setParent(this);
+    if (e->ownershipParent() != this) {
+        e->setOwnershipParent(this);
     }
     e->setTrack(track());
 
@@ -1723,7 +1718,8 @@ void Note::setupAfterRead(const Fraction& ctxTick, bool pasteMode)
 int Note::transposition() const
 {
     Fraction tick = chord() ? chord()->tick() : Fraction(-1, 1);
-    return staff() ? part()->instrument(tick)->transpose().chromatic : 0;
+    Part* origin = originPart();
+    return origin ? origin->instrument(tick)->transpose().chromatic : 0;
 }
 
 //---------------------------------------------------------
@@ -1834,6 +1830,9 @@ bool Note::acceptDrop(EditData& data) const
         case ActionIconType::SCOOP:
         case ActionIconType::NOTE_ANCHORED_LINE:
             return true;
+        case ActionIconType::STAVE_SHARING_CHANGE:
+        case ActionIconType::RESET_STAVE_SHARING_CHANGE:
+            return part() && part()->isSharedPart();
         default: break;
         }
         break;
@@ -1863,13 +1862,13 @@ EngravingItem* Note::drop(Transaction& tx, EditData& data)
     switch (e->type()) {
     case ElementType::SYMBOL:
     case ElementType::IMAGE:
-        e->setParent(this);
+        e->setOwnershipParent(this);
         score()->undoAddElement(e);
         return e;
 
     case ElementType::FINGERING:
         if (!isTablature || tabFingering) {
-            e->setParent(this);
+            e->setOwnershipParent(this);
             score()->undoAddElement(e);
             return e;
         } else {
@@ -1878,7 +1877,7 @@ EngravingItem* Note::drop(Transaction& tx, EditData& data)
         return 0;
 
     case ElementType::LYRICS:
-        e->setParent(ch);
+        e->setOwnershipParent(ch);
         e->setTrack(track());
         score()->undoAddElement(e);
         return e;
@@ -1888,7 +1887,7 @@ EngravingItem* Note::drop(Transaction& tx, EditData& data)
         break;
 
     case ElementType::BEND:
-        e->setParent(this);
+        e->setOwnershipParent(this);
         e->setTrack(track());
         score()->undoAddElement(e);
         return e;
@@ -2003,8 +2002,9 @@ EngravingItem* Note::drop(Transaction& tx, EditData& data)
             score()->select(note, SelectType::SINGLE, 0);
             break;
         }
-        case mu::engraving::ActionIconType::NOTE_ANCHORED_LINE:
+        case ActionIconType::NOTE_ANCHORED_LINE:
             score()->addNoteLine();
+            break;
         default:
             break;
         }
@@ -2041,7 +2041,7 @@ EngravingItem* Note::drop(Transaction& tx, EditData& data)
         v.flip();
         n->setTpc2(Transpose::transposeTpc(n->tpc1(), v, true));
         // replace this note with new note
-        n->setParent(ch);
+        n->setOwnershipParent(ch);
         if (this->tieBack()) {
             n->setTieBack(this->tieBack());
             n->tieBack()->setEndNote(n);
@@ -2051,7 +2051,7 @@ EngravingItem* Note::drop(Transaction& tx, EditData& data)
         const StaffGroup staffGroup = st->staffType(segment->tick())->group();
         DirectionV stemDirection = DirectionV::AUTO;
         if (staffGroup == StaffGroup::PERCUSSION) {
-            const Drumset* ds = st->part()->instrument(segment->tick())->drumset();
+            const Drumset* ds = originPart()->instrument(segment->tick())->drumset();
             DO_ASSERT(ds);
 
             if (ds) {
@@ -2092,11 +2092,11 @@ EngravingItem* Note::drop(Transaction& tx, EditData& data)
                 gliss->setGlissandoType(GlissandoType::STRAIGHT);
                 gliss->setShowText(false);
             }
-            gliss->setParent(this);
+            gliss->setOwnershipParent(this);
 
             const Sid styleId = gliss->getPropertyStyle(Pid::GLISS_STYLE);
             if (gliss->isStyled(Pid::GLISS_STYLE) && score()->style().isDefault(styleId)) {
-                const GlissandoStyle instrumentStyle = part()->instrument(gliss->tick())->glissandoStyle();
+                const GlissandoStyle instrumentStyle = originPart()->instrument(gliss->tick())->glissandoStyle();
                 if (instrumentStyle != gliss->glissandoStyle()) {
                     gliss->setGlissandoStyle(instrumentStyle);
                     gliss->setPropertyFlags(Pid::GLISS_STYLE, PropertyFlags::UNSTYLED);
@@ -2146,7 +2146,7 @@ EngravingItem* Note::drop(Transaction& tx, EditData& data)
     default:
         Spanner* spanner;
         if (e->isSpanner() && (spanner = toSpanner(e))->anchor() == Spanner::Anchor::NOTE) {
-            spanner->setParent(this);
+            spanner->setOwnershipParent(this);
             spanner->setStartElement(this);
             spanner->setTick(tick());
             spanner->setTrack(track());
@@ -2254,13 +2254,12 @@ void Note::updateAccidental(AccidentalState* as)
         if (acci != AccidentalType::NONE && !m_hidden) {
             if (m_accidental == 0) {
                 Accidental* a = Factory::createAccidental(this);
-                a->setParent(this);
                 a->setAccidentalType(acci);
                 a->setVisible(visible());
                 score()->undoAddElement(a);
             } else if (m_accidental->accidentalType() != acci) {
                 Accidental* a = m_accidental->clone();
-                a->setParent(this);
+                a->setOwnershipParent(this);
                 a->setAccidentalType(acci);
                 score()->undoChangeElement(m_accidental, a);
             }
@@ -2277,7 +2276,7 @@ void Note::updateAccidental(AccidentalState* as)
                     }
                     if (m_accidental->accidentalType() != acci) {
                         Accidental* a = m_accidental->clone();
-                        a->setParent(this);
+                        a->setOwnershipParent(this);
                         a->setAccidentalType(acci);
                         score()->undoChangeElement(m_accidental, a);
                     }
@@ -2352,6 +2351,9 @@ void Note::scanElements(std::function<void(EngravingItem*)> func)
     for (NoteDot* dot : m_dots) {
         func(dot);
     }
+    for (JianpuOctaveDot* od : m_jianpuOctaveDots) {
+        func(od);
+    }
 }
 
 //---------------------------------------------------------
@@ -2402,6 +2404,9 @@ void Note::setTrack(track_idx_t val)
     for (NoteDot* dot : m_dots) {
         dot->setTrack(val);
     }
+    for (JianpuOctaveDot* dot : m_jianpuOctaveDots) {
+        dot->setTrack(val);
+    }
 }
 
 //---------------------------------------------------------
@@ -2441,7 +2446,7 @@ double Note::mag() const
 //---------------------------------------------------------
 EngravingItem* Note::elementBase() const
 {
-    return parentItem();
+    return chord();
 }
 
 //---------------------------------------------------------
@@ -2661,7 +2666,7 @@ int Note::ppitch() const
         Fraction tick = ch->tick();
 
         if (staff && staff->isDrumStaff(tick)) {
-            const Drumset* ds = staff->part()->instrument(tick)->drumset();
+            const Drumset* ds = originPart()->instrument(tick)->drumset();
             if (ds) {
                 DrumInstrumentVariant div = ds->findVariant(m_pitch, ch->articulations(), ch->tremoloType());
                 if (div.pitch != INVALID_PITCH) {
@@ -2760,6 +2765,7 @@ void Note::startDrag(EditData& ed)
     ned->pushProperty(Pid::TPC2);
     ned->pushProperty(Pid::FRET);
     ned->pushProperty(Pid::STRING);
+    ned->pushProperty(Pid::OFFSET);
 
     ed.addData(ned);
 }
@@ -2807,9 +2813,13 @@ void Note::endDrag(EditData& ed)
     IF_ASSERT_FAILED(ned) {
         return;
     }
-    for (Note* nn : tiedNotes()) {
-        for (const auto& [id, data, flags] : ned->propertyData) {
-            setPropertyFlags(id, flags); // reset initial property flags state
+    for (const auto& [id, data, flags] : ned->propertyData) {
+        setPropertyFlags(id, flags); // reset initial property flags state
+        if (id == Pid::OFFSET) {
+            score()->undoPropertyChanged(this, id, data);
+            continue;
+        }
+        for (Note* nn : tiedNotes()) {
             score()->undoPropertyChanged(nn, id, data);
         }
     }
@@ -2846,7 +2856,7 @@ void Note::dragInEditMode(EditData& editData)
 void Note::verticalDrag(EditData& ed)
 {
     Fraction _tick = chord()->tick();
-    if (part()->instrument(_tick)->useDrumset()) {
+    if (originPart()->instrument(_tick)->useDrumset()) {
         return;
     }
 
@@ -2857,7 +2867,7 @@ void Note::verticalDrag(EditData& ed)
     int lineOffset = lrint(ed.moveDelta.y() / step);
 
     if (tab) {
-        const StringData* strData = part()->stringData(_tick, staffIdx());
+        const StringData* strData = originPart()->stringData(_tick, staffIdx());
         const int pitchOffset = staff()->pitchOffset(_tick);
         int nString = ned->string + (staffType()->upsideDown() ? -lineOffset : lineOffset);
         int nFret   = strData->fret(m_pitch + pitchOffset, nString, staff(), tick());
@@ -3215,8 +3225,7 @@ bool Note::setProperty(Pid propertyId, const PropertyValue& v)
     case Pid::DEAD:
         setDeadNote(v.toBool());
         if (!staff()->isDrumStaff(tick())) {
-            NoteHeadGroup head
-                = (m_deadNote && m_headGroup != NoteHeadGroup::HEAD_CROSS) ? NoteHeadGroup::HEAD_CROSS : NoteHeadGroup::HEAD_NORMAL;
+            NoteHeadGroup head = m_deadNote ? NoteHeadGroup::HEAD_CROSS : NoteHeadGroup::HEAD_NORMAL;
             setHeadGroup(head);
         }
         break;
@@ -3388,6 +3397,9 @@ void Note::setScore(Score* s)
     for (NoteDot* dot : m_dots) {
         dot->setScore(s);
     }
+    for (JianpuOctaveDot* dot : m_jianpuOctaveDots) {
+        dot->setScore(s);
+    }
     for (EngravingItem* el : m_el) {
         el->setScore(s);
     }
@@ -3416,7 +3428,7 @@ String Note::accessibleInfo() const
         }
     }
 
-    const Drumset* drumset = part()->instrument(chord()->tick())->drumset();
+    const Drumset* drumset = originPart()->instrument(chord()->tick())->drumset();
     if (fixed() && headGroup() == NoteHeadGroup::HEAD_SLASH) {
         pitchName = chord()->noStem() ? muse::mtrc("engraving", "Beat slash") : muse::mtrc("engraving", "Rhythm slash");
     } else if (staff()->isDrumStaff(tick()) && drumset) {
@@ -3438,7 +3450,7 @@ String Note::accessibleInfo() const
 
 String Note::screenReaderInfo() const
 {
-    const Part* part = this->part();
+    const Part* part = originPart();
     if (!part) {
         return String(); // part is nullptr on Linux after an instrument is deleted.
     }
@@ -4257,5 +4269,19 @@ staff_idx_t Note::vStaffIdx() const
 {
     const Chord* c = chord();
     return c ? c->vStaffIdx() : EngravingItem::vStaffIdx();
+}
+
+void Note::setJianpuOctaveDotCount(size_t count)
+{
+    while (m_jianpuOctaveDots.size() < count) {
+        JianpuOctaveDot* dot = new JianpuOctaveDot(this);
+        dot->setOwnershipParent(this);
+        dot->setTrack(track());
+        m_jianpuOctaveDots.push_back(dot);
+    }
+    while (m_jianpuOctaveDots.size() > count) {
+        delete m_jianpuOctaveDots.back();
+        m_jianpuOctaveDots.pop_back();
+    }
 }
 }

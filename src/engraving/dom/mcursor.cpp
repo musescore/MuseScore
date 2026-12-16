@@ -40,7 +40,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -70,7 +69,7 @@ void MCursor::createMeasures()
                 break;
             }
         }
-        measure = Factory::createMeasure(m_score->dummy()->system());
+        measure = Factory::createMeasure(m_score);
         measure->setTick(tick);
         measure->setTimesig(m_sig);
         measure->setTicks(m_sig);

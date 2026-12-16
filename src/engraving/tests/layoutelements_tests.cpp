@@ -38,7 +38,7 @@
 
 using namespace mu::engraving;
 
-static const String ALL_ELEMENTS_DATA_DIR("all_elements_data/");
+static const muse::io::path_t ALL_ELEMENTS_DATA_DIR("all_elements_data/");
 
 class Engraving_LayoutElementsTests : public ::testing::Test
 {
@@ -147,7 +147,7 @@ TEST_F(Engraving_LayoutElementsTests, DISABLED_tstLayoutGoldberg)
 TEST_F(Engraving_LayoutElementsTests, tstLayoutCrossStaffArp)
 {
     MasterScore* score = ScoreRW::readScore(ALL_ELEMENTS_DATA_DIR + "cross_staff_arp.mscx");
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     // the y-position where the bottom staff is
     double staff1yPre = score->systems().front()->staves().at(1)->y();

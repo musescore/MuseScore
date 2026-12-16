@@ -21,31 +21,28 @@
  */
 #include "noteinputbarmodel.h"
 
+#include "rcommand/commandtypes.h"
 #include "types/translatablestring.h"
-
-#include "context/shortcutcontext.h"
 
 #include "notation/inotationelements.h" // IWYU pragma: keep
 #include "notation/inotationinteraction.h"
 #include "notation/inotationnoteinput.h"
 #include "notation/inotationselection.h"
 #include "notation/inotationundostack.h"
+#include "notation/notationcommands.h"
 
-#include "internal/notationuiactions.h"
-#include "notationcommands.h"
+#include "notationscene/notationmenus.h"
 
 using namespace mu;
 using namespace mu::notation;
 using namespace muse;
-using namespace muse::actions;
 using namespace muse::ui;
 using namespace muse::uicomponents;
 
 static const QString TOOLBAR_NAME("noteInput");
 
-static const ActionCode ADD_ACTION_CODE("add");
-static const ActionCode CROSS_STAFF_BEAMING_CODE("cross-staff-beaming");
-static const ActionCode TUPLET_ACTION_CODE("tuplet");
+const std::string NoteInputBarModel::CROSS_STAFF_BEAMING_SUBITEMS("cross-staff-beaming-subitems");
+const std::string NoteInputBarModel::TUPLET_SUBITEMS("tuplets-subitems");
 
 NoteInputBarModel::NoteInputBarModel(QObject* parent)
     : AbstractMenuModel(parent)
@@ -94,14 +91,84 @@ void NoteInputBarModel::init()
         emit isInputAllowedChanged();
     });
 
+    // the tuplet button is highlighted while a tuplet is pending; undo can bring one back
+    commandsController()->noteInputStateChanged().onNotify(this, [this]() {
+        updateTupletItemChecked();
+    });
+    commandsController()->stackChanged().onNotify(this, [this]() {
+        updateTupletItemChecked();
+    });
+
     load();
+}
+
+const muse::ui::ToolConfig& NoteInputBarModel::defaultNoteInputConfig()
+{
+    static ToolConfig config;
+    if (!config.isValid()) {
+        config.items = {
+            { ToggleNoteInputByNameCommand::id, true },
+            { ToggleNoteInputByDurationCommand::id, true },
+            { ToggleNoteInputRhythmCommand::id, false },
+            { ToggleNoteInputRepitchCommand::id, false },
+            { ToggleNoteInputRealtimeAutoCommand::id, false },
+            { ToggleNoteInputRealtimeManualCommand::id, false },
+            { ToggleNoteInputTimewiseCommand::id, false },
+            { ToolConfig::____________, true },
+            { SetDuration1024thCommand::id, false },
+            { SetDuration512thCommand::id, false },
+            { SetDuration256thCommand::id, false },
+            { SetDuration128thCommand::id, false },
+            { SetDuration64thCommand::id, true },
+            { SetDuration32ndCommand::id, true },
+            { SetDuration16thCommand::id, true },
+            { SetDurationEighthCommand::id, true },
+            { SetDurationQuarterCommand::id, true },
+            { SetDurationHalfCommand::id, true },
+            { SetDurationWholeCommand::id, true },
+            { SetDurationBreveCommand::id, false },
+            { SetDurationLongaCommand::id, false },
+            { ToolConfig::____________, true },
+            { ToggleDotCommand::id, true },
+            { ToggleDot2Command::id, false },
+            { ToggleDot3Command::id, false },
+            { ToggleDot4Command::id, false },
+            { ToggleRestCommand::id, true },
+            { ToolConfig::____________, true },
+            { ToggleFlat2Command::id, true },
+            { ToggleFlatCommand::id, true },
+            { ToggleNaturalCommand::id, true },
+            { ToggleSharpCommand::id, true },
+            { ToggleSharp2Command::id, true },
+            { ToolConfig::____________, true },
+            { ToggleTieCommand::id, true },
+            { AddSlurCommand::id, true },
+            { ToggleLaissezVibrerCommand::id, false },
+            { ToolConfig::____________, true },
+            { ToggleMarcatoCommand::id, true },
+            { ToggleSforzatoCommand::id, true },
+            { ToggleTenutoCommand::id, true },
+            { ToggleStaccatoCommand::id, true },
+            { ToolConfig::____________, true },
+            { CROSS_STAFF_BEAMING_SUBITEMS, true }, // service
+            { TUPLET_SUBITEMS, true },              // service
+            { FlipCommand::id, true },
+            { ToolConfig::____________, true },
+            { UseVoice1Command::id, true },
+            { UseVoice2Command::id, true },
+            { UseVoice3Command::id, false },
+            { UseVoice4Command::id, false }
+        };
+    }
+    return config;
 }
 
 void NoteInputBarModel::load()
 {
     MenuItemList items;
+    m_tupletItem = nullptr;
 
-    ToolConfig noteInputConfig = uiState()->toolConfig(TOOLBAR_NAME, NotationUiActions::defaultNoteInputBarConfig());
+    ToolConfig noteInputConfig = uiState()->toolConfig(TOOLBAR_NAME, NoteInputBarModel::defaultNoteInputConfig());
 
     int section = 0;
     for (const ToolConfig::Item& citem : noteInputConfig.items) {
@@ -109,24 +176,70 @@ void NoteInputBarModel::load()
             continue;
         }
 
-        if (citem.action.empty()) {
+        if (citem.isSeparator()) {
             section++;
             continue;
         }
 
-        MenuItemList subitems;
-        if (citem.action == CROSS_STAFF_BEAMING_CODE) {
-            subitems = makeCrossStaffBeamingItems();
-        } else if (citem.action == TUPLET_ACTION_CODE) {
-            subitems = makeTupletItems();
+        if (citem.intent == CROSS_STAFF_BEAMING_SUBITEMS) {
+            MenuItem* item = makeServiceItem(CROSS_STAFF_BEAMING_SUBITEMS, QString::number(section));
+            item->setSubitems(makeCrossStaffItems());
+            items << item;
+        } else if (citem.intent == TUPLET_SUBITEMS) {
+            MenuItem* item = makeServiceItem(TUPLET_SUBITEMS, QString::number(section));
+            item->setSubitems(makeTupletItems());
+            m_tupletItem = item;
+            updateTupletItemChecked();
+            items << item;
+        } else {
+            MenuItem* item = makeCommandItem(rcommand::Command(citem.intent), QString::number(section));
+            items << item;
         }
-
-        MenuItem* item = makeActionItem(uiActionsRegister()->action(citem.action), QString::number(section), subitems);
-        items << item;
     }
 
     items << makeAddItem(QString::number(++section));
     setItems(items);
+    updateMenusEnabled(items);
+}
+
+void NoteInputBarModel::onCommandStateChanged(const rcommand::Command& command, const rcommand::CommandState& state)
+{
+    AbstractMenuModel::onCommandStateChanged(command, state);
+    updateMenusEnabled(items());
+}
+
+bool NoteInputBarModel::updateMenusEnabled(const MenuItemList& items)
+{
+    // an item that only opens a menu is enabled while any of its items is
+    bool anyEnabled = false;
+    for (MenuItem* item : items) {
+        if (!item) {
+            continue;
+        }
+
+        if (!item->command().isValid()) {
+            // a separator
+            if (item->translatedTitle().isEmpty()) {
+                continue;
+            }
+
+            const MenuItemList& subitems = item->subitems();
+            if (!subitems.empty()) {
+                item->setCommandState(rcommand::CommandState(updateMenusEnabled(subitems), item->checked()));
+            }
+        }
+
+        anyEnabled |= item->enabled();
+    }
+
+    return anyEnabled;
+}
+
+void NoteInputBarModel::updateTupletItemChecked()
+{
+    if (m_tupletItem) {
+        m_tupletItem->setChecked(commandsController()->tupletPending());
+    }
 }
 
 bool NoteInputBarModel::isInputAllowed() const
@@ -134,29 +247,51 @@ bool NoteInputBarModel::isInputAllowed() const
     return commandsController()->isNoteInputAllowed();
 }
 
-MenuItem* NoteInputBarModel::makeActionItem(const UiAction& action, const QString& section,
-                                            const muse::uicomponents::MenuItemList& subitems)
+NoteInputBarModel::ServiceItemInfo NoteInputBarModel::serviceItemInfo(const std::string& intent)
 {
-    MenuItem* item = new MenuItem(action, this);
+    if (intent == CROSS_STAFF_BEAMING_SUBITEMS) {
+        return { TranslatableString("action", "Cross-staff beaming"), IconCode::Code::CROSS_STAFF_BEAMING };
+    } else if (intent == TUPLET_SUBITEMS) {
+        return { TranslatableString("action", "Tuplet"), IconCode::Code::NOTE_TUPLET };
+    }
+    return { };
+}
+
+MenuItem* NoteInputBarModel::makeServiceItem(const std::string& intent, const QString& section)
+{
+    const ServiceItemInfo info = serviceItemInfo(intent);
+    MenuItem* item = new MenuItem(this);
+    item->setId(QString::fromStdString(intent));
+    item->setTitle(info.title);
+    item->setIcon(info.icon);
     item->setSection(section);
-    item->setSubitems(subitems);
+    return item;
+}
+
+MenuItem* NoteInputBarModel::makeCommandItem(const muse::rcommand::Command& command, const QString& section)
+{
+    const rcommand::CommandInfo info = commandsRegister()->commandInfo(command);
+    MenuItem* item = new MenuItem(info, this);
+    item->setSection(section);
+    item->setCommandState(commandsState()->commandState(command));
     return item;
 }
 
 MenuItem* NoteInputBarModel::makeAddItem(const QString& section)
 {
-    static const UiAction addAction(ADD_ACTION_CODE, UiCtxAny, mu::context::CTX_ANY,
-                                    TranslatableString("global", "Add"),
-                                    IconCode::Code::PLUS);
-
-    return makeActionItem(addAction, section, makeAddItems());
+    MenuItem* item = new MenuItem(this);
+    item->setTitle(TranslatableString("global", "Add"));
+    item->setIcon(IconCode::Code::PLUS);
+    item->setSection(section);
+    item->setSubitems(makeAddItems());
+    return item;
 }
 
-MenuItemList NoteInputBarModel::makeCrossStaffBeamingItems()
+MenuItemList NoteInputBarModel::makeCrossStaffItems()
 {
     MenuItemList items {
-        makeMenuItem("move-up"),
-        makeMenuItem("move-down")
+        makeMenuItem(CrossStaffMoveUpCommand::id),
+        makeMenuItem(CrossStaffMoveDownCommand::id)
     };
 
     return items;
@@ -165,15 +300,15 @@ MenuItemList NoteInputBarModel::makeCrossStaffBeamingItems()
 MenuItemList NoteInputBarModel::makeTupletItems()
 {
     MenuItemList items {
-        makeMenuItem(ADD_DUPLET_COMMAND),
-        makeMenuItem(ADD_TRIPLET_COMMAND),
-        makeMenuItem(ADD_QUADRUPLET_COMMAND),
-        makeMenuItem(ADD_QUINTUPLET_COMMAND),
-        makeMenuItem(ADD_SEXTUPLET_COMMAND),
-        makeMenuItem(ADD_SEPTUPLET_COMMAND),
-        makeMenuItem(ADD_OCTUPLET_COMMAND),
-        makeMenuItem(ADD_NONUPLET_COMMAND),
-        makeMenuItem(OPEN_TUPLET_CONFIGURE_COMMAND)
+        makeMenuItem(AddDupletCommand::id),
+        makeMenuItem(AddTripletCommand::id),
+        makeMenuItem(AddQuadrupletCommand::id),
+        makeMenuItem(AddQuintupletCommand::id),
+        makeMenuItem(AddSextupletCommand::id),
+        makeMenuItem(AddSeptupletCommand::id),
+        makeMenuItem(AddOctupletCommand::id),
+        makeMenuItem(AddNonupletCommand::id),
+        makeMenuItem(OpenTupletConfigureCommand::id)
     };
 
     return items;
@@ -197,21 +332,21 @@ MenuItemList NoteInputBarModel::makeAddItems()
 MenuItemList NoteInputBarModel::makeNotesItems()
 {
     MenuItemList items {
-        makeMenuItem("command://notation/enter-note-c"),
-        makeMenuItem("command://notation/enter-note-d"),
-        makeMenuItem("command://notation/enter-note-e"),
-        makeMenuItem("command://notation/enter-note-f"),
-        makeMenuItem("command://notation/enter-note-g"),
-        makeMenuItem("command://notation/enter-note-a"),
-        makeMenuItem("command://notation/enter-note-b"),
+        makeMenuItem(AddNoteC_ToNextChordCommand::id),
+        makeMenuItem(AddNoteD_ToNextChordCommand::id),
+        makeMenuItem(AddNoteE_ToNextChordCommand::id),
+        makeMenuItem(AddNoteF_ToNextChordCommand::id),
+        makeMenuItem(AddNoteG_ToNextChordCommand::id),
+        makeMenuItem(AddNoteA_ToNextChordCommand::id),
+        makeMenuItem(AddNoteB_ToNextChordCommand::id),
         makeSeparator(),
-        makeMenuItem("command://notation/add-note-c"),
-        makeMenuItem("command://notation/add-note-d"),
-        makeMenuItem("command://notation/add-note-e"),
-        makeMenuItem("command://notation/add-note-f"),
-        makeMenuItem("command://notation/add-note-g"),
-        makeMenuItem("command://notation/add-note-a"),
-        makeMenuItem("command://notation/add-note-b")
+        makeMenuItem(AddNoteC_ToCurrentChordCommand::id),
+        makeMenuItem(AddNoteD_ToCurrentChordCommand::id),
+        makeMenuItem(AddNoteE_ToCurrentChordCommand::id),
+        makeMenuItem(AddNoteF_ToCurrentChordCommand::id),
+        makeMenuItem(AddNoteG_ToCurrentChordCommand::id),
+        makeMenuItem(AddNoteA_ToCurrentChordCommand::id),
+        makeMenuItem(AddNoteB_ToCurrentChordCommand::id)
     };
 
     return items;
@@ -220,26 +355,26 @@ MenuItemList NoteInputBarModel::makeNotesItems()
 MenuItemList NoteInputBarModel::makeIntervalsItems()
 {
     MenuItemList items {
-        makeMenuItem("interval1"),
-        makeMenuItem("interval2"),
-        makeMenuItem("interval3"),
-        makeMenuItem("interval4"),
-        makeMenuItem("interval5"),
-        makeMenuItem("interval6"),
-        makeMenuItem("interval7"),
-        makeMenuItem("interval8"),
-        makeMenuItem("interval9"),
-        makeMenuItem("interval10"),
+        makeMenuItem(AddInterval1Command::id),
+        makeMenuItem(AddInterval2Command::id),
+        makeMenuItem(AddInterval3Command::id),
+        makeMenuItem(AddInterval4Command::id),
+        makeMenuItem(AddInterval5Command::id),
+        makeMenuItem(AddInterval6Command::id),
+        makeMenuItem(AddInterval7Command::id),
+        makeMenuItem(AddInterval8Command::id),
+        makeMenuItem(AddInterval9Command::id),
+        makeMenuItem(AddInterval10Command::id),
         makeSeparator(),
-        makeMenuItem("interval-2"),
-        makeMenuItem("interval-3"),
-        makeMenuItem("interval-4"),
-        makeMenuItem("interval-5"),
-        makeMenuItem("interval-6"),
-        makeMenuItem("interval-7"),
-        makeMenuItem("interval-8"),
-        makeMenuItem("interval-9"),
-        makeMenuItem("interval-10")
+        makeMenuItem(AddIntervalMinus2Command::id),
+        makeMenuItem(AddIntervalMinus3Command::id),
+        makeMenuItem(AddIntervalMinus4Command::id),
+        makeMenuItem(AddIntervalMinus5Command::id),
+        makeMenuItem(AddIntervalMinus6Command::id),
+        makeMenuItem(AddIntervalMinus7Command::id),
+        makeMenuItem(AddIntervalMinus8Command::id),
+        makeMenuItem(AddIntervalMinus9Command::id),
+        makeMenuItem(AddIntervalMinus10Command::id)
     };
 
     return items;
@@ -247,41 +382,23 @@ MenuItemList NoteInputBarModel::makeIntervalsItems()
 
 MenuItemList NoteInputBarModel::makeMeasuresItems()
 {
-    MenuItemList items {
-        makeMenuItem("insert-measure"),
-        makeMenuItem("append-measure"),
-        makeSeparator(),
-        makeMenuItem("insert-measures"),
-        makeMenuItem("insert-measures-after-selection"),
-        makeSeparator(),
-        makeMenuItem("insert-measures-at-start-of-score"),
-        makeMenuItem("append-measures")
-    };
-
-    return items;
+    return makeItems(MEASURES_MENU_COMMANDS);
 }
 
 MenuItemList NoteInputBarModel::makeFramesItems()
 {
     MenuItemList items {
-        makeMenuItem("insert-hbox"),
-        makeMenuItem("insert-vbox"),
-        makeMenuItem("insert-textframe"),
-        makeMenuItem("insert-fretframe"),
+        makeMenuItem(InsertHBoxCommand::id),
+        makeMenuItem(InsertVBoxCommand::id),
+        makeMenuItem(InsertTextFrameCommand::id),
+        makeMenuItem(InsertFretFrameCommand::id),
         makeSeparator(),
-        makeMenu(TranslatableString("notation", "Insert at end of score"), makeFramesAppendItems())
-    };
-
-    return items;
-}
-
-MenuItemList NoteInputBarModel::makeFramesAppendItems()
-{
-    MenuItemList items {
-        makeMenuItem("append-hbox"),
-        makeMenuItem("append-vbox"),
-        makeMenuItem("append-textframe"),
-        makeMenuItem("append-fretframe")
+        makeMenu(TranslatableString("notation", "Insert at end of score"), {
+            makeMenuItem(AppendHBoxCommand::id),
+            makeMenuItem(AppendVBoxCommand::id),
+            makeMenuItem(AppendTextFrameCommand::id),
+            makeMenuItem(AppendFretFrameCommand::id)
+        })
     };
 
     return items;
@@ -290,27 +407,27 @@ MenuItemList NoteInputBarModel::makeFramesAppendItems()
 MenuItemList NoteInputBarModel::makeTextItems()
 {
     MenuItemList items {
-        makeMenuItem("title-text"),
-        makeMenuItem("subtitle-text"),
-        makeMenuItem("composer-text"),
-        makeMenuItem("poet-text"),
-        makeMenuItem("part-text"),
+        makeMenuItem(AddTitleTextCommand::id),
+        makeMenuItem(AddSubtitleTextCommand::id),
+        makeMenuItem(AddComposerTextCommand::id),
+        makeMenuItem(AddLyricistTextCommand::id),
+        makeMenuItem(AddPartTextCommand::id),
         makeSeparator(),
-        makeMenuItem("system-text"),
-        makeMenuItem("staff-text"),
-        makeMenuItem("add-dynamic"),
-        makeMenuItem("expression-text"),
-        makeMenuItem("rehearsalmark-text"),
-        makeMenuItem("instrument-change-text"),
-        makeMenuItem("fingering-text"),
+        makeMenuItem(AddSystemTextCommand::id),
+        makeMenuItem(AddStaffTextCommand::id),
+        makeMenuItem(AddDynamicCommand::id),
+        makeMenuItem(AddExpressionTextCommand::id),
+        makeMenuItem(AddRehearsalMarkTextCommand::id),
+        makeMenuItem(AddInstrumentChangeTextCommand::id),
+        makeMenuItem(AddFingeringTextCommand::id),
         makeSeparator(),
-        makeMenuItem("sticking-text"),
-        makeMenuItem("chord-text"),
-        makeMenuItem("roman-numeral-text"),
-        makeMenuItem("nashville-number-text"),
-        makeMenuItem("lyrics"),
-        makeMenuItem("figured-bass"),
-        makeMenuItem("tempo")
+        makeMenuItem(AddStickingTextCommand::id),
+        makeMenuItem(AddChordTextCommand::id),
+        makeMenuItem(AddRomanNumeralTextCommand::id),
+        makeMenuItem(AddNashvilleNumberTextCommand::id),
+        makeMenuItem(AddLyricsCommand::id),
+        makeMenuItem(AddFiguredBassCommand::id),
+        makeMenuItem(AddTempoCommand::id)
     };
 
     return items;
@@ -319,12 +436,13 @@ MenuItemList NoteInputBarModel::makeTextItems()
 MenuItemList NoteInputBarModel::makeLinesItems()
 {
     MenuItemList items {
-        makeMenuItem("command://notation/add-slur"),
-        makeMenuItem("add-hairpin"),
-        makeMenuItem("add-hairpin-reverse"),
-        makeMenuItem("add-8va"),
-        makeMenuItem("add-8vb"),
-        makeMenuItem("add-noteline")
+        makeMenuItem(AddSlurCommand::id),
+        makeMenuItem(AddHairpinCrescendoCommand::id),
+        makeMenuItem(AddHairpinDiminuendoCommand::id),
+        makeMenuItem(AddOttava8vaCommand::id),
+        makeMenuItem(AddOttava8vbCommand::id),
+        makeMenuItem(AddNoteLineCommand::id),
+        makeMenuItem(AddBoxLineCommand::id)
     };
 
     return items;
@@ -333,10 +451,10 @@ MenuItemList NoteInputBarModel::makeLinesItems()
 MenuItemList NoteInputBarModel::makeChordAndFretboardDiagramsItems()
 {
     MenuItemList items {
-        makeMenuItem("chord-text"),
-        makeMenuItem("add-fretboard-diagram"),
+        makeMenuItem(AddChordTextCommand::id),
+        makeMenuItem(AddFretboardDiagramCommand::id),
         makeSeparator(),
-        makeMenuItem("insert-fretframe", TranslatableString("notation", "Fretboard diagram legend"))
+        makeMenuItem(InsertFretFrameCommand::id, TranslatableString("notation", "Fretboard diagram legend"))
     };
 
     return items;

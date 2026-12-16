@@ -32,7 +32,6 @@
 #include "score.h"
 #include "stafftype.h"
 
-using namespace mu;
 using namespace muse::draw;
 
 namespace mu::engraving {

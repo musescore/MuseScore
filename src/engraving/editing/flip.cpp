@@ -44,6 +44,9 @@
 #include "../dom/trill.h"
 #include "../dom/tuplet.h"
 
+#include "editerror.h"
+#include "transaction/transaction.h"
+
 #include "log.h"
 
 using namespace mu::engraving;
@@ -52,11 +55,11 @@ using namespace mu::engraving;
 //   flip
 //---------------------------------------------------------
 
-void Flip::flip(Transaction&, Score* score)
+void Flip::flip(Transaction& tx, Score* score)
 {
     const std::vector<EngravingItem*>& el = score->selection().elements();
     if (el.empty()) {
-        MScore::setError(MsError::NO_FLIPPABLE_SELECTED);
+        tx.fail(EditError::NO_FLIPPABLE_SELECTED);
         return;
     }
 
@@ -162,8 +165,8 @@ void Flip::flip(Transaction&, Score* score)
                 DirectionV dir = tuplet->isUp() ? DirectionV::DOWN : DirectionV::UP;
                 tuplet->undoChangeProperty(Pid::DIRECTION, PropertyValue::fromValue<DirectionV>(dir), PropertyFlags::UNSTYLED);
             });
-        } else if (e->isNoteDot() && e->explicitParent()->isNote()) {
-            Note* note = toNote(e->explicitParent());
+        } else if (e->isNoteDot() && e->ownershipParent()->isNote()) {
+            Note* note = toNote(e->ownershipParent());
             DirectionV d = note->dotIsUp() ? DirectionV::DOWN : DirectionV::UP;
             note->undoChangeProperty(Pid::DOT_POSITION, PropertyValue::fromValue<DirectionV>(d));
         } else if (e->isChordBracket()) {
@@ -228,6 +231,8 @@ void Flip::flip(Transaction&, Score* score)
                    || e->isLetRingSegment()
                    || e->isVibrato()
                    || e->isVibratoSegment()
+                   || e->isBoxLine()
+                   || e->isBoxLineSegment()
                    || e->isPalmMute()
                    || e->isPalmMuteSegment()
                    || e->isWhammyBar()
@@ -272,7 +277,6 @@ void Flip::flip(Transaction&, Score* score)
                             double oldY = off.y() - oldDefaultY;
                             off.ry() = newDefaultY - oldY;
                             ss->undoChangeProperty(Pid::OFFSET, off);
-                            ss->setOffsetChanged(false);
                         }
                     }
                 } else if (!ee->offset().isNull()) {
@@ -280,7 +284,6 @@ void Flip::flip(Transaction&, Score* score)
                     double oldY = off.y() - oldDefaultY;
                     off.ry() = newDefaultY - oldY;
                     ee->undoChangeProperty(Pid::OFFSET, off);
-                    ee->setOffsetChanged(false);
                 }
             });
         }
@@ -291,11 +294,11 @@ void Flip::flip(Transaction&, Score* score)
 //   flipHorizontally
 //---------------------------------------------------------
 
-void Flip::flipHorizontally(Transaction&, Score* score)
+void Flip::flipHorizontally(Transaction& tx, Score* score)
 {
     const std::vector<EngravingItem*>& el = score->selection().elements();
     if (el.empty()) {
-        MScore::setError(MsError::NO_FLIPPABLE_SELECTED);
+        tx.fail(EditError::NO_FLIPPABLE_SELECTED);
         return;
     }
 

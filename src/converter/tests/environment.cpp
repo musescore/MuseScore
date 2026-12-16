@@ -35,7 +35,7 @@ static muse::testing::SuiteEnvironment converter_se
       .setPostInit([]() {
     LOGI() << "converter tests suite post init";
 
-    mu::engraving::ScoreRW::setRootPath(muse::String::fromUtf8(converter_tests_DATA_ROOT));
+    mu::engraving::ScoreRW::setRootPath(converter_tests_DATA_ROOT);
 
     mu::engraving::MScore::testMode = true;
     mu::engraving::MScore::testWriteStyleToScore = false;

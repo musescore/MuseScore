@@ -24,7 +24,6 @@
 #include "settings.h"
 #include "translation.h"
 
-using namespace mu;
 using namespace muse;
 using namespace mu::iex::musicxml;
 

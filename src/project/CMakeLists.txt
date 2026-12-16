@@ -26,7 +26,6 @@ target_sources(project PRIVATE
     projectmodule.cpp
     projectmodule.h
     projecterrors.h
-    projectextensionpoints.h
     iexportprojectscenario.h
     inotationproject_fwd.h
     inotationproject.h
@@ -36,12 +35,18 @@ target_sources(project PRIVATE
     inotationwriter.h
     inotationwritersregister.h
     iprojectaudiosettings.h
-    iprojectfilescontroller.h
     iprojectconfiguration.h
     irecentfilescontroller.h
     imscmetareader.h
     iprojectautosaver.h
+    iconvertfiletoscorescenario.h
+    iconvertfiletoscoreservice.h
+    ideletecloudscorescenario.h
+    iprojectsession.h
     projectcommands.h
+    projectcommandsenums.h
+    notationpageinfo.cpp
+    notationpageinfo.h
 
     types/migrationtypes.h
     types/projectcreateoptions.h
@@ -51,6 +56,8 @@ target_sources(project PRIVATE
     types/recentfile.h
     types/savelocation.h
     types/template.h
+    types/converttypes.h
+    types/projecturis.h
 
     internal/projectcommandsregister.cpp
     internal/projectcommandsregister.h
@@ -69,22 +76,32 @@ target_sources(project PRIVATE
     internal/notationwritersregister.h
     internal/projectautosaver.cpp
     internal/projectautosaver.h
+    internal/convertfiletoscoreservice.cpp
+    internal/convertfiletoscoreservice.h
+    internal/convertfiletoscorescenario.cpp
+    internal/convertfiletoscorescenario.h
+    internal/deletecloudscorescenario.cpp
+    internal/deletecloudscorescenario.h
     internal/iprojectcommandscontroller.h
     internal/projectactionscontroller.cpp
     internal/projectactionscontroller.h
     internal/engravingpluginapihelper.cpp
     internal/engravingpluginapihelper.h
-    internal/projectuiactions.cpp
-    internal/projectuiactions.h
     internal/projectconfiguration.cpp
     internal/projectconfiguration.h
     internal/exporttype.cpp
     internal/exporttype.h
     internal/exportprojectscenario.cpp
     internal/exportprojectscenario.h
-    internal/iopensaveprojectscenario.h
-    internal/opensaveprojectscenario.cpp
-    internal/opensaveprojectscenario.h
+    iopenprojectscenario.h
+    isaveprojectscenario.h
+    icloseprojectscenario.h
+    internal/openprojectscenario.cpp
+    internal/openprojectscenario.h
+    internal/saveprojectscenario.cpp
+    internal/saveprojectscenario.h
+    internal/closeprojectscenario.cpp
+    internal/closeprojectscenario.h
     internal/recentfilescontroller.cpp
     internal/recentfilescontroller.h
     internal/mscmetareader.cpp
@@ -98,6 +115,8 @@ target_sources(project PRIVATE
     internal/projectmigrator.h
     internal/projectfileinfoprovider.cpp
     internal/projectfileinfoprovider.h
+    internal/projectsession.cpp
+    internal/projectsession.h
 )
 
 if (OS_IS_MAC)

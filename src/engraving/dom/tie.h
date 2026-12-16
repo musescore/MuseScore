@@ -38,7 +38,7 @@ class TieSegment : public SlurTieSegment
     DECLARE_CLASSOF(ElementType::TIE_SEGMENT)
 
 public:
-    TieSegment(System* parent);
+    TieSegment(Tie* sp);
     TieSegment(const TieSegment& s);
 
     TieSegment* clone() const override { return new TieSegment(*this); }
@@ -69,7 +69,7 @@ public:
     DECLARE_LAYOUTDATA_METHODS(TieSegment)
 
 protected:
-    TieSegment(const ElementType& type, System* parent);
+    TieSegment(const ElementType& type, Tie* sp);
     void changeAnchor(EditData&, EngravingItem*) override;
 
 private:
@@ -88,10 +88,11 @@ class Tie : public SlurTie
     DECLARE_CLASSOF(ElementType::TIE)
 
 public:
-    Tie(EngravingItem* parent = 0);
+    Tie(DummyParentOr<Note> parent);
     Tie(const Tie& t);
 
     Tie* clone() const override { return new Tie(*this); }
+    void setOwnershipParent(DummyParentOr<Note> parent) { EngravingItem::setOwnershipParent(parent); }
 
     Anchor anchor() const override { return Anchor::NOTE; }
 
@@ -119,7 +120,7 @@ public:
     TieSegment* segmentAt(int n) { return toTieSegment(Spanner::segmentAt(n)); }
     const TieSegment* segmentAt(int n) const { return toTieSegment(Spanner::segmentAt(n)); }
 
-    SlurTieSegment* newSlurTieSegment(System* parent) override { return new TieSegment(parent); }
+    SlurTieSegment* newSlurTieSegment() override { return new TieSegment(this); }
 
     double scalingFactor() const override;
 
@@ -143,7 +144,7 @@ public:
     static void changeTieType(Tie* oldTie, Note* endNote = nullptr);
 
 protected:
-    Tie(const ElementType& type, EngravingItem* parent = nullptr);
+    Tie(const ElementType& type, DummyParentOr<Note> parent);
 
     bool isInSpannerMap() const override { return false; }
 

@@ -145,6 +145,7 @@ public:
 
     EngravingItem* linkedClone() override;
     FretDiagram* clone() const override { return new FretDiagram(*this); }
+    void setOwnershipParent(DummyParentOr<Segment, FBox> parent) { EngravingItem::setOwnershipParent(parent); }
 
     Segment* segment() const;
 
@@ -236,7 +237,7 @@ public:
     bool isInFretBox() const;
     bool isCustom(const String& harmonyNameForCompare) const;
 
-    bool allowTimeAnchor() const override { return explicitParent() && parent()->isSegment(); }
+    bool allowTimeAnchor() const override { return ownershipParent() && parent()->isSegment(); }
 
     friend class FretUndoData;
 
@@ -269,7 +270,7 @@ public:
 private:
     friend class Factory;
 
-    FretDiagram(Segment* parent = nullptr);
+    FretDiagram(DummyParentOr<Segment, FBox> parent);
     FretDiagram(const FretDiagram&);
 
     void readHarmonyToDiagramFile(const muse::io::path_t& filePath) const;

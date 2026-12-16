@@ -20,10 +20,6 @@ on:
         description: 'Upload symbols and dumps to Sentry (choose a project): mu4(default for stable build), mu4-sandbox'
         default: ''
         required: false
-      dockwidgets_v2:
-        description: 'Use KDDockWidgets v2: ON/OFF'
-        default: 'ON'
-        required: false
   workflow_call:
     inputs:
       platforms:
@@ -51,11 +47,6 @@ on:
         default: ""
         type: string
         required: false
-      dockwidgets_v2:
-        description: 'Use KDDockWidgets v2: ON/OFF'
-        default: 'ON'
-        type: string
-        required: false
       app_repo:
         description: 'owner/repo to source MuseScore from (default: this repo)'
         type: string
@@ -80,7 +71,7 @@ on:
 concurrency:
   # If run via workflow_call, ${{ github.workflow }} is the root workflow's name (e.g. 'Deploy'),
   # which is the same for all workflows called in that run, hence we must add a unique suffix here.
-  group: ${{ github.workflow }} ${{ github.event_name }} ${{ github.ref }} linux
+  group: ${{ github.workflow }} ${{ github.event_name }} ${{ github.ref }} ${{ github.event.issue.number }} linux
   cancel-in-progress: true
 
 jobs:
@@ -177,7 +168,8 @@ jobs:
         fi
 
         if [ -z "$SENTRY_PROJECT" ] && [ "$BUILD_MODE" == "nightly" ]; then
-          SENTRY_PROJECT="mu4-sandbox"
+          # DO_UPLOAD_SYMBOLS is turned off because the files are large, and sending them every night is costly
+          SENTRY_URL=https://sentry.musescore.com/api/3/minidump/?sentry_key=$SENTRY_MUSE_MU4_SANDBOX_KEY
         fi
 
         if [ "$SENTRY_PROJECT" == "mu4-sandbox" ] && [ "$SENTRY_MUSE_MU4_SANDBOX_KEY" != "" ]; then
@@ -222,12 +214,12 @@ jobs:
       - name: Setup ccache
         run: |
           sudo apt-get install -y ccache
-          bash ./buildscripts/ci/tools/setup_ccache_config.sh
+          bash ./muse/buildscripts/ci/tools/setup_ccache_config.sh
 
     - name: Install Qt
       uses: jurplel/install-qt-action@v4
       with:
-        version: 6.10.2
+        version: 6.11.2
         host: ${{ matrix.qt-host }}
         target: 'desktop'
         arch: ${{ matrix.qt-arch }}
@@ -246,43 +238,37 @@ jobs:
           bash ./tools/translations/run_lupdate.sh
       - name: Update .ts files (tx pull)
         if: env.DO_UPDATE_TS == 'true'
-        uses: transifex/cli-action@v2
-        with:
-          token: ${{ secrets.TRANSIFEX_API_TOKEN }}
-          args: "pull -f"
+        run: cmake -P ./muse/buildscripts/ci/translation/tx.cmake --pull --token ${{ secrets.TRANSIFEX_API_TOKEN }}
 
     - name: Register gcc problem matcher
       run: echo "::add-matcher::.github/problem_matchers/gcc.json"
 
     - name: Build
-      env:
-        DOCKWIDGETS_V2: ${{ inputs.dockwidgets_v2 == 'ON' && 'ON' || 'OFF' }}
       run: |
-        bash ./buildscripts/ci/linux/build.sh -n "${BUILD_NUMBER}" --crash_log_url "${SENTRY_URL}" --arch ${{ matrix.arch }} --build-pipewire --dockwidgets_v2 "${DOCKWIDGETS_V2}"
+        bash ./buildscripts/ci/linux/build.sh -n "${BUILD_NUMBER}" --crash_log_url "${SENTRY_URL}" --arch ${{ matrix.arch }} --build-pipewire
     - name: Show ccache stats
       run: |
         ccache -sv
+        echo "ccache: restored '${{ steps.restore-ccache.outputs.cache-matched-key || 'nothing' }}', $(ccache -s | grep -m1 -E '^ *Hits:' | sed -E 's/^ *Hits: *//')" | tee -a $GITHUB_STEP_SUMMARY
+    - name: Upload debug files
+      if: env.DO_UPLOAD_SYMBOLS == 'true'
+      env:
+        SENTRY_URL: https://sentry.musescore.com
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_MUSE_AUTH_TOKEN }}
+        SENTRY_ORG: sentry
+      run: |
+        APP_BIN=$(find build.release/src/app/ -type f -name 'mscore4portable*' -print -quit)
+        if [ -z "$APP_BIN" ]; then echo "error: app binary not found"; exit 1; fi
+
+        cmake -DFILES="$APP_BIN" -P ./muse/buildscripts/ci/tools/sentry/upload_debug_files.cmake
+
     - name: Package
       run: |
         bash ./buildscripts/ci/linux/package.sh --arch ${{ matrix.arch }} --build-pipewire
     - name: Checksum
       run: |
-        bash ./buildscripts/ci/tools/checksum.sh
-    - name: Generate and upload dump symbols
-      if: env.DO_UPLOAD_SYMBOLS == 'true'
-      env:
-        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_MUSE_AUTH_TOKEN }}
-      run: |
-        APP_BIN=$(find "$(pwd)/build.release/src/app/" -type f -name "mscore4portable*" -print -quit)
-        ARCH=${{ matrix.dump-symbols-arch }}
-        sudo cmake -DAPP_BIN=${APP_BIN} \
-                   -DARCH=${ARCH} \
-                   -DSENTRY_URL=https://sentry.musescore.com \
-                   -DSENTRY_ORG=sentry \
-                   -DSENTRY_AUTH_TOKEN="${SENTRY_AUTH_TOKEN}" \
-                   -DSENTRY_PROJECT=${SENTRY_PROJECT} \
-                   -DSTAGE=${BUILD_MODE} \
-                   -P buildscripts/ci/crashdumps/ci_generate_and_upload.cmake
+        bash ./muse/buildscripts/ci/tools/checksum.sh
+
     - name: Publish to OSUOSL
       if: env.DO_PUBLISH == 'true'
       env:
@@ -297,13 +283,86 @@ jobs:
 
     - name: Prepare ccache files for saving
       id: prepare-save-ccache
-      if: always()
+      if: always() && github.event_name != 'pull_request'
       run: |
         ccache --recompress 10
         echo "CCACHE_TIMESTAMP=$(date -u +"%F-%T")" | tee -a $GITHUB_OUTPUT
+
     - name: Save ccache files
-      if: always()
+      if: always() && github.event_name != 'pull_request'
       uses: actions/cache/save@v6
       with:
         key: ${{ steps.restore-ccache.outputs.cache-primary-key }}${{ steps.prepare-save-ccache.outputs.CCACHE_TIMESTAMP }}
         path: ${{ github.workspace }}/.ccache
+
+  testflow:
+    # Tests the packaged application, several test cases at once.
+    # If it takes too long, increase --jobs or split the test cases between several machines
+    name: 'Testflow'
+    needs: build
+    if: ${{ !cancelled() && (inputs.platforms == '' || contains(inputs.platforms, 'linux_x64')) }}
+    runs-on: ubuntu-24.04
+    steps:
+    # First, so nothing is set up if the x86_64 build failed (the matrix build has one result for all its jobs).
+    # Not to the workspace, the checkout cleans it
+    - name: Download the AppImage
+      uses: actions/download-artifact@v7
+      with:
+        pattern: MU4_*_Lin_x86_64_*
+        merge-multiple: true
+        path: ${{ runner.temp }}/build.artifacts
+
+    - name: Check the AppImage
+      run: |
+        APPIMAGE=$(find "${{ runner.temp }}/build.artifacts" -type f -name '*.AppImage' -print -quit)
+        test -n "${APPIMAGE}" || { echo "::error::AppImage not found, was the x86_64 build successful?"; exit 1; }
+        echo "APPIMAGE=${APPIMAGE}" | tee -a $GITHUB_ENV
+
+    - name: Clone repository
+      uses: actions/checkout@v7
+      with:
+        repository: ${{ inputs.app_repo || github.repository }}
+        ref: ${{ inputs.app_ref || github.ref }}
+        submodules: true
+
+    - name: Override muse_framework
+      if: inputs.framework_ref != '' && inputs.framework_repo != ''
+      uses: actions/checkout@v7
+      with:
+        repository: ${{ inputs.framework_repo }}
+        ref: ${{ inputs.framework_ref }}
+        path: muse
+
+    - name: Setup environment
+      run: |
+        # A virtual display and the system libraries that the AppImage does not bundle
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          xvfb \
+          libasound2t64 libdbus-1-3 \
+          libgl1 libglx0 libopengl0 libegl1 \
+          libx11-6 libx11-xcb1 libxcb1 \
+          libfontconfig1 libfreetype6 libexpat1
+
+    - name: Run testflow test cases
+      run: |
+        chmod +x "${APPIMAGE}"
+        mkdir -p ./build.testflow
+        (cd ./build.testflow && "${APPIMAGE}" --appimage-extract >/dev/null)
+
+        # Each test case runs with a clean user data directory and without network access, on a virtual display
+        xvfb-run -a -s "-screen 0 1920x1080x24" \
+          cmake -P ./muse/buildscripts/ci/testflow/run_testflow.cmake \
+            --app ./build.testflow/squashfs-root/AppRun \
+            --scripts_dir ./share/testflowscripts \
+            --test_cases_file ./buildscripts/ci/testflow/test_cases.txt \
+            --jobs 4 \
+            --output_dir ./build.testflow/results
+
+    - name: Upload testflow results
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: Testflow_results
+        path: ./build.testflow/results/
+        if-no-files-found: ignore

@@ -26,62 +26,11 @@
 
 #include "durationelement.h"
 #include "property.h"
+#include "../types/types.h"
 
 namespace mu::engraving {
 class Text;
 class Spanner;
-
-enum class TupletNumberType : unsigned char {
-    SHOW_NUMBER, SHOW_RELATION, NO_TEXT
-};
-
-inline std::string str_conv(TupletNumberType type)
-{
-    switch (type) {
-    case TupletNumberType::SHOW_NUMBER: return "number";
-    case TupletNumberType::SHOW_RELATION: return "relation";
-    case TupletNumberType::NO_TEXT: return "none";
-    }
-    return "";
-}
-
-inline TupletNumberType str_conv(const std::string& type, TupletNumberType def)
-{
-    if (type == "number") {
-        return TupletNumberType::SHOW_NUMBER;
-    } else if (type == "relation") {
-        return TupletNumberType::SHOW_RELATION;
-    } else if (type == "none") {
-        return TupletNumberType::NO_TEXT;
-    }
-    return def;
-}
-
-enum class TupletBracketType : unsigned char {
-    AUTO_BRACKET, SHOW_BRACKET, SHOW_NO_BRACKET
-};
-
-inline std::string str_conv(TupletBracketType type)
-{
-    switch (type) {
-    case TupletBracketType::AUTO_BRACKET: return "auto";
-    case TupletBracketType::SHOW_BRACKET: return "show";
-    case TupletBracketType::SHOW_NO_BRACKET: return "none";
-    }
-    return "";
-}
-
-inline TupletBracketType str_conv(const std::string& type, TupletBracketType def)
-{
-    if (type == "auto") {
-        return TupletBracketType::AUTO_BRACKET;
-    } else if (type == "show") {
-        return TupletBracketType::SHOW_BRACKET;
-    } else if (type == "none") {
-        return TupletBracketType::SHOW_NO_BRACKET;
-    }
-    return def;
-}
 
 //------------------------------------------------------------------------
 //   @@ Tuplet
@@ -99,11 +48,11 @@ class Tuplet final : public DurationElement
     DECLARE_CLASSOF(ElementType::TUPLET)
 
 public:
-    Tuplet(Measure* parent);
+    Tuplet(DummyParentOr<Measure> parent);
     Tuplet(const Tuplet&);
     ~Tuplet();
 
-    void setParent(Measure* parent);
+    void setOwnershipParent(DummyParentOr<Measure> parent);
 
     Tuplet* clone() const override { return new Tuplet(*this); }
     void setTrack(track_idx_t val) override;
@@ -116,13 +65,16 @@ public:
     void resetNumberProperty();
     static void resetNumberProperty(Text* number);
 
+    static String typeUserName(int numerator);
+    static String numberText(const Fraction& ratio, TupletNumberType numberType, bool useSymbols);
+
     bool isEditable() const override;
     void startDragGrip(EditData&) override;
     void dragGrip(EditData&) override;
 
     void setSelected(bool f) override;
 
-    Measure* measure() const override { return toMeasure(explicitParent()); }
+    Measure* measure() const override { return toMeasure(ownershipParent()); }
 
     TupletNumberType numberType() const { return m_numberType; }
     TupletBracketType bracketType() const { return m_bracketType; }
@@ -167,6 +119,7 @@ public:
     Fraction elementsDuration();
     void sortElements();
     bool cross() const;
+    bool inCrossStaffGroup() const;
     staff_idx_t vStaffIdx() const override;
 
     const PointF& p1() const { return m_p1; }
@@ -182,7 +135,7 @@ public:
     void setVisible(bool f) override;
     void setColor(const Color& col) override;
 
-    EngravingObject* propertyDelegate(Pid id) const override;
+    PropertyDelegate resolvePropertyDelegate(Pid id) const override;
     PropertyValue getProperty(Pid propertyId) const override;
     bool setProperty(Pid propertyId, const PropertyValue& v) override;
     PropertyValue propertyDefault(Pid id) const override;
@@ -199,6 +152,8 @@ public:
     bool calcHasBracket(const DurationElement* cr1, const DurationElement* cr2) const;
 
     static int computeTupletDenominator(int numerator, Fraction totalDuration);
+    // The number of normal notes for numerator notes, as in 2:3, 3:2, 4:3, 5:4, 6:4, 7:4, 8:6 and 9:8
+    static int conventionalTupletDenominator(int numerator);
 
     PointF bracketL[4];
     PointF bracketR[3];
@@ -238,7 +193,7 @@ private:
     Fraction m_tick;
 
     PointF m_p1, m_p2;
-    PointF m_userP1, m_userP2;      // user offset
+    PointF m_userP1, m_userP2; // user adjustments of the bracket start/end
 
     Text* m_number = nullptr;
 };

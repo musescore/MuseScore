@@ -51,7 +51,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -297,7 +296,7 @@ int Harmony::rootTpc() const
 
 bool Harmony::isInFretBox() const
 {
-    EngravingObject* parent = explicitParent();
+    EngravingObject* parent = ownershipParent();
     if (!parent) {
         return false;
     }
@@ -326,11 +325,9 @@ const ElementStyle chordSymbolStyle {
 //   Harmony
 //---------------------------------------------------------
 
-Harmony::Harmony(EngravingItem* parent)
+Harmony::Harmony(DummyParentOr<Segment, FretDiagram> parent)
     : TextBase(ElementType::HARMONY, parent, TextStyleType::HARMONY_A, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
 {
-    assert(!parent || parent->isSegment() || parent->isFretDiagram());
-
     m_rootCase   = NoteCaseType::CAPITAL;
     m_bassCase   = NoteCaseType::CAPITAL;
     m_harmonyType = HarmonyType::STANDARD;
@@ -390,24 +387,24 @@ int Harmony::id() const
 Segment* Harmony::getParentSeg() const
 {
     Segment* seg = nullptr;
-    if (!explicitParent()) {
+    if (!ownershipParent()) {
         return nullptr;
     }
 
-    if (explicitParent()->isFretDiagram()) {
+    if (ownershipParent()->isFretDiagram()) {
         // When this harmony is the child of a fret diagram, we need to go up twice
         // to get to the parent seg.
-        seg = toFretDiagram(explicitParent())->segment();
+        seg = toFretDiagram(ownershipParent())->segment();
     } else {
-        seg = toSegment(explicitParent());
+        seg = toSegment(ownershipParent());
     }
     return seg;
 }
 
 FretDiagram* Harmony::getParentFretDiagram() const
 {
-    if (explicitParent() && explicitParent()->isFretDiagram()) {
-        return toFretDiagram(explicitParent());
+    if (ownershipParent() && ownershipParent()->isFretDiagram()) {
+        return toFretDiagram(ownershipParent());
     }
 
     return nullptr;
@@ -1126,7 +1123,7 @@ const RealizedHarmony& Harmony::getRealizedHarmony() const
         offset = capo.fretPosition;
     }
 
-    Interval interval = st->part()->instrument(tick)->transpose();
+    Interval interval = originPart()->instrument(tick)->transpose();
     if (!style().styleB(Sid::concertPitch)) {
         offset += interval.chromatic;
     }
@@ -1439,7 +1436,8 @@ bool Harmony::acceptDrop(EditData& data) const
 {
     EngravingItem* e = data.dropElement;
     if (e->isFretDiagram()) {
-        return true;
+        EngravingObject* parent = ownershipParent();
+        return parent && parent->isSegment();
     } else if (e->isSymbol() || e->isFSymbol()) {
         // symbols can be added in edit mode
         if (data.getData(this)) {
@@ -1458,9 +1456,10 @@ bool Harmony::acceptDrop(EditData& data) const
 EngravingItem* Harmony::drop(Transaction& tx, EditData& data)
 {
     EngravingItem* e = data.dropElement;
-    if (e->isFretDiagram()) {
+    EngravingObject* parent = ownershipParent();
+    if (e->isFretDiagram() && parent && parent->isSegment()) {
         FretDiagram* fd = toFretDiagram(e);
-        fd->setParent(explicitParent());
+        fd->setOwnershipParent(toSegment(parent));
         fd->setTrack(track());
         score()->undoAddElement(fd);
     } else if (e->isSymbol() || e->isFSymbol()) {
@@ -1577,7 +1576,7 @@ bool Harmony::setProperty(Pid pid, const PropertyValue& v)
         setHarmony(v.value<String>());
         String newText = xmlText();
         if (newText != curText) {
-            FretDiagram* fretDiagram = explicitParent()->isFretDiagram() ? toFretDiagram(explicitParent()) : nullptr;
+            FretDiagram* fretDiagram = ownershipParent()->isFretDiagram() ? toFretDiagram(ownershipParent()) : nullptr;
             if (fretDiagram && !fretDiagram->isCustom(curText) && configuration()->autoUpdateFretboardDiagrams()) {
                 fretDiagram->updateDiagram(plainText());
             }

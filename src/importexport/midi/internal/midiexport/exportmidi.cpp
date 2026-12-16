@@ -33,7 +33,7 @@
 #include "engraving/dom/sig.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/synthesizerstate.h"
-#include "engraving/dom/tempo.h"
+#include "engraving/dom/tempotimeline.h"
 
 #include "engraving/compat/midi/event.h"
 #include "engraving/compat/midi/compatmidirender.h"
@@ -134,7 +134,7 @@ void ExportMidi::writeHeader(const CompatMidiRendererInternal::Context& context)
     staffIdx = 0;
     for (auto& track1: m_midiFile.tracks()) {
         Staff* staff  = m_score->staff(staffIdx);
-        KeyList* keys = staff->keyList();
+        const KeyList& keys = staff->keyList();
 
         bool initialKeySigFound = false;
         for (const RepeatSegment* rs : m_score->repeatList()) {
@@ -142,8 +142,8 @@ void ExportMidi::writeHeader(const CompatMidiRendererInternal::Context& context)
             int endTick    = startTick + rs->len();
             int tickOffset = rs->utick - rs->tick;
 
-            auto sk = keys->lower_bound(startTick);
-            auto ek = keys->lower_bound(endTick);
+            auto sk = keys.lower_bound(startTick);
+            auto ek = keys.lower_bound(endTick);
 
             for (auto ik = sk; ik != ek; ++ik) {
                 MidiEvent ev;
@@ -182,22 +182,22 @@ void ExportMidi::writeHeader(const CompatMidiRendererInternal::Context& context)
         return;
     }
 
-    const TempoMap* tempomap = context.pauseMap->tempomapWithPauses();
-    BeatsPerSecond tempoMultiplier = tempomap->tempoMultiplier();
-    for (auto it = tempomap->cbegin(); it != tempomap->cend(); ++it) {
+    const std::map<int, double>& tempoEvents = context.pauseMap->tempoEvents();
+    BeatsPerSecond tempoMultiplier = m_score->tempoTimeline().tempoMultiplier();
+    for (const auto& [tick, bps] : tempoEvents) {
         MidiEvent ev;
         ev.setType(ME_META);
         //
         // compute midi tempo: microseconds / quarter note
         //
-        int tempo = lrint((1.0 / it->second.tempo.val * tempoMultiplier.val) * 1000000.0);
+        int tempo = lrint((1.0 / bps * tempoMultiplier.val) * 1000000.0);
 
         ev.setMetaType(META_TEMPO);
         ev.setLen(3);
         ev.setEData({ static_cast<unsigned char>(tempo >> 16),
                       static_cast<unsigned char>(tempo >> 8),
                       static_cast<unsigned char>(tempo) });
-        track.insert(it->first, ev);
+        track.insert(tick, ev);
     }
 }
 

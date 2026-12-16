@@ -126,7 +126,7 @@
         <eid>S_S</eid>
         <voice>
           <Fermata>
-            <subtype>fermataAbove</subtype>
+            <fermataType>normal</fermataType>
             <eid>T_T</eid>
             </Fermata>
           <Chord>
@@ -508,6 +508,7 @@
         <beginHookHeight>-1.9</beginHookHeight>
         <endHookHeight>-1.9</endHookHeight>
         <track2>0</track2>
+        <startTick>0/1</startTick>
         <ticks>9/4</ticks>
         <eid>jB_jB</eid>
         <track>0</track>

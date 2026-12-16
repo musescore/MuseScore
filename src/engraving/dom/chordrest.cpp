@@ -38,6 +38,7 @@
 #include "harppedaldiagram.h"
 #include "hook.h"
 #include "instrchange.h"
+#include "jianpudurationline.h"
 #include "keysig.h"
 #include "lyrics.h"
 #include "marker.h"
@@ -61,6 +62,7 @@
 #include "editing/editkeysig.h"
 #include "editing/editrehearsalmark.h"
 #include "editing/navigation.h"
+#include "editing/editstavesharing.h"
 #include "editing/splitjoinmeasure.h"
 #include "editing/transaction/transaction.h"
 #include "editing/transpose.h"
@@ -69,7 +71,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -77,7 +78,7 @@ namespace mu::engraving {
 //   ChordRest
 //---------------------------------------------------------
 
-ChordRest::ChordRest(const ElementType& type, Segment* parent)
+ChordRest::ChordRest(const ElementType& type, DummyParentOr<Segment, Chord> parent)
     : DurationElement(type, parent)
 {
     m_staffMove    = 0;
@@ -108,7 +109,7 @@ ChordRest::ChordRest(const ChordRest& cr, bool link)
         if (link) {
             nl->linkTo(l);
         }
-        nl->setParent(this);
+        nl->setOwnershipParent(this);
         nl->setTrack(track());
         m_lyrics.push_back(nl);
     }
@@ -134,6 +135,7 @@ ChordRest::~ChordRest()
 {
     muse::DeleteAll(m_lyrics);
     muse::DeleteAll(m_el);
+    muse::DeleteAll(m_jianpuDurationLines);
     delete m_tabDur;
 
     if (m_beam) {
@@ -186,6 +188,9 @@ bool ChordRest::acceptDrop(EditData& data) const
         case ActionIconType::BEAM_BREAK_INNER_16TH:
         case ActionIconType::BEAM_JOIN:
             return true;
+        case ActionIconType::STAVE_SHARING_CHANGE:
+        case ActionIconType::RESET_STAVE_SHARING_CHANGE:
+            return part() && part()->isSharedPart();
         default: break;
         }
         break;
@@ -220,7 +225,7 @@ EngravingItem* ChordRest::drop(Transaction& tx, EditData& data)
             delete b;
             return existingBreath;
         } else {
-            b->setParent(seg);
+            b->setOwnershipParent(seg);
             score()->undoAddElement(b);
             return e;
         }
@@ -258,7 +263,7 @@ EngravingItem* ChordRest::drop(Transaction& tx, EditData& data)
                 l = toBarLine(obl->linkedClone());
             }
             l->setTrack(st->idx() * VOICES);
-            l->setParent(seg);
+            l->setOwnershipParent(seg);
             score->undoAddElement(l);
         }
 
@@ -280,7 +285,7 @@ EngravingItem* ChordRest::drop(Transaction& tx, EditData& data)
                 } else {
                     e->setPlacement(el->placement());
                     e->setTrack(track());
-                    e->setParent(segment());
+                    e->setOwnershipParent(segment());
                     score()->undoChangeElement(el, e);
                     return e;
                 }
@@ -294,14 +299,14 @@ EngravingItem* ChordRest::drop(Transaction& tx, EditData& data)
     case ElementType::SYMBOL:
     case ElementType::IMAGE:
         e->setTrack(track());
-        e->setParent(segment());
+        e->setOwnershipParent(segment());
         score()->undoAddElement(e);
         return e;
 
     case ElementType::DYNAMIC:
         e->setTrack(track());
         e->checkVoiceAssignmentCompatibleWithTrack();
-        e->setParent(segment());
+        e->setOwnershipParent(segment());
         score()->undoAddElement(e);
         return e;
 
@@ -314,7 +319,7 @@ EngravingItem* ChordRest::drop(Transaction& tx, EditData& data)
 
         Segment* seg = segment();
         score()->undoRemoveElement(this);
-        Chord* chord = Factory::createChord(score()->dummy()->segment());
+        Chord* chord = Factory::createChord(score()->dummy());
         chord->setTrack(track());
         chord->setDurationType(durationType());
         chord->setTicks(ticks());
@@ -346,14 +351,14 @@ EngravingItem* ChordRest::drop(Transaction& tx, EditData& data)
     case ElementType::HARP_DIAGRAM:
     case ElementType::REHEARSAL_MARK:
     {
-        e->setParent(segment());
+        e->setOwnershipParent(segment());
         e->setTrack(trackZeroVoice(track()));
         if (e->isRehearsalMark() && fromPalette) {
             RehearsalMark* r = toRehearsalMark(e);
             r->setXmlText(EditRehearsalMark::createRehearsalMarkText(score(), r));
-        } else if (e->isHarpPedalDiagram() && fromPalette && part()) {
+        } else if (e->isHarpPedalDiagram() && fromPalette && originPart()) {
             // Match pedal config with previous diagram's
-            if (HarpPedalDiagram* prevDiagram = part()->prevHarpDiagram(segment()->tick())) {
+            if (HarpPedalDiagram* prevDiagram = originPart()->prevHarpDiagram(segment()->tick())) {
                 toHarpPedalDiagram(e)->setPedalState(prevDiagram->getPedalState());
             }
         }
@@ -367,7 +372,7 @@ EngravingItem* ChordRest::drop(Transaction& tx, EditData& data)
             return nullptr;
         } else {
             InstrumentChange* ic = toInstrumentChange(e);
-            ic->setParent(segment());
+            ic->setOwnershipParent(segment());
             ic->setTrack(trackZeroVoice(track()));
 
             const Instrument* prevInstr = part()->instrument(tick());
@@ -383,7 +388,7 @@ EngravingItem* ChordRest::drop(Transaction& tx, EditData& data)
             score()->undoAddElement(ic);
 
             if (!fromPalette) {
-                ic->setupInstrument(&instr);
+                ic->setupInstrument(&instr, /*updateText*/ false);
             }
             return e;
         }
@@ -391,7 +396,7 @@ EngravingItem* ChordRest::drop(Transaction& tx, EditData& data)
     {
         bool bNew;
         FiguredBass* fb = toFiguredBass(e);
-        fb->setParent(segment());
+        fb->setOwnershipParent(segment());
         fb->setTrack(trackZeroVoice(track()));
         fb->setTicks(ticks());
         fb->setOnNote(true);
@@ -415,6 +420,12 @@ EngravingItem* ChordRest::drop(Transaction& tx, EditData& data)
         };
         if (muse::contains(beamModeTable, actionType)) {
             undoChangeProperty(Pid::BEAM_MODE, muse::value(beamModeTable, actionType));
+            delete e;
+            return nullptr;
+        }
+        if (actionType == ActionIconType::STAVE_SHARING_CHANGE || actionType == ActionIconType::RESET_STAVE_SHARING_CHANGE) {
+            bool reset = actionType == ActionIconType::RESET_STAVE_SHARING_CHANGE;
+            EditStaveSharing::addStaveSharingChange(tx, segment(), part(), reset);
             delete e;
             return nullptr;
         }
@@ -505,35 +516,7 @@ String ChordRest::durationUserName() const
 {
     String tupletType;
     if (tuplet()) {
-        switch (tuplet()->ratio().numerator()) {
-        case 2:
-            tupletType = muse::mtrc("engraving", "Duplet");
-            break;
-        case 3:
-            tupletType = muse::mtrc("engraving", "Triplet");
-            break;
-        case 4:
-            tupletType = muse::mtrc("engraving", "Quadruplet");
-            break;
-        case 5:
-            tupletType = muse::mtrc("engraving", "Quintuplet");
-            break;
-        case 6:
-            tupletType = muse::mtrc("engraving", "Sextuplet");
-            break;
-        case 7:
-            tupletType = muse::mtrc("engraving", "Septuplet");
-            break;
-        case 8:
-            tupletType = muse::mtrc("engraving", "Octuplet");
-            break;
-        case 9:
-            tupletType = muse::mtrc("engraving", "Nonuplet");
-            break;
-        default:
-            //: %1 is tuplet ratio numerator (i.e. the number of notes in the tuplet)
-            tupletType = muse::mtrc("engraving", "%1 note tuplet").arg(tuplet()->ratio().numerator());
-        }
+        tupletType = Tuplet::typeUserName(tuplet()->ratio().numerator());
     }
     String dotString;
     if (!tupletType.isEmpty()) {
@@ -565,7 +548,7 @@ String ChordRest::durationUserName() const
 
 void ChordRest::add(EngravingItem* e)
 {
-    e->setParent(this);
+    e->setOwnershipParent(this);
     e->setTrack(track());
     switch (e->type()) {
     case ElementType::ARTICULATION:             // for backward compatibility
@@ -683,7 +666,10 @@ void ChordRest::undoChangeProperty(Pid id, const PropertyValue& newValue, Proper
 {
     if (id == Pid::BEAM_MODE) {
         if (isChord() && m_durationType.hooks() == 0) {
-            return;
+            const StaffType* tab = staffType();
+            if (!tab || !tab->isTabStaff() || !tab->genDurations()) {
+                return;
+            }
         }
         BeamMode newBeamMode = newValue.value<BeamMode>();
         if ((newBeamMode == BeamMode::BEGIN16 && m_durationType.hooks() < 2)
@@ -872,6 +858,9 @@ void ChordRest::processSiblings(std::function<void(EngravingItem*)> func)
     }
     for (EngravingItem* e : m_el) {
         func(e);
+    }
+    for (JianpuDurationLine* dl : m_jianpuDurationLines) {
+        func(dl);
     }
 }
 
@@ -1096,6 +1085,9 @@ void ChordRest::scanElements(std::function<void(EngravingItem*)> func)
     if (m_tabDur) {
         func(m_tabDur);
     }
+    for (JianpuDurationLine* dl : m_jianpuDurationLines) {
+        func(dl);
+    }
 }
 
 //---------------------------------------------------------
@@ -1290,23 +1282,6 @@ bool ChordRest::isBefore(const EngravingItem* o) const
     return false;
 }
 
-//---------------------------------------------------------
-//   undoAddAnnotation
-//---------------------------------------------------------
-
-void ChordRest::undoAddAnnotation(EngravingItem* a)
-{
-    Segment* seg = segment();
-    Measure* m = measure();
-    if (m && m->isMMRest()) {
-        seg = m->mmRestFirst()->findSegmentR(SegmentType::ChordRest, Fraction(0, 1));
-    }
-
-    a->setTrack(/*a->systemFlag() ? 0 : */ track());
-    a->setParent(seg);
-    score()->undoAddElement(a);
-}
-
 bool ChordRest::isBelowCrossBeam(const BeamBase* beamBase) const
 {
     return staffMove() >= beamBase->crossStaffIdx();
@@ -1379,5 +1354,20 @@ bool ChordRest::hasPrecedingJumpItem() const
     std::vector<Measure*> precedingRepeatMeasures = findPreviousRepeatMeasures(measure);
 
     return !precedingRepeatMeasures.empty();
+}
+
+void ChordRest::setJianpuDurationLineCount(size_t count)
+{
+    while (m_jianpuDurationLines.size() < count) {
+        JianpuDurationLine* dl = new JianpuDurationLine(this);
+        dl->setOwnershipParent(this);
+        dl->setTrack(track());
+        m_jianpuDurationLines.push_back(dl);
+    }
+
+    while (m_jianpuDurationLines.size() > count) {
+        delete m_jianpuDurationLines.back();
+        m_jianpuDurationLines.pop_back();
+    }
 }
 }

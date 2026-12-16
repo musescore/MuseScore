@@ -24,8 +24,6 @@
 
 #include "textbase.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 enum class PedalPosition : unsigned char {
     FLAT,
@@ -49,14 +47,15 @@ class HarpPedalDiagram final : public TextBase
     DECLARE_CLASSOF(ElementType::HARP_DIAGRAM)
 
 public:
-    HarpPedalDiagram(Segment* parent);
+    HarpPedalDiagram(DummyParentOr<Segment> parent);
     HarpPedalDiagram(const HarpPedalDiagram& h);
 
     HarpPedalDiagram* clone() const override { return new HarpPedalDiagram(*this); }
+    void setOwnershipParent(DummyParentOr<Segment> parent) { EngravingItem::setOwnershipParent(parent); }
     bool isEditable() const override { return false; }
 
-    Segment* segment() const { return (Segment*)explicitParent(); }
-    Measure* measure() const { return (Measure*)explicitParent()->explicitParent(); }
+    Segment* segment() const { return (Segment*)ownershipParent(); }
+    Measure* measure() const { return (Measure*)ownershipParent()->ownershipParent(); }
 
     PropertyValue getProperty(Pid propertyId) const override;
     bool setProperty(Pid propertyId, const PropertyValue& v) override;

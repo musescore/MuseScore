@@ -39,8 +39,7 @@ class TrillSegment final : public LineSegment
     DECLARE_CLASSOF(ElementType::TRILL_SEGMENT)
 
 public:
-    TrillSegment(Trill* sp, System* parent);
-    TrillSegment(System* parent);
+    TrillSegment(Trill* sp);
 
     Trill* trill() const { return (Trill*)spanner(); }
 
@@ -48,7 +47,7 @@ public:
 
     void scanElements(std::function<void(EngravingItem*)> func) override;
 
-    EngravingObject* propertyDelegate(Pid) const override;
+    PropertyDelegate resolvePropertyDelegate(Pid) const override;
 
     void remove(EngravingItem*) override;
 
@@ -76,15 +75,16 @@ class Trill final : public SLine
     DECLARE_CLASSOF(ElementType::TRILL)
 
 public:
-    Trill(EngravingItem* parent);
+    Trill(DummyParent* parent);
     Trill(const Trill& t);
 
     Trill* clone() const override { return new Trill(*this); }
+    void setOwnershipParent(EngravingObject*) = delete;
     EngravingItem* linkedClone() override;
 
     Anchor anchor() const override { return Anchor::SEGMENT; }
 
-    LineSegment* createLineSegment(System* parent) override;
+    LineSegment* createLineSegment() override;
     void remove(EngravingItem*) override;
 
     void setTrack(track_idx_t n) override;
@@ -104,8 +104,6 @@ public:
     void setAccidental(Accidental* a) { m_accidental = a; }
     Chord* cueNoteChord() const { return m_cueNoteChord; }
     void setCueNoteChord(Chord* c) { m_cueNoteChord = c; }
-
-    Segment* segment() const { return (Segment*)explicitParent(); }
 
     PropertyValue getProperty(Pid propertyId) const override;
     bool setProperty(Pid propertyId, const PropertyValue&) override;

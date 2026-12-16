@@ -50,8 +50,7 @@ protected:
     virtual void dragGrip(EditData&) override;
     void startDrag(EditData&) override;
 
-    LineSegment(const ElementType& type, Spanner* sp, System* parent, ElementFlags f = ElementFlag::NOTHING);
-    LineSegment(const ElementType& type, System* parent, ElementFlags f = ElementFlag::NOTHING);
+    LineSegment(const ElementType& type, SLine* sp, ElementFlags f = ElementFlag::NOTHING);
 
 public:
 
@@ -62,7 +61,7 @@ public:
 
     friend class SLine;
 
-    virtual EngravingObject* propertyDelegate(Pid) const override;
+    PropertyDelegate resolvePropertyDelegate(Pid) const override;
 
     bool needStartEditingAfterSelecting() const override { return true; }
     int gripsCount() const override { return 3; }
@@ -95,7 +94,8 @@ private:
 
 //---------------------------------------------------------
 //   @@ SLine
-///    virtual base class for Hairpin, Trill and TextLine
+///    virtual base class for BoxLine, Glissando, GuitarBend,
+///    LyricsLine, TextLineBase, Trill, Vibrato
 //---------------------------------------------------------
 
 class SLine : public Spanner
@@ -103,10 +103,10 @@ class SLine : public Spanner
     OBJECT_ALLOCATOR(engraving, SLine)
 
 public:
-    SLine(const ElementType& type, EngravingItem* parent, ElementFlags = ElementFlag::NOTHING);
+    SLine(const ElementType& type, EngravingObject* parent, ElementFlags = ElementFlag::NOTHING);
     SLine(const SLine&);
 
-    virtual LineSegment* createLineSegment(System* parent) = 0;
+    virtual LineSegment* createLineSegment() = 0;
     void setLen(double l);
 
     bool diagonal() const { return m_diagonal; }

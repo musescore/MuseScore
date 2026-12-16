@@ -23,7 +23,6 @@
 
 #include "settings.h"
 
-using namespace mu;
 using namespace mu::iex::mei;
 using namespace muse;
 

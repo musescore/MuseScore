@@ -36,15 +36,16 @@ Rectangle {
 
     property bool canSelectMultipleInstruments: true
     property string currentInstrumentId: ""
-    property string description: instrumentsModel.selectedInstrument ? instrumentsModel.selectedInstrument.description : ""
+    readonly property string description: instrumentsModel.selectedInstrument ? instrumentsModel.selectedInstrument.description : ""
 
     readonly property bool hasSelectedInstruments: root.canSelectMultipleInstruments
-                                                   ? instrumentsOnScoreModel.count > 0
+                                                   ? root.instrumentsOnScoreModel.count > 0
                                                    : Boolean(instrumentsModel.selectedInstrument)
 
     property NavigationSection navigationSection: null
 
     property alias navigation: instrumentsView.navigation
+    property bool highlightsNewInstruments: false
 
     signal submitRequested()
 
@@ -83,14 +84,12 @@ Rectangle {
         id: prv
 
         function addSelectedInstrumentsToScore() {
-            root.instrumentsOnScoreModel.addInstruments(instrumentsModel.selectedInstrumentIdList())
-
-            Qt.callLater(instrumentsOnScoreView.scrollViewToEnd)
+            scoreListLoader.item.addInstruments(instrumentsModel.selectedInstrumentIdList())
         }
     }
 
     Component.onCompleted: {
-        instrumentsModel.load(canSelectMultipleInstruments, currentInstrumentId)
+        instrumentsModel.load(root.canSelectMultipleInstruments, root.currentInstrumentId)
     }
 
     RowLayout {
@@ -155,107 +154,117 @@ Rectangle {
             }
         }
 
-        SeparatorLine {
-            visible: root.canSelectMultipleInstruments
-            orientation: Qt.Vertical
-        }
-
-        FlatButton {
-            NavigationPanel {
-                id: navSelectPanel
-                name: "SelectPanel"
-                enabled: root.enabled && root.visible
-                section: root.navigationSection
-                order: 4
-            }
-
-            navigation.name: "Select"
-            navigation.panel: navSelectPanel
-            navigation.order: 1
-
-            toolTipTitle: qsTrc("instruments", "Add selected instruments to score")
-
-            visible: root.canSelectMultipleInstruments
-
-            Layout.preferredWidth: 30
-
-            enabled: instrumentsModel.hasSelection
-
-            icon: IconCode.ARROW_RIGHT
-
-            onClicked: {
-                prv.addSelectedInstrumentsToScore()
-            }
-        }
-
-        SeparatorLine {
-            visible: root.canSelectMultipleInstruments
-            orientation: Qt.Vertical
-        }
-
-        InstrumentsOnScoreView {
-            id: instrumentsOnScoreView
-
-            navigation.section: root.navigationSection
-            navigation.order: 5
-
-            visible: root.canSelectMultipleInstruments
+        Loader {
+            id: scoreListLoader
 
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            instrumentsOnScoreModel: root.instrumentsOnScoreModel
+            active: root.canSelectMultipleInstruments
+            visible: scoreListLoader.active
+
+            sourceComponent: scoreListComp
         }
+    }
 
-        SeparatorLine {
-            visible: root.canSelectMultipleInstruments
-            orientation: Qt.Vertical
-        }
+    Component {
+        id: scoreListComp
 
-        Column {
-            visible: root.canSelectMultipleInstruments
-
-            Layout.preferredWidth: 30
-            Layout.alignment: Qt.AlignVCenter
+        RowLayout {
+            function addInstruments(instrumentIds) {
+                instrumentsOnScoreView.addInstruments(instrumentIds)
+            }
 
             spacing: 12
 
-            NavigationPanel {
-                id: navUpDownPanel
-                name: "UpDownSelected"
-                enabled: root.enabled && root.visible
-                section: root.navigationSection
-                order: 6
-                direction: NavigationPanel.Vertical
-            }
+            SeparatorLine { orientation: Qt.Vertical }
 
             FlatButton {
-                enabled: root.instrumentsOnScoreModel.isMovingUpAvailable
-                icon: IconCode.ARROW_UP
+                NavigationPanel {
+                    id: navSelectPanel
+                    name: "SelectPanel"
+                    enabled: root.enabled && root.visible
+                    section: root.navigationSection
+                    order: 4
+                }
 
-                navigation.name: "Up"
-                navigation.panel: navUpDownPanel
-                navigation.row: 1
+                navigation.name: "Select"
+                navigation.panel: navSelectPanel
+                navigation.order: 1
 
-                toolTipTitle: qsTrc("instruments", "Move selected instruments up")
+                toolTipTitle: qsTrc("instruments", "Add selected instruments to score")
+
+                Layout.preferredWidth: 30
+
+                enabled: instrumentsModel.hasSelection
+
+                icon: IconCode.ARROW_RIGHT
 
                 onClicked: {
-                    root.instrumentsOnScoreModel.moveSelectionUp()
+                    prv.addSelectedInstrumentsToScore()
                 }
             }
 
-            FlatButton {
-                enabled: root.instrumentsOnScoreModel.isMovingDownAvailable
-                icon: IconCode.ARROW_DOWN
+            SeparatorLine { orientation: Qt.Vertical }
 
-                navigation.name: "Down"
-                navigation.panel: navUpDownPanel
-                navigation.row: 2
+            InstrumentsOnScoreView {
+                id: instrumentsOnScoreView
 
-                toolTipTitle: qsTrc("instruments", "Move selected instruments down")
+                navigation.section: root.navigationSection
+                navigation.order: 5
 
-                onClicked: {
-                    root.instrumentsOnScoreModel.moveSelectionDown()
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                instrumentsOnScoreModel: root.instrumentsOnScoreModel
+                highlightsNewInstruments: root.highlightsNewInstruments
+            }
+
+            SeparatorLine { orientation: Qt.Vertical }
+
+            Column {
+                Layout.preferredWidth: 30
+                Layout.alignment: Qt.AlignVCenter
+
+                spacing: 12
+
+                NavigationPanel {
+                    id: navUpDownPanel
+                    name: "UpDownSelected"
+                    enabled: root.enabled && root.visible
+                    section: root.navigationSection
+                    order: 6
+                    direction: NavigationPanel.Vertical
+                }
+
+                FlatButton {
+                    enabled: root.instrumentsOnScoreModel.isMovingUpAvailable
+                    icon: IconCode.ARROW_UP
+
+                    navigation.name: "Up"
+                    navigation.panel: navUpDownPanel
+                    navigation.row: 1
+
+                    toolTipTitle: qsTrc("instruments", "Move selected instruments up")
+
+                    onClicked: {
+                        root.instrumentsOnScoreModel.moveSelectionUp()
+                    }
+                }
+
+                FlatButton {
+                    enabled: root.instrumentsOnScoreModel.isMovingDownAvailable
+                    icon: IconCode.ARROW_DOWN
+
+                    navigation.name: "Down"
+                    navigation.panel: navUpDownPanel
+                    navigation.row: 2
+
+                    toolTipTitle: qsTrc("instruments", "Move selected instruments down")
+
+                    onClicked: {
+                        root.instrumentsOnScoreModel.moveSelectionDown()
+                    }
                 }
             }
         }

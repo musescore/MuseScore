@@ -28,8 +28,6 @@
 
 #include "log.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   rebuildMidiMapping

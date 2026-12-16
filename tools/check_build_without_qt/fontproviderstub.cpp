@@ -8,6 +8,11 @@ int FontProviderStub::addSymbolFont(const String&, const io::path_t&)
     return -1;
 }
 
+int FontProviderStub::addSymbolFont(const String&, std::shared_ptr<io::IODevice>)
+{
+    return -1;
+}
+
 double FontProviderStub::lineSpacing(const Font&) const
 {
     return 0.0;
@@ -34,6 +39,21 @@ double FontProviderStub::ascent(const Font&) const
 }
 
 double FontProviderStub::descent(const Font&) const
+{
+    return 0.0;
+}
+
+double FontProviderStub::underlinePos(const Font&) const
+{
+    return 0.0;
+}
+
+double FontProviderStub::lineWidth(const Font&) const
+{
+    return 0.0;
+}
+
+double FontProviderStub::strikeOutPos(const Font&) const
 {
     return 0.0;
 }

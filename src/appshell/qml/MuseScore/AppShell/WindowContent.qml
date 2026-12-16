@@ -32,6 +32,7 @@ import MuseScore.AppShell
 
 import "./HomePage"
 import "./NotationPage"
+import "./NotationReviewPage"
 import "./PublishPage"
 import "./DevTools"
 
@@ -72,8 +73,14 @@ DockWindow {
 
             navigationSection: topToolbarKeyNavSec
 
-            MainToolBar {
+            PageTabBar {
                 id: toolBar
+
+                model: MainToolBarModel {}
+
+                navigation.name: "MainToolBar"
+                accessibleName: qsTrc("appshell", "Main toolbar")
+
                 navigation.section: mainToolBar.navigationSection
                 navigation.order: 1
 
@@ -102,6 +109,10 @@ DockWindow {
         },
 
         NotationPage {
+            topToolbarKeyNavSec: topToolbarKeyNavSec
+        },
+
+        NotationReviewPage {
             topToolbarKeyNavSec: topToolbarKeyNavSec
         },
 

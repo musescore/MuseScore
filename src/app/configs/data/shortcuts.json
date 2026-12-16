@@ -1,265 +1,390 @@
-{
-    "NAVIGATION": [
-        {
-            "command": "command://navigation/escape",
-            "sequences": ["Esc"]
-        },
-        {
-            "command": "command://navigation/next-section",
-            "sequences": ["F6", "`"]
-        },
-        {
-            "command": "command://navigation/prev-section",
-            "sequences": ["Shift+F6", "Shift+`"]
-        },
-        {
-            "command": "command://navigation/next-panel",
-            "sequences": ["Tab"]
-        },
-        {
-            "command": "command://navigation/prev-panel",
-            "sequences": ["Shift+Tab"]
-        },
-
-        {
-            "command": "command://navigation/next-tab",
-            "sequences": ["Ctrl+Tab"]
-        },
-        {
-            "command": "command://navigation/prev-tab",
-            "sequences": ["Ctrl+Shift+Tab"]
-        },
-        {
-            "command": "command://navigation/right",
-            "sequences": ["Right"]
-        },
-        {
-            "command": "command://navigation/left",
-            "sequences": ["Left"]
-        },
-        {
-            "command": "command://navigation/up",
-            "sequences": ["Up"]
-        },
-        {
-            "command": "command://navigation/down",
-            "sequences": ["Down"]
-        },
-        {
-            "command": "command://navigation/first-control",
-            "sequences": ["Home"]
-        },
-        {
-            "command": "command://navigation/last-control",
-            "sequences": ["End"]
-        },
-        {
-            "command": "command://navigation/next-row-control",
-            "sequences": ["PgDown"]
-        },
-        {
-            "command": "command://navigation/prev-row-control",
-            "sequences": ["PgUp"]
-        },
-        {
-            "command": "command://navigation/trigger-control",
-            "sequences": ["Return", "Enter", "Space"],
-            "autorepeat": 0
-        }
-    ],
-    "PLAYBACK": [
-        {
-            "command": "command://playback/play-toggle",
-            "sequences": ["Space"],
-            "autorepeat": 0
-        },
-        {
-            "command": "command://playback/play-selection",
-            "sequences": ["Shift+Space"],
-            "autorepeat": 0
-        },
-        {
-
-            "command": "command://playback/pause-and-select",
-            "sequences": ["Ctrl+Space"],
-            "autorepeat": 0
-        },
-        {
-
-            "command": "command://playback/loop-toggle",
-            "sequences": [],
-            "autorepeat": 0
-        },
-        {
-
-            "command": "command://playback/metronome-toggle",
-            "sequences": [],
-            "autorepeat": 0
-        }
-    ],
-    "NOTATION": [
-        {
-            "command": "command://notation/copy",
-            "sequences": ["Ctrl+C"]
-        },
-        {
-            "command": "command://notation/cut",
-            "sequences": ["Ctrl+X"]
-        },
-        {
-            "command": "command://notation/paste",
-            "sequences": ["Ctrl+V"]
-        },
-        {
-            "command": "command://notation/delete",
-            "sequences": ["Delete"]
-        },
-        {
-            "command": "command://notation/cancel",
-            "sequences": ["Escape"]
-        },
-        {
-            "command": "command://notation/undo",
-            "sequences": ["Ctrl+Z"]
-        },
-        {
-            "command": "command://notation/redo",
-            "sequences": ["Ctrl+Shift+Z"]
-        },
-        {
-            "command": "command://notation/move-right",
-            "sequences": ["Right"]
-        },
-        {
-            "command": "command://notation/move-right-quickly",
-            "sequences": ["Ctrl+Right"]
-        },
-        {
-            "command": "command://notation/move-left",
-            "sequences": ["Left"]
-        },
-        {
-            "command": "command://notation/move-left-quickly",
-            "sequences": ["Ctrl+Left"]
-        },
-        {
-            "command": "command://notation/pitch-up",
-            "sequences": ["Up"]
-        },
-        {
-            "command": "command://notation/pitch-down",
-            "sequences": ["Down"]
-        },
-        {
-            "command": "command://notation/pitch-up-octave",
-            "sequences": ["Ctrl+Up"]
-        },
-        {
-            "command": "command://notation/pitch-down-octave",
-            "sequences": ["Ctrl+Down"]
-        },
-        {
-            "command": "command://notation/toggle-note-input-by-note-name",
-            "sequences": ["N"],
-            "autorepeat": 0
-        },
-        {
-            "command": "command://notation/toggle-note-input-by-duration",
-            "sequences": ["M"],
-            "autorepeat": 0
-        },
-        {
-            "command": "command://notation/toggle-note-input-rhythm",
-            "sequences": [],
-            "autorepeat": 0
-        },
-        {
-            "command": "command://notation/toggle-note-input-repitch",
-            "sequences": ["Ctrl+Shift+I"],
-            "autorepeat": 0
-        },
-        {
-            "command": "command://notation/toggle-note-input-realtime-auto",
-            "sequences": [],
-            "autorepeat": 0
-        },
-        {
-            "command": "command://notation/toggle-note-input-realtime-manual",
-            "sequences": [],
-            "autorepeat": 0
-        },
-        {
-            "command": "command://notation/toggle-note-input-timewise",
-            "sequences": [],
-            "autorepeat": 0
-        },
-        {
-            "command": "command://notation/note-longa",
-            "sequences": ["9", "Num+9"]
-        },
-        {
-            "command": "command://notation/note-breve",
-            "sequences": ["8", "Num+8"]
-        },
-        {
-            "command": "command://notation/set-duration-whole",
-            "sequences": ["7", "Num+7"]
-        },
-        {
-            "command": "command://notation/set-duration-half",
-            "sequences": ["6", "Num+6"]
-        },
-        {
-            "command": "command://notation/set-duration-quarter",
-            "sequences": ["5", "Num+5"]
-        },
-        {
-            "command": "command://notation/set-duration-eighth",
-            "sequences": ["4", "Num+4"]
-        },
-        {
-            "command": "command://notation/set-duration-16th",
-            "sequences": ["3", "Num+3"]
-        },
-        {
-            "command": "command://notation/set-duration-32nd",
-            "sequences": ["2", "Num+2"]
-        },
-        {
-            "command": "command://notation/set-duration-64th",
-            "sequences": ["1", "Num+1"]
-        },
-        {
-            "command": "command://notation/toggle-dot",
-            "sequences": [".", "Num+."]
-        },
-        {
-            "command": "command://notation/toggle-dot2",
-            "sequences": [",", "Num+,"]
-        },
-        {
-            "command": "command://notation/add-slur",
-            "sequences": ["S"]
-        }
-    ],
-    "NOTATION_NOTE_INPUT": [
-        {
-            "command": "command://notation/realtime-advance",
-            "sequences": ["Enter"]
-        }
-    ],
-    "NOTATION_TEXT_EDITING": [
-        {
-            "command": "command://notation/edittext-next-word",
-            "sequences": ["Space"]
-        },
-        {
-            "command": "command://notation/edittext-next-element",
-            "sequences": ["Right"]
-        },
-        {
-            "command": "command://notation/edittext-prev-element",
-            "sequences": ["Left", "Shift+Space", "Backspace"]
-        }
-    ]
-}
+[
+    {
+      "scope": "APP",
+      "shortcuts": [
+        {"command": "command://app/quit",  "sequences": ["Ctrl+Q"], "autorepeat": false},
+        {"command": "command://app/fullscreen",  "sequences": ["F11"], "autorepeat": false},
+        {"command": "command://app/preferences",  "sequences": ["Ctrl+,"], "autorepeat": false},
+        {"command": "command://dock/restore-default-layout",  "sequences": []},
+        {"command": "command://diagnostics/save-files",  "sequences": []}
+      ]
+    },
+    {
+      "scope": "NAVIGATION",
+      "shortcuts": [
+        {"command": "command://navigation/escape",  "sequences": ["Esc"]},
+        {"command": "command://navigation/next-section",  "sequences": ["F6","`"]},
+        {"command": "command://navigation/prev-section",  "sequences": ["Shift+F6","~"]},
+        {"command": "command://navigation/next-panel",  "sequences": ["Tab","Ctrl+Tab"]},
+        {"command": "command://navigation/prev-panel",  "sequences": ["Shift+Tab","Ctrl+Shift+Tab"]},
+        {"command": "command://navigation/right",  "sequences": ["Right"]},
+        {"command": "command://navigation/left",  "sequences": ["Left"]},
+        {"command": "command://navigation/up",  "sequences": ["Up"]},
+        {"command": "command://navigation/down",  "sequences": ["Down"]},
+        {"command": "command://navigation/first-control",  "sequences": ["Home"]},
+        {"command": "command://navigation/last-control",  "sequences": ["End"]},
+        {"command": "command://navigation/nextrow-control",  "sequences": ["PgDown"]},
+        {"command": "command://navigation/prevrow-control",  "sequences": ["PgUp"]},
+        {"command": "command://navigation/trigger-control",  "sequences": ["Return","Enter","Space"], "autorepeat": false}
+      ]
+    },
+    {
+      "scope": "NOTATION_PAGE",
+      "shortcuts": [
+        {"command": "command://app/dock/toggle-instruments",  "sequences": ["F7"], "autorepeat": false},
+        {"command": "command://app/dock/toggle-palettes",  "sequences": ["F9"], "autorepeat": false},
+        {"command": "command://app/dock/toggle-mixer",  "sequences": ["F10"], "autorepeat": false},
+        {"command": "command://app/dock/toggle-braille",  "sequences": ["Alt+F11"], "autorepeat": false},
+        {"command": "command://app/dock/toggle-timeline",  "sequences": ["F12"], "autorepeat": false},
+        {"command": "command://app/dock/toggle-piano-keyboard",  "sequences": ["P"], "autorepeat": false},
+        {"command": "command://app/dock/toggle-percussion",  "sequences": ["O"], "autorepeat": false},
+        {"command": "command://app/dock/toggle-properties",  "sequences": ["F8"], "autorepeat": false},
+        {"command": "command://app/dock/toggle-playback",  "sequences": []},
+        {"command": "command://app/dock/toggle-noteinput",  "sequences": []},
+        {"command": "command://app/dock/toggle-selection-filter",  "sequences": []},
+        {"command": "command://app/dock/toggle-undo-history",  "sequences": []},
+        {"command": "command://app/dock/toggle-navigator",  "sequences": []},
+        {"command": "command://app/dock/toggle-statusbar",  "sequences": []},
+        {"command": "command://instruments/select",  "sequences": ["I"]},
+        {"command": "command://instruments/change",  "sequences": []},
+        {"command": "command://palette/search",  "sequences": ["Ctrl+F9"], "autorepeat": false},
+        {"command": "command://palette/toggle-special-characters",  "sequences": ["Shift+F2"]},
+        {"command": "command://palette/toggle-master-palette",  "sequences": ["Shift+F9"], "autorepeat": false},
+        {"command": "command://palette/open-time-signature-properties",  "sequences": []},
+        {"command": "command://palette/open-customize-kit",  "sequences": []},
+        {"command": "command://palette/apply-current-element",  "sequences": []},
+        {"command": "command://palette/toggle-single-click-to-open",  "sequences": []},
+        {"command": "command://palette/toggle-single-palette",  "sequences": []},
+        {"command": "command://palette/toggle-drag-enabled",  "sequences": []},
+        {"command": "command://palette/expand-all",  "sequences": []},
+        {"command": "command://palette/collapse-all",  "sequences": []},
+        {"command": "command://workspace/configure",  "sequences": []},
+        {"command": "command://workspace/create",  "sequences": []},
+        {"command": "command://notation/open-page-settings",  "sequences": []},
+        {"command": "command://notation/open-edit-strings",  "sequences": []},
+        {"command": "command://notation/open-breaks",  "sequences": []},
+        {"command": "command://notation/open-staff-properties",  "sequences": []},
+        {"command": "command://notation/open-staff-text-properties",  "sequences": []},
+        {"command": "command://notation/open-system-text-properties",  "sequences": []},
+        {"command": "command://notation/open-measure-properties",  "sequences": []},
+        {"command": "command://notation/open-transpose",  "sequences": []},
+        {"command": "command://notation/open-parts",  "sequences": []},
+        {"command": "command://notation/open-editgridsize",  "sequences": []},
+        {"command": "command://notation/open-realizechordsymbols",  "sequences": []},
+        {"command": "command://notation/toggle-automation",  "sequences": ["Alt+A"], "autorepeat": false}
+      ]
+    },
+    {
+      "scope": "NOTATION",
+      "shortcuts": [
+        {"command": "command://notation/select/first-item",  "sequences": ["Ctrl+Home"]},
+        {"command": "command://notation/select/last-item",  "sequences": ["Ctrl+End"]},
+        {"command": "command://notation/undo",  "sequences": ["Ctrl+Z","F14"]},
+        {"command": "command://notation/redo",  "sequences": ["Ctrl+Shift+Z"]},
+        {"command": "command://notation/cancel",  "sequences": ["Esc"]},
+        {"command": "command://notation/toggle-note-input/by-note-name",  "sequences": ["N"], "autorepeat": false},
+        {"command": "command://notation/toggle-note-input/by-duration",  "sequences": ["M"], "autorepeat": false},
+        {"command": "command://notation/toggle-note-input/repitch",  "sequences": ["Ctrl+Shift+I"]},
+        {"command": "command://notation/add-note/next-chord/a",  "sequences": ["A"]},
+        {"command": "command://notation/add-note/next-chord/b",  "sequences": ["B","H"]},
+        {"command": "command://notation/add-note/next-chord/c",  "sequences": ["C"]},
+        {"command": "command://notation/add-note/next-chord/d",  "sequences": ["D"]},
+        {"command": "command://notation/add-note/next-chord/e",  "sequences": ["E"]},
+        {"command": "command://notation/add-note/next-chord/f",  "sequences": ["F"]},
+        {"command": "command://notation/add-note/next-chord/g",  "sequences": ["G"]},
+        {"command": "command://notation/add-note/current-chord/a",  "sequences": ["Shift+A"]},
+        {"command": "command://notation/add-note/current-chord/b",  "sequences": ["Shift+B","Shift+H"]},
+        {"command": "command://notation/add-note/current-chord/c",  "sequences": ["Shift+C"]},
+        {"command": "command://notation/add-note/current-chord/d",  "sequences": ["Shift+D"]},
+        {"command": "command://notation/add-note/current-chord/e",  "sequences": ["Shift+E"]},
+        {"command": "command://notation/add-note/current-chord/f",  "sequences": ["Shift+F"]},
+        {"command": "command://notation/add-note/current-chord/g",  "sequences": ["Shift+G"]},
+        {"command": "command://notation/toggle-tie",  "sequences": ["Alt++","T"]},
+        {"command": "command://notation/add-note/insert-chord/a",  "sequences": ["Ctrl+Shift+A"]},
+        {"command": "command://notation/add-note/insert-chord/b",  "sequences": ["Ctrl+Shift+B","Ctrl+Shift+H"]},
+        {"command": "command://notation/add-note/insert-chord/c",  "sequences": ["Ctrl+Shift+C"]},
+        {"command": "command://notation/add-note/insert-chord/d",  "sequences": ["Ctrl+Shift+D"]},
+        {"command": "command://notation/add-note/insert-chord/e",  "sequences": ["Ctrl+Shift+E"]},
+        {"command": "command://notation/add-note/insert-chord/f",  "sequences": ["Ctrl+Shift+F"]},
+        {"command": "command://notation/add-note/insert-chord/g",  "sequences": ["Ctrl+Shift+G"]},
+        {"command": "command://notation/enter-rest",  "sequences": ["0","Num+0"]},
+        {"command": "command://notation/toggle-articulation/staccato",  "sequences": ["Shift+S"]},
+        {"command": "command://notation/toggle-articulation/tenuto",  "sequences": ["Shift+N"]},
+        {"command": "command://notation/toggle-articulation/marcato",  "sequences": ["Shift+O"]},
+        {"command": "command://notation/toggle-articulation/sforzato",  "sequences": ["Shift+V"]},
+        {"command": "command://notation/toggle-sharp",  "sequences": ["+","Num++"]},
+        {"command": "command://notation/toggle-natural",  "sequences": ["="]},
+        {"command": "command://notation/toggle-flat",  "sequences": ["-","Num+-"]},
+        {"command": "command://notation/change-stretch/increase",  "sequences": ["}"]},
+        {"command": "command://notation/change-stretch/decrease",  "sequences": ["{"]},
+        {"command": "command://notation/change-pitch/up",  "sequences": ["Up"]},
+        {"command": "command://notation/change-pitch/up-diatonic",  "sequences": ["Alt+Shift+Up"]},
+        {"command": "command://notation/change-pitch/up-octave",  "sequences": ["Ctrl+Up"]},
+        {"command": "command://notation/show-location",  "sequences": ["Shift+L"]},
+        {"command": "command://notation/cross-staff-move/up",  "sequences": ["Ctrl+Shift+Up"]},
+        {"command": "command://notation/change-pitch/down",  "sequences": ["Down"]},
+        {"command": "command://notation/change-pitch/down-diatonic",  "sequences": ["Alt+Shift+Down"]},
+        {"command": "command://notation/change-pitch/down-octave",  "sequences": ["Ctrl+Down"]},
+        {"command": "command://notation/cross-staff-move/down",  "sequences": ["Ctrl+Shift+Down"]},
+        {"command": "command://notation/move-horizontal/left",  "sequences": ["Left"]},
+        {"command": "command://notation/move-horizontal/left-quick",  "sequences": ["Ctrl+Left"]},
+        {"command": "command://notation/move-horizontal/right",  "sequences": ["Right"]},
+        {"command": "command://notation/move-horizontal/right-quick",  "sequences": ["Ctrl+Right"]},
+        {"command": "command://notation/view/prev-screen",  "sequences": ["PgUp"]},
+        {"command": "command://notation/view/next-screen",  "sequences": ["PgDown"]},
+        {"command": "command://notation/view/prev-page",  "sequences": ["Ctrl+PgUp"]},
+        {"command": "command://notation/view/next-page",  "sequences": ["Ctrl+PgDown"]},
+        {"command": "command://notation/view/top-of-first-page",  "sequences": ["Home"], "autorepeat": false},
+        {"command": "command://notation/view/bottom-of-last-page",  "sequences": ["End"], "autorepeat": false},
+        {"command": "command://notation/add-full-measure-rest",  "sequences": ["Ctrl+Shift+Del","Ctrl+Shift+Backspace"]},
+        {"command": "command://notation/append-measure",  "sequences": ["Ctrl+B"]},
+        {"command": "command://notation/append-measures",  "sequences": ["Alt+Shift+B"]},
+        {"command": "command://notation/insert-measure",  "sequences": ["Ins"]},
+        {"command": "command://notation/insert-measures",  "sequences": ["Ctrl+Ins"]},
+        {"command": "command://notation/add-tuplet/duplet",  "sequences": ["Ctrl+2"]},
+        {"command": "command://notation/add-tuplet/triplet",  "sequences": ["Ctrl+3"]},
+        {"command": "command://notation/add-tuplet/quadruplet",  "sequences": ["Ctrl+4"]},
+        {"command": "command://notation/add-tuplet/quintuplet",  "sequences": ["Ctrl+5"]},
+        {"command": "command://notation/add-tuplet/sextuplet",  "sequences": ["Ctrl+6"]},
+        {"command": "command://notation/add-tuplet/septuplet",  "sequences": ["Ctrl+7"]},
+        {"command": "command://notation/add-tuplet/octuplet",  "sequences": ["Ctrl+8"]},
+        {"command": "command://notation/add-tuplet/nonuplet",  "sequences": ["Ctrl+9"]},
+        {"command": "command://notation/set-duration/longa",  "sequences": ["9","Num+9"]},
+        {"command": "command://notation/set-duration/breve",  "sequences": ["8","Num+8"]},
+        {"command": "command://notation/set-duration/whole",  "sequences": ["7","Num+7"]},
+        {"command": "command://notation/set-duration/half",  "sequences": ["6","Num+6"]},
+        {"command": "command://notation/set-duration/quarter",  "sequences": ["5","Num+5"]},
+        {"command": "command://notation/set-duration/eighth",  "sequences": ["4","Num+4"]},
+        {"command": "command://notation/set-duration/16th",  "sequences": ["3","Num+3"]},
+        {"command": "command://notation/set-duration/32nd",  "sequences": ["2","Num+2"]},
+        {"command": "command://notation/set-duration/64th",  "sequences": ["1","Num+1"]},
+        {"command": "command://notation/set-duration/128th",  "sequences": []},
+        {"command": "command://notation/toggle-dots/1",  "sequences": [".","Num+.","Num+,"]},
+        {"command": "command://notation/use-voice/1",  "sequences": ["Ctrl+Alt+1"]},
+        {"command": "command://notation/use-voice/2",  "sequences": ["Ctrl+Alt+2"]},
+        {"command": "command://notation/use-voice/3",  "sequences": ["Ctrl+Alt+3"]},
+        {"command": "command://notation/use-voice/4",  "sequences": ["Ctrl+Alt+4"]},
+        {"command": "command://notation/voice-assignment/all-in-instrument",  "sequences": ["Ctrl+Alt+5"]},
+        {"command": "command://notation/voice-assignment/all-in-staff",  "sequences": ["Ctrl+Alt+6"]},
+        {"command": "command://notation/select/all",  "sequences": ["Ctrl+A"]},
+        {"command": "command://notation/toggle-layout-break/system",  "sequences": ["Return","Enter"]},
+        {"command": "command://notation/toggle-layout-break/page",  "sequences": ["Ctrl+Return","Ctrl+Enter"]},
+        {"command": "command://notation/apply-system-lock",  "sequences": ["Alt+Return","Alt+Enter"]},
+        {"command": "command://notation/reset-shapes-and-positions",  "sequences": ["Ctrl+R"]},
+        {"command": "command://notation/freeze-current-placement",  "sequences": ["Ctrl+Alt+Shift+F"]},
+        {"command": "command://notation/view/show-search",  "sequences": ["Ctrl+F"]},
+        {"command": "command://notation/view/zoom-in",  "sequences": ["Ctrl++","Ctrl+="]},
+        {"command": "command://notation/view/zoom-out",  "sequences": ["Ctrl+-","Ctrl+Shift+-"]},
+        {"command": "command://notation/view/zoom-to-100",  "sequences": ["Ctrl+0"]},
+        {"command": "command://notation/mirror-notehead",  "sequences": ["Shift+X"]},
+        {"command": "command://notation/change-duration/double",  "sequences": ["W"]},
+        {"command": "command://notation/change-duration/halve",  "sequences": ["Q"]},
+        {"command": "command://notation/change-duration/double-dotted",  "sequences": ["Shift+W"]},
+        {"command": "command://notation/change-duration/halve-dotted",  "sequences": ["Shift+Q"]},
+        {"command": "command://notation/enharmonic-spell/both",  "sequences": ["J"]},
+        {"command": "command://notation/enharmonic-spell/current",  "sequences": ["Ctrl+J"]},
+        {"command": "command://notation/toggle-visible",  "sequences": ["V"]},
+        {"command": "command://notation/toggle-score-lock",  "sequences": ["Ctrl+Alt+L"], "autorepeat": false},
+        {"command": "command://notation/toggle-system-lock",  "sequences": ["Alt+L"], "autorepeat": false},
+        {"command": "command://notation/make-into-system",  "sequences": ["Alt+S"]},
+        {"command": "command://notation/toggle-page-lock",  "sequences": ["Alt+Shift+L"], "autorepeat": false},
+        {"command": "command://notation/toggle-score-page-lock",  "sequences": ["Ctrl+Alt+Shift+L"], "autorepeat": false},
+        {"command": "command://notation/make-into-page",  "sequences": ["Alt+P"], "autorepeat": false},
+        {"command": "command://notation/lock-all-systems-and-pages",  "sequences": ["Ctrl+Alt+P"], "autorepeat": false},
+        {"command": "command://notation/add-parentheses",  "sequences": ["("]},
+        {"command": "command://notation/toggle-mmrest",  "sequences": ["Ctrl+Shift+M"], "autorepeat": false},
+        {"command": "command://notation/toggle-note-input/toggle-insert-mode",  "sequences": ["Ctrl+I"]},
+        {"command": "command://notation/view/context-menu-of-selection",  "sequences": ["Shift+F10","Ctrl+Shift+F10"]},
+        {"command": "command://notation/add-guitar-bend/bend",  "sequences": ["Alt+B"]},
+        {"command": "command://notation/add-guitar-bend/grace-note-bend",  "sequences": ["Ctrl+Alt+B"]}
+      ]
+    },
+    {
+      "scope": "NOTATION_TAB",
+      "shortcuts": [
+            {"command": "command://notation/enter-rest-tab",  "sequences": [";"]},
+            {"command": "command://notation/add-fret/0",  "sequences": ["0","A"]},
+            {"command": "command://notation/add-fret/1",  "sequences": ["1","B"]},
+            {"command": "command://notation/add-fret/2",  "sequences": ["2","C"]},
+            {"command": "command://notation/add-fret/3",  "sequences": ["3","D"]},
+            {"command": "command://notation/add-fret/4",  "sequences": ["4","E"]},
+            {"command": "command://notation/add-fret/5",  "sequences": ["5","F"]},
+            {"command": "command://notation/add-fret/6",  "sequences": ["6","G"]},
+            {"command": "command://notation/add-fret/7",  "sequences": ["7","H"]},
+            {"command": "command://notation/add-fret/8",  "sequences": ["8","J"]},
+            {"command": "command://notation/add-fret/9",  "sequences": ["9","K"]},
+            {"command": "command://notation/set-duration/longa",  "sequences": ["Num+9"]},
+            {"command": "command://notation/set-duration/breve",  "sequences": ["Num+8"]},
+            {"command": "command://notation/set-duration/whole",  "sequences": ["&","Num+7"]},
+            {"command": "command://notation/set-duration/half",  "sequences": ["^","Num+6"]},
+            {"command": "command://notation/set-duration/quarter",  "sequences": ["%","Num+5"]},
+            {"command": "command://notation/set-duration/eighth",  "sequences": ["$","Num+4"]},
+            {"command": "command://notation/set-duration/16th",  "sequences": ["#","Num+3"]},
+            {"command": "command://notation/set-duration/32nd",  "sequences": ["@","Num+2"]},
+            {"command": "command://notation/set-duration/64th",  "sequences": ["!","Num+1"]},
+            {"command": "command://notation/set-duration/128th",  "sequences": [")","Num+0"]}  
+      ]
+    },
+    {
+      "scope": "NOTATION_SELECTION",
+      "shortcuts": [
+        {"command": "command://notation/copy",  "sequences": ["Ctrl+C"]},
+        {"command": "command://notation/copy-paste-swap",  "sequences": ["Ctrl+Shift+X"]},
+        {"command": "command://notation/paste/default",  "sequences": ["Ctrl+V"]},
+        {"command": "command://notation/paste/half",  "sequences": ["Ctrl+Shift+Q"]},
+        {"command": "command://notation/paste/double",  "sequences": ["Ctrl+Shift+W"]},
+        {"command": "command://notation/cut",  "sequences": ["Ctrl+X"]},
+        {"command": "command://notation/delete",  "sequences": ["Del","Backspace"]},
+        {"command": "command://notation/edit-element",  "sequences": ["F2", "Alt+Shift+E"], "autorepeat": false},
+        {"command": "command://notation/remove-selected-range",  "sequences": ["Ctrl+Del","Ctrl+Backspace"]},
+        {"command": "command://notation/flip",  "sequences": ["X"]},
+        {"command": "command://notation/flip-horizontally",  "sequences": ["Alt+X"]},
+        {"command": "command://notation/add-to-selection/prev-chord",  "sequences": ["Shift+Left"]},
+        {"command": "command://notation/add-to-selection/next-chord",  "sequences": ["Shift+Right"]},
+        {"command": "command://notation/add-to-selection/prev-measure",  "sequences": ["Ctrl+Shift+Left"]},
+        {"command": "command://notation/add-to-selection/next-measure",  "sequences": ["Ctrl+Shift+Right"]},
+        {"command": "command://notation/add-to-selection/begin-system",  "sequences": ["Shift+Home"]},
+        {"command": "command://notation/add-to-selection/end-system",  "sequences": ["Shift+End"]},
+        {"command": "command://notation/add-to-selection/begin-score",  "sequences": ["Ctrl+Shift+Home"]},
+        {"command": "command://notation/add-to-selection/end-score",  "sequences": ["Ctrl+Shift+End"], "autorepeat": false},
+        {"command": "command://notation/add-to-selection/above-staff",  "sequences": ["Shift+Up"]},
+        {"command": "command://notation/add-to-selection/below-staff",  "sequences": ["Shift+Down"]},
+        {"command": "command://notation/repeat-selection",  "sequences": ["R"]},
+        {"command": "command://notation/extend-to-next-note",  "sequences": ["Alt+W"]},
+        {"command": "command://notation/add-interval/1",  "sequences": ["Alt+1"]},
+        {"command": "command://notation/add-interval/2",  "sequences": ["Alt+2"]},
+        {"command": "command://notation/add-interval/3",  "sequences": ["Alt+3"]},
+        {"command": "command://notation/add-interval/4",  "sequences": ["Alt+4"]},
+        {"command": "command://notation/add-interval/5",  "sequences": ["Alt+5"]},
+        {"command": "command://notation/add-interval/6",  "sequences": ["Alt+6"]},
+        {"command": "command://notation/add-interval/7",  "sequences": ["Alt+7"]},
+        {"command": "command://notation/add-interval/8",  "sequences": ["Alt+8"]},
+        {"command": "command://notation/add-interval/9",  "sequences": ["Alt+9"]},
+        {"command": "command://notation/add-interval/10",  "sequences": ["Alt+0"]},
+        {"command": "command://notation/add-interval/-2",  "sequences": ["Alt+Shift+2"]},
+        {"command": "command://notation/add-interval/-3",  "sequences": ["Alt+Shift+3"]},
+        {"command": "command://notation/add-interval/-4",  "sequences": ["Alt+Shift+4"]},
+        {"command": "command://notation/add-interval/-5",  "sequences": ["Alt+Shift+5"]},
+        {"command": "command://notation/add-interval/-6",  "sequences": ["Alt+Shift+6"]},
+        {"command": "command://notation/add-interval/-7",  "sequences": ["Alt+Shift+7"]},
+        {"command": "command://notation/add-interval/-8",  "sequences": ["Alt+Shift+8"]},
+        {"command": "command://notation/add-interval/-9",  "sequences": ["Alt+Shift+9"]},
+        {"command": "command://notation/add-interval/-10",  "sequences": ["Alt+Shift+0"]},
+        {"command": "command://notation/add-slur",  "sequences": ["S"]},
+        {"command": "command://notation/add-hammer-on-pull-off",  "sequences": ["Alt+H"]},
+        {"command": "command://notation/add-dynamic",  "sequences": ["Ctrl+D"]},
+        {"command": "command://notation/add-hairpin/crescendo",  "sequences": ["<"]},
+        {"command": "command://notation/add-hairpin/diminuendo",  "sequences": [">"]},
+        {"command": "command://notation/change-dynamic/increase",  "sequences": ["Alt+."]},
+        {"command": "command://notation/change-dynamic/decrease",  "sequences": ["Alt+,"]},
+        {"command": "command://notation/add-lyrics",  "sequences": ["Ctrl+L"]},
+        {"command": "command://notation/add-tempo",  "sequences": ["Alt+Shift+T"]},
+        {"command": "command://notation/add-text/system",  "sequences": ["Ctrl+Shift+T"]},
+        {"command": "command://notation/add-text/staff",  "sequences": ["Ctrl+T"]},
+        {"command": "command://notation/add-text/expression",  "sequences": ["Ctrl+E"]},
+        {"command": "command://notation/add-chord-symbol",  "sequences": ["Ctrl+K"]},
+        {"command": "command://notation/add-rehearsalmark",  "sequences": ["Ctrl+M"]},
+        {"command": "command://notation/add-grace-note/acciaccatura",  "sequences": ["/","Num+/"]},
+        {"command": "command://notation/add-figured-bass",  "sequences": ["Ctrl+G"]}
+      ]
+    },
+    {
+      "scope": "NOTATION_SINGLE_SELECTION",
+      "shortcuts": [
+        {"command": "command://notation/select/up-note-in-chord",  "sequences": ["Alt+Up"]},
+        {"command": "command://notation/select/top-note-in-chord",  "sequences": ["Ctrl+Alt+Up"]},
+        {"command": "command://notation/select/down-note-in-chord",  "sequences": ["Alt+Down"]},
+        {"command": "command://notation/select/bottom-note-in-chord",  "sequences": ["Ctrl+Alt+Down"]},
+        {"command": "command://notation/select/next-segment",  "sequences": ["Ctrl+Alt+Shift+Right"]},
+        {"command": "command://notation/select/prev-segment",  "sequences": ["Ctrl+Alt+Shift+Left"]},
+        {"command": "command://notation/select/next-item",  "sequences": ["Alt+Right"]},
+        {"command": "command://notation/select/prev-item",  "sequences": ["Alt+Left"]}
+      ]
+    },
+    {
+      "scope": "NOTATION_RANGE_SELECTION",
+      "shortcuts": [
+        {"command": "command://notation/move-measure-to-system/previous",  "sequences": ["Alt+Up"]},
+        {"command": "command://notation/move-measure-to-system/next",  "sequences": ["Alt+Down"]},
+        {"command": "command://notation/move-system-to-page/previous",  "sequences": ["Ctrl+Alt+Up"]},
+        {"command": "command://notation/move-system-to-page/next",  "sequences": ["Ctrl+Alt+Down"]},
+        {"command": "command://notation/set-beam/selected-range",  "sequences": ["Alt+="]}
+      ]
+    },
+    {
+        "scope": "NOTATION_NOTE_INPUT",
+        "shortcuts": [
+            {"command": "command://notation/realtime-advance", "sequences": ["Enter"] },
+            {"command": "command://notation/swap-chord-rest/left", "sequences": ["Shift+Left"]},
+            {"command": "command://notation/swap-chord-rest/right", "sequences": ["Shift+Right"]},
+            {"command": "command://none", "sequences": ["Shift+Up","Shift+Down"], "_comment": "Disabled Shift+Up/Down for note input"}
+        ]
+    },
+    {
+        "scope": "NOTATION_TEXT_EDITING",
+        "shortcuts": [
+            {"command": "command://notation/edittext/fontstyle/bold",  "sequences": ["Ctrl+B"]},
+            {"command": "command://notation/edittext/fontstyle/italic",  "sequences": ["Ctrl+I"]},
+            {"command": "command://notation/edittext/fontstyle/underline",  "sequences": ["Ctrl+U"]},
+            {"command": "command://notation/edittext-advance/longa",  "sequences": ["Ctrl+9"]},
+            {"command": "command://notation/edittext-advance/breve",  "sequences": ["Ctrl+8"]},
+            {"command": "command://notation/edittext-advance/1",  "sequences": ["Ctrl+7"]},
+            {"command": "command://notation/edittext-advance/2",  "sequences": ["Ctrl+6"]},
+            {"command": "command://notation/edittext-advance/4",  "sequences": ["Ctrl+5"]},
+            {"command": "command://notation/edittext-advance/8",  "sequences": ["Ctrl+4"]},
+            {"command": "command://notation/edittext-advance/16",  "sequences": ["Ctrl+3"]},
+            {"command": "command://notation/edittext-advance/32",  "sequences": ["Ctrl+2"]},
+            {"command": "command://notation/edittext-advance/64",  "sequences": ["Ctrl+1"]},
+            {"command": "command://notation/text-navigate/prev-beat",  "sequences": [":"]},
+            {"command": "command://notation/text-navigate/next-beat",  "sequences": [";"]},
+            {"command": "command://notation/text-navigate/next-word", "sequences": ["Space"] },
+            {"command": "command://notation/text-navigate/next-element", "sequences": ["Right"] },
+            {"command": "command://notation/text-navigate/prev-element", "sequences": ["Left", "Shift+Space", "Backspace"] },
+            {"command": "command://notation/lyrics-navigate/next-syllable",  "sequences": ["-","Num+-"]},
+            {"command": "command://notation/editlyrics-add-melisma",  "sequences": ["_"]},
+            {"command": "command://notation/lyrics-navigate/next-verse",  "sequences": ["Down"]},
+            {"command": "command://notation/lyrics-navigate/prev-verse",  "sequences": ["Up"]},
+            {"command": "command://notation/editlyrics-add-verse",  "sequences": ["Return","Enter"]}
+        ]
+    },
+    {
+        "scope": "NOTATION_AUTOMATION",
+        "shortcuts": [
+            {"command": "command://notation/automation-navigate/next-node",  "sequences": ["Alt+Right"]},
+            {"command": "command://notation/automation-navigate/prev-node",  "sequences": ["Alt+Left"]},
+            {"command": "command://notation/automation-navigate/closest-node-above",  "sequences": ["Alt+Up"]},
+            {"command": "command://notation/automation-navigate/closest-node-below",  "sequences": ["Alt+Down"]},
+            {"command": "command://notation/automation-navigate/closest-node-top",  "sequences": ["Ctrl+Alt+Up"]},
+            {"command": "command://notation/automation-navigate/closest-node-bottom",  "sequences": ["Ctrl+Alt+Down"]},
+            {"command": "command://notation/automation-nudge/up",  "sequences": ["Up"]},
+            {"command": "command://notation/automation-nudge/down",  "sequences": ["Down"]},
+            {"command": "command://notation/automation-nudge/up-more",  "sequences": ["Ctrl+Up"]},
+            {"command": "command://notation/automation-nudge/down-more",  "sequences": ["Ctrl+Down"]},
+            {"command": "command://notation/automation-nudge/left",  "sequences": ["Left"]},
+            {"command": "command://notation/automation-nudge/right",  "sequences": ["Right"]},
+            {"command": "command://notation/automation-nudge/left-more",  "sequences": ["Ctrl+Left"]},
+            {"command": "command://notation/automation-nudge/right-more",  "sequences": ["Ctrl+Right"]},
+            {"command": "command://notation/automation-delete/select-prev-node",  "sequences": ["Backspace"]},
+            {"command": "command://notation/automation-delete/select-next-node",  "sequences": ["Del"]}
+        ]
+    },
+    {
+      "scope": "PROJECT",
+      "shortcuts": [
+        {"command": "command://project/open",  "sequences": ["Ctrl+O"], "autorepeat": false},
+        {"command": "command://project/save",  "sequences": ["Ctrl+S"], "autorepeat": false},
+        {"command": "command://project/save/as",  "sequences": ["Ctrl+Shift+S"], "autorepeat": false},
+        {"command": "command://project/close",  "sequences": ["Ctrl+W"], "autorepeat": false},
+        {"command": "command://project/new",  "sequences": ["Ctrl+N"], "autorepeat": false},
+        {"command": "command://project/print",  "sequences": ["Ctrl+P"], "autorepeat": false}
+      ]
+    },
+    {
+      "scope": "PLAYBACK",
+      "shortcuts": [
+        {"command": "command://playback/toggle-play",  "sequences": ["Space"], "autorepeat": false},
+        {"command": "command://playback/play/selection",  "sequences": ["Shift+Space"], "autorepeat": false},
+        {"command": "command://playback/pause/select",  "sequences": ["Ctrl+Space"], "autorepeat": false}
+      ]
+    }
+]

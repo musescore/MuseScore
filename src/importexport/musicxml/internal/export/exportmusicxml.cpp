@@ -114,7 +114,6 @@
 #include "engraving/dom/stringdata.h"
 #include "engraving/dom/system.h"
 #include "engraving/dom/tapping.h"
-#include "engraving/dom/tempo.h"
 #include "engraving/dom/tempotext.h"
 #include "engraving/dom/text.h"
 #include "engraving/dom/textlinebase.h"
@@ -140,7 +139,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace muse::io;
 using namespace mu::iex::musicxml;
@@ -1484,7 +1482,7 @@ static void creditWords(XmlWriter& xml, const MStyle& s, const page_idx_t pageNr
 
 static double parentHeight(const EngravingItem* element)
 {
-    const EngravingItem* parent = element->parentItem();
+    const EngravingItem* parent = element->layoutParent();
 
     if (!parent) {
         return 0;
@@ -1711,11 +1709,20 @@ static void unpitch2xml(const Note* note, String& s, int& octave)
     Fraction tick        = note->chord()->tick();
     Staff* st       = note->staff();
     ClefType ct     = st->clef(tick);
+
+    int noteLine = note->line();
+    if (noteLine == INVALID_LINE) {
+        // Invisible staves are skipped by ModifyDom::cmdUpdateNotes(), so a percussion note on
+        // one may never have had its display line computed; resolve it from the drumset instead
+        const Drumset* drumset = st->part()->instrument(tick)->drumset();
+        noteLine = (drumset && drumset->isValid(note->pitch())) ? drumset->line(note->pitch()) : 0;
+    }
+
     // offset in lines between staff with current clef and with G clef
     int clefOffset  = ClefInfo::pitchOffset(ct) - ClefInfo::pitchOffset(ClefType::G);
     // line note would be on on a five line staff with G clef
     // note top line is line 0, bottom line is line 8
-    int line5g      = note->line() - clefOffset;
+    int line5g      = noteLine - clefOffset;
     // in MusicXML with percussion clef, step and octave are determined as if G clef is used
     // when stafflines is not equal to five, in MusicXML the bottom line is still E4.
     // in MuseScore assumes line 0 is F5
@@ -1968,25 +1975,34 @@ static void fermata(const Fermata* const a, XmlWriter& xml)
     tagName += String(u" type=\"%1\"").arg(a->placement() == PlacementV::ABOVE ? u"upright" : u"inverted");
     tagName += ExportMusicXml::fermataPosition(a);
     tagName += color2xml(a);
-    SymId id = a->symId();
-    if (id == SymId::fermataAbove || id == SymId::fermataBelow) {
+    switch (a->fermataType()) {
+    case FermataType::Normal:
         xml.tagRaw(tagName);
-    } else if (id == SymId::fermataShortAbove || id == SymId::fermataShortBelow) {
+        break;
+    case FermataType::Short:
         xml.tagRaw(tagName, "angled");
-    } else if (id == SymId::fermataLongAbove || id == SymId::fermataLongBelow) {
+        break;
+    case FermataType::Long:
         xml.tagRaw(tagName, "square");
-    } else if (id == SymId::fermataVeryShortAbove || id == SymId::fermataVeryShortBelow) {
+        break;
+    case FermataType::VeryShort:
         xml.tagRaw(tagName, "double-angled");
-    } else if (id == SymId::fermataVeryLongAbove || id == SymId::fermataVeryLongBelow) {
+        break;
+    case FermataType::VeryLong:
         xml.tagRaw(tagName, "double-square");
-    } else if (id == SymId::fermataLongHenzeAbove || id == SymId::fermataLongHenzeBelow) {
+        break;
+    case FermataType::LongHenze:
         xml.tagRaw(tagName, "double-dot");
-    } else if (id == SymId::fermataShortHenzeAbove || id == SymId::fermataShortHenzeBelow) {
+        break;
+    case FermataType::ShortHenze:
         xml.tagRaw(tagName, "half-curve");
-    } else if (id == SymId::curlewSign) {
+        break;
+    case FermataType::Curlew:
         xml.tagRaw(tagName, "curlew");
-    } else {
-        LOGD("unsupported fermata SymId %d", static_cast<int>(id));
+        break;
+    case FermataType::Undefined:
+        LOGD("unsupported fermata type");
+        break;
     }
 }
 
@@ -3349,7 +3365,6 @@ static String symIdToTechn(const SymId sid)
 static void writeChordLines(const Chord* const chord, XmlWriter& xml, Notations& notations)
 {
     for (EngravingItem* e : chord->el()) {
-        LOGD("writeChordLines: el %p type %d (%s)", e, int(e->type()), e->typeName());
         if (e->isChordLine()) {
             const ChordLine* cl = toChordLine(e);
             String subtype;
@@ -3541,9 +3556,9 @@ void ExportMusicXml::chordAttributes(Chord* chord, Notations& notations, TrillHa
         }
         /* For future use if/when implemented font details for articulation
         if (!a->isStyled(Pid::FONT_FACE))
-              attr += String(" font-family=\"%1\"").arg(a->getProperty(Pid::FONT_FACE).toString());
+              attr += String(u" font-family=\"%1\"").arg(a->getProperty(Pid::FONT_FACE).toString());
         if (!a->isStyled(Pid::FONT_SIZE))
-              attr += String(" font-size=\"%1\"").arg(a->getProperty(Pid::FONT_SIZE).toReal());
+              attr += String(u" font-size=\"%1\"").arg(a->getProperty(Pid::FONT_SIZE).toReal());
         if (!a->isStyled(Pid::FONT_STYLE))
               attr += fontStyleToXML(static_cast<FontStyle>(a->getProperty(Pid::FONT_STYLE).toInt()), false);
         */
@@ -4288,25 +4303,11 @@ static void writePitch(XmlWriter& xml, const Note* const note, const bool useDru
     xml.startElement(useDrumset ? "unpitched" : "pitch");
     xml.tag(useDrumset ? "display-step" : "step", step);
     // Check for microtonal accidentals and overwrite "alter" tag
-    const Accidental* acc = note->accidental();
-    double microtonalAlter = 0.0;
-    if (acc) {
-        switch (acc->accidentalType()) {
-        case AccidentalType::MIRRORED_FLAT:  microtonalAlter = -0.5;
-            break;
-        case AccidentalType::SHARP_SLASH:    microtonalAlter = 0.5;
-            break;
-        case AccidentalType::MIRRORED_FLAT2: microtonalAlter = -1.5;
-            break;
-        case AccidentalType::SHARP_SLASH4:   microtonalAlter = 1.5;
-            break;
-        default:                                             break;
-        }
-    }
-    // Override accidental with explicit note tuning
+    double microtonalAlter = note->centOffset() / 100.0;
+    // Explicit note tuning
     double tuning = note->tuning();
     if (!muse::RealIsNull(tuning)) {
-        microtonalAlter = tuning / 100.0;
+        microtonalAlter += tuning / 100.0;
     }
     if (alter || microtonalAlter) {
         xml.tag("alter", alter + microtonalAlter);
@@ -5016,7 +5017,7 @@ void ExportMusicXml::tempoSound(TempoText const* const text)
     // imprecisely and this could cause rounding errors (e.g. 92 BPM would be saved as 91.9998).
     BeatsPerMinute bpm = text->tempo().toBPM();
     if (text->isATempo() || text->isTempoPrimo()) {
-        bpm = m_score->tempomap()->tempo(text->tick().ticks()).toBPM();
+        bpm = m_score->tempo(text->tick()).toBPM();
     }
     double bpmRounded = round(bpm.val * 100) / 100;
     m_xml.tag("sound", { { "tempo", bpmRounded } });
@@ -7175,7 +7176,7 @@ void ExportMusicXml::keysigTimesig(const Measure* m, const Part* p)
         if (m->tick().isZero()) {
             //KeySigEvent kse;
             //kse.setKey(Key::C);
-            KeySig* ks = Factory::createKeySig(m_score->dummy()->segment());
+            KeySig* ks = Factory::createKeySig(m_score->dummy());
             if (p->staff(0)->isTabStaff(Fraction(0, 1))) {
                 ks->setVisible(false);
             }
@@ -7646,6 +7647,10 @@ void ExportMusicXml::exportDefaultClef(const Part* const part, const Measure* co
                     case StaffGroup::STANDARD:
                         ct = ClefType::G;
                         stafftype = u"std";
+                        break;
+                    case StaffGroup::JIANPU:
+                        ct = ClefType::G;
+                        stafftype = u"jianpu";
                         break;
                     case StaffGroup::PERCUSSION:
                         ct = ClefType::PERC;
@@ -8587,7 +8592,7 @@ void ExportMusicXml::writeMeasureStaves(const Measure* m,
             while (m->isMeasureRepeatGroup(staffIdx) && m->prevMeasure()) { // keep going back until out of measure repeat groups
                 mr = m->measureRepeatElement(staffIdx);
                 IF_ASSERT_FAILED(mr) {
-                    LOGE() << "Could not find MeasureRepeat on measure: " << m->index() << ", staff: " << staffIdx;
+                    LOGE() << "Could not find MeasureRepeat on measure: " << m->measureIndex() << ", staff: " << staffIdx;
                     break;
                 }
 
@@ -8975,7 +8980,7 @@ bool saveXml(Score* score, IODevice* device)
     return true;
 }
 
-bool saveXml(Score* score, const String& name)
+bool saveXml(Score* score, const muse::io::path_t& path)
 {
     auto buf = Buffer::opened(IODevice::WriteOnly);
 
@@ -8985,7 +8990,7 @@ bool saveXml(Score* score, const String& name)
     }
     buf.close();
 
-    return File::writeFile(name, buf.data());
+    return File::writeFile(path, buf.data());
 }
 
 //---------------------------------------------------------
@@ -9053,17 +9058,17 @@ bool saveMxl(Score* score, IODevice* device)
     return true;
 }
 
-bool saveMxl(Score* score, const String& name)
+bool saveMxl(Score* score, const muse::io::path_t& path)
 {
     auto outBuf = Buffer::opened(IODevice::WriteOnly);
     muse::ZipWriter zip(&outBuf);
 
-    FileInfo fi(name);
+    FileInfo fi(path);
     String fn = fi.completeBaseName() + u".xml";
     writeMxlArchive(score, zip, fn);
     zip.close();
 
-    return File::writeFile(name, outBuf.data());
+    return File::writeFile(path, outBuf.data());
 }
 
 double ExportMusicXml::getTenthsFromInches(double inches) const

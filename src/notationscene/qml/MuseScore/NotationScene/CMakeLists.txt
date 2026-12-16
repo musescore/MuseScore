@@ -34,10 +34,6 @@ qt_add_qml_module(notationscene_qml
     SOURCES
         abstractelementpopupmodel.cpp
         abstractelementpopupmodel.h
-        abstractnotationpaintview.cpp
-        abstractnotationpaintview.h
-        continuouspanel.cpp
-        continuouspanel.h
         editgridsizedialogmodel.cpp
         editgridsizedialogmodel.h
         editpercussionshortcutmodel.cpp
@@ -56,38 +52,46 @@ qt_add_qml_module(notationscene_qml
         elementpopups/shadownotepopupmodel.h
         elementpopups/staffvisibilitypopupmodel.cpp
         elementpopups/staffvisibilitypopupmodel.h
+        elementpopups/stavesharingchangepopupmodel.cpp
+        elementpopups/stavesharingchangepopupmodel.h
         elementpopups/stringtuningssettingsmodel.cpp
         elementpopups/stringtuningssettingsmodel.h
         internal/undohistorymodel.cpp
         internal/undohistorymodel.h
         internal/undoredotoolbarmodel.cpp
         internal/undoredotoolbarmodel.h
-        loopmarker.cpp
-        loopmarker.h
+        automation/notationautomationaccessibility.h
+        automation/notationautomationaccessibility.cpp
+        automation/notationautomationdisplaymapping.h
+        automation/notationautomationdisplaymapping.cpp
+        automation/notationautomationnavigation.h
+        automation/notationautomationnavigation.cpp
+        automation/notationautomationtypes.h
+        automation/notationautomationtypes.cpp
+        automation/notationautomationutils.h
+        automation/notationautomationutils.cpp
         notationautomationcontroller.h
         notationautomationcontroller.cpp
         notationcontextmenumodel.cpp
         notationcontextmenumodel.h
         notationnavigator.cpp
         notationnavigator.h
-        notationpaintview.cpp
-        notationpaintview.h
-        notationruler.cpp
-        notationruler.h
+        notationscene.cpp
+        notationscene.h
+        notationstatusbarmodel.cpp
+        notationstatusbarmodel.h
         notationswitchlistmodel.cpp
         notationswitchlistmodel.h
         notationtoolbarmodel.cpp
         notationtoolbarmodel.h
-        notationviewinputcontroller.cpp
-        notationviewinputcontroller.h
+        notationview.cpp
+        notationview.h
         noteinputbarcustomiseitem.cpp
         noteinputbarcustomiseitem.h
         noteinputbarcustomisemodel.cpp
         noteinputbarcustomisemodel.h
         noteinputbarmodel.cpp
         noteinputbarmodel.h
-        noteinputcursor.cpp
-        noteinputcursor.h
         paintedengravingitem.cpp
         paintedengravingitem.h
         partlistmodel.cpp
@@ -105,8 +109,7 @@ qt_add_qml_module(notationscene_qml
         pianokeyboard/pianokeyboardtypes.h
         pianokeyboard/pianokeyboardview.cpp
         pianokeyboard/pianokeyboardview.h
-        playbackcursor.cpp
-        playbackcursor.h
+        qtplaybackcursor.h
         searchpopupmodel.cpp
         searchpopupmodel.h
         selectionfilter/abstractselectionfiltermodel.cpp
@@ -178,6 +181,7 @@ qt_add_qml_module(notationscene_qml
         elementpopups/PercussionNotePopupContent.qml
         elementpopups/ShadowNotePopup.qml
         elementpopups/StaffVisibilityPopup.qml
+        elementpopups/StaveSharingChangePopup.qml
         elementpopups/StringTuningsPopup.qml
         internal/CustomiseControlPanel.qml
         internal/CustomiseView.qml
@@ -192,6 +196,7 @@ qt_add_qml_module(notationscene_qml
         internal/SearchPopup.qml
         internal/SelectionFilterSection.qml
         internal/VoicesPopup.qml
+        NotationStatusBar.qml
         NotationToolBar.qml
         NotationView.qml
         NoteInputBar.qml
@@ -322,7 +327,9 @@ target_include_directories(notationscene_qml PRIVATE
 
 target_link_libraries(notationscene_qml PRIVATE
     Qt::Widgets # for QApplication
+    muse::ui_qml # for AccessibleItem
     muse::uicomponents_qml
+    muse::workspace_qml # for the status bar
 )
 
 if(MUE_BUILD_NOTATIONSCENE_TESTS)

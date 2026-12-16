@@ -29,7 +29,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 
 namespace mu::engraving {
@@ -37,7 +36,7 @@ namespace mu::engraving {
 //   StaffState
 //---------------------------------------------------------
 
-StaffState::StaffState(EngravingItem* parent)
+StaffState::StaffState(DummyParentOr<Segment> parent)
     : EngravingItem(ElementType::STAFF_STATE, parent)
 {
     m_staffStateType = StaffStateType::INSTRUMENT;

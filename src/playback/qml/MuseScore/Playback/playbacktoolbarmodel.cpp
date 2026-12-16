@@ -21,33 +21,51 @@
  */
 #include "playbacktoolbarmodel.h"
 
+#include <vector>
+
+#include <QTime>
+
+#include "global/containers.h"
 #include "types/translatablestring.h"
 
 #include "ui/view/musicalsymbolcodes.h"
 #include "playback/playbacktypes.h"
 #include "playback/playbackcommands.h"
 
+#include "ui/toolconfig.h"
+
 using namespace mu::playback;
 using namespace mu::engraving;
 using namespace muse;
-using namespace muse::actions;
 using namespace muse::ui;
 using namespace muse::uicomponents;
 using namespace muse::audio;
 
 static const QString PLAY_TOGGLE_ID("play-toggle");
 
+static const QTime ZERO_TIME(0, 0, 0, 0);
+
+static QTime timeFromSeconds(muse::audio::secs_t seconds)
+{
+    return ZERO_TIME.addMSecs(muse::secs_to_msecs(seconds));
+}
+
+static muse::audio::secs_t timeToSeconds(const QTime& time)
+{
+    return muse::msecs_to_secs(ZERO_TIME.msecsTo(time));
+}
+
 static const ToolConfig& defaultPlaybackToolConfig()
 {
     static ToolConfig config;
     if (!config.isValid()) {
         config.items = {
-            { "command://playback/rewind", true },
+            { RewindCommand::id, true },
             { "play-toggle", true }, // virtual code
-            { "command://playback/loop-toggle", true },
-            { "command://playback/loop-in", true },
-            { "command://playback/loop-out", true },
-            { "command://playback/metronome-toggle", true },
+            { ToggleLoopCommand::id, true },
+            { LoopInCommand::id, true },
+            { LoopOutCommand::id, true },
+            { ToggleMetronomeCommand::id, true },
         };
     }
     return config;
@@ -74,17 +92,17 @@ void PlaybackToolBarModel::setupConnections()
         emit isPlayAllowedChanged();
     });
 
-    globalContext()->playbackState()->playbackStatusChanged().onReceive(this, [this](audio::PlaybackStatus) {
-        onActionsStateChanges({ PLAY_TOGGLE_ID.toStdString() });
+    playbackController()->isPlayingChanged().onReceive(this, [this](bool) {
+        updatePlayItem();
     });
 
-    globalContext()->playbackState()->playbackPositionChanged().onReceive(this, [this](secs_t secs) {
+    playbackController()->playbackPositionChanged().onReceive(this, [this](secs_t secs) {
         updatePlayPosition(secs);
     });
 
     playbackController()->totalPlayTimeChanged().onNotify(this, [this]() {
         emit maxPlayTimeChanged();
-        secs_t pos = globalContext()->playbackState()->playbackPosition();
+        secs_t pos = playbackController()->playbackPosition();
         updatePlayPosition(pos);
     });
 
@@ -96,17 +114,16 @@ void PlaybackToolBarModel::setupConnections()
 void PlaybackToolBarModel::updateActions()
 {
     MenuItemList result;
-    MenuItemList settingsItems;
-
-    settingsItems << makeMenuItem(MIDI_TOGGLE_COMMAND.toString());
-    settingsItems << makeInputPitchMenu();
-    settingsItems << makeSeparator();
-
-    settingsItems << makeMenuItem(REPEATS_TOGGLE_COMMAND.toString());
-    settingsItems << makeMenuItem(CHORDSYMBOLS_TOGGLE_COMMAND.toString());
-    settingsItems << makeMenuItem(HEAR_PLAYBACK_WHEN_EDITING_TOGGLE_COMMAND.toString());
-    settingsItems << makeMenuItem(PAN_TOGGLE_COMMAND.toString());
-    settingsItems << makeMenuItem(COUNTIN_TOGGLE_COMMAND.toString());
+    MenuItemList settingsItems = {
+        makeMenuItem(ToggleMidiCommand::id),
+        makeInputPitchMenu(),
+        makeSeparator(),
+        makeMenuItem(ToggleRepeatsCommand::id),
+        makeMenuItem(ToggleChordSymbolsCommand::id),
+        makeMenuItem(ToggleHearPlaybackWhenEditingCommand::id),
+        makeMenuItem(TogglePanCommand::id),
+        makeMenuItem(ToggleCountInCommand::id),
+    };
 
     if (!m_isToolbarFloating) {
         settingsItems << makeSeparator();
@@ -115,29 +132,21 @@ void PlaybackToolBarModel::updateActions()
     //! NOTE At the moment no customization ability
     ToolConfig config = defaultPlaybackToolConfig();
     for (const ToolConfig::Item& item : config.items) {
-        if (isAdditionalAction(item.action) && !m_isToolbarFloating) {
-            //! NOTE In this case, we want to see the actions' description instead of the title
-            settingsItems << makeMenuItem(item.action);
+        if (item.intent == PLAY_TOGGLE_ID) {
+            result << makePlayItem();
         } else {
-            MenuItem* menuItem = nullptr;
-            if (item.action == PLAY_TOGGLE_ID) {
-                const UiAction& action = playAction();
-                menuItem = makeMenuItem(action.code);
-                menuItem->setId(PLAY_TOGGLE_ID);
+            const rcommand::Command command(item.intent);
+            if (isAdditionalCommand(command) && !m_isToolbarFloating) {
+                //! NOTE In this case, we want to see the actions' description instead of the title
+                settingsItems << makeMenuItem(command);
             } else {
-                menuItem = makeMenuItem(item.action);
+                result << makeMenuItem(command);
             }
-
-            result << menuItem;
         }
     }
 
     MenuItem* settingsItem = makeMenu(TranslatableString("action", "Playback settings"), settingsItems);
-
-    UiAction action = settingsItem->action();
-    action.iconCode = IconCode::Code::SETTINGS_COG;
-    settingsItem->setAction(action);
-
+    settingsItem->setIcon(ui::IconCode::Code::SETTINGS_COG);
     result << settingsItem;
 
     setItems(result);
@@ -145,42 +154,24 @@ void PlaybackToolBarModel::updateActions()
 
 MenuItem* PlaybackToolBarModel::makeInputPitchMenu()
 {
-    MenuItemList items;
-    items << makeMenuItem(MIDI_INPUT_WRITTEN_PITCH_COMMAND.toString());
-    items << makeMenuItem(MIDI_INPUT_SOUNDING_PITCH_COMMAND.toString());
+    MenuItemList items = {
+        makeMenuItem(MidiInputWrittenPitchCommand::id),
+        makeMenuItem(MidiInputSoundingPitchCommand::id),
+    };
 
     MenuItem* menu = makeMenu(muse::TranslatableString("playback", "MIDI input pitch"), items);
-    UiAction action = menu->action();
-    action.iconCode = IconCode::Code::MUSIC_NOTES;
-    menu->setAction(action);
-
+    menu->setIcon(ui::IconCode::Code::MUSIC_NOTES);
     return menu;
 }
 
-void PlaybackToolBarModel::onActionsStateChanges(const ActionCodeList& codes)
+bool PlaybackToolBarModel::isAdditionalCommand(const muse::rcommand::Command& command) const
 {
-    AbstractMenuModel::onActionsStateChanges(codes);
-
-    if (!isPlayAllowed()) {
-        return;
-    }
-
-    if (containsAction(codes, PLAY_TOGGLE_ID.toStdString())) {
-        MenuItem& item = findItem(PLAY_TOGGLE_ID);
-        UiAction action = playAction();
-        item.setAction(action);
-        item.setQuery(ActionQuery(action.code));
-    }
-}
-
-bool PlaybackToolBarModel::isAdditionalAction(const ActionCode& code) const
-{
-    static const ActionCodeList additionalActions = {
-        LOOP_IN_COMMAND.toString(),
-        LOOP_OUT_COMMAND.toString(),
+    static const std::vector<muse::rcommand::Command> additionalCommands = {
+        LoopInCommand::id,
+        LoopOutCommand::id,
     };
 
-    return containsAction(additionalActions, code);
+    return muse::contains(additionalCommands, command);
 }
 
 bool PlaybackToolBarModel::isPlayAllowed() const
@@ -244,13 +235,21 @@ MeasureBeat PlaybackToolBarModel::measureBeat() const
     return playbackController()->currentBeat();
 }
 
-UiAction PlaybackToolBarModel::playAction() const
+muse::uicomponents::MenuItem* PlaybackToolBarModel::makePlayItem()
 {
-    const bool isPlaying = globalContext()->playbackState()->isPlaying();
-    if (isPlaying) {
-        return uiActionsRegister()->action(PAUSE_COMMAND.toString());
-    } else {
-        return uiActionsRegister()->action(PLAY_COMMAND.toString());
+    rcommand::Command command = playbackController()->isPlaying() ? PauseCommand::id : PlayCommand::id;
+    MenuItem* item = makeMenuItem(command);
+    item->setId(PLAY_TOGGLE_ID);
+    return item;
+}
+
+void PlaybackToolBarModel::updatePlayItem()
+{
+    MenuItem& item = findItem(PLAY_TOGGLE_ID);
+    if (item.isValid()) {
+        rcommand::Command command = playbackController()->isPlaying() ? PauseCommand::id : PlayCommand::id;
+        item.setCommandInfo(commandsRegister()->commandInfo(command));
+        item.setId(PLAY_TOGGLE_ID);
     }
 }
 
@@ -270,7 +269,7 @@ void PlaybackToolBarModel::rewind(secs_t secs)
         return;
     }
 
-    dispatch(rcommand::make_query("command://playback/rewind", { { "position", Val(secs) } }));
+    commandDispatcher()->dispatch(RewindCommand { secs.to_double() });
 }
 
 void PlaybackToolBarModel::rewindToBeat(const MeasureBeat& beat)

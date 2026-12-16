@@ -28,7 +28,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -39,12 +38,11 @@ namespace mu::engraving {
 static const ElementStyle mmRestRangeStyle {
     { Sid::mmRestRangeBracketType, Pid::MMREST_RANGE_BRACKET_TYPE },
     { Sid::mmRestRangeVPlacement,  Pid::PLACEMENT },
-    { Sid::mmRestRangeHPlacement,  Pid::HPLACEMENT },
     { Sid::mmRestRangeMinDistance, Pid::MIN_DISTANCE },
     { Sid::mmRestRangeTextStyle, Pid::TEXT_STYLE }
 };
 
-MMRestRange::MMRestRange(Measure* parent)
+MMRestRange::MMRestRange(DummyParentOr<Measure> parent)
     : MeasureNumberBase(ElementType::MMREST_RANGE, parent, TextStyleType::MMREST_RANGE)
 {
     initElementStyle(&mmRestRangeStyle);

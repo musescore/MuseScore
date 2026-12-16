@@ -35,13 +35,13 @@
 #include "notation/inotationnoteinput.h"
 #include "notation/inotationselection.h"
 
-#include "internal/applicationuiactions.h"
 #include "dockwindow/idockwindow.h"
+#include "dockwindow/dockcommands.h"
 
+using namespace muse;
 using namespace mu::appshell;
 using namespace mu::notation;
 using namespace mu::engraving;
-using namespace muse::actions;
 
 NotationPageModel::NotationPageModel(QObject* parent)
     : QObject(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
@@ -70,7 +70,7 @@ void NotationPageModel::init()
         toggleDock(dockName);
     });
 
-    globalContext()->currentNotationChanged().onNotify(this, [this]() {
+    projectSession()->currentNotationChanged().onNotify(this, [this]() {
         onNotationChanged();
         scheduleUpdatePercussionPanelVisibility();
     });
@@ -79,7 +79,7 @@ void NotationPageModel::init()
         scheduleUpdateExtensionsToolBarVisibility();
     });
 
-    extensionsProvider()->manifestChanged().onReceive(this, [this](const muse::extensions::Manifest&) {
+    extensionsProvider()->enabledChanged().onReceive(this, [this](const muse::Uri&) {
         scheduleUpdateExtensionsToolBarVisibility();
     });
 
@@ -176,7 +176,7 @@ QString NotationPageModel::statusBarName() const
 
 void NotationPageModel::onNotationChanged()
 {
-    INotationPtr notation = globalContext()->currentNotation();
+    INotationPtr notation = projectSession()->currentNotation();
     if (!notation) {
         return;
     }
@@ -206,7 +206,7 @@ void NotationPageModel::toggleDock(const QString& name)
         return;
     }
 
-    dispatcher()->dispatch("dock-toggle", ActionData::make_arg1<QString>(name));
+    commandDispatcher()->dispatch(dock::ToggleCommand { .dockName = name.toStdString() });
 }
 
 void NotationPageModel::scheduleUpdatePercussionPanelVisibility()
@@ -240,11 +240,14 @@ void NotationPageModel::doUpdatePercussionPanelVisibility()
             return;
         }
 
-        dispatcher()->dispatch("dock-set-open", ActionData::make_arg2<QString, bool>(PERCUSSION_PANEL_NAME, open));
+        commandDispatcher()->dispatch(dock::SetOpenCommand {
+            .dockName = PERCUSSION_PANEL_NAME.toStdString(),
+            .open = open
+        });
     };
 
     const PercussionPanelAutoShowMode autoShowMode = notationSceneConfiguration()->percussionPanelAutoShowMode();
-    const INotationPtr notation = globalContext()->currentNotation();
+    const INotationPtr notation = projectSession()->currentNotation();
     if (!notation || !notation->elements() || autoShowMode == PercussionPanelAutoShowMode::NEVER) {
         return;
     }
@@ -336,7 +339,10 @@ void NotationPageModel::doUpdateExtensionsToolBarVisibility()
             return;
         }
 
-        dispatcher()->dispatch("dock-set-open", ActionData::make_arg2<QString, bool>(EXTENSIONS_TOOLBAR_NAME, open));
+        commandDispatcher()->dispatch(dock::SetOpenCommand {
+            .dockName = EXTENSIONS_TOOLBAR_NAME.toStdString(),
+            .open = open
+        });
     };
 
     muse::extensions::ManifestList enabledExtensions = extensionsProvider()->manifestList(muse::extensions::Filter::Enabled);

@@ -24,6 +24,7 @@
 
 #include "chord.h"
 #include "chordrest.h"
+#include "dummyparent.h"
 #include "measure.h"
 #include "note.h"
 #include "score.h"
@@ -32,8 +33,6 @@
 #include "rest.h"
 
 #include "log.h"
-
-using namespace mu;
 
 namespace mu::engraving {
 static const ElementStyle pedalStyle {
@@ -82,8 +81,8 @@ static const ElementStyle pedalStyle {
 const String Pedal::PEDAL_SYMBOL = u"<sym>keyboardPedalPed</sym>";
 const String Pedal::STAR_SYMBOL = u"<sym>keyboardPedalUp</sym>";
 
-PedalSegment::PedalSegment(Pedal* sp, System* parent)
-    : TextLineBaseSegment(ElementType::PEDAL_SEGMENT, sp, parent, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
+PedalSegment::PedalSegment(Pedal* sp)
+    : TextLineBaseSegment(ElementType::PEDAL_SEGMENT, sp, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
 {
     m_text->setTextStyleType(propertyDefault(Pid::TEXT_STYLE).value<TextStyleType>());
     m_endText->setTextStyleType(propertyDefault(Pid::TEXT_STYLE).value<TextStyleType>());
@@ -107,7 +106,7 @@ Sid Pedal::getPropertyStyle(Pid pid) const
 //   Pedal
 //---------------------------------------------------------
 
-Pedal::Pedal(EngravingItem* parent)
+Pedal::Pedal(DummyParent* parent)
     : TextLineBase(ElementType::PEDAL, parent)
 {
     initElementStyle(&pedalStyle);
@@ -132,9 +131,9 @@ static const ElementStyle pedalSegmentStyle {
     { Sid::pedalMinDistance, Pid::MIN_DISTANCE },
 };
 
-LineSegment* Pedal::createLineSegment(System* parent)
+LineSegment* Pedal::createLineSegment()
 {
-    PedalSegment* p = new PedalSegment(this, parent);
+    PedalSegment* p = new PedalSegment(this);
     p->setTrack(track());
     p->initElementStyle(&pedalSegmentStyle);
     return p;

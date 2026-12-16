@@ -27,7 +27,6 @@
 #include "dom/mscore.h"
 #include "dom/realizedharmony.h"
 #include "dom/stafftype.h"
-#include "dom/tuplet.h"
 
 #include "types/types.h"
 
@@ -86,6 +85,9 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(sharedOnStaffNumeralsTrailingDotMultiple,       false),
     styleDef(sharedOnStaffNumeralsHyphenEnable,              true),
     styleDef(sharedOnStaffNumeralsHyphenThreshold,           1),
+    styleDef(staveSharingInstrChangePlayerNum,               true),
+
+    styleDef(staveSharingChangeMinDistance,              0.5_sp),
 
     styleDef(windsNameByGroup,                           true),
     styleDef(vocalsNameByGroup,                          true),
@@ -129,6 +131,9 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(lyricsMelismaMinLength,                     1.0_sp),
     styleDef(lyricsDashPosAtStartOfSystem,               int(LyricsDashSystemStart::STANDARD)),
     styleDef(lyricsAvoidBarlines,                        true),
+    styleDef(lyricsAutoCenterOnGrandStaff,               false),
+    styleDef(lyricsAutoCenterOnVocalStaves,              false),
+    styleDef(lyricsStackingOrder,                        int(LyricsStackingOrder::LYRICS_BEFORE_DYNAMICS)),
     styleDef(lyricsLimitDashCount,                       false),
     styleDef(lyricsMaxDashCount,                         1),
     styleDef(lyricsCenterDashedSyllables,                false),
@@ -178,6 +183,9 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(doubleBarWidth,                             0.18_sp),
 
     styleDef(endBarWidth,                                0.55_sp),
+    styleDef(dashBarWidth,                               0.18_sp),
+    styleDef(dashBarDash,                                0.6_sp),
+    styleDef(dashBarGap,                                 0.57_sp),
     styleDef(doubleBarDistance,                          0.37_sp),
     styleDef(endBarDistance,                             0.37_sp),
     styleDef(repeatBarlineDotSeparation,                 0.37_sp),
@@ -615,8 +623,10 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(minWigglyGlissandoLength,                   2.0_sp),
     styleDef(slurMinDistance,                            0.5_sp),
     styleDef(tieMinDistance,                             0.5_sp),
-    styleDef(maskSlurs,                                  true),
-    styleDef(maskTies,                                   true),
+    styleDef(maskSlursOverSignatures,                    true),
+    styleDef(maskTiesOverSignatures,                     true),
+    styleDef(maskSlursOverMeasureNumbers,                false),
+    styleDef(maskTiesOverMeasureNumbers,                 false),
     styleDef(laissezVibMinDistance,                      0.5_sp),
     styleDef(headerToLineStartDistance,                  1.0_sp),
     styleDef(lineEndToBarlineDistance,                   0.25_sp),
@@ -788,6 +798,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(tupletPosition,                             AlignH::HCENTER),
     styleDef(tupletExtendToEndOfDuration,                false),
     styleDef(tupletNumberRythmicCenter,                  false),
+    styleDef(tupletNestedOppositeSide,                   false),
 
     styleDef(scaleBarlines,                              false),
     styleDef(barGraceDistance,                           1.0_sp),
@@ -800,6 +811,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
 
     styleDef(dynamicsHairpinVoiceBasedPlacement,         DirectionV::AUTO),
     styleDef(dynamicsHairpinsAutoCenterOnGrandStaff,     true),
+    styleDef(dynamicsHairpinsAutoCenterOnVocalStaves,    false),
     styleDef(dynamicsHairpinsAboveForVocalStaves,        true),
 
     styleDef(dynamicsOverrideFont,                       false),
@@ -1106,6 +1118,22 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(articulationOffset,                            PointF()),
     styleDef(articulationPosition,                          AlignH::LEFT),
 
+    styleDef(jianpuNumberFontFace,                      "FreeSans"),
+    styleDef(jianpuNumberFontSize,                      9.0),
+    styleDef(jianpuNumberLineSpacing,                   1.0),
+    styleDef(jianpuNumberFontSpatiumDependent,          true),
+    styleDef(jianpuNumberFontStyle,                     int(FontStyle::Normal)),
+    styleDef(jianpuNumberColor,                         PropertyValue::fromValue(Color::BLACK)),
+    styleDef(jianpuNumberAlign,                         Align(AlignH::LEFT, AlignV::BASELINE)),
+    styleDef(jianpuNumberOffset,                        PointF()),
+    styleDef(jianpuNumberFrameType,                     int(FrameType::NO_FRAME)),
+    styleDef(jianpuNumberFramePadding,                  0.2_sp),
+    styleDef(jianpuNumberFrameWidth,                    0.1_sp),
+    styleDef(jianpuNumberFrameRound,                    0.0_sp),
+    styleDef(jianpuNumberFrameFgColor,                  PropertyValue::fromValue(Color::BLACK)),
+    styleDef(jianpuNumberFrameBgColor,                  PropertyValue::fromValue(Color::transparent)),
+    styleDef(jianpuNumberPosition,                      AlignH::LEFT),
+
     styleDef(longInstrumentFontFace,                     "Edwin"),
     styleDef(longInstrumentFontSize,                     10.0),
     styleDef(longInstrumentLineSpacing,                  1.0),
@@ -1290,6 +1318,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
 
     styleDef(measureNumberTextStyle,                     TextStyleType::MEASURE_NUMBER),
     styleDef(measureNumberAlignToBarline,                true),
+    styleDef(measureNumberAvoidance,                     MeasureNumberAvoidance::FIT_IN_GAPS),
 
     styleDef(measureNumberAlternateFontFace,             "Edwin"),
     styleDef(measureNumberAlternateFontSize,             10.0),
@@ -1596,7 +1625,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(bendFontSpatiumDependent,                   true),
     styleDef(bendFontStyle,                              int(FontStyle::Normal)),
     styleDef(bendColor,                                  PropertyValue::fromValue(Color::BLACK)),
-    styleDef(bendAlign,                                  Align(AlignH::LEFT, AlignV::BASELINE)),
+    styleDef(bendAlign,                                  Align(AlignH::LEFT, AlignV::TOP)),
     styleDef(bendOffset,                                 PointF()),
     styleDef(bendFrameType,                              int(FrameType::NO_FRAME)),
     styleDef(bendFramePadding,                           0.2_sp),
@@ -2119,6 +2148,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(harpPedalTextDiagramMusicalSymbolSize,               8.0),
     styleDef(headerMusicalSymbolSize,                             9.0),
     styleDef(instrumentChangeMusicalSymbolSize,                   10.0),
+    styleDef(jianpuNumberMusicalSymbolSize,                       9.0),
     styleDef(letRingMusicalSymbolSize,                            10.0),
     styleDef(lhGuitarFingeringMusicalSymbolSize,                  8.0),
     styleDef(longInstrumentMusicalSymbolSize,                     10.0),
@@ -2250,6 +2280,17 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(palmMuteBeginFilledArrowWidth,              0.85_sp),
     styleDef(palmMuteEndFilledArrowHeight,               1.0_sp),
     styleDef(palmMuteEndFilledArrowWidth,                0.85_sp),
+
+    styleDef(jianpuNumberVerticalDistance,               0.5_sp),
+    styleDef(jianpuVoiceVerticalDistance,                0.8_sp),
+    styleDef(jianpuOctaveDotRadius,                      0.1_sp),
+    styleDef(jianpuOctaveDotDistance,                    0.3_sp),
+    styleDef(jianpuDiminutionBeamThickness,              0.1_sp),
+    styleDef(jianpuDiminutionBeamDistance,               0.3_sp),
+    styleDef(jianpuDiminutionBeamPlacement,              PlacementV::BELOW),
+    styleDef(jianpuDurationLineThickness,                0.1_sp),
+
+    styleDef(oversizedNoteheads,                         false),
 } };
 
 #undef styleDef

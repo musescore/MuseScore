@@ -40,7 +40,6 @@
 #include "defer.h"
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 using namespace muse::mpe;
 using namespace muse::async;
@@ -59,6 +58,29 @@ static const Harmony* findChordSymbol(const EngravingItem* item)
     }
 
     return nullptr;
+}
+
+static bool isScopedAutomationChange(const ScoreChanges& changes)
+{
+    if (!changes.isValidBoundary()) {
+        return false;
+    }
+
+    bool hasAutomationChange = false;
+
+    for (const auto& pair : changes.changedObjects) {
+        if (pair.first->type() != ElementType::SCORE) {
+            continue;
+        }
+
+        if (pair.second.size() != 1 || !muse::contains(pair.second, CommandType::EditAutomationPoints)) {
+            return false;
+        }
+
+        hasAutomationChange = true;
+    }
+
+    return hasAutomationChange;
 }
 
 void PlaybackModel::load(Score* score)
@@ -397,6 +419,7 @@ muse::async::Channel<InstrumentTrackId> PlaybackModel::trackRemoved() const
 void PlaybackModel::update(const int tickFrom, const int tickTo, const track_idx_t trackFrom, const track_idx_t trackTo,
                            ChangedTrackIdSet* trackChanges)
 {
+    m_score->masterScore()->setExpandRepeats(m_expandRepeats);
     updateSetupData();
     updateContext(trackFrom, trackTo, tickFrom, tickTo);
     updateEvents(tickFrom, tickTo, trackFrom, trackTo, trackChanges);
@@ -771,9 +794,8 @@ bool PlaybackModel::hasToReloadScore(const ScoreChanges& changes) const
     };
 
     for (const ElementType type : changes.changedTypes) {
-        //! NOTE: a SCORE-level change with a valid tick/staff range means whoever made the
-        //! change already scoped it, so it doesn't need a full reload
-        if (type == ElementType::SCORE && changes.isValidBoundary()) {
+        // Automation edits on one staff shouldn't reload all tracks
+        if (type == ElementType::SCORE && isScopedAutomationChange(changes)) {
             continue;
         }
 
@@ -1103,7 +1125,7 @@ PlaybackModel::TickBoundaries PlaybackModel::tickBoundaries(const ScoreChanges& 
             applyTieTickBoundaries(toTie(item), result);
         }
 
-        const EngravingItem* parent = item->parentItem();
+        const EngravingObject* parent = item->ownershipParent();
         if (!parent) {
             continue;
         }

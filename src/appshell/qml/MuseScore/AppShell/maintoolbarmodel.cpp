@@ -24,97 +24,52 @@
 
 #include "translation.h"
 
+#include "project/notationpageinfo.h"
+
 using namespace mu::appshell;
+using namespace muse::uicomponents;
 
 static const QString HOME_PAGE("musescore://home");
-static const QString NOTATION_PAGE("musescore://notation");
 static const QString PUBLISH_PAGE("musescore://publish");
 static const QString DEVTOOLS_PAGE("musescore://devtools");
 
-static const QString TITLE_KEY("title");
-static const QString URI_KEY("uri");
-static const QString IS_TITLE_BOLD_KEY("isTitleBold");
-
-inline QVariantMap buildItem(const QString& title, const QString& uri)
-{
-    QVariantMap item;
-    item[TITLE_KEY] = title;
-    item[URI_KEY] = uri;
-    item[IS_TITLE_BOLD_KEY] = false;
-
-    return item;
-}
-
 MainToolBarModel::MainToolBarModel(QObject* parent)
-    : QAbstractListModel(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
+    : PageTabsModel(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
 {
 }
 
-QVariant MainToolBarModel::data(const QModelIndex& index, int role) const
-{
-    if (!index.isValid() || index.row() >= rowCount()) {
-        return QVariant();
-    }
-
-    const QVariantMap& item = m_items.at(index.row());
-    switch (role) {
-    case TitleRole: return item[TITLE_KEY];
-    case UriRole: return item[URI_KEY];
-    case IsTitleBoldRole: return item[IS_TITLE_BOLD_KEY];
-    }
-
-    return QVariant();
-}
-
-int MainToolBarModel::rowCount(const QModelIndex&) const
-{
-    return m_items.size();
-}
-
-QHash<int, QByteArray> MainToolBarModel::roleNames() const
-{
-    static const QHash<int, QByteArray> roles = {
-        { TitleRole, TITLE_KEY.toUtf8() },
-        { UriRole, URI_KEY.toUtf8() },
-        { IsTitleBoldRole, IS_TITLE_BOLD_KEY.toUtf8() },
-    };
-
-    return roles;
-}
+MainToolBarModel::~MainToolBarModel() = default;
 
 void MainToolBarModel::load()
 {
-    beginResetModel();
+    m_notationPage = std::make_unique<project::NotationPageInfo>(iocContext());
 
-    m_items.clear();
-    m_items << buildItem(muse::qtrc("appshell", "Home"), HOME_PAGE);
-    m_items << buildItem(muse::qtrc("appshell", "Score"), NOTATION_PAGE);
-    m_items << buildItem(muse::qtrc("appshell", "Publish"), PUBLISH_PAGE);
+    QList<PageTab> tabs;
+    tabs << PageTab { muse::qtrc("appshell", "Home"), HOME_PAGE };
+
+    m_notationTabIndex = static_cast<int>(tabs.size());
+    tabs << notationTab();
+
+    tabs << PageTab { muse::qtrc("appshell", "Publish"), PUBLISH_PAGE };
 
     if (globalConfiguration()->devModeEnabled()) {
-        m_items << buildItem(muse::qtrc("appshell", "DevTools"), DEVTOOLS_PAGE);
+        tabs << PageTab { muse::qtrc("appshell", "DevTools"), DEVTOOLS_PAGE };
     }
 
-    endResetModel();
+    setTabs(tabs);
 
-    updateNotationPageItem();
-    context()->currentProjectChanged().onNotify(this, [this]() {
-        updateNotationPageItem();
+    m_notationPage->changed().onNotify(this, [this]() {
+        setTab(m_notationTabIndex, notationTab());
     });
 }
 
-void MainToolBarModel::updateNotationPageItem()
+PageTab MainToolBarModel::notationTab() const
 {
-    for (int i = 0; i < m_items.size(); ++i) {
-        QVariantMap& item = m_items[i];
+    PageTab tab;
+    tab.title = muse::qtrc("appshell", "Score");
+    tab.uri = m_notationPage->uri();
+    tab.alsoCheckedOnUris = project::NotationPageInfo::pageUris();
+    tab.isTitleBold = m_notationPage->isProjectOpened();
 
-        if (item[URI_KEY] == NOTATION_PAGE) {
-            item[IS_TITLE_BOLD_KEY] = context()->currentProject() != nullptr;
-
-            QModelIndex modelIndex = index(i);
-            emit dataChanged(modelIndex, modelIndex, { IsTitleBoldRole });
-
-            break;
-        }
-    }
+    return tab;
 }

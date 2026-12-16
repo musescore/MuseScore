@@ -28,6 +28,7 @@
 
 #include "imimedata.h"
 
+#include "editerror.h"
 #include "editmeasures.h"
 #include "editparentheses.h"
 #include "editstaff.h"
@@ -66,20 +67,18 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::io;
 using namespace mu::engraving;
 
 namespace mu::engraving {
 //---------------------------------------------------------
 //   pasteStaff
-//    return false if paste fails
 //---------------------------------------------------------
-bool Paste::pasteStaff(Transaction&, Score*, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
+void Paste::pasteStaff(Transaction& tx, Score*, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
 {
     //! NOTE Needs refactoring - reading should be separated from insertion
     //! (we read the elements into some structure, then inserted them)
-    return rw::RWRegister::reader()->pasteStaff(e, dst, dstStaff, scale);
+    rw::RWRegister::reader()->pasteStaff(tx, e, dst, dstStaff, scale);
 }
 
 //---------------------------------------------------------
@@ -244,7 +243,7 @@ void Paste::pasteChordRest(Transaction& tx, Score* score, ChordRest* cr, const F
         MeasureRepeat* mr = toMeasureRepeat(cr);
         std::vector<TDuration> list = toDurationList(mr->ticks(), true);
         for (auto dur : list) {
-            Rest* r = Factory::createRest(score->dummy()->segment(), dur);
+            Rest* r = Factory::createRest(score->dummy(), dur);
             r->setTrack(cr->track());
             Fraction rest = r->ticks();
             while (!rest.isZero()) {
@@ -285,7 +284,7 @@ void Paste::pasteSymbols(Transaction&, XmlReader& e, ChordRest* dst)
     rw::RWRegister::reader()->pasteSymbols(e, dst);
 }
 
-bool Paste::repeatListSelection(Transaction& tx, Score* score)
+void Paste::repeatListSelection(Transaction& tx, Score* score)
 {
     TRACEFUNC;
 
@@ -301,10 +300,17 @@ bool Paste::repeatListSelection(Transaction& tx, Score* score)
     std::unordered_set<const Chord*> foundChords;
 
     // Parenthesis logic: group new notes by the left parenthesis (if any) of their old equivalent. Once all
-    // new notes have been created we can call cmdAddParentheses on each group...
+    // new notes have been created we can call cmdAddParentheses on each group then set their offset & visibility
     // Use a vector of pairs to preserve insertion order
     using NoteList = std::vector<Note*>;
-    std::vector<std::pair<const Parenthesis*, NoteList> > parenEntries;
+    struct ParenGroup {
+        NoteList notes;
+        bool leftVisible = true;
+        bool rightVisible = true;
+        PointF leftOffset;
+        PointF rightOffset;
+    };
+    std::vector<std::pair<const Parenthesis*, ParenGroup> > parenEntries;
 
     for (Note* n : notes) {
         if (n->isGrace() || n->incomingPartialTie() || n->outgoingPartialTie()) {
@@ -339,6 +345,8 @@ bool Paste::repeatListSelection(Transaction& tx, Score* score)
             continue;
         }
 
+        newNote->undoChangeProperty(Pid::VISIBLE, n->visible());
+
         Chord* newChord = newNote->chord();
 
         newChord->updateArticulations(sourceChord->articulationSymbolIds());
@@ -346,15 +354,20 @@ bool Paste::repeatListSelection(Transaction& tx, Score* score)
         const TremoloSingleChord* oldTsc = sourceChord->tremoloSingleChord();
         if (!newChord->tremoloSingleChord() && oldTsc) {
             TremoloSingleChord* newTsc = oldTsc->clone();
-            newTsc->setParent(newChord);
+            newTsc->setOwnershipParent(newChord);
             newTsc->setTrack(newChord->track());
             score->doUndoAddElement(newTsc);
         }
 
         toSelect.push_back(newNote);
 
-        const Parenthesis* leftParen = n->parenthesisInfo() ? n->parenthesisInfo()->leftParen() : nullptr;
+        const NoteParenthesisInfo* parenInfo = n->parenthesisInfo();
+        const Parenthesis* leftParen = parenInfo ? parenInfo->leftParen() : nullptr;
         if (!leftParen) {
+            continue;
+        }
+        const Parenthesis* rightParen = parenInfo->rightParen();
+        IF_ASSERT_FAILED(rightParen) {
             continue;
         }
 
@@ -373,23 +386,56 @@ bool Paste::repeatListSelection(Transaction& tx, Score* score)
         }
 
         auto search = std::find_if(parenEntries.begin(), parenEntries.end(),
-                                   [leftParen](const std::pair<const Parenthesis*, NoteList>& p) {
+                                   [leftParen](const std::pair<const Parenthesis*, ParenGroup>& p) {
             return p.first == leftParen;
         });
         if (search != parenEntries.end()) {
-            search->second.insert(search->second.end(), notesForParen.begin(), notesForParen.end());
+            NoteList& nl = search->second.notes;
+            nl.insert(nl.end(), notesForParen.begin(), notesForParen.end());
             continue;
         }
 
-        parenEntries.emplace_back(leftParen, std::move(notesForParen));
+        ParenGroup group;
+        group.notes = std::move(notesForParen);
+        group.leftVisible = leftParen->visible();
+        group.rightVisible = rightParen->visible();
+        group.leftOffset = leftParen->offset();
+        group.rightOffset = rightParen->offset();
+        parenEntries.emplace_back(leftParen, std::move(group));
     }
 
-    for (auto& [paren, noteList] : parenEntries) {
-        EditParentheses::addParenthesesToNotes(tx, noteList);
+    for (auto& [paren, group] : parenEntries) {
+        EditParentheses::addParenthesesToNotes(tx, group.notes);
+
+        // Restore the original parentheses' visibility and offset on each newly-created pair...
+        std::unordered_set<const Parenthesis*> processedParens;
+        for (Note* note : group.notes) {
+            const NoteParenthesisInfo* newParenInfo = note->parenthesisInfo();
+            Parenthesis* newLeftParen = newParenInfo ? newParenInfo->leftParen() : nullptr;
+            if (!newLeftParen || muse::contains(processedParens, static_cast<const Parenthesis*>(newLeftParen))) {
+                continue;
+            }
+            processedParens.insert(newLeftParen);
+
+            newLeftParen->undoSetVisible(group.leftVisible);
+            newLeftParen->undoChangeProperty(Pid::OFFSET, group.leftOffset);
+
+            Parenthesis* newRightParen = newParenInfo->rightParen();
+            IF_ASSERT_FAILED(newRightParen) {
+                continue;
+            }
+
+            newRightParen->undoSetVisible(group.rightVisible);
+            newRightParen->undoChangeProperty(Pid::OFFSET, group.rightOffset);
+        }
+    }
+
+    if (toSelect.empty()) {
+        tx.fail(EditError::CANNOT_REPEAT_SELECTION);
+        return;
     }
 
     score->select(toSelect, SelectType::ADD);
-    return !toSelect.empty();
 }
 
 static ChordRest* replaceWithRest(ChordRest* target)
@@ -501,32 +547,36 @@ static EngravingItem* pasteSystemObject(Transaction& tx, EditData& srcData, Engr
 //   cmdPaste
 //---------------------------------------------------------
 
-bool Paste::paste(Transaction& tx, Score* score, const IMimeData* ms, MuseScoreView* view, Fraction scale)
+void Paste::paste(Transaction& tx, Score* score, const IMimeData* ms, MuseScoreView* view, Fraction scale)
 {
     if (!ms) {
         LOGE() << "No MIME data given";
-        return false;
+        tx.fail();
+        return;
     }
 
     if (score->selection().isNone()) {
         LOGE() << "No target selection";
-        MScore::setError(MsError::NO_DEST);
-        return false;
+        tx.fail(EditError::NO_DEST);
+        return;
     }
 
     if (ms->hasFormat(mimeSymbolFormat)) {
         muse::ByteArray data = ms->data(mimeSymbolFormat);
-        return pasteSymbol(tx, score, data, view, scale);
+        pasteSymbol(tx, score, data, view, scale);
+        return;
     }
 
     if (ms->hasFormat(mimeStaffListFormat)) {
         muse::ByteArray data = ms->data(mimeStaffListFormat);
-        return pasteStaffList(tx, score, data, scale);
+        pasteStaffList(tx, score, data, scale);
+        return;
     }
 
     if (ms->hasFormat(mimeSymbolListFormat)) {
         muse::ByteArray data = ms->data(mimeSymbolListFormat);
-        return pasteSymbolList(tx, score, data);
+        pasteSymbolList(tx, score, data);
+        return;
     }
 
     if (ms->hasImage()) {
@@ -563,15 +613,15 @@ bool Paste::paste(Transaction& tx, Score* score, const IMimeData* ms, MuseScoreV
         }
 
         score->select(droppedElements);
-        return true;
+        return;
     }
 
     LOGE() << "Unsupported MIME data (formats: " << ms->formats() << ")";
-    return false;
+    tx.fail();
 }
 }
 
-bool Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, MuseScoreView* view, Fraction scale)
+void Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, MuseScoreView* view, Fraction scale)
 {
     std::vector<EngravingItem*> droppedElements;
 
@@ -580,18 +630,21 @@ bool Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, Mu
 
     std::unique_ptr<EngravingItem> el(EngravingItem::readMimeData(score, data, &dragOffset, &duration));
     if (!el) {
-        return false;
+        tx.fail();
+        return;
     }
 
     duration *= scale;
     if (!TDuration(duration).isValid()) {
-        return false;
+        tx.fail();
+        return;
     }
 
     std::vector<EngravingItem*> targetElements;
     if (score->selection().isNone()) {
         UNREACHABLE;
-        return false;
+        tx.fail();
+        return;
     }
 
     // TODO: make this as smart as `NotationInteraction::applyPaletteElement`,
@@ -607,8 +660,8 @@ bool Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, Mu
 
     if (targetElements.empty()) {
         LOGE() << "No valid target elements in selection";
-        MScore::setError(MsError::NO_DEST);
-        return false;
+        tx.fail(EditError::NO_DEST);
+        return;
     }
 
     const bool systemObj = el->systemFlag();
@@ -637,10 +690,9 @@ bool Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, Mu
     }
 
     score->select(droppedElements);
-    return true;
 }
 
-bool Paste::pasteStaffList(Transaction& tx, Score* score, muse::ByteArray& data, Fraction scale)
+void Paste::pasteStaffList(Transaction& tx, Score* score, muse::ByteArray& data, Fraction scale)
 {
     if (MScore::debugMode) {
         LOGD() << "Pasting staff list: " << data.data();
@@ -655,26 +707,26 @@ bool Paste::pasteStaffList(Transaction& tx, Score* score, muse::ByteArray& data,
         cr = measure ? measure->findChordRest(e->tick(), e->track()) : nullptr;
         if (!cr) {
             LOGE() << "Cannot paste staff list onto " << e->typeName();
-            MScore::setError(MsError::DEST_NO_CR);
-            return false;
+            tx.fail(EditError::DEST_NO_CR);
+            return;
         }
     }
 
     if (!cr) {
-        MScore::setError(MsError::NO_DEST);
-        return false;
+        tx.fail(EditError::NO_DEST);
+        return;
     }
 
     if (cr->tuplet() && cr->tick() != cr->topTuplet()->tick()) {
-        MScore::setError(MsError::DEST_TUPLET);
-        return false;
+        tx.fail(EditError::DEST_TUPLET);
+        return;
     }
 
     XmlReader xmlReader(data);
-    return pasteStaff(tx, score, xmlReader, cr->segment(), cr->staffIdx(), scale);
+    pasteStaff(tx, score, xmlReader, cr->segment(), cr->staffIdx(), scale);
 }
 
-bool Paste::pasteSymbolList(Transaction& tx, Score* score, muse::ByteArray& data)
+void Paste::pasteSymbolList(Transaction& tx, Score* score, muse::ByteArray& data)
 {
     if (MScore::debugMode) {
         LOGD() << "Pasting element list: " << data.data();
@@ -689,17 +741,16 @@ bool Paste::pasteSymbolList(Transaction& tx, Score* score, muse::ByteArray& data
         cr = measure ? measure->findChordRest(e->tick(), e->track()) : nullptr;
         if (!cr) {
             LOGE() << "Cannot paste element list onto " << e->typeName();
-            MScore::setError(MsError::DEST_NO_CR);
-            return false;
+            tx.fail(EditError::DEST_NO_CR);
+            return;
         }
     }
 
     if (!cr) {
-        MScore::setError(MsError::NO_DEST);
-        return false;
+        tx.fail(EditError::NO_DEST);
+        return;
     }
 
     XmlReader xmlReader(data);
     pasteSymbols(tx, xmlReader, cr);
-    return true;
 }

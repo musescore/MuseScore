@@ -28,7 +28,7 @@
 #include "types/typesconv.h"
 #include "types/symnames.h"
 
-#include "compat/dummyelement.h"
+#include "dom/dummyparent.h"
 
 #include "dom/factory.h"
 
@@ -42,6 +42,7 @@
 #include "dom/bagpembell.h"
 #include "dom/barline.h"
 #include "dom/bend.h"
+#include "dom/boxline.h"
 #include "dom/bracket.h"
 #include "dom/breath.h"
 #include "dom/capo.h"
@@ -82,6 +83,7 @@
 #include "dom/spacer.h"
 #include "dom/staff.h"
 #include "dom/stafftext.h"
+#include "dom/stavesharingchange.h"
 #include "dom/stafftypechange.h"
 #include "dom/sticking.h"
 #include "dom/stringtunings.h"
@@ -139,6 +141,8 @@ void SingleLayout::layoutItem(EngravingItem* item)
     case ElementType::BAR_LINE:     layout(toBarLine(item), ctx);
         break;
     case ElementType::BEND:         layout(toBend(item), ctx);
+        break;
+    case ElementType::BOXLINE:      layout(toBoxLine(item), ctx);
         break;
     case ElementType::BRACKET:      layout(toBracket(item), ctx);
         break;
@@ -218,6 +222,8 @@ void SingleLayout::layoutItem(EngravingItem* item)
         break;
     case ElementType::STAFF_TEXT:   layout(toStaffText(item), ctx);
         break;
+    case ElementType::STAVE_SHARING_CHANGE: layout(toStaveSharingChange(item), ctx);
+        break;
     case ElementType::STAVE_SHARING_LABEL: layout(toStaveSharingLabel(item), ctx);
         break;
     case ElementType::STAFFTYPE_CHANGE: layout(toStaffTypeChange(item), ctx);
@@ -274,6 +280,8 @@ void SingleLayout::layoutItem(EngravingItem* item)
 void SingleLayout::layoutLineSegment(LineSegment* item, const Context& ctx)
 {
     switch (item->type()) {
+    case ElementType::BOXLINE_SEGMENT:   layout(toBoxLineSegment(item), ctx);
+        break;
     case ElementType::GRADUAL_TEMPO_CHANGE_SEGMENT: layout(toGradualTempoChangeSegment(item), ctx);
         break;
     case ElementType::HAIRPIN_SEGMENT:   layout(toHairpinSegment(item), ctx);
@@ -312,7 +320,7 @@ std::shared_ptr<IEngravingFont> SingleLayout::Context::engravingFont() const
     return m_score->engravingFont();
 }
 
-compat::DummyElement* SingleLayout::Context::dummyParent() const
+DummyParent* SingleLayout::Context::dummyParent() const
 {
     return m_score->dummy();
 }
@@ -518,7 +526,7 @@ void SingleLayout::layout(Articulation* item, const Context& ctx)
         Text* text = item->text();
         text->setXmlText(TConv::text(item->textType()));
         text->setTrack(item->track());
-        text->setParent(item);
+        text->setOwnershipParent(item);
 
         layoutTextBase(item->text(), ctx, item->text()->mutldata());
         bbox = text->ldata()->bbox();
@@ -542,7 +550,7 @@ void SingleLayout::layout(BagpipeEmbellishment* item, const Context& ctx)
     ldata->isDrawBeam = nl.size() > 1;
     ldata->isDrawFlag = nl.size() == 1;
     ldata->spatium = spatium;
-    ldata->headsym = SymId::noteheadBlack;
+    ldata->headsym = item->score()->resolveSym(SymId::noteheadBlack);
     ldata->flagsym = SymId::flag32ndUp;
     ldata->stemLineW = ldata->spatium * 0.1;
 
@@ -643,6 +651,8 @@ void SingleLayout::layout(BarLine* item, const Context& ctx)
                 + ctx.style().styleAbsolute(Sid::endBarDistance);
             break;
         case BarLineType::BROKEN:
+            w = ctx.style().styleAbsolute(Sid::dashBarWidth);
+            break;
         case BarLineType::NORMAL:
         case BarLineType::DOTTED:
             w = ctx.style().styleAbsolute(Sid::barWidth);
@@ -745,6 +755,32 @@ void SingleLayout::layout(Bend* item, const Context&)
     ldata->setPos(0.0, 0.0);
 }
 
+void SingleLayout::layout(BoxLine* item, const Context& ctx)
+{
+    layoutLine(static_cast<SLine*>(item), ctx);
+}
+
+void SingleLayout::layout(BoxLineSegment* item, const Context&)
+{
+    BoxLineSegment::LayoutData* ldata = item->mutldata();
+    if (item->spanner()->placeBelow()) {
+        ldata->setPosY(0.0);
+    }
+
+    const BoxLine* box = item->boxLine();
+    const double w = item->pos2().x();
+    const double h = item->absoluteFromSpatium(box->boxHeight());
+
+    ldata->rect = box->placeAbove() ? RectF(0.0, -h, w, h) : RectF(0.0, 0.0, w, h);
+    ldata->closedLeft = item->isSingleBeginType();
+    ldata->closedRight = item->isSingleEndType();
+
+    const double lw2 = 0.5 * item->absoluteFromSpatium(box->lineWidth());
+    ldata->setShape(Shape(ldata->rect.padded(lw2), item));
+
+    item->setOffset(PointF());
+}
+
 void SingleLayout::layout(Bracket* item, const Context& ctx)
 {
     Bracket::LayoutData* ldata = item->mutldata();
@@ -836,7 +872,6 @@ void SingleLayout::layoutGroupBracket(Bracket* item, const Context& ctx)
 
     if (!item->text()) {
         const_cast<Bracket*>(item)->setText(new Text(const_cast<Bracket*>(item)));
-        item->text()->setParent(const_cast<Bracket*>(item));
     }
 
     Text* text = item->text();
@@ -875,31 +910,7 @@ void SingleLayout::layout(ChordLine* item, const Context& ctx)
 {
     ChordLine::LayoutData* ldata = item->mutldata();
     ldata->setMag(1.0);
-    if (!item->modified()) {
-        double x2 = 0;
-        double y2 = 0;
-        double baseLength = item->spatium();
-        double horBaseLength = 1.2 * baseLength;     // let the symbols extend a bit more horizontally
-        x2 += item->isToTheLeft() ? -horBaseLength : horBaseLength;
-        y2 += item->isBelow() ? baseLength : -baseLength;
-        if (item->chordLineType() != ChordLineType::NOTYPE && !item->isWavy()) {
-            PainterPath path;
-            if (!item->isToTheLeft()) {
-                if (item->isStraight()) {
-                    path.lineTo(x2, y2);
-                } else {
-                    path.cubicTo(x2 / 2, 0.0, x2, y2 / 2, x2, y2);
-                }
-            } else {
-                if (item->isStraight()) {
-                    path.lineTo(x2, y2);
-                } else {
-                    path.cubicTo(0.0, y2 / 2, x2 / 2, y2, x2, y2);
-                }
-            }
-            ldata->path = path;
-        }
-    }
+    TLayout::layoutChordLinePath(item, ldata, item->spatium(), item->chordMag());
 
     ldata->setPos(0.0, 0.0);
 
@@ -965,10 +976,12 @@ void SingleLayout::layout(Expression* item, const Context& ctx)
 
 void SingleLayout::layout(Fermata* item, const Context&)
 {
+    Fermata::LayoutData* ldata = item->mutldata();
     item->setPos(PointF());
     item->setOffset(PointF());
-    RectF b(item->symBbox(item->symId()));
-    item->setbbox(b.translated(-0.5 * b.width(), 0.0));
+    ldata->symId = Fermata::symIdForFermataType(item->fermataType(), item->placeAbove());
+    RectF b(item->symBbox(ldata->symId));
+    ldata->setBbox(b.translated(-0.5 * b.width(), 0.0));
 }
 
 void SingleLayout::layout(Fingering* item, const Context& ctx)
@@ -1028,7 +1041,7 @@ void SingleLayout::layout(Glissando* item, const Context& ctx)
     double spatium = item->spatium();
 
     if (item->spannerSegments().empty()) {
-        item->add(item->createLineSegment(ctx.dummyParent()->system()));
+        item->add(item->createLineSegment());
     }
     LineSegment* s = item->frontSegment();
     s->setPos(PointF(-spatium * Glissando::GLISS_PALETTE_WIDTH / 2, spatium * Glissando::GLISS_PALETTE_HEIGHT / 2));
@@ -1081,7 +1094,7 @@ void SingleLayout::layout(HammerOnPullOff* item, const Context& ctx)
     double spatium = item->spatium();
     HammerOnPullOffSegment* s = nullptr;
     if (item->spannerSegments().empty()) {
-        s = new HammerOnPullOffSegment(ctx.dummyParent()->system());
+        s = new HammerOnPullOffSegment(item);
         s->setTrack(item->track());
         item->add(s);
     } else {
@@ -1110,7 +1123,6 @@ void SingleLayout::layout(HammerOnPullOffSegment* item, const Context& ctx)
     }
 
     HammerOnPullOffText* hopoText = hopoTexts.front();
-    hopoText->setParent(item);
     hopoText->setXmlText("H/P");
 
     Align align;
@@ -1527,12 +1539,12 @@ void SingleLayout::layout(RehearsalMark* item, const Context& ctx)
     layoutTextBase(item, ctx, item->mutldata());
 }
 
-void SingleLayout::layout(Slur* item, const Context& ctx)
+void SingleLayout::layout(Slur* item, const Context&)
 {
     double spatium = item->spatium();
     SlurSegment* s = nullptr;
     if (item->spannerSegments().empty()) {
-        s = new SlurSegment(ctx.dummyParent()->system());
+        s = new SlurSegment(item);
         s->setTrack(item->track());
         item->add(s);
     } else {
@@ -1560,7 +1572,7 @@ void SingleLayout::layout(Spacer* item, const Context&)
     PainterPath path = PainterPath();
     double w = spatium;
     double b = w * .5;
-    double h = item->explicitParent() ? item->absoluteGap() : item->absoluteFromSpatium(std::min(item->gap(), 4.0_sp));       // limit length for palette
+    double h = item->ownershipParent() ? item->absoluteGap() : item->absoluteFromSpatium(std::min(item->gap(), 4.0_sp));       // limit length for palette
 
     switch (item->spacerType()) {
     case SpacerType::DOWN:
@@ -1623,6 +1635,17 @@ void SingleLayout::layout(StaffText* item, const Context& ctx)
     }
 }
 
+void SingleLayout::layout(StaveSharingChange* item, const Context&)
+{
+    const FontMetrics metrics(item->font());
+    const RectF iconBox = metrics.boundingRect(item->iconCode());
+
+    Shape shape;
+    shape.add(iconBox, item);
+    item->mutldata()->setShape(shape);
+    item->mutldata()->setPos(PointF());
+}
+
 void SingleLayout::layout(StaveSharingLabel* item, const Context& ctx)
 {
     layoutTextBase(item, ctx, item->mutldata());
@@ -1673,7 +1696,6 @@ void SingleLayout::layout(Tapping* item, const Context& ctx)
         text = new TappingText(item);
     }
 
-    text->setParent(item);
     item->setText(text);
     text->setTrack(item->track());
     DO_ASSERT(item->hand() != TappingHand::INVALID);
@@ -1825,10 +1847,10 @@ void SingleLayout::layout(TimeSig* item, const Context& ctx)
     }
 }
 
-void SingleLayout::layout(TremoloSingleChord* item, const Context&)
+void SingleLayout::layout(TremoloSingleChord* item, const Context& ctx)
 {
-    item->computeShape();      // set bbox
-    item->setPath(item->basePath());
+    LayoutContext tctx(ctx.dontUseScore());
+    TremoloLayout::computeShape(item, item->mutldata(), tctx);
 }
 
 void SingleLayout::layout(TremoloTwoChord* item, const Context&)
@@ -1916,7 +1938,7 @@ void SingleLayout::layout(TrillSegment* item, const Context& ctx)
                                  : a->shape().minVerticalDistance(Shape(box));
             y = accidentalGoesBelow ? minVertDist + vertMargin : -minVertDist - vertMargin;
             a->setPos(x, y);
-            a->setParent(item);
+            a->setOwnershipParent(item);
         }
     } else {
         item->symbolLine(SymId::wiggleTrill, SymId::wiggleTrill);
@@ -1976,7 +1998,6 @@ void SingleLayout::layout(VoltaSegment* item, const Context& ctx)
     double hookHeight = item->absoluteFromSpatium(item->volta()->beginHookHeight());
     if (item->text()) {
         Text* text = item->text();
-        text->setParent(item);
         RectF textBBox = text->ldata()->bbox().translated(text->pos());
         text->mutldata()->moveY(hookHeight - textBBox.bottom());
         text->mutldata()->moveX(0.5 * spatium);

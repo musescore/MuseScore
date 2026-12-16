@@ -27,7 +27,7 @@
 #include "types/typesconv.h"
 
 namespace mu::engraving {
-Tapping::Tapping(ChordRest* parent)
+Tapping::Tapping(DummyParentOr<ChordRest> parent)
     : Articulation(parent, ElementType::TAPPING)
 {
 }
@@ -96,8 +96,8 @@ TranslatableString Tapping::subtypeUserName() const
     return m_hand == TappingHand::LEFT ? TranslatableString("engraving", "Left-hand") : TranslatableString("engraving", "Right-hand");
 }
 
-TappingHalfSlur::TappingHalfSlur(EngravingItem* parent)
-    : Slur(parent, ElementType::TAPPING_HALF_SLUR)
+TappingHalfSlur::TappingHalfSlur(DummyParentOr<Tapping> parent)
+    : Slur(ElementType::TAPPING_HALF_SLUR, parent)
 {
 }
 
@@ -106,8 +106,8 @@ TappingHalfSlur::TappingHalfSlur(const TappingHalfSlur& other)
 {
 }
 
-TappingHalfSlurSegment::TappingHalfSlurSegment(System* parent)
-    : SlurSegment(parent, ElementType::TAPPING_HALF_SLUR_SEGMENT)
+TappingHalfSlurSegment::TappingHalfSlurSegment(TappingHalfSlur* sp)
+    : SlurSegment(sp, ElementType::TAPPING_HALF_SLUR_SEGMENT)
 {
 }
 
@@ -132,8 +132,8 @@ TappingText::TappingText(const TappingText& t)
 
 Color TappingText::curColor(const rendering::PaintOptions& opt) const
 {
-    if (parentItem()) {
-        return parentItem()->curColor(opt);
+    if (Tapping* t = tapping()) {
+        return t->curColor(opt);
     }
 
     return EngravingItem::curColor(opt);

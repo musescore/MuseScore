@@ -43,6 +43,8 @@ set(DOM_SRC
     ${CMAKE_CURRENT_LIST_DIR}/bend.h
     ${CMAKE_CURRENT_LIST_DIR}/box.cpp
     ${CMAKE_CURRENT_LIST_DIR}/box.h
+    ${CMAKE_CURRENT_LIST_DIR}/boxline.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/boxline.h
     ${CMAKE_CURRENT_LIST_DIR}/bracket.cpp
     ${CMAKE_CURRENT_LIST_DIR}/bracket.h
     ${CMAKE_CURRENT_LIST_DIR}/bracketitem.cpp
@@ -78,6 +80,8 @@ set(DOM_SRC
     ${CMAKE_CURRENT_LIST_DIR}/deadslapped.h
     ${CMAKE_CURRENT_LIST_DIR}/drumset.cpp
     ${CMAKE_CURRENT_LIST_DIR}/drumset.h
+    ${CMAKE_CURRENT_LIST_DIR}/dummyparent.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/dummyparent.h
     ${CMAKE_CURRENT_LIST_DIR}/durationelement.cpp
     ${CMAKE_CURRENT_LIST_DIR}/durationelement.h
     ${CMAKE_CURRENT_LIST_DIR}/durationtype.cpp
@@ -146,6 +150,10 @@ set(DOM_SRC
     ${CMAKE_CURRENT_LIST_DIR}/instrumentname.h
     ${CMAKE_CURRENT_LIST_DIR}/interval.cpp
     ${CMAKE_CURRENT_LIST_DIR}/interval.h
+    ${CMAKE_CURRENT_LIST_DIR}/jianpudurationline.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/jianpudurationline.h
+    ${CMAKE_CURRENT_LIST_DIR}/jianpuoctavedot.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/jianpuoctavedot.h
     ${CMAKE_CURRENT_LIST_DIR}/jump.cpp
     ${CMAKE_CURRENT_LIST_DIR}/jump.h
     ${CMAKE_CURRENT_LIST_DIR}/key.cpp
@@ -290,6 +298,8 @@ set(DOM_SRC
     ${CMAKE_CURRENT_LIST_DIR}/stafftext.h
     ${CMAKE_CURRENT_LIST_DIR}/stafftextbase.cpp
     ${CMAKE_CURRENT_LIST_DIR}/stafftextbase.h
+    ${CMAKE_CURRENT_LIST_DIR}/stavesharingchange.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/stavesharingchange.h
     ${CMAKE_CURRENT_LIST_DIR}/stavesharinglabel.cpp
     ${CMAKE_CURRENT_LIST_DIR}/stavesharinglabel.h
     ${CMAKE_CURRENT_LIST_DIR}/soundflag.cpp
@@ -322,6 +332,8 @@ set(DOM_SRC
     ${CMAKE_CURRENT_LIST_DIR}/system.h
     ${CMAKE_CURRENT_LIST_DIR}/systemdivider.cpp
     ${CMAKE_CURRENT_LIST_DIR}/systemdivider.h
+    ${CMAKE_CURRENT_LIST_DIR}/systemindicatoricon.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/systemindicatoricon.h
     ${CMAKE_CURRENT_LIST_DIR}/systemlockindicator.cpp
     ${CMAKE_CURRENT_LIST_DIR}/systemlockindicator.h
     ${CMAKE_CURRENT_LIST_DIR}/systemtext.cpp
@@ -330,10 +342,10 @@ set(DOM_SRC
     ${CMAKE_CURRENT_LIST_DIR}/tabdurationsymbol.h
     ${CMAKE_CURRENT_LIST_DIR}/tapping.cpp
     ${CMAKE_CURRENT_LIST_DIR}/tapping.h
-    ${CMAKE_CURRENT_LIST_DIR}/tempo.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/tempo.h
     ${CMAKE_CURRENT_LIST_DIR}/tempotext.cpp
     ${CMAKE_CURRENT_LIST_DIR}/tempotext.h
+    ${CMAKE_CURRENT_LIST_DIR}/tempotimeline.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/tempotimeline.h
     ${CMAKE_CURRENT_LIST_DIR}/text.cpp
     ${CMAKE_CURRENT_LIST_DIR}/text.h
     ${CMAKE_CURRENT_LIST_DIR}/textbase.cpp

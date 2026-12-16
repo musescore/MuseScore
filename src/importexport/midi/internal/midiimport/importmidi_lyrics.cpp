@@ -33,6 +33,7 @@
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/text.h"
+#include "engraving/editing/editlyrics.h"
 
 #include <set>
 
@@ -174,7 +175,7 @@ void addTitleToScore(Score* score, const QString& string, int textCounter)
     text->setPlainText(string.right(string.size() - int(TEXT_PREFIX.size())));
 
     if (!measure->isVBox()) {
-        measure = mu::engraving::Factory::createVBox(score->dummy()->system());
+        measure = mu::engraving::Factory::createVBox(score);
         measure->setTick(Fraction(0, 1));
         measure->setNext(score->first());
         score->measures()->add(measure);
@@ -237,7 +238,7 @@ void addLyricsToScore(
 
         QString text = MidiCharset::convertToCharset(it->second);
         if (originalTime != ReducedFraction(0, 1) || !isTitlePrefix(text)) {     // not title
-            score->addLyrics(quantizedTime.fraction(), staffAddTo->idx(), removeSlashes(text).toHtmlEscaped());
+            EditLyrics::addLyrics(score, quantizedTime.fraction(), staffAddTo->idx(), removeSlashes(text).toHtmlEscaped());
         }
     }
 }

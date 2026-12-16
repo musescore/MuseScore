@@ -42,7 +42,7 @@
 
 using namespace mu::engraving;
 
-static const String LV_DATA_DIR("lv_data/");
+static const muse::io::path_t LV_DATA_DIR("lv_data/");
 
 class Engraving_LVTests : public ::testing::Test
 {
@@ -58,7 +58,7 @@ class Engraving_LVTests : public ::testing::Test
 
 TEST_F(Engraving_LVTests, LV_Double_Notehead_test)
 {
-    MasterScore* score = ScoreRW::readScore(LV_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(LV_DATA_DIR + "empty.mscx");
 
     score->doLayout();
 
@@ -89,6 +89,6 @@ TEST_F(Engraving_LVTests, LV_Double_Notehead_test)
     std::vector<Note*> tn = second_note->tiedNotes();
     EXPECT_TRUE(tn.size() < 2);
 
-    const String savePath = u"lv_test.mscx";
+    const muse::io::path_t savePath = "lv_test.mscx";
     ScoreRW::saveScore(score, savePath);
 }

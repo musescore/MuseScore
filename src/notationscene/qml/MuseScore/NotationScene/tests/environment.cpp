@@ -35,7 +35,7 @@ static muse::testing::SuiteEnvironment notation_se
       .setPostInit([]() {
     LOGI() << "notationscene_qml tests suite post init";
 
-    mu::engraving::ScoreRW::setRootPath(muse::String::fromUtf8(notationscene_qml_tests_DATA_ROOT));
+    mu::engraving::ScoreRW::setRootPath(notationscene_qml_tests_DATA_ROOT);
 
     mu::engraving::MScore::testMode = true;
     mu::engraving::MScore::testWriteStyleToScore = false;

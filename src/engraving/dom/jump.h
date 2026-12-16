@@ -46,18 +46,19 @@ class Jump final : public TextBase
 
 public:
 
-    Jump(Measure* parent);
+    Jump(DummyParentOr<Measure> parent);
 
     void setJumpType(JumpType t);
     JumpType jumpType() const;
     String jumpTypeUserName() const;
 
     Jump* clone() const override { return new Jump(*this); }
+    void setOwnershipParent(DummyParentOr<Measure> parent) { EngravingItem::setOwnershipParent(parent); }
 
     int subtype() const override { return int(jumpType()); }
     TranslatableString subtypeUserName() const override;
 
-    Measure* measure() const { return toMeasure(explicitParent()); }
+    Measure* measure() const { return toMeasure(ownershipParent()); }
 
     String jumpTo() const { return m_jumpTo; }
     String playUntil() const { return m_playUntil; }

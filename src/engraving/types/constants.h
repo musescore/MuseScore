@@ -103,8 +103,18 @@ struct Constants
 //       - New link system which uses EIDs
 
     constexpr static int DIVISION = 480;
-    constexpr static BeatsPerSecond DEFAULT_TEMPO = 2.0; //default tempo is equal 120 bpm
+
+    constexpr static BeatsPerSecond DEFAULT_TEMPO = 2.0; // default tempo is equal 120 bpm
+    constexpr static BeatsPerSecond MIN_TEMPO = 5.0 / 60.0;
+    constexpr static BeatsPerSecond MAX_TEMPO = 999.0 / 60.0;
+    constexpr static int TEMPO_PRECISION = 6;
 };
+
+static constexpr size_t MAX_DOTS = 4;
+static constexpr size_t MAX_VOICES = 4;
+static constexpr size_t VOICES = MAX_VOICES; // deprecated, use MAX_VOICES instead
+static constexpr int MIN_NOTES_INTERVAL = -10;
+static constexpr int MAX_NOTES_INTERVAL = 10;
 }
 
 #endif // MU_ENGRAVING_CONSTANTS_H

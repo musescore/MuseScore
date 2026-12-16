@@ -38,13 +38,13 @@ class TextLineSegment final : public TextLineBaseSegment
     DECLARE_CLASSOF(ElementType::TEXTLINE_SEGMENT)
 
 public:
-    TextLineSegment(Spanner* sp, System* parent, bool system=false);
+    TextLineSegment(TextLine* sp, bool system=false);
 
     TextLineSegment* clone() const override { return new TextLineSegment(*this); }
 
     void initStyle();
 
-    virtual EngravingObject* propertyDelegate(Pid) const override;
+    PropertyDelegate resolvePropertyDelegate(Pid) const override;
 
     TextLine* textLine() const { return toTextLine(spanner()); }
 };
@@ -59,19 +59,20 @@ class TextLine final : public TextLineBase
     DECLARE_CLASSOF(ElementType::TEXTLINE)
 
 public:
-    TextLine(EngravingItem* parent, bool system=false);
+    TextLine(DummyParentOr<Note> parent, bool system=false);
     TextLine(const TextLine&);
     ~TextLine() {}
 
     void undoChangeProperty(Pid id, const PropertyValue&, PropertyFlags ps) override;
 
     TextLine* clone() const override { return new TextLine(*this); }
+    void setOwnershipParent(DummyParentOr<Note> parent) { EngravingItem::setOwnershipParent(parent); }
 
     Anchor anchor() const override { return Anchor::SEGMENT; }
 
     void initStyle();
 
-    LineSegment* createLineSegment(System* parent) override;
+    LineSegment* createLineSegment() override;
 
     bool allowTimeAnchor() const override;
 

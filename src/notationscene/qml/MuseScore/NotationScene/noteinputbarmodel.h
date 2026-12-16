@@ -24,12 +24,14 @@
 #include <QQmlParserStatus>
 #include <qqmlintegration.h>
 
+#include "rcommand/commandtypes.h"
 #include "uicomponents/qml/Muse/UiComponents/abstractmenumodel.h"
 
 #include "modularity/ioc.h"
-#include "context/iglobalcontext.h"
+#include "rcommand/icommandsregister.h"
+#include "project/iprojectsession.h"
 #include "ui/iuistate.h"
-#include "notationscene/inotationcommandscontroller.h"
+#include "notation/inotationcommandscontroller.h"
 
 namespace mu::notation {
 class NoteInputBarModel : public muse::uicomponents::AbstractMenuModel, public QQmlParserStatus
@@ -40,8 +42,8 @@ class NoteInputBarModel : public muse::uicomponents::AbstractMenuModel, public Q
 
     Q_PROPERTY(bool isInputAllowed READ isInputAllowed NOTIFY isInputAllowedChanged)
 
+    muse::GlobalInject<muse::rcommand::ICommandsRegister> commandsRegister;
     muse::ContextInject<muse::ui::IUiState> uiState = { this };
-    muse::ContextInject<context::IGlobalContext> context = { this };
     muse::ContextInject<INotationCommandsController> commandsController = { this };
 
 public:
@@ -51,6 +53,17 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 
     bool isInputAllowed() const;
+
+    static const muse::ui::ToolConfig& defaultNoteInputConfig();
+
+    static const std::string CROSS_STAFF_BEAMING_SUBITEMS;
+    static const std::string TUPLET_SUBITEMS;
+
+    struct ServiceItemInfo {
+        muse::MnemonicString title;
+        muse::ui::IconCode::Code icon = muse::ui::IconCode::Code::NONE;
+    };
+    static ServiceItemInfo serviceItemInfo(const std::string& intent);
 
 signals:
     void isInputAllowedChanged();
@@ -65,21 +78,25 @@ private:
     void componentComplete() override {}
     void init();
     void load() override;
+    void onCommandStateChanged(const muse::rcommand::Command& command, const muse::rcommand::CommandState& state) override;
 
-    muse::uicomponents::MenuItem* makeActionItem(const muse::ui::UiAction& action, const QString& section,
-                                                 const muse::uicomponents::MenuItemList& subitems = {});
+    muse::uicomponents::MenuItem* makeServiceItem(const std::string& intent, const QString& section);
+    muse::uicomponents::MenuItem* makeCommandItem(const muse::rcommand::Command& command, const QString& section);
     muse::uicomponents::MenuItem* makeAddItem(const QString& section);
 
-    muse::uicomponents::MenuItemList makeCrossStaffBeamingItems();
+    muse::uicomponents::MenuItemList makeCrossStaffItems();
     muse::uicomponents::MenuItemList makeTupletItems();
+    void updateTupletItemChecked();
+    bool updateMenusEnabled(const muse::uicomponents::MenuItemList& items);
     muse::uicomponents::MenuItemList makeAddItems();
     muse::uicomponents::MenuItemList makeNotesItems();
     muse::uicomponents::MenuItemList makeIntervalsItems();
     muse::uicomponents::MenuItemList makeMeasuresItems();
     muse::uicomponents::MenuItemList makeFramesItems();
-    muse::uicomponents::MenuItemList makeFramesAppendItems();
     muse::uicomponents::MenuItemList makeTextItems();
     muse::uicomponents::MenuItemList makeLinesItems();
     muse::uicomponents::MenuItemList makeChordAndFretboardDiagramsItems();
+
+    muse::uicomponents::MenuItem* m_tupletItem = nullptr;
 };
 }

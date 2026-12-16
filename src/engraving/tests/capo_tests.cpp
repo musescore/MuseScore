@@ -30,10 +30,9 @@
 
 #include "utils/scorerw.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
-static const String CAPO_DATA_DIR(u"capo_data/");
+static const muse::io::path_t CAPO_DATA_DIR("capo_data/");
 
 class Engraving_CapoTests : public ::testing::Test
 {
@@ -41,19 +40,19 @@ class Engraving_CapoTests : public ::testing::Test
 
 TEST_F(Engraving_CapoTests, modeChange)
 {
-    String readFile(CAPO_DATA_DIR + u"capo_mode_changes.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_mode_changes.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     score->updateCapo();
     score->doLayout();
 
     auto firstMeasure = score->firstMeasure();
-    EXPECT_TRUE(firstMeasure);
+    ASSERT_TRUE(firstMeasure);
 
     auto chRestSeg = firstMeasure->first(mu::engraving::SegmentType::ChordRest);
-    EXPECT_TRUE(chRestSeg);
+    ASSERT_TRUE(chRestSeg);
 
     auto chordStd = chRestSeg->element(0);
     EXPECT_TRUE(chordStd->isChord());
@@ -109,24 +108,24 @@ TEST_F(Engraving_CapoTests, modeChange)
 
 TEST_F(Engraving_CapoTests, addDelete)
 {
-    String readFile(CAPO_DATA_DIR + u"capo_add_delete.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_add_delete.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     score->updateCapo();
     score->doLayout();
 
     auto firstMeasure = score->firstMeasure();
-    EXPECT_TRUE(firstMeasure);
+    ASSERT_TRUE(firstMeasure);
 
     auto secondMeasure = firstMeasure->nextMeasure();
-    EXPECT_TRUE(secondMeasure);
+    ASSERT_TRUE(secondMeasure);
 
     auto chRestSeg1 = firstMeasure->first(mu::engraving::SegmentType::ChordRest);
-    EXPECT_TRUE(chRestSeg1);
+    ASSERT_TRUE(chRestSeg1);
     auto chRestSeg2 = secondMeasure->first(mu::engraving::SegmentType::ChordRest);
-    EXPECT_TRUE(chRestSeg2);
+    ASSERT_TRUE(chRestSeg2);
 
     auto chordStd1 = chRestSeg1->element(0);
     EXPECT_TRUE(chordStd1->isChord());
@@ -321,19 +320,19 @@ TEST_F(Engraving_CapoTests, addDelete)
 
 TEST_F(Engraving_CapoTests, ignoredString)
 {
-    String readFile(CAPO_DATA_DIR + u"capo_mode_changes.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_mode_changes.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     score->updateCapo();
     score->doLayout();
 
     auto firstMeasure = score->firstMeasure();
-    EXPECT_TRUE(firstMeasure);
+    ASSERT_TRUE(firstMeasure);
 
     auto chRestSeg = firstMeasure->first(mu::engraving::SegmentType::ChordRest);
-    EXPECT_TRUE(chRestSeg);
+    ASSERT_TRUE(chRestSeg);
 
     auto chordStd = chRestSeg->element(0);
     EXPECT_TRUE(chordStd->isChord());
@@ -404,19 +403,19 @@ TEST_F(Engraving_CapoTests, ignoredString)
 
 TEST_F(Engraving_CapoTests, capoSaveOpen)
 {
-    String readFile(CAPO_DATA_DIR + u"capo_save_open.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_save_open.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     score->updateCapo(true);
     score->doLayout();
 
     auto firstMeasure = score->firstMeasure();
-    EXPECT_TRUE(firstMeasure);
+    ASSERT_TRUE(firstMeasure);
 
     auto chRestSeg = firstMeasure->first(mu::engraving::SegmentType::ChordRest);
-    EXPECT_TRUE(chRestSeg);
+    ASSERT_TRUE(chRestSeg);
 
     auto chordStd = chRestSeg->element(0);
     EXPECT_TRUE(chordStd->isChord());
@@ -440,19 +439,19 @@ TEST_F(Engraving_CapoTests, capoSaveOpen)
 
 TEST_F(Engraving_CapoTests, undoRedoOnInactiveCapo)
 {
-    String readFile(CAPO_DATA_DIR + u"capo_save_open.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_save_open.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     score->updateCapo(true);
     score->doLayout();
 
     auto firstMeasure = score->firstMeasure();
-    EXPECT_TRUE(firstMeasure);
+    ASSERT_TRUE(firstMeasure);
 
     auto chRestSeg = firstMeasure->first(mu::engraving::SegmentType::ChordRest);
-    EXPECT_TRUE(chRestSeg);
+    ASSERT_TRUE(chRestSeg);
 
     auto chordStd = chRestSeg->element(0);
     EXPECT_TRUE(chordStd->isChord());
@@ -519,24 +518,24 @@ TEST_F(Engraving_CapoTests, undoRedoOnInactiveCapo)
 }
 
 TEST_F(Engraving_CapoTests, deleteWithPreviousCapoIncative) {
-    String readFile(CAPO_DATA_DIR + u"capo_add_delete.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_add_delete.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     score->updateCapo();
     score->doLayout();
 
     auto firstMeasure = score->firstMeasure();
-    EXPECT_TRUE(firstMeasure);
+    ASSERT_TRUE(firstMeasure);
 
     auto secondMeasure = firstMeasure->nextMeasure();
-    EXPECT_TRUE(secondMeasure);
+    ASSERT_TRUE(secondMeasure);
 
     auto chRestSeg1 = firstMeasure->first(mu::engraving::SegmentType::ChordRest);
-    EXPECT_TRUE(chRestSeg1);
+    ASSERT_TRUE(chRestSeg1);
     auto chRestSeg2 = secondMeasure->first(mu::engraving::SegmentType::ChordRest);
-    EXPECT_TRUE(chRestSeg2);
+    ASSERT_TRUE(chRestSeg2);
 
     auto chordStd1 = chRestSeg1->element(0);
     EXPECT_TRUE(chordStd1->isChord());
@@ -654,19 +653,19 @@ TEST_F(Engraving_CapoTests, deleteWithPreviousCapoIncative) {
 // TODO: GP Bends import should be fixed first
 
 TEST_F(Engraving_CapoTests, caopWithBend) {
-    String readFile(CAPO_DATA_DIR + u"capo_bend.mscx");
+    muse::io::path_t readFile(CAPO_DATA_DIR + "capo_bend.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     score->updateCapo();
     score->doLayout();
 
     auto firstMeasure = score->firstMeasure();
-    EXPECT_TRUE(firstMeasure);
+    ASSERT_TRUE(firstMeasure);
 
     auto chRestSeg1 = firstMeasure->first(mu::engraving::SegmentType::ChordRest);
-    EXPECT_TRUE(chRestSeg1);
+    ASSERT_TRUE(chRestSeg1);
 
     auto chordStd1 = chRestSeg1->element(0);
     EXPECT_TRUE(chordStd1->isChord());

@@ -46,9 +46,9 @@ public:
     bool isCustom() const override;
     bool isEmpty() const override;
 
-    QString name() const override;
-    void setName(const QString& name) override;
-    void undoSetName(const QString& name) override;
+    muse::String name() const override;
+    void setName(const muse::String& name) override;
+    void undoSetName(const muse::String& name) override;
     muse::async::Notification nameChanged() const override;
 
     bool hasFileName() const override;

@@ -35,7 +35,7 @@ public:
     virtual double guiScaling() const = 0;
     virtual double notationScaling() const = 0;
 
-    virtual qreal scalingFromZoomPercentage(int zoomPercentage) const = 0;
-    virtual int zoomPercentageFromScaling(qreal scaling) const = 0;
+    virtual double scalingFromZoomPercentage(int zoomPercentage) const = 0;
+    virtual int zoomPercentageFromScaling(double scaling) const = 0;
 };
 }

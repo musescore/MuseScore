@@ -23,10 +23,10 @@
 
 using namespace mu::notation;
 
-static constexpr QStringView REHEARSAL_MARK_CODE(u"r");
-static constexpr QStringView PAGE_CODE(u"p");
+static const muse::String REHEARSAL_MARK_CODE(u"r");
+static const muse::String PAGE_CODE(u"p");
 
-SearchCommandsParser::SearchData SearchCommandsParser::parse(const QString& searchCommand)
+SearchCommandsParser::SearchData SearchCommandsParser::parse(const muse::String& searchCommand)
 {
     SearchData data;
     if (searchCommand.isEmpty()) {
@@ -47,14 +47,14 @@ SearchCommandsParser::SearchData SearchCommandsParser::parse(const QString& sear
     return data;
 }
 
-SearchCommandsParser::SearchData SearchCommandsParser::parseMeasureCommand(const QString& searchCommand)
+SearchCommandsParser::SearchData SearchCommandsParser::parseMeasureCommand(const muse::String& searchCommand)
 {
-    QStringList parts = searchCommand.split(u'-', Qt::SkipEmptyParts);
+    muse::StringList parts = searchCommand.split(muse::Char(u'-'), muse::SkipEmptyParts);
 
     if (parts.size() == 2) {
         bool ok1, ok2 = false;
-        size_t startMeasure = parts[0].toUInt(&ok1);
-        size_t endMeasure = parts[1].toUInt(&ok2);
+        size_t startMeasure = parts[0].trimmed().toUInt(&ok1);
+        size_t endMeasure = parts[1].trimmed().toUInt(&ok2);
 
         if (ok1 && ok2 && (startMeasure <= endMeasure)) {
             return SearchData::makeMeasureRange(startMeasure, endMeasure);
@@ -62,7 +62,7 @@ SearchCommandsParser::SearchData SearchCommandsParser::parseMeasureCommand(const
         return SearchData{};
     } else {
         bool ok = false;
-        size_t measureIndex = searchCommand.toUInt(&ok);
+        size_t measureIndex = searchCommand.trimmed().toUInt(&ok);
 
         if (ok) {
             return SearchData::makeMeasure(measureIndex);
@@ -72,20 +72,20 @@ SearchCommandsParser::SearchData SearchCommandsParser::parseMeasureCommand(const
     return SearchData{};
 }
 
-SearchCommandsParser::SearchData SearchCommandsParser::parsePageCommand(const QString& searchCommand)
+SearchCommandsParser::SearchData SearchCommandsParser::parsePageCommand(const muse::String& searchCommand)
 {
-    QString qsearchCommand = searchCommand.toLower();
+    muse::String qsearchCommand = searchCommand.toLower();
 
     if (!qsearchCommand.startsWith(PAGE_CODE) || qsearchCommand.size() <= PAGE_CODE.size()) {
         return SearchData{};
     }
 
-    if (!qsearchCommand[PAGE_CODE.size()].isNumber()) {
+    if (!qsearchCommand.at(PAGE_CODE.size()).isDigit()) {
         return SearchData{};
     }
 
     bool ok = false;
-    size_t pageIndex = qsearchCommand.mid(PAGE_CODE.size()).toUInt(&ok);
+    size_t pageIndex = qsearchCommand.mid(PAGE_CODE.size()).trimmed().toUInt(&ok);
 
     if (ok) {
         return SearchData::makePage(pageIndex);
@@ -94,9 +94,9 @@ SearchCommandsParser::SearchData SearchCommandsParser::parsePageCommand(const QS
     return SearchData{};
 }
 
-SearchCommandsParser::SearchData SearchCommandsParser::parseRehearsalMarkCommand(const QString& searchCommand)
+SearchCommandsParser::SearchData SearchCommandsParser::parseRehearsalMarkCommand(const muse::String& searchCommand)
 {
-    QString qsearchCommand = searchCommand.toLower();
+    muse::String qsearchCommand = searchCommand.toLower();
 
     if (qsearchCommand.startsWith(REHEARSAL_MARK_CODE) && qsearchCommand.size() > REHEARSAL_MARK_CODE.size()) {
         return SearchData::makeRehearsalMark(qsearchCommand.mid(REHEARSAL_MARK_CODE.size()));

@@ -28,9 +28,8 @@
 #include "muse_framework_config.h"
 
 #include "modularity/ioc.h"
-#include "actions/iactionsdispatcher.h"
-#include "context/iglobalcontext.h"
-#include "extensions/iextensionsprovider.h"
+#include "project/iprojectsession.h"
+#include "extensions/iextensionsregister.h"
 #include "global/iglobalconfiguration.h"
 #ifdef MUSE_MODULE_MUSESAMPLER
 #include "musesampler/imusesamplerinfo.h"
@@ -39,7 +38,6 @@
 #include "project/irecentfilescontroller.h"
 #include "ui/imainwindow.h"
 #include "ui/inavigationcontroller.h"
-#include "ui/iuiactionsregister.h"
 #include "ui/iuiconfiguration.h"
 #include "update/iupdateconfiguration.h"
 #include "workspace/iworkspacemanager.h"
@@ -64,14 +62,12 @@ public:
     muse::GlobalInject<IAppShellConfiguration> configuration;
     muse::GlobalInject<muse::IGlobalConfiguration> globalConfiguration;
     muse::GlobalInject<project::IProjectConfiguration> projectConfiguration;
+    muse::GlobalInject<muse::extensions::IExtensionsRegister> extensionsRegister;
 #ifdef MUSE_MODULE_MUSESAMPLER
     muse::GlobalInject<muse::musesampler::IMuseSamplerInfo> museSamplerInfo;
 #endif
-    muse::ContextInject<muse::extensions::IExtensionsProvider> extensionsProvider = { this };
-    muse::ContextInject<muse::ui::IUiActionsRegister> uiActionsRegister = { this };
     muse::ContextInject<IAppMenuModelHook> appMenuModelHook = { this };
-    muse::ContextInject<mu::context::IGlobalContext> globalContext = { this };
-    muse::ContextInject<muse::actions::IActionsDispatcher> actionsDispatcher = { this };
+    muse::ContextInject<mu::project::IProjectSession> projectSession = { this };
     muse::ContextInject<muse::ui::IMainWindow> mainWindow = { this };
     muse::ContextInject<muse::ui::INavigationController> navigationController = { this };
     muse::ContextInject<muse::workspace::IWorkspaceManager> workspacesManager = { this };
@@ -86,12 +82,9 @@ public:
 private:
     void setupConnections();
 
-    void onActionsStateChanges(const muse::actions::ActionCodeList& codes) override;
-
     bool isMuseSamplerModuleAdded() const;
 
     using muse::uicomponents::AbstractMenuModel::makeMenuItem;
-    muse::uicomponents::MenuItem* makeMenuItem(const muse::actions::ActionCode& actionCode, muse::uicomponents::MenuItemRole role);
     muse::uicomponents::MenuItem* makeMenuItem(const muse::rcommand::Command& command, muse::uicomponents::MenuItemRole role);
 
     muse::uicomponents::MenuItem* makeFileMenu();
@@ -100,8 +93,8 @@ private:
     muse::uicomponents::MenuItem* makeAddMenu();
     muse::uicomponents::MenuItem* makeFormatMenu();
     muse::uicomponents::MenuItem* makeToolsMenu();
-    muse::uicomponents::MenuItem* makePluginsMenu();
-    muse::uicomponents::MenuItemList makePluginsMenuSubitems();
+    muse::uicomponents::MenuItemList makeExtensionsSubitems();
+    muse::uicomponents::MenuItem* makeExtensionsMenu();
     muse::uicomponents::MenuItem* makeHelpMenu(bool addDiagnosticsSubMenu);
     muse::uicomponents::MenuItem* makeDiagnosticsMenu();
 
@@ -112,11 +105,10 @@ private:
     muse::uicomponents::MenuItemList makeTupletsItems();
     muse::uicomponents::MenuItemList makeMeasuresItems();
     muse::uicomponents::MenuItemList makeFramesItems();
-    muse::uicomponents::MenuItemList makeFramesAppendItems();
     muse::uicomponents::MenuItemList makeTextItems();
     muse::uicomponents::MenuItemList makeLinesItems();
     muse::uicomponents::MenuItemList makeChordAndFretboardDiagramsItems();
-    muse::uicomponents::MenuItemList makePluginsItems();
+    muse::uicomponents::MenuItemList makeExtensionsItems();
 
     mu::notation::INotationUndoStackPtr undoStack() const;
     void updateUndoRedoItems();

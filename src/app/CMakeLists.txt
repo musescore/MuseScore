@@ -152,7 +152,6 @@ add_to_link_if_exists(muse::workspace)
 
 add_to_link_if_exists(appshell)
 add_to_link_if_exists(braille)
-add_to_link_if_exists(context)
 add_to_link_if_exists(converter)
 add_to_link_if_exists(engraving)
 add_to_link_if_exists(iex_audioexport)
@@ -260,6 +259,18 @@ if (OS_IS_MAC)
         MACOSX_BUNDLE_INFO_PLIST ${PROJECT_SOURCE_DIR}/buildscripts/packaging/macOS/Info.plist.in
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER ${MACOSX_BUNDLE_GUI_IDENTIFIER}
     )
+
+    # Embed the update helper so codesign --deep signs it with the bundle.
+    if (TARGET museupdater)
+        add_dependencies(MuseScoreStudio museupdater)
+        add_custom_command(TARGET MuseScoreStudio POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy
+                $<TARGET_FILE:museupdater>
+                $<TARGET_BUNDLE_DIR:MuseScoreStudio>/Contents/MacOS/museupdater
+            COMMENT "Embedding update helper (museupdater) into the app bundle"
+            VERBATIM
+        )
+    endif()
 endif (OS_IS_MAC)
 
 if (CC_IS_MINGW)
@@ -305,6 +316,8 @@ if (CC_IS_EMCC)
     include(exported_functions.cmake)
     target_link_options(MuseScoreStudio PRIVATE ${EMCC_LINKER_FLAGS})
     target_link_options(MuseScoreStudio PRIVATE ${EXPORTED_FUNCTIONS})
+    # Used by the js api (src/web/appjs/distr), not exported by default since Emscripten 4
+    set_target_properties(MuseScoreStudio PROPERTIES QT_WASM_EXTRA_EXPORTED_METHODS "ccall,HEAPU8")
 endif()
 
 
@@ -348,7 +361,7 @@ if (OS_IS_WIN)
     endif (WIN_PORTABLE)
 
     if (MUE_RUN_WINDEPLOYQT)
-        set(deploy_tool_options_arg "--plugindir bin --qmldir ${PROJECT_SOURCE_DIR}")
+        set(deploy_tool_options_arg "--plugindir bin --qmldir ${PROJECT_SOURCE_DIR} --no-compiler-runtime")
         qt_generate_deploy_qml_app_script(
             TARGET MuseScoreStudio
             OUTPUT_SCRIPT deploy_script
@@ -395,7 +408,17 @@ elseif(OS_IS_MAC)
             ${PROJECT_SOURCE_DIR}/fonts/leland/Leland.otf
             ${PROJECT_SOURCE_DIR}/fonts/leland/LelandText.otf
             ${PROJECT_SOURCE_DIR}/fonts/mscore-BC.ttf
-            ${PROJECT_SOURCE_DIR}/fonts/mscoreTab.ttf
+            ${PROJECT_SOURCE_DIR}/fonts/MuseScoreTabRenaiss.ttf
+            ${PROJECT_SOURCE_DIR}/fonts/MuseScoreTabPhalese.ttf
+            ${PROJECT_SOURCE_DIR}/fonts/MuseScoreTabBonneuilDeVisee.ttf
+            ${PROJECT_SOURCE_DIR}/fonts/MuseScoreTabBonneuilGaultier.ttf
+            ${PROJECT_SOURCE_DIR}/fonts/MuseScoreTabDowland.ttf
+            ${PROJECT_SOURCE_DIR}/fonts/MuseScoreTabLuteDidactic.ttf
+            ${PROJECT_SOURCE_DIR}/fonts/MuseScoreTabModern.ttf
+            ${PROJECT_SOURCE_DIR}/fonts/MuseScoreTabItalian.ttf
+            ${PROJECT_SOURCE_DIR}/fonts/MuseScoreTabFrench.ttf
+            ${PROJECT_SOURCE_DIR}/fonts/MuseScoreTabFrenchBaroqueHeadless.ttf
+            ${PROJECT_SOURCE_DIR}/fonts/MuseScoreTabFrenchBaroque.ttf
             ${PROJECT_SOURCE_DIR}/fonts/mscore/MScoreText.otf
             ${PROJECT_SOURCE_DIR}/fonts/musejazz/MuseJazzText.otf
             ${PROJECT_SOURCE_DIR}/fonts/petaluma/PetalumaScript.otf

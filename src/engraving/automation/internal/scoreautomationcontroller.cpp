@@ -22,93 +22,79 @@
 
 #include "scoreautomationcontroller.h"
 
-#include <set>
+#include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
-
-#include "global/containers.h"
 
 #include "engraving/dom/score.h"
 #include "engraving/dom/repeatlist.h"
 #include "engraving/dom/segment.h"
-#include "engraving/dom/dynamic.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/dynamic.h"
 #include "engraving/dom/measurerepeat.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/hairpin.h"
-#include "engraving/types/typesconv.h"
+#include "engraving/dom/breath.h"
+#include "engraving/dom/fermata.h"
+#include "engraving/dom/tempotext.h"
+#include "engraving/dom/gradualtempochange.h"
+#include "engraving/dom/volta.h"
 
 #include "engraving/automation/automationdata.h"
 #include "engraving/automation/dynamicvalues.h"
-#include "engraving/editing/editautomationpoints.h"
+#include "engraving/automation/tempovalues.h"
 
-#include "log.h"
+#include "engraving/types/constants.h"
+
+#include "global/containers.h"
+#include "global/realfn.h"
+#include "global/log.h"
 
 using namespace mu::engraving;
 
 static constexpr real_t DYNAMIC_STEP = real_t::make(0.05);
 
-// Dynamics and measure repeats can only appear on these segment types
+// Dynamics, measure repeats, fermatas, and tempo texts can only appear on these segment types
 static constexpr SegmentType RELEVANT_SEGMENT_TYPES = SegmentType::ChordRest | SegmentType::TimeTick;
 
-//! NOTE: moves all points with tick >= tickFrom by diff ticks
-static void moveTicks(utick_t tickFrom, utick_t diff, AutomationCurveMap& curves)
+static BeatsPerSecond roundTempo(const BeatsPerSecond& bps)
 {
-    for (auto& entry : curves) {
-        AutomationCurve& curve = entry.second;
-
-        const auto startIt = curve.lower_bound(tickFrom);
-        if (startIt == curve.end()) {
-            continue;
-        }
-
-        std::vector<std::pair<utick_t, AutomationPoint> > toMove;
-        for (auto it = startIt; it != curve.end(); ++it) {
-            toMove.emplace_back(it->first + diff, it->second);
-        }
-
-        curve.erase(startIt, curve.end());
-        for (auto& pair : toMove) {
-            curve.insert(curve.end(), std::move(pair));
-        }
-    }
+    return muse::RealRound(bps.val, Constants::TEMPO_PRECISION);
 }
 
-//! NOTE: removes points in [tickFrom, tickTo], shifts later points back to close the gap
-static void removeTicks(utick_t tickFrom, utick_t tickTo, AutomationCurveMap& curves)
+static AutomationPoint makeGeneratedPoint(real_t outValue, std::optional<EID> itemId,
+                                          AutomationPoint::InValue inValue = AutomationPoint::ArrivalFromPrevious {})
 {
-    IF_ASSERT_FAILED(tickFrom <= tickTo) {
-        return;
+    AutomationPoint point;
+    point.value.inValue = inValue;
+    point.value.outValue = outValue;
+    point.itemId = itemId;
+    point.generated = true;
+    return point;
+}
+
+static AutomationPoint makeTempoPoint(real_t normalizedBps, std::optional<EID> itemId)
+{
+    return makeGeneratedPoint(std::clamp(normalizedBps, MIN_NORMALIZED_TEMPO, MAX_NORMALIZED_TEMPO), itemId);
+}
+
+//! TODO: map EXPONENTIAL/EASE_IN/EASE_OUT/EASE_IN_OUT to a real ease shape; every method is linear for now
+static AutomationPoint::Ease changeMethodToEase(ChangeMethod)
+{
+    return AutomationPoint::Ease::none();
+}
+
+//! NOTE: segments are ordered by utick; returns the index of the last one starting at or before utick
+static std::optional<size_t> findSegmentIndex(const std::vector<RepeatSegmentInfo>& segments, utick_t utick)
+{
+    const auto it = std::upper_bound(segments.begin(), segments.end(), utick,
+                                     [](utick_t u, const RepeatSegmentInfo& seg) { return u < seg.utick; });
+    if (it == segments.begin()) {
+        return std::nullopt;
     }
 
-    const utick_t diff = tickFrom - tickTo;
-
-    for (auto& entry : curves) {
-        AutomationCurve& curve = entry.second;
-
-        const auto eraseFromIt = curve.lower_bound(tickFrom);
-        if (eraseFromIt == curve.end()) {
-            continue;
-        }
-
-        curve.erase(eraseFromIt, curve.upper_bound(tickTo));
-
-        const auto startIt = curve.lower_bound(tickTo);
-        std::vector<std::pair<utick_t, AutomationPoint> > toMove;
-        for (auto it = startIt; it != curve.end(); ++it) {
-            toMove.emplace_back(it->first + diff, it->second);
-        }
-
-        curve.erase(startIt, curve.end());
-        for (auto& pair : toMove) {
-            curve.insert(curve.end(), std::move(pair));
-        }
-    }
-
-    for (auto it = curves.begin(); it != curves.end();) {
-        it = it->second.empty() ? curves.erase(it) : std::next(it);
-    }
+    return size_t(std::prev(it) - segments.begin());
 }
 
 ScoreAutomationController::StaffRange::StaffRange(const Score* score, staff_idx_t staffIdxFrom, staff_idx_t staffIdxTo)
@@ -222,9 +208,42 @@ static std::optional<real_t> endHairpinValue(const Hairpin* hairpin)
     return dynamicValue(type, true);
 }
 
+static int dynamicEndTick(const Dynamic* dynamic, const BeatsPerSecond& tempo)
+{
+    const int tick = dynamic->tick().ticks();
+
+    if (muse::contains(SINGLE_NOTE_DYNAMIC_VALUES, dynamic->dynamicType())) {
+        const Segment* nextSeg = dynamic->segment()->next();
+        return nextSeg ? nextSeg->tick().ticks() : tick;
+    }
+
+    return tick + dynamic->velocityChangeLength(tempo).ticks();
+}
+
 static int dynamicPriority(const EngravingItem* item)
 {
     return static_cast<int>(item->getProperty(Pid::VOICE_ASSIGNMENT).value<VoiceAssignment>());
+}
+
+static EID eidOrAssignNew(const EngravingItem* item)
+{
+    const EID eid = item->eid();
+    return eid.isValid() ? eid : item->assignNewEID();
+}
+
+static double longestBreathPause(const Segment& segment)
+{
+    if (!segment.isBreathType()) {
+        return 0.0;
+    }
+
+    double length = 0.0;
+    for (const EngravingItem* e : segment.elist()) {
+        if (e && e->isBreath()) {
+            length = std::max(length, toBreath(e)->pause());
+        }
+    }
+    return length;
 }
 
 static const AutomationPoint* activePoint(const AutomationCurveMap& curves, const AutomationCurveKey& key, utick_t tick)
@@ -251,108 +270,274 @@ static const AutomationPoint* activePoint(const AutomationCurveMap& curves, cons
     return keyIt != keyCurve.cend() ? &keyIt->second : nullptr;
 }
 
-void ScoreAutomationController::setAutomationData(AutomationDataPtr data)
+static real_t currentTempoAt(const AutomationCurve& tempoCurve, utick_t tick)
 {
-    m_automationData = std::move(data);
+    const auto it = muse::findLessOrEqual(tempoCurve, tick);
+    return it != tempoCurve.cend() ? it->second.value.outValue : DEFAULT_NORMALIZED_TEMPO;
 }
 
-void ScoreAutomationController::editPoints(const AutomationCurveKey& key, AutomationPointEdits& edits)
+struct ChangeRelevance {
+    bool dynamics = false;
+    bool tempo = false;
+    bool voiceAssignment = false;
+};
+
+static ChangeRelevance classifyChanges(const ScoreChanges& changes)
 {
-    TRACEFUNC;
-
-    IF_ASSERT_FAILED(m_score && m_automationData) {
-        return;
-    }
-
-    if (edits.empty()) {
-        return;
-    }
-
-    //! NOTE: appends the corresponding mirrored edit(s) - one per other repeat pass - directly to edits
-    mirrorEditsToRepeats(key, edits);
-
-    m_score->undo(new EditAutomationPoints(m_score, m_automationData, key, edits));
-}
-
-static bool isRelevantChange(const ScoreChanges& changes)
-{
-    static const std::unordered_set<ElementType> RELEVANT_TYPES {
-        ElementType::DYNAMIC,
-        ElementType::HAIRPIN,
-        ElementType::HAIRPIN_SEGMENT,
-        ElementType::MEASURE_REPEAT,
-    };
+    ChangeRelevance result;
 
     for (const ElementType type : changes.changedTypes) {
-        if (muse::contains(RELEVANT_TYPES, type)) {
-            return true;
+        switch (type) {
+        case ElementType::DYNAMIC:
+        case ElementType::HAIRPIN:
+        case ElementType::HAIRPIN_SEGMENT:
+        case ElementType::MEASURE_REPEAT:
+            result.dynamics = true;
+            break;
+        case ElementType::BREATH:
+        case ElementType::LAYOUT_BREAK:
+        case ElementType::FERMATA:
+        case ElementType::GRADUAL_TEMPO_CHANGE:
+        case ElementType::GRADUAL_TEMPO_CHANGE_SEGMENT:
+        case ElementType::TEMPO_TEXT:
+            result.tempo = true;
+            break;
+        case ElementType::VOLTA:
+        case ElementType::VOLTA_SEGMENT:
+        case ElementType::MARKER:
+        case ElementType::JUMP:
+            return { true, true };
+        default:
+            break;
+        }
+
+        if (result.dynamics && result.tempo) {
+            break;
         }
     }
 
-    return false;
+    // VoiceAssignment change shifts which staves a dynamic/hairpin covers,
+    // so the old points on staves outside the new assignment must also be cleared
+    result.voiceAssignment = muse::contains(changes.changedPropertyIdSet, Pid::VOICE_ASSIGNMENT);
+    result.dynamics |= result.voiceAssignment;
+
+    static const std::unordered_set<Pid> REPEAT_PROPERTIES {
+        Pid::REPEAT_START,
+        Pid::REPEAT_END,
+        Pid::REPEAT_JUMP,
+        Pid::REPEAT_COUNT,
+    };
+
+    bool repeatPropertyChanged = false;
+    for (const Pid pid : REPEAT_PROPERTIES) {
+        if (muse::contains(changes.changedPropertyIdSet, pid)) {
+            repeatPropertyChanged = true;
+            break;
+        }
+    }
+
+    if (repeatPropertyChanged) {
+        result.dynamics = true;
+        result.tempo = true;
+    }
+
+    return result;
+}
+
+const TempoTimeline& ScoreAutomationController::tempoTimeline(bool expandRepeats) const
+{
+    if (m_tempoTimelineOverride) {
+        return *m_tempoTimelineOverride;
+    }
+
+    return expandRepeats ? m_tempoTimeline : m_flattenedTempoTimeline;
+}
+
+void ScoreAutomationController::setTempoMultiplier(const BeatsPerSecond& bps)
+{
+    m_tempoTimeline.setTempoMultiplier(bps);
+    m_flattenedTempoTimeline.setTempoMultiplier(bps);
+
+    // fp/pf lengths depend on tempo
+    if (m_score && m_automationData && m_hasTempoDependentDynamics) {
+        const UpdateRequest request { 0, muse::nidx, muse::nidx, /*includeTempo*/ false, /*includeDynamics*/ true };
+        update(request, m_automationData->curves());
+    }
+}
+
+void ScoreAutomationController::setTempoTimelineOverride(std::optional<TempoTimeline> timeline)
+{
+    m_tempoTimelineOverride = std::move(timeline);
 }
 
 void ScoreAutomationController::init(Score* score)
 {
     m_score = score;
-    update(0, muse::nidx, muse::nidx);
+
+    if (!m_automationData) {
+        m_automationData = std::make_shared<AutomationData>();
+    }
+
+    AutomationCurveMap curves = m_automationData->curves();
+    fullRebuild(curves);
 }
 
-void ScoreAutomationController::insertTime(const Fraction& tick, const Fraction& len)
+void ScoreAutomationController::fullRebuild(AutomationCurveMap& curves, bool includeTempo, bool includeDynamics)
+{
+    const UpdateRequest request { 0, muse::nidx, muse::nidx, includeTempo, includeDynamics };
+    update(request, curves);
+}
+
+void ScoreAutomationController::ensureInitialized(Score* score)
+{
+    if (m_score) {
+        return;
+    }
+    init(score);
+}
+
+void ScoreAutomationController::insertTime(const Fraction& tick, const Fraction& len, const std::vector<RepeatSegmentInfo>& oldSegments)
 {
     TRACEFUNC;
 
-    const utick_t diff = len.ticks();
+    const int diff = len.ticks();
     if (!m_score || !m_automationData || m_automationData->isEmpty() || diff == 0) {
         return;
     }
 
-    const utick_t utick = m_score->repeatList().tick2utick(tick.ticks());
+    const int rawInsertTick = tick.ticks();
+    const std::vector<RepeatSegmentInfo> newSegments = m_score->expandedRepeatList().segmentInfoList();
+
     AutomationCurveMap curves = m_automationData->curves();
 
-    if (diff < 0) {
-        removeTicks(utick, utick - diff, curves);
-    } else if (diff > 0) {
-        moveTicks(utick, diff, curves);
+    for (auto& entry : curves) {
+        AutomationCurve& curve = entry.second;
+        AutomationCurve shifted;
+
+        for (const auto& [utick, point] : curve) {
+            // Generated points are regenerated by the full update below - only authored points need relocating
+            if (point.generated) {
+                continue;
+            }
+
+            // Re-express the point in raw-tick coordinates local to its repeat pass,
+            // so the shift below is correct even for a pass other than the first
+            const std::optional<size_t> oldIdx = findSegmentIndex(oldSegments, utick);
+            if (!oldIdx || *oldIdx >= newSegments.size()) {
+                continue; // no corresponding pass anymore (edit changed the repeat structure itself)
+            }
+
+            const RepeatSegmentInfo& oldSeg = oldSegments[*oldIdx];
+            const int oldRawTick = utick - (oldSeg.utick - oldSeg.tick);
+
+            if (diff < 0 && oldRawTick >= rawInsertTick && oldRawTick < rawInsertTick - diff) {
+                continue; // point sat inside the removed range
+            }
+
+            const int newRawTick = oldRawTick >= rawInsertTick ? oldRawTick + diff : oldRawTick;
+
+            // Re-derive the utick for the *same* repeat pass under the new (post-edit) RepeatList
+            const RepeatSegmentInfo& newSeg = newSegments[*oldIdx];
+            const utick_t newUtick = utick_t(newRawTick + (newSeg.utick - newSeg.tick));
+
+            shifted.emplace_hint(shifted.end(), newUtick, point);
+        }
+
+        curve = std::move(shifted);
     }
 
-    m_automationData->setCurves(curves);
+    // Kept as empty entries, not erased: replaceCurves() only clears a key when given it with an
+    // empty curve - a key absent from the map below would leave stale data untouched instead
+    fullRebuild(curves);
 }
 
 void ScoreAutomationController::update(const ScoreChanges& changes)
 {
-    if (changes.isTextEditing || !isRelevantChange(changes)) {
+    if (changes.isTextEditing) {
         return;
     }
 
-    const int tickFrom = std::max(changes.tickFrom, 0);
-
-    // VoiceAssignment change shifts which staves a dynamic/hairpin covers,
-    // so the old points on staves outside the new assignment must also be cleared
-    const bool voiceAssignmentChanged = muse::contains(changes.changedPropertyIdSet, Pid::VOICE_ASSIGNMENT);
-
-    if (voiceAssignmentChanged) {
-        update(tickFrom, muse::nidx, muse::nidx);
-    } else {
-        update(tickFrom, changes.staffIdxFrom, changes.staffIdxTo);
+    const ChangeRelevance relevance = classifyChanges(changes);
+    if (!relevance.dynamics && !relevance.tempo) {
+        return;
     }
+
+    UpdateRequest request;
+    request.includeTempo = relevance.tempo;
+    request.includeDynamics = relevance.dynamics || (relevance.tempo && m_hasTempoDependentDynamics); // fp/pf lengths depend on tempo
+
+    // When tempo is relevant, the whole score must be reparsed in one full pass,
+    // so tickFrom/staffIdxFrom/staffIdxTo are left at their defaults (0/nidx/nidx)
+    if (!relevance.tempo) {
+        request.tickFrom = std::max(changes.tickFrom, 0);
+
+        // Old points on staves outside the new voice assignment must also be cleared
+        if (!relevance.voiceAssignment) {
+            request.staffIdxFrom = changes.staffIdxFrom;
+            request.staffIdxTo = changes.staffIdxTo;
+        }
+    }
+
+    if (!m_automationData) {
+        m_automationData = std::make_shared<AutomationData>();
+    }
+
+    update(request, m_automationData->curves());
 }
 
-void ScoreAutomationController::update(int tickFrom, staff_idx_t staffIdxFrom, staff_idx_t staffIdxTo)
+void ScoreAutomationController::editPoints(const AutomationCurveKey& key, AutomationPointEdits& edits)
+{
+    IF_ASSERT_FAILED(m_automationData && m_score) {
+        return;
+    }
+
+    // Tempo edits can affect later relative tempo markings, so we need a full rescan
+    if (key.type == AutomationType::Tempo) {
+        AutomationCurveMap curves = m_automationData->curves();
+        AutomationCurve& tempoCurve = curves[key];
+
+        for (const AutomationPointEdit& edit : edits) {
+            if (const auto* setPoint = std::get_if<AutomationPointEdit::SetPoint>(&edit.change)) {
+                tempoCurve[edit.tick] = setPoint->point;
+            } else if (const auto* movePoint = std::get_if<AutomationPointEdit::MovePoint>(&edit.change)) {
+                if (movePoint->from != edit.tick) {
+                    tempoCurve.erase(movePoint->from);
+                }
+                tempoCurve[edit.tick] = movePoint->point;
+            } else {
+                tempoCurve.erase(edit.tick);
+            }
+        }
+
+        fullRebuild(curves, /*includeTempo*/ true, /*includeDynamics*/ m_hasTempoDependentDynamics);
+        return;
+    }
+
+    // Dynamics/Volume/Pan edits don't affect other points, so no rescan is needed
+    mirrorEditsToRepeats(key, edits);
+    m_automationData->editPoints(key, edits);
+}
+
+void ScoreAutomationController::update(const UpdateRequest& request, const AutomationCurveMap& curves)
 {
     TRACEFUNC;
 
-    if (!m_score) {
+    if (!m_score || m_score->nstaves() == 0) {
         return;
     }
 
-    const RepeatList& repeatList = m_score->repeatList();
+    const RepeatList& repeatList = m_score->expandedRepeatList();
     if (repeatList.empty()) {
         return;
     }
 
-    const auto repeatFromIt = std::find_if(repeatList.cbegin(), repeatList.cend(),
-                                           [tickFrom](const RepeatSegment* seg) {
+    const StaffRange range(m_score, request.staffIdxFrom, request.staffIdxTo);
+
+    const int tickFrom = request.includeDynamics && request.tickFrom > 0
+                         ? dynamicsRebuildStart(request.tickFrom, range)
+                         : request.tickFrom;
+
+    const auto repeatFromIt = std::find_if(repeatList.cbegin(), repeatList.cend(), [tickFrom](const RepeatSegment* seg) {
         return seg->endTick() > tickFrom;
     });
 
@@ -360,34 +545,66 @@ void ScoreAutomationController::update(int tickFrom, staff_idx_t staffIdxFrom, s
         return;
     }
 
-    if (!m_automationData) {
-        m_automationData = std::make_shared<AutomationData>();
-    }
-
-    const StaffRange range(m_score, staffIdxFrom, staffIdxTo);
     const RepeatSegment* firstSeg = *repeatFromIt;
 
     UpdateContext ctx;
+    ctx.request = request;
+    ctx.request.tickFrom = tickFrom;
+    ctx.tempoMultiplier = m_tempoTimeline.tempoMultiplier();
 
     // The first utick the rebuild will regenerate; everything before it is kept as is
     ctx.clearFromUTick = std::max(firstSeg->utick, tickFrom + (firstSeg->utick - firstSeg->tick));
 
     // Copy only the curves this update can affect, dropping the generated points that the rebuild
-    // below re-creates; all other curves stay untouched in m_automationData
-    copyCurvesForRebuild(m_automationData->curves(), range, ctx.clearFromUTick, ctx.curves);
+    // below re-creates; all other curves stay untouched
+    copyCurvesForRebuild(curves, range, ctx.clearFromUTick, request.includeTempo, request.includeDynamics, ctx.curves);
 
-    // Step 1: segment dynamics: populates ctx.dynamicPriorities
+    AutomationCurve emptyTempoCurve;
+
+    if (request.includeTempo) {
+        ctx.tempoCurve = &ctx.curves[TEMPO_KEY];
+        fillNoRepeatTempoCurve(*ctx.tempoCurve, ctx.noRepeatTempoCurve);
+    } else {
+        // Read-only access for e.g. compound dynamics,
+        // which need the current tempo even when this update doesn't rebuild it
+        const auto tempoIt = ctx.curves.find(TEMPO_KEY);
+        ctx.tempoCurve = tempoIt != ctx.curves.end() ? &tempoIt->second : &emptyTempoCurve;
+    }
+
+    // Step 1: segment dynamics (+ tempo/pause when relevant): populates ctx.dynamicPriorities
+    int prevSegRawEndTick = -1;
     for (auto it = repeatFromIt; it != repeatList.cend(); ++it) {
         const RepeatSegment* seg = *it;
         const int tickOffset = seg->utick - seg->tick;
+
+        if (request.includeTempo && prevSegRawEndTick != -1 && seg->tick != prevSegRawEndTick) {
+            // Playback jumped elsewhere in the score (repeat loop-back / volta switch) - this
+            // pass's start needs its tempo reset from raw tick order; resolved after Step 2, once
+            // any volta reset affecting the lookup has landed in noRepeatTempoCurve
+            ctx.pendingTempoResets.push_back({ seg->utick, seg->tick });
+        }
+        prevSegRawEndTick = seg->endTick();
 
         // tickFrom limits only the first affected repeat segment: later segments may replay
         // measures from before tickFrom, and all their points were cleared, so rebuild them in full
         const int measureFrom = (it == repeatFromIt) ? std::max(seg->tick, tickFrom) : seg->tick;
 
-        for (const Measure* measure : seg->measureList()) {
+        const std::vector<const Measure*>& segMeasures = seg->measureList();
+        for (size_t mi = 0; mi < segMeasures.size(); ++mi) {
+            const Measure* measure = segMeasures[mi];
             if (measure->endTick().ticks() <= measureFrom) {
                 continue;
+            }
+
+            if (request.includeTempo) {
+                collectPauses(measure, tickOffset, ctx.pauses, ctx.noRepeatPauses);
+                if (measure->isAnacrusis()) {
+                    std::optional<utick_t> nextMeasureUTick;
+                    if (mi + 1 < segMeasures.size()) {
+                        nextMeasureUTick = segMeasures[mi + 1]->tick().ticks() + tickOffset;
+                    }
+                    ctx.anacrusisMeasures.push_back({ measure, tickOffset, nextMeasureUTick });
+                }
             }
 
             // A MeasureRepeat can only ever sit on the measure's first ChordRest segment
@@ -407,44 +624,91 @@ void ScoreAutomationController::update(int tickFrom, staff_idx_t staffIdxFrom, s
         }
     }
 
-    // Step 2: spanner points: ctx.dynamicPriorities fully populated; sets inValues on hairpin-end dynamics
+    if (!ctx.anacrusisMeasures.empty()) {
+        fixAnacrusisTempo(ctx);
+    }
+
+    // Step 2: spanner points (+ gradual tempo change when relevant):
+    // ctx.dynamicPriorities fully populated; sets inValues on hairpin-end dynamics
     for (auto it = repeatFromIt; it != repeatList.cend(); ++it) {
         const RepeatSegment* seg = *it;
         addSpannerPoints(m_score, seg->tick, seg->endTick(), seg->utick - seg->tick, range, ctx);
     }
 
-    // Step 3: fill each voice curve with any points from the base (all-voice) curve it doesn't already have
-    fillVoiceCurvesFromBase(ctx);
+    // Step 3: resolve pending tempo resets now that noRepeatTempoCurve is fully built
+    resolvePendingTempoResets(ctx);
 
     // Step 4: measure repeats
     addMeasureRepeatPoints(ctx);
 
-    // Step 5: Mirror global/instrument points to repeats (e.g. Tempo, Volume, Pan)
-    mirrorGlobalAndInstrumentPointsToRepeats(ctx);
+    // Step 5: Mirror directly-authored points to repeats
+    mirrorAuthoredPointsToRepeats(ctx);
 
-    // Step 6: the new curves are fully built; merge them back, replacing only the affected ones
+    // Step 6: fill each voice curve with any points from the base (all-voice) curve it doesn't already have,
+    // after Steps 4-5 so the base curve's repeat copies are included
+    fillVoiceCurvesFromBase(ctx);
+
+    if (request.includeTempo) {
+        // TempoTimeline falls back to the default tempo when the curve has no points
+        m_tempoTimeline.rebuild(*ctx.tempoCurve, ctx.pauses);
+        m_flattenedTempoTimeline.rebuild(ctx.noRepeatTempoCurve, ctx.noRepeatPauses);
+    }
+
+    if (request.includeDynamics) {
+        // A partial rebuild can't tell whether the last fp/pf was removed
+        const bool isFullRebuild = tickFrom == 0 && range.isFull;
+        m_hasTempoDependentDynamics = ctx.hasTempoDependentDynamics || (!isFullRebuild && m_hasTempoDependentDynamics);
+    }
+
+    // Passed through as-is: replaceCurves() clears a key when given an empty curve for it
     m_automationData->replaceCurves(ctx.curves);
 }
 
-void ScoreAutomationController::mirrorGlobalAndInstrumentPointsToRepeats(UpdateContext& ctx)
+void ScoreAutomationController::fillNoRepeatTempoCurve(const AutomationCurve& tempoCurve, AutomationCurve& noRepeatTempoCurve)
+{
+    TRACEFUNC;
+
+    const RepeatList& repeatList = m_score->expandedRepeatList();
+
+    // tempoCurve is expected to be authored-only
+    for (const auto& [utick, point] : tempoCurve) {
+        const auto segIt = repeatList.findRepeatSegmentFromUTick(utick);
+        IF_ASSERT_FAILED(segIt != repeatList.cend()) {
+            continue;
+        }
+
+        const int segTickOffset = (*segIt)->utick - (*segIt)->tick;
+        noRepeatTempoCurve.emplace(utick - segTickOffset, point);
+    }
+}
+
+void ScoreAutomationController::mirrorAuthoredPointsToRepeats(UpdateContext& ctx)
 {
     TRACEFUNC;
 
     for (auto& [key, curve] : ctx.curves) {
-        if (key.staffId() || curve.empty()) {
+        if (curve.empty()) {
             continue;
         }
 
         AutomationPointEdits edits;
-        edits.reserve(curve.size());
         for (const auto& [tick, point] : curve) {
-            edits.push_back({ tick, AutomationPointEdit::SetPoint { point } });
+            if (!point.generated) {
+                edits.push_back({ tick, AutomationPointEdit::SetPoint { point } });
+            }
         }
+
+        if (edits.empty()) {
+            continue;
+        }
+
+        const size_t authoredCount = edits.size();
 
         //! NOTE: appends the corresponding mirrored edit(s) - one per other repeat pass - directly to edits
         mirrorEditsToRepeats(key, edits);
 
-        for (const AutomationPointEdit& edit : edits) {
+        for (size_t i = authoredCount; i < edits.size(); ++i) {
+            const AutomationPointEdit& edit = edits[i];
             const auto* setPoint = std::get_if<AutomationPointEdit::SetPoint>(&edit.change);
             IF_ASSERT_FAILED(setPoint) {
                 continue;
@@ -455,45 +719,98 @@ void ScoreAutomationController::mirrorGlobalAndInstrumentPointsToRepeats(UpdateC
     }
 }
 
+int ScoreAutomationController::dynamicsRebuildStart(int tickFrom, const StaffRange& range) const
+{
+    // The score's max tempo overestimates compound dynamic lengths, so nothing reaching tickFrom is missed
+    const BeatsPerSecond maxTempo = m_tempoTimeline.maxTempo() * m_tempoTimeline.tempoMultiplier();
+    const int lookback = Dynamic::maxVelocityChangeLength(maxTempo).ticks();
+
+    const Measure* measure = m_score->tick2measure(Fraction::fromTicks(std::max(0, tickFrom - lookback)));
+    const Segment* segment = measure ? measure->first(RELEVANT_SEGMENT_TYPES) : nullptr;
+
+    for (; segment && segment->tick().ticks() < tickFrom; segment = segment->next1(RELEVANT_SEGMENT_TYPES)) {
+        for (const EngravingItem* annotation : segment->annotations()) {
+            if (!annotation || !annotation->isDynamic() || !range.contains(annotation->staffIdx())) {
+                continue;
+            }
+
+            const Dynamic* dynamic = toDynamic(annotation);
+            if (dynamic->playDynamic() && dynamicEndTick(dynamic, maxTempo) >= tickFrom) {
+                // An earlier dynamic may reach the new start
+                return dynamicsRebuildStart(segment->tick().ticks(), range);
+            }
+        }
+    }
+
+    return tickFrom;
+}
+
 void ScoreAutomationController::copyCurvesForRebuild(const AutomationCurveMap& curves, const StaffRange& range, utick_t clearFromUTick,
-                                                     AutomationCurveMap& destCurves)
+                                                     bool includeTempo, bool includeDynamics, AutomationCurveMap& destCurves)
 {
     TRACEFUNC;
 
     for (const auto& [key, curve] : curves) {
-        // Non-Dynamics curves (Tempo, Volume, Pan) aren't staff-scoped or score-derived, so only
-        // user points survive here - mirrorGlobalAndInstrumentPointsToRepeats() recomputes the rest
-        const std::optional<muse::ID> staffId = key.staffId();
         const bool isDynamics = key.type == AutomationType::Dynamics;
+        const bool isTempo = key.type == AutomationType::Tempo;
 
-        if (isDynamics && (!staffId || !range.contains(*staffId))) {
-            continue;
+        // Instrument curves (Volume, Pan) aren't staff-scoped or score-derived, so only
+        // user points survive here - mirrorAuthoredPointsToRepeats() recomputes the rest
+        if (isDynamics) {
+            if (!includeDynamics) {
+                continue;
+            }
+
+            const std::optional<muse::ID> staffId = key.staffId();
+            if (!staffId || !range.contains(*staffId)) {
+                continue;
+            }
         }
 
         AutomationCurve& curveCopy = destCurves.emplace_hint(destCurves.end(), key, AutomationCurve())->second;
 
         for (const auto& [tick, point] : curve) {
-            if (!point.generated || (isDynamics && tick < clearFromUTick)) {
+            // Dynamics: keep generated points before clearFromUTick (the incremental rebuild regenerates the rest)
+            // Tempo: keep generated points only if this update doesn't include tempo (otherwise the whole curve is regenerated below)
+            // Instrument: never keep generated points (there's no generation step for them, only user edits)
+            const bool keepGenerated = isDynamics ? tick < clearFromUTick : isTempo && !includeTempo;
+            if (!point.generated || keepGenerated) {
                 curveCopy.emplace_hint(curveCopy.end(), tick, point);
             }
         }
     }
 }
 
-void ScoreAutomationController::addSegmentPoints(const Segment* segment, int tickOffset, const StaffRange& range, UpdateContext& ctx)
+void ScoreAutomationController::addSegmentPoints(const Segment* segment, int tickOffset, const StaffRange& range,
+                                                 UpdateContext& ctx)
 {
     TRACEFUNC;
 
+    double fermataStretch = 0.0;
+    const Fermata* fermata = nullptr;
+
     for (const EngravingItem* annotation : segment->annotations()) {
-        if (!annotation || !annotation->isDynamic()) {
+        if (!annotation) {
             continue;
         }
 
-        if (!range.contains(annotation->staffIdx())) {
-            continue;
+        if (annotation->isDynamic()) {
+            if (ctx.request.includeDynamics && range.contains(annotation->staffIdx())) {
+                addDynamicPoints(toDynamic(annotation), tickOffset, range, ctx);
+            }
+        } else if (ctx.request.includeTempo && annotation->isFermata() && toFermata(annotation)->play()) {
+            const Fermata* f = toFermata(annotation);
+            if (f->timeStretch() > fermataStretch) {
+                fermataStretch = f->timeStretch();
+                fermata = f;
+            }
+        } else if (ctx.request.includeTempo && annotation->isTempoText()) {
+            addTempoTextPoint(toTempoText(annotation), tickOffset, ctx);
         }
+    }
 
-        addDynamicPoints(toDynamic(annotation), tickOffset, range, ctx);
+    if (fermata && !muse::RealIsNull(fermataStretch) && !muse::RealIsEqual(fermataStretch, 1.0)) {
+        addFermataStretchPoints(fermata, tickOffset, fermataStretch, ctx);
     }
 }
 
@@ -520,8 +837,10 @@ void ScoreAutomationController::addDynamicPoints(const Dynamic* dynamic, int tic
         }
         info.kind = singleNote;
     } else if (auto compoundIt = COMPOUND_DYNAMIC_VALUES.find(dynamicType); compoundIt != COMPOUND_DYNAMIC_VALUES.end()) {
+        const BeatsPerSecond tempo = denormalizeTempo(currentTempoAt(*ctx.tempoCurve, tick)) * ctx.tempoMultiplier;
+        ctx.hasTempoDependentDynamics = true;
         info.kind = DynamicInfo::Compound { compoundIt->second.first, compoundIt->second.second,
-                                            tick + dynamic->velocityChangeLength().ticks() };
+                                            tick + dynamic->velocityChangeLength(tempo).ticks() };
     } else {
         NOT_SUPPORTED;
         return;
@@ -534,10 +853,7 @@ void ScoreAutomationController::addDynamicPoints(const Dynamic* dynamic, int tic
 
     info.priority = dynamicPriority(dynamic);
 
-    info.eid = dynamic->eid();
-    if (!info.eid.isValid()) {
-        info.eid = dynamic->assignNewEID();
-    }
+    info.eid = eidOrAssignNew(dynamic);
 
     for (const AutomationCurveKey& key : keys) {
         addDynamicPoints(info, key, ctx);
@@ -550,25 +866,18 @@ void ScoreAutomationController::addDynamicPoints(const DynamicInfo& info, const 
         return;
     }
 
+    const DynamicPointDestination dest { ctx.curves[key], ctx.dynamicPriorities[key] };
+
     if (const auto* ordinary = std::get_if<DynamicInfo::Ordinary>(&info.kind)) {
-        AutomationPoint point;
-        point.value.inValue = AutomationPoint::ArrivalFromPrevious {};
-        point.value.outValue = ordinary->value;
-        point.itemId = info.eid;
-        point.generated = true;
-        addDynamicPoint(key, info.tick, point, info.priority, ctx);
+        addDynamicPoint(makeGeneratedPoint(ordinary->value, info.eid), info.priority, dest, info.tick, true /*mergeSamePriority*/);
         return;
     }
 
     if (const auto* singleNote = std::get_if<DynamicInfo::SingleNote>(&info.kind)) {
         const AutomationPoint* prevPoint = singleNote->nextTick ? activePoint(ctx.curves, key, info.tick) : nullptr;
 
-        AutomationPoint point;
-        point.value.inValue = AutomationPoint::ArrivalFromPrevious {};
-        point.value.outValue = singleNote->value;
-        point.itemId = info.eid;
-        point.generated = true;
-        addDynamicPoint(key, info.tick, point, info.priority, ctx);
+        const AutomationPoint point = makeGeneratedPoint(singleNote->value, info.eid);
+        addDynamicPoint(point, info.priority, dest, info.tick, true /*mergeSamePriority*/);
 
         if (singleNote->nextTick) {
             // Recovers to whatever was active before this dynamic
@@ -576,26 +885,17 @@ void ScoreAutomationController::addDynamicPoints(const DynamicInfo& info, const 
             const AutomationPoint::Ease preservedEase = ease(nextPoint).value_or(AutomationPoint::Ease::none());
             nextPoint.value.inValue = AutomationPoint::ExplicitArrival { point.value.outValue, preservedEase };
             nextPoint.generated = true;
-            tryAddDynamicPoint(key, *singleNote->nextTick, nextPoint, info.priority, ctx);
+            addDynamicPoint(nextPoint, info.priority, dest, *singleNote->nextTick);
         }
 
         return;
     }
 
     if (const auto* compound = std::get_if<DynamicInfo::Compound>(&info.kind)) {
-        AutomationPoint startPoint;
-        startPoint.value.inValue = AutomationPoint::ArrivalFromPrevious {};
-        startPoint.value.outValue = compound->startValue;
-        startPoint.itemId = info.eid;
-        startPoint.generated = true;
-        addDynamicPoint(key, info.tick, startPoint, info.priority, ctx);
+        addDynamicPoint(makeGeneratedPoint(compound->startValue, info.eid), info.priority, dest, info.tick, true /*mergeSamePriority*/);
 
-        AutomationPoint endPoint;
-        endPoint.value.outValue = compound->endValue;
-        endPoint.value.inValue = AutomationPoint::ExplicitArrival { endPoint.value.outValue, AutomationPoint::Ease::none() };
-        endPoint.itemId = info.eid;
-        endPoint.generated = true;
-        tryAddDynamicPoint(key, compound->endPointTick, endPoint, info.priority, ctx);
+        const AutomationPoint::ExplicitArrival endArrival { compound->endValue, AutomationPoint::Ease::none() };
+        addDynamicPoint(makeGeneratedPoint(compound->endValue, info.eid, endArrival), info.priority, dest, compound->endPointTick);
     }
 }
 
@@ -615,17 +915,31 @@ void ScoreAutomationController::addSpannerPoints(const Score* score, int repeatS
         return;
     }
 
-    const auto& intervals = spannerMap.findOverlapping(overlapStart, overlapStop);
+    // Not sorted by tick, but a ramp or hairpin may start where an earlier one ends and take its start value from it
+    SpannerMap::IntervalList intervals = spannerMap.findOverlapping(overlapStart, overlapStop);
+    std::stable_sort(intervals.begin(), intervals.end(), [](const auto& a, const auto& b) {
+        return a.start < b.start;
+    });
+
     for (const auto& interval : intervals) {
         const Spanner* spanner = interval.value;
-        if (!spanner->isHairpin() || !spanner->playSpanner()) {
+        if (!spanner->playSpanner()) {
             continue;
         }
 
-        const Hairpin* hairpin = toHairpin(spanner);
-        const std::vector<AutomationCurveKey> keys = resolveKeys(hairpin, AutomationType::Dynamics, range);
-        if (!keys.empty()) {
-            addHairpinPoints(hairpin, tickOffset, keys, ctx);
+        if (spanner->isHairpin()) {
+            if (!ctx.request.includeDynamics) {
+                continue;
+            }
+            const Hairpin* hairpin = toHairpin(spanner);
+            const std::vector<AutomationCurveKey> keys = resolveKeys(hairpin, AutomationType::Dynamics, range);
+            if (!keys.empty()) {
+                addHairpinPoints(hairpin, tickOffset, keys, ctx);
+            }
+        } else if (ctx.request.includeTempo && spanner->isGradualTempoChange()) {
+            addGradualTempoChangePoints(toGradualTempoChange(spanner), tickOffset, ctx);
+        } else if (ctx.request.includeTempo && spanner->isVolta()) {
+            addVoltaTempoResetPoint(toVolta(spanner), ctx);
         }
     }
 }
@@ -647,7 +961,9 @@ void ScoreAutomationController::addHairpinPoints(const Hairpin* hairpin, int tic
         if (startDynamic && muse::contains(COMPOUND_DYNAMIC_VALUES, startDynamic->dynamicType())) {
             // The hairpin starts with a compound dynamic; we should start the hairpin after the transition is complete
             // This solution should be replaced once we have better infrastructure to see relations between Dynamics and Hairpins.
-            info.from += startDynamic->velocityChangeLength().ticks();
+            const BeatsPerSecond tempo = denormalizeTempo(currentTempoAt(*ctx.tempoCurve, info.from)) * ctx.tempoMultiplier;
+            info.from += startDynamic->velocityChangeLength(tempo).ticks();
+            ctx.hasTempoDependentDynamics = true;
         }
     }
 
@@ -655,10 +971,7 @@ void ScoreAutomationController::addHairpinPoints(const Hairpin* hairpin, int tic
         return;
     }
 
-    info.eid = hairpin->eid();
-    if (!info.eid.isValid()) {
-        info.eid = hairpin->assignNewEID();
-    }
+    info.eid = eidOrAssignNew(hairpin);
 
     info.priority = dynamicPriority(hairpin);
     info.isCrescendo = hairpin->isCrescendo();
@@ -672,6 +985,8 @@ void ScoreAutomationController::addHairpinPoints(const Hairpin* hairpin, int tic
 
 void ScoreAutomationController::addHairpinPoints(const HairpinInfo& info, const AutomationCurveKey& key, UpdateContext& ctx)
 {
+    const DynamicPointDestination dest { ctx.curves[key], ctx.dynamicPriorities[key] };
+
     // --- Determine valueFrom
     const AutomationPoint* prevPoint = activePoint(ctx.curves, key, info.from);
     const real_t prevOutValue = prevPoint ? prevPoint->value.outValue : real_t(0.0);
@@ -679,14 +994,7 @@ void ScoreAutomationController::addHairpinPoints(const HairpinInfo& info, const 
     // If the hairpin has no specific start value, use the currently-applicable value at the start tick of the hairpin
     const real_t valueFrom = info.nominalValueFrom.value_or(prevOutValue);
 
-    {
-        AutomationPoint startPoint;
-        startPoint.value.outValue = valueFrom;
-        startPoint.value.inValue = AutomationPoint::ArrivalFromPrevious {};
-        startPoint.itemId = info.eid;
-        startPoint.generated = true;
-        tryAddDynamicPoint(key, info.from, startPoint, info.priority, ctx);
-    }
+    addDynamicPoint(makeGeneratedPoint(valueFrom, info.eid), info.priority, dest, info.from);
 
     // --- Determine valueTo
     // If there is an end dynamic marking, check if it matches the 'direction' of the hairpin (cresc. vs dim.)
@@ -699,24 +1007,14 @@ void ScoreAutomationController::addHairpinPoints(const HairpinInfo& info, const 
                            ? info.nominalValueTo.value()
                            : valueFrom + (info.isCrescendo ? DYNAMIC_STEP : -DYNAMIC_STEP);
 
-    // Re-fetch curve in case tryAddDynamicPoint above created it
-    const auto curveIt = ctx.curves.find(key);
-    AutomationCurve::iterator endPointIt;
-    bool hasPointAtEnd = false;
-    if (curveIt != ctx.curves.end()) {
-        endPointIt = curveIt->second.find(info.to);
-        hasPointAtEnd = endPointIt != curveIt->second.end();
-    }
+    const auto endPointIt = dest.curve.find(info.to);
+    const bool hasPointAtEnd = endPointIt != dest.curve.end();
 
     if (hasPointAtEnd) {
         // A point already exists at the end tick; encode the hairpin's arrival via inValue, but only
         // if this hairpin has at least as much priority as whoever placed that point
-        bool canModify = true;
-        const auto prioKeyIt = ctx.dynamicPriorities.find(key);
-        if (prioKeyIt != ctx.dynamicPriorities.end()) {
-            const auto tickIt = prioKeyIt->second.find(info.to);
-            canModify = tickIt == prioKeyIt->second.end() || info.priority >= tickIt->second;
-        }
+        const auto tickIt = dest.priorities.find(info.to);
+        const bool canModify = tickIt == dest.priorities.end() || info.priority >= tickIt->second;
         if (canModify) {
             const AutomationPoint::Ease preservedEase = ease(endPointIt->second).value_or(AutomationPoint::Ease::none());
             endPointIt->second.value.inValue = AutomationPoint::ExplicitArrival { valueTo, preservedEase };
@@ -724,14 +1022,8 @@ void ScoreAutomationController::addHairpinPoints(const HairpinInfo& info, const 
         return;
     }
 
-    if (info.from < info.to) {
-        AutomationPoint point;
-        point.value.outValue = valueTo;
-        point.value.inValue = AutomationPoint::ExplicitArrival { point.value.outValue, AutomationPoint::Ease::none() };
-        point.itemId = info.eid;
-        point.generated = true;
-        tryAddDynamicPoint(key, info.to, point, info.priority, ctx);
-    }
+    const AutomationPoint::ExplicitArrival endArrival { valueTo, AutomationPoint::Ease::none() };
+    addDynamicPoint(makeGeneratedPoint(valueTo, info.eid, endArrival), info.priority, dest, info.to);
 }
 
 void ScoreAutomationController::fillVoiceCurvesFromBase(UpdateContext& ctx)
@@ -749,13 +1041,23 @@ void ScoreAutomationController::fillVoiceCurvesFromBase(UpdateContext& ctx)
             continue;
         }
 
-        curve.insert(baseIt->second.cbegin(), baseIt->second.cend());
+        // Copies are generated, so a rebuild drops them once the base point is gone
+        for (const auto& [tick, point] : baseIt->second) {
+            const auto [it, inserted] = curve.try_emplace(tick, point);
+            if (inserted) {
+                it->second.generated = true;
+            }
+        }
     }
 }
 
 void ScoreAutomationController::collectMeasureRepeats(const Segment* segment, int tickOffset, const StaffRange& range,
                                                       MeasureRepeats& result)
 {
+    IF_ASSERT_FAILED(range.from != muse::nidx && range.to != muse::nidx) {
+        return;
+    }
+
     if (!segment->isChordRestType()) {
         return;
     }
@@ -860,55 +1162,283 @@ void ScoreAutomationController::addMeasureRepeatPoints(UpdateContext& ctx)
     }
 }
 
-bool ScoreAutomationController::tryAddDynamicPoint(const AutomationCurveKey& key, utick_t tick, const AutomationPoint& point,
-                                                   int priority, UpdateContext& ctx)
+void ScoreAutomationController::collectPauses(const Measure* measure, int tickOffset, PausesMap& pauses,
+                                              PausesMap& noRepeatPauses)
 {
-    //! See: https://github.com/musescore/MuseScore/issues/23355
-    AutomationCurve& curve = ctx.curves[key];
-    std::map<utick_t, int>& tickPrioMap = ctx.dynamicPriorities[key];
+    const Fraction& startTick = measure->tick();
+    const int startUtick = startTick.ticks() + tickOffset;
 
-    const auto prioIt = tickPrioMap.lower_bound(tick);
-    const bool hasPrio = prioIt != tickPrioMap.end() && prioIt->first == tick;
-
-    if (hasPrio) {
-        if (priority <= prioIt->second) {
-            return false;
+    // Implement section break rest
+    for (MeasureBase* mb = measure->prev(); mb && mb->endTick() == startTick; mb = mb->prev()) {
+        if (mb->pause()) {
+            pauses[startUtick] = mb->pause();
+            // Identical value across every pass that plays this raw tick, so last-write-wins is fine
+            noRepeatPauses[startTick.ticks()] = mb->pause();
         }
-
-        curve[tick] = point;
-        prioIt->second = priority;
-        return true;
     }
 
-    const auto curveIt = curve.lower_bound(tick);
-    if (curveIt != curve.end() && curveIt->first == tick) {
-        return false; // point from a prior update pass — don't overwrite
+    // Add pauses from the end of the previous measure (at measure->tick()):
+    for (Segment* s = measure->first(); s && s->tick() == startTick; s = s->prev1()) {
+        const double length = longestBreathPause(*s);
+        if (!muse::RealIsNull(length)) {
+            pauses[startUtick] = length;
+            noRepeatPauses[startTick.ticks()] = length;
+        }
     }
 
-    curve.emplace_hint(curveIt, tick, point);
-    tickPrioMap.emplace_hint(prioIt, tick, priority);
-
-    return true;
+    for (const Segment& segment : measure->segments()) {
+        const double length = longestBreathPause(segment);
+        if (!muse::RealIsNull(length)) {
+            const int tick = segment.tick().ticks();
+            pauses[tick + tickOffset] = length;
+            noRepeatPauses[tick] = length;
+        }
+    }
 }
 
-void ScoreAutomationController::addDynamicPoint(const AutomationCurveKey& key, utick_t tick, const AutomationPoint& point,
-                                                int priority, UpdateContext& ctx)
+void ScoreAutomationController::addTempoTextPoint(const TempoText* tt, int tickOffset, UpdateContext& ctx)
 {
-    // If a point with the same priority already exists at this tick, merge them:
-    // keep the existing arrival value and use this point's departure value
-    const auto prioKeyIt = ctx.dynamicPriorities.find(key);
-    if (prioKeyIt != ctx.dynamicPriorities.end()) {
-        const auto prioIt = prioKeyIt->second.find(tick);
-        if (prioIt != prioKeyIt->second.end() && prioIt->second == priority) {
-            AutomationPoint& existing = ctx.curves[key][tick];
+    if (!tt->playTempoText()) {
+        return;
+    }
+
+    if (tt->isNormal() && !tt->isRelative() && !ctx.tempoPrimo) {
+        ctx.tempoPrimo = roundTempo(tt->tempo());
+    }
+
+    const utick_t tick = tt->segment()->tick().ticks() + tickOffset;
+
+    const EID itemId = eidOrAssignNew(tt);
+
+    if (tt->isATempo() && tt->followText()) {
+        // This will effectively reset the tempo to the previous one when a progressive change was active
+        setTempoPoint(tick, tickOffset, currentTempoAt(*ctx.tempoCurve, tick), ctx, itemId);
+    } else if (tt->isTempoPrimo() && tt->followText()) {
+        setTempoPoint(tick, tickOffset, normalizeTempo(ctx.tempoPrimo.value_or(Constants::DEFAULT_TEMPO)), ctx, itemId);
+    } else if (tt->isRelative()) {
+        const real_t before = currentTempoAt(*ctx.tempoCurve, tick);
+        setTempoPoint(tick, tickOffset, before * tt->relativeValue(), ctx, itemId);
+    } else {
+        setTempoPoint(tick, tickOffset, normalizeTempo(roundTempo(tt->tempo())), ctx, itemId);
+    }
+}
+
+void ScoreAutomationController::addFermataStretchPoints(const Fermata* fermata, int tickOffset, double stretch, UpdateContext& ctx)
+{
+    const Segment* segment = fermata->segment();
+    const utick_t tick = segment->tick().ticks() + tickOffset;
+
+    const auto beforeIt = muse::findLessOrEqual(*ctx.tempoCurve, tick);
+    const bool hasBefore = beforeIt != ctx.tempoCurve->cend();
+    const real_t before = hasBefore ? beforeIt->second.value.outValue : DEFAULT_NORMALIZED_TEMPO;
+    const std::optional<EID> beforeItemId = hasBefore ? beforeIt->second.itemId : std::nullopt;
+
+    const EID itemId = eidOrAssignNew(fermata);
+
+    setTempoPoint(tick, tickOffset, before / stretch, ctx, itemId);
+
+    const Segment* nextActiveSegment = segment->next1();
+    while (nextActiveSegment && !nextActiveSegment->isActive()) {
+        nextActiveSegment = nextActiveSegment->next1();
+    }
+
+    const Fraction tempoEndTick = nextActiveSegment ? nextActiveSegment->tick() : segment->tick() + segment->ticks();
+    const utick_t etick = tempoEndTick.ticks() + tickOffset;
+
+    // Restore to whatever was active before the fermata, so the point belongs to that marking, not the fermata
+    const auto etickIt = ctx.tempoCurve->lower_bound(etick);
+    if (etickIt == ctx.tempoCurve->end() || etickIt->first != etick) {
+        setTempoPoint(etickIt, etick, tickOffset, before, ctx, beforeItemId);
+    }
+}
+
+void ScoreAutomationController::addGradualTempoChangePoints(const GradualTempoChange* tempoChange, int tickOffset, UpdateContext& ctx)
+{
+    const utick_t tickFrom = tempoChange->tick().ticks() + tickOffset;
+    const utick_t tickTo = tickFrom + tempoChange->ticks().ticks();
+
+    const EID itemId = eidOrAssignNew(tempoChange);
+
+    const auto [startIt, startInserted] = ctx.tempoCurve->try_emplace(tickFrom);
+    const real_t prevTempo = startIt == ctx.tempoCurve->begin() ? DEFAULT_NORMALIZED_TEMPO
+                             : std::prev(startIt)->second.value.outValue;
+
+    // Make the ramp start here. Otherwise TempoTimeline starts it at the previous ramp's end,
+    // overriding all tempo markings in between
+    const AutomationPoint::ExplicitArrival flatArrival { prevTempo, AutomationPoint::Ease::none() };
+
+    AutomationPoint& startPoint = startIt->second;
+    if (startInserted) {
+        startPoint = makeGeneratedPoint(prevTempo, itemId, flatArrival);
+        setNoRepeatTempoPoint(tickFrom - tickOffset, startPoint, ctx);
+    } else if (startPoint.generated && !std::holds_alternative<AutomationPoint::ExplicitArrival>(startPoint.value.inValue)) {
+        startPoint.value.inValue = flatArrival;
+
+        const auto rawIt = ctx.noRepeatTempoCurve.find(tickFrom - tickOffset);
+        if (rawIt != ctx.noRepeatTempoCurve.end() && rawIt->second.generated
+            && !std::holds_alternative<AutomationPoint::ExplicitArrival>(rawIt->second.value.inValue)) {
+            rawIt->second.value.inValue = flatArrival;
+        }
+    }
+
+    const real_t normalizedTarget = std::clamp(startPoint.value.outValue * tempoChange->tempoChangeFactor(),
+                                               MIN_NORMALIZED_TEMPO, MAX_NORMALIZED_TEMPO);
+    const AutomationPoint::ExplicitArrival arrival { normalizedTarget, changeMethodToEase(tempoChange->easingMethod()) };
+
+    // Don't overwrite a tempo already set at tickTo (e.g. by a tempo marking) - just record the
+    // arrival so the ramp leading up to it still interpolates correctly
+    // See https://github.com/musescore/MuseScore/issues/12140
+    const auto tickToIt = ctx.tempoCurve->lower_bound(tickTo);
+    if (tickToIt != ctx.tempoCurve->end() && tickToIt->first == tickTo) {
+        tickToIt->second.value.inValue = arrival;
+
+        const auto rawIt = ctx.noRepeatTempoCurve.find(tickTo - tickOffset);
+        if (rawIt != ctx.noRepeatTempoCurve.end()) {
+            rawIt->second.value.inValue = arrival;
+        }
+
+        return;
+    }
+
+    const AutomationPoint endPoint = makeGeneratedPoint(normalizedTarget, itemId, arrival);
+    ctx.tempoCurve->emplace_hint(tickToIt, tickTo, endPoint);
+    setNoRepeatTempoPoint(tickTo - tickOffset, endPoint, ctx);
+}
+
+void ScoreAutomationController::addVoltaTempoResetPoint(const Volta* volta, UpdateContext& ctx)
+{
+    const Measure* startMeasure = volta->startMeasure();
+    const Measure* endMeasure = volta->endMeasure();
+    if (!startMeasure || !endMeasure || !endMeasure->repeatEnd()) {
+        return;
+    }
+
+    // Changes noRepeatTempoCurve only, so later content (e.g. a seconda volta) sees the pre-volta tempo, not
+    // the volta's own changes; findLessOrEqual so an earlier volta's own reset at this tick counts
+    const auto beforeIt = muse::findLessOrEqual(ctx.noRepeatTempoCurve, startMeasure->tick().ticks());
+    const bool hasBefore = beforeIt != ctx.noRepeatTempoCurve.end();
+    const real_t tempoBeforeVolta = hasBefore ? beforeIt->second.value.outValue : DEFAULT_NORMALIZED_TEMPO;
+
+    // Recovers to whatever was active before the volta, so the point belongs to that marking, not the volta
+    const AutomationPoint point = makeGeneratedPoint(tempoBeforeVolta, hasBefore ? beforeIt->second.itemId : std::nullopt);
+
+    // Don't overwrite an explicit tempo marking already sitting at this exact tick
+    // (e.g. the seconda volta's own TempoText, written in Step 1 before this Step 2 pass runs)
+    ctx.noRepeatTempoCurve.try_emplace(endMeasure->endTick().ticks(), point);
+}
+
+void ScoreAutomationController::resolvePendingTempoResets(UpdateContext& ctx)
+{
+    for (const auto& [utick, rawTick] : ctx.pendingTempoResets) {
+        const auto utickIt = ctx.tempoCurve->lower_bound(utick);
+        if (utickIt != ctx.tempoCurve->end() && utickIt->first == utick) {
+            continue; // this pass's own marking already sits exactly here - don't overwrite it
+        }
+
+        const auto rawIt = muse::findLessOrEqual(ctx.noRepeatTempoCurve, rawTick);
+        const real_t tempo = rawIt != ctx.noRepeatTempoCurve.end() ? rawIt->second.value.outValue
+                             : DEFAULT_NORMALIZED_TEMPO;
+
+        const real_t currentTempo = utickIt == ctx.tempoCurve->begin() ? DEFAULT_NORMALIZED_TEMPO
+                                    : std::prev(utickIt)->second.value.outValue;
+        if (RealIsEqual(tempo, currentTempo)) {
+            continue; // no actual change - don't emit a redundant point
+        }
+
+        setTempoPoint(utickIt, utick, utick - rawTick, tempo, ctx);
+    }
+}
+
+void ScoreAutomationController::fixAnacrusisTempo(UpdateContext& ctx)
+{
+    // An anacrusis measure with no tempo marking of its own should start at whatever tempo
+    // the next (first full) measure marks, rather than whatever tempo preceded it
+    for (const AnacrusisMeasureInfo& info : ctx.anacrusisMeasures) {
+        const utick_t measureTick = info.measure->tick().ticks() + info.tickOffset;
+        const auto measureIt = ctx.tempoCurve->lower_bound(measureTick);
+        if (measureIt != ctx.tempoCurve->end() && measureIt->first == measureTick) {
+            continue;
+        }
+
+        if (!info.nextMeasureUTick) {
+            continue; // anacrusis is the last measure of its repeat pass - no "next" within this pass
+        }
+
+        const auto nextIt = ctx.tempoCurve->find(*info.nextMeasureUTick);
+        if (nextIt != ctx.tempoCurve->end()) {
+            setTempoPoint(measureIt, measureTick, info.tickOffset, nextIt->second.value.outValue, ctx);
+        }
+    }
+}
+
+void ScoreAutomationController::addDynamicPoint(const AutomationPoint& point, int priority, const DynamicPointDestination& dest,
+                                                utick_t tick, bool mergeSamePriority)
+{
+    //! See: https://github.com/musescore/MuseScore/issues/23355
+    const auto prioIt = dest.priorities.lower_bound(tick);
+    if (prioIt != dest.priorities.end() && prioIt->first == tick) {
+        if (mergeSamePriority && priority == prioIt->second) {
+            // Keep the existing arrival value and use this point's departure value
+            AutomationPoint& existing = dest.curve[tick];
             const AutomationPoint::InValue arrivalValue = existing.value.inValue;
             existing = point;
             existing.value.inValue = arrivalValue;
-            return;
+        } else if (priority > prioIt->second) {
+            dest.curve[tick] = point;
+            prioIt->second = priority;
         }
+        return;
     }
 
-    tryAddDynamicPoint(key, tick, point, priority, ctx);
+    const auto curveIt = dest.curve.lower_bound(tick);
+    if (curveIt != dest.curve.end() && curveIt->first == tick) {
+        return; // point from a prior update pass — don't overwrite
+    }
+
+    dest.curve.emplace_hint(curveIt, tick, point);
+    dest.priorities.emplace_hint(prioIt, tick, priority);
+}
+
+void ScoreAutomationController::setNoRepeatTempoPoint(utick_t rawTick, const AutomationPoint& point, UpdateContext& ctx)
+{
+    const auto it = ctx.noRepeatTempoCurve.lower_bound(rawTick);
+    const bool exists = it != ctx.noRepeatTempoCurve.end() && it->first == rawTick;
+    if (exists && !it->second.generated) {
+        return; // an authored point at this raw tick wins over the generated one
+    }
+
+    if (exists) {
+        it->second = point;
+    } else {
+        ctx.noRepeatTempoCurve.emplace_hint(it, rawTick, point);
+    }
+}
+
+void ScoreAutomationController::setTempoPoint(utick_t tick, int tickOffset, real_t normalizedBps, UpdateContext& ctx,
+                                              std::optional<EID> itemId)
+{
+    const auto it = ctx.tempoCurve->lower_bound(tick);
+    const bool exists = it != ctx.tempoCurve->end() && it->first == tick;
+    if (exists && !it->second.generated) {
+        return; // an authored point at this tick wins over the generated one
+    }
+
+    if (!exists) {
+        setTempoPoint(it, tick, tickOffset, normalizedBps, ctx, itemId);
+        return;
+    }
+
+    const AutomationPoint point = makeTempoPoint(normalizedBps, itemId);
+    it->second = point;
+    setNoRepeatTempoPoint(tick - tickOffset, point, ctx);
+}
+
+void ScoreAutomationController::setTempoPoint(AutomationCurve::iterator hint, utick_t tick, int tickOffset, real_t normalizedBps,
+                                              UpdateContext& ctx, std::optional<EID> itemId)
+{
+    const AutomationPoint point = makeTempoPoint(normalizedBps, itemId);
+    ctx.tempoCurve->emplace_hint(hint, tick, point);
+    setNoRepeatTempoPoint(tick - tickOffset, point, ctx);
 }
 
 std::vector<AutomationCurveKey> ScoreAutomationController::resolveKeys(const EngravingItem* item, AutomationType type,
@@ -970,21 +1500,26 @@ void ScoreAutomationController::mirrorEditsToRepeats(const AutomationCurveKey& k
 {
     TRACEFUNC;
 
-    const RepeatList& repeatList = m_score->repeatList();
+    const RepeatList& repeatList = m_score->expandedRepeatList();
     if (repeatList.size() <= 1) {
         return;
     }
 
     // Measure repeats are staff-specific; global/instrument-scoped points (e.g. Tempo, Volume, Pan)
     // aren't tied to any staff, so they're mirrored to regular repeats only, not measure repeats
-    std::optional<StaffRange> staffRange;
+    // One list per repeat segment, in repeatList order
+    std::vector<std::vector<MirrorRange> > measureRepeatRanges;
     if (const std::optional<muse::ID> staffId = key.staffId()) {
         const Staff* staff = m_score->staffById(*staffId);
         IF_ASSERT_FAILED(staff) {
             return;
         }
 
-        staffRange.emplace(m_score, staff->idx(), staff->idx());
+        const StaffRange staffRange(m_score, staff->idx(), staff->idx());
+        measureRepeatRanges.reserve(repeatList.size());
+        for (const RepeatSegment* seg : repeatList) {
+            measureRepeatRanges.push_back(measureRepeatMirrorRanges(seg, staffRange));
+        }
     }
 
     // Bounded by the original size, since mirrored edits are appended to the same vector below
@@ -1006,13 +1541,17 @@ void ScoreAutomationController::mirrorEditsToRepeats(const AutomationCurveKey& k
             movePoint->from -= sourceTickOffset;
         }
 
-        for (const RepeatSegment* targetSeg : repeatList) {
+        for (size_t segIdx = 0; segIdx < repeatList.size(); ++segIdx) {
+            const RepeatSegment* targetSeg = repeatList[segIdx];
             if (targetSeg != sourceSeg) {
                 const MirrorRange targetRange { targetSeg->tick, targetSeg->endTick(), targetSeg->utick - targetSeg->tick };
                 mirrorPointIfInRange(localEdit, targetRange, edits);
             }
-            if (staffRange) {
-                mirrorToMeasureRepeats(targetSeg, *staffRange, localEdit, edits);
+
+            if (!measureRepeatRanges.empty()) {
+                for (const MirrorRange& range : measureRepeatRanges[segIdx]) {
+                    mirrorPointIfInRange(localEdit, range, edits);
+                }
             }
         }
     }
@@ -1047,19 +1586,20 @@ void ScoreAutomationController::mirrorPointIfInRange(const AutomationPointEdit& 
     }
 }
 
-void ScoreAutomationController::mirrorToMeasureRepeats(const RepeatSegment* targetSeg, const StaffRange& range,
-                                                       const AutomationPointEdit& localEdit, AutomationPointEdits& allEdits)
+std::vector<ScoreAutomationController::MirrorRange> ScoreAutomationController::measureRepeatMirrorRanges(const RepeatSegment* seg,
+                                                                                                         const StaffRange& range)
 {
-    const int tickOffset = targetSeg->utick - targetSeg->tick;
+    const int tickOffset = seg->utick - seg->tick;
 
     // A MeasureRepeat can only ever sit on the measure's first ChordRest segment
     MeasureRepeats measureRepeats;
-    for (const Measure* measure : targetSeg->measureList()) {
+    for (const Measure* measure : seg->measureList()) {
         if (const Segment* firstChordRestSegment = measure->first(SegmentType::ChordRest)) {
             collectMeasureRepeats(firstChordRestSegment, tickOffset, range, measureRepeats);
         }
     }
 
+    std::vector<MirrorRange> result;
     for (const auto& [mr, mrTickOffset] : measureRepeats) {
         const Measure* currMeasure = mr->firstMeasureOfGroup();
         for (int num = 0; currMeasure && num < mr->numMeasures(); ++num, currMeasure = currMeasure->nextMeasure()) {
@@ -1069,11 +1609,10 @@ void ScoreAutomationController::mirrorToMeasureRepeats(const RepeatSegment* targ
             }
 
             const int measureFrom = referringMeasure->tick().ticks();
-            const int measureToExclusive = referringMeasure->endTick().ticks();
             const int tickShift = currMeasure->tick().ticks() - measureFrom;
-
-            const MirrorRange measureRange { measureFrom, measureToExclusive, tickShift + mrTickOffset };
-            mirrorPointIfInRange(localEdit, measureRange, allEdits);
+            result.push_back({ measureFrom, referringMeasure->endTick().ticks(), tickShift + mrTickOffset });
         }
     }
+
+    return result;
 }

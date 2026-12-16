@@ -66,7 +66,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 Excerpt::Excerpt(const Excerpt& ex, bool copyContents)
@@ -391,7 +390,7 @@ void Excerpt::createExcerpt(Excerpt* excerpt)
     MeasureBase* scoreMeasure = score->first();
 
     if ((!scoreMeasure || !scoreMeasure->isVBox()) && (!masterMeasure || !masterMeasure->excludeFromOtherParts())) {
-        score->insertBox(ElementType::VBOX, scoreMeasure);
+        score->insertBox(tx, ElementType::VBOX, scoreMeasure);
         scoreMeasure = score->first();
     }
 
@@ -742,7 +741,7 @@ static void cloneTuplets(ChordRest* ocr, ChordRest* ncr, Tuplet* ot, TupletMap& 
     const auto handleTuplet = [&](Tuplet* tuplet) {
         tuplet->clear();
         tuplet->setTrack(track);
-        tuplet->setParent(nm);
+        tuplet->setOwnershipParent(nm);
         tuplet->styleChanged();
         tuplet->scanElements([&](EngravingItem* newElement) { updateSpatium(ot, newElement); });
     };
@@ -891,23 +890,23 @@ static MeasureBase* cloneMeasure(MeasureBase* mb, Score* score, const Score* osc
     MeasureBase* nmb = nullptr;
 
     if (mb->isHBox()) {
-        nmb = Factory::createHBox(score->dummy()->system());
+        nmb = Factory::createHBox(score);
         nmb->setTick(mb->tick());
         nmb->setTicks(mb->ticks());
     } else if (mb->isVBox()) {
         if (toBox(mb)->isTitleFrame()) {
-            nmb = Factory::createTitleVBox(score->dummy()->system());
+            nmb = Factory::createTitleVBox(score);
         } else {
-            nmb = Factory::createVBox(score->dummy()->system());
+            nmb = Factory::createVBox(score);
         }
         nmb->setTick(mb->tick());
         nmb->setTicks(mb->ticks());
     } else if (mb->isFBox()) {
-        nmb = Factory::createFBox(score->dummy()->system());
+        nmb = Factory::createFBox(score);
         nmb->setTick(mb->tick());
         nmb->setTicks(mb->ticks());
     } else if (mb->isTBox()) {
-        nmb = Factory::createTBox(score->dummy()->system());
+        nmb = Factory::createTBox(score);
         nmb->setTick(mb->tick());
         nmb->setTicks(mb->ticks());
         Text* text = toTBox(mb)->text();
@@ -916,7 +915,7 @@ static MeasureBase* cloneMeasure(MeasureBase* mb, Score* score, const Score* osc
         nmb->add(ne);
     } else if (mb->isMeasure()) {
         const Measure* m  = toMeasure(mb);
-        Measure* nm = Factory::createMeasure(score->dummy()->system());
+        Measure* nm = Factory::createMeasure(score);
         nmb = nm;
         nm->setTick(m->tick());
         nm->setTicks(m->ticks());
@@ -1019,7 +1018,6 @@ static MeasureBase* cloneMeasure(MeasureBase* mb, Score* score, const Score* osc
                                 Beam* nb = ocr->beam()->clone();
                                 nb->clear();
                                 nb->setTrack(track);
-                                nb->setParent(nm->system());
                                 nb->setScore(score);
                                 nb->add(ncr);
                                 ncr->setBeam(nb);
@@ -1038,7 +1036,10 @@ static MeasureBase* cloneMeasure(MeasureBase* mb, Score* score, const Score* osc
                                 size_t n = och->notes().size();
                                 for (size_t i = 0; i < n; ++i) {
                                     Note* on = och->notes().at(i);
-                                    Note* nn = nch->notes().at(i);
+                                    Note* nn = toNote(on->findLinkedInStaff(nch->staff()));
+                                    if (!nn) {
+                                        continue;
+                                    }
 
                                     addTies(on, nn, tieMap, score);
                                     // add back spanners (going back from end to start spanner element
@@ -1046,6 +1047,7 @@ static MeasureBase* cloneMeasure(MeasureBase* mb, Score* score, const Score* osc
                                     // 'on' is the old spanner end note and 'nn' is the new spanner end note
                                     for (Spanner* oldSp : on->spannerBack()) {
                                         if (oldSp->startElement() && oldSp->endElement()
+                                            && oldSp->startElement()->findMeasure() == oldSp->endElement()->findMeasure()
                                             && oldSp->startElement()->track() > oldSp->endElement()->track()) {
                                             continue;
                                         }
@@ -1060,7 +1062,8 @@ static MeasureBase* cloneMeasure(MeasureBase* mb, Score* score, const Score* osc
                                     }
                                     for (Spanner* oldSp : on->spannerFor()) {
                                         if (oldSp->startElement() && oldSp->endElement()
-                                            && oldSp->startElement()->track() <= oldSp->endElement()->track()) {
+                                            && (oldSp->startElement()->findMeasure() != oldSp->endElement()->findMeasure()
+                                                || oldSp->startElement()->track() <= oldSp->endElement()->track())) {
                                             continue;
                                         }
                                         Note* newEnd = Spanner::endElementFromSpanner(oldSp, nn);
@@ -1191,7 +1194,7 @@ void Excerpt::cloneStaves(Score* sourceScore, Score* dstScore, const std::vector
                 if (MeasureBase* prevMB = measures->last()) {
                     EngravingItem* newSectionBreak = sectionBreak->linkedClone();
                     newSectionBreak->setScore(dstScore);
-                    newSectionBreak->setParent(prevMB);
+                    newSectionBreak->setOwnershipParent(prevMB);
                     dstScore->doUndoAddElement(newSectionBreak);
                 }
             }
@@ -1334,7 +1337,7 @@ void Excerpt::cloneStaff(Staff* srcStaff, Staff* dstStaff, bool cloneSpanners)
                 }
                 if (ne) {
                     ne->setTrack(dstTrack);
-                    ne->setParent(seg);
+                    ne->setOwnershipParent(seg);
                     ne->setScore(score);
                     if (ne->isChordRest()) {
                         ChordRest* ncr = toChordRest(ne);
@@ -1403,7 +1406,7 @@ void Excerpt::cloneStaff(Staff* srcStaff, Staff* dstStaff, bool cloneSpanners)
                             // be created and linked on each staff.
                             EngravingItem* ne1 = e->linkedClone();
                             ne1->setTrack(dstTrack);
-                            ne1->setParent(seg);
+                            ne1->setOwnershipParent(seg);
                             ne1->setScore(score);
                             score->doUndoAddElement(ne1);
                             continue;
@@ -1411,7 +1414,7 @@ void Excerpt::cloneStaff(Staff* srcStaff, Staff* dstStaff, bool cloneSpanners)
                         default:
                             EngravingItem* ne1 = e->clone();
                             ne1->setTrack(dstTrack);
-                            ne1->setParent(seg);
+                            ne1->setOwnershipParent(seg);
                             ne1->setScore(score);
                             score->undoAddElement(ne1);
                         }
@@ -1423,7 +1426,10 @@ void Excerpt::cloneStaff(Staff* srcStaff, Staff* dstStaff, bool cloneSpanners)
                         size_t n = och->notes().size();
                         for (size_t i = 0; i < n; ++i) {
                             Note* on = och->notes().at(i);
-                            Note* nn = nch->notes().at(i);
+                            Note* nn = toNote(on->findLinkedInStaff(dstStaff));
+                            if (!nn) {
+                                continue;
+                            }
                             addTies(on, nn, tieMap, score);
                             // add back spanners (going back from end to start spanner element
                             // makes sure the 'other' spanner anchor element is already set up)
@@ -1586,7 +1592,7 @@ void Excerpt::cloneStaff2(Staff* srcStaff, Staff* dstStaff, const Fraction& star
                 continue;
             }
             EngravingItem* newEl = oldEl->linkedClone();
-            newEl->setParent(nm);
+            newEl->setOwnershipParent(nm);
             newEl->setStaffIdx(oldEl->systemFlag() ? 0 : dstStaffIdx);
             newEl->setScore(score);
             newEl->styleChanged();
@@ -1603,7 +1609,7 @@ void Excerpt::cloneStaff2(Staff* srcStaff, Staff* dstStaff, const Fraction& star
                     if (!firstVoiceVisible) {
                         EngravingItem* ne = oef->linkedClone();
                         ne->setTrack(trackZeroVoice(dstTrack));
-                        ne->setParent(ns);
+                        ne->setOwnershipParent(ns);
                         ne->setScore(score);
                         ne->styleChanged();
                         ne->scanElements([&](EngravingItem* newElement) { updateSpatium(oef, newElement); });
@@ -1629,7 +1635,7 @@ void Excerpt::cloneStaff2(Staff* srcStaff, Staff* dstStaff, const Fraction& star
                     }
                     EngravingItem* ne1 = e->linkedClone();
                     ne1->setTrack(dstTrack);
-                    ne1->setParent(ns);
+                    ne1->setOwnershipParent(ns);
                     ne1->setScore(score);
                     ne1->styleChanged();
                     addElement(ne1);
@@ -1647,7 +1653,7 @@ void Excerpt::cloneStaff2(Staff* srcStaff, Staff* dstStaff, const Fraction& star
                 oe->setGenerated(false);
                 EngravingItem* ne = oe->linkedClone();
                 ne->setTrack(dstTrack);
-                ne->setParent(ns);
+                ne->setOwnershipParent(ns);
                 ne->setScore(score);
                 ne->styleChanged();
                 ne->scanElements([&](EngravingItem* newElement) { updateSpatium(oe, newElement); });
@@ -1674,7 +1680,10 @@ void Excerpt::cloneStaff2(Staff* srcStaff, Staff* dstStaff, const Fraction& star
                 size_t n = och->notes().size();
                 for (size_t i = 0; i < n; ++i) {
                     Note* on = och->notes().at(i);
-                    Note* nn = nch->notes().at(i);
+                    Note* nn = toNote(on->findLinkedInStaff(dstStaff));
+                    if (!nn) {
+                        continue;
+                    }
                     addTies(on, nn, tieMap, score);
                     addBackSpanners(on, nn, score);
                     GuitarBend* bendBack = on->bendBack();
@@ -1682,7 +1691,7 @@ void Excerpt::cloneStaff2(Staff* srcStaff, Staff* dstStaff, const Fraction& star
                     if (bendBack && newStartNote) {
                         GuitarBend* newBend = toGuitarBend(bendBack->linkedClone());
                         newBend->setScore(score);
-                        newBend->setParent(newStartNote);
+                        newBend->setOwnershipParent(newStartNote);
                         newBend->setTrack(newStartNote->track());
                         newBend->setTrack2(nn->track());
                         newBend->setStartElement(newStartNote);
@@ -1695,7 +1704,7 @@ void Excerpt::cloneStaff2(Staff* srcStaff, Staff* dstStaff, const Fraction& star
                         // Because slight bends aren't detected as "bendBack"
                         GuitarBend* newBend = toGuitarBend(bendFor->linkedClone());
                         newBend->setScore(score);
-                        newBend->setParent(nn);
+                        newBend->setOwnershipParent(nn);
                         newBend->setTrack(nn->track());
                         newBend->setTrack2(nn->track());
                         newBend->setStartElement(nn);
