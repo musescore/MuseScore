@@ -201,6 +201,8 @@ void NotationBraille::doBraille(bool force)
             current_engraving_item = nullptr;
             current_bei = nullptr;
             current_group.clear();
+            brailleEngravingItemList()->clear();
+            setBrailleInfo(QString());
         }
         if (e) {
             setCurrentEngravingItem(e, false);
