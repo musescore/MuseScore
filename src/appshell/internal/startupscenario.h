@@ -66,6 +66,7 @@ public:
 
     void runOnSplashScreen() override;
     muse::async::Promise<muse::Ret> runAfterSplashScreen() override;
+    muse::async::Notification startupPageOpened() const override;
     bool startupCompleted() const override;
 
 private:
@@ -87,6 +88,7 @@ private:
     std::string m_startupTypeStr;
     project::ProjectFile m_startupScoreFile;
     bool m_startupCompleted = false;
+    muse::async::Notification m_startupPageOpened;
     size_t m_activeUpdateCheckCount = 0;
 };
 }

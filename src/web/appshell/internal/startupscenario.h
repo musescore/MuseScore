@@ -45,10 +45,12 @@ public:
 
     void runOnSplashScreen() override;
     muse::async::Promise<muse::Ret> runAfterSplashScreen() override;
+    muse::async::Notification startupPageOpened() const override;
     bool startupCompleted() const override;
 
 private:
 
     bool m_startupCompleted = false;
+    muse::async::Notification m_startupPageOpened;
 };
 }

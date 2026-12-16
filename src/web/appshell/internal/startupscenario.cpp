@@ -56,6 +56,7 @@ muse::async::Promise<Ret> StartupScenario::runAfterSplashScreen()
     return async::make_promise<Ret>([this](auto resolve, auto) {
         interactive()->open("musescore://notation").onResolve(this, [this, resolve](const Val&) mutable {
             m_startupCompleted = true;
+            m_startupPageOpened.notify();
             (void)resolve(muse::make_ok());
         });
 
@@ -66,4 +67,9 @@ muse::async::Promise<Ret> StartupScenario::runAfterSplashScreen()
 bool StartupScenario::startupCompleted() const
 {
     return m_startupCompleted;
+}
+
+muse::async::Notification StartupScenario::startupPageOpened() const
+{
+    return m_startupPageOpened;
 }

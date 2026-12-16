@@ -161,6 +161,7 @@ muse::async::Promise<muse::Ret> StartupScenario::runAfterSplashScreen()
     const Uri startupUri = startupPageUri(modeType);
     return async::make_promise<Ret>([this, modeType, startupUri](auto resolve, auto) {
         interactive()->open(startupUri).onResolve(this, [this, modeType, resolve](const Val&) mutable {
+            m_startupPageOpened.notify();
             onStartupPageOpened(modeType);
             (void)resolve(muse::make_ok());
         });
@@ -171,6 +172,11 @@ muse::async::Promise<muse::Ret> StartupScenario::runAfterSplashScreen()
 bool StartupScenario::startupCompleted() const
 {
     return m_startupCompleted;
+}
+
+muse::async::Notification StartupScenario::startupPageOpened() const
+{
+    return m_startupPageOpened;
 }
 
 StartupModeType StartupScenario::resolveStartupModeType() const
