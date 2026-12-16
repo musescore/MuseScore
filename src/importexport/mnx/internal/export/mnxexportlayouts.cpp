@@ -210,35 +210,37 @@ static void appendLayoutStaff(LayoutBuildContext& ctx, mnx::layout::LayoutConten
         LOGW() << "Skipping layout staff " << staffIdx << " with null staff.";
         return;
     }
-    const staff_idx_t scoreStaffIdx = staff->idx();
-    const auto& staffToPartStaff = ctx.exporter->staffToPartStaff();
-    const auto it = staffToPartStaff.find(scoreStaffIdx);
-    if (it == staffToPartStaff.end()) {
+    // A MuseScore part that changes instruments is exported as one MNX part per instrument, each
+    // holding the music only where its instrument plays. The staff draws from all of them, in the
+    // order each first plays, so it always shows the instrument in effect.
+    const auto partStaves = ctx.exporter->mnxPartStavesFor(staff->idx());
+    if (partStaves.empty()) {
         LOGW() << "Skipping layout staff " << staffIdx << " with no part/staff mapping.";
         return;
     }
-    const auto [partIndex, staffNum] = it->second;
-    std::string partId;
     const mnx::Document& document = ctx.exporter->mnxDocument();
-    if (partIndex < document.parts().size()) {
-        const auto mnxPart = document.parts()[partIndex];
-        if (const auto id = mnxPart.id()) {
-            partId = *id;
+    std::optional<mnx::layout::Staff> mnxStaff;
+    for (const auto& [partIndex, staffNum] : partStaves) {
+        std::string partId;
+        if (partIndex < document.parts().size()) {
+            const auto mnxPart = document.parts()[partIndex];
+            if (const auto id = mnxPart.id()) {
+                partId = *id;
+            }
         }
-    }
-    if (partId.empty()) {
-        Part* part = staff ? staff->part() : nullptr;
-        if (part) {
-            partId = ctx.exporter->getOrAssignEID(part).toStdString();
+        if (partId.empty()) {
+            LOGW() << "Skipping layout staff source for MNX part " << partIndex << " with no part id.";
+            continue;
         }
+        if (!mnxStaff) {
+            mnxStaff = content.appendStaff();
+        }
+        auto source = mnxStaff->sources().append(partId);
+        source.set_staff(staffNum);
     }
-    if (partId.empty()) {
+    if (!mnxStaff) {
         LOGW() << "Skipping layout staff " << staffIdx << " with no part id.";
-        return;
     }
-    auto mnxStaff = content.appendStaff();
-    auto source = mnxStaff.sources().append(partId);
-    source.set_staff(staffNum);
 }
 
 //---------------------------------------------------------

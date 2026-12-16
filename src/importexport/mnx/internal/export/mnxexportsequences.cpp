@@ -490,6 +490,11 @@ void MnxExporter::createTies(mnx::sequence::NoteBase& mnxNote, Note* note)
             LOGW() << "Skipping tie with missing target note.";
             return;
         }
+        if (mnxPartIdxForChordRest(targetNote->chord()) != mnxPartIdxForChordRest(note->chord())) {
+            // MNX has no tie from one part to another, which is what one across an instrument change would be.
+            LOGI() << "Skipping tie across an instrument change: its notes are in different MNX parts.";
+            return;
+        }
 
         auto mnxTie = mnxNote.ensure_ties().append();
         mnxTie.set_target(getOrAssignEID(targetNote).toStdString());
@@ -696,8 +701,19 @@ void MnxExporter::createBeam(ExportContext& ctx, ChordRest* chordRest)
     if (!beam) {
         return;
     }
-    const std::vector<ChordRest*>& elements = beam->elements();
+    // A beam across an instrument change is split: each MNX part beams the events it holds, if
+    // there are at least two of them.
+    std::vector<ChordRest*> elements;
+    for (ChordRest* element : beam->elements()) {
+        if (element && isCurrentChordRest(element)) {
+            elements.push_back(element);
+        }
+    }
     if (elements.empty() || elements.front() != chordRest) {
+        return;
+    }
+    if (elements.size() < 2 && beam->elements().size() >= 2) {
+        LOGI() << "Skipping the part of a beam left with one event by an instrument change.";
         return;
     }
     IF_ASSERT_FAILED(elements.front()->measure() == ctx.measure) {
@@ -1189,6 +1205,77 @@ void MnxExporter::appendContent(mnx::sequence::SequenceContent content, ExportCo
 }
 
 //---------------------------------------------------------
+//   ownedSequenceUnits
+//   the units of a voice that the MNX part being exported holds
+//---------------------------------------------------------
+
+// A unit is what cannot be split between two MNX parts: a top-level tuplet, a two-chord tremolo,
+// or a single ChordRest with its grace notes. It belongs to the part in effect where it starts
+// (see MnxExporter::ownerTick), and it spans [from, to) in score ticks.
+std::vector<MnxExporter::SequenceUnit> MnxExporter::ownedSequenceUnits(const std::vector<ChordRest*>& chordRests) const
+{
+    std::vector<SequenceUnit> result;
+    for (size_t idx = 0; idx < chordRests.size();) {
+        ChordRest* chordRest = chordRests[idx];
+        SequenceUnit unit;
+        unit.chordRests.push_back(chordRest);
+        unit.range = { chordRest->tick(), chordRest->endTick() };
+        size_t next = idx + 1;
+
+        if (const Tuplet* tuplet = chordRest->tuplet()) {
+            while (tuplet->tuplet()) {
+                tuplet = tuplet->tuplet();
+            }
+            while (next < chordRests.size() && tupletContainsChordRest(tuplet, chordRests[next])) {
+                unit.chordRests.push_back(chordRests[next++]);
+            }
+            unit.range = { tuplet->tick(), tuplet->endTick() };
+        } else if (chordRest->isChord()) {
+            const TremoloTwoChord* tremolo = toChord(chordRest)->tremoloTwoChord();
+            if (tremolo && tremolo->chord1() == chordRest && next < chordRests.size() && chordRests[next] == tremolo->chord2()) {
+                unit.chordRests.push_back(chordRests[next++]);
+                unit.range.to = tremolo->chord2()->endTick();
+            }
+        }
+
+        if (isCurrentAt(unit.range.from)) {
+            if (!isCurrentAt(unit.range.to - Fraction::eps()) && unit.chordRests.size() > 1) {
+                LOGI() << "A tuplet or tremolo crosses an instrument change; it stays whole in the part where it starts.";
+            }
+            result.push_back(std::move(unit));
+        }
+        idx = next;
+    }
+    return result;
+}
+
+//---------------------------------------------------------
+//   appendSplitMeasureContent
+//   write a voice of a measure that an instrument change splits
+//---------------------------------------------------------
+
+// Each MNX part accounts for the whole measure: where another instrument's part holds the music,
+// at the start, in the middle or at the end, it writes a space. The spaces are measured in score
+// ticks, so a tuplet or a note held across the change cannot make them drift.
+void MnxExporter::appendSplitMeasureContent(mnx::sequence::SequenceContent content, ExportContext& ctx,
+                                            const std::vector<SequenceUnit>& units)
+{
+    auto appendSpace = [&](const Fraction& duration) {
+        if (duration > Fraction(0, 1)) {
+            content.appendSpace(toMnxFractionValue(duration).reduced());
+        }
+    };
+
+    Fraction pos = ctx.measure->tick();
+    for (const SequenceUnit& unit : units) {
+        appendSpace(unit.range.from - pos);
+        appendContent(content, ctx, unit.chordRests, ContentContext::Sequence);
+        pos = std::max(pos, unit.range.to);
+    }
+    appendSpace(ctx.measure->endTick() - pos);
+}
+
+//---------------------------------------------------------
 //   createSequences
 //---------------------------------------------------------
 
@@ -1197,6 +1284,11 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
     const size_t staves = part->nstaves();
     const track_idx_t partStartTrack = part->trackRange().startTrack;
     auto mnxSequences = mnxMeasure.sequences();
+
+    // When an instrument change splits the measure, this MNX part holds only some of its music.
+    const std::vector<MnxTickRange> active = currentRangesIn(measure);
+    const bool wholeMeasure = active.size() == 1 && active.front().from <= measure->tick()
+                              && active.front().to >= measure->endTick();
 
     for (size_t staffIdx = 0; staffIdx < staves; ++staffIdx) {
         // (sequence index, voice) for each sequence written for this staff
@@ -1217,6 +1309,19 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
 
             if (chordRests.empty()) {
                 continue;
+            }
+
+            std::vector<SequenceUnit> ownedUnits;
+            if (!wholeMeasure) {
+                ownedUnits = ownedSequenceUnits(chordRests);
+                if (ownedUnits.empty()) {
+                    continue; // another instrument's MNX part holds all of this voice
+                }
+                // A measure rest stays whole in the part where the measure starts.
+                if (chordRests.size() == 1 && chordRests.front()->isRest()
+                    && toRest(chordRests.front())->durationType().isMeasure()) {
+                    LOGI() << "Instrument change inside a measure rest; the rest goes to the instrument where the measure starts.";
+                }
             }
 
             auto mnxSequence = mnxSequences.append();
@@ -1258,7 +1363,11 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
             }
 
             ExportContext ctx(part, measure, mnxMeasure, static_cast<staff_idx_t>(staffIdx), voice, mnxSequence.staff());
-            appendContent(mnxSequence.content(), ctx, chordRests, ContentContext::Sequence);
+            if (wholeMeasure) {
+                appendContent(mnxSequence.content(), ctx, chordRests, ContentContext::Sequence);
+            } else {
+                appendSplitMeasureContent(mnxSequence.content(), ctx, ownedUnits);
+            }
             staffSequences.emplace_back(mnxSequences.size() - 1, voice);
         }
 

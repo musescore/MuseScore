@@ -58,6 +58,7 @@ target_sources(iex_mnx PRIVATE
     mnxmodule.h
     imnxconfiguration.h
     internal/export/mnxexportglobal.cpp
+    internal/export/mnxexportinstruments.cpp
     internal/export/mnxexportlayouts.cpp
     internal/export/mnxexportparts.cpp
     internal/export/mnxexportsequences.cpp

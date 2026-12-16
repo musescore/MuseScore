@@ -66,7 +66,7 @@ namespace mu::iex::mnxio {
 //   exportDrumsetKit
 //---------------------------------------------------------
 
-void MnxExporter::exportDrumsetKit(const Part* part, const Instrument* instrument, mnx::Part& mnxPart)
+void MnxExporter::exportDrumsetKit(const Part* part, const Instrument* instrument, mnx::Part& mnxPart, const Fraction& tick)
 {
     IF_ASSERT_FAILED(part && instrument) {
         return;
@@ -80,12 +80,9 @@ void MnxExporter::exportDrumsetKit(const Part* part, const Instrument* instrumen
         return;
     }
 
+    // The staff type where the kit's instrument starts playing gives the kit's staff positions.
     const Staff* staffForKit = part->staff(0);
-    const Measure* firstMeasure = m_score ? m_score->firstMeasure() : nullptr;
-    const StaffType* staffType = nullptr;
-    if (staffForKit && firstMeasure) {
-        staffType = staffForKit->staffType(firstMeasure->tick());
-    }
+    const StaffType* staffType = staffForKit ? staffForKit->staffType(tick) : nullptr;
     if (!staffType) {
         staffType = StaffType::preset(StaffTypes::PERC_DEFAULT);
     }
@@ -173,61 +170,82 @@ static const Clef* clefAtMeasureStart(const Measure* measure, track_idx_t track)
 }
 
 //---------------------------------------------------------
+//   activeAt / activeJustBefore
+//   whether the MNX part being exported holds the music at a point
+//---------------------------------------------------------
+
+static bool activeAt(const std::vector<MnxTickRange>& active, const Fraction& tick)
+{
+    return std::any_of(active.begin(), active.end(), [&](const MnxTickRange& range) { return range.contains(tick); });
+}
+
+// For a point at the end of a stretch of music, such as a clef at the end of a measure.
+static bool activeJustBefore(const std::vector<MnxTickRange>& active, const Fraction& tick)
+{
+    return std::any_of(active.begin(), active.end(), [&](const MnxTickRange& range) {
+        return range.from < tick && tick <= range.to;
+    });
+}
+
+//---------------------------------------------------------
 //   appendClefsForMeasure
 //   export clefs for a single measure
 //---------------------------------------------------------
 
-static void appendClefsForMeasure(const Part* part, const Measure* measure, mnx::part::Measure& mnxMeasure)
+// A part's clef and whether it is hidden, as last written on each of its staves.
+using PrevailingClefs = std::vector<std::optional<std::pair<ClefType, bool> > >;
+
+// @p active holds the stretches of the measure whose music this MNX part holds; see
+// MnxExporter::currentRangesIn. A MuseScore part that changes instruments is exported as one
+// MNX part per instrument, and each writes only the clefs where its instrument plays. Every MNX
+// part starts with the staff's opening clef, because MNX requires one. Where a part starts
+// playing again after another instrument's part, the clef in effect there is written unless it
+// is already the part's clef.
+static void appendClefsForMeasure(const Part* part, const Measure* measure, mnx::part::Measure& mnxMeasure,
+                                  const std::vector<MnxTickRange>& active, PrevailingClefs& prevailing)
 {
     const size_t staves = part->nstaves();
     const TrackRange trackRange = part->trackRange();
-    std::optional<mnx::Array<mnx::part::PositionedClef> > mnxClefs;
 
-    const auto appendClef = [&](ClefType clefType, track_idx_t track, const Fraction& rTick, bool hide) {
-        const auto required = toMnxClef(clefType);
-        if (!required) {
-            /// @todo Export tab clefs when MNX supports them.
-            LOGW() << "Skipping unsupported clef type in MNX export: " << int(clefType);
-            return;
-        }
-        if (!mnxClefs) {
-            mnxClefs = mnxMeasure.ensure_clefs();
-        }
-        auto mnxClef = mnxClefs->append(required->clefSign,
-                                        required->staffPosition,
-                                        required->octaveAdjustment);
-        if (const auto glyph = toMnxClefGlyph(clefType)) {
-            mnxClef.clef().set_glyph(glyph.value());
-        }
-        mnxClef.clef().set_or_clear_hide(hide);
-        if (staves > 1) {
-            const size_t staffIdx = (track - trackRange.startTrack) / VOICES;
-            mnxClef.set_staff(static_cast<int>(staffIdx + 1));
-        }
-        if (rTick.isNotZero()) {
-            mnxClef.ensure_position(mnx::FractionValue(rTick.numerator(), rTick.denominator()));
-        }
+    struct PendingClef {
+        ClefType clefType;
+        size_t staffIdx;
+        Fraction rTick;
+        bool hide;
+        bool onlyIfChanged; // written only if it differs from the part's clef at that point
     };
+    std::vector<PendingClef> pending;
 
     // Clefs at the opening barline. MNX hides a clef without leaving space for it, which is what
     // the staff type's "Show clef" does, and that setting can change only at a barline. It can
     // change with no clef there, so the current clef is repeated to carry the change.
     const Measure* prev = measure->prevMeasure();
+    const bool isFirstMeasure = !prev;
+    const bool activeAtStart = activeAt(active, measure->tick());
+    const bool reentersAtStart = activeAtStart && !isFirstMeasure && !activeJustBefore(active, measure->tick());
     for (track_idx_t track = trackRange.startTrack; track < trackRange.endTrack; track += VOICES) {
+        const size_t staffIdx = (track - trackRange.startTrack) / VOICES;
         const Staff* staff = part->score()->staff(track2staff(track));
         const StaffType* staffType = staff ? staff->staffType(measure->tick()) : nullptr;
-        if (!staffType) {
+        if (!staffType || (!activeAtStart && !isFirstMeasure)) {
             continue;
         }
         const bool showClef = staffType->genClef();
         if (const Clef* clef = clefAtMeasureStart(measure, track)) {
-            appendClef(clef->clefType(), track, Fraction(0, 1), !clef->visible() || !showClef);
+            pending.push_back({ clef->clefType(), staffIdx, Fraction(0, 1), !clef->visible() || !showClef, false });
+            continue;
+        }
+        if (isFirstMeasure) {
+            // MNX requires every part to start with a clef, including one whose instrument plays only later.
+            pending.push_back({ staff->clef(measure->tick()), staffIdx, Fraction(0, 1), !showClef, false });
             continue;
         }
         const StaffType* prevStaffType = prev ? staff->staffType(prev->tick()) : nullptr;
         const bool prevShowClef = prevStaffType ? prevStaffType->genClef() : true;
         if (showClef != prevShowClef) {
-            appendClef(staff->clef(measure->tick()), track, Fraction(0, 1), !showClef);
+            pending.push_back({ staff->clef(measure->tick()), staffIdx, Fraction(0, 1), !showClef, false });
+        } else if (reentersAtStart) {
+            pending.push_back({ staff->clef(measure->tick()), staffIdx, Fraction(0, 1), !showClef, true });
         }
     }
 
@@ -239,11 +257,73 @@ static void appendClefsForMeasure(const Part* part, const Measure* measure, mnx:
         if (rTick.isZero() || (rTick == measure->ticks() && !isLastMeasure)) {
             continue;
         }
+        const bool isActive = rTick == measure->ticks() ? activeJustBefore(active, segment->tick()) : activeAt(active, segment->tick());
+        if (!isActive) {
+            continue;
+        }
         for (track_idx_t track = trackRange.startTrack; track < trackRange.endTrack; track += VOICES) {
             if (const Clef* clef = exportableClef(segment, track, false)) {
-                appendClef(clef->clefType(), track, rTick, !clef->visible());
+                pending.push_back({ clef->clefType(), (track - trackRange.startTrack) / VOICES, rTick, !clef->visible(), false });
             }
         }
+    }
+
+    // Where the part starts playing inside the measure, the clef in effect there.
+    for (const MnxTickRange& range : active) {
+        if (range.from <= measure->tick()) {
+            continue;
+        }
+        for (size_t staffIdx = 0; staffIdx < staves; ++staffIdx) {
+            const Staff* staff = part->staff(staffIdx);
+            const StaffType* staffType = staff ? staff->staffType(range.from) : nullptr;
+            if (staffType) {
+                pending.push_back({ staff->clef(range.from), staffIdx, range.from - measure->tick(), !staffType->genClef(), true });
+            }
+        }
+    }
+
+    // In time order; a clef the score states comes before one the export adds at the same point.
+    std::stable_sort(pending.begin(), pending.end(), [](const PendingClef& a, const PendingClef& b) {
+        if (a.rTick != b.rTick) {
+            return a.rTick < b.rTick;
+        }
+        return !a.onlyIfChanged && b.onlyIfChanged;
+    });
+
+    std::optional<mnx::Array<mnx::part::PositionedClef> > mnxClefs;
+    for (size_t idx = 0; idx < pending.size(); ++idx) {
+        const PendingClef& clef = pending[idx];
+        if (clef.onlyIfChanged) {
+            const bool stated = std::any_of(pending.begin(), pending.begin() + idx, [&](const PendingClef& other) {
+                return !other.onlyIfChanged && other.staffIdx == clef.staffIdx && other.rTick == clef.rTick;
+            });
+            if (stated || prevailing.at(clef.staffIdx) == std::make_pair(clef.clefType, clef.hide)) {
+                continue;
+            }
+        }
+        const auto required = toMnxClef(clef.clefType);
+        if (!required) {
+            /// @todo Export tab clefs when MNX supports them.
+            LOGW() << "Skipping unsupported clef type in MNX export: " << int(clef.clefType);
+            continue;
+        }
+        if (!mnxClefs) {
+            mnxClefs = mnxMeasure.ensure_clefs();
+        }
+        auto mnxClef = mnxClefs->append(required->clefSign,
+                                        required->staffPosition,
+                                        required->octaveAdjustment);
+        if (const auto glyph = toMnxClefGlyph(clef.clefType)) {
+            mnxClef.clef().set_glyph(glyph.value());
+        }
+        mnxClef.clef().set_or_clear_hide(clef.hide);
+        if (staves > 1) {
+            mnxClef.set_staff(static_cast<int>(clef.staffIdx + 1));
+        }
+        if (clef.rTick.isNotZero()) {
+            mnxClef.ensure_position(mnx::FractionValue(clef.rTick.numerator(), clef.rTick.denominator()));
+        }
+        prevailing.at(clef.staffIdx) = std::make_pair(clef.clefType, clef.hide);
     }
 }
 
@@ -252,22 +332,22 @@ static void appendClefsForMeasure(const Part* part, const Measure* measure, mnx:
 //   export the staff configs that change at a measure
 //---------------------------------------------------------
 
-static void appendStaffConfigsForMeasure(const Part* part, const Measure* measure, mnx::part::Measure& mnxMeasure)
+// @p lastWritten holds the state last written on each staff of the MNX part being exported. A
+// staff config replaces the whole staff description, and a part starts from MNX's defaults. A part
+// that changes instruments compares with what it last wrote, not with the previous measure, which
+// may belong to another instrument's part.
+static void appendStaffConfigsForMeasure(const Part* part, const Measure* measure, mnx::part::Measure& mnxMeasure,
+                                         std::vector<MnxStaffConfigState>& lastWritten)
 {
     const size_t staves = part->nstaves();
-    const Measure* prev = measure->prevMeasure();
     for (staff_idx_t staffIdx = 0; staffIdx < staves; ++staffIdx) {
         const Staff* staff = part->staff(staffIdx);
         const StaffType* staffType = staff ? staff->staffType(measure->tick()) : nullptr;
         if (!staffType) {
             continue;
         }
-        // A staff config replaces the whole staff description, and the first measure starts
-        // from MNX's defaults.
         const MnxStaffConfigState state = MnxStaffConfigState::fromStaffType(*staffType);
-        const StaffType* prevStaffType = prev ? staff->staffType(prev->tick()) : nullptr;
-        const MnxStaffConfigState prevState = prevStaffType ? MnxStaffConfigState::fromStaffType(*prevStaffType) : MnxStaffConfigState();
-        if (state == prevState) {
+        if (state == lastWritten.at(staffIdx)) {
             continue;
         }
         auto mnxStaffConfig = mnxMeasure.ensure_staffConfigs().append();
@@ -276,6 +356,7 @@ static void appendStaffConfigsForMeasure(const Part* part, const Measure* measur
         if (staves > 1) {
             mnxStaffConfig.set_staff(static_cast<int>(staffIdx + 1));
         }
+        lastWritten.at(staffIdx) = state;
     }
 }
 
@@ -483,6 +564,11 @@ void MnxExporter::createSlur(const Slur* s)
                                  : toChordRest(s->startElement());
         auto mnxEvent = mnxEventFromCR(startCR);
         auto endEvent = endCR ? mnxEventFromCR(endCR) : std::nullopt;
+        if (mnxEvent && endEvent && mnxPartIdxForChordRest(startCR) != mnxPartIdxForChordRest(endCR)) {
+            // MNX has no slur from one part to another, which is what one across an instrument change would be.
+            LOGW() << "Skipping slur across an instrument change: its ends are in different MNX parts.";
+            return;
+        }
         if (mnxEvent && endEvent) {
             auto mnxSlur = mnxEvent->ensure_slurs().append(endCR->eid().toStdString());
             mnxSlur.set_lineType(toMnxSlurLineType(s->styleType()));
@@ -540,7 +626,13 @@ void MnxExporter::createHairpin(const Hairpin* hairpin)
     }
 
     const size_t mnxMeasureIndex = mnxMeasureIndexFromMeasure(startMeasure);
-    const auto [mnxPartIdx, mnxStaffNum] = mnxPartStaffFromStaffIdx(startStaff->idx());
+    // A hairpin goes to the part of the instrument in effect where it starts.
+    const auto startPartStaff = mnxPartStaffAt(startStaff->idx(), hairpin->tick());
+    if (!startPartStaff) {
+        LOGI() << "Skipping hairpin on an instrument that is not exported.";
+        return;
+    }
+    const auto [mnxPartIdx, mnxStaffNum] = startPartStaff.value();
     auto mnxPart = mnxDocument().parts().at(mnxPartIdx);
     auto mnxMeasure = mnxPart.measures().at(mnxMeasureIndex);
 
@@ -558,9 +650,9 @@ void MnxExporter::createHairpin(const Hairpin* hairpin)
             toMnxFractionValue(endOffset).reduced()));
 
     if (endStaff && endStaff->idx() != startStaff->idx()) {
-        const auto [mnxEndPartIdx, mnxEndStaffNum] = mnxPartStaffFromStaffIdx(endStaff->idx());
-        if (mnxEndPartIdx == mnxPartIdx) {
-            mnxHairpin.set_staffEnd(mnxEndStaffNum);
+        const auto endPartStaff = mnxPartStaffAt(endStaff->idx(), hairpin->tick());
+        if (endPartStaff && endPartStaff->first == mnxPartIdx) {
+            mnxHairpin.set_staffEnd(endPartStaff->second);
         } else {
             LOGW() << "Hairpin ends in a different part and will be exported using the start staff/voice only.";
         }
@@ -626,7 +718,13 @@ void MnxExporter::createOttava(const Ottava* ottava)
     }
 
     const Part* part = staff->part();
-    const auto [mnxPartIdx, mnxStaffNum] = mnxPartStaffFromStaffIdx(staff->idx());
+    // An ottava goes to the part of the instrument in effect where it starts.
+    const auto startPartStaff = mnxPartStaffAt(staff->idx(), ottava->tick());
+    if (!startPartStaff) {
+        LOGI() << "Skipping ottava on an instrument that is not exported.";
+        return;
+    }
+    const auto [mnxPartIdx, mnxStaffNum] = startPartStaff.value();
     const size_t mnxMeasureIndex = mnxMeasureIndexFromMeasure(startMeasure);
     auto mnxPart = mnxDocument().parts().at(mnxPartIdx);
     auto mnxMeasure = mnxPart.measures().at(mnxMeasureIndex);
@@ -702,8 +800,9 @@ void MnxExporter::createArpeggios(const Part* part, const Measure* measure, mnx:
     const TrackRange trackRange = part->trackRange();
     std::unordered_set<const Arpeggio*> exportedArpeggios;
 
+    // A chord of another instrument's MNX part is exported too, but not in this part.
     auto isExportedChord = [this](const Chord* chord) {
-        return chord && m_crToMnxEvent.find(chord) != m_crToMnxEvent.end();
+        return chord && m_crToMnxEvent.find(chord) != m_crToMnxEvent.end() && isCurrentChordRest(chord);
     };
 
     auto isExportableEndpoint = [&](const Note* note) {
@@ -1027,12 +1126,19 @@ static void createPositionedText(const TextBase* text, const Fraction& rTick, in
 //   export dynamics, staff text, etc. for a single measure
 //---------------------------------------------------------
 
-static void exportTextAnnotations(const Part* part, const Measure* measure, mnx::part::Measure& mnxMeasure)
+static void exportTextAnnotations(const Part* part, const Measure* measure, mnx::part::Measure& mnxMeasure,
+                                  const std::vector<MnxTickRange>& active)
 {
     const size_t staves = part->nstaves();
     const track_idx_t partStartTrack = part->trackRange().startTrack;
     constexpr SegmentType timeSegments = SegmentType::Duration;
     for (Segment* segment = measure->first(timeSegments); segment; segment = segment->next(timeSegments)) {
+        // Something at the end of the measure belongs to the instrument playing up to it.
+        const bool isActive = segment->tick() >= measure->endTick() ? activeJustBefore(active, segment->tick())
+                              : activeAt(active, segment->tick());
+        if (!isActive) {
+            continue; // another instrument's MNX part holds the music here
+        }
         const Fraction rTick = segment->rtick();
         for (size_t staffIdx = 0; staffIdx < staves; ++staffIdx) {
             const track_idx_t track = partStartTrack + VOICES * staffIdx;
@@ -1094,55 +1200,106 @@ static bool exportMeasureRepeat(const Part* part, const Measure* measure, mnx::p
 }
 
 //---------------------------------------------------------
+//   createPartMeasures
+//   export the measures of the MNX part being exported (m_currentSplitPart)
+//---------------------------------------------------------
+
+void MnxExporter::createPartMeasures(const Part* part, mnx::Part& mnxPart)
+{
+    IF_ASSERT_FAILED(m_currentSplitPart) {
+        return;
+    }
+    PrevailingClefs prevailingClefs(part->nstaves());
+    std::vector<MnxStaffConfigState> lastStaffConfigs(part->nstaves());
+
+    // Every MNX part has every measure. A measure in which another instrument's part holds all the
+    // music is left empty, apart from the opening clef that every part needs.
+    auto mnxMeasures = mnxPart.measures();
+    for (const Measure* measure = m_score->firstMeasure(); measure; measure = measure->nextMeasure()) {
+        auto mnxMeasure = mnxMeasures.append();
+        const std::vector<MnxTickRange> active = currentRangesIn(measure);
+        const bool isFirstMeasure = !measure->prevMeasure();
+        if (active.empty() && !isFirstMeasure) {
+            continue;
+        }
+
+        appendClefsForMeasure(part, measure, mnxMeasure, active, prevailingClefs);
+        if (active.empty()) {
+            continue;
+        }
+        appendStaffConfigsForMeasure(part, measure, mnxMeasure, lastStaffConfigs);
+        // A measure repeat stands in for the measure's content, so the sequences stay
+        // empty. Measure's constructor has already created them. It goes to the part of the
+        // instrument in effect where the measure starts.
+        if (activeAt(active, measure->tick()) && exportMeasureRepeat(part, measure, mnxMeasure)) {
+            if (active.size() > 1 || active.front().to < measure->endTick()) {
+                LOGI() << "Instrument change inside a measure repeat; the repeat goes to the instrument where the measure starts.";
+            }
+            continue;
+        }
+        createSequences(part, measure, mnxMeasure);
+        exportTextAnnotations(part, measure, mnxMeasure, active);
+        // the items below must come after createSequences.
+        createArpeggios(part, measure, mnxMeasure);
+    }
+}
+
+//---------------------------------------------------------
 //   createParts
 //---------------------------------------------------------
 
+// MNX gives a part one instrument, so a MuseScore part that changes instruments becomes one MNX
+// part for each instrument it plays (see mnxexportinstruments.cpp). Each holds the music only
+// where its instrument plays, and the layout staff draws from all of them.
 bool MnxExporter::createParts()
 {
-    if (!m_score) {
+    if (!m_score || !m_score->firstMeasure()) {
         return false;
     }
 
     auto mnxParts = m_mnxDocument.parts();
-    m_staffToPartStaff.clear();
+    m_partRuns.clear();
+    m_splitParts.clear();
     m_exportedStaves.clear();
     bool hasPart = false;
 
     for (Part* part : m_score->parts()) {
-        bool hasTabStaff = false;
-        const Measure* firstMeasure = m_score->firstMeasure();
-        const Fraction tick = firstMeasure ? firstMeasure->tick() : Fraction(0, 1);
-        for (staff_idx_t s = 0; s < part->nstaves(); ++s) {
-            if (const Staff* staff = part->staff(s)) {
-                if (staff->isTabStaff(tick)) {
-                    hasTabStaff = true;
-                    break;
-                }
+        buildInstrumentRuns(part);
+        std::vector<SplitPart>& splits = m_splitParts[part];
+
+        // Every MNX part of this MuseScore part is created before any is exported, because a part's
+        // music is checked against the others' (ties and slurs that cross an instrument change).
+        size_t exportedCount = 0;
+        for (SplitPart& split : splits) {
+            if (split.key.kind == MnxInstrumentKey::Kind::Tab) {
+                /// @todo Export tab instruments once MNX says when music is shown as tab and has a tab clef.
+                /// Whether music is shown as tab should then be written per part-measure (like staff configs);
+                /// today it is read only where an instrument starts (see mnxInstrumentKey), so a change between
+                /// standard and tab notation within one instrument does not start a new MNX part.
+                LOGI() << "Skipping tab instrument \"" << split.instrument->trackName() << "\" of part \""
+                       << part->partName() << "\" from tick " << split.firstTick.ticks() << " in MNX export.";
+                continue;
             }
-        }
-        if (hasTabStaff) {
-            LOGI() << "Skipping tab part \"" << part->partName() << "\" in MNX export.";
-            continue;
-        }
 
-        auto mnxPart = mnxParts.append();
-        m_mnxDocument.assignId(mnxPart, getOrAssignEID(part).toStdString());
-        hasPart = true;
+            auto mnxPart = mnxParts.append();
+            split.id = splitPartId(part, split.firstTick, exportedCount++);
+            m_mnxDocument.assignId(mnxPart, split.id);
+            split.mnxPartIdx = mnxPart.calcArrayIndex();
+            hasPart = true;
 
-        const String longName = part->longName();
-        if (!longName.isEmpty()) {
-            mnxPart.set_name(longName.toStdString());
-        }
+            const Instrument* instrument = split.instrument;
+            const String longName = instrument->longName();
+            if (!longName.isEmpty()) {
+                mnxPart.set_name(longName.toStdString());
+            }
 
-        const String shortName = part->shortName();
-        if (!shortName.isEmpty()) {
-            mnxPart.set_shortName(shortName.toStdString());
-        }
+            const String shortName = instrument->shortName();
+            if (!shortName.isEmpty()) {
+                mnxPart.set_shortName(shortName.toStdString());
+            }
 
-        mnxPart.set_or_clear_staves(static_cast<int>(part->nstaves()));
+            mnxPart.set_or_clear_staves(static_cast<int>(part->nstaves()));
 
-        const Instrument* instrument = part->instrument();
-        if (instrument) {
             const Interval transpose = instrument->transpose();
             if (!transpose.isZero()) {
                 const Interval mnxTranspose(-transpose.diatonic, -transpose.chromatic);
@@ -1153,33 +1310,27 @@ bool MnxExporter::createParts()
                 mnxTransposition.set_keyFifthsFlipAt(flipAt);
             }
             if (instrument->useDrumset()) {
-                exportDrumsetKit(part, instrument, mnxPart);
+                exportDrumsetKit(part, instrument, mnxPart, split.firstTick);
             }
+        }
+        if (exportedCount == 0) {
+            continue;
         }
 
         for (staff_idx_t s = 0; s < part->nstaves(); ++s) {
             if (const Staff* staff = part->staff(s)) {
-                m_staffToPartStaff.emplace(staff->idx(),
-                                           std::make_pair(mnxPart.calcArrayIndex(), static_cast<int>(s + 1)));
                 m_exportedStaves.push_back(m_score->staff(staff->idx()));
             }
         }
 
-        auto mnxMeasures = mnxPart.measures();
-        for (const Measure* measure = m_score->firstMeasure(); measure; measure = measure->nextMeasure()) {
-            auto mnxMeasure = mnxMeasures.append();
-
-            appendClefsForMeasure(part, measure, mnxMeasure);
-            appendStaffConfigsForMeasure(part, measure, mnxMeasure);
-            // A measure repeat stands in for the measure's content, so the sequences stay
-            // empty. Measure's constructor has already created them.
-            if (exportMeasureRepeat(part, measure, mnxMeasure)) {
+        for (const SplitPart& split : splits) {
+            if (!split.mnxPartIdx) {
                 continue;
             }
-            createSequences(part, measure, mnxMeasure);
-            exportTextAnnotations(part, measure, mnxMeasure);
-            // the items below must come after createSequences.
-            createArpeggios(part, measure, mnxMeasure);
+            auto mnxPart = mnxParts[split.mnxPartIdx.value()];
+            m_currentSplitPart = &split;
+            createPartMeasures(part, mnxPart);
+            m_currentSplitPart = nullptr;
         }
     }
 
