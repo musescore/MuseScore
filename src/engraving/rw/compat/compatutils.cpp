@@ -200,7 +200,7 @@ void CompatUtils::doCompatibilityConversions(MasterScore* masterScore)
         convertLaissezVibArticToTie(masterScore);
     }
 
-    if (masterScore->mscVersion() < 500) {
+    if (masterScore->mscVersion() < 480) {
         removeMMRestElements(masterScore);
     }
 }
@@ -1071,7 +1071,7 @@ void CompatUtils::setMusicSymbolSize470(MStyle& style)
     }
 }
 
-void CompatUtils::setOversizedNoteheads500(MStyle& style)
+void CompatUtils::setOversizedNoteheads480(MStyle& style)
 {
     // Before 4.8, fonts with oversized noteheads always used them
     const IEngravingFontPtr font = engravingFonts()->fontByName(style.styleSt(Sid::musicalSymbolFont).toStdString());
@@ -1125,7 +1125,7 @@ PointF CompatUtils::getAdjustedOffset(EngravingItem* item, PointF offset)
     return offset - defaultOffset;
 }
 
-void CompatUtils::migrateOffset500(EngravingItem* item, PropertyValue& offset)
+void CompatUtils::migrateOffset480(EngravingItem* item, PropertyValue& offset)
 {
     if (!item->isTextBase() && !item->isSpanner() && !item->isSpannerSegment()) {
         return;
@@ -1147,13 +1147,13 @@ void CompatUtils::migrateOffsetPre302(EngravingItem* item, int mscVersion)
     }
 
     PropertyValue offset = item->getProperty(Pid::OFFSET);
-    CompatUtils::migrateOffset500(item, offset);
+    CompatUtils::migrateOffset480(item, offset);
     item->setProperty(Pid::OFFSET, offset);
 }
 
 static void reregisterInstrumentChanges(Score* score)
 {
-    /* When reading the <5.0 InstrumentChange MMRest copy, it has overwritten the Part's InstrumentList
+    /* When reading the <4.8 InstrumentChange MMRest copy, it has overwritten the Part's InstrumentList
      * entry for this segment's tick. Deleting the copies unregistered their Instruments from the
      * InstrumentList. So we need to restore the InstrumentList entries with the originals. */
     for (MeasureBase* mb = score->first(); mb; mb = mb->next()) {
@@ -1178,7 +1178,7 @@ static void reregisterInstrumentChanges(Score* score)
 
 void CompatUtils::removeMMRestElements(MasterScore* masterScore)
 {
-    // <5.0 MMRests had copies of underlying elements. We now move the element when toggling the rests.
+    // <4.8 MMRests had copies of underlying elements. We now move the element when toggling the rests.
     // Remove redundant copies which are written to the file
 
     for (Score* score : masterScore->scoreList()) {
@@ -1253,7 +1253,7 @@ void CompatUtils::useOversizedNoteheadSymbol(Symbol* symbol)
 
 void CompatUtils::readChordLinePath(ChordLine* chordLine, XmlReader& e)
 {
-    /* Before 5.0, a manually edited chord line stored its whole path.
+    /* Before 4.8, a manually edited chord line stored its whole path.
      * Now only the offsets of its points from the default shape are stored. */
 
     std::vector<PointF> points;

@@ -316,16 +316,16 @@ target_sources(engraving PRIVATE
     rw/read460/connectorinforeader.cpp
     rw/read460/connectorinforeader.h
 
-    rw/read500/read500.cpp
-    rw/read500/read500.h
-    rw/read500/staffread.cpp
-    rw/read500/staffread.h
-    rw/read500/measureread.cpp
-    rw/read500/measureread.h
-    rw/read500/readcontext.cpp
-    rw/read500/readcontext.h
-    rw/read500/tread.cpp
-    rw/read500/tread.h
+    rw/read480/read480.cpp
+    rw/read480/read480.h
+    rw/read480/staffread.cpp
+    rw/read480/staffread.h
+    rw/read480/measureread.cpp
+    rw/read480/measureread.h
+    rw/read480/readcontext.cpp
+    rw/read480/readcontext.h
+    rw/read480/tread.cpp
+    rw/read480/tread.h
 
     rw/compat/readstyle.cpp
     rw/compat/readstyle.h
@@ -475,12 +475,12 @@ set_source_files_properties(
     rw/read460/tread.cpp
     rw/read460/connectorinforeader.cpp
     
-    #rw/read500/read500.cpp
-    rw/read500/staffread.cpp
-    rw/read500/measureread.cpp
-    rw/read500/readcontext.cpp
-    rw/read500/tread.cpp
-    rw/read500/connectorinforeader.cpp
+    #rw/read480/read480.cpp
+    rw/read480/staffread.cpp
+    rw/read480/measureread.cpp
+    rw/read480/readcontext.cpp
+    rw/read480/tread.cpp
+    rw/read480/connectorinforeader.cpp
 
     PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
 )

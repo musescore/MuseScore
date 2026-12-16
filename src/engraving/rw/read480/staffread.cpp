@@ -31,7 +31,7 @@
 #include "log.h"
 
 using namespace mu::engraving;
-using namespace mu::engraving::read500;
+using namespace mu::engraving::read480;
 
 void StaffRead::readStaff(Score* score, XmlReader& e, ReadContext& ctx)
 {

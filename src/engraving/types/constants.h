@@ -28,8 +28,8 @@
 namespace mu::engraving {
 struct Constants
 {
-    static constexpr int MSC_VERSION = 500;
-    static constexpr const char* MSC_VERSION_STR = "5.00";
+    static constexpr int MSC_VERSION = 480;
+    static constexpr const char* MSC_VERSION_STR = "4.80";
 
 // History:
 //    1.3   added staff->_barLineSpan

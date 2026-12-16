@@ -45,7 +45,7 @@ class Staff;
 class Tuplet;
 }
 
-namespace mu::engraving::read500 {
+namespace mu::engraving::read480 {
 struct TextStyleMap {
     String name;
     TextStyleType ss;

@@ -607,8 +607,8 @@ enum class MeasureNumberPlacement {
 };
 
 enum class MeasureNumberAvoidance : unsigned char {
-    MOVE_CLEAR,  // < v5.0
-    FIT_IN_GAPS  // >= v5.0
+    MOVE_CLEAR,  // < v4.8
+    FIT_IN_GAPS  // >= v4.8
 };
 
 // P_TYPE::NOTEHEAD_TYPE
@@ -1402,8 +1402,8 @@ enum class LyricsDashSystemStart : unsigned char {
 };
 
 enum class LyricsStackingOrder : unsigned char {
-    LYRICS_AFTER_PEDALS,    // < v5.0
-    LYRICS_BEFORE_DYNAMICS  // >= v5.0
+    LYRICS_AFTER_PEDALS,    // < v4.8
+    LYRICS_BEFORE_DYNAMICS  // >= v4.8
 };
 
 enum class NoteLineEndPlacement : unsigned char {

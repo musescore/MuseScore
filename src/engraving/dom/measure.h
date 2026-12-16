@@ -43,7 +43,7 @@ namespace mu::engraving::read460 {
 class MeasureRead;
 }
 
-namespace mu::engraving::read500 {
+namespace mu::engraving::read480 {
 class MeasureRead;
 }
 

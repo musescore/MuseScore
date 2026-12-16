@@ -155,7 +155,7 @@
 
 using namespace muse::draw;
 using namespace mu::engraving;
-using namespace mu::engraving::read500;
+using namespace mu::engraving::read480;
 
 void TRead::readItem(EngravingItem* item, XmlReader& xml, ReadContext& ctx)
 {
@@ -537,8 +537,8 @@ void TRead::readProperty(EngravingItem* item, XmlReader& xml, ReadContext& ctx, 
         v = v.value<PlacementV>() == PlacementV::ABOVE ? PropertyValue(DirectionV::UP) : PropertyValue(DirectionV::DOWN);
     }
 
-    if (pid == Pid::OFFSET && ctx.mscVersion() < 500) {
-        compat::CompatUtils::migrateOffset500(item, v);
+    if (pid == Pid::OFFSET && ctx.mscVersion() < 480) {
+        compat::CompatUtils::migrateOffset480(item, v);
     }
 
     if (!ctx.shouldSkipProperty(pid)) {

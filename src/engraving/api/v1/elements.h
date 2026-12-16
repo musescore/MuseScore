@@ -259,8 +259,8 @@ class EngravingItem : public apiv1::ScoreElement
 
     /** APIDOC
      * Subtype of this element.
-     * For fermatas, this is a FermataType value as of MuseScore 5.0;
-     * prior to 5.0 it was a SymId value (always the "Above" variant).
+     * For fermatas, this is a FermataType value as of MuseScore 4.8;
+     * prior to 4.8 it was a SymId value (always the "Above" variant).
      * @readonly
      * @q_property {Number}
      * @since 4.6
@@ -746,7 +746,7 @@ class EngravingItem : public apiv1::ScoreElement
     ///\since MuseScore 4.6
     Q_PROPERTY(QVariant measureRepeatNumberPos READ measureRepeatNumberPos WRITE setMeasureRepeatNumberPos RESET resetMeasureRepeatNumberPos)
     /// For measure repeats: The offset of the number.
-    ///\since MuseScore 5.0
+    ///\since MuseScore 4.8
     API_PROPERTY(measureRepeatNumberOffset, MEASURE_REPEAT_NUMBER_OFFSET)
 
     /// For lyrics and lyrics lines: The verse they are assigned to.
@@ -828,7 +828,7 @@ class EngravingItem : public apiv1::ScoreElement
     API_PROPERTY(symbol,                  SYMBOL)
     /// For fermatas: The fermata type,
     /// one of PluginAPI::PluginAPI::FermataType values.
-    /// \since MuseScore 5.0
+    /// \since MuseScore 4.8
     API_PROPERTY_T(int, fermataType,      FERMATA_TYPE)
     /// For jumps: Whether to play repeats.
     API_PROPERTY_T(bool, playRepeats,     PLAY_REPEATS)
@@ -1002,7 +1002,7 @@ class EngravingItem : public apiv1::ScoreElement
     /** APIDOC
      * For box lines and their segments: the box height, in spatium units.
      * @q_property {Number}
-     * @since 5.0
+     * @since 4.8
      */
     API_PROPERTY(boxLineHeight,           BOXLINE_HEIGHT)
 
@@ -1010,7 +1010,7 @@ class EngravingItem : public apiv1::ScoreElement
      * For box lines and their segments: whether the box is centred on the staff
      * instead of being placed above or below it.
      * @q_property {Boolean}
-     * @since 5.0
+     * @since 4.8
      */
     API_PROPERTY_T(bool, boxLineCenterOnStaff, BOXLINE_CENTER_ON_STAFF)
 
@@ -2068,7 +2068,7 @@ class Measure : public MeasureBase
     /// measure.measureNumber + measure.measureNumberOffset
     /// \endcode
     /// where \p measure is the relevant \ref Measure object.
-    /// \since MuseScore 5.0
+    /// \since MuseScore 4.8
     /// \see Measure::measureNumberOffset
     Q_PROPERTY(int measureNumber READ measureNumber)
     /// \brief Compatibility alias for \ref measureNumber. Do not use in new code.
@@ -2076,14 +2076,14 @@ class Measure : public MeasureBase
     Q_PROPERTY(int no READ measureNumber)
 
     /// \brief The measure number offset of this measure.
-    /// \since MuseScore 5.0
+    /// \since MuseScore 4.8
     API_PROPERTY_T(int, measureNumberOffset, MEASURE_NUMBER_OFFSET)
     /// \brief Compatibility alias for \ref measureNumberOffset. Do not use in new code.
     /// \since MuseScore 4.6
     API_PROPERTY_T(int, noOffset, MEASURE_NUMBER_OFFSET)
 
     /// \brief Whether this measure is excluded from measure numbering.
-    /// \since MuseScore 5.0
+    /// \since MuseScore 4.8
     API_PROPERTY_T(bool, excludeFromNumbering, EXCLUDE_FROM_NUMBERING)
     /// \brief Compatibility alias for \ref measureNumberOffset. Do not use in new code.
     /// \since MuseScore 4.6
@@ -2297,7 +2297,7 @@ class Ornament : public EngravingItem
     /// Whether this ornament displays a cue note.
     Q_PROPERTY(bool showCueNote READ showCueNote)
     /// The chord containing this ornament's displayed cue note, if one exists.
-    /// \since MuseScore 5.0
+    /// \since MuseScore 4.8
     Q_PROPERTY(apiv1::Chord * cueNoteChord READ cueNoteChord)
     /// The accidental for the interval above the attached note.
     Q_PROPERTY(apiv1::EngravingItem * accidentalAbove READ accidentalAbove)

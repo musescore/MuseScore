@@ -19,7 +19,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-#include "read500.h"
+#include "read480.h"
 
 #include "../editing/editerror.h"
 #include "../editing/mscoreview.h"
@@ -65,9 +65,9 @@
 #include "log.h"
 
 using namespace mu::engraving;
-using namespace mu::engraving::read500;
+using namespace mu::engraving::read480;
 
-muse::Ret Read500::readScoreFile(Score* score, XmlReader& e, rw::ReadInOutData* data)
+muse::Ret Read480::readScoreFile(Score* score, XmlReader& e, rw::ReadInOutData* data)
 {
     ReadContext ctx(score);
     if (data) {
@@ -117,7 +117,7 @@ muse::Ret Read500::readScoreFile(Score* score, XmlReader& e, rw::ReadInOutData* 
     return muse::make_ok();
 }
 
-bool Read500::readScoreTag(Score* score, XmlReader& e, ReadContext& ctx)
+bool Read480::readScoreTag(Score* score, XmlReader& e, ReadContext& ctx)
 {
     std::vector<int> sysStaves;
     while (e.readNextStartElement()) {
@@ -325,7 +325,7 @@ bool Read500::readScoreTag(Score* score, XmlReader& e, ReadContext& ctx)
     return true;
 }
 
-bool Read500::preparePasteDurationElement(Score* score, const Fraction& tick, const Fraction& ticks, const track_idx_t track)
+bool Read480::preparePasteDurationElement(Score* score, const Fraction& tick, const Fraction& ticks, const track_idx_t track)
 {
     Measure* destinationMeasure = score->undoGetMeasure(tick);
     IF_ASSERT_FAILED(destinationMeasure) {
@@ -354,7 +354,7 @@ bool Read500::preparePasteDurationElement(Score* score, const Fraction& tick, co
     return true;
 }
 
-void Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
+void Read480::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
 {
     assert(dst->isType(SegmentType::Duration));
 
@@ -878,7 +878,7 @@ void Read500::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
     }
 }
 
-void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
+void Read480::pasteSymbols(XmlReader& e, ChordRest* dst)
 {
     Score* score = dst->score();
     Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
@@ -1224,13 +1224,13 @@ void Read500::pasteSymbols(XmlReader& e, ChordRest* dst)
     } // inner while readNextstartElement()
 }
 
-void Read500::readTremoloCompat(compat::TremoloCompat* tc, XmlReader& xml)
+void Read480::readTremoloCompat(compat::TremoloCompat* tc, XmlReader& xml)
 {
     ReadContext ctx(static_cast<EngravingObject*>(tc->parent)->score(), /* pasteMode = */ true);
     TRead::read(tc, xml, ctx);
 }
 
-void Read500::doReadItem(EngravingItem* item, XmlReader& xml)
+void Read480::doReadItem(EngravingItem* item, XmlReader& xml)
 {
     ReadContext ctx(item->score(), /* pasteMode = */ true);
     TRead::readItem(item, xml, ctx);

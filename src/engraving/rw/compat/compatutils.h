@@ -57,12 +57,12 @@ public:
     static void setTextLineTextPositionFromAlign(TextLineBase* tl);
     static void resetHookHeightSign(TextLineBase* tl);
     static void setMusicSymbolSize470(MStyle& style);
-    static void setOversizedNoteheads500(MStyle& style);
+    static void setOversizedNoteheads480(MStyle& style);
     static Spatium convertPre470FrameRadius(double frameRadius);
     static void convertPre470ImageSize(Image* image);
     static void doMigrateNoteParens(EngravingItem* item);
     static PointF getAdjustedOffset(EngravingItem* item, PointF offset);
-    static void migrateOffset500(EngravingItem* item, PropertyValue& offset);
+    static void migrateOffset480(EngravingItem* item, PropertyValue& offset);
     static void migrateOffsetPre302(EngravingItem* item, int mscVersion);
     static void readChordLinePath(ChordLine* chordLine, XmlReader& e);
     static void useOversizedNoteheadSymbol(Symbol* symbol);
