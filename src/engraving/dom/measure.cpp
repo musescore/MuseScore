@@ -2885,7 +2885,8 @@ Measure* Measure::mmRestLast() const
 {
     assert(isMMRest());
     if (next()) {
-        return toMeasure(next()->prev());
+        // While frames are hidden, next() is the measure after a frame
+        return next()->prevMeasure();
     }
     return score()->lastMeasure();
 }
