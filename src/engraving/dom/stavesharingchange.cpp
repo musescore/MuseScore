@@ -67,7 +67,7 @@ String StaveSharingChange::accessibleInfo() const
 {
     const StaveSharingState* state = staveSharingState();
     if (state && state->isReset()) {
-        return TranslatableString("engraving", u"Reset stave sharing change(s)", nullptr, 1).translated();
+        return TranslatableString("engraving", u"Stave sharing reset").translated();
     }
 
     return EngravingItem::accessibleInfo();
