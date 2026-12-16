@@ -115,8 +115,18 @@ AbstractElementPopup {
                 spacing: 4
 
                 model: [
-                    { text: qsTrc("notation", "Default"), iconCode: IconCode.STAVE_SHARING_RESET, value: true },
-                    { text: qsTrc("notation", "Custom"), iconCode: IconCode.STAVE_SHARING_SETTINGS, value: false }
+                    {
+                        text: qsTrc("notation", "Default"),
+                        description: qsTrc("notation", "Allocate instruments to staves and voices automatically following the rules in Style > Stave sharing until the next stave sharing change."),
+                        iconCode: IconCode.STAVE_SHARING_RESET,
+                        value: true
+                    },
+                    {
+                        text: qsTrc("notation", "Custom"),
+                        description: qsTrc("notation", "Choose how instruments are allocated onto staves and voices manually until the next stave sharing change."),
+                        iconCode: IconCode.STAVE_SHARING_SETTINGS,
+                        value: false
+                    }
                 ]
 
                 delegate: FlatRadioButton {
