@@ -48,8 +48,6 @@
 
 #include "mscoreview.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 using ElementPair = std::pair<EngravingItem*, int>; // element and its index as a child
 
@@ -809,6 +807,7 @@ EngravingItem* Score::nextElement()
         case ElementType::OTTAVA_SEGMENT:
         case ElementType::TRILL_SEGMENT:
         case ElementType::VIBRATO_SEGMENT:
+        case ElementType::BOXLINE_SEGMENT:
         case ElementType::LET_RING_SEGMENT:
         case ElementType::GRADUAL_TEMPO_CHANGE_SEGMENT:
         case ElementType::PALM_MUTE_SEGMENT:
@@ -1071,6 +1070,7 @@ EngravingItem* Score::prevElement()
         case ElementType::OTTAVA_SEGMENT:
         case ElementType::TRILL_SEGMENT:
         case ElementType::VIBRATO_SEGMENT:
+        case ElementType::BOXLINE_SEGMENT:
         case ElementType::PEDAL_SEGMENT: {
             SpannerSegment* s = toSpannerSegment(e);
             Spanner* sp = s->spanner();
@@ -1104,8 +1104,8 @@ EngravingItem* Score::prevElement()
                         return annotation;
                     }
                 }
-                EngravingItem* el = startSeg->lastElementOfSegment(staffId);
-                if (stEl->isChordRest() || stEl->isNote()) {
+
+                if (stEl && (stEl->isChordRest() || stEl->isNote())) {
                     ChordRest* cr = startSeg->cr(stEl->track());
                     if (cr) {
                         EngravingItem* elCr = cr->lastElementBeforeSegment();
@@ -1113,6 +1113,21 @@ EngravingItem* Score::prevElement()
                             return elCr;
                         }
                     }
+                }
+
+                EngravingItem* el = startSeg->lastElementOfSegment(staffId);
+                // Nothing on this staff at the start (a note held through it): walk back
+                for (Segment* seg = startSeg->prev1MMenabled(); !el && seg; seg = seg->prev1MMenabled()) {
+                    if (Spanner* spanner = seg->lastSpanner(staffId)) {
+                        return spanner->spannerSegments().front();
+                    }
+                    if (EngravingItem* annotation = seg->lastAnnotation(staffId)) {
+                        return annotation;
+                    }
+                    el = seg->lastElementOfSegment(staffId);
+                }
+                if (!el) {
+                    break;
                 }
                 if (el->isChord()) {
                     return toChord(el)->lastElementBeforeSegment();

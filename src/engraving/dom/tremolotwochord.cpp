@@ -37,7 +37,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -54,7 +53,7 @@ static const ElementStyle TREMOLO_STYLE {
 //   Tremolo
 //---------------------------------------------------------
 
-TremoloTwoChord::TremoloTwoChord(Chord* parent)
+TremoloTwoChord::TremoloTwoChord(DummyParentOr<Chord> parent)
     : BeamBase(ElementType::TREMOLO_TWOCHORD, parent, ElementFlag::MOVABLE)
 {
     initElementStyle(&TREMOLO_STYLE);

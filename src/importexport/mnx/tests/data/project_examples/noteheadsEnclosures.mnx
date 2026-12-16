@@ -1,0 +1,269 @@
+{
+    "mnx": {
+        "version": 1
+    },
+    "global": {
+        "measures": [
+            {
+                "key": {
+                    "fifths": 0
+                },
+                "time": {
+                    "count": 4,
+                    "unit": 4
+                }
+            },
+            {},
+            {},
+            {},
+            {}
+        ]
+    },
+    "parts": [
+        {
+            "id": "P1",
+            "name": "Flute",
+            "measures": [
+                {
+                    "clefs": [
+                        {
+                            "clef": {
+                                "sign": "G",
+                                "staffPosition": -2
+                            }
+                        }
+                    ],
+                    "sequences": [
+                        {
+                            "content": [
+                                {
+                                    "duration": {
+                                        "base": "quarter"
+                                    },
+                                    "notes": [
+                                        {
+                                            "pitch": {
+                                                "octave": 5,
+                                                "step": "C"
+                                            },
+                                            "notehead": {
+                                                "shape": "slashed"
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "duration": {
+                                        "base": "quarter"
+                                    },
+                                    "notes": [
+                                        {
+                                            "pitch": {
+                                                "octave": 5,
+                                                "step": "D"
+                                            },
+                                            "notehead": {
+                                                "shape": "backSlashed"
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "duration": {
+                                        "base": "quarter"
+                                    },
+                                    "notes": [
+                                        {
+                                            "pitch": {
+                                                "octave": 5,
+                                                "step": "E"
+                                            },
+                                            "notehead": {
+                                                "shape": "circled"
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "duration": {
+                                        "base": "quarter"
+                                    },
+                                    "notes": [
+                                        {
+                                            "pitch": {
+                                                "octave": 5,
+                                                "step": "F"
+                                            },
+                                            "notehead": {
+                                                "shape": "square"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "sequences": [
+                        {
+                            "content": [
+                                {
+                                    "duration": {
+                                        "base": "quarter"
+                                    },
+                                    "notes": [
+                                        {
+                                            "pitch": {
+                                                "octave": 4,
+                                                "step": "G"
+                                            },
+                                            "notehead": {
+                                                "shape": "custom",
+                                                "glyph": "noteShapeTriangleUpBlack"
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "duration": {
+                                        "base": "quarter"
+                                    },
+                                    "notes": [
+                                        {
+                                            "pitch": {
+                                                "octave": 4,
+                                                "step": "A"
+                                            },
+                                            "notehead": {
+                                                "shape": "diamond",
+                                                "glyph": "noteheadDiamondWhole"
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "duration": {
+                                        "base": "quarter"
+                                    },
+                                    "notes": [
+                                        {
+                                            "pitch": {
+                                                "octave": 4,
+                                                "step": "B"
+                                            },
+                                            "notehead": {
+                                                "shape": "custom",
+                                                "glyph": "noteheadXOrnateEllipse"
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "duration": {
+                                        "base": "quarter"
+                                    },
+                                    "rest": {
+                                        "markings": {
+                                            "enclosure": {
+                                                "symbol": "parentheses"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "sequences": [
+                        {
+                            "content": [
+                                {
+                                    "duration": {
+                                        "base": "half"
+                                    },
+                                    "notes": [
+                                        {
+                                            "pitch": {
+                                                "octave": 5,
+                                                "step": "C",
+                                                "alter": 1
+                                            },
+                                            "accidentalDisplay": {
+                                                "show": true,
+                                                "enclosure": {
+                                                    "symbol": "brackets"
+                                                }
+                                            },
+                                            "markings": {
+                                                "enclosure": {
+                                                    "symbol": "parentheses"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "duration": {
+                                        "base": "half"
+                                    },
+                                    "notes": [
+                                        {
+                                            "pitch": {
+                                                "octave": 5,
+                                                "step": "E"
+                                            }
+                                        },
+                                        {
+                                            "pitch": {
+                                                "octave": 5,
+                                                "step": "G"
+                                            },
+                                            "markings": {
+                                                "enclosure": {
+                                                    "symbol": "brackets"
+                                                }
+                                            },
+                                            "notehead": {
+                                                "shape": "x"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {
+                                "markings": {
+                                    "enclosure": {
+                                        "symbol": "parentheses"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "sequences": [
+                        {
+                            "content": [],
+                            "fullMeasure": {
+                                "markings": {
+                                    "enclosure": {
+                                        "symbol": "brackets"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

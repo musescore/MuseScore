@@ -403,6 +403,7 @@ enum class ElementType {
     HARMONIC_MARK_SEGMENT = int(mu::engraving::ElementType::HARMONIC_MARK_SEGMENT),
     PICK_SCRAPE_SEGMENT   = int(mu::engraving::ElementType::PICK_SCRAPE_SEGMENT),
     TEXTLINE_SEGMENT      = int(mu::engraving::ElementType::TEXTLINE_SEGMENT),
+    BOXLINE_SEGMENT       = int(mu::engraving::ElementType::BOXLINE_SEGMENT),
     VOLTA_SEGMENT         = int(mu::engraving::ElementType::VOLTA_SEGMENT),
     PEDAL_SEGMENT         = int(mu::engraving::ElementType::PEDAL_SEGMENT),
     LYRICSLINE_SEGMENT    = int(mu::engraving::ElementType::LYRICSLINE_SEGMENT),
@@ -435,9 +436,11 @@ enum class ElementType {
     WHAMMY_BAR            = int(mu::engraving::ElementType::WHAMMY_BAR),
     RASGUEADO             = int(mu::engraving::ElementType::RASGUEADO),
     HARMONIC_MARK         = int(mu::engraving::ElementType::HARMONIC_MARK),
+    PICK_SCRAPE           = int(mu::engraving::ElementType::PICK_SCRAPE),
     TEXTLINE              = int(mu::engraving::ElementType::TEXTLINE),
     TEXTLINE_BASE         = int(mu::engraving::ElementType::TEXTLINE_BASE),
     NOTELINE              = int(mu::engraving::ElementType::NOTELINE),
+    BOXLINE               = int(mu::engraving::ElementType::BOXLINE),
     LYRICSLINE            = int(mu::engraving::ElementType::LYRICSLINE),
     PARTIAL_LYRICSLINE    = int(mu::engraving::ElementType::PARTIAL_LYRICSLINE),
     GLISSANDO             = int(mu::engraving::ElementType::GLISSANDO),
@@ -1359,6 +1362,7 @@ enum class FermataType {
     Long       = int(mu::engraving::FermataType::Long),
     LongHenze  = int(mu::engraving::FermataType::LongHenze),
     VeryLong   = int(mu::engraving::FermataType::VeryLong),
+    Curlew     = int(mu::engraving::FermataType::Curlew),
 };
 Q_ENUM_NS(FermataType);
 
@@ -1475,6 +1479,7 @@ enum class StaffGroup {
     STANDARD   = int(mu::engraving::StaffGroup::STANDARD),
     PERCUSSION = int(mu::engraving::StaffGroup::PERCUSSION),
     TAB        = int(mu::engraving::StaffGroup::TAB),
+    JIANPU     = int(mu::engraving::StaffGroup::JIANPU),
 };
 Q_ENUM_NS(StaffGroup);
 
@@ -1512,6 +1517,7 @@ enum class StaffTypes {
     TAB_8SIMPLE    = int(mu::engraving::StaffTypes::TAB_8SIMPLE),
     TAB_9SIMPLE    = int(mu::engraving::StaffTypes::TAB_9SIMPLE),
     TAB_10SIMPLE   = int(mu::engraving::StaffTypes::TAB_10SIMPLE),
+    JIANPU         = int(mu::engraving::StaffTypes::JIANPU),
     PERC_DEFAULT   = int(mu::engraving::StaffTypes::PERC_DEFAULT),
     TAB_DEFAULT    = int(mu::engraving::StaffTypes::TAB_DEFAULT),
 };
@@ -4741,6 +4747,12 @@ enum class SymId {
     accidentalNaturalParens = int(mu::engraving::SymId::accidentalNaturalParens),
     accidentalSharpParens = int(mu::engraving::SymId::accidentalSharpParens),
     accidentalDoubleSharpParens = int(mu::engraving::SymId::accidentalDoubleSharpParens),
+
+    noteheadBlackOversized = int(mu::engraving::SymId::noteheadBlackOversized),
+    noteheadHalfOversized = int(mu::engraving::SymId::noteheadHalfOversized),
+    noteheadWholeOversized = int(mu::engraving::SymId::noteheadWholeOversized),
+    noteheadDoubleWholeOversized = int(mu::engraving::SymId::noteheadDoubleWholeOversized),
+    noteheadDoubleWholeSquareOversized = int(mu::engraving::SymId::noteheadDoubleWholeSquareOversized),
 
     noteLongaUp = int(mu::engraving::SymId::noteLongaUp),
     noteLongaDown = int(mu::engraving::SymId::noteLongaDown),

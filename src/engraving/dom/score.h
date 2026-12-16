@@ -48,11 +48,11 @@
 #include "../editing/cmd.h"
 
 #include "chordlist.h"
+#include "dummyparent.h"
 #include "guitarbend.h"
 #include "input.h"
 #include "mscore.h"
 #include "property.h"
-#include "rootitem.h"
 #include "scoreorder.h"
 #include "segment.h"
 #include "select.h"
@@ -85,8 +85,8 @@ namespace mu::engraving::read460 {
 class Read460;
 }
 
-namespace mu::engraving::read500 {
-class Read500;
+namespace mu::engraving::read480 {
+class Read480;
 }
 
 namespace mu::engraving::write {
@@ -125,6 +125,7 @@ class RehearsalMark;
 class RepeatList;
 struct RepeatSegmentInfo;
 class Rest;
+class RootItem;
 class Score;
 class IEngravingFont;
 class Segment;
@@ -302,7 +303,7 @@ public:
     void scanElements(std::function<void(EngravingItem*)> func) override;
 
     RootItem* rootItem() const { return m_rootItem; }
-    compat::DummyElement* dummy() const { return m_rootItem->dummy(); }
+    DummyParent* dummy() const { return m_dummy; }
 
     ShadowNote* shadowNote() const;
 
@@ -338,7 +339,6 @@ public:
     void cmdToggleHideEmpty();
     void cmdSetHideStaffIfEmptyOverride(staff_idx_t staffIdx, System* system, engraving::AutoOnOff value);
     void cmdMoveRest(Rest*, DirectionV);
-    void cmdMoveLyrics(Lyrics*, DirectionV);
 
     bool appendMeasuresFromScore(Score* score, const Fraction& startTick, const Fraction& endTick);
     bool appendScore(Score*, bool addPageBreak = false, bool addSectionBreak = true);
@@ -361,7 +361,8 @@ public:
     const std::vector<Staff*>& systemObjectStaves() const { return m_systemObjectStaves; }
     const std::vector<Staff*> systemObjectStavesWithTopStaff() const;
 
-    Measure* pos2measure(const PointF&, staff_idx_t* staffIdx, int* pitch, Segment**, PointF* offset) const;
+    MeasureBase* pos2measureBase(const PointF&, bool scanMeasuresOnly, staff_idx_t* staffIdx, int* pitch, Segment**, PointF* offset) const;
+    Measure* pos2measure(const PointF& p, staff_idx_t* staffIdx, int* pitch, Segment** seg, PointF* offset) const;
     void dragPosition(const PointF&, staff_idx_t* staffIdx, Segment**, double spacingFactor = 0.5, bool allowTimeAnchor = false) const;
 
     void undoAddElement(EngravingItem* element, bool addToLinkedStaves = true, bool ctrlModifier = false,
@@ -391,7 +392,7 @@ public:
     void undoChangeParent(EngravingItem* element, EngravingItem* parent, staff_idx_t _staff, bool changeLinksParents = true);
     void undoResetPlayCountTextSettings(BarLine* bl);
     void undoUpdatePlayCountText(Measure* m);
-    void undoChangeBarLineType(BarLine* bl, BarLineType barType, bool allStaves, bool replace = false);
+    void undoChangeBarLineType(Transaction& tx, BarLine* bl, BarLineType barType, bool allStaves, bool replace = false);
 
     void updateInstrumentChangeTranspositions(KeySigEvent& key, Staff* staff, const Fraction& tick);
 
@@ -415,7 +416,14 @@ public:
     Rest* addRest(Segment* seg, track_idx_t track, TDuration d, Tuplet*);
     Chord* addChord(const Fraction& tick, TDuration d, Chord* oc, bool genTie, Tuplet* tuplet);
 
-    Tuplet* addTuplet(ChordRest* destinationChordRest, Fraction ratio, TupletNumberType numberType, TupletBracketType bracketType);
+    Tuplet* addTuplet(Transaction& tx, ChordRest* destinationChordRest, Fraction ratio, TupletNumberType numberType,
+                      TupletBracketType bracketType);
+    Tuplet* addTuplet(Transaction& tx, ChordRest* destinationChordRest, const Fraction& ratio, const TDuration& baseLen,
+                      TupletNumberType numberType, TupletBracketType bracketType);
+    bool canAddTuplet(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen) const;
+    bool canAddTuplet(const Segment* segment, track_idx_t track, const Fraction& ratio, const TDuration& baseLen) const;
+    Fraction tupletEndTick(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen) const;
+    void selectNewTuplet(Tuplet* tuplet);
 
     ChordRest* addClone(ChordRest* cr, const Fraction& tick, const TDuration& d);
     Rest* setRest(const Fraction& tick, track_idx_t track, const Fraction&, bool useDots, Tuplet* tuplet, bool useFullMeasureRest = true);
@@ -431,19 +439,19 @@ public:
     void doUndoRemoveElement(EngravingItem*);
 
     Slur* addSlur(ChordRest* firstChordRest, ChordRest* secondChordRest, const Slur* slurTemplate);
-    TextBase* addText(TextStyleType type, EngravingItem* destinationElement = nullptr);
+    TextBase* addText(TextStyleType type, EngravingItem* destinationElement = nullptr, std::optional<PlacementV> placement = std::nullopt);
 
     void deleteItem(EngravingItem*);
     void deleteMeasures(MeasureBase* firstMeasure, MeasureBase* lastMeasure, bool preserveTies = false);
     void restoreInitialKeySigAndTimeSig();
     void reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbLast);
-    void cmdDeleteSelection();
+    void cmdDeleteSelection(Transaction& tx);
     std::vector<ChordRest*> deleteRange(Segment* segStart, Segment* segEnd, track_idx_t trackStart, track_idx_t trackEnd,
                                         const SelectionFilter& filter, bool selectionContainsMultiNoteChords);
     void cmdFullMeasureRest();
 
     void startCmd(const TranslatableString& actionName);             // start undoable command
-    void endCmd(bool rollback = false, bool layoutAllParts = false, bool keepRolledBackElements = false); // end undoable command
+    muse::Ret endCmd(bool rollback = false, bool layoutAllParts = false, bool keepRolledBackElements = false); // end undoable command
     void update();
     void undoRedo(bool undo, EditData*);
 
@@ -608,8 +616,6 @@ public:
     int mscVersion() const { return m_mscVersion; }
     void setMscVersion(int v) { m_mscVersion = v; }
 
-    void addLyrics(const Fraction& tick, staff_idx_t staffIdx, const String&);
-
     void updateSwing();
 
     void updateCapo(bool ignoreNotationUpdate = false);
@@ -635,10 +641,10 @@ public:
     void lassoSelectEnd();
 
     Page* searchPage(const PointF&) const;
-    std::vector<System*> searchSystem(const PointF& p, const System* preferredSystem = nullptr, double spacingFactor = 0.5,
-                                      double preferredSpacingFactor = 1.0) const;
-    Measure* searchMeasure(const PointF& p, const System* preferredSystem = nullptr, double spacingFactor = 0.5,
-                           double preferredSpacingFactor = 1.0) const;
+    std::vector<System*> searchSystem(const PointF& p, bool includeMeasurelessSystems = true, const System* preferredSystem = nullptr,
+                                      double spacingFactor = 0.5, double preferredSpacingFactor = 1.0) const;
+    MeasureBase* searchMeasureBase(const PointF& p, bool scanMeasuresOnly = false, const System* preferredSystem = nullptr,
+                                   double spacingFactor = 0.5, double preferredSpacingFactor = 1.0) const;
 
     bool getPosition(Position* pos, const PointF&, voice_idx_t voice) const;
 
@@ -662,6 +668,9 @@ public:
 
     double utick2utime(int tick) const;
     int utime2utick(double utime) const;
+
+    /// For data stored in expanded uticks (e.g. automation curves). With repeats off, all passes map to the same time
+    double utickToPlayedTime(int utick, bool expandRepeats) const;
 
     const TempoTimeline& tempoTimeline() const;
     const TempoTimeline& tempoTimeline(bool expandRepeats) const;
@@ -700,12 +709,12 @@ public:
     void scanElementsInRange(std::function<void(EngravingItem*)> func);
     int fileDivision() const { return m_fileDivision; }   ///< division of current loading *.msc file
     void splitStaff(staff_idx_t staffIdx, int splitPoint);
-    FiguredBass* addFiguredBass();
+    FiguredBass* addFiguredBass(Transaction& tx);
     void expandVoice(Segment* s, track_idx_t track);
     void expandVoice();
 
-    void cmdEnterRest(const TDuration& d);
-    void enterRest(const TDuration& d, InputState* externalInputState = nullptr);
+    void cmdEnterRest(Transaction& tx, const TDuration& d);
+    void enterRest(Transaction& tx, const TDuration& d, InputState* externalInputState = nullptr);
     void addInterval(int, const std::vector<Note*>&);
     void cmdCreateTuplet(ChordRest*, Tuplet*);
 
@@ -767,14 +776,14 @@ public:
         bool ignoreBarLines = false;
     };
 
-    MeasureBase* insertMeasure(ElementType type, MeasureBase* beforeMeasure = nullptr,
+    MeasureBase* insertMeasure(Transaction& tx, ElementType type, MeasureBase* beforeMeasure = nullptr,
                                const InsertMeasureOptions& options = InsertMeasureOptions());
-    MeasureBase* insertBox(ElementType type, MeasureBase* beforeMeasure = nullptr,
+    MeasureBase* insertBox(Transaction& tx, ElementType type, MeasureBase* beforeMeasure = nullptr,
                            const InsertMeasureOptions& options = InsertMeasureOptions());
-    MeasureBase* insertBox(MeasureBase* box, MeasureBase* beforeMeasure = nullptr,
+    MeasureBase* insertBox(Transaction& tx, MeasureBase* box, MeasureBase* beforeMeasure = nullptr,
                            const InsertMeasureOptions& options = InsertMeasureOptions());
 
-    std::list<Score*> scoreList();
+    std::vector<Score*> scoreList();
 
     void appendMeasures(int numMeasures);
 
@@ -798,6 +807,9 @@ public:
 
     std::shared_ptr<IEngravingFont> engravingFont() const { return m_engravingFont; }
     void setEngravingFont(std::shared_ptr<IEngravingFont> f) { m_engravingFont = f; }
+
+    SymId resolveSym(SymId id) const;
+    SymIdList resolveSyms(const SymIdList& symbols) const;
 
     std::vector<staff_idx_t> uniqueStaves() const;
 
@@ -833,17 +845,15 @@ public:
     /// For Scores: returns the excerpt name
     virtual String name() const;
 
-    void cmdTimeDelete();
-    bool checkTimeDelete(Segment* startSegment, Segment* endSegment);
-    void doTimeDelete(Segment* startSegment, Segment* endSegment);
+    void cmdTimeDelete(Transaction& tx);
+    bool checkTimeDelete(Transaction& tx, Segment* startSegment, Segment* endSegment);
+    void doTimeDelete(Transaction& tx, Segment* startSegment, Segment* endSegment);
     void doTimeDeleteForMeasure(Measure*, Segment*, const Fraction&);
 
     void forAllLyrics(std::function<void(Lyrics*)> f);
 
     void updatePaddingTables();
     const PaddingTables& paddingTables() const { return m_paddingTables; }
-
-    void autoUpdateSpatium();
 
     const RangeLocks* systemLocks() const { return &m_systemLocks; }
     void addSystemLock(const RangeLock* lock);
@@ -888,12 +898,11 @@ private:
     friend class read400::Read400;
     friend class read410::Read410;
     friend class read460::Read460;
-    friend class read500::Read500;
+    friend class read480::Read480;
     friend class write::Writer;
 
     static std::set<Score*> validScores;
 
-    Note* getSelectedNote();
     ChordRest* findChordRestEndingBeforeTickInStaffAndVoice(const Fraction& tick, staff_idx_t staffIdx, bool forceVoice,
                                                             voice_idx_t voice) const;
 
@@ -908,6 +917,7 @@ private:
 
     bool trySelectSimilarInRange(EngravingItem* e);
     bool tryExtendSingleSelectionToRange(EngravingItem* e, staff_idx_t staffIdx);
+    bool tryExtendRangeSelectionToElem(EngravingItem* e);
 
     void rebuildTimeSigMap(Measure* m);
 
@@ -997,6 +1007,7 @@ private:
     SelectionFilter m_selectionFilter;
 
     RootItem* m_rootItem = nullptr;
+    DummyParent* m_dummy = nullptr;
     LayoutOptions m_layoutOptions;
 
     muse::async::Channel<EngravingItem*> m_elementDestroyed;

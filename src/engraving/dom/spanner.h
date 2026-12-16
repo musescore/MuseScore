@@ -76,6 +76,7 @@ public:
     //! Detach from the current system's segment list and attach to the given one.
     void moveToSystem(System* s);
     EngravingItem* layoutParent() const override;
+    EngravingItem* accessibleParentItem() const override;
 
     //! A segment is owned by its spanner; a system merely places it, see
     //! setSystem()/moveToSystem(). This overload hides EngravingItem::setOwnershipParent,
@@ -107,7 +108,7 @@ public:
     PropertyValue getProperty(Pid id) const override;
     bool setProperty(Pid id, const PropertyValue& v) override;
     PropertyValue propertyDefault(Pid id) const override;
-    virtual EngravingObject* propertyDelegate(Pid) const override;
+    PropertyDelegate resolvePropertyDelegate(Pid) const override;
     void undoChangeProperty(Pid id, const PropertyValue&, PropertyFlags ps) override;
     using EngravingObject::undoChangeProperty;
 
@@ -188,6 +189,7 @@ public:
     void setTicks(const Fraction&);
 
     bool isVoiceSpecific() const;
+    bool canBeCrossStaff() const;
     track_idx_t track2() const;
     void setTrack2(track_idx_t v);
     track_idx_t effectiveTrack2() const;
@@ -285,7 +287,7 @@ public:
 
 protected:
 
-    Spanner(const ElementType& type, EngravingItem* parent, ElementFlags = ElementFlag::NOTHING);
+    Spanner(const ElementType& type, EngravingObject* parent, ElementFlags = ElementFlag::NOTHING);
     Spanner(const Spanner&);
 
     virtual void doComputeStartElement();
@@ -294,8 +296,6 @@ protected:
     virtual bool isInSpannerMap() const { return true; }
 
 private:
-    bool canBeCrossStaff() const;
-
     friend class SpannerSegment;
 
     EngravingItem* m_startElement = nullptr;

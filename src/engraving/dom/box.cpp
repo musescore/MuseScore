@@ -26,6 +26,7 @@
 
 #include "../editing/elementeditdata.h"
 #include "../editing/editfretboarddiagram.h"
+#include "../editing/transaction/transaction.h"
 
 #include "actionicon.h"
 #include "factory.h"
@@ -42,7 +43,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 using namespace muse::draw;
 
@@ -321,7 +321,6 @@ bool Box::acceptDrop(EditData& data) const
     }
     ElementType t = data.dropElement->type();
     switch (t) {
-    case ElementType::LAYOUT_BREAK:
     case ElementType::TEXT:
     case ElementType::STAFF_TEXT:
     case ElementType::IMAGE:
@@ -344,14 +343,14 @@ bool Box::acceptDrop(EditData& data) const
     default:
         break;
     }
-    return false;
+    return MeasureBase::acceptDrop(data);
 }
 
 //---------------------------------------------------------
 //   drop
 //---------------------------------------------------------
 
-EngravingItem* Box::drop(Transaction&, EditData& data)
+EngravingItem* Box::drop(Transaction& tx, EditData& data)
 {
     EngravingItem* e = data.dropElement;
     if (e->flag(ElementFlag::ON_STAFF)) {
@@ -361,39 +360,9 @@ EngravingItem* Box::drop(Transaction&, EditData& data)
         LOGD("<%s>", e->typeName());
     }
     switch (e->type()) {
-    case ElementType::LAYOUT_BREAK:
-    {
-        LayoutBreak* lb = toLayoutBreak(e);
-        if (pageBreak() || lineBreak()) {
-            if (
-                (lb->isPageBreak() && pageBreak())
-                || (lb->isLineBreak() && lineBreak())
-                || (lb->isSectionBreak() && sectionBreak())
-                ) {
-                //
-                // if break already set
-                //
-                delete lb;
-                break;
-            }
-            for (EngravingItem* elem : el()) {
-                if (elem->isLayoutBreak()) {
-                    score()->undoChangeElement(elem, e);
-                    break;
-                }
-            }
-            break;
-        }
-        lb->setTrack(0);
-        lb->setOwnershipParent(this);
-        score()->undoAddElement(lb);
-        return lb;
-    }
-
     case ElementType::STAFF_TEXT:
     {
         Text* text = Factory::createText(this, TextStyleType::FRAME);
-        text->setOwnershipParent(this);
         text->setXmlText(toStaffText(e)->xmlText());
         score()->undoAddElement(text);
         delete e;
@@ -403,19 +372,19 @@ EngravingItem* Box::drop(Transaction&, EditData& data)
     case ElementType::ACTION_ICON:
         switch (toActionIcon(e)->actionType()) {
         case ActionIconType::VFRAME:
-            score()->insertBox(ElementType::VBOX, this);
+            score()->insertBox(tx, ElementType::VBOX, this);
             break;
         case ActionIconType::TFRAME:
-            score()->insertBox(ElementType::TBOX, this);
+            score()->insertBox(tx, ElementType::TBOX, this);
             break;
         case ActionIconType::FFRAME:
-            score()->insertBox(ElementType::FBOX, this);
+            score()->insertBox(tx, ElementType::FBOX, this);
             break;
         case ActionIconType::HFRAME:
-            score()->insertBox(ElementType::HBOX, this);
+            score()->insertBox(tx, ElementType::HBOX, this);
             break;
         case ActionIconType::MEASURE:
-            score()->insertMeasure(ElementType::MEASURE, this);
+            score()->insertMeasure(tx, ElementType::MEASURE, this);
             break;
         default:
             break;
@@ -429,9 +398,10 @@ EngravingItem* Box::drop(Transaction&, EditData& data)
         score()->undoAddElement(e);
         return e;
     default:
-        return 0;
+        break;
     }
-    return 0;
+
+    return MeasureBase::drop(tx, data);
 }
 
 void Box::manageExclusionFromParts(bool exclude)
@@ -483,7 +453,7 @@ void Box::manageExclusionFromParts(bool exclude)
             MeasureBase* newMB = next() ? next()->getInScore(score, true) : nullptr;
             Score::InsertMeasureOptions options;
             options.cloneBoxToAllParts = false;
-            MeasureBase* newFrame = score->insertBox(type(), newMB, options);
+            MeasureBase* newFrame = score->insertBox(score->transactionManager()->currentOrDummyTransaction(), type(), newMB, options);
             newFrame->setExcludeFromOtherParts(false);
             // newFrame->setSizeIsSpatiumDependent(!titleFrame);
 
@@ -622,6 +592,28 @@ VBox::VBox(Score* parent)
 {
 }
 
+void VBox::add(EngravingItem* e)
+{
+    IF_ASSERT_FAILED(e) {
+        return;
+    }
+    if (e->isLayoutBreak()) {
+        const LayoutBreakType type = toLayoutBreak(e)->layoutBreakType();
+        if (type == LayoutBreakType::LINE) {
+            LOGW("Cannot add %s", e->typeName());
+            return;
+        }
+    }
+    if (e->isActionIcon()) {
+        const ActionIconType type = toActionIcon(e)->actionType();
+        if (type == ActionIconType::SYSTEM_LOCK) {
+            LOGW("Cannot add %s", e->typeName());
+            return;
+        }
+    }
+    Box::add(e);
+}
+
 double VBox::minHeight() const
 {
     return absoluteFromSpatium(10_sp);
@@ -689,6 +681,27 @@ void VBox::startDragGrip(EditData& ed)
         setBoxHeight(Spatium(height() / sp));
     }
     Box::startDragGrip(ed);
+}
+
+bool VBox::acceptDrop(EditData& data) const
+{
+    const EngravingItem* e = data.dropElement;
+    IF_ASSERT_FAILED(e) {
+        return false;
+    }
+    if (e->isLayoutBreak()) {
+        const LayoutBreakType type = toLayoutBreak(e)->layoutBreakType();
+        if (type == LayoutBreakType::LINE) {
+            return false;
+        }
+    }
+    if (e->isActionIcon()) {
+        const ActionIconType type = toActionIcon(e)->actionType();
+        if (type == ActionIconType::SYSTEM_LOCK) {
+            return false;
+        }
+    }
+    return Box::acceptDrop(data);
 }
 
 //---------------------------------------------------------
@@ -966,7 +979,6 @@ TBox::TBox(Score* parent)
     resetProperty(Pid::BOX_HEIGHT);
     m_text  = Factory::createText(this, TextStyleType::FRAME);
     m_text->setLayoutToParentWidth(true);
-    m_text->setOwnershipParent(this);
 }
 
 TBox::TBox(const TBox& tbox)
@@ -1039,7 +1051,6 @@ void TBox::remove(EngravingItem* el)
         LOGD("TBox::remove() - replacing _text");
         m_text = Factory::createText(this, TextStyleType::FRAME);
         m_text->setLayoutToParentWidth(true);
-        m_text->setOwnershipParent(this);
         el->removed();
     } else {
         VBox::remove(el);

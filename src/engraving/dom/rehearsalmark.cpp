@@ -26,8 +26,6 @@
 #include "score.h"
 #include "system.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   rehearsalMarkStyle
@@ -54,7 +52,7 @@ static const ElementStyle additionalRehearsalMarkStyle {
 //   RehearsalMark
 //---------------------------------------------------------
 
-RehearsalMark::RehearsalMark(Segment* parent)
+RehearsalMark::RehearsalMark(DummyParentOr<Segment> parent)
     : TextBase(ElementType::REHEARSAL_MARK, parent, TextStyleType::REHEARSAL_MARK, ElementFlag::ON_STAFF)
 {
     initElementStyle(&rehearsalMarkStyle);

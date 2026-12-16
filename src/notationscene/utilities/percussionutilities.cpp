@@ -70,7 +70,7 @@ std::shared_ptr<Chord> PercussionUtilities::getDrumNoteForPreview(const Drumset*
         up = line > 4;
     }
 
-    auto chord = Factory::makeChord(paletteScoreProvider()->paletteScore()->dummy()->segment());
+    auto chord = Factory::makeChord(paletteScoreProvider()->paletteScore()->dummy());
     chord->setDurationType(DurationType::V_QUARTER);
     chord->setStemDirection(dir);
     chord->setIsUiItem(true);
@@ -78,7 +78,6 @@ std::shared_ptr<Chord> PercussionUtilities::getDrumNoteForPreview(const Drumset*
 
     Note* note = Factory::createNote(chord.get());
     note->setMark(true);
-    note->setOwnershipParent(chord.get());
     note->setTrack(voice);
     note->setPitch(pitch);
     note->setTpcFromPitch();
@@ -97,7 +96,6 @@ std::shared_ptr<Chord> PercussionUtilities::getDrumNoteForPreview(const Drumset*
     chord->add(note);
 
     Stem* stem = Factory::createStem(chord.get());
-    stem->setOwnershipParent(chord.get());
     stem->setBaseLength(up ? -3.0_sp : 3.0_sp);
     engravingRender()->layoutItem(stem);
     chord->add(stem);
@@ -105,19 +103,13 @@ std::shared_ptr<Chord> PercussionUtilities::getDrumNoteForPreview(const Drumset*
     return chord;
 }
 
-/// Opens the percussion shortcut dialog, modifies drumset with user input
-bool PercussionUtilities::editPercussionShortcut(Drumset& drumset, int originPitch)
+void PercussionUtilities::applyPercussionShortcut(Drumset& drumset, int originPitch, const muse::Val& dialogResult)
 {
     IF_ASSERT_FAILED(drumset.isValid(originPitch)) {
-        return false;
+        return;
     }
 
-    const muse::RetVal<muse::Val> rv = openPercussionShortcutDialog(drumset, originPitch);
-    if (!rv.ret) {
-        return false;
-    }
-
-    const QVariantMap vals = rv.val.toQVariant().toMap();
+    const QVariantMap vals = dialogResult.toQVariant().toMap();
 
     drumset.drum(originPitch).shortcut = vals.value("newShortcut").toString();
 
@@ -125,11 +117,9 @@ bool PercussionUtilities::editPercussionShortcut(Drumset& drumset, int originPit
     if (drumset.isValid(conflictShortcutPitch)) {
         drumset.drum(conflictShortcutPitch).shortcut.clear();
     }
-
-    return true;
 }
 
-muse::RetVal<muse::Val> PercussionUtilities::openPercussionShortcutDialog(const Drumset& drumset, int originPitch)
+muse::async::Promise<muse::Val> PercussionUtilities::openPercussionShortcutDialog(const Drumset& drumset, int originPitch)
 {
     muse::UriQuery query("musescore://notation/editpercussionshortcut?modal=true");
 
@@ -147,21 +137,19 @@ muse::RetVal<muse::Val> PercussionUtilities::openPercussionShortcutDialog(const 
     query.addParam("drumsWithShortcut", muse::Val::fromQVariant(drumsWithShortcut));
 
     QVariantList applicationShortcuts;
-    for (const muse::ui::UiAction& action : uiactionsRegister()->actionList()) {
-        muse::shortcuts::Shortcut shortcut = shortcutsRegister()->shortcut(action.code);
-        if (!shortcut.isValid()) {
-            continue;
-        }
+    muse::shortcuts::ShortcutList shortcuts = commandShortcutsRegister()->shortcuts();
+    for (const muse::shortcuts::Shortcut& shortcut : shortcuts) {
+        const auto& info = commandsRegister()->commandInfo(shortcut.command);
         for (const std::string& str : shortcut.sequences) {
             QVariantMap sc;
-            sc ["title"] = action.title.qTranslatedWithoutMnemonic();
+            sc ["title"] = info.title.qTranslatedWithoutMnemonic();
             sc ["shortcut"] = QString::fromStdString(str);
             applicationShortcuts << sc;
         }
     }
     query.addParam("applicationShortcuts", muse::Val::fromQVariant(applicationShortcuts));
 
-    return interactive()->openSync(query);
+    return interactive()->open(query);
 }
 
 QVariantMap PercussionUtilities::drumToQVariantMap(int pitch, const engraving::DrumInstrument& drum)

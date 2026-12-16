@@ -33,9 +33,11 @@
 
 #include "notation/inotation.h"
 #include "notation/inotationelements.h" // IWYU pragma: keep
+#include "notation/notationcommands.h"
 
 // api
 #include "engravingapiv1.h"
+#include "rcommand/commandtypes.h"
 #include "score.h"
 #include "instrument.h"
 #include "cursor.h"
@@ -205,7 +207,9 @@ void PluginAPI::registerQmlTypes()
     qmlRegisterAnonymousType<OrnamentIntervalWrapper>("MuseScore", 3);
     qRegisterMetaType<OrnamentIntervalWrapper*>("OrnamentIntervalWrapper*");
 
+#ifdef QT_QPROCESS_SUPPORTED
     qmlRegisterType<MsProcess>("MuseScore", 3, 0, "QProcess");
+#endif
     qmlRegisterType<FileIO, 1>("FileIO",    3, 0, "FileIO");
 
     qmlTypesRegistered = true;
@@ -253,7 +257,7 @@ PluginAPI::PluginAPI(const muse::modularity::ContextPtr& ctx)
 apiv1::Score* PluginAPI::curScore() const
 {
     if (currentScore()) {
-        return wrap<apiv1::Score>(currentScore(), Ownership::SCORE);
+        return wrap<apiv1::Score>(currentScore());
     }
 
     return nullptr;
@@ -320,7 +324,7 @@ apiv1::Score* PluginAPI::readScore(const QString& name, bool noninteractive)
 
     mu::engraving::Score* score = helper()->readScore(name);
     if (score) {
-        return wrap<apiv1::Score>(score, Ownership::SCORE);
+        return wrap<apiv1::Score>(score);
     }
     return nullptr;
 }
@@ -372,7 +376,7 @@ apiv1::EngravingItem* PluginAPI::newElement(int elementType)
 
     const ElementType type = ElementType(elementType);
     mu::engraving::EngravingItem* e = Factory::createItem(type, score->dummy());
-    return wrap(e, Ownership::PLUGIN);
+    return wrap(e, false);
 }
 
 //---------------------------------------------------------
@@ -413,26 +417,26 @@ apiv1::Score* PluginAPI::newScore(const QString& /*name*/, const QString& part, 
     qApp->processEvents();
     Q_ASSERT(currentScore() == score);
     score->startCmd(TranslatableString("undoableAction", "New score"));
-    return wrap<Score>(score, Ownership::SCORE);
+    return wrap<Score>(score);
 }
 
 void PluginAPI::cmd(const QString& s)
 {
-    static const QMap<QString, QString> COMPAT_CMD_MAP = {
-        { "escape", "command://notation/cancel" },
-        { "cut", "command://notation/cut" },
-        { "copy", "command://notation/copy" },
-        { "paste", "command://notation/paste" },
-        { "paste-half", "notation-paste-half" },
-        { "paste-double", "notation-paste-double" },
-        { "select-all", "notation-select-all" },
-        { "delete", "command://notation/delete" },
-        { "next-chord", "notation-move-right" },
-        { "prev-chord", "notation-move-left" },
-        { "prev-measure", "notation-move-left-quickly" }
+    static const QMap<QString, muse::rcommand::Command> COMPAT_CMD_MAP = {
+        { "escape", notation::CancelCommand::id },
+        { "cut", notation::CutCommand::id },
+        { "copy", notation::CopyCommand::id },
+        { "paste", notation::PasteDefaultCommand::id },
+        { "paste-half", notation::PasteHalfCommand::id },
+        { "paste-double", notation::PasteDoubleCommand::id },
+        { "select-all", notation::SelectAllCommand::id },
+        { "delete", notation::DeleteCommand::id },
+        { "next-chord", notation::MoveRightCommand::id },
+        { "prev-chord", notation::MoveLeftCommand::id },
+        { "prev-measure", notation::MoveLeftQuicklyCommand::id }
     };
 
-    actionsDispatcher()->dispatch(COMPAT_CMD_MAP.value(s, s).toStdString());
+    commandDispatcher()->dispatch(COMPAT_CMD_MAP.value(s, muse::rcommand::Command(s.toStdString())));
 }
 
 void PluginAPI::openLog(const QString&)

@@ -29,7 +29,7 @@
 #include "modularity/ioc.h"
 #include "interactive/iinteractive.h"
 #include "ipaletteconfiguration.h"
-#include "context/iglobalcontext.h"
+#include "project/iprojectsession.h"
 
 #include "ipaletteprovider.h"
 #include "palettemodel.h"
@@ -142,7 +142,7 @@ class UserPaletteController : public AbstractPaletteController, public muse::asy
     Q_OBJECT
 
     muse::GlobalInject<IPaletteConfiguration> configuration;
-    muse::ContextInject<context::IGlobalContext> globalContext = { this };
+    muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
 
     QAbstractItemModel* _model;
@@ -251,8 +251,8 @@ public:
 
     Q_INVOKABLE void resetPalette(const QModelIndex&);
 
-    Q_INVOKABLE bool savePalette(const QModelIndex&);
-    Q_INVOKABLE bool loadPalette(const QModelIndex&);
+    Q_INVOKABLE void savePalette(const QModelIndex&);
+    Q_INVOKABLE void loadPalette(const QModelIndex&);
 
     Q_INVOKABLE void setSearching(bool searching);
     Q_INVOKABLE void setFilter(const QString&);
@@ -301,7 +301,7 @@ private:
     FilterPaletteTreeModel* customElementsPaletteModel();
     AbstractPaletteController* customElementsPaletteController();
 
-    QString getPaletteFilename(bool open, const QString& name = "") const;
+    muse::async::Promise<muse::io::path_t> selectPaletteFile(bool open, const QString& name = "") const;
 
     void doResetPalette(const QModelIndex& index);
 

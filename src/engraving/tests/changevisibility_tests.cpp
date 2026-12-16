@@ -41,14 +41,14 @@
 
 using namespace mu::engraving;
 
-static const String CHANGEVISIBILITY_DATA_DIR(u"changevisibility_data/");
+static const muse::io::path_t CHANGEVISIBILITY_DATA_DIR("changevisibility_data/");
 
 class Engraving_ChangeVisibilityTests : public ::testing::Test
 {
 protected:
     void SetUp() override
     {
-        m_score = ScoreRW::readScore(CHANGEVISIBILITY_DATA_DIR + u"changevisibility.mscx");
+        m_score = ScoreRW::readScore(CHANGEVISIBILITY_DATA_DIR + "changevisibility.mscx");
     }
 
     void TearDown() override

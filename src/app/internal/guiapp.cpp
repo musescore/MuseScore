@@ -1,17 +1,22 @@
 #include "guiapp.h"
 
+#include <QCoreApplication>
+#include <QQuickWindow>
+#include <QTimer>
+
 #include "modularity/ioc.h"
 #include "appshell/internal/istartupscenario.h"
-
-#include "commandlineparser.h"
 
 #include "muse_framework_config.h"
 #include "app_config.h"
 
+#ifdef MUE_ENABLE_CONSOLEAPP
+#include "commandlineparser.h"
+#endif
+
 #include "log.h"
 
 using namespace muse;
-using namespace mu;
 using namespace mu::app;
 using namespace mu::appshell;
 
@@ -76,6 +81,7 @@ void MuseScoreGuiApp::showContextSplash(const muse::modularity::ContextPtr& ctxI
 
 std::shared_ptr<muse::CmdOptions> MuseScoreGuiApp::makeContextOptions(const muse::StringList& args) const
 {
+#ifdef MUE_ENABLE_CONSOLEAPP
     if (args.size() > 0) {
         std::vector<std::string> args_ = args.toStdStringList();
         args_.insert(args_.begin(), "dummy/path/to/app.exe");  // for compatibility
@@ -90,9 +96,12 @@ std::shared_ptr<muse::CmdOptions> MuseScoreGuiApp::makeContextOptions(const muse
         commandLineParser.init();
         commandLineParser.parse(argc, argv.data());
         return commandLineParser.options();
-    } else {
-        return m_appOptions;
     }
+#else
+    UNUSED(args);
+#endif
+
+    return m_appOptions;
 }
 
 QString MuseScoreGuiApp::mainWindowQmlPath(const QString& platform) const
@@ -122,19 +131,75 @@ void MuseScoreGuiApp::doStartupScenario(const muse::modularity::ContextPtr& ctxI
         startupScenario->setStartupScoreFile(file);
     }
 
-    startupScenario->runOnSplashScreen();
-
-    QMetaObject::invokeMethod(qApp, [this, ctxId, startupScenario]() {
-#ifdef MUE_ENABLE_SPLASHSCREEN
-        if (m_splashScreen) {
-            m_splashScreen->close();
-            delete m_splashScreen;
-            m_splashScreen = nullptr;
-        }
+#ifdef MUSE_MODULE_TESTFLOW
+    //! NOTE Nobody answers dialogs during a test case run, they are skipped from the startup
+    if (options->testflow.has_value()) {
+        testflowCmdRunner()->prepare(ctxId, options->testflow.value());
+    }
 #endif
 
-        startupScenario->runAfterSplashScreen();
+    startupScenario->runOnSplashScreen();
+
+    QMetaObject::invokeMethod(qApp, [this, ctxId, startupScenario, options]() {
+        //! NOTE Show the main window only when the startup page is ready, so that the user never sees it unfinished.
+        //! It's shown before the startup actions run, so that their dialogs (e.g. when opening a score) have a visible parent
+        startupScenario->startupPageOpened().onNotify(this, [this, ctxId, startupScenario]() {
+            startupScenario->startupPageOpened().disconnect(this);
+            showMainWindowAndCloseSplash(ctxId);
+        });
+
+        muse::async::Promise<muse::Ret> startup = startupScenario->runAfterSplashScreen();
+
+#ifdef MUSE_MODULE_TESTFLOW
+        //! NOTE Run the test case requested from the command line when the startup page is opened
+        if (options->testflow.has_value()) {
+            startup.onResolve(this, [this, ctxId](const muse::Ret&) {
+                testflowCmdRunner()->run(ctxId);
+            });
+        }
+#endif
     }, Qt::QueuedConnection);
+}
+
+void MuseScoreGuiApp::showMainWindowAndCloseSplash(const muse::modularity::ContextPtr& ctxId)
+{
+    auto it = m_windows.find(ctxId->id);
+    QQuickWindow* window = it != m_windows.end() ? it->second : nullptr;
+    if (!window) {
+        closeSplash();
+        return;
+    }
+
+    //! NOTE Close the splash only after the window has rendered its first frame,
+    //! so that the empty window is never visible
+    auto conn = std::make_shared<QMetaObject::Connection>();
+    *conn = QObject::connect(window, &QQuickWindow::frameSwapped, qApp, [this, conn]() {
+        QObject::disconnect(*conn);
+        closeSplash();
+    }, Qt::QueuedConnection);
+
+    //! NOTE Safety net for the case when the window never renders a frame;
+    //! long enough so that it cannot fire before the first frame of a healthy startup
+    static constexpr int SPLASH_CLOSE_TIMEOUT_MS = 10000;
+    QTimer::singleShot(SPLASH_CLOSE_TIMEOUT_MS, qApp, [this]() {
+        if (m_splashScreen) {
+            LOGW() << "the main window has not rendered any frame, closing the splash screen forcibly";
+            closeSplash();
+        }
+    });
+
+    window->setVisible(true);
+}
+
+void MuseScoreGuiApp::closeSplash()
+{
+#ifdef MUE_ENABLE_SPLASHSCREEN
+    if (m_splashScreen) {
+        m_splashScreen->close();
+        delete m_splashScreen;
+        m_splashScreen = nullptr;
+    }
+#endif
 }
 
 void MuseScoreGuiApp::applyCommandLineOptions(const std::shared_ptr<CmdOptions>& opt)
@@ -144,6 +209,14 @@ void MuseScoreGuiApp::applyCommandLineOptions(const std::shared_ptr<CmdOptions>&
     std::shared_ptr<MuseScoreCmdOptions> options = std::dynamic_pointer_cast<MuseScoreCmdOptions>(opt);
     IF_ASSERT_FAILED(options) {
         return;
+    }
+
+    if (options->network.offline) {
+        networkConfiguration()->setOffline(options->network.offline.value());
+    }
+
+    if (options->audio.outputDisabled) {
+        audioConfiguration()->setOutputDisabled(options->audio.outputDisabled.value());
     }
 
     if (options->app.revertToFactorySettings) {

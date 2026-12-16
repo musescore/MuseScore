@@ -29,7 +29,6 @@
 #include "score.h"
 #include "system.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -38,7 +37,7 @@ namespace mu::engraving {
 //   LayoutBreak
 //---------------------------------------------------------
 
-Spacer::Spacer(Measure* parent)
+Spacer::Spacer(DummyParentOr<Measure> parent)
     : EngravingItem(ElementType::SPACER, parent)
 {
     m_spacerType = SpacerType::UP;

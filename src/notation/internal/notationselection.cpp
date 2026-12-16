@@ -21,8 +21,6 @@
  */
 #include "notationselection.h"
 
-#include <QMimeData>
-
 #include "engraving/dom/score.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/measure.h"
@@ -58,6 +56,11 @@ bool NotationSelection::isNone() const
     return score()->selection().isNone();
 }
 
+bool NotationSelection::isSingle() const
+{
+    return score()->selection().isSingle();
+}
+
 bool NotationSelection::isRange() const
 {
     return score()->selection().isRange();
@@ -74,11 +77,7 @@ Ret NotationSelection::canCopy() const
         return make_ret(Err::EmptySelection);
     }
 
-    if (!score()->selection().canCopy()) {
-        return make_ret(Err::SelectCompleteTupletOrTremolo);
-    }
-
-    return muse::make_ok();
+    return score()->selection().canCopy();
 }
 
 muse::ByteArray NotationSelection::mimeData() const
@@ -86,17 +85,9 @@ muse::ByteArray NotationSelection::mimeData() const
     return score()->selection().mimeData();
 }
 
-QMimeData* NotationSelection::qMimeData() const
+muse::String NotationSelection::mimeType() const
 {
-    QString mimeType = score()->selection().mimeType();
-    if (mimeType.isEmpty()) {
-        return nullptr;
-    }
-
-    QMimeData* mimeData = new QMimeData();
-    mimeData->setData(mimeType, score()->selection().mimeData().toQByteArray());
-
-    return mimeData;
+    return score()->selection().mimeType();
 }
 
 EngravingItem* NotationSelection::element() const
@@ -167,6 +158,11 @@ MeasureBase* NotationSelection::endMeasureBase() const
     return score()->selection().endMeasureBase();
 }
 
+std::vector<MeasureBase*> NotationSelection::measureBasesInSelection() const
+{
+    return score()->selection().measureBasesInSelection();
+}
+
 std::vector<System*> NotationSelection::selectedSystems() const
 {
     return score()->selection().selectedSystems();
@@ -187,7 +183,12 @@ bool NotationSelection::elementsSelected(const mu::engraving::ElementTypeSet& ty
     return score()->selection().elementsSelected(types);
 }
 
-void NotationSelection::select(SelectionTarget target)
+bool NotationSelection::isOnSharedStave() const
+{
+    return score()->selection().isOnSharedStave();
+}
+
+muse::Ret NotationSelection::select(SelectionTarget target)
 {
     //! TODO It's better to change the implementation,
     // instead of calling different methods, it's better to do this:
@@ -197,9 +198,11 @@ void NotationSelection::select(SelectionTarget target)
     case SelectionTarget::Undefined:
         break;
     case SelectionTarget::FirstItem:
+    case SelectionTarget::BeginScore:
         selectFirstElement();
         break;
     case SelectionTarget::LastItem:
+    case SelectionTarget::EndScore:
         selectLastElement();
         break;
     case SelectionTarget::NextItem:
@@ -208,10 +211,10 @@ void NotationSelection::select(SelectionTarget target)
     case SelectionTarget::PrevItem:
         moveSelection(MoveDirection::Left, MoveSelectionType::EngravingItem);
         break;
-    case SelectionTarget::NextSegmentItem:
+    case SelectionTarget::NextSegment:
         moveSegmentSelection(MoveDirection::Right);
         break;
-    case SelectionTarget::PrevSegmentItem:
+    case SelectionTarget::PrevSegment:
         moveSegmentSelection(MoveDirection::Left);
         break;
     case SelectionTarget::NextChord:
@@ -243,6 +246,12 @@ void NotationSelection::select(SelectionTarget target)
         break;
     case SelectionTarget::PrevSystem:
         moveSelection(MoveDirection::Left, MoveSelectionType::System);
+        break;
+    case SelectionTarget::BeginSystem:
+        return make_ret(Ret::Code::NotImplemented);
+        break;
+    case SelectionTarget::EndSystem:
+        return make_ret(Ret::Code::NotImplemented);
         break;
     case SelectionTarget::AboveStaff:
         moveSelection(MoveDirection::Up, MoveSelectionType::Track);
@@ -287,9 +296,11 @@ void NotationSelection::select(SelectionTarget target)
         selectSection();
         break;
     }
+
+    return make_ret(Ret::Code::Ok);
 }
 
-void NotationSelection::addToSelection(SelectionTarget target)
+muse::Ret NotationSelection::addToSelection(SelectionTarget target)
 {
     switch (target) {
     case SelectionTarget::NextChord:
@@ -310,13 +321,75 @@ void NotationSelection::addToSelection(SelectionTarget target)
     case SelectionTarget::BelowStaff:
         addToSelection(MoveDirection::Down, MoveSelectionType::Track);
         break;
-    default:
-        NOT_SUPPORTED << "SelectionTarget: " << str_conv(target);
+    case SelectionTarget::BeginSystem:
+        expandSelection(SelectionTarget::BeginSystem);
         break;
+    case SelectionTarget::EndSystem:
+        expandSelection(SelectionTarget::EndSystem);
+        break;
+    case SelectionTarget::BeginScore:
+        expandSelection(SelectionTarget::BeginScore);
+        break;
+    case SelectionTarget::EndScore:
+        expandSelection(SelectionTarget::EndScore);
+        break;
+    default:
+        NOT_IMPLEMENTED << "SelectionTarget: " << (int)target;
+        return make_ret(Ret::Code::NotImplemented);
+        break;
+    }
+
+    return make_ret(Ret::Code::Ok);
+}
+
+void NotationSelection::expandSelection(SelectionTarget target)
+{
+    ChordRest* cr = activeCr(score());
+    if (!cr) {
+        return;
+    }
+    ChordRest* el = 0;
+    switch (target) {
+    case SelectionTarget::BeginSystem: {
+        Measure* measure = cr->segment()->measure()->system()->firstMeasure();
+        if (measure) {
+            el = measure->first()->nextChordRest(cr->track());
+        }
+        break;
+    }
+    case SelectionTarget::EndSystem: {
+        Measure* measure = cr->segment()->measure()->system()->lastMeasure();
+        if (measure) {
+            el = measure->last()->nextChordRest(cr->track(), true);
+        }
+        break;
+    }
+    case SelectionTarget::BeginScore: {
+        Measure* measure = score()->firstMeasureMM();
+        if (measure) {
+            el = measure->first()->nextChordRest(cr->track());
+        }
+        break;
+    }
+    case SelectionTarget::EndScore: {
+        Measure* measure = score()->lastMeasureMM();
+        if (measure) {
+            el = measure->last()->nextChordRest(cr->track(), true);
+        }
+        break;
+    }
+    default:
+        NOT_SUPPORTED << "SelectionTarget: " << (int)target;
+        break;
+    }
+
+    if (el) {
+        select({ el }, SelectType::RANGE, el->staffIdx());
     }
 }
 
-void NotationSelection::select(const std::vector<EngravingItem*>& elements, SelectType type, staff_idx_t staffIndex)
+muse::Ret NotationSelection::select(const std::vector<EngravingItem*>& elements, SelectType type, staff_idx_t staffIndex,
+                                    notation::KeyboardModifiers modifiers)
 {
     TRACEFUNC;
 
@@ -330,13 +403,17 @@ void NotationSelection::select(const std::vector<EngravingItem*>& elements, Sele
     const staff_idx_t oldStartStaff = selection.staffStart();
     const staff_idx_t oldEndStaff = selection.staffEnd();
 
-    doSelect(elements, type, staffIndex);
+    const Box* oldStartBox = selection.startBox();
+    const Box* oldEndBox = selection.endBox();
+
+    doSelect(elements, type, staffIndex, modifiers);
 
     bool rangeChanged = false;
     if (selection.isRange()) {
         const bool ticksChanged = oldStartTick != selection.tickStart() || oldEndTick != selection.tickEnd();
         const bool stavesChanged = oldStartStaff != selection.staffStart() || oldEndStaff != selection.staffEnd();
-        rangeChanged = ticksChanged || stavesChanged;
+        const bool boxesChanged = oldStartBox != selection.startBox() || oldEndBox != selection.endBox();
+        rangeChanged = ticksChanged || stavesChanged || boxesChanged;
     }
 
     if (rangeChanged || oldSelectionState != selection.state() || oldSelectedElements != selection.elements()) {
@@ -344,13 +421,16 @@ void NotationSelection::select(const std::vector<EngravingItem*>& elements, Sele
     } else {
         score()->setSelectionChanged(false);
     }
+
+    return make_ret(Ret::Code::Ok);
 }
 
-void NotationSelection::doSelect(const std::vector<EngravingItem*>& elements, SelectType type, staff_idx_t staffIndex)
+void NotationSelection::doSelect(const std::vector<EngravingItem*>& elements, SelectType type, staff_idx_t staffIndex,
+                                 notation::KeyboardModifiers modifiers)
 {
     TRACEFUNC;
 
-    if (elements.size() == 1 && type == SelectType::ADD && QGuiApplication::keyboardModifiers() == Qt::KeyboardModifier::ControlModifier) {
+    if (elements.size() == 1 && type == SelectType::ADD && modifiers == notation::ControlModifier) {
         if (score()->selection().isRange()) {
             score()->selection().setState(mu::engraving::SelState::LIST);
             score()->setUpdateAll();
@@ -479,23 +559,23 @@ void NotationSelection::moveSelection(MoveDirection d, MoveSelectionType type)
 
     auto typeToString = [](MoveSelectionType type) {
         switch (type) {
-        case MoveSelectionType::Undefined: return QString();
-        case MoveSelectionType::EngravingItem:   return QString();
-        case MoveSelectionType::Chord:     return QString("chord");
-        case MoveSelectionType::Measure:   return QString("measure");
-        case MoveSelectionType::Track:     return QString("track");
-        case MoveSelectionType::Frame:     return QString("frame");
-        case MoveSelectionType::System:    return QString("system");
-        case MoveSelectionType::String:   return QString();
+        case MoveSelectionType::Undefined: return String();
+        case MoveSelectionType::EngravingItem:   return String();
+        case MoveSelectionType::Chord:     return String(u"chord");
+        case MoveSelectionType::Measure:   return String(u"measure");
+        case MoveSelectionType::Track:     return String(u"track");
+        case MoveSelectionType::Frame:     return String(u"frame");
+        case MoveSelectionType::System:    return String(u"system");
+        case MoveSelectionType::String:   return String();
         }
-        return QString();
+        return String();
     };
 
-    QString cmd;
+    String cmd;
     if (MoveDirection::Left == d) {
-        cmd = "prev-";
+        cmd = u"prev-";
     } else if (MoveDirection::Right == d) {
-        cmd = "next-";
+        cmd = u"next-";
     }
 
     cmd += typeToString(type);

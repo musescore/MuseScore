@@ -24,12 +24,11 @@ import QtQuick.Layouts
 
 import Muse.Ui
 import Muse.UiComponents
-import Muse.UiComponents.LegacyTreeView
 import MuseScore.InstrumentsScene
 
 import "internal"
 
-Item {
+Rectangle {
     id: root
 
     property NavigationSection navigationSection: null
@@ -37,31 +36,32 @@ Item {
 
     property alias contextMenuModel: contextMenuModel
 
+    color: ui.theme.backgroundPrimaryColor
+
     onVisibleChanged: {
         treeModel.setLayoutPanelVisible(root.visible)
     }
 
-    Rectangle {
-        id: background
-
+    MouseArea {
         anchors.fill: parent
 
-        color: ui.theme.backgroundPrimaryColor
-
-        MouseArea {
-            anchors.fill: parent
-
-            onClicked: {
+        // Only below the header: clicks on its (disabled) buttons and switches don't deselect
+        onClicked: function(mouse) {
+            if (mouse.y > headerDivider.mapToItem(root, 0, 0).y) {
                 treeModel.clearSelection()
             }
         }
+    }
+
+    LayoutPanelTreeModel {
+        id: treeModel
     }
 
     LayoutPanelContextMenuModel {
         id: contextMenuModel
 
         onExpandCollapseAllRequested: function(expand) {
-            layoutPanelTreeView.expandCollapseAll(expand)
+            treeModel.setAllExpanded(expand)
         }
     }
 
@@ -69,10 +69,13 @@ Item {
         contextMenuModel.load()
     }
 
-    QtObject {
-        id: prv
+    NavigationPanel {
+        id: otherInstrumentsNavigationPanel
 
-        property string currentItemNavigationName: ""
+        name: "LayoutPanelOtherInstruments"
+        section: root.navigationSection
+        enabled: showOtherInstrumentsButton.visible
+        order: tree.navigationOrder + 1
     }
 
     ColumnLayout {
@@ -81,7 +84,20 @@ Item {
         anchors.fill: parent
 
         readonly property int sideMargin: 12
-        spacing: sideMargin
+        readonly property int listPadding: 8
+        spacing: 8
+
+        StyledTextLabel {
+            Layout.fillWidth: true
+            Layout.leftMargin: contentColumn.sideMargin
+            Layout.rightMargin: contentColumn.sideMargin
+
+            text: treeModel.isMasterScore ? qsTrc("layoutpanel", "Main score")
+                                          //: %1 is the name of a part
+                                          : qsTrc("layoutpanel", "Part: %1").arg(treeModel.scoreName)
+            font: ui.theme.bodyBoldFont
+            horizontalAlignment: Text.AlignLeft
+        }
 
         LayoutControlPanel {
             id: controlPanel
@@ -99,6 +115,9 @@ Item {
             isAddingAvailable: treeModel.isAddingAvailable
             isAddingSystemMarkingsAvailable: treeModel.isAddingSystemMarkingsAvailable
             isRemovingAvailable: treeModel.isRemovingAvailable
+            isHideEmptyStavesEnabled: treeModel.isHideEmptyStavesEnabled
+            isStaveSharingEnabled: treeModel.isStaveSharingEnabled
+            isStaveSharingAvailable: treeModel.isMasterScore
             selectedItemsType: treeModel.selectedItemsType
 
             onAddInstrumentRequested: {
@@ -120,17 +139,21 @@ Item {
             onRemovingRequested: {
                 treeModel.removeSelectedRows()
             }
+
+            onHideEmptyStavesToggled: function(on) {
+                treeModel.toggleHideEmptyStaves(on)
+            }
+
+            onStaveSharingToggled: function(on) {
+                treeModel.toggleStaveSharing(on)
+            }
         }
 
-        ToggleButton {
-            Layout.leftMargin: contentColumn.sideMargin
+        SeparatorLine {
+            id: headerDivider
 
-            text: qsTrc("layoutpanel", "Enable stave sharing")
-            checked: treeModel.isStaveSharingEnabled
-            onToggled: treeModel.toggleStaveSharing(!checked)
+            Layout.topMargin: 4 // 12 above in all, with the spacing
         }
-
-        SeparatorLine {}
 
         StyledTextLabel {
             Layout.fillWidth: true
@@ -149,222 +172,55 @@ Item {
                     return qsTrc("layoutpanel", "There are no instruments in your score. To choose some, press <b>Add</b>.")
                 }
             }
-            visible: treeModel.isEmpty && treeModel.isAddingAvailable
+            visible: treeModel.isEmpty && treeModel.isAddingAvailable && !treeModel.hasHiddenOtherInstruments
 
             verticalAlignment: Qt.AlignTop
             wrapMode: Text.WordWrap
         }
 
-        LegacyTreeView {
-            id: layoutPanelTreeView
-
-            readonly property real delegateHeight: 38
+        LayoutPanelTree {
+            id: tree
 
             Layout.fillWidth: true
+            // With hidden instruments, no taller than its rows, so the button sits right below them
             Layout.fillHeight: true
+            Layout.preferredHeight: treeModel.hasHiddenOtherInstruments ? tree.contentHeight : -1
+            Layout.maximumHeight: treeModel.hasHiddenOtherInstruments ? tree.contentHeight : contentColumn.height
 
             visible: !treeModel.isEmpty
 
-            model: LayoutPanelTreeModel {
-                id: treeModel
+            model: treeModel
+
+            navigationSection: root.navigationSection
+            navigationOrder: controlPanel.navigation.order + 1
+
+            sideMargin: contentColumn.sideMargin
+        }
+
+        FlatButton {
+            id: showOtherInstrumentsButton
+
+            Layout.fillWidth: true
+            Layout.leftMargin: contentColumn.listPadding
+            Layout.rightMargin: contentColumn.listPadding
+
+            visible: treeModel.hasHiddenOtherInstruments
+
+            navigation.name: "ShowOtherInstruments"
+            navigation.panel: otherInstrumentsNavigationPanel
+            navigation.order: 0
+
+            text: qsTrc("layoutpanel", "Show other instruments")
+
+            onClicked: {
+                treeModel.showOtherInstruments()
             }
+        }
 
-            selection: treeModel ? treeModel.selectionModel() : null
+        Item {
+            Layout.fillHeight: true
 
-            alternatingRowColors: false
-            headerVisible: false
-
-            function expandCollapseAll(expand) {
-                for (let row = 0; row < layoutPanelTreeView.model.rowCount(); ++row) {
-                    const modelIndex = layoutPanelTreeView.model.index(row, 0);
-                    const item = layoutPanelTreeView.model.modelIndexToItem(modelIndex);
-                    if (item.isExpandable){
-                        if (expand) {
-                            layoutPanelTreeView.expand(modelIndex)
-                        } else {
-                            layoutPanelTreeView.collapse(modelIndex)
-                        }
-                    }
-                }
-                flickableItem.returnToBounds();
-            }
-
-            function scrollToFocusedItem(focusedIndex) {
-                let targetScrollPosition = focusedIndex * layoutPanelTreeView.delegateHeight
-                let visibleAreaEnd = flickableItem.contentY + flickableItem.height
-
-                if (targetScrollPosition + layoutPanelTreeView.delegateHeight > visibleAreaEnd) {
-                    flickableItem.contentY = Math.min(targetScrollPosition + layoutPanelTreeView.delegateHeight - flickableItem.height, flickableItem.contentHeight - flickableItem.height)
-                } else if (targetScrollPosition < flickableItem.contentY) {
-                    flickableItem.contentY = Math.max(targetScrollPosition, 0)
-                }
-            }
-
-            property NavigationPanel navigationTreePanel : NavigationPanel {
-                name: "LayoutPanelTree"
-                section: root.navigationSection
-                direction: NavigationPanel.Both
-                enabled: layoutPanelTreeView.enabled && layoutPanelTreeView.visible
-                order: controlPanel.navigation.order + 1
-
-                onNavigationEvent: function(event) {
-                    if (event.type === NavigationEvent.AboutActive) {
-                        event.setData("controlName", prv.currentItemNavigationName)
-                    }
-                }
-            }
-
-            TableViewColumn {
-                role: "item"
-            }
-
-            function isControl(itemType) {
-                return itemType === LayoutPanelItemType.CONTROL_ADD_STAFF
-            }
-
-            style: LegacyTreeViewStyle {
-                indentation: 0
-                branchDelegate: null
-                backgroundColor: "transparent"
-
-                rowDelegate: Item {
-                    height: layoutPanelTreeView.delegateHeight
-                    width: parent.width
-                }
-            }
-
-            itemDelegate: DropArea {
-                id: dropArea
-
-                Loader {
-                    id: treeItemDelegateLoader
-
-                    property int delegateType: model ? model.item.type : LayoutPanelItemType.UNDEFINED
-
-                    height: parent.height
-                    width: parent.width
-
-                    sourceComponent: layoutPanelTreeView.isControl(delegateType) ?
-                                         controlItemDelegateComponent : treeItemDelegateComponent
-
-                    Component {
-                        id: treeItemDelegateComponent
-
-                        LayoutPanelItemDelegate {
-                            id: itemDelegate
-
-                            treeView: layoutPanelTreeView
-                            item: model?.item ?? null
-                            modelIndex: styleData.index
-                            depth: styleData.depth
-                            isExpanded: styleData.isExpanded
-
-                            sideMargin: contentColumn.sideMargin
-
-                            navigation.name: item?.title || "LayoutPanelItemDelegate"
-                            navigation.panel: layoutPanelTreeView.navigationTreePanel
-                            navigation.row: model?.index ?? 0
-                            navigation.onActiveChanged: {
-                                if (navigation.active) {
-                                    prv.currentItemNavigationName = navigation.name
-                                    layoutPanelTreeView.scrollToFocusedItem(model.index)
-                                }
-                            }
-
-                            onClicked: {
-                                if (itemDelegate.isSelectable) {
-                                    treeModel.selectRow(styleData.index)
-                                }
-                            }
-
-                            onDoubleClicked: {
-                                if (!isExpandable) {
-                                    return
-                                }
-
-                                if (!styleData.isExpanded) {
-                                    layoutPanelTreeView.expand(styleData.index)
-                                } else {
-                                    layoutPanelTreeView.collapse(styleData.index)
-                                }
-                            }
-
-                            onRemoveSelectionRequested: {
-                                treeModel.removeSelectedRows()
-                            }
-
-                            onChangeVisibilityOfSelectedRowsRequested: function(visible) {
-                                treeModel.changeVisibilityOfSelectedRows(visible);
-                            }
-
-                            onChangeVisibilityRequested: function(modelIndex, visible) {
-                                treeModel.changeVisibility(modelIndex, visible)
-                            }
-
-                            onChangeEnabledOfSelectedRowsRequested: function(enabled) {
-                                treeModel.changeEnabledOfSelectedRows(enabled);
-                            }
-
-                            onChangeEnabledRequested: function(modelIndex, enabled) {
-                                treeModel.changeEnabled(modelIndex, enabled)
-                            }
-
-                            onDragStarted: {
-                                treeModel.startActiveDrag()
-                            }
-
-                            onDropped: {
-                                treeModel.endActiveDrag()
-                            }
-
-                            onIsPopupOpenedChanged: {
-                                layoutPanelTreeView.flickableItem.interactive = !itemDelegate.isPopupOpened
-                            }
-                        }
-                    }
-
-                    Component {
-                        id: controlItemDelegateComponent
-
-                        LayoutPanelItemControl {
-                            title: model?.item?.title || ""
-                            isSelected: model?.item?.isSelected || false
-
-                            navigation.panel: layoutPanelTreeView.navigationTreePanel
-                            navigation.row: model?.index || 0
-
-                            depth: styleData.depth
-                            sideMargin: contentColumn.sideMargin
-
-                            onClicked: {
-                                styleData.value.appendNewItem()
-                            }
-                        }
-                    }
-                }
-
-                onEntered: function(drag) {
-                    const draggedItem = drag.source as LayoutPanelItemDelegate
-                    if (!draggedItem) {
-                        return
-                    }
-
-                    if (styleData.index === draggedItem.modelIndex || !styleData.value.canAcceptDrop(draggedItem.item)) {
-                        return
-                    }
-
-                    if (draggedItem.modelIndex.row < 0 || styleData.index.row < 0) {
-                        return;
-                    }
-
-                    Qt.callLater(treeModel.moveRows,
-                                 draggedItem.modelIndex.parent,
-                                 draggedItem.modelIndex.row,
-                                 1,
-                                 styleData.index.parent,
-                                 styleData.index.row)
-                }
-            }
+            visible: !treeModel.isAddingAvailable || treeModel.hasHiddenOtherInstruments
         }
     }
 }

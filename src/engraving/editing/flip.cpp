@@ -44,6 +44,9 @@
 #include "../dom/trill.h"
 #include "../dom/tuplet.h"
 
+#include "editerror.h"
+#include "transaction/transaction.h"
+
 #include "log.h"
 
 using namespace mu::engraving;
@@ -52,11 +55,11 @@ using namespace mu::engraving;
 //   flip
 //---------------------------------------------------------
 
-void Flip::flip(Transaction&, Score* score)
+void Flip::flip(Transaction& tx, Score* score)
 {
     const std::vector<EngravingItem*>& el = score->selection().elements();
     if (el.empty()) {
-        MScore::setError(MsError::NO_FLIPPABLE_SELECTED);
+        tx.fail(EditError::NO_FLIPPABLE_SELECTED);
         return;
     }
 
@@ -228,6 +231,8 @@ void Flip::flip(Transaction&, Score* score)
                    || e->isLetRingSegment()
                    || e->isVibrato()
                    || e->isVibratoSegment()
+                   || e->isBoxLine()
+                   || e->isBoxLineSegment()
                    || e->isPalmMute()
                    || e->isPalmMuteSegment()
                    || e->isWhammyBar()
@@ -289,11 +294,11 @@ void Flip::flip(Transaction&, Score* score)
 //   flipHorizontally
 //---------------------------------------------------------
 
-void Flip::flipHorizontally(Transaction&, Score* score)
+void Flip::flipHorizontally(Transaction& tx, Score* score)
 {
     const std::vector<EngravingItem*>& el = score->selection().elements();
     if (el.empty()) {
-        MScore::setError(MsError::NO_FLIPPABLE_SELECTED);
+        tx.fail(EditError::NO_FLIPPABLE_SELECTED);
         return;
     }
 

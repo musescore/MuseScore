@@ -47,7 +47,7 @@ class Engraving_BendsRendererTests : public ::testing::Test
 protected:
     static void SetUpTestSuite()
     {
-        s_score = ScoreRW::readScore(u"playback/playbackeventsrenderer_data/guitar_bends/guitar_bends.mscx");
+        s_score = ScoreRW::readScore("playback/playbackeventsrenderer_data/guitar_bends/guitar_bends.mscx");
 
         ASSERT_TRUE(s_score);
         ASSERT_EQ(s_score->parts().size(), 2);

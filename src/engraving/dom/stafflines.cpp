@@ -27,8 +27,6 @@
 #include "staff.h"
 #include "system.h"
 
-using namespace mu;
-
 // Anatomy of StaffLines:
 //
 //    step         - The possible vertical positions of a note are counted as steps.
@@ -48,7 +46,7 @@ namespace mu::engraving {
 //   StaffLines
 //---------------------------------------------------------
 
-StaffLines::StaffLines(Measure* parent)
+StaffLines::StaffLines(DummyParentOr<Measure> parent)
     : EngravingItem(ElementType::STAFF_LINES, parent)
 {
     setSelectable(false);

@@ -64,13 +64,15 @@ Column {
     property string makeIntoShortcut: ""
     property string makeIntoNavigationName: ""
 
-    property bool isMakeIntoAvailable: false
+    required property bool isLockEnabled
+    required property bool isMoveNextPrevEnabled
+    required property bool isMakeIntoEnabled
 
     property var controller
 
     FlatButton {
         id: toggleLockButton
-        visible: root.visible
+        enabled: root.isLockEnabled
         width: parent.width
 
         navigation.panel: root.navigationPanel
@@ -98,18 +100,18 @@ Column {
 
         StyledTextLabel {
             width: parent.width
-            visible: root.visible
             horizontalAlignment: Qt.AlignLeft
             text: root.moveSectionTitle
         }
 
         Row {
             id: moveButtons
-            visible: root.visible
             width: parent.width
             spacing: 4
 
             FlatButton {
+                enabled: root.isMoveNextPrevEnabled
+
                 width: (moveButtons.width - moveButtons.spacing) / 2
 
                 navigation.panel: root.navigationPanel
@@ -127,7 +129,8 @@ Column {
             }
 
             FlatButton {
-                id: moveNextButton
+                enabled: root.isMoveNextPrevEnabled
+
                 width: (moveButtons.width - moveButtons.spacing) / 2
 
                 navigation.panel: root.navigationPanel
@@ -148,8 +151,7 @@ Column {
 
     FlatButton {
         id: makeIntoButton
-        visible: root.visible
-        enabled: root.isMakeIntoAvailable
+        enabled: root.isMakeIntoEnabled
         width: parent.width
 
         navigation.panel: root.navigationPanel

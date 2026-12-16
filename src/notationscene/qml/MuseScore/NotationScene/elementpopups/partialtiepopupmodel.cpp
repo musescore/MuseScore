@@ -28,6 +28,7 @@
 
 #include "notation/inotationinteraction.h" // IWYU pragma: keep
 #include "notation/inotationundostack.h" // IWYU pragma: keep
+#include "notation/view/elementpopuptypes.h"
 
 using namespace mu::notation;
 using namespace mu::engraving;
@@ -50,24 +51,7 @@ bool PartialTiePopupModel::tieDirection() const
 
 bool PartialTiePopupModel::canOpen(const EngravingItem* element)
 {
-    if (!element->isTieSegment()) {
-        return false;
-    }
-
-    Tie* tieItem = toTieSegment(element)->tie();
-    if (!tieItem) {
-        return false;
-    }
-    tieItem->updatePossibleJumpPoints();
-    if (!tieItem->tieJumpPoints()) {
-        return false;
-    }
-
-    if (tieItem->tieJumpPoints()->size() < 2) {
-        return false;
-    }
-
-    return tieItem->isPartialTie() ? toPartialTie(tieItem)->isOutgoing() : true;
+    return canOpenPartialTiePopup(element);
 }
 
 QPointF PartialTiePopupModel::dialogPosition() const
@@ -120,9 +104,7 @@ void PartialTiePopupModel::toggleItemChecked(const QString& id)
         if (item->id() != id) {
             continue;
         }
-        UiActionState state = item->state();
-        state.checked = !state.checked;
-        item->setState(state);
+        item->setChecked(!item->checked());
         break;
     }
 
@@ -190,16 +172,9 @@ muse::uicomponents::MenuItem* PartialTiePopupModel::makeMenuItem(const engraving
 {
     MenuItem* item = new MenuItem(this);
     item->setId(jumpPoint->id());
-
-    UiAction action;
-    action.title = jumpPoint->menuTitle();
-    action.checkable = Checkable::Yes;
-    item->setAction(action);
-
-    UiActionState state;
-    state.enabled = true;
-    state.checked = jumpPoint->active();
-    item->setState(state);
+    item->setTitle(jumpPoint->menuTitle());
+    item->setCheckable(true);
+    item->setChecked(jumpPoint->active());
 
     return item;
 }

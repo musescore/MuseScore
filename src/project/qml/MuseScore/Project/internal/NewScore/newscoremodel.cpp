@@ -62,7 +62,7 @@ bool NewScoreModel::createScore(const QVariant& info)
         return false;
     }
 
-    globalContext()->setCurrentProject(project);
+    projectSession()->setProject(project);
 
     bool isScoreCreatedFromInstruments = options.templatePath.empty();
     updatePreferredScoreCreationMode(isScoreCreatedFromInstruments);
@@ -120,8 +120,9 @@ ProjectCreateOptions NewScoreModel::parseOptions(const QVariantMap& info) const
         pi.instrumentTemplate = instrumentsRepository()->instrumentTemplate(instrumentId);
         pi.isExistingPart = objMap["isExistingPart"].toBool();
         pi.isSoloist = objMap["isSoloist"].toBool();
+        pi.tablatureOption = static_cast<TablatureOption>(objMap.value("tablatureOption", 0).toInt()); // missing: Notation
 
-        scoreOptions.parts << pi;
+        scoreOptions.parts.push_back(pi);
     }
 
     QVariantMap orderMap = info["scoreOrder"].toMap();

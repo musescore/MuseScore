@@ -41,6 +41,8 @@ class VBox;
 class FBox;
 class TBox;
 
+class BoxLineSegment;
+
 class Bracket;
 class Breath;
 
@@ -81,6 +83,9 @@ class IndicatorIcon;
 class Image;
 class InstrumentChange;
 class InstrumentName;
+
+class JianpuDurationLine;
+class JianpuOctaveDot;
 class Jump;
 
 class KeySig;
@@ -108,7 +113,6 @@ class NoteDot;
 class NoteLineSegment;
 
 class Ornament;
-
 class Ottava;
 class OttavaSegment;
 
@@ -208,6 +212,7 @@ private:
     static void draw(const VBox* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const FBox* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const TBox* item, muse::draw::Painter* painter, const PaintOptions& opt);
+    static void draw(const BoxLineSegment* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const Bracket* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const Breath* item, muse::draw::Painter* painter, const PaintOptions& opt);
 
@@ -243,6 +248,8 @@ private:
     static void draw(const InstrumentChange* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const InstrumentName* item, muse::draw::Painter* painter, const PaintOptions& opt);
 
+    static void draw(const JianpuDurationLine* item, muse::draw::Painter* painter, const PaintOptions& opt);
+    static void draw(const JianpuOctaveDot* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const Jump* item, muse::draw::Painter* painter, const PaintOptions& opt);
 
     static void draw(const KeySig* item, muse::draw::Painter* painter, const PaintOptions& opt);

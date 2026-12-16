@@ -22,13 +22,14 @@
 
 #pragma once
 
+#include <QTime>
+
 #include "rcommand/commandtypes.h"
 #include "uicomponents/qml/Muse/UiComponents/abstractmenumodel.h"
 
 #include "modularity/ioc.h"
 #include "iplaybackcontroller.h"
 #include "notation/inotationconfiguration.h"
-#include "context/iglobalcontext.h"
 
 namespace mu::playback {
 class PlaybackToolBarModel : public muse::uicomponents::AbstractMenuModel
@@ -54,7 +55,6 @@ class PlaybackToolBarModel : public muse::uicomponents::AbstractMenuModel
 
     muse::GlobalInject<notation::INotationConfiguration> notationConfiguration;
     muse::ContextInject<IPlaybackController> playbackController = { this };
-    muse::ContextInject<context::IGlobalContext> globalContext = { this };
 
 public:
     explicit PlaybackToolBarModel(QObject* parent = nullptr);

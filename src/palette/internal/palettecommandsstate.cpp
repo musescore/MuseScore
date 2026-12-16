@@ -42,20 +42,20 @@ void PaletteCommandsState::init()
         return;
     }
 
-    globalContext()->currentProjectChanged().onNotify(this, [this]() {
+    projectSession()->projectChanged().onNotify(this, [this]() {
         updateCommandStates();
     });
 
     configuration()->isSingleClickToOpenPalette().ch.onReceive(this, [this](bool) {
-        updateCommandStates({ PALETTE_TOGGLE_SINGLE_CLICK_TO_OPEN_COMMAND });
+        updateCommandStates({ ToggleSingleClickToOpenCommand::id });
     });
 
     configuration()->isSinglePalette().ch.onReceive(this, [this](bool) {
-        updateCommandStates({ PALETTE_TOGGLE_SINGLE_PALETTE_COMMAND });
+        updateCommandStates({ ToggleSinglePaletteCommand::id });
     });
 
     configuration()->isPaletteDragEnabled().ch.onReceive(this, [this](bool) {
-        updateCommandStates({ PALETTE_TOGGLE_DRAG_ENABLED_COMMAND });
+        updateCommandStates({ ToggleDragEnabledCommand::id });
     });
 
     updateCommandStates();
@@ -63,7 +63,7 @@ void PaletteCommandsState::init()
 
 void PaletteCommandsState::deinit()
 {
-    globalContext()->currentProjectChanged().disconnect(this);
+    projectSession()->projectChanged().disconnect(this);
 }
 
 void PaletteCommandsState::updateCommandStates(const std::vector<Command>& commands)
@@ -89,11 +89,11 @@ CommandState PaletteCommandsState::commandState(const Command& command) const
         return CommandState(false, false);
     }
 
-    if (command == PALETTE_TOGGLE_SINGLE_CLICK_TO_OPEN_COMMAND) {
+    if (command == ToggleSingleClickToOpenCommand::id) {
         return CommandState(true, configuration()->isSingleClickToOpenPalette().val);
-    } else if (command == PALETTE_TOGGLE_SINGLE_PALETTE_COMMAND) {
+    } else if (command == ToggleSinglePaletteCommand::id) {
         return CommandState(true, configuration()->isSinglePalette().val);
-    } else if (command == PALETTE_TOGGLE_DRAG_ENABLED_COMMAND) {
+    } else if (command == ToggleDragEnabledCommand::id) {
         return CommandState(true, configuration()->isPaletteDragEnabled().val);
     }
 
@@ -108,7 +108,7 @@ async::Channel<Command, CommandState> PaletteCommandsState::commandStateChanged(
 
 bool PaletteCommandsState::isProjectOpened() const
 {
-    if (globalContext()->currentProject()) {
+    if (projectSession()->project()) {
         return true;
     }
 

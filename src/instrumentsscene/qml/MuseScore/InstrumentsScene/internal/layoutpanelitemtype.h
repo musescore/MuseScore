@@ -34,11 +34,17 @@ enum ItemType {
     ROOT,
     SHARED_PART,
     PART,
-    INSTRUMENT,
     STAFF,
     SYSTEM_OBJECTS_LAYER,
     CONTROL_ADD_STAFF,
 };
 Q_ENUM_NS(ItemType)
+
+enum DropPosition {
+    ON_ITEM_TOP_HALF = 0,
+    ON_ITEM_BOTTOM_HALF,
+    BELOW_ITEM,
+};
+Q_ENUM_NS(DropPosition)
 }
 }

@@ -29,6 +29,8 @@ class SharedPartTreeItem : public PartTreeItem
 {
     Q_OBJECT
 
+    Q_PROPERTY(bool isCombined READ isCombined NOTIFY isCombinedChanged)
+
     QML_ELEMENT;
     QML_UNCREATABLE("Must be created in C++ only")
 
@@ -37,22 +39,32 @@ public:
 
     void init(const notation::Part* part) override;
 
-    MoveParams buildMoveParams(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent, int destinationRow) const override;
+    bool isCombined() const;
+    bool isAlwaysExpanded() const override;
 
-    void moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent, int destinationRow,
-                      bool updateNotation) override;
+    bool applyDrop(const AbstractLayoutPanelTreeItem* dragged) override;
 
-    void moveChildrenOnScore(const MoveParams& params) override;
+    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow) const override;
+    bool canDragChildOut(int row) const override;
 
-    void removeChildren(int row, int count, bool deleteChild) override;
+    void applyChildrenOrderToScore() override;
+    bool canRemoveChildren(const QList<AbstractLayoutPanelTreeItem*>& children) const override;
+    void collectRemoval(notation::INotationParts::ItemsRemoval& removal) const override;
 
-    void listenEnabledChanged();
+    bool isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const override;
 
-    Q_INVOKABLE bool canAcceptDrop(const QVariant& item) const override;
+signals:
+    void isCombinedChanged();
 
 private:
+    bool passesStateToChildren() const override;
     void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
 
-    bool m_ignoreEnabledChanged = true;
+    bool hasPartOutside(const QList<AbstractLayoutPanelTreeItem*>& children) const;
+    int lastPartRow() const;
+
+    void updateCombined();
+
+    bool m_isCombined = false;
 };
 }

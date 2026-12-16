@@ -60,7 +60,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -141,8 +140,6 @@ void SysStaff::removeInstrumentName(InstrumentNameRole role)
 System::System(Score* parent)
     : EngravingItem(ElementType::SYSTEM, parent)
 {
-    // Owned by its score right away; a page only places it later
-    setOwnershipParent(parent);
 }
 
 void System::setOwnershipParent(Score* score)
@@ -333,7 +330,6 @@ void System::setHasStaffVisibilityIndicator(bool has)
 {
     if (has && !m_staffVisibilityIndicator) {
         m_staffVisibilityIndicator = Factory::createStaffVisibilityIndicator(this);
-        m_staffVisibilityIndicator->setOwnershipParent(this);
     } else if (!has && m_staffVisibilityIndicator) {
         delete m_staffVisibilityIndicator;
         m_staffVisibilityIndicator = nullptr;
@@ -343,6 +339,20 @@ void System::setHasStaffVisibilityIndicator(bool has)
 bool System::isLocked() const
 {
     return m_ml.front()->isStartOfSystemLock();
+}
+
+bool System::allLocked(const std::vector<System*>& systems)
+{
+    if (systems.empty()) {
+        return false;
+    }
+
+    for (System* system : systems) {
+        if (!system->isLocked()) {
+            return false;
+        }
+    }
+    return true;
 }
 
 const RangeLock* System::systemLock() const
@@ -398,9 +408,10 @@ staff_idx_t System::nextVisibleStaff(staff_idx_t staffIdx) const
 
 staff_idx_t System::prevVisibleStaff(staff_idx_t startStaffIdx) const
 {
-    if (startStaffIdx == 0) {
+    if (startStaffIdx == 0 || m_staves.empty()) {
         return muse::nidx;
     }
+    startStaffIdx = std::min(startStaffIdx, static_cast<staff_idx_t>(m_staves.size()));
 
     for (staff_idx_t i = startStaffIdx - 1;; --i) {
         Staff* s  = score()->staff(i);
@@ -420,8 +431,8 @@ staff_idx_t System::prevVisibleStaff(staff_idx_t startStaffIdx) const
 
 staff_idx_t System::lastVisibleStaff() const
 {
-    size_t nstaves = score()->nstaves();
-    if (nstaves < 1) {
+    const size_t nstaves = std::min(score()->nstaves(), m_staves.size());
+    if (nstaves < 1 || m_staves.empty()) {
         return muse::nidx;
     }
 
@@ -550,6 +561,7 @@ void System::add(EngravingItem* el)
     case ElementType::OTTAVA_SEGMENT:
     case ElementType::TRILL_SEGMENT:
     case ElementType::VIBRATO_SEGMENT:
+    case ElementType::BOXLINE_SEGMENT:
     case ElementType::VOLTA_SEGMENT:
     case ElementType::SLUR_SEGMENT:
     case ElementType::TIE_SEGMENT:
@@ -639,6 +651,7 @@ void System::remove(EngravingItem* el)
     case ElementType::OTTAVA_SEGMENT:
     case ElementType::TRILL_SEGMENT:
     case ElementType::VIBRATO_SEGMENT:
+    case ElementType::BOXLINE_SEGMENT:
     case ElementType::VOLTA_SEGMENT:
     case ElementType::SLUR_SEGMENT:
     case ElementType::TIE_SEGMENT:

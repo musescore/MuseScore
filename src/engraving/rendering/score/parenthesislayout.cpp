@@ -22,13 +22,13 @@
 
 #include "dom/chord.h"
 #include "dom/harmony.h"
+#include "dom/keysig.h"
 #include "dom/ledgerline.h"
 #include "dom/measure.h"
 #include "dom/note.h"
 #include "dom/parenthesis.h"
 #include "dom/score.h"
 #include "dom/segment.h"
-#include "dom/slurtie.h"
 #include "dom/staff.h"
 #include "dom/timesig.h"
 #include "horizontalspacing.h"
@@ -317,10 +317,10 @@ void ParenthesisLayout::createPathAndShape(Parenthesis* item, Parenthesis::Layou
     nbShapes = std::clamp(nbShapes, 3, 10);
     PointF bezier1mid = bezier1for - PointF(midPointThickness * direction, 0.0);
     PointF bezier2mid = bezier2for - PointF(midPointThickness * direction, 0.0);
-    const CubicBezier b(startPoint, bezier1mid, bezier2mid, endNormalised);
+    const Bezier b = Bezier::fromPoints(startPoint, bezier1mid, bezier2mid, endNormalised);
     for (int i = 1; i <= nbShapes; i++) {
         double percent = pow(sin(0.5 * M_PI * (double(i) / double(nbShapes))), 2);
-        const PointF point = b.pointAtPercent(percent);
+        const PointF point = b.pointAt(percent);
         RectF re = RectF(startPoint, point).normalized();
         double approxThicknessAtPercent = (1 - 2 * std::abs(0.5 - percent)) * midThickness;
         if (re.width() < approxThicknessAtPercent) {
@@ -544,6 +544,13 @@ void ParenthesisLayout::setDefaultValues(Parenthesis* item, Parenthesis::LayoutD
 
 Shape ParenthesisLayout::getParentShape(const EngravingItem* parent)
 {
+    if (parent->isKeySig()) {
+        Shape keySigShape = getKeySigShape(toKeySig(parent));
+        if (!keySigShape.empty()) {
+            return keySigShape;
+        }
+    }
+
     Shape parentShape = parent->shape();
 
     bool isChord = parent->isChord();
@@ -558,6 +565,23 @@ Shape ParenthesisLayout::getParentShape(const EngravingItem* parent)
     });
 
     return parentShape;
+}
+
+Shape ParenthesisLayout::getKeySigShape(const KeySig* keySig)
+{
+    // Use the full symbol boxes, so that parentheses don't move into the cutouts
+    const StaffType* staffType = keySig->staffType();
+    const double spatium = keySig->spatium();
+    const double step = spatium * (staffType ? staffType->lineDistance().val() * 0.5 : 0.5);
+
+    Shape keySigShape;
+    // Empty when there are no symbols, e.g. for a Jianpu label
+    for (const KeySym& keySym : keySig->ldata()->keySymbols) {
+        const PointF symPos(keySym.xPos.toAbsolute(spatium), keySym.line * step);
+        keySigShape.add(keySig->symBbox(keySym.sym).translated(symPos), keySig);
+    }
+
+    return keySigShape;
 }
 
 Shape ParenthesisLayout::getNoteShape(const Note* note, Parenthesis* paren)

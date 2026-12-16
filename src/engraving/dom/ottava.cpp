@@ -25,6 +25,7 @@
 #include "types/translatablestring.h"
 
 #include "chordrest.h"
+#include "dummyparent.h"
 #include "measure.h"
 #include "score.h"
 #include "staff.h"
@@ -92,12 +93,12 @@ OttavaSegment::OttavaSegment(Ottava* sp)
 //   propertyDelegate
 //---------------------------------------------------------
 
-EngravingObject* OttavaSegment::propertyDelegate(Pid pid) const
+PropertyDelegate OttavaSegment::resolvePropertyDelegate(Pid pid) const
 {
     if (pid == Pid::OTTAVA_TYPE || pid == Pid::NUMBERS_ONLY) {
-        return spanner();
+        return PropertyDelegate(spanner());
     }
-    return TextLineBaseSegment::propertyDelegate(pid);
+    return TextLineBaseSegment::resolvePropertyDelegate(pid);
 }
 
 //---------------------------------------------------------
@@ -227,7 +228,7 @@ Sid Ottava::getPropertyStyle(Pid pid) const
 //   Ottava
 //---------------------------------------------------------
 
-Ottava::Ottava(EngravingItem* parent)
+Ottava::Ottava(DummyParent* parent)
     : TextLineBase(ElementType::OTTAVA, parent, ElementFlag::ON_STAFF | ElementFlag::MOVABLE)
 {
     m_ottavaType  = OttavaType::OTTAVA_8VA;

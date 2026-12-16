@@ -29,10 +29,9 @@
 
 #include "modularity/ioc.h"
 #include "interactive/iinteractive.h"
-#include "context/iglobalcontext.h"
-#include "actions/actionable.h"
-#include "actions/iactionsdispatcher.h"
+#include "project/iprojectsession.h"
 #include "rcommand/commandtypes.h"
+#include "../projectcommands.h"
 #include "rcommand/icommanddispatcher.h"
 #include "rcommand/commandable.h"
 #include "rcommand/icommanddispatcher.h"
@@ -50,7 +49,7 @@
 
 namespace mu::project {
 class ProjectActionsController : public IProjectCommandsController, public muse::mi::IProjectProvider, public muse::Contextable,
-    public muse::actions::Actionable, public muse::async::Asyncable, public muse::rcommand::Commandable
+    public muse::async::Asyncable, public muse::rcommand::Commandable
 {
 public:
     muse::GlobalInject<muse::mi::IMultiWindowsProvider> multiwindowsProvider;
@@ -59,10 +58,9 @@ public:
     muse::ContextInject<ISaveProjectScenario> saveProjectScenario = { this };
     muse::ContextInject<ICloseProjectScenario> closeProjectScenario = { this };
     muse::ContextInject<IConvertFileToScoreScenario> convertFileToScoreScenario = { this };
-    muse::ContextInject<muse::actions::IActionsDispatcher> dispatcher = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
-    muse::ContextInject<context::IGlobalContext> globalContext = { this };
+    muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<print::IPrintProvider> printProvider = { this };
 
     ProjectActionsController(const muse::modularity::ContextPtr& iocCtx)
@@ -81,8 +79,6 @@ public:
     muse::async::Notification hasSelectionChanged() const override;
     // --------
 
-    bool canReceiveAction(const muse::actions::ActionCode& code) const override;
-
     // mi::IProjectProvider
     bool isProjectOpened(const muse::io::path_t& scorePath) const override;
     bool isAnyProjectOpened() const override;
@@ -98,7 +94,7 @@ private:
 
     muse::Ret newProject();
 
-    muse::Ret openProject(const muse::rcommand::Params& params);
+    muse::Ret openProject(const OpenCommand& command);
     muse::Ret openProject(const muse::io::path_t& path, const QString& displayNameOverride = QString());
 
     muse::Ret openPageIfNeed(muse::Uri pageUri);
@@ -110,7 +106,7 @@ private:
                                                 bool force = false);
     muse::async::Promise<muse::Ret> publish();
     muse::async::Promise<muse::Ret> sharedAudio();
-    muse::async::Promise<muse::Ret> saveProjectAt(const muse::rcommand::Params& params);
+    muse::async::Promise<muse::Ret> saveProjectAt(const muse::io::path_t& path);
 
     muse::Ret convertFileToScore();
 

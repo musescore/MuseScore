@@ -59,9 +59,10 @@ public:
         const char* name = nullptr;
     };
 
-    Dynamic(Segment* parent);
+    Dynamic(DummyParentOr<Segment> parent);
     Dynamic(const Dynamic&);
     Dynamic* clone() const override { return new Dynamic(*this); }
+    void setOwnershipParent(DummyParentOr<Segment> parent) { EngravingItem::setOwnershipParent(parent); }
     Segment* segment() const { return (Segment*)ownershipParent(); }
     Measure* measure() const { return (Measure*)ownershipParent()->ownershipParent(); }
 
@@ -80,6 +81,7 @@ public:
     int changeInVelocity() const;
     void setChangeInVelocity(int val);
     Fraction velocityChangeLength(BeatsPerSecond tempo) const;
+    static Fraction maxVelocityChangeLength(BeatsPerSecond tempo);
     bool isVelocityChangeAvailable() const;
 
     DynamicSpeed velChangeSpeed() const { return m_velChangeSpeed; }
@@ -109,6 +111,9 @@ public:
 
     static int dynamicVelocity(DynamicType t);
     static const std::vector<Dyn>& dynamicList() { return DYN_LIST; }
+
+    // Approximated, as dynamics are music font glyphs
+    double halfXHeight() const { return 0.46 * spatium() * symbolScale(); }
 
     bool hasVoiceAssignmentProperties() const override { return true; }
 

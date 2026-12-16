@@ -111,6 +111,8 @@ enum class P_TYPE : unsigned char {
     LINE_TYPE,
     HOOK_TYPE,
     KEY_MODE,
+    KEY,
+    JIANPU_NUMBERING,
     TEXT_STYLE,
     PLAYTECH_TYPE,
     TEMPOCHANGE_TYPE,
@@ -119,6 +121,8 @@ enum class P_TYPE : unsigned char {
     LYRICS_DASH_SYSTEM_START_TYPE,
     PARTIAL_SPANNER_DIRECTION,
     MARKER_TYPE,
+    FERMATA_TYPE,
+    ACTION_TYPE,
 
     LH_TAPPING_SYMBOL,
     RH_TAPPING_SYMBOL,
@@ -130,10 +134,12 @@ enum class P_TYPE : unsigned char {
     AUTO_CUSTOM_HIDE,
 
     MEASURE_NUMBER_PLACEMENT,
+    MEASURE_NUMBER_AVOIDANCE,
     CAPO_TRANSPOSE_MODE,
 
     INSTRUMENT_NAMES_ALIGN,
     INSTRUMENT_NAMES_FORMAT,
+    INSTRUMENT_LABEL_VISIBILITY,
 
     // Other
     GROUPS,
@@ -315,6 +321,12 @@ public:
     PropertyValue(KeyMode v)
         : m_type(P_TYPE::KEY_MODE), m_data(make_data<KeyMode>(v)) {}
 
+    PropertyValue(Key v)
+        : m_type(P_TYPE::KEY), m_data(make_data<Key>(v)) {}
+
+    PropertyValue(JianpuNumbering v)
+        : m_type(P_TYPE::JIANPU_NUMBERING), m_data(make_data<JianpuNumbering>(v)) {}
+
     PropertyValue(TextStyleType v)
         : m_type(P_TYPE::TEXT_STYLE), m_data(make_data<TextStyleType>(v)) {}
 
@@ -329,6 +341,9 @@ public:
 
     PropertyValue(const NoteLineEndPlacement& v)
         : m_type(P_TYPE::NOTELINE_PLACEMENT_TYPE), m_data(make_data<NoteLineEndPlacement>(v)) {}
+
+    PropertyValue(ActionIconType v)
+        : m_type(P_TYPE::ACTION_TYPE), m_data(make_data<ActionIconType>(v)) {}
 
     // Other
     PropertyValue(const GroupNodes& v)
@@ -367,8 +382,14 @@ public:
     PropertyValue(const MarkerType& v)
         : m_type(P_TYPE::MARKER_TYPE), m_data(make_data<MarkerType>(v)) {}
 
+    PropertyValue(const FermataType& v)
+        : m_type(P_TYPE::FERMATA_TYPE), m_data(make_data<FermataType>(v)) {}
+
     PropertyValue(const MeasureNumberPlacement& v)
         : m_type(P_TYPE::MEASURE_NUMBER_PLACEMENT), m_data(make_data<MeasureNumberPlacement>(v)) {}
+
+    PropertyValue(const MeasureNumberAvoidance& v)
+        : m_type(P_TYPE::MEASURE_NUMBER_AVOIDANCE), m_data(make_data<MeasureNumberAvoidance>(v)) {}
 
     PropertyValue(const CapoParams::TransposeMode& v)
         : m_type(P_TYPE::CAPO_TRANSPOSE_MODE), m_data(make_data<CapoParams::TransposeMode>(v)) {}
@@ -378,6 +399,9 @@ public:
 
     PropertyValue(const InstrumentNamesFormat& v)
         : m_type(P_TYPE::INSTRUMENT_NAMES_FORMAT), m_data(make_data<InstrumentNamesFormat>(v)) {}
+
+    PropertyValue(InstrumentLabelVisibility v)
+        : m_type(P_TYPE::INSTRUMENT_LABEL_VISIBILITY), m_data(make_data<InstrumentLabelVisibility>(v)) {}
 
     bool isValid() const;
 

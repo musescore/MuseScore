@@ -35,7 +35,6 @@
 
 #include "msbasicpresetscategories.h"
 
-using namespace mu;
 using namespace mu::playback;
 using namespace muse;
 using namespace muse::audio;

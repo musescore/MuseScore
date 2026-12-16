@@ -37,23 +37,24 @@ using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::iex::capella {
-extern engraving::Err importCapella(MasterScore*, const QString& name);
+extern muse::Ret importCapella(MasterScore*, const QString& name, bool forceMode);
 extern engraving::Err importCapXml(MasterScore*, const QString& name);
 extern void convertCapella(Score* score, Capella* cap, bool capxMode);
 }
 
 using namespace mu::iex::capella;
 
-static const String CAPELLA_DIR("data/");
+static const muse::io::path_t CAPELLA_DIR("data/");
 
 class Capella_Tests : public ::testing::Test
 {
 public:
-    void capReadTest(const char* file);
-    void capxReadTest(const char* file);
+    void capReadTest(const muse::io::path_t& fileName);
+    void capxReadTest(const muse::io::path_t& fileName);
 
-    Capella::Error capReadError(const char* file);
-    engraving::Err capImport(const char* file);
+    Capella::Error capReadError(const muse::io::path_t& fileName);
+    engraving::Err capImport(const muse::io::path_t& fileName);
+    muse::Ret capImportWithGui(const muse::io::path_t& fileName, bool forceMode);
 };
 
 //---------------------------------------------------------
@@ -61,18 +62,17 @@ public:
 //   read a Capella file, write to a MuseScore file and verify against reference
 //---------------------------------------------------------
 
-void Capella_Tests::capReadTest(const char* file)
+void Capella_Tests::capReadTest(const muse::io::path_t& fileName)
 {
     auto importFunc = [](MasterScore* score, const muse::io::path_t& path) -> engraving::Err {
-        return mu::iex::capella::importCapella(score, path.toQString());
+        return engraving::Err(mu::iex::capella::importCapella(score, path.toQString(), /*forceMode*/ false).code());
     };
 
-    String fileName = String::fromUtf8(file);
     MasterScore* score = ScoreRW::readScore(CAPELLA_DIR + fileName + ".cap", false, importFunc);
     EXPECT_TRUE(score);
     score->setMetaTag(u"originalFormat", u"cap");
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + u".mscx", CAPELLA_DIR + fileName + u".cap-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + ".mscx", CAPELLA_DIR + fileName + ".cap-ref.mscx"));
     delete score;
 }
 
@@ -81,18 +81,17 @@ void Capella_Tests::capReadTest(const char* file)
 //   read a CapellaXML file, write to a MuseScore file and verify against reference
 //---------------------------------------------------------
 
-void Capella_Tests::capxReadTest(const char* file)
+void Capella_Tests::capxReadTest(const muse::io::path_t& fileName)
 {
     auto importFunc = [](MasterScore* score, const muse::io::path_t& path) -> engraving::Err {
         return mu::iex::capella::importCapXml(score, path.toQString());
     };
 
-    String fileName = String::fromUtf8(file);
     MasterScore* score = ScoreRW::readScore(CAPELLA_DIR + fileName + ".capx", false, importFunc);
     EXPECT_TRUE(score);
     score->setMetaTag(u"originalFormat", u"capx");
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + u".mscx", CAPELLA_DIR + fileName + u".capx-ref.mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + ".mscx", CAPELLA_DIR + fileName + ".capx-ref.mscx"));
     delete score;
 }
 
@@ -102,12 +101,12 @@ void Capella_Tests::capxReadTest(const char* file)
 //   rejected with, or Error::CAP_NO_ERROR if the importer accepts it
 //---------------------------------------------------------
 
-Capella::Error Capella_Tests::capReadError(const char* file)
+Capella::Error Capella_Tests::capReadError(const muse::io::path_t& fileName)
 {
-    String path = ScoreRW::rootPath() + u"/" + CAPELLA_DIR + String::fromUtf8(file) + u".cap";
+    muse::io::path_t path = ScoreRW::rootPath().appendingComponent(CAPELLA_DIR) + fileName + ".cap";
     QFile fp(path.toQString());
     if (!fp.open(QIODevice::ReadOnly)) {
-        ADD_FAILURE() << "cannot open " << file;
+        ADD_FAILURE() << "cannot open " << fileName.toStdString();
         return Capella::Error::CAP_NO_ERROR;
     }
 
@@ -131,13 +130,33 @@ Capella::Error Capella_Tests::capReadError(const char* file)
 //   run the public entry point over a Capella file
 //---------------------------------------------------------
 
-engraving::Err Capella_Tests::capImport(const char* file)
+engraving::Err Capella_Tests::capImport(const muse::io::path_t& fileName)
 {
-    String path = ScoreRW::rootPath() + u"/" + CAPELLA_DIR + String::fromUtf8(file) + u".cap";
+    muse::io::path_t path = ScoreRW::rootPath().appendingComponent(CAPELLA_DIR) + fileName + ".cap";
     MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
-    engraving::Err err = mu::iex::capella::importCapella(score, path.toQString());
+    engraving::Err err = engraving::Err(mu::iex::capella::importCapella(score, path.toQString(), /*forceMode*/ false).code());
     delete score;
     return err;
+}
+
+//---------------------------------------------------------
+//   capImportWithGui
+//   run the public entry point over a Capella file, as when the user opens it
+//---------------------------------------------------------
+
+muse::Ret Capella_Tests::capImportWithGui(const muse::io::path_t& fileName, bool forceMode)
+{
+    // The errors are reported to the user only when there is one
+    MScore::noGui = false;
+
+    muse::io::path_t path = ScoreRW::rootPath().appendingComponent(CAPELLA_DIR) + fileName + ".cap";
+    MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
+    muse::Ret ret = mu::iex::capella::importCapella(score, path.toQString(), forceMode);
+    delete score;
+
+    MScore::noGui = true;
+
+    return ret;
 }
 
 TEST_F(Capella_Tests, capTest1) {
@@ -235,27 +254,28 @@ TEST_F(Capella_Tests, capxTestBarline) {
 //
 //   Every file below is a documented byte patch of one of the valid files above,
 //   crafted to drive the importer into a bounds check. The importer must reject the
-//   file rather than read out of bounds, and importCapella() must swallow the error
-//   (it reports it to the user itself) instead of letting it escape.
+//   file rather than read out of bounds, and the error must not escape importCapella():
+//   a file that cannot be read is a bad format, and from a file that cannot be converted
+//   what is converted is kept, without a user to ask.
 //---------------------------------------------------------
 
 // Capella::readString(): a string length of 0xFFFFFFFF used to overflow `len + 1` on
 // 32 bit and ask for a 4GB buffer everywhere else. Patches the author string length.
 TEST_F(Capella_Tests, capCorruptStringLength) {
     EXPECT_EQ(capReadError("test1-corrupt-string-length"), Capella::Error::BAD_FORMAT);
-    EXPECT_EQ(capImport("test1-corrupt-string-length"), engraving::Err::NoError);
+    EXPECT_EQ(capImport("test1-corrupt-string-length"), engraving::Err::FileBadFormat);
 }
 
 // TextObj::read(): same, for the text length of a TEXT draw object added to the gallery.
 TEST_F(Capella_Tests, capCorruptTextSize) {
     EXPECT_EQ(capReadError("test1-corrupt-text-size"), Capella::Error::BAD_FORMAT);
-    EXPECT_EQ(capImport("test1-corrupt-text-size"), engraving::Err::NoError);
+    EXPECT_EQ(capImport("test1-corrupt-text-size"), engraving::Err::FileBadFormat);
 }
 
 // MetafileObj::read(): same, for the bitmap length of a METAFILE draw object.
 TEST_F(Capella_Tests, capCorruptMetafileSize) {
     EXPECT_EQ(capReadError("test1-corrupt-metafile-size"), Capella::Error::BAD_FORMAT);
-    EXPECT_EQ(capImport("test1-corrupt-metafile-size"), engraving::Err::NoError);
+    EXPECT_EQ(capImport("test1-corrupt-metafile-size"), engraving::Err::FileBadFormat);
 }
 
 // readCapVoice(): a key signature outside -7..+7, which keyOffsets[] has no entry for.
@@ -284,4 +304,29 @@ TEST_F(Capella_Tests, capCorruptStaveIndex) {
 TEST_F(Capella_Tests, capExtraStaff) {
     EXPECT_EQ(capReadError("test1-extra-staff"), Capella::Error::BAD_FORMAT);
     EXPECT_EQ(capImport("test1-extra-staff"), engraving::Err::NoError);
+}
+
+// With a user to ask, a conversion error is reported for the user to decide whether to open what is converted anyway
+TEST_F(Capella_Tests, capCorruptWithGui_NotForced_ReportsTheError) {
+    muse::Ret ret = capImportWithGui("test1-corrupt-stave-index", /*forceMode*/ false);
+
+    //! The error is the details, the message for the user is up to the caller
+    EXPECT_EQ(ret.code(), int(engraving::Err::FileCorrupted));
+    EXPECT_FALSE(ret.text().empty());
+}
+
+TEST_F(Capella_Tests, capCorruptWithGui_Forced_KeepsWhatIsImported) {
+    muse::Ret ret = capImportWithGui("test1-corrupt-stave-index", /*forceMode*/ true);
+
+    EXPECT_TRUE(ret);
+}
+
+// Nothing can be opened from a file that cannot be read, even in the force mode
+TEST_F(Capella_Tests, capUnreadableWithGui_IsBadFormat) {
+    for (bool forceMode : { false, true }) {
+        muse::Ret ret = capImportWithGui("test1-corrupt-string-length", forceMode);
+
+        EXPECT_EQ(ret.code(), int(engraving::Err::FileBadFormat));
+        EXPECT_FALSE(ret.text().empty());
+    }
 }

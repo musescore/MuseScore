@@ -23,6 +23,7 @@
 #include "elements.h"
 
 #include "engraving/dom/chord.h"
+#include "engraving/dom/clef.h"
 #include "engraving/dom/guitarbend.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/measurenumber.h"
@@ -38,6 +39,8 @@
 #include "engraving/editing/editnote.h"
 #include "engraving/editing/editsystemlocks.h"
 #include "engraving/editing/transaction/transaction.h"
+
+#include "engraving/style/style.h"
 
 // api
 #include "apistructs.h"
@@ -67,6 +70,56 @@ void EngravingItem::setOffsetY(qreal offY)
     set(mu::engraving::Pid::OFFSET, QPointF(offX, offY));
 }
 
+//---------------------------------------------------------
+//   Number positions of multimeasure rests
+//---------------------------------------------------------
+
+QVariant EngravingItem::mmRestNumberPos() const
+{
+    if (!element()->isMMRest()) {
+        return QVariant();
+    }
+    return element()->style().styleS(Sid::mmRestNumberPos).val() + get(Pid::MMREST_NUMBER_OFFSET).toDouble();
+}
+
+void EngravingItem::setMmRestNumberPos(const QVariant& pos)
+{
+    if (!element()->isMMRest()) {
+        return;
+    }
+    set(Pid::MMREST_NUMBER_OFFSET, pos.toDouble() - element()->style().styleS(Sid::mmRestNumberPos).val());
+}
+
+void EngravingItem::resetMmRestNumberPos()
+{
+    reset(Pid::MMREST_NUMBER_OFFSET);
+}
+
+//---------------------------------------------------------
+//   Number positions of measure repeats
+//---------------------------------------------------------
+
+QVariant EngravingItem::measureRepeatNumberPos() const
+{
+    if (!element()->isMeasureRepeat()) {
+        return QVariant();
+    }
+    return element()->style().styleS(Sid::measureRepeatNumberPos).val() + get(Pid::MEASURE_REPEAT_NUMBER_OFFSET).toDouble();
+}
+
+void EngravingItem::setMeasureRepeatNumberPos(const QVariant& pos)
+{
+    if (!element()->isMeasureRepeat()) {
+        return;
+    }
+    set(Pid::MEASURE_REPEAT_NUMBER_OFFSET, pos.toDouble() - element()->style().styleS(Sid::measureRepeatNumberPos).val());
+}
+
+void EngravingItem::resetMeasureRepeatNumberPos()
+{
+    reset(Pid::MEASURE_REPEAT_NUMBER_OFFSET);
+}
+
 static QRectF scaleRect(const mu::engraving::RectF& rect, double spatium)
 {
     return QRectF(rect.x() / spatium, rect.y() / spatium, rect.width() / spatium, rect.height() / spatium);
@@ -80,6 +133,11 @@ static QRectF scaleRect(const mu::engraving::RectF& rect, double spatium)
 QRectF EngravingItem::bbox() const
 {
     return scaleRect(element()->ldata()->bbox(), element()->spatium());
+}
+
+bool EngravingItem::isHeader() const
+{
+    return element()->isClef() && toClef(element())->isHeader();
 }
 
 bool EngravingItem::up() const
@@ -154,7 +212,7 @@ EngravingItem* Segment::elementAt(int track)
     if (!el) {
         return nullptr;
     }
-    return wrap(el, Ownership::SCORE);
+    return wrap(el);
 }
 
 Fraction* Segment::fraction() const
@@ -219,13 +277,11 @@ void Note::add(apiv1::EngravingItem* wrapped)
 {
     mu::engraving::EngravingItem* s = wrapped ? wrapped->element() : nullptr;
     if (s) {
-        // Ensure that the object has the expected ownership
-        if (wrapped->ownership() == Ownership::SCORE) {
+        if (wrapped->addedToScore()) {
             LOGW("Note::add: Cannot add this element. The element is already part of the score.");
             return;              // Don't allow operation.
         }
-        // Score now owns the object.
-        wrapped->setOwnership(Ownership::SCORE);
+        wrapped->setAddedToScore(true);
 
         addInternal(note(), s);
     }
@@ -348,13 +404,11 @@ void Chord::add(apiv1::EngravingItem* wrapped)
 {
     mu::engraving::EngravingItem* s = wrapped ? wrapped->element() : nullptr;
     if (s) {
-        // Ensure that the object has the expected ownership
-        if (wrapped->ownership() == Ownership::SCORE) {
+        if (wrapped->addedToScore()) {
             LOGW("Chord::add: Cannot add this element. The element is already part of the score.");
             return;              // Don't allow operation.
         }
-        // Score now owns the object.
-        wrapped->setOwnership(Ownership::SCORE);
+        wrapped->setAddedToScore(true);
 
         addInternal(chord(), s);
     }
@@ -445,13 +499,11 @@ void MeasureBase::add(apiv1::EngravingItem* wrapped)
 {
     mu::engraving::EngravingItem* s = wrapped ? wrapped->element() : nullptr;
     if (s) {
-        // Ensure that the object has the expected ownership
-        if (wrapped->ownership() == Ownership::SCORE) {
+        if (wrapped->addedToScore()) {
             LOGW("MeasureBase::add: Cannot add this element. The element is already part of the score.");
             return;              // Don't allow operation.
         }
-        // Score now owns the object.
-        wrapped->setOwnership(Ownership::SCORE);
+        wrapped->setAddedToScore(true);
 
         addInternal(measureBase(), s);
     }
@@ -690,7 +742,7 @@ void FretDiagram::setDot(int string, int fret, bool add, int dotType)
         LOGW("PluginAPI::FretDiagram::setDot: dotType %d is out of range", dotType);
         return;
     }
-    if (ownership() == Ownership::SCORE) {
+    if (addedToScore()) {
         fretDiagram()->undoSetFretDot(string, fret, add,
                                       static_cast<mu::engraving::FretDotType>(dotType));
     } else {
@@ -710,7 +762,7 @@ void FretDiagram::setMarker(int string, int marker)
         LOGW("PluginAPI::FretDiagram::setMarker: marker %d is out of range", marker);
         return;
     }
-    if (ownership() == Ownership::SCORE) {
+    if (addedToScore()) {
         fretDiagram()->undoSetFretMarker(string,
                                          static_cast<mu::engraving::FretMarkerType>(marker));
     } else {
@@ -729,7 +781,7 @@ void FretDiagram::setBarre(int string, int fret, bool add)
         LOGW("PluginAPI::FretDiagram::setBarre: fret %d must be > 0", fret);
         return;
     }
-    if (ownership() == Ownership::SCORE) {
+    if (addedToScore()) {
         fretDiagram()->undoSetFretBarre(string, fret, add);
     } else {
         fretDiagram()->setBarre(string, fret, add);
@@ -738,7 +790,7 @@ void FretDiagram::setBarre(int string, int fret, bool add)
 
 void FretDiagram::clear()
 {
-    if (ownership() == Ownership::SCORE) {
+    if (addedToScore()) {
         fretDiagram()->undoFretClear();
     } else {
         fretDiagram()->clear();
@@ -801,14 +853,14 @@ QVariantList FretDiagram::barres() const
 ///   at runtime based on the actual element type.
 //---------------------------------------------------------
 
-EngravingItem* mu::engraving::apiv1::wrap(mu::engraving::EngravingItem* e, Ownership own)
+EngravingItem* mu::engraving::apiv1::wrap(mu::engraving::EngravingItem* e, bool addedToScore)
 {
     if (!e) {
         return nullptr;
     }
 
 #define API_WRAP(type) \
-    if (e->is##type()) { return wrap<type>(to##type(e), own); }
+    if (e->is##type()) { return wrap<type>(to##type(e), addedToScore); }
 
     API_WRAP(Tie)
     API_WRAP(Ornament)
@@ -828,7 +880,7 @@ EngravingItem* mu::engraving::apiv1::wrap(mu::engraving::EngravingItem* e, Owner
     API_WRAP(Page)
     API_WRAP(SpannerSegment)
     API_WRAP(Spanner)
-    return wrap<EngravingItem>(e, own);
+    return wrap<EngravingItem>(e, addedToScore);
 
 #undef API_WRAP
 }

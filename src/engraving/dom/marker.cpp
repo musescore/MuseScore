@@ -31,7 +31,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -65,13 +64,13 @@ const std::vector<MarkerTypeTableItem> markerTypeTable {
 //   Marker
 //---------------------------------------------------------
 
-Marker::Marker(EngravingItem* parent)
+Marker::Marker(DummyParentOr<Measure> parent)
     : Marker(parent, TextStyleType::REPEAT_LEFT)
 {
     resetProperty(Pid::MUSIC_SYMBOL_SIZE);
 }
 
-Marker::Marker(EngravingItem* parent, TextStyleType tid)
+Marker::Marker(DummyParentOr<Measure> parent, TextStyleType tid)
     : TextBase(ElementType::MARKER, parent, tid, ElementFlag::MOVABLE | ElementFlag::ON_STAFF | ElementFlag::SYSTEM)
 {
     initElementStyle(&markerStyle);

@@ -42,6 +42,7 @@
 #include "notationerrors.h"
 
 #include "log.h"
+#include "translation.h"
 
 using namespace mu;
 using namespace mu::notation;
@@ -153,6 +154,32 @@ engraving::InstrumentTrackId NotationPlayback::chordSymbolsTrackId(const ID& par
 bool NotationPlayback::isChordSymbolsTrack(const engraving::InstrumentTrackId& trackId) const
 {
     return m_playbackModel.isChordSymbolsTrack(trackId);
+}
+
+std::optional<std::string> NotationPlayback::trackName(const engraving::InstrumentTrackId& trackId) const
+{
+    if (trackId == metronomeTrackId()) {
+        return muse::trc("playback", "Metronome");
+    }
+
+    const Part* part = score() ? score()->partById(trackId.partId) : nullptr;
+    if (!part) {
+        return std::nullopt;
+    }
+
+    if (isChordSymbolsTrack(trackId)) {
+        return muse::trc("playback", "Chords") + "." + part->partName().toStdString();
+    }
+
+    if (trackId.instrumentId == part->instrument()->id()) {
+        return part->partName().toStdString();
+    }
+
+    if (const Instrument* instrument = part->instrumentById(trackId.instrumentId)) {
+        return "(" + instrument->trackName().toStdString() + ")";
+    }
+
+    return std::nullopt;
 }
 
 const muse::mpe::PlaybackData& NotationPlayback::trackPlaybackData(const engraving::InstrumentTrackId& trackId) const
@@ -270,6 +297,16 @@ muse::audio::secs_t NotationPlayback::playedTickToSec(tick_t tick) const
     }
 
     return sc->tempoTimeline(m_playbackModel.isPlayRepeatsEnabled()).utick2utime(tick);
+}
+
+muse::audio::secs_t NotationPlayback::utickToSec(tick_t utick) const
+{
+    const mu::engraving::Score* sc = score();
+    if (!sc) {
+        return 0;
+    }
+
+    return sc->utickToPlayedTime(utick, m_playbackModel.isPlayRepeatsEnabled());
 }
 
 tick_t NotationPlayback::secToPlayedTick(muse::audio::secs_t sec) const

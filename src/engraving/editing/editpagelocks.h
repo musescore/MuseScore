@@ -53,6 +53,11 @@ public:
 
     static void applyLockToSelection(Transaction& tx, Score* score);
 
+    // Lock every system and every page containing any measure in [first, last] (the whole score if first or last is null)
+    static void lockAllSystemsAndPages(Transaction& tx, Score* score, MeasureBase* first, MeasureBase* last);
+    // Remove line/page breaks, no-breaks, system locks and page locks from [first, last] (the whole score if first or last is null).
+    static void removeLayoutBreaksAndLocks(Transaction& tx, Score* score, MeasureBase* first, MeasureBase* last);
+
     static void removeLayoutBreaksOnAddPageLock(Transaction& tx, const RangeLock* lock);
     static void removePageLocksOnAddLayoutBreak(Transaction& tx, Score* score, LayoutBreakType breakType, const MeasureBase* measure);
     static void removePageLocksOnRemoveMeasures(Transaction& tx, Score* score, const MeasureBase* m1, const MeasureBase* m2);

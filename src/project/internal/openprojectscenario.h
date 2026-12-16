@@ -24,22 +24,24 @@
 
 #include "iopenprojectscenario.h"
 
+#include <QObject>
 #include <QString>
 #include <QUrl>
 
 #include "modularity/ioc.h"
 #include "async/asyncable.h"
-#include "context/iglobalcontext.h"
+#include "project/iprojectsession.h"
 #include "cloud/musescorecom/imusescorecomservice.h"
 #include "interactive/iinteractive.h"
 #include "interactive/iplatforminteractive.h"
 #include "io/ifilesystem.h"
 #include "multiwindows/imultiwindowsprovider.h"
-#include "musesounds/imusesamplercheckupdatescenario.h"
+#include "musesounds/imusesamplercheckstatusscenario.h"
 #include "musesounds/imusesoundscheckupdatescenario.h"
 
 #include "imscmetareader.h"
 #include "iprojectautosaver.h"
+#include "iprojectmigrator.h"
 #include "iprojectconfiguration.h"
 #include "inotationreadersregister.h"
 #include "iprojectcreator.h"
@@ -63,10 +65,11 @@ public:
     muse::ContextInject<IProjectAutoSaver> projectAutoSaver = { this };
     muse::ContextInject<IRecentFilesController> recentFilesController = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
-    muse::ContextInject<context::IGlobalContext> globalContext = { this };
+    muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<musesounds::IMuseSoundsCheckUpdateScenario> museSoundsCheckUpdateScenario = { this };
-    muse::ContextInject<musesounds::IMuseSamplerCheckUpdateScenario> museSamplerCheckUpdateScenario = { this };
+    muse::ContextInject<musesounds::IMuseSamplerCheckStatusScenario> museSamplerCheckStatusScenario = { this };
     muse::ContextInject<IConvertFileToScoreScenario> convertFileToScoreScenario = { this };
+    muse::ContextInject<IProjectMigrator> migrator = { this };
 
     OpenProjectScenario(const muse::modularity::ContextPtr& iocCtx)
         : muse::Contextable(iocCtx) {}
@@ -126,6 +129,7 @@ private:
     muse::async::Promise<muse::RetVal<muse::Val> > openDialog(const muse::UriQuery& query) const;
     muse::async::Promise<muse::RetVal<muse::Val> > ensureAuthorization() const;
 
+    muse::async::Promise<muse::Ret> askAboutMigrationIfNeed(const muse::io::path_t& filePath);
     muse::async::Promise<bool> shouldRetryLoadAfterError(const muse::Ret& ret, const muse::io::path_t& filepath);
     muse::async::Promise<bool> askIfUserAgreesToOpenProjectWithIncompatibleVersion(const std::string& errorText);
     void warnFileTooNew(const muse::io::path_t& filepath);
@@ -144,5 +148,8 @@ private:
 
     ProjectBeingDownloaded m_projectBeingDownloaded;
     muse::async::Notification m_projectBeingDownloadedChanged;
+
+    //! NOTE The context of the timers, so that they do not outlive the scenario
+    QObject m_timersContext;
 };
 }

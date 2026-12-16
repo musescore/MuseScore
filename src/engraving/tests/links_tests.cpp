@@ -35,6 +35,7 @@
 #include "engraving/dom/tempotext.h"
 #include "engraving/dom/text.h"
 #include "engraving/editing/editexcerpt.h"
+#include "engraving/editing/transaction/transaction.h"
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
@@ -49,7 +50,7 @@ class Engraving_LinksTests : public ::testing::Test
 {
 };
 
-static const String LINKS_DATA_DIR("links_data/");
+static const muse::io::path_t LINKS_DATA_DIR("links_data/");
 
 //---------------------------------------------------------
 //   addTitleText
@@ -59,7 +60,7 @@ static void addTitleText(Score* score, const String& title)
 {
     MeasureBase* measure = score->first();
     if (!measure->isVBox()) {
-        score->insertBox(ElementType::VBOX, measure);
+        score->insertBox(score->transactionManager()->currentOrDummyTransaction(), ElementType::VBOX, measure);
         measure = score->first();
     }
 
@@ -95,7 +96,7 @@ TEST_F(Engraving_LinksTests, test3LinkedSameScore_99796)
     EXPECT_TRUE(e->isChord());
 
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);
@@ -199,22 +200,22 @@ TEST_F(Engraving_LinksTests, test3LinkedParts_99796)
     EngravingItem* e = s->element(0);
     EXPECT_TRUE(e->isChord());
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);
 
     // create parts
+    Score* nscore = score->createScore();
+    ASSERT_TRUE(nscore);
     score->startCmd(TranslatableString::untranslatable("Engraving links tests"));
     std::vector<Part*> parts;
     parts.push_back(score->parts().at(0));
-    Score* nscore = score->createScore();
     Excerpt ex(score);
     ex.setExcerptScore(nscore);
     ex.setName(u"voice");
     ex.setParts(parts);
     Excerpt::createExcerpt(&ex);
-    EXPECT_TRUE(nscore);
     score->undo(new AddExcerpt(&ex));
     score->endCmd();
 
@@ -280,7 +281,7 @@ TEST_F(Engraving_LinksTests, DISABLED_test4LinkedParts_94911)
     EngravingItem* e = s->element(0);
     EXPECT_TRUE(e->isChord());
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);
@@ -304,16 +305,16 @@ TEST_F(Engraving_LinksTests, DISABLED_test4LinkedParts_94911)
     EXPECT_TRUE(e->links()->size() == 2);
 
     // create parts
+    Score* nscore = score->createScore();
+    ASSERT_TRUE(nscore);
     score->startCmd(TranslatableString::untranslatable("Engraving links tests"));
     std::vector<Part*> parts;
     parts.push_back(score->parts().at(0));
-    Score* nscore = score->createScore();
     Excerpt ex(score);
     ex.setExcerptScore(nscore);
     ex.setName(u"Guitar");
     ex.setParts(parts);
     Excerpt::createExcerpt(&ex);
-    EXPECT_TRUE(nscore);
     //nscore->setName(parts.front()->partName());
     score->undo(new AddExcerpt(&ex));
     score->endCmd();
@@ -403,22 +404,22 @@ TEST_F(Engraving_LinksTests, test5LinkedParts_94911)
     EngravingItem* e = s->element(0);
     EXPECT_TRUE(e->isChord());
     score->select(e);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     e = s->element(0);
     EXPECT_TRUE(e->isRest());
     EXPECT_TRUE(e->links() == nullptr);
 
     // create parts//
+    Score* nscore = score->createScore();
+    ASSERT_TRUE(nscore);
     score->startCmd(TranslatableString::untranslatable("Engraving links tests"));
     std::vector<Part*> parts;
     parts.push_back(score->parts().at(0));
-    Score* nscore = score->createScore();
     Excerpt ex(score);
     ex.setExcerptScore(nscore);
     ex.setName(u"Guitar");
     ex.setParts(parts);
     Excerpt::createExcerpt(&ex);
-    EXPECT_TRUE(nscore);
     score->undo(new AddExcerpt(&ex));
     score->endCmd();
 
@@ -479,17 +480,17 @@ TEST_F(Engraving_LinksTests, DISABLED_testMMRestLink)
     // but that is not the case because the mscx file *doesn't contain the style information*, so this
     // score gets actually loaded *without* mmRest, making the test invalid. [M.S.]
 
-    MasterScore* score = ScoreRW::readScore(LINKS_DATA_DIR + u"testMMRestLink.mscx");
+    MasterScore* score = ScoreRW::readScore(LINKS_DATA_DIR + "testMMRestLink.mscx");
     ASSERT_TRUE(score);
 
     // Get item
     MeasureBase* measureBase2 = score->measure(2);
     Measure* measure2 = measureBase2->isMeasure() ? toMeasure(measureBase2) : nullptr;
 
-    EXPECT_TRUE(measure2);
+    ASSERT_TRUE(measure2);
 
     Segment* seg = measure2->findSegmentR(SegmentType::ChordRest, Fraction(0, 1));
-    EXPECT_TRUE(seg);
+    ASSERT_TRUE(seg);
 
     TempoText* tempoText = nullptr;
     for (EngravingItem* el : seg->annotations()) {
@@ -497,12 +498,10 @@ TEST_F(Engraving_LinksTests, DISABLED_testMMRestLink)
             tempoText = toTempoText(el);
         }
     }
-    EXPECT_TRUE(tempoText);
+    ASSERT_TRUE(tempoText);
 
     // Make element invisible
-    if (tempoText) {
-        tempoText->undoSetVisible(false);
-    }
+    tempoText->undoSetVisible(false);
 
     // Check we have a linked item in the MMR
     EXPECT_EQ(tempoText->linkList().size(), 2);
@@ -517,7 +516,7 @@ TEST_F(Engraving_LinksTests, DISABLED_testMMRestLink)
 
 TEST_F(Engraving_LinksTests, testPickupLinkedStaff) {
     // Read test score file in
-    MasterScore* score = ScoreRW::readScore(LINKS_DATA_DIR + u"testPickupLinkedStaff.mscx");
+    MasterScore* score = ScoreRW::readScore(LINKS_DATA_DIR + "testPickupLinkedStaff.mscx");
     ASSERT_TRUE(score);
 
     // Create an original staff and a clone of that staff
@@ -536,9 +535,9 @@ TEST_F(Engraving_LinksTests, testPickupLinkedStaff) {
     // Check number of staves
     EXPECT_EQ(score->staves().size(), 2);
 
-    String outputPath = u"testPickupLinkedStaffCloned.mscx";
+    muse::io::path_t outputPath = "testPickupLinkedStaffCloned.mscx";
 
-    String referencePath = LINKS_DATA_DIR + u"testPickupLinkedStaff-ref.mscx";
+    muse::io::path_t referencePath = LINKS_DATA_DIR + "testPickupLinkedStaff-ref.mscx";
 
     // Save Cloned staff file, and compare with reference file
     bool saveAndCompare = ScoreComp::saveCompareScore(score, outputPath, referencePath);

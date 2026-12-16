@@ -41,6 +41,7 @@ public:
 
     TremoloSingleChord& operator=(const TremoloSingleChord&) = delete;
     TremoloSingleChord* clone() const override { return new TremoloSingleChord(*this); }
+    void setOwnershipParent(DummyParentOr<Chord> parent) { EngravingItem::setOwnershipParent(parent); }
     ~TremoloSingleChord() override;
 
     Chord* chord() const { return toChord(ownershipParent()); }
@@ -54,7 +55,6 @@ public:
     TremoloType tremoloType() const { return m_tremoloType; }
 
     double minHeight() const;
-    void reset() override;
 
     double chordMag() const;
     RectF drag(EditData&) override;
@@ -67,9 +67,6 @@ public:
 
     int lines() const { return m_lines; }
 
-    void spatiumChanged(double oldValue, double newValue) override;
-    void localSpatiumChanged(double oldValue, double newValue) override;
-    void styleChanged() override;
     staff_idx_t vStaffIdx() const override;
     String accessibleInfo() const override;
 
@@ -81,24 +78,23 @@ public:
     PropertyValue propertyDefault(Pid propertyId) const override;
 
     bool isMovable() const override { return true; }
-    bool isEditable() const override { return true; }
-    void endEdit(EditData&) override;
 
-    muse::draw::PainterPath basePath(double stretch = 0) const;
-    const muse::draw::PainterPath& path() const { return m_path; }
-    void setPath(const muse::draw::PainterPath& p) { m_path = p; }
+    struct LayoutData : public EngravingItem::LayoutData {
+    public:
+        ld_field<muse::draw::PainterPath> path = { "[TremoloSingleChord] path" };
 
-    void computeShape();
+        bool isValid() const override { return EngravingItem::LayoutData::isValid() && path.has_value(); }
+    };
+    DECLARE_LAYOUTDATA_METHODS(TremoloSingleChord)
 
 private:
     friend class Factory;
 
-    TremoloSingleChord(Chord* parent);
+    TremoloSingleChord(DummyParentOr<Chord> parent);
     TremoloSingleChord(const TremoloSingleChord&);
 
     TremoloType m_tremoloType = TremoloType::INVALID_TREMOLO;
     TDuration m_durationType;
-    muse::draw::PainterPath m_path;
     bool m_playTremolo = true;
 
     int m_lines = 0; // derived from _subtype

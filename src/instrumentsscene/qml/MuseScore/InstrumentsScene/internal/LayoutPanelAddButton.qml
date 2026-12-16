@@ -24,7 +24,6 @@ import QtQuick
 
 import Muse.Ui
 import Muse.UiComponents
-import MuseScore.InstrumentsScene
 
 MenuButton {
     id: root

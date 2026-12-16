@@ -48,7 +48,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -321,8 +320,8 @@ bool LineSegment::edit(EditData& ed)
         if (!note1 || !note2
             || !note1->isNote() || !note2->isNote()
             || note1->chord()->tick() >= note2->chord()->tick()
-            || note1->chord()->staff()->part()->instrument(note1->chord()->tick())
-            != note2->chord()->staff()->part()->instrument(note2->chord()->tick())) {
+            || note1->chord()->originPart()->instrument(note1->chord()->tick())
+            != note2->chord()->originPart()->instrument(note2->chord()->tick())) {
             return true;
         }
         if (note1 != oldNote1 || note2 != oldNote2) {
@@ -429,7 +428,7 @@ Segment* LineSegment::findSegmentForGrip(Grip grip, PointF pos) const
     const double spacingFactor = 0.5;   // defines the point where canvas is divided between segments, systems etc.
 
     System* sys = system();
-    const std::vector<System*> foundSystems = score()->searchSystem(pos, sys, spacingFactor);
+    const std::vector<System*> foundSystems = score()->searchSystem(pos, /*includeMeasurelessSystems*/ false, sys, spacingFactor);
 
     if (!foundSystems.empty() && !muse::contains(foundSystems, sys) && foundSystems[0]->staves().size()) {
         sys = foundSystems[0];
@@ -782,7 +781,7 @@ void LineSegment::localSpatiumChanged(double ov, double nv)
 //   propertyDelegate
 //---------------------------------------------------------
 
-EngravingObject* LineSegment::propertyDelegate(Pid pid) const
+PropertyDelegate LineSegment::resolvePropertyDelegate(Pid pid) const
 {
     if (pid == Pid::DIAGONAL
         || pid == Pid::COLOR
@@ -790,9 +789,9 @@ EngravingObject* LineSegment::propertyDelegate(Pid pid) const
         || pid == Pid::LINE_STYLE
         || pid == Pid::DASH_LINE_LEN
         || pid == Pid::DASH_GAP_LEN) {
-        return spanner();
+        return PropertyDelegate(spanner());
     }
-    return SpannerSegment::propertyDelegate(pid);
+    return SpannerSegment::resolvePropertyDelegate(pid);
 }
 
 //---------------------------------------------------------
@@ -866,7 +865,7 @@ void LineSegment::undoMoveStartEndAndSnappedItems(EditData& ed, bool moveStart, 
 //   SLine
 //---------------------------------------------------------
 
-SLine::SLine(const ElementType& type, EngravingItem* parent, ElementFlags f)
+SLine::SLine(const ElementType& type, EngravingObject* parent, ElementFlags f)
     : Spanner(type, parent, f)
 {
     setTrack(0);

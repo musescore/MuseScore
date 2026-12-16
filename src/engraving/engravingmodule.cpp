@@ -223,7 +223,7 @@ void EngravingModule::onInit(const IApplication::RunMode&)
         // Defaults
         fdb->setDefaultFont(Font::Type::Unknown, FontDataKey(u"Edwin"));
         fdb->setDefaultFont(Font::Type::Text, FontDataKey(u"Edwin"));
-        fdb->setDefaultFont(Font::Type::Tablature, FontDataKey(u"FreeSerif"));
+        fdb->setDefaultFont(Font::Type::Tablature, FontDataKey(u"FreeSans"));
         fdb->setDefaultFont(Font::Type::MusicSymbolText, FontDataKey(u"Bravura Text"));
         fdb->setDefaultFont(Font::Type::MusicSymbol, FontDataKey(u"Bravura"));
         m_engravingfonts->setFallbackFont("Bravura");
@@ -265,11 +265,10 @@ void EngravingModule::onInit(const IApplication::RunMode&)
     MScore::pedalEventsMinTicks = 1;
 
     Drumset::initDrumset();
-    FiguredBass::readConfigFile(String());
+    FiguredBass::readConfigFile({});
 
     MScore::setNudgeStep(0.1);     // cursor key (default 0.1)
     MScore::setNudgeStep10(1.0);     // Ctrl + cursor key (default 1.0)
-    MScore::setNudgeStep50(0.01);     // Alt  + cursor key (default 0.01)
 
     //! NOTE And some initialization in the `Notation::init()`
 }

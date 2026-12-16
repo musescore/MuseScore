@@ -22,11 +22,11 @@
 
 #include "pickscrape.h"
 
+#include "dummyparent.h"
 #include "score.h"
 #include "system.h"
 #include "text.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -74,7 +74,7 @@ PickScrapeSegment::PickScrapeSegment(PickScrape* sp)
 //   PickScrape
 //---------------------------------------------------------
 
-PickScrape::PickScrape(EngravingItem* parent)
+PickScrape::PickScrape(DummyParent* parent)
     : ChordTextLineBase(ElementType::PICK_SCRAPE, parent)
 {
     initElementStyle(&pickScrapeStyle);

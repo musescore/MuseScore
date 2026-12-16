@@ -29,20 +29,12 @@
 
 #include "log.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   NoteDot
 //---------------------------------------------------------
 
-NoteDot::NoteDot(Note* parent)
-    : EngravingItem(ElementType::NOTEDOT, parent)
-{
-    setFlag(ElementFlag::MOVABLE, false);
-}
-
-NoteDot::NoteDot(Rest* parent)
+NoteDot::NoteDot(DummyParentOr<Note, Rest> parent)
     : EngravingItem(ElementType::NOTEDOT, parent)
 {
     setFlag(ElementFlag::MOVABLE, false);

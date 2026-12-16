@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<museScore version="5.00">
+<museScore version="4.80">
   <Score>
     <eid>B_B</eid>
     <Division>480</Division>
@@ -195,14 +195,14 @@
       </Staff>
     <SpannerMap>
       <Pedal>
-        <endHookHeight>1.5</endHookHeight>
-        <continueText>&lt;font size=&quot;11&quot;/&gt;</continueText>
         <endTextPlace>auto</endTextPlace>
         <track2>0</track2>
         <startTick>0/1</startTick>
         <ticks>1/1</ticks>
         <eid>Y_Y</eid>
         <track>0</track>
+        <continueText>&lt;font size=&quot;11&quot;/&gt;</continueText>
+        <endHookHeight>1.5</endHookHeight>
         </Pedal>
       </SpannerMap>
     </Score>

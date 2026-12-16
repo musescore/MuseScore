@@ -39,7 +39,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::io;
 using namespace muse::draw;
 using namespace mu::engraving;
@@ -57,7 +56,7 @@ static bool defaultSizeIsSpatium    = true;
 //   Image
 //---------------------------------------------------------
 
-Image::Image(EngravingItem* parent)
+Image::Image(DummyParentOr<EngravingItem> parent)
     : BSymbol(ElementType::IMAGE, parent, ElementFlag::MOVABLE)
 {
     m_imageType        = ImageType::NONE;
@@ -346,7 +345,8 @@ std::vector<PointF> Image::gripsPositions(const EditData&) const
     RectF r(pageBoundingRect());
     return {
         PointF(r.x() + r.width(), r.y() + r.height() * .5),
-        PointF(r.x() + r.width() * .5, r.y() + r.height())
+        PointF(r.x() + r.width() * .5, r.y() + r.height()),
+        r.center()
     };
 }
 

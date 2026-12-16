@@ -26,8 +26,6 @@
 #include "text.h"
 #include "../editing/editproperty.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   textLineSegmentStyle
@@ -119,6 +117,7 @@ static const ElementStyle systemTextLineStyle {
     { Sid::dummyMusicalSymbolsScale,           Pid::BEGIN_TEXT_MUSICAL_SYMBOLS_SCALE },
     { Sid::dummyMusicalSymbolsScale,           Pid::CONTINUE_TEXT_MUSICAL_SYMBOLS_SCALE },
     { Sid::dummyMusicalSymbolsScale,           Pid::END_TEXT_MUSICAL_SYMBOLS_SCALE },
+    { Sid::systemTextLineFontSpatiumDependent, Pid::TEXT_SIZE_SPATIUM_DEPENDENT },
 };
 
 //---------------------------------------------------------
@@ -139,19 +138,19 @@ TextLineSegment::TextLineSegment(TextLine* sp, bool system)
 //   propertyDelegate
 //---------------------------------------------------------
 
-EngravingObject* TextLineSegment::propertyDelegate(Pid pid) const
+PropertyDelegate TextLineSegment::resolvePropertyDelegate(Pid pid) const
 {
     if (pid == Pid::SYSTEM_FLAG) {
-        return static_cast<TextLine*>(spanner());
+        return PropertyDelegate(static_cast<TextLine*>(spanner()));
     }
-    return TextLineBaseSegment::propertyDelegate(pid);
+    return TextLineBaseSegment::resolvePropertyDelegate(pid);
 }
 
 //---------------------------------------------------------
 //   TextLine
 //---------------------------------------------------------
 
-TextLine::TextLine(EngravingItem* parent, bool system)
+TextLine::TextLine(DummyParentOr<Note> parent, bool system)
     : TextLineBase(ElementType::TEXTLINE, parent)
 {
     setSystemFlag(system);

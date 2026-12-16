@@ -26,7 +26,6 @@
 #include "engraving/dom/timesig.h"
 #include "engraving/editing/transaction/undoablecommand.h"
 
-#include "layoutpanelutils.h"
 #include "translation.h"
 #include "log.h"
 
@@ -94,8 +93,6 @@ static bool isLayerVisible(const SystemObjectGroups& groups)
 SystemObjectsLayerTreeItem::SystemObjectsLayerTreeItem(IMasterNotationPtr masterNotation, INotationPtr notation, QObject* parent)
     : AbstractLayoutPanelTreeItem(LayoutPanelItemType::SYSTEM_OBJECTS_LAYER, masterNotation, notation, parent)
 {
-    setSettingsAvailable(true);
-    setIsExpandable(false);
 }
 
 void SystemObjectsLayerTreeItem::init(const Staff* staff, const SystemObjectGroups& systemObjects)
@@ -137,9 +134,14 @@ QString SystemObjectsLayerTreeItem::staffId() const
     return m_staff ? m_staff->id().toQString() : QString();
 }
 
-bool SystemObjectsLayerTreeItem::canAcceptDrop(const QVariant&) const
+bool SystemObjectsLayerTreeItem::canAcceptDrop(const AbstractLayoutPanelTreeItem*, LayoutPanelItemType::DropPosition) const
 {
     return m_staffIdx != 0; // all except the first
+}
+
+void SystemObjectsLayerTreeItem::collectRemoval(INotationParts::ItemsRemoval& removal) const
+{
+    removal.systemObjectStaffIds.push_back(id());
 }
 
 void SystemObjectsLayerTreeItem::onScoreChanged(const mu::engraving::ScoreChanges& changes)

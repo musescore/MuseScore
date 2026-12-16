@@ -24,13 +24,12 @@
 
 #include "uicomponents/qml/Muse/UiComponents/toolbaritem.h"
 
-#include "notationcommands.h"
+#include "notation/notationcommands.h"
 #include "appshell/appshellcommands.h"
 
 using namespace muse;
 using namespace mu::notation;
 using namespace muse::uicomponents;
-using namespace muse::actions;
 
 void NotationToolBarModel::load()
 {
@@ -41,9 +40,9 @@ void NotationToolBarModel::load()
     AbstractToolBarModel::load();
 
     std::vector<rcommand::Command> commands = {
-        OPEN_PARTS_COMMAND,
-        appshell::DOCK_TOGGLE_MIXER_COMMAND,
-        TOGGLE_AUTOMATION_COMMAND
+        OpenPartsCommand::id,
+        appshell::ToggleMixerDockCommand::id,
+        ToggleAutomationCommand::id
     };
 
     ToolBarItemList items;
@@ -61,7 +60,7 @@ void NotationToolBarModel::load()
 
     setItems(items);
 
-    context()->currentMasterNotationChanged().onNotify(this, [this]() {
+    context()->masterNotationChanged().onNotify(this, [this]() {
         load();
     });
 

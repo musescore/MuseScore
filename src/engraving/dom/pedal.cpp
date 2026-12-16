@@ -24,6 +24,7 @@
 
 #include "chord.h"
 #include "chordrest.h"
+#include "dummyparent.h"
 #include "measure.h"
 #include "note.h"
 #include "score.h"
@@ -32,8 +33,6 @@
 #include "rest.h"
 
 #include "log.h"
-
-using namespace mu;
 
 namespace mu::engraving {
 static const ElementStyle pedalStyle {
@@ -107,7 +106,7 @@ Sid Pedal::getPropertyStyle(Pid pid) const
 //   Pedal
 //---------------------------------------------------------
 
-Pedal::Pedal(EngravingItem* parent)
+Pedal::Pedal(DummyParent* parent)
     : TextLineBase(ElementType::PEDAL, parent)
 {
     initElementStyle(&pedalStyle);

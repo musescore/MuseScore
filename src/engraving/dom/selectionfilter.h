@@ -22,10 +22,14 @@
 
 #pragma once
 
-#include "mscore.h"
-#include "chord.h"
+#include <variant>
+
+#include "../types/types.h"
 
 namespace mu::engraving {
+class EngravingItem;
+class Tuplet;
+
 static constexpr size_t NUM_VOICES_SELECTION_FILTER_TYPES = 4;
 enum class VoicesSelectionFilterTypes : unsigned int {
     NONE                    = 0,

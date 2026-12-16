@@ -22,20 +22,23 @@
 
 #include "appearancesettingsmodel.h"
 
+#include "global/translation.h"
+
 #include "engraving/dom/page.h"
 #include "engraving/dom/score.h"
 
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/editposition.h"
 
+#include "notation/notationcommands.h"
+
 #include "types/commontypes.h"
-#include "translation.h"
 
 #include "log.h"
 
 using namespace mu::propertiespanel;
-using namespace muse::actions;
 using namespace mu::engraving;
+using namespace mu::notation;
 
 static constexpr int REARRANGE_ORDER_STEP = 50;
 
@@ -286,7 +289,7 @@ void AppearanceSettingsModel::pushToFrontInOrder()
 
 void AppearanceSettingsModel::configureGrid()
 {
-    dispatcher()->dispatch("config-raster");
+    commandDispatcher()->dispatch(OpenEditGridSizeCommand::id);
 }
 
 void AppearanceSettingsModel::freezeCurrentPlacement()
@@ -357,7 +360,7 @@ bool AppearanceSettingsModel::isSnappedToGrid() const
 
 QString AppearanceSettingsModel::freezeCurrentPlacementShortcut() const
 {
-    return shortcutsForActionCode("freeze-current-placement");
+    return shortcutsForCommand(FreezeCurrentPlacementCommand::id);
 }
 
 void AppearanceSettingsModel::setIsSnappedToGrid(bool isSnapped)
@@ -408,7 +411,7 @@ void AppearanceSettingsModel::updateIsAutoplaceEnabled()
 {
     bool isEnabled = false;
     for (EngravingItem* item : m_elementsForOffsetProperty) {
-        if (item->autoplace() && autoplaceAppliesToType(item->type())) {
+        if (item->autoplaceApplies() && item->autoplace()) {
             isEnabled = true;
             break;
         }

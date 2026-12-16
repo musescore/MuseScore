@@ -22,11 +22,11 @@
 
 #include "harmonicmark.h"
 
+#include "dummyparent.h"
 #include "score.h"
 #include "system.h"
 #include "text.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -75,7 +75,7 @@ HarmonicMarkSegment::HarmonicMarkSegment(HarmonicMark* sp)
 //   HarmonicMark
 //---------------------------------------------------------
 
-HarmonicMark::HarmonicMark(EngravingItem* parent)
+HarmonicMark::HarmonicMark(DummyParent* parent)
     : ChordTextLineBase(ElementType::HARMONIC_MARK, parent)
 {
     initElementStyle(&harmonicMarkStyle);

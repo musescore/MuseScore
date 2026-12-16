@@ -66,7 +66,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 Excerpt::Excerpt(const Excerpt& ex, bool copyContents)
@@ -391,7 +390,7 @@ void Excerpt::createExcerpt(Excerpt* excerpt)
     MeasureBase* scoreMeasure = score->first();
 
     if ((!scoreMeasure || !scoreMeasure->isVBox()) && (!masterMeasure || !masterMeasure->excludeFromOtherParts())) {
-        score->insertBox(ElementType::VBOX, scoreMeasure);
+        score->insertBox(tx, ElementType::VBOX, scoreMeasure);
         scoreMeasure = score->first();
     }
 
@@ -1037,7 +1036,10 @@ static MeasureBase* cloneMeasure(MeasureBase* mb, Score* score, const Score* osc
                                 size_t n = och->notes().size();
                                 for (size_t i = 0; i < n; ++i) {
                                     Note* on = och->notes().at(i);
-                                    Note* nn = nch->notes().at(i);
+                                    Note* nn = toNote(on->findLinkedInStaff(nch->staff()));
+                                    if (!nn) {
+                                        continue;
+                                    }
 
                                     addTies(on, nn, tieMap, score);
                                     // add back spanners (going back from end to start spanner element
@@ -1424,7 +1426,10 @@ void Excerpt::cloneStaff(Staff* srcStaff, Staff* dstStaff, bool cloneSpanners)
                         size_t n = och->notes().size();
                         for (size_t i = 0; i < n; ++i) {
                             Note* on = och->notes().at(i);
-                            Note* nn = nch->notes().at(i);
+                            Note* nn = toNote(on->findLinkedInStaff(dstStaff));
+                            if (!nn) {
+                                continue;
+                            }
                             addTies(on, nn, tieMap, score);
                             // add back spanners (going back from end to start spanner element
                             // makes sure the 'other' spanner anchor element is already set up)
@@ -1675,7 +1680,10 @@ void Excerpt::cloneStaff2(Staff* srcStaff, Staff* dstStaff, const Fraction& star
                 size_t n = och->notes().size();
                 for (size_t i = 0; i < n; ++i) {
                     Note* on = och->notes().at(i);
-                    Note* nn = nch->notes().at(i);
+                    Note* nn = toNote(on->findLinkedInStaff(dstStaff));
+                    if (!nn) {
+                        continue;
+                    }
                     addTies(on, nn, tieMap, score);
                     addBackSpanners(on, nn, score);
                     GuitarBend* bendBack = on->bendBack();

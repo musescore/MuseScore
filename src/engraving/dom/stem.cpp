@@ -31,7 +31,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -39,7 +38,7 @@ static const ElementStyle stemStyle {
     { Sid::stemWidth, Pid::LINE_WIDTH }
 };
 
-Stem::Stem(Chord* parent)
+Stem::Stem(DummyParentOr<Chord> parent)
     : EngravingItem(ElementType::STEM, parent)
 {
     initElementStyle(&stemStyle);

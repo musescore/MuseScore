@@ -74,7 +74,7 @@ jobs:
         if: steps.configure.outputs.DO_PUSH_TO_S3 == 'true'
         uses: jurplel/install-qt-action@v4
         with:
-          version: 6.10.2
+          version: 6.11.2
           host: "linux"
           target: "desktop"
           arch: "linux_gcc_64"
@@ -90,11 +90,13 @@ jobs:
 
           echo "BUILD_NUMBER=$BUILD_NUMBER" | tee -a $GITHUB_ENV
 
+      - name: Install CMake
+        run: |
+          sudo apt update
+          sudo apt install -y cmake
+
       - name: Update .ts files (tx pull)
-        uses: transifex/cli-action@v2
-        with:
-          token: ${{ secrets.TRANSIFEX_API_TOKEN }}
-          args: "pull -f"
+        run: cmake -P ./muse/buildscripts/ci/translation/tx.cmake --pull --token ${{ secrets.TRANSIFEX_API_TOKEN }}
 
       - name: Create Pull Request
         id: create-pr

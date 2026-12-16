@@ -42,7 +42,7 @@ public:
     //---------------------------------------------------------
     muse::Ret readScoreFile(Score* masterScore, XmlReader& e, rw::ReadInOutData* out) override;
 
-    bool pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale) override;
+    void pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale) override;
     void pasteSymbols(XmlReader& e, ChordRest* dst) override;
 
     void readTremoloCompat(compat::TremoloCompat* item, XmlReader& xml) override;

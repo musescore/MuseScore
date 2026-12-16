@@ -54,7 +54,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace muse::draw;
 using namespace mu::engraving;
@@ -1649,7 +1648,7 @@ static String text2syms(const String& t)
 
 static String nextPartOfFormattedString(XmlStreamReader& e)
 {
-    //String lang       = e.attribute(String("xml:lang"), "it");
+    //String lang       = e.attribute("xml:lang", "it");
     String fontWeight = e.attribute("font-weight");
     String fontSize   = e.attribute("font-size");
     String fontStyle  = e.attribute("font-style");
@@ -1855,7 +1854,8 @@ static void updateStyles(Score* score,
 
         if (tid == TextStyleType::LYRICS_ODD || tid == TextStyleType::LYRICS_EVEN
             || tid == TextStyleType::FRET_DIAGRAM_FINGERING || tid == TextStyleType::FRET_DIAGRAM_FRET_NUMBER
-            || tid == TextStyleType::HARMONY_ROMAN || tid == TextStyleType::TAB_FRET_NUMBER) {
+            || tid == TextStyleType::HARMONY_ROMAN || tid == TextStyleType::TAB_FRET_NUMBER
+            || tid == TextStyleType::JIANPU_NUMBER) {
             continue;
         }
 

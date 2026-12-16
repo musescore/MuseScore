@@ -92,6 +92,7 @@ void EditKeySig::undoChangeKeySig(Transaction& tx, Score* score, Staff* ostaff, 
         if (staff->isDrumStaff(tick)) {
             continue;
         }
+        Part* part = staff->originPart(tick);
 
         Score* staffScore = staff->score();
         Measure* measure = staffScore->tick2measure(tick);
@@ -105,14 +106,14 @@ void EditKeySig::undoChangeKeySig(Transaction& tx, Score* score, Staff* ostaff, 
         track_idx_t track    = staffIdx * VOICES;
         KeySig* ks   = toKeySig(s->element(track));
 
-        Interval interval = staff->part()->instrument(tick)->transpose();
+        Interval interval = part->instrument(tick)->transpose();
         Interval oldStaffInterval = staff->transpose(tick);
         KeySigEvent nkey  = key;
         bool concertPitch = staffScore->style().styleB(Sid::concertPitch);
 
         if (interval.chromatic && !concertPitch && !nkey.isAtonal()) {
             interval.flip();
-            nkey.setKey(Transpose::transposeKey(key.concertKey(), interval, staff->part()->preferSharpFlat()));
+            nkey.setKey(Transpose::transposeKey(key.concertKey(), interval, part->preferSharpFlat()));
             interval.flip();
         }
 
@@ -122,7 +123,6 @@ void EditKeySig::undoChangeKeySig(Transaction& tx, Score* score, Staff* ostaff, 
             tx.push(new ChangeKeySig(ks, nkey, ks->showCourtesy()));
         } else {
             KeySig* nks = Factory::createKeySig(s);
-            nks->setOwnershipParent(s);
             nks->setTrack(track);
             nks->setKeySigEvent(nkey);
             staffScore->doUndoAddElement(nks);
@@ -137,7 +137,7 @@ void EditKeySig::undoChangeKeySig(Transaction& tx, Score* score, Staff* ostaff, 
         }
     }
     if (needsUpdate) {
-        Fraction tickEnd = Fraction::fromTicks(ostaff->keyList()->nextKeyTick(tick.ticks()));
-        Transpose::transpositionChanged(tx, score, ostaff->part(), ostaff->transpose(tick), tick, tickEnd);
+        Fraction tickEnd = Fraction::fromTicks(ostaff->keyList().nextKeyTick(tick.ticks()));
+        Transpose::transpositionChanged(tx, score, ostaff->originPart(tick), ostaff->transpose(tick), tick, tickEnd);
     }
 }

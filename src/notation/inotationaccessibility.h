@@ -24,7 +24,16 @@
 
 #include "types/retval.h"
 
+#ifndef ENGRAVING_NO_ACCESSIBILITY
 #include "engraving/accessibility/accessibleroot.h"
+#else
+#include <functional>
+#include "draw/types/geometry.h"
+
+namespace mu::engraving {
+using AccessibleMapToScreenFunc = std::function<muse::RectF (const muse::RectF&)>;
+}
+#endif
 
 namespace mu::notation {
 class INotationAccessibility

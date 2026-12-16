@@ -25,6 +25,8 @@
 #include <QFileInfo>
 #include <QUrl>
 
+#include "filelistmodel.h"
+
 #include "global/io/path.h"
 #include "global/dataformatter.h"
 #include "global/translation.h"
@@ -75,22 +77,23 @@ static QVariantMap requirementsSection(const QString& title, const QStringList& 
     return result;
 }
 
-static bool allowsMultipleFiles(int maxCount)
-{
-    return maxCount <= 0 || maxCount > 1;
-}
-
-static bool isJpeg(const QString& extOrPath)
-{
-    return extOrPath.compare("jpeg", Qt::CaseInsensitive) == 0 || extOrPath.endsWith(".jpeg", Qt::CaseInsensitive);
-}
-
-static QStringList resolveExtensions(const QStringList& paths)
+static QStringList resolveExtensionsForFilePicker(const QStringList& paths)
 {
     QStringList extensions;
     for (const QString& path : paths) {
-        QString ext = QFileInfo(path).suffix();
-        if (!ext.isEmpty() && !extensions.contains(ext, Qt::CaseInsensitive)) {
+        const QString ext = QFileInfo(path).suffix().toLower();
+        if (ext.isEmpty()) {
+            continue;
+        }
+
+        if (ext == "jpg" || ext == "jpeg") {
+            if (!extensions.contains("jpg")) {
+                extensions << "jpg";
+            }
+            if (!extensions.contains("jpeg")) {
+                extensions << "jpeg";
+            }
+        } else if (!extensions.contains(ext)) {
             extensions << ext;
         }
     }
@@ -114,8 +117,12 @@ static QString pasteLinkHintTextFor(const QStringList& sources)
 }
 
 ConvertFileToScoreModel::ConvertFileToScoreModel(QObject* parent)
-    : QObject(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
+    : QObject(parent), muse::Contextable(muse::iocCtxForQmlObject(this)), m_fileListModel(new FileListModel(this))
 {
+    connect(m_fileListModel, &FileListModel::pathsChanged, this, [this]() {
+        emit defaultSaveAsNameChanged();
+        emit fileRequirementsChanged();
+    });
 }
 
 QString ConvertFileToScoreModel::accountAvatarUrl() const
@@ -126,6 +133,11 @@ QString ConvertFileToScoreModel::accountAvatarUrl() const
 QString ConvertFileToScoreModel::guidelinesUrl() const
 {
     return configuration()->scoreUploadingGuidelinesUrl().toString();
+}
+
+QString ConvertFileToScoreModel::termsOfUseUrl() const
+{
+    return configuration()->termsOfUseUrl().toString();
 }
 
 int ConvertFileToScoreModel::convertType() const
@@ -144,33 +156,9 @@ void ConvertFileToScoreModel::setConvertType(int type)
     emit fileRequirementsChanged();
 }
 
-FileCategory ConvertFileToScoreModel::selectedFileCategory() const
+FileListModel* ConvertFileToScoreModel::fileListModel() const
 {
-    if (!m_selectedLink.isEmpty()) {
-        return FileCategory::Audio;
-    }
-
-    if (m_selectedPaths.isEmpty()) {
-        return FileCategory::Unknown;
-    }
-
-    return fileCategoryFromPath(io::path_t(m_selectedPaths.first()));
-}
-
-QStringList ConvertFileToScoreModel::selectedPaths() const
-{
-    return m_selectedPaths;
-}
-
-void ConvertFileToScoreModel::setSelectedPaths(const QStringList& paths)
-{
-    if (m_selectedPaths == paths) {
-        return;
-    }
-
-    m_selectedPaths = paths;
-    emit selectedPathsChanged();
-    emit fileRequirementsChanged();
+    return m_fileListModel;
 }
 
 QString ConvertFileToScoreModel::selectedLink() const
@@ -189,17 +177,18 @@ void ConvertFileToScoreModel::setSelectedLink(const QString& link)
 
     if (!link.isEmpty()) {
         setConvertType(int(ConvertType::Audio2Score));
-        setSelectedPaths({});
+        m_fileListModel->clear();
     }
 }
 
 QString ConvertFileToScoreModel::defaultSaveAsName() const
 {
-    if (m_selectedPaths.isEmpty()) {
+    const QStringList& paths = m_fileListModel->paths();
+    if (paths.isEmpty()) {
         return muse::qtrc("project", "Untitled score");
     }
 
-    return QFileInfo(m_selectedPaths.first()).completeBaseName();
+    return QFileInfo(paths.first()).completeBaseName();
 }
 
 QVariantList ConvertFileToScoreModel::fileRequirements() const
@@ -209,7 +198,7 @@ QVariantList ConvertFileToScoreModel::fileRequirements() const
     const cloud::Audio2ScoreConfig& a2s = config.audio2score;
 
     //! NOTE: before a file is selected, category is Unknown, so every section is shown
-    const FileCategory category = selectedFileCategory();
+    const FileCategory category = m_fileListModel->fileCategory();
     QVariantList result;
 
     if (category == FileCategory::Unknown || category == FileCategory::Pdf) {
@@ -234,8 +223,9 @@ QVariantList ConvertFileToScoreModel::fileRequirements() const
     if (category == FileCategory::Unknown || category == FileCategory::Image) {
         QStringList imageExtensions;
         for (const QString& ext : omr.images.allowedExtensions) {
-            QString normalizedExt = isJpeg(ext) ? "jpg" : ext;
-            if (!imageExtensions.contains(normalizedExt, Qt::CaseInsensitive)) {
+            // Display only JPG in the UI, not both JPG & JPEG
+            const QString normalizedExt = ext == "jpeg" ? "jpg" : ext;
+            if (!imageExtensions.contains(normalizedExt)) {
                 imageExtensions << normalizedExt;
             }
         }
@@ -284,42 +274,29 @@ QVariantList ConvertFileToScoreModel::fileRequirements() const
     return result;
 }
 
-QVariantMap ConvertFileToScoreModel::convertLimits() const
-{
-    const ConvertConfig& config = convertFileToScoreScenario()->config();
-    QVariantMap result;
-
-    switch (selectedFileCategory()) {
-    case FileCategory::Audio:
-        result["maxFileCount"] = config.audio2score.file.maxFiles;
-        result["maxCombinedSizeBytes"] = config.audio2score.file.maxFileSizeBytes;
-        break;
-    case FileCategory::Pdf:
-        result["maxFileCount"] = config.omr.pdf.maxFiles;
-        result["maxCombinedSizeBytes"] = config.omr.pdf.maxFileSizeBytes;
-        break;
-    case FileCategory::Image:
-    case FileCategory::Unknown:
-        result["maxFileCount"] = config.omr.images.maxFiles;
-        result["maxCombinedSizeBytes"] = config.omr.images.maxFileSizeBytes;
-        break;
-    }
-
-    return result;
-}
-
 bool ConvertFileToScoreModel::canSelectMultipleFiles() const
 {
+    if (!m_selectedLink.isEmpty()) {
+        return false;
+    }
+
     const ConvertConfig& config = convertFileToScoreScenario()->config();
 
-    switch (selectedFileCategory()) {
+    auto allowsMultipleFiles = [](int maxCount) {
+        return maxCount <= 0 || maxCount > 1;
+    };
+
+    switch (m_fileListModel->fileCategory()) {
     case FileCategory::Audio:
         return allowsMultipleFiles(config.audio2score.file.maxFiles);
     case FileCategory::Pdf:
         return allowsMultipleFiles(config.omr.pdf.maxFiles);
     case FileCategory::Image:
-    case FileCategory::Unknown:
         return allowsMultipleFiles(config.omr.images.maxFiles);
+    case FileCategory::Unknown: // No files selected yet
+        return allowsMultipleFiles(config.omr.pdf.maxFiles)
+               || allowsMultipleFiles(config.omr.images.maxFiles)
+               || allowsMultipleFiles(config.audio2score.file.maxFiles);
     }
 
     return false;
@@ -396,21 +373,17 @@ int ConvertFileToScoreModel::maxLinkLength() const
 void ConvertFileToScoreModel::load(const QStringList& paths, int type)
 {
     setSelectedLink(QString());
-    setSelectedPaths(paths);
+    m_fileListModel->load(paths, convertFileToScoreScenario()->config());
     setConvertType(type);
 }
 
-QStringList ConvertFileToScoreModel::selectFiles(const QStringList& existingPaths)
+std::vector<std::string> ConvertFileToScoreModel::filePickerFilters(const QStringList& existingPaths) const
 {
     const ConvertConfig& config = convertFileToScoreScenario()->config();
 
     QStringList extensions = existingPaths.isEmpty()
                              ? QStringList { "pdf" } + config.omr.images.allowedExtensions + config.audio2score.file.allowedExtensions
-    : resolveExtensions(existingPaths);
-
-    if (extensions.isEmpty()) {
-        extensions = { "pdf", "jpg", "jpeg", "png", "mp3" }; // fallback
-    }
+    : resolveExtensionsForFilePicker(existingPaths);
 
     QStringList patterns;
     patterns.reserve(extensions.size());
@@ -418,48 +391,37 @@ QStringList ConvertFileToScoreModel::selectFiles(const QStringList& existingPath
         patterns << "*." + ext.toLower();
     }
 
-    const std::vector<std::string> filters {
+    return {
         muse::trc("project", "All supported files") + " (" + patterns.join(' ').toStdString() + ")",
         muse::trc("project", "All") + " (*)"
     };
+}
 
-    const FileCategory category = existingPaths.isEmpty()
-                                  ? FileCategory::Unknown
-                                  : fileCategoryFromPath(io::path_t(existingPaths.first()));
+void ConvertFileToScoreModel::selectAndValidateFiles()
+{
+    const std::string title = muse::trc("ui", "Choose file");
+    const io::path_t dir = configuration()->defaultConvertFilePath();
+    const std::vector<std::string> filters = filePickerFilters(m_fileListModel->paths());
 
-    bool multiple = false;
-    switch (category) {
-    case FileCategory::Pdf:
-        multiple = allowsMultipleFiles(config.omr.pdf.maxFiles);
-        break;
-    case FileCategory::Image:
-        multiple = allowsMultipleFiles(config.omr.images.maxFiles);
-        break;
-    case FileCategory::Audio:
-        multiple = allowsMultipleFiles(config.audio2score.file.maxFiles);
-        break;
-    case FileCategory::Unknown:
-        multiple = allowsMultipleFiles(config.omr.pdf.maxFiles)
-                   || allowsMultipleFiles(config.omr.images.maxFiles)
-                   || allowsMultipleFiles(config.audio2score.file.maxFiles);
-        break;
+    if (canSelectMultipleFiles()) {
+        interactive()->selectOpeningFiles(title, dir, filters).onResolve(this, [this](const io::paths_t& files) {
+            onFilesSelected(files);
+        });
+        return;
     }
 
-    io::paths_t files;
-    if (multiple) {
-        files = interactive()->selectOpeningFilesSync(muse::trc("ui", "Choose file"),
-                                                      configuration()->defaultConvertFilePath(), filters);
-    } else {
-        io::path_t file = interactive()->selectOpeningFileSync(muse::trc("ui", "Choose file"),
-                                                               configuration()->defaultConvertFilePath(), filters);
-        if (!file.empty()) {
-            files.push_back(file);
-        }
+    interactive()->selectOpeningFile(title, dir, filters).onResolve(this, [this](const io::path_t& file) {
+        onFilesSelected({ file });
+    });
+}
+
+void ConvertFileToScoreModel::onFilesSelected(const io::paths_t& files)
+{
+    if (files.empty()) {
+        return;
     }
 
-    if (!files.empty()) {
-        configuration()->setLastOpenedConvertFilePath(io::dirpath(files.back()));
-    }
+    configuration()->setLastOpenedConvertFilePath(io::dirpath(files.back()));
 
     QStringList paths;
     paths.reserve(files.size());
@@ -467,31 +429,26 @@ QStringList ConvertFileToScoreModel::selectFiles(const QStringList& existingPath
         paths << file.toQString();
     }
 
-    return paths;
-}
-
-bool ConvertFileToScoreModel::selectAndValidateFiles(const QStringList& existingPaths)
-{
-    QStringList files = selectFiles(existingPaths);
-    if (files.isEmpty()) {
-        return false;
+    if (validateAndAddFiles(paths)) {
+        emit selectedFilesAdded();
     }
-
-    return validateAndApplyFiles(existingPaths + files);
 }
 
-bool ConvertFileToScoreModel::validateAndApplyFiles(const QStringList& pathsOrUrls)
+bool ConvertFileToScoreModel::validateAndAddFiles(const QStringList& pathsOrUrls)
 {
-    io::paths_t ioPaths;
-    ioPaths.reserve(pathsOrUrls.size());
-
-    QStringList localPaths;
-    localPaths.reserve(pathsOrUrls.size());
+    QStringList newPaths;
+    newPaths.reserve(pathsOrUrls.size());
 
     for (const QString& pathOrUrl : pathsOrUrls) {
-        QString path = localPath(pathOrUrl);
+        newPaths << localPath(pathOrUrl);
+    }
+
+    const QStringList allPaths = m_fileListModel->paths() + newPaths;
+
+    io::paths_t ioPaths;
+    ioPaths.reserve(allPaths.size());
+    for (const QString& path : allPaths) {
         ioPaths.push_back(io::path_t(path));
-        localPaths << path;
     }
 
     RetVal<ConvertFilesValidation> result = convertFileToScoreScenario()->validateFiles(ioPaths);
@@ -499,7 +456,7 @@ bool ConvertFileToScoreModel::validateAndApplyFiles(const QStringList& pathsOrUr
         return false;
     }
 
-    setSelectedPaths(localPaths);
+    m_fileListModel->setPaths(allPaths, result.val.category);
     setSelectedLink(QString());
     setConvertType(int(result.val.type));
 
@@ -508,7 +465,7 @@ bool ConvertFileToScoreModel::validateAndApplyFiles(const QStringList& pathsOrUr
 
 bool ConvertFileToScoreModel::validateLink(const QString& link) const
 {
-    return convertFileToScoreScenario()->validateLink(QUrl(link)).success();
+    return convertFileToScoreScenario()->validateLink(QUrl::fromUserInput(link)).success();
 }
 
 QString ConvertFileToScoreModel::validateFileName(const QString& name) const
@@ -539,7 +496,7 @@ void ConvertFileToScoreModel::confirmCancel()
         muse::trc("project/convert", "Are you sure you want to cancel?"),
         muse::trc("project/convert", "Your current selection will be lost."),
         { stay, cancel }, noBtn, IInteractive::WithIcon)
-    .onResolve(this, [this, yesBtn](const IInteractive::Result& result) {
+    .onResolve(this, [this](const IInteractive::Result& result) {
         if (result.isButton(yesBtn)) {
             emit cancelConfirmed();
         }
@@ -561,7 +518,7 @@ void ConvertFileToScoreModel::confirmGoingBack()
         muse::trc("project/convert", "Are you sure you want to go back?"),
         muse::trc("project/convert", "Your current selection will be lost."),
         { stay, goBack }, noBtn, IInteractive::WithIcon)
-    .onResolve(this, [this, yesBtn](const IInteractive::Result& result) {
+    .onResolve(this, [this](const IInteractive::Result& result) {
         if (result.isButton(yesBtn)) {
             emit goingBackConfirmed();
         }
@@ -571,5 +528,5 @@ void ConvertFileToScoreModel::confirmGoingBack()
 void ConvertFileToScoreModel::clearSelection()
 {
     setSelectedLink(QString());
-    setSelectedPaths({});
+    m_fileListModel->clear();
 }

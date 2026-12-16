@@ -26,9 +26,10 @@
 
 #include "ui_customizekitdialog.h"
 
+#include "async/asyncable.h"
 #include "modularity/ioc.h"
 #include "interactive/iinteractive.h"
-#include "context/iglobalcontext.h"
+#include "project/iprojectsession.h"
 #include "notation/inotationconfiguration.h"
 #include "engraving/iengravingfontsprovider.h"
 #include "engraving/rendering/isinglerenderer.h"
@@ -43,7 +44,7 @@ namespace mu::palette {
 //   CustomizeKitDialog
 //---------------------------------------------------------
 
-class CustomizeKitDialog : public muse::ui::WidgetDialog, private Ui::CustomizeKitDialog
+class CustomizeKitDialog : public muse::ui::WidgetDialog, private Ui::CustomizeKitDialog, public muse::async::Asyncable
 {
     Q_OBJECT
 
@@ -53,7 +54,7 @@ public:
     muse::GlobalInject<notation::INotationConfiguration> notationConfiguration;
     muse::GlobalInject<engraving::rendering::ISingleRenderer> engravingRenderer;
     muse::ContextInject<muse::IInteractive> interactive = { this };
-    muse::ContextInject<context::IGlobalContext> globalContext = { this };
+    muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<engraving::IPaletteScoreProvider> paletteScoreProvider = { this };
 public:
     CustomizeKitDialog(QWidget* parent = nullptr);
@@ -74,6 +75,10 @@ private slots:
 
 private:
     void initDrumsetAndKey();
+
+    bool isDrumsetFileTooOld(const muse::io::path_t& fname) const;
+    void loadDrumset(const muse::io::path_t& fname);
+    void saveDrumset(const muse::io::path_t& fname);
 
     void apply();
     void cancel();

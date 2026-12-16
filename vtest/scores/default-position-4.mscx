@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<museScore version="5.00">
-  <programVersion>5.0.0</programVersion>
+<museScore version="4.80">
+  <programVersion>4.8.0</programVersion>
   <programRevision></programRevision>
   <Score>
     <eid>iNVTKizPfeL_Na8NCefMx8J</eid>
@@ -199,7 +199,7 @@
         <eid>FJZ1BoUqwmH_OVhEMUFdBFF</eid>
         <voice>
           <Fermata>
-            <subtype>fermataAbove</subtype>
+            <fermataType>normal</fermataType>
             <eid>QYL7/BYQcyD_ecJslQgdUgD</eid>
           </Fermata>
           <Chord>
@@ -214,7 +214,7 @@
         </voice>
         <voice>
           <Fermata>
-            <subtype>fermataBelow</subtype>
+            <fermataType>normal</fermataType>
             <eid>XavukKd5dlP_aIKEX2O5MUL</eid>
           </Fermata>
           <Chord>

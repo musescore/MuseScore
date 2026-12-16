@@ -33,7 +33,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 static muse::testing::SuiteEnvironment musicxml_se(
@@ -46,7 +45,7 @@ static muse::testing::SuiteEnvironment musicxml_se(
     []() {
     LOGI() << "musicxml tests suite post init";
 
-    mu::engraving::ScoreRW::setRootPath(muse::String::fromUtf8(iex_musicxml_tests_DATA_ROOT));
+    mu::engraving::ScoreRW::setRootPath(iex_musicxml_tests_DATA_ROOT);
 
     mu::engraving::MScore::testMode = true;
     mu::engraving::MScore::noGui = true;

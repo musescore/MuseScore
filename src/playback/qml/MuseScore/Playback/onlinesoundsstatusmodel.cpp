@@ -66,7 +66,7 @@ void OnlineSoundsStatusModel::load()
         onOnlineSoundsChanged();
     });
 
-    globalContext()->currentMasterNotationChanged().onNotify(this, [this]() {
+    projectSession()->masterNotationChanged().onNotify(this, [this]() {
         updateManualProcessingAllowed();
     });
 
@@ -94,7 +94,7 @@ void OnlineSoundsStatusModel::load()
 void OnlineSoundsStatusModel::processOnlineSounds()
 {
     if (m_manualProcessingAllowed) {
-        commandsDispatcher()->dispatch(PROCESS_ONLINESOUNDS_COMMAND);
+        commandsDispatcher()->dispatch(ProcessOnlineSoundsCommand {});
     }
 }
 
@@ -169,7 +169,7 @@ void OnlineSoundsStatusModel::updateManualProcessingAllowed(bool enableByDefault
         return;
     }
 
-    IMasterNotationPtr master = globalContext()->currentMasterNotation();
+    IMasterNotationPtr master = projectSession()->masterNotation();
     if (!master) {
         m_tracksDataChanged.disconnect(this);
         setManualProcessingAllowed(false);

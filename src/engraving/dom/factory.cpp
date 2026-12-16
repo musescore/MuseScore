@@ -35,6 +35,7 @@
 #include "beam.h"
 #include "bend.h"
 #include "box.h"
+#include "boxline.h"
 #include "bracket.h"
 #include "breath.h"
 #include "capo.h"
@@ -59,6 +60,8 @@
 #include "image.h"
 #include "instrchange.h"
 #include "instrumentname.h"
+#include "jianpudurationline.h"
+#include "jianpuoctavedot.h"
 #include "jump.h"
 #include "keysig.h"
 #include "laissezvib.h"
@@ -98,6 +101,7 @@
 #include "stafftext.h"
 #include "stafftypechange.h"
 #include "staffvisibilityindicator.h"
+#include "stavesharingchange.h"
 #include "stavesharinglabel.h"
 #include "stem.h"
 #include "stemslash.h"
@@ -126,10 +130,9 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
-EngravingItem* Factory::createItem(ElementType type, EngravingItem* parent, bool isAccessibleEnabled)
+EngravingItem* Factory::createItem(ElementType type, DummyParentOr<EngravingItem> parent, bool isAccessibleEnabled)
 {
     EngravingItem* item = doCreateItem(type, parent);
 
@@ -140,118 +143,140 @@ EngravingItem* Factory::createItem(ElementType type, EngravingItem* parent, bool
     return item;
 }
 
-EngravingItem* Factory::doCreateItem(ElementType type, EngravingItem* parent)
+template<typename T, typename ... Ts>
+static bool assignIfOfType(DummyParentOr<Ts...>& result, EngravingItem* parent)
 {
-    auto dummy = parent->score()->dummy();
-    switch (type) {
-    case ElementType::VOLTA:             return new Volta(parent);
-    case ElementType::OTTAVA:            return new Ottava(parent);
-    case ElementType::TEXTLINE:          return new TextLine(parent);
-    case ElementType::NOTELINE:          return new NoteLine(parent);
-    case ElementType::TRILL:             return new Trill(parent);
-    case ElementType::LET_RING:          return new LetRing(parent);
-    case ElementType::GRADUAL_TEMPO_CHANGE: return new GradualTempoChange(parent);
-    case ElementType::VIBRATO:           return new Vibrato(parent);
-    case ElementType::PALM_MUTE:         return new PalmMute(parent);
-    case ElementType::WHAMMY_BAR:        return new WhammyBar(parent);
-    case ElementType::RASGUEADO:         return new Rasgueado(parent);
-    case ElementType::HARMONIC_MARK:     return new HarmonicMark(parent);
-    case ElementType::PICK_SCRAPE:       return new PickScrape(parent);
-    case ElementType::PEDAL:             return new Pedal(parent);
-    case ElementType::HAIRPIN:           return new Hairpin(parent);
-    case ElementType::CLEF:              return new Clef(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::KEYSIG:            return new KeySig(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::TIMESIG:           return new TimeSig(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::BAR_LINE:          return new BarLine(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::SYSTEM_DIVIDER:    return new SystemDivider(parent->isSystem() ? toSystem(parent) : dummy->system());
-    case ElementType::ARPEGGIO:          return new Arpeggio(parent->isChord() ? toChord(parent) : dummy->chord());
-    case ElementType::CHORD_BRACKET:     return new ChordBracket(parent->isChord() ? toChord(parent) : dummy->chord());
-    case ElementType::BREATH:            return new Breath(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::GLISSANDO:         return new Glissando(parent);
-    case ElementType::BRACKET:           return new Bracket(parent);
-    case ElementType::ARTICULATION:      return new Articulation(parent->isChordRest() ? toChordRest(parent) : dummy->chord());
-    case ElementType::TAPPING:           return new Tapping(parent->isChordRest() ? toChordRest(parent) : dummy->chord());
-    case ElementType::ORNAMENT:          return new Ornament(parent->isChordRest() ? toChordRest(parent) : dummy->chord());
-    case ElementType::FERMATA:           return new Fermata(parent);
-    case ElementType::CHORDLINE:         return new ChordLine(parent->isChord() ? toChord(parent) : dummy->chord());
-    case ElementType::ACCIDENTAL:        return new Accidental(parent);
-    case ElementType::DYNAMIC:           return new Dynamic(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::EXPRESSION:        return new Expression(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::TEXT:              return new Text(parent);
-    case ElementType::MEASURE_NUMBER:    return new MeasureNumber(parent->isMeasure() ? toMeasure(parent) : dummy->measure());
-    case ElementType::MMREST_RANGE:      return new MMRestRange(parent->isMeasure() ? toMeasure(parent) : dummy->measure());
-    case ElementType::INSTRUMENT_NAME:   return new InstrumentName(parent->isSystem() ? toSystem(parent) : dummy->system());
-    case ElementType::STAFF_TEXT:        return new StaffText(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::STAVE_SHARING_LABEL: return new StaveSharingLabel(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::PLAY_COUNT_TEXT:   return new PlayCountText(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::PLAYTECH_ANNOTATION: return new PlayTechAnnotation(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::CAPO:              return new Capo(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::SYSTEM_TEXT:       return new SystemText(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::REHEARSAL_MARK:    return new RehearsalMark(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::INSTRUMENT_CHANGE: return new InstrumentChange(parent);
-    case ElementType::SOUND_FLAG:        return new SoundFlag(parent);
-    case ElementType::STAFFTYPE_CHANGE:  return new StaffTypeChange(parent->isMeasureBase() ? toMeasureBase(parent) : dummy->measure());
-    case ElementType::STAFF_VISIBILITY_INDICATOR: return new StaffVisibilityIndicator(parent->isSystem()
-                                                                                      ? toSystem(parent) : dummy->system());
-    case ElementType::NOTEHEAD:          return new NoteHead(parent->isNote() ? toNote(parent) : dummy->note());
-    case ElementType::NOTEDOT: {
-        if (parent->isNote()) {
-            return new NoteDot(toNote(parent));
-        } else if (parent->isRest()) {
-            return new NoteDot(toRest(parent));
-        } else {
-            return new NoteDot(dummy->note());
-        }
+    T* typedParent = dynamic_cast<T*>(parent);
+    if (typedParent) {
+        result = typedParent;
     }
-    case ElementType::TREMOLO_SINGLECHORD: return new TremoloSingleChord(parent->isChord() ? toChord(parent) : dummy->chord());
-    case ElementType::TREMOLO_TWOCHORD:  return new TremoloTwoChord(parent->isChord() ? toChord(parent) : dummy->chord());
-    case ElementType::LAYOUT_BREAK:      return new LayoutBreak(parent->isMeasureBase() ? toMeasureBase(parent) : dummy->measure());
-    case ElementType::MARKER:            return new Marker(parent);
-    case ElementType::JUMP:              return new Jump(parent->isMeasure() ? toMeasure(parent) : dummy->measure());
-    case ElementType::MEASURE_REPEAT:    return new MeasureRepeat(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::ACTION_ICON:       return new ActionIcon(parent);
-    case ElementType::NOTE:              return new Note(parent->isChord() ? toChord(parent) : dummy->chord());
+    return typedParent != nullptr;
+}
+
+//! The parent if it is of one of the given types, the dummy otherwise: a parent of the
+//! wrong type is no parent at all.
+template<typename ... Ts>
+static DummyParentOr<Ts...> parentOfTypeOrDummy(EngravingItem* parent, DummyParent* dummy)
+{
+    DummyParentOr<Ts...> result = dummy;
+    (assignIfOfType<Ts>(result, parent) || ...);
+    return result;
+}
+
+EngravingItem* Factory::doCreateItem(ElementType type, DummyParentOr<EngravingItem> parent)
+{
+    EngravingObject* parentObject = parent;
+    Score* score = parentObject->score();
+    DummyParent* dummy = score->dummy();
+    // null when the item is to be created unattached; the cases below that need a
+    // parent of a particular type fall back to the dummy either way
+    EngravingItem* parentItem = parent.as<EngravingItem>();
+
+    switch (type) {
+    case ElementType::VOLTA:             return new Volta(dummy);
+    case ElementType::OTTAVA:            return new Ottava(dummy);
+    case ElementType::TEXTLINE:          return new TextLine(parentOfTypeOrDummy<Note>(parentItem, dummy));
+    case ElementType::NOTELINE:          return new NoteLine(parentOfTypeOrDummy<Note>(parentItem, dummy));
+    case ElementType::TRILL:             return new Trill(dummy);
+    case ElementType::LET_RING:          return new LetRing(dummy);
+    case ElementType::GRADUAL_TEMPO_CHANGE: return new GradualTempoChange(dummy);
+    case ElementType::VIBRATO:           return new Vibrato(dummy);
+    case ElementType::BOXLINE:           return new BoxLine(parent);
+    case ElementType::PALM_MUTE:         return new PalmMute(dummy);
+    case ElementType::WHAMMY_BAR:        return new WhammyBar(dummy);
+    case ElementType::RASGUEADO:         return new Rasgueado(dummy);
+    case ElementType::HARMONIC_MARK:     return new HarmonicMark(dummy);
+    case ElementType::PICK_SCRAPE:       return new PickScrape(dummy);
+    case ElementType::PEDAL:             return new Pedal(dummy);
+    case ElementType::HAIRPIN:           return new Hairpin(dummy);
+    case ElementType::CLEF:              return new Clef(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::KEYSIG:            return new KeySig(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::TIMESIG:           return new TimeSig(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::BAR_LINE:          return new BarLine(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::SYSTEM_DIVIDER:    return new SystemDivider(parentOfTypeOrDummy<System>(parentItem, dummy));
+    case ElementType::ARPEGGIO:          return new Arpeggio(parentOfTypeOrDummy<Chord>(parentItem, dummy));
+    case ElementType::CHORD_BRACKET:     return new ChordBracket(parentOfTypeOrDummy<Chord>(parentItem, dummy));
+    case ElementType::BREATH:            return new Breath(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::GLISSANDO:         return new Glissando(parentOfTypeOrDummy<Note>(parentItem, dummy));
+    case ElementType::BRACKET:           return new Bracket(parentOfTypeOrDummy<System>(parentItem, dummy));
+    case ElementType::ARTICULATION:      return new Articulation(parentOfTypeOrDummy<ChordRest, BarLine>(parentItem, dummy));
+    case ElementType::TAPPING:           return new Tapping(parentOfTypeOrDummy<ChordRest>(parentItem, dummy));
+    case ElementType::ORNAMENT:          return new Ornament(parentOfTypeOrDummy<ChordRest>(parentItem, dummy));
+    case ElementType::FERMATA:           return new Fermata(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::CHORDLINE:         return new ChordLine(parentOfTypeOrDummy<Chord>(parentItem, dummy));
+    case ElementType::ACCIDENTAL:
+        return new Accidental(parentOfTypeOrDummy<Note, Ambitus, Ornament, Trill, TrillSegment>(parentItem, dummy));
+    case ElementType::DYNAMIC:           return new Dynamic(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::EXPRESSION:        return new Expression(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::TEXT:              return new Text(parent);
+    case ElementType::MEASURE_NUMBER:    return new MeasureNumber(parentOfTypeOrDummy<Measure>(parentItem, dummy));
+    case ElementType::MMREST_RANGE:      return new MMRestRange(parentOfTypeOrDummy<Measure>(parentItem, dummy));
+    case ElementType::INSTRUMENT_NAME:   return new InstrumentName(parentOfTypeOrDummy<System>(parentItem, dummy));
+    case ElementType::STAFF_TEXT:        return new StaffText(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::STAVE_SHARING_CHANGE: return new StaveSharingChange(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::STAVE_SHARING_LABEL: return new StaveSharingLabel(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::PLAY_COUNT_TEXT:   return new PlayCountText(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::PLAYTECH_ANNOTATION: return new PlayTechAnnotation(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::CAPO:              return new Capo(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::SYSTEM_TEXT:       return new SystemText(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::REHEARSAL_MARK:    return new RehearsalMark(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::INSTRUMENT_CHANGE: return new InstrumentChange(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::SOUND_FLAG:        return new SoundFlag(parentOfTypeOrDummy<StaffText>(parentItem, dummy));
+    case ElementType::STAFFTYPE_CHANGE:  return new StaffTypeChange(parentOfTypeOrDummy<MeasureBase>(parentItem, dummy));
+    case ElementType::STAFF_VISIBILITY_INDICATOR: return new StaffVisibilityIndicator(parentOfTypeOrDummy<System>(parentItem, dummy));
+    case ElementType::NOTEHEAD:          return new NoteHead(parentOfTypeOrDummy<Note>(parentItem, dummy));
+    case ElementType::NOTEDOT:           return new NoteDot(parentOfTypeOrDummy<Note, Rest>(parentItem, dummy));
+    case ElementType::TREMOLO_SINGLECHORD: return new TremoloSingleChord(parentOfTypeOrDummy<Chord>(parentItem, dummy));
+    case ElementType::TREMOLO_TWOCHORD:  return new TremoloTwoChord(parentOfTypeOrDummy<Chord>(parentItem, dummy));
+    case ElementType::LAYOUT_BREAK:      return new LayoutBreak(parentOfTypeOrDummy<MeasureBase>(parentItem, dummy));
+    case ElementType::MARKER:            return new Marker(parentOfTypeOrDummy<Measure>(parentItem, dummy));
+    case ElementType::JUMP:              return new Jump(parentOfTypeOrDummy<Measure>(parentItem, dummy));
+    case ElementType::MEASURE_REPEAT:    return new MeasureRepeat(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::ACTION_ICON:       return new ActionIcon(dummy);
+    case ElementType::NOTE:              return new Note(parentOfTypeOrDummy<Chord>(parentItem, dummy));
     case ElementType::SYMBOL:            return new Symbol(parent);
     case ElementType::FSYMBOL:           return new FSymbol(parent);
-    case ElementType::CHORD:             return new Chord(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::REST:              return new Rest(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::MMREST:            return new MMRest(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::DEAD_SLAPPED:      return new DeadSlapped(toRest(parent));
-    case ElementType::SPACER:            return new Spacer(parent->isMeasure() ? toMeasure(parent) : dummy->measure());
-    case ElementType::STAFF_STATE:       return new StaffState(parent);
-    case ElementType::TEMPO_TEXT:        return new TempoText(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::HARMONY:           return new Harmony(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::FRET_DIAGRAM:      return new FretDiagram(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::HARP_DIAGRAM:      return new HarpPedalDiagram(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::BEND:              return new Bend(parent->isNote() ? toNote(parent) : dummy->note());
-    case ElementType::GUITAR_BEND:       return new GuitarBend(parent->isNote() ? toNote(parent) : dummy->note());
-    case ElementType::TREMOLOBAR:        return new TremoloBar(parent);
-    case ElementType::LYRICS:            return new Lyrics(parent->isChordRest() ? toChordRest(parent) : dummy->chord());
-    case ElementType::LYRICSLINE:        return new LyricsLine(parent);
-    case ElementType::FIGURED_BASS:      return new FiguredBass(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::STEM:              return new Stem(parent->isChord() ? toChord(parent) : dummy->chord());
-    case ElementType::SLUR:              return new Slur(parent);
-    case ElementType::HAMMER_ON_PULL_OFF: return new HammerOnPullOff(parent);
-    case ElementType::TIE:               return new Tie(parent);
-    case ElementType::TUPLET:            return new Tuplet(parent->isMeasure() ? toMeasure(parent) : dummy->measure());
-    case ElementType::FINGERING:         return new Fingering(parent->isNote() ? toNote(parent) : dummy->note());
-    case ElementType::HBOX:              return new HBox(parent->score());
-    case ElementType::VBOX:              return new VBox(parent->score());
-    case ElementType::TBOX:              return new TBox(parent->score());
-    case ElementType::FBOX:              return new FBox(parent->score());
-    case ElementType::MEASURE:           return new Measure(parent->score());
-    case ElementType::TAB_DURATION_SYMBOL: return new TabDurationSymbol(parent->isChordRest() ? toChordRest(parent) : dummy->chord());
+    case ElementType::CHORD:             return new Chord(parentOfTypeOrDummy<Segment, Chord>(parentItem, dummy));
+    case ElementType::REST:              return new Rest(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::MMREST:            return new MMRest(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::DEAD_SLAPPED:      return new DeadSlapped(toRest(parentItem));
+    case ElementType::SPACER:            return new Spacer(parentOfTypeOrDummy<Measure>(parentItem, dummy));
+    case ElementType::STAFF_STATE:       return new StaffState(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::TEMPO_TEXT:        return new TempoText(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::HARMONY:           return new Harmony(parentOfTypeOrDummy<Segment, FretDiagram>(parentItem, dummy));
+    case ElementType::FRET_DIAGRAM:      return new FretDiagram(parentOfTypeOrDummy<Segment, FBox>(parentItem, dummy));
+    case ElementType::HARP_DIAGRAM:      return new HarpPedalDiagram(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::BEND:              return new Bend(parentOfTypeOrDummy<Note>(parentItem, dummy));
+    case ElementType::GUITAR_BEND:       return new GuitarBend(parentOfTypeOrDummy<Note>(parentItem, dummy));
+    case ElementType::TREMOLOBAR:        return new TremoloBar(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::LYRICS:            return new Lyrics(parentOfTypeOrDummy<ChordRest>(parentItem, dummy));
+    case ElementType::LYRICSLINE:        return new LyricsLine(parentOfTypeOrDummy<Lyrics>(parentItem, dummy));
+    case ElementType::FIGURED_BASS:      return new FiguredBass(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::STEM:              return new Stem(parentOfTypeOrDummy<Chord>(parentItem, dummy));
+    case ElementType::SLUR:              return new Slur(dummy);
+    case ElementType::HAMMER_ON_PULL_OFF: return new HammerOnPullOff(dummy);
+    case ElementType::TIE:               return new Tie(parentOfTypeOrDummy<Note>(parentItem, dummy));
+    case ElementType::TUPLET:            return new Tuplet(parentOfTypeOrDummy<Measure>(parentItem, dummy));
+    case ElementType::FINGERING:         return new Fingering(parentOfTypeOrDummy<Note>(parentItem, dummy));
+    case ElementType::HBOX:              return new HBox(score);
+    case ElementType::VBOX:              return new VBox(score);
+    case ElementType::TBOX:              return new TBox(score);
+    case ElementType::FBOX:              return new FBox(score);
+    case ElementType::MEASURE:           return new Measure(score);
+    case ElementType::TAB_DURATION_SYMBOL: return new TabDurationSymbol(parentOfTypeOrDummy<ChordRest>(parentItem, dummy));
     case ElementType::IMAGE:             return new Image(parent);
-    case ElementType::BAGPIPE_EMBELLISHMENT: return new BagpipeEmbellishment(parent);
-    case ElementType::AMBITUS:           return new Ambitus(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::STICKING:          return new Sticking(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::TRIPLET_FEEL:      return new TripletFeel(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::STRING_TUNINGS:      return new StringTunings(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::TIME_TICK_ANCHOR:  return new TimeTickAnchor(parent->isSegment() ? toSegment(parent) : dummy->segment());
-    case ElementType::LAISSEZ_VIB:       return new LaissezVib(parent->isNote() ? toNote(parent) : dummy->note());
-    case ElementType::PARTIAL_TIE:       return new PartialTie(parent->isNote() ? toNote(parent) : dummy->note());
-    case ElementType::PARTIAL_LYRICSLINE: return new PartialLyricsLine(parent);
+    case ElementType::BAGPIPE_EMBELLISHMENT: return new BagpipeEmbellishment(dummy);
+    case ElementType::AMBITUS:           return new Ambitus(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::STICKING:          return new Sticking(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::TRIPLET_FEEL:      return new TripletFeel(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::STRING_TUNINGS:      return new StringTunings(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::TIME_TICK_ANCHOR:  return new TimeTickAnchor(parentOfTypeOrDummy<Segment>(parentItem, dummy));
+    case ElementType::LAISSEZ_VIB:       return new LaissezVib(parentOfTypeOrDummy<Note>(parentItem, dummy));
+    case ElementType::PARTIAL_TIE:       return new PartialTie(parentOfTypeOrDummy<Note>(parentItem, dummy));
+    case ElementType::PARTIAL_LYRICSLINE: return new PartialLyricsLine(dummy);
     case ElementType::PARENTHESIS:       return new Parenthesis(parent);
+    case ElementType::JIANPU_DURATION_LINE: return new JianpuDurationLine(parentOfTypeOrDummy<ChordRest>(parentItem, dummy));
+    case ElementType::JIANPU_OCTAVE_DOT: return new JianpuOctaveDot(parentOfTypeOrDummy<Note>(parentItem, dummy));
 
     case ElementType::TEXTLINE_BASE:
     case ElementType::TEXTLINE_SEGMENT:
@@ -275,6 +300,7 @@ EngravingItem* Factory::doCreateItem(ElementType type, EngravingItem* parent)
     case ElementType::LET_RING_SEGMENT:
     case ElementType::GRADUAL_TEMPO_CHANGE_SEGMENT:
     case ElementType::VIBRATO_SEGMENT:
+    case ElementType::BOXLINE_SEGMENT:
     case ElementType::PALM_MUTE_SEGMENT:
     case ElementType::WHAMMY_BAR_SEGMENT:
     case ElementType::RASGUEADO_SEGMENT:
@@ -317,7 +343,7 @@ EngravingItem* Factory::doCreateItem(ElementType type, EngravingItem* parent)
     return nullptr;
 }
 
-EngravingItem* Factory::createItemByName(const AsciiStringView& name, EngravingItem* parent, bool isAccessibleEnabled)
+EngravingItem* Factory::createItemByName(const AsciiStringView& name, DummyParentOr<EngravingItem> parent, bool isAccessibleEnabled)
 {
     ElementType type = TConv::fromXml(name, ElementType::INVALID, isAccessibleEnabled);
     if (type == ElementType::INVALID) {
@@ -327,16 +353,17 @@ EngravingItem* Factory::createItemByName(const AsciiStringView& name, EngravingI
     return createItem(type, parent, isAccessibleEnabled);
 }
 
-#define CREATE_ITEM_IMPL(T, P, isAccessibleEnabled) \
-    T* Factory::create##T(P * parent, bool isAccessibleEnabled) \
+// The parent type is variadic, as it may contain commas
+#define CREATE_ITEM_IMPL(T, ...) \
+    T* Factory::create##T(__VA_ARGS__ parent, bool isAccessibleEnabled) \
     { \
         T* e = new T(parent); \
         e->setAccessibleEnabled(isAccessibleEnabled); \
         return e; \
     } \
 
-#define MAKE_ITEM_IMPL(T, P) \
-    std::shared_ptr<T> Factory::make##T(P * parent) \
+#define MAKE_ITEM_IMPL(T, ...) \
+    std::shared_ptr<T> Factory::make##T(__VA_ARGS__ parent) \
     { \
         return std::shared_ptr<T>(create##T(parent)); \
     } \
@@ -348,56 +375,56 @@ EngravingItem* Factory::createItemByName(const AsciiStringView& name, EngravingI
         return copy; \
     } \
 
-CREATE_ITEM_IMPL(Accidental, EngravingItem, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Accidental, EngravingItem)
+CREATE_ITEM_IMPL(Accidental, DummyParentOr<Note, Ambitus, Ornament, Trill, TrillSegment>)
+MAKE_ITEM_IMPL(Accidental, DummyParentOr<Note, Ambitus, Ornament, Trill, TrillSegment>)
 
-CREATE_ITEM_IMPL(Ambitus, Segment, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Ambitus, Segment)
+CREATE_ITEM_IMPL(Ambitus, DummyParentOr<Segment>)
+MAKE_ITEM_IMPL(Ambitus, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(Arpeggio, Chord, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Arpeggio, Chord)
+CREATE_ITEM_IMPL(Arpeggio, DummyParentOr<Chord>)
+MAKE_ITEM_IMPL(Arpeggio, DummyParentOr<Chord>)
 
-CREATE_ITEM_IMPL(ChordBracket, Chord, isAccessibleEnabled)
-MAKE_ITEM_IMPL(ChordBracket, Chord)
+CREATE_ITEM_IMPL(ChordBracket, DummyParentOr<Chord>)
+MAKE_ITEM_IMPL(ChordBracket, DummyParentOr<Chord>)
 
-CREATE_ITEM_IMPL(Articulation, ChordRest, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Articulation, ChordRest)
+CREATE_ITEM_IMPL(Articulation, DummyParentOr<ChordRest, BarLine>)
+MAKE_ITEM_IMPL(Articulation, DummyParentOr<ChordRest, BarLine>)
 
-CREATE_ITEM_IMPL(Tapping, ChordRest, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Tapping, ChordRest)
+CREATE_ITEM_IMPL(Tapping, DummyParentOr<ChordRest>)
+MAKE_ITEM_IMPL(Tapping, DummyParentOr<ChordRest>)
 
-CREATE_ITEM_IMPL(Ornament, ChordRest, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Ornament, ChordRest)
+CREATE_ITEM_IMPL(Ornament, DummyParentOr<ChordRest>)
+MAKE_ITEM_IMPL(Ornament, DummyParentOr<ChordRest>)
 
-CREATE_ITEM_IMPL(BarLine, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(BarLine, DummyParentOr<Segment>)
 COPY_ITEM_IMPL(BarLine)
-MAKE_ITEM_IMPL(BarLine, Segment)
+MAKE_ITEM_IMPL(BarLine, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(Beam, Score, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Beam, Score)
+CREATE_ITEM_IMPL(Beam, Score*)
+MAKE_ITEM_IMPL(Beam, Score*)
 
-CREATE_ITEM_IMPL(Bend, Note, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Bend, Note)
+CREATE_ITEM_IMPL(Bend, DummyParentOr<Note>)
+MAKE_ITEM_IMPL(Bend, DummyParentOr<Note>)
 
-CREATE_ITEM_IMPL(Bracket, EngravingItem, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Bracket, EngravingItem)
+CREATE_ITEM_IMPL(Bracket, DummyParentOr<System>)
+MAKE_ITEM_IMPL(Bracket, DummyParentOr<System>)
 
-BracketItem* Factory::createBracketItem(EngravingItem * parent)
+BracketItem* Factory::createBracketItem(DummyParentOr<Staff> parent)
 {
     BracketItem* bi = new BracketItem(parent);
     return bi;
 }
 
-BracketItem* Factory::createBracketItem(EngravingItem* parent, BracketType bracketType, size_t span)
+BracketItem* Factory::createBracketItem(DummyParentOr<Staff> parent, BracketType bracketType, size_t span)
 {
     BracketItem* bi = new BracketItem(parent, bracketType, span);
     return bi;
 }
 
-CREATE_ITEM_IMPL(Breath, Segment, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Breath, Segment)
+CREATE_ITEM_IMPL(Breath, DummyParentOr<Segment>)
+MAKE_ITEM_IMPL(Breath, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(Chord, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Chord, DummyParentOr<Segment, Chord>)
 
 Chord* Factory::copyChord(const Chord& src, bool link)
 {
@@ -406,61 +433,61 @@ Chord* Factory::copyChord(const Chord& src, bool link)
 
     return copy;
 }
-MAKE_ITEM_IMPL(Chord, Segment)
+MAKE_ITEM_IMPL(Chord, DummyParentOr<Segment, Chord>)
 
-CREATE_ITEM_IMPL(ChordLine, Chord, isAccessibleEnabled)
+CREATE_ITEM_IMPL(ChordLine, DummyParentOr<Chord>)
 COPY_ITEM_IMPL(ChordLine)
-MAKE_ITEM_IMPL(ChordLine, Chord)
+MAKE_ITEM_IMPL(ChordLine, DummyParentOr<Chord>)
 
-CREATE_ITEM_IMPL(Clef, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Clef, DummyParentOr<Segment>)
 COPY_ITEM_IMPL(Clef)
-MAKE_ITEM_IMPL(Clef, Segment)
+MAKE_ITEM_IMPL(Clef, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(DeadSlapped, Rest, isAccessibleEnabled)
+CREATE_ITEM_IMPL(DeadSlapped, Rest*)
 COPY_ITEM_IMPL(DeadSlapped)
 
-CREATE_ITEM_IMPL(Fermata, Segment, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Fermata, Segment)
+CREATE_ITEM_IMPL(Fermata, DummyParentOr<Segment>)
+MAKE_ITEM_IMPL(Fermata, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(FiguredBass, Segment, isAccessibleEnabled)
-MAKE_ITEM_IMPL(FiguredBass, Segment)
+CREATE_ITEM_IMPL(FiguredBass, DummyParentOr<Segment>)
+MAKE_ITEM_IMPL(FiguredBass, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(FretDiagram, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(FretDiagram, DummyParentOr<Segment, FBox>)
 COPY_ITEM_IMPL(FretDiagram)
-MAKE_ITEM_IMPL(FretDiagram, Segment)
+MAKE_ITEM_IMPL(FretDiagram, DummyParentOr<Segment, FBox>)
 
-CREATE_ITEM_IMPL(HarpPedalDiagram, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(HarpPedalDiagram, DummyParentOr<Segment>)
 COPY_ITEM_IMPL(HarpPedalDiagram)
-MAKE_ITEM_IMPL(HarpPedalDiagram, Segment);
+MAKE_ITEM_IMPL(HarpPedalDiagram, DummyParentOr<Segment>);
 
-CREATE_ITEM_IMPL(KeySig, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(KeySig, DummyParentOr<Segment>)
 COPY_ITEM_IMPL(KeySig)
-MAKE_ITEM_IMPL(KeySig, Segment)
+MAKE_ITEM_IMPL(KeySig, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(LaissezVib, Note, isAccessibleEnabled)
+CREATE_ITEM_IMPL(LaissezVib, DummyParentOr<Note>)
 COPY_ITEM_IMPL(LaissezVib);
 
-CREATE_ITEM_IMPL(LayoutBreak, MeasureBase, isAccessibleEnabled)
+CREATE_ITEM_IMPL(LayoutBreak, DummyParentOr<MeasureBase>)
 COPY_ITEM_IMPL(LayoutBreak)
-MAKE_ITEM_IMPL(LayoutBreak, MeasureBase)
+MAKE_ITEM_IMPL(LayoutBreak, DummyParentOr<MeasureBase>)
 
-CREATE_ITEM_IMPL(Lyrics, ChordRest, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Lyrics, DummyParentOr<ChordRest>)
 COPY_ITEM_IMPL(Lyrics)
 
-CREATE_ITEM_IMPL(LyricsLine, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(LyricsLine, DummyParentOr<Lyrics>)
 COPY_ITEM_IMPL(LyricsLine)
 
-CREATE_ITEM_IMPL(Measure, Score, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Measure, Score*)
 COPY_ITEM_IMPL(Measure)
 
-CREATE_ITEM_IMPL(MeasureRepeat, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(MeasureRepeat, DummyParentOr<Segment>)
 COPY_ITEM_IMPL(MeasureRepeat)
 
-CREATE_ITEM_IMPL(StringTunings, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(StringTunings, DummyParentOr<Segment>)
 COPY_ITEM_IMPL(StringTunings)
-MAKE_ITEM_IMPL(StringTunings, Segment);
+MAKE_ITEM_IMPL(StringTunings, DummyParentOr<Segment>);
 
-CREATE_ITEM_IMPL(Note, Chord, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Note, DummyParentOr<Chord>)
 Note* Factory::copyNote(const Note& src, bool link)
 {
     Note* copy = new Note(src, link);
@@ -468,18 +495,17 @@ Note* Factory::copyNote(const Note& src, bool link)
 
     return copy;
 }
-MAKE_ITEM_IMPL(Note, Chord)
+MAKE_ITEM_IMPL(Note, DummyParentOr<Chord>)
 
-CREATE_ITEM_IMPL(NoteDot, Note, isAccessibleEnabled)
-CREATE_ITEM_IMPL(NoteDot, Rest, isAccessibleEnabled)
+CREATE_ITEM_IMPL(NoteDot, DummyParentOr<Note, Rest>)
 COPY_ITEM_IMPL(NoteDot)
 
-CREATE_ITEM_IMPL(NoteLine, Note, isAccessibleEnabled)
-MAKE_ITEM_IMPL(NoteLine, Note);
+CREATE_ITEM_IMPL(NoteLine, DummyParentOr<Note>)
+MAKE_ITEM_IMPL(NoteLine, DummyParentOr<Note>);
 
-CREATE_ITEM_IMPL(Page, Score, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Page, Score*)
 
-PageLockIndicator* Factory::createPageLockIndicator(System * parent, const RangeLock * lock, bool isAccessibleEnabled)
+PageLockIndicator* Factory::createPageLockIndicator(DummyParentOr<System> parent, const RangeLock * lock, bool isAccessibleEnabled)
 {
     PageLockIndicator* pli = new PageLockIndicator(parent, lock);
     pli->setAccessibleEnabled(isAccessibleEnabled);
@@ -488,15 +514,15 @@ PageLockIndicator* Factory::createPageLockIndicator(System * parent, const Range
 
 COPY_ITEM_IMPL(PageLockIndicator)
 
-CREATE_ITEM_IMPL(PartialTie, Note, isAccessibleEnabled)
+CREATE_ITEM_IMPL(PartialTie, DummyParentOr<Note>)
 COPY_ITEM_IMPL(PartialTie)
 
-CREATE_ITEM_IMPL(PartialLyricsLine, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(PartialLyricsLine, DummyParent*)
 COPY_ITEM_IMPL(PartialLyricsLine)
 
-CREATE_ITEM_IMPL(Rest, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Rest, DummyParentOr<Segment>)
 
-Rest* Factory::createRest(Segment * parent, const TDuration& t, bool isAccessibleEnabled)
+Rest* Factory::createRest(DummyParentOr<Segment> parent, const TDuration& t, bool isAccessibleEnabled)
 {
     Rest* r = new Rest(parent, t);
     r->setAccessibleEnabled(isAccessibleEnabled);
@@ -512,9 +538,9 @@ Rest* Factory::copyRest(const Rest& src, bool link)
     return copy;
 }
 
-CREATE_ITEM_IMPL(Segment, Measure, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Segment, DummyParentOr<Measure>)
 
-Segment* Factory::createSegment(Measure * parent, SegmentType type, const Fraction& t, bool isAccessibleEnabled)
+Segment* Factory::createSegment(DummyParentOr<Measure> parent, SegmentType type, const Fraction& t, bool isAccessibleEnabled)
 {
     Segment* s = new Segment(parent, type, t);
     s->setAccessibleEnabled(isAccessibleEnabled);
@@ -522,11 +548,11 @@ Segment* Factory::createSegment(Measure * parent, SegmentType type, const Fracti
     return s;
 }
 
-CREATE_ITEM_IMPL(Slur, EngravingItem, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Slur, EngravingItem)
+CREATE_ITEM_IMPL(Slur, DummyParent*)
+MAKE_ITEM_IMPL(Slur, DummyParent*)
 
-CREATE_ITEM_IMPL(Spacer, Measure, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Spacer, Measure)
+CREATE_ITEM_IMPL(Spacer, DummyParentOr<Measure>)
+MAKE_ITEM_IMPL(Spacer, DummyParentOr<Measure>)
 
 Staff* Factory::createStaff(Part * parent)
 {
@@ -535,15 +561,15 @@ Staff* Factory::createStaff(Part * parent)
     return staff;
 }
 
-CREATE_ITEM_IMPL(StaffLines, Measure, isAccessibleEnabled)
+CREATE_ITEM_IMPL(StaffLines, DummyParentOr<Measure>)
 COPY_ITEM_IMPL(StaffLines)
 
-CREATE_ITEM_IMPL(StaffState, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(StaffState, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(StaffTypeChange, MeasureBase, isAccessibleEnabled)
-MAKE_ITEM_IMPL(StaffTypeChange, MeasureBase)
+CREATE_ITEM_IMPL(StaffTypeChange, DummyParentOr<MeasureBase>)
+MAKE_ITEM_IMPL(StaffTypeChange, DummyParentOr<MeasureBase>)
 
-StaffText* Factory::createStaffText(Segment * parent, TextStyleType textStyleType, bool isAccessibleEnabled)
+StaffText* Factory::createStaffText(DummyParentOr<Segment> parent, TextStyleType textStyleType, bool isAccessibleEnabled)
 {
     StaffText* staffText = new StaffText(parent, textStyleType);
     staffText->setAccessibleEnabled(isAccessibleEnabled);
@@ -551,28 +577,30 @@ StaffText* Factory::createStaffText(Segment * parent, TextStyleType textStyleTyp
     return staffText;
 }
 
-StaveSharingLabel* Factory::createStaveSharingLabel(Segment* parent, TextStyleType textStyleType, bool isAccessibleEnabled)
+CREATE_ITEM_IMPL(StaveSharingChange, DummyParentOr<Segment>)
+StaveSharingLabel* Factory::createStaveSharingLabel(DummyParentOr<Segment> parent, TextStyleType textStyleType, bool isAccessibleEnabled)
 {
     StaveSharingLabel* staveSharingLabel = new StaveSharingLabel(parent, textStyleType);
     staveSharingLabel->setAccessibleEnabled(isAccessibleEnabled);
     return staveSharingLabel;
 }
 
-CREATE_ITEM_IMPL(SoundFlag, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(SoundFlag, DummyParentOr<StaffText>)
 
-CREATE_ITEM_IMPL(Expression, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Expression, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(RehearsalMark, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(RehearsalMark, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(Stem, Chord, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Stem, DummyParentOr<Chord>)
 COPY_ITEM_IMPL(Stem)
 
-CREATE_ITEM_IMPL(StemSlash, Chord, isAccessibleEnabled)
+CREATE_ITEM_IMPL(StemSlash, DummyParentOr<Chord>)
 COPY_ITEM_IMPL(StemSlash)
 
-CREATE_ITEM_IMPL(System, Score, isAccessibleEnabled)
+CREATE_ITEM_IMPL(System, Score*)
 
-SystemText* Factory::createSystemText(Segment * parent, TextStyleType textStyleType, ElementType type, bool isAccessibleEnabled)
+SystemText* Factory::createSystemText(DummyParentOr<Segment> parent, TextStyleType textStyleType, ElementType type,
+                                      bool isAccessibleEnabled)
 {
     SystemText* systemText = new SystemText(parent, textStyleType, type);
     systemText->setAccessibleEnabled(isAccessibleEnabled);
@@ -580,9 +608,9 @@ SystemText* Factory::createSystemText(Segment * parent, TextStyleType textStyleT
     return systemText;
 }
 
-CREATE_ITEM_IMPL(InstrumentChange, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(InstrumentChange, DummyParentOr<Segment>)
 
-InstrumentChange* Factory::createInstrumentChange(Segment * parent, const Instrument& instrument,
+InstrumentChange* Factory::createInstrumentChange(DummyParentOr<Segment> parent, const Instrument& instrument,
                                                   bool isAccessibleEnabled)
 {
     InstrumentChange* instrumentChange = new InstrumentChange(instrument, parent);
@@ -591,11 +619,11 @@ InstrumentChange* Factory::createInstrumentChange(Segment * parent, const Instru
     return instrumentChange;
 }
 
-CREATE_ITEM_IMPL(Sticking, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Sticking, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(Fingering, Note, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Fingering, DummyParentOr<Note>)
 
-Fingering* Factory::createFingering(Note * parent, TextStyleType textStyleType,
+Fingering* Factory::createFingering(DummyParentOr<Note> parent, TextStyleType textStyleType,
                                     bool isAccessibleEnabled)
 {
     Fingering* fingering = new Fingering(parent, textStyleType);
@@ -604,11 +632,11 @@ Fingering* Factory::createFingering(Note * parent, TextStyleType textStyleType,
     return fingering;
 }
 
-CREATE_ITEM_IMPL(Harmony, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Harmony, DummyParentOr<Segment, FretDiagram>)
 
-CREATE_ITEM_IMPL(TempoText, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(TempoText, DummyParentOr<Segment>)
 
-Text* Factory::createText(EngravingItem * parent, TextStyleType tid, bool isAccessibleEnabled)
+Text* Factory::createText(DummyParentOr<EngravingItem> parent, TextStyleType tid, bool isAccessibleEnabled)
 {
     Text* t = new Text(parent, tid);
     t->setAccessibleEnabled(isAccessibleEnabled);
@@ -618,7 +646,7 @@ Text* Factory::createText(EngravingItem * parent, TextStyleType tid, bool isAcce
 
 COPY_ITEM_IMPL(Text)
 
-CREATE_ITEM_IMPL(Tie, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Tie, DummyParentOr<Note>)
 Tie* Factory::copyTie(const Tie& src)
 {
     Tie* copy = src.isLaissezVib() ? new LaissezVib(*toLaissezVib(&src)) : new Tie(src);
@@ -627,41 +655,41 @@ Tie* Factory::copyTie(const Tie& src)
     return copy;
 }
 
-CREATE_ITEM_IMPL(TimeSig, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(TimeSig, DummyParentOr<Segment>)
 COPY_ITEM_IMPL(TimeSig)
-MAKE_ITEM_IMPL(TimeSig, Segment)
+MAKE_ITEM_IMPL(TimeSig, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(TremoloTwoChord, Chord, isAccessibleEnabled)
+CREATE_ITEM_IMPL(TremoloTwoChord, DummyParentOr<Chord>)
 COPY_ITEM_IMPL(TremoloTwoChord)
-MAKE_ITEM_IMPL(TremoloTwoChord, Chord)
+MAKE_ITEM_IMPL(TremoloTwoChord, DummyParentOr<Chord>)
 
-CREATE_ITEM_IMPL(TremoloSingleChord, Chord, isAccessibleEnabled)
+CREATE_ITEM_IMPL(TremoloSingleChord, DummyParentOr<Chord>)
 COPY_ITEM_IMPL(TremoloSingleChord)
-MAKE_ITEM_IMPL(TremoloSingleChord, Chord)
+MAKE_ITEM_IMPL(TremoloSingleChord, DummyParentOr<Chord>)
 
-CREATE_ITEM_IMPL(TremoloBar, EngravingItem, isAccessibleEnabled)
-MAKE_ITEM_IMPL(TremoloBar, EngravingItem)
+CREATE_ITEM_IMPL(TremoloBar, DummyParentOr<Segment>)
+MAKE_ITEM_IMPL(TremoloBar, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(Tuplet, Measure, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Tuplet, DummyParentOr<Measure>)
 COPY_ITEM_IMPL(Tuplet)
 
-CREATE_ITEM_IMPL(Hairpin, EngravingItem, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Hairpin, EngravingItem)
+CREATE_ITEM_IMPL(Hairpin, DummyParent*)
+MAKE_ITEM_IMPL(Hairpin, DummyParent*)
 
-CREATE_ITEM_IMPL(HammerOnPullOff, EngravingItem, isAccessibleEnabled)
-MAKE_ITEM_IMPL(HammerOnPullOff, EngravingItem)
+CREATE_ITEM_IMPL(HammerOnPullOff, DummyParent*)
+MAKE_ITEM_IMPL(HammerOnPullOff, DummyParent*)
 
-CREATE_ITEM_IMPL(Glissando, EngravingItem, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Glissando, EngravingItem)
+CREATE_ITEM_IMPL(Glissando, DummyParentOr<Note>)
+MAKE_ITEM_IMPL(Glissando, DummyParentOr<Note>)
 
-CREATE_ITEM_IMPL(GuitarBend, Note, isAccessibleEnabled)
-MAKE_ITEM_IMPL(GuitarBend, Note)
+CREATE_ITEM_IMPL(GuitarBend, DummyParentOr<Note>)
+MAKE_ITEM_IMPL(GuitarBend, DummyParentOr<Note>)
 
-CREATE_ITEM_IMPL(Jump, Measure, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Jump, DummyParentOr<Measure>)
 
-CREATE_ITEM_IMPL(Trill, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Trill, DummyParent*)
 
-TripletFeel* Factory::createTripletFeel(Segment * parent, TripletFeelType type, bool isAccessibleEnabled)
+TripletFeel* Factory::createTripletFeel(DummyParentOr<Segment> parent, TripletFeelType type, bool isAccessibleEnabled)
 {
     TripletFeel* t = new TripletFeel(parent, type);
     t->setAccessibleEnabled(isAccessibleEnabled);
@@ -669,18 +697,21 @@ TripletFeel* Factory::createTripletFeel(Segment * parent, TripletFeelType type, 
     return t;
 }
 
-CREATE_ITEM_IMPL(Vibrato, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Vibrato, DummyParent*)
 
-CREATE_ITEM_IMPL(TextLine, EngravingItem, isAccessibleEnabled)
-MAKE_ITEM_IMPL(TextLine, EngravingItem);
+CREATE_ITEM_IMPL(BoxLine, DummyParentOr<EngravingItem>)
+MAKE_ITEM_IMPL(BoxLine, DummyParentOr<EngravingItem>);
 
-CREATE_ITEM_IMPL(Ottava, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(TextLine, DummyParentOr<Note>)
+MAKE_ITEM_IMPL(TextLine, DummyParentOr<Note>);
 
-CREATE_ITEM_IMPL(LetRing, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Ottava, DummyParent*)
 
-CREATE_ITEM_IMPL(Marker, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(LetRing, DummyParent*)
 
-Marker* Factory::createMarker(EngravingItem * parent, TextStyleType tid, bool isAccessibleEnabled)
+CREATE_ITEM_IMPL(Marker, DummyParentOr<Measure>)
+
+Marker* Factory::createMarker(DummyParentOr<Measure> parent, TextStyleType tid, bool isAccessibleEnabled)
 {
     Marker* m = new Marker(parent, tid);
     m->setAccessibleEnabled(isAccessibleEnabled);
@@ -688,30 +719,30 @@ Marker* Factory::createMarker(EngravingItem * parent, TextStyleType tid, bool is
     return m;
 }
 
-MAKE_ITEM_IMPL(Marker, EngravingItem)
+MAKE_ITEM_IMPL(Marker, DummyParentOr<Measure>)
 
-CREATE_ITEM_IMPL(GradualTempoChange, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(GradualTempoChange, DummyParent*)
 
-CREATE_ITEM_IMPL(PalmMute, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(PalmMute, DummyParent*)
 
-CREATE_ITEM_IMPL(WhammyBar, EngravingItem, isAccessibleEnabled)
-MAKE_ITEM_IMPL(WhammyBar, Segment)
+CREATE_ITEM_IMPL(WhammyBar, DummyParent*)
+MAKE_ITEM_IMPL(WhammyBar, DummyParent*)
 
-CREATE_ITEM_IMPL(Rasgueado, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Rasgueado, DummyParent*)
 
-CREATE_ITEM_IMPL(HarmonicMark, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(HarmonicMark, DummyParent*)
 
-CREATE_ITEM_IMPL(PickScrape, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(PickScrape, DummyParent*)
 
-CREATE_ITEM_IMPL(Volta, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Volta, DummyParent*)
 
-CREATE_ITEM_IMPL(Pedal, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Pedal, DummyParent*)
 
-CREATE_ITEM_IMPL(Dynamic, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Dynamic, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(MMRest, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(MMRest, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(VBox, Score, isAccessibleEnabled)
+CREATE_ITEM_IMPL(VBox, Score*)
 
 VBox* Factory::createTitleVBox(Score * parent, bool isAccessibleEnabled)
 {
@@ -723,26 +754,26 @@ VBox* Factory::createTitleVBox(Score * parent, bool isAccessibleEnabled)
     return b;
 }
 
-CREATE_ITEM_IMPL(HBox, Score, isAccessibleEnabled)
+CREATE_ITEM_IMPL(HBox, Score*)
 
-CREATE_ITEM_IMPL(TBox, Score, isAccessibleEnabled)
+CREATE_ITEM_IMPL(TBox, Score*)
 
-CREATE_ITEM_IMPL(FBox, Score, isAccessibleEnabled)
+CREATE_ITEM_IMPL(FBox, Score*)
 
-Image* Factory::createImage(EngravingItem * parent)
+Image* Factory::createImage(DummyParentOr<EngravingItem> parent)
 {
     Image* image = new Image(parent);
-    image->setOwnershipParent(parent);
 
     return image;
 }
 
-CREATE_ITEM_IMPL(Symbol, EngravingItem, isAccessibleEnabled)
-CREATE_ITEM_IMPL(FSymbol, EngravingItem, isAccessibleEnabled)
+CREATE_ITEM_IMPL(Symbol, DummyParentOr<EngravingItem>)
+CREATE_ITEM_IMPL(FSymbol, DummyParentOr<EngravingItem>)
 
-CREATE_ITEM_IMPL(PlayCountText, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(PlayCountText, DummyParentOr<Segment>)
 
-PlayTechAnnotation* Factory::createPlayTechAnnotation(Segment * parent, PlayingTechniqueType techniqueType, TextStyleType styleType,
+PlayTechAnnotation* Factory::createPlayTechAnnotation(DummyParentOr<Segment> parent, PlayingTechniqueType techniqueType,
+                                                      TextStyleType styleType,
                                                       bool isAccessibleEnabled)
 {
     PlayTechAnnotation* annotation = new PlayTechAnnotation(parent, techniqueType, styleType);
@@ -751,14 +782,14 @@ PlayTechAnnotation* Factory::createPlayTechAnnotation(Segment * parent, PlayingT
     return annotation;
 }
 
-CREATE_ITEM_IMPL(Capo, Segment, isAccessibleEnabled)
-MAKE_ITEM_IMPL(Capo, Segment);
+CREATE_ITEM_IMPL(Capo, DummyParentOr<Segment>)
+MAKE_ITEM_IMPL(Capo, DummyParentOr<Segment>);
 
-CREATE_ITEM_IMPL(TimeTickAnchor, Segment, isAccessibleEnabled)
+CREATE_ITEM_IMPL(TimeTickAnchor, DummyParentOr<Segment>)
 
-CREATE_ITEM_IMPL(StaffVisibilityIndicator, System, isAccessibleEnabled)
+CREATE_ITEM_IMPL(StaffVisibilityIndicator, DummyParentOr<System>)
 
-SystemLockIndicator* Factory::createSystemLockIndicator(System * parent, const RangeLock * lock, bool isAccessibleEnabled)
+SystemLockIndicator* Factory::createSystemLockIndicator(DummyParentOr<System> parent, const RangeLock * lock, bool isAccessibleEnabled)
 {
     SystemLockIndicator* sli = new SystemLockIndicator(parent, lock);
     sli->setAccessibleEnabled(isAccessibleEnabled);
@@ -767,5 +798,5 @@ SystemLockIndicator* Factory::createSystemLockIndicator(System * parent, const R
 
 COPY_ITEM_IMPL(SystemLockIndicator)
 
-CREATE_ITEM_IMPL(Parenthesis, EngravingItem, isAccessibleEnabled);
+CREATE_ITEM_IMPL(Parenthesis, DummyParentOr<EngravingItem>);
 COPY_ITEM_IMPL(Parenthesis)

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<museScore version="5.00">
+<museScore version="4.80">
   <Score>
     <eid>B_B</eid>
     <Division>480</Division>
@@ -171,7 +171,7 @@
         <eid>O_O</eid>
         <voice>
           <Fermata>
-            <subtype>fermataAbove</subtype>
+            <fermataType>normal</fermataType>
             <eid>P_P</eid>
             </Fermata>
           <Chord>

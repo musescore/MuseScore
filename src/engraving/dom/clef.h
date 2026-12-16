@@ -66,12 +66,14 @@ struct ClefInfo
     ClefType m_type = ClefType::INVALID;
     int m_line = 0;                 ///< Line positioning on the staff
     int m_pitchOffset = 0;          ///< Pitch offset for line 0.
+    int m_octaveOffset = 0;         ///< Octave shift relative to the untransposed clef.
     signed char m_lines[14];
     SymId m_symId = SymId::noSym;
     StaffGroup m_staffGroup = StaffGroup::STANDARD;
 
     static int line(ClefType t) { return clefTable[int(t)].m_line; }
     static int pitchOffset(ClefType t) { return clefTable[int(t)].m_pitchOffset; }
+    static int octaveOffset(ClefType t) { return clefTable[int(t)].m_octaveOffset; }
     static SymId symId(ClefType t) { return clefTable[int(t)].m_symId; }
     static const signed char* lines(ClefType t) { return clefTable[int(t)].m_lines; }
     static StaffGroup staffGroup(ClefType t) { return clefTable[int(t)].m_staffGroup; }
@@ -93,6 +95,7 @@ class Clef final : public EngravingItem
 public:
 
     Clef* clone() const override { return new Clef(*this); }
+    void setOwnershipParent(DummyParentOr<Segment> parent) { EngravingItem::setOwnershipParent(parent); }
     double mag() const override;
 
     Segment* segment() const { return (Segment*)ownershipParent(); }
@@ -147,8 +150,7 @@ public:
 
     ClefToBarlinePosition clefToBarlinePosition() const { return m_clefToBarlinePosition; }
     void setClefToBarlinePosition(ClefToBarlinePosition val) { m_clefToBarlinePosition = val; }
-    bool isHeader() const { return m_isHeader; }
-    void setIsHeader(bool val) { m_isHeader = val; }
+    bool isHeader() const;
 
     bool isTrailer() const { return m_isTrailer; }
     void setIsTrailer(bool val) { m_isTrailer = val; }
@@ -166,12 +168,11 @@ public:
 private:
 
     friend class Factory;
-    Clef(Segment* parent);
+    Clef(DummyParentOr<Segment> parent);
 
     bool m_showCourtesy = true;
     bool m_isSmall = false;
     bool m_forInstrumentChange = false;
-    bool m_isHeader = false;
     bool m_isCourtesy = false;
     bool m_isTrailer = false;
     ClefToBarlinePosition m_clefToBarlinePosition = ClefToBarlinePosition::AUTO;

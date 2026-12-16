@@ -48,7 +48,7 @@ mu::engraving::Score* NotationElements::msScore() const
     return m_getScore->score();
 }
 
-std::vector<EngravingItem*> NotationElements::search(const QString& searchText) const
+std::vector<EngravingItem*> NotationElements::search(const String& searchText) const
 {
     SearchCommandsParser commandsParser;
 

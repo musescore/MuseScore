@@ -76,6 +76,9 @@ public:
     static String translatedUserName(NoteHeadScheme v);
     static AsciiStringView toXml(NoteHeadScheme v);
     static NoteHeadScheme fromXml(const AsciiStringView& tag, NoteHeadScheme def);
+    static String translatedUserName(InstrumentLabelVisibility v);
+    static AsciiStringView toXml(InstrumentLabelVisibility v);
+    static InstrumentLabelVisibility fromXml(const AsciiStringView& tag, InstrumentLabelVisibility def);
     static const TranslatableString& userName(NoteHeadGroup v);
     static String translatedUserName(NoteHeadGroup v);
     static AsciiStringView toXml(NoteHeadGroup v);
@@ -108,6 +111,12 @@ public:
     static String translatedUserName(KeyMode v);
     static AsciiStringView toXml(KeyMode v);
     static KeyMode fromXml(const AsciiStringView& tag, KeyMode def);
+
+    static AsciiStringView toXml(JianpuNumbering v);
+    static JianpuNumbering fromXml(const AsciiStringView& tag, JianpuNumbering def);
+
+    static AsciiStringView toXml(Key v);
+    static Key fromXml(const AsciiStringView& tag, Key def);
 
     static const TranslatableString& userName(TextStyleType v);
     static String translatedUserName(TextStyleType v);
@@ -185,6 +194,9 @@ public:
 
     static AsciiStringView toXml(TremoloBarType v);
     static TremoloBarType fromXml(const AsciiStringView& str, TremoloBarType def);
+
+    static AsciiStringView toXml(FermataType v);
+    static FermataType fromXml(const AsciiStringView& str, FermataType def);
 
     static const TranslatableString& userName(BracketType v);
     static String translatedUserName(BracketType v);
@@ -315,10 +327,18 @@ public:
     static AsciiStringView toXml(MeasureNumberPlacement v);
     static MeasureNumberPlacement fromXml(const AsciiStringView& str, MeasureNumberPlacement def);
 
+    static AsciiStringView toXml(MeasureNumberAvoidance v);
+    static MeasureNumberAvoidance fromXml(const AsciiStringView& str, MeasureNumberAvoidance def);
+
     static AsciiStringView toXml(InstrumentNamesAlign v);
     static InstrumentNamesAlign fromXml(const AsciiStringView& str, InstrumentNamesAlign def);
 
     static AsciiStringView toXml(InstrumentNamesFormat v);
     static InstrumentNamesFormat fromXml(const AsciiStringView& str, InstrumentNamesFormat def);
+
+    static const TranslatableString& userName(ActionIconType v);
+    static char16_t iconCode(ActionIconType v);
+    static AsciiStringView toXml(ActionIconType v);
+    static ActionIconType fromXml(const AsciiStringView& str, ActionIconType def);
 };
 }

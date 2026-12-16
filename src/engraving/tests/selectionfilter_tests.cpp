@@ -33,55 +33,55 @@
 
 using namespace mu::engraving;
 
-static const String SELECTIONFILTER_DATA_DIR("selectionfilter_data/");
+static const muse::io::path_t SELECTIONFILTER_DATA_DIR("selectionfilter_data/");
 
 class Engraving_SelectionFilterTests : public ::testing::Test
 {
 public:
-    void testFilter(int idx, const SelectionFilterTypesVariant& type);
-    void testFilterSpanner(int idx, const SelectionFilterTypesVariant& type);
-    void testNotesInChordsAction(void (*action)(Score*, MeasureBase*), const String& reference);
+    void testFilter(const muse::io::path_t& filename, const SelectionFilterTypesVariant& type);
+    void testFilterSpanner(const muse::io::path_t& filename, const SelectionFilterTypesVariant& type);
+    void testNotesInChordsAction(void (*action)(Score*, MeasureBase*), const muse::io::path_t& reference);
 };
 
-void Engraving_SelectionFilterTests::testFilter(int idx, const SelectionFilterTypesVariant& type)
+void Engraving_SelectionFilterTests::testFilter(const muse::io::path_t& filename, const SelectionFilterTypesVariant& type)
 {
-    Score* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + String(u"selectionfilter%1.mscx").arg(idx));
-    EXPECT_TRUE(score);
+    Score* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + filename + ".mscx");
+    ASSERT_TRUE(score);
     score->doLayout();
 
     Measure* m1 = score->firstMeasure();
-    EXPECT_TRUE(m1);
+    ASSERT_TRUE(m1);
 
     score->select(m1);
 
     EXPECT_TRUE(score->selection().canCopy());
     EXPECT_EQ(score->selection().mimeType(), mimeStaffListFormat);
 
-    EXPECT_TRUE(ScoreComp::saveCompareMimeData(score->selection().mimeData(), String("selectionfilter%1-base.xml").arg(idx),
-                                               SELECTIONFILTER_DATA_DIR + String("selectionfilter%1-base-ref.xml").arg(idx)));
+    EXPECT_TRUE(ScoreComp::saveCompareMimeData(score->selection().mimeData(), filename + "-base.xml",
+                                               SELECTIONFILTER_DATA_DIR + filename + "-base-ref.xml"));
 
     score->selectionFilter().setFiltered(type, false);
 
     EXPECT_TRUE(score->selection().canCopy());
     EXPECT_EQ(score->selection().mimeType(), mimeStaffListFormat);
 
-    EXPECT_TRUE(ScoreComp::saveCompareMimeData(score->selection().mimeData(), String("selectionfilter%1.xml").arg(idx),
-                                               SELECTIONFILTER_DATA_DIR + String("selectionfilter%1-ref.xml").arg(idx)));
+    EXPECT_TRUE(ScoreComp::saveCompareMimeData(score->selection().mimeData(), filename + ".xml",
+                                               SELECTIONFILTER_DATA_DIR + filename + "-ref.xml"));
 
     delete score;
 }
 
-void Engraving_SelectionFilterTests::testFilterSpanner(int idx, const SelectionFilterTypesVariant& type)
+void Engraving_SelectionFilterTests::testFilterSpanner(const muse::io::path_t& filename, const SelectionFilterTypesVariant& type)
 {
-    Score* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + String("selectionfilter%1.mscx").arg(idx));
-    EXPECT_TRUE(score);
+    Score* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + filename + ".mscx");
+    ASSERT_TRUE(score);
     score->doLayout();
 
     Measure* m1 = score->firstMeasure();
     Measure* m2 = score->firstMeasure()->nextMeasure();
 
-    EXPECT_TRUE(m1);
-    EXPECT_TRUE(m2);
+    ASSERT_TRUE(m1);
+    ASSERT_TRUE(m2);
 
     score->select(m1);
     score->select(m2, SelectType::RANGE);
@@ -89,128 +89,128 @@ void Engraving_SelectionFilterTests::testFilterSpanner(int idx, const SelectionF
     EXPECT_TRUE(score->selection().canCopy());
     EXPECT_EQ(score->selection().mimeType(), mimeStaffListFormat);
 
-    EXPECT_TRUE(ScoreComp::saveCompareMimeData(score->selection().mimeData(), String("selectionfilter%1-base.xml").arg(idx),
-                                               SELECTIONFILTER_DATA_DIR + String("selectionfilter%1-base-ref.xml").arg(idx)));
+    EXPECT_TRUE(ScoreComp::saveCompareMimeData(score->selection().mimeData(), filename + "-base.xml",
+                                               SELECTIONFILTER_DATA_DIR + filename + "-base-ref.xml"));
 
     score->selectionFilter().setFiltered(type, false);
 
     EXPECT_TRUE(score->selection().canCopy());
     EXPECT_EQ(score->selection().mimeType(), mimeStaffListFormat);
 
-    EXPECT_TRUE(ScoreComp::saveCompareMimeData(score->selection().mimeData(), String("selectionfilter%1.xml").arg(idx),
-                                               SELECTIONFILTER_DATA_DIR + String("selectionfilter%1-ref.xml").arg(idx)));
+    EXPECT_TRUE(ScoreComp::saveCompareMimeData(score->selection().mimeData(), filename + ".xml",
+                                               SELECTIONFILTER_DATA_DIR + filename + "-ref.xml"));
 
     delete score;
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterDynamic)
 {
-    testFilter(1, ElementsSelectionFilterTypes::DYNAMIC);
+    testFilter("selectionfilter1", ElementsSelectionFilterTypes::DYNAMIC);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterArticulation)
 {
-    testFilter(2, ElementsSelectionFilterTypes::ARTICULATION);
+    testFilter("selectionfilter2", ElementsSelectionFilterTypes::ARTICULATION);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterLyrics)
 {
-    testFilter(3, ElementsSelectionFilterTypes::LYRICS);
+    testFilter("selectionfilter3", ElementsSelectionFilterTypes::LYRICS);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterFingering)
 {
-    testFilter(4, ElementsSelectionFilterTypes::FINGERING);
+    testFilter("selectionfilter4", ElementsSelectionFilterTypes::FINGERING);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterChordSymbol)
 {
-    testFilter(5, ElementsSelectionFilterTypes::CHORD_SYMBOL);
+    testFilter("selectionfilter5", ElementsSelectionFilterTypes::CHORD_SYMBOL);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterSlur)
 {
-    testFilter(6, ElementsSelectionFilterTypes::SLUR);
+    testFilter("selectionfilter6", ElementsSelectionFilterTypes::SLUR);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterFiguredBass)
 {
-    testFilter(7, ElementsSelectionFilterTypes::FIGURED_BASS);
+    testFilter("selectionfilter7", ElementsSelectionFilterTypes::FIGURED_BASS);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterOttava)
 {
-    testFilter(8, ElementsSelectionFilterTypes::OTTAVA);
+    testFilter("selectionfilter8", ElementsSelectionFilterTypes::OTTAVA);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterPedalLine)
 {
-    testFilter(9, ElementsSelectionFilterTypes::PEDAL_LINE);
+    testFilter("selectionfilter9", ElementsSelectionFilterTypes::PEDAL_LINE);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterArpeggio)
 {
-    testFilter(10, ElementsSelectionFilterTypes::ARPEGGIO);
+    testFilter("selectionfilter10", ElementsSelectionFilterTypes::ARPEGGIO);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterFretDiagram)
 {
-    testFilter(11, ElementsSelectionFilterTypes::FRET_DIAGRAM);
+    testFilter("selectionfilter11", ElementsSelectionFilterTypes::FRET_DIAGRAM);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterGlissando)
 {
-    testFilter(12, ElementsSelectionFilterTypes::GLISSANDO);
+    testFilter("selectionfilter12", ElementsSelectionFilterTypes::GLISSANDO);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterBreath)
 {
-    testFilter(13, ElementsSelectionFilterTypes::BREATH);
+    testFilter("selectionfilter13", ElementsSelectionFilterTypes::BREATH);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterOtherText)
 {
-    testFilter(14, ElementsSelectionFilterTypes::OTHER_TEXT);
+    testFilter("selectionfilter14", ElementsSelectionFilterTypes::OTHER_TEXT);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterOtherLine)
 {
-    testFilterSpanner(15, ElementsSelectionFilterTypes::OTHER_LINE);
+    testFilterSpanner("selectionfilter15", ElementsSelectionFilterTypes::OTHER_LINE);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterTremolo)
 {
-    testFilter(16, ElementsSelectionFilterTypes::TREMOLO);
+    testFilter("selectionfilter16", ElementsSelectionFilterTypes::TREMOLO);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterVoice1)
 {
-    testFilter(17, VoicesSelectionFilterTypes::FIRST_VOICE);
+    testFilter("selectionfilter17", VoicesSelectionFilterTypes::FIRST_VOICE);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterVoice2)
 {
-    testFilter(18, VoicesSelectionFilterTypes::SECOND_VOICE);
+    testFilter("selectionfilter18", VoicesSelectionFilterTypes::SECOND_VOICE);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterVoice3)
 {
-    testFilter(19, VoicesSelectionFilterTypes::THIRD_VOICE);
+    testFilter("selectionfilter19", VoicesSelectionFilterTypes::THIRD_VOICE);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterVoice4)
 {
-    testFilter(20, VoicesSelectionFilterTypes::FOURTH_VOICE);
+    testFilter("selectionfilter20", VoicesSelectionFilterTypes::FOURTH_VOICE);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterHairpin)
 {
-    testFilter(22, ElementsSelectionFilterTypes::HAIRPIN);
+    testFilter("selectionfilter22", ElementsSelectionFilterTypes::HAIRPIN);
 }
 
 TEST_F(Engraving_SelectionFilterTests, filterOrnament)
 {
-    testFilter(23, ElementsSelectionFilterTypes::ORNAMENT);
+    testFilter("selectionfilter23", ElementsSelectionFilterTypes::ORNAMENT);
 }
 
 /**
@@ -219,11 +219,12 @@ TEST_F(Engraving_SelectionFilterTests, filterOrnament)
  *          repeated every five measures (until measure 25), and the result is compared with the given reference. The "action" method can take
  *          an auxiliary Measure - for copy/pastes this is used as the paste destination...
  */
-void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Score*, MeasureBase* auxMeasure), const String& reference)
+void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Score*, MeasureBase* auxMeasure),
+                                                             const muse::io::path_t& reference)
 {
     //! [GIVEN] A score with a mixture of chords, single notes, and tuplets...
-    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + String(u"selectionfilter_notesinchords.mscx"));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + "selectionfilter_notesinchords.mscx");
+    ASSERT_TRUE(score);
 
     const auto prepareSelectionRange = [score](MeasureBase* rangeStart, MeasureBase* rangeEnd){
         score->deselectAll();
@@ -238,7 +239,9 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
     MeasureBase* rangeStart = score->measure(0);
     MeasureBase* rangeEnd = score->measure(4);
     MeasureBase* auxMeasure = score->measure(25);
-    EXPECT_TRUE(rangeStart && rangeEnd && auxMeasure);
+    ASSERT_TRUE(rangeStart);
+    ASSERT_TRUE(rangeEnd);
+    ASSERT_TRUE(auxMeasure);
 
     score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::ALL, true);
     score->selectionFilter().setIncludeSingleNotes(true);
@@ -253,7 +256,9 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
     rangeStart = score->measure(5);
     rangeEnd = score->measure(9);
     auxMeasure = score->measure(30);
-    EXPECT_TRUE(rangeStart && rangeEnd && auxMeasure);
+    ASSERT_TRUE(rangeStart);
+    ASSERT_TRUE(rangeEnd);
+    ASSERT_TRUE(auxMeasure);
 
     score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::ALL, true);
     score->selectionFilter().setIncludeSingleNotes(true);
@@ -269,7 +274,9 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
     rangeStart = score->measure(10);
     rangeEnd = score->measure(14);
     auxMeasure = score->measure(35);
-    EXPECT_TRUE(rangeStart && rangeEnd && auxMeasure);
+    ASSERT_TRUE(rangeStart);
+    ASSERT_TRUE(rangeEnd);
+    ASSERT_TRUE(auxMeasure);
 
     score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::ALL, true);
     score->selectionFilter().setIncludeSingleNotes(false);
@@ -283,7 +290,9 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
     rangeStart = score->measure(15);
     rangeEnd = score->measure(19);
     auxMeasure = score->measure(40);
-    EXPECT_TRUE(rangeStart && rangeEnd && auxMeasure);
+    ASSERT_TRUE(rangeStart);
+    ASSERT_TRUE(rangeEnd);
+    ASSERT_TRUE(auxMeasure);
 
     score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::NONE, true);
     score->selectionFilter().setIncludeSingleNotes(false);
@@ -299,7 +308,9 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
     rangeStart = score->measure(20);
     rangeEnd = score->measure(24);
     auxMeasure = score->measure(45);
-    EXPECT_TRUE(rangeStart && rangeEnd && auxMeasure);
+    ASSERT_TRUE(rangeStart);
+    ASSERT_TRUE(rangeEnd);
+    ASSERT_TRUE(auxMeasure);
 
     score->selectionFilter().setFiltered(NotesInChordSelectionFilterTypes::NONE, true);
     score->selectionFilter().setIncludeSingleNotes(false);
@@ -313,7 +324,7 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
     action(score, auxMeasure);
 
     //! [EXPECT] The result matches the given reference...
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"selectionfilter_notesinchords.mscx"), reference));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "selectionfilter_notesinchords.mscx", reference));
 }
 
 /**
@@ -323,12 +334,13 @@ void Engraving_SelectionFilterTests::testNotesInChordsAction(void (*action)(Scor
 TEST_F(Engraving_SelectionFilterTests, notesInChordsDeleteRange)
 {
     const auto deleteAction = [](Score* score, MeasureBase*){
-        score->startCmd(TranslatableString::untranslatable("Selection filter - delete range test"));
-        score->cmdDeleteSelection();
-        score->endCmd();
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter - delete range test"),
+                                                 [&](Transaction& tx) {
+            score->cmdDeleteSelection(tx);
+        });
     };
 
-    testNotesInChordsAction(deleteAction, SELECTIONFILTER_DATA_DIR + String(u"selectionfilter_notesinchords_deleterange-ref.mscx"));
+    testNotesInChordsAction(deleteAction, SELECTIONFILTER_DATA_DIR + "selectionfilter_notesinchords_deleterange-ref.mscx");
 }
 
 /**
@@ -349,7 +361,7 @@ TEST_F(Engraving_SelectionFilterTests, notesInChordsCopyPaste)
         score->endCmd();
     };
 
-    testNotesInChordsAction(copyPasteAction, SELECTIONFILTER_DATA_DIR + String(u"selectionfilter_notesinchords_copypaste-ref.mscx"));
+    testNotesInChordsAction(copyPasteAction, SELECTIONFILTER_DATA_DIR + "selectionfilter_notesinchords_copypaste-ref.mscx");
 }
 
 /**
@@ -360,8 +372,8 @@ TEST_F(Engraving_SelectionFilterTests, notesInChordsCopyPaste)
 TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
 {
     //! [GIVEN] A score with a grace notes and slurs
-    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + String(u"selectionfilter_gracesandslurs.mscx"));
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(SELECTIONFILTER_DATA_DIR + "selectionfilter_gracesandslurs.mscx");
+    ASSERT_TRUE(score);
 
     // Clear selection filter...
     score->selectionFilter().setFiltered(ElementsSelectionFilterTypes::ALL, false);
@@ -371,13 +383,14 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
     // Measure 1
     //! [WHEN] Performing a delete with nothing filtered...
     MeasureBase* currentMeasure = score->measure(0);
-    EXPECT_TRUE(currentMeasure);
+    ASSERT_TRUE(currentMeasure);
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);
 
-    score->startCmd(TranslatableString::untranslatable("Selection filter - delete range test"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter - delete range test"),
+                                             [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     // Measure 2
     //! [WHEN] Performing a delete with graces & slurs filtered...
@@ -385,26 +398,28 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
     score->selectionFilter().setFiltered(ElementsSelectionFilterTypes::GRACE_NOTE, true);
 
     currentMeasure = score->measure(1);
-    EXPECT_TRUE(currentMeasure);
+    ASSERT_TRUE(currentMeasure);
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);
 
-    score->startCmd(TranslatableString::untranslatable("Selection filter - delete range test"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter - delete range test"),
+                                             [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     // Measure 3
     //! [WHEN] Performing a delete with graces only filtered...
     score->selectionFilter().setFiltered(ElementsSelectionFilterTypes::SLUR, false);
 
     currentMeasure = score->measure(2);
-    EXPECT_TRUE(currentMeasure);
+    ASSERT_TRUE(currentMeasure);
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);
 
-    score->startCmd(TranslatableString::untranslatable("Selection filter - delete range test"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter - delete range test"),
+                                             [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     // Measure 4
     //! [WHEN] Performing a delete with slurs only filtered...
@@ -412,15 +427,16 @@ TEST_F(Engraving_SelectionFilterTests, gracesAndSlurs)
     score->selectionFilter().setFiltered(ElementsSelectionFilterTypes::SLUR, true);
 
     currentMeasure = score->measure(3);
-    EXPECT_TRUE(currentMeasure);
+    ASSERT_TRUE(currentMeasure);
     score->deselectAll();
     score->select(currentMeasure, SelectType::SINGLE);
 
-    score->startCmd(TranslatableString::untranslatable("Selection filter - delete range test"));
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection filter - delete range test"),
+                                             [&](Transaction& tx) {
+        score->cmdDeleteSelection(tx);
+    });
 
     //! [EXPECT] The result matches the given reference...
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String(u"selectionfilter_gracesandslurs.mscx.mscx"),
-                                            SELECTIONFILTER_DATA_DIR + String("selectionfilter_gracesandslurs-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "selectionfilter_gracesandslurs.mscx",
+                                            SELECTIONFILTER_DATA_DIR + "selectionfilter_gracesandslurs-ref.mscx"));
 }

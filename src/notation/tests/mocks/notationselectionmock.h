@@ -31,12 +31,13 @@ class NotationSelectionMock : public INotationSelection
 {
 public:
     MOCK_METHOD(bool, isNone, (), (const, override));
+    MOCK_METHOD(bool, isSingle, (), (const, override));
     MOCK_METHOD(bool, isRange, (), (const, override));
     MOCK_METHOD(SelectionState, state, (), (const, override));
 
     MOCK_METHOD(muse::Ret, canCopy, (), (const, override));
     MOCK_METHOD(muse::ByteArray, mimeData, (), (const, override));
-    MOCK_METHOD(QMimeData*, qMimeData, (), (const, override));
+    MOCK_METHOD(muse::String, mimeType, (), (const, override));
 
     MOCK_METHOD(EngravingItem*, element, (), (const, override));
     MOCK_METHOD(const std::vector<EngravingItem*>&, elements, (), (const, override));
@@ -51,10 +52,12 @@ public:
 
     MOCK_METHOD(mu::engraving::MeasureBase*, startMeasureBase, (), (const, override));
     MOCK_METHOD(mu::engraving::MeasureBase*, endMeasureBase, (), (const, override));
+    MOCK_METHOD(std::vector<mu::engraving::MeasureBase*>, measureBasesInSelection, (), (const, override));
     MOCK_METHOD(std::vector<System*>, selectedSystems, (), (const, override));
     MOCK_METHOD(std::vector<Page*>, pagesContainingSelection, (), (const, override));
 
     MOCK_METHOD(bool, elementsSelected, (const mu::engraving::ElementTypeSet&), (const, override));
+    MOCK_METHOD(bool, isOnSharedStave, (), (const, override));
 };
 }
 

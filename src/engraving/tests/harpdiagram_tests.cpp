@@ -23,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include "engraving/compat/scoreaccess.h"
+#include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/harppedaldiagram.h"
 #include "engraving/dom/masterscore.h"
@@ -38,7 +39,7 @@
 
 using namespace mu::engraving;
 
-static const String HARPDIAGRAM_DATA_DIR(u"harpdiagrams_data/");
+static const muse::io::path_t HARPDIAGRAM_DATA_DIR("harpdiagrams_data/");
 
 class Engraving_HarpDiagramTests : public ::testing::Test
 {
@@ -48,7 +49,7 @@ TEST_F(Engraving_HarpDiagramTests, harpdiagram)
 {
     MasterScore* score = compat::ScoreAccess::createMasterScore(nullptr);
 
-    HarpPedalDiagram* diagram = Factory::createHarpPedalDiagram(score->dummy()->segment());
+    HarpPedalDiagram* diagram = Factory::createHarpPedalDiagram(score->dummy());
 
     HarpPedalDiagram* d;
 
@@ -76,28 +77,28 @@ TEST_F(Engraving_HarpDiagramTests, harpdiagram)
 
 TEST_F(Engraving_HarpDiagramTests, textdiagrams)
 {
-    const String initFile(HARPDIAGRAM_DATA_DIR + u"harpdiagram-blank.mscx");
-    const String ref(HARPDIAGRAM_DATA_DIR + u"textdiagram01-ref.mscx");
-    const String write(u"textdiagram-test01.mscx");
+    const muse::io::path_t initFile(HARPDIAGRAM_DATA_DIR + "harpdiagram-blank.mscx");
+    const muse::io::path_t ref(HARPDIAGRAM_DATA_DIR + "textdiagram01-ref.mscx");
+    const muse::io::path_t write("textdiagram-test01.mscx");
 
     MasterScore* score = ScoreRW::readScore(initFile);
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
 
     Measure* m1 = score->firstMeasure();
     Segment* s1 = m1->first(SegmentType::ChordRest);
-    EXPECT_TRUE(s1);
+    ASSERT_TRUE(s1);
 
     Measure* m2 = m1->nextMeasure();
     Segment* s2 = m2->first(SegmentType::ChordRest);
-    EXPECT_TRUE(s2);
+    ASSERT_TRUE(s2);
 
     Measure* m3 = m2->nextMeasure();
     Segment* s3 = m3->first(SegmentType::ChordRest);
-    EXPECT_TRUE(s3);
+    ASSERT_TRUE(s3);
 
     Measure* m4 = m3->nextMeasure();
     Segment* s4 = m4->first(SegmentType::ChordRest);
-    EXPECT_TRUE(s4);
+    ASSERT_TRUE(s4);
 
     // set first diagram all natural
     HarpPedalDiagram* diagram1 = Factory::createHarpPedalDiagram(s1);
@@ -177,19 +178,21 @@ TEST_F(Engraving_HarpDiagramTests, textdiagrams)
 // Add text diagram between two, see if text updates.  Then test undo.
 TEST_F(Engraving_HarpDiagramTests, textdiagrams2)
 {
-    const String initFile(HARPDIAGRAM_DATA_DIR + u"textdiagram02.mscx");
-    const String writeFile(u"textdiagram-test02.mscx");
+    const muse::io::path_t initFile(HARPDIAGRAM_DATA_DIR + "textdiagram02.mscx");
+    const muse::io::path_t beforeFile("textdiagram-test02-before.mscx");
+    const muse::io::path_t writeFile("textdiagram-test02.mscx");
 
     MasterScore* score = ScoreRW::readScore(initFile);
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
+    EXPECT_TRUE(ScoreRW::saveScore(score, beforeFile));
     Measure* m2 = score->firstMeasure()->nextMeasure();
     Segment* s2 = m2->first(SegmentType::ChordRest);
-    EXPECT_TRUE(s2);
+    ASSERT_TRUE(s2);
     Part* p = score->partById(1);
 
     // check final diagram is Ab, Db
     HarpPedalDiagram* diagram1 = p->nextHarpDiagram(s2->tick());
-    String expText("A<sym>csymAccidentalFlat</sym> \nD<sym>csymAccidentalFlat</sym> ");
+    String expText(u"A<sym>csymAccidentalFlat</sym> \nD<sym>csymAccidentalFlat</sym> ");
     EXPECT_EQ(diagram1->xmlText(), expText);
 
     // insert diagram - all naturals
@@ -217,18 +220,18 @@ TEST_F(Engraving_HarpDiagramTests, textdiagrams2)
     // Test undo
     score->undoRedo(true, &dd);
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile, initFile));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, writeFile, beforeFile, /*compareWithSavedFile*/ true));
 }
 
 TEST_F(Engraving_HarpDiagramTests, testmap)
 {
-    const String initFile(HARPDIAGRAM_DATA_DIR + u"textdiagram02.mscx");
+    const muse::io::path_t initFile(HARPDIAGRAM_DATA_DIR + "textdiagram02.mscx");
 
     MasterScore* score = ScoreRW::readScore(initFile);
-    EXPECT_TRUE(score);
+    ASSERT_TRUE(score);
     Measure* m2 = score->firstMeasure()->nextMeasure();
     Segment* s2 = m2->first();
-    EXPECT_TRUE(s2);
+    ASSERT_TRUE(s2);
 
     Part* p = score->partById(1);
 
@@ -250,4 +253,50 @@ TEST_F(Engraving_HarpDiagramTests, testmap)
     HarpPedalDiagram* h3 = p->prevHarpDiagram(h2->tick());
 
     EXPECT_EQ(h3, h1);
+}
+
+// Laying out a part must not invalidate the text of the linked diagrams in the main score (#35622)
+TEST_F(Engraving_HarpDiagramTests, diagramsSurvivePartCreation)
+{
+    MasterScore* score = ScoreRW::readScore(HARPDIAGRAM_DATA_DIR + "harpdiagram-part.mscx");
+    ASSERT_TRUE(score);
+
+    auto collectDiagrams = [](const Score* s) {
+        std::vector<HarpPedalDiagram*> diagrams;
+        for (const Segment* seg = s->firstSegment(SegmentType::All); seg; seg = seg->next1()) {
+            for (EngravingItem* e : seg->annotations()) {
+                if (e->isHarpPedalDiagram()) {
+                    diagrams.push_back(toHarpPedalDiagram(e));
+                }
+            }
+        }
+        return diagrams;
+    };
+
+    const std::vector<HarpPedalDiagram*> masterDiagrams = collectDiagrams(score);
+    ASSERT_EQ(masterDiagrams.size(), 2);
+
+    Excerpt* excerpt = Excerpt::createExcerptsFromParts({ score->parts().front() }, score).front();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Harp diagram tests"), [&](Transaction&) {
+        score->initAndAddExcerpt(excerpt, false);
+    });
+    ASSERT_EQ(score->excerpts().size(), 1);
+    Score* partScore = excerpt->excerptScore();
+
+    // The main score is laid out before its parts
+    score->doLayout();
+    partScore->doLayout();
+
+    const std::vector<HarpPedalDiagram*> partDiagrams = collectDiagrams(partScore);
+    ASSERT_EQ(partDiagrams.size(), masterDiagrams.size());
+
+    for (const std::vector<HarpPedalDiagram*>& diagrams : { masterDiagrams, partDiagrams }) {
+        for (const HarpPedalDiagram* diagram : diagrams) {
+            EXPECT_FALSE(diagram->xmlText().isEmpty());
+            EXPECT_FALSE(diagram->ldata()->layoutInvalid);
+            EXPECT_FALSE(diagram->ldata()->blocks.empty());
+        }
+    }
+
+    delete score;
 }

@@ -23,8 +23,8 @@
 #pragma once
 
 #include "global/modularity/ioc.h"
-#include "ui/iuiactionsregister.h"
-#include "shortcuts/ishortcutsregister.h"
+#include "rcommand/icommandsregister.h"
+#include "shortcuts_v2/icommandshortcutsregister.h"
 #include "interactive/iinteractive.h"
 #include "engraving/ipalettescoreprovider.h"
 
@@ -39,8 +39,8 @@ namespace mu::notation {
 class PercussionUtilities : public muse::Contextable
 {
     muse::GlobalInject<mu::engraving::rendering::ISingleRenderer> engravingRender;
-    muse::ContextInject<muse::ui::IUiActionsRegister> uiactionsRegister = { this };
-    muse::ContextInject<muse::shortcuts::IShortcutsRegister> shortcutsRegister = { this };
+    muse::GlobalInject<muse::shortcuts::ICommandShortcutsRegister> commandShortcutsRegister;
+    muse::GlobalInject<muse::rcommand::ICommandsRegister> commandsRegister;
     muse::ContextInject<mu::engraving::IPaletteScoreProvider> paletteScoreProvider = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
 
@@ -53,10 +53,12 @@ public:
 
     static void readDrumset(const muse::ByteArray& drumMapping, mu::engraving::Drumset& drumset);
     std::shared_ptr<mu::engraving::Chord> getDrumNoteForPreview(const mu::engraving::Drumset* drumset, int pitch);
-    bool editPercussionShortcut(mu::engraving::Drumset& drumset, int originPitch);
+
+    //! Resolves with the shortcut the user saves, to apply with applyPercussionShortcut
+    muse::async::Promise<muse::Val> openPercussionShortcutDialog(const mu::engraving::Drumset& drumset, int originPitch);
+    static void applyPercussionShortcut(mu::engraving::Drumset& drumset, int originPitch, const muse::Val& dialogResult);
 
 private:
-    muse::RetVal<muse::Val> openPercussionShortcutDialog(const mu::engraving::Drumset& drumset, int originPitch);
     QVariantMap drumToQVariantMap(int pitch, const engraving::DrumInstrument& drum);
 };
 }

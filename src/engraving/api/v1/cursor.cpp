@@ -30,13 +30,13 @@
 #include "engraving/dom/chord.h"
 #include "engraving/dom/rest.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/slur.h"
+#include "engraving/dom/spanner.h"
 #include "engraving/dom/repeatlist.h"
-#include "engraving/dom/stafftext.h"
 #include "engraving/dom/tempotimeline.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/page.h"
 #include "engraving/dom/score.h"
-#include "engraving/dom/system.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/timesig.h"
 #include "engraving/dom/tuplet.h"
@@ -59,7 +59,7 @@ Cursor::Cursor(mu::engraving::Score* s)
 
 Score* Cursor::score() const
 {
-    return wrap<Score>(m_score, Ownership::SCORE);
+    return wrap<Score>(m_score);
 }
 
 //---------------------------------------------------------
@@ -267,10 +267,96 @@ bool Cursor::nextMeasure()
     return segment();
 }
 
+static bool prepareCursorSpanner(mu::engraving::Spanner* spanner, mu::engraving::Segment* segment, mu::engraving::track_idx_t track)
+{
+    using namespace mu::engraving;
+    using Anchor = mu::engraving::Spanner::Anchor;
+    switch (spanner->type()) {
+    case ElementType::SLUR:
+    case ElementType::HAIRPIN:
+    case ElementType::OTTAVA:
+    case ElementType::NOTELINE:
+    case ElementType::TEXTLINE:
+    case ElementType::VOLTA:
+    case ElementType::PEDAL:
+    case ElementType::TRILL:
+    case ElementType::VIBRATO:
+    case ElementType::GRADUAL_TEMPO_CHANGE:
+    case ElementType::LET_RING:
+    case ElementType::PALM_MUTE:
+    case ElementType::WHAMMY_BAR:
+    case ElementType::RASGUEADO:
+    case ElementType::HARMONIC_MARK:
+    case ElementType::PICK_SCRAPE:
+    case ElementType::BOXLINE:
+        break;
+    default:
+        return false;
+    }
+
+    auto* score = segment->score();
+    auto* item = segment->element(track);
+    if (!item || !item->isChordRest() || spanner->score() != score) {
+        return false;
+    }
+    auto* start = toChordRest(item);
+    const auto endTrack = spanner->canBeCrossStaff() && spanner->track2() != muse::nidx ? spanner->track2() : track;
+    if (endTrack >= score->ntracks() || score->staff(track2staff(endTrack))->part() != start->part()) {
+        return false;
+    }
+
+    const auto anchor = spanner->anchor();
+    const auto tick = anchor == Anchor::MEASURE ? segment->measure()->tick() : segment->tick();
+    auto duration = spanner->ticks();
+    if (!duration.isValid() || duration.negative()) {
+        return false;
+    }
+    if (duration.isZero()) {
+        duration = anchor == Anchor::MEASURE ? segment->measure()->ticks() : start->actualTicks();
+    }
+    auto endTick = tick + duration;
+    if (endTick > score->endTick()) {
+        return false;
+    }
+    if (anchor == Anchor::MEASURE) {
+        endTick = score->tick2measure(endTick - mu::engraving::Fraction::eps())->endTick();
+    }
+    if (anchor == Anchor::CHORDREST || anchor == Anchor::NOTE) {
+        auto* endSegment = score->tick2segment(endTick, true, SegmentType::ChordRest);
+        auto* end = endSegment ? endSegment->element(endTrack) : nullptr;
+        if (anchor == Anchor::CHORDREST && spanner->ticks().isZero()
+            && (toSlur(spanner)->isIncoming() || toSlur(spanner)->isOutgoing())) {
+            end = start;
+            endTick = tick;
+        }
+        if (!end || !end->isChordRest()) {
+            return false;
+        }
+        if (anchor == Anchor::NOTE) {
+            if (!start->isChord() || !end->isChord()) {
+                return false;
+            }
+            spanner->setNoteSpan(toChord(start)->upNote(), toChord(end)->upNote());
+            return true;
+        }
+        spanner->setStartElement(start);
+        spanner->setEndElement(end);
+    }
+    spanner->setOwnershipParent(score->dummy());
+    spanner->setTrack(track);
+    spanner->setTrack2(endTick == tick ? track : endTrack);
+    spanner->setTick(tick);
+    spanner->setTick2(endTick);
+    return true;
+}
+
 //---------------------------------------------------------
 //   add
 ///   Adds the given element to a score at this cursor's
-///   position.
+///   position. For supported lines, spannerTicks defaults to the current
+///   chord/rest's duration and spannerTrack2 to the cursor's track.
+///   Note-anchored lines connect the upper notes of the two chords.
+///   Voltas start at the beginning of the measure and default to one measure.
 //---------------------------------------------------------
 
 void Cursor::add(EngravingItem* wrapped)
@@ -281,8 +367,7 @@ void Cursor::add(EngravingItem* wrapped)
         return;
     }
 
-    // Ensure that the object has the expected ownership
-    if (wrapped->ownership() == Ownership::SCORE) {
+    if (wrapped->addedToScore()) {
         LOGW("Cursor::add: Cannot add this element. The element is already part of the score.");
         return;            // Don't allow operation.
     }
@@ -290,7 +375,17 @@ void Cursor::add(EngravingItem* wrapped)
     const int m_track = track();
     mu::engraving::Segment* _segment = segment();
 
-    wrapped->setOwnership(Ownership::SCORE);
+    if (s->isSpanner()) {
+        if (!prepareCursorSpanner(toSpanner(s), _segment, m_track)) {
+            LOGW("Cursor::add: Cannot anchor %s at this position", s->typeName());
+            return;
+        }
+        wrapped->setAddedToScore(true);
+        m_score->undoAddElement(s);
+        return;
+    }
+
+    wrapped->setAddedToScore(true);
     s->setScore(m_score);
     s->setTrack(m_track);
     s->setOwnershipParent(_segment);
@@ -409,7 +504,6 @@ void Cursor::add(EngravingItem* wrapped)
         mu::engraving::Segment* destSeg = measure->undoGetSegmentR(st, rt);
         clef->setOwnershipParent(destSeg);
         clef->setTrack(m_track);
-        clef->setIsHeader(st == SegmentType::HeaderClef);
         m_score->undoAddElement(clef);
         break;
     }
@@ -482,7 +576,7 @@ void Cursor::addRest()
     if (!inputState().duration().isValid()) {
         setDuration(1, 4);
     }
-    m_score->enterRest(inputState().duration(), is.get());
+    m_score->enterRest(m_score->transactionManager()->currentOrDummyTransaction(), inputState().duration(), is.get());
 }
 
 //---------------------------------------------------------
@@ -515,6 +609,10 @@ void Cursor::addRest()
 ///   existing chord or rest, use its
 ///   \ref DurationElement.duration "duration" value as
 ///   a parameter.
+///   \note If the tuplet doesn't fit where the cursor is (it would end after
+///   the barline, or after the end of the tuplet it starts in), or the cursor
+///   is inside a longer chord or rest of its voice, nothing changes and a
+///   warning is logged.
 ///   \since MuseScore 3.5
 ///   \see \ref DurationElement.tuplet
 //---------------------------------------------------------
@@ -537,13 +635,6 @@ void Cursor::addTuplet(Fraction* ratio, Fraction* duration)
 
     mu::engraving::Measure* tupletMeasure = segment()->measure();
     const mu::engraving::Fraction tupletTick = segment()->tick();
-    if (tupletTick + fDuration > tupletMeasure->endTick()) {
-        LOGW(
-            "Cursor::addTuplet: cannot add cross-measure tuplet (measure %d, rel.tick %s, duration %s)",
-            tupletMeasure->measureNumber() + 1, qPrintable(segment()->rtick().toString()), qPrintable(fDuration.toString()));
-
-        return;
-    }
 
     const mu::engraving::Fraction baseLen = fDuration * mu::engraving::Fraction(1, fRatio.denominator());
     if (!TDuration::isValid(baseLen)) {
@@ -554,23 +645,29 @@ void Cursor::addTuplet(Fraction* ratio, Fraction* duration)
         return;
     }
 
-    m_score->expandVoice(inputState().segment(), inputState().track());
-    mu::engraving::ChordRest* cr = inputState().cr();
-    if (!cr) { // shouldn't happen?
+    // check first: Score::addTuplet() shows a dialog when it can't, but the Cursor only logs;
+    // and before expandVoice(), so that a refused tuplet leaves no rests in an empty voice
+    if (!m_score->canAddTuplet(inputState().segment(), inputState().track(), fRatio, TDuration(baseLen))) {
+        LOGW("Cursor::addTuplet: cannot add tuplet for ratio %s and duration %s",
+             qPrintable(fRatio.toString()), qPrintable(fDuration.toString()));
+
         return;
     }
 
-    m_score->changeCRlen(cr, fDuration);
+    m_score->expandVoice(inputState().segment(), inputState().track());
+    mu::engraving::ChordRest* cr = inputState().cr();
+    if (!cr) { // inside a longer chord/rest of this voice: expandVoice() can't start one here
+        LOGW("Cursor::addTuplet: cannot add a tuplet inside a longer chord or rest");
+        return;
+    }
 
-    mu::engraving::Tuplet* tuplet = new mu::engraving::Tuplet(tupletMeasure);
-    tuplet->setOwnershipParent(tupletMeasure);
-    tuplet->setTrack(track());
-    tuplet->setTick(tupletTick);
-    tuplet->setRatio(fRatio);
-    tuplet->setTicks(fDuration);
-    tuplet->setBaseLen(baseLen);
-
-    m_score->cmdCreateTuplet(cr, tuplet);
+    Transaction& tx = m_score->transactionManager()->currentOrDummyTransaction();
+    const mu::engraving::MStyle& style = m_score->style();
+    const auto numberType = mu::engraving::TupletNumberType(style.styleI(mu::engraving::Sid::tupletNumberType));
+    const auto bracketType = mu::engraving::TupletBracketType(style.styleI(mu::engraving::Sid::tupletBracketType));
+    if (!m_score->addTuplet(tx, cr, fRatio, TDuration(baseLen), numberType, bracketType)) {
+        return;
+    }
 
     inputState().setSegment(tupletMeasure->tick2segment(tupletTick));
     inputState().setDuration(baseLen);
@@ -658,7 +755,7 @@ mu::engraving::EngravingItem* Cursor::currentElement() const
 Segment* Cursor::qmlSegment() const
 {
     mu::engraving::Segment* seg = segment();
-    return seg ? wrap<Segment>(seg, Ownership::SCORE) : nullptr;
+    return seg ? wrap<Segment>(seg) : nullptr;
 }
 
 //---------------------------------------------------------
@@ -671,7 +768,7 @@ EngravingItem* Cursor::element() const
     if (!e) {
         return nullptr;
     }
-    return wrap(e, Ownership::SCORE);
+    return wrap(e);
 }
 
 //---------------------------------------------------------
@@ -681,7 +778,7 @@ EngravingItem* Cursor::element() const
 Measure* Cursor::measure() const
 {
     mu::engraving::Segment* seg = segment();
-    return seg ? wrap<Measure>(seg->measure(), Ownership::SCORE) : nullptr;
+    return seg ? wrap<Measure>(seg->measure()) : nullptr;
 }
 
 //---------------------------------------------------------
@@ -740,7 +837,7 @@ int Cursor::staffIdx() const
 
 Staff* Cursor::staff() const
 {
-    return wrap<Staff>(inputState().staff(), Ownership::SCORE);
+    return wrap<Staff>(inputState().staff());
 }
 
 //---------------------------------------------------------

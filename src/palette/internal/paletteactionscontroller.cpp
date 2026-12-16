@@ -22,18 +22,13 @@
 
 #include "paletteactionscontroller.h"
 
-#include "rcommand/actiontocommand.h"
-
 #include "notation/inotation.h"
 #include "notation/inotationinteraction.h"
 #include "../palettecommands.h"
-#include <vector>
 
 using namespace mu::palette;
 using namespace muse;
 using namespace muse::ui;
-using namespace muse::actions;
-using namespace muse::rcommand;
 
 static const muse::UriQuery MASTER_PALETTE_URI("musescore://palette/masterpalette?modal=false");
 static const muse::UriQuery SPECIAL_CHARACTERS_URI("musescore://palette/specialcharacters?modal=false");
@@ -42,46 +37,51 @@ static const muse::UriQuery CUSTOMIZE_KIT_URI("musescore://palette/customizekit"
 
 static const muse::Uri NOTATION_REVIEW_PAGE_URI("musescore://notation/review");
 
-bool PaletteActionsController::canReceiveAction(const ActionCode&) const
-{
-    return interactive()->currentUri().val != NOTATION_REVIEW_PAGE_URI;
-}
-
 void PaletteActionsController::init()
 {
     auto cd = commandDispatcher();
-    cd->onRequest(this, TOGGLE_MASTER_PALETTE_COMMAND, [this](const rcommand::Params& params) { return toggleMasterPalette(params); });
-    cd->onRequest(this, TOGGLE_SPECIAL_CHARACTERS_COMMAND, [this]() { toggleSpecialCharactersDialog(); return muse::make_ok(); });
-    cd->onRequest(this, OPEN_TIME_SIGNATURE_PROPERTIES_COMMAND, [this]() { openTimeSignaturePropertiesDialog(); return muse::make_ok(); });
-    cd->onRequest(this, OPEN_CUSTOMIZE_KIT_COMMAND, [this]() { openCustomizeKitDialog(); return muse::make_ok(); });
+    cd->onRequest<ToggleMasterPaletteCommand>(this, [this](const ToggleMasterPaletteCommand& command) {
+        return toggleMasterPalette(command);
+    });
+    cd->onRequest<ToggleSpecialCharactersCommand>(this, [this]() {
+        toggleSpecialCharactersDialog();
+        return muse::make_ok();
+    });
+    cd->onRequest<OpenTimeSignaturePropertiesCommand>(this, [this]() {
+        openTimeSignaturePropertiesDialog();
+        return muse::make_ok();
+    });
+    cd->onRequest<OpenCustomizeKitCommand>(this, [this]() {
+        openCustomizeKitDialog();
+        return muse::make_ok();
+    });
 
-    cd->onRequest(this, PALETTE_TOGGLE_SINGLE_CLICK_TO_OPEN_COMMAND, [this]() { return toggleSingleClickToOpen(); });
-    cd->onRequest(this, PALETTE_TOGGLE_SINGLE_PALETTE_COMMAND, [this]() { return toggleSinglePalette(); });
-    cd->onRequest(this, PALETTE_TOGGLE_DRAG_ENABLED_COMMAND, [this]() { return toggleDragEnabled(); });
+    cd->onRequest<ToggleSingleClickToOpenCommand>(this, [this]() {
+        return toggleSingleClickToOpen();
+    });
+    cd->onRequest<ToggleSinglePaletteCommand>(this, [this]() {
+        return toggleSinglePalette();
+    });
+    cd->onRequest<ToggleDragEnabledCommand>(this, [this]() {
+        return toggleDragEnabled();
+    });
 
-    cd->onRequest(this, PALETTE_SEARCH_COMMAND, [this]() { m_paletteSearchRequested.notify(); return muse::make_ok(); });
-    cd->onRequest(this, PALETTE_APPLY_CURRENT_ELEMENT_COMMAND, [this]() { m_applyElementRequested.notify(); return muse::make_ok(); });
-    cd->onRequest(this, PALETTE_EXPAND_ALL_COMMAND, [this]() { m_expandCollapseAllRequested.send(true); return muse::make_ok(); });
-    cd->onRequest(this, PALETTE_COLLAPSE_ALL_COMMAND, [this]() { m_expandCollapseAllRequested.send(false); return muse::make_ok(); });
-
-    // compat
-    {
-        static const std::vector<ActionToCommand> actionToCommands = {
-            { "masterpalette", TOGGLE_MASTER_PALETTE_COMMAND, make_conv({ { "palette_name", param<std::string>  } }) },
-            { "show-keys", TOGGLE_SPECIAL_CHARACTERS_COMMAND, {} },
-            { "time-signature-properties", OPEN_TIME_SIGNATURE_PROPERTIES_COMMAND, {} },
-            { "customize-kit", OPEN_CUSTOMIZE_KIT_COMMAND, {} },
-            { "palette-search", PALETTE_SEARCH_COMMAND, {} },
-            { "apply-current-palette-element", PALETTE_APPLY_CURRENT_ELEMENT_COMMAND, {} },
-            { "toggle-single-click-to-open-palette", PALETTE_TOGGLE_SINGLE_CLICK_TO_OPEN_COMMAND, {} },
-            { "toggle-single-palette", PALETTE_TOGGLE_SINGLE_PALETTE_COMMAND, {} },
-            { "toggle-palette-drag", PALETTE_TOGGLE_DRAG_ENABLED_COMMAND, {} },
-            { "expand-all-palettes", PALETTE_EXPAND_ALL_COMMAND, {} },
-            { "collapse-all-palettes", PALETTE_COLLAPSE_ALL_COMMAND, {} },
-        };
-
-        registerActionToCommand(this, actionToCommands, cd, dispatcher());
-    }
+    cd->onRequest<SearchCommand>(this, [this]() {
+        m_paletteSearchRequested.notify();
+        return muse::make_ok();
+    });
+    cd->onRequest<ApplyCurrentElementCommand>(this, [this]() {
+        m_applyElementRequested.notify();
+        return muse::make_ok();
+    });
+    cd->onRequest<ExpandAllCommand>(this, [this]() {
+        m_expandCollapseAllRequested.send(true);
+        return muse::make_ok();
+    });
+    cd->onRequest<CollapseAllCommand>(this, [this]() {
+        m_expandCollapseAllRequested.send(false);
+        return muse::make_ok();
+    });
 
     interactive()->currentUri().ch.onReceive(this, [this](const Uri& uri) {
         //! NOTE If MasterPalette are not open, then it is reasonably to compare with the current uri,
@@ -107,17 +107,14 @@ ValCh<bool> PaletteActionsController::isMasterPaletteOpened() const
     return m_masterPaletteOpened;
 }
 
-Ret PaletteActionsController::toggleMasterPalette(const rcommand::Params& params)
+Ret PaletteActionsController::toggleMasterPalette(const ToggleMasterPaletteCommand& command)
 {
     if (interactive()->isOpened(MASTER_PALETTE_URI.uri()).val) {
         interactive()->close(MASTER_PALETTE_URI.uri());
+    } else if (!command.paletteName.empty()) {
+        interactive()->open(MASTER_PALETTE_URI.addingParam("selectedPaletteName", Val(command.paletteName)));
     } else {
-        if (params.contains("palette_name")) {
-            std::string paletteName = params.at("palette_name").toString();
-            interactive()->open(MASTER_PALETTE_URI.addingParam("selectedPaletteName", Val(paletteName)));
-        } else {
-            interactive()->open(MASTER_PALETTE_URI);
-        }
+        interactive()->open(MASTER_PALETTE_URI);
     }
     return muse::make_ok();
 }
@@ -127,7 +124,7 @@ void PaletteActionsController::toggleSpecialCharactersDialog()
     if (interactive()->isOpened(SPECIAL_CHARACTERS_URI.uri()).val) {
         interactive()->close(SPECIAL_CHARACTERS_URI.uri());
     } else {
-        auto notation = globalContext()->currentNotation();
+        auto notation = projectSession()->currentNotation();
         if (notation && notation->interaction()->isTextEditingStarted()) {
             interactive()->open(SPECIAL_CHARACTERS_URI);
         }
@@ -171,7 +168,7 @@ muse::Ret PaletteActionsController::toggleDragEnabled()
 
 mu::notation::INotationInteractionPtr PaletteActionsController::notationInteraction() const
 {
-    const notation::INotationPtr notation = globalContext()->currentNotation();
+    const notation::INotationPtr notation = projectSession()->currentNotation();
     return notation ? notation->interaction() : nullptr;
 }
 

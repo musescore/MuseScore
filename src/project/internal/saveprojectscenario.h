@@ -33,7 +33,7 @@
 #include "async/promise.h"
 #include "interactive/iinteractive.h"
 #include "interactive/iplatforminteractive.h"
-#include "context/iglobalcontext.h"
+#include "project/iprojectsession.h"
 #include "cloud/musescorecom/imusescorecomservice.h"
 #include "cloud/audiocom/iaudiocomservice.h"
 #include "io/ifilesystem.h"
@@ -60,7 +60,7 @@ public:
     muse::ContextInject<IRecentFilesController> recentFilesController = { this };
     muse::ContextInject<IExportProjectScenario> exportProjectScenario = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
-    muse::ContextInject<context::IGlobalContext> globalContext = { this };
+    muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<IOpenProjectScenario> openProjectScenario = { this };
 
     SaveProjectScenario(const muse::modularity::ContextPtr& iocCtx)
@@ -69,7 +69,7 @@ public:
     muse::async::Promise<muse::Ret> saveProject(SaveMode saveMode, SaveLocationType saveLocationType = SaveLocationType::Undefined,
                                                 bool force = false) override;
     muse::async::Promise<muse::Ret> saveProject(const muse::io::path_t& path = muse::io::path_t()) override;
-    muse::async::Promise<muse::Ret> saveProjectAt(const muse::rcommand::Params& params) override;
+    muse::async::Promise<muse::Ret> saveProjectAt(const muse::io::path_t& path) override;
 
     muse::async::Promise<muse::Ret> publish() override;
     muse::async::Promise<muse::Ret> shareAudio() override;
@@ -158,19 +158,20 @@ private:
     muse::async::Promise<muse::Ret> askAudioGenerationSettings() const;
     muse::async::Promise<muse::RetVal<bool> > needGenerateAudio(bool isPublic) const;
     bool needGenerateAudioAccordingToSettings() const;
-    AudioFile exportMp3(const notation::INotationPtr notation) const;
+    muse::async::Promise<AudioFile> exportMp3(const notation::INotationPtr notation) const;
 
     void showUploadProgressDialog();
     void closeUploadProgressDialog();
 
-    muse::async::Promise<muse::Ret> uploadProject(const CloudProjectInfo& info, const AudioFile& audio, bool openEditUrl, bool publishMode);
+    muse::async::Promise<muse::Ret> uploadProject(INotationProjectPtr project, const CloudProjectInfo& info, const AudioFile& audio,
+                                                  bool openEditUrl, bool publishMode);
     muse::async::Promise<muse::Ret> uploadAudioToMuseScoreCom(const AudioFile& audio, const QUrl& sourceUrl, const QUrl& urlToOpen,
                                                               bool isFirstSave, bool publishMode);
 
     muse::async::Promise<muse::Ret> onUploadFinished(const QUrl& urlToOpen, bool isFirstSave, const AudioFile& audio, bool publishMode);
     muse::async::Promise<muse::Ret> onProjectSuccessfullyUploaded(const QUrl& urlToOpen = QUrl(), bool isFirstSave = true);
-    muse::async::Promise<muse::Ret> onProjectUploadFailed(const muse::Ret& ret, const CloudProjectInfo& info, const AudioFile& audio,
-                                                          bool openEditUrl, bool publishMode);
+    muse::async::Promise<muse::Ret> onProjectUploadFailed(INotationProjectPtr project, const muse::Ret& ret, const CloudProjectInfo& info,
+                                                          const AudioFile& audio, bool openEditUrl, bool publishMode);
 
     void onAudioSuccessfullyUploaded(const QUrl& urlToOpen);
     muse::async::Promise<muse::Ret> onAudioUploadFailed(const muse::Ret& ret);

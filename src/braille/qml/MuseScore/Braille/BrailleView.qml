@@ -205,48 +205,95 @@ StyledFlickable {
             shortcutOverrideModel.init()
         }
 
+        // Convert a 6-dot Unicode Braille character (U+2800-U+283F) to the
+        // 6-key (F,D,S,J,K,L) format used by MuseScore's braille input system.
+        function unicodeBrailleToKeys(text) {
+            if (text.length !== 1) {
+                return ""; // Not a single character.
+            }
+
+            var charCode = text.charCodeAt(0);
+
+            if (charCode < 0x2800 || charCode > 0x283F) {
+                return ""; // Not a 6-dot braille character.
+            }
+
+            var dots = charCode - 0x2800;
+
+            if (dots === 0) {
+                return "Space";
+            }
+
+            var keys = [];
+
+            if (dots & 0x01) keys.push("F");   // Dot 1
+            if (dots & 0x02) keys.push("D");   // Dot 2
+            if (dots & 0x04) keys.push("S");   // Dot 3
+            if (dots & 0x08) keys.push("J");   // Dot 4
+            if (dots & 0x10) keys.push("K");   // Dot 5
+            if (dots & 0x20) keys.push("L");   // Dot 6
+
+            return keys.join("+");
+        }
+
         ShortcutOverrideModel {
             id: shortcutOverrideModel
         }
 
+        // Accept (i.e. block) keys that we want to handle in Keys.onPressed.
+        // Keys not accepted here will undergo normal shortcut processing and
+        // potentially trigger actions assigned by the user in Preferences.
         Keys.onShortcutOverride: function(event) {
-
-            if (keyMap.get(event.key) === "") {
-                // Not interested in this key. Allow it to undergo normal
-                // shortcut processing (i.e. trigger an action, if it's been
-                // assigned one in Preferences that's valid in this context).
+            // Intercept 6-dot Unicode Braille characters from a braille display.
+            if (event.text.length === 1) {
+                var charCode = event.text.charCodeAt(0);
+                if (charCode >= 0x2800 && charCode <= 0x283F) {
+                    event.accepted = true;
+                    return;
+                }
+            }
+            // Intercept keys in the keyMap.
+            if (keyMap.get(event.key) !== "") {
+                event.accepted = true;
                 return;
             }
-
-            // Intercept key for use in Keys.onPressed (below). This prevents
-            // it from triggering actions it's assigned to in Preferences.
-            // Note: users can reassign shortcuts to use keys that aren't
-            // blocked. Conclusion: we can block keys here but not actions.
-            event.accepted = true;
-            return;
+            // Other keys are allowed to trigger actions in Preferences.
         }
 
         Keys.onPressed: function(event) {
+            //! NOTE: We must handle Tab here because we don't use Qt's navigation system
+            //! and https://doc.qt.io/qt-5/qml-qtquick-controls2-textarea.html#tab-focus
             if (event.key === Qt.Key_Tab
-                    || event.key === Qt.Key_Backtab
-                    || event.key === Qt.Key_F6
-                    || event.key === Qt.Key_QuoteLeft) {
-                //! NOTE: We need to handle Tab key here because https://doc.qt.io/qt-5/qml-qtquick-controls2-textarea.html#tab-focus
-                //!       and we don't use qt navigation system
+                || event.key === Qt.Key_Backtab
+                || event.key === Qt.Key_F6
+                || event.key === Qt.Key_QuoteLeft
+            ) {
                 if (shortcutOverrideModel.handleShortcut(event.key, event.modifiers)) {
                     brailleTextArea.focus = false;
                     event.accepted = true;
                     return;
                 }
             }
-
             // Note: Subsequent keys must be accepted in Keys.onShortcutOverride (above).
 
+            // Handle Unicode Braille characters from braille display.
+            if (event.text.length === 1) {
+                var brailleKeys = unicodeBrailleToKeys(event.text);
+                if (brailleKeys !== "") {
+                    brailleModel.keys = brailleKeys;
+                    // Set the focus back to braille.
+                    root.navigationPanel.setActive(true);
+                    fakeNavCtrl.setActive(true);
+                    event.accepted = true;
+                    return;
+                }
+            }
+
+            // Handle keyboard keys used for braille navigation and 6-key input.
             if (event.key !== Qt.Key_Shift
                 && event.key !== Qt.Key_Alt
                 && event.key !== Qt.Key_Control
             ) {
-
                 ++brailleModel.keys_pressed;
 
                 var keys = "";
@@ -295,7 +342,7 @@ StyledFlickable {
                     brailleModel.keys = brailleModel.keys_buffer;
                     brailleModel.keys_buffer = "";
                     brailleModel.keys_pressed = 0;
-                    // set the focus back to braille
+                    // Set the focus back to braille.
                     root.navigationPanel.setActive(true);
                     fakeNavCtrl.setActive(true);
                 }

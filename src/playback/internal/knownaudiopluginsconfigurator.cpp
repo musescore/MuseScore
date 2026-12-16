@@ -34,7 +34,7 @@ void KnownAudioPluginsConfigurator::init()
     if (m_audioPluginConfiguration()) {
         PluginAttributes runtimeDefaults;
         runtimeDefaults.emplace(muse::audio::PLAYBACK_SETUP_DATA_ATTRIBUTE,
-                                muse::mpe::GENERIC_SETUP_DATA_STRING);
+                                muse::mpe::GENERIC_SETUP_DATA_STRING());
         m_audioPluginConfiguration()->setRuntimeAttributeDefaults(runtimeDefaults);
     }
 

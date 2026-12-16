@@ -35,7 +35,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -204,7 +203,7 @@ void SlurTieSegment::startDragGrip(EditData& ed)
     IF_ASSERT_FAILED(eed) {
         return;
     }
-    for (Pid i : { Pid::SLUR_UOFF1, Pid::SLUR_UOFF2, Pid::SLUR_UOFF3, Pid::SLUR_UOFF4, Pid::OFFSET }) {
+    for (Pid i : { Pid::BEZIER_OFFSET1, Pid::BEZIER_OFFSET2, Pid::BEZIER_OFFSET3, Pid::BEZIER_OFFSET4, Pid::OFFSET }) {
         eed->pushProperty(i);
     }
 }
@@ -223,15 +222,16 @@ void SlurTieSegment::endDragGrip(EditData& ed)
 //   propertyDelegate
 //---------------------------------------------------------
 
-EngravingObject* SlurTieSegment::propertyDelegate(Pid pid) const
+PropertyDelegate SlurTieSegment::resolvePropertyDelegate(Pid pid) const
 {
     switch (pid) {
     case Pid::SLUR_STYLE_TYPE:
     case Pid::SLUR_DIRECTION:
-    case Pid::MASK_SLURTIE:
-        return slurTie();
+    case Pid::MASK_SLURTIE_SIGNATURES:
+    case Pid::MASK_SLURTIE_MEASURE_NUMBERS:
+        return PropertyDelegate(slurTie());
     default:
-        return SpannerSegment::propertyDelegate(pid);
+        return SpannerSegment::resolvePropertyDelegate(pid);
     }
 }
 
@@ -241,18 +241,18 @@ EngravingObject* SlurTieSegment::propertyDelegate(Pid pid) const
 
 PropertyValue SlurTieSegment::getProperty(Pid propertyId) const
 {
-    if (EngravingObject* e = const_cast<SlurTieSegment*>(this)->propertyDelegate(propertyId)) {
-        return e->getProperty(propertyId);
+    if (const PropertyDelegate d = resolvePropertyDelegate(propertyId); d.hasDelegate) {
+        return d.delegate ? d.delegate->getProperty(propertyId) : propertyDefault(propertyId);
     }
 
     switch (propertyId) {
-    case Pid::SLUR_UOFF1:
+    case Pid::BEZIER_OFFSET1:
         return ups(Grip::START).off;
-    case Pid::SLUR_UOFF2:
+    case Pid::BEZIER_OFFSET2:
         return ups(Grip::BEZIER1).off;
-    case Pid::SLUR_UOFF3:
+    case Pid::BEZIER_OFFSET3:
         return ups(Grip::BEZIER2).off;
-    case Pid::SLUR_UOFF4:
+    case Pid::BEZIER_OFFSET4:
         return ups(Grip::END).off;
     default:
         return SpannerSegment::getProperty(propertyId);
@@ -265,21 +265,21 @@ PropertyValue SlurTieSegment::getProperty(Pid propertyId) const
 
 bool SlurTieSegment::setProperty(Pid propertyId, const PropertyValue& v)
 {
-    if (EngravingObject* e = const_cast<SlurTieSegment*>(this)->propertyDelegate(propertyId)) {
-        return e->setProperty(propertyId, v);
+    if (const PropertyDelegate d = resolvePropertyDelegate(propertyId); d.hasDelegate) {
+        return d.delegate ? d.delegate->setProperty(propertyId, v) : false;
     }
 
     switch (propertyId) {
-    case Pid::SLUR_UOFF1:
+    case Pid::BEZIER_OFFSET1:
         ups(Grip::START).off = v.value<PointF>();
         break;
-    case Pid::SLUR_UOFF2:
+    case Pid::BEZIER_OFFSET2:
         ups(Grip::BEZIER1).off = v.value<PointF>();
         break;
-    case Pid::SLUR_UOFF3:
+    case Pid::BEZIER_OFFSET3:
         ups(Grip::BEZIER2).off = v.value<PointF>();
         break;
-    case Pid::SLUR_UOFF4:
+    case Pid::BEZIER_OFFSET4:
         ups(Grip::END).off = v.value<PointF>();
         break;
     default:
@@ -295,15 +295,15 @@ bool SlurTieSegment::setProperty(Pid propertyId, const PropertyValue& v)
 
 PropertyValue SlurTieSegment::propertyDefault(Pid id) const
 {
-    if (EngravingObject* e = const_cast<SlurTieSegment*>(this)->propertyDelegate(id)) {
-        return e->propertyDefault(id);
+    if (const PropertyDelegate d = resolvePropertyDelegate(id); d.hasDelegate) {
+        return d.delegate ? d.delegate->propertyDefault(id) : PropertyValue();
     }
 
     switch (id) {
-    case Pid::SLUR_UOFF1:
-    case Pid::SLUR_UOFF2:
-    case Pid::SLUR_UOFF3:
-    case Pid::SLUR_UOFF4:
+    case Pid::BEZIER_OFFSET1:
+    case Pid::BEZIER_OFFSET2:
+    case Pid::BEZIER_OFFSET3:
+    case Pid::BEZIER_OFFSET4:
         return PointF();
     default:
         return SpannerSegment::propertyDefault(id);
@@ -317,10 +317,10 @@ PropertyValue SlurTieSegment::propertyDefault(Pid id) const
 void SlurTieSegment::reset()
 {
     EngravingItem::reset();
-    undoResetProperty(Pid::SLUR_UOFF1);
-    undoResetProperty(Pid::SLUR_UOFF2);
-    undoResetProperty(Pid::SLUR_UOFF3);
-    undoResetProperty(Pid::SLUR_UOFF4);
+    undoResetProperty(Pid::BEZIER_OFFSET1);
+    undoResetProperty(Pid::BEZIER_OFFSET2);
+    undoResetProperty(Pid::BEZIER_OFFSET3);
+    undoResetProperty(Pid::BEZIER_OFFSET4);
     slurTie()->reset();
 }
 
@@ -333,26 +333,56 @@ void SlurTieSegment::undoChangeProperty(Pid pid, const PropertyValue& val, Prope
     if (pid == Pid::AUTOPLACE && (val.toBool() == true && !autoplace())) {
         // Switching autoplacement on. Save user-defined
         // placement properties to undo stack.
-        undoPushProperty(Pid::SLUR_UOFF1);
-        undoPushProperty(Pid::SLUR_UOFF2);
-        undoPushProperty(Pid::SLUR_UOFF3);
-        undoPushProperty(Pid::SLUR_UOFF4);
+        undoPushProperty(Pid::BEZIER_OFFSET1);
+        undoPushProperty(Pid::BEZIER_OFFSET2);
+        undoPushProperty(Pid::BEZIER_OFFSET3);
+        undoPushProperty(Pid::BEZIER_OFFSET4);
         // other will be saved in base classes.
     }
     SpannerSegment::undoChangeProperty(pid, val, ps);
+}
+
+static bool resolveMask(const SlurTieSegment* segment, Pid maskPid, Sid slurSid, Sid tieSid)
+{
+    if (segment->isTappingHalfSlurSegment()) {
+        return false;
+    }
+
+    switch (segment->getProperty(maskPid).value<AutoOnOff>()) {
+    case AutoOnOff::ON:
+        return true;
+    case AutoOnOff::OFF:
+        return false;
+    case AutoOnOff::AUTO:
+        break;
+    }
+
+    return (segment->isSlurSegment() && segment->style().styleB(slurSid))
+           || (segment->isTieSegment() && segment->style().styleB(tieSid));
+}
+
+bool SlurTieSegment::masksOverSignatures() const
+{
+    return resolveMask(this, Pid::MASK_SLURTIE_SIGNATURES, Sid::maskSlursOverSignatures, Sid::maskTiesOverSignatures);
+}
+
+bool SlurTieSegment::masksOverMeasureNumbers() const
+{
+    return resolveMask(this, Pid::MASK_SLURTIE_MEASURE_NUMBERS, Sid::maskSlursOverMeasureNumbers, Sid::maskTiesOverMeasureNumbers);
 }
 
 //---------------------------------------------------------
 //   SlurTie
 //---------------------------------------------------------
 
-SlurTie::SlurTie(const ElementType& type, EngravingItem* parent)
+SlurTie::SlurTie(const ElementType& type, EngravingObject* parent)
     : Spanner(type, parent)
 {
     m_slurDirection = DirectionV::AUTO;
     m_up            = true;
     m_styleType     = SlurStyleType::Solid;
-    m_maskSlurTie   = AutoOnOff::AUTO;
+    m_maskSlurTieSignatures = AutoOnOff::AUTO;
+    m_maskSlurTieMeasureNumbers = AutoOnOff::AUTO;
 }
 
 SlurTie::SlurTie(const SlurTie& t)
@@ -361,7 +391,8 @@ SlurTie::SlurTie(const SlurTie& t)
     m_up            = t.m_up;
     m_slurDirection = t.m_slurDirection;
     m_styleType     = t.m_styleType;
-    m_maskSlurTie   = t.m_maskSlurTie;
+    m_maskSlurTieSignatures = t.m_maskSlurTieSignatures;
+    m_maskSlurTieMeasureNumbers = t.m_maskSlurTieMeasureNumbers;
 }
 
 //---------------------------------------------------------
@@ -392,8 +423,10 @@ PropertyValue SlurTie::getProperty(Pid propertyId) const
         return styleType();
     case Pid::SLUR_DIRECTION:
         return PropertyValue::fromValue<DirectionV>(slurDirection());
-    case Pid::MASK_SLURTIE:
-        return maskSlurTie();
+    case Pid::MASK_SLURTIE_SIGNATURES:
+        return maskSlurTieSignatures();
+    case Pid::MASK_SLURTIE_MEASURE_NUMBERS:
+        return maskSlurTieMeasureNumbers();
     default:
         return Spanner::getProperty(propertyId);
     }
@@ -412,8 +445,11 @@ bool SlurTie::setProperty(Pid propertyId, const PropertyValue& v)
     case Pid::SLUR_DIRECTION:
         setSlurDirection(v.value<DirectionV>());
         break;
-    case Pid::MASK_SLURTIE:
-        setMaskSlurTie(v.value<AutoOnOff>());
+    case Pid::MASK_SLURTIE_SIGNATURES:
+        setMaskSlurTieSignatures(v.value<AutoOnOff>());
+        break;
+    case Pid::MASK_SLURTIE_MEASURE_NUMBERS:
+        setMaskSlurTieMeasureNumbers(v.value<AutoOnOff>());
         break;
     default:
         return Spanner::setProperty(propertyId, v);
@@ -433,7 +469,8 @@ PropertyValue SlurTie::propertyDefault(Pid id) const
         return SlurStyleType::Solid;
     case Pid::SLUR_DIRECTION:
         return PropertyValue::fromValue<DirectionV>(DirectionV::AUTO);
-    case Pid::MASK_SLURTIE:
+    case Pid::MASK_SLURTIE_SIGNATURES:
+    case Pid::MASK_SLURTIE_MEASURE_NUMBERS:
         return AutoOnOff::AUTO;
     default:
         return Spanner::propertyDefault(id);
@@ -458,7 +495,8 @@ void SlurTie::reset()
     EngravingItem::reset();
     undoResetProperty(Pid::SLUR_DIRECTION);
     undoResetProperty(Pid::SLUR_STYLE_TYPE);
-    undoResetProperty(Pid::MASK_SLURTIE);
+    undoResetProperty(Pid::MASK_SLURTIE_SIGNATURES);
+    undoResetProperty(Pid::MASK_SLURTIE_MEASURE_NUMBERS);
 }
 
 muse::TranslatableString SlurTie::subtypeUserName() const

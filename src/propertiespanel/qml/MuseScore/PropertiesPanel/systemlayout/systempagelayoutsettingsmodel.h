@@ -25,6 +25,8 @@
 #include <qqmlintegration.h>
 
 #include "propertiespanelabstractmodel.h"
+#include "notation/notationtypes.h"
+#include "rcommand/icommandsstate.h"
 
 namespace mu::propertiespanel {
 class SystemPageLayoutSettingsModel : public PropertiesPanelAbstractModel
@@ -41,13 +43,25 @@ class SystemPageLayoutSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(QString shortcutTogglePageLock READ shortcutTogglePageLock CONSTANT)
     Q_PROPERTY(QString shortcutMakeIntoSystem READ shortcutMakeIntoSystem CONSTANT)
     Q_PROPERTY(QString shortcutMakeIntoPage READ shortcutMakeIntoPage CONSTANT)
+
     Q_PROPERTY(bool allSystemsAreLocked READ allSystemsAreLocked NOTIFY allSystemsAreLockedChanged)
     Q_PROPERTY(bool allPagesAreLocked READ allPagesAreLocked NOTIFY allPagesAreLockedChanged)
-    Q_PROPERTY(bool scoreIsInPageView READ scoreIsInPageView NOTIFY scoreIsInPageViewChanged)
-    Q_PROPERTY(bool isMakeIntoSystemAvailable READ isMakeIntoSystemAvailable NOTIFY isMakeIntoSystemAvailableChanged)
-    Q_PROPERTY(bool isMakeIntoPageAvailable READ isMakeIntoPageAvailable NOTIFY isMakeIntoPageAvailableChanged)
+    Q_PROPERTY(bool isBoxOnlySelection READ isBoxOnlySelection NOTIFY isBoxOnlySelectionChanged)
+    Q_PROPERTY(bool isSystemTabAvailable READ isSystemTabAvailable NOTIFY isSystemTabAvailableChanged)
+
     Q_PROPERTY(int systemCount READ systemCount NOTIFY systemCountChanged)
     Q_PROPERTY(int pageCount READ pageCount NOTIFY pageCountChanged)
+
+    Q_PROPERTY(bool isToggleSystemLockEnabled READ isToggleSystemLockEnabled NOTIFY commandStatesChanged)
+    Q_PROPERTY(bool isMoveNextPrevSystemEnabled READ isMoveNextPrevSystemEnabled NOTIFY commandStatesChanged)
+    Q_PROPERTY(bool isMakeIntoSystemEnabled READ isMakeIntoSystemEnabled NOTIFY commandStatesChanged)
+    Q_PROPERTY(bool isTogglePageLockEnabled READ isTogglePageLockEnabled NOTIFY commandStatesChanged)
+    Q_PROPERTY(bool isMoveNextPrevPageEnabled READ isMoveNextPrevPageEnabled NOTIFY commandStatesChanged)
+    Q_PROPERTY(bool isMakeIntoPageEnabled READ isMakeIntoPageEnabled NOTIFY commandStatesChanged)
+
+    Q_PROPERTY(bool isSystemLayoutAvailable READ isSystemLayoutAvailable NOTIFY isSystemLayoutAvailableChanged)
+
+    muse::ContextInject<muse::rcommand::ICommandsState> commandsState = { this };
 
 public:
     explicit SystemPageLayoutSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx,
@@ -82,12 +96,21 @@ public:
     Q_INVOKABLE void makeIntoPage();
     QString shortcutMakeIntoPage() const;
 
-    bool scoreIsInPageView() const;
-    bool isMakeIntoSystemAvailable() const;
-    bool isMakeIntoPageAvailable() const;
+    bool isBoxOnlySelection() const;
+    bool isSystemTabAvailable() const;
+
+    bool isSystemLayoutAvailable() const;
+    Q_INVOKABLE void switchToPageView();
 
     int systemCount() const;
     int pageCount() const;
+
+    bool isToggleSystemLockEnabled() const;
+    bool isMoveNextPrevSystemEnabled() const;
+    bool isMakeIntoSystemEnabled() const;
+    bool isTogglePageLockEnabled() const;
+    bool isMoveNextPrevPageEnabled() const;
+    bool isMakeIntoPageEnabled() const;
 
 protected:
     void onNotationChanged(const mu::engraving::PropertyIdSet&, const mu::engraving::StyleIdSet&) override;
@@ -95,28 +118,35 @@ protected:
 private:
     void updateAllSystemsAreLocked();
     void updateAllPagesAreLocked();
-    void updateScoreIsInPageView();
-    void updateIsMakeIntoSystemAvailable();
-    void updateIsMakeIntoPageAvailable();
+    void updateIsBoxOnlySelection(const QSet<mu::notation::BoxType>& boxTypes);
+    void updateIsSystemTabAvailable(const QSet<mu::notation::BoxType>& boxTypes);
+    void updateIsSystemLayoutAvailable();
+
+    QSet<mu::notation::BoxType> boxTypesInSelection() const;
+
     void updateSystemCount();
     void updatePageCount();
 
 signals:
     void allSystemsAreLockedChanged(bool allLocked);
     void allPagesAreLockedChanged(bool allLocked);
-    void scoreIsInPageViewChanged(bool isInPageView);
-    void isMakeIntoSystemAvailableChanged(bool isMakeIntoSystemAvailable);
-    void isMakeIntoPageAvailableChanged(bool isMakeIntoPageAvailable);
+    void isBoxOnlySelectionChanged(bool isBoxOnlySelection);
+    void isSystemTabAvailableChanged(bool isSystemTabAvailable);
+    void isSystemLayoutAvailableChanged(bool available);
     void systemCountChanged(int count);
     void pageCountChanged(int count);
+    void commandStatesChanged();
 
 private:
     bool m_allSystemsAreLocked = false;
     bool m_allPagesAreLocked = false;
-    bool m_scoreIsInPageView = false;
-    bool m_isMakeIntoSystemAvailable = false;
-    bool m_isMakeIntoPageAvailable = false;
+    bool m_isBoxOnlySelection = false;
+    bool m_isSystemTabAvailable = false;
+    bool m_isSystemLayoutAvailable = false;
+
     size_t m_systemCount = 0;
     size_t m_pageCount = 0;
+
+    std::map<muse::rcommand::Command, bool> m_commandsEnabledMap;
 };
 }

@@ -86,7 +86,7 @@ public:
 
     BarLine& operator=(const BarLine&) = delete;
 
-    void setOwnershipParent(Segment* parent);
+    void setOwnershipParent(DummyParentOr<Segment> parent);
 
     BarLine* clone() const override { return new BarLine(*this); }
     PointF canvasPos() const override;      ///< position in canvas coordinates
@@ -138,7 +138,7 @@ public:
     PropertyValue propertyDefault(Pid propertyId) const override;
     void undoChangeProperty(Pid id, const PropertyValue&, PropertyFlags ps) override;
     using EngravingObject::undoChangeProperty;
-    EngravingObject* propertyDelegate(Pid) const override;
+    PropertyDelegate resolvePropertyDelegate(Pid) const override;
 
     void setPlayCount(int playCount) { m_playCount = playCount; }
     int playCount() const { return m_playCount; }
@@ -176,7 +176,7 @@ public:
 private:
 
     friend class Factory;
-    BarLine(Segment* parent);
+    BarLine(DummyParentOr<Segment> parent);
     BarLine(const BarLine&);
 
     bool m_spanStaff = false;         // span barline to next staff if true

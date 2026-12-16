@@ -27,14 +27,15 @@
 
 #include "measure.h"
 
+#include "../editing/editerror.h"
 #include "../editing/editstaffbrackets.h"
 #include "../editing/editclef.h"
 #include "../editing/editkeysig.h"
 #include "../editing/editmeasures.h"
 #include "../editing/editmeasurerepeat.h"
 #include "../editing/editstaff.h"
+#include "../editing/editstavesharing.h"
 #include "../editing/editsystemlocks.h"
-#include "../editing/editpagelocks.h"
 #include "../editing/edittimesig.h"
 #include "../editing/inserttime.h"
 #include "../editing/navigation.h"
@@ -54,7 +55,6 @@
 #include "hook.h"
 #include "key.h"
 #include "keysig.h"
-#include "layoutbreak.h"
 #include "linkedobjects.h"
 #include "marker.h"
 #include "masterscore.h"
@@ -94,7 +94,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -192,7 +191,6 @@ Measure::Measure(Score* parent)
         Staff* staff = score()->staff(staffIdx);
         ms->setLines(Factory::createStaffLines(this));
         ms->lines()->setTrack(staffIdx * VOICES);
-        ms->lines()->setOwnershipParent(this);
         ms->lines()->setVisible(!staff->isLinesInvisible(tick()));
         m_mstaves.push_back(ms);
     }
@@ -242,7 +240,6 @@ void Measure::createStaves(staff_idx_t staffIdx)
         Staff* staff = score()->staff(n);
         MStaff* s    = new MStaff;
         s->setLines(Factory::createStaffLines(this));
-        s->lines()->setOwnershipParent(this);
         s->lines()->setTrack(n * VOICES);
         s->lines()->setVisible(!staff->isLinesInvisible(tick()));
         m_mstaves.push_back(s);
@@ -1085,15 +1082,13 @@ void Measure::moveTicks(const Fraction& diff)
     setTick(tick() + diff);
     for (Segment* segment = last(); segment; segment = segment->prev()) {
         if (segment->isChordRestType()) {
-            // Tuplet ticks are stored as absolute ticks, so they must be adjusted.
-            // But each tuplet must only be adjusted once.
+            // Tuplet ticks are stored as absolute ticks, so they must be adjusted,
+            // outer tuplets of nested ones too. But each tuplet must only be adjusted once.
             for (EngravingItem* e : segment->elist()) {
                 if (e) {
                     ChordRest* cr = toChordRest(e);
-                    Tuplet* tuplet = cr->tuplet();
-                    if (tuplet && tuplets.count(tuplet) == 0) {
+                    for (Tuplet* tuplet = cr->tuplet(); tuplet && tuplets.insert(tuplet).second; tuplet = tuplet->tuplet()) {
                         tuplet->setTick(tuplet->tick() + diff);
-                        tuplets.insert(tuplet);
                     }
                 }
             }
@@ -1214,7 +1209,6 @@ void Measure::cmdAddStaves(staff_idx_t sStaff, staff_idx_t eStaff, bool createRe
         MStaff* ms   = new MStaff;
         ms->setLines(Factory::createStaffLines(this));
         ms->lines()->setTrack(i * VOICES);
-        ms->lines()->setOwnershipParent(this);
         ms->lines()->setVisible(!staff->isLinesInvisible(tick()));
         score()->undo(new InsertMStaff(this, ms, i));
     }
@@ -1260,7 +1254,7 @@ void Measure::cmdAddStaves(staff_idx_t sStaff, staff_idx_t eStaff, bool createRe
             }
             if (!ots) {
                 // no time signature found; use measure timesig to construct one
-                ots = Factory::createTimeSig(score()->dummy()->segment());
+                ots = Factory::createTimeSig(score()->dummy());
                 ots->setSig(timesig());
                 constructed = true;
             }
@@ -1335,7 +1329,6 @@ void Measure::insertStaff(Staff* staff, staff_idx_t staffIdx)
 
     MStaff* ms = new MStaff;
     ms->setLines(Factory::createStaffLines(this));
-    ms->lines()->setOwnershipParent(this);
     ms->lines()->setTrack(staffIdx * VOICES);
     ms->lines()->setVisible(!staff->isLinesInvisible(tick()));
     insertMStaff(ms, staffIdx);
@@ -1392,10 +1385,6 @@ bool Measure::acceptDrop(EditData& data) const
     case ElementType::MEASURE_NUMBER:
     case ElementType::JUMP:
     case ElementType::MARKER:
-    case ElementType::LAYOUT_BREAK:
-        // Always drop to all staves
-        return true;
-
     case ElementType::VOLTA:
     case ElementType::GRADUAL_TEMPO_CHANGE:
     case ElementType::KEYSIG:
@@ -1435,16 +1424,6 @@ bool Measure::acceptDrop(EditData& data) const
         }
         case ActionIconType::STAFF_TYPE_CHANGE:
             return canAddStaffTypeChange(staffIdx);
-        case ActionIconType::SYSTEM_LOCK:
-        {
-            LayoutMode layoutMode = score()->layoutMode();
-            return layoutMode == LayoutMode::PAGE || layoutMode == LayoutMode::SYSTEM;
-        }
-        case ActionIconType::PAGE_LOCK:
-        {
-            LayoutMode layoutMode = score()->layoutMode();
-            return layoutMode == LayoutMode::PAGE;
-        }
         default:
             break;
         }
@@ -1453,7 +1432,7 @@ bool Measure::acceptDrop(EditData& data) const
     default:
         break;
     }
-    return false;
+    return MeasureBase::acceptDrop(data);
 }
 
 //---------------------------------------------------------
@@ -1557,56 +1536,6 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
         break;
     }
 
-    case ElementType::LAYOUT_BREAK: {
-        LayoutBreak* b = toLayoutBreak(e);
-        Measure* measure = isMMRest() ? mmRestLast() : this;
-        switch (b->layoutBreakType()) {
-        case  LayoutBreakType::PAGE:
-            if (measure->pageBreak()) {
-                delete b;
-                b = 0;
-            } else {
-                measure->setLineBreak(false);
-            }
-            break;
-        case  LayoutBreakType::LINE:
-            if (measure->lineBreak()) {
-                delete b;
-                b = 0;
-            } else {
-                measure->setPageBreak(false);
-            }
-            break;
-        case  LayoutBreakType::SECTION:
-            if (measure->sectionBreak()) {
-                delete b;
-                b = 0;
-            } else {
-                measure->setLineBreak(false);
-            }
-            break;
-        case LayoutBreakType::NOBREAK:
-            if (measure->noBreak() || measure->isEndOfSystemLock() || measure->isEndOfPageLock()) {
-                delete b;
-                b = 0;
-            } else {
-                measure->setLineBreak(false);
-                measure->setPageBreak(false);
-            }
-            break;
-        }
-        if (b) {
-            if (b->layoutBreakType() != LayoutBreakType::NOBREAK) {
-                EditSystemLocks::removeSystemLocksOnAddLayoutBreak(tx, score(), b->layoutBreakType(), this);
-            }
-            b->setTrack(0);
-            b->setOwnershipParent(measure);
-            score()->undoAddElement(b);
-        }
-        measure->cleanupLayoutBreaks(true);
-        return b;
-    }
-
     case ElementType::SPACER:
     {
         Spacer* spacer = toSpacer(e);
@@ -1644,6 +1573,10 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
             }
             spacer->setGap(Spatium::fromAbsolute(gap, spatium()));
         }
+        Spacer* oldSpacer = spacer->spacerType() == SpacerType::UP ? vspacerUp(staffIdx) : vspacerDown(staffIdx);
+        if (oldSpacer) {
+            score()->undoRemoveElement(oldSpacer);
+        }
         score()->undoAddElement(spacer);
         triggerLayout();
         return spacer;
@@ -1670,7 +1603,7 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
             Measure* m2 = isMMRest() ? mmRestFirst() : this;
             for (size_t stIdx = 0; stIdx < score()->nstaves(); ++stIdx) {
                 if (m2->isMeasureRepeatGroupWithPrevM(stIdx)) {
-                    MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                     return nullptr;
                 }
             }
@@ -1684,7 +1617,7 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
             Measure* m2 = isMMRest() ? mmRestLast() : this;
             for (size_t stIdx = 0; stIdx < score()->nstaves(); ++stIdx) {
                 if (m2->isMeasureRepeatGroupWithNextM(stIdx)) {
-                    MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                     return nullptr;
                 }
             }
@@ -1699,7 +1632,7 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
             Measure* m2 = isMMRest() ? mmRestLast() : this;
             for (size_t stIdx = 0; stIdx < score()->nstaves(); ++stIdx) {
                 if (m2->isMeasureRepeatGroupWithNextM(stIdx)) {
-                    MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                     return nullptr;
                 }
             }
@@ -1720,7 +1653,6 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
                 BarLine* staffBarLine = toBarLine(seg->element(stIdx * VOICES));
                 if (!staffBarLine) {
                     staffBarLine = Factory::createBarLine(seg);
-                    staffBarLine->setOwnershipParent(seg);
                     staffBarLine->setTrack(stIdx * VOICES);
                     undoAddElement(staffBarLine);
                 }
@@ -1741,38 +1673,31 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
     case ElementType::ACTION_ICON:
         switch (toActionIcon(e)->actionType()) {
         case ActionIconType::VFRAME:
-            return score()->insertBox(ElementType::VBOX, this);
+            return score()->insertBox(tx, ElementType::VBOX, this);
         case ActionIconType::HFRAME:
-            return score()->insertBox(ElementType::HBOX, this);
+            return score()->insertBox(tx, ElementType::HBOX, this);
         case ActionIconType::TFRAME:
-            return score()->insertBox(ElementType::TBOX, this);
+            return score()->insertBox(tx, ElementType::TBOX, this);
         case ActionIconType::FFRAME:
         {
             Score::InsertMeasureOptions options;
             options.cloneBoxToAllParts = false;
-            return score()->insertBox(ElementType::FBOX, this, options);
+            return score()->insertBox(tx, ElementType::FBOX, this, options);
         }
         case ActionIconType::MEASURE:
-            score()->insertMeasure(ElementType::MEASURE, this);
+            score()->insertMeasure(tx, ElementType::MEASURE, this);
             break;
         case ActionIconType::STAFF_TYPE_CHANGE: {
             if (!canAddStaffTypeChange(staffIdx)) {
                 return nullptr;
             }
             EngravingItem* stc = Factory::createStaffTypeChange(this);
-            stc->setOwnershipParent(this);
             stc->setTrack(trackZeroVoice(data.track));
             score()->undoAddElement(stc);
             break;
         }
-        case ActionIconType::SYSTEM_LOCK:
-            EditSystemLocks::makeIntoSystem(tx, score(), system()->first(), this);
-            break;
-        case ActionIconType::PAGE_LOCK:
-            EditPageLocks::makeIntoPage(tx, score(), page()->firstMeasureBase(), this);
-            break;
         default:
-            break;
+            return MeasureBase::drop(tx, data);
         }
         break;
 
@@ -1788,14 +1713,13 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
     case ElementType::TBOX:
     case ElementType::FBOX:
     case ElementType::HBOX:
-        return score()->insertBox(toMeasureBase(e), this);
+        return score()->insertBox(tx, toMeasureBase(e), this);
 
     default:
-        LOGD("Measure: cannot drop %s here", e->typeName());
-        delete e;
-        break;
+        return MeasureBase::drop(tx, data);
     }
-    return 0;
+
+    return nullptr;
 }
 
 //---------------------------------------------------------
@@ -1818,6 +1742,10 @@ void Measure::adjustToLen(Fraction nf, bool appendRestsIfNecessary)
     score()->undoInsertTime(startTick, diff);
 
     for (Score* s : score()->scoreList()) {
+        if (diff < Fraction(0, 1)) {
+            EditStaveSharing::removeStaveSharingStatesOnRemoveTime(s->transactionManager()->currentOrDummyTransaction(), s, startTick,
+                                                                   startTick - diff);
+        }
         s->undo(new InsertTime(s, startTick, diff));
         Measure* m = s->tick2measure(tick());
         s->undo(new ChangeMeasureLen(m, nf));
@@ -1881,7 +1809,7 @@ void Measure::adjustToLen(Fraction nf, bool appendRestsIfNecessary)
                 // add rests for any other duration list value
                 Fraction tickOffset = tick() + rest->actualTicks();
                 for (unsigned i = 1; i < durList.size(); i++) {
-                    Rest* newRest = Factory::createRest(s->dummy()->segment());
+                    Rest* newRest = Factory::createRest(s->dummy());
                     TDuration dur = durList.at(i);
                     newRest->setDurationType(dur);
                     newRest->setTicks(dur.isMeasure() ? ticks() : dur.fraction());
@@ -2233,7 +2161,7 @@ void Measure::sortStaves(std::vector<staff_idx_t>& dst)
     m_mstaves = ms;
 
     for (staff_idx_t staffIdx = 0; staffIdx < m_mstaves.size(); ++staffIdx) {
-        m_mstaves[staffIdx]->lines()->setTrack(staffIdx * VOICES);
+        m_mstaves[staffIdx]->setTrack(staff2track(staffIdx));
     }
     for (Segment& s : m_segments) {
         s.sortStaves(dst);
@@ -3497,6 +3425,32 @@ void Measure::triggerLayout(staff_idx_t staffIdx) const
 }
 
 //---------------------------------------------------------
+//   measureIndex
+//    returns index of measure counting only Measures but
+//    skipping other MeasureBase descendants
+//---------------------------------------------------------
+
+int Measure::measureIndex() const
+{
+    int idx = 0;
+    MeasureBase* m = score()->firstMeasure();
+    Measure* mmRestFirst = nullptr;
+    if (isMMRest()) {
+        mmRestFirst = this->mmRestFirst();
+    }
+    while (m) {
+        if (m == this || m == mmRestFirst) {
+            return idx;
+        }
+        m = m->next();
+        if (m && m->isMeasure()) {
+            ++idx;
+        }
+    }
+    return -1;
+}
+
+//---------------------------------------------------------
 //   setEndBarLineType
 //     Create a *generated* barline with the given type and
 //     properties if none exists. Modify if it exists.
@@ -3511,7 +3465,6 @@ void Measure::setEndBarLineType(BarLineType val, track_idx_t track, bool visible
     if (!bl) {
         // no suitable bar line: create a new one
         bl = Factory::createBarLine(seg);
-        bl->setOwnershipParent(seg);
         bl->setTrack(track);
         Part* part = score()->staff(track / VOICES)->part();
         // by default, barlines for multi-staff parts should span across staves
@@ -3588,7 +3541,7 @@ bool Measure::canAddStringTunings(staff_idx_t staffIdx) const
         staffIdx = staff->idx();
     }
 
-    const StringData* stringData = staff->part()->instrument(tick())->stringData();
+    const StringData* stringData = staff->originPart(tick())->instrument(tick())->stringData();
     if (!stringData || stringData->frettedStrings() == 0) {
         return false;
     }

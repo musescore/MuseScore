@@ -61,7 +61,7 @@ Rectangle {
 
             required property string title
             required property bool isMain
-            required property bool isSelected
+            required isSelected
             required property int index
 
             mouseArea.hoverEnabled: false

@@ -20,6 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include <cfloat>
+#include <unordered_set>
 
 #include "systemlayout.h"
 
@@ -163,7 +164,7 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
             for (Part* p : ctx.dom().parts()) {
                 if (p->isSharedPart()) {
                     SharedPart* sp = toSharedPart(p);
-                    prevMeasureState.sharedTrackMaps[sp] = sp->trackMapAtTick(ctx.mutState().curMeasure()->tick());
+                    prevMeasureState.staveSharingStates[sp] = sp->exactStaveSharingStateAtTick(ctx.mutState().curMeasure()->tick());
                 }
             }
 
@@ -240,10 +241,16 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
                 system->removeLastMeasure();
                 ctx.mutState().curMeasure()->setSystem(oldSystem);
             }
+            // re-align voice offsets for the evicted measures' real system, in case it never gets rebuilt in this pass
+            for (staff_idx_t staffIdx = 0; staffIdx < ctx.dom().nstaves(); ++staffIdx) {
+                ChordLayout::layoutVoiceOffsets(oldSystem, staffIdx, ctx);
+            }
 
             if (sharedTrackMapChanged) {
                 // The last added measure caused sharedTrackMap to change. Now we are removing that measure so we must restore it.
+                // This recreates generated clefs, key and time signatures even if the track map ends up unchanged, so always relayout
                 StaveSharingLayout::updateStaveSharingForFullSystem(system->first(), system->last(), ctx);
+                StaveSharingLayout::relayoutMeasuresOnTrackMapChanged(system, ctx);
             }
 
             break;
@@ -360,6 +367,8 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
                 const MeasureBase* pbmb = ctx.state().prevMeasure()->mbWithPrecedingSectionBreak();
                 bool localFirstSystem = pbmb->sectionBreak() && !ctx.conf().isMode(LayoutMode::FLOAT);
                 MeasureBase* nm = breakMeasure ? breakMeasure : m;
+                // Before the header, as this can change the system start's clefs and key signatures
+                prevMeasureState.restoreStaveSharing(ctx, breakMeasure != nullptr);
                 if (prevMeasureState.curHeader) {
                     MeasureLayout::addSystemHeader(m, localFirstSystem, ctx);
                 } else {
@@ -377,7 +386,7 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
 
                     MeasureLayout::updateGraceNotes(m, ctx);
 
-                    prevMeasureState.restoreMeasure(ctx);
+                    prevMeasureState.restoreMeasure();
                     MeasureLayout::layoutMeasureElements(m, ctx);
                     BeamLayout::restoreBeams(m, ctx);
                     SystemLayout::restoreOldSystemLayout(m->system(), ctx);
@@ -401,6 +410,8 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
      * SYSTEM NOW HAS A COMPLETE SET OF MEASURES
      * Now perform all operation to finalize system.
      * **********************************************************/
+
+    StaveSharingLayout::updateEndOfSystemClefs(system, ctx);
 
     // Break cross-measure beams
     if (ctx.state().prevMeasure() && ctx.state().prevMeasure()->isMeasure()) {
@@ -468,6 +479,11 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
         }
     }
 
+    // re-align voice offsets now that the system's final measure set is known
+    for (staff_idx_t staffIdx = 0; staffIdx < ctx.dom().nstaves(); ++staffIdx) {
+        ChordLayout::layoutVoiceOffsets(system, staffIdx, ctx);
+    }
+
     layoutSystemElements(system, ctx);
     SystemLayout::layout2(system, ctx);     // compute staff distances
 
@@ -531,10 +547,9 @@ void SystemLayout::layoutSystemLockIndicators(System* system, LayoutContext& ctx
 
     SystemLockIndicator* lockIndicator = Factory::createSystemLockIndicator(system, lock);
     lockIndicator->setTrack(0);
-    lockIndicator->setOwnershipParent(system);
     system->addSystemLockIndicator(lockIndicator);
 
-    TLayout::layoutIndicatorIcon(lockIndicator, lockIndicator->mutldata());
+    TLayout::layoutSystemIndicatorIcon(lockIndicator, lockIndicator->mutldata());
 }
 
 void SystemLayout::layoutPageLockIndicators(System* system)
@@ -553,7 +568,6 @@ void SystemLayout::layoutPageLockIndicators(System* system)
 
     PageLockIndicator* lockIndicator = Factory::createPageLockIndicator(system, lock);
     lockIndicator->setTrack(0);
-    lockIndicator->setOwnershipParent(system);
     system->setPageLockIndicator(lockIndicator);
 
     TLayout::layoutPageLockIndicator(lockIndicator, lockIndicator->mutldata());
@@ -568,7 +582,7 @@ System* SystemLayout::getNextSystem(LayoutContext& ctx)
     bool isVBox = ctx.state().curMeasure()->isVBox();
     System* system = nullptr;
     if (ctx.state().systemList().empty()) {
-        system = Factory::createSystem(ctx.mutDom().dummyParent()->score());
+        system = Factory::createSystem(ctx.mutDom().score());
         ctx.mutState().setSystemOldMeasure(nullptr);
     } else {
         system = muse::takeFirst(ctx.mutState().systemList());
@@ -1228,6 +1242,11 @@ void SystemLayout::layoutSystemElements(System* system, LayoutContext& ctx)
         return;
     }
 
+    // Continuous view does not center items between staves (it collects no pages and doesn't call centerPendingSystems)
+    if (!ctx.conf().isLinearMode()) {
+        ctx.mutState().addSystemNeedingCentering(system);
+    }
+
     ElementsToLayout elementsToLayout(system);
 
     for (MeasureBase* mb : system->measures()) {
@@ -1259,6 +1278,10 @@ void SystemLayout::layoutSystemElements(System* system, LayoutContext& ctx)
         GraceNotesGroup& graceAfter = chord->graceNotesAfter();
         TLayout::layoutGraceNotesGroup2(&graceBefore, graceBefore.mutldata());
         TLayout::layoutGraceNotesGroup2(&graceAfter, graceAfter.mutldata());
+        if (TabDurationSymbol* symbol = chord->tabDur()) {
+            TLayout::layoutTabDurationSymbol2(symbol, symbol->mutldata());
+            ChordLayout::fillShape(chord, chord->mutldata());
+        }
     }
 
     for (ChordRest* cr : elementsToLayout.chordRests) {
@@ -1274,6 +1297,12 @@ void SystemLayout::layoutSystemElements(System* system, LayoutContext& ctx)
 
     createSkylines(elementsToLayout, ctx);
 
+    /* The skyline grows as elements are laid out, so whatever is laid out first ends up closest to the
+     * staff. We changed the stacking order of lyrics, from after pedals to before dynamics, so we use
+     * this style to keep compatibility for <4.8 scores. This will no longer be necessary if we implement
+     * a proper customisable stacking order. */
+    const LyricsStackingOrder lyricsStackingOrder = ctx.conf().styleV(Sid::lyricsStackingOrder).value<LyricsStackingOrder>();
+
     layoutTiesAndBends(elementsToLayout, ctx);
 
     if (ctx.conf().isLinearMode()) {
@@ -1285,6 +1314,7 @@ void SystemLayout::layoutSystemElements(System* system, LayoutContext& ctx)
         ChordLayout::layoutArticulations(c, ctx);
         ChordLayout::layoutArticulations2(c, ctx);
         ChordLayout::layoutChordBaseFingering(c, system, ctx);
+        ChordLayout::layoutJianpuDurationLines(c, ctx);
     }
 
     layoutTuplets(elementsToLayout.chordRests, ctx);
@@ -1327,6 +1357,10 @@ void SystemLayout::layoutSystemElements(System* system, LayoutContext& ctx)
         }
     }
 
+    if (lyricsStackingOrder == LyricsStackingOrder::LYRICS_BEFORE_DYNAMICS) {
+        layoutLyrics(elementsToLayout, ctx);
+    }
+
     layoutDynamicExpressionAndHairpins(elementsToLayout, ctx);
 
     processLines(system, ctx, elementsToLayout.allOtherSpanners);
@@ -1348,7 +1382,9 @@ void SystemLayout::layoutSystemElements(System* system, LayoutContext& ctx)
     processLines(system, ctx, elementsToLayout.ottavas);
     processLines(system, ctx, elementsToLayout.pedal, /*align=*/ true);
 
-    layoutLyrics(elementsToLayout, ctx);
+    if (lyricsStackingOrder == LyricsStackingOrder::LYRICS_AFTER_PEDALS) {
+        layoutLyrics(elementsToLayout, ctx);
+    }
 
     for (HarpPedalDiagram* hpd : elementsToLayout.harpDiagrams) {
         TLayout::layoutItem(hpd, ctx);
@@ -1417,6 +1453,10 @@ void SystemLayout::layoutSystemElements(System* system, LayoutContext& ctx)
 
     for (Image* image : elementsToLayout.images) {
         TLayout::layoutItem(image, ctx);
+    }
+
+    for (StaveSharingChange* ssc : elementsToLayout.staveSharingChanges) {
+        TLayout::layoutItem(ssc, ctx);
     }
 
     layoutParenthesisAndBigTimeSigs(elementsToLayout);
@@ -1556,6 +1596,9 @@ void SystemLayout::collectElementsToLayout(Measure* measure, ElementsToLayout& e
             case ElementType::STAFF_TEXT:
             case ElementType::STAVE_SHARING_LABEL:
                 elements.staffText.push_back(toStaffTextBase(item));
+                break;
+            case ElementType::STAVE_SHARING_CHANGE:
+                elements.staveSharingChanges.push_back(toStaveSharingChange(item));
                 break;
             case ElementType::INSTRUMENT_CHANGE:
                 elements.instrChanges.push_back(toInstrumentChange(item));
@@ -1889,7 +1932,7 @@ void SystemLayout::processLines(System* system, LayoutContext& ctx, const std::v
     std::vector<SpannerSegment*> segments;
     for (Spanner* sp : lines) {
         SpannerSegment* ss = TLayout::layoutSystem(sp, system, ctx);        // create/layout spanner segment for this system
-        if (ss->autoplace()) {
+        if (ss->autoplaceApplies() && ss->autoplace()) {
             segments.push_back(ss);
         }
     }
@@ -2416,7 +2459,7 @@ void SystemLayout::restoreLayout2(System* system, LayoutContext& ctx)
     SystemHeaderLayout::setInstrumentNamesVerticalPos(system, ctx);
 }
 
-void SystemLayout::setMeasureHeight(System* system, double height, const LayoutContext& ctx)
+void SystemLayout::setMeasureHeight(System* system, double height, LayoutContext& ctx)
 {
     double spatium = system->spatium();
     for (MeasureBase* m : system->measures()) {
@@ -2539,11 +2582,21 @@ double SystemLayout::minDistance(const System* top, const System* bottom, const 
     return dist;
 }
 
+static bool itemIsPlacedAbove(const EngravingItem* item)
+{
+    if (item->isArticulationFamily()) {
+        return toArticulation(item)->up();
+    }
+    if (item->isLyricsLineSegment()) {
+        return toLyricsLineSegment(item)->lyricsPlaceAbove();
+    }
+    return item->placeAbove();
+}
+
 void SystemLayout::removeElementFromSkyline(EngravingItem* element, const System* system)
 {
     Skyline& skyline = system->staff(element->staffIdx())->skyline();
-    bool isAbove = element->isArticulationFamily() ? toArticulation(element)->up() : element->placeAbove();
-    SkylineLine& skylineLine = isAbove ? skyline.north() : skyline.south();
+    SkylineLine& skylineLine = itemIsPlacedAbove(element) ? skyline.north() : skyline.south();
 
     skylineLine.remove_if([element](ShapeElement& shapeEl) {
         return shapeEl.item() && (element == shapeEl.item() || element == shapeEl.item()->ownershipParent());
@@ -2553,8 +2606,7 @@ void SystemLayout::removeElementFromSkyline(EngravingItem* element, const System
 void SystemLayout::updateSkylineForElement(EngravingItem* element, const System* system, double yMove)
 {
     Skyline& skyline = system->staff(element->staffIdx())->skyline();
-    bool isAbove = element->isArticulationFamily() ? toArticulation(element)->up() : element->placeAbove();
-    SkylineLine& skylineLine = isAbove ? skyline.north() : skyline.south();
+    SkylineLine& skylineLine = itemIsPlacedAbove(element) ? skyline.north() : skyline.south();
     for (ShapeElement& shapeEl : skylineLine.elements()) {
         const EngravingItem* itemInSkyline = shapeEl.item();
         if (itemInSkyline && itemInSkyline->isText()) {
@@ -2571,15 +2623,108 @@ void SystemLayout::updateSkylineForElement(EngravingItem* element, const System*
 
 void SystemLayout::centerElementsBetweenStaves(const System* system)
 {
-    std::vector<EngravingItem*> centeredItems;
+    std::vector<Gap> gaps; // populated by collectCenterableItems
+    std::vector<MMRest*> mmRestsToCenter; // populated by collectCenterableItems
+
+    collectCenterableItems(system, gaps, mmRestsToCenter);
+
+    for (MMRest* mmrest : mmRestsToCenter) {
+        centerMMRestBetweenStaves(mmrest, system);
+    }
+
+    const double minHorizontalClearance = system->style().styleAbsolute(Sid::skylineMinHorizontalClearance);
+
+    for (const Gap& gap : gaps) {
+        if (!gap.items.empty()) {
+            centerItemsInGap(gap, system, minHorizontalClearance);
+        }
+    }
+}
+
+void SystemLayout::centerPendingSystems(LayoutContext& ctx)
+{
+    for (System* system : ctx.state().systemsNeedingCentering()) {
+        centerElementsBetweenStaves(system);
+    }
+
+    ctx.mutState().clearSystemsNeedingCentering();
+}
+
+static Shape shapeRelativeToStaff(const EngravingItem* item, double systemX)
+{
+    // Offsets are applied after centering, so measure from the non-offset position
+    const double x = item->pageX() - systemX - item->offset().x();
+    const double y = item->isLyrics() ? toLyrics(item)->yRelativeToStaff() - item->offset().y() : item->ldata()->pos().y();
+    return item->ldata()->shape().translated(PointF(x, y));
+}
+
+void SystemLayout::collectCenterableItems(const System* system, std::vector<Gap>& gaps, std::vector<MMRest*>& mmRestsToCenter)
+{
+    const size_t nStaves = system->staves().size();
+    if (nStaves < 2) {
+        return;
+    }
+
+    struct GapsOfStaff {
+        size_t forItemsBelow = muse::nidx;
+        size_t forItemsAbove = muse::nidx;
+    };
+    std::vector<GapsOfStaff> gapsOfStaff(nStaves);
+    gaps.reserve(nStaves - 1);
+
+    staff_idx_t upperStaffIdx = system->firstVisibleStaff();
+    staff_idx_t lowerStaffIdx = muse::nidx;
+    for (; upperStaffIdx < nStaves; upperStaffIdx = lowerStaffIdx) {
+        lowerStaffIdx = system->nextVisibleStaff(upperStaffIdx);
+        if (lowerStaffIdx == muse::nidx) {
+            break; // the last visible staff of the system
+        }
+
+        gapsOfStaff[upperStaffIdx].forItemsBelow = gaps.size();
+        gapsOfStaff[lowerStaffIdx].forItemsAbove = gaps.size();
+        gaps.emplace_back(upperStaffIdx, lowerStaffIdx, system->staff(lowerStaffIdx)->y() - system->staff(upperStaffIdx)->y());
+    }
+
+    const double systemX = system->pageX();
+
+    auto addItem = [&](EngravingItem* item, bool above, bool isLyrics) {
+        const staff_idx_t staffIdx = item->staffIdx();
+        if (staffIdx >= nStaves) {
+            return;
+        }
+        const size_t gapIdx = above ? gapsOfStaff[staffIdx].forItemsAbove : gapsOfStaff[staffIdx].forItemsBelow;
+        if (gapIdx == muse::nidx) {
+            // The staff is hidden, or there is no staff on that side to center against
+            return;
+        }
+
+        Shape shape = shapeRelativeToStaff(item, systemX);
+        shape.remove_if([](ShapeElement& shapeEl) { return shapeEl.ignoreForLayout(); });
+
+        // Items left out of the skyline (e.g. invisible) must not take up space in the gap
+        const bool takesSpace = item->isLyricsLineSegment() ? toLyricsLineSegment(item)->lyricsAddToSkyline()
+                                : item->addToSkyline();
+        if (!takesSpace) {
+            shape.clear();
+        }
+
+        Gap& gap = gaps[gapIdx];
+        if (above) {
+            // Inside a gap, everything is expressed relative to its upper staff
+            shape.translate(PointF(0.0, gap.yStaffDiff));
+        }
+        gap.items.push_back(CenterableItem { item, std::move(shape), isLyrics, !above });
+    };
 
     for (SpannerSegment* spannerSeg : system->spannerSegments()) {
-        if (spannerSeg->isHairpinSegment() && elementShouldBeCenteredBetweenStaves(spannerSeg, system)) {
-            centerElementBetweenStaves(spannerSeg, system);
-            centeredItems.push_back(spannerSeg);
-        } else if (spannerSeg->isWhammyBarSegment() && whammyBarShouldBeCenteredBetweenStaves(toWhammyBarSegment(spannerSeg), system)) {
-            centerElementBetweenStaves(spannerSeg, system);
-            centeredItems.push_back(spannerSeg);
+        if ((spannerSeg->isHairpinSegment() && snapChainShouldBeCenteredBetweenStaves(spannerSeg, system))
+            || (spannerSeg->isWhammyBarSegment() && whammyBarShouldBeCenteredBetweenStaves(toWhammyBarSegment(spannerSeg), system))) {
+            addItem(spannerSeg, spannerSeg->placeAbove(), false);
+        } else if (spannerSeg->isLyricsLineSegment()) {
+            bool above = toLyricsLineSegment(spannerSeg)->lyricsPlaceAbove();
+            if (elementShouldBeCenteredBetweenStaves(spannerSeg, system, above)) {
+                addItem(spannerSeg, above, true);
+            }
         }
     }
 
@@ -2588,21 +2733,49 @@ void SystemLayout::centerElementsBetweenStaves(const System* system)
             continue;
         }
         for (const Segment& seg : toMeasure(mb)->segments()) {
-            for (EngravingItem* item : seg.elist()) {
-                if (item && item->isMMRest() && mmRestShouldBeCenteredBetweenStaves(toMMRest(item), system)) {
-                    centerMMRestBetweenStaves(toMMRest(item), system);
+            if (seg.isChordRestType()) {
+                for (EngravingItem* item : seg.elist()) {
+                    if (!item) {
+                        continue;
+                    }
+                    if (item->isMMRest() && mmRestShouldBeCenteredBetweenStaves(toMMRest(item), system)) {
+                        mmRestsToCenter.push_back(toMMRest(item));
+                    } else if (item->isChordRest()) {
+                        for (Lyrics* lyrics : toChordRest(item)->lyrics()) {
+                            bool above = lyrics->placeAbove();
+                            if (elementShouldBeCenteredBetweenStaves(lyrics, system, above)) {
+                                addItem(lyrics, above, true);
+                            }
+                        }
+                    }
                 }
             }
             for (EngravingItem* item : seg.annotations()) {
-                if ((item->isDynamic() || item->isExpression()) && elementShouldBeCenteredBetweenStaves(item, system)) {
-                    centerElementBetweenStaves(item, system);
-                    centeredItems.push_back(item);
+                if ((item->isDynamic() || item->isExpression()) && snapChainShouldBeCenteredBetweenStaves(item, system)) {
+                    addItem(item, item->placeAbove(), false);
                 }
             }
         }
     }
+}
 
-    AlignmentLayout::alignStaffCenteredItems(centeredItems, system);
+bool SystemLayout::shapesStackVertically(const Shape& shape1, const Shape& shape2, double minHorizontalClearance)
+{
+    for (const ShapeElement& shapeEl1 : shape1.elements()) {
+        if (shapeEl1.height() <= 0.0) {
+            continue;
+        }
+        for (const ShapeElement& shapeEl2 : shape2.elements()) {
+            if (shapeEl2.height() <= 0.0) {
+                continue;
+            }
+            if (intersects(shapeEl1.left(), shapeEl1.right(), shapeEl2.left(), shapeEl2.right(), minHorizontalClearance)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 void SystemLayout::centerBigTimeSigsAcrossStaves(const System* system)
@@ -2649,46 +2822,66 @@ void SystemLayout::centerBigTimeSigsAcrossStaves(const System* system)
     }
 }
 
-bool SystemLayout::elementShouldBeCenteredBetweenStaves(const EngravingItem* item, const System* system)
+bool SystemLayout::snapChainShouldBeCenteredBetweenStaves(EngravingItem* item, const System* system)
+{
+    // Snapped items are centered as one, so if any of them cannot be centered, none of them can
+    bool allCenterable = true;
+    item->ldata()->scanConnectedItemsInSnappingChain(system, [&allCenterable, system](EngravingItem* chainItem) {
+        allCenterable = allCenterable && elementShouldBeCenteredBetweenStaves(chainItem, system, chainItem->placeAbove());
+    });
+
+    return allCenterable;
+}
+
+bool SystemLayout::elementShouldBeCenteredBetweenStaves(const EngravingItem* item, const System* system, bool placeAbove)
 {
     const Part* itemPart = item->part();
     IF_ASSERT_FAILED(itemPart) {
         return false;
     }
 
-    bool centerStyle = item->style().styleB(Sid::dynamicsHairpinsAutoCenterOnGrandStaff);
-    AutoOnOff centerProperty = item->getProperty(Pid::CENTER_BETWEEN_STAVES).value<AutoOnOff>();
-    if (itemPart->nstaves() <= 1 || centerProperty == AutoOnOff::OFF || (!centerStyle && centerProperty != AutoOnOff::ON)) {
+    const Staff* otherStaff = item->staffToCenterAgainst(placeAbove, system);
+    if (!otherStaff) {
         return false;
     }
 
-    if (centerProperty != AutoOnOff::ON && !itemPart->instrument()->isNormallyMultiStaveInstrument()) {
+    const bool sameInstrument = otherStaff->part() == itemPart;
+
+    Sid centerStyleId;
+    if (item->isLyrics() || item->isLyricsLineSegment()) {
+        centerStyleId = sameInstrument ? Sid::lyricsAutoCenterOnGrandStaff : Sid::lyricsAutoCenterOnVocalStaves;
+    } else if (item->isDynamic() || item->isExpression() || item->isHairpinSegment()) {
+        centerStyleId = sameInstrument ? Sid::dynamicsHairpinsAutoCenterOnGrandStaff : Sid::dynamicsHairpinsAutoCenterOnVocalStaves;
+    } else {
         return false;
     }
 
-    const Staff* thisStaff = item->staff();
-    const std::vector<Staff*>& partStaves = itemPart->staves();
-    IF_ASSERT_FAILED(partStaves.size() > 0) {
+    AutoOnOff centerProperty;
+    if (item->isLyricsLineSegment() && !item->isPartialLyricsLineSegment()) {
+        // A dash or melisma line belonging to a lyric has no setting of its own: it always
+        // follows that lyric. Only partial lyrics lines are configurable individually.
+        const Lyrics* lyrics = toLyricsLineSegment(item)->lyrics();
+        centerProperty = lyrics ? lyrics->centerBetweenStaves() : AutoOnOff::AUTO;
+    } else {
+        centerProperty = item->getProperty(Pid::CENTER_BETWEEN_STAVES).value<AutoOnOff>();
+    }
+
+    const bool centerStyle = item->style().styleB(centerStyleId);
+    if (centerProperty == AutoOnOff::OFF || (!centerStyle && centerProperty != AutoOnOff::ON)) {
         return false;
     }
 
-    if ((thisStaff == partStaves.front() && item->placeAbove()) || (thisStaff == partStaves.back() && item->placeBelow())) {
+    if (sameInstrument && centerProperty != AutoOnOff::ON && !itemPart->instrument()->isNormallyMultiStaveInstrument()) {
         return false;
     }
 
-    staff_idx_t thisIdx = thisStaff->idx();
-    if (item->placeAbove()) {
-        IF_ASSERT_FAILED(thisIdx > 0) {
+    if (item->isDynamic() || item->isExpression() || item->isHairpinSegment()) {
+        if (!(centerProperty == AutoOnOff::ON || item->appliesToAllVoicesInInstrument())) {
             return false;
         }
     }
 
-    staff_idx_t nextIdx = item->placeAbove() ? system->prevVisibleStaff(thisIdx) : system->nextVisibleStaff(thisIdx);
-    if (nextIdx == muse::nidx || !muse::contains(partStaves, item->score()->staff(nextIdx))) {
-        return false;
-    }
-
-    return centerProperty == AutoOnOff::ON || item->appliesToAllVoicesInInstrument();
+    return true;
 }
 
 bool SystemLayout::mmRestShouldBeCenteredBetweenStaves(const MMRest* mmRest, const System* system)
@@ -2727,7 +2920,7 @@ bool SystemLayout::elementHasAnotherStackedOutside(const EngravingItem* element,
 
     for (const ShapeElement& skylineElement : skylineLine.elements()) {
         const EngravingItem* skylineItem = skylineElement.item();
-        if (!skylineItem || skylineItem == element || skylineItem->parent() == element
+        if (!skylineItem || skylineItem == element || skylineItem->parent() == element || skylineItem->isAccidental()
             || Autoplace::itemsShouldIgnoreEachOther(element, skylineItem)) {
             continue;
         }
@@ -2735,8 +2928,8 @@ bool SystemLayout::elementHasAnotherStackedOutside(const EngravingItem* element,
         if (!intersectHorizontally) {
             continue;
         }
-        bool skylineElementIsStackedOnIt = skylineLine.isNorth() ? skylineElement.top() < elemShapeTop
-                                           : skylineElement.bottom() > elemShapeBottom;
+        bool skylineElementIsStackedOnIt = skylineLine.isNorth() ? skylineElement.bottom() <= elemShapeTop
+                                           : skylineElement.top() >= elemShapeBottom;
         if (skylineElementIsStackedOnIt) {
             return true;
         }
@@ -2745,68 +2938,258 @@ bool SystemLayout::elementHasAnotherStackedOutside(const EngravingItem* element,
     return false;
 }
 
-void SystemLayout::centerElementBetweenStaves(EngravingItem* element, const System* system)
+static SkylineLine skylineFacingGap(const System* system, staff_idx_t staffIdx, bool isUpperStaffOfGap, double yShift,
+                                    const std::unordered_set<const EngravingItem*>& itemsToIgnore)
 {
-    bool isAbove = element->placeAbove();
-    staff_idx_t thisIdx = element->staffIdx();
-    if (isAbove) {
-        IF_ASSERT_FAILED(thisIdx > 0) {
-            return;
-        }
-    }
-    staff_idx_t nextIdx = isAbove ? system->prevVisibleStaff(thisIdx) : system->nextVisibleStaff(thisIdx);
-    IF_ASSERT_FAILED(nextIdx != muse::nidx) {
-        return;
-    }
+    const SkylineLine& skyline = isUpperStaffOfGap ? system->staff(staffIdx)->skyline().south()
+                                 : system->staff(staffIdx)->skyline().north();
 
-    SysStaff* thisStaff = system->staff(thisIdx);
-    SysStaff* nextStaff = system->staff(nextIdx);
-
-    IF_ASSERT_FAILED(thisStaff && nextStaff) {
-        return;
-    }
-
-    double elementXinSystemCoord = element->pageX() - system->pageX();
-    const double minHorizontalClearance = system->style().styleAbsolute(Sid::skylineMinHorizontalClearance);
-
-    Shape elementShape = element->ldata()->shape()
-                         .translated(PointF(elementXinSystemCoord, element->ldata()->pos().y()))
-                         .adjust(-minHorizontalClearance, 0.0, minHorizontalClearance, 0.0);
-    elementShape.remove_if([](ShapeElement& shEl) { return shEl.ignoreForLayout(); });
-
-    const SkylineLine& skylineOfThisStaff = isAbove ? thisStaff->skyline().north() : thisStaff->skyline().south();
-
-    if (elementHasAnotherStackedOutside(element, elementShape, skylineOfThisStaff)) {
-        return;
-    }
-
-    SkylineLine thisSkyline = skylineOfThisStaff.getFilteredCopy([element](const ShapeElement& shEl) {
-        const EngravingItem* shapeItem = shEl.item();
-        if (!shapeItem) {
-            return false;
-        }
-        return shapeItem->isAccidental() || Autoplace::itemsShouldIgnoreEachOther(element, shapeItem);
+    SkylineLine filteredSkyline = skyline.getFilteredCopy([&itemsToIgnore](const ShapeElement& shapeEl) {
+        const EngravingItem* shapeItem = shapeEl.item();
+        return shapeItem && (muse::contains(itemsToIgnore, shapeItem)
+                             || muse::contains(itemsToIgnore, const_cast<const EngravingItem*>(shapeItem->ownershipParentItem())));
     });
 
-    double yStaffDiff = nextStaff->y() - thisStaff->y();
-    SkylineLine nextSkyline = isAbove ? nextStaff->skyline().south() : nextStaff->skyline().north();
-    nextSkyline.translateY(yStaffDiff);
+    if (yShift != 0.0) {
+        filteredSkyline.translateY(yShift);
+    }
 
-    double elementMinDist = element->absoluteFromSpatium(element->minDistance());
-    double availSpaceAbove = (isAbove ? nextSkyline.verticalClaranceBelow(elementShape) : thisSkyline.verticalClaranceBelow(elementShape))
-                             - elementMinDist;
-    double availSpaceBelow = (isAbove ? thisSkyline.verticalClearanceAbove(elementShape) : nextSkyline.verticalClearanceAbove(elementShape))
-                             - elementMinDist;
+    return filteredSkyline;
+}
 
-    double yMove = 0.5 * (availSpaceBelow - availSpaceAbove);
+void SystemLayout::centerItemsInGap(const Gap& gap, const System* system, double minHorizontalClearance)
+{
+    /* Nothing which is itself centered in this gap may take part in measuring it */
+    std::unordered_set<const EngravingItem*> movableItems;
+    for (const CenterableItem& gapItem : gap.items) {
+        movableItems.insert(gapItem.item);
+    }
 
-    element->mutldata()->moveY(yMove);
+    auto getVerse = [](const EngravingItem* item) {
+        if (item->isLyrics()) {
+            return toLyrics(item)->verse();
+        } else if (item->isLyricsLineSegment()) {
+            return toLyricsLineSegment(item)->verse();
+        }
+        return -1;
+    };
 
-    availSpaceAbove += yMove;
-    availSpaceBelow -= yMove;
-    element->mutldata()->setStaffCenteringInfo(std::max(availSpaceAbove, 0.0), std::max(availSpaceBelow, 0.0));
+    /* An item with something non-centered stacked outside it has no gap to be centered in: it
+     * stays where it is and joins the skyline, so that it constrains the items which do move */
+    while (!movableItems.empty()) {
+        const SkylineLine upperSkyline = skylineFacingGap(system, gap.upperStaffIdx, true, 0.0, movableItems);
+        const SkylineLine lowerSkyline = skylineFacingGap(system, gap.lowerStaffIdx, false, gap.yStaffDiff, movableItems);
 
-    updateSkylineForElement(element, system, yMove);
+        std::vector<const CenterableItem*> itemsToCenter;
+        bool canCenterGroup = true;
+        for (const CenterableItem& gapItem : gap.items) {
+            const EngravingItem* item = gapItem.item;
+            if (!muse::contains(movableItems, item)) {
+                continue;
+            }
+
+            const Shape itemShape = gapItem.shape.adjusted(-minHorizontalClearance, 0.0, minHorizontalClearance, 0.0);
+            const SkylineLine& ownSkyline = gapItem.onUpperGapStaff ? upperSkyline : lowerSkyline;
+            if (!itemShape.empty() && elementHasAnotherStackedOutside(item, itemShape, ownSkyline)) {
+                movableItems.erase(item);
+                canCenterGroup = false;
+
+                // Snapped items stay together:
+                gapItem.item->ldata()->scanConnectedItemsInSnappingChain(system, [&movableItems](EngravingItem* chainItem) {
+                    movableItems.erase(chainItem);
+                });
+
+                // A lyrics verse stays together:
+                if (gapItem.isLyrics) {
+                    int verse = getVerse(item);
+                    for (const CenterableItem& i : gap.items) {
+                        if (i.isLyrics && i.onUpperGapStaff == gapItem.onUpperGapStaff && getVerse(i.item) == verse) {
+                            movableItems.erase(i.item);
+                        }
+                    }
+                }
+            } else {
+                itemsToCenter.push_back(&gapItem);
+            }
+        }
+
+        if (!canCenterGroup) {
+            continue;
+        }
+
+        for (const std::vector<const CenterableItem*>& group : groupItemsToCenterTogether(itemsToCenter, minHorizontalClearance)) {
+            centerItemGroup(group, system, upperSkyline, lowerSkyline, gap.yStaffDiff, minHorizontalClearance);
+        }
+        return;
+    }
+}
+
+std::vector<std::vector<const SystemLayout::CenterableItem*> > SystemLayout::groupItemsToCenterTogether(
+    const std::vector<const CenterableItem*>& items, double minHorizontalClearance)
+{
+    /* We center lyrics as a single block so that the verses will not lose their alignment (separating the ones
+     * below the upper staff from the ones above the lower staff if they don't overlap). Other centerable items
+     * join the group if they overlap horizontally, or if they are snapped to each other, so that they will
+     * preserve their relative positions. */
+    const size_t nItems = items.size();
+    std::vector<size_t> groupIds(nItems, muse::nidx);
+    size_t nGroupIds = 0;
+
+    for (size_t i = 0; i < nItems; ++i) {
+        if (groupIds[i] == muse::nidx) {
+            groupIds[i] = nGroupIds++;
+        }
+        for (size_t j = i + 1; j < nItems; ++j) {
+            const bool areVersesOfTheSameBlock = items[i]->isLyrics && items[j]->isLyrics
+                                                 && items[i]->onUpperGapStaff == items[j]->onUpperGapStaff;
+            const bool areSnappedTogether = items[i]->item->ldata()->itemSnappedBefore() == items[j]->item
+                                            || items[i]->item->ldata()->itemSnappedAfter() == items[j]->item;
+            const bool mustMoveTogether = areVersesOfTheSameBlock || areSnappedTogether
+                                          || shapesStackVertically(items[i]->shape, items[j]->shape, minHorizontalClearance);
+            if (!mustMoveTogether) {
+                continue;
+            }
+            if (groupIds[j] == muse::nidx) {
+                groupIds[j] = groupIds[i];
+            } else if (groupIds[j] != groupIds[i]) {
+                const size_t idToMerge = groupIds[j];
+                const size_t idToKeep = groupIds[i];
+                for (size_t& groupId : groupIds) {
+                    if (groupId == idToMerge) {
+                        groupId = idToKeep;
+                    }
+                }
+            }
+        }
+    }
+
+    std::vector<size_t> groupIdToIndex(nGroupIds, muse::nidx);
+    std::vector<std::vector<const CenterableItem*> > groups;
+
+    for (size_t i = 0; i < nItems; ++i) {
+        size_t& index = groupIdToIndex[groupIds[i]];
+        if (index == muse::nidx) {
+            index = groups.size();
+            groups.emplace_back();
+        }
+        groups[index].push_back(items[i]);
+    }
+
+    return groups;
+}
+
+// How far an item moves when its group is converged: only the half sitting above the lower staff moves to meet the upper one
+double SystemLayout::convergenceMoveFor(const CenterableItem* centerableItem, double convergeDistance)
+{
+    return centerableItem->onUpperGapStaff ? 0.0 : -convergeDistance;
+}
+
+double SystemLayout::gapConvergeDistance(const std::vector<const CenterableItem*>& group, double yStaffDiff, double minHorizontalClearance)
+{
+    /* A group that has items below the upper staff and above the lower one, spreads over the whole gap and
+     * has no space left to center the items, so we bring the items together into the middle of the gap. This
+     * function calculates how much slack there is for the lower items to converge towards the upper ones
+     * before centering, so that they will be centered together. */
+
+    double slack = DBL_MAX;
+    for (const CenterableItem* upper : group) {
+        if (!upper->onUpperGapStaff || upper->shape.empty()) {
+            continue;
+        }
+
+        for (const CenterableItem* lower : group) {
+            if (lower->onUpperGapStaff || lower->shape.empty()) {
+                continue;
+            }
+            if (!shapesStackVertically(upper->shape, lower->shape, minHorizontalClearance)) {
+                continue;
+            }
+
+            const EngravingItem* upperItem = upper->item;
+            const EngravingItem* lowerItem = lower->item;
+            const Lyrics* upperLyrics = upperItem->isLyrics() ? toLyrics(upperItem) : nullptr;
+            const Lyrics* lowerLyrics = lowerItem->isLyrics() ? toLyrics(lowerItem) : nullptr;
+
+            if (upperLyrics && lowerLyrics) {
+                // The distance between the top-staff and bottom-staff lyrics blocks will be like between verses:
+                const double verseSpace = std::max(upperLyrics->lineSpacing(), lowerLyrics->lineSpacing())
+                                          * upperItem->style().styleD(Sid::lyricsLineHeight);
+                const double spaceBetweenLyrics = (lowerLyrics->yRelativeToStaff() - lowerLyrics->offset().y()) + yStaffDiff
+                                                  - (upperLyrics->yRelativeToStaff() - upperLyrics->offset().y());
+                slack = std::min(slack, spaceBetweenLyrics - verseSpace);
+                continue;
+            }
+
+            // If it's not lyrics, we just use the items' min distance
+            const double minDist = std::max(upperItem->absoluteFromSpatium(upperItem->minDistance()),
+                                            lowerItem->absoluteFromSpatium(lowerItem->minDistance()));
+            slack = std::min(slack, upper->shape.verticalClearance(lower->shape, minHorizontalClearance) - minDist);
+        }
+    }
+
+    // Nothing to do for a group that is on one staff only, or whose halves are already as close as possible
+    return slack == DBL_MAX ? 0.0 : std::max(slack, 0.0);
+}
+
+void SystemLayout::centerItemGroup(const std::vector<const CenterableItem*>& group, const System* system,
+                                   const SkylineLine& upperSkyline, const SkylineLine& lowerSkyline, double yStaffDiff,
+                                   double minHorizontalClearance)
+{
+    // The least space each half has on either side
+    double upperHalfSpaceAbove = DBL_MAX;
+    double upperHalfSpaceBelow = DBL_MAX;
+    double lowerHalfSpaceAbove = DBL_MAX;
+    double lowerHalfSpaceBelow = DBL_MAX;
+
+    for (const CenterableItem* centerableItem : group) {
+        const Shape itemShape = centerableItem->shape.adjusted(-minHorizontalClearance, 0.0, minHorizontalClearance, 0.0);
+        if (itemShape.empty()) {
+            continue;
+        }
+
+        const bool onUpperStaff = centerableItem->onUpperGapStaff;
+        const SkylineLine ownSkyline
+            = (onUpperStaff ? upperSkyline : lowerSkyline).getFilteredCopy([centerableItem](const ShapeElement& shapeEl) {
+            const EngravingItem* shapeItem = shapeEl.item();
+            return shapeItem && (shapeItem->isAccidental() || Autoplace::itemsShouldIgnoreEachOther(centerableItem->item, shapeItem));
+        });
+
+        const double minDist = centerableItem->item->absoluteFromSpatium(centerableItem->item->minDistance());
+        const double spaceAbove = (onUpperStaff ? ownSkyline : upperSkyline).verticalClearanceBelow(itemShape) - minDist;
+        const double spaceBelow = (onUpperStaff ? lowerSkyline : ownSkyline).verticalClearanceAbove(itemShape) - minDist;
+
+        if (onUpperStaff) {
+            upperHalfSpaceAbove = std::min(upperHalfSpaceAbove, spaceAbove);
+            upperHalfSpaceBelow = std::min(upperHalfSpaceBelow, spaceBelow);
+        } else {
+            lowerHalfSpaceAbove = std::min(lowerHalfSpaceAbove, spaceAbove);
+            lowerHalfSpaceBelow = std::min(lowerHalfSpaceBelow, spaceBelow);
+        }
+    }
+
+    double convergeDistance = gapConvergeDistance(group, yStaffDiff, minHorizontalClearance);
+    if (lowerHalfSpaceAbove != DBL_MAX && upperHalfSpaceBelow != DBL_MAX) {
+        /* Convergence only measures the items of the two halves, but there might be other non-centered
+         * items in the gap, so we cap it at the space the group actually has in the gap */
+        convergeDistance = std::min(convergeDistance, std::max(lowerHalfSpaceAbove + upperHalfSpaceBelow, 0.0));
+    }
+
+    // Space left above and below the entire group once converged, i.e. how far it can move as one rigid unit
+    const double groupSpaceAbove = std::min(upperHalfSpaceAbove, lowerHalfSpaceAbove - convergeDistance);
+    const double groupSpaceBelow = std::min(upperHalfSpaceBelow, lowerHalfSpaceBelow + convergeDistance);
+
+    if (groupSpaceAbove == DBL_MAX || groupSpaceBelow == DBL_MAX) {
+        return;
+    }
+
+    const double yMove = 0.5 * (groupSpaceBelow - groupSpaceAbove);
+
+    // Move the items
+    for (const CenterableItem* centerableItem : group) {
+        const double itemMove = yMove + convergenceMoveFor(centerableItem, convergeDistance);
+        centerableItem->item->mutldata()->moveY(itemMove);
+        updateSkylineForElement(centerableItem->item, system, itemMove);
+    }
 }
 
 void SystemLayout::centerMMRestBetweenStaves(MMRest* mmRest, const System* system)
@@ -2841,23 +3224,36 @@ void SystemLayout::MeasureState::clear()
     measurePos = 0.0;
     elementPositions.clear();
     elementWidths.clear();
-    sharedTrackMaps.clear();
+    staveSharingStates.clear();
 }
 
-void SystemLayout::MeasureState::restoreMeasure(LayoutContext& ctx)
+void SystemLayout::MeasureState::restoreStaveSharing(LayoutContext& ctx, bool triedOnPrevSystem)
 {
     bool mapChanged = false;
     Fraction tick = measure->tick();
-    for (auto& [sharedPart, sharedTrackMap] : sharedTrackMaps) {
-        if (sharedPart->trackMapAtTick(tick) != sharedTrackMap) {
-            sharedPart->setTrackMapAtTick(sharedTrackMap, tick);
-            mapChanged = true;
+    for (auto& [sharedPart, savedState] : staveSharingStates) {
+        std::optional<StaveSharingState> curState = sharedPart->exactStaveSharingStateAtTick(tick);
+        if (curState == savedState) {
+            continue;
         }
+        if (savedState) {
+            sharedPart->setStaveSharingStateAtTick(*savedState, tick);
+        } else {
+            sharedPart->removeStaveSharingStateAtTick(tick);
+        }
+        mapChanged = true;
     }
-    if (mapChanged) {
+    // Trying the measure at the end of the previous system rebuilt its shared notation as part of that system
+    const bool hasStaveSharing = muse::contains_if(ctx.dom().parts(), [](const Part* p) {
+        return p->isSharedPart() && toSharedPart(p)->show();
+    });
+    if (mapChanged || (triedOnPrevSystem && hasStaveSharing)) {
         StaveSharingLayout::updateNotationWithoutRecomputingTrackMap(measure, ctx);
     }
+}
 
+void SystemLayout::MeasureState::restoreMeasure()
+{
     measure->mutldata()->setPosX(measurePos);
     measure->setWidth(measureWidth);
     for (auto pair : elementPositions) {

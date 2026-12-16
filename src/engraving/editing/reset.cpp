@@ -38,7 +38,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace mu::engraving;
 
@@ -183,6 +182,7 @@ void Reset::resetToDefaultLayout(Transaction& tx, Score* score)
         Sid::tupletOutOfStaff,
         Sid::tupletDirection,
         Sid::tupletBracketType,
+        Sid::tupletNestedOppositeSide,
         Sid::dynamicsPlacement,
         Sid::textLinePlacement,
         Sid::harpPedalDiagramPlacement,

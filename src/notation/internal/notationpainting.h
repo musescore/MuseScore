@@ -22,10 +22,13 @@
 
 #pragma once
 
+#include <memory>
+
 #include "../inotationpainting.h"
 
 #include "modularity/ioc.h"
 #include "../inotationconfiguration.h"
+#include "../view/inotationviewconfiguration.h"
 #include "engraving/iengravingconfiguration.h"
 #include "engraving/rendering/iscorerenderer.h"
 #include "ui/iuicontextconfiguration.h"
@@ -39,7 +42,7 @@ namespace mu::notation {
 class Notation;
 class NotationPainting : public INotationPainting, public muse::Contextable
 {
-    muse::GlobalInject<INotationConfiguration> configuration;
+    muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
     muse::GlobalInject<engraving::rendering::IScoreRenderer> scoreRenderer;
     muse::ContextInject<muse::ui::IUiContextConfiguration> uiConfiguration = { this };
@@ -55,7 +58,8 @@ public:
     muse::SizeF pageSizeInch() const override;
     muse::SizeF pageSizeInch(const Options& opt) const override;
 
-    void paintView(muse::draw::Painter* painter, const muse::RectF& frameRect, bool isPrinting, bool isAutomation) override;
+    void paintView(muse::draw::Painter* painter, const ViewOptions& viewOpt) override;
+    void paintInteraction(muse::draw::Painter* painter) override;
     void paintPdf(muse::draw::Painter* painter, const Options& opt) override;
     void paintPrint(muse::draw::Painter* painter, const Options& opt) override;
     void paintPng(muse::draw::Painter* painter, const Options& opt) override;
@@ -64,10 +68,11 @@ private:
     mu::engraving::Score* score() const;
 
     bool isPaintPageBorder() const;
-    void doPaint(muse::draw::Painter* painter, const Options& opt);
+    void doPaint(muse::draw::Painter* painter, const Options& opt, const muse::draw::Pixmap& pageWallpaper = muse::draw::Pixmap());
+    void doPaintInteraction(muse::draw::Painter* painter, bool invertColors);
     void paintPageBorder(muse::draw::Painter* painter, const mu::engraving::Page* page) const;
-    void paintPageSheet(muse::draw::Painter* painter, const engraving::Page* page, const muse::RectF& pageRect,
-                        bool printPageBackground) const;
+    void paintPageSheet(muse::draw::Painter* painter, const engraving::Page* page, const muse::RectF& pageRect, bool printPageBackground,
+                        const muse::draw::Pixmap& pageWallpaper) const;
 
     Notation* m_notation = nullptr;
 

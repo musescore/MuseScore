@@ -132,6 +132,9 @@ public:
 
     virtual void moveTicks(const Fraction& diff) { setTick(tick() + diff); }
 
+    bool acceptDrop(EditData&) const override;
+    EngravingItem* drop(Transaction& tx, EditData&) override;
+
     void add(EngravingItem*) override;
     void remove(EngravingItem*) override;
 
@@ -164,8 +167,7 @@ public:
 
     virtual void computeMinWidth() { }
 
-    int index() const;
-    int measureIndex() const;
+    int measureBaseIndex() const; //! NOTE: counts all MeasureBase types (i.e. boxes too)
 
     bool isBefore(const EngravingItem* other) const override;
     bool isBefore(const MeasureBase* other) const;

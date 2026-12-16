@@ -30,7 +30,9 @@
 #include "inotationinteraction.h"
 #include "inotationundostack.h"
 
+#ifndef ENGRAVING_NO_ACCESSIBILITY
 #include "framework/accessibility/iaccessibilitycontroller.h"
+#endif
 #include "draw/types/geometry.h"
 
 namespace mu::engraving {
@@ -42,7 +44,9 @@ namespace mu::notation {
 class NotationNoteInput : public INotationNoteInput, public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<INotationConfiguration> configuration;
+#ifndef ENGRAVING_NO_ACCESSIBILITY
     muse::ContextInject<muse::accessibility::IAccessibilityController> accessibilityController = { this };
+#endif
 
 public:
     NotationNoteInput(const IGetScore* getScore, INotationInteraction* interaction, INotationUndoStackPtr undoStack,
@@ -61,14 +65,26 @@ public:
     bool usingNoteInputMethod(NoteInputMethod method) const override;
     void setNoteInputMethod(NoteInputMethod method) override;
 
+    muse::Ret canAddNote(NoteAddingMode addingMode) const override;
     void addNote(const NoteInputParams& params, NoteAddingMode addingMode) override;
+
     void setDuration(DurationType duration) override;
     void toggleRest() override;
     void toggleDots(int dots) override;
+
+    muse::Ret canPutNote(const muse::PointF& pos) const override;
     muse::Ret putNote(const muse::PointF& pos, bool replace, bool insert) override;
+
     void removeNote(const muse::PointF& pos) override;
 
+    muse::Ret canAddTuplet() const override;
     void addTuplet(const TupletOptions& options) override;
+
+    bool tupletPending() const override;
+    void setPendingTuplet(const TupletOptions& options) override;
+    void cancelPendingTuplet() override;
+    void forgetPendingTuplets() override;
+    muse::String pendingTupletInfo() const override;
 
     void addSlur(mu::engraving::Slur* slur) override;
     void resetSlur() override;
@@ -105,10 +121,16 @@ private:
     EngravingItem* resolveNoteInputStartPosition() const;
 
     bool shouldSetupInputNote() const;
+    void endNoteInputIfBlocked();
+
+    void cancelPendingTupletIfMoved();
+    void announce(const muse::String& announcement);
+    void announcePendingTupletChange();
     void setupInputNote();
 
     NoteVal noteValForLine(int line) const;
 
+    void transaction(const muse::TranslatableString& actionName, std::function<void(mu::engraving::Transaction&)> func);
     void startEdit(const muse::TranslatableString& actionName);
     void apply();
 
@@ -128,6 +150,9 @@ private:
     muse::async::Notification m_noteInputEnded;
 
     std::function<muse::RectF()> m_getViewRectFunc;
+
+    // a tuplet was pending at the last state change
+    bool m_tupletWasPending = false;
 };
 }
 

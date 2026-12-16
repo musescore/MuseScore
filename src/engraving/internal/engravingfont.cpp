@@ -22,6 +22,7 @@
 #include "engravingfont.h"
 
 #include "engraving/dom/mscore.h"
+#include "global/stringutils.h"
 #include "serialization/json.h"
 #include "io/file.h"
 #include "draw/painter.h"
@@ -34,7 +35,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace muse::io;
 using namespace muse::draw;
@@ -44,24 +44,29 @@ using namespace mu::engraving;
 // ScoreFont
 // =============================================
 
-EngravingFont::EngravingFont(const std::string& name, const std::string& family,
-                             const path_t& filePath, const path_t& metadataPath)
+EngravingFont::EngravingFont(const std::string& name, const std::string& family, const path_t& filePath, const path_t& metadataPath)
+    : EngravingFont(name, family, std::make_shared<File>(filePath), std::make_shared<File>(metadataPath))
+{
+}
+
+EngravingFont::EngravingFont(const std::string& name, const std::string& family, std::shared_ptr<IODevice> font,
+                             std::shared_ptr<IODevice> metadata)
     : m_symbols(static_cast<size_t>(SymId::lastSym) + 1),
     m_name(name),
     m_family(family),
-    m_fontPath(filePath),
-    m_metadataPath(metadataPath)
+    m_fontDevice(std::move(font)),
+    m_metadataDevice(std::move(metadata))
 {
 }
 
 EngravingFont::EngravingFont(const EngravingFont& other)
 {
     m_loaded = false;
-    m_symbols  = other.m_symbols;
-    m_name     = other.m_name;
-    m_family   = other.m_family;
-    m_fontPath = other.m_fontPath;
-    m_metadataPath = other.m_metadataPath;
+    m_symbols = other.m_symbols;
+    m_name = other.m_name;
+    m_family = other.m_family;
+    m_fontDevice = other.m_fontDevice;
+    m_metadataDevice = other.m_metadataDevice;
 }
 
 // =============================================
@@ -88,6 +93,11 @@ double EngravingFont::textEnclosureThickness()
     return m_textEnclosureThickness;
 }
 
+bool EngravingFont::hasOversizedNoteheadsSupport() const
+{
+    return m_hasOversizedNoteheads;
+}
+
 // =============================================
 // Load
 // =============================================
@@ -98,8 +108,9 @@ void EngravingFont::ensureLoad()
         return;
     }
 
-    if (-1 == fontProvider()->addSymbolFont(String::fromStdString(m_family), m_fontPath)) {
-        LOGE() << "fatal error: cannot load internal font: " << m_fontPath;
+    const String family = String::fromStdString(m_family);
+    if (!m_fontDevice || -1 == fontProvider()->addSymbolFont(family, m_fontDevice)) {
+        LOGE() << "fatal error: cannot load font: " << m_name;
         return;
     }
 
@@ -120,26 +131,48 @@ void EngravingFont::ensureLoad()
         computeMetrics(sym, code);
     }
 
-    File metadataFile(m_metadataPath);
-    if (!metadataFile.open(IODevice::ReadOnly)) {
-        LOGE() << "Failed to open glyph metadata file: " << metadataFile.filePath();
+    if (!m_metadataDevice || !m_metadataDevice->open(IODevice::ReadOnly)) {
+        LOGE() << "Failed to open glyph metadata of " << m_name;
         return;
     }
 
+    m_metadataDevice->seek(0);
+    const ByteArray metadata = m_metadataDevice->readAll();
+    m_metadataDevice->close();
+
     std::string error;
-    const JsonObject metadataJson = JsonDocument::fromJson(metadataFile.readAll(), &error).rootObject();
+    const JsonObject metadataJson = JsonDocument::fromJson(metadata, &error).rootObject();
     if (!error.empty()) {
-        LOGE() << "Json parse error in " << metadataFile.filePath() << ", error: " << error;
+        LOGE() << "Json parse error in glyph metadata of " << m_name << ", error: " << error;
         return;
     }
     if (!metadataJson.isValid()) {
-        LOGE() << "No valid JSON object in " << metadataFile.filePath();
+        LOGE() << "No valid JSON object in glyph metadata of " << m_name;
         return;
     }
 
     loadGlyphsWithAnchors(metadataJson.value("glyphsWithAnchors").toObject());
     loadComposedGlyphs();
     loadStylisticAlternates(metadataJson.value("glyphsWithAlternates").toObject());
+
+    // Bravura's stem anchors on the double whole notehead are inside its side bars: use its edges, as in other fonts
+    if (muse::strings::toLower(m_name) == "bravura") {
+        std::map<SmuflAnchorId, PointF>& anchors = sym(SymId::noteheadDoubleWhole).smuflAnchors;
+        anchors.erase(SmuflAnchorId::stemUpSE);
+        anchors.erase(SmuflAnchorId::stemDownNW);
+    }
+
+    // Petaluma's oversized noteheads are identical to the regular ones, but have no anchors
+    const bool isPetaluma = muse::strings::toLower(m_name) == "petaluma";
+    m_hasOversizedNoteheads = !isPetaluma && sym(SymId::noteheadBlackOversized).isValid();
+
+    // Without an oversized notehead, use the regular one
+    for (const auto& [regular, oversized] : Smufl::OVERSIZED_NOTEHEADS) {
+        if (!sym(oversized).isValid()) {
+            sym(oversized) = sym(regular);
+        }
+    }
+
     loadEngravingDefaults(metadataJson.value("engravingDefaults").toObject());
 
     m_loaded = true;
@@ -237,23 +270,23 @@ static const struct GlyphWithAlternates {
     },
     { std::string("noteheadBlack"),
       std::string("noteheadBlackOversized"),
-      SymId::noteheadBlack
+      SymId::noteheadBlackOversized
     },
     { std::string("noteheadHalf"),
       std::string("noteheadHalfOversized"),
-      SymId::noteheadHalf
+      SymId::noteheadHalfOversized
     },
     { std::string("noteheadWhole"),
       std::string("noteheadWholeOversized"),
-      SymId::noteheadWhole
+      SymId::noteheadWholeOversized
     },
     { std::string("noteheadDoubleWhole"),
       std::string("noteheadDoubleWholeOversized"),
-      SymId::noteheadDoubleWhole
+      SymId::noteheadDoubleWholeOversized
     },
     { std::string("noteheadDoubleWholeSquare"),
       std::string("noteheadDoubleWholeSquareOversized"),
-      SymId::noteheadDoubleWholeSquare
+      SymId::noteheadDoubleWholeSquareOversized
     },
     { std::string("noteheadDoubleWhole"),
       std::string("noteheadDoubleWholeAlt"),
@@ -838,6 +871,9 @@ void EngravingFont::loadEngravingDefaults(const JsonObject& engravingDefaultsObj
         applyEngravingDefault(key, engravingDefaultsObject.value(key).toDouble());
     }
 
+    const bool isBravura = muse::strings::toLower(m_name) == "bravura";
+    m_engravingDefaults.insert({ Sid::oversizedNoteheads, isBravura });
+
     m_engravingDefaults.insert({ Sid::musicalTextFont, String(u"%1 Text").arg(String::fromStdString(m_family)) });
 }
 
@@ -898,7 +934,7 @@ bool EngravingFont::isValid(SymId id) const
 
 bool EngravingFont::useFallbackFont(SymId id) const
 {
-    return MScore::useFallbackFont && !sym(id).isValid() && !engravingFonts()->isFallbackFont(this);
+    return MScore::useFallbackFont && !sym(id).isValid() && !sym(id).isCompound() && !engravingFonts()->isFallbackFont(this);
 }
 
 // =============================================

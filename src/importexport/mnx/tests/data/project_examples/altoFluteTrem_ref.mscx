@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<museScore version="5.00">
+<museScore version="4.80">
   <Score>
     <eid>B_B</eid>
     <Division>480</Division>
@@ -157,6 +157,7 @@
         <endElement>M_M</endElement>
         <eid>P_P</eid>
         <track>0</track>
+        <up>up</up>
         </Slur>
       </SpannerMap>
     </Score>

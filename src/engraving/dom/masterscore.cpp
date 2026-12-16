@@ -25,6 +25,7 @@
 
 #include "compat/writescorehook.h"
 #include "editing/editautomationpoints.h"
+#include "editing/editerror.h"
 #include "editing/editkeysig.h"
 #include "editing/editmeasures.h"
 #include "editing/transaction/transaction.h"
@@ -55,7 +56,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::io;
 using namespace mu::engraving;
 
@@ -539,7 +539,7 @@ void MasterScore::rebuildAndUpdateExpressive(Synthesizer* synth)
 //    If measure is zero, append new MeasureBase.
 //---------------------------------------------------------
 
-MeasureBase* MasterScore::insertMeasure(MeasureBase* beforeMeasure, const InsertMeasureOptions& options)
+MeasureBase* MasterScore::insertMeasure(Transaction& tx, MeasureBase* beforeMeasure, const InsertMeasureOptions& options)
 {
     Fraction tick;
     if (beforeMeasure) {
@@ -551,7 +551,7 @@ MeasureBase* MasterScore::insertMeasure(MeasureBase* beforeMeasure, const Insert
             }
             for (size_t staffIdx = 0; staffIdx < nstaves(); ++staffIdx) {
                 if (toMeasure(beforeMeasure)->isMeasureRepeatGroupWithPrevM(staffIdx)) {
-                    MScore::setError(MsError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
                     return nullptr;
                 }
             }
@@ -845,7 +845,7 @@ MeasureBase* MasterScore::insertMeasure(MeasureBase* beforeMeasure, const Insert
         // undoAddCR adds rest to linked staves as well
         for (size_t staffIdx = 0; staffIdx < nstaves(); ++staffIdx) {
             size_t track = staffIdx * VOICES;
-            Rest* rest = Factory::createRest(dummy()->segment(), TDuration(DurationType::V_MEASURE));
+            Rest* rest = Factory::createRest(dummy(), TDuration(DurationType::V_MEASURE));
             Fraction timeStretch(staff(staffIdx)->timeStretch(masterMeasure->tick()));
             rest->setTicks(masterMeasure->ticks() * timeStretch);
             rest->setTrack(track);

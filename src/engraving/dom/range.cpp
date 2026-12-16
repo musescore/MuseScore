@@ -40,6 +40,10 @@
 #include "marker.h"
 #include "volta.h"
 
+#include "../editing/editerror.h"
+#include "../editing/editstavesharing.h"
+#include "../editing/transaction/transaction.h"
+
 #include "tremolosinglechord.h"
 #include "tremolotwochord.h"
 #include "tuplet.h"
@@ -47,7 +51,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -338,7 +341,7 @@ void TrackList::appendGap(const Fraction& du, Score* score)
         m_duration   += du;
         rest->setTicks(dd);
     } else {
-        Rest* rest = Factory::createRest(score->dummy()->segment());
+        Rest* rest = Factory::createRest(score->dummy());
         rest->setTicks(du);
         std::vector<EngravingItem*>::push_back(rest);
         m_duration   += du;
@@ -605,7 +608,7 @@ Tuplet* TrackList::writeTuplet(Tuplet* parent, Tuplet* tuplet, Measure*& measure
 //    rewrite notes into measure list measure
 //---------------------------------------------------------
 
-bool TrackList::write(Score* score, const Fraction& tick) const
+bool TrackList::write(Transaction& tx, Score* score, const Fraction& tick) const
 {
     if ((m_track % VOICES) && size() == 1 && at(0)->isRest()) {     // don’t write rests in voice > 0
         return true;
@@ -620,13 +623,13 @@ bool TrackList::write(Score* score, const Fraction& tick) const
         if (e->isDurationElement()) {
             Fraction duration = toDurationElement(e)->ticks();
             if (!checkRest(remains, m, duration)) {     // go to next measure, if necessary
-                MScore::setError(MsError::CORRUPTED_MEASURE);
+                tx.fail(EditError::CORRUPTED_MEASURE);
                 return false;
             }
             if (duration > remains && e->isTuplet()) {
                 // experimental: allow tuplet split in the middle
                 if (duration != remains * 2) {
-                    MScore::setError(MsError::CANNOT_SPLIT_TUPLET);
+                    tx.fail(EditError::CANNOT_SPLIT_TUPLET);
                     return false;
                 }
             }
@@ -655,7 +658,7 @@ bool TrackList::write(Score* score, const Fraction& tick) const
                     Fraction du               = std::min(remains, duration);
                     std::vector<TDuration> dl = toDurationList(du, e->isChord());
                     if (dl.empty()) {
-                        MScore::setError(MsError::CORRUPTED_MEASURE);
+                        tx.fail(EditError::CORRUPTED_MEASURE);
                         return false;
                     }
                     for (const TDuration& k : dl) {
@@ -704,7 +707,7 @@ bool TrackList::write(Score* score, const Fraction& tick) const
                 firstpart = false;
                 if (duration > Fraction(0, 1)) {
                     if (!checkRest(remains, m, duration)) {     // go to next measure, if necessary
-                        MScore::setError(MsError::CORRUPTED_MEASURE);
+                        tx.fail(EditError::CORRUPTED_MEASURE);
                         return false;
                     }
                 }
@@ -868,6 +871,7 @@ void ScoreRange::read(Segment* first, Segment* last, bool readSpanner)
     backupRepeats(first, last);
     backupSpacers(first, last);
     backupJumpsAndMarkers(first, last);
+    backupStaveSharingStates(first, last);
 }
 
 //---------------------------------------------------------
@@ -930,11 +934,11 @@ void ScoreRange::restoreVolta(Score* score, const Fraction& tick, Volta* v) cons
 //   write
 //---------------------------------------------------------
 
-bool ScoreRange::write(Score* score, const Fraction& tick) const
+bool ScoreRange::write(Transaction& tx, Score* score, const Fraction& tick) const
 {
     for (TrackList* dl : m_tracks) {
         track_idx_t track = dl->track();
-        if (!dl->write(score, tick)) {
+        if (!dl->write(tx, score, tick)) {
             return false;
         }
         if ((track % VOICES) == VOICES - 1) {
@@ -1018,6 +1022,7 @@ bool ScoreRange::write(Score* score, const Fraction& tick) const
     restoreRepeats(score, tick);
     restoreSpacers(score, tick);
     restoreJumpsAndMarkers(score, tick);
+    restoreStaveSharingStates(tx);
     return true;
 }
 
@@ -1488,6 +1493,26 @@ void ScoreRange::deleteJumpsAndMarkers()
         delete jmb.e;
     }
     m_jumpsMarkers.clear();
+}
+
+//---------------------------------------------------------
+//   backupStaveSharingStates
+//    stave sharing states aren't stored in the measures,
+//    so keep the user states to restore at the same ticks
+//---------------------------------------------------------
+
+void ScoreRange::backupStaveSharingStates(Segment* first, Segment* last)
+{
+    m_staveSharingStates = EditStaveSharing::userStaveSharingStatesBetweenTicks(first->score(), first->tick(), last->tick());
+}
+
+//---------------------------------------------------------
+//   restoreStaveSharingStates
+//---------------------------------------------------------
+
+void ScoreRange::restoreStaveSharingStates(Transaction& tx) const
+{
+    EditStaveSharing::restoreStaveSharingStates(tx, m_staveSharingStates);
 }
 
 //---------------------------------------------------------

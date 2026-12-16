@@ -49,7 +49,6 @@ NICE-TO-HAVE TODO:
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -80,7 +79,7 @@ GlissandoSegment::GlissandoSegment(Glissando* sp)
 //   propertyDelegate
 //---------------------------------------------------------
 
-EngravingObject* GlissandoSegment::propertyDelegate(Pid pid) const
+PropertyDelegate GlissandoSegment::resolvePropertyDelegate(Pid pid) const
 {
     switch (pid) {
     case Pid::GLISS_TYPE:
@@ -94,9 +93,9 @@ EngravingObject* GlissandoSegment::propertyDelegate(Pid pid) const
     case Pid::FONT_SIZE:
     case Pid::FONT_STYLE:
     case Pid::LINE_WIDTH:
-        return glissando();
+        return PropertyDelegate(glissando());
     default:
-        return LineSegment::propertyDelegate(pid);
+        return LineSegment::resolvePropertyDelegate(pid);
     }
 }
 
@@ -104,7 +103,7 @@ EngravingObject* GlissandoSegment::propertyDelegate(Pid pid) const
 //   Glissando
 //=========================================================
 
-Glissando::Glissando(EngravingItem* parent)
+Glissando::Glissando(DummyParentOr<Note> parent)
     : SLine(ElementType::GLISSANDO, parent, ElementFlag::MOVABLE)
 {
     initElementStyle(&glissandoElementStyle);
@@ -184,7 +183,7 @@ bool Glissando::pitchSteps(const Spanner* spanner, std::vector<int>& pitchOffset
     if (glissandoStyle == GlissandoStyle::DIATONIC) {
         // Obey harp pedal diagrams if on a harp staff
         if (glissando->isHarpGliss().value_or(false)) {
-            HarpPedalDiagram* hd = spanner->part()->currentHarpDiagram(spanner->tick());
+            HarpPedalDiagram* hd = spanner->originPart()->currentHarpDiagram(spanner->tick());
             std::set<int> playableTpcs = hd ? hd->playableTpcs() : std::set<int>({ 14, 16, 18, 13, 15, 17, 19 });
             std::vector<int> playablePitches;
             playablePitches.reserve(playableTpcs.size());

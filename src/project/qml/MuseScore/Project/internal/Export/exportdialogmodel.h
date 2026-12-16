@@ -34,7 +34,7 @@
 
 #include "interactive/iinteractive.h"
 #include "media/ivideoencoderresolver.h"
-#include "context/iglobalcontext.h"
+#include "project/iprojectsession.h"
 #include "importexport/imagesexport/iimagesexportconfiguration.h"
 #include "importexport/musicxml/imusicxmlconfiguration.h"
 #include "importexport/midi/imidiconfiguration.h"
@@ -124,7 +124,7 @@ class ExportDialogModel : public QAbstractListModel, public QQmlParserStatus, pu
     muse::GlobalInject<INotationWritersRegister> writers;
     muse::GlobalInject<muse::media::IVideoEncoderResolver> videoEncoderResolver;
     muse::ContextInject<muse::IInteractive> interactive = { this };
-    muse::ContextInject<context::IGlobalContext> context = { this };
+    muse::ContextInject<project::IProjectSession> context = { this };
     muse::ContextInject<IExportProjectScenario> exportProjectScenario = { this };
 
 public:
@@ -150,7 +150,7 @@ public:
     void setUnitType(int unitType);
     void setUnitType(project::INotationWriter::UnitType unitType);
 
-    Q_INVOKABLE bool exportScores();
+    Q_INVOKABLE void exportScores();
 
     int pdfResolution() const;
     void setPdfResolution(const int& resolution);
@@ -243,6 +243,7 @@ public:
 
 signals:
     void selectionChanged();
+    void exportStarted();
 
     void selectedExportTypeChanged(QVariantMap newExportType);
     void selectedUnitTypeChanged(project::INotationWriter::UnitType newUnitType);
@@ -288,6 +289,8 @@ signals:
     void ffmpegDirChanged();
 
 private:
+    void removeUnavailableExportTypes();
+
     void classBegin() override;
     void componentComplete() override {}
     void init();

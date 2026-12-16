@@ -46,6 +46,7 @@ class HBox;
 class VBox;
 class FBox;
 class TBox;
+class BoxLine;
 class Bracket;
 class Breath;
 
@@ -197,6 +198,7 @@ public:
     static void write(const VBox* item, XmlWriter& xml, WriteContext& ctx);
     static void write(const FBox* item, XmlWriter& xml, WriteContext& ctx);
     static void write(const TBox* item, XmlWriter& xml, WriteContext& ctx);
+    static void write(const BoxLine* item, XmlWriter& xml, WriteContext& ctx);
     static void write(const Bracket* item, XmlWriter& xml, WriteContext& ctx);
     static void write(const Breath* item, XmlWriter& xml, WriteContext& ctx);
 
@@ -314,6 +316,8 @@ public:
     static void write(const WhammyBar* item, XmlWriter& xml, WriteContext& ctx);
 
     static void writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t st, track_idx_t et, Segment* sseg, Segment* eseg, bool, bool);
+    static void writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t st, track_idx_t et, const std::vector<Segment*>& segments,
+                              bool, bool);
 
     static void writeProperty(const EngravingItem* item, XmlWriter& xml, Pid pid, bool force = false);
 

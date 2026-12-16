@@ -27,47 +27,82 @@
 #include "async/asyncable.h"
 #include "modularity/ioc.h"
 #include "interactive/iinteractive.h"
-#include "notationscene/iselectinstrumentscenario.h"
+#include "notation/iselectinstrumentscenario.h"
+
+namespace mu::engraving {
+class LinkedObjects;
+}
 
 namespace mu::instrumentsscene {
+class StaffTreeItem;
+
 class PartTreeItem : public AbstractLayoutPanelTreeItem, public muse::Contextable, public muse::async::Asyncable
 {
     Q_OBJECT
 
+    Q_PROPERTY(mu::instrumentsscene::PartTreeItem * sharedGroupHeader READ sharedGroupHeader NOTIFY parentItemChanged)
+    Q_PROPERTY(QString hoveredStaffId READ hoveredStaffId WRITE setHoveredStaffId NOTIFY hoveredStaffIdChanged FINAL)
+
     QML_ELEMENT;
     QML_UNCREATABLE("Must be created in C++ only")
 
+public:
     muse::ContextInject<notation::ISelectInstrumentsScenario> selectInstrumentsScenario { this };
     muse::ContextInject<muse::IInteractive> interactive { this };
 
-public:
     PartTreeItem(notation::IMasterNotationPtr masterNotation, notation::INotationPtr notation, QObject* parent,
                  LayoutPanelItemType::ItemType type = LayoutPanelItemType::ItemType::PART);
 
     virtual void init(const notation::Part* masterPart);
 
     const notation::Part* part() const;
+    bool existsInScore() const;
 
-    MoveParams buildMoveParams(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent, int destinationRow) const override;
+    PartTreeItem* sharedGroupHeader() const;
 
-    void moveChildren(int sourceRow, int count, AbstractLayoutPanelTreeItem* destinationParent, int destinationRow,
-                      bool updateNotation) override;
+    void applyChildrenOrderToScore() override;
 
-    void moveChildrenOnScore(const MoveParams& params) override;
+    bool needsRemovalConfirmation() const override;
+    void collectRemoval(notation::INotationParts::ItemsRemoval& removal) const override;
 
-    void removeChildren(int row, int count, bool deleteChild) override;
+    bool canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition position) const override;
 
-    Q_INVOKABLE bool canAcceptDrop(const QVariant& item) const override;
+    AbstractLayoutPanelTreeItem* dropTarget(const AbstractLayoutPanelTreeItem* dragged,
+                                            LayoutPanelItemType::DropPosition position) const override;
+
+    std::optional<RowMove> resolveMove(int firstRow, int lastRow, int targetRow) const override;
+
+    bool isSelectedInScore(const std::vector<mu::engraving::EngravingItem*>& selection) const override;
+
+    void updateStaffLinks();
+
+    QString hoveredStaffId() const;
+    void setHoveredStaffId(const QString& staffId);
 
     Q_INVOKABLE QString instrumentId() const;
     Q_INVOKABLE void replaceInstrument();
     Q_INVOKABLE void resetAllFormatting();
 
+signals:
+    void hoveredStaffIdChanged();
+
 protected:
     void listenVisibilityChanged();
     void onScoreChanged(const mu::engraving::ScoreChanges& changes) override;
+    void onChildrenChanged() override;
+    void updateVisibility();
 
 private:
+    struct StaffRow {
+        StaffTreeItem* item = nullptr;
+        const mu::engraving::LinkedObjects* links = nullptr;
+    };
+
+    std::vector<StaffRow> staffRows() const;
+    void updateLinkLines();
+
+    PartTreeItem* groupToJoin(const AbstractLayoutPanelTreeItem* dragged) const;
+
     void createAndAddPart(const muse::ID& masterPartId);
 
     size_t resolveNewPartIndex(const muse::ID& partId) const;
@@ -75,5 +110,6 @@ private:
     const notation::Part* m_part = nullptr;
     bool m_ignoreVisibilityChange = true;
     bool m_partExists = false;
+    muse::ID m_hoveredStaffId;
 };
 }

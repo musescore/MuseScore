@@ -22,6 +22,10 @@
 
 #pragma once
 
+#include <cassert>
+#include <utility>
+#include <variant>
+
 #include "types/string.h"
 
 namespace mu::notation {
@@ -103,11 +107,11 @@ public:
         }
     };
 
-    static SearchData parse(const QString& searchCommand);
+    static SearchData parse(const muse::String& searchCommand);
 
 private:
-    static SearchData parseMeasureCommand(const QString& searchCommand);
-    static SearchData parsePageCommand(const QString& searchCommand);
-    static SearchData parseRehearsalMarkCommand(const QString& searchCommand);
+    static SearchData parseMeasureCommand(const muse::String& searchCommand);
+    static SearchData parsePageCommand(const muse::String& searchCommand);
+    static SearchData parseRehearsalMarkCommand(const muse::String& searchCommand);
 };
 }

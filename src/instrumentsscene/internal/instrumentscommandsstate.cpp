@@ -40,7 +40,7 @@ void InstrumentsCommandsState::init()
         return;
     }
 
-    globalContext()->currentProjectChanged().onNotify(this, [this]() {
+    projectSession()->projectChanged().onNotify(this, [this]() {
         updateCommandStates();
     });
 
@@ -49,7 +49,7 @@ void InstrumentsCommandsState::init()
 
 void InstrumentsCommandsState::deinit()
 {
-    globalContext()->currentProjectChanged().disconnect(this);
+    projectSession()->projectChanged().disconnect(this);
 }
 
 void InstrumentsCommandsState::updateCommandStates(const std::vector<Command>& commands)
@@ -75,9 +75,9 @@ CommandState InstrumentsCommandsState::commandState(const Command& command) cons
         return CommandState(false, false);
     }
 
-    if (command == INSTRUMENTS_SELECT_COMMAND) {
+    if (command == SelectInstrumentsCommand::id) {
         return CommandState(true, false);
-    } else if (command == INSTRUMENTS_CHANGE_COMMAND) {
+    } else if (command == ChangeInstrumentCommand::id) {
         return CommandState(true, false);
     }
 
@@ -91,7 +91,7 @@ async::Channel<Command, CommandState> InstrumentsCommandsState::commandStateChan
 
 bool InstrumentsCommandsState::isProjectOpened() const
 {
-    if (!globalContext()->currentProject()) {
+    if (!projectSession()->project()) {
         return false;
     }
 

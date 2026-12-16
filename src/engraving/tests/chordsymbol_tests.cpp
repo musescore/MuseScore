@@ -33,6 +33,7 @@
 #include "engraving/dom/part.h"
 #include "engraving/dom/score.h"
 #include "engraving/dom/segment.h"
+#include "engraving/editing/editdata.h"
 #include "engraving/editing/realizechordsymbols.h"
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transpose.h"
@@ -42,32 +43,34 @@
 
 using namespace mu::engraving;
 
-static const String CHORDSYMBOL_DATA_DIR("chordsymbol_data/");
+static const muse::io::path_t CHORDSYMBOL_DATA_DIR("chordsymbol_data/");
 
 class Engraving_ChordSymbolTests : public ::testing::Test
 {
 public:
-    MasterScore* test_pre(const char16_t* p);
-    void test_post(MasterScore* score, const char16_t* p);
+    MasterScore* test_pre(const muse::io::path_t& filename);
+    void test_post(MasterScore* score, const muse::io::path_t& filename);
 
     void selectAllChordSymbols(MasterScore* score);
     void realizeSelectionVoiced(MasterScore* score, Voicing voicing);
 };
 
-MasterScore* Engraving_ChordSymbolTests::test_pre(const char16_t* p)
+MasterScore* Engraving_ChordSymbolTests::test_pre(const muse::io::path_t& filename)
 {
-    String p1 = CHORDSYMBOL_DATA_DIR + p + ".mscx";
+    muse::io::path_t p1 = CHORDSYMBOL_DATA_DIR + filename + ".mscx";
     MasterScore* score = ScoreRW::readScore(p1);
-    EXPECT_TRUE(score);
+    if (!score) {
+        ADD_FAILURE() << "score is null";
+        return nullptr;
+    }
     score->doLayout();
     return score;
 }
 
-void Engraving_ChordSymbolTests::test_post(MasterScore* score, const char16_t* p)
+void Engraving_ChordSymbolTests::test_post(MasterScore* score, const muse::io::path_t& filename)
 {
-    String p1 = p;
-    p1 += u"-test.mscx";
-    String p2 = CHORDSYMBOL_DATA_DIR + p + u"-ref.mscx";
+    muse::io::path_t p1 = filename + "-test.mscx";
+    muse::io::path_t p2 = CHORDSYMBOL_DATA_DIR + filename + "-ref.mscx";
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, p1, p2));
     delete score;
 }
@@ -109,56 +112,85 @@ void Engraving_ChordSymbolTests::realizeSelectionVoiced(MasterScore* score, Voic
 
 TEST_F(Engraving_ChordSymbolTests, testExtend)
 {
-    MasterScore* score = test_pre(u"extend");
+    MasterScore* score = test_pre("extend");
+    ASSERT_TRUE(score);
     Measure* m = score->firstMeasure();
     Segment* s = m->first(SegmentType::ChordRest);
     ChordRest* cr = s->cr(0);
     score->changeCRlen(cr, DurationType::V_WHOLE);
     score->doLayout();
-    test_post(score, u"extend");
+    test_post(score, "extend");
 }
 
 TEST_F(Engraving_ChordSymbolTests, testClear)
 {
-    MasterScore* score = test_pre(u"clear");
+    MasterScore* score = test_pre("clear");
+    ASSERT_TRUE(score);
     Measure* m = score->firstMeasure();
     score->select(m, SelectType::SINGLE, 0);
-    score->cmdDeleteSelection();
+    score->cmdDeleteSelection(score->transactionManager()->currentOrDummyTransaction());
     score->doLayout();
-    test_post(score, u"clear");
+    test_post(score, "clear");
 }
 
 TEST_F(Engraving_ChordSymbolTests, testAddLink)
 {
-    MasterScore* score = test_pre(u"add-link");
+    MasterScore* score = test_pre("add-link");
+    ASSERT_TRUE(score);
     Segment* seg = score->firstSegment(SegmentType::ChordRest);
     ChordRest* cr = seg->cr(0);
     Harmony* harmony = new Harmony(cr->segment());
     harmony->setHarmony(u"C7");
     harmony->setTrack(cr->track());
-    harmony->setOwnershipParent(cr->segment());
     score->undoAddElement(harmony);
     score->doLayout();
-    test_post(score, u"add-link");
+    test_post(score, "add-link");
+}
+
+TEST_F(Engraving_ChordSymbolTests, editKeepsPosition)
+{
+    MasterScore* score = test_pre("add-link");
+    ASSERT_TRUE(score);
+    ChordRest* cr = score->firstSegment(SegmentType::ChordRest)->cr(0);
+
+    score->startCmd(TranslatableString::untranslatable("Engraving chord symbol tests"));
+    Harmony* harmony = toHarmony(score->addText(TextStyleType::HARMONY_A, cr));
+    score->endCmd();
+    ASSERT_TRUE(harmony);
+
+    const PointF pos = harmony->pos();
+
+    // Starting and continuing an edit relayout the text in place, without a score layout
+    EditData ed;
+    harmony->startEdit(ed);
+    EXPECT_EQ(harmony->pos(), pos);
+
+    ed.s = u"C";
+    harmony->edit(ed);
+    EXPECT_EQ(harmony->pos(), pos);
+
+    harmony->endEdit(ed);
+    delete score;
 }
 
 TEST_F(Engraving_ChordSymbolTests, testAddPart)
 {
-    MasterScore* score = test_pre(u"add-part");
+    MasterScore* score = test_pre("add-part");
+    ASSERT_TRUE(score);
     Segment* seg = score->firstSegment(SegmentType::ChordRest);
     ChordRest* cr = seg->cr(0);
     Harmony* harmony = new Harmony(cr->segment());
     harmony->setHarmony(u"C7");
     harmony->setTrack(cr->track());
-    harmony->setOwnershipParent(cr->segment());
     score->undoAddElement(harmony);
     score->doLayout();
-    test_post(score, u"add-part");
+    test_post(score, "add-part");
 }
 
 TEST_F(Engraving_ChordSymbolTests, testNoSystem)
 {
-    MasterScore* score = test_pre(u"no-system");
+    MasterScore* score = test_pre("no-system");
+    ASSERT_TRUE(score);
 
     //
     // create first part
@@ -198,27 +230,29 @@ TEST_F(Engraving_ChordSymbolTests, testNoSystem)
 
     score->setExcerptsChanged(true);
     score->doLayout();
-    test_post(score, u"no-system");
+    test_post(score, "no-system");
 }
 
 TEST_F(Engraving_ChordSymbolTests, testTranspose)
 {
-    MasterScore* score = test_pre(u"transpose");
+    MasterScore* score = test_pre("transpose");
+    ASSERT_TRUE(score);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving chord symbol tests"), [&](auto& tx) {
         score->cmdSelectAll();
         Transpose::transpose(tx, score, TransposeMode::BY_INTERVAL, TransposeDirection::UP, Key::C, 4, false, true, true);
     });
-    test_post(score, u"transpose");
+    test_post(score, "transpose");
 }
 
 TEST_F(Engraving_ChordSymbolTests, testTransposePart)
 {
-    MasterScore* score = test_pre(u"transpose-part");
+    MasterScore* score = test_pre("transpose-part");
+    ASSERT_TRUE(score);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving chord symbol tests"), [&](auto& tx) {
         score->cmdSelectAll();
         Transpose::transpose(tx, score, TransposeMode::BY_INTERVAL, TransposeDirection::UP, Key::C, 4, false, true, true);
     });
-    test_post(score, u"transpose-part");
+    test_post(score, "transpose-part");
 }
 
 //---------------------------------------------------------
@@ -226,10 +260,11 @@ TEST_F(Engraving_ChordSymbolTests, testTransposePart)
 //---------------------------------------------------------
 TEST_F(Engraving_ChordSymbolTests, testRealizeClose)
 {
-    MasterScore* score = test_pre(u"realize");
+    MasterScore* score = test_pre("realize");
+    ASSERT_TRUE(score);
     selectAllChordSymbols(score);
     realizeSelectionVoiced(score, Voicing::CLOSE);
-    test_post(score, u"realize-close");
+    test_post(score, "realize-close");
 }
 
 //---------------------------------------------------------
@@ -237,10 +272,11 @@ TEST_F(Engraving_ChordSymbolTests, testRealizeClose)
 //---------------------------------------------------------
 TEST_F(Engraving_ChordSymbolTests, testRealizeDrop2)
 {
-    MasterScore* score = test_pre(u"realize");
+    MasterScore* score = test_pre("realize");
+    ASSERT_TRUE(score);
     selectAllChordSymbols(score);
     realizeSelectionVoiced(score, Voicing::DROP_2);
-    test_post(score, u"realize-drop2");
+    test_post(score, "realize-drop2");
 }
 
 //---------------------------------------------------------
@@ -248,10 +284,11 @@ TEST_F(Engraving_ChordSymbolTests, testRealizeDrop2)
 //---------------------------------------------------------
 TEST_F(Engraving_ChordSymbolTests, testRealize3Note)
 {
-    MasterScore* score = test_pre(u"realize");
+    MasterScore* score = test_pre("realize");
+    ASSERT_TRUE(score);
     selectAllChordSymbols(score);
     realizeSelectionVoiced(score, Voicing::THREE_NOTE);
-    test_post(score, u"realize-3note");
+    test_post(score, "realize-3note");
 }
 
 //---------------------------------------------------------
@@ -259,10 +296,11 @@ TEST_F(Engraving_ChordSymbolTests, testRealize3Note)
 //---------------------------------------------------------
 TEST_F(Engraving_ChordSymbolTests, testRealize4Note)
 {
-    MasterScore* score = test_pre(u"realize");
+    MasterScore* score = test_pre("realize");
+    ASSERT_TRUE(score);
     selectAllChordSymbols(score);
     realizeSelectionVoiced(score, Voicing::FOUR_NOTE);
-    test_post(score, u"realize-4note");
+    test_post(score, "realize-4note");
 }
 
 //---------------------------------------------------------
@@ -270,10 +308,11 @@ TEST_F(Engraving_ChordSymbolTests, testRealize4Note)
 //---------------------------------------------------------
 TEST_F(Engraving_ChordSymbolTests, testRealize6Note)
 {
-    MasterScore* score = test_pre(u"realize");
+    MasterScore* score = test_pre("realize");
+    ASSERT_TRUE(score);
     selectAllChordSymbols(score);
     realizeSelectionVoiced(score, Voicing::SIX_NOTE);
-    test_post(score, u"realize-6note");
+    test_post(score, "realize-6note");
 }
 
 //---------------------------------------------------------
@@ -282,7 +321,8 @@ TEST_F(Engraving_ChordSymbolTests, testRealize6Note)
 //---------------------------------------------------------
 TEST_F(Engraving_ChordSymbolTests, testRealizeConcertPitch)
 {
-    MasterScore* score = test_pre(u"realize-concert-pitch");
+    MasterScore* score = test_pre("realize-concert-pitch");
+    ASSERT_TRUE(score);
     //concert pitch off
     score->startCmd(TranslatableString::untranslatable("Engraving chord symbol tests"));
     score->cmdConcertPitchChanged(false);
@@ -293,7 +333,7 @@ TEST_F(Engraving_ChordSymbolTests, testRealizeConcertPitch)
     score->startCmd(TranslatableString::untranslatable("Engraving chord symbol tests"));
     RealizeChordSymbols::realizeChordSymbols(score->transactionManager()->currentOrDummyTransaction(), score);
     score->endCmd();
-    test_post(score, u"realize-concert-pitch");
+    test_post(score, "realize-concert-pitch");
 }
 
 //---------------------------------------------------------
@@ -302,7 +342,8 @@ TEST_F(Engraving_ChordSymbolTests, testRealizeConcertPitch)
 //---------------------------------------------------------
 TEST_F(Engraving_ChordSymbolTests, testRealizeTransposed)
 {
-    MasterScore* score = test_pre(u"transpose");
+    MasterScore* score = test_pre("transpose");
+    ASSERT_TRUE(score);
     //transpose
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving chord symbol tests"), [&](auto& tx) {
         score->cmdSelectAll();
@@ -314,7 +355,7 @@ TEST_F(Engraving_ChordSymbolTests, testRealizeTransposed)
     score->startCmd(TranslatableString::untranslatable("Engraving chord symbol tests"));
     RealizeChordSymbols::realizeChordSymbols(score->transactionManager()->currentOrDummyTransaction(), score);
     score->endCmd();
-    test_post(score, u"realize-transpose");
+    test_post(score, "realize-transpose");
 }
 
 //---------------------------------------------------------
@@ -323,14 +364,15 @@ TEST_F(Engraving_ChordSymbolTests, testRealizeTransposed)
 //---------------------------------------------------------
 TEST_F(Engraving_ChordSymbolTests, testRealizeOverrides)
 {
-    MasterScore* score = test_pre(u"realize-override");
+    MasterScore* score = test_pre("realize-override");
+    ASSERT_TRUE(score);
     //realize all chord symbols
     selectAllChordSymbols(score);
     score->startCmd(TranslatableString::untranslatable("Engraving chord symbol tests"));
     RealizeChordSymbols::realizeChordSymbols(
         score->transactionManager()->currentOrDummyTransaction(), score, true, Voicing::ROOT_ONLY, HDuration::SEGMENT_DURATION);
     score->endCmd();
-    test_post(score, u"realize-override");
+    test_post(score, "realize-override");
 }
 
 //---------------------------------------------------------
@@ -338,13 +380,14 @@ TEST_F(Engraving_ChordSymbolTests, testRealizeOverrides)
 //---------------------------------------------------------
 TEST_F(Engraving_ChordSymbolTests, testRealizeTriplet)
 {
-    MasterScore* score = test_pre(u"realize-triplet");
+    MasterScore* score = test_pre("realize-triplet");
+    ASSERT_TRUE(score);
     //realize all chord symbols
     selectAllChordSymbols(score);
     score->startCmd(TranslatableString::untranslatable("Engraving chord symbol tests"));
     RealizeChordSymbols::realizeChordSymbols(score->transactionManager()->currentOrDummyTransaction(), score);
     score->endCmd();
-    test_post(score, u"realize-triplet");
+    test_post(score, "realize-triplet");
 }
 
 //---------------------------------------------------------
@@ -353,13 +396,14 @@ TEST_F(Engraving_ChordSymbolTests, testRealizeTriplet)
 //---------------------------------------------------------
 TEST_F(Engraving_ChordSymbolTests, testRealizeDuration)
 {
-    MasterScore* score = test_pre(u"realize-duration");
+    MasterScore* score = test_pre("realize-duration");
+    ASSERT_TRUE(score);
     //realize all chord symbols
     selectAllChordSymbols(score);
     score->startCmd(TranslatableString::untranslatable("Engraving chord symbol tests"));
     RealizeChordSymbols::realizeChordSymbols(score->transactionManager()->currentOrDummyTransaction(), score);
     score->endCmd();
-    test_post(score, u"realize-duration");
+    test_post(score, "realize-duration");
 }
 
 //---------------------------------------------------------
@@ -368,17 +412,19 @@ TEST_F(Engraving_ChordSymbolTests, testRealizeDuration)
 //---------------------------------------------------------
 TEST_F(Engraving_ChordSymbolTests, testRealizeJazz)
 {
-    MasterScore* score = test_pre(u"realize-jazz");
+    MasterScore* score = test_pre("realize-jazz");
+    ASSERT_TRUE(score);
     //realize all chord symbols
     selectAllChordSymbols(score);
     score->startCmd(TranslatableString::untranslatable("Engraving chord symbol tests"));
     RealizeChordSymbols::realizeChordSymbols(score->transactionManager()->currentOrDummyTransaction(), score);
     score->endCmd();
-    test_post(score, u"realize-jazz");
+    test_post(score, "realize-jazz");
 }
 
 TEST_F(Engraving_ChordSymbolTests, testNashvilleNumbers) {
-    MasterScore* score = test_pre(u"nashville-numbers");
+    MasterScore* score = test_pre("nashville-numbers");
+    ASSERT_TRUE(score);
     selectAllChordSymbols(score);
 
     static const std::array<std::pair<int, String>, 23> tpcAndExtension { {
@@ -445,18 +491,18 @@ TEST_F(Engraving_ChordSymbolTests, testParserSuffix)
 
 TEST_F(Engraving_ChordSymbolTests, testAddHarmonyToFretDiagram)
 {
-    MasterScore* score = ScoreRW::readScore(CHORDSYMBOL_DATA_DIR + u"add-to-fret" + ".mscz");
-    EXPECT_TRUE(score);
+    MasterScore* score = ScoreRW::readScore(CHORDSYMBOL_DATA_DIR + "add-to-fret" + ".mscz");
+    ASSERT_TRUE(score);
     score->doLayout();
 
     Measure* firstMeasure = score->firstMeasure();
     Segment* firstSeg = firstMeasure->findFirstR(SegmentType::ChordRest, Fraction(0, 1));
     FretDiagram* fretDiag = toFretDiagram(firstSeg->findAnnotation(ElementType::FRET_DIAGRAM, 0, 0));
-    EXPECT_TRUE(fretDiag);
+    ASSERT_TRUE(fretDiag);
 
     score->addText(TextStyleType::HARMONY_A, fretDiag);
 
-    EXPECT_TRUE(fretDiag->harmony());
+    ASSERT_TRUE(fretDiag->harmony());
 
     delete score;
 }

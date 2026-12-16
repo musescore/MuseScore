@@ -32,7 +32,7 @@
 
 using namespace mu::engraving;
 
-static const String GUITARPRO_DIR(u"guitarbendimporter_data/");
+static const muse::io::path_t GUITARPRO_DIR("guitarbendimporter_data/");
 
 namespace mu::iex::guitarpro {
 extern Err importGTP(MasterScore*, muse::io::IODevice* io, const muse::modularity::ContextPtr& iocCtx, bool experimental = false);
@@ -40,7 +40,7 @@ class GuitarBendImporter_Tests : public ::testing::Test, public muse::Contextabl
 {
 public:
     GuitarBendImporter_Tests();
-    void gpReadTest(const String& folderName, const String& extension);
+    void gpReadTest(const muse::io::path_t& folderName, const char* extension);
 };
 
 GuitarBendImporter_Tests::GuitarBendImporter_Tests()
@@ -48,10 +48,10 @@ GuitarBendImporter_Tests::GuitarBendImporter_Tests()
 {
 }
 
-void GuitarBendImporter_Tests::gpReadTest(const String& fileName, const String& extension)
+void GuitarBendImporter_Tests::gpReadTest(const muse::io::path_t& fileName, const char* extension)
 {
-    String gpFileName = GUITARPRO_DIR + fileName + u"." + extension;
-    String refFileName = GUITARPRO_DIR + fileName + u"-" + extension + u".mscx";
+    muse::io::path_t gpFileName = GUITARPRO_DIR + fileName + "." + extension;
+    muse::io::path_t refFileName = GUITARPRO_DIR + fileName + "-" + extension + ".mscx";
 
     auto importFunc = [](MasterScore* score, const muse::io::path_t& path) -> Err {
         muse::io::File file(path);
@@ -60,318 +60,318 @@ void GuitarBendImporter_Tests::gpReadTest(const String& fileName, const String& 
 
     MasterScore* score = ScoreRW::readScore(gpFileName, false, importFunc);
     EXPECT_TRUE(score);
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"guitarbend-" + fileName + u"-" + extension + u".mscx", refFileName));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "guitarbend-" + fileName + "-" + extension + ".mscx", refFileName));
 
     delete score;
 }
 
 TEST_F(GuitarBendImporter_Tests, gpSlightBend) {
-    gpReadTest(u"slight_bend", u"gp");
+    gpReadTest("slight_bend", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gp5SlightBend) {
-    gpReadTest(u"slight_bend", u"gp5");
+    gpReadTest("slight_bend", "gp5");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpPrebend) {
-    gpReadTest(u"prebend", u"gp");
+    gpReadTest("prebend", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gp5Prebend) {
-    gpReadTest(u"prebend", u"gp5");
+    gpReadTest("prebend", "gp5");
 }
 
 // TODO: primary staff is ok, in linked staff notes are mixed
 TEST_F(GuitarBendImporter_Tests, DISABLED_gpTiedBendChord) {
-    gpReadTest(u"tied_bend_chord", u"gp");
+    gpReadTest("tied_bend_chord", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpSlightBendChord) {
-    gpReadTest(u"slight_bend_chord", u"gp");
+    gpReadTest("slight_bend_chord", "gp");
 }
 
 // TODO: primary staff is ok, in linked staff notes are mixed
 TEST_F(GuitarBendImporter_Tests, DISABLED_gpPrebendChord) {
-    gpReadTest(u"prebend_chord", u"gp");
+    gpReadTest("prebend_chord", "gp");
 }
 
 #ifdef SPLIT_CHORD_DURATIONS
 TEST_F(GuitarBendImporter_Tests, gpBend_1) {
-    gpReadTest(u"bend_1", u"gp");
+    gpReadTest("bend_1", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpBend_2) {
-    gpReadTest(u"bend_2", u"gp");
+    gpReadTest("bend_2", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpBend_3) {
-    gpReadTest(u"bend_3", u"gp");
+    gpReadTest("bend_3", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpBend_4) {
-    gpReadTest(u"bend_4", u"gp");
+    gpReadTest("bend_4", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpBendRelease_1) {
-    gpReadTest(u"bend+release_1", u"gp");
+    gpReadTest("bend+release_1", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpPrebendBend) {
-    gpReadTest(u"prebend+bend", u"gp");
+    gpReadTest("prebend+bend", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpTiedBend_1) {
-    gpReadTest(u"tied_bend_1", u"gp");
+    gpReadTest("tied_bend_1", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpTiedBend_2) {
-    gpReadTest(u"tied_bend_2", u"gp");
+    gpReadTest("tied_bend_2", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpTiedPrebendBend) {
-    gpReadTest(u"tied_prebend+bend", u"gp");
+    gpReadTest("tied_prebend+bend", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpBendRelease2Notes) {
-    gpReadTest(u"bend_release_2_notes", u"gp");
+    gpReadTest("bend_release_2_notes", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpBendRelease3Notes) {
-    gpReadTest(u"bend_release_3_notes", u"gp");
+    gpReadTest("bend_release_3_notes", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpBendsCombinations) {
-    gpReadTest(u"bends_combinations", u"gp");
+    gpReadTest("bends_combinations", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpTuples1Bend) {
-    gpReadTest(u"tuples_1_bend", u"gp");
+    gpReadTest("tuples_1_bend", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpTuplesTiedBends) {
-    gpReadTest(u"tuples_tied_bends", u"gp");
+    gpReadTest("tuples_tied_bends", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDottedDurations) {
-    gpReadTest(u"dotted_durations", u"gp");
+    gpReadTest("dotted_durations", "gp");
 }
 #else
 TEST_F(GuitarBendImporter_Tests, gpSimpleBend) {
-    gpReadTest(u"simple_bend", u"gp");
+    gpReadTest("simple_bend", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpBendRelease) {
-    gpReadTest(u"bend_release", u"gp");
+    gpReadTest("bend_release", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpPrebendBend) {
-    gpReadTest(u"prebend_bend", u"gp");
+    gpReadTest("prebend_bend", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpSimpleBendChord) {
-    gpReadTest(u"simple_bend_chord", u"gp");
+    gpReadTest("simple_bend_chord", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpBendsTied1) {
-    gpReadTest(u"bends_tied_1", u"gp");
+    gpReadTest("bends_tied_1", "gp");
 }
 TEST_F(GuitarBendImporter_Tests, gpBendsTied2) {
-    gpReadTest(u"bends_tied_2", u"gp");
+    gpReadTest("bends_tied_2", "gp");
 }
 TEST_F(GuitarBendImporter_Tests, gpBendsTied3) {
-    gpReadTest(u"bends_tied_3", u"gp");
+    gpReadTest("bends_tied_3", "gp");
 }
 TEST_F(GuitarBendImporter_Tests, gpBendHold) {
-    gpReadTest(u"bend_hold", u"gp");
+    gpReadTest("bend_hold", "gp");
 }
 TEST_F(GuitarBendImporter_Tests, gpBendOnTuplet) {
-    gpReadTest(u"bend_on_tuplet", u"gp");
+    gpReadTest("bend_on_tuplet", "gp");
 }
 TEST_F(GuitarBendImporter_Tests, gpBendOnUnequalChords) {
-    gpReadTest(u"bend_on_unequal_chords", u"gp");
+    gpReadTest("bend_on_unequal_chords", "gp");
 }
 TEST_F(GuitarBendImporter_Tests, gpGraceChordDiffBends) {
-    gpReadTest(u"grace_chord_diff_bends", u"gp");
+    gpReadTest("grace_chord_diff_bends", "gp");
 }
 TEST_F(GuitarBendImporter_Tests, gpTiedBendsReleaseOrHold) {
-    gpReadTest(u"tied_bends_release_or_hold", u"gp");
+    gpReadTest("tied_bends_release_or_hold", "gp");
 }
 TEST_F(GuitarBendImporter_Tests, gpBendReleaseGraceAfter) {
-    gpReadTest(u"bends_release_grace_after", u"gp");
+    gpReadTest("bends_release_grace_after", "gp");
 }
 TEST_F(GuitarBendImporter_Tests, gpPrebendReleaseBend) {
-    gpReadTest(u"prebend_release_bend", u"gp");
+    gpReadTest("prebend_release_bend", "gp");
 }
 TEST_F(GuitarBendImporter_Tests, gpSlightBendTied) {
-    gpReadTest(u"slight_bend_tied", u"gp");
+    gpReadTest("slight_bend_tied", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpSlightBendHold) {
-    gpReadTest(u"slight_bend_hold", u"gp");
+    gpReadTest("slight_bend_hold", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpTiedBendTieBack) {
-    gpReadTest(u"tied_bend_tieback", u"gp");
+    gpReadTest("tied_bend_tieback", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpTiedChordSlightBend) {
-    gpReadTest(u"tied_chord_slight_bend", u"gp");
+    gpReadTest("tied_chord_slight_bend", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpBendChordTied) {
-    gpReadTest(u"bend_chord_tied", u"gp");
+    gpReadTest("bend_chord_tied", "gp");
 }
 #endif
 
 TEST_F(GuitarBendImporter_Tests, gpSimpleDive) {
-    gpReadTest(u"simple_dive", u"gp");
+    gpReadTest("simple_dive", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpxSimpleDive) {
-    gpReadTest(u"simple_dive", u"gpx");
+    gpReadTest("simple_dive", "gpx");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveDownUp) {
-    gpReadTest(u"dive_down_up", u"gp");
+    gpReadTest("dive_down_up", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveChord) {
-    gpReadTest(u"dive_chord", u"gp");
+    gpReadTest("dive_chord", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveHarmonic) {
-    gpReadTest(u"dive_harmonic", u"gp");
+    gpReadTest("dive_harmonic", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveWithPrebend) {
-    gpReadTest(u"dive_with_prebend", u"gp");
+    gpReadTest("dive_with_prebend", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDivesMulti) {
-    gpReadTest(u"dives_multi", u"gp");
+    gpReadTest("dives_multi", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpPredive) {
-    gpReadTest(u"predive", u"gp");
+    gpReadTest("predive", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpPrediveDive) {
-    gpReadTest(u"predive_dive", u"gp");
+    gpReadTest("predive_dive", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpPrediveRelease) {
-    gpReadTest(u"predive_release", u"gp");
+    gpReadTest("predive_release", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpPrediveNonNeutral) {
-    gpReadTest(u"predive_non_neutral", u"gp");
+    gpReadTest("predive_non_neutral", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpSimpleDiveTied) {
-    gpReadTest(u"simple_dive_tied", u"gp");
+    gpReadTest("simple_dive_tied", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveHold) {
-    gpReadTest(u"dive_hold", u"gp");
+    gpReadTest("dive_hold", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveAcrossMeasure) {
-    gpReadTest(u"dive_across_measure", u"gp");
+    gpReadTest("dive_across_measure", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveContinuedWhammy) {
-    gpReadTest(u"dive_continued_whammy", u"gp");
+    gpReadTest("dive_continued_whammy", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveTwoBeats) {
-    gpReadTest(u"dive_two_beats", u"gp");
+    gpReadTest("dive_two_beats", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveTwoBeats2) {
-    gpReadTest(u"dive_two_beats_2", u"gp");
+    gpReadTest("dive_two_beats_2", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveWithRest) {
-    gpReadTest(u"dive_with_rest", u"gp");
+    gpReadTest("dive_with_rest", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveWithRestMultiTrack) {
-    gpReadTest(u"dive_with_rest_2", u"gp");
+    gpReadTest("dive_with_rest_2", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveDipMultiple) {
-    gpReadTest(u"dive_dip_multiple", u"gp");
+    gpReadTest("dive_dip_multiple", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveHarmonicSolo) {
-    gpReadTest(u"dive_harmonic_solo", u"gp");
+    gpReadTest("dive_harmonic_solo", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpPrediveDiveSameSign) {
-    gpReadTest(u"predive_dive_same_sign", u"gp");
+    gpReadTest("predive_dive_same_sign", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveChordReturn) {
-    gpReadTest(u"dive_chord_return", u"gp");
+    gpReadTest("dive_chord_return", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveTiedReturn) {
-    gpReadTest(u"dive_tied_return", u"gp");
+    gpReadTest("dive_tied_return", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveTiedPrediveReturn) {
-    gpReadTest(u"dive_tied_predive_return", u"gp");
+    gpReadTest("dive_tied_predive_return", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveReturnDifferentFret) {
-    gpReadTest(u"dive_return_different_fret", u"gp");
+    gpReadTest("dive_return_different_fret", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveReturnTied) {
-    gpReadTest(u"dive_return_tied", u"gp");
+    gpReadTest("dive_return_tied", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveReturnTiedDip) {
-    gpReadTest(u"dive_return_tied_dip", u"gp");
+    gpReadTest("dive_return_tied_dip", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveReturnTiedDipChain) {
-    gpReadTest(u"dive_return_tied_dip_chain", u"gp");
+    gpReadTest("dive_return_tied_dip_chain", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveTiedDip) {
-    gpReadTest(u"dive_tied_dip", u"gp");
+    gpReadTest("dive_tied_dip", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveDipTiedContinuation) {
-    gpReadTest(u"dive_dip_tied_continuation", u"gp");
+    gpReadTest("dive_dip_tied_continuation", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveReturnNeutralPitch) {
-    gpReadTest(u"dive_return_neutral_pitch", u"gp");
+    gpReadTest("dive_return_neutral_pitch", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveGlissando) {
-    gpReadTest(u"dive_glissando", u"gp");
+    gpReadTest("dive_glissando", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveReturnUpGlissando) {
-    gpReadTest(u"dive_return_up_glissando", u"gp");
+    gpReadTest("dive_return_up_glissando", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveBend) {
-    gpReadTest(u"dive_bend", u"gp");
+    gpReadTest("dive_bend", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveCrossZeroUp) {
-    gpReadTest(u"dive_cross_zero_up", u"gp");
+    gpReadTest("dive_cross_zero_up", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpDiveArtificialHarmonic) {
-    gpReadTest(u"dive_artificial_harmonic", u"gp");
+    gpReadTest("dive_artificial_harmonic", "gp");
 }
 
 TEST_F(GuitarBendImporter_Tests, gpPrediveWithGrace) {
-    gpReadTest(u"predive_with_grace", u"gp");
+    gpReadTest("predive_with_grace", "gp");
 }
 }

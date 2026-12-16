@@ -21,6 +21,7 @@
  */
 #include "read410.h"
 
+#include "../editing/editerror.h"
 #include "../editing/mscoreview.h"
 #include "../editing/noteinput.h"
 #include "../editing/paste.h"
@@ -355,12 +356,11 @@ bool Read410::preparePasteDurationElement(Score* score, const Fraction& tick, co
     return true;
 }
 
-bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
+void Read410::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fraction scale)
 {
     assert(dst->isType(SegmentType::Duration));
 
     Score* score = dst->score();
-    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
 
     ReadContext ctx(score);
     ctx.setPasteMode(true);
@@ -403,7 +403,8 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
         }
         if (doScale && !TDuration(tickLen).isValid()) {
             LOGD("Can't paste: invalid duration %d/%d", tickLen.numerator(), tickLen.denominator());
-            return false;
+            tx.fail();
+            return;
         }
 
         Fraction oEndTick = dstTick + oTickLen;
@@ -443,8 +444,8 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                 if (mTimeStretch != Fraction(1, 1)) {
                     LOGD("Can't paste due to different time stretch ratios (src time stretch: 1/1, dst time stretch: %d/%d)",
                          mTimeStretch.numerator(), mTimeStretch.denominator());
-                    MScore::setError(MsError::DEST_LOCAL_TIME_SIGNATURE);
-                    return false;
+                    tx.fail(EditError::DEST_LOCAL_TIME_SIGNATURE);
+                    return;
                 }
             }
 
@@ -475,7 +476,8 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                         Fraction ticksScaled = tuplet->ticks() * scale;
                         if (!TDuration(ticksScaled).isValid()) {
                             LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                            return false;
+                            tx.fail();
+                            return;
                         }
                         tuplet->setTicks(ticksScaled);
                         tuplet->setBaseLen(tuplet->baseLen().fraction() * scale);
@@ -488,8 +490,8 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                         if (oldTuplet && oldTuplet->elements().empty()) {
                             delete oldTuplet;
                         }
-                        MScore::setError(MsError::TUPLET_CROSSES_BAR);
-                        return false;
+                        tx.fail(EditError::TUPLET_CROSSES_BAR);
+                        return;
                     }
                     if (!tuplet->tuplet()) {
                         IF_ASSERT_FAILED(preparePasteDurationElement(score, tick, tuplet->actualTicksAt(tick), tuplet->track())) {
@@ -543,7 +545,8 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                             Fraction ticksScaled = cr->ticks() * scale;
                             if (!TDuration(ticksScaled).isValid()) {
                                 LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                                return false;
+                                tx.fail();
+                                return;
                             }
                             cr->setTicks(ticksScaled);
                             cr->setDurationType(cr->durationTypeTicks() * scale);
@@ -573,15 +576,16 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                                     Fraction ticksScaled = tremolo->durationType().ticks() * scale;
                                     if (!TDuration(ticksScaled).isValid()) {
                                         LOGD("Can't paste: invalid duration %d/%d", ticksScaled.numerator(), ticksScaled.denominator());
-                                        return false;
+                                        tx.fail();
+                                        return;
                                     }
                                     tremolo->setDurationType(ticksScaled);
                                 }
                                 Fraction tremoloEndTick = tick + chord->actualTicksAt(tick);
                                 Fraction measureEndTick = score->tick2measure(tick)->endTick();
                                 if (tremoloEndTick > measureEndTick) {
-                                    MScore::setError(MsError::DEST_TREMOLO);
-                                    return false;
+                                    tx.fail(EditError::DEST_TREMOLO);
+                                    return;
                                 }
                             }
                             for (size_t i = 0; i < graceNotes.size(); ++i) {
@@ -725,7 +729,6 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                     Clef* clef = Factory::createClef(segment);
                     TRead::read(clef, e, ctx);
                     clef->setTrack(ctx.track());
-                    clef->setOwnershipParent(segment);
                     score->undoChangeElement(segment->element(ctx.track()), clef);
                 } else if (tag == "Breath") {
                     Fraction tick = doScale ? (ctx.tick() - dstTick) * scale + dstTick : ctx.tick();
@@ -738,7 +741,6 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
                     breath->setTrack(ctx.track());
                     breath->setPlacement(breath->track() & 1 ? PlacementV::BELOW : PlacementV::ABOVE);
                     TRead::read(breath, e, ctx);
-                    breath->setOwnershipParent(segment);
                     score->undoChangeElement(segment->element(ctx.track()), breath);
                 } else if (tag == "Beam") {
                     Beam* beam = Factory::createBeam(score);
@@ -867,7 +869,6 @@ bool Read410::pasteStaff(XmlReader& e, Segment* dst, staff_idx_t dstStaff, Fract
             score->m_selection.setState(SelState::RANGE);
         }
     }
-    return true;
 }
 
 void Read410::pasteSymbols(XmlReader& e, ChordRest* dst)
@@ -959,7 +960,7 @@ void Read410::pasteSymbols(XmlReader& e, ChordRest* dst)
                     continue;
                 }
 
-                Fermata* b = Factory::createFermata(score->dummy()->segment());
+                Fermata* b = Factory::createFermata(score->dummy());
                 b->setTrack(destTrack);
                 TRead::read(b, e, ctx);
                 b->setTrack(destTrack);
@@ -979,7 +980,7 @@ void Read410::pasteSymbols(XmlReader& e, ChordRest* dst)
                     continue;
                 }
 
-                Breath* b = Factory::createBreath(score->dummy()->segment());
+                Breath* b = Factory::createBreath(score->dummy());
                 b->setTrack(destTrack);
                 TRead::read(b, e, ctx);
                 b->setTrack(destTrack);
@@ -1072,7 +1073,6 @@ void Read410::pasteSymbols(XmlReader& e, ChordRest* dst)
                     el->setTrack(trackZeroVoice(destTrack));
                     TRead::read(el, e, ctx);
                     el->setTrack(trackZeroVoice(destTrack));
-                    el->setOwnershipParent(seg);
                     score->undoAddElement(el);
                 }
             } else if (tag == "Lyrics" || tag == "FiguredBass") {
@@ -1121,7 +1121,6 @@ void Read410::pasteSymbols(XmlReader& e, ChordRest* dst)
                     el->setTrack(destTrack);
                     TRead::read(el, e, ctx);
                     el->setTrack(destTrack);
-                    el->setOwnershipParent(cr);
                     score->undoAddElement(el);
                 } else if (tag == "FiguredBass") {
                     // FiguredBass always belongs to first staff voice
@@ -1216,11 +1215,7 @@ void Read410::pasteSymbols(XmlReader& e, ChordRest* dst)
 
 void Read410::readTremoloCompat(compat::TremoloCompat* tc, XmlReader& xml)
 {
-    IF_ASSERT_FAILED(tc->parent) {
-        return;
-    }
-
-    ReadContext ctx(tc->parent->score());
+    ReadContext ctx(static_cast<EngravingObject*>(tc->parent)->score());
     ctx.setPasteMode(true);
     TRead::read(tc, xml, ctx);
 }

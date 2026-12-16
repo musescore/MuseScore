@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<museScore version="5.00">
+<museScore version="4.80">
   <Score>
     <eid>B_B</eid>
     <Division>480</Division>
@@ -572,7 +572,7 @@
               <eid>dB_dB</eid>
               <placement>above</placement>
               <durationType>measure</durationType>
-              <duration>4/4</duration>
+              <duration>16/4</duration>
               </Rest>
             </voice>
           </Measure>

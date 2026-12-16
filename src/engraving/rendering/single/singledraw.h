@@ -43,6 +43,7 @@ class BagpipeEmbellishment;
 class BarLine;
 class Beam;
 class Bend;
+class BoxLineSegment;
 class Bracket;
 class Breath;
 
@@ -129,6 +130,7 @@ class Spacer;
 class StaffLines;
 class StaffState;
 class StaffText;
+class StaveSharingChange;
 class StaveSharingLabel;
 class StaffTypeChange;
 class Stem;
@@ -186,6 +188,7 @@ private:
     static void draw(const BarLine* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const Beam* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const Bend* item, muse::draw::Painter* painter, const PaintOptions& opt);
+    static void draw(const BoxLineSegment* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const Bracket* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const Breath* item, muse::draw::Painter* painter, const PaintOptions& opt);
 
@@ -256,6 +259,7 @@ private:
     static void draw(const StaffLines* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const StaffState* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const StaffText* item, muse::draw::Painter* painter, const PaintOptions& opt);
+    static void draw(const StaveSharingChange* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const StaveSharingLabel* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const StaffTypeChange* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const Stem* item, muse::draw::Painter* painter, const PaintOptions& opt);

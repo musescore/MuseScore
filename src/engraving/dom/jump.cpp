@@ -29,7 +29,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -66,7 +65,7 @@ const std::vector<JumpTypeTableItem> jumpTypeTable {
 //   Jump
 //---------------------------------------------------------
 
-Jump::Jump(Measure* parent)
+Jump::Jump(DummyParentOr<Measure> parent)
     : TextBase(ElementType::JUMP, parent, TextStyleType::REPEAT_RIGHT, ElementFlag::MOVABLE | ElementFlag::SYSTEM | ElementFlag::ON_STAFF)
 {
     initElementStyle(&jumpStyle);

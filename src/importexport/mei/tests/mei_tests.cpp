@@ -27,8 +27,10 @@
 #include "engraving/tests/utils/scorerw.h"
 #include "engraving/tests/utils/scorecomp.h"
 
+#include "engraving/compat/scoreaccess.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/excerpt.h"
+#include "engraving/dom/mscore.h"
 
 #include "modularity/ioc.h"
 #include "importexport/mei/imeiconfiguration.h"
@@ -37,7 +39,7 @@
 
 using namespace mu::engraving;
 
-static const String MEI_DIR(u"data/");
+static const muse::io::path_t MEI_DIR("data/");
 
 ////////////////////////////////////////////////////////////////
 // Set to true to re-generate the MuseScore reference test files
@@ -48,15 +50,13 @@ namespace mu::iex::mei {
 class Mei_Tests : public ::testing::Test
 {
 public:
-    void meiReadTest(const char* file);
+    void meiReadTest(const muse::io::path_t& fileName);
 
     inline static bool s_generateReferenceFile = BUILD_MSCORE_REF_FILE;
 };
 
-void Mei_Tests::meiReadTest(const char* file)
+void Mei_Tests::meiReadTest(const muse::io::path_t& fileName)
 {
-    String fileName = String::fromUtf8(file);
-
     auto importFunc = [](MasterScore* score, const muse::io::path_t& path) -> Err {
         MeiReader meiReader(nullptr);
         return meiReader.import(score, path);
@@ -68,26 +68,58 @@ void Mei_Tests::meiReadTest(const char* file)
     };
 
     // Load the .mei file
-    MasterScore* score = ScoreRW::readScore(MEI_DIR + fileName + u".mei", false, importFunc);
+    MasterScore* score = ScoreRW::readScore(MEI_DIR + fileName + ".mei", false, importFunc);
     EXPECT_TRUE(score);
 
     // Flag to be turned on to generate the test reference .mscx files from the .mei
     if (s_generateReferenceFile) {
-        bool res = ScoreRW::saveScore(score, ScoreRW::rootPath() + u"/" + MEI_DIR + fileName + u".mscx");
+        bool res = ScoreRW::saveScore(score, ScoreRW::rootPath().appendingComponent(MEI_DIR) + fileName + ".mscx");
         EXPECT_TRUE(res);
         return;
     }
 
     // Compare with the reference MuseScore file
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + u".mscx", MEI_DIR + fileName + u".mscx"));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + ".mscx", MEI_DIR + fileName + ".mscx"));
 
     // Save the .mei file for round trip testing
-    bool output = ScoreRW::saveScore(score,  fileName + u".test.mei", exportFunc);
+    bool output = ScoreRW::saveScore(score,  fileName + ".test.mei", exportFunc);
     EXPECT_TRUE(output);
     delete score;
 
     // Compare the mei files
-    EXPECT_TRUE(ScoreComp::compareFiles(fileName + u".test.mei", ScoreRW::rootPath() + u"/" + MEI_DIR + fileName + u".mei"));
+    EXPECT_TRUE(ScoreComp::compareFiles(fileName + ".test.mei", ScoreRW::rootPath().appendingComponent(MEI_DIR) + fileName + ".mei"));
+}
+
+//! Reads a file whose import reports problems (it is not MEI Basic)
+static muse::Ret readMeiWithWarnings(bool forceMode)
+{
+    // The problems are reported to the user only when there is one
+    MScore::noGui = false;
+
+    MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(muse::modularity::globalCtx());
+    MeiReader meiReader(nullptr);
+    MeiReader::Options options { { project::INotationReader::OptionKey::ForceMode, muse::Val(forceMode) } };
+    muse::Ret ret = meiReader.read(score, ScoreRW::rootPath().appendingComponent(MEI_DIR) + "warnings-01.mei", options);
+    delete score;
+
+    MScore::noGui = true;
+
+    return ret;
+}
+
+TEST_F(Mei_Tests, readWithWarnings_NotForced_ReportsTheProblems) {
+    muse::Ret ret = readMeiWithWarnings(/*forceMode*/ false);
+
+    EXPECT_EQ(ret.code(), int(Err::FileCorrupted));
+
+    //! The problems are the details, the message for the user is up to the caller
+    EXPECT_NE(ret.text().find("does not seem to be a MEI Basic version"), std::string::npos);
+}
+
+TEST_F(Mei_Tests, readWithWarnings_Forced_Reads) {
+    muse::Ret ret = readMeiWithWarnings(/*forceMode*/ true);
+
+    EXPECT_TRUE(ret);
 }
 
 TEST_F(Mei_Tests, mei_accid_01) {

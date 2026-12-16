@@ -22,7 +22,10 @@
 
 #pragma once
 
+#include "modularity/ioc.h"
+
 #include "../inotationselection.h"
+#include "../view/viewtypes.h"
 
 #include "igetscore.h"
 #include "../notationtypes.h"
@@ -55,15 +58,17 @@ public:
 class NotationSelection : public INotationSelection
 {
 public:
+
     NotationSelection(IGetScore* getScore, IInteractionForSelection* interaction);
 
     bool isNone() const override;
+    bool isSingle() const override;
     bool isRange() const override;
     SelectionState state() const override;
 
     muse::Ret canCopy() const override;
     muse::ByteArray mimeData() const override;
-    QMimeData* qMimeData() const override;
+    muse::String mimeType() const override;
 
     engraving::EngravingItem* element() const override;
     const std::vector<engraving::EngravingItem*>& elements() const override;
@@ -80,14 +85,17 @@ public:
 
     mu::engraving::MeasureBase* startMeasureBase() const override;
     mu::engraving::MeasureBase* endMeasureBase() const override;
+    std::vector<mu::engraving::MeasureBase*> measureBasesInSelection() const override;
     std::vector<mu::engraving::System*> selectedSystems() const override;
     std::vector<mu::engraving::Page*> pagesContainingSelection() const override;
 
     bool elementsSelected(const mu::engraving::ElementTypeSet& types) const override;
+    bool isOnSharedStave() const override;
 
-    void select(SelectionTarget target);
-    void addToSelection(SelectionTarget target);
-    void select(const std::vector<EngravingItem*>& elements, SelectType type = SelectType::REPLACE, staff_idx_t staffIndex = 0);
+    muse::Ret select(SelectionTarget target);
+    muse::Ret addToSelection(SelectionTarget target);
+    muse::Ret select(const std::vector<EngravingItem*>& items, SelectType type = SelectType::REPLACE, staff_idx_t staffIdx = 0,
+                     KeyboardModifiers modifiers = {});
     void clearSelection();
     muse::async::Notification selectionChanged() const;
     void notifyAboutSelectionChangedIfNeed();
@@ -96,12 +104,14 @@ public:
 private:
     mu::engraving::Score* score() const;
 
-    void doSelect(const std::vector<EngravingItem*>& elements, SelectType type, engraving::staff_idx_t staffIndex = 0);
+    void doSelect(const std::vector<EngravingItem*>& elements, SelectType type, engraving::staff_idx_t staffIndex = 0,
+                  KeyboardModifiers modifiers = {});
 
     void selectElementsWithSameTypeOnSegment(mu::engraving::ElementType elementType, mu::engraving::Segment* segment);
     void selectFirstElement(bool frame = false);
     void selectLastElement();
     void addToSelection(MoveDirection d, MoveSelectionType type);
+    void expandSelection(SelectionTarget target);
     void moveElementSelection(MoveDirection d);
     void moveStringSelection(MoveDirection d);
     void moveSegmentSelection(MoveDirection d);

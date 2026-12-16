@@ -27,9 +27,9 @@
 
 namespace mu::notation {
 class NotationSceneConfiguration;
-class NotationActionController;
-class NotationUiActions;
+class NotationViewConfiguration;
 class MidiInputOutputController;
+class NotationSceneActionController;
 class NotationSceneModule : public muse::modularity::IModuleSetup
 {
 public:
@@ -42,6 +42,7 @@ public:
 
 private:
     std::shared_ptr<NotationSceneConfiguration> m_configuration;
+    std::shared_ptr<NotationViewConfiguration> m_viewConfiguration;
 };
 
 class NotationSceneContext : public muse::modularity::IContextSetup
@@ -51,12 +52,10 @@ public:
         : muse::modularity::IContextSetup(ctx) {}
 
     void registerExports() override;
-    void resolveImports() override;
     void onInit(const muse::IApplication::RunMode& mode) override;
 
 private:
-    std::shared_ptr<NotationActionController> m_actionController;
-    std::shared_ptr<NotationUiActions> m_notationUiActions;
     std::shared_ptr<MidiInputOutputController> m_midiInputOutputController;
+    std::shared_ptr<NotationSceneActionController> m_actionController;
 };
 }

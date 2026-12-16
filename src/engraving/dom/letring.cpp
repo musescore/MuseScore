@@ -22,13 +22,13 @@
 
 #include "letring.h"
 
+#include "dummyparent.h"
 #include "score.h"
 #include "system.h"
 #include "text.h"
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -76,7 +76,7 @@ LetRingSegment::LetRingSegment(LetRing* sp)
 //   LetRing
 //---------------------------------------------------------
 
-LetRing::LetRing(EngravingItem* parent)
+LetRing::LetRing(DummyParent* parent)
     : ChordTextLineBase(ElementType::LET_RING, parent)
 {
     initElementStyle(&letRingStyle);

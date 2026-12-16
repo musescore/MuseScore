@@ -22,7 +22,7 @@
 
 #include "engravingcompat.h"
 
-#include <vector>
+#include <set>
 
 #include "dom/beam.h"
 #include "dom/box.h"
@@ -73,9 +73,17 @@ void EngravingCompat::doPreLayoutCompatIfNeeded(MasterScore* score)
         adjustVBoxDistances(score);
     }
 
+    if (mscVersion < 480) {
+        migrateOversizedNoteheads(score);
+    }
+
     if (mscVersion < 470) {
         pre470TextCompat(score);
         migrateNoteParens(score);
+    }
+
+    if (mscVersion < 480) {
+        resetIneffectiveCenterBetweenStaves(score);
     }
 }
 
@@ -169,6 +177,46 @@ void EngravingCompat::migrateDynamicPosOnVocalStaves(MasterScore* masterScore)
             Spanner* spanner = pair.second;
             if (spanner->isHairpin()) {
                 migrateVoiceAssignmentAndPosition(spanner);
+            }
+        }
+    }
+}
+
+void EngravingCompat::resetIneffectiveCenterBetweenStaves(MasterScore* masterScore)
+{
+    /* Before 4.8, dynamics and hairpins could only be centered between staves of their own part, but
+     * they could carry the property, e.g. if the item was copied from a piano part into a vocal part,
+     * even if it visually had no effect. Now it can also center between vocal staves, so we need to
+     * reset it to keep the old layout. */
+    auto resetIfIneffective = [](EngravingItem* item) {
+        const Part* part = item->part();
+        if (part && part->nstaves() <= 1
+            && item->getProperty(Pid::CENTER_BETWEEN_STAVES).value<AutoOnOff>() == AutoOnOff::ON) {
+            item->resetProperty(Pid::CENTER_BETWEEN_STAVES);
+        }
+    };
+
+    for (Score* score : masterScore->scoreList()) {
+        for (MeasureBase* mb = score->first(); mb; mb = mb->next()) {
+            if (!mb->isMeasure()) {
+                continue;
+            }
+            for (Segment& segment : toMeasure(mb)->segments()) {
+                if (!segment.isChordRestType() && !segment.isTimeTickType()) {
+                    continue;
+                }
+                for (EngravingItem* item : segment.annotations()) {
+                    if (item && (item->isDynamic() || item->isExpression())) {
+                        resetIfIneffective(item);
+                    }
+                }
+            }
+        }
+
+        for (auto pair : score->spanner()) {
+            Spanner* spanner = pair.second;
+            if (spanner->isHairpin()) {
+                resetIfIneffective(spanner);
             }
         }
     }
@@ -322,7 +370,14 @@ void EngravingCompat::migrateNoteParens(MasterScore* masterScore)
     }
 }
 
-static void doMigrateOffset500(EngravingItem* item)
+void EngravingCompat::migrateOversizedNoteheads(MasterScore* masterScore)
+{
+    for (Score* score : masterScore->scoreList()) {
+        CompatUtils::setOversizedNoteheads480(score->style());
+    }
+}
+
+static void doMigrateOffset480(EngravingItem* item)
 {
     if (item->offset().isNull()
         || (!item->isTextBase() && !item->isSpanner() && !item->isSpannerSegment()) || !item->hasVoiceAssignmentProperties()) {
@@ -340,7 +395,7 @@ static void doMigrateOffset500(EngravingItem* item)
     }
 }
 
-void EngravingCompat::migrateOffset500(MasterScore* masterScore)
+void EngravingCompat::migrateOffset480(MasterScore* masterScore)
 {
     for (Score* score : masterScore->scoreList()) {
         for (Spanner* sp : score->spannerList()) {
@@ -348,13 +403,13 @@ void EngravingCompat::migrateOffset500(MasterScore* masterScore)
                 continue;
             }
             sp->setPlacementBasedOnVoiceAssignment(sp->style().styleV(Sid::dynamicsHairpinVoiceBasedPlacement).value<DirectionV>());
-            doMigrateOffset500(sp);
+            doMigrateOffset480(sp);
             for (SpannerSegment* seg : sp->spannerSegments()) {
-                doMigrateOffset500(seg);
+                doMigrateOffset480(seg);
             }
         }
 
-        score->scanElements(doMigrateOffset500);
+        score->scanElements(doMigrateOffset480);
     }
 }
 
@@ -382,10 +437,10 @@ void EngravingCompat::doPostLayoutCompatIfNeeded(MasterScore* score)
         needRelayout |= setLyricLineVisibility(score);
     }
 
-    if (mscVersion < 500) {
-        migrateOffset500(score);
-        AlignmentMigration500::migrateSnappedAndSameItemTypeAlignment(score);
-        AlignmentMigration500::migrateHopoLetterAlignment(score);
+    if (mscVersion < 480) {
+        migrateOffset480(score);
+        AlignmentMigration480::migrateSnappedAndSameItemTypeAlignment(score);
+        AlignmentMigration480::migrateHopoLetterAlignment(score);
         migrateOffsetAfterAutoplace(score);
         needRelayout = true;
     }
@@ -397,12 +452,12 @@ void EngravingCompat::doPostLayoutCompatIfNeeded(MasterScore* score)
 
 static void doMigrateOffsetAfterAutoplace(EngravingItem* item)
 {
-    // Before 5.0, item's were autoplaced from their offset position
-    // After 5.0, offset is applied after autoplace
+    // Before 4.8, item's were autoplaced from their offset position
+    // After 4.8, offset is applied after autoplace
 
     // We can't fix the offset for some types.
     // These are types where layout is spread out in multiple steps and cannot be accurately calculated with one TLayout::layoutItem call.
-    if (item->generated() || !autoplaceAppliesToType(item->type()) || !item->autoplace() || item->offset().isNull()
+    if (item->generated() || !item->autoplaceApplies() || !item->autoplace() || item->offset().isNull()
         || item->isRest()
         || item->isLyrics()
         || item->isLyricsLineSegment()
@@ -561,17 +616,17 @@ void EngravingCompat::applyPre400StyleCompat(MasterScore* masterScore)
     }
 }
 
-// Migrate item centring & alignment. Before 5.0 offsets to one item would move the whole aligned group
+// Migrate item centring & alignment. Before 4.8 offsets to one item would move the whole aligned group
 // From 5.0, offsets are applied after centring & alignment which means items can be individually offset from their group
-// Replicate the appearance of <5.0 scores by giving all items in a centred or aligned group the same offset
+// Replicate the appearance of <4.8 scores by giving all items in a centred or aligned group the same offset
 // These functions collect the same groups of items as are collected in AlignmentLayout & SystemLayout, then set their offset to the highest in the group
 
-bool AlignmentMigration500::rowItemIsAbove(const EngravingItem* item)
+bool AlignmentMigration480::rowItemIsAbove(const EngravingItem* item)
 {
     return item->isArticulationFamily() ? toArticulation(item)->ldata()->up() : item->placeAbove();
 }
 
-void AlignmentMigration500::alignItemOffsetGroup(const std::vector<EngravingItem*>& group)
+void AlignmentMigration480::alignItemOffsetGroup(const std::vector<EngravingItem*>& group)
 {
     if (group.size() < 2) {
         return;
@@ -602,31 +657,7 @@ void AlignmentMigration500::alignItemOffsetGroup(const std::vector<EngravingItem
     }
 }
 
-void AlignmentMigration500::scanConnectedItemsInSnappingChain(EngravingItem* item, const System* system, std::set<EngravingItem*>& visited,
-                                                              std::vector<EngravingItem*>& group)
-{
-    if (muse::contains(visited, item)) {
-        return;
-    }
-    visited.insert(item);
-    group.push_back(item);
-
-    EngravingItem* before = item->ldata()->itemSnappedBefore();
-    while (before && before->findAncestor(ElementType::SYSTEM) == system && !muse::contains(visited, before)) {
-        visited.insert(before);
-        group.push_back(before);
-        before = before->ldata()->itemSnappedBefore();
-    }
-
-    EngravingItem* after = item->ldata()->itemSnappedAfter();
-    while (after && after->findAncestor(ElementType::SYSTEM) == system && !muse::contains(visited, after)) {
-        visited.insert(after);
-        group.push_back(after);
-        after = after->ldata()->itemSnappedAfter();
-    }
-}
-
-void AlignmentMigration500::migrateSnappedAndSameItemTypeAlignment(MasterScore* masterScore)
+void AlignmentMigration480::migrateSnappedAndSameItemTypeAlignment(MasterScore* masterScore)
 {
     // For items aligned by AlignmentLayout::alignItemsWithTheirSnappingChain
     // Used for dynamics, expressions, hairpins, tempo text and gradual tempo change lines
@@ -691,7 +722,11 @@ void AlignmentMigration500::migrateSnappedAndSameItemTypeAlignment(MasterScore* 
             }
             const System* system = toSystem(item->findAncestor(ElementType::SYSTEM));
             std::vector<EngravingItem*> group;
-            scanConnectedItemsInSnappingChain(item, system, visited, group);
+            item->ldata()->scanConnectedItemsInSnappingChain(system, [&visited, &group](EngravingItem* chainItem) {
+                if (visited.insert(chainItem).second) {
+                    group.push_back(chainItem);
+                }
+            });
             alignItemOffsetGroup(group);
         }
 
@@ -710,7 +745,7 @@ void AlignmentMigration500::migrateSnappedAndSameItemTypeAlignment(MasterScore* 
     }
 }
 
-void AlignmentMigration500::migrateHopoLetterAlignment(MasterScore* masterScore)
+void AlignmentMigration480::migrateHopoLetterAlignment(MasterScore* masterScore)
 {
     // For items aligned by AlignmentLayout::alignHopoLetters
     for (Score* score : masterScore->scoreList()) {
