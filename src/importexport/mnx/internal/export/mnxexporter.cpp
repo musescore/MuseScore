@@ -59,7 +59,7 @@ std::optional<mnx::sequence::Event> MnxExporter::mnxEventFromCR(const engraving:
 {
     auto pointer = muse::value(m_crToMnxEvent, cr);
     if (!pointer.empty()) {
-        return mnx::sequence::Event(mnxDocument().root(), pointer);
+        return mnx::sequence::Event(mnxDocument().documentData(), pointer);
     }
     return std::nullopt;
 }

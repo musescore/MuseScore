@@ -72,7 +72,7 @@ std::string exportMnxJson(Score* score)
         return {};
     }
 
-    return exporter.mnxDocument().root()->dump(2);
+    return exporter.mnxDocument().root().dump(2);
 }
 
 MasterScore* importMnxFromJson(const std::string& json, const String& virtualPath)

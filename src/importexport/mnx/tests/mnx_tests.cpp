@@ -66,6 +66,7 @@ bool exportBeamsEnabledForW3c(const std::string& baseName)
 {
     static const std::unordered_set<std::string> testsWithoutBeams {
         "dotted-notes",
+        "drumkit",
         "grace-note",
         "rest-positions",
         "tie-target-type"
@@ -652,6 +653,7 @@ MNX_W3C_EXAMPLE_TEST(beams_secondary_beam_breaks_implied)
 MNX_W3C_EXAMPLE_TEST(bracket_square)
 MNX_W3C_EXAMPLE_TEST(clef_changes)
 MNX_W3C_EXAMPLE_TEST(dotted_notes)
+MNX_W3C_EXAMPLE_TEST(drumkit)
 MNX_W3C_EXAMPLE_TEST(dynamics)
 MNX_W3C_EXAMPLE_TEST(dynamics_accents)
 MNX_W3C_EXAMPLE_TEST(full_measure_rests)
