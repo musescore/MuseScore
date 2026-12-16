@@ -25,14 +25,17 @@
 #include "readcontext.h"
 
 namespace mu::engraving {
-class MeasureBase;
+class Measure;
 }
 
-namespace mu::engraving::read500 {
-class StaffRead
+namespace mu::engraving::read480 {
+class MeasureRead
 {
 public:
 
-    static void readStaff(Score* score, XmlReader&, ReadContext& ctx);
+    static void readMeasure(Measure* measure, XmlReader& xml, ReadContext& ctx, int staffIdx);
+
+private:
+    static void readVoice(Measure* measure, XmlReader& e, ReadContext& ctx, int staffIdx, bool irregular);
 };
 }

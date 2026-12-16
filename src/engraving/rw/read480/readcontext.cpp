@@ -30,7 +30,7 @@
 #include "log.h"
 
 using namespace mu::engraving;
-using namespace mu::engraving::read500;
+using namespace mu::engraving::read480;
 
 ReadContext::ReadContext(Score* score, bool pasteMode)
     : m_score(score), _pasteMode(pasteMode)

@@ -28,9 +28,9 @@ class Score;
 class XmlReader;
 }
 
-namespace mu::engraving::read500 {
+namespace mu::engraving::read480 {
 class ReadContext;
-class Read500 : public rw::IReader
+class Read480 : public rw::IReader
 {
 public:
 
