@@ -105,6 +105,8 @@ public:
 
     muse::async::Notification sharedPartsChanged() const override;
 
+    void setCreatesExcerptsOfNewParts(bool creates);
+
 private:
     mu::engraving::Score* score() const;
 
@@ -145,6 +147,7 @@ private:
     muse::async::Notification m_sharedPartsChanged;
 
     bool m_ignoreUndoStackChanges = false;
+    bool m_createsExcerptsOfNewParts = true;
 
     mutable muse::async::ChangedNotifier<const Part*> m_partChangedNotifier;
     mutable std::map<muse::ID, muse::async::ChangedNotifier<const Staff*> > m_staffChangedNotifierMap;
