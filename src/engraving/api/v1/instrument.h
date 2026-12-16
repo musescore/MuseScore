@@ -395,7 +395,7 @@ class Instrument : public QObject
     /// This instrument's written-to-sounding transposition, in diatonic steps
     /// and chromatic semitones. Negative values indicate downward transposition.
     /// \see apiv1::IntervalWrapper
-    /// \since MuseScore 5.0
+    /// \since MuseScore 4.8
     Q_PROPERTY(apiv1::IntervalWrapper * transpose READ transpose)
 
     /// For fretted instruments, an information about this

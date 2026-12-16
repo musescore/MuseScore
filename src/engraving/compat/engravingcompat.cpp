@@ -184,7 +184,7 @@ void EngravingCompat::migrateDynamicPosOnVocalStaves(MasterScore* masterScore)
 
 void EngravingCompat::resetIneffectiveCenterBetweenStaves(MasterScore* masterScore)
 {
-    /* Before 5.0, dynamics and hairpins could only be centered between staves of their own part, but
+    /* Before 4.8, dynamics and hairpins could only be centered between staves of their own part, but
      * they could carry the property, e.g. if the item was copied from a piano part into a vocal part,
      * even if it visually had no effect. Now it can also center between vocal staves, so we need to
      * reset it to keep the old layout. */
@@ -452,8 +452,8 @@ void EngravingCompat::doPostLayoutCompatIfNeeded(MasterScore* score)
 
 static void doMigrateOffsetAfterAutoplace(EngravingItem* item)
 {
-    // Before 5.0, item's were autoplaced from their offset position
-    // After 5.0, offset is applied after autoplace
+    // Before 4.8, item's were autoplaced from their offset position
+    // After 4.8, offset is applied after autoplace
 
     // We can't fix the offset for some types.
     // These are types where layout is spread out in multiple steps and cannot be accurately calculated with one TLayout::layoutItem call.
@@ -616,9 +616,9 @@ void EngravingCompat::applyPre400StyleCompat(MasterScore* masterScore)
     }
 }
 
-// Migrate item centring & alignment. Before 5.0 offsets to one item would move the whole aligned group
+// Migrate item centring & alignment. Before 4.8 offsets to one item would move the whole aligned group
 // From 5.0, offsets are applied after centring & alignment which means items can be individually offset from their group
-// Replicate the appearance of <5.0 scores by giving all items in a centred or aligned group the same offset
+// Replicate the appearance of <4.8 scores by giving all items in a centred or aligned group the same offset
 // These functions collect the same groups of items as are collected in AlignmentLayout & SystemLayout, then set their offset to the highest in the group
 
 bool AlignmentMigration500::rowItemIsAbove(const EngravingItem* item)

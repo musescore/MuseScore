@@ -1299,7 +1299,7 @@ void SystemLayout::layoutSystemElements(System* system, LayoutContext& ctx)
 
     /* The skyline grows as elements are laid out, so whatever is laid out first ends up closest to the
      * staff. We changed the stacking order of lyrics, from after pedals to before dynamics, so we use
-     * this style to keep compatibility for <5.0 scores. This will no longer be necessary if we implement
+     * this style to keep compatibility for <4.8 scores. This will no longer be necessary if we implement
      * a proper customisable stacking order. */
     const LyricsStackingOrder lyricsStackingOrder = ctx.conf().styleV(Sid::lyricsStackingOrder).value<LyricsStackingOrder>();
 

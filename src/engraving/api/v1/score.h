@@ -444,7 +444,7 @@ public:
      * List of bracket items for staffIdx
      * @method
      * @param {Number} staffIdx Staff index
-     * @since 5.0
+     * @since 4.8
     */
     Q_INVOKABLE QQmlListProperty<EngravingItem> brackets(int staffIdx);
 
