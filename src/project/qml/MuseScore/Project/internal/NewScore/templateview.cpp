@@ -66,12 +66,12 @@ void TemplateView::load(const QString& templatePath)
 
 QString TemplateView::zoomInSequence() const
 {
-    return shortcutsTitleByCommand(ZOOM_IN_COMMAND);
+    return shortcutsTitleByCommand(ZoomInCommand::id);
 }
 
 QString TemplateView::zoomOutSequence() const
 {
-    return shortcutsTitleByCommand(ZOOM_OUT_COMMAND);
+    return shortcutsTitleByCommand(ZoomOutCommand::id);
 }
 
 void TemplateView::adjustCanvas()

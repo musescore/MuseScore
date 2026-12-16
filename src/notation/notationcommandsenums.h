@@ -29,6 +29,7 @@
 #include "notation/notationtypes.h"
 #include "notation/types/automationlane.h"
 #include "notation/types/noteinputtypes.h"
+#include "notation/types/viewmode.h"
 
 namespace mu::notation {
 template<typename E, std::size_t N>
@@ -547,6 +548,15 @@ struct SnapDirectionContract {
         { "next", SnapDirection::Next, "snap to the next item" },
     } };
 };
+
+struct ViewModeContract {
+    static constexpr EnumTable<ViewMode, 4> table { {
+        { "page", ViewMode::PAGE, "page view" },
+        { "float", ViewMode::FLOAT, "floating view" },
+        { "continuous", ViewMode::LINE, "continuous view (horizontal)" },
+        { "single", ViewMode::SYSTEM, "continuous view (vertical)" },
+    } };
+};
 }
 
 namespace muse::rcommand {
@@ -588,6 +598,7 @@ DECLARE_ENUM_CONTRACT(mu::notation::FontStyleContract);
 DECLARE_ENUM_CONTRACT(mu::notation::VerticalAlignmentContract);
 DECLARE_ENUM_CONTRACT(mu::notation::ClefTypeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::SnapDirectionContract);
+DECLARE_ENUM_CONTRACT(mu::notation::ViewModeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::TextMoveDirectionContract);
 DECLARE_ENUM_CONTRACT(mu::notation::SwapDirectionContract);
 DECLARE_ENUM_CONTRACT(mu::notation::HorizontalDirectionContract);

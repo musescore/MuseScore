@@ -29,38 +29,33 @@ using namespace mu::notation;
 using namespace muse;
 using namespace muse::rcommand;
 
-using ViewController = INotationViewController;
-using SceneController = INotationSceneController;
-
 void NotationSceneCommandController::init()
 {
+    using CommandController = NotationSceneCommandController;
+    using ViewController = INotationViewController;
+    using SceneController = INotationSceneController;
+
     // view commands
-    registerViewCommand(ZOOM_IN_COMMAND, &ViewController::zoomIn);
-    registerViewCommand(ZOOM_OUT_COMMAND, &ViewController::zoomOut);
-    registerViewCommand(ZOOM_TO_PAGE_WIDTH_COMMAND, &ViewController::zoomToPageWidth);
-    registerViewCommand(ZOOM_TO_WHOLE_PAGE_COMMAND, &ViewController::zoomToWholePage);
-    registerViewCommand(ZOOM_TO_TWO_PAGES_COMMAND, &ViewController::zoomToTwoPages);
-    registerViewCommand(ZOOM_TO_100_COMMAND, &ViewController::setZoom, 100);
-    registerCommandWithParams(ZOOM_TO_PERCENT_COMMAND, &NotationSceneCommandController::zoomToPercent);
+    registerViewCommand<ZoomInCommand>(&ViewController::zoomIn);
+    registerViewCommand<ZoomOutCommand>(&ViewController::zoomOut);
+    registerViewCommand<ZoomToPageWidthCommand>(&ViewController::zoomToPageWidth);
+    registerViewCommand<ZoomToWholePageCommand>(&ViewController::zoomToWholePage);
+    registerViewCommand<ZoomToTwoPagesCommand>(&ViewController::zoomToTwoPages);
+    registerCommand<ZoomToPercentCommand>(&CommandController::setZoom);
+    registerCommand<SetViewModeCommand>(&CommandController::setViewMode);
 
-    registerViewCommand(VIEW_MODE_PAGE_COMMAND, &ViewController::setViewMode, ViewMode::PAGE);
-    registerViewCommand(VIEW_MODE_FLOAT_COMMAND, &ViewController::setViewMode, ViewMode::FLOAT);
-    registerViewCommand(VIEW_MODE_CONTINUOUS_COMMAND, &ViewController::setViewMode, ViewMode::LINE);
-    registerViewCommand(VIEW_MODE_SINGLE_COMMAND, &ViewController::setViewMode, ViewMode::SYSTEM);
+    registerViewCommand<NextScreenCommand>(&ViewController::nextScreen);
+    registerViewCommand<PrevScreenCommand>(&ViewController::previousScreen);
+    registerViewCommand<NextPageCommand>(&ViewController::nextPage);
+    registerViewCommand<PrevPageCommand>(&ViewController::previousPage);
+    registerViewCommand<TopOfFirstPageCommand>(&ViewController::startOfScore);
+    registerViewCommand<BottomOfLastPageCommand>(&ViewController::endOfScore);
 
-    registerViewCommand(NEXT_SCREEN_COMMAND, &ViewController::nextScreen);
-    registerViewCommand(PREV_SCREEN_COMMAND, &ViewController::previousScreen);
-    registerViewCommand(NEXT_PAGE_COMMAND, &ViewController::nextPage);
-    registerViewCommand(PREV_PAGE_COMMAND, &ViewController::previousPage);
-    registerViewCommand(TOP_OF_FIRST_PAGE_COMMAND, &ViewController::startOfScore);
-    registerViewCommand(BOTTOM_OF_LAST_PAGE_COMMAND, &ViewController::endOfScore);
-
-    registerSceneCommand(CONTEXT_MENU_OF_SELECTION_COMMAND, &SceneController::openContextMenuOfSelection);
-
-    registerSceneCommand(SHOW_SEARCH_COMMAND, &SceneController::showSearch);
+    registerSceneCommand<ContextMenuOfSelectionCommand>(&SceneController::openContextMenuOfSelection);
+    registerSceneCommand<ShowSearchCommand>(&SceneController::showSearch);
 
     // diagnostic commands
-    registerViewCommand(DIAGNOSTIC_VIEW_REDRAW_COMMAND, &ViewController::redrawView);
+    registerViewCommand<DiagnosticViewRedrawCommand>(&ViewController::redrawView);
 }
 
 void NotationSceneCommandController::setSceneController(std::shared_ptr<INotationSceneController> controller)
@@ -83,6 +78,34 @@ bool NotationSceneCommandController::elementHasEditPopup(const engraving::Engrav
     return m_sceneController->elementHasEditPopup(item);
 }
 
+muse::Ret NotationSceneCommandController::setZoom(const ZoomToPercentCommand& command)
+{
+    if (!m_sceneController) {
+        return muse::make_ret(Ret::Code::NotSupported);
+    }
+
+    IF_ASSERT_FAILED(m_sceneController->viewController()) {
+        return muse::make_ret(Ret::Code::NotSupported);
+    }
+
+    m_sceneController->viewController()->setZoom(command.percent);
+    return muse::make_ok();
+}
+
+muse::Ret NotationSceneCommandController::setViewMode(const SetViewModeCommand& command)
+{
+    if (!m_sceneController) {
+        return muse::make_ret(Ret::Code::NotSupported);
+    }
+
+    IF_ASSERT_FAILED(m_sceneController->viewController()) {
+        return muse::make_ret(Ret::Code::NotSupported);
+    }
+
+    m_sceneController->viewController()->setViewMode(command.viewMode);
+    return muse::make_ok();
+}
+
 void NotationSceneCommandController::togglePopupForItemIfSupports(const engraving::EngravingItem* item)
 {
     if (!m_sceneController) {
@@ -92,16 +115,27 @@ void NotationSceneCommandController::togglePopupForItemIfSupports(const engravin
     m_sceneController->togglePopupForItemIfSupports(item);
 }
 
-void NotationSceneCommandController::registerViewCommand(const muse::rcommand::Command& command,
-                                                          void (INotationViewController::* handler)())
+template<muse::rcommand::TypedCommand C>
+void NotationSceneCommandController::registerCommand(muse::Ret (NotationSceneCommandController::* handler)(const C&))
 {
-    commandDispatcher()->onRequest(this, command, [this, command, handler]() {
-        if (!commandsState()->commandState(command).enabled) {
+    commandDispatcher()->onRequest<C>(this, [this, handler](const C& command) {
+        if (!commandsState()->commandState(C::id).enabled) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
 
+        return (this->*handler)(command);
+    });
+}
+
+template<muse::rcommand::TypedCommand C>
+void NotationSceneCommandController::registerViewCommand(void (INotationViewController::* handler)())
+{
+    commandDispatcher()->onRequest<C>(this, [this, handler]() {
         if (!m_sceneController) {
-            LOGE() << "command: " << command.isValid() << " NotSupported, sceneController is null";
+            return muse::make_ret(Ret::Code::NotSupported);
+        }
+
+        IF_ASSERT_FAILED(m_sceneController->viewController()) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
 
@@ -110,70 +144,15 @@ void NotationSceneCommandController::registerViewCommand(const muse::rcommand::C
     });
 }
 
-template<typename P1>
-void NotationSceneCommandController::registerViewCommand(const muse::rcommand::Command& command,
-                                                          void (INotationViewController::* handler)(P1),
-                                                          P1 p1)
+template<muse::rcommand::TypedCommand C>
+void NotationSceneCommandController::registerSceneCommand(void (INotationSceneController::* handler)())
 {
-    commandDispatcher()->onRequest(this, command, [this, command, handler, p1]() {
-        if (!commandsState()->commandState(command).enabled) {
-            return muse::make_ret(Ret::Code::NotSupported);
-        }
-
+    commandDispatcher()->onRequest<C>(this, [this, handler]() {
         if (!m_sceneController) {
-            LOGE() << "command: " << command.isValid() << " NotSupported, sceneController is null";
-            return muse::make_ret(Ret::Code::NotSupported);
-        }
-
-        (m_sceneController->viewController().get()->*handler)(p1);
-        return muse::make_ok();
-    });
-}
-
-void NotationSceneCommandController::registerSceneCommand(const muse::rcommand::Command& command,
-                                                           void (INotationSceneController::* handler)())
-{
-    commandDispatcher()->onRequest(this, command, [this, command, handler]() {
-        if (!commandsState()->commandState(command).enabled) {
-            return muse::make_ret(Ret::Code::NotSupported);
-        }
-
-        if (!m_sceneController) {
-            LOGE() << "command: " << command.isValid() << " NotSupported, sceneController is null";
             return muse::make_ret(Ret::Code::NotSupported);
         }
 
         (m_sceneController.get()->*handler)();
         return muse::make_ok();
     });
-}
-
-void NotationSceneCommandController::registerCommandWithParams(const muse::rcommand::Command& command,
-                                                                muse::Ret (NotationSceneCommandController::* handler)(
-                                                                    const muse::rcommand::Params&))
-{
-    commandDispatcher()->onRequest(this, command, [this, command, handler](const rcommand::Request& request) {
-        if (!commandsState()->commandState(command).enabled) {
-            return rcommand::make_response(request, muse::make_ret(Ret::Code::NotSupported));
-        }
-
-        muse::Ret ret = (this->*handler)(request.params);
-        return rcommand::make_response(request, ret);
-    });
-}
-
-muse::Ret NotationSceneCommandController::zoomToPercent(const muse::rcommand::Params& params)
-{
-    if (!params.contains("percent")) {
-        return muse::make_ret(Ret::Code::BadArgs);
-    }
-
-    if (!m_sceneController) {
-        LOGE() << "command: " << ZOOM_TO_PERCENT_COMMAND.toString() << " NotSupported, sceneController is null";
-        return muse::make_ret(Ret::Code::NotSupported);
-    }
-
-    int zoomPercentage = params.at("percent").toInt();
-    m_sceneController->viewController()->setZoom(zoomPercentage);
-    return muse::make_ok();
 }
