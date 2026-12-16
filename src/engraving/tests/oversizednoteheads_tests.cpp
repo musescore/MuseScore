@@ -189,7 +189,7 @@ TEST_F(Engraving_OversizedNoteheadsTests, olderStyleFileWithoutOversized)
 // A current style file gets the default when it doesn't mention the setting
 TEST_F(Engraving_OversizedNoteheadsTests, currentStyleFile)
 {
-    EXPECT_FALSE(turnedOnByStyleFile("5.00", "Bravura"));
+    EXPECT_FALSE(turnedOnByStyleFile("4.80", "Bravura"));
 }
 
 // A font without oversized noteheads draws its regular ones in their place

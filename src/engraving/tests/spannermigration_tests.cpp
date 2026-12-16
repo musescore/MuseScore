@@ -21,7 +21,7 @@
  */
 
 // ONE-OFF MIGRATION TOOL — not part of the permanent test suite.
-// Converts a single fixture that is marked version="5.00" but still uses the
+// Converts a single fixture that is marked version="4.80" but still uses the
 // pre-EID inline spanner format. read480's reading code has been temporarily
 // reverted (see git commit 3f8a08bbfd) to the pre-EID connector-based reader
 // so that it can still parse these files; the writer is unmodified
