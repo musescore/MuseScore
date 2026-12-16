@@ -40,20 +40,25 @@ Item {
     property bool highlightsNewInstruments: false
 
     function addInstruments(instrumentIdList) {
-        const contentY = instrumentsView.contentY
-        const row = root.instrumentsOnScoreModel.addInstruments(instrumentIdList)
-
-        // The model is reset, which scrolls the list back to the top
-        instrumentsView.contentY = contentY
-        instrumentsView.forceLayout()
-
-        if (row >= 0) {
-            instrumentsView.positionViewAtIndex(row, ListView.Contain)
-        }
+        prv.keepScrollPosition(() => root.instrumentsOnScoreModel.addInstruments(instrumentIdList))
     }
 
     QtObject {
         id: prv
+
+        // change: returns the row to bring into view, or -1
+        function keepScrollPosition(change) {
+            const contentY = instrumentsView.contentY
+            const row = change()
+
+            // The model is reset, which scrolls the list back to the top
+            instrumentsView.contentY = contentY
+            instrumentsView.forceLayout()
+
+            if (row >= 0) {
+                instrumentsView.positionViewAtIndex(row, ListView.Contain)
+            }
+        }
 
         // group id -> expanded; collapsed by default
         property var expandedGroups: ({})
@@ -129,8 +134,6 @@ Item {
         FlatButton {
             id: makeSoloistButton
 
-            Layout.preferredWidth: makeSoloistButton.width
-
             navigation.name: "MakeSoloist"
             navigation.panel: instrumentsView.navigation
             navigation.row: 0
@@ -145,13 +148,11 @@ Item {
             enabled: root.instrumentsOnScoreModel.isSoloistAvailable
 
             onClicked: {
-                root.instrumentsOnScoreModel.toggleSoloistForSelection()
+                prv.keepScrollPosition(() => root.instrumentsOnScoreModel.toggleSoloistForSelection())
             }
         }
 
         FlatButton {
-            Layout.preferredWidth: width
-
             navigation.name: "Delete"
             navigation.panel: instrumentsView.navigation
             navigation.row: 0
@@ -160,10 +161,10 @@ Item {
             icon: IconCode.DELETE_TANK
             toolTipTitle: qsTrc("instruments", "Remove selected instruments from score")
 
-            enabled: root.instrumentsOnScoreModel.isRemovingAvailable
+            enabled: root.instrumentsOnScoreModel.hasSelection
 
             onClicked: {
-                root.instrumentsOnScoreModel.removeSelectedBlocks()
+                root.instrumentsOnScoreModel.removeSelection()
             }
         }
     }
@@ -198,12 +199,12 @@ Item {
             isGroupHovered: Boolean(prv.hoveredGroupRow) && prv.hoveredGroupRow.sharedGroupId === item.sharedGroupId
             isGroupPressed: item.isInGroup && prv.pressedGroupId === item.sharedGroupId
 
-            onClicked: {
-                root.instrumentsOnScoreModel.selectRow(item.index)
+            onClicked: function(mouse) {
+                root.instrumentsOnScoreModel.selectRow(item.index, Boolean(mouse) && mouse.modifiers === Qt.ShiftModifier)
             }
 
             onRemoveSelectionRequested: {
-                root.instrumentsOnScoreModel.removeSelectedBlocks()
+                root.instrumentsOnScoreModel.removeSelection()
             }
 
             onSelectRequested: {
@@ -225,11 +226,8 @@ Item {
     }
 
     StyledTextLabel {
-        anchors.top: operationsRow.bottom
-        anchors.topMargin: 20
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.fill: instrumentsView
+        anchors.topMargin: 12
 
         visible: instrumentsView.count === 0
 

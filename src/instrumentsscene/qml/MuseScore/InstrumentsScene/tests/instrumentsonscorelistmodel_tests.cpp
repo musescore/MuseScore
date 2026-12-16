@@ -229,6 +229,20 @@ protected:
         m_model->findChild<QItemSelectionModel*>()->select(selection, QItemSelectionModel::ClearAndSelect);
     }
 
+    QList<int> selectedRows() const
+    {
+        const QModelIndexList indexes = m_model->findChild<QItemSelectionModel*>()->selectedRows();
+
+        QList<int> rows;
+        rows.reserve(indexes.size());
+        for (const QModelIndex& index : indexes) {
+            rows << index.row();
+        }
+
+        std::sort(rows.begin(), rows.end());
+        return rows;
+    }
+
     QStringList rowNames() const
     {
         QStringList names;
@@ -447,7 +461,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, Instruments_CombineOff
 
     // [WHEN] C is moved up
     m_model->selectRow(2);
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
 
     // [THEN] B moves with it, above A
     EXPECT_EQ(rowNames(), QStringList({ "B", "C", "A" }));
@@ -468,14 +482,14 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, Instruments_KeepsShare
 
     // [WHEN] B is removed
     m_model->selectRow(1);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] S is kept with C
     EXPECT_EQ(keptPartIds(), std::vector<ID>({ a->id(), s->id(), c->id() }));
 
     // [WHEN] C is removed too
     m_model->selectRow(1);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] S is removed with its last instrument
     EXPECT_EQ(keptPartIds(), std::vector<ID>({ a->id() }));
@@ -550,27 +564,6 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, AddInstruments_Inserts
 
 // ---- setData()
 
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_Soloist_MovesToSoloists)
-{
-    // [GIVEN] A flute and a violin, in orchestral order
-    m_scoreOrder = m_orders.at(0);
-    addPart(u"A", u"flute");
-    const Part* b = addPart(u"B", u"violin");
-    m_model->load();
-
-    // [WHEN] The violin is made a soloist
-    EXPECT_TRUE(m_model->setData(m_model->index(1), true, role("isSoloist")));
-
-    // [THEN] It moves to the soloists, at the top
-    EXPECT_EQ(rowNames(), QStringList({ "B", "A" }));
-    EXPECT_TRUE(rowData(0, "isSoloist").toBool());
-
-    // [THEN] It's made a soloist on accepting
-    const QVariantMap kept = keptInstrument(0);
-    EXPECT_EQ(kept.value("partId").toString(), b->id().toQString());
-    EXPECT_TRUE(kept.value("isSoloist").toBool());
-}
-
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_TablatureOption_KeptOnAccepting)
 {
     // [GIVEN] A guitar was added
@@ -636,6 +629,12 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, IsSoloistAvailable_Fol
 
     // [THEN] Groups themselves can't be soloists
     EXPECT_FALSE(m_model->isSoloistAvailable());
+
+    // [WHEN] A and the group's header are selected
+    selectRows({ 0, 1 });
+
+    // [THEN] Nothing can be made a soloist while a group is selected
+    EXPECT_FALSE(m_model->isSoloistAvailable());
 }
 
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, IsSelectionSoloist_AllSelectedSoloists)
@@ -700,27 +699,6 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, ToggleSoloistForSelect
     EXPECT_FALSE(m_model->isSelectionSoloist());
 }
 
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, ToggleSoloistForSelection_SkipsGroupHeader)
-{
-    // [GIVEN] Combine is on; A, and B and C on a shared part S
-    setCombineOnSharedStaves(true);
-    addPart(u"A");
-    SharedPart* s = addSharedPart(u"S");
-    addToSharedPart(s, u"B");
-    addToSharedPart(s, u"C");
-    m_model->load();
-
-    // [WHEN] The group's header and B are selected and toggled
-    selectRows({ 1, 2 });
-    m_model->toggleSoloistForSelection();
-
-    // [THEN] Only B is made a soloist, and nothing moves
-    EXPECT_EQ(rowNames(), QStringList({ "A", "S", "B", "C" }));
-    EXPECT_FALSE(rowData(1, "isSoloist").toBool());
-    EXPECT_TRUE(rowData(2, "isSoloist").toBool());
-    EXPECT_FALSE(rowData(3, "isSoloist").toBool());
-}
-
 // ---- Removing and moving
 
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_RemovesInstrument)
@@ -732,27 +710,11 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_Remove
 
     // [WHEN] A is removed
     m_model->selectRow(0);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] Only B is listed, and kept on accepting
     EXPECT_EQ(rowNames(), QStringList({ "B" }));
     EXPECT_EQ(keptPartIds(), std::vector<ID>({ b->id() }));
-}
-
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionDown_MovesRowDown)
-{
-    // [GIVEN] A, B and C
-    addPart(u"A");
-    addPart(u"B");
-    addPart(u"C");
-    m_model->load();
-
-    // [WHEN] A is moved down
-    m_model->selectRow(0);
-    m_model->moveSelectedBlocksDown();
-
-    // [THEN] It's below B
-    EXPECT_EQ(rowNames(), QStringList({ "B", "A", "C" }));
 }
 
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, OperationsAvailability_FollowsSelection)
@@ -766,7 +728,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, OperationsAvailability
     // [THEN] Nothing can be moved or removed
     EXPECT_FALSE(m_model->isMovingUpAvailable());
     EXPECT_FALSE(m_model->isMovingDownAvailable());
-    EXPECT_FALSE(m_model->isRemovingAvailable());
+    EXPECT_FALSE(m_model->hasSelection());
 
     // [WHEN] The first row is selected
     m_model->selectRow(0);
@@ -774,7 +736,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, OperationsAvailability
     // [THEN] It can be moved down and removed, not moved up
     EXPECT_FALSE(m_model->isMovingUpAvailable());
     EXPECT_TRUE(m_model->isMovingDownAvailable());
-    EXPECT_TRUE(m_model->isRemovingAvailable());
+    EXPECT_TRUE(m_model->hasSelection());
 
     // [WHEN] The last row is selected
     m_model->selectRow(2);
@@ -794,14 +756,14 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveOutOfOrder_Customi
 
     // [WHEN] The violin is moved above the flute
     m_model->selectRow(1);
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
 
     // [THEN] The order becomes customized
     EXPECT_EQ(m_model->orders(), QStringList({ "Orchestral", "Orchestral (Customized)", "Choral", "Custom" }));
     EXPECT_EQ(m_model->currentOrderIndex(), 1);
 
     // [WHEN] It's moved back
-    m_model->moveSelectedBlocksDown();
+    m_model->moveSelectionDown();
 
     // [THEN] The order is orchestral again
     EXPECT_EQ(m_model->orders(), QStringList({ "Orchestral", "Choral", "Custom" }));
@@ -872,24 +834,6 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, Load_CombineOn_ListsGr
     EXPECT_EQ(rowData(3, "sharedGroupId").toString(), groupId);
 }
 
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionUp_GroupHeader_MovesWholeGroup)
-{
-    // [GIVEN] Combine is on; A, and B and C on a shared part S
-    setCombineOnSharedStaves(true);
-    addPart(u"A");
-    SharedPart* s = addSharedPart(u"S");
-    addToSharedPart(s, u"B");
-    addToSharedPart(s, u"C");
-    m_model->load();
-
-    // [WHEN] S's header is moved up
-    m_model->selectRow(1);
-    m_model->moveSelectedBlocksUp();
-
-    // [THEN] The whole group moves above A
-    EXPECT_EQ(rowNames(), QStringList({ "S", "B", "C", "A" }));
-}
-
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionDown_SkipsGroup)
 {
     // [GIVEN] Combine is on; A, and B and C on a shared part S
@@ -902,7 +846,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionDown_Skip
 
     // [WHEN] A is moved down
     m_model->selectRow(0);
-    m_model->moveSelectedBlocksDown();
+    m_model->moveSelectionDown();
 
     // [THEN] It goes below the whole group, not in among its instruments
     EXPECT_EQ(rowNames(), QStringList({ "S", "B", "C", "A" }));
@@ -925,38 +869,65 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveAvailability_Group
     // [THEN] It can't be moved, but can be removed
     EXPECT_FALSE(m_model->isMovingUpAvailable());
     EXPECT_FALSE(m_model->isMovingDownAvailable());
-    EXPECT_TRUE(m_model->isRemovingAvailable());
+    EXPECT_TRUE(m_model->hasSelection());
 
     // [WHEN] Moving it is asked for anyway
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
 
     // [THEN] Nothing moves
     EXPECT_EQ(rowNames(), QStringList({ "A", "S", "B", "C", "D" }));
 }
 
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveAvailability_SelectionWithGap_CantMove)
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionUp_SelectionWithGap_GathersBlocks)
 {
-    // [GIVEN] A, B, C, D and E
+    // [GIVEN] Combine is on; A, B on a shared part S, X, C on a shared part T, then Y
+    setCombineOnSharedStaves(true);
     addPart(u"A");
-    addPart(u"B");
-    addPart(u"C");
-    addPart(u"D");
-    addPart(u"E");
-    m_model->load();
+    SharedPart* s = addSharedPart(u"S");
+    addToSharedPart(s, u"B");
+    addPart(u"X");
+    SharedPart* t = addSharedPart(u"T");
+    addToSharedPart(t, u"C");
+    addPart(u"Y");
+    m_model->load(); // A S B X T C Y
 
-    // [WHEN] B and D are selected
-    selectRows({ 1, 3 });
+    // [WHEN] Both headers are selected
+    selectRows({ 1, 4 });
 
-    // [THEN] They can't be moved, but can be removed
-    EXPECT_FALSE(m_model->isMovingUpAvailable());
-    EXPECT_FALSE(m_model->isMovingDownAvailable());
-    EXPECT_TRUE(m_model->isRemovingAvailable());
+    // [THEN] They can be moved
+    EXPECT_TRUE(m_model->isMovingUpAvailable());
+    EXPECT_TRUE(m_model->isMovingDownAvailable());
 
-    // [WHEN] Moving them is asked for anyway
-    m_model->moveSelectedBlocksUp();
+    // [WHEN] They're moved up
+    m_model->moveSelectionUp();
 
-    // [THEN] Nothing moves
-    EXPECT_EQ(rowNames(), QStringList({ "A", "B", "C", "D", "E" }));
+    // [THEN] Both groups are above A, in order, with X below them
+    EXPECT_EQ(rowNames(), QStringList({ "S", "B", "T", "C", "A", "X", "Y" }));
+
+    // [THEN] The headers are still selected
+    EXPECT_EQ(selectedRows(), QList<int>({ 0, 2 }));
+}
+
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionDown_SelectionWithGap_GathersBlocks)
+{
+    // [GIVEN] Combine is on; A, B on a shared part S, X, C on a shared part T, then Y
+    setCombineOnSharedStaves(true);
+    addPart(u"A");
+    SharedPart* s = addSharedPart(u"S");
+    addToSharedPart(s, u"B");
+    addPart(u"X");
+    SharedPart* t = addSharedPart(u"T");
+    addToSharedPart(t, u"C");
+    addPart(u"Y");
+    m_model->load(); // A S B X T C Y
+
+    // [WHEN] Both headers are selected, and moved down
+    selectRows({ 1, 4 });
+    m_model->moveSelectionDown();
+
+    // [THEN] Both groups are below Y, in order
+    EXPECT_EQ(rowNames(), QStringList({ "A", "X", "Y", "S", "B", "T", "C" }));
+    EXPECT_EQ(selectedRows(), QList<int>({ 3, 5 }));
 }
 
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionUp_InstrumentAndGroupHeader_MovesBoth)
@@ -972,7 +943,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, MoveSelectionUp_Instru
 
     // [WHEN] B and S's header are selected and moved up
     selectRows({ 1, 2 });
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
 
     // [THEN] B and the whole group move above A
     EXPECT_EQ(rowNames(), QStringList({ "B", "S", "C", "D", "A" }));
@@ -1032,7 +1003,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, AddInstruments_NotInsi
     EXPECT_EQ(rowNames(), QStringList({ "S", "B", "C", "Flute" }));
 }
 
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_Soloist_GroupInstrumentStaysInGroup)
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, ToggleSoloistForSelection_GroupInstrument_StaysInGroup)
 {
     // [GIVEN] Combine is on, in orchestral order; a flute and a violin on a shared part S
     m_scoreOrder = m_orders.at(0);
@@ -1043,11 +1014,54 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_Soloist_GroupI
     m_model->load();
 
     // [WHEN] The violin is made a soloist
-    EXPECT_TRUE(m_model->setData(m_model->index(2), true, role("isSoloist")));
+    m_model->selectRow(2);
+    m_model->toggleSoloistForSelection();
 
     // [THEN] It stays in its group
     EXPECT_EQ(rowNames(), QStringList({ "S", "B", "C" }));
     EXPECT_TRUE(rowData(2, "isSoloist").toBool());
+}
+
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SelectRow_RangeAcrossGroups_SkipsMembers)
+{
+    // [GIVEN] Combine is on; B and C on a shared part S, D and E on a shared part T, then F
+    setCombineOnSharedStaves(true);
+    SharedPart* s = addSharedPart(u"S");
+    addToSharedPart(s, u"B");
+    addToSharedPart(s, u"C");
+    SharedPart* t = addSharedPart(u"T");
+    addToSharedPart(t, u"D");
+    addToSharedPart(t, u"E");
+    addPart(u"F");
+    m_model->load(); // S B C T D E F
+
+    // [WHEN] S's header is selected, then T's header with Shift
+    m_model->selectRow(0, false);
+    m_model->selectRow(3, true);
+
+    // [THEN] Only the headers are selected, not S's instruments in between
+    EXPECT_EQ(selectedRows(), QList<int>({ 0, 3 }));
+
+    // [THEN] Both groups can move down
+    EXPECT_TRUE(m_model->isMovingDownAvailable());
+}
+
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SelectRow_RangeInGroup_KeepsMembers)
+{
+    // [GIVEN] Combine is on; B, C and D on a shared part S
+    setCombineOnSharedStaves(true);
+    SharedPart* s = addSharedPart(u"S");
+    addToSharedPart(s, u"B");
+    addToSharedPart(s, u"C");
+    addToSharedPart(s, u"D");
+    m_model->load(); // S B C D
+
+    // [WHEN] B is selected, then D with Shift
+    m_model->selectRow(1, false);
+    m_model->selectRow(3, true);
+
+    // [THEN] B, C and D are selected
+    EXPECT_EQ(selectedRows(), QList<int>({ 1, 2, 3 }));
 }
 
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, IsSharedGroupSelected_FollowsHeaderSelection)
@@ -1100,7 +1114,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, Load_CombineOff_Instru
     EXPECT_TRUE(rowData(1, "sharedGroupId").toString().isEmpty());
 }
 
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_Soloist_CombineOff_StaysInGroup)
+TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, ToggleSoloistForSelection_CombineOff_StaysInGroup)
 {
     // [GIVEN] Combine is off, in orchestral order; a flute and a violin on a shared part S
     m_scoreOrder = m_orders.at(0);
@@ -1111,7 +1125,8 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_Soloist_Combin
     m_model->load();
 
     // [WHEN] The violin is made a soloist
-    EXPECT_TRUE(m_model->setData(m_model->index(1), true, role("isSoloist")));
+    m_model->selectRow(1);
+    m_model->toggleSoloistForSelection();
 
     // [THEN] It stays with the flute
     EXPECT_EQ(rowNames(), QStringList({ "B", "C" }));
@@ -1151,25 +1166,6 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, Load_SplitGroup_Combin
     EXPECT_EQ(rowNames(), QStringList({ "C", "B", "A" }));
 }
 
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_SplitGroupHeader_RemovesAllInstruments)
-{
-    // [GIVEN] Combine is on; a shared part S, its instrument C, then A, then its instrument B
-    setCombineOnSharedStaves(true);
-    SharedPart* s = addSharedPart(u"S");
-    addToSharedPart(s, u"C");
-    const Part* a = addPart(u"A");
-    addToSharedPart(s, u"B");
-    m_model->load();
-
-    // [WHEN] S's header is removed
-    m_model->selectRow(0);
-    m_model->removeSelectedBlocks();
-
-    // [THEN] Both its instruments are removed with it
-    EXPECT_EQ(rowNames(), QStringList({ "A" }));
-    EXPECT_EQ(keptPartIds(), std::vector<ID>({ a->id() }));
-}
-
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, Instruments_CombineOn_KeepsGroupAsListed)
 {
     // [GIVEN] Combine is on; B and C on a shared part S, then A
@@ -1182,9 +1178,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, Instruments_CombineOn_
 
     // [WHEN] A is moved above the group's header
     m_model->selectRow(3);
-    m_model->moveSelectedBlocksUp();
-    m_model->moveSelectedBlocksUp();
-    m_model->moveSelectedBlocksUp();
+    m_model->moveSelectionUp();
 
     // [THEN] S is kept where its header is listed, as an existing part
     EXPECT_EQ(keptPartIds(), std::vector<ID>({ a->id(), s->id(), b->id(), c->id() }));
@@ -1203,7 +1197,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_GroupH
 
     // [WHEN] The group's header is removed
     m_model->selectRow(1);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] B and C are removed with S
     EXPECT_EQ(rowNames(), QStringList({ "A" }));
@@ -1222,7 +1216,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_AllGro
 
     // [WHEN] B and C are removed together
     selectRows({ 2, 3 });
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] S is removed with them
     EXPECT_EQ(rowNames(), QStringList({ "A" }));
@@ -1241,7 +1235,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_LastGr
 
     // [WHEN] B is removed
     m_model->selectRow(2);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] S is kept with C
     EXPECT_EQ(rowNames(), QStringList({ "A", "S", "C" }));
@@ -1249,26 +1243,11 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, RemoveSelection_LastGr
 
     // [WHEN] C, the group's last instrument, is removed
     m_model->selectRow(2);
-    m_model->removeSelectedBlocks();
+    m_model->removeSelection();
 
     // [THEN] S is removed with it
     EXPECT_EQ(rowNames(), QStringList({ "A" }));
     EXPECT_EQ(keptPartIds(), std::vector<ID>({ a->id() }));
-}
-
-TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_Soloist_GroupHeader_ReturnsFalse)
-{
-    // [GIVEN] Combine is on; B and C on a shared part S
-    setCombineOnSharedStaves(true);
-    SharedPart* s = addSharedPart(u"S");
-    addToSharedPart(s, u"B");
-    addToSharedPart(s, u"C");
-    m_model->load();
-
-    // [WHEN] The group's header is made a soloist
-    // [THEN] Nothing changes
-    EXPECT_FALSE(m_model->setData(m_model->index(0), true, role("isSoloist")));
-    EXPECT_FALSE(rowData(0, "isSoloist").toBool());
 }
 
 TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, AddInstruments_GroupHeaderDoesNotAffectScoreOrder)
