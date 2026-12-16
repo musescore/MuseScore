@@ -30,6 +30,10 @@ namespace muse::draw {
 class Painter;
 }
 
+namespace mu::engraving {
+class Page;
+}
+
 namespace mu::notation {
 //! NOTE The view of the notation: the score on the screen, its matrix (the zoom, the scrolling) and its painting.
 //! The coordinates are the pixels of the view with the origin at the top left corner,
@@ -65,6 +69,16 @@ public:
     virtual bool moveCanvas(double dx, double dy) = 0;
     virtual void moveCanvasHorizontal(double dx) = 0;
     virtual void moveCanvasVertical(double dy) = 0;
+    //! NOTE Moves the canvas to the logical position, returns true if the matrix is changed
+    virtual bool moveCanvasToPosition(const muse::PointF& logicPos) = 0;
+
+    virtual muse::RectF viewport() const = 0;
+
+    //! NOTE The width of the left side covered by the scene (e.g. the continuous panel), in the logical coordinates
+    virtual double leftInset() const = 0;
+
+    //! NOTE The page at the logical point, cached until the notation is changed
+    virtual const engraving::Page* pageByPoint(const muse::PointF& point) const = 0;
 
     //! NOTE Paints the view in its matrix, the painter is in the coordinates of the view
     virtual void paintView(muse::draw::Painter* painter, const muse::RectF& viewRect) = 0;

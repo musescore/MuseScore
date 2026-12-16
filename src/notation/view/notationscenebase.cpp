@@ -563,7 +563,9 @@ void NotationSceneBase::movePlaybackCursor(muse::midi::tick_t tick, TimePoint no
 
     if (now >= m_autoScrollSuppressedUntil) {
         bool adjustVertically = shouldAdjustCanvasVerticallyDuringPlayback(cursorRect);
-        m_view->adjustCanvasPosition(cursorRect, adjustVertically);
+        if (const std::shared_ptr<INotationViewController> viewController = m_view->controller()) {
+            viewController->adjustCanvasPosition(cursorRect, adjustVertically);
+        }
     }
 }
 

@@ -594,7 +594,9 @@ TEST_F(Notation_NotationSceneBaseTests, SetNotation_AnotherNotation_DoesNotFollo
 
 TEST_F(Notation_NotationSceneBaseTests, ShowItemRequested_ItemOutsideTheView_MovesTheCanvasToShowIt)
 {
-    //! [GIVEN] The zoom 400% shows only the top left of the score
+    //! [GIVEN] The zoom 400% shows only the top left of the score. The matrix is already inited, so the controller is not asked to zoom
+    ON_CALL(viewState(), isMatrixInited()).WillByDefault(Return(true));
+    view().init();
     view().setScrollAreaLimited(false);
     view().setNotation(m_notation);
     view().setMatrix(Transform().scale(4.0, 4.0));
@@ -613,14 +615,16 @@ TEST_F(Notation_NotationSceneBaseTests, ShowItemRequested_ItemOutsideTheView_Mov
 
 TEST_F(Notation_NotationSceneBaseTests, AdjustCanvasPosition_RectIsVisible_DoesNotMoveTheCanvas)
 {
-    //! [GIVEN] The whole page is visible
+    //! [GIVEN] The whole page is visible. The matrix is already inited, so the controller is not asked to zoom
+    ON_CALL(viewState(), isMatrixInited()).WillByDefault(Return(true));
+    view().init();
     view().setNotation(m_notation);
     const RectF viewportBefore = view().viewport();
     const RectF visibleRect(viewportBefore.center(), SizeF(1, 1));
 
     //! [WHEN] A visible rect is adjusted
     //! [THEN] The canvas is not moved
-    EXPECT_FALSE(view().adjustCanvasPosition(visibleRect));
+    EXPECT_FALSE(view().controller()->adjustCanvasPosition(visibleRect));
     EXPECT_EQ(view().viewport(), viewportBefore);
 }
 
@@ -701,7 +705,10 @@ TEST_F(Notation_NotationSceneBaseTests, PaintControls_ContinuousView_TheViewKnow
 
 TEST_F(Notation_NotationSceneBaseTests, AdjustCanvasPosition_LeftInset_TheRectIsShownToTheRightOfIt)
 {
-    //! [GIVEN] The view is in the middle of the page, its left side is covered, the rect is under it
+    //! [GIVEN] The view is in the middle of the page, its left side is covered, the rect is under it.
+    //! The matrix is already inited, so the controller is not asked to zoom
+    ON_CALL(viewState(), isMatrixInited()).WillByDefault(Return(true));
+    view().init();
     view().setScrollAreaLimited(false);
     view().setNotation(m_notation);
     ASSERT_TRUE(view().moveCanvasToPosition(PointF(1000, 0)));
@@ -710,7 +717,7 @@ TEST_F(Notation_NotationSceneBaseTests, AdjustCanvasPosition_LeftInset_TheRectIs
     const RectF rectUnderTheInset(viewport.left() + 50, viewport.center().y(), 10, 10);
 
     //! [WHEN] The rect is shown
-    EXPECT_TRUE(view().adjustCanvasPosition(rectUnderTheInset));
+    EXPECT_TRUE(view().controller()->adjustCanvasPosition(rectUnderTheInset));
 
     //! [THEN] It is to the right of the covered side
     EXPECT_GE(rectUnderTheInset.left(), view().viewport().left() + 200.0);
@@ -901,8 +908,11 @@ TEST_F(Notation_NotationSceneBaseTests, Playing_TheSceneNeedsTheNextAdvanceForTh
 
 TEST_F(Notation_NotationSceneBaseTests, Playing_TheUserMovedTheCanvas_TheCanvasFollowsTheCursorOnlyAfter2Seconds)
 {
-    //! [GIVEN] The playback, the cursor is far to the right of the view
+    //! [GIVEN] The playback, the cursor is far to the right of the view.
+    //! The matrix is already inited, so the controller is not asked to zoom
     givenTheControlsOfTheHost();
+    ON_CALL(viewState(), isMatrixInited()).WillByDefault(Return(true));
+    view().init();
     view().setScrollAreaLimited(false);
     m_scene->now = NotationSceneBase::TimePoint(10s);
     ON_CALL(*m_viewPlayback, isPlaying()).WillByDefault(Return(true));

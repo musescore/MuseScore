@@ -26,6 +26,7 @@
 
 #include "global/realfn.h"
 
+#include "engraving/dom/engravingitem.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measurebase.h"
 #include "engraving/dom/mscore.h"
@@ -124,6 +125,123 @@ void NotationViewController::initCanvasPos()
     double yMove = centerVertically ? 0.5 * (viewHeight - totalScoreHeight) : canvasMargin;
 
     m_view->moveCanvas(xMove, yMove);
+}
+
+void NotationViewController::showItem(const INotationInteraction::ShowItemRequest& request)
+{
+    IF_ASSERT_FAILED(request.item) {
+        return;
+    }
+
+    const RectF viewRect = m_view->viewport();
+
+    RectF showRect = request.showRect;
+    const RectF itemBoundingRect = request.item->canvasBoundingRect();
+
+    if (viewRect.width() < showRect.width()) {
+        showRect.setLeft(itemBoundingRect.x());
+        showRect.setWidth(itemBoundingRect.width());
+    }
+
+    if (viewRect.height() < showRect.height()) {
+        showRect.setTop(itemBoundingRect.y());
+        showRect.setHeight(itemBoundingRect.height());
+    }
+
+    adjustCanvasPosition(showRect, true);
+}
+
+bool NotationViewController::adjustCanvasPosition(const RectF& logicRect, bool adjustVertically)
+{
+    TRACEFUNC;
+
+    if (!notation() || !notationStyle()) {
+        return false;
+    }
+
+    RectF viewRect = m_view->viewport();
+    PointF pos = viewRect.topLeft();
+
+    // The left side covered by the scene (e.g. the continuous panel) is not visible
+    const double panelWidth = m_view->leftInset();
+    viewRect.adjust(panelWidth, 0, 0, 0);
+
+    const double viewArea = viewRect.width() * viewRect.height();
+    const double logicRectArea = logicRect.width() * logicRect.height();
+
+    if (viewArea < logicRectArea) {
+        return false;
+    }
+
+    if (viewRect.contains(logicRect)) {
+        return false;
+    }
+
+    constexpr int BORDER_SPACING_RATIO = 3;
+
+    const double spatium = notationStyle()->styleValue(StyleId::spatium).toDouble();
+    const double border = spatium * BORDER_SPACING_RATIO;
+    double scale = m_view->currentScaling();
+    if (muse::RealIsNull(scale)) {
+        scale = 1;
+    }
+
+    const PointF oldPos = pos;
+
+    const RectF& showRect = logicRect;
+    const SizeF viewSize = m_view->viewSize();
+
+    if (showRect.left() < viewRect.left()) {
+        pos.setX(showRect.left() - border - panelWidth);
+    } else if (showRect.left() > viewRect.right()) {
+        pos.setX(showRect.right() - viewSize.width() / scale + border);
+    } else if (viewRect.width() >= showRect.width() && showRect.right() > viewRect.right()) {
+        pos.setX(showRect.left() - border - panelWidth);
+    }
+
+    if (adjustVertically) {
+        if (showRect.top() < viewRect.top() && showRect.bottom() < viewRect.bottom()) {
+            pos.setY(showRect.top() - border);
+        } else if (showRect.top() > viewRect.bottom()) {
+            pos.setY(showRect.bottom() - viewSize.height() / scale + border);
+        } else if (viewRect.height() >= showRect.height() && showRect.bottom() > viewRect.bottom()) {
+            pos.setY(showRect.top() - border);
+        }
+    }
+
+    pos = alignToCurrentPageBorder(showRect, pos);
+
+    if (pos == oldPos) {
+        return false;
+    }
+
+    return m_view->moveCanvasToPosition(pos);
+}
+
+PointF NotationViewController::alignToCurrentPageBorder(const RectF& showRect, const PointF& pos) const
+{
+    TRACEFUNC;
+
+    PointF result = pos;
+    const Page* page = m_view->pageByPoint(showRect.topLeft());
+    if (!page) {
+        return result;
+    }
+
+    const RectF viewRect = m_view->viewport();
+
+    if (result.x() < page->x() || viewRect.width() >= page->width()) {
+        result.setX(page->x());
+    } else if (viewRect.width() < page->width() && viewRect.width() + pos.x() > page->width() + page->x()) {
+        result.setX((page->width() + page->x()) - viewRect.width());
+    }
+    if (result.y() < page->y() || viewRect.height() >= page->height()) {
+        result.setY(page->y());
+    } else if (viewRect.height() < page->height() && viewRect.height() + pos.y() > page->height() + page->y()) {
+        result.setY((page->height() + page->y()) - viewRect.height());
+    }
+
+    return result;
 }
 
 void NotationViewController::updateZoomAfterSizeChange()
