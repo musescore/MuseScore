@@ -373,11 +373,11 @@ void EngravingCompat::migrateNoteParens(MasterScore* masterScore)
 void EngravingCompat::migrateOversizedNoteheads(MasterScore* masterScore)
 {
     for (Score* score : masterScore->scoreList()) {
-        CompatUtils::setOversizedNoteheads500(score->style());
+        CompatUtils::setOversizedNoteheads480(score->style());
     }
 }
 
-static void doMigrateOffset500(EngravingItem* item)
+static void doMigrateOffset480(EngravingItem* item)
 {
     if (item->offset().isNull()
         || (!item->isTextBase() && !item->isSpanner() && !item->isSpannerSegment()) || !item->hasVoiceAssignmentProperties()) {
@@ -395,7 +395,7 @@ static void doMigrateOffset500(EngravingItem* item)
     }
 }
 
-void EngravingCompat::migrateOffset500(MasterScore* masterScore)
+void EngravingCompat::migrateOffset480(MasterScore* masterScore)
 {
     for (Score* score : masterScore->scoreList()) {
         for (Spanner* sp : score->spannerList()) {
@@ -403,13 +403,13 @@ void EngravingCompat::migrateOffset500(MasterScore* masterScore)
                 continue;
             }
             sp->setPlacementBasedOnVoiceAssignment(sp->style().styleV(Sid::dynamicsHairpinVoiceBasedPlacement).value<DirectionV>());
-            doMigrateOffset500(sp);
+            doMigrateOffset480(sp);
             for (SpannerSegment* seg : sp->spannerSegments()) {
-                doMigrateOffset500(seg);
+                doMigrateOffset480(seg);
             }
         }
 
-        score->scanElements(doMigrateOffset500);
+        score->scanElements(doMigrateOffset480);
     }
 }
 
@@ -438,9 +438,9 @@ void EngravingCompat::doPostLayoutCompatIfNeeded(MasterScore* score)
     }
 
     if (mscVersion < 480) {
-        migrateOffset500(score);
-        AlignmentMigration500::migrateSnappedAndSameItemTypeAlignment(score);
-        AlignmentMigration500::migrateHopoLetterAlignment(score);
+        migrateOffset480(score);
+        AlignmentMigration480::migrateSnappedAndSameItemTypeAlignment(score);
+        AlignmentMigration480::migrateHopoLetterAlignment(score);
         migrateOffsetAfterAutoplace(score);
         needRelayout = true;
     }
@@ -621,12 +621,12 @@ void EngravingCompat::applyPre400StyleCompat(MasterScore* masterScore)
 // Replicate the appearance of <4.8 scores by giving all items in a centred or aligned group the same offset
 // These functions collect the same groups of items as are collected in AlignmentLayout & SystemLayout, then set their offset to the highest in the group
 
-bool AlignmentMigration500::rowItemIsAbove(const EngravingItem* item)
+bool AlignmentMigration480::rowItemIsAbove(const EngravingItem* item)
 {
     return item->isArticulationFamily() ? toArticulation(item)->ldata()->up() : item->placeAbove();
 }
 
-void AlignmentMigration500::alignItemOffsetGroup(const std::vector<EngravingItem*>& group)
+void AlignmentMigration480::alignItemOffsetGroup(const std::vector<EngravingItem*>& group)
 {
     if (group.size() < 2) {
         return;
@@ -657,7 +657,7 @@ void AlignmentMigration500::alignItemOffsetGroup(const std::vector<EngravingItem
     }
 }
 
-void AlignmentMigration500::migrateSnappedAndSameItemTypeAlignment(MasterScore* masterScore)
+void AlignmentMigration480::migrateSnappedAndSameItemTypeAlignment(MasterScore* masterScore)
 {
     // For items aligned by AlignmentLayout::alignItemsWithTheirSnappingChain
     // Used for dynamics, expressions, hairpins, tempo text and gradual tempo change lines
@@ -745,7 +745,7 @@ void AlignmentMigration500::migrateSnappedAndSameItemTypeAlignment(MasterScore* 
     }
 }
 
-void AlignmentMigration500::migrateHopoLetterAlignment(MasterScore* masterScore)
+void AlignmentMigration480::migrateHopoLetterAlignment(MasterScore* masterScore)
 {
     // For items aligned by AlignmentLayout::alignHopoLetters
     for (Score* score : masterScore->scoreList()) {

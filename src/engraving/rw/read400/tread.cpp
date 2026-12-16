@@ -333,7 +333,7 @@ void TRead::readProperty(EngravingItem* item, XmlReader& xml, ReadContext& ctx, 
     }
 
     if (pid == Pid::OFFSET && ctx.mscVersion() >= 302) {    // in 301 files "pos" is written before placement. Migrate offset after both have been read
-        compat::CompatUtils::migrateOffset500(item, v);
+        compat::CompatUtils::migrateOffset480(item, v);
     }
 
     if (!ctx.shouldSkipProperty(pid)) {

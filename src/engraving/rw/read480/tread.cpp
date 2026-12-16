@@ -538,7 +538,7 @@ void TRead::readProperty(EngravingItem* item, XmlReader& xml, ReadContext& ctx, 
     }
 
     if (pid == Pid::OFFSET && ctx.mscVersion() < 480) {
-        compat::CompatUtils::migrateOffset500(item, v);
+        compat::CompatUtils::migrateOffset480(item, v);
     }
 
     if (!ctx.shouldSkipProperty(pid)) {

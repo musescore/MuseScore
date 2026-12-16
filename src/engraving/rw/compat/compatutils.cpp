@@ -1071,7 +1071,7 @@ void CompatUtils::setMusicSymbolSize470(MStyle& style)
     }
 }
 
-void CompatUtils::setOversizedNoteheads500(MStyle& style)
+void CompatUtils::setOversizedNoteheads480(MStyle& style)
 {
     // Before 4.8, fonts with oversized noteheads always used them
     const IEngravingFontPtr font = engravingFonts()->fontByName(style.styleSt(Sid::musicalSymbolFont).toStdString());
@@ -1125,7 +1125,7 @@ PointF CompatUtils::getAdjustedOffset(EngravingItem* item, PointF offset)
     return offset - defaultOffset;
 }
 
-void CompatUtils::migrateOffset500(EngravingItem* item, PropertyValue& offset)
+void CompatUtils::migrateOffset480(EngravingItem* item, PropertyValue& offset)
 {
     if (!item->isTextBase() && !item->isSpanner() && !item->isSpannerSegment()) {
         return;
@@ -1147,7 +1147,7 @@ void CompatUtils::migrateOffsetPre302(EngravingItem* item, int mscVersion)
     }
 
     PropertyValue offset = item->getProperty(Pid::OFFSET);
-    CompatUtils::migrateOffset500(item, offset);
+    CompatUtils::migrateOffset480(item, offset);
     item->setProperty(Pid::OFFSET, offset);
 }
 
