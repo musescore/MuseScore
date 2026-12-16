@@ -135,7 +135,6 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
     LAYOUT_CALL() << LAYOUT_ITEM_INFO(system);
 
     double curSysWidth = 0.0;
-    double leadingHBoxesWidth = 0.0;
     double targetSystemWidth = ctx.conf().styleD(Sid::pagePrintableWidth) * DPI;
     system->setWidth(targetSystemWidth);
 
@@ -184,8 +183,7 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
             }
 
             if (m->isFirstInSystem()) {
-                leadingHBoxesWidth = curSysWidth;
-                SystemLayout::layoutSystem(system, ctx, curSysWidth);
+                SystemLayout::layoutSystem(system, ctx);
                 MeasureLayout::addSystemHeader(m, ctx.state().firstSystem(), ctx);
             } else {
                 bool createHeader = ctx.state().prevMeasure()->isHBox() && toHBox(ctx.state().prevMeasure())->createSystemHeader();
@@ -433,7 +431,7 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
     }
 
     // Relayout system to account for newly hidden/unhidden staves
-    SystemLayout::layoutSystem(system, ctx, leadingHBoxesWidth);
+    SystemLayout::layoutSystem(system, ctx);
 
     // Create end barlines and system trailer if needed (cautionary time/key signatures etc)
     Measure* lm  = system->lastMeasure();
@@ -478,6 +476,8 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
             createBrackets = curHBox->createSystemHeader();
         }
     }
+
+    SystemHeaderLayout::positionLeadingHBoxes(system);
 
     // re-align voice offsets now that the system's final measure set is known
     for (staff_idx_t staffIdx = 0; staffIdx < ctx.dom().nstaves(); ++staffIdx) {
@@ -2170,9 +2170,19 @@ void SystemLayout::restoreOldSystemLayout(System* system, LayoutContext& ctx)
     layoutSystemElements(system, ctx);
 }
 
-void SystemLayout::layoutSystem(System* system, LayoutContext& ctx, double leadingHBoxesWidth)
+double SystemLayout::layoutSystem(System* system, LayoutContext& ctx)
 {
     SystemHeaderLayout::updateSystemHeaderWidth(system, ctx);
+
+    double staffStartX = system->leftMargin();
+    for (MeasureBase* mb : system->measures()) {
+        if (!mb->isHBox()) {
+            break;
+        }
+        mb->computeMinWidth();
+        mb->mutldata()->setPosX(staffStartX);
+        staffStartX += mb->width();
+    }
 
     size_t nstaves = system->staves().size();
 
@@ -2188,11 +2198,11 @@ void SystemLayout::layoutSystem(System* system, LayoutContext& ctx, double leadi
         int staffLines = staff->lines(Fraction(0, 1));
         if (staffLines <= 1) {
             double h = staff->lineDistance(Fraction(0, 1)) * staffMag * system->spatium();
-            s->setbbox(system->leftMargin() + leadingHBoxesWidth, -h, 0.0, 2 * h);
+            s->setbbox(staffStartX, -h, 0.0, 2 * h);
         } else {
             double h = (staffLines - 1) * staff->lineDistance(Fraction(0, 1));
             h = h * staffMag * system->spatium();
-            s->setbbox(system->leftMargin() + leadingHBoxesWidth, 0.0, 0.0, h);
+            s->setbbox(staffStartX, 0.0, 0.0, h);
         }
     }
 
@@ -2200,7 +2210,7 @@ void SystemLayout::layoutSystem(System* system, LayoutContext& ctx, double leadi
     //  layout brackets
     //---------------------------------------------------
 
-    SystemHeaderLayout::setBracketsXPosition(system, system->leftMargin() + leadingHBoxesWidth);
+    SystemHeaderLayout::setBracketsXPosition(system, staffStartX);
 
     SystemHeaderLayout::setInstrumentNamesHorizontalPos(system);
     SystemHeaderLayout::setGroupBracketsHorizontalPos(system);
@@ -2214,6 +2224,8 @@ void SystemLayout::layoutSystem(System* system, LayoutContext& ctx, double leadi
             MeasureLayout::createSystemBeginBarLine(m, ctx);
         }
     }
+
+    return staffStartX;
 }
 
 //---------------------------------------------------------
@@ -2469,8 +2481,9 @@ void SystemLayout::setMeasureHeight(System* system, double height, LayoutContext
             // system distance in MusicXML (issue #24733)
             mldata->setBbox(0.0, -spatium, m->width(), height + 2.0 * spatium);
         } else if (m->isHBox()) {
-            mldata->setBbox(m->absoluteFromSpatium(toHBox(m)->topGap()), 0.0, m->width(), height);
-            BoxLayout::layoutHBox2(toHBox(m), ctx);
+            HBox* frame = toHBox(m);
+            mldata->setBbox(frame->absoluteFromSpatium(frame->topGap()), 0.0, frame->absoluteFromSpatium(frame->boxWidth()), height);
+            BoxLayout::layoutHBox2(frame, ctx);
         } else if (m->isTBox()) {
             BoxLayout::layoutTBox(toTBox(m), toTBox(m)->mutldata(), ctx);
         } else if (m->isFBox()) {

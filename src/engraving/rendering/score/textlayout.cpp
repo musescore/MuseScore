@@ -196,7 +196,7 @@ void TextLayout::textHorizontalLayout(const TextBase* item, Shape& shape, double
         case ElementType::TBOX: {
             Box* b = toBox(parent);
             layoutWidth -= ((b->leftMargin() + b->rightMargin()) * DPMM);
-            leftMargin = b->leftMargin() * DPMM;
+            leftMargin = b->ldata()->bbox().left() + b->leftMargin() * DPMM;
         }
         break;
         case ElementType::PAGE: {

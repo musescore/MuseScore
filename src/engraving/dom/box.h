@@ -123,9 +123,11 @@ public:
 
     bool isMovable() const override;
     void computeMinWidth() override;
+    double spacingWidth() const;
 
     bool createSystemHeader() const { return m_createSystemHeader; }
     void setCreateSystemHeader(bool val) { m_createSystemHeader = val; }
+    bool beforeInstrumentNames() const { return m_beforeInstrumentNames; }
 
     PropertyValue getProperty(Pid propertyId) const override;
     bool setProperty(Pid propertyId, const PropertyValue&) override;
@@ -135,6 +137,7 @@ public:
 
 private:
     bool m_createSystemHeader = true;
+    bool m_beforeInstrumentNames = false;
 };
 
 //---------------------------------------------------------

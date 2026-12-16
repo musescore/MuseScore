@@ -83,11 +83,22 @@ Column {
     SeparatorLine { anchors.margins: -12 }
 
     PropertyCheckBox {
+        id: displayKeysAndBrackets
+
         text: qsTrc("propertiespanel", "Display brackets, clefs and key signatures in the next measure")
         propertyItem: root.model ? root.model.shouldDisplayKeysAndBrackets : null
 
         navigation.name: "DisplayKeysAndBracketsCheckBox"
         navigation.panel: root.navigationPanel
         navigation.row: horizontalGapsSection.navigationRowEnd + 1
+    }
+
+    PropertyCheckBox {
+        text: qsTrc("propertiespanel", "Place frame before instrument names at beginning of system")
+        propertyItem: root.model ? root.model.beforeInstrumentNames : null
+
+        navigation.name: "BeforeInstrumentNamesCheckBox"
+        navigation.panel: root.navigationPanel
+        navigation.row: displayKeysAndBrackets.navigationRowEnd + 1
     }
 }

@@ -305,6 +305,7 @@ static constexpr PropertyMetaData propertyList[] = {
     { Pid::SYMBOL,                              P_TYPE::SYMID,                     PropertyGroup::APPEARANCE, true,  "symbol",                          QT_TRANSLATE_NOOP("engraving/propertyName", "symbol") },
     { Pid::PLAY_REPEATS,                        P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, true,  "playRepeats",                     QT_TRANSLATE_NOOP("engraving/propertyName", "playing repeats") },
     { Pid::CREATE_SYSTEM_HEADER,                P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, false, "createSystemHeader",              QT_TRANSLATE_NOOP("engraving/propertyName", "creating system header") },
+    { Pid::HBOX_BEFORE_INSTRUMENT_NAMES,         P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, false, "beforeInstrumentNames",           QT_TRANSLATE_NOOP("engraving/propertyName", "before instrument names") },
     { Pid::STAFF_LINES,                         P_TYPE::INT,                       PropertyGroup::APPEARANCE, true,  "lines",                           QT_TRANSLATE_NOOP("engraving/propertyName", "lines") },
     { Pid::LINE_DISTANCE,                       P_TYPE::SPATIUM,                   PropertyGroup::APPEARANCE, true,  "lineDistance",                    QT_TRANSLATE_NOOP("engraving/propertyName", "line distance") },
     { Pid::STEP_OFFSET,                         P_TYPE::INT,                       PropertyGroup::APPEARANCE, true,  "stepOffset",                      QT_TRANSLATE_NOOP("engraving/propertyName", "step offset") },

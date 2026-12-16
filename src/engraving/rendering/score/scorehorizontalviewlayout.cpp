@@ -328,7 +328,7 @@ void ScoreHorizontalViewLayout::collectLinearSystem(LayoutContext& ctx)
                 m->mmRest()->setSystem(nullptr);
             }
             if (firstMeasureInScore) {
-                SystemLayout::layoutSystem(system, ctx, curSystemWidth);
+                curSystemWidth = SystemLayout::layoutSystem(system, ctx);
                 if (m->repeatStart()) {
                     Segment* s = m->findSegmentR(SegmentType::StartRepeatBarLine, Fraction(0, 1));
                     if (!s->enabled()) {
@@ -336,7 +336,6 @@ void ScoreHorizontalViewLayout::collectLinearSystem(LayoutContext& ctx)
                     }
                 }
                 MeasureLayout::addSystemHeader(m, true, ctx);
-                curSystemWidth += system->leftMargin();
                 firstMeasureInScore = false;
             } else if (createHeader) {
                 MeasureLayout::addSystemHeader(m, false, ctx);
@@ -400,6 +399,8 @@ void ScoreHorizontalViewLayout::collectLinearSystem(LayoutContext& ctx)
 
         MeasureLayout::getNextMeasure(ctx);
     }
+
+    SystemHeaderLayout::positionLeadingHBoxes(system);
 
     for (Measure* m : measuresToLayout) {
         MeasureLayout::layoutMeasureElements(m, ctx);
