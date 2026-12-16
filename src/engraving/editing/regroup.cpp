@@ -141,7 +141,8 @@ void Regroup::regroupNotesAndRests(Transaction& tx, Score* score, const Fraction
                             score->expandVoice(segment, tr);
                         }
                         // the returned gap ends at the measure boundary or at tuplet end
-                        Fraction dd = score->makeGap(segment, tr, sd, cr->tuplet());
+                        Fraction totalTupletRatio = DurationElement::totalTupletRatio(cr);
+                        Fraction dd = score->makeGap(segment, tr, sd / totalTupletRatio, cr->tuplet());
                         if (dd.isZero()) {
                             break;
                         }

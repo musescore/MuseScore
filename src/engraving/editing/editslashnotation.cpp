@@ -38,8 +38,22 @@
 #include "../dom/select.h"
 #include "../dom/staff.h"
 #include "../dom/stafftype.h"
+#include "../dom/tuplet.h"
 
 using namespace mu::engraving;
+
+//! Whether the position is after the start and before the end of a tuplet of this voice
+static bool isInMiddleOfTuplet(const Segment* segment, track_idx_t track)
+{
+    const Fraction tick = segment->tick();
+    for (Segment* s = segment->measure()->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+        const ChordRest* cr = toChordRest(s->element(track));
+        if (cr && cr->tuplet() && cr->topTuplet()->tick() < tick && tick < cr->topTuplet()->endTick()) {
+            return true;
+        }
+    }
+    return false;
+}
 
 //---------------------------------------------------------
 //   slashFill
@@ -124,9 +138,14 @@ void EditSlashNotation::slashFill(Transaction&, Score* score)
                     voice = 0;
                 }
                 // no cr was found in segment for this voice, so make gap
-                if (needGap[voice]) {
+                if (needGap[voice] && !isInMiddleOfTuplet(s, track + voice)) {
                     score->makeGapVoice(s, track + voice, f, s->tick());
                 }
+            }
+            // makeGapVoice does not handle a gap starting in the middle of a tuplet, so a beat there
+            // gets no slash unless an element of this voice starts on it
+            if (!s->element(track + voice) && isInMiddleOfTuplet(s, track + voice)) {
+                continue;
             }
             // construct note
             int line = 0;

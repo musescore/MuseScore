@@ -60,6 +60,7 @@ static Segment* setChord(Score* score, Segment* segment, track_idx_t track, cons
     Chord* nr     = nullptr;   //current added chord used so we can select the last added chord and so we can apply ties
     std::vector<Tie*> tie(chordTemplate->notes().size());   //keep pointer to a tie for each note in the chord in case we need to tie notes
     ChordRest* cr = toChordRest(segment->element(track));   //chord rest under the segment for the specified track
+    Fraction totalTupletRatio = DurationElement::totalTupletRatio(cr);
 
     bool addTie = false;
 
@@ -74,8 +75,6 @@ static Segment* setChord(Score* score, Segment* segment, track_idx_t track, cons
         Fraction tDur = segment->ticks();
         Segment* seg = segment->next();
 
-        //we need to get a correct subduration so that makeGap can function properly
-        //since makeGap() takes "normal" duration rather than actual length
         while (seg) {
             if (seg->segmentType() == SegmentType::ChordRest) {
                 //design choice made to keep multiple notes across a tuplet as tied single notes rather than combining them
@@ -97,11 +96,10 @@ static Segment* setChord(Score* score, Segment* segment, track_idx_t track, cons
             }
             seg = seg->next();       //iterate only across measure (hence usage of next() rather than next1())
         }
-        if (t) {
-            tDur *= t->ratio();       //scale by tuplet ratio to get "normal" length rather than actual length when dealing with tuplets
-        }
         // the returned gap ends at the measure boundary or at tuplet end
+        // tDur is in global ticks because we were adding segments' ticks, not chords'
         Fraction dd = score->makeGap(segment, track, tDur, t);
+        Fraction naturalDD = dd * totalTupletRatio;
 
         if (dd.isZero()) {
             LOGD("cannot get gap at %d type: %d/%d", tick.ticks(), dur.numerator(),
@@ -110,7 +108,7 @@ static Segment* setChord(Score* score, Segment* segment, track_idx_t track, cons
         }
 
         measure = segment->measure();
-        std::vector<TDuration> dl = toDurationList(dd, true);
+        std::vector<TDuration> dl = toDurationList(naturalDD, true);
         size_t n = dl.size();
         //add chord, tieing when necessary within measure
         for (size_t i = 0; i < n; ++i) {
@@ -154,11 +152,8 @@ static Segment* setChord(Score* score, Segment* segment, track_idx_t track, cons
         }
 
         //subtract the duration already realized and move on
-        if (t) {
-            dur -= dd / t->ratio();
-        } else {
-            dur -= dd;
-        }
+        // dd and dur are both in global ticks
+        dur -= dd;
         //we are done when there is no duration left to realize
         if (dur.isZero()) {
             break;
@@ -188,6 +183,7 @@ static Segment* setChord(Score* score, Segment* segment, track_idx_t track, cons
                 break;
             }
         }
+        totalTupletRatio = DurationElement::totalTupletRatio(cr);
         //
         //  Note does not fit on current measure, create Tie to
         //  next part of note

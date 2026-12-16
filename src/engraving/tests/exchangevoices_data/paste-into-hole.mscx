@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<museScore version="4.60">
+  <Score>
+    <Division>480</Division>
+    <Part id="1">
+      <Staff>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <trackName>Piano</trackName>
+      <Instrument id="piano">
+        <longName>Piano</longName>
+        <trackName>Piano</trackName>
+        </Instrument>
+      </Part>
+    <Staff id="1">
+      <Measure>
+        <voice><TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig><Rest><durationType>quarter</durationType></Rest><Rest><durationType>quarter</durationType></Rest><Rest><durationType>quarter</durationType></Rest><Rest><durationType>quarter</durationType></Rest></voice>
+        <voice><Chord><durationType>16th</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord><Rest><durationType>16th</durationType></Rest><Rest><durationType>eighth</durationType></Rest><Rest><durationType>quarter</durationType></Rest><Rest><durationType>half</durationType></Rest></voice>
+        </Measure>
+      <Measure>
+        <voice><Rest><durationType>16th</durationType></Rest><Rest><durationType>16th</durationType></Rest><Rest><durationType>eighth</durationType></Rest><Rest><durationType>quarter</durationType></Rest><Rest><durationType>half</durationType></Rest></voice>
+        <voice><Tuplet><normalNotes>2</normalNotes><actualNotes>3</actualNotes><baseNote>eighth</baseNote></Tuplet><Rest><durationType>eighth</durationType></Rest><Rest><durationType>eighth</durationType></Rest><Rest><durationType>eighth</durationType></Rest><endTuplet/><Rest><durationType>quarter</durationType></Rest><Rest><durationType>half</durationType></Rest></voice>
+        </Measure>
+      </Staff>
+    </Score>
+  </museScore>

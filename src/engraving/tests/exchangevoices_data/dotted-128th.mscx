@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<museScore version="4.60">
+  <Score>
+    <Division>480</Division>
+    <Part id="1">
+      <Staff>
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+          </StaffType>
+        </Staff>
+      <trackName>Piano</trackName>
+      <Instrument id="piano">
+        <longName>Piano</longName>
+        <trackName>Piano</trackName>
+        </Instrument>
+      </Part>
+    <Staff id="1">
+      <Measure>
+        <voice><TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig><Chord><dots>1</dots><durationType>128th</durationType><Note><pitch>72</pitch><tpc>14</tpc></Note></Chord><Rest><durationType>256th</durationType></Rest><Rest><durationType>64th</durationType></Rest><Rest><durationType>32nd</durationType></Rest><Rest><durationType>16th</durationType></Rest><Rest><durationType>eighth</durationType></Rest><Rest><durationType>quarter</durationType></Rest><Rest><durationType>half</durationType></Rest></voice>
+        <voice><Rest><dots>1</dots><durationType>128th</durationType></Rest><Rest><durationType>256th</durationType></Rest><Rest><durationType>64th</durationType></Rest><Rest><durationType>32nd</durationType></Rest><Rest><durationType>16th</durationType></Rest><Rest><durationType>eighth</durationType></Rest><Rest><durationType>quarter</durationType></Rest><Rest><durationType>half</durationType></Rest></voice>
+        </Measure>
+      <Measure>
+        <voice><Chord><dots>1</dots><durationType>128th</durationType><Note><pitch>72</pitch><tpc>14</tpc></Note></Chord><Rest><durationType>256th</durationType></Rest><Rest><durationType>64th</durationType></Rest><Rest><durationType>32nd</durationType></Rest><Rest><durationType>16th</durationType></Rest><Rest><durationType>eighth</durationType></Rest><Rest><durationType>quarter</durationType></Rest><Rest><durationType>half</durationType></Rest></voice>
+        </Measure>
+      </Staff>
+    </Score>
+  </museScore>

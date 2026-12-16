@@ -372,7 +372,8 @@ Tuplet* Score::addTuplet(Transaction& tx, ChordRest* destinationChordRest, const
 
     // Clear the rest of the time the tuplet will take
     if (destinationChordRest->ticks() < f) {
-        makeGap(destinationChordRest->segment(), destinationChordRest->track(), f, ot, /*keepChord*/ true);
+        const Fraction totalTupletRatio = DurationElement::totalTupletRatio(ot);
+        makeGap(destinationChordRest->segment(), destinationChordRest->track(), f / totalTupletRatio, ot, /*keepChord*/ true);
     }
 
     Tuplet* tuplet = Factory::createTuplet(measure);
@@ -556,7 +557,7 @@ ChordRest* Score::addClone(ChordRest* cr, const Fraction& tick, const TDuration&
 //---------------------------------------------------------
 //   setRest
 //    sets rests and returns the first one
-//    "l" is in local (stretched) time
+//    "l" is in global (untupleted, stretched) time
 //---------------------------------------------------------
 
 Rest* Score::setRest(const Fraction& _tick, track_idx_t track, const Fraction& _l, bool useDots, Tuplet* tuplet, bool useFullMeasureRest)
@@ -568,7 +569,7 @@ Rest* Score::setRest(const Fraction& _tick, track_idx_t track, const Fraction& _
 //---------------------------------------------------------
 //   setRests
 //    create one or more rests to fill "l"
-//    "l" is in local (stretched) time
+//    "l" is in global (untupleted, stretched) time
 //---------------------------------------------------------
 
 std::vector<Rest*> Score::setRests(const Fraction& _tick, track_idx_t track, const Fraction& _l, bool useDots, Tuplet* tuplet,
@@ -579,6 +580,7 @@ std::vector<Rest*> Score::setRests(const Fraction& _tick, track_idx_t track, con
     Measure* measure = tick2measure(tick);
     std::vector<Rest*> rests;
     Staff* staff     = Score::staff(track / VOICES);
+    Fraction totalTupletRatio = DurationElement::totalTupletRatio(tuplet);
 
     while (!l.isZero()) {
         //
@@ -586,12 +588,12 @@ std::vector<Rest*> Score::setRests(const Fraction& _tick, track_idx_t track, con
         //
         Fraction f;
         if (tuplet) {
-            f = tuplet->baseLen().fraction() * tuplet->ratio().numerator();
+            f = tuplet->globalTicks();
             for (DurationElement* de : tuplet->elements()) {
                 if (de->tick() >= tick) {
                     break;
                 }
-                f -= de->ticks();
+                f -= de->globalTicks();
             }
             //
             // restrict to tuplet len
@@ -638,7 +640,7 @@ std::vector<Rest*> Score::setRests(const Fraction& _tick, track_idx_t track, con
             //
             std::vector<TDuration> dList;
             if (tuplet || f == Fraction(0, 1)) {
-                dList = toDurationList(l, useDots);
+                dList = toDurationList(l * totalTupletRatio, useDots);
                 std::reverse(dList.begin(), dList.end());
             } else {
                 Fraction timeStretch = staff->timeStretch(tick);
@@ -2231,7 +2233,7 @@ void Score::deleteRangeAtTrack(std::vector<ChordRest*>& crsToSelect, const track
             s = toChordRest(lastInTuplet)->segment();
 
             if (filter.canSelectTuplet(nextTuplet, cr1->tick(), endTick, selectionContainsMultiNoteChords)) {
-                restDuration += nextTuplet->ticks();
+                restDuration += nextTuplet->globalTicks();
                 cmdDeleteTuplet(nextTuplet, /*replaceWithRest*/ false);
             } else {
                 const Fraction recursionEnd = std::min(nextTuplet->endTick(), endTick);
@@ -2277,7 +2279,7 @@ void Score::deleteRangeAtTrack(std::vector<ChordRest*>& crsToSelect, const track
 
         if (cr1->isRestFamily()) {
             if (cr1->selected()) {
-                restDuration += cr1->ticks();
+                restDuration += cr1->globalTicks();
                 removeChordRest(cr1, true);
             } else {
                 foundDeselected(cr1);
@@ -2315,7 +2317,7 @@ void Score::deleteRangeAtTrack(std::vector<ChordRest*>& crsToSelect, const track
         }
 
         if (notesToRemove.size() == allNotes.size()) {
-            restDuration += cr1->ticks();
+            restDuration += cr1->globalTicks();
             removeChordRest(cr1, true);
         } else {
             for (Note* note : notesToRemove) {
@@ -2833,7 +2835,7 @@ void Score::cmdDeleteTuplet(Tuplet* tuplet, bool replaceWithRest)
         }
     }
     if (replaceWithRest) {
-        setRest(tuplet->tick(), tuplet->track(), tuplet->ticks(), true, tuplet->tuplet());
+        setRest(tuplet->tick(), tuplet->track(), tuplet->globalTicks(), true, tuplet->tuplet());
     }
 }
 
