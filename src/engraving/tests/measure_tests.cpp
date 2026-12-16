@@ -30,6 +30,7 @@
 #include "engraving/dom/factory.h"
 #include "engraving/dom/jump.h"
 #include "engraving/dom/layoutbreak.h"
+#include "engraving/dom/marker.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/measurenumber.h"
@@ -109,6 +110,14 @@ protected:
         });
     }
 
+    void hideMMRests(Score* score)
+    {
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->undoChangeStyleVal(Sid::createMultiMeasureRests, false);
+            score->setLayoutAll();
+        });
+    }
+
     void relayout(Score* score)
     {
         score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
@@ -160,6 +169,18 @@ protected:
         score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
             score->setNoteRest(seg, 0, NoteVal(60), Fraction(1, 4));
         });
+    }
+
+    // A marker of the given type on a measure
+    Marker* addMarker(Score* score, int measureIdx, MarkerType type)
+    {
+        Marker* marker = Factory::createMarker(score->crMeasure(measureIdx));
+        marker->setMarkerType(type);
+        marker->setTrack(0);
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->undoAddElement(marker);
+        });
+        return marker;
     }
 
     // A jump of the given type on a measure
@@ -1911,4 +1932,72 @@ TEST_F(Engraving_MeasureTests, mmrestSectionBreakSelectSectionFrameBreak)
     EXPECT_FALSE(restAfterBreak->selected());
     EXPECT_EQ(score->selection().tickStart(), score->crMeasure(0)->tick());
     EXPECT_EQ(score->selection().tickEnd(), score->crMeasure(7)->endTick());
+}
+
+/**
+ *  Turning multimeasure rests off puts a marker at the end of a rest's last measure
+ *  back on that measure.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndMarkerRestsOff)
+{
+    // [GIVEN] A To Coda on measure 12, multimeasure rests on (measures 9-12 and 13-16)
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    Marker* toCoda = addMarker(score.get(), 11, MarkerType::TOCODA);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 4);
+
+    // [WHEN] Multimeasure rests are turned off
+    hideMMRests(score.get());
+
+    // [THEN] The To Coda is on measure 12
+    EXPECT_EQ(toCoda->parent(), score->crMeasure(11));
+}
+
+/**
+ *  When a multimeasure rest ending with a marker gets shorter, the marker stays at the end
+ *  of the rest ending on its measure.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndMarkerRestSplit)
+{
+    // [GIVEN] A To Coda on measure 12, multimeasure rests on (measures 9-12 and 13-16)
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    Marker* toCoda = addMarker(score.get(), 11, MarkerType::TOCODA);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 4);
+
+    // [WHEN] A rehearsal mark is added to measure 11
+    addRehearsalMark(score.get(), 10);
+
+    // [THEN] The rest is split at measure 11, and the To Coda ends its second part
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 2);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 10), 2);
+    EXPECT_EQ(toCoda->parent(), score->crMeasure(10)->mmRest());
+}
+
+/**
+ *  A marker's text alignment doesn't decide where multimeasure rests break or which measure
+ *  the marker goes back to.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndMarkerLeftAligned)
+{
+    // [GIVEN] A To Coda on measure 12, its text aligned left
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    Marker* toCoda = addMarker(score.get(), 11, MarkerType::TOCODA);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+        toCoda->undoChangeProperty(Pid::ALIGN, Align(AlignH::LEFT, AlignV::BASELINE), PropertyFlags::UNSTYLED);
+    });
+    ASSERT_EQ(toCoda->align().horizontal, AlignH::LEFT);
+
+    // [WHEN] Multimeasure rests are turned on
+    showMMRests(score.get());
+
+    // [THEN] The rest still ends at the To Coda
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 12), 4);
+
+    // [WHEN] Multimeasure rests are turned off again
+    hideMMRests(score.get());
+
+    // [THEN] The To Coda is on measure 12
+    EXPECT_EQ(toCoda->parent(), score->crMeasure(11));
 }
