@@ -832,21 +832,22 @@ int Braille::measureNumberValue(Measure* measure) const
     return number;
 }
 
-QString Braille::measureNumberBraille(Measure* measure) const
+QString Braille::measureNumberBraille(Measure* measure, bool indicator) const
 {
     QString result = TextToUEBBraille().braille(QString::number(measureNumberValue(measure)));
-    if (m_score->nstaves() > 1) {
+    if (!indicator) {
         result.remove('#');
     }
     return result;
 }
 
-void Braille::setMeasureNumberWidth(const std::vector<Measure*>& measures)
+void Braille::setMeasureNumberWidth(const std::vector<Measure*>& measures, bool indicator)
 {
     m_measureNumberWidth = 0;
     if (m_showMeasureNumbers) {
         for (Measure* measure : measures) {
-            m_measureNumberWidth = std::max(m_measureNumberWidth, int(measureNumberBraille(measure).size()));
+            measure = measure->isMMRest() ? measure->mmRestFirst() : measure;
+            m_measureNumberWidth = std::max(m_measureNumberWidth, int(measureNumberBraille(measure, indicator).size()));
         }
     }
 }
@@ -861,7 +862,7 @@ void Braille::appendMeasureNumber(BrailleEngravingItemList* out, Measure* measur
             BrailleEngravingItem(BEIType::Undefined, nullptr, QString(count, QChar(' '))));
     };
     if (staff == 0) {
-        QString number = measureNumberBraille(measure);
+        QString number = measureNumberBraille(measure, m_score->nstaves() == 1);
         appendSpaces(m_measureNumberWidth - int(number.size()));
         QString unicode = QString::fromStdString(braille_long_translate(table_ascii_to_unicode.c_str(), number.toStdString()));
         out->insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(BEIType::MeasureNumber, measure, unicode));
@@ -894,7 +895,7 @@ bool Braille::write(QIODevice& device, braille::BrailleBarAlignment alignment)
     for (Measure* measure = m_score->firstMeasure(); measure; measure = measure->nextMeasure()) {
         measures.push_back(measure);
     }
-    setMeasureNumberWidth(measures);
+    setMeasureNumberWidth(measures, true);
     bool lineHasMeasures = false;
     int currentLineLength = 0;
     int currentMeasureMaxLength = 0;
@@ -909,7 +910,7 @@ bool Braille::write(QIODevice& device, braille::BrailleBarAlignment alignment)
         // if we are at the beginning of the line
         // we write the measure number
         if (currentLineLength == 0 && m_showMeasureNumbers) {
-            QString measureNumber = measureNumberBraille(m).rightJustified(m_measureNumberWidth, QChar(' ')) + " ";
+            QString measureNumber = measureNumberBraille(m, true).rightJustified(m_measureNumberWidth, QChar(' ')) + " ";
             int measureNumberLen = measureNumber.size();
             line[0] += measureNumber;
             for (size_t i = 1; i < nrStaves; i++) {
@@ -918,10 +919,12 @@ bool Braille::write(QIODevice& device, braille::BrailleBarAlignment alignment)
             currentLineLength += measureNumberLen;
         }
 
+        MeasureBase* original = mb;
         if (m->hasMMRest() && m_score->style().styleB(Sid::createMultiMeasureRests)) {
             mb = m = m->mmRest();
         }
 
+        const BrailleContext before = m_context;
         for (size_t i = 0; i < nrStaves; ++i) {
             BRAILLE_TRACE() << "Measure " << m->measureNumber() + 1 << " Staff " << i;
 
@@ -947,7 +950,8 @@ bool Braille::write(QIODevice& device, braille::BrailleBarAlignment alignment)
             lineHasMeasures = false;
             // We need to re-render the current measure
             // as it will be on a new line.
-            mb = mb->prev();
+            mb = original->prev();
+            m_context = before;
             // 3.2.1. Page 53. Music Braille Code 2015.
             // The octave is always marked for the first note of a braille line
             resetOctaves();
@@ -1021,12 +1025,8 @@ void Braille::brailleMeasureStaff(Measure* measure, int staffCount, BrailleEngra
 
 void Braille::convertMeasureInto(Measure* measure, BrailleEngravingItemList* beis)
 {
-    Measure* originalMeasure = measure;
+    Measure* originalMeasure = measure->isMMRest() ? measure->mmRestFirst() : measure;
     int nrStaves = static_cast<int>(m_score->staves().size());
-
-    if (measure->hasMMRest() && m_score->style().styleB(Sid::createMultiMeasureRests)) {
-        measure = measure->mmRest();
-    }
 
     for (int i = 0; i < nrStaves; ++i) {
         BrailleEngravingItemList staffContent;
@@ -1038,7 +1038,8 @@ void Braille::convertMeasureInto(Measure* measure, BrailleEngravingItemList* bei
 
 bool Braille::convertMeasure(Measure* measure, BrailleEngravingItemList* beis)
 {
-    setMeasureNumberWidth({ measure });
+    measure = measure->coveringMMRestOrThis();
+    setMeasureNumberWidth({ measure }, m_score->nstaves() == 1);
     convertMeasureInto(measure, beis);
     return true;
 }
@@ -1057,20 +1058,16 @@ bool Braille::convertMeasures(const std::vector<Measure*>& measures, BrailleEngr
     // between printed lines rather than between every measure.
     resetOctaves();
 
-    setMeasureNumberWidth(measures);
-    Measure* previousDisplay = nullptr;
+    std::vector<Measure*> displays;
     for (Measure* measure : measures) {
-        // Render a multi-measure rest only once: convertMeasureInto maps every
-        // measure covered by the same mmRest to that mmRest, so without this
-        // dedup the rest block (and its number) would repeat once per covered
-        // measure. convertSections() has the same dedup via previousDisplay.
-        Measure* display = (measure->hasMMRest() && m_score->style().styleB(Sid::createMultiMeasureRests))
-            ? measure->mmRest() : measure;
-        if (display == previousDisplay) {
-            continue;
+        Measure* display = measure->coveringMMRestOrThis();
+        if (displays.empty() || display != displays.back()) {
+            displays.push_back(display);
         }
-        previousDisplay = display;
-        convertMeasureInto(measure, beis);
+    }
+    setMeasureNumberWidth(displays, m_score->nstaves() == 1);
+    for (Measure* display : displays) {
+        convertMeasureInto(display, beis);
     }
 
     return true;
@@ -1087,13 +1084,14 @@ std::vector<BrailleSection> Braille::sections(Score* score, braille::BrailleBars
     Measure* previousLast = nullptr;
     const bool printLayout = score->isLayoutMode(LayoutMode::PAGE);
     const int count = static_cast<int>(grouping);
+    int originalIndex = 0;
     for (Measure* original = score->firstMeasure(); original;) {
-        Measure* display = original->coveringMMRestOrThis();
+        Measure* display = original->hasMMRest() && score->style().styleB(Sid::createMultiMeasureRests) ? original->mmRest() : original;
         Measure* first = display->isMMRest() ? display->mmRestFirst() : original;
         Measure* last = display->isMMRest() ? display->mmRestLast() : original;
         System* system = display->system();
         Page* page = printLayout && system ? system->page() : nullptr;
-        const int bucket = count > 0 ? first->measureIndex() / count : 0;
+        const int bucket = count > 0 ? originalIndex / count : 0;
         const bool boundary = result.empty()
             || (count > 0 ? bucket != previousBucket : system != previousSystem)
             || page != previousPage || (previousLast && previousLast->sectionBreak())
@@ -1120,6 +1118,7 @@ std::vector<BrailleSection> Braille::sections(Score* score, braille::BrailleBars
         }
         for (Measure* measure = first; measure; measure = measure->nextMeasure()) {
             section.measures.push_back(measure);
+            ++originalIndex;
             if (measure == last) {
                 break;
             }

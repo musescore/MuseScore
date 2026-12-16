@@ -448,7 +448,7 @@ TEST_F(Braille_Tests, measureNumbersAlignAndPreserveMusicPositions)
 	EXPECT_EQ(single.brailleStr(), group.brailleStr());
 }
 
-TEST_F(Braille_Tests, multipleStavesOmitNumberSignAndPadWithSpaces)
+TEST_F(Braille_Tests, multipleStavesUseExportNumberSignAndAlignStaffLines)
 {
 	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testFingering_Example_15.1.1_MBC2015.mscx", false));
 	ASSERT_TRUE(score);
@@ -466,8 +466,28 @@ TEST_F(Braille_Tests, multipleStavesOmitNumberSignAndPadWithSpaces)
 	QBuffer buffer(&bytes);
 	ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
 	ASSERT_TRUE(Braille(score.get()).write(buffer));
-	EXPECT_TRUE(bytes.contains("ajjjjj "));
-	EXPECT_TRUE(bytes.contains("\n       "));
+	EXPECT_TRUE(bytes.contains("\n#ajjjjj "));
+	EXPECT_TRUE(bytes.contains("\n        "));
+}
+
+TEST_F(Braille_Tests, wrappedMeasureRetainsClefChange)
+{
+	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testClefs_Example_4.2_MBC2015.mscx", false));
+	ASSERT_TRUE(score);
+	score->doLayout();
+	// Widen the number column so the second bar, which introduces the tenor clef, wraps.
+	score->lastMeasure()->setMeasureNumber(999999998);
+	QByteArray bytes;
+	QBuffer buffer(&bytes);
+	ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
+	ASSERT_TRUE(Braille(score.get()).write(buffer));
+	for (const QByteArray& line : bytes.split('\n')) {
+		if (line.trimmed().startsWith("#b ")) {
+			EXPECT_TRUE(line.contains(">+\"l"));
+			return;
+		}
+	}
+	FAIL() << "Expected the second measure to start a new line";
 }
 
 TEST_F(Braille_Tests, pickupZeroAndExplicitNumbering)
@@ -608,6 +628,14 @@ TEST_F(Braille_Tests, multiMeasureRestRoutesToFirstOriginalMeasure)
 	BrailleEngravingItemList horizontal;
 	Braille(score.get()).convertMeasure(first, &single);
 	Braille(score.get()).convertSections(testSections({ first }), &horizontal);
+	BrailleEngravingItemList group;
+	Measure* covered = first->nextMeasure();
+	ASSERT_NE(covered, nullptr);
+	ASSERT_EQ(covered->coveringMMRestOrThis(), first->mmRest());
+	Braille(score.get()).convertMeasures({ first, covered, first->mmRest() }, &group);
+	EXPECT_EQ(group.brailleStr(), single.brailleStr());
+	ASSERT_EQ(measureNumbers(group).size(), 1);
+	EXPECT_EQ(measureNumbers(group)[0].el(), first);
 	for (auto list : { &single, &horizontal }) {
 		auto numbers = measureNumbers(*list);
 		ASSERT_EQ(numbers.size(), list == &single ? 1 : 2);

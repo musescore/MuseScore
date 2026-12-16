@@ -193,10 +193,10 @@ private:
 	int m_measureNumberWidth = 0;
 
 	int measureNumberValue(Measure* measure) const;
-	QString measureNumberBraille(Measure* measure) const;
+	QString measureNumberBraille(Measure* measure, bool indicator) const;
 	void appendSectionHeading(const BrailleSection& section, BrailleEngravingItemList* out);
 	bool writeSections(QIODevice& device);
-	void setMeasureNumberWidth(const std::vector<Measure*>& measures);
+	void setMeasureNumberWidth(const std::vector<Measure*>& measures, bool indicator);
 	void appendMeasureNumber(BrailleEngravingItemList* out, Measure* measure, int staff);
 
     void resetOctave(size_t stave);
