@@ -347,7 +347,7 @@ bool MStyle::readTextStyleValCompat(XmlReader& e)
 
 void MStyle::applyCompatStyleVals(int mscVersion)
 {
-    if (mscVersion < 500) {
+    if (mscVersion < 480) {
         set(Sid::windsNameByGroup, false);
         set(Sid::vocalsNameByGroup, false);
         set(Sid::maskSlursOverSignatures, false);

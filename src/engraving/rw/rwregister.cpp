@@ -52,7 +52,7 @@ IReaderPtr RWRegister::reader(int version)
         return std::make_shared<read400::Read400>();
     } else if (version < 460) {
         return std::make_shared<read410::Read410>();
-    } else if (version < 500) {
+    } else if (version < 480) {
         return std::make_shared<read460::Read460>();
     }
 

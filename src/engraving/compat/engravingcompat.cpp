@@ -73,7 +73,7 @@ void EngravingCompat::doPreLayoutCompatIfNeeded(MasterScore* score)
         adjustVBoxDistances(score);
     }
 
-    if (mscVersion < 500) {
+    if (mscVersion < 480) {
         migrateOversizedNoteheads(score);
     }
 
@@ -82,7 +82,7 @@ void EngravingCompat::doPreLayoutCompatIfNeeded(MasterScore* score)
         migrateNoteParens(score);
     }
 
-    if (mscVersion < 500) {
+    if (mscVersion < 480) {
         resetIneffectiveCenterBetweenStaves(score);
     }
 }
@@ -437,7 +437,7 @@ void EngravingCompat::doPostLayoutCompatIfNeeded(MasterScore* score)
         needRelayout |= setLyricLineVisibility(score);
     }
 
-    if (mscVersion < 500) {
+    if (mscVersion < 480) {
         migrateOffset500(score);
         AlignmentMigration500::migrateSnappedAndSameItemTypeAlignment(score);
         AlignmentMigration500::migrateHopoLetterAlignment(score);

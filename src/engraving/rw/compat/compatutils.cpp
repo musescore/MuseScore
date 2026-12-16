@@ -200,7 +200,7 @@ void CompatUtils::doCompatibilityConversions(MasterScore* masterScore)
         convertLaissezVibArticToTie(masterScore);
     }
 
-    if (masterScore->mscVersion() < 500) {
+    if (masterScore->mscVersion() < 480) {
         removeMMRestElements(masterScore);
     }
 }

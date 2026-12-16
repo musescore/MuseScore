@@ -537,7 +537,7 @@ void TRead::readProperty(EngravingItem* item, XmlReader& xml, ReadContext& ctx, 
         v = v.value<PlacementV>() == PlacementV::ABOVE ? PropertyValue(DirectionV::UP) : PropertyValue(DirectionV::DOWN);
     }
 
-    if (pid == Pid::OFFSET && ctx.mscVersion() < 500) {
+    if (pid == Pid::OFFSET && ctx.mscVersion() < 480) {
         compat::CompatUtils::migrateOffset500(item, v);
     }
 
