@@ -30,7 +30,7 @@ namespace mu::notation {
 class NotationConfiguration;
 class InstrumentsRepository;
 class EngravingFontsController;
-class NotationActionController;
+class NotationCommandController;
 class NotationSceneCommandController;
 class NotationModule : public muse::modularity::IModuleSetup, public muse::async::Asyncable
 {
@@ -61,7 +61,7 @@ public:
     void onInit(const muse::IApplication::RunMode& mode) override;
 
 private:
-    std::shared_ptr<NotationActionController> m_actionController;
+    std::shared_ptr<NotationCommandController> m_commandController;
     std::shared_ptr<NotationSceneCommandController> m_sceneCommandController;
 };
 }

@@ -173,8 +173,8 @@ target_sources(notation PRIVATE
     internal/scorecallbacks.h
     internal/searchcommandsparser.cpp
     internal/searchcommandsparser.h
-    internal/notationactioncontroller.cpp
-    internal/notationactioncontroller.h
+    internal/notationcommandcontroller.cpp
+    internal/notationcommandcontroller.h
     internal/notationcommandsregister.cpp
     internal/notationcommandsregister.h
     internal/notationcommandsstate.cpp

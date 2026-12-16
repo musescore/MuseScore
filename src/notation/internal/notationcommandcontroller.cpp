@@ -20,7 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "notationactioncontroller.h"
+#include "notationcommandcontroller.h"
 
 #include "global/containers.h"
 #include "global/io/file.h"
@@ -82,10 +82,10 @@ static const std::map<muse::rcommand::Command, bool EngravingDebuggingOptions::*
 };
 
 //! NOTE Just for more readable
-using Controller = NotationActionController;
+using Controller = NotationCommandController;
 using Interaction = INotationInteraction;
 
-void NotationActionController::init()
+void NotationCommandController::init()
 {
     TRACEFUNC;
 
@@ -377,52 +377,52 @@ void NotationActionController::init()
     }, Asyncable::Mode::SetReplace);
 }
 
-bool NotationActionController::hasNotation() const
+bool NotationCommandController::hasNotation() const
 {
     return currentNotation() != nullptr;
 }
 
-muse::async::Channel<bool> NotationActionController::hasNotationChanged() const
+muse::async::Channel<bool> NotationCommandController::hasNotationChanged() const
 {
     return m_hasNotationChanged;
 }
 
-INotationPtr NotationActionController::currentNotation() const
+INotationPtr NotationCommandController::currentNotation() const
 {
     return projectSession()->currentNotation();
 }
 
-IMasterNotationPtr NotationActionController::currentMasterNotation() const
+IMasterNotationPtr NotationCommandController::currentMasterNotation() const
 {
     return projectSession()->masterNotation();
 }
 
-INotationInteractionPtr NotationActionController::currentNotationInteraction() const
+INotationInteractionPtr NotationCommandController::currentNotationInteraction() const
 {
     return currentNotation() ? currentNotation()->interaction() : nullptr;
 }
 
-INotationSelectionPtr NotationActionController::currentNotationSelection() const
+INotationSelectionPtr NotationCommandController::currentNotationSelection() const
 {
     return currentNotationInteraction() ? currentNotationInteraction()->selection() : nullptr;
 }
 
-INotationElementsPtr NotationActionController::currentNotationElements() const
+INotationElementsPtr NotationCommandController::currentNotationElements() const
 {
     return currentNotation() ? currentNotation()->elements() : nullptr;
 }
 
-muse::async::Notification NotationActionController::currentNotationChanged() const
+muse::async::Notification NotationCommandController::currentNotationChanged() const
 {
     return projectSession()->currentNotationChanged();
 }
 
-muse::async::Notification NotationActionController::currentMasterNotationChanged() const
+muse::async::Notification NotationCommandController::currentMasterNotationChanged() const
 {
     return projectSession()->masterNotationChanged();
 }
 
-INotationNoteInputPtr NotationActionController::currentNotationNoteInput() const
+INotationNoteInputPtr NotationCommandController::currentNotationNoteInput() const
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -432,7 +432,7 @@ INotationNoteInputPtr NotationActionController::currentNotationNoteInput() const
     return interaction->noteInput();
 }
 
-INotationUndoStackPtr NotationActionController::currentNotationUndoStack() const
+INotationUndoStackPtr NotationCommandController::currentNotationUndoStack() const
 {
     auto notation = currentNotation();
     if (!notation) {
@@ -442,7 +442,7 @@ INotationUndoStackPtr NotationActionController::currentNotationUndoStack() const
     return notation->undoStack();
 }
 
-INotationMidiInputPtr NotationActionController::currentNotationMidiInput() const
+INotationMidiInputPtr NotationCommandController::currentNotationMidiInput() const
 {
     auto notation = currentNotation();
     if (!notation) {
@@ -452,12 +452,12 @@ INotationMidiInputPtr NotationActionController::currentNotationMidiInput() const
     return notation->midiInput();
 }
 
-mu::engraving::Score* NotationActionController::currentNotationScore() const
+mu::engraving::Score* NotationCommandController::currentNotationScore() const
 {
     return currentNotationElements() ? currentNotationElements()->msScore() : nullptr;
 }
 
-INotationStylePtr NotationActionController::notationStyle() const
+INotationStylePtr NotationCommandController::notationStyle() const
 {
     auto notation = currentNotation();
     if (!notation) {
@@ -467,12 +467,12 @@ INotationStylePtr NotationActionController::notationStyle() const
     return notation->style();
 }
 
-muse::async::Notification NotationActionController::notationStyleChanged() const
+muse::async::Notification NotationCommandController::notationStyleChanged() const
 {
     return m_currentNotationStyleChanged;
 }
 
-muse::Ret NotationActionController::resetState()
+muse::Ret NotationCommandController::resetState()
 {
     TRACEFUNC;
 
@@ -527,7 +527,7 @@ muse::Ret NotationActionController::resetState()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::undo()
+muse::Ret NotationCommandController::undo()
 {
     // the first undo cancels a pending tuplet, as Escape does
     INotationNoteInputPtr noteInput = currentNotationNoteInput();
@@ -548,7 +548,7 @@ muse::Ret NotationActionController::undo()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::redo()
+muse::Ret NotationCommandController::redo()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -562,7 +562,7 @@ muse::Ret NotationActionController::redo()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::copySelection()
+muse::Ret NotationCommandController::copySelection()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -573,12 +573,12 @@ muse::Ret NotationActionController::copySelection()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::select(const SelectCommand& command)
+muse::Ret NotationCommandController::select(const SelectCommand& command)
 {
     return select(command.target, command.playMode);
 }
 
-muse::Ret NotationActionController::select(SelectionTarget target, PlayMode playMode)
+muse::Ret NotationCommandController::select(SelectionTarget target, PlayMode playMode)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -598,12 +598,12 @@ muse::Ret NotationActionController::select(SelectionTarget target, PlayMode play
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addToSelection(const AddToSelectionCommand& command)
+muse::Ret NotationCommandController::addToSelection(const AddToSelectionCommand& command)
 {
     return addToSelection(command.target);
 }
 
-muse::Ret NotationActionController::addToSelection(SelectionTarget target)
+muse::Ret NotationCommandController::addToSelection(SelectionTarget target)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -613,22 +613,22 @@ muse::Ret NotationActionController::addToSelection(SelectionTarget target)
     return interaction->addToSelection(target);
 }
 
-bool NotationActionController::isNoteInputAllowed() const
+bool NotationCommandController::isNoteInputAllowed() const
 {
     return !playbackController()->isPlaying();
 }
 
-muse::async::Channel<bool> NotationActionController::isNoteInputAllowedChanged() const
+muse::async::Channel<bool> NotationCommandController::isNoteInputAllowedChanged() const
 {
     return m_isNoteInputAllowedChanged;
 }
 
-muse::async::Notification NotationActionController::noteInputStateChanged() const
+muse::async::Notification NotationCommandController::noteInputStateChanged() const
 {
     return m_noteInputStateChanged;
 }
 
-bool NotationActionController::isNoteInputMode() const
+bool NotationCommandController::isNoteInputMode() const
 {
     auto noteInput = currentNotationNoteInput();
     if (!noteInput) {
@@ -638,7 +638,7 @@ bool NotationActionController::isNoteInputMode() const
     return noteInput->isNoteInputMode();
 }
 
-NoteInputMethod NotationActionController::noteInputMethod() const
+NoteInputMethod NotationCommandController::noteInputMethod() const
 {
     auto noteInput = currentNotationNoteInput();
     if (!noteInput) {
@@ -648,12 +648,12 @@ NoteInputMethod NotationActionController::noteInputMethod() const
     return noteInput->state().noteEntryMethod();
 }
 
-muse::Ret NotationActionController::toggleNoteInput(const ToggleNoteInputCommand& command)
+muse::Ret NotationCommandController::toggleNoteInput(const ToggleNoteInputCommand& command)
 {
     return toggleNoteInput(command.method);
 }
 
-muse::Ret NotationActionController::toggleNoteInput(NoteInputMethod method)
+muse::Ret NotationCommandController::toggleNoteInput(NoteInputMethod method)
 {
     TRACEFUNC;
 
@@ -677,7 +677,7 @@ muse::Ret NotationActionController::toggleNoteInput(NoteInputMethod method)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleNoteInputInsert()
+muse::Ret NotationCommandController::toggleNoteInputInsert()
 {
     if (!currentNotationNoteInput()->usingNoteInputMethod(NoteInputMethod::TIMEWISE)) {
         toggleNoteInput(NoteInputMethod::TIMEWISE);
@@ -687,7 +687,7 @@ muse::Ret NotationActionController::toggleNoteInputInsert()
     return muse::make_ok();
 }
 
-muse::RetVal<RequestNoteInputStateCommand::Output> NotationActionController::requestNoteInputState() const
+muse::RetVal<RequestNoteInputStateCommand::Output> NotationCommandController::requestNoteInputState() const
 {
     INotationNoteInputPtr noteInput = currentNotationNoteInput();
     if (!noteInput) {
@@ -704,7 +704,7 @@ muse::RetVal<RequestNoteInputStateCommand::Output> NotationActionController::req
     return muse::RetVal<RequestNoteInputStateCommand::Output>::make_ok(output);
 }
 
-muse::Ret NotationActionController::flipSelection()
+muse::Ret NotationCommandController::flipSelection()
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -715,7 +715,7 @@ muse::Ret NotationActionController::flipSelection()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleVisible()
+muse::Ret NotationCommandController::toggleVisible()
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -726,7 +726,7 @@ muse::Ret NotationActionController::toggleVisible()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::flipSelectionHorizontally()
+muse::Ret NotationCommandController::flipSelectionHorizontally()
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -739,7 +739,7 @@ muse::Ret NotationActionController::flipSelectionHorizontally()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::extendToNextNote()
+muse::Ret NotationCommandController::extendToNextNote()
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -752,12 +752,12 @@ muse::Ret NotationActionController::extendToNextNote()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addNote(const AddNoteCommand& command)
+muse::Ret NotationCommandController::addNote(const AddNoteCommand& command)
 {
     return addNote(command.note, command.mode);
 }
 
-muse::Ret NotationActionController::addNote(NoteName note, NoteAddingMode mode)
+muse::Ret NotationCommandController::addNote(NoteName note, NoteAddingMode mode)
 {
     NoteInputParams params;
     const bool addFlag = mode == NoteAddingMode::CurrentChord;
@@ -771,7 +771,7 @@ muse::Ret NotationActionController::addNote(NoteName note, NoteAddingMode mode)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addDrumNote(const AddDrumNoteCommand& command)
+muse::Ret NotationCommandController::addDrumNote(const AddDrumNoteCommand& command)
 {
     TRACEFUNC;
 
@@ -783,7 +783,7 @@ muse::Ret NotationActionController::addDrumNote(const AddDrumNoteCommand& comman
     return muse::make_ok();
 }
 
-void NotationActionController::doAddNote(const NoteInputParams& params, const NoteAddingMode& addingMode)
+void NotationCommandController::doAddNote(const NoteInputParams& params, const NoteAddingMode& addingMode)
 {
     TRACEFUNC;
 
@@ -828,12 +828,12 @@ void NotationActionController::doAddNote(const NoteInputParams& params, const No
     addNote();
 }
 
-muse::Ret NotationActionController::setDuration(const SetDurationCommand& command)
+muse::Ret NotationCommandController::setDuration(const SetDurationCommand& command)
 {
     return setDuration(command.duration);
 }
 
-muse::Ret NotationActionController::setDuration(DurationType duration)
+muse::Ret NotationCommandController::setDuration(DurationType duration)
 {
     TRACEFUNC;
 
@@ -864,7 +864,7 @@ muse::Ret NotationActionController::setDuration(DurationType duration)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleRest()
+muse::Ret NotationCommandController::toggleRest()
 {
     TRACEFUNC;
 
@@ -892,7 +892,7 @@ muse::Ret NotationActionController::toggleRest()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::putRestToSelection()
+muse::Ret NotationCommandController::putRestToSelection()
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -905,12 +905,12 @@ muse::Ret NotationActionController::putRestToSelection()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleDots(const ToggleDotsCommand& command)
+muse::Ret NotationCommandController::toggleDots(const ToggleDotsCommand& command)
 {
     return toggleDots(command.dots);
 }
 
-muse::Ret NotationActionController::toggleDots(uint dots)
+muse::Ret NotationCommandController::toggleDots(uint dots)
 {
     TRACEFUNC;
 
@@ -947,7 +947,7 @@ muse::Ret NotationActionController::toggleDots(uint dots)
     return muse::make_ok();
 }
 
-DurationType NotationActionController::currentDurationType() const
+DurationType NotationCommandController::currentDurationType() const
 {
     constexpr DurationType INVALID_DURATION_TYPE = DurationType::V_INVALID;
 
@@ -1017,7 +1017,7 @@ DurationType NotationActionController::currentDurationType() const
     return result;
 }
 
-int NotationActionController::currentDotCount() const
+int NotationCommandController::currentDotCount() const
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1027,13 +1027,13 @@ int NotationActionController::currentDotCount() const
     return interaction->noteInput()->state().duration().dots();
 }
 
-bool NotationActionController::tupletPending() const
+bool NotationCommandController::tupletPending() const
 {
     INotationNoteInputPtr noteInput = currentNotationNoteInput();
     return noteInput && noteInput->tupletPending();
 }
 
-bool NotationActionController::currentIsRest() const
+bool NotationCommandController::currentIsRest() const
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1067,7 +1067,7 @@ bool NotationActionController::currentIsRest() const
     return true;
 }
 
-AccidentalType NotationActionController::currentAccidentalType() const
+AccidentalType NotationCommandController::currentAccidentalType() const
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1077,7 +1077,7 @@ AccidentalType NotationActionController::currentAccidentalType() const
     return interaction->noteInput()->state().accidentalType();
 }
 
-std::set<SymbolId> NotationActionController::currentArticulations() const
+std::set<SymbolId> NotationCommandController::currentArticulations() const
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1139,7 +1139,7 @@ std::set<SymbolId> NotationActionController::currentArticulations() const
     return result;
 }
 
-voice_idx_t NotationActionController::currentVoice() const
+voice_idx_t NotationCommandController::currentVoice() const
 {
     constexpr voice_idx_t INVALID_VOICE = muse::nidx;
 
@@ -1190,12 +1190,12 @@ voice_idx_t NotationActionController::currentVoice() const
     return voice;
 }
 
-muse::async::Notification NotationActionController::selectionChanged() const
+muse::async::Notification NotationCommandController::selectionChanged() const
 {
     return m_selectionChanged;
 }
 
-bool NotationActionController::selectionHasTie() const
+bool NotationCommandController::selectionHasTie() const
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1222,7 +1222,7 @@ bool NotationActionController::selectionHasTie() const
     return hasTie;
 }
 
-bool NotationActionController::selectionHasLaissezVib() const
+bool NotationCommandController::selectionHasLaissezVib() const
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1244,7 +1244,7 @@ bool NotationActionController::selectionHasLaissezVib() const
     return hasLaissezVib;
 }
 
-bool NotationActionController::selectionHasSlur() const
+bool NotationCommandController::selectionHasSlur() const
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1255,12 +1255,12 @@ bool NotationActionController::selectionHasSlur() const
     return hasSlur;
 }
 
-bool NotationActionController::selectionIsOnSharedStave() const
+bool NotationCommandController::selectionIsOnSharedStave() const
 {
     return currentNotationSelection() ? currentNotationSelection()->isOnSharedStave() : false;
 }
 
-muse::Ret NotationActionController::putNote(const ScreenPutNoteCommand& command)
+muse::Ret NotationCommandController::putNote(const ScreenPutNoteCommand& command)
 {
     TRACEFUNC;
 
@@ -1294,7 +1294,7 @@ muse::Ret NotationActionController::putNote(const ScreenPutNoteCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::removeNote(const ScreenRemoveNoteCommand& command)
+muse::Ret NotationCommandController::removeNote(const ScreenRemoveNoteCommand& command)
 {
     TRACEFUNC;
 
@@ -1325,7 +1325,7 @@ muse::Ret NotationActionController::removeNote(const ScreenRemoveNoteCommand& co
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleAccidental(const ToggleAccidentalCommand& command)
+muse::Ret NotationCommandController::toggleAccidental(const ToggleAccidentalCommand& command)
 {
     //! TODO The methods `toggleAccidental` and `changeAccidental` have been combined as-is. Refactoring is required.
 
@@ -1368,7 +1368,7 @@ muse::Ret NotationActionController::toggleAccidental(const ToggleAccidentalComma
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleArticulation(const ToggleArticulationCommand& command)
+muse::Ret NotationCommandController::toggleArticulation(const ToggleArticulationCommand& command)
 {
     TRACEFUNC;
 
@@ -1401,7 +1401,7 @@ muse::Ret NotationActionController::toggleArticulation(const ToggleArticulationC
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleBow(const ToggleBowCommand& command)
+muse::Ret NotationCommandController::toggleBow(const ToggleBowCommand& command)
 {
     TRACEFUNC;
 
@@ -1414,7 +1414,7 @@ muse::Ret NotationActionController::toggleBow(const ToggleBowCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::putTuplet(const AddTupletCommand& command)
+muse::Ret NotationCommandController::putTuplet(const AddTupletCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1484,12 +1484,12 @@ muse::Ret NotationActionController::putTuplet(const AddTupletCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::changeDuration(const ChangeDurationCommand& command)
+muse::Ret NotationCommandController::changeDuration(const ChangeDurationCommand& command)
 {
     return changeDuration(command.mode);
 }
 
-muse::Ret NotationActionController::changeDuration(ChangeDurationMode mode)
+muse::Ret NotationCommandController::changeDuration(ChangeDurationMode mode)
 {
     TRACEFUNC;
 
@@ -1531,7 +1531,7 @@ muse::Ret NotationActionController::changeDuration(ChangeDurationMode mode)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::realtimeAdvance()
+muse::Ret NotationCommandController::realtimeAdvance()
 {
     TRACEFUNC;
 
@@ -1545,30 +1545,30 @@ muse::Ret NotationActionController::realtimeAdvance()
     return muse::make_ok();
 }
 
-bool NotationActionController::isMoveSelectionAvailable(MoveSelectionType type) const
+bool NotationCommandController::isMoveSelectionAvailable(MoveSelectionType type) const
 {
     auto interaction = currentNotationInteraction();
     return interaction && interaction->moveSelectionAvailable(type);
 }
 
-bool NotationActionController::isToggleLayoutBreakAvailable() const
+bool NotationCommandController::isToggleLayoutBreakAvailable() const
 {
     auto interaction = currentNotationInteraction();
     return interaction && interaction->toggleLayoutBreakAvailable();
 }
 
-ViewMode NotationActionController::viewMode() const
+ViewMode NotationCommandController::viewMode() const
 {
     INotationPtr notation = currentNotation();
     return notation ? notation->viewMode() : ViewMode::PAGE;
 }
 
-muse::async::Notification NotationActionController::viewModeChanged() const
+muse::async::Notification NotationCommandController::viewModeChanged() const
 {
     return m_viewModeChanged;
 }
 
-ScoreConfig NotationActionController::scoreConfig() const
+ScoreConfig NotationCommandController::scoreConfig() const
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1577,12 +1577,12 @@ ScoreConfig NotationActionController::scoreConfig() const
     return interaction->scoreConfig();
 }
 
-muse::async::Channel<ScoreConfigType> NotationActionController::scoreConfigChanged() const
+muse::async::Channel<ScoreConfigType> NotationCommandController::scoreConfigChanged() const
 {
     return m_scoreConfigChanged;
 }
 
-muse::Ret NotationActionController::automationNavigate(const AutomationNavigateCommand& command)
+muse::Ret NotationCommandController::automationNavigate(const AutomationNavigateCommand& command)
 {
     INotationAutomationPtr notationAutomation = automation();
     if (!notationAutomation) {
@@ -1592,7 +1592,7 @@ muse::Ret NotationActionController::automationNavigate(const AutomationNavigateC
     return notationAutomation->navigate(command.direction, command.toTopBottom);
 }
 
-muse::Ret NotationActionController::automationNudge(const AutomationNudgeCommand& command)
+muse::Ret NotationCommandController::automationNudge(const AutomationNudgeCommand& command)
 {
     INotationAutomationPtr notationAutomation = automation();
     if (!notationAutomation) {
@@ -1602,7 +1602,7 @@ muse::Ret NotationActionController::automationNudge(const AutomationNudgeCommand
     return notationAutomation->nudge(command.direction, command.more);
 }
 
-muse::Ret NotationActionController::automationDelete(const AutomationDeleteCommand& command)
+muse::Ret NotationCommandController::automationDelete(const AutomationDeleteCommand& command)
 {
     INotationAutomationPtr notationAutomation = automation();
     if (!notationAutomation) {
@@ -1615,7 +1615,7 @@ muse::Ret NotationActionController::automationDelete(const AutomationDeleteComma
     return notationAutomation->deleteSelected(selectDirection);
 }
 
-muse::Ret NotationActionController::swapChordRest(const SwapChordRestCommand& command)
+muse::Ret NotationCommandController::swapChordRest(const SwapChordRestCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1626,7 +1626,7 @@ muse::Ret NotationActionController::swapChordRest(const SwapChordRestCommand& co
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::changeLeadingSpace(const ChangeLeadingSpaceCommand& command)
+muse::Ret NotationCommandController::changeLeadingSpace(const ChangeLeadingSpaceCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1641,7 +1641,7 @@ muse::Ret NotationActionController::changeLeadingSpace(const ChangeLeadingSpaceC
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::moveHorizontal(const MoveHorizontalCommand& command)
+muse::Ret NotationCommandController::moveHorizontal(const MoveHorizontalCommand& command)
 {
     TRACEFUNC;
 
@@ -1712,7 +1712,7 @@ muse::Ret NotationActionController::moveHorizontal(const MoveHorizontalCommand& 
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::changePitch(const ChangePitchCommand& command)
+muse::Ret NotationCommandController::changePitch(const ChangePitchCommand& command)
 {
     TRACEFUNC;
 
@@ -1771,7 +1771,7 @@ muse::Ret NotationActionController::changePitch(const ChangePitchCommand& comman
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::crossStaffMove(const CrossStaffMoveCommand& command)
+muse::Ret NotationCommandController::crossStaffMove(const CrossStaffMoveCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1782,7 +1782,7 @@ muse::Ret NotationActionController::crossStaffMove(const CrossStaffMoveCommand& 
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::moveMeasureToSystem(const MoveMeasureToSystemCommand& command)
+muse::Ret NotationCommandController::moveMeasureToSystem(const MoveMeasureToSystemCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1797,7 +1797,7 @@ muse::Ret NotationActionController::moveMeasureToSystem(const MoveMeasureToSyste
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::moveSystemToPage(const MoveSystemToPageCommand& command)
+muse::Ret NotationCommandController::moveSystemToPage(const MoveSystemToPageCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1812,7 +1812,7 @@ muse::Ret NotationActionController::moveSystemToPage(const MoveSystemToPageComma
     return muse::make_ok();
 }
 
-void NotationActionController::moveInputNotes(bool up, PitchMode mode)
+void NotationCommandController::moveInputNotes(bool up, PitchMode mode)
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1828,7 +1828,7 @@ void NotationActionController::moveInputNotes(bool up, PitchMode mode)
     }
 }
 
-void NotationActionController::movePitchDiatonic(MoveDirection direction, bool)
+void NotationCommandController::movePitchDiatonic(MoveDirection direction, bool)
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1845,7 +1845,7 @@ void NotationActionController::movePitchDiatonic(MoveDirection direction, bool)
     seekAndPlaySelectedElement(true);
 }
 
-muse::Ret NotationActionController::changeVoice(const UseVoiceCommand& command)
+muse::Ret NotationCommandController::changeVoice(const UseVoiceCommand& command)
 {
     TRACEFUNC;
 
@@ -1881,7 +1881,7 @@ muse::Ret NotationActionController::changeVoice(const UseVoiceCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::swapVoices(const SwapVoicesCommand& command)
+muse::Ret NotationCommandController::swapVoices(const SwapVoicesCommand& command)
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -1904,7 +1904,7 @@ muse::Ret NotationActionController::swapVoices(const SwapVoicesCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::cutSelection()
+muse::Ret NotationCommandController::cutSelection()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -1919,7 +1919,7 @@ muse::Ret NotationActionController::cutSelection()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::repeatSelection()
+muse::Ret NotationCommandController::repeatSelection()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -1931,7 +1931,7 @@ muse::Ret NotationActionController::repeatSelection()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::pasteSelection(const PasteCommand& command)
+muse::Ret NotationCommandController::pasteSelection(const PasteCommand& command)
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -1947,7 +1947,7 @@ muse::Ret NotationActionController::pasteSelection(const PasteCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::copyPasteSwap()
+muse::Ret NotationCommandController::copyPasteSwap()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -1962,7 +1962,7 @@ muse::Ret NotationActionController::copyPasteSwap()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::copyLyrics()
+muse::Ret NotationCommandController::copyLyrics()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -1975,7 +1975,7 @@ muse::Ret NotationActionController::copyLyrics()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::deleteSelection()
+muse::Ret NotationCommandController::deleteSelection()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -1990,7 +1990,7 @@ muse::Ret NotationActionController::deleteSelection()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::removeSelectedRange()
+muse::Ret NotationCommandController::removeSelectedRange()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2001,7 +2001,7 @@ muse::Ret NotationActionController::removeSelectedRange()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::removeEmptyTrailingMeasures()
+muse::Ret NotationCommandController::removeEmptyTrailingMeasures()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2012,7 +2012,7 @@ muse::Ret NotationActionController::removeEmptyTrailingMeasures()
     return muse::make_ok();
 }
 
-Fraction NotationActionController::resolvePastingScale(const INotationInteractionPtr& interaction, PastingType type) const
+Fraction NotationCommandController::resolvePastingScale(const INotationInteractionPtr& interaction, PastingType type) const
 {
     TRACEFUNC;
     const Fraction DEFAULT_SCALE(1, 1);
@@ -2036,7 +2036,7 @@ Fraction NotationActionController::resolvePastingScale(const INotationInteractio
     return DEFAULT_SCALE;
 }
 
-muse::Ret NotationActionController::addTie()
+muse::Ret NotationCommandController::addTie()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2059,7 +2059,7 @@ muse::Ret NotationActionController::addTie()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addLaissezVib()
+muse::Ret NotationCommandController::addLaissezVib()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2082,7 +2082,7 @@ muse::Ret NotationActionController::addLaissezVib()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addSlur()
+muse::Ret NotationCommandController::addSlur()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2104,7 +2104,7 @@ muse::Ret NotationActionController::addSlur()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addHammerOnPullOff()
+muse::Ret NotationCommandController::addHammerOnPullOff()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2115,7 +2115,7 @@ muse::Ret NotationActionController::addHammerOnPullOff()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addFret(const AddFretCommand& command)
+muse::Ret NotationCommandController::addFret(const AddFretCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2142,7 +2142,7 @@ muse::Ret NotationActionController::addFret(const AddFretCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleSnapTo(const ToggleSnapToCommand& command)
+muse::Ret NotationCommandController::toggleSnapTo(const ToggleSnapToCommand& command)
 {
     TRACEFUNC;
 
@@ -2160,7 +2160,7 @@ muse::Ret NotationActionController::toggleSnapTo(const ToggleSnapToCommand& comm
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::insertClef(const AddClefCommand& command)
+muse::Ret NotationCommandController::insertClef(const AddClefCommand& command)
 {
     TRACEFUNC;
 
@@ -2178,7 +2178,7 @@ muse::Ret NotationActionController::insertClef(const AddClefCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addImage()
+muse::Ret NotationCommandController::addImage()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2207,7 +2207,7 @@ muse::Ret NotationActionController::addImage()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addDynamic()
+muse::Ret NotationCommandController::addDynamic()
 {
     TRACEFUNC;
 
@@ -2220,7 +2220,7 @@ muse::Ret NotationActionController::addDynamic()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addNoteLine()
+muse::Ret NotationCommandController::addNoteLine()
 {
     TRACEFUNC;
 
@@ -2233,7 +2233,7 @@ muse::Ret NotationActionController::addNoteLine()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addBoxLine()
+muse::Ret NotationCommandController::addBoxLine()
 {
     TRACEFUNC;
 
@@ -2246,7 +2246,7 @@ muse::Ret NotationActionController::addBoxLine()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addFiguredBass()
+muse::Ret NotationCommandController::addFiguredBass()
 {
     TRACEFUNC;
 
@@ -2259,7 +2259,7 @@ muse::Ret NotationActionController::addFiguredBass()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addAccidentalBrackets(const AddAccidentalBracketsCommand& command)
+muse::Ret NotationCommandController::addAccidentalBrackets(const AddAccidentalBracketsCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2273,7 +2273,7 @@ muse::Ret NotationActionController::addAccidentalBrackets(const AddAccidentalBra
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleParentheses()
+muse::Ret NotationCommandController::toggleParentheses()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2284,7 +2284,7 @@ muse::Ret NotationActionController::toggleParentheses()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleLayoutBreak(const ToggleLayoutBreakCommand& command)
+muse::Ret NotationCommandController::toggleLayoutBreak(const ToggleLayoutBreakCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2308,7 +2308,7 @@ muse::Ret NotationActionController::toggleLayoutBreak(const ToggleLayoutBreakCom
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::applySystemLock()
+muse::Ret NotationCommandController::applySystemLock()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2319,7 +2319,7 @@ muse::Ret NotationActionController::applySystemLock()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleSystemLock()
+muse::Ret NotationCommandController::toggleSystemLock()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2330,7 +2330,7 @@ muse::Ret NotationActionController::toggleSystemLock()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::applyPageLock()
+muse::Ret NotationCommandController::applyPageLock()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2341,7 +2341,7 @@ muse::Ret NotationActionController::applyPageLock()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::togglePageLock()
+muse::Ret NotationCommandController::togglePageLock()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2352,7 +2352,7 @@ muse::Ret NotationActionController::togglePageLock()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleScoreLock()
+muse::Ret NotationCommandController::toggleScoreLock()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2363,7 +2363,7 @@ muse::Ret NotationActionController::toggleScoreLock()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleScorePageLock()
+muse::Ret NotationCommandController::toggleScorePageLock()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2374,7 +2374,7 @@ muse::Ret NotationActionController::toggleScorePageLock()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::lockAllSystemsAndPages()
+muse::Ret NotationCommandController::lockAllSystemsAndPages()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2385,7 +2385,7 @@ muse::Ret NotationActionController::lockAllSystemsAndPages()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::removeLayoutBreaksAndLocks()
+muse::Ret NotationCommandController::removeLayoutBreaksAndLocks()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2396,7 +2396,7 @@ muse::Ret NotationActionController::removeLayoutBreaksAndLocks()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::makeIntoSystem()
+muse::Ret NotationCommandController::makeIntoSystem()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2407,7 +2407,7 @@ muse::Ret NotationActionController::makeIntoSystem()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::makeIntoPage()
+muse::Ret NotationCommandController::makeIntoPage()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2418,7 +2418,7 @@ muse::Ret NotationActionController::makeIntoPage()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addGuitarBend(const AddGuitarBendCommand& command)
+muse::Ret NotationCommandController::addGuitarBend(const AddGuitarBendCommand& command)
 {
     TRACEFUNC;
 
@@ -2431,7 +2431,7 @@ muse::Ret NotationActionController::addGuitarBend(const AddGuitarBendCommand& co
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addFretboardDiagram()
+muse::Ret NotationCommandController::addFretboardDiagram()
 {
     TRACEFUNC;
 
@@ -2444,7 +2444,7 @@ muse::Ret NotationActionController::addFretboardDiagram()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openSelectionMoreOptions()
+muse::Ret NotationCommandController::openSelectionMoreOptions()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2467,7 +2467,7 @@ muse::Ret NotationActionController::openSelectionMoreOptions()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::showLocation()
+muse::Ret NotationCommandController::showLocation()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2479,7 +2479,7 @@ muse::Ret NotationActionController::showLocation()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::startEditSelectedElement(const ScreenEditElementCommand& command)
+muse::Ret NotationCommandController::startEditSelectedElement(const ScreenEditElementCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2525,7 +2525,7 @@ muse::Ret NotationActionController::startEditSelectedElement(const ScreenEditEle
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::startEditSelectedText(const ScreenEditTextCommand& command)
+muse::Ret NotationCommandController::startEditSelectedText(const ScreenEditTextCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2547,7 +2547,7 @@ muse::Ret NotationActionController::startEditSelectedText(const ScreenEditTextCo
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addBoxes(const AddBoxesCommand& command)
+muse::Ret NotationCommandController::addBoxes(const AddBoxesCommand& command)
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2567,7 +2567,7 @@ muse::Ret NotationActionController::addBoxes(const AddBoxesCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addGraceNotes(const AddGraceNoteCommand& command)
+muse::Ret NotationCommandController::addGraceNotes(const AddGraceNoteCommand& command)
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2582,7 +2582,7 @@ muse::Ret NotationActionController::addGraceNotes(const AddGraceNoteCommand& com
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addInterval(const AddIntervalCommand& command)
+muse::Ret NotationCommandController::addInterval(const AddIntervalCommand& command)
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2601,7 +2601,7 @@ muse::Ret NotationActionController::addInterval(const AddIntervalCommand& comman
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addText(const AddTextCommand& command)
+muse::Ret NotationCommandController::addText(const AddTextCommand& command)
 {
     TRACEFUNC;
 
@@ -2625,7 +2625,7 @@ muse::Ret NotationActionController::addText(const AddTextCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::setBeamMode(const SetBeamCommand& command)
+muse::Ret NotationCommandController::setBeamMode(const SetBeamCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2636,7 +2636,7 @@ muse::Ret NotationActionController::setBeamMode(const SetBeamCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addOrnament(const AddOrnamentCommand& command)
+muse::Ret NotationCommandController::addOrnament(const AddOrnamentCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2647,7 +2647,7 @@ muse::Ret NotationActionController::addOrnament(const AddOrnamentCommand& comman
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addOttava(const AddOttavaCommand& command)
+muse::Ret NotationCommandController::addOttava(const AddOttavaCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2662,7 +2662,7 @@ muse::Ret NotationActionController::addOttava(const AddOttavaCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addHairpin(const AddHairpinCommand& command)
+muse::Ret NotationCommandController::addHairpin(const AddHairpinCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2677,7 +2677,7 @@ muse::Ret NotationActionController::addHairpin(const AddHairpinCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::changeDynamic(const ChangeDynamicCommand& command)
+muse::Ret NotationCommandController::changeDynamic(const ChangeDynamicCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2692,14 +2692,14 @@ muse::Ret NotationActionController::changeDynamic(const ChangeDynamicCommand& co
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::unrollRepeats()
+muse::Ret NotationCommandController::unrollRepeats()
 {
     NOT_IMPLEMENTED;
     // TODO: https://github.com/musescore/MuseScore/issues/9670
     return muse::make_ret(Ret::Code::NotImplemented);
 }
 
-muse::Ret NotationActionController::toggleMmrest()
+muse::Ret NotationCommandController::toggleMmrest()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2710,7 +2710,7 @@ muse::Ret NotationActionController::toggleMmrest()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleHideEmptyStaves()
+muse::Ret NotationCommandController::toggleHideEmptyStaves()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2721,7 +2721,7 @@ muse::Ret NotationActionController::toggleHideEmptyStaves()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleAutoplace(const ToggleAutoplaceCommand& command)
+muse::Ret NotationCommandController::toggleAutoplace(const ToggleAutoplaceCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2733,7 +2733,7 @@ muse::Ret NotationActionController::toggleAutoplace(const ToggleAutoplaceCommand
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::changeVoiceAssignment(const ChangeVoiceAssignmentCommand& command)
+muse::Ret NotationCommandController::changeVoiceAssignment(const ChangeVoiceAssignmentCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2744,7 +2744,7 @@ muse::Ret NotationActionController::changeVoiceAssignment(const ChangeVoiceAssig
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addFullMeasureRest()
+muse::Ret NotationCommandController::addFullMeasureRest()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2755,7 +2755,7 @@ muse::Ret NotationActionController::addFullMeasureRest()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::splitMeasure()
+muse::Ret NotationCommandController::splitMeasure()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2766,7 +2766,7 @@ muse::Ret NotationActionController::splitMeasure()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::joinMeasures()
+muse::Ret NotationCommandController::joinMeasures()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2777,7 +2777,7 @@ muse::Ret NotationActionController::joinMeasures()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::changeStretch(const ChangeStretchCommand& command)
+muse::Ret NotationCommandController::changeStretch(const ChangeStretchCommand& command)
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2794,7 +2794,7 @@ muse::Ret NotationActionController::changeStretch(const ChangeStretchCommand& co
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::resetStretch()
+muse::Ret NotationCommandController::resetStretch()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2811,7 +2811,7 @@ muse::Ret NotationActionController::resetStretch()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::resetTextStyleOverrides()
+muse::Ret NotationCommandController::resetTextStyleOverrides()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2823,7 +2823,7 @@ muse::Ret NotationActionController::resetTextStyleOverrides()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::resetBeams()
+muse::Ret NotationCommandController::resetBeams()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2844,7 +2844,7 @@ muse::Ret NotationActionController::resetBeams()
     return muse::make_ret(Ret::Code::NotAllowed);
 }
 
-muse::Ret NotationActionController::resetShapesAndPositions()
+muse::Ret NotationCommandController::resetShapesAndPositions()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2856,7 +2856,7 @@ muse::Ret NotationActionController::resetShapesAndPositions()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::resetToDefaultLayout()
+muse::Ret NotationCommandController::resetToDefaultLayout()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2868,7 +2868,7 @@ muse::Ret NotationActionController::resetToDefaultLayout()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::freezeCurrentPlacement()
+muse::Ret NotationCommandController::freezeCurrentPlacement()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2880,7 +2880,7 @@ muse::Ret NotationActionController::freezeCurrentPlacement()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::regroupRhythms()
+muse::Ret NotationCommandController::regroupRhythms()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2892,7 +2892,7 @@ muse::Ret NotationActionController::regroupRhythms()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::resequenceRehearsalMarks()
+muse::Ret NotationCommandController::resequenceRehearsalMarks()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2904,7 +2904,7 @@ muse::Ret NotationActionController::resequenceRehearsalMarks()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::mirrorNotehead()
+muse::Ret NotationCommandController::mirrorNotehead()
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2916,7 +2916,7 @@ muse::Ret NotationActionController::mirrorNotehead()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::setVisible(const SetVisibleCommand& command)
+muse::Ret NotationCommandController::setVisible(const SetVisibleCommand& command)
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2928,7 +2928,7 @@ muse::Ret NotationActionController::setVisible(const SetVisibleCommand& command)
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::transposeSemitone(const TransposeSemitoneCommand& command)
+muse::Ret NotationCommandController::transposeSemitone(const TransposeSemitoneCommand& command)
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -2942,7 +2942,7 @@ muse::Ret NotationActionController::transposeSemitone(const TransposeSemitoneCom
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::implodeExplodeStaff(const StaffImplodeExplodeCommand& command)
+muse::Ret NotationCommandController::implodeExplodeStaff(const StaffImplodeExplodeCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2958,7 +2958,7 @@ muse::Ret NotationActionController::implodeExplodeStaff(const StaffImplodeExplod
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::slashFill()
+muse::Ret NotationCommandController::slashFill()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2969,7 +2969,7 @@ muse::Ret NotationActionController::slashFill()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::slashRhythm()
+muse::Ret NotationCommandController::slashRhythm()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2980,7 +2980,7 @@ muse::Ret NotationActionController::slashRhythm()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::changeEnharmonicSpelling(const ChangeEnharmonicSpellingCommand& command)
+muse::Ret NotationCommandController::changeEnharmonicSpelling(const ChangeEnharmonicSpellingCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -2992,7 +2992,7 @@ muse::Ret NotationActionController::changeEnharmonicSpelling(const ChangeEnharmo
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::optimizeEnharmonicSpelling()
+muse::Ret NotationCommandController::optimizeEnharmonicSpelling()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -3003,7 +3003,7 @@ muse::Ret NotationActionController::optimizeEnharmonicSpelling()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::respellPitches(const RespellPitchesCommand& command)
+muse::Ret NotationCommandController::respellPitches(const RespellPitchesCommand& command)
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -3019,7 +3019,7 @@ muse::Ret NotationActionController::respellPitches(const RespellPitchesCommand& 
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openEditStyleDialog(const OpenEditStyleCommand& command)
+muse::Ret NotationCommandController::openEditStyleDialog(const OpenEditStyleCommand& command)
 {
     UriQuery uri("musescore://notation/style");
 
@@ -3035,43 +3035,43 @@ muse::Ret NotationActionController::openEditStyleDialog(const OpenEditStyleComma
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openPageSettingsDialog()
+muse::Ret NotationCommandController::openPageSettingsDialog()
 {
     interactive()->open("musescore://notation/pagesettings");
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openStaffProperties()
+muse::Ret NotationCommandController::openStaffProperties()
 {
     interactive()->open("musescore://notation/staffproperties");
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openEditStringsDialog()
+muse::Ret NotationCommandController::openEditStringsDialog()
 {
     interactive()->open("musescore://notation/editstrings");
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openBreaksDialog()
+muse::Ret NotationCommandController::openBreaksDialog()
 {
     interactive()->open("musescore://notation/breaks");
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openTransposeDialog()
+muse::Ret NotationCommandController::openTransposeDialog()
 {
     interactive()->open("musescore://notation/transpose");
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openPartsDialog()
+muse::Ret NotationCommandController::openPartsDialog()
 {
     interactive()->open("musescore://notation/parts");
     return muse::make_ok();
 }
 
-muse::async::Promise<muse::io::path_t> NotationActionController::selectStyleFile(bool forLoad)
+muse::async::Promise<muse::io::path_t> NotationCommandController::selectStyleFile(bool forLoad)
 {
     muse::io::path_t dir = configuration()->userStylesPath();
     std::string filterName = forLoad
@@ -3083,7 +3083,7 @@ muse::async::Promise<muse::io::path_t> NotationActionController::selectStyleFile
            : interactive()->selectSavingFile(muse::trc("notation", "Save style"), dir, filter);
 }
 
-muse::Ret NotationActionController::loadStyle()
+muse::Ret NotationCommandController::loadStyle()
 {
     TRACEFUNC;
     selectStyleFile(true).onResolve(this, [this](const muse::io::path_t& path) {
@@ -3114,7 +3114,7 @@ muse::Ret NotationActionController::loadStyle()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::saveStyle()
+muse::Ret NotationCommandController::saveStyle()
 {
     TRACEFUNC;
     selectStyleFile(false).onResolve(this, [this](const muse::io::path_t& path) {
@@ -3130,7 +3130,7 @@ muse::Ret NotationActionController::saveStyle()
     return muse::make_ok();
 }
 
-bool NotationActionController::isTextEditing() const
+bool NotationCommandController::isTextEditing() const
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -3140,7 +3140,7 @@ bool NotationActionController::isTextEditing() const
     return interaction->isTextEditingStarted();
 }
 
-bool NotationActionController::isLyricsEditing() const
+bool NotationCommandController::isLyricsEditing() const
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -3152,27 +3152,27 @@ bool NotationActionController::isLyricsEditing() const
            && interaction->selection()->element()->isLyrics();
 }
 
-muse::async::Channel<bool> NotationActionController::textEditingChanged() const
+muse::async::Channel<bool> NotationCommandController::textEditingChanged() const
 {
     return m_textEditingChanged;
 }
 
-bool NotationActionController::textNavigationAvailable() const
+bool NotationCommandController::textNavigationAvailable() const
 {
     return resolveTextNavigationAvailable(TextNavigationType::NearNoteOrRest);
 }
 
-bool NotationActionController::textNavigationByBeatsAvailable() const
+bool NotationCommandController::textNavigationByBeatsAvailable() const
 {
     return resolveTextNavigationAvailable(TextNavigationType::NearBeat);
 }
 
-bool NotationActionController::textNavigationByFractionAvailable() const
+bool NotationCommandController::textNavigationByFractionAvailable() const
 {
     return resolveTextNavigationAvailable(TextNavigationType::Fraction);
 }
 
-bool NotationActionController::resolveTextNavigationAvailable(TextNavigationType type) const
+bool NotationCommandController::resolveTextNavigationAvailable(TextNavigationType type) const
 {
     if (!isEditingText()) {
         return false;
@@ -3210,7 +3210,7 @@ bool NotationActionController::resolveTextNavigationAvailable(TextNavigationType
     return false;
 }
 
-muse::Ret NotationActionController::navigateToText(const TextNavigateCommand& command)
+muse::Ret NotationCommandController::navigateToText(const TextNavigateCommand& command)
 {
     TRACEFUNC;
 
@@ -3243,7 +3243,7 @@ muse::Ret NotationActionController::navigateToText(const TextNavigateCommand& co
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::navigateToLyrics(const LyricsNavigateCommand& command)
+muse::Ret NotationCommandController::navigateToLyrics(const LyricsNavigateCommand& command)
 {
     TRACEFUNC;
 
@@ -3271,7 +3271,7 @@ muse::Ret NotationActionController::navigateToLyrics(const LyricsNavigateCommand
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addMelisma()
+muse::Ret NotationCommandController::addMelisma()
 {
     TRACEFUNC;
 
@@ -3286,7 +3286,7 @@ muse::Ret NotationActionController::addMelisma()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::addLyricsVerse()
+muse::Ret NotationCommandController::addLyricsVerse()
 {
     TRACEFUNC;
 
@@ -3301,7 +3301,7 @@ muse::Ret NotationActionController::addLyricsVerse()
     return muse::make_ok();
 }
 
-void NotationActionController::navigateToTextElement(MoveDirection direction, bool nearNoteOrRest, bool moveOnly)
+void NotationCommandController::navigateToTextElement(MoveDirection direction, bool nearNoteOrRest, bool moveOnly)
 {
     const mu::engraving::EngravingItem* element = selectedElement();
     if (!element) {
@@ -3328,7 +3328,7 @@ void NotationActionController::navigateToTextElement(MoveDirection direction, bo
     }
 }
 
-muse::Ret NotationActionController::toggleFontStyle(const EditTextFontStyleCommand& command)
+muse::Ret NotationCommandController::toggleFontStyle(const EditTextFontStyleCommand& command)
 {
     TRACEFUNC;
 
@@ -3346,7 +3346,7 @@ muse::Ret NotationActionController::toggleFontStyle(const EditTextFontStyleComma
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::setBeamSelectedRange()
+muse::Ret NotationCommandController::setBeamSelectedRange()
 {
     TRACEFUNC;
 
@@ -3364,7 +3364,7 @@ muse::Ret NotationActionController::setBeamSelectedRange()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleValign(const EditTextValignCommand& command)
+muse::Ret NotationCommandController::toggleValign(const EditTextValignCommand& command)
 {
     TRACEFUNC;
 
@@ -3378,7 +3378,7 @@ muse::Ret NotationActionController::toggleValign(const EditTextValignCommand& co
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::editTextAdvance(const EditTextAdvanceCommand& command)
+muse::Ret NotationCommandController::editTextAdvance(const EditTextAdvanceCommand& command)
 {
     TRACEFUNC;
 
@@ -3392,7 +3392,7 @@ muse::Ret NotationActionController::editTextAdvance(const EditTextAdvanceCommand
     return muse::make_ok();
 }
 
-void NotationActionController::navigateToTextItemByFraction(const Fraction& fraction)
+void NotationCommandController::navigateToTextItemByFraction(const Fraction& fraction)
 {
     const mu::engraving::EngravingItem* element = selectedElement();
     if (!element) {
@@ -3415,7 +3415,7 @@ void NotationActionController::navigateToTextItemByFraction(const Fraction& frac
     }
 }
 
-void NotationActionController::navigateToTextElementInNearMeasure(MoveDirection direction)
+void NotationCommandController::navigateToTextElementInNearMeasure(MoveDirection direction)
 {
     const mu::engraving::EngravingItem* element = selectedElement();
     if (!element) {
@@ -3438,7 +3438,7 @@ void NotationActionController::navigateToTextElementInNearMeasure(MoveDirection 
     }
 }
 
-bool NotationActionController::isEditingText() const
+bool NotationCommandController::isEditingText() const
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
@@ -3448,19 +3448,19 @@ bool NotationActionController::isEditingText() const
     return interaction->isTextEditingStarted();
 }
 
-muse::Ret NotationActionController::openTupletOtherDialog()
+muse::Ret NotationCommandController::openTupletOtherDialog()
 {
     interactive()->open("musescore://notation/othertupletdialog");
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openStaffTextPropertiesDialog()
+muse::Ret NotationCommandController::openStaffTextPropertiesDialog()
 {
     interactive()->open("musescore://notation/stafftextproperties");
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openMeasurePropertiesDialog()
+muse::Ret NotationCommandController::openMeasurePropertiesDialog()
 {
     if (currentNotationInteraction()->selectedMeasure() == nullptr) {
         return muse::make_ret(muse::Ret::Code::NotAllowed);
@@ -3470,19 +3470,19 @@ muse::Ret NotationActionController::openMeasurePropertiesDialog()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openEditGridSizeDialog()
+muse::Ret NotationCommandController::openEditGridSizeDialog()
 {
     interactive()->open("musescore://notation/editgridsize");
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::openRealizeChordSymbolsDialog()
+muse::Ret NotationCommandController::openRealizeChordSymbolsDialog()
 {
     interactive()->open("musescore://notation/realizechordsymbols");
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleScoreConfig(const ToggleScoreConfigCommand& command)
+muse::Ret NotationCommandController::toggleScoreConfig(const ToggleScoreConfigCommand& command)
 {
     TRACEFUNC;
     auto interaction = currentNotationInteraction();
@@ -3497,7 +3497,7 @@ muse::Ret NotationActionController::toggleScoreConfig(const ToggleScoreConfigCom
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleConcertPitch()
+muse::Ret NotationCommandController::toggleConcertPitch()
 {
     TRACEFUNC;
     INotationStylePtr style = notationStyle();
@@ -3518,13 +3518,13 @@ muse::Ret NotationActionController::toggleConcertPitch()
     return muse::make_ok();
 }
 
-void NotationActionController::seekAndPlaySelectedElement(bool playChord)
+void NotationCommandController::seekAndPlaySelectedElement(bool playChord)
 {
     seekSelectedElement();
     playSelectedElement(playChord);
 }
 
-void NotationActionController::seekSelectedElement()
+void NotationCommandController::seekSelectedElement()
 {
     const IMasterNotationPtr master = currentMasterNotation();
     if (!master || master->playback()->isLoopEnabled()) {
@@ -3539,7 +3539,7 @@ void NotationActionController::seekSelectedElement()
     playbackController()->seekElement(element);
 }
 
-void NotationActionController::playSelectedElement(bool playChord)
+void NotationCommandController::playSelectedElement(bool playChord)
 {
     TRACEFUNC;
 
@@ -3558,7 +3558,7 @@ void NotationActionController::playSelectedElement(bool playChord)
     currentNotationScore()->setPlayNote(false);
 }
 
-bool NotationActionController::toggleNoteInputAllowed() const
+bool NotationCommandController::toggleNoteInputAllowed() const
 {
     if (!isNoteInputAllowed()) {
         return false;
@@ -3572,7 +3572,7 @@ bool NotationActionController::toggleNoteInputAllowed() const
     return true;
 }
 
-void NotationActionController::startNoteInput()
+void NotationCommandController::startNoteInput()
 {
     INotationNoteInputPtr noteInput = currentNotationNoteInput();
     if (noteInput) {
@@ -3580,28 +3580,28 @@ void NotationActionController::startNoteInput()
     }
 }
 
-bool NotationActionController::hasSelection() const
+bool NotationCommandController::hasSelection() const
 {
     return currentNotationSelection() ? !currentNotationSelection()->isNone() : false;
 }
 
-bool NotationActionController::isSingleSelection() const
+bool NotationCommandController::isSingleSelection() const
 {
     return currentNotationSelection() ? currentNotationSelection()->isSingle() : false;
 }
 
-bool NotationActionController::isRangeSelection() const
+bool NotationCommandController::isRangeSelection() const
 {
     return currentNotationSelection() ? currentNotationSelection()->isRange() : false;
 }
 
-mu::engraving::EngravingItem* NotationActionController::selectedElement() const
+mu::engraving::EngravingItem* NotationCommandController::selectedElement() const
 {
     auto selection = currentNotationSelection();
     return selection ? selection->element() : nullptr;
 }
 
-bool NotationActionController::isNoteOrRestSelected() const
+bool NotationCommandController::isNoteOrRestSelected() const
 {
     if (isNoteInputMode()) {
         return true;
@@ -3611,19 +3611,19 @@ bool NotationActionController::isNoteOrRestSelected() const
     return selection && selection->elementsSelected(NOTE_REST_TYPES);
 }
 
-bool NotationActionController::isHairpinSelected() const
+bool NotationCommandController::isHairpinSelected() const
 {
     const INotationSelectionPtr selection = currentNotationSelection();
     return selection && selection->element() && selection->element()->isHairpinSegment();
 }
 
-bool NotationActionController::isSystemSelected() const
+bool NotationCommandController::isSystemSelected() const
 {
     const INotationSelectionPtr selection = currentNotationSelection();
     return selection && !selection->selectedSystems().empty();
 }
 
-bool NotationActionController::isMeasureSelected() const
+bool NotationCommandController::isMeasureSelected() const
 {
     if (const INotationSelectionPtr selection = currentNotationSelection()) {
         for (const MeasureBase* mb : selection->measureBasesInSelection()) {
@@ -3635,13 +3635,13 @@ bool NotationActionController::isMeasureSelected() const
     return false;
 }
 
-bool NotationActionController::hasMeasureBasesInSelection() const
+bool NotationCommandController::hasMeasureBasesInSelection() const
 {
     const INotationSelectionPtr selection = currentNotationSelection();
     return selection && !selection->measureBasesInSelection().empty();
 }
 
-bool NotationActionController::isVBoxBaseSelected() const
+bool NotationCommandController::isVBoxBaseSelected() const
 {
     if (const INotationSelectionPtr selection = currentNotationSelection()) {
         for (const MeasureBase* mb : selection->measureBasesInSelection()) {
@@ -3653,7 +3653,7 @@ bool NotationActionController::isVBoxBaseSelected() const
     return false;
 }
 
-bool NotationActionController::isMakeIntoSystemAvailable() const
+bool NotationCommandController::isMakeIntoSystemAvailable() const
 {
     if (!isMeasureSelected() || isVBoxBaseSelected()) {
         return false;
@@ -3667,7 +3667,7 @@ bool NotationActionController::isMakeIntoSystemAvailable() const
     return !systemAlreadyExists;
 }
 
-const mu::engraving::Harmony* NotationActionController::editedChordSymbol() const
+const mu::engraving::Harmony* NotationCommandController::editedChordSymbol() const
 {
     INotationInteractionPtr interaction = currentNotationInteraction();
     if (!interaction) {
@@ -3682,42 +3682,42 @@ const mu::engraving::Harmony* NotationActionController::editedChordSymbol() cons
     return toHarmony(text);
 }
 
-bool NotationActionController::canUndo() const
+bool NotationCommandController::canUndo() const
 {
     return tupletPending() || (currentNotationUndoStack() ? currentNotationUndoStack()->canUndo() : false);
 }
 
-bool NotationActionController::canRedo() const
+bool NotationCommandController::canRedo() const
 {
     return currentNotationUndoStack() ? currentNotationUndoStack()->canRedo() : false;
 }
 
-muse::async::Notification NotationActionController::stackChanged() const
+muse::async::Notification NotationCommandController::stackChanged() const
 {
     return m_stackChanged;
 }
 
-bool NotationActionController::isTablatureStaff() const
+bool NotationCommandController::isTablatureStaff() const
 {
     return isNotEditingElement() && currentNotationScore()->inputState().staffGroup() == mu::engraving::StaffGroup::TAB;
 }
 
-INotationAutomationPtr NotationActionController::automation() const
+INotationAutomationPtr NotationCommandController::automation() const
 {
     return currentMasterNotation() ? currentMasterNotation()->automation() : nullptr;
 }
 
-bool NotationActionController::isAutomationModeEnabled() const
+bool NotationCommandController::isAutomationModeEnabled() const
 {
     return automation() ? automation()->isAutomationModeEnabled() : false;
 }
 
-muse::async::Notification NotationActionController::automationModeEnabledChanged() const
+muse::async::Notification NotationCommandController::automationModeEnabledChanged() const
 {
     return m_automationModeEnabledChanged;
 }
 
-bool NotationActionController::isDebuggingCommandEnabled(const muse::rcommand::Command& command) const
+bool NotationCommandController::isDebuggingCommandEnabled(const muse::rcommand::Command& command) const
 {
     auto it = s_debuggingCommands.find(command);
     if (it != s_debuggingCommands.cend()) {
@@ -3727,12 +3727,12 @@ bool NotationActionController::isDebuggingCommandEnabled(const muse::rcommand::C
     return false;
 }
 
-muse::async::Notification NotationActionController::debuggingOptionsChanged() const
+muse::async::Notification NotationCommandController::debuggingOptionsChanged() const
 {
     return engravingConfiguration()->debuggingOptionsChanged();
 }
 
-bool NotationActionController::isEditingElement() const
+bool NotationCommandController::isEditingElement() const
 {
     auto interaction = currentNotationInteraction();
     if (interaction) {
@@ -3741,12 +3741,12 @@ bool NotationActionController::isEditingElement() const
     return false;
 }
 
-bool NotationActionController::isNotEditingElement() const
+bool NotationCommandController::isNotEditingElement() const
 {
     return !isEditingElement();
 }
 
-muse::Ret NotationActionController::checkForScoreCorruptions()
+muse::Ret NotationCommandController::checkForScoreCorruptions()
 {
     IMasterNotationPtr masterNotation = currentMasterNotation();
     if (!masterNotation) {
@@ -3774,7 +3774,7 @@ muse::Ret NotationActionController::checkForScoreCorruptions()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::toggleAutomation()
+muse::Ret NotationCommandController::toggleAutomation()
 {
     TRACEFUNC;
 
@@ -3788,13 +3788,13 @@ muse::Ret NotationActionController::toggleAutomation()
     return muse::make_ok();
 }
 
-muse::Ret NotationActionController::selectAutomationType(const SelectAutomationTypeCommand& command)
+muse::Ret NotationCommandController::selectAutomationType(const SelectAutomationTypeCommand& command)
 {
     configuration()->setCurrentAutomationLane(command.type);
     return muse::make_ok();
 }
 
-bool NotationActionController::isNoteInputActionAllowed() const
+bool NotationCommandController::isNoteInputActionAllowed() const
 {
     if (!isNoteInputMode() && !toggleNoteInputAllowed()) {
         return false;
@@ -3805,7 +3805,7 @@ bool NotationActionController::isNoteInputActionAllowed() const
 
 // COMMANDS
 template<muse::rcommand::TypedCommand C>
-void NotationActionController::registerCommand(std::function<muse::Ret()> handler)
+void NotationCommandController::registerCommand(std::function<muse::Ret()> handler)
 {
     commandDispatcher()->onRequest<C>(this, [this, handler]() {
         if (!commandsState()->commandState(C::id).enabled) {
@@ -3816,7 +3816,7 @@ void NotationActionController::registerCommand(std::function<muse::Ret()> handle
 }
 
 template<muse::rcommand::TypedCommand C>
-void NotationActionController::registerCommand(muse::Ret (NotationActionController::* handler)())
+void NotationCommandController::registerCommand(muse::Ret (NotationCommandController::* handler)())
 {
     commandDispatcher()->onRequest<C>(this, [this, handler]() {
         if (!commandsState()->commandState(C::id).enabled) {
@@ -3827,7 +3827,7 @@ void NotationActionController::registerCommand(muse::Ret (NotationActionControll
 }
 
 template<muse::rcommand::TypedCommand C>
-void NotationActionController::registerCommand(muse::Ret (NotationActionController::* handler)(const C&))
+void NotationCommandController::registerCommand(muse::Ret (NotationCommandController::* handler)(const C&))
 {
     commandDispatcher()->onRequest<C>(this, [this, handler](const C& command) {
         if (!commandsState()->commandState(C::id).enabled) {
@@ -3841,7 +3841,7 @@ void NotationActionController::registerCommand(muse::Ret (NotationActionControll
 }
 
 template<muse::rcommand::HasOutput C>
-void NotationActionController::registerRequestCommand(muse::RetVal<typename C::Output>(NotationActionController::* handler)() const)
+void NotationCommandController::registerRequestCommand(muse::RetVal<typename C::Output>(NotationCommandController::* handler)() const)
 {
     commandDispatcher()->onRequest<C>(this, [this, handler]() {
         if (!commandsState()->commandState(C::id).enabled) {
@@ -3854,7 +3854,8 @@ void NotationActionController::registerRequestCommand(muse::RetVal<typename C::O
 }
 
 template<muse::rcommand::HasOutput C>
-void NotationActionController::registerRequestCommand(muse::RetVal<typename C::Output>(NotationActionController::* handler)(const C&) const)
+void NotationCommandController::registerRequestCommand(muse::RetVal<typename C::Output>(NotationCommandController::* handler)(
+                                                           const C&) const)
 {
     commandDispatcher()->onRequest<C>(this, [this, handler](const C& command) {
         if (!commandsState()->commandState(C::id).enabled) {
@@ -3866,14 +3867,14 @@ void NotationActionController::registerRequestCommand(muse::RetVal<typename C::O
     });
 }
 
-void NotationActionController::registerCommand(const muse::rcommand::Command& command, std::function<void()> handler)
+void NotationCommandController::registerCommand(const muse::rcommand::Command& command, std::function<void()> handler)
 {
     registerCommand(command, handler, nullptr);
 }
 
-void NotationActionController::registerCommand(const muse::rcommand::Command& command,
-                                               std::function<void()> handler,
-                                               bool (NotationActionController::* enabler)() const)
+void NotationCommandController::registerCommand(const muse::rcommand::Command& command,
+                                                std::function<void()> handler,
+                                                bool (NotationCommandController::* enabler)() const)
 {
     commandDispatcher()->onRequest(this, command, [this, command, handler, enabler]() {
         if (!commandsState()->commandState(command).enabled) {
@@ -3889,14 +3890,14 @@ void NotationActionController::registerCommand(const muse::rcommand::Command& co
     });
 }
 
-void NotationActionController::registerCommand(const muse::rcommand::Command& command, void (NotationActionController::* handler)())
+void NotationCommandController::registerCommand(const muse::rcommand::Command& command, void (NotationCommandController::* handler)())
 {
     registerCommand(command, handler, nullptr);
 }
 
-void NotationActionController::registerCommand(const muse::rcommand::Command& command,
-                                               void (NotationActionController::* handler)(),
-                                               bool (NotationActionController::* enabler)() const)
+void NotationCommandController::registerCommand(const muse::rcommand::Command& command,
+                                                void (NotationCommandController::* handler)(),
+                                                bool (NotationCommandController::* enabler)() const)
 {
     commandDispatcher()->onRequest(this, command, [this, command, handler, enabler]() {
         if (!commandsState()->commandState(command).enabled) {
@@ -3912,10 +3913,10 @@ void NotationActionController::registerCommand(const muse::rcommand::Command& co
     });
 }
 
-void NotationActionController::registerCommand(const muse::rcommand::Command& command,
-                                               void (INotationInteraction::* handler)(),
-                                               PlayMode playMode,
-                                               bool (NotationActionController::* enabler)() const)
+void NotationCommandController::registerCommand(const muse::rcommand::Command& command,
+                                                void (INotationInteraction::* handler)(),
+                                                PlayMode playMode,
+                                                bool (NotationCommandController::* enabler)() const)
 {
     registerCommand(command, [this, handler, playMode, enabler]()
     {
@@ -3939,10 +3940,10 @@ void NotationActionController::registerCommand(const muse::rcommand::Command& co
 }
 
 template<class P1>
-void NotationActionController::registerCommand(const muse::rcommand::Command& command,
-                                               void (INotationInteraction::* handler)(P1), P1 param1,
-                                               PlayMode playMode,
-                                               bool (NotationActionController::* enabler)() const)
+void NotationCommandController::registerCommand(const muse::rcommand::Command& command,
+                                                void (INotationInteraction::* handler)(P1), P1 param1,
+                                                PlayMode playMode,
+                                                bool (NotationCommandController::* enabler)() const)
 {
     registerCommand(command, [this, handler, param1, playMode]()
     {
@@ -3959,8 +3960,8 @@ void NotationActionController::registerCommand(const muse::rcommand::Command& co
     }, enabler);
 }
 
-void NotationActionController::registerGetCommand(const muse::rcommand::Command& command,
-                                                  std::function<muse::RetVal<muse::rcommand::Params>()> handler)
+void NotationCommandController::registerGetCommand(const muse::rcommand::Command& command,
+                                                   std::function<muse::RetVal<muse::rcommand::Params>()> handler)
 {
     commandDispatcher()->onRequest(this, command, [this, command, handler](const rcommand::Request& request) {
         if (!commandsState()->commandState(command).enabled) {
@@ -3972,8 +3973,8 @@ void NotationActionController::registerGetCommand(const muse::rcommand::Command&
     });
 }
 
-void NotationActionController::registerGetCommand(const muse::rcommand::Command& command,
-                                                  muse::RetVal<muse::rcommand::Params>(NotationActionController::* handler)() const)
+void NotationCommandController::registerGetCommand(const muse::rcommand::Command& command,
+                                                   muse::RetVal<muse::rcommand::Params>(NotationCommandController::* handler)() const)
 {
     commandDispatcher()->onRequest(this, command, [this, command, handler](const rcommand::Request& request) {
         if (!commandsState()->commandState(command).enabled) {

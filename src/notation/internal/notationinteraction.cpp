@@ -6745,7 +6745,7 @@ void NotationInteraction::setScoreConfig(const ScoreConfig& config)
         return;
     }
 
-    // TODO: refactor together with `NotationActionController::toggleScoreConfig`
+    // TODO: refactor together with `NotationCommandController::toggleScoreConfig`
     // to be able to give a more precise name
     startEdit(TranslatableString("undoableAction", "Set score view settings"));
     score()->setShowInvisible(config.isShown(ScoreConfigType::ShowInvisibleElements));
