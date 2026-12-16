@@ -386,7 +386,7 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
 
                     MeasureLayout::updateGraceNotes(m, ctx);
 
-                    prevMeasureState.restoreMeasure(ctx);
+                    prevMeasureState.restoreMeasure();
                     MeasureLayout::layoutMeasureElements(m, ctx);
                     BeamLayout::restoreBeams(m, ctx);
                     SystemLayout::restoreOldSystemLayout(m->system(), ctx);
@@ -3252,7 +3252,7 @@ void SystemLayout::MeasureState::restoreStaveSharing(LayoutContext& ctx, bool tr
     }
 }
 
-void SystemLayout::MeasureState::restoreMeasure(LayoutContext&)
+void SystemLayout::MeasureState::restoreMeasure()
 {
     measure->mutldata()->setPosX(measurePos);
     measure->setWidth(measureWidth);
