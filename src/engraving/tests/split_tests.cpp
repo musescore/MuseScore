@@ -307,10 +307,18 @@ TEST_F(Engraving_SplitTests, splitSlurOnGraceNotes) {
     score->undoRedo(true, nullptr);
     EXPECT_EQ(slur->startElement(), startGrace);
     EXPECT_EQ(slur->endElement(), endGrace);
+    EXPECT_TRUE(muse::contains(startGrace->startingSpanners(), static_cast<Spanner*>(slur)));
+    EXPECT_FALSE(muse::contains(startChord->startingSpanners(), static_cast<Spanner*>(slur)));
+    EXPECT_TRUE(muse::contains(endGrace->endingSpanners(), static_cast<Spanner*>(slur)));
+    EXPECT_FALSE(muse::contains(endChord->endingSpanners(), static_cast<Spanner*>(slur)));
 
     score->undoRedo(false, nullptr);
     EXPECT_EQ(slur->startElement(), newStartGrace);
     EXPECT_EQ(slur->endElement(), endGrace);
+    EXPECT_TRUE(muse::contains(newStartGrace->startingSpanners(), static_cast<Spanner*>(slur)));
+    EXPECT_FALSE(muse::contains(newStartChord->startingSpanners(), static_cast<Spanner*>(slur)));
+    EXPECT_TRUE(muse::contains(endGrace->endingSpanners(), static_cast<Spanner*>(slur)));
+    EXPECT_FALSE(muse::contains(endChord->endingSpanners(), static_cast<Spanner*>(slur)));
 
     delete score;
 }

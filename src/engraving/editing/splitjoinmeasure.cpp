@@ -69,6 +69,8 @@ static void reanchorSpanner(Transaction& tx, Spanner* spanner)
     EngravingItem* oldStart = spanner->startElement();
     EngravingItem* oldEnd = spanner->endElement();
 
+    // Clear the elements first, so that computeStart/EndElement() doesn't remove the spanner from the old chords'
+    // starting/ending spanner lists: that change would bypass the undo stack, but undo relies on those lists
     spanner->setStartElement(nullptr);
     spanner->setEndElement(nullptr);
     spanner->computeStartElement();

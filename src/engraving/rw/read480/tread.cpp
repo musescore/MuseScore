@@ -642,7 +642,6 @@ static void discardSpannerEID(Spanner* spanner)
     if (spanner->eid().isValid()) {
         eidRegister->removeItem(spanner);
     }
-    delete spanner;
 }
 
 void TRead::readScoreSpanners(Score* score, XmlReader& e, ReadContext& ctx)
@@ -654,6 +653,7 @@ void TRead::readScoreSpanners(Score* score, XmlReader& e, ReadContext& ctx)
             if (isMissingStartOrEndElement(spanner)) {
                 LOGW() << "Discarding " << spanner->typeName() << ": start or end element not found";
                 discardSpannerEID(spanner);
+                delete spanner;
                 continue;
             }
             if (ctx.pasteMode()) {

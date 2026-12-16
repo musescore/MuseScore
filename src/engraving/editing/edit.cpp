@@ -1931,7 +1931,8 @@ void Score::reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbEnd)
         }
     };
 
-    for (auto overlappingSlur : spannerMap().findOverlapping(sTick.ticks(), eTick.ticks() - 1)) {
+    const SpannerMap::IntervalList overlapping = spannerMap().findOverlapping(sTick.ticks(), eTick.ticks() - 1);
+    for (const auto& overlappingSlur : overlapping) {
         Spanner* sp = overlappingSlur.value;
         if (!sp->isSlur() || muse::contains(handledSlurs, static_cast<const EngravingObject*>(sp))) {
             continue;
