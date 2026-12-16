@@ -31,6 +31,7 @@ class NotationConfiguration;
 class InstrumentsRepository;
 class EngravingFontsController;
 class NotationActionController;
+class NotationSceneCommandController;
 class NotationModule : public muse::modularity::IModuleSetup, public muse::async::Asyncable
 {
 public:
@@ -61,5 +62,6 @@ public:
 
 private:
     std::shared_ptr<NotationActionController> m_actionController;
+    std::shared_ptr<NotationSceneCommandController> m_sceneCommandController;
 };
 }

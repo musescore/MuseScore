@@ -24,9 +24,9 @@
 #include <memory>
 
 #include "../inotationscenecontroller.h"
+#include "../inotationscenecommandcontroller.h"
 
 #include "modularity/ioc.h"
-#include "../../inotationcommandscontroller.h"
 
 namespace mu::notation {
 class INotationScene;
@@ -34,7 +34,7 @@ class NotationViewController;
 class NotationSceneController : public INotationSceneController, public muse::Contextable,
     public std::enable_shared_from_this<NotationSceneController>
 {
-    muse::ContextInject<INotationCommandsController> commandsController = { this };
+    muse::ContextInject<INotationSceneCommandController> sceneCommandController = { this };
 
 public:
     NotationSceneController(INotationScene* scene, const muse::modularity::ContextPtr& iocCtx);

@@ -40,9 +40,8 @@
 #include "notation/inotation_fwd.h"
 #include "notation/notationtypes.h"
 
-#include "../view/inotationviewcontroller.h"
-#include "../view/inotationscenecontroller.h"
 #include "../notationcommands.h"
+#include "../view/inotationscenecommandcontroller.h"
 
 namespace mu::notation {
 class NotationActionController : public INotationCommandsController, public muse::rcommand::Commandable, public muse::async::Asyncable,
@@ -55,6 +54,7 @@ class NotationActionController : public INotationCommandsController, public muse
     muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
     muse::ContextInject<playback::IPlaybackController> playbackController = { this };
+    muse::ContextInject<INotationSceneCommandController> sceneCommandController = { this };
 
 public:
 
@@ -62,9 +62,6 @@ public:
         : muse::Contextable(iocCtx) {}
 
     void init();
-
-    void setSceneController(std::shared_ptr<INotationSceneController> controller) override;
-    std::shared_ptr<INotationSceneController> sceneController() const override;
 
     bool hasNotation() const override;
     muse::async::Channel<bool> hasNotationChanged() const override;
@@ -358,8 +355,6 @@ private:
 
     const mu::engraving::Harmony* editedChordSymbol() const;
 
-    bool elementHasPopup(const EngravingItem* e) const;
-
     muse::Ret checkForScoreCorruptions();
 
     muse::Ret toggleAutomation();
@@ -379,10 +374,8 @@ private:
 
     void registerCommand(const muse::rcommand::Command&, std::function<void()>);
     void registerCommand(const muse::rcommand::Command&, std::function<void()>, bool (NotationActionController::*)() const);
-    void registerCommandWithParams(const muse::rcommand::Command&, std::function<muse::Ret(const muse::rcommand::Params&)>);
     void registerCommand(const muse::rcommand::Command&, void (NotationActionController::*)());
     void registerCommand(const muse::rcommand::Command&, void (NotationActionController::*)(), bool (NotationActionController::*)() const);
-    void registerCommandWithParams(const muse::rcommand::Command&, muse::Ret (NotationActionController::*)(const muse::rcommand::Params&));
 
     void registerCommand(const muse::rcommand::Command&, void (INotationInteraction::*)(), PlayMode = PlayMode::NoPlay,
                          bool (NotationActionController::*)() const = nullptr);
@@ -392,18 +385,6 @@ private:
 
     void registerGetCommand(const muse::rcommand::Command&, std::function<muse::RetVal<muse::rcommand::Params>()>);
     void registerGetCommand(const muse::rcommand::Command&, muse::RetVal<muse::rcommand::Params>(NotationActionController::*)() const);
-
-    void registerViewCommand(const muse::rcommand::Command&, void (INotationViewController::*)());
-    template<typename P1>
-    void registerViewCommand(const muse::rcommand::Command&, void (INotationViewController::*)(P1), P1);
-
-    void registerSceneCommand(const muse::rcommand::Command&, void (INotationSceneController::*)());
-    template<typename P1>
-    void registerSceneCommand(const muse::rcommand::Command&, void (INotationSceneController::*)(P1), P1);
-
-    muse::Ret zoomToPercent(const muse::rcommand::Params& params);
-
-    std::shared_ptr<INotationSceneController> m_sceneController = nullptr;
 
     muse::async::Channel<bool> m_hasNotationChanged;
 

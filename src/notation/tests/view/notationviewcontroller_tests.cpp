@@ -31,7 +31,7 @@
 #include "notation/view/internal/notationviewcontroller.h"
 #include "notation/view/internal/notationscenecontroller.h"
 
-#include "notation/tests/mocks/notationcommandscontrollermock.h"
+#include "notation/tests/mocks/notationscenecommandcontrollermock.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
 #include "notation/tests/mocks/notationelementsmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
@@ -83,8 +83,8 @@ protected:
         });
         modularity::ioc(m_iocCtx)->registerExport<INotationContextConfiguration>(TEST_MODULE, m_contextConfiguration);
 
-        m_commandsController = std::make_shared<NiceMock<NotationCommandsControllerMock> >();
-        modularity::ioc(m_iocCtx)->registerExport<INotationCommandsController>(TEST_MODULE, m_commandsController);
+        m_sceneCommandController = std::make_shared<NiceMock<NotationSceneCommandControllerMock> >();
+        modularity::ioc(m_iocCtx)->registerExport<INotationSceneCommandController>(TEST_MODULE, m_sceneCommandController);
 
         m_configuration = std::make_shared<NiceMock<NotationConfigurationMock> >();
         ON_CALL(*m_configuration, possibleZoomPercentageList()).WillByDefault(Return(std::vector<int> { 50, 100, 200 }));
@@ -146,7 +146,7 @@ protected:
 
     modularity::ContextPtr m_iocCtx;
     std::shared_ptr<NotationContextConfigurationMock> m_contextConfiguration;
-    std::shared_ptr<NotationCommandsControllerMock> m_commandsController;
+    std::shared_ptr<NotationSceneCommandControllerMock> m_sceneCommandController;
     std::shared_ptr<NotationConfigurationMock> m_configuration;
     std::shared_ptr<NotationSelectionMock> m_selection;
     std::shared_ptr<NotationInteractionMock> m_interaction;
@@ -168,7 +168,7 @@ protected:
 TEST_F(Notation_NotationViewControllerTests, Init_NotReadonly_ReceivesTheCommandsOfTheView)
 {
     //! [THEN] The scene controller receives the commands of the view
-    EXPECT_CALL(*m_commandsController,
+    EXPECT_CALL(*m_sceneCommandController,
                 setSceneController(std::shared_ptr<INotationSceneController>(m_sceneController))).Times(1);
 
     //! [WHEN] The scene of the not readonly view is inited
@@ -178,10 +178,10 @@ TEST_F(Notation_NotationViewControllerTests, Init_NotReadonly_ReceivesTheCommand
 TEST_F(Notation_NotationViewControllerTests, Deinit_ThisControllerReceivesTheCommands_StopsReceivingThem)
 {
     //! [GIVEN] This scene controller receives the commands
-    ON_CALL(*m_commandsController, sceneController()).WillByDefault(Return(m_sceneController));
+    ON_CALL(*m_sceneCommandController, sceneController()).WillByDefault(Return(m_sceneController));
 
     //! [THEN] Nobody receives them
-    EXPECT_CALL(*m_commandsController, setSceneController(std::shared_ptr<INotationSceneController>())).Times(1);
+    EXPECT_CALL(*m_sceneCommandController, setSceneController(std::shared_ptr<INotationSceneController>())).Times(1);
 
     //! [WHEN] This scene controller is deinited
     m_sceneController->deinit();

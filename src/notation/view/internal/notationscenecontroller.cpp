@@ -37,13 +37,13 @@ NotationSceneController::NotationSceneController(INotationScene* scene,
 
 void NotationSceneController::init()
 {
-    commandsController()->setSceneController(shared_from_this());
+    sceneCommandController()->setSceneController(shared_from_this());
 }
 
 void NotationSceneController::deinit()
 {
-    if (commandsController()->sceneController().get() == this) {
-        commandsController()->setSceneController(nullptr);
+    if (sceneCommandController()->sceneController().get() == this) {
+        sceneCommandController()->setSceneController(nullptr);
     }
 }
 

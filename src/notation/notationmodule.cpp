@@ -36,6 +36,7 @@
 #include "internal/engravingfontscontroller.h"
 #endif
 #include "internal/notationactioncontroller.h"
+#include "view/internal/notationscenecommandcontroller.h"
 #include "internal/notationcommandsregister.h"
 #include "internal/notationcommandsstate.h"
 
@@ -124,9 +125,11 @@ IContextSetup* NotationModule::newContext(const ContextPtr& ctx) const
 void NotationContext::registerExports()
 {
     m_actionController = std::make_shared<NotationActionController>(iocContext());
+    m_sceneCommandController = std::make_shared<NotationSceneCommandController>(iocContext());
 
     ioc()->registerExport<INotationContextConfiguration>(mname, new NotationContextConfiguration(iocContext()));
     ioc()->registerExport<INotationCommandsController>(mname, m_actionController);
+    ioc()->registerExport<INotationSceneCommandController>(mname, m_sceneCommandController);
 }
 
 void NotationContext::resolveImports()
@@ -140,4 +143,5 @@ void NotationContext::resolveImports()
 void NotationContext::onInit(const IApplication::RunMode&)
 {
     m_actionController->init();
+    m_sceneCommandController->init();
 }

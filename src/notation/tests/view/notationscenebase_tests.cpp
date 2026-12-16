@@ -34,7 +34,7 @@
 #include "notation/view/internal/notationsceneinputcontroller.h"
 
 #include "notation/tests/mocks/masternotationmock.h"
-#include "notation/tests/mocks/notationcommandscontrollermock.h"
+#include "notation/tests/mocks/notationscenecommandcontrollermock.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
 #include "notation/tests/mocks/notationelementsmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
@@ -1157,12 +1157,12 @@ public:
 TEST_F(Notation_NotationSceneBaseTests, Init_CreatesTheControllers_TheSceneControllerReceivesTheCommandsOfTheView)
 {
     //! [GIVEN] The services of the controllers (the configuration of the engraving is registered by its module)
-    auto commandsController = std::make_shared<NiceMock<NotationCommandsControllerMock> >();
-    modularity::ioc(m_iocCtx)->registerExport<INotationCommandsController>(TEST_MODULE, commandsController);
+    auto sceneCommandController = std::make_shared<NiceMock<NotationSceneCommandControllerMock> >();
+    modularity::ioc(m_iocCtx)->registerExport<INotationSceneCommandController>(TEST_MODULE, sceneCommandController);
     ON_CALL(*m_configuration, possibleZoomPercentageList()).WillByDefault(Return(std::vector<int> { 100 }));
 
     //! [THEN] The scene controller receives the commands of the view
-    EXPECT_CALL(*commandsController, setSceneController(NotNull())).Times(1);
+    EXPECT_CALL(*sceneCommandController, setSceneController(NotNull())).Times(1);
 
     //! [WHEN] The scene of a product is inited
     ProductScene scene(m_iocCtx);
@@ -1175,8 +1175,8 @@ TEST_F(Notation_NotationSceneBaseTests, Init_CreatesTheControllers_TheSceneContr
 TEST_F(Notation_NotationSceneBaseTests, AdjustToViewSize_TheFirstTime_InitsTheZoomAndThePosition)
 {
     //! [GIVEN] The inited scene with the notation, its matrix is not inited yet
-    auto commandsController = std::make_shared<NiceMock<NotationCommandsControllerMock> >();
-    modularity::ioc(m_iocCtx)->registerExport<INotationCommandsController>(TEST_MODULE, commandsController);
+    auto sceneCommandController = std::make_shared<NiceMock<NotationSceneCommandControllerMock> >();
+    modularity::ioc(m_iocCtx)->registerExport<INotationSceneCommandController>(TEST_MODULE, sceneCommandController);
     auto contextConfiguration = std::make_shared<NiceMock<NotationContextConfigurationMock> >();
     ON_CALL(*contextConfiguration, scalingFromZoomPercentage(_)).WillByDefault([](int percentage) { return percentage / 100.0; });
     modularity::ioc(m_iocCtx)->registerExport<INotationContextConfiguration>(TEST_MODULE, contextConfiguration);
