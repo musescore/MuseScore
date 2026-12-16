@@ -96,6 +96,7 @@ target_sources(notation PRIVATE
     view/inotationviewinputcontroller.h
     view/inotationviewplayback.h
     view/inotationviewstate.h
+    view/inotationscenecommandcontroller.h
     view/inotationscenecontroller.h
     view/notationscenebase.cpp
     view/notationscenebase.h
@@ -107,6 +108,8 @@ target_sources(notation PRIVATE
     view/viewtransform.h
     view/viewtypes.h
 
+    view/internal/notationscenecommandcontroller.cpp
+    view/internal/notationscenecommandcontroller.h
     view/internal/notationscenecontroller.cpp
     view/internal/notationscenecontroller.h
     view/internal/notationviewcontroller.cpp
