@@ -90,19 +90,9 @@ bool AbstractLayoutPanelTreeItem::isSelected() const
     return m_isSelected;
 }
 
-bool AbstractLayoutPanelTreeItem::isExpandable() const
+bool AbstractLayoutPanelTreeItem::isAlwaysExpanded() const
 {
-    return m_isExpandable;
-}
-
-bool AbstractLayoutPanelTreeItem::isExpanded() const
-{
-    return m_isExpanded;
-}
-
-bool AbstractLayoutPanelTreeItem::settingsAvailable() const
-{
-    return m_settingsAvailable;
+    return false;
 }
 
 bool AbstractLayoutPanelTreeItem::settingsEnabled() const
@@ -396,35 +386,6 @@ void AbstractLayoutPanelTreeItem::setIsVisible(bool isVisible, bool setChildren)
 void AbstractLayoutPanelTreeItem::setId(const ID& id)
 {
     m_id = id;
-}
-
-void AbstractLayoutPanelTreeItem::setIsExpandable(bool expandable)
-{
-    if (m_isExpandable == expandable) {
-        return;
-    }
-
-    m_isExpandable = expandable;
-    emit isExpandableChanged(expandable);
-}
-
-void AbstractLayoutPanelTreeItem::setIsExpanded(bool expanded)
-{
-    if (m_isExpanded == expanded) {
-        return;
-    }
-
-    m_isExpanded = expanded;
-    emit isExpandedChanged(expanded);
-}
-
-void AbstractLayoutPanelTreeItem::setSettingsAvailable(bool available)
-{
-    m_settingsAvailable = available;
-
-    if (!available) {
-        setSettingsEnabled(false);
-    }
 }
 
 void AbstractLayoutPanelTreeItem::setSettingsEnabled(bool enabled)
