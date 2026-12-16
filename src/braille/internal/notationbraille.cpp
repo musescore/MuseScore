@@ -247,8 +247,8 @@ void NotationBraille::doBraille(bool force)
                             for (const auto& section : allSections) {
                                 Measure* sectionFirst = section.measures.front();
                                 bool sameGroup = barsToShow == BrailleBarsToShow::System
-                                    ? display->system() && sectionFirst->coveringMMRestOrThis()->system() == display->system()
-                                    : firstIndex / count == selectedBucket;
+                                                 ? display->system() && sectionFirst->coveringMMRestOrThis()->system() == display->system()
+                                                 : firstIndex / count == selectedBucket;
                                 firstIndex += static_cast<int>(section.measures.size());
                                 if (sameGroup) {
                                     displayed.push_back(section);

@@ -40,10 +40,10 @@ static const Settings::Key BRAILLE_SHOW_MEASURE_NUMBERS(module_name, "score/brai
 
 void BrailleConfiguration::init()
 {
-	settings()->setDefaultValue(BRAILLE_SHOW_MEASURE_NUMBERS, Val(true));
-	settings()->valueChanged(BRAILLE_SHOW_MEASURE_NUMBERS).onReceive(this, [this](const Val&) {
-		m_showMeasureNumbersChanged.notify();
-	});
+    settings()->setDefaultValue(BRAILLE_SHOW_MEASURE_NUMBERS, Val(true));
+    settings()->valueChanged(BRAILLE_SHOW_MEASURE_NUMBERS).onReceive(this, [this](const Val&) {
+        m_showMeasureNumbersChanged.notify();
+    });
     settings()->setDefaultValue(BRAILLE_STATUS, Val(false));
     settings()->valueChanged(BRAILLE_STATUS).onReceive(this, [this](const Val&) {
         m_braillePanelEnabledChanged.notify();
@@ -350,17 +350,16 @@ QStringList BrailleConfiguration::brailleTableList() const
 
 bool BrailleConfiguration::showMeasureNumbers() const
 {
-	return settings()->value(BRAILLE_SHOW_MEASURE_NUMBERS).toBool();
+    return settings()->value(BRAILLE_SHOW_MEASURE_NUMBERS).toBool();
 }
 
 void BrailleConfiguration::setShowMeasureNumbers(bool show)
 {
-	settings()->setSharedValue(BRAILLE_SHOW_MEASURE_NUMBERS, Val(show));
+    settings()->setSharedValue(BRAILLE_SHOW_MEASURE_NUMBERS, Val(show));
 }
 
 muse::async::Notification BrailleConfiguration::showMeasureNumbersChanged() const
 {
-	return m_showMeasureNumbersChanged;
+    return m_showMeasureNumbersChanged;
 }
-
 }

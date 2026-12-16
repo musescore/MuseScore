@@ -30,7 +30,7 @@
 namespace mu::engraving {
 class BrailleWriter : public project::INotationWriter
 {
-	muse::GlobalInject<braille::IBrailleConfiguration> brailleConfiguration;
+    muse::GlobalInject<braille::IBrailleConfiguration> brailleConfiguration;
 
 public:
     std::vector<UnitType> supportedUnitTypes() const override;

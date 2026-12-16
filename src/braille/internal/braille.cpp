@@ -859,7 +859,7 @@ void Braille::appendMeasureNumber(BrailleEngravingItemList* out, Measure* measur
     }
     auto appendSpaces = [out](int count) {
         out->insert(MAX_LIVE_BRAILLE_LENGTH,
-            BrailleEngravingItem(BEIType::Undefined, nullptr, QString(count, QChar(' '))));
+                    BrailleEngravingItem(BEIType::Undefined, nullptr, QString(count, QChar(' '))));
     };
     if (staff == 0) {
         QString number = measureNumberBraille(measure, m_score->nstaves() == 1);
@@ -1093,9 +1093,9 @@ std::vector<BrailleSection> Braille::sections(Score* score, braille::BrailleBars
         Page* page = printLayout && system ? system->page() : nullptr;
         const int bucket = count > 0 ? originalIndex / count : 0;
         const bool boundary = result.empty()
-            || (count > 0 ? bucket != previousBucket : system != previousSystem)
-            || page != previousPage || (previousLast && previousLast->sectionBreak())
-            || (first->isFirstInSection() && previousLast);
+                              || (count > 0 ? bucket != previousBucket : system != previousSystem)
+                              || page != previousPage || (previousLast && previousLast->sectionBreak())
+                              || (first->isFirstInSection() && previousLast);
         if (boundary) {
             result.push_back({ int(result.size()) + 1, {}, 0, 0, 0 });
         }
@@ -1185,7 +1185,7 @@ void Braille::appendSectionHeading(const BrailleSection& section, BrailleEngravi
     }
     if (section.firstSystem > 0) {
         QString reference = "\"3" + sectionNumber(section.page, false, true)
-            + "'" + sectionNumber(section.firstSystem, false, false);
+                            + "'" + sectionNumber(section.firstSystem, false, false);
         if (section.lastSystem != section.firstSystem) {
             reference += "-" + sectionNumber(section.lastSystem, false, false);
         }
@@ -1202,7 +1202,7 @@ void Braille::appendSectionHeading(const BrailleSection& section, BrailleEngravi
         appendPlain(&heading, QString(std::max(0, (MAX_CHARS_PER_LINE - length) / 2), QChar(' ')));
         for (const auto& token : tokens) {
             heading.insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(
-                token.second ? BEIType::MeasureNumber : BEIType::Undefined, token.second, unicodeBraille(token.first)));
+                               token.second ? BEIType::MeasureNumber : BEIType::Undefined, token.second, unicodeBraille(token.first)));
         }
         out->join(&heading, true, false);
         tokens.clear();
@@ -1251,8 +1251,8 @@ bool Braille::convertSections(const std::vector<BrailleSection>& sections, Brail
                 for (auto& verse : lyrics) {
                     if (!verse.isEmpty()) {
                         BrailleEngravingItemList lyricLine;
-                        lyricLine.insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(BEIType::LineIndicator, nullptr,
-                            QString::fromStdString(translate2Braille(Braille_LyricLineIndicator.code))));
+                        const QString lineIndicator = QString::fromStdString(translate2Braille(Braille_LyricLineIndicator.code));
+                        lyricLine.insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(BEIType::LineIndicator, nullptr, lineIndicator));
                         int sourcePosition = 0;
                         for (auto item : *verse.items()) {
                             QString gap = verse.brailleStr().mid(sourcePosition, item.start() - sourcePosition);

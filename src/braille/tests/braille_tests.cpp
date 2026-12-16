@@ -87,27 +87,27 @@ void Braille_Tests::brailleSaveTest(const muse::io::path_t& fileName)
 // globally numbered sections from Braille::sections().
 static std::vector<BrailleSection> testSections(const std::vector<Measure*>& measures)
 {
-	std::vector<BrailleSection> sections;
-	Measure* previous = nullptr;
-	for (Measure* original : measures) {
-		Measure* display = original->coveringMMRestOrThis();
-		if (previous == display) {
-			continue;
-		}
-		Measure* first = display->isMMRest() ? display->mmRestFirst() : original;
-		Measure* last = display->isMMRest() ? display->mmRestLast() : original;
-		if (sections.empty() || (previous && previous->sectionBreak())) {
-			sections.push_back({ int(sections.size()) + 1, {} });
-		}
-		for (Measure* measure = first; measure; measure = measure->nextMeasure()) {
-			sections.back().measures.push_back(measure);
-			if (measure == last) {
-				break;
-			}
-		}
-		previous = display;
-	}
-	return sections;
+    std::vector<BrailleSection> sections;
+    Measure* previous = nullptr;
+    for (Measure* original : measures) {
+        Measure* display = original->coveringMMRestOrThis();
+        if (previous == display) {
+            continue;
+        }
+        Measure* first = display->isMMRest() ? display->mmRestFirst() : original;
+        Measure* last = display->isMMRest() ? display->mmRestLast() : original;
+        if (sections.empty() || (previous && previous->sectionBreak())) {
+            sections.push_back({ int(sections.size()) + 1, {} });
+        }
+        for (Measure* measure = first; measure; measure = measure->nextMeasure()) {
+            sections.back().measures.push_back(measure);
+            if (measure == last) {
+                break;
+            }
+        }
+        previous = display;
+    }
+    return sections;
 }
 
 TEST_F(Braille_Tests, pitches) {
@@ -367,650 +367,645 @@ TEST_F(Braille_Tests, convertMeasuresSectionBySectionRunsBarsHorizontally) {
     delete score;
 }
 
-
 static std::vector<BrailleEngravingItem> measureNumbers(BrailleEngravingItemList& list)
 {
-	std::vector<BrailleEngravingItem> result;
-	for (auto item : *list.items()) {
-		if (item.type() == BEIType::MeasureNumber) {
-			result.push_back(item);
-		}
-	}
-	return result;
+    std::vector<BrailleEngravingItem> result;
+    for (auto item : *list.items()) {
+        if (item.type() == BEIType::MeasureNumber) {
+            result.push_back(item);
+        }
+    }
+    return result;
 }
 
 TEST_F(Braille_Tests, measureNumberDigitsAndRoutingBounds)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	Measure* measure = score->firstMeasure();
-	const std::vector<std::pair<int, QString>> cases {
-		{ 0, QString::fromUtf8("⠼⠚") },
-		{ 1, QString::fromUtf8("⠼⠁") },
-		{ 9, QString::fromUtf8("⠼⠊") },
-		{ 10, QString::fromUtf8("⠼⠁⠚") },
-		{ 99, QString::fromUtf8("⠼⠊⠊") },
-		{ 100, QString::fromUtf8("⠼⠁⠚⠚") },
-	};
-	for (const auto& entry : cases) {
-		measure->setMeasureNumber(entry.first - 1);
-		BrailleEngravingItemList list;
-		ASSERT_TRUE(Braille(score.get()).convertMeasure(measure, &list));
-		auto numbers = measureNumbers(list);
-		ASSERT_EQ(numbers.size(), 1);
-		EXPECT_EQ(numbers[0].braille(), entry.second);
-		EXPECT_EQ(numbers[0].start(), 0);
-		EXPECT_EQ(numbers[0].end(), entry.second.size() - 1);
-		ASSERT_NE(list.getItem(0), nullptr);
-		EXPECT_EQ(list.getItem(0)->el(), measure);
-		EXPECT_EQ(list.getItem(numbers[0].end())->el(), measure);
-		ASSERT_NE(list.getItem(numbers[0].end() + 1), nullptr);
-		EXPECT_EQ(list.getItem(numbers[0].end() + 1)->el(), nullptr);
-		EXPECT_EQ(list.brailleStr().left(entry.second.size() + 1), entry.second + " ");
-	}
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Measure* measure = score->firstMeasure();
+    const std::vector<std::pair<int, QString> > cases {
+        { 0, QString::fromUtf8("⠼⠚") },
+        { 1, QString::fromUtf8("⠼⠁") },
+        { 9, QString::fromUtf8("⠼⠊") },
+        { 10, QString::fromUtf8("⠼⠁⠚") },
+        { 99, QString::fromUtf8("⠼⠊⠊") },
+        { 100, QString::fromUtf8("⠼⠁⠚⠚") },
+    };
+    for (const auto& entry : cases) {
+        measure->setMeasureNumber(entry.first - 1);
+        BrailleEngravingItemList list;
+        ASSERT_TRUE(Braille(score.get()).convertMeasure(measure, &list));
+        auto numbers = measureNumbers(list);
+        ASSERT_EQ(numbers.size(), 1);
+        EXPECT_EQ(numbers[0].braille(), entry.second);
+        EXPECT_EQ(numbers[0].start(), 0);
+        EXPECT_EQ(numbers[0].end(), entry.second.size() - 1);
+        ASSERT_NE(list.getItem(0), nullptr);
+        EXPECT_EQ(list.getItem(0)->el(), measure);
+        EXPECT_EQ(list.getItem(numbers[0].end())->el(), measure);
+        ASSERT_NE(list.getItem(numbers[0].end() + 1), nullptr);
+        EXPECT_EQ(list.getItem(numbers[0].end() + 1)->el(), nullptr);
+        EXPECT_EQ(list.brailleStr().left(entry.second.size() + 1), entry.second + " ");
+    }
 }
 
 TEST_F(Braille_Tests, measureNumbersAlignAndPreserveMusicPositions)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	Measure* first = score->firstMeasure();
-	Measure* second = first->nextMeasure();
-	ASSERT_NE(second, nullptr);
-	first->setMeasureNumber(8);
-	second->setMeasureNumber(9);
-	BrailleEngravingItemList numbered;
-	BrailleEngravingItemList plain;
-	Braille(score.get()).convertMeasures({ first, second }, &numbered);
-	Braille(score.get(), false).convertMeasures({ first, second }, &plain);
-	auto numbers = measureNumbers(numbered);
-	ASSERT_EQ(numbers.size(), 2);
-	EXPECT_EQ(numbers[0].start(), 1);
-	EXPECT_TRUE(numbered.brailleStr().startsWith(QString::fromUtf8(" ⠼⠊ ")));
-	EXPECT_EQ(numbers[1].braille(), QString::fromUtf8("⠼⠁⠚"));
-	EXPECT_EQ(numbered.getItem(0)->el(), nullptr);
-	EXPECT_TRUE(measureNumbers(plain).empty());
-	for (auto item : *plain.items()) {
-		if (item.el()) {
-			auto mapped = numbered.getItem(item.el());
-			ASSERT_NE(mapped, nullptr);
-			EXPECT_EQ(mapped->braille(), item.braille());
-			EXPECT_EQ(numbered.brailleStr().mid(mapped->start(), mapped->end() - mapped->start() + 1), item.braille());
-		}
-	}
-	BrailleEngravingItemList single;
-	BrailleEngravingItemList group;
-	Braille(score.get()).convertMeasure(first, &single);
-	Braille(score.get()).convertMeasures({ first }, &group);
-	EXPECT_EQ(single.brailleStr(), group.brailleStr());
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Measure* first = score->firstMeasure();
+    Measure* second = first->nextMeasure();
+    ASSERT_NE(second, nullptr);
+    first->setMeasureNumber(8);
+    second->setMeasureNumber(9);
+    BrailleEngravingItemList numbered;
+    BrailleEngravingItemList plain;
+    Braille(score.get()).convertMeasures({ first, second }, &numbered);
+    Braille(score.get(), false).convertMeasures({ first, second }, &plain);
+    auto numbers = measureNumbers(numbered);
+    ASSERT_EQ(numbers.size(), 2);
+    EXPECT_EQ(numbers[0].start(), 1);
+    EXPECT_TRUE(numbered.brailleStr().startsWith(QString::fromUtf8(" ⠼⠊ ")));
+    EXPECT_EQ(numbers[1].braille(), QString::fromUtf8("⠼⠁⠚"));
+    EXPECT_EQ(numbered.getItem(0)->el(), nullptr);
+    EXPECT_TRUE(measureNumbers(plain).empty());
+    for (auto item : *plain.items()) {
+        if (item.el()) {
+            auto mapped = numbered.getItem(item.el());
+            ASSERT_NE(mapped, nullptr);
+            EXPECT_EQ(mapped->braille(), item.braille());
+            EXPECT_EQ(numbered.brailleStr().mid(mapped->start(), mapped->end() - mapped->start() + 1), item.braille());
+        }
+    }
+    BrailleEngravingItemList single;
+    BrailleEngravingItemList group;
+    Braille(score.get()).convertMeasure(first, &single);
+    Braille(score.get()).convertMeasures({ first }, &group);
+    EXPECT_EQ(single.brailleStr(), group.brailleStr());
 }
 
 TEST_F(Braille_Tests, multipleStavesUseExportNumberSignAndAlignStaffLines)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testFingering_Example_15.1.1_MBC2015.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	ASSERT_EQ(score->nstaves(), 2);
-	Measure* measure = score->firstMeasure();
-	measure->setMeasureNumber(99999);
-	BrailleEngravingItemList list;
-	Braille(score.get()).convertMeasure(measure, &list);
-	auto numbers = measureNumbers(list);
-	ASSERT_EQ(numbers.size(), 1);
-	EXPECT_EQ(numbers[0].braille(), QString::fromUtf8("⠁⠚⠚⠚⠚⠚"));
-	EXPECT_TRUE(list.brailleStr().split('\n').at(1).startsWith(QString(7, QChar(' '))));
-	QByteArray bytes;
-	QBuffer buffer(&bytes);
-	ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
-	ASSERT_TRUE(Braille(score.get()).write(buffer));
-	EXPECT_TRUE(bytes.contains("\n#ajjjjj "));
-	EXPECT_TRUE(bytes.contains("\n        "));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testFingering_Example_15.1.1_MBC2015.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    ASSERT_EQ(score->nstaves(), 2);
+    Measure* measure = score->firstMeasure();
+    measure->setMeasureNumber(99999);
+    BrailleEngravingItemList list;
+    Braille(score.get()).convertMeasure(measure, &list);
+    auto numbers = measureNumbers(list);
+    ASSERT_EQ(numbers.size(), 1);
+    EXPECT_EQ(numbers[0].braille(), QString::fromUtf8("⠁⠚⠚⠚⠚⠚"));
+    EXPECT_TRUE(list.brailleStr().split('\n').at(1).startsWith(QString(7, QChar(' '))));
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
+    ASSERT_TRUE(Braille(score.get()).write(buffer));
+    EXPECT_TRUE(bytes.contains("\n#ajjjjj "));
+    EXPECT_TRUE(bytes.contains("\n        "));
 }
 
 TEST_F(Braille_Tests, wrappedMeasureRetainsClefChange)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testClefs_Example_4.2_MBC2015.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	// Widen the number column so the second bar, which introduces the tenor clef, wraps.
-	score->lastMeasure()->setMeasureNumber(999999998);
-	QByteArray bytes;
-	QBuffer buffer(&bytes);
-	ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
-	ASSERT_TRUE(Braille(score.get()).write(buffer));
-	for (const QByteArray& line : bytes.split('\n')) {
-		if (line.trimmed().startsWith("#b ")) {
-			EXPECT_TRUE(line.contains(">+\"l"));
-			return;
-		}
-	}
-	FAIL() << "Expected the second measure to start a new line";
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testClefs_Example_4.2_MBC2015.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    // Widen the number column so the second bar, which introduces the tenor clef, wraps.
+    score->lastMeasure()->setMeasureNumber(999999998);
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
+    ASSERT_TRUE(Braille(score.get()).write(buffer));
+    for (const QByteArray& line : bytes.split('\n')) {
+        if (line.trimmed().startsWith("#b ")) {
+            EXPECT_TRUE(line.contains(">+\"l"));
+            return;
+        }
+    }
+    FAIL() << "Expected the second measure to start a new line";
 }
 
 TEST_F(Braille_Tests, pickupZeroAndExplicitNumbering)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	Measure* measure = score->firstMeasure();
-	measure->setTicks(Fraction(1, 4));
-	measure->setMeasureNumber(0);
-	BrailleEngravingItemList pickup;
-	Braille(score.get()).convertMeasure(measure, &pickup);
-	ASSERT_EQ(measureNumbers(pickup).size(), 1);
-	EXPECT_EQ(measureNumbers(pickup)[0].braille(), QString::fromUtf8("⠼⠚"));
-	measure->setMeasureNumberOffset(9);
-	score->doLayout();
-	BrailleEngravingItemList offset;
-	Braille(score.get()).convertMeasure(measure, &offset);
-	EXPECT_EQ(measureNumbers(offset)[0].braille(), QString::fromUtf8("⠼⠁⠚"));
-	Measure* excluded = measure->nextMeasure();
-	ASSERT_NE(excluded, nullptr);
-	excluded->setExcludeFromNumbering(true);
-	excluded->setMeasureNumber(24);
-	BrailleEngravingItemList uncounted;
-	Braille(score.get()).convertMeasure(excluded, &uncounted);
-	EXPECT_EQ(measureNumbers(uncounted)[0].braille(), QString::fromUtf8("⠼⠃⠑"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Measure* measure = score->firstMeasure();
+    measure->setTicks(Fraction(1, 4));
+    measure->setMeasureNumber(0);
+    BrailleEngravingItemList pickup;
+    Braille(score.get()).convertMeasure(measure, &pickup);
+    ASSERT_EQ(measureNumbers(pickup).size(), 1);
+    EXPECT_EQ(measureNumbers(pickup)[0].braille(), QString::fromUtf8("⠼⠚"));
+    measure->setMeasureNumberOffset(9);
+    score->doLayout();
+    BrailleEngravingItemList offset;
+    Braille(score.get()).convertMeasure(measure, &offset);
+    EXPECT_EQ(measureNumbers(offset)[0].braille(), QString::fromUtf8("⠼⠁⠚"));
+    Measure* excluded = measure->nextMeasure();
+    ASSERT_NE(excluded, nullptr);
+    excluded->setExcludeFromNumbering(true);
+    excluded->setMeasureNumber(24);
+    BrailleEngravingItemList uncounted;
+    Braille(score.get()).convertMeasure(excluded, &uncounted);
+    EXPECT_EQ(measureNumbers(uncounted)[0].braille(), QString::fromUtf8("⠼⠃⠑"));
 }
 
 TEST_F(Braille_Tests, sectionHeadingDoesNotConsumeMusicWidth)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	std::vector<Measure*> measures;
-	for (Measure* measure = score->firstMeasure(); measure && measures.size() < 3; measure = measure->nextMeasure()) {
-		measures.push_back(measure);
-	}
-	ASSERT_EQ(measures.size(), 3);
-	measures.back()->setMeasureNumber(99999999);
-	BrailleEngravingItemList plain;
-	BrailleEngravingItemList numbered;
-	Braille(score.get(), false).convertSections(testSections(measures), &plain);
-	Braille(score.get()).convertSections(testSections(measures), &numbered);
-	EXPECT_FALSE(plain.brailleStr().contains('\n'));
-	EXPECT_EQ(numbered.brailleStr().split('\n').size(), 2);
-	EXPECT_EQ(numbered.brailleStr().split('\n').last(), plain.brailleStr());
-	auto numbers = measureNumbers(numbered);
-	ASSERT_EQ(numbers.size(), 2);
-	EXPECT_EQ(numbers[0].el(), measures[0]);
-	EXPECT_EQ(numbers[1].el(), measures[2]);
-	for (const auto& line : numbered.brailleStr().split('\n')) {
-		EXPECT_LE(line.size(), 40);
-	}
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    std::vector<Measure*> measures;
+    for (Measure* measure = score->firstMeasure(); measure && measures.size() < 3; measure = measure->nextMeasure()) {
+        measures.push_back(measure);
+    }
+    ASSERT_EQ(measures.size(), 3);
+    measures.back()->setMeasureNumber(99999999);
+    BrailleEngravingItemList plain;
+    BrailleEngravingItemList numbered;
+    Braille(score.get(), false).convertSections(testSections(measures), &plain);
+    Braille(score.get()).convertSections(testSections(measures), &numbered);
+    EXPECT_FALSE(plain.brailleStr().contains('\n'));
+    EXPECT_EQ(numbered.brailleStr().split('\n').size(), 2);
+    EXPECT_EQ(numbered.brailleStr().split('\n').last(), plain.brailleStr());
+    auto numbers = measureNumbers(numbered);
+    ASSERT_EQ(numbers.size(), 2);
+    EXPECT_EQ(numbers[0].el(), measures[0]);
+    EXPECT_EQ(numbers[1].el(), measures[2]);
+    for (const auto& line : numbered.brailleStr().split('\n')) {
+        EXPECT_LE(line.size(), 40);
+    }
 }
 
 TEST_F(Braille_Tests, sectionBreakStartsNumberedLine)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testSectionBreak.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	std::vector<Measure*> measures;
-	for (Measure* measure = score->firstMeasure(); measure; measure = measure->nextMeasure()) {
-		measures.push_back(measure);
-	}
-	BrailleEngravingItemList list;
-	Braille(score.get()).convertSections(testSections(measures), &list);
-	auto numbers = measureNumbers(list);
-	ASSERT_EQ(numbers.size(), 4);
-	EXPECT_EQ(numbers[0].braille(), QString::fromUtf8("⠼⠂"));
-	EXPECT_EQ(numbers[2].braille(), QString::fromUtf8("⠼⠂"));
-	EXPECT_EQ(numbers[2].el(), measures[2]);
-	measures[2]->setTicks(Fraction(1, 4));
-	BrailleEngravingItemList pickup;
-	Braille(score.get()).convertMeasure(measures[2], &pickup);
-	EXPECT_EQ(measureNumbers(pickup)[0].braille(), QString::fromUtf8("⠼⠚"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testSectionBreak.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    std::vector<Measure*> measures;
+    for (Measure* measure = score->firstMeasure(); measure; measure = measure->nextMeasure()) {
+        measures.push_back(measure);
+    }
+    BrailleEngravingItemList list;
+    Braille(score.get()).convertSections(testSections(measures), &list);
+    auto numbers = measureNumbers(list);
+    ASSERT_EQ(numbers.size(), 4);
+    EXPECT_EQ(numbers[0].braille(), QString::fromUtf8("⠼⠂"));
+    EXPECT_EQ(numbers[2].braille(), QString::fromUtf8("⠼⠂"));
+    EXPECT_EQ(numbers[2].el(), measures[2]);
+    measures[2]->setTicks(Fraction(1, 4));
+    BrailleEngravingItemList pickup;
+    Braille(score.get()).convertMeasure(measures[2], &pickup);
+    EXPECT_EQ(measureNumbers(pickup)[0].braille(), QString::fromUtf8("⠼⠚"));
 }
 
 TEST_F(Braille_Tests, exportNumbersCanBeDisabled)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	QByteArray bytes;
-	QBuffer buffer(&bytes);
-	ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
-	ASSERT_TRUE(Braille(score.get(), false).write(buffer));
-	EXPECT_TRUE(bytes.contains("\n>/l#d4"));
-	EXPECT_FALSE(bytes.contains("\n#a >/l"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
+    ASSERT_TRUE(Braille(score.get(), false).write(buffer));
+    EXPECT_TRUE(bytes.contains("\n>/l#d4"));
+    EXPECT_FALSE(bytes.contains("\n#a >/l"));
 }
 
 TEST_F(Braille_Tests, frontInsertionUsesInclusiveEnd)
 {
-	BrailleEngravingItemList list;
-	list.insert(0, BrailleEngravingItem(BEIType::MeasureNumber, nullptr, "12"));
-	list.insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(BEIType::Undefined, nullptr, " "));
-	ASSERT_NE(list.getItem(2), nullptr);
-	EXPECT_EQ(list.getItem(2)->type(), BEIType::Undefined);
-	EXPECT_EQ(list.getItem(1)->type(), BEIType::MeasureNumber);
+    BrailleEngravingItemList list;
+    list.insert(0, BrailleEngravingItem(BEIType::MeasureNumber, nullptr, "12"));
+    list.insert(MAX_LIVE_BRAILLE_LENGTH, BrailleEngravingItem(BEIType::Undefined, nullptr, " "));
+    ASSERT_NE(list.getItem(2), nullptr);
+    EXPECT_EQ(list.getItem(2)->type(), BEIType::Undefined);
+    EXPECT_EQ(list.getItem(1)->type(), BEIType::MeasureNumber);
 }
-
 
 TEST_F(Braille_Tests, overlongFirstMeasureHasNoEmptyNumberLine)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testTuplets_Example_8.5_MBC2015.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	Measure* first = score->firstMeasure();
-	BrailleEngravingItemList list;
-	Braille(score.get()).convertSections(testSections({ first, first->nextMeasure() }), &list);
-	auto numbers = measureNumbers(list);
-	ASSERT_EQ(numbers.size(), 2);
-	const auto lines = list.brailleStr().split('\n');
-	ASSERT_EQ(lines.size(), 3);
-	EXPECT_LE(lines[0].size(), 40);
-	EXPECT_GT(lines[1].size(), 40);
-	EXPECT_TRUE(lines[2].startsWith("  "));
-	QByteArray bytes;
-	QBuffer buffer(&bytes);
-	ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
-	ASSERT_TRUE(Braille(score.get()).write(buffer));
-	EXPECT_FALSE(bytes.contains("\n#a \n"));
-	EXPECT_TRUE(bytes.contains("\n#a >#l%#d4"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testTuplets_Example_8.5_MBC2015.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Measure* first = score->firstMeasure();
+    BrailleEngravingItemList list;
+    Braille(score.get()).convertSections(testSections({ first, first->nextMeasure() }), &list);
+    auto numbers = measureNumbers(list);
+    ASSERT_EQ(numbers.size(), 2);
+    const auto lines = list.brailleStr().split('\n');
+    ASSERT_EQ(lines.size(), 3);
+    EXPECT_LE(lines[0].size(), 40);
+    EXPECT_GT(lines[1].size(), 40);
+    EXPECT_TRUE(lines[2].startsWith("  "));
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
+    ASSERT_TRUE(Braille(score.get()).write(buffer));
+    EXPECT_FALSE(bytes.contains("\n#a \n"));
+    EXPECT_TRUE(bytes.contains("\n#a >#l%#d4"));
 }
 
 TEST_F(Braille_Tests, multiMeasureRestRoutesToFirstOriginalMeasure)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testMMRests_Example_5.3.1_MBC2015.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	Measure* first = score->firstMeasure();
-	ASSERT_NE(first, nullptr);
-	while (first && !first->hasMMRest()) {
-		first = first->nextMeasure();
-	}
-	ASSERT_NE(first, nullptr);
-	ASSERT_NE(first->mmRest(), nullptr);
-	BrailleEngravingItemList single;
-	BrailleEngravingItemList horizontal;
-	Braille(score.get()).convertMeasure(first, &single);
-	Braille(score.get()).convertSections(testSections({ first }), &horizontal);
-	BrailleEngravingItemList group;
-	Measure* covered = first->nextMeasure();
-	ASSERT_NE(covered, nullptr);
-	ASSERT_EQ(covered->coveringMMRestOrThis(), first->mmRest());
-	Braille(score.get()).convertMeasures({ first, covered, first->mmRest() }, &group);
-	EXPECT_EQ(group.brailleStr(), single.brailleStr());
-	ASSERT_EQ(measureNumbers(group).size(), 1);
-	EXPECT_EQ(measureNumbers(group)[0].el(), first);
-	for (auto list : { &single, &horizontal }) {
-		auto numbers = measureNumbers(*list);
-		ASSERT_EQ(numbers.size(), list == &single ? 1 : 2);
-		if (list == &horizontal) {
-			EXPECT_EQ(numbers[1].el(), first->mmRest()->mmRestLast());
-		}
-		EXPECT_EQ(numbers[0].el(), first);
-		EXPECT_NE(numbers[0].el(), first->mmRest());
-		EXPECT_EQ(list->getItem(numbers[0].start())->el(), first);
-	}
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testMMRests_Example_5.3.1_MBC2015.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Measure* first = score->firstMeasure();
+    ASSERT_NE(first, nullptr);
+    while (first && !first->hasMMRest()) {
+        first = first->nextMeasure();
+    }
+    ASSERT_NE(first, nullptr);
+    ASSERT_NE(first->mmRest(), nullptr);
+    BrailleEngravingItemList single;
+    BrailleEngravingItemList horizontal;
+    Braille(score.get()).convertMeasure(first, &single);
+    Braille(score.get()).convertSections(testSections({ first }), &horizontal);
+    BrailleEngravingItemList group;
+    Measure* covered = first->nextMeasure();
+    ASSERT_NE(covered, nullptr);
+    ASSERT_EQ(covered->coveringMMRestOrThis(), first->mmRest());
+    Braille(score.get()).convertMeasures({ first, covered, first->mmRest() }, &group);
+    EXPECT_EQ(group.brailleStr(), single.brailleStr());
+    ASSERT_EQ(measureNumbers(group).size(), 1);
+    EXPECT_EQ(measureNumbers(group)[0].el(), first);
+    for (auto list : { &single, &horizontal }) {
+        auto numbers = measureNumbers(*list);
+        ASSERT_EQ(numbers.size(), list == &single ? 1 : 2);
+        if (list == &horizontal) {
+            EXPECT_EQ(numbers[1].el(), first->mmRest()->mmRestLast());
+        }
+        EXPECT_EQ(numbers[0].el(), first);
+        EXPECT_NE(numbers[0].el(), first->mmRest());
+        EXPECT_EQ(list->getItem(numbers[0].start())->el(), first);
+    }
 }
-
 
 TEST_F(Braille_Tests, measureNumberSettingDefaultsAndNotifies)
 {
-	BrailleConfiguration configuration;
-	configuration.init();
-	const muse::Settings::Key key("braille", "score/braille/showMeasureNumbers");
-	EXPECT_TRUE(muse::settings()->defaultValue(key).toBool());
-	// Exercise the shared setting without writing the user's preferences.
-	muse::settings()->beginTransaction(false);
-	configuration.setShowMeasureNumbers(true);
-	int changes = 0;
-	configuration.showMeasureNumbersChanged().onNotify(&configuration, [&changes]() { ++changes; });
-	configuration.setShowMeasureNumbers(false);
-	EXPECT_FALSE(configuration.showMeasureNumbers());
-	{
-		BrailleConfiguration secondInstance;
-		secondInstance.init();
-		EXPECT_FALSE(secondInstance.showMeasureNumbers());
-	}
-	configuration.setShowMeasureNumbers(true);
-	EXPECT_TRUE(configuration.showMeasureNumbers());
-	EXPECT_EQ(changes, 2);
-	muse::settings()->rollbackTransaction(false);
+    BrailleConfiguration configuration;
+    configuration.init();
+    const muse::Settings::Key key("braille", "score/braille/showMeasureNumbers");
+    EXPECT_TRUE(muse::settings()->defaultValue(key).toBool());
+    // Exercise the shared setting without writing the user's preferences.
+    muse::settings()->beginTransaction(false);
+    configuration.setShowMeasureNumbers(true);
+    int changes = 0;
+    configuration.showMeasureNumbersChanged().onNotify(&configuration, [&changes]() { ++changes; });
+    configuration.setShowMeasureNumbers(false);
+    EXPECT_FALSE(configuration.showMeasureNumbers());
+    {
+        BrailleConfiguration secondInstance;
+        secondInstance.init();
+        EXPECT_FALSE(secondInstance.showMeasureNumbers());
+    }
+    configuration.setShowMeasureNumbers(true);
+    EXPECT_TRUE(configuration.showMeasureNumbers());
+    EXPECT_EQ(changes, 2);
+    muse::settings()->rollbackTransaction(false);
 }
 
 TEST_F(Braille_Tests, measureNumbersPreserveLyricsMapping)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	Measure* measure = score->firstMeasure();
-	ChordRest* chordRest = measure->firstChordRest(0);
-	ASSERT_NE(chordRest, nullptr);
-	Lyrics* lyrics = Factory::createLyrics(chordRest);
-	lyrics->setXmlText(u"do");
-	chordRest->add(lyrics);
-	BrailleEngravingItemList plain;
-	BrailleEngravingItemList numbered;
-	Braille(score.get(), false).convertMeasure(measure, &plain);
-	Braille(score.get()).convertMeasure(measure, &numbered);
-	auto original = plain.getItem(lyrics);
-	auto mapped = numbered.getItem(lyrics);
-	ASSERT_NE(original, nullptr);
-	ASSERT_NE(mapped, nullptr);
-	EXPECT_EQ(mapped->braille(), original->braille());
-	EXPECT_EQ(mapped->start(), original->start() + 3);
-	EXPECT_EQ(numbered.getItem(mapped->start())->el(), lyrics);
-	EXPECT_EQ(numbered.getItem(mapped->end())->el(), lyrics);
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Measure* measure = score->firstMeasure();
+    ChordRest* chordRest = measure->firstChordRest(0);
+    ASSERT_NE(chordRest, nullptr);
+    Lyrics* lyrics = Factory::createLyrics(chordRest);
+    lyrics->setXmlText(u"do");
+    chordRest->add(lyrics);
+    BrailleEngravingItemList plain;
+    BrailleEngravingItemList numbered;
+    Braille(score.get(), false).convertMeasure(measure, &plain);
+    Braille(score.get()).convertMeasure(measure, &numbered);
+    auto original = plain.getItem(lyrics);
+    auto mapped = numbered.getItem(lyrics);
+    ASSERT_NE(original, nullptr);
+    ASSERT_NE(mapped, nullptr);
+    EXPECT_EQ(mapped->braille(), original->braille());
+    EXPECT_EQ(mapped->start(), original->start() + 3);
+    EXPECT_EQ(numbered.getItem(mapped->start())->el(), lyrics);
+    EXPECT_EQ(numbered.getItem(mapped->end())->el(), lyrics);
 }
-
 
 static QString sectionAscii(BrailleEngravingItemList& list)
 {
-	return QString::fromStdString(braille_multi_line_translate(table_unicode_to_ascii.c_str(), list.brailleStr().toStdString())).toLower();
+    return QString::fromStdString(braille_multi_line_translate(table_unicode_to_ascii.c_str(), list.brailleStr().toStdString())).toLower();
 }
 
 static QByteArray exportSections(Score* score, bool numbers = true)
 {
-	QByteArray bytes;
-	QBuffer buffer(&bytes);
-	if (!buffer.open(QIODevice::WriteOnly)
-		|| !Braille(score, numbers).write(buffer, mu::braille::BrailleBarAlignment::SectionBySection)) {
-		ADD_FAILURE() << "Section-by-section export failed";
-	}
-	return bytes;
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    if (!buffer.open(QIODevice::WriteOnly)
+        || !Braille(score, numbers).write(buffer, mu::braille::BrailleBarAlignment::SectionBySection)) {
+        ADD_FAILURE() << "Section-by-section export failed";
+    }
+    return bytes;
 }
 
 TEST_F(Braille_Tests, sectionHeadingExactCellsAndRouting)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	Measure* first = score->firstMeasure();
-	Measure* last = first->nextMeasure();
-	BrailleSection section { 2, { first, last }, 1, 2, 3 };
-	BrailleEngravingItemList list;
-	ASSERT_TRUE(Braille(score.get()).convertSections({ section }, &list));
-	QString expected = "#b #1-2 \"3#a'b-c";
-	QString heading = sectionAscii(list).split('\n').first();
-	EXPECT_EQ(heading.trimmed(), expected);
-	EXPECT_EQ(heading.indexOf('#'), (40 - expected.size()) / 2);
-	auto numbers = measureNumbers(list);
-	ASSERT_EQ(numbers.size(), 2);
-	EXPECT_EQ(numbers[0].braille(), QString::fromUtf8("⠼⠂"));
-	EXPECT_EQ(numbers[1].braille(), QString::fromUtf8("⠆"));
-	EXPECT_EQ(list.getItem(numbers[0].start())->el(), first);
-	EXPECT_EQ(list.getItem(numbers[0].end())->el(), first);
-	EXPECT_EQ(list.getItem(numbers[1].start())->el(), last);
-	EXPECT_EQ(list.getItem(numbers[1].end())->el(), last);
-	EXPECT_EQ(list.getItem(numbers[0].end() + 1)->el(), nullptr);
-	for (int position = 0; position < heading.size(); ++position) {
-		auto item = list.getItem(position);
-		ASSERT_NE(item, nullptr);
-		if (item->type() != BEIType::MeasureNumber) {
-			EXPECT_EQ(item->el(), nullptr);
-		}
-	}
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Measure* first = score->firstMeasure();
+    Measure* last = first->nextMeasure();
+    BrailleSection section { 2, { first, last }, 1, 2, 3 };
+    BrailleEngravingItemList list;
+    ASSERT_TRUE(Braille(score.get()).convertSections({ section }, &list));
+    QString expected = "#b #1-2 \"3#a'b-c";
+    QString heading = sectionAscii(list).split('\n').first();
+    EXPECT_EQ(heading.trimmed(), expected);
+    EXPECT_EQ(heading.indexOf('#'), (40 - expected.size()) / 2);
+    auto numbers = measureNumbers(list);
+    ASSERT_EQ(numbers.size(), 2);
+    EXPECT_EQ(numbers[0].braille(), QString::fromUtf8("⠼⠂"));
+    EXPECT_EQ(numbers[1].braille(), QString::fromUtf8("⠆"));
+    EXPECT_EQ(list.getItem(numbers[0].start())->el(), first);
+    EXPECT_EQ(list.getItem(numbers[0].end())->el(), first);
+    EXPECT_EQ(list.getItem(numbers[1].start())->el(), last);
+    EXPECT_EQ(list.getItem(numbers[1].end())->el(), last);
+    EXPECT_EQ(list.getItem(numbers[0].end() + 1)->el(), nullptr);
+    for (int position = 0; position < heading.size(); ++position) {
+        auto item = list.getItem(position);
+        ASSERT_NE(item, nullptr);
+        if (item->type() != BEIType::MeasureNumber) {
+            EXPECT_EQ(item->el(), nullptr);
+        }
+    }
 }
 
 TEST_F(Braille_Tests, sectionHeadingBoundariesAndSingleton)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	Measure* first = score->firstMeasure();
-	Measure* last = first->nextMeasure();
-	for (const auto& entry : std::vector<std::pair<int, QString>> { { 9, "#a #9-1)" }, { 99, "#a #99-1))" } }) {
-		first->setMeasureNumber(entry.first - 1);
-		last->setMeasureNumber(entry.first);
-		BrailleEngravingItemList list;
-		Braille(score.get()).convertSections({ { 1, { first, last } } }, &list);
-		EXPECT_EQ(sectionAscii(list).split('\n').first().trimmed(), entry.second);
-	}
-	first->setMeasureNumber(7);
-	BrailleEngravingItemList singleton;
-	Braille(score.get()).convertSections({ { 3, { first } } }, &singleton);
-	EXPECT_EQ(sectionAscii(singleton).split('\n').first().trimmed(), "#c #8");
-	EXPECT_EQ(measureNumbers(singleton).size(), 1);
-	first->setMeasureNumber(0);
-	first->setTicks(Fraction(1, 4));
-	last->setMeasureNumber(1);
-	last->setTicks(Fraction(1, 4));
-	BrailleEngravingItemList partial;
-	Braille(score.get()).convertSections({ { 1, { first, last } } }, &partial);
-	EXPECT_EQ(sectionAscii(partial).split('\n').first().trimmed(), "#a #)-2'");
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Measure* first = score->firstMeasure();
+    Measure* last = first->nextMeasure();
+    for (const auto& entry : std::vector<std::pair<int, QString> > { { 9, "#a #9-1)" }, { 99, "#a #99-1))" } }) {
+        first->setMeasureNumber(entry.first - 1);
+        last->setMeasureNumber(entry.first);
+        BrailleEngravingItemList list;
+        Braille(score.get()).convertSections({ { 1, { first, last } } }, &list);
+        EXPECT_EQ(sectionAscii(list).split('\n').first().trimmed(), entry.second);
+    }
+    first->setMeasureNumber(7);
+    BrailleEngravingItemList singleton;
+    Braille(score.get()).convertSections({ { 3, { first } } }, &singleton);
+    EXPECT_EQ(sectionAscii(singleton).split('\n').first().trimmed(), "#c #8");
+    EXPECT_EQ(measureNumbers(singleton).size(), 1);
+    first->setMeasureNumber(0);
+    first->setTicks(Fraction(1, 4));
+    last->setMeasureNumber(1);
+    last->setTicks(Fraction(1, 4));
+    BrailleEngravingItemList partial;
+    Braille(score.get()).convertSections({ { 1, { first, last } } }, &partial);
+    EXPECT_EQ(sectionAscii(partial).split('\n').first().trimmed(), "#a #)-2'");
 }
 
 TEST_F(Braille_Tests, sectionHeadingWrapsOnlyBetweenFields)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	Measure* first = score->firstMeasure();
-	Measure* last = first->nextMeasure();
-	first->setMeasureNumber(1999999998);
-	last->setMeasureNumber(1999999999);
-	BrailleSection section { 1999999999, { first, last }, 1999999999, 1999999998, 1999999999 };
-	BrailleEngravingItemList list;
-	Braille(score.get()).convertSections({ section }, &list);
-	auto lines = sectionAscii(list).split('\n');
-	ASSERT_GE(lines.size(), 3);
-	EXPECT_TRUE(lines[0].contains("#1999999999-2)))))))))"));
-	EXPECT_TRUE(lines[1].trimmed().startsWith("\"3#"));
-	EXPECT_LE(lines[0].size(), 40);
-	EXPECT_LE(lines[1].size(), 40);
-	EXPECT_EQ(measureNumbers(list).size(), 2);
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Measure* first = score->firstMeasure();
+    Measure* last = first->nextMeasure();
+    first->setMeasureNumber(1999999998);
+    last->setMeasureNumber(1999999999);
+    BrailleSection section { 1999999999, { first, last }, 1999999999, 1999999998, 1999999999 };
+    BrailleEngravingItemList list;
+    Braille(score.get()).convertSections({ section }, &list);
+    auto lines = sectionAscii(list).split('\n');
+    ASSERT_GE(lines.size(), 3);
+    EXPECT_TRUE(lines[0].contains("#1999999999-2)))))))))"));
+    EXPECT_TRUE(lines[1].trimmed().startsWith("\"3#"));
+    EXPECT_LE(lines[0].size(), 40);
+    EXPECT_LE(lines[1].size(), 40);
+    EXPECT_EQ(measureNumbers(list).size(), 2);
 }
 
 TEST_F(Braille_Tests, sectionsPartitionGloballyAndRetainNumberingResets)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testSectionBreak.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	auto sections = Braille::sections(score.get(), mu::braille::BrailleBarsToShow::Three);
-	ASSERT_EQ(sections.size(), 3);
-	EXPECT_EQ(sections[0].measures.size(), 2);
-	EXPECT_EQ(sections[1].measures.size(), 1);
-	EXPECT_EQ(sections[2].measures.size(), 1);
-	for (int i = 0; i < int(sections.size()); ++i) {
-		EXPECT_EQ(sections[i].number, i + 1);
-	}
-	BrailleEngravingItemList isolated;
-	Braille(score.get()).convertSections({ sections[1] }, &isolated);
-	EXPECT_TRUE(sectionAscii(isolated).split('\n').first().trimmed().startsWith("#b #1 "));
-	EXPECT_EQ(Braille::sections(score.get(), mu::braille::BrailleBarsToShow::Three)[1].number, 2);
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testSectionBreak.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    auto sections = Braille::sections(score.get(), mu::braille::BrailleBarsToShow::Three);
+    ASSERT_EQ(sections.size(), 3);
+    EXPECT_EQ(sections[0].measures.size(), 2);
+    EXPECT_EQ(sections[1].measures.size(), 1);
+    EXPECT_EQ(sections[2].measures.size(), 1);
+    for (int i = 0; i < int(sections.size()); ++i) {
+        EXPECT_EQ(sections[i].number, i + 1);
+    }
+    BrailleEngravingItemList isolated;
+    Braille(score.get()).convertSections({ sections[1] }, &isolated);
+    EXPECT_TRUE(sectionAscii(isolated).split('\n').first().trimmed().startsWith("#b #1 "));
+    EXPECT_EQ(Braille::sections(score.get(), mu::braille::BrailleBarsToShow::Three)[1].number, 2);
 }
 
 TEST_F(Braille_Tests, sectionPrintReferencesAndPageBoundaries)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	Measure* second = score->firstMeasure()->nextMeasure();
-	LayoutBreak* pageBreak = Factory::createLayoutBreak(second);
-	pageBreak->setLayoutBreakType(LayoutBreakType::PAGE);
-	second->add(pageBreak);
-	score->setPageNumberOffset(4);
-	score->setLayoutMode(LayoutMode::PAGE);
-	score->doLayout();
-	auto sections = Braille::sections(score.get(), mu::braille::BrailleBarsToShow::Six);
-	ASSERT_GE(sections.size(), 2);
-	EXPECT_EQ(sections[0].measures.size(), 2);
-	EXPECT_EQ(sections[0].page, 5);
-	EXPECT_EQ(sections[1].page, 6);
-	EXPECT_EQ(sections[0].firstSystem, 1);
-	EXPECT_EQ(sections[1].firstSystem, 1);
-	EXPECT_EQ(sections[0].measures.back(), second);
-	score->setLayoutMode(LayoutMode::LINE);
-	score->doLayout();
-	for (const auto& section : Braille::sections(score.get(), mu::braille::BrailleBarsToShow::Six)) {
-		EXPECT_EQ(section.page, 0);
-		EXPECT_EQ(section.firstSystem, 0);
-		BrailleEngravingItemList list;
-		Braille(score.get()).convertSections({ section }, &list);
-		EXPECT_FALSE(sectionAscii(list).split('\n').first().contains("\"3"));
-	}
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    Measure* second = score->firstMeasure()->nextMeasure();
+    LayoutBreak* pageBreak = Factory::createLayoutBreak(second);
+    pageBreak->setLayoutBreakType(LayoutBreakType::PAGE);
+    second->add(pageBreak);
+    score->setPageNumberOffset(4);
+    score->setLayoutMode(LayoutMode::PAGE);
+    score->doLayout();
+    auto sections = Braille::sections(score.get(), mu::braille::BrailleBarsToShow::Six);
+    ASSERT_GE(sections.size(), 2);
+    EXPECT_EQ(sections[0].measures.size(), 2);
+    EXPECT_EQ(sections[0].page, 5);
+    EXPECT_EQ(sections[1].page, 6);
+    EXPECT_EQ(sections[0].firstSystem, 1);
+    EXPECT_EQ(sections[1].firstSystem, 1);
+    EXPECT_EQ(sections[0].measures.back(), second);
+    score->setLayoutMode(LayoutMode::LINE);
+    score->doLayout();
+    for (const auto& section : Braille::sections(score.get(), mu::braille::BrailleBarsToShow::Six)) {
+        EXPECT_EQ(section.page, 0);
+        EXPECT_EQ(section.firstSystem, 0);
+        BrailleEngravingItemList list;
+        Braille(score.get()).convertSections({ section }, &list);
+        EXPECT_FALSE(sectionAscii(list).split('\n').first().contains("\"3"));
+    }
 }
 
 TEST_F(Braille_Tests, sectionRendersAllOfOneStaffBeforeNext)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testFingering_Example_15.1.1_MBC2015.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	std::vector<Measure*> measures;
-	for (Measure* measure = score->firstMeasure(); measure; measure = measure->nextMeasure()) {
-		measures.push_back(measure);
-	}
-	ASSERT_GE(measures.size(), 2);
-	BrailleEngravingItemList list;
-	Braille(score.get()).convertSections({ { 1, measures } }, &list);
-	int lastFirstStaff = -1;
-	int firstSecondStaff = int(list.brailleStr().size());
-	for (auto item : *list.items()) {
-		if (!item.el() || item.type() == BEIType::MeasureNumber) {
-			continue;
-		}
-		if (item.el()->staffIdx() == 0) {
-			lastFirstStaff = std::max(lastFirstStaff, item.end());
-		} else if (item.el()->staffIdx() == 1) {
-			firstSecondStaff = std::min(firstSecondStaff, item.start());
-		}
-	}
-	EXPECT_GE(lastFirstStaff, 0);
-	EXPECT_LT(firstSecondStaff, list.brailleStr().size());
-	EXPECT_LT(lastFirstStaff, firstSecondStaff);
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testFingering_Example_15.1.1_MBC2015.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    std::vector<Measure*> measures;
+    for (Measure* measure = score->firstMeasure(); measure; measure = measure->nextMeasure()) {
+        measures.push_back(measure);
+    }
+    ASSERT_GE(measures.size(), 2);
+    BrailleEngravingItemList list;
+    Braille(score.get()).convertSections({ { 1, measures } }, &list);
+    int lastFirstStaff = -1;
+    int firstSecondStaff = int(list.brailleStr().size());
+    for (auto item : *list.items()) {
+        if (!item.el() || item.type() == BEIType::MeasureNumber) {
+            continue;
+        }
+        if (item.el()->staffIdx() == 0) {
+            lastFirstStaff = std::max(lastFirstStaff, item.end());
+        } else if (item.el()->staffIdx() == 1) {
+            firstSecondStaff = std::min(firstSecondStaff, item.start());
+        }
+    }
+    EXPECT_GE(lastFirstStaff, 0);
+    EXPECT_LT(firstSecondStaff, list.brailleStr().size());
+    EXPECT_LT(lastFirstStaff, firstSecondStaff);
 }
 
 TEST_F(Braille_Tests, sectionWrappingDoesNotRepeatHeading)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	std::vector<Measure*> measures;
-	for (Measure* measure = score->firstMeasure(); measure; measure = measure->nextMeasure()) {
-		measures.push_back(measure);
-	}
-	BrailleEngravingItemList list;
-	Braille(score.get()).convertSections({ { 1, measures } }, &list);
-	EXPECT_EQ(measureNumbers(list).size(), 2);
-	auto lines = list.brailleStr().split('\n');
-	ASSERT_GE(lines.size(), 4);
-	for (int i = 2; i < lines.size(); ++i) {
-		EXPECT_TRUE(lines[i].startsWith("  "));
-		EXPECT_LE(lines[i].size(), 40);
-	}
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    std::vector<Measure*> measures;
+    for (Measure* measure = score->firstMeasure(); measure; measure = measure->nextMeasure()) {
+        measures.push_back(measure);
+    }
+    BrailleEngravingItemList list;
+    Braille(score.get()).convertSections({ { 1, measures } }, &list);
+    EXPECT_EQ(measureNumbers(list).size(), 2);
+    auto lines = list.brailleStr().split('\n');
+    ASSERT_GE(lines.size(), 4);
+    for (int i = 2; i < lines.size(); ++i) {
+        EXPECT_TRUE(lines[i].startsWith("  "));
+        EXPECT_LE(lines[i].size(), 40);
+    }
 }
 
 TEST_F(Braille_Tests, sectionRestPartitionHasNoDuplicateOriginals)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testMMRests_Example_5.3.1_MBC2015.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	auto sections = Braille::sections(score.get(), mu::braille::BrailleBarsToShow::Two);
-	std::vector<Measure*> originals;
-	for (const auto& section : sections) {
-		originals.insert(originals.end(), section.measures.begin(), section.measures.end());
-		BrailleEngravingItemList list;
-		Braille(score.get()).convertSections({ section }, &list);
-		auto numbers = measureNumbers(list);
-		ASSERT_FALSE(numbers.empty());
-		EXPECT_EQ(numbers.front().el(), section.measures.front());
-		EXPECT_EQ(numbers.back().el(), section.measures.back());
-	}
-	int index = 0;
-	for (Measure* measure = score->firstMeasure(); measure; measure = measure->nextMeasure(), ++index) {
-		ASSERT_LT(index, originals.size());
-		EXPECT_EQ(originals[index], measure);
-	}
-	EXPECT_EQ(index, originals.size());
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testMMRests_Example_5.3.1_MBC2015.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    auto sections = Braille::sections(score.get(), mu::braille::BrailleBarsToShow::Two);
+    std::vector<Measure*> originals;
+    for (const auto& section : sections) {
+        originals.insert(originals.end(), section.measures.begin(), section.measures.end());
+        BrailleEngravingItemList list;
+        Braille(score.get()).convertSections({ section }, &list);
+        auto numbers = measureNumbers(list);
+        ASSERT_FALSE(numbers.empty());
+        EXPECT_EQ(numbers.front().el(), section.measures.front());
+        EXPECT_EQ(numbers.back().el(), section.measures.back());
+    }
+    int index = 0;
+    for (Measure* measure = score->firstMeasure(); measure; measure = measure->nextMeasure(), ++index) {
+        ASSERT_LT(index, originals.size());
+        EXPECT_EQ(originals[index], measure);
+    }
+    EXPECT_EQ(index, originals.size());
 }
 
 TEST_F(Braille_Tests, sectionExportUsesIndependentPageLayout)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->setPageNumberOffset(2);
-	score->setLayoutMode(LayoutMode::PAGE);
-	score->doLayout();
-	QByteArray pageExport = exportSections(score.get());
-	ASSERT_FALSE(pageExport.isEmpty());
-	EXPECT_TRUE(pageExport.toLower().contains("\"3#c'a"));
-	score->setLayoutMode(LayoutMode::LINE);
-	score->doLayout();
-	score->select(score->firstMeasure()->firstChordRest(0));
-	auto selected = score->selection().element();
-	auto system = score->firstMeasure()->system();
-	QByteArray lineExport = exportSections(score.get());
-	EXPECT_EQ(lineExport, pageExport);
-	EXPECT_EQ(score->layoutMode(), LayoutMode::LINE);
-	EXPECT_EQ(score->firstMeasure()->system(), system);
-	EXPECT_EQ(score->selection().element(), selected);
-	EXPECT_EQ(score->pageNumberOffset(), 2);
-	EXPECT_EQ(exportSections(score.get()), lineExport);
-	QByteArray plain = exportSections(score.get(), false);
-	EXPECT_FALSE(plain.contains("\"3#"));
-	EXPECT_FALSE(plain.toLower().contains("#1-"));
-	EXPECT_TRUE(plain.toLower().contains("<k"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->setPageNumberOffset(2);
+    score->setLayoutMode(LayoutMode::PAGE);
+    score->doLayout();
+    QByteArray pageExport = exportSections(score.get());
+    ASSERT_FALSE(pageExport.isEmpty());
+    EXPECT_TRUE(pageExport.toLower().contains("\"3#c'a"));
+    score->setLayoutMode(LayoutMode::LINE);
+    score->doLayout();
+    score->select(score->firstMeasure()->firstChordRest(0));
+    auto selected = score->selection().element();
+    auto system = score->firstMeasure()->system();
+    QByteArray lineExport = exportSections(score.get());
+    EXPECT_EQ(lineExport, pageExport);
+    EXPECT_EQ(score->layoutMode(), LayoutMode::LINE);
+    EXPECT_EQ(score->firstMeasure()->system(), system);
+    EXPECT_EQ(score->selection().element(), selected);
+    EXPECT_EQ(score->pageNumberOffset(), 2);
+    EXPECT_EQ(exportSections(score.get()), lineExport);
+    QByteArray plain = exportSections(score.get(), false);
+    EXPECT_FALSE(plain.contains("\"3#"));
+    EXPECT_FALSE(plain.toLower().contains("#1-"));
+    EXPECT_TRUE(plain.toLower().contains("<k"));
 }
 
 TEST_F(Braille_Tests, emptySectionsHaveNoHeading)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	BrailleEngravingItemList list;
-	EXPECT_FALSE(Braille(score.get()).convertSections({}, &list));
-	EXPECT_TRUE(Braille(score.get()).convertSections({ { 1, {} } }, &list));
-	EXPECT_TRUE(list.isEmpty());
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    BrailleEngravingItemList list;
+    EXPECT_FALSE(Braille(score.get()).convertSections({}, &list));
+    EXPECT_TRUE(Braille(score.get()).convertSections({ { 1, {} } }, &list));
+    EXPECT_TRUE(list.isEmpty());
 }
-
 
 TEST_F(Braille_Tests, sectionExportRetainsExcerptInstrumentationAndPageOffset)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testSectionParts.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	ASSERT_EQ(score->parts().size(), 2);
-	auto excerpts = Excerpt::createExcerptsFromParts({ score->parts()[0] }, score.get());
-	ASSERT_EQ(excerpts.size(), 1);
-	score->initAndAddExcerpt(excerpts[0], true);
-	Score* part = excerpts[0]->excerptScore();
-	ASSERT_NE(part, nullptr);
-	ASSERT_EQ(part->parts().size(), 1);
-	part->setPageNumberOffset(9);
-	part->setLayoutMode(LayoutMode::LINE);
-	part->doLayout();
-	auto count = score->excerpts().size();
-	QByteArray bytes = exportSections(part).toLower();
-	EXPECT_TRUE(bytes.contains("flute"));
-	EXPECT_FALSE(bytes.contains("clarinet"));
-	EXPECT_TRUE(bytes.contains("\"3#aj'a"));
-	EXPECT_EQ(part->layoutMode(), LayoutMode::LINE);
-	EXPECT_EQ(part->pageNumberOffset(), 9);
-	EXPECT_EQ(score->pageNumberOffset(), 0);
-	EXPECT_EQ(score->parts().size(), 2);
-	EXPECT_EQ(score->excerpts().size(), count);
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testSectionParts.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    ASSERT_EQ(score->parts().size(), 2);
+    auto excerpts = Excerpt::createExcerptsFromParts({ score->parts()[0] }, score.get());
+    ASSERT_EQ(excerpts.size(), 1);
+    score->initAndAddExcerpt(excerpts[0], true);
+    Score* part = excerpts[0]->excerptScore();
+    ASSERT_NE(part, nullptr);
+    ASSERT_EQ(part->parts().size(), 1);
+    part->setPageNumberOffset(9);
+    part->setLayoutMode(LayoutMode::LINE);
+    part->doLayout();
+    auto count = score->excerpts().size();
+    QByteArray bytes = exportSections(part).toLower();
+    EXPECT_TRUE(bytes.contains("flute"));
+    EXPECT_FALSE(bytes.contains("clarinet"));
+    EXPECT_TRUE(bytes.contains("\"3#aj'a"));
+    EXPECT_EQ(part->layoutMode(), LayoutMode::LINE);
+    EXPECT_EQ(part->pageNumberOffset(), 9);
+    EXPECT_EQ(score->pageNumberOffset(), 0);
+    EXPECT_EQ(score->parts().size(), 2);
+    EXPECT_EQ(score->excerpts().size(), count);
 }
 
 TEST_F(Braille_Tests, sectionLyricsKeepWordSpacesAndRouting)
 {
-	std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
-	ASSERT_TRUE(score);
-	score->doLayout();
-	Measure* measure = score->firstMeasure();
-	std::vector<Lyrics*> lyrics;
-	for (Segment* segment = measure->first(); segment && lyrics.size() < 2; segment = segment->next()) {
-		if (!segment->isChordRestType() || !segment->cr(0)) {
-			continue;
-		}
-		auto lyric = Factory::createLyrics(segment->cr(0));
-		lyric->setXmlText(lyrics.empty() ? u"do" : u"re");
-		segment->cr(0)->add(lyric);
-		lyrics.push_back(lyric);
-	}
-	ASSERT_EQ(lyrics.size(), 2);
-	BrailleEngravingItemList expectedVerse;
-	expectedVerse.addLyricsItem(lyrics[0]);
-	expectedVerse.addLyricsItem(lyrics[1]);
-	BrailleEngravingItemList list;
-	Braille(score.get()).convertSections({ { 1, { measure } } }, &list);
-	EXPECT_TRUE(list.brailleStr().contains(expectedVerse.brailleStr()));
-	ASSERT_EQ(list.brailleStr().split('\n').size(), 3);
-	for (Lyrics* lyric : lyrics) {
-		auto item = list.getItem(lyric);
-		ASSERT_NE(item, nullptr);
-		EXPECT_EQ(list.getItem(item->start())->el(), lyric);
-		EXPECT_EQ(list.getItem(item->end())->el(), lyric);
-	}
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(BRAILLE_DIR + u"testPitches.mscx", false));
+    ASSERT_TRUE(score);
+    score->doLayout();
+    Measure* measure = score->firstMeasure();
+    std::vector<Lyrics*> lyrics;
+    for (Segment* segment = measure->first(); segment && lyrics.size() < 2; segment = segment->next()) {
+        if (!segment->isChordRestType() || !segment->cr(0)) {
+            continue;
+        }
+        auto lyric = Factory::createLyrics(segment->cr(0));
+        lyric->setXmlText(lyrics.empty() ? u"do" : u"re");
+        segment->cr(0)->add(lyric);
+        lyrics.push_back(lyric);
+    }
+    ASSERT_EQ(lyrics.size(), 2);
+    BrailleEngravingItemList expectedVerse;
+    expectedVerse.addLyricsItem(lyrics[0]);
+    expectedVerse.addLyricsItem(lyrics[1]);
+    BrailleEngravingItemList list;
+    Braille(score.get()).convertSections({ { 1, { measure } } }, &list);
+    EXPECT_TRUE(list.brailleStr().contains(expectedVerse.brailleStr()));
+    ASSERT_EQ(list.brailleStr().split('\n').size(), 3);
+    for (Lyrics* lyric : lyrics) {
+        auto item = list.getItem(lyric);
+        ASSERT_NE(item, nullptr);
+        EXPECT_EQ(list.getItem(item->start())->el(), lyric);
+        EXPECT_EQ(list.getItem(item->end())->el(), lyric);
+    }
 }

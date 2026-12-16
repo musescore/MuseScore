@@ -71,7 +71,7 @@ enum class BEIType
     VoiceInAccord,
     EndOfLine,
     TrackerDot,
-	MeasureNumber,
+    MeasureNumber,
 };
 
 class BrailleEngravingItem
@@ -162,11 +162,11 @@ struct BrailleContext {
 // Original measures (including all measures represented by a multi-measure rest).
 // A zero firstSystem means that no reliable print reference is available.
 struct BrailleSection {
-	int number = 1;
-	std::vector<Measure*> measures;
-	int page = 0;
-	int firstSystem = 0;
-	int lastSystem = 0;
+    int number = 1;
+    std::vector<Measure*> measures;
+    int page = 0;
+    int firstSystem = 0;
+    int lastSystem = 0;
 };
 
 // Braille export is implemented according to Music Braille Code 2015
@@ -176,12 +176,12 @@ struct BrailleSection {
 class Braille
 {
 public:
-	Braille(Score* s, bool showMeasureNumbers = true);
-	bool write(QIODevice& device, braille::BrailleBarAlignment alignment = braille::BrailleBarAlignment::BarOverBar);
+    Braille(Score* s, bool showMeasureNumbers = true);
+    bool write(QIODevice& device, braille::BrailleBarAlignment alignment = braille::BrailleBarAlignment::BarOverBar);
     bool convertMeasure(Measure* m, BrailleEngravingItemList* beis);
     bool convertMeasures(const std::vector<Measure*>& measures, BrailleEngravingItemList* beis);
-	static std::vector<BrailleSection> sections(Score* score, braille::BrailleBarsToShow grouping);
-	bool convertSections(const std::vector<BrailleSection>& sections, BrailleEngravingItemList* beis);
+    static std::vector<BrailleSection> sections(Score* score, braille::BrailleBarsToShow grouping);
+    bool convertSections(const std::vector<BrailleSection>& sections, BrailleEngravingItemList* beis);
     bool convertItem(EngravingItem* el, BrailleEngravingItemList* beis);
 
 private:
@@ -189,15 +189,15 @@ private:
 
     Score* m_score = nullptr;
     BrailleContext m_context;
-	bool m_showMeasureNumbers = true;
-	int m_measureNumberWidth = 0;
+    bool m_showMeasureNumbers = true;
+    int m_measureNumberWidth = 0;
 
-	int measureNumberValue(Measure* measure) const;
-	QString measureNumberBraille(Measure* measure, bool indicator) const;
-	void appendSectionHeading(const BrailleSection& section, BrailleEngravingItemList* out);
-	bool writeSections(QIODevice& device);
-	void setMeasureNumberWidth(const std::vector<Measure*>& measures, bool indicator);
-	void appendMeasureNumber(BrailleEngravingItemList* out, Measure* measure, int staff);
+    int measureNumberValue(Measure* measure) const;
+    QString measureNumberBraille(Measure* measure, bool indicator) const;
+    void appendSectionHeading(const BrailleSection& section, BrailleEngravingItemList* out);
+    bool writeSections(QIODevice& device);
+    void setMeasureNumberWidth(const std::vector<Measure*>& measures, bool indicator);
+    void appendMeasureNumber(BrailleEngravingItemList* out, Measure* measure, int staff);
 
     void resetOctave(size_t stave);
     void resetOctaves();

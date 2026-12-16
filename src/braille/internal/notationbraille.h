@@ -122,7 +122,7 @@ private:
     std::vector<Measure*> currentMeasureGroup(Measure* m, braille::BrailleBarsToShow barsToShow) const;
     void jumpToAdjacentGroup(bool forward);
 
-	bool m_updatingBraille = false;
+    bool m_updatingBraille = false;
     Measure* current_measure = nullptr;
     std::vector<Measure*> current_group;
     EngravingItem* current_engraving_item = nullptr;

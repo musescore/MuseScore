@@ -101,7 +101,7 @@ void BrailleConfigurationStub::setBarAlignment(const BrailleBarAlignment)
 
 bool BrailleConfigurationStub::showMeasureNumbers() const
 {
-	return true;
+    return true;
 }
 
 void BrailleConfigurationStub::setShowMeasureNumbers(bool)
@@ -110,7 +110,6 @@ void BrailleConfigurationStub::setShowMeasureNumbers(bool)
 
 muse::async::Notification BrailleConfigurationStub::showMeasureNumbersChanged() const
 {
-	return muse::async::Notification();
+    return muse::async::Notification();
 }
-
 }

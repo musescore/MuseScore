@@ -45,9 +45,9 @@ public:
     BrailleBarsToShow barsToShow() const override;
     void setBarsToShow(const BrailleBarsToShow barsToShow) override;
 
-	bool showMeasureNumbers() const override;
-	void setShowMeasureNumbers(bool show) override;
-	muse::async::Notification showMeasureNumbersChanged() const override;
+    bool showMeasureNumbers() const override;
+    void setShowMeasureNumbers(bool show) override;
+    muse::async::Notification showMeasureNumbersChanged() const override;
 
     muse::async::Notification barAlignmentChanged() const override;
     BrailleBarAlignment barAlignment() const override;
