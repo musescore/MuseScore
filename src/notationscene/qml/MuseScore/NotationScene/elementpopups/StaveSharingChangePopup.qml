@@ -38,6 +38,8 @@ AbstractElementPopup {
     contentWidth: content.width
     contentHeight: content.height
 
+    margins: 0
+
     placementPolicies: PopupView.PreferLeft
     showArrow: false
 
@@ -53,9 +55,8 @@ AbstractElementPopup {
     ColumnLayout {
         id: content
 
-        width: 200
-
-        spacing: 4
+        width: 300
+        spacing: 0
 
         NavigationPanel {
             id: staveSharingChangeNavPanel
@@ -70,56 +71,140 @@ AbstractElementPopup {
             }
         }
 
-        StyledTextLabel {
-            id: titleLabel
+        ColumnLayout {
+            id: modeSection
 
-            text: qsTrc("notation", "Stave sharing change")
-            font: ui.theme.largeBodyBoldFont
-            horizontalAlignment: Text.AlignLeft
-        }
+            Layout.fillWidth: true
+            Layout.margins: 12
 
-        StyledTextLabel {
-            id: sharedPartNameLabel
+            spacing: 4
 
-            text: popupModel.sharedPartName
-            font: ui.theme.bodyFont
-            horizontalAlignment: Text.AlignLeft
-        }
+            StyledTextLabel {
+                id: titleLabel
 
-        StyledTextLabel {
-            id: userMapValidWarning
+                text: qsTrc("notation", "Stave sharing change")
+                font: ui.theme.largeBodyBoldFont
+                horizontalAlignment: Text.AlignLeft
+            }
 
-            text: qsTrc("notation", "This stave configuration is invalid")
-            font: ui.theme.bodyFont
-            horizontalAlignment: Text.AlignLeft
+            StyledTextLabel {
+                id: sharedPartNameLabel
 
-            visible: !popupModel.isUserMapValid
-        }
+                text: popupModel.sharedPartName
+                font: ui.theme.bodyFont
+                horizontalAlignment: Text.AlignLeft
+            }
 
-        SeparatorLine {}
+            StyledTextLabel {
+                id: userMapValidWarning
 
-        ToggleButton {
-            id: resetToDefaultButton
+                text: qsTrc("notation", "This stave configuration is invalid")
+                font: ui.theme.bodyFont
+                horizontalAlignment: Text.AlignLeft
 
-            text: qsTrc("notation", "Reset to default")
+                visible: !popupModel.isUserMapValid
+            }
 
-            navigation.name: "ResetToDefault"
-            navigation.panel: staveSharingChangeNavPanel
-            navigation.row: 1
+            RadioButtonGroup {
+                id: defaultOrCustomButtons
 
-            checked: popupModel.resetToDefault
+                Layout.fillWidth: true
+                Layout.topMargin: 4
 
-            onToggled: {
-                popupModel.resetToDefault = !checked
+                implicitHeight: ui.theme.defaultButtonSize
+                spacing: 4
+
+                model: [
+                    { text: qsTrc("notation", "Default"), iconCode: IconCode.STAVE_SHARING_RESET, value: true },
+                    { text: qsTrc("notation", "Custom"), iconCode: IconCode.STAVE_SHARING_SETTINGS, value: false }
+                ]
+
+                delegate: FlatRadioButton {
+                    id: modeButton
+
+                    required property var modelData
+                    required property int index
+
+                    text: modelData.text
+                    checked: popupModel.resetToDefault === modelData.value
+
+                    navigation.name: "StaveSharingMode" + modelData.text
+                    navigation.panel: staveSharingChangeNavPanel
+                    navigation.row: 1 + index // buttons get rows 1 and 2
+                    navigation.accessible.name: titleLabel.text + " " + modelData.text
+                    navigation.accessible.description: modelData.description
+
+                    toolTipDescription: modelData.description
+
+                    contentItem: Item {
+                        RowLayout {
+                            anchors.centerIn: parent
+                            width: Math.min(implicitWidth, parent.width)
+                            spacing: 8
+
+                            StyledIconLabel {
+                                iconCode: modeButton.modelData.iconCode
+                            }
+
+                            StyledTextLabel {
+                                Layout.fillWidth: true
+                                text: modeButton.modelData.text
+                            }
+                        }
+                    }
+
+                    onToggled: {
+                        popupModel.resetToDefault = modelData.value
+                    }
+                }
             }
         }
 
+        SeparatorLine {
+            visible: !popupModel.resetToDefault
+        }
+
         ColumnLayout {
+            id: mappingSection
+
             Layout.fillWidth: true
+            Layout.margins: 12
 
             visible: !popupModel.resetToDefault
 
             spacing: 4
+
+            RowLayout {
+                id: columnHeaders
+
+                Layout.fillWidth: true
+
+                spacing: 4
+
+                StyledTextLabel {
+                    Layout.fillWidth: true
+
+                    text: qsTrc("notation", "Instrument")
+                    font: ui.theme.bodyBoldFont
+                    horizontalAlignment: Text.AlignLeft
+                }
+
+                StyledTextLabel {
+                    Layout.preferredWidth: 66
+
+                    text: qsTrc("notation", "Staff")
+                    font: ui.theme.bodyBoldFont
+                    horizontalAlignment: Text.AlignLeft
+                }
+
+                StyledTextLabel {
+                    Layout.preferredWidth: 66
+
+                    text: qsTrc("notation", "Voice")
+                    font: ui.theme.bodyBoldFont
+                    horizontalAlignment: Text.AlignLeft
+                }
+            }
 
             Repeater {
                 model: popupModel.trackMappings
@@ -132,7 +217,7 @@ AbstractElementPopup {
 
                     Layout.fillWidth: true
 
-                    spacing: 6
+                    spacing: 4
 
                     StyledTextLabel {
                         Layout.fillWidth: true
@@ -142,11 +227,11 @@ AbstractElementPopup {
                     }
 
                     StyledDropdown {
-                        Layout.preferredWidth: 56
+                        Layout.preferredWidth: 66
 
                         navigation.name: "Stave" + mappingRow.index
                         navigation.panel: staveSharingChangeNavPanel
-                        navigation.row: 2 + mappingRow.index * 2
+                        navigation.row: 3 + mappingRow.index * 2
 
                         model: popupModel.staveOptions
 
@@ -158,11 +243,11 @@ AbstractElementPopup {
                     }
 
                     StyledDropdown {
-                        Layout.preferredWidth: 56
+                        Layout.preferredWidth: 66
 
                         navigation.name: "Voice" + mappingRow.index
                         navigation.panel: staveSharingChangeNavPanel
-                        navigation.row: 2 + mappingRow.index * 2 + 1
+                        navigation.row: 3 + mappingRow.index * 2 + 1
 
                         model: popupModel.voiceOptions
 
@@ -175,6 +260,5 @@ AbstractElementPopup {
                 }
             }
         }
-
     }
 }
