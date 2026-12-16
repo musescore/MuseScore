@@ -377,3 +377,135 @@ TEST_F(Engraving_CopyPasteSymbolListTests, copypasteSpannerAcrossSystemBreak)
     delete mimeData;
     delete score;
 }
+
+//---------------------------------------------------------
+//    A breath mark copied together with lyrics must be pasted after the chord
+//    corresponding to the one it follows, not before it (#35851).
+//---------------------------------------------------------
+TEST_F(Engraving_CopyPasteSymbolListTests, copypasteBreathWithLyrics)
+{
+    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + "copypastesymbollist-lyrics.mscx");
+    ASSERT_TRUE(score);
+
+    Measure* m1 = score->firstMeasure();
+    Segment* s0 = m1->first(SegmentType::ChordRest);
+    Segment* s1 = s0->next(SegmentType::ChordRest);
+    Segment* s2 = s1->next(SegmentType::ChordRest);
+    ASSERT_TRUE(s0 && s1 && s2);
+    Lyrics* lyric = toChord(s2->element(0))->lyrics().front();
+
+    score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests"));
+    Segment* breathSeg = m1->undoGetSegment(SegmentType::Breath, s1->tick());
+    Breath* breath = Factory::createBreath(breathSeg);
+    breath->setSymId(SymId::breathMarkComma);
+    breath->setTrack(0);
+    breath->setOwnershipParent(breathSeg);
+    score->undoAddElement(breath);
+    score->endCmd();
+
+    score->select(breath, SelectType::SINGLE);
+    score->select(lyric, SelectType::ADD);
+    ASSERT_EQ(score->selection().mimeType(), mimeSymbolListFormat);
+
+    QMimeData* mimeData = new QMimeData;
+    mimeData->setData(mimeSymbolListFormat, score->selection().mimeData().toQByteArray());
+
+    Measure* m5 = m1;
+    for (int i = 0; i < 4; ++i) {
+        m5 = m5->nextMeasure();
+        ASSERT_TRUE(m5);
+    }
+    score->select(m5->first(SegmentType::ChordRest)->element(0));
+
+    score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests"));
+    QMimeDataAdapter ma(mimeData);
+    Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
+    score->endCmd();
+
+    std::vector<Fraction> breathTicks;
+    for (Segment* s = m5->first(SegmentType::Breath); s; s = s->next(SegmentType::Breath)) {
+        if (s->element(0)) {
+            breathTicks.push_back(s->rtick());
+        }
+    }
+    ASSERT_EQ(breathTicks.size(), 1);
+    EXPECT_EQ(breathTicks[0], Fraction(1, 4));
+
+    std::vector<std::pair<String, Fraction> > pasted;
+    for (Segment* s = m5->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+        ChordRest* cr = s->cr(0);
+        if (cr && cr->isChord()) {
+            for (Lyrics* l : toChord(cr)->lyrics()) {
+                pasted.emplace_back(l->plainText(), s->rtick());
+            }
+        }
+    }
+    ASSERT_EQ(pasted.size(), 1);
+    EXPECT_EQ(pasted[0].first, u"zo");
+    EXPECT_EQ(pasted[0].second, Fraction(1, 2));
+
+    delete mimeData;
+    delete score;
+}
+
+//---------------------------------------------------------
+//    Breaths on different chords must stay on different chords when pasted
+//    onto a different rhythm (#35851).
+//---------------------------------------------------------
+TEST_F(Engraving_CopyPasteSymbolListTests, copypasteBreathsOntoLongerNote)
+{
+    MasterScore* score = ScoreRW::readScore(CPSYMBOLLIST_DATA_DIR + "copypastesymbollist-lyrics.mscx");
+    ASSERT_TRUE(score);
+
+    Measure* m1 = score->firstMeasure();
+    Measure* m5 = m1;
+    for (int i = 0; i < 4; ++i) {
+        m5 = m5->nextMeasure();
+        ASSERT_TRUE(m5);
+    }
+    Segment* q1 = m5->first(SegmentType::ChordRest);
+    Segment* q2 = q1->next(SegmentType::ChordRest);
+    Segment* q3 = q2->next(SegmentType::ChordRest);
+    ASSERT_TRUE(q1 && q2 && q3);
+
+    score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests"));
+    std::vector<Breath*> breaths;
+    for (Segment* next : { q2, q3 }) {
+        Segment* breathSeg = m5->undoGetSegment(SegmentType::Breath, next->tick());
+        Breath* breath = Factory::createBreath(breathSeg);
+        breath->setSymId(SymId::breathMarkComma);
+        breath->setTrack(0);
+        breath->setOwnershipParent(breathSeg);
+        score->undoAddElement(breath);
+        breaths.push_back(breath);
+    }
+    score->endCmd();
+
+    score->select(breaths[0], SelectType::SINGLE);
+    score->select(breaths[1], SelectType::ADD);
+    ASSERT_EQ(score->selection().mimeType(), mimeSymbolListFormat);
+
+    QMimeData* mimeData = new QMimeData;
+    mimeData->setData(mimeSymbolListFormat, score->selection().mimeData().toQByteArray());
+
+    // measure 1 starts with a half note, then two quarters
+    score->select(m1->first(SegmentType::ChordRest)->element(0));
+
+    score->startCmd(TranslatableString::untranslatable("Copy/paste symbol tests"));
+    QMimeDataAdapter ma(mimeData);
+    Paste::paste(score->transactionManager()->currentOrDummyTransaction(), score, &ma, 0);
+    score->endCmd();
+
+    std::vector<Fraction> breathTicks;
+    for (Segment* s = m1->first(SegmentType::Breath); s; s = s->next(SegmentType::Breath)) {
+        if (s->element(0)) {
+            breathTicks.push_back(s->rtick());
+        }
+    }
+    ASSERT_EQ(breathTicks.size(), 2);
+    EXPECT_EQ(breathTicks[0], Fraction(1, 2));
+    EXPECT_EQ(breathTicks[1], Fraction(3, 4));
+
+    delete mimeData;
+    delete score;
+}
