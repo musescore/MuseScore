@@ -116,7 +116,7 @@ Ret ConverterController::writeNotationToFile(INotationWriterPtr writer, INotatio
         return make_ret(Err::OutFileFailedOpen);
     }
 
-    ret = writer->write(notation, outFile, options);
+    ret = writer->writeSync(notation, outFile, options);
     outFile.close();
 
     if (!ret || outFile.hasError()) {
@@ -491,6 +491,13 @@ Ret ConverterController::convertByExtension(INotationWriterPtr writer, INotation
     extensions::ExtensionUri uri = extensionUri.uri();
     extensions::ExtensionActionCode actionCode = extensionUri.param("action", Val("main")).toString();
 
+    //! NOTE A form is only opened, the file would be written before the user is done with it
+    const extensions::Action action = extensionsProvider()->manifest(uri).action(actionCode);
+    if (action.type == extensions::ExtensionType::Form) {
+        LOGE() << "Only a macro can be used to convert, not a form: " << uri.toString();
+        return make_ret(Ret::Code::NotSupported);
+    }
+
     //! NOTE First we do the extension, it can modify the notation (score)
     Ret ret = extensionsProvider()->perform(uri, actionCode);
     if (!ret) {
@@ -556,7 +563,7 @@ Ret ConverterController::convertScorePartsToPdf(INotationWriterPtr writer, IMast
     };
 
     for (const IExcerptNotationPtr& e : masterNotation->excerpts()) {
-        QString partName = e->notation()->name();
+        QString partName = e->notation()->name().toQString();
         QString baseName = QString::fromStdString(io::completeBasename(out).toStdString());
         muse::io::path_t partOut = io::dirpath(out) + "/" + baseName.replace("*", partName).toStdString() + ".pdf";
 
@@ -575,7 +582,7 @@ Ret ConverterController::convertScorePartsToPngs(INotationWriterPtr writer, mu::
     TRACEFUNC;
 
     for (const IExcerptNotationPtr& e : masterNotation->excerpts()) {
-        QString partName = e->notation()->name();
+        QString partName = e->notation()->name().toQString();
         QString baseName = QString::fromStdString(io::completeBasename(out).toStdString());
         muse::io::path_t pngFilePath = io::dirpath(out) + "/" + baseName.replace("*", partName).toStdString() + ".png";
         Ret ret = convertPageByPage(writer, e->notation(), pngFilePath);
@@ -597,7 +604,7 @@ Ret ConverterController::convertScorePartsToMp3(INotationWriterPtr writer, IMast
     };
 
     for (const IExcerptNotationPtr& e : masterNotation->excerpts()) {
-        QString partName = e->notation()->name();
+        QString partName = e->notation()->name().toQString();
         QString baseName = QString::fromStdString(io::completeBasename(out).toStdString());
         muse::io::path_t partOut = io::dirpath(out) + "/" + baseName.replace("*", partName).toStdString() + ".mp3";
 

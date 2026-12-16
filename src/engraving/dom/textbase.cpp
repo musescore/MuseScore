@@ -55,7 +55,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
@@ -290,9 +289,7 @@ RectF TextCursor::cursorRect() const
     double fontCapHeight = fm.capHeight();
     double fontAscent = fm.ascent();
 
-    // Bravura Text returns small values for its cap heights
-    double cursorCapHeight = fontCapHeight > 0 && _font.family().id() != u"Bravura Text"
-                             ? std::min(fontCapHeight, fontAscent) : fontAscent;
+    double cursorCapHeight = fontCapHeight > 0 ? std::min(fontCapHeight, fontAscent) : fontAscent;
     double cursorDescent = cursorCapHeight * .3;
 
     double h = cursorCapHeight + 2 * cursorDescent; // symmetrical cursor

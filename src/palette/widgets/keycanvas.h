@@ -27,6 +27,7 @@
 #include "modularity/ioc.h"
 #include "ipaletteconfiguration.h"
 #include "notation/inotationconfiguration.h"
+#include "notation/view/inotationviewconfiguration.h"
 #include "engraving/iengravingconfiguration.h"
 #include "engraving/rendering/isinglerenderer.h"
 #include "engraving/ipalettescoreprovider.h"
@@ -41,7 +42,7 @@ class KeyCanvas : public QFrame, public muse::Contextable
     Q_OBJECT
 
     muse::GlobalInject<IPaletteConfiguration> configuration;
-    muse::GlobalInject<notation::INotationConfiguration> notationConfiguration;
+    muse::GlobalInject<notation::INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
     muse::GlobalInject<engraving::rendering::ISingleRenderer> engravingRender;
     muse::ContextInject<engraving::IPaletteScoreProvider> paletteScoreProvider = { this };

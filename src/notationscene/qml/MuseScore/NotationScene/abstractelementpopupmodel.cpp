@@ -26,43 +26,16 @@
 #include "engraving/dom/score.h"
 
 #include "notation/inotation.h"
+#include "notation/inotationelements.h"
 #include "notation/inotationinteraction.h"
 #include "notation/inotationselection.h"
 #include "notation/inotationundostack.h"
-#include "notation/inotationviewstate.h"
-
-#include "elementpopups/partialtiepopupmodel.h"
-#include "elementpopups/shadownotepopupmodel.h"
+#include "notation/view/inotationviewstate.h"
+#include "notation/view/elementpopuptypes.h"
 
 #include "log.h"
 
 using namespace mu::notation;
-
-static const QMap<mu::engraving::ElementType, PopupModelType> ELEMENT_POPUP_TYPES = {
-    { mu::engraving::ElementType::HARP_DIAGRAM, PopupModelType::TYPE_HARP_DIAGRAM },
-    { mu::engraving::ElementType::CAPO, PopupModelType::TYPE_CAPO },
-    { mu::engraving::ElementType::STRING_TUNINGS, PopupModelType::TYPE_STRING_TUNINGS },
-    { mu::engraving::ElementType::SOUND_FLAG, PopupModelType::TYPE_SOUND_FLAG },
-    { mu::engraving::ElementType::STAFF_VISIBILITY_INDICATOR, PopupModelType::TYPE_STAFF_VISIBILITY },
-    { mu::engraving::ElementType::DYNAMIC, PopupModelType::TYPE_DYNAMIC },
-    { mu::engraving::ElementType::TEXT, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::STAFF_TEXT, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::SYSTEM_TEXT, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::EXPRESSION, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::PLAYTECH_ANNOTATION, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::REHEARSAL_MARK, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::INSTRUMENT_CHANGE, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::FINGERING, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::STICKING, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::LYRICS, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::FIGURED_BASS, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::TEMPO_TEXT, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::PLAY_COUNT_TEXT, PopupModelType::TYPE_TEXT },
-    { mu::engraving::ElementType::TIE_SEGMENT, PopupModelType::TYPE_PARTIAL_TIE },
-    { mu::engraving::ElementType::PARTIAL_TIE_SEGMENT, PopupModelType::TYPE_PARTIAL_TIE },
-    { mu::engraving::ElementType::SHADOW_NOTE, PopupModelType::TYPE_SHADOW_NOTE },
-    { mu::engraving::ElementType::STAVE_SHARING_CHANGE, PopupModelType::TYPE_STAVE_SHARING_CHANGE },
-};
 
 static const QHash<PopupModelType, mu::engraving::ElementTypeSet> POPUP_DEPENDENT_ELEMENT_TYPES = {
     { PopupModelType::TYPE_HARP_DIAGRAM, { mu::engraving::ElementType::HARP_DIAGRAM } },
@@ -106,43 +79,17 @@ QRect AbstractElementPopupModel::itemRect() const
 
 bool AbstractElementPopupModel::hasElementEditPopup(const EngravingItem* element)
 {
-    if (!element) {
-        return false;
-    }
-
-    const PopupModelType modelType = modelTypeFromElement(element->type());
-    if (modelType == PopupModelType::TYPE_UNDEFINED) {
-        return false;
-    }
-
-    if (modelType == PopupModelType::TYPE_TEXT) {
-        // Text style popup is only opened when making a selection during text editing
-        return false;
-    }
-
-    switch (modelType) {
-    case PopupModelType::TYPE_PARTIAL_TIE:
-        return PartialTiePopupModel::canOpen(element);
-    case PopupModelType::TYPE_SHADOW_NOTE:
-        return ShadowNotePopupModel::canOpen(element);
-    default:
-        return true;
-    }
+    return mu::notation::hasElementEditPopup(element);
 }
 
 bool AbstractElementPopupModel::hasTextStylePopup(const EngravingItem* element)
 {
-    if (!element) {
-        return false;
-    }
-
-    const PopupModelType modelType = modelTypeFromElement(element->type());
-    return modelType == PopupModelType::TYPE_TEXT;
+    return mu::notation::hasTextStylePopup(element);
 }
 
 PopupModelType AbstractElementPopupModel::modelTypeFromElement(const engraving::ElementType& elementType)
 {
-    return ELEMENT_POPUP_TYPES.value(elementType, PopupModelType::TYPE_UNDEFINED);
+    return static_cast<PopupModelType>(elementPopupType(elementType));
 }
 
 muse::PointF AbstractElementPopupModel::fromLogical(muse::PointF point) const
@@ -248,6 +195,12 @@ INotationSelectionPtr AbstractElementPopupModel::selection() const
     return interaction ? interaction->selection() : nullptr;
 }
 
+mu::engraving::Score* AbstractElementPopupModel::score() const
+{
+    INotationElementsPtr elements = currentNotation() ? currentNotation()->elements() : nullptr;
+    return elements ? elements->msScore() : nullptr;
+}
+
 void AbstractElementPopupModel::init()
 {
     m_item = nullptr;
@@ -262,7 +215,18 @@ void AbstractElementPopupModel::init()
         return;
     }
 
+    mu::engraving::Score* score = this->score();
+    if (!score) {
+        return;
+    }
+
     m_item = selection->element();
+
+    score->elementDestroyed().onReceive(this, [this](EngravingItem* destroyed) {
+        if (m_item == destroyed) {
+            onItemDestroyed();
+        }
+    });
 
     undoStack->changesChannel().onReceive(this, [this] (const engraving::ScoreChanges& changes) {
         if (ignoreTextEditingChanges() && changes.isTextEditing) {
@@ -283,7 +247,7 @@ void AbstractElementPopupModel::init()
 
 mu::engraving::ElementType AbstractElementPopupModel::elementType() const
 {
-    return ELEMENT_POPUP_TYPES.key(m_modelType, ElementType::INVALID);
+    return firstElementTypeOfPopup(static_cast<ElementPopupType>(m_modelType));
 }
 
 const mu::engraving::ElementTypeSet& AbstractElementPopupModel::dependentElementTypes() const
@@ -295,6 +259,11 @@ const mu::engraving::ElementTypeSet& AbstractElementPopupModel::dependentElement
 
     static const engraving::ElementTypeSet dummy;
     return dummy;
+}
+
+void AbstractElementPopupModel::onItemDestroyed()
+{
+    m_item = nullptr;
 }
 
 void AbstractElementPopupModel::updateItemRect()

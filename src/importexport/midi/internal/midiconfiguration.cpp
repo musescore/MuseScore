@@ -27,7 +27,6 @@
 
 #include "midiimport/importmidi_operations.h"
 
-using namespace mu;
 using namespace muse;
 using namespace mu::iex::midi;
 

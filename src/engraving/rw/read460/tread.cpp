@@ -142,7 +142,7 @@
 
 #include "../xmlreader.h"
 #include "../read206/read206.h"
-#include "../read500/tread.h"
+#include "../read480/tread.h"
 #include "../compat/compatutils.h"
 #include "../compat/tremolocompat.h"
 #include "readcontext.h"
@@ -522,7 +522,7 @@ void TRead::readProperty(EngravingItem* item, XmlReader& xml, ReadContext& ctx, 
     }
 
     if (pid == Pid::OFFSET) {
-        compat::CompatUtils::migrateOffset500(item, v);
+        compat::CompatUtils::migrateOffset480(item, v);
     }
 
     if (!ctx.shouldSkipProperty(pid)) {
@@ -998,9 +998,9 @@ bool TRead::readProperties(Instrument* item, XmlReader& e, ReadContext& ctx, Par
     if (tag == "soundId") {
         item->setSoundId(e.readText());
     } else if (tag == "longName") {
-        item->setLongName(read500::TRead::readLegacyStaffName(e)); // Old implementation
+        item->setLongName(read480::TRead::readLegacyStaffName(e)); // Old implementation
     } else if (tag == "shortName") {
-        item->setShortName(read500::TRead::readLegacyStaffName(e)); // Old implementation
+        item->setShortName(read480::TRead::readLegacyStaffName(e)); // Old implementation
     } else if (tag == "trackName") {
         item->setTrackName(e.readText());
     } else if (tag == "minPitchA") {
@@ -1473,7 +1473,7 @@ bool TRead::readProperties(Fermata* f, XmlReader& xml, ReadContext& ctx)
     if (tag == "subtype") {
         AsciiStringView s = xml.readAsciiText();
         SymId id = SymNames::symIdByName(s);
-        f->setSymIdAndTimeStretch(id);
+        f->setFermataTypeAndTimeStretch(Fermata::fermataTypeFromSymId(id));
     } else if (tag == "play") {
         f->setPlay(xml.readBool());
     } else if (tag == "timeStretch") {
@@ -2354,6 +2354,7 @@ void TRead::read(Symbol* sym, XmlReader& e, ReadContext& ctx)
     }
 
     sym->setPos(PointF());
+    compat::CompatUtils::useOversizedNoteheadSymbol(sym);
 }
 
 void TRead::read(SoundFlag* item, XmlReader& xml, ReadContext&)
@@ -3236,7 +3237,11 @@ bool TRead::readProperties(Note* n, XmlReader& e, ReadContext& ctx)
     } else if (tag == "ghost") {
         n->setGhost(e.readInt());
     } else if (tag == "dead") {
-        n->setDeadNote(e.readInt());
+        const bool dead = e.readInt();
+        n->setDeadNote(dead);
+        if (dead && n->staff() && !n->staff()->isDrumStaff(ctx.tick())) {
+            n->setHeadGroup(NoteHeadGroup::HEAD_CROSS);
+        }
     } else if (tag == "headType") {
         TRead::readProperty(n, e, ctx, Pid::HEAD_TYPE);
     } else if (tag == "veloType") {
@@ -3657,7 +3662,6 @@ bool TRead::readProperties(SlurTie* s, XmlReader& e, ReadContext& ctx)
     const AsciiStringView tag(e.name());
 
     if (TRead::readProperty(s, tag, e, ctx, Pid::SLUR_DIRECTION)) {
-    } else if (TRead::readProperty(s, tag, e, ctx, Pid::MASK_SLURTIE)) {
     } else if (tag == "lineType") {
         s->setStyleType(static_cast<SlurStyleType>(e.readInt()));
     } else if (tag == "SlurSegment" || tag == "TieSegment" || tag == "LaissezVibSegment" || tag == "PartialTieSegment"
@@ -3989,7 +3993,7 @@ bool TRead::readProperties(Staff* s, XmlReader& e, ReadContext& ctx)
     } else if (tag == "isStaffVisible") {
         s->setVisible(e.readBool());
     } else if (tag == "keylist") {
-        TRead::read(s->keyList(), e, ctx);
+        TRead::read(&s->keyList(), e, ctx);
     } else if (tag == "bracket") { // LEGACY
         Color color = Color::fromString(e.attribute("color"));
         int col = e.intAttribute("col", -1);

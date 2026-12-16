@@ -1452,7 +1452,7 @@ libmei::Ending Convert::endingToMEI(const engraving::Volta* volta)
     // @type used for storing endings
     StringList endings;
     for (int ending : volta->endings()) {
-        endings << String("%1%2").arg(String(ENDING_REPEAT_TYPE)).arg(ending);
+        endings << String(u"%1%2").arg(String(ENDING_REPEAT_TYPE)).arg(ending);
     }
     meiEnding.SetType(endings.join(u" ").toStdString());
 
@@ -1554,7 +1554,12 @@ void Convert::fermataFromMEI(engraving::Fermata* fermata, const libmei::Fermata&
         symId = engraving::SymId::fermataBelow;
     }
 
-    fermata->setSymId(symId);
+    const engraving::FermataType fermataType = engraving::Fermata::fermataTypeFromSymId(symId);
+    if (fermataType == engraving::FermataType::Undefined) {
+        warning = true;
+    }
+
+    fermata->setFermataType(fermataType);
     if (below) {
         fermata->setPlacement(engraving::PlacementV::BELOW);
     }
@@ -1567,35 +1572,25 @@ libmei::Fermata Convert::fermataToMEI(const engraving::Fermata* fermata)
 {
     libmei::Fermata meiFermata;
 
-    bool below = false;
+    const engraving::FermataType fermataType = fermata->fermataType();
+    const bool below = fermataType != engraving::FermataType::Undefined && fermataType != engraving::FermataType::Curlew
+                       && !fermata->placeAbove();
     bool smufl = false;
     // @shape and @glyph.name
-    switch (fermata->symId()) {
-    case (engraving::SymId::fermataAbove): break;
-    case (engraving::SymId::fermataBelow): below = true;
+    switch (fermataType) {
+    case engraving::FermataType::Normal:
         break;
-    case (engraving::SymId::fermataLongAbove): meiFermata.SetShape(libmei::fermataVis_SHAPE_square);
+    case engraving::FermataType::Long: meiFermata.SetShape(libmei::fermataVis_SHAPE_square);
         break;
-    case (engraving::SymId::fermataLongBelow): meiFermata.SetShape(libmei::fermataVis_SHAPE_square);
-        below = true;
+    case engraving::FermataType::Short: meiFermata.SetShape(libmei::fermataVis_SHAPE_angular);
         break;
-    case (engraving::SymId::fermataShortAbove): meiFermata.SetShape(libmei::fermataVis_SHAPE_angular);
+    case engraving::FermataType::LongHenze:
+    case engraving::FermataType::VeryLong:
+    case engraving::FermataType::ShortHenze:
+    case engraving::FermataType::VeryShort:
+    case engraving::FermataType::Curlew: smufl = true;
         break;
-    case (engraving::SymId::fermataShortBelow): meiFermata.SetShape(libmei::fermataVis_SHAPE_angular);
-        below = true;
-        break;
-    case (engraving::SymId::fermataLongHenzeAbove):
-    case (engraving::SymId::fermataVeryLongAbove):
-    case (engraving::SymId::fermataShortHenzeAbove):
-    case (engraving::SymId::fermataVeryShortAbove): smufl = true;
-        break;
-    case (engraving::SymId::fermataLongHenzeBelow):
-    case (engraving::SymId::fermataVeryLongBelow):
-    case (engraving::SymId::fermataShortHenzeBelow):
-    case (engraving::SymId::fermataVeryShortBelow): smufl = true;
-        below = true;
-        break;
-    default:
+    case engraving::FermataType::Undefined:
         break;
     }
     // @place
@@ -1604,7 +1599,7 @@ libmei::Fermata Convert::fermataToMEI(const engraving::Fermata* fermata)
     }
     // @glyph.name
     if (smufl) {
-        AsciiStringView glyphName = engraving::SymNames::nameForSymId(fermata->symId());
+        AsciiStringView glyphName = engraving::SymNames::nameForSymId(engraving::Fermata::symIdForFermataType(fermataType, !below));
         meiFermata.SetGlyphName(glyphName.ascii());
         meiFermata.SetGlyphAuth(SMUFL_AUTH);
     }
@@ -2683,12 +2678,12 @@ String Convert::ornamintervalToMEI(const engraving::Ornament* ornament)
     if (ornament->hasIntervalAbove() && (ornament->intervalAbove().type != engraving::IntervalType::AUTO)) {
         // Since a , is not valid in a type attribute, replace with :
         String intervalStr = engraving::TConv::toXml(ornament->intervalAbove()).replace(u',', u':');
-        typeList << String("%1%2").arg(String(INTERVAL_ABOVE)).arg(intervalStr);
+        typeList << String(u"%1%2").arg(String(INTERVAL_ABOVE)).arg(intervalStr);
     }
 
     if (ornament->hasIntervalBelow() && (ornament->intervalBelow().type != engraving::IntervalType::AUTO)) {
         String intervalStr = engraving::TConv::toXml(ornament->intervalBelow()).replace(u',', u':');
-        typeList << String("%1%2").arg(String(INTERVAL_BELOW)).arg(intervalStr);
+        typeList << String(u"%1%2").arg(String(INTERVAL_BELOW)).arg(intervalStr);
     }
 
     return typeList.join(u" ");

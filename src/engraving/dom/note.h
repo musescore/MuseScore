@@ -38,6 +38,7 @@ class Accidental;
 class AccidentalState;
 class Chord;
 class Factory;
+class JianpuOctaveDot;
 class NoteDot;
 class NoteEditData;
 class Score;
@@ -49,8 +50,6 @@ class Transaction;
 enum class AccidentalType : unsigned char;
 enum class NoteType : unsigned char;
 struct NoteParenthesisInfo;
-
-static constexpr int MAX_DOTS = 4;
 
 //--------------------------------------------------------------------------------
 // LINE ATTACHMENT POINT
@@ -253,8 +252,6 @@ public:
     void setHarmonicPitchOffset(int val) { m_harmonicPitchOffset = val; }
     DisplayFretOption displayFret() const { return m_displayFret; }
     void setDisplayFret(DisplayFretOption val) { m_displayFret = val; }
-    String fretString() const { return m_fretString; }
-    void setFretString(const String& s) { m_fretString = s; }
     bool negativeFretUsed() const;
     int string() const { return m_string; }
     void setString(int val) { m_string = val; }
@@ -455,12 +452,19 @@ public:
 
     bool isExactUnison(Note* other);
 
+    const std::vector<JianpuOctaveDot*>& jianpuOctaveDots() const { return m_jianpuOctaveDots; }
+    std::vector<JianpuOctaveDot*>& jianpuOctaveDots() { return m_jianpuOctaveDots; }
+    void setJianpuOctaveDotCount(size_t count);
+
     struct LayoutData : public EngravingItem::LayoutData {
         ld_field<bool> useTablature = { "[Note] useTablature", false };
         ld_field<SymId> cachedNoteheadSym = { "[Note] cachedNoteheadSym", SymId::noSym };    // use in draw to avoid recomputing at every update
         ld_field<SymId> cachedSymNull = { "[Note] cachedSymNull", SymId::noSym };            // additional symbol for some transparent notehead
         ld_field<bool> mirror = { "[Note] mirror", false };                                  // True if note is mirrored at stem.
         ld_field<bool> hasGeneratedParens = { "[Note] hasGeneratedParens", false };          // Should generated parens be created
+        ld_field<String> fretString = { "[Note] fretString", String() };                     // TAB fret text
+        ld_field<String> jianpuDigit = { "[Note] jianpuDigit", String() };
+        ld_field<String> jianpuAccidental = { "[Note] jianpuAccidental", String() };
     };
     DECLARE_LAYOUTDATA_METHODS(Note)
 
@@ -558,7 +562,7 @@ private:
     std::vector<Spanner*> m_spannerFor;
     std::vector<Spanner*> m_spannerBack;
 
-    String m_fretString;
+    std::vector<JianpuOctaveDot*> m_jianpuOctaveDots;
 
     std::vector<LineAttachPoint> m_lineAttachPoints;
     TieJumpPointList m_jumpPoints { this };

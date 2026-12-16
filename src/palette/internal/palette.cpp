@@ -44,7 +44,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::palette;
 using namespace mu::engraving;
 using namespace muse;

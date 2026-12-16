@@ -41,7 +41,7 @@ static muse::testing::SuiteEnvironment importexport_se(
     []() {
     LOGI() << "midi tests suite post init";
 
-    mu::engraving::ScoreRW::setRootPath(muse::String::fromUtf8(iex_midi_tests_DATA_ROOT));
+    mu::engraving::ScoreRW::setRootPath(iex_midi_tests_DATA_ROOT);
 
     mu::engraving::MScore::testMode = true;
     mu::engraving::MScore::noGui = true;

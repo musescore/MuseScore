@@ -35,6 +35,7 @@
 #include "beam.h"
 #include "bend.h"
 #include "box.h"
+#include "boxline.h"
 #include "bracket.h"
 #include "breath.h"
 #include "capo.h"
@@ -59,6 +60,8 @@
 #include "image.h"
 #include "instrchange.h"
 #include "instrumentname.h"
+#include "jianpudurationline.h"
+#include "jianpuoctavedot.h"
 #include "jump.h"
 #include "keysig.h"
 #include "laissezvib.h"
@@ -127,7 +130,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 EngravingItem* Factory::createItem(ElementType type, DummyParentOr<EngravingItem> parent, bool isAccessibleEnabled)
@@ -179,6 +181,7 @@ EngravingItem* Factory::doCreateItem(ElementType type, DummyParentOr<EngravingIt
     case ElementType::LET_RING:          return new LetRing(dummy);
     case ElementType::GRADUAL_TEMPO_CHANGE: return new GradualTempoChange(dummy);
     case ElementType::VIBRATO:           return new Vibrato(dummy);
+    case ElementType::BOXLINE:           return new BoxLine(parent);
     case ElementType::PALM_MUTE:         return new PalmMute(dummy);
     case ElementType::WHAMMY_BAR:        return new WhammyBar(dummy);
     case ElementType::RASGUEADO:         return new Rasgueado(dummy);
@@ -272,6 +275,8 @@ EngravingItem* Factory::doCreateItem(ElementType type, DummyParentOr<EngravingIt
     case ElementType::PARTIAL_TIE:       return new PartialTie(parentOfTypeOrDummy<Note>(parentItem, dummy));
     case ElementType::PARTIAL_LYRICSLINE: return new PartialLyricsLine(dummy);
     case ElementType::PARENTHESIS:       return new Parenthesis(parent);
+    case ElementType::JIANPU_DURATION_LINE: return new JianpuDurationLine(parentOfTypeOrDummy<ChordRest>(parentItem, dummy));
+    case ElementType::JIANPU_OCTAVE_DOT: return new JianpuOctaveDot(parentOfTypeOrDummy<Note>(parentItem, dummy));
 
     case ElementType::TEXTLINE_BASE:
     case ElementType::TEXTLINE_SEGMENT:
@@ -295,6 +300,7 @@ EngravingItem* Factory::doCreateItem(ElementType type, DummyParentOr<EngravingIt
     case ElementType::LET_RING_SEGMENT:
     case ElementType::GRADUAL_TEMPO_CHANGE_SEGMENT:
     case ElementType::VIBRATO_SEGMENT:
+    case ElementType::BOXLINE_SEGMENT:
     case ElementType::PALM_MUTE_SEGMENT:
     case ElementType::WHAMMY_BAR_SEGMENT:
     case ElementType::RASGUEADO_SEGMENT:
@@ -692,6 +698,9 @@ TripletFeel* Factory::createTripletFeel(DummyParentOr<Segment> parent, TripletFe
 }
 
 CREATE_ITEM_IMPL(Vibrato, DummyParent*)
+
+CREATE_ITEM_IMPL(BoxLine, DummyParentOr<EngravingItem>)
+MAKE_ITEM_IMPL(BoxLine, DummyParentOr<EngravingItem>);
 
 CREATE_ITEM_IMPL(TextLine, DummyParentOr<Note>)
 MAKE_ITEM_IMPL(TextLine, DummyParentOr<Note>);

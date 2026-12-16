@@ -67,7 +67,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace muse::io;
 using namespace mu::palette;
@@ -202,6 +201,10 @@ PaletteCellPtr PaletteWidget::appendActionIcon(mu::engraving::ActionIconType typ
 void PaletteWidget::clear()
 {
     m_palette->clear();
+
+    setFixedHeight(heightForWidth(width()));
+    updateGeometry();
+    update();
 }
 
 // ====================================================
@@ -476,7 +479,23 @@ void PaletteWidget::applyElementAtIndex(int index, Qt::KeyboardModifiers modifie
         return;
     }
 
-    notation->interaction()->applyPaletteElement(cell->element.get(), modifiers);
+    mu::notation::INotationInteractionPtr interaction = notation->interaction();
+    mu::engraving::ElementPtr element = cell->element;
+
+    Ret ret = interaction->canApplyPaletteElement(element.get());
+    if (!ret) {
+        //! NOTE The element is applied once the user agrees, unless the notation is closed or changed meanwhile
+        std::weak_ptr<mu::notation::INotation> weakNotation = notation;
+        interactive()->askToContinue(ret).onResolve(this, [this, weakNotation, element, modifiers](bool proceed) {
+            mu::notation::INotationPtr notation = weakNotation.lock();
+            if (proceed && notation && notation == projectSession()->currentNotation()) {
+                notation->interaction()->applyPaletteElement(element.get(), mu::engraving::KeyboardModifiers(muse::Flag(int(modifiers))));
+            }
+        });
+        return;
+    }
+
+    interaction->applyPaletteElement(element.get(), mu::engraving::KeyboardModifiers(muse::Flag(int(modifiers))));
     mainWindow()->qWindow()->requestActivate();
 }
 
@@ -588,7 +607,7 @@ QPixmap PaletteWidget::pixmapForCellAt(int paletteIdx) const
     }
 
     qreal cellMag = cell->mag * mag;
-    ElementPtr element = cell->element;
+    mu::engraving::ElementPtr element = cell->element;
 
     engravingRender()->layoutItem(element.get());
 

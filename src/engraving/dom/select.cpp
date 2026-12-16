@@ -27,6 +27,8 @@
 
 #include "global/containers.h"
 
+#include "../editing/editerror.h"
+#include "../editing/editstavesharing.h"
 #include "../types/types.h"
 
 #include "rw/rwregister.h"
@@ -78,7 +80,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 // ====================================================
@@ -364,6 +365,27 @@ Measure* Selection::findMeasure() const
     return m;
 }
 
+// first or last measure base for given elements...
+static MeasureBase* measureBaseFromElements(const std::vector<EngravingItem*>& elements, bool first)
+{
+    MeasureBase* result = nullptr;
+    for (EngravingItem* el : elements) {
+        MeasureBase* mb = el->findMeasureBase();
+        if (mb && mb->isMeasure()) {
+            mb = toMeasure(mb)->coveringMMRestOrThis();
+        }
+        if (!mb) {
+            continue;
+        }
+        const bool isNewFirst = first && result && mb->isBefore(result);
+        const bool isNewLast = !first && result && mb->isAfter(result);
+        if (!result || isNewFirst || isNewLast) {
+            result = mb;
+        }
+    }
+    return result;
+}
+
 MeasureBase* Selection::startMeasureBase() const
 {
     EngravingItem* selectionElement = element();
@@ -373,6 +395,12 @@ MeasureBase* Selection::startMeasureBase() const
         }
         MeasureBase* mb = selectionElement->findMeasureBase();
         if (mb) {
+            return mb;
+        }
+    }
+
+    if (m_state == SelState::LIST) {
+        if (MeasureBase* mb = measureBaseFromElements(m_el, /*first*/ true)) {
             return mb;
         }
     }
@@ -401,6 +429,12 @@ MeasureBase* Selection::endMeasureBase() const
         }
         MeasureBase* mb = selectionElement->findMeasureBase();
         if (mb) {
+            return mb;
+        }
+    }
+
+    if (m_state == SelState::LIST) {
+        if (MeasureBase* mb = measureBaseFromElements(m_el, /*first*/ false)) {
             return mb;
         }
     }
@@ -887,8 +921,11 @@ void Selection::updateSelectedElements()
     const Fraction rangeStart = tickStart();
     const Fraction rangeEnd = tickEnd();
 
+    //! NOTE: A box-only range has no duration, so it shouldn't contain any spanners (even ones that span across it)...
+    const bool isBoxOnlyRange = m_startBox && m_endBox && rangeStart == rangeEnd;
+
     //! NOTE: Ties are NOT handled in here - these are note anchored and handled in appendChordRest...
-    for (auto i = m_score->spanner().begin(); i != m_score->spanner().end(); ++i) {
+    for (auto i = m_score->spanner().begin(); !isBoxOnlyRange && i != m_score->spanner().end(); ++i) {
         Spanner* sp = (*i).second;
         // ignore spanners belonging to other tracks
         if (sp->track() < startTrack || sp->track() >= endTrack) {
@@ -1194,6 +1231,7 @@ muse::ByteArray Selection::symbolListMimeData() const
     Fraction firstTick   = Fraction(0x7FFFFFFF, 1);
     Segment* seg         = 0;
     std::multimap<int64_t, MapData> map;
+    std::unordered_set<const EngravingItem*> added;
 
     // scan selection element list, inserting relevant elements in a tick-sorted map
     for (EngravingItem* e : m_el) {
@@ -1256,6 +1294,7 @@ muse::ByteArray Selection::symbolListMimeData() const
         case ElementType::TRILL_SEGMENT:
         case ElementType::LET_RING_SEGMENT:
         case ElementType::VIBRATO_SEGMENT:
+        case ElementType::BOXLINE_SEGMENT:
         case ElementType::PALM_MUTE_SEGMENT:
         case ElementType::WHAMMY_BAR_SEGMENT:
         case ElementType::RASGUEADO_SEGMENT:
@@ -1272,6 +1311,7 @@ muse::ByteArray Selection::symbolListMimeData() const
         case ElementType::TRILL:
         case ElementType::LET_RING:
         case ElementType::VIBRATO:
+        case ElementType::BOXLINE:
         case ElementType::PALM_MUTE:
         case ElementType::WHAMMY_BAR:
         case ElementType::RASGUEADO:
@@ -1284,6 +1324,11 @@ muse::ByteArray Selection::symbolListMimeData() const
         default:
             // Elements of other types are ignored. To allow copying them,
             // add support for them here and in `Score::pasteSymbols`.
+            continue;
+        }
+        // Several segments of the same spanner (e.g. after "Select similar") map to the
+        // same spanner: write it only once, or pasting creates overlapping copies.
+        if (!added.insert(e).second) {
             continue;
         }
         track_idx_t track = e->track();
@@ -1347,8 +1392,10 @@ muse::ByteArray Selection::symbolListMimeData() const
                 }
             }
         } else {
-            while (seg && iter->second.s != seg) {
-                seg = seg->nextCR(currTrack);
+            const Fraction symbolTick = iter->second.s->tick();
+            for (Segment* next = seg ? seg->nextCR(currTrack) : nullptr;
+                 next && next->tick() <= symbolTick; next = next->nextCR(currTrack)) {
+                seg = next;
                 numSegs++;
             }
         }
@@ -1422,10 +1469,10 @@ std::vector<Note*> Selection::noteList(track_idx_t selTrack) const
 //     return error if element is part of a tuplet/tremolo, but not the start
 //---------------------------------------------------------
 
-static MsError checkStartForPartialCopy(EngravingItem* e)
+static muse::Ret checkStartForPartialCopy(EngravingItem* e)
 {
     if (!e || !e->isChordRest()) {
-        return MsError::MS_NO_ERROR;
+        return muse::make_ok();
     }
 
     const ChordRest* cr = toChordRest(e);
@@ -1434,7 +1481,7 @@ static MsError checkStartForPartialCopy(EngravingItem* e)
         Tuplet* tuplet = cr->tuplet();
         while (tuplet) {
             if (tuplet->elements().front() != e) {
-                return MsError::SOURCE_PARTIAL_TUPLET;
+                return make_ret(EditError::SOURCE_PARTIAL_TUPLET);
             }
             e = tuplet;
             tuplet = tuplet->tuplet();
@@ -1445,11 +1492,11 @@ static MsError checkStartForPartialCopy(EngravingItem* e)
         const Chord* chord = toChord(cr);
         const TremoloTwoChord* ttc = chord ? chord->tremoloTwoChord() : nullptr;
         if (ttc && ttc->chord2() == chord) {
-            return MsError::SOURCE_PARTIAL_TREMOLO;
+            return make_ret(EditError::SOURCE_PARTIAL_TREMOLO);
         }
     }
 
-    return MsError::MS_NO_ERROR;
+    return muse::make_ok();
 }
 
 //---------------------------------------------------------
@@ -1458,10 +1505,10 @@ static MsError checkStartForPartialCopy(EngravingItem* e)
 //     return error if element is part of a tuplet/tremolo, but not the end
 //---------------------------------------------------------
 
-static MsError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
+static muse::Ret checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
 {
     if (!e || !e->isChordRest()) {
-        return MsError::MS_NO_ERROR;
+        return muse::make_ok();
     }
 
     const ChordRest* cr = toChordRest(e);
@@ -1470,7 +1517,7 @@ static MsError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
         Tuplet* tuplet = cr->tuplet();
         while (tuplet) {
             if (tuplet->elements().back() != e) {
-                return MsError::SOURCE_PARTIAL_TUPLET;
+                return make_ret(EditError::SOURCE_PARTIAL_TUPLET);
             }
             e = tuplet;
             tuplet = tuplet->tuplet();
@@ -1478,7 +1525,7 @@ static MsError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
         // also check that the selection extends to the end of the top-level tuplet
         tuplet = toTuplet(e);
         if (tuplet->endTick() > endTick) {
-            return MsError::SOURCE_PARTIAL_TUPLET;
+            return make_ret(EditError::SOURCE_PARTIAL_TUPLET);
         }
     }
 
@@ -1486,24 +1533,24 @@ static MsError checkEndForPartialCopy(EngravingItem* e, const Fraction& endTick)
         const Chord* chord = toChord(cr);
         const TremoloTwoChord* ttc = chord ? chord->tremoloTwoChord() : nullptr;
         if (ttc && ttc->chord1() == chord) {
-            return MsError::SOURCE_PARTIAL_TREMOLO;
+            return make_ret(EditError::SOURCE_PARTIAL_TREMOLO);
         }
     }
 
-    return MsError::MS_NO_ERROR;
+    return muse::make_ok();
 }
 
 //---------------------------------------------------------
 //   canCopy
-//    return false if range selection intersects a tuplet
+//    fails if range selection intersects a tuplet
 //    or a tremolo, or a local time signature, or only part
 //    of a measure repeat group
 //---------------------------------------------------------
 
-bool Selection::canCopy() const
+muse::Ret Selection::canCopy() const
 {
     if (m_state != SelState::RANGE) {
-        return true;
+        return muse::make_ok();
     }
 
     Fraction endTick = m_endSegment ? m_endSegment->tick() : m_score->lastSegment()->tick();
@@ -1519,10 +1566,9 @@ bool Selection::canCopy() const
             // check first cr in track within selection
             ChordRest* check = m_startSegment->nextChordRest(track);
             if (check && check->tick() < endTick) {
-                const MsError err = checkStartForPartialCopy(check);
-                if (err != MsError::MS_NO_ERROR) {
-                    MScore::setError(err);
-                    return false;
+                muse::Ret ret = checkStartForPartialCopy(check);
+                if (!ret) {
+                    return ret;
                 }
             }
 
@@ -1539,10 +1585,9 @@ bool Selection::canCopy() const
                 endSegmentSelection = endSegmentSelection->nextCR(track);
             }
 
-            const MsError err = checkEndForPartialCopy(endSegmentSelection->element(track), endTick);
-            if (err != MsError::MS_NO_ERROR) {
-                MScore::setError(err);
-                return false;
+            muse::Ret ret = checkEndForPartialCopy(endSegmentSelection->element(track), endTick);
+            if (!ret) {
+                return ret;
             }
         }
 
@@ -1553,7 +1598,7 @@ bool Selection::canCopy() const
             if (!timeStretch.isValid()) {
                 timeStretch = mTimeStretch;
             } else if (timeStretch != mTimeStretch) {
-                return false;
+                return muse::make_ret(muse::Ret::Code::NotSupported);
             }
         }
 
@@ -1562,10 +1607,10 @@ bool Selection::canCopy() const
         const ChordRest* lastCR = lastChordRest();
         if ((firstCR && firstCR->measure()->isMeasureRepeatGroupWithPrevM(staffIdx))
             || (lastCR && lastCR->measure()->isMeasureRepeatGroupWithNextM(staffIdx))) {
-            return false;
+            return muse::make_ret(muse::Ret::Code::NotSupported);
         }
     }
-    return true;
+    return muse::make_ok();
 }
 
 //---------------------------------------------------------
@@ -1680,6 +1725,30 @@ bool Selection::elementsSelected(const ElementTypeSet& types) const
     }
 
     return false;
+}
+
+bool Selection::isOnSharedStave() const
+{
+    if (!m_score || !m_score->style().styleB(Sid::enableStaveSharing)) {
+        return false;
+    }
+
+    if (!muse::contains_if(m_score->parts(), EditStaveSharing::isSharedPartEnabled)) {
+        return false;
+    }
+
+    if (isRange()) {
+        for (staff_idx_t staffIdx = m_staffStart; staffIdx < m_staffEnd; ++staffIdx) {
+            if (EditStaveSharing::isSharedPartEnabled(m_score->staff(staffIdx)->part())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    return muse::contains_if(m_el, [](const EngravingItem* item) {
+        return EditStaveSharing::isSharedPartEnabled(item->part());
+    });
 }
 
 //---------------------------------------------------------

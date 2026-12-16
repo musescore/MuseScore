@@ -33,7 +33,7 @@ using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
 using namespace muse::draw;
 
-void BoxLayout::layoutBox(const Box* item, Box::LayoutData* ldata, const LayoutContext& ctx)
+void BoxLayout::layoutBox(const Box* item, Box::LayoutData* ldata, LayoutContext& ctx)
 {
     switch (item->type()) {
     case ElementType::HBOX:
@@ -54,12 +54,12 @@ void BoxLayout::layoutBox(const Box* item, Box::LayoutData* ldata, const LayoutC
     }
 }
 
-void BoxLayout::layoutBaseBox(const Box* item, Box::LayoutData* ldata, const LayoutContext& ctx)
+void BoxLayout::layoutBaseBox(const Box* item, Box::LayoutData* ldata, LayoutContext& ctx)
 {
     TLayout::layoutBaseMeasureBase(item, ldata, ctx);
 }
 
-void BoxLayout::layoutHBox(const HBox* item, HBox::LayoutData* ldata, const LayoutContext& ctx)
+void BoxLayout::layoutHBox(const HBox* item, HBox::LayoutData* ldata, LayoutContext& ctx)
 {
     if (item->ownershipParent() && item->ownershipParent()->isVBox()) {
         const VBox* parentVBox = toVBox(item->ownershipParent());
@@ -89,12 +89,12 @@ void BoxLayout::layoutHBox(const HBox* item, HBox::LayoutData* ldata, const Layo
     layoutBaseBox(item, ldata, ctx);
 }
 
-void BoxLayout::layoutHBox2(HBox* item, const LayoutContext& ctx)
+void BoxLayout::layoutHBox2(HBox* item, LayoutContext& ctx)
 {
     layoutBaseBox(item, item->mutldata(), ctx);
 }
 
-void BoxLayout::layoutVBox(const VBox* item, VBox::LayoutData* ldata, const LayoutContext& ctx)
+void BoxLayout::layoutVBox(const VBox* item, VBox::LayoutData* ldata, LayoutContext& ctx)
 {
     ldata->setPos(PointF());
 
@@ -109,7 +109,7 @@ void BoxLayout::layoutVBox(const VBox* item, VBox::LayoutData* ldata, const Layo
     }
 
     for (EngravingItem* e : item->el()) {
-        TLayout::layoutItem(e, const_cast<LayoutContext&>(ctx));
+        TLayout::layoutItem(e, ctx);
     }
     bool boxAutoSize = item->getProperty(Pid::BOX_AUTOSIZE).toBool();
     bool heightChanged = false;
@@ -148,14 +148,14 @@ void BoxLayout::layoutVBox(const VBox* item, VBox::LayoutData* ldata, const Layo
     }
     if (heightChanged) {
         for (EngravingItem* e : item->el()) {
-            TLayout::layoutItem(e, const_cast<LayoutContext&>(ctx));
+            TLayout::layoutItem(e, ctx);
         }
     }
 
     layoutBaseBox(item, ldata, ctx);
 }
 
-void BoxLayout::layoutFBox(const FBox* item, FBox::LayoutData* ldata, const LayoutContext& ctx)
+void BoxLayout::layoutFBox(const FBox* item, FBox::LayoutData* ldata, LayoutContext& ctx)
 {
     Score* score = item->score();
 
@@ -167,7 +167,7 @@ void BoxLayout::layoutFBox(const FBox* item, FBox::LayoutData* ldata, const Layo
 
             FretDiagram* diagram = toFretDiagram(element);
             //! NOTE: We need to layout the diagrams to get the harmony names to show in the UI
-            TLayout::layoutItem(diagram, const_cast<LayoutContext&>(ctx));
+            TLayout::layoutItem(diagram, ctx);
             if (!diagram->visible()) {
                 //! but we don't need to draw them, so let's add a skip
                 diagram->mutldata()->setIsSkipDraw(true);
@@ -227,7 +227,7 @@ void BoxLayout::layoutFBox(const FBox* item, FBox::LayoutData* ldata, const Layo
         Harmony* harmony = fretDiagram->harmony();
         harmony->mutldata()->setMag(item->textScale());
 
-        TLayout::layoutItem(fretDiagram, const_cast<LayoutContext&>(ctx));
+        TLayout::layoutItem(fretDiagram, ctx);
 
         //! reset the skip which was added above
         fretDiagram->mutldata()->setIsSkipDraw(false);
@@ -339,7 +339,7 @@ void BoxLayout::layoutFBox(const FBox* item, FBox::LayoutData* ldata, const Layo
     ldata->setBbox(0.0, 0.0, width, height);
 }
 
-void BoxLayout::layoutTBox(const TBox* item, TBox::LayoutData* ldata, const LayoutContext& ctx)
+void BoxLayout::layoutTBox(const TBox* item, TBox::LayoutData* ldata, LayoutContext& ctx)
 {
     const System* parentSystem = item->system();
 

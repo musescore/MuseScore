@@ -31,6 +31,7 @@
 #include "global/types/translatablestring.h"
 #include "global/types/flags.h"
 
+#include "draw/types/bezier.h"
 #include "draw/types/color.h"
 #include "draw/types/geometry.h"
 #include "draw/types/painterpath.h"
@@ -152,6 +153,8 @@ enum class ElementType : unsigned char {
     GRADUAL_TEMPO_CHANGE_SEGMENT,
     VIBRATO,
     VIBRATO_SEGMENT,
+    BOXLINE,
+    BOXLINE_SEGMENT,
     PALM_MUTE,
     PALM_MUTE_SEGMENT,
     WHAMMY_BAR,
@@ -218,6 +221,8 @@ enum class ElementType : unsigned char {
     TAPPING_HALF_SLUR,
     TAPPING_HALF_SLUR_SEGMENT,
     TAPPING_TEXT,
+    JIANPU_OCTAVE_DOT,
+    JIANPU_DURATION_LINE,
 
     STAVE_SHARING_CHANGE,
 
@@ -257,6 +262,8 @@ constexpr bool autoplaceAppliesToType(ElementType type)
     case ElementType::GRADUAL_TEMPO_CHANGE_SEGMENT:
     case ElementType::VIBRATO:
     case ElementType::VIBRATO_SEGMENT:
+    case ElementType::BOXLINE:
+    case ElementType::BOXLINE_SEGMENT:
     case ElementType::PALM_MUTE:
     case ElementType::PALM_MUTE_SEGMENT:
     case ElementType::WHAMMY_BAR:
@@ -384,6 +391,7 @@ using PainterPath = muse::draw::PainterPath; // P_TYPE::PATH
 using ScaleF = muse::ScaleF;              // P_TYPE::SCALE
 using PairF = muse::PairF;                // P_TYPE::PAIR_REAL
 using PolygonF = muse::PolygonF;
+using Bezier = muse::draw::Bezier;
 
 // --- Draw ---
 using Color = muse::draw::Color;        // P_TYPE::COLOR
@@ -596,6 +604,11 @@ enum class MeasureNumberPlacement {
     BELOW_SYSTEM,
     ON_SYSTEM_OBJECT_STAVES,
     ON_ALL_STAVES
+};
+
+enum class MeasureNumberAvoidance : unsigned char {
+    MOVE_CLEAR,  // < v4.8
+    FIT_IN_GAPS  // >= v4.8
 };
 
 // P_TYPE::NOTEHEAD_TYPE
@@ -1030,6 +1043,7 @@ enum class TextStyleType : unsigned char {
     FRET_DIAGRAM_FRET_NUMBER,
     HARP_PEDAL_DIAGRAM,
     HARP_PEDAL_TEXT_DIAGRAM,
+    JIANPU_NUMBER,
 
     // Line-oriented styles
     TEXTLINE,
@@ -1185,6 +1199,12 @@ enum class CourtesyBarlineMode : char {
     DOUBLE_BEFORE_COURTESY = 2,
 };
 
+// How the tonic ("1") of a Jianpu staff is determined
+enum class JianpuNumbering : char {
+    FOLLOW_SCORE_KEY = 0,     // tonic follows the actual key signature
+    CUSTOM           = 1      // tonic and mode are selected independently
+};
+
 enum class FermataType : signed char {
     Undefined = -1,
     VeryShort,
@@ -1193,7 +1213,8 @@ enum class FermataType : signed char {
     Normal,
     Long,
     LongHenze,
-    VeryLong
+    VeryLong,
+    Curlew
 };
 
 enum class ChordLineType : unsigned char {
@@ -1323,9 +1344,9 @@ enum class MarkerType : unsigned char {
 };
 
 enum class StaffGroup : unsigned char {
-    STANDARD, PERCUSSION, TAB
+    STANDARD, PERCUSSION, TAB, JIANPU
 };
-constexpr int STAFF_GROUP_MAX = int(StaffGroup::TAB) + 1; // out of enum to avoid compiler complains about not handled switch cases
+constexpr int STAFF_GROUP_MAX = int(StaffGroup::JIANPU) + 1; // out of enum to avoid compiler complains about not handled switch cases
 
 // keep in sync with the _presets initialization in StaffType::initStaffTypes() and _defaultPreset for legacy scores
 enum class StaffTypes : signed char {
@@ -1338,6 +1359,7 @@ enum class StaffTypes : signed char {
     TAB_ITALIAN, TAB_FRENCH,
     TAB_7COMMON, TAB_8COMMON, TAB_9COMMON, TAB_10COMMON,
     TAB_7SIMPLE, TAB_8SIMPLE, TAB_9SIMPLE, TAB_10SIMPLE,
+    JIANPU,
     STAFF_TYPES,
     PERC_DEFAULT = StaffTypes::PERC_5LINE,
     TAB_DEFAULT = StaffTypes::TAB_6COMMON,
@@ -1380,8 +1402,8 @@ enum class LyricsDashSystemStart : unsigned char {
 };
 
 enum class LyricsStackingOrder : unsigned char {
-    LYRICS_AFTER_PEDALS,    // < v5.0
-    LYRICS_BEFORE_DYNAMICS  // >= v5.0
+    LYRICS_AFTER_PEDALS,    // < v4.8
+    LYRICS_BEFORE_DYNAMICS  // >= v4.8
 };
 
 enum class NoteLineEndPlacement : unsigned char {
@@ -1588,16 +1610,34 @@ enum class ActionIconType : signed char {
 };
 
 enum class TupletNumberType : unsigned char {
-    SHOW_NUMBER, SHOW_RELATION, NO_TEXT
+    SHOW_NUMBER, SHOW_RELATION, NO_TEXT, DEFAULT /*from style*/
 };
 
 enum class TupletBracketType : unsigned char {
-    AUTO_BRACKET, SHOW_BRACKET, SHOW_NO_BRACKET
+    AUTO_BRACKET, SHOW_BRACKET, SHOW_NO_BRACKET, DEFAULT /*from style*/
 };
 
 // what a tuplet command uses the selected duration as
 enum class TupletSelectedDuration : unsigned char {
-    SUBDIVISION, TUPLET_LENGTH
+    SUBDIVISION, TUPLET_LENGTH, DEFAULT /*from configuration*/
+};
+
+enum class OrnamentType {
+    UNDEFINED = (int)SymId::noSym,
+    TURN = (int)SymId::ornamentTurn,
+    TURN_INVERTED = (int)SymId::ornamentTurnInverted,
+    TURN_SLASH = (int)SymId::ornamentTurnSlash,
+    TURN_UP = (int)SymId::ornamentTurnUp,
+    TURN_INVERTED_UP = (int)SymId::ornamentTurnUpS,
+    TRILL = (int)SymId::ornamentTrill,
+    SHORT_TRILL = (int)SymId::ornamentShortTrill,
+    MORDENT = (int)SymId::ornamentMordent,
+    HAYDN = (int)SymId::ornamentHaydn,
+    TREMBLEMENT = (int)SymId::ornamentTremblement,
+    PRALL_MORDENT = (int)SymId::ornamentPrallMordent,
+    SHAKE = (int)SymId::ornamentShake3,
+    SHAKE_MUFFAT = (int)SymId::ornamentShakeMuffat1,
+    TREMBLEMENT_COUPERIN = (int)SymId::ornamentTremblementCouperin,
 };
 } // mu::engraving
 

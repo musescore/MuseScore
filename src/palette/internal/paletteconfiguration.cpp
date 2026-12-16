@@ -25,7 +25,6 @@
 #include "settings.h"
 #include "translation.h"
 
-using namespace mu;
 using namespace mu::palette;
 using namespace muse;
 using namespace muse::ui;

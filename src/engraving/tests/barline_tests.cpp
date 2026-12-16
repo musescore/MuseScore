@@ -45,7 +45,7 @@
 
 using namespace mu::engraving;
 
-static const String BARLINE_DATA_DIR(u"barline_data/");
+static const muse::io::path_t BARLINE_DATA_DIR("barline_data/");
 
 //---------------------------------------------------------
 //   BarlineTests
@@ -426,14 +426,14 @@ TEST_F(Engraving_BarlineTests, deleteSkipBarlines)
     Measure* m1 = score->firstMeasure();
     ASSERT_TRUE(m1);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving barline tests"));
-    score->cmdSelectAll();
-    score->cmdDeleteSelection();
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving barline tests"), [&](Transaction& tx) {
+        score->cmdSelectAll();
+        score->cmdDeleteSelection(tx);
+    });
 
     score->doLayout();
 
-    EXPECT_TRUE(ScoreComp::saveCompareScore(score, String("barlinedelete.mscx"), BARLINE_DATA_DIR + String("barlinedelete-ref.mscx")));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, "barlinedelete.mscx", BARLINE_DATA_DIR + "barlinedelete-ref.mscx"));
 
     delete score;
 }
@@ -498,7 +498,7 @@ TEST_F(Engraving_BarlineTests, explicitSpanSurvivesStaffDefaultsAndUndo)
 
 TEST_F(Engraving_BarlineTests, legacyExplicitSpanMatchingStaffDefaultStaysLocal)
 {
-    std::unique_ptr<MasterScore> score(ScoreRW::readScore(u"midi/midirenderer_data/same_string_diff_staves.mscx"));
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore("midi/midirenderer_data/same_string_diff_staves.mscx"));
     ASSERT_TRUE(score);
     Staff* staff = score->staff(0);
     BarLine* bar = endBarLine(score->firstMeasure(), 0);
@@ -859,9 +859,11 @@ TEST_F(Engraving_BarlineTests, rangeRestoreUndoesExistingStartRepeatConnection)
             }
         }
     }
-    destination->startCmd(TranslatableString::untranslatable("Restore range into existing measures"));
-    const bool written = range.write(destination.get(), Fraction(0, 1));
-    destination->endCmd();
+    bool written = false;
+    const auto description = TranslatableString::untranslatable("Restore range into existing measures");
+    destination->transactionManager()->transaction(description, [&](Transaction& tx) {
+        written = range.write(tx, destination.get(), Fraction(0, 1));
+    });
     ASSERT_TRUE(written);
     ASSERT_EQ(startRepeat->element(0), existing);
     EXPECT_FALSE(existing->spanStaff());

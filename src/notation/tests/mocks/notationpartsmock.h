@@ -52,25 +52,21 @@ public:
     MOCK_METHOD(bool, setVoiceVisible, (const muse::ID& staffId, int voiceIndex, bool visible), (override));
     MOCK_METHOD(void, setStaffVisible, (const muse::ID& staffId, bool visible), (override));
     MOCK_METHOD(void, setPartSharpFlat, (const muse::ID& partId, const SharpFlat& sharpFlat), (override));
-    MOCK_METHOD(void, setInstrumentName, (const InstrumentKey& instrumentKey, const QString& name), (override));
-    MOCK_METHOD(void, setInstrumentAbbreviature, (const InstrumentKey& instrumentKey, const QString& abbreviature), (override));
+    MOCK_METHOD(void, setInstrumentName, (const InstrumentKey& instrumentKey, const muse::String& name), (override));
+    MOCK_METHOD(void, setInstrumentAbbreviature, (const InstrumentKey& instrumentKey, const muse::String& abbreviature), (override));
     MOCK_METHOD(void, setInstrumentGroupNameOptions, (const std::vector<InstrumentKey>& instruments, bool useCustom,
-                                                      const QString& longName, const QString& shortName), (override));
+                                                      const muse::String& longName, const muse::String& shortName), (override));
     MOCK_METHOD(void, setInstrumentNumber, (const InstrumentKey& instrumentKey, int v), (override));
     MOCK_METHOD(void, setStaffType, (const muse::ID& staffId, StaffTypeId type), (override));
     MOCK_METHOD(void, setStaffConfig, (const muse::ID& staffId, const StaffConfig& config, engraving::Fraction tick), (override));
     MOCK_METHOD(void, setSharedPartEnabled, (const muse::ID& partId, bool enable), (override));
 
-    MOCK_METHOD(void, removeParts, (const muse::IDList& partsIds), (override));
-    MOCK_METHOD(void, removeStaves, (const muse::IDList& stavesIds), (override));
+    MOCK_METHOD(void, removeItems, (const ItemsRemoval& removal), (override));
 
-    MOCK_METHOD(void, moveParts, (const muse::IDList& sourcePartsIds, const muse::ID& destinationPartId, InsertMode mode), (override));
-    MOCK_METHOD(void, moveStaves, (const muse::IDList& sourceStavesIds, const muse::ID& destinationStaffId, InsertMode mode),
-                (override));
+    MOCK_METHOD(bool, setPartsLayout, (const PartsLayout& layout), (override));
+    MOCK_METHOD(void, reorderStaves, (const muse::IDList& staffIds), (override));
 
     MOCK_METHOD(bool, appendStaff, (Staff * staff, const muse::ID& destinationPartId), (override));
-    MOCK_METHOD(bool, appendStaffLinkedToMaster, (Staff * staff, Staff * masterSourceStaff, const muse::ID& destinationPartId),
-                (override));
     MOCK_METHOD(bool, appendLinkedStaff, (Staff * staff, const muse::ID& sourceStaffId, const muse::ID& destinationPartId), (override));
 
     MOCK_METHOD(void, insertPart, (Part * part, size_t index), (override));
@@ -84,12 +80,12 @@ public:
     MOCK_METHOD(muse::async::Notification, systemObjectStavesChanged, (), (const, override));
 
     MOCK_METHOD(void, addSystemObjects, (const muse::IDList& stavesIds), (override));
-    MOCK_METHOD(void, removeSystemObjects, (const muse::IDList& stavesIds), (override));
-    MOCK_METHOD(void, moveSystemObjects, (const muse::ID& sourceStaffId, const muse::ID& destinationStaffId), (override));
-    MOCK_METHOD(void, moveSystemObjectLayerBelowBottomStaff, (), (override));
-    MOCK_METHOD(void, moveSystemObjectLayerAboveBottomStaff, (), (override));
 
     MOCK_METHOD(void, toggleStaveSharing, (bool on), (override));
+    MOCK_METHOD(bool, canShareStaves, (const Part * part), (const, override));
+    MOCK_METHOD(const SharedPart*, movePartsToNewSharedPart, (const muse::IDList& partIds), (override));
+    MOCK_METHOD(bool, movePartsToSharedPart, (const muse::IDList& partIds, const muse::ID& sharedPartId), (override));
+    MOCK_METHOD(void, ungroupSharedPart, (const muse::ID& sharedPartId), (override));
 
     MOCK_METHOD(muse::async::Notification, partsChanged, (), (const, override));
     MOCK_METHOD(muse::async::Notification, scoreOrderChanged, (), (const, override));

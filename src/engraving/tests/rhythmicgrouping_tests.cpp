@@ -33,7 +33,7 @@
 
 using namespace mu::engraving;
 
-static const String RHYTHMICGRP_DATA_DIR("rhythmicGrouping_data/");
+static const muse::io::path_t RHYTHMICGRP_DATA_DIR("rhythmicGrouping_data/");
 
 class Engraving_RhythmicGroupingTests : public ::testing::Test
 {

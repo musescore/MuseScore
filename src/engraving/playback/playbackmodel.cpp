@@ -40,7 +40,6 @@
 #include "defer.h"
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 using namespace muse::mpe;
 using namespace muse::async;

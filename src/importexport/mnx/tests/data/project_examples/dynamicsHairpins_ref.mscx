@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<museScore version="5.00">
+<museScore version="4.80">
   <Score>
     <eid>B_B</eid>
     <Division>480</Division>
@@ -331,7 +331,7 @@
         <eid>y_y</eid>
         <voice>
           <Fermata>
-            <subtype>fermataAbove</subtype>
+            <fermataType>normal</fermataType>
             <eid>z_z</eid>
             </Fermata>
           <Dynamic>
@@ -387,6 +387,7 @@
         <endElement>h_h</endElement>
         <eid>6_6</eid>
         <track>0</track>
+        <up>up</up>
         </Slur>
       <HairPin>
         <subtype>1</subtype>

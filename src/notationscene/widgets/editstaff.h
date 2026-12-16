@@ -31,7 +31,7 @@
 #include "modularity/ioc.h"
 #include "project/iprojectsession.h"
 #include "interactive/iinteractive.h"
-#include "iselectinstrumentscenario.h"
+#include "notation/iselectinstrumentscenario.h"
 
 namespace mu::notation {
 class EditStaffType;

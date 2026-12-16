@@ -43,35 +43,31 @@
 
 using namespace mu::engraving;
 
-static const String INSTRUMENTCHANGE_DATA_DIR("instrumentchange_data/");
+static const muse::io::path_t INSTRUMENTCHANGE_DATA_DIR("instrumentchange_data/");
 
 class Engraving_InstrumentChangeTests : public ::testing::Test
 {
 public:
-    MasterScore* test_pre(const char16_t* p);
-    void test_post(MasterScore* score, const char16_t* p);
+    MasterScore* test_pre(const muse::io::path_t& fileName);
+    void test_post(MasterScore* score, const muse::io::path_t& fileName);
 };
 
-MasterScore* Engraving_InstrumentChangeTests::test_pre(const char16_t* p)
+MasterScore* Engraving_InstrumentChangeTests::test_pre(const muse::io::path_t& fileName)
 {
-    String p1 = INSTRUMENTCHANGE_DATA_DIR + p + u".mscx";
-    MasterScore* score = ScoreRW::readScore(p1);
+    MasterScore* score = ScoreRW::readScore(INSTRUMENTCHANGE_DATA_DIR + fileName + ".mscx");
     EXPECT_TRUE(score);
     return score;
 }
 
-void Engraving_InstrumentChangeTests::test_post(MasterScore* score, const char16_t* p)
+void Engraving_InstrumentChangeTests::test_post(MasterScore* score, const muse::io::path_t& fileName)
 {
-    String p1 = p;
-    p1 += u"-test.mscx";
-    String p2 = INSTRUMENTCHANGE_DATA_DIR + p + u"-ref.mscx";
-    EXPECT_TRUE(ScoreComp:: saveCompareScore(score, p1, p2));
+    EXPECT_TRUE(ScoreComp::saveCompareScore(score, fileName + "-test.mscx", INSTRUMENTCHANGE_DATA_DIR + fileName + "-ref.mscx"));
     delete score;
 }
 
 TEST_F(Engraving_InstrumentChangeTests, testAdd)
 {
-    MasterScore* score = test_pre(u"add");
+    MasterScore* score = test_pre("add");
     ASSERT_TRUE(score);
     Measure* m = score->firstMeasure()->nextMeasure();
     Segment* s = m->first(SegmentType::ChordRest);
@@ -81,24 +77,24 @@ TEST_F(Engraving_InstrumentChangeTests, testAdd)
     score->startCmd(TranslatableString::untranslatable("Instrument change tests"));
     score->undoAddElement(ic);
     score->endCmd();
-    test_post(score, u"add");
+    test_post(score, "add");
 }
 
 TEST_F(Engraving_InstrumentChangeTests, testDelete)
 {
-    MasterScore* score = test_pre(u"delete");
+    MasterScore* score = test_pre("delete");
     ASSERT_TRUE(score);
     Measure* m = score->firstMeasure()->nextMeasure();
     Segment* s = m->first(SegmentType::ChordRest);
     InstrumentChange* ic = toInstrumentChange(s->annotations()[0]);
     score->deleteItem(ic);
     score->doLayout();
-    test_post(score, u"delete");
+    test_post(score, "delete");
 }
 
 TEST_F(Engraving_InstrumentChangeTests, testChange)
 {
-    MasterScore* score   = test_pre(u"change");
+    MasterScore* score   = test_pre("change");
     ASSERT_TRUE(score);
     Measure* m           = score->firstMeasure()->nextMeasure();
     Segment* s           = m->first(SegmentType::ChordRest);
@@ -110,12 +106,12 @@ TEST_F(Engraving_InstrumentChangeTests, testChange)
     score->undo(new ChangeInstrument(ic, ic->instrument()));
     score->endCmd();
     score->doLayout();
-    test_post(score, u"change");
+    test_post(score, "change");
 }
 
 TEST_F(Engraving_InstrumentChangeTests, testMixer)
 {
-    MasterScore* score = test_pre(u"mixer");
+    MasterScore* score = test_pre("mixer");
     ASSERT_TRUE(score);
     Measure* m = score->firstMeasure()->nextMeasure();
     Segment* s = m->first(SegmentType::ChordRest);
@@ -133,12 +129,12 @@ TEST_F(Engraving_InstrumentChangeTests, testMixer)
     score->undo(new ChangePatch(score, c, mp));
     score->endCmd();
     score->doLayout();
-    test_post(score, u"mixer");
+    test_post(score, "mixer");
 }
 
 TEST_F(Engraving_InstrumentChangeTests, testCopy)
 {
-    MasterScore* score = test_pre(u"copy");
+    MasterScore* score = test_pre("copy");
     ASSERT_TRUE(score);
     Measure* m = score->firstMeasure()->nextMeasure();
     Segment* s = m->first(SegmentType::ChordRest);
@@ -150,12 +146,12 @@ TEST_F(Engraving_InstrumentChangeTests, testCopy)
     nic->setTrack(4);
     score->undoAddElement(nic);
     score->doLayout();
-    test_post(score, u"copy");
+    test_post(score, "copy");
 }
 
 TEST_F(Engraving_InstrumentChangeTests, testPasteKeepsCustomText)
 {
-    MasterScore* score = test_pre(u"copy");
+    MasterScore* score = test_pre("copy");
     Measure* m = score->firstMeasure()->nextMeasure();
     Segment* s = m->first(SegmentType::ChordRest);
     InstrumentChange* ic = toInstrumentChange(s->annotations()[0]);

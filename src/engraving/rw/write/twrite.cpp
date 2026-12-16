@@ -51,6 +51,7 @@
 #include "dom/beam.h"
 #include "dom/bend.h"
 #include "dom/box.h"
+#include "dom/boxline.h"
 #include "dom/bracket.h"
 #include "dom/breath.h"
 
@@ -205,6 +206,8 @@ void TWrite::writeItem(const EngravingItem* item, XmlWriter& xml, WriteContext& 
     case ElementType::FBOX:         write(item_cast<const FBox*>(item), xml, ctx);
         break;
     case ElementType::TBOX:         write(item_cast<const TBox*>(item), xml, ctx);
+        break;
+    case ElementType::BOXLINE:      write(item_cast<const BoxLine*>(item), xml, ctx);
         break;
     case ElementType::BRACKET:      write(item_cast<const Bracket*>(item), xml, ctx);
         break;
@@ -1047,6 +1050,18 @@ void TWrite::write(const Bracket* item, XmlWriter& xml, WriteContext& ctx)
     }
 }
 
+void TWrite::write(const BoxLine* item, XmlWriter& xml, WriteContext& ctx)
+{
+    if (!ctx.canWrite(item)) {
+        return;
+    }
+    xml.startElement(item);
+    writeProperty(item, xml, Pid::BOXLINE_HEIGHT);
+    writeProperty(item, xml, Pid::BOXLINE_CENTER_ON_STAFF);
+    writeProperties(static_cast<const SLine*>(item), xml, ctx);
+    xml.endElement();
+}
+
 void TWrite::write(const Breath* item, XmlWriter& xml, WriteContext& ctx)
 {
     if (!ctx.canWrite(item)) {
@@ -1395,7 +1410,7 @@ void TWrite::write(const Fermata* item, XmlWriter& xml, WriteContext& ctx)
     }
 
     xml.startElement(item);
-    xml.tag("subtype", SymNames::nameForSymId(item->symId()));
+    writeProperty(item, xml, Pid::FERMATA_TYPE);
     writeProperty(item, xml, Pid::TIME_STRETCH);
     writeProperty(item, xml, Pid::PLAY);
     writeProperty(item, xml, Pid::MIN_DISTANCE);
@@ -1475,7 +1490,7 @@ void TWrite::write(const FretDiagram* item, XmlWriter& xml, WriteContext& ctx)
     }
     xml.startElement(item);
 
-    static const std::array<Pid, 10> pids { {
+    static const std::array<Pid, 11> pids { {
         Pid::MIN_DISTANCE,
         Pid::FRET_OFFSET,
         Pid::FRET_FRETS,
@@ -1485,7 +1500,8 @@ void TWrite::write(const FretDiagram* item, XmlWriter& xml, WriteContext& ctx)
         Pid::ORIENTATION,
         Pid::FRET_SHOW_FINGERINGS,
         Pid::FRET_FINGERING,
-        Pid::EXCLUDE_VERTICAL_ALIGN
+        Pid::EXCLUDE_VERTICAL_ALIGN,
+        Pid::PLACEMENT
     } };
 
     // Write properties first and only once
@@ -2300,6 +2316,12 @@ void TWrite::write(const KeySig* item, XmlWriter& xml, WriteContext& ctx)
         xml.tag("mode", TConv::toXml(item->mode()));
     }
 
+    if (item->jianpuNumbering() != JianpuNumbering::FOLLOW_SCORE_KEY) {
+        xml.tag("jianpuNumbering", TConv::toXml(item->jianpuNumbering()));
+        xml.tag("jianpuTonicKey", TConv::toXml(item->jianpuTonicKey()));
+        xml.tag("jianpuTonicMode", TConv::toXml(item->jianpuTonicMode()));
+    }
+
     writeProperty(item, xml, Pid::SHOW_COURTESY);
     writeProperty(item, xml, Pid::IS_COURTESY);
 
@@ -2866,7 +2888,8 @@ void TWrite::writeProperties(const SlurTie* item, XmlWriter& xml, WriteContext& 
     }
     writeProperty(item, xml, Pid::SLUR_DIRECTION);
     writeProperty(item, xml, Pid::SLUR_STYLE_TYPE);
-    writeProperty(item, xml, Pid::MASK_SLURTIE);
+    writeProperty(item, xml, Pid::MASK_SLURTIE_SIGNATURES);
+    writeProperty(item, xml, Pid::MASK_SLURTIE_MEASURE_NUMBERS);
 }
 
 void TWrite::writeSlur(const SlurTieSegment* seg, XmlWriter& xml, WriteContext& ctx, int no)
@@ -3117,12 +3140,15 @@ void TWrite::write(const StaffType* item, XmlWriter& xml, WriteContext& ctx)
     if (item->color() != ctx.configuration()->defaultColor()) {
         xml.tagProperty(Pid::COLOR, item->color());
     }
-    if (item->group() == StaffGroup::STANDARD) {
+    if (item->group() == StaffGroup::STANDARD || item->group() == StaffGroup::JIANPU) {
         xml.tag("noteheadScheme", TConv::toXml(item->noteHeadScheme()), TConv::toXml(NoteHeadScheme::HEAD_NORMAL));
+        if (item->group() == StaffGroup::JIANPU) {
+            xml.tag("jianpuTextStyle", TConv::toXml(item->jianpuTextStyle()));
+        }
     }
     xml.tag("instrumentLabelVisibility", TConv::toXml(item->instrumentLabelVisibility()),
             TConv::toXml(InstrumentLabelVisibility::AUTO));
-    if (item->group() == StaffGroup::STANDARD || item->group() == StaffGroup::PERCUSSION) {
+    if (item->group() == StaffGroup::STANDARD || item->group() == StaffGroup::JIANPU || item->group() == StaffGroup::PERCUSSION) {
         if (!item->genKeysig()) {
             xml.tag("keysig", item->genKeysig());
         }
@@ -3644,6 +3670,13 @@ void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack
     writeSegments(xml, ctx, strack, etrack, segments, writeSystemElements, forceTimeSig);
 }
 
+static bool isSharedStaffTimeSig(const EngravingItem* item, const Segment* segment)
+{
+    // Timesigs on shared staves must always be written so shared staves do not register as corrupt on read
+    // They must be marked as generated for shared staves layout
+    return item->isTimeSig() && segment->isType(SegmentType::TimeSig) && item->part() && item->part()->isSharedPart();
+}
+
 void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack, track_idx_t etrack, const std::vector<Segment*>& segments,
                            bool writeSystemElements, bool forceTimeSig)
 {
@@ -3735,7 +3768,7 @@ void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack
             if (!e || !ctx.canWrite(e)) {
                 continue;
             }
-            if (e->generated()) {
+            if (e->generated() && !isSharedStaffTimeSig(e, segment)) {
                 continue;
             }
             if (forceTimeSig && track2voice(track) == 0 && segment->segmentType() == SegmentType::ChordRest && !timeSigWritten

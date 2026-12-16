@@ -32,7 +32,7 @@ class MidiRendererBend_Tests : public ::testing::Test
 {
 };
 
-static const String MIDIRENDERER_BEND_TESTS_DIR = u"midi/midirenderer_bend_data/";
+static const muse::io::path_t MIDIRENDERER_BEND_TESTS_DIR("midi/midirenderer_bend_data/");
 static constexpr int DEFAULT_CHANNEL = 0;
 static constexpr int NOTE_OFF_VOLUME = 0;
 
@@ -102,7 +102,8 @@ static void checkPitchBendInterval(EventsHolder& events, int startTick, int endT
     }
 }
 
-static EventsHolder renderMidiEvents(const String& fileName, bool eachStringHasChannel = false, bool instrumentsHaveEffects = false)
+static EventsHolder renderMidiEvents(const muse::io::path_t& fileName, bool eachStringHasChannel = false,
+                                     bool instrumentsHaveEffects = false)
 {
     MasterScore* score = ScoreRW::readScore(MIDIRENDERER_BEND_TESTS_DIR + fileName);
     if (!score) {
@@ -125,7 +126,7 @@ TEST_F(MidiRendererBend_Tests, simple)
     constexpr int defVol = 80; // mf
     constexpr int pwReset = 8192;
 
-    EventsHolder events = renderMidiEvents(u"simple.mscx", true, true);
+    EventsHolder events = renderMidiEvents("simple.mscx", true, true);
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 79);
@@ -184,7 +185,7 @@ TEST_F(MidiRendererBend_Tests, combined)
     constexpr int defVol = 80; // mf
     constexpr int pwReset = 8192;
 
-    EventsHolder events = renderMidiEvents(u"combined.mscx", true, true);
+    EventsHolder events = renderMidiEvents("combined.mscx", true, true);
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 131);
@@ -266,7 +267,7 @@ TEST_F(MidiRendererBend_Tests, combined)
 TEST_F(MidiRendererBend_Tests, tied)
 {
     constexpr int defVol = 80; // mf
-    EventsHolder events = renderMidiEvents(u"tied.mscx", true, true);
+    EventsHolder events = renderMidiEvents("tied.mscx", true, true);
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 75);
@@ -336,7 +337,7 @@ TEST_F(MidiRendererBend_Tests, prebend)
     constexpr int defVol = 80; // mf
     constexpr int pwReset = 8192;
 
-    EventsHolder events = renderMidiEvents(u"prebend.mscx", true, true);
+    EventsHolder events = renderMidiEvents("prebend.mscx", true, true);
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 57);
@@ -385,7 +386,7 @@ TEST_F(MidiRendererBend_Tests, slightbend)
     constexpr int defVol = 80; // mf
     constexpr int pwReset = 8192;
 
-    EventsHolder events = renderMidiEvents(u"slightbend.mscx", true, true);
+    EventsHolder events = renderMidiEvents("slightbend.mscx", true, true);
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 47);
@@ -441,7 +442,7 @@ TEST_F(MidiRendererBend_Tests, slides)
     constexpr int defVol = 80; // mf
     constexpr int pwReset = 8192;
 
-    EventsHolder events = renderMidiEvents(u"slides.mscx", true, true);
+    EventsHolder events = renderMidiEvents("slides.mscx", true, true);
 
     EXPECT_EQ(events.size(), 4);
     EXPECT_EQ(events[0].size(), 51);
@@ -496,7 +497,7 @@ TEST_F(MidiRendererBend_Tests, gracebend)
     constexpr int defVol = 80; // mf
     constexpr int pwReset = 8192;
 
-    EventsHolder events = renderMidiEvents(u"gracebend.mscx", true, true);
+    EventsHolder events = renderMidiEvents("gracebend.mscx", true, true);
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 192);
@@ -561,7 +562,7 @@ TEST_F(MidiRendererBend_Tests, bendGraceAfter)
     constexpr int defVol = 80; // mf
     constexpr int pwReset = 8192;
 
-    EventsHolder events = renderMidiEvents(u"bend-grace-after.mscx");
+    EventsHolder events = renderMidiEvents("bend-grace-after.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 123);
@@ -629,7 +630,7 @@ TEST_F(MidiRendererBend_Tests, bendGraceAfter2)
     constexpr int pwReset = 8192;
     constexpr int pitch   = 52;
 
-    EventsHolder events = renderMidiEvents(u"bend-grace-after-2.mscx");
+    EventsHolder events = renderMidiEvents("bend-grace-after-2.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 104);
@@ -738,7 +739,7 @@ TEST_F(MidiRendererBend_Tests, bendAfterHammer)
     constexpr int defVol = 80; // mf
     constexpr int pwReset = 8192;
 
-    EventsHolder events = renderMidiEvents(u"bend_after_hammer.mscx", true, true);
+    EventsHolder events = renderMidiEvents("bend_after_hammer.mscx", true, true);
 
     EXPECT_EQ(events.size(), 2);
     EXPECT_EQ(events[0].size(), 2);
@@ -769,7 +770,7 @@ TEST_F(MidiRendererBend_Tests, bendAfterHammer2)
     constexpr int defVol = 80; // mf
     constexpr int pwReset = 8192;
 
-    EventsHolder events = renderMidiEvents(u"bend_after_hammer_2.mscx", true, true);
+    EventsHolder events = renderMidiEvents("bend_after_hammer_2.mscx", true, true);
 
     EXPECT_EQ(events.size(), 2);
     EXPECT_EQ(events[0].size(), 2);
@@ -792,7 +793,7 @@ TEST_F(MidiRendererBend_Tests, bendOnHiddenStaff)
     constexpr int defVol = 80; // mf
     constexpr int pwReset = 8192;
 
-    EventsHolder events = renderMidiEvents(u"bend_on_hidden_staff.mscx", true, true);
+    EventsHolder events = renderMidiEvents("bend_on_hidden_staff.mscx", true, true);
 
     EXPECT_EQ(events.size(), 2);
     EXPECT_EQ(events[0].size(), 3);
@@ -834,7 +835,7 @@ TEST_F(MidiRendererBend_Tests, bendAndVibrato)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = renderMidiEvents(u"bend_and_vibrato.mscx");
+    EventsHolder events = renderMidiEvents("bend_and_vibrato.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 98);
@@ -944,7 +945,7 @@ TEST_F(MidiRendererBend_Tests, bendReleaseTwice)
 {
     constexpr int defVol = 80; // mf
 
-    EventsHolder events = renderMidiEvents(u"bend_release_twice.mscx");
+    EventsHolder events = renderMidiEvents("bend_release_twice.mscx");
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 81);
@@ -1036,7 +1037,7 @@ TEST_F(MidiRendererBend_Tests, simpleDive)
 {
     constexpr int defVol = 80;
 
-    EventsHolder events = renderMidiEvents(u"dive_simple.mscx", true, true);
+    EventsHolder events = renderMidiEvents("dive_simple.mscx", true, true);
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 41);
@@ -1075,7 +1076,7 @@ TEST_F(MidiRendererBend_Tests, preDive)
 {
     constexpr int defVol = 80;
 
-    EventsHolder events = renderMidiEvents(u"dive_predive.mscx", true, true);
+    EventsHolder events = renderMidiEvents("dive_predive.mscx", true, true);
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 3);
@@ -1091,7 +1092,7 @@ TEST_F(MidiRendererBend_Tests, preDiveWithDive)
 {
     constexpr int defVol = 80;
 
-    EventsHolder events = renderMidiEvents(u"dive_predive_with_dive.mscx", true, true);
+    EventsHolder events = renderMidiEvents("dive_predive_with_dive.mscx", true, true);
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 50);
@@ -1134,7 +1135,7 @@ TEST_F(MidiRendererBend_Tests, preDiveMultiSegment)
 {
     constexpr int defVol = 96;
 
-    EventsHolder events = renderMidiEvents(u"dive_predive_multi_segment.mscx", true, true);
+    EventsHolder events = renderMidiEvents("dive_predive_multi_segment.mscx", true, true);
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 50);
@@ -1202,7 +1203,7 @@ TEST_F(MidiRendererBend_Tests, diveGraceAfterWithTie)
     constexpr int defVol = 96;
     constexpr int pwReset = 8192;
 
-    EventsHolder events = renderMidiEvents(u"dive_grace_after_with_tie.mscx", true, true);
+    EventsHolder events = renderMidiEvents("dive_grace_after_with_tie.mscx", true, true);
 
     EXPECT_EQ(events.size(), 1);
     EXPECT_EQ(events[0].size(), 66);

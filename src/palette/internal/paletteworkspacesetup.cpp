@@ -32,7 +32,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::palette;
 using namespace muse;
 using namespace muse::io;

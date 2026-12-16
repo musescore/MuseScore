@@ -22,8 +22,6 @@
 
 #include "cleflist.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   ClefTypeList::operator==

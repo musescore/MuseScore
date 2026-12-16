@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<museScore version="5.00">
+<museScore version="4.80">
   <Style>
     <pageWidth>8.26772</pageWidth>
     <pageHeight>11.6929</pageHeight>
@@ -621,7 +621,7 @@
     <fingeringFrameFgColor r="0" g="0" b="0" a="255"/>
     <fingeringFrameBgColor r="255" g="255" b="255" a="0"/>
     <fingeringOffset x="0" y="0"/>
-    <tabFretNumberFontFace>FreeSerif</tabFretNumberFontFace>
+    <tabFretNumberFontFace>FreeSans</tabFretNumberFontFace>
     <tabFretNumberFontSize>9</tabFretNumberFontSize>
     <tabFretNumberLineSpacing>1</tabFretNumberLineSpacing>
     <tabFretNumberFontSpatiumDependent>1</tabFretNumberFontSpatiumDependent>
@@ -961,7 +961,7 @@
     <bendFontSpatiumDependent>1</bendFontSpatiumDependent>
     <bendFontStyle>0</bendFontStyle>
     <bendColor r="0" g="0" b="0" a="255"/>
-    <bendAlign>left,baseline</bendAlign>
+    <bendAlign>left,top</bendAlign>
     <bendOffset x="0" y="0"/>
     <bendFrameType>0</bendFrameType>
     <bendFramePadding>0.2</bendFramePadding>

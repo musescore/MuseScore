@@ -75,9 +75,9 @@ CommandState InstrumentsCommandsState::commandState(const Command& command) cons
         return CommandState(false, false);
     }
 
-    if (command == INSTRUMENTS_SELECT_COMMAND) {
+    if (command == SelectInstrumentsCommand::id) {
         return CommandState(true, false);
-    } else if (command == INSTRUMENTS_CHANGE_COMMAND) {
+    } else if (command == ChangeInstrumentCommand::id) {
         return CommandState(true, false);
     }
 

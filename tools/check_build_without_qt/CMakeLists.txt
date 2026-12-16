@@ -58,6 +58,8 @@ add_subdirectory(${MU_ROOT}/src/importexport/guitarpro guitarpro)
 set(MUSICXML_NO_INTERNAL ON)
 add_subdirectory(${MU_ROOT}/src/importexport/musicxml musicxml)
 
+add_subdirectory(${MU_ROOT}/src/notation notation)
+
 add_executable(engraving_app
     fontproviderstub.cpp
     fontproviderstub.h
@@ -77,4 +79,23 @@ target_link_libraries(engraving_app
     engraving
     iex_guitarpro
     iex_musicxml
+)
+
+# The base scene of the notation without Qt: links the notation and checks the scene (run it after the build)
+add_executable(notation_view_check
+    notationviewcheck.cpp
+)
+
+target_include_directories(notation_view_check PUBLIC
+    ${MU_ROOT}
+    ${MU_ROOT}/src
+    ${MUSE_FRAMEWORK_SRC_PATH}
+    ${MUSE_FRAMEWORK_SRC_PATH}/global
+)
+
+target_link_libraries(notation_view_check
+    muse::global
+    muse::draw
+    engraving
+    notation
 )

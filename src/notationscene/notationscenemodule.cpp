@@ -23,15 +23,13 @@
 
 #include "modularity/ioc.h"
 #include "interactive/iinteractiveuriregister.h"
-#include "rcommand/icommandsregister.h"
-#include "rcommand/icommandsstate.h"
 
 #include "internal/notationsceneconfiguration.h"
-#include "internal/notationactioncontroller.h"
 #include "internal/midiinputoutputcontroller.h"
-#include "internal/notationcommandsregister.h"
-#include "internal/notationcommandsstate.h"
-#include "internal/notationactioncontroller.h"
+#include "internal/notationsceneactioncontroller.h"
+#include "internal/qt/qtclipboard.h"
+#include "internal/notationviewconfiguration.h"
+#include "internal/notationviewplayback.h"
 
 #include "widgets/breaksdialog.h"
 #include "widgets/editstaff.h"
@@ -62,6 +60,9 @@ void NotationSceneModule::registerExports()
     m_configuration = std::make_shared<NotationSceneConfiguration>();
 
     globalIoc()->registerExport<INotationSceneConfiguration>(mname, m_configuration);
+    globalIoc()->registerExport<IClipboard>(mname, new QtClipboard());
+    m_viewConfiguration = std::make_shared<NotationViewConfiguration>();
+    globalIoc()->registerExport<INotationViewConfiguration>(mname, m_viewConfiguration);
 }
 
 void NotationSceneModule::resolveImports()
@@ -87,16 +88,12 @@ void NotationSceneModule::resolveImports()
         ir->registerQmlUri(Uri("musescore://notation/percussionpanelpadswap"), "MuseScore.NotationScene", "PercussionPanelPadSwapDialog");
         ir->registerQmlUri(Uri("musescore://notation/editpercussionshortcut"), "MuseScore.NotationScene", "EditPercussionShortcutDialog");
     }
-
-    auto cr = globalIoc()->resolve<muse::rcommand::ICommandsRegister>(mname);
-    if (cr) {
-        cr->reg(std::make_shared<NotationCommandsRegister>());
-    }
 }
 
 void NotationSceneModule::onInit(const IApplication::RunMode&)
 {
     m_configuration->init();
+    m_viewConfiguration->init();
 }
 
 IContextSetup* NotationSceneModule::newContext(const muse::modularity::ContextPtr& ctx) const
@@ -106,18 +103,10 @@ IContextSetup* NotationSceneModule::newContext(const muse::modularity::ContextPt
 
 void NotationSceneContext::registerExports()
 {
-    m_actionController = std::make_shared<NotationActionController>(iocContext());
     m_midiInputOutputController = std::make_shared<MidiInputOutputController>(iocContext());
+    m_actionController = std::make_shared<NotationSceneActionController>(iocContext());
 
-    ioc()->registerExport<INotationCommandsController>(mname, m_actionController);
-}
-
-void NotationSceneContext::resolveImports()
-{
-    auto cs = ioc()->resolve<muse::rcommand::ICommandsState>(mname);
-    if (cs) {
-        cs->reg(std::make_shared<NotationCommandsState>(iocContext()));
-    }
+    ioc()->registerExport<INotationViewPlayback>(mname, new NotationViewPlayback(iocContext()));
 }
 
 void NotationSceneContext::onInit(const IApplication::RunMode& mode)

@@ -28,7 +28,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 Hook::Hook(DummyParentOr<Chord> parent)

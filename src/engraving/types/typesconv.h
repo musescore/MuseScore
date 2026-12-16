@@ -112,6 +112,12 @@ public:
     static AsciiStringView toXml(KeyMode v);
     static KeyMode fromXml(const AsciiStringView& tag, KeyMode def);
 
+    static AsciiStringView toXml(JianpuNumbering v);
+    static JianpuNumbering fromXml(const AsciiStringView& tag, JianpuNumbering def);
+
+    static AsciiStringView toXml(Key v);
+    static Key fromXml(const AsciiStringView& tag, Key def);
+
     static const TranslatableString& userName(TextStyleType v);
     static String translatedUserName(TextStyleType v);
     static AsciiStringView toXml(TextStyleType v);
@@ -185,6 +191,9 @@ public:
 
     static AsciiStringView toXml(TremoloBarType v);
     static TremoloBarType fromXml(const AsciiStringView& str, TremoloBarType def);
+
+    static AsciiStringView toXml(FermataType v);
+    static FermataType fromXml(const AsciiStringView& str, FermataType def);
 
     static const TranslatableString& userName(BracketType v);
     static String translatedUserName(BracketType v);
@@ -314,6 +323,9 @@ public:
 
     static AsciiStringView toXml(MeasureNumberPlacement v);
     static MeasureNumberPlacement fromXml(const AsciiStringView& str, MeasureNumberPlacement def);
+
+    static AsciiStringView toXml(MeasureNumberAvoidance v);
+    static MeasureNumberAvoidance fromXml(const AsciiStringView& str, MeasureNumberAvoidance def);
 
     static AsciiStringView toXml(InstrumentNamesAlign v);
     static InstrumentNamesAlign fromXml(const AsciiStringView& str, InstrumentNamesAlign def);

@@ -44,6 +44,8 @@ void TextLayout::layoutBaseTextBase(const TextBase* item, TextBase::LayoutData* 
     }
 
     layoutBaseTextBase1(item, ldata);
+
+    ldata->move(item->defaultPos());
 }
 
 void TextLayout::layoutBaseTextBase(TextBase* item, LayoutContext&)
@@ -142,9 +144,6 @@ void TextLayout::layoutBaseTextBase1(const TextBase* item, TextBase::LayoutData*
         ldata->setShape(shape.transform(t));
         ldata->highResShape.mut_value().transform(t);
     }
-
-    PointF defaultPos = item->defaultPos();
-    ldata->move(defaultPos);
 }
 
 void TextLayout::layoutBaseTextBase1(TextBase* item, const LayoutContext&)

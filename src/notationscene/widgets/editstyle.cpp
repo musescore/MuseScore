@@ -51,7 +51,7 @@
 #include "notation/inotationelements.h" // IWYU pragma: keep
 #include "notation/inotationstyle.h" // IWYU pragma: keep
 #include "notation/inotationundostack.h" // IWYU pragma: keep
-#include "notation/inotationviewstate.h" // IWYU pragma: keep
+#include "notation/view/inotationviewstate.h" // IWYU pragma: keep
 #include "notation/utilities/offsetutilities.h"
 
 #include "ui/view/widgetstatestore.h"
@@ -60,7 +60,6 @@
 #include "defer.h"
 #include "log.h"
 
-using namespace mu;
 using namespace mu::notation;
 using namespace mu::engraving;
 using namespace muse::ui;
@@ -107,6 +106,7 @@ static const QStringList ALL_PAGE_CODES {
     "chord-symbols",
     "fretboard-diagrams",
     "tablature-styles",
+    "jianpu",
     "text-styles"
 };
 
@@ -161,6 +161,7 @@ static const QStringList ALL_TEXT_STYLE_SUBPAGE_CODES {
     "fretboard-diagram-fret-number",
     "harp-pedal-diagram",
     "harp-pedal-text-diagram",
+    "jianpu-number",
     "text-line",
     "system-text-line",
     "note-line",
@@ -585,6 +586,7 @@ void EditStyle::classBegin()
         { StyleId::tupletDirection,         false, tupletDirection,         resetTupletDirection },
         { StyleId::tupletNumberType,        false, tupletNumberType,        resetTupletNumberType },
         { StyleId::tupletBracketType,       false, tupletBracketType,       resetTupletBracketType },
+        { StyleId::tupletNestedOppositeSide, false, tupletNestedOppositeSide, 0 },
         { StyleId::tupletMaxSlope,          true,  tupletMaxSlope,          resetTupletMaxSlope },
         { StyleId::tupletOutOfStaff,        false, tupletOutOfStaff,        0 },
         { StyleId::tupletUseSymbols,        false, tupletUseSymbols,        resetTupletUseSymbols },
@@ -609,6 +611,7 @@ void EditStyle::classBegin()
         // { StyleId::chordsXmlFile,            false, chordsXmlFile,                0 },
         { StyleId::dotMag,                   true,  dotMag,                       0 },
         { StyleId::articulationMag,          true,  articulationMag,              resetArticulationMag },
+        { StyleId::oversizedNoteheads,       false, oversizedNoteheads,           0 },
         { StyleId::shortenStem,              false, shortenStem,                  0 },
         { StyleId::showHeader,               false, showHeader,                   0 },
         { StyleId::headerFirstPage,          false, showHeaderFirstPage,          0 },
@@ -718,6 +721,15 @@ void EditStyle::classBegin()
         { StyleId::tabShowTiedFret, false, tabShowTiedFrets, 0 },
         { StyleId::tabParenthesizeTiedFret, false, tabParenthFrets, 0 },
         { StyleId::parenthesizeTiedFretIfArticulation, false, tabParenthArticulation, 0 },
+
+        { StyleId::jianpuNumberVerticalDistance, false, jianpuNumberVerticalDistance, jianpuNumberVerticalDistanceReset },
+        { StyleId::jianpuVoiceVerticalDistance, false, jianpuVoiceVerticalDistance, jianpuVoiceVerticalDistanceReset },
+        { StyleId::jianpuOctaveDotRadius, false, jianpuOctaveDotRadius, jianpuOctaveDotRadiusReset },
+        { StyleId::jianpuOctaveDotDistance, false, jianpuOctaveDotDistance, jianpuOctaveDotDistanceReset },
+        { StyleId::jianpuDiminutionBeamThickness, false, jianpuDiminutionBeamThickness, jianpuDiminutionBeamThicknessReset },
+        { StyleId::jianpuDiminutionBeamDistance, false, jianpuDiminutionBeamDistance, jianpuDiminutionBeamDistanceReset },
+        { StyleId::jianpuDiminutionBeamPlacement, false, jianpuDiminutionBeamPlacement, jianpuDiminutionBeamPlacementReset },
+        { StyleId::jianpuDurationLineThickness, false, jianpuDurationLineThickness, jianpuDurationLineThicknessReset },
     };
 
     // ====================================================
@@ -782,6 +794,7 @@ void EditStyle::classBegin()
         tempoTextPlacement,
         staffTextPlacement,
         rehearsalMarkPlacement,
+        jianpuDiminutionBeamPlacement,
     };
 
     for (QComboBox* cb : verticalPlacementComboBoxes) {
@@ -1145,7 +1158,12 @@ void EditStyle::classBegin()
         QListWidgetItem* item = new QListWidgetItem(score->getTextStyleUserName(textStyleType).qTranslated());
         item->setData(Qt::UserRole, int(textStyleType));
         textStyles->addItem(item);
+        if (textStyleType == TextStyleType::JIANPU_NUMBER) {
+            item->setHidden(!notationConfiguration()->enableJianpu());
+        }
     }
+
+    pageList->item(ALL_PAGE_CODES.indexOf("jianpu"))->setHidden(!notationConfiguration()->enableJianpu());
 
     textStyleFrameType->clear();
     textStyleFrameType->addItem(muse::qtrc("notation/editstyle", "None", "no frame for text"), int(FrameType::NO_FRAME));
@@ -1308,11 +1326,19 @@ void EditStyle::classBegin()
     });
 
     connect(textStyles, &QListWidget::currentRowChanged, this, &EditStyle::textStyleChanged);
-    textStyles->setCurrentRow(notation->viewState()->styleDialogLastSubPageIndex());
+    int lastSubPage = notation->viewState()->styleDialogLastSubPageIndex();
+    if (QListWidgetItem* item = textStyles->item(lastSubPage); item&& item->isHidden()) {
+        lastSubPage = 0;
+    }
+    textStyles->setCurrentRow(lastSubPage);
 
     connect(pageList, &QListWidget::currentRowChanged, pageStack, &QStackedWidget::setCurrentIndex);
     connect(pageList, &QListWidget::currentRowChanged, this, &EditStyle::on_pageRowSelectionChanged);
-    pageList->setCurrentRow(notation->viewState()->styleDialogLastPageIndex());
+    int lastPage = notation->viewState()->styleDialogLastPageIndex();
+    if (QListWidgetItem* item = pageList->item(lastPage); item&& item->isHidden()) {
+        lastPage = 0;
+    }
+    pageList->setCurrentRow(lastPage);
 
     editLyricsTextStyleButton->setChecked(false);
     connect(editLyricsTextStyleButton, &QPushButton::clicked, pageList, [this](){
@@ -2144,6 +2170,7 @@ void EditStyle::setValues()
                                            != defaultStyleValue(StyleId::lyricsDashMaxDistance));
 
     updateParenthesisIndicatingTiesGroupState();
+    updateOversizedNoteheadsState();
 
     bool textBracketRight = styleValue(StyleId::groupBracketTextAlign).value<DirectionH>() == DirectionH::RIGHT;
     bool vertical = styleValue(StyleId::groupBracketTextOrientation).value<mu::engraving::Orientation>()
@@ -2382,8 +2409,8 @@ void EditStyle::valueChanged(int i)
         if (!overrideDynamicsFont) {
             setStyleValue(StyleId::dynamicsFont, val); // Match dynamics font
         }
+        IEngravingFontPtr scoreFont = engravingFonts()->fontByName(val.value<String>().toStdString());
         if (optimizeStyleCheckbox->isChecked()) {
-            IEngravingFontPtr scoreFont = engravingFonts()->fontByName(val.value<String>().toStdString());
             if (scoreFont) {
                 for (auto j : scoreFont->engravingDefaults()) {
                     setStyleValue(j.first, j.second);
@@ -2394,6 +2421,9 @@ void EditStyle::valueChanged(int i)
     }
 
     setStyleValue(idx, val);
+    if (idx == StyleId::musicalSymbolFont) {
+        updateOversizedNoteheadsState();
+    }
     if (setValue) {
         setValues();
     }
@@ -2683,4 +2713,16 @@ void EditStyle::resetUserStyleName()
 void EditStyle::updateParenthesisIndicatingTiesGroupState()
 {
     tieParen->setEnabled(tabShowTies->isChecked() || tabShowNone->isChecked());
+}
+
+// Without oversized noteheads in the font, show the box unticked; the style value stays
+void EditStyle::updateOversizedNoteheadsState()
+{
+    const IEngravingFontPtr font = engravingFonts()->fontByName(styleValue(StyleId::musicalSymbolFont).value<String>().toStdString());
+    const bool canChoose = font && font->hasOversizedNoteheadsSupport();
+
+    oversizedNoteheads->blockSignals(true);
+    oversizedNoteheads->setEnabled(canChoose);
+    oversizedNoteheads->setChecked(canChoose && styleValue(StyleId::oversizedNoteheads).toBool());
+    oversizedNoteheads->blockSignals(false);
 }

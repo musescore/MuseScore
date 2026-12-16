@@ -38,7 +38,6 @@
 #include "system.h"
 #include "text.h"
 
-using namespace mu;
 using namespace muse::draw;
 using namespace mu::engraving;
 
@@ -155,6 +154,15 @@ int HairpinSegment::gripsCount() const
     return hairpin()->isLineType() ? 3 : 4;
 }
 
+double HairpinSegment::textHalfXHeight() const
+{
+    if (!hairpin()->isLineType()) {
+        return 0.0;
+    }
+    const Text* lineText = text() ? text() : endText();
+    return lineText ? 0.5 * lineText->fontMetrics().xHeight() : 0.5 * spatium();
+}
+
 std::vector<PointF> HairpinSegment::gripsPositions(const EditData&) const
 {
     double _spatium = spatium();
@@ -238,6 +246,7 @@ void HairpinSegment::dragGrip(EditData& ed)
         }
         hairpin()->setHairpinHeight(Spatium(newHeight));
         triggerLayout();
+        return;
     }
     TextLineBaseSegment::dragGrip(ed);
 }
@@ -246,7 +255,7 @@ void HairpinSegment::dragGrip(EditData& ed)
 //   propertyDelegate
 //---------------------------------------------------------
 
-EngravingObject* HairpinSegment::propertyDelegate(Pid pid) const
+PropertyDelegate HairpinSegment::resolvePropertyDelegate(Pid pid) const
 {
     if (pid == Pid::HAIRPIN_TYPE
         || pid == Pid::VELO_CHANGE
@@ -260,9 +269,9 @@ EngravingObject* HairpinSegment::propertyDelegate(Pid pid) const
         || pid == Pid::DIRECTION
         || pid == Pid::CENTER_BETWEEN_STAVES
         ) {
-        return spanner();
+        return PropertyDelegate(spanner());
     }
-    return TextLineBaseSegment::propertyDelegate(pid);
+    return TextLineBaseSegment::resolvePropertyDelegate(pid);
 }
 
 //---------------------------------------------------------
@@ -817,6 +826,8 @@ void Hairpin::reset()
 {
     undoResetProperty(Pid::DIRECTION);
     undoResetProperty(Pid::CENTER_BETWEEN_STAVES);
+    undoResetProperty(Pid::SNAP_BEFORE);
+    undoResetProperty(Pid::SNAP_AFTER);
     TextLineBase::reset();
 }
 

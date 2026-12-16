@@ -51,13 +51,13 @@ public:
     project::INotationProject* project() const override;
     IMasterNotationPtr masterNotation() const override;
 
-    QString name() const override;
-    QString projectName() const override;
-    QString projectNameAndPartName() const override;
+    muse::String name() const override;
+    muse::String projectName() const override;
+    muse::String projectNameAndPartName() const override;
 
-    QString workTitle() const override;
-    QString projectWorkTitle() const override;
-    QString projectWorkTitleAndPartName() const override;
+    muse::String workTitle() const override;
+    muse::String projectWorkTitle() const override;
+    muse::String projectWorkTitleAndPartName() const override;
 
     bool isOpen() const override;
     void setIsOpen(bool open) override;

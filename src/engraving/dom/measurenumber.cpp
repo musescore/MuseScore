@@ -25,8 +25,6 @@
 #include "measure.h"
 #include "score.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   measureNumberStyle

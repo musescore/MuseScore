@@ -133,7 +133,7 @@
 
 #include "../xmlreader.h"
 #include "../read206/read206.h"
-#include "../read500/tread.h"
+#include "../read480/tread.h"
 #include "../compat/compatutils.h"
 #include "readcontext.h"
 #include "connectorinforeader.h"
@@ -333,7 +333,7 @@ void TRead::readProperty(EngravingItem* item, XmlReader& xml, ReadContext& ctx, 
     }
 
     if (pid == Pid::OFFSET && ctx.mscVersion() >= 302) {    // in 301 files "pos" is written before placement. Migrate offset after both have been read
-        compat::CompatUtils::migrateOffset500(item, v);
+        compat::CompatUtils::migrateOffset480(item, v);
     }
 
     if (!ctx.shouldSkipProperty(pid)) {
@@ -827,9 +827,9 @@ bool TRead::readProperties(Instrument* item, XmlReader& e, ReadContext& ctx, Par
 
     const AsciiStringView tag(e.name());
     if (tag == "longName") {
-        item->setLongName(read500::TRead::readLegacyStaffName(e));
+        item->setLongName(read480::TRead::readLegacyStaffName(e));
     } else if (tag == "shortName") {
-        item->setShortName(read500::TRead::readLegacyStaffName(e));
+        item->setShortName(read480::TRead::readLegacyStaffName(e));
     } else if (tag == "trackName") {
         item->setTrackName(e.readText());
     } else if (tag == "minPitch") {      // obsolete
@@ -1381,7 +1381,7 @@ bool TRead::readProperties(Fermata* f, XmlReader& xml, ReadContext& ctx)
     if (tag == "subtype") {
         AsciiStringView s = xml.readAsciiText();
         SymId id = SymNames::symIdByName(s);
-        f->setSymIdAndTimeStretch(id);
+        f->setFermataTypeAndTimeStretch(Fermata::fermataTypeFromSymId(id));
     } else if (tag == "play") {
         f->setPlay(xml.readBool());
     } else if (tag == "timeStretch") {
@@ -2280,6 +2280,7 @@ void TRead::read(Symbol* sym, XmlReader& e, ReadContext& ctx)
 
     sym->setPos(PointF());
     sym->setSym(symId, scoreFont);
+    compat::CompatUtils::useOversizedNoteheadSymbol(sym);
 }
 
 void TRead::read(FSymbol* sym, XmlReader& e, ReadContext& ctx)
@@ -3075,12 +3076,20 @@ bool TRead::readProperties(Note* n, XmlReader& e, ReadContext& ctx)
         n->setString(e.readInt());
     } else if (tag == "ghost") {
         if (n->score()->mscVersion() < 400) {
-            n->setDeadNote(e.readInt());
+            const bool dead = e.readInt();
+            n->setDeadNote(dead);
+            if (dead && n->staff() && !n->staff()->isDrumStaff(ctx.tick())) {
+                n->setHeadGroup(NoteHeadGroup::HEAD_CROSS);
+            }
         } else {
             n->setGhost(e.readInt());
         }
     } else if (tag == "dead") {
-        n->setDeadNote(e.readInt());
+        const bool dead = e.readInt();
+        n->setDeadNote(dead);
+        if (dead && n->staff() && !n->staff()->isDrumStaff(ctx.tick())) {
+            n->setHeadGroup(NoteHeadGroup::HEAD_CROSS);
+        }
     } else if (tag == "headType") {
         TRead::readProperty(n, e, ctx, Pid::HEAD_TYPE);
     } else if (tag == "veloType") {
@@ -3790,7 +3799,7 @@ bool TRead::readProperties(Staff* s, XmlReader& e, ReadContext& ctx, StaffHideMo
     } else if (tag == "isStaffVisible") {
         s->setVisible(e.readBool());
     } else if (tag == "keylist") {
-        read400::TRead::read(s->keyList(), e, ctx);
+        read400::TRead::read(&s->keyList(), e, ctx);
     } else if (tag == "bracket") {
         int col = e.intAttribute("col", -1);
         if (col == -1) {

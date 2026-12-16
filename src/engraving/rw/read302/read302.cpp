@@ -44,7 +44,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 using namespace mu::engraving::rw;
 using namespace mu::engraving::read400;
@@ -333,10 +332,9 @@ void Read302::fixInstrumentId(Instrument* instrument)
     instrument->setId(id);
 }
 
-bool Read302::pasteStaff(XmlReader&, Segment*, staff_idx_t, Fraction)
+void Read302::pasteStaff(Transaction&, XmlReader&, Segment*, staff_idx_t, Fraction)
 {
     UNREACHABLE;
-    return false;
 }
 
 void Read302::pasteSymbols(XmlReader&, ChordRest*)

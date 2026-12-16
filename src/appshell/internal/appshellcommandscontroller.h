@@ -54,6 +54,8 @@ class QDragMoveEvent;
 class QDropEvent;
 
 namespace mu::appshell {
+struct ToggleDockCommand;
+
 class AppshellCommandsController : public QObject, public IAppshellCommandsController, public muse::Contextable,
     public muse::async::Asyncable, public muse::rcommand::Commandable
 {
@@ -62,6 +64,8 @@ class AppshellCommandsController : public QObject, public IAppshellCommandsContr
     muse::GlobalInject<muse::languages::ILanguagesService> languagesService;
     muse::GlobalInject<muse::IApplication> application;
     muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
+    muse::GlobalInject<muse::update::IAppUpdateService> appUpdateService;
+
     muse::ContextInject<muse::extensions::IExtensionInstaller> extensionInstaller = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
     muse::ContextInject<muse::ui::IMainWindow> mainWindow = { this };
@@ -69,7 +73,6 @@ class AppshellCommandsController : public QObject, public IAppshellCommandsContr
     muse::ContextInject<project::IOpenProjectScenario> openProjectScenario = { this };
     muse::ContextInject<project::ICloseProjectScenario> closeProjectScenario = { this };
     muse::ContextInject<project::IConvertFileToScoreScenario> convertFileToScoreScenario = { this };
-    muse::ContextInject<muse::update::IAppUpdateService> appUpdateService = { this };
     muse::ContextInject<muse::audio::ISoundFontInstallScenario> soundFontInstallScenario = { this };
     muse::ContextInject<IStartupScenario> startupScenario = { this };
     muse::ContextInject<project::IProjectSession> projectSession = { this };
@@ -85,8 +88,6 @@ public:
     void init();
 
     // IAppshellCommandsController
-    muse::rcommand::Command dockToggleCommand(const DockName& dockName) const override;
-    DockName commandDockName(const muse::rcommand::Command& command) const override;
     muse::async::Channel<DockName> dockToggleRequested() const override;
     // ------------------------------
 
@@ -115,24 +116,24 @@ private:
 
     static muse::async::Promise<muse::Ret> resolvedPromise(const muse::Ret& ret);
 
-    muse::async::Promise<muse::Ret> quit(const muse::rcommand::Params& params);
     muse::async::Promise<muse::Ret> quit(bool isAllInstances, const muse::io::path_t& installerPath = muse::io::path_t());
     void doQuit(bool isAllInstances, const muse::io::path_t& installerPath);
-    void restart();
+    muse::Ret restart();
 
-    void toggleFullScreen();
-    void openAboutDialog();
-    void openAboutQtDialog();
-    void openAboutMusicXMLDialog();
+    muse::Ret toggleFullScreen();
+    muse::Ret openAboutDialog();
+    muse::Ret openAboutQtDialog();
+    muse::Ret openAboutMusicXMLDialog();
 
-    void openOnlineHandbookPage();
-    void openAskForHelpPage();
-    void openAccessibilityStatementPage();
-    void openPreferencesDialog();
+    muse::Ret openOnlineHandbookPage();
+    muse::Ret openAskForHelpPage();
+    muse::Ret openAccessibilityStatementPage();
+    muse::Ret openPreferencesDialog();
     void doOpenPreferencesDialog();
-    void openExtensions();
+    muse::Ret openExtensions();
 
-    void revertToFactorySettings();
+    muse::Ret revertToFactorySettings();
+    muse::Ret toggleDock(const ToggleDockCommand& command);
 
     bool m_quiting = false;
 

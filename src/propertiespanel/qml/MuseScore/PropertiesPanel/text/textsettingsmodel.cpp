@@ -38,7 +38,7 @@
 #include "notation/inotationinteraction.h" // IWYU pragma: keep
 
 #include "palette/palettecommands.h"
-#include "notationscene/notationcommands.h"
+#include "notation/notationcommands.h"
 
 #include "log.h"
 
@@ -301,12 +301,12 @@ void TextSettingsModel::onNotationChanged(const PropertyIdSet& changedProperyIds
 
 void TextSettingsModel::insertSpecialCharacters()
 {
-    commandDispatcher()->dispatch(TOGGLE_SPECIAL_CHARACTERS_COMMAND);
+    commandDispatcher()->dispatch(ToggleSpecialCharactersCommand {});
 }
 
 void TextSettingsModel::showStaffTextProperties()
 {
-    commandDispatcher()->dispatch(OPEN_STAFF_TEXT_PROPERTIES_COMMAND);
+    commandDispatcher()->dispatch(OpenStaffTextPropertiesCommand::id);
 }
 
 PropertyItem* TextSettingsModel::fontFamily() const

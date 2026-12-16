@@ -59,13 +59,28 @@ qt_add_qml_module(instrumentsscene_qml
         InstrumentsDialog.qml
         internal/FamilyView.qml
         internal/InstrumentSettingsPopup.qml
+        internal/InstrumentsOnScoreDelegate.qml
         internal/InstrumentsOnScoreView.qml
         internal/InstrumentsView.qml
         internal/LayoutControlPanel.qml
         internal/LayoutPanelAddButton.qml
-        internal/LayoutPanelItemControl.qml
-        internal/LayoutPanelItemDelegate.qml
+        internal/LayoutPanelAddStaffButton.qml
+        internal/LayoutPanelAddStaffDelegate.qml
+        internal/LayoutPanelDragPreview.qml
+        internal/LayoutPanelGroupedRowDelegate.qml
+        internal/LayoutPanelItemSettingsPopup.qml
+        internal/LayoutPanelPartDelegate.qml
+        internal/LayoutPanelRowContext.qml
+        internal/LayoutPanelRowDelegate.qml
+        internal/LayoutPanelSettingsButton.qml
+        internal/LayoutPanelSharedGroupDelegate.qml
+        internal/LayoutPanelStaffControls.qml
+        internal/LayoutPanelStaffDelegate.qml
+        internal/LayoutPanelSystemObjectsDelegate.qml
+        internal/LayoutPanelTree.qml
+        internal/LayoutPanelVisibilityControls.qml
         internal/StaffSettingsPopup.qml
+        internal/SystemObjectsLayerHelpPopup.qml
         internal/SystemObjectsLayerSettingsPopup.qml
         LayoutPanel.qml
     IMPORTS
@@ -80,3 +95,7 @@ target_link_libraries(instrumentsscene_qml PRIVATE muse::uicomponents_qml)
 
 # Necessary for the auto-generated sources
 target_include_directories(instrumentsscene_qml PRIVATE internal)
+
+if (MUE_BUILD_INSTRUMENTSSCENE_TESTS)
+    add_subdirectory(tests)
+endif()

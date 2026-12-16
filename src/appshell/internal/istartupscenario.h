@@ -23,6 +23,9 @@
 #pragma once
 
 #include "modularity/imoduleinterface.h"
+#include "async/promise.h"
+#include "async/notification.h"
+#include "types/ret.h"
 
 #include "project/types/projectfile.h"
 
@@ -42,7 +45,11 @@ public:
     virtual void setStartupScoreFile(const std::optional<project::ProjectFile>& file) = 0;
 
     virtual void runOnSplashScreen() = 0;
-    virtual void runAfterSplashScreen() = 0;
+    virtual muse::async::Promise<muse::Ret> runAfterSplashScreen() = 0;
+
+    //! NOTE Notified when the startup page has been opened, before the startup actions (e.g. opening a score) run
+    virtual muse::async::Notification startupPageOpened() const = 0;
+
     virtual bool startupCompleted() const = 0;
 };
 }

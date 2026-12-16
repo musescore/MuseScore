@@ -43,7 +43,7 @@ static StringList collectExcerptLowerNames(const QList<IExcerptNotationPtr>& all
     StringList names;
 
     for (const IExcerptNotationPtr& excerpt : allExcerpts) {
-        names << String::fromQString(excerpt->name()).toLower();
+        names << excerpt->name().toLower();
     }
 
     return names;
@@ -92,7 +92,7 @@ QVariant PartListModel::data(const QModelIndex& index, int role) const
 
     switch (role) {
     case RoleTitle:
-        return excerpt->name();
+        return excerpt->name().toQString();
     case RoleIsSelected:
         return m_selectionModel->isSelected(index);
     case RoleIsInited:
@@ -130,7 +130,7 @@ void PartListModel::createNewPart()
 {
     TRACEFUNC;
 
-    QString name = mu::engraving::formatUniqueExcerptName(muse::mtrc("notation", "Part"), collectExcerptLowerNames(m_excerpts)).toQString();
+    String name = mu::engraving::formatUniqueExcerptName(muse::mtrc("notation", "Part"), collectExcerptLowerNames(m_excerpts));
     IExcerptNotationPtr newExcerpt = masterNotation()->createEmptyExcerpt(name);
 
     int index = m_excerpts.size();
@@ -245,7 +245,7 @@ Ret PartListModel::doValidatePartTitle(int partIndex, const QString& title) cons
             continue;
         }
 
-        if (m_excerpts[i]->name().toLower() == titleLower) {
+        if (m_excerpts[i]->name().toQString().toLower() == titleLower) {
             return make_ret(Ret::Code::UnknownError, muse::trc("notation", "Name already exists"));
         }
     }
@@ -260,7 +260,7 @@ void PartListModel::setPartTitle(int partIndex, const QString& title)
     }
 
     IExcerptNotationPtr excerpt = m_excerpts[partIndex];
-    if (excerpt->name() == title) {
+    if (excerpt->name() == String::fromQString(title)) {
         return;
     }
 
@@ -268,7 +268,7 @@ void PartListModel::setPartTitle(int partIndex, const QString& title)
         return;
     }
 
-    excerpt->undoSetName(title);
+    excerpt->undoSetName(String::fromQString(title));
     notifyAboutNotationChanged(partIndex);
 }
 
@@ -287,7 +287,7 @@ void PartListModel::copyPart(int partIndex)
     }
 
     IExcerptNotationPtr copy = m_excerpts[partIndex]->clone();
-    String baseName = String::fromQString(copy->name()) + u" " + muse::mtrc("notation", "(copy)");
+    String baseName = copy->name() + u" " + muse::mtrc("notation", "(copy)");
     copy->setName(mu::engraving::formatUniqueExcerptName(baseName, collectExcerptLowerNames(m_excerpts)));
 
     insertNewExcerpt(partIndex + 1, copy);

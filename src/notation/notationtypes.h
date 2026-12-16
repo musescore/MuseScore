@@ -22,12 +22,11 @@
 
 #pragma once
 
-#include <QPixmap>
-#include <QDate>
 #include <string>
 
 #include "global/containers.h"
 
+#include "engraving/types/constants.h"
 #include "engraving/dom/articulation.h"
 #include "engraving/dom/chord.h"
 #include "engraving/dom/durationtype.h"
@@ -47,6 +46,8 @@
 #include "engraving/dom/system.h"
 #include "engraving/dom/timesig.h"
 #include "engraving/types/types.h"
+
+#include "types/movedirection.h"
 
 namespace mu::notation {
 using Page = mu::engraving::Page;
@@ -86,13 +87,68 @@ using Interval = mu::engraving::Interval;
 using BracketType = mu::engraving::BracketType;
 using Segment = mu::engraving::Segment;
 using TextStyleType = mu::engraving::TextStyleType;
+using FontStyle = mu::engraving::FontStyle;
+using ClefType = mu::engraving::ClefType;
+using VerticalAlignment = mu::engraving::VerticalAlignment;
 using PageList = std::vector<Page*>;
+using PlacementV = mu::engraving::PlacementV;
 using voice_idx_t = mu::engraving::voice_idx_t;
 using track_idx_t = mu::engraving::track_idx_t;
 using staff_idx_t = mu::engraving::staff_idx_t;
 using GuitarBendType = mu::engraving::GuitarBendType;
 using Pid = mu::engraving::Pid;
 using VoiceAssignment = mu::engraving::VoiceAssignment;
+using TupletNumberType = mu::engraving::TupletNumberType;
+using TupletBracketType = mu::engraving::TupletBracketType;
+using TupletSelectedDuration = mu::engraving::TupletSelectedDuration;
+using OrnamentType = mu::engraving::OrnamentType;
+
+//! NOTE Values mirror SymId so the command argument casts to a symbol id.
+//! Named separately from muse::mpe::ArticulationType, which models playback.
+enum class ArticulationType {
+    UNDEFINED = (int)mu::engraving::SymId::noSym,
+    MARCATO = (int)mu::engraving::SymId::articMarcatoAbove,
+    SFORZATO = (int)mu::engraving::SymId::articAccentAbove,
+    TENUTO = (int)mu::engraving::SymId::articTenutoAbove,
+    STACCATO = (int)mu::engraving::SymId::articStaccatoAbove,
+};
+
+//! NOTE Values mirror SymId so the command argument casts to a symbol id.
+enum class BowType {
+    UP = (int)mu::engraving::SymId::stringsUpBow,
+    DOWN = (int)mu::engraving::SymId::stringsDownBow,
+};
+
+enum class StaffImplodeExplodeMode : unsigned char {
+    Explode,
+    Implode,
+};
+
+enum class EnharmonicSpellingMode : unsigned char {
+    Both,
+    Current,
+};
+
+enum class RespellPitchesMode : unsigned char {
+    Sharps,
+    Flats,
+};
+
+enum class AccidentalBracketsMode : unsigned char {
+    Brackets,
+    Braces,
+};
+
+enum class LayoutBreakMode : unsigned char {
+    System,
+    Page,
+    Section,
+};
+
+enum class AutoplaceScope : unsigned char {
+    Selection,
+    All,
+};
 
 enum class DragMode : unsigned char
 {
@@ -101,13 +157,91 @@ enum class DragMode : unsigned char
     OnlyY
 };
 
-enum class MoveDirection : unsigned char
+//! NOTE How far a text navigation command moves the cursor.
+//! `Element` jumps to the next/previous text element, `Word` additionally
+//! continues a multi-syllable lyrics word, `Beat` moves by beat inside
+//! chord symbols (ignoring the notes/rests in between).
+enum class TextNavigationMode : unsigned char
 {
-    Undefined = 0,
-    Left,
-    Right,
-    Up,
-    Down
+    Element = 0,
+    Word,
+    Beat
+};
+
+//! NOTE Direction of a text navigation. Values mirror the horizontal values of
+//! `MoveDirection` so the two convert with a plain cast, but the enum is
+//! closed: `Up`/`Down` make no sense for text navigation, and having them
+//! absent lets the contract expose exactly the valid choices.
+enum class TextMoveDirection : unsigned char
+{
+    Prev = static_cast<unsigned char>(MoveDirection::Left),
+    Next = static_cast<unsigned char>(MoveDirection::Right),
+};
+
+//! NOTE Direction to swap a chord or rest with its neighbor. Values mirror the
+//! horizontal values of `MoveDirection` so the two convert with a plain cast.
+//! `Up`/`Down` are not valid here.
+enum class SwapDirection : unsigned char
+{
+    Left = static_cast<unsigned char>(MoveDirection::Left),
+    Right = static_cast<unsigned char>(MoveDirection::Right),
+};
+
+//! NOTE Horizontal navigation. Values mirror `MoveDirection` so they cast.
+enum class HorizontalDirection : unsigned char
+{
+    Left = static_cast<unsigned char>(MoveDirection::Left),
+    Right = static_cast<unsigned char>(MoveDirection::Right),
+};
+
+//! NOTE How far a horizontal move goes. `Quick` is the old `quickly` flag:
+//! a measure (or a beat boundary during playback) instead of the next element.
+enum class HorizontalMoveStep : unsigned char
+{
+    Element = 0,
+    Quick,
+};
+
+//! NOTE Vertical direction. Values mirror `MoveDirection` so they cast.
+enum class VerticalDirection : unsigned char
+{
+    Up = static_cast<unsigned char>(MoveDirection::Up),
+    Down = static_cast<unsigned char>(MoveDirection::Down),
+};
+
+//! NOTE Step of the vertical pitch command. `Chromatic` is the old `quickly = false`
+//! branch (a semitone when notes are selected). `Octave` is `quickly = true`.
+//! `Diatonic` moves by a scale step; accidentals then follow `DiatonicAlterationMode`.
+enum class PitchStep : unsigned char
+{
+    Chromatic = 0,
+    Octave,
+    Diatonic,
+};
+
+//! NOTE How a diatonic step treats accidentals.
+//! `Respell` takes the accidental already in force on the destination staff position.
+//! `KeepAlterations` keeps the degree alteration and also transposes keys and chord symbols.
+enum class DiatonicAlterationMode : unsigned char
+{
+    Respell = 0,
+    KeepAlterations,
+};
+
+//! NOTE Previous or next neighbour: a system for a measure, a page for a system.
+enum class AdjacentDirection : unsigned char
+{
+    Previous = 0,
+    Next,
+};
+
+//! NOTE Lyrics-specific navigation, separate from `TextNavigateCommand`.
+//! Verse moves vertically between lyric verses; syllable advances with a hyphen.
+enum class LyricsNavigateAction : unsigned char
+{
+    NextVerse = 0,
+    PrevVerse,
+    NextSyllable
 };
 
 enum class SelectionTarget : unsigned char
@@ -251,6 +385,14 @@ struct TransposeOptions
     bool needTransposeDoubleSharpsFlats = false;
 };
 
+enum class ChangeDurationMode : unsigned char
+{
+    Double,
+    Halve,
+    DoubleDotted,
+    HalveDotted,
+};
+
 enum class ScoreConfigType : unsigned char
 {
     ShowInvisibleElements,
@@ -299,20 +441,26 @@ enum class BracketsType : unsigned char
     Parentheses
 };
 
-static constexpr int MIN_NOTES_INTERVAL = -10;
-static constexpr int MAX_NOTES_INTERVAL = 10;
+//! NOTE Which end of an element (hairpin, gradual tempo change) is snapped to
+//! the adjacent item. Only `Prev` applies to hairpins, `Next` applies to both
+//! hairpins and gradual tempo changes.
+enum class SnapDirection : unsigned char
+{
+    Prev = 0,
+    Next
+};
 
 static constexpr int MAX_FRET = 14;
 
 constexpr bool isNotesIntervalValid(int interval)
 {
-    return interval >= MIN_NOTES_INTERVAL && interval <= MAX_NOTES_INTERVAL
+    return interval >= mu::engraving::MIN_NOTES_INTERVAL && interval <= mu::engraving::MAX_NOTES_INTERVAL
            && interval != 0 && interval != -1;
 }
 
 constexpr bool isVoiceIndexValid(voice_idx_t voiceIndex)
 {
-    return voiceIndex < mu::engraving::VOICES;
+    return voiceIndex < mu::engraving::MAX_VOICES;
 }
 
 inline bool isVerticalBoxTextStyle(TextStyleType type)

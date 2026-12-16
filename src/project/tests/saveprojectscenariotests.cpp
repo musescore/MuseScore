@@ -172,9 +172,9 @@ protected:
         return await(m_scenario->saveProjectAt(location, mode, force));
     }
 
-    Ret saveProjectAt(const rcommand::Params& params)
+    Ret saveProjectAt(const muse::io::path_t& path)
     {
-        return await(m_scenario->saveProjectAt(params));
+        return await(m_scenario->saveProjectAt(path));
     }
 
     async::Promise<Ret> startSaveProjectToCloud(const CloudProjectInfo& info, SaveMode mode = SaveMode::Save)
@@ -288,7 +288,8 @@ protected:
         .WillByDefault([this](notation::INotationPtrList, const io::path_t& destinationPath, INotationWriter::UnitType, bool) {
             m_exportedMp3Paths.push_back(destinationPath.toQString());
             QFile file(destinationPath.toQString());
-            return file.open(QIODevice::WriteOnly) && file.write("fake mp3 data") > 0;
+            bool ok = file.open(QIODevice::WriteOnly) && file.write("fake mp3 data") > 0;
+            return resolvedPromise(ok ? make_ok() : make_ret(Ret::Code::UnknownError));
         });
     }
 
@@ -746,34 +747,32 @@ TEST_F(SaveProjectScenarioTests, SaveProjectAt_UndefinedLocation_Fails)
     EXPECT_FALSE(ret);
 }
 
-TEST_F(SaveProjectScenarioTests, SaveProjectAt_FromCommandParams_UsesTheGivenPath)
+TEST_F(SaveProjectScenarioTests, SaveProjectAt_Path_UsesTheGivenPath)
 {
-    //! [GIVEN] A "save at" command carrying a path...
-    rcommand::Params params;
-    params["path"] = Val("from-command.mscz");
+    //! [GIVEN] A "save at" path...
+    const io::path_t path = "from-command.mscz";
 
     //! [THEN] The score is written there
-    EXPECT_CALL(*m_project, save(io::path_t("from-command.mscz"), SaveMode::Save, true)).Times(1);
+    EXPECT_CALL(*m_project, save(path, SaveMode::Save, true)).Times(1);
 
     //! [WHEN] Handling the command...
-    Ret ret = saveProjectAt(params);
+    Ret ret = saveProjectAt(path);
 
     EXPECT_TRUE(ret);
 }
 
-TEST_F(SaveProjectScenarioTests, SaveProjectAt_FromCommandParams_EmptyPathIsRejected)
+TEST_F(SaveProjectScenarioTests, SaveProjectAt_EmptyPath_IsRejected)
 {
-    //! [GIVEN] A "save at" command with no path...
-    rcommand::Params params;
-    params["path"] = Val("");
+    //! [GIVEN] A "save at" empty path...
+    const io::path_t path = "";
 
     //! [THEN] Nothing is written
     EXPECT_CALL(*m_project, save(_, _, _)).Times(0);
 
-    //! [WHEN] Handling the command...
-    Ret ret = saveProjectAt(params);
+    //! [WHEN] Handling the path...
+    Ret ret = saveProjectAt(path);
 
-    //! [THEN] The command is rejected as malformed
+    //! [THEN] The path is rejected as malformed
     EXPECT_EQ(ret.code(), int(Ret::Code::BadArgs));
 }
 
@@ -1149,7 +1148,8 @@ TEST_F(SaveProjectScenarioTests, SaveProjectToCloud_AudioCannotBeRendered_DoesNo
     //! [GIVEN] A public score, which always needs an mp3, whose export fails...
     givenReachableCloud();
     givenUserConfirmsCloudDialog();
-    ON_CALL(*m_exportScenario, exportScores(_, _, _, _)).WillByDefault(Return(false));
+    ON_CALL(*m_exportScenario, exportScores(_, _, _, _))
+    .WillByDefault([] { return resolvedPromise(make_ret(Ret::Code::UnknownError)); });
 
     //! [THEN] Nothing is uploaded, because a public score without audio has no web playback
     EXPECT_CALL(*m_museScoreComService, uploadScore(_, _, _, _, _)).Times(0);
@@ -1413,7 +1413,8 @@ TEST_F(SaveProjectScenarioTests, Publish_AudioCannotBeRendered_ReportsFailure)
 
     //! [THEN] The export of the current score is attempted and fails, and nothing is uploaded
     EXPECT_CALL(*m_exportScenario, exportScores(notation::INotationPtrList { m_notation }, _,
-                                                INotationWriter::UnitType::PER_PART, false)).WillOnce(Return(false));
+                                                INotationWriter::UnitType::PER_PART, false))
+    .WillOnce([] { return resolvedPromise(make_ret(Ret::Code::UnknownError)); });
     EXPECT_CALL(*m_museScoreComService, uploadScore(_, _, _, _, _)).Times(0);
 
     //! [WHEN] Publishing...
@@ -1456,6 +1457,37 @@ TEST_F(SaveProjectScenarioTests, Publish_EverythingSucceeds_ReportsSuccess)
     Ret ret = await(m_scenario->publish());
 
     EXPECT_TRUE(ret);
+}
+
+TEST_F(SaveProjectScenarioTests, Publish_AnotherScoreBecomesCurrentDuringTheAudioExport_UploadsThePublishedOne)
+{
+    //! [GIVEN] A publish, during whose audio export another score becomes the current one...
+    givenReachableCloud();
+    givenUserConfirmsCloudDialog();
+    givenUploadFinishesWith(make_ok(), ValMap());
+    ON_CALL(*m_project, writeToDevice(_)).WillByDefault(Return(make_ok()));
+
+    auto otherProject = std::make_shared<NiceMock<NotationProjectMock> >();
+    ON_CALL(*m_exportScenario, exportScores(_, _, _, _))
+    .WillByDefault([this, otherProject](notation::INotationPtrList, const io::path_t& destinationPath, INotationWriter::UnitType, bool) {
+        ON_CALL(*m_projectSession, project()).WillByDefault(Return(otherProject));
+
+        m_exportedMp3Paths.push_back(destinationPath.toQString());
+        QFile file(destinationPath.toQString());
+        bool ok = file.open(QIODevice::WriteOnly) && file.write("fake mp3 data") > 0;
+        return resolvedPromise(ok ? make_ok() : make_ret(Ret::Code::UnknownError));
+    });
+
+    //! [THEN] The published score is uploaded, not the one that became current
+    EXPECT_CALL(*m_project, writeToDevice(_)).Times(1);
+    EXPECT_CALL(*otherProject, writeToDevice(_)).Times(0);
+
+    //! [WHEN] Publishing...
+    Ret ret = await(m_scenario->publish());
+
+    EXPECT_TRUE(ret);
+
+    release(otherProject);
 }
 
 TEST_F(SaveProjectScenarioTests, Publish_UserChoosesToSaveLocallyInstead_WritesThereAndStops)

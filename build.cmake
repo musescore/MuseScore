@@ -148,7 +148,11 @@ endif()
 
 fn__get_option(GENERATOR -G ${CONFIGURE_ARGS})
 if(WIN32)
-    fn__set_default(GENERATOR "Visual Studio 17 2022")
+    if (CMAKE_VERSION VERSION_GREATER_EQUAL 4.2)
+        fn__set_default(GENERATOR "Visual Studio 18 2026")
+    else()
+        fn__set_default(GENERATOR "Visual Studio 17 2022")
+    endif()
 else()
     fn__set_default(GENERATOR "Unix Makefiles")
 endif()
@@ -166,7 +170,7 @@ fn__set_default(INSTALL_PATH "install") # relative to BUILD_PATH
 
 # MSCORE_EXECUTABLE (path relative to INSTALL_PATH)
 if(WIN32)
-    fn__set_default(MSCORE_EXECUTABLE "bin/MuseScoreStudio5.exe")
+    fn__set_default(MSCORE_EXECUTABLE "bin/MuseScore4.exe")
 elseif(APPLE)
     fn__set_default(MSCORE_EXECUTABLE "mscore.app/Contents/MacOS/mscore")
 else()
@@ -189,6 +193,14 @@ message(STATUS "BUILD_TYPE: ${BUILD_TYPE}")
 list(APPEND CONFIGURE_ARGS "-G" "${GENERATOR}")
 list(APPEND CONFIGURE_ARGS "-DCMAKE_INSTALL_PREFIX=${INSTALL_PATH}")
 list(APPEND CONFIGURE_ARGS "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}")
+
+# With MSVC, the compiler needs the Visual Studio environment (INCLUDE, LIB,
+# etc.) when configuring and building. The wrapper sets it up and calls cmake.
+if(QT_COMPILER MATCHES "msvc")
+    set(CMAKE_WRAPPER "${SOURCE_PATH}/buildscripts/tools/cmake_wrapper.bat")
+else()
+    set(CMAKE_WRAPPER "cmake")
+endif()
 
 #### ACTUAL BUILD STEPS START HERE ####
 
@@ -213,11 +225,6 @@ endif()
 if(ARG_CONFIGURE AND NOT EXISTS "${BUILD_PATH}/CMakeCache.txt")
     message("\n~~~~ Actualizing Configure step ~~~~\n")
     file(MAKE_DIRECTORY "${BUILD_PATH}")
-    if(QT_COMPILER MATCHES "msvc")
-        set(CMAKE_WRAPPER "${SOURCE_PATH}/buildscripts/tools/cmake_wrapper.bat")
-    else()
-        set(CMAKE_WRAPPER "cmake")
-    endif()
     fn__command_string(ARGS_STR ${CONFIGURE_ARGS})
     message("CONFIGURE_ARGS: ${ARGS_STR}")
     execute_process(
@@ -240,7 +247,7 @@ endif()
 if(ARG_BUILD)
     message("\n~~~~ Actualizing Build step ~~~~\n")
     execute_process(
-        COMMAND cmake --build . --config "${BUILD_TYPE}" --parallel "${CPUS}"
+        COMMAND "${CMAKE_WRAPPER}" --build . --config "${BUILD_TYPE}" --parallel "${CPUS}"
         WORKING_DIRECTORY "${BUILD_PATH}"
         RESULT_VARIABLE EXIT_STATUS
     )

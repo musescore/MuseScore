@@ -44,6 +44,9 @@ target_sources(project PRIVATE
     ideletecloudscorescenario.h
     iprojectsession.h
     projectcommands.h
+    projectcommandsenums.h
+    notationpageinfo.cpp
+    notationpageinfo.h
 
     types/migrationtypes.h
     types/projectcreateoptions.h

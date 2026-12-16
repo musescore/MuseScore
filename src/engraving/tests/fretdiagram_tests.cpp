@@ -31,7 +31,7 @@
 
 using namespace mu::engraving;
 
-static const String FRETDIAGRAM_DATA_DIR(u"fretdiagrams_data/");
+static const muse::io::path_t FRETDIAGRAM_DATA_DIR("fretdiagrams_data/");
 
 class Engraving_FretDiagramTests : public ::testing::Test
 {
@@ -65,7 +65,7 @@ void Engraving_FretDiagramTests::testChordSymToFretDiagram(MasterScore* score)
 
 TEST_F(Engraving_FretDiagramTests, harmonyToFretDiagram)
 {
-    MasterScore* score = ScoreRW::readScore(FRETDIAGRAM_DATA_DIR + u"harmonytofrettest.mscx");
+    MasterScore* score = ScoreRW::readScore(FRETDIAGRAM_DATA_DIR + "harmonytofrettest.mscx");
     ASSERT_TRUE(score);
 
     testChordSymToFretDiagram(score);
@@ -73,7 +73,7 @@ TEST_F(Engraving_FretDiagramTests, harmonyToFretDiagram)
 
 TEST_F(Engraving_FretDiagramTests, harmonyToFretDiagramSolfeggio)
 {
-    MasterScore* score = ScoreRW::readScore(FRETDIAGRAM_DATA_DIR + u"harmonytofrettest.mscx");
+    MasterScore* score = ScoreRW::readScore(FRETDIAGRAM_DATA_DIR + "harmonytofrettest.mscx");
     ASSERT_TRUE(score);
 
     score->startCmd(TranslatableString::untranslatable("Fret diagram tests"));
@@ -85,7 +85,7 @@ TEST_F(Engraving_FretDiagramTests, harmonyToFretDiagramSolfeggio)
 
 TEST_F(Engraving_FretDiagramTests, enharmonicFallbackRootAndBass)
 {
-    MasterScore* score = ScoreRW::readScore(FRETDIAGRAM_DATA_DIR + u"harmonytofrettest.mscx");
+    MasterScore* score = ScoreRW::readScore(FRETDIAGRAM_DATA_DIR + "harmonytofrettest.mscx");
     ASSERT_TRUE(score);
     FretDiagram* fd = Factory::createFretDiagram(score->dummy());
 

@@ -33,14 +33,14 @@
 
 #include "notation/inotation.h"
 #include "notation/inotationundostack.h"
-#include "notationscene/notationcommands.h"
+#include "notation/notationcommands.h"
+#include "notationscene/notationmenus.h"
 
 #include "appshell/appshellcommands.h"
 #include "project/projectcommands.h"
-#include "notationscene/notationcommands.h"
 #include "playback/playbackcommands.h"
 #include "palette/palettecommands.h"
-#include "dockwindow_v2/dockcommands.h"
+#include "dockwindow/dockcommands.h"
 #include "update/updatecommands.h"
 #include "diagnostics/diagnosticscommands.h"
 #include "musesampler/musesamplercommands.h"
@@ -170,10 +170,10 @@ bool AppMenuModel::isMuseSamplerModuleAdded() const
 MenuItemList AppMenuModel::makeChordAndFretboardDiagramsItems()
 {
     MenuItemList items {
-        makeMenuItem(ADD_CHORD_TEXT_COMMAND),
-        makeMenuItem(ADD_FRETBOARD_DIAGRAM_COMMAND),
+        makeMenuItem(AddChordTextCommand::id),
+        makeMenuItem(AddFretboardDiagramCommand::id),
         makeSeparator(),
-        makeMenuItem(INSERT_FRETFRAME_COMMAND, TranslatableString("appshell/menu/add/chordandfret", "Fretboard diagram legend"))
+        makeMenuItem(InsertFretFrameCommand::id, TranslatableString("appshell/menu/add/chordandfret", "Fretboard diagram legend"))
     };
 
     return items;
@@ -192,32 +192,32 @@ MenuItem* AppMenuModel::makeFileMenu()
     bool openRecentEnabled = !recentSubMenuItems.isEmpty();
 
     MenuItemList fileItems {
-        makeMenuItem(PROJECT_NEW_COMMAND),
-        makeMenuItem(PROJECT_OPEN_COMMAND),
+        makeMenuItem(NewCommand::id),
+        makeMenuItem(OpenCommand::id),
         makeMenu(TranslatableString("appshell/menu/file", "Open &recent"), recentSubMenuItems, "menu-file-open", openRecentEnabled),
-        makeMenuItem(PROJECT_CLOSE_COMMAND),
+        makeMenuItem(CloseCommand::id),
         makeSeparator(),
-        makeMenuItem(PROJECT_SAVE_COMMAND),
-        makeMenuItem(PROJECT_SAVE_AS_COMMAND),
-        makeMenuItem(PROJECT_SAVE_TO_CLOUD_COMMAND),
+        makeMenuItem(SaveCommand::id),
+        makeMenuItem(SaveAsCommand::id),
+        makeMenuItem(SaveToCloudCommand::id),
         makeMenu(TranslatableString("appshell/menu/file", "Save o&ther"), {
-            makeMenuItem(PROJECT_SAVE_A_COPY_COMMAND),
-            makeMenuItem(PROJECT_SAVE_SELECTION_COMMAND),
+            makeMenuItem(SaveACopyCommand::id),
+            makeMenuItem(SaveSelectionCommand::id),
         }),
         makeMenu(TranslatableString("appshell/menu/file", "Pu&blish online"), {
-            makeMenuItem(PROJECT_PUBLISH_COMMAND),
-            makeMenuItem(PROJECT_SHARE_AUDIO_COMMAND),
+            makeMenuItem(PublishCommand::id),
+            makeMenuItem(ShareAudioCommand::id),
         }),
         makeSeparator(),
-        makeMenuItem(PROJECT_CONVERT_TO_SCORE_COMMAND),
-        makeMenuItem(PROJECT_EXPORT_COMMAND),
+        makeMenuItem(ConvertToScoreCommand::id),
+        makeMenuItem(ExportCommand::id),
         makeSeparator(),
-        makeMenuItem(PROJECT_PROPERTIES_COMMAND),
-        makeMenuItem(OPEN_PARTS_COMMAND),
+        makeMenuItem(PropertiesCommand::id),
+        makeMenuItem(OpenPartsCommand::id),
         makeSeparator(),
-        makeMenuItem(PROJECT_PRINT_COMMAND),
+        makeMenuItem(PrintCommand::id),
         makeSeparator(),
-        makeMenuItem(APP_QUIT_COMMAND, MenuItemRole::QuitRole)
+        makeMenuItem(QuitCommand::id, MenuItemRole::QuitRole)
     };
 
     return makeMenu(TranslatableString("appshell/menu/file", "&File"), fileItems, "menu-file");
@@ -226,23 +226,23 @@ MenuItem* AppMenuModel::makeFileMenu()
 MenuItem* AppMenuModel::makeEditMenu()
 {
     MenuItemList editItems {
-        makeMenuItem(UNDO_COMMAND),
-        makeMenuItem(REDO_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_UNDO_HISTORY_COMMAND),
+        makeMenuItem(UndoCommand::id),
+        makeMenuItem(RedoCommand::id),
+        makeMenuItem(ToggleUndoHistoryDockCommand::id),
         makeSeparator(),
-        makeMenuItem(CUT_COMMAND),
-        makeMenuItem(COPY_COMMAND),
-        makeMenuItem(PASTE_COMMAND),
-        makeMenuItem(PASTE_HALF_COMMAND),
-        makeMenuItem(PASTE_DOUBLE_COMMAND),
-        makeMenuItem(COPY_PASTE_SWAP_COMMAND),
-        makeMenuItem(DELETE_COMMAND),
+        makeMenuItem(CutCommand::id),
+        makeMenuItem(CopyCommand::id),
+        makeMenuItem(PasteDefaultCommand::id),
+        makeMenuItem(PasteHalfCommand::id),
+        makeMenuItem(PasteDoubleCommand::id),
+        makeMenuItem(CopyPasteSwapCommand::id),
+        makeMenuItem(DeleteCommand::id),
         makeSeparator(),
         makeMenuItem(SelectAllCommand::id),
         makeMenuItem(SelectSectionCommand::id),
         makeMenuItem(SHOW_SEARCH_COMMAND),
         makeSeparator(),
-        makeMenuItem(APP_PREFERENCES_COMMAND, MenuItemRole::PreferencesRole)
+        makeMenuItem(PreferencesCommand::id, MenuItemRole::PreferencesRole)
     };
 
     return makeMenu(TranslatableString("appshell/menu/edit", "&Edit"), editItems, "menu-edit");
@@ -258,13 +258,13 @@ void AppMenuModel::updateUndoRedoItems()
 {
     auto stack = undoStack();
 
-    MenuItem& undoItem = findItem(UNDO_COMMAND);
+    MenuItem& undoItem = findItem(UndoCommand::id);
     const TranslatableString undoActionName = stack ? stack->topMostUndoActionName() : TranslatableString();
     undoItem.setTitle(undoActionName.isEmpty()
                       ? TranslatableString("action", "Undo")
                       : TranslatableString("action", "Undo ‘%1’").arg(undoActionName));
 
-    MenuItem& redoItem = findItem(REDO_COMMAND);
+    MenuItem& redoItem = findItem(RedoCommand::id);
     const TranslatableString redoActionName = stack ? stack->topMostRedoActionName() : TranslatableString();
     redoItem.setTitle(redoActionName.isEmpty()
                       ? TranslatableString("action", "Redo")
@@ -275,41 +275,41 @@ MenuItem* AppMenuModel::makeViewMenu()
 {
     MenuItemList viewItems {
 #ifndef Q_OS_MAC
-        makeMenuItem(APP_FULLSCREEN_COMMAND),
+        makeMenuItem(FullScreenCommand::id),
 #endif
-        makeMenuItem(DOCK_TOGGLE_PALETTES_COMMAND),
-        makeMenuItem(TOGGLE_MASTER_PALETTE_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_INSTRUMENTS_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_PROPERTIES_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_SELECTION_FILTER_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_UNDO_HISTORY_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_NAVIGATOR_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_BRAILLE_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_TIMELINE_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_MIXER_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_PIANO_KEYBOARD_COMMAND),
-        makeMenuItem(DOCK_TOGGLE_PERCUSSION_COMMAND),
-        makeMenuItem(OPEN_PLAYBACK_SETUP_COMMAND),
+        makeMenuItem(TogglePalettesDockCommand::id),
+        makeMenuItem(ToggleMasterPaletteCommand::id),
+        makeMenuItem(ToggleInstrumentsDockCommand::id),
+        makeMenuItem(TogglePropertiesDockCommand::id),
+        makeMenuItem(ToggleSelectionFilterDockCommand::id),
+        makeMenuItem(ToggleUndoHistoryDockCommand::id),
+        makeMenuItem(ToggleNavigatorDockCommand::id),
+        makeMenuItem(ToggleBrailleDockCommand::id),
+        makeMenuItem(ToggleTimelineDockCommand::id),
+        makeMenuItem(ToggleMixerDockCommand::id),
+        makeMenuItem(TogglePianoKeyboardDockCommand::id),
+        makeMenuItem(TogglePercussionDockCommand::id),
+        makeMenuItem(OpenPlaybackSetupCommand::id),
         makeSeparator(),
         makeMenu(TranslatableString("appshell/menu/view", "&Toolbars"), {
-            makeMenuItem(DOCK_TOGGLE_PLAYBACK_COMMAND),
-            makeMenuItem(DOCK_TOGGLE_NOTEINPUT_COMMAND),
-            makeMenuItem(DOCK_TOGGLE_STATUSBAR_COMMAND)
+            makeMenuItem(TogglePlaybackDockCommand::id),
+            makeMenuItem(ToggleNoteInputDockCommand::id),
+            makeMenuItem(ToggleStatusBarDockCommand::id)
         }, "menu-toolbars"),
 #ifdef MUSE_MODULE_WORKSPACE
         makeMenu(TranslatableString("appshell/menu/view", "W&orkspaces"), m_workspacesMenuModel->items(), "menu-workspaces"),
 #endif
         makeSeparator(),
         makeMenu(TranslatableString("appshell/menu/view", "&Show"), {
-            makeMenuItem(SHOW_INVISIBLE_COMMAND),
-            makeMenuItem(SHOW_UNPRINTABLE_COMMAND),
-            makeMenuItem(SHOW_FRAMES_COMMAND),
-            makeMenuItem(SHOW_PAGEBORDERS_COMMAND),
-            makeMenuItem(SHOW_IRREGULAR_COMMAND),
-            makeMenuItem(SHOW_SOUNDFLAGS_COMMAND),
+            makeMenuItem(ShowInvisibleCommand::id),
+            makeMenuItem(ShowUnprintableCommand::id),
+            makeMenuItem(ShowFramesCommand::id),
+            makeMenuItem(ShowPageBordersCommand::id),
+            makeMenuItem(ShowIrregularCommand::id),
+            makeMenuItem(ShowSoundFlagsCommand::id),
         }, "menu-show"),
         makeSeparator(),
-        makeMenuItem(DOCK_RESTORE_DEFAULT_LAYOUT_COMMAND),
+        makeMenuItem(RestoreDefaultLayoutCommand::id),
     };
 
     return makeMenu(TranslatableString("appshell/menu/view", "&View"), viewItems, "menu-view");
@@ -336,23 +336,23 @@ MenuItem* AppMenuModel::makeAddMenu()
 MenuItem* AppMenuModel::makeFormatMenu()
 {
     MenuItemList formatItems {
-        makeMenuItem(OPEN_EDIT_STYLE_COMMAND),
-        makeMenuItem(OPEN_PAGE_SETTINGS_COMMAND),
+        makeMenuItem(OpenEditStyleCommand::id),
+        makeMenuItem(OpenPageSettingsCommand::id),
         makeSeparator(),
-        makeMenuItem(OPEN_BREAKS_COMMAND),
+        makeMenuItem(OpenBreaksCommand::id),
         makeMenu(TranslatableString("appshell/menu/format", "Str&etch"), {
-            makeMenuItem(STRETCH_INCREASE_COMMAND),
-            makeMenuItem(STRETCH_DECREASE_COMMAND),
-            makeMenuItem(STRETCH_RESET_COMMAND)
+            makeMenuItem(IncreaseStretchCommand::id),
+            makeMenuItem(DecreaseStretchCommand::id),
+            makeMenuItem(ResetStretchCommand::id)
         }, "menu-stretch"),
         makeSeparator(),
-        makeMenuItem(RESET_TEXT_STYLE_OVERRIDES_COMMAND),
-        makeMenuItem(RESET_BEAMS_COMMAND),
-        makeMenuItem(RESET_SHAPES_AND_POSITIONS_COMMAND),
-        makeMenuItem(RESET_TO_DEFAULT_LAYOUT_COMMAND),
+        makeMenuItem(ResetTextStyleOverridesCommand::id),
+        makeMenuItem(ResetBeamsCommand::id),
+        makeMenuItem(ResetShapesAndPositionsCommand::id),
+        makeMenuItem(ResetToDefaultLayoutCommand::id),
         makeSeparator(),
-        makeMenuItem(LOAD_STYLE_COMMAND),
-        makeMenuItem(SAVE_STYLE_COMMAND)
+        makeMenuItem(LoadStyleCommand::id),
+        makeMenuItem(SaveStyleCommand::id)
     };
 
     return makeMenu(TranslatableString("appshell/menu/format", "F&ormat"), formatItems, "menu-format");
@@ -361,41 +361,41 @@ MenuItem* AppMenuModel::makeFormatMenu()
 MenuItem* AppMenuModel::makeToolsMenu()
 {
     MenuItemList toolsItems {
-        makeMenuItem(OPEN_TRANSPOSE_COMMAND),
+        makeMenuItem(OpenTransposeCommand::id),
         makeSeparator(),
-        makeMenuItem(STAFF_EXPLODE_COMMAND),
-        makeMenuItem(STAFF_IMPLODE_COMMAND),
-        makeMenuItem(OPEN_REALIZECHORDSYMBOLS_COMMAND),
+        makeMenuItem(StaffExplodeCommand::id),
+        makeMenuItem(StaffImplodeCommand::id),
+        makeMenuItem(OpenRealizeChordSymbolsCommand::id),
         makeMenu(TranslatableString("appshell/menu/tools", "&Voices"), {
-            makeMenuItem(SWAP_VOICE_X12_COMMAND),
-            makeMenuItem(SWAP_VOICE_X13_COMMAND),
-            makeMenuItem(SWAP_VOICE_X14_COMMAND),
-            makeMenuItem(SWAP_VOICE_X23_COMMAND),
-            makeMenuItem(SWAP_VOICE_X24_COMMAND),
-            makeMenuItem(SWAP_VOICE_X34_COMMAND)
+            makeMenuItem(SwapVoice12Command::id),
+            makeMenuItem(SwapVoice13Command::id),
+            makeMenuItem(SwapVoice14Command::id),
+            makeMenuItem(SwapVoice23Command::id),
+            makeMenuItem(SwapVoice24Command::id),
+            makeMenuItem(SwapVoice34Command::id)
         }, "menu-voices"),
         makeMenu(TranslatableString("appshell/menu/tools", "&Measures"), {
-            makeMenuItem(SPLIT_MEASURE_COMMAND),
-            makeMenuItem(JOIN_MEASURES_COMMAND)
+            makeMenuItem(SplitMeasureCommand::id),
+            makeMenuItem(JoinMeasuresCommand::id)
         }, "menu-tools-measures"),
-        makeMenuItem(REMOVE_SELECTED_RANGE_COMMAND),
+        makeMenuItem(RemoveSelectedRangeCommand::id),
         makeSeparator(),
-        makeMenuItem(SLASH_FILL_COMMAND),
-        makeMenuItem(SLASH_RHYTHM_COMMAND),
+        makeMenuItem(SlashFillCommand::id),
+        makeMenuItem(SlashRhythmCommand::id),
         makeSeparator(),
-        makeMenuItem(PITCH_SPELL_SHARPS_COMMAND),
-        makeMenuItem(PITCH_SPELL_FLATS_COMMAND),
+        makeMenuItem(RespellPitchesSharpsCommand::id),
+        makeMenuItem(RespellPitchesFlatsCommand::id),
         makeMenu(TranslatableString("appshell/menu/tools", "Enharmonic spelling"), {
-            makeMenuItem(ENHARMONIC_SPELL_BOTH_COMMAND),
-            makeMenuItem(ENHARMONIC_SPELL_CURRENT_COMMAND),
-            makeMenuItem(PITCH_SPELL_COMMAND),
+            makeMenuItem(ChangeEnharmonicSpellingBothCommand::id),
+            makeMenuItem(ChangeEnharmonicSpellingCurrentCommand::id),
+            makeMenuItem(OptimizeEnharmonicSpellingCommand::id),
         }, "menu-enharmonic-spelling"),
         makeSeparator(),
-        makeMenuItem(REGROUP_RHYTHMS_COMMAND),
-        makeMenuItem(RESEQUENCE_REHEARSAL_MARKS_COMMAND),
+        makeMenuItem(RegroupRhythmsCommand::id),
+        makeMenuItem(ResequenceRehearsalMarksCommand::id),
         makeSeparator(),
-        makeMenuItem(COPY_LYRICS_COMMAND),
-        makeMenuItem(REMOVE_EMPTY_TRAILING_MEASURES_COMMAND),
+        makeMenuItem(CopyLyricsCommand::id),
+        makeMenuItem(RemoveEmptyTrailingMeasuresCommand::id),
     };
 
     return makeMenu(TranslatableString("appshell/menu/tools", "&Tools"), toolsItems, "menu-tools");
@@ -404,7 +404,7 @@ MenuItem* AppMenuModel::makeToolsMenu()
 muse::uicomponents::MenuItemList AppMenuModel::makeExtensionsSubitems()
 {
     MenuItemList subitems {
-        makeMenuItem(APP_EXTENSIONS_COMMAND),
+        makeMenuItem(ExtensionsCommand::id),
     };
 
     MenuItemList extensions = makeExtensionsItems();
@@ -427,12 +427,12 @@ MenuItem* AppMenuModel::makeHelpMenu(bool addDiagnosticsSubMenu)
     MenuItemList helpItems;
 
     if (updateConfiguration()->isAppUpdatable()) {
-        helpItems << makeMenuItem(UPDATE_CHECK_COMMAND);
+        helpItems << makeMenuItem(CheckForUpdateCommand::id);
         helpItems << makeSeparator();
     }
 
-    helpItems << makeMenuItem(APP_ONLINE_HANDBOOK_COMMAND);
-    helpItems << makeMenuItem(APP_ASK_HELP_COMMAND);
+    helpItems << makeMenuItem(OnlineHandbookCommand::id);
+    helpItems << makeMenuItem(AskHelpCommand::id);
     helpItems << makeSeparator();
 
     if (addDiagnosticsSubMenu) {
@@ -440,20 +440,20 @@ MenuItem* AppMenuModel::makeHelpMenu(bool addDiagnosticsSubMenu)
         helpItems << makeSeparator();
     }
 
-    helpItems << makeMenuItem(APP_ABOUT_MUSESCORE_COMMAND, MenuItemRole::AboutRole);
-    helpItems << makeMenuItem(APP_ABOUT_QT_COMMAND, MenuItemRole::AboutQtRole);
-    helpItems << makeMenuItem(APP_ABOUT_MUSICXML_COMMAND);
-    helpItems << makeMenuItem(APP_ACCESSIBILITY_STATEMENT_COMMAND);
+    helpItems << makeMenuItem(AboutMuseScoreCommand::id, MenuItemRole::AboutRole);
+    helpItems << makeMenuItem(AboutQtCommand::id, MenuItemRole::AboutQtRole);
+    helpItems << makeMenuItem(AboutMusicXmlCommand::id);
+    helpItems << makeMenuItem(AccessibilityStatementCommand::id);
     helpItems << makeSeparator();
 
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     if (isMuseSamplerModuleAdded()) {
-        helpItems << makeMenuItem(CLEAR_ONLINESOUNDS_CACHE_COMMAND);
+        helpItems << makeMenuItem(ClearOnlineSoundsCacheCommand::id);
         helpItems << makeSeparator();
     }
 #endif
 
-    helpItems << makeMenuItem(APP_REVERT_TO_FACTORY_COMMAND);
+    helpItems << makeMenuItem(RevertToFactoryCommand::id);
 
     return makeMenu(TranslatableString("appshell/menu/help", "&Help"), helpItems, "menu-help");
 }
@@ -461,78 +461,81 @@ MenuItem* AppMenuModel::makeHelpMenu(bool addDiagnosticsSubMenu)
 MenuItem* AppMenuModel::makeDiagnosticsMenu()
 {
     MenuItemList items {
-        makeMenuItem(DIAGNOSTICS_SAVE_FILES_COMMAND),
-        makeMenuItem(RELOAD_PLAYBACK_CACHE_COMMAND),
-        makeMenu(TranslatableString("appshell/menu/diagnostics", "&System"), {
-            makeMenuItem(DIAGNOSTICS_SHOW_PATHS_COMMAND),
-            makeMenuItem(DIAGNOSTICS_SHOW_GRAPHICSINFO_COMMAND),
-            makeMenuItem(DIAGNOSTICS_SHOW_PROFILER_COMMAND),
-        }, "menu-system")
+        makeMenuItem(SaveFilesCommand::id),
+        makeMenuItem(ReloadPlaybackCacheCommand::id),
+        makeMenu(TranslatableString("appshell/menu/diagnostics", "&System"), makeItems({
+            ShowPathsCommand::id,
+            ShowGraphicsInfoCommand::id,
+            ShowProfilerCommand::id
+        }), "menu-system")
     };
 
     if (isMuseSamplerModuleAdded()) {
         MenuItemList museSamplerItems {
-            makeMenuItem(MUSESAMPLER_CHECK_COMMAND),
+            makeMenuItem(CheckCommand::id),
         };
 
         if (globalConfiguration()->devModeEnabled()) {
-            museSamplerItems << makeMenuItem(MUSESAMPLER_RELOAD_COMMAND);
+            museSamplerItems << makeMenuItem(ReloadCommand::id);
         }
 
         items << makeMenu(TranslatableString("appshell/menu/diagnostics", "&MuseSampler"), museSamplerItems, "menu-musesampler");
     }
 
     if (globalConfiguration()->devModeEnabled()) {
-        MenuItemList actionsItems {
-            makeMenuItem(DIAGNOSTICS_SHOW_ACTIONS_COMMAND),
-            makeMenuItem(DIAGNOSTICS_SHOW_RCOMMANDS_COMMAND)
-        };
+        MenuItemList actionsItems = makeItems({
+            ShowActionsCommand::id,
+            ShowRCommandsCommand::id
+        });
 
-        MenuItemList accessibilityItems {
-            makeMenuItem(DIAGNOSTICS_SHOW_NAVIGATION_TREE_COMMAND),
-            makeMenuItem(DIAGNOSTICS_SHOW_ACCESSIBLE_TREE_COMMAND),
-            makeMenuItem(DIAGNOSTICS_DUMP_ACCESSIBLE_TREE_COMMAND),
-        };
+        MenuItemList accessibilityItems = makeItems({
+            ShowNavigationTreeCommand::id,
+            ShowAccessibleTreeCommand::id,
+            DumpAccessibleTreeCommand::id
+        });
 
-        MenuItemList engravingItems {
-            makeMenuItem(DIAGNOSTICS_SHOW_ENGRAVING_ELEMENTS_COMMAND),
-            makeMenuItem(DIAGNOSTICS_SHOW_ENGRAVING_UNDOSTACK_COMMAND),
-            makeMenuItem(DIAGNOSTICS_SHOW_ENGRAVING_STYLE_COMMAND),
-            makeSeparator(),
-            makeMenuItem(SHOW_ELEMENT_BOUNDING_RECTS_COMMAND),
-            makeMenuItem(COLOR_ELEMENT_SHAPES_COMMAND),
-            makeMenuItem(SHOW_SEGMENT_SHAPES_COMMAND),
-            makeMenuItem(COLOR_SEGMENT_SHAPES_COMMAND),
-            makeMenuItem(SHOW_SKYLINES_COMMAND),
-            makeMenuItem(SHOW_SYSTEM_BOUNDING_RECTS_COMMAND),
-            makeMenuItem(SHOW_ELEMENT_MASKS_COMMAND),
-            makeMenuItem(SHOW_GAP_RESTS_COMMAND),
-            makeMenuItem(SHOW_LINE_ATTACH_POINTS_COMMAND),
-            makeMenuItem(MARK_EMPTY_STAFF_COMMAND),
-            makeMenuItem(SHOW_ORIGIN_AND_COMBINED_COMMAND),
-            makeMenuItem(MARK_CORRUPTED_MEASURES_COMMAND),
-            makeMenuItem(CHECK_FOR_SCORE_CORRUPTIONS_COMMAND)
-        };
+        MenuItemList engravingItems = makeItems({
+            {
+                ShowEngravingElementsCommand::id,
+                ShowEngravingUndoStackCommand::id,
+                ShowEngravingStyleCommand::id
+            },
+            {
+                SHOW_ELEMENT_BOUNDING_RECTS_COMMAND,
+                COLOR_ELEMENT_SHAPES_COMMAND,
+                SHOW_SEGMENT_SHAPES_COMMAND,
+                COLOR_SEGMENT_SHAPES_COMMAND,
+                SHOW_SKYLINES_COMMAND,
+                SHOW_SYSTEM_BOUNDING_RECTS_COMMAND,
+                SHOW_ELEMENT_MASKS_COMMAND,
+                SHOW_GAP_RESTS_COMMAND,
+                SHOW_LINE_ATTACH_POINTS_COMMAND,
+                MARK_EMPTY_STAFF_COMMAND,
+                SHOW_ORIGIN_AND_COMBINED_COMMAND,
+                MARK_CORRUPTED_MEASURES_COMMAND,
+                CheckForScoreCorruptionsCommand::id
+            }
+        });
 
         MenuItemList extensionsItems {
             makeMenuItem(OPEN_APIDUMP_COMMAND),
         };
 
         MenuItemList testflowItems {
-            makeMenuItem(TESTFLOW_OPEN_SCRIPTS_COMMAND),
+            makeMenuItem(OpenScriptsCommand::id),
         };
 
 #ifdef MUSE_MODULE_VST
-        MenuItemList vstItems {
-            makeMenuItem(VST_USE_OLDVIEW_COMMAND),
-            makeMenuItem(VST_USE_NEWVIEW_COMMAND),
-        };
+        MenuItemList vstItems = makeItems({
+            UseOldViewCommand::id,
+            UseNewViewCommand::id
+        });
 #endif
 
-        MenuItemList audioItems {
-            makeMenuItem(AUDIO_DEV_USE_DRIVER_MODE_COMMAND),
-            makeMenuItem(AUDIO_DEV_USE_HYBRID_MODE_COMMAND),
-        };
+        MenuItemList audioItems = makeItems({
+            UseDriverModeCommand::id,
+            UseHybridModeCommand::id
+        });
 
         items << makeMenu(TranslatableString("appshell/menu/diagnostics", "A&ctions"), actionsItems, "menu-diagnostics-actions")
               << makeMenu(TranslatableString("appshell/menu/diagnostics",
@@ -558,9 +561,10 @@ MenuItemList AppMenuModel::makeRecentSubMenuItems()
     const RecentFilesList& recentFiles = recentFilesController()->recentFilesList();
 
     for (const RecentFile& file : recentFiles) {
-        rcommand::CommandQuery query(PROJECT_OPEN_COMMAND);
-        query.set("url", Val(file.path.toQUrl().toString().toStdString()));
-        query.set("display_name", Val(file.displayNameOverride.toStdString()));
+        OpenCommand openCommand;
+        openCommand.url = file.path.toQUrl().toString().toStdString();
+        openCommand.displayName = file.displayNameOverride.toStdString();
+        rcommand::CommandQuery query = rcommand::make_query(OpenCommand::id, rcommand::toInputParams(openCommand));
 
         MenuItem* item = new MenuItem(this);
         item->setCommandQuery(query);
@@ -577,7 +581,7 @@ MenuItemList AppMenuModel::makeRecentSubMenuItems()
 
     if (!items.empty()) {
         items << makeSeparator()
-              << makeMenuItem(PROJECT_CLEAR_RECENT_COMMAND);
+              << makeMenuItem(ClearRecentCommand::id);
     }
 
     return items;
@@ -585,103 +589,93 @@ MenuItemList AppMenuModel::makeRecentSubMenuItems()
 
 MenuItemList AppMenuModel::makeNotesItems()
 {
-    MenuItemList items {
-        makeMenuItem(TOGGLE_NOTE_INPUT_COMMAND),
-        makeSeparator(),
-        makeMenuItem(ENTER_NOTE_C_COMMAND),
-        makeMenuItem(ENTER_NOTE_D_COMMAND),
-        makeMenuItem(ENTER_NOTE_E_COMMAND),
-        makeMenuItem(ENTER_NOTE_F_COMMAND),
-        makeMenuItem(ENTER_NOTE_G_COMMAND),
-        makeMenuItem(ENTER_NOTE_A_COMMAND),
-        makeMenuItem(ENTER_NOTE_B_COMMAND),
-        makeSeparator(),
-        makeMenuItem(ADD_NOTE_C_COMMAND),
-        makeMenuItem(ADD_NOTE_D_COMMAND),
-        makeMenuItem(ADD_NOTE_E_COMMAND),
-        makeMenuItem(ADD_NOTE_F_COMMAND),
-        makeMenuItem(ADD_NOTE_G_COMMAND),
-        makeMenuItem(ADD_NOTE_A_COMMAND),
-        makeMenuItem(ADD_NOTE_B_COMMAND),
-    };
-
-    return items;
+    return makeItems({
+        {
+            ToggleNoteInputDefaultCommand::id
+        },
+        {
+            AddNoteC_ToNextChordCommand::id,
+            AddNoteD_ToNextChordCommand::id,
+            AddNoteE_ToNextChordCommand::id,
+            AddNoteF_ToNextChordCommand::id,
+            AddNoteG_ToNextChordCommand::id,
+            AddNoteA_ToNextChordCommand::id,
+            AddNoteB_ToNextChordCommand::id
+        },
+        {
+            AddNoteC_ToCurrentChordCommand::id,
+            AddNoteD_ToCurrentChordCommand::id,
+            AddNoteE_ToCurrentChordCommand::id,
+            AddNoteF_ToCurrentChordCommand::id,
+            AddNoteG_ToCurrentChordCommand::id,
+            AddNoteA_ToCurrentChordCommand::id,
+            AddNoteB_ToCurrentChordCommand::id
+        }
+    });
 }
 
 MenuItemList AppMenuModel::makeIntervalsItems()
 {
-    MenuItemList items {
-        makeMenuItem(ADD_INTERVAL_PLUS_1_COMMAND),
-        makeMenuItem(ADD_INTERVAL_PLUS_2_COMMAND),
-        makeMenuItem(ADD_INTERVAL_PLUS_3_COMMAND),
-        makeMenuItem(ADD_INTERVAL_PLUS_4_COMMAND),
-        makeMenuItem(ADD_INTERVAL_PLUS_5_COMMAND),
-        makeMenuItem(ADD_INTERVAL_PLUS_6_COMMAND),
-        makeMenuItem(ADD_INTERVAL_PLUS_7_COMMAND),
-        makeMenuItem(ADD_INTERVAL_PLUS_8_COMMAND),
-        makeMenuItem(ADD_INTERVAL_PLUS_9_COMMAND),
-        makeMenuItem(ADD_INTERVAL_PLUS_10_COMMAND),
-        makeSeparator(),
-        makeMenuItem(ADD_INTERVAL_MINUS_2_COMMAND),
-        makeMenuItem(ADD_INTERVAL_MINUS_3_COMMAND),
-        makeMenuItem(ADD_INTERVAL_MINUS_4_COMMAND),
-        makeMenuItem(ADD_INTERVAL_MINUS_5_COMMAND),
-        makeMenuItem(ADD_INTERVAL_MINUS_6_COMMAND),
-        makeMenuItem(ADD_INTERVAL_MINUS_7_COMMAND),
-        makeMenuItem(ADD_INTERVAL_MINUS_8_COMMAND),
-        makeMenuItem(ADD_INTERVAL_MINUS_9_COMMAND),
-        makeMenuItem(ADD_INTERVAL_MINUS_10_COMMAND)
-    };
-
-    return items;
+    return makeItems({
+        {
+            AddInterval1Command::id,
+            AddInterval2Command::id,
+            AddInterval3Command::id,
+            AddInterval4Command::id,
+            AddInterval5Command::id,
+            AddInterval6Command::id,
+            AddInterval7Command::id,
+            AddInterval8Command::id,
+            AddInterval9Command::id,
+            AddInterval10Command::id
+        },
+        {
+            AddIntervalMinus2Command::id,
+            AddIntervalMinus3Command::id,
+            AddIntervalMinus4Command::id,
+            AddIntervalMinus5Command::id,
+            AddIntervalMinus6Command::id,
+            AddIntervalMinus7Command::id,
+            AddIntervalMinus8Command::id,
+            AddIntervalMinus9Command::id,
+            AddIntervalMinus10Command::id
+        }
+    });
 }
 
 MenuItemList AppMenuModel::makeTupletsItems()
 {
-    MenuItemList items {
-        makeMenuItem(ADD_DUPLET_COMMAND),
-        makeMenuItem(ADD_TRIPLET_COMMAND),
-        makeMenuItem(ADD_QUADRUPLET_COMMAND),
-        makeMenuItem(ADD_QUINTUPLET_COMMAND),
-        makeMenuItem(ADD_SEXTUPLET_COMMAND),
-        makeMenuItem(ADD_SEPTUPLET_COMMAND),
-        makeMenuItem(ADD_OCTUPLET_COMMAND),
-        makeMenuItem(ADD_NONUPLET_COMMAND),
-        makeMenuItem(OPEN_TUPLET_CONFIGURE_COMMAND)
-    };
-
-    return items;
+    return makeItems({
+        AddDupletCommand::id,
+        AddTripletCommand::id,
+        AddQuadrupletCommand::id,
+        AddQuintupletCommand::id,
+        AddSextupletCommand::id,
+        AddSeptupletCommand::id,
+        AddOctupletCommand::id,
+        AddNonupletCommand::id,
+        OpenTupletConfigureCommand::id
+    });
 }
 
 MenuItemList AppMenuModel::makeMeasuresItems()
 {
-    MenuItemList items {
-        makeMenuItem(INSERT_MEASURE_COMMAND),
-        makeMenuItem(APPEND_MEASURE_COMMAND),
-        makeSeparator(),
-        makeMenuItem(INSERT_MEASURES_COMMAND),
-        makeMenuItem(INSERT_MEASURES_AFTER_SELECTION_COMMAND),
-        makeSeparator(),
-        makeMenuItem(INSERT_MEASURES_AT_START_OF_SCORE_COMMAND),
-        makeMenuItem(APPEND_MEASURES_COMMAND)
-    };
-
-    return items;
+    return makeItems(MEASURES_MENU_COMMANDS);
 }
 
 MenuItemList AppMenuModel::makeFramesItems()
 {
     MenuItemList items {
-        makeMenuItem(INSERT_HBOX_COMMAND),
-        makeMenuItem(INSERT_VBOX_COMMAND),
-        makeMenuItem(INSERT_TEXTFRAME_COMMAND),
-        makeMenuItem(INSERT_FRETFRAME_COMMAND),
+        makeMenuItem(InsertHBoxCommand::id),
+        makeMenuItem(InsertVBoxCommand::id),
+        makeMenuItem(InsertTextFrameCommand::id),
+        makeMenuItem(InsertFretFrameCommand::id),
         makeSeparator(),
         makeMenu(TranslatableString("notation", "Insert at end of score"), {
-            makeMenuItem(APPEND_HBOX_COMMAND),
-            makeMenuItem(APPEND_VBOX_COMMAND),
-            makeMenuItem(APPEND_TEXTFRAME_COMMAND),
-            makeMenuItem(APPEND_FRETFRAME_COMMAND)
+            makeMenuItem(AppendHBoxCommand::id),
+            makeMenuItem(AppendVBoxCommand::id),
+            makeMenuItem(AppendTextFrameCommand::id),
+            makeMenuItem(AppendFretFrameCommand::id)
         })
     };
 
@@ -690,45 +684,46 @@ MenuItemList AppMenuModel::makeFramesItems()
 
 MenuItemList AppMenuModel::makeTextItems()
 {
-    MenuItemList items {
-        makeMenuItem(ADD_TITLE_TEXT_COMMAND),
-        makeMenuItem(ADD_SUBTITLE_TEXT_COMMAND),
-        makeMenuItem(ADD_COMPOSER_TEXT_COMMAND),
-        makeMenuItem(ADD_LYRICIST_TEXT_COMMAND),
-        makeMenuItem(ADD_PART_TEXT_COMMAND),
-        makeSeparator(),
-        makeMenuItem(ADD_SYSTEM_TEXT_COMMAND),
-        makeMenuItem(ADD_STAFF_TEXT_COMMAND),
-        makeMenuItem(ADD_DYNAMIC_COMMAND),
-        makeMenuItem(ADD_EXPRESSION_TEXT_COMMAND),
-        makeMenuItem(ADD_REHEARSALMARK_TEXT_COMMAND),
-        makeMenuItem(ADD_INSTRUMENT_CHANGE_TEXT_COMMAND),
-        makeMenuItem(ADD_FINGERING_TEXT_COMMAND),
-        makeSeparator(),
-        makeMenuItem(ADD_STICKING_TEXT_COMMAND),
-        makeMenuItem(ADD_CHORD_TEXT_COMMAND),
-        makeMenuItem(ADD_ROMAN_NUMERAL_TEXT_COMMAND),
-        makeMenuItem(ADD_NASHVILLE_NUMBER_TEXT_COMMAND),
-        makeMenuItem(ADD_LYRICS_COMMAND),
-        makeMenuItem(ADD_FIGURED_BASS_COMMAND),
-        makeMenuItem(ADD_TEMPO_COMMAND)
-    };
-
-    return items;
+    return makeItems({
+        {
+            AddTitleTextCommand::id,
+            AddSubtitleTextCommand::id,
+            AddComposerTextCommand::id,
+            AddLyricistTextCommand::id,
+            AddPartTextCommand::id
+        },
+        {
+            AddSystemTextCommand::id,
+            AddStaffTextCommand::id,
+            AddDynamicCommand::id,
+            AddExpressionTextCommand::id,
+            AddRehearsalMarkTextCommand::id,
+            AddInstrumentChangeTextCommand::id,
+            AddFingeringTextCommand::id
+        },
+        {
+            AddStickingTextCommand::id,
+            AddChordTextCommand::id,
+            AddRomanNumeralTextCommand::id,
+            AddNashvilleNumberTextCommand::id,
+            AddLyricsCommand::id,
+            AddFiguredBassCommand::id,
+            AddTempoCommand::id
+        }
+    });
 }
 
 MenuItemList AppMenuModel::makeLinesItems()
 {
-    MenuItemList items {
-        makeMenuItem(ADD_SLUR_COMMAND),
-        makeMenuItem(ADD_HAIRPIN_COMMAND),
-        makeMenuItem(ADD_HAIRPIN_REVERSE_COMMAND),
-        makeMenuItem(ADD_OTTAVA_8VA_COMMAND),
-        makeMenuItem(ADD_OTTAVA_8VB_COMMAND),
-        makeMenuItem(ADD_NOTELINE_COMMAND)
-    };
-
-    return items;
+    return makeItems({
+        AddSlurCommand::id,
+        AddHairpinCrescendoCommand::id,
+        AddHairpinDiminuendoCommand::id,
+        AddOttava8vaCommand::id,
+        AddOttava8vbCommand::id,
+        AddNoteLineCommand::id,
+        AddBoxLineCommand::id
+    });
 }
 
 MenuItemList AppMenuModel::makeExtensionsItems()

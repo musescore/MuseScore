@@ -32,7 +32,7 @@
 
 using namespace mu::engraving;
 
-static const String RWUNDORESET_DATA_DIR("readwriteundoreset_data/");
+static const muse::io::path_t RWUNDORESET_DATA_DIR("readwriteundoreset_data/");
 
 class Engraving_ReadWriteUndoResetTests : public ::testing::Test
 {
@@ -40,15 +40,15 @@ class Engraving_ReadWriteUndoResetTests : public ::testing::Test
 
 TEST_F(Engraving_ReadWriteUndoResetTests, testReadWriteResetPositions)
 {
-    std::vector<const char16_t*> files = {
-        u"barlines",
-        u"slurs",
-        u"mmrestBarlineTextLinks" // see issue #296426
+    const std::vector<muse::io::path_t> files = {
+        "barlines",
+        "slurs",
+        "mmrestBarlineTextLinks" // see issue #296426
     };
 
-    for (const char16_t* file : files) {
-        String readFile(RWUNDORESET_DATA_DIR + file + u".mscx");
-        String writeFile(String(file) + u"-undoreset-test.mscx");
+    for (const muse::io::path_t& file : files) {
+        muse::io::path_t readFile(RWUNDORESET_DATA_DIR + file + ".mscx");
+        muse::io::path_t writeFile(file + "-undoreset-test.mscx");
 
         MasterScore* score = ScoreRW::readScore(readFile);
         ASSERT_TRUE(score);
@@ -75,12 +75,12 @@ TEST_F(Engraving_ReadWriteUndoResetTests, testReadWriteResetPositions)
 
 TEST_F(Engraving_ReadWriteUndoResetTests, testMMRestLinksRecreateMMRest)
 {
-    const String file("mmrestBarlineTextLinks");
+    const muse::io::path_t file("mmrestBarlineTextLinks");
 
-    String readFile(RWUNDORESET_DATA_DIR + file + u".mscx");
-    String writeFile(file + u"-recreate-mmrest-test.mscx");
-    String disableMMRestRefFile(RWUNDORESET_DATA_DIR + file + u"-disable-mmrest-ref.mscx");
-    String recreateMMRestRefFile(RWUNDORESET_DATA_DIR + file + u"-recreate-mmrest-ref.mscx");
+    muse::io::path_t readFile(RWUNDORESET_DATA_DIR + file + ".mscx");
+    muse::io::path_t writeFile(file + "-recreate-mmrest-test.mscx");
+    muse::io::path_t disableMMRestRefFile(RWUNDORESET_DATA_DIR + file + "-disable-mmrest-ref.mscx");
+    muse::io::path_t recreateMMRestRefFile(RWUNDORESET_DATA_DIR + file + "-recreate-mmrest-ref.mscx");
 
     MasterScore* score = ScoreRW::readScore(readFile);
     ASSERT_TRUE(score);

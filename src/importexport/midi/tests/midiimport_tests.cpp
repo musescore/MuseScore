@@ -28,6 +28,7 @@
 #include "global/io/path.h"
 #include "global/types/string.h"
 
+#include "engraving/compat/scoreaccess.h"
 #include "engraving/types/constants.h"
 #include "engraving/tests/utils/scorerw.h"
 #include "engraving/tests/utils/scorecomp.h"
@@ -49,7 +50,7 @@ using namespace mu::iex::midi;
 
 // forward declaration of private functions used in tests
 namespace mu::iex::midi {
-extern engraving::Err importMidi(engraving::MasterScore*, const QString& name);
+extern muse::Ret importMidi(engraving::MasterScore*, const QString& name);
 
 namespace MidiTuplet {
 bool isTupletAllowed(const TupletInfo& tupletInfo);
@@ -71,7 +72,7 @@ MaxLevel findMaxLevelBetween(const ReducedFraction& startTickInBar, const Reduce
 } // namespace Meter
 }
 
-static const String MIDI_IMPORT_DATA_DIR("midiimport_data");
+static const muse::io::path_t MIDI_IMPORT_DATA_DIR("midiimport_data");
 
 class MidiImportTests : public ::testing::Test
 {
@@ -79,8 +80,8 @@ protected:
     void dontSimplify(const char* file)
     {
         auto& opers = midiImportOperations;
-        opers.addNewMidiFile(midiFilePath(file));
-        MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(file));
+        opers.addNewMidiFile(midiFilePath(file).toQString());
+        MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(file).toQString());
         auto& data = *opers.data();
 
         data.trackOpers.simplifyDurations.setDefaultValue(false, false);
@@ -94,8 +95,8 @@ protected:
     void noTempoText(const char* file)
     {
         auto& opers = midiImportOperations;
-        opers.addNewMidiFile(midiFilePath(file));
-        MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(file));
+        opers.addNewMidiFile(midiFilePath(file).toQString());
+        MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(file).toQString());
         auto& data = *opers.data();
 
         data.trackOpers.showTempoText.setDefaultValue(false);
@@ -106,8 +107,8 @@ protected:
     void staffSplit(const char* file)
     {
         auto& opers = midiImportOperations;
-        opers.addNewMidiFile(midiFilePath(file));
-        MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(file));
+        opers.addNewMidiFile(midiFilePath(file).toQString());
+        MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(file).toQString());
         auto& data = *opers.data();
 
         data.trackOpers.doStaffSplit.setDefaultValue(true, false);
@@ -121,8 +122,8 @@ protected:
     void simplification(const char* file)
     {
         auto& opers = midiImportOperations;
-        opers.addNewMidiFile(midiFilePath(file));
-        MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(file));
+        opers.addNewMidiFile(midiFilePath(file).toQString());
+        MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(file).toQString());
         auto& data = *opers.data();
 
         data.trackOpers.doStaffSplit.setDefaultValue(false, false);
@@ -136,8 +137,8 @@ protected:
     void voiceSeparation(const char* file, bool simplify = false)
     {
         auto& opers = midiImportOperations;
-        opers.addNewMidiFile(midiFilePath(file));
-        MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(file));
+        opers.addNewMidiFile(midiFilePath(file).toQString());
+        MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(file).toQString());
         auto& data = *opers.data();
 
         data.trackOpers.doStaffSplit.setDefaultValue(false, false);
@@ -148,42 +149,36 @@ protected:
         importThenCompareWithRef(file);
     }
 
-    void importThenCompareWithRef(const char* file);
-    std::unique_ptr<engraving::MasterScore> importMidi(const String& fileName, engraving::Err* err = nullptr);
+    void importThenCompareWithRef(const io::path_t& fileName);
+    std::unique_ptr<engraving::MasterScore> importMidi(const io::path_t& path, engraving::Err* err = nullptr);
 
-    String midiFilePath(const char* file)
+    io::path_t midiFilePath(const io::path_t& fileName)
     {
-        return midiFilePath(String::fromUtf8(file));
-    }
-
-    String midiFilePath(const String fileName)
-    {
-        return engraving::ScoreRW::rootPath() + u"/" + MIDI_IMPORT_DATA_DIR + u"/" + fileName + u".mid";
+        return engraving::ScoreRW::rootPath().appendingComponent(MIDI_IMPORT_DATA_DIR).appendingComponent(fileName + ".mid");
     }
 };
 
-void MidiImportTests::importThenCompareWithRef(const char* file)
+void MidiImportTests::importThenCompareWithRef(const io::path_t& fileName)
 {
-    const String fileName = String::fromUtf8(file);
     std::unique_ptr<engraving::MasterScore> score = importMidi(midiFilePath(fileName));
     ASSERT_TRUE(score);
 
-    const String outPath = fileName + u".mscx";
-    const String refPath = MIDI_IMPORT_DATA_DIR + u"/" + fileName + u"-ref.mscx";
+    const muse::io::path_t outPath = fileName + ".mscx";
+    const muse::io::path_t refPath = MIDI_IMPORT_DATA_DIR.appendingComponent(fileName + "-ref.mscx");
     EXPECT_TRUE(engraving::ScoreComp::saveCompareScore(score.get(), outPath, refPath));
 }
 
-std::unique_ptr<engraving::MasterScore> MidiImportTests::importMidi(const String& fileName, engraving::Err* err)
+std::unique_ptr<engraving::MasterScore> MidiImportTests::importMidi(const io::path_t& path, engraving::Err* err)
 {
     const auto doImportMidi = [err](engraving::MasterScore* score, const io::path_t& path) -> mu::engraving::Err {
-        const engraving::Err rv = mu::iex::midi::importMidi(score, path.toQString());
+        const engraving::Err rv = engraving::Err(mu::iex::midi::importMidi(score, path.toQString()).code());
         if (err) {
             *err = rv;
         }
         return rv;
     };
 
-    return std::unique_ptr<engraving::MasterScore> { engraving::ScoreRW::readScore(fileName, true, doImportMidi) };
+    return std::unique_ptr<engraving::MasterScore> { engraving::ScoreRW::readScore(path, true, doImportMidi) };
 }
 
 //! NOTE Counts every note head in the score, across all staves and voices.
@@ -230,8 +225,8 @@ TEST_F(MidiImportTests, m5) {
 TEST_F(MidiImportTests, quantDotted4th) {
     String midiFile(u"quant_dotted_4th");
     auto& opers = midiImportOperations;
-    opers.addNewMidiFile(midiFilePath(midiFile));
-    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile));
+    opers.addNewMidiFile(midiFilePath(midiFile).toQString());
+    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile).toQString());
     auto& data = *opers.data();
 
     // 1/4 quantization should preserve 4th dotted note
@@ -351,8 +346,8 @@ TEST_F(MidiImportTests, tuplet2Voices3_5Tuplets) {
     // requires 1/32 quantization
     QString midiFile("tuplet_2_voices_3_5_tuplets");
     auto& opers = midiImportOperations;
-    opers.addNewMidiFile(midiFilePath(midiFile));
-    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile));
+    opers.addNewMidiFile(midiFilePath(midiFile).toQString());
+    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile).toQString());
     auto& data = *opers.data();
 
     data.trackOpers.quantValue.setDefaultValue(MidiOperations::QuantValue::Q_32, false);
@@ -368,8 +363,8 @@ TEST_F(MidiImportTests, tuplet2VoicesTupletNon) {
 TEST_F(MidiImportTests, tuplet3_5_7tuplets) {
     QString midiFile("tuplet_3_5_7_tuplets");
     auto& opers = midiImportOperations;
-    opers.addNewMidiFile(midiFilePath(midiFile));
-    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile));
+    opers.addNewMidiFile(midiFilePath(midiFile).toQString());
+    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile).toQString());
     auto& data = *opers.data();
 
     data.trackOpers.changeClef.setDefaultValue(false, false);
@@ -400,8 +395,8 @@ TEST_F(MidiImportTests, tupletNonuplet3_4) {
     // requires 1/64 quantization
     QString midiFile("tuplet_nonuplet_3-4");
     auto& opers = midiImportOperations;
-    opers.addNewMidiFile(midiFilePath(midiFile));
-    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile));
+    opers.addNewMidiFile(midiFilePath(midiFile).toQString());
+    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile).toQString());
     auto& data = *opers.data();
 
     data.trackOpers.quantValue.setDefaultValue(MidiOperations::QuantValue::Q_64, false);
@@ -413,8 +408,8 @@ TEST_F(MidiImportTests, tupletNonuplet4_4) {
     // requires 1/64 quantization
     QString midiFile("tuplet_nonuplet_4-4");
     auto& opers = midiImportOperations;
-    opers.addNewMidiFile(midiFilePath(midiFile));
-    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile));
+    opers.addNewMidiFile(midiFilePath(midiFile).toQString());
+    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile).toQString());
     auto& data = *opers.data();
 
     data.trackOpers.quantValue.setDefaultValue(MidiOperations::QuantValue::Q_64, false);
@@ -454,8 +449,8 @@ TEST_F(MidiImportTests, tupletTied3_5) {
     // requires 1/32 quantization
     QString midiFile("tuplet_tied_3_5_tuplets");
     auto& opers = midiImportOperations;
-    opers.addNewMidiFile(midiFilePath(midiFile));
-    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile));
+    opers.addNewMidiFile(midiFilePath(midiFile).toQString());
+    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile).toQString());
     auto& data = *opers.data();
 
     data.trackOpers.quantValue.setDefaultValue(MidiOperations::QuantValue::Q_32, false);
@@ -466,8 +461,8 @@ TEST_F(MidiImportTests, tupletTied3_5_2) {
     // requires 1/32 quantization
     QString midiFile("tuplet_tied_3_5_tuplets2");
     auto& opers = midiImportOperations;
-    opers.addNewMidiFile(midiFilePath(midiFile));
-    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile));
+    opers.addNewMidiFile(midiFilePath(midiFile).toQString());
+    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile).toQString());
     auto& data = *opers.data();
 
     data.trackOpers.quantValue.setDefaultValue(MidiOperations::QuantValue::Q_32, false);
@@ -533,8 +528,8 @@ TEST_F(MidiImportTests, LHRH_octave) {
 TEST_F(MidiImportTests, swingTriplets) {
     QString midiFile("swing_triplets");
     auto& opers = midiImportOperations;
-    opers.addNewMidiFile(midiFilePath(midiFile));
-    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile));
+    opers.addNewMidiFile(midiFilePath(midiFile).toQString());
+    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile).toQString());
     auto& data = *opers.data();
 
     data.trackOpers.swing.setDefaultValue(MidiOperations::Swing::SWING, false);
@@ -549,8 +544,8 @@ TEST_F(MidiImportTests, swingTriplets) {
 TEST_F(MidiImportTests, swingShuffle) {
     QString midiFile("swing_shuffle");
     auto& opers = midiImportOperations;
-    opers.addNewMidiFile(midiFilePath(midiFile));
-    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile));
+    opers.addNewMidiFile(midiFilePath(midiFile).toQString());
+    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile).toQString());
     auto& data = *opers.data();
 
     data.trackOpers.swing.setDefaultValue(MidiOperations::Swing::SHUFFLE, false);
@@ -565,8 +560,8 @@ TEST_F(MidiImportTests, swingShuffle) {
 TEST_F(MidiImportTests, swingClef) {
     QString midiFile("swing_clef");
     auto& opers = midiImportOperations;
-    opers.addNewMidiFile(midiFilePath(midiFile));
-    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile));
+    opers.addNewMidiFile(midiFilePath(midiFile).toQString());
+    MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFilePath(midiFile).toQString());
     auto& data = *opers.data();
 
     data.trackOpers.swing.setDefaultValue(MidiOperations::Swing::SWING, false);
@@ -1438,7 +1433,7 @@ static int findColByHeader(const TracksModel& model, const char* colHeader)
 
 TEST_F(MidiImportTests, testGuiTracksModel) {
     QString midiFile("perc_drums");
-    QString midiFileFullPath = midiFilePath(midiFile);
+    QString midiFileFullPath = midiFilePath(midiFile).toQString();
     auto& opers = midiImportOperations;
     opers.addNewMidiFile(midiFileFullPath);
     MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, midiFileFullPath);
@@ -1480,7 +1475,7 @@ TEST_F(MidiImportTests, tupletTickSetCorrectly)
     // the actual tuplet position, silently corrupting the score.
     // tuplet_tick_regression.mid: measure 1 has 4 quarter notes (tick 0-1920),
     // measure 2 has triplet 8th notes starting at tick 1920.
-    const String fileName = midiFilePath("tuplet_tick_regression");
+    const QString fileName = midiFilePath("tuplet_tick_regression").toQString();
     auto& opers = midiImportOperations;
     opers.addNewMidiFile(fileName);
     MidiOperations::CurrentMidiFileSetter setCurrentMidiFile(opers, fileName);
@@ -1510,6 +1505,17 @@ TEST_F(MidiImportTests, tupletTickSetCorrectly)
         << "Tuplet tick must not be 0: tuplet is in measure 2, not measure 1";
     EXPECT_EQ(firstTuplet->tick(), firstTuplet->elements().front()->tick())
         << "Tuplet tick must match first element tick";
+}
+
+//! A file that is not MIDI is rejected with the error of the reader, for the caller to show it
+TEST_F(MidiImportTests, notMidi_ReportsTheError) {
+    engraving::MasterScore* score = engraving::compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
+    muse::Ret ret = mu::iex::midi::importMidi(score, midiFilePath("not_a_midi").toQString());
+    delete score;
+
+    //! The error is the details, the message for the user is up to the caller
+    EXPECT_EQ(ret.code(), int(engraving::Err::FileBadFormat));
+    EXPECT_NE(ret.text().find("MThd expected"), std::string::npos);
 }
 
 // SysEx length guard in MidiFile::readEvent() (midishared/midifile.cpp)

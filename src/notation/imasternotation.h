@@ -23,6 +23,7 @@
 
 #include "async/notification.h"
 #include "types/ret.h"
+#include "types/string.h"
 
 #include "inotation_fwd.h"
 
@@ -51,7 +52,7 @@ public:
 
     virtual int mscVersion() const = 0;
 
-    virtual IExcerptNotationPtr createEmptyExcerpt(const QString& name = QString()) const = 0;
+    virtual IExcerptNotationPtr createEmptyExcerpt(const muse::String& name = muse::String()) const = 0;
 
     virtual const ExcerptNotationList& excerpts() const = 0;
     virtual muse::async::Notification excerptsChanged() const = 0;

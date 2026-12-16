@@ -47,7 +47,8 @@ private:
     static void adjustVBoxDistances(MasterScore* masterScore);
     static void pre470TextCompat(MasterScore* masterScore);
     static void migrateNoteParens(MasterScore* masterScore);
-    static void migrateOffset500(MasterScore* masterScore);
+    static void migrateOversizedNoteheads(MasterScore* masterScore);
+    static void migrateOffset480(MasterScore* masterScore);
     static void migrateOffsetAfterAutoplace(MasterScore* masterScore);
 
     static bool relayoutUserModifiedCrossStaffBeams(MasterScore* masterScore);
@@ -59,7 +60,7 @@ private:
     static void applyPre400StyleCompat(MasterScore* masterScore);
 };
 
-class AlignmentMigration500
+class AlignmentMigration480
 {
 public:
     static void migrateSnappedAndSameItemTypeAlignment(MasterScore* masterScore);

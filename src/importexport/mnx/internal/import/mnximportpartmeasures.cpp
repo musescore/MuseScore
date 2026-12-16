@@ -20,11 +20,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include <algorithm>
+#include <array>
+#include <initializer_list>
 #include <optional>
 #include <stack>
 #include <vector>
 
 #include "mnximporter.h"
+#include "internal/shared/mnxformattedtext.h"
 #include "internal/shared/mnxtypesconv.h"
 
 #include "engraving/dom/accidental.h"
@@ -33,8 +36,10 @@
 #include "engraving/dom/beam.h"
 #include "engraving/dom/bracketitem.h"
 #include "engraving/dom/chord.h"
+#include "engraving/dom/chordline.h"
 #include "engraving/dom/drumset.h"
 #include "engraving/dom/dynamic.h"
+#include "engraving/dom/expression.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/hairpin.h"
 #include "engraving/dom/hook.h"
@@ -54,6 +59,7 @@
 #include "engraving/dom/score.h"
 #include "engraving/dom/slur.h"
 #include "engraving/dom/staff.h"
+#include "engraving/dom/stafftext.h"
 #include "engraving/dom/stem.h"
 #include "engraving/dom/tie.h"
 #include "engraving/dom/tiejumppointlist.h"
@@ -118,6 +124,26 @@ static bool tupletHasOnlySpacesAndGraces(const mnx::sequence::Tuplet& tuplet)
 }
 
 //---------------------------------------------------------
+//   hideTrailingGapRests
+//   Turn the gap rests that end a tuplet into invisible rests. MuseScore draws a
+//   tuplet's bracket to the end of its last chord or rest, which a gap rest does
+//   not have.
+//---------------------------------------------------------
+
+static void hideTrailingGapRests(Tuplet* tuplet)
+{
+    const auto& elements = tuplet->elements();
+    for (auto it = elements.rbegin(); it != elements.rend(); ++it) {
+        if (!(*it)->isRest() || !toRest(*it)->isGap()) {
+            break;
+        }
+        Rest* rest = toRest(*it);
+        rest->setGap(false);
+        rest->setVisible(false);
+    }
+}
+
+//---------------------------------------------------------
 //   createSlur
 //   Create a MuseScore slur from an MNX slur attached to start chord/rest.
 //---------------------------------------------------------
@@ -142,12 +168,9 @@ void MnxImporter::createSlur(const mnx::sequence::Slur& mnxSlur, engraving::Chor
     if (const auto lineType = mnxSlur.lineType()) {
         setAndStyleProperty(slur, Pid::SLUR_STYLE_TYPE, toMuseScoreSlurStyleType(lineType.value()));
     }
-    if (const auto side = mnxSlur.side()) {
-        DirectionV slurDir = side.value() == mnx::SlurTieSide::Up ? DirectionV::UP : DirectionV::DOWN;
-        setAndStyleProperty(slur, Pid::SLUR_DIRECTION, slurDir);
-    } else if (const auto sideEnd = mnxSlur.sideEnd()) {
-        DirectionV slurDir = sideEnd.value() == mnx::SlurTieSide::Up ? DirectionV::UP : DirectionV::DOWN;
-        setAndStyleProperty(slur, Pid::SLUR_DIRECTION, slurDir);
+    const mnx::SlurTieSide side = mnxSlur.side() != mnx::SlurTieSide::Auto ? mnxSlur.side() : mnxSlur.sideEnd();
+    if (side != mnx::SlurTieSide::Auto) {
+        setAndStyleProperty(slur, Pid::SLUR_DIRECTION, toMuseScoreSlurTieDirection(side));
     }
     /// @todo implement side and sideEnd in opposite directions, if/when MuseScore supports it.
     /// @todo endNote and startNote are not supported by MuseScore (yet?)
@@ -236,6 +259,20 @@ void MnxImporter::buildLyricLineVerseMap()
 
 void MnxImporter::createLyrics(const mnx::sequence::Event& mnxEvent, engraving::ChordRest* cr)
 {
+    auto applyExtender = [&](const mnx::sequence::EventLyricLine& line, Lyrics* lyric) {
+        if (const auto extender = line.extender(); extender&& extender->show() && extender->target()) {
+            const auto info = mnxDocument().getEntityMap().tryGetEventInfo(*extender->target());
+            if (!info) {
+                return;
+            }
+            const Fraction endTick = m_mnxMeasToTick.at(info->measureIndex)
+                                     + toMuseScoreFraction(info->elapsedTime);
+            // Lyrics::ticks() measures from the lyric's chord onset to the target chord's onset.
+            if (endTick >= cr->tick()) {
+                lyric->setTicks(endTick == cr->tick() ? Lyrics::TEMP_MELISMA_TICKS : endTick - cr->tick());
+            }
+        }
+    };
     /// @todo import lyric line metadata (i.e., language code) somehow?
     if (const auto lyrics = mnxEvent.lyrics()) {
         if (const auto lines = lyrics->lines()) {
@@ -260,7 +297,7 @@ void MnxImporter::createLyrics(const mnx::sequence::Event& mnxEvent, engraving::
                     lyric->setXmlText(String::fromStdString(it->second.text()));
                     lyric->setSyllabic(toMuseScoreLyricsSyllabic(it->second.type()));
                     /// @todo styled text when supported by MNX.
-                    /// @todo word extension span, if mnx ever provides it
+                    applyExtender(it->second, lyric);
                     cr->add(lyric);
                 }
                 return;
@@ -281,7 +318,7 @@ void MnxImporter::createLyrics(const mnx::sequence::Event& mnxEvent, engraving::
                 lyric->setVerse(verse);
                 lyric->setXmlText(String::fromStdString(line.text()));
                 lyric->setSyllabic(toMuseScoreLyricsSyllabic(line.type()));
-                /// @todo import word extension span, if mnx ever provides it
+                applyExtender(line, lyric);
                 cr->add(lyric);
             }
         }
@@ -365,9 +402,8 @@ void MnxImporter::createTies(const mnx::Array<mnx::sequence::Tie>& ties, engravi
         tie->setTick(startNote->tick());
         tie->setTrack(startNote->track());
         startNote->setTieFor(tie);
-        DirectionV tieDir = DirectionV::AUTO;
-        if (const auto side = mnxTie.side()) {
-            tieDir = side.value() == mnx::SlurTieSide::Up ? DirectionV::UP : DirectionV::DOWN;
+        const DirectionV tieDir = toMuseScoreSlurTieDirection(mnxTie.side());
+        if (tieDir != DirectionV::AUTO) {
             setAndStyleProperty(tie, Pid::SLUR_DIRECTION, tieDir);
         }
         if (!isLv) {
@@ -420,10 +456,7 @@ void MnxImporter::createTies(const mnx::Array<mnx::sequence::Tie>& ties, engravi
         const mnx::sequence::Tie& mnxTie = jumpTarget.tie;
         Note* targetNote = jumpTarget.targetNote;
 
-        DirectionV tieDir = DirectionV::AUTO;
-        if (const auto side = mnxTie.side()) {
-            tieDir = side.value() == mnx::SlurTieSide::Up ? DirectionV::UP : DirectionV::DOWN;
-        }
+        const DirectionV tieDir = toMuseScoreSlurTieDirection(mnxTie.side());
         if (!startTie || startTie->isPartialTie()) {
             PartialTie* tie = Factory::createPartialTie(startNote);
             tie->setStartNote(startNote);
@@ -459,7 +492,7 @@ void MnxImporter::createAccidentals(const mnx::sequence::Note& mnxNote, Note* no
     bool forceAccidental = accidentalDisplay && accidentalDisplay->force();
     bool showAccidental = accidentalDisplay ? accidentalDisplay->show() : false;
     bool hasEnclosure = false;
-    mnx::AccidentalEnclosureSymbol enclosureSymbol = mnx::AccidentalEnclosureSymbol::Parentheses;
+    mnx::BracketEnclosureSymbol enclosureSymbol = mnx::BracketEnclosureSymbol::Parentheses;
     if (accidentalDisplay) {
         if (const auto enclosure = accidentalDisplay->enclosure()) {
             hasEnclosure = true;
@@ -490,7 +523,7 @@ void MnxImporter::createAccidentals(const mnx::sequence::Note& mnxNote, Note* no
     accidental->setRole(AccidentalRole::USER);
     accidental->setVisible(showAccidental);
     if (showAccidental && hasEnclosure) {
-        accidental->setBracket(enclosureSymbol == mnx::AccidentalEnclosureSymbol::Parentheses
+        accidental->setBracket(enclosureSymbol == mnx::BracketEnclosureSymbol::Parentheses
                                ? AccidentalBracket::PARENTHESIS
                                : AccidentalBracket::BRACKET);
     }
@@ -502,11 +535,57 @@ void MnxImporter::createAccidentals(const mnx::sequence::Note& mnxNote, Note* no
 //   Import rest properties.
 //---------------------------------------------------------
 
+//---------------------------------------------------------
+//   importEnclosure
+//   Enclose a note or rest in parentheses. It must already be in the score.
+//---------------------------------------------------------
+
+// MnxItem is an MNX note, kit note, rest, or full-measure rest, whose markings may carry an enclosure.
+template<typename MnxItem>
+static void importEnclosure(const MnxItem& mnxItem, EngravingItem* item)
+{
+    const auto markings = mnxItem.markings();
+    const auto enclosure = markings ? markings->enclosure() : std::nullopt;
+    if (!enclosure) {
+        return;
+    }
+    if (enclosure->symbol() == mnx::BracketEnclosureSymbol::Brackets) {
+        LOGI() << "MuseScore cannot enclose a " << item->typeName() << " in square brackets; using parentheses: "
+               << mnxItem.pointer().to_string();
+    }
+    item->setParenthesesMode(ParenthesesMode::BOTH);
+}
+
+//---------------------------------------------------------
+//   importNotehead
+//   Apply an MNX notehead to a note. It must already be in its chord.
+//---------------------------------------------------------
+
+static void importNotehead(const mnx::sequence::NoteBase& mnxNote, Note* note)
+{
+    const auto mnxNotehead = mnxNote.notehead();
+    if (!mnxNotehead) {
+        return;
+    }
+    const NoteHeadGroup group = toMuseScoreNoteHeadGroup(mnxNotehead->shape());
+    const NoteHeadType autoType = note->chord()->durationType().headType();
+    if (const auto glyph = mnxNotehead->glyph()) {
+        // The glyph names the head exactly, including a head type other than the duration's.
+        if (const auto head = findMuseScoreNoteHead(glyph.value(), group, autoType)) {
+            note->setHeadGroup(head->first);
+            if (head->second != autoType) {
+                note->setHeadType(head->second);
+            }
+            return;
+        }
+        LOGI() << "notehead glyph \"" << glyph.value() << "\" is not one MuseScore draws: " << mnxNote.pointer().to_string();
+    }
+    note->setHeadGroup(group);
+}
+
 void MnxImporter::importRestProperties(const mnx::sequence::Rest& mnxRest, Rest* rest)
 {
-    // nothing to do in this function yet.
-    static_cast<void>(mnxRest);
-    static_cast<void>(rest);
+    importEnclosure(mnxRest, rest);
 
     /// @todo Override rest positioning if MuseScore exposes a straightforward staff-line override for rests.
 }
@@ -554,6 +633,21 @@ Note* MnxImporter::createNote(const mnx::sequence::Note& mnxNote, Chord* chord, 
     nval.tpc2 = nvalTransposed.tpc2;
     note->setNval(nval);
     chord->add(note);
+    if (const auto markings = mnxNote.markings()) {
+        auto addSlide = [&](ChordLineType type) {
+            ChordLine* line = Factory::createChordLine(chord);
+            line->setTrack(note->track());
+            line->setChordLineType(type);
+            line->setNote(note);
+            chord->add(line);
+        };
+        if (const auto slide = markings->slideIn()) {
+            addSlide(slide->type() == mnx::SlideIntoNoteType::Scoop ? ChordLineType::SCOOP : ChordLineType::PLOP);
+        }
+        if (const auto slide = markings->slideOut()) {
+            addSlide(slide->type() == mnx::SlideOutOfNoteType::Falloff ? ChordLineType::FALL : ChordLineType::DOIT);
+        }
+    }
     m_mnxNoteToNote.emplace(mnxNote.pointer().to_string(), note);
     return note;
 }
@@ -585,6 +679,7 @@ Tuplet* MnxImporter::createTuplet(const mnx::sequence::Tuplet& mnxTuplet, Measur
     // options
     t->setNumberType(toMuseScoreTupletNumberType(mnxTuplet.showNumber()));
     t->setBracketType(toMuseScoreTupletBracketType(mnxTuplet.bracket()));
+    t->setDirection(toMuseScoreDirectionV(mnxTuplet.placement()));
     return t;
 }
 
@@ -643,7 +738,7 @@ void MnxImporter::createTremolo(const mnx::sequence::MultiNoteTremolo& mnxTremol
 ChordRest* MnxImporter::importEvent(const mnx::sequence::Event& event,
                                     track_idx_t curTrackIdx, Measure* measure, const mnx::FractionValue& startTick,
                                     const mnx::FractionValue& actualDuration,
-                                    const std::stack<Tuplet*>& activeTuplets, TremoloTwoChord* activeTremolo)
+                                    Tuplet* tuplet, TremoloTwoChord* activeTremolo)
 {
     const TDuration d = toMuseScoreDuration(event.duration());
     if (!d.isValid()) {
@@ -751,11 +846,8 @@ ChordRest* MnxImporter::importEvent(const mnx::sequence::Event& event,
     importMarkings(event, cr, toMuseScoreFraction(startTick + actualDuration), measure);
     if (!event.isGrace()) {
         segment->add(cr);
-        if (!activeTuplets.empty()) {
-            DO_ASSERT(activeTuplets.top());
-            if (activeTuplets.top()) {
-                activeTuplets.top()->add(cr);
-            }
+        if (tuplet) {
+            tuplet->add(cr);
         }
         if (activeTremolo) {
             activeTremolo->add(cr);
@@ -774,7 +866,16 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
                                        track_idx_t curTrackIdx, GraceNeighborsMap& graceNeighbors)
 {
     bool insertedCR = false;
-    std::stack<Tuplet*> activeTuplets;
+    // Each entry is a tuplet that was created, with the MNX tuplet that opened it. A tuplet that
+    // could not be created pushes nothing, so only the MNX tuplet that pushed an entry pops it.
+    struct ActiveTuplet {
+        std::string mnxPointer;
+        Tuplet* tuplet = nullptr;
+    };
+    std::stack<ActiveTuplet> activeTuplets;
+    const auto innermostTuplet = [&activeTuplets]() -> Tuplet* {
+        return activeTuplets.empty() ? nullptr : activeTuplets.top().tuplet;
+    };
     TremoloTwoChord* activeTremolo = nullptr;
 
     ChordRest* lastCR = nullptr;
@@ -798,6 +899,7 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
         }
         rest->setTicks(measure->stretchedLen(staff));
         segment->add(rest);
+        importEnclosure(mnxFullMeasureRest, rest);
         if (mnxFullMeasureRest.fermata()) {
             importFermata(mnxFullMeasureRest.fermata().value(), rest);
         }
@@ -815,25 +917,18 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
             return mnx::util::SequenceWalkControl::SkipChildren;
         } else if (item.type() == mnx::sequence::Tuplet::ContentTypeValue) {
             const auto mnxTuplet = item.get<mnx::sequence::Tuplet>();
-            if (tupletHasOnlySpacesAndGraces(mnxTuplet)) {
-                // MuseScore does not like Tuplets that contain only gap Rests,
-                // so replace the entire thing with a single gap rest.
-                TDuration baseLen = toMuseScoreDuration(mnxTuplet.outer().duration());
-                const Fraction total = baseLen.fraction() * mnxTuplet.outer().multiple();
-                DO_ASSERT(activeTuplets.empty());
-                emitGapRest(measure, curTrackIdx, ctx.elapsedTime, toMnxFractionValue(total.reduced()), nullptr);
-                activeTuplets.push(nullptr);
+            // MuseScore does not like tuplets that contain only gap rests, and a tuplet that cannot
+            // be created cannot hold its content. Either way the tuplet becomes a single gap rest
+            // in whatever encloses it, and its content is skipped.
+            Tuplet* t = tupletHasOnlySpacesAndGraces(mnxTuplet) ? nullptr : createTuplet(mnxTuplet, measure, curTrackIdx, ctx.elapsedTime);
+            if (!t) {
+                emitGapRest(measure, curTrackIdx, ctx.elapsedTime, mnxTuplet.outer(), innermostTuplet());
                 return mnx::util::SequenceWalkControl::SkipChildren;
             }
-            if (Tuplet* t = createTuplet(mnxTuplet, measure, curTrackIdx, ctx.elapsedTime)) {
-                if (!activeTuplets.empty()) {
-                    DO_ASSERT(activeTuplets.top());
-                    if (activeTuplets.top()) {
-                        activeTuplets.top()->add(t); // reparent tuplet
-                    }
-                }
-                activeTuplets.push(t);
+            if (Tuplet* parent = innermostTuplet()) {
+                parent->add(t); // reparent tuplet
             }
+            activeTuplets.push({ item.pointer().to_string(), t });
         } else if (item.type() == mnx::sequence::MultiNoteTremolo::ContentTypeValue) {
             const auto mnxTremolo = item.get<mnx::sequence::MultiNoteTremolo>();
             auto content = mnxTremolo.content();
@@ -853,8 +948,7 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
             // Note that if we are inside a tuplet (ctx.timeRatio != 1), we must emit a gap rest here.
             // For now, though, we emit a gap rest for *any* spacer, since that seems to be the intent of them.
             const auto mnxSpace = item.get<mnx::sequence::Space>();
-            emitGapRest(measure, curTrackIdx, ctx.elapsedTime, mnxSpace.duration(),
-                        activeTuplets.empty() ? nullptr : activeTuplets.top());
+            emitGapRest(measure, curTrackIdx, ctx.elapsedTime, mnxSpace.duration(), innermostTuplet());
         }
         return mnx::util::SequenceWalkControl::Continue;
     };
@@ -866,7 +960,7 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
             return true;
         }
         updateLyricLineUsageForEvent(event, sequence, measure, curTrackIdx, startTick);
-        if (ChordRest* cr = importEvent(event, curTrackIdx, measure, startTick, actualDuration, activeTuplets, activeTremolo)) {
+        if (ChordRest* cr = importEvent(event, curTrackIdx, measure, startTick, actualDuration, innermostTuplet(), activeTremolo)) {
             if (event.fermata()) {
                 importFermata(event.fermata().value(), cr);
             }
@@ -884,7 +978,10 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
     };
     hooks.onAfterItem = [&](const mnx::sequence::SequenceContentObject& item, mnx::util::SequenceWalkContext& ctx) {
         if (item.type() == mnx::sequence::Tuplet::ContentTypeValue) {
-            activeTuplets.pop();
+            if (!activeTuplets.empty() && activeTuplets.top().mnxPointer == item.pointer().to_string()) {
+                hideTrailingGapRests(activeTuplets.top().tuplet);
+                activeTuplets.pop();
+            }
         } else if (item.type() == mnx::sequence::MultiNoteTremolo::ContentTypeValue) {
             const auto mnxTremolo = item.get<mnx::sequence::MultiNoteTremolo>();
             const auto startTime = ctx.elapsedTime - (mnxTremolo.outer() * ctx.timeRatio);
@@ -919,7 +1016,7 @@ void MnxImporter::importGraceEvents(const mnx::Sequence& sequence, Measure* meas
             const bool useRight = rightNeighbor && rightNeighbor->isChord();
             const bool useLeft = !useRight && leftNeighbor && leftNeighbor->isChord();
             if (useRight || useLeft) {
-                if (ChordRest* cr = importEvent(event, curTrackIdx, measure, startTick, actualDuration, {}, nullptr)) {
+                if (ChordRest* cr = importEvent(event, curTrackIdx, measure, startTick, actualDuration, nullptr, nullptr)) {
                     engraving::Chord* gc = toChord(cr);
                     TDuration d = gc->durationType();
                     if (useRight && grace.slash() && grace.content().size() == 1) {
@@ -963,9 +1060,16 @@ void MnxImporter::importSequences(const mnx::Part& mnxPart, const mnx::part::Mea
 {
     auto& sequenceTracks = m_partMeasureSequenceTracks[partMeasure.pointer().to_string()];
     sequenceTracks.clear();
-    std::vector<std::vector<track_idx_t> > staffVoiceMaps(mnxPart.staves());
 
-    // pass1: import non-grace-note events to ChordRest
+    struct SequenceVoice {
+        mnx::Sequence sequence;
+        staff_idx_t staffIdx = muse::nidx;
+        voice_idx_t voice = muse::nidx;
+        DirectionV forcedStem = DirectionV::AUTO;
+    };
+    std::vector<SequenceVoice> sequenceVoices;
+    std::vector<std::array<bool, VOICES> > usedVoices(mnxPart.staves());
+
     for (const auto& sequence : partMeasure.sequences()) {
         if (sequence.staff() > mnxPart.staves()) {
             LOGE() << "Sequence " << sequence.pointer().to_string()
@@ -982,39 +1086,117 @@ void MnxImporter::importSequences(const mnx::Part& mnxPart, const mnx::part::Mea
                    << " for MNX part at " << mnxPart.pointer().to_string() << ".";
             return;
         }
-        auto& staffVoiceMap = staffVoiceMaps[static_cast<size_t>(sequence.staff() - 1)];
-        const track_idx_t voiceId = staffVoiceMap.size();
-        if (voiceId >= VOICES) {
-            LOGW() << "Part measure " << partMeasure.pointer().to_string()
-                   << " contains too many voices for staff " << sequence.staff() << ". This sequence is skipped.";
+        sequenceVoices.push_back({ sequence, curStaffIdx });
+    }
+
+    // Assign voices. Sequences hinted as upper have first choice of voices 1 and 3, and those
+    // hinted as lower of voices 2 and 4, which are where MuseScore points stems up and down.
+    // Unhinted sequences take whatever is left.
+    const auto takeVoice = [&](SequenceVoice& sv, std::initializer_list<voice_idx_t> candidates) {
+        auto& used = usedVoices[static_cast<size_t>(sv.sequence.staff() - 1)];
+        for (const voice_idx_t voice : candidates) {
+            if (!used[voice]) {
+                used[voice] = true;
+                sv.voice = voice;
+                return true;
+            }
+        }
+        return false;
+    };
+    const auto warnTooManyVoices = [&](const SequenceVoice& sv) {
+        LOGW() << "Part measure " << partMeasure.pointer().to_string()
+               << " contains too many voices for staff " << sv.sequence.staff() << ". This sequence is skipped.";
+    };
+    for (SequenceVoice& sv : sequenceVoices) {
+        const mnx::DirectionHint hint = sv.sequence.directionHint();
+        if (hint == mnx::DirectionHint::Auto) {
             continue;
         }
-        const track_idx_t curTrackIdx = staff2track(curStaffIdx, voiceId);
-        GraceNeighborsMap graceNeighbors;
-        if (importNonGraceEvents(sequence, measure, curTrackIdx, graceNeighbors)) {
-            importGraceEvents(sequence, measure, curTrackIdx, graceNeighbors); // if MuseScore refactors graces, maybe we don't need this.
-            sequenceTracks.emplace(sequence.pointer().to_string(), curTrackIdx);
-            staffVoiceMap.push_back(voiceId);
+        const bool isUpper = hint == mnx::DirectionHint::Upper;
+        if (isUpper ? takeVoice(sv, { 0, 2 }) : takeVoice(sv, { 1, 3 })) {
+            continue;
+        }
+        // Its voice points stems the other way, so hold them to the hint.
+        if (takeVoice(sv, { 0, 1, 2, 3 })) {
+            sv.forcedStem = isUpper ? DirectionV::UP : DirectionV::DOWN;
+        } else {
+            warnTooManyVoices(sv);
+        }
+    }
+    for (SequenceVoice& sv : sequenceVoices) {
+        if (sv.sequence.directionHint() == mnx::DirectionHint::Auto && !takeVoice(sv, { 0, 1, 2, 3 })) {
+            warnTooManyVoices(sv);
         }
     }
 
-    // fill in measures as needed with rests.
+    // pass1: import non-grace-note events to ChordRest
+    std::vector<std::array<bool, VOICES> > importedVoices(mnxPart.staves());
+    for (const SequenceVoice& sv : sequenceVoices) {
+        if (sv.voice == muse::nidx) {
+            continue;
+        }
+        const track_idx_t curTrackIdx = staff2track(sv.staffIdx, sv.voice);
+        GraceNeighborsMap graceNeighbors;
+        if (importNonGraceEvents(sv.sequence, measure, curTrackIdx, graceNeighbors)) {
+            importGraceEvents(sv.sequence, measure, curTrackIdx, graceNeighbors); // if MuseScore refactors graces, maybe we don't need this.
+            sequenceTracks.emplace(sv.sequence.pointer().to_string(), curTrackIdx);
+            importedVoices[static_cast<size_t>(sv.sequence.staff() - 1)][sv.voice] = true;
+            if (sv.forcedStem != DirectionV::AUTO) {
+                for (Segment* segment = measure->first(SegmentType::ChordRest); segment;
+                     segment = segment->next(SegmentType::ChordRest)) {
+                    EngravingItem* item = segment->element(curTrackIdx);
+                    if (item && item->isChord() && toChord(item)->stemDirection() == DirectionV::AUTO) {
+                        toChord(item)->setStemDirection(sv.forcedStem);
+                    }
+                }
+            }
+        }
+    }
+
     for (int staffNum = 1; staffNum <= mnxPart.staves(); staffNum++) {
         staff_idx_t staffIdx = mnxPartStaffToStaffIdx(mnxPart, staffNum);
+        // A staff whose only sequences are lower voices has nothing in voice 1. MNX draws nothing
+        // there, so fill it with a hidden full-measure rest rather than the visible one
+        // checkMeasure would add. The exporter omits hidden full-measure rests, so this round-trips.
+        const auto& imported = importedVoices[static_cast<size_t>(staffNum - 1)];
+        const Segment* startSegment = measure->findSegmentR(SegmentType::ChordRest, Fraction(0, 1));
+        const bool voice1Occupied = startSegment && startSegment->element(staff2track(staffIdx));
+        if (!imported[0] && !voice1Occupied && std::any_of(imported.begin(), imported.end(), [](bool v) { return v; })) {
+            Staff* staff = m_score->staff(staffIdx);
+            Segment* segment = measure->getSegmentR(SegmentType::ChordRest, Fraction(0, 1));
+            Rest* rest = Factory::createRest(segment, TDuration(DurationType::V_MEASURE));
+            rest->setDurationType(TDuration(DurationType::V_MEASURE));
+            rest->setTrack(staff2track(staffIdx));
+            rest->setTicks(measure->stretchedLen(staff));
+            rest->setVisible(false);
+            segment->add(rest);
+        }
+        // fill in measures as needed with rests.
         measure->checkMeasure(staffIdx);
     }
 }
 
-// Whether a dynamic renders any text of its own, as opposed to being a bare hairpin.
-// DynamicAccent overrides calcHasImmediateText() to account for its prefix, suffix, and
-// residual value, but iterating a dynamics array yields the base class by value, so the
-// override only runs if the concrete type is recovered first.
-static bool calcHasImmediateText(const mnx::part::DynamicGroupBase& mnxDynamic)
+// Recover the concrete type because dynamics arrays store base wrappers by value.
+static std::optional<mnx::DynamicValue> dynamicValue(const mnx::part::DynamicGroupBase& dynamic)
 {
-    if (mnxDynamic.type() == mnx::part::DynamicAccent::ContentTypeValue) {
-        return mnxDynamic.get<mnx::part::DynamicAccent>().calcHasImmediateText();
+    if (dynamic.type() == mnx::part::DynamicAccent::ContentTypeValue) {
+        return dynamic.get<mnx::part::DynamicAccent>().value();
     }
-    return mnxDynamic.calcHasImmediateText();
+    if (dynamic.type() == mnx::part::DynamicImmediate::ContentTypeValue) {
+        return dynamic.get<mnx::part::DynamicImmediate>().value();
+    }
+    if (dynamic.type() == mnx::part::DynamicRelative::ContentTypeValue) {
+        return dynamic.get<mnx::part::DynamicRelative>().value();
+    }
+    return dynamic.get<mnx::part::DynamicGradual>().value();
+}
+
+static bool calcHasImmediateText(const mnx::part::DynamicGroupBase& dynamic)
+{
+    if (dynamic.type() == mnx::part::DynamicGradual::ContentTypeValue) {
+        return dynamic.get<mnx::part::DynamicGradual>().calcHasImmediateText();
+    }
+    return true;
 }
 
 // Describes an MNX dynamic in the terms toMuseScoreDynamicType() understands, so that a
@@ -1024,7 +1206,7 @@ static MnxDynamicMapping mnxDynamicMapping(const mnx::part::DynamicGroupBase& mn
                                            const std::optional<mnx::part::DynamicAccent>& mnxAccent)
 {
     MnxDynamicMapping mapping;
-    mapping.value = mnxDynamic.value();
+    mapping.value = dynamicValue(mnxDynamic);
     if (mnxAccent) {
         mapping.isAccent = true;
         mapping.residualValue = mnxAccent->residualValue();
@@ -1034,82 +1216,101 @@ static MnxDynamicMapping mnxDynamicMapping(const mnx::part::DynamicGroupBase& mn
     return mapping;
 }
 
-staff_idx_t MnxImporter::resolveDynamicStaff(const mnx::Part& mnxPart, const mnx::part::DynamicGroupBase& mnxDynamic)
+//---------------------------------------------------------
+//   resolveAnchor
+//   Resolve the staff, track, and voice assignment of a dynamic or positioned text.
+//---------------------------------------------------------
+
+template<typename MnxItem>
+std::optional<MnxImporter::MnxAnchor> MnxImporter::resolveAnchor(const mnx::part::Measure& mnxMeasure, const mnx::Part& mnxPart,
+                                                                 const MnxItem& mnxItem)
 {
-    const auto explicitStaff = mnxDynamic.staff();
-    if (explicitStaff) {
-        return muse::value(m_mnxPartStaffToStaff,
-                           std::make_pair(mnxPart.calcArrayIndex(), *explicitStaff),
-                           muse::nidx);
+    MnxAnchor anchor;
+    anchor.placement = mnxItem.placement();
+
+    // Without an explicit staff the item applies to the whole part, but MuseScore still anchors
+    // it to one staff. Placement decides which.
+    const std::optional<int> explicitStaff = mnxItem.staff();
+    const int staffNum = explicitStaff.value_or(anchor.placement == mnx::MultiStaffPlacement::Below ? mnxPart.staves() : 1);
+    anchor.staffIdx = muse::value(m_mnxPartStaffToStaff, std::make_pair(mnxPart.calcArrayIndex(), staffNum), muse::nidx);
+    if (anchor.staffIdx == muse::nidx) {
+        LOGW() << "staff " << staffNum << " is out of range for " << mnxItem.pointer().to_string();
+        return std::nullopt;
     }
+    anchor.track = staff2track(anchor.staffIdx);
 
-    // Orient only decides which staff to anchor to when MNX does not provide an
-    // explicit staff number.
-    const int staffNum = [&]() {
-        switch (mnxDynamic.orient()) {
-        case mnx::MultiStaffOrientation::Above:
-            return 1;
-        case mnx::MultiStaffOrientation::Below:
-            return mnxPart.staves();
-        case mnx::MultiStaffOrientation::Between:
-            return 1;
-        case mnx::MultiStaffOrientation::Auto:
-            return 1;
+    if (const auto mnxVoiceId = mnxItem.voice()) {
+        if (const auto resolvedTrack = resolveVoiceTrack(mnxMeasure, anchor.staffIdx, mnxVoiceId.value())) {
+            anchor.track = resolvedTrack.value();
+            anchor.voiceAssignment = VoiceAssignment::CURRENT_VOICE_ONLY;
+            return anchor;
         }
-        return 1;
-    }();
-
-    return muse::value(m_mnxPartStaffToStaff,
-                       std::make_pair(mnxPart.calcArrayIndex(), staffNum),
-                       muse::nidx);
+        LOGI() << "voice \"" << mnxVoiceId.value() << "\" has no sequence on its staff: " << mnxItem.pointer().to_string();
+    }
+    anchor.voiceAssignment = explicitStaff ? VoiceAssignment::ALL_VOICE_IN_STAFF : VoiceAssignment::ALL_VOICE_IN_INSTRUMENT;
+    return anchor;
 }
 
-void MnxImporter::applyDynamicOrient(EngravingItem* item, const mnx::Part& mnxPart, mnx::MultiStaffOrientation orient)
+//---------------------------------------------------------
+//   applyAnchor
+//   Apply the placement and voice assignment of a dynamic or positioned text.
+//---------------------------------------------------------
+
+void MnxImporter::applyAnchor(EngravingItem* item, const mnx::Part& mnxPart, const MnxAnchor& anchor)
 {
     IF_ASSERT_FAILED(item) {
         return;
     }
 
-    switch (orient) {
-    case mnx::MultiStaffOrientation::Above:
+    if (!item->hasVoiceAssignmentProperties()) {
+        // Staff text belongs to one staff and voice, and is placed by placement rather than direction.
+        switch (anchor.placement) {
+        case mnx::MultiStaffPlacement::Above:
+            setAndStyleProperty(item, Pid::PLACEMENT, PlacementV::ABOVE);
+            break;
+        case mnx::MultiStaffPlacement::Below:
+            setAndStyleProperty(item, Pid::PLACEMENT, PlacementV::BELOW);
+            break;
+        case mnx::MultiStaffPlacement::Between:
+            LOGI() << item->typeName() << " cannot be centered between staves; using its default placement.";
+            break;
+        case mnx::MultiStaffPlacement::Auto:
+            break;
+        }
+        return;
+    }
+
+    // Layout derives these items' placement from their direction.
+    switch (anchor.placement) {
+    case mnx::MultiStaffPlacement::Above:
         setAndStyleProperty(item, Pid::DIRECTION, DirectionV::UP);
         setAndStyleProperty(item, Pid::CENTER_BETWEEN_STAVES, AutoOnOff::OFF);
         break;
-    case mnx::MultiStaffOrientation::Below:
+    case mnx::MultiStaffPlacement::Below:
         setAndStyleProperty(item, Pid::DIRECTION, DirectionV::DOWN);
         setAndStyleProperty(item, Pid::CENTER_BETWEEN_STAVES, AutoOnOff::OFF);
         break;
-    case mnx::MultiStaffOrientation::Between:
+    case mnx::MultiStaffPlacement::Between:
         setAndStyleProperty(item, Pid::DIRECTION, DirectionV::AUTO);
         if (mnxPart.staves() > 1) {
             setAndStyleProperty(item, Pid::CENTER_BETWEEN_STAVES, AutoOnOff::ON);
         }
         break;
-    case mnx::MultiStaffOrientation::Auto:
+    case mnx::MultiStaffPlacement::Auto:
         break;
     }
-}
-
-static VoiceAssignment resolveDynamicVoiceAssignment(const mnx::part::DynamicGroupBase& mnxDynamic, bool useVoiceAssignment)
-{
-    if (mnxDynamic.voice() && useVoiceAssignment) {
-        return VoiceAssignment::CURRENT_VOICE_ONLY;
-    }
-    if (mnxDynamic.staff()) {
-        return VoiceAssignment::ALL_VOICE_IN_STAFF;
-    }
-    return VoiceAssignment::ALL_VOICE_IN_INSTRUMENT;
+    item->setProperty(Pid::VOICE_ASSIGNMENT, anchor.voiceAssignment);
 }
 
 void MnxImporter::createDynamic(const mnx::part::DynamicGroupBase& mnxDynamic, Segment* segment, const mnx::Part& mnxPart,
-                                track_idx_t curTrackIdx, bool useVoiceAssignment)
+                                const MnxAnchor& anchor)
 {
     IF_ASSERT_FAILED(segment) {
         return;
     }
 
     Dynamic* dyn = Factory::createDynamic(segment);
-    dyn->setTrack(curTrackIdx);
+    dyn->setTrack(anchor.track);
 
     // An accent spells itself out as accentPrefix + value + accentSuffix + residualValue.
     // Only DynamicAccent carries those, and iterating a dynamics array yields the base class
@@ -1136,7 +1337,7 @@ void MnxImporter::createDynamic(const mnx::part::DynamicGroupBase& mnxDynamic, S
         for (const auto& glyph : glyphs.value()) {
             appendGlyph(glyph);
         }
-    } else if (mnxDynamic.value() || residualValue) {
+    } else if (dynamicValue(mnxDynamic) || residualValue) {
         if (!dynamicText.empty()) {
             dynamicText += u" ";
         }
@@ -1153,7 +1354,7 @@ void MnxImporter::createDynamic(const mnx::part::DynamicGroupBase& mnxDynamic, S
         if (mnxAccent) {
             appendGlyph(toMuseScoreDynamicGlyphName(mnxAccent->accentPrefix()));
         }
-        appendValueGlyphs(mnxDynamic.value());
+        appendValueGlyphs(dynamicValue(mnxDynamic));
         if (mnxAccent) {
             appendGlyph(toMuseScoreDynamicGlyphName(mnxAccent->accentSuffix()));
         }
@@ -1180,13 +1381,12 @@ void MnxImporter::createDynamic(const mnx::part::DynamicGroupBase& mnxDynamic, S
             dyn->setDynamicType(type.value());
         }
     }
-    applyDynamicOrient(dyn, mnxPart, mnxDynamic.orient());
-    dyn->setVoiceAssignment(resolveDynamicVoiceAssignment(mnxDynamic, useVoiceAssignment));
+    applyAnchor(dyn, mnxPart, anchor);
     segment->add(dyn);
 }
 
 void MnxImporter::createHairpin(const mnx::part::DynamicGradual& mnxHairpin, Segment* segment, const mnx::Part& mnxPart,
-                                track_idx_t curTrackIdx, bool useVoiceAssignment)
+                                const MnxAnchor& anchor)
 {
     if (!segment) {
         return;
@@ -1211,6 +1411,7 @@ void MnxImporter::createHairpin(const mnx::part::DynamicGradual& mnxHairpin, Seg
     }
 
     // A hairpin may finish on a different staff of the same part than it started on.
+    const track_idx_t curTrackIdx = anchor.track;
     track_idx_t endTrackIdx = curTrackIdx;
     if (const auto staffEnd = mnxHairpin.staffEnd()) {
         if (staffEnd.value() >= 1 && staffEnd.value() <= mnxPart.staves()) {
@@ -1230,8 +1431,7 @@ void MnxImporter::createHairpin(const mnx::part::DynamicGradual& mnxHairpin, Seg
     hairpin->setTick(segment->tick());
     hairpin->setTick2(endTick);
 
-    applyDynamicOrient(hairpin, mnxPart, mnxHairpin.orient());
-    hairpin->setVoiceAssignment(resolveDynamicVoiceAssignment(mnxHairpin, useVoiceAssignment));
+    applyAnchor(hairpin, mnxPart, anchor);
 
     m_score->addElement(hairpin);
 }
@@ -1281,33 +1481,75 @@ void MnxImporter::createDynamics(const mnx::part::Measure& mnxMeasure, Measure* 
     const auto part = mnxMeasure.getEnclosingElement<mnx::Part>();
     if (const auto mnxDynamics = mnxMeasure.dynamics()) {
         for (const auto& mnxDynamic : mnxDynamics.value()) {
-            staff_idx_t staffIdx = resolveDynamicStaff(part.value(), mnxDynamic);
-            IF_ASSERT_FAILED(staffIdx != muse::nidx) {
-                LOGE() << "staff idx not found for part " << part->pointer().to_string();
+            const auto anchor = resolveAnchor(mnxMeasure, part.value(), mnxDynamic);
+            if (!anchor) {
                 continue;
-            }
-            const track_idx_t staffTrackIdx = staff2track(staffIdx);
-            bool useVoiceAssignment = false;
-            track_idx_t curTrackIdx = staffTrackIdx;
-            if (const auto mnxVoiceId = mnxDynamic.voice()) {
-                if (const auto resolvedTrack = resolveVoiceTrack(mnxMeasure, staffIdx, mnxVoiceId.value())) {
-                    curTrackIdx = resolvedTrack.value();
-                    useVoiceAssignment = true;
-                }
             }
 
             Fraction rTick = toMuseScoreFraction(mnxDynamic.position().fraction());
             Segment* s = measure->getChordRestOrTimeTickSegment(measure->tick() + rTick);
 
             if (calcHasImmediateText(mnxDynamic)) {
-                createDynamic(mnxDynamic, s, part.value(), curTrackIdx, useVoiceAssignment);
+                createDynamic(mnxDynamic, s, part.value(), anchor.value());
             }
 
             if (mnxDynamic.type() == mnx::part::DynamicGradual::ContentTypeValue) {
                 const auto mnxHairpin = mnxDynamic.get<mnx::part::DynamicGradual>();
-                createHairpin(mnxHairpin, s, part.value(), curTrackIdx, useVoiceAssignment);
+                createHairpin(mnxHairpin, s, part.value(), anchor.value());
             }
         }
+    }
+}
+
+//---------------------------------------------------------
+//   createPositionedTexts
+//   Create MuseScore staff text and expressions from MNX positioned text.
+//---------------------------------------------------------
+
+void MnxImporter::createPositionedTexts(const mnx::part::Measure& mnxMeasure, Measure* measure)
+{
+    const auto mnxTexts = mnxMeasure.text();
+    if (!mnxTexts) {
+        return;
+    }
+    const auto part = mnxMeasure.getEnclosingElement<mnx::Part>();
+    IF_ASSERT_FAILED(part) {
+        LOGE() << "part not found for measure " << mnxMeasure.pointer().to_string();
+        return;
+    }
+
+    for (const auto& mnxText : mnxTexts.value()) {
+        const MnxTextChunks chunks = readMnxFormattedText(mnxText.text());
+        if (chunks.empty()) {
+            LOGI() << "text has no content that can be imported: " << mnxText.pointer().to_string();
+            continue;
+        }
+        const auto anchor = resolveAnchor(mnxMeasure, part.value(), mnxText);
+        if (!anchor) {
+            continue;
+        }
+
+        const Fraction rTick = mnxText.position() ? toMuseScoreFraction(mnxText.position()->fraction()) : Fraction(0, 1);
+        Segment* segment = measure->getChordRestOrTimeTickSegment(measure->tick() + rTick);
+
+        TextBase* text = nullptr;
+        switch (mnxText.type()) {
+        case mnx::TextType::General:
+            text = Factory::createStaffText(segment);
+            break;
+        case mnx::TextType::Expression:
+            text = Factory::createExpression(segment);
+            break;
+        }
+        if (!text) {
+            LOGW() << "unsupported text type for " << mnxText.pointer().to_string();
+            continue;
+        }
+
+        text->setTrack(anchor->track);
+        text->setXmlText(mnxTextChunksToXmlText(chunks));
+        applyAnchor(text, part.value(), anchor.value());
+        segment->add(text);
     }
 }
 
@@ -1594,6 +1836,8 @@ void MnxImporter::processSequencePass2(const mnx::Sequence& sequence, Measure* m
                     continue;
                 }
                 createAccidentals(mnxNote, note, measure);
+                importNotehead(mnxNote, note);
+                importEnclosure(mnxNote, note);
                 if (const auto ties = mnxNote.ties()) {
                     createTies(ties.value(), note);
                 }
@@ -1610,6 +1854,8 @@ void MnxImporter::processSequencePass2(const mnx::Sequence& sequence, Measure* m
                 if (const auto ties = kitNote.ties()) {
                     createTies(ties.value(), note);
                 }
+                importNotehead(kitNote, note);
+                importEnclosure(kitNote, note);
             }
         }
         return true;
@@ -1702,13 +1948,14 @@ void MnxImporter::importPartMeasures()
     for (const auto& mnxPart : mnxDocument().parts()) {
         createMeasureRepeats(mnxPart);
     }
-    // pass2: add accidentals, beams, dynamics, ottavas, slurs, and ties
+    // pass2: add accidentals, beams, dynamics, ottavas, text, slurs, and ties
     for (const auto& mnxPart : mnxDocument().parts()) {
         for (const auto& partMeasure : mnxPart.measures()) {
             Measure* measure = mnxMeasureToMeasure(partMeasure.calcArrayIndex());
             createArpeggios(partMeasure);
             createDynamics(partMeasure, measure);
             createOttavas(partMeasure, measure);
+            createPositionedTexts(partMeasure, measure);
             createBeams(partMeasure);
             for (const auto& sequence : partMeasure.sequences()) {
                 processSequencePass2(sequence, measure);

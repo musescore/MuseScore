@@ -82,6 +82,7 @@ public:
     muse::async::Channel<voice_idx_t, Color> selectionColorChanged() const override;
 
     Color highlightSelectionColor(voice_idx_t voice = 0) const override;
+    Color highlightCriticalColor() const override;
 
     bool dynamicsApplyToAllVoices() const override;
     void setDynamicsApplyToAllVoices(bool v) override;

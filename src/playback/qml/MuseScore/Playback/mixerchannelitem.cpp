@@ -22,6 +22,8 @@
 
 #include "mixerchannelitem.h"
 
+#include <QPointer>
+
 #include "defer.h"
 #include "translation.h"
 #include "log.h"
@@ -45,10 +47,6 @@ static constexpr volume_dbfs_t MIN_DISPLAYED_DBFS = volume_dbfs_t::make(-60.f); 
 static constexpr float BALANCE_SCALING_FACTOR = 100.f;
 
 static constexpr int OUTPUT_RESOURCE_COUNT_LIMIT = 4;
-
-static const std::string TRACK_ID_KEY("trackId");
-static const std::string RESOURCE_ID_KEY("resourceId");
-static const std::string CHAIN_ORDER_KEY("chainOrder");
 
 MixerChannelItem::MixerChannelItem(QObject* parent, Type type, bool outputOnly, audio::TrackId trackId)
     : QObject(parent), muse::Contextable(muse::iocCtxForQmlObject(this)),
@@ -546,7 +544,7 @@ mu::notation::INotationPlaybackPtr MixerChannelItem::notationPlayback() const
     return project ? project->masterNotation()->playback() : nullptr;
 }
 
-std::optional<notation::AutomationCurveKey> MixerChannelItem::automationCurveKey(notation::AutomationType type) const
+std::optional<mu::notation::AutomationCurveKey> MixerChannelItem::automationCurveKey(notation::AutomationType type) const
 {
     if (m_type == Type::Master) {
         return notation::AutomationCurveKey::global(type);
@@ -637,9 +635,11 @@ InputResourceItem* MixerChannelItem::buildInputResourceItem()
     InputResourceItem* newItem = new InputResourceItem(this);
 
     connect(newItem, &InputResourceItem::inputParamsChangeRequested, this, [this, newItem](const AudioResourceMeta& newMeta) {
-        if (askAboutChangingSound()) {
-            newItem->setParamsRecourceMeta(newMeta);
-        }
+        askAboutChangingSound().onResolve(this, [item = QPointer<InputResourceItem>(newItem), newMeta](bool change) {
+            if (change && item) {
+                item->setParamsRecourceMeta(newMeta);
+            }
+        });
     });
 
     connect(newItem, &InputResourceItem::inputParamsChanged, this, [this, newItem]() {
@@ -680,9 +680,10 @@ InputResourceItem* MixerChannelItem::buildInputResourceItem()
             return;
         }
 
-        rcommand::CommandQuery aq(VST_OPEN_INSTRUMENT_EDITOR_COMMAND);
-        aq.addParam(TRACK_ID_KEY, Val(m_trackId));
-        aq.addParam(RESOURCE_ID_KEY, Val(newItem->params().resourceMeta.id));
+        OpenInstrumentEditorCommand command;
+        command.trackId = m_trackId;
+        command.resourceId = newItem->params().resourceMeta.id;
+        rcommand::CommandQuery aq = rcommand::make_query(command.id, rcommand::toInputParams(command));
 
         openEditor(newItem, aq);
     });
@@ -717,11 +718,11 @@ OutputResourceItem* MixerChannelItem::buildOutputResourceItem(const audio::Audio
             return;
         }
 
-        rcommand::CommandQuery aq(VST_OPEN_FX_EDITOR_COMMAND);
-
-        aq.addParam(TRACK_ID_KEY, Val(m_trackId));
-        aq.addParam(RESOURCE_ID_KEY, Val(newItem->params().resourceMeta.id));
-        aq.addParam(CHAIN_ORDER_KEY, Val(newItem->params().chainOrder));
+        OpenFxEditorCommand command;
+        command.trackId = m_trackId;
+        command.resourceId = newItem->params().resourceMeta.id;
+        command.chainOrder = newItem->params().chainOrder;
+        rcommand::CommandQuery aq = rcommand::make_query(command.id, rcommand::toInputParams(command));
 
         openEditor(newItem, aq);
     });
@@ -770,7 +771,6 @@ void MixerChannelItem::openEditor(AbstractAudioResourceItem* item, const rcomman
             // make and send close
             rcommand::CommandQuery closeCommand = item->editorCommand();
             closeCommand.addParam("operation", Val("close"));
-            closeCommand.addParam("sync", Val(true));
             commandDispatcher()->dispatch(closeCommand);
         }
         // set new action
@@ -785,43 +785,47 @@ void MixerChannelItem::closeEditor(AbstractAudioResourceItem* item)
     // make and send close
     rcommand::CommandQuery closeCommand = item->editorCommand();
     closeCommand.addParam("operation", Val("close"));
-    closeCommand.addParam("sync", Val(true));
     commandDispatcher()->dispatch(closeCommand);
 
     item->setEditorCommand({});
 }
 
-bool MixerChannelItem::askAboutChangingSound()
+async::Promise<bool> MixerChannelItem::askAboutChangingSound()
 {
-    if (!configuration()->needToShowResetSoundFlagsWhenChangeSoundWarning()) {
-        return true;
+    if (!configuration()->needToShowResetSoundFlagsWhenChangeSoundWarning()
+        || !notationPlayback()->hasSoundFlags({ m_instrumentTrackId })) {
+        return async::make_promise<bool>([](auto resolve) {
+            return resolve(true);
+        });
     }
 
-    if (!notationPlayback()->hasSoundFlags({ m_instrumentTrackId })) {
-        return true;
-    }
+    return async::make_promise<bool>([this](auto resolve) {
+        int changeBtn = int(IInteractive::Button::Apply);
+        IInteractive::Options options = IInteractive::Option::WithIcon | IInteractive::Option::WithDontShowAgainCheckBox;
+        IInteractive::ButtonDatas buttons = {
+            interactive()->buttonData(IInteractive::Button::Cancel),
+            IInteractive::ButtonData(changeBtn, muse::trc("playback", "Change sound"), true /*accent*/)
+        };
 
-    int changeBtn = int(IInteractive::Button::Apply);
-    IInteractive::Options options = IInteractive::Option::WithIcon | IInteractive::Option::WithDontShowAgainCheckBox;
-    IInteractive::ButtonDatas buttons = {
-        interactive()->buttonData(IInteractive::Button::Cancel),
-        IInteractive::ButtonData(changeBtn, muse::trc("playback", "Change sound"), true /*accent*/)
-    };
+        interactive()->warning(muse::trc("playback", "Are you sure you want to change this sound?"),
+                               IInteractive::Text(muse::trc("playback",
+                                                            "Sound flags on this instrument may be reset, but staff text will remain. This action can’t be undone.")),
+                               buttons, changeBtn, options)
+        .onResolve(this, [this, changeBtn, resolve](const IInteractive::Result& result) {
+            if (result.button() != changeBtn) {
+                (void)resolve(false);
+                return;
+            }
 
-    IInteractive::Result result = interactive()->warningSync(muse::trc("playback", "Are you sure you want to change this sound?"),
-                                                             muse::trc("playback",
-                                                                       "Sound flags on this instrument may be reset, but staff text will remain. This action can’t be undone."),
-                                                             buttons, changeBtn, options);
+            if (!result.showAgain()) {
+                configuration()->setNeedToShowResetSoundFlagsWhenChangeSoundWarning(false);
+            }
 
-    if (result.button() == changeBtn) {
-        if (!result.showAgain()) {
-            configuration()->setNeedToShowResetSoundFlagsWhenChangeSoundWarning(false);
-        }
+            (void)resolve(true);
+        });
 
-        return true;
-    } else {
-        return false;
-    }
+        return async::Promise<bool>::dummy_result();
+    }, async::PromiseType::AsyncByBody);
 }
 
 AudioFxChainOrder MixerChannelItem::resolveNewBlankOutputResourceItemOrder() const

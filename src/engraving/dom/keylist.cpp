@@ -22,8 +22,6 @@
 
 #include "keylist.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   key

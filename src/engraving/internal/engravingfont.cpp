@@ -22,6 +22,7 @@
 #include "engravingfont.h"
 
 #include "engraving/dom/mscore.h"
+#include "global/stringutils.h"
 #include "serialization/json.h"
 #include "io/file.h"
 #include "draw/painter.h"
@@ -34,7 +35,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace muse;
 using namespace muse::io;
 using namespace muse::draw;
@@ -93,6 +93,11 @@ double EngravingFont::textEnclosureThickness()
     return m_textEnclosureThickness;
 }
 
+bool EngravingFont::hasOversizedNoteheadsSupport() const
+{
+    return m_hasOversizedNoteheads;
+}
+
 // =============================================
 // Load
 // =============================================
@@ -149,6 +154,25 @@ void EngravingFont::ensureLoad()
     loadGlyphsWithAnchors(metadataJson.value("glyphsWithAnchors").toObject());
     loadComposedGlyphs();
     loadStylisticAlternates(metadataJson.value("glyphsWithAlternates").toObject());
+
+    // Bravura's stem anchors on the double whole notehead are inside its side bars: use its edges, as in other fonts
+    if (muse::strings::toLower(m_name) == "bravura") {
+        std::map<SmuflAnchorId, PointF>& anchors = sym(SymId::noteheadDoubleWhole).smuflAnchors;
+        anchors.erase(SmuflAnchorId::stemUpSE);
+        anchors.erase(SmuflAnchorId::stemDownNW);
+    }
+
+    // Petaluma's oversized noteheads are identical to the regular ones, but have no anchors
+    const bool isPetaluma = muse::strings::toLower(m_name) == "petaluma";
+    m_hasOversizedNoteheads = !isPetaluma && sym(SymId::noteheadBlackOversized).isValid();
+
+    // Without an oversized notehead, use the regular one
+    for (const auto& [regular, oversized] : Smufl::OVERSIZED_NOTEHEADS) {
+        if (!sym(oversized).isValid()) {
+            sym(oversized) = sym(regular);
+        }
+    }
+
     loadEngravingDefaults(metadataJson.value("engravingDefaults").toObject());
 
     m_loaded = true;
@@ -246,23 +270,23 @@ static const struct GlyphWithAlternates {
     },
     { std::string("noteheadBlack"),
       std::string("noteheadBlackOversized"),
-      SymId::noteheadBlack
+      SymId::noteheadBlackOversized
     },
     { std::string("noteheadHalf"),
       std::string("noteheadHalfOversized"),
-      SymId::noteheadHalf
+      SymId::noteheadHalfOversized
     },
     { std::string("noteheadWhole"),
       std::string("noteheadWholeOversized"),
-      SymId::noteheadWhole
+      SymId::noteheadWholeOversized
     },
     { std::string("noteheadDoubleWhole"),
       std::string("noteheadDoubleWholeOversized"),
-      SymId::noteheadDoubleWhole
+      SymId::noteheadDoubleWholeOversized
     },
     { std::string("noteheadDoubleWholeSquare"),
       std::string("noteheadDoubleWholeSquareOversized"),
-      SymId::noteheadDoubleWholeSquare
+      SymId::noteheadDoubleWholeSquareOversized
     },
     { std::string("noteheadDoubleWhole"),
       std::string("noteheadDoubleWholeAlt"),
@@ -847,6 +871,9 @@ void EngravingFont::loadEngravingDefaults(const JsonObject& engravingDefaultsObj
         applyEngravingDefault(key, engravingDefaultsObject.value(key).toDouble());
     }
 
+    const bool isBravura = muse::strings::toLower(m_name) == "bravura";
+    m_engravingDefaults.insert({ Sid::oversizedNoteheads, isBravura });
+
     m_engravingDefaults.insert({ Sid::musicalTextFont, String(u"%1 Text").arg(String::fromStdString(m_family)) });
 }
 
@@ -907,7 +934,7 @@ bool EngravingFont::isValid(SymId id) const
 
 bool EngravingFont::useFallbackFont(SymId id) const
 {
-    return MScore::useFallbackFont && !sym(id).isValid() && !engravingFonts()->isFallbackFont(this);
+    return MScore::useFallbackFont && !sym(id).isValid() && !sym(id).isCompound() && !engravingFonts()->isFallbackFont(this);
 }
 
 // =============================================

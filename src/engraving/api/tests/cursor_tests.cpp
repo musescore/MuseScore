@@ -24,11 +24,21 @@
 
 #include "engraving/api/v1/apistructs.h"
 #include "engraving/api/v1/cursor.h"
+#include "engraving/api/v1/elements.h"
 
+#include "engraving/dom/chord.h"
 #include "engraving/dom/chordrest.h"
+#include "engraving/dom/factory.h"
 #include "engraving/dom/masterscore.h"
+#include "engraving/dom/measure.h"
+#include "engraving/dom/note.h"
+#include "engraving/dom/part.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/staff.h"
+#include "engraving/dom/timesig.h"
 #include "engraving/dom/tuplet.h"
+#include "engraving/editing/edittimesig.h"
+#include "engraving/editing/transaction/transaction.h"
 
 #include "engraving/tests/utils/scorerw.h"
 
@@ -38,7 +48,7 @@ using namespace mu::engraving;
 // these tests create tuplets whose total duration isn't a single note value (#35191);
 // the engine tests for Score::addTuplet() cover the other cases
 
-static const String CURSOR_DATA_DIR("cursor_data/");
+static const muse::io::path_t CURSOR_DATA_DIR("cursor_data/");
 
 static void rewindTo(apiv1::Cursor& cursor, int elementIndex)
 {
@@ -51,7 +61,7 @@ static void rewindTo(apiv1::Cursor& cursor, int elementIndex)
 // empty.mscx with eight eighths in m1
 static MasterScore* readScoreWithEighths()
 {
-    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + "empty.mscx");
     if (!score) {
         return nullptr;
     }
@@ -78,15 +88,15 @@ static void addTuplet(Score* score, apiv1::Cursor& cursor, const Fraction& ratio
     score->endCmd();
 }
 
-static ChordRest* chordRestAt(Score* score, const Fraction& tick)
+static ChordRest* chordRestAt(Score* score, const Fraction& tick, track_idx_t track = 0)
 {
     Segment* segment = score->tick2segment(tick, true, SegmentType::ChordRest);
-    return segment ? toChordRest(segment->element(0)) : nullptr;
+    return segment ? toChordRest(segment->element(track)) : nullptr;
 }
 
-static void expectTuplet(Score* score, const Fraction& tick, const Fraction& ratio, const Fraction& ticks)
+static void expectTuplet(Score* score, const Fraction& tick, const Fraction& ratio, const Fraction& ticks, track_idx_t track = 0)
 {
-    ChordRest* cr = chordRestAt(score, tick);
+    ChordRest* cr = chordRestAt(score, tick, track);
     ASSERT_TRUE(cr);
     Tuplet* tuplet = cr->tuplet();
     ASSERT_TRUE(tuplet);
@@ -117,8 +127,8 @@ TEST(Engraving_ApiCursorTests, addTupletLongerThanChordRest)
     EXPECT_FALSE(next->tuplet());
 
     // the score is also valid after saving and reopening it
-    ASSERT_TRUE(ScoreRW::saveScore(score, u"cursor-addTuplet-longer.mscx"));
-    MasterScore* reloaded = ScoreRW::readScore(u"cursor-addTuplet-longer.mscx", true);
+    ASSERT_TRUE(ScoreRW::saveScore(score, "cursor-addTuplet-longer.mscx"));
+    MasterScore* reloaded = ScoreRW::readScore("cursor-addTuplet-longer.mscx", true);
     ASSERT_TRUE(reloaded);
     ret = reloaded->sanityCheck();
     EXPECT_TRUE(ret) << ret.text();
@@ -131,7 +141,7 @@ TEST(Engraving_ApiCursorTests, addTupletLongerThanChordRest)
 // 8 eighths in the time of 5 on the measure rest of m1
 TEST(Engraving_ApiCursorTests, addTupletOnMeasureRest)
 {
-    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + u"empty.mscx");
+    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + "empty.mscx");
     ASSERT_TRUE(score);
 
     apiv1::Cursor cursor(score);
@@ -224,4 +234,287 @@ TEST(Engraving_ApiCursorTests, addTupletCrossingParentTuplet)
     EXPECT_EQ(second->ticks(), Fraction(1, 32));
 
     delete score;
+}
+
+// a triplet on the last half note of a half-note triplet: it ends with the outer triplet, at the barline
+TEST(Engraving_ApiCursorTests, addTupletOnLastNoteOfTuplet)
+{
+    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + "empty.mscx");
+    ASSERT_TRUE(score);
+
+    // a half-note triplet filling m1
+    apiv1::Cursor cursor(score);
+    rewindTo(cursor, 0);
+    addTuplet(score, cursor, Fraction(3, 2), Fraction(1, 1));
+    ChordRest* first = chordRestAt(score, Fraction(0, 1));
+    ASSERT_TRUE(first);
+    Tuplet* outer = first->tuplet();
+    ASSERT_TRUE(outer);
+
+    // a triplet on its third half note, at 2/3 of m1
+    rewindTo(cursor, 2);
+    addTuplet(score, cursor, Fraction(3, 2), Fraction(1, 2));
+
+    muse::Ret ret = score->sanityCheck();
+    EXPECT_TRUE(ret) << ret.text();
+    ASSERT_NO_FATAL_FAILURE(expectTuplet(score, Fraction(2, 3), Fraction(3, 2), Fraction(1, 2)));
+    EXPECT_EQ(chordRestAt(score, Fraction(2, 3))->tuplet()->tuplet(), outer);
+
+    delete score;
+}
+
+// empty.mscx with a second staff, m1 in the global time signature and the second staff's m1 in a local one
+static MasterScore* readScoreWithLocalTimeSig(const Fraction& global, const Fraction& local)
+{
+    MasterScore* score = ScoreRW::readScore(CURSOR_DATA_DIR + "empty.mscx");
+    if (!score) {
+        return nullptr;
+    }
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving API cursor tests"), [&](Transaction& tx) {
+        Staff* staff = score->staff(0);
+        Staff* newStaff = Factory::createStaff(staff->part());
+        newStaff->setPart(staff->part());
+        score->undoInsertStaff(newStaff, 1, /*createRests*/ true);
+
+        TimeSig* globalSig = Factory::createTimeSig(score->dummy());
+        globalSig->setSig(global, TimeSigType::NORMAL);
+        EditTimeSig::addTimeSig(tx, score, score->firstMeasure(), 0, globalSig, false);
+    });
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving API cursor tests"), [&](Transaction& tx) {
+        TimeSig* localSig = Factory::createTimeSig(score->dummy());
+        localSig->setSig(local, TimeSigType::NORMAL);
+        EditTimeSig::addTimeSig(tx, score, score->firstMeasure(), 1, localSig, true);
+    });
+
+    return score;
+}
+
+// m1 in 2/4, the second staff in 4/4: a whole-note triplet fits the second staff's bar, not the first staff's
+TEST(Engraving_ApiCursorTests, addTupletInLongerLocalTimeSig)
+{
+    MasterScore* score = readScoreWithLocalTimeSig(Fraction(2, 4), Fraction(4, 4));
+    ASSERT_TRUE(score);
+
+    apiv1::Cursor cursor(score);
+    cursor.setStaffIdx(1);
+    rewindTo(cursor, 0);
+    addTuplet(score, cursor, Fraction(3, 2), Fraction(1, 1));
+
+    muse::Ret ret = score->sanityCheck();
+    EXPECT_TRUE(ret) << ret.text();
+    ASSERT_NO_FATAL_FAILURE(expectTuplet(score, Fraction(0, 1), Fraction(3, 2), Fraction(1, 1), staff2track(1)));
+
+    // on the first staff it would end after the barline: refused, the bar is unchanged
+    cursor.setStaffIdx(0);
+    rewindTo(cursor, 0);
+    addTuplet(score, cursor, Fraction(3, 2), Fraction(1, 1));
+
+    ret = score->sanityCheck();
+    EXPECT_TRUE(ret) << ret.text();
+    ChordRest* rest = chordRestAt(score, Fraction(0, 1));
+    ASSERT_TRUE(rest);
+    EXPECT_TRUE(rest->isRest());
+    EXPECT_FALSE(rest->tuplet());
+
+    delete score;
+}
+
+// m1 in 4/4, the second staff in 2/4: a whole-note triplet doesn't fit the second staff's bar
+TEST(Engraving_ApiCursorTests, addTupletInShorterLocalTimeSig)
+{
+    MasterScore* score = readScoreWithLocalTimeSig(Fraction(4, 4), Fraction(2, 4));
+    ASSERT_TRUE(score);
+
+    apiv1::Cursor cursor(score);
+    cursor.setStaffIdx(1);
+    rewindTo(cursor, 0);
+    addTuplet(score, cursor, Fraction(3, 2), Fraction(1, 1));
+
+    muse::Ret ret = score->sanityCheck();
+    EXPECT_TRUE(ret) << ret.text();
+    ChordRest* rest = chordRestAt(score, Fraction(0, 1), staff2track(1));
+    ASSERT_TRUE(rest);
+    EXPECT_TRUE(rest->isRest());
+    EXPECT_FALSE(rest->tuplet());
+
+    delete score;
+}
+
+// a quarter triplet on the last eighth of m1 would end after the barline: refused, the bar is unchanged
+TEST(Engraving_ApiCursorTests, addTupletAcrossBarline)
+{
+    MasterScore* score = readScoreWithEighths();
+    ASSERT_TRUE(score);
+
+    apiv1::Cursor cursor(score);
+    rewindTo(cursor, 7);
+    addTuplet(score, cursor, Fraction(3, 2), Fraction(1, 2));
+
+    muse::Ret ret = score->sanityCheck();
+    EXPECT_TRUE(ret) << ret.text();
+    ChordRest* last = chordRestAt(score, Fraction(7, 8));
+    ASSERT_TRUE(last);
+    EXPECT_TRUE(last->isChord());
+    EXPECT_FALSE(last->tuplet());
+    EXPECT_EQ(last->ticks(), Fraction(1, 8));
+
+    delete score;
+}
+
+// the same in an empty voice: refused, and the voice stays empty
+TEST(Engraving_ApiCursorTests, addTupletAcrossBarlineInEmptyVoice)
+{
+    MasterScore* score = readScoreWithEighths();
+    ASSERT_TRUE(score);
+
+    apiv1::Cursor cursor(score);
+    rewindTo(cursor, 7);
+    cursor.setVoice(1);
+    addTuplet(score, cursor, Fraction(3, 2), Fraction(1, 2));
+
+    muse::Ret ret = score->sanityCheck();
+    EXPECT_TRUE(ret) << ret.text();
+    for (Segment* s = score->firstMeasure()->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+        EXPECT_FALSE(s->element(1)) << "voice 2 at tick " << s->tick().toString().toStdString();
+    }
+
+    delete score;
+}
+
+// in voice 2, on m1's second eighth, inside a half note that starts on the first: refused, voice 2 is unchanged
+TEST(Engraving_ApiCursorTests, addTupletInsideLongerChord)
+{
+    MasterScore* score = readScoreWithEighths();
+    ASSERT_TRUE(score);
+
+    apiv1::Cursor cursor(score);
+    rewindTo(cursor, 0);
+    cursor.setVoice(1);
+    cursor.setDuration(1, 2);
+    score->startCmd(TranslatableString::untranslatable("Engraving API cursor tests"));
+    cursor.addNote(67);
+    score->endCmd();
+
+    cursor.setVoice(0);
+    rewindTo(cursor, 1);
+    ASSERT_EQ(cursor.tick(), Fraction(1, 8).ticks());
+    cursor.setVoice(1);
+    addTuplet(score, cursor, Fraction(3, 2), Fraction(1, 4));
+
+    muse::Ret ret = score->sanityCheck();
+    EXPECT_TRUE(ret) << ret.text();
+    for (Segment* s = score->firstMeasure()->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+        const ChordRest* cr = toChordRest(s->element(1));
+        EXPECT_FALSE(cr && cr->tuplet()) << "tuplet in voice 2 at tick " << s->tick().toString().toStdString();
+    }
+    ChordRest* half = chordRestAt(score, Fraction(0, 1), 1);
+    ASSERT_TRUE(half);
+    EXPECT_TRUE(half->isChord());
+    EXPECT_FALSE(half->tuplet());
+    EXPECT_EQ(half->ticks(), Fraction(1, 2));
+    EXPECT_FALSE(chordRestAt(score, Fraction(1, 8), 1));
+
+    delete score;
+}
+
+TEST(Engraving_ApiCursorTests, addSpanner)
+{
+    std::unique_ptr<MasterScore> score(readScoreWithEighths());
+    ASSERT_TRUE(score);
+    apiv1::Cursor cursor(score.get());
+    for (ElementType type : { ElementType::TEXTLINE, ElementType::PEDAL, ElementType::VOLTA,
+                              ElementType::TRILL, ElementType::VIBRATO, ElementType::LET_RING, ElementType::PALM_MUTE,
+                              ElementType::WHAMMY_BAR, ElementType::RASGUEADO, ElementType::HARMONIC_MARK,
+                              ElementType::PICK_SCRAPE, ElementType::GRADUAL_TEMPO_CHANGE, ElementType::SLUR,
+                              ElementType::HAIRPIN, ElementType::OTTAVA, ElementType::NOTELINE, ElementType::BOXLINE }) {
+        SCOPED_TRACE(static_cast<int>(type));
+        rewindTo(cursor, 1);
+        auto* spanner = toSpanner(Factory::createItem(type, score->dummy()));
+        apiv1::Spanner wrapped(spanner);
+        spanner->setTicks(Fraction(1, 4));
+        score->startCmd(TranslatableString::untranslatable("Add spanner"));
+        cursor.add(&wrapped);
+        score->endCmd();
+        ASSERT_TRUE(wrapped.addedToScore());
+        EXPECT_EQ(spanner->track(), 0u);
+        EXPECT_EQ(spanner->track2(), 0u);
+        if (spanner->anchor() == Spanner::Anchor::MEASURE) {
+            EXPECT_EQ(spanner->tick(), Fraction(0, 1));
+            EXPECT_EQ(spanner->tick2(), score->firstMeasure()->endTick());
+        } else {
+            EXPECT_EQ(spanner->tick(), Fraction(1, 8));
+            EXPECT_EQ(spanner->tick2(), Fraction(3, 8));
+        }
+        auto* first = toChord(chordRestAt(score.get(), Fraction(1, 8)));
+        auto* last = toChord(chordRestAt(score.get(), Fraction(3, 8)));
+        if (type == ElementType::SLUR) {
+            EXPECT_EQ(spanner->startElement(), first);
+            EXPECT_EQ(spanner->endElement(), last);
+        } else if (type == ElementType::NOTELINE) {
+            EXPECT_EQ(spanner->startElement(), first->upNote());
+            EXPECT_EQ(spanner->endElement(), last->upNote());
+        }
+        const auto isAttached = [&]() {
+            if (type == ElementType::NOTELINE) {
+                return muse::contains(first->upNote()->spannerFor(), spanner);
+            }
+            return muse::contains(score->spannerList(), spanner);
+        };
+        EXPECT_TRUE(isAttached());
+        score->undoRedo(true, nullptr);
+        EXPECT_FALSE(isAttached());
+        score->undoRedo(false, nullptr);
+        EXPECT_TRUE(isAttached());
+        score->undoRedo(true, nullptr);
+    }
+}
+
+TEST(Engraving_ApiCursorTests, retryInvalidSpanner)
+{
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(CURSOR_DATA_DIR + "empty.mscx"));
+    ASSERT_TRUE(score);
+    auto* part = new Part(score.get());
+    score->appendPart(part);
+    score->startCmd(TranslatableString::untranslatable("Add staff"));
+    score->undoInsertStaff(Factory::createStaff(part), 0, true);
+    score->endCmd();
+    apiv1::Cursor cursor(score.get());
+    cursor.setStaffIdx(1);
+    rewindTo(cursor, 0);
+    auto* line = toSpanner(Factory::createItem(ElementType::TEXTLINE, score->dummy()));
+    apiv1::Spanner wrapped(line);
+    score->startCmd(TranslatableString::untranslatable("Add text line"));
+    line->setTicks(score->endTick() + Fraction(1, 8));
+    cursor.add(&wrapped);
+    ASSERT_FALSE(wrapped.addedToScore());
+    line->setTicks(Fraction(0, 1));
+    cursor.add(&wrapped);
+    score->endCmd();
+    ASSERT_TRUE(wrapped.addedToScore());
+    EXPECT_EQ(line->track(), 4u);
+    EXPECT_EQ(line->track2(), 4u);
+    EXPECT_EQ(line->tick2(), score->firstMeasure()->endTick());
+}
+
+TEST(Engraving_ApiCursorTests, reopenPickScrape)
+{
+    std::unique_ptr<MasterScore> score(readScoreWithEighths());
+    ASSERT_TRUE(score);
+    apiv1::Cursor cursor(score.get());
+    rewindTo(cursor, 1);
+    apiv1::Spanner pickScrape(toSpanner(Factory::createItem(ElementType::PICK_SCRAPE, score->dummy())));
+    score->startCmd(TranslatableString::untranslatable("Add pick scrape"));
+    cursor.add(&pickScrape);
+    score->endCmd();
+
+    ASSERT_TRUE(ScoreRW::saveScore(score.get(), "cursor-pick-scrape.mscx"));
+    std::unique_ptr<MasterScore> reopened(ScoreRW::readScore("cursor-pick-scrape.mscx", true));
+    ASSERT_TRUE(reopened);
+    EXPECT_TRUE(reopened->sanityCheck());
+    const auto spanners = reopened->spannerList();
+    ASSERT_EQ(spanners.size(), 1u);
+    EXPECT_TRUE(spanners.front()->isPickScrape());
+    EXPECT_EQ(spanners.front()->tick(), Fraction(1, 8));
+    EXPECT_EQ(spanners.front()->ticks(), Fraction(1, 8));
 }

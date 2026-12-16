@@ -36,6 +36,7 @@
 #include "engraving/dom/staff.h"
 #include "engraving/dom/stafftype.h"
 #include "engraving/editing/editpart.h"
+#include "engraving/editing/transaction/transaction.h"
 #include "engraving/types/types.h"
 
 #include "engraving/api/v1/score.h"
@@ -204,7 +205,7 @@ TEST_F(Engraving_ApiScoreTests, replaceInstrumentApi)
 
     // Create API wrappers
     apiv1::Score apiScore(domScore);
-    apiv1::Part* apiPart = new apiv1::Part(domPart, apiv1::Ownership::SCORE);
+    apiv1::Part* apiPart = new apiv1::Part(domPart, true);
 
     // [WHEN] We call replaceInstrument through the API with a valid instrument
     apiScore.replaceInstrument(apiPart, "violin");
@@ -253,7 +254,7 @@ TEST_F(Engraving_ApiScoreTests, replaceInstrumentApiInvalidInstrument)
     domPart->setInstrument(initialInstrument);
 
     apiv1::Score apiScore(domScore);
-    apiv1::Part* apiPart = new apiv1::Part(domPart, apiv1::Ownership::SCORE);
+    apiv1::Part* apiPart = new apiv1::Part(domPart, true);
 
     // [WHEN] Calling with invalid instrument ID
     apiScore.replaceInstrument(apiPart, "nonexistent.instrument.xyz");
@@ -282,7 +283,8 @@ TEST_F(Engraving_ApiScoreTests, setPartVisible)
 
     // [WHEN] We hide the part
     score->startCmd(TranslatableString::untranslatable("Set part visible test"));
-    EditPart::setPartVisible(score, part, false);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::setPartVisible(tx, score, part, false);
     score->endCmd();
 
     // [THEN] The part should be hidden
@@ -315,7 +317,8 @@ TEST_F(Engraving_ApiScoreTests, setStaffVisible)
 
     // [WHEN] We hide the staff
     score->startCmd(TranslatableString::untranslatable("Set staff visible test"));
-    EditPart::setStaffVisible(score, staff, false);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::setStaffVisible(tx, score, staff, false);
     score->endCmd();
 
     // [THEN] The staff should be hidden
@@ -346,7 +349,8 @@ TEST_F(Engraving_ApiScoreTests, setPartSharpFlat)
 
     // [WHEN] We set sharps preference
     score->startCmd(TranslatableString::untranslatable("Set sharp flat test"));
-    EditPart::setPartSharpFlat(score, part, PreferSharpFlat::SHARPS);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::setPartSharpFlat(tx, score, part, PreferSharpFlat::SHARPS);
     score->endCmd();
 
     // [THEN] The property should be changed
@@ -382,7 +386,8 @@ TEST_F(Engraving_ApiScoreTests, setInstrumentName)
 
     // [WHEN] We set a new instrument name
     score->startCmd(TranslatableString::untranslatable("Set instrument name test"));
-    EditPart::setInstrumentName(score, part, Fraction(0, 1), u"New Name");
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::setInstrumentName(tx, score, part, Fraction(0, 1), u"New Name");
     score->endCmd();
 
     // [THEN] The name should be changed
@@ -418,7 +423,8 @@ TEST_F(Engraving_ApiScoreTests, setInstrumentAbbreviature)
 
     // [WHEN] We set a new abbreviature
     score->startCmd(TranslatableString::untranslatable("Set instrument abbreviature test"));
-    EditPart::setInstrumentAbbreviature(score, part, Fraction(0, 1), u"New.");
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::setInstrumentAbbreviature(tx, score, part, Fraction(0, 1), u"New.");
     score->endCmd();
 
     // [THEN] The abbreviature should be changed
@@ -452,7 +458,8 @@ TEST_F(Engraving_ApiScoreTests, setStaffType)
 
     // [WHEN] We change to percussion staff type
     score->startCmd(TranslatableString::untranslatable("Set staff type test"));
-    EditPart::setStaffType(score, staff, StaffTypes::PERC_DEFAULT);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::setStaffType(tx, score, staff, StaffTypes::PERC_DEFAULT);
     score->endCmd();
 
     // [THEN] The staff type should be changed
@@ -482,7 +489,7 @@ TEST_F(Engraving_ApiScoreTests, setPartVisibleApi)
     domScore->appendStaff(Factory::createStaff(domPart));
 
     apiv1::Score apiScore(domScore);
-    apiv1::Part* apiPart = new apiv1::Part(domPart, apiv1::Ownership::SCORE);
+    apiv1::Part* apiPart = new apiv1::Part(domPart, true);
 
     EXPECT_TRUE(domPart->show());
 
@@ -515,7 +522,7 @@ TEST_F(Engraving_ApiScoreTests, setInstrumentNameApi)
     domPart->setInstrument(instr);
 
     apiv1::Score apiScore(domScore);
-    apiv1::Part* apiPart = new apiv1::Part(domPart, apiv1::Ownership::SCORE);
+    apiv1::Part* apiPart = new apiv1::Part(domPart, true);
 
     // [WHEN] We set a new instrument name via API
     apiv1::Fraction tick(Fraction(0, 1));
@@ -544,7 +551,7 @@ TEST_F(Engraving_ApiScoreTests, setStaffTypeApi)
     domScore->appendStaff(domStaff);
 
     apiv1::Score apiScore(domScore);
-    apiv1::Staff* apiStaff = new apiv1::Staff(domStaff, apiv1::Ownership::SCORE);
+    apiv1::Staff* apiStaff = new apiv1::Staff(domStaff, true);
 
     EXPECT_EQ(domStaff->staffType(Fraction(0, 1))->type(), StaffTypes::STANDARD);
 
@@ -580,7 +587,8 @@ TEST_F(Engraving_ApiScoreTests, removeParts)
 
     // [WHEN] We remove the first part
     score->startCmd(TranslatableString::untranslatable("Remove parts test"));
-    EditPart::removeParts(score, { part1 });
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::removeParts(tx, score, { part1 });
     score->endCmd();
 
     // [THEN] Only one part should remain
@@ -617,7 +625,8 @@ TEST_F(Engraving_ApiScoreTests, removeStaves)
 
     // [WHEN] We remove the second staff
     score->startCmd(TranslatableString::untranslatable("Remove staves test"));
-    EditPart::removeStaves(score, { staff2 });
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::removeStaves(tx, score, { staff2 });
     score->endCmd();
 
     // [THEN] Only one staff should remain
@@ -661,7 +670,8 @@ TEST_F(Engraving_ApiScoreTests, moveParts)
 
     // [WHEN] We move part3 before part1
     score->startCmd(TranslatableString::untranslatable("Move parts test"));
-    EditPart::moveParts(score, { part3 }, part1, false);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::moveParts(tx, score, { part3 }, part1, false);
     score->endCmd();
 
     // [THEN] The order should be part3, part1, part2
@@ -703,7 +713,8 @@ TEST_F(Engraving_ApiScoreTests, moveStaves)
 
     // [WHEN] We move staff2 before staff1
     score->startCmd(TranslatableString::untranslatable("Move staves test"));
-    EditPart::moveStaves(score, { staff2 }, staff1, false);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::moveStaves(tx, score, { staff2 }, staff1, false);
     score->endCmd();
 
     // [THEN] The order should be staff2, staff1
@@ -741,7 +752,7 @@ TEST_F(Engraving_ApiScoreTests, removePartsApi)
     ASSERT_EQ(domScore->parts().size(), 2);
 
     apiv1::Score apiScore(domScore);
-    apiv1::Part* apiPart1 = new apiv1::Part(domPart1, apiv1::Ownership::SCORE);
+    apiv1::Part* apiPart1 = new apiv1::Part(domPart1, true);
 
     // [WHEN] We remove the first part via API
     apiScore.removeParts({ apiPart1 });
@@ -775,8 +786,8 @@ TEST_F(Engraving_ApiScoreTests, movePartsApi)
     ASSERT_EQ(domScore->parts().size(), 2);
 
     apiv1::Score apiScore(domScore);
-    apiv1::Part* apiPart1 = new apiv1::Part(domPart1, apiv1::Ownership::SCORE);
-    apiv1::Part* apiPart2 = new apiv1::Part(domPart2, apiv1::Ownership::SCORE);
+    apiv1::Part* apiPart1 = new apiv1::Part(domPart1, true);
+    apiv1::Part* apiPart2 = new apiv1::Part(domPart2, true);
 
     // [WHEN] We move part2 before part1 (insertMode = 0 = BEFORE)
     apiScore.moveParts({ apiPart2 }, apiPart1, 0);
@@ -978,7 +989,7 @@ TEST_F(Engraving_ApiScoreTests, staffPropertiesApi)
     domScore->appendStaff(domStaff);
 
     // Wrap in API objects
-    apiv1::Staff apiStaff(domStaff, apiv1::Ownership::SCORE);
+    apiv1::Staff apiStaff(domStaff, true);
 
     // [THEN] Default values should match
     EXPECT_EQ(apiStaff.property("visible").toBool(), true);
@@ -1034,7 +1045,8 @@ TEST_F(Engraving_ApiScoreTests, appendStaff)
 
     // [WHEN] We append a new staff
     score->startCmd(TranslatableString::untranslatable("Append staff test"));
-    Staff* newStaff = EditPart::appendStaff(score, part);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    Staff* newStaff = EditPart::appendStaff(tx, score, part);
     score->endCmd();
 
     // [THEN] The part should have 2 staves
@@ -1069,7 +1081,8 @@ TEST_F(Engraving_ApiScoreTests, appendLinkedStaff)
 
     // [WHEN] We append a linked staff
     score->startCmd(TranslatableString::untranslatable("Append linked staff test"));
-    Staff* linkedStaff = EditPart::appendLinkedStaff(score, sourceStaff, part);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    Staff* linkedStaff = EditPart::appendLinkedStaff(tx, score, sourceStaff, part);
     score->endCmd();
 
     // [THEN] The part should have 2 staves
@@ -1102,7 +1115,7 @@ TEST_F(Engraving_ApiScoreTests, appendStaffApi)
     ASSERT_EQ(domPart->nstaves(), 1);
 
     apiv1::Score apiScore(domScore);
-    apiv1::Part* apiPart = new apiv1::Part(domPart, apiv1::Ownership::SCORE);
+    apiv1::Part* apiPart = new apiv1::Part(domPart, true);
 
     // [WHEN] We append a staff via API
     apiv1::Staff* apiStaff = apiScore.appendStaff(apiPart);
@@ -1133,8 +1146,8 @@ TEST_F(Engraving_ApiScoreTests, appendLinkedStaffApi)
     ASSERT_EQ(domPart->nstaves(), 1);
 
     apiv1::Score apiScore(domScore);
-    apiv1::Part* apiPart = new apiv1::Part(domPart, apiv1::Ownership::SCORE);
-    apiv1::Staff* apiSourceStaff = new apiv1::Staff(domStaff, apiv1::Ownership::SCORE);
+    apiv1::Part* apiPart = new apiv1::Part(domPart, true);
+    apiv1::Staff* apiSourceStaff = new apiv1::Staff(domStaff, true);
 
     // [WHEN] We append a linked staff via API
     apiv1::Staff* apiLinkedStaff = apiScore.appendLinkedStaff(apiSourceStaff, apiPart);
@@ -1164,7 +1177,8 @@ TEST_F(Engraving_ApiScoreTests, setVoiceVisibleOnMainScore)
     score->appendStaff(staff);
 
     // [WHEN] We try to set voice visible on the main score
-    bool result = EditPart::setVoiceVisible(score, staff, 0, false);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    bool result = EditPart::setVoiceVisible(tx, score, staff, 0, false);
 
     // [THEN] It should return false (only works on excerpts)
     EXPECT_FALSE(result);
@@ -1188,7 +1202,7 @@ TEST_F(Engraving_ApiScoreTests, setVoiceVisibleApi)
     domScore->appendStaff(domStaff);
 
     apiv1::Score apiScore(domScore);
-    apiv1::Staff* apiStaff = new apiv1::Staff(domStaff, apiv1::Ownership::SCORE);
+    apiv1::Staff* apiStaff = new apiv1::Staff(domStaff, true);
 
     // [WHEN] We try to set voice visible via API on main score
     bool result = apiScore.setVoiceVisible(apiStaff, 0, false);
@@ -1233,7 +1247,8 @@ TEST_F(Engraving_ApiScoreTests, replaceDrumset)
     newDs.drum(36).name = u"Kick Drum";
 
     score->startCmd(TranslatableString::untranslatable("Replace drumset test"));
-    EditPart::replaceDrumset(score, part, Fraction(0, 1), newDs);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::replaceDrumset(tx, score, part, Fraction(0, 1), newDs);
     score->endCmd();
 
     // [THEN] The drumset should have the new name
@@ -1277,7 +1292,7 @@ TEST_F(Engraving_ApiScoreTests, replaceDrumsetApi)
     EXPECT_EQ(domPart->instrument()->drumset()->name(36), u"Bass Drum");
 
     apiv1::Score apiScore(domScore);
-    apiv1::Part* apiPart = new apiv1::Part(domPart, apiv1::Ownership::SCORE);
+    apiv1::Part* apiPart = new apiv1::Part(domPart, true);
 
     // [WHEN] We clone the drumset via API, modify it, and replace
     apiv1::Instrument apiInstr(domPart->instrument(), domPart);
@@ -1325,7 +1340,8 @@ TEST_F(Engraving_ApiScoreTests, insertPart)
 
     // [WHEN] We insert a part at index 0
     score->startCmd(TranslatableString::untranslatable("Insert part test"));
-    EditPart::insertPart(score, violinTempl, 0);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::insertPart(tx, score, violinTempl, 0);
     score->endCmd();
 
     // [THEN] Two parts should exist, the new one at index 0
@@ -1368,7 +1384,8 @@ TEST_F(Engraving_ApiScoreTests, replacePart)
 
     // [WHEN] We replace the part
     score->startCmd(TranslatableString::untranslatable("Replace part test"));
-    EditPart::replacePart(score, part, violinTempl);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::replacePart(tx, score, part, violinTempl);
     score->endCmd();
 
     // [THEN] The part should be replaced with violin
@@ -1444,7 +1461,7 @@ TEST_F(Engraving_ApiScoreTests, replacePartApi)
     }
 
     apiv1::Score apiScore(domScore);
-    apiv1::Part* apiPart = new apiv1::Part(domPart, apiv1::Ownership::SCORE);
+    apiv1::Part* apiPart = new apiv1::Part(domPart, true);
 
     // [WHEN] We replace the part via API
     apiScore.replacePart(apiPart, "violin");
@@ -1480,7 +1497,8 @@ TEST_F(Engraving_ApiScoreTests, setScoreOrder)
 
     // [WHEN] We set the score order
     score->startCmd(TranslatableString::untranslatable("Set score order test"));
-    EditPart::setScoreOrder(score, testOrder);
+    Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+    EditPart::setScoreOrder(tx, score, testOrder);
     score->endCmd();
 
     // [THEN] The score order should be changed
@@ -1573,7 +1591,7 @@ TEST_F(Engraving_ApiScoreTests, fretDiagramHarmonyApi)
     // the FretDiagram and Harmony branches added in elements.cpp are
     // exercised.
     apiv1::FretDiagram* apiFd
-        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, apiv1::Ownership::SCORE));
+        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, true));
     ASSERT_NE(apiFd, nullptr);
 
     // [WHEN/THEN] The chord symbol is reachable via plainText.
@@ -1593,7 +1611,7 @@ TEST_F(Engraving_ApiScoreTests, fretDiagramHarmonyApi)
     // [WHEN/THEN] (B) The wrap() dispatcher returns the same wrapper too
     // (exercises the API_WRAP(Harmony) branch in elements.cpp).
     apiv1::Harmony* apiHarmonyViaDispatcher
-        = qobject_cast<apiv1::Harmony*>(apiv1::wrap(domFd->harmony(), apiv1::Ownership::SCORE));
+        = qobject_cast<apiv1::Harmony*>(apiv1::wrap(domFd->harmony(), true));
     ASSERT_NE(apiHarmonyViaDispatcher, nullptr);
     EXPECT_EQ(apiHarmonyViaDispatcher->plainText(), QString("Fdim7"));
 
@@ -1620,7 +1638,7 @@ TEST_F(Engraving_ApiScoreTests, fretDiagramSetDotApi)
     FretDiagram* domFd = Factory::createFretDiagram(domScore->dummy());
 
     apiv1::FretDiagram* apiFd
-        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, apiv1::Ownership::SCORE));
+        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, true));
     ASSERT_NE(apiFd, nullptr);
 
     EXPECT_EQ(domFd->dot(0).front().fret, 0);
@@ -1663,7 +1681,7 @@ TEST_F(Engraving_ApiScoreTests, fretDiagramSetMarkerApi)
     FretDiagram* domFd = Factory::createFretDiagram(domScore->dummy());
 
     apiv1::FretDiagram* apiFd
-        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, apiv1::Ownership::SCORE));
+        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, true));
     ASSERT_NE(apiFd, nullptr);
 
     // [WHEN] We mute a string via the API inside a startCmd/endCmd transaction
@@ -1701,7 +1719,7 @@ TEST_F(Engraving_ApiScoreTests, fretDiagramSetBarreApi)
     FretDiagram* domFd = Factory::createFretDiagram(domScore->dummy());
 
     apiv1::FretDiagram* apiFd
-        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, apiv1::Ownership::SCORE));
+        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, true));
     ASSERT_NE(apiFd, nullptr);
 
     EXPECT_FALSE(domFd->barre(2).exists());
@@ -1746,7 +1764,7 @@ TEST_F(Engraving_ApiScoreTests, fretDiagramClearApi)
     ASSERT_FALSE(domFd->isClear());
 
     apiv1::FretDiagram* apiFd
-        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, apiv1::Ownership::SCORE));
+        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, true));
     ASSERT_NE(apiFd, nullptr);
 
     // [WHEN] We clear the diagram via the API inside a startCmd/endCmd transaction
@@ -1784,7 +1802,7 @@ TEST_F(Engraving_ApiScoreTests, fretDiagramFretOffsetApi)
     FretDiagram* domFd = Factory::createFretDiagram(domScore->dummy());
 
     apiv1::FretDiagram* apiFd
-        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, apiv1::Ownership::SCORE));
+        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, true));
     ASSERT_NE(apiFd, nullptr);
 
     QJSEngine engine;
@@ -1833,7 +1851,7 @@ TEST_F(Engraving_ApiScoreTests, fretDiagramGettersApi)
     domFd->setFretOffset(3);
 
     apiv1::FretDiagram* apiFd
-        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, apiv1::Ownership::SCORE));
+        = qobject_cast<apiv1::FretDiagram*>(apiv1::wrap(domFd, true));
     ASSERT_NE(apiFd, nullptr);
 
     // [THEN] Scalar properties match the DOM state

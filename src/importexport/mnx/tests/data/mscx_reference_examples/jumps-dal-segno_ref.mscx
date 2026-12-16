@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<museScore version="5.00">
+<museScore version="4.80">
   <Score>
     <eid>B_B</eid>
     <Division>480</Division>
@@ -166,8 +166,8 @@
         <Jump>
           <style>repeat_right</style>
           <eid>V_V</eid>
-          <text>Dal Doppio Segno</text>
-          <jumpTo>varsegno</jumpTo>
+          <text>D.S.</text>
+          <jumpTo>segno</jumpTo>
           <playUntil>end</playUntil>
           <continueAt></continueAt>
           </Jump>

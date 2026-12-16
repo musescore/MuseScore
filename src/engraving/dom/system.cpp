@@ -60,7 +60,6 @@
 
 #include "log.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 namespace mu::engraving {
@@ -342,6 +341,20 @@ bool System::isLocked() const
     return m_ml.front()->isStartOfSystemLock();
 }
 
+bool System::allLocked(const std::vector<System*>& systems)
+{
+    if (systems.empty()) {
+        return false;
+    }
+
+    for (System* system : systems) {
+        if (!system->isLocked()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 const RangeLock* System::systemLock() const
 {
     return m_ml.front()->systemLock();
@@ -548,6 +561,7 @@ void System::add(EngravingItem* el)
     case ElementType::OTTAVA_SEGMENT:
     case ElementType::TRILL_SEGMENT:
     case ElementType::VIBRATO_SEGMENT:
+    case ElementType::BOXLINE_SEGMENT:
     case ElementType::VOLTA_SEGMENT:
     case ElementType::SLUR_SEGMENT:
     case ElementType::TIE_SEGMENT:
@@ -637,6 +651,7 @@ void System::remove(EngravingItem* el)
     case ElementType::OTTAVA_SEGMENT:
     case ElementType::TRILL_SEGMENT:
     case ElementType::VIBRATO_SEGMENT:
+    case ElementType::BOXLINE_SEGMENT:
     case ElementType::VOLTA_SEGMENT:
     case ElementType::SLUR_SEGMENT:
     case ElementType::TIE_SEGMENT:

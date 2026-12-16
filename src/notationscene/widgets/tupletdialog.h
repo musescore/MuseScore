@@ -28,6 +28,8 @@
 #include "modularity/ioc.h"
 #include "project/iprojectsession.h"
 #include "rcommand/icommanddispatcher.h"
+#include "notation/inotationconfiguration.h"
+#include "engraving/types/fraction.h"
 
 namespace mu::engraving {
 enum class TupletNumberType : unsigned char;
@@ -36,12 +38,22 @@ enum class TupletSelectedDuration : unsigned char;
 }
 
 namespace mu::notation {
+// The choices last confirmed with OK, kept until the score closes
+struct TupletDialogState {
+    std::weak_ptr<IMasterNotation> masterNotation;
+    engraving::Fraction ratio;
+    engraving::TupletSelectedDuration selectedDurationAs {};
+    engraving::TupletNumberType numberType {};
+    engraving::TupletBracketType bracketType {};
+};
+
 class TupletDialog : public muse::ui::WidgetDialog, private Ui::TupletDialog
 {
     Q_OBJECT
 
     muse::ContextInject<project::IProjectSession> projectSession = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> dispatcher = { this };
+    muse::GlobalInject<INotationConfiguration> configuration;
 
     void showEvent(QShowEvent*) override;
     void hideEvent(QHideEvent*) override;
@@ -64,5 +76,15 @@ public:
 
 private slots:
     void bboxClicked(QAbstractButton* button);
+
+private:
+    void setNumberType(engraving::TupletNumberType type);
+    void setBracketType(engraving::TupletBracketType type);
+    void setSelectedDurationAs(engraving::TupletSelectedDuration value);
+
+    static std::vector<TupletDialogState>& previousStates();
+    TupletDialogState* previousState();
+    void saveState();
+    void restorePreviousState();
 };
 }

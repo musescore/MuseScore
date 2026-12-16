@@ -918,7 +918,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, WatchedScores_ExternalProcessingIt
 {
     // [GIVEN] The queue reports an item that was never started via uploadToConvert() locally,
     // alongside the one that was
-    const int externalId = TEST_QUEUE_ID + 1;
+    constexpr int externalId = TEST_QUEUE_ID + 1;
 
     ConvertQueueItem ownItem = queueItem(TEST_QUEUE_ID, ConvertType::Omr, ConvertStatus::Processing);
     ConvertQueueItem externalItem = queueItem(externalId, ConvertType::Omr, ConvertStatus::Processing);
@@ -931,7 +931,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, WatchedScores_ExternalProcessingIt
     const WatchedScoreList watchedScores = m_service->watchedScores().val;
     ASSERT_EQ(watchedScores.size(), 2u);
 
-    const auto externalIt = std::find_if(watchedScores.begin(), watchedScores.end(), [externalId](const WatchedScore& watched) {
+    const auto externalIt = std::find_if(watchedScores.begin(), watchedScores.end(), [](const WatchedScore& watched) {
         return watched.conversion.id == externalId;
     });
     ASSERT_NE(externalIt, watchedScores.end());
@@ -1162,7 +1162,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, Poll_NewItemWatchedWhilePollInProg
 
     // [WHEN] A second conversion finishes uploading and starts being watched before the first
     // fetchQueue() request finishes
-    const int secondId = TEST_QUEUE_ID + 1;
+    constexpr int secondId = TEST_QUEUE_ID + 1;
     auto uploadProgressB = std::make_shared<Progress>();
     EXPECT_CALL(*m_convertService, uploadToConvert(_))
     .WillOnce(Return(uploadProgressB));
@@ -1179,7 +1179,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, Poll_NewItemWatchedWhilePollInProg
     // [THEN] The second conversion must still be watched - it was added after the request started,
     // so the old response must not treat it as missing
     const WatchedScoreList watched = m_service->watchedScores().val;
-    const bool stillWatched = std::any_of(watched.begin(), watched.end(), [secondId](const WatchedScore& w) {
+    const bool stillWatched = std::any_of(watched.begin(), watched.end(), [](const WatchedScore& w) {
         return w.conversion.id == secondId;
     });
     EXPECT_TRUE(stillWatched);
@@ -1208,7 +1208,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, Poll_NewItemWatchedWhilePollInProg
 
     // [WHEN] A second conversion finishes uploading and starts being watched before the first
     // fetchQueue() request finishes
-    const int secondId = TEST_QUEUE_ID + 1;
+    constexpr int secondId = TEST_QUEUE_ID + 1;
     auto uploadProgressB = std::make_shared<Progress>();
     EXPECT_CALL(*m_convertService, uploadToConvert(_))
     .WillOnce(Return(uploadProgressB));
@@ -1225,12 +1225,12 @@ TEST_F(Project_ConvertFileToScoreServiceTest, Poll_NewItemWatchedWhilePollInProg
 
     // [THEN] The second conversion is watched exactly once, still known to have started locally
     const WatchedScoreList watched = m_service->watchedScores().val;
-    const auto secondCount = std::count_if(watched.begin(), watched.end(), [secondId](const WatchedScore& w) {
+    const auto secondCount = std::count_if(watched.begin(), watched.end(), [](const WatchedScore& w) {
         return w.conversion.id == secondId;
     });
     ASSERT_EQ(secondCount, 1);
 
-    const auto secondIt = std::find_if(watched.begin(), watched.end(), [secondId](const WatchedScore& w) {
+    const auto secondIt = std::find_if(watched.begin(), watched.end(), [](const WatchedScore& w) {
         return w.conversion.id == secondId;
     });
     ASSERT_NE(secondIt, watched.end());
@@ -1260,7 +1260,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, Poll_NewItemWatchedWhilePollInProg
 
     // [WHEN] A second conversion finishes uploading and starts being watched before the first
     // fetchQueue() request finishes
-    const int secondId = TEST_QUEUE_ID + 1;
+    constexpr int secondId = TEST_QUEUE_ID + 1;
     auto uploadProgressB = std::make_shared<Progress>();
     EXPECT_CALL(*m_convertService, uploadToConvert(_))
     .WillOnce(Return(uploadProgressB));
@@ -1314,7 +1314,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, Poll_NewItemWatchedWhilePollInProg
 
     // [WHEN] A second conversion finishes uploading and starts being watched before the first
     // fetchQueue() request finishes
-    const int secondId = TEST_QUEUE_ID + 1;
+    constexpr int secondId = TEST_QUEUE_ID + 1;
     auto uploadProgressB = std::make_shared<Progress>();
     EXPECT_CALL(*m_convertService, uploadToConvert(_))
     .WillOnce(Return(uploadProgressB));
@@ -1345,7 +1345,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, Poll_NewItemWatchedWhilePollInProg
     EXPECT_EQ(*convertFinishedWatched.scoreId, 777);
 
     const WatchedScoreList watched = m_service->watchedScores().val;
-    const bool stillWatched = std::any_of(watched.begin(), watched.end(), [secondId](const WatchedScore& w) {
+    const bool stillWatched = std::any_of(watched.begin(), watched.end(), [](const WatchedScore& w) {
         return w.conversion.id == secondId;
     });
     EXPECT_FALSE(stillWatched);
@@ -1355,7 +1355,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, Poll_PreviouslyReportedItemDropsFr
 {
     // [GIVEN] The item was already reported ready (AwaitingReview, with its scoreId) on the first poll,
     // then disappears from the queue entirely on the second poll
-    const int otherQueueId = TEST_QUEUE_ID + 1;
+    constexpr int otherQueueId = TEST_QUEUE_ID + 1;
 
     ConvertQueueItem awaitingItem = queueItem(TEST_QUEUE_ID, ConvertType::Omr, ConvertStatus::AwaitingReview, 555);
     ConvertQueueItem otherItem = queueItem(otherQueueId, ConvertType::Omr, ConvertStatus::Processing);
@@ -1528,7 +1528,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, Poll_RetryableFetchFailure_KeepsWa
 {
     // [GIVEN] The first status check fails with a transient network error;
     // the second succeeds, reporting the originally watched item as done
-    const int otherQueueId = TEST_QUEUE_ID + 1;
+    constexpr int otherQueueId = TEST_QUEUE_ID + 1;
 
     ConvertQueueItem watchedItem = queueItem(TEST_QUEUE_ID, ConvertType::Omr, ConvertStatus::Done, 555);
     ConvertQueueItem otherItem = queueItem(otherQueueId, ConvertType::Omr, ConvertStatus::Processing);
@@ -1567,7 +1567,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, Poll_ConsecutiveRetryableFetchFail
     // [GIVEN] Every status check fails with a transient network error. MAX_POLL_RETRY_DURATION_MS
     // (see convertfiletoscoreservice.h) is 10 minutes; advancing the fake clock by 2.5 minutes
     // between each of the first 4 failures exhausts that budget right on the 5th
-    const int failureCount = 5;
+    constexpr int failureCount = 5;
     constexpr int64_t fakeIntervalMs = 150000;
 
     EXPECT_CALL(*m_convertService, fetchQueue())
@@ -1640,7 +1640,7 @@ TEST_F(Project_ConvertFileToScoreServiceTest, RetryPolling_AfterGivingUp_Resumes
     // [GIVEN] Polling has given up after exhausting MAX_POLL_RETRY_DURATION_MS (10 minutes) -
     // advancing the fake clock by 2.5 minutes between each of the first 4 failures exhausts
     // that budget right on the 5th
-    const int failureCount = 5;
+    constexpr int failureCount = 5;
     constexpr int64_t fakeIntervalMs = 150000;
 
     EXPECT_CALL(*m_convertService, fetchQueue())

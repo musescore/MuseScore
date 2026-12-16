@@ -40,8 +40,8 @@ qt_add_qml_module(project_qml
         internal/NewScore/additionalinfomodel.h
         internal/NewScore/newscoremodel.cpp
         internal/NewScore/newscoremodel.h
-        internal/NewScore/templatepaintview.cpp
-        internal/NewScore/templatepaintview.h
+        internal/NewScore/templateview.cpp
+        internal/NewScore/templateview.h
         internal/NewScore/templatesmodel.cpp
         internal/NewScore/templatesmodel.h
         internal/Properties/projectpropertiesmodel.cpp

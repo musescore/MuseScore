@@ -46,7 +46,6 @@
 #include "../dom/tie.h"
 #include "../dom/tuplet.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 //---------------------------------------------------------

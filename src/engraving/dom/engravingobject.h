@@ -50,6 +50,8 @@ class Beam;
 class BeamSegment;
 class Bend;
 class Box;
+class BoxLine;
+class BoxLineSegment;
 class Bracket;
 class BracketItem;
 class Breath;
@@ -258,6 +260,15 @@ DummyParentOr<T> parentOrDummy(T* parent, DummyParent* dummy)
     return parent ? DummyParentOr<T>(parent) : DummyParentOr<T>(dummy);
 }
 
+struct PropertyDelegate {
+    PropertyDelegate() = default;
+    explicit PropertyDelegate(EngravingObject* item)
+        : hasDelegate(true), delegate(item) {}
+
+    bool hasDelegate = false;
+    EngravingObject* delegate = nullptr;
+};
+
 class EngravingObject
 {
 public:
@@ -304,7 +315,9 @@ public:
     bool isInScoreTree() const;
     const MStyle& style() const;
 
-    virtual EngravingObject* propertyDelegate(Pid) const { return nullptr; }
+    virtual PropertyDelegate resolvePropertyDelegate(Pid) const;
+    bool hasPropertyDelegate(Pid) const;
+    EngravingObject* propertyDelegate(Pid) const;
     virtual PropertyValue getProperty(Pid) const = 0;
     virtual bool setProperty(Pid, const PropertyValue&) = 0;
     virtual PropertyValue propertyDefault(Pid) const;
@@ -467,6 +480,7 @@ public:
     CONVERT(GradualTempoChange, GRADUAL_TEMPO_CHANGE)
     CONVERT(GradualTempoChangeSegment, GRADUAL_TEMPO_CHANGE_SEGMENT)
     CONVERT(Vibrato,       VIBRATO)
+    CONVERT(BoxLine,       BOXLINE)
     CONVERT(PalmMute,      PALM_MUTE)
     CONVERT(PalmMuteSegment, PALM_MUTE_SEGMENT)
     CONVERT(WhammyBar,      WHAMMY_BAR)
@@ -478,6 +492,7 @@ public:
     CONVERT(PickScrape,      PICK_SCRAPE)
     CONVERT(PickScrapeSegment, PICK_SCRAPE_SEGMENT)
     CONVERT(VibratoSegment,  VIBRATO_SEGMENT)
+    CONVERT(BoxLineSegment, BOXLINE_SEGMENT)
     CONVERT(Symbol,        SYMBOL)
     CONVERT(FSymbol,       FSYMBOL)
     CONVERT(Fingering,     FINGERING)
@@ -525,6 +540,7 @@ public:
     CONVERT(Tapping, TAPPING)
     CONVERT(TappingHalfSlur, TAPPING_HALF_SLUR)
     CONVERT(TappingHalfSlurSegment, TAPPING_HALF_SLUR_SEGMENT)
+    CONVERT(JianpuOctaveDot, JIANPU_OCTAVE_DOT)
 #undef CONVERT
 
     virtual bool isEngravingItem() const { return false; }   // overridden in element.h
@@ -573,6 +589,7 @@ public:
                || isTextLineBaseSegment()
                || isTrillSegment()
                || isVibratoSegment()
+               || isBoxLineSegment()
                || isGuitarBendSegment()
                || isGuitarBendHoldSegment()
         ;
@@ -621,7 +638,7 @@ public:
 
     bool isSLine() const
     {
-        return isTextLineBase() || isTrill() || isGlissando() || isVibrato() || isGuitarBend() || isGuitarBendHold();
+        return isTextLineBase() || isTrill() || isGlissando() || isVibrato() || isBoxLine() || isGuitarBend() || isGuitarBendHold();
     }
 
     bool isSpanner() const
@@ -817,6 +834,8 @@ CONVERT(GradualTempoChange)
 CONVERT(GradualTempoChangeSegment)
 CONVERT(Vibrato)
 CONVERT(VibratoSegment)
+CONVERT(BoxLine)
+CONVERT(BoxLineSegment)
 CONVERT(PalmMute)
 CONVERT(PalmMuteSegment)
 CONVERT(WhammyBar)

@@ -56,11 +56,11 @@ static std::vector<QVariantMap> welcomeDialogData()
                         "https://musescore.com/my-scores?utm_source=mss-app-welcome-musescore-com&utm_medium=mss-app-welcome-musescore-com&utm_campaign=mss-app-welcome-musescore-com");
 
     QVariantMap freeMuseSounds;
-    freeMuseSounds.insert("title", muse::qtrc("appshell/welcome", "Install our free MuseSounds libraries"));
+    freeMuseSounds.insert("title", muse::qtrc("appshell/welcome", "Install free MuseSounds libraries"));
     freeMuseSounds.insert("imageUrl", "qrc:/resources/welcomedialog/MuseSounds.png");
     freeMuseSounds.insert("description", muse::qtrc("appshell/welcome",
-                                                    "Explore our collection of realistic sample libraries, including solo instruments, marching percussion, and full orchestra - available for free on MuseHub."));
-    freeMuseSounds.insert("buttonText", muse::qtrc("appshell/welcome", "Get it on MuseHub"));
+                                                    "Upgrade your sounds with realistic sample libraries, including solo instruments, marching percussion, and full orchestra — available for free on MuseHub."));
+    freeMuseSounds.insert("buttonText", muse::qtrc("appshell/welcome", "Download FREE"));
     freeMuseSounds.insert("destinationUrl",
                           "https://www.musehub.com/free-musesounds?utm_source=mss-app-welcome-free-musesounds&utm_medium=mss-app-welcome-free-musesounds&utm_campaign=mss-app-welcome-free-musesounds&utm_id=mss-app-welcome-free-musesounds");
 

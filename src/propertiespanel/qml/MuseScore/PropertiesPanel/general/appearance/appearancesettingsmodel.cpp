@@ -30,7 +30,7 @@
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/editposition.h"
 
-#include "notationscene/notationcommands.h"
+#include "notation/notationcommands.h"
 
 #include "types/commontypes.h"
 
@@ -289,7 +289,7 @@ void AppearanceSettingsModel::pushToFrontInOrder()
 
 void AppearanceSettingsModel::configureGrid()
 {
-    commandDispatcher()->dispatch(OPEN_EDITGRIDSIZE_COMMAND);
+    commandDispatcher()->dispatch(OpenEditGridSizeCommand::id);
 }
 
 void AppearanceSettingsModel::freezeCurrentPlacement()
@@ -360,7 +360,7 @@ bool AppearanceSettingsModel::isSnappedToGrid() const
 
 QString AppearanceSettingsModel::freezeCurrentPlacementShortcut() const
 {
-    return shortcutsForCommand(FREEZE_CURRENT_PLACEMENT_COMMAND);
+    return shortcutsForCommand(FreezeCurrentPlacementCommand::id);
 }
 
 void AppearanceSettingsModel::setIsSnappedToGrid(bool isSnapped)
@@ -411,7 +411,7 @@ void AppearanceSettingsModel::updateIsAutoplaceEnabled()
 {
     bool isEnabled = false;
     for (EngravingItem* item : m_elementsForOffsetProperty) {
-        if (item->autoplace() && autoplaceAppliesToType(item->type())) {
+        if (item->autoplaceApplies() && item->autoplace()) {
             isEnabled = true;
             break;
         }

@@ -26,7 +26,6 @@
 #include "dom/pedal.h"
 #include "dom/segment.h"
 
-using namespace mu;
 using namespace mu::engraving;
 
 bool SpannerFilter::isPlayable(const EngravingItem* item, const RenderingContext& ctx)

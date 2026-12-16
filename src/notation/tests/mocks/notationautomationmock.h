@@ -38,5 +38,13 @@ public:
     MOCK_METHOD(void, editPoints, (const AutomationCurveKey& key, AutomationPointEdits & edits), (override));
 
     MOCK_METHOD(muse::async::Notification, resetEditStateRequested, (), (const, override));
+
+    MOCK_METHOD(muse::Ret, navigate, (MoveDirection direction, bool toTopBottom), (override));
+    MOCK_METHOD(muse::Ret, nudge, (MoveDirection direction, bool more), (override));
+    MOCK_METHOD(muse::Ret, deleteSelected, (MoveDirection selectDirection), (override));
+
+    MOCK_METHOD(void, setNavigateFunc, ((const std::function<void(MoveDirection, bool)>&)), (override));
+    MOCK_METHOD(void, setNudgeFunc, ((const std::function<void(MoveDirection, bool)>&)), (override));
+    MOCK_METHOD(void, setDeleteSelectedFunc, ((const std::function<void(MoveDirection)>&)), (override));
 };
 }

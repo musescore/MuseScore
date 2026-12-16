@@ -3247,7 +3247,7 @@ void Timeline::updateTimelineTheme()
 
 void Timeline::requestInstrumentDialog()
 {
-    commandDispatcher()->dispatch(INSTRUMENTS_SELECT_COMMAND);
+    commandDispatcher()->dispatch(SelectInstrumentsCommand {});
 }
 
 INotationInteractionPtr Timeline::interaction() const

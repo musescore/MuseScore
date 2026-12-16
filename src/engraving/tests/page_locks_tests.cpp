@@ -25,6 +25,7 @@
 #include "engraving/dom/box.h"
 #include "engraving/dom/measure.h" // IWYU pragma: keep
 #include "engraving/dom/page.h"
+#include "engraving/dom/system.h"
 #include "engraving/editing/editpagelocks.h"
 #include "engraving/editing/editsystemlocks.h"
 #include "engraving/editing/transaction/transaction.h"
@@ -33,15 +34,35 @@
 
 using namespace mu::engraving;
 
-static const String PAGE_LOCKS_DATA_DIR("page_locks_data/");
+static const muse::io::path_t PAGE_LOCKS_DATA_DIR("page_locks_data/");
 
 class Engraving_PageLocksTests : public ::testing::Test
 {
+protected:
+    // Page 1: bars 1-7, page 2: bars 8-15, notes in one bar, multimeasure rests on
+    MasterScore* readScoreWithMMRests(int barWithNotesIdx)
+    {
+        MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
+        if (!score) {
+            return nullptr;
+        }
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Unlock pages"), [&](auto& tx) {
+            EditPageLocks::undoRemoveAllLocks(tx, score);
+        });
+        score->startCmd(TranslatableString::untranslatable("Engraving page locks tests"));
+        Measure* barWithNotes = score->crMeasure(barWithNotesIdx);
+        score->setNoteRest(barWithNotes->first(SegmentType::ChordRest), 0, NoteVal(60), barWithNotes->ticks());
+        score->crMeasure(6)->undoSetBreak(true, LayoutBreakType::PAGE);
+        score->crMeasure(7)->undoChangeProperty(Pid::BREAK_MMR, true); // page breaks don't split multimeasure rests
+        score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
+        score->endCmd();
+        return score;
+    }
 };
 
 TEST_F(Engraving_PageLocksTests, readLocksFromFile)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     std::vector<const RangeLock*> locks = score->pageLocks()->allLocks();
@@ -68,7 +89,7 @@ TEST_F(Engraving_PageLocksTests, readLocksFromFile)
 
 TEST_F(Engraving_PageLocksTests, lockMeasuresPerPage)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     const RangeLocks* pagelocks = score->pageLocks();
@@ -122,7 +143,7 @@ TEST_F(Engraving_PageLocksTests, lockMeasuresPerPage)
 
 TEST_F(Engraving_PageLocksTests, makeIntoPage)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     MeasureBase* thirdMeasure = score->measure(2);
@@ -148,7 +169,7 @@ TEST_F(Engraving_PageLocksTests, makeIntoPage)
 
 TEST_F(Engraving_PageLocksTests, moveToPreviousNext)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     MeasureBase* thirdMeasure = score->measure(2);
@@ -177,7 +198,7 @@ TEST_F(Engraving_PageLocksTests, moveToPreviousNext)
 
 TEST_F(Engraving_PageLocksTests, togglePageLock)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     EXPECT_TRUE(score->pages().front()->isLocked());
@@ -217,7 +238,7 @@ TEST_F(Engraving_PageLocksTests, togglePageLock)
 
 TEST_F(Engraving_PageLocksTests, removePageLockOnExpandMMRest)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
     score->startCmd(TranslatableString::untranslatable("Enable MM rests"));
     score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
@@ -245,7 +266,7 @@ TEST_F(Engraving_PageLocksTests, removePageLockOnExpandMMRest)
 
 TEST_F(Engraving_PageLocksTests, lockSystemAtStartOfPageLock)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-1.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
     ASSERT_TRUE(score);
 
     // The second page lock, and the first two measures in it
@@ -272,7 +293,7 @@ TEST_F(Engraving_PageLocksTests, lockSystemAtStartOfPageLock)
 // Create a new page with a range starting/ending on frames (boxes)...
 TEST_F(Engraving_PageLocksTests, pageLockFrameRange)
 {
-    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + u"page_locks-frames.mscx");
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-frames.mscx");
     EXPECT_TRUE(score);
 
     HBox* startBox = nullptr;
@@ -322,6 +343,56 @@ TEST_F(Engraving_PageLocksTests, pageLockFrameRange)
     ASSERT_TRUE(lock);
     EXPECT_EQ(lock->startMB(), startBox);
     EXPECT_EQ(lock->endMB(), endBox);
+
+    delete score;
+}
+
+TEST_F(Engraving_PageLocksTests, moveSystemEndingWithMMRestToNextPage)
+{
+    //! [GIVEN] A system on page 1 holding bar 1 (with notes) and a multimeasure rest
+    MasterScore* score = readScoreWithMMRests(0);
+    ASSERT_TRUE(score);
+    Measure* bar1 = score->crMeasure(0);
+    System* system = bar1->system();
+    ASSERT_TRUE(system);
+    ASSERT_EQ(system->first(), bar1);
+    ASSERT_TRUE(system->last()->isMeasure() && toMeasure(system->last())->isMMRest());
+    ASSERT_EQ(system->page(), score->pages().front());
+
+    //! [WHEN] Moving the system to the next page
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving page locks tests"), [&](auto& tx) {
+        EditPageLocks::moveMeasuresToNextPage(tx, score, system->first(), system->last());
+    });
+
+    //! [THEN] It is on page 2 and locked
+    ASSERT_TRUE(bar1->system());
+    EXPECT_EQ(bar1->system()->page(), score->pages().at(1));
+    EXPECT_TRUE(bar1->isStartOfSystemLock());
+
+    delete score;
+}
+
+TEST_F(Engraving_PageLocksTests, moveSystemStartingWithMMRestToPrevPage)
+{
+    //! [GIVEN] A system on page 2 holding a multimeasure rest and bar 15 (with notes)
+    MasterScore* score = readScoreWithMMRests(14);
+    ASSERT_TRUE(score);
+    Measure* bar15 = score->crMeasure(14);
+    System* system = bar15->system();
+    ASSERT_TRUE(system);
+    ASSERT_EQ(system->last(), bar15);
+    ASSERT_TRUE(system->first()->isMeasure() && toMeasure(system->first())->isMMRest());
+    ASSERT_EQ(system->page(), score->pages().at(1));
+
+    //! [WHEN] Moving the system to the previous page
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving page locks tests"), [&](auto& tx) {
+        EditPageLocks::moveMeasuresToPrevPage(tx, score, system->first(), system->last());
+    });
+
+    //! [THEN] It is on page 1 and locked
+    ASSERT_TRUE(bar15->system());
+    EXPECT_EQ(bar15->system()->page(), score->pages().front());
+    EXPECT_TRUE(bar15->isEndOfSystemLock());
 
     delete score;
 }

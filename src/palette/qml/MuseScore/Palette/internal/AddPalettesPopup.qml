@@ -32,6 +32,8 @@ import MuseScore.Palette
 StyledPopupView {
     id: root
 
+    objectName: "AddPalettesPopup"
+
     property PaletteProvider paletteProvider: null
     property alias model: palettesList.model
     property int maxHeight: 400

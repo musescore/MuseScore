@@ -365,8 +365,8 @@ class Score : public apiv1::ScoreElement, public muse::Contextable
     muse::ContextInject<mu::project::IProjectSession> projectSession = { this };
 
 public:
-    Score(mu::engraving::Score* s, Ownership o = Ownership::SCORE)
-        : ScoreElement(s, o), muse::Contextable(s->iocContext()) {}
+    Score(mu::engraving::Score* s, bool addedToScore = true)
+        : ScoreElement(s, addedToScore), muse::Contextable(s->iocContext()) {}
 
     QString name() const;
     void setName(const QString& name);
@@ -444,7 +444,7 @@ public:
      * List of bracket items for staffIdx
      * @method
      * @param {Number} staffIdx Staff index
-     * @since 5.0
+     * @since 4.8
     */
     Q_INVOKABLE QQmlListProperty<EngravingItem> brackets(int staffIdx);
 

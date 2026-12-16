@@ -36,6 +36,8 @@
 #include "../dom/score.h"
 #include "../dom/select.h"
 
+#include "editerror.h"
+
 #include "log.h"
 
 using namespace mu::engraving;
@@ -119,17 +121,16 @@ static void selectTupletStart(Score* score, const Tuplet* tuplet)
     }
 }
 
-bool EditTuplet::checkAddTupletsWithSelectedDurations(const Score* score, const Fraction& ratio)
+muse::Ret EditTuplet::checkAddTupletsWithSelectedDurations(const Score* score, const Fraction& ratio)
 {
     if (!selectedTupletChordRests(score).empty() && tupletStarts(score, ratio).empty()) {
-        MScore::setError(MsError::NO_SPACE_FOR_TUPLET);
-        return false;
+        return make_ret(EditError::NO_SPACE_FOR_TUPLET);
     }
 
-    return true;
+    return muse::make_ok();
 }
 
-std::vector<Tuplet*> EditTuplet::addTuplets(Transaction&, Score* score, const Fraction& ratio, TupletNumberType numberType,
+std::vector<Tuplet*> EditTuplet::addTuplets(Transaction& tx, Score* score, const Fraction& ratio, TupletNumberType numberType,
                                             TupletBracketType bracketType, bool autoBaseLen, TupletSelectedDuration selectedDurationAs)
 {
     const bool asSubdivision = selectedDurationAs == TupletSelectedDuration::SUBDIVISION;
@@ -159,12 +160,12 @@ std::vector<Tuplet*> EditTuplet::addTuplets(Transaction&, Score* score, const Fr
 
         Tuplet* tuplet = nullptr;
         if (asSubdivision) {
-            tuplet = score->addTuplet(chordRest, ratio, chordRest->durationType(), numberType, bracketType);
+            tuplet = score->addTuplet(tx, chordRest, ratio, chordRest->durationType(), numberType, bracketType);
             if (tuplet) {
                 rangeEndTick = std::max(rangeEndTick, tuplet->endTick());
             }
         } else {
-            tuplet = score->addTuplet(chordRest, dividingRatio(chordRest, ratio, autoBaseLen), numberType, bracketType);
+            tuplet = score->addTuplet(tx, chordRest, dividingRatio(chordRest, ratio, autoBaseLen), numberType, bracketType);
         }
         if (tuplet) {
             tuplets.push_back(tuplet);

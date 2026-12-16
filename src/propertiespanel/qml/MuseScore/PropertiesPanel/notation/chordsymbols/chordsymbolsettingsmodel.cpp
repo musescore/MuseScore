@@ -27,7 +27,7 @@
 #include "engraving/dom/harmony.h"
 
 #include "notation/inotationstyle.h" // IWYU pragma: keep
-#include "notationscene/notationcommands.h"
+#include "notation/notationcommands.h"
 
 using namespace mu::propertiespanel;
 using namespace mu::notation;
@@ -97,7 +97,7 @@ PropertyItem* ChordSymbolSettingsModel::durationType() const
 
 void ChordSymbolSettingsModel::addFretboardDiagram()
 {
-    commandDispatcher()->dispatch(ADD_FRETBOARD_DIAGRAM_COMMAND);
+    commandDispatcher()->dispatch(AddFretboardDiagramCommand::id);
 }
 
 bool ChordSymbolSettingsModel::hasLinkedFretboardDiagram() const

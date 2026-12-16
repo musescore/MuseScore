@@ -29,7 +29,7 @@
 
 using namespace mu::engraving;
 
-static const String BSPTREE_DATA_DIR(u"bsptree_data/");
+static const muse::io::path_t BSPTREE_DATA_DIR("bsptree_data/");
 
 class Engraving_BspTreeTests : public ::testing::Test
 {
@@ -41,7 +41,7 @@ class Engraving_BspTreeTests : public ::testing::Test
  */
 TEST_F(Engraving_BspTreeTests, NearestNeighbor)
 {
-    Score* score = ScoreRW::readScore(BSPTREE_DATA_DIR + u"nearest_neighbor.mscx");
+    Score* score = ScoreRW::readScore(BSPTREE_DATA_DIR + "nearest_neighbor.mscx");
     ASSERT_TRUE(score);
 
     Page* page = score->pages().at(0);

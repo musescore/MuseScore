@@ -25,6 +25,7 @@
 #include "layoutcontext.h"
 
 namespace mu::engraving {
+class KeySig;
 class Segment;
 class System;
 struct ParenPaddingTable;
@@ -55,6 +56,7 @@ private:
     static void setDefaultValues(Parenthesis* item, Parenthesis::LayoutData* ldata);
 
     static Shape getParentShape(const EngravingItem* parent);
+    static Shape getKeySigShape(const KeySig* keySig);
 
     static Shape getNoteShape(const Note* note, Parenthesis* paren);
 

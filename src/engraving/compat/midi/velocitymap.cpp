@@ -32,8 +32,6 @@
 
 #include "containers.h"
 
-using namespace mu;
-
 namespace mu::engraving {
 //---------------------------------------------------------
 //   interpolateVelocity

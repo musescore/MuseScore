@@ -257,7 +257,7 @@ void EditStaff::updateInstrument()
 
     const InstrumentTemplate* templ = mu::engraving::searchTemplate(m_instrument.id());
     if (templ) {
-        instrumentName->setText(formatInstrumentTitle(templ->trackName, templ->trait));
+        instrumentName->setText(formatInstrumentTitle(templ->trackName, templ->trait).toQString());
     } else {
         instrumentName->setText(muse::qtrc("notation/editstaff", "Unknown"));
     }
