@@ -181,6 +181,15 @@ void MMRestLayout::createMMRest(LayoutContext& ctx, Measure* firstMeasure, Measu
     // mmrMeasure coexists with n undisplayed measures of rests
     Measure* mmrMeasure = firstMeasure->mmRest();
     if (mmrMeasure) {
+        // The rest's measure elements belong to its old last measure
+        Measure* oldLastMeasure = mmrMeasure->mmRestLast();
+        if (oldLastMeasure != lastMeasure) {
+            ElementList mmrMeasureEls = mmrMeasure->el();
+            for (EngravingItem* e : mmrMeasureEls) {
+                Measure* newMeasure = e->isMarker() ? firstMeasure : oldLastMeasure;
+                ctx.mutDom().undoChangeParent(e, newMeasure, e->staffIdx(), false);
+            }
+        }
         reuseExistingMMRest(ctx, mmrMeasure, lastMeasure, len);
     } else {
         mmrMeasure = Factory::createMeasure(ctx.mutDom().score());

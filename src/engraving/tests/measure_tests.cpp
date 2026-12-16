@@ -28,6 +28,7 @@
 #include "engraving/dom/engravingitem.h"
 #include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
+#include "engraving/dom/jump.h"
 #include "engraving/dom/layoutbreak.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
@@ -36,6 +37,7 @@
 #include "engraving/dom/mmrestrange.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/part.h"
+#include "engraving/dom/rehearsalmark.h"
 #include "engraving/dom/rest.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/spacer.h"
@@ -157,6 +159,29 @@ protected:
         Segment* seg = score->crMeasure(measureIdx)->first(SegmentType::ChordRest);
         score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
             score->setNoteRest(seg, 0, NoteVal(60), Fraction(1, 4));
+        });
+    }
+
+    // A jump of the given type on a measure
+    Jump* addJump(Score* score, int measureIdx, JumpType type)
+    {
+        Jump* jump = Factory::createJump(score->crMeasure(measureIdx));
+        jump->setJumpType(type);
+        jump->setTrack(0);
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->undoAddElement(jump);
+        });
+        return jump;
+    }
+
+    // A rehearsal mark at the start of a measure, on the first staff
+    void addRehearsalMark(Score* score, int measureIdx)
+    {
+        Segment* seg = score->crMeasure(measureIdx)->first(SegmentType::ChordRest);
+        RehearsalMark* mark = Factory::createRehearsalMark(seg);
+        mark->setTrack(0);
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->undoAddElement(mark);
         });
     }
 };
@@ -1378,6 +1403,51 @@ TEST_F(Engraving_MeasureTests, mmrestSectionBreakRelayout)
     EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 8);
     ASSERT_TRUE(score->crMeasure(0)->mmRest());
     EXPECT_TRUE(score->crMeasure(0)->mmRest()->sectionBreak());
+}
+
+/**
+ *  When a multimeasure rest ending at a section break is split, the section break
+ *  stays at the end of the part ending on its measure.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakRestSplit)
+{
+    // [GIVEN] Multimeasure rests on either side of a section break on measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+
+    // [WHEN] A rehearsal mark is added to measure 5
+    addRehearsalMark(score.get(), 4);
+
+    // [THEN] The first rest is split at measure 5, and the section break ends its second part
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 4), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+    ASSERT_TRUE(score->crMeasure(0)->mmRest());
+    EXPECT_FALSE(score->crMeasure(0)->mmRest()->sectionBreak());
+    ASSERT_TRUE(score->crMeasure(4)->mmRest());
+    EXPECT_TRUE(score->crMeasure(4)->mmRest()->sectionBreak());
+}
+
+/**
+ *  When a multimeasure rest ending with a jump is split, the jump stays at the end of the
+ *  part ending on its measure.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndJumpRestSplit)
+{
+    // [GIVEN] A D.S. al Coda on measure 12, multimeasure rests on (measures 9-12 and 13-16)
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    Jump* jump = addJump(score.get(), 11, JumpType::DS_AL_CODA);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 4);
+
+    // [WHEN] A rehearsal mark is added to measure 11
+    addRehearsalMark(score.get(), 10);
+
+    // [THEN] The rest is split at measure 11, and the D.S. al Coda ends its second part
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 2);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 10), 2);
+    EXPECT_EQ(jump->parent(), score->crMeasure(10)->mmRest());
 }
 
 /**
