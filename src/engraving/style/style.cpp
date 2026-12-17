@@ -652,8 +652,22 @@ void MStyle::read(XmlReader& e, compat::ReadChordListHook* readChordListHook, in
                    || tag == "letRingBeginTextOffset"
                    || tag == "palmMuteBeginTextOffset"
                    || tag == "defaultFontSpatiumDependent"
-                   || tag == "usePre_3_6_defaults") {
+                   || tag == "usePre_3_6_defaults"
+                   || tag == "voltaY"
+                   || tag == "minStaffSizeForAutoStems"
+                   || tag == "smallStaffStemDirection"
+                   || tag == "repeatsMusicalSymbolsScale"
+                   || tag == "autoplaceVerticalAlignRange"
+                   || tag == "preferSameStringForTranspose"
+                   || tag == "stemLengthSmall") {
             e.skipCurrentElement(); // obsolete
+        } else if (tag == "timesigScale") { // renamed in 4.5
+            const ScaleF scale(e.doubleAttribute("w", 1.0), e.doubleAttribute("h", 1.0));
+            set(Sid::timeSigNormalScale, scale);
+            set(Sid::timeSigNormalScaleLock, muse::RealIsEqual(scale.width(), scale.height()));
+            e.readText();
+        } else if (tag == "headerSlurTieDistance") { // renamed in 4.4
+            set(Sid::headerToLineStartDistance, Spatium(e.readDouble()));
         } else if (tag == "articulationAnchorDefault" && mscVersion < 410) {
             set(Sid::articulationAnchorDefault, (int)compat::CompatUtils::translateToNewArticulationAnchor(e.readInt()));
         } else if (tag == "articulationAnchorLuteFingering" && mscVersion < 410) {

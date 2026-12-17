@@ -328,7 +328,7 @@
             <pause>1</pause>
             </Breath>
           <Fermata>
-            <subtype>fermataAbove</subtype>
+            <fermataType>normal</fermataType>
             <play>0</play>
             </Fermata>
           <Chord>

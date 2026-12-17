@@ -2576,6 +2576,8 @@ static void readPart(Part* part, XmlReader& e, ReadContext& ctx)
             readText114(e, ctx, t, t);
             part->instrument()->setShortName(t->xmlText());
             delete t;
+        } else if (tag == "trackName") {
+            e.skipCurrentElement(); // obsolete: part name is derived from the instrument
         } else if (tag == "show") {
             part->setShow(e.readInt());
         } else {
