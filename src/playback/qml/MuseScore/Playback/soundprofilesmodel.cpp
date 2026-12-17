@@ -62,6 +62,14 @@ void SoundProfilesModel::init()
     m_defaultProjectsProfile = config()->defaultProfileForNewProjects().toQString();
 
     endResetModel();
+
+    emit activeProfileChanged();
+    emit currentlySelectedProfileChanged();
+}
+
+bool SoundProfilesModel::isProfileEnabled(const QString& profileName) const
+{
+    return profilesRepo()->profile(SoundProfileName::fromQString(profileName)).isEnabled();
 }
 
 int SoundProfilesModel::rowCount(const QModelIndex& /*parent*/) const
@@ -106,10 +114,7 @@ const QString& SoundProfilesModel::activeProfile() const
 
 void SoundProfilesModel::setActiveProfile(const QString& newActiveProfile)
 {
-    if (m_activeProfile == newActiveProfile) {
-        return;
-    }
-
+    //! NOTE: the profile may already be active, in this case it is reapplied to reset the sounds changed in the mixer
     askAboutChangingSounds().onResolve(this, [this, newActiveProfile](bool change) {
         if (change) {
             applyActiveProfile(newActiveProfile);
@@ -119,10 +124,6 @@ void SoundProfilesModel::setActiveProfile(const QString& newActiveProfile)
 
 void SoundProfilesModel::applyActiveProfile(const QString& newActiveProfile)
 {
-    if (m_activeProfile == newActiveProfile) {
-        return;
-    }
-
     m_activeProfile = newActiveProfile;
 
     if (INotationProjectPtr project = context()->project()) {
