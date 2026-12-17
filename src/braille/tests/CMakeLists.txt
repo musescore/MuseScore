@@ -42,3 +42,13 @@ include(SetupGTest)
 
 # Configuration tests also exercise the module-internal configuration header.
 target_include_directories(${MODULE_TEST} PRIVATE ${CMAKE_CURRENT_LIST_DIR}/..)
+
+# Let liblouis find MuseScore's own tables (e.g. ascii-to-unicode.dis) and its
+# bundled ones (e.g. unicode.dis) without relying on an installed app data folder
+# or on LOUIS_TABLEPATH being set on the developer's machine.
+get_property(_liblouis_tables GLOBAL PROPERTY liblouis_TABLES)
+list(GET _liblouis_tables 0 _liblouis_first_table)
+get_filename_component(_liblouis_tables_dir "${_liblouis_first_table}" DIRECTORY)
+target_compile_definitions(${MODULE_TEST} PRIVATE
+    BRAILLE_TEST_TABLE_PATH="${CMAKE_CURRENT_LIST_DIR}/../tables,${_liblouis_tables_dir}"
+)
