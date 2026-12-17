@@ -148,6 +148,7 @@ enum class Sid : short {
     lyricsLimitDashCount,
     lyricsMaxDashCount,
     lyricsCenterDashedSyllables,
+    lyricsMoveVersesTogether,
 
     lyricsOddFontFace,
     lyricsOddFontSize,

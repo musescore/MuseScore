@@ -11308,6 +11308,29 @@
                    </property>
                   </widget>
                  </item>
+                 <item row="6" column="0" colspan="2">
+                  <widget class="QCheckBox" name="lyricsMoveVersesTogether">
+                   <property name="accessibleName">
+                    <string>Keep spacing between verses constant</string>
+                   </property>
+                   <property name="text">
+                    <string>Keep spacing between verses constant</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="6" column="2">
+                  <widget class="QToolButton" name="resetLyricsMoveVersesTogether">
+                   <property name="toolTip">
+                    <string>Reset to default</string>
+                   </property>
+                   <property name="accessibleName">
+                    <string>Reset 'Keep spacing between verses constant'</string>
+                   </property>
+                   <property name="text">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
                 </layout>
                </item>
               </layout>
@@ -14513,6 +14536,8 @@ followed by dashes</string>
   <tabstop>resetLyricsAlignVerseNumber</tabstop>
   <tabstop>lyricsUseLegacyStackingOrder</tabstop>
   <tabstop>resetLyricsStackingOrder</tabstop>
+  <tabstop>lyricsMoveVersesTogether</tabstop>
+  <tabstop>resetLyricsMoveVersesTogether</tabstop>
   <tabstop>yLyricsPosAbove</tabstop>
   <tabstop>resetLyricsPosAbove</tabstop>
   <tabstop>yLyricsPosBelow</tabstop>

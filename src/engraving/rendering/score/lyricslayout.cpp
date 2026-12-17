@@ -630,6 +630,12 @@ void LyricsLayout::checkCollisionsWithStaffElements(System* system, staff_idx_t 
     int maxVerseAbove = !lyricsVersesAbove.empty() ? lyricsVersesAbove.crbegin()->first : 0;
     int maxVerseBelow = !lyricsVersesBelow.empty() ? lyricsVersesBelow.crbegin()->first : 0;
 
+    /* Verses are checked from the innermost outwards, each from where the previous moves left it.
+     * If a verse collides with something, it moves the outer verses with it. If lyricsMoveVersesTogether
+     * is enabled, it also moves the inner ones, so that the block ends up moved by the largest distance
+     * any verse needs, and the spacing between verses stays constant. */
+    const bool moveVersesTogether = ctx.conf().styleB(Sid::lyricsMoveVersesTogether);
+
     for (int verse = maxVerseAbove; verse >= 0; --verse) {
         if (lyricsVersesAbove.count(verse) == 0) {
             continue;
@@ -638,7 +644,7 @@ void LyricsLayout::checkCollisionsWithStaffElements(System* system, staff_idx_t 
         double minDistance = -verseSkyline.minDistance(staffSkylineNorth);
         if (minDistance < lyricsMinDist) {
             double diff = lyricsMinDist - minDistance;
-            moveThisVerseAndOuterOnes(verse, 0, true, -diff, lyricsVersesAbove);
+            moveVerses(moveVersesTogether ? maxVerseAbove : verse, 0, -diff, lyricsVersesAbove);
         }
     }
 
@@ -650,7 +656,7 @@ void LyricsLayout::checkCollisionsWithStaffElements(System* system, staff_idx_t 
         double minDistance = -staffSkylineSouth.minDistance(verseSkyline);
         if (minDistance < lyricsMinDist) {
             double diff = lyricsMinDist - minDistance;
-            moveThisVerseAndOuterOnes(verse, maxVerseBelow, false, diff, lyricsVersesBelow);
+            moveVerses(moveVersesTogether ? 0 : verse, maxVerseBelow, diff, lyricsVersesBelow);
         }
     }
 }
@@ -679,27 +685,17 @@ SkylineLine LyricsLayout::createSkylineForVerse(int verse, bool north, const Lyr
     return lyricsSkyline;
 }
 
-void LyricsLayout::moveThisVerseAndOuterOnes(int verse, int lastVerse, bool above, double diff, const LyricsVersesMap& lyricsVerses)
+void LyricsLayout::moveVerses(int fromVerse, int toVerse, double diff, const LyricsVersesMap& lyricsVerses)
 {
-    auto moveVerse = [&](int verse) {
-        if (lyricsVerses.count(verse) > 0) {
-            const LyricsVerse& lyricsVerse = lyricsVerses.at(verse);
-            for (Lyrics* lyrics : lyricsVerse.lyrics()) {
-                lyrics->move(PointF(0.0, diff));
-            }
-            for (LyricsLineSegment* lyricsLineSeg : lyricsVerse.lines()) {
-                lyricsLineSeg->move(PointF(0.0, diff));
-            }
+    auto begin = lyricsVerses.lower_bound(std::min(fromVerse, toVerse));
+    auto end = lyricsVerses.upper_bound(std::max(fromVerse, toVerse));
+    for (auto it = begin; it != end; ++it) {
+        const LyricsVerse& lyricsVerse = it->second;
+        for (Lyrics* lyrics : lyricsVerse.lyrics()) {
+            lyrics->move(PointF(0.0, diff));
         }
-    };
-
-    if (above) {
-        for (int otherVerse = verse; otherVerse >= lastVerse; --otherVerse) {
-            moveVerse(otherVerse);
-        }
-    } else {
-        for (int otherVerse = verse; otherVerse <= lastVerse; ++otherVerse) {
-            moveVerse(otherVerse);
+        for (LyricsLineSegment* lyricsLineSeg : lyricsVerse.lines()) {
+            lyricsLineSeg->move(PointF(0.0, diff));
         }
     }
 }
