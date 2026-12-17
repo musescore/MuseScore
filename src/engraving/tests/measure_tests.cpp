@@ -928,6 +928,37 @@ TEST_F(Engraving_MeasureTests, mmrestResize)
 }
 
 /**
+ *  A multimeasure rest ending right before a vertical frame keeps its last measure
+ *  while frames are hidden, as in a video export that reflows the score.
+ */
+TEST_F(Engraving_MeasureTests, mmrestBeforeHiddenFrame)
+{
+    // [GIVEN] One staff, 16 measures, a frame before measure 9 and a multimeasure rest of measures 1-8
+    std::unique_ptr<MasterScore> score(compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr));
+    Part* part = new Part(score.get());
+    score->appendPart(part);
+    score->appendStaff(Factory::createStaff(part));
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->appendMeasures(16);
+        score->insertBox(tx, ElementType::VBOX, score->crMeasure(8));
+        score->crMeasure(8)->undoChangeProperty(Pid::BREAK_MMR, true);
+        score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
+    });
+    Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1->mmRest());
+    ASSERT_EQ(m1->mmRest()->mmRestCount(), 8);
+
+    // [WHEN] Frames are hidden and the score is laid out
+    score->setShowVBox(false);
+    score->doLayout();
+
+    // [THEN] The rest still ends at measure 8
+    ASSERT_TRUE(m1->mmRest());
+    EXPECT_EQ(m1->mmRest()->mmRestLast(), score->crMeasure(7));
+    EXPECT_EQ(m1->mmRest()->mmRestCount(), 8);
+}
+
+/**
  *  A time signature change at the start of an MM rest survives save and reload.
  *  See issue #35000
  */
