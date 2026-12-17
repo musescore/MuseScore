@@ -21,6 +21,8 @@
  */
 #include "textlinesettingsmodel.h"
 
+#include "engraving/dom/textline.h"
+
 #include "types/commontypes.h"
 #include "types/linetypes.h"
 
@@ -82,7 +84,30 @@ void TextLineSettingsModel::createProperties()
     m_dashLineLength = buildPropertyItem(Pid::DASH_LINE_LEN);
     m_dashGapLength = buildPropertyItem(Pid::DASH_GAP_LEN);
 
-    m_placement = buildPropertyItem(Pid::PLACEMENT);
+    // Only shown when Center isn't available. If the selection still contains centred lines
+    // (mixed with lines that can't be centred), choosing a side must also uncentre them:
+    m_placement = buildPropertyItem(
+        Pid::PLACEMENT,
+        [this](const Pid pid, const QVariant& newValue) {
+        if (hasCenteredItem()) {
+            setPosition(m_placement, static_cast<Position>(newValue.toInt()));
+        } else {
+            onPropertyValueChanged(pid, newValue);
+        }
+    }, nullptr,
+        [this](const Pid pid) {
+        if (hasCenteredItem()) {
+            resetPosition(m_placement);
+        } else {
+            onPropertyValueReset(pid);
+        }
+    });
+
+    m_position = buildPropertyItem(
+        Pid::PLACEMENT,
+        [this](const Pid, const QVariant& newValue) { setPosition(m_position, static_cast<Position>(newValue.toInt())); },
+        nullptr,
+        [this](const Pid) { resetPosition(m_position); });
 
     m_beginningText = buildPropertyItem(Pid::BEGIN_TEXT, applyPropertyValueAndUpdateAvailability);
     m_beginningTextOffset = buildPointFPropertyItem(Pid::BEGIN_TEXT_OFFSET);
@@ -119,6 +144,7 @@ void TextLineSettingsModel::loadProperties()
         Pid::END_FILLED_ARROW_WIDTH,
         Pid::GAP_BETWEEN_TEXT_AND_LINE,
         Pid::PLACEMENT,
+        Pid::CENTER_ON_STAFF,
         Pid::BEGIN_TEXT,
         Pid::BEGIN_TEXT_OFFSET,
         Pid::CONTINUE_TEXT,
@@ -127,6 +153,7 @@ void TextLineSettingsModel::loadProperties()
         Pid::END_TEXT_OFFSET,
     };
 
+    updateIsCenterOnStaffAvailable();
     loadProperties(propertyIdSet);
 
     updateIsSystemObjectBelowBottomStaff();
@@ -233,6 +260,44 @@ PropertyItem* TextLineSettingsModel::gapBetweenTextAndLine() const
 PropertyItem* TextLineSettingsModel::placement() const
 {
     return m_placement;
+}
+
+PropertyItem* TextLineSettingsModel::position() const
+{
+    return m_position;
+}
+
+bool TextLineSettingsModel::isCenterOnStaffAvailable() const
+{
+    return m_isCenterOnStaffAvailable;
+}
+
+void TextLineSettingsModel::updateIsCenterOnStaffAvailable()
+{
+    bool available = !m_elementList.empty();
+    for (const EngravingItem* item : m_elementList) {
+        if (!item->isTextLine() || !toTextLine(item)->canCenterOnStaff()) {
+            available = false;
+            break;
+        }
+    }
+
+    if (m_isCenterOnStaffAvailable == available) {
+        return;
+    }
+
+    m_isCenterOnStaffAvailable = available;
+    emit isCenterOnStaffAvailableChanged(available);
+}
+
+bool TextLineSettingsModel::hasCenteredItem() const
+{
+    for (const EngravingItem* item : m_elementList) {
+        if (item->getProperty(Pid::CENTER_ON_STAFF).toBool()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 PropertyItem* TextLineSettingsModel::beginningText() const
@@ -512,8 +577,16 @@ void TextLineSettingsModel::loadProperties(const PropertyIdSet& propertyIdSet)
         loadPropertyItem(m_gapBetweenTextAndLine);
     }
 
-    if (muse::contains(propertyIdSet, Pid::PLACEMENT)) {
+    if (muse::contains(propertyIdSet, Pid::PLACEMENT) || muse::contains(propertyIdSet, Pid::CENTER_ON_STAFF)) {
         loadPropertyItem(m_placement);
+        if (hasCenteredItem()) {
+            // A centred line has no side: show the selection as mixed
+            m_placement->updateCurrentValue(QVariant());
+            m_placement->setIsModified(true);
+        }
+        if (m_isCenterOnStaffAvailable) {
+            loadPositionPropertyItem(m_position);
+        }
     }
 
     if (muse::contains(propertyIdSet, Pid::BEGIN_TEXT)) {

@@ -1439,20 +1439,25 @@ void TLayout::layoutTBox(const TBox* item, TBox::LayoutData* ldata, LayoutContex
     BoxLayout::layoutTBox(item, ldata, ctx);
 }
 
+// Tick at which to look up the staff type of a line segment's own system
+static Fraction staffTickForSegment(const LineSegment* item)
+{
+    // A continuation segment may be on a system whose staff type differs from the one at the spanner's start
+    if (!item->isSingleBeginType() && item->system()) {
+        if (const Measure* m = item->system()->firstMeasure()) {
+            return m->tick();
+        }
+    }
+    return item->tick();
+}
+
 void TLayout::layoutBoxLineSegment(BoxLineSegment* item, LayoutContext&)
 {
     LAYOUT_CALL_ITEM(item);
     BoxLineSegment::LayoutData* ldata = item->mutldata();
     const BoxLine* box = item->boxLine();
 
-    Fraction tick = item->tick();
-
-    // A continuation segment may be on a system whose staff type differs from the one at the spanner's start
-    if (!item->isSingleBeginType() && item->system()) {
-        if (const Measure* m = item->system()->firstMeasure()) {
-            tick = m->tick();
-        }
-    }
+    const Fraction tick = staffTickForSegment(item);
 
     if (item->staff()) {
         ldata->setMag(item->staff()->staffMag(tick));
@@ -6066,7 +6071,13 @@ void TLayout::layoutTextLineSegment(TextLineSegment* item, LayoutContext& ctx)
     TextLineSegment::LayoutData* ldata = item->mutldata();
     layoutTextLineBaseSegment(item, ctx);
 
-    Autoplace::autoplaceSpannerSegment(item, ldata);
+    if (item->textLine()->centerOnStaff()) {
+        // Replaces the above/below position set by layoutTextLineBaseSegment
+        const double staffHeight = item->staff() ? item->staff()->staffHeight(staffTickForSegment(item)) : 0.0;
+        ldata->setPosY(0.5 * staffHeight + item->staffOffsetY());
+    } else if (item->autoplaceApplies()) {
+        Autoplace::autoplaceSpannerSegment(item, ldata);
+    }
 }
 
 // Extends lines to fill the corner between them.
