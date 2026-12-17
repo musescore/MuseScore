@@ -78,6 +78,9 @@ public:
     muse::async::Channel</*viewPos*/ const QPointF&, /*val*/ const QString&> editedPointDataChannel() const;
     muse::async::Channel<muse::RectF> showRectRequested() const;
 
+    // "anchor position" refers to the desired bottom left of a widget...
+    std::vector<muse::PointF> automationWidgetAnchorPositions(const muse::RectF& viewport) const;
+
 private:
     struct TickStaffRange {
         int tickFrom = -1;

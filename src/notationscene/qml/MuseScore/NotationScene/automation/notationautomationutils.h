@@ -24,6 +24,8 @@
 
 #include "draw/types/geometry.h"
 #include "engraving/types/types.h"
+#include "translation.h"
+#include "notation/types/automationlane.h"
 
 namespace mu::engraving {
 class Measure;
@@ -37,6 +39,8 @@ struct PolylineData;
 class NotationAutomationUtils
 {
 public:
+    static muse::TranslatableString laneTitle(AutomationLane lane);
+
     static muse::RectF regionCanvasRect(const mu::engraving::System* system, mu::engraving::staff_idx_t staffIdx,
                                         const mu::engraving::Measure* startMeasure, const mu::engraving::Measure* endMeasure);
     static int regionLastTick(const mu::engraving::Measure* endMeasure);

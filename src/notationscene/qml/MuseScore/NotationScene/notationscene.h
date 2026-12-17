@@ -67,6 +67,10 @@ class NotationScene : public muse::uicomponents::QuickPaintedView, public Notati
     Q_PROPERTY(bool publishMode READ publishMode WRITE setPublishMode NOTIFY publishModeChanged)
     Q_PROPERTY(bool automationMode READ automationMode NOTIFY automationModeChanged)
 
+    Q_PROPERTY(QQuickItem * automationLinesLayer READ automationLinesLayer WRITE setAutomationLinesLayer)
+    Q_PROPERTY(QVariantList automationWidgetAnchorPositions READ automationWidgetAnchorPositions
+               NOTIFY automationWidgetAnchorPositionsChanged)
+
     Q_PROPERTY(bool isMainView READ isMainView WRITE setIsMainView NOTIFY isMainViewChanged)
 
     Q_PROPERTY(muse::ui::AccessibleItem
@@ -123,6 +127,12 @@ public:
 
     bool automationMode() const;
 
+    QVariantList automationWidgetAnchorPositions() const;
+    void updateAutomationWidgetAnchorPositions();
+
+    QQuickItem* automationLinesLayer() const;
+    void setAutomationLinesLayer(QQuickItem* layer);
+
     bool syncMatrixWithViewState() const;
     void setSyncMatrixWithViewState(bool sync);
 
@@ -166,6 +176,7 @@ signals:
     void viewportChanged();
     void publishModeChanged();
     void automationModeChanged();
+    void automationWidgetAnchorPositionsChanged();
 
     void activeFocusRequested();
 
@@ -251,6 +262,7 @@ private:
     void paintBackground(const muse::RectF& rect, muse::draw::Painter* painter);
 
     bool m_loadCalled = false;
+    QVariantList m_automationWidgetAnchorPositions;
     bool m_isMainView = false;
     std::shared_ptr<NotationSceneInputController> m_inputController;
     QPointer<muse::ui::AccessibleItem> m_accessibleParent;

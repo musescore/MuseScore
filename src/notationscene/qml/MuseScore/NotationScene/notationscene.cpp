@@ -77,6 +77,18 @@ public:
         return m_scene->foregroundWallpaper();
     }
 
+    void onNotationChanged(const RectF& logicRect) override
+    {
+        NotationViewBase::onNotationChanged(logicRect);
+        m_scene->updateAutomationWidgetAnchorPositions();
+    }
+
+    void onScoreChanged() override
+    {
+        NotationViewBase::onScoreChanged();
+        m_scene->updateAutomationWidgetAnchorPositions();
+    }
+
 private:
     NotationScene* m_scene = nullptr;
 };
@@ -104,6 +116,9 @@ NotationScene::NotationScene(QQuickItem* parent)
     connect(&m_advanceTimer, &QTimer::timeout, this, [this]() {
         advance(Clock::now());
     });
+
+    connect(this, &NotationScene::viewportChanged, this, &NotationScene::updateAutomationWidgetAnchorPositions);
+    connect(this, &NotationScene::automationModeChanged, this, &NotationScene::updateAutomationWidgetAnchorPositions);
 }
 
 NotationScene::~NotationScene()
@@ -143,17 +158,9 @@ void NotationScene::load()
     m_inputController = std::make_shared<NotationSceneInputController>(this, viewInputController, iocContext());
     m_inputController->init();
 
-    // Clip automation lines to the view bounds
-    m_automationLinesContainer = new QQuickItem(this);
-    m_automationLinesContainer->setClip(true);
-    m_automationLinesContainer->setWidth(width());
-    m_automationLinesContainer->setHeight(height());
-    connect(this, &QQuickItem::widthChanged, m_automationLinesContainer, [this]() {
-        m_automationLinesContainer->setWidth(width());
-    });
-    connect(this, &QQuickItem::heightChanged, m_automationLinesContainer, [this]() {
-        m_automationLinesContainer->setHeight(height());
-    });
+    IF_ASSERT_FAILED(m_automationLinesContainer) {
+        return;
+    }
 
     if (m_notationAutomationController) {
         m_notationAutomationController->editedPointDataChannel().disconnect(this);
@@ -297,6 +304,7 @@ void NotationScene::onLoadNotation(INotationPtr)
     notationAutomation()->automationModeEnabledChanged().onNotify(this, [this]() {
         view()->scheduleRedraw();
         emit automationModeChanged();
+        updateAutomationWidgetAnchorPositions();
     });
 
     if (isMainView()) {
@@ -330,6 +338,7 @@ void NotationScene::onLoadNotation(INotationPtr)
     emit verticalScrollChanged();
     emit viewportChanged();
     emit automationModeChanged();
+    updateAutomationWidgetAnchorPositions();
 }
 
 void NotationScene::onUnloadNotation(INotationPtr)
@@ -357,6 +366,7 @@ void NotationScene::onViewMatrixChanged(const Transform& newMatrix)
     emit verticalScrollChanged();
     emit matrixChanged();
     emit viewportChanged();
+    updateAutomationWidgetAnchorPositions();
 
     onPlaybackCursorRectChanged();
 }
@@ -911,6 +921,43 @@ void NotationScene::onPlaybackCursorRectChanged()
 bool NotationScene::automationMode() const
 {
     return notationAutomation() ? notationAutomation()->isAutomationModeEnabled() : false;
+}
+
+QVariantList NotationScene::automationWidgetAnchorPositions() const
+{
+    return m_automationWidgetAnchorPositions;
+}
+
+QQuickItem* NotationScene::automationLinesLayer() const
+{
+    return m_automationLinesContainer;
+}
+
+void NotationScene::setAutomationLinesLayer(QQuickItem* layer)
+{
+    if (m_automationLinesContainer == layer) {
+        return;
+    }
+    m_automationLinesContainer = layer;
+}
+
+void NotationScene::updateAutomationWidgetAnchorPositions()
+{
+    QVariantList positionsVariantList;
+
+    if (automationMode() && m_notationAutomationController) {
+        const RectF& viewport = view()->viewport();
+        const std::vector<muse::PointF> positions = m_notationAutomationController->automationWidgetAnchorPositions(viewport);
+        positionsVariantList.reserve(positions.size());
+        for (const PointF& position : positions) {
+            positionsVariantList << QVariantMap { { "x", position.x() }, { "y", position.y() }, };
+        }
+    }
+
+    if (positionsVariantList != m_automationWidgetAnchorPositions) {
+        m_automationWidgetAnchorPositions = positionsVariantList;
+        emit automationWidgetAnchorPositionsChanged();
+    }
 }
 
 muse::ui::AccessibleItem* NotationScene::accessibleParent() const

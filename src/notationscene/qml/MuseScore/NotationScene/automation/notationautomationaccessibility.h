@@ -64,7 +64,6 @@ public:
     static muse::String cannotDeleteDescription();
 
 private:
-    static muse::String laneTitle(AutomationLane lane);
     static muse::String scopeText(const PointInfo& info);
     static muse::String barsAndBeatsText(const mu::engraving::Score* score, int tick);
 };
