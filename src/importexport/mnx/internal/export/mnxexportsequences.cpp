@@ -702,18 +702,26 @@ void MnxExporter::createBeam(ExportContext& ctx, ChordRest* chordRest)
         return;
     }
     // A beam across an instrument change is split: each MNX part beams the events it holds, if
-    // there are at least two of them.
+    // there are at least two of them. The chords of a two-chord tremolo are left out: MuseScore
+    // keeps them in a beam, but MNX writes them as a multi-note tremolo, which is never beamed.
+    size_t currentCount = 0;
     std::vector<ChordRest*> elements;
     for (ChordRest* element : beam->elements()) {
-        if (element && isCurrentChordRest(element)) {
+        if (!element || !isCurrentChordRest(element)) {
+            continue;
+        }
+        ++currentCount;
+        if (!element->isChord() || !toChord(element)->tremoloTwoChord()) {
             elements.push_back(element);
         }
     }
     if (elements.empty() || elements.front() != chordRest) {
         return;
     }
-    if (elements.size() < 2 && beam->elements().size() >= 2) {
-        LOGI() << "Skipping the part of a beam left with one event by an instrument change.";
+    if (elements.size() < 2) {
+        if (currentCount < beam->elements().size()) {
+            LOGI() << "Skipping the part of a beam left with one event by an instrument change.";
+        }
         return;
     }
     IF_ASSERT_FAILED(elements.front()->measure() == ctx.measure) {

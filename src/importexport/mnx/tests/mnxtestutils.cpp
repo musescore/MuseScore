@@ -72,7 +72,21 @@ std::string exportMnxJson(Score* score)
         return {};
     }
 
-    return exporter.mnxDocument().root().dump(2);
+    // Everything the tests export must be valid MNX, by the schema and by mnxdom's semantic checks.
+    // Production export skips this, for speed.
+    const mnx::Document& doc = exporter.mnxDocument();
+    const auto schema = mnx::validation::schemaValidate(doc, { .collectIds = true });
+    for (const auto& error : schema.errors) {
+        ADD_FAILURE() << "exported MNX fails schema validation: " << error.to_string();
+    }
+    if (schema && schema.ids) {
+        const auto semantic = mnx::validation::semanticValidate(doc, schema.ids.value());
+        for (const auto& error : semantic.errors) {
+            ADD_FAILURE() << "exported MNX fails semantic validation: " << error.to_string();
+        }
+    }
+
+    return doc.root().dump(2);
 }
 
 MasterScore* importMnxFromJson(const std::string& json, const String& virtualPath)

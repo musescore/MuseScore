@@ -1477,24 +1477,13 @@ void respellWrittenPitches(Score* score)
     }
 }
 
-// Exports a score and checks that the result passes schema and semantic validation.
+// Exports a score, which exportMnxJson checks with schema and semantic validation.
 mnx::Document exportValidMnx(Score* score)
 {
     respellWrittenPitches(score);
-    const std::string json = exportMnxJson(score);
+    const std::string json = exportMnxJson(score); // validates what it exports
     EXPECT_FALSE(json.empty());
-    auto doc = mnx::Document::create(json.data(), json.size());
-    const auto schema = mnx::validation::schemaValidate(doc, { .collectIds = true });
-    for (const auto& error : schema.errors) {
-        ADD_FAILURE() << "schema: " << error.to_string();
-    }
-    if (schema && schema.ids) {
-        const auto semantic = mnx::validation::semanticValidate(doc, *schema.ids);
-        for (const auto& error : semantic.errors) {
-            ADD_FAILURE() << "semantic: " << error.to_string();
-        }
-    }
-    return doc;
+    return mnx::Document::create(json.data(), json.size());
 }
 
 // The time a sequence's content takes, as a fraction of a whole note.
@@ -1728,7 +1717,7 @@ TEST_F(Mnx_UnitTests, instrumentChangeMidMeasureWritesSpacesAndSplitsBeams)
               mnx::FractionValue(1, 2));
 
     // The beam is split: each part beams the four eighths it holds.
-    for (const auto measure : { fluteM2, piccoloM2 }) {
+    for (const auto& measure : { fluteM2, piccoloM2 }) {
         ASSERT_TRUE(measure.beams());
         ASSERT_EQ(measure.beams()->size(), size_t(1));
         EXPECT_EQ((*measure.beams())[0].events().size(), size_t(4));

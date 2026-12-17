@@ -887,8 +887,19 @@ void MnxExporter::createArpeggios(const Part* part, const Measure* measure, mnx:
         if (!position) {
             return;
         }
-        const mnx::IdPair::Required span = mnx::IdPair::make(getOrAssignEID(topNote).toStdString(),
-                                                             getOrAssignEID(bottomNote).toStdString());
+        // MNX orders the span by sounded pitch: a non-arpeggio and an upward (or unmarked) arpeggio run
+        // from the lower note to the higher, a downward arpeggio from the higher to the lower.
+        Note* lowNote = bottomNote;
+        Note* highNote = topNote;
+        if (lowNote->pitch() > highNote->pitch()) {
+            std::swap(lowNote, highNote);
+        }
+        const bool downward = arpeggio->arpeggioType() == ArpeggioType::DOWN
+                              || arpeggio->arpeggioType() == ArpeggioType::DOWN_STRAIGHT;
+        Note* spanStart = downward ? highNote : lowNote;
+        Note* spanEnd = downward ? lowNote : highNote;
+        const mnx::IdPair::Required span = mnx::IdPair::make(getOrAssignEID(spanStart).toStdString(),
+                                                             getOrAssignEID(spanEnd).toStdString());
 
         switch (arpeggio->arpeggioType()) {
         case ArpeggioType::NORMAL: {

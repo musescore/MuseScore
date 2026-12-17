@@ -38,7 +38,8 @@ namespace mu::iex::mnxio {
 // Apply the fixups a freshly read or imported score needs before it can be compared.
 void fixupAndLayoutScore(engraving::MasterScore* score);
 
-// Export a score to MNX JSON, honouring the current export settings.
+// Export a score to MNX JSON, honouring the current export settings, and fail the test if the
+// result does not pass schema and semantic validation.
 // Returns the serialized document, or an empty string if the export failed.
 std::string exportMnxJson(engraving::Score* score);
 
