@@ -22,6 +22,8 @@ We see contributing to development as a process of building a working relationsh
 
 It is always recommended to comment asking whether a given issue is free before jumping in with an implementation. This gives the maintainers an opportunity to advise the contributor on implementation/design details, and avoids the possibility of multiple people working on an issue at once.
 
+Contributors should take on no more than 3 tasks at a time, with each task normally corresponding to a single PR (a "task" being a fix for a given bug report, a fix for a collection of related bugs, the implementation of a feature request, etc). This keeps the review backlog manageable given the internal team's limited reviewing capacity, and encourages contributors to see their existing contributions through before starting new ones. So before making a start, take a moment to think about where you’d like to focus your efforts.
+
 If you're new to the process of fixing bugs and managing pull requests, you can check out our [suggested Git workflow](https://musescore.org/en/handbook/developers-handbook/finding-your-way-around/git-workflow) and our step-by-step guidance on [setting up a developer environment](https://github.com/musescore/MuseScore/wiki/Set-up-developer-environment). Our [Architecture Design Record](https://github.com/musescore/muse_framework/tree/main/docs/adr) provides context around some of the higher-level, "structural" aspects of the codebase. For changes that alter the engraving layout, please take a moment to read the [Visual Test (VTest) README](https://github.com/musescore/MuseScore/blob/main/vtest/README.md).
 
 ### Before opening a pull request
