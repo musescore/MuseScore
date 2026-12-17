@@ -728,6 +728,13 @@ bool MMRestLayout::breakMultiMeasureRest(const LayoutContext& ctx, Measure* m)
         breakRest |= breakMMRForElement(mmrest, mmrestPrev, ctx);
     }
 
+    // A measure outside a rest also breaks after a rest that ends on the previous measure,
+    // which holds that measure's jumps and markers
+    Measure* prevMeasMMRest = prevMeas ? prevMeas->coveringMMRestOrThis() : nullptr;
+    if (!mmrest && prevMeasMMRest && prevMeasMMRest != prevMeas && prevMeasMMRest->mmRestLast() == prevMeas) {
+        breakRest |= breakMMRForElement(m, prevMeasMMRest, ctx);
+    }
+
     return breakRest;
 }
 

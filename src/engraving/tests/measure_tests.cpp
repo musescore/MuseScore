@@ -102,6 +102,20 @@ protected:
         return score;
     }
 
+    // One staff of 16 empty 4/4 measures, without a section break
+    MasterScore* createScoreWithoutSectionBreak()
+    {
+        MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
+        Part* part = new Part(score);
+        score->appendPart(part);
+        score->appendStaff(Factory::createStaff(part));
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->appendMeasures(16);
+        });
+
+        return score;
+    }
+
     void showMMRests(Score* score)
     {
         score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
@@ -2000,4 +2014,79 @@ TEST_F(Engraving_MeasureTests, mmrestEndMarkerLeftAligned)
 
     // [THEN] The To Coda is on measure 12
     EXPECT_EQ(toCoda->parent(), score->crMeasure(11));
+}
+
+/**
+ *  Measures appended after a multimeasure rest that ends the score with a jump don't join
+ *  the rest.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndJumpAppendMeasures)
+{
+    // [GIVEN] Fine on measure 4 and D.C. al Fine on measure 16, multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    addMarker(score.get(), 3, MarkerType::FINE);
+    addJump(score.get(), 15, JumpType::DC_AL_FINE);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+
+    // [WHEN] Two measures are appended
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, nullptr);
+        score->insertMeasure(tx, nullptr);
+    });
+
+    // [THEN] The rest ending with the jump keeps its 8 measures, and the new measures form their own rest
+    ASSERT_EQ(score->nmeasures(), 18);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 16), 2);
+}
+
+/**
+ *  A measure inserted right after a multimeasure rest that ends with a jump doesn't join
+ *  the rest. The score has no section break, so only the jump can end the rest.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndJumpInsertMeasureAfter)
+{
+    // [GIVEN] A D.S. al Coda on measure 8, no section break, multimeasure rests on (measures 1-8 and 9-16)
+    std::unique_ptr<MasterScore> score(createScoreWithoutSectionBreak());
+    Jump* jump = addJump(score.get(), 7, JumpType::DS_AL_CODA);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+
+    // [WHEN] A measure is inserted before measure 9
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, score->crMeasure(8));
+    });
+
+    // [THEN] The rest ending with the jump keeps its 8 measures, and the new measure joins the next rest
+    ASSERT_EQ(score->nmeasures(), 17);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 9);
+    EXPECT_EQ(jump->parent(), score->crMeasure(0)->mmRest());
+}
+
+/**
+ *  A measure after a multimeasure rest ending with an end marker that becomes empty again
+ *  doesn't join that rest.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndMarkerEmptiedMeasure)
+{
+    // [GIVEN] Fine on measure 4 and a note in measure 5, multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    Marker* fine = addMarker(score.get(), 3, MarkerType::FINE);
+    addNote(score.get(), 4);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+
+    // [WHEN] Measure 5 is selected and its contents deleted
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->select(score->crMeasure(4), SelectType::RANGE, 0);
+        score->cmdDeleteSelection(tx);
+    });
+
+    // [THEN] The rest ending with the Fine keeps its 4 measures, and measure 5 starts the next rest
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 4), 4);
+    EXPECT_EQ(fine->parent(), score->crMeasure(0)->mmRest());
 }
