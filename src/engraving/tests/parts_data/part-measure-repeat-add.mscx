@@ -180,13 +180,9 @@
       <Measure>
         <eid>R_R</eid>
         <measureRepeatCount>1</measureRepeatCount>
-        <LayoutBreak>
-          <eid>ZE_ZE</eid>
-          <subtype>nobreak</subtype>
-          </LayoutBreak>
         <voice>
           <Rest>
-            <eid>aE_aE</eid>
+            <eid>ZE_ZE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -195,14 +191,10 @@
       <Measure>
         <eid>T_T</eid>
         <measureRepeatCount>2</measureRepeatCount>
-        <LayoutBreak>
-          <eid>bE_bE</eid>
-          <subtype>nobreak</subtype>
-          </LayoutBreak>
         <voice>
           <MeasureRepeat>
             <subtype>4</subtype>
-            <eid>cE_cE</eid>
+            <eid>aE_aE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </MeasureRepeat>
@@ -211,13 +203,9 @@
       <Measure>
         <eid>V_V</eid>
         <measureRepeatCount>3</measureRepeatCount>
-        <LayoutBreak>
-          <eid>dE_dE</eid>
-          <subtype>nobreak</subtype>
-          </LayoutBreak>
         <voice>
           <Rest>
-            <eid>eE_eE</eid>
+            <eid>bE_bE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -228,7 +216,7 @@
         <measureRepeatCount>4</measureRepeatCount>
         <voice>
           <Rest>
-            <eid>fE_fE</eid>
+            <eid>cE_cE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -975,8 +963,8 @@
           <measureRepeatCount>1</measureRepeatCount>
           <voice>
             <Rest>
-              <eid>gE_gE</eid>
-              <linkedTo>aE_aE</linkedTo>
+              <eid>dE_dE</eid>
+              <linkedTo>ZE_ZE</linkedTo>
               <durationType>measure</durationType>
               <duration>4/4</duration>
               </Rest>
@@ -988,8 +976,8 @@
           <voice>
             <MeasureRepeat>
               <subtype>4</subtype>
-              <eid>hE_hE</eid>
-              <linkedTo>cE_cE</linkedTo>
+              <eid>eE_eE</eid>
+              <linkedTo>aE_aE</linkedTo>
               <durationType>measure</durationType>
               <duration>4/4</duration>
               </MeasureRepeat>
@@ -1000,8 +988,8 @@
           <measureRepeatCount>3</measureRepeatCount>
           <voice>
             <Rest>
-              <eid>iE_iE</eid>
-              <linkedTo>eE_eE</linkedTo>
+              <eid>fE_fE</eid>
+              <linkedTo>bE_bE</linkedTo>
               <durationType>measure</durationType>
               <duration>4/4</duration>
               </Rest>
@@ -1012,8 +1000,8 @@
           <measureRepeatCount>4</measureRepeatCount>
           <voice>
             <Rest>
-              <eid>jE_jE</eid>
-              <linkedTo>fE_fE</linkedTo>
+              <eid>gE_gE</eid>
+              <linkedTo>cE_cE</linkedTo>
               <durationType>measure</durationType>
               <duration>4/4</duration>
               </Rest>

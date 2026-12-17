@@ -154,8 +154,26 @@ bool EditMeasureRepeat::droppingReplacesContents(EngravingItem* target, track_id
 }
 
 //---------------------------------------------------------
+//   removeBreaksInsideGroup
+///   remove the line and page breaks between the measures of a new group,
+///   in its score and the linked ones
+//---------------------------------------------------------
+
+void EditMeasureRepeat::removeBreaksInsideGroup(const Measure* firstMeasure, int numMeasures, staff_idx_t staffIdx)
+{
+    for (const Staff* staff : firstMeasure->score()->staff(staffIdx)->staffList()) {
+        Measure* m = staff->score()->tick2measure(firstMeasure->tick());
+        for (int i = 1; i < numMeasures && m; ++i) {
+            m->undoSetBreak(false, LayoutBreakType::LINE);
+            m->undoSetBreak(false, LayoutBreakType::PAGE);
+            m = m->nextMeasure();
+        }
+    }
+}
+
+//---------------------------------------------------------
 //   makeMeasureRepeatGroup
-///   clear measures, apply noBreak, set measureRepeatCount
+///   clear measures, remove line and page breaks between them, set measureRepeatCount
 ///   returns false if these measures won't work
 //---------------------------------------------------------
 
@@ -189,12 +207,12 @@ bool EditMeasureRepeat::makeMeasureRepeatGroup(Transaction& tx, Score* score, Me
             m->undoChangeProperty(Pid::REPEAT_START, false);
         }
         if (m != measures.back()) {
-            m->undoSetNoBreak(true);
             Segment* seg = m->findSegmentR(SegmentType::EndBarLine, m->ticks());
             BarLine* endBarLine = toBarLine(seg->element(staff2track(staffIdx)));
             score->deleteItem(endBarLine); // also takes care of Pid::REPEAT_END
         }
     }
+    removeBreaksInsideGroup(firstMeasure, numMeasures, staffIdx);
     score->cmdDeleteSelection(tx);
     return true;
 }

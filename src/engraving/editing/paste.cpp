@@ -29,6 +29,7 @@
 #include "imimedata.h"
 
 #include "editerror.h"
+#include "editmeasurerepeat.h"
 #include "editmeasures.h"
 #include "editparentheses.h"
 #include "editstaff.h"
@@ -137,9 +138,6 @@ void Paste::pasteChordRest(Transaction& tx, Score* score, ChordRest* cr, const F
         Measure* m = (mr->numMeasures() == 4 ? measure->prevMeasure() : measure);
         for (int i = 1; i <= mr->numMeasures(); ++i) {
             tx.push(new ChangeMeasureRepeatCount(m, i, mr->staffIdx()));
-            if (i < mr->numMeasures()) {
-                m->undoSetNoBreak(true);
-            }
             m = m->nextMeasure();
         }
     }
@@ -150,6 +148,12 @@ void Paste::pasteChordRest(Transaction& tx, Score* score, ChordRest* cr, const F
         partialCopy = toMeasureRepeat(cr)->actualTicks() != measure->ticks();
     } else if (!isGrace && !cr->tuplet()) {
         partialCopy = cr->durationTypeTicks() != (cr->ticks() * twoNoteTremoloFactor);
+    }
+
+    if (cr->isMeasureRepeat() && !partialCopy) {
+        const MeasureRepeat* mr = toMeasureRepeat(cr);
+        const Measure* firstMeasure = (mr->numMeasures() == 4 ? measure->prevMeasure() : measure);
+        EditMeasureRepeat::removeBreaksInsideGroup(firstMeasure, mr->numMeasures(), mr->staffIdx());
     }
 
     // if note is too long to fit in measure, split it up with a tie across the barline

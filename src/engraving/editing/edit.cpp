@@ -1348,17 +1348,6 @@ void Score::deleteItem(EngravingItem* el)
         Measure* m = mr->firstMeasureOfGroup();
         for (int i = 1; i <= mr->numMeasures(); ++i) {
             undoChangeMeasureRepeatCount(m, 0, mr->staffIdx());
-            // don't remove grouping if within measure repeat group on another staff
-            bool otherStavesStillNeedGroup = false;
-            for (size_t staffIdx = 0; staffIdx < nstaves(); ++staffIdx) {
-                if (m->isMeasureRepeatGroupWithNextM(staffIdx) && staffIdx != mr->staffIdx()) {
-                    otherStavesStillNeedGroup = true;
-                    break;
-                }
-            }
-            if (!otherStavesStillNeedGroup) {
-                m->undoSetNoBreak(false);
-            }
             m = m->nextMeasure();
         }
     }
