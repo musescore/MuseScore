@@ -78,7 +78,11 @@ private:
     using TextArticulationMap = std::map<int /*nominalPositionTick*/, muse::mpe::TextArticulationEvent>;
     using TextArticulationsByTrack = std::map<track_idx_t, TextArticulationMap>;
 
-    using SyllableMap = std::map<int /*nominalPositionTick*/, muse::mpe::SyllableEvent>;
+    struct SyllableEntry {
+        muse::mpe::SyllableEvent event;
+        int melismaTicks = 0;
+    };
+    using SyllableMap = std::map<int /*nominalPositionTick*/, SyllableEntry>;
     using SyllablesByTrack = std::map<track_idx_t, SyllableMap>;
 
     using PlayTechniquesMap = std::map<int /*nominalPositionTick*/, mu::engraving::PlayingTechniqueType>;
