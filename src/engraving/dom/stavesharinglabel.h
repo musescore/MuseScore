@@ -35,12 +35,5 @@ public:
     bool isEditAllowed(EditData&) const override { return false; }
 
     StaveSharingLabel* clone() const override { return new StaveSharingLabel(*this); }
-
-    // Names who plays in the other voice of a shared stave while a unison label applies
-    bool isNonUnison() const { return m_nonUnison; }
-    void setNonUnison(bool v) { m_nonUnison = v; }
-
-private:
-    bool m_nonUnison = false;
 };
 } // namespace mu::engraving

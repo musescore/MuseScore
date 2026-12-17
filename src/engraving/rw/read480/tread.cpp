@@ -747,9 +747,7 @@ void TRead::read(StaffText* t, XmlReader& xml, ReadContext& ctx)
 void TRead::read(StaveSharingLabel* t, XmlReader& xml, ReadContext& ctx)
 {
     while (xml.readNextStartElement()) {
-        if (xml.name() == "nonUnison") {
-            t->setNonUnison(xml.readBool());
-        } else if (!readProperties(static_cast<StaffTextBase*>(t), xml, ctx)) {
+        if (!readProperties(static_cast<StaffTextBase*>(t), xml, ctx)) {
             xml.unknown();
         }
     }
