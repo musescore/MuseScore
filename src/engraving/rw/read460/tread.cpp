@@ -3495,6 +3495,8 @@ bool TRead::readProperties(Part* p, XmlReader& e, ReadContext& ctx)
         e.skipCurrentElement(); // Unused
     } else if (tag == "shortName") {
         p->instrument()->setShortName(e.readText());
+    } else if (tag == "trackName") {
+        e.skipCurrentElement(); // obsolete: part name is derived from the instrument
     } else if (tag == "show") {
         p->setShow(e.readInt());
     } else if (tag == "soloist") {
