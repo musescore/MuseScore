@@ -859,6 +859,8 @@ void TRead::read(FretDiagram* d, XmlReader& e, ReadContext& ctx)
             TRead::readProperty(d, e, ctx, Pid::FRET_FRETS);
         } else if (tag == "fretOffset") {
             TRead::readProperty(d, e, ctx, Pid::FRET_OFFSET);
+        } else if (tag == "string" || tag == "barre") {
+            e.skipCurrentElement(); // obsolete pre-4.0 format, duplicated by <fretDiagram>
         } else if (tag == "mag") {
             TRead::readProperty(d, e, ctx, Pid::MAG);
         } else if (tag == "Harmony") {
@@ -3617,6 +3619,8 @@ bool TRead::readProperties(SLine* l, XmlReader& e, ReadContext& ctx)
         TRead::read(ls, e, ctx);
         ls->setVisible(l->visible());
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::DIAGONAL)) {
+    } else if (tag == "anchor") {
+        e.skipCurrentElement(); // obsolete: anchor is fixed per spanner type
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::LINE_WIDTH)) {
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::LINE_STYLE)) {
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::DASH_LINE_LEN)) {

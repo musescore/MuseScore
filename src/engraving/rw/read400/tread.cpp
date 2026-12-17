@@ -370,6 +370,8 @@ bool TRead::readItemProperties(EngravingItem* item, XmlReader& e, ReadContext& c
         item->setVisible(e.readInt());
     } else if (tag == "selected") { // obsolete
         e.readInt();
+    } else if (tag == "lid") { // obsolete: pre-3.01 link ids
+        e.skipCurrentElement();
     } else if ((tag == "linked") || (tag == "linkedMain")) {
         Staff* s = item->staff();
         if (!s) {
@@ -3540,6 +3542,8 @@ bool TRead::readProperties(SLine* l, XmlReader& e, ReadContext& ctx)
         TRead::read(ls, e, ctx);
         ls->setVisible(l->visible());
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::DIAGONAL)) {
+    } else if (tag == "anchor") {
+        e.skipCurrentElement(); // obsolete: anchor is fixed per spanner type
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::LINE_WIDTH)) {
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::LINE_STYLE)) {
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::DASH_LINE_LEN)) {
