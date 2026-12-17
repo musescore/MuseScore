@@ -16,7 +16,7 @@
           <durations>0</durations>
           <durationFontName>MuseScore Tab Modern</durationFontName>
           <durationFontSize>15</durationFontSize>
-          <fretFontName>MuseScore Tab Serif</fretFontName>
+          <fretPresetIdx>1</fretPresetIdx>
           <fretFontSize>9</fretFontSize>
           <linesThrough>0</linesThrough>
           <onLines>1</onLines>
