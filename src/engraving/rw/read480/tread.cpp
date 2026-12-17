@@ -4593,6 +4593,8 @@ void TRead::read(compat::TremoloCompat* tc, XmlReader& e, ReadContext& ctx)
             } else {
                 UNREACHABLE;
             }
+        } else if (tag == "l1" || tag == "l2") { // ignore: test-mode layout output
+            e.skipCurrentElement();
         } else if (TRead::readStyledProperty(item(tc), tag, e, ctx)) {
         } else if (!readItemProperties(item(tc), e, ctx)) {
             e.unknown();
