@@ -1523,7 +1523,18 @@ void CompatMidiRendererInternal::doRenderSpanners(EventsHolder& events, Spanner*
         }
         pedalEventList.emplace_back(t, false, staffIdx);
     } else if (s->isVibrato()) {
-        int stick = s->tick().ticks();
+    // MIDI export filters events using master-score staff indices.
+    // Map the part-local staff index so vibrato events survive part export.
+    const Staff* vibratoStaff = s->staff();
+
+    for (const Staff* masterStaff : vibratoStaff->masterScore()->staves()) {
+        if (vibratoStaff->id() == masterStaff->id()) {
+            staffIdx = static_cast<int>(masterStaff->idx());
+            break;
+        }
+    }
+
+    int stick = s->tick().ticks();
         int etick = s->tick2().ticks();
 
         // from start to end of trill, send bend events at regular interval
@@ -1533,7 +1544,7 @@ void CompatMidiRendererInternal::doRenderSpanners(EventsHolder& events, Spanner*
         std::vector<std::pair<int, int> > vibratoTicksForEffect = collectTicksForEffect(score, s->track(), stick, etick, effect);
 
         for (const auto& [tickStart, tickEnd] : vibratoTicksForEffect) {
-            collectVibrato(channel, tickStart, tickEnd, vibratoParams, pitchWheelRenderer, effect, s->staffIdx());
+            collectVibrato(channel, tickStart, tickEnd, vibratoParams, pitchWheelRenderer, effect, staffIdx);
         }
     }
 
