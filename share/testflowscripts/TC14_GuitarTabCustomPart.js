@@ -281,10 +281,10 @@ function addFretDiagram(tick)
     api.testflow.sleep(200)
 }
 
-function applyPaletteCell(palette, cell)
+function applyPaletteCell(palette, cell, tick)
 {
     Score.focusIn()
-    ScoreContent.selectAt(guitarTrack(), 0)
+    ScoreContent.selectAt(guitarTrack(), tick || 0)
     api.testflow.seeChanges()
     Palette.togglePalette(palette)
     api.testflow.seeChanges()
@@ -293,6 +293,18 @@ function applyPaletteCell(palette, cell)
     api.navigation.trigger()
     api.testflow.sleep(500)
     Palette.togglePalette(palette)
+}
+
+//! NOTE Actual length of the first `count` measures, as "3/4 3/4 3/8"
+function measureLengths(score, count)
+{
+    var m = score.firstMeasure
+    var out = []
+    for (var i = 0; i < count && m; ++i) {
+        out.push(m.timesigActual.numerator + "/" + m.timesigActual.denominator)
+        m = m.nextMeasure
+    }
+    return out.join(" ")
 }
 
 //! NOTE The chord lines of a staff (pitches and lengths), without the staff's other content
@@ -454,6 +466,29 @@ var testCase = {
             applyPaletteCell("Time signatures", "3/4")
             expectEqual("3/4", timeSigOf(engraving.curScore), "time signature in the score")
             expectEqual("3/4", timeSigOf(thePart()), "time signature in the part")
+        }},
+        {name: "Change measure 3 to 3/8: the last note is split across the barline and tied", func: function() {
+            var staff = firstStaffOf(engraving.curScore, GUITAR)
+            var before = chordLines(engraving.curScore, staff)
+            expectEqual(8, before.length, "guitar notes before")
+            //! NOTE In 3/4 measure 3 starts at 2880 with D, G (quarters). In 3/8 it ends at 3600,
+            //! so G (3360-3840) becomes an eighth tied over the barline to another eighth
+            applyPaletteCell("Time signatures", "3/8", 2880)
+            api.testflow.seeChanges()
+            expectEqual("3/4 3/4 3/8 3/8", measureLengths(engraving.curScore, 4), "measures 1-4 in the score")
+            expectEqual("3/4 3/4 3/8 3/8", measureLengths(thePart(), 4), "measures 1-4 in the part")
+            var after = chordLines(engraving.curScore, staff)
+            expectEqual(9, after.length, "guitar notes after")
+            ScoreContent.expectSameLines(before.slice(0, 7), after.slice(0, 7), "first seven notes unchanged")
+            var original = before[7].match(/@3360 len 480 notes (\d+)$/)
+            expect(original, "expected the last note to be a quarter at 3360 before the change, got [" + before[7] + "]")
+            var first = after[7].match(/@3360 len 240 notes (\d+)~$/)
+            var second = after[8].match(/@3600 len 240 notes (\d+)$/)
+            expect(first && second && first[1] === original[1] && second[1] === original[1],
+                   "expected G (" + original[1] + ") split into two tied eighths at 3360 and 3600, got ["
+                   + after[7] + "] [" + after[8] + "]")
+            log("G split and tied over the barline: OK [" + after[7] + "] [" + after[8] + "]")
+            ScoreContent.expectSameLines(after, chordLines(engraving.curScore, staff + 1), "tab staff notes")
         }},
         {name: "Delete the first fretboard diagram and add it again", func: function() {
             //! NOTE Read the positions again: the time signature change could move them
