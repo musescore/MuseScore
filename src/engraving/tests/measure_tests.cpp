@@ -1486,6 +1486,35 @@ TEST_F(Engraving_MeasureTests, mmrestSectionBreakInPart)
 }
 
 /**
+ *  A part made while the score shows multimeasure rests keeps a section break on the last
+ *  measure of the score on that measure.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakLastMeasureNewPart)
+{
+    // [GIVEN] Section breaks on measures 8 and 16, multimeasure rests on in the score
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+        LayoutBreak* sectionBreak = Factory::createLayoutBreak(score->crMeasure(15));
+        sectionBreak->setLayoutBreakType(LayoutBreakType::SECTION);
+        sectionBreak->setTrack(0);
+        score->undoAddElement(sectionBreak);
+    });
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+
+    // [WHEN] A part is made and opened, with multimeasure rests on
+    Score* partScore = TestUtils::createPart(score.get());
+    ASSERT_TRUE(partScore);
+    partScore->setIsOpen(true); // only open parts are laid out on update
+    showMMRests(partScore);
+
+    // [THEN] The part's last rest covers measures 9-16, and the break stays on measure 16
+    EXPECT_EQ(mmRestMeasureCount(partScore, 8), 8);
+    EXPECT_TRUE(partScore->crMeasure(15)->hasSectionBreakIncludingMMRest());
+    EXPECT_FALSE(partScore->crMeasure(14)->hasSectionBreakIncludingMMRest());
+}
+
+/**
  *  Measures inserted right after a multimeasure rest that ends at a section break start
  *  the next section.
  */

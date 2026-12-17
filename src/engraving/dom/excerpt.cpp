@@ -1175,7 +1175,8 @@ void Excerpt::cloneMMRests(Score* sourceScore, Score* dstScore, const std::vecto
         Measure* dstMMRest = toMeasure(cloneMeasure(srcMMRest, dstScore, sourceScore, sourceStavesIndexes, trackList, tieMap));
         dstMMRest->setMMRestCount(srcMMRest->mmRestCount());
         dstMMRest->setPrev(dstM->prev());
-        dstMMRest->setNext(dstScore->tick2measure(srcMMRest->tick() + srcMMRest->ticks()));
+        Measure* dstLastMeasure = dstScore->tick2measure(srcMMRest->mmRestLast()->tick());
+        dstMMRest->setNext(dstLastMeasure ? dstLastMeasure->next() : nullptr);
 
         dstM->setMMRest(dstMMRest);
     }
