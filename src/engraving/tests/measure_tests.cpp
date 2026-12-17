@@ -938,16 +938,12 @@ TEST_F(Engraving_MeasureTests, mmrestBeforeHiddenFrame)
     Part* part = new Part(score.get());
     score->appendPart(part);
     score->appendStaff(Factory::createStaff(part));
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->appendMeasures(16);
-    score->endCmd();
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->appendMeasures(16);
         score->insertBox(tx, ElementType::VBOX, score->crMeasure(8));
+        score->crMeasure(8)->undoChangeProperty(Pid::BREAK_MMR, true);
+        score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
     });
-    score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    score->crMeasure(8)->undoChangeProperty(Pid::BREAK_MMR, true);
-    score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
-    score->endCmd();
     Measure* m1 = score->firstMeasure();
     ASSERT_TRUE(m1->mmRest());
     ASSERT_EQ(m1->mmRest()->mmRestCount(), 8);
