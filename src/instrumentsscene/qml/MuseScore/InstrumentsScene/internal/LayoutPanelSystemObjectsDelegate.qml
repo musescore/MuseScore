@@ -42,7 +42,6 @@ LayoutPanelRowDelegate {
 
     StyledTextLabel {
         Layout.fillWidth: true
-        Layout.leftMargin: ui.theme.defaultButtonSize + 4 // past the expand button's place, like other titles
         Layout.rightMargin: 8
 
         text: root.item?.title ?? ""
