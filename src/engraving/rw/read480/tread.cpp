@@ -601,7 +601,7 @@ bool TRead::readItemProperties(EngravingItem* item, XmlReader& e, ReadContext& c
 
 static Spanner* tryCreateSpanner(const AsciiStringView& tag, ReadContext& ctx, bool requireNoteAnchor)
 {
-    ElementType type = TConv::fromXml(tag, ElementType::INVALID);
+    ElementType type = TConv::fromXml(tag, ElementType::INVALID, /*silent*/ true);
     if (type == ElementType::INVALID) {
         return nullptr;
     }
@@ -3383,12 +3383,12 @@ bool TRead::readProperties(Note* n, XmlReader& e, ReadContext& ctx)
             pt->setEndNote(n);
         }
         n->add(pt);
-    } else if (Spanner* spanner = tryCreateSpanner(tag, ctx, /*requireNoteAnchor*/ true)) {
-        TRead::readItem(spanner, e, ctx);
     } else if (tag == "overrideBendVisibilityRules") {
         n->setOverrideBendVisibilityRules(e.readBool());
     } else if (TRead::readProperty(n, tag, e, ctx, Pid::HIDE_GENERATED_PARENTHESES)) {
     } else if (readItemProperties(n, e, ctx)) {
+    } else if (Spanner* spanner = tryCreateSpanner(tag, ctx, /*requireNoteAnchor*/ true)) {
+        TRead::readItem(spanner, e, ctx);
     } else {
         return false;
     }
