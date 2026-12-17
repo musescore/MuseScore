@@ -21,7 +21,8 @@
  */
 
 //! NOTE Covers C064 (concert pitch on/off), C065 (note entry in both pitch modes),
-//! C066 (key changes with transposing instruments), C067 (respelling) and C072 (concert pitch in parts)
+//! C066 (key changes with transposing instruments), C067 (respelling), C068 (transposing a selection),
+//! C069 (copy and paste between instruments), C072 (concert pitch in parts) and adding an instrument (C012)
 //! from the Testflow Coverage sheet.
 //! Each note is described as pitch/tpc1/tpc2: sounding pitch, concert spelling, written spelling.
 //! tpc: 14 = C, +1 = a fifth up (15 = G, 16 = D ... 20 = F♯, 21 = C♯), -1 = a fifth down (13 = F, 12 = B♭ ...)
@@ -37,6 +38,7 @@ var UndoRedo = require("steps/UndoRedo.js")
 var Commands = require("steps/Commands.js")
 var Palette = require("steps/Palette.js")
 var Parts = require("steps/Parts.js")
+var Instruments = require("steps/Instruments.js")
 var engraving = require("MuseApi.Engraving")
 
 const TOGGLE_CONCERT_PITCH = "command://notation/toggle-concert-pitch"
@@ -46,6 +48,15 @@ const ENHARMONIC_CURRENT = "command://notation/enharmonic-spell/current"
 const ENHARMONIC_BOTH = "command://notation/enharmonic-spell/both"
 const ADD_NEXT_CHORD = "command://notation/add-to-selection/next-chord"
 const TOGGLE_MMREST = "command://notation/toggle-mmrest"
+const COPY = "command://notation/copy"
+const PASTE = "command://notation/paste"
+const TRANSPOSE_UP = "command://notation/transpose-semitone/up"
+
+//! NOTE Copy and paste: Piano's measure 2 (concert G A B♭ C) is pasted into measure 3 (concert E♭ major) of another staff
+const COPY_START = 1920
+const COPY_END = 3840
+const PASTE_TICK = 3840
+const PIANO_M2 = "79/15/15 81/17/17 82/12/12 84/14/14"
 
 const INSTRUMENTS = [
     { family: "Keyboards", name: "Piano" },
@@ -254,7 +265,7 @@ function expectKeys(concert)
 //! NOTE Everything the test changes, to compare after undo all and redo all
 function stateLines()
 {
-    var lines = ["concert pitch " + concertPitchOf(engraving.curScore)]
+    var lines = ["concert pitch " + concertPitchOf(engraving.curScore), "instruments " + engraving.curScore.parts.length]
     var names = ["Piano", "Trumpet", "Horn", "Alto", "Piccolo"]
     for (var i = 0; i < names.length; ++i) {
         var p = part(names[i])
@@ -267,9 +278,32 @@ var startLines = []
 var finalLines = []
 var piccoloNotes = ""
 
+//! NOTE "pitch/tpc1/tpc2 ..." of the part's notes from the `from`-th one (0-based)
+function notesFrom(p, from)
+{
+    return notesOf(p).split(" ").slice(from).join(" ")
+}
+
+function copyPianoMeasure2()
+{
+    selectRange(part("Piano").startTrack, COPY_START, COPY_END)
+    expectEqual(PIANO_M2, notesFrom(part("Piano"), 4), "Piano measure 2 selected for copying")
+    api.dispatcher.dispatch(COPY)
+    api.testflow.seeChanges()
+}
+
+function pasteAt(p)
+{
+    Score.focusIn()
+    ScoreContent.selectAt(p.startTrack, PASTE_TICK)
+    api.dispatcher.dispatch(PASTE)
+    api.testflow.seeChanges()
+}
+
 var testCase = {
     name: "TC15: Transposing instruments",
-    description: "Concert pitch, note entry in both pitch modes, key changes, respelling, concert pitch in parts",
+    description: "Concert pitch, note entry in both pitch modes, key changes, respelling, copy and paste, transposing a selection, "
+                 + "adding an instrument, concert pitch in parts",
     steps: [
         {name: "Close score (if opened) and go to home to start", func: function() {
             Project.closeIfOpened()
@@ -389,6 +423,48 @@ var testCase = {
                    + c.tpc1 + "/" + c.tpc2 + " -> " + both.tpc1 + "/" + both.tpc2)
             expectEqual(2, both.tpc2 - both.tpc1, "written spelling a major second above concert again")
             expectShownSpelling(t, false)
+        }},
+        {name: "Copy Piano notes into the Trumpet (written pitch): same sound, written a tone higher", func: function() {
+            copyPianoMeasure2()
+            pasteAt(part("Trumpet"))
+            //! NOTE Concert G A B♭ C, written A B C D
+            expectEqual("79/15/17 81/17/19 82/12/14 84/14/16", notesFrom(part("Trumpet"), 8), "notes pasted into the Trumpet")
+            expectShownSpelling(part("Trumpet"), false)
+        }},
+        {name: "Copy Piano notes into the Horn (concert pitch): same sound, written a fifth higher", func: function() {
+            toggleConcertPitch()
+            copyPianoMeasure2()
+            pasteAt(part("Horn"))
+            //! NOTE Concert G A B♭ C, written D E F G
+            expectEqual("79/15/16 81/17/18 82/12/13 84/14/15", notesFrom(part("Horn"), 8), "notes pasted into the Horn")
+            expectShownSpelling(part("Horn"), true)
+            toggleConcertPitch()
+            expectShownSpelling(part("Horn"), false)
+        }},
+        {name: "Transpose Piano measure 1 up a semitone: only the Piano changes key", func: function() {
+            var others = ["Trumpet", "Horn", "Alto", "Piccolo"].map(function(n) { return n + " " + keysOf(part(n)) + " " + notesOf(part(n)) })
+            selectRange(part("Piano").startTrack, 0, 1920)
+            api.dispatcher.dispatch(TRANSPOSE_UP)
+            api.testflow.seeChanges()
+            //! NOTE C D E F♯ become C♯ D♯ E♯ G in C♯ major (not D♭; G, not a double sharp F𝄪), measure 2 keeps its notes
+            expectEqual("73/21/21 75/23/23 77/25/25 79/15/15", notesFrom(part("Piano"), 0).split(" ").slice(0, 4).join(" "),
+                        "Piano measure 1 transposed")
+            expectEqual(PIANO_M2, notesFrom(part("Piano"), 4).split(" ").slice(0, 4).join(" "), "Piano measure 2 not moved")
+            expectEqual("7 -3 5", keysOf(part("Piano")), "Piano keys at m1, m3, m4")
+            var after = ["Trumpet", "Horn", "Alto", "Piccolo"].map(function(n) { return n + " " + keysOf(part(n)) + " " + notesOf(part(n)) })
+            ScoreContent.expectSameLines(others, after, "other instruments not changed")
+        }},
+        {name: "Add a Tenor Saxophone: it gets the score's keys, written a tone higher", func: function() {
+            Instruments.openAddInstrumentsDialog()
+            Instruments.chooseInstrument("Woodwinds", "Tenor Saxophone")
+            Instruments.doneAddInstruments()
+            api.testflow.sleep(1000)
+            expectEqual(6, engraving.curScore.parts.length, "instruments")
+            expectEqual("2 -1 -5", keysOf(part("Tenor")), "Tenor Saxophone written keys at m1, m3, m4")
+            toggleConcertPitch()
+            expectEqual("0 -3 5", keysOf(part("Tenor")), "Tenor Saxophone keys in concert pitch")
+            toggleConcertPitch()
+            Score.focusIn()
         }},
         {name: "Concert pitch in a part is separate from the score", func: function() {
             finalLines = stateLines()
