@@ -30,6 +30,7 @@
 #include "dom/hammeronpulloff.h"
 #include "dom/harmony.h"
 #include "dom/instrument.h"
+#include "dom/layoutbreak.h"
 #include "dom/lyrics.h"
 #include "dom/marker.h"
 #include "dom/masterscore.h"
@@ -75,6 +76,7 @@ void EngravingCompat::doPreLayoutCompatIfNeeded(MasterScore* score)
 
     if (mscVersion < 480) {
         migrateOversizedNoteheads(score);
+        removeMeasureRepeatNoBreaks(score);
     }
 
     if (mscVersion < 470) {
@@ -374,6 +376,26 @@ void EngravingCompat::migrateOversizedNoteheads(MasterScore* masterScore)
 {
     for (Score* score : masterScore->scoreList()) {
         CompatUtils::setOversizedNoteheads480(score->style());
+    }
+}
+
+void EngravingCompat::removeMeasureRepeatNoBreaks(MasterScore* masterScore)
+{
+    // Before 4.8, adding a 2- or 4-measure repeat added no-breaks to keep its measures on one system.
+    // Layout now does this itself, so remove the no-breaks that have no effect.
+    for (Score* score : masterScore->scoreList()) {
+        for (Measure* m = score->firstMeasure(); m; m = m->nextMeasure()) {
+            if (!m->noBreak() || !m->measureRepeatKeepsWithNext()) {
+                continue;
+            }
+            for (EngravingItem* item : m->el()) {
+                if (item->isLayoutBreak() && toLayoutBreak(item)->isNoBreak()) {
+                    m->remove(item);
+                    delete item;
+                    break;
+                }
+            }
+        }
     }
 }
 

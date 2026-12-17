@@ -28,6 +28,9 @@
 
 #include <QMimeData>
 
+#include "global/containers.h"
+
+#include "engraving/compat/engravingcompat.h"
 #include "engraving/compat/scoreaccess.h"
 #include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
@@ -48,8 +51,12 @@
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/internal/qmimedataadapter.h"
 
+#include "utils/scorerw.h"
+
 using namespace mu::engraving;
 using namespace muse;
+
+static const io::path_t MEASUREREPEAT_KEEPTOGETHER_DATA_DIR("measurerepeatkeeptogether_data/");
 
 // Layout keeps the measures of 2- and 4-measure repeats on the same system, unless something explicit splits them
 class Engraving_MeasureRepeatKeepTogetherTests : public ::testing::Test
@@ -489,4 +496,144 @@ TEST_F(Engraving_MeasureRepeatKeepTogetherTests, Part_GroupStaysOnOneSystem)
     ASSERT_TRUE(addRepeat(4, 2));
 
     EXPECT_EQ(system(4, part), system(5, part));
+}
+
+// keeptogether-478.mscz, made in 4.7.8, where adding a repeat added no-breaks to keep its measures together.
+// Flute: bars 1-2 untouched, 3-4 line break after bar 3, 5-6 no-break removed, 7-10 untouched, 11-12 system lock of
+// bar 11 alone, 13 one-measure repeat, 14-15 section break after bar 14, 16-17 system lock of bar 17 alone.
+// Oboe: no repeats. Flute part and Oboe part: no no-breaks, line break after bar 1
+class Engraving_MeasureRepeatKeepTogetherCompatTests : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        m_score.reset(ScoreRW::readScore(MEASUREREPEAT_KEEPTOGETHER_DATA_DIR + "keeptogether-478.mscz"));
+        ASSERT_TRUE(m_score);
+        ASSERT_EQ(m_score->parts().size(), 2u);
+        for (Excerpt* excerpt : m_score->excerpts()) {
+            if (excerpt->name() == u"Flute") {
+                m_flutePart = excerpt->excerptScore();
+            } else if (excerpt->name() == u"Oboe") {
+                m_oboePart = excerpt->excerptScore();
+            }
+        }
+        ASSERT_TRUE(m_flutePart);
+        ASSERT_TRUE(m_oboePart);
+    }
+
+    // As on opening
+    void doCompat()
+    {
+        compat::EngravingCompat::doPreLayoutCompatIfNeeded(m_score.get());
+        m_score->setLayoutAll();
+        m_score->doLayout();
+    }
+
+    Measure* measure(int number, const Score* score = nullptr) const
+    {
+        Measure* m = m_score->crMeasure(number - 1);
+        return score ? score->tick2measure(m->tick()) : m;
+    }
+
+    // The index of each measure's system
+    std::vector<size_t> systemIndices() const
+    {
+        std::vector<size_t> indices;
+        for (const Measure* m = m_score->firstMeasure(); m; m = m->nextMeasure()) {
+            indices.push_back(muse::indexOf(m_score->systems(), m->system()));
+        }
+        return indices;
+    }
+
+    Ret addNoBreak(int measureNumber, Score* score)
+    {
+        return score->transactionManager()->transaction(TranslatableString::untranslatable("Measure repeat keep together tests"),
+                                                        [&](Transaction&) {
+            measure(measureNumber, score)->undoSetBreak(true, LayoutBreakType::NOBREAK);
+        });
+    }
+
+    std::unique_ptr<MasterScore> m_score;
+    Score* m_flutePart = nullptr;
+    Score* m_oboePart = nullptr;
+};
+
+TEST_F(Engraving_MeasureRepeatKeepTogetherCompatTests, NoBreaksInsideGroups_Removed)
+{
+    ASSERT_TRUE(measure(1)->noBreak());
+    ASSERT_TRUE(measure(7)->noBreak());
+
+    doCompat();
+
+    EXPECT_FALSE(measure(1)->noBreak());
+    EXPECT_FALSE(measure(7)->noBreak());
+    EXPECT_FALSE(measure(8)->noBreak());
+    EXPECT_FALSE(measure(9)->noBreak());
+}
+
+TEST_F(Engraving_MeasureRepeatKeepTogetherCompatTests, LayoutUnchanged)
+{
+    m_score->setLayoutAll();
+    m_score->doLayout();
+    const std::vector<size_t> systemsBefore = systemIndices();
+
+    doCompat();
+
+    EXPECT_EQ(systemIndices(), systemsBefore);
+}
+
+TEST_F(Engraving_MeasureRepeatKeepTogetherCompatTests, NoBreakBeforeLock_Removed_GroupStaysSplit)
+{
+    ASSERT_TRUE(measure(16)->noBreak());
+
+    doCompat();
+
+    EXPECT_FALSE(measure(16)->noBreak());
+    EXPECT_NE(measure(16)->system(), measure(17)->system());
+}
+
+TEST_F(Engraving_MeasureRepeatKeepTogetherCompatTests, BreaksInsideGroups_Kept)
+{
+    doCompat();
+
+    EXPECT_TRUE(measure(3)->lineBreak());
+    EXPECT_NE(measure(3)->system(), measure(4)->system());
+    EXPECT_TRUE(measure(14)->sectionBreak());
+    EXPECT_NE(measure(14)->system(), measure(15)->system());
+}
+
+TEST_F(Engraving_MeasureRepeatKeepTogetherCompatTests, HiddenInstrument_NoBreakKept)
+{
+    m_score->parts().front()->setShow(false);
+
+    doCompat();
+
+    EXPECT_TRUE(measure(1)->noBreak());
+}
+
+TEST_F(Engraving_MeasureRepeatKeepTogetherCompatTests, NoBreakOutsideGroups_Kept)
+{
+    ASSERT_TRUE(addNoBreak(12, m_score.get()));
+
+    doCompat();
+
+    EXPECT_TRUE(measure(12)->noBreak());
+}
+
+TEST_F(Engraving_MeasureRepeatKeepTogetherCompatTests, Part_NoBreakInsideGroup_Removed)
+{
+    ASSERT_TRUE(addNoBreak(7, m_flutePart));
+
+    doCompat();
+
+    EXPECT_FALSE(measure(7, m_flutePart)->noBreak());
+}
+
+TEST_F(Engraving_MeasureRepeatKeepTogetherCompatTests, PartWithoutTheRepeats_NoBreakKept)
+{
+    ASSERT_TRUE(addNoBreak(7, m_oboePart));
+
+    doCompat();
+
+    EXPECT_TRUE(measure(7, m_oboePart)->noBreak());
 }
