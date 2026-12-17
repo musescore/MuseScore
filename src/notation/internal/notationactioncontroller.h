@@ -226,6 +226,7 @@ private:
     muse::Ret automationDelete(const AutomationDeleteCommand& command);
 
     muse::Ret swapChordRest(const SwapChordRestCommand& command);
+    muse::Ret changeLeadingSpace(const ChangeLeadingSpaceCommand& command);
     muse::Ret moveHorizontal(const MoveHorizontalCommand& command);
     muse::Ret changePitch(const ChangePitchCommand& command);
     muse::Ret crossStaffMove(const CrossStaffMoveCommand& command);

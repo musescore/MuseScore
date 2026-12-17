@@ -3010,6 +3010,37 @@ struct SwapChordRestRightCommand {
     cprop_decl redirect = SwapChordRestCommand(SwapDirection::Right);
 };
 
+struct ChangeLeadingSpaceCommand {
+    cprop_decl id = Command("command://notation/change-leading-space");
+    cprop_decl title = MnemonicString("action", "Change leading space");
+    cprop_decl description = TranslatableString("action", "Change the leading space of the selected notes or rests");
+    cprop_decl availabilities = Availability::API;
+
+    HorizontalDirection direction = HorizontalDirection::Right;
+    HorizontalMoveStep step = HorizontalMoveStep::Element;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "direction", &ChangeLeadingSpaceCommand::direction, "Right increases the leading space, left decreases it" },
+        Field{ "step", &ChangeLeadingSpaceCommand::step, "Step size: element (normal) or quick (larger)", Presence::Optional },
+    };
+};
+
+struct IncreaseLeadingSpaceCommand {
+    cprop_decl id = Command("command://notation/change-leading-space/increase");
+    cprop_decl title = MnemonicString("action", "Increase leading space");
+    cprop_decl description = TranslatableString("action", "Increase the leading space of the selected notes or rests");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = ChangeLeadingSpaceCommand(HorizontalDirection::Right);
+};
+
+struct DecreaseLeadingSpaceCommand {
+    cprop_decl id = Command("command://notation/change-leading-space/decrease");
+    cprop_decl title = MnemonicString("action", "Decrease leading space");
+    cprop_decl description = TranslatableString("action", "Decrease the leading space of the selected notes or rests");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = ChangeLeadingSpaceCommand(HorizontalDirection::Left);
+};
+
 struct ChangePitchCommand {
     cprop_decl id = Command("command://notation/change-pitch");
     cprop_decl title = MnemonicString("action", "Change pitch");

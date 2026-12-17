@@ -155,6 +155,7 @@ public:
     virtual void movePitch(MoveDirection d, PitchMode mode) = 0;
     virtual void moveChordRestToStaff(MoveDirection d) = 0;
     virtual void swapChordRest(MoveDirection d) = 0;
+    virtual bool changeLeadingSpace(MoveDirection d, bool quickly) = 0;
     virtual void toggleSnapTo(SnapDirection direction) = 0;
 
     // Text edit
