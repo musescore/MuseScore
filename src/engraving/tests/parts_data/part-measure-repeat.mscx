@@ -23,6 +23,7 @@
       <lyricsDashLineThickness>0.1</lyricsDashLineThickness>
       <lyricsDashYposRatio>0.5</lyricsDashYposRatio>
       <lyricsStackingOrder>1</lyricsStackingOrder>
+      <lyricsMoveVersesTogether>1</lyricsMoveVersesTogether>
       <lyricsOddFontFace>Edwin</lyricsOddFontFace>
       <lyricsOddFontSize>10</lyricsOddFontSize>
       <lyricsEvenFontFace>Edwin</lyricsEvenFontFace>
