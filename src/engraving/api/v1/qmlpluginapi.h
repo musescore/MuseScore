@@ -31,6 +31,7 @@
 #include "project/iprojectsession.h"
 #include "global/iapplication.h"
 #include "rcommand/icommanddispatcher.h"
+#include "rcommand/icompatactionsmapping.h"
 
 #include "../../iengravingpluginapihelper.h"
 
@@ -136,6 +137,7 @@ class PluginAPI : public QQuickItem, public muse::extensions::apiv1::IPluginApiV
 
 private:
     muse::GlobalInject<muse::IApplication> application;
+    muse::GlobalInject<muse::rcommand::ICompatActionsMapping> compatActionsMapping;
     muse::ContextInject<mu::project::IProjectSession> context = { this };
     muse::ContextInject<mu::engraving::IEngravingPluginAPIHelper> helper = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };

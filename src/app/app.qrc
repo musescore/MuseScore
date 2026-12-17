@@ -15,6 +15,8 @@
         <file>configs/data/shortcuts_mac.json</file>
         <file>configs/data/shortcuts_azerty.json</file>
         <file>configs/workspaces.cfg</file>
+        <file>configs/rcommand.cfg</file>
+        <file>configs/data/compat_actions_mapping.json</file>
         <file>configs/ui.cfg</file>
         <file alias="resources/appIcon.png">../../share/icons/AppIcon/MS4_AppIcon_96x96.png</file>
         <file>configs/user_agent.cfg</file>

@@ -436,7 +436,26 @@ void PluginAPI::cmd(const QString& s)
         { "prev-measure", notation::MoveLeftQuicklyCommand::id }
     };
 
-    commandDispatcher()->dispatch(COMPAT_CMD_MAP.value(s, muse::rcommand::Command(s.toStdString())));
+    auto it = COMPAT_CMD_MAP.constFind(s);
+    if (it != COMPAT_CMD_MAP.cend()) {
+        commandDispatcher()->dispatch(it.value());
+        return;
+    }
+
+    const std::string code = s.toStdString();
+    const muse::rcommand::Command command(code);
+    if (command.scheme() == muse::rcommand::COMMAND_SCHEME) {
+        commandDispatcher()->dispatch(command);
+        return;
+    }
+
+    std::optional<muse::rcommand::CompatAction> action = compatActionsMapping()->compatAction(code);
+    if (!action) {
+        LOGW() << "Unknown command: " << code;
+        return;
+    }
+
+    commandDispatcher()->dispatch(action->command);
 }
 
 void PluginAPI::openLog(const QString&)
