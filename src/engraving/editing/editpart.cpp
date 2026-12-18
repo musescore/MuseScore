@@ -29,6 +29,10 @@
 #include "containers.h"
 #include "translation.h"
 
+#include "modularity/ioc.h"
+
+#include "../iscoretexttranslator.h"
+
 #include "addremoveelement.h"
 #include "editexcerpt.h"
 #include "editpagelocks.h"
@@ -1479,7 +1483,21 @@ Part* EditPart::insertPart(Transaction& tx, Score* score, const InstrumentTempla
         return nullptr;
     }
 
-    Instrument instrument = Instrument::fromTemplate(&templ);
+    // If the score has its own language, the instrument is added with its names in that language
+    const InstrumentTemplate* instrumentTemplate = &templ;
+    InstrumentTemplate translatedTemplate;
+    bool hasTranslatedNames = false;
+
+    static muse::GlobalInject<IScoreTextTranslator> scoreTextTranslator;
+    const String language = score->masterScore()->metaTag(SCORE_TEXT_LANGUAGE_META_TAG);
+    if (!language.empty() && scoreTextTranslator()) {
+        translatedTemplate = templ;
+        scoreTextTranslator()->translateInstrumentNames(language, translatedTemplate);
+        instrumentTemplate = &translatedTemplate;
+        hasTranslatedNames = true;
+    }
+
+    Instrument instrument = Instrument::fromTemplate(instrumentTemplate);
     const String& longName = instrument.longName();
     const String& shortName = instrument.shortName();
 
@@ -1489,9 +1507,15 @@ Part* EditPart::insertPart(Transaction& tx, Score* score, const InstrumentTempla
     Part* part = new Part(score);
     part->setInstrument(instrument);
 
-    part->setLongName(muse::mtrc("notation", longName));
-    part->setShortName(muse::mtrc("notation", shortName));
-    part->setTransposition(muse::mtrc("notation", transposition));
+    if (hasTranslatedNames) {
+        part->setLongName(longName);
+        part->setShortName(shortName);
+        part->setTransposition(transposition);
+    } else {
+        part->setLongName(muse::mtrc("notation", longName));
+        part->setShortName(muse::mtrc("notation", shortName));
+        part->setTransposition(muse::mtrc("notation", transposition));
+    }
 
     doInsertPart(tx, score, part, index);
     appendStaves(tx, score, part, templ, keyList);
