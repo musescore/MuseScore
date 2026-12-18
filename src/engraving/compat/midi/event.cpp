@@ -22,6 +22,8 @@
 
 #include "event.h"
 
+#include <algorithm>
+
 #include "dom/note.h"
 #include "dom/sig.h"
 
@@ -262,46 +264,55 @@ void EventsHolder::mergePitchWheelEvents(EventsHolder& pitchWheelEvents)
 
 void EventsHolder::fixupMIDI()
 {
-    /* track info for each of the 128 possible MIDI notes */
-    struct channelInfo {
-        /* which event the first ME_NOTEON came from */
-        NPlayEvent* event[128];
-        /* how often is the note on right now? */
-        unsigned short nowPlaying[128];
+    using TimedEvent = events_multimap_t::value_type;
+    struct PitchState {
+        // The first attack can be restruck. Simultaneous voices keep their own releases.
+        std::vector<const TimedEvent*> sounding;
+        size_t restrikes = 0;
     };
 
-    /* track info for each channel (on the heap, 0-initialised) */
-    auto* info = (struct channelInfo*)calloc(size() + 1, sizeof(struct channelInfo));
-
-    for (auto& mm : _channels) {
-        auto it = mm.begin();
-        while (it != mm.end()) {
-            NPlayEvent& event = it->second;
-            /* ME_NOTEOFF is never emitted, no need to check for it */
-            if (event.type() == ME_NOTEON) {
-                uint8_t np = info[event.channel()].nowPlaying[event.pitch()];
-                if (event.velo() == 0) {
-                    /* already off (should not happen) or still playing? */
-                    if (np == 0 || --np > 0) {
-                        event.setDiscard(1);
-                    } else {
-                        /* hoist NOTEOFF to same track as NOTEON */
-                        event.setOriginatingStaff(info[event.channel()].event[event.pitch()]->getOriginatingStaff());
-                    }
-                } else {
-                    if (++np > 1) {
-                        /* restrike, possibly on different track */
-                        event.setDiscard(info[event.channel()].event[event.pitch()]->getOriginatingStaff() + 1);
-                    }
-                    info[event.channel()].event[event.pitch()] = &event;
-                }
-                info[event.channel()].nowPlaying[event.pitch()] = np;
+    for (auto& channel : _channels) {
+        PitchState pitches[128];
+        for (auto& item : channel) {
+            auto& [tick, event] = item;
+            if (event.type() != ME_NOTEON) {
+                continue;
             }
 
-            ++it;
+            PitchState& pitch = pitches[event.pitch()];
+            auto& sounding = pitch.sounding;
+            if (event.velo() > 0) {
+                if (sounding.empty() || sounding.front()->first == tick) {
+                    sounding.push_back(&item);
+                } else {
+                    event.setDiscard(sounding.front()->second.getOriginatingStaff() + 1);
+                    sounding.front() = &item;
+                    ++pitch.restrikes;
+                }
+                continue;
+            }
+
+            if (sounding.empty()) {
+                event.setDiscard(1);
+                continue;
+            }
+            auto unison = std::find_if(sounding.begin() + 1, sounding.end(), [&](const TimedEvent* on) {
+                const NPlayEvent& attack = on->second;
+                return attack.note() == event.note() && attack.harmony() == event.harmony()
+                       && attack.getOriginatingStaff() == event.getOriginatingStaff();
+            });
+            if (unison != sounding.end()) {
+                sounding.erase(unison);
+            } else if (pitch.restrikes > 0) {
+                // The exporter already supplies a note-off for each restrike.
+                event.setDiscard(1);
+                --pitch.restrikes;
+            } else {
+                event.setOriginatingStaff(sounding.front()->second.getOriginatingStaff());
+                sounding.front() = sounding.back();
+                sounding.pop_back();
+            }
         }
     }
-
-    free((void*)info);
 }
 }
