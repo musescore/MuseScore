@@ -219,6 +219,35 @@ TEST_F(Engraving_BarlineTests, barline04)
     delete score;
 }
 
+TEST_F(Engraving_BarlineTests, barlineSpanIsLocalForLinkedStaves)
+{
+    Score* score = ScoreRW::readScore(BARLINE_DATA_DIR + "barline06.mscx");
+    ASSERT_TRUE(score);
+
+    Measure* measure = score->firstMeasure();
+    ASSERT_TRUE(measure);
+    Segment* segment = measure->findSegment(SegmentType::EndBarLine, measure->tick() + measure->ticks());
+    ASSERT_TRUE(segment);
+
+    BarLine* source = toBarLine(segment->element(0));
+    BarLine* linked = toBarLine(segment->element(VOICES));
+    ASSERT_TRUE(source);
+    ASSERT_TRUE(linked);
+
+    source->setSpanStaff(false);
+    linked->setSpanStaff(false);
+    ASSERT_FALSE(source->spanStaff());
+    ASSERT_FALSE(linked->spanStaff());
+
+    source->linkTo(linked);
+    source->undoChangeProperty(Pid::BARLINE_SPAN, true);
+
+    EXPECT_TRUE(source->spanStaff());
+    EXPECT_FALSE(linked->spanStaff());
+
+    delete score;
+}
+
 //---------------------------------------------------------
 //   barline05
 //   Adds a line break in the middle of a end-start-repeat bar line and then checks the two resulting
