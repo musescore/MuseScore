@@ -418,6 +418,7 @@ private:
     void notifyAboutTextEditingChanged();
     void notifyAboutTextEditingEnded(TextBase* text);
     void notifyAboutNoteInputStateChanged();
+    void showItemAfterUndoRedo();
     void doDragLasso(const muse::PointF& p);
     void endLasso();
 
