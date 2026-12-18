@@ -105,7 +105,10 @@ bool NoteInput::resolveNoteInputParams(const Score* score, int note, bool addFla
         int curPitch = 60;
         if (is.segment()) {
             const Staff* staff = score->staff(is.track() / VOICES);
-            Segment* seg = is.segment()->prev1(SegmentType::ChordRest | SegmentType::Clef | SegmentType::HeaderClef);
+            const SegmentType st = SegmentType::ChordRest | SegmentType::Clef | SegmentType::HeaderClef;
+            Segment* seg = (is.beyondScore() && score->lastMeasure())
+                           ? score->lastMeasure()->last(st)
+                           : is.segment()->prev1(st);
             while (seg) {
                 if (seg->isChordRestType()) {
                     EngravingItem* p = seg->element(is.track());
@@ -1866,7 +1869,8 @@ void NoteInput::addPitch(Transaction& tx, Score* score, int step, bool addFlag, 
     }
 
     pos           = inputPosition(is);
-    ClefType clef = score->staff(pos.staffIdx)->clef(pos.segment->tick());
+    const Fraction tick = pos.beyondScore ? score->endTick() : pos.segment->tick();
+    ClefType clef = score->staff(pos.staffIdx)->clef(tick);
     pos.line      = relStep(step, clef);
 
     if (is.usingNoteEntryMethod(NoteEntryMethod::REPITCH)) {
