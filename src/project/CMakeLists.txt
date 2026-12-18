@@ -82,6 +82,9 @@ target_sources(project PRIVATE
     internal/convertfiletoscorescenario.h
     internal/deletecloudscorescenario.cpp
     internal/deletecloudscorescenario.h
+    internal/idownloadfileservice.h
+    internal/downloadfileservice.cpp
+    internal/downloadfileservice.h
     internal/iprojectcommandscontroller.h
     internal/projectactionscontroller.cpp
     internal/projectactionscontroller.h
