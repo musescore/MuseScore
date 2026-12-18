@@ -30,8 +30,7 @@
 
 #include "modularity/ioc.h"
 
-#include "global/iglobalconfiguration.h"
-#include "interactive/iplatforminteractive.h"
+#include "musesounds/imusehublauncher.h"
 
 #include "audio/main/iplayback.h"
 #include "audio/common/audiotypes.h"
@@ -44,8 +43,7 @@ class InputResourceItem : public AbstractAudioResourceItem
 {
     Q_OBJECT
 
-    muse::GlobalInject<muse::IGlobalConfiguration> globalConfiguration;
-    muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
+    muse::GlobalInject<musesounds::IMuseHubLauncher> museHubLauncher;
     muse::ContextInject<muse::audio::IPlayback> playback = { this };
 
     QML_ELEMENT;

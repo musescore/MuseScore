@@ -29,24 +29,20 @@
 #include "rcommand/icommanddispatcher.h"
 #include "musesounds/imusesamplercheckstatusservice.h"
 #include "musesounds/imusesoundsconfiguration.h"
-#include "global/iprocess.h"
-#include "global/iglobalconfiguration.h"
+#include "musesounds/imusehublauncher.h"
 #include "interactive/iinteractive.h"
 #include "interactive/iplatforminteractive.h"
 #include "multiwindows/imultiwindowsprovider.h"
-#include "update/iupdateconfiguration.h"
 
 namespace mu::musesounds {
 class MuseSamplerCheckStatusScenario : public IMuseSamplerCheckStatusScenario, public muse::Contextable, public muse::async::Asyncable
 {
 public:
     muse::GlobalInject<muse::mi::IMultiWindowsProvider> multiwindowsProvider;
-    muse::GlobalInject<muse::IGlobalConfiguration> globalConfiguration;
-    muse::GlobalInject<muse::update::IUpdateConfiguration> updateConfiguration;
-    muse::GlobalInject<muse::IProcess> process;
     muse::GlobalInject<IMuseSoundsConfiguration> configuration;
     muse::GlobalInject<IMuseSamplerCheckStatusService> service;
     muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
+    muse::GlobalInject<IMuseHubLauncher> museHubLauncher;
     muse::ContextInject<muse::IInteractive> interactive = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
 
@@ -63,7 +59,6 @@ private:
     void showNewVersionNotification();
 
     void openMuseHub(bool quit);
-    void openMuseHubWebsite(bool quit);
 
     bool m_alreadyChecked = false;
 };
