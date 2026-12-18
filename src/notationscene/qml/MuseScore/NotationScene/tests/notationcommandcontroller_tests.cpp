@@ -116,6 +116,20 @@ protected:
     void addImage() { m_controller->addImage(); }
     void loadStyle() { m_controller->loadStyle(); }
     void saveStyle() { m_controller->saveStyle(); }
+    Ret undo() { return m_controller->undo(); }
+    Ret redo() { return m_controller->redo(); }
+
+    //! Only the session holds the notation, as for an open part that undo/redo removed
+    std::weak_ptr<NotationMock> openPart()
+    {
+        auto part = std::make_shared<NiceMock<NotationMock> >();
+        ON_CALL(*part, interaction()).WillByDefault(Return(m_interaction));
+
+        m_openPart = part;
+        ON_CALL(*m_projectSession, currentNotation()).WillByDefault([this]() -> INotationPtr { return m_openPart; });
+
+        return part;
+    }
 
     std::shared_ptr<NotationCommandController> m_controller;
     std::shared_ptr<InteractiveMock> m_interactive;
@@ -124,6 +138,7 @@ protected:
     std::shared_ptr<NotationMock> m_notation;
     std::shared_ptr<NotationInteractionMock> m_interaction;
     std::shared_ptr<NotationStyleMock> m_style;
+    std::shared_ptr<NotationMock> m_openPart;
     std::shared_ptr<io::FileSystemMock> m_fileSystem;
     std::shared_ptr<io::IFileSystem> m_realFileSystem;
 };
@@ -264,4 +279,44 @@ TEST_F(NotationScene_NotationCommandControllerTests, SaveStyle_UserCancels_Saves
     //! [WHEN] Saving the style
     saveStyle();
     async::processMessages();
+}
+
+// ==================================================
+// undo() / redo()
+// ==================================================
+
+TEST_F(NotationScene_NotationCommandControllerTests, Undo_RemovesTheOpenPart_KeepsItsNotationAliveUntilDone)
+{
+    //! [GIVEN] A part is open, and undoing removes it
+    const std::weak_ptr<NotationMock> part = openPart();
+
+    //! [THEN] Its notation stays alive while undo() runs
+    EXPECT_CALL(*m_interaction, undo()).WillOnce([this, part]() {
+        m_openPart.reset();
+        EXPECT_FALSE(part.expired());
+    });
+
+    //! [WHEN] Undo
+    EXPECT_TRUE(undo());
+
+    //! [THEN] The notation is released afterwards
+    EXPECT_TRUE(part.expired());
+}
+
+TEST_F(NotationScene_NotationCommandControllerTests, Redo_RemovesTheOpenPart_KeepsItsNotationAliveUntilDone)
+{
+    //! [GIVEN] A part is open, and redoing removes it
+    const std::weak_ptr<NotationMock> part = openPart();
+
+    //! [THEN] Its notation stays alive while redo() runs
+    EXPECT_CALL(*m_interaction, redo()).WillOnce([this, part]() {
+        m_openPart.reset();
+        EXPECT_FALSE(part.expired());
+    });
+
+    //! [WHEN] Redo
+    EXPECT_TRUE(redo());
+
+    //! [THEN] The notation is released afterwards
+    EXPECT_TRUE(part.expired());
 }
