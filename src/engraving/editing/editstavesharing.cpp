@@ -28,8 +28,10 @@
 
 #include "dom/factory.h"
 #include "dom/instrtemplate.h"
+#include "dom/measure.h"
 #include "dom/part.h"
 #include "dom/score.h"
+#include "dom/segment.h"
 #include "dom/sharedpart.h"
 #include "dom/staff.h"
 #include "dom/stavesharingchange.h"
@@ -123,6 +125,16 @@ protected:
         triggerLayout();
     }
 
+    // The state's marker is created and removed by the layout, which reports that itself.
+    // A command that changes an existing state reports the marker, whose look and position depend on it.
+    EngravingObject* marker() const
+    {
+        const Measure* measure = m_sharedPart->score()->tick2measure(m_tick);
+        const Segment* segment = measure ? measure->findSegment(SegmentType::ChordRest, m_tick) : nullptr;
+        const track_idx_t track = m_sharedPart->trackRange().startTrack;
+        return segment ? segment->findAnnotation(ElementType::STAVE_SHARING_CHANGE, track, track) : nullptr;
+    }
+
 private:
     void triggerLayout()
     {
@@ -182,6 +194,7 @@ public:
 
     UNDO_TYPE(CommandType::ChangeStaveSharingState)
     UNDO_NAME("Change stave sharing state")
+    UNDO_CHANGED_OBJECTS({ marker() })
 };
 
 class ChangeStaveSharingIsReset : public EditStaveSharingState
@@ -209,6 +222,7 @@ public:
 
     UNDO_TYPE(CommandType::ChangeStaveSharingIsReset)
     UNDO_NAME("Change stave sharing is reset")
+    UNDO_CHANGED_OBJECTS({ marker() })
 };
 
 class RemoveStaveSharingChange : public EditStaveSharingState
