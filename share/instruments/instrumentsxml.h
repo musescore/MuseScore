@@ -4903,6 +4903,15 @@ QT_TRANSLATE_NOOP3("engraving/instruments", "Cymbals", "marching-cymbals longNam
 //: shortName for Marching Cymbals; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
 QT_TRANSLATE_NOOP3("engraving/instruments", "Cym.", "marching-cymbals shortName"),
 
+//: description for Marching Cymbals (5-line staff); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Marching cymbals notated on a five-line percussion staff.", "marching-cymbals-5line description"),
+//: trackName for Marching Cymbals (5-line staff); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Marching Cymbals (5-line staff)", "marching-cymbals-5line trackName"),
+//: longName for Marching Cymbals (5-line staff); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Cymbals", "marching-cymbals-5line longName"),
+//: shortName for Marching Cymbals (5-line staff); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names
+QT_TRANSLATE_NOOP3("engraving/instruments", "Cym.", "marching-cymbals-5line shortName"),
+
 // Percussion - Body
 QT_TRANSLATE_NOOP("engraving/instruments/group", "Percussion - Body"),
 
