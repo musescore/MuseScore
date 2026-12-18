@@ -119,14 +119,19 @@ private:
 
     IntervalDirection currentIntervalDirection();
 
+    std::vector<Measure*> currentMeasureGroup(Measure* m, braille::BrailleBarsToShow barsToShow) const;
+    void jumpToAdjacentGroup(bool forward);
+
+    bool m_updatingBraille = false;
     Measure* current_measure = nullptr;
+    std::vector<Measure*> current_group;
     EngravingItem* current_engraving_item = nullptr;
     BrailleEngravingItem* current_bei = nullptr;
     BrailleEngravingItemList m_beil;
     BrailleInputState m_braille_input;
 
     muse::ValCh<std::string> m_brailleInfo;
-    muse::ValCh<int> m_cursorPosition;
+    muse::ValCh<int> m_cursorPosition { -1 };
     muse::ValCh<int> m_currentItemPositionStart;
     muse::ValCh<int> m_currentItemPositionEnd;
     muse::ValCh<std::string> m_keys;

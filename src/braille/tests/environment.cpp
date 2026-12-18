@@ -20,6 +20,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <QtGlobal>
+
 #include "testing/environment.h"
 
 #include "draw/drawmodule.h"
@@ -39,6 +41,9 @@ static muse::testing::SuiteEnvironment importexport_se(
     LOGI() << "braille tests suite post init";
 
     mu::engraving::ScoreRW::setRootPath(braille_tests_DATA_ROOT);
+
+    // Override any value from the developer's environment, so local runs see the same tables as CI.
+    qputenv("LOUIS_TABLEPATH", BRAILLE_TEST_TABLE_PATH);
 
     mu::engraving::MScore::testMode = true;
     mu::engraving::MScore::testWriteStyleToScore = false;

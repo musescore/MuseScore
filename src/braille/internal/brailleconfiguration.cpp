@@ -33,9 +33,17 @@ static const std::string module_name("braille");
 static const Settings::Key BRAILLE_STATUS(module_name, "score/braille/status");
 static const Settings::Key BRAILLE_TABLE(module_name, "score/braille/table");
 static const Settings::Key BRAILLE_INTERVAL_DIRECTION(module_name, "score/braille/intervalDirection");
+static const Settings::Key BRAILLE_BARS_TO_SHOW(module_name, "score/braille/barsToShow");
+static const Settings::Key BRAILLE_BAR_ALIGNMENT(module_name, "score/braille/barAlignment");
+
+static const Settings::Key BRAILLE_SHOW_MEASURE_NUMBERS(module_name, "score/braille/showMeasureNumbers");
 
 void BrailleConfiguration::init()
 {
+    settings()->setDefaultValue(BRAILLE_SHOW_MEASURE_NUMBERS, Val(true));
+    settings()->valueChanged(BRAILLE_SHOW_MEASURE_NUMBERS).onReceive(this, [this](const Val&) {
+        m_showMeasureNumbersChanged.notify();
+    });
     settings()->setDefaultValue(BRAILLE_STATUS, Val(false));
     settings()->valueChanged(BRAILLE_STATUS).onReceive(this, [this](const Val&) {
         m_braillePanelEnabledChanged.notify();
@@ -47,6 +55,14 @@ void BrailleConfiguration::init()
     settings()->setDefaultValue(BRAILLE_INTERVAL_DIRECTION, Val(BrailleIntervalDirection::Auto));
     settings()->valueChanged(BRAILLE_INTERVAL_DIRECTION).onReceive(this, [this](const Val&) {
         m_intervalDirectionChanged.notify();
+    });
+    settings()->setDefaultValue(BRAILLE_BARS_TO_SHOW, Val(BrailleBarsToShow::One));
+    settings()->valueChanged(BRAILLE_BARS_TO_SHOW).onReceive(this, [this](const Val&) {
+        m_barsToShowChanged.notify();
+    });
+    settings()->setDefaultValue(BRAILLE_BAR_ALIGNMENT, Val(BrailleBarAlignment::BarOverBar));
+    settings()->valueChanged(BRAILLE_BAR_ALIGNMENT).onReceive(this, [this](const Val&) {
+        m_barAlignmentChanged.notify();
     });
 }
 
@@ -93,6 +109,36 @@ QString BrailleConfiguration::brailleTable() const
 void BrailleConfiguration::setBrailleTable(const QString& table)
 {
     settings()->setSharedValue(BRAILLE_TABLE, Val(table));
+}
+
+muse::async::Notification BrailleConfiguration::barsToShowChanged() const
+{
+    return m_barsToShowChanged;
+}
+
+BrailleBarsToShow BrailleConfiguration::barsToShow() const
+{
+    return settings()->value(BRAILLE_BARS_TO_SHOW).toEnum<BrailleBarsToShow>();
+}
+
+void BrailleConfiguration::setBarsToShow(const BrailleBarsToShow barsToShow)
+{
+    settings()->setSharedValue(BRAILLE_BARS_TO_SHOW, Val(barsToShow));
+}
+
+muse::async::Notification BrailleConfiguration::barAlignmentChanged() const
+{
+    return m_barAlignmentChanged;
+}
+
+BrailleBarAlignment BrailleConfiguration::barAlignment() const
+{
+    return settings()->value(BRAILLE_BAR_ALIGNMENT).toEnum<BrailleBarAlignment>();
+}
+
+void BrailleConfiguration::setBarAlignment(const BrailleBarAlignment barAlignment)
+{
+    settings()->setSharedValue(BRAILLE_BAR_ALIGNMENT, Val(barAlignment));
 }
 
 QStringList BrailleConfiguration::brailleTableList() const
@@ -300,5 +346,20 @@ QStringList BrailleConfiguration::brailleTableList() const
         "isiZulu uncontracted braille [zu-za-g1.utb]",
         "isiZulu contracted braille [zu-za-g2.ctb]",
     };
+}
+
+bool BrailleConfiguration::showMeasureNumbers() const
+{
+    return settings()->value(BRAILLE_SHOW_MEASURE_NUMBERS).toBool();
+}
+
+void BrailleConfiguration::setShowMeasureNumbers(bool show)
+{
+    settings()->setSharedValue(BRAILLE_SHOW_MEASURE_NUMBERS, Val(show));
+}
+
+muse::async::Notification BrailleConfiguration::showMeasureNumbersChanged() const
+{
+    return m_showMeasureNumbersChanged;
 }
 }
