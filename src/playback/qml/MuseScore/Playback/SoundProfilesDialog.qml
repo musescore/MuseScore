@@ -239,12 +239,19 @@ StyledDialogView {
             }
 
             FlatButton {
+                id: activateButton
+
+                readonly property bool isProfileActive: profilesListModel.currentlySelectedProfile === profilesListModel.activeProfile
+
                 height: 30
                 width: 160
 
-                accentButton: true
-                visible: profilesListModel.currentlySelectedProfile != profilesListModel.activeProfile
-                text: qsTrc("playback", "Activate this profile")
+                accentButton: !activateButton.isProfileActive
+                //! NOTE: highlight the pressed "Reactivate" button the same way as the pressed accent "Activate" button
+                hoverHitColor: activateButton.accentButton || activateButton.mouseArea.pressed ? ui.theme.accentColor : ui.theme.buttonColor
+                visible: profilesListModel.isProfileEnabled(profilesListModel.currentlySelectedProfile)
+                text: activateButton.isProfileActive ? qsTrc("playback", "Reactivate this profile")
+                                                     : qsTrc("playback", "Activate this profile")
 
                 navigation.panel: buttons.navigationPanel
                 navigation.order: 1
