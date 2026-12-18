@@ -8739,9 +8739,9 @@
                         <panelColumn>2</panelColumn>
                   </Drum>
                   <Channel>
-                        <!--MIDI: Bank 128, Prog 24; MS General: Electronic-->
+                        <!--MIDI: Bank 128, Prog 25; MS General: TR-808-->
                         <controller ctrl="0" value="1"/> <!--Bank MSB-->
-                        <program value="24"/> <!--Electronic Kit-->
+                        <program value="25"/> <!--TR-808 Kit-->
                   </Channel>
                   <genre>popular</genre>
                   <genre>electronic</genre>
@@ -12503,6 +12503,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Full Crash</name>
+                        <stem>1</stem>
                         <shortcut>A</shortcut>
                         <panelRow>0</panelRow>
                         <panelColumn>0</panelColumn>
@@ -12512,6 +12513,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Half Crash</name>
+                        <stem>1</stem>
                         <shortcut>B</shortcut>
                         <panelRow>0</panelRow>
                         <panelColumn>1</panelColumn>
@@ -12521,6 +12523,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Hi-Hat</name>
+                        <stem>1</stem>
                         <shortcut>C</shortcut>
                         <panelRow>0</panelRow>
                         <panelColumn>2</panelColumn>
@@ -12530,6 +12533,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Sizzle</name>
+                        <stem>1</stem>
                         <shortcut>D</shortcut>
                         <panelRow>0</panelRow>
                         <panelColumn>3</panelColumn>
@@ -12539,6 +12543,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Crash-Choke</name>
+                        <stem>1</stem>
                         <shortcut>E</shortcut>
                         <panelRow>0</panelRow>
                         <panelColumn>4</panelColumn>
@@ -12548,6 +12553,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Tap</name>
+                        <stem>1</stem>
                         <shortcut>F</shortcut>
                         <panelRow>0</panelRow>
                         <panelColumn>5</panelColumn>
@@ -12557,6 +12563,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Tap-Choke</name>
+                        <stem>1</stem>
                         <shortcut>G</shortcut>
                         <panelRow>0</panelRow>
                         <panelColumn>6</panelColumn>
@@ -12566,6 +12573,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Bell Tap</name>
+                        <stem>1</stem>
                         <panelRow>1</panelRow>
                         <panelColumn>0</panelColumn>
                   </Drum>
@@ -12574,6 +12582,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Bell Tap-Choke</name>
+                        <stem>1</stem>
                         <panelRow>1</panelRow>
                         <panelColumn>1</panelColumn>
                   </Drum>
@@ -12582,6 +12591,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Muted Tap</name>
+                        <stem>1</stem>
                         <shortcut>H</shortcut>
                         <panelRow>0</panelRow>
                         <panelColumn>7</panelColumn>
@@ -12597,6 +12607,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Smash</name>
+                        <stem>1</stem>
                         <panelRow>1</panelRow>
                         <panelColumn>2</panelColumn>
                   </Drum>
@@ -12605,6 +12616,7 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Zing</name>
+                        <stem>1</stem>
                         <panelRow>1</panelRow>
                         <panelColumn>3</panelColumn>
                   </Drum>
@@ -12613,6 +12625,166 @@
                         <line>1</line>
                         <voice>0</voice>
                         <name>Roll</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>4</panelColumn>
+                  </Drum>
+                  <Channel>
+                        <!--MIDI: Bank 128, Prog 58; MS General: Marching Cymbals-->
+                        <controller ctrl="0" value="1"/> <!--Bank MSB-->
+                        <program value="58"/> <!--Non-GS drum kit-->
+                  </Channel>
+                  <Articulation>
+                        <velocity>100</velocity>
+                        <gateTime>100</gateTime>
+                  </Articulation>
+                  <Articulation name="marcato">
+                        <velocity>500</velocity>
+                  </Articulation>
+                  <Articulation name="sforzato">
+                        <velocity>130</velocity>
+                  </Articulation>
+                  <genre>marching</genre>
+            </Instrument>
+            <Instrument id="marching-cymbals-5line">
+                  <family>batterie</family>
+                  <trackName>Marching Cymbals (5-line staff)</trackName>
+                  <longName>Cymbals</longName>
+                  <shortName>Cym.</shortName>
+                  <description>Marching cymbals notated on a five-line percussion staff.</description>
+                  <musicXMLid>metal.cymbal.crash</musicXMLid>
+                  <clef>PERC</clef>
+                  <stafftype staffTypePreset="perc5Line">percussion</stafftype>
+                  <drumset>1</drumset>
+                  <singleNoteDynamics>0</singleNoteDynamics>
+                  <Drum pitch="72"> <!--Long Whistle-->
+                        <head>normal</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Full Crash</name>
+                        <stem>1</stem>
+                        <shortcut>A</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Drum pitch="74"> <!--Long Guiro-->
+                        <head>normal</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Half Crash</name>
+                        <stem>1</stem>
+                        <shortcut>B</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>1</panelColumn>
+                  </Drum>
+                  <Drum pitch="76"> <!--High Woodblock-->
+                        <head>cross</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Hi-Hat</name>
+                        <stem>1</stem>
+                        <shortcut>C</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>2</panelColumn>
+                  </Drum>
+                  <Drum pitch="77"> <!--Low Woodblock-->
+                        <head>normal</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Sizzle</name>
+                        <stem>1</stem>
+                        <shortcut>D</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>3</panelColumn>
+                  </Drum>
+                  <Drum pitch="79"> <!--Open Cuica-->
+                        <head>normal</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Crash-Choke</name>
+                        <stem>1</stem>
+                        <shortcut>E</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>4</panelColumn>
+                  </Drum>
+                  <Drum pitch="81"> <!--Open Triangle-->
+                        <head>do</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Tap</name>
+                        <stem>1</stem>
+                        <shortcut>F</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>5</panelColumn>
+                  </Drum>
+                  <Drum pitch="83"> <!--Jingle Bell-->
+                        <head>do</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Tap-Choke</name>
+                        <stem>1</stem>
+                        <shortcut>G</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>6</panelColumn>
+                  </Drum>
+                  <Drum pitch="84"> <!--Belltree-->
+                        <head>diamond</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Bell Tap</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>0</panelColumn>
+                  </Drum>
+                  <Drum pitch="86"> <!--Mute Surdo-->
+                        <head>diamond</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Bell Tap-Choke</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>1</panelColumn>
+                  </Drum>
+                  <Drum pitch="88">
+                        <head>plus</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Muted Tap</name>
+                        <stem>1</stem>
+                        <shortcut>H</shortcut>
+                        <panelRow>0</panelRow>
+                        <panelColumn>7</panelColumn>
+                  </Drum>
+                  <Drum pitch="89">
+                        <head>normal</head>
+                        <noteheads>
+                              <quarter>noteheadXOrnate</quarter>
+                              <half>noteheadXOrnate</half>
+                              <whole>noteheadXOrnate</whole>
+                              <breve>noteheadXOrnate</breve>
+                        </noteheads>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Smash</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>2</panelColumn>
+                  </Drum>
+                  <Drum pitch="91">
+                        <head>slashed1</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Zing</name>
+                        <stem>1</stem>
+                        <panelRow>1</panelRow>
+                        <panelColumn>3</panelColumn>
+                  </Drum>
+                  <Drum pitch="93">
+                        <head>normal</head>
+                        <line>4</line>
+                        <voice>0</voice>
+                        <name>Roll</name>
+                        <stem>1</stem>
                         <panelRow>1</panelRow>
                         <panelColumn>4</panelColumn>
                   </Drum>
