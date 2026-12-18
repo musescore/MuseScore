@@ -124,12 +124,20 @@ void SoundProfilesModel::setActiveProfile(const QString& newActiveProfile)
 
 void SoundProfilesModel::applyActiveProfile(const QString& newActiveProfile)
 {
+    const bool isReactivating = m_activeProfile == newActiveProfile;
     m_activeProfile = newActiveProfile;
 
     if (INotationProjectPtr project = context()->project()) {
+        //! NOTE: the audio settings don't notify about the same profile, but the sound flags removal still changes the score
+        const bool needMarkAsUnsaved = isReactivating && notationPlayback()->hasSoundFlags(notationPlayback()->existingTrackIdSet());
+
         SoundProfileName activeProfileName = SoundProfileName::fromQString(newActiveProfile);
         project->audioSettings()->setActiveSoundProfile(activeProfileName);
         controller()->applyProfile(activeProfileName);
+
+        if (needMarkAsUnsaved) {
+            project->markAsUnsaved();
+        }
     }
 
     emit activeProfileChanged();
