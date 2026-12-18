@@ -2024,7 +2024,7 @@ Promise<Ret> SaveProjectScenario::showCloudSaveError(const Ret& ret, const Cloud
     case int(cloud::Err::NetworkError):
         msg = muse::mtrc("project/cloud", "Could not connect to <a href=\"%1\">MuseScore.com</a>. "
                                           "Please check your internet connection or try again later.")
-              .arg(u"https://musescore.com").toStdString();
+              .arg(configuration()->dotComUrl("error_dialog").toString()).toStdString();
         break;
     default:
         msg = muse::trc("project/cloud", "Please try again later, or get help for this problem on MuseScore.com.");

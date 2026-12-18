@@ -210,7 +210,7 @@ void OpenProjectScenario::showCloudOpenError(const Ret& ret) const
     case int(cloud::Err::NetworkError):
         message = muse::mtrc("project/cloud", "Could not connect to <a href=\"%1\">MuseScore.com</a>. "
                                               "Please check your internet connection or try again later.")
-                  .arg(u"https://musescore.com").toStdString();
+                  .arg(configuration()->dotComUrl("error_dialog").toString()).toStdString();
         break;
     default:
         message = muse::trc("project/cloud", "Please try again later.");
