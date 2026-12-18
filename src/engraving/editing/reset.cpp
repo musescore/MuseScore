@@ -27,13 +27,13 @@
 #include "global/containers.h"
 
 #include "../dom/engravingitem.h"
-#include "../dom/layoutbreak.h"
 #include "../dom/measure.h"
 #include "../dom/score.h"
 #include "../dom/segment.h"
 #include "../dom/select.h"
 #include "../dom/spacer.h"
 
+#include "editpagelocks.h"
 #include "editsystemlocks.h"
 
 #include "log.h"
@@ -222,7 +222,6 @@ void Reset::resetToDefaultLayout(Transaction& tx, Score* score)
     resetMeasuresLayout(tx, score);
     score->scanElements(resetPositionAndTextProperties);
     resetAllStyles(tx, score, dontResetTheseStyles);
-    EditSystemLocks::undoRemoveAllLocks(tx, score);
 }
 
 void Reset::resetTextStyleOverrides(Score* score)
@@ -253,10 +252,11 @@ void Reset::resetAllStyles(Transaction&, Score* score, const StyleIdSet& exceptT
 
 //---------------------------------------------------------
 //   resetMeasuresLayout
-//   Removes system/page breaks and spacers
+//   Removes system/page breaks, no-breaks, locks, spacers and stretch.
+//   Does not remove section breaks.
 //---------------------------------------------------------
 
-void Reset::resetMeasuresLayout(Transaction&, Score* score)
+void Reset::resetMeasuresLayout(Transaction& tx, Score* score)
 {
     TRACEFUNC;
 
@@ -276,21 +276,13 @@ void Reset::resetMeasuresLayout(Transaction&, Score* score)
                 }
             }
         }
-
-        if (!mb->lineBreak() && !mb->pageBreak()) {
-            continue;
-        }
-
-        for (EngravingItem* item : mb->el()) {
-            if (item->isLayoutBreak() && !toLayoutBreak(item)->isSectionBreak()) {
-                itemsToRemove.push_back(item);
-            }
-        }
     }
 
     for (EngravingItem* item : itemsToRemove) {
         score->undoRemoveElement(item);
     }
+
+    EditPageLocks::removeLayoutBreaksAndLocks(tx, score, nullptr, nullptr);
 }
 
 void Reset::resetAllPositions(Transaction&, Score* score)
