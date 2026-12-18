@@ -187,6 +187,17 @@ void LyricsLineSegment::rebaseAnchors(EditData&, Grip)
     return;
 }
 
+void LyricsLineSegment::dragGrip(EditData& ed)
+{
+    LineSegment::dragGrip(ed);
+
+    // For other lines OFFSET2 is relative to the start, so moving the start grip compensates it to keep the end in place.
+    // Dashes instead take OFFSET2 as the end's own shift (see LyricsLayout::layoutDashes), so undo that compensation.
+    if (ed.curGrip == Grip::START && !lyricsLine()->isEndMelisma()) {
+        setUserXoffset2(userOff2().x() + ed.evtDelta.x());
+    }
+}
+
 LyricsLineSegment::LyricsLineSegment(LyricsLine* sp)
     : LineSegment(ElementType::LYRICSLINE_SEGMENT, sp, ElementFlag::ON_STAFF)
 {

@@ -238,6 +238,7 @@ public:
 protected:
     LyricsLineSegment(const ElementType& type, LyricsLine* sp, ElementFlags f = ElementFlag::NOTHING);
     void rebaseAnchors(EditData&, Grip) override;
+    void dragGrip(EditData&) override;
 };
 
 class PartialLyricsLine final : public LyricsLine
