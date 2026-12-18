@@ -20,7 +20,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <array>
 #include <cmath>
+#include <cstdio>
 #include <stack>
 
 #include "draw/fontmetrics.h"
@@ -62,6 +64,181 @@ using namespace mu::engraving::rendering::score;
 namespace mu::engraving {
 static const char* FALLBACK_SYMBOL_FONT = "Bravura";
 static const char* FALLBACK_SYMBOLTEXT_FONT = "Bravura Text";
+
+//! NOTE A URL ends at whitespace (including a non-breaking space) and at a CJK or full-width character,
+//! because such text follows a URL without a space. So an unescaped CJK path is cut short and a CJK host
+//! is not linked. It also ends at a private use character of the BMP, where the musical symbols are. Other
+//! non-ASCII characters belong to the URL
+static bool isUrlEnd(char16_t c)
+{
+    static constexpr std::pair<char16_t, char16_t> TERMINATORS[] {
+        { u'"', u'"' }, { u'<', u'<' }, { u'>', u'>' },
+        { 0x1100, 0x11FF }, { 0x2E80, 0x9FFF }, { 0xAC00, 0xD7FF },
+        { 0xD840, 0xD8BF }, // high surrogates of U+20000..U+3FFFF
+        { 0xE000, 0xFAFF }, { 0xFE10, 0xFE6F }, { 0xFF00, 0xFFEF },
+    };
+
+    return Char::isSpace(c) || std::any_of(std::begin(TERMINATORS), std::end(TERMINATORS), [c](const auto& range) {
+        return c >= range.first && c <= range.second;
+    });
+}
+
+//! Sentence punctuation and unbalanced closing brackets after a URL are not part of it
+static size_t urlLength(std::u16string_view url)
+{
+    static constexpr std::u16string_view PUNCTUATION = u".,;:!?'…«»“”‘’";
+    static constexpr std::u16string_view OPENING = u"([{";
+    static constexpr std::u16string_view CLOSING = u")]}";
+
+    //! NOTE Counted once: a URL can be followed by any number of closing brackets
+    std::array<int, CLOSING.size()> unopened {};
+    for (const char16_t c : url) {
+        if (const size_t closing = CLOSING.find(c); closing != std::u16string_view::npos) {
+            ++unopened[closing];
+        } else if (const size_t opening = OPENING.find(c); opening != std::u16string_view::npos) {
+            --unopened[opening];
+        }
+    }
+
+    size_t length = url.size();
+    for (; length > 0; --length) {
+        const char16_t last = url[length - 1];
+        const size_t bracket = CLOSING.find(last);
+        if (bracket != std::u16string_view::npos && unopened[bracket] > 0) {
+            --unopened[bracket];
+        } else if (PUNCTUATION.find(last) == std::u16string_view::npos) {
+            break;
+        }
+    }
+
+    return length;
+}
+
+//! Schemes are case-insensitive (RFC 3986, 3.1)
+static size_t findHttp(std::u16string_view text, size_t from)
+{
+    static constexpr std::u16string_view HTTP = u"http";
+    const auto it = std::search(text.begin() + from, text.end(), HTTP.begin(), HTTP.end(), [](char16_t c, char16_t lower) {
+        return c == lower || c == lower - u'a' + u'A';
+    });
+
+    return it == text.end() ? std::u16string_view::npos : static_cast<size_t>(it - text.begin());
+}
+
+//! A URL written as <URL> ends at the closing delimiter, so its punctuation belongs to it
+static bool isDelimited(std::u16string_view text, size_t start, size_t end)
+{
+    if (start == 0 || end >= text.size()) {
+        return false;
+    }
+
+    return text[start - 1] == u'<' && text[end] == u'>';
+}
+
+struct UrlRange {
+    size_t start = 0;
+    size_t length = 0;
+};
+
+//! text starts textStart units into its line, which macroRanges refer to
+static std::vector<UrlRange> findUrls(std::u16string_view text, size_t textStart = 0, const std::vector<MacroRange>& macroRanges = {})
+{
+    std::vector<UrlRange> urls;
+
+    for (size_t start = findHttp(text, 0); start != std::u16string_view::npos; start = findHttp(text, start)) {
+        size_t body = start + 4;
+        if (body < text.size() && (text[body] == u's' || text[body] == u'S')) {
+            ++body;
+        }
+        if (text.substr(body, 3) != u"://") {
+            start = body;
+            continue;
+        }
+        body += 3;
+
+        size_t maxEnd = text.size();
+        for (const MacroRange& range : macroRanges) {
+            const size_t pos = textStart + start;
+            if (pos >= range.start && pos < range.end) {
+                maxEnd = std::min(maxEnd, range.end - textStart);
+            }
+        }
+
+        size_t end = body;
+        while (end < maxEnd && !isUrlEnd(text[end])) {
+            ++end;
+        }
+
+        const size_t length = urlLength(text.substr(start, end - start));
+        if (length > body - start) { // otherwise there is nothing but punctuation after the scheme
+            urls.push_back({ start, isDelimited(text, start, end) ? end - start : length });
+        }
+        start = end;
+    }
+
+    return urls;
+}
+
+static void appendHtmlEscaped(std::u16string& html, std::u16string_view text)
+{
+    for (const char16_t c : text) {
+        switch (c) {
+        case u'<': html += u"&lt;";
+            break;
+        case u'>': html += u"&gt;";
+            break;
+        case u'&': html += u"&amp;";
+            break;
+        case u'"': html += u"&quot;";
+            break;
+        default: html += c;
+        }
+    }
+}
+
+//! The part [start, start + size) of text as HTML, with the URLs of text turned into links;
+//! empty if no URL reaches into this part. A link always targets its whole URL
+static std::optional<String> convertUrlsToLinks(std::u16string_view text, size_t start, size_t size,
+                                                const std::vector<UrlRange>& urls)
+{
+    const size_t end = start + size;
+    std::u16string result;
+    size_t pos = start;
+
+    for (const UrlRange& url : urls) {
+        const size_t linkStart = std::max(url.start, start);
+        const size_t linkEnd = std::min(url.start + url.length, end);
+        if (linkStart >= linkEnd) {
+            continue;
+        }
+        appendHtmlEscaped(result, text.substr(pos, linkStart - pos));
+        result += u"<a href=\"";
+        appendHtmlEscaped(result, text.substr(url.start, url.length));
+        result += u"\">";
+        appendHtmlEscaped(result, text.substr(linkStart, linkEnd - linkStart));
+        result += u"</a>";
+        pos = linkEnd;
+    }
+
+    if (pos == start) {
+        return std::nullopt;
+    }
+
+    appendHtmlEscaped(result, text.substr(pos, end - pos));
+    //! NOTE Otherwise HTML drops and merges spaces, and the text no longer matches its layout
+    const std::u16string html = u"<span style=\"white-space: pre;\">" + result + u"</span>";
+    //! NOTE With the size, because the text can contain U+0000
+    return String(reinterpret_cast<const Char*>(html.data()), html.size());
+}
+
+//! A URL can go on in a part which is only bold, italic, underlined or struck out differently. Text in another
+//! font, size or vertical alignment is something else, such as a footnote mark
+static bool canContinueUrl(const CharFormat& previous, const CharFormat& next)
+{
+    return previous.valign() == next.valign()
+           && previous.fontSize() == next.fontSize()
+           && previous.fontFamily() == next.fontFamily();
+}
 
 //---------------------------------------------------------
 //   isSorted
@@ -784,7 +961,7 @@ int TextCursor::position(int row, int column) const
 //---------------------------------------------------------
 TextFragment::TextFragment(const String& s)
 {
-    text = s;
+    setText(s);
 }
 
 TextFragment::TextFragment(TextCursor* cursor, const String& s)
@@ -798,6 +975,7 @@ TextFragment::TextFragment(const TextFragment& f)
     text = f.text;
     format = f.format;
     pos = f.pos;
+    m_htmlText = f.m_htmlText;
 }
 
 TextFragment& TextFragment::operator =(const TextFragment& f)
@@ -805,6 +983,7 @@ TextFragment& TextFragment::operator =(const TextFragment& f)
     text = f.text;
     format = f.format;
     pos = f.pos;
+    m_htmlText = f.m_htmlText;
     return *this;
 }
 
@@ -824,8 +1003,8 @@ TextFragment TextFragment::split(int column)
         if (col == column) {
             if (idx) {
                 if (idx < text.size()) {
-                    f.text = text.mid(idx);
-                    text   = text.left(idx);
+                    f.setText(text.mid(idx));
+                    setText(text.left(idx));
                 }
             }
             return f;
@@ -1154,11 +1333,13 @@ void TextBlock::insert(TextCursor* cursor, const String& s)
                 m_fragments.insert(std::next(i), f2);
             }
         } else {
-            i->text.insert(ridx, s);
+            String newText = i->text;
+            newText.insert(ridx, s);
+            i->setText(newText);
         }
     } else {
         if (!m_fragments.empty() && m_fragments.back().format == *cursor->format()) {
-            m_fragments.back().text.append(s);
+            m_fragments.back().appendText(s);
         } else {
             m_fragments.push_back(TextFragment(cursor, s));
         }
@@ -1235,13 +1416,11 @@ String TextBlock::remove(int column, TextCursor* cursor)
 
         for (size_t i = 0; i < it->text.size(); ++i) {
             if (col == column) {
-                if (it->text.at(i).isSurrogate()) {
-                    s = it->text.mid(idx, 2);
-                    it->text.remove(idx, 2);
-                } else {
-                    s = it->text.mid(idx, 1);
-                    it->text.remove(idx, 1);
-                }
+                const size_t length = it->text.at(i).isSurrogate() ? 2 : 1;
+                s = it->text.mid(idx, length);
+                String newText = it->text;
+                newText.remove(idx, length);
+                it->setText(newText);
                 if (it->text.isEmpty()) {
                     m_fragments.erase(it);
                 }
@@ -1275,7 +1454,7 @@ void TextBlock::simplify()
     ++i;
     for (; i != m_fragments.end(); ++i) {
         while (i != m_fragments.end() && (i->format == f->format)) {
-            f->text.append(i->text);
+            f->appendText(i->text);
             i = m_fragments.erase(i);
         }
         if (i == m_fragments.end()) {
@@ -1303,11 +1482,15 @@ String TextBlock::remove(int start, int n, TextCursor* cursor)
             if (col == start) {
                 if (c.isHighSurrogate()) {
                     s += c;
-                    i->text.remove(idx, 1);
+                    String newText = i->text;
+                    newText.remove(idx, 1);
+                    i->setText(newText);
                     c = i->text.at(idx);
                 }
                 s += c;
-                i->text.remove(idx, 1);
+                String newText = i->text;
+                newText.remove(idx, 1);
+                i->setText(newText);
                 if (i->text.isEmpty() && (m_fragments.size() > 1)) {
                     i = m_fragments.erase(i);
                     inc = false;
@@ -1444,6 +1627,79 @@ void TextFragment::changeFormat(FormatId id, const FormatValue& data)
 }
 
 //---------------------------------------------------------
+//   setText
+//---------------------------------------------------------
+
+void TextFragment::setText(const String& s)
+{
+    text = s;
+    updateHtml();
+}
+
+void TextFragment::appendText(const String& s)
+{
+    text.append(s);
+    updateHtml();
+}
+
+void TextFragment::updateHtml()
+{
+    const std::u16string str = text.toStdU16String();
+    m_htmlText = convertUrlsToLinks(str, 0, str.size(), findUrls(str));
+}
+
+String TextFragment::htmlTextFor(const Color& textColor) const
+{
+    IF_ASSERT_FAILED(m_htmlText) {
+        return String();
+    }
+
+    //! NOTE A link is blue only in black text. Otherwise (selected, invisible or recoloured) it follows the text
+    const Color linkColor = textColor == Color::BLACK ? Color::BLUE : textColor;
+    char argb[10];
+    std::snprintf(argb, sizeof(argb), "#%02x%02x%02x%02x", linkColor.alpha(), linkColor.red(), linkColor.green(), linkColor.blue());
+    const String linkStart = String(u"<a style=\"color: %1; text-decoration: underline;\" href=").arg(String::fromAscii(argb));
+
+    //! NOTE The pattern cannot occur in the text itself, where '<' is escaped
+    String html = *m_htmlText;
+    html.replace(u"<a href=", linkStart);
+    return html;
+}
+
+//---------------------------------------------------------
+//   updateLinks
+//---------------------------------------------------------
+
+void TextBlock::updateLinks()
+{
+    size_t runStart = 0;
+    for (auto first = m_fragments.begin(); first != m_fragments.end();) {
+        //! NOTE URLs are looked for in each run of fragments which a URL can span
+        std::u16string str = first->text.toStdU16String();
+        const CharFormat* format = &first->format;
+        auto last = std::next(first);
+        for (; last != m_fragments.end(); ++last) {
+            if (last->text.isEmpty()) {
+                continue; // nothing is drawn, so its format does not matter
+            }
+            if (!str.empty() && !canContinueUrl(*format, last->format)) {
+                break;
+            }
+            str += last->text.toStdU16String();
+            format = &last->format;
+        }
+
+        const std::vector<UrlRange> urls = findUrls(str, runStart, m_macroRanges);
+        size_t start = 0;
+        for (; first != last; ++first) {
+            first->m_htmlText = convertUrlsToLinks(str, start, first->text.size(), urls);
+            start += first->text.size();
+        }
+        runStart += str.size();
+    }
+}
+
+//---------------------------------------------------------
 //   split
 //---------------------------------------------------------
 
@@ -1461,7 +1717,7 @@ TextBlock TextBlock::split(int column, TextCursor* cursor)
                         TextFragment tf(it->text.mid(idx));
                         tf.format = it->format;
                         tl.m_fragments.push_back(tf);
-                        it->text = it->text.left(idx);
+                        it->setText(it->text.left(idx));
                         ++it;
                     }
                 }
@@ -2331,7 +2587,7 @@ std::list<TextFragment> TextBase::fragmentList() const
             res.push_back(f);
             if (block.eol()) {
                 // simply append a newline
-                res.back().text += u"\n";
+                res.back().appendText(u"\n");
             }
         }
     }

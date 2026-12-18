@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <optional>
 #include <variant>
 
 #include "draw/fontmetrics.h"
@@ -229,7 +230,7 @@ public:
 public:
     mutable CharFormat format;
     PointF pos;                    // y is relative to TextBlock->y()
-    mutable String text;
+    mutable String text;           // modify only through setText()/appendText(), which keep htmlText() in sync
 
     TextFragment() = default;
     TextFragment(const String& s);
@@ -246,8 +247,26 @@ public:
     int columns() const;
     void changeFormat(FormatId id, const FormatValue& data);
 
+    void setText(const String& s);
+    void appendText(const String& s);
+    //! The text as HTML with clickable links; empty if the text contains no URL
+    const std::optional<String>& htmlText() const { return m_htmlText; }
+    //! htmlText() with the links styled for text drawn in textColor; only if htmlText() is not empty
+    String htmlTextFor(const Color& textColor) const;
+
 private:
+    friend class TextBlock; // sets the links of URLs which span several fragments
+
+    void updateHtml();
     void resolveFallback(muse::draw::Font::Type fontType, const muse::draw::FontMetrics& fm, String& family) const;
+
+    std::optional<String> m_htmlText;
+};
+
+//! A part of a line which a header/footer macro expanded to, in UTF-16 units from the start of the line
+struct MacroRange {
+    size_t start = 0;
+    size_t end = 0;
 };
 
 //---------------------------------------------------------
@@ -290,11 +309,17 @@ public:
     bool eol() const { return m_eol; }
     void setEol(bool val) { m_eol = val; }
     void changeFormat(FormatId, const FormatValue& val, int start, int n);
+    //! A URL which starts in one of these ranges ends with it, so that the text after a macro is not glued to it
+    const std::vector<MacroRange>& macroRanges() const { return m_macroRanges; }
+    void setMacroRanges(std::vector<MacroRange> ranges) { m_macroRanges = std::move(ranges); }
+    //! Links every URL of the block's text, also one which formatting splits into several fragments
+    void updateLinks();
 
 private:
     void simplify();
 
     std::list<TextFragment> m_fragments;
+    std::vector<MacroRange> m_macroRanges;
     double m_y = 0.0;
     double m_lineSpacing = 0.0;
     Shape m_shape;
