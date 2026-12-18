@@ -601,6 +601,8 @@ void MasterNotation::setExcerptIsOpen(const INotationPtr excerptNotation, bool o
 
     if (open) {
         excerptNotation->elements()->msScore()->doLayout();
+        //! NOTE A closed notation misses layout changes, so what depends on positions has to check them again
+        excerptNotation->notationChanged().send(muse::RectF());
     }
 }
 

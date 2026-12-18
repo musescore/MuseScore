@@ -324,6 +324,13 @@ public:
     void setScoreConfig(const ScoreConfig& config) override;
     muse::async::Channel<ScoreConfigType> scoreConfigChanged() const override;
 
+    // Image capture
+    bool isImageCaptureMode() const override;
+    void setImageCaptureMode(bool enabled) override;
+    muse::RectF captureBounds() const override;
+    void clearImageCapture() override;
+    muse::async::Channel<bool> imageCaptureModeChanged() const override;
+
     void navigateToLyrics(MoveDirection direction, bool moveOnly = true) override;
     void navigateToLyricsVerse(MoveDirection direction) override;
 
@@ -598,10 +605,22 @@ private:
 
     muse::async::Channel<ScoreConfigType> m_scoreConfigChanged;
 
+    bool m_imageCaptureMode = false;
+    muse::async::Channel<bool> m_imageCaptureModeChanged;
+
     engraving::BspTree m_droppableTree;
     Page* m_currentDropPage = nullptr;
 
     mu::engraving::Lasso* m_lasso = nullptr;
+
+    //! The image capture region, separate from the lasso of a drag in progress
+    mu::engraving::Lasso* m_captureLasso = nullptr;
+    //! Where the pages and measures under the region were when it was taken. The region is erased once they move
+    using CaptureLayout = std::vector<std::pair<const mu::engraving::EngravingItem*, muse::RectF> >;
+    CaptureLayout captureLayout(const muse::RectF& region) const;
+    bool isOnAnyPage(const muse::RectF& region) const;
+    void dropStaleImageCapture();
+    CaptureLayout m_captureLayout;
 
     bool m_notifyAboutDropChanged = false;
 

@@ -301,6 +301,10 @@ NotationInteraction::NotationInteraction(Notation* notation, INotationUndoStackP
         onViewModeChanged();
     });
 
+    m_notation->notationChanged().onReceive(this, [this](const muse::RectF&) {
+        dropStaleImageCapture();
+    });
+
     textEditingChanged().onNotify(this, [this]() {
         onTextEditingChanged();
     });
@@ -313,6 +317,10 @@ mu::engraving::Score* NotationInteraction::score() const
 
 void NotationInteraction::onScoreInited()
 {
+    //! NOTE The capture lasso belongs to the previous score
+    m_captureLasso = nullptr;
+    m_captureLayout.clear();
+
     if (!score()) {
         return;
     }
@@ -323,6 +331,11 @@ void NotationInteraction::onScoreInited()
     score()->elementDestroyed().onReceive(this, [this](mu::engraving::EngravingItem* element) {
         onElementDestroyed(element);
     });
+
+    //! NOTE Edits, undo and redo from any tab of the project; view and style changes come with notationChanged
+    score()->changesChannel().onReceive(this, [this](const mu::engraving::ScoreChanges&) {
+        dropStaleImageCapture();
+    }, muse::async::Asyncable::Mode::SetReplace);
 }
 
 void NotationInteraction::onViewModeChanged()
@@ -1018,6 +1031,8 @@ void NotationInteraction::clearSelection()
         notifyAboutNotationChanged();
     }
 
+    clearImageCapture();
+
     if (selection()->isNone()) {
         return;
     }
@@ -1114,6 +1129,9 @@ void NotationInteraction::doDragLasso(const PointF& pt)
         m_lasso = new mu::engraving::Lasso(score());
     }
 
+    // A new drag replaces the capture region
+    clearImageCapture();
+
     score()->addRefresh(m_lasso->canvasBoundingRect());
     RectF r;
     r.setCoords(m_dragData.beginMove.x(), m_dragData.beginMove.y(), pt.x(), pt.y());
@@ -1130,9 +1148,49 @@ void NotationInteraction::endLasso()
     }
 
     score()->addRefresh(m_lasso->canvasBoundingRect());
+
+    const RectF region = m_lasso->ldata()->bbox();
     m_lasso->setbbox(RectF());
+
     score()->lassoSelectEnd();
     score()->update();
+
+    if (m_imageCaptureMode && isOnAnyPage(region)) {
+        if (!m_captureLasso) {
+            m_captureLasso = new mu::engraving::Lasso(score());
+        }
+        m_captureLasso->setbbox(region);
+        m_captureLayout = captureLayout(region);
+    }
+}
+
+bool NotationInteraction::isOnAnyPage(const RectF& region) const
+{
+    const std::vector<Page*>& pages = score()->pages();
+    return std::any_of(pages.cbegin(), pages.cend(), [&region](const Page* page) {
+        return page->canvasBoundingRect().intersects(region);
+    });
+}
+
+NotationInteraction::CaptureLayout NotationInteraction::captureLayout(const RectF& region) const
+{
+    CaptureLayout layout;
+    for (const Page* page : score()->pages()) {
+        const RectF pageRect = page->canvasBoundingRect();
+        if (pageRect.intersects(region)) {
+            layout.emplace_back(page, pageRect);
+        }
+        for (const System* system : page->systems()) {
+            for (const mu::engraving::MeasureBase* measure : system->measures()) {
+                const RectF rect = measure->canvasBoundingRect();
+                if (rect.intersects(region)) {
+                    layout.emplace_back(measure, rect);
+                }
+            }
+        }
+    }
+
+    return layout;
 }
 
 void NotationInteraction::drag(const PointF& fromPos, const PointF& toPos, DragMode mode, notation::KeyboardModifiers modifiers)
@@ -3632,11 +3690,11 @@ void NotationInteraction::drawGripPoints(muse::draw::Painter* painter, const eng
 
 void NotationInteraction::drawLasso(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt)
 {
-    if (!m_lasso || m_lasso->isEmpty()) {
-        return;
+    if (m_lasso && !m_lasso->isEmpty()) {
+        score()->renderer()->drawItem(m_lasso, painter, opt);
+    } else if (m_imageCaptureMode && !captureBounds().isEmpty()) {
+        score()->renderer()->drawItem(m_captureLasso, painter, opt);
     }
-
-    score()->renderer()->drawItem(m_lasso, painter, opt);
 }
 
 void NotationInteraction::drawDrop(muse::draw::Painter* painter)
@@ -6772,6 +6830,55 @@ void NotationInteraction::setScoreConfig(const ScoreConfig& config)
 muse::async::Channel<ScoreConfigType> NotationInteraction::scoreConfigChanged() const
 {
     return m_scoreConfigChanged;
+}
+
+bool NotationInteraction::isImageCaptureMode() const
+{
+    return m_imageCaptureMode;
+}
+
+void NotationInteraction::setImageCaptureMode(bool enabled)
+{
+    if (m_imageCaptureMode == enabled) {
+        return;
+    }
+
+    m_imageCaptureMode = enabled;
+
+    if (!enabled) {
+        clearImageCapture();
+    }
+
+    m_imageCaptureModeChanged.send(enabled);
+}
+
+muse::RectF NotationInteraction::captureBounds() const
+{
+    return m_captureLasso ? m_captureLasso->ldata()->bbox() : muse::RectF();
+}
+
+void NotationInteraction::clearImageCapture()
+{
+    if (captureBounds().isEmpty()) {
+        return;
+    }
+
+    m_captureLasso->setbbox(RectF());
+    notifyAboutNotationChanged();
+}
+
+void NotationInteraction::dropStaleImageCapture()
+{
+    const RectF region = captureBounds();
+    if (!region.isEmpty() && captureLayout(region) != m_captureLayout) {
+        //! NOTE Notifies, as not every edit does, and the panel has to disable Export
+        clearImageCapture();
+    }
+}
+
+muse::async::Channel<bool> NotationInteraction::imageCaptureModeChanged() const
+{
+    return m_imageCaptureModeChanged;
 }
 
 bool NotationInteraction::needEndTextEditing(const std::vector<EngravingItem*>& newSelectedElements) const

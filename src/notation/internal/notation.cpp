@@ -90,6 +90,7 @@ Notation::Notation(MasterNotation* master, const muse::modularity::ContextPtr& i
     configuration()->canvasOrientation().ch.onReceive(this, [this](muse::Orientation) {
         if (m_score && m_score->autoLayoutEnabled()) {
             m_score->doLayout();
+            notifyAboutNotationChanged();
         }
     });
 

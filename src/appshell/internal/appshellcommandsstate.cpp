@@ -50,6 +50,7 @@ static const std::vector<Command> PROJECT_PAGE_COMMANDS = {
     ToggleTimelineDockCommand::id,
     ToggleMixerDockCommand::id,
     TogglePianoKeyboardDockCommand::id,
+    ToggleImageCaptureDockCommand::id,
     TogglePercussionDockCommand::id,
     ToggleStatusBarDockCommand::id,
 };
@@ -67,6 +68,7 @@ static const std::map<rcommand::Command, DockName> DOCK_TOGGLE_COMMANDS = {
     { ToggleTimelineDockCommand::id, TIMELINE_PANEL_NAME },
     { ToggleMixerDockCommand::id, MIXER_PANEL_NAME },
     { TogglePianoKeyboardDockCommand::id, PIANO_KEYBOARD_PANEL_NAME },
+    { ToggleImageCaptureDockCommand::id, IMAGE_CAPTURE_PANEL_NAME },
     { TogglePercussionDockCommand::id, PERCUSSION_PANEL_NAME },
     { ToggleStatusBarDockCommand::id, NOTATION_STATUSBAR_NAME },
 };

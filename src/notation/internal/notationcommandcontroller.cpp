@@ -516,7 +516,7 @@ muse::Ret NotationCommandController::resetState()
         interaction->endEditElement();
     }
 
-    if (!interaction->selection()->isNone()) {
+    if (!interaction->selection()->isNone() || !interaction->captureBounds().isEmpty()) {
         interaction->clearSelection();
     }
 

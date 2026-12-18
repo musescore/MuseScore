@@ -56,6 +56,8 @@ qt_add_qml_module(notationscene_qml
         elementpopups/stavesharingchangepopupmodel.h
         elementpopups/stringtuningssettingsmodel.cpp
         elementpopups/stringtuningssettingsmodel.h
+        imagecapture/imagecapturepanelmodel.cpp
+        imagecapture/imagecapturepanelmodel.h
         internal/undohistorymodel.cpp
         internal/undohistorymodel.h
         internal/undoredotoolbarmodel.cpp
@@ -183,6 +185,7 @@ qt_add_qml_module(notationscene_qml
         elementpopups/StaffVisibilityPopup.qml
         elementpopups/StaveSharingChangePopup.qml
         elementpopups/StringTuningsPopup.qml
+        ImageCapturePanel.qml
         internal/CustomiseControlPanel.qml
         internal/CustomiseView.qml
         internal/NotationSwitchButton.qml
@@ -318,6 +321,7 @@ fixup_qml_module_dependencies(notationscene_qml)
 # Necessary for the auto-generated sources
 target_include_directories(notationscene_qml PRIVATE
     elementpopups
+    imagecapture
     internal
     percussionpanel
     pianokeyboard

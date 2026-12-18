@@ -45,12 +45,13 @@ enum class DockPanel {
     Timeline,
     Mixer,
     PianoKeyboard,
+    ImageCapture,
     Percussion,
     StatusBar,
 };
 
 struct DockPanelContract {
-    static constexpr EnumTable<DockPanel, 14> table { {
+    static constexpr EnumTable<DockPanel, 15> table { {
         { "playback", DockPanel::Playback, "playback controls" },
         { "note-input", DockPanel::NoteInput, "note input toolbar" },
         { "palettes", DockPanel::Palettes, "palettes" },
@@ -63,6 +64,7 @@ struct DockPanelContract {
         { "timeline", DockPanel::Timeline, "timeline" },
         { "mixer", DockPanel::Mixer, "mixer" },
         { "piano-keyboard", DockPanel::PianoKeyboard, "piano keyboard" },
+        { "image-capture", DockPanel::ImageCapture, "image capture panel" },
         { "percussion", DockPanel::Percussion, "percussion panel" },
         { "status-bar", DockPanel::StatusBar, "status bar" },
     } };
@@ -95,6 +97,8 @@ inline DockName dockName(DockPanel panel)
         return MIXER_PANEL_NAME;
     case DockPanel::PianoKeyboard:
         return PIANO_KEYBOARD_PANEL_NAME;
+    case DockPanel::ImageCapture:
+        return IMAGE_CAPTURE_PANEL_NAME;
     case DockPanel::Percussion:
         return PERCUSSION_PANEL_NAME;
     case DockPanel::StatusBar:

@@ -28,6 +28,12 @@
 
 #include "engraving/tests/utils/scorerw.h"
 
+#include "async/asyncable.h"
+
+#include "engraving/dom/chord.h"
+#include "engraving/dom/dynamic.h"
+#include "engraving/dom/note.h"
+#include "engraving/dom/page.h"
 #include "engraving/dom/dummyparent.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/instrchange.h"
@@ -38,9 +44,13 @@
 #include "engraving/dom/segment.h"
 
 #include "notation/inotationinteraction.h"
+#include "notation/inotationpainting.h"
 #include "notation/inotationselection.h"
+#include "notation/inotationstyle.h"
 #include "notation/inotationundostack.h"
+#include "notation/internal/masternotation.h"
 #include "notation/internal/notation.h"
+#include "notation/inotationparts.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
 #include "notation/tests/mocks/selectinstrumentsscenariomock.h"
 
@@ -411,4 +421,478 @@ TEST_F(Notation_NotationInteractionTests, ChangeLeadingSpace_NothingSelected)
 
     EXPECT_FALSE(m_notation->interaction()->changeLeadingSpace(MoveDirection::Right, false));
     EXPECT_FALSE(m_notation->undoStack()->canUndo());
+}
+
+//! NOTE Image capture (#25410) review candidates. Each test asserts the expected behaviour.
+
+//! NOTE Lets a test swap the score under a live interaction, as resetting a part does
+class ReinitableNotation : public Notation
+{
+public:
+    using Notation::Notation;
+    using Notation::setScore;
+};
+
+class Notation_NotationInteractionCaptureTests : public Notation_NotationInteractionTests, public async::Asyncable
+{
+protected:
+    INotationInteractionPtr interaction() const
+    {
+        return m_notation->interaction();
+    }
+
+    static RectF canvasRect(const EngravingItem* item)
+    {
+        return item->canvasBoundingRect();
+    }
+
+    std::vector<Note*> allNotes() const
+    {
+        std::vector<Note*> notes;
+        for (Segment* s = score()->firstSegment(SegmentType::ChordRest); s; s = s->next1(SegmentType::ChordRest)) {
+            for (track_idx_t track = 0; track < score()->ntracks(); ++track) {
+                EngravingItem* e = s->element(track);
+                if (e && e->isChord()) {
+                    notes.push_back(toChord(e)->upNote());
+                }
+            }
+        }
+        return notes;
+    }
+
+    Dynamic* firstDynamic() const
+    {
+        for (Segment* s = score()->firstSegment(SegmentType::ChordRest); s; s = s->next1(SegmentType::ChordRest)) {
+            for (EngravingItem* a : s->annotations()) {
+                if (a->isDynamic()) {
+                    return toDynamic(a);
+                }
+            }
+        }
+        return nullptr;
+    }
+
+    //! The same calls as NotationSceneInputController makes for a Shift+drag over empty space and its release
+    void shiftDrag(const PointF& from, const PointF& to)
+    {
+        if (!interaction()->isDragStarted()) {
+            interaction()->startDrag({}, PointF(), [](const EngravingItem*) { return false; }, ShiftModifier);
+        }
+        interaction()->drag(from, to, DragMode::BothXY, ShiftModifier);
+        if (interaction()->isDragStarted()) {
+            interaction()->endDrag();
+        }
+    }
+
+    //! The same calls as NotationSceneInputController makes for dragging a movable element
+    void dragElement(EngravingItem* element, const PointF& delta)
+    {
+        const PointF from = canvasRect(element).center();
+        interaction()->select({ element }, SelectType::SINGLE);
+        if (!interaction()->isDragStarted()) {
+            interaction()->startDrag({ element }, element->offset(),
+                                     [](const EngravingItem* e) { return e && e->isMovable(); }, NoModifier);
+        }
+        interaction()->drag(from, from + delta, DragMode::BothXY, NoModifier);
+        if (interaction()->isDragStarted()) {
+            interaction()->endDrag();
+        }
+    }
+
+    void captureAround(const EngravingItem* item)
+    {
+        const RectF r = canvasRect(item).adjusted(-10, -10, 10, 10);
+        shiftDrag(r.topLeft(), r.bottomRight());
+    }
+
+    //! Captures around the last note, then moves it away with a system break before it
+    void captureAndMoveTheMusic()
+    {
+        //! NOTE A change and its undo first, so that the capture is taken on a layout that a later undo restores exactly
+        addSystemBreak();
+        m_notation->undoStack()->undo(nullptr);
+        async::processMessages();
+
+        interaction()->setImageCaptureMode(true);
+        captureAround(allNotes().back());
+        ASSERT_FALSE(interaction()->captureBounds().isEmpty());
+        m_noteBeforeMove = canvasRect(allNotes().back());
+
+        addSystemBreak();
+        ASSERT_NE(canvasRect(allNotes().back()), m_noteBeforeMove);
+        ASSERT_TRUE(interaction()->captureBounds().isEmpty());
+    }
+
+    void addSystemBreak()
+    {
+        selectFirstMeasure();
+        interaction()->toggleLayoutBreak(LayoutBreakType::LINE);
+        async::processMessages();
+    }
+
+    void undo()
+    {
+        m_notation->undoStack()->undo(nullptr);
+        async::processMessages();
+        ASSERT_EQ(canvasRect(allNotes().back()), m_noteBeforeMove);
+    }
+
+    RectF m_noteBeforeMove;
+};
+
+TEST_F(Notation_NotationInteractionCaptureTests, Control_DragDynamicWithoutCapture_MovesIt)
+{
+    Dynamic* dynamic = firstDynamic();
+    ASSERT_TRUE(dynamic);
+    const PointF before = dynamic->offset();
+
+    dragElement(dynamic, PointF(40, 40));
+
+    EXPECT_NE(dynamic->offset(), before);
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, KeptLasso_IsNotReportedAsDragInProgress)
+{
+    interaction()->setImageCaptureMode(true);
+    captureAround(allNotes().front());
+    ASSERT_FALSE(interaction()->captureBounds().isEmpty());
+
+    EXPECT_FALSE(interaction()->isDragStarted());
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, KeptLasso_DynamicCanStillBeDragged)
+{
+    Dynamic* dynamic = firstDynamic();
+    ASSERT_TRUE(dynamic);
+    interaction()->setImageCaptureMode(true);
+    captureAround(allNotes().front());
+    const RectF captured = interaction()->captureBounds();
+    const PointF before = dynamic->offset();
+
+    dragElement(dynamic, PointF(40, 40));
+
+    EXPECT_NE(dynamic->offset(), before);
+    EXPECT_EQ(interaction()->captureBounds(), captured);
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, KeptLasso_EscRemovesTheRectangle)
+{
+    interaction()->setImageCaptureMode(true);
+    captureAround(allNotes().front());
+
+    interaction()->clearSelection();
+
+    EXPECT_TRUE(interaction()->captureBounds().isEmpty());
+    EXPECT_FALSE(interaction()->isDragStarted());
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, KeptLasso_ReleaseAfterCtrlClick_KeepsListSelection)
+{
+    std::vector<Note*> notes = allNotes();
+    ASSERT_GE(notes.size(), 3u);
+    interaction()->setImageCaptureMode(true);
+    captureAround(notes.front());
+
+    interaction()->select({ notes.front() }, SelectType::SINGLE);
+    interaction()->select({ notes.back() }, SelectType::ADD);
+    ASSERT_EQ(interaction()->selection()->elements().size(), 2u);
+
+    //! [WHEN] The mouse is released (NotationSceneInputController::mouseReleaseEvent)
+    if (interaction()->isDragStarted()) {
+        interaction()->endDrag();
+    }
+
+    EXPECT_FALSE(interaction()->selection()->isRange());
+    EXPECT_EQ(interaction()->selection()->elements().size(), 2u);
+
+    //! [WHEN] Delete
+    const size_t before = allNotes().size();
+    interaction()->deleteSelection();
+    EXPECT_EQ(allNotes().size(), before - 2);
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, DisableCapture_DoesNotTouchTheSelection)
+{
+    std::vector<Note*> notes = allNotes();
+    //! [GIVEN] An old Shift+drag has left an empty lasso object
+    captureAround(notes.front());
+    interaction()->setImageCaptureMode(true);
+    interaction()->select({ notes.front() }, SelectType::SINGLE);
+    interaction()->select({ notes.back() }, SelectType::ADD);
+
+    interaction()->setImageCaptureMode(false);
+
+    EXPECT_FALSE(interaction()->selection()->isRange());
+    EXPECT_EQ(interaction()->selection()->elements().size(), 2u);
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, DisableCapture_AsksTheViewToRepaint)
+{
+    interaction()->setImageCaptureMode(true);
+    captureAround(allNotes().front());
+
+    int notationChanges = 0;
+    int selectionChanges = 0;
+    m_notation->notationChanged().onReceive(this, [&notationChanges](const RectF&) { ++notationChanges; });
+    interaction()->selectionChanged().onNotify(this, [&selectionChanges]() { ++selectionChanges; });
+
+    interaction()->setImageCaptureMode(false);
+    async::processMessages();
+
+    EXPECT_TRUE(interaction()->captureBounds().isEmpty());
+    EXPECT_GT(notationChanges + selectionChanges, 0);
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, ClearImageCapture_InCaptureMode_ClearsTheRectangle)
+{
+    interaction()->setImageCaptureMode(true);
+    captureAround(allNotes().front());
+
+    interaction()->clearImageCapture();
+
+    EXPECT_TRUE(interaction()->captureBounds().isEmpty());
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, LayoutChange_CaptureStillCoversTheSameMusic)
+{
+    Note* note = allNotes().front();
+    interaction()->setImageCaptureMode(true);
+    captureAround(note);
+    ASSERT_TRUE(interaction()->captureBounds().intersects(canvasRect(note)));
+
+    //! [WHEN] Measures are inserted before the captured one
+    const RectF noteBefore = canvasRect(note);
+    interaction()->addBoxes(BoxType::Measure, 8, AddBoxesTarget::AtStartOfScore);
+    async::processMessages();
+    ASSERT_FALSE(canvasRect(note).intersects(noteBefore.adjusted(-10, -10, 10, 10)))
+        << "the note did not move: measures=" << score()->nmeasures() << " x " << noteBefore.x() << " -> " << canvasRect(note).x();
+
+    //! [THEN] The rectangle follows the captured note, or is dropped
+    const RectF bounds = interaction()->captureBounds();
+    EXPECT_TRUE(bounds.isEmpty() || bounds.intersects(canvasRect(note)))
+        << "rect x=" << bounds.x() << " y=" << bounds.y() << " w=" << bounds.width() << " h=" << bounds.height()
+        << "; note x=" << canvasRect(note).x() << " y=" << canvasRect(note).y();
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, ContinuousView_CaptureStillCoversTheSameMusic)
+{
+    Note* note = allNotes().back();
+    interaction()->setImageCaptureMode(true);
+    captureAround(note);
+    const RectF captured = interaction()->captureBounds();
+    const RectF noteBefore = canvasRect(note);
+    ASSERT_TRUE(captured.intersects(noteBefore));
+
+    //! [WHEN] Switching to continuous view
+    m_notation->painting()->setViewMode(ViewMode::LINE);
+    async::processMessages();
+
+    //! [THEN] The rectangle follows the captured note, or is dropped
+    const RectF bounds = interaction()->captureBounds();
+    EXPECT_TRUE(bounds.isEmpty() || bounds.intersects(canvasRect(note)));
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, StaffSizeChange_CaptureStillCoversTheSameMusic)
+{
+    Note* note = allNotes().back();
+    interaction()->setImageCaptureMode(true);
+    captureAround(note);
+    const RectF noteBefore = canvasRect(note);
+    ASSERT_TRUE(interaction()->captureBounds().intersects(noteBefore));
+
+    //! [WHEN] The staff size (Format > Style > Page) is changed
+    m_notation->style()->setStyleValue(StyleId::spatium, score()->style().styleD(Sid::spatium) * 2);
+    async::processMessages();
+
+    //! [THEN] The rectangle follows the captured note, or is dropped
+    const RectF bounds = interaction()->captureBounds();
+    EXPECT_TRUE(bounds.isEmpty() || bounds.intersects(canvasRect(note)));
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, SystemBreak_CaptureStillCoversTheSameMusic)
+{
+    Note* note = allNotes().back();
+    interaction()->setImageCaptureMode(true);
+    captureAround(note);
+    const RectF noteBefore = canvasRect(note);
+    ASSERT_TRUE(interaction()->captureBounds().intersects(noteBefore));
+
+    //! [WHEN] A system break is added before the captured note (a partial relayout)
+    selectFirstMeasure();
+    interaction()->toggleLayoutBreak(LayoutBreakType::LINE);
+    async::processMessages();
+    ASSERT_FALSE(canvasRect(note).intersects(noteBefore.adjusted(-10, -10, 10, 10)));
+
+    //! [THEN] The rectangle follows the captured note, or is dropped
+    const RectF bounds = interaction()->captureBounds();
+    EXPECT_TRUE(bounds.isEmpty() || bounds.intersects(canvasRect(note)));
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, StaleCapture_UndoDoesNotBringItBack)
+{
+    captureAndMoveTheMusic();
+
+    undo();
+
+    EXPECT_TRUE(interaction()->captureBounds().isEmpty());
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, StaleCapture_EscRemovesItForGood)
+{
+    captureAndMoveTheMusic();
+
+    interaction()->clearSelection();
+    undo();
+
+    EXPECT_TRUE(interaction()->captureBounds().isEmpty());
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, StaleCapture_TurningCaptureOffRemovesItForGood)
+{
+    captureAndMoveTheMusic();
+
+    interaction()->setImageCaptureMode(false);
+    undo();
+
+    EXPECT_TRUE(interaction()->captureBounds().isEmpty());
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, CaptureWithNoMeasure_GoesStaleWithItsPage)
+{
+    //! [GIVEN] A second page, and a capture in its bottom margin, where there is no measure
+    selectFirstMeasure();
+    interaction()->toggleLayoutBreak(LayoutBreakType::PAGE);
+    async::processMessages();
+    ASSERT_EQ(score()->pages().size(), 2u);
+
+    const RectF page = score()->pages().back()->canvasBoundingRect();
+    const RectF corner(page.x() + 2, page.bottom() - 22, 20, 20);
+    for (const MeasureBase* m = score()->first(); m; m = m->next()) {
+        ASSERT_FALSE(m->canvasBoundingRect().intersects(corner));
+    }
+    interaction()->setImageCaptureMode(true);
+    shiftDrag(corner.topLeft(), corner.bottomRight());
+    ASSERT_FALSE(interaction()->captureBounds().isEmpty());
+
+    //! [WHEN] The page disappears
+    m_notation->undoStack()->undo(nullptr);
+    async::processMessages();
+    ASSERT_EQ(score()->pages().size(), 1u);
+
+    //! [THEN] The capture is dropped
+    EXPECT_TRUE(interaction()->captureBounds().isEmpty());
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, CaptureOutsideEveryPage_IsNotKept)
+{
+    const RectF page = score()->pages().back()->canvasBoundingRect();
+    interaction()->setImageCaptureMode(true);
+
+    shiftDrag(page.bottomRight() + PointF(1000, 1000), page.bottomRight() + PointF(1100, 1100));
+
+    EXPECT_TRUE(interaction()->captureBounds().isEmpty());
+}
+
+//! NOTE Checking the capture walks all measures, so it is done when the score reports a change, not on each paint
+TEST_F(Notation_NotationInteractionCaptureTests, CaptureBounds_IsCheckedWhenTheScoreReportsAChange)
+{
+    interaction()->setImageCaptureMode(true);
+    captureAround(allNotes().back());
+    const RectF captured = interaction()->captureBounds();
+    ASSERT_FALSE(captured.isEmpty());
+
+    //! [WHEN] The measures move, and nothing is notified
+    for (MeasureBase* m = score()->first(); m; m = m->next()) {
+        m->mutldata()->moveY(100);
+    }
+
+    //! [THEN] Reading the bounds does not look at the layout
+    EXPECT_EQ(interaction()->captureBounds(), captured);
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, ScoreReinit_CaptureBelongsToTheNewScore)
+{
+    std::unique_ptr<MasterScore> newScore(ScoreRW::readScore(TEST_SCORE_PATH));
+    auto notation = std::make_shared<ReinitableNotation>(nullptr, m_iocCtx, score());
+
+    auto capture = [&notation](const Score* s) {
+        const RectF r = s->firstMeasure()->canvasBoundingRect().adjusted(-10, -10, 10, 10);
+        INotationInteractionPtr interaction = notation->interaction();
+        interaction->startDrag({}, PointF(), [](const EngravingItem*) { return false; }, ShiftModifier);
+        interaction->drag(r.topLeft(), r.bottomRight(), DragMode::BothXY, ShiftModifier);
+        interaction->endDrag();
+    };
+
+    auto hasLasso = [](const Score* s) {
+        for (const EngravingObject* child : s->children()) {
+            if (child->type() == ElementType::LASSO) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    notation->interaction()->setImageCaptureMode(true);
+    capture(score());
+    ASSERT_TRUE(hasLasso(score()));
+
+    //! [WHEN] The score of the live interaction is replaced, and a new region is captured
+    //! NOTE NotationParts asserts on a second scoreInited, which has nothing to do with the capture
+    dynamic_cast<async::Asyncable*>(notation->parts().get())->async_disconnectAll();
+    notation->setScore(newScore.get());
+    EXPECT_TRUE(notation->interaction()->captureBounds().isEmpty());
+    capture(newScore.get());
+
+    //! [THEN] Nothing of the old score is used for it
+    EXPECT_TRUE(hasLasso(newScore.get()));
+
+    notation.reset();
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, Reopen_CaptureOnAMovedLayoutIsDropped)
+{
+    //! [GIVEN] A capture in a notation that is then closed
+    auto master = std::make_shared<MasterNotation>(nullptr, m_iocCtx);
+    m_notation->setIsOpen(true);
+    interaction()->setImageCaptureMode(true);
+    captureAround(allNotes().back());
+    //! NOTE Delivers the notifications of the capture, so that they don't check it after the reopening
+    async::processMessages();
+    ASSERT_FALSE(interaction()->captureBounds().isEmpty());
+    const RectF noteBefore = canvasRect(allNotes().back());
+    m_notation->setIsOpen(false);
+
+    muse::async::Asyncable listener;
+    bool notified = false;
+    m_notation->notationChanged().onReceive(&listener, [&notified](const RectF&) {
+        notified = true;
+    });
+
+    //! [WHEN] The page layout changes while it is closed, and it is reopened
+    score()->style().set(Sid::pageOddTopMargin, score()->style().styleD(Sid::pageOddTopMargin) + 1.0);
+    score()->style().set(Sid::pageEvenTopMargin, score()->style().styleD(Sid::pageEvenTopMargin) + 1.0);
+    master->setExcerptIsOpen(m_notation, true);
+    async::processMessages();
+    ASSERT_NE(canvasRect(allNotes().back()), noteBefore);
+
+    //! [THEN] The region no longer covers the same music, and the listeners (the export panel) are told
+    EXPECT_TRUE(notified);
+    EXPECT_TRUE(interaction()->captureBounds().isEmpty());
+}
+
+TEST_F(Notation_NotationInteractionCaptureTests, StaleCapture_IsReported)
+{
+    interaction()->setImageCaptureMode(true);
+    captureAround(allNotes().back());
+    async::processMessages();
+
+    int notationChanges = 0;
+    m_notation->notationChanged().onReceive(this, [&notationChanges](const RectF&) { ++notationChanges; });
+
+    //! [WHEN] An edit moves the captured music
+    addSystemBreak();
+
+    //! [THEN] The listeners hear about it, to disable Export
+    EXPECT_TRUE(interaction()->captureBounds().isEmpty());
+    EXPECT_GT(notationChanges, 0);
 }
