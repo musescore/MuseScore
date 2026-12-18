@@ -334,13 +334,14 @@ void EditSystemLocks::moveMeasureToNextSystem(Transaction& tx, Score* score, Mea
     MeasureBase* startMeas = curSystem->first();
     MeasureBase* systemCurEndMeasure = curSystem->last();
 
+    // With no next system, a new one is made for m
     const System* nextSystem = m->nextNonVBoxSystem();
-    if (!nextSystem) {
+    if (!nextSystem && m == startMeas) {
         return;
     }
 
     const RangeLock* curLock = score->systemLocks()->lockStartingAt(startMeas);
-    const RangeLock* nextSysLock = score->systemLocks()->lockStartingAt(nextSystem->first());
+    const RangeLock* nextSysLock = nextSystem ? score->systemLocks()->lockStartingAt(nextSystem->first()) : nullptr;
 
     MeasureBase* prevMeas = m->prevMM();
 
