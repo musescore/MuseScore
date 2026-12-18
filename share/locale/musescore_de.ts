@@ -2983,7 +2983,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6831"/>
         <source>Do not show arpeggios in standard notation when displayed in tablature</source>
-        <translation>Arpeggien in Standardnotation ausblenden, wenn sie in der Tabulatur angezeigt werden</translation>
+        <translation>Arpeggien in Standardnotation nicht anzeigen, wenn sie in der Tabulatur angezeigt werden</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6854"/>
@@ -3824,7 +3824,7 @@ niemals linksbündig ausrichten</translation>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="12428"/>
         <source>Always show parenthesized fret marks when articulation markings are present</source>
-        <translation>Immer geklammerte Bundmarken anzeigen, wenn Artikulationen vorhanden sind</translation>
+        <translation>Geklammerte Bundmarken immer anzeigen, wenn Artikulationen vorhanden sind</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="12479"/>
@@ -4016,7 +4016,7 @@ niemals linksbündig ausrichten</translation>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.cpp" line="814"/>
         <source>Show number ‘1’</source>
-        <translation>Nummer ‚1‘ zeigen</translation>
+        <translation>Nummer ‚1‘ anzeigen</translation>
     </message>
 </context>
 <context>
@@ -5764,12 +5764,12 @@ niemals linksbündig ausrichten</translation>
     <message>
         <location filename="../../src/framework/diagnostics/internal/diagnosticsactions.cpp" line="54"/>
         <source>Show g&amp;raphics info…</source>
-        <translation>Zeige G&amp;raphikkarten-Infos…</translation>
+        <translation>G&amp;raphikkarten-Infos anzeigen…</translation>
     </message>
     <message>
         <location filename="../../src/framework/diagnostics/internal/diagnosticsactions.cpp" line="55"/>
         <source>Show graphics info</source>
-        <translation>Zeige Graphikkarten-Info</translation>
+        <translation>Graphikkarten-Info anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/framework/diagnostics/internal/diagnosticsactions.cpp" line="60"/>
@@ -5834,12 +5834,12 @@ niemals linksbündig ausrichten</translation>
     <message>
         <location filename="../../src/framework/diagnostics/internal/diagnosticsactions.cpp" line="96"/>
         <source>Show &amp;actions list</source>
-        <translation>&amp;Aktionsliste zeigen</translation>
+        <translation>&amp;Aktionsliste anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/framework/diagnostics/internal/diagnosticsactions.cpp" line="97"/>
         <source>Show actions list</source>
-        <translation>Aktionsliste zeigen</translation>
+        <translation>Aktionsliste anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/framework/extensions/internal/extensionsuiactions.cpp" line="39"/>
@@ -9245,7 +9245,7 @@ niemals linksbündig ausrichten</translation>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="2645"/>
         <source>Show sound flags</source>
-        <translation>Klangmarken zeigen</translation>
+        <translation>Klangmarken anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="2646"/>
@@ -10189,17 +10189,21 @@ Veröffentlicht unter der &lt;a href=&quot;%1&quot;&gt;GNU General Public Licens
         <translation>Wirklich abbrechen?</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="104"/>
         <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on &lt;a href=&quot;%1&quot;&gt;MuseHub.com&lt;/a&gt;.</source>
         <translation>Wenn Sie abbrechen, stellen Sie sicher nach unseren freien MuseSounds Wiedergabebiliotheken auf &lt;a href=&quot;%1&quot;&gt;MuseHub.com&lt;/a&gt; zu schauen.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="114"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="104"/>
+        <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on MuseHub.</source>
+        <translation>Falls du dich für Abbrechen entscheidest, schau dir unbedingt unsere kostenlosen MuseSounds-Wiedergabebibliotheken auf MuseHub an.</translation>
+    </message>
+    <message>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="112"/>
         <source>Visit MuseHub</source>
         <translation>MuseHub besuchen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="126"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="124"/>
         <source>Keep going</source>
         <translation>Weiter machen</translation>
     </message>
@@ -10460,37 +10464,37 @@ Veröffentlicht unter der &lt;a href=&quot;%1&quot;&gt;GNU General Public Licens
         <translation>Willkommen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="122"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="115"/>
         <source>Previous item</source>
         <translation>Voriges Element</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="172"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="165"/>
         <source>Next item</source>
         <translation>Nächstes Element</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="263"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="256"/>
         <source>Don’t show welcome dialog on startup</source>
         <translation>Willkommensdialog beim Start nicht anzeigen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="50"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="49"/>
         <source>Enjoy free cloud storage</source>
         <translation>Genießen Sie kostenlosen Cloud-Speicher</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="52"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="51"/>
         <source>Save your scores privately on MuseScore.com to revisit past versions and invite others to view and comment – and when you’re ready, share your music with the world.</source>
         <translation>Speichern Sie Ihre Partituren private auf MuseScore.com um frühere Versionen wiederzuentdecken und andere zum Ansehen und Kommentieren einzuladen – und wenn Sie bereit sind, teilen Sie Ihre Musik mit der Welt.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="54"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="53"/>
         <source>View my scores online</source>
         <translation>Meine Partituren online ansehen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="42"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="41"/>
         <source>What’s new in MuseScore Studio</source>
         <translation>Was gibt&apos;s Neues in MuseScore Studio</translation>
     </message>
@@ -10510,42 +10514,42 @@ Veröffentlicht unter der &lt;a href=&quot;%1&quot;&gt;GNU General Public Licens
         <translation>MuseSounds Pro bekommen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="44"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="43"/>
         <source>Includes essential new engraving tools, major improvements to playback, video export, dive notation for guitar, and features to speed up your workflow.</source>
         <translation>Enthält wichtige neue Notensatzwerkzeuge, bedeutende Verbesserungen bei der Wiedergabe, Videoexport, Dive-Notation für Gitarre und Funktionen zur Beschleunigung Ihres Arbeitsablaufs.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="46"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="45"/>
         <source>Watch video</source>
         <translation>Video anschauen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="59"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="58"/>
         <source>Install our free MuseSounds libraries</source>
         <translation>Installieren Sie unsere freien MuseSounds Biblitheken</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="61"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="60"/>
         <source>Explore our collection of realistic sample libraries, including solo instruments, marching percussion, and full orchestra - available for free on MuseHub.</source>
         <translation>Durchstöbern Sie unsere Sammlung von realistischen Sample-Bibliotheken, einschließlich Soloinstrumente, Marschtrommeln und komplettem Orchester - frei verfügbar auf MuseHub.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="63"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="62"/>
         <source>Get it on MuseHub</source>
         <translation>Auf MuseHub bekommen</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="68"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="66"/>
         <source>Explore our tutorials</source>
         <translation>Unsere Tutorien entdecken</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="70"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="68"/>
         <source>We’ve put together a playlist of tutorials to help both beginners and experienced users get the most out of MuseScore Studio.</source>
         <translation>Wir haben eine Playlist mit Tutorien zusammengestellt, die sowohl Anfängern als auch erfahrenen Benutzern helfen das Meiste aus MuseScore Studio herauszuholen.</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="72"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="70"/>
         <source>View tutorials</source>
         <translation>Tutorien anschauen</translation>
     </message>
@@ -16263,7 +16267,7 @@ Bund %1 auf Saiten %2</translation>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="69"/>
         <source>show if entire system empty</source>
-        <translation>zeigen wenn gesamtes System leer ist</translation>
+        <translation>anzeigen, wenn gesamtes System leer ist</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="70"/>
@@ -16688,7 +16692,7 @@ Bund %1 auf Saiten %2</translation>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="164"/>
         <source>show stem slash</source>
-        <translation>durchgestrichenen Hals zeigen</translation>
+        <translation>durchgestrichenen Hals anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="166"/>
@@ -16978,12 +16982,12 @@ Bund %1 auf Saiten %2</translation>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="236"/>
         <source>ornament show accidental</source>
-        <translation>zeige Versetzungszeichen an Verzierung</translation>
+        <translation>Versetzungszeichen bei Verzierung anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="237"/>
         <source>ornament show cue note</source>
-        <translation>zeige kleine Note an Verzierung</translation>
+        <translation>kleine Note bei Verzierung anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="238"/>
@@ -17856,7 +17860,7 @@ Bund %1 auf Saiten %2</translation>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="446"/>
         <source>bend show hold line</source>
-        <translation>Bending Haltelinie zeigen</translation>
+        <translation>Bending Haltelinie anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="447"/>
@@ -18061,7 +18065,7 @@ Bund %1 auf Saiten %2</translation>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="502"/>
         <source>show measure numbers</source>
-        <translation>Taktnummern zeigen</translation>
+        <translation>Taktnummern anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="503"/>
@@ -20728,7 +20732,7 @@ Bund %1 auf Saiten %2</translation>
     <name>global</name>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/AboutDialog.qml" line="158"/>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="286"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="279"/>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/InstrumentsDialog.qml" line="114"/>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/SelectMeasuresCountDialog.qml" line="107"/>
         <location filename="../../src/playback/qml/MuseScore/Playback/SoundProfilesDialog.qml" line="261"/>
@@ -20756,7 +20760,7 @@ Bund %1 auf Saiten %2</translation>
     <message>
         <location filename="../../src/framework/cloud/qml/Muse/Cloud/CloudScoresView.qml" line="248"/>
         <location filename="../../src/framework/learn/qml/Muse/Learn/internal/Playlist.qml" line="142"/>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="202"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="206"/>
         <location filename="../../src/project/internal/deletecloudscorescenario.cpp" line="73"/>
         <location filename="../../src/project/tests/deletecloudscorescenario_tests.cpp" line="248"/>
         <source>Please check your internet connection or try again later.</source>
@@ -20829,7 +20833,7 @@ Bund %1 auf Saiten %2</translation>
     <message>
         <location filename="../../src/framework/ui/qml/Muse/Ui/Dialogs/StandardDialog.qml" line="52"/>
         <source>Show details</source>
-        <translation>Zeige Details</translation>
+        <translation>Details anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/framework/ui/qml/Muse/Ui/Dialogs/StandardDialogPanel.qml" line="97"/>
@@ -21247,7 +21251,7 @@ Bund %1 auf Saiten %2</translation>
         <translation>Dieses Verhalten kann jederzeit in den Einstellungen verändern werden</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="215"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="219"/>
         <location filename="../../src/palette/qml/MuseScore/Palette/PalettesPanel.qml" line="129"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/TitleListView.qml" line="129"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreGridItem.qml" line="384"/>
@@ -23410,7 +23414,7 @@ erkennen</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/emptystaves/EmptyStavesVisibilityInspectorView.qml" line="87"/>
         <source>Show empty staves</source>
-        <translation>Leere Notenzeilen zeigen</translation>
+        <translation>Leere Notenzeilen anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/general/appearance/internal/AppearanceOffsetSection.qml" line="66"/>
@@ -24976,7 +24980,7 @@ Leerraum</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/stems/StemSettings.qml" line="62"/>
         <source>Show stem slash</source>
-        <translation>Durchgestrichenen Hals zeigen</translation>
+        <translation>Durchgestrichenen Hals anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/stems/StemSettings.qml" line="75"/>
@@ -25136,7 +25140,7 @@ Leerraum</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ornaments/OrnamentSettings.qml" line="188"/>
         <source>Show any alteration</source>
-        <translation>Jede Änderung zeigen</translation>
+        <translation>Jede Änderung anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ornaments/OrnamentSettings.qml" line="189"/>
@@ -25452,7 +25456,7 @@ Leerraum</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/score/ScoreAppearanceInspectorView.qml" line="81"/>
         <source>Show options for hiding empty staves</source>
-        <translation>Optionen zum Ausblenden leerer Notenzeilen anzeigen</translation>
+        <translation>Optionen zum Anzeigen leerer Notenzeilen anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/score/ScoreAppearanceInspectorView.qml" line="101"/>
@@ -26772,7 +26776,7 @@ Leerraum</translation>
     <message>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/StaffSettingsPopup.qml" line="182"/>
         <source>Hide all measures that do not contain notation (cutaway)</source>
-        <translation>Alle Takte ausblenden, die keine Notation enthalten (Ossia)</translation>
+        <translation>Alle Takte verstecken, die keine Notation enthalten (Ossia)</translation>
     </message>
     <message>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/StaffSettingsPopup.qml" line="200"/>
@@ -26798,7 +26802,7 @@ Leerraum</translation>
     <message>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/StaffSettingsPopup.qml" line="240"/>
         <source>If the entire system is empty, show this staff</source>
-        <translation>Diese Notenzeile zeigen, wenn des ganze System leer ist</translation>
+        <translation>Diese Notenzeile anzeigen, wenn des ganze System leer ist</translation>
     </message>
     <message>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/StaffSettingsPopup.qml" line="261"/>
@@ -26938,7 +26942,7 @@ Darüber hinaus bietet Mastering MuseScore eine unterstützende Community von Mu
         <translation>Klänge suchen</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="197"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="201"/>
         <source>Sorry, we are unable to load these sounds right now</source>
         <translation>&apos;tschuldigung, wir können diese Klänge im Moment nicht laden</translation>
     </message>
@@ -26962,12 +26966,12 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
 Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Link unten folgen.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="90"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="91"/>
         <source>Open MuseHub</source>
         <translation>MuseHub öffnen</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="92"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="93"/>
         <source>To load MuseSounds, open MuseHub and check that you’re running the latest version. Update if needed and restart your machine.
 
 If the issue persists, follow the steps at the troubleshooting link below.</source>
@@ -26976,55 +26980,55 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
 Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Link unten folgen.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="103"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="104"/>
         <source>MuseSounds could not be loaded</source>
         <translation>MuseSounds konnten nicht geladen werden</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="122"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="150"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="123"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="152"/>
         <source>Not now</source>
         <translation>Nicht jetzt</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="126"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="154"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="127"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="156"/>
         <source>Quit &amp; launch MuseSounds Manager</source>
         <translation>Beenden &amp; MouseSounds Verwaltung starten</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="128"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="129"/>
         <source>To apply this update, MuseScore Studio will need to close briefly and MuseSounds Manager will open. Your MuseSounds libraries won’t work until the update is complete.</source>
         <translation>Um diese Aktualisierung anzuwenden, wird MuseScore Studio sich kurz beenden und die MuseSounds Verwaltung öffnen. Ihre MuseSounds Bibliotheken werden nicht funktionieren bis die Aktualisierung komplett ist.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="132"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="161"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="134"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="163"/>
         <source>Quit &amp; launch MuseHub</source>
         <translation>Beenden &amp; MuseHub starten</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="134"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="136"/>
         <source>To apply this update, MuseScore Studio will need to close briefly and MuseHub will open. Your MuseSounds libraries won’t work until the update is complete.</source>
         <translation>Um diese Aktualisierung anzuwenden, wird MuseScore Studio sich kurz beenden und MuseHub öffnen. Ihre MuseSounds Bibliotheken werden nicht funktionieren bis die Aktualisierung vollständig ist.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="138"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="140"/>
         <source>MuseSounds needs an update</source>
         <translation>MuseSounds benötigt eine Aktualisierung</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="156"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="158"/>
         <source>To keep MuseSounds running smoothly, MuseScore Studio needs to close briefly so MuseSounds Manager can apply the update. You’ll need to restart MuseScore Studio when the update is complete.</source>
         <translation>Damit MuseSounds rund läuft, muss MuseScore Studio such kurz beenden, damit die MuseSounds Verwaltung die Aktualisierung anwenden kann. Sie werden MuseScore Studio neu starten müssen, wenn die Aktualisierung vollständig ist.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="163"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="165"/>
         <source>To keep MuseSounds running smoothly, MuseScore Studio needs to close briefly so MuseHub can apply the update. You’ll be prompted to relaunch MuseScore Studio when it’s ready.</source>
         <translation>Damit MuseSounds rund läuft, muss MuseScore Studio such kurz beenden, damit MuseHub die Aktualisierung anwenden kann. Sobald die Aktualisierung vollständig ist, werden Sie aufgefordert MuseScore Studio neu zu starten.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="168"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="170"/>
         <source>An update for MuseSounds is available</source>
         <translation>Eine Aktualisierung für MuseSounds ist verfügbar</translation>
     </message>
@@ -27039,7 +27043,7 @@ Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Lin
         <translation>Nein danke</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesoundsconfiguration.cpp" line="62"/>
+        <location filename="../../src/musesounds/internal/musesoundsconfiguration.cpp" line="86"/>
         <source>Show occasional MuseHub promotions</source>
         <translation>Gelegentliche MuseHub Werbung anzeigen</translation>
     </message>
@@ -27149,7 +27153,7 @@ Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Lin
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/elementpopups/CapoPopup.qml" line="120"/>
         <source>Notation shows sounding pitches</source>
-        <translation>Notation zeigt klingende Tonhöhen</translation>
+        <translation>Notation zeigt klingende Tonhöhen an</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/elementpopups/CapoPopup.qml" line="121"/>
@@ -29655,7 +29659,7 @@ Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Lin
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/HammerOnPullOffTappingPage.qml" line="61"/>
         <source>Show ‘H’ and ‘P’ symbols on</source>
-        <translation>Zeige ‚H‘ und ‚P‘ Symbole auf</translation>
+        <translation>‚H‘ und ‚P‘ Symbole anzeigen auf</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/HammerOnPullOffTappingPage.qml" line="67"/>
@@ -29906,7 +29910,7 @@ Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Lin
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="107"/>
         <source>Hide TAB clefs after the first system where they appear</source>
-        <translation>TAB Schlüssel nach dem ersten System in dem sie erscheinen verstecken</translation>
+        <translation>TAB Schlüssel nach dem ersten System, in dem sie erscheinen, verstecken</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="114"/>
@@ -30142,12 +30146,12 @@ Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Lin
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/MeasureNumbersPage.qml" line="65"/>
         <source>Show measure numbers</source>
-        <translation>Taktnummer zeigen</translation>
+        <translation>Taktnummer anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/MeasureNumbersPage.qml" line="72"/>
         <source>Show initial measure number</source>
-        <translation>Erste Taktnummer zeigen</translation>
+        <translation>Erste Taktnummer anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/MeasureNumbersPage.qml" line="82"/>
@@ -30259,7 +30263,7 @@ Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Lin
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/MeasureNumbersPage.qml" line="328"/>
         <source>Show measure number ranges</source>
-        <translation>Taktnummernbereiche zeigen</translation>
+        <translation>Taktnummernbereiche anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/MeasureNumbersPage.qml" line="374"/>
@@ -31819,7 +31823,7 @@ fehlgeschlagen.</translation>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="345"/>
         <source>Hide</source>
-        <translation>Verstecken</translation>
+        <translation>verstecken</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="346"/>
@@ -31829,12 +31833,12 @@ fehlgeschlagen.</translation>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="380"/>
         <source>Do you want to hide this custom palette cell or permanently delete it?</source>
-        <translation>Soll diese benutzerdefinierte Palettenzelle versteckt oder dauerhaft gelöscht werden?</translation>
+        <translation>Soll diese benutzerdefinierte Palettenzelle verstecken oder dauerhaft gelöscht werden?</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="381"/>
         <source>Do you want to hide these custom palette cells or permanently delete them?</source>
-        <translation>Sollen diese benutzerdefinierten Palettenzellen versteckt oder dauerhaft gelöscht werden?</translation>
+        <translation>Sollen diese benutzerdefinierten Palettenzellen verstecken oder dauerhaft gelöscht werden?</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="390"/>
@@ -31849,12 +31853,12 @@ fehlgeschlagen.</translation>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="406"/>
         <source>Do you want to hide this custom palette or permanently delete it?</source>
-        <translation>Soll diese benutzerdefinierte Palette versteckt oder dauerhaft gelöscht werden?</translation>
+        <translation>Soll diese benutzerdefinierte Palette verstecken oder dauerhaft gelöscht werden?</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="407"/>
         <source>Do you want to hide these custom palettes or permanently delete them?</source>
-        <translation>Sollen diese benutzerdefinierten Paletten versteckt oder dauerhaft gelöscht werden?</translation>
+        <translation>Sollen diese benutzerdefinierten Paletten verstecken oder dauerhaft gelöscht werden?</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="839"/>
@@ -33765,28 +33769,28 @@ fehlgeschlagen: %2</translation>
         <translation>Mehr Klänge bekommen</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="394"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="391"/>
         <source>SoundFonts</source>
         <translation>SoundFonts</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="437"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="434"/>
         <source>Bank %1, preset %2</source>
         <translation>Bank %1, Voreinstellung %2</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="492"/>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="557"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="489"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="554"/>
         <source>Choose automatically</source>
         <translation>Automatisch auswählen</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="538"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="535"/>
         <source>Preset %1</source>
         <translation>Voreinstellung %1</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="548"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="545"/>
         <source>Bank %1</source>
         <translation>Bank %1</translation>
     </message>
@@ -34003,7 +34007,7 @@ fehlgeschlagen: %2</translation>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/BrailleSection.qml" line="40"/>
         <source>Show braille panel</source>
-        <translation>Braillepult zeigen</translation>
+        <translation>Braillepult anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/CharsetsSection.qml" line="29"/>
@@ -34188,7 +34192,7 @@ fehlgeschlagen: %2</translation>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/MixerSection.qml" line="41"/>
         <source>Toggle track mute by showing/hiding instruments in the Layout panel</source>
-        <translation>Spurstummschaltung durch zeigen/verstecken von Instrumenten im Layout-Pult umschalten</translation>
+        <translation>Spurstummschaltung durch anzeigen/verstecken von Instrumenten im Layout-Pult umschalten</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/MnxSection.qml" line="30"/>
@@ -35389,12 +35393,12 @@ musikalische Symbole</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="69"/>
         <source>Show in Finder</source>
-        <translation>In Finder zeigen</translation>
+        <translation>In Finder anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="70"/>
         <source>Show in File Manager</source>
-        <translation>In Dateimanager zeigen</translation>
+        <translation>In Dateimanager anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="80"/>
@@ -36094,7 +36098,7 @@ musikalische Symbole</translation>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/filelistmodel.cpp" line="156"/>
         <location filename="../../src/project/qml/MuseScore/Project/tests/filelistmodel_tests.cpp" line="325"/>
         <source>Images will be combined into one score in the order shown here</source>
-        <translation>Bilder werden in der hier gezeigten Reihenfolge zu einer Partitur zusammengefügt.</translation>
+        <translation>Bilder werden in der hier angezeigten Reihenfolge zu einer Partitur zusammengefügt.</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/filelistmodel.cpp" line="298"/>
@@ -38472,7 +38476,7 @@ musikalische Symbole</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/emptystaves/emptystavesvisiblitysettingsmodel.cpp" line="108"/>
         <source>Show empty staves</source>
-        <translation>Leere Notenzeilen zeigen</translation>
+        <translation>Leere Notenzeilen anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/emptystaves/emptystavesvisiblitysettingsmodel.cpp" line="131"/>
@@ -39286,7 +39290,7 @@ musikalische Symbole</translation>
         <location filename="../../src/notation/internal/notationparts.cpp" line="273"/>
         <location filename="../../src/notationscene/widgets/timeline.cpp" line="3054"/>
         <source>Show instrument</source>
-        <translation>Instrument zeigen</translation>
+        <translation>Instrument anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationparts.cpp" line="274"/>
@@ -39332,7 +39336,7 @@ musikalische Symbole</translation>
     <message>
         <location filename="../../src/notation/internal/notationparts.cpp" line="477"/>
         <source>Show voice %1</source>
-        <translation>Stimme %1 zeigen</translation>
+        <translation>Stimme %1 anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationparts.cpp" line="478"/>
@@ -39342,7 +39346,7 @@ musikalische Symbole</translation>
     <message>
         <location filename="../../src/notation/internal/notationparts.cpp" line="517"/>
         <source>Show staff</source>
-        <translation>Notenzeile zeigen</translation>
+        <translation>Notenzeile anzeigen</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationparts.cpp" line="518"/>

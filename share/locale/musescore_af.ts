@@ -123,7 +123,7 @@
     <message>
         <location filename="../../src/palette/widgets/customizekitdialog.ui" line="102"/>
         <source>Enter a name to enable pitch editing</source>
-        <translation>Voer &apos;n naam in om toonhoogtewysiging te aktiveer</translation>
+        <translation>Voer ’n naam in om toonhoogtewysiging te aktiveer</translation>
     </message>
     <message>
         <location filename="../../src/palette/widgets/customizekitdialog.ui" line="109"/>
@@ -456,7 +456,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstaff.ui" line="293"/>
         <source>Advanced style properties…</source>
-        <translation>Gevorderde styl-eienskappe</translation>
+        <translation>Gevorderde styleienskappe…</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstaff.ui" line="309"/>
@@ -529,7 +529,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstaff.ui" line="635"/>
         <source>Interval</source>
-        <translation>interval</translation>
+        <translation>Interval</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstaff.ui" line="639"/>
@@ -674,7 +674,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstaff.ui" line="819"/>
         <source>Prefer sharps or flats for transposed key signatures:</source>
-        <translation>Kies kruise of molle vir getransponeerde toonsoorttekens</translation>
+        <translation>Kies kruise of molle vir getransponeerde toonsoorttekens:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstaff.ui" line="830"/>
@@ -1141,7 +1141,7 @@
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="122"/>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6822"/>
         <source>Arpeggios</source>
-        <translation>Arpeggio&apos;s</translation>
+        <translation>Arpeggio’s</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="127"/>
@@ -1306,7 +1306,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="434"/>
         <source>Staff line thickness:</source>
-        <translation>Notebalklyn-dikte:</translation>
+        <translation>Notebalklyndikte:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="450"/>
@@ -1615,7 +1615,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="463"/>
         <source>Reset &apos;Staff line thickness&apos; value</source>
-        <translation>Stel &apos;Notebalklyndikte&apos;-waarde terug</translation>
+        <translation>Stel “Notebalklyndikte”-waarde terug</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="475"/>
@@ -1630,12 +1630,12 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="500"/>
         <source>First system indentation:</source>
-        <translation>Vind stelselindentering</translation>
+        <translation>Inkeping op eerste stelsel:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="532"/>
         <source>Reset &apos;First system indentation&apos; value</source>
-        <translation>Stel “Vind stelselindentering”-waarde terug</translation>
+        <translation>Stel “Inkeping op eerste stelsel”-waarde terug</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="558"/>
@@ -1703,7 +1703,7 @@ space unit</extracomment>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="670"/>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="677"/>
         <source>Short name</source>
-        <translation>Kort Naam</translation>
+        <translation>Kort naam</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="725"/>
@@ -1748,7 +1748,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="888"/>
         <source>Reset &apos;Min. vertical distance&apos; value</source>
-        <translation>Stel &apos;Min. vertikale afstand&apos; waarde terug</translation>
+        <translation>Stel “Min. vertikale afstand” waarde terug</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="969"/>
@@ -1758,7 +1758,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="998"/>
         <source>Reset &apos;Music bottom margin&apos; value</source>
-        <translation>Stel &apos;Onderste kantlyn van musiek&apos;-waarde terug</translation>
+        <translation>Stel “Onderste kantlyn van musiek”-waarde terug</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="1036"/>
@@ -1768,7 +1768,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="1062"/>
         <source>Reset &apos;Music top margin&apos; value</source>
-        <translation>Stel &apos;Boonste kantlyn van musiek&apos;-waarde terug</translation>
+        <translation>Stel “Boonste kantlyn van musiek”-waarde terug</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="1106"/>
@@ -1783,17 +1783,17 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="1150"/>
         <source>Reset &apos;Factor for distance between systems&apos; value</source>
-        <translation>Stel ‘Faktor vir afstand tussen stelsels’-waarde terug</translation>
+        <translation>Stel “Faktor vir afstand tussen stelsels”-waarde terug</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="1219"/>
         <source>Reset &apos;Factor for distance above/below bracket&apos; value</source>
-        <translation>Stel ‘Faktor vir afstand bo/onder hakie:’-waarde terug</translation>
+        <translation>Stel “Faktor vir afstand bo/onder hakie:”-waarde terug</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="1232"/>
         <source>Reset &apos;Factor for distance above/below brace&apos; value</source>
-        <translation>Stel ‘Faktor vir afstand bo/onder balkhakie:’-waarde terug</translation>
+        <translation>Stel “Faktor vir afstand bo/onder balkhakie:”-waarde terug</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="1286"/>
@@ -1803,12 +1803,12 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="1299"/>
         <source>Factor for distance above/below bracket:</source>
-        <translation>Faktor vir afstand bo/onder hakie::</translation>
+        <translation>Faktor vir afstand bo/onder hakie:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="1312"/>
         <source>Factor for distance above/below brace:</source>
-        <translation>Faktor vir afstand bo/onder balkhakie::</translation>
+        <translation>Faktor vir afstand bo/onder balkhakie:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="1358"/>
@@ -2132,7 +2132,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2889"/>
         <source>Spacing ratio:</source>
-        <translation>Spasiëringverhouding</translation>
+        <translation>Spasiëringverhouding:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2899"/>
@@ -2363,7 +2363,7 @@ space unit</extracomment>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4249"/>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4472"/>
         <source>Horizontal alignment:</source>
-        <translation>Horisontale belyning</translation>
+        <translation>Horisontale belyning:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4259"/>
@@ -2483,7 +2483,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4876"/>
         <source>Reset &apos;Thick barline distance&apos; value</source>
-        <translation>Stel &apos;&quot;Dik maatstreep&quot;-afstand&apos;-waarde terug</translation>
+        <translation>Stel &apos;Dik maatstreep-afstand&apos;-waarde terug</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4886"/>
@@ -3364,7 +3364,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="9538"/>
         <source>Distance from staff:</source>
-        <translation>Afstand van notebalk</translation>
+        <translation>Afstand van notebalk:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="9561"/>
@@ -3484,7 +3484,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="10665"/>
         <source>Line height (% of text size):</source>
-        <translation>Lynhoogte (% van teksgrootte)</translation>
+        <translation>Lynhoogte (% van teksgrootte):</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="10736"/>
@@ -3706,7 +3706,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="11925"/>
         <source>Select the elements you would like displayed in common and simple tablature staves</source>
-        <translation>Selekteer die elemente wat jy in algemene en end eenvoudige tablatuur-notebalke vertoon wil hê.</translation>
+        <translation>Selekteer die elemente wat jy in algemene en eenvoudige tablatuur-notebalke vertoon wil hê.</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="12014"/>
@@ -4443,7 +4443,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/notationscene/widgets/pagesettings.ui" line="252"/>
         <source>Inch (in)</source>
-        <translation>Duim (Dm)</translation>
+        <translation>Duim (dm.)</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/pagesettings.ui" line="259"/>
@@ -5846,7 +5846,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/framework/extensions/internal/extensionsuiactions.cpp" line="40"/>
         <source>Manage plugins…</source>
-        <translation>Bestuur inproppe</translation>
+        <translation>Bestuur inproppe…</translation>
     </message>
     <message>
         <location filename="../../src/framework/extensions/internal/extensionsuiactions.cpp" line="45"/>
@@ -5891,7 +5891,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/framework/workspace/internal/workspaceuiactions.cpp" line="42"/>
         <source>Edit workspaces…</source>
-        <translation>Wysig werkruimtes...</translation>
+        <translation>Wysig werkruimtes…</translation>
     </message>
     <message>
         <location filename="../../src/framework/workspace/internal/workspaceuiactions.cpp" line="43"/>
@@ -5968,7 +5968,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="66"/>
         <source>Enter note %1</source>
-        <translation>Voer noot % in</translation>
+        <translation>Voer noot %1 in</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="67"/>
@@ -6383,7 +6383,7 @@ followed by dashes</source>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="360"/>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="361"/>
         <source>Toggle visibility of elements</source>
-        <translation>wissel sigbhaarheid van elemente</translation>
+        <translation>Wissel sigbaarheid van elemente</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="366"/>
@@ -8590,7 +8590,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="2083"/>
         <source>Make selected element(s) invisible</source>
-        <translation>Mak gekose element(e) onsigbaar</translation>
+        <translation>Maak gekose element(e) onsigbaar</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="2088"/>
@@ -9380,7 +9380,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/palette/internal/paletteuiactions.cpp" line="55"/>
         <source>Time signature properties</source>
-        <translation>Tydmaatteken-eienskappe…</translation>
+        <translation>Tydmaatteken-eienskappe</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/paletteuiactions.cpp" line="60"/>
@@ -9401,7 +9401,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/palette/internal/paletteuiactions.cpp" line="72"/>
         <source>Insert special characters…</source>
-        <translation>Voeg spesiale karakters in</translation>
+        <translation>Voeg spesiale karakters in…</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/paletteuiactions.cpp" line="73"/>
@@ -10005,7 +10005,7 @@ Hierdie aksie sal geen van u partiture skrap nie.</translation>
     <message>
         <location filename="../../src/appshell/widgets/splashscreen/newinstanceloadingscreenview.cpp" line="50"/>
         <source>Loading score…‎</source>
-        <translation>Laai partituur…</translation>
+        <translation>Laai tans partituur…</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/preferencesmodel.cpp" line="214"/>
@@ -10183,17 +10183,21 @@ Published under the &lt;a href=&quot;%1&quot;&gt;GNU General Public License vers
         <translation>Is jy seker jy wil kanselleer?</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="104"/>
         <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on &lt;a href=&quot;%1&quot;&gt;MuseHub.com&lt;/a&gt;.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="114"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="104"/>
+        <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on MuseHub.</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="112"/>
         <source>Visit MuseHub</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="126"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="124"/>
         <source>Keep going</source>
         <translation>Hou aan</translation>
     </message>
@@ -10454,37 +10458,37 @@ Published under the &lt;a href=&quot;%1&quot;&gt;GNU General Public License vers
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="122"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="115"/>
         <source>Previous item</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="172"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="165"/>
         <source>Next item</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="263"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="256"/>
         <source>Don’t show welcome dialog on startup</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="50"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="49"/>
         <source>Enjoy free cloud storage</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="52"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="51"/>
         <source>Save your scores privately on MuseScore.com to revisit past versions and invite others to view and comment – and when you’re ready, share your music with the world.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="54"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="53"/>
         <source>View my scores online</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="42"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="41"/>
         <source>What’s new in MuseScore Studio</source>
         <translation type="unfinished"/>
     </message>
@@ -10504,42 +10508,42 @@ Published under the &lt;a href=&quot;%1&quot;&gt;GNU General Public License vers
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="44"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="43"/>
         <source>Includes essential new engraving tools, major improvements to playback, video export, dive notation for guitar, and features to speed up your workflow.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="46"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="45"/>
         <source>Watch video</source>
         <translation>Kyk video</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="59"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="58"/>
         <source>Install our free MuseSounds libraries</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="61"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="60"/>
         <source>Explore our collection of realistic sample libraries, including solo instruments, marching percussion, and full orchestra - available for free on MuseHub.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="63"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="62"/>
         <source>Get it on MuseHub</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="68"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="66"/>
         <source>Explore our tutorials</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="70"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="68"/>
         <source>We’ve put together a playlist of tutorials to help both beginners and experienced users get the most out of MuseScore Studio.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="72"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="70"/>
         <source>View tutorials</source>
         <translation type="unfinished"/>
     </message>
@@ -10716,7 +10720,7 @@ Published under the &lt;a href=&quot;%1&quot;&gt;GNU General Public License vers
     <message>
         <location filename="../../src/engraving/accessibility/accessibleitem.cpp" line="204"/>
         <source>invisible</source>
-        <translation>Onsigbaar</translation>
+        <translation>onsigbaar</translation>
     </message>
     <message>
         <location filename="../../src/engraving/accessibility/accessibleitem.cpp" line="206"/>
@@ -10876,7 +10880,7 @@ Riggel %1 op snare %2</translation>
         <location filename="../../src/engraving/dom/chordrest.cpp" line="519"/>
         <source>%1 note tuplet</source>
         <extracomment>%1 is tuplet ratio numerator (i.e. the number of notes in the tuplet)</extracomment>
-        <translation>%-noot onreëlmatige nootgroep</translation>
+        <translation>%1-noot onreëlmatige nootgroep</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/chordrest.cpp" line="529"/>
@@ -10964,7 +10968,7 @@ Riggel %1 op snare %2</translation>
         <location filename="../../src/engraving/dom/fret.cpp" line="1274"/>
         <source>%n dot(s) on fret(s) %1</source>
         <extracomment>Omit the &quot;%n &quot; for the singular translation (and the &quot;(s)&quot; too)</extracomment>
-        <translation><numerusform>%n punt(e) op riggel(s) %1</numerusform><numerusform>%n punt(e) op riggel(s) %1</numerusform></translation>
+        <translation><numerusform>%n punt op riggel(s) %1</numerusform><numerusform>%n punte op riggel(s) %1</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/fret.cpp" line="1286"/>
@@ -10999,7 +11003,7 @@ Riggel %1 op snare %2</translation>
     <message numerus="yes">
         <location filename="../../src/engraving/dom/fret.cpp" line="1316"/>
         <source>%n string(s) total</source>
-        <translation><numerusform>%n snaar(e) in totaal</numerusform><numerusform>%n snaar(e) in totaal</numerusform></translation>
+        <translation><numerusform>%n snaar in totaal</numerusform><numerusform>%n snare in totaal</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/harmony.cpp" line="1290"/>
@@ -11491,7 +11495,7 @@ Riggel %1 op snare %2</translation>
     <message>
         <location filename="../../src/engraving/engravingerrors.h" line="69"/>
         <source>File “%1” not found</source>
-        <translation>Lêer &quot;%1&quot; nie gevind nie.</translation>
+        <translation>Lêer “%1” nie gevind nie</translation>
     </message>
     <message>
         <location filename="../../src/engraving/engravingerrors.h" line="72"/>
@@ -16009,7 +16013,7 @@ Riggel %1 op snare %2</translation>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="1125"/>
         <source>4-shape (Walker)</source>
-        <translation>4-vorm (loper)</translation>
+        <translation>4-vorm (Walker)</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="1126"/>
@@ -16024,7 +16028,7 @@ Riggel %1 op snare %2</translation>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="1128"/>
         <source>7-shape (Walker)</source>
-        <translation>7-vorm (loper)</translation>
+        <translation>7-vorm (Walker)</translation>
     </message>
 </context>
 <context>
@@ -17288,7 +17292,7 @@ Riggel %1 op snare %2</translation>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="312"/>
         <source>invisible</source>
-        <translation>Onsigbaar</translation>
+        <translation>onsigbaar</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="315"/>
@@ -17908,7 +17912,7 @@ Riggel %1 op snare %2</translation>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="460"/>
         <source>first system indentation</source>
-        <translation type="unfinished"/>
+        <translation>inkeping van eerste stelsel</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="462"/>
@@ -18688,17 +18692,17 @@ Riggel %1 op snare %2</translation>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="3516"/>
         <source>Combining raise by one 23-limit comma</source>
-        <translation>Kombineer styging met een  23-limiet komma</translation>
+        <translation>Kombineer styging met een 23-limiet komma</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="3518"/>
         <source>Combining raise by one 31-limit schisma</source>
-        <translation>Kombineer styging met een  31-limiet skisma</translation>
+        <translation>Kombineer styging met een 31-limiet skisma</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="3523"/>
         <source>Combining raise by one 53-limit comma</source>
-        <translation>Kombineer styging met een  53-limiet komma</translation>
+        <translation>Kombineer styging met een 53-limiet komma</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="3526"/>
@@ -20720,7 +20724,7 @@ Riggel %1 op snare %2</translation>
     <name>global</name>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/AboutDialog.qml" line="158"/>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="286"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="279"/>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/InstrumentsDialog.qml" line="114"/>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/SelectMeasuresCountDialog.qml" line="107"/>
         <location filename="../../src/playback/qml/MuseScore/Playback/SoundProfilesDialog.qml" line="261"/>
@@ -20748,7 +20752,7 @@ Riggel %1 op snare %2</translation>
     <message>
         <location filename="../../src/framework/cloud/qml/Muse/Cloud/CloudScoresView.qml" line="248"/>
         <location filename="../../src/framework/learn/qml/Muse/Learn/internal/Playlist.qml" line="142"/>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="202"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="206"/>
         <location filename="../../src/project/internal/deletecloudscorescenario.cpp" line="73"/>
         <location filename="../../src/project/tests/deletecloudscorescenario_tests.cpp" line="248"/>
         <source>Please check your internet connection or try again later.</source>
@@ -21236,10 +21240,10 @@ Riggel %1 op snare %2</translation>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/PercussionPanelPadSwapDialog.qml" line="211"/>
         <source>This setting can be changed at any time in Preferences</source>
-        <translation type="unfinished"/>
+        <translation>Dié instelling kan enige tyd onder Voorkeure verander word</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="215"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="219"/>
         <location filename="../../src/palette/qml/MuseScore/Palette/PalettesPanel.qml" line="129"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/TitleListView.qml" line="129"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreGridItem.qml" line="384"/>
@@ -21253,20 +21257,20 @@ Riggel %1 op snare %2</translation>
         <location filename="../../src/playback/qml/MuseScore/Playback/internal/AudioProcessingProgressBar.qml" line="89"/>
         <source>Processing %1%…</source>
         <extracomment>%1 will be replaced with percentage (i.e. if it is replaced with 50, the string will read &quot;Processing 50%…&quot;)</extracomment>
-        <translation type="unfinished"/>
+        <translation>Verwerking %1%…</translation>
     </message>
     <message>
         <location filename="../../src/playback/qml/MuseScore/Playback/internal/AudioProcessingProgressBar.qml" line="90"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreListItem.qml" line="156"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreProcessingPlaceholder.qml" line="80"/>
         <source>Processing…</source>
-        <translation>Prosesseer…</translation>
+        <translation>Verwerk tans…</translation>
     </message>
     <message>
         <location filename="../../src/playback/qml/MuseScore/Playback/internal/AudioProcessingProgressBar.qml" line="92"/>
         <source>%1%</source>
         <extracomment>%1 will be replaced with percentage (i.e. if it is replaced with 50, the string will read &quot;50%&quot;)</extracomment>
-        <translation type="unfinished"/>
+        <translation>%1%</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/AutoSaveSection.qml" line="73"/>
@@ -21334,7 +21338,7 @@ Riggel %1 op snare %2</translation>
     <message numerus="yes">
         <location filename="../../src/framework/global/dataformatter.cpp" line="53"/>
         <source>%n day(s) ago</source>
-        <translation><numerusform>%n dag(e) gelede</numerusform><numerusform>%n dag(e) gelede</numerusform></translation>
+        <translation><numerusform>%n dag gelede</numerusform><numerusform>%n dae gelede</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/framework/global/dataformatter.cpp" line="59"/>
@@ -21344,7 +21348,7 @@ Riggel %1 op snare %2</translation>
     <message numerus="yes">
         <location filename="../../src/framework/global/dataformatter.cpp" line="63"/>
         <source>%n week(s) ago</source>
-        <translation><numerusform>%n week(e) gelede</numerusform><numerusform>%n week(e) gelede</numerusform></translation>
+        <translation><numerusform>%n week gelede</numerusform><numerusform>%n weke gelede</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/framework/global/dataformatter.cpp" line="71"/>
@@ -21354,7 +21358,7 @@ Riggel %1 op snare %2</translation>
     <message numerus="yes">
         <location filename="../../src/framework/global/dataformatter.cpp" line="75"/>
         <source>%n month(s) ago</source>
-        <translation><numerusform>%n maand(e) gelede</numerusform><numerusform>%n maand(e) gelede</numerusform></translation>
+        <translation><numerusform>%n maand gelede</numerusform><numerusform>%n maande gelede</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/framework/global/dataformatter.cpp" line="80"/>
@@ -21492,7 +21496,7 @@ Riggel %1 op snare %2</translation>
         <location filename="../../src/notationscene/widgets/pagesettings.cpp" line="170"/>
         <source>in</source>
         <comment>abbreviation of inch</comment>
-        <translation type="unfinished"/>
+        <translation>dm.</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/realizeharmonydialog.cpp" line="91"/>
@@ -21547,7 +21551,7 @@ Riggel %1 op snare %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/DeleteCloudScoreDialog.qml" line="121"/>
         <source>Go back</source>
-        <translation type="unfinished"/>
+        <translation>Gaan terug</translation>
     </message>
 </context>
 <context>
@@ -22822,7 +22826,7 @@ Riggel %1 op snare %2</translation>
     <message>
         <location filename="../../src/importexport/midi/internal/midiimport/importmidi.cpp" line="1273"/>
         <source>Import MIDI</source>
-        <translation>Voer MINI in</translation>
+        <translation>Voer MIDI in</translation>
     </message>
     <message>
         <location filename="../../src/importexport/midi/internal/midiimport/importmidi.cpp" line="1274"/>
@@ -25045,7 +25049,7 @@ opslagmaat</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ornaments/OrnamentSettings.qml" line="86"/>
         <source>Interval</source>
-        <translation>interval</translation>
+        <translation>Interval</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ornaments/OrnamentSettings.qml" line="122"/>
@@ -25178,7 +25182,7 @@ opslagmaat</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/sectionbreaks/SectionBreakSettings.qml" line="85"/>
         <source>Indent first system of new section</source>
-        <translation type="unfinished"/>
+        <translation>Keep eerste stelsel op nuwe afdeling in</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/sectionbreaks/SectionBreakSettings.qml" line="95"/>
@@ -25243,7 +25247,7 @@ opslagmaat</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/stafftype/StaffTypeSettings.qml" line="198"/>
         <source>4-shape (Walker)</source>
-        <translation>4-vorm (loper)</translation>
+        <translation>4-vorm (Walker)</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/stafftype/StaffTypeSettings.qml" line="199"/>
@@ -25258,7 +25262,7 @@ opslagmaat</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/stafftype/StaffTypeSettings.qml" line="201"/>
         <source>7-shape (Walker)</source>
-        <translation>7-vorm (loper)</translation>
+        <translation>7-vorm (Walker)</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/stafftype/StaffTypeSettings.qml" line="220"/>
@@ -25337,7 +25341,7 @@ opslagmaat</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/timesignatures/TimeSignatureSettings.qml" line="146"/>
         <source>Time signature properties</source>
-        <translation>Tydmaatteken-eienskappe…</translation>
+        <translation>Tydmaatteken-eienskappe</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/tremolobars/TremoloBarSettings.qml" line="58"/>
@@ -25677,7 +25681,7 @@ opslagmaat</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textstylepopup/TextStylePopup.qml" line="380"/>
         <source>Line spacing:</source>
-        <translation>Lynspasiëring</translation>
+        <translation>Lynspasiëring:</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textstylepopup/TextStylePopup.qml" line="424"/>
@@ -25731,7 +25735,7 @@ opslagmaat</translation>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/general/playback/internal/gradualtempochangeplaybackmodel.cpp" line="54"/>
         <source>Ease in</source>
         <comment>gradual tempo change method</comment>
-        <translation>Geleidelik toeneem:</translation>
+        <translation>Geleidelik toename</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/general/playback/internal/gradualtempochangeplaybackmodel.cpp" line="55"/>
@@ -26204,7 +26208,7 @@ opslagmaat</translation>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/noteheads/noteheadsettingsmodel.cpp" line="246"/>
         <source>4-shape (Walker)</source>
         <comment>notehead scheme</comment>
-        <translation>4-vorm (loper)</translation>
+        <translation>4-vorm (Walker)</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/noteheads/noteheadsettingsmodel.cpp" line="247"/>
@@ -26222,7 +26226,7 @@ opslagmaat</translation>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/noteheads/noteheadsettingsmodel.cpp" line="249"/>
         <source>7-shape (Walker)</source>
         <comment>notehead scheme</comment>
-        <translation>7-vorm (loper)</translation>
+        <translation>7-vorm (Walker)</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/notesettingsproxymodel.cpp" line="42"/>
@@ -26928,7 +26932,7 @@ Daarbenewens bied Mastering MuseScore ’n ondersteunende gemeenskap van musikan
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="197"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="201"/>
         <source>Sorry, we are unable to load these sounds right now</source>
         <translation>Jammer, ons kan nie nou hierdie klanke laai nie</translation>
     </message>
@@ -26950,67 +26954,67 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="90"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="91"/>
         <source>Open MuseHub</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="92"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="93"/>
         <source>To load MuseSounds, open MuseHub and check that you’re running the latest version. Update if needed and restart your machine.
 
 If the issue persists, follow the steps at the troubleshooting link below.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="103"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="104"/>
         <source>MuseSounds could not be loaded</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="122"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="150"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="123"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="152"/>
         <source>Not now</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="126"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="154"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="127"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="156"/>
         <source>Quit &amp; launch MuseSounds Manager</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="128"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="129"/>
         <source>To apply this update, MuseScore Studio will need to close briefly and MuseSounds Manager will open. Your MuseSounds libraries won’t work until the update is complete.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="132"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="161"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="134"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="163"/>
         <source>Quit &amp; launch MuseHub</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="134"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="136"/>
         <source>To apply this update, MuseScore Studio will need to close briefly and MuseHub will open. Your MuseSounds libraries won’t work until the update is complete.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="138"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="140"/>
         <source>MuseSounds needs an update</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="156"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="158"/>
         <source>To keep MuseSounds running smoothly, MuseScore Studio needs to close briefly so MuseSounds Manager can apply the update. You’ll need to restart MuseScore Studio when the update is complete.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="163"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="165"/>
         <source>To keep MuseSounds running smoothly, MuseScore Studio needs to close briefly so MuseHub can apply the update. You’ll be prompted to relaunch MuseScore Studio when it’s ready.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="168"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="170"/>
         <source>An update for MuseSounds is available</source>
         <translation type="unfinished"/>
     </message>
@@ -27025,7 +27029,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesoundsconfiguration.cpp" line="62"/>
+        <location filename="../../src/musesounds/internal/musesoundsconfiguration.cpp" line="86"/>
         <source>Show occasional MuseHub promotions</source>
         <translation type="unfinished"/>
     </message>
@@ -27797,7 +27801,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/FretboardsPage.qml" line="194"/>
         <source>Appearance:</source>
-        <translation>Voorkoms</translation>
+        <translation>Voorkoms:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/FretboardsPage.qml" line="198"/>
@@ -27929,7 +27933,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/RepeatPage.qml" line="61"/>
         <source>Number position:</source>
-        <translation>Nommerposisie</translation>
+        <translation>Nommerposisie:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/RepeatPage.qml" line="71"/>
@@ -28632,7 +28636,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message numerus="yes">
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/elementpopups/stringtuningssettingsmodel.cpp" line="263"/>
         <source>%n string(s)</source>
-        <translation><numerusform>%n snaar(e)</numerusform><numerusform>%n snaar(e)</numerusform></translation>
+        <translation><numerusform>%n snaar</numerusform><numerusform>%n snare</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/notationcontextmenumodel.cpp" line="121"/>
@@ -30416,7 +30420,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/PercussionPanel.qml" line="421"/>
         <source>Add row</source>
-        <translation type="unfinished"/>
+        <translation>Voeg ry by</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/PercussionPanel.qml" line="443"/>
@@ -30939,7 +30943,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/palette/qml/MuseScore/Palette/PaletteCellPropertiesDialog.qml" line="132"/>
         <source>Content scale</source>
-        <translation>Inhoudskaal:</translation>
+        <translation>Inhoudskaal</translation>
     </message>
     <message>
         <location filename="../../src/palette/qml/MuseScore/Palette/PaletteCellPropertiesDialog.qml" line="149"/>
@@ -30949,12 +30953,12 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/palette/qml/MuseScore/Palette/PalettePropertiesDialog.qml" line="34"/>
         <source>Palette properties</source>
-        <translation>Palet-eienskappe…</translation>
+        <translation>Palet-eienskappe</translation>
     </message>
     <message>
         <location filename="../../src/palette/qml/MuseScore/Palette/PalettePropertiesDialog.qml" line="88"/>
         <source>Cell size</source>
-        <translation>Selgrootte:</translation>
+        <translation>Selgrootte</translation>
     </message>
     <message>
         <location filename="../../src/palette/qml/MuseScore/Palette/PalettePropertiesDialog.qml" line="100"/>
@@ -30969,7 +30973,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/palette/qml/MuseScore/Palette/PalettePropertiesDialog.qml" line="130"/>
         <source>Element offset</source>
-        <translation>Elementverplasing:</translation>
+        <translation>Elementverplasing</translation>
     </message>
     <message>
         <location filename="../../src/palette/qml/MuseScore/Palette/PalettePropertiesDialog.qml" line="146"/>
@@ -30998,7 +31002,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
 failed.</source>
         <translation>Skryf van paletlêer
 %1
-het misluk: </translation>
+het misluk.</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/palettecompat.cpp" line="340"/>
@@ -31845,7 +31849,7 @@ het misluk: </translation>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="839"/>
         <source>Do you want to restore this palette to its default state? All changes to this palette will be lost.</source>
-        <translation>Wil jy hierdie palet herstel na sy verstektoestand? Alle wysings aan hierdie palet sal verloor word. </translation>
+        <translation>Wil jy hierdie palet herstel na sy verstektoestand? Alle wysigings aan hierdie palet sal verloor word.</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="906"/>
@@ -31887,7 +31891,7 @@ het misluk: </translation>
     <message>
         <location filename="../../src/palette/qml/MuseScore/Palette/internal/palettespanelcontextmenumodel.cpp" line="165"/>
         <source>Collapse all palettes</source>
-        <translation>Tema:</translation>
+        <translation>Voue alle palette in</translation>
     </message>
     <message>
         <location filename="../../src/palette/widgets/customizekitdialog.cpp" line="602"/>
@@ -33751,28 +33755,28 @@ oop te maak, het misluk: %2</translation>
         <translation>Kry nog klanke</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="394"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="391"/>
         <source>SoundFonts</source>
         <translation>SoundFonts</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="437"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="434"/>
         <source>Bank %1, preset %2</source>
         <translation>Bank %1, voorinstelling %2</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="492"/>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="557"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="489"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="554"/>
         <source>Choose automatically</source>
         <translation>Kies outomaties</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="538"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="535"/>
         <source>Preset %1</source>
         <translation>Voorafingestelde %1</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="548"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="545"/>
         <source>Bank %1</source>
         <translation>Bank %1</translation>
     </message>
@@ -34077,7 +34081,7 @@ oop te maak, het misluk: %2</translation>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/FFmpegSection.qml" line="60"/>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/FoldersSection.qml" line="63"/>
         <source>Choose %1 folder</source>
-        <translation>Kies %-vouer</translation>
+        <translation>Kies %1-gids</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/FFmpegSection.qml" line="63"/>
@@ -35726,7 +35730,7 @@ oop te maak, het misluk: %2</translation>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="600"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="611"/>
         <source>This file is too large</source>
-        <translation type="unfinished"/>
+        <translation>Dié leer is te groot</translation>
     </message>
     <message>
         <source>Make sure you’re importing a suitable PDF, image or MP3 file.</source>
@@ -35766,7 +35770,7 @@ oop te maak, het misluk: %2</translation>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="473"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="573"/>
         <source>This file type is not compatible</source>
-        <translation type="unfinished"/>
+        <translation>Die lêertipe is nie versoenbaar nie</translation>
     </message>
     <message>
         <source>Make sure you’ve selected a PDF, image or MP3 file.</source>
@@ -37295,7 +37299,7 @@ oop te maak, het misluk: %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/AskSaveLocationTypeDialog.qml" line="97"/>
         <source>If you prefer to save your files on your computer, you can do that here.</source>
-        <translation>As jy verkies om jou lêers na jou rekenaar te stoor, kan jy dit hier doen</translation>
+        <translation>As jy verkies om jou lêers na jou rekenaar te stoor, kan jy dit hier doen.</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/AskSaveLocationTypeDialog.qml" line="104"/>
@@ -37686,19 +37690,19 @@ oop te maak, het misluk: %2</translation>
     <message>
         <location filename="../../src/framework/midiremote/qml/Muse/MidiRemote/EditMidiMappingDialog.qml" line="94"/>
         <source>Press a key or adjust a control on your MIDI device to assign it to this action.</source>
-        <translation>Druk ’n toets of pas ’n kontrole op u NIDI-toestel aan om dit aan hierdie aksie toe te wys.</translation>
+        <translation>Druk ’n toets of pas ’n kontrole op u MIDI-toestel aan om dit aan hierdie aksie toe te wys.</translation>
     </message>
     <message>
         <location filename="../../src/framework/midiremote/qml/Muse/MidiRemote/EditMidiMappingDialog.qml" line="103"/>
         <source>MIDI mapping:</source>
-        <translation>MIDI-kartering</translation>
+        <translation>MIDI-kartering:</translation>
     </message>
     <message>
         <location filename="../../src/framework/midiremote/qml/Muse/MidiRemote/EditMidiMappingDialog.qml" line="118"/>
         <location filename="../../src/framework/midiremote/qml/Muse/MidiRemote/editmidimappingmodel.cpp" line="59"/>
         <source>Waiting…</source>
         <extracomment>The app is waiting for the user to trigger a valid MIDI remote event</extracomment>
-        <translation>Wag tans</translation>
+        <translation>Wag tans…</translation>
     </message>
     <message>
         <location filename="../../src/framework/shortcuts/qml/Muse/Shortcuts/EditShortcutDialogContent.qml" line="98"/>
@@ -38665,7 +38669,7 @@ oop te maak, het misluk: %2</translation>
     <message numerus="yes">
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="1205"/>
         <source>Drag element(s)</source>
-        <translation><numerusform>Sleep element(e)</numerusform><numerusform>Sleep element(e)</numerusform></translation>
+        <translation><numerusform>Sleep element</numerusform><numerusform>Sleep elemente</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="1963"/>
@@ -39601,12 +39605,12 @@ oop te maak, het misluk: %2</translation>
     <message>
         <location filename="../../src/framework/workspace/qml/Muse/Workspace/newworkspacemodel.cpp" line="75"/>
         <source>A workspace with the name “%1” already exists. Please choose a different name.</source>
-        <translation>’n Werkruimte met die naam &apos;%1&apos; bestaan reeds. Kies asb. ’n ander naam.</translation>
+        <translation>’n Werkruimte met die naam “%1” bestaan reeds. Kies asb. ’n ander naam.</translation>
     </message>
     <message>
         <location filename="../../src/framework/workspace/qml/Muse/Workspace/newworkspacemodel.cpp" line="82"/>
         <source>“%1” cannot be used as a workspace name. Please choose a different name.</source>
-        <translation>&apos;%1&apos; kan nie as werkruimtenaam gebruik word nie. Kies asb. ’n ander naam.</translation>
+        <translation>“%1” kan nie as werkruimtenaam gebruik word nie. Kies asb. ’n ander naam.</translation>
     </message>
     <message>
         <location filename="../../src/framework/workspace/qml/Muse/Workspace/workspacelistmodel.cpp" line="225"/>
