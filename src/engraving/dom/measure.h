@@ -356,6 +356,7 @@ public:
     bool isMeasureRepeatGroup(staff_idx_t staffIdx) const;
     bool isMeasureRepeatGroupWithNextM(staff_idx_t staffIdx) const;
     bool isMeasureRepeatGroupWithPrevM(staff_idx_t staffIdx) const;
+    bool measureRepeatKeepsWithNext() const;
     Measure* firstOfMeasureRepeatGroup(staff_idx_t staffIdx) const;     // used to find beginning of group
     MeasureRepeat* measureRepeatElement(staff_idx_t staffIdx) const;    // get measure repeat element from anywhere within group
     int measureRepeatNumMeasures(staff_idx_t staffIdx) const;

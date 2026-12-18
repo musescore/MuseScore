@@ -417,6 +417,10 @@
         </Measure>
       <Measure>
         <eid>T_T</eid>
+        <LayoutBreak>
+          <eid>U_U</eid>
+          <subtype>nobreak</subtype>
+          </LayoutBreak>
         <voice>
           <Rest>
             <eid>fE_fE</eid>

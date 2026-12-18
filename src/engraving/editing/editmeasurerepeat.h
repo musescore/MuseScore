@@ -37,6 +37,7 @@ class EditMeasureRepeat
 public:
     static void addMeasureRepeat(Transaction& tx, Score* score, Measure* firstMeasure, int numMeasures, staff_idx_t staffIdx);
     static bool makeMeasureRepeatGroup(Transaction& tx, Score* score, Measure* firstMeasure, int numMeasures, staff_idx_t staffIdx);
+    static void removeBreaksInsideGroup(const Measure* firstMeasure, int numMeasures, staff_idx_t staffIdx);
 
     //! Whether adding a measure repeat replaces the contents of the measures
     static bool addingReplacesContents(Measure* firstMeasure, int numMeasures, staff_idx_t staffIdx);

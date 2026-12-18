@@ -95,6 +95,23 @@
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
 
+// A measure that must stay on the same system as the next one.
+// A break or the start or end of a lock splits a measure repeat group.
+static bool keepWithNext(const MeasureBase* mb)
+{
+    if (mb->noBreak()) {
+        return true;
+    }
+    if (mb->lineBreak() || mb->pageBreak() || mb->sectionBreak() || mb->isEndOfSystemLock() || mb->isEndOfPageLock()) {
+        return false;
+    }
+    const MeasureBase* next = mb->nextMM();
+    if (next && (next->isStartOfSystemLock() || next->isStartOfPageLock())) {
+        return false;
+    }
+    return mb->isMeasure() && toMeasure(mb)->measureRepeatKeepsWithNext();
+}
+
 //---------------------------------------------------------
 //   collectSystem
 //---------------------------------------------------------
@@ -198,7 +215,7 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
 
             MeasureLayout::createEndBarLines(m, true, ctx);
 
-            if (m->noBreak() || systemLock) {
+            if (keepWithNext(m) || systemLock) {
                 MeasureLayout::removeSystemTrailer(m, ctx);
             } else {
                 MeasureLayout::addSystemTrailer(m, m->nextMeasure(), ctx);
@@ -223,12 +240,12 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
         }
 
         bool doBreak = !systemLock && system->measures().size() > 1 && curSysWidth > targetSystemWidth
-                       && !ctx.state().prevMeasure()->noBreak();
+                       && !keepWithNext(ctx.state().prevMeasure());
         if (doBreak) {
             breakMeasure = ctx.mutState().curMeasure();
             system->removeLastMeasure();
             ctx.mutState().curMeasure()->setSystem(oldSystem);
-            while (ctx.state().prevMeasure() && ctx.state().prevMeasure()->noBreak() && system->measures().size() > 1) {
+            while (ctx.state().prevMeasure() && keepWithNext(ctx.state().prevMeasure()) && system->measures().size() > 1) {
                 ctx.mutState().setTick(ctx.state().tick() - ctx.state().curMeasure()->ticks());
                 if (ctx.state().curMeasure()->isMeasure()) {
                     ctx.mutState().setMeasureNumber(toMeasure(ctx.state().curMeasure())->measureNumber());
@@ -322,12 +339,12 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
                     }
                 }
             }
-            if (!ctx.state().curMeasure()->noBreak()) {
+            if (!keepWithNext(ctx.state().curMeasure())) {
                 // current measure is not a nobreak,
                 // so next measure could possibly start a system
                 prevMeasureState.curHeader = nmb->header();
             }
-            if (!nmb->noBreak()) {
+            if (!keepWithNext(nmb)) {
                 // next measure is not a nobreak
                 // so it could possibly end a system
                 prevMeasureState.curTrailer = nmb->trailer();
@@ -376,7 +393,7 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
                 }
                 for (;;) {
                     // TODO: what if the nobreak group takes the entire system - is this correct?
-                    if (prevMeasureState.curTrailer && !m->noBreak()) {
+                    if (prevMeasureState.curTrailer && !keepWithNext(m)) {
                         MeasureLayout::addSystemTrailer(m, m->nextMeasure(), ctx);
                     } else {
                         MeasureLayout::removeSystemTrailer(m, ctx);
@@ -391,7 +408,7 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
                     BeamLayout::restoreBeams(m, ctx);
                     SystemLayout::restoreOldSystemLayout(m->system(), ctx);
 
-                    if (m == nm || !m->noBreak()) {
+                    if (m == nm || !keepWithNext(m)) {
                         break;
                     }
                     m = m->nextMeasure();

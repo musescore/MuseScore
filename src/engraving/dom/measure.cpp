@@ -71,6 +71,7 @@
 #include "score.h"
 #include "segment.h"
 #include "select.h"
+#include "sharedpart.h"
 #include "sig.h"
 #include "spacer.h"
 #include "staff.h"
@@ -2988,6 +2989,35 @@ bool Measure::isMeasureRepeatGroupWithNextM(staff_idx_t staffIdx) const
 bool Measure::isMeasureRepeatGroupWithPrevM(staff_idx_t staffIdx) const
 {
     return measureRepeatCount(staffIdx) > 1;
+}
+
+//---------------------------------------------------------
+//   isShownInScore
+//    shown on its own staves, or on the shared staves its instrument is combined onto
+//---------------------------------------------------------
+
+static bool isShownInScore(const Staff* staff)
+{
+    const Part* part = staff->part();
+    const SharedPart* sharedPart = part->sharedPart();
+    const bool partShown = sharedPart && sharedPart->enabled() ? sharedPart->show() : part->show();
+    return partShown && staff->visible();
+}
+
+//---------------------------------------------------------
+//   measureRepeatKeepsWithNext
+//    true if a measure repeat group on any shown staff continues
+//    into the next measure, which keeps them on the same system
+//---------------------------------------------------------
+
+bool Measure::measureRepeatKeepsWithNext() const
+{
+    for (staff_idx_t staffIdx = 0; staffIdx < m_mstaves.size(); ++staffIdx) {
+        if (isShownInScore(score()->staff(staffIdx)) && isMeasureRepeatGroupWithNextM(staffIdx)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 //---------------------------------------------------------
