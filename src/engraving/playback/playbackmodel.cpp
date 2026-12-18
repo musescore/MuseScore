@@ -323,7 +323,7 @@ void PlaybackModel::triggerEventsForItems(const std::vector<const EngravingItem*
 
     const RepeatList& repeats = repeatList();
     const int firstItemUtick = repeats.tick2utick(items.front()->tick().ticks());
-    const track_idx_t firstItemTrackIdx = items.front()->track();
+    const track_idx_t firstItemTrackIdx = items.front()->originTrack();
     constexpr timestamp_t timestamp = 0;
 
     PlaybackEventsMap result;
@@ -351,7 +351,7 @@ void PlaybackModel::triggerEventsForItems(const std::vector<const EngravingItem*
         if (m_useScoreDynamicsForOffstreamPlayback) {
             if (!item->isNote() || toNote(item)->userVelocity() == 0) {
                 const int utick = repeats.tick2utick(item->tick().ticks());
-                dynamicLevel = m_playbackCtx->appliableDynamicLevel(item->track(), utick);
+                dynamicLevel = m_playbackCtx->appliableDynamicLevel(item->originTrack(), utick);
             }
         }
 
@@ -435,6 +435,9 @@ void PlaybackModel::updateSetupData()
     std::string scoreId = scoreEID.toStdString();
 
     for (const Part* part : m_score->parts()) {
+        if (part->isSharedPart()) {
+            continue;
+        }
         for (const auto& pair : part->instruments()) {
             InstrumentTrackId trackId = idKey(part->id(), pair.second->id());
             if (!trackId.isValid() || muse::contains(m_playbackDataMap, trackId)) {
@@ -464,6 +467,9 @@ void PlaybackModel::updateContext(const track_idx_t trackFrom, const track_idx_t
     m_playbackCtx->update(trackFrom, trackTo, tickFrom, tickTo, m_expandRepeats);
 
     for (const Part* part : m_score->parts()) {
+        if (part->isSharedPart()) {
+            continue;
+        }
         const TrackRange trackRange = part->trackRange();
         if (trackTo <= trackRange.startTrack || trackFrom >= trackRange.endTrack) {
             continue;
@@ -649,7 +655,7 @@ void PlaybackModel::updateEvents(const int tickFrom, const int tickTo, const tra
     TRACEFUNC;
 
     std::set<staff_idx_t> staffToProcessIdxSet = m_score->staffIdxSetFromRange(trackFrom, trackTo, [](const Staff& staff) {
-        return staff.isPrimaryStaff(); // skip linked staves
+        return staff.isPrimaryStaff() && !staff.part()->isSharedPart(); // skip linked and shared staves
     });
 
     const ArticulationsProfilePtr metronomeProfile = defaultActiculationProfile(METRONOME_TRACK_ID);
@@ -870,6 +876,9 @@ void mu::engraving::PlaybackModel::removeEventsFromRange(const track_idx_t track
                                                          ChangedTrackIdSet* trackChanges)
 {
     for (const Part* part : m_score->parts()) {
+        if (part->isSharedPart()) {
+            continue;
+        }
         const TrackRange trackRange = part->trackRange();
         if (trackRange.startTrack > trackTo || trackRange.endTrack <= trackFrom) {
             continue;
@@ -1160,7 +1169,7 @@ const RepeatList& PlaybackModel::repeatList() const
 InstrumentTrackId PlaybackModel::idKey(const EngravingItem* item) const
 {
     if (item->isHarmony()) {
-        return chordSymbolsTrackId(item->part()->id());
+        return chordSymbolsTrackId(item->originPart()->id());
     }
 
     return makeInstrumentTrackId(item);

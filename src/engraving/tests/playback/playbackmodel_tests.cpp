@@ -34,6 +34,8 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/chord.h"
 
+#include "engraving/editing/editstavesharing.h"
+#include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transaction/undoablecommand.h"
 
 #include "engraving/playback/playbackmodel.h"
@@ -1466,6 +1468,51 @@ TEST_F(Engraving_PlaybackModelTests, Score_Changes_Track_Range)
     // [THEN] All tracks are re-rendered
     EXPECT_TRUE(muse::contains(changedTracks, firstTrackId));
     EXPECT_TRUE(muse::contains(changedTracks, lastTrackId));
+
+    delete score;
+}
+
+/**
+ * @brief PlaybackModelTests_Shared_Staves
+ * @details Two flutes share a stave. The flutes keep their tracks, and the shared part must not get tracks of its own
+ */
+TEST_F(Engraving_PlaybackModelTests, Shared_Staves)
+{
+    // [GIVEN] Two flutes
+    MasterScore* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "shared_staves/shared_staves.mscx");
+
+    ASSERT_TRUE(score);
+    ASSERT_EQ(score->parts().size(), 2);
+
+    const Part* flute1 = score->parts().at(0);
+    const Part* flute2 = score->parts().at(1);
+
+    // [GIVEN] Stave sharing is enabled
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Enable stave sharing"), [&](Transaction& tx) {
+        EditStaveSharing::toggleStaveSharing(tx, score, true);
+    });
+
+    const std::vector<Part*>& parts = score->parts();
+    const auto sharedPartIt = std::find_if(parts.cbegin(), parts.cend(), [](const Part* part) { return part->isSharedPart(); });
+    ASSERT_NE(sharedPartIt, parts.cend());
+    const Part* sharedPart = *sharedPartIt;
+
+    // [GIVEN] The articulation profiles repository will be returning required profiles
+    ON_CALL(*m_repositoryMock, defaultProfile(_)).WillByDefault(Return(m_defaultProfile));
+
+    // [WHEN] The playback model requested to be loaded
+    PlaybackModel model(modularity::globalCtx());
+    model.profilesRepository.set(m_repositoryMock);
+    model.load(score);
+
+    // [THEN] Both flutes have tracks, and the shared part has none
+    const InstrumentTrackIdSet trackIds = model.existingTrackIdSet();
+    EXPECT_TRUE(muse::contains(trackIds, InstrumentTrackId { flute1->id(), flute1->instrumentId() }));
+    EXPECT_TRUE(muse::contains(trackIds, InstrumentTrackId { flute2->id(), flute2->instrumentId() }));
+
+    for (const InstrumentTrackId& trackId : trackIds) {
+        EXPECT_NE(trackId.partId, sharedPart->id());
+    }
 
     delete score;
 }
