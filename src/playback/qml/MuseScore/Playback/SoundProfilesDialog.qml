@@ -247,6 +247,8 @@ StyledDialogView {
                 width: 160
 
                 accentButton: !activateButton.isProfileActive
+                //! NOTE: highlight the pressed "Reactivate" button the same way as the pressed accent "Activate" button
+                hoverHitColor: activateButton.accentButton || activateButton.mouseArea.pressed ? ui.theme.accentColor : ui.theme.buttonColor
                 visible: profilesListModel.isProfileEnabled(profilesListModel.currentlySelectedProfile)
                 text: activateButton.isProfileActive ? qsTrc("playback", "Reactivate this profile")
                                                      : qsTrc("playback", "Activate this profile")
