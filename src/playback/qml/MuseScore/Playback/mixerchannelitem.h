@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <QColor>
 #include <QObject>
 #include <qqmlintegration.h>
 
@@ -51,6 +52,7 @@ class MixerChannelItem : public QObject, public muse::async::Asyncable, public m
     Q_PROPERTY(bool outputOnly READ outputOnly CONSTANT)
 
     Q_PROPERTY(QString title READ title NOTIFY titleChanged)
+    Q_PROPERTY(QColor color READ color NOTIFY colorChanged)
 
     Q_PROPERTY(mu::playback::InputResourceItem * inputResourceItem READ inputResourceItem NOTIFY inputResourceItemChanged)
     Q_PROPERTY(
@@ -90,6 +92,7 @@ public:
         Metronome,
         Aux,
         Master,
+        Vca,
     };
     Q_ENUM(Type)
 
@@ -107,6 +110,7 @@ public:
     void setInstrumentTrackId(const engraving::InstrumentTrackId& instrumentTrackId);
 
     QString title() const;
+    QColor color() const;
 
     float leftChannelPressure() const;
     float rightChannelPressure() const;
@@ -151,6 +155,7 @@ public:
 
 public slots:
     void setTitle(QString title);
+    void setColor(const QColor& color);
 
     void setLeftChannelPressure(float leftChannelPressure);
     void setRightChannelPressure(float rightChannelPressure);
@@ -162,6 +167,7 @@ public slots:
 
 signals:
     void titleChanged(QString title);
+    void colorChanged();
 
     void leftChannelPressureChanged(float leftChannelPressure);
     void rightChannelPressureChanged(float rightChannelPressure);
@@ -239,6 +245,7 @@ protected:
     muse::audio::AutomatedControlParamsChanges m_automatedControlParamsChanges;
 
     QString m_title;
+    QColor m_color;
     bool m_outputOnly = false;
 
     float m_leftChannelPressure = 0.0;
@@ -247,5 +254,6 @@ protected:
     muse::ui::NavigationPanel* m_panel = nullptr;
 
     bool m_outputResourceItemsLoading = false;
+    bool m_auxSendItemsLoading = false;
 };
 }
