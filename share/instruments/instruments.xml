@@ -11914,10 +11914,12 @@
                         <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="marcato">
-                        <velocity>500</velocity>
+                        <velocity>137</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="sforzato">
-                        <velocity>130</velocity>
+                        <velocity>127</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <genre>marching</genre>
             </Instrument>
@@ -12061,10 +12063,12 @@
                         <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="marcato">
-                        <velocity>500</velocity>
+                        <velocity>137</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="sforzato">
-                        <velocity>130</velocity>
+                        <velocity>127</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <genre>marching</genre>
             </Instrument>
@@ -12320,10 +12324,12 @@
                         <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="marcato">
-                        <velocity>500</velocity>
+                        <velocity>137</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="sforzato">
-                        <velocity>130</velocity>
+                        <velocity>127</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <genre>marching</genre>
             </Instrument>
@@ -12480,10 +12486,12 @@
                         <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="marcato">
-                        <velocity>500</velocity>
+                        <velocity>137</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="sforzato">
-                        <velocity>130</velocity>
+                        <velocity>127</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <genre>marching</genre>
             </Instrument>
@@ -12639,10 +12647,12 @@
                         <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="marcato">
-                        <velocity>500</velocity>
+                        <velocity>137</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="sforzato">
-                        <velocity>130</velocity>
+                        <velocity>127</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <genre>marching</genre>
             </Instrument>
@@ -12798,10 +12808,12 @@
                         <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="marcato">
-                        <velocity>500</velocity>
+                        <velocity>137</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <Articulation name="sforzato">
-                        <velocity>130</velocity>
+                        <velocity>127</velocity>
+                        <gateTime>100</gateTime>
                   </Articulation>
                   <genre>marching</genre>
             </Instrument>
