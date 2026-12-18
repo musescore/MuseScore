@@ -86,20 +86,9 @@ bool AppshellCommandsController::eventFilter(QObject* watched, QEvent* event)
         return true;
     }
 
-    if (watched == qApp) {
-        if (event->type() == QEvent::FileOpen) {
-            const QFileOpenEvent* openEvent = static_cast<const QFileOpenEvent*>(event);
-            const QUrl url = openEvent->url();
-
-            if (openProjectScenario()->isUrlSupported(url)) {
-                if (startupScenario()->startupCompleted()) {
-                    commandDispatcher()->dispatch(project::OpenCommand { url.toString().toStdString(), {} });
-                } else {
-                    startupScenario()->setStartupScoreFile(project::ProjectFile { url });
-                }
-
-                return true;
-            }
+    if (watched == qApp && event->type() == QEvent::FileOpen) {
+        if (handleFileOpenEvent(static_cast<const QFileOpenEvent*>(event))) {
+            return true;
         }
     }
 
@@ -120,6 +109,31 @@ bool AppshellCommandsController::eventFilter(QObject* watched, QEvent* event)
     }
 
     return QObject::eventFilter(watched, event);
+}
+
+void AppshellCommandsController::processPendingEvents()
+{
+    for (const std::unique_ptr<QEvent>& event : applicationEventController()->takePendingEvents()) {
+        if (event->type() == QEvent::FileOpen) {
+            handleFileOpenEvent(static_cast<const QFileOpenEvent*>(event.get()));
+        }
+    }
+}
+
+bool AppshellCommandsController::handleFileOpenEvent(const QFileOpenEvent* event)
+{
+    const QUrl url = event->url();
+    if (!openProjectScenario()->isUrlSupported(url)) {
+        return false;
+    }
+
+    if (startupScenario()->startupCompleted()) {
+        commandDispatcher()->dispatch(project::OpenCommand { url.toString().toStdString(), {} });
+    } else {
+        startupScenario()->setStartupScoreFile(project::ProjectFile { url });
+    }
+
+    return true;
 }
 
 muse::async::Channel<DockName> AppshellCommandsController::dockToggleRequested() const
