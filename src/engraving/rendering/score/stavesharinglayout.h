@@ -37,7 +37,8 @@ public:
     static void updateNotationWithoutRecomputingTrackMap(Measure* measure, LayoutContext& ctx);
 
     static void updateEndOfSystemClefs(System* system, LayoutContext& ctx);
-    static void removeStaleRestateLabels(System* system, LayoutContext& ctx);
+    // Makes unison and non-unison labels. Must be called once the system's measures are final
+    static void updateStaveSharingLabels(System* system, LayoutContext& ctx);
 
     static void relayoutMeasuresOnTrackMapChanged(System* system, LayoutContext& ctx);
 
@@ -65,9 +66,6 @@ private:
 
         SharedPart* curSharedPart = nullptr;
         const StaveSharingState& curStaveSharingState(const Fraction& tick) const;
-        std::unordered_set<Note*> sharedUnisonNotes;
-        std::vector<StaveSharingLabel*> oldStaveSharingLabels;
-        std::vector<StaveSharingLabel*> updatedStaveSharingLabels;
         std::vector<StaveSharingChange*> oldStaveSharingChanges;
         std::vector<StaveSharingChange*> updatedStaveSharingChanges;
 
@@ -131,17 +129,22 @@ private:
     static void makeSharedAnnotations(StaveSharingContext& ctx);
     static void makeSharedSpanners(StaveSharingContext& ctx);
 
-    static void makeStaveSharingLabels(StaveSharingContext& ctx);
     enum class UnisonLabelState {
         NO_LABEL,
-        POSSIBLE_RESTATE,   // Same track as the previous unison, on the same system
         NEEDS_RESTATE,      // Same track as the previous unison, on a new system
         NEEDS_LABEL,        // Different track from the previous unison, or no previous unison
     };
-    static UnisonLabelState unisonNoteLabelState(Note* unisonNote, const MStyle& style);
-    static String formatUnisonLabel(Note* unisonNote, const SharedTrackMap& trackMap, bool isForNewSystem, const StaveSharingContext& ctx);
+    static UnisonLabelState unisonNoteLabelState(const Note* unisonNote, const MStyle& style);
+    static String formatUnisonLabel(const Note* unisonNote, const SharedTrackMap& trackMap, bool needsRestateOnNewSystem,
+                                    const Score* score, const MStyle& style);
     static String formatInstrumentChangeLabel(const InstrumentChange* originChange, const InstrumentChange* sharedChange,
                                               const StaveSharingContext& ctx);
+    static Note* findUnisonNote(const Chord* chord);
+    static UnisonLabelState nonUnisonLabelState(const Segment* seg, track_idx_t track, track_idx_t otherTrack, const SharedPart* sharedPart,
+                                                bool placeOnFirstNote, const MStyle& style);
+    static String formatOnStaffNumerals(const std::vector<const Instrument*>& instruments, const MStyle& style);
+    static String formatNonUnisonLabel(track_idx_t nonUnisonTrack, const SharedTrackMap& trackMap, bool needsRestateOnNewSystem,
+                                       const Score* score, const MStyle& style);
 
     static void makeStaveSharingChanges(StaveSharingContext& ctx);
 
