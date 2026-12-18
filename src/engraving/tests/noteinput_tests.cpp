@@ -183,3 +183,32 @@ TEST_F(Engraving_NoteInputTests, insertAfterNoteBeyondScoreGrowsMeasure)
     EXPECT_EQ(added->ticks(), Fraction(5, 4));
     EXPECT_EQ(rhythm(added), "4 4 r4 r2");
 }
+
+TEST_F(Engraving_NoteInputTests, resolvePitchBeyondScoreUsesLastNote)
+{
+    // [GIVEN] A last measure ending on C5 preceded by C4, and the input position past the end of the score
+    InputState& is = m_score->inputState();
+    is.setSegment(m_score->lastMeasure()->first(SegmentType::ChordRest));
+    m_score->transactionManager()->transaction(TranslatableString::untranslatable("Note input tests"), [&](Transaction& tx) {
+        for (int pitch : { 60, 60, 60, 72 }) {
+            NoteVal nval(pitch);
+            NoteInput::addPitch(tx, m_score, nval, false);
+        }
+    });
+    ASSERT_TRUE(is.beyondScore());
+
+    // [WHEN] Note B (step 6) is resolved and entered beyond the score
+    NoteInputParams params;
+    ASSERT_TRUE(NoteInput::resolveNoteInputParams(m_score, 6, false, params));
+    EXPECT_EQ(params.step, 5 * 7 + 6);
+
+    is.setNoteEntryMethod(NoteEntryMethod::BY_NOTE_NAME);
+    m_score->transactionManager()->transaction(TranslatableString::untranslatable("Note input tests"), [&](Transaction& tx) {
+        NoteInput::addPitch(tx, m_score, params, false, false);
+    });
+
+    // [THEN] The new note is B4 (MIDI 71, closest to C5), not B3 (MIDI 59, closest to C4)
+    const ChordRest* cr = m_score->lastMeasure()->first(SegmentType::ChordRest)->cr(0);
+    ASSERT_TRUE(cr && cr->isChord());
+    EXPECT_EQ(toChord(cr)->upNote()->pitch(), 71);
+}
