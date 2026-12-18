@@ -2090,3 +2090,63 @@ TEST_F(Engraving_MeasureTests, mmrestEndMarkerEmptiedMeasure)
     EXPECT_EQ(mmRestMeasureCount(score.get(), 4), 4);
     EXPECT_EQ(fine->parent(), score->crMeasure(0)->mmRest());
 }
+
+/**
+ *  Removing the measure between a multimeasure rest ending with an end marker and the next
+ *  rest keeps the two rests apart.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndMarkerRemoveMeasureBeforeRest)
+{
+    // [GIVEN] Fine on measure 4 and a note in measure 5, multimeasure rests on (measures 1-4 and 6-16)
+    std::unique_ptr<MasterScore> score(createScoreWithoutSectionBreak());
+    Marker* fine = addMarker(score.get(), 3, MarkerType::FINE);
+    addNote(score.get(), 4);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 5), 11);
+
+    // [WHEN] Measure 5 is removed
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+        score->deleteMeasures(score->crMeasure(4), score->crMeasure(4));
+    });
+
+    // [THEN] The rest ending with the Fine keeps its 4 measures, and the next rest its 11
+    ASSERT_EQ(score->nmeasures(), 15);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 4), 11);
+    EXPECT_EQ(fine->parent(), score->crMeasure(0)->mmRest());
+}
+
+/**
+ *  Undoing the removal of a multimeasure rest that ends with a jump restores the rests on
+ *  either side of it.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndJumpRemoveRestUndo)
+{
+    // [GIVEN] Fine on measure 4, D.C. al Fine on measure 16, multimeasure rests on, 4 measures appended
+    // (rests of measures 1-4, 5-16 and 17-20), and measures 5-16 removed
+    std::unique_ptr<MasterScore> score(createScoreWithoutSectionBreak());
+    addMarker(score.get(), 3, MarkerType::FINE);
+    Jump* jump = addJump(score.get(), 15, JumpType::DC_AL_FINE);
+    showMMRests(score.get());
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        for (int i = 0; i < 4; ++i) {
+            score->insertMeasure(tx, nullptr);
+        }
+    });
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 4), 12);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+        score->deleteMeasures(score->crMeasure(4), score->crMeasure(15));
+    });
+    ASSERT_EQ(score->nmeasures(), 8);
+
+    // [WHEN] The removal is undone
+    score->undoRedo(true, nullptr);
+
+    // [THEN] The rests are measures 1-4, 5-16 and 17-20 again, with the D.C. al Fine ending the second
+    ASSERT_EQ(score->nmeasures(), 20);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 4), 12);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 16), 4);
+    EXPECT_EQ(jump->parent(), score->crMeasure(4)->mmRest());
+}

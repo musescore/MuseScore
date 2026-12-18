@@ -90,6 +90,21 @@ void InsertRemoveMeasures::updatePrecedingMMRestNext(const MeasureBase* first, c
 }
 
 //---------------------------------------------------------
+//   updateFollowingMMRestPrev
+//    a multimeasure rest finds the measure before it through prev(),
+//    so keep it pointing before measures inserted or removed right before the rest
+//---------------------------------------------------------
+
+void InsertRemoveMeasures::updateFollowingMMRestPrev(const MeasureBase* last, const MeasureBase* oldPrev, MeasureBase* newPrev)
+{
+    MeasureBase* following = last->next();
+    Measure* mmRest = following && following->isMeasure() ? toMeasure(following)->mmRest() : nullptr;
+    if (mmRest && mmRest->prev() == oldPrev) {
+        mmRest->setPrev(newPrev);
+    }
+}
+
+//---------------------------------------------------------
 //   insertMeasures
 //---------------------------------------------------------
 
@@ -130,6 +145,7 @@ void InsertRemoveMeasures::insertMeasures()
     }
     score->measures()->insert(fm, lm);
     updatePrecedingMMRestNext(fm, lm->next(), fm);
+    updateFollowingMMRestPrev(lm, fm->prev(), lm);
 
     if (fm->isMeasure()) {
         score->updateTicksAndTimeSigMap();
@@ -321,6 +337,7 @@ void InsertRemoveMeasures::removeMeasures()
 
     score->measures()->remove(fm, lm);
     updatePrecedingMMRestNext(fm, fm, lm->next());
+    updateFollowingMMRestPrev(lm, lm, fm->prev());
 
     if (fm->isMeasure()) {
         score->updateTicksAndTimeSigMap();

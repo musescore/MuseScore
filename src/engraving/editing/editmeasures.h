@@ -36,6 +36,7 @@ class InsertRemoveMeasures : public UndoableCommand
 
     static std::vector<Clef*> getCourtesyClefs(Measure* m);
     static void updatePrecedingMMRestNext(const MeasureBase* first, const MeasureBase* oldNext, MeasureBase* newNext);
+    static void updateFollowingMMRestPrev(const MeasureBase* last, const MeasureBase* oldPrev, MeasureBase* newPrev);
 
     bool moveStc = true;
 
