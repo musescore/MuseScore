@@ -26,6 +26,7 @@
 namespace mu::engraving {
 class Measure;
 class Segment;
+class Staff;
 }
 
 namespace mu::engraving::rendering::score {
@@ -47,6 +48,7 @@ private:
     static Segment* changeElementsParent(Segment* oldSeg, Measure* newMeasure, const Fraction& newSegTick, LayoutContext& ctx,
                                          bool checkVisibility);
 
+    static bool staffCountsForMMRest(const Staff* staff);
     static bool validMMRestMeasure(const LayoutContext& ctx, const Measure* m);
     static bool breakMMRForElement(Measure* measure, Measure* prevMeasure, const LayoutContext& ctx);
     static bool breakMultiMeasureRest(const LayoutContext& ctx, Measure* m);

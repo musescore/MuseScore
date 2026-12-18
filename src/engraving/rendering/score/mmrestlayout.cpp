@@ -30,6 +30,7 @@
 #include "dom/mmrestrange.h"
 #include "dom/score.h"
 #include "dom/segment.h"
+#include "dom/sharedpart.h"
 #include "dom/staff.h"
 
 #include "editing/editmeasures.h"
@@ -419,6 +420,20 @@ Segment* MMRestLayout::changeElementsParent(Segment* oldSeg, Measure* newMeasure
     return newSeg;
 }
 
+bool MMRestLayout::staffCountsForMMRest(const Staff* staff)
+{
+    // Use origin staves for MMRest logic
+    const Part* part = staff->part();
+    if (part->isSharedPart()) {
+        return false;
+    }
+    const SharedPart* sharedPart = part->sharedPart();
+    if (sharedPart && sharedPart->show()) {
+        return sharedPart->isVisible() && staff->visible();
+    }
+    return staff->show();
+}
+
 //---------------------------------------------------------
 // validMMRestMeasure
 //    return true if this might be a measure in a
@@ -433,7 +448,7 @@ bool MMRestLayout::validMMRestMeasure(const LayoutContext& ctx, const Measure* m
 
     size_t nstaves = ctx.dom().nstaves();
     for (staff_idx_t staffIdx = 0; staffIdx < nstaves; ++staffIdx) {
-        if (!ctx.dom().staff(staffIdx)->show()) {
+        if (!staffCountsForMMRest(ctx.dom().staff(staffIdx))) {
             continue;
         }
 
@@ -445,7 +460,7 @@ bool MMRestLayout::validMMRestMeasure(const LayoutContext& ctx, const Measure* m
     int n = 0;
     for (const Segment* s = m->first(); s; s = s->next()) {
         for (const EngravingItem* e : s->annotations()) {
-            if (e->staffIdx() >= nstaves || !e->staff()->show() || !e->visible()) {
+            if (e->staffIdx() >= nstaves || !staffCountsForMMRest(e->staff()) || !e->visible()) {
                 continue;
             }
             if (muse::contains(BREAK_TYPES, e->type()) && !s->rtick().isZero()) {
@@ -461,7 +476,7 @@ bool MMRestLayout::validMMRestMeasure(const LayoutContext& ctx, const Measure* m
         }
         bool restFound = false;
         for (track_idx_t track = 0; track < tracks; ++track) {
-            if ((track % VOICES) == 0 && !ctx.dom().staff(track / VOICES)->show()) {
+            if ((track % VOICES) == 0 && !staffCountsForMMRest(ctx.dom().staff(track2staff(track)))) {
                 track += VOICES - 1;
                 continue;
             }
@@ -500,7 +515,7 @@ bool MMRestLayout::breakMMRForElement(Measure* measure, Measure* prevMeasure, co
         if (muse::contains(ALWAYS_BREAK_TYPES, e->type())) {
             return true;
         }
-        bool breakForElement = e->systemFlag() || e->staff()->show();
+        bool breakForElement = e->systemFlag() || staffCountsForMMRest(e->staff());
         if (muse::contains(CONDITIONAL_BREAK_TYPES, e->type()) && breakForElement) {
             return true;
         }
@@ -527,7 +542,7 @@ bool MMRestLayout::breakMMRForElement(Measure* measure, Measure* prevMeasure, co
             }
         }
         for (size_t staffIdx = 0; staffIdx < ctx.dom().nstaves(); ++staffIdx) {
-            if (!ctx.dom().staff(staffIdx)->show()) {
+            if (!staffCountsForMMRest(ctx.dom().staff(staffIdx))) {
                 continue;
             }
             EngravingItem* e = s->element(staffIdx * VOICES);
@@ -567,7 +582,7 @@ bool MMRestLayout::breakMMRForElement(Measure* measure, Measure* prevMeasure, co
     // Break for breaths and annotations found mid-way into the previous measure
     for (Segment* s = prevMeasure->first(); s; s = s->next()) {
         for (size_t staffIdx = 0; staffIdx < ctx.dom().nstaves(); ++staffIdx) {
-            if (!ctx.dom().staff(staffIdx)->show()) {
+            if (!staffCountsForMMRest(ctx.dom().staff(staffIdx))) {
                 continue;
             }
             EngravingItem* e = s->element(staffIdx * VOICES);
@@ -613,7 +628,7 @@ bool MMRestLayout::breakMMRForElement(Measure* measure, Measure* prevMeasure, co
     // only if the element is on a visible staff
     auto hasVisibleElement = [&ctx](Segment* seg) -> bool {
         for (size_t staffIdx = 0; staffIdx < ctx.dom().nstaves(); ++staffIdx) {
-            if (!ctx.dom().staff(staffIdx)->show()) {
+            if (!staffCountsForMMRest(ctx.dom().staff(staffIdx))) {
                 continue;
             }
             EngravingItem* e = seg->element(staffIdx * VOICES);

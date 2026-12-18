@@ -429,6 +429,7 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
      * **********************************************************/
 
     StaveSharingLayout::updateEndOfSystemClefs(system, ctx);
+    StaveSharingLayout::removeStaleRestateLabels(system, ctx);
 
     // Break cross-measure beams
     if (ctx.state().prevMeasure() && ctx.state().prevMeasure()->isMeasure()) {

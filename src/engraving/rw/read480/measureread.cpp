@@ -504,6 +504,7 @@ void MeasureRead::readVoice(Measure* measure, XmlReader& e, ReadContext& ctx, in
                    || tag == "StaveSharingChange"
                    || tag == "FiguredBass"
                    || tag == "HarpPedalDiagram"
+                   || tag == "StaveSharingLabel"
                    ) {
             EngravingItem* el = Factory::createItemByName(tag, ctx.dummy());
             if (el->allowTimeAnchor()) {
