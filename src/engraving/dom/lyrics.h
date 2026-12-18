@@ -151,9 +151,16 @@ public:
     virtual bool isEndMelisma() const { return lyrics() && lyrics()->ticks().isNotZero(); }
     bool isDash() const { return !isEndMelisma(); }
 
+    // The chord or rest the line ends on, or nullptr if it ends on something else (e.g. a time tick segment before a repeat)
+    ChordRest* endChordRest() const;
+    // The lyric of the given verse on the line's end chord or rest, if any
+    Lyrics* endLyrics(int verse) const;
+
     bool setProperty(Pid propertyId, const PropertyValue& v) override;
     PropertyValue propertyDefault(Pid id) const override;
     Sid getPropertyStyle(Pid) const override;
+
+    Sid defaultPosSid() const override;
 
 protected:
     LyricsLine(const ElementType& type, DummyParentOr<Lyrics> parent, ElementFlags = ElementFlag::NOTHING);
@@ -191,6 +198,10 @@ public:
     virtual double lineSpacing() const { return lyrics()->lineSpacing(); }
     Color color() const override { return lyrics()->color(); }
 
+    // A lyrics line follows the lyric it takes its y from, so it also gets that lyric's offset on top of its own
+    const PointF pos() const override { return LineSegment::pos() + PointF(0.0, ldata()->yLyricsOffset); }
+    double y() const override { return LineSegment::y() + ldata()->yLyricsOffset; }
+
     PropertyValue getProperty(Pid propertyId) const override;
     bool setProperty(Pid propertyId, const PropertyValue&) override;
     PropertyValue propertyDefault(Pid propertyId) const override;
@@ -210,11 +221,13 @@ public:
         const Lyrics* startXLyrics = nullptr;
         const Lyrics* endXLyrics = nullptr;
         const Lyrics* yLyrics = nullptr;
+        double yLyricsOffset = 0.0; // saved separately so that it will be harmless to use if stale, instead of dereferencing yLyrics
         void clearReferenceLyrics()
         {
             startXLyrics = nullptr;
             endXLyrics = nullptr;
             yLyrics = nullptr;
+            yLyricsOffset = 0.0;
         }
 
     private:
@@ -225,6 +238,7 @@ public:
 protected:
     LyricsLineSegment(const ElementType& type, LyricsLine* sp, ElementFlags f = ElementFlag::NOTHING);
     void rebaseAnchors(EditData&, Grip) override;
+    void dragGrip(EditData&) override;
 };
 
 class PartialLyricsLine final : public LyricsLine
@@ -286,7 +300,7 @@ public:
     int verse() const override { return lyricsLine()->verse(); }
     double lineSpacing() const override;
     bool lyricsPlaceAbove() const override { return lyricsLine()->placeAbove(); }// Delegate?
-    bool lyricsAddToSkyline() const override { return lyricsLine()->addToSkyline(); }
+    bool lyricsAddToSkyline() const override { return addToSkyline(); }
     Color color() const override { return lyricsLine()->color(); }
     double baseLineShift() const override;
 

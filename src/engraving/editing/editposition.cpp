@@ -65,6 +65,35 @@ SlurTieGripPoints slurTieGripOffsets(const SlurTieSegment* segment)
     return offsets;
 }
 
+// The object holding the item's "center between staves" setting, or null if the item has none
+static EngravingObject* centeringSettingOwner(EngravingItem* item)
+{
+    if (!centerBetweenStavesAppliesToType(item->type())) {
+        return nullptr;
+    }
+    EngravingObject* centeringDelegate = item->propertyDelegate(Pid::CENTER_BETWEEN_STAVES);
+    return centeringDelegate ? centeringDelegate : item;
+}
+
+static bool mayBeCenteredBetweenStaves(const EngravingItem* item)
+{
+    if (!centerBetweenStavesAppliesToType(item->type())) {
+        return false;
+    }
+    const EngravingObject* centeringDelegate = item->propertyDelegate(Pid::CENTER_BETWEEN_STAVES);
+    const EngravingObject* owner = centeringDelegate ? centeringDelegate : item;
+    return owner->getProperty(Pid::CENTER_BETWEEN_STAVES).value<AutoOnOff>() != AutoOnOff::OFF;
+}
+
+bool EditPosition::canFreezeItemPosition(const EngravingItem* item)
+{
+    if (item->generated() || !item->autoplaceApplies() || !item->style().styleB(Sid::autoplaceEnabled)) {
+        return false;
+    }
+    // Items with autoplace off are still centered between staves (on the midpoint), so they still move when the staves do
+    return item->autoplace() || mayBeCenteredBetweenStaves(item);
+}
+
 void EditPosition::freezeItemsPositions(Transaction&, const std::vector<EngravingItem*>& items)
 {
     if (items.empty()) {
@@ -78,7 +107,7 @@ void EditPosition::freezeItemsPositions(Transaction&, const std::vector<Engravin
     // Slur and tie segments also need their grips (relative to pos) kept in place
     std::unordered_map<SlurTieSegment*, SlurTieGripPoints> frozenSlurTieGrips;
     for (EngravingItem* item : items) {
-        if (item->generated() || !item->autoplaceApplies() || !item->autoplace()) {
+        if (!canFreezeItemPosition(item)) {
             continue;
         }
 
@@ -100,12 +129,18 @@ void EditPosition::freezeItemsPositions(Transaction&, const std::vector<Engravin
             hairpin->undoChangeProperty(Pid::SNAP_AFTER, false);
         }
 
-        PropertyFlags autoplacePf = item->propertyFlags(Pid::AUTOPLACE);
-        if (autoplacePf == PropertyFlags::STYLED) {
-            autoplacePf = PropertyFlags::UNSTYLED;
+        if (EngravingObject* centeringOwner = centeringSettingOwner(item)) {
+            centeringOwner->undoChangeProperty(Pid::CENTER_BETWEEN_STAVES, AutoOnOff::OFF);
         }
 
-        item->undoChangeProperty(Pid::AUTOPLACE, false, autoplacePf);
+        if (item->autoplace()) {
+            PropertyFlags autoplacePf = item->propertyFlags(Pid::AUTOPLACE);
+            if (autoplacePf == PropertyFlags::STYLED) {
+                autoplacePf = PropertyFlags::UNSTYLED;
+            }
+
+            item->undoChangeProperty(Pid::AUTOPLACE, false, autoplacePf);
+        }
 
         item->triggerLayout();
     }
@@ -139,7 +174,7 @@ void EditPosition::freezeItemsPositions(Transaction&, const std::vector<Engravin
 
         converged = true;
         for (const auto& [item, oldPos] : frozenItems) {
-            const PointF newOffset = oldPos - item->ldata()->pos();
+            const PointF newOffset = oldPos - (item->pos() - item->offset());
             const PointF& currentOffset = item->offset();
             // Compare with an absolute tolerance (see slur grips below)
             if ((newOffset - currentOffset).isNull()) {

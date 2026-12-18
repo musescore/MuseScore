@@ -24,8 +24,6 @@
 
 #include "layoutcontext.h"
 
-#include <optional>
-
 namespace mu::engraving {
 class Score;
 class System;
@@ -61,13 +59,17 @@ public:
 
     static void computeVerticalPositions(System* system, LayoutContext& ctx);
 
+    // Whether autoplace decides the item's vertical position. A dash or melisma follows its lyric's
+    // autoplace. A partial lyrics line is independent of the lyrics around it, so it follows its own.
+    static bool effectiveAutoplace(const EngravingItem* item);
+
 private:
     static void createOrRemoveLyricsLine(Lyrics* item, LayoutContext& ctx);
 
     static void layoutMelismaLine(LyricsLineSegment* item);
     static void layoutDashes(LyricsLineSegment* item);
 
-    static Lyrics* findNextLyrics(const ChordRest* endChordRest, int verseNumber, std::optional<PlacementV> placement = std::nullopt);
+    static Lyrics* findNextLyrics(const ChordRest* endChordRest, int verseNumber);
 
     static void computeVerticalPositions(staff_idx_t staffIdx, System* system, LayoutContext& ctx);
     static void collectLyricsVerses(staff_idx_t staffIdx, System* system, LyricsVersesMap& lyricsVersesAbove,
@@ -86,7 +88,8 @@ private:
 
     static double lyricsLineStartX(LyricsLineSegment* item);
     static double lyricsLineEndX(LyricsLineSegment* item, const Lyrics* endLyrics = nullptr);
-    static void adjustLyricsLineYOffset(LyricsLineSegment* item, const Lyrics* endLyrics = nullptr);
+    // The lyric whose vertical placement the segment follows, or nullptr if it follows its own
+    static const Lyrics* lyricsToTakeYFrom(const LyricsLineSegment* item);
 };
 }
 #endif // MU_ENGRAVING_LYRICSLAYOUT_DEV_H

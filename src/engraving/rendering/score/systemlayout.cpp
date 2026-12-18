@@ -20,6 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include <cfloat>
+#include <unordered_map>
 #include <unordered_set>
 
 #include "systemlayout.h"
@@ -2656,6 +2657,9 @@ void SystemLayout::centerElementsBetweenStaves(const System* system)
         if (!gap.items.empty()) {
             centerItemsInGap(gap, system, minHorizontalClearance);
         }
+        if (!gap.unplacedItems.empty()) {
+            centerUnplacedItemsInGap(gap, system);
+        }
     }
 }
 
@@ -2672,7 +2676,7 @@ static Shape shapeRelativeToStaff(const EngravingItem* item, double systemX)
 {
     // Offsets are applied after centering, so measure from the non-offset position
     const double x = item->pageX() - systemX - item->offset().x();
-    const double y = item->isLyrics() ? toLyrics(item)->yRelativeToStaff() - item->offset().y() : item->ldata()->pos().y();
+    const double y = item->isLyrics() ? toLyrics(item)->yRelativeToStaff() : item->ldata()->pos().y();
     return item->ldata()->shape().translated(PointF(x, y));
 }
 
@@ -2719,10 +2723,21 @@ void SystemLayout::collectCenterableItems(const System* system, std::vector<Gap>
         Shape shape = shapeRelativeToStaff(item, systemX);
         shape.remove_if([](ShapeElement& shapeEl) { return shapeEl.ignoreForLayout(); });
 
+        bool autoplaced = false;
+        if (isLyrics) {
+            autoplaced = LyricsLayout::effectiveAutoplace(item);
+        } else {
+            /* Snapped items move together, so a chain is centered as autoplaced if any of its items is: the ones with
+             * autoplace off follow it (taking no space, see below) */
+            item->ldata()->scanConnectedItemsInSnappingChain(system, [&autoplaced](const EngravingItem* chainItem) {
+                autoplaced = autoplaced || chainItem->autoplace();
+            });
+        }
+
         // Items left out of the skyline (e.g. invisible) must not take up space in the gap
         const bool takesSpace = item->isLyricsLineSegment() ? toLyricsLineSegment(item)->lyricsAddToSkyline()
                                 : item->addToSkyline();
-        if (!takesSpace) {
+        if (autoplaced && !takesSpace) {
             shape.clear();
         }
 
@@ -2731,7 +2746,8 @@ void SystemLayout::collectCenterableItems(const System* system, std::vector<Gap>
             // Inside a gap, everything is expressed relative to its upper staff
             shape.translate(PointF(0.0, gap.yStaffDiff));
         }
-        gap.items.push_back(CenterableItem { item, std::move(shape), isLyrics, !above });
+        std::vector<CenterableItem>& gapItems = autoplaced ? gap.items : gap.unplacedItems;
+        gapItems.push_back(CenterableItem { item, std::move(shape), isLyrics, !above });
     };
 
     for (SpannerSegment* spannerSeg : system->spannerSegments()) {
@@ -2865,6 +2881,7 @@ bool SystemLayout::elementShouldBeCenteredBetweenStaves(const EngravingItem* ite
 
     const bool sameInstrument = otherStaff->part() == itemPart;
 
+    // Keep these types in sync with centerBetweenStavesAppliesToType()
     Sid centerStyleId;
     if (item->isLyrics() || item->isLyricsLineSegment()) {
         centerStyleId = sameInstrument ? Sid::lyricsAutoCenterOnGrandStaff : Sid::lyricsAutoCenterOnVocalStaves;
@@ -3132,8 +3149,7 @@ double SystemLayout::gapConvergeDistance(const std::vector<const CenterableItem*
                 // The distance between the top-staff and bottom-staff lyrics blocks will be like between verses:
                 const double verseSpace = std::max(upperLyrics->lineSpacing(), lowerLyrics->lineSpacing())
                                           * upperItem->style().styleD(Sid::lyricsLineHeight);
-                const double spaceBetweenLyrics = (lowerLyrics->yRelativeToStaff() - lowerLyrics->offset().y()) + yStaffDiff
-                                                  - (upperLyrics->yRelativeToStaff() - upperLyrics->offset().y());
+                const double spaceBetweenLyrics = lowerLyrics->yRelativeToStaff() + yStaffDiff - upperLyrics->yRelativeToStaff();
                 slack = std::min(slack, spaceBetweenLyrics - verseSpace);
                 continue;
             }
@@ -3145,8 +3161,10 @@ double SystemLayout::gapConvergeDistance(const std::vector<const CenterableItem*
         }
     }
 
-    // Nothing to do for a group that is on one staff only, or whose halves are already as close as possible
-    return slack == DBL_MAX ? 0.0 : std::max(slack, 0.0);
+    /* Nothing to do for a group that is on one staff only. The slack may be negative: a system that isn't laid out again is
+     * centered again from its previous centered positions, and if its staves were brought closer since (e.g. by distributing the
+     * page's staves differently), its halves now overlap, so they must move apart */
+    return slack == DBL_MAX ? 0.0 : slack;
 }
 
 void SystemLayout::centerItemGroup(const std::vector<const CenterableItem*>& group, const System* system,
@@ -3207,6 +3225,78 @@ void SystemLayout::centerItemGroup(const std::vector<const CenterableItem*>& gro
         const double itemMove = yMove + convergenceMoveFor(centerableItem, convergeDistance);
         centerableItem->item->mutldata()->moveY(itemMove);
         updateSkylineForElement(centerableItem->item, system, itemMove);
+    }
+}
+
+void SystemLayout::centerUnplacedItemsInGap(const Gap& gap, const System* system)
+{
+    /* Items with autoplace off take no part in the collision-aware centering: each one (or
+     * snapped chain of them) is centered on the absolute midpoint between the staves. */
+    const Measure* firstMeasure = system->firstMeasure();
+    if (!firstMeasure) {
+        return;
+    }
+    const StaffLines* upperLines = firstMeasure->staffLines(gap.upperStaffIdx);
+    const StaffLines* lowerLines = firstMeasure->staffLines(gap.lowerStaffIdx);
+    IF_ASSERT_FAILED(upperLines && lowerLines) {
+        return;
+    }
+    const double gapTop = upperLines->ldata()->bbox().bottom();
+    const double gapBottom = gap.yStaffDiff + lowerLines->ldata()->bbox().top();
+    const double gapMiddle = 0.5 * (gapTop + gapBottom);
+
+    /* A lyric's x-height middle goes on the midpoint, so its baseline is half an x-height below it */
+    auto centeredBaseline = [gapMiddle](const Lyrics* lyrics) {
+        return gapMiddle + 0.5 * lyrics->fontMetrics().xHeight();
+    };
+
+    std::unordered_map<const EngravingItem*, const CenterableItem*> unplacedItemsByItem;
+    for (const CenterableItem& gapItem : gap.unplacedItems) {
+        unplacedItemsByItem.emplace(gapItem.item, &gapItem);
+    }
+
+    std::unordered_set<const EngravingItem*> movedItems;
+
+    for (const CenterableItem& gapItem : gap.unplacedItems) {
+        const EngravingItem* item = gapItem.item;
+        if (muse::contains(movedItems, item)) {
+            continue;
+        }
+
+        const double yOnGap = gapItem.onUpperGapStaff ? 0.0 : gap.yStaffDiff;
+        if (item->isLyrics()) {
+            const Lyrics* lyrics = toLyrics(item);
+            gapItem.item->mutldata()->moveY(centeredBaseline(lyrics) - (lyrics->yRelativeToStaff() + yOnGap));
+            continue;
+        }
+
+        if (item->isLyricsLineSegment()) {
+            const LyricsLineSegment* lineSegment = toLyricsLineSegment(item);
+            if (const Lyrics* yLyrics = lineSegment->ldata()->yLyrics) {
+                const double lineTargetY = centeredBaseline(yLyrics) + lineSegment->baseLineShift();
+                gapItem.item->mutldata()->moveY(lineTargetY - (lineSegment->ldata()->pos().y() + yOnGap));
+                continue;
+            }
+        }
+
+        // Snapped items are centered as one, so that they keep their alignment
+        std::vector<const CenterableItem*> chain;
+        Shape chainShape;
+        item->ldata()->scanConnectedItemsInSnappingChain(system, [&](const EngravingItem* chainItem) {
+            auto it = unplacedItemsByItem.find(chainItem);
+            if (it != unplacedItemsByItem.end() && !muse::contains(movedItems, chainItem)) {
+                chain.push_back(it->second);
+                chainShape.add(it->second->shape);
+            }
+        });
+        if (chainShape.empty()) {
+            continue;
+        }
+        const double yMove = gapMiddle - 0.5 * (chainShape.top() + chainShape.bottom());
+        for (const CenterableItem* chainItem : chain) {
+            chainItem->item->mutldata()->moveY(yMove);
+            movedItems.insert(chainItem->item);
+        }
     }
 }
 
