@@ -29,7 +29,6 @@
 #include "network/inetworkmanagercreator.h"
 #include "global/iglobalconfiguration.h"
 #include "languages/ilanguagesconfiguration.h"
-#include "interactive/iplatforminteractive.h"
 
 namespace mu::musesounds {
 class MuseSoundsCheckUpdateService : public IMuseSoundsCheckUpdateService, public muse::async::Asyncable
@@ -38,7 +37,6 @@ class MuseSoundsCheckUpdateService : public IMuseSoundsCheckUpdateService, publi
     muse::GlobalInject<muse::network::INetworkManagerCreator> networkManagerCreator;
     muse::GlobalInject<muse::IGlobalConfiguration> globalConfiguration;
     muse::GlobalInject<muse::languages::ILanguagesConfiguration> languagesConfiguration;
-    muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
 
 public:
     MuseSoundsCheckUpdateService() = default;

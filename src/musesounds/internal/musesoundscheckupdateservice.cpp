@@ -52,17 +52,7 @@ Ret MuseSoundsCheckUpdateService::needCheckForUpdate() const
         return false;
     }
 
-#ifdef Q_OS_WIN
-    return true;
-#elif defined(Q_OS_MAC)
-    //! NOTE: If there is installed MuseHub, but we can't open it, then we shouldn't check update
-    static const std::string MUSEHUB_APP_IDENTIFIER = "com.muse.hub";
-    bool isMuseHubExists = platformInteractive()->isAppExists(MUSEHUB_APP_IDENTIFIER);
-    if (isMuseHubExists) {
-        bool canOpenMuseHubByUniversalUrl = platformInteractive()->canOpenApp(MUSEHUB_APP_URI);
-        return canOpenMuseHubByUniversalUrl;
-    }
-
+#if defined(Q_OS_WIN) || defined(Q_OS_MAC)
     return true;
 #else
     return false;
