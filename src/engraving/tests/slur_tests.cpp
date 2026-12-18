@@ -276,6 +276,19 @@ static void tieToNext(MasterScore* score, Chord* chord)
     EditTie::cmdAddTie(score);
 }
 
+// The same command again gives the slur already there, with no undo step
+static void expectNoSlurAddedAgain(MasterScore* score, const Slur* slur, size_t slurCount = 1)
+{
+    const size_t undoSteps = score->undoStack()->currentIndex();
+    const std::vector<EditSlur::AddedSlur> again = addSlurs(score);
+    ASSERT_EQ(again.size(), 1);
+    EXPECT_EQ(again[0].slur, slur);
+    EXPECT_FALSE(again[0].replacedSlur);
+    EXPECT_EQ(slurs(score).size(), slurCount);
+    EXPECT_EQ(score->undoStack()->currentIndex(), undoSteps);
+    EXPECT_TRUE(score->sanityCheck());
+}
+
 TEST_F(Engraving_SlurTests, addSlurBeforeTiedNotes)
 {
     MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
@@ -295,8 +308,48 @@ TEST_F(Engraving_SlurTests, addSlurBeforeTiedNotes)
     EXPECT_EQ(added[0].slur->endElement(), chordRestAt(m1, 4));
     EXPECT_TRUE(score->sanityCheck());
 
+    expectNoSlurAddedAgain(score, added[0].slur);
+
     score->undoRedo(true, nullptr);
     EXPECT_TRUE(slurs(score).empty());
+
+    delete score;
+}
+
+TEST_F(Engraving_SlurTests, addSlurFromTiedNoteAgain)
+{
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
+    ASSERT_TRUE(score);
+    Measure* m1 = score->firstMeasure();
+    tieToNext(score, toChord(chordRestAt(m1, 2)));
+
+    // a slur from a tied note goes past the note it is tied to
+    score->select(noteAt(m1, 2), SelectType::SINGLE);
+    const std::vector<EditSlur::AddedSlur> added = addSlurs(score);
+    ASSERT_EQ(added.size(), 1);
+    EXPECT_EQ(added[0].slur->endElement(), chordRestAt(m1, 4));
+
+    expectNoSlurAddedAgain(score, added[0].slur);
+
+    delete score;
+}
+
+TEST_F(Engraving_SlurTests, addSlurAgainAfterTyingItsEnd)
+{
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
+    ASSERT_TRUE(score);
+    Measure* m1 = score->firstMeasure();
+
+    score->select(noteAt(m1, 1), SelectType::SINGLE);
+    const std::vector<EditSlur::AddedSlur> added = addSlurs(score);
+    ASSERT_EQ(added.size(), 1);
+    EXPECT_EQ(added[0].slur->endElement(), chordRestAt(m1, 2));
+
+    // the slur to the next note is still the slur already there when that note is tied on
+    tieToNext(score, toChord(chordRestAt(m1, 2)));
+    ASSERT_TRUE(toChord(chordRestAt(m1, 2))->allNotesTiedToNext());
+    score->select(noteAt(m1, 1), SelectType::SINGLE);
+    expectNoSlurAddedAgain(score, added[0].slur);
 
     delete score;
 }
@@ -404,6 +457,37 @@ TEST_F(Engraving_SlurTests, addOutgoingSlurBeforeJump)
     delete score;
 }
 
+// A partial slur that ends on the default end is not the slur already there: a plain slur is added beside it
+TEST_F(Engraving_SlurTests, addSlurBesideOutgoingSlurBeforeTiedNotes)
+{
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
+    ASSERT_TRUE(score);
+    Measure* m1 = score->firstMeasure();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving slur tests"), [&](Transaction& tx) {
+        score->undoChangeBarLineType(tx, endBarLine(m1), BarLineType::END_REPEAT, true);
+    });
+    score->select(noteAt(m1, 5), SelectType::SINGLE);
+    score->select(endBarLine(m1), SelectType::ADD);
+    const std::vector<EditSlur::AddedSlur> outgoing = addSlurs(score);
+    ASSERT_EQ(outgoing.size(), 1);
+    ASSERT_TRUE(outgoing[0].slur->isOutgoing());
+    tieToNext(score, toChord(chordRestAt(m1, 6)));
+    ASSERT_TRUE(toChord(chordRestAt(m1, 6))->allNotesTiedToNext());
+
+    score->select(noteAt(m1, 5), SelectType::SINGLE);
+    const std::vector<EditSlur::AddedSlur> added = addSlurs(score);
+    ASSERT_EQ(added.size(), 1);
+    EXPECT_NE(added[0].slur, outgoing[0].slur);
+    EXPECT_FALSE(added[0].slur->isOutgoing());
+    EXPECT_EQ(added[0].slur->endElement(), chordRestAt(m1, 7));
+    EXPECT_EQ(slurs(score).size(), 2);
+
+    // and that slur is then the slur already there
+    expectNoSlurAddedAgain(score, added[0].slur, 2);
+
+    delete score;
+}
+
 TEST_F(Engraving_SlurTests, hammerOnPullOffReplacesSlur)
 {
     MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
@@ -436,6 +520,72 @@ TEST_F(Engraving_SlurTests, hammerOnPullOffReplacesSlur)
     ASSERT_EQ(scoreSlurs.size(), 1);
     EXPECT_EQ(scoreSlurs.front(), slur);
     EXPECT_FALSE(slur->isHammerOnPullOff());
+
+    delete score;
+}
+
+TEST_F(Engraving_SlurTests, hammerOnPullOffToRestAddsEndNote)
+{
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
+    ASSERT_TRUE(score);
+    Measure* m2 = score->firstMeasure()->nextMeasure();
+    ASSERT_TRUE(chordRestAt(m2, 1)->isRest());
+
+    // a hammer-on/pull-off from a note before a rest puts a note in place of the rest and ends there
+    score->select(noteAt(m2, 0), SelectType::SINGLE);
+    HammerOnPullOff* hopo = Factory::createHammerOnPullOff(score->dummy());
+    const std::vector<EditSlur::AddedSlur> added = addSlurs(score, hopo);
+    delete hopo;
+    ASSERT_EQ(added.size(), 1);
+    EXPECT_TRUE(added[0].slur->isHammerOnPullOff());
+    EXPECT_EQ(added[0].slur->startElement(), chordRestAt(m2, 0));
+    ASSERT_TRUE(chordRestAt(m2, 1)->isChord());
+    EXPECT_EQ(added[0].slur->endElement(), chordRestAt(m2, 1));
+    EXPECT_EQ(slurs(score).size(), 1);
+    EXPECT_TRUE(score->sanityCheck());
+
+    // undo takes the slur and the note away
+    score->undoRedo(true, nullptr);
+    EXPECT_TRUE(slurs(score).empty());
+    EXPECT_TRUE(chordRestAt(m2, 1)->isRest());
+
+    delete score;
+}
+
+// Adds a hammer-on/pull-off to the selection
+static std::vector<EditSlur::AddedSlur> addHammerOnPullOff(Score* score)
+{
+    HammerOnPullOff* hopo = Factory::createHammerOnPullOff(score->dummy());
+    const std::vector<EditSlur::AddedSlur> added = addSlurs(score, hopo);
+    delete hopo;
+    return added;
+}
+
+TEST_F(Engraving_SlurTests, hammerOnPullOffReplacesSlurPastTiedNotes)
+{
+    MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
+    ASSERT_TRUE(score);
+    Measure* m1 = score->firstMeasure();
+    tieToNext(score, toChord(chordRestAt(m1, 2)));
+    ASSERT_TRUE(toChord(chordRestAt(m1, 2))->allNotesTiedToNext());
+
+    score->select(noteAt(m1, 1), SelectType::SINGLE);
+    ASSERT_EQ(addSlurs(score).size(), 1);
+
+    // the slur to the last of the tied notes is replaced
+    const std::vector<EditSlur::AddedSlur> added = addHammerOnPullOff(score);
+    ASSERT_EQ(added.size(), 1);
+    EXPECT_TRUE(added[0].replacedSlur);
+    EXPECT_TRUE(added[0].slur->isHammerOnPullOff());
+    EXPECT_EQ(added[0].slur->endElement(), chordRestAt(m1, 3));
+    EXPECT_EQ(slurs(score).size(), 1);
+    EXPECT_TRUE(score->sanityCheck());
+
+    // undo brings the slur back
+    score->undoRedo(true, nullptr);
+    const std::vector<Slur*> scoreSlurs = slurs(score);
+    ASSERT_EQ(scoreSlurs.size(), 1);
+    EXPECT_FALSE(scoreSlurs.front()->isHammerOnPullOff());
 
     delete score;
 }
