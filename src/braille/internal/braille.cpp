@@ -1918,7 +1918,7 @@ QString Braille::brailleChordInterval(Note* rootNote, const std::vector<Note*>& 
     QString noteTieBraille = brailleTie(note);
 
     QString fingeringAfterBraille = QString();
-    for (EngravingItem* el : rootNote->el()) {
+    for (EngravingItem* el : note->el()) {
         if (el->isFingering()) {
             fingeringAfterBraille += brailleFingeringAfter(toFingering(el));
         }
