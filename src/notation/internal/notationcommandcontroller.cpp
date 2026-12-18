@@ -27,11 +27,13 @@
 #include "global/translation.h"
 #include "global/types/ret.h"
 
+#include "engraving/dom/accidental.h"
 #include "engraving/dom/harmony.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/chord.h"
 #include "engraving/dom/text.h"
+#include "engraving/dom/timesig.h"
 #include "engraving/dom/sig.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/tuplet.h"
@@ -2280,7 +2282,71 @@ muse::Ret NotationCommandController::toggleParentheses()
         return muse::make_ret(Ret::Code::InternalError);
     }
 
+#ifndef ENGRAVING_NO_ACCESSIBILITY
+    auto itemHasParentheses = [](const engraving::EngravingItem* item) -> bool {
+        if (item->isNote()) {
+            return engraving::toNote(item)->hasParentheses();
+        }
+        if (item->isAccidental()) {
+            return engraving::toAccidental(item)->bracket() == engraving::AccidentalBracket::PARENTHESIS;
+        }
+        if (item->isTimeSig() && engraving::toTimeSig(item)->largeParentheses()) {
+            return true;
+        }
+        return !item->parenthesesInfo().empty();
+    };
+
+    auto collectTargets = [](const engraving::Score* s) -> std::vector<const engraving::EngravingItem*> {
+        std::vector<const engraving::EngravingItem*> targets;
+        if (!s || s->selection().isNone()) {
+            return targets;
+        }
+        const std::vector<engraving::Note*> notes = s->selection().uniqueNotes(muse::nidx, false);
+        targets.insert(targets.end(), notes.begin(), notes.end());
+        for (const engraving::EngravingItem* item : s->selection().elements()) {
+            if (!item->isNote()) {
+                targets.push_back(item);
+            }
+        }
+        return targets;
+    };
+
+    const engraving::Score* score = currentNotationScore();
+    const std::vector<const engraving::EngravingItem*> beforeTargets = collectTargets(score);
+    std::vector<bool> hadParentheses;
+    hadParentheses.reserve(beforeTargets.size());
+    for (const engraving::EngravingItem* item : beforeTargets) {
+        hadParentheses.push_back(itemHasParentheses(item));
+    }
+#endif
+
     interaction->addBracketsToSelection(BracketsType::Parentheses);
+
+#ifndef ENGRAVING_NO_ACCESSIBILITY
+    if (!hadParentheses.empty() && accessibilityController()) {
+        bool added = false;
+        bool removed = false;
+        const std::vector<const engraving::EngravingItem*> afterTargets = collectTargets(score);
+        const size_t count = std::min(hadParentheses.size(), afterTargets.size());
+        for (size_t i = 0; i < count; ++i) {
+            const bool hasNow = itemHasParentheses(afterTargets[i]);
+            if (!hadParentheses[i] && hasNow) {
+                added = true;
+            } else if (hadParentheses[i] && !hasNow) {
+                removed = true;
+            }
+        }
+
+        if (added && !removed) {
+            accessibilityController()->announce(muse::mtrc("notation", "Parentheses added"));
+        } else if (removed && !added) {
+            accessibilityController()->announce(muse::mtrc("notation", "Parentheses removed"));
+        } else if (added && removed) {
+            accessibilityController()->announce(muse::mtrc("notation", "Parentheses toggled"));
+        }
+    }
+#endif
+
     return muse::make_ok();
 }
 

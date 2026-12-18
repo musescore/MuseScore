@@ -22,10 +22,17 @@
 
 #include <gtest/gtest.h>
 
+#include "engraving/dom/accidental.h"
 #include "engraving/dom/chord.h"
+#include "engraving/dom/clef.h"
+#include "engraving/dom/factory.h"
+#include "engraving/dom/harmony.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/parenthesis.h"
+#include "engraving/dom/segment.h"
+#include "engraving/dom/stafftext.h"
+#include "engraving/dom/timesig.h"
 
 #include "engraving/editing/editparentheses.h"
 #include "engraving/editing/transaction/transaction.h"
@@ -358,4 +365,274 @@ TEST_F(Engraving_ParenthesesTests, breakParenGroupLinkedStaff)
     checkChordHasParens(chordTab, 1);
     checkAllNotesHaveParenInfo(chordStd->notes());
     checkAllNotesHaveParenInfo(chordTab->notes());
+}
+
+TEST_F(Engraving_ParenthesesTests, noteParenthesesAccessibleInfo)
+{
+    MasterScore* score = loadScore("single_staff.mscx");
+    ASSERT_TRUE(score);
+
+    Measure* m1 = score->firstMeasure();
+    Chord* singleNoteChord = findChordInMeasure(m1, Fraction(0, 1), 0);
+    ASSERT_TRUE(singleNoteChord);
+    ASSERT_FALSE(singleNoteChord->notes().empty());
+    Note* note = singleNoteChord->notes().front();
+    ASSERT_TRUE(note);
+
+    EXPECT_FALSE(note->hasParentheses());
+    EXPECT_FALSE(note->screenReaderInfo().contains(u"in parentheses"));
+    EXPECT_FALSE(note->accessibleInfo().contains(u"in parentheses"));
+
+    toggleSingleNoteParen(score, note);
+
+    EXPECT_TRUE(note->hasParentheses());
+    EXPECT_TRUE(note->screenReaderInfo().contains(u"in parentheses"));
+    EXPECT_TRUE(note->accessibleInfo().contains(u"in parentheses"));
+
+    const NoteParenthesisInfo* singleInfo = note->parenthesisInfo();
+    ASSERT_TRUE(singleInfo);
+    ASSERT_TRUE(singleInfo->leftParen());
+    EXPECT_EQ(singleInfo->leftParen()->screenReaderInfo(), u"Parentheses around note");
+
+    // Toggle off removes parenthesis speech
+    toggleSingleNoteParen(score, note);
+
+    EXPECT_FALSE(note->hasParentheses());
+    EXPECT_FALSE(note->screenReaderInfo().contains(u"in parentheses"));
+    EXPECT_FALSE(note->accessibleInfo().contains(u"in parentheses"));
+
+    // Multi-note chord parentheses report plural description
+    Measure* m2 = m1->nextMeasure();
+    Chord* multiChord = findChordInMeasure(m2, Fraction(1, 1), 0);
+    ASSERT_TRUE(multiChord);
+    ASSERT_GT(multiChord->notes().size(), 1u);
+
+    toggleMultipleNoteParen(score, multiChord->notes());
+
+    const NoteParenthesisInfo* multiInfo = multiChord->notes().front()->parenthesisInfo();
+    ASSERT_TRUE(multiInfo);
+    ASSERT_TRUE(multiInfo->leftParen());
+    EXPECT_EQ(multiInfo->leftParen()->screenReaderInfo(), u"Parentheses around notes");
+
+    delete score;
+}
+
+TEST_F(Engraving_ParenthesesTests, accidentalBracketAccessibleInfo)
+{
+    MasterScore* score = loadScore("single_staff.mscx");
+    ASSERT_TRUE(score);
+
+    Measure* m1 = score->firstMeasure();
+    Chord* chord = findChordInMeasure(m1, Fraction(0, 1), 0);
+    ASSERT_TRUE(chord);
+    ASSERT_FALSE(chord->notes().empty());
+    Note* note = chord->notes().front();
+    ASSERT_TRUE(note);
+
+    Accidental* acc = Factory::createAccidental(note);
+    acc->setAccidentalType(AccidentalType::FLAT);
+    acc->setTrack(note->track());
+    note->add(acc);
+
+    const String baseInfo = acc->screenReaderInfo();
+    EXPECT_TRUE(baseInfo.contains(u"Accidental"));
+    EXPECT_TRUE(baseInfo.contains(u"Flat"));
+    EXPECT_FALSE(baseInfo.contains(u"parentheses"));
+    EXPECT_FALSE(baseInfo.contains(u"brackets"));
+    EXPECT_FALSE(baseInfo.contains(u"braces"));
+    EXPECT_FALSE(note->screenReaderInfo().contains(u"in parentheses"));
+    EXPECT_TRUE(note->accessibleExtraInfo().contains(baseInfo));
+
+    acc->setBracket(AccidentalBracket::PARENTHESIS);
+    EXPECT_EQ(acc->screenReaderInfo().toStdString(), (baseInfo + u" in parentheses").toStdString());
+    EXPECT_FALSE(note->screenReaderInfo().contains(u"in parentheses"));
+    EXPECT_TRUE(note->accessibleExtraInfo().contains(baseInfo + u" in parentheses"));
+
+    acc->setBracket(AccidentalBracket::BRACKET);
+    EXPECT_EQ(acc->screenReaderInfo().toStdString(), (baseInfo + u" in brackets").toStdString());
+    EXPECT_TRUE(note->accessibleExtraInfo().contains(baseInfo + u" in brackets"));
+
+    acc->setBracket(AccidentalBracket::BRACE);
+    EXPECT_EQ(acc->screenReaderInfo().toStdString(), (baseInfo + u" in braces").toStdString());
+    EXPECT_TRUE(note->accessibleExtraInfo().contains(baseInfo + u" in braces"));
+
+    delete score;
+}
+
+TEST_F(Engraving_ParenthesesTests, elementParenthesesAccessibleInfo)
+{
+    MasterScore* score = loadScore("single_staff.mscx");
+    ASSERT_TRUE(score);
+
+    Measure* m1 = score->firstMeasure();
+    ASSERT_TRUE(m1);
+
+    Chord* firstChord = findChordInMeasure(m1, Fraction(0, 1), 0);
+    ASSERT_TRUE(firstChord);
+    Segment* chordSeg = firstChord->segment();
+    ASSERT_TRUE(chordSeg);
+
+    // Harmony (chord symbol) parentheses are laid out and drawn
+    Harmony* harmony = Factory::createHarmony(chordSeg);
+    harmony->setTrack(0);
+    chordSeg->add(harmony);
+    harmony->setHarmony(u"Cmaj7");
+    score->doLayout();
+    EXPECT_FALSE(harmony->screenReaderInfo().contains(u"parenthes"));
+
+    harmony->setHarmony(u"(Cmaj7)");
+    score->doLayout();
+    EXPECT_TRUE(harmony->screenReaderInfo().contains(u"in parentheses"));
+    ASSERT_TRUE(harmony->leftParen());
+    EXPECT_TRUE(harmony->leftParen()->screenReaderInfo().contains(u"around"));
+
+    harmony->setHarmony(u"(Cmaj7");
+    score->doLayout();
+    EXPECT_TRUE(harmony->screenReaderInfo().contains(u"with opening parenthesis"));
+
+    harmony->setHarmony(u"Cmaj7)");
+    score->doLayout();
+    EXPECT_TRUE(harmony->screenReaderInfo().contains(u"with closing parenthesis"));
+
+    // Unrendered StaffText parentheses (e.g. Shift+9) must not be announced
+    StaffText* staffText = Factory::createStaffText(chordSeg);
+    staffText->setTrack(0);
+    staffText->setXmlText(u"Allegro");
+    chordSeg->add(staffText);
+    score->doLayout();
+
+    score->select(staffText);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Parentheses staff text test"), [&](Transaction& tx) {
+        EditParentheses::toggleParentheses(tx, score);
+    });
+    ASSERT_TRUE(staffText->leftParen());
+    ASSERT_TRUE(staffText->rightParen());
+    EXPECT_TRUE(staffText->parenthesesInfo().empty());
+    EXPECT_FALSE(staffText->screenReaderInfo().contains(u"parenthes"));
+
+    // Non-courtesy HeaderClef does not lay out Parenthesis children either
+    Segment* clefSeg = m1->findSegment(SegmentType::HeaderClef, Fraction(0, 1));
+    ASSERT_TRUE(clefSeg);
+    Clef* clef = toClef(clefSeg->element(0));
+    ASSERT_TRUE(clef);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Parentheses clef test"), [&](Transaction&) {
+        clef->setParenthesesMode(ParenthesesMode::BOTH);
+    });
+    ASSERT_TRUE(clef->leftParen());
+    ASSERT_TRUE(clef->rightParen());
+    EXPECT_TRUE(clef->parenthesesInfo().empty());
+    EXPECT_FALSE(clef->screenReaderInfo().contains(u"parenthes"));
+
+    // Laid-out repeat courtesy Clef / TimeSig parentheses are announced
+    MasterScore* courtesyScore = ScoreRW::readScore("courtesy_changes_data/courtesy-changes.mscx");
+    ASSERT_TRUE(courtesyScore);
+    courtesyScore->startCmd(TranslatableString::untranslatable("Courtesy parens test"));
+    courtesyScore->style().set(Sid::showCourtesiesRepeats, true);
+    courtesyScore->style().set(Sid::useParensRepeatCourtesies, true);
+    courtesyScore->endCmd();
+
+    Measure* cm2 = toMeasure(courtesyScore->measure(2));
+    ASSERT_TRUE(cm2);
+    Segment* cm2ClefRepeat = cm2->findSegmentR(SegmentType::ClefRepeatAnnounce, cm2->ticks());
+    Segment* cm2TsRepeat = cm2->findSegmentR(SegmentType::TimeSigRepeatAnnounce, cm2->ticks());
+    ASSERT_TRUE(cm2ClefRepeat && cm2ClefRepeat->element(0));
+    ASSERT_TRUE(cm2TsRepeat && cm2TsRepeat->element(0));
+    EXPECT_TRUE(cm2ClefRepeat->element(0)->screenReaderInfo().contains(u"with opening parenthesis"));
+    EXPECT_TRUE(cm2TsRepeat->element(0)->screenReaderInfo().contains(u"with closing parenthesis"));
+    delete courtesyScore;
+
+    // TimeSig::largeParentheses is also announced without duplication
+    Segment* tsSeg = m1->findSegment(SegmentType::TimeSig, Fraction(0, 1));
+    ASSERT_TRUE(tsSeg);
+    TimeSig* ts = toTimeSig(tsSeg->element(0));
+    ASSERT_TRUE(ts);
+
+    EXPECT_FALSE(ts->screenReaderInfo().contains(u"in parentheses"));
+    ts->setLargeParentheses(true);
+    EXPECT_TRUE(ts->screenReaderInfo().contains(u"in parentheses"));
+
+    delete score;
+}
+
+TEST_F(Engraving_ParenthesesTests, navigateNoteParentheses)
+{
+    MasterScore* score = loadScore("single_staff.mscx");
+    ASSERT_TRUE(score);
+
+    Measure* m1 = score->firstMeasure();
+    Chord* chord = findChordInMeasure(m1, Fraction(0, 1), 0);
+    ASSERT_TRUE(chord);
+    ASSERT_FALSE(chord->notes().empty());
+    Note* note = chord->notes().front();
+    ASSERT_TRUE(note);
+
+    // Record the element that follows this note before adding parentheses
+    score->select(note);
+    EngravingItem* elementAfterNote = score->nextElement();
+    ASSERT_TRUE(elementAfterNote);
+    ASSERT_NE(elementAfterNote, note);
+
+    // Add parentheses to the single note
+    toggleSingleNoteParen(score, note);
+    const NoteParenthesisInfo* info = note->parenthesisInfo();
+    ASSERT_TRUE(info);
+    Parenthesis* leftParen = info->leftParen();
+    Parenthesis* rightParen = info->rightParen();
+    ASSERT_TRUE(leftParen);
+    ASSERT_TRUE(rightParen);
+
+    // Forward: note -> leftParen (single stop) -> elementAfterNote
+    score->select(note);
+    EXPECT_EQ(score->nextElement(), leftParen);
+
+    score->select(leftParen);
+    EXPECT_EQ(score->nextElement(), elementAfterNote);
+
+    // Backward: elementAfterNote -> leftParen -> note
+    score->select(elementAfterNote);
+    EXPECT_EQ(score->prevElement(), leftParen);
+
+    score->select(leftParen);
+    EXPECT_EQ(score->prevElement(), note);
+
+    // Clicking rightParen directly still navigates cleanly forward and backward
+    score->select(rightParen);
+    EXPECT_EQ(score->nextElement(), elementAfterNote);
+    EXPECT_EQ(score->prevElement(), note);
+
+    // Multi-group chord: split parentheses into 2 groups and verify forward/backward traversal
+    Measure* m2 = m1->nextMeasure();
+    Chord* multiChord = findChordInMeasure(m2, Fraction(1, 1), 0);
+    ASSERT_TRUE(multiChord);
+    ASSERT_GE(multiChord->notes().size(), 5u);
+
+    toggleMultipleNoteParen(score, multiChord->notes());
+    toggleSingleNoteParen(score, multiChord->notes().at(2));
+    ASSERT_EQ(multiChord->noteParentheses().size(), 2u);
+
+    Parenthesis* group0Paren = multiChord->noteParentheses().at(0)->leftParen();
+    Parenthesis* group1Paren = multiChord->noteParentheses().at(1)->leftParen();
+    ASSERT_TRUE(group0Paren);
+    ASSERT_TRUE(group1Paren);
+
+    Note* bottomNote = multiChord->notes().front();
+    score->select(bottomNote);
+    EXPECT_EQ(score->nextElement(), group0Paren);
+
+    score->select(group0Paren);
+    EXPECT_EQ(score->nextElement(), group1Paren);
+
+    score->select(group1Paren);
+    EngravingItem* afterMultiChord = score->nextElement();
+    ASSERT_TRUE(afterMultiChord);
+    EXPECT_NE(afterMultiChord, group1Paren);
+    EXPECT_EQ(score->prevElement(), group0Paren);
+
+    score->select(group0Paren);
+    EXPECT_EQ(score->prevElement(), bottomNote);
+
+    score->select(afterMultiChord);
+    EXPECT_EQ(score->prevElement(), group1Paren);
+
+    delete score;
 }

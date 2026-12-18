@@ -486,11 +486,14 @@ public:
     virtual EngravingItemList accessibleChildren() const;
 
     virtual String accessibleInfo() const;
-    virtual String screenReaderInfo() const { return accessibleInfo(); }
+    virtual String screenReaderInfo() const;
     //  if the screen-reader needs a special string (see note for example)
     // used to return info that will be appended to accessibleInfo
     virtual String accessibleExtraInfo() const { return String(); }
     virtual String formatBarsAndBeats() const;
+
+    String parenthesesInfo() const;
+    String appendParenthesesInfo(String info) const;
 
     virtual void triggerLayout() const;
     virtual void triggerLayoutAll() const;
