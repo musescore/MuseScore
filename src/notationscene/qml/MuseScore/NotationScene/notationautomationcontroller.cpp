@@ -83,6 +83,9 @@ constexpr static int POLYLINE_SELECTED_HOVERED_ALPHA = 127;
 constexpr static int POLYLINE_GENERATED_AREA_ALPHA = 51;
 constexpr static int POLYLINE_EDITED_AREA_ALPHA = 102;
 
+// Space between top of staff and automation widget
+constexpr static qreal AUTOMATION_WIDGET_STAFF_DISTANCE = 12;
+
 constexpr static int NUDGE_MORE_UNITS = 10;
 constexpr static double NUDGE_POSITION_SPATIUMS = 0.1;
 constexpr static double NUDGE_POSITION_MORE_SPATIUMS = 1.0;
@@ -1389,6 +1392,37 @@ void NotationAutomationController::updateEditedPoint(PolylinePlot* polyline, qre
 muse::async::Channel<const QPointF&, const QString&> NotationAutomationController::editedPointDataChannel() const
 {
     return m_editedPointDataChannel;
+}
+
+std::vector<muse::PointF> NotationAutomationController::automationWidgetAnchorPositions(const muse::RectF& viewport) const
+{
+    std::vector<muse::PointF> positions;
+    if (!score()) {
+        return positions;
+    }
+
+    for (const System* system : score()->systems()) {
+        if (!system->firstMeasure() || system->firstVisibleStaff() == muse::nidx) {
+            continue;
+        }
+
+        const muse::RectF systemRect = system->canvasBoundingRect();
+        if (!systemRect.intersects(viewport)) {
+            continue;
+        }
+
+        const SysStaff* sysStaff = system->staff(system->firstVisibleStaff());
+        const muse::RectF staffCanvasRect = sysStaff->bbox().translated(system->canvasPos());
+
+        const Segment* firstSeg = system->firstMeasure()->first(SegmentType::Duration);
+        const qreal x = firstSeg ? firstSeg->canvasX() : staffCanvasRect.x();
+
+        const muse::PointF staffTopView = m_viewMatrix.map(muse::PointF(x, staffCanvasRect.y()));
+        positions.emplace_back(std::max(AUTOMATION_WIDGET_STAFF_DISTANCE, staffTopView.x()),
+                               staffTopView.y() - AUTOMATION_WIDGET_STAFF_DISTANCE);
+    }
+
+    return positions;
 }
 
 void NotationAutomationController::navigate(MoveDirection direction, bool toTopBottom)

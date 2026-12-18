@@ -34,6 +34,8 @@ qt_add_qml_module(notationscene_qml
     SOURCES
         abstractelementpopupmodel.cpp
         abstractelementpopupmodel.h
+        automationwidgetmodel.cpp
+        automationwidgetmodel.h
         editgridsizedialogmodel.cpp
         editgridsizedialogmodel.h
         editpercussionshortcutmodel.cpp
@@ -196,6 +198,7 @@ qt_add_qml_module(notationscene_qml
         internal/SearchPopup.qml
         internal/SelectionFilterSection.qml
         internal/VoicesPopup.qml
+        AutomationWidget.qml
         NotationStatusBar.qml
         NotationToolBar.qml
         NotationView.qml

@@ -24,6 +24,8 @@
 
 #include <algorithm>
 
+#include "translation.h"
+
 #include "notationautomationtypes.h"
 
 #include "engraving/dom/measure.h"
@@ -33,8 +35,22 @@
 #include "log.h"
 
 using namespace mu::engraving;
+using namespace muse;
 
 namespace mu::notation {
+TranslatableString NotationAutomationUtils::laneTitle(AutomationLane lane)
+{
+    switch (lane) {
+    case AutomationLane::Dynamics: return TranslatableString("notation/automation", "Dynamics");
+    case AutomationLane::Tempo: return TranslatableString("notation/automation", "Tempo");
+    case AutomationLane::Volume: return TranslatableString("notation/automation", "Volume");
+    case AutomationLane::Pan: return TranslatableString("notation/automation", "Pan");
+    case AutomationLane::MasterVolume: return TranslatableString("notation/automation", "Master volume");
+    case AutomationLane::MasterPan: return TranslatableString("notation/automation", "Master pan");
+    }
+    return TranslatableString();
+}
+
 muse::RectF NotationAutomationUtils::regionCanvasRect(const System* system, staff_idx_t staffIdx, const Measure* startMeasure,
                                                       const Measure* endMeasure)
 {

@@ -31,23 +31,11 @@
 #include "engraving/dom/staff.h"
 
 #include "notationautomationdisplaymapping.h"
+#include "notationautomationutils.h"
 
+using namespace muse;
 using namespace mu::notation;
 using namespace mu::engraving;
-
-String NotationAutomationAccessibility::laneTitle(AutomationLane lane)
-{
-    switch (lane) {
-    case AutomationLane::Dynamics: return muse::mtrc("notation/automation", "Dynamics");
-    case AutomationLane::Tempo: return muse::mtrc("notation/automation", "Tempo");
-    case AutomationLane::Volume: return muse::mtrc("notation/automation", "Volume");
-    case AutomationLane::Pan: return muse::mtrc("notation/automation", "Pan");
-    case AutomationLane::MasterVolume: return muse::mtrc("notation/automation", "Master volume");
-    case AutomationLane::MasterPan: return muse::mtrc("notation/automation", "Master pan");
-    }
-
-    return String();
-}
 
 String NotationAutomationAccessibility::scopeText(const PointInfo& info)
 {
@@ -111,7 +99,8 @@ String NotationAutomationAccessibility::pointDescription(const PointInfo& info, 
     }
 
     //: %1 will be replaced by the name of an automation type (e.g. "Dynamics", "Tempo", "Volume").
-    parts << muse::mtrc("notation/automation", "%1 node").arg(laneTitle(info.lane));
+    const String laneName = NotationAutomationUtils::laneTitle(info.lane).translated();
+    parts << muse::mtrc("notation/automation", "%1 node").arg(laneName);
 
     const String value = valueDescription(info);
     if (!value.isEmpty()) {
