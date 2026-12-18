@@ -7,6 +7,7 @@
       <windsNameByGroup>0</windsNameByGroup>
       <vocalsNameByGroup>0</vocalsNameByGroup>
       <lyricsStackingOrder>0</lyricsStackingOrder>
+      <lyricsMoveVersesTogether>0</lyricsMoveVersesTogether>
       <maskBarlinesForText>0</maskBarlinesForText>
       <dividerLeftAlignToSystemBarline>0</dividerLeftAlignToSystemBarline>
       <dividerRightAlignToSystemBarline>0</dividerRightAlignToSystemBarline>
@@ -832,6 +833,7 @@
         <windsNameByGroup>0</windsNameByGroup>
         <vocalsNameByGroup>0</vocalsNameByGroup>
         <lyricsStackingOrder>0</lyricsStackingOrder>
+        <lyricsMoveVersesTogether>0</lyricsMoveVersesTogether>
         <dividerLeftAlignToSystemBarline>0</dividerLeftAlignToSystemBarline>
         <dividerRightAlignToSystemBarline>0</dividerRightAlignToSystemBarline>
         <maskSlursOverSignatures>0</maskSlursOverSignatures>
@@ -1315,6 +1317,7 @@
         <windsNameByGroup>0</windsNameByGroup>
         <vocalsNameByGroup>0</vocalsNameByGroup>
         <lyricsStackingOrder>0</lyricsStackingOrder>
+        <lyricsMoveVersesTogether>0</lyricsMoveVersesTogether>
         <dividerLeftAlignToSystemBarline>0</dividerLeftAlignToSystemBarline>
         <dividerRightAlignToSystemBarline>0</dividerRightAlignToSystemBarline>
         <maskSlursOverSignatures>0</maskSlursOverSignatures>

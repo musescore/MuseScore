@@ -354,6 +354,7 @@ void MStyle::applyCompatStyleVals(int mscVersion)
         set(Sid::maskTiesOverSignatures, false);
         set(Sid::dashBarWidth, value(Sid::barWidth));
         set(Sid::lyricsStackingOrder, int(LyricsStackingOrder::LYRICS_AFTER_PEDALS));
+        set(Sid::lyricsMoveVersesTogether, false);
         set(Sid::bendAlign, Align(AlignH::LEFT, AlignV::TOP));  // pre-5.0 this had no effect but was set incorrectly
         set(Sid::measureNumberAvoidance, MeasureNumberAvoidance::MOVE_CLEAR);
         compat::CompatUtils::setOversizedNoteheads480(*this);
