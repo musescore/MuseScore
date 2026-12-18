@@ -275,6 +275,7 @@ private:
     muse::async::Notification m_currentTempoChanged;
 
     muse::midi::tick_t m_currentTick = 0;
+    muse::midi::tick_t m_currentPlayedTick = 0;
     notation::Tempo m_currentTempo;
 
     muse::async::Channel<muse::audio::TrackId> m_trackAdded;
