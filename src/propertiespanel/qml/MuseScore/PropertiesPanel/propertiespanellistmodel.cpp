@@ -194,6 +194,9 @@ void PropertiesPanelListModel::setPropertiesPanelVisible(bool visible)
     if (visible) {
         updateElementList();
 
+        // Refresh height if autoSize caused it to change while we were hidden.
+        onScoreChanged({ engraving::Pid::BOX_HEIGHT }, {});
+
         if (!m_changedPropertyIdSet.empty() || !m_changedStyleIdSet.empty()) {
             onScoreChanged(m_changedPropertyIdSet, m_changedStyleIdSet);
 
@@ -389,9 +392,29 @@ void PropertiesPanelListModel::listenSelectionChanged()
 
 void PropertiesPanelListModel::listenScoreChanges()
 {
+    m_layoutCompleted.disconnect(this);
     INotationPtr notation = context()->currentNotation();
     if (!notation) {
         return;
+    }
+
+    // Make sure we correctly represent the height of vertical frames that
+    // have autoSize == true by forcing a layout refresh.
+    if (engraving::Score* score = notation->elements()->msScore()) {
+        m_layoutCompleted = score->layoutCompleted();
+        m_layoutCompleted.onNotify(this, [this]() {
+            if (!m_propertiespanelVisible || m_layoutRefreshPending) {
+                return;
+            }
+            m_layoutRefreshPending = true;
+
+            QMetaObject::invokeMethod(this, [this]() {
+                m_layoutRefreshPending = false;
+                if (m_propertiespanelVisible) {
+                    onScoreChanged({ engraving::Pid::BOX_HEIGHT }, {});
+                }
+            }, Qt::QueuedConnection);
+        });
     }
 
     notation->viewModeChanged().onNotify(this, [this]() {

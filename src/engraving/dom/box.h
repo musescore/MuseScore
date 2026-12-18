@@ -156,6 +156,7 @@ public:
 
     double minHeight() const;
     double maxHeight() const;
+    Spatium renderedBoxHeight() const;
 
     PropertyValue getProperty(Pid propertyId) const override;
     PropertyValue propertyDefault(Pid) const override;

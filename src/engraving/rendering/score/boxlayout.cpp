@@ -113,8 +113,16 @@ void BoxLayout::layoutVBox(const VBox* item, VBox::LayoutData* ldata, LayoutCont
     }
     bool boxAutoSize = item->getProperty(Pid::BOX_AUTOSIZE).toBool();
     bool heightChanged = false;
-    if (boxAutoSize) {
+    if (boxAutoSize && !MScore::noImages) {
         double contentHeight = item->contentRect().height();
+
+        // Text aligned to the top should keep its position when the frame height changes.
+        for (const EngravingItem* e : item->el()) {
+            if (e->isText() && toText(e)->align() == AlignV::TOP) {
+                const double textBottom = e->ldata()->bbox().bottom() + e->pos().y();
+                contentHeight = std::max(contentHeight, textBottom + item->bottomMargin() * DPMM);
+            }
+        }
 
         if (contentHeight < item->minHeight()) {
             contentHeight = item->minHeight();

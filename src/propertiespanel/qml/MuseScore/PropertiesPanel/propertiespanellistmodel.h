@@ -33,6 +33,7 @@
 
 #include "modularity/ioc.h"
 #include "async/asyncable.h"
+#include "async/notification.h"
 #include "project/iprojectsession.h"
 #include "propertiespanelabstractmodel.h"
 
@@ -99,6 +100,8 @@ private:
     std::unique_ptr<IElementRepositoryService> m_repository;
 
     bool m_propertiespanelVisible = true;
+    bool m_layoutRefreshPending = false;
+    muse::async::Notification m_layoutCompleted;
     mu::engraving::PropertyIdSet m_changedPropertyIdSet;
     mu::engraving::StyleIdSet m_changedStyleIdSet;
 };

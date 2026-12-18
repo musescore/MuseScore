@@ -46,6 +46,8 @@ void VerticalFrameSettingsModel::createProperties()
                                       [this](const Pid pid, const QVariant& newValue) { onFrameHeightSet(pid, newValue); },
                                       nullptr,
                                       [this](const Pid pid) { onFrameHeightReset(pid); });
+    m_autoSize = buildPropertyItem(Pid::BOX_AUTOSIZE,
+                                   [this](Pid, const QVariant& newValue) { onAutoSizeSet(newValue.toBool()); });
     m_gapAbove = buildPropertyItem(Pid::TOP_GAP);
     m_gapBelow = buildPropertyItem(Pid::BOTTOM_GAP);
     m_frameLeftMargin = buildPropertyItem(Pid::LEFT_MARGIN);
@@ -83,10 +85,9 @@ void VerticalFrameSettingsModel::onFrameHeightSet(const Pid pid, const QVariant&
         vbox->undoChangeProperty(pid, propValue, ps);
     }
 
-    loadPropertyItem(m_frameHeight);
-
     updateNotation();
     endCommand();
+    loadHeightProperties();
 }
 
 void VerticalFrameSettingsModel::onFrameHeightReset(const Pid pid)
@@ -107,10 +108,34 @@ void VerticalFrameSettingsModel::onFrameHeightReset(const Pid pid)
         vbox->undoChangeProperty(Pid::BOX_AUTOSIZE, true);
     }
 
-    loadPropertyItem(m_frameHeight);
+    updateNotation();
+    endCommand();
+    loadHeightProperties();
+}
+
+void VerticalFrameSettingsModel::onAutoSizeSet(bool enabled)
+{
+    if (m_elementList.empty()) {
+        return;
+    }
+
+    beginCommand(TranslatableString("undoableAction", "Adjust vertical frame height automatically"));
+
+    for (EngravingItem* element : m_elementList) {
+        VBox* vbox = toVBox(element);
+        if (vbox->isAutoSizeEnabled() == enabled) {
+            continue;
+        }
+        if (!enabled) {
+            // Keep the current size when switching from automatic to manual height.
+            vbox->undoChangeProperty(Pid::BOX_HEIGHT, vbox->renderedBoxHeight());
+        }
+        vbox->undoChangeProperty(Pid::BOX_AUTOSIZE, enabled);
+    }
 
     updateNotation();
     endCommand();
+    loadHeightProperties();
 }
 
 void VerticalFrameSettingsModel::requestElements()
@@ -122,6 +147,7 @@ void VerticalFrameSettingsModel::loadProperties()
 {
     static const PropertyIdSet propertyIdSet {
         Pid::BOX_HEIGHT,
+        Pid::BOX_AUTOSIZE,
         Pid::TOP_GAP,
         Pid::BOTTOM_GAP,
         Pid::LEFT_MARGIN,
@@ -143,8 +169,8 @@ void VerticalFrameSettingsModel::onNotationChanged(const PropertyIdSet& changedP
 
 void VerticalFrameSettingsModel::loadProperties(const mu::engraving::PropertyIdSet& propertyIdSet)
 {
-    if (muse::contains(propertyIdSet, Pid::BOX_HEIGHT)) {
-        loadPropertyItem(m_frameHeight, formatDoubleFunc);
+    if (muse::contains(propertyIdSet, Pid::BOX_HEIGHT) || muse::contains(propertyIdSet, Pid::BOX_AUTOSIZE)) {
+        loadHeightProperties();
     }
 
     if (muse::contains(propertyIdSet, Pid::TOP_GAP)) {
@@ -184,9 +210,40 @@ void VerticalFrameSettingsModel::loadProperties(const mu::engraving::PropertyIdS
     }
 }
 
+void VerticalFrameSettingsModel::loadHeightProperties()
+{
+    loadPropertyItem(m_autoSize);
+    m_frameHeight->setIsEnabled(!m_elementList.empty());
+    if (m_elementList.empty()) {
+        return;
+    }
+
+    QVariant height;
+    bool mixedHeight = false;
+    bool hasManualHeight = false;
+    for (const EngravingItem* element : m_elementList) {
+        const VBox* vbox = toVBox(element);
+        const Spatium size = vbox->isAutoSizeEnabled() ? vbox->renderedBoxHeight() : vbox->boxHeight();
+        const double displayedHeight = formatDoubleFunc(size.val());
+        if (!height.isValid()) {
+            height = displayedHeight;
+        } else if (height.toDouble() != displayedHeight) {
+            mixedHeight = true;
+        }
+        hasManualHeight |= !vbox->isAutoSizeEnabled();
+    }
+    m_frameHeight->updateCurrentValue(mixedHeight ? QVariant() : height);
+    m_frameHeight->setIsModified(hasManualHeight);
+}
+
 PropertyItem* VerticalFrameSettingsModel::frameHeight() const
 {
     return m_frameHeight;
+}
+
+PropertyItem* VerticalFrameSettingsModel::autoSize() const
+{
+    return m_autoSize;
 }
 
 PropertyItem* VerticalFrameSettingsModel::gapAbove() const
