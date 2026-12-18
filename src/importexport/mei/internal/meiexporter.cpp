@@ -1089,7 +1089,7 @@ bool MeiExporter::writeArtic(const ChordLine* chordline)
  * Closing beam and tuplet only change the bool parameters and actually closing the elements is happening in MeiExporter::writeBeamAndTupletEnd
  */
 
-bool MeiExporter::writeBeamAndTuplet(const ChordRest* chordRest, bool& closingBeam, bool& closingTuplet, bool& closingBeamInTuplet)
+bool MeiExporter::writeBeamAndTuplet(const ChordRest* chordRest, bool& closingBeam, int& closingTuplet, bool& closingBeamInTuplet)
 {
     IF_ASSERT_FAILED(chordRest) {
         return false;
@@ -1131,7 +1131,7 @@ bool MeiExporter::writeBeamAndTuplet(const ChordRest* chordRest, bool& closingBe
  * Close beam and tuplet elements according to the parameters calculated in MeiExporter::writeBeamAndTuplet
  */
 
-bool MeiExporter::writeBeamAndTupletEnd(bool closingBeam, bool closingTuplet, bool closingBeamInTuplet)
+bool MeiExporter::writeBeamAndTupletEnd(bool closingBeam, int closingTuplet, bool closingBeamInTuplet)
 {
     // non critical asserts
     if (closingBeamInTuplet) {
@@ -1139,7 +1139,7 @@ bool MeiExporter::writeBeamAndTupletEnd(bool closingBeam, bool closingTuplet, bo
         m_currentNode = m_currentNode.parent();
     }
 
-    if (closingTuplet) {
+    for (int i = 0; i < closingTuplet; ++i) {
         assert(isCurrentNode(libmei::Tuplet()));
         m_currentNode = m_currentNode.parent();
     }
@@ -1249,7 +1249,7 @@ bool MeiExporter::writeChord(const Chord* chord, const Staff* staff)
     }
 
     bool closingBeam = false;
-    bool closingTuplet = false;
+    int closingTuplet = 0;
     bool closingBeamInTuplet = false;
     this->writeBeamAndTuplet(chord, closingBeam, closingTuplet, closingBeamInTuplet);
 
@@ -1472,7 +1472,7 @@ bool MeiExporter::writeRest(const Rest* rest, const Staff* staff)
         this->fillControlEventMap(xmlId, rest);
     } else {
         bool closingBeam = false;
-        bool closingTuplet = false;
+        int closingTuplet = 0;
         bool closingBeamInTuplet = false;
         this->writeBeamAndTuplet(rest, closingBeam, closingTuplet, closingBeamInTuplet);
 
@@ -1542,27 +1542,33 @@ bool MeiExporter::writeSyl(const Lyrics* lyrics, const String& text, ElisionType
 
 /**
  * Write a tuplet if the ChordRest is the first element of the tuplet.
- * If the ChordRest is the last, sets the closing flag to true.
+ * If the ChordRest is the last, increments the closing count. Nested tuplets
+ * that end on the same ChordRest are counted as well.
  */
 
-bool MeiExporter::writeTuplet(const Tuplet* tuplet, const EngravingItem* item, bool& closing)
+bool MeiExporter::writeTuplet(const Tuplet* tuplet, const EngravingItem* item, int& closing)
 {
     IF_ASSERT_FAILED(tuplet && item) {
         return false;
     }
 
+    if (item->isTuplet()) {
+        if (tuplet->elements().front() == item) {
+            if (tuplet->tuplet() && toTuplet(tuplet->tuplet())->elements().front() == tuplet) {
+                writeTuplet(toTuplet(tuplet->tuplet()), tuplet, closing);
+            }
+            libmei::Tuplet meiTuplet = Convert::tupletToMEI(tuplet);
+            m_currentNode = m_currentNode.append_child();
+            std::string xmlId = this->getXmlIdFor(tuplet, 't');
+            meiTuplet.Write(m_currentNode, xmlId);
+        }
+        return true;
+    }
+
     if (tuplet->elements().front() == item) {
-        // recursive call for handling nested tuplets
-        // nearly works except for closing which is happening to early (after the first note)
-        // when a nested tuplet is ending at the same time as its parent
-        /**
-        if (tuplet->tuplet()) {
+        if (tuplet->tuplet() && toTuplet(tuplet->tuplet())->elements().front() == tuplet) {
             writeTuplet(toTuplet(tuplet->tuplet()), tuplet, closing);
         }
-        if (item->isTuplet()) {
-            LOGD() << "MeiExporter::writeTuplet nested tuplet export not fully supported";
-        }
-        */
         libmei::Tuplet meiTuplet = Convert::tupletToMEI(tuplet);
         m_currentNode = m_currentNode.append_child();
         std::string xmlId = this->getXmlIdFor(tuplet, 't');
@@ -1570,7 +1576,13 @@ bool MeiExporter::writeTuplet(const Tuplet* tuplet, const EngravingItem* item, b
     }
 
     if (tuplet->elements().back() == item) {
-        closing = true;
+        ++closing;
+
+        const Tuplet* child = tuplet;
+        while (child->tuplet() && toTuplet(child->tuplet())->elements().back() == child) {
+            ++closing;
+            child = toTuplet(child->tuplet());
+        }
     }
 
     return true;

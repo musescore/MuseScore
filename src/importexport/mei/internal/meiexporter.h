@@ -109,8 +109,8 @@ private:
     bool writeArtics(const engraving::Chord* chord);
     bool writeArtic(const engraving::Articulation* articulation);
     bool writeArtic(const engraving::ChordLine* chordline);
-    bool writeBeamAndTuplet(const engraving::ChordRest* chordRest, bool& closingBeam, bool& closingTuplet, bool& closingBeamInTuplet);
-    bool writeBeamAndTupletEnd(bool closingBeam, bool closingTuplet, bool closingBeamInTuplet);
+    bool writeBeamAndTuplet(const engraving::ChordRest* chordRest, bool& closingBeam, int& closingTuplet, bool& closingBeamInTuplet);
+    bool writeBeamAndTupletEnd(bool closingBeam, int closingTuplet, bool closingBeamInTuplet);
     bool writeBeam(const engraving::Beam* beam, const engraving::ChordRest* chordRest, bool& closing);
     bool writeBTrem(const engraving::TremoloSingleChord* tremolo);
     bool writeFTrem(const engraving::TremoloTwoChord* tremolo);
@@ -121,7 +121,7 @@ private:
     bool writeMRpt(const engraving::MeasureRepeat* measureRepeat);
     bool writeRest(const engraving::Rest* rest, const engraving::Staff* staff);
     bool writeSyl(const engraving::Lyrics* lyrics, const muse::String& text, ElisionType elision);
-    bool writeTuplet(const engraving::Tuplet* tuplet, const engraving::EngravingItem* item, bool& closing);
+    bool writeTuplet(const engraving::Tuplet* tuplet, const engraving::EngravingItem* item, int& closing);
     bool writeVerses(const engraving::ChordRest* chordRest);
     bool writeVerse(const engraving::Lyrics* lyrics);
 
