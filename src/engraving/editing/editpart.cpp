@@ -1125,8 +1125,8 @@ bool EditPart::replaceInstrument(Transaction& tx, Score* score, Part* part, cons
         }
     }
 
-    // also transposes all linked parts
-    if (newInstrument.transpose().reduced() != oldTranspose.reduced()) {
+    // also transposes all linked parts; a part without staves has nothing to transpose
+    if (part->nstaves() > 0 && newInstrument.transpose().reduced() != oldTranspose.reduced()) {
         Transpose::transpositionChanged(tx, score, part, Part::MAIN_INSTRUMENT_TICK, oldTranspose);
     }
 
