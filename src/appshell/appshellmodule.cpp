@@ -26,6 +26,7 @@
 #include <string>
 
 #include "modularity/ioc.h"
+#include "iapplicationeventcontroller.h"
 
 #include "interactive/iinteractiveuriregister.h"
 #include "rcommand/icommandsregister.h"
@@ -91,17 +92,23 @@ void AppShellModule::resolveImports()
     }
 }
 
+void AppShellModule::onPreInit(const IApplication::RunMode& mode)
+{
+    if (mode != IApplication::RunMode::GuiApp) {
+        return;
+    }
+
+    //! NOTE On macOS files and urls (e.g. from a browser) are opened with QEvent::FileOpen.
+    //! It may come before the context is set up, so keep it until the context can handle it
+    auto eventController = globalIoc()->resolve<IApplicationEventController>(mname);
+    if (eventController) {
+        eventController->setPendingEventTypes({ QEvent::FileOpen });
+    }
+}
+
 void AppShellModule::onInit(const IApplication::RunMode&)
 {
     m_appShellConfiguration->init();
-}
-
-void AppShellModule::onAllInited(const IApplication::RunMode&)
-{
-    //! NOTE: process QEvent::FileOpen as early as possible if it was postponed
-#ifdef Q_OS_MACOS
-    qApp->processEvents();
-#endif
 }
 
 // Context
@@ -155,6 +162,15 @@ void AppShellContext::onInit(const muse::IApplication::RunMode& mode)
     m_commandsController->init();
     m_extensionContextResolver->init();
     m_shortcutsScopes->init();
+}
+
+void AppShellContext::onAllInited(const muse::IApplication::RunMode& mode)
+{
+    if (mode != IApplication::RunMode::GuiApp) {
+        return;
+    }
+
+    m_commandsController->processPendingEvents();
 }
 
 void AppShellContext::onDeinit()
