@@ -8612,8 +8612,8 @@
                         <voice>0</voice>
                         <name>Hand Clap</name>
                         <stem>1</stem>
-                        <panelRow>2</panelRow>
-                        <panelColumn>1</panelColumn>
+                        <panelRow>1</panelRow>
+                        <panelColumn>3</panelColumn>
                   </Drum>
                   <Drum pitch="40"> <!--Electric Snare-->
                         <head>slash</head>
@@ -8621,7 +8621,7 @@
                         <voice>0</voice>
                         <name>Snare 2</name>
                         <stem>1</stem>
-                        <panelRow>2</panelRow>
+                        <panelRow>1</panelRow>
                         <panelColumn>0</panelColumn>
                   </Drum>
                   <Drum pitch="41"> <!--Low Floor Tom-->
@@ -8736,7 +8736,7 @@
                         <name>Cowbell</name>
                         <stem>1</stem>
                         <panelRow>2</panelRow>
-                        <panelColumn>2</panelColumn>
+                        <panelColumn>0</panelColumn>
                   </Drum>
                   <Channel>
                         <!--MIDI: Bank 128, Prog 25; MS General: TR-808-->
