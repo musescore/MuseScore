@@ -84,13 +84,6 @@ void ChordLayout::layout(Chord* item, LayoutContext& ctx)
     if (item->notes().empty()) {
         return;
     }
-    int gi = 0;
-    for (Chord* c : item->graceNotes()) {
-        // HACK: graceIndex is not well-maintained on add & remove
-        // so rebuild now
-        c->setGraceIndex(gi++);
-    }
-
     if (item->onTabStaff()) {
         layoutTablature(item, ctx);
     } else {

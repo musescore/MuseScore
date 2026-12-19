@@ -359,6 +359,35 @@ TEST_F(Engraving_NoteTests, graceAfterSlashSave)
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, u"graceAfterSlashSave-test.mscx", NOTE_DATA_DIR + u"graceAfterSlashSave-ref.mscx"));
 }
 
+TEST_F(Engraving_NoteTests, graceIndicesMatchPositionsAfterAddAndRemove)
+{
+    MasterScore* score = compat::ScoreAccess::createMasterScore(nullptr);
+    Chord* chord = Factory::createChord(score->dummy()->segment());
+
+    Chord* g1 = Factory::createChord(score->dummy()->segment());
+    g1->setNoteType(NoteType::ACCIACCATURA);
+    g1->setGraceIndex(0);
+    chord->add(g1);
+
+    Chord* g2 = Factory::createChord(score->dummy()->segment());
+    g2->setNoteType(NoteType::ACCIACCATURA);
+    g2->setGraceIndex(0);
+    chord->add(g2);
+
+    EXPECT_EQ(chord->graceNotes(), std::vector<Chord*>({ g2, g1 }));
+    EXPECT_EQ(g2->graceIndex(), 0u);
+    EXPECT_EQ(g1->graceIndex(), 1u);
+
+    chord->remove(g2);
+
+    EXPECT_EQ(chord->graceNotes(), std::vector<Chord*>({ g1 }));
+    EXPECT_EQ(g1->graceIndex(), 0u);
+
+    delete g2;
+    delete chord;
+    delete score;
+}
+
 //---------------------------------------------------------
 ///   tpc
 ///   test of note tpc values
