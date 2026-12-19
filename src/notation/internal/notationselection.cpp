@@ -752,6 +752,10 @@ void NotationSelection::moveStringSelection(MoveDirection d)
     if (strg >= 0 && strg < instrStrgs && strg != is.string()) {
         is.setString(strg);
 
+        if (is.beyondScore()) {
+            return;
+        }
+
         const ChordRest* chordRest = is.cr();
         if (chordRest && chordRest->isChord()) {
             const Chord* chord = toChord(chordRest);
