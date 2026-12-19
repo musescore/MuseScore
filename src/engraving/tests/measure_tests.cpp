@@ -28,6 +28,9 @@
 #include "engraving/dom/engravingitem.h"
 #include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
+#include "engraving/dom/jump.h"
+#include "engraving/dom/layoutbreak.h"
+#include "engraving/dom/marker.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/measurenumber.h"
@@ -35,6 +38,7 @@
 #include "engraving/dom/mmrestrange.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/part.h"
+#include "engraving/dom/rehearsalmark.h"
 #include "engraving/dom/rest.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/spacer.h"
@@ -54,6 +58,175 @@ static const muse::io::path_t MEASURE_DATA_DIR("measure_data/");
 
 class Engraving_MeasureTests : public ::testing::Test
 {
+protected:
+    // Two staves of 16 empty 4/4 measures, with a section break on measure 8
+    MasterScore* createScoreWithSectionBreak()
+    {
+        MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
+        for (int i = 0; i < 2; ++i) {
+            Part* part = new Part(score);
+            score->appendPart(part);
+            score->appendStaff(Factory::createStaff(part));
+        }
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->appendMeasures(16);
+
+            LayoutBreak* sectionBreak = Factory::createLayoutBreak(score->crMeasure(7));
+            sectionBreak->setLayoutBreakType(LayoutBreakType::SECTION);
+            sectionBreak->setTrack(0);
+            score->undoAddElement(sectionBreak);
+        });
+
+        return score;
+    }
+
+    // Two staves of 16 empty 4/4 measures, with a frame holding a section break after measure 8
+    MasterScore* createScoreWithFrameSectionBreak()
+    {
+        MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
+        for (int i = 0; i < 2; ++i) {
+            Part* part = new Part(score);
+            score->appendPart(part);
+            score->appendStaff(Factory::createStaff(part));
+        }
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+            score->appendMeasures(16);
+            MeasureBase* frame = score->insertBox(tx, ElementType::VBOX, score->crMeasure(8));
+
+            LayoutBreak* sectionBreak = Factory::createLayoutBreak(frame);
+            sectionBreak->setLayoutBreakType(LayoutBreakType::SECTION);
+            sectionBreak->setTrack(0);
+            score->undoAddElement(sectionBreak);
+        });
+
+        return score;
+    }
+
+    // One staff of 16 empty 4/4 measures, without a section break
+    MasterScore* createScoreWithoutSectionBreak()
+    {
+        MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
+        Part* part = new Part(score);
+        score->appendPart(part);
+        score->appendStaff(Factory::createStaff(part));
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->appendMeasures(16);
+        });
+
+        return score;
+    }
+
+    void showMMRests(Score* score)
+    {
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
+            score->setLayoutAll();
+        });
+    }
+
+    void hideMMRests(Score* score)
+    {
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->undoChangeStyleVal(Sid::createMultiMeasureRests, false);
+            score->setLayoutAll();
+        });
+    }
+
+    void relayout(Score* score)
+    {
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->setLayoutAll();
+        });
+    }
+
+    // Number of measures in the multimeasure rest starting at measureIdx, 0 if none
+    int mmRestMeasureCount(Score* score, int measureIdx)
+    {
+        Measure* m = score->crMeasure(measureIdx);
+        return m && m->mmRest() ? m->mmRest()->mmRestCount() : 0;
+    }
+
+    // Number of section breaks in a score, on measures, frames and multimeasure rests
+    size_t sectionBreakCount(Score* score)
+    {
+        size_t count = 0;
+        for (MeasureBase* mb = score->first(); mb; mb = mb->next()) {
+            for (const EngravingItem* item : mb->el()) {
+                if (item->isLayoutBreak() && toLayoutBreak(item)->isSectionBreak()) {
+                    ++count;
+                }
+            }
+            Measure* mmRest = mb->isMeasure() ? toMeasure(mb)->mmRest() : nullptr;
+            if (!mmRest) {
+                continue;
+            }
+            for (const EngravingItem* item : mmRest->el()) {
+                if (item->isLayoutBreak() && toLayoutBreak(item)->isSectionBreak()) {
+                    ++count;
+                }
+            }
+        }
+        return count;
+    }
+
+    void setFrameExcludedFromParts(Score* score, MeasureBase* frame, bool exclude)
+    {
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            frame->undoChangeProperty(Pid::EXCLUDE_FROM_OTHER_PARTS, exclude);
+        });
+    }
+
+    // A quarter note at the start of a measure, on the first staff
+    void addNote(Score* score, int measureIdx)
+    {
+        Segment* seg = score->crMeasure(measureIdx)->first(SegmentType::ChordRest);
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->setNoteRest(seg, 0, NoteVal(60), Fraction(1, 4));
+        });
+    }
+
+    // A marker of the given type on a measure
+    Marker* addMarker(Score* score, int measureIdx, MarkerType type)
+    {
+        Marker* marker = Factory::createMarker(score->crMeasure(measureIdx));
+        marker->setMarkerType(type);
+        marker->setTrack(0);
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->undoAddElement(marker);
+        });
+        return marker;
+    }
+
+    // A jump of the given type on a measure
+    Jump* addJump(Score* score, int measureIdx, JumpType type)
+    {
+        Jump* jump = Factory::createJump(score->crMeasure(measureIdx));
+        jump->setJumpType(type);
+        jump->setTrack(0);
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->undoAddElement(jump);
+        });
+        return jump;
+    }
+
+    // A rehearsal mark at the start of a measure, on the first staff
+    void addRehearsalMark(Score* score, int measureIdx)
+    {
+        Segment* seg = score->crMeasure(measureIdx)->first(SegmentType::ChordRest);
+        RehearsalMark* mark = Factory::createRehearsalMark(seg);
+        mark->setTrack(0);
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+            score->undoAddElement(mark);
+        });
+    }
+
+    // The first staff's rest in the multimeasure rest starting at measureIdx
+    EngravingItem* mmRestItem(Score* score, int measureIdx)
+    {
+        Measure* mmRest = score->crMeasure(measureIdx)->mmRest();
+        Segment* seg = mmRest ? mmRest->first(SegmentType::ChordRest) : nullptr;
+        return seg ? seg->element(0) : nullptr;
+    }
 };
 
 TEST_F(Engraving_MeasureTests, insertMeasureMiddle)
@@ -1251,4 +1424,729 @@ TEST_F(Engraving_MeasureTests, sortStavesMovesMStaffElements)
         delete spacerDown;
     }
     delete score;
+}
+
+/**
+ *  A section break on the last measure of a multimeasure rest still ends the rest
+ *  when the score is laid out again.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakRelayout)
+{
+    // [GIVEN] Multimeasure rests on either side of a section break on measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+
+    // [WHEN] The score is laid out again
+    relayout(score.get());
+
+    // [THEN] The rests still end at the section break, which is on the first rest
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+    ASSERT_TRUE(score->crMeasure(0)->mmRest());
+    EXPECT_TRUE(score->crMeasure(0)->mmRest()->sectionBreak());
+}
+
+/**
+ *  When a multimeasure rest ending at a section break is split, the section break
+ *  stays at the end of the part ending on its measure.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakRestSplit)
+{
+    // [GIVEN] Multimeasure rests on either side of a section break on measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+
+    // [WHEN] A rehearsal mark is added to measure 5
+    addRehearsalMark(score.get(), 4);
+
+    // [THEN] The first rest is split at measure 5, and the section break ends its second part
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 4), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+    ASSERT_TRUE(score->crMeasure(0)->mmRest());
+    EXPECT_FALSE(score->crMeasure(0)->mmRest()->sectionBreak());
+    ASSERT_TRUE(score->crMeasure(4)->mmRest());
+    EXPECT_TRUE(score->crMeasure(4)->mmRest()->sectionBreak());
+}
+
+/**
+ *  When a multimeasure rest ending with a jump is split, the jump stays at the end of the
+ *  part ending on its measure.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndJumpRestSplit)
+{
+    // [GIVEN] A D.S. al Coda on measure 12, multimeasure rests on (measures 9-12 and 13-16)
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    Jump* jump = addJump(score.get(), 11, JumpType::DS_AL_CODA);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 4);
+
+    // [WHEN] A rehearsal mark is added to measure 11
+    addRehearsalMark(score.get(), 10);
+
+    // [THEN] The rest is split at measure 11, and the D.S. al Coda ends its second part
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 2);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 10), 2);
+    EXPECT_EQ(jump->parent(), score->crMeasure(10)->mmRest());
+}
+
+/**
+ *  The measure after a multimeasure rest ending at a section break starts a section.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakFirstInSection)
+{
+    // [GIVEN] Multimeasure rests on either side of a section break on measure 8, laid out twice
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    showMMRests(score.get());
+    relayout(score.get());
+
+    // [THEN] The rest from measure 9 and measure 9 itself start a section
+    Measure* m9 = score->crMeasure(8);
+    ASSERT_TRUE(m9->mmRest());
+    EXPECT_TRUE(m9->mmRest()->isFirstInSection());
+    EXPECT_TRUE(m9->isFirstInSection());
+
+    // [THEN] A measure inside the first rest doesn't
+    EXPECT_FALSE(score->crMeasure(4)->isFirstInSection());
+}
+
+/**
+ *  Numbering restarts after a section break on the last measure of a multimeasure rest.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakMeasureNumber)
+{
+    // [GIVEN] Multimeasure rests on either side of a section break on measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    showMMRests(score.get());
+
+    // [WHEN] The score is laid out again
+    relayout(score.get());
+
+    // [THEN] Measure 9 and its rest are numbered from one again
+    Measure* m9 = score->crMeasure(8);
+    ASSERT_TRUE(m9->mmRest());
+    EXPECT_EQ(m9->measureNumber(), 0);
+    EXPECT_EQ(m9->mmRest()->measureNumber(), 0);
+}
+
+/**
+ *  Numbering restarts after a section break on the last measure of a multimeasure rest
+ *  when layout starts at the system after the rest.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakMeasureNumberPartialLayout)
+{
+    // [GIVEN] A multimeasure rest ending at a section break on measure 8, then notes in measures 9 and 10
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    addNote(score.get(), 8);
+    addNote(score.get(), 9);
+    showMMRests(score.get());
+    Measure* m9 = score->crMeasure(8);
+    ASSERT_TRUE(score->crMeasure(0)->mmRest());
+    ASSERT_NE(m9->system(), score->crMeasure(0)->mmRest()->system());
+
+    // [WHEN] The score is laid out from measure 11
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+        score->setLayout(score->crMeasure(10)->tick(), score->endTick(), 0, score->nstaves() - 1);
+    });
+
+    // [THEN] Measures 9 and 10 are numbered from one again
+    EXPECT_EQ(m9->measureNumber(), 0);
+    EXPECT_EQ(score->crMeasure(9)->measureNumber(), 1);
+}
+
+/**
+ *  A section break on the last measure of a multimeasure rest still ends the rest
+ *  after the score is saved and reopened.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakSaveReload)
+{
+    // [GIVEN] Multimeasure rests on either side of a section break on measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    showMMRests(score.get());
+
+    // [WHEN] The score is saved and reopened
+    ASSERT_TRUE(ScoreRW::saveScore(score.get(), "mmrest-sectionbreak-test.mscx"));
+    std::unique_ptr<MasterScore> reopened(ScoreRW::readScore("mmrest-sectionbreak-test.mscx", true));
+    ASSERT_TRUE(reopened);
+    EXPECT_TRUE(reopened->sanityCheck());
+
+    // [THEN] The rests still end at the section break
+    EXPECT_EQ(mmRestMeasureCount(reopened.get(), 0), 8);
+    EXPECT_EQ(mmRestMeasureCount(reopened.get(), 8), 8);
+}
+
+/**
+ *  A part made after a section break is added splits its multimeasure rests at the break.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakInPart)
+{
+    // [GIVEN] A section break on measure 8, multimeasure rests off in the score
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+
+    // [WHEN] A part is made and opened, with multimeasure rests on, and laid out twice
+    Score* partScore = TestUtils::createPart(score.get());
+    ASSERT_TRUE(partScore);
+    partScore->setIsOpen(true); // only open parts are laid out on update
+    showMMRests(partScore);
+    relayout(partScore);
+
+    // [THEN] The part's rests end at the section break
+    EXPECT_EQ(mmRestMeasureCount(partScore, 0), 8);
+    EXPECT_EQ(mmRestMeasureCount(partScore, 8), 8);
+}
+
+/**
+ *  A part made while the score shows multimeasure rests keeps a section break on the last
+ *  measure of the score on that measure.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakLastMeasureNewPart)
+{
+    // [GIVEN] Section breaks on measures 8 and 16, multimeasure rests on in the score
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+        LayoutBreak* sectionBreak = Factory::createLayoutBreak(score->crMeasure(15));
+        sectionBreak->setLayoutBreakType(LayoutBreakType::SECTION);
+        sectionBreak->setTrack(0);
+        score->undoAddElement(sectionBreak);
+    });
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+
+    // [WHEN] A part is made and opened, with multimeasure rests on
+    Score* partScore = TestUtils::createPart(score.get());
+    ASSERT_TRUE(partScore);
+    partScore->setIsOpen(true); // only open parts are laid out on update
+    showMMRests(partScore);
+
+    // [THEN] The part's last rest covers measures 9-16, and the break stays on measure 16
+    EXPECT_EQ(mmRestMeasureCount(partScore, 8), 8);
+    EXPECT_TRUE(partScore->crMeasure(15)->hasSectionBreakIncludingMMRest());
+    EXPECT_FALSE(partScore->crMeasure(14)->hasSectionBreakIncludingMMRest());
+}
+
+/**
+ *  Measures inserted right after a multimeasure rest that ends at a section break start
+ *  the next section.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakInsertMeasuresAfter)
+{
+    // [GIVEN] Multimeasure rests on either side of a section break on measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+
+    // [WHEN] Two measures are inserted before measure 9
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, score->crMeasure(8));
+        score->insertMeasure(tx, score->crMeasure(8));
+    });
+
+    // [THEN] The section break stays on measure 8, and the new measures join the second rest
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+    EXPECT_TRUE(score->crMeasure(7)->hasSectionBreakIncludingMMRest());
+    EXPECT_FALSE(score->crMeasure(9)->hasSectionBreakIncludingMMRest());
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 10);
+}
+
+/**
+ *  Undoing measures inserted right after a multimeasure rest that ends at a section break
+ *  restores both rests.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakInsertMeasuresAfterUndo)
+{
+    // [GIVEN] Two measures inserted before measure 9, after the rest ending at the section break on measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    showMMRests(score.get());
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, score->crMeasure(8));
+        score->insertMeasure(tx, score->crMeasure(8));
+    });
+    ASSERT_EQ(score->nmeasures(), 18);
+
+    // [WHEN] The insertion is undone
+    score->undoRedo(true, nullptr);
+
+    // [THEN] Both rests have 8 measures again, with the section break on measure 8
+    ASSERT_EQ(score->nmeasures(), 16);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+    EXPECT_TRUE(score->crMeasure(7)->hasSectionBreakIncludingMMRest());
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+}
+
+/**
+ *  Removing measures right after a multimeasure rest that ends at a section break keeps
+ *  the break on the rest's last measure.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakRemoveMeasuresAfter)
+{
+    // [GIVEN] Multimeasure rests on either side of a section break on measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+
+    // [WHEN] Measures 9 and 10 are removed
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+        score->deleteMeasures(score->crMeasure(8), score->crMeasure(9));
+    });
+
+    // [THEN] The section break stays on measure 8, and the second rest has 6 measures
+    ASSERT_EQ(score->nmeasures(), 14);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+    EXPECT_TRUE(score->crMeasure(7)->hasSectionBreakIncludingMMRest());
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 6);
+}
+
+/**
+ *  Measures appended after a multimeasure rest that ends the score at a section break
+ *  start a new section.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakAppendMeasures)
+{
+    // [GIVEN] Section breaks on measures 8 and 16, multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+        LayoutBreak* sectionBreak = Factory::createLayoutBreak(score->crMeasure(15));
+        sectionBreak->setLayoutBreakType(LayoutBreakType::SECTION);
+        sectionBreak->setTrack(0);
+        score->undoAddElement(sectionBreak);
+    });
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+
+    // [WHEN] Two measures are appended
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, nullptr);
+        score->insertMeasure(tx, nullptr);
+    });
+
+    // [THEN] The section break stays on measure 16, and the new measures form their own rest
+    ASSERT_EQ(score->nmeasures(), 18);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+    EXPECT_TRUE(score->crMeasure(15)->hasSectionBreakIncludingMMRest());
+    EXPECT_FALSE(score->crMeasure(17)->hasSectionBreakIncludingMMRest());
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 16), 2);
+}
+
+/**
+ *  Hiding and showing vertical frames again keeps the section break of a multimeasure
+ *  rest followed by a frame on the rest.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakHiddenFrames)
+{
+    // [GIVEN] Multimeasure rests on either side of a section break on measure 8, with a frame after measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertBox(tx, ElementType::VBOX, score->crMeasure(8));
+    });
+    showMMRests(score.get());
+    MeasureBase* frame = score->crMeasure(7)->next();
+    ASSERT_TRUE(frame && frame->isVBox());
+    ASSERT_TRUE(score->crMeasure(0)->mmRest());
+    ASSERT_TRUE(score->crMeasure(0)->mmRest()->sectionBreak());
+
+    // [WHEN] Frames are hidden and the score is laid out twice, then frames are shown again
+    score->setShowVBox(false);
+    score->doLayout();
+    score->doLayout();
+    score->setShowVBox(true);
+    score->doLayout();
+
+    // [THEN] The section break is still on the first rest, not on the frame
+    EXPECT_FALSE(frame->sectionBreak());
+    ASSERT_TRUE(score->crMeasure(0)->mmRest());
+    EXPECT_TRUE(score->crMeasure(0)->mmRest()->sectionBreak());
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+}
+
+/**
+ *  Excluding a frame that holds a section break from the parts moves the break onto the
+ *  measure before the frame in a part showing multimeasure rests.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakFrameExcludedFromParts)
+{
+    // [GIVEN] A frame with a section break after measure 8, and an open part with multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithFrameSectionBreak());
+    MeasureBase* frame = score->crMeasure(7)->next();
+    ASSERT_TRUE(frame && frame->isVBox() && frame->sectionBreak());
+    Score* partScore = TestUtils::createPart(score.get());
+    ASSERT_TRUE(partScore);
+    partScore->setIsOpen(true); // only open parts are laid out on update
+    showMMRests(partScore);
+    ASSERT_TRUE(partScore->crMeasure(7)->next()->isVBox());
+    ASSERT_EQ(sectionBreakCount(partScore), 1);
+
+    // [WHEN] The frame is excluded from the parts
+    setFrameExcludedFromParts(score.get(), frame, true);
+
+    // [THEN] The part has no frame, and its one section break ends the first rest
+    EXPECT_FALSE(partScore->crMeasure(7)->next()->isBox());
+    EXPECT_EQ(sectionBreakCount(partScore), 1);
+    EXPECT_TRUE(partScore->crMeasure(7)->hasSectionBreakIncludingMMRest());
+    EXPECT_EQ(mmRestMeasureCount(partScore, 0), 8);
+    EXPECT_EQ(mmRestMeasureCount(partScore, 8), 8);
+}
+
+/**
+ *  Including a frame that holds a section break in the parts again moves the break back
+ *  onto the frame in a part showing multimeasure rests.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakFrameIncludedInPartsAgain)
+{
+    // [GIVEN] A frame with a section break after measure 8, excluded from an open part with multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithFrameSectionBreak());
+    MeasureBase* frame = score->crMeasure(7)->next();
+    ASSERT_TRUE(frame && frame->isVBox() && frame->sectionBreak());
+    Score* partScore = TestUtils::createPart(score.get());
+    ASSERT_TRUE(partScore);
+    partScore->setIsOpen(true); // only open parts are laid out on update
+    showMMRests(partScore);
+    setFrameExcludedFromParts(score.get(), frame, true);
+    ASSERT_FALSE(partScore->crMeasure(7)->next()->isBox());
+
+    // [WHEN] The frame is included in the parts again
+    setFrameExcludedFromParts(score.get(), frame, false);
+
+    // [THEN] The part's one section break is on the frame, not on measure 8 or its rest
+    MeasureBase* partFrame = partScore->crMeasure(7)->next();
+    ASSERT_TRUE(partFrame->isVBox());
+    EXPECT_TRUE(partFrame->sectionBreak());
+    EXPECT_EQ(sectionBreakCount(partScore), 1);
+    EXPECT_FALSE(partScore->crMeasure(7)->sectionBreakElementIncludingMMRest(false));
+    EXPECT_EQ(mmRestMeasureCount(partScore, 0), 8);
+    EXPECT_EQ(mmRestMeasureCount(partScore, 8), 8);
+}
+
+/**
+ *  Undoing the exclusion of a frame that holds a section break from the parts puts the
+ *  break back on the frame in a part showing multimeasure rests.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakFrameExcludedFromPartsUndo)
+{
+    // [GIVEN] A frame with a section break after measure 8, excluded from an open part with multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithFrameSectionBreak());
+    MeasureBase* frame = score->crMeasure(7)->next();
+    ASSERT_TRUE(frame && frame->isVBox() && frame->sectionBreak());
+    Score* partScore = TestUtils::createPart(score.get());
+    ASSERT_TRUE(partScore);
+    partScore->setIsOpen(true); // only open parts are laid out on update
+    showMMRests(partScore);
+    setFrameExcludedFromParts(score.get(), frame, true);
+    ASSERT_FALSE(partScore->crMeasure(7)->next()->isBox());
+
+    // [WHEN] The exclusion is undone
+    score->undoRedo(true, nullptr);
+
+    // [THEN] The part's one section break is on the frame, not on measure 8 or its rest
+    MeasureBase* partFrame = partScore->crMeasure(7)->next();
+    ASSERT_TRUE(partFrame->isVBox());
+    EXPECT_TRUE(partFrame->sectionBreak());
+    EXPECT_EQ(sectionBreakCount(partScore), 1);
+    EXPECT_FALSE(partScore->crMeasure(7)->sectionBreakElementIncludingMMRest(false));
+    EXPECT_EQ(mmRestMeasureCount(partScore, 0), 8);
+    EXPECT_EQ(mmRestMeasureCount(partScore, 8), 8);
+}
+
+/**
+ *  Select section from a multimeasure rest after a section break stops at the break.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakSelectSectionFromRest)
+{
+    // [GIVEN] Multimeasure rests on either side of a section break on measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    showMMRests(score.get());
+    EngravingItem* secondRest = mmRestItem(score.get(), 8);
+    ASSERT_TRUE(secondRest);
+
+    // [WHEN] The second rest is selected, then its section
+    score->select(secondRest, SelectType::RANGE);
+    score->cmdSelectSection();
+
+    // [THEN] Only the second section is selected
+    EXPECT_EQ(score->selection().tickStart(), score->crMeasure(8)->tick());
+    EXPECT_EQ(score->selection().tickEnd(), score->crMeasure(15)->endTick());
+}
+
+/**
+ *  Select section from the first measure ends on the multimeasure rest ending at the section break.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakSelectSectionFromFirstMeasure)
+{
+    // [GIVEN] Notes in measures 1 and 12, a section break on measure 8, multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    addNote(score.get(), 0);
+    addNote(score.get(), 11);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 1), 7);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 12), 4);
+    EngravingItem* restBeforeBreak = mmRestItem(score.get(), 1);
+    EngravingItem* lastRest = mmRestItem(score.get(), 12);
+    ASSERT_TRUE(restBeforeBreak);
+    ASSERT_TRUE(lastRest);
+
+    // [WHEN] Measure 1 is selected, then its section
+    score->select(score->crMeasure(0)->first(SegmentType::ChordRest)->element(0), SelectType::RANGE);
+    score->cmdSelectSection();
+
+    // [THEN] The selection ends with the rest before the break
+    EXPECT_TRUE(restBeforeBreak->selected());
+    EXPECT_FALSE(lastRest->selected());
+    EXPECT_EQ(score->selection().tickEnd(), score->crMeasure(7)->endTick());
+}
+
+/**
+ *  Select section from a measure after a section break starts on the multimeasure rest after the break.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakSelectSectionFromSecondSection)
+{
+    // [GIVEN] Notes in measures 1 and 12, a section break on measure 8, multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    addNote(score.get(), 0);
+    addNote(score.get(), 11);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 1), 7);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 3);
+    EngravingItem* restBeforeBreak = mmRestItem(score.get(), 1);
+    EngravingItem* restAfterBreak = mmRestItem(score.get(), 8);
+    ASSERT_TRUE(restBeforeBreak);
+    ASSERT_TRUE(restAfterBreak);
+
+    // [WHEN] Measure 12 is selected, then its section
+    score->select(score->crMeasure(11)->first(SegmentType::ChordRest)->element(0), SelectType::RANGE);
+    score->cmdSelectSection();
+
+    // [THEN] The selection starts with the rest after the break
+    EXPECT_TRUE(restAfterBreak->selected());
+    EXPECT_FALSE(restBeforeBreak->selected());
+    EXPECT_EQ(score->selection().tickStart(), score->crMeasure(8)->tick());
+}
+
+/**
+ *  Select section from a multimeasure rest before a frame holding a section break ends on that rest.
+ */
+TEST_F(Engraving_MeasureTests, mmrestSectionBreakSelectSectionFrameBreak)
+{
+    // [GIVEN] Multimeasure rests on either side of a frame with a section break after measure 8
+    std::unique_ptr<MasterScore> score(createScoreWithFrameSectionBreak());
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+    EngravingItem* restBeforeBreak = mmRestItem(score.get(), 0);
+    EngravingItem* restAfterBreak = mmRestItem(score.get(), 8);
+    ASSERT_TRUE(restBeforeBreak);
+    ASSERT_TRUE(restAfterBreak);
+
+    // [WHEN] The first rest is selected, then its section
+    score->select(restBeforeBreak, SelectType::RANGE);
+    score->cmdSelectSection();
+
+    // [THEN] Only the first section is selected
+    EXPECT_FALSE(restAfterBreak->selected());
+    EXPECT_EQ(score->selection().tickStart(), score->crMeasure(0)->tick());
+    EXPECT_EQ(score->selection().tickEnd(), score->crMeasure(7)->endTick());
+}
+
+/**
+ *  Turning multimeasure rests off puts a marker at the end of a rest's last measure
+ *  back on that measure.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndMarkerRestsOff)
+{
+    // [GIVEN] A To Coda on measure 12, multimeasure rests on (measures 9-12 and 13-16)
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    Marker* toCoda = addMarker(score.get(), 11, MarkerType::TOCODA);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 4);
+
+    // [WHEN] Multimeasure rests are turned off
+    hideMMRests(score.get());
+
+    // [THEN] The To Coda is on measure 12
+    EXPECT_EQ(toCoda->parent(), score->crMeasure(11));
+}
+
+/**
+ *  When a multimeasure rest ending with a marker gets shorter, the marker stays at the end
+ *  of the rest ending on its measure.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndMarkerRestSplit)
+{
+    // [GIVEN] A To Coda on measure 12, multimeasure rests on (measures 9-12 and 13-16)
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    Marker* toCoda = addMarker(score.get(), 11, MarkerType::TOCODA);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 4);
+
+    // [WHEN] A rehearsal mark is added to measure 11
+    addRehearsalMark(score.get(), 10);
+
+    // [THEN] The rest is split at measure 11, and the To Coda ends its second part
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 2);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 10), 2);
+    EXPECT_EQ(toCoda->parent(), score->crMeasure(10)->mmRest());
+}
+
+/**
+ *  A marker's text alignment doesn't decide where multimeasure rests break or which measure
+ *  the marker goes back to.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndMarkerLeftAligned)
+{
+    // [GIVEN] A To Coda on measure 12, its text aligned left
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    Marker* toCoda = addMarker(score.get(), 11, MarkerType::TOCODA);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+        toCoda->undoChangeProperty(Pid::ALIGN, Align(AlignH::LEFT, AlignV::BASELINE), PropertyFlags::UNSTYLED);
+    });
+    ASSERT_EQ(toCoda->align().horizontal, AlignH::LEFT);
+
+    // [WHEN] Multimeasure rests are turned on
+    showMMRests(score.get());
+
+    // [THEN] The rest still ends at the To Coda
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 12), 4);
+
+    // [WHEN] Multimeasure rests are turned off again
+    hideMMRests(score.get());
+
+    // [THEN] The To Coda is on measure 12
+    EXPECT_EQ(toCoda->parent(), score->crMeasure(11));
+}
+
+/**
+ *  Measures appended after a multimeasure rest that ends the score with a jump don't join
+ *  the rest.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndJumpAppendMeasures)
+{
+    // [GIVEN] Fine on measure 4 and D.C. al Fine on measure 16, multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    addMarker(score.get(), 3, MarkerType::FINE);
+    addJump(score.get(), 15, JumpType::DC_AL_FINE);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+
+    // [WHEN] Two measures are appended
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, nullptr);
+        score->insertMeasure(tx, nullptr);
+    });
+
+    // [THEN] The rest ending with the jump keeps its 8 measures, and the new measures form their own rest
+    ASSERT_EQ(score->nmeasures(), 18);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 16), 2);
+}
+
+/**
+ *  A measure inserted right after a multimeasure rest that ends with a jump doesn't join
+ *  the rest. The score has no section break, so only the jump can end the rest.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndJumpInsertMeasureAfter)
+{
+    // [GIVEN] A D.S. al Coda on measure 8, no section break, multimeasure rests on (measures 1-8 and 9-16)
+    std::unique_ptr<MasterScore> score(createScoreWithoutSectionBreak());
+    Jump* jump = addJump(score.get(), 7, JumpType::DS_AL_CODA);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 8), 8);
+
+    // [WHEN] A measure is inserted before measure 9
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->insertMeasure(tx, score->crMeasure(8));
+    });
+
+    // [THEN] The rest ending with the jump keeps its 8 measures, and the new measure joins the next rest
+    ASSERT_EQ(score->nmeasures(), 17);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 8);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 8), 9);
+    EXPECT_EQ(jump->parent(), score->crMeasure(0)->mmRest());
+}
+
+/**
+ *  A measure after a multimeasure rest ending with an end marker that becomes empty again
+ *  doesn't join that rest.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndMarkerEmptiedMeasure)
+{
+    // [GIVEN] Fine on measure 4 and a note in measure 5, multimeasure rests on
+    std::unique_ptr<MasterScore> score(createScoreWithSectionBreak());
+    Marker* fine = addMarker(score.get(), 3, MarkerType::FINE);
+    addNote(score.get(), 4);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+
+    // [WHEN] Measure 5 is selected and its contents deleted
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        score->select(score->crMeasure(4), SelectType::RANGE, 0);
+        score->cmdDeleteSelection(tx);
+    });
+
+    // [THEN] The rest ending with the Fine keeps its 4 measures, and measure 5 starts the next rest
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 4), 4);
+    EXPECT_EQ(fine->parent(), score->crMeasure(0)->mmRest());
+}
+
+/**
+ *  Removing the measure between a multimeasure rest ending with an end marker and the next
+ *  rest keeps the two rests apart.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndMarkerRemoveMeasureBeforeRest)
+{
+    // [GIVEN] Fine on measure 4 and a note in measure 5, multimeasure rests on (measures 1-4 and 6-16)
+    std::unique_ptr<MasterScore> score(createScoreWithoutSectionBreak());
+    Marker* fine = addMarker(score.get(), 3, MarkerType::FINE);
+    addNote(score.get(), 4);
+    showMMRests(score.get());
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 5), 11);
+
+    // [WHEN] Measure 5 is removed
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+        score->deleteMeasures(score->crMeasure(4), score->crMeasure(4));
+    });
+
+    // [THEN] The rest ending with the Fine keeps its 4 measures, and the next rest its 11
+    ASSERT_EQ(score->nmeasures(), 15);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 4), 11);
+    EXPECT_EQ(fine->parent(), score->crMeasure(0)->mmRest());
+}
+
+/**
+ *  Undoing the removal of a multimeasure rest that ends with a jump restores the rests on
+ *  either side of it.
+ */
+TEST_F(Engraving_MeasureTests, mmrestEndJumpRemoveRestUndo)
+{
+    // [GIVEN] Fine on measure 4, D.C. al Fine on measure 16, multimeasure rests on, 4 measures appended
+    // (rests of measures 1-4, 5-16 and 17-20), and measures 5-16 removed
+    std::unique_ptr<MasterScore> score(createScoreWithoutSectionBreak());
+    addMarker(score.get(), 3, MarkerType::FINE);
+    Jump* jump = addJump(score.get(), 15, JumpType::DC_AL_FINE);
+    showMMRests(score.get());
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
+        for (int i = 0; i < 4; ++i) {
+            score->insertMeasure(tx, nullptr);
+        }
+    });
+    ASSERT_EQ(mmRestMeasureCount(score.get(), 4), 12);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction&) {
+        score->deleteMeasures(score->crMeasure(4), score->crMeasure(15));
+    });
+    ASSERT_EQ(score->nmeasures(), 8);
+
+    // [WHEN] The removal is undone
+    score->undoRedo(true, nullptr);
+
+    // [THEN] The rests are measures 1-4, 5-16 and 17-20 again, with the D.C. al Fine ending the second
+    ASSERT_EQ(score->nmeasures(), 20);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 0), 4);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 4), 12);
+    EXPECT_EQ(mmRestMeasureCount(score.get(), 16), 4);
+    EXPECT_EQ(jump->parent(), score->crMeasure(4)->mmRest());
 }

@@ -1948,6 +1948,26 @@ bool Measure::isFinalMeasureOfSection() const
     return false;
 }
 
+bool Measure::hasSectionBreakIncludingMMRest() const
+{
+    return sectionBreakElementIncludingMMRest(false) != nullptr;
+}
+
+// While multimeasure rests are shown, the section break of a rest's last measure is on the rest
+LayoutBreak* Measure::sectionBreakElementIncludingMMRest(bool includeNextFrames) const
+{
+    if (LayoutBreak* layoutBreak = sectionBreakElement(includeNextFrames)) {
+        return layoutBreak;
+    }
+
+    const Measure* coveringMMRest = coveringMMRestOrThis();
+    if (coveringMMRest != this && coveringMMRest->sectionBreak() && coveringMMRest->mmRestLast() == this) {
+        return coveringMMRest->sectionBreakElement(false);
+    }
+
+    return nullptr;
+}
+
 LayoutBreak* Measure::sectionBreakElement(bool includeNextFrames) const
 {
     const MeasureBase* mb = static_cast<const MeasureBase*>(this);
@@ -2009,7 +2029,7 @@ bool Measure::isFirstInSection() const
         if (m->sectionBreak()) {
             return true;
         } else if (m->isMeasure()) {
-            return false;
+            return toMeasure(m)->hasSectionBreakIncludingMMRest();
         }
     }
     return true;
