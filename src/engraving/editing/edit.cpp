@@ -2562,6 +2562,9 @@ void Score::cmdFullMeasureRest()
 
     if (noteEntryMode()) {
         if (inputState().beyondScore()) {
+            if (inputState().usingNoteEntryMethod(NoteEntryMethod::REPITCH)) {
+                return;
+            }
             appendMeasures(1);
             inputState().moveToNextInputPos();
         }
