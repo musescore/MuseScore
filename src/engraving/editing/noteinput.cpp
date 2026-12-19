@@ -2076,15 +2076,16 @@ void NoteInput::setDuration(Transaction& tx, Score* score, DurationType duration
                 return;
             }
 
+            if (is.beyondScore()) {
+                score->appendMeasures(1);
+                is.moveToNextInputPos();
+            }
+
             if (is.rest()) {
                 // Enter a rest
                 score->setNoteRest(is.segment(), is.track(), NoteVal(), is.duration().fraction());
                 is.moveToNextInputPos();
             } else {
-                if (is.beyondScore()) {
-                    score->appendMeasures(1);
-                    is.moveToNextInputPos();
-                }
                 ChordRest* cr = is.cr();
                 Chord* chord = nullptr;
 
