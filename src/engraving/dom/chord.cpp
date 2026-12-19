@@ -330,7 +330,7 @@ Chord::Chord(const Chord& c, bool link)
     m_stemSlash     = 0;
 
     m_spanArpeggio   = c.m_spanArpeggio;
-    m_graceIndex     = c.m_graceIndex;
+    m_graceIndex     = c.graceIndex();
     m_noStem         = c.m_noStem;
     m_showStemSlash  = c.m_showStemSlash;
     m_playEventType  = c.m_playEventType;
@@ -686,7 +686,7 @@ void Chord::add(EngravingItem* e)
     {
         Chord* gc = toChord(e);
         assert(gc->noteType() != NoteType::NORMAL);
-        size_t idx = gc->graceIndex();
+        size_t idx = gc->m_graceIndex;
         gc->setFlag(ElementFlag::MOVABLE, true);
         m_graceNotes.insert(m_graceNotes.begin() + idx, gc);
     }
@@ -2025,7 +2025,7 @@ void Chord::removeMarkings(bool keepTremolo)
     }
 
     muse::DeleteAll(graceNotes());
-    graceNotes().clear();
+    m_graceNotes.clear();
     muse::DeleteAll(articulations());
     articulations().clear();
     for (Note* n : notes()) {
@@ -2145,6 +2145,18 @@ Chord* Chord::graceNoteAt(size_t idx) const
     }
 
     return m_graceNotes.at(idx);
+}
+
+size_t Chord::graceIndex() const
+{
+    const EngravingObject* mainChord = ownershipParent();
+    if (mainChord && mainChord->isChord()) {
+        const size_t position = muse::indexOf(toChord(mainChord)->graceNotes(), this);
+        if (position != muse::nidx) {
+            return position;
+        }
+    }
+    return m_graceIndex;
 }
 
 //---------------------------------------------------------
