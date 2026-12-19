@@ -1278,8 +1278,12 @@ Ret NoteInput::putNote(Transaction& tx, Score* score, const Position& p, bool re
     Staff* st   = score->staff(p.staffIdx);
     Segment* s  = p.segment;
 
+    const bool wasBeyondScore = is.beyondScore();
     is.setTrack(p.staffIdx * VOICES + is.voice());
     is.setSegment(s);
+    if (p.beyondScore && wasBeyondScore) {
+        is.setBeyondScore(true);
+    }
 
     // a tuplet waiting here adds the measure itself, below
     const bool pendingTupletHere = is.pendingTupletHere() && p.beyondScore == is.beyondScore();

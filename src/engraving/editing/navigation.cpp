@@ -1475,7 +1475,7 @@ EngravingItem* Navigation::move(Score* score, const String& cmd)
         // note input cursor
         if (score->noteEntryMode()) {
             if (score->inputState().beyondScore()) {
-                score->inputState().setBeyondScore(false);
+                score->inputState().moveInputPos(score->inputState().segment());
             } else if (score->inputState().segment()) {
                 Measure* m = score->inputState().segment()->measure();
                 Segment* s = score->inputState().segment()->prev1(SegmentType::ChordRest);
@@ -1523,16 +1523,16 @@ EngravingItem* Navigation::move(Score* score, const String& cmd)
         if (box && box->nextMeasure() && box->nextMeasure()->first()) {
             el = box->nextMeasure()->first()->nextChordRest(0, false);
         }
-        if (cr) {
-            if (score->noteEntryMode() && cr->measure() == score->lastMeasure()) {
-                score->inputState().setBeyondScore(true);
-                el = score->lastMeasure()->lastChordRest(cr->track());
-            } else {
+        if (cr && score->noteEntryMode() && cr->measure() == score->lastMeasure()) {
+            score->inputState().moveBeyondScore();
+            el = score->lastMeasure()->lastChordRest(cr->track());
+        } else {
+            if (cr) {
                 el = Navigation::nextMeasure(score, cr);
             }
-        }
-        if (el && score->noteEntryMode()) {
-            score->inputState().moveInputPos(el);
+            if (el && score->noteEntryMode()) {
+                score->inputState().moveInputPos(el);
+            }
         }
     } else if (cmd == u"prev-measure") {
         if (box && box->prevMeasure() && box->prevMeasure()->first()) {
@@ -1549,13 +1549,13 @@ EngravingItem* Navigation::move(Score* score, const String& cmd)
         }
     } else if (cmd == u"next-system" && cr) {
         if (score->noteEntryMode() && cr->measure()->system()->endTick() == score->endTick()) {
-            score->inputState().setBeyondScore(true);
+            score->inputState().moveBeyondScore();
             el = score->lastMeasure()->lastChordRest(cr->track());
         } else {
             el = score->cmdNextPrevSystem(cr, true);
-        }
-        if (el && score->noteEntryMode()) {
-            score->inputState().moveInputPos(el);
+            if (el && score->noteEntryMode()) {
+                score->inputState().moveInputPos(el);
+            }
         }
     } else if (cmd == u"prev-system" && cr) {
         if (score->noteEntryMode() && score->inputState().beyondScore()) {
