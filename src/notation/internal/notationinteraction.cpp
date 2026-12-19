@@ -5550,7 +5550,7 @@ void NotationInteraction::putRestToSelection()
 
 void NotationInteraction::putRest(Duration duration)
 {
-    if (selection()->isNone()) {
+    if (selection()->isNone() && !m_noteInput->isNoteInputMode()) {
         return;
     }
 

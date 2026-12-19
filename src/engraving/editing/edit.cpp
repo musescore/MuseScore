@@ -2300,6 +2300,10 @@ void Score::cmdFullMeasureRest()
     Rest* r = nullptr;
 
     if (noteEntryMode()) {
+        if (inputState().beyondScore()) {
+            appendMeasures(transactionManager()->currentOrDummyTransaction(), 1);
+            inputState().moveToNextInputPos();
+        }
         s1 = inputState().segment();
         if (!s1 || s1->rtick().isNotZero()) {
             return;
