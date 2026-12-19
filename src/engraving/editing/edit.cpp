@@ -2301,6 +2301,9 @@ void Score::cmdFullMeasureRest()
 
     if (noteEntryMode()) {
         if (inputState().beyondScore()) {
+            if (inputState().usingNoteEntryMethod(NoteEntryMethod::REPITCH)) {
+                return;
+            }
             appendMeasures(transactionManager()->currentOrDummyTransaction(), 1);
             inputState().moveToNextInputPos();
         }
