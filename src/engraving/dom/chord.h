@@ -228,14 +228,13 @@ public:
     void removeMarkings(bool keepTremolo = false) override;
 
     const std::vector<Chord*>& graceNotes() const { return m_graceNotes; }
-    std::vector<Chord*>& graceNotes() { return m_graceNotes; }
     std::vector<Chord*> allGraceChordsOfMainChord();
     void removeAllGraceNotes() { m_graceNotes.clear(); }
 
     GraceNotesGroup& graceNotesBefore(bool filterUnplayable = false) const;
     GraceNotesGroup& graceNotesAfter(bool filterUnplayable = false) const;
 
-    size_t graceIndex() const { return m_graceIndex; }
+    size_t graceIndex() const;
     void setGraceIndex(size_t val) { m_graceIndex = val; }
 
     Chord* graceNoteAt(size_t idx) const;
