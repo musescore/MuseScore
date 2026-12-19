@@ -270,6 +270,12 @@ void InputState::setVoice(voice_idx_t v)
     }
 
     const track_idx_t newTrack = (m_track / VOICES) * VOICES + v;
+    if (m_beyondScore) {
+        setTrack(newTrack);
+        moveBeyondScore();
+        return;
+    }
+
     Segment* currSeg = segment();
     if (!currSeg || currSeg->cr(newTrack)) {
         setTrack(newTrack);

@@ -3714,7 +3714,11 @@ bool NotationInteraction::moveSelectionAvailable(MoveSelectionType type) const
 
 void NotationInteraction::moveSelectionDeprecated(MoveDirection d, MoveSelectionType type)
 {
+    const int oldString = score() ? score()->inputState().string() : -1;
     m_selection->moveSelection(d, type);
+    if (MoveSelectionType::String == type && score() && score()->inputState().string() != oldString) {
+        notifyAboutNoteInputStateChanged();
+    }
 }
 
 static ChordRest* asChordRest(EngravingItem* e)
