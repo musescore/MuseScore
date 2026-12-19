@@ -1271,7 +1271,6 @@ bool MeiExporter::writeChord(const Chord* chord, const Staff* staff)
         if (chord->dots()) {
             meiChord.SetDots(chord->dots());
         }
-        this->writeBeamTypeAtt(chord, meiChord);
         this->writeStaffIdentAtt(chord, staff, meiChord);
         this->writeStemAtt(chord, meiChord);
         this->writeArtics(chord);
@@ -1385,7 +1384,6 @@ bool MeiExporter::writeNote(const Note* note, const Chord* chord, const Staff* s
         if (chord->dots()) {
             meiNote.SetDots(chord->dots());
         }
-        this->writeBeamTypeAtt(chord, meiNote);
         this->writeStaffIdentAtt(chord, staff, meiNote);
         this->writeStemAtt(chord, meiNote);
         this->writeArtics(chord);
@@ -1485,7 +1483,6 @@ bool MeiExporter::writeRest(const Rest* rest, const Staff* staff)
         if (rest->visible()) {
             Convert::colorToMEI(rest, meiRest);
         }
-        this->writeBeamTypeAtt(rest, meiRest);
         this->writeStaffIdentAtt(rest, staff, meiRest);
         // this->writeVerses(rest);
         const char prefix = (rest->visible()) ? 'r' : 's';
@@ -2240,37 +2237,6 @@ bool MeiExporter::writeTrill(const Trill* trill, const std::string& startid)
 //---------------------------------------------------------
 // write MEI attribute classes
 //---------------------------------------------------------
-
-/**
- * Write the beam attributes for a ChordRest (i.e., chord, note, rest or space).
- * Uses the `@type` attribute for storing MuseScore beaming added flags.
- */
-
-bool MeiExporter::writeBeamTypeAtt(const ChordRest* chordRest, libmei::AttTyped& typeAtt)
-{
-    IF_ASSERT_FAILED(chordRest) {
-        return false;
-    }
-
-    // Make sure we do not add a @type for notes / rests longer the 8th with a hanging beam flag
-    if (int(chordRest->durationType().type()) < int(DurationType::V_EIGHTH)) {
-        return true;
-    }
-
-    switch (chordRest->beamMode()) {
-    // BeamMode::BEGIN16 and BEGIN32 is handled in MeiExporter::writeBeam, which will add MEI a @breaksec to the previous element
-    // This is BeamMode in MuseScore is on the first note _after_ the break, whereas it is on the last note _before_ it in MEI.
-    case (BeamMode::BEGIN):
-    case (BeamMode::MID):
-    case (BeamMode::NONE):
-        typeAtt.SetType(Convert::beamToMEI(chordRest->beamMode(), BEAM_ELEMENT_TYPE));
-        break;
-    default:
-        break;
-    }
-
-    return true;
-}
 
 /**
  * Write the cross-staff attribute (@staff) for a ChordRest (i.e., chord, note, rest or space).

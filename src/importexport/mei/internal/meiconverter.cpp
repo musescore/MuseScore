@@ -627,42 +627,6 @@ libmei::data_BARRENDITION Convert::barlineToMEI(const engraving::BarLineType bar
     }
 }
 
-engraving::BeamMode Convert::beamFromMEI(const std::string& typeAtt, const std::string& prefix, bool& warning)
-{
-    warning = false;
-
-    engraving::BeamMode beamMode = engraving::BeamMode::AUTO;
-    if (Convert::hasTypeValue(typeAtt, prefix + "-begin")) {
-        beamMode = engraving::BeamMode::BEGIN;
-    } else if (Convert::hasTypeValue(typeAtt, prefix + "-mid")) {
-        beamMode = engraving::BeamMode::MID;
-    } else if (Convert::hasTypeValue(typeAtt, prefix + "-none")) {
-        beamMode = engraving::BeamMode::NONE;
-    }
-
-    return beamMode;
-}
-
-std::string Convert::beamToMEI(engraving::BeamMode beamMode, const std::string& prefix)
-{
-    std::string beamType;
-
-    switch (beamMode) {
-    case (engraving::BeamMode::BEGIN):
-        beamType = prefix + "-begin";
-        break;
-    case (engraving::BeamMode::MID):
-        beamType = prefix + "-mid";
-        break;
-    case (engraving::BeamMode::NONE):
-        beamType = prefix + "-none";
-        break;
-    default: break;
-    }
-
-    return beamType;
-}
-
 engraving::BeamMode Convert::breaksecFromMEI(int breaksec, bool& warning)
 {
     warning = false;
