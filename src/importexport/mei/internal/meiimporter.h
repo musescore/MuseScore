@@ -248,6 +248,8 @@ private:
     std::map<std::string, engraving::Note*> m_endIdNotes;
     /* A map for plist values and corresponding engraving::ChordRest */
     std::map<std::string, engraving::ChordRest*> m_plistValueChordRests;
+    /* A map for MEI element xml:ids and corresponding engraving::ChordRest */
+    std::map<std::string, engraving::ChordRest*> m_xmlIdChordRests;
     /* A map for open spanners that needs to be ended */
     std::map<engraving::Spanner*, pugi::xml_node> m_openSpannerMap;
     /* A map for open arpeg that needs to be spanned */
