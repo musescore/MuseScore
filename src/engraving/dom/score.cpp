@@ -1006,17 +1006,17 @@ bool Score::getPosition(Position* pos, const PointF& p, voice_idx_t voice) const
     // TODO: restrict to reasonable values (pitch 0-127)
     //
     const Staff* s      = staff(pos->staffIdx);
-    const Fraction tick = segment->tick();
+    const Fraction tick = pos->beyondScore ? score()->endTick() : segment->tick();
     const double mag     = s->staffMag(tick);
     // in TABs, step from one string to another; in other staves, step on and between lines
     double lineDist = s->staffType(tick)->lineDistance().val()
-                      * (s->isTabStaff(measure->tick()) ? 1 : .5)
+                      * (s->isTabStaff(pos->beyondScore ? tick : measure->tick()) ? 1 : .5)
                       * mag
                       * style().spatium();
 
     const double yOff = sstaff->yOffset();  // Get system staff vertical offset (usually for 1-line staves)
     pos->line = lrint((pppp.y() - sstaff->bbox().y() - yOff) / lineDist);
-    if (s->isTabStaff(measure->tick())) {
+    if (s->isTabStaff(pos->beyondScore ? tick : measure->tick())) {
         if (pos->line < -1 || pos->line > s->lines(tick) + 1) {
             return false;
         }
@@ -1027,7 +1027,7 @@ bool Score::getPosition(Position* pos, const PointF& p, voice_idx_t voice) const
         }
     } else {
         int minLine   = absStep(MIN_PITCH);
-        ClefType clef = s->clef(segment->tick());
+        ClefType clef = s->clef(tick);
         minLine       = relStep(minLine, clef);
         int maxLine   = absStep(MAX_PITCH);
         maxLine       = relStep(maxLine, clef);

@@ -75,7 +75,8 @@ Drumset* InputState::drumset() const
         return nullptr;
     }
 
-    return staff->part()->instrument(m_segment->tick())->drumset();
+    const Fraction tick = m_beyondScore ? m_segment->score()->endTick() : m_segment->tick();
+    return staff->part()->instrument(tick)->drumset();
 }
 
 //---------------------------------------------------------
@@ -88,7 +89,7 @@ StaffGroup InputState::staffGroup() const
         return StaffGroup::STANDARD;
     }
 
-    Fraction tick = m_segment->tick();
+    const Fraction tick = m_beyondScore ? m_segment->score()->endTick() : m_segment->tick();
     const Staff* staff = m_segment->score()->staff(m_track / VOICES);
     if (!staff) {
         return StaffGroup::STANDARD;

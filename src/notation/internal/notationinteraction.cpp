@@ -58,6 +58,7 @@
 #include "engraving/dom/hammeronpulloff.h"
 #include "engraving/dom/image.h"
 #include "engraving/dom/instrchange.h"
+#include "engraving/dom/key.h"
 #include "engraving/dom/keysig.h"
 #include "engraving/dom/lasso.h"
 #include "engraving/dom/layoutbreak.h"
@@ -190,15 +191,24 @@ static AccidentalType accidentalType(const InputState& is, const NoteVal& nval, 
         return AccidentalType::NONE;
     }
 
+    const Fraction tick = is.beyondScore() ? is.staff()->score()->endTick() : is.tick();
+
     AccidentalVal accVal = AccidentalVal::NATURAL;
     if (is.accidentalType() != AccidentalType::NONE) {
         accVal = Accidental::subtype2value(is.accidentalType());
     } else {
-        accVal = mu::engraving::noteValToAccidentalVal(nval, is.staff(), is.tick());
+        accVal = mu::engraving::noteValToAccidentalVal(nval, is.staff(), tick);
     }
 
     bool error = false;
-    const AccidentalVal existingAccVal = is.segment()->measure()->findAccidental(is.segment(), is.staffIdx(), line, error);
+    AccidentalVal existingAccVal = AccidentalVal::NATURAL;
+    if (is.beyondScore()) {
+        AccidentalState accState;
+        accState.init(is.staff()->keySigEvent(tick));
+        existingAccVal = accState.accidentalVal(relStep(line, is.staff()->clef(tick)), error);
+    } else {
+        existingAccVal = is.segment()->measure()->findAccidental(is.segment(), is.staffIdx(), line, error);
+    }
 
     if (!error && accVal != existingAccVal) {
         AccidentalType type = Accidental::value2subtype(accVal);
@@ -516,7 +526,7 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
         segment = shadowNoteActualSegment;
     }
 
-    Fraction tick = segment->tick();
+    const Fraction tick = position.beyondScore ? score()->endTick() : segment->tick();
     double mag = staff->staffMag(tick);
 
     const mu::engraving::Instrument* instr = staff->part()->instrument(tick);
@@ -573,7 +583,7 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
         Score* s = score()->paletteScore() ? score()->paletteScore() : score();
         mu::engraving::Rest* rest = mu::engraving::Factory::createRest(s->dummy(), params.duration.type());
         rest->setTicks(params.duration.fraction());
-        symNotehead = rest->getSymbol(params.duration.type(), 0, staff->lines(position.segment->tick()));
+        symNotehead = rest->getSymbol(params.duration.type(), 0, staff->lines(position.beyondScore ? tick : position.segment->tick()));
         shadowNote.setState(symNotehead, params.duration, true, params.position.beyondScore);
         delete rest;
     } else {
@@ -3410,7 +3420,7 @@ std::vector<NotationInteraction::ShadowNoteParams> NotationInteraction::previewN
         return result;
     }
 
-    const Fraction tick = is.tick();
+    const Fraction tick = is.beyondScore() ? score()->endTick() : is.tick();
     const PointF measurePos = measure->canvasPos();
     const double lineDist = staff->staffType(tick)->lineDistance().val()
                             * (staff->isTabStaff(tick) ? 1 : .5)
@@ -3428,6 +3438,7 @@ std::vector<NotationInteraction::ShadowNoteParams> NotationInteraction::previewN
     params.duration = is.rest() ? is.duration() : TDuration();
     params.position.segment = segment;
     params.position.staffIdx = staffIdx;
+    params.position.beyondScore = is.beyondScore();
 
     result.reserve(nvals.size());
 
