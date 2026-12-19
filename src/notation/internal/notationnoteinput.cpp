@@ -400,7 +400,7 @@ void NotationNoteInput::setupInputNote()
         return;
     }
 
-    const Fraction tick = is.tick();
+    const Fraction tick = is.beyondScore() ? score()->endTick() : is.tick();
     NoteVal nval;
 
     if (staff->isTabStaff(tick)) {
@@ -438,6 +438,7 @@ NoteVal NotationNoteInput::noteValForLine(int line) const
     pos.segment = is.segment();
     pos.staffIdx = is.staffIdx();
     pos.line = line;
+    pos.beyondScore = is.beyondScore();
 
     bool error = false;
     const NoteVal nval = NoteInput::noteValForPosition(score(), pos, is.accidentalType(), error);
@@ -669,7 +670,7 @@ void NotationNoteInput::setInputNote(const NoteInputParams& params)
         return;
     }
     const Staff* staff = is.staff();
-    const Fraction tick = is.tick();
+    const Fraction tick = is.beyondScore() ? score()->endTick() : is.tick();
 
     NoteVal nval;
 
@@ -722,7 +723,7 @@ void NotationNoteInput::moveInputNotes(bool up, PitchMode mode)
     is.setAccidentalType(AccidentalType::NONE);
 
     const Staff* staff = is.staff();
-    const Fraction tick = is.tick();
+    const Fraction tick = is.beyondScore() ? score()->endTick() : is.tick();
 
     NoteValList notes;
 

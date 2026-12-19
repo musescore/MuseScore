@@ -212,3 +212,30 @@ TEST_F(Engraving_NoteInputTests, resolvePitchBeyondScoreUsesLastNote)
     ASSERT_TRUE(cr && cr->isChord());
     EXPECT_EQ(toChord(cr)->upNote()->pitch(), 71);
 }
+
+TEST_F(Engraving_NoteInputTests, noteBeyondScoreIgnoresPreviousMeasureAccidental)
+{
+    // [GIVEN] A last measure in C major containing F#4, and the input position past the end of the score
+    InputState& is = m_score->inputState();
+    is.setSegment(m_score->lastMeasure()->first(SegmentType::ChordRest));
+    m_score->transactionManager()->transaction(TranslatableString::untranslatable("Note input tests"), [&](Transaction& tx) {
+        for (int pitch : { 66, 60, 62, 64 }) {
+            NoteVal nval(pitch);
+            NoteInput::addPitch(tx, m_score, nval, false);
+        }
+    });
+    ASSERT_TRUE(is.beyondScore());
+
+    // [WHEN] F (step 3) is entered by note name beyond the score
+    is.setNoteEntryMethod(NoteEntryMethod::BY_NOTE_NAME);
+    NoteInputParams params;
+    ASSERT_TRUE(NoteInput::resolveNoteInputParams(m_score, 3, false, params));
+    m_score->transactionManager()->transaction(TranslatableString::untranslatable("Note input tests"), [&](Transaction& tx) {
+        NoteInput::addPitch(tx, m_score, params, false, false);
+    });
+
+    // [THEN] The entered note in the new measure is F4 natural (MIDI 65), not F#4 (MIDI 66)
+    const ChordRest* cr = m_score->lastMeasure()->first(SegmentType::ChordRest)->cr(0);
+    ASSERT_TRUE(cr && cr->isChord());
+    EXPECT_EQ(toChord(cr)->upNote()->pitch(), 65);
+}
