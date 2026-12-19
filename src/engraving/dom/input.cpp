@@ -477,6 +477,7 @@ void InputState::moveInputPos(EngravingItem* e)
         }
         m_lastSegment = m_segment;
         m_segment = s;
+        m_beyondScore = false;
     }
 }
 
@@ -492,6 +493,7 @@ void InputState::setSegment(Segment* s)
     }
     m_segment = s;
     m_lastSegment = s;
+    m_beyondScore = false;
 }
 
 //---------------------------------------------------------
@@ -526,5 +528,37 @@ void InputState::moveToNextInputPos()
     } else {
         m_beyondScore = true;
     }
+}
+
+//---------------------------------------------------------
+//   moveBeyondScore
+//---------------------------------------------------------
+
+void InputState::moveBeyondScore()
+{
+    if (!m_segment) {
+        return;
+    }
+
+    Measure* lastMeasure = m_segment->score()->lastMeasure();
+    if (!lastMeasure) {
+        return;
+    }
+
+    Segment* anchor = nullptr;
+    if (m_track != muse::nidx) {
+        if (ChordRest* lastCR = lastMeasure->lastChordRest(m_track)) {
+            anchor = lastCR->segment();
+        }
+    }
+    if (!anchor) {
+        anchor = lastMeasure->first(SegmentType::ChordRest);
+    }
+
+    m_lastSegment = m_segment;
+    if (anchor) {
+        m_segment = anchor;
+    }
+    m_beyondScore = true;
 }
 }
