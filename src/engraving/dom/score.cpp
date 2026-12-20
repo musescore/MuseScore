@@ -882,8 +882,8 @@ bool Score::getPosition(Position* pos, const PointF& p, voice_idx_t voice) const
         // this makes it easier to add notes far above or below the staff
         // not helpful for tab since notes are not entered above or below
         Segment* seg = inputState().segment();
-        if (seg) {
-            preferredSystem = seg->system();
+        if (seg && seg->measure()) {
+            preferredSystem = seg->measure()->coveringMMRestOrThis()->system();
         }
         track_idx_t track = inputState().track();
         if (track != muse::nidx) {
@@ -980,9 +980,14 @@ bool Score::getPosition(Position* pos, const PointF& p, voice_idx_t voice) const
 
         double x1 = segment->x();
         if (!ns) {
-            if (measure == score()->lastMeasure() && x > measure->ldata()->bbox().width()) {
+            if (measure == score()->lastMeasureMM() && x > measure->ldata()->bbox().width()) {
                 x = measure->ldata()->bbox().width() + score()->style().spatium();
                 pos->beyondScore = true;
+                if (measure->isMMRest() && score()->lastMeasure()) {
+                    if (Segment* lastSeg = score()->lastMeasure()->last(SegmentType::ChordRest)) {
+                        segment = lastSeg;
+                    }
+                }
             } else {
                 x = x1;
             }
