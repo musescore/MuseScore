@@ -580,8 +580,18 @@ void NotationSelection::moveSelection(MoveDirection d, MoveSelectionType type)
 
     cmd += typeToString(type);
 
+    const mu::engraving::InputState& is = score()->inputState();
+    const mu::engraving::Segment* oldSegment = is.segment();
+    const track_idx_t oldTrack = is.track();
+    const bool oldBeyondScore = is.beyondScore();
+
     mu::engraving::EngravingItem* item = Navigation::move(score(), cmd);
     m_interaction->resetHitElementContext();
+
+    if (score()->noteEntryMode()
+        && (oldSegment != is.segment() || oldTrack != is.track() || oldBeyondScore != is.beyondScore())) {
+        score()->setSelectionChanged(true);
+    }
 
     notifyAboutSelectionChangedIfNeed();
     m_interaction->showItem(item);
@@ -824,9 +834,23 @@ void NotationSelection::selectTopOrBottomOfChord(MoveDirection d)
 
 void NotationSelection::selectTopStaff()
 {
+    mu::engraving::InputState& is = score()->inputState();
+    if (score()->noteEntryMode() && is.beyondScore()) {
+        is.setTrack(0);
+        is.moveBeyondScore();
+        score()->deselectAll();
+        score()->setSelectionChanged(true);
+        notifyAboutSelectionChangedIfNeed();
+        m_interaction->resetHitElementContext();
+        return;
+    }
+
     EngravingItem* el = Navigation::topStaff(score(), activeCr(score()));
+    if (!el) {
+        return;
+    }
     if (score()->noteEntryMode()) {
-        score()->inputState().moveInputPos(el);
+        is.moveInputPos(el);
     }
 
     if (el->isChord()) {
