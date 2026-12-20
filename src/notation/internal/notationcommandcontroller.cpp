@@ -1654,9 +1654,8 @@ muse::Ret NotationCommandController::moveHorizontal(const MoveHorizontalCommand&
     const bool quickly = command.step == HorizontalMoveStep::Quick;
 
     INotationNoteInputPtr noteInput = interaction->noteInput();
-    const NoteInputState& state = noteInput->state();
     const bool previousSelectionExists = currentNotationScore() && currentNotationScore()->selection().currentCR();
-    if (interaction->selection()->isNone() && previousSelectionExists && !state.beyondScore()) {
+    if (interaction->selection()->isNone() && previousSelectionExists && !noteInput->isNoteInputMode()) {
         interaction->moveSelectionDeprecated(direction, MoveSelectionType::EngravingItem);
         seekAndPlaySelectedElement(true);
         return muse::make_ok();
@@ -1701,7 +1700,7 @@ muse::Ret NotationCommandController::moveHorizontal(const MoveHorizontalCommand&
 
     bool playChord = false;
     if (!interaction->moveSelectedItems(direction, quickly)) {
-        if (interaction->selection()->isNone() && !state.beyondScore()) {
+        if (interaction->selection()->isNone() && !noteInput->isNoteInputMode()) {
             interaction->select(SelectionTarget::FirstItem);
         }
         interaction->moveSelectionDeprecated(direction, quickly ? MoveSelectionType::Measure : MoveSelectionType::Chord);
@@ -1742,7 +1741,7 @@ muse::Ret NotationCommandController::changePitch(const ChangePitchCommand& comma
     INotationNoteInputPtr noteInput = interaction->noteInput();
     const NoteInputState& state = noteInput->state();
     const bool previousSelectionExists = currentNotationScore() && currentNotationScore()->selection().currentCR();
-    if (interaction->selection()->isNone() && previousSelectionExists && !state.beyondScore()) {
+    if (interaction->selection()->isNone() && previousSelectionExists && !noteInput->isNoteInputMode()) {
         interaction->moveSelectionDeprecated(direction, MoveSelectionType::EngravingItem);
         seekAndPlaySelectedElement(true);
         return muse::make_ok();
@@ -1761,7 +1760,7 @@ muse::Ret NotationCommandController::changePitch(const ChangePitchCommand& comma
         return muse::make_ok();
     }
 
-    if (interaction->selection()->isNone() && !state.beyondScore()) {
+    if (interaction->selection()->isNone() && !noteInput->isNoteInputMode()) {
         interaction->select(SelectionTarget::FirstItem);
     } else {
         interaction->moveSelectedItems(direction, octave);
