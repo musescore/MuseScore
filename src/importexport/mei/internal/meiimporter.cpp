@@ -337,7 +337,15 @@ ChordRest* MeiImporter::addChordRest(pugi::xml_node node, Measure* measure, int 
     }
 
     if (m_beamMode != BeamMode::AUTO) {
-        if (m_beamCount == 1) {
+        BeamMode pendingBeamMode = m_readingGraceNotes ? m_graceBeamBeginMode : m_beamBeginMode;
+        if (pendingBeamMode == BeamMode::BEGIN16 || pendingBeamMode == BeamMode::BEGIN32) {
+            chordRest->setBeamMode(pendingBeamMode);
+            if (m_readingGraceNotes) {
+                m_graceBeamBeginMode = BeamMode::AUTO;
+            } else {
+                m_beamBeginMode = BeamMode::AUTO;
+            }
+        } else if (m_beamCount == 1) {
             chordRest->setBeamMode(chordRest->durationType().type() > DurationType::V_QUARTER
                                   ? BeamMode::NONE : BeamMode::BEGIN);
         } else if (m_beamIndex == 0) {
