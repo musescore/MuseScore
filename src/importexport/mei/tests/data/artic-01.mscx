@@ -674,6 +674,7 @@
             </Beam>
           <Chord>
             <eid>RC_RC</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>eighth</durationType>
             <Articulation>
               <subtype>brassMuteOpen</subtype>
@@ -687,6 +688,7 @@
             </Chord>
           <Chord>
             <eid>UC_UC</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Articulation>
               <subtype>brassMuteClosed</subtype>
@@ -700,6 +702,7 @@
             </Chord>
           <Chord>
             <eid>XC_XC</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Articulation>
               <subtype>stringsHarmonic</subtype>
@@ -713,6 +716,7 @@
             </Chord>
           <Chord>
             <eid>aC_aC</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Articulation>
               <subtype>pluckedSnapPizzicatoAbove</subtype>
@@ -731,6 +735,7 @@
             </Beam>
           <Chord>
             <eid>eC_eC</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Articulation>
               <subtype>articSoftAccentAbove</subtype>
@@ -744,6 +749,7 @@
             </Chord>
           <Chord>
             <eid>hC_hC</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Articulation>
               <subtype>articStaccatoAbove</subtype>
@@ -762,6 +768,7 @@
             </Chord>
           <Chord>
             <eid>lC_lC</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Articulation>
               <subtype>articAccentAbove</subtype>
@@ -779,6 +786,7 @@
             </Chord>
           <Chord>
             <eid>pC_pC</eid>
+            <BeamMode>end</BeamMode>
             <durationType>eighth</durationType>
             <Articulation>
               <subtype>articTenutoAccentBelow</subtype>

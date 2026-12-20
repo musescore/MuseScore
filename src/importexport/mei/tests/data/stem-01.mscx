@@ -67,6 +67,7 @@
             </Beam>
           <Chord>
             <eid>K_K</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>L_L</eid>
@@ -76,6 +77,7 @@
             </Chord>
           <Chord>
             <eid>M_M</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>N_N</eid>
@@ -85,6 +87,7 @@
             </Chord>
           <Chord>
             <eid>O_O</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>P_P</eid>
@@ -94,6 +97,7 @@
             </Chord>
           <Chord>
             <eid>Q_Q</eid>
+            <BeamMode>end</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>R_R</eid>
@@ -108,6 +112,7 @@
             </Beam>
           <Chord>
             <eid>T_T</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>16th</durationType>
             <StemDirection>up</StemDirection>
             <Note>
@@ -118,6 +123,7 @@
             </Chord>
           <Chord>
             <eid>V_V</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>16th</durationType>
             <StemDirection>up</StemDirection>
             <Note>
@@ -128,6 +134,7 @@
             </Chord>
           <Chord>
             <eid>X_X</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>16th</durationType>
             <StemDirection>up</StemDirection>
             <Note>
@@ -138,6 +145,7 @@
             </Chord>
           <Chord>
             <eid>Z_Z</eid>
+            <BeamMode>end</BeamMode>
             <durationType>16th</durationType>
             <StemDirection>up</StemDirection>
             <Note>
@@ -176,6 +184,7 @@
             </Beam>
           <Chord>
             <eid>h_h</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>eighth</durationType>
             <StemDirection>down</StemDirection>
             <Note>
@@ -186,6 +195,7 @@
             </Chord>
           <Chord>
             <eid>j_j</eid>
+            <BeamMode>end</BeamMode>
             <durationType>eighth</durationType>
             <StemDirection>down</StemDirection>
             <Note>
@@ -249,6 +259,7 @@
             </Chord>
           <Chord>
             <eid>v_v</eid>
+            <BeamMode>end</BeamMode>
             <durationType>eighth</durationType>
             <StemDirection>down</StemDirection>
             <Note>

@@ -90,23 +90,18 @@
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
-          <Beam>
-            <eid>N_N</eid>
-            <l1>22</l1>
-            <l2>23</l2>
-            </Beam>
           <Chord>
-            <eid>O_O</eid>
-            <BeamMode>begin</BeamMode>
+            <eid>N_N</eid>
+            <BeamMode>no</BeamMode>
             <durationType>16th</durationType>
             <Note>
-              <eid>P_P</eid>
+              <eid>O_O</eid>
               <pitch>92</pitch>
               <tpc>22</tpc>
               </Note>
             </Chord>
           <Tuplet>
-            <eid>Q_Q</eid>
+            <eid>P_P</eid>
             <normalNotes>2</normalNotes>
             <actualNotes>3</actualNotes>
             <baseNote>32nd</baseNote>
@@ -116,52 +111,47 @@
               </Number>
             </Tuplet>
           <Chord>
-            <eid>R_R</eid>
+            <eid>Q_Q</eid>
             <BeamMode>mid</BeamMode>
             <durationType>32nd</durationType>
             <Note>
-              <eid>S_S</eid>
+              <eid>R_R</eid>
               <pitch>90</pitch>
               <tpc>20</tpc>
               </Note>
             </Chord>
           <Chord>
-            <eid>T_T</eid>
+            <eid>S_S</eid>
             <BeamMode>mid</BeamMode>
             <durationType>32nd</durationType>
             <Note>
-              <eid>U_U</eid>
+              <eid>T_T</eid>
               <pitch>85</pitch>
               <tpc>21</tpc>
               </Note>
             </Chord>
           <Chord>
-            <eid>V_V</eid>
+            <eid>U_U</eid>
             <durationType>32nd</durationType>
             <Note>
-              <eid>W_W</eid>
+              <eid>V_V</eid>
               <pitch>82</pitch>
               <tpc>24</tpc>
               </Note>
             </Chord>
           <endTuplet/>
-          <Beam>
-            <eid>X_X</eid>
-            <l1>36</l1>
-            <l2>37</l2>
-            </Beam>
           <Chord>
-            <eid>Y_Y</eid>
-            <BeamMode>begin</BeamMode>
+            <eid>W_W</eid>
+            <BeamMode>no</BeamMode>
             <durationType>16th</durationType>
             <Note>
-              <eid>Z_Z</eid>
+              <eid>X_X</eid>
               <pitch>87</pitch>
               <tpc>23</tpc>
               </Note>
             </Chord>
           <Tuplet>
-            <eid>a_a</eid>
+            <eid>Y_Y</eid>
             <normalNotes>2</normalNotes>
             <actualNotes>3</actualNotes>
             <baseNote>32nd</baseNote>
@@ -171,8 +161,8 @@
               </Number>
             </Tuplet>
           <Chord>
-            <eid>b_b</eid>
-            <BeamMode>mid</BeamMode>
+            <eid>Z_Z</eid>
+            <BeamMode>no</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>c_c</eid>
@@ -200,14 +190,9 @@
               </Note>
             </Chord>
           <endTuplet/>
-          <Beam>
-            <eid>h_h</eid>
-            <l1>38</l1>
-            <l2>44</l2>
-            </Beam>
           <Chord>
             <eid>i_i</eid>
-            <BeamMode>begin</BeamMode>
+            <BeamMode>no</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>j_j</eid>
@@ -227,7 +212,7 @@
             </Tuplet>
           <Chord>
             <eid>l_l</eid>
-            <BeamMode>mid</BeamMode>
+            <BeamMode>no</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>m_m</eid>
@@ -255,14 +240,9 @@
               </Note>
             </Chord>
           <endTuplet/>
-          <Beam>
-            <eid>r_r</eid>
-            <l1>44</l1>
-            <l2>50</l2>
-            </Beam>
           <Chord>
             <eid>s_s</eid>
-            <BeamMode>begin</BeamMode>
+            <BeamMode>no</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>t_t</eid>
@@ -282,7 +262,7 @@
             </Tuplet>
           <Chord>
             <eid>v_v</eid>
-            <BeamMode>mid</BeamMode>
+            <BeamMode>no</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>w_w</eid>
@@ -320,11 +300,6 @@
               <text>6</text>
               </Number>
             </Tuplet>
-          <Beam>
-            <eid>2_2</eid>
-            <l1>-20</l1>
-            <l2>-18</l2>
-            </Beam>
           <Chord>
             <eid>3_3</eid>
             <BeamMode>begin</BeamMode>
@@ -1012,14 +987,9 @@
               <tpc>20</tpc>
               </Note>
             </Chord>
-          <Beam>
-            <eid>vC_vC</eid>
-            <l1>50</l1>
-            <l2>50</l2>
-            </Beam>
           <Chord>
             <eid>wC_wC</eid>
-            <BeamMode>begin</BeamMode>
+            <BeamMode>no</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>xC_xC</eid>
