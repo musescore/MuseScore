@@ -1833,10 +1833,12 @@ bool MeiImporter::readBeam(pugi::xml_node beamNode, Measure* measure, int track,
 
     m_beamCount = 0;
     for (pugi::xml_node child = beamNode.first_child(); child; child = child.next_sibling()) {
-        std::string elementName = child.name();
-        if (elementName == "note" || elementName == "chord" || elementName == "rest" || elementName == "space") {
+        if (child.type() == pugi::node_element) {
             ++m_beamCount;
         }
+    }
+    IF_ASSERT_FAILED(m_beamCount >= 2) {
+        return false;
     }
 
     m_beamIndex = 0;
