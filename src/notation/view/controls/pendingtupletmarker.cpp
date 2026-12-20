@@ -184,7 +184,7 @@ void PendingTupletMarker::paintState(Painter* painter, const InputState& state)
     // at the input position, where the ruler and the cursor show it
     const PointF measurePos = measure->canvasPos();
     const double x = state.beyondScore()
-                     ? measure->pageBoundingRect().right() + spatium
+                     ? measure->canvasBoundingRect().right() + spatium
                      : measurePos.x() + segment->x();
 
     // above the staff, or below it in voices 2 and 4

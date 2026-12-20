@@ -105,7 +105,7 @@ void NotationRuler::paintState(Painter* painter, const InputState& state)
     const double lineY = measurePos.y() + sysStaff->y() - aboveStaffSpacing;
 
     if (state.beyondScore()) {
-        const double lineX = measure->pageBoundingRect().right() + spatium;
+        const double lineX = measure->canvasBoundingRect().right() + spatium;
         paintLine(painter, LineType::CurrentPosition, PointF(lineX, lineY), spatium, state.voice());
         return;
     }
