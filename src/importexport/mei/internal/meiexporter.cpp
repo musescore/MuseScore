@@ -1139,8 +1139,8 @@ bool MeiExporter::writeBeamAndTupletEnd(bool closingBeam, int closingTuplet, boo
         m_currentNode = m_currentNode.parent();
     }
 
-    for (int i = 0; i < closingTuplet + (closingBeam ? 1 : 0); ++i) {  
-        assert(isCurrentNode(libmei::Tuplet()) || isCurrentNode(libmei::Beam()));  
+    for (int i = 0; i < closingTuplet + (closingBeam ? 1 : 0); ++i) {
+        assert(isCurrentNode(libmei::Tuplet()) || isCurrentNode(libmei::Beam()));
         m_currentNode = m_currentNode.parent();
     }
 
@@ -1547,10 +1547,20 @@ bool MeiExporter::writeTuplet(const Tuplet* tuplet, const EngravingItem* item, i
         return false;
     }
 
+    auto boundaryElement = [](const Tuplet* nestedTuplet, bool front) -> const DurationElement* {
+        const DurationElement* element = front ? nestedTuplet->elements().front() : nestedTuplet->elements().back();
+        while (element && element->isTuplet()) {
+            const Tuplet* childTuplet = toTuplet(element);
+            element = front ? childTuplet->elements().front() : childTuplet->elements().back();
+        }
+        return element;
+    };
+
     if (item->isTuplet()) {
-        if (tuplet->elements().front() == item) {
-            if (tuplet->tuplet() && toTuplet(tuplet->tuplet())->elements().front() == tuplet) {
-                writeTuplet(toTuplet(tuplet->tuplet()), tuplet, closing);
+        if (boundaryElement(tuplet, true) == boundaryElement(toTuplet(item), true)) {
+            const Tuplet* parentTuplet = tuplet->tuplet() ? toTuplet(tuplet->tuplet()) : nullptr;
+            if (parentTuplet && boundaryElement(parentTuplet, true) == boundaryElement(tuplet, true)) {
+                writeTuplet(parentTuplet, tuplet, closing);
             }
             libmei::Tuplet meiTuplet = Convert::tupletToMEI(tuplet);
             m_currentNode = m_currentNode.append_child();
@@ -1561,8 +1571,9 @@ bool MeiExporter::writeTuplet(const Tuplet* tuplet, const EngravingItem* item, i
     }
 
     if (tuplet->elements().front() == item) {
-        if (tuplet->tuplet() && toTuplet(tuplet->tuplet())->elements().front() == tuplet) {
-            writeTuplet(toTuplet(tuplet->tuplet()), tuplet, closing);
+        const Tuplet* parentTuplet = tuplet->tuplet() ? toTuplet(tuplet->tuplet()) : nullptr;
+        if (parentTuplet && boundaryElement(parentTuplet, true) == boundaryElement(tuplet, true)) {
+            writeTuplet(parentTuplet, tuplet, closing);
         }
         libmei::Tuplet meiTuplet = Convert::tupletToMEI(tuplet);
         m_currentNode = m_currentNode.append_child();
@@ -1574,7 +1585,7 @@ bool MeiExporter::writeTuplet(const Tuplet* tuplet, const EngravingItem* item, i
         ++closing;
 
         const Tuplet* child = tuplet;
-        while (child->tuplet() && toTuplet(child->tuplet())->elements().back() == child) {
+        while (child->tuplet() && boundaryElement(toTuplet(child->tuplet()), false) == boundaryElement(child, false)) {
             ++closing;
             child = toTuplet(child->tuplet());
         }
