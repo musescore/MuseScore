@@ -77,7 +77,7 @@
                            <note xml:id="ne8g66c" dur="4" pname="c" oct="5" />
                            <graceGrp grace="unacc">
                               <note xml:id="nmxiag2" dur="8" pname="e" oct="5" />
-                              <note xml:id="np34wj8" type="mscore-beam-none" dur="8" pname="d" oct="5" />
+                              <note xml:id="np34wj8" dur="8" pname="d" oct="5" />
                            </graceGrp>
                            <note xml:id="nbxxx9u" dur="4" pname="c" oct="5" />
                            <graceGrp grace="acc">

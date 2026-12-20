@@ -423,7 +423,7 @@
                               <accid accid="f" />
                            </note>
                            <beam>
-                              <note xml:id="nnioflu" type="mscore-beam-begin" dur="8" pname="a" oct="4">
+                              <note xml:id="nnioflu" dur="8" pname="a" oct="4">
                                  <verse xml:id="v1u5pbi0" n="2">
                                     <syl con="d" wordpos="m">ro</syl>
                                  </verse>

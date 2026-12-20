@@ -50,7 +50,7 @@
                               <note xml:id="n5lskos" dur="16" staff="2" pname="c" oct="3" />
                               <note xml:id="nb8nxtf" dur="16" staff="2" pname="d" oct="3" />
                               <note xml:id="n1va9l6g" dur="16" staff="2" pname="e" oct="3" />
-                              <note xml:id="ne8t7nl" type="mscore-beam-mid" dur="16" staff="2" pname="d" oct="3" breaksec="1" />
+                              <note xml:id="ne8t7nl" dur="16" staff="2" pname="d" oct="3" breaksec="1" />
                               <note xml:id="nknvqyo" dur="16" staff="2" pname="c" oct="3" />
                               <note xml:id="n1qbriam" dur="16" staff="2" pname="e" oct="3" />
                               <note xml:id="ng1xe16" dur="16" staff="2" pname="f" oct="3" />
@@ -74,7 +74,7 @@
                               <note xml:id="n144bdf4" dur="16" pname="c" oct="2" />
                               <note xml:id="n1gwy317" dur="16" pname="d" oct="2" />
                               <note xml:id="n1hcxxq1" dur="16" pname="e" oct="2" />
-                              <note xml:id="n1v28s23" type="mscore-beam-mid" dur="16" pname="d" oct="2" breaksec="1" />
+                              <note xml:id="n1v28s23" dur="16" pname="d" oct="2" breaksec="1" />
                               <note xml:id="n169wzhz" dur="16" pname="c" oct="2" />
                               <note xml:id="n1sghqxu" dur="16" pname="e" oct="2" />
                               <note xml:id="nl28frr" dur="16" pname="f" oct="2" />

@@ -69,12 +69,12 @@
                               <note xml:id="n19gk865" dur="16" pname="b" oct="2" />
                               <note xml:id="n1272h95" dur="16" staff="1" pname="d" oct="4" />
                            </beam>
-                           <rest xml:id="rf4j9x2" type="mscore-beam-none" dur="16" staff="1" />
+                           <rest xml:id="rf4j9x2" dur="16" staff="1" />
                            <beam>
                               <note xml:id="npacqi" dur="16" staff="1" pname="b" oct="4" />
                               <note xml:id="nzntqhi" dur="16" pname="b" oct="2" />
                            </beam>
-                           <rest xml:id="rnnqhfv" type="mscore-beam-none" dur="16" staff="1" />
+                           <rest xml:id="rnnqhfv" dur="16" staff="1" />
                            <chord xml:id="cddiqiv" dur="16" staff="1" stem.dir="up">
                               <note xml:id="n5jfee8" pname="g" oct="3" />
                               <note xml:id="nwpobph" pname="b" oct="3" />

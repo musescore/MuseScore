@@ -42,16 +42,16 @@
                   <measure xml:id="m1cjrjkc" n="1">
                      <staff xml:id="m1s1" n="1">
                         <layer xml:id="m1s1l1" n="1">
-                           <note xml:id="nll6m9v" type="mscore-beam-none" dur="8" pname="c" oct="5" />
-                           <note xml:id="n8bki5z" type="mscore-beam-none" dur="8" pname="d" oct="5" />
+                           <note xml:id="nll6m9v" dur="8" pname="c" oct="5" />
+                           <note xml:id="n8bki5z" dur="8" pname="d" oct="5" />
                            <beam>
                               <note xml:id="n16x37ae" dur="8" pname="c" oct="5" />
                               <note xml:id="n1ljghjy" dur="8" pname="b" oct="4" />
-                              <note xml:id="ny8r2yk" type="mscore-beam-mid" dur="16" pname="c" oct="5" />
+                              <note xml:id="ny8r2yk" dur="16" pname="c" oct="5" />
                               <note xml:id="n1gloyvp" dur="16" pname="d" oct="5" />
                            </beam>
                            <beam>
-                              <note xml:id="n1n92rml" type="mscore-beam-begin" dur="16" pname="c" oct="5" />
+                              <note xml:id="n1n92rml" dur="16" pname="c" oct="5" />
                               <note xml:id="n1tfdo3n" dur="16" pname="b" oct="4" />
                            </beam>
                            <beam>
@@ -83,13 +83,13 @@
                               <note xml:id="n1m5t0zr" dur="64" pname="b" oct="4" />
                            </beam>
                            <beam>
-                              <note xml:id="n4ngt5a" type="mscore-beam-begin" dur="64" pname="c" oct="5" />
+                              <note xml:id="n4ngt5a" dur="64" pname="c" oct="5" />
                               <note xml:id="nlhuwyx" dur="64" pname="d" oct="5" />
                               <note xml:id="n1tttu6q" dur="64" pname="c" oct="5" />
                               <note xml:id="nr802n7" dur="64" pname="b" oct="4" />
                            </beam>
-                           <note xml:id="nesj8ir" type="mscore-beam-none" dur="64" pname="c" oct="5" />
-                           <note xml:id="nt1rs3z" type="mscore-beam-none" dur="64" pname="d" oct="5" />
+                           <note xml:id="nesj8ir" dur="64" pname="c" oct="5" />
+                           <note xml:id="nt1rs3z" dur="64" pname="d" oct="5" />
                            <beam>
                               <note xml:id="nbvd3a1" dur="64" pname="c" oct="5" />
                               <note xml:id="n10q5n1o" dur="64" pname="b" oct="4" breaksec="2" />
@@ -101,15 +101,15 @@
                            <beam>
                               <note xml:id="n1ancyv8" dur="8" pname="c" oct="5" />
                               <note xml:id="nvp9yz0" dur="8" pname="d" oct="5" />
-                              <note xml:id="n15x2mjd" type="mscore-beam-mid" dur="16" pname="c" oct="5" />
+                              <note xml:id="n15x2mjd" dur="16" pname="c" oct="5" />
                               <note xml:id="n19d0stc" dur="16" pname="b" oct="4" />
                            </beam>
                            <beam>
-                              <note xml:id="n1sfhyzp" type="mscore-beam-begin" dur="32" pname="c" oct="5" />
+                              <note xml:id="n1sfhyzp" dur="32" pname="c" oct="5" />
                               <note xml:id="n13shkcn" dur="32" pname="d" oct="5" />
                            </beam>
                            <beam>
-                              <note xml:id="nsug8aq" type="mscore-beam-begin" dur="64" pname="c" oct="5" />
+                              <note xml:id="nsug8aq" dur="64" pname="c" oct="5" />
                               <note xml:id="n1mrmqvw" dur="64" pname="b" oct="4" />
                               <note xml:id="ng9raad" dur="64" pname="c" oct="5" />
                               <note xml:id="n1fnlr7z" dur="64" pname="d" oct="5" />

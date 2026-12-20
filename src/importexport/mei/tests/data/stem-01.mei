@@ -56,11 +56,11 @@
                               <note xml:id="nvyxu93" dur="8" pname="e" oct="5" stem.dir="down" />
                               <note xml:id="nsxxlvn" dur="8" pname="e" oct="4" stem.dir="down" />
                            </beam>
-                           <note xml:id="n2fxcky" type="mscore-beam-none" dur="8" pname="e" oct="5" />
-                           <note xml:id="n1jx1o8r" type="mscore-beam-none" dur="8" pname="e" oct="4" />
-                           <note xml:id="nby31rf" type="mscore-beam-none" dur="8" pname="e" oct="5" stem.dir="down" />
-                           <note xml:id="n1yqghcs" type="mscore-beam-none" dur="8" pname="e" oct="4" stem.dir="up" />
-                           <note xml:id="nxlcpke" type="mscore-beam-none" dur="8" pname="e" oct="5" stem.dir="up" />
+                           <note xml:id="n2fxcky" dur="8" pname="e" oct="5" />
+                           <note xml:id="n1jx1o8r" dur="8" pname="e" oct="4" />
+                           <note xml:id="nby31rf" dur="8" pname="e" oct="5" stem.dir="down" />
+                           <note xml:id="n1yqghcs" dur="8" pname="e" oct="4" stem.dir="up" />
+                           <note xml:id="nxlcpke" dur="8" pname="e" oct="5" stem.dir="up" />
                            <note xml:id="ncrw2hl" dur="8" pname="e" oct="4" stem.dir="down" />
                         </layer>
                      </staff>
@@ -70,19 +70,19 @@
                         <layer xml:id="m3s1l1" n="1">
                            <note xml:id="nekme74" dur="4" pname="e" oct="4" stem.len="0" />
                            <note xml:id="n2zero2" dur="4" pname="e" oct="5" stem.len="0" />
-                           <chord xml:id="c14ojaey" type="mscore-beam-none" dur="8">
+                           <chord xml:id="c14ojaey" dur="8">
                               <note xml:id="n1xjn0sp" pname="e" oct="5" />
                               <note xml:id="n15p4jjf" pname="g" oct="5" />
                            </chord>
-                           <chord xml:id="c1wnppn4" type="mscore-beam-none" dur="8">
+                           <chord xml:id="c1wnppn4" dur="8">
                               <note xml:id="n3z50so" pname="e" oct="4" />
                               <note xml:id="n1mdoapv" pname="g" oct="4" />
                            </chord>
-                           <chord xml:id="cql1g8h" type="mscore-beam-none" dur="8" stem.dir="up">
+                           <chord xml:id="cql1g8h" dur="8" stem.dir="up">
                               <note xml:id="ntvmflq" pname="e" oct="5" />
                               <note xml:id="n1y09tz2" pname="g" oct="5" />
                            </chord>
-                           <chord xml:id="c4zo5an" type="mscore-beam-none" dur="8" stem.dir="down">
+                           <chord xml:id="c4zo5an" dur="8" stem.dir="down">
                               <note xml:id="n1aaaojp" pname="e" oct="4" />
                               <note xml:id="n19njqm4" pname="g" oct="4" />
                            </chord>

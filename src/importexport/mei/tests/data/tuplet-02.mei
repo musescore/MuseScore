@@ -38,7 +38,7 @@
                                  <note xml:id="n1h0g4jq" dur="8" pname="d" oct="5" />
                               </beam>
                               <beam>
-                                 <note xml:id="nomedtn" type="mscore-beam-begin" dur="8" pname="d" oct="5" />
+                                 <note xml:id="nomedtn" dur="8" pname="d" oct="5" />
                                  <note xml:id="ntmb6i8" dur="8" pname="d" oct="5" />
                               </beam>
                               <rest xml:id="r1rl7yax" dur="2" />
@@ -60,7 +60,7 @@
                            </beam>
                            <beam>
                               <tuplet xml:id="t27ot0c" num="3" numbase="2">
-                                 <note xml:id="nh0ehye" type="mscore-beam-begin" dur="16" pname="d" oct="5" />
+                                 <note xml:id="nh0ehye" dur="16" pname="d" oct="5" />
                                  <note xml:id="n1lzg8vg" dur="16" pname="e" oct="5" />
                                  <note xml:id="n7t7j93" dur="16" pname="d" oct="5" />
                               </tuplet>
@@ -112,7 +112,7 @@
                                  <note xml:id="n3esi7p" dur="16" pname="d" oct="5" />
                               </tuplet>
                               <tuplet xml:id="t1xtmgp8" num="3" numbase="2">
-                                 <note xml:id="n13khj6u" type="mscore-beam-mid" dur="16" pname="c" oct="5" />
+                                 <note xml:id="n13khj6u" dur="16" pname="c" oct="5" />
                                  <note xml:id="n2di44i" dur="16" pname="d" oct="5" />
                                  <note xml:id="nqvhjhc" dur="16" pname="c" oct="5" />
                               </tuplet>

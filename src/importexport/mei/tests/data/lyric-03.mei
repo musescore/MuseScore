@@ -105,7 +105,7 @@
                                  <syl>las</syl>
                               </verse>
                            </note>
-                           <note xml:id="n1jk9sjb" type="mscore-beam-none" dur="8" pname="a" oct="3">
+                           <note xml:id="n1jk9sjb" dur="8" pname="a" oct="3">
                               <verse xml:id="v4khd50" n="1">
                                  <syl con="d" wordpos="i">a</syl>
                               </verse>
@@ -134,7 +134,7 @@
                                  <syl>las</syl>
                               </verse>
                            </note>
-                           <note xml:id="n1808fd5" type="mscore-beam-none" dur="8" pname="a" oct="3">
+                           <note xml:id="n1808fd5" dur="8" pname="a" oct="3">
                               <verse xml:id="v1icmfie" n="1">
                                  <syl con="d" wordpos="i">a</syl>
                               </verse>
@@ -241,18 +241,18 @@
                      </staff>
                      <staff xml:id="m5s2" n="2">
                         <layer xml:id="m5s2l1" n="1">
-                           <note xml:id="n15gsjx0" type="mscore-beam-none" dur="8" pname="d" oct="4" />
-                           <note xml:id="n1np39sw" type="mscore-beam-none" dur="8" pname="c" oct="4">
+                           <note xml:id="n15gsjx0" dur="8" pname="d" oct="4" />
+                           <note xml:id="n1np39sw" dur="8" pname="c" oct="4">
                               <verse xml:id="vjopso3" n="1">
                                  <syl con="d" wordpos="i">a</syl>
                               </verse>
                            </note>
-                           <note xml:id="n12bstud" type="mscore-beam-none" dur="8" pname="b" oct="3">
+                           <note xml:id="n12bstud" dur="8" pname="b" oct="3">
                               <verse xml:id="v1r472pc" n="1">
                                  <syl con="d" wordpos="m">mues</syl>
                               </verse>
                            </note>
-                           <note xml:id="n1ozkh6u" type="mscore-beam-none" dur="8" pname="a" oct="3">
+                           <note xml:id="n1ozkh6u" dur="8" pname="a" oct="3">
                               <verse xml:id="vdb4k5j" n="1">
                                  <syl wordpos="t">tres</syl>
                               </verse>
@@ -275,18 +275,18 @@
                   <measure xml:id="mu2qzyk" n="6">
                      <staff xml:id="m6s1" n="1">
                         <layer xml:id="m6s1l1" n="1">
-                           <note xml:id="nnn8gvl" type="mscore-beam-none" dur="8" pname="d" oct="4" />
-                           <note xml:id="n1pngs7y" type="mscore-beam-none" dur="8" pname="c" oct="4">
+                           <note xml:id="nnn8gvl" dur="8" pname="d" oct="4" />
+                           <note xml:id="n1pngs7y" dur="8" pname="c" oct="4">
                               <verse xml:id="v1e49fsq" n="1">
                                  <syl con="d" wordpos="i">a</syl>
                               </verse>
                            </note>
-                           <note xml:id="n1gvrvu4" type="mscore-beam-none" dur="8" pname="b" oct="3">
+                           <note xml:id="n1gvrvu4" dur="8" pname="b" oct="3">
                               <verse xml:id="v1r6xeu3" n="1">
                                  <syl con="d" wordpos="m">mues</syl>
                               </verse>
                            </note>
-                           <note xml:id="n1qz1oyi" type="mscore-beam-none" dur="8" pname="a" oct="3">
+                           <note xml:id="n1qz1oyi" dur="8" pname="a" oct="3">
                               <verse xml:id="vjt7d99" n="1">
                                  <syl wordpos="t">tres</syl>
                               </verse>

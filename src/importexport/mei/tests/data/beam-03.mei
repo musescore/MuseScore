@@ -121,7 +121,7 @@
                                  <note xml:id="n1e2po7u" pname="g" oct="4" />
                                  <note xml:id="nmkux78" pname="b" oct="4" />
                               </chord>
-                              <rest xml:id="r1isy8kp" type="mscore-beam-mid" dur="64" breaksec="2" />
+                              <rest xml:id="r1isy8kp" dur="64" breaksec="2" />
                               <chord xml:id="c1z0iy91" dur="64">
                                  <note xml:id="n1posvb2" pname="d" oct="4" />
                                  <note xml:id="n73hvll" pname="f" oct="4">

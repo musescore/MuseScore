@@ -87,19 +87,19 @@
                                  <note xml:id="n1glic1g" dur="32" pname="a" oct="4" />
                               </beam>
                               <beam>
-                                 <note xml:id="n10qz2tt" type="mscore-beam-begin" dur="32" pname="b" oct="4" />
+                                 <note xml:id="n10qz2tt" dur="32" pname="b" oct="4" />
                                  <note xml:id="n1ry0vus" dur="32" pname="c" oct="5" />
                                  <note xml:id="nahl0ig" dur="32" pname="b" oct="4" />
                               </beam>
                            </tuplet>
                            <tuplet xml:id="thtxbz8" num="6" numbase="4">
                               <beam>
-                                 <note xml:id="n1dt1qa1" type="mscore-beam-begin" dur="32" pname="a" oct="4" />
+                                 <note xml:id="n1dt1qa1" dur="32" pname="a" oct="4" />
                                  <note xml:id="nngtlz8" dur="32" pname="g" oct="4" />
                                  <note xml:id="n1q6c0hx" dur="32" pname="a" oct="4" />
                               </beam>
                               <beam>
-                                 <note xml:id="nd5jbqd" type="mscore-beam-begin" dur="32" pname="b" oct="4" />
+                                 <note xml:id="nd5jbqd" dur="32" pname="b" oct="4" />
                                  <note xml:id="ng87uba" dur="32" pname="c" oct="5" />
                                  <note xml:id="n1l56m30" dur="32" pname="b" oct="4" />
                               </beam>

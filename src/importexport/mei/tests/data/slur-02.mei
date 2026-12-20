@@ -48,14 +48,14 @@
                      <staff xml:id="m1s1" n="1">
                         <layer xml:id="m1s1l1" n="1">
                            <beam>
-                              <note xml:id="nxnkach" type="mscore-beam-begin" dur="16" pname="g" oct="6">
+                              <note xml:id="nxnkach" dur="16" pname="g" oct="6">
                                  <accid accid.ges="s" />
                               </note>
                               <tuplet xml:id="t1cf7bjb" num="3" numbase="2">
-                                 <note xml:id="n5t82mu" type="mscore-beam-mid" dur="32" pname="f" oct="6">
+                                 <note xml:id="n5t82mu" dur="32" pname="f" oct="6">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n1gzbbkk" type="mscore-beam-mid" dur="32" pname="c" oct="6">
+                                 <note xml:id="n1gzbbkk" dur="32" pname="c" oct="6">
                                     <accid accid.ges="s" />
                                  </note>
                                  <note xml:id="nscbnac" dur="32" pname="a" oct="5">
@@ -64,14 +64,14 @@
                               </tuplet>
                            </beam>
                            <beam>
-                              <note xml:id="n1oj99xm" type="mscore-beam-begin" dur="16" pname="d" oct="6">
+                              <note xml:id="n1oj99xm" dur="16" pname="d" oct="6">
                                  <accid accid.ges="s" />
                               </note>
                               <tuplet xml:id="th31g4c" num="3" numbase="2">
-                                 <note xml:id="nior9z1" type="mscore-beam-mid" dur="32" pname="c" oct="6">
+                                 <note xml:id="nior9z1" dur="32" pname="c" oct="6">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n1iunlj7" type="mscore-beam-mid" dur="32" pname="a" oct="5">
+                                 <note xml:id="n1iunlj7" dur="32" pname="a" oct="5">
                                     <accid accid.ges="s" />
                                  </note>
                                  <note xml:id="n1uqu85c" dur="32" pname="f" oct="5">
@@ -80,12 +80,12 @@
                               </tuplet>
                            </beam>
                            <beam>
-                              <note xml:id="n8tlcju" type="mscore-beam-begin" dur="16" pname="b" oct="5" />
+                              <note xml:id="n8tlcju" dur="16" pname="b" oct="5" />
                               <tuplet xml:id="t12k8j4r" num="3" numbase="2">
-                                 <note xml:id="n13hp0eq" type="mscore-beam-mid" dur="32" pname="a" oct="5">
+                                 <note xml:id="n13hp0eq" dur="32" pname="a" oct="5">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="niqr6zt" type="mscore-beam-mid" dur="32" pname="f" oct="5">
+                                 <note xml:id="niqr6zt" dur="32" pname="f" oct="5">
                                     <accid accid.ges="s" />
                                  </note>
                                  <note xml:id="n12pzu31" dur="32" pname="c" oct="5">
@@ -94,14 +94,14 @@
                               </tuplet>
                            </beam>
                            <beam>
-                              <note xml:id="n158ixas" type="mscore-beam-begin" dur="16" pname="g" oct="5">
+                              <note xml:id="n158ixas" dur="16" pname="g" oct="5">
                                  <accid accid.ges="s" />
                               </note>
                               <tuplet xml:id="th5gsvw" num="3" numbase="2">
-                                 <note xml:id="n113gg9z" type="mscore-beam-mid" dur="32" pname="f" oct="5">
+                                 <note xml:id="n113gg9z" dur="32" pname="f" oct="5">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="nqcoqqj" type="mscore-beam-mid" dur="32" pname="c" oct="5">
+                                 <note xml:id="nqcoqqj" dur="32" pname="c" oct="5">
                                     <accid accid.ges="s" />
                                  </note>
                                  <note xml:id="ned4qpd" dur="32" pname="a" oct="4">
@@ -111,19 +111,19 @@
                            </beam>
                            <beam>
                               <tuplet xml:id="tmljxn5" num="6" numbase="4">
-                                 <note xml:id="n1hh0z9n" type="mscore-beam-begin" dur="32" pname="d" oct="5" stem.dir="up">
+                                 <note xml:id="n1hh0z9n" dur="32" pname="d" oct="5" stem.dir="up">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n1lwbvb" type="mscore-beam-mid" dur="32" pname="c" oct="5" stem.dir="up">
+                                 <note xml:id="n1lwbvb" dur="32" pname="c" oct="5" stem.dir="up">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="nal6ylf" type="mscore-beam-mid" dur="32" pname="a" oct="4" stem.dir="up">
+                                 <note xml:id="nal6ylf" dur="32" pname="a" oct="4" stem.dir="up">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n1twa8l" type="mscore-beam-mid" dur="32" pname="f" oct="4" stem.dir="up">
+                                 <note xml:id="n1twa8l" dur="32" pname="f" oct="4" stem.dir="up">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="nqtky4a" type="mscore-beam-mid" dur="32" pname="b" oct="4" stem.dir="up" />
+                                 <note xml:id="nqtky4a" dur="32" pname="b" oct="4" stem.dir="up" />
                                  <note xml:id="n1n47f99" dur="32" pname="a" oct="4" stem.dir="up">
                                     <accid accid.ges="s" />
                                  </note>
@@ -131,19 +131,19 @@
                            </beam>
                            <beam>
                               <tuplet xml:id="tnjht6f" num="6" numbase="4">
-                                 <note xml:id="n13gg0nr" type="mscore-beam-begin" dur="32" pname="f" oct="4" stem.dir="up">
+                                 <note xml:id="n13gg0nr" dur="32" pname="f" oct="4" stem.dir="up">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="nws4ncb" type="mscore-beam-mid" dur="32" pname="c" oct="4" stem.dir="up">
+                                 <note xml:id="nws4ncb" dur="32" pname="c" oct="4" stem.dir="up">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n174pn4z" type="mscore-beam-mid" dur="32" pname="g" oct="4" stem.dir="up">
+                                 <note xml:id="n174pn4z" dur="32" pname="g" oct="4" stem.dir="up">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n18go9e6" type="mscore-beam-mid" dur="32" pname="f" oct="4" stem.dir="up">
+                                 <note xml:id="n18go9e6" dur="32" pname="f" oct="4" stem.dir="up">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="ncx7dqc" type="mscore-beam-mid" dur="32" pname="c" oct="4" stem.dir="up">
+                                 <note xml:id="ncx7dqc" dur="32" pname="c" oct="4" stem.dir="up">
                                     <accid accid.ges="s" />
                                  </note>
                                  <note xml:id="nwyqdnt" dur="32" pname="a" oct="3" stem.dir="up">
@@ -153,19 +153,19 @@
                            </beam>
                            <beam>
                               <tuplet xml:id="t18tp8e6" num="6" numbase="4">
-                                 <note xml:id="n181jne1" type="mscore-beam-begin" dur="32" staff="2" pname="d" oct="4">
+                                 <note xml:id="n181jne1" dur="32" staff="2" pname="d" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n1g8i39z" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="4">
+                                 <note xml:id="n1g8i39z" dur="32" staff="2" pname="c" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="nofmkua" type="mscore-beam-mid" dur="32" staff="2" pname="a" oct="3">
+                                 <note xml:id="nofmkua" dur="32" staff="2" pname="a" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="njj7om4" type="mscore-beam-mid" dur="32" staff="2" pname="f" oct="3">
+                                 <note xml:id="njj7om4" dur="32" staff="2" pname="f" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n6vzthv" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="3">
+                                 <note xml:id="n6vzthv" dur="32" staff="2" pname="c" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
                                  <note xml:id="n1k32dod" dur="32" staff="2" pname="a" oct="3">
@@ -175,19 +175,19 @@
                            </beam>
                            <beam>
                               <tuplet xml:id="tyegdr2" num="6" numbase="4">
-                                 <note xml:id="n1tzfb53" type="mscore-beam-begin" dur="32" staff="2" pname="d" oct="4">
+                                 <note xml:id="n1tzfb53" dur="32" staff="2" pname="d" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="nfajnu" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="4">
+                                 <note xml:id="nfajnu" dur="32" staff="2" pname="c" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="npsr3c0" type="mscore-beam-mid" dur="32" staff="2" pname="a" oct="3">
+                                 <note xml:id="npsr3c0" dur="32" staff="2" pname="a" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n13g6wzh" type="mscore-beam-mid" dur="32" staff="2" pname="f" oct="3">
+                                 <note xml:id="n13g6wzh" dur="32" staff="2" pname="f" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n14c7eod" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="3">
+                                 <note xml:id="n14c7eod" dur="32" staff="2" pname="c" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
                                  <note xml:id="n3xaoeq" dur="32" staff="2" pname="a" oct="3">
@@ -199,11 +199,11 @@
                      </staff>
                      <staff xml:id="m1s2" n="2">
                         <layer xml:id="m1s2l1" n="1">
-                           <note xml:id="n1q79ura" type="mscore-beam-none" dur="8" pname="f" oct="2">
+                           <note xml:id="n1q79ura" dur="8" pname="f" oct="2">
                               <accid accid.ges="s" />
                            </note>
                            <beam>
-                              <chord xml:id="c33kuiq" type="mscore-beam-begin" dur="16">
+                              <chord xml:id="c33kuiq" dur="16">
                                  <note xml:id="nzp7z2z" pname="c" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
@@ -215,7 +215,7 @@
                                  </note>
                               </chord>
                               <tuplet xml:id="t1sesr97" num="3" numbase="2">
-                                 <chord xml:id="ctn1316" type="mscore-beam-mid" dur="32">
+                                 <chord xml:id="ctn1316" dur="32">
                                     <note xml:id="n1xzdfbq" pname="c" oct="3">
                                        <accid accid.ges="s" />
                                     </note>
@@ -226,7 +226,7 @@
                                        <accid accid.ges="s" />
                                     </note>
                                  </chord>
-                                 <chord xml:id="cnqov6u" type="mscore-beam-mid" dur="32">
+                                 <chord xml:id="cnqov6u" dur="32">
                                     <note xml:id="nkmnzya" pname="c" oct="3">
                                        <accid accid.ges="s" />
                                     </note>
@@ -251,7 +251,7 @@
                               </tuplet>
                            </beam>
                            <beam>
-                              <chord xml:id="c1fzyq3j" type="mscore-beam-begin" dur="8">
+                              <chord xml:id="c1fzyq3j" dur="8">
                                  <note xml:id="nafnl79" pname="f" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
@@ -274,7 +274,7 @@
                                  </note>
                               </chord>
                            </beam>
-                           <chord xml:id="cd1tped" type="mscore-beam-none" dur="8" stem.dir="down">
+                           <chord xml:id="cd1tped" dur="8" stem.dir="down">
                               <note xml:id="nx2d9rm" pname="f" oct="2">
                                  <accid accid.ges="s" />
                               </note>
@@ -285,9 +285,9 @@
                                  <accid accid.ges="s" />
                               </note>
                            </chord>
-                           <rest xml:id="r1smqhmc" type="mscore-beam-none" dur="8" />
-                           <rest xml:id="rjpaj8g" type="mscore-beam-none" dur="8" />
-                           <note xml:id="n1nvcscz" type="mscore-beam-none" dur="8" pname="c" oct="2">
+                           <rest xml:id="r1smqhmc" dur="8" />
+                           <rest xml:id="rjpaj8g" dur="8" />
+                           <note xml:id="n1nvcscz" dur="8" pname="c" oct="2">
                               <accid accid.ges="s" />
                            </note>
                         </layer>
@@ -314,19 +314,19 @@
                         <layer xml:id="m2s1l1" n="1">
                            <beam>
                               <tuplet xml:id="t1fb1luu" num="6" numbase="4">
-                                 <note xml:id="n19i31e0" type="mscore-beam-begin" dur="32" staff="2" pname="d" oct="4">
+                                 <note xml:id="n19i31e0" dur="32" staff="2" pname="d" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n1v5kaja" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="4">
+                                 <note xml:id="n1v5kaja" dur="32" staff="2" pname="c" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n6dp973" type="mscore-beam-mid" dur="32" staff="2" pname="a" oct="3">
+                                 <note xml:id="n6dp973" dur="32" staff="2" pname="a" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="noff6es" type="mscore-beam-mid" dur="32" staff="2" pname="f" oct="3">
+                                 <note xml:id="noff6es" dur="32" staff="2" pname="f" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n148w7yy" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="3">
+                                 <note xml:id="n148w7yy" dur="32" staff="2" pname="c" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
                                  <note xml:id="n13v77kd" dur="32" staff="2" pname="a" oct="3">
@@ -336,19 +336,19 @@
                            </beam>
                            <beam>
                               <tuplet xml:id="t3xknwy" num="6" numbase="4">
-                                 <note xml:id="n436pug" type="mscore-beam-begin" dur="32" staff="2" pname="d" oct="4">
+                                 <note xml:id="n436pug" dur="32" staff="2" pname="d" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n1wemq0r" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="4">
+                                 <note xml:id="n1wemq0r" dur="32" staff="2" pname="c" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="ntmuvq0" type="mscore-beam-mid" dur="32" staff="2" pname="a" oct="3">
+                                 <note xml:id="ntmuvq0" dur="32" staff="2" pname="a" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="nbgttkw" type="mscore-beam-mid" dur="32" staff="2" pname="f" oct="3">
+                                 <note xml:id="nbgttkw" dur="32" staff="2" pname="f" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n12rscwf" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="3">
+                                 <note xml:id="n12rscwf" dur="32" staff="2" pname="c" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
                                  <note xml:id="n1s160e4" dur="32" staff="2" pname="a" oct="3">
@@ -358,19 +358,19 @@
                            </beam>
                            <beam>
                               <tuplet xml:id="toqa1b0" num="6" numbase="4">
-                                 <note xml:id="n1n9vex1" type="mscore-beam-begin" dur="32" staff="2" pname="d" oct="4">
+                                 <note xml:id="n1n9vex1" dur="32" staff="2" pname="d" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n14cveu6" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="4">
+                                 <note xml:id="n14cveu6" dur="32" staff="2" pname="c" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n10qs215" type="mscore-beam-mid" dur="32" staff="2" pname="a" oct="3">
+                                 <note xml:id="n10qs215" dur="32" staff="2" pname="a" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="nbav1wo" type="mscore-beam-mid" dur="32" staff="2" pname="f" oct="3">
+                                 <note xml:id="nbav1wo" dur="32" staff="2" pname="f" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n13bhyvq" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="3">
+                                 <note xml:id="n13bhyvq" dur="32" staff="2" pname="c" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
                                  <note xml:id="nac7nlb" dur="32" staff="2" pname="a" oct="3">
@@ -380,19 +380,19 @@
                            </beam>
                            <beam>
                               <tuplet xml:id="t1fk1j91" num="6" numbase="4">
-                                 <note xml:id="nsixsde" type="mscore-beam-begin" dur="32" staff="2" pname="d" oct="4">
+                                 <note xml:id="nsixsde" dur="32" staff="2" pname="d" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="nnvdz5l" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="4">
+                                 <note xml:id="nnvdz5l" dur="32" staff="2" pname="c" oct="4">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n1r21xcg" type="mscore-beam-mid" dur="32" staff="2" pname="a" oct="3">
+                                 <note xml:id="n1r21xcg" dur="32" staff="2" pname="a" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n1ezsnpi" type="mscore-beam-mid" dur="32" staff="2" pname="f" oct="3">
+                                 <note xml:id="n1ezsnpi" dur="32" staff="2" pname="f" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
-                                 <note xml:id="n86rjey" type="mscore-beam-mid" dur="32" staff="2" pname="c" oct="3">
+                                 <note xml:id="n86rjey" dur="32" staff="2" pname="c" oct="3">
                                     <accid accid.ges="s" />
                                  </note>
                                  <note xml:id="n1gymv66" dur="32" staff="2" pname="c" oct="4">
@@ -415,7 +415,7 @@
                                  <accid accid.ges="s" />
                               </note>
                            </chord>
-                           <note xml:id="nuvrdzy" type="mscore-beam-none" dur="8" pname="c" oct="2">
+                           <note xml:id="nuvrdzy" dur="8" pname="c" oct="2">
                               <accid accid.ges="s" />
                            </note>
                            <note xml:id="n1112hvr" dur="2" pname="f" oct="1">

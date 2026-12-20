@@ -54,8 +54,8 @@
                               </tuplet>
                            </beam>
                            <tuplet xml:id="t1p69km3" num="3" numbase="2" bracket.visible="false">
-                              <note xml:id="no3va87" type="mscore-beam-none" dur="8" pname="c" oct="5" />
-                              <note xml:id="n7t24j4" type="mscore-beam-none" dur="8" pname="d" oct="5" />
+                              <note xml:id="no3va87" dur="8" pname="c" oct="5" />
+                              <note xml:id="n7t24j4" dur="8" pname="d" oct="5" />
                               <note xml:id="norzgcz" dur="8" pname="b" oct="4" />
                            </tuplet>
                         </layer>
@@ -89,19 +89,19 @@
                                  <note xml:id="na21qs6" dur="32" pname="a" oct="4" />
                               </beam>
                               <beam>
-                                 <note xml:id="n1xboni6" type="mscore-beam-begin" dur="32" pname="b" oct="4" />
+                                 <note xml:id="n1xboni6" dur="32" pname="b" oct="4" />
                                  <note xml:id="n1nv3c8x" dur="32" pname="c" oct="5" />
                                  <note xml:id="n17gdvs3" dur="32" pname="b" oct="4" />
                               </beam>
                            </tuplet>
                            <tuplet xml:id="t1wg5srb" num="6" numbase="4" bracket.place="below" bracket.visible="false" num.place="below" num.visible="false">
                               <beam>
-                                 <note xml:id="nn9z704" type="mscore-beam-begin" dur="32" pname="a" oct="4" />
+                                 <note xml:id="nn9z704" dur="32" pname="a" oct="4" />
                                  <note xml:id="n1jd8yan" dur="32" pname="g" oct="4" />
                                  <note xml:id="n1du0zh1" dur="32" pname="a" oct="4" />
                               </beam>
                               <beam>
-                                 <note xml:id="nsnj0k7" type="mscore-beam-begin" dur="32" pname="b" oct="4" />
+                                 <note xml:id="nsnj0k7" dur="32" pname="b" oct="4" />
                                  <note xml:id="n1f8ouap" dur="32" pname="c" oct="5" />
                                  <note xml:id="nbikys5" dur="32" pname="b" oct="4" />
                               </beam>

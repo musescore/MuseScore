@@ -553,7 +553,7 @@
                               </note>
                               <note xml:id="nbcuvla" pname="d" oct="6" />
                            </chord>
-                           <rest xml:id="rwaq027" type="mscore-beam-none" dur="8" />
+                           <rest xml:id="rwaq027" dur="8" />
                         </layer>
                      </staff>
                      <staff xml:id="m6s2" n="2">
@@ -596,7 +596,7 @@
                               </note>
                               <note xml:id="n117dah0" pname="d" oct="4" />
                            </chord>
-                           <rest xml:id="r1adsi1c" type="mscore-beam-none" dur="8" />
+                           <rest xml:id="r1adsi1c" dur="8" />
                         </layer>
                      </staff>
                      <caesura xml:id="ct7c3el" startid="#cg7p1d9" />
