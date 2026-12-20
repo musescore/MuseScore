@@ -1601,20 +1601,44 @@ EngravingItem* Navigation::move(Score* score, const String& cmd)
             el = cr;
         }
         el = score->cmdNextPrevSection(el, false);
-    } else if (cmd == u"next-track" && cr) {
-        el = score->nextTrack(cr);
-        if (score->noteEntryMode()) {
-            score->inputState().moveInputPos(el);
+    } else if (cmd == u"next-track" && (cr || ois)) {
+        if (ois && score->inputState().beyondScore()) {
+            const staff_idx_t curStaff = score->inputState().staffIdx();
+            if (curStaff + 1 < score->nstaves()) {
+                score->inputState().setTrack((curStaff + 1) * VOICES);
+                score->inputState().moveBeyondScore();
+            }
+        } else if (cr) {
+            el = score->nextTrack(cr);
+            if (score->noteEntryMode()) {
+                score->inputState().moveInputPos(el);
+            }
         }
-    } else if (cmd == u"prev-track" && cr) {
-        el = score->prevTrack(cr);
-        if (score->noteEntryMode()) {
-            score->inputState().moveInputPos(el);
+    } else if (cmd == u"prev-track" && (cr || ois)) {
+        if (ois && score->inputState().beyondScore()) {
+            const staff_idx_t curStaff = score->inputState().staffIdx();
+            if (score->inputState().voice() > 0) {
+                score->inputState().setTrack(curStaff * VOICES);
+                score->inputState().moveBeyondScore();
+            } else if (curStaff > 0) {
+                score->inputState().setTrack((curStaff - 1) * VOICES);
+                score->inputState().moveBeyondScore();
+            }
+        } else if (cr) {
+            el = score->prevTrack(cr);
+            if (score->noteEntryMode()) {
+                score->inputState().moveInputPos(el);
+            }
         }
     } else if (cmd == u"top-staff") {
-        el = cr ? Navigation::topStaff(score, cr) : Navigation::topStaff(score);
-        if (score->noteEntryMode()) {
-            score->inputState().moveInputPos(el);
+        if (ois && score->inputState().beyondScore()) {
+            score->inputState().setTrack(0);
+            score->inputState().moveBeyondScore();
+        } else {
+            el = cr ? Navigation::topStaff(score, cr) : Navigation::topStaff(score);
+            if (score->noteEntryMode()) {
+                score->inputState().moveInputPos(el);
+            }
         }
     } else if (cmd == u"empty-trailing-measure") {
         const Measure* ftm = nullptr;
