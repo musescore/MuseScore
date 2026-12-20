@@ -112,7 +112,9 @@ bool MeiImporter::read(const muse::io::path_t& path)
     m_tuplet = nullptr;
     m_beamBeginMode = BeamMode::AUTO;
     m_graceBeamBeginMode = BeamMode::AUTO;
-    m_xmlIdChordRests.clear();
+    m_beamMode = BeamMode::AUTO;
+    m_beamIndex = 0;
+    m_beamCount = 0;
 
     m_readingGraceNotes = GraceNone;
     m_lastChord = nullptr;
@@ -288,8 +290,6 @@ ChordRest* MeiImporter::addChordRest(pugi::xml_node node, Measure* measure, int 
     } else {
         chordRest = Factory::createChord(parent);
     }
-    m_xmlIdChordRests[meiElement.m_xmlId] = chordRest;
-
     // Do not use single note xml:id / EID for the ChordRest
     if (!dynamic_cast<const libmei::Note*>(&meiElement)) {
         this->readXmlId(chordRest, meiElement.m_xmlId);
@@ -336,8 +336,22 @@ ChordRest* MeiImporter::addChordRest(pugi::xml_node node, Measure* measure, int 
         }
     }
 
+    if (m_beamMode != BeamMode::AUTO) {
+        if (m_beamCount == 1) {
+            chordRest->setBeamMode(chordRest->durationType().type() > DurationType::V_QUARTER
+                                  ? BeamMode::NONE : BeamMode::BEGIN);
+        } else if (m_beamIndex == 0) {
+            chordRest->setBeamMode(BeamMode::BEGIN);
+        } else if (m_beamIndex + 1 == m_beamCount) {
+            chordRest->setBeamMode(BeamMode::END);
+        } else {
+            chordRest->setBeamMode(BeamMode::MID);
+        }
+        ++m_beamIndex;
+        m_beamMode = m_beamIndex < m_beamCount ? BeamMode::MID : BeamMode::END;
+    }
     // Set BeamMode::BEGIN16 or BeamMode::BEGIN32 (we have a distinct flag for grace notes for handling nested beams)
-    {
+    else {
         if (!m_readingGraceNotes) {
             chordRest->setBeamMode(m_beamBeginMode);
             m_beamBeginMode = BeamMode::AUTO;
@@ -1803,37 +1817,20 @@ bool MeiImporter::readBeam(pugi::xml_node beamNode, Measure* measure, int track,
     libmei::Beam meiBeam;
     meiBeam.Read(beamNode);
 
-    success = readElements(beamNode, measure, track, ticks);
-    std::vector<ChordRest*> beamChordRests;
+    m_beamCount = 0;
     for (pugi::xml_node child = beamNode.first_child(); child; child = child.next_sibling()) {
-        std::string xmlId = child.attribute("xml:id").value();
-        if (xmlId.empty()) {
-            continue;
-        }
-        const auto it = m_xmlIdChordRests.find(xmlId);
-        if (it != m_xmlIdChordRests.end() && it->second) {
-            beamChordRests.push_back(it->second);
+        std::string elementName = child.name();
+        if (elementName == "note" || elementName == "chord" || elementName == "rest" || elementName == "space") {
+            ++m_beamCount;
         }
     }
 
-    if (beamChordRests.size() == 1) {
-        ChordRest* chordRest = beamChordRests.front();
-        if (chordRest->durationType().type() > DurationType::V_QUARTER) {
-            chordRest->setBeamMode(BeamMode::NONE);
-        } else {
-            chordRest->setBeamMode(BeamMode::BEGIN);
-        }
-    } else {
-        for (size_t i = 0; i < beamChordRests.size(); ++i) {
-            if (i == 0) {
-                beamChordRests[i]->setBeamMode(BeamMode::BEGIN);
-            } else if (i == beamChordRests.size() - 1) {
-                beamChordRests[i]->setBeamMode(BeamMode::END);
-            } else {
-                beamChordRests[i]->setBeamMode(BeamMode::MID);
-            }
-        }
-    }
+    m_beamIndex = 0;
+    m_beamMode = BeamMode::BEGIN;
+    success = readElements(beamNode, measure, track, ticks);
+    m_beamMode = BeamMode::AUTO;
+    m_beamIndex = 0;
+    m_beamCount = 0;
 
     // Reset the beam BEGIN16 and BEGIN32 mode
     if (!m_readingGraceNotes) {
