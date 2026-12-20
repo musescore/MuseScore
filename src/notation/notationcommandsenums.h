@@ -122,7 +122,7 @@ struct TupletSelectedDurationContract {
 };
 
 struct SelectionTargetContract {
-    static constexpr EnumTable<SelectionTarget, 34> table { {
+    static constexpr EnumTable<SelectionTarget, 36> table { {
         { "first-item", SelectionTarget::FirstItem, "select first item" },
         { "last-item", SelectionTarget::LastItem, "select last item" },
         { "next-item", SelectionTarget::NextItem, "select next item" },
@@ -139,6 +139,8 @@ struct SelectionTargetContract {
         { "prev-frame", SelectionTarget::PrevFrame, "select previous frame" },
         { "next-system", SelectionTarget::NextSystem, "select next system" },
         { "prev-system", SelectionTarget::PrevSystem, "select previous system" },
+        { "next-section", SelectionTarget::NextSection, "select next section" },
+        { "prev-section", SelectionTarget::PrevSection, "select previous section" },
         { "above-staff", SelectionTarget::AboveStaff, "select above staff" },
         { "below-staff", SelectionTarget::BelowStaff, "select below staff" },
         { "up-note-in-chord", SelectionTarget::UpNoteInChord, "select up note in chord" },

@@ -268,7 +268,9 @@ static const std::map<Command, MoveSelectionType> MOVE_SELECTION_COMMANDS = {
     { SelectNextFrameCommand::id, MoveSelectionType::Frame },
     { SelectPrevFrameCommand::id, MoveSelectionType::Frame },
     { SelectNextSystemCommand::id, MoveSelectionType::System },
-    { SelectPrevSystemCommand::id, MoveSelectionType::System }
+    { SelectPrevSystemCommand::id, MoveSelectionType::System },
+    { SelectNextSectionCommand::id, MoveSelectionType::Section },
+    { SelectPrevSectionCommand::id, MoveSelectionType::Section }
 };
 
 static const std::vector<Command> LAYOUT_BREAK_COMMANDS = {
