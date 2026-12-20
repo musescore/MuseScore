@@ -28,6 +28,7 @@ namespace mu::engraving {
 class ChordRest;
 class EngravingItem;
 class Lyrics;
+class Measure;
 class Note;
 class Score;
 class Segment;
@@ -60,5 +61,6 @@ public:
     static ChordRest* upStaff(ChordRest* cr);
     static ChordRest* downStaff(Score* score, ChordRest* cr);
     static ChordRest* topStaff(Score* score, ChordRest* cr = nullptr);
+    static ChordRest* topStaff(Score* score, const Measure* measure);
 };
 }
