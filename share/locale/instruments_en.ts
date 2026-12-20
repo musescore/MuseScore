@@ -10834,6 +10834,118 @@
     </message>
     <message>
         <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>Ambiguous. Either the acoustic bass guitar or the double bass.</source>
+        <comment>acoustic-bass description</comment>
+        <extracomment>description for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">Ambiguous. Either the acoustic bass guitar or the double bass.</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>Hollow-bodied bass guitar, usually fretted. Most have electric pickups to amplify the naturally quiet sound.</source>
+        <comment>acoustic-bass-guitar description</comment>
+        <extracomment>description for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">Hollow-bodied bass guitar, usually fretted. Most have electric pickups to amplify the naturally quiet sound.</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>Acoustic Bass Guitar</source>
+        <comment>acoustic-bass-guitar trackName</comment>
+        <extracomment>trackName for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">Acoustic Bass Guitar</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>Acoustic Bass Guitar</source>
+        <comment>acoustic-bass-guitar longName</comment>
+        <extracomment>longName for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">Acoustic Bass Guitar</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>Ac. B. Guit.</source>
+        <comment>acoustic-bass-guitar shortName</comment>
+        <extracomment>shortName for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">Ac. B. Guit.</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>slap</source>
+        <comment>acoustic-bass-guitar channel</comment>
+        <extracomment>channel for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">slap</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>pop</source>
+        <comment>acoustic-bass-guitar channel</comment>
+        <extracomment>channel for Acoustic Bass Guitar; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">pop</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>Orchestral contrabass but played pizzicato (plucked) as is common in jazz music. Fretless.</source>
+        <comment>double-bass-plucked description</comment>
+        <extracomment>description for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">Orchestral contrabass but played pizzicato (plucked) as is common in jazz music. Fretless.</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>Double Bass (plucked)</source>
+        <comment>double-bass-plucked trackName</comment>
+        <extracomment>trackName for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">Double Bass (plucked)</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>Double Bass</source>
+        <comment>double-bass-plucked longName</comment>
+        <extracomment>longName for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">Double Bass</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>D. B.</source>
+        <comment>double-bass-plucked shortName</comment>
+        <extracomment>shortName for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">D. B.</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>pizzicato</source>
+        <comment>double-bass-plucked channel</comment>
+        <extracomment>channel for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">pizzicato</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>slap</source>
+        <comment>double-bass-plucked channel</comment>
+        <extracomment>channel for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">slap</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>pop</source>
+        <comment>double-bass-plucked channel</comment>
+        <extracomment>channel for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">pop</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>arco</source>
+        <comment>double-bass-plucked channel</comment>
+        <extracomment>channel for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">arco</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>tremolo</source>
+        <comment>double-bass-plucked channel</comment>
+        <extracomment>channel for Double Bass (plucked); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">tremolo</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
         <source>Ancient Chinese plucked seven-string zither.</source>
         <comment>guqin description</comment>
         <extracomment>description for Guqin; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
@@ -10985,6 +11097,13 @@
         <comment>timple-canario-tablature longName</comment>
         <extracomment>longName for Canarian Timple (tablature); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
         <translation type="unfinished">Timple</translation>
+    </message>
+    <message>
+        <location filename="share/instruments/instrumentsxml.h" line="1"/>
+        <source>Double bass played arco (with a bow) unless a pizzicato marking is present. Lowest string is tuned to E, or to C if an extension is used.</source>
+        <comment>contrabass description</comment>
+        <extracomment>description for Contrabass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
+        <translation type="unfinished">Double bass played arco (with a bow) unless a pizzicato marking is present. Lowest string is tuned to E, or to C if an extension is used.</translation>
     </message>
     <message>
         <location filename="share/instruments/instrumentsxml.h" line="1"/>
@@ -17778,13 +17897,6 @@
     </message>
     <message>
         <location filename="share/instruments/instrumentsxml.h" line="1"/>
-        <source>Acoustic bass guitar.</source>
-        <comment>acoustic-bass description</comment>
-        <extracomment>description for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation type="unfinished">Acoustic bass guitar.</translation>
-    </message>
-    <message>
-        <location filename="share/instruments/instrumentsxml.h" line="1"/>
         <source>Acoustic Bass</source>
         <comment>acoustic-bass trackName</comment>
         <extracomment>trackName for Acoustic Bass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
@@ -19847,13 +19959,6 @@
         <comment>violoncellos channel</comment>
         <extracomment>channel for Violoncellos (section); Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
         <translation type="unfinished">tremolo</translation>
-    </message>
-    <message>
-        <location filename="share/instruments/instrumentsxml.h" line="1"/>
-        <source>Contrabass (double bass).</source>
-        <comment>contrabass description</comment>
-        <extracomment>description for Contrabass; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation type="unfinished">Contrabass (double bass).</translation>
     </message>
     <message>
         <location filename="share/instruments/instrumentsxml.h" line="1"/>
