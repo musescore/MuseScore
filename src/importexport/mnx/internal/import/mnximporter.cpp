@@ -619,7 +619,7 @@ void MnxImporter::importBrackets()
             }
             fullScoreLayout = std::nullopt;
         }
-        return mnx::util::buildDefaultLayoutSpans(mnxDocument().parts());
+        return mnx::util::buildDefaultLayoutSpans(mnxDocument());
     }();
 
     std::optional<std::vector<mnx::layout::Staff> > layoutStaves;
