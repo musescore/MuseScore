@@ -510,8 +510,14 @@ ChordRest* Navigation::downStaff(Score* score, ChordRest* cr)
 
 ChordRest* Navigation::topStaff(Score* score, ChordRest* cr)
 {
+    return topStaff(score, cr ? cr->measure() : nullptr);
+}
+
+ChordRest* Navigation::topStaff(Score* score, const Measure* measure)
+{
     // Go to top-most staff of current or first measure depending upon active selection
-    const auto* destinationMeasure = cr ? cr->measure() : score->firstMeasure();
+    const auto* destinationMeasure = measure ? measure : score->firstMeasure();
+    ChordRest* cr = nullptr;
     if (destinationMeasure) {
         // Accommodate for MMRest
         if (score->style().styleB(Sid::createMultiMeasureRests) && destinationMeasure->hasMMRest()) {
@@ -533,13 +539,29 @@ ChordRest* Navigation::topStaff(Score* score, ChordRest* cr)
 ChordRest* Score::nextTrack(ChordRest* cr, bool skipMeasureRepeatRests)
 {
     if (!cr) {
-        return 0;
+        return nullptr;
+    }
+
+    ChordRest* el = nextTrack(cr->segment(), cr->track(), skipMeasureRepeatRests);
+    if (!el) {
+        // no more tracks, return original element
+        return cr;
+    }
+    return el;
+}
+
+ChordRest* Score::nextTrack(Segment* seg, track_idx_t startTrack, bool skipMeasureRepeatRests)
+{
+    if (!seg || startTrack == muse::nidx) {
+        return nullptr;
     }
 
     ChordRest* el = nullptr;
-    Measure* measure = cr->measure();
-    track_idx_t track = cr->track();
-    size_t tracks = nstaves() * VOICES;
+    Measure* measure = seg->measure();
+    track_idx_t track = startTrack;
+    const size_t tracks = nstaves() * VOICES;
+    const EngravingItem* startEl = seg->element(startTrack);
+    const bool isMeasureRepeat = startEl && startEl->isMeasureRepeat();
 
     while (!el) {
         // find next non-empty track
@@ -548,17 +570,17 @@ ChordRest* Score::nextTrack(ChordRest* cr, bool skipMeasureRepeatRests)
                 break;
             }
         }
-        // no more tracks, return original element
+        // no more tracks
         if (track == tracks) {
-            return cr;
+            return nullptr;
         }
         // treat MeasureRepeat as if it starts in the first measure of its group even if internally it's farther along
-        if (cr->isMeasureRepeat()) {
-            measure = measure->firstOfMeasureRepeatGroup(cr->staffIdx());
+        if (isMeasureRepeat) {
+            measure = measure->firstOfMeasureRepeatGroup(track2staff(startTrack));
             return toChordRest(measure->first(SegmentType::ChordRest)->element(track));
         }
         // find element at same or previous segment within this track
-        for (Segment* segment = cr->segment(); segment; segment = segment->prev(SegmentType::ChordRest)) {
+        for (Segment* segment = seg; segment; segment = segment->prev(SegmentType::ChordRest)) {
             el = toChordRest(segment->element(track));
             if (el) {
                 break;
@@ -581,12 +603,28 @@ ChordRest* Score::nextTrack(ChordRest* cr, bool skipMeasureRepeatRests)
 ChordRest* Score::prevTrack(ChordRest* cr, bool skipMeasureRepeatRests)
 {
     if (!cr) {
-        return 0;
+        return nullptr;
+    }
+
+    ChordRest* el = prevTrack(cr->segment(), cr->track(), skipMeasureRepeatRests);
+    if (!el) {
+        // no more tracks, return original element
+        return cr;
+    }
+    return el;
+}
+
+ChordRest* Score::prevTrack(Segment* seg, track_idx_t startTrack, bool skipMeasureRepeatRests)
+{
+    if (!seg || startTrack == muse::nidx) {
+        return nullptr;
     }
 
     ChordRest* el = nullptr;
-    Measure* measure = cr->measure();
-    int track = static_cast<int>(cr->track());
+    Measure* measure = seg->measure();
+    int track = static_cast<int>(startTrack);
+    const EngravingItem* startEl = seg->element(startTrack);
+    const bool isMeasureRepeat = startEl && startEl->isMeasureRepeat();
 
     while (!el) {
         // find next non-empty track
@@ -595,17 +633,17 @@ ChordRest* Score::prevTrack(ChordRest* cr, bool skipMeasureRepeatRests)
                 break;
             }
         }
-        // no more tracks, return original element
+        // no more tracks
         if (track < 0) {
-            return cr;
+            return nullptr;
         }
         // treat MeasureRepeat as if it starts in the first measure of its group even if internally it's farther along
-        if (cr->isMeasureRepeat()) {
-            measure = measure->firstOfMeasureRepeatGroup(cr->staffIdx());
+        if (isMeasureRepeat) {
+            measure = measure->firstOfMeasureRepeatGroup(track2staff(startTrack));
             return toChordRest(measure->first(SegmentType::ChordRest)->element(track));
         }
         // find element at same or previous segment within this track
-        for (Segment* segment = cr->segment(); segment; segment = segment->prev(SegmentType::ChordRest)) {
+        for (Segment* segment = seg; segment; segment = segment->prev(SegmentType::ChordRest)) {
             el = toChordRest(segment->element(track));
             if (el) {
                 break;
@@ -1626,9 +1664,9 @@ EngravingItem* Navigation::move(Score* score, const String& cmd)
                 score->inputState().setTrack((curStaff + 1) * VOICES);
                 score->inputState().moveBeyondScore();
             }
-        } else if (cr) {
-            el = score->nextTrack(cr);
-            if (score->noteEntryMode()) {
+        } else {
+            el = cr ? score->nextTrack(cr) : score->nextTrack(ois, score->inputState().track());
+            if (el && score->noteEntryMode()) {
                 score->inputState().moveInputPos(el);
             }
         }
@@ -1642,9 +1680,9 @@ EngravingItem* Navigation::move(Score* score, const String& cmd)
                 score->inputState().setTrack((curStaff - 1) * VOICES);
                 score->inputState().moveBeyondScore();
             }
-        } else if (cr) {
-            el = score->prevTrack(cr);
-            if (score->noteEntryMode()) {
+        } else {
+            el = cr ? score->prevTrack(cr) : score->prevTrack(ois, score->inputState().track());
+            if (el && score->noteEntryMode()) {
                 score->inputState().moveInputPos(el);
             }
         }
@@ -1653,8 +1691,9 @@ EngravingItem* Navigation::move(Score* score, const String& cmd)
             score->inputState().setTrack(0);
             score->inputState().moveBeyondScore();
         } else {
-            el = cr ? Navigation::topStaff(score, cr) : Navigation::topStaff(score);
-            if (score->noteEntryMode()) {
+            const Measure* destMeasure = cr ? cr->measure() : oim;
+            el = Navigation::topStaff(score, destMeasure);
+            if (el && score->noteEntryMode()) {
                 score->inputState().moveInputPos(el);
             }
         }

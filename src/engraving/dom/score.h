@@ -555,7 +555,9 @@ public:
     EngravingItem* nextElement();
     EngravingItem* prevElement();
     ChordRest* nextTrack(ChordRest* cr, bool skipMeasureRepeatRests = true);
+    ChordRest* nextTrack(Segment* seg, track_idx_t track, bool skipMeasureRepeatRests = true);
     ChordRest* prevTrack(ChordRest* cr, bool skipMeasureRepeatRests = true);
+    ChordRest* prevTrack(Segment* seg, track_idx_t track, bool skipMeasureRepeatRests = true);
     ChordRest* cmdNextPrevSystem(ChordRest*, bool);
     Box* cmdNextPrevFrame(MeasureBase*, bool) const;
     EngravingItem* cmdNextPrevSection(EngravingItem*, bool) const;

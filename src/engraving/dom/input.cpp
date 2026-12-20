@@ -467,6 +467,9 @@ void InputState::moveInputPos(EngravingItem* e)
     Segment* s;
     if (e->isChordRest()) {
         s = toChordRest(e)->segment();
+        if (e->track() != muse::nidx) {
+            setTrack(e->track());
+        }
     } else {
         s = toSegment(e);
     }

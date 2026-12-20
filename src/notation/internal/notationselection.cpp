@@ -845,7 +845,14 @@ void NotationSelection::selectTopStaff()
         return;
     }
 
-    EngravingItem* el = Navigation::topStaff(score(), activeCr(score()));
+    ChordRest* cr = activeCr(score());
+    const Measure* destMeasure = nullptr;
+    if (cr) {
+        destMeasure = cr->measure();
+    } else if (score()->noteEntryMode() && is.segment()) {
+        destMeasure = is.segment()->measure();
+    }
+    EngravingItem* el = Navigation::topStaff(score(), destMeasure);
     if (!el) {
         return;
     }
