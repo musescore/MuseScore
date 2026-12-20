@@ -8034,6 +8034,20 @@ void NotationInteraction::showItem(const mu::engraving::EngravingItem* el, int s
         return;
     }
 
+    const InputState& is = score()->inputState();
+    const bool showBeyondScore = score()->noteEntryMode() && is.beyondScore() && (el == is.segment() || el == is.cr());
+    if (showBeyondScore && staffIndex < 0 && is.track() != muse::nidx) {
+        staffIndex = static_cast<int>(is.staffIdx());
+    }
+
+    if (m->isMeasure()) {
+        const Measure* mm = toMeasure(m)->coveringMMRestOrThis();
+        if (mm != m) {
+            m = mm;
+            el = mm;
+        }
+    }
+
     mu::engraving::System* sys = m->system();
     if (!sys) {
         return;
@@ -8046,7 +8060,12 @@ void NotationInteraction::showItem(const mu::engraving::EngravingItem* el, int s
     const double border = _spatium * 3;
     RectF showRect;
     const SysStaff* staff = staffIndex >= 0 ? sys->staff(staffIndex) : nullptr;
-    if (!staff) {
+    if (showBeyondScore) {
+        const double previewWidth = 6 * _spatium;
+        const double y = staff ? sys->staffCanvasYpage(staffIndex) : mRect.y();
+        const double h = staff ? staff->bbox().height() : mRect.height();
+        showRect = RectF(mRect.right(), y, previewWidth, h).adjusted(-border, -border, border, border);
+    } else if (!staff) {
         showRect = RectF(mRect.x(), sysRect.y(), mRect.width(), sysRect.height())
                    .adjusted(-border, -border, border, border);
     } else {
