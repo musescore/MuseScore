@@ -1551,6 +1551,9 @@ bool MeiExporter::writeTuplet(const Tuplet* tuplet, const EngravingItem* item, i
         const DurationElement* element = front ? nestedTuplet->elements().front() : nestedTuplet->elements().back();
         while (element && element->isTuplet()) {
             const Tuplet* childTuplet = toTuplet(element);
+            if (childTuplet->elements().empty()) {
+                break;
+            }
             element = front ? childTuplet->elements().front() : childTuplet->elements().back();
         }
         return element;
