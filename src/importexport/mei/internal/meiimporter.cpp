@@ -2230,6 +2230,7 @@ bool MeiImporter::readTuplet(pugi::xml_node tupletNode, Measure* measure, int tr
 
     m_tuplet->setTrack(track);
     m_tuplet->setTuplet(parentTuplet);
+    m_tuplet->setTick(startTicks + measure->tick());
     if (parentTuplet) {
         parentTuplet->add(m_tuplet);
     }
