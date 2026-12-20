@@ -1139,13 +1139,8 @@ bool MeiExporter::writeBeamAndTupletEnd(bool closingBeam, int closingTuplet, boo
         m_currentNode = m_currentNode.parent();
     }
 
-    for (int i = 0; i < closingTuplet; ++i) {
-        assert(isCurrentNode(libmei::Tuplet()));
-        m_currentNode = m_currentNode.parent();
-    }
-
-    if (closingBeam) {
-        assert(isCurrentNode(libmei::Beam()));
+    for (int i = 0; i < closingTuplet + (closingBeam ? 1 : 0); ++i) {  
+        assert(isCurrentNode(libmei::Tuplet()) || isCurrentNode(libmei::Beam()));  
         m_currentNode = m_currentNode.parent();
     }
 
