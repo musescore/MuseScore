@@ -824,6 +824,17 @@ void NotationNoteInput::setCurrentVoice(voice_idx_t voiceIndex)
     }
 
     inputState.setVoice(voiceIndex);
+    if (isNoteInputMode()) {
+        if (!inputState.cr() || inputState.beyondScore()) {
+            m_interaction->clearSelection();
+        } else {
+            EngravingItem* el = inputState.cr();
+            if (el->isChord()) {
+                el = toChord(el)->upNote();
+            }
+            m_interaction->select({ el }, SelectType::SINGLE, 0);
+        }
+    }
     cancelPendingTupletIfMoved();
     notifyAboutStateChanged();
 }

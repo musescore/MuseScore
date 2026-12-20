@@ -1337,7 +1337,7 @@ EngravingItem* Navigation::move(Score* score, const String& cmd)
         // to catch up with the cursor and not move the selection by 2 positions
         cr = score->selection().cr();
         if (cr && (cr->isGrace() || cmd == u"next-chord" || cmd == u"prev-chord")) {
-        } else {
+        } else if (!score->inputState().beyondScore()) {
             cr = score->inputState().cr();
         }
     } else if (score->selection().activeCR()) {
@@ -1439,83 +1439,101 @@ EngravingItem* Navigation::move(Score* score, const String& cmd)
     EngravingItem* el = nullptr;
 
     if (cmd == u"next-chord" && (cr || ois)) {
-        // note input cursor
-        if (score->noteEntryMode()) {
-            score->inputState().moveToNextInputPos();
-        }
+        ChordRest* nextCr = cr ? Navigation::nextChordRest(cr) : nullptr;
+        if (score->noteEntryMode() && nextCr && cr->segment() == ois
+            && nextCr->segment() == ois && !score->inputState().beyondScore()) {
+            // stepping between grace notes and their main chord stays on the same segment
+            el = nextCr;
+        } else {
+            // note input cursor
+            if (score->noteEntryMode()) {
+                score->inputState().moveToNextInputPos();
+            }
 
-        // selection "cursor"
-        // find next chordrest, which might be a grace note
-        // this may override note input cursor
-        el = cr ? Navigation::nextChordRest(cr) : score->inputState().cr();
+            // selection "cursor"
+            // find next chordrest, which might be a grace note
+            // this may override note input cursor
+            if (cr) {
+                el = nextCr;
+            } else {
+                el = score->inputState().cr();
+                if (el && el->isChord() && !toChord(el)->graceNotesBefore().empty()) {
+                    el = toChord(el)->graceNotesBefore().front();
+                }
+            }
 
-        // Skip gap rests if we're not in note entry mode...
-        while (!score->noteEntryMode() && el && el->isRest() && toRest(el)->isGap()) {
-            el = Navigation::nextChordRest(toChordRest(el));
-        }
-        if (el && score->noteEntryMode()) {
-            // do not use if not in original or new measure (don't skip measures)
-            Measure* m = toChordRest(el)->measure();
-            Segment* nis = score->inputState().segment();
-            Measure* nim = nis ? nis->measure() : nullptr;
-            if (m != oim && m != nim) {
+            // Skip gap rests if we're not in note entry mode...
+            while (!score->noteEntryMode() && el && el->isRest() && toRest(el)->isGap()) {
+                el = Navigation::nextChordRest(toChordRest(el));
+            }
+            if (el && score->noteEntryMode()) {
+                // do not use if not in original or new measure (don't skip measures)
+                Measure* m = toChordRest(el)->measure();
+                Segment* nis = score->inputState().segment();
+                Measure* nim = nis ? nis->measure() : nullptr;
+                if (m != oim && m != nim) {
+                    el = cr;
+                }
+                // do not use if new input segment is current cr
+                // this means input cursor just caught up to current selection
+                else if (cr && nis == cr->segment()) {
+                    el = cr;
+                }
+            } else if (!el) {
                 el = cr;
             }
-            // do not use if new input segment is current cr
-            // this means input cursor just caught up to current selection
-            else if (cr && nis == cr->segment()) {
-                el = cr;
-            }
-        } else if (!el) {
-            el = cr;
         }
     } else if (cmd == u"prev-chord" && (cr || ois)) {
-        // note input cursor
-        if (score->noteEntryMode()) {
-            if (score->inputState().beyondScore()) {
-                score->inputState().moveInputPos(score->inputState().segment());
-            } else if (score->inputState().segment()) {
-                Measure* m = score->inputState().segment()->measure();
-                Segment* s = score->inputState().segment()->prev1(SegmentType::ChordRest);
+        ChordRest* prevCr = cr ? Navigation::prevChordRest(cr) : nullptr;
+        if (score->noteEntryMode() && prevCr && cr->segment() == ois
+            && prevCr->segment() == ois && !score->inputState().beyondScore()) {
+            // stepping between grace notes and their main chord stays on the same segment
+            el = prevCr;
+        } else {
+            // note input cursor
+            if (score->noteEntryMode() && ois) {
+                Segment* s = score->inputState().beyondScore() ? ois : ois->prev1(SegmentType::ChordRest);
                 track_idx_t track = score->inputState().track();
                 for (; s; s = s->prev1(SegmentType::ChordRest)) {
-                    if (s->element(track) || (s->measure() != m && s->rtick().isZero())) {
-                        if (s->element(track)) {
-                            if (s->element(track)->isRest() && toRest(s->element(track))->isGap()) {
-                                continue;
-                            }
-                        }
+                    if (s->element(track) || s->rtick().isZero()) {
                         break;
                     }
                 }
                 score->inputState().moveInputPos(s);
             }
-        }
 
-        // selection "cursor"
-        // find previous chordrest, which might be a grace note
-        // this may override note input cursor
-        el = cr ? Navigation::prevChordRest(cr) : score->inputState().cr();
+            // selection "cursor"
+            // find previous chordrest, which might be a grace note
+            // this may override note input cursor
+            if (cr) {
+                el = prevCr;
+            } else {
+                el = score->inputState().cr();
+                if (el && el->isChord() && !toChord(el)->graceNotesAfter().empty()) {
+                    el = toChord(el)->graceNotesAfter().back();
+                }
+            }
 
-        // Skip gap rests if we're not in note entry mode...
-        while (!score->noteEntryMode() && el && el->isRest() && toRest(el)->isGap()) {
-            el = Navigation::prevChordRest(toChordRest(el));
-        }
-        if (el && score->noteEntryMode()) {
-            // do not use if not in original or new measure (don't skip measures)
-            Measure* m = toChordRest(el)->measure();
-            Segment* nis = score->inputState().segment();
-            Measure* nim = nis ? nis->measure() : nullptr;
-            if (m != oim && m != nim) {
+            // Skip gap rests if we're not in note entry mode...
+            while (!score->noteEntryMode() && el && el->isRest() && toRest(el)->isGap()) {
+                el = Navigation::prevChordRest(toChordRest(el));
+            }
+            if (el && score->noteEntryMode()) {
+                // do not use if not in original or new measure (don't skip measures)
+                Measure* m = toChordRest(el)->measure();
+                Segment* nis = score->inputState().segment();
+                Measure* nim = nis ? nis->measure() : nullptr;
+                if (m != oim && m != nim) {
+                    el = cr;
+                }
+                // do not use if new input segment is current cr
+                // this means input cursor just caught up to current selection
+                else if (cr && nis == cr->segment()) {
+                    el = cr;
+                }
+            } else if (!el) {
                 el = cr;
             }
-            // do not use if new input segment is current cr
-            // this means input cursor just caught up to current selection
-            else if (cr && nis == cr->segment()) {
-                el = cr;
-            }
-        } else if (!el) {
-            el = cr;
         }
     } else if (cmd == u"next-measure") {
         if (ois) {
@@ -1586,21 +1604,21 @@ EngravingItem* Navigation::move(Score* score, const String& cmd)
             el = score->cmdNextPrevSystem(cr, false);
         }
     } else if (cmd == u"next-frame") {
-        auto measureBase = cr ? cr->measure()->findMeasureBase() : box->findMeasureBase();
+        auto measureBase = cr ? cr->measure()->findMeasureBase() : (box ? box->findMeasureBase() : nullptr);
         el = measureBase ? score->cmdNextPrevFrame(measureBase, true) : nullptr;
     } else if (cmd == u"prev-frame") {
-        auto measureBase = cr ? cr->measure()->findMeasureBase() : box->findMeasureBase();
+        auto measureBase = cr ? cr->measure()->findMeasureBase() : (box ? box->findMeasureBase() : nullptr);
         el = measureBase ? score->cmdNextPrevFrame(measureBase, false) : nullptr;
     } else if (cmd == u"next-section") {
         if (!(el = box)) {
             el = cr;
         }
-        el = score->cmdNextPrevSection(el, true);
+        el = el ? score->cmdNextPrevSection(el, true) : nullptr;
     } else if (cmd == u"prev-section") {
         if (!(el = box)) {
             el = cr;
         }
-        el = score->cmdNextPrevSection(el, false);
+        el = el ? score->cmdNextPrevSection(el, false) : nullptr;
     } else if (cmd == u"next-track" && (cr || ois)) {
         if (ois && score->inputState().beyondScore()) {
             const staff_idx_t curStaff = score->inputState().staffIdx();
@@ -1662,26 +1680,23 @@ EngravingItem* Navigation::move(Score* score, const String& cmd)
         if (el->isChord()) {
             el = toChord(el)->upNote();             // originally downNote
         }
-        score->setPlayNote(true);
         if (score->noteEntryMode()) {
-            if (score->inputState().beyondScore()) {
-                // don't select el when cursor is beyond score
+            if (!score->inputState().cr() || score->inputState().beyondScore()) {
+                // don't select el when cursor is in an empty voice gap or beyond score
                 score->deselectAll();
-            } else if (score->inputState().cr() || !el->selected()) {
-                // if cursor moved into a gap, selection cannot follow
-                // only select & play el if it was not already selected (does not normally happen)
-                score->select(el, SelectType::SINGLE, 0);
             } else {
-                score->setPlayNote(false);
+                score->setPlayNote(true);
+                score->select(el, SelectType::SINGLE, 0);
             }
             for (MuseScoreView* view : score->getViewer()) {
                 view->moveCursor();
             }
         } else {
+            score->setPlayNote(true);
             score->select(el, SelectType::SINGLE, 0);
         }
     } else if (score->noteEntryMode() && score->inputState().segment()) {
-        if (score->inputState().beyondScore()) {
+        if (!score->inputState().cr() || score->inputState().beyondScore()) {
             score->deselectAll();
         }
         for (MuseScoreView* view : score->getViewer()) {
