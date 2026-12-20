@@ -2238,6 +2238,9 @@ bool MeiImporter::readTuplet(pugi::xml_node tupletNode, Measure* measure, int tr
     success = readElements(tupletNode, measure, track, ticks);
 
     Fraction tupletTicks = ticks - startTicks;
+    for (Tuplet* tuplet = m_tuplet->tuplet(); tuplet; tuplet = tuplet->tuplet()) {
+        tupletTicks *= tuplet->ratio();
+    }
 
     TDuration d;
     d.setVal((tupletTicks / m_tuplet->ratio().denominator()).ticks());
