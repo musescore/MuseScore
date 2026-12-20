@@ -28,6 +28,7 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
+#include "engraving/editing/navigation.h"
 #include "engraving/editing/noteinput.h"
 #include "engraving/editing/transaction/transaction.h"
 
@@ -238,4 +239,57 @@ TEST_F(Engraving_NoteInputTests, noteBeyondScoreIgnoresPreviousMeasureAccidental
     const ChordRest* cr = m_score->lastMeasure()->first(SegmentType::ChordRest)->cr(0);
     ASSERT_TRUE(cr && cr->isChord());
     EXPECT_EQ(toChord(cr)->upNote()->pitch(), 65);
+}
+
+TEST_F(Engraving_NoteInputTests, nextChordInEmptySecondaryVoiceDoesNotJumpBeyondScore)
+{
+    // [GIVEN] A note in voice 2 in the first measure, with subsequent measures empty in voice 2
+    Measure* first = m_score->firstMeasure();
+    Measure* second = first->nextMeasure();
+    ASSERT_TRUE(second);
+
+    InputState& is = m_score->inputState();
+    is.setTrack(1);
+    is.setSegment(first->first(SegmentType::ChordRest));
+    is.setDuration(DurationType::V_WHOLE);
+    m_score->transactionManager()->transaction(TranslatableString::untranslatable("Note input tests"), [&](Transaction& tx) {
+        NoteVal nval(60);
+        NoteInput::addPitch(tx, m_score, nval, false);
+    });
+    // Move back onto the voice 2 note in the first measure
+    is.setSegment(first->first(SegmentType::ChordRest));
+    m_score->select(toChord(first->first(SegmentType::ChordRest)->cr(1))->upNote());
+
+    // [WHEN] Navigating right (next-chord) into the second measure where voice 2 is empty
+    Navigation::move(m_score, u"next-chord");
+
+    // [THEN] Cursor moves to the second measure and does not jump beyond the score
+    EXPECT_FALSE(is.beyondScore());
+    EXPECT_EQ(is.segment()->measure(), second);
+}
+
+TEST_F(Engraving_NoteInputTests, emptySecondaryVoiceCanEnterAndExitBeyondScore)
+{
+    // [GIVEN] Cursor in voice 2 on the last measure where voice 2 has no elements
+    Measure* last = m_score->lastMeasure();
+    InputState& is = m_score->inputState();
+    is.setTrack(1);
+    is.setSegment(last->first(SegmentType::ChordRest));
+    m_score->deselectAll();
+
+    // [WHEN] Moving right (next-chord) past the last measure, then back left (prev-chord)
+    Navigation::move(m_score, u"next-chord");
+    EXPECT_TRUE(is.beyondScore());
+
+    Navigation::move(m_score, u"prev-chord");
+    EXPECT_FALSE(is.beyondScore());
+    EXPECT_EQ(is.segment()->measure(), last);
+
+    // [WHEN] Moving by measure (next-measure / prev-measure) into and out of beyondScore
+    Navigation::move(m_score, u"next-measure");
+    EXPECT_TRUE(is.beyondScore());
+
+    Navigation::move(m_score, u"prev-measure");
+    EXPECT_FALSE(is.beyondScore());
+    EXPECT_EQ(is.segment(), last->first(SegmentType::ChordRest));
 }
