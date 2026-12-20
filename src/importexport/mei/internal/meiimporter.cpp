@@ -2222,7 +2222,6 @@ bool MeiImporter::readTuplet(pugi::xml_node tupletNode, Measure* measure, int tr
 
     Tuplet* parentTuplet = m_tuplet;
     m_tuplet = Factory::createTuplet(measure);
-    this->readXmlId(m_tuplet, meiTuplet.m_xmlId);
     Convert::tupletFromMEI(m_tuplet, meiTuplet, warning);
     if (warning) {
         this->addLog("tuplet", tupletNode);
@@ -2236,6 +2235,17 @@ bool MeiImporter::readTuplet(pugi::xml_node tupletNode, Measure* measure, int tr
     }
 
     success = readElements(tupletNode, measure, track, ticks);
+
+    if (m_tuplet->elements().empty()) {
+        if (parentTuplet) {
+            parentTuplet->remove(m_tuplet);
+        }
+        delete m_tuplet;
+        m_tuplet = parentTuplet;
+        return success;
+    }
+
+    this->readXmlId(m_tuplet, meiTuplet.m_xmlId);
 
     Fraction tupletTicks = ticks - startTicks;
     for (Tuplet* tuplet = m_tuplet->tuplet(); tuplet; tuplet = tuplet->tuplet()) {
