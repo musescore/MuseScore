@@ -57,7 +57,10 @@ muse::RectF PreviewMeasure::rect() const
         return muse::RectF();
     }
 
-    const Measure* lastMeasure = m_score->lastMeasure();
+    const Measure* lastMeasure = m_score->lastMeasureMM();
+    if (!lastMeasure) {
+        return muse::RectF();
+    }
     const PointF lastMeasurePos = lastMeasure->canvasPos();
 
     const Fraction tick = lastMeasure->endTick();
@@ -84,10 +87,13 @@ void PreviewMeasure::paint(Painter* painter)
         return;
     }
 
-    const Measure* lastMeasure = m_score->lastMeasure();
-    const System* lastSystem = lastMeasure->system();
-
+    const Measure* lastMeasure = m_score->lastMeasureMM();
     if (!lastMeasure) {
+        return;
+    }
+
+    const System* lastSystem = lastMeasure->system();
+    if (!lastSystem) {
         return;
     }
 
