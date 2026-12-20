@@ -594,7 +594,12 @@ void NotationSelection::moveSelection(MoveDirection d, MoveSelectionType type)
     }
 
     notifyAboutSelectionChangedIfNeed();
-    m_interaction->showItem(item);
+    if (score()->noteEntryMode() && is.segment()) {
+        const int staffIndex = is.track() != muse::nidx ? static_cast<int>(is.staffIdx()) : -1;
+        m_interaction->showItem(is.segment(), staffIndex);
+    } else {
+        m_interaction->showItem(item);
+    }
 }
 
 ChordRest* NotationSelection::activeCr(const mu::engraving::Score* score) const
@@ -845,6 +850,9 @@ void NotationSelection::selectTopStaff()
         score()->deselectAll();
         score()->setSelectionChanged(true);
         notifyAboutSelectionChangedIfNeed();
+        if (is.segment()) {
+            m_interaction->showItem(is.segment(), 0);
+        }
         m_interaction->resetHitElementContext();
         return;
     }
