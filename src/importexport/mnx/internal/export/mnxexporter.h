@@ -36,6 +36,7 @@
 #endif
 #include "types/ret.h"
 
+#include "engraving/dom/interval.h"
 #include "engraving/types/types.h"
 
 namespace mu::engraving {
@@ -87,8 +88,10 @@ struct MnxInstrumentKey {
     };
 
     Kind kind = Kind::Pitched;
-    /// "family:<name>" for a hand-listed transposition family, otherwise "sound:<resolved playback sound>".
+    /// "family:<name>" for a hand-listed transposition family, otherwise "id:<template id>/<track name>".
     std::string identity;
+    /// The instrument's transposition, compared because MNX keeps it on the part.
+    engraving::Interval transpose;
     /// The drum kit of a percussion instrument, compared by value, because MNX keeps the kit on the part.
     const engraving::Instrument* kitInstrument = nullptr;
 
@@ -109,7 +112,6 @@ public:
     // instrument identity (see mnxexportinstruments.cpp)
     static std::optional<std::string_view> mnxTranspositionFamily(const muse::String& templateId);
     static const std::vector<std::pair<std::string_view, std::string_view> >& mnxTranspositionFamilies();
-    static std::string mnxInstrumentSoundKey(const engraving::Instrument* instrument);
     static MnxInstrumentKey mnxInstrumentKey(const engraving::Part* part, const engraving::Instrument* instrument,
                                              const engraving::Fraction& tick);
 
@@ -122,8 +124,8 @@ public:
     std::optional<size_t> mnxPartIdxAt(const engraving::Part* part, const engraving::Fraction& tick) const;
     /// @brief The MNX part (index) and 1-based part staff that hold a score staff's music at @p tick.
     std::optional<std::pair<size_t, int> > mnxPartStaffAt(engraving::staff_idx_t staffIdx, const engraving::Fraction& tick) const;
-    /// @brief Every MNX part (index) and 1-based part staff a score staff draws from, in the order each first plays.
-    std::vector<std::pair<size_t, int> > mnxPartStavesFor(engraving::staff_idx_t staffIdx) const;
+    /// @brief The MuseScore part that an MNX part (index) was made from.
+    const engraving::Part* scorePartFor(size_t mnxPartIdx) const;
     /// @brief The MNX part (index) a ChordRest is exported to: the part in effect where its unit starts.
     std::optional<size_t> mnxPartIdxForChordRest(const engraving::ChordRest* cr) const;
     /// @brief The tick that decides which MNX part a ChordRest belongs to. A tuplet or a two-chord tremolo
@@ -168,7 +170,7 @@ private:
     struct InstrumentRun {
         MnxTickRange range;
         size_t split = 0; // index into this part's m_splitParts
-        const engraving::Instrument* instrument = nullptr;
+        const engraving::InstrumentChange* change = nullptr; // the element that brings the instrument in, if any
     };
 
     /// @brief One MNX part made from a MuseScore part: one instrument it plays.
@@ -178,6 +180,7 @@ private:
         std::string id;
         const engraving::Instrument* instrument = nullptr; // the instrument where the part first plays
         engraving::Fraction firstTick;
+        const engraving::InstrumentChange* change = nullptr; // the element that first brings the instrument in, if any
         std::vector<MnxTickRange> ranges;
     };
 
@@ -188,6 +191,7 @@ private:
         MnxTickRange range;
     };
 
+    static std::vector<SequenceUnit> sequenceUnits(const std::vector<engraving::ChordRest*>& chordRests);
     std::vector<SequenceUnit> ownedSequenceUnits(const std::vector<engraving::ChordRest*>& chordRests) const;
     void appendSplitMeasureContent(mnx::sequence::SequenceContent content, ExportContext& ctx, const std::vector<SequenceUnit>& units);
 
@@ -195,13 +199,24 @@ private:
     bool createParts();
     void buildInstrumentRuns(const engraving::Part* part);
     void createPartMeasures(const engraving::Part* part, mnx::Part& mnxPart);
-    std::string splitPartId(const engraving::Part* part, const engraving::Fraction& tick, size_t ordinal);
+    void createPerformer(const engraving::Part* part);
+    /// @brief The MNX parts (indices) made from a MuseScore part, in the order each first plays.
+    std::vector<size_t> mnxPartIndicesFor(const engraving::Part* part) const;
+    /// @brief Whether a MuseScore part's MNX parts overlap somewhere. Their performer then cannot have
+    /// instrumentChanges.
+    bool instrumentsOverlap(const engraving::Part* part) const;
+    std::string splitPartId(const engraving::Part* part, const SplitPart& split, size_t ordinal);
+    /// @brief Where an instrument change at @p tick takes effect in MNX, or nullopt if the instruments overlap there.
+    std::optional<engraving::Fraction> instrumentChangeTick(const engraving::Part* part, const engraving::Fraction& tick) const;
+    /// @brief Where the MNX part that plays at @p tick stops playing, if its performer states instrument changes.
+    std::optional<engraving::Fraction> instrumentEndTick(const engraving::Part* part, const engraving::Fraction& tick) const;
+    void exportInstrumentChangeTexts(const engraving::Measure* measure, const engraving::Part* part, mnx::part::Measure& mnxMeasure);
     const engraving::InstrumentChange* findInstrumentChange(const engraving::Part* part, const engraving::Fraction& tick) const;
     /// @brief The ranges of the current MNX part that overlap @p measure, clipped to it.
     std::vector<MnxTickRange> currentRangesIn(const engraving::Measure* measure) const;
     bool isCurrentAt(const engraving::Fraction& tick) const;
     bool isCurrentChordRest(const engraving::ChordRest* cr) const;
-    void createLayout(const std::vector<engraving::Staff*>& staves, const std::string& layoutId);
+    void createLayout(const std::string& layoutId);
     void createSequences(const engraving::Part* part, const engraving::Measure* measure, mnx::part::Measure& mnxMeasure);
     void createArpeggios(const engraving::Part* part, const engraving::Measure* measure, mnx::part::Measure& mnxMeasure);
     void createVolta(const engraving::Volta* volta);
@@ -235,8 +250,8 @@ private:
     std::unordered_map<const engraving::ChordRest*, mnx::json_pointer> m_crToMnxEvent;
     std::unordered_map<const engraving::Part*, std::vector<InstrumentRun> > m_partRuns;     // sorted, contiguous
     std::unordered_map<const engraving::Part*, std::vector<SplitPart> > m_splitParts;       // in the order each first plays
+    std::unordered_set<const engraving::Part*> m_overlappingParts;                          // see instrumentsOverlap
     const SplitPart* m_currentSplitPart = nullptr;
-    std::vector<engraving::Staff*> m_exportedStaves;
     std::set<std::string> m_lyricLineIds; // this could be (ordered) map if we ever support lyric line metadata.
 
     bool m_exportBeams { true };

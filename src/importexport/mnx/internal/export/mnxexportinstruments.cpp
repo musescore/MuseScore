@@ -23,14 +23,13 @@
 // One MNX part per instrument.
 //
 // MNX gives a part one instrument, so a MuseScore part that changes instruments is exported as one MNX
-// part for each instrument it plays. This file decides which instruments are the same MNX instrument,
-// splits each MuseScore part's timeline into runs, and answers which MNX part holds the music at a
-// given point.
+// part for each instrument it plays, and an MNX performer says that one player plays them all and where
+// the player changes. This file decides which instruments are the same MNX instrument, splits each
+// MuseScore part's timeline into runs, and answers which MNX part holds the music at a given point.
 
 #include "mnxexporter.h"
 
 #include <algorithm>
-#include <map>
 
 #include "engraving/dom/chord.h"
 #include "engraving/dom/chordrest.h"
@@ -44,8 +43,8 @@
 #include "engraving/dom/staff.h"
 #include "engraving/dom/tremolotwochord.h"
 #include "engraving/dom/tuplet.h"
-#include "engraving/playback/playbacksetupdataresolver.h"
 
+#include "internal/shared/mnxtypesconv.h"
 #include "log.h"
 
 using namespace mu::engraving;
@@ -58,6 +57,13 @@ namespace mu::iex::mnxio {
 bool MnxInstrumentKey::operator==(const MnxInstrumentKey& other) const
 {
     if (kind != other.kind || identity != other.identity) {
+        return false;
+    }
+    /// @todo Once MNX can express a transposition that changes within a part, skip this comparison for the
+    /// transposition families, so that a horn or trumpet stays in one MNX part. Then write the transposition per
+    /// part-measure in createPartMeasures, comparing it with the one last written to the MNX part (as
+    /// appendStaffConfigsForMeasure does).
+    if (transpose != other.transpose) {
         return false;
     }
     if (kind != Kind::Percussion) {
@@ -80,8 +86,11 @@ bool MnxInstrumentKey::operator==(const MnxInstrumentKey& other) const
 // transposition trait is not saved in the score, its sound data tags the crooks of the horn as
 // natural horns, and its MusicXML ids are inconsistent. So the instruments whose transposition can
 // change while the player keeps the same instrument are listed by hand, by template id, which the
-// score does save. Only horns and trumpets are listed. Any other change of sound is a change of
+// score does save. Only horns and trumpets are listed. Any other change of template is a change of
 // instrument, such as B-flat to A clarinet, which the player makes by changing instruments.
+//
+// MNX cannot yet change a part's transposition, so for now only family members with the same
+// transposition share an MNX part (see MnxInstrumentKey::operator==).
 const std::vector<std::pair<std::string_view, std::string_view> >& MnxExporter::mnxTranspositionFamilies()
 {
     static const std::vector<std::pair<std::string_view, std::string_view> > families = {
@@ -140,40 +149,14 @@ std::optional<std::string_view> MnxExporter::mnxTranspositionFamily(const muse::
 }
 
 //---------------------------------------------------------
-//   mnxInstrumentSoundKey
-//   the sound MuseScore plays an instrument with, as a string
-//---------------------------------------------------------
-
-std::string MnxExporter::mnxInstrumentSoundKey(const Instrument* instrument)
-{
-    IF_ASSERT_FAILED(instrument) {
-        return {};
-    }
-    muse::mpe::PlaybackSetupData data;
-    PlaybackSetupDataResolver().resolveSetupData(instrument, data);
-
-    // Primary and Secondary come from a playback setting of the instrument, not from what it is.
-    static const muse::String primary = muse::mpe::soundSubCategoryToString(muse::mpe::SoundSubCategory::Primary);
-    static const muse::String secondary = muse::mpe::soundSubCategoryToString(muse::mpe::SoundSubCategory::Secondary);
-    std::vector<std::string> subCategories;
-    for (const muse::String& subCategory : data.subCategories) {
-        if (subCategory != primary && subCategory != secondary) {
-            subCategories.push_back(subCategory.toStdString());
-        }
-    }
-    std::sort(subCategories.begin(), subCategories.end());
-
-    std::string result = muse::mpe::soundCategoryToString(data.category).toStdString() + "." + data.id.toStdString();
-    for (size_t i = 0; i < subCategories.size(); ++i) {
-        result += (i == 0 ? "." : ":") + subCategories[i];
-    }
-    return result;
-}
-
-//---------------------------------------------------------
 //   mnxInstrumentKey
 //---------------------------------------------------------
 
+// MNX has no sound ids, so the key uses only what tells instruments apart both in a score made in
+// MuseScore and in one imported from MNX. In the first, the template id does. In the second, every
+// instrument has the same template, and the track name, which import takes from the MNX part, does. The
+// names shown in the score are not used, because users edit them: in "Flute 2", "Piccolo", "Flute", the
+// flute comes back.
 MnxInstrumentKey MnxExporter::mnxInstrumentKey(const Part* part, const Instrument* instrument, const Fraction& tick)
 {
     MnxInstrumentKey key;
@@ -198,8 +181,9 @@ MnxInstrumentKey MnxExporter::mnxInstrumentKey(const Part* part, const Instrumen
     if (const auto family = mnxTranspositionFamily(instrument->id())) {
         key.identity = "family:" + std::string(family.value());
     } else {
-        key.identity = "sound:" + mnxInstrumentSoundKey(instrument);
+        key.identity = "id:" + instrument->id().toStdString() + "/" + instrument->trackName().toStdString();
     }
+    key.transpose = instrument->transpose();
     return key;
 }
 
@@ -233,18 +217,85 @@ const InstrumentChange* MnxExporter::findInstrumentChange(const Part* part, cons
 //   splitPartId
 //---------------------------------------------------------
 
-std::string MnxExporter::splitPartId(const Part* part, const Fraction& tick, size_t ordinal)
+std::string MnxExporter::splitPartId(const Part* part, const SplitPart& split, size_t ordinal)
 {
-    // The part's first instrument keeps the part's id, so a part that never changes instruments is
-    // exported as before. A later instrument takes the id of the instrument change that brings it in.
+    // The part's first instrument takes the part's id. A later instrument takes the id of the instrument
+    // change that brings it in.
     const std::string partId = getOrAssignEID(const_cast<Part*>(part)).toStdString();
     if (ordinal == 0) {
         return partId;
     }
-    if (const InstrumentChange* change = findInstrumentChange(part, tick)) {
-        return getOrAssignEID(const_cast<InstrumentChange*>(change)).toStdString();
+    if (split.change) {
+        return getOrAssignEID(const_cast<InstrumentChange*>(split.change)).toStdString();
     }
     return partId + "-" + std::to_string(ordinal + 1);
+}
+
+//---------------------------------------------------------
+//   instrumentChangeTick
+//---------------------------------------------------------
+
+// In MNX, a performer's parts may overlap in any way, but a performer whose parts overlap cannot have
+// instrumentChanges. We want instrumentChanges wherever possible, because import needs them to make one
+// part again. So this function moves a change, if it can, to where the parts do not overlap: a change
+// under a held note, tuplet or tremolo moves to its end, and a change inside a measure repeat moves to
+// the end of the repeat.
+//
+// That fails if another chord starts before the held one ends. The parts then overlap wherever the
+// change goes, and the performer is written without instrumentChanges. A chord that starts exactly where
+// the held one ends is not an overlap.
+std::optional<Fraction> MnxExporter::instrumentChangeTick(const Part* part, const Fraction& tick) const
+{
+    const Measure* measure = m_score->tick2measure(tick);
+    const Staff* firstStaff = part->staff(0);
+    IF_ASSERT_FAILED(measure && firstStaff) {
+        return tick;
+    }
+
+    const staff_idx_t firstStaffIdx = firstStaff->idx();
+    if (measure->isMeasureRepeatGroup(firstStaffIdx)) {
+        if (measure->measureRepeatCount(firstStaffIdx) == 1 && measure->tick() == tick) {
+            return tick;
+        }
+        while (measure->isMeasureRepeatGroupWithNextM(firstStaffIdx)) {
+            measure = measure->nextMeasure();
+        }
+        return measure->endTick();
+    }
+    if (measure->tick() == tick) {
+        return tick; // nothing is held over a barline
+    }
+
+    std::vector<MnxTickRange> sounding; // the units that have notes
+    const TrackRange tracks = part->trackRange();
+    for (track_idx_t track = tracks.startTrack; track < tracks.endTrack; ++track) {
+        std::vector<ChordRest*> chordRests;
+        for (Segment* segment = measure->first(SegmentType::ChordRest); segment;
+             segment = segment->next(SegmentType::ChordRest)) {
+            if (EngravingItem* item = segment->element(track); item && item->isChordRest()) {
+                chordRests.push_back(toChordRest(item));
+            }
+        }
+        for (const SequenceUnit& unit : sequenceUnits(chordRests)) {
+            if (std::any_of(unit.chordRests.begin(), unit.chordRests.end(), [](const ChordRest* cr) { return cr->isChord(); })) {
+                sounding.push_back(unit.range);
+            }
+        }
+    }
+
+    Fraction heldUntil = tick;
+    for (const MnxTickRange& range : sounding) {
+        if (range.from < tick && range.to > heldUntil) {
+            heldUntil = range.to;
+        }
+    }
+    const bool overlaps = std::any_of(sounding.begin(), sounding.end(), [&](const MnxTickRange& range) {
+        return range.from >= tick && range.from < heldUntil;
+    });
+    if (overlaps) {
+        return std::nullopt;
+    }
+    return heldUntil;
 }
 
 //---------------------------------------------------------
@@ -262,21 +313,57 @@ void MnxExporter::buildInstrumentRuns(const Part* part)
     const Fraction scoreStart = firstMeasure->tick();
     const Fraction scoreEnd = lastMeasure->endTick();
 
-    // The instrument in effect at each point where it changes. The first instrument is often keyed
-    // before the score starts.
-    std::map<Fraction, const Instrument*> changes;
-    for (const auto& [tick, instrument] : part->instruments()) {
+    // Where the part takes up each MNX instrument.
+    struct Start {
+        Fraction tick;
+        const Instrument* instrument = nullptr;
+        MnxInstrumentKey key;
+        const InstrumentChange* change = nullptr;
+    };
+    std::vector<Start> starts;
+    std::optional<MnxInstrumentKey> previousKey;
+
+    for (const auto& [instrumentTick, instrument] : part->instruments()) {
         if (!instrument) {
             continue;
         }
-        const Fraction at = std::max(Fraction::fromTicks(tick), scoreStart);
-        if (at >= scoreEnd) {
+        // The first instrument is often keyed before the score starts.
+        const Fraction changeTick = std::max(Fraction::fromTicks(instrumentTick), scoreStart);
+        if (changeTick >= scoreEnd) {
             continue;
         }
-        changes[at] = instrument;
+        const MnxInstrumentKey key = mnxInstrumentKey(part, instrument, changeTick);
+        if (previousKey && previousKey.value() == key) {
+            continue; // the same MNX instrument continues
+        }
+        previousKey = key;
+
+        Fraction tick = changeTick;
+        if (changeTick > scoreStart) {
+            if (const auto effectiveTick = instrumentChangeTick(part, changeTick)) {
+                tick = effectiveTick.value();
+                if (tick != changeTick) {
+                    LOGI() << "Instrument change at tick " << changeTick.ticks() << " takes effect at tick " << tick.ticks()
+                           << " in MNX, where the music held across it ends.";
+                }
+            } else {
+                LOGI() << "Two instruments of part \"" << part->partName() << "\" sound together at tick " << changeTick.ticks()
+                       << "; its performer is exported without instrument changes.";
+                m_overlappingParts.insert(part);
+            }
+        }
+        // An instrument whose change waited until the next one never plays.
+        while (!starts.empty() && starts.back().tick >= tick) {
+            starts.pop_back();
+        }
+        if (tick >= scoreEnd || (!starts.empty() && starts.back().key == key)) {
+            continue;
+        }
+        starts.push_back({ tick, instrument, key, findInstrumentChange(part, changeTick) });
     }
-    if (changes.empty()) {
-        changes[scoreStart] = part->instrument(scoreStart);
+    if (starts.empty()) {
+        const Instrument* instrument = part->instrument(scoreStart);
+        starts.push_back({ scoreStart, instrument, mnxInstrumentKey(part, instrument, scoreStart), nullptr });
     }
 
     std::vector<SplitPart>& splitParts = m_splitParts[part];
@@ -284,49 +371,117 @@ void MnxExporter::buildInstrumentRuns(const Part* part)
     splitParts.clear();
     runs.clear();
 
-    for (auto it = changes.begin(); it != changes.end(); ++it) {
-        const Fraction from = it->first;
-        const Fraction to = std::next(it) == changes.end() ? scoreEnd : std::next(it)->first;
-        const Instrument* instrument = it->second;
-        const MnxInstrumentKey key = mnxInstrumentKey(part, instrument, from);
-
+    for (auto it = starts.begin(); it != starts.end(); ++it) {
+        const Fraction to = std::next(it) == starts.end() ? scoreEnd : std::next(it)->tick;
         // An instrument that comes back returns to the MNX part it already has.
         auto splitIt = std::find_if(splitParts.begin(), splitParts.end(), [&](const SplitPart& split) {
-            return split.key == key;
+            return split.key == it->key;
         });
         if (splitIt == splitParts.end()) {
             SplitPart split;
-            split.key = key;
-            split.instrument = instrument;
-            split.firstTick = from;
+            split.key = it->key;
+            split.instrument = it->instrument;
+            split.firstTick = it->tick;
+            split.change = it->change;
             splitParts.push_back(std::move(split));
             splitIt = std::prev(splitParts.end());
-        } else if (instrument->transpose() != splitIt->instrument->transpose()) {
-            /// @todo Export the change of transposition once MNX can express a transposition that changes within a part.
-            /// Write it per part-measure in createPartMeasures, comparing with the transposition last written to the
-            /// MNX part (as appendStaffConfigsForMeasure does), and drop this check.
-            LOGI() << "Instrument \"" << instrument->trackName() << "\" at tick " << from.ticks()
-                   << " changes the transposition of an MNX part; MNX cannot express that yet, so the part keeps its first transposition.";
         }
+        const MnxTickRange range { it->tick, to };
+        splitIt->ranges.push_back(range);
+        runs.push_back({ range, static_cast<size_t>(std::distance(splitParts.begin(), splitIt)), it->change });
+    }
+}
 
-        const size_t split = static_cast<size_t>(std::distance(splitParts.begin(), splitIt));
-        if (!runs.empty() && runs.back().split == split && runs.back().range.to == from) {
-            runs.back().range.to = to; // the same MNX instrument continues
-        } else {
-            runs.push_back({ { from, to }, split, instrument });
-        }
+//---------------------------------------------------------
+//   createPerformer
+//   say that one player plays all the MNX parts of a MuseScore part, and where the player changes
+//---------------------------------------------------------
+
+void MnxExporter::createPerformer(const Part* part)
+{
+    const auto splitsIt = m_splitParts.find(part);
+    const auto runsIt = m_partRuns.find(part);
+    IF_ASSERT_FAILED(splitsIt != m_splitParts.end() && runsIt != m_partRuns.end()) {
+        return;
+    }
+    if (mnxPartIndicesFor(part).size() < 2) {
+        return;
     }
 
-    for (const InstrumentRun& run : runs) {
-        splitParts[run.split].ranges.push_back(run.range);
-        if (run.range.from != scoreStart) {
-            const Measure* measure = m_score->tick2measure(run.range.from);
-            if (measure && measure->tick() != run.range.from) {
-                LOGI() << "Instrument change inside a measure at tick " << run.range.from.ticks()
-                       << "; the MNX parts split the measure there.";
+    auto performer = m_mnxDocument.ensure_performers().append();
+    if (!part->partName().isEmpty()) {
+        performer.set_name(part->partName().toStdString());
+    }
+    for (const SplitPart& split : splitsIt->second) {
+        if (split.mnxPartIdx) {
+            performer.parts().push_back(split.id);
+        }
+    }
+    if (instrumentsOverlap(part)) {
+        return;
+    }
+
+    auto mnxChanges = performer.ensure_instrumentChanges();
+    std::optional<size_t> current;
+    for (const InstrumentRun& run : runsIt->second) {
+        const SplitPart& split = splitsIt->second.at(run.split);
+        if (!split.mnxPartIdx || current == run.split) {
+            continue; // an instrument that is not exported leaves the one before it in effect
+        }
+        const Fraction tick = current ? run.range.from : m_score->firstMeasure()->tick();
+        Measure* measure = m_score->tick2measure(tick);
+        IF_ASSERT_FAILED(measure) {
+            continue;
+        }
+        mnxChanges.append(split.id, mnx::MeasureRhythmicPosition::make(getOrAssignEID(measure).toStdString(),
+                                                                       toMnxFractionValue(tick - measure->tick()).reduced()));
+        current = run.split;
+    }
+}
+
+//---------------------------------------------------------
+//   mnxPartIndicesFor
+//---------------------------------------------------------
+
+std::vector<size_t> MnxExporter::mnxPartIndicesFor(const Part* part) const
+{
+    std::vector<size_t> result;
+    const auto it = m_splitParts.find(part);
+    if (it != m_splitParts.end()) {
+        for (const SplitPart& split : it->second) {
+            if (split.mnxPartIdx) {
+                result.push_back(split.mnxPartIdx.value());
             }
         }
     }
+    return result;
+}
+
+//---------------------------------------------------------
+//   instrumentsOverlap
+//---------------------------------------------------------
+
+bool MnxExporter::instrumentsOverlap(const Part* part) const
+{
+    return m_overlappingParts.count(part) > 0;
+}
+
+//---------------------------------------------------------
+//   instrumentEndTick
+//---------------------------------------------------------
+
+std::optional<Fraction> MnxExporter::instrumentEndTick(const Part* part, const Fraction& tick) const
+{
+    const auto it = m_partRuns.find(part);
+    if (it == m_partRuns.end() || instrumentsOverlap(part) || mnxPartIndicesFor(part).size() < 2) {
+        return std::nullopt;
+    }
+    for (const InstrumentRun& run : it->second) {
+        if (run.range.contains(tick)) {
+            return run.range.to;
+        }
+    }
+    return std::nullopt;
 }
 
 //---------------------------------------------------------
@@ -375,26 +530,19 @@ std::optional<std::pair<size_t, int> > MnxExporter::mnxPartStaffAt(staff_idx_t s
 }
 
 //---------------------------------------------------------
-//   mnxPartStavesFor
+//   scorePartFor
 //---------------------------------------------------------
 
-std::vector<std::pair<size_t, int> > MnxExporter::mnxPartStavesFor(staff_idx_t staffIdx) const
+const Part* MnxExporter::scorePartFor(size_t mnxPartIdx) const
 {
-    std::vector<std::pair<size_t, int> > result;
-    const Staff* staff = m_score->staff(staffIdx);
-    if (!staff || !staff->part()) {
-        return result;
-    }
-    const auto it = m_splitParts.find(staff->part());
-    if (it == m_splitParts.end()) {
-        return result;
-    }
-    for (const SplitPart& split : it->second) {
-        if (split.mnxPartIdx) {
-            result.emplace_back(split.mnxPartIdx.value(), static_cast<int>(staff->rstaff()) + 1);
+    for (const auto& [part, splits] : m_splitParts) {
+        for (const SplitPart& split : splits) {
+            if (split.mnxPartIdx == mnxPartIdx) {
+                return part;
+            }
         }
     }
-    return result;
+    return nullptr;
 }
 
 //---------------------------------------------------------

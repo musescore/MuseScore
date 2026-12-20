@@ -24,15 +24,18 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <variant>
 #include <vector>
 
+#include "engraving/dom/bracketitem.h"
 #include "engraving/dom/breath.h"
 #include "engraving/dom/chord.h"
 #include "engraving/dom/dynamic.h"
 #include "engraving/dom/expression.h"
 #include "engraving/dom/factory.h"
+#include "engraving/dom/hairpin.h"
 #include "engraving/dom/instrchange.h"
 #include "engraving/dom/instrtemplate.h"
 #include "engraving/dom/instrument.h"
@@ -40,13 +43,16 @@
 #include "engraving/dom/lyrics.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/ottava.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/rest.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/stafftext.h"
+#include "engraving/dom/stafftype.h"
 #include "engraving/dom/tempotext.h"
 #include "engraving/dom/tuplet.h"
+#include "engraving/editing/editstaffbrackets.h"
 #include "engraving/editing/transpose.h"
 #include "engraving/types/typesconv.h"
 
@@ -1418,8 +1424,8 @@ TEST_F(Mnx_UnitTests, fullMeasureRestEnclosuresRoundTrip)
 //---------------------------------------------------------
 //   instrument change tests
 //   MNX gives a part one instrument, so a MuseScore part that changes instruments is exported
-//   as one MNX part per instrument, and the full-score layout staff draws from all of them.
-//   No MNX file can hold an instrument change yet, so these scores are built here.
+//   as one MNX part per instrument, played by one performer, and the full-score layout staff
+//   draws from all of them. Import combines such a performer's parts again.
 //---------------------------------------------------------
 
 namespace {
@@ -1441,8 +1447,8 @@ void setFirstInstrument(Part* part, const char* templateId)
     part->setInstrument(new Instrument(Instrument::fromTemplate(templ)), key);
 }
 
-// Adds an instrument change to the first part at a tick where its first staff has a ChordRest segment.
-InstrumentChange* addInstrumentChange(Score* score, const Fraction& tick, const char* templateId)
+// Adds an instrument change to a part at a tick where there is a ChordRest segment.
+InstrumentChange* addInstrumentChange(Score* score, const Fraction& tick, const char* templateId, size_t partIdx = 0)
 {
     const InstrumentTemplate* templ = requireTemplate(templateId);
     Measure* measure = score->tick2measure(tick);
@@ -1453,9 +1459,10 @@ InstrumentChange* addInstrumentChange(Score* score, const Fraction& tick, const 
     }
     const Instrument instrument = Instrument::fromTemplate(templ);
     InstrumentChange* change = Factory::createInstrumentChange(segment, instrument);
-    change->setTrack(0);
+    Part* part = score->parts().at(partIdx);
+    change->setTrack(part->trackRange().startTrack);
     segment->add(change);
-    score->parts().front()->setInstrument(new Instrument(instrument), tick);
+    part->setInstrument(new Instrument(instrument), tick);
     return change;
 }
 
@@ -1560,9 +1567,95 @@ Fraction tickAt(const Score* score, size_t measureIndex, const Fraction& rTick)
 {
     return nthMeasure(score, measureIndex)->tick() + rTick;
 }
+
+// Where a performer takes up a part: (index of the MNX part, measure index, position in the measure).
+using PerformerChange = std::tuple<size_t, size_t, mnx::FractionValue>;
+
+// Checks that a document has one performer, who plays all its parts and changes instruments as given.
+void expectPerformer(const mnx::Document& doc, const std::vector<PerformerChange>& expected)
+{
+    ASSERT_TRUE(doc.performers());
+    ASSERT_EQ(doc.performers()->size(), size_t(1));
+    const auto performer = doc.performers().value()[0];
+    ASSERT_EQ(performer.parts().size(), doc.parts().size());
+    for (size_t i = 0; i < doc.parts().size(); ++i) {
+        EXPECT_EQ(performer.parts().toStdVector()[i], doc.parts()[i].id_or("?"));
+    }
+    if (expected.empty()) {
+        EXPECT_FALSE(performer.instrumentChanges());
+        return;
+    }
+    ASSERT_TRUE(performer.instrumentChanges());
+    ASSERT_EQ(performer.instrumentChanges()->size(), expected.size());
+    for (size_t i = 0; i < expected.size(); ++i) {
+        SCOPED_TRACE("instrument change " + std::to_string(i + 1));
+        const auto change = performer.instrumentChanges().value()[i];
+        const auto& [partIdx, measureIdx, position] = expected[i];
+        EXPECT_EQ(change.part(), doc.parts()[partIdx].id_or("?"));
+        EXPECT_EQ(change.location().measure(), doc.global().measures()[measureIdx].id_or("?"));
+        EXPECT_EQ(change.location().position().fraction(), position);
+    }
+}
+
+std::string noteEvent(const char* base, const char* step, int octave)
+{
+    return R"({ "duration": { "base": ")" + std::string(base) + R"(" }, "notes": [ { "pitch": { "octave": )"
+           + std::to_string(octave) + R"(, "step": ")" + step + R"(" } } ] })";
+}
+
+std::string restEvent(const char* base)
+{
+    return R"({ "duration": { "base": ")" + std::string(base) + R"(" }, "rest": {} })";
+}
+
+std::string sequence(const std::string& content)
+{
+    return R"({ "content": [ )" + content + " ] }";
+}
+
+// A two-staff part in 4/4, joined by a brace. Each string holds the sequences of one measure.
+std::string grandStaffMnx(const std::vector<std::string>& sequencesPerMeasure)
+{
+    std::string globalMeasures;
+    std::string partMeasures;
+    for (size_t i = 0; i < sequencesPerMeasure.size(); ++i) {
+        globalMeasures += i == 0 ? R"({ "key": { "fifths": 0 }, "time": { "count": 4, "unit": 4 } })" : ", {}";
+        if (i == 0) {
+            partMeasures += R"({ "clefs": [ { "clef": { "sign": "G", "staffPosition": -2 } }, )";
+            partMeasures += R"({ "clef": { "sign": "F", "staffPosition": 2 }, "staff": 2 } ], )";
+        } else {
+            partMeasures += ", { ";
+        }
+        partMeasures += R"("sequences": [ )" + sequencesPerMeasure[i] + " ] }";
+    }
+    return R"({
+  "mnx": { "version": )" + std::to_string(mnx::MNX_VERSION) + R"( },
+  "global": { "measures": [ )" + globalMeasures + R"( ] },
+  "parts": [ { "id": "P1", "staves": 2, "measures": [ )" + partMeasures
+           +
+           R"( ] } ],
+  "layouts": [ { "id": "full-score", "content": [ { "type": "group", "symbol": "brace", "barlineStyle": "instrument", "content": [
+    { "type": "staff", "sources": [ { "part": "P1", "staff": 1 } ] },
+    { "type": "staff", "sources": [ { "part": "P1", "staff": 2 } ] } ] } ] } ]
+})";
+}
+
+std::string grandStaffWholeNotes()
+{
+    return sequence(noteEvent("whole", "C", 5)) + R"(, { "staff": 2, "content": [ )" + noteEvent("whole", "C", 3) + " ] }";
+}
+
+std::unique_ptr<MasterScore> scoreFromMnx(const std::string& json, const String& path)
+{
+    std::unique_ptr<MasterScore> score(importMnxFromJson(json, path));
+    if (score) {
+        fixupAndLayoutScore(score.get());
+    }
+    return score;
+}
 } // namespace
 
-TEST_F(Mnx_UnitTests, instrumentIdentityFollowsSoundAndTranspositionFamilies)
+TEST_F(Mnx_UnitTests, instrumentIdentityFollowsTemplateAndTransposition)
 {
     std::unique_ptr<MasterScore> score = quarterNoteScore(1, u"<instruments>/identity.mnx");
     ASSERT_TRUE(score);
@@ -1579,21 +1672,20 @@ TEST_F(Mnx_UnitTests, instrumentIdentityFollowsSoundAndTranspositionFamilies)
         bool same;
     };
     const std::vector<Pair> pairs = {
-        { "horn", "eb-horn", true },
-        { "horn", "e-horn", true },
-        { "horn", "bb-horn-basso", true },
-        { "horn", "c-horn-alto", true },
-        { "horn", "vienna-horn", true },
-        { "bb-trumpet", "c-trumpet", true },
-        { "bb-trumpet", "d-trumpet", true },
-        { "bb-piccolo-trumpet", "a-piccolo-trumpet", true },
-        { "clarinet", "bb-clarinet", true },
-        { "bb-bass-clarinet", "bb-bass-clarinet-bass-clef", true },
+        { "horn", "horn", true },
+        { "horn", "vienna-horn", true }, // one family and one transposition
+        { "bb-trumpet", "bb-trumpet", true },
+        // MNX cannot change a part's transposition yet, so these split for now.
+        { "horn", "eb-horn", false },
+        { "horn", "bb-horn-basso", false },
+        { "bb-trumpet", "c-trumpet", false },
+        { "bb-piccolo-trumpet", "a-piccolo-trumpet", false },
         { "bb-clarinet", "a-clarinet", false },
         { "bb-clarinet", "eb-clarinet", false },
         { "bb-trumpet", "bb-piccolo-trumpet", false },
         { "horn", "eb-alto-horn", false },
         { "horn", "baritone-horn", false },
+        { "flute", "oboe", false },
         { "flute", "piccolo", false },
         { "piano", "drumset", false },
     };
@@ -1601,6 +1693,21 @@ TEST_F(Mnx_UnitTests, instrumentIdentityFollowsSoundAndTranspositionFamilies)
         SCOPED_TRACE(std::string(pair.a) + " / " + pair.b);
         EXPECT_EQ(key(pair.a) == key(pair.b), pair.same);
     }
+
+    // Once MNX can change a part's transposition, only the transposition needs to be left out for the
+    // horns and trumpets to stay in one part.
+    EXPECT_EQ(key("horn").identity, key("eb-horn").identity);
+    EXPECT_EQ(key("horn").identity, key("bb-horn-basso").identity);
+    EXPECT_EQ(key("bb-trumpet").identity, key("c-trumpet").identity);
+    EXPECT_NE(key("horn").identity, key("eb-alto-horn").identity);
+
+    // Imported instruments all have the same template, so the track name tells them apart.
+    Instrument importedFlute = Instrument::fromTemplate(requireTemplate("piano"));
+    Instrument importedOboe = importedFlute;
+    importedFlute.setTrackName(u"Flute");
+    importedOboe.setTrackName(u"Oboe");
+    EXPECT_FALSE(MnxExporter::mnxInstrumentKey(part, &importedFlute, Fraction(0, 1))
+                 == MnxExporter::mnxInstrumentKey(part, &importedOboe, Fraction(0, 1)));
 
     // The hand-written families name only templates that exist.
     for (const auto& [templateId, family] : MnxExporter::mnxTranspositionFamilies()) {
@@ -1616,28 +1723,35 @@ TEST_F(Mnx_UnitTests, instrumentWithoutChangeIsOnePart)
     ASSERT_EQ(doc.parts().size(), size_t(1));
     EXPECT_EQ(doc.parts()[0].id_or(""), score->parts().front()->eid().toStdString());
     ASSERT_TRUE(doc.layouts());
-    const auto staff = mnx::util::flattenLayoutStaves((*doc.layouts())[0]);
+    const auto staff = mnx::util::flattenLayoutStaves(doc.layouts().value()[0]);
     ASSERT_TRUE(staff);
     ASSERT_EQ(staff->size(), size_t(1));
     EXPECT_EQ(staff->at(0).sources().size(), size_t(1));
+    EXPECT_FALSE(doc.performers());
 }
 
-TEST_F(Mnx_UnitTests, instrumentTranspositionChangeStaysInOnePart)
+TEST_F(Mnx_UnitTests, instrumentTranspositionChangeSplitsParts)
 {
-    std::unique_ptr<MasterScore> score = quarterNoteScore(3, u"<instruments>/horn.mnx");
+    std::unique_ptr<MasterScore> score = quarterNoteScore(4, u"<instruments>/horn.mnx");
     ASSERT_TRUE(score);
     setFirstInstrument(score->parts().front(), "horn");
     ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 1, Fraction(0, 1)), "eb-horn"));
     ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 2, Fraction(0, 1)), "bb-horn-basso"));
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 3, Fraction(0, 1)), "horn"));
 
     mnx::Document doc = exportValidMnx(score.get());
-    ASSERT_EQ(doc.parts().size(), size_t(1));
-    // MNX cannot change a part's transposition yet, so the part keeps Horn in F's.
-    const auto transposition = doc.parts()[0].transposition();
-    ASSERT_TRUE(transposition);
-    const Interval horn = Instrument::fromTemplate(requireTemplate("horn")).transpose();
-    EXPECT_EQ(transposition->interval().staffDistance(), -horn.diatonic);
-    EXPECT_EQ(transposition->interval().halfSteps(), -horn.chromatic);
+    // MNX cannot change a part's transposition yet, so each transposition has its own part.
+    const std::vector<const char*> templates { "horn", "eb-horn", "bb-horn-basso" };
+    ASSERT_EQ(doc.parts().size(), templates.size());
+    for (size_t i = 0; i < templates.size(); ++i) {
+        SCOPED_TRACE(templates[i]);
+        const auto transposition = doc.parts()[i].transposition();
+        ASSERT_TRUE(transposition);
+        const Interval expected = Instrument::fromTemplate(requireTemplate(templates[i])).transpose();
+        EXPECT_EQ(transposition->interval().staffDistance(), -expected.diatonic);
+        EXPECT_EQ(transposition->interval().halfSteps(), -expected.chromatic);
+    }
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 1, 0 }, { 2, 2, 0 }, { 0, 3, 0 } });
     expectSequencesFillMeasures(doc);
 }
 
@@ -1667,7 +1781,7 @@ TEST_F(Mnx_UnitTests, instrumentChangeAtBarlineSplitsParts)
     EXPECT_TRUE(piccolo.measures()[0].clefs());
 
     ASSERT_TRUE(doc.layouts());
-    const auto staves = mnx::util::flattenLayoutStaves((*doc.layouts())[0]);
+    const auto staves = mnx::util::flattenLayoutStaves(doc.layouts().value()[0]);
     ASSERT_TRUE(staves);
     ASSERT_EQ(staves->size(), size_t(1));
     const auto sources = staves->at(0).sources();
@@ -1675,6 +1789,11 @@ TEST_F(Mnx_UnitTests, instrumentChangeAtBarlineSplitsParts)
     EXPECT_EQ(sources[0].part(), flute.id_or(""));
     EXPECT_EQ(sources[1].part(), piccolo.id_or(""));
     expectSequencesFillMeasures(doc);
+
+    // The last flute note ends exactly where the first piccolo note starts.
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 2, 0 } });
+    EXPECT_TRUE(doc.findFullScoreLayout());
+    EXPECT_EQ(doc.calcPerformerParts().size(), size_t(1));
 }
 
 TEST_F(Mnx_UnitTests, instrumentChangeMidMeasureWritesSpacesAndSplitsBeams)
@@ -1720,9 +1839,11 @@ TEST_F(Mnx_UnitTests, instrumentChangeMidMeasureWritesSpacesAndSplitsBeams)
     for (const auto& measure : { fluteM2, piccoloM2 }) {
         ASSERT_TRUE(measure.beams());
         ASSERT_EQ(measure.beams()->size(), size_t(1));
-        EXPECT_EQ((*measure.beams())[0].events().size(), size_t(4));
+        EXPECT_EQ(measure.beams().value()[0].events().size(), size_t(4));
     }
     expectSequencesFillMeasures(doc);
+    // The eighths on either side of the change touch but do not overlap.
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 1, mnx::FractionValue(1, 2) } });
 }
 
 TEST_F(Mnx_UnitTests, instrumentChangeAndBackWithinMeasureReusesPart)
@@ -1748,12 +1869,105 @@ TEST_F(Mnx_UnitTests, instrumentChangeAndBackWithinMeasureReusesPart)
     EXPECT_FALSE(doc.parts()[0].measures()[2].sequences().empty());
     EXPECT_TRUE(doc.parts()[1].measures()[2].sequences().empty());
     expectSequencesFillMeasures(doc);
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 1, mnx::FractionValue(1, 4) }, { 0, 1, mnx::FractionValue(3, 4) } });
 }
 
-TEST_F(Mnx_UnitTests, instrumentChangeKeepsTupletsAndHeldNotesWhole)
+TEST_F(Mnx_UnitTests, instrumentChangeBackIgnoresEditedName)
+{
+    std::unique_ptr<MasterScore> score = quarterNoteScore(3, u"<instruments>/flute2.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    score->parts().front()->setLongName(u"Flute 2");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 1, Fraction(0, 1)), "piccolo"));
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 2, Fraction(0, 1)), "flute"));
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    EXPECT_EQ(doc.parts()[0].name_or(""), "Flute 2");
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 1, 0 }, { 0, 2, 0 } });
+}
+
+TEST_F(Mnx_UnitTests, instrumentChangeWaitsForHeldNote)
+{
+    // Voice 1 holds a half note to beat 4. Voice 2 rests from beat 3, where the instrument changes, and
+    // goes on at beat 4 with either a rest or a note, which starts exactly where the held note ends.
+    const std::string voice1 = sequence(quarterEvents("A", 5, 1) + ", " + noteEvent("half", "B", 5) + ", " + restEvent("quarter"));
+    for (const bool noteFollows : { false, true }) {
+        SCOPED_TRACE(noteFollows ? "note follows" : "rest follows");
+        const std::string voice2 = sequence(quarterEvents("C", 4, 2) + ", " + restEvent("quarter") + ", "
+                                            + (noteFollows ? noteEvent("quarter", "C", 4) : restEvent("quarter")));
+        std::unique_ptr<MasterScore> score = scoreFromMnx(singleStaffMnx({ sequencesArray({ voice1, voice2 }), quarterSequences() }),
+                                                          u"<instruments>/held.mnx");
+        ASSERT_TRUE(score);
+        setFirstInstrument(score->parts().front(), "flute");
+        ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 0, Fraction(1, 2)), "piccolo"));
+
+        mnx::Document doc = exportValidMnx(score.get());
+        ASSERT_EQ(doc.parts().size(), size_t(2));
+        expectPerformer(doc, { { 0, 0, 0 }, { 1, 0, mnx::FractionValue(3, 4) } });
+        EXPECT_TRUE(doc.findFullScoreLayout());
+        EXPECT_EQ(doc.calcPerformerParts().size(), size_t(1));
+        expectSequencesFillMeasures(doc);
+    }
+}
+
+TEST_F(Mnx_UnitTests, instrumentChangeWaitsForMeasureRepeat)
+{
+    const std::string quarters = quarterSequences();
+    std::unique_ptr<MasterScore> score = scoreFromMnx(
+        singleStaffMnx({ quarters, quarters, "[]", "[]", quarters }, { "", "", R"(, "measureRepeat": { "number": 2 })", "", "" }),
+        u"<instruments>/repeat.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 3, Fraction(0, 1)), "piccolo"));
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    EXPECT_TRUE(doc.parts()[0].measures()[2].measureRepeat());
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 4, 0 } });
+}
+
+TEST_F(Mnx_UnitTests, instrumentChangeCutsHairpinAndOttava)
+{
+    std::unique_ptr<MasterScore> score = quarterNoteScore(3, u"<instruments>/spanners.mnx");
+    ASSERT_TRUE(score);
+    const Fraction start = tickAt(score.get(), 0, Fraction(1, 2));
+    const Fraction end = tickAt(score.get(), 2, Fraction(0, 1));
+    Hairpin* hairpin = Factory::createHairpin(score->dummy());
+    hairpin->setHairpinType(HairpinType::CRESC_HAIRPIN);
+    Ottava* ottava = Factory::createOttava(score->dummy());
+    ottava->setOttavaType(OttavaType::OTTAVA_8VA);
+    for (Spanner* spanner : std::initializer_list<Spanner*> { hairpin, ottava }) {
+        spanner->setTrack(0);
+        spanner->setTrack2(0);
+        spanner->setTick(start);
+        spanner->setTick2(end);
+        score->addElement(spanner);
+    }
+    ottava->computeStartElement();
+    ottava->computeEndElement();
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 1, Fraction(1, 2)), "piccolo"));
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    const auto fluteM1 = doc.parts()[0].measures()[0];
+    const std::string measure2 = doc.global().measures()[1].id_or("?");
+    ASSERT_TRUE(fluteM1.dynamics());
+    const auto mnxHairpin = fluteM1.dynamics().value()[0].get<mnx::part::DynamicGradual>();
+    EXPECT_EQ(mnxHairpin.end().measure(), measure2);
+    EXPECT_EQ(mnxHairpin.end().position().fraction(), mnx::FractionValue(1, 2));
+    // An ottava includes the event where it ends, so it ends on the flute's last note.
+    ASSERT_TRUE(fluteM1.ottavas());
+    const auto mnxOttava = fluteM1.ottavas().value()[0];
+    EXPECT_EQ(mnxOttava.end().measure(), measure2);
+    EXPECT_EQ(mnxOttava.end().position().fraction(), mnx::FractionValue(1, 4));
+}
+
+TEST_F(Mnx_UnitTests, instrumentsThatOverlapHaveNoInstrumentChanges)
 {
     // Voice 1: a triplet, a quarter, then a half note held across the change on beat 4.
-    // Voice 2: four quarters.
+    // Voice 2: four quarters. The last one starts on beat 4, while the half note still sounds.
     std::string tripletEvents;
     for (const char* step : { "E", "F", "G" }) {
         tripletEvents += std::string(tripletEvents.empty() ? "" : ", ")
@@ -1790,6 +2004,19 @@ TEST_F(Mnx_UnitTests, instrumentChangeKeepsTupletsAndHeldNotesWhole)
     EXPECT_EQ(contentTypes(piccoloM1.sequences()[0].content()), (std::vector<std::string> { "space", "event" }));
     EXPECT_EQ(mnx::FractionValue(piccoloM1.sequences()[0].content()[0].get<mnx::sequence::Space>().duration()), mnx::FractionValue(3, 4));
     expectSequencesFillMeasures(doc);
+
+    // The performer plays both parts but has no instrumentChanges, because the parts overlap. Each part has
+    // a layout staff of its own, so that the full score layout is still found.
+    expectPerformer(doc, {});
+    const auto layout = doc.findFullScoreLayout();
+    ASSERT_TRUE(layout);
+    const auto staves = mnx::util::flattenLayoutStaves(layout.value());
+    ASSERT_TRUE(staves);
+    ASSERT_EQ(staves->size(), size_t(2));
+    for (size_t i = 0; i < 2; ++i) {
+        ASSERT_EQ(staves->at(i).sources().size(), size_t(1));
+        EXPECT_EQ(staves->at(i).sources()[0].part(), doc.parts()[i].id_or("?"));
+    }
 }
 
 TEST_F(Mnx_UnitTests, instrumentChangeToDrumsetMovesKitToNewPart)
@@ -1844,27 +2071,7 @@ TEST_F(Mnx_UnitTests, instrumentChangeDropsTiesAndSlursAcrossIt)
 
 TEST_F(Mnx_UnitTests, instrumentChangeOnGrandStaffKeepsOneGroup)
 {
-    const std::string measure
-        =
-            R"(
-      { "content": [ { "duration": { "base": "whole" }, "notes": [ { "pitch": { "step": "C", "octave": 5 } } ] } ] },
-      { "staff": 2, "content": [ { "duration": { "base": "whole" }, "notes": [ { "pitch": { "step": "C", "octave": 3 } } ] } ] })";
-    const std::string version = std::to_string(mnx::MNX_VERSION);
-    const std::string json = R"({
-  "mnx": { "version": )" + version
-                             +
-                             R"( },
-  "global": { "measures": [ { "key": { "fifths": 0 }, "time": { "count": 4, "unit": 4 } }, {} ] },
-  "parts": [ { "id": "P1", "staves": 2, "measures": [
-    { "clefs": [ { "clef": { "sign": "G", "staffPosition": -2 } }, { "clef": { "sign": "F", "staffPosition": 2 }, "staff": 2 } ],
-      "sequences": [ )" + measure + R"( ] },
-    { "sequences": [ )" + measure
-                             +
-                             R"( ] } ] } ],
-  "layouts": [ { "id": "full-score", "content": [ { "type": "group", "symbol": "brace", "barlineStyle": "instrument", "content": [
-    { "type": "staff", "sources": [ { "part": "P1", "staff": 1 } ] },
-    { "type": "staff", "sources": [ { "part": "P1", "staff": 2 } ] } ] } ] } ]
-})";
+    const std::string json = grandStaffMnx({ grandStaffWholeNotes(), grandStaffWholeNotes() });
     std::unique_ptr<MasterScore> score(importMnxFromJson(json, u"<instruments>/grandStaff.mnx"));
     ASSERT_TRUE(score);
     fixupAndLayoutScore(score.get());
@@ -1882,13 +2089,13 @@ TEST_F(Mnx_UnitTests, instrumentChangeOnGrandStaffKeepsOneGroup)
 
     // The layout keeps one brace over two staves, each drawing from both parts' matching staff.
     ASSERT_TRUE(doc.layouts());
-    const auto content = (*doc.layouts())[0].content();
+    const auto content = doc.layouts().value()[0].content();
     ASSERT_EQ(content.size(), size_t(1));
     ASSERT_EQ(content[0].type(), mnx::layout::Group::ContentTypeValue);
     const auto group = content[0].get<mnx::layout::Group>();
     EXPECT_EQ(group.symbol(), mnx::LayoutSymbol::Brace);
     EXPECT_EQ(group.barlineStyle(), mnx::StaffGroupBarlineStyle::Instrument);
-    const auto staves = mnx::util::flattenLayoutStaves((*doc.layouts())[0]);
+    const auto staves = mnx::util::flattenLayoutStaves(doc.layouts().value()[0]);
     ASSERT_TRUE(staves);
     ASSERT_EQ(staves->size(), size_t(2));
     for (size_t s = 0; s < 2; ++s) {
@@ -1900,4 +2107,151 @@ TEST_F(Mnx_UnitTests, instrumentChangeOnGrandStaffKeepsOneGroup)
         EXPECT_NE(sources[0].part(), sources[1].part());
     }
     expectSequencesFillMeasures(doc);
+}
+
+TEST_F(Mnx_UnitTests, overlappingInstrumentsOnGrandStaffRepeatTheGroup)
+{
+    // The right hand holds a whole note while the left hand goes on after the change.
+    const std::string overlap
+        = sequence(noteEvent("whole", "C", 5)) + R"(, { "staff": 2, "content": [ )" + quarterEvents("C", 3, 4) + " ] }";
+    std::unique_ptr<MasterScore> score = scoreFromMnx(grandStaffMnx({ overlap, grandStaffWholeNotes() }),
+                                                      u"<instruments>/grandStaffOverlap.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "piano");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 0, Fraction(1, 2)), "harpsichord"));
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    expectPerformer(doc, {});
+    const auto layout = doc.findFullScoreLayout();
+    ASSERT_TRUE(layout);
+    // Each instrument has a brace over its own two staves.
+    ASSERT_EQ(layout->content().size(), size_t(2));
+    for (size_t i = 0; i < 2; ++i) {
+        ASSERT_EQ(layout->content()[i].type(), mnx::layout::Group::ContentTypeValue);
+        const auto group = layout->content()[i].get<mnx::layout::Group>();
+        EXPECT_EQ(group.symbol(), mnx::LayoutSymbol::Brace);
+        EXPECT_EQ(group.barlineStyle(), mnx::StaffGroupBarlineStyle::Instrument);
+        ASSERT_EQ(group.content().size(), size_t(2));
+        for (size_t s = 0; s < 2; ++s) {
+            const auto sources = group.content()[s].get<mnx::layout::Staff>().sources();
+            ASSERT_EQ(sources.size(), size_t(1));
+            EXPECT_EQ(sources[0].part(), doc.parts()[i].id_or("?"));
+            EXPECT_EQ(sources[0].staff(), static_cast<int>(s + 1));
+        }
+    }
+}
+
+TEST_F(Mnx_UnitTests, instrumentChangeTextIsExportedIfVisible)
+{
+    std::unique_ptr<MasterScore> score = quarterNoteScore(3, u"<instruments>/text.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    InstrumentChange* toPiccolo = addInstrumentChange(score.get(), tickAt(score.get(), 1, Fraction(1, 2)), "piccolo");
+    InstrumentChange* toFlute = addInstrumentChange(score.get(), tickAt(score.get(), 2, Fraction(0, 1)), "flute");
+    ASSERT_TRUE(toPiccolo && toFlute);
+    toPiccolo->setXmlText(u"To Piccolo");
+    toFlute->setXmlText(u"To Flute");
+    toFlute->setVisible(false);
+    // Staff text at the change comes after the change's own text.
+    StaffText* dolce = Factory::createStaffText(toPiccolo->segment());
+    dolce->setTrack(0);
+    dolce->setXmlText(u"dolce");
+    toPiccolo->segment()->add(dolce);
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    const auto texts = doc.parts()[1].measures()[1].text();
+    ASSERT_TRUE(texts);
+    ASSERT_EQ(texts->size(), size_t(2));
+    const std::vector<std::string> expected { "To Piccolo", "dolce" };
+    for (size_t i = 0; i < 2; ++i) {
+        const auto text = texts.value()[i];
+        EXPECT_NE(text.dump().find(expected[i]), std::string::npos) << text.dump();
+        EXPECT_EQ(text.type(), mnx::TextType::General);
+        ASSERT_TRUE(text.position());
+        EXPECT_EQ(text.position()->fraction(), mnx::FractionValue(1, 2));
+    }
+    EXPECT_FALSE(doc.parts()[0].measures()[2].text());
+}
+
+namespace {
+// Two one-staff parts in 4/4. Each is the JSON of its measures array, and extras holds other top-level members.
+std::string twoPartMnx(size_t measureCount, const std::string& fluteMeasures, const std::string& oboeMeasures,
+                       const std::string& extras, const std::string& oboeExtras = {})
+{
+    std::string globalMeasures = R"({ "id": "m1", "time": { "count": 4, "unit": 4 } })";
+    for (size_t i = 2; i <= measureCount; ++i) {
+        globalMeasures += R"(, { "id": "m)" + std::to_string(i) + R"(" })";
+    }
+    return R"({ "mnx": { "version": )" + std::to_string(mnx::MNX_VERSION) + R"( }, "global": { "measures": [ )" + globalMeasures
+           + R"( ] }, "parts": [ { "id": "fl", "name": "Flute", "measures": [ )" + fluteMeasures
+           + R"( ] }, { "id": "ob", "name": "Oboe", "measures": [ )" + oboeMeasures + " ]" + oboeExtras + " } ]" + extras + " }";
+}
+
+const std::string TREBLE = R"("clefs": [ { "clef": { "sign": "G", "staffPosition": -2 } } ], )";
+
+std::string measureOf(const std::string& content, const std::string& extras = {})
+{
+    return "{ " + extras + R"("sequences": [ )" + sequence(content) + " ] }";
+}
+
+void addBracket(Score* score, staff_idx_t staffIdx, size_t span)
+{
+    BracketItem* bracket = Factory::createBracketItem(score->dummy());
+    bracket->setBracketType(BracketType::NORMAL);
+    bracket->setBracketSpan(span);
+    bracket->setColumn(0);
+    EditStaffBrackets::addBracket(score, staffIdx, bracket);
+}
+} // namespace
+
+TEST_F(Mnx_UnitTests, groupIncludesEveryInstrumentThatOverlaps)
+{
+    // The second part holds a whole note across the change while its other voice goes on.
+    const std::string flute = measureOf(noteEvent("whole", "C", 5), TREBLE);
+    const std::string oboe = "{ " + TREBLE + R"("sequences": [ )" + sequence(noteEvent("whole", "C", 5)) + ", "
+                             + sequence(quarterEvents("C", 4, 4)) + " ] }";
+    std::unique_ptr<MasterScore> score = scoreFromMnx(twoPartMnx(1, flute, oboe, {}), u"<instruments>/groupOverlap.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts()[1], "oboe");
+    ASSERT_TRUE(addInstrumentChange(score.get(), Fraction(1, 2), "english-horn", 1));
+    addBracket(score.get(), 0, 2);
+    score->staff(0)->setBarLineSpan(true);
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(3));
+    const auto layout = doc.findFullScoreLayout();
+    ASSERT_TRUE(layout);
+    ASSERT_EQ(layout->content().size(), size_t(1));
+    const auto group = layout->content()[0].get<mnx::layout::Group>();
+    EXPECT_EQ(group.symbol(), mnx::LayoutSymbol::Bracket);
+    EXPECT_EQ(group.barlineStyle(), mnx::StaffGroupBarlineStyle::Unified);
+    ASSERT_EQ(group.content().size(), size_t(3));
+    for (size_t i = 0; i < 3; ++i) {
+        const auto sources = group.content()[i].get<mnx::layout::Staff>().sources();
+        ASSERT_EQ(sources.size(), size_t(1));
+        EXPECT_EQ(sources[0].part(), doc.parts()[i].id_or("?"));
+    }
+}
+
+TEST_F(Mnx_UnitTests, groupEndsBeforeStavesOutsideItWhenTabIsSkipped)
+{
+    // The bracket covers the first two parts. The second is tab, which is not exported.
+    const std::string measure = measureOf(noteEvent("whole", "C", 5), TREBLE);
+    const std::string thirdPart = R"( }, { "id": "cl", "name": "Clarinet", "measures": [ )" + measure + " ]";
+    std::unique_ptr<MasterScore> score = scoreFromMnx(twoPartMnx(1, measure, measure, {}, thirdPart), u"<instruments>/tabGroup.mnx");
+    ASSERT_TRUE(score);
+    ASSERT_EQ(score->nstaves(), size_t(3));
+    score->staff(1)->setStaffType(Fraction(0, 1), *StaffType::preset(StaffTypes::TAB_DEFAULT));
+    addBracket(score.get(), 0, 2);
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    const auto layout = doc.findFullScoreLayout();
+    ASSERT_TRUE(layout);
+    ASSERT_EQ(layout->content().size(), size_t(2));
+    ASSERT_EQ(layout->content()[0].type(), mnx::layout::Group::ContentTypeValue);
+    EXPECT_EQ(layout->content()[0].get<mnx::layout::Group>().content().size(), size_t(1));
+    EXPECT_EQ(layout->content()[1].type(), mnx::layout::Staff::ContentTypeValue);
 }

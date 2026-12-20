@@ -194,7 +194,7 @@ muse::Ret MnxExporter::exportMnx()
             "MNX export skipped because the score contains no exportable parts. (Tablature is not supported yet).").str;
         return muse::make_ret(muse::Ret::Code::NotSupported, msg);
     }
-    createLayout(m_exportedStaves, "full-score");
+    createLayout("full-score");
     /// @todo Creation of all layouts and scores, including excerpts. (Deferred to a future dev cycle.)
     return muse::make_ok();
 }

@@ -1213,14 +1213,14 @@ void MnxExporter::appendContent(mnx::sequence::SequenceContent content, ExportCo
 }
 
 //---------------------------------------------------------
-//   ownedSequenceUnits
-//   the units of a voice that the MNX part being exported holds
+//   sequenceUnits
+//   the units of a voice in a measure
 //---------------------------------------------------------
 
 // A unit is what cannot be split between two MNX parts: a top-level tuplet, a two-chord tremolo,
 // or a single ChordRest with its grace notes. It belongs to the part in effect where it starts
 // (see MnxExporter::ownerTick), and it spans [from, to) in score ticks.
-std::vector<MnxExporter::SequenceUnit> MnxExporter::ownedSequenceUnits(const std::vector<ChordRest*>& chordRests) const
+std::vector<MnxExporter::SequenceUnit> MnxExporter::sequenceUnits(const std::vector<ChordRest*>& chordRests)
 {
     std::vector<SequenceUnit> result;
     for (size_t idx = 0; idx < chordRests.size();) {
@@ -1246,14 +1246,23 @@ std::vector<MnxExporter::SequenceUnit> MnxExporter::ownedSequenceUnits(const std
             }
         }
 
-        if (isCurrentAt(unit.range.from)) {
-            if (!isCurrentAt(unit.range.to - Fraction::eps()) && unit.chordRests.size() > 1) {
-                LOGI() << "A tuplet or tremolo crosses an instrument change; it stays whole in the part where it starts.";
-            }
-            result.push_back(std::move(unit));
-        }
+        result.push_back(std::move(unit));
         idx = next;
     }
+    return result;
+}
+
+//---------------------------------------------------------
+//   ownedSequenceUnits
+//   the units of a voice that the MNX part being exported holds
+//---------------------------------------------------------
+
+std::vector<MnxExporter::SequenceUnit> MnxExporter::ownedSequenceUnits(const std::vector<ChordRest*>& chordRests) const
+{
+    std::vector<SequenceUnit> result = sequenceUnits(chordRests);
+    result.erase(std::remove_if(result.begin(), result.end(), [this](const SequenceUnit& unit) {
+        return !isCurrentAt(unit.range.from);
+    }), result.end());
     return result;
 }
 
