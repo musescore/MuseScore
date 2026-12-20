@@ -89,8 +89,8 @@ void NotationRuler::paintState(Painter* painter, const InputState& state)
 
     const Staff* staff = state.staff();
     const Segment* currSegment = state.segment();
-    const System* system = currSegment->system();
-    const Measure* measure = currSegment->measure();
+    const Measure* measure = (state.beyondScore() && staff) ? staff->score()->lastMeasureMM() : currSegment->measure();
+    const System* system = measure ? measure->system() : nullptr;
     const SysStaff* sysStaff = system ? system->staff(state.staffIdx()) : nullptr;
     const TimeSig* timeSig = staff ? staff->timeSig(state.tick()) : nullptr;
 
@@ -105,8 +105,7 @@ void NotationRuler::paintState(Painter* painter, const InputState& state)
     const double lineY = measurePos.y() + sysStaff->y() - aboveStaffSpacing;
 
     if (state.beyondScore()) {
-        const Measure* lastMeasure = state.staff()->score()->lastMeasure();
-        const double lineX = lastMeasure->pageBoundingRect().right() + spatium;
+        const double lineX = measure->pageBoundingRect().right() + spatium;
         paintLine(painter, LineType::CurrentPosition, PointF(lineX, lineY), spatium, state.voice());
         return;
     }

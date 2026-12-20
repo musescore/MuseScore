@@ -610,7 +610,8 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
 
     // in any empty measure, pos will be right next to barline
     // so pad this by barNoteDistance
-    double relX = position.pos.x() - position.segment->measure()->canvasPos().x();
+    const Measure* measure = position.segment->measure()->coveringMMRestOrThis();
+    double relX = position.pos.x() - measure->canvasPos().x();
     position.pos.rx() -= std::min(relX - score()->style().styleAbsolute(mu::engraving::Sid::barNoteDistance), 0.0);
 
     score()->renderer()->layoutItem(&shadowNote);
@@ -3412,9 +3413,9 @@ std::vector<NotationInteraction::ShadowNoteParams> NotationInteraction::previewN
     Segment* segment = is.segment();
     const staff_idx_t staffIdx = is.staffIdx();
     const Staff* staff = score()->staff(staffIdx);
-    const System* system = segment->system();
+    const Measure* measure = is.beyondScore() ? score()->lastMeasureMM() : segment->measure();
+    const System* system = measure ? measure->system() : nullptr;
     const SysStaff* sysStaff = system ? system->staff(staffIdx) : nullptr;
-    const Measure* measure = segment->measure();
 
     if (!staff || !sysStaff || !measure) {
         return result;

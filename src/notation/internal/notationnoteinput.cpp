@@ -1053,7 +1053,8 @@ muse::RectF NotationNoteInput::cursorRect() const
         return {};
     }
 
-    const System* system = segment->measure()->system();
+    const Measure* measure = inputState.beyondScore() ? score()->lastMeasureMM() : segment->measure();
+    const System* system = measure ? measure->system() : nullptr;
     if (!system) {
         return {};
     }
@@ -1087,8 +1088,7 @@ muse::RectF NotationNoteInput::cursorRect() const
     double h = 0.0;
 
     if (inputState.beyondScore()) {
-        const Measure* lastMeasure = score()->lastMeasure();
-        x = lastMeasure->pageBoundingRect().right() + globalSpatium;
+        x = measure->pageBoundingRect().right() + globalSpatium;
         w = defaultWidth;
     }
 
