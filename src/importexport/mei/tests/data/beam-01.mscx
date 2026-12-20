@@ -81,6 +81,7 @@
             </Beam>
           <Chord>
             <eid>M_M</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>N_N</eid>
@@ -90,6 +91,7 @@
             </Chord>
           <Chord>
             <eid>O_O</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>P_P</eid>
@@ -99,6 +101,7 @@
             </Chord>
           <Chord>
             <eid>Q_Q</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>R_R</eid>
@@ -108,6 +111,7 @@
             </Chord>
           <Chord>
             <eid>S_S</eid>
+            <BeamMode>end</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>T_T</eid>
@@ -122,6 +126,7 @@
             </Beam>
           <Chord>
             <eid>V_V</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>W_W</eid>
@@ -131,6 +136,7 @@
             </Chord>
           <Chord>
             <eid>X_X</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>Y_Y</eid>
@@ -140,6 +146,7 @@
             </Chord>
           <Chord>
             <eid>Z_Z</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>a_a</eid>
@@ -149,6 +156,7 @@
             </Chord>
           <Chord>
             <eid>b_b</eid>
+            <BeamMode>end</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>c_c</eid>
@@ -163,6 +171,7 @@
             </Beam>
           <Chord>
             <eid>e_e</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>f_f</eid>
@@ -172,6 +181,7 @@
             </Chord>
           <Chord>
             <eid>g_g</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>h_h</eid>
@@ -181,6 +191,7 @@
             </Chord>
           <Chord>
             <eid>i_i</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>j_j</eid>
@@ -190,6 +201,7 @@
             </Chord>
           <Chord>
             <eid>k_k</eid>
+            <BeamMode>end</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>l_l</eid>
@@ -209,6 +221,7 @@
             </Beam>
           <Chord>
             <eid>o_o</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>p_p</eid>
@@ -218,6 +231,7 @@
             </Chord>
           <Chord>
             <eid>q_q</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>r_r</eid>
@@ -227,6 +241,7 @@
             </Chord>
           <Chord>
             <eid>s_s</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>t_t</eid>
@@ -236,6 +251,7 @@
             </Chord>
           <Chord>
             <eid>u_u</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>v_v</eid>
@@ -245,6 +261,7 @@
             </Chord>
           <Chord>
             <eid>w_w</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>x_x</eid>
@@ -254,6 +271,7 @@
             </Chord>
           <Chord>
             <eid>y_y</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>z_z</eid>
@@ -263,6 +281,7 @@
             </Chord>
           <Chord>
             <eid>0_0</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>1_1</eid>
@@ -272,6 +291,7 @@
             </Chord>
           <Chord>
             <eid>2_2</eid>
+            <BeamMode>end</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>3_3</eid>
@@ -286,6 +306,7 @@
             </Beam>
           <Chord>
             <eid>5_5</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>6_6</eid>
@@ -295,6 +316,7 @@
             </Chord>
           <Chord>
             <eid>7_7</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>8_8</eid>
@@ -304,6 +326,7 @@
             </Chord>
           <Chord>
             <eid>9_9</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>+_+</eid>
@@ -313,6 +336,7 @@
             </Chord>
           <Chord>
             <eid>/_/</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>AB_AB</eid>
@@ -322,6 +346,7 @@
             </Chord>
           <Chord>
             <eid>BB_BB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>CB_CB</eid>
@@ -331,6 +356,7 @@
             </Chord>
           <Chord>
             <eid>DB_DB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>EB_EB</eid>
@@ -340,6 +366,7 @@
             </Chord>
           <Chord>
             <eid>FB_FB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>GB_GB</eid>
@@ -349,6 +376,7 @@
             </Chord>
           <Chord>
             <eid>HB_HB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>IB_IB</eid>
@@ -358,6 +386,7 @@
             </Chord>
           <Chord>
             <eid>JB_JB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>KB_KB</eid>
@@ -367,6 +396,7 @@
             </Chord>
           <Chord>
             <eid>LB_LB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>MB_MB</eid>
@@ -376,6 +406,7 @@
             </Chord>
           <Chord>
             <eid>NB_NB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>OB_OB</eid>
@@ -385,6 +416,7 @@
             </Chord>
           <Chord>
             <eid>PB_PB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>QB_QB</eid>
@@ -394,6 +426,7 @@
             </Chord>
           <Chord>
             <eid>RB_RB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>SB_SB</eid>
@@ -403,6 +436,7 @@
             </Chord>
           <Chord>
             <eid>TB_TB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>UB_UB</eid>
@@ -412,6 +446,7 @@
             </Chord>
           <Chord>
             <eid>VB_VB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>WB_WB</eid>
@@ -421,6 +456,7 @@
             </Chord>
           <Chord>
             <eid>XB_XB</eid>
+            <BeamMode>end</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>YB_YB</eid>
@@ -435,6 +471,7 @@
             </Beam>
           <Chord>
             <eid>aB_aB</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>bB_bB</eid>
@@ -444,6 +481,7 @@
             </Chord>
           <Chord>
             <eid>cB_cB</eid>
+            <BeamMode>end</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>dB_dB</eid>
@@ -458,6 +496,7 @@
             </Beam>
           <Chord>
             <eid>fB_fB</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>gB_gB</eid>
@@ -467,6 +506,7 @@
             </Chord>
           <Chord>
             <eid>hB_hB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>16th</durationType>
             <Note>
               <eid>iB_iB</eid>
@@ -476,6 +516,7 @@
             </Chord>
           <Chord>
             <eid>jB_jB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>kB_kB</eid>
@@ -485,6 +526,7 @@
             </Chord>
           <Chord>
             <eid>lB_lB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>32nd</durationType>
             <Note>
               <eid>mB_mB</eid>
@@ -494,6 +536,7 @@
             </Chord>
           <Chord>
             <eid>nB_nB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>oB_oB</eid>
@@ -503,6 +546,7 @@
             </Chord>
           <Chord>
             <eid>pB_pB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>qB_qB</eid>
@@ -512,6 +556,7 @@
             </Chord>
           <Chord>
             <eid>rB_rB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>sB_sB</eid>
@@ -521,6 +566,7 @@
             </Chord>
           <Chord>
             <eid>tB_tB</eid>
+            <BeamMode>end</BeamMode>
             <durationType>64th</durationType>
             <Note>
               <eid>uB_uB</eid>

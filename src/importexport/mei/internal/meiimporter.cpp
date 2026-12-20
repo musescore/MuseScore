@@ -345,11 +345,6 @@ ChordRest* MeiImporter::addChordRest(pugi::xml_node node, Measure* measure, int 
             } else {
                 m_beamBeginMode = BeamMode::AUTO;
             }
-        } else if (isRest) {
-            chordRest->setBeamMode(BeamMode::MID);
-        } else if (m_beamCount == 1) {
-            chordRest->setBeamMode(chordRest->durationType().type() > DurationType::V_QUARTER
-                                  ? BeamMode::NONE : BeamMode::BEGIN);
         } else if (m_beamIndex == 0) {
             chordRest->setBeamMode(BeamMode::BEGIN);
         } else if (m_beamIndex + 1 == m_beamCount) {
@@ -363,9 +358,7 @@ ChordRest* MeiImporter::addChordRest(pugi::xml_node node, Measure* measure, int 
     // Set BeamMode::BEGIN16 or BeamMode::BEGIN32 (we have a distinct flag for grace notes for handling nested beams)
     else {
         if (!m_readingGraceNotes) {
-            if (isRest && m_beamBeginMode == BeamMode::AUTO) {
-                chordRest->setBeamMode(BeamMode::MID);
-            } else {
+            if (!isRest) {
                 chordRest->setBeamMode(m_beamBeginMode);
             }
             m_beamBeginMode = BeamMode::AUTO;
