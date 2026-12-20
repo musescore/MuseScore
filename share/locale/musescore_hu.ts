@@ -10188,17 +10188,21 @@ Published under the &lt;a href=&quot;%1&quot;&gt;GNU General Public License vers
         <translation>Biztos, hogy megszakítja?</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="104"/>
         <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on &lt;a href=&quot;%1&quot;&gt;MuseHub.com&lt;/a&gt;.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="114"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="104"/>
+        <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on MuseHub.</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="112"/>
         <source>Visit MuseHub</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="126"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="124"/>
         <source>Keep going</source>
         <translation>Folytatás</translation>
     </message>
@@ -10459,37 +10463,37 @@ Published under the &lt;a href=&quot;%1&quot;&gt;GNU General Public License vers
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="122"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="115"/>
         <source>Previous item</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="172"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="165"/>
         <source>Next item</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="263"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="256"/>
         <source>Don’t show welcome dialog on startup</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="50"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="49"/>
         <source>Enjoy free cloud storage</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="52"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="51"/>
         <source>Save your scores privately on MuseScore.com to revisit past versions and invite others to view and comment – and when you’re ready, share your music with the world.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="54"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="53"/>
         <source>View my scores online</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="42"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="41"/>
         <source>What’s new in MuseScore Studio</source>
         <translation type="unfinished"/>
     </message>
@@ -10509,42 +10513,42 @@ Published under the &lt;a href=&quot;%1&quot;&gt;GNU General Public License vers
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="44"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="43"/>
         <source>Includes essential new engraving tools, major improvements to playback, video export, dive notation for guitar, and features to speed up your workflow.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="46"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="45"/>
         <source>Watch video</source>
         <translation>Videó megtekintése</translation>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="59"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="58"/>
         <source>Install our free MuseSounds libraries</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="61"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="60"/>
         <source>Explore our collection of realistic sample libraries, including solo instruments, marching percussion, and full orchestra - available for free on MuseHub.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="63"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="62"/>
         <source>Get it on MuseHub</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="68"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="66"/>
         <source>Explore our tutorials</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="70"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="68"/>
         <source>We’ve put together a playlist of tutorials to help both beginners and experienced users get the most out of MuseScore Studio.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="72"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/welcomedialogmodel.cpp" line="70"/>
         <source>View tutorials</source>
         <translation type="unfinished"/>
     </message>
@@ -20726,7 +20730,7 @@ A 2.x verzió letöltéséhez keresse fel a &lt;a href=&quot;%1&quot;&gt;MuseSco
     <name>global</name>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/AboutDialog.qml" line="158"/>
-        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="286"/>
+        <location filename="../../src/appshell/qml/MuseScore/AppShell/WelcomeDialog.qml" line="279"/>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/InstrumentsDialog.qml" line="114"/>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/SelectMeasuresCountDialog.qml" line="107"/>
         <location filename="../../src/playback/qml/MuseScore/Playback/SoundProfilesDialog.qml" line="261"/>
@@ -20754,7 +20758,7 @@ A 2.x verzió letöltéséhez keresse fel a &lt;a href=&quot;%1&quot;&gt;MuseSco
     <message>
         <location filename="../../src/framework/cloud/qml/Muse/Cloud/CloudScoresView.qml" line="248"/>
         <location filename="../../src/framework/learn/qml/Muse/Learn/internal/Playlist.qml" line="142"/>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="202"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="206"/>
         <location filename="../../src/project/internal/deletecloudscorescenario.cpp" line="73"/>
         <location filename="../../src/project/tests/deletecloudscorescenario_tests.cpp" line="248"/>
         <source>Please check your internet connection or try again later.</source>
@@ -21245,7 +21249,7 @@ A 2.x verzió letöltéséhez keresse fel a &lt;a href=&quot;%1&quot;&gt;MuseSco
         <translation>Ez bármikor módosítható a Beállításokban</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="215"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="219"/>
         <location filename="../../src/palette/qml/MuseScore/Palette/PalettesPanel.qml" line="129"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/TitleListView.qml" line="129"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreGridItem.qml" line="384"/>
@@ -26935,7 +26939,7 @@ A Mastering MuseScore emellett egy támogató zenész közösséget is kínál, 
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="197"/>
+        <location filename="../../src/musesounds/qml/MuseScore/MuseSounds/MuseSoundsPage.qml" line="201"/>
         <source>Sorry, we are unable to load these sounds right now</source>
         <translation>Sajnos jelenleg nem tudjuk betölteni ezeket a hangokat</translation>
     </message>
@@ -26957,67 +26961,67 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="90"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="91"/>
         <source>Open MuseHub</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="92"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="93"/>
         <source>To load MuseSounds, open MuseHub and check that you’re running the latest version. Update if needed and restart your machine.
 
 If the issue persists, follow the steps at the troubleshooting link below.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="103"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="104"/>
         <source>MuseSounds could not be loaded</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="122"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="150"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="123"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="152"/>
         <source>Not now</source>
         <translation>Ne most</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="126"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="154"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="127"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="156"/>
         <source>Quit &amp; launch MuseSounds Manager</source>
         <translation>Kilépés és MuseSounds Manager indítása</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="128"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="129"/>
         <source>To apply this update, MuseScore Studio will need to close briefly and MuseSounds Manager will open. Your MuseSounds libraries won’t work until the update is complete.</source>
         <translation>A frissítés alkalmazásához a MuseScore Studio rövid időre bezárásra kerül, és megnyílik a MuseSounds Manager. MuseSounds könyvtárai a frissítés elvégeztéig nem fognak működni.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="132"/>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="161"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="134"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="163"/>
         <source>Quit &amp; launch MuseHub</source>
         <translation>Kilépés és a MuseHub indítása</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="134"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="136"/>
         <source>To apply this update, MuseScore Studio will need to close briefly and MuseHub will open. Your MuseSounds libraries won’t work until the update is complete.</source>
         <translation>A frissítés alkalmazásához a MuseScore Studio rövid időre bezárásra kerül, és megnyílik a MuseHub. MuseSounds könyvtárai a frissítés elvégeztéig nem fognak működni.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="138"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="140"/>
         <source>MuseSounds needs an update</source>
         <translation>A MuseSounds frissítésre szorul</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="156"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="158"/>
         <source>To keep MuseSounds running smoothly, MuseScore Studio needs to close briefly so MuseSounds Manager can apply the update. You’ll need to restart MuseScore Studio when the update is complete.</source>
         <translation>A MuseSounds zökkenőmentes futásához a MuseScore Studio rövid időre bezárásra kerül, amíg a MuseSounds Manager elvégzi a frissítést. A frissítés elkészülte után a MuseScore Studio újraindítására lesz szükség.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="163"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="165"/>
         <source>To keep MuseSounds running smoothly, MuseScore Studio needs to close briefly so MuseHub can apply the update. You’ll be prompted to relaunch MuseScore Studio when it’s ready.</source>
         <translation>A MuseSounds zökkenőmentes futásához a MuseScore Studio rövid időre bezárásra kerül, amíg a MuseHub elvégzi a frissítést. A frissítés elkészülte után a MuseScore Studio újraindítását a felugró ablakból végezheti.</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="168"/>
+        <location filename="../../src/musesounds/internal/musesamplercheckstatusscenario.cpp" line="170"/>
         <source>An update for MuseSounds is available</source>
         <translation>A MuseSounds újabb verziója érhető el!</translation>
     </message>
@@ -27032,7 +27036,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
         <translation>Köszönöm nem</translation>
     </message>
     <message>
-        <location filename="../../src/musesounds/internal/musesoundsconfiguration.cpp" line="62"/>
+        <location filename="../../src/musesounds/internal/musesoundsconfiguration.cpp" line="86"/>
         <source>Show occasional MuseHub promotions</source>
         <translation>Alkalmanként MuseHub-promóciók mutatása</translation>
     </message>
@@ -33757,28 +33761,28 @@ megnyitása sikertelen:
         <translation>További hangok beszerzése</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="394"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="391"/>
         <source>SoundFonts</source>
         <translation>Hangminták</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="437"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="434"/>
         <source>Bank %1, preset %2</source>
         <translation>Bank %1, előbeállítás %2</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="492"/>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="557"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="489"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="554"/>
         <source>Choose automatically</source>
         <translation>Automatikus kiválasztás</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="538"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="535"/>
         <source>Preset %1</source>
         <translation>Előre beállított %1</translation>
     </message>
     <message>
-        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="548"/>
+        <location filename="../../src/playback/qml/MuseScore/Playback/inputresourceitem.cpp" line="545"/>
         <source>Bank %1</source>
         <translation>Bank %1</translation>
     </message>
