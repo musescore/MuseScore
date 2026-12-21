@@ -42,13 +42,17 @@ LayoutPanelGroupedRowDelegate {
     bottomInset: root.rowContext.groupPadding + (root.expanded ? 0 : root.rowContext.itemSpacing)
 
     // Where the dragged group will land, the size of the collapsed group
-    dragPlaceholder: Rectangle {
-        radius: root.rowContext.groupRadius
-        color: "transparent"
-        border.width: root.rowContext.dropOutlineWidth
-        border.color: ui.theme.accentColor
+    dragPlaceholder: Item {
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -root.rowContext.groupPadding
+
+            radius: root.rowContext.groupRadius
+            color: "transparent"
+            border.width: root.rowContext.dropOutlineWidth
+            border.color: ui.theme.accentColor
+        }
     }
-    dragPlaceholderMargins: -root.rowContext.groupPadding
 
     // The group's background shows the header's state
     hasContentBackground: false

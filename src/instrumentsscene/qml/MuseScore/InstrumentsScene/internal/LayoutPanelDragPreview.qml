@@ -31,6 +31,7 @@ import MuseScore.InstrumentsScene
 Item {
     id: root
 
+    required property AbstractLayoutPanelTreeItem item
     required property LayoutPanelRowContext rowContext
     // function(type): the row delegate component for the item type
     required property var delegateFor
@@ -40,26 +41,27 @@ Item {
     opacity: 0.9
     visible: Boolean(prv.delegateItem)
 
+    onItemChanged: {
+        prv.reload()
+    }
+
     QtObject {
         id: prv
 
-        readonly property AbstractLayoutPanelTreeItem item: root.rowContext.draggedItem
-        readonly property bool isGroup: prv.item?.type === LayoutPanelItemType.SHARED_PART
+        readonly property bool isGroup: root.item?.type === LayoutPanelItemType.SHARED_PART
 
         property LayoutPanelRowDelegate delegateItem: null
 
-        onItemChanged: {
-            prv.reload()
-        }
-
         function reload() {
             prv.delegateItem?.destroy()
-            prv.delegateItem = root.delegateFor(prv.item?.type)?.createObject(root, {
+            prv.delegateItem = root.delegateFor(root.item?.type)?.createObject(root, {
                 "anchors.fill": root,
                 row: -1,
                 expanded: false,
                 hasChildren: false,
-                item: prv.item,
+                isDragged: true,
+                isDragPlaceholder: false,
+                item: root.item,
                 isInteractive: false,
                 isInCombinedGroup: false,
                 background: null,

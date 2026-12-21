@@ -973,6 +973,7 @@ void LayoutPanelTreeModel::startActiveDrag(const QModelIndex& draggedIndex)
     m_dragStartRow = draggedIndex.row();
     m_dragStartParent = dragged ? dragged->parentItem() : nullptr;
     emit draggedIndexChanged();
+    emit dataChanged(draggedIndex, draggedIndex, { IsDraggedRole });
 
     if (wasExpanded) {
         notifyExpanded(dragged);
@@ -1027,10 +1028,16 @@ bool LayoutPanelTreeModel::isDragInProgress() const
 
 void LayoutPanelTreeModel::resetDrag()
 {
+    const QModelIndex dragged = m_draggedIndex;
+
     m_draggedIndex = QPersistentModelIndex();
     m_dragStartRow = -1;
     m_dragStartParent = nullptr;
     emit draggedIndexChanged();
+
+    if (dragged.isValid()) {
+        emit dataChanged(dragged, dragged, { IsDraggedRole });
+    }
 }
 
 void LayoutPanelTreeModel::queueDragHover()
@@ -1345,6 +1352,7 @@ QVariant LayoutPanelTreeModel::data(const QModelIndex& index, int role) const
     switch (role) {
     case ItemRole: return QVariant::fromValue<AbstractLayoutPanelTreeItem*>(item);
     case ItemTypeRole: return static_cast<int>(item->type());
+    case IsDraggedRole: return m_draggedIndex == index;
     }
 
     return QVariant();
@@ -1354,7 +1362,8 @@ QHash<int, QByteArray> LayoutPanelTreeModel::roleNames() const
 {
     static const QHash<int, QByteArray> roles {
         { ItemRole, "item" },
-        { ItemTypeRole, "itemType" }
+        { ItemTypeRole, "itemType" },
+        { IsDraggedRole, "isDragged" }
     };
 
     return roles;

@@ -34,7 +34,6 @@ QtObject {
     required property NavigationPanel navigationPanel
     required property int sideMargin
 
-    property AbstractLayoutPanelTreeItem draggedItem: null
     property AbstractLayoutPanelTreeItem dropTarget: null
 
     // Not the rows' own hover: recycled rows only update it when the mouse moves

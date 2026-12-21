@@ -111,18 +111,6 @@ Item {
             root.model.dragMove(index, y, delegate?.dropTargetHeight ?? 0)
         }
 
-        function startDrag() {
-            // Esc must reach Keys.onShortcutOverride
-            if (!root.activeFocus) {
-                root.forceActiveFocus()
-            }
-
-            if (prv.pressedDelegate) {
-                prv.dragStartY = prv.pressedDelegate.mapToItem(layoutPanelTreeView.contentItem, 0, prv.pressedDelegate.topInset).y
-                root.model.startActiveDrag(prv.modelIndex(prv.pressedDelegate.row))
-            }
-        }
-
         function modelIndex(row) {
             return layoutPanelTreeView.index(row, 0)
         }
@@ -163,12 +151,20 @@ Item {
         yAxis.enabled: Boolean(prv.pressedDelegate?.isSelectable)
 
         onActiveChanged: {
-            if (rowDragHandler.active) {
-                prv.startDrag()
-            } else {
+            if (!rowDragHandler.active) {
                 prv.pressedDelegate = null
                 root.model.endActiveDrag()
+                return
             }
+
+            // Esc must reach Keys.onShortcutOverride
+            if (!root.activeFocus) {
+                root.forceActiveFocus()
+            }
+
+            const delegate = prv.pressedDelegate
+            prv.dragStartY = delegate.mapToItem(layoutPanelTreeView.contentItem, 0, delegate.topInset).y
+            root.model.startActiveDrag(prv.modelIndex(delegate.row))
         }
     }
 
@@ -243,6 +239,7 @@ Item {
 
             readonly property int inset: root.sideMargin - dragPreview.padding
 
+            item: root.model.draggedItem
             rowContext: sharedRowCtx
             delegateFor: prv.delegateFor
 
@@ -253,7 +250,7 @@ Item {
             z: 2 // above the rows
 
             // Not rowDragHandler.active: rows must exit after endActiveDrag()
-            Drag.active: Boolean(sharedRowCtx.draggedItem)
+            Drag.active: Boolean(root.model.draggedItem)
             Drag.source: dragPreview
             Drag.hotSpot.x: dragPreview.width / 2
             Drag.hotSpot.y: dragPreview.height / 2
@@ -344,7 +341,6 @@ Item {
         navigationPanel: treeNavigationPanel
         sideMargin: root.sideMargin
 
-        draggedItem: root.model.draggedItem
         dropTarget: root.model.dropTarget
         pressedItem: prv.pressedDelegate?.item ?? null
         settingsItem: settingsPopup.openedItem

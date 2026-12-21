@@ -36,6 +36,7 @@ Item {
     required property int row
     required property bool expanded
     required property bool hasChildren
+    required property bool isDragged
     required property AbstractLayoutPanelTreeItem item
     required property LayoutPanelRowContext rowContext
 
@@ -72,12 +73,13 @@ Item {
         border.width: root.rowContext.dropOutlineWidth
         border.color: ui.theme.accentColor
     }
-    property real dragPlaceholderMargins: 0
+
+    // Stands in for the dragged row in the list: content hidden
+    property bool isDragPlaceholder: root.isDragged
 
     readonly property alias isPooled: prv.isPooled
     readonly property bool isSelectable: Boolean(root.item?.isSelectable)
     readonly property bool isSelected: Boolean(root.item?.isSelected)
-    readonly property bool isDragged: root.isInteractive && Boolean(root.item) && root.item === root.rowContext.draggedItem
     readonly property bool isSettingsOpened: root.isInteractive && Boolean(root.item) && root.item === root.rowContext.settingsItem
 
     // Shows the row's settings button
@@ -114,9 +116,9 @@ Item {
     // Rows are moved live, so the placeholder follows the drag
     Loader {
         anchors.fill: contentRow
-        anchors.margins: root.dragPlaceholderMargins - root.contentPadding
+        anchors.margins: -root.contentPadding
 
-        active: root.isDragged && !root.rowContext.dropTarget
+        active: root.isDragPlaceholder && !root.rowContext.dropTarget
         visible: !prv.isPooled
 
         sourceComponent: root.dragPlaceholder
@@ -268,7 +270,7 @@ Item {
         width: root.width - 2 * (root.sideInset + root.contentPadding)
         height: root.height - root.topInset - root.bottomInset - 2 * root.contentPadding
 
-        opacity: root.isDragged ? 0 : 1
+        opacity: root.isDragPlaceholder ? 0 : 1
         visible: !prv.isPooled
 
         spacing: 2
