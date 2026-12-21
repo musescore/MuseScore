@@ -226,3 +226,46 @@ TEST_F(Engraving_VoiceSwitchingTests, voicesSwitchingGapRests)
 
     delete score;
 }
+
+TEST_F(Engraving_VoiceSwitchingTests, graceNotesOrderAfterVoiceSwitch)
+{
+    Score* score = ScoreRW::readScore(VOICESWITCHING_DATA_DIR + "voiceswitching-2.mscx");
+    ASSERT_TRUE(score);
+
+    const Fraction tick(3, 4);
+    Segment* segment = score->tick2segment(tick, true, SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    Chord* chord = toChord(segment->element(0));
+    ASSERT_TRUE(chord);
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving voice switching tests"), [&](Transaction&) {
+        score->setGraceNote(chord, 60, NoteType::ACCIACCATURA, Constants::DIVISION / 2);
+        score->setGraceNote(chord, 62, NoteType::ACCIACCATURA, Constants::DIVISION / 2);
+    });
+
+    std::vector<int> pitchesBefore;
+    for (const Chord* grace : chord->graceNotes()) {
+        pitchesBefore.push_back(grace->upNote()->pitch());
+    }
+    ASSERT_EQ(pitchesBefore.size(), 2u);
+    ASSERT_NE(pitchesBefore[0], pitchesBefore[1]);
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving voice switching tests"), [&](Transaction& tx) {
+        score->select(chord->upNote());
+        EditVoice::changeSelectedElementsVoice(tx, score, 1);
+    });
+
+    segment = score->tick2segment(tick, true, SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    EngravingItem* item = segment->element(1);
+    ASSERT_TRUE(item);
+    ASSERT_TRUE(item->isChord());
+
+    const std::vector<Chord*>& graceNotes = toChord(item)->graceNotes();
+    ASSERT_EQ(graceNotes.size(), pitchesBefore.size());
+    for (size_t i = 0; i < graceNotes.size(); ++i) {
+        EXPECT_EQ(graceNotes[i]->upNote()->pitch(), pitchesBefore[i]);
+    }
+
+    delete score;
+}
