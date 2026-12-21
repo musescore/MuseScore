@@ -3808,7 +3808,7 @@ template<muse::rcommand::TypedCommand C>
 void NotationCommandController::registerCommand(std::function<muse::Ret()> handler)
 {
     commandDispatcher()->onRequest<C>(this, [this, handler]() {
-        if (!commandsState()->commandState(C::id).enabled) {
+        if (!commandsState()->commandState(C::id).ret) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
         return handler();
@@ -3819,7 +3819,7 @@ template<muse::rcommand::TypedCommand C>
 void NotationCommandController::registerCommand(muse::Ret (NotationCommandController::* handler)())
 {
     commandDispatcher()->onRequest<C>(this, [this, handler]() {
-        if (!commandsState()->commandState(C::id).enabled) {
+        if (!commandsState()->commandState(C::id).ret) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
         return (this->*handler)();
@@ -3830,7 +3830,7 @@ template<muse::rcommand::TypedCommand C>
 void NotationCommandController::registerCommand(muse::Ret (NotationCommandController::* handler)(const C&))
 {
     commandDispatcher()->onRequest<C>(this, [this, handler](const C& command) {
-        if (!commandsState()->commandState(C::id).enabled) {
+        if (!commandsState()->commandState(C::id).ret) {
             LOGD() << "command: " << C::id.toString() << " is disabled";
             return muse::make_ret(Ret::Code::NotAllowed);
         }
@@ -3844,7 +3844,7 @@ template<muse::rcommand::HasOutput C>
 void NotationCommandController::registerRequestCommand(muse::RetVal<typename C::Output>(NotationCommandController::* handler)() const)
 {
     commandDispatcher()->onRequest<C>(this, [this, handler]() {
-        if (!commandsState()->commandState(C::id).enabled) {
+        if (!commandsState()->commandState(C::id).ret) {
             return muse::RetVal<typename C::Output>::make_ret(Ret::Code::NotAllowed);
         }
 
@@ -3858,7 +3858,7 @@ void NotationCommandController::registerRequestCommand(muse::RetVal<typename C::
                                                            const C&) const)
 {
     commandDispatcher()->onRequest<C>(this, [this, handler](const C& command) {
-        if (!commandsState()->commandState(C::id).enabled) {
+        if (!commandsState()->commandState(C::id).ret) {
             return muse::RetVal<typename C::Output>::make_ret(Ret::Code::NotAllowed);
         }
 
@@ -3877,7 +3877,7 @@ void NotationCommandController::registerCommand(const muse::rcommand::Command& c
                                                 bool (NotationCommandController::* enabler)() const)
 {
     commandDispatcher()->onRequest(this, command, [this, command, handler, enabler]() {
-        if (!commandsState()->commandState(command).enabled) {
+        if (!commandsState()->commandState(command).ret) {
             return muse::make_ret(Ret::Code::NotAllowed);
         }
 
@@ -3900,7 +3900,7 @@ void NotationCommandController::registerCommand(const muse::rcommand::Command& c
                                                 bool (NotationCommandController::* enabler)() const)
 {
     commandDispatcher()->onRequest(this, command, [this, command, handler, enabler]() {
-        if (!commandsState()->commandState(command).enabled) {
+        if (!commandsState()->commandState(command).ret) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
 
@@ -3964,7 +3964,7 @@ void NotationCommandController::registerGetCommand(const muse::rcommand::Command
                                                    std::function<muse::RetVal<muse::rcommand::Params>()> handler)
 {
     commandDispatcher()->onRequest(this, command, [this, command, handler](const rcommand::Request& request) {
-        if (!commandsState()->commandState(command).enabled) {
+        if (!commandsState()->commandState(command).ret) {
             return rcommand::make_response(request, muse::make_ret(Ret::Code::NotSupported));
         }
 
@@ -3977,7 +3977,7 @@ void NotationCommandController::registerGetCommand(const muse::rcommand::Command
                                                    muse::RetVal<muse::rcommand::Params>(NotationCommandController::* handler)() const)
 {
     commandDispatcher()->onRequest(this, command, [this, command, handler](const rcommand::Request& request) {
-        if (!commandsState()->commandState(command).enabled) {
+        if (!commandsState()->commandState(command).ret) {
             return rcommand::make_response(request, muse::make_ret(Ret::Code::NotSupported));
         }
 

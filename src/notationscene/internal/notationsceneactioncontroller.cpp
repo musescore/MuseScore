@@ -35,7 +35,7 @@ void NotationSceneActionController::registerCommandWithParams(const rcommand::Co
                                                               Ret (NotationSceneActionController::* handler)(const rcommand::Params&))
 {
     commandDispatcher()->onRequest(this, command, [this, command, handler](const rcommand::Request& request) {
-        if (!commandsState()->commandState(command).enabled) {
+        if (!commandsState()->commandState(command).ret) {
             return rcommand::make_response(request, make_ret(Ret::Code::NotSupported));
         }
 

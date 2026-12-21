@@ -56,17 +56,17 @@ SystemPageLayoutSettingsModel::SystemPageLayoutSettingsModel(QObject* parent, co
     setTitle(muse::qtrc("propertiespanel", "System & page layout"));
 
     for (const muse::rcommand::Command& command : SYSTEM_PAGE_COMMANDS) {
-        const bool enabled = commandsState()->commandState(command).enabled;
+        const bool enabled = commandsState()->commandState(command).enabled();
         m_commandsEnabledMap.emplace(command, enabled);
     }
 
     commandsState()->commandStateChanged().onReceive(this, [this](const muse::rcommand::Command& command,
                                                                   const muse::rcommand::CommandState& state) {
         auto it = m_commandsEnabledMap.find(command);
-        if (it == m_commandsEnabledMap.end() || it->second == state.enabled) {
+        if (it == m_commandsEnabledMap.end() || it->second == state.enabled()) {
             return;
         }
-        it->second = state.enabled;
+        it->second = state.enabled();
         emit commandStatesChanged();
     });
 }
