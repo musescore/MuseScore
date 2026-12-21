@@ -561,8 +561,11 @@ int pitch2JianpuOctave(int pitch, int tpc, int tonicTpc, KeyMode mode, int refer
     const int jianpu1Step = (tpc2step(tonicTpc) + jianpu1Offset) % STEP_DELTA_OCTAVE;
     const int jianpu1PitchClass = (tpc2pitch(tonicTpc) + jianpuModeIntervals(mode)[jianpu1Offset]
                                    + PITCH_DELTA_OCTAVE) % PITCH_DELTA_OCTAVE;
-    // Keep the undotted "1" in Bb3-A4 by placing Bb and B in the lower octave.
-    const int jianpu1OctaveOffset = jianpu1PitchClass > tpc2pitch(TPC_A) ? -1 : 0;
+    const int jianpu1NaturalPitch = tpc2pitch(step2tpc(jianpu1Step, AccidentalVal::NATURAL));
+    const int jianpu1Pitch = jianpu1NaturalPitch + normalizeJianpuAlteration(jianpu1PitchClass - jianpu1NaturalPitch);
+    // Keep the undotted "1" in Bb3-A4, accounting for its written note name.
+    const int jianpu1OctaveOffset = jianpu1Pitch > tpc2pitch(TPC_A) ? -1
+                                    : jianpu1Pitch < tpc2pitch(TPC_B_B) - PITCH_DELTA_OCTAVE ? 1 : 0;
     constexpr int JIANPU_BASE_OCTAVE_INDEX = 5; // C4: MIDI 60 / 12.
     const int referenceOctaveIndex = JIANPU_BASE_OCTAVE_INDEX + referenceOctaveOffset + jianpu1OctaveOffset;
     const int jianpu1AbsStep = referenceOctaveIndex * STEP_DELTA_OCTAVE + jianpu1Step;

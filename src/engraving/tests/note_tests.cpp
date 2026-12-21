@@ -751,6 +751,17 @@ TEST_F(Engraving_NoteTests, jianpuOctave)
     EXPECT_EQ(pitch2JianpuOctave(47, Tpc::TPC_B, Key::B, KeyMode::MAJOR), -1);
     EXPECT_EQ(pitch2JianpuOctave(59, Tpc::TPC_B, Key::B, KeyMode::MAJOR), 0);
     EXPECT_EQ(pitch2JianpuOctave(71, Tpc::TPC_B, Key::B, KeyMode::MAJOR), 1);
+
+    EXPECT_EQ(pitch2JianpuOctave(47, Tpc::TPC_C_B, Key::C_B, KeyMode::MAJOR), -1);
+    EXPECT_EQ(pitch2JianpuOctave(59, Tpc::TPC_C_B, Key::C_B, KeyMode::MAJOR), 0);
+    EXPECT_EQ(pitch2JianpuOctave(71, Tpc::TPC_C_B, Key::C_B, KeyMode::MAJOR), 1);
+    EXPECT_EQ(pitch2JianpuOctave(47, Tpc::TPC_C_B, Key::C_B, KeyMode::MAJOR, -1), 0);
+    EXPECT_EQ(pitch2JianpuOctave(71, Tpc::TPC_C_B, Key::C_B, KeyMode::MAJOR, +1), 0);
+
+    EXPECT_EQ(pitch2JianpuOctave(58, Tpc::TPC_C_BB, Tpc::TPC_C_BB, KeyMode::MAJOR), 0);
+    EXPECT_EQ(pitch2JianpuOctave(57, Tpc::TPC_C_BBB, Tpc::TPC_C_BBB, KeyMode::MAJOR), -1);
+    EXPECT_EQ(pitch2JianpuOctave(69, Tpc::TPC_C_BBB, Tpc::TPC_C_BBB, KeyMode::MAJOR), 0);
+    EXPECT_EQ(pitch2JianpuOctave(60, Tpc::TPC_B_S, Tpc::TPC_B_S, KeyMode::MAJOR), 0);
 }
 
 TEST_F(Engraving_NoteTests, jianpuModeMapping)
@@ -828,6 +839,14 @@ TEST_F(Engraving_NoteTests, jianpuModeMapping)
         const int minorTonic = jianpuTonicTpc(testCase.relativeMajor, KeyMode::MINOR);
         EXPECT_EQ(pitch2JianpuOctave(testCase.tonicPitch, testCase.tonicTpc, testCase.relativeMajor, KeyMode::MAJOR), 0);
         EXPECT_EQ(pitch2JianpuOctave(testCase.tonicPitch, testCase.tonicTpc, minorTonic, KeyMode::MINOR), 0);
+    }
+
+    for (KeyMode mode : { KeyMode::MAJOR, KeyMode::MINOR, KeyMode::DORIAN, KeyMode::PHRYGIAN,
+                          KeyMode::LYDIAN, KeyMode::MIXOLYDIAN, KeyMode::AEOLIAN, KeyMode::LOCRIAN }) {
+        const int tonic = jianpuTonicTpc(Key::C_B, mode);
+        EXPECT_EQ(pitch2JianpuOctave(47, Tpc::TPC_C_B, tonic, mode), -1);
+        EXPECT_EQ(pitch2JianpuOctave(59, Tpc::TPC_C_B, tonic, mode), 0);
+        EXPECT_EQ(pitch2JianpuOctave(71, Tpc::TPC_C_B, tonic, mode), 1);
     }
 }
 
