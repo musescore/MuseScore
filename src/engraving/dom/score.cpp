@@ -5511,12 +5511,14 @@ void Score::changeSelectedElementsVoice(voice_idx_t voice)
                 r->setTuplet(chord->tuplet());
                 r->setParent(s);
                 // if there were grace notes, move them
+                size_t graceIndex = 0;
                 while (!chord->graceNotes().empty()) {
                     Chord* gc = chord->graceNotes().front();
                     Chord* ngc = Factory::copyChord(*gc);
                     score->undoRemoveElement(gc);
                     ngc->setParent(dstChord);
                     ngc->setTrack(dstChord->track());
+                    ngc->setGraceIndex(graceIndex++);
                     score->undoAddElement(ngc);
                 }
                 // remove chord, replace with rest
