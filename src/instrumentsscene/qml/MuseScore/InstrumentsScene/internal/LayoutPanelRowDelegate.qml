@@ -116,12 +116,6 @@ DropArea {
         }
     }
 
-    // The gaps around the content
-    MouseArea {
-        anchors.fill: parent
-        onClicked: root.rowContext.clearSelectionRequested()
-    }
-
     Loader {
         id: backgroundLoader
 

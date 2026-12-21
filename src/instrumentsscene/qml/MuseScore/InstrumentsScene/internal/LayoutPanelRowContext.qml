@@ -54,7 +54,6 @@ QtObject {
     signal rowReleased()
 
     signal selectRequested(LayoutPanelRowDelegate delegate, bool extend)
-    signal clearSelectionRequested()
 
     signal visibilityRequested(LayoutPanelRowDelegate delegate, bool visible)
     signal expandRequested(LayoutPanelRowDelegate delegate, bool expand)

@@ -213,17 +213,13 @@ Item {
             onHoveredChanged: prv.updateHoveredItem()
         }
 
-        columnWidthProvider: function(column) {
-            return layoutPanelTreeView.width
+        // Taps not taken by a row: gaps and blank space
+        TapHandler {
+            onTapped: root.model.clearSelection()
         }
 
-        // Blank space below the last row; sits behind the rows
-        MouseArea {
-            parent: layoutPanelTreeView
-            anchors.fill: parent
-            z: -0.5
-
-            onClicked: root.model.clearSelection()
+        columnWidthProvider: function(column) {
+            return layoutPanelTreeView.width
         }
 
         LayoutPanelDragPreview {
@@ -352,10 +348,6 @@ Item {
 
         onSelectRequested: function(delegate, extend) {
             root.model.selectRow(prv.modelIndex(delegate.row), extend)
-        }
-
-        onClearSelectionRequested: {
-            root.model.clearSelection()
         }
 
         onVisibilityRequested: function(delegate, visible) {
