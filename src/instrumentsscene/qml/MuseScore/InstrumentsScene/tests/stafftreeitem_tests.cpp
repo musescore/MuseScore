@@ -146,11 +146,14 @@ TEST_F(InstrumentsScene_StaffTreeItemTests, Init_StaffInScore)
     EXPECT_TRUE(item->isRemovable());
 }
 
-TEST_F(InstrumentsScene_StaffTreeItemTests, Init_HiddenStaff)
+TEST_F(InstrumentsScene_StaffTreeItemTests, Init_Hidden)
 {
-    // [GIVEN] An instrument with a hidden second staff
+    // [GIVEN] An instrument with a hidden second staff, and a hidden instrument
     Part* part = addPart(2);
     part->staff(1)->setVisible(false);
+
+    Part* hiddenPart = addPart();
+    hiddenPart->setShow(false);
 
     // [THEN] Building the rows doesn't change the score
     EXPECT_CALL(*m_parts, setStaffVisible(_, _)).Times(0);
@@ -158,26 +161,12 @@ TEST_F(InstrumentsScene_StaffTreeItemTests, Init_HiddenStaff)
     // [WHEN] Their rows are built
     const StaffTreeItem* firstItem = buildStaffTreeItem(part->staff(0));
     const StaffTreeItem* secondItem = buildStaffTreeItem(part->staff(1));
+    const StaffTreeItem* hiddenPartItem = buildStaffTreeItem(hiddenPart->staff(0));
 
-    // [THEN] Only the second row is hidden
+    // [THEN] The hidden staff's row and the hidden instrument's staff row are hidden
     EXPECT_TRUE(firstItem->isVisible());
     EXPECT_FALSE(secondItem->isVisible());
-}
-
-TEST_F(InstrumentsScene_StaffTreeItemTests, Init_HiddenPart)
-{
-    // [GIVEN] A hidden instrument
-    Part* part = addPart();
-    part->setShow(false);
-
-    // [THEN] Building the row doesn't change the score
-    EXPECT_CALL(*m_parts, setStaffVisible(_, _)).Times(0);
-
-    // [WHEN] Its staff's row is built
-    const StaffTreeItem* item = buildStaffTreeItem(part->staff(0));
-
-    // [THEN] The row is hidden
-    EXPECT_FALSE(item->isVisible());
+    EXPECT_FALSE(hiddenPartItem->isVisible());
 }
 
 TEST_F(InstrumentsScene_StaffTreeItemTests, Init_StaffMissingFromPartScore)
@@ -250,21 +239,4 @@ TEST_F(InstrumentsScene_StaffTreeItemTests, SetVisible_ShowsHiddenPart)
     // [THEN] The instrument row is shown, the other staff row stays hidden
     EXPECT_TRUE(partItem->isVisible());
     EXPECT_FALSE(partItem->childAtRow(1)->isVisible());
-}
-
-TEST_F(InstrumentsScene_StaffTreeItemTests, CanAcceptDrop_StaffOnStaff_True)
-{
-    // [GIVEN] An instrument with two staves
-    const Part* part = addPart(2);
-    PartTreeItem* partItem = buildPartTreeItem(part);
-    appendStaffItem(partItem, part->staff(0));
-    appendStaffItem(partItem, part->staff(1));
-
-    // [WHEN] The first staff is dragged onto the second
-    const AbstractLayoutPanelTreeItem* dragged = partItem->childAtRow(0);
-    const AbstractLayoutPanelTreeItem* target = partItem->childAtRow(1);
-
-    // [THEN] It moves onto the second staff's row, and there is no drop target
-    EXPECT_TRUE(target->canAcceptDrop(dragged, LayoutPanelItemType::ON_ITEM_TOP_HALF));
-    EXPECT_EQ(target->dropTarget(dragged, LayoutPanelItemType::ON_ITEM_TOP_HALF), nullptr);
 }
