@@ -484,8 +484,15 @@ void NotationInteraction::showShadowNoteForMidiPitch(const uint8_t pitch)
 
     Segment* inputSegment = inputState.segment();
     const Staff* inputStaff = inputState.staff();
-    const Fraction tick = inputSegment->tick();
-    if (!inputSegment || !inputStaff || !tick.isValid() || inputStaff->isDrumStaff(tick) || inputStaff->isTabStaff(tick)) {
+    if (!inputSegment || !inputStaff) {
+        hideShadowNote();
+        return;
+    }
+
+    const Measure* measure = inputState.beyondScore() ? score()->lastMeasureMM() : inputSegment->measure();
+    const System* system = measure ? measure->system() : nullptr;
+    const Fraction tick = inputState.beyondScore() ? score()->endTick() : inputSegment->tick();
+    if (!system || !tick.isValid() || inputStaff->isDrumStaff(tick) || inputStaff->isTabStaff(tick)) {
         //! NOTE: Not yet compatible with drum or tab staves...
         hideShadowNote();
         return;
@@ -500,12 +507,14 @@ void NotationInteraction::showShadowNoteForMidiPitch(const uint8_t pitch)
     const ClefType clef = inputStaff->clef(tick);
     const int rLine = mu::engraving::relStep(line, clef);
 
-    const double xPos = inputSegment->canvasPos().x();
-    const double yPos = inputSegment->system()->staffCanvasYpage(inputStaff->idx()) + rLine * lineDist;
+    const double xPos = inputState.beyondScore()
+                        ? measure->canvasPos().x() + measure->ldata()->bbox().width() + score()->style().spatium()
+                        : inputSegment->canvasPos().x();
+    const double yPos = system->staffCanvasYpage(inputStaff->idx()) + rLine * lineDist;
 
     const PointF point = { xPos, yPos };
 
-    const Position position { inputSegment, inputStaff->idx(), rLine, INVALID_FRET_INDEX, point };
+    const Position position { inputSegment, inputStaff->idx(), rLine, INVALID_FRET_INDEX, point, inputState.beyondScore() };
     ShadowNoteParams params { inputState.duration(), inputState.accidentalType(), inputState.articulationIds(), position };
 
     const bool show = doShowShadowNote(shadowNote, params);
