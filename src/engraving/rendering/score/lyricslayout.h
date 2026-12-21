@@ -59,8 +59,8 @@ public:
 
     static void computeVerticalPositions(System* system, LayoutContext& ctx);
 
-    // Whether autoplace decides the item's vertical position. A dash or melisma follows its lyric's
-    // autoplace. A partial lyrics line is independent of the lyrics around it, so it follows its own.
+    // Whether autoplace decides the item's vertical position. A dash or melisma follows the autoplace of the lyric
+    // it takes its Y placement from. A partial lyrics line is independent of the lyrics around it, so it follows its own.
     static bool effectiveAutoplace(const EngravingItem* item);
 
 private:
@@ -68,8 +68,6 @@ private:
 
     static void layoutMelismaLine(LyricsLineSegment* item);
     static void layoutDashes(LyricsLineSegment* item);
-
-    static Lyrics* findNextLyrics(const ChordRest* endChordRest, int verseNumber);
 
     static void computeVerticalPositions(staff_idx_t staffIdx, System* system, LayoutContext& ctx);
     static void collectLyricsVerses(staff_idx_t staffIdx, System* system, LyricsVersesMap& lyricsVersesAbove,

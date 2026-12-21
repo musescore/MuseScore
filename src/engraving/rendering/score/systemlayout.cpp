@@ -2893,9 +2893,9 @@ bool SystemLayout::elementShouldBeCenteredBetweenStaves(const EngravingItem* ite
 
     AutoOnOff centerProperty;
     if (item->isLyricsLineSegment() && !item->isPartialLyricsLineSegment()) {
-        // A dash or melisma line belonging to a lyric has no setting of its own: it always
-        // follows that lyric. Only partial lyrics lines are configurable individually.
-        const Lyrics* lyrics = toLyricsLineSegment(item)->lyrics();
+        // A dash or melisma line belonging to a lyric has no setting of its own: it follows the syllable
+        // it takes its placement from. Only partial lyrics lines are configurable individually.
+        const Lyrics* lyrics = toLyricsLineSegment(item)->effectiveYLyrics();
         centerProperty = lyrics ? lyrics->centerBetweenStaves() : AutoOnOff::AUTO;
     } else {
         centerProperty = item->getProperty(Pid::CENTER_BETWEEN_STAVES).value<AutoOnOff>();
@@ -3272,8 +3272,8 @@ void SystemLayout::centerUnplacedItemsInGap(const Gap& gap, const System* system
 
         if (item->isLyricsLineSegment()) {
             const LyricsLineSegment* lineSegment = toLyricsLineSegment(item);
-            if (const Lyrics* yLyrics = lineSegment->ldata()->yLyrics) {
-                const double lineTargetY = centeredBaseline(yLyrics) + lineSegment->baseLineShift();
+            if (const Lyrics* placementLyrics = lineSegment->effectiveYLyrics()) {
+                const double lineTargetY = centeredBaseline(placementLyrics) + lineSegment->baseLineShift();
                 gapItem.item->mutldata()->moveY(lineTargetY - (lineSegment->ldata()->pos().y() + yOnGap));
                 continue;
             }

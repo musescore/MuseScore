@@ -24,6 +24,7 @@
 
 #include "../dom/engravingitem.h"
 #include "../dom/hairpin.h"
+#include "../dom/lyrics.h"
 #include "../dom/score.h"
 #include "../dom/slurtie.h"
 #include "../dom/spanner.h"
@@ -120,6 +121,18 @@ void EditPosition::freezeItemsPositions(Transaction&, const std::vector<Engravin
         if (item->isSlurTieSegment()) {
             SlurTieSegment* slurTieSeg = toSlurTieSegment(item);
             frozenSlurTieGrips.emplace(slurTieSeg, slurTieGripPositions(slurTieSeg));
+        }
+
+        // The segments of a frozen lyric's line with no lyric on their system (middle segments, and a melisma after
+        // a system break) follow its settings too, so they're frozen with it (they have their own offset)
+        if (item->isLyrics()) {
+            if (LyricsLine* line = toLyrics(item)->separator()) {
+                for (SpannerSegment* segment : line->spannerSegments()) {
+                    if (segment->system() && !toLyricsLineSegment(segment)->ldata()->yLyrics) {
+                        frozenItems.emplace(segment, segment->pos());
+                    }
+                }
+            }
         }
 
         if (item->isHairpinSegment()) {

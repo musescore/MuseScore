@@ -163,12 +163,10 @@ Lyrics* LyricsLine::endLyrics(int verse) const
     if (!endCR) {
         return nullptr;
     }
-    for (Lyrics* lyrics : endCR->lyrics()) {
-        if (lyrics->verse() == verse) {
-            return lyrics;
-        }
+    if (isPartialLyricsLine()) {
+        return endCR->lyrics(verse, placement());
     }
-    return nullptr;
+    return lyrics() ? endCR->lyrics(verse, lyrics()->placement()) : nullptr;
 }
 
 Sid LyricsLine::defaultPosSid() const
@@ -214,8 +212,12 @@ double LyricsLineSegment::baseLineShift() const
         return -0.5 * absoluteFromSpatium(lineWidth());
     }
 
-    Lyrics* segLyrics = lyrics();
-    return -style().styleD(Sid::lyricsDashYposRatio) * segLyrics->fontMetrics().xHeight();
+    return -style().styleD(Sid::lyricsDashYposRatio) * effectiveYLyrics()->fontMetrics().xHeight();
+}
+
+const Lyrics* LyricsLineSegment::effectiveYLyrics() const
+{
+    return ldata()->yLyrics ? ldata()->yLyrics : lyrics();
 }
 
 PropertyValue LyricsLineSegment::getProperty(Pid propertyId) const

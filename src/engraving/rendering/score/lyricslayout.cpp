@@ -351,27 +351,6 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
     }
 }
 
-Lyrics* LyricsLayout::findNextLyrics(const ChordRest* endChordRest, int verseNumber)
-{
-    if (!endChordRest) {
-        return nullptr;
-    }
-    for (Segment* segment = endChordRest->segment()->next1(SegmentType::ChordRest); segment;
-         segment = segment->next1(SegmentType::ChordRest)) {
-        if (!segment->element(endChordRest->track())) {
-            continue;
-        }
-        ChordRest* nextCR = toChordRest(segment->element(endChordRest->track()));
-        for (Lyrics* lyr : nextCR->lyrics()) {
-            if (lyr->verse() == verseNumber) {
-                return lyr;
-            }
-        }
-    }
-
-    return nullptr;
-}
-
 void LyricsLayout::createOrRemoveLyricsLine(Lyrics* item, LayoutContext& ctx)
 {
     if (item->needRemoveInvalidSegments()) {
@@ -703,9 +682,9 @@ void LyricsLayout::moveVerses(int fromVerse, int toVerse, double diff, const Lyr
 
 bool LyricsLayout::effectiveAutoplace(const EngravingItem* item)
 {
-    if (item->isLyricsLineSegment() && !item->isPartialLyricsLineSegment()) {
-        if (const Lyrics* yLyrics = toLyricsLineSegment(item)->ldata()->yLyrics) {
-            return yLyrics->autoplace();
+    if (item->isLyricsLineSegment()) {
+        if (const Lyrics* placementLyrics = toLyricsLineSegment(item)->effectiveYLyrics()) {
+            return placementLyrics->autoplace();
         }
     }
     return item->autoplace();
@@ -856,16 +835,17 @@ const Lyrics* LyricsLayout::lyricsToTakeYFrom(const LyricsLineSegment* item)
         return nullptr;
     }
 
-    const Lyrics* startLyrics = lyricsLine->lyrics();
     if (item->isSingleBeginType()) {
-        return startLyrics;
+        return lyricsLine->lyrics();
     }
 
-    const Lyrics* endLyrics = lyricsLine->isEndMelisma() ? nullptr : lyricsLine->endLyrics(item->verse());
-    if (endLyrics) {
-        return endLyrics;
+    if (lyricsLine->isEndMelisma()) {
+        return nullptr;
     }
 
-    const Lyrics* nextLyrics = findNextLyrics(lyricsLine->endChordRest(), item->verse());
-    return nextLyrics ? nextLyrics : startLyrics;
+    const Lyrics* endLyrics = lyricsLine->endLyrics(item->verse());
+    if (!endLyrics || !endLyrics->measure() || endLyrics->measure()->system() != item->system()) {
+        return nullptr;
+    }
+    return endLyrics;
 }
