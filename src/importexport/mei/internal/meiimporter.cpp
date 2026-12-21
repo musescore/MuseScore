@@ -1830,9 +1830,6 @@ bool MeiImporter::readBeam(pugi::xml_node beamNode, Measure* measure, int track,
             ++m_beamCount;
         }
     }
-    IF_ASSERT_FAILED(m_beamCount >= 2) {
-        return false;
-    }
 
     m_beamIndex = 0;
     m_beamMode = BeamMode::BEGIN;
