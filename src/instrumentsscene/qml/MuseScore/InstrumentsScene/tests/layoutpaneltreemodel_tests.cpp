@@ -3123,7 +3123,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, AddInstrumentsKeyboardShortcu
     EXPECT_TRUE(m_model->addInstrumentsKeyboardShortcut().isEmpty());
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, UngroupSharedGroup)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, HandleSharedGroupMenuItem_Ungroup_UngroupsSharedPart)
 {
     // [GIVEN] An instrument and a shared-staves group
     addPart(u"Flute");
@@ -3133,6 +3133,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, UngroupSharedGroup)
     // [THEN] The group is removed from the main score
     EXPECT_CALL(*m_masterParts, ungroupSharedPart(winds->id())).Times(1);
 
-    // [WHEN] The group is ungrouped
-    m_model->ungroupSharedGroup(winds->id().toQString());
+    // [WHEN] "Ungroup instruments" is chosen in the group's menu
+    m_model->handleSharedGroupMenuItem(winds->id().toQString(), QString("ungroup-instruments"));
 }

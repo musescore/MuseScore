@@ -33,9 +33,10 @@ LayoutPanelGroupedRowDelegate {
     id: root
 
     property bool isStaveSharingEnabled: false
+    property var menuItems: []
 
     signal combinedRequested(bool combined)
-    signal ungroupRequested()
+    signal menuItemTriggered(string itemId)
     signal menuOpenedChanged(bool opened)
 
     topInset: root.rowContext.groupPadding
@@ -105,9 +106,7 @@ LayoutPanelGroupedRowDelegate {
         navigation.row: root.row
 
         onClicked: {
-            groupMenu.toggleOpened([
-                { id: "ungroup-instruments", title: qsTrc("layoutpanel", "Ungroup instruments") }
-            ])
+            groupMenu.toggleOpened(root.menuItems)
         }
 
         StyledMenuLoader {
@@ -121,9 +120,7 @@ LayoutPanelGroupedRowDelegate {
             }
 
             onHandleMenuItem: function(itemId) {
-                if (itemId === "ungroup-instruments") {
-                    root.ungroupRequested()
-                }
+                root.menuItemTriggered(itemId)
             }
         }
     }

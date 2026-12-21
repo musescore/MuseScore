@@ -62,6 +62,7 @@ using namespace muse::uicomponents;
 static const QString REMOVE_MENU_ITEM_ID("remove");
 static const QString MOVE_TO_GROUP_MENU_ITEM_ID("move-to-group");
 static const QString NEW_GROUP_MENU_ITEM_ID("move-to-new-group");
+static const QString UNGROUP_MENU_ITEM_ID("ungroup-instruments");
 
 static const QString TREE_NAVIGATION_PANEL_NAME("LayoutPanelTree");
 
@@ -495,14 +496,21 @@ void LayoutPanelTreeModel::toggleStaveSharing(bool on)
     updateIsStaveSharingEnabled();
 }
 
-void LayoutPanelTreeModel::ungroupSharedGroup(const QString& sharedPartId)
+QVariantList LayoutPanelTreeModel::sharedGroupMenuItems() const
 {
-    INotationPartsPtr parts = m_masterNotation ? m_masterNotation->parts() : nullptr;
-    if (!parts) {
-        return;
-    }
+    return {
+        QVariantMap { { "id", UNGROUP_MENU_ITEM_ID }, { "title", muse::qtrc("layoutpanel", "Ungroup instruments") } }
+    };
+}
 
-    parts->ungroupSharedPart(ID(sharedPartId));
+void LayoutPanelTreeModel::handleSharedGroupMenuItem(const QString& sharedPartId, const QString& itemId)
+{
+    if (itemId == UNGROUP_MENU_ITEM_ID) {
+        INotationPartsPtr parts = m_masterNotation ? m_masterNotation->parts() : nullptr;
+        if (parts) {
+            parts->ungroupSharedPart(ID(sharedPartId));
+        }
+    }
 }
 
 void LayoutPanelTreeModel::setSharedGroupCombined(const QModelIndex& index, bool combined)

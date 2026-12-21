@@ -300,13 +300,14 @@ Item {
 
             rowContext: sharedRowCtx
             isStaveSharingEnabled: root.model.isStaveSharingEnabled
+            menuItems: root.model.sharedGroupMenuItems()
 
             onCombinedRequested: function(combined) {
                 root.model.setSharedGroupCombined(prv.modelIndex(sharedGroupDelegate.row), combined)
             }
 
-            onUngroupRequested: {
-                Qt.callLater(root.model.ungroupSharedGroup, sharedGroupDelegate.item.id)
+            onMenuItemTriggered: function(itemId) {
+                Qt.callLater(root.model.handleSharedGroupMenuItem, sharedGroupDelegate.item.id, itemId)
             }
 
             onMenuOpenedChanged: function(opened) {

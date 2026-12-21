@@ -122,8 +122,10 @@ public:
     Q_INVOKABLE void showOtherInstruments();
 
     Q_INVOKABLE void toggleStaveSharing(bool on);
-    Q_INVOKABLE void ungroupSharedGroup(const QString& sharedPartId);
     Q_INVOKABLE void setSharedGroupCombined(const QModelIndex& index, bool combined);
+
+    Q_INVOKABLE QVariantList sharedGroupMenuItems() const;
+    Q_INVOKABLE void handleSharedGroupMenuItem(const QString& sharedPartId, const QString& itemId);
 
     Q_INVOKABLE void toggleHideEmptyStaves(bool on);
     Q_INVOKABLE void setLayoutPanelVisible(bool visible);
