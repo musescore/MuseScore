@@ -60,6 +60,25 @@ protected:
         score->endCmd();
         return score;
     }
+
+    void removeAllPageLocks(MasterScore* score)
+    {
+        score->startCmd(TranslatableString::untranslatable("Engraving page locks tests"));
+        score->cmdSelectAll();
+        score->endCmd();
+
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving page locks tests"), [&](auto& tx) {
+            EditPageLocks::addRemovePageLocks(tx, score, 0, false);
+        });
+        ASSERT_TRUE(score->pageLocks()->allLocks().empty());
+    }
+
+    void moveSystemsToNextPage(MasterScore* score, MeasureBase* first, MeasureBase* last)
+    {
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving page locks tests"), [&](auto& tx) {
+            EditPageLocks::moveMeasuresToNextPage(tx, score, first, last);
+        });
+    }
 };
 
 TEST_F(Engraving_PageLocksTests, readLocksFromFile)
@@ -194,6 +213,77 @@ TEST_F(Engraving_PageLocksTests, moveToPreviousNext)
 
     EXPECT_TRUE(thirdMeasure->prev()->isEndOfPageLock());
     EXPECT_TRUE(thirdMeasure->isStartOfPageLock());
+
+    delete score;
+}
+
+TEST_F(Engraving_PageLocksTests, moveToNextPageAtScoreEndLocked)
+{
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(removeAllPageLocks(score));
+
+    // The file's last page has one system: lock the unlocked layout instead
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving page locks tests"), [&](auto& tx) {
+        EditPageLocks::addRemovePageLocks(tx, score, 0, true);
+    });
+
+    const Page* lastPage = score->pages().back();
+    ASSERT_GE(lastPage->systems().size(), 2u);
+    MeasureBase* lastPageStart = lastPage->firstMeasureBase();
+    MeasureBase* first = lastPage->systems().at(1)->first();
+    MeasureBase* last = lastPage->systems().back()->last();
+    ASSERT_TRUE(lastPageStart->isStartOfPageLock());
+
+    moveSystemsToNextPage(score, first, last);
+
+    EXPECT_TRUE(lastPageStart->isStartOfPageLock());
+    EXPECT_TRUE(first->prev()->isEndOfPageLock());
+    EXPECT_NE(first->page(), lastPageStart->page());
+    EXPECT_EQ(first->page(), score->pages().back());
+
+    delete score;
+}
+
+TEST_F(Engraving_PageLocksTests, moveToNextPageAtScoreEndUnlocked)
+{
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_NO_FATAL_FAILURE(removeAllPageLocks(score));
+
+    const Page* lastPage = score->pages().back();
+    ASSERT_GE(lastPage->systems().size(), 2u);
+    MeasureBase* lastPageStart = lastPage->firstMeasureBase();
+    MeasureBase* first = lastPage->systems().at(1)->first();
+    MeasureBase* last = lastPage->systems().back()->last();
+
+    moveSystemsToNextPage(score, first, last);
+
+    EXPECT_TRUE(first->prev()->pageBreak());
+    EXPECT_NE(first->page(), lastPageStart->page());
+    EXPECT_EQ(first->page(), score->pages().back());
+
+    delete score;
+}
+
+TEST_F(Engraving_PageLocksTests, moveLastPageStartToNextPage)
+{
+    MasterScore* score = ScoreRW::readScore(PAGE_LOCKS_DATA_DIR + "page_locks-1.mscx");
+    ASSERT_TRUE(score);
+
+    const Page* lastPage = score->pages().back();
+    MeasureBase* lastPageStart = lastPage->firstMeasureBase();
+    MeasureBase* lastPageEnd = lastPage->lastMeasureBase();
+    const size_t lockCount = score->pageLocks()->allLocks().size();
+
+    moveSystemsToNextPage(score, lastPageStart, lastPage->systems().front()->last());
+
+    // Nothing to move: the systems already start the last page
+    const RangeLock* lock = lastPageStart->pageLock();
+    ASSERT_TRUE(lock);
+    EXPECT_EQ(lock->startMB(), lastPageStart);
+    EXPECT_EQ(lock->endMB(), lastPageEnd);
+    EXPECT_EQ(score->pageLocks()->allLocks().size(), lockCount);
 
     delete score;
 }
