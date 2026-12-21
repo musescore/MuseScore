@@ -123,7 +123,6 @@ public:
 
     Q_INVOKABLE void toggleStaveSharing(bool on);
     Q_INVOKABLE void ungroupSharedGroup(const QString& sharedPartId);
-    Q_INVOKABLE void setSelectedSharedGroupsCombined(bool combined);
     Q_INVOKABLE void setSharedGroupCombined(const QModelIndex& index, bool combined);
 
     Q_INVOKABLE void toggleHideEmptyStaves(bool on);
@@ -142,7 +141,6 @@ public:
     Q_INVOKABLE QVariantList rowContextMenuItems() const;
     Q_INVOKABLE void handleRowContextMenuItem(const QString& itemId);
 
-    Q_INVOKABLE void changeVisibilityOfSelectedRows(bool visible);
     Q_INVOKABLE void changeVisibility(const QModelIndex& index, bool visible);
 
     Q_INVOKABLE void setExpanded(const QModelIndex& index, bool expand);
@@ -199,6 +197,7 @@ private:
     bool shouldShowSystemObjectLayers() const;
 
     void setLoadingBlocked(bool blocked);
+    QModelIndexList affectedIndexes(const QModelIndex& index) const;
 
     using PartList = std::vector<const engraving::Part*>;
     static void sortParts(PartList& parts, const PartList& referenceParts);

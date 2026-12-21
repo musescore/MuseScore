@@ -2853,7 +2853,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ToggleStaveSharing)
     EXPECT_TRUE(m_model->isStaveSharingEnabled());
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ChangeVisibilityOfSelectedRows)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ChangeVisibility_SelectedRow_HidesSelection)
 {
     // [GIVEN] Three instruments, Flute and Oboe selected
     const Part* flute = addPart(u"Flute");
@@ -2871,8 +2871,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ChangeVisibilityOfSelectedRow
     EXPECT_CALL(*m_parts, setPartVisible(oboe->id(), false));
     EXPECT_CALL(*m_parts, setPartVisible(clarinet->id(), _)).Times(0);
 
-    // [WHEN] The selected rows are hidden
-    m_model->changeVisibilityOfSelectedRows(false);
+    // [WHEN] Flute is hidden
+    m_model->changeVisibility(row(1), false);
 
     // [THEN] The panel keeps its rows
     EXPECT_FALSE(item(1)->isVisible());
@@ -2881,7 +2881,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ChangeVisibilityOfSelectedRow
     EXPECT_EQ(*resets, 0);
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetSelectedSharedGroupsCombined)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetSharedGroupCombined_SelectedRow_CombinesSelection)
 {
     // [GIVEN] An instrument and a shared-staves group that isn't combined, the group selected
     addPart(u"Flute");
@@ -2901,8 +2901,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetSelectedSharedGroupsCombin
         m_partsNotifier.changed();
     }));
 
-    // [WHEN] The selected groups are combined
-    m_model->setSelectedSharedGroupsCombined(true);
+    // [WHEN] The group is combined
+    m_model->setSharedGroupCombined(row(2), true);
 
     // [THEN] The panel keeps its rows, and the group row follows the score
     EXPECT_TRUE(sharedPartItem(2)->isCombined());

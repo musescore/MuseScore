@@ -505,24 +505,18 @@ void LayoutPanelTreeModel::ungroupSharedGroup(const QString& sharedPartId)
     parts->ungroupSharedPart(ID(sharedPartId));
 }
 
-void LayoutPanelTreeModel::setSelectedSharedGroupsCombined(bool combined)
-{
-    const QModelIndexList selectedIndices = m_selectionModel->selectedIndexes();
-    for (const QModelIndex& index : selectedIndices) {
-        setSharedGroupCombined(index, combined);
-    }
-}
-
 void LayoutPanelTreeModel::setSharedGroupCombined(const QModelIndex& index, bool combined)
 {
-    const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-    if (!item) {
-        return;
-    }
+    for (const QModelIndex& affectedIndex : affectedIndexes(index)) {
+        const AbstractLayoutPanelTreeItem* item = modelIndexToItem(affectedIndex);
+        if (!item) {
+            continue;
+        }
 
-    setLoadingBlocked(true);
-    m_notation->parts()->setSharedPartEnabled(item->id(), combined);
-    setLoadingBlocked(false);
+        setLoadingBlocked(true);
+        m_notation->parts()->setSharedPartEnabled(item->id(), combined);
+        setLoadingBlocked(false);
+    }
 }
 
 void LayoutPanelTreeModel::toggleHideEmptyStaves(bool on)
@@ -1242,22 +1236,26 @@ bool LayoutPanelTreeModel::cancelActiveDrag()
     return true;
 }
 
-void LayoutPanelTreeModel::changeVisibilityOfSelectedRows(bool visible)
+void LayoutPanelTreeModel::changeVisibility(const QModelIndex& index, bool visible)
 {
-    const QModelIndexList selectedIndexes = m_selectionModel->selectedIndexes();
-    for (const QModelIndex& index : selectedIndexes) {
-        changeVisibility(index, visible);
+    for (const QModelIndex& affectedIndex : affectedIndexes(index)) {
+        setLoadingBlocked(true);
+
+        AbstractLayoutPanelTreeItem* item = modelIndexToItem(affectedIndex);
+        item->setIsVisible(visible);
+
+        setLoadingBlocked(false);
     }
 }
 
-void LayoutPanelTreeModel::changeVisibility(const QModelIndex& index, bool visible)
+QModelIndexList LayoutPanelTreeModel::affectedIndexes(const QModelIndex& index) const
 {
-    setLoadingBlocked(true);
+    const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
+    if (item && item->isSelected()) {
+        return m_selectionModel->selectedIndexes();
+    }
 
-    AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-    item->setIsVisible(visible);
-
-    setLoadingBlocked(false);
+    return { index };
 }
 
 void LayoutPanelTreeModel::setExpanded(const QModelIndex& index, bool expand)

@@ -302,11 +302,6 @@ Item {
             isStaveSharingEnabled: root.model.isStaveSharingEnabled
 
             onCombinedRequested: function(combined) {
-                if (sharedGroupDelegate.isSelected) {
-                    root.model.setSelectedSharedGroupsCombined(combined)
-                    return
-                }
-
                 root.model.setSharedGroupCombined(prv.modelIndex(sharedGroupDelegate.row), combined)
             }
 
@@ -363,11 +358,6 @@ Item {
         }
 
         onVisibilityRequested: function(delegate, visible) {
-            if (delegate.isSelected) {
-                root.model.changeVisibilityOfSelectedRows(visible)
-                return
-            }
-
             root.model.changeVisibility(prv.modelIndex(delegate.row), visible)
         }
 
