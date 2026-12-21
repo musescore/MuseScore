@@ -132,7 +132,7 @@ Item {
 
         target: null
         xAxis.enabled: false
-        yAxis.enabled: Boolean(prv.pressedDelegate)
+        yAxis.enabled: Boolean(prv.pressedDelegate?.isSelectable)
 
         onActiveChanged: {
             if (rowDragHandler.active) {

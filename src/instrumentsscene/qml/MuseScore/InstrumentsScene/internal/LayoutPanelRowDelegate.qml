@@ -53,6 +53,7 @@ DropArea {
 
     // Takes drops and navigation
     property bool isInteractive: true
+    property bool isClickable: root.isSelectable
 
     property bool hasContentBackground: true
     property color contentBackgroundColor: ui.theme.backgroundPrimaryColor
@@ -84,6 +85,8 @@ DropArea {
 
     readonly property NavigationPanel navigationPanel: root.isInteractive ? root.rowContext.navigationPanel : null
 
+    signal clicked()
+
     function contentContains(position) {
         return contentRow.contains(contentRow.mapFromItem(root, position))
     }
@@ -114,7 +117,7 @@ DropArea {
         readonly property bool isPressed: Boolean(contentLoader.item?.mouseArea.pressed)
         readonly property bool isHovered: root.isInteractive && Boolean(root.item) && root.item === root.rowContext.hoveredItem
 
-        readonly property bool usesRowHighlight: root.hasContentBackground && root.isSelectable
+        readonly property bool usesRowHighlight: root.hasContentBackground && root.isClickable
 
         function dropPosition(drag) {
             if (drag.y >= root.dropTargetHeight) {
@@ -179,11 +182,14 @@ DropArea {
                 if (root.isSelectable) {
                     root.rowContext.selectRequested(root, false)
                 }
+
+                root.clicked()
             }
 
             mouseArea.propagateComposedEvents: true
 
-            mouseArea.acceptedButtons: root.isSelectable ? Qt.LeftButton | Qt.RightButton : Qt.NoButton
+            mouseArea.acceptedButtons: root.isSelectable ? Qt.LeftButton | Qt.RightButton
+                                                         : root.isClickable ? Qt.LeftButton : Qt.NoButton
             mouseArea.onClicked: function(mouse) {
                 if (mouse.button === Qt.RightButton) {
                     const pos = control.mouseArea.mapToItem(root, mouse.x, mouse.y)
@@ -194,6 +200,8 @@ DropArea {
                 if (root.isSelectable) {
                     root.rowContext.selectRequested(root, mouse.modifiers === Qt.ShiftModifier)
                 }
+
+                root.clicked()
             }
             mouseArea.onDoubleClicked: function(mouse) {
                 if (mouse.button === Qt.LeftButton && root.hasChildren) {

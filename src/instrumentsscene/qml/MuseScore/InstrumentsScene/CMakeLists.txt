@@ -64,7 +64,6 @@ qt_add_qml_module(instrumentsscene_qml
         internal/InstrumentsView.qml
         internal/LayoutControlPanel.qml
         internal/LayoutPanelAddButton.qml
-        internal/LayoutPanelAddStaffButton.qml
         internal/LayoutPanelAddStaffDelegate.qml
         internal/LayoutPanelDragPreview.qml
         internal/LayoutPanelGroupedRowDelegate.qml
