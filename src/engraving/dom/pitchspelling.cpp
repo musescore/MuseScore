@@ -555,14 +555,19 @@ int pitch2JianpuOctave(int pitch, int tpc, int tonicTpc, KeyMode mode, int refer
     tonicTpc = clampEnharmonic(tonicTpc);
     tpc = clampEnharmonic(tpc);
     const int noteOctave = (clampPitchOctaved(pitch) - int(tpc2alter(tpc))) / PITCH_DELTA_OCTAVE;
-    const int absStep = noteOctave * STEP_DELTA_OCTAVE + tpc2step(tpc);
+    const int noteAbsStep = noteOctave * STEP_DELTA_OCTAVE + tpc2step(tpc);
+    // Diatonic offset from the mode tonic to Jianpu "1" (e.g. offset is 2 from A to C in A minor).
+    const int jianpu1Offset = (STEP_DELTA_OCTAVE - jianpuModeDegreeOffset(mode)) % STEP_DELTA_OCTAVE;
+    const int jianpu1Step = (tpc2step(tonicTpc) + jianpu1Offset) % STEP_DELTA_OCTAVE;
+    const int jianpu1PitchClass = (tpc2pitch(tonicTpc) + jianpuModeIntervals(mode)[jianpu1Offset]
+                                   + PITCH_DELTA_OCTAVE) % PITCH_DELTA_OCTAVE;
+    // Keep the undotted "1" in Bb3-A4 by placing Bb and B in the lower octave.
+    const int jianpu1OctaveOffset = jianpu1PitchClass > tpc2pitch(TPC_A) ? -1 : 0;
     constexpr int JIANPU_BASE_OCTAVE_INDEX = 5; // C4: MIDI 60 / 12.
-    const int referenceOctaveIndex = JIANPU_BASE_OCTAVE_INDEX + referenceOctaveOffset;
-    const int tonicAbsStep = referenceOctaveIndex * STEP_DELTA_OCTAVE + tpc2step(tonicTpc);
-    const int degreeOneOffset = (STEP_DELTA_OCTAVE - jianpuModeDegreeOffset(mode)) % STEP_DELTA_OCTAVE;
-    const int relativeStep = absStep - tonicAbsStep - degreeOneOffset;
-    return relativeStep >= 0 ? relativeStep / STEP_DELTA_OCTAVE
-           : (relativeStep - STEP_DELTA_OCTAVE + 1) / STEP_DELTA_OCTAVE;
+    const int referenceOctaveIndex = JIANPU_BASE_OCTAVE_INDEX + referenceOctaveOffset + jianpu1OctaveOffset;
+    const int jianpu1AbsStep = referenceOctaveIndex * STEP_DELTA_OCTAVE + jianpu1Step;
+    const int relativeStep = noteAbsStep - jianpu1AbsStep;
+    return relativeStep >= 0 ? relativeStep / STEP_DELTA_OCTAVE : (relativeStep + 1) / STEP_DELTA_OCTAVE - 1;
 }
 
 int pitch2JianpuOctave(int pitch, int tpc, Key key, KeyMode mode, int referenceOctaveOffset)
