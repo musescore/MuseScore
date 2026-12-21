@@ -40,7 +40,7 @@ else()
     message(STATUS "Using muse_deps nlohmann_json from ${NLOHMANN_JSON_PREFIX}")
     message(STATUS "Using muse_deps json_schema_validator from ${JSON_SCHEMA_VALIDATOR_PREFIX}")
 
-    set(MNXDOM_GIT_TAG 1e043d82887482323772f4d13cd2f32ebd786a21)
+    set(MNXDOM_GIT_TAG e02cc4d47c27bfc8fe1436f1e40d7bfe22324108)
     string(SUBSTRING "${MNXDOM_GIT_TAG}" 0 7 MNXDOM_GIT_COMMIT)
     FetchContent_Declare(
         mnxdom
@@ -68,6 +68,7 @@ target_sources(iex_mnx PRIVATE
     internal/mnxconfiguration.h
     internal/import/mnximporter.cpp
     internal/import/mnximporter.h
+    internal/import/mnximportinstruments.cpp
     internal/import/mnximportmarkings.cpp
     internal/import/mnximportpartmeasures.cpp
     internal/shared/mnxformattedtext.cpp

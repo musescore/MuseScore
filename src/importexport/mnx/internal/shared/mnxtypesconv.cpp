@@ -254,9 +254,8 @@ std::optional<mnx::part::Clef::Required> toMnxClef(ClefType clefType)
 
 std::optional<std::string> toMnxClefGlyph(ClefType clefType)
 {
-    // MNX names no default glyph for a percussion clef. ClefType::PERC draws SMuFL's standard
-    // form, unpitchedPercussionClef1, so only PERC2 needs its glyph spelled out.
-    if (clefType == ClefType::PERC2) {
+    // MNX names no default glyph for a percussion clef, so the glyph says which of SMuFL's forms it is.
+    if (clefType == ClefType::PERC || clefType == ClefType::PERC2) {
         return std::string(SymNames::nameForSymId(ClefInfo::symId(clefType)).ascii());
     }
     return std::nullopt;
