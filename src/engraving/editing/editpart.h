@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <set>
+
 #include "staffconfig.h"
 #include "transaction/undoablecommand.h"
 
@@ -364,7 +366,9 @@ private:
     static std::vector<Part*> removeMissingParts(Transaction& tx, Score* score, const std::vector<PartEntry>& entries);
     static std::vector<Part*> insertNewParts(Transaction& tx, Score* score, const std::vector<PartEntry>& entries, const KeyList& keyList);
     static std::vector<int> resolveInstrumentNumbers(const std::vector<PartEntry>& entries,
-                                                     const std::vector<const InstrumentTemplate*>& insertionTemplates);
+                                                     const std::vector<const InstrumentTemplate*>& insertionTemplates,
+                                                     const std::set<String>& renumberedIds);
+    static void renumberInstruments(Transaction& tx, Score* score, const std::set<String>& instrumentIds);
     static void updateSoloist(Transaction& tx, Score* score, const std::vector<PartEntry>& entries);
     static void sortParts(Transaction& tx, Score* score, const std::vector<PartEntry>& entries);
     static void sortStaves(Transaction& tx, Score* score, const std::vector<Part*>& orderedParts);

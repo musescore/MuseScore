@@ -368,6 +368,38 @@ TEST_F(Engraving_EditPartTests, RemoveParts_ExcerptScore_KeepsMaster)
     delete score;
 }
 
+TEST_F(Engraving_EditPartTests, RemoveParts_SameInstruments_RenumbersThem)
+{
+    // [GIVEN] Flutes 1-3 and a piano
+    MasterScore* score = createMasterScore({ u"flute", u"flute", u"flute", u"piano" });
+    const std::vector<Part*> parts = score->parts();
+    ASSERT_EQ(parts.size(), 4u);
+
+    for (int i = 0; i < 3; ++i) {
+        parts.at(i)->setNumber(i + 1);
+    }
+
+    // [WHEN] Flute 2 is removed
+    edit(score, [score, &parts](Transaction& tx) {
+        EditPart::removeParts(tx, score, { parts.at(1) });
+    });
+
+    // [THEN] The flutes left are 1 and 2, the piano isn't numbered
+    EXPECT_EQ(parts.at(0)->number(), 1);
+    EXPECT_EQ(parts.at(2)->number(), 2);
+    EXPECT_EQ(parts.at(3)->number(), 0);
+
+    // [WHEN] Undo
+    undo(score);
+
+    // [THEN] The numbers are back
+    EXPECT_EQ(parts.at(0)->number(), 1);
+    EXPECT_EQ(parts.at(1)->number(), 2);
+    EXPECT_EQ(parts.at(2)->number(), 3);
+
+    delete score;
+}
+
 TEST_F(Engraving_EditPartTests, RemoveStaves_MasterScore_UpdatesExcerpts)
 {
     // [GIVEN] Flute and piano, with a part score of the piano
