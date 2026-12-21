@@ -561,6 +561,11 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
         return false;
     }
 
+    // The MNX part being exported has a kit only if its instrument uses a drumset (see exportDrumsetKit).
+    const Chord* chord = toChord(chordRest);
+    const Instrument* instrument = m_currentSplitPart ? m_currentSplitPart->instrument : chord->part()->instrument(chord->tick());
+    const Drumset* drumset = instrument && instrument->useDrumset() ? instrument->drumset() : nullptr;
+
     auto appendKitNote = [&](mnx::Array<MnxKitNote>& mnxKitNotes, Note* note) -> bool {
         const int pitch = note->pitch();
         if (!pitchIsValid(pitch)) {
@@ -570,8 +575,7 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
         const std::string kitId = "drum-midi-" + std::to_string(pitch);
         auto mnxKitNote = mnxKitNotes.append(kitId);
         m_mnxDocument.assignId(mnxKitNote, getOrAssignEID(note).toStdString());
-        const Drumset* drumset = note->part()->instrument(note->tick())->drumset();
-        exportNotehead(mnxKitNote, note, drumset ? drumset->noteHead(pitch) : NoteHeadGroup::HEAD_NORMAL);
+        exportNotehead(mnxKitNote, note, drumset->noteHead(pitch));
         createTies(mnxKitNote, note);
         exportEnclosure(mnxKitNote, note);
         return true;
@@ -597,23 +601,19 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
         return true;
     };
 
-    const Chord* chord = toChord(chordRest);
     const std::vector<Note*>& chordNotes = chord->notes();
     IF_ASSERT_FAILED(!chordNotes.empty()) {
         LOGW() << "Skipping chord event with no notes.";
         return false;
     }
 
-    const Staff* staff = chord->staff();
-    const bool isDrumset = staff && staff->isDrumStaff(chord->tick());
-    if (isDrumset) {
+    if (drumset) {
         // Only the drumset's pitches have kit components. MNX lets a kit part also hold pitched
         // notes, and that is how the importer brings in any other note, so export it that way.
-        const Drumset* drumset = chord->part()->instrument(chord->tick())->drumset();
         std::vector<Note*> kitNotes;
         std::vector<Note*> pitchedNotes;
         for (Note* note : chordNotes) {
-            const bool isKitNote = drumset && pitchIsValid(note->pitch()) && drumset->isValid(note->pitch());
+            const bool isKitNote = pitchIsValid(note->pitch()) && drumset->isValid(note->pitch());
             (isKitNote ? kitNotes : pitchedNotes).push_back(note);
         }
         bool hasNote = false;
@@ -701,26 +701,29 @@ void MnxExporter::createBeam(ExportContext& ctx, ChordRest* chordRest)
     if (!beam) {
         return;
     }
-    // A beam across an instrument change is split: each MNX part beams the events it holds, if
-    // there are at least two of them. The chords of a two-chord tremolo are left out: MuseScore
-    // keeps them in a beam, but MNX writes them as a multi-note tremolo, which is never beamed.
-    size_t currentCount = 0;
+    // A beam is written as one MNX beam for each run of consecutive events in it that the MNX part
+    // holds, if the run has at least two events. Events of another instrument's part break a run, and
+    // so do the chords of a two-chord tremolo: MuseScore keeps them in a beam, but MNX writes them as a
+    // multi-note tremolo, which is never beamed. This call writes the run that starts with chordRest.
     std::vector<ChordRest*> elements;
+    bool runStarted = false;
+    bool previousKept = false;
     for (ChordRest* element : beam->elements()) {
-        if (!element || !isCurrentChordRest(element)) {
-            continue;
+        const bool kept = element && isCurrentChordRest(element) && !(element->isChord() && toChord(element)->tremoloTwoChord());
+        if (!runStarted) {
+            runStarted = element == chordRest && kept && !previousKept;
         }
-        ++currentCount;
-        if (!element->isChord() || !toChord(element)->tremoloTwoChord()) {
+        if (runStarted) {
+            if (!kept) {
+                break;
+            }
             elements.push_back(element);
         }
-    }
-    if (elements.empty() || elements.front() != chordRest) {
-        return;
+        previousKept = kept;
     }
     if (elements.size() < 2) {
-        if (currentCount < beam->elements().size()) {
-            LOGI() << "Skipping the part of a beam left with one event by an instrument change.";
+        if (!elements.empty() && elements.size() < beam->elements().size()) {
+            LOGI() << "Skipping the part of a beam left with one event by an instrument change or tremolo.";
         }
         return;
     }

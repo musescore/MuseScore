@@ -894,6 +894,25 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
         return !combined || isPlaying(mnxPart.value(), measure->tick() + toMuseScoreFraction(start),
                                       measure->tick() + toMuseScoreFraction(start + duration));
     };
+    // Keeps a rest that is not played in its entirety for importCrossingRests, with the stretches of it in which
+    // its part is played.
+    const auto recordCrossingRest = [&](CrossingRest crossingRest) {
+        const Fraction from = measure->tick() + toMuseScoreFraction(crossingRest.startTick);
+        const Fraction to = from + toMuseScoreFraction(crossingRest.duration);
+        for (const InstrumentRun& run : importedPartFor(mnxPart.value()).runs) {
+            if (run.mnxPartIdx != mnxPart->calcArrayIndex()) {
+                continue;
+            }
+            const Fraction playedFrom = std::max(from, run.from);
+            const Fraction playedTo = run.to ? std::min(to, run.to.value()) : to;
+            if (playedFrom < playedTo) {
+                crossingRest.playedRanges.emplace_back(playedFrom, playedTo);
+            }
+        }
+        if (!crossingRest.playedRanges.empty()) {
+            m_crossingRests.push_back(std::move(crossingRest));
+        }
+    };
 
     mnx::util::SequenceWalkHooks hooks;
     hooks.onFullMeasure = [&](const mnx::Sequence&,
@@ -902,26 +921,13 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
                               const mnx::FractionValue& actualDuration,
                               mnx::util::SequenceWalkContext&) {
         if (!isPlayed(startTick, actualDuration)) {
+            recordCrossingRest({ mnxFullMeasureRest, curTrackIdx, startTick, actualDuration, {} });
             return true;
         }
-        Segment* segment = measure->getSegmentR(SegmentType::ChordRest, toMuseScoreFraction(startTick));
-        Rest* rest = Factory::createRest(segment, TDuration(DurationType::V_MEASURE));
-        rest->setDurationType(TDuration(DurationType::V_MEASURE));
-        rest->setTrack(curTrackIdx);
-        Staff* staff = m_score->staff(track2staff(curTrackIdx));
-        IF_ASSERT_FAILED(staff) {
-            LOGE() << "Unable to resolve staff for full-measure rest at " << sequence.pointer().to_string();
-            delete rest;
-            return true;
+        if (Rest* rest = createFullMeasureRest(mnxFullMeasureRest, measure, curTrackIdx)) {
+            lastCR = rest;
+            insertedCR = true;
         }
-        rest->setTicks(measure->stretchedLen(staff));
-        segment->add(rest);
-        importEnclosure(mnxFullMeasureRest, rest);
-        if (mnxFullMeasureRest.fermata()) {
-            importFermata(mnxFullMeasureRest.fermata().value(), rest);
-        }
-        lastCR = rest;
-        insertedCR = true;
         return true;
     };
     hooks.onItem = [&](const mnx::sequence::SequenceContentObject& item, const mnx::FractionValue& startDuration,
@@ -991,13 +997,7 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
         }
         if (!isPlayed(startTick, actualDuration)) {
             if (event.rest() && ctx.timeRatio == mnx::FractionValue(1)) {
-                const Fraction from = measure->tick() + toMuseScoreFraction(startTick);
-                const Fraction to = from + toMuseScoreFraction(actualDuration);
-                if (const InstrumentRun* run = instrumentRunAt(mnxPart.value(), from)) {
-                    m_crossingRests.push_back({ event, curTrackIdx, startTick, actualDuration, from, run->to.value_or(to) });
-                } else if (const InstrumentRun* endRun = instrumentRunAt(mnxPart.value(), to - Fraction::eps())) {
-                    m_crossingRests.push_back({ event, curTrackIdx, startTick, actualDuration, endRun->from, to });
-                }
+                recordCrossingRest({ event, curTrackIdx, startTick, actualDuration, {} });
             }
             pendingNext.clear();
             return true;
@@ -1223,6 +1223,31 @@ void MnxImporter::fillMeasure(const Part* part, Measure* measure)
         // The instrument may use fewer staves than the part has.
         measure->checkMeasure(staffIdx);
     }
+}
+
+//---------------------------------------------------------
+//   createFullMeasureRest
+//   Create a full-measure rest from an MNX one, with its enclosure and fermata.
+//---------------------------------------------------------
+
+Rest* MnxImporter::createFullMeasureRest(const mnx::sequence::FullMeasureRest& mnxFullMeasureRest, Measure* measure, track_idx_t track)
+{
+    Staff* staff = m_score->staff(track2staff(track));
+    IF_ASSERT_FAILED(staff) {
+        LOGE() << "Unable to resolve staff for full-measure rest at " << mnxFullMeasureRest.pointer().to_string();
+        return nullptr;
+    }
+    Segment* segment = measure->getSegmentR(SegmentType::ChordRest, Fraction(0, 1));
+    Rest* rest = Factory::createRest(segment, TDuration(DurationType::V_MEASURE));
+    rest->setDurationType(TDuration(DurationType::V_MEASURE));
+    rest->setTrack(track);
+    rest->setTicks(measure->stretchedLen(staff));
+    segment->add(rest);
+    importEnclosure(mnxFullMeasureRest, rest);
+    if (mnxFullMeasureRest.fermata()) {
+        importFermata(mnxFullMeasureRest.fermata().value(), rest);
+    }
+    return rest;
 }
 
 //---------------------------------------------------------
@@ -1671,6 +1696,9 @@ void MnxImporter::createOttavas(const mnx::part::Measure& mnxMeasure, Measure* m
             const std::optional<Fraction> instrumentEnd = instrumentRunAt(part.value(), startTick)->to;
             const bool endsWithInstrument = instrumentEnd && endTick >= instrumentEnd.value();
             if (endsWithInstrument) {
+                if (endTick > instrumentEnd.value()) {
+                    LOGW() << "Ottava runs past an instrument change and is cut there: " << mnxOttava.pointer().to_string();
+                }
                 endTick = instrumentEnd.value();
             }
             bool endsOnBarline = false;

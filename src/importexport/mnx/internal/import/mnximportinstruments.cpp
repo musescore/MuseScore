@@ -21,6 +21,7 @@
  */
 #include <algorithm>
 #include <optional>
+#include <variant>
 #include <vector>
 
 #include "mnximporter.h"
@@ -262,14 +263,14 @@ void MnxImporter::createInstrumentChangeClefs(const ImportedPart& importedPart, 
 //   importCrossingRests
 //---------------------------------------------------------
 
-// Imports rests that start before an instrument change and end after it. Such a rest is skipped when its
-// part's music is imported, because it lies partly where the performer plays another part. This runs
-// after all the parts that play in the measure have been imported, so it can see what the other part put
-// in the same voice:
-// - if the other part left that voice empty, or put only spaces there, the whole rest is imported, and
-//   the spaces are removed.
-// - otherwise, a rest is written only for the portion that lies within its own part's range. If that takes
-//   more than one rest, a fermata goes on the last of them.
+// Imports rests, including full-measure rests, that an instrument change falls within. Such a rest is skipped
+// when its part's music is imported, because it lies partly where the performer plays another part. This runs
+// after all the parts that play in the measure have been imported, so it can see what the other part put in
+// the same voice:
+// - if the other part left that voice empty, or put only spaces there, the entire rest is imported, and the
+//   spaces are removed.
+// - otherwise, rests are written for each stretch in which its own part is played and the voice holds only
+//   spaces. A fermata goes on the last of them.
 void MnxImporter::importCrossingRests(Measure* measure)
 {
     // The spaces in a track between two ticks, or nullopt if anything else is there.
@@ -306,30 +307,48 @@ void MnxImporter::importCrossingRests(Measure* measure)
 
     std::vector<CrossingRest> crossingRests;
     std::swap(crossingRests, m_crossingRests);
+    // fillMeasure reads which voices were imported.
+    const auto markImported = [&](track_idx_t track) {
+        m_importedVoices[track2staff(track)][track2voice(track)] = true;
+    };
     for (const CrossingRest& crossingRest : crossingRests) {
         const Fraction from = measure->tick() + toMuseScoreFraction(crossingRest.startTick);
         const Fraction to = from + toMuseScoreFraction(crossingRest.duration);
-        const std::string key = crossingRest.event.pointer().to_string();
+        const std::string key = std::visit([](const auto& rest) { return rest.pointer().to_string(); }, crossingRest.rest);
+        const std::optional<mnx::Fermata> fermata = std::visit([](const auto& rest) { return rest.fermata(); }, crossingRest.rest);
         if (const auto spaces = spacesIn(crossingRest.track, from, to)) {
             removeSpaces(spaces.value());
-            if (ChordRest* cr = importEvent(crossingRest.event, crossingRest.track, measure, crossingRest.startTick,
-                                            crossingRest.duration, nullptr, nullptr)) {
-                if (crossingRest.event.fermata()) {
-                    importFermata(crossingRest.event.fermata().value(), cr);
+            ChordRest* cr = nullptr;
+            if (const auto* fullMeasureRest = std::get_if<mnx::sequence::FullMeasureRest>(&crossingRest.rest)) {
+                cr = createFullMeasureRest(*fullMeasureRest, measure, crossingRest.track);
+            } else if (const auto* event = std::get_if<mnx::sequence::Event>(&crossingRest.rest)) {
+                cr = importEvent(*event, crossingRest.track, measure, crossingRest.startTick, crossingRest.duration, nullptr, nullptr);
+                if (cr && fermata) {
+                    importFermata(fermata.value(), cr);
                 }
             }
-        } else if (const auto playedSpaces = spacesIn(crossingRest.track, crossingRest.playedFrom, crossingRest.playedTo)) {
-            removeSpaces(playedSpaces.value());
-            const std::vector<Rest*> rests = m_score->setRests(crossingRest.playedFrom, crossingRest.track,
-                                                               crossingRest.playedTo - crossingRest.playedFrom, true, nullptr, false);
-            if (!rests.empty()) {
-                m_mnxEventToCR.emplace(key, rests.front());
-                if (crossingRest.event.fermata()) {
-                    importFermata(crossingRest.event.fermata().value(), rests.back());
-                }
+            if (cr) {
+                markImported(crossingRest.track);
             }
-        } else {
-            LOGI() << "Skipping a rest where another part's music lies: " << key;
+            continue;
+        }
+        std::vector<Rest*> restored;
+        for (const auto& [playedFrom, playedTo] : crossingRest.playedRanges) {
+            if (const auto playedSpaces = spacesIn(crossingRest.track, playedFrom, playedTo)) {
+                removeSpaces(playedSpaces.value());
+                const std::vector<Rest*> rests = m_score->setRests(playedFrom, crossingRest.track, playedTo - playedFrom, true, nullptr,
+                                                                   false);
+                restored.insert(restored.end(), rests.begin(), rests.end());
+            } else {
+                LOGI() << "Skipping part of a rest where another part's music lies: " << key;
+            }
+        }
+        if (!restored.empty()) {
+            markImported(crossingRest.track);
+            m_mnxEventToCR.emplace(key, restored.front());
+            if (fermata) {
+                importFermata(fermata.value(), restored.back());
+            }
         }
     }
 }

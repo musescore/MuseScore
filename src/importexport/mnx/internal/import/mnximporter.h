@@ -26,6 +26,7 @@
 #include <memory>
 #include <optional>
 #include <unordered_map>
+#include <variant>
 #include <vector>
 
 #include "engraving/types/propertyvalue.h"
@@ -116,14 +117,14 @@ private:
         std::vector<InstrumentRun> runs; // never empty, in score order, without gaps
     };
 
-    // A rest that lasts across an instrument change at either end of its part's stretch.
+    // A rest skipped where its part is imported, because the performer plays another part for some of it.
     struct CrossingRest {
-        mnx::sequence::Event event;
+        std::variant<mnx::sequence::Event, mnx::sequence::FullMeasureRest> rest;
         engraving::track_idx_t track{};
         mnx::FractionValue startTick;
         mnx::FractionValue duration;
-        engraving::Fraction playedFrom; // the part of the rest within its part's stretch, [playedFrom, playedTo)
-        engraving::Fraction playedTo;
+        // The stretches of the rest in which its part is played, each [from, to), in time order.
+        std::vector<std::pair<engraving::Fraction, engraving::Fraction> > playedRanges;
     };
 
     // settings
@@ -174,6 +175,8 @@ private:
     void importSequences(const mnx::Part& mnxPart, const mnx::part::Measure& partMeasure, engraving::Measure* measure);
     void fillMeasure(const engraving::Part* part, engraving::Measure* measure);
     void createHiddenMeasureRest(engraving::Measure* measure, engraving::staff_idx_t staffIdx);
+    engraving::Rest* createFullMeasureRest(const mnx::sequence::FullMeasureRest& mnxFullMeasureRest, engraving::Measure* measure,
+                                           engraving::track_idx_t track);
     bool importNonGraceEvents(const mnx::Sequence& sequence, engraving::Measure* measure, engraving::track_idx_t curTrackIdx,
                               GraceNeighborsMap& graceNeighbors);
     void updateLyricLineUsageForEvent(const mnx::sequence::Event& event, const mnx::Sequence& sequence, engraving::Measure* measure,

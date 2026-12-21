@@ -203,8 +203,8 @@ using PrevailingClefs = std::vector<std::optional<std::pair<ClefType, bool> > >;
 // part starts with the staff's opening clef, because MNX requires one. Where a part starts
 // playing again after another instrument's part, the clef in effect there is written unless it
 // is already the part's clef.
-static void appendClefsForMeasure(const Part* part, const Measure* measure, mnx::part::Measure& mnxMeasure,
-                                  const std::vector<MnxTickRange>& active, PrevailingClefs& prevailing)
+static void appendClefsForMeasure(const Part* part, const Instrument* instrument, const Measure* measure,
+                                  mnx::part::Measure& mnxMeasure, const std::vector<MnxTickRange>& active, PrevailingClefs& prevailing)
 {
     const size_t staves = part->nstaves();
     const TrackRange trackRange = part->trackRange();
@@ -223,6 +223,16 @@ static void appendClefsForMeasure(const Part* part, const Measure* measure, mnx:
     // change with no clef there, so the current clef is repeated to carry the change.
     const Measure* prev = measure->prevMeasure();
     const bool isFirstMeasure = !prev;
+    // The opening clef of a part whose staff opens with a clef MNX cannot write, such as a tab clef, is the
+    // instrument's own clef, or else a treble clef.
+    const auto writableOpeningClef = [&](ClefType clefType, size_t staffIdx) {
+        if (toMnxClef(clefType)) {
+            return clefType;
+        }
+        const ClefTypeList clefs = instrument->clefType(staffIdx);
+        const ClefType ownClef = part->score()->style().styleB(Sid::concertPitch) ? clefs.concertClef : clefs.transposingClef;
+        return toMnxClef(ownClef) ? ownClef : ClefType::G;
+    };
     const bool activeAtStart = activeAt(active, measure->tick());
     const bool reentersAtStart = activeAtStart && !isFirstMeasure && !activeJustBefore(active, measure->tick());
     for (track_idx_t track = trackRange.startTrack; track < trackRange.endTrack; track += VOICES) {
@@ -234,12 +244,13 @@ static void appendClefsForMeasure(const Part* part, const Measure* measure, mnx:
         }
         const bool showClef = staffType->genClef();
         if (const Clef* clef = clefAtMeasureStart(measure, track)) {
-            pending.push_back({ clef->clefType(), staffIdx, Fraction(0, 1), !clef->visible() || !showClef, false });
+            const ClefType clefType = isFirstMeasure ? writableOpeningClef(clef->clefType(), staffIdx) : clef->clefType();
+            pending.push_back({ clefType, staffIdx, Fraction(0, 1), !clef->visible() || !showClef, false });
             continue;
         }
         if (isFirstMeasure) {
             // MNX requires every part to start with a clef, including one whose instrument plays only later.
-            pending.push_back({ staff->clef(measure->tick()), staffIdx, Fraction(0, 1), !showClef, false });
+            pending.push_back({ writableOpeningClef(staff->clef(measure->tick()), staffIdx), staffIdx, Fraction(0, 1), !showClef, false });
             continue;
         }
         const StaffType* prevStaffType = prev ? staff->staffType(prev->tick()) : nullptr;
@@ -1304,7 +1315,7 @@ void MnxExporter::createPartMeasures(const Part* part, mnx::Part& mnxPart)
             continue;
         }
 
-        appendClefsForMeasure(part, measure, mnxMeasure, active, prevailingClefs);
+        appendClefsForMeasure(part, m_currentSplitPart->instrument, measure, mnxMeasure, active, prevailingClefs);
         if (active.empty()) {
             continue;
         }

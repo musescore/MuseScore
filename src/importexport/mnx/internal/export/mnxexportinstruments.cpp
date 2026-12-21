@@ -238,7 +238,8 @@ std::string MnxExporter::splitPartId(const Part* part, const SplitPart& split, s
 // In MNX, a performer's parts may overlap in any way, but a performer whose parts overlap cannot have
 // instrumentChanges. We want instrumentChanges wherever possible, because import needs them to make one
 // part again. So this function moves a change, if it can, to where the parts do not overlap: a change
-// under a held note, tuplet or tremolo moves to its end, and a change inside a measure repeat moves to
+// under a held note, tuplet or tremolo moves to its end. A measure repeat stays in the MNX part that holds
+// the measures it repeats, so a change at or inside a repeat, or inside the measures it repeats, moves to
 // the end of the repeat.
 //
 // That fails if another chord starts before the held one ends. The parts then overlap wherever the
@@ -253,14 +254,25 @@ std::optional<Fraction> MnxExporter::instrumentChangeTick(const Part* part, cons
     }
 
     const staff_idx_t firstStaffIdx = firstStaff->idx();
-    if (measure->isMeasureRepeatGroup(firstStaffIdx)) {
-        if (measure->measureRepeatCount(firstStaffIdx) == 1 && measure->tick() == tick) {
-            return tick;
+    Fraction afterRepeats = tick;
+    for (const Measure* repeatStart = m_score->firstMeasure(); repeatStart; repeatStart = repeatStart->nextMeasure()) {
+        if (!repeatStart->isMeasureRepeatGroup(firstStaffIdx) || repeatStart->measureRepeatCount(firstStaffIdx) != 1) {
+            continue;
         }
-        while (measure->isMeasureRepeatGroupWithNextM(firstStaffIdx)) {
-            measure = measure->nextMeasure();
+        const Measure* source = repeatStart;
+        for (int i = 0; i < repeatStart->measureRepeatNumMeasures(firstStaffIdx) && source->prevMeasure(); ++i) {
+            source = source->prevMeasure();
         }
-        return measure->endTick();
+        const Measure* repeatEnd = repeatStart;
+        while (repeatEnd->isMeasureRepeatGroupWithNextM(firstStaffIdx) && repeatEnd->nextMeasure()) {
+            repeatEnd = repeatEnd->nextMeasure();
+        }
+        if (source->tick() < afterRepeats && afterRepeats < repeatEnd->endTick()) {
+            afterRepeats = repeatEnd->endTick();
+        }
+    }
+    if (afterRepeats != tick) {
+        return afterRepeats;
     }
     if (measure->tick() == tick) {
         return tick; // nothing is held over a barline
