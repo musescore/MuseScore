@@ -30,7 +30,7 @@ import Muse.UiComponents
 
 import MuseScore.InstrumentsScene
 
-DropArea {
+Item {
     id: root
 
     required property int row
@@ -51,7 +51,7 @@ DropArea {
     property real contentPadding: 0
     property alias contentSpacing: contentRow.spacing
 
-    // Takes drops and navigation
+    // Takes navigation and hover
     property bool isInteractive: true
     property bool isClickable: root.isSelectable
 
@@ -93,9 +93,6 @@ DropArea {
 
     implicitHeight: root.topInset + root.rowContext.contentHeight + root.bottomInset
 
-    // Not enabled: false, it would grey out the drag preview's controls
-    keys: root.isInteractive ? [] : ["none"]
-
     QtObject {
         id: prv
 
@@ -106,14 +103,6 @@ DropArea {
         readonly property bool isHovered: root.isInteractive && Boolean(root.item) && root.item === root.rowContext.hoveredItem
 
         readonly property bool usesRowHighlight: root.hasContentBackground && root.isClickable
-
-        function dropPosition(drag) {
-            if (drag.y >= root.dropTargetHeight) {
-                return LayoutPanelItemType.BELOW_ITEM
-            }
-
-            return drag.y < root.dropTargetHeight / 2 ? LayoutPanelItemType.ON_ITEM_TOP_HALF : LayoutPanelItemType.ON_ITEM_BOTTOM_HALF
-        }
     }
 
     Loader {
@@ -283,18 +272,6 @@ DropArea {
         visible: !prv.isPooled
 
         spacing: 2
-    }
-
-    onEntered: function(drag) {
-        root.rowContext.dragMoved(root, prv.dropPosition(drag))
-    }
-
-    onPositionChanged: function(drag) {
-        root.rowContext.dragMoved(root, prv.dropPosition(drag))
-    }
-
-    onExited: {
-        root.rowContext.dragLeft(root)
     }
 
     TableView.onPooled: {

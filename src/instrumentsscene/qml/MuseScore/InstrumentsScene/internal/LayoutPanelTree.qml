@@ -103,6 +103,14 @@ Item {
             }
         }
 
+        function updateDropTarget(position) {
+            const cell = layoutPanelTreeView.cellAtPosition(position, true)
+            const delegate = layoutPanelTreeView.itemAtCell(cell) as LayoutPanelRowDelegate
+            const index = delegate ? prv.modelIndex(delegate.row) : layoutPanelTreeView.index(-1, 0)
+            const y = delegate ? delegate.mapFromItem(layoutPanelTreeView.contentItem, position).y : 0
+            root.model.dragMove(index, y, delegate?.dropTargetHeight ?? 0)
+        }
+
         function startDrag() {
             // Esc must reach Keys.onShortcutOverride
             if (!root.activeFocus) {
@@ -216,6 +224,14 @@ Item {
         // Taps not taken by a row: gaps and blank space
         TapHandler {
             onTapped: root.model.clearSelection()
+        }
+
+        DropArea {
+            anchors.fill: parent
+
+            onEntered: function(drag) { prv.updateDropTarget(Qt.point(drag.x, drag.y)) }
+            onPositionChanged: function(drag) { prv.updateDropTarget(Qt.point(drag.x, drag.y)) }
+            onExited: { root.model.dragLeave() }
         }
 
         columnWidthProvider: function(column) {
@@ -370,14 +386,6 @@ Item {
         onNavigationActivated: function(delegate, name) {
             prv.currentItemNavigationName = name
             layoutPanelTreeView.positionViewAtRow(delegate.row, TableView.Contain)
-        }
-
-        onDragMoved: function(delegate, position) {
-            root.model.dragEnter(prv.modelIndex(delegate.row), position)
-        }
-
-        onDragLeft: function(delegate) {
-            root.model.dragLeave(prv.modelIndex(delegate.row))
         }
 
         onContextMenuRequested: function(delegate, x, y) {

@@ -151,8 +151,8 @@ public:
     Q_INVOKABLE void restoreNavigation();
 
     Q_INVOKABLE void startActiveDrag(const QModelIndex& draggedIndex);
-    Q_INVOKABLE void dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position);
-    Q_INVOKABLE void dragLeave(const QModelIndex& index);
+    Q_INVOKABLE void dragMove(const QModelIndex& index, qreal y, qreal dropTargetHeight);
+    Q_INVOKABLE void dragLeave();
     Q_INVOKABLE void endActiveDrag();
     Q_INVOKABLE bool cancelActiveDrag();
 
@@ -252,6 +252,7 @@ private:
 
     bool isDragInProgress() const;
     void resetDrag();
+    void dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position);
     void queueDragHover();
     void applyDragHover();
     void dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position);

@@ -995,10 +995,24 @@ void LayoutPanelTreeModel::dragEnter(const QModelIndex& index, LayoutPanelItemTy
     queueDragHover();
 }
 
-void LayoutPanelTreeModel::dragLeave(const QModelIndex& index)
+void LayoutPanelTreeModel::dragMove(const QModelIndex& index, qreal y, qreal dropTargetHeight)
 {
-    // Enter and leave of neighbouring rows can come in either order
-    if (!m_draggedIndex.isValid() || m_dragHoverIndex != index) {
+    if (!index.isValid()) {
+        dragLeave();
+        return;
+    }
+
+    if (y >= dropTargetHeight) {
+        dragEnter(index, LayoutPanelItemType::BELOW_ITEM);
+        return;
+    }
+
+    dragEnter(index, y < dropTargetHeight / 2 ? LayoutPanelItemType::ON_ITEM_TOP_HALF : LayoutPanelItemType::ON_ITEM_BOTTOM_HALF);
+}
+
+void LayoutPanelTreeModel::dragLeave()
+{
+    if (!m_draggedIndex.isValid() || !m_dragHoverIndex.isValid()) {
         return;
     }
 
@@ -1025,7 +1039,7 @@ void LayoutPanelTreeModel::queueDragHover()
         return;
     }
 
-    // Not from inside the rows' drop handlers: a live move rebuilds them
+    // Not from inside the drop handler: a live move rebuilds the rows
     m_isDragHoverPending = true;
     QMetaObject::invokeMethod(this, &LayoutPanelTreeModel::applyDragHover, Qt::QueuedConnection);
 }

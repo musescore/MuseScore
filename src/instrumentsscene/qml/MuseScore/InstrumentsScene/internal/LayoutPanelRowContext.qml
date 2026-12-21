@@ -62,7 +62,4 @@ QtObject {
     signal contextMenuRequested(LayoutPanelRowDelegate delegate, real x, real y)
 
     signal navigationActivated(LayoutPanelRowDelegate delegate, string name)
-
-    signal dragMoved(LayoutPanelRowDelegate delegate, int position)
-    signal dragLeft(LayoutPanelRowDelegate delegate)
 }

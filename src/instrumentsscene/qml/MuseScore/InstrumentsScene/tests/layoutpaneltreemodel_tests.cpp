@@ -310,17 +310,17 @@ protected:
         return m_model->rowCount(QModelIndex());
     }
 
-    //! Same as the dragged row entering a row, once the panel handles it
-    void dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position)
+    //! Same as the dragged row moving over a row, once the panel handles it
+    void dragMove(const QModelIndex& index, qreal y)
     {
-        m_model->dragEnter(index, position);
+        m_model->dragMove(index, y, ROW_HEIGHT);
         QCoreApplication::processEvents();
     }
 
-    //! Same as the dragged row leaving a row, once the panel handles it
-    void dragLeave(const QModelIndex& index)
+    //! Same as the dragged row leaving all rows, once the panel handles it
+    void dragLeave()
     {
-        m_model->dragLeave(index);
+        m_model->dragLeave();
         QCoreApplication::processEvents();
     }
 
@@ -437,6 +437,8 @@ protected:
 
         return types;
     }
+
+    static constexpr qreal ROW_HEIGHT = 100;
 
     MasterScore* m_score = nullptr;
     LayoutPanelTreeModel* m_model = nullptr;
@@ -1539,7 +1541,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffOutOfPart_NotM
 
     // [WHEN] A staff of Flute is dragged onto the markings row above Oboe, and dropped
     m_model->startActiveDrag(childRow(1, 0));
-    dragEnter(row(2), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(row(2), 25); // top half
     m_model->endActiveDrag();
 
     // [THEN] Nothing moves
@@ -1672,8 +1674,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_AppliesOrder)
 
     // [WHEN] Flute is dragged down onto Oboe, then onto Clarinet
     m_model->startActiveDrag(row(1));
-    dragEnter(row(2), LayoutPanelItemType::ON_ITEM_TOP_HALF);
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(row(2), 25); // top half
+    dragMove(row(3), 25); // top half
 
     Mock::VerifyAndClearExpectations(m_parts.get());
 
@@ -1893,7 +1895,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffRow)
 
     // [WHEN] Flute's first staff is dragged onto its third, which has the group header's row number
     m_model->startActiveDrag(childRow(1, 0));
-    dragEnter(childRow(1, 2), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(1, 2), 25); // top half
 
     // [THEN] Only the staff moves, and the dragged row follows it
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Clarinet" }));
@@ -1905,7 +1907,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffRow)
 
     // [WHEN] The group header is dragged onto Flute's second staff
     m_model->startActiveDrag(row(2));
-    dragEnter(childRow(1, 1), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(1, 1), 25); // top half
 
     // [THEN] Same as onto Flute: the group moves above Flute, and the dragged row follows the header
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Winds", "Flute", "Clarinet" }));
@@ -1916,7 +1918,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffRow)
 
     // [WHEN] Clarinet is dragged onto Flute's last staff
     m_model->startActiveDrag(row(3));
-    dragEnter(childRow(2, 2), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(2, 2), 25); // top half
 
     // [THEN] Same as onto Flute: Clarinet moves above Flute, and there is no drop target
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Winds", "Clarinet", "Flute" }));
@@ -1928,7 +1930,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffRow)
 
     // [WHEN] Clarinet is dragged onto Oboe's staff
     m_model->startActiveDrag(row(2));
-    dragEnter(childRow(childRow(1, 0), 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(childRow(1, 0), 0), 25); // top half
 
     // [THEN] Same as onto the group: nothing moves, and the group is the drop target
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Winds", "Clarinet", "Flute" }));
@@ -1948,7 +1950,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_OtherGroup_JoinsOnD
 
     // [WHEN] Clarinet is dragged onto Oboe
     m_model->startActiveDrag(row(3));
-    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(2, 0), 25); // top half
 
     // [THEN] Nothing moves, and the group is the drop target
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Clarinet" }));
@@ -1982,8 +1984,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_BackOntoOwnGrou
 
     // [WHEN] Clarinet is dragged onto Bassoon, out of the group, then back onto Oboe
     m_model->startActiveDrag(childRow(2, 1));
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM_TOP_HALF);
-    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(row(3), 25); // top half
+    dragMove(childRow(2, 0), 25); // top half
 
     // [THEN] The group is the drop target
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Bassoon", "Clarinet" }));
@@ -2014,7 +2016,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_BelowGroup_MovesAft
 
     // [WHEN] Clarinet is dragged into the gap below the group
     m_model->startActiveDrag(row(2));
-    dragEnter(childRow(3, 0), LayoutPanelItemType::BELOW_ITEM);
+    dragMove(childRow(3, 0), ROW_HEIGHT); // gap below the row
 
     // [THEN] Clarinet moves after the group, which isn't the drop target
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Clarinet" }));
@@ -2046,21 +2048,21 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_ExpandedGroup_Moves
 
     // [WHEN] Winds is dragged onto the top half of Trumpet, in the top half of Brass
     m_model->startActiveDrag(row(2));
-    dragEnter(childRow(3, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(3, 0), 25); // top half
 
     // [THEN] Nothing moves
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Brass" }));
     EXPECT_EQ(groups(), (SharedGroups { { "Winds", { "Oboe" } }, { "Brass", { "Trumpet", "Horn" } } }));
 
     // [WHEN] It's dragged onto the top half of Horn, in the bottom half of Brass
-    dragEnter(childRow(3, 1), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(3, 1), 25); // top half
 
     // [THEN] It moves below Brass
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Brass", "Winds" }));
     EXPECT_EQ(groups(), (SharedGroups { { "Brass", { "Trumpet", "Horn" } }, { "Winds", { "Oboe" } } }));
 
     // [WHEN] It's on the bottom half of Horn, now from below
-    dragEnter(childRow(2, 1), LayoutPanelItemType::ON_ITEM_BOTTOM_HALF);
+    dragMove(childRow(2, 1), 75); // bottom half
 
     // [THEN] It doesn't move back
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Brass", "Winds" }));
@@ -2079,8 +2081,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_OffGroup_ClearsDrop
 
     // [WHEN] Clarinet is dragged onto Oboe, then back onto its own row
     m_model->startActiveDrag(row(3));
-    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(2, 0), 25); // top half
+    dragMove(row(3), 25); // top half
 
     // [THEN] The group is no longer the drop target
     EXPECT_EQ(m_model->dropTarget(), nullptr);
@@ -2102,8 +2104,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragLeave_NoGroupJoined)
 
     // [WHEN] Clarinet is dragged onto Oboe, then off all rows
     m_model->startActiveDrag(row(3));
-    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
-    dragLeave(childRow(2, 0));
+    dragMove(childRow(2, 0), 25); // top half
+    dragLeave();
 
     // [THEN] The group is no longer the drop target
     EXPECT_EQ(m_model->dropTarget(), nullptr);
@@ -2129,7 +2131,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_MemberOutOfGroup)
 
     // [WHEN] Clarinet is dragged onto Bassoon
     m_model->startActiveDrag(childRow(2, 1));
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(row(3), 25); // top half
 
     // [THEN] Clarinet moves below Bassoon, out of the group, which the up/down buttons can't do
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Bassoon", "Clarinet" }));
@@ -2144,7 +2146,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_MemberOutOfGroup)
 
     // [WHEN] Oboe, the group's only instrument now, is dragged onto Bassoon
     m_model->startActiveDrag(childRow(2, 0));
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(row(3), 25); // top half
 
     // [THEN] Oboe stays in the group
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Bassoon", "Clarinet" }));
@@ -2190,25 +2192,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsUp_MarkingsOu
     EXPECT_EQ(groups(), (SharedGroups { { "Winds", { "Oboe", "Clarinet" } } }));
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragLeave_PreviousRow_KeepsDropTarget)
-{
-    // [GIVEN] Flute, Oboe in a shared-staves group, then Clarinet
-    addPart(u"Flute");
-    const Part* winds = addSharedPart(u"Winds");
-    const Part* oboe = addPart(u"Oboe");
-    addPart(u"Clarinet");
-    addToSharedPart(winds, oboe);
-    createModel(); // Markings (Flute), Flute, Winds [Oboe], Clarinet
-
-    // [WHEN] Clarinet is dragged onto Oboe, and Clarinet's own row reports the leave after that
-    m_model->startActiveDrag(row(3));
-    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
-    dragLeave(row(3));
-
-    // [THEN] The group is still the drop target
-    EXPECT_EQ(m_model->dropTarget(), item(2));
-}
-
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_PendingDragEnter_JoinsGroup)
 {
     // [GIVEN] Flute, Oboe in a shared-staves group, then Clarinet
@@ -2221,7 +2204,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_PendingDragEnte
 
     // [GIVEN] Clarinet is dragged onto Oboe, and the panel hasn't handled it yet
     m_model->startActiveDrag(row(3));
-    m_model->dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    m_model->dragMove(childRow(2, 0), 25, ROW_HEIGHT); // top half
 
     // [THEN] On drop, Clarinet joins the group
     EXPECT_CALL(*m_parts, movePartsToSharedPart(IDList { clarinet->id() }, winds->id())).WillOnce(Return(true));
