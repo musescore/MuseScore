@@ -767,6 +767,32 @@ TEST_F(Mnx_UnitTests, tupletThatCannotImportIsSkipped)
     EXPECT_EQ(quarters->elements().size(), size_t(3));
 }
 
+TEST_F(Mnx_UnitTests, tupletWithOtherOuterValueImports)
+{
+    // Three eighths in the time of one quarter, then a quarter.
+    const std::string triplet = tupletItem("quarter", 1, R"({ "base": "eighth" })", 3,
+                                           { noteEvent("eighth"), noteEvent("eighth"), noteEvent("eighth") });
+    std::unique_ptr<MasterScore> score(importMnxFromJson(
+                                           singleStaffMnx({ sequencesArray({ contentSequence({ triplet, noteEvent("quarter"),
+                                                                                               noteEvent("half") }) }) }),
+                                           u"<tuplets>/otherOuterValue.mnx"));
+    ASSERT_TRUE(score);
+    fixupAndLayoutScore(score.get());
+    const Measure* measure = score->firstMeasure();
+    ASSERT_TRUE(measure);
+    const ChordRest* first = chordRestAt(measure, Fraction(0, 1));
+    ASSERT_TRUE(first && first->tuplet());
+    const Tuplet* tuplet = first->tuplet();
+    EXPECT_EQ(tuplet->ticks(), Fraction(1, 4));
+    EXPECT_EQ(tuplet->ratio(), Fraction(3, 2));
+    EXPECT_EQ(tuplet->baseLen().type(), DurationType::V_EIGHTH);
+    EXPECT_EQ(tuplet->elements().size(), size_t(3));
+    const ChordRest* after = chordRestAt(measure, Fraction(1, 4));
+    ASSERT_TRUE(after);
+    EXPECT_FALSE(after->tuplet());
+    EXPECT_EQ(after->ticks(), Fraction(1, 4));
+}
+
 TEST_F(Mnx_UnitTests, allSpaceTupletBecomesGap)
 {
     // A tuplet holding only spaces (and graces) becomes one gap in whatever encloses it: the

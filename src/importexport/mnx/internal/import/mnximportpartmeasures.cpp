@@ -661,7 +661,8 @@ Note* MnxImporter::createNote(const mnx::sequence::Note& mnxNote, Chord* chord, 
 Tuplet* MnxImporter::createTuplet(const mnx::sequence::Tuplet& mnxTuplet, Measure* measure, track_idx_t curTrackIdx,
                                   const mnx::FractionValue& startTick)
 {
-    TDuration baseLen = toMuseScoreDuration(mnxTuplet.outer().duration());
+    // MuseScore counts a tuplet in its inner note value: three eighths in the time of one quarter is 3:2 eighths.
+    TDuration baseLen = toMuseScoreDuration(mnxTuplet.inner().duration());
     mnx::FractionValue ratioDivisor = mnxTuplet.outer() / mnxTuplet.inner().duration();
     if (!baseLen.isValid() || ratioDivisor.remainder() != 0) {
         LOGE() << "Unable to import tuplet at " << mnxTuplet.pointer().to_string();
