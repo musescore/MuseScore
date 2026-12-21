@@ -119,7 +119,7 @@ template<muse::rcommand::TypedCommand C>
 void NotationSceneCommandController::registerCommand(muse::Ret (NotationSceneCommandController::* handler)(const C&))
 {
     commandDispatcher()->onRequest<C>(this, [this, handler](const C& command) {
-        if (!commandsState()->commandState(C::id).enabled) {
+        if (!commandsState()->commandState(C::id).ret) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
 

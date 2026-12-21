@@ -59,7 +59,7 @@ void PlaybackCommandsController::init()
 muse::Ret PlaybackCommandsController::play(const PlayCommand& command)
 {
     if (command.selection) {
-        if (!commandsState()->commandState(PlaySelectionCommand::id).enabled) {
+        if (!commandsState()->commandState(PlaySelectionCommand::id).ret) {
             return make_ret(Ret::Code::NotSupported);
         }
 
@@ -131,7 +131,7 @@ template<muse::rcommand::TypedCommand C>
 void PlaybackCommandsController::registerCommand(muse::Ret (IPlaybackController::* handler)())
 {
     dispatcher()->onRequest<C>(this, [this, handler]() {
-        if (!commandsState()->commandState(C::id).enabled) {
+        if (!commandsState()->commandState(C::id).ret) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
 
@@ -143,7 +143,7 @@ template<muse::rcommand::TypedCommand C>
 void PlaybackCommandsController::registerCommand(muse::Ret (PlaybackCommandsController::* handler)())
 {
     dispatcher()->onRequest<C>(this, [this, handler]() {
-        if (!commandsState()->commandState(C::id).enabled) {
+        if (!commandsState()->commandState(C::id).ret) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
 
@@ -155,7 +155,7 @@ template<muse::rcommand::TypedCommand C>
 void PlaybackCommandsController::registerCommand(muse::Ret (PlaybackCommandsController::* handler)(const C&))
 {
     dispatcher()->onRequest<C>(this, [this, handler](const C& command) {
-        if (!commandsState()->commandState(C::id).enabled) {
+        if (!commandsState()->commandState(C::id).ret) {
             return muse::make_ret(Ret::Code::NotSupported);
         }
 

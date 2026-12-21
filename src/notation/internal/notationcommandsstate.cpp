@@ -25,6 +25,7 @@
 
  #include "../notationcommands.h"
 #include "rcommand/commandtypes.h"
+#include "types/ret.h"
 
 using namespace muse;
 using namespace muse::rcommand;
@@ -730,8 +731,14 @@ CommandState NotationCommandsState::doCommandState(const Command& command) const
 CommandState NotationCommandsState::commandState(const Command& command) const
 {
     CommandState state = doCommandState(command);
-    if (state.enabled && muse::contains(SHARED_STAVE_BLOCKED_COMMANDS, command) && controller()->selectionIsOnSharedStave()) {
-        state.enabled = false;
+
+    //! NOTE Check SHARED_STAVE here to preserve the checked state.
+    // The stave sharing commands cut across lots of different categories of commands
+    // which calculate their checked state in different ways
+    // eg. selecting a staccato note on a shared stave
+    // currently sets the staccato button to disabled and checked to reflect what’s in the score.
+    if (state.enabled() && muse::contains(SHARED_STAVE_BLOCKED_COMMANDS, command) && controller()->selectionIsOnSharedStave()) {
+        state.ret = muse::make_ret(Ret::Code::NotAllowed); // TODO
     }
     // LOGDA() << "command: " << command
     //         << ", enabled: " << state.enabled
