@@ -1824,13 +1824,7 @@ bool MeiImporter::readBeam(pugi::xml_node beamNode, Measure* measure, int track,
     libmei::Beam meiBeam;
     meiBeam.Read(beamNode);
 
-    m_beamCount = 0;
-    for (pugi::xml_node child = beamNode.first_child(); child; child = child.next_sibling()) {
-        if (child.type() == pugi::node_element) {
-            ++m_beamCount;
-        }
-    }
-
+    m_beamCount = countElements(beamNode);
     m_beamIndex = 0;
     m_beamMode = BeamMode::BEGIN;
     success = readElements(beamNode, measure, track, ticks);
@@ -3657,4 +3651,24 @@ void MeiImporter::addSpannerEnds()
             }
         }
     }
+}
+
+/**
+ * Count ChordRest like descendents.
+ */
+
+size_t MeiImporter::countElements(pugi::xml_node beamNode) {
+    size_t count = 0;
+    for (pugi::xml_node child : beamNode.children()) {
+        if (child.type() != pugi::node_element) {
+            continue;
+        }
+        std::string_view name = child.name();
+        if (name == "chord" || name == "note" || name == "rest" || name == "space") {
+            ++count;
+        } else {
+            count += countElements(child);
+        }
+    }
+    return count;
 }

@@ -234,6 +234,7 @@
             </Chord>
           <Rest>
             <eid>s_s</eid>
+            <durationType>half</durationType>
             </Rest>
           </voice>
         </Measure>

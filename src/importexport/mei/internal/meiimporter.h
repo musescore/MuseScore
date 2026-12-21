@@ -207,6 +207,7 @@ private:
     void extendLyrics(const std::pair<engraving::Lyrics*, engraving::ChordRest*>& lyricsToExtend);
     void extendLyrics();
     void setOrnamentAccid(engraving::Ornament* ornament, const Convert::OrnamStruct& ornamSt);
+    std::size_t countElements(pugi::xml_node node);
 
     /** Read the xmlId and process it appropriately */
     void readXmlId(engraving::EngravingItem* item, const std::string& meiUID);
