@@ -190,15 +190,8 @@ public:
     LyricsLine* lyricsLine() const { return toLyricsLine(spanner()); }
     virtual Lyrics* lyrics() const { return lyricsLine()->lyrics(); }
 
-    virtual double baseLineShift() const;
-
-    // The syllable whose settings this segment follows: its own lyric or, if it has none, the lyric its line starts from
-    virtual const Lyrics* effectiveYLyrics() const;
-
     virtual int verse() const { return lyrics()->verse(); }
     virtual bool lyricsPlaceAbove() const { return lyrics()->placeAbove(); }
-    virtual bool lyricsAddToSkyline() const { return effectiveYLyrics()->addToSkyline(); }
-    virtual double lineSpacing() const { return effectiveYLyrics()->lineSpacing(); }
     Color color() const override { return lyrics()->color(); }
 
     // A lyrics line follows the lyric it takes its y from, so it also gets that lyric's offset on top of its own
@@ -299,14 +292,10 @@ public:
 
     PartialLyricsLine* lyricsLine() const { return toPartialLyricsLine(spanner()); }
     Lyrics* lyrics() const override { return nullptr; }
-    const Lyrics* effectiveYLyrics() const override { return nullptr; }
 
     int verse() const override { return lyricsLine()->verse(); }
-    double lineSpacing() const override;
     bool lyricsPlaceAbove() const override { return lyricsLine()->placeAbove(); }// Delegate?
-    bool lyricsAddToSkyline() const override { return addToSkyline(); }
     Color color() const override { return lyricsLine()->color(); }
-    double baseLineShift() const override;
 
     PropertyDelegate resolvePropertyDelegate(Pid) const override;
 };

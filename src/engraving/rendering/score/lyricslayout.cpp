@@ -568,8 +568,8 @@ void LyricsLayout::setDefaultPositions(staff_idx_t staffIdx, const LyricsVersesM
             lyrics->setYRelativeToStaff(y);
         }
         for (LyricsLineSegment* lyricsLineSegment : lyricsVerse.lines()) {
-            double y = -(maxVerseAbove - verse) * lyricsLineSegment->lineSpacing() * lyricsLineHeightFactor;
-            lyricsLineSegment->mutldata()->setPosY(y + lyricsLineSegment->defaultPos().y() + lyricsLineSegment->baseLineShift());
+            double y = -(maxVerseAbove - verse) * lineSpacing(lyricsLineSegment) * lyricsLineHeightFactor;
+            lyricsLineSegment->mutldata()->setPosY(y + lyricsLineSegment->defaultPos().y() + baseLineShift(lyricsLineSegment));
         }
     }
 
@@ -583,8 +583,8 @@ void LyricsLayout::setDefaultPositions(staff_idx_t staffIdx, const LyricsVersesM
             lyrics->setYRelativeToStaff(y);
         }
         for (LyricsLineSegment* lyricsLineSegment : lyricsVerse.lines()) {
-            double y = staffHeight + verse * lyricsLineSegment->lineSpacing() * lyricsLineHeightFactor;
-            lyricsLineSegment->mutldata()->setPosY(y + lyricsLineSegment->defaultPos().y() + lyricsLineSegment->baseLineShift());
+            double y = staffHeight + verse * lineSpacing(lyricsLineSegment) * lyricsLineHeightFactor;
+            lyricsLineSegment->mutldata()->setPosY(y + lyricsLineSegment->defaultPos().y() + baseLineShift(lyricsLineSegment));
         }
     }
 }
@@ -651,7 +651,7 @@ SkylineLine LyricsLayout::createSkylineForVerse(int verse, bool north, const Lyr
             }
         }
         for (LyricsLineSegment* lyricsLineSeg : lyricsVerse.lines()) {
-            if (lyricsLineSeg->lyricsAddToSkyline()) {
+            if (addsToSkyline(lyricsLineSeg)) {
                 lyricsSkyline.add(lyricsLineSeg->shape().translate(lyricsLineSeg->ldata()->pos()));
             }
         }
@@ -680,14 +680,50 @@ void LyricsLayout::moveVerses(int fromVerse, int toVerse, double diff, const Lyr
     }
 }
 
-bool LyricsLayout::effectiveAutoplace(const EngravingItem* item)
+bool LyricsLayout::effectiveAutoplace(const LyricsLineSegment* item)
 {
-    if (item->isLyricsLineSegment()) {
-        if (const Lyrics* placementLyrics = toLyricsLineSegment(item)->effectiveYLyrics()) {
-            return placementLyrics->autoplace();
-        }
+    if (const Lyrics* yLyrics = effectiveYLyrics(item)) {
+        return yLyrics->autoplace();
     }
     return item->autoplace();
+}
+
+const Lyrics* LyricsLayout::effectiveYLyrics(const LyricsLineSegment* item)
+{
+    if (item->isPartialLyricsLineSegment()) {
+        return nullptr;
+    }
+    return item->ldata()->yLyrics ? item->ldata()->yLyrics : item->lyrics();
+}
+
+bool LyricsLayout::addsToSkyline(const LyricsLineSegment* item)
+{
+    const Lyrics* yLyrics = effectiveYLyrics(item);
+    return yLyrics ? yLyrics->addToSkyline() : item->addToSkyline();
+}
+
+double LyricsLayout::lineSpacing(const LyricsLineSegment* item)
+{
+    const Lyrics* lyrics = item->isPartialLyricsLineSegment()
+                           ? toPartialLyricsLineSegment(item)->lyricsLine()->findAdjacentLyricsOrDefault()
+                           : effectiveYLyrics(item);
+    return lyrics ? lyrics->lineSpacing() : 0.0;
+}
+
+double LyricsLayout::baseLineShift(const LyricsLineSegment* item)
+{
+    if (item->lyricsLine()->isEndMelisma()) {
+        return -0.5 * item->absoluteFromSpatium(item->lineWidth());
+    }
+
+    const Lyrics* lyrics = item->isPartialLyricsLineSegment()
+                           ? toPartialLyricsLineSegment(item)->lyricsLine()->findAdjacentLyricsOrDefault()
+                           : effectiveYLyrics(item);
+    if (!lyrics) {
+        return 0.0;
+    }
+
+    return -item->style().styleD(Sid::lyricsDashYposRatio) * lyrics->fontMetrics().xHeight();
 }
 
 void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutContext& ctx, const LyricsVersesMap& lyricsVersesAbove,
@@ -709,7 +745,7 @@ void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutCont
             }
         }
         for (LyricsLineSegment* lyricsLineSeg : lyricsVerse.lines()) {
-            if (lyricsLineSeg->lyricsAddToSkyline()) {
+            if (addsToSkyline(lyricsLineSeg)) {
                 Shape lineShape = lyricsLineSeg->shape().translate(lyricsLineSeg->pos());
                 skyline.north().add(lineShape.adjust(0.0, -lyricsVerticalPadding, 0.0, 0.0));
             }
@@ -726,7 +762,7 @@ void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutCont
             }
         }
         for (LyricsLineSegment* lyricsLineSeg : lyricsVerse.lines()) {
-            if (lyricsLineSeg->lyricsAddToSkyline()) {
+            if (addsToSkyline(lyricsLineSeg)) {
                 Shape lineShape = lyricsLineSeg->shape().translate(lyricsLineSeg->pos());
                 skyline.south().add(lineShape.adjust(0.0, 0.0, 0.0, lyricsVerticalPadding));
             }

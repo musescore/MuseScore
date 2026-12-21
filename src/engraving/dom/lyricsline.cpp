@@ -206,20 +206,6 @@ LyricsLineSegment::LyricsLineSegment(const ElementType& type, LyricsLine* sp, El
 {
 }
 
-double LyricsLineSegment::baseLineShift() const
-{
-    if (lyricsLine()->isEndMelisma()) {
-        return -0.5 * absoluteFromSpatium(lineWidth());
-    }
-
-    return -style().styleD(Sid::lyricsDashYposRatio) * effectiveYLyrics()->fontMetrics().xHeight();
-}
-
-const Lyrics* LyricsLineSegment::effectiveYLyrics() const
-{
-    return ldata()->yLyrics ? ldata()->yLyrics : lyrics();
-}
-
 PropertyValue LyricsLineSegment::getProperty(Pid propertyId) const
 {
     if (const PropertyDelegate d = resolvePropertyDelegate(propertyId); d.hasDelegate) {
@@ -382,31 +368,6 @@ PartialLyricsLineSegment::PartialLyricsLineSegment(PartialLyricsLine* line)
 {
     setGenerated(false);
     initElementStyle(&partialLyricsLineSegmentElementStyle);
-}
-
-double PartialLyricsLineSegment::lineSpacing() const
-{
-    const Lyrics* lyrics = lyricsLine()->findAdjacentLyricsOrDefault();
-
-    if (!lyrics) {
-        return 0.0;
-    }
-
-    return lyrics->lineSpacing();
-}
-
-double PartialLyricsLineSegment::baseLineShift() const
-{
-    if (lyricsLine()->isEndMelisma()) {
-        return -0.5 * absoluteFromSpatium(lineWidth());
-    }
-
-    const Lyrics* lyrics = lyricsLine()->findAdjacentLyricsOrDefault();
-    if (!lyrics) {
-        return 0.0;
-    }
-
-    return -style().styleD(Sid::lyricsDashYposRatio) * lyrics->fontMetrics().xHeight();
 }
 
 PropertyDelegate PartialLyricsLineSegment::resolvePropertyDelegate(Pid pid) const

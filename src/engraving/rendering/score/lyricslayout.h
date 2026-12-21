@@ -59,9 +59,18 @@ public:
 
     static void computeVerticalPositions(System* system, LayoutContext& ctx);
 
-    // Whether autoplace decides the item's vertical position. A dash or melisma follows the autoplace of the lyric
-    // it takes its Y placement from. A partial lyrics line is independent of the lyrics around it, so it follows its own.
-    static bool effectiveAutoplace(const EngravingItem* item);
+    // The syllable whose settings a dash or melisma segment follows: the one it takes its y from on its own system (yLyrics)
+    // or, if it has none, the one its line starts from. Null for a partial lyrics line, which has its own settings.
+    static const Lyrics* effectiveYLyrics(const LyricsLineSegment* item);
+
+    // Whether autoplace decides the line's vertical position
+    static bool effectiveAutoplace(const LyricsLineSegment* item);
+    // Whether the segment takes space in the skyline
+    static bool addsToSkyline(const LyricsLineSegment* item);
+    // The line spacing of the lyrics the segment sits with, which sets the distance between verse rows
+    static double lineSpacing(const LyricsLineSegment* item);
+    // How far above the lyrics' baseline the line is drawn
+    static double baseLineShift(const LyricsLineSegment* item);
 
 private:
     static void createOrRemoveLyricsLine(Lyrics* item, LayoutContext& ctx);

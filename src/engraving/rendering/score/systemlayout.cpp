@@ -2725,7 +2725,7 @@ void SystemLayout::collectCenterableItems(const System* system, std::vector<Gap>
 
         bool autoplaced = false;
         if (isLyrics) {
-            autoplaced = LyricsLayout::effectiveAutoplace(item);
+            autoplaced = item->isLyricsLineSegment() ? LyricsLayout::effectiveAutoplace(toLyricsLineSegment(item)) : item->autoplace();
         } else {
             /* Snapped items move together, so a chain is centered as autoplaced if any of its items is: the ones with
              * autoplace off follow it (taking no space, see below) */
@@ -2735,7 +2735,7 @@ void SystemLayout::collectCenterableItems(const System* system, std::vector<Gap>
         }
 
         // Items left out of the skyline (e.g. invisible) must not take up space in the gap
-        const bool takesSpace = item->isLyricsLineSegment() ? toLyricsLineSegment(item)->lyricsAddToSkyline()
+        const bool takesSpace = item->isLyricsLineSegment() ? LyricsLayout::addsToSkyline(toLyricsLineSegment(item))
                                 : item->addToSkyline();
         if (autoplaced && !takesSpace) {
             shape.clear();
@@ -2895,7 +2895,7 @@ bool SystemLayout::elementShouldBeCenteredBetweenStaves(const EngravingItem* ite
     if (item->isLyricsLineSegment() && !item->isPartialLyricsLineSegment()) {
         // A dash or melisma line belonging to a lyric has no setting of its own: it follows the syllable
         // it takes its placement from. Only partial lyrics lines are configurable individually.
-        const Lyrics* lyrics = toLyricsLineSegment(item)->effectiveYLyrics();
+        const Lyrics* lyrics = LyricsLayout::effectiveYLyrics(toLyricsLineSegment(item));
         centerProperty = lyrics ? lyrics->centerBetweenStaves() : AutoOnOff::AUTO;
     } else {
         centerProperty = item->getProperty(Pid::CENTER_BETWEEN_STAVES).value<AutoOnOff>();
@@ -3272,8 +3272,8 @@ void SystemLayout::centerUnplacedItemsInGap(const Gap& gap, const System* system
 
         if (item->isLyricsLineSegment()) {
             const LyricsLineSegment* lineSegment = toLyricsLineSegment(item);
-            if (const Lyrics* placementLyrics = lineSegment->effectiveYLyrics()) {
-                const double lineTargetY = centeredBaseline(placementLyrics) + lineSegment->baseLineShift();
+            if (const Lyrics* yLyrics = LyricsLayout::effectiveYLyrics(lineSegment)) {
+                const double lineTargetY = centeredBaseline(yLyrics) + LyricsLayout::baseLineShift(lineSegment);
                 gapItem.item->mutldata()->moveY(lineTargetY - (lineSegment->ldata()->pos().y() + yOnGap));
                 continue;
             }
