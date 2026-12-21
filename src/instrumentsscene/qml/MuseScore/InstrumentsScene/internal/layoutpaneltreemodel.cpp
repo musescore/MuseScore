@@ -660,7 +660,7 @@ void LayoutPanelTreeModel::moveSelectedRows(bool up)
 
 void LayoutPanelTreeModel::removeSelectedRows()
 {
-    if (!m_isRemovingAvailable) {
+    if (!m_isRemovingAvailable || isDragInProgress()) {
         return;
     }
 
@@ -682,7 +682,7 @@ void LayoutPanelTreeModel::removeSelectedRows()
     const int count = selectedIndexList.size();
 
     askAboutRemovingInstruments(count).onResolve(this, [this, persistentIndexes](bool remove) {
-        if (!remove || !m_isRemovingAvailable) {
+        if (!remove || !m_isRemovingAvailable || isDragInProgress()) {
             return;
         }
 
@@ -1187,6 +1187,38 @@ void LayoutPanelTreeModel::endActiveDrag()
     }
 
     updateSystemObjectLayers();
+}
+
+bool LayoutPanelTreeModel::cancelActiveDrag()
+{
+    if (!isDragInProgress()) {
+        return false;
+    }
+
+    m_isDragHoverPending = false;
+    setDropTarget(nullptr);
+
+    AbstractLayoutPanelTreeItem* item = draggedItem();
+    AbstractLayoutPanelTreeItem* startParent = m_dragStartParent;
+    const int startRow = m_dragStartRow;
+
+    // Before the move: the view's rows keep their old indexes until it rebuilds
+    resetDrag();
+
+    // Only the dragged row was moved live, and only in the panel
+    if (item) {
+        const int row = item->row();
+        const bool down = item->parentItem() == startParent && startRow > row;
+        moveItemRows(item->parentItem(), row, 1, startParent, down ? startRow + 1 : startRow);
+    }
+
+    updateRearrangementAvailability();
+
+    if (item && isExpanded(item)) {
+        notifyExpanded(item);
+    }
+
+    return true;
 }
 
 void LayoutPanelTreeModel::changeVisibilityOfSelectedRows(bool visible)

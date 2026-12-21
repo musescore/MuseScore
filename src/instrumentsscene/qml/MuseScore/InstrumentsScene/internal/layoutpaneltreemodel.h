@@ -154,6 +154,7 @@ public:
     Q_INVOKABLE void dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position);
     Q_INVOKABLE void dragLeave(const QModelIndex& index);
     Q_INVOKABLE void endActiveDrag();
+    Q_INVOKABLE bool cancelActiveDrag();
 
 signals:
     void isMovingUpAvailableChanged(bool isMovingUpAvailable);

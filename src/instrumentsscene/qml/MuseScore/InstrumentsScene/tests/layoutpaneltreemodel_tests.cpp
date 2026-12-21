@@ -1710,6 +1710,48 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_WithoutMoves)
     m_model->endActiveDrag();
 }
 
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, CancelActiveDrag_RestoresOrder)
+{
+    // [GIVEN] Flute, Oboe and Clarinet in a shared-staves group, then Bassoon; Clarinet selected
+    addPart(u"Flute");
+    const Part* winds = addSharedPart(u"Winds");
+    const Part* oboe = addPart(u"Oboe");
+    const Part* clarinet = addPart(u"Clarinet");
+    addPart(u"Bassoon");
+
+    addToSharedPart(winds, oboe);
+    addToSharedPart(winds, clarinet);
+
+    createModel(); // Markings (Flute), Flute, Winds [Oboe, Clarinet], Bassoon
+    m_model->selectRow(childRow(2, 1));
+
+    // [THEN] Nothing is sent to the score
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(0);
+    EXPECT_CALL(*m_parts, movePartsToSharedPart(_, _)).Times(0);
+
+    // [WHEN] No drag is in progress
+    // [THEN] There's nothing to cancel
+    EXPECT_FALSE(m_model->cancelActiveDrag());
+
+    // [WHEN] Clarinet is dragged out of the group onto Bassoon, and the drag is cancelled
+    m_model->startActiveDrag(childRow(2, 1));
+    dragMove(row(3), 25); // top half
+    EXPECT_TRUE(m_model->cancelActiveDrag());
+
+    // [THEN] Clarinet is back in the group and still selected
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Bassoon" }));
+    EXPECT_EQ(groups(), (SharedGroups { { "Winds", { "Oboe", "Clarinet" } } }));
+    EXPECT_TRUE(itemAt(childRow(2, 1))->isSelected());
+
+    // [WHEN] Bassoon is dragged up onto Flute, and the drag is cancelled
+    m_model->startActiveDrag(row(3));
+    dragMove(row(1), 25); // top half
+    EXPECT_TRUE(m_model->cancelActiveDrag());
+
+    // [THEN] Bassoon is back at the end
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Bassoon" }));
+}
+
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsDown_MarkingsOntoMarkings)
 {
     // [GIVEN] Three instruments, system markings above each of them

@@ -96,18 +96,6 @@ DropArea {
     // Not enabled: false, it would grey out the drag preview's controls
     keys: root.isInteractive ? [] : ["none"]
 
-    Keys.onShortcutOverride: function(event) {
-        switch (event.key) {
-        case Qt.Key_Backspace:
-        case Qt.Key_Delete:
-            event.accepted = true
-            root.rowContext.removeSelectedRowsRequested()
-            break
-        default:
-            break
-        }
-    }
-
     QtObject {
         id: prv
 

@@ -42,6 +42,21 @@ Item {
 
     readonly property alias contentHeight: layoutPanelTreeView.contentHeight
 
+    Keys.onShortcutOverride: function(event) {
+        switch (event.key) {
+        case Qt.Key_Escape:
+            event.accepted = root.model.cancelActiveDrag()
+            break
+        case Qt.Key_Backspace:
+        case Qt.Key_Delete:
+            event.accepted = true
+            root.model.removeSelectedRows()
+            break
+        default:
+            break
+        }
+    }
+
     QtObject {
         id: prv
 
@@ -89,6 +104,11 @@ Item {
         }
 
         function startDrag() {
+            // Esc must reach Keys.onShortcutOverride
+            if (!root.activeFocus) {
+                root.forceActiveFocus()
+            }
+
             if (prv.pressedDelegate) {
                 prv.dragStartY = prv.pressedDelegate.mapToItem(layoutPanelTreeView.contentItem, 0, prv.pressedDelegate.topInset).y
                 root.model.startActiveDrag(prv.modelIndex(prv.pressedDelegate.row))
@@ -336,10 +356,6 @@ Item {
 
         onClearSelectionRequested: {
             root.model.clearSelection()
-        }
-
-        onRemoveSelectedRowsRequested: {
-            root.model.removeSelectedRows()
         }
 
         onVisibilityRequested: function(delegate, visible) {
