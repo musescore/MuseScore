@@ -103,7 +103,6 @@
             </TimeSig>
           <Rest>
             <eid>N_N</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Fermata>
@@ -549,7 +548,6 @@
             </TimeSig>
           <Rest>
             <eid>rB_rB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           </voice>

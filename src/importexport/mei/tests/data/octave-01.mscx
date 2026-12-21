@@ -242,7 +242,6 @@
             </Chord>
           <Rest>
             <eid>t_t</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>half</durationType>
             </Rest>
           <BarLine>
@@ -415,7 +414,6 @@
             </Chord>
           <Rest>
             <eid>MB_MB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>half</durationType>
             </Rest>
           <BarLine>

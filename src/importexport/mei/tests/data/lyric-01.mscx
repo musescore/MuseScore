@@ -77,12 +77,10 @@
             </TimeSig>
           <Rest>
             <eid>L_L</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>half</durationType>
             </Rest>
           <Rest>
             <eid>M_M</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>

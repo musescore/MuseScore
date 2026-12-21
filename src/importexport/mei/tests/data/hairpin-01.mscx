@@ -246,7 +246,6 @@
             </Chord>
           <Rest>
             <eid>u_u</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>half</durationType>
             </Rest>
           </voice>
@@ -409,7 +408,6 @@
             </Chord>
           <Rest>
             <eid>RB_RB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>half</durationType>
             </Rest>
           <BarLine>
@@ -587,7 +585,6 @@
             </Chord>
           <Rest>
             <eid>xB_xB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>half</durationType>
             </Rest>
           </voice>
@@ -743,7 +740,6 @@
             </Chord>
           <Rest>
             <eid>NC_NC</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>half</durationType>
             </Rest>
           <BarLine>

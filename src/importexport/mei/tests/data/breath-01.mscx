@@ -101,7 +101,6 @@
             </TimeSig>
           <Rest>
             <eid>N_N</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           </voice>
@@ -336,7 +335,6 @@
             </TimeSig>
           <Rest>
             <eid>AB_AB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           </voice>

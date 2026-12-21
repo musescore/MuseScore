@@ -119,7 +119,6 @@
             </Chord>
           <Rest>
             <eid>U_U</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>half</durationType>
             </Rest>
           <Chord>

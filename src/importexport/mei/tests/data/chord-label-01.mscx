@@ -175,7 +175,6 @@
             </Harmony>
           <Rest>
             <eid>e_e</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Harmony>

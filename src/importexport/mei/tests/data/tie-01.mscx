@@ -88,7 +88,6 @@
             </TimeSig>
           <Rest>
             <eid>M_M</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>16th</durationType>
             </Rest>
           <Beam>
@@ -356,7 +355,6 @@
             </Chord>
           <Rest>
             <eid>/_/</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>16th</durationType>
             </Rest>
           <BarLine>

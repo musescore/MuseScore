@@ -80,7 +80,6 @@
             </TimeSig>
           <Rest>
             <eid>K_K</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
@@ -131,7 +130,6 @@
             </Chord>
           <Rest>
             <eid>V_V</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
@@ -187,7 +185,6 @@
         <voice>
           <Rest>
             <eid>h_h</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
@@ -270,7 +267,6 @@
             </Chord>
           <Rest>
             <eid>z_z</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
@@ -326,7 +322,6 @@
         <voice>
           <Rest>
             <eid>/_/</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
@@ -391,7 +386,6 @@
             </Chord>
           <Rest>
             <eid>NB_NB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
@@ -496,7 +490,6 @@
             </TimeSig>
           <Rest>
             <eid>iB_iB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
@@ -546,7 +539,6 @@
             </Chord>
           <Rest>
             <eid>sB_sB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
@@ -614,7 +606,6 @@
         <voice>
           <Rest>
             <eid>5B_5B</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
@@ -718,7 +709,6 @@
             </Chord>
           <Rest>
             <eid>OC_OC</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
@@ -772,7 +762,6 @@
         <voice>
           <Rest>
             <eid>YC_YC</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
@@ -836,7 +825,6 @@
             </Chord>
           <Rest>
             <eid>lC_lC</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>

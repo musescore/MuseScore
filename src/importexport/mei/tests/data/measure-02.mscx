@@ -147,7 +147,6 @@
             </TimeSig>
           <Rest>
             <eid>R_R</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           </voice>
@@ -349,7 +348,6 @@
             </TimeSig>
           <Rest>
             <eid>5_5</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           </voice>
@@ -536,7 +534,6 @@
             </TimeSig>
           <Rest>
             <eid>XB_XB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           </voice>
@@ -723,7 +720,6 @@
             </TimeSig>
           <Rest>
             <eid>1B_1B</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           </voice>

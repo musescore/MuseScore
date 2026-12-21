@@ -481,7 +481,6 @@
             </Chord>
           <Rest>
             <eid>VB_VB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>whole</durationType>
             </Rest>
           <BarLine>
@@ -888,7 +887,6 @@
             </Chord>
           <Rest>
             <eid>iC_iC</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>whole</durationType>
             </Rest>
           <BarLine>
@@ -1276,7 +1274,6 @@
             </Chord>
           <Rest>
             <eid>rD_rD</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>whole</durationType>
             </Rest>
           <BarLine>
