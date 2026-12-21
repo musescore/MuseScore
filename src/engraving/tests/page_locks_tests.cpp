@@ -28,7 +28,9 @@
 #include "engraving/dom/system.h"
 #include "engraving/editing/editpagelocks.h"
 #include "engraving/editing/editsystemlocks.h"
+#include "engraving/editing/reset.h"
 #include "engraving/editing/transaction/transaction.h"
+#include "engraving/editing/transaction/undostack.h"
 
 #include "utils/scorerw.h"
 
@@ -393,6 +395,69 @@ TEST_F(Engraving_PageLocksTests, moveSystemStartingWithMMRestToPrevPage)
     ASSERT_TRUE(bar15->system());
     EXPECT_EQ(bar15->system()->page(), score->pages().front());
     EXPECT_TRUE(bar15->isEndOfSystemLock());
+
+    delete score;
+}
+
+TEST_F(Engraving_PageLocksTests, resetToDefaultLayoutRemovesBreaksAndLocks)
+{
+    //! [GIVEN] A score with multimeasure rests, a page break hidden inside one, a page lock on page 2,
+    //! no-breaks on a frame and inside a multimeasure rest, and a section break at the end
+    MasterScore* score = readScoreWithMMRests(0);
+    ASSERT_TRUE(score);
+    ASSERT_GE(score->pages().size(), 2);
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Lock page 2"), [&](auto& tx) {
+        EditPageLocks::togglePageLock(tx, score, { score->pages().at(1) });
+    });
+    ASSERT_FALSE(score->pageLocks()->allLocks().empty());
+
+    MeasureBase* frame = score->first();
+    ASSERT_TRUE(frame->isBox());
+    Measure* hiddenBar = score->crMeasure(3);
+    Measure* lastBar = score->lastMeasure();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Add breaks"), [&](auto& tx) {
+        frame->undoSetBreak(true, LayoutBreakType::NOBREAK);
+        hiddenBar->undoSetBreak(true, LayoutBreakType::NOBREAK);
+        lastBar->undoSetBreak(true, LayoutBreakType::SECTION);
+    });
+    ASSERT_TRUE(score->lastMeasureMM()->sectionBreak());
+
+    Measure* mmRest = score->crMeasure(1)->mmRest(); // bars 2-7
+    ASSERT_TRUE(mmRest);
+    ASSERT_EQ(mmRest->mmRestLast(), score->crMeasure(6));
+    EXPECT_TRUE(mmRest->pageBreak());
+    EXPECT_TRUE(frame->noBreak());
+    EXPECT_TRUE(hiddenBar->noBreak());
+
+    auto hasNonSectionBreak = [](const MeasureBase* mb) {
+        return mb->lineBreak() || mb->pageBreak() || mb->noBreak();
+    };
+
+    //! [WHEN] Resetting the score to its default layout
+    const size_t undoStackSize = score->undoStack()->size();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Reset to default layout"), [&](auto& tx) {
+        Reset::resetToDefaultLayout(tx, score);
+    });
+    EXPECT_EQ(score->undoStack()->size(), undoStackSize + 1);
+
+    //! [THEN] All locks, line/page breaks and no-breaks are gone, but the section break stays
+    EXPECT_TRUE(score->pageLocks()->allLocks().empty());
+    EXPECT_TRUE(score->systemLocks()->allLocks().empty());
+    for (const MeasureBase* mb = score->first(); mb; mb = mb->next()) {
+        EXPECT_FALSE(hasNonSectionBreak(mb));
+    }
+    for (const MeasureBase* mb = score->firstMM(); mb; mb = mb->nextMM()) {
+        EXPECT_FALSE(hasNonSectionBreak(mb));
+    }
+    EXPECT_TRUE(score->lastMeasureMM()->sectionBreak());
+
+    //! [THEN] One undo brings everything back
+    score->undoRedo(true, nullptr);
+    EXPECT_FALSE(score->pageLocks()->allLocks().empty());
+    EXPECT_TRUE(score->crMeasure(1)->mmRest() && score->crMeasure(1)->mmRest()->pageBreak());
+    EXPECT_TRUE(frame->noBreak());
+    EXPECT_TRUE(hiddenBar->noBreak());
 
     delete score;
 }
