@@ -128,7 +128,7 @@ void NotationBraille::init()
                 }
             }, Mode::SetReplace);
 
-            if (!isNavigationMode() && m_inputMethod.val == static_cast<int>(BrailleInputMethod::SixKey)) {
+            if (!isNavigationMode()) {
                 brailleInput()->initialize();
             }
             doBraille(true);
@@ -941,7 +941,7 @@ void NotationBraille::setInputMethod(const BrailleInputMethod method)
     }
 
     clearPendingInput();
-    if (method == BrailleInputMethod::SixKey && !isNavigationMode()) {
+    if (!isNavigationMode()) {
         brailleInput()->initialize();
     }
     m_inputMethod.set(static_cast<int>(method));
@@ -993,7 +993,9 @@ bool NotationBraille::isNavigationMode()
 
 bool NotationBraille::isBrailleInputMode()
 {
-    return m_inputMethod.val == static_cast<int>(BrailleInputMethod::SixKey) && !isNavigationMode();
+    // The input method only decides how the computer keyboard is used, which the Braille panel handles.
+    // Cells from a Braille display are always Braille input.
+    return !isNavigationMode();
 }
 
 void NotationBraille::updateNoteInputState()
@@ -1002,9 +1004,7 @@ void NotationBraille::updateNoteInputState()
     if (active && !m_noteInputActive) {
         // Start each note input session without ties, slurs or tuplets left over from an earlier one.
         clearPendingInput();
-        if (m_inputMethod.val == static_cast<int>(BrailleInputMethod::SixKey)) {
-            brailleInput()->initialize();
-        }
+        brailleInput()->initialize();
     }
     m_noteInputActive = active;
     updateCursorColor();

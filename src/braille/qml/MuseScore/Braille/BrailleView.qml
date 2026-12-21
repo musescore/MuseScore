@@ -398,7 +398,8 @@ StyledFlickable {
                 }
             }
 
-            // Handle Unicode Braille characters from braille display.
+            // Handle Unicode Braille characters from braille display. The input method only applies to
+            // the computer keyboard, so they enter notes with either method.
             if (event.text.length === 1) {
                 var brailleKeys = unicodeBrailleToKeys(event.text);
                 if (brailleKeys !== "") {

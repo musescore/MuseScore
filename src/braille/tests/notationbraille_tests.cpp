@@ -267,6 +267,15 @@ TEST_P(NotationBrailleNavigationTests, DeleteDropsPendingInput)
     EXPECT_EQ(m_braille->brailleInput()->tieStartNote(), nullptr);
 }
 
+TEST_P(NotationBrailleNavigationTests, BrailleCellsAreInputWithEitherInputMethod)
+{
+    // A Braille display sends cells whatever input method the computer keyboard uses.
+    m_braille->setCursorPosition(1);
+    m_braille->setKeys(QStringLiteral("J"));
+    m_braille->setKeys(QStringLiteral("F+J"));     // Dot 4, dots 1-4: tie
+    EXPECT_EQ(m_braille->brailleInput()->tieStartNote(), std::get<1>(GetParam()) ? m_first : nullptr);
+}
+
 TEST_P(NotationBrailleNavigationTests, KeysWithoutAnOpenScoreDoNothing)
 {
     ON_CALL(*m_projectSession, currentNotation()).WillByDefault(Return(nullptr));
