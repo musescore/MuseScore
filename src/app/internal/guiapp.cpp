@@ -138,6 +138,9 @@ void MuseScoreGuiApp::doStartupScenario(const muse::modularity::ContextPtr& ctxI
     }
 #endif
 
+    LOGI() << "[FILEOPEN-DEBUG] doStartupScenario: cmd line scoreUrl: "
+           << (options->startup.scoreUrl.has_value() ? options->startup.scoreUrl.value().toString() : QString("<none>"));
+
     startupScenario->runOnSplashScreen();
 
     QMetaObject::invokeMethod(qApp, [this, ctxId, startupScenario, options]() {

@@ -143,6 +143,9 @@ muse::async::Promise<muse::Ret> StartupScenario::runAfterSplashScreen()
 {
     TRACEFUNC;
 
+    LOGI() << "[FILEOPEN-DEBUG] runAfterSplashScreen: startupCompleted: " << m_startupCompleted
+           << ", startupScoreFile: " << m_startupScoreFile.url.toString();
+
     if (m_startupCompleted) {
         return async::make_promise<Ret>([](auto resolve, auto) {
             return resolve(muse::make_ok());
@@ -159,6 +162,8 @@ muse::async::Promise<muse::Ret> StartupScenario::runAfterSplashScreen()
     }
 
     const Uri startupUri = startupPageUri(modeType);
+    LOGI() << "[FILEOPEN-DEBUG] runAfterSplashScreen: modeType: " << static_cast<int>(modeType)
+           << ", opening startup page: " << startupUri.toString();
     return async::make_promise<Ret>([this, modeType, startupUri](auto resolve, auto) {
         interactive()->open(startupUri).onResolve(this, [this, modeType, resolve](const Val&) mutable {
             m_startupPageOpened.notify();
@@ -195,6 +200,9 @@ StartupModeType StartupScenario::resolveStartupModeType() const
 void StartupScenario::onStartupPageOpened(StartupModeType modeType)
 {
     TRACEFUNC;
+
+    LOGI() << "[FILEOPEN-DEBUG] onStartupPageOpened: modeType: " << static_cast<int>(modeType)
+           << ", startupScoreFile: " << m_startupScoreFile.url.toString();
 
     switch (modeType) {
     case StartupModeType::StartEmpty:

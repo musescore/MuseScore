@@ -23,6 +23,8 @@
 #include "appshellmodule.h"
 
 #include <QQmlEngine>
+#include <QCoreApplication>
+#include <QFileOpenEvent>
 #include <string>
 
 #include "modularity/ioc.h"
@@ -46,6 +48,8 @@
 #include "internal/platform/macos/macosappmenumodelhook.h"
 #else
 #include "internal/iappmenumodelhook.h"
+
+#include "log.h"
 #endif
 
 using namespace mu::appshell;
@@ -54,6 +58,25 @@ using namespace muse::modularity;
 using namespace muse::dock;
 using namespace muse::shortcuts;
 using namespace muse::extensions;
+
+//! TODO [FILEOPEN-DEBUG] temporary diagnostics, do not merge
+namespace {
+class FileOpenDebugLogger : public QObject
+{
+public:
+    using QObject::QObject;
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (watched == qApp && event->type() == QEvent::FileOpen) {
+            const QFileOpenEvent* e = static_cast<const QFileOpenEvent*>(event);
+            LOGI() << "[FILEOPEN-DEBUG] QEvent::FileOpen received by qApp, url: " << e->url().toString()
+                   << ", file: " << e->file();
+        }
+        return false;
+    }
+};
+}
 
 static const std::string mname("appshell");
 
@@ -104,6 +127,9 @@ void AppShellModule::onPreInit(const IApplication::RunMode& mode)
     if (eventController) {
         eventController->setPendingEventTypes({ QEvent::FileOpen });
     }
+
+    qApp->installEventFilter(new FileOpenDebugLogger(qApp));
+    LOGI() << "[FILEOPEN-DEBUG] AppShellModule::onPreInit: pending FileOpen enabled, eventController: " << (eventController ? "yes" : "NO");
 }
 
 void AppShellModule::onInit(const IApplication::RunMode&)
@@ -170,6 +196,7 @@ void AppShellContext::onAllInited(const muse::IApplication::RunMode& mode)
         return;
     }
 
+    LOGI() << "[FILEOPEN-DEBUG] AppShellContext::onAllInited: taking pending events";
     m_commandsController->processPendingEvents();
 }
 

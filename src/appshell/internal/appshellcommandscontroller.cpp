@@ -113,7 +113,9 @@ bool AppshellCommandsController::eventFilter(QObject* watched, QEvent* event)
 
 void AppshellCommandsController::processPendingEvents()
 {
-    for (const std::unique_ptr<QEvent>& event : applicationEventController()->takePendingEvents()) {
+    std::vector<std::unique_ptr<QEvent> > pendingEvents = applicationEventController()->takePendingEvents();
+    LOGI() << "[FILEOPEN-DEBUG] processPendingEvents: " << pendingEvents.size() << " pending event(s)";
+    for (const std::unique_ptr<QEvent>& event : pendingEvents) {
         if (event->type() == QEvent::FileOpen) {
             handleFileOpenEvent(static_cast<const QFileOpenEvent*>(event.get()));
         }
@@ -123,6 +125,10 @@ void AppshellCommandsController::processPendingEvents()
 bool AppshellCommandsController::handleFileOpenEvent(const QFileOpenEvent* event)
 {
     const QUrl url = event->url();
+    LOGI() << "[FILEOPEN-DEBUG] handleFileOpenEvent: url: " << url.toString()
+           << ", supported: " << openProjectScenario()->isUrlSupported(url)
+           << ", startupCompleted: " << startupScenario()->startupCompleted();
+
     if (!openProjectScenario()->isUrlSupported(url)) {
         return false;
     }
