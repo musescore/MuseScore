@@ -28,6 +28,7 @@
 #include "modularity/ioc.h"
 #include "project/iprojectsession.h"
 #include "notation/inotationconfiguration.h"
+#include "notation/notationtypes.h"
 #include "playback/iplaybackcontroller.h"
 
 #include "pianokeyboardtypes.h"
@@ -65,19 +66,16 @@ private:
     INotationPtr currentNotation() const;
 
     void onNotationChanged();
-    void onMasterNotationChanged();
     void updateNotesKeys(const std::vector<const engraving::Note*>& receivedNotes, bool isFromMidi);
 
     void onIsPlayingChanged(bool isPlaying);
     void onPlaybackPositionChanged(muse::audio::secs_t position);
     void refreshPlaybackKeys();
     void updatePlaybackKeys(muse::audio::secs_t position, bool force = false);
-    bool replacePlaybackKeys(const PitchSet& keys);
+    void setPlaybackKeys(const PitchSet& keys);
 
     void sendNoteOn(piano_key_t key);
     void sendNoteOff(piano_key_t key);
-
-    INotationPtr m_notation;
 
     std::optional<piano_key_t> m_pressedKey = std::nullopt;
     std::optional<piano_key_t> m_hoveredKey = std::nullopt;
@@ -86,7 +84,6 @@ private:
     PitchSet m_playbackKeys;
 
     bool m_isFromMidi = false;
-    bool m_isInitialized = false;
     bool m_isPlaybackTrackingEnabled = false;
     bool m_isWaitingForCountIn = false;
     bool m_isPlaying = false;

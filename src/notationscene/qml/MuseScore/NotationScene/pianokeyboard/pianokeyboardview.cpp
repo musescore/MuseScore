@@ -67,10 +67,6 @@ PianoKeyboardView::~PianoKeyboardView()
 
 void PianoKeyboardView::init()
 {
-    if (m_isInitialized) {
-        return;
-    }
-
     m_isInitialized = true;
 
     calculateKeyRects();

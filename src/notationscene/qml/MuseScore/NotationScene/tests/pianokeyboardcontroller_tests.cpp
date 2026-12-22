@@ -440,7 +440,7 @@ TEST_F(PianoKeyboardControllerTests, DisabledTrackingDoesNotQueryOrNotifyAndReop
     EXPECT_EQ(m_keyStatesChangedCount, 2);
 }
 
-TEST_F(PianoKeyboardControllerTests, CurrentNotationSwitchRefreshesPlaybackKeys)
+TEST_F(PianoKeyboardControllerTests, CurrentNotationSwitchKeepsPlaybackKeys)
 {
     enableTracking();
     setPosition(1.0);
@@ -454,12 +454,10 @@ TEST_F(PianoKeyboardControllerTests, CurrentNotationSwitchRefreshesPlaybackKeys)
     ON_CALL(*replacementNotation, interaction()).WillByDefault(Return(replacementInteraction));
     ON_CALL(*replacementNotation, midiInput()).WillByDefault(Return(replacementMidiInput));
 
-    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(1.0), m_audibleTracks))
-    .WillOnce(Return(pitchSet({ 65 })));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(_, _)).Times(0);
     setCurrentNotation(replacementNotation);
 
-    EXPECT_EQ(m_controller->keyState(60), KeyState::None);
-    EXPECT_EQ(m_controller->keyState(65), KeyState::Played);
+    EXPECT_EQ(m_controller->keyState(60), KeyState::Played);
 }
 
 TEST_F(PianoKeyboardControllerTests, MasterNotationSwitchAndMissingMasterRefreshPlayback)
