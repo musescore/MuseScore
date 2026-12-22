@@ -1121,6 +1121,11 @@ std::set<size_t> CompatMidiRender::getNotesIndexesToRender(Chord* chord)
     auto noteShouldBeRendered = [](Note* n) {
         while (n->tieBackNonPartial() && n != n->tieBack()->startNote()) {
             n = n->tieBack()->startNote();
+            if (!n->playOnPasses().empty()) {
+                // On some passes the previous tied note is silent, so this one needs its own events
+                return true;
+            }
+
             if (findFirstTrill(n->chord())) {
                 // The previous tied note probably has events for this note too.
                 // That is, we don't need to render this note separately.

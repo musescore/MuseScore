@@ -25,6 +25,11 @@
 #include "utils/scorerw.h"
 #include "engraving/compat/midi/compatmidirender.h"
 #include "engraving/rw/mscloader.h"
+#include "engraving/dom/articulation.h"
+#include "engraving/dom/chord.h"
+#include "engraving/dom/factory.h"
+#include "engraving/dom/measure.h"
+#include "engraving/dom/note.h"
 #include "engraving/dom/noteevent.h"
 
 using namespace mu::engraving;
@@ -1105,4 +1110,156 @@ TEST_F(MidiRenderer_Tests, vibrato)
     checkPitchBend(events, 1190, 7974);
 
     EXPECT_TRUE(events[DEFAULT_CHANNEL].empty());
+}
+
+//! A trill on the first of three tied notes covers the whole tie. If that note is excluded, the next one is struck by itself
+TEST_F(MidiRenderer_Tests, playOnPasses_tiedToExcludedTrill)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+
+    Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+    ASSERT_TRUE(chord);
+
+    Articulation* trill = Factory::createArticulation(chord);
+    trill->setSymId(SymId::ornamentTrill);
+    chord->add(trill);
+    chord->notes().front()->setPlayOnPasses({ 2 });
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    std::vector<int> firstPassOnTicks;
+    for (const auto& [tick, event] : events[0]) {
+        if (tick < 1920 && event.type() == ME_NOTEON && event.velo() > 0) {
+            firstPassOnTicks.push_back(tick);
+        }
+    }
+
+    EXPECT_EQ(firstPassOnTicks, std::vector<int> { 480 });
+
+    delete score;
+}
+
+//! Three tied quarter notes in a repeated measure. One of them is restricted to the second pass
+TEST_F(MidiRenderer_Tests, playOnPasses_tieChain)
+{
+    using Notes = std::vector<std::pair<int, int> >; // note on and off ticks
+
+    const std::vector<Notes> firstPass = {
+        { { 480, 1439 } },
+        { { 0, 479 }, { 960, 1439 } },
+        { { 0, 959 } },
+    };
+
+    for (size_t restricted = 0; restricted < firstPass.size(); ++restricted) {
+        MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+        ASSERT_TRUE(score);
+
+        Chord* chord = score->firstMeasure()->findChord(Fraction(static_cast<int>(restricted), 4), 0);
+        ASSERT_TRUE(chord);
+        chord->notes().front()->setPlayOnPasses({ 2 });
+
+        EventsHolder events;
+        CompatMidiRendererInternal::Context ctx;
+        CompatMidiRender::renderScore(score, events, ctx, true);
+
+        Notes notes;
+        int onTick = -1;
+        for (const auto& [tick, event] : events[0]) {
+            if (event.type() != ME_NOTEON) {
+                continue;
+            }
+            if (event.velo() > 0) {
+                onTick = tick;
+            } else {
+                notes.emplace_back(onTick, tick);
+            }
+        }
+
+        // The second pass, starting after two measures, plays the whole tie
+        Notes expected = firstPass[restricted];
+        expected.emplace_back(3840, 5279);
+
+        EXPECT_EQ(notes, expected) << "restricted note " << restricted;
+
+        delete score;
+    }
+}
+
+//! Quarter notes A, B tied to C, and D, with bends from A to B and from C to D. C is played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_bendOnExcludedTiedNote)
+{
+    int bendOfB[2] = { 0, 0 };
+
+    for (bool restricted : { false, true }) {
+        MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-bends.mscx"));
+        ASSERT_TRUE(score);
+
+        Measure* measure = score->firstMeasure();
+        score->startCmd(TranslatableString::untranslatable("MIDI renderer tests"));
+        for (int i : { 0, 2 }) {
+            Note* start = measure->findChord(Fraction(i, 4), 0)->notes().front();
+            Note* end = measure->findChord(Fraction(i + 1, 4), 0)->notes().front();
+            ASSERT_TRUE(score->addGuitarBend(GuitarBendType::BEND, start, end));
+        }
+        score->endCmd();
+        if (restricted) {
+            measure->findChord(Fraction(2, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+        }
+
+        EventsHolder events;
+        CompatMidiRendererInternal::Context ctx;
+        CompatMidiRender::renderScore(score, events, ctx, true);
+
+        for (const auto& [tick, event] : events[0]) {
+            if (event.type() != ME_PITCHBEND) {
+                continue;
+            }
+            const int value = event.dataA() + 128 * event.dataB();
+            if (tick >= 480 && tick < 960) {
+                bendOfB[restricted] = std::max(bendOfB[restricted], value);
+            }
+            // [THEN] On the first pass C isn't bent towards D
+            if (restricted && tick >= 960 && tick < 1440) {
+                EXPECT_EQ(value, 8192) << "tick " << tick;
+            }
+        }
+
+        delete score;
+    }
+
+    // [THEN] Excluding C doesn't change how far B is bent
+    EXPECT_GT(bendOfB[0], 8192);
+    EXPECT_EQ(bendOfB[1], bendOfB[0]);
+}
+
+//! A note before two endings, tied into both of them: the tie into the second ending is a partial tie
+TEST_F(MidiRenderer_Tests, playOnPasses_partialTieFromExcludedNote)
+{
+    for (bool restricted : { false, true }) {
+        MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-volta.mscx"));
+        ASSERT_TRUE(score);
+
+        // [GIVEN] The outgoing note is played on the first pass only
+        if (restricted) {
+            Chord* chord = score->firstMeasure()->findChord(Fraction(3, 4), 0);
+            ASSERT_TRUE(chord);
+            chord->notes().front()->setPlayOnPasses({ 1 });
+        }
+
+        EventsHolder events;
+        CompatMidiRendererInternal::Context ctx;
+        CompatMidiRender::renderScore(score, events, ctx, true);
+
+        // The second ending is played at the fourth measure of the unrolled score
+        bool struck = false;
+        for (const auto& [tick, event] : events[0]) {
+            struck |= tick == 5760 && event.type() == ME_NOTEON && event.velo() > 0;
+        }
+        EXPECT_EQ(struck, restricted);
+
+        delete score;
+    }
 }

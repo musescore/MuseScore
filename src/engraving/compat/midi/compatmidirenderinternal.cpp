@@ -64,6 +64,7 @@
 #include "dom/utils.h"
 #include "dom/vibrato.h"
 #include "dom/volta.h"
+#include "playback/utils/repeatutils.h"
 
 #include "log.h"
 
@@ -474,6 +475,7 @@ static void collectGuitarBend(const Note* note,
     }
 
     const float scale = (float)g_wheelSpec.mLimit / g_wheelSpec.mAmplitude;
+    const int tickOffset = onTime - note->tick().ticks();
 
     while (note->bendFor() || note->tieFor()) {
         GuitarBend* bendFor = note->bendFor();
@@ -577,11 +579,13 @@ static void collectGuitarBend(const Note* note,
                                    note->staffIdx(), effect);
             }
 
-            const Tie* tie = note->tieFor();
-            note = tie->endNote();
-            if (!note) {
-                break;
+            const Note* next = note->tieFor()->endNote();
+            // Don't apply bends of a tied note that isn't played on this pass. The pitch of the
+            // current note is already held, so there's nothing left to add after the loop either
+            if (!next || !next->playsWithTickOffset(tickOffset)) {
+                return;
             }
+            note = next;
         }
 
         curPitchBendSegmentStart += duration;
@@ -749,7 +753,7 @@ int graceBendDuration(const Chord* chord)
     return graceDuration;
 }
 
-static int calculateTieLength(const Note* note)
+static int calculateTieLength(const Note* note, int tickOffset)
 {
     int tieLen = 0;
 
@@ -775,6 +779,11 @@ static int calculateTieLength(const Note* note)
             break;
         }
 
+        // A note that is not played on this pass ends the tie
+        if (!n->playsWithTickOffset(tickOffset)) {
+            break;
+        }
+
         const NoteEventList& nel = n->playEvents();
 
         if (!nel.empty() && (!n->chord()->isGrace())) {
@@ -785,6 +794,27 @@ static int calculateTieLength(const Note* note)
     return tieLen;
 }
 
+//! Whether the note is tied from a note that isn't played on this pass
+static bool isTiedFromSilentNote(const Note* note, int utick, int tickOffset)
+{
+    const Tie* tie = note->tieBackNonPartial();
+    if (!tie) {
+        const PartiallyTiedNoteInfo outgoing = findOutgoingNoteInPreviousRepeat(note->score(), note, utick);
+        return outgoing.isValid() && !outgoing.note->playsWithTickOffset(outgoing.repeat->utick - outgoing.repeat->tick);
+    }
+
+    const RepeatList& repeats = note->masterScore()->repeatList();
+    const auto segment = repeats.findRepeatSegmentFromUTick(utick);
+
+    // The first note of a repeat segment is tied from the end of the previous one
+    if (segment != repeats.cend() && segment != repeats.cbegin() && utick == (*segment)->utick) {
+        const RepeatSegment* previous = *std::prev(segment);
+        tickOffset = previous->utick - previous->tick;
+    }
+
+    return tie->startNote() && !tie->startNote()->playsWithTickOffset(tickOffset);
+}
+
 //---------------------------------------------------------
 //   collectNote
 //---------------------------------------------------------
@@ -793,6 +823,10 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
                         PitchWheelRenderer& pitchWheelRenderer, const CompatMidiRendererInternal::Context& context)
 {
     if (!note->play() || note->hidden()) {      // do not play overlapping notes
+        return;
+    }
+
+    if (!note->playsWithTickOffset(noteParams.tickOffset)) {
         return;
     }
 
@@ -809,7 +843,7 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
         return MidiInstrumentEffect::NONE;
     };
 
-    int tieLen = calculateTieLength(note);
+    int tieLen = calculateTieLength(note, noteParams.tickOffset);
     if (chord->isGrace()) {
         assert(!CompatMidiRendererInternal::graceNotesMerged(chord));      // this function should not be called on a grace note if grace notes are merged
         chord = toChord(chord->ownershipParent());
@@ -832,7 +866,9 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
         // its length was already added to previous note
         // if we wish to suppress first note of ornament
         // then change "nels == 1" to "i == 0", and change "break" to "continue"
-        if (note->tieBack() && nels == 1 && !isGlissandoFor(note)) {
+        // A note whose predecessor is not played on this pass is struck by itself
+        if (note->tieBack() && nels == 1 && !isGlissandoFor(note)
+            && !isTiedFromSilentNote(note, tick1, noteParams.tickOffset)) {
             Note* tiedBack = note->tieBack()->startNote();
             if (!tiedBack) {
                 break;
