@@ -73,14 +73,21 @@ Item {
                 return
             }
 
-            const position = treeHover.point.position
+            const hit = prv.rowHitAt(treeHover.point.position)
+            sharedRowCtx.hoveredItem = hit.item
+            sharedRowCtx.hoveredGroupHeader = hit.groupHeader
+        }
+
+        function rowHitAt(position) {
             const cell = layoutPanelTreeView.cellAtPosition(position, true)
             const delegate = layoutPanelTreeView.itemAtCell(cell) as LayoutPanelRowDelegate
             const delegatePosition = delegate?.mapFromItem(layoutPanelTreeView.contentItem, position)
-            sharedRowCtx.hoveredItem = delegate?.contentContains(delegatePosition) ? delegate.item : null
-
             const groupedDelegate = delegate as LayoutPanelGroupedRowDelegate
-            sharedRowCtx.hoveredGroupHeader = groupedDelegate?.groupHeaderAt(delegatePosition) ?? null
+
+            return {
+                item: delegate?.contentContains(delegatePosition) ? delegate.item : null,
+                groupHeader: groupedDelegate?.groupHeaderAt(delegatePosition) ?? null
+            }
         }
 
         function updateDropTarget(position) {
@@ -199,7 +206,12 @@ Item {
 
         // Taps not taken by a row: gaps and blank space
         TapHandler {
-            onTapped: root.model.clearSelection()
+            onTapped: function(eventPoint) {
+                const hit = prv.rowHitAt(eventPoint.position)
+                if (!hit.item && !hit.groupHeader) {
+                    root.model.clearSelection()
+                }
+            }
         }
 
         DropArea {
