@@ -857,6 +857,9 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
     const GuitarBend* bendFor = note->bendFor();
     const GuitarBend* bendBack = note->bendBack();
 
+    // A note whose predecessor is not played on this pass is struck by itself
+    const bool struckByItself = note->tieBack() && isTiedFromSilentNote(note, tick1, noteParams.tickOffset);
+
     NoteEventList nel = note->playEvents();
     size_t nels = nel.size();
     for (size_t i = 0; i < nels; ++i) {
@@ -866,9 +869,7 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
         // its length was already added to previous note
         // if we wish to suppress first note of ornament
         // then change "nels == 1" to "i == 0", and change "break" to "continue"
-        // A note whose predecessor is not played on this pass is struck by itself
-        if (note->tieBack() && nels == 1 && !isGlissandoFor(note)
-            && !isTiedFromSilentNote(note, tick1, noteParams.tickOffset)) {
+        if (note->tieBack() && nels == 1 && !isGlissandoFor(note) && !struckByItself) {
             Note* tiedBack = note->tieBack()->startNote();
             if (!tiedBack) {
                 break;
@@ -921,7 +922,8 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
         // This allows correct playback of tremolos even without SND enabled.
         Fraction nonUnwoundTick = Fraction::fromTicks(on - noteParams.tickOffset);
         int velo = context.velocitiesByTrack.at(note->track()).val(nonUnwoundTick) * noteParams.velocityMultiplier * e.velocityMultiplier();
-        if (e.play()) {
+        // The first event of a tied note is silent, unless the note is struck by itself
+        if (e.play() || struckByItself) {
             PlayNoteParams playParams;
             MidiInstrumentEffect eventEffect = noteEffect;
             int eventChannel = noteChannel;

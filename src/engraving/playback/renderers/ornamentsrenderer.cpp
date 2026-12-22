@@ -343,11 +343,18 @@ void OrnamentsRenderer::doRender(const EngravingItem* item, const ArticulationTy
 void OrnamentsRenderer::applyTiedNotesDuration(const Note* note, const ArticulationType ornamentType, RenderingContext& ctx)
 {
     const Note* lastTiedNote = note;
-    while (lastTiedNote->tieFor()) {
+    std::unordered_set<const Note*> visited { note };
+
+    while (lastTiedNote->tieFor() && lastTiedNote->tieFor()->playSpanner()) {
         const Note* next = lastTiedNote->tieFor()->endNote();
-        if (!next || next == lastTiedNote || !next->playsWithTickOffset(ctx.positionTickOffset)) {
+        if (!next || !next->playsWithTickOffset(ctx.positionTickOffset)) {
             break;
         }
+
+        if (!visited.insert(next).second) {
+            break; // prevents infinite loop
+        }
+
         lastTiedNote = next;
     }
 

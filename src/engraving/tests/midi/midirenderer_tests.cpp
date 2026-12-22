@@ -31,6 +31,7 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/noteevent.h"
+#include "engraving/dom/ornament.h"
 
 using namespace mu::engraving;
 
@@ -1121,7 +1122,7 @@ TEST_F(MidiRenderer_Tests, playOnPasses_tiedToExcludedTrill)
     Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
     ASSERT_TRUE(chord);
 
-    Articulation* trill = Factory::createArticulation(chord);
+    Ornament* trill = Factory::createOrnament(chord);
     trill->setSymId(SymId::ornamentTrill);
     chord->add(trill);
     chord->notes().front()->setPlayOnPasses({ 2 });
@@ -1262,4 +1263,59 @@ TEST_F(MidiRenderer_Tests, playOnPasses_partialTieFromExcludedNote)
 
         delete score;
     }
+}
+
+static bool isStruckAt(const EventsHolder& events, int tick, int pitch)
+{
+    for (size_t channel = 0; channel < events.size(); ++channel) {
+        for (const auto& [eventTick, event] : events[channel]) {
+            if (eventTick == tick && event.type() == ME_NOTEON && event.pitch() == pitch && event.velo() > 0) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+//! Quarter notes A, B tied to C, and D, with a glissando from C to D. B is played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_glissandoOnStruckTiedNote)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-glissando.mscx"));
+    ASSERT_TRUE(score);
+
+    Chord* chord = score->firstMeasure()->findChord(Fraction(1, 4), 0);
+    ASSERT_TRUE(chord);
+    chord->notes().front()->setPlayOnPasses({ 2 });
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    // [THEN] On the first pass C is struck by itself, on the second one it is held from B
+    EXPECT_TRUE(isStruckAt(events, 960, 74));
+    EXPECT_FALSE(isStruckAt(events, 3840 + 960, 74));
+
+    delete score;
+}
+
+//! Three tied quarter notes, the last one with a slide out. The second one is played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_slideOutOnStruckTiedNote)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+
+    const Measure* measure = score->firstMeasure();
+    measure->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+    measure->findChord(Fraction(2, 4), 0)->notes().front()->attachSlide(Note::SlideType::DownFromNote);
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    // [THEN] On the first pass the last note is struck by itself, on the second one it is held from the one before
+    EXPECT_TRUE(isStruckAt(events, 960, 72));
+    EXPECT_FALSE(isStruckAt(events, 3840 + 960, 72));
+
+    delete score;
 }

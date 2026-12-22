@@ -24,6 +24,7 @@
 #include <gmock/gmock.h>
 #include <cmath>
 #include <memory>
+#include <set>
 
 #include "async/asyncable.h"
 #include "async/channel.h"
@@ -38,6 +39,7 @@
 #include "engraving/dom/guitarbend.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/tie.h"
 
 #include "engraving/editing/transaction/undoablecommand.h"
 
@@ -1732,6 +1734,17 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_BendOnExcludedTiedNote)
     delete score;
 }
 
+//! Adds a trill to the first of three tied notes and returns that note
+static Note* addTrillToTiedNotes(Score* score)
+{
+    Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+    Ornament* trill = Factory::createOrnament(chord);
+    trill->setSymId(SymId::ornamentTrill);
+    chord->add(trill);
+
+    return chord->notes().front();
+}
+
 TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_OrnamentStopsAtExcludedTiedNote)
 {
     Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
@@ -1739,10 +1752,7 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_OrnamentStopsAtExcludedTiedNot
     m_defaultProfile->setPattern(ArticulationType::Trill, buildTestArticulationPattern());
 
     // [GIVEN] A trill on the first of three tied notes, and the second one played on the second pass only
-    Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
-    Ornament* trill = Factory::createOrnament(chord);
-    trill->setSymId(SymId::ornamentTrill);
-    chord->add(trill);
+    addTrillToTiedNotes(score);
     score->firstMeasure()->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
 
     // [THEN] On the first pass nothing sounds while the excluded note would be played
@@ -1751,6 +1761,50 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_OrnamentStopsAtExcludedTiedNot
     for (const auto& [timestamp, duration] : timings) {
         EXPECT_FALSE(timestamp < 1000000 && timestamp + duration > 500000) << timestamp << " " << duration;
     }
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, OrnamentStopsAtTieThatIsNotPlayed)
+{
+    Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+    m_defaultProfile->setPattern(ArticulationType::Trill, buildTestArticulationPattern());
+
+    // [GIVEN] A trill on the first of three tied notes, whose tie is not played. No note is restricted
+    addTrillToTiedNotes(score)->tieFor()->setPlaySpanner(false);
+
+    // [THEN] From the second note on, only the tied second and third notes sound
+    std::vector<std::pair<timestamp_t, duration_t> > afterTrill;
+    for (const auto& timing : renderedNoteTimings(score)) {
+        if (timing.first >= 500000 && timing.first < 4000000) {
+            afterTrill.push_back(timing);
+        }
+    }
+
+    const std::vector<std::pair<timestamp_t, duration_t> > expected { { 500000, 1000000 } };
+    EXPECT_EQ(afterTrill, expected);
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, OrnamentOnCyclicTies)
+{
+    Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+    m_defaultProfile->setPattern(ArticulationType::Trill, buildTestArticulationPattern());
+
+    // [GIVEN] A trill on the first of three tied notes, and a corrupted tie from the last one back to the first one
+    Note* first = addTrillToTiedNotes(score);
+    Note* last = first->lastTiedNote();
+    Tie* tie = Factory::createTie(last);
+    tie->setTrack(last->track());
+    tie->setStartNote(last);
+    tie->setEndNote(first);
+    last->setTieFor(tie);
+
+    // [THEN] Rendering the trill ends
+    EXPECT_FALSE(renderedNoteTimings(score).empty());
 
     delete score;
 }
@@ -1789,6 +1843,53 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_PartialTieFromExcludedNote)
         const auto timings = renderedNoteTimings(score);
         EXPECT_EQ(std::any_of(timings.begin(), timings.end(), [](const auto& timing) { return timing.first == 6000000; }),
                   restricted);
+
+        delete score;
+    }
+}
+
+//! Half notes with tremolos, partially tied from the end of the repeated section to its start
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_TremoloOnPartiallyTiedNotes)
+{
+    using Timings = std::set<std::pair<timestamp_t, duration_t> >;
+
+    m_defaultProfile->setPattern(ArticulationType::Standard, buildTestArticulationPattern());
+    m_defaultProfile->setPattern(ArticulationType::Tremolo16th, buildTestArticulationPattern());
+    EXPECT_CALL(*m_repositoryMock, defaultProfile(_)).WillRepeatedly(Return(m_defaultProfile));
+
+    for (bool outgoingExcluded : { true, false }) {
+        Score* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "../playbackeventsrenderer_data/partially_tied_tremolo.mscx");
+        ASSERT_TRUE(score);
+
+        // [GIVEN] Either the outgoing note doesn't play before the jump back, or the incoming one after it
+        if (outgoingExcluded) {
+            setPlayOnPasses(score, 2, { 2 });
+        } else {
+            setPlayOnPasses(score, 0, { 1 });
+        }
+
+        PlaybackModel model(modularity::globalCtx());
+        model.profilesRepository.set(m_repositoryMock);
+        model.load(score);
+
+        Timings tremolos;
+        const Part* part = score->parts().at(0);
+        for (const auto& pair : model.resolveTrackPlaybackData(part->id(), part->instrumentId()).originEvents) {
+            for (const PlaybackEvent& event : pair.second) {
+                if (std::holds_alternative<mpe::NoteEvent>(event)) {
+                    const auto& meta = std::get<mpe::NoteEvent>(event).expressionCtx().articulations.at(ArticulationType::Tremolo16th).meta;
+                    tremolos.emplace(meta.timestamp, meta.overallDuration);
+                }
+            }
+        }
+
+        // [THEN] The tremolo of the note that is played doesn't include the excluded one
+        const Timings expected {
+            { 0, HALF_NOTE_DURATION },
+            { outgoingExcluded ? 6000000 : 5000000, HALF_NOTE_DURATION },
+            { 11000000, HALF_NOTE_DURATION },
+        };
+        EXPECT_EQ(tremolos, expected) << "outgoing note excluded: " << outgoingExcluded;
 
         delete score;
     }

@@ -27,6 +27,7 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/tie.h"
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
@@ -214,6 +215,39 @@ TEST_F(Engraving_UnrollRepeatsTests, playOnPasses_multiMeasureRest)
         EXPECT_EQ(note->play(), played) << "measure " << idx + 1;
         EXPECT_TRUE(note->playOnPasses().empty()) << "measure " << idx + 1;
     }
+
+    delete unrolled;
+    delete score;
+}
+
+TEST_F(Engraving_UnrollRepeatsTests, playOnPasses_tieLeavingRepeatSegment)
+{
+    // [GIVEN] A note tied into the first ending, so on the second pass its tie leaves the repeat segment
+    MasterScore* score = ScoreRW::readScore(UNROLLREPEATS_DATA_DIR + "play-on-passes-volta.mscx");
+    ASSERT_TRUE(score);
+
+    Note* start = notesOfMeasure(score->firstMeasure()).at(0);
+    const Note* end = notesOfMeasure(score->firstMeasure()->nextMeasure()).at(0);
+    const Tie* tie = start->tieFor();
+    ASSERT_TRUE(tie);
+    ASSERT_EQ(end->tieBack(), tie);
+
+    // [GIVEN] It is played on the first pass only
+    start->setPlayOnPasses({ 1 });
+
+    // [WHEN] The repeats are unrolled
+    MasterScore* unrolled = score->unrollRepeats();
+    ASSERT_TRUE(unrolled);
+
+    // [THEN] The copy for the second pass is muted and not tied to anything
+    const Measure* secondPass = unrolled->firstMeasure()->nextMeasure()->nextMeasure();
+    const Note* copy = notesOfMeasure(secondPass).at(0);
+    EXPECT_FALSE(copy->play());
+    EXPECT_FALSE(copy->tieFor());
+
+    // [THEN] The tie in the original score is not modified
+    EXPECT_EQ(start->tieFor(), tie);
+    EXPECT_EQ(end->tieBack(), tie);
 
     delete unrolled;
     delete score;

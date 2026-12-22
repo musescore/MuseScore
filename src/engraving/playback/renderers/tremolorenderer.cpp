@@ -60,8 +60,11 @@ static timestamp_t tremoloTimestampFrom(const Note* note, const RenderingContext
                                                                                         ctx.nominalPositionStartTick
                                                                                         + ctx.positionTickOffset);
         if (outgoingNoteInfo.isValid() && containEqualTremolo(outgoingNoteInfo.note->chord(), note->chord())) {
-            note = outgoingNoteInfo.note;
-            positionTickOffset = outgoingNoteInfo.repeat->utick - outgoingNoteInfo.repeat->tick;
+            const int outgoingTickOffset = outgoingNoteInfo.repeat->utick - outgoingNoteInfo.repeat->tick;
+            if (outgoingNoteInfo.note->playsWithTickOffset(outgoingTickOffset)) {
+                note = outgoingNoteInfo.note;
+                positionTickOffset = outgoingTickOffset;
+            }
         }
     }
 
@@ -97,8 +100,11 @@ static duration_t tremoloDuration(const Note* note, const timestamp_t tremoloTim
     if (note->outgoingPartialTie()) {
         const PartiallyTiedNoteInfo incomingNoteInfo = findIncomingNoteInNextRepeat(note, ctx);
         if (incomingNoteInfo.isValid() && containEqualTremolo(incomingNoteInfo.note->chord(), note->chord())) {
-            note = incomingNoteInfo.note;
-            positionTickOffset = incomingNoteInfo.repeat->utick - incomingNoteInfo.repeat->tick;
+            const int incomingTickOffset = incomingNoteInfo.repeat->utick - incomingNoteInfo.repeat->tick;
+            if (incomingNoteInfo.note->playsWithTickOffset(incomingTickOffset)) {
+                note = incomingNoteInfo.note;
+                positionTickOffset = incomingTickOffset;
+            }
         }
     }
 

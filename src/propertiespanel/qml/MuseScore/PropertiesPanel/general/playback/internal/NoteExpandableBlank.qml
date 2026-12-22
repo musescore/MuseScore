@@ -99,10 +99,10 @@ ExpandableBlank {
             titleText: qsTrc("propertiespanel", "Play on repeat passes")
             hint: qsTrc("propertiespanel", "All passes (e.g. 1, 3)")
             propertyItem: root.model ? root.model.playOnPasses : null
-            keepUndefinedOnEmpty: true
-            // Positive numbers separated by commas
+            keepUndefinedUnlessEdited: true
+            // Positive numbers separated by commas, short enough to fit into an int
             validator: RegularExpressionValidator {
-                regularExpression: /\s*([1-9]\d*\s*)?(,\s*([1-9]\d*\s*)?)*/
+                regularExpression: /\s*([1-9]\d{0,8}\s*)?(,\s*([1-9]\d{0,8}\s*)?)*/
             }
         }
     }

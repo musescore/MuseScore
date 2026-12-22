@@ -148,8 +148,15 @@ static void resolvePlayOnPasses(Score* unrolled, const Fraction& fromTick, const
                 continue;
             }
 
-            // The note itself is muted, so this is true if the other one is played
-            if (tie->startNote()->play() || tie->endNote()->play()) {
+            // A copied tie that leaves its repeat segment still points to the end note in the original
+            // score. Detach it first, so that removing the copy doesn't modify the original
+            const bool leavesSegment = tie->endNote()->score() != unrolled;
+            if (leavesSegment) {
+                tie->setEndNote(nullptr);
+            }
+
+            // The note itself is muted, so the last part is true if the other one is played
+            if (leavesSegment || tie->startNote()->play() || tie->endNote()->play()) {
                 unrolled->removeElement(tie);
                 delete tie;
             }

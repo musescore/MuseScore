@@ -37,10 +37,13 @@ PropertyView {
         textField.navigation.requestActive()
     }
 
-    property bool keepUndefinedOnEmpty: false
+    property bool keepUndefinedUnlessEdited: false
 
     TextInputField {
         id: textField
+
+        property bool wasEdited: false
+
         isIndeterminate: root.propertyItem ? root.propertyItem.isUndefined : false
         currentText: root.propertyItem ? root.propertyItem.value : ""
         enabled: root.propertyItem ? root.propertyItem.isEnabled : false
@@ -50,9 +53,15 @@ PropertyView {
         navigation.row: root.navigationRowStart + 1
         navigation.accessible.name: root.titleText + " " + currentText
 
+        onTextEdited: {
+            wasEdited = true
+        }
+
         onTextEditingFinished: function(newTextValue) {
-            // With differing values the field is empty, so leaving it must not overwrite them
-            const keepMixedValues = root.keepUndefinedOnEmpty && newTextValue === ""
+            // With differing values the field is empty, so leaving it untouched must not overwrite them
+            const keepMixedValues = root.keepUndefinedUnlessEdited && !wasEdited
+            wasEdited = false
+
             if (root.propertyItem && !(keepMixedValues && root.propertyItem.isUndefined)) {
                 root.propertyItem.value = newTextValue
             }
