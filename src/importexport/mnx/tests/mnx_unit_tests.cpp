@@ -2300,6 +2300,83 @@ TEST_F(Mnx_UnitTests, noteTiedIntoChangeToDrumsetKeepsItsPitch)
     EXPECT_EQ(notes, size_t(1)); // the tied note
 }
 
+// The notes in an MNX part's measure, and how many of them are tied to another note.
+std::pair<size_t, size_t> notesAndTies(const mnx::Document& doc, size_t partIdx, size_t measureIdx)
+{
+    size_t notes = 0;
+    size_t ties = 0;
+    for (const auto sequence : doc.parts()[partIdx].measures()[measureIdx].sequences()) {
+        mnx::util::iterateSequenceEvents(sequence, [&](const mnx::sequence::Event& event, const mnx::FractionValue&,
+                                                       const mnx::FractionValue&) {
+            if (const auto eventNotes = event.notes()) {
+                for (const auto note : eventNotes.value()) {
+                    ++notes;
+                    ties += note.ties() && note.ties().value()[0].target() ? 1 : 0;
+                }
+            }
+            return true;
+        });
+    }
+    return { notes, ties };
+}
+
+TEST_F(Mnx_UnitTests, tupletTiedIntoChangeStaysWholeInOneInstrument)
+{
+    // The last quarter of measure 1 is tied to the first note of a triplet that starts measure 2, and that
+    // note to the second. The lower voice starts a note on the barline, where the change is, so the
+    // instruments overlap, and the whole triplet stays with the flute.
+    const std::string m1 = sequencesArray({ sequence(quarterEvents("C", 5, 3) + ", " + tiedNoteEvent("quarter", "C", 5, "a", "b")) });
+    const std::string triplet = tupletItem("quarter", 2, R"({ "base": "quarter" })", 3,
+                                           { tiedNoteEvent("quarter", "C", 5, "b", "c"), tiedNoteEvent("quarter", "C", 5, "c"),
+                                             noteEvent("quarter", "D", 5) });
+    const std::string m2 = sequencesArray({ sequence(triplet + ", " + quarterEvents("C", 5, 2)), sequence(quarterEvents("C", 4, 4)) });
+    std::unique_ptr<MasterScore> score = scoreFromMnx(singleStaffMnx({ m1, m2 }), u"<instruments>/tiedTupletChange.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 1, Fraction(0, 1)), "piccolo"));
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    expectPerformer(doc, {});
+    EXPECT_TRUE(eventIsTied(doc, 0, 0, 3));
+    EXPECT_EQ(notesAndTies(doc, 0, 1), std::make_pair(size_t(3), size_t(1))); // the triplet, its first note tied
+    EXPECT_EQ(notesAndTies(doc, 1, 1), std::make_pair(size_t(6), size_t(0)));
+}
+
+TEST_F(Mnx_UnitTests, noteTiedFromDrumsetIntoChordWithNewNoteKeepsItsPitch)
+{
+    // Measure 2 is played on a drumset, under a percussion clef. Its last note is tied into a chord in
+    // measure 3, back on the flute under a treble clef, that also has a new note. The chord stays with the
+    // flute, and both its notes are written.
+    const std::string chord
+        =
+            R"({ "duration": { "base": "quarter" }, "notes": [ { "id": "b", "pitch": { "octave": 2, "step": "D" } },
+                                                                              { "pitch": { "octave": 5, "step": "C" } } ] })";
+    const std::string m2 = sequencesArray({ sequence(quarterEvents("D", 2, 3) + ", " + tiedNoteEvent("quarter", "D", 2, "a", "b")) });
+    const std::string m3 = sequencesArray({ sequence(chord + ", " + quarterEvents("C", 5, 3)) });
+    std::unique_ptr<MasterScore> score = scoreFromMnx(singleStaffMnx({ quarterSequences(), m2, m3 }), u"<instruments>/drumTieToChord.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 1, Fraction(0, 1)), "drumset"));
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 2, Fraction(0, 1)), "flute"));
+    Measure* measure2 = score->firstMeasure()->nextMeasure();
+    for (auto [measure, clefType] : { std::pair { measure2, ClefType::PERC }, std::pair { measure2->nextMeasure(), ClefType::G } }) {
+        Segment* clefSegment = measure->getSegmentR(SegmentType::Clef, Fraction(0, 1));
+        Clef* clef = Factory::createClef(clefSegment);
+        clef->setTrack(0);
+        clef->setConcertClef(clefType);
+        clef->setTransposingClef(clefType);
+        clefSegment->add(clef);
+    }
+    ASSERT_EQ(score->staff(0)->clef(tickAt(score.get(), 1, Fraction(0, 1))), ClefType::PERC);
+    ASSERT_EQ(score->staff(0)->clef(tickAt(score.get(), 2, Fraction(0, 1))), ClefType::G);
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 1, 0 }, { 0, 2, 0 } });
+    EXPECT_EQ(notesAndTies(doc, 0, 2).first, size_t(5)); // the chord's two notes and three quarters
+}
+
 TEST_F(Mnx_UnitTests, hiddenClefIsNotWrittenAgainInNextMeasure)
 {
     // Measure 2 starts with an invisible bass clef.

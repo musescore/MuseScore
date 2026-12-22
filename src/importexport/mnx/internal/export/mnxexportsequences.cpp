@@ -582,9 +582,10 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
     };
 
     // A note held in this MNX part past the change to another instrument, as in a tuplet that crosses it
-    // or a tie chain, takes its clef from where its tuplet or tie chain starts, before the change.
+    // or a tie chain, takes its clef from where its unit or tie chain starts, before the change.
+    const Fraction clefTick = mnxPartTick(chord);
     auto appendNote = [&](mnx::Array<MnxNote>& mnxNotes, Note* note) -> bool {
-        const auto pitch = toMnxPitch(note, ownerTick(note->firstTiedNote()->chord()));
+        const auto pitch = toMnxPitch(note, clefTick);
         if (!pitch) {
             LOGW() << "Skipping note with unsupported pitch.";
             return false;

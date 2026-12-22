@@ -627,15 +627,46 @@ Fraction MnxExporter::ownerTick(const ChordRest* cr)
 //---------------------------------------------------------
 
 // MNX has no tie from one part to another, and MuseScore plays a tie chain on the instrument where it
-// starts. So a chord that only carries on tied notes stays in their MNX part. A chord in a tuplet or a
-// tremolo stays with its unit, and a chord with any new note stays where it is.
+// starts. So a unit whose first chord only carries on tied notes stays in their MNX part, whole: a tuplet
+// or two-chord tremolo with all its chords, and a chord with its grace notes. A unit that starts with any
+// new note stays where it is.
 Fraction MnxExporter::mnxPartTick(const ChordRest* cr)
 {
+    IF_ASSERT_FAILED(cr) {
+        return Fraction(0, 1);
+    }
+    if (cr->isGrace()) {
+        if (const EngravingObject* parent = cr->ownershipParent(); parent && parent->isChord()) {
+            return mnxPartTick(toChord(parent));
+        }
+    }
     const Fraction tick = ownerTick(cr);
-    if (!cr || !cr->isChord() || cr->isGrace() || tick != cr->tick()) {
+
+    // The unit's first chord or rest.
+    const ChordRest* first = cr;
+    if (const Tuplet* tuplet = cr->tuplet()) {
+        while (tuplet->tuplet()) {
+            tuplet = tuplet->tuplet();
+        }
+        const DurationElement* element = tuplet->elements().empty() ? nullptr : tuplet->elements().front();
+        while (element && element->isTuplet()) {
+            const Tuplet* inner = toTuplet(element);
+            element = inner->elements().empty() ? nullptr : inner->elements().front();
+        }
+        if (!element || !element->isChordRest()) {
+            return tick;
+        }
+        first = toChordRest(element);
+    } else if (cr->isChord()) {
+        if (const TremoloTwoChord* tremolo = toChord(cr)->tremoloTwoChord(); tremolo&& tremolo->chord1()) {
+            first = tremolo->chord1();
+        }
+    }
+
+    if (!first->isChord()) {
         return tick;
     }
-    const std::vector<Note*>& notes = toChord(cr)->notes();
+    const std::vector<Note*>& notes = toChord(first)->notes();
     const bool tiedOver = !notes.empty() && std::all_of(notes.begin(), notes.end(), [](const Note* note) {
         return note->tieBack() && note->tieBack()->startNote();
     });
@@ -643,7 +674,7 @@ Fraction MnxExporter::mnxPartTick(const ChordRest* cr)
         return tick;
     }
     const Chord* chainStart = notes.front()->firstTiedNote()->chord();
-    return chainStart && chainStart != cr && chainStart->tick() < cr->tick() ? mnxPartTick(chainStart) : tick;
+    return chainStart && chainStart != first && chainStart->tick() < first->tick() ? mnxPartTick(chainStart) : tick;
 }
 
 //---------------------------------------------------------

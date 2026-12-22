@@ -131,8 +131,8 @@ public:
     /// @brief The tick where a ChordRest's unit starts. A tuplet or a two-chord tremolo is one unit, and a
     /// grace note goes with its main chord.
     static engraving::Fraction ownerTick(const engraving::ChordRest* cr);
-    /// @brief The tick that decides which MNX part a ChordRest belongs to: its ownerTick, except that a chord
-    /// whose notes are all tied from an earlier chord goes with the chord its tie chain starts in.
+    /// @brief The tick that decides which MNX part a ChordRest belongs to: its ownerTick, except that a unit
+    /// whose first chord's notes are all tied from an earlier chord goes with the chord its tie chain starts in.
     static engraving::Fraction mnxPartTick(const engraving::ChordRest* cr);
     static mnx::Fermata mnxFermataFromFermata(const engraving::Fermata* fermata);
     std::optional<MnxChordTargetPosition> mnxChordTargetPosition(const engraving::Chord* chord, const engraving::Measure* measure);
