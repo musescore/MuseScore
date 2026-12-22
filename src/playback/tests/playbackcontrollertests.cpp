@@ -669,4 +669,46 @@ TEST_F(PlaybackControllerTests, DropsEnvelopeWhenCurveIsCleared)
     // [WHEN] The point is erased
     automationData->editPoints(TRACK_VOLUME_KEY, erasePoint(TICKS_PER_SEC));
 }
+
+TEST_F(PlaybackControllerTests, KeepsThePlayedPositionOnTempoMultiplierChange)
+{
+    // [GIVEN] A score whose only section is repeated once
+    constexpr int SECTION_TICKS = 4 * TICKS_PER_SEC;
+    double multiplier = 1.0;
+
+    setUpProject(std::make_shared<notation::AutomationData>());
+
+    ON_CALL(*m_notationPlayback, totalPlayTime()).WillByDefault(Return(audio::secs_t(100.0)));
+    ON_CALL(*m_notationPlayback, loopBoundaries()).WillByDefault(ReturnRefOfCopy(notation::LoopBoundaries()));
+    ON_CALL(*m_notationPlayback, setTempoMultiplier(_)).WillByDefault([&multiplier](double val) { multiplier = val; });
+    ON_CALL(*m_notationPlayback, playedTickToSec(_)).WillByDefault([&multiplier](midi::tick_t tick) {
+        return audio::secs_t(tick / (TICKS_PER_SEC * multiplier));
+    });
+    ON_CALL(*m_notationPlayback, secToPlayedTick(_)).WillByDefault([&multiplier](audio::secs_t sec) {
+        return midi::tick_t(sec.raw() * TICKS_PER_SEC * multiplier);
+    });
+    ON_CALL(*m_notationPlayback, secToTick(_)).WillByDefault([&multiplier](audio::secs_t sec) {
+        return midi::tick_t(sec.raw() * TICKS_PER_SEC * multiplier) % SECTION_TICKS;
+    });
+    //! NOTE A raw tick always maps to the first pass of the repeat
+    ON_CALL(*m_notationPlayback, playPositionTickByRawTick(_)).WillByDefault([](midi::tick_t tick) {
+        return RetVal<midi::tick_t>::make_ok(tick);
+    });
+
+    async::Channel<audio::secs_t> positionChanged;
+    ON_CALL(*m_player, playbackPositionChanged()).WillByDefault(Return(positionChanged));
+
+    startPlayback();
+
+    // [GIVEN] The playback position is in the second pass
+    positionChanged.send(audio::secs_t(6.0));
+
+    // [THEN] The player seeks to the same played tick, which is now twice as far in seconds
+    EXPECT_CALL(*m_player, seek(audio::secs_t(12.0), _)).Times(1);
+
+    // [WHEN] The playback speed is halved
+    m_controller->setTempoMultiplier(0.5);
+
+    Mock::VerifyAndClearExpectations(m_player.get());
+}
 }
