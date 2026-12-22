@@ -82,13 +82,17 @@ echo "ninja version $(ninja --version)"
 function do_build() {
     BUILD_TYPE=$1
 
-    # MSVC only: an empty format means no debug info.
-    # Unset it otherwise, so that a value cached by a previous OFF build doesn't stick.
+    # MSVC: an empty format means no debug info.
+    # GCC and Clang: CMake's default RelWithDebInfo flags without -g.
+    # Unset them otherwise, so that values cached by a previous OFF build don't stick.
     EXTRA_ARGS=()
     if [ "$MUSESCORE_DEBUG_INFO" == "OFF" ]; then
         EXTRA_ARGS+=(-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=)
+        if [[ "$OSTYPE" != msys* && "$OSTYPE" != cygwin* ]]; then
+            EXTRA_ARGS+=("-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG")
+        fi
     else
-        EXTRA_ARGS+=(-UCMAKE_MSVC_DEBUG_INFORMATION_FORMAT)
+        EXTRA_ARGS+=(-UCMAKE_MSVC_DEBUG_INFORMATION_FORMAT -UCMAKE_C_FLAGS_RELWITHDEBINFO -UCMAKE_CXX_FLAGS_RELWITHDEBINFO)
     fi
 
     cmake .. -GNinja \
