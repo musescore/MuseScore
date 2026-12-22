@@ -37,6 +37,7 @@
 #include "engraving/dom/instrchange.h"
 #include "engraving/dom/instrument.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/note.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/score.h"
 #include "engraving/dom/segment.h"
@@ -241,17 +242,19 @@ std::string MnxExporter::splitPartId(const Part* part, const SplitPart& split, s
 //
 // A held note, tuplet or tremolo cannot be split between two MNX parts, whether it holds notes or only
 // rests. One that crosses the change stays whole in the outgoing part, so the change moves to its end.
-// A measure repeat stays in the MNX part that holds the measures it repeats, so a change at or inside a
-// repeat, or inside the measures it repeats, moves to the end of the repeat.
+// A chord whose notes are all tied from before the change stays there too (see mnxPartTick), so the
+// change moves to the end of the tie chain, even past a barline. A measure repeat stays in the MNX part
+// that holds the measures it repeats, so a change at or inside a repeat, or inside the measures it
+// repeats, moves to the end of the repeat.
 //
 // A chord that starts at or after the change must stay in the incoming part, because moving it would
 // change the instrument it sounds on. Rests do not sound, so they may move into the outgoing part. When
 // keeping a unit whole would carry the change past the start of such a chord, the result depends on
 // what the unit holds:
-// - A unit with notes cannot be dropped. The parts overlap wherever the change goes, so this function
-//   returns nullopt and the performer is written without instrumentChanges.
+// - A unit with notes, or a tie chain, cannot be cut. The parts overlap wherever the change goes, so this
+//   function returns nullopt and the performer is written without instrumentChanges.
 // - A tuplet of only rests is dropped instead, because the instrumentChanges matter more. The change
-//   stays where it is, and import skips the tuplet.
+//   stops before it, and import skips the tuplet.
 // A chord that starts exactly where a unit ends is not an overlap.
 std::optional<Fraction> MnxExporter::instrumentChangeTick(const Part* part, const Fraction& tick) const
 {
@@ -282,45 +285,50 @@ std::optional<Fraction> MnxExporter::instrumentChangeTick(const Part* part, cons
     if (afterRepeats != tick) {
         return afterRepeats;
     }
-    if (measure->tick() == tick) {
-        return tick; // nothing is held over a barline
-    }
-
-    std::vector<MnxTickRange> sounding; // the units that have notes
+    Fraction heldUntil = tick; // the end of the units with notes that start, or are tied from, before the change
+    std::vector<MnxTickRange> sounding; // the other units with notes
     std::vector<MnxTickRange> restTuplets; // the tuplets that have none
     const TrackRange tracks = part->trackRange();
-    for (track_idx_t track = tracks.startTrack; track < tracks.endTrack; ++track) {
-        std::vector<ChordRest*> chordRests;
-        for (Segment* segment = measure->first(SegmentType::ChordRest); segment;
-             segment = segment->next(SegmentType::ChordRest)) {
-            if (EngravingItem* item = segment->element(track); item && item->isChordRest()) {
-                chordRests.push_back(toChordRest(item));
+    for (const Measure* scanned = measure; scanned; scanned = scanned->nextMeasure()) {
+        bool heldToBarline = false;
+        for (track_idx_t track = tracks.startTrack; track < tracks.endTrack; ++track) {
+            std::vector<ChordRest*> chordRests;
+            for (Segment* segment = scanned->first(SegmentType::ChordRest); segment;
+                 segment = segment->next(SegmentType::ChordRest)) {
+                if (EngravingItem* item = segment->element(track); item && item->isChordRest()) {
+                    chordRests.push_back(toChordRest(item));
+                }
+            }
+            for (const SequenceUnit& unit : sequenceUnits(chordRests)) {
+                const auto& crs = unit.chordRests;
+                if (std::none_of(crs.begin(), crs.end(), [](const ChordRest* cr) { return cr->isChord(); })) {
+                    if (crs.front()->tuplet()) {
+                        restTuplets.push_back(unit.range);
+                    }
+                } else if (mnxPartTick(crs.front()) < tick) {
+                    heldUntil = std::max(heldUntil, unit.range.to);
+                    heldToBarline = heldToBarline || unit.range.to == scanned->endTick();
+                } else {
+                    sounding.push_back(unit.range);
+                }
             }
         }
-        for (const SequenceUnit& unit : sequenceUnits(chordRests)) {
-            if (std::any_of(unit.chordRests.begin(), unit.chordRests.end(), [](const ChordRest* cr) { return cr->isChord(); })) {
-                sounding.push_back(unit.range);
-            } else if (unit.chordRests.front()->tuplet()) {
-                restTuplets.push_back(unit.range);
-            }
+        // A unit that reaches the barline may be tied into the next measure.
+        if (!heldToBarline) {
+            break;
         }
     }
 
-    Fraction heldUntil = tick;
-    for (const MnxTickRange& range : sounding) {
-        if (range.from < tick && range.to > heldUntil) {
-            heldUntil = range.to;
-        }
-    }
     const bool overlaps = std::any_of(sounding.begin(), sounding.end(), [&](const MnxTickRange& range) {
-        return range.from >= tick && range.from < heldUntil;
+        return range.from < heldUntil;
     });
     if (overlaps) {
         return std::nullopt;
     }
-    // The units with notes that cross the change all end by heldUntil, so they need one step. Tuplets of
-    // rests may then carry the change further, each past the next one its end falls in. Rather than
-    // pass the start of a chord, the change stops, and the tuplet it falls in is dropped.
+    // The units with notes that cross the change, or carry on its tied notes, all end by heldUntil, so
+    // they need one step. Tuplets of rests may then carry the change further, each past the next one its
+    // end falls in. Rather than pass the start of a chord, the change stops, and the tuplet it falls in is
+    // dropped.
     Fraction changeTick = heldUntil;
     while (true) {
         Fraction restsUntil = changeTick;
@@ -615,6 +623,30 @@ Fraction MnxExporter::ownerTick(const ChordRest* cr)
 }
 
 //---------------------------------------------------------
+//   mnxPartTick
+//---------------------------------------------------------
+
+// MNX has no tie from one part to another, and MuseScore plays a tie chain on the instrument where it
+// starts. So a chord that only carries on tied notes stays in their MNX part. A chord in a tuplet or a
+// tremolo stays with its unit, and a chord with any new note stays where it is.
+Fraction MnxExporter::mnxPartTick(const ChordRest* cr)
+{
+    const Fraction tick = ownerTick(cr);
+    if (!cr || !cr->isChord() || cr->isGrace() || tick != cr->tick()) {
+        return tick;
+    }
+    const std::vector<Note*>& notes = toChord(cr)->notes();
+    const bool tiedOver = !notes.empty() && std::all_of(notes.begin(), notes.end(), [](const Note* note) {
+        return note->tieBack() && note->tieBack()->startNote();
+    });
+    if (!tiedOver) {
+        return tick;
+    }
+    const Chord* chainStart = notes.front()->firstTiedNote()->chord();
+    return chainStart && chainStart != cr && chainStart->tick() < cr->tick() ? mnxPartTick(chainStart) : tick;
+}
+
+//---------------------------------------------------------
 //   mnxPartIdxForChordRest
 //---------------------------------------------------------
 
@@ -623,7 +655,7 @@ std::optional<size_t> MnxExporter::mnxPartIdxForChordRest(const ChordRest* cr) c
     if (!cr || !cr->part()) {
         return std::nullopt;
     }
-    return mnxPartIdxAt(cr->part(), ownerTick(cr));
+    return mnxPartIdxAt(cr->part(), mnxPartTick(cr));
 }
 
 //---------------------------------------------------------

@@ -581,11 +581,10 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
         return true;
     };
 
-    // A note held in this MNX part past the change to another instrument, as in a tuplet that crosses it,
-    // takes its clef from where this part plays.
-    const Fraction clefTick = isCurrentAt(chord->tick()) ? chord->tick() : ownerTick(chord);
+    // A note held in this MNX part past the change to another instrument, as in a tuplet that crosses it
+    // or a tie chain, takes its clef from where its tuplet or tie chain starts, before the change.
     auto appendNote = [&](mnx::Array<MnxNote>& mnxNotes, Note* note) -> bool {
-        const auto pitch = toMnxPitch(note, clefTick);
+        const auto pitch = toMnxPitch(note, ownerTick(note->firstTiedNote()->chord()));
         if (!pitch) {
             LOGW() << "Skipping note with unsupported pitch.";
             return false;
@@ -1270,7 +1269,7 @@ std::vector<MnxExporter::SequenceUnit> MnxExporter::ownedSequenceUnits(const std
 {
     std::vector<SequenceUnit> result = sequenceUnits(chordRests);
     result.erase(std::remove_if(result.begin(), result.end(), [this](const SequenceUnit& unit) {
-        return !isCurrentAt(unit.range.from);
+        return !isCurrentAt(mnxPartTick(unit.chordRests.front()));
     }), result.end());
     return result;
 }
@@ -1337,8 +1336,12 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
                 continue;
             }
 
+            // A chord tied from the previous instrument's part may still belong to it (see mnxPartTick).
+            const bool holdsAll = wholeMeasure && std::all_of(chordRests.begin(), chordRests.end(), [&](const ChordRest* cr) {
+                return isCurrentChordRest(cr);
+            });
             std::vector<SequenceUnit> ownedUnits;
-            if (!wholeMeasure) {
+            if (!holdsAll) {
                 ownedUnits = ownedSequenceUnits(chordRests);
                 if (ownedUnits.empty()) {
                     continue; // another instrument's MNX part holds all of this voice
@@ -1389,7 +1392,7 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
             }
 
             ExportContext ctx(part, measure, mnxMeasure, static_cast<staff_idx_t>(staffIdx), voice, mnxSequence.staff());
-            if (wholeMeasure) {
+            if (holdsAll) {
                 appendContent(mnxSequence.content(), ctx, chordRests, ContentContext::Sequence);
             } else {
                 appendSplitMeasureContent(mnxSequence.content(), ctx, ownedUnits);

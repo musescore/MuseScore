@@ -1630,6 +1630,14 @@ std::string noteEvent(const char* base, const char* step, int octave)
            + std::to_string(octave) + R"(, "step": ")" + step + R"(" } } ] })";
 }
 
+// A note event whose note has the given id and, if target is not empty, is tied to the note with that id.
+std::string tiedNoteEvent(const char* base, const char* step, int octave, const std::string& id, const std::string& target = {})
+{
+    const std::string ties = target.empty() ? "" : R"(, "ties": [ { "target": ")" + target + R"(" } ])";
+    return R"({ "duration": { "base": ")" + std::string(base) + R"(" }, "notes": [ { "id": ")" + id
+           + R"(", "pitch": { "octave": )" + std::to_string(octave) + R"(, "step": ")" + step + R"(" })" + ties + " } ] }";
+}
+
 std::string restEvent(const char* base)
 {
     return R"({ "duration": { "base": ")" + std::string(base) + R"(" }, "rest": {} })";
@@ -2111,6 +2119,24 @@ TEST_F(Mnx_UnitTests, instrumentChangeWaitsForTupletOfRests)
     expectPerformer(doc, { { 0, 0, 0 }, { 1, 0, mnx::FractionValue(1, 4) } });
 }
 
+// The events of each sequence in an MNX part's measure, in order: "rest" or "note" and where it starts,
+// as in "note@3/4".
+std::vector<std::vector<std::string> > measureEvents(const mnx::Document& doc, size_t partIdx, size_t measureIdx)
+{
+    std::vector<std::vector<std::string> > result;
+    for (const auto sequence : doc.parts()[partIdx].measures()[measureIdx].sequences()) {
+        std::vector<std::string>& events = result.emplace_back();
+        mnx::util::iterateSequenceEvents(sequence, [&](const mnx::sequence::Event& event, const mnx::FractionValue& start,
+                                                       const mnx::FractionValue&) {
+            const mnx::FractionValue position = start.reduced();
+            events.push_back(std::string(event.rest() ? "rest" : "note") + "@" + std::to_string(position.numerator()) + "/"
+                             + std::to_string(position.denominator()));
+            return true;
+        });
+    }
+    return result;
+}
+
 TEST_F(Mnx_UnitTests, instrumentChangeWaitsForOverlappingTupletsOfRests)
 {
     // The upper voice's triplet of quarter rests fills the first half; the lower voice's fills beats 2-3.
@@ -2130,6 +2156,12 @@ TEST_F(Mnx_UnitTests, instrumentChangeWaitsForOverlappingTupletsOfRests)
     mnx::Document doc = exportValidMnx(score.get());
     ASSERT_EQ(doc.parts().size(), size_t(2));
     expectPerformer(doc, { { 0, 0, 0 }, { 1, 0, mnx::FractionValue(3, 4) } });
+    expectSequencesFillMeasures(doc);
+    using Events = std::vector<std::vector<std::string> >;
+    // The flute holds both voices' rests; the piccolo holds the lower voice's C4.
+    EXPECT_EQ(measureEvents(doc, 0, 0), (Events { { "rest@0/1", "rest@1/6", "rest@1/3", "rest@1/2" },
+                                             { "rest@0/1", "rest@1/4", "rest@5/12", "rest@7/12" } }));
+    EXPECT_EQ(measureEvents(doc, 1, 0), (Events { { "note@3/4" } }));
 }
 
 TEST_F(Mnx_UnitTests, instrumentChangeStopsBeforeTupletOfRestsThatChordStartsWithin)
@@ -2151,6 +2183,121 @@ TEST_F(Mnx_UnitTests, instrumentChangeStopsBeforeTupletOfRestsThatChordStartsWit
     mnx::Document doc = exportValidMnx(score.get());
     ASSERT_EQ(doc.parts().size(), size_t(2));
     expectPerformer(doc, { { 0, 0, 0 }, { 1, 0, mnx::FractionValue(1, 2) } });
+    expectSequencesFillMeasures(doc);
+    using Events = std::vector<std::vector<std::string> >;
+    // The flute holds the upper triplet and the lower voice's rests, the lower triplet included, because
+    // it starts before the change. The piccolo holds the upper voice's C5 and rest, and the lower C4.
+    EXPECT_EQ(measureEvents(doc, 0, 0), (Events { { "rest@0/1", "rest@1/6", "rest@1/3" },
+                                             { "rest@0/1", "rest@1/4", "rest@5/12", "rest@7/12" } }));
+    EXPECT_EQ(measureEvents(doc, 1, 0), (Events { { "note@1/2", "rest@3/4" }, { "note@3/4" } }));
+}
+
+// Whether the first note of an event in the first sequence of an MNX part's measure has a tie to another note.
+bool eventIsTied(const mnx::Document& doc, size_t partIdx, size_t measureIdx, size_t eventIdx)
+{
+    const auto event = doc.parts()[partIdx].measures()[measureIdx].sequences()[0].content()[eventIdx].get<mnx::sequence::Event>();
+    const auto notes = event.notes();
+    return notes && !notes.value().empty() && notes.value()[0].ties() && notes.value()[0].ties().value()[0].target();
+}
+
+TEST_F(Mnx_UnitTests, instrumentChangeOnBarlineWaitsForTiedNote)
+{
+    // The last quarter of measure 1 is tied to the first of measure 2, where the change to piccolo is.
+    const std::string m1 = sequencesArray({ sequence(quarterEvents("C", 5, 3) + ", " + tiedNoteEvent("quarter", "C", 5, "a", "b")) });
+    const std::string m2 = sequencesArray({ sequence(tiedNoteEvent("quarter", "C", 5, "b") + ", " + quarterEvents("C", 5, 3)) });
+    std::unique_ptr<MasterScore> score = scoreFromMnx(singleStaffMnx({ m1, m2 }), u"<instruments>/tieOverBarlineChange.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 1, Fraction(0, 1)), "piccolo"));
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 1, mnx::FractionValue(1, 4) } });
+    EXPECT_TRUE(eventIsTied(doc, 0, 0, 3));
+}
+
+TEST_F(Mnx_UnitTests, instrumentChangeWaitsForTieChainAcrossBarline)
+{
+    // A half note tied to a whole note, tied to a quarter in measure 3. The change to piccolo is in the
+    // middle of the whole note, so it waits for the end of the chain.
+    const std::string m1 = sequencesArray({ sequence(noteEvent("half", "C", 5) + ", " + tiedNoteEvent("half", "C", 5, "a", "b")) });
+    // The lower voice's rests give the change a place to go.
+    const std::string m2 = sequencesArray({ sequence(tiedNoteEvent("whole", "C", 5, "b", "c")),
+                                            sequence(restEvent("half") + ", " + restEvent("half")) });
+    const std::string m3 = sequencesArray({ sequence(tiedNoteEvent("quarter", "C", 5, "c") + ", " + quarterEvents("C", 5, 3)) });
+    std::unique_ptr<MasterScore> score = scoreFromMnx(singleStaffMnx({ m1, m2, m3 }), u"<instruments>/tieChainChange.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 1, Fraction(1, 2)), "piccolo"));
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 2, mnx::FractionValue(1, 4) } });
+    EXPECT_TRUE(eventIsTied(doc, 0, 0, 1));
+    EXPECT_TRUE(eventIsTied(doc, 0, 1, 0));
+}
+
+TEST_F(Mnx_UnitTests, tiedNoteThatOtherVoiceStartsUnderOverlapsInstruments)
+{
+    // The lower voice starts a new note on the barline, where the change is, under the tied note. The
+    // tied note stays with the flute, so the instruments overlap.
+    const std::string m1 = sequencesArray({ sequence(quarterEvents("C", 5, 3) + ", " + tiedNoteEvent("quarter", "C", 5, "a", "b")) });
+    const std::string m2 = sequencesArray({ sequence(tiedNoteEvent("quarter", "C", 5, "b") + ", " + quarterEvents("C", 5, 3)),
+                                            sequence(quarterEvents("C", 4, 4)) });
+    std::unique_ptr<MasterScore> score = scoreFromMnx(singleStaffMnx({ m1, m2 }), u"<instruments>/tieOverlapChange.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 1, Fraction(0, 1)), "piccolo"));
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    expectPerformer(doc, {});
+    EXPECT_TRUE(eventIsTied(doc, 0, 0, 3));
+    size_t fluteNotes = 0;
+    size_t piccoloNotes = 0;
+    for (const auto [notes, partIdx] : { std::pair { &fluteNotes, size_t(0) }, std::pair { &piccoloNotes, size_t(1) } }) {
+        for (const auto sequence : doc.parts()[partIdx].measures()[1].sequences()) {
+            mnx::util::iterateSequenceEvents(sequence, [&](const mnx::sequence::Event& event, const mnx::FractionValue&,
+                                                           const mnx::FractionValue&) {
+                *notes += event.notes() ? event.notes()->size() : 0;
+                return true;
+            });
+        }
+    }
+    EXPECT_EQ(fluteNotes, size_t(1)); // the tied note
+    EXPECT_EQ(piccoloNotes, size_t(7)); // the rest of the upper voice and the lower voice
+}
+
+TEST_F(Mnx_UnitTests, noteTiedIntoChangeToDrumsetKeepsItsPitch)
+{
+    // A note tied over the barline into a change to a drumset, where the staff shows a percussion clef.
+    const std::string m1 = sequencesArray({ sequence(quarterEvents("D", 4, 3) + ", " + tiedNoteEvent("quarter", "D", 4, "a", "b")) });
+    const std::string m2 = sequencesArray({ sequence(tiedNoteEvent("quarter", "D", 4, "b") + ", " + quarterEvents("D", 2, 3)) });
+    std::unique_ptr<MasterScore> score = scoreFromMnx(singleStaffMnx({ m1, m2 }), u"<instruments>/tieToDrums.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 1, Fraction(0, 1)), "drumset"));
+    Segment* clefSegment = score->firstMeasure()->nextMeasure()->getSegmentR(SegmentType::Clef, Fraction(0, 1));
+    Clef* percClef = Factory::createClef(clefSegment);
+    percClef->setTrack(0);
+    percClef->setConcertClef(ClefType::PERC);
+    percClef->setTransposingClef(ClefType::PERC);
+    clefSegment->add(percClef);
+    ASSERT_EQ(score->staff(0)->clef(tickAt(score.get(), 1, Fraction(0, 1))), ClefType::PERC);
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 1, mnx::FractionValue(1, 4) } });
+    EXPECT_TRUE(eventIsTied(doc, 0, 0, 3));
+    ASSERT_FALSE(doc.parts()[0].measures()[1].sequences().empty());
+    size_t notes = 0;
+    mnx::util::iterateSequenceEvents(doc.parts()[0].measures()[1].sequences()[0], [&](const mnx::sequence::Event& event,
+                                                                                      const mnx::FractionValue&,
+                                                                                      const mnx::FractionValue&) {
+        notes += event.notes() ? event.notes()->size() : 0;
+        return true;
+    });
+    EXPECT_EQ(notes, size_t(1)); // the tied note
 }
 
 TEST_F(Mnx_UnitTests, hiddenClefIsNotWrittenAgainInNextMeasure)
@@ -2360,13 +2507,12 @@ TEST_F(Mnx_UnitTests, instrumentChangeToDrumsetMovesKitToNewPart)
     EXPECT_TRUE(doc.parts()[1].measures()[0].clefs());
 }
 
-TEST_F(Mnx_UnitTests, instrumentChangeDropsTiesAndSlursAcrossIt)
+TEST_F(Mnx_UnitTests, instrumentChangeDropsSlursAcrossIt)
 {
     const std::string leadIn = quarterEvents("C", 5, 3);
     const std::string m1 = sequencesArray({ R"({ "content": [ )" + leadIn
                                             + R"(, { "id": "ev1", "duration": { "base": "quarter" },
-                                                     "notes": [ { "id": "n1", "pitch": { "octave": 5, "step": "G" },
-                                                                  "ties": [ { "target": "n2" } ] } ],
+                                                     "notes": [ { "id": "n1", "pitch": { "octave": 5, "step": "G" } } ],
                                                      "slurs": [ { "target": "ev2" } ] } ] })" });
     const std::string m2 = sequencesArray({ R"({ "content": [ { "id": "ev2", "duration": { "base": "quarter" },
                                                      "notes": [ { "id": "n2", "pitch": { "octave": 5, "step": "G" } } ] }, )"
@@ -2376,13 +2522,11 @@ TEST_F(Mnx_UnitTests, instrumentChangeDropsTiesAndSlursAcrossIt)
     fixupAndLayoutScore(score.get());
     setFirstInstrument(score->parts().front(), "flute");
 
-    // Before the change, the tie and slur are exported.
+    // Before the change, the slur is exported.
     {
         mnx::Document doc = exportValidMnx(score.get());
         const auto last = doc.parts()[0].measures()[0].sequences()[0].content()[3].get<mnx::sequence::Event>();
         EXPECT_TRUE(last.slurs());
-        ASSERT_TRUE(last.notes());
-        EXPECT_TRUE((*last.notes())[0].ties());
     }
 
     ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 1, Fraction(0, 1)), "piccolo"));
@@ -2390,8 +2534,6 @@ TEST_F(Mnx_UnitTests, instrumentChangeDropsTiesAndSlursAcrossIt)
     ASSERT_EQ(doc.parts().size(), size_t(2));
     const auto last = doc.parts()[0].measures()[0].sequences()[0].content()[3].get<mnx::sequence::Event>();
     EXPECT_FALSE(last.slurs());
-    ASSERT_TRUE(last.notes());
-    EXPECT_FALSE((*last.notes())[0].ties());
 }
 
 TEST_F(Mnx_UnitTests, instrumentChangeOnGrandStaffKeepsOneGroup)

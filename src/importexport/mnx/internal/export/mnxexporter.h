@@ -126,11 +126,14 @@ public:
     std::optional<std::pair<size_t, int> > mnxPartStaffAt(engraving::staff_idx_t staffIdx, const engraving::Fraction& tick) const;
     /// @brief The MuseScore part that an MNX part (index) was made from.
     const engraving::Part* scorePartFor(size_t mnxPartIdx) const;
-    /// @brief The MNX part (index) a ChordRest is exported to: the part in effect where its unit starts.
+    /// @brief The MNX part (index) a ChordRest is exported to: the part in effect at its mnxPartTick.
     std::optional<size_t> mnxPartIdxForChordRest(const engraving::ChordRest* cr) const;
-    /// @brief The tick that decides which MNX part a ChordRest belongs to. A tuplet or a two-chord tremolo
-    /// belongs whole to the part in effect where it starts, and a grace note goes with its main chord.
+    /// @brief The tick where a ChordRest's unit starts. A tuplet or a two-chord tremolo is one unit, and a
+    /// grace note goes with its main chord.
     static engraving::Fraction ownerTick(const engraving::ChordRest* cr);
+    /// @brief The tick that decides which MNX part a ChordRest belongs to: its ownerTick, except that a chord
+    /// whose notes are all tied from an earlier chord goes with the chord its tie chain starts in.
+    static engraving::Fraction mnxPartTick(const engraving::ChordRest* cr);
     static mnx::Fermata mnxFermataFromFermata(const engraving::Fermata* fermata);
     std::optional<MnxChordTargetPosition> mnxChordTargetPosition(const engraving::Chord* chord, const engraving::Measure* measure);
 

@@ -742,7 +742,7 @@ void MnxExporter::createOttava(const Ottava* ottava)
             const ChordRest* first = nullptr;
             const ChordRest* last = nullptr;
             for (const ChordRest* cr : events) {
-                if (run.range.contains(ownerTick(cr)) && mnxPartIdxForChordRest(cr) == mnxPartIdx) {
+                if (run.range.contains(mnxPartTick(cr)) && mnxPartIdxForChordRest(cr) == mnxPartIdx) {
                     first = first ? first : cr;
                     last = cr;
                 }
@@ -1312,18 +1312,33 @@ void MnxExporter::createPartMeasures(const Part* part, mnx::Part& mnxPart)
 
     // Every MNX part has every measure. A measure in which another instrument's part holds all the
     // music is left empty, apart from the opening clef that every part needs.
+    // A tie chain can carry this MNX part's music on into a measure that the next instrument's part holds,
+    // when the two overlap (see mnxPartTick).
+    const TrackRange tracks = part->trackRange();
+    auto holdsTiedChord = [&](const Measure* measure) {
+        for (Segment* segment = measure->first(SegmentType::ChordRest); segment; segment = segment->next(SegmentType::ChordRest)) {
+            for (track_idx_t track = tracks.startTrack; track < tracks.endTrack; ++track) {
+                const EngravingItem* item = segment->element(track);
+                if (item && item->isChord() && isCurrentChordRest(toChordRest(item))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
     auto mnxMeasures = mnxPart.measures();
     for (const Measure* measure = m_score->firstMeasure(); measure; measure = measure->nextMeasure()) {
         auto mnxMeasure = mnxMeasures.append();
         const std::vector<MnxTickRange> active = currentRangesIn(measure);
         const bool isFirstMeasure = !measure->prevMeasure();
-        if (active.empty() && !isFirstMeasure) {
+        const bool holdsMusic = !active.empty() || holdsTiedChord(measure);
+        if (!holdsMusic && !isFirstMeasure) {
             continue;
         }
 
         appendClefsForMeasure(part, m_currentSplitPart->instrument, measure, mnxMeasure, active, m_currentSplitPart->ranges,
                               prevailingClefs);
-        if (active.empty()) {
+        if (!holdsMusic) {
             continue;
         }
         appendStaffConfigsForMeasure(part, measure, mnxMeasure, lastStaffConfigs);
