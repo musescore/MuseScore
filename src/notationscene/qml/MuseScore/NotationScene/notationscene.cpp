@@ -1006,9 +1006,24 @@ void NotationScene::showSearch()
     emit showSearchRequested();
 }
 
-void NotationScene::openContextMenu(engraving::ElementType elementType, const PointF& viewPos)
+bool NotationScene::selectAutomationPointAt(const PointF& viewPos)
 {
-    emit showContextMenuRequested(static_cast<int>(elementType), viewPos.toQPointF());
+    if (!m_notationAutomationController || !m_automationLinesContainer) {
+        return false;
+    }
+
+    const QPointF linesParentPos = m_automationLinesContainer->mapFromItem(this, viewPos.toQPointF());
+    return m_notationAutomationController->selectPointAtPosition(linesParentPos);
+}
+
+void NotationScene::showAutomationPointContextMenu(const PointF& viewPos)
+{
+    emit showAutomationPointContextMenuRequested(viewPos.toQPointF());
+}
+
+void NotationScene::openElementContextMenu(engraving::ElementType elementType, const PointF& viewPos)
+{
+    emit showElementContextMenuRequested(static_cast<int>(elementType), viewPos.toQPointF());
 }
 
 void NotationScene::closeContextMenu()

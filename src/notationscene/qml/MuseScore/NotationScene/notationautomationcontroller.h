@@ -75,6 +75,8 @@ public:
     void releaseAccessibleFocus(bool restoreScoreFocus);
     void hideValueTooltip();
 
+    bool selectPointAtPosition(const QPointF& viewPos);
+
     muse::async::Channel</*viewPos*/ const QPointF&, /*val*/ const QString&> editedPointDataChannel() const;
     muse::async::Channel<muse::RectF> showRectRequested() const;
 

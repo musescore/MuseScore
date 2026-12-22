@@ -39,6 +39,8 @@
 #include "engraving/dom/staff.h"
 
 #include "notation/inotation.h"
+#include "notation/inotationautomation.h"
+#include "notation/imasternotation.h"
 #include "notation/inotationelements.h" // IWYU pragma: keep
 #include "notation/inotationnoteinput.h"
 #include "notation/inotationpainting.h" // IWYU pragma: keep
@@ -218,6 +220,11 @@ INotationPtr NotationSceneInputController::currentNotation() const
     return m_view->notation();
 }
 
+IMasterNotationPtr NotationSceneInputController::masterNotation() const
+{
+    return currentNotation() ? currentNotation()->masterNotation() : nullptr;
+}
+
 INotationInteractionPtr NotationSceneInputController::viewInteraction() const
 {
     const INotationPtr notation = m_view->notation();
@@ -229,6 +236,12 @@ bool NotationSceneInputController::isNoteInputMode() const
     const INotationInteractionPtr interaction = viewInteraction();
     const INotationNoteInputPtr noteInput = interaction ? interaction->noteInput() : nullptr;
     return noteInput ? noteInput->isNoteInputMode() : false;
+}
+
+bool NotationSceneInputController::isAutomationMode() const
+{
+    const INotationAutomationPtr automation = masterNotation() ? masterNotation()->automation() : nullptr;
+    return automation && automation->isAutomationModeEnabled();
 }
 
 const INotationInteraction::HitElementContext& NotationSceneInputController::hitElementContext() const
@@ -321,7 +334,14 @@ void NotationSceneInputController::contextMenuEvent(ContextMenuEvent& event)
     }
 
     const std::optional<PointF> viewPos = event.position ? event.position : viewController->selectionElementViewPos();
-    m_scene->showContextMenu(viewController->selectionType(), viewPos);
+
+    if (event.reason == ContextMenuEvent::Reason::Mouse && event.position && isAutomationMode()
+        && m_scene->selectAutomationPointAt(*event.position)) {
+        m_scene->showAutomationPointContextMenu(*event.position);
+        return;
+    }
+
+    m_scene->showElementContextMenu(viewController->selectionType(), viewPos);
 }
 
 void NotationSceneInputController::keyEvent(KeyEvent& event)
@@ -364,6 +384,13 @@ void NotationSceneInputController::mousePressEvent(const PointerEvent& event)
 
         hitElement = context.element;
         hitStaffIndex = context.staff ? context.staff->idx() : muse::nidx;
+    }
+
+    if (isAutomationMode()) {
+        // dynamics and hairpins remain editable in automation mode...
+        if (!hitElement || !(hitElement->isDynamic() || hitElement->isHairpinSegment())) {
+            return;
+        }
     }
 
     // note enter mode

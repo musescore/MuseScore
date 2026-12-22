@@ -67,7 +67,7 @@ void NotationSceneController::openContextMenuOfSelection()
         return;
     }
 
-    m_scene->showContextMenu(vc->selectionType(), vc->selectionElementViewPos());
+    m_scene->showElementContextMenu(vc->selectionType(), vc->selectionElementViewPos());
 }
 
 bool NotationSceneController::elementHasEditPopup(const engraving::EngravingItem* item) const

@@ -41,7 +41,8 @@ class NotationContextMenuModel : public muse::uicomponents::AbstractMenuModel
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
 
 public:
-    Q_INVOKABLE void loadItems(int elementType);
+    Q_INVOKABLE void loadElementItems(int elementType);
+    Q_INVOKABLE void loadAutomationPointItems();
 
 private:
     muse::uicomponents::MenuItemList makeItemsByElementType(engraving::ElementType type);
@@ -69,6 +70,8 @@ private:
     muse::uicomponents::MenuItemList makeGradualTempoChangeItems();
     muse::uicomponents::MenuItemList makeTextItems();
     muse::uicomponents::MenuItemList makeAutomationLaneItems();
+    muse::uicomponents::MenuItemList makeAutomationPointItems();
+    void appendAutomationLaneItemsIfNeed(muse::uicomponents::MenuItemList& items);
 
     muse::uicomponents::MenuItem* makeEditStyle(const engraving::EngravingItem* element);
     muse::uicomponents::MenuItem* makeAutomationLaneItem(AutomationLane lane, const muse::TranslatableString& title);

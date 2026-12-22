@@ -50,19 +50,48 @@ using namespace mu::instrumentsscene;
 using namespace muse;
 using namespace muse::uicomponents;
 
-void NotationContextMenuModel::loadItems(int elementType)
+void NotationContextMenuModel::loadElementItems(int elementType)
 {
     AbstractMenuModel::load();
 
     MenuItemList items = makeItemsByElementType(static_cast<ElementType>(elementType));
+    appendAutomationLaneItemsIfNeed(items);
+    setItems(items);
+}
 
+void NotationContextMenuModel::loadAutomationPointItems()
+{
+    AbstractMenuModel::load();
+
+    MenuItemList items = makeAutomationPointItems();
+    appendAutomationLaneItemsIfNeed(items);
+    setItems(items);
+}
+
+void NotationContextMenuModel::appendAutomationLaneItemsIfNeed(MenuItemList& items)
+{
     const INotationAutomationPtr automation = this->automation();
-    if (automation && automation->isAutomationModeEnabled()) {
-        items << makeSeparator()
-              << makeMenu(TranslatableString("notation/automation", "Automation type"), makeAutomationLaneItems());
+    if (!automation || !automation->isAutomationModeEnabled()) {
+        return;
+    }
+    items << makeSeparator();
+    items << makeMenu(TranslatableString("notation/automation", "Automation type"), makeAutomationLaneItems());
+}
+
+MenuItemList NotationContextMenuModel::makeAutomationPointItems()
+{
+    MenuItemList items;
+
+    const AutomationDeleteCommand command { HorizontalDirection::Right };
+
+    MenuItem* item = makeMenuItem(command, TranslatableString("notation/automation", "Delete node"));
+    IF_ASSERT_FAILED(item) {
+        return items;
     }
 
-    setItems(items);
+    items << item;
+
+    return items;
 }
 
 MenuItemList NotationContextMenuModel::makeItemsByElementType(ElementType elementType)

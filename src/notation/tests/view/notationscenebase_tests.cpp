@@ -158,7 +158,7 @@ public:
 
     std::vector<ElementPopupType> openedPopups;
     int closedPopups = 0;
-    std::vector<std::pair<ElementType, PointF> > openedMenus;
+    std::vector<std::pair<ElementType, PointF> > openedElementContextMenus;
     int closedMenus = 0;
     int focusRequests = 0;
     std::vector<bool> textInputChanges;
@@ -170,7 +170,11 @@ protected:
 
     void openElementPopup(ElementPopupType popupType) override { openedPopups.push_back(popupType); }
     void closeElementPopup() override { ++closedPopups; }
-    void openContextMenu(ElementType type, const PointF& viewPos) override { openedMenus.push_back({ type, viewPos }); }
+    void openElementContextMenu(ElementType type, const PointF& viewPos) override
+    {
+        openedElementContextMenus.push_back({ type, viewPos });
+    }
+
     void closeContextMenu() override { ++closedMenus; }
     void requestFocus() override { ++focusRequests; }
     void setTextInputActive(bool active) override { textInputChanges.push_back(active); }
@@ -990,39 +994,39 @@ TEST_F(Notation_NotationSceneBaseTests, SetElementPopupOpen_TheHostClosedThePopu
     EXPECT_EQ(m_scene->openedPopups.size(), 2u);
 }
 
-TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_NoPosition_OpensItInTheCenterOfTheView)
+TEST_F(Notation_NotationSceneBaseTests, ShowElementContextMenu_NoPosition_OpensItInTheCenterOfTheView)
 {
     //! [WHEN] The context menu is shown without the position (e.g. by the keyboard)
-    m_scene->showContextMenu(ElementType::NOTE, std::nullopt);
+    m_scene->showElementContextMenu(ElementType::NOTE, std::nullopt);
 
     //! [THEN] It is in the center of the view
-    ASSERT_EQ(m_scene->openedMenus.size(), 1u);
-    EXPECT_EQ(m_scene->openedMenus.front().first, ElementType::NOTE);
-    EXPECT_EQ(m_scene->openedMenus.front().second, PointF(400, 300));
+    ASSERT_EQ(m_scene->openedElementContextMenus.size(), 1u);
+    EXPECT_EQ(m_scene->openedElementContextMenus.front().first, ElementType::NOTE);
+    EXPECT_EQ(m_scene->openedElementContextMenus.front().second, PointF(400, 300));
 }
 
-TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_AtTheTopLeftCorner_OpensItThere)
+TEST_F(Notation_NotationSceneBaseTests, ShowElementContextMenu_AtTheTopLeftCorner_OpensItThere)
 {
     //! [WHEN] The context menu is shown at (0, 0) of the view
-    m_scene->showContextMenu(ElementType::NOTE, PointF(0, 0));
+    m_scene->showElementContextMenu(ElementType::NOTE, PointF(0, 0));
 
     //! [THEN] It is at (0, 0), not in the center
-    ASSERT_EQ(m_scene->openedMenus.size(), 1u);
-    EXPECT_EQ(m_scene->openedMenus.front().second, PointF(0, 0));
+    ASSERT_EQ(m_scene->openedElementContextMenus.size(), 1u);
+    EXPECT_EQ(m_scene->openedElementContextMenus.front().second, PointF(0, 0));
 }
 
-TEST_F(Notation_NotationSceneBaseTests, ShowContextMenu_ReadonlyView_OpensIt)
+TEST_F(Notation_NotationSceneBaseTests, ShowElementContextMenu_ReadonlyView_OpensIt)
 {
     //! [GIVEN] The readonly view. The scene shows the menu anyway, the readonly input is the controller's
     m_scene->view()->setReadonly(true);
 
     //! [WHEN] The context menu is shown
-    m_scene->showContextMenu(ElementType::NOTE, PointF(10, 10));
+    m_scene->showElementContextMenu(ElementType::NOTE, PointF(10, 10));
 
     //! [THEN] It is opened at the given position
-    ASSERT_EQ(m_scene->openedMenus.size(), 1u);
-    EXPECT_EQ(m_scene->openedMenus.front().first, ElementType::NOTE);
-    EXPECT_EQ(m_scene->openedMenus.front().second, PointF(10, 10));
+    ASSERT_EQ(m_scene->openedElementContextMenus.size(), 1u);
+    EXPECT_EQ(m_scene->openedElementContextMenus.front().first, ElementType::NOTE);
+    EXPECT_EQ(m_scene->openedElementContextMenus.front().second, PointF(10, 10));
 }
 
 TEST_F(Notation_NotationSceneBaseTests, HideContextMenu_ClosesItOnlyIfItIsOpen)

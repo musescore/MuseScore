@@ -634,6 +634,7 @@ void NotationAutomationController::applyPolylineStyle(PolylinePlot* polyline, co
 
     polyline->setGhostPointsEnabled(false);
     polyline->setSelectedPointsEnabled(true);
+    polyline->setDoubleClickDeleteEnabled(false);
 
     PolylinePointStyle* standard = polyline->standardPointStyle();
     standard->setCenterRadius(POLYLINE_STANDARD_CENTER_RADIUS);
@@ -1423,6 +1424,31 @@ std::vector<muse::PointF> NotationAutomationController::automationWidgetAnchorPo
     }
 
     return positions;
+}
+
+bool NotationAutomationController::selectPointAtPosition(const QPointF& viewPos)
+{
+    IF_ASSERT_FAILED(m_linesParent) {
+        return false;
+    }
+
+    for (const auto& [key, data] : m_polylinesDataMap) {
+        PolylinePlot* polyline = data.polyline;
+        if (!polyline || !polyline->isVisible()) {
+            continue;
+        }
+
+        const QPointF posInPolyline = polyline->mapFromItem(m_linesParent, viewPos);
+        const int pointIdx = polyline->pointIndexAtPx(posInPolyline);
+        if (pointIdx < 0 || pointIdx >= static_cast<int>(data.pointsData.size())) {
+            continue;
+        }
+
+        selectPoint({ key, pointIdx });
+        return true;
+    }
+
+    return false;
 }
 
 void NotationAutomationController::navigate(MoveDirection direction, bool toTopBottom)
