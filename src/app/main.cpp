@@ -45,7 +45,6 @@
 // static_assert(square(5) == 25);
 // ========================
 
-#ifndef MUSE_MODULE_DIAGNOSTICS_CRASHPAD_CLIENT
 //! TODO [FILEOPEN-DEBUG] temporary diagnostics, do not merge
 //! The logger is configured only in app->setup(), so the entries made before it
 //! are kept in memory with their time and written to the log right after setup()
@@ -89,6 +88,7 @@ private:
 };
 }
 
+#ifndef MUSE_MODULE_DIAGNOSTICS_CRASHPAD_CLIENT
 static void crashCallback(int signum)
 {
     const char* signame = "UNKNOWN SIGNAME";
