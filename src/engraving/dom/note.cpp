@@ -62,6 +62,7 @@
 #include "jianpuoctavedot.h"
 #include "laissezvib.h"
 #include "linkedobjects.h"
+#include "masterscore.h"
 #include "measure.h"
 #include "notedot.h"
 #include "noteline.h"
@@ -69,6 +70,7 @@
 #include "part.h"
 #include "partialtie.h"
 #include "pitchspelling.h"
+#include "repeatlist.h"
 #include "score.h"
 #include "segment.h"
 #include "spanner.h"
@@ -726,6 +728,7 @@ Note::Note(const Note& n, bool link)
     m_dotsHidden        = n.m_dotsHidden;
     m_hidden            = n.m_hidden;
     m_play              = n.m_play;
+    m_playOnPasses      = n.m_playOnPasses;
     m_tuning            = n.m_tuning;
     m_veloType          = n.m_veloType;
     m_userVelocity      = n.m_userVelocity;
@@ -1480,6 +1483,36 @@ void Note::remove(EngravingItem* e)
     }
     triggerLayout();
     e->removed();
+}
+
+//---------------------------------------------------------
+//   playsOnPass
+//---------------------------------------------------------
+
+bool Note::playsOnPass(int pass) const
+{
+    return m_playOnPasses.empty() || muse::contains(m_playOnPasses, pass);
+}
+
+//---------------------------------------------------------
+//   playsWithTickOffset
+//    Whether this note sounds when its repeat segment is played with the
+//    given offset (utick - tick). Every playback of the same score position
+//    counts as a new pass. Pass restrictions are ignored if repeats are not expanded.
+//---------------------------------------------------------
+
+bool Note::playsWithTickOffset(int tickOffset) const
+{
+    if (m_playOnPasses.empty()) {
+        return true;
+    }
+
+    const MasterScore* master = masterScore();
+    if (!master || !master->expandRepeats()) {
+        return true;
+    }
+
+    return playsOnPass(master->repeatList().passNumberAtUtick(tick().ticks() + tickOffset));
 }
 
 //---------------------------------------------------------
@@ -3138,6 +3171,8 @@ PropertyValue Note::getProperty(Pid propertyId) const
         return m_veloType;
     case Pid::PLAY:
         return play();
+    case Pid::PLAY_ON_PASSES:
+        return PropertyValue::fromValue(playOnPasses());
     case Pid::LINE:
         return m_line;
     case Pid::FIXED:
@@ -3245,6 +3280,9 @@ bool Note::setProperty(Pid propertyId, const PropertyValue& v)
     case Pid::PLAY:
         setPlay(v.toBool());
         break;
+    case Pid::PLAY_ON_PASSES:
+        setPlayOnPasses(v.value<std::vector<int> >());
+        break;
     case Pid::FIXED:
         setFixed(v.toBool());
         break;
@@ -3311,6 +3349,8 @@ PropertyValue Note::propertyDefault(Pid propertyId) const
         return VeloType::USER_VAL;
     case Pid::PLAY:
         return true;
+    case Pid::PLAY_ON_PASSES:
+        return PropertyValue::fromValue(std::vector<int>());
     case Pid::FIXED:
         return false;
     case Pid::FIXED_LINE:
