@@ -122,6 +122,7 @@ protected:
 
 private:
     INotationPtr currentNotation() const;
+    IMasterNotationPtr masterNotation() const;
     INotationInteractionPtr viewInteraction() const;
     bool isNoteInputMode() const;
     const INotationInteraction::HitElementContext& hitElementContext() const;

@@ -157,6 +157,7 @@ public:
 
 signals:
     void showContextMenuRequested(int elementType, const QPointF& viewPos);
+    void showAutomationPointContextMenuRequested(const QPointF& viewPos);
     void hideContextMenuRequested();
 
     void showSearchRequested();
@@ -197,6 +198,7 @@ protected:
 
     // NotationSceneBase: the platform part
     void openContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos) override;
+    void openAutomationContextMenu(const muse::PointF& viewPos) override;
     void closeContextMenu() override;
     void openElementPopup(ElementPopupType popupType) override;
     void closeElementPopup() override;

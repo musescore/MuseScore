@@ -163,6 +163,11 @@ FocusScope {
                         contextMenuLoader.show(viewPos, contextMenuModel.items)
                     }
 
+                    onShowAutomationPointContextMenuRequested: function(viewPos) {
+                        contextMenuModel.loadAutomationPointItems()
+                        contextMenuLoader.show(viewPos, contextMenuModel.items)
+                    }
+
                     onHideContextMenuRequested: {
                         contextMenuLoader.close()
                     }

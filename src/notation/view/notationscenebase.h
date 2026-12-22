@@ -169,6 +169,7 @@ protected:
 
     //! NOTE Shows the context menu of the element at the position of the view
     virtual void openContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos);
+    virtual void openAutomationContextMenu(const muse::PointF& viewPos);
     virtual void closeContextMenu();
 
     //! NOTE Shows or hides the popup, the scene decides when (e.g. it doesn't open the same popup again)

@@ -39,6 +39,8 @@
 #include "engraving/dom/staff.h"
 
 #include "notation/inotation.h"
+#include "notation/inotationautomation.h"
+#include "notation/imasternotation.h"
 #include "notation/inotationelements.h" // IWYU pragma: keep
 #include "notation/inotationnoteinput.h"
 #include "notation/inotationpainting.h" // IWYU pragma: keep
@@ -218,6 +220,11 @@ INotationPtr NotationSceneInputController::currentNotation() const
     return m_view->notation();
 }
 
+IMasterNotationPtr NotationSceneInputController::masterNotation() const
+{
+    return currentNotation() ? currentNotation()->masterNotation() : nullptr;
+}
+
 INotationInteractionPtr NotationSceneInputController::viewInteraction() const
 {
     const INotationPtr notation = m_view->notation();
@@ -364,6 +371,15 @@ void NotationSceneInputController::mousePressEvent(const PointerEvent& event)
 
         hitElement = context.element;
         hitStaffIndex = context.staff ? context.staff->idx() : muse::nidx;
+    }
+
+    // automation
+    const INotationAutomationPtr automation = masterNotation() ? masterNotation()->automation() : nullptr;
+    if (automation && automation->isAutomationModeEnabled()) {
+        // dynamics and hairpins remain editable in automation mode...
+        if (!hitElement || !(hitElement->isDynamic() || hitElement->isHairpinSegment())) {
+            return;
+        }
     }
 
     // note enter mode

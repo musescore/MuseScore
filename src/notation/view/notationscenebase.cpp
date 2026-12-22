@@ -942,6 +942,10 @@ void NotationSceneBase::openContextMenu(ElementType, const PointF&)
 {
 }
 
+void NotationSceneBase::openAutomationContextMenu(const PointF&)
+{
+}
+
 void NotationSceneBase::closeContextMenu()
 {
 }
