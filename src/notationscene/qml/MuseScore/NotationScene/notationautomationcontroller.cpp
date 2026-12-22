@@ -634,6 +634,7 @@ void NotationAutomationController::applyPolylineStyle(PolylinePlot* polyline, co
 
     polyline->setGhostPointsEnabled(false);
     polyline->setSelectedPointsEnabled(true);
+    polyline->setDoubleClickDeleteEnabled(false);
 
     PolylinePointStyle* standard = polyline->standardPointStyle();
     standard->setCenterRadius(POLYLINE_STANDARD_CENTER_RADIUS);
