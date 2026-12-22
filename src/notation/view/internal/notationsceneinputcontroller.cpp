@@ -238,6 +238,12 @@ bool NotationSceneInputController::isNoteInputMode() const
     return noteInput ? noteInput->isNoteInputMode() : false;
 }
 
+bool NotationSceneInputController::isAutomationMode() const
+{
+    const INotationAutomationPtr automation = masterNotation() ? masterNotation()->automation() : nullptr;
+    return automation && automation->isAutomationModeEnabled();
+}
+
 const INotationInteraction::HitElementContext& NotationSceneInputController::hitElementContext() const
 {
     return viewInteraction()->hitElementContext();
@@ -328,7 +334,14 @@ void NotationSceneInputController::contextMenuEvent(ContextMenuEvent& event)
     }
 
     const std::optional<PointF> viewPos = event.position ? event.position : viewController->selectionElementViewPos();
-    m_scene->showContextMenu(viewController->selectionType(), viewPos);
+
+    if (event.reason == ContextMenuEvent::Reason::Mouse && event.position && isAutomationMode()
+        && m_scene->selectAutomationPointAt(*event.position)) {
+        m_scene->showAutomationPointContextMenu(*event.position);
+        return;
+    }
+
+    m_scene->showElementContextMenu(viewController->selectionType(), viewPos);
 }
 
 void NotationSceneInputController::keyEvent(KeyEvent& event)
@@ -373,9 +386,7 @@ void NotationSceneInputController::mousePressEvent(const PointerEvent& event)
         hitStaffIndex = context.staff ? context.staff->idx() : muse::nidx;
     }
 
-    // automation
-    const INotationAutomationPtr automation = masterNotation() ? masterNotation()->automation() : nullptr;
-    if (automation && automation->isAutomationModeEnabled()) {
+    if (isAutomationMode()) {
         // dynamics and hairpins remain editable in automation mode...
         if (!hitElement || !(hitElement->isDynamic() || hitElement->isHairpinSegment())) {
             return;

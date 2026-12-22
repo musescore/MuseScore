@@ -41,7 +41,7 @@ class NotationContextMenuModel : public muse::uicomponents::AbstractMenuModel
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
 
 public:
-    Q_INVOKABLE void loadItems(int elementType);
+    Q_INVOKABLE void loadElementItems(int elementType);
     Q_INVOKABLE void loadAutomationPointItems();
 
 private:

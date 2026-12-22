@@ -50,7 +50,7 @@ using namespace mu::instrumentsscene;
 using namespace muse;
 using namespace muse::uicomponents;
 
-void NotationContextMenuModel::loadItems(int elementType)
+void NotationContextMenuModel::loadElementItems(int elementType)
 {
     AbstractMenuModel::load();
 

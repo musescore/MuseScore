@@ -54,7 +54,9 @@ public:
     virtual void endOutgoingDrag() = 0;
 
     //! NOTE No position: the scene chooses it (the center of the view)
-    virtual void showContextMenu(engraving::ElementType elementType, const std::optional<muse::PointF>& viewPos) = 0;
+    virtual void showElementContextMenu(engraving::ElementType elementType, const std::optional<muse::PointF>& viewPos) = 0;
+    virtual bool selectAutomationPointAt(const muse::PointF& viewPos) = 0;
+    virtual void showAutomationPointContextMenu(const muse::PointF& viewPos) = 0;
     virtual void hideContextMenu() = 0;
 
     virtual void showSearch() = 0;

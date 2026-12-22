@@ -787,16 +787,6 @@ bool NotationScene::event(QEvent* event)
             contextMenuEvent.reason = ContextMenuEvent::Reason::Keyboard;
         }
 
-        const bool mousePosValid = contextMenuEvent.reason == ContextMenuEvent::Reason::Mouse && contextMenuEvent.position;
-        if (mousePosValid && m_notationAutomationController && m_automationLinesContainer) {
-            const QPointF viewPos = contextMenuEvent.position->toQPointF();
-            const QPointF linesParentPos = m_automationLinesContainer->mapFromItem(this, viewPos);
-            if (m_notationAutomationController->selectPointAtPosition(linesParentPos)) {
-                openAutomationContextMenu(contextMenuEvent.position.value());
-                return true;
-            }
-        }
-
         inputController()->contextMenuEvent(contextMenuEvent);
         return true;
     } else if (eventType == QEvent::Type::ShortcutOverride) {
@@ -1016,14 +1006,24 @@ void NotationScene::showSearch()
     emit showSearchRequested();
 }
 
-void NotationScene::openContextMenu(engraving::ElementType elementType, const PointF& viewPos)
+bool NotationScene::selectAutomationPointAt(const PointF& viewPos)
 {
-    emit showContextMenuRequested(static_cast<int>(elementType), viewPos.toQPointF());
+    if (!m_notationAutomationController || !m_automationLinesContainer) {
+        return false;
+    }
+
+    const QPointF linesParentPos = m_automationLinesContainer->mapFromItem(this, viewPos.toQPointF());
+    return m_notationAutomationController->selectPointAtPosition(linesParentPos);
 }
 
-void NotationScene::openAutomationContextMenu(const PointF& viewPos)
+void NotationScene::showAutomationPointContextMenu(const PointF& viewPos)
 {
     emit showAutomationPointContextMenuRequested(viewPos.toQPointF());
+}
+
+void NotationScene::openElementContextMenu(engraving::ElementType elementType, const PointF& viewPos)
+{
+    emit showElementContextMenuRequested(static_cast<int>(elementType), viewPos.toQPointF());
 }
 
 void NotationScene::closeContextMenu()

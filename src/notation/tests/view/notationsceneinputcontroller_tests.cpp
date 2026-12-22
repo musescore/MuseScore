@@ -1487,7 +1487,7 @@ TEST_F(NotationSceneInputControllerTests, ContextMenu_Mouse_ShowsTheMenuAtThePoi
     ON_CALL(*m_interaction, hitElementContext()).WillByDefault(ReturnRef(noContext));
 
     //! [THEN] The menu is shown at the pointer
-    EXPECT_CALL(m_scene, showContextMenu(ElementType::PAGE, std::optional<PointF>(PointF(10, 20)))).Times(1);
+    EXPECT_CALL(m_scene, showElementContextMenu(ElementType::PAGE, std::optional<PointF>(PointF(10, 20)))).Times(1);
 
     //! [WHEN] The menu is requested by the mouse
     ContextMenuEvent event;
@@ -1508,7 +1508,7 @@ TEST_F(NotationSceneInputControllerTests, ContextMenu_Keyboard_ShowsTheMenuOfThe
     ON_CALL(m_view, fromLogical(PointF(5, 5))).WillByDefault(Return(PointF(50, 60)));
 
     //! [THEN] The menu of the measures is shown at the range
-    EXPECT_CALL(m_scene, showContextMenu(ElementType::MEASURE, std::optional<PointF>(PointF(50, 60)))).Times(1);
+    EXPECT_CALL(m_scene, showElementContextMenu(ElementType::MEASURE, std::optional<PointF>(PointF(50, 60)))).Times(1);
 
     //! [WHEN] The menu is requested by the keyboard (no position)
     ContextMenuEvent event;
@@ -1530,7 +1530,7 @@ TEST_F(NotationSceneInputControllerTests, ContextMenu_MouseAfterTheRightClickInT
     m_controller->mousePressEvent(make_mousePressEvent(notation::RightButton));
 
     //! [THEN] The menu of the mouse that follows the click is not shown
-    EXPECT_CALL(m_scene, showContextMenu(_, _)).Times(0);
+    EXPECT_CALL(m_scene, showElementContextMenu(_, _)).Times(0);
 
     //! [WHEN] The platform sends the menu of the mouse
     ContextMenuEvent event;

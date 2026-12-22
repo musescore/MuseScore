@@ -85,7 +85,9 @@ public:
     bool isOutgoingDragStarted() const override;
     void endOutgoingDrag() override;
 
-    void showContextMenu(engraving::ElementType elementType, const std::optional<muse::PointF>& viewPos) override;
+    void showElementContextMenu(engraving::ElementType elementType, const std::optional<muse::PointF>& viewPos) override;
+    bool selectAutomationPointAt(const muse::PointF& viewPos) override;
+    void showAutomationPointContextMenu(const muse::PointF& viewPos) override;
     void hideContextMenu() override;
 
     void showSearch() override;
@@ -168,8 +170,7 @@ protected:
     // The host: the menus, the popups, the focus, the input of the text
 
     //! NOTE Shows the context menu of the element at the position of the view
-    virtual void openContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos);
-    virtual void openAutomationContextMenu(const muse::PointF& viewPos);
+    virtual void openElementContextMenu(engraving::ElementType elementType, const muse::PointF& viewPos);
     virtual void closeContextMenu();
 
     //! NOTE Shows or hides the popup, the scene decides when (e.g. it doesn't open the same popup again)

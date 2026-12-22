@@ -835,14 +835,23 @@ void NotationSceneBase::endOutgoingDrag()
 {
 }
 
-void NotationSceneBase::showContextMenu(ElementType elementType, const std::optional<PointF>& viewPos)
+void NotationSceneBase::showElementContextMenu(ElementType elementType, const std::optional<PointF>& viewPos)
 {
     TRACEFUNC;
 
     const SizeF viewSize = m_view->viewSize();
     const PointF pos = viewPos ? *viewPos : PointF(viewSize.width() / 2.0, viewSize.height() / 2.0);
 
-    openContextMenu(elementType, pos);
+    openElementContextMenu(elementType, pos);
+}
+
+bool NotationSceneBase::selectAutomationPointAt(const PointF&)
+{
+    return false;
+}
+
+void NotationSceneBase::showAutomationPointContextMenu(const PointF&)
+{
 }
 
 void NotationSceneBase::hideContextMenu()
@@ -938,11 +947,7 @@ bool NotationSceneBase::moveCanvas(double dx, double dy)
     return m_view->moveCanvas(dx, dy);
 }
 
-void NotationSceneBase::openContextMenu(ElementType, const PointF&)
-{
-}
-
-void NotationSceneBase::openAutomationContextMenu(const PointF&)
+void NotationSceneBase::openElementContextMenu(ElementType, const PointF&)
 {
 }
 

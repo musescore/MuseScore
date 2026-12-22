@@ -158,8 +158,8 @@ FocusScope {
                         fakeNavCtrl.requestActive()
                     }
 
-                    onShowContextMenuRequested: function (elementType, viewPos) {
-                        contextMenuModel.loadItems(elementType)
+                    onShowElementContextMenuRequested: function (elementType, viewPos) {
+                        contextMenuModel.loadElementItems(elementType)
                         contextMenuLoader.show(viewPos, contextMenuModel.items)
                     }
 
