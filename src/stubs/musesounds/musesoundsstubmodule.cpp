@@ -29,6 +29,8 @@
 #include "musesamplercheckstatusscenariostub.h"
 #include "musesamplercheckstatusservicestub.h"
 
+#include "musehublauncherstub.h"
+
 using namespace mu::musesounds;
 using namespace muse::modularity;
 
@@ -43,6 +45,7 @@ void MuseSoundsModule::registerExports()
 {
     globalIoc()->registerExport<IMuseSoundsCheckUpdateService>(mname, new MuseSoundsCheckUpdateServiceStub());
     globalIoc()->registerExport<IMuseSamplerCheckStatusService>(mname, new MuseSamplerCheckStatusServiceStub());
+    globalIoc()->registerExport<IMuseHubLauncher>(mname, new MuseHubLauncherStub());
 }
 
 IContextSetup* MuseSoundsModule::newContext(const muse::modularity::ContextPtr& ctx) const

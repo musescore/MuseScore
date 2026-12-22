@@ -29,14 +29,15 @@ using namespace mu::appshell;
 
 static std::vector<QVariantMap> welcomeDialogData()
 {
+#ifndef Q_OS_LINUX
     QVariantMap museSoundsPro;
     museSoundsPro.insert("title", muse::qtrc("appshell/welcome", "Unlock Premium Playback"));
     museSoundsPro.insert("imageUrl", "qrc:/resources/welcomedialog/MuseSoundsPro.png");
     museSoundsPro.insert("description", muse::qtrc("appshell/welcome",
                                                    "Hear your scores come to life with professionally recorded instrument libraries for expressive, realistic playback in MuseScore Studio."));
     museSoundsPro.insert("buttonText", muse::qtrc("appshell/welcome", "Get MuseSounds Pro"));
-    museSoundsPro.insert("destinationUrl",
-                         "https://www.musehub.com/muse-sounds/musesounds-pro?utm_medium=Referral&utm_source=mss&utm_campaign=MH_WW_REF_MSS_DESKTOP_ALL_261026_crosslink&utm_content=welcome_screen");
+    museSoundsPro.insert("museHubPage", static_cast<int>(mu::musesounds::MuseHubPage::MuseSoundsPro));
+#endif
 
     QVariantMap whatsNew;
     whatsNew.insert("title", muse::qtrc("appshell/welcome", "What’s new in MuseScore Studio"));
@@ -61,8 +62,7 @@ static std::vector<QVariantMap> welcomeDialogData()
     freeMuseSounds.insert("description", muse::qtrc("appshell/welcome",
                                                     "Upgrade your sounds with realistic sample libraries, including solo instruments, marching percussion, and full orchestra — available for free on MuseHub."));
     freeMuseSounds.insert("buttonText", muse::qtrc("appshell/welcome", "Download FREE"));
-    freeMuseSounds.insert("destinationUrl",
-                          "https://www.musehub.com/free-musesounds?utm_medium=Referral&utm_source=mss&utm_campaign=MH_WW_REF_MSS_DESKTOP_ALL_261026_crosslink&utm_content=welcome_screen");
+    freeMuseSounds.insert("museHubPage", static_cast<int>(mu::musesounds::MuseHubPage::MuseSoundsCore));
 
     QVariantMap exploreTutorials;
     exploreTutorials.insert("title", muse::qtrc("appshell/welcome", "Explore our tutorials"));
@@ -74,7 +74,11 @@ static std::vector<QVariantMap> welcomeDialogData()
                             "https://www.youtube.com/playlist?list=PLTYuWi2LmaPECOZrC6bkPHBkYY9_WEexT&utm_source=mss-app-welcome-tutorials&utm_medium=mss-app-welcome-tutorials&utm_campaign=mss-app-welcome-tutorials&utm_id=mss-app-welcome-tutorials");
 
     //! NOTE: This is the order the above items will appear in the carousel
-    return { museSoundsPro, whatsNew, cloudStorage, freeMuseSounds, exploreTutorials };
+#ifdef Q_OS_LINUX
+    return { whatsNew, freeMuseSounds, cloudStorage, exploreTutorials };
+#else
+    return { museSoundsPro, freeMuseSounds, whatsNew, cloudStorage, exploreTutorials };
+#endif
 }
 
 WelcomeDialogModel::WelcomeDialogModel()
@@ -142,6 +146,23 @@ void WelcomeDialogModel::prevItem()
     configuration()->setWelcomeDialogLastShownIndex(static_cast<int>(m_currentIndex));
 
     emit currentItemChanged();
+}
+
+void WelcomeDialogModel::openCurrentItem()
+{
+    if (m_items.empty()) {
+        return;
+    }
+
+    const QVariantMap& item = m_items.at(m_currentIndex);
+    const QVariantMap::const_iterator pageIt = item.constFind("museHubPage");
+
+    if (pageIt != item.cend()) {
+        museHubLauncher()->open(static_cast<mu::musesounds::MuseHubPage>(pageIt.value().toInt()), "welcome_screen");
+        return;
+    }
+
+    platformInteractive()->openUrl(item.value("destinationUrl").toString().toStdString());
 }
 
 bool WelcomeDialogModel::showOnStartup() const

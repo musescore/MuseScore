@@ -83,9 +83,10 @@ void MuseSamplerCheckStatusScenario::showLoadingFailedNotification()
     muse::IInteractive::ButtonData openBtn(int(muse::IInteractive::Button::CustomButton) + 2,
                                            muse::trc("musesounds", "Open MuseSounds Manager"), true /*accent*/);
 
-    std::string msg = muse::trc("musesounds", "To load MuseSounds, open MuseSounds Manager and check that you’re running the latest version. "
-                                              "Update if needed and restart your machine.\n\n"
-                                              "If the issue persists, follow the steps at the troubleshooting link below.");
+    std::string msg = muse::trc("musesounds",
+                                "To load MuseSounds, open MuseSounds Manager and check that you’re running the latest version. "
+                                "Update if needed and restart your machine.\n\n"
+                                "If the issue persists, follow the steps at the troubleshooting link below.");
 #else
     muse::IInteractive::ButtonData openBtn(int(muse::IInteractive::Button::CustomButton) + 2,
                                            muse::trc("musesounds", "Open MuseHub"), true /*accent*/);
@@ -126,8 +127,9 @@ void MuseSamplerCheckStatusScenario::showCriticalUpdateNotification()
     muse::IInteractive::ButtonData launchBtn(int(muse::IInteractive::Button::CustomButton) + 2,
                                              muse::trc("musesounds", "Quit & launch MuseSounds Manager"), true /*accent*/);
 
-    std::string msg = muse::trc("musesounds", "To apply this update, MuseScore Studio will need to close briefly and MuseSounds Manager will open. "
-                                              "Your MuseSounds libraries won’t work until the update is complete.");
+    std::string msg = muse::trc("musesounds",
+                                "To apply this update, MuseScore Studio will need to close briefly and MuseSounds Manager will open. "
+                                "Your MuseSounds libraries won’t work until the update is complete.");
 #else
     muse::IInteractive::ButtonData launchBtn(int(muse::IInteractive::Button::CustomButton) + 2,
                                              muse::trc("musesounds", "Quit & launch MuseHub"), true /*accent*/);
@@ -177,53 +179,10 @@ void MuseSamplerCheckStatusScenario::showNewVersionNotification()
 
 void MuseSamplerCheckStatusScenario::openMuseHub(bool quit)
 {
-#ifdef Q_OS_LINUX
-    if (process()->startDetached("muse-sounds-manager",
-                                 { "--show-sampler-update", "--show-hidden-statuses" })) {
+    museHubLauncher()->open(MuseHubPage::MuseSamplerUpdate, "musesampler_update")
+    .onResolve(this, [this, quit](const muse::Ret&) {
         if (quit) {
             commandDispatcher()->dispatch(muse::rcommand::Command("command://app/quit"));
         }
-    } else {
-        openMuseHubWebsite(quit);
-    }
-#else
-    const muse::UriQuery MUSEHUB_URI("musehub://requestUpdateCheck?from=musescore-studio");
-
-#ifdef Q_OS_MACOS
-    if (!platformInteractive()->canOpenApp(MUSEHUB_URI)) {
-        openMuseHubWebsite(quit);
-        return;
-    }
-#endif
-
-    auto promise = platformInteractive()->openApp(MUSEHUB_URI);
-
-    promise.onResolve(this, [this, quit](const muse::Ret& ret) {
-        if (!ret) {
-            openMuseHubWebsite(quit);
-        } else if (quit) {
-            commandDispatcher()->dispatch(muse::rcommand::Command("command://app/quit"));
-        }
     });
-
-    promise.onReject(this, [this, quit](int, const std::string&) {
-        openMuseHubWebsite(quit);
-    });
-#endif
-}
-
-void MuseSamplerCheckStatusScenario::openMuseHubWebsite(bool quit)
-{
-#ifdef Q_OS_LINUX
-    platformInteractive()->openUrl(updateConfiguration()->appWebSiteUrl());
-#else
-    platformInteractive()->openUrl(globalConfiguration()->museHubWebUrl()
-                                   + "?utm_medium=Referral&utm_source=mss"
-                                     "&utm_campaign=MH_WW_REF_MSS_DESKTOP_ALL_261026_crosslink"
-                                     "&utm_content=musesampler_update");
-#endif
-
-    if (quit) {
-        commandDispatcher()->dispatch(muse::rcommand::Command("command://app/quit"));
-    }
 }
