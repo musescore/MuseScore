@@ -42,7 +42,7 @@ ExpandableBlank {
     width: parent.width
 
     contentItemComponent: Column {
-        property int navigationRowEnd: tuningsSection.navigationRowEnd
+        property int navigationRowEnd: playOnPassesSection.navigationRowEnd
 
         spacing: 12
 
@@ -84,6 +84,25 @@ ExpandableBlank {
 
                 titleText: qsTrc("propertiespanel", "Tuning (cents)")
                 propertyItem: root.model ? root.model.tuning : null
+            }
+        }
+
+        TextSection {
+            id: playOnPassesSection
+
+            width: root.width
+
+            navigationName: "PlayOnPasses"
+            navigationPanel: root.navigation.panel
+            navigationRowStart: tuningsSection.navigationRowEnd + 1
+
+            titleText: qsTrc("propertiespanel", "Play on repeat passes")
+            hint: qsTrc("propertiespanel", "All passes (e.g. 1, 3)")
+            propertyItem: root.model ? root.model.playOnPasses : null
+            keepUndefinedOnEmpty: true
+            // Positive numbers separated by commas
+            validator: RegularExpressionValidator {
+                regularExpression: /\s*([1-9]\d*\s*)?(,\s*([1-9]\d*\s*)?)*/
             }
         }
     }

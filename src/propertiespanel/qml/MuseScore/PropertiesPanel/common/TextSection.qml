@@ -30,9 +30,14 @@ PropertyView {
 
     navigationName: "TextSection"
 
+    property alias hint: textField.hint
+    property alias validator: textField.validator
+
     function focusOnFirst() {
         textField.navigation.requestActive()
     }
+
+    property bool keepUndefinedOnEmpty: false
 
     TextInputField {
         id: textField
@@ -46,7 +51,9 @@ PropertyView {
         navigation.accessible.name: root.titleText + " " + currentText
 
         onTextEditingFinished: function(newTextValue) {
-            if (root.propertyItem) {
+            // With differing values the field is empty, so leaving it must not overwrite them
+            const keepMixedValues = root.keepUndefinedOnEmpty && newTextValue === ""
+            if (root.propertyItem && !(keepMixedValues && root.propertyItem.isUndefined)) {
                 root.propertyItem.value = newTextValue
             }
         }
