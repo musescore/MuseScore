@@ -40,3 +40,7 @@ target_sources(iex_imagesexport PRIVATE
 )
 
 target_link_libraries(iex_imagesexport PRIVATE engraving)
+
+if (MUE_BUILD_IMPORTEXPORT_TESTS)
+    add_subdirectory(tests)
+endif()

@@ -254,6 +254,15 @@ struct TogglePianoKeyboardDockCommand {
     cprop_decl redirect = ToggleDockCommand(DockPanel::PianoKeyboard);
 };
 
+struct ToggleImageCaptureDockCommand {
+    cprop_decl id = Command("command://app/dock/toggle-image-capture");
+    cprop_decl title = MnemonicString("action", "&Image capture");
+    cprop_decl description = TranslatableString("action", "Show/hide image capture panel");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::CAMERA, Checkable::Yes);
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = ToggleDockCommand(DockPanel::ImageCapture);
+};
+
 struct TogglePercussionDockCommand {
     cprop_decl id = Command("command://app/dock/toggle-percussion");
     cprop_decl title = MnemonicString("action", "Percussion");

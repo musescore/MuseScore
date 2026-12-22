@@ -288,6 +288,7 @@ MenuItem* AppMenuModel::makeViewMenu()
         makeMenuItem(ToggleTimelineDockCommand::id),
         makeMenuItem(ToggleMixerDockCommand::id),
         makeMenuItem(TogglePianoKeyboardDockCommand::id),
+        makeMenuItem(ToggleImageCaptureDockCommand::id),
         makeMenuItem(TogglePercussionDockCommand::id),
         makeMenuItem(OpenPlaybackSetupCommand::id),
         makeSeparator(),
