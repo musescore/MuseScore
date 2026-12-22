@@ -28,6 +28,7 @@
 #include "../dom/score.h"
 #include "../dom/slurtie.h"
 #include "../dom/spanner.h"
+#include "../dom/utils.h"
 
 #include "../rendering/iscorerenderer.h"
 
@@ -69,7 +70,7 @@ SlurTieGripPoints slurTieGripOffsets(const SlurTieSegment* segment)
 // The object holding the item's "center between staves" setting, or null if the item has none
 static EngravingObject* centeringSettingOwner(EngravingItem* item)
 {
-    if (!centerBetweenStavesAppliesToType(item->type())) {
+    if (!item->centerBetweenStavesApplies()) {
         return nullptr;
     }
     EngravingObject* centeringDelegate = item->propertyDelegate(Pid::CENTER_BETWEEN_STAVES);
@@ -78,12 +79,47 @@ static EngravingObject* centeringSettingOwner(EngravingItem* item)
 
 static bool mayBeCenteredBetweenStaves(const EngravingItem* item)
 {
-    if (!centerBetweenStavesAppliesToType(item->type())) {
+    if (!item->centerBetweenStavesApplies()) {
         return false;
     }
     const EngravingObject* centeringDelegate = item->propertyDelegate(Pid::CENTER_BETWEEN_STAVES);
     const EngravingObject* owner = centeringDelegate ? centeringDelegate : item;
     return owner->getProperty(Pid::CENTER_BETWEEN_STAVES).value<AutoOnOff>() != AutoOnOff::OFF;
+}
+
+// The lyric line segments that follow the syllable's settings but not its offset
+static std::vector<SpannerSegment*> segmentsToKeepInPlaceWith(Lyrics* lyrics)
+{
+    std::vector<SpannerSegment*> segments;
+    LyricsLine* separatorLine = lyrics->separator();
+    LyricsLine* partialDash = findPrevPartialLyricsLineDash(lyrics);
+    for (LyricsLine* line : { separatorLine, partialDash }) {
+        if (!line) {
+            continue;
+        }
+        for (SpannerSegment* segment : line->spannerSegments()) {
+            if (!toLyricsLineSegment(segment)->ldata()->yLyrics) {
+                segments.push_back(segment);
+            }
+        }
+    }
+    return segments;
+}
+
+// Segments that must be frozen together with `item`
+static std::vector<SpannerSegment*> segmentsToFreezeWith(EngravingItem* item)
+{
+    std::vector<SpannerSegment*> segments;
+    if (!item->isSpannerSegment() || !mayBeCenteredBetweenStaves(item)
+        || centeringSettingOwner(item) != toSpannerSegment(item)->spanner()) {
+        return segments;
+    }
+    for (SpannerSegment* segment : toSpannerSegment(item)->spanner()->spannerSegments()) {
+        if (segment != item && segment->system() && EditPosition::canFreezeItemPosition(segment)) {
+            segments.push_back(segment);
+        }
+    }
+    return segments;
 }
 
 bool EditPosition::canFreezeItemPosition(const EngravingItem* item)
@@ -107,9 +143,10 @@ void EditPosition::freezeItemsPositions(Transaction&, const std::vector<Engravin
     std::unordered_map<SpannerSegment*, PointF> frozenSpannerEnds;
     // Slur and tie segments also need their grips (relative to pos) kept in place
     std::unordered_map<SlurTieSegment*, SlurTieGripPoints> frozenSlurTieGrips;
-    for (EngravingItem* item : items) {
-        if (!canFreezeItemPosition(item)) {
-            continue;
+
+    auto freezeItem = [&](EngravingItem* item) {
+        if (frozenItems.count(item)) {
+            return;
         }
 
         frozenItems.emplace(item, item->pos());
@@ -121,18 +158,6 @@ void EditPosition::freezeItemsPositions(Transaction&, const std::vector<Engravin
         if (item->isSlurTieSegment()) {
             SlurTieSegment* slurTieSeg = toSlurTieSegment(item);
             frozenSlurTieGrips.emplace(slurTieSeg, slurTieGripPositions(slurTieSeg));
-        }
-
-        // The segments of a frozen lyric's line with no lyric on their system (middle segments, and a melisma after
-        // a system break) follow its settings too, so they're frozen with it (they have their own offset)
-        if (item->isLyrics()) {
-            if (LyricsLine* line = toLyrics(item)->separator()) {
-                for (SpannerSegment* segment : line->spannerSegments()) {
-                    if (segment->system() && !toLyricsLineSegment(segment)->ldata()->yLyrics) {
-                        frozenItems.emplace(segment, segment->pos());
-                    }
-                }
-            }
         }
 
         if (item->isHairpinSegment()) {
@@ -156,6 +181,30 @@ void EditPosition::freezeItemsPositions(Transaction&, const std::vector<Engravin
         }
 
         item->triggerLayout();
+    };
+
+    for (EngravingItem* item : items) {
+        if (!canFreezeItemPosition(item)) {
+            continue;
+        }
+
+        // A spanner's centering setting is shared by all its segments, so turning it off moves them all, so we freeze them all together.
+        // This is decided before freezing the item, because freezing turns off the centering they share.
+        const std::vector<SpannerSegment*> segmentsToFreezeTogether = segmentsToFreezeWith(item);
+        freezeItem(item);
+        for (SpannerSegment* segment : segmentsToFreezeTogether) {
+            freezeItem(segment);
+        }
+
+        // Lyric line segments following the lyric's settings, but not its offset, keep their position with an offset of their own:
+        // they only get their position recorded, but not the full freeze, because their settings belong to the syllable
+        if (item->isLyrics()) {
+            for (SpannerSegment* segment : segmentsToKeepInPlaceWith(toLyrics(item))) {
+                if (segment->system()) {
+                    frozenItems.emplace(segment, segment->pos());
+                }
+            }
+        }
     }
 
     if (frozenItems.empty()) {

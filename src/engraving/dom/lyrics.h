@@ -146,15 +146,16 @@ public:
     void removeUnmanaged() override;
 
     virtual Lyrics* lyrics() const { return toLyrics(ownershipParent()); }
-    Lyrics* nextLyrics() const { return m_nextLyrics; }
-    void setNextLyrics(Lyrics* l) { m_nextLyrics = l; }
+    virtual int verse() const { return lyrics() ? lyrics()->verse() : 0; }
     virtual bool isEndMelisma() const { return lyrics() && lyrics()->ticks().isNotZero(); }
     bool isDash() const { return !isEndMelisma(); }
 
     // The chord or rest the line ends on, or nullptr if it ends on something else (e.g. a time tick segment before a repeat)
     ChordRest* endChordRest() const;
-    // The lyric of the given verse on the line's end chord or rest, if any
-    Lyrics* endLyrics(int verse) const;
+    Lyrics* endLyrics() const;
+    // A line takes its autoplace and centering settings from its start or end lyric, so it will only use its own settings if it has no lyrics:
+    bool autoplaceApplies() const override { return SLine::autoplaceApplies() && !lyrics() && !endLyrics(); }
+    bool centerBetweenStavesApplies() const override { return SLine::centerBetweenStavesApplies() && !lyrics() && !endLyrics(); }
 
     bool setProperty(Pid propertyId, const PropertyValue& v) override;
     PropertyValue propertyDefault(Pid id) const override;
@@ -166,8 +167,6 @@ protected:
     LyricsLine(const ElementType& type, DummyParentOr<Lyrics> parent, ElementFlags = ElementFlag::NOTHING);
 
     bool isInSpannerMap() const override { return false; }
-
-    Lyrics* m_nextLyrics = nullptr;
 
     void doComputeEndElement() override;
 };
@@ -190,13 +189,16 @@ public:
     LyricsLine* lyricsLine() const { return toLyricsLine(spanner()); }
     virtual Lyrics* lyrics() const { return lyricsLine()->lyrics(); }
 
-    virtual int verse() const { return lyrics()->verse(); }
+    int verse() const { return lyricsLine()->verse(); }
     virtual bool lyricsPlaceAbove() const { return lyrics()->placeAbove(); }
     Color color() const override { return lyrics()->color(); }
 
     // A lyrics line follows the lyric it takes its y from, so it also gets that lyric's offset on top of its own
     const PointF pos() const override { return LineSegment::pos() + PointF(0.0, ldata()->yLyricsOffset); }
     double y() const override { return LineSegment::y() + ldata()->yLyricsOffset; }
+
+    bool autoplaceApplies() const override { return lyricsLine()->autoplaceApplies(); }
+    bool centerBetweenStavesApplies() const override { return lyricsLine()->centerBetweenStavesApplies(); }
 
     PropertyValue getProperty(Pid propertyId) const override;
     bool setProperty(Pid propertyId, const PropertyValue&) override;
@@ -255,7 +257,7 @@ public:
     bool isEndMelisma() const override { return m_isEndMelisma; }
 
     void setVerse(int val) { m_verse = val; }
-    int verse() const { return m_verse; }
+    int verse() const override { return m_verse; }
 
     void setCenterBetweenStaves(AutoOnOff v) { m_centerBetweenStaves = v; }
     AutoOnOff centerBetweenStaves() const { return m_centerBetweenStaves; }
@@ -268,7 +270,6 @@ public:
     void reset() override;
 
     Lyrics* findLyricsInPreviousRepeatSeg() const;
-    Lyrics* findAdjacentLyricsOrDefault() const;
 
 protected:
     void doComputeEndElement() override;
@@ -293,7 +294,6 @@ public:
     PartialLyricsLine* lyricsLine() const { return toPartialLyricsLine(spanner()); }
     Lyrics* lyrics() const override { return nullptr; }
 
-    int verse() const override { return lyricsLine()->verse(); }
     bool lyricsPlaceAbove() const override { return lyricsLine()->placeAbove(); }// Delegate?
     Color color() const override { return lyricsLine()->color(); }
 

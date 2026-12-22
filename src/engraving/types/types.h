@@ -335,7 +335,7 @@ constexpr bool autoplaceAppliesToType(ElementType type)
     }
 }
 
-// Items with their own "center between staves" setting. The types centered in
+// Types with a "center between staves" setting. The types centered in
 // SystemLayout::elementShouldBeCenteredBetweenStaves must match these.
 constexpr bool centerBetweenStavesAppliesToType(ElementType type)
 {

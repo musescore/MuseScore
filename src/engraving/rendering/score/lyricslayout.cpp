@@ -37,6 +37,7 @@
 #include "tlayout.h"
 #include "textlayout.h"
 
+using namespace muse::draw;
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
 
@@ -169,12 +170,12 @@ void LyricsLayout::layout(Lyrics* item, LayoutContext& ctx)
 void LyricsLayout::layout(LyricsLine* item)
 {
     if (item->isDash()) {    // dash(es)
-        item->setNextLyrics(searchNextLyrics(item->lyrics()->segment(),
-                                             item->staffIdx(),
-                                             item->lyrics()->verse(),
-                                             item->lyrics()->placement()
-                                             ));
-        item->setTrack2(item->nextLyrics() ? item->nextLyrics()->track() : item->track());
+        const Lyrics* nextLyrics = searchNextLyrics(item->lyrics()->segment(),
+                                                    item->staffIdx(),
+                                                    item->lyrics()->verse(),
+                                                    item->lyrics()->placement()
+                                                    );
+        item->setTrack2(nextLyrics ? nextLyrics->track() : item->track());
 
         Fraction endTick = item->tick();
         const Measure* lyricsMeasure = item->lyrics()->segment()->measure();
@@ -190,8 +191,8 @@ void LyricsLayout::layout(LyricsLine* item)
             }
         }
 
-        if (item->nextLyrics()) {
-            endTick = item->nextLyrics()->tick();
+        if (nextLyrics) {
+            endTick = nextLyrics->tick();
         } else if (endCR && endCR->hasFollowingJumpItem()) {
             endTick = endCR->tick();
         }
@@ -265,7 +266,7 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
     LyricsLine* lyricsLine = item->lyricsLine();
 
     ChordRest* endCR = lyricsLine->endChordRest();
-    const Lyrics* endLyrics = lyricsLine->endLyrics(item->verse());
+    const Lyrics* endLyrics = lyricsLine->endLyrics();
 
     // When the end element is a timetick segment rather than a chordrest, the start element should be a chord with a following repeat
     ChordRest* startCR = lyricsLine->startElement()
@@ -690,24 +691,51 @@ bool LyricsLayout::effectiveAutoplace(const LyricsLineSegment* item)
 
 const Lyrics* LyricsLayout::effectiveYLyrics(const LyricsLineSegment* item)
 {
-    if (item->isPartialLyricsLineSegment()) {
-        return nullptr;
+    if (item->ldata()->yLyrics) {
+        return item->ldata()->yLyrics;
     }
-    return item->ldata()->yLyrics ? item->ldata()->yLyrics : item->lyrics();
+    const LyricsLine* line = item->lyricsLine();
+    return line->lyrics() ? line->lyrics() : line->endLyrics();
 }
 
 bool LyricsLayout::addsToSkyline(const LyricsLineSegment* item)
 {
-    const Lyrics* yLyrics = effectiveYLyrics(item);
-    return yLyrics ? yLyrics->addToSkyline() : item->addToSkyline();
+    // Visible as itself, but autoplaced like the syllable it follows (if any)
+    return item->visible() && !item->ldata()->isSkipDraw() && effectiveAutoplace(item);
+}
+
+// The lyrics whose font a line takes its verse spacing and dash height from, or null to use the lyrics text style
+static const Lyrics* metricsLyrics(const LyricsLineSegment* item)
+{
+    if (const Lyrics* lyrics = LyricsLayout::effectiveYLyrics(item)) {
+        return lyrics;
+    }
+    if (item->isPartialLyricsLineSegment()) {
+        return toPartialLyricsLine(item->lyricsLine())->findLyricsInPreviousRepeatSeg();
+    }
+    return nullptr;
+}
+
+FontMetrics LyricsLayout::defaultLyricsFontMetrics(const EngravingItem* item)
+{
+    // As for lyrics in the odd verses' text style, on the item's staff
+    const MStyle& style = item->style();
+    double size = style.styleD(Sid::lyricsOddFontSize);
+    if (style.styleB(Sid::lyricsOddFontSpatiumDependent)) {
+        size *= item->spatium() / style.defaultSpatium();
+    }
+    const FontStyle fontStyle = style.styleV(Sid::lyricsOddFontStyle).value<FontStyle>();
+    Font font(style.styleSt(Sid::lyricsOddFontFace), Font::Type::Unknown);
+    font.setPointSizeF(size);
+    font.setBold(fontStyle & FontStyle::Bold);
+    font.setItalic(fontStyle & FontStyle::Italic);
+    return FontMetrics(font);
 }
 
 double LyricsLayout::lineSpacing(const LyricsLineSegment* item)
 {
-    const Lyrics* lyrics = item->isPartialLyricsLineSegment()
-                           ? toPartialLyricsLineSegment(item)->lyricsLine()->findAdjacentLyricsOrDefault()
-                           : effectiveYLyrics(item);
-    return lyrics ? lyrics->lineSpacing() : 0.0;
+    const Lyrics* lyrics = metricsLyrics(item);
+    return lyrics ? lyrics->lineSpacing() : defaultLyricsFontMetrics(item).lineSpacing();
 }
 
 double LyricsLayout::baseLineShift(const LyricsLineSegment* item)
@@ -716,14 +744,9 @@ double LyricsLayout::baseLineShift(const LyricsLineSegment* item)
         return -0.5 * item->absoluteFromSpatium(item->lineWidth());
     }
 
-    const Lyrics* lyrics = item->isPartialLyricsLineSegment()
-                           ? toPartialLyricsLineSegment(item)->lyricsLine()->findAdjacentLyricsOrDefault()
-                           : effectiveYLyrics(item);
-    if (!lyrics) {
-        return 0.0;
-    }
-
-    return -item->style().styleD(Sid::lyricsDashYposRatio) * lyrics->fontMetrics().xHeight();
+    const Lyrics* lyrics = metricsLyrics(item);
+    const double xHeight = lyrics ? lyrics->fontMetrics().xHeight() : defaultLyricsFontMetrics(item).xHeight();
+    return -item->style().styleD(Sid::lyricsDashYposRatio) * xHeight;
 }
 
 void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutContext& ctx, const LyricsVersesMap& lyricsVersesAbove,
@@ -838,7 +861,7 @@ double LyricsLayout::lyricsLineEndX(LyricsLineSegment* item, const Lyrics* endLy
     }
 
     // Full dashes or melisma before a repeat - possibly with a partial dash/repeat on the other side of the repeat
-    if (endChordRest && hasFollowingJump && !lyricsLine->nextLyrics()) {
+    if (endChordRest && hasFollowingJump && !lyricsLine->endLyrics()) {
         Measure* endMeasure = lyricsLine->findEndMeasure();
         // check if there is a partial lyrics line in a following measure
         if (repeatHasPartialLyricLine(endMeasure) || endChordRest == lyricsLine->startElement()) {
@@ -867,19 +890,11 @@ const Lyrics* LyricsLayout::lyricsToTakeYFrom(const LyricsLineSegment* item)
 {
     const LyricsLine* lyricsLine = item->lyricsLine();
 
-    if (lyricsLine->isPartialLyricsLine()) {
-        return nullptr;
-    }
-
-    if (item->isSingleBeginType()) {
+    if (item->isSingleBeginType() && lyricsLine->lyrics()) {
         return lyricsLine->lyrics();
     }
 
-    if (lyricsLine->isEndMelisma()) {
-        return nullptr;
-    }
-
-    const Lyrics* endLyrics = lyricsLine->endLyrics(item->verse());
+    const Lyrics* endLyrics = lyricsLine->endLyrics();
     if (!endLyrics || !endLyrics->measure() || endLyrics->measure()->system() != item->system()) {
         return nullptr;
     }

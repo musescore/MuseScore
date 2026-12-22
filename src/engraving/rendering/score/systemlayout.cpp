@@ -2891,15 +2891,10 @@ bool SystemLayout::elementShouldBeCenteredBetweenStaves(const EngravingItem* ite
         return false;
     }
 
-    AutoOnOff centerProperty;
-    if (item->isLyricsLineSegment() && !item->isPartialLyricsLineSegment()) {
-        // A dash or melisma line belonging to a lyric has no setting of its own: it follows the syllable
-        // it takes its placement from. Only partial lyrics lines are configurable individually.
-        const Lyrics* lyrics = LyricsLayout::effectiveYLyrics(toLyricsLineSegment(item));
-        centerProperty = lyrics ? lyrics->centerBetweenStaves() : AutoOnOff::AUTO;
-    } else {
-        centerProperty = item->getProperty(Pid::CENTER_BETWEEN_STAVES).value<AutoOnOff>();
-    }
+    // A lyrics line may follow a lyric's settings. Only partial lyrics lines with no end lyric use their own setting:
+    const Lyrics* settingsLyrics = item->isLyricsLineSegment() ? LyricsLayout::effectiveYLyrics(toLyricsLineSegment(item)) : nullptr;
+    const AutoOnOff centerProperty = settingsLyrics ? settingsLyrics->centerBetweenStaves()
+                                     : item->getProperty(Pid::CENTER_BETWEEN_STAVES).value<AutoOnOff>();
 
     const bool centerStyle = item->style().styleB(centerStyleId);
     if (centerProperty == AutoOnOff::OFF || (!centerStyle && centerProperty != AutoOnOff::ON)) {
