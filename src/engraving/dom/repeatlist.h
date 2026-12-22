@@ -105,6 +105,7 @@ public:
     int ticks() const;
 
     std::vector<RepeatSegment*>::const_iterator findRepeatSegmentFromUTick(int utick) const;
+    int passNumberAtUtick(int utick) const;
     std::vector<RepeatSegmentInfo> segmentInfoList() const;
 
 private:
