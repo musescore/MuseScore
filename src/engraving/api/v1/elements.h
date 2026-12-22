@@ -2401,6 +2401,8 @@ class Staff : public ScoreElement
     /// The primary (not linked) staff of this staff.
     /// \since MuseScore 4.6
     Q_PROPERTY(apiv1::Staff * primaryStaff READ primaryStaff)
+    /// \deprecated Use Score.brackets() instead
+    Q_PROPERTY(QQmlListProperty<apiv1::EngravingItem> brackets READ brackets)
 
 public:
     /// \cond MS_INTERNAL
@@ -2414,6 +2416,9 @@ public:
     int idx() { return int(staff()->idx()); }
     bool show() { return staff()->show(); }
     Staff* primaryStaff() { return wrap<Staff>(staff()->primaryStaff()); }
+    QQmlListProperty<EngravingItem> brackets() { return bracketsProperty(this, staff()); }
+    static QQmlListProperty<EngravingItem> bracketsProperty(QObject* obj, mu::engraving::Staff* staff);
+
     /// \endcond
 
     /// The current clef type at a given tick in the score, one of
@@ -2598,6 +2603,8 @@ class Spanner : public EngravingItem
     Q_PROPERTY(QQmlListProperty<apiv1::SpannerSegment> spannerSegments READ spannerSegments)
     /// The ornament object of this spanner
     Q_PROPERTY(apiv1::Ornament * ornament READ ornament)
+    /// \deprecated Read-only, one of PluginAPI::PluginAPI::Spanner values
+    Q_PROPERTY(int anchor READ anchor)
     /// \cond MS_INTERNAL
 
 public:
@@ -2609,6 +2616,7 @@ public:
 
     EngravingItem* startElement() const { return wrap(spanner()->startElement()); }
     EngravingItem* endElement() const { return wrap(spanner()->endElement()); }
+    int anchor() const { return int(spanner()->anchor()); }
 
     QQmlListProperty<SpannerSegment> spannerSegments()
     {

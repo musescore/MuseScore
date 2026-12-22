@@ -581,7 +581,11 @@ QQmlListProperty<System> Score::systems() const
 
 QQmlListProperty<EngravingItem> Score::brackets(int staffIdx)
 {
-    return wrapContainerProperty<EngravingItem>(this, score()->brackets(static_cast<staff_idx_t>(staffIdx)));
+    mu::engraving::Staff* staff = score()->staff(static_cast<staff_idx_t>(staffIdx));
+    if (!staff) {
+        return {};
+    }
+    return apiv1::Staff::bracketsProperty(this, staff);
 }
 
 bool Score::hasLyrics() const

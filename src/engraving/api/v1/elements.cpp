@@ -583,6 +583,29 @@ Part* Staff::part()
     return wrap<Part>(staff()->part());
 }
 
+static const std::vector<mu::engraving::BracketItem*>& staffBrackets(QQmlListProperty<EngravingItem>* l)
+{
+    static const std::vector<mu::engraving::BracketItem*> EMPTY;
+    const mu::engraving::Staff* staff = static_cast<const mu::engraving::Staff*>(l->data);
+    const mu::engraving::staff_idx_t idx = staff->idx();
+    if (idx == muse::nidx) {
+        return EMPTY;
+    }
+    const mu::engraving::Score* score = staff->score();
+    return score->brackets(idx);
+}
+
+QQmlListProperty<EngravingItem> Staff::bracketsProperty(QObject* obj, mu::engraving::Staff* staff)
+{
+    return QQmlListProperty<EngravingItem>(obj, staff,
+                                           [](QQmlListProperty<EngravingItem>* l) -> qsizetype {
+        return staffBrackets(l).size();
+    },
+                                           [](QQmlListProperty<EngravingItem>* l, qsizetype i) -> EngravingItem* {
+        return wrap(staffBrackets(l).at(i));
+    });
+}
+
 int Staff::clefType(Fraction* tick)
 {
     return int(staff()->clef(tick->fraction()));
