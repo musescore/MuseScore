@@ -26,6 +26,8 @@
 #include <QStyleHints>
 #include <QQuickWindow>
 #include <QSslSocket>
+#include <QDateTime>
+#include <QFileOpenEvent>
 
 #include "appfactory.h"
 #include "internal/commandlineparser.h"
@@ -44,6 +46,49 @@
 // ========================
 
 #ifndef MUSE_MODULE_DIAGNOSTICS_CRASHPAD_CLIENT
+//! TODO [FILEOPEN-DEBUG] temporary diagnostics, do not merge
+//! The logger is configured only in app->setup(), so the entries made before it
+//! are kept in memory with their time and written to the log right after setup()
+namespace {
+class EarlyFileOpenLogger : public QObject
+{
+public:
+    using QObject::QObject;
+
+    void record(const QString& msg)
+    {
+        if (m_loggerReady) {
+            LOGI() << "[FILEOPEN-DEBUG] main.cpp: " << msg;
+        } else {
+            m_buffered << QDateTime::currentDateTime().toString(Qt::ISODateWithMs) + " | " + msg;
+        }
+    }
+
+    void flush()
+    {
+        m_loggerReady = true;
+        LOGI() << "[FILEOPEN-DEBUG] main.cpp: logger is ready, entries recorded before it: " << m_buffered.size();
+        for (const QString& m : m_buffered) {
+            LOGI() << "[FILEOPEN-DEBUG] main.cpp (early) " << m;
+        }
+        m_buffered.clear();
+    }
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (watched == qApp && event->type() == QEvent::FileOpen) {
+            const QFileOpenEvent* e = static_cast<const QFileOpenEvent*>(event);
+            record("QEvent::FileOpen received by qApp, url: " + e->url().toString());
+        }
+        return false;
+    }
+
+private:
+    bool m_loggerReady = false;
+    QStringList m_buffered;
+};
+}
+
 static void crashCallback(int signum)
 {
     const char* signame = "UNKNOWN SIGNAME";
@@ -188,16 +233,23 @@ int main(int argc, char** argv)
     // to be able to show a splash screen (on Linux, splash screen won't show without event loop).
     // All subsequent initialization steps will be executed as events in the event loop.
 
+    EarlyFileOpenLogger* earlyFileOpenLogger = new EarlyFileOpenLogger(qapp);
+    qapp->installEventFilter(earlyFileOpenLogger);
+    earlyFileOpenLogger->record("early filter installed (before exec)");
+
     std::shared_ptr<muse::IApplication> app;
-    QMetaObject::invokeMethod(qapp, [qapp, &app, &opt]() {
+    QMetaObject::invokeMethod(qapp, [qapp, &app, &opt, earlyFileOpenLogger]() {
+        earlyFileOpenLogger->record("first queued call (inside exec), before newApp and showSplash");
         AppFactory f;
         app = f.newApp(opt);
         IF_ASSERT_FAILED(app) {
             return;
         }
         app->showSplash();
-        QMetaObject::invokeMethod(qapp, [qapp, &app]() {
+        QMetaObject::invokeMethod(qapp, [qapp, &app, earlyFileOpenLogger]() {
+            earlyFileOpenLogger->record("before app->setup()");
             app->setup();
+            earlyFileOpenLogger->flush();
             QMetaObject::invokeMethod(qapp, [&app]() {
                 app->setupNewContext();
 
@@ -216,6 +268,7 @@ int main(int argc, char** argv)
     // ====================================================
     // Run main loop
     // ====================================================
+    earlyFileOpenLogger->record("calling qapp->exec()");
     int code = qapp->exec();
 
     // ====================================================
