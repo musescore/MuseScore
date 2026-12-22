@@ -40,9 +40,24 @@ using namespace mu::engraving;
 using namespace muse;
 using namespace muse::mpe;
 
+static bool outgoingNoteSoundsInPreviousRepeat(const Note* incomingNote, const RenderingContext& ctx)
+{
+    const PartiallyTiedNoteInfo outgoing = findOutgoingNoteInPreviousRepeat(ctx.score, incomingNote,
+                                                                            ctx.nominalPositionStartTick + ctx.positionTickOffset);
+    if (!outgoing.isValid()) {
+        return false;
+    }
+
+    return outgoing.note->playsWithTickOffset(outgoing.repeat->utick - outgoing.repeat->tick);
+}
+
 bool NoteRenderer::shouldRender(const Note* note, const RenderingContext& ctx, const muse::mpe::ArticulationMap& articulations)
 {
     if (!note->play()) {
+        return false;
+    }
+
+    if (!note->playsWithTickOffset(ctx.positionTickOffset)) {
         return false;
     }
 
@@ -56,10 +71,14 @@ bool NoteRenderer::shouldRender(const Note* note, const RenderingContext& ctx, c
         }
 
         if (tie->isPartialTie()) {
-            // Play the partially tied note if there is no outgoing note in the previous repeat
-            if (!findOutgoingNoteInPreviousRepeat(note, ctx).isValid()) {
+            // Play the partially tied note if there is no outgoing note sounding in the previous repeat
+            if (!outgoingNoteSoundsInPreviousRepeat(note, ctx)) {
                 return true;
             }
+        } else if (notesInSameRepeat(ctx.score, note, startNote, ctx.positionTickOffset)
+                   && !startNote->playsWithTickOffset(ctx.positionTickOffset)) {
+            // The note before is not played on this pass, so this one is struck by itself
+            return true;
         }
 
         const Chord* startChord = startNote->chord();
@@ -182,7 +201,8 @@ void NoteRenderer::renderPartialTie(const Note* outgoingNote, NominalNoteCtx& ou
 
     NominalNoteCtx incomingNoteCtx = buildNominalNoteCtx(incomingNoteInfo.note, incomingChordCtx);
 
-    if (shouldRender(incomingNoteInfo.note, incomingChordCtx, incomingNoteCtx.articulations)) {
+    if (!incomingNoteInfo.note->playsWithTickOffset(incomingNotePositionTickOffset)
+        || shouldRender(incomingNoteInfo.note, incomingChordCtx, incomingNoteCtx.articulations)) {
         return;
     }
 
@@ -217,6 +237,11 @@ void NoteRenderer::renderNormalTie(const Note* firstNote, NominalNoteCtx& firstN
             if (jumpPoints && !jumpPoints->empty()) {
                 renderPartialTie(firstNote, firstNoteCtx);
             }
+            break;
+        }
+
+        // A note that is not played on this pass ends the tie
+        if (!currNote->playsWithTickOffset(firstChordCtx.positionTickOffset)) {
             break;
         }
 

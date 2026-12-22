@@ -36,15 +36,15 @@ struct PartiallyTiedNoteInfo {
     bool isValid() const { return repeat && note; }
 };
 
-inline PartiallyTiedNoteInfo findOutgoingNoteInPreviousRepeat(const Note* incomingNote, const RenderingContext& ctx)
+inline PartiallyTiedNoteInfo findOutgoingNoteInPreviousRepeat(const Score* score, const Note* incomingNote, int incomingUtick)
 {
-    const RepeatList& repeats = ctx.score->repeatList();
-    auto currRepeatIt = repeats.findRepeatSegmentFromUTick(ctx.nominalPositionStartTick + ctx.positionTickOffset);
+    const RepeatList& repeats = score->repeatList();
+    auto currRepeatIt = repeats.findRepeatSegmentFromUTick(incomingUtick);
     if (currRepeatIt == repeats.cbegin() || currRepeatIt == repeats.cend()) {
         return PartiallyTiedNoteInfo();
     }
 
-    if (ctx.nominalPositionStartTick + ctx.positionTickOffset != (*currRepeatIt)->utick) {
+    if (incomingUtick != (*currRepeatIt)->utick) {
         return PartiallyTiedNoteInfo(); // the incoming note is not the first note in this repeat
     }
 

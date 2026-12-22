@@ -56,7 +56,9 @@ static timestamp_t tremoloTimestampFrom(const Note* note, const RenderingContext
     int positionTickOffset = ctx.positionTickOffset;
 
     if (note->incomingPartialTie()) {
-        const PartiallyTiedNoteInfo outgoingNoteInfo = findOutgoingNoteInPreviousRepeat(note, ctx);
+        const PartiallyTiedNoteInfo outgoingNoteInfo = findOutgoingNoteInPreviousRepeat(ctx.score, note,
+                                                                                        ctx.nominalPositionStartTick
+                                                                                        + ctx.positionTickOffset);
         if (outgoingNoteInfo.isValid() && containEqualTremolo(outgoingNoteInfo.note->chord(), note->chord())) {
             note = outgoingNoteInfo.note;
             positionTickOffset = outgoingNoteInfo.repeat->utick - outgoingNoteInfo.repeat->tick;
@@ -67,7 +69,8 @@ static timestamp_t tremoloTimestampFrom(const Note* note, const RenderingContext
         const Note* prevNote = note->tieBackNonPartial()->startNote();
         const Chord* prevChord = prevNote ? prevNote->chord() : nullptr;
 
-        if (!prevChord || !containEqualTremolo(prevChord, note->chord())) {
+        if (!prevChord || !containEqualTremolo(prevChord, note->chord())
+            || !prevNote->playsWithTickOffset(positionTickOffset)) {
             break;
         }
 
@@ -103,7 +106,8 @@ static duration_t tremoloDuration(const Note* note, const timestamp_t tremoloTim
         const Note* nextNote = note->tieForNonPartial()->endNote();
         const Chord* nextChord = nextNote ? nextNote->chord() : nullptr;
 
-        if (!nextChord || !containEqualTremolo(nextChord, note->chord())) {
+        if (!nextChord || !containEqualTremolo(nextChord, note->chord())
+            || !nextNote->playsWithTickOffset(positionTickOffset)) {
             break;
         }
 

@@ -342,8 +342,16 @@ void OrnamentsRenderer::doRender(const EngravingItem* item, const ArticulationTy
 
 void OrnamentsRenderer::applyTiedNotesDuration(const Note* note, const ArticulationType ornamentType, RenderingContext& ctx)
 {
-    const Note* lastTiedNote = note->lastTiedNote(false);
-    if (!lastTiedNote || lastTiedNote == note) {
+    const Note* lastTiedNote = note;
+    while (lastTiedNote->tieFor()) {
+        const Note* next = lastTiedNote->tieFor()->endNote();
+        if (!next || next == lastTiedNote || !next->playsWithTickOffset(ctx.positionTickOffset)) {
+            break;
+        }
+        lastTiedNote = next;
+    }
+
+    if (lastTiedNote == note) {
         return;
     }
 

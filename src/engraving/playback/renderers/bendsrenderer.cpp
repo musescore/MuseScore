@@ -142,8 +142,14 @@ void BendsRenderer::renderMultibend(const Note* startNote, const RenderingContex
             break;
         }
 
+        // The chain ends at a note that isn't played on this pass
+        if (!currNote->playsWithTickOffset(startNoteCtx.positionTickOffset)) {
+            break;
+        }
+
         RenderingContext currNoteCtx = buildRenderingContext(currNote, startNoteCtx);
-        if (!currNote->tieBack() || !currNote->tieBack()->playSpanner()) {
+        // The start note may be tied from a note that is silent on this pass, then it is struck by itself
+        if (currNote == startNote || !currNote->tieBack() || !currNote->tieBack()->playSpanner()) {
             renderNote(currNote, currNoteCtx, bendEvents);
         }
 

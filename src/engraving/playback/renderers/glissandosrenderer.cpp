@@ -23,6 +23,8 @@
 #include "glissandosrenderer.h"
 
 #include "dom/glissando.h"
+#include "dom/note.h"
+#include "dom/tie.h"
 
 #include "playback/renderingcontext.h"
 #include "playback/utils/expressionutils.h"
@@ -72,7 +74,10 @@ void GlissandosRenderer::renderDiscreteGlissando(const Note* note, NominalNoteCt
     const float durationStep = ctx.duration / static_cast<float>(stepsCount);
     size_t firstStep = 0;
 
-    if (note->tieBack()) {
+    // The first step is already sounding if the previous tied note plays on this pass
+    const Tie* tie = note->tieBack();
+    const Note* previous = tie ? tie->startNote() : nullptr;
+    if (previous && (tie->isPartialTie() || previous->playsWithTickOffset(ctx.chordCtx.positionTickOffset))) {
         mpe::ArticulationMeta& meta = ctx.articulations.at(ArticulationType::DiscreteGlissando).meta;
         meta.timestamp += durationStep;
         meta.overallDuration -= durationStep;
