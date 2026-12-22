@@ -164,7 +164,13 @@ const IPlaybackController::InstrumentTrackIdMap& PlaybackControllerStub::instrum
     return m;
 }
 
-mu::engraving::InstrumentTrackIdSet PlaybackControllerStub::audibleInstrumentTrackIds() const
+const mu::engraving::InstrumentTrackIdSet& PlaybackControllerStub::audibleInstrumentTrackIds() const
+{
+    static const engraving::InstrumentTrackIdSet m;
+    return m;
+}
+
+muse::async::Notification PlaybackControllerStub::audibleInstrumentTrackIdsChanged() const
 {
     return {};
 }

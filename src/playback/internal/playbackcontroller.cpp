@@ -88,57 +88,6 @@ static std::string resolveAuxTrackTitle(aux_channel_idx_t index, const AudioOutp
     return muse::mtrc("playback", "Aux %1").arg(index + 1).toStdString();
 }
 
-std::vector<mu::playback::detail::EffectiveTrackSoloMuteState> mu::playback::detail::resolveEffectiveTrackSoloMuteStates(
-    const std::vector<InstrumentTrackSoloMuteState>& trackStates,
-    bool playChordSymbols,
-    bool isRangePlaybackMode,
-    const InstrumentTrackIdSet& allowedInstrumentTrackIds)
-{
-    bool hasSolo = false;
-
-    for (const InstrumentTrackSoloMuteState& state : trackStates) {
-        if (!state.isMetronome && state.hasPlaybackTrack && state.soloMuteState.solo) {
-            hasSolo = true;
-            break;
-        }
-    }
-
-    std::vector<EffectiveTrackSoloMuteState> result;
-
-    for (const InstrumentTrackSoloMuteState& state : trackStates) {
-        if (!state.hasPlaybackTrack || state.isMetronome) {
-            continue;
-        }
-
-        bool shouldForceMute = hasSolo && !state.soloMuteState.solo;
-        if (state.isChordSymbols && !shouldForceMute) {
-            shouldForceMute = !playChordSymbols;
-        }
-
-        if (isRangePlaybackMode && !shouldForceMute) {
-            shouldForceMute = !muse::contains(allowedInstrumentTrackIds, state.instrumentTrackId);
-        }
-
-        result.push_back({ state.instrumentTrackId, state.soloMuteState, shouldForceMute });
-    }
-
-    return result;
-}
-
-InstrumentTrackIdSet mu::playback::detail::audibleInstrumentTrackIds(
-    const std::vector<EffectiveTrackSoloMuteState>& trackStates)
-{
-    InstrumentTrackIdSet result;
-
-    for (const EffectiveTrackSoloMuteState& state : trackStates) {
-        if (!state.soloMuteState.mute && !state.forceMute) {
-            result.insert(state.instrumentTrackId);
-        }
-    }
-
-    return result;
-}
-
 PlaybackController::PlaybackController(const muse::modularity::ContextPtr& iocCtx)
     : muse::Contextable(iocCtx), m_onlineSoundsController(std::make_unique<OnlineSoundsController>(iocCtx))
 {
@@ -361,9 +310,14 @@ const IPlaybackController::InstrumentTrackIdMap& PlaybackController::instrumentT
     return m_instrumentTrackIdMap;
 }
 
-InstrumentTrackIdSet PlaybackController::audibleInstrumentTrackIds() const
+const InstrumentTrackIdSet& PlaybackController::audibleInstrumentTrackIds() const
 {
-    return detail::audibleInstrumentTrackIds(effectiveTrackSoloMuteStates());
+    return m_audibleInstrumentTrackIds;
+}
+
+muse::async::Notification PlaybackController::audibleInstrumentTrackIdsChanged() const
+{
+    return m_audibleInstrumentTrackIdsChanged;
 }
 
 const IPlaybackController::AuxTrackIdMap& PlaybackController::auxTrackIdMap() const
@@ -1020,11 +974,20 @@ muse::Ret PlaybackController::togglePlayChordSymbols()
     bool playChordSymbolsEnabled = notationConfiguration()->isPlayChordSymbolsEnabled();
     notationConfiguration()->setIsPlayChordSymbolsEnabled(!playChordSymbolsEnabled);
 
+    bool audibleChanged = false;
     for (auto it = m_instrumentTrackIdMap.cbegin(); it != m_instrumentTrackIdMap.cend(); ++it) {
         if (notationPlayback()->isChordSymbolsTrack(it->first)) {
             setTrackActivity(it->first, !playChordSymbolsEnabled);
+            audibleChanged |= playChordSymbolsEnabled
+                              ? m_audibleInstrumentTrackIds.erase(it->first) > 0
+                              : m_audibleInstrumentTrackIds.insert(it->first).second;
         }
     }
+
+    if (audibleChanged) {
+        m_audibleInstrumentTrackIdsChanged.notify();
+    }
+
     return make_ok();
 }
 
@@ -1227,6 +1190,10 @@ void PlaybackController::resetPlayback()
     m_seqAsyncReceiver.async_disconnectAll();
 
     m_instrumentTrackIdMap.clear();
+    if (!m_audibleInstrumentTrackIds.empty()) {
+        m_audibleInstrumentTrackIds.clear();
+        m_audibleInstrumentTrackIdsChanged.notify();
+    }
     m_auxTrackIdMap.clear();
     m_automationEnvelopesCache.clear();
     m_masterAutomationEnvelopes = {};
@@ -1688,6 +1655,10 @@ void PlaybackController::removeTrack(const InstrumentTrackId& instrumentTrackId)
     m_trackRemoved.send(search->second);
     m_instrumentTrackIdMap.erase(instrumentTrackId);
     m_automationEnvelopesCache.erase(instrumentTrackId);
+
+    if (m_audibleInstrumentTrackIds.erase(instrumentTrackId) > 0) {
+        m_audibleInstrumentTrackIdsChanged.notify();
+    }
 }
 
 void PlaybackController::onTrackNewlyAdded(const InstrumentTrackId& instrumentTrackId)
@@ -1940,52 +1911,65 @@ void PlaybackController::updateSoloMuteStates()
 
     TRACEFUNC;
 
-    for (const detail::EffectiveTrackSoloMuteState& state : effectiveTrackSoloMuteStates()) {
-        AudioOutputParams params = trackOutputParams(state.instrumentTrackId);
-        params.solo = state.soloMuteState.solo;
-        params.muted = state.soloMuteState.mute || state.forceMute;
-        params.forceMute = state.forceMute;
-
-        audio::TrackId trackId = m_instrumentTrackIdMap.at(state.instrumentTrackId);
-        playback()->setControlParams(trackId,
-                                     trackControlParams(state.instrumentTrackId, params, /*rebuildVolume*/ false,
-                                                        /*rebuildPan*/ false));
-    }
-
-    updateAuxMuteStates();
-}
-
-std::vector<detail::EffectiveTrackSoloMuteState> PlaybackController::effectiveTrackSoloMuteStates() const
-{
-    if (!m_notation || !notationPlayback()) {
-        return {};
-    }
-
     InstrumentTrackIdSet existingTrackIdSet = notationPlayback()->existingTrackIdSet();
-    const InstrumentTrackId metronomeTrackId = notationPlayback()->metronomeTrackId();
-    std::vector<detail::InstrumentTrackSoloMuteState> trackStates;
-    trackStates.reserve(existingTrackIdSet.size());
+    bool hasSolo = false;
 
     for (const InstrumentTrackId& instrumentTrackId : existingTrackIdSet) {
-        const bool isMetronome = instrumentTrackId == metronomeTrackId;
-        const bool hasPlaybackTrack = muse::contains(m_instrumentTrackIdMap, instrumentTrackId);
-        const bool isChordSymbols = hasPlaybackTrack && !isMetronome
-                                    && notationPlayback()->isChordSymbolsTrack(instrumentTrackId);
-        SoloMuteState soloMuteState;
-        if (!isMetronome) {
-            soloMuteState = m_notation->soloMuteState()->trackSoloMuteState(instrumentTrackId);
+        if (instrumentTrackId == notationPlayback()->metronomeTrackId()) {
+            continue;
         }
-
-        trackStates.push_back({ instrumentTrackId, soloMuteState, hasPlaybackTrack, isMetronome, isChordSymbols });
+        if (m_notation->soloMuteState()->trackSoloMuteState(instrumentTrackId).solo) {
+            hasSolo = true;
+            break;
+        }
     }
 
     InstrumentTrackIdSet allowedInstrumentTrackIdSet = instrumentTrackIdSetForRangePlayback();
     bool isRangePlaybackMode = !m_isExportingAudio && selection()->isRange() && !allowedInstrumentTrackIdSet.empty();
+    InstrumentTrackIdSet audibleTrackIds;
 
-    return detail::resolveEffectiveTrackSoloMuteStates(trackStates,
-                                                       notationConfiguration()->isPlayChordSymbolsEnabled(),
-                                                       isRangePlaybackMode,
-                                                       allowedInstrumentTrackIdSet);
+    for (const InstrumentTrackId& instrumentTrackId : existingTrackIdSet) {
+        if (!muse::contains(m_instrumentTrackIdMap, instrumentTrackId)) {
+            continue;
+        }
+
+        if (instrumentTrackId == notationPlayback()->metronomeTrackId()) {
+            continue;
+        }
+
+        // 1. Recall the solo-mute state for this notation
+        const auto& soloMuteState = m_notation->soloMuteState()->trackSoloMuteState(instrumentTrackId);
+
+        // 2. Evaluate "force mute" (disabling the mute button)
+        bool shouldForceMute = hasSolo && !soloMuteState.solo;
+        if (notationPlayback()->isChordSymbolsTrack(instrumentTrackId) && !shouldForceMute) {
+            shouldForceMute = !notationConfiguration()->isPlayChordSymbolsEnabled();
+        }
+
+        if (isRangePlaybackMode && !shouldForceMute) {
+            shouldForceMute = !muse::contains(allowedInstrumentTrackIdSet, instrumentTrackId);
+        }
+
+        // 3. Update params for playback / mixer
+        AudioOutputParams params = trackOutputParams(instrumentTrackId);
+        params.solo = soloMuteState.solo;
+        params.muted = soloMuteState.mute || shouldForceMute;
+        params.forceMute = shouldForceMute;
+
+        audio::TrackId trackId = m_instrumentTrackIdMap.at(instrumentTrackId);
+        playback()->setControlParams(trackId, trackControlParams(instrumentTrackId, params, /*rebuildVolume*/ false, /*rebuildPan*/ false));
+
+        if (!params.muted) {
+            audibleTrackIds.insert(instrumentTrackId);
+        }
+    }
+
+    if (m_audibleInstrumentTrackIds != audibleTrackIds) {
+        m_audibleInstrumentTrackIds = std::move(audibleTrackIds);
+        m_audibleInstrumentTrackIdsChanged.notify();
+    }
+
+    updateAuxMuteStates();
 }
 
 void PlaybackController::updateAuxMuteStates()

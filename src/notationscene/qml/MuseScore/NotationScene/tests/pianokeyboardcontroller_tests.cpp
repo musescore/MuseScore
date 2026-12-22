@@ -28,7 +28,6 @@
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/note.h"
 #include "notation/inotationmidiinput.h"
-#include "notation/inotationsolomutestate.h"
 #include "notation/tests/mocks/masternotationmock.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
 #include "notation/tests/mocks/notationinteractionmock.h"
@@ -43,6 +42,7 @@
 using ::testing::_;
 using ::testing::NiceMock;
 using ::testing::Return;
+using ::testing::ReturnRef;
 
 using namespace muse;
 using namespace mu;
@@ -74,49 +74,6 @@ private:
     mutable async::Channel<std::vector<const engraving::Note*> > m_notesReceived;
 };
 
-class NotationSoloMuteStateFake : public INotationSoloMuteState
-{
-public:
-    Ret read(const engraving::MscReader&, const io::path_t&) override
-    {
-        return Ret();
-    }
-
-    Ret write(io::IODevice*) override
-    {
-        return Ret();
-    }
-
-    bool trackSoloMuteStateExists(const engraving::InstrumentTrackId&) const override
-    {
-        return false;
-    }
-
-    const SoloMuteState& trackSoloMuteState(const engraving::InstrumentTrackId&) const override
-    {
-        return m_state;
-    }
-
-    void setTrackSoloMuteState(const engraving::InstrumentTrackId& trackId, const SoloMuteState& state) override
-    {
-        m_state = state;
-        m_trackSoloMuteStateChanged.send(trackId, state);
-    }
-
-    void removeTrackSoloMuteState(const engraving::InstrumentTrackId&) override
-    {
-    }
-
-    async::Channel<engraving::InstrumentTrackId, SoloMuteState> trackSoloMuteStateChanged() const override
-    {
-        return m_trackSoloMuteStateChanged;
-    }
-
-private:
-    SoloMuteState m_state;
-    mutable async::Channel<engraving::InstrumentTrackId, SoloMuteState> m_trackSoloMuteStateChanged;
-};
-
 engraving::InstrumentTrackId makeTrackId(int partId, const char16_t* instrumentId)
 {
     return engraving::InstrumentTrackId { ID(partId), String(instrumentId) };
@@ -135,11 +92,9 @@ public:
         m_masterNotation = std::make_shared<NiceMock<MasterNotationMock> >();
         ON_CALL(*m_masterNotation, playback()).WillByDefault(Return(m_notationPlayback));
 
-        m_soloMuteState = std::make_shared<NotationSoloMuteStateFake>();
         m_interaction = std::make_shared<NiceMock<NotationInteractionMock> >();
         m_midiInput = std::make_shared<NotationMidiInputFake>();
         m_notation = std::make_shared<NiceMock<NotationMock> >();
-        ON_CALL(*m_notation, soloMuteState()).WillByDefault(Return(m_soloMuteState));
         ON_CALL(*m_notation, interaction()).WillByDefault(Return(m_interaction));
         ON_CALL(*m_notation, midiInput()).WillByDefault(Return(m_midiInput));
         ON_CALL(*m_interaction, selectionChanged()).WillByDefault(Return(m_selectionChanged));
@@ -158,17 +113,14 @@ public:
         ON_CALL(*m_playbackController, playbackPosition()).WillByDefault([this]() { return m_position; });
         ON_CALL(*m_playbackController, playbackPositionChanged()).WillByDefault(Return(m_positionChanged));
         m_audibleTracks = { makeTrackId(1, u"piano") };
-        ON_CALL(*m_playbackController, audibleInstrumentTrackIds()).WillByDefault(Return(m_audibleTracks));
-        ON_CALL(*m_playbackController, playbackInitedChanged()).WillByDefault(Return(m_playbackInitedChanged));
-        ON_CALL(*m_playbackController, trackAdded()).WillByDefault(Return(m_trackAdded));
-        ON_CALL(*m_playbackController, trackRemoved()).WillByDefault(Return(m_trackRemoved));
+        ON_CALL(*m_playbackController, audibleInstrumentTrackIds()).WillByDefault(ReturnRef(m_audibleTracks));
+        ON_CALL(*m_playbackController, audibleInstrumentTrackIdsChanged()).WillByDefault(Return(m_audibleTracksChanged));
 
         modularity::ioc(m_iocContext)->registerExport<project::IProjectSession>("piano_keyboard_tests", m_projectSession);
         modularity::ioc(m_iocContext)->registerExport<playback::IPlaybackController>("piano_keyboard_tests", m_playbackController);
 
         m_configuration = std::make_shared<NiceMock<NotationConfigurationMock> >();
         ON_CALL(*m_configuration, isCountInEnabled()).WillByDefault(Return(false));
-        ON_CALL(*m_configuration, isPlayChordSymbolsChanged()).WillByDefault(Return(m_playChordSymbolsChanged));
 
         m_controller = std::make_unique<PianoKeyboardController>(m_iocContext);
         m_controller->notationConfiguration.set(m_configuration);
@@ -205,6 +157,12 @@ protected:
         m_positionChanged.send(position);
     }
 
+    void setAudibleTracks(const engraving::InstrumentTrackIdSet& tracks)
+    {
+        m_audibleTracks = tracks;
+        m_audibleTracksChanged.notify();
+    }
+
     void setCurrentNotation(const INotationPtr& notation)
     {
         m_currentNotation = notation;
@@ -223,7 +181,6 @@ protected:
     std::shared_ptr<NiceMock<NotationPlaybackMock> > m_notationPlayback;
     std::shared_ptr<NiceMock<MasterNotationMock> > m_masterNotation;
     std::shared_ptr<NiceMock<NotationMock> > m_notation;
-    std::shared_ptr<NotationSoloMuteStateFake> m_soloMuteState;
     std::shared_ptr<NiceMock<NotationInteractionMock> > m_interaction;
     std::shared_ptr<NotationMidiInputFake> m_midiInput;
     std::shared_ptr<NiceMock<playback::PlaybackControllerMock> > m_playbackController;
@@ -233,15 +190,12 @@ protected:
     async::Notification m_currentNotationChanged;
     async::Notification m_masterNotationChanged;
     async::Notification m_selectionChanged;
-    async::Notification m_playChordSymbolsChanged;
     bool m_isPlaying = false;
     audio::secs_t m_position = 0.0;
     async::Channel<bool> m_isPlayingChanged;
     async::Channel<audio::secs_t> m_positionChanged;
-    async::Channel<bool> m_playbackInitedChanged;
-    async::Channel<audio::TrackId> m_trackAdded;
-    async::Channel<audio::TrackId> m_trackRemoved;
     engraving::InstrumentTrackIdSet m_audibleTracks;
+    async::Notification m_audibleTracksChanged;
     int m_keyStatesChangedCount = 0;
 };
 
@@ -250,8 +204,6 @@ TEST_F(PianoKeyboardControllerTests, RunningQueriesImmediatelyAndUsesAudibleTrac
     enableTracking();
     setPosition(1.25);
 
-    EXPECT_CALL(*m_playbackController, audibleInstrumentTrackIds())
-    .WillOnce(Return(m_audibleTracks));
     EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.25), m_audibleTracks))
     .WillOnce(Return(std::vector<midi::note_idx_t> { 60, 64 }));
 
@@ -336,65 +288,6 @@ TEST_F(PianoKeyboardControllerTests, PositionChangesAreIgnoredUnlessRunningAndSa
 
     EXPECT_EQ(m_controller->keyState(60), KeyState::Played);
     EXPECT_EQ(m_keyStatesChangedCount, 1);
-}
-
-TEST_F(PianoKeyboardControllerTests, PositionChangesReuseCachedAudibleTracks)
-{
-    enableTracking();
-    setPosition(1.0);
-
-    EXPECT_CALL(*m_playbackController, audibleInstrumentTrackIds())
-    .Times(1)
-    .WillOnce(Return(m_audibleTracks));
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(_, m_audibleTracks))
-    .Times(3)
-    .WillRepeatedly(Return(std::vector<midi::note_idx_t> { 60 }));
-
-    setPlaying(true);
-    setPosition(2.0);
-    setPosition(3.0);
-}
-
-TEST_F(PianoKeyboardControllerTests, PlaybackTrackChangesInvalidateAudibleTracksCache)
-{
-    enableTracking();
-    setPosition(1.0);
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), m_audibleTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 60 }));
-    setPlaying(true);
-
-    const engraving::InstrumentTrackIdSet replacementTracks = { makeTrackId(2, u"violin") };
-    EXPECT_CALL(*m_playbackController, audibleInstrumentTrackIds())
-    .WillOnce(Return(replacementTracks));
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), replacementTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 67 }));
-
-    m_trackAdded.send(42);
-
-    EXPECT_EQ(m_controller->keyState(60), KeyState::None);
-    EXPECT_EQ(m_controller->keyState(67), KeyState::Played);
-
-    const engraving::InstrumentTrackIdSet removedTrackResult = { makeTrackId(3, u"flute") };
-    EXPECT_CALL(*m_playbackController, audibleInstrumentTrackIds())
-    .WillOnce(Return(removedTrackResult));
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), removedTrackResult))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 69 }));
-
-    m_trackRemoved.send(42);
-
-    EXPECT_EQ(m_controller->keyState(67), KeyState::None);
-    EXPECT_EQ(m_controller->keyState(69), KeyState::Played);
-
-    const engraving::InstrumentTrackIdSet initializedTrackResult = { makeTrackId(4, u"trumpet") };
-    EXPECT_CALL(*m_playbackController, audibleInstrumentTrackIds())
-    .WillOnce(Return(initializedTrackResult));
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), initializedTrackResult))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 72 }));
-
-    m_playbackInitedChanged.send(true);
-
-    EXPECT_EQ(m_controller->keyState(69), KeyState::None);
-    EXPECT_EQ(m_controller->keyState(72), KeyState::Played);
 }
 
 TEST_F(PianoKeyboardControllerTests, PauseStopAndResumePreservePressedKey)
@@ -495,57 +388,13 @@ TEST_F(PianoKeyboardControllerTests, AudibleTracksChangeRefreshesAtSamePosition)
     setPlaying(true);
 
     const engraving::InstrumentTrackIdSet replacementTracks = { makeTrackId(2, u"violin") };
-    EXPECT_CALL(*m_playbackController, audibleInstrumentTrackIds())
-    .WillOnce(Return(replacementTracks));
     EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), replacementTracks))
     .WillOnce(Return(std::vector<midi::note_idx_t> { 67 }));
 
-    m_soloMuteState->setTrackSoloMuteState(*replacementTracks.cbegin(), { false, true });
+    setAudibleTracks(replacementTracks);
 
     EXPECT_EQ(m_controller->keyState(60), KeyState::None);
     EXPECT_EQ(m_controller->keyState(67), KeyState::Played);
-    EXPECT_EQ(m_keyStatesChangedCount, 2);
-}
-
-TEST_F(PianoKeyboardControllerTests, ChordSymbolsConfigurationChangeRefreshesAtSamePosition)
-{
-    enableTracking();
-    setPosition(1.0);
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), _))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 60 }));
-    setPlaying(true);
-
-    const engraving::InstrumentTrackIdSet replacementTracks = { makeTrackId(2, u"chord-symbols") };
-    EXPECT_CALL(*m_playbackController, audibleInstrumentTrackIds())
-    .WillOnce(Return(replacementTracks));
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), replacementTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 64 }));
-
-    m_playChordSymbolsChanged.notify();
-
-    EXPECT_EQ(m_controller->keyState(60), KeyState::None);
-    EXPECT_EQ(m_controller->keyState(64), KeyState::Played);
-    EXPECT_EQ(m_keyStatesChangedCount, 2);
-}
-
-TEST_F(PianoKeyboardControllerTests, SelectionChangeRefreshesRangePlaybackAtSamePosition)
-{
-    enableTracking();
-    setPosition(1.0);
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), _))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 60 }));
-    setPlaying(true);
-
-    const engraving::InstrumentTrackIdSet replacementTracks = { makeTrackId(2, u"violin") };
-    EXPECT_CALL(*m_playbackController, audibleInstrumentTrackIds())
-    .WillOnce(Return(replacementTracks));
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), replacementTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 72 }));
-
-    m_selectionChanged.notify();
-
-    EXPECT_EQ(m_controller->keyState(60), KeyState::None);
-    EXPECT_EQ(m_controller->keyState(72), KeyState::Played);
     EXPECT_EQ(m_keyStatesChangedCount, 2);
 }
 
@@ -558,9 +407,7 @@ TEST_F(PianoKeyboardControllerTests, DisabledTrackingDoesNotQueryOrNotifyAndReop
     setPlaying(true);
     setPosition(2.0);
     setPosition(2.1);
-    m_soloMuteState->setTrackSoloMuteState(*m_audibleTracks.cbegin(), { true, false });
-    m_playChordSymbolsChanged.notify();
-    m_selectionChanged.notify();
+    m_audibleTracksChanged.notify();
     EXPECT_EQ(m_keyStatesChangedCount, 0);
 
     testing::Mock::VerifyAndClearExpectations(m_notationPlayback.get());
@@ -583,7 +430,7 @@ TEST_F(PianoKeyboardControllerTests, DisabledTrackingDoesNotQueryOrNotifyAndReop
     EXPECT_EQ(m_keyStatesChangedCount, 2);
 }
 
-TEST_F(PianoKeyboardControllerTests, CurrentNotationSwitchRefreshesAndDisconnectsOldSoloMuteState)
+TEST_F(PianoKeyboardControllerTests, CurrentNotationSwitchRefreshesPlaybackKeys)
 {
     enableTracking();
     setPosition(1.0);
@@ -591,11 +438,9 @@ TEST_F(PianoKeyboardControllerTests, CurrentNotationSwitchRefreshesAndDisconnect
     .WillOnce(Return(std::vector<midi::note_idx_t> { 60 }));
     setPlaying(true);
 
-    auto replacementSoloMuteState = std::make_shared<NotationSoloMuteStateFake>();
     auto replacementInteraction = std::make_shared<NiceMock<NotationInteractionMock> >();
     auto replacementMidiInput = std::make_shared<NotationMidiInputFake>();
     auto replacementNotation = std::make_shared<NiceMock<NotationMock> >();
-    ON_CALL(*replacementNotation, soloMuteState()).WillByDefault(Return(replacementSoloMuteState));
     ON_CALL(*replacementNotation, interaction()).WillByDefault(Return(replacementInteraction));
     ON_CALL(*replacementNotation, midiInput()).WillByDefault(Return(replacementMidiInput));
 
@@ -605,17 +450,6 @@ TEST_F(PianoKeyboardControllerTests, CurrentNotationSwitchRefreshesAndDisconnect
 
     EXPECT_EQ(m_controller->keyState(60), KeyState::None);
     EXPECT_EQ(m_controller->keyState(65), KeyState::Played);
-
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(_, _)).Times(0);
-    m_soloMuteState->setTrackSoloMuteState(*m_audibleTracks.cbegin(), { true, false });
-
-    testing::Mock::VerifyAndClearExpectations(m_notationPlayback.get());
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), m_audibleTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 69 }));
-    replacementSoloMuteState->setTrackSoloMuteState(*m_audibleTracks.cbegin(), { false, true });
-
-    EXPECT_EQ(m_controller->keyState(65), KeyState::None);
-    EXPECT_EQ(m_controller->keyState(69), KeyState::Played);
 }
 
 TEST_F(PianoKeyboardControllerTests, MasterNotationSwitchAndMissingMasterRefreshPlayback)

@@ -669,4 +669,23 @@ TEST_F(PlaybackControllerTests, DropsEnvelopeWhenCurveIsCleared)
     // [WHEN] The point is erased
     automationData->editPoints(TRACK_VOLUME_KEY, erasePoint(TICKS_PER_SEC));
 }
+
+TEST_F(PlaybackControllerTests, AudibleTracksDropMutedTrack)
+{
+    // [GIVEN] A set-up project with one track
+    setUpProject(std::make_shared<notation::AutomationData>());
+    startPlayback();
+
+    int changedCount = 0;
+    m_controller->audibleInstrumentTrackIdsChanged().onNotify(this, [&changedCount]() {
+        ++changedCount;
+    });
+
+    // [WHEN] The track is muted
+    m_controller->setTrackSoloMuteState(TRACK_ID, { /*mute*/ true, /*solo*/ false });
+
+    // [THEN] The track is no longer audible, and the change is notified once
+    EXPECT_TRUE(m_controller->audibleInstrumentTrackIds().empty());
+    EXPECT_EQ(changedCount, 1);
+}
 }

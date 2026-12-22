@@ -29,7 +29,6 @@
 #include "notation/inotationmidiinput.h"
 #include "notation/inotationnoteinput.h" // IWYU pragma: keep
 #include "notation/inotationselection.h" // IWYU pragma: keep
-#include "notation/inotationsolomutestate.h"
 
 using namespace mu::notation;
 using namespace muse::midi;
@@ -74,27 +73,9 @@ void PianoKeyboardController::init()
         onPlaybackPositionChanged(position);
     });
 
-    auto controller = playbackController();
-    if (controller) {
-        controller->playbackInitedChanged().onReceive(this, [this](bool) {
-            refreshPlaybackKeys();
-        });
-
-        controller->trackAdded().onReceive(this, [this](muse::audio::TrackId) {
-            refreshPlaybackKeys();
-        });
-
-        controller->trackRemoved().onReceive(this, [this](muse::audio::TrackId) {
-            refreshPlaybackKeys();
-        });
-    }
-
-    auto configuration = notationConfiguration();
-    if (configuration) {
-        configuration->isPlayChordSymbolsChanged().onNotify(this, [this]() {
-            refreshPlaybackKeys();
-        });
-    }
+    playbackState->audibleInstrumentTrackIdsChanged().onNotify(this, [this]() {
+        refreshPlaybackKeys();
+    });
 
     onIsPlayingChanged(playbackState->isPlaying());
 }
@@ -200,11 +181,6 @@ void PianoKeyboardController::onNotationChanged()
     }
 
     if (m_notation) {
-        auto soloMuteState = m_notation->soloMuteState();
-        if (soloMuteState) {
-            soloMuteState->trackSoloMuteStateChanged().disconnect(this);
-        }
-
         auto interaction = m_notation->interaction();
         if (interaction) {
             interaction->selectionChanged().disconnect(this);
@@ -223,7 +199,6 @@ void PianoKeyboardController::onNotationChanged()
 
     const bool playbackStateChanged = replacePlaybackKeys({});
     m_lastPlaybackPosition.reset();
-    m_audibleInstrumentTrackIds.reset();
     m_notation = notation;
 
     if (notation) {
@@ -239,7 +214,6 @@ void PianoKeyboardController::onNotationChanged()
                 auto selection = interaction ? interaction->selection() : nullptr;
                 if (!selection || selection->isNone()) {
                     updateNotesKeys({}, false);
-                    refreshPlaybackKeys();
                     return;
                 }
 
@@ -249,15 +223,6 @@ void PianoKeyboardController::onNotationChanged()
                 }
 
                 updateNotesKeys(notes, false);
-                refreshPlaybackKeys();
-            }, Asyncable::Mode::SetReplace);
-        }
-
-        auto soloMuteState = notation->soloMuteState();
-        if (soloMuteState) {
-            soloMuteState->trackSoloMuteStateChanged().onReceive(
-                this, [this](const engraving::InstrumentTrackId&, const INotationSoloMuteState::SoloMuteState&) {
-                refreshPlaybackKeys();
             }, Asyncable::Mode::SetReplace);
         }
 
@@ -282,7 +247,6 @@ void PianoKeyboardController::onNotationChanged()
 void PianoKeyboardController::onMasterNotationChanged()
 {
     m_lastPlaybackPosition.reset();
-    m_audibleInstrumentTrackIds.reset();
 
     if (m_isPlaybackTrackingEnabled && m_isPlaying
         && !m_isWaitingForCountIn) {
@@ -330,7 +294,6 @@ void PianoKeyboardController::onIsPlayingChanged(bool isPlaying)
 
     m_isPlaying = isPlaying;
     m_lastPlaybackPosition.reset();
-    m_audibleInstrumentTrackIds.reset();
 
     if (!isPlaying) {
         m_isWaitingForCountIn = false;
@@ -384,8 +347,6 @@ void PianoKeyboardController::onPlaybackPositionChanged(muse::audio::secs_t posi
 
 void PianoKeyboardController::refreshPlaybackKeys()
 {
-    m_audibleInstrumentTrackIds.reset();
-
     if (!m_isPlaybackTrackingEnabled || !m_isPlaying
         || m_isWaitingForCountIn) {
         return;
@@ -413,12 +374,8 @@ void PianoKeyboardController::updatePlaybackKeys(muse::audio::secs_t position, b
 
     std::unordered_set<piano_key_t> playbackKeys;
     if (notationPlayback && controller) {
-        if (!m_audibleInstrumentTrackIds.has_value()) {
-            m_audibleInstrumentTrackIds = controller->audibleInstrumentTrackIds();
-        }
-
         const std::vector<muse::midi::note_idx_t> pitches = notationPlayback->activePlaybackPitches(
-            position, *m_audibleInstrumentTrackIds);
+            position, controller->audibleInstrumentTrackIds());
         playbackKeys.insert(pitches.cbegin(), pitches.cend());
     }
 

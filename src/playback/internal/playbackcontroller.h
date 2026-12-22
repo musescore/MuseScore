@@ -47,30 +47,6 @@
 
 namespace mu::playback {
 class OnlineSoundsController;
-
-namespace detail {
-struct InstrumentTrackSoloMuteState {
-    engraving::InstrumentTrackId instrumentTrackId;
-    IPlaybackController::SoloMuteState soloMuteState;
-    bool hasPlaybackTrack = false;
-    bool isMetronome = false;
-    bool isChordSymbols = false;
-};
-
-struct EffectiveTrackSoloMuteState {
-    engraving::InstrumentTrackId instrumentTrackId;
-    IPlaybackController::SoloMuteState soloMuteState;
-    bool forceMute = false;
-};
-
-std::vector<EffectiveTrackSoloMuteState> resolveEffectiveTrackSoloMuteStates(
-    const std::vector<InstrumentTrackSoloMuteState>& trackStates, bool playChordSymbols, bool isRangePlaybackMode,
-    const engraving::InstrumentTrackIdSet& allowedInstrumentTrackIds);
-
-engraving::InstrumentTrackIdSet audibleInstrumentTrackIds(
-    const std::vector<EffectiveTrackSoloMuteState>& trackStates);
-}
-
 class PlaybackController : public IPlaybackController, public muse::async::Asyncable, public muse::Contextable
 {
     muse::GlobalInject<IPlaybackConfiguration> configuration;
@@ -129,7 +105,8 @@ public:
     muse::Ret reloadPlaybackCache() override;
 
     const InstrumentTrackIdMap& instrumentTrackIdMap() const override;
-    engraving::InstrumentTrackIdSet audibleInstrumentTrackIds() const override;
+    const engraving::InstrumentTrackIdSet& audibleInstrumentTrackIds() const override;
+    muse::async::Notification audibleInstrumentTrackIdsChanged() const override;
     const AuxTrackIdMap& auxTrackIdMap() const override;
 
     muse::async::Channel<muse::audio::TrackId> trackAdded() const override;
@@ -228,7 +205,6 @@ private:
     muse::audio::secs_t playbackStartSecs() const;
 
     engraving::InstrumentTrackIdSet instrumentTrackIdSetForRangePlayback() const;
-    std::vector<detail::EffectiveTrackSoloMuteState> effectiveTrackSoloMuteStates() const;
 
     void addLoopBoundaryToTick(LoopBoundaryType type, int tick);
     void updateLoop();
@@ -311,6 +287,8 @@ private:
     muse::async::Asyncable m_seqAsyncReceiver; //! HACK - see PlaybackController::setupTracks
 
     InstrumentTrackIdMap m_instrumentTrackIdMap;
+    engraving::InstrumentTrackIdSet m_audibleInstrumentTrackIds;
+    muse::async::Notification m_audibleInstrumentTrackIdsChanged;
     AuxTrackIdMap m_auxTrackIdMap;
 
     std::unordered_map<engraving::InstrumentTrackId, AutomationEnvelopes> m_automationEnvelopesCache; // only tracks with automation
