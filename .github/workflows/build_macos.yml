@@ -233,7 +233,7 @@ jobs:
 
     - name: Build
       run: |
-        bash ./buildscripts/ci/macos/build.sh -n "${BUILD_NUMBER}" --crash_log_url "${SENTRY_URL}"
+        bash ./buildscripts/ci/macos/build.sh -n "${BUILD_NUMBER}" --crash_log_url "${SENTRY_URL}" --debug_info ${{ env.DO_UPLOAD_SYMBOLS == 'true' && 'ON' || 'OFF' }}
     - name: Show ccache stats
       run: |
         ccache -sv
@@ -308,13 +308,13 @@ jobs:
 
     - name: Prepare ccache files for saving
       id: prepare-save-ccache
-      if: always() && github.event_name != 'pull_request'
+      if: always() && github.event_name != 'pull_request' && env.DO_UPLOAD_SYMBOLS != 'true'
       run: |
         ccache --recompress 10
         echo "CCACHE_TIMESTAMP=$(date -u +"%F-%T")" | tee -a $GITHUB_OUTPUT
 
     - name: Save ccache files
-      if: always() && github.event_name != 'pull_request'
+      if: always() && github.event_name != 'pull_request' && env.DO_UPLOAD_SYMBOLS != 'true'
       uses: actions/cache/save@v6
       with:
         key: ${{ steps.restore-ccache.outputs.cache-primary-key }}${{ steps.prepare-save-ccache.outputs.CCACHE_TIMESTAMP }}
