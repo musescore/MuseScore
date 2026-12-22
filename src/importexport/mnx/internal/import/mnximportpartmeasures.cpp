@@ -591,6 +591,11 @@ void MnxImporter::importRestProperties(const mnx::sequence::Rest& mnxRest, Rest*
     /// @todo Override rest positioning if MuseScore exposes a straightforward staff-line override for rests.
 }
 
+void MnxImporter::importRestProperties(const mnx::sequence::FullMeasureRest& mnxFullMeasureRest, Rest* rest)
+{
+    importEnclosure(mnxFullMeasureRest, rest);
+}
+
 //---------------------------------------------------------
 //   emitGapRest
 //   Emit a spacer (gap) rest for MNX space content.
@@ -1243,7 +1248,7 @@ Rest* MnxImporter::createFullMeasureRest(const mnx::sequence::FullMeasureRest& m
     rest->setTrack(track);
     rest->setTicks(measure->stretchedLen(staff));
     segment->add(rest);
-    importEnclosure(mnxFullMeasureRest, rest);
+    importRestProperties(mnxFullMeasureRest, rest);
     if (mnxFullMeasureRest.fermata()) {
         importFermata(mnxFullMeasureRest.fermata().value(), rest);
     }

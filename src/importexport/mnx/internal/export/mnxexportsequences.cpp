@@ -581,8 +581,11 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
         return true;
     };
 
+    // A note held in this MNX part past the change to another instrument, as in a tuplet that crosses it,
+    // takes its clef from where this part plays.
+    const Fraction clefTick = isCurrentAt(chord->tick()) ? chord->tick() : ownerTick(chord);
     auto appendNote = [&](mnx::Array<MnxNote>& mnxNotes, Note* note) -> bool {
-        const auto pitch = toMnxPitch(note);
+        const auto pitch = toMnxPitch(note, clefTick);
         if (!pitch) {
             LOGW() << "Skipping note with unsupported pitch.";
             return false;
@@ -702,14 +705,17 @@ void MnxExporter::createBeam(ExportContext& ctx, ChordRest* chordRest)
         return;
     }
     // A beam is written as one MNX beam for each run of consecutive events in it that the MNX part
-    // holds, if the run has at least two events. Events of another instrument's part break a run, and
-    // so do the chords of a two-chord tremolo: MuseScore keeps them in a beam, but MNX writes them as a
-    // multi-note tremolo, which is never beamed. This call writes the run that starts with chordRest.
+    // holds, if the run has at least two events. Events of another instrument's part break a run. So do
+    // the chords of a two-chord tremolo: MuseScore keeps them in a beam, but MNX writes them as a
+    // multi-note tremolo, which is never beamed. So does a hidden or gap rest, which is written as a
+    // space, not an event. This call writes the run that starts with chordRest.
     std::vector<ChordRest*> elements;
     bool runStarted = false;
     bool previousKept = false;
     for (ChordRest* element : beam->elements()) {
-        const bool kept = element && isCurrentChordRest(element) && !(element->isChord() && toChord(element)->tremoloTwoChord());
+        const bool isSpace = element && element->isRest() && (!element->visible() || toRest(element)->isGap());
+        const bool kept = element && isCurrentChordRest(element) && !isSpace
+                          && !(element->isChord() && toChord(element)->tremoloTwoChord());
         if (!runStarted) {
             runStarted = element == chordRest && kept && !previousKept;
         }
@@ -723,7 +729,7 @@ void MnxExporter::createBeam(ExportContext& ctx, ChordRest* chordRest)
     }
     if (elements.size() < 2) {
         if (!elements.empty() && elements.size() < beam->elements().size()) {
-            LOGI() << "Skipping the part of a beam left with one event by an instrument change or tremolo.";
+            LOGI() << "Skipping the part of a beam left with one event by an instrument change, tremolo or space.";
         }
         return;
     }

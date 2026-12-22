@@ -138,6 +138,8 @@ extern std::pair<mnx::NoteheadShape, std::optional<std::string> > toMnxNotehead(
 extern std::optional<mnx::NoteValue::Required> toMnxNoteValue(const engraving::TDuration& duration);
 extern std::optional<mnx::OttavaAmount> toMnxOttavaAmount(engraving::OttavaType ottavaType);
 extern std::optional<mnx::sequence::Pitch::Required> toMnxPitch(const engraving::Note* note);
+// The staff's clef and staff type at clefTick decide whether the note can have a pitch.
+extern std::optional<mnx::sequence::Pitch::Required> toMnxPitch(const engraving::Note* note, const engraving::Fraction& clefTick);
 extern std::optional<mnx::TimeSignatureDisplay> toMnxTimeSignatureDisplay(engraving::TimeSigType type);
 extern std::optional<mnx::TimeSignatureUnit> toMnxTimeSignatureUnit(int denominator);
 extern std::optional<int> toMnxTremoloMarks(engraving::TremoloType tt);

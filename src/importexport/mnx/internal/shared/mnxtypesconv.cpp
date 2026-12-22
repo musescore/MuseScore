@@ -266,12 +266,19 @@ std::optional<mnx::sequence::Pitch::Required> toMnxPitch(const Note* note)
     IF_ASSERT_FAILED(note) {
         return std::nullopt;
     }
+    return toMnxPitch(note, note->tick());
+}
+
+std::optional<mnx::sequence::Pitch::Required> toMnxPitch(const Note* note, const Fraction& clefTick)
+{
+    IF_ASSERT_FAILED(note) {
+        return std::nullopt;
+    }
 
     const Staff* staff = note->staff();
-    const Fraction tick = note->tick();
-    const ClefType clefType = staff->clef(tick);
+    const ClefType clefType = staff->clef(clefTick);
 
-    if (clefType == ClefType::PERC || clefType == ClefType::PERC2 || staff->isTabStaff(tick)) {
+    if (clefType == ClefType::PERC || clefType == ClefType::PERC2 || staff->isTabStaff(clefTick)) {
         /// @todo handle tab when MNX supports it
         /// @todo percussion notes will convert to kitNotes (probably elsewhere)
         return std::nullopt;
@@ -297,7 +304,7 @@ std::optional<mnx::sequence::Pitch::Required> toMnxPitch(const Note* note)
         octave += octaveShift;
     } else {
         LOGW() << "Ignored non-octave playback displacement when computing MNX pitch: "
-               << "tick=" << tick.ticks()
+               << "tick=" << note->tick().ticks()
                << ", pitch=" << note->pitch()
                << ", ppitch=" << note->ppitch()
                << ", delta=" << pitchDelta

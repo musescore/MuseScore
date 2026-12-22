@@ -2071,6 +2071,14 @@ TEST_F(Mnx_UnitTests, notesOfPitchedPartAreNotKitNotesAfterChangeToDrumset)
     ASSERT_TRUE(score);
     setFirstInstrument(score->parts().front(), "flute");
     ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 0, Fraction(1, 4)), "drumset"));
+    // The staff shows a percussion clef from the change on, as it does when the change is made in MuseScore.
+    Segment* clefSegment = score->firstMeasure()->getSegmentR(SegmentType::Clef, Fraction(1, 4));
+    Clef* percClef = Factory::createClef(clefSegment);
+    percClef->setTrack(0);
+    percClef->setConcertClef(ClefType::PERC);
+    percClef->setTransposingClef(ClefType::PERC);
+    clefSegment->add(percClef);
+    ASSERT_EQ(score->staff(0)->clef(tickAt(score.get(), 0, Fraction(1, 3))), ClefType::PERC);
 
     mnx::Document doc = exportValidMnx(score.get());
     ASSERT_EQ(doc.parts().size(), size_t(2));
@@ -2087,7 +2095,106 @@ TEST_F(Mnx_UnitTests, notesOfPitchedPartAreNotKitNotesAfterChangeToDrumset)
     EXPECT_EQ(notes, size_t(4)); // the triplet and the lower voice's first quarter
 }
 
-TEST_F(Mnx_UnitTests, instrumentChangeCutsHairpinAndOttava)
+TEST_F(Mnx_UnitTests, instrumentChangeWaitsForTupletOfRests)
+{
+    // A triplet of eighth rests fills beat 1. The change is on its second rest.
+    const std::string rests = tupletItem("quarter", 1, R"({ "base": "eighth" })", 3,
+                                         { restEvent("eighth"), restEvent("eighth"), restEvent("eighth") });
+    const std::string m1 = sequencesArray({ sequence(rests + ", " + quarterEvents("C", 5, 3)) });
+    std::unique_ptr<MasterScore> score = scoreFromMnx(singleStaffMnx({ m1, quarterSequences() }), u"<instruments>/restTuplet.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 0, Fraction(1, 12)), "piccolo"));
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 0, mnx::FractionValue(1, 4) } });
+}
+
+TEST_F(Mnx_UnitTests, hiddenClefIsNotWrittenAgainInNextMeasure)
+{
+    // Measure 2 starts with an invisible bass clef.
+    std::unique_ptr<MasterScore> score = quarterNoteScore(3, u"<clefs>/hiddenClef.mnx");
+    ASSERT_TRUE(score);
+    Segment* clefSegment = score->firstMeasure()->nextMeasure()->getSegmentR(SegmentType::Clef, Fraction(0, 1));
+    Clef* clef = Factory::createClef(clefSegment);
+    clef->setTrack(0);
+    clef->setConcertClef(ClefType::F);
+    clef->setTransposingClef(ClefType::F);
+    clef->setVisible(false);
+    clefSegment->add(clef);
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(1));
+    const auto clefs = doc.parts()[0].measures()[1].clefs();
+    ASSERT_TRUE(clefs);
+    EXPECT_TRUE(clefs.value()[0].clef().hide());
+    EXPECT_FALSE(doc.parts()[0].measures()[2].clefs());
+}
+
+TEST_F(Mnx_UnitTests, ottavaGoesToPartThatHoldsItsFirstNote)
+{
+    // The upper voice's triplet starts before the change to piccolo on beat 2 and ends after it. The lower
+    // voice's quarter on beat 2 overlaps it, so the flute's part keeps the triplet. The ottava starts on the
+    // triplet's last note.
+    std::vector<std::string> triplet;
+    for (int i = 0; i < 3; ++i) {
+        triplet.push_back(noteEvent("quarter", "D", 5));
+    }
+    const std::string upper = sequence(tupletItem("quarter", 2, R"({ "base": "quarter" })", 3, triplet) + ", "
+                                       + noteEvent("half", "D", 5));
+    const std::string lower = sequence(quarterEvents("D", 4, 4));
+    std::unique_ptr<MasterScore> score = scoreFromMnx(singleStaffMnx({ sequencesArray({ upper, lower }) }),
+                                                      u"<instruments>/ottavaOnHeldTuplet.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 0, Fraction(1, 4)), "piccolo"));
+    Ottava* ottava = Factory::createOttava(score->dummy());
+    ottava->setOttavaType(OttavaType::OTTAVA_8VA);
+    ottava->setTrack(0);
+    ottava->setTrack2(0);
+    ottava->setTick(tickAt(score.get(), 0, Fraction(1, 3)));
+    ottava->setTick2(tickAt(score.get(), 0, Fraction(1, 2)));
+    score->addElement(ottava);
+    ottava->computeStartElement();
+    ottava->computeEndElement();
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    EXPECT_TRUE(doc.parts()[0].measures()[0].ottavas());
+    EXPECT_FALSE(doc.parts()[1].measures()[0].ottavas());
+}
+
+TEST_F(Mnx_UnitTests, beamBreaksAtHiddenRest)
+{
+    // Eight beamed eighths; the third is a rest, hidden after import.
+    std::string eighths;
+    std::string beamEvents;
+    for (int i = 0; i < 8; ++i) {
+        const std::string id = "e" + std::to_string(i + 1);
+        const std::string content = i == 2 ? R"("rest": {})" : R"("notes": [ { "pitch": { "octave": 5, "step": "D" } } ])";
+        eighths += std::string(i > 0 ? ", " : "") + R"({ "id": ")" + id + R"(", "duration": { "base": "eighth" }, )" + content + " }";
+        beamEvents += std::string(i > 0 ? ", " : "") + "\"" + id + "\"";
+    }
+    std::unique_ptr<MasterScore> score(importMnxFromJson(
+                                           singleStaffMnx({ sequencesArray({ R"({ "content": [ )" + eighths + " ] }" }) },
+                                                          { R"(, "beams": [ { "events": [ )" + beamEvents + " ] } ]" }),
+                                           u"<beams>/hiddenRest.mnx"));
+    ASSERT_TRUE(score);
+    fixupAndLayoutScore(score.get());
+    const Segment* restSegment = score->firstMeasure()->findSegmentR(SegmentType::ChordRest, Fraction(1, 4));
+    ASSERT_TRUE(restSegment && restSegment->element(0) && restSegment->element(0)->isRest());
+    restSegment->element(0)->setVisible(false);
+
+    mnx::Document doc = exportValidMnx(score.get());
+    const auto beams = doc.parts()[0].measures()[0].beams();
+    ASSERT_TRUE(beams);
+    ASSERT_EQ(beams->size(), size_t(2));
+    EXPECT_EQ(beams.value()[0].events().size(), size_t(2));
+    EXPECT_EQ(beams.value()[1].events().size(), size_t(5));
+}
+
+TEST_F(Mnx_UnitTests, instrumentChangeCutsHairpinAndSplitsOttava)
 {
     std::unique_ptr<MasterScore> score = quarterNoteScore(3, u"<instruments>/spanners.mnx");
     ASSERT_TRUE(score);
@@ -2117,11 +2224,27 @@ TEST_F(Mnx_UnitTests, instrumentChangeCutsHairpinAndOttava)
     const auto mnxHairpin = fluteM1.dynamics().value()[0].get<mnx::part::DynamicGradual>();
     EXPECT_EQ(mnxHairpin.end().measure(), measure2);
     EXPECT_EQ(mnxHairpin.end().position().fraction(), mnx::FractionValue(1, 2));
-    // An ottava includes the event where it ends, so it ends on the flute's last note.
+    // An ottava includes the event where it ends, so the flute's ends on the flute's last note.
     ASSERT_TRUE(fluteM1.ottavas());
+    ASSERT_EQ(fluteM1.ottavas()->size(), size_t(1));
     const auto mnxOttava = fluteM1.ottavas().value()[0];
     EXPECT_EQ(mnxOttava.end().measure(), measure2);
     EXPECT_EQ(mnxOttava.end().position().fraction(), mnx::FractionValue(1, 4));
+    // The piccolo carries the ottava on from the change to its last note under it.
+    const auto piccoloM2 = doc.parts()[1].measures()[1];
+    ASSERT_TRUE(piccoloM2.ottavas());
+    ASSERT_EQ(piccoloM2.ottavas()->size(), size_t(1));
+    const auto piccoloOttava = piccoloM2.ottavas().value()[0];
+    EXPECT_EQ(piccoloOttava.position().fraction(), mnx::FractionValue(1, 2));
+    EXPECT_EQ(piccoloOttava.end().measure(), measure2);
+    EXPECT_EQ(piccoloOttava.end().position().fraction(), mnx::FractionValue(3, 4));
+    for (size_t partIdx = 0; partIdx < 2; ++partIdx) {
+        for (size_t measureIdx = 0; measureIdx < 3; ++measureIdx) {
+            const auto ottavas = doc.parts()[partIdx].measures()[measureIdx].ottavas();
+            EXPECT_EQ(ottavas.has_value(), (partIdx == 0 && measureIdx == 0) || (partIdx == 1 && measureIdx == 1))
+                << "part " << partIdx << " measure " << measureIdx;
+        }
+    }
 }
 
 TEST_F(Mnx_UnitTests, instrumentsThatOverlapHaveNoInstrumentChanges)
@@ -2875,6 +2998,60 @@ TEST_F(Mnx_UnitTests, importDoesNotHideVoiceOfRestoredRest)
         const EngravingItem* item = segment->element(0);
         EXPECT_FALSE(item && item->isRest() && toRest(item)->durationType().isMeasure()) << segment->tick().toString().toStdString();
     }
+}
+
+TEST_F(Mnx_UnitTests, importKeepsEnclosureOfFullMeasureRestThatChangeCuts)
+{
+    // The flute's full-measure rest is in parentheses. The oboe takes over on beat 3 and plays on beat 4.
+    const std::string flute
+        = "{ " + TREBLE
+          + R"("sequences": [ { "content": [], "fullMeasure": { "markings": { "enclosure": { "symbol": "parentheses" } } } } ] })";
+    const std::string oboe = measureOf(restEvent("half") + ", " + restEvent("quarter") + ", " + noteEvent("quarter", "D", 5), TREBLE);
+    std::unique_ptr<MasterScore> score = scoreFromMnx(twoPartMnx(1, flute, oboe, performerChangingAt("m1", "[1, 2]")),
+                                                      u"<instruments>/enclosedMeasureRest.mnx");
+    ASSERT_TRUE(score);
+    EXPECT_EQ(trackContent(score.get(), 0, 0), "rest:1/2 rest:1/4 74:1/4");
+    const Segment* segment = score->firstMeasure()->findSegmentR(SegmentType::ChordRest, Fraction(0, 1));
+    ASSERT_TRUE(segment && segment->element(0));
+    EXPECT_EQ(toRest(segment->element(0))->parenthesesMode(), ParenthesesMode::BOTH);
+}
+
+TEST_F(Mnx_UnitTests, importKeepsFermataOfRestThatAnEarlierRestCovers)
+{
+    // Both parts have a full-measure rest, and only the oboe's has a fermata. The oboe takes over on beat 3.
+    const std::string flute = "{ " + TREBLE + R"("sequences": [ { "content": [], "fullMeasure": {} } ] })";
+    const std::string oboe = "{ " + TREBLE + R"("sequences": [ { "content": [], "fullMeasure": { "fermata": {} } } ] })";
+    std::unique_ptr<MasterScore> score = scoreFromMnx(twoPartMnx(1, flute, oboe, performerChangingAt("m1", "[1, 2]")),
+                                                      u"<instruments>/coveredFermata.mnx");
+    ASSERT_TRUE(score);
+    const Segment* segment = score->firstMeasure()->findSegmentR(SegmentType::ChordRest, Fraction(0, 1));
+    ASSERT_TRUE(segment && segment->element(0) && segment->element(0)->isRest());
+    EXPECT_TRUE(toRest(segment->element(0))->durationType().isMeasure());
+    EXPECT_TRUE(segment->findAnnotation(ElementType::FERMATA, 0, 0));
+}
+
+TEST_F(Mnx_UnitTests, importKeepsVoiceOfTextOnRestoredRest)
+{
+    // The oboe takes over on beat 3. Its lower voice is only a whole rest, which crosses the change, and an
+    // expression on beat 3 applies to that voice.
+    const std::string flute = measureOf(quarterEvents("C", 5, 2) + ", " + restEvent("half"), TREBLE);
+    const std::string oboe = "{ " + TREBLE
+                             +
+                             R"("sequences": [
+        { "voice": "up", "directionHint": "upper", "content": [ { "type": "space", "duration": [1, 2] }, )"
+                             + quarterEvents("D", 5,
+                                             2) + R"( ] },
+        { "voice": "low", "directionHint": "lower", "content": [ )" + restEvent("whole")
+                             +
+                             R"( ] } ],
+        "text": [ { "type": "expression", "voice": "low", "position": { "fraction": [1, 2] }, "text": [ { "text": "solo" } ] } ] })";
+    std::unique_ptr<MasterScore> score = scoreFromMnx(twoPartMnx(1, flute, oboe, performerChangingAt("m1", "[1, 2]")),
+                                                      u"<instruments>/textOnRestoredRest.mnx");
+    ASSERT_TRUE(score);
+    const auto expressions = textsAt<Expression>(score.get(), Fraction(1, 2));
+    ASSERT_EQ(expressions.size(), size_t(1));
+    EXPECT_EQ(expressions[0]->voiceAssignment(), VoiceAssignment::CURRENT_VOICE_ONLY);
+    EXPECT_EQ(expressions[0]->voice(), voice_idx_t(1));
 }
 
 TEST_F(Mnx_UnitTests, importKeepsEachPlayedStretchOfRest)

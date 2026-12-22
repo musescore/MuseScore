@@ -238,7 +238,8 @@ std::string MnxExporter::splitPartId(const Part* part, const SplitPart& split, s
 // In MNX, a performer's parts may overlap in any way, but a performer whose parts overlap cannot have
 // instrumentChanges. We want instrumentChanges wherever possible, because import needs them to make one
 // part again. So this function moves a change, if it can, to where the parts do not overlap: a change
-// under a held note, tuplet or tremolo moves to its end. A measure repeat stays in the MNX part that holds
+// under a held note, tuplet or tremolo moves to its end, and so does one inside a tuplet of rests, unless
+// another chord starts before the tuplet ends. A measure repeat stays in the MNX part that holds
 // the measures it repeats, so a change at or inside a repeat, or inside the measures it repeats, moves to
 // the end of the repeat.
 //
@@ -279,6 +280,7 @@ std::optional<Fraction> MnxExporter::instrumentChangeTick(const Part* part, cons
     }
 
     std::vector<MnxTickRange> sounding; // the units that have notes
+    std::vector<MnxTickRange> restTuplets; // the tuplets that have none
     const TrackRange tracks = part->trackRange();
     for (track_idx_t track = tracks.startTrack; track < tracks.endTrack; ++track) {
         std::vector<ChordRest*> chordRests;
@@ -291,6 +293,8 @@ std::optional<Fraction> MnxExporter::instrumentChangeTick(const Part* part, cons
         for (const SequenceUnit& unit : sequenceUnits(chordRests)) {
             if (std::any_of(unit.chordRests.begin(), unit.chordRests.end(), [](const ChordRest* cr) { return cr->isChord(); })) {
                 sounding.push_back(unit.range);
+            } else if (unit.chordRests.front()->tuplet()) {
+                restTuplets.push_back(unit.range);
             }
         }
     }
@@ -307,7 +311,17 @@ std::optional<Fraction> MnxExporter::instrumentChangeTick(const Part* part, cons
     if (overlaps) {
         return std::nullopt;
     }
-    return heldUntil;
+    // A tuplet of rests cannot be split between two MNX parts either.
+    Fraction restsUntil = heldUntil;
+    for (const MnxTickRange& range : restTuplets) {
+        if (range.from < heldUntil && range.to > restsUntil) {
+            restsUntil = range.to;
+        }
+    }
+    const bool restsOverlap = std::any_of(sounding.begin(), sounding.end(), [&](const MnxTickRange& range) {
+        return range.from >= heldUntil && range.from < restsUntil;
+    });
+    return restsOverlap ? heldUntil : restsUntil;
 }
 
 //---------------------------------------------------------

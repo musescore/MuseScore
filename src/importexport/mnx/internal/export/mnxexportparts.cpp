@@ -198,13 +198,14 @@ static bool activeJustBefore(const std::vector<MnxTickRange>& active, const Frac
 using PrevailingClefs = std::vector<std::optional<std::pair<ClefType, bool> > >;
 
 // @p active holds the stretches of the measure whose music this MNX part holds; see
-// MnxExporter::currentRangesIn. A MuseScore part that changes instruments is exported as one
+// MnxExporter::currentRangesIn. @p partRanges holds all of them, in the whole score. A MuseScore part that changes instruments is exported as one
 // MNX part per instrument, and each writes only the clefs where its instrument plays. Every MNX
 // part starts with the staff's opening clef, because MNX requires one. Where a part starts
 // playing again after another instrument's part, the clef in effect there is written unless it
 // is already the part's clef.
 static void appendClefsForMeasure(const Part* part, const Instrument* instrument, const Measure* measure,
-                                  mnx::part::Measure& mnxMeasure, const std::vector<MnxTickRange>& active, PrevailingClefs& prevailing)
+                                  mnx::part::Measure& mnxMeasure, const std::vector<MnxTickRange>& active,
+                                  const std::vector<MnxTickRange>& partRanges, PrevailingClefs& prevailing)
 {
     const size_t staves = part->nstaves();
     const TrackRange trackRange = part->trackRange();
@@ -234,7 +235,7 @@ static void appendClefsForMeasure(const Part* part, const Instrument* instrument
         return toMnxClef(ownClef) ? ownClef : ClefType::G;
     };
     const bool activeAtStart = activeAt(active, measure->tick());
-    const bool reentersAtStart = activeAtStart && !isFirstMeasure && !activeJustBefore(active, measure->tick());
+    const bool reentersAtStart = activeAtStart && !isFirstMeasure && !activeJustBefore(partRanges, measure->tick());
     for (track_idx_t track = trackRange.startTrack; track < trackRange.endTrack; track += VOICES) {
         const size_t staffIdx = (track - trackRange.startTrack) / VOICES;
         const Staff* staff = part->score()->staff(track2staff(track));
@@ -681,28 +682,6 @@ void MnxExporter::createHairpin(const Hairpin* hairpin)
 }
 
 //---------------------------------------------------------
-//   lastChordRestBefore
-//   the last ChordRest that starts on a staff before a tick, in the measure that leads up to it
-//---------------------------------------------------------
-
-static const ChordRest* lastChordRestBefore(const Staff* staff, const Fraction& tick)
-{
-    const Measure* measure = staff->score()->tick2measure(tick - Fraction::eps());
-    const ChordRest* result = nullptr;
-    const track_idx_t startTrack = staff2track(staff->idx());
-    for (const Segment* segment = measure ? measure->first(SegmentType::ChordRest) : nullptr; segment && segment->tick() < tick;
-         segment = segment->next(SegmentType::ChordRest)) {
-        for (track_idx_t track = startTrack; track < startTrack + VOICES; ++track) {
-            if (const EngravingItem* item = segment->element(track); item && item->isChordRest()) {
-                result = toChordRest(item);
-                break;
-            }
-        }
-    }
-    return result;
-}
-
-//---------------------------------------------------------
 //   createOttava
 //   export a single ottava spanner
 //---------------------------------------------------------
@@ -725,79 +704,106 @@ void MnxExporter::createOttava(const Ottava* ottava)
     }
 
     const EngravingItem* startElement = ottava->startElement();
-    const EngravingItem* endElement = ottava->endElement();
-    if (const Staff* startStaff = startElement->staff(); startStaff&& startStaff->part()) {
-        const auto instrumentEnd = instrumentEndTick(startStaff->part(), ottava->tick());
-        if (instrumentEnd && ottava->tick2() > instrumentEnd.value()) {
-            // An MNX ottava includes the events that start where it ends, so it must end on the last one before the change.
-            LOGI() << "Ottava at tick " << ottava->tick().ticks() << " crosses an instrument change; it ends there in MNX.";
-            endElement = lastChordRestBefore(startStaff, instrumentEnd.value());
-            if (!endElement || endElement->tick() < ottava->tick()) {
-                endElement = startElement;
-            }
-        }
-    }
-
-    const Measure* startMeasure = startElement->findMeasure();
-    const Measure* endMeasure = endElement->findMeasure();
-
-    if (!startMeasure) {
-        LOGW() << "Skipping ottava with missing start measure.";
-        return;
-    }
-
-    if (!endMeasure) {
-        // Adjust end measure by tick if end element is generated outside normal measure lookup.
-        const Fraction adjustedEndTick = ottava->tick2() - Fraction::eps();
-        endMeasure = startMeasure->score()->tick2measure(adjustedEndTick);
-        if (!endMeasure) {
-            LOGW() << "Skipping ottava with missing end measure.";
-            return;
-        }
-    }
-
-    const Fraction startOffset = ottava->tick() - startMeasure->tick();
-    const Fraction adjustedEndTick = endElement->isChordRest() ? toChordRest(endElement)->tick() : ottava->tick2();
-    const Fraction endOffset = adjustedEndTick - endMeasure->tick();
-
-    // Resolve part and staff so we can attach the ottava to the correct part measure.
     const Staff* staff = startElement->staff();
     IF_ASSERT_FAILED(staff && staff->part()) {
         LOGW() << "Skipping ottava with missing staff or part context.";
         return;
     }
-
     const Part* part = staff->part();
-    // An ottava goes to the part of the instrument in effect where it starts.
-    const auto startPartStaff = mnxPartStaffAt(staff->idx(), ottava->tick());
-    if (!startPartStaff) {
+
+    // The stretch of the ottava that one MNX part holds: from startTick to the event it ends on.
+    struct OttavaSpan {
+        size_t mnxPartIdx = 0;
+        Fraction startTick;
+        const EngravingItem* endElement = nullptr;
+    };
+    std::vector<OttavaSpan> spans;
+
+    const auto runsIt = m_partRuns.find(part);
+    if (runsIt != m_partRuns.end() && mnxPartIndicesFor(part).size() > 1) {
+        // A part that changes instruments writes an ottava in each MNX part that holds some of its events,
+        // over the events that part holds in each of its runs. An event held over a change, as in a tuplet
+        // that crosses it, belongs to the run where it starts.
+        std::vector<const ChordRest*> events;
+        const track_idx_t startTrack = staff2track(staff->idx());
+        for (const Segment* segment = m_score->tick2segment(ottava->tick(), true, SegmentType::ChordRest);
+             segment && segment->tick() < ottava->tick2(); segment = segment->next1(SegmentType::ChordRest)) {
+            for (track_idx_t track = startTrack; track < startTrack + VOICES; ++track) {
+                if (const EngravingItem* item = segment->element(track); item && item->isChordRest()) {
+                    events.push_back(toChordRest(item));
+                }
+            }
+        }
+        for (const InstrumentRun& run : runsIt->second) {
+            const std::optional<size_t> mnxPartIdx = m_splitParts.at(part).at(run.split).mnxPartIdx;
+            if (!mnxPartIdx) {
+                continue;
+            }
+            const ChordRest* first = nullptr;
+            const ChordRest* last = nullptr;
+            for (const ChordRest* cr : events) {
+                if (run.range.contains(ownerTick(cr)) && mnxPartIdxForChordRest(cr) == mnxPartIdx) {
+                    first = first ? first : cr;
+                    last = cr;
+                }
+            }
+            if (first) {
+                spans.push_back({ mnxPartIdx.value(), first == events.front() ? ottava->tick() : first->tick(), last });
+            }
+        }
+        if (spans.size() > 1) {
+            LOGI() << "Ottava at tick " << ottava->tick().ticks() << " crosses an instrument change; each MNX part gets its share.";
+        }
+    } else if (const auto startPartStaff = mnxPartStaffAt(staff->idx(), ottava->tick())) {
+        spans.push_back({ startPartStaff->first, ottava->tick(), ottava->endElement() });
+    }
+    if (spans.empty()) {
         LOGI() << "Skipping ottava on an instrument that is not exported.";
         return;
     }
-    const auto [mnxPartIdx, mnxStaffNum] = startPartStaff.value();
-    const size_t mnxMeasureIndex = mnxMeasureIndexFromMeasure(startMeasure);
-    auto mnxPart = mnxDocument().parts().at(mnxPartIdx);
-    auto mnxMeasure = mnxPart.measures().at(mnxMeasureIndex);
-    const std::string endMeasureId = getOrAssignEID(const_cast<Measure*>(endMeasure)).toStdString();
 
-    auto mnxOttava = mnxMeasure.ensure_ottavas().append(amount.value(),
-                                                        toMnxFractionValue(startOffset).reduced(),
-                                                        mnx::MeasureRhythmicPosition::make(
-                                                            endMeasureId,
-                                                            toMnxFractionValue(endOffset).reduced()));
-
-    // toChord only asserts in debug builds, so the type has to be checked first: an ottava
-    // ending on a rest would otherwise yield a bogus Chord* and read past it here.
-    if (endElement->isChord()) {
-        const Chord* endC = toChord(endElement);
-        if (!endC->graceNotesBefore().empty()) {
-            // Ensure grace notes before the end of the ottava are included.
-            mnxOttava.end().position().set_graceIndex(0);
+    const int mnxStaffNum = static_cast<int>(staff->rstaff()) + 1;
+    for (const OttavaSpan& span : spans) {
+        const Measure* startMeasure = m_score->tick2measure(span.startTick);
+        const Measure* endMeasure = span.endElement->findMeasure();
+        if (!startMeasure) {
+            LOGW() << "Skipping ottava with missing start measure.";
+            continue;
         }
-    }
+        if (!endMeasure) {
+            // Adjust end measure by tick if end element is generated outside normal measure lookup.
+            endMeasure = m_score->tick2measure(ottava->tick2() - Fraction::eps());
+            if (!endMeasure) {
+                LOGW() << "Skipping ottava with missing end measure.";
+                continue;
+            }
+        }
 
-    if (part && part->nstaves() > 1) {
-        mnxOttava.set_staff(mnxStaffNum);
+        const Fraction startOffset = span.startTick - startMeasure->tick();
+        const Fraction endTick = span.endElement->isChordRest() ? toChordRest(span.endElement)->tick() : ottava->tick2();
+        const Fraction endOffset = endTick - endMeasure->tick();
+        auto mnxMeasure = mnxDocument().parts().at(span.mnxPartIdx).measures().at(mnxMeasureIndexFromMeasure(startMeasure));
+        const std::string endMeasureId = getOrAssignEID(const_cast<Measure*>(endMeasure)).toStdString();
+
+        auto mnxOttava = mnxMeasure.ensure_ottavas().append(amount.value(),
+                                                            toMnxFractionValue(startOffset).reduced(),
+                                                            mnx::MeasureRhythmicPosition::make(
+                                                                endMeasureId,
+                                                                toMnxFractionValue(endOffset).reduced()));
+
+        // toChord only asserts in debug builds, so the type has to be checked first: an ottava
+        // ending on a rest would otherwise yield a bogus Chord* and read past it here.
+        if (span.endElement->isChord()) {
+            const Chord* endC = toChord(span.endElement);
+            if (!endC->graceNotesBefore().empty()) {
+                // Ensure grace notes before the end of the ottava are included.
+                mnxOttava.end().position().set_graceIndex(0);
+            }
+        }
+
+        if (part->nstaves() > 1) {
+            mnxOttava.set_staff(mnxStaffNum);
+        }
     }
 
     /// @todo map track-specific ottava to ottava.voice() if MuseScore decides to implements it.
@@ -1315,7 +1321,8 @@ void MnxExporter::createPartMeasures(const Part* part, mnx::Part& mnxPart)
             continue;
         }
 
-        appendClefsForMeasure(part, m_currentSplitPart->instrument, measure, mnxMeasure, active, prevailingClefs);
+        appendClefsForMeasure(part, m_currentSplitPart->instrument, measure, mnxMeasure, active, m_currentSplitPart->ranges,
+                              prevailingClefs);
         if (active.empty()) {
             continue;
         }

@@ -270,7 +270,8 @@ void MnxImporter::createInstrumentChangeClefs(const ImportedPart& importedPart, 
 // - if the other part left that voice empty, or put only spaces there, the entire rest is imported, and the
 //   spaces are removed.
 // - otherwise, rests are written for each stretch in which its own part is played and the voice holds only
-//   spaces. A fermata goes on the last of them.
+//   spaces. A fermata goes on the last of them, and a full-measure rest's enclosure on the first. If an
+//   earlier rest was imported in its entirety over the last such stretch, the fermata goes on that rest.
 void MnxImporter::importCrossingRests(Measure* measure)
 {
     // The spaces in a track between two ticks, or nullopt if anything else is there.
@@ -307,10 +308,18 @@ void MnxImporter::importCrossingRests(Measure* measure)
 
     std::vector<CrossingRest> crossingRests;
     std::swap(crossingRests, m_crossingRests);
-    // fillMeasure reads which voices were imported.
-    const auto markImported = [&](track_idx_t track) {
-        m_importedVoices[track2staff(track)][track2voice(track)] = true;
+    // fillMeasure reads which voices were imported, and annotations which track each sequence went to.
+    const auto markImported = [&](const CrossingRest& crossingRest) {
+        m_importedVoices[track2staff(crossingRest.track)][track2voice(crossingRest.track)] = true;
+        const auto sequence = std::visit([](const auto& rest) { return rest.template getEnclosingElement<mnx::Sequence>(); },
+                                         crossingRest.rest);
+        const auto partMeasure = sequence ? sequence->getEnclosingElement<mnx::part::Measure>() : std::nullopt;
+        if (partMeasure) {
+            m_partMeasureSequenceTracks[partMeasure->pointer().to_string()].emplace(sequence->pointer().to_string(),
+                                                                                    crossingRest.track);
+        }
     };
+    std::vector<const ChordRest*> importedEntire;
     for (const CrossingRest& crossingRest : crossingRests) {
         const Fraction from = measure->tick() + toMuseScoreFraction(crossingRest.startTick);
         const Fraction to = from + toMuseScoreFraction(crossingRest.duration);
@@ -328,7 +337,8 @@ void MnxImporter::importCrossingRests(Measure* measure)
                 }
             }
             if (cr) {
-                markImported(crossingRest.track);
+                markImported(crossingRest);
+                importedEntire.push_back(cr);
             }
             continue;
         }
@@ -344,10 +354,20 @@ void MnxImporter::importCrossingRests(Measure* measure)
             }
         }
         if (!restored.empty()) {
-            markImported(crossingRest.track);
+            markImported(crossingRest);
             m_mnxEventToCR.emplace(key, restored.front());
+            if (const auto* fullMeasureRest = std::get_if<mnx::sequence::FullMeasureRest>(&crossingRest.rest)) {
+                importRestProperties(*fullMeasureRest, restored.front());
+            }
             if (fermata) {
                 importFermata(fermata.value(), restored.back());
+            }
+        } else if (fermata && !crossingRest.playedRanges.empty()) {
+            ChordRest* cr = m_score->findCR(crossingRest.playedRanges.back().first, crossingRest.track);
+            const Segment* segment = cr ? cr->segment() : nullptr;
+            if (cr && std::find(importedEntire.begin(), importedEntire.end(), cr) != importedEntire.end()
+                && !segment->findAnnotation(ElementType::FERMATA, crossingRest.track, crossingRest.track)) {
+                importFermata(fermata.value(), cr);
             }
         }
     }
