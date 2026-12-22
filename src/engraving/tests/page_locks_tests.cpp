@@ -507,6 +507,7 @@ TEST_F(Engraving_PageLocksTests, resetToDefaultLayoutRemovesBreaksAndLocks)
     Measure* hiddenBar = score->crMeasure(3);
     Measure* lastBar = score->lastMeasure();
     score->transactionManager()->transaction(TranslatableString::untranslatable("Add breaks"), [&](auto& tx) {
+        UNUSED(tx);
         frame->undoSetBreak(true, LayoutBreakType::NOBREAK);
         hiddenBar->undoSetBreak(true, LayoutBreakType::NOBREAK);
         lastBar->undoSetBreak(true, LayoutBreakType::SECTION);
