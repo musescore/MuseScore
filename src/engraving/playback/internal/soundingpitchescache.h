@@ -26,18 +26,19 @@
 #include <cstddef>
 #include <vector>
 
-#include "midi/miditypes.h"
 #include "mpe/events.h"
 
+#include "../../dom/pitchspelling.h"
+
 namespace mu::engraving {
-class PlaybackNoteIndex
+class SoundingPitchesCache
 {
 public:
     void clear();
     void add(const muse::mpe::PlaybackEventsMap& events);
     void finalize();
 
-    std::vector<muse::midi::note_idx_t> activePitches(muse::mpe::timestamp_t timestamp) const;
+    PitchSet pitchesAt(muse::mpe::timestamp_t timestamp) const;
 
 private:
     struct Interval
@@ -47,7 +48,13 @@ private:
         bool openEnded = false;
     };
 
-    static constexpr size_t PITCH_COUNT = 128;
-    std::array<std::vector<Interval>, PITCH_COUNT> m_intervals;
+    struct ChangePoint
+    {
+        muse::mpe::timestamp_t time = 0;
+        PitchSet pitches;
+    };
+
+    std::array<std::vector<Interval>, MAX_PITCH + 1> m_intervals;
+    std::vector<ChangePoint> m_timeline;
 };
 }

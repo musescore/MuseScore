@@ -86,9 +86,6 @@ static bool isScopedAutomationChange(const ScoreChanges& changes)
 void PlaybackModel::load(Score* score)
 {
     TRACEFUNC;
-    //! NOTE: PlaybackModel is initialized once per notation. Score changes after initialization
-    //! are handled incrementally below, or wholesale by reload().
-    invalidateActivePlaybackPitches();
 
     if (!score || score->measures()->empty() || !score->lastMeasure()) {
         return;
@@ -135,8 +132,6 @@ void PlaybackModel::load(Score* score)
 
 void PlaybackModel::reload()
 {
-    invalidateActivePlaybackPitches();
-
     if (!m_score) {
         return;
     }
@@ -276,12 +271,7 @@ bool PlaybackModel::hasSoundFlags(const InstrumentTrackId& trackId) const
     return m_playbackCtx->hasSoundFlags(trackRange.startTrack, trackRange.endTrack);
 }
 
-const PlaybackData& PlaybackModel::resolveTrackPlaybackData(const InstrumentTrackId& trackId)
-{
-    return resolveTrackPlaybackDataMutable(trackId);
-}
-
-PlaybackData& PlaybackModel::resolveTrackPlaybackDataMutable(const InstrumentTrackId& trackId)
+PlaybackData& PlaybackModel::resolveTrackPlaybackData(const InstrumentTrackId& trackId)
 {
     auto search = m_playbackDataMap.find(trackId);
 
@@ -302,36 +292,29 @@ PlaybackData& PlaybackModel::resolveTrackPlaybackDataMutable(const InstrumentTra
     return m_playbackDataMap[trackId];
 }
 
-const PlaybackData& PlaybackModel::resolveTrackPlaybackData(const ID& partId, const String& instrumentId)
+PlaybackData& PlaybackModel::resolveTrackPlaybackData(const ID& partId, const String& instrumentId)
 {
     return resolveTrackPlaybackData(idKey(partId, instrumentId));
 }
 
-void PlaybackModel::sendOffStreamEvents(const InstrumentTrackId& trackId, const PlaybackEventsMap& events, bool flushSound)
+PitchSet PlaybackModel::soundingPitches(timestamp_t timestamp, const InstrumentTrackIdSet& tracks) const
 {
-    PlaybackData& data = resolveTrackPlaybackDataMutable(trackId);
-    data.offStream.send(events, flushSound);
-}
+    if (m_soundingPitchesCacheDirty || m_soundingPitchesCacheTracks != tracks) {
+        m_soundingPitchesCache.clear();
 
-std::vector<muse::midi::note_idx_t> PlaybackModel::activePlaybackPitches(timestamp_t timestamp,
-                                                                         const InstrumentTrackIdSet& includedTracks) const
-{
-    if (m_activePlaybackNoteIndexDirty || m_indexedPlaybackTracks != includedTracks) {
-        m_activePlaybackNoteIndex.clear();
-
-        for (const InstrumentTrackId& trackId : includedTracks) {
+        for (const InstrumentTrackId& trackId : tracks) {
             const auto playbackData = m_playbackDataMap.find(trackId);
             if (playbackData != m_playbackDataMap.cend()) {
-                m_activePlaybackNoteIndex.add(playbackData->second.originEvents);
+                m_soundingPitchesCache.add(playbackData->second.originEvents);
             }
         }
 
-        m_activePlaybackNoteIndex.finalize();
-        m_indexedPlaybackTracks = includedTracks;
-        m_activePlaybackNoteIndexDirty = false;
+        m_soundingPitchesCache.finalize();
+        m_soundingPitchesCacheTracks = tracks;
+        m_soundingPitchesCacheDirty = false;
     }
 
-    return m_activePlaybackNoteIndex.activePitches(timestamp);
+    return m_soundingPitchesCache.pitchesAt(timestamp);
 }
 
 void PlaybackModel::triggerEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::duration_t duration, bool flushSound)
@@ -457,7 +440,7 @@ void PlaybackModel::update(const int tickFrom, const int tickTo, const track_idx
                            ChangedTrackIdSet* trackChanges)
 {
     m_score->masterScore()->setExpandRepeats(m_expandRepeats);
-    invalidateActivePlaybackPitches();
+    m_soundingPitchesCacheDirty = true;
     updateSetupData();
     updateContext(trackFrom, trackTo, tickFrom, tickTo);
     updateEvents(tickFrom, tickTo, trackFrom, trackTo, trackChanges);
@@ -742,7 +725,6 @@ void PlaybackModel::updateEvents(const int tickFrom, const int tickTo, const tra
 void PlaybackModel::reloadMetronomeEvents()
 {
     TRACEFUNC;
-    invalidateActivePlaybackPitches();
 
     PlaybackData& metronomeData = m_playbackDataMap[METRONOME_TRACK_ID];
     metronomeData.originEvents.clear();
@@ -872,8 +854,6 @@ bool PlaybackModel::hasAutomationChange(const ScoreChanges& changes) const
 
 void PlaybackModel::clearExpiredTracks()
 {
-    invalidateActivePlaybackPitches();
-
     auto needRemoveTrack = [this](const InstrumentTrackId& trackId) {
         const Part* part = m_score->partById(trackId.partId.toUint64());
 
@@ -1035,8 +1015,6 @@ void PlaybackModel::removeTrackEvents(const InstrumentTrackId& trackId, const mu
     if (search == m_playbackDataMap.cend()) {
         return;
     }
-
-    invalidateActivePlaybackPitches();
 
     PlaybackData& trackPlaybackData = search->second;
     const size_t oldSize = trackPlaybackData.originEvents.size();
@@ -1243,11 +1221,6 @@ muse::mpe::ArticulationsProfilePtr PlaybackModel::defaultActiculationProfile(con
     }
 
     return profilesRepository()->defaultProfile(it->second.setupData.category);
-}
-
-void PlaybackModel::invalidateActivePlaybackPitches()
-{
-    m_activePlaybackNoteIndexDirty = true;
 }
 
 void PlaybackModel::applyTiedNotesTickBoundaries(const Note* note, TickBoundaries& tickBoundaries)

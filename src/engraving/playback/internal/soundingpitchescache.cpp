@@ -20,7 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "playbacknoteindex.h"
+#include "soundingpitchescache.h"
 
 #include <algorithm>
 #include <iterator>
@@ -31,21 +31,21 @@
 using namespace mu::engraving;
 using namespace muse::mpe;
 
-void PlaybackNoteIndex::clear()
+void SoundingPitchesCache::clear()
 {
     for (std::vector<Interval>& intervals : m_intervals) {
         intervals.clear();
     }
+
+    m_timeline.clear();
 }
 
-void PlaybackNoteIndex::add(const PlaybackEventsMap& events)
+void SoundingPitchesCache::add(const PlaybackEventsMap& events)
 {
     constexpr timestamp_t MAX_TIMESTAMP = std::numeric_limits<timestamp_t>::max();
 
-    for (const auto& [eventTimestamp, eventList] : events) {
-        (void)eventTimestamp;
-
-        for (const PlaybackEvent& event : eventList) {
+    for (const auto& pair : events) {
+        for (const PlaybackEvent& event : pair.second) {
             const muse::mpe::NoteEvent* noteEvent = std::get_if<muse::mpe::NoteEvent>(&event);
             if (!noteEvent) {
                 continue;
@@ -58,24 +58,16 @@ void PlaybackNoteIndex::add(const PlaybackEventsMap& events)
 
             const float pitchSteps = ZERO_PITCH_LEVEL_MIDI_EQUIVALENT
                                      + noteEvent->pitchCtx().nominalPitchLevel / static_cast<float>(PITCH_LEVEL_STEP);
-            //! NOTE: The keyboard cannot represent tuning offsets, so show the nearest equal-tempered key,
-            //! matching MuseSampler's pitch carrier selection.
+            // nearest key, as MuseSampler picks it
             const int pitch = muse::RealRound(pitchSteps, 0);
-            if (pitch < 0 || pitch > 127) {
+            if (!pitchIsValid(pitch)) {
                 continue;
             }
 
             const bool openEnded = arrangement.actualDuration == INFINITE_DURATION;
-            timestamp_t end = MAX_TIMESTAMP;
-            if (!openEnded && arrangement.actualTimestamp <= MAX_TIMESTAMP - arrangement.actualDuration) {
-                //! NOTE: duration is positive here, so a negative timestamp can be added safely.
-                //! Keep finite overflowing intervals saturated at MAX_TIMESTAMP.
-                end = arrangement.actualTimestamp + arrangement.actualDuration;
-            }
-
-            if (!openEnded && end <= arrangement.actualTimestamp) {
-                continue;
-            }
+            const timestamp_t end = arrangement.actualTimestamp > MAX_TIMESTAMP - arrangement.actualDuration
+                                    ? MAX_TIMESTAMP
+                                    : arrangement.actualTimestamp + arrangement.actualDuration;
 
             m_intervals[static_cast<size_t>(pitch)].push_back({
                 arrangement.actualTimestamp,
@@ -86,15 +78,31 @@ void PlaybackNoteIndex::add(const PlaybackEventsMap& events)
     }
 }
 
-void PlaybackNoteIndex::finalize()
+void SoundingPitchesCache::finalize()
 {
-    for (std::vector<Interval>& intervals : m_intervals) {
+    struct Boundary
+    {
+        timestamp_t time = 0;
+        size_t pitch = 0;
+        bool isStart = false;
+    };
+
+    size_t intervalCount = 0;
+    for (const std::vector<Interval>& intervals : m_intervals) {
+        intervalCount += intervals.size();
+    }
+
+    std::vector<Boundary> boundaries;
+    boundaries.reserve(intervalCount * 2);
+
+    for (size_t pitch = 0; pitch < m_intervals.size(); ++pitch) {
+        std::vector<Interval>& intervals = m_intervals[pitch];
         if (intervals.empty()) {
             continue;
         }
 
         std::sort(intervals.begin(), intervals.end(), [](const Interval& left, const Interval& right) {
-            return left.start < right.start || (left.start == right.start && left.end < right.end);
+            return left.start < right.start;
         });
 
         size_t mergedSize = 1;
@@ -112,29 +120,49 @@ void PlaybackNoteIndex::finalize()
         }
 
         intervals.resize(mergedSize);
+
+        for (const Interval& interval : intervals) {
+            boundaries.push_back({ interval.start, pitch, true });
+            if (!interval.openEnded) {
+                boundaries.push_back({ interval.end, pitch, false });
+            }
+        }
+    }
+
+    // starts first, so an empty interval at MAX_TIMESTAMP stays silent
+    std::sort(boundaries.begin(), boundaries.end(), [](const Boundary& left, const Boundary& right) {
+        if (left.time != right.time) {
+            return left.time < right.time;
+        }
+
+        return left.isStart && !right.isStart;
+    });
+
+    m_timeline.clear();
+    m_timeline.reserve(boundaries.size());
+
+    PitchSet pitches;
+    for (const Boundary& boundary : boundaries) {
+        pitches.set(boundary.pitch, boundary.isStart);
+
+        if (!m_timeline.empty() && m_timeline.back().time == boundary.time) {
+            m_timeline.back().pitches = pitches;
+        } else {
+            m_timeline.push_back({ boundary.time, pitches });
+        }
     }
 }
 
-std::vector<muse::midi::note_idx_t> PlaybackNoteIndex::activePitches(timestamp_t timestamp) const
+PitchSet SoundingPitchesCache::pitchesAt(timestamp_t timestamp) const
 {
-    std::vector<muse::midi::note_idx_t> result;
+    const auto upperBound = std::upper_bound(m_timeline.cbegin(), m_timeline.cend(), timestamp,
+                                             [](timestamp_t value, const ChangePoint& point) {
+        return value < point.time;
+    });
 
-    for (size_t pitch = 0; pitch < m_intervals.size(); ++pitch) {
-        const std::vector<Interval>& intervals = m_intervals[pitch];
-        const auto upperBound = std::upper_bound(intervals.cbegin(), intervals.cend(), timestamp,
-                                                 [](timestamp_t value, const Interval& interval) {
-            return value < interval.start;
-        });
-
-        if (upperBound == intervals.cbegin()) {
-            continue;
-        }
-
-        const Interval& candidate = *std::prev(upperBound);
-        if (candidate.openEnded || timestamp < candidate.end) {
-            result.push_back(static_cast<muse::midi::note_idx_t>(pitch));
-        }
+    if (upperBound == m_timeline.cbegin()) {
+        return {};
     }
 
-    return result;
+    return std::prev(upperBound)->pitches;
 }

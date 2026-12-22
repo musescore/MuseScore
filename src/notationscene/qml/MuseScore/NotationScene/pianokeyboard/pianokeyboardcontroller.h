@@ -72,7 +72,7 @@ private:
     void onPlaybackPositionChanged(muse::audio::secs_t position);
     void refreshPlaybackKeys();
     void updatePlaybackKeys(muse::audio::secs_t position, bool force = false);
-    bool replacePlaybackKeys(std::unordered_set<piano_key_t> keys);
+    bool replacePlaybackKeys(const PitchSet& keys);
 
     void sendNoteOn(piano_key_t key);
     void sendNoteOff(piano_key_t key);
@@ -83,7 +83,7 @@ private:
     std::optional<piano_key_t> m_hoveredKey = std::nullopt;
     std::unordered_set<piano_key_t> m_keys;
     std::unordered_set<piano_key_t> m_otherNotesInChord;
-    std::unordered_set<piano_key_t> m_playbackKeys;
+    PitchSet m_playbackKeys;
 
     bool m_isFromMidi = false;
     bool m_isInitialized = false;

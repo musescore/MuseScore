@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <bitset>
+
 #include "types/string.h"
 #include "../types/types.h"
 #include "key.h"
@@ -34,6 +36,8 @@ enum class Key : signed char;
 static constexpr int INVALID_PITCH = -1;
 static constexpr int MIN_PITCH     = 0;
 static constexpr int MAX_PITCH     = 127;
+
+using PitchSet = std::bitset<MAX_PITCH + 1>;
 
 // a list of tpc's, with legal ranges, not really an enum, so no way to convert into a class
 enum Tpc : signed char {

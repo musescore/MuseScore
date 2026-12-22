@@ -36,9 +36,9 @@
 
 #include "../types/types.h"
 #include "playbackeventsrenderer.h"
-#include "playbacknoteindex.h"
 #include "playbacksetupdataresolver.h"
 #include "playbackcontext.h"
+#include "internal/soundingpitchescache.h"
 
 namespace mu::engraving {
 class Score;
@@ -83,12 +83,10 @@ public:
 
     bool hasSoundFlags(const InstrumentTrackId& trackId) const;
 
-    const muse::mpe::PlaybackData& resolveTrackPlaybackData(const InstrumentTrackId& trackId);
-    const muse::mpe::PlaybackData& resolveTrackPlaybackData(const ID& partId, const String& instrumentId);
-    void sendOffStreamEvents(const InstrumentTrackId& trackId, const muse::mpe::PlaybackEventsMap& events, bool flushSound);
+    muse::mpe::PlaybackData& resolveTrackPlaybackData(const InstrumentTrackId& trackId);
+    muse::mpe::PlaybackData& resolveTrackPlaybackData(const ID& partId, const String& instrumentId);
 
-    std::vector<muse::midi::note_idx_t> activePlaybackPitches(muse::mpe::timestamp_t timestamp,
-                                                              const InstrumentTrackIdSet& includedTracks) const;
+    PitchSet soundingPitches(muse::mpe::timestamp_t timestamp, const InstrumentTrackIdSet& tracks) const;
 
     void triggerEventsForItems(const std::vector<const EngravingItem*>& items, muse::mpe::duration_t duration, bool flushSound);
     void triggerMetronome(int tick);
@@ -127,7 +125,6 @@ private:
     InstrumentTrackId idKey(const EngravingItem* item) const;
     InstrumentTrackId idKey(const std::vector<const EngravingItem*>& items) const;
     InstrumentTrackId idKey(const ID& partId, const String& instrumentId) const;
-    muse::mpe::PlaybackData& resolveTrackPlaybackDataMutable(const InstrumentTrackId& trackId);
 
     void update(const int tickFrom, const int tickTo, const track_idx_t trackFrom, const track_idx_t trackTo,
                 ChangedTrackIdSet* trackChanges = nullptr);
@@ -169,7 +166,6 @@ private:
     const RepeatList& repeatList() const;
 
     muse::mpe::ArticulationsProfilePtr defaultActiculationProfile(const InstrumentTrackId& trackId) const;
-    void invalidateActivePlaybackPitches();
 
     static void applyTiedNotesTickBoundaries(const Note* note, TickBoundaries& tickBoundaries);
     static void applyTieTickBoundaries(const Tie* tie, TickBoundaries& tickBoundaries);
@@ -187,9 +183,9 @@ private:
     std::unordered_map<InstrumentTrackId, muse::mpe::PlaybackData> m_playbackDataMap;
     std::unordered_map<InstrumentTrackId, bool> m_sendEventsOnScoreChangeMap;
 
-    mutable PlaybackNoteIndex m_activePlaybackNoteIndex;
-    mutable InstrumentTrackIdSet m_indexedPlaybackTracks;
-    mutable bool m_activePlaybackNoteIndexDirty = true;
+    mutable SoundingPitchesCache m_soundingPitchesCache;
+    mutable InstrumentTrackIdSet m_soundingPitchesCacheTracks;
+    mutable bool m_soundingPitchesCacheDirty = true;
 
     InstrumentTrackIdSet m_changedTrackIdSet;
 

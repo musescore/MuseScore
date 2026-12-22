@@ -49,6 +49,16 @@ using namespace mu;
 using namespace mu::notation;
 
 namespace {
+PitchSet pitchSet(std::initializer_list<int> pitches)
+{
+    PitchSet result;
+    for (int pitch : pitches) {
+        result.set(pitch);
+    }
+
+    return result;
+}
+
 class NotationMidiInputFake : public INotationMidiInput
 {
 public:
@@ -204,8 +214,8 @@ TEST_F(PianoKeyboardControllerTests, RunningQueriesImmediatelyAndUsesAudibleTrac
     enableTracking();
     setPosition(1.25);
 
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.25), m_audibleTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 60, 64 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(1.25), m_audibleTracks))
+    .WillOnce(Return(pitchSet({ 60, 64 })));
 
     setPlaying(true);
 
@@ -221,14 +231,14 @@ TEST_F(PianoKeyboardControllerTests, CountInWaitsForFirstDifferentPosition)
     enableTracking();
     setPosition(3.0);
 
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(_, _)).Times(0);
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(_, _)).Times(0);
     setPlaying(true);
     setPosition(3.0);
     EXPECT_EQ(m_keyStatesChangedCount, 0);
 
     testing::Mock::VerifyAndClearExpectations(m_notationPlayback.get());
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(3.1), m_audibleTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 67 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(3.1), m_audibleTracks))
+    .WillOnce(Return(pitchSet({ 67 })));
 
     setPosition(3.1);
 
@@ -242,24 +252,24 @@ TEST_F(PianoKeyboardControllerTests, ResumeFromPauseWaitsForCountInAgain)
     enableTracking();
     setPosition(3.0);
 
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(_, _)).Times(0);
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(_, _)).Times(0);
     setPlaying(true);
     setPosition(3.0);
 
     testing::Mock::VerifyAndClearExpectations(m_notationPlayback.get());
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(3.1), m_audibleTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 67 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(3.1), m_audibleTracks))
+    .WillOnce(Return(pitchSet({ 67 })));
     setPosition(3.1);
     setPlaying(false);
 
     testing::Mock::VerifyAndClearExpectations(m_notationPlayback.get());
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(_, _)).Times(0);
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(_, _)).Times(0);
     setPlaying(true);
     setPosition(3.1);
 
     testing::Mock::VerifyAndClearExpectations(m_notationPlayback.get());
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(3.2), m_audibleTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 69 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(3.2), m_audibleTracks))
+    .WillOnce(Return(pitchSet({ 69 })));
     setPosition(3.2);
 
     EXPECT_EQ(m_controller->keyState(67), KeyState::None);
@@ -271,16 +281,16 @@ TEST_F(PianoKeyboardControllerTests, PositionChangesAreIgnoredUnlessRunningAndSa
 {
     enableTracking();
 
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(_, _)).Times(0);
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(_, _)).Times(0);
     setPosition(1.0);
     setPlaying(false);
     setPosition(2.0);
     EXPECT_EQ(m_keyStatesChangedCount, 0);
 
     testing::Mock::VerifyAndClearExpectations(m_notationPlayback.get());
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(_, _))
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(_, _))
     .Times(2)
-    .WillRepeatedly(Return(std::vector<midi::note_idx_t> { 60 }));
+    .WillRepeatedly(Return(pitchSet({ 60 })));
 
     setPlaying(true);
     setPosition(2.5);
@@ -295,8 +305,8 @@ TEST_F(PianoKeyboardControllerTests, PauseStopAndResumePreservePressedKey)
     m_controller->setPressedKey(60);
     enableTracking();
     setPosition(1.0);
-    ON_CALL(*m_notationPlayback, activePlaybackPitches(_, _))
-    .WillByDefault(Return(std::vector<midi::note_idx_t> { 64 }));
+    ON_CALL(*m_notationPlayback, soundingPitches(_, _))
+    .WillByDefault(Return(pitchSet({ 64 })));
 
     setPlaying(true);
     EXPECT_EQ(m_controller->keyState(60), KeyState::Played);
@@ -341,8 +351,8 @@ TEST_F(PianoKeyboardControllerTests, PlaybackPreservesSelectionAndMidiStates)
 
     enableTracking();
     setPosition(1.0);
-    ON_CALL(*m_notationPlayback, activePlaybackPitches(_, _))
-    .WillByDefault(Return(std::vector<midi::note_idx_t> { 60, 67 }));
+    ON_CALL(*m_notationPlayback, soundingPitches(_, _))
+    .WillByDefault(Return(pitchSet({ 60, 67 })));
     setPlaying(true);
 
     EXPECT_EQ(m_controller->keyState(60), KeyState::Played);
@@ -366,10 +376,10 @@ TEST_F(PianoKeyboardControllerTests, SeekReplacesPlaybackKeys)
 {
     enableTracking();
     setPosition(1.0);
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), _))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 60 }));
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(8.0), _))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 72 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(1.0), _))
+    .WillOnce(Return(pitchSet({ 60 })));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(8.0), _))
+    .WillOnce(Return(pitchSet({ 72 })));
 
     setPlaying(true);
     setPosition(8.0);
@@ -383,13 +393,13 @@ TEST_F(PianoKeyboardControllerTests, AudibleTracksChangeRefreshesAtSamePosition)
 {
     enableTracking();
     setPosition(1.0);
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), m_audibleTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 60 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(1.0), m_audibleTracks))
+    .WillOnce(Return(pitchSet({ 60 })));
     setPlaying(true);
 
     const engraving::InstrumentTrackIdSet replacementTracks = { makeTrackId(2, u"violin") };
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), replacementTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 67 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(1.0), replacementTracks))
+    .WillOnce(Return(pitchSet({ 67 })));
 
     setAudibleTracks(replacementTracks);
 
@@ -403,7 +413,7 @@ TEST_F(PianoKeyboardControllerTests, DisabledTrackingDoesNotQueryOrNotifyAndReop
     setPosition(2.0);
     ON_CALL(*m_configuration, isCountInEnabled()).WillByDefault(Return(true));
 
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(_, _)).Times(0);
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(_, _)).Times(0);
     setPlaying(true);
     setPosition(2.0);
     setPosition(2.1);
@@ -411,8 +421,8 @@ TEST_F(PianoKeyboardControllerTests, DisabledTrackingDoesNotQueryOrNotifyAndReop
     EXPECT_EQ(m_keyStatesChangedCount, 0);
 
     testing::Mock::VerifyAndClearExpectations(m_notationPlayback.get());
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(2.1), m_audibleTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 69 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(2.1), m_audibleTracks))
+    .WillOnce(Return(pitchSet({ 69 })));
 
     enableTracking();
 
@@ -423,8 +433,8 @@ TEST_F(PianoKeyboardControllerTests, DisabledTrackingDoesNotQueryOrNotifyAndReop
     EXPECT_EQ(m_controller->keyState(69), KeyState::None);
     EXPECT_EQ(m_keyStatesChangedCount, 1);
 
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(2.1), m_audibleTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 69 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(2.1), m_audibleTracks))
+    .WillOnce(Return(pitchSet({ 69 })));
     enableTracking();
     EXPECT_EQ(m_controller->keyState(69), KeyState::Played);
     EXPECT_EQ(m_keyStatesChangedCount, 2);
@@ -434,8 +444,8 @@ TEST_F(PianoKeyboardControllerTests, CurrentNotationSwitchRefreshesPlaybackKeys)
 {
     enableTracking();
     setPosition(1.0);
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), _))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 60 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(1.0), _))
+    .WillOnce(Return(pitchSet({ 60 })));
     setPlaying(true);
 
     auto replacementInteraction = std::make_shared<NiceMock<NotationInteractionMock> >();
@@ -444,8 +454,8 @@ TEST_F(PianoKeyboardControllerTests, CurrentNotationSwitchRefreshesPlaybackKeys)
     ON_CALL(*replacementNotation, interaction()).WillByDefault(Return(replacementInteraction));
     ON_CALL(*replacementNotation, midiInput()).WillByDefault(Return(replacementMidiInput));
 
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), m_audibleTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 65 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(1.0), m_audibleTracks))
+    .WillOnce(Return(pitchSet({ 65 })));
     setCurrentNotation(replacementNotation);
 
     EXPECT_EQ(m_controller->keyState(60), KeyState::None);
@@ -456,15 +466,15 @@ TEST_F(PianoKeyboardControllerTests, MasterNotationSwitchAndMissingMasterRefresh
 {
     enableTracking();
     setPosition(1.0);
-    EXPECT_CALL(*m_notationPlayback, activePlaybackPitches(audio::secs_t(1.0), _))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 60 }));
+    EXPECT_CALL(*m_notationPlayback, soundingPitches(audio::secs_t(1.0), _))
+    .WillOnce(Return(pitchSet({ 60 })));
     setPlaying(true);
 
     auto replacementPlayback = std::make_shared<NiceMock<NotationPlaybackMock> >();
     auto replacementMaster = std::make_shared<NiceMock<MasterNotationMock> >();
     ON_CALL(*replacementMaster, playback()).WillByDefault(Return(replacementPlayback));
-    EXPECT_CALL(*replacementPlayback, activePlaybackPitches(audio::secs_t(1.0), m_audibleTracks))
-    .WillOnce(Return(std::vector<midi::note_idx_t> { 65 }));
+    EXPECT_CALL(*replacementPlayback, soundingPitches(audio::secs_t(1.0), m_audibleTracks))
+    .WillOnce(Return(pitchSet({ 65 })));
 
     setMasterNotation(replacementMaster);
     EXPECT_EQ(m_controller->keyState(60), KeyState::None);

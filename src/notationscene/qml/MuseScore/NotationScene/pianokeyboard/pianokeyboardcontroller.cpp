@@ -107,7 +107,7 @@ void PianoKeyboardController::setPlaybackTrackingEnabled(bool enabled)
 
 KeyState PianoKeyboardController::keyState(piano_key_t key) const
 {
-    if (m_pressedKey == key || m_playbackKeys.find(key) != m_playbackKeys.cend()) {
+    if (m_pressedKey == key || (key <= engraving::MAX_PITCH && m_playbackKeys.test(key))) {
         return KeyState::Played;
     }
 
@@ -372,25 +372,23 @@ void PianoKeyboardController::updatePlaybackKeys(muse::audio::secs_t position, b
     auto notationPlayback = masterNotation ? masterNotation->playback() : nullptr;
     auto controller = playbackController();
 
-    std::unordered_set<piano_key_t> playbackKeys;
+    PitchSet playbackKeys;
     if (notationPlayback && controller) {
-        const std::vector<muse::midi::note_idx_t> pitches = notationPlayback->activePlaybackPitches(
-            position, controller->audibleInstrumentTrackIds());
-        playbackKeys.insert(pitches.cbegin(), pitches.cend());
+        playbackKeys = notationPlayback->soundingPitches(position, controller->audibleInstrumentTrackIds());
     }
 
-    if (replacePlaybackKeys(std::move(playbackKeys))) {
+    if (replacePlaybackKeys(playbackKeys)) {
         m_keyStatesChanged.notify();
     }
 }
 
-bool PianoKeyboardController::replacePlaybackKeys(std::unordered_set<piano_key_t> keys)
+bool PianoKeyboardController::replacePlaybackKeys(const PitchSet& keys)
 {
     if (m_playbackKeys == keys) {
         return false;
     }
 
-    m_playbackKeys = std::move(keys);
+    m_playbackKeys = keys;
     return true;
 }
 
