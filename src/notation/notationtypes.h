@@ -40,6 +40,7 @@
 #include "engraving/dom/note.h"
 #include "engraving/dom/ottava.h"
 #include "engraving/dom/page.h"
+#include "engraving/dom/pitchspelling.h"
 #include "engraving/dom/rest.h"
 #include "engraving/dom/slur.h"
 #include "engraving/dom/stem.h"
@@ -78,6 +79,7 @@ using Hook = mu::engraving::Hook;
 using Fraction = mu::engraving::Fraction;
 using AccidentalType = mu::engraving::AccidentalType;
 using OttavaType = mu::engraving::OttavaType;
+using PitchSet = mu::engraving::PitchSet;
 using HairpinType = mu::engraving::HairpinType;
 using TextBase = mu::engraving::TextBase;
 using GraceNoteType = mu::engraving::NoteType;

@@ -38,6 +38,7 @@ set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/notationcommandcontroller_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/notationautomation_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/notationautomationnavigation_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/pianokeyboardcontroller_tests.cpp
 )
 
 set(MODULE_TEST_LINK

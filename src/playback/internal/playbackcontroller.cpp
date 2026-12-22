@@ -310,6 +310,16 @@ const IPlaybackController::InstrumentTrackIdMap& PlaybackController::instrumentT
     return m_instrumentTrackIdMap;
 }
 
+const InstrumentTrackIdSet& PlaybackController::audibleInstrumentTrackIds() const
+{
+    return m_audibleInstrumentTrackIds;
+}
+
+muse::async::Notification PlaybackController::audibleInstrumentTrackIdsChanged() const
+{
+    return m_audibleInstrumentTrackIdsChanged;
+}
+
 const IPlaybackController::AuxTrackIdMap& PlaybackController::auxTrackIdMap() const
 {
     return m_auxTrackIdMap;
@@ -964,11 +974,20 @@ muse::Ret PlaybackController::togglePlayChordSymbols()
     bool playChordSymbolsEnabled = notationConfiguration()->isPlayChordSymbolsEnabled();
     notationConfiguration()->setIsPlayChordSymbolsEnabled(!playChordSymbolsEnabled);
 
+    bool audibleChanged = false;
     for (auto it = m_instrumentTrackIdMap.cbegin(); it != m_instrumentTrackIdMap.cend(); ++it) {
         if (notationPlayback()->isChordSymbolsTrack(it->first)) {
             setTrackActivity(it->first, !playChordSymbolsEnabled);
+            audibleChanged |= playChordSymbolsEnabled
+                              ? m_audibleInstrumentTrackIds.erase(it->first) > 0
+                              : m_audibleInstrumentTrackIds.insert(it->first).second;
         }
     }
+
+    if (audibleChanged) {
+        m_audibleInstrumentTrackIdsChanged.notify();
+    }
+
     return make_ok();
 }
 
@@ -1171,6 +1190,10 @@ void PlaybackController::resetPlayback()
     m_seqAsyncReceiver.async_disconnectAll();
 
     m_instrumentTrackIdMap.clear();
+    if (!m_audibleInstrumentTrackIds.empty()) {
+        m_audibleInstrumentTrackIds.clear();
+        m_audibleInstrumentTrackIdsChanged.notify();
+    }
     m_auxTrackIdMap.clear();
     m_automationEnvelopesCache.clear();
     m_masterAutomationEnvelopes = {};
@@ -1632,6 +1655,10 @@ void PlaybackController::removeTrack(const InstrumentTrackId& instrumentTrackId)
     m_trackRemoved.send(search->second);
     m_instrumentTrackIdMap.erase(instrumentTrackId);
     m_automationEnvelopesCache.erase(instrumentTrackId);
+
+    if (m_audibleInstrumentTrackIds.erase(instrumentTrackId) > 0) {
+        m_audibleInstrumentTrackIdsChanged.notify();
+    }
 }
 
 void PlaybackController::onTrackNewlyAdded(const InstrumentTrackId& instrumentTrackId)
@@ -1899,6 +1926,7 @@ void PlaybackController::updateSoloMuteStates()
 
     InstrumentTrackIdSet allowedInstrumentTrackIdSet = instrumentTrackIdSetForRangePlayback();
     bool isRangePlaybackMode = !m_isExportingAudio && selection()->isRange() && !allowedInstrumentTrackIdSet.empty();
+    InstrumentTrackIdSet audibleTrackIds;
 
     for (const InstrumentTrackId& instrumentTrackId : existingTrackIdSet) {
         if (!muse::contains(m_instrumentTrackIdMap, instrumentTrackId)) {
@@ -1930,6 +1958,15 @@ void PlaybackController::updateSoloMuteStates()
 
         audio::TrackId trackId = m_instrumentTrackIdMap.at(instrumentTrackId);
         playback()->setControlParams(trackId, trackControlParams(instrumentTrackId, params, /*rebuildVolume*/ false, /*rebuildPan*/ false));
+
+        if (!params.muted) {
+            audibleTrackIds.insert(instrumentTrackId);
+        }
+    }
+
+    if (m_audibleInstrumentTrackIds != audibleTrackIds) {
+        m_audibleInstrumentTrackIds = std::move(audibleTrackIds);
+        m_audibleInstrumentTrackIdsChanged.notify();
     }
 
     updateAuxMuteStates();

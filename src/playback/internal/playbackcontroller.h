@@ -105,6 +105,8 @@ public:
     muse::Ret reloadPlaybackCache() override;
 
     const InstrumentTrackIdMap& instrumentTrackIdMap() const override;
+    const engraving::InstrumentTrackIdSet& audibleInstrumentTrackIds() const override;
+    muse::async::Notification audibleInstrumentTrackIdsChanged() const override;
     const AuxTrackIdMap& auxTrackIdMap() const override;
 
     muse::async::Channel<muse::audio::TrackId> trackAdded() const override;
@@ -285,6 +287,8 @@ private:
     muse::async::Asyncable m_seqAsyncReceiver; //! HACK - see PlaybackController::setupTracks
 
     InstrumentTrackIdMap m_instrumentTrackIdMap;
+    engraving::InstrumentTrackIdSet m_audibleInstrumentTrackIds;
+    muse::async::Notification m_audibleInstrumentTrackIdsChanged;
     AuxTrackIdMap m_auxTrackIdMap;
 
     std::unordered_map<engraving::InstrumentTrackId, AutomationEnvelopes> m_automationEnvelopesCache; // only tracks with automation

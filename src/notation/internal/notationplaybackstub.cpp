@@ -80,6 +80,11 @@ const muse::mpe::PlaybackData& NotationPlaybackStub::trackPlaybackData(const eng
     return dummy;
 }
 
+PitchSet NotationPlaybackStub::soundingPitches(muse::audio::secs_t, const engraving::InstrumentTrackIdSet&) const
+{
+    return {};
+}
+
 void NotationPlaybackStub::triggerEventsForItems(const std::vector<const EngravingItem*>&, muse::mpe::duration_t, bool)
 {
 }

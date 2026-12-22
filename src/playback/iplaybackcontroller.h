@@ -100,6 +100,8 @@ public:
 
     using InstrumentTrackIdMap = std::unordered_map<engraving::InstrumentTrackId, muse::audio::TrackId>;
     virtual const InstrumentTrackIdMap& instrumentTrackIdMap() const = 0;
+    virtual const engraving::InstrumentTrackIdSet& audibleInstrumentTrackIds() const = 0;
+    virtual muse::async::Notification audibleInstrumentTrackIdsChanged() const = 0;
 
     using AuxTrackIdMap = std::map<muse::audio::aux_channel_idx_t, muse::audio::TrackId>;
     virtual const AuxTrackIdMap& auxTrackIdMap() const = 0;

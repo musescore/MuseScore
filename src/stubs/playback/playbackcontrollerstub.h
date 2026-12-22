@@ -66,6 +66,8 @@ public:
     muse::Ret reloadPlaybackCache() override;
 
     const InstrumentTrackIdMap& instrumentTrackIdMap() const override;
+    const engraving::InstrumentTrackIdSet& audibleInstrumentTrackIds() const override;
+    muse::async::Notification audibleInstrumentTrackIdsChanged() const override;
     const AuxTrackIdMap& auxTrackIdMap() const override;
 
     muse::async::Channel<muse::audio::TrackId> trackAdded() const override;
