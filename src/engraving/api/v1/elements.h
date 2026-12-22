@@ -2062,18 +2062,18 @@ class Measure : public MeasureBase
 
     /// \brief Measure number, counting from 1.
     /// Number of this measure in the score counting from 1, i.e.
-    /// for the first measure its \p measureNumber value will be equal to 1.
+    /// for the first measure its \p number value will be equal to 1.
     /// User-visible measure number can be calculated as
     /// \code
-    /// measure.measureNumber + measure.measureNumberOffset
+    /// measure.number + measure.measureNumberOffset
     /// \endcode
     /// where \p measure is the relevant \ref Measure object.
     /// \since MuseScore 4.8
     /// \see Measure::measureNumberOffset
-    Q_PROPERTY(int measureNumber READ measureNumber)
-    /// \brief Compatibility alias for \ref measureNumber. Do not use in new code.
+    Q_PROPERTY(int number READ number)
+    /// \brief Compatibility alias for \ref number. Do not use in new code.
     /// \since MuseScore 4.6
-    Q_PROPERTY(int no READ measureNumber)
+    Q_PROPERTY(int no READ number)
 
     /// \brief The measure number offset of this measure.
     /// \since MuseScore 4.8
@@ -2127,7 +2127,7 @@ public:
     mu::engraving::Measure* measure() { return toMeasure(e); }
     const mu::engraving::Measure* measure() const { return toMeasure(e); }
 
-    int measureNumber() { return measure()->measureNumber(); }
+    int number() { return measure()->measureNumber(); }
 
     bool showsMeasureNumberInAutoMode() { return measure()->showMeasureNumberInAutoMode(); }
 
