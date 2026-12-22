@@ -2111,6 +2111,48 @@ TEST_F(Mnx_UnitTests, instrumentChangeWaitsForTupletOfRests)
     expectPerformer(doc, { { 0, 0, 0 }, { 1, 0, mnx::FractionValue(1, 4) } });
 }
 
+TEST_F(Mnx_UnitTests, instrumentChangeWaitsForOverlappingTupletsOfRests)
+{
+    // The upper voice's triplet of quarter rests fills the first half; the lower voice's fills beats 2-3.
+    // The change is on the upper triplet's first rest, so it moves past both, to beat 4.
+    const std::vector<std::string> rests = { restEvent("quarter"), restEvent("quarter"), restEvent("quarter") };
+    const std::string upper = sequence(tupletItem("quarter", 2, R"({ "base": "quarter" })", 3, rests) + ", "
+                                       + restEvent("half"));
+    const std::string lower = sequence(restEvent("quarter") + ", "
+                                       + tupletItem("quarter", 2, R"({ "base": "quarter" })", 3, rests) + ", "
+                                       + quarterEvents("C", 4, 1));
+    std::unique_ptr<MasterScore> score = scoreFromMnx(singleStaffMnx({ sequencesArray({ upper, lower }), quarterSequences() }),
+                                                      u"<instruments>/overlappingRestTuplets.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 0, Fraction(1, 6)), "piccolo"));
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 0, mnx::FractionValue(3, 4) } });
+}
+
+TEST_F(Mnx_UnitTests, instrumentChangeStopsBeforeTupletOfRestsThatChordStartsWithin)
+{
+    // As above, but the upper voice has a quarter note on beat 3, inside the lower triplet. The change
+    // moves past the upper triplet only.
+    const std::vector<std::string> rests = { restEvent("quarter"), restEvent("quarter"), restEvent("quarter") };
+    const std::string upper = sequence(tupletItem("quarter", 2, R"({ "base": "quarter" })", 3, rests) + ", "
+                                       + quarterEvents("C", 5, 1) + ", " + restEvent("quarter"));
+    const std::string lower = sequence(restEvent("quarter") + ", "
+                                       + tupletItem("quarter", 2, R"({ "base": "quarter" })", 3, rests) + ", "
+                                       + quarterEvents("C", 4, 1));
+    std::unique_ptr<MasterScore> score = scoreFromMnx(singleStaffMnx({ sequencesArray({ upper, lower }), quarterSequences() }),
+                                                      u"<instruments>/chordInRestTuplet.mnx");
+    ASSERT_TRUE(score);
+    setFirstInstrument(score->parts().front(), "flute");
+    ASSERT_TRUE(addInstrumentChange(score.get(), tickAt(score.get(), 0, Fraction(1, 6)), "piccolo"));
+
+    mnx::Document doc = exportValidMnx(score.get());
+    ASSERT_EQ(doc.parts().size(), size_t(2));
+    expectPerformer(doc, { { 0, 0, 0 }, { 1, 0, mnx::FractionValue(1, 2) } });
+}
+
 TEST_F(Mnx_UnitTests, hiddenClefIsNotWrittenAgainInNextMeasure)
 {
     // Measure 2 starts with an invisible bass clef.

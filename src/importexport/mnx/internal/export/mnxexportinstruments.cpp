@@ -237,15 +237,22 @@ std::string MnxExporter::splitPartId(const Part* part, const SplitPart& split, s
 
 // In MNX, a performer's parts may overlap in any way, but a performer whose parts overlap cannot have
 // instrumentChanges. We want instrumentChanges wherever possible, because import needs them to make one
-// part again. So this function moves a change, if it can, to where the parts do not overlap: a change
-// under a held note, tuplet or tremolo moves to its end, and so does one inside a tuplet of rests, unless
-// another chord starts before the tuplet ends. A measure repeat stays in the MNX part that holds
-// the measures it repeats, so a change at or inside a repeat, or inside the measures it repeats, moves to
-// the end of the repeat.
+// part again. So this function moves a change, if it can, to where the parts do not overlap.
 //
-// That fails if another chord starts before the held one ends. The parts then overlap wherever the
-// change goes, and the performer is written without instrumentChanges. A chord that starts exactly where
-// the held one ends is not an overlap.
+// A held note, tuplet or tremolo cannot be split between two MNX parts, whether it holds notes or only
+// rests. One that crosses the change stays whole in the outgoing part, so the change moves to its end.
+// A measure repeat stays in the MNX part that holds the measures it repeats, so a change at or inside a
+// repeat, or inside the measures it repeats, moves to the end of the repeat.
+//
+// A chord that starts at or after the change must stay in the incoming part, because moving it would
+// change the instrument it sounds on. Rests do not sound, so they may move into the outgoing part. When
+// keeping a unit whole would carry the change past the start of such a chord, the result depends on
+// what the unit holds:
+// - A unit with notes cannot be dropped. The parts overlap wherever the change goes, so this function
+//   returns nullopt and the performer is written without instrumentChanges.
+// - A tuplet of only rests is dropped instead, because the instrumentChanges matter more. The change
+//   stays where it is, and import skips the tuplet.
+// A chord that starts exactly where a unit ends is not an overlap.
 std::optional<Fraction> MnxExporter::instrumentChangeTick(const Part* part, const Fraction& tick) const
 {
     const Measure* measure = m_score->tick2measure(tick);
@@ -311,17 +318,25 @@ std::optional<Fraction> MnxExporter::instrumentChangeTick(const Part* part, cons
     if (overlaps) {
         return std::nullopt;
     }
-    // A tuplet of rests cannot be split between two MNX parts either.
-    Fraction restsUntil = heldUntil;
-    for (const MnxTickRange& range : restTuplets) {
-        if (range.from < heldUntil && range.to > restsUntil) {
-            restsUntil = range.to;
+    // The units with notes that cross the change all end by heldUntil, so they need one step. Tuplets of
+    // rests may then carry the change further, each past the next one its end falls in. Rather than
+    // pass the start of a chord, the change stops, and the tuplet it falls in is dropped.
+    Fraction changeTick = heldUntil;
+    while (true) {
+        Fraction restsUntil = changeTick;
+        for (const MnxTickRange& range : restTuplets) {
+            if (range.from < changeTick && range.to > restsUntil) {
+                restsUntil = range.to;
+            }
         }
+        const bool restsOverlap = std::any_of(sounding.begin(), sounding.end(), [&](const MnxTickRange& range) {
+            return range.from >= changeTick && range.from < restsUntil;
+        });
+        if (restsUntil == changeTick || restsOverlap) {
+            return changeTick;
+        }
+        changeTick = restsUntil;
     }
-    const bool restsOverlap = std::any_of(sounding.begin(), sounding.end(), [&](const MnxTickRange& range) {
-        return range.from >= heldUntil && range.from < restsUntil;
-    });
-    return restsOverlap ? heldUntil : restsUntil;
 }
 
 //---------------------------------------------------------
