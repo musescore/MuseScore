@@ -108,29 +108,29 @@ void StaffTreeItem::setLinkedStaffTitles(const QStringList& titles)
     updateAccessibleTitle();
 }
 
-const StaffTreeItem::LinkLines& StaffTreeItem::linkLines() const
+QVariantMap LinkIndicator::toMap() const
 {
-    return m_linkLines;
+    return { { "up", up }, { "down", down }, { "showsIcon", showsIcon }, { "dimmed", dimmed } };
 }
 
-QVariantMap StaffTreeItem::linkLinesMap() const
+const LinkIndicator& StaffTreeItem::linkIndicator() const
 {
-    return {
-        { "up", m_linkLines.up },
-        { "down", m_linkLines.down },
-        { "showsIcon", m_linkLines.showsIcon },
-        { "dimmed", m_linkLines.dimmed },
-    };
+    return m_linkIndicator;
 }
 
-void StaffTreeItem::setLinkLines(const LinkLines& lines)
+QVariantMap StaffTreeItem::linkIndicatorMap() const
 {
-    if (m_linkLines == lines) {
+    return m_linkIndicator.toMap();
+}
+
+void StaffTreeItem::setLinkIndicator(const LinkIndicator& indicator)
+{
+    if (m_linkIndicator == indicator) {
         return;
     }
 
-    m_linkLines = lines;
-    emit linkLinesChanged();
+    m_linkIndicator = indicator;
+    emit linkIndicatorChanged();
 }
 
 void StaffTreeItem::collectRemoval(INotationParts::ItemsRemoval& removal) const

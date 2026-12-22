@@ -205,6 +205,11 @@ protected:
         return static_cast<StaffTreeItem*>(m_partItem->childAtRow(row));
     }
 
+    static QString key(const StaffTreeItem* staff)
+    {
+        return staff->id().toQString();
+    }
+
     IDList childIds() const
     {
         IDList ids;
@@ -670,45 +675,28 @@ TEST_F(InstrumentsScene_PartTreeItemTests, StaffLinks)
     EXPECT_EQ(second->accessibleTitle(), second->title());
 
     // [THEN] The linked staves show their icons, without lines
-    EXPECT_TRUE(first->linkLines().showsIcon);
-    EXPECT_FALSE(second->linkLines().showsIcon);
-    EXPECT_TRUE(third->linkLines().showsIcon);
-
-    for (const StaffTreeItem* item : { first, second, third }) {
-        EXPECT_FALSE(item->linkLines().up);
-        EXPECT_FALSE(item->linkLines().down);
-        EXPECT_FALSE(item->linkLines().dimmed);
-    }
-
-    // [WHEN] The staff between them is hovered
-    m_partItem->setHoveredStaffId(second->id().toQString());
-
-    // [THEN] Nothing changes: it isn't linked
-    EXPECT_FALSE(first->linkLines().down);
+    EXPECT_EQ(first->linkIndicator(), (LinkIndicator { .showsIcon = true }));
+    EXPECT_EQ(second->linkIndicator(), (LinkIndicator {}));
+    EXPECT_EQ(third->linkIndicator(), (LinkIndicator { .showsIcon = true }));
 
     // [WHEN] The first staff is selected
     first->setIsSelected(true);
 
-    // [THEN] A line joins the linked staves, through the staff between them
-    EXPECT_FALSE(first->linkLines().up);
-    EXPECT_TRUE(first->linkLines().down);
-    EXPECT_TRUE(second->linkLines().up);
-    EXPECT_TRUE(second->linkLines().down);
-    EXPECT_TRUE(third->linkLines().up);
-    EXPECT_FALSE(third->linkLines().down);
-
-    EXPECT_TRUE(first->linkLines().showsIcon);
-    EXPECT_TRUE(third->linkLines().showsIcon);
+    // [THEN] A line joins the linked staves, through the dimmed staff between them
+    EXPECT_EQ(first->linkIndicator(), (LinkIndicator { .down = true, .showsIcon = true }));
+    EXPECT_EQ(second->linkIndicator(), (LinkIndicator { .up = true, .down = true, .dimmed = true }));
+    EXPECT_EQ(third->linkIndicator(), (LinkIndicator { .up = true, .showsIcon = true }));
 
     // [WHEN] It's deselected
     first->setIsSelected(false);
 
     // [THEN] The line is gone
-    EXPECT_FALSE(first->linkLines().down);
-    EXPECT_FALSE(second->linkLines().up);
+    EXPECT_EQ(first->linkIndicator(), (LinkIndicator { .showsIcon = true }));
+    EXPECT_EQ(second->linkIndicator(), (LinkIndicator {}));
+    EXPECT_EQ(third->linkIndicator(), (LinkIndicator { .showsIcon = true }));
 }
 
-TEST_F(InstrumentsScene_PartTreeItemTests, LinkLines_HoverOverSelection)
+TEST_F(InstrumentsScene_PartTreeItemTests, LinkIndicators_TwoGroups)
 {
     // [GIVEN] Four staves: the 1st linked with the 3rd, the 2nd with the 4th
     const Part* part = addPart(4);
@@ -729,28 +717,20 @@ TEST_F(InstrumentsScene_PartTreeItemTests, LinkLines_HoverOverSelection)
     // [GIVEN] The 2nd staff is selected
     second->setIsSelected(true);
 
-    // [WHEN] The 1st staff is hovered
-    m_partItem->setHoveredStaffId(first->id().toQString());
+    // [THEN] The 1st staff's group lines (shown on hovering it) pass through the 2nd staff, hiding its icon;
+    // the other group is dimmed
+    EXPECT_EQ(m_partItem->linkIndicators().value(key(first)).toMap(), (QVariantMap {
+        { key(first), LinkIndicator { .down = true, .showsIcon = true }.toMap() },
+        { key(second), LinkIndicator { .up = true, .down = true, .dimmed = true }.toMap() },
+        { key(third), LinkIndicator { .up = true, .showsIcon = true }.toMap() },
+        { key(fourth), LinkIndicator { .showsIcon = true, .dimmed = true }.toMap() },
+    }));
 
-    // [THEN] The hovered staff's group is shown: its line passes through the 2nd staff, hiding its icon
-    EXPECT_TRUE(first->linkLines().down);
-    EXPECT_FALSE(second->linkLines().showsIcon);
-
-    // [THEN] The other group's icons are dimmed
-    EXPECT_TRUE(fourth->linkLines().showsIcon);
-    EXPECT_TRUE(fourth->linkLines().dimmed);
-    EXPECT_FALSE(first->linkLines().dimmed);
-    EXPECT_FALSE(third->linkLines().dimmed);
-
-    // [WHEN] The hover ends
-    m_partItem->setHoveredStaffId(QString());
-
-    // [THEN] The selected staff's group is shown instead
-    EXPECT_FALSE(first->linkLines().down);
-    EXPECT_TRUE(first->linkLines().dimmed);
-    EXPECT_TRUE(fourth->linkLines().up);
-    EXPECT_FALSE(fourth->linkLines().dimmed);
-    EXPECT_FALSE(third->linkLines().showsIcon);
+    // [THEN] The selected staff's group is shown: its line passes through the 3rd staff, the 1st group is dimmed
+    EXPECT_EQ(first->linkIndicator(), (LinkIndicator { .showsIcon = true, .dimmed = true }));
+    EXPECT_EQ(second->linkIndicator(), (LinkIndicator { .down = true, .showsIcon = true }));
+    EXPECT_EQ(third->linkIndicator(), (LinkIndicator { .up = true, .down = true, .dimmed = true }));
+    EXPECT_EQ(fourth->linkIndicator(), (LinkIndicator { .up = true, .showsIcon = true }));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, ReplaceInstrument)

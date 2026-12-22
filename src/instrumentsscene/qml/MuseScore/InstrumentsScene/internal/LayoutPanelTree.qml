@@ -68,7 +68,7 @@ Item {
 
         function updateHoveredItem() {
             if (!treeHover.hovered) {
-                prv.setHoveredItem(null)
+                sharedRowCtx.hoveredItem = null
                 sharedRowCtx.hoveredGroupHeader = null
                 return
             }
@@ -77,30 +77,10 @@ Item {
             const cell = layoutPanelTreeView.cellAtPosition(position, true)
             const delegate = layoutPanelTreeView.itemAtCell(cell) as LayoutPanelRowDelegate
             const delegatePosition = delegate?.mapFromItem(layoutPanelTreeView.contentItem, position)
-            prv.setHoveredItem(delegate?.contentContains(delegatePosition) ? delegate.item : null)
+            sharedRowCtx.hoveredItem = delegate?.contentContains(delegatePosition) ? delegate.item : null
 
             const groupedDelegate = delegate as LayoutPanelGroupedRowDelegate
             sharedRowCtx.hoveredGroupHeader = groupedDelegate?.groupHeaderAt(delegatePosition) ?? null
-        }
-
-        function setHoveredItem(item) {
-            if (sharedRowCtx.hoveredItem === item) {
-                return
-            }
-
-            const oldStaff = sharedRowCtx.hoveredItem as StaffTreeItem
-            const oldPart = oldStaff?.parentItem as PartTreeItem
-            if (oldPart && oldPart.hoveredStaffId === oldStaff.id) {
-                oldPart.hoveredStaffId = ""
-            }
-
-            sharedRowCtx.hoveredItem = item
-
-            const staff = item as StaffTreeItem
-            const part = staff?.parentItem as PartTreeItem
-            if (part) {
-                part.hoveredStaffId = staff.id
-            }
         }
 
         function updateDropTarget(position) {

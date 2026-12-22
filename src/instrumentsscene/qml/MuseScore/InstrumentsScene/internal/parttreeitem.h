@@ -22,7 +22,10 @@
 
 #pragma once
 
+#include <QVariantMap>
+
 #include "abstractlayoutpaneltreeitem.h"
+#include "stafftreeitem.h"
 
 #include "async/asyncable.h"
 #include "modularity/ioc.h"
@@ -34,14 +37,12 @@ class LinkedObjects;
 }
 
 namespace mu::instrumentsscene {
-class StaffTreeItem;
-
 class PartTreeItem : public AbstractLayoutPanelTreeItem, public muse::Contextable, public muse::async::Asyncable
 {
     Q_OBJECT
 
     Q_PROPERTY(mu::instrumentsscene::PartTreeItem * sharedGroupHeader READ sharedGroupHeader NOTIFY parentItemChanged)
-    Q_PROPERTY(QString hoveredStaffId READ hoveredStaffId WRITE setHoveredStaffId NOTIFY hoveredStaffIdChanged FINAL)
+    Q_PROPERTY(QVariantMap linkIndicators READ linkIndicators NOTIFY linkIndicatorsChanged FINAL)
 
     QML_ELEMENT;
     QML_UNCREATABLE("Must be created in C++ only")
@@ -76,15 +77,14 @@ public:
 
     void updateStaffLinks();
 
-    QString hoveredStaffId() const;
-    void setHoveredStaffId(const QString& staffId);
+    QVariantMap linkIndicators() const;
 
     Q_INVOKABLE QString instrumentId() const;
     Q_INVOKABLE void replaceInstrument();
     Q_INVOKABLE void resetAllFormatting();
 
 signals:
-    void hoveredStaffIdChanged();
+    void linkIndicatorsChanged();
 
 protected:
     void listenVisibilityChanged();
@@ -99,7 +99,10 @@ private:
     };
 
     std::vector<StaffRow> staffRows() const;
-    void updateLinkLines();
+    static std::vector<LinkIndicator> staffLinkIndicators(const std::vector<StaffRow>& rows,
+                                                          const mu::engraving::LinkedObjects* activeLinks);
+    void updateStaffLinkIndicators();
+    void updateStaffLinkIndicators(const std::vector<StaffRow>& rows);
 
     PartTreeItem* groupToJoin(const AbstractLayoutPanelTreeItem* dragged) const;
 
@@ -110,6 +113,6 @@ private:
     const notation::Part* m_part = nullptr;
     bool m_ignoreVisibilityChange = true;
     bool m_partExists = false;
-    muse::ID m_hoveredStaffId;
+    QVariantMap m_linkIndicators;
 };
 }
