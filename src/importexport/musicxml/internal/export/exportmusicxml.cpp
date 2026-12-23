@@ -72,6 +72,7 @@
 #include "engraving/dom/glissando.h"
 #include "engraving/dom/gradualtempochange.h"
 #include "engraving/dom/guitarbend.h"
+#include "engraving/dom/groups.h"
 #include "engraving/dom/hairpin.h"
 #include "engraving/dom/hammeronpulloff.h"
 #include "engraving/dom/harmonicmark.h"
@@ -3826,6 +3827,8 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
     int bln = -1;   // beam level next chord or rest
     BeamMode bmc = BeamMode::AUTO; // beam mode current chord or rest
     BeamMode bmn = BeamMode::AUTO; // beam mode next chord or rest
+    const ChordRest* prevCr = idx > 0 ? elements[idx - 1] : nullptr;
+    const ChordRest* nextCr = nullptr;
     // find beam level previous chord or rest
     for (size_t i = idx - 1; blp == -1 && i != muse::nidx; --i) {
         const ChordRest* crst = elements[i];
@@ -3839,12 +3842,17 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
         const ChordRest* crst = elements[i];
         bln = crst->beams();
         bmn = crst->beamMode();
+        nextCr = crst;
+    }
+    if (bmc == BeamMode::AUTO) {
+        bmc = Groups::baseBeamMode(cr, prevCr);
+    }
+    if (bmn == BeamMode::AUTO && nextCr) {
+        bmn = Groups::baseBeamMode(nextCr, cr);
     }
     // find beam type and write
     for (int i = 1; i <= blc; ++i) {
         String text;
-        // TODO: correctly handle Beam::Mode::AUTO
-        // when equivalent to BEGIN32 or BEGIN64
         if ((blp < i && bln >= i)
             || (bmc == BeamMode::BEGIN16 && i > 1)
             || (bmc == BeamMode::BEGIN32 && i > 2)) {
