@@ -5245,13 +5245,13 @@ void MusicXmlParserDirection::bracket(const String& type, const int number,
             if (lineEnd == "up") {
                 textLine->setBeginHookType(HookType::HOOK_90);
                 if (placement() == u"above") {
-                    textLine->setEndHookHeight(-1 * textLine->endHookHeight());
+                    textLine->setBeginHookHeight(-1 * textLine->beginHookHeight());
                     textLine->setPropertyFlags(Pid::END_HOOK_HEIGHT, PropertyFlags::UNSTYLED);
                 }
             } else if (lineEnd == "down") {
                 textLine->setBeginHookType(HookType::HOOK_90);
                 if (placement() == u"below") {
-                    textLine->setEndHookHeight(-1 * textLine->endHookHeight());
+                    textLine->setBeginHookHeight(-1 * textLine->beginHookHeight());
                     textLine->setPropertyFlags(Pid::END_HOOK_HEIGHT, PropertyFlags::UNSTYLED);
                 }
             } else if (lineEnd == "both") {
