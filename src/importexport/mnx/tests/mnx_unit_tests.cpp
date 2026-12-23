@@ -29,6 +29,7 @@
 #include <variant>
 #include <vector>
 
+#include "engraving/dom/accidental.h"
 #include "engraving/dom/bracketitem.h"
 #include "engraving/dom/breath.h"
 #include "engraving/dom/chord.h"
@@ -51,6 +52,7 @@
 #include "engraving/dom/staff.h"
 #include "engraving/dom/stafftext.h"
 #include "engraving/dom/stafftype.h"
+#include "engraving/dom/stem.h"
 #include "engraving/dom/tempotext.h"
 #include "engraving/dom/tuplet.h"
 #include "engraving/editing/editstaffbrackets.h"
@@ -1408,6 +1410,66 @@ TEST_F(Mnx_UnitTests, noteheadsAndEnclosuresRoundTrip)
 
     std::unique_ptr<MasterScore> roundTrip(importMnxFromJson(json, u"<noteheads>/roundtrip.mnx"));
     ASSERT_TRUE(roundTrip);
+    expectImported(roundTrip.get());
+}
+
+TEST_F(Mnx_UnitTests, emptyNoteheadsRoundTripAsHiddenNotes)
+{
+    // The second note has its accidental hidden explicitly. The third leaves it to the reader.
+    const std::string sequences
+        =
+            R"([{"content":[
+        {"duration":{"base":"quarter"},"notes":[{"pitch":{"step":"C","octave":5}}]},
+        {"duration":{"base":"quarter"},"notes":[{"pitch":{"step":"G","octave":4,"alter":1},
+            "accidentalDisplay":{"show":false,"force":true},"notehead":{"shape":"custom","glyph":"noteheadNull"}}]},
+        {"duration":{"base":"quarter"},"notes":[{"pitch":{"step":"F","octave":4,"alter":1},
+            "notehead":{"shape":"diamond","glyph":"noteheadNull"}}]},
+        {"duration":{"base":"quarter"},"rest":{}}
+    ]}])";
+
+    auto expectImported = [](MasterScore* score) {
+        std::vector<const Note*> notes;
+        for (const Segment* seg = score->firstMeasure()->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
+            if (seg->element(0) && seg->element(0)->isChord()) {
+                notes.push_back(toChord(seg->element(0))->upNote());
+            }
+        }
+        ASSERT_EQ(notes.size(), size_t(3));
+        EXPECT_TRUE(notes[0]->visible());
+        EXPECT_FALSE(notes[1]->visible());
+        EXPECT_EQ(notes[1]->headGroup(), NoteHeadGroup::HEAD_NORMAL);
+        EXPECT_FALSE(notes[2]->visible());
+        EXPECT_EQ(notes[2]->headGroup(), NoteHeadGroup::HEAD_DIAMOND);
+        for (const size_t i : { 1, 2 }) {
+            ASSERT_TRUE(notes[i]->accidental());
+            EXPECT_FALSE(notes[i]->accidental()->visible());
+            ASSERT_TRUE(notes[i]->chord()->stem());
+            EXPECT_TRUE(notes[i]->chord()->stem()->visible());
+        }
+    };
+
+    std::unique_ptr<MasterScore> score(importMnxFromJson(singleStaffMnx({ sequences }), u"<noteheads>/empty.mnx"));
+    ASSERT_TRUE(score);
+    fixupAndLayoutScore(score.get());
+    expectImported(score.get());
+
+    const std::string json = exportMnxJson(score.get());
+    auto doc = mnx::Document::create(json.data(), json.size());
+    ASSERT_TRUE(mnx::validation::schemaValidate(doc));
+    const auto content = doc.parts()[0].measures()[0].sequences()[0].content();
+    ASSERT_EQ(content.size(), size_t(4));
+    EXPECT_FALSE(content[0].get<mnx::sequence::Event>().notes()->at(0).notehead());
+    for (const size_t i : { 1, 2 }) {
+        const auto note = content[i].get<mnx::sequence::Event>().notes()->at(0);
+        ASSERT_TRUE(note.notehead());
+        EXPECT_EQ(note.notehead()->glyph(), std::optional<std::string>("noteheadNull"));
+        ASSERT_TRUE(note.accidentalDisplay());
+        EXPECT_FALSE(note.accidentalDisplay()->show());
+    }
+
+    std::unique_ptr<MasterScore> roundTrip(importMnxFromJson(json, u"<noteheads>/emptyRoundTrip.mnx"));
+    ASSERT_TRUE(roundTrip);
+    fixupAndLayoutScore(roundTrip.get());
     expectImported(roundTrip.get());
 }
 
@@ -3391,4 +3453,42 @@ TEST_F(Mnx_UnitTests, importSkipsMusicOfInactivePart)
         EXPECT_FALSE(segment->findAnnotation(ElementType::STAFF_TEXT, 0, 3));
     }
     EXPECT_TRUE(score->sanityCheck());
+}
+
+TEST_F(Mnx_UnitTests, importPutsMarkingsOnNoteLessThanATickAway)
+{
+    // The notes are at 0, 1/12, 1/6 and 1/4. 341/4096 and 683/4096 are less than half a tick from two of them, and
+    // 1/5 is not near any.
+    const std::string notes = tupletItem("quarter", 1, R"({ "base": "eighth" })", 3,
+                                         { noteEvent("eighth", "C", 5), noteEvent("eighth", "D", 5), noteEvent("eighth", "E", 5) })
+                              + ", " + quarterEvents("C", 5, 3);
+    const std::string markings
+        =
+            R"("dynamics": [
+        { "type": "immediate", "value": "f", "position": { "fraction": [683, 4096] } },
+        { "type": "immediate", "value": "p", "position": { "fraction": [1, 5] } },
+        { "type": "gradual", "wedgeType": "increasing", "position": { "fraction": [341, 4096] },
+          "end": { "measure": "m1", "position": { "fraction": [683, 4096] } } } ],
+        "text": [ { "type": "general", "text": [ { "text": "solo" } ], "position": { "fraction": [341, 4096] } } ], )";
+    std::unique_ptr<MasterScore> score = scoreFromMnx(twoPartMnx(1, measureOf(notes, TREBLE + markings), restMeasure(TREBLE), {}),
+                                                      u"<positions>/nearNotes.mnx");
+    ASSERT_TRUE(score);
+    EXPECT_EQ(textsAt<Dynamic>(score.get(), Fraction(1, 6)).size(), size_t(1));
+    EXPECT_EQ(textsAt<Dynamic>(score.get(), Fraction(1, 5)).size(), size_t(1));
+    EXPECT_EQ(textsAt<StaffText>(score.get(), Fraction(1, 12)).size(), size_t(1));
+
+    std::vector<const Hairpin*> hairpins;
+    for (const auto& [tick, spanner] : score->spanner()) {
+        if (spanner->isHairpin()) {
+            hairpins.push_back(toHairpin(spanner));
+        }
+    }
+    ASSERT_EQ(hairpins.size(), size_t(1));
+    EXPECT_EQ(hairpins[0]->tick(), Fraction(1, 12));
+    EXPECT_EQ(hairpins[0]->tick2(), Fraction(1, 6));
+
+    const Measure* measure = score->firstMeasure();
+    for (const Segment* segment = measure->first(SegmentType::Duration); segment; segment = segment->next(SegmentType::Duration)) {
+        EXPECT_GT(segment->ticks().ticks(), 0) << "at " << segment->rtick().toString().toStdString();
+    }
 }

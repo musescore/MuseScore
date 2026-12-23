@@ -56,6 +56,7 @@
 #include "engraving/dom/tuplet.h"
 #include "engraving/dom/utils.h"
 #include "engraving/editing/transpose.h"
+#include "engraving/types/symnames.h"
 
 #include "internal/shared/mnxtypesconv.h"
 #include "log.h"
@@ -71,7 +72,9 @@ namespace mu::iex::mnxio {
 static void exportAccidentalDetails(mnx::sequence::Note& mnxNote, const Note* note)
 {
     if (Accidental* acc = note->accidental()) {
-        bool force = acc->role() == AccidentalRole::USER;
+        // A reader would show the accidental of a note with an empty head, so one that is hidden with its note is forced.
+        const bool hiddenWithNote = !note->visible() && !acc->visible();
+        const bool force = acc->role() == AccidentalRole::USER || hiddenWithNote;
         const AccidentalBracket bracket = acc->bracket();
         if (force || bracket != AccidentalBracket::NONE) {
             auto accDisp = mnxNote.ensure_accidentalDisplay(acc->visible());
@@ -124,7 +127,7 @@ static void exportEnclosure(MnxItem& mnxItem, const EngravingItem* item)
 
 //---------------------------------------------------------
 //   exportNotehead
-//   export a notehead that differs from the one a reader would choose
+//   export a notehead that is hidden or differs from the one a reader would choose
 //---------------------------------------------------------
 
 // MnxItem is an MNX note or kit note.
@@ -135,6 +138,12 @@ static void exportNotehead(MnxItem& mnxItem, const Note* note, NoteHeadGroup def
 {
     const NoteHeadGroup group = note->headGroup();
     const NoteHeadType type = note->headType();
+    if (!note->visible()) {
+        // MNX cannot hide a note, but it can give it an empty head.
+        const mnx::NoteheadShape hiddenShape = toMnxNotehead(group, SymId::noSym, false).first;
+        mnxItem.ensure_notehead(hiddenShape).set_glyph(SymNames::nameForSymId(SymId::noteheadNull).ascii());
+        return;
+    }
     if (group == defaultGroup && type == NoteHeadType::HEAD_AUTO) {
         return;
     }

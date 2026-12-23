@@ -250,6 +250,9 @@ private:
     engraving::Note* mnxNoteIdToNote(const std::string& noteId);
     static void setAndStyleProperty(engraving::EngravingObject* e, engraving::Pid id, engraving::PropertyValue v);
     engraving::Fraction mnxMeasurePosToTick(const mnx::MeasureRhythmicPosition& measPos);
+    // The tick of a position in a measure whose music has been imported. A position less than
+    // half a tick from an existing segment, or from the end of the measure, gets the tick of that segment or end.
+    static engraving::Fraction positionToTick(const engraving::Measure* measure, const mnx::FractionValue& position);
     std::optional<engraving::track_idx_t> resolveVoiceTrack(const mnx::part::Measure& mnxMeasure, engraving::staff_idx_t staffIdx,
                                                             const std::string& mnxVoiceId);
 

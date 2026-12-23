@@ -70,6 +70,7 @@
 #include "engraving/dom/volta.h"
 #include "engraving/editing/editmeasurerepeat.h"
 #include "engraving/editing/transaction/transaction.h"
+#include "engraving/types/symnames.h"
 
 #ifdef MNXDOM_SYSTEM
 #include <mnxdom/mnxdom.h>
@@ -571,6 +572,12 @@ static void importNotehead(const mnx::sequence::NoteBase& mnxNote, Note* note)
     const NoteHeadGroup group = toMuseScoreNoteHeadGroup(mnxNotehead->shape());
     const NoteHeadType autoType = note->chord()->durationType().headType();
     if (const auto glyph = mnxNotehead->glyph()) {
+        if (SymNames::symIdByName(glyph.value()) == SymId::noteheadNull) {
+            // MuseScore has no empty head. A hidden note keeps its stem, beam and articulations.
+            note->setHeadGroup(group);
+            note->setVisible(false);
+            return;
+        }
         // The glyph names the head exactly, including a head type other than the duration's.
         if (const auto head = findMuseScoreNoteHead(glyph.value(), group, autoType)) {
             note->setHeadGroup(head->first);
@@ -1499,7 +1506,7 @@ void MnxImporter::createHairpin(const mnx::part::DynamicGradual& mnxHairpin, Seg
         return;
     }
 
-    Fraction endTick = targetMeasure->tick() + toMuseScoreFraction(mnxHairpin.end().position().fraction());
+    Fraction endTick = positionToTick(targetMeasure, mnxHairpin.end().position().fraction());
     // A hairpin never reaches into the music of the next instrument.
     const InstrumentRun* run = instrumentRunAt(mnxPart, segment->tick());
     if (run && run->to && endTick > run->to.value()) {
@@ -1572,6 +1579,34 @@ std::optional<track_idx_t> MnxImporter::resolveVoiceTrack(const mnx::part::Measu
 }
 
 //---------------------------------------------------------
+//   positionToTick
+//   Convert a position in a measure to an absolute tick, using an existing segment where there is one.
+//---------------------------------------------------------
+
+Fraction MnxImporter::positionToTick(const Measure* measure, const mnx::FractionValue& position)
+{
+    const Fraction rTick = toMuseScoreFraction(position);
+    // Segment lengths are exact fractions, but some code converts them to integer ticks with Fraction::ticks(), which
+    // rounds to the nearest tick. There are 480 ticks per quarter note (Constants::DIVISION). Where the distance between
+    // two positions converts to 0 ticks (less than half a tick), a segment at each would leave the first one with no
+    // length in that code.
+    Fraction result = rTick;
+    std::optional<Fraction> closest;
+    const auto consider = [&](const Fraction& candidate) {
+        const Fraction distance = (rTick - candidate).absValue();
+        if (distance.ticks() == 0 && (!closest || distance < closest.value())) {
+            closest = distance;
+            result = candidate;
+        }
+    };
+    for (const Segment* segment = measure->first(SegmentType::Duration); segment; segment = segment->next(SegmentType::Duration)) {
+        consider(segment->rtick());
+    }
+    consider(measure->ticks());
+    return measure->tick() + result;
+}
+
+//---------------------------------------------------------
 //   createDynamics
 //   Create MuseScore dynamics from MNX part-measure dynamics.
 //---------------------------------------------------------
@@ -1586,11 +1621,11 @@ void MnxImporter::createDynamics(const mnx::part::Measure& mnxMeasure, Measure* 
                 continue;
             }
 
-            Fraction rTick = toMuseScoreFraction(mnxDynamic.position().fraction());
-            if (!checkPlaying(part.value(), measure->tick() + rTick, mnxDynamic)) {
+            const Fraction tick = positionToTick(measure, mnxDynamic.position().fraction());
+            if (!checkPlaying(part.value(), tick, mnxDynamic)) {
                 continue;
             }
-            Segment* s = measure->getChordRestOrTimeTickSegment(measure->tick() + rTick);
+            Segment* s = measure->getChordRestOrTimeTickSegment(tick);
 
             if (calcHasImmediateText(mnxDynamic)) {
                 createDynamic(mnxDynamic, s, part.value(), anchor.value());
@@ -1632,14 +1667,14 @@ void MnxImporter::createPositionedTexts(const mnx::part::Measure& mnxMeasure, Me
             continue;
         }
 
-        const Fraction rTick = mnxText.position() ? toMuseScoreFraction(mnxText.position()->fraction()) : Fraction(0, 1);
-        if (!checkPlaying(part.value(), measure->tick() + rTick, mnxText)) {
+        const Fraction tick = mnxText.position() ? positionToTick(measure, mnxText.position()->fraction()) : measure->tick();
+        if (!checkPlaying(part.value(), tick, mnxText)) {
             continue;
         }
         if (mnxText.type() == mnx::TextType::General) {
             // Text just where an instrument change is, such as "To Piccolo", belongs to the change.
-            InstrumentRun* run = instrumentRunAt(part.value(), measure->tick() + rTick);
-            if (run && run->textlessChange && run->from == measure->tick() + rTick) {
+            InstrumentRun* run = instrumentRunAt(part.value(), tick);
+            if (run && run->textlessChange && run->from == tick) {
                 InstrumentChange* change = run->textlessChange;
                 run->textlessChange = nullptr;
                 change->setTrack(anchor->track);
@@ -1649,7 +1684,7 @@ void MnxImporter::createPositionedTexts(const mnx::part::Measure& mnxMeasure, Me
                 continue;
             }
         }
-        Segment* segment = measure->getChordRestOrTimeTickSegment(measure->tick() + rTick);
+        Segment* segment = measure->getChordRestOrTimeTickSegment(tick);
 
         TextBase* text = nullptr;
         switch (mnxText.type()) {
@@ -1689,14 +1724,13 @@ void MnxImporter::createOttavas(const mnx::part::Measure& mnxMeasure, Measure* m
                 LOGE() << "staff idx not found for part " << part->pointer().to_string();
                 continue;
             }
-            const Fraction startTick = measure->tick() + toMuseScoreRTick(mnxOttava.position());
+            const Fraction startTick = positionToTick(measure, mnxOttava.position().fraction());
             if (!checkPlaying(part.value(), startTick, mnxOttava)) {
                 continue;
             }
             const auto mnxEndMeasure = mnxDocument().getEntityMap().get<mnx::global::Measure>(mnxOttava.end().measure());
             Measure* endMeasure = mnxMeasureToMeasure(mnxEndMeasure.calcArrayIndex());
-            const Fraction endPos = toMuseScoreFraction(mnxOttava.end().position().fraction());
-            Fraction endTick = endMeasure->tick() + endPos;
+            Fraction endTick = positionToTick(endMeasure, mnxOttava.end().position().fraction());
             // An ottava never reaches into the music of the next instrument.
             const std::optional<Fraction> instrumentEnd = instrumentRunAt(part.value(), startTick)->to;
             const bool endsWithInstrument = instrumentEnd && endTick >= instrumentEnd.value();
