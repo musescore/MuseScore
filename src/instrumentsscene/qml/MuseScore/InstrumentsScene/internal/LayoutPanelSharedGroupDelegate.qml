@@ -75,7 +75,7 @@ LayoutPanelGroupedRowDelegate {
 
         // An uncombined group can't collapse: its chevron is disabled
         isEnabled: prv.isCombined
-        isExpanded: root.expanded && prv.isCombined
+        isExpanded: root.expanded
 
         navigationPanel: root.navigationPanel
         navigationRow: root.row
