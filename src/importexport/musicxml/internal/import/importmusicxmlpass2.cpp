@@ -5238,7 +5238,7 @@ void MusicXmlParserDirection::bracket(const String& type, const int number,
             // if (placement.empty()) placement = "above";  // TODO ? set default
 
             if (!endLength.empty()) {
-                double length = endLength.toDouble();
+                double length = std::abs(endLength.toDouble());
                 textLine->setBeginHookHeight(Spatium(lineEnd == "both" ? length / 20 : length / 10));
                 textLine->setPropertyFlags(Pid::BEGIN_HOOK_HEIGHT, PropertyFlags::UNSTYLED);
             }
@@ -5307,7 +5307,7 @@ void MusicXmlParserDirection::bracket(const String& type, const int number,
             TextLine* textLine = toTextLine(sline);
 
             if (!endLength.empty()) {
-                double length = endLength.toDouble();
+                double length = std::abs(endLength.toDouble());
                 textLine->setEndHookHeight(Spatium(lineEnd == "both" ? length / 20 : length / 10));
                 textLine->setPropertyFlags(Pid::END_HOOK_HEIGHT, PropertyFlags::UNSTYLED);
             }
