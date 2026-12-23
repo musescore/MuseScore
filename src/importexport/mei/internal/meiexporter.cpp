@@ -22,6 +22,7 @@
 
 #include "meiexporter.h"
 
+#include <algorithm>
 #include <random>
 #include <vector>
 
@@ -42,6 +43,7 @@
 #include "engraving/dom/figuredbass.h"
 #include "engraving/dom/fingering.h"
 #include "engraving/dom/glissando.h"
+#include "engraving/dom/groups.h"
 #include "engraving/dom/hairpin.h"
 #include "engraving/dom/harmony.h"
 #include "engraving/dom/harppedaldiagram.h"
@@ -1155,7 +1157,7 @@ bool MeiExporter::writeBeamAndTupletEnd(bool closingBeam, bool closingTuplet, bo
 /**
  * Write a beam if the ChordRest is the first element of the beam.
  * If the ChordRest is the last, sets the closing flag to true.
- * Also set the MEI `@breaksec` on the previous element when the BeamMode is BEGIN16 or BEGIN32
+ * Also set the MEI `@breaksec` on the previous element when the effective BeamMode is BEGIN16 or BEGIN32.
  */
 
 bool MeiExporter::writeBeam(const Beam* beam, const ChordRest* chordRest, bool& closing)
@@ -1173,14 +1175,25 @@ bool MeiExporter::writeBeam(const Beam* beam, const ChordRest* chordRest, bool& 
         libmei::Beam meiBeam;
         m_currentNode = m_currentNode.append_child();
         meiBeam.Write(m_currentNode, this->getLayerXmlIdFor(BEAM_L));
-    } else if ((chordRest->beamMode() == BeamMode::BEGIN16) || (chordRest->beamMode() == BeamMode::BEGIN32)) {
-        pugi::xml_node lastInBeam = this->getLastChordRest(m_currentNode);
-        // We have already written one chord/rest element in the beam, the last one is the one we need to modify
-        if (lastInBeam) {
-            // Create the attribute class to modify the already created XML element
-            libmei::InstBeamSecondary beamSecondary;
-            beamSecondary.SetBreaksec(Convert::breaksecToMEI(chordRest->beamMode()));
-            beamSecondary.WriteBeamSecondary(lastInBeam);
+    } else {
+        BeamMode beamMode = chordRest->beamMode();
+        if (beamMode == BeamMode::AUTO) {
+            const std::vector<ChordRest*>& elements = beam->elements();
+            const auto it = std::find(elements.begin(), elements.end(), chordRest);
+            if (it != elements.end()) {
+                const ChordRest* prev = it != elements.begin() ? *(it - 1) : nullptr;
+                beamMode = Groups::baseBeamMode(chordRest, prev);
+            }
+        }
+        if ((beamMode == BeamMode::BEGIN16) || (beamMode == BeamMode::BEGIN32)) {
+            pugi::xml_node lastInBeam = this->getLastChordRest(m_currentNode);
+            // We have already written one chord/rest element in the beam, the last one is the one we need to modify
+            if (lastInBeam) {
+                // Create the attribute class to modify the already created XML element
+                libmei::InstBeamSecondary beamSecondary;
+                beamSecondary.SetBreaksec(Convert::breaksecToMEI(beamMode));
+                beamSecondary.WriteBeamSecondary(lastInBeam);
+            }
         }
     }
 
