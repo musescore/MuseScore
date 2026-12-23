@@ -1380,16 +1380,9 @@ TEST_F(MidiRenderer_Tests, playOnPasses_unisonWithExcludedNote)
     delete score;
 }
 
-//! Two tied notes, each with the same pitch as the first two of three tied quarter notes. The second one
-//! of the longer tie is played on the second pass only
-TEST_F(MidiRenderer_Tests, playOnPasses_tiedUnisonWithExcludedNote)
+//! Adds two tied notes, each with the same pitch as the first two of three tied quarter notes
+static void addShorterTiedUnison(const Measure* measure)
 {
-    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
-    ASSERT_TRUE(score);
-
-    const Measure* measure = score->firstMeasure();
-    measure->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
-
     std::vector<Note*> shortNotes;
     for (int quarter : { 0, 1 }) {
         Chord* chord = measure->findChord(Fraction(quarter, 4), 0);
@@ -1409,6 +1402,19 @@ TEST_F(MidiRenderer_Tests, playOnPasses_tiedUnisonWithExcludedNote)
     tie->setTick2(shortNotes[1]->tick());
     shortNotes[0]->setTieFor(tie);
     shortNotes[1]->setTieBack(tie);
+}
+
+//! Two tied notes, each with the same pitch as the first two of three tied quarter notes. The second one
+//! of the longer tie is played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_tiedUnisonWithExcludedNote)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+
+    const Measure* measure = score->firstMeasure();
+    measure->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+
+    addShorterTiedUnison(measure);
 
     EventsHolder events;
     CompatMidiRendererInternal::Context ctx;
@@ -1423,6 +1429,29 @@ TEST_F(MidiRenderer_Tests, playOnPasses_tiedUnisonWithExcludedNote)
     EXPECT_TRUE(isStruckAt(events, 3840, 72));
     EXPECT_FALSE(isStruckAt(events, 3840 + 480, 72));
     EXPECT_FALSE(isStruckAt(events, 3840 + 960, 72));
+
+    delete score;
+}
+
+//! Like above, but the first note of the longer tie is played on the first pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_tiedUnisonReplacedOnOnePass)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+
+    const Measure* measure = score->firstMeasure();
+    measure->findChord(Fraction(0, 4), 0)->notes().front()->setPlayOnPasses({ 1 });
+    measure->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+    addShorterTiedUnison(measure);
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    // [THEN] On the first pass the longer tie ends after its first note, so the shorter one continues by itself
+    EXPECT_TRUE(isStruckAt(events, 0, 72));
+    EXPECT_TRUE(isStruckAt(events, 480, 72));
+    EXPECT_TRUE(isStruckAt(events, 960, 72));
 
     delete score;
 }

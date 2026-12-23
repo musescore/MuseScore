@@ -77,7 +77,7 @@ void GlissandosRenderer::renderDiscreteGlissando(const Note* note, NominalNoteCt
 
     // The first step is already sounding if the note is held from a previous one
     const Tie* tie = note->tieBack();
-    if (tie && tie->startNote() && !isHeldFromSilentNote(note, ctx.chordCtx)) {
+    if (tie && tie->playSpanner() && tie->startNote() && !isHeldFromSilentNote(note, ctx.chordCtx)) {
         mpe::ArticulationMeta& meta = ctx.articulations.at(ArticulationType::DiscreteGlissando).meta;
         meta.timestamp += durationStep;
         meta.overallDuration -= durationStep;

@@ -844,14 +844,14 @@ static bool isReplacedByLongerNote(const Note* note, int tickOffset)
     return false;
 }
 
-//! Whether the note is tied from a note without events, because a longer note with the same pitch is always
-//! played instead of it, while the continuation of that longer note is restricted.
+//! Whether the note is tied from a note that isn't played, because a longer note with the same pitch is played
+//! instead of it (always, or only on this pass), while the continuation of that longer note is restricted.
 //! To be used if isReplacedByLongerNote() is false, i.e. the longer note has ended on this pass
-static bool isTiedFromReplacedNote(const Note* note)
+static bool isTiedFromReplacedNote(const Note* note, int tickOffset)
 {
     const Tie* tie = note->tieBackNonPartial();
     const Note* previous = tie ? tie->startNote() : nullptr;
-    if (!previous || !previous->playEvents().empty()) {
+    if (!previous || (!previous->playEvents().empty() && !isReplacedByLongerNote(previous, tickOffset))) {
         return false;
     }
 
@@ -934,7 +934,8 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
 
     // A note whose predecessor is not played on this pass is struck by itself
     const bool struckByItself = note->tieBack()
-                                && (isTiedFromSilentNote(note, tick1, noteParams.tickOffset) || isTiedFromReplacedNote(note));
+                                && (isTiedFromSilentNote(note, tick1, noteParams.tickOffset)
+                                    || isTiedFromReplacedNote(note, noteParams.tickOffset));
 
     NoteEventList nel = note->playEvents();
     size_t nels = nel.size();

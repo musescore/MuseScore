@@ -1841,6 +1841,26 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_GlissandoOnStruckTiedNote)
     delete score;
 }
 
+//! B is tied to C, which starts a glissando. No note is restricted
+TEST_F(Engraving_PlaybackModelTests, GlissandoAfterTieThatIsNotPlayed)
+{
+    m_defaultProfile->setPattern(ArticulationType::DiscreteGlissando, buildTestArticulationPattern());
+
+    for (bool tiePlays : { true, false }) {
+        Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-glissando.mscx"));
+        ASSERT_TRUE(score);
+
+        score->firstMeasure()->findChord(Fraction(1, 4), 0)->notes().front()->tieFor()->setPlaySpanner(tiePlays);
+
+        // [THEN] The first step of the glissando is only struck if the tie isn't played
+        const auto timings = renderedNoteTimings(score);
+        EXPECT_EQ(std::any_of(timings.begin(), timings.end(), [](const auto& timing) { return timing.first == 1000000; }),
+                  !tiePlays);
+
+        delete score;
+    }
+}
+
 //! The last note of the repeated section is partially tied to the first note of the score
 TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_PartialTieFromExcludedNote)
 {
