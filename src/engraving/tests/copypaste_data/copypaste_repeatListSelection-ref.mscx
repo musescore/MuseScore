@@ -164,56 +164,54 @@
             <durationType>quarter</durationType>
             <Note>
               <eid>FnxFxecIhwM_/8Z5xhXCfuO</eid>
-              <parentheses>both</parentheses>
               <pitch>72</pitch>
               <tpc>14</tpc>
               <head>xcircle</head>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>iIlSB4LQ97P_iIlSB4LQ97P</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>yRgzR/V25YF_Tku6zcAZnyJ</eid>
-                <visible>0</visible>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>FnxFxecIhwM_/8Z5xhXCfuO</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>jIlSB4LQ97P_jIlSB4LQ97P</eid>
+            <eid>iIlSB4LQ97P_iIlSB4LQ97P</eid>
             <durationType>quarter</durationType>
             <Note>
-              <eid>kIlSB4LQ97P_kIlSB4LQ97P</eid>
-              <parentheses>both</parentheses>
+              <eid>jIlSB4LQ97P_jIlSB4LQ97P</eid>
               <pitch>72</pitch>
               <tpc>14</tpc>
               <head>xcircle</head>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>lIlSB4LQ97P_lIlSB4LQ97P</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>mIlSB4LQ97P_mIlSB4LQ97P</eid>
-                <visible>0</visible>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>kIlSB4LQ97P_kIlSB4LQ97P</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Rest>
             <eid>Z5NuRyxUvtI_XctEjcjrrMN</eid>
             <durationType>half</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>kIlSB4LQ97P_kIlSB4LQ97P</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>yRgzR/V25YF_Tku6zcAZnyJ</eid>
+            <visible>0</visible>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>FnxFxecIhwM_/8Z5xhXCfuO</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>lIlSB4LQ97P_lIlSB4LQ97P</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>mIlSB4LQ97P_mIlSB4LQ97P</eid>
+            <visible>0</visible>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>jIlSB4LQ97P_jIlSB4LQ97P</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>XhYgOvZiNZB_nUCba9NvjAN</eid>
@@ -320,35 +318,30 @@
             <durationType>eighth</durationType>
             <Note>
               <eid>0b3xdwlID2F_lE9ZJSjrm3O</eid>
-              <parentheses>both</parentheses>
               <pitch>57</pitch>
               <tpc>17</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
             <Note>
               <eid>ZNCtP8KEtVL_8Q08arUSHjK</eid>
-              <parentheses>both</parentheses>
               <pitch>60</pitch>
               <tpc>14</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
             <Note>
               <eid>VNqmebd+ofP_0xyw3HP9W4H</eid>
-              <parentheses>both</parentheses>
               <pitch>65</pitch>
               <tpc>13</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
             <Note>
               <eid>trrHu3W2RhJ_tCmSx2UkxVE</eid>
-              <parentheses>both</parentheses>
               <pitch>69</pitch>
               <tpc>17</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
             <Note>
               <eid>ydRx240bFCM_nZmMyOUa2MN</eid>
-              <parentheses>both</parentheses>
               <pitch>72</pitch>
               <tpc>14</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
@@ -358,90 +351,33 @@
               <pitch>81</pitch>
               <tpc>17</tpc>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>vIlSB4LQ97P_vIlSB4LQ97P</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>wIlSB4LQ97P_wIlSB4LQ97P</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>0b3xdwlID2F_lE9ZJSjrm3O</NoteEID>
-                <NoteEID>ZNCtP8KEtVL_8Q08arUSHjK</NoteEID>
-                </Notes>
-              </NoteParenGroup>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>xIlSB4LQ97P_xIlSB4LQ97P</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>CCPZdFtFMtJ_gjLQHc0qTQN</eid>
-                <offset x="0" y="-1"/>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>VNqmebd+ofP_0xyw3HP9W4H</NoteEID>
-                <NoteEID>trrHu3W2RhJ_tCmSx2UkxVE</NoteEID>
-                <NoteEID>ydRx240bFCM_nZmMyOUa2MN</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>yIlSB4LQ97P_yIlSB4LQ97P</eid>
+            <eid>vIlSB4LQ97P_vIlSB4LQ97P</eid>
             <durationType>eighth</durationType>
             <Note>
-              <eid>zIlSB4LQ97P_zIlSB4LQ97P</eid>
-              <parentheses>both</parentheses>
+              <eid>wIlSB4LQ97P_wIlSB4LQ97P</eid>
               <pitch>57</pitch>
               <tpc>17</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
             <Note>
-              <eid>0IlSB4LQ97P_0IlSB4LQ97P</eid>
-              <parentheses>both</parentheses>
+              <eid>xIlSB4LQ97P_xIlSB4LQ97P</eid>
               <pitch>60</pitch>
               <tpc>14</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
             <Note>
-              <eid>1IlSB4LQ97P_1IlSB4LQ97P</eid>
-              <parentheses>both</parentheses>
+              <eid>yIlSB4LQ97P_yIlSB4LQ97P</eid>
               <pitch>69</pitch>
               <tpc>17</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
             <Note>
-              <eid>2IlSB4LQ97P_2IlSB4LQ97P</eid>
+              <eid>zIlSB4LQ97P_zIlSB4LQ97P</eid>
               <pitch>81</pitch>
               <tpc>17</tpc>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>3IlSB4LQ97P_3IlSB4LQ97P</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>4IlSB4LQ97P_4IlSB4LQ97P</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>zIlSB4LQ97P_zIlSB4LQ97P</NoteEID>
-                <NoteEID>0IlSB4LQ97P_0IlSB4LQ97P</NoteEID>
-                </Notes>
-              </NoteParenGroup>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>5IlSB4LQ97P_5IlSB4LQ97P</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>6IlSB4LQ97P_6IlSB4LQ97P</eid>
-                <offset x="0" y="-1"/>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>1IlSB4LQ97P_1IlSB4LQ97P</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Rest>
             <eid>0yknXsMvYoJ_wgcAkwMcGFG</eid>
@@ -452,6 +388,60 @@
             <durationType>half</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>0IlSB4LQ97P_0IlSB4LQ97P</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>1IlSB4LQ97P_1IlSB4LQ97P</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>0b3xdwlID2F_lE9ZJSjrm3O</ElementEID>
+            <ElementEID>ZNCtP8KEtVL_8Q08arUSHjK</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>2IlSB4LQ97P_2IlSB4LQ97P</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>CCPZdFtFMtJ_gjLQHc0qTQN</eid>
+            <offset x="0" y="-1"/>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>VNqmebd+ofP_0xyw3HP9W4H</ElementEID>
+            <ElementEID>trrHu3W2RhJ_tCmSx2UkxVE</ElementEID>
+            <ElementEID>ydRx240bFCM_nZmMyOUa2MN</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>3IlSB4LQ97P_3IlSB4LQ97P</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>4IlSB4LQ97P_4IlSB4LQ97P</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>wIlSB4LQ97P_wIlSB4LQ97P</ElementEID>
+            <ElementEID>xIlSB4LQ97P_xIlSB4LQ97P</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>5IlSB4LQ97P_5IlSB4LQ97P</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>6IlSB4LQ97P_6IlSB4LQ97P</eid>
+            <offset x="0" y="-1"/>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>yIlSB4LQ97P_yIlSB4LQ97P</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>pqmWuPQHOZ_D0UhkZixk4E</eid>
@@ -541,52 +531,50 @@
             <durationType>half</durationType>
             <Note>
               <eid>xSeIF5GSGDH_50j5/Y//e5N</eid>
-              <parentheses>both</parentheses>
               <pitch>76</pitch>
               <tpc>18</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>O7LRFJxysqF_cOZG3+QxWFC</eid>
-                <visible>0</visible>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>X4i0SitYwMN_Qoh4rTO1vMC</eid>
-                <offset x="0.5" y="-1"/>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>xSeIF5GSGDH_50j5/Y//e5N</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
             <eid>BJlSB4LQ97P_BJlSB4LQ97P</eid>
             <durationType>eighth</durationType>
             <Note>
               <eid>CJlSB4LQ97P_CJlSB4LQ97P</eid>
-              <parentheses>both</parentheses>
               <pitch>76</pitch>
               <tpc>18</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>DJlSB4LQ97P_DJlSB4LQ97P</eid>
-                <visible>0</visible>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>EJlSB4LQ97P_EJlSB4LQ97P</eid>
-                <offset x="0.5" y="-1"/>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>CJlSB4LQ97P_CJlSB4LQ97P</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>O7LRFJxysqF_cOZG3+QxWFC</eid>
+            <visible>0</visible>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>X4i0SitYwMN_Qoh4rTO1vMC</eid>
+            <offset x="0.5" y="-1"/>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>xSeIF5GSGDH_50j5/Y//e5N</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>DJlSB4LQ97P_DJlSB4LQ97P</eid>
+            <visible>0</visible>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>EJlSB4LQ97P_EJlSB4LQ97P</eid>
+            <offset x="0.5" y="-1"/>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>CJlSB4LQ97P_CJlSB4LQ97P</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>mt/BFUiNG+O_8EVBTn9xdl</eid>
@@ -596,7 +584,6 @@
             <durationType>half</durationType>
             <Note>
               <eid>GJlSB4LQ97P_GJlSB4LQ97P</eid>
-              <parentheses>both</parentheses>
               <Tie>
                 <startElement>CJlSB4LQ97P_CJlSB4LQ97P</startElement>
                 <endElement>GJlSB4LQ97P_GJlSB4LQ97P</endElement>
@@ -607,61 +594,60 @@
               <tpc>18</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>IJlSB4LQ97P_IJlSB4LQ97P</eid>
-                <visible>0</visible>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>JJlSB4LQ97P_JJlSB4LQ97P</eid>
-                <offset x="0.5" y="-1"/>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>GJlSB4LQ97P_GJlSB4LQ97P</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>KJlSB4LQ97P_KJlSB4LQ97P</eid>
+            <eid>IJlSB4LQ97P_IJlSB4LQ97P</eid>
             <durationType>eighth</durationType>
             <Note>
-              <eid>LJlSB4LQ97P_LJlSB4LQ97P</eid>
-              <parentheses>both</parentheses>
+              <eid>JJlSB4LQ97P_JJlSB4LQ97P</eid>
               <Tie>
                 <startElement>GJlSB4LQ97P_GJlSB4LQ97P</startElement>
-                <endElement>LJlSB4LQ97P_LJlSB4LQ97P</endElement>
-                <eid>MJlSB4LQ97P_MJlSB4LQ97P</eid>
+                <endElement>JJlSB4LQ97P_JJlSB4LQ97P</endElement>
+                <eid>KJlSB4LQ97P_KJlSB4LQ97P</eid>
                 <track>0</track>
                 </Tie>
               <pitch>76</pitch>
               <tpc>18</tpc>
               <hideGeneratedParentheses>1</hideGeneratedParentheses>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>NJlSB4LQ97P_NJlSB4LQ97P</eid>
-                <visible>0</visible>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>OJlSB4LQ97P_OJlSB4LQ97P</eid>
-                <offset x="0.5" y="-1"/>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>LJlSB4LQ97P_LJlSB4LQ97P</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Rest>
-            <eid>PJlSB4LQ97P_PJlSB4LQ97P</eid>
+            <eid>LJlSB4LQ97P_LJlSB4LQ97P</eid>
             <durationType>eighth</durationType>
             </Rest>
           <Rest>
-            <eid>QJlSB4LQ97P_QJlSB4LQ97P</eid>
+            <eid>MJlSB4LQ97P_MJlSB4LQ97P</eid>
             <durationType>quarter</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>NJlSB4LQ97P_NJlSB4LQ97P</eid>
+            <visible>0</visible>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>OJlSB4LQ97P_OJlSB4LQ97P</eid>
+            <offset x="0.5" y="-1"/>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>GJlSB4LQ97P_GJlSB4LQ97P</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>PJlSB4LQ97P_PJlSB4LQ97P</eid>
+            <visible>0</visible>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>QJlSB4LQ97P_QJlSB4LQ97P</eid>
+            <offset x="0.5" y="-1"/>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>JJlSB4LQ97P_JJlSB4LQ97P</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     <Staff id="2">

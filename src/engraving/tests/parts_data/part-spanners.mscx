@@ -260,24 +260,11 @@
             <noStem>1</noStem>
             <Note>
               <eid>g_g</eid>
-              <parentheses>both</parentheses>
               <pitch>65</pitch>
               <tpc>13</tpc>
               <string>0</string>
               <ghost>1</ghost>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>UB_UB</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>VB_VB</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>g_g</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
             <eid>k_k</eid>
@@ -327,6 +314,18 @@
             <durationType>quarter</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>UB_UB</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>VB_VB</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>g_g</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     <Staff id="2">
@@ -453,24 +452,11 @@
             <noStem>1</noStem>
             <Note>
               <eid>EB_EB</eid>
-              <parentheses>both</parentheses>
               <pitch>65</pitch>
               <tpc>13</tpc>
               <string>0</string>
               <ghost>1</ghost>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>WB_WB</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>XB_XB</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>EB_EB</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
             <eid>IB_IB</eid>
@@ -520,6 +506,18 @@
             <durationType>quarter</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>WB_WB</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>XB_XB</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>EB_EB</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     <SpannerMap>

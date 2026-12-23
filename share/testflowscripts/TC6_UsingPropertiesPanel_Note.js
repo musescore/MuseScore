@@ -84,18 +84,17 @@ var testCase = {
             NoteInput.putNote(Commands.ENTER_NOTE_C_COMMAND) // put note
             Score.prevChord() // select note (move back cursor)
             Navigation.triggerControl("NavigationLeftPanel", "Note", "HeadTab")
-            navigationDown(3) // got to Hide notehead
-            api.navigation.trigger()
+            Navigation.triggerControl("NavigationLeftPanel", "Note", "HideNoteHeadBox")
             seeChanges()
 
             // Change notehead
-            for (var nh = 0; nh < 3; ++nh) {
+            var noteheadTypes = ["Cross", "Plus", "XCircle"]
+            for (var nh = 0; nh < noteheadTypes.length; ++nh) {
                 Score.nextChord()
                 NoteInput.putNote(Commands.ENTER_NOTE_C_COMMAND) // put note
                 Score.prevChord() // select note (move back cursor)
-                PropertiesPanel.goToSection("Note")
-                navigationDown(6 + nh) // got to notehead cell 2 + index
-                api.navigation.trigger()
+                Navigation.triggerControl("NavigationLeftPanel", "Note", "HeadTab")
+                Navigation.triggerControl("NavigationLeftPanel", "Note", noteheadTypes[nh])
                 seeChanges()
             }
 
@@ -104,8 +103,8 @@ var testCase = {
             seeChanges()
             Score.prevChord()
             seeChanges()
-            PropertiesPanel.goToSection("Note")
-            navigationDown(5)
+            Navigation.triggerControl("NavigationLeftPanel", "Note", "HeadTab")
+            Navigation.goToControl("NavigationLeftPanel", "Note", "PropertyViewReset")
             seeChangesLong()
             api.navigation.trigger()
             seeChanges()
@@ -116,32 +115,37 @@ var testCase = {
             NoteInput.toggleDot(Commands.TOGGLE_DOT_COMMAND)
             NoteInput.putNote(Commands.ENTER_NOTE_C_COMMAND)
             Score.prevChord() // select note (move back cursor)
-            Navigation.triggerControl("NavigationLeftPanel", "Note", "DottedNoteAuto")
+            Navigation.triggerControl("NavigationLeftPanel", "Note", "DotTab")
+            Navigation.triggerControl("NavigationLeftPanel", "Note", "DotPositionAuto")
             seeChanges()
 
             // Later we will reset this
             Score.nextChord()
             NoteInput.putNote(Commands.ENTER_NOTE_C_COMMAND)
             Score.prevChord() // select note (move back cursor)
-            Navigation.triggerControl("NavigationLeftPanel", "Note", "DottedNoteUp")
+            Navigation.triggerControl("NavigationLeftPanel", "Note", "DotTab")
+            Navigation.triggerControl("NavigationLeftPanel", "Note", "DotPositionUp")
             seeChanges()
 
             Score.nextChord()
             NoteInput.putNote(Commands.ENTER_NOTE_C_COMMAND)
             Score.prevChord() // select note (move back cursor)
-            Navigation.triggerControl("NavigationLeftPanel", "Note", "DottedNoteDown")
+            Navigation.triggerControl("NavigationLeftPanel", "Note", "DotTab")
+            Navigation.triggerControl("NavigationLeftPanel", "Note", "DotPositionDown")
             seeChanges()
 
             Score.nextChord()
             NoteInput.putNote(Commands.ENTER_NOTE_C_COMMAND)
             Score.prevChord() // select note (move back cursor)
-            Navigation.triggerControl("NavigationLeftPanel", "Note", "DottedNoteUp")
+            Navigation.triggerControl("NavigationLeftPanel", "Note", "DotTab")
+            Navigation.triggerControl("NavigationLeftPanel", "Note", "DotPositionUp")
             seeChanges()
 
             // Reset
             Score.prevChord()
             Score.prevChord()
-            Navigation.goToControl("NavigationLeftPanel", "Note", "DottedNoteReset")
+            Navigation.triggerControl("NavigationLeftPanel", "Note", "DotTab")
+            Navigation.goToControl("NavigationLeftPanel", "Note", "DotPositionReset")
             seeChangesLong()
             api.navigation.trigger()
         }},
@@ -303,12 +307,5 @@ function seeChangesLong()
 function seeChangesVeryLong()
 {
     api.testflow.sleep(2000)
-}
-
-function navigationDown(count)
-{
-    for (var i = 0; i < count; ++i) {
-        api.navigation.down()
-    }
 }
 
