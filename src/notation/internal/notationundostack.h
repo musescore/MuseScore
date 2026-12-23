@@ -73,7 +73,13 @@ public:
     muse::async::Channel<engraving::ScoreChanges> changesChannel() const override;
     muse::async::Notification undoRedoNotification() const override;
 
+    void setAutomationModeEnabled(bool enabled) override;
+    muse::async::Channel<bool> automationModeChangeRequested() const override;
+
 private:
+    bool madeInAutomationMode() const;
+    void requestAutomationModeChangeIfNeed(bool isUndo);
+
     void notifyAboutNotationChanged();
     void notifyAboutStateChanged();
     void notifyAboutUndoRedo();
@@ -85,8 +91,11 @@ private:
 
     IGetScore* m_getScore = nullptr;
 
+    bool m_automationModeEnabled = false;
+
     muse::async::Channel<muse::RectF> m_notationChanged;
     muse::async::Notification m_stackStateChanged;
     muse::async::Notification m_undoRedoNotification;
+    mutable muse::async::Channel<bool> m_automationModeChangeRequested;
 };
 }

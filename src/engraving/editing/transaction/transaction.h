@@ -145,8 +145,10 @@ public:
     UndoStack* undoStack() const;
 
     muse::Ret transaction(const muse::TranslatableString& description, std::function<void(Transaction&)> func);
+    muse::Ret transaction(const muse::TranslatableString& description, std::function<void(Transaction&)> func, bool madeInAutomationMode);
 
     void beginTransaction(const muse::TranslatableString& description);
+    void beginTransaction(const muse::TranslatableString& description, bool madeInAutomationMode);
 
     /// Returns the error the transaction failed with, if any (see `Transaction::fail`);
     /// otherwise `Err::TransactionRolledBack` if it was rolled back.
