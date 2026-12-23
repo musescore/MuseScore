@@ -1088,6 +1088,7 @@ PlaybackModel::TickBoundaries PlaybackModel::tickBoundaries(const ScoreChanges& 
     if (hasToReloadTracks(changes)
         || hasToReloadScore(changes)
         || hasAutomationChange(changes)
+        || muse::contains(changes.changedPropertyIdSet, Pid::PLAY_ON_PASSES) // may affect partially tied or bent notes elsewhere
         || !changes.isValidBoundary()) {
         const Measure* lastMeasure = m_score->lastMeasure();
         result.tickFrom = 0;

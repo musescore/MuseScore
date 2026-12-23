@@ -1113,6 +1113,11 @@ std::set<size_t> CompatMidiRender::getNotesIndexesToRender(Chord* chord)
     std::map<int, int> longestPlayTicksForPitch;
 
     for (Note* note : notes) {
+        if (!note->playOnPasses().empty()) {
+            // On some passes this note is silent, so it can't replace the shorter ones
+            continue;
+        }
+
         int pitch = note->pitch();
         auto& pitchLength = longestPlayTicksForPitch[pitch];
         pitchLength = std::max(pitchLength, note->playTicks());
@@ -1144,7 +1149,7 @@ std::set<size_t> CompatMidiRender::getNotesIndexesToRender(Chord* chord)
 
     for (size_t i = 0; i < notes.size(); i++) {
         Note* n = notes[i];
-        if (noteShouldBeRendered(n) && longestPlayTicksForPitch[n->pitch()] == n->playTicks()) {
+        if (noteShouldBeRendered(n) && longestPlayTicksForPitch[n->pitch()] <= n->playTicks()) {
             notesIndexesToRender.insert(i);
         }
     }

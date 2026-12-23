@@ -40,15 +40,9 @@ using namespace mu::engraving;
 using namespace muse;
 using namespace muse::mpe;
 
-static bool outgoingNoteSoundsInPreviousRepeat(const Note* incomingNote, const RenderingContext& ctx)
+static bool isSilent(const PartiallyTiedNoteInfo& info)
 {
-    const PartiallyTiedNoteInfo outgoing = findOutgoingNoteInPreviousRepeat(ctx.score, incomingNote,
-                                                                            ctx.nominalPositionStartTick + ctx.positionTickOffset);
-    if (!outgoing.isValid()) {
-        return false;
-    }
-
-    return outgoing.note->playsWithTickOffset(outgoing.repeat->utick - outgoing.repeat->tick);
+    return !info.note->playsWithTickOffset(info.repeat->utick - info.repeat->tick);
 }
 
 bool NoteRenderer::shouldRender(const Note* note, const RenderingContext& ctx, const muse::mpe::ArticulationMap& articulations)
@@ -70,13 +64,14 @@ bool NoteRenderer::shouldRender(const Note* note, const RenderingContext& ctx, c
             return false;
         }
 
-        if (tie->isPartialTie()) {
+        if (tie->isPartialTie() || !notesInSameRepeat(ctx.score, note, startNote, ctx.positionTickOffset)) {
+            const PartiallyTiedNoteInfo outgoing = findOutgoingNoteInPreviousRepeat(ctx.score, note,
+                                                                                    ctx.nominalPositionStartTick + ctx.positionTickOffset);
             // Play the partially tied note if there is no outgoing note sounding in the previous repeat
-            if (!outgoingNoteSoundsInPreviousRepeat(note, ctx)) {
+            if (outgoing.isValid() ? isSilent(outgoing) : tie->isPartialTie()) {
                 return true;
             }
-        } else if (notesInSameRepeat(ctx.score, note, startNote, ctx.positionTickOffset)
-                   && !startNote->playsWithTickOffset(ctx.positionTickOffset)) {
+        } else if (!startNote->playsWithTickOffset(ctx.positionTickOffset)) {
             // The note before is not played on this pass, so this one is struck by itself
             return true;
         }

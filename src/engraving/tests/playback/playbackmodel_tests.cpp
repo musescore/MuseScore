@@ -1544,6 +1544,8 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_NoRestriction)
     ASSERT_TRUE(score);
 
     EXPECT_EQ(renderedNoteEventCount(score), 24);
+
+    delete score;
 }
 
 TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_SecondTimeOnly)
@@ -1556,6 +1558,8 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_SecondTimeOnly)
 
     // [THEN] The 4 notes of measure 2 are silent on the first pass
     EXPECT_EQ(renderedNoteEventCount(score), 20);
+
+    delete score;
 }
 
 TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_FirstTimeOnly)
@@ -1569,6 +1573,8 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_FirstTimeOnly)
 
     // [THEN] Both measures are silent on the second pass
     EXPECT_EQ(renderedNoteEventCount(score), 16);
+
+    delete score;
 }
 
 TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_AllPassesListed)
@@ -1579,6 +1585,8 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_AllPassesListed)
     setPlayOnPasses(score, 1, { 1, 2 });
 
     EXPECT_EQ(renderedNoteEventCount(score), 24);
+
+    delete score;
 }
 
 TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_PassNeverReached)
@@ -1591,6 +1599,8 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_PassNeverReached)
 
     // [THEN] Measure 2 is silent on both of its passes
     EXPECT_EQ(renderedNoteEventCount(score), 16);
+
+    delete score;
 }
 
 TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_IgnoredWithoutRepeats)
@@ -1603,6 +1613,8 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_IgnoredWithoutRepeats)
 
     // [THEN] The score plays straight through (4 measures) and no note is muted
     EXPECT_EQ(renderedNoteEventCount(score, false /*playRepeats*/), 16);
+
+    delete score;
 }
 
 TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_AfterDaCapo)
@@ -1618,6 +1630,8 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_AfterDaCapo)
 
     // [THEN] It is silent the first time
     EXPECT_EQ(renderedNoteEventCount(score), 28);
+
+    delete score;
 }
 
 TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_TiedNotesAreRestrictedSeparately)
@@ -1646,6 +1660,8 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_TiedNotesAreRestrictedSeparate
 
     // [THEN] Nothing sounds
     EXPECT_EQ(renderedNoteEventCount(score), 0);
+
+    delete score;
 }
 
 //! Three tied quarter notes in a repeated measure, at 120 BPM. One of them is restricted to the second pass
@@ -1843,6 +1859,85 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_PartialTieFromExcludedNote)
         const auto timings = renderedNoteTimings(score);
         EXPECT_EQ(std::any_of(timings.begin(), timings.end(), [](const auto& timing) { return timing.first == 6000000; }),
                   restricted);
+
+        delete score;
+    }
+}
+
+//! Changes the passes of a note while the score is loaded, and compares the result with a newly loaded model
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_ChangeUpdatesRelatedNotes)
+{
+    struct Case {
+        String file;
+        int measureIdx = 0;
+        Fraction rtick;
+        std::vector<int> passes;
+    };
+
+    const std::vector<Case> cases {
+        { u"playback/playbackeventsrenderer_data/partial_tie.mscx", 2, Fraction(3, 4), { 2 } }, // outgoing partial tie
+        { u"playback/playbackeventsrenderer_data/partial_tie.mscx", 0, Fraction(0, 1), { 1 } }, // incoming partial tie
+        { u"unrollrepeats_data/play-on-passes-ties.mscx", 0, Fraction(1, 4), { 2 } }, // tie
+        { u"", 0, Fraction(3, 4), { 2 } }, // target of a bend
+    };
+
+    for (const Case& testCase : cases) {
+        Score* score = testCase.file.empty() ? readBendScore() : ScoreRW::readScore(muse::io::path_t(testCase.file));
+        ASSERT_TRUE(score);
+
+        m_defaultProfile->setPattern(ArticulationType::Standard, buildTestArticulationPattern());
+        m_defaultProfile->setPattern(ArticulationType::Multibend, buildTestArticulationPattern());
+        EXPECT_CALL(*m_repositoryMock, defaultProfile(_)).WillRepeatedly(Return(m_defaultProfile));
+
+        const Part* part = score->parts().at(0);
+
+        PlaybackModel model(modularity::globalCtx());
+        model.profilesRepository.set(m_repositoryMock);
+        model.load(score);
+
+        const Measure* measure = score->firstMeasure();
+        for (int i = 0; i < testCase.measureIdx; ++i) {
+            measure = measure->nextMeasure();
+        }
+        Note* note = measure->findChord(measure->tick() + testCase.rtick, 0)->notes().front();
+
+        // [WHEN] The property is changed
+        score->startCmd(TranslatableString::untranslatable("Playback model tests"));
+        note->undoChangeProperty(Pid::PLAY_ON_PASSES, PropertyValue::fromValue(testCase.passes));
+        score->endCmd();
+
+        // [THEN] The events are the same as if the score was loaded with it
+        PlaybackModel reloaded(modularity::globalCtx());
+        reloaded.profilesRepository.set(m_repositoryMock);
+        reloaded.load(score);
+
+        EXPECT_EQ(model.resolveTrackPlaybackData(part->id(), part->instrumentId()).originEvents,
+                  reloaded.resolveTrackPlaybackData(part->id(), part->instrumentId()).originEvents)
+            << testCase.file.toStdString() << " " << testCase.measureIdx << " " << testCase.rtick.ticks();
+
+        delete score;
+    }
+}
+
+//! Whole notes: A tied into the repeated section B, C, with C partially tied back to B
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_TieIntoRepeatFromExcludedNote)
+{
+    using Timings = std::vector<std::pair<timestamp_t, duration_t> >;
+
+    for (bool restricted : { false, true }) {
+        Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-tie-into-repeat.mscx"));
+        ASSERT_TRUE(score);
+
+        // [GIVEN] C is played on the second pass only
+        if (restricted) {
+            setPlayOnPasses(score, 2, { 2 });
+        }
+
+        // [THEN] B is held from C after the jump back, or struck by itself if C is silent
+        const Timings expected = restricted
+                                 ? Timings { { 0, 4000000 }, { 6000000, 2000000 }, { 8000000, 2000000 } }
+        : Timings { { 0, 4000000 }, { 4000000, 4000000 }, { 8000000, 2000000 } };
+        EXPECT_EQ(renderedNoteTimings(score), expected);
 
         delete score;
     }
