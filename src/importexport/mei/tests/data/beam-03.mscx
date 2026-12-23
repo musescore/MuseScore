@@ -274,7 +274,6 @@
             </Chord>
           <Rest>
             <eid>w_w</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>64th</durationType>
             </Rest>
           <Beam>
@@ -531,12 +530,10 @@
             </Chord>
           <Rest>
             <eid>fB_fB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>eighth</durationType>
             </Rest>
           <Rest>
             <eid>gB_gB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>64th</durationType>
             </Rest>
           <BarLine>

@@ -236,6 +236,7 @@
             </Beam>
           <Chord>
             <eid>u_u</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>v_v</eid>
@@ -254,6 +255,7 @@
             </Chord>
           <Chord>
             <eid>y_y</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>z_z</eid>
@@ -272,6 +274,7 @@
             </Chord>
           <Chord>
             <eid>2_2</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>3_3</eid>
@@ -290,6 +293,7 @@
             </Chord>
           <Chord>
             <eid>6_6</eid>
+            <BeamMode>end</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>7_7</eid>
@@ -313,6 +317,7 @@
             </Beam>
           <Chord>
             <eid>/_/</eid>
+            <BeamMode>begin</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>AB_AB</eid>
@@ -331,6 +336,7 @@
             </Chord>
           <Chord>
             <eid>DB_DB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>EB_EB</eid>
@@ -349,6 +355,7 @@
             </Chord>
           <Chord>
             <eid>HB_HB</eid>
+            <BeamMode>mid</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>IB_IB</eid>
@@ -367,6 +374,7 @@
             </Chord>
           <Chord>
             <eid>LB_LB</eid>
+            <BeamMode>end</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>MB_MB</eid>

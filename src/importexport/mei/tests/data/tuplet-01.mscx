@@ -530,7 +530,6 @@
             </Chord>
           <Rest>
             <eid>kB_kB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>quarter</durationType>
             </Rest>
           <Beam>
@@ -573,7 +572,6 @@
             </Chord>
           <Rest>
             <eid>tB_tB</eid>
-            <BeamMode>auto</BeamMode>
             <durationType>half</durationType>
             </Rest>
           <BarLine>

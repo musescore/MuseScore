@@ -275,6 +275,7 @@
             </Breath>
           <Chord>
             <eid>0_0</eid>
+            <BeamMode>no</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>1_1</eid>
@@ -301,6 +302,7 @@
             </Breath>
           <Chord>
             <eid>6_6</eid>
+            <BeamMode>no</BeamMode>
             <durationType>eighth</durationType>
             <Note>
               <eid>7_7</eid>
