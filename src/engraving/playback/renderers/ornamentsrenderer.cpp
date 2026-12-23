@@ -22,6 +22,8 @@
 
 #include "ornamentsrenderer.h"
 
+#include <unordered_set>
+
 #include "realfn.h"
 
 #include "dom/ornament.h"
