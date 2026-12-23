@@ -22,6 +22,11 @@
 
 #include "range.h"
 
+#include <algorithm>
+#include <map>
+#include <unordered_map>
+
+#include "accidental.h"
 #include "barline.h"
 #include "chord.h"
 #include "excerpt.h"
@@ -30,6 +35,8 @@
 #include "measure.h"
 #include "measurerepeat.h"
 #include "note.h"
+#include "ornament.h"
+#include "parenthesis.h"
 #include "rest.h"
 #include "score.h"
 #include "segment.h"
@@ -41,6 +48,7 @@
 #include "volta.h"
 
 #include "../editing/editerror.h"
+#include "../editing/editparentheses.h"
 #include "../editing/editstavesharing.h"
 #include "../editing/transaction/transaction.h"
 
@@ -799,6 +807,7 @@ ScoreRange::~ScoreRange()
     deleteBarLines();
     deleteSpacers();
     deleteJumpsAndMarkers();
+    deleteParenGroups();
 }
 
 //---------------------------------------------------------
@@ -872,6 +881,7 @@ void ScoreRange::read(Segment* first, Segment* last, bool readSpanner)
     backupSpacers(first, last);
     backupJumpsAndMarkers(first, last);
     backupStaveSharingStates(first, last);
+    backupParenGroups(first, last);
 }
 
 //---------------------------------------------------------
@@ -1023,6 +1033,7 @@ bool ScoreRange::write(Transaction& tx, Score* score, const Fraction& tick) cons
     restoreSpacers(score, tick);
     restoreJumpsAndMarkers(score, tick);
     restoreStaveSharingStates(tx);
+    restoreParenGroups(score, tick);
     return true;
 }
 
@@ -1091,7 +1102,9 @@ void ScoreRange::backupBarLines(Segment* first, Segment* last)
             continue;
         }
         for (EngravingItem* e : s->elist()) {
-            if (e && !e->generated()) {
+            const ParenthesisGroup* grp = e ? e->elementParenthesisGroup() : nullptr;
+            const bool hasUserParenGroup = grp && grp->anyParen() && !grp->anyParen()->generated();
+            if (e && (!e->generated() || hasUserParenGroup)) {
                 BarLinesBackup blBackup;
                 blBackup.sPosition = s->tick();
                 blBackup.formerMeasureStartOrEnd = s->rtick().isZero() || s->rtick() == s->measure()->ticks();
@@ -1512,6 +1525,356 @@ void ScoreRange::backupStaveSharingStates(Segment* first, Segment* last)
 void ScoreRange::restoreStaveSharingStates(Transaction& tx) const
 {
     EditStaveSharing::restoreStaveSharingStates(tx, m_staveSharingStates);
+}
+
+//---------------------------------------------------------
+//   backupParenGroups
+//    preserve Measure-owned user parenthesis groups across
+//    measure split, join, and time-signature rewrites
+//---------------------------------------------------------
+
+void ScoreRange::backupParenGroups(Segment* first, Segment* last)
+{
+    deleteParenGroups();
+    if (!first || !last || !first->score()) {
+        return;
+    }
+
+    Score* score = first->score();
+    const Fraction startTick = first->tick();
+    const Fraction endTick = last->tick();
+    const std::vector<track_idx_t> primaryStaves = score->uniqueStaves();
+
+    std::unordered_map<const Parenthesis*, size_t> parenToBackupIdx;
+    std::vector<const ParenthesisGroup*> sourceGroups;
+
+    for (Measure* m = first->measure(); m && m->tick() < endTick; m = m->nextMeasure()) {
+        const ParenthesisGroupList* groups = m->parenthesisGroups();
+        if (!groups) {
+            continue;
+        }
+
+        for (const ParenthesisGroup* group : *groups) {
+            if (!group || group->empty()) {
+                continue;
+            }
+            const Parenthesis* srcLeft = (group->leftParen() && !group->leftParen()->generated()) ? group->leftParen() : nullptr;
+            const Parenthesis* srcRight = (group->rightParen() && !group->rightParen()->generated()) ? group->rightParen() : nullptr;
+            if (!srcLeft && !srcRight) {
+                continue;
+            }
+
+            std::vector<ParenGroupMemberRef> members;
+            members.reserve(group->size());
+            for (const EngravingItem* el : group->elements()) {
+                if (!el || !muse::contains(primaryStaves, static_cast<track_idx_t>(el->staffIdx()))) {
+                    continue;
+                }
+
+                ParenGroupMemberRef ref;
+                ref.type = el->type();
+
+                if (el->isNote() || (el->isAccidental() && toAccidental(el)->note())) {
+                    const Note* note = el->isNote() ? toNote(el) : toAccidental(el)->note();
+                    const Chord* noteChord = note ? note->chord() : nullptr;
+                    if (!note || !noteChord) {
+                        continue;
+                    }
+                    const Chord* anchorChord = noteChord;
+                    if (noteChord->isGrace()) {
+                        const EngravingItem* parentItem = noteChord->ownershipParentItem();
+                        anchorChord = (parentItem && parentItem->isChord()) ? toChord(parentItem) : nullptr;
+                        ref.graceIndex = static_cast<int>(noteChord->graceIndex());
+                    } else if (noteChord->isTrillCueNote()) {
+                        ref.graceIndex = -2;
+                    }
+                    if (!anchorChord || anchorChord->tick() < startTick || anchorChord->tick() >= endTick) {
+                        continue;
+                    }
+                    ref.relTick = anchorChord->tick() - startTick;
+                    ref.track = anchorChord->track();
+                    ref.pitch = note->pitch();
+                    const auto& notes = noteChord->notes();
+                    const auto it = std::find(notes.begin(), notes.end(), note);
+                    ref.noteIndex = (it != notes.end()) ? static_cast<size_t>(std::distance(notes.begin(), it)) : 0;
+                    members.push_back(ref);
+                } else if (el->isRest() && !el->isMeasureRepeat()) {
+                    if (el->tick() < startTick || el->tick() >= endTick) {
+                        continue;
+                    }
+                    ref.relTick = el->tick() - startTick;
+                    ref.track = el->track();
+                    members.push_back(ref);
+                } else if (el->isClef() || el->isKeySig() || el->isTimeSig() || el->isBarLine()) {
+                    const EngravingObject* par = el->ownershipParent();
+                    const Segment* seg = (par && par->isSegment()) ? toSegment(par) : nullptr;
+                    if (!seg || seg->tick() < startTick || seg->tick() > endTick) {
+                        continue;
+                    }
+                    if (!el->isBarLine() && seg->tick() >= endTick) {
+                        continue;
+                    }
+                    ref.relTick = seg->tick() - startTick;
+                    ref.track = el->track();
+                    members.push_back(ref);
+                }
+            }
+
+            if (members.empty()) {
+                continue;
+            }
+
+            ParenGroupBackup backup;
+            if (srcLeft) {
+                backup.leftParen = srcLeft->clone();
+                backup.leftParen->moveToDummy();
+                parenToBackupIdx[srcLeft] = m_parenGroups.size();
+            }
+            if (srcRight) {
+                backup.rightParen = srcRight->clone();
+                backup.rightParen->moveToDummy();
+                parenToBackupIdx[srcRight] = m_parenGroups.size();
+            }
+            backup.members = std::move(members);
+
+            sourceGroups.push_back(group);
+            m_parenGroups.push_back(std::move(backup));
+        }
+    }
+
+    // Record external or intra-range passage boundary partners coupled across distinct groups
+    for (size_t idx = 0; idx < sourceGroups.size(); ++idx) {
+        const ParenthesisGroup* srcGroup = sourceGroups[idx];
+        Parenthesis* singleSide = (srcGroup->leftParen() && !srcGroup->rightParen()) ? srcGroup->leftParen()
+                                  : ((!srcGroup->leftParen() && srcGroup->rightParen()) ? srcGroup->rightParen() : nullptr);
+        if (!singleSide || !singleSide->partnerEid().isValid()) {
+            continue;
+        }
+        Parenthesis* partner = singleSide->matchingParenthesis();
+        if (!partner || partner->enclosingGroup() == srcGroup) {
+            continue;
+        }
+        auto it = parenToBackupIdx.find(partner);
+        if (it != parenToBackupIdx.end()) {
+            m_parenGroups[idx].partnerGroupIdx = static_cast<int>(it->second);
+        } else {
+            const Measure* partnerMeasure = partner->findMeasure();
+            if (partnerMeasure && (partnerMeasure->tick() < startTick || partnerMeasure->tick() >= endTick)) {
+                m_parenGroups[idx].externalPartner = partner;
+            }
+        }
+    }
+}
+
+void ScoreRange::restoreParenGroups(Score* score, const Fraction& tick) const
+{
+    if (!score || m_parenGroups.empty()) {
+        return;
+    }
+
+    const Fraction rangeEndTick = tick + ticks();
+
+    auto resolveMember = [score, tick, rangeEndTick](const ParenGroupMemberRef& ref, bool advanceRightBoundary) -> EngravingItem* {
+        const Fraction destTick = tick + ref.relTick;
+
+        switch (ref.type) {
+        case ElementType::NOTE:
+        case ElementType::ACCIDENTAL: {
+            Measure* dstM = score->tick2measure(destTick);
+            Chord* dstChord = dstM ? dstM->findChord(destTick, ref.track) : nullptr;
+            if (ref.graceIndex >= 0 && dstChord) {
+                const size_t gi = static_cast<size_t>(ref.graceIndex);
+                dstChord = gi < dstChord->graceNotes().size() ? dstChord->graceNotes().at(gi) : nullptr;
+            } else if (ref.graceIndex == -2 && dstChord) {
+                Ornament* orn = dstChord->findOrnament();
+                dstChord = orn ? orn->cueNoteChord() : nullptr;
+            }
+            if (!dstChord || dstChord->notes().empty()) {
+                return nullptr;
+            }
+
+            Note* dstNote = nullptr;
+            if (ref.noteIndex < dstChord->notes().size() && dstChord->notes().at(ref.noteIndex)->pitch() == ref.pitch) {
+                dstNote = dstChord->notes().at(ref.noteIndex);
+            } else {
+                for (Note* cand : dstChord->notes()) {
+                    if (cand && cand->pitch() == ref.pitch) {
+                        dstNote = cand;
+                        break;
+                    }
+                }
+                if (!dstNote && ref.noteIndex < dstChord->notes().size()) {
+                    dstNote = dstChord->notes().at(ref.noteIndex);
+                }
+            }
+
+            if (ref.type == ElementType::ACCIDENTAL) {
+                return dstNote ? dstNote->accidental() : nullptr;
+            }
+
+            // If a right-only boundary's note was split across a barline, advance along generated ties to its new end
+            if (advanceRightBoundary && ref.graceIndex < 0) {
+                while (dstNote && dstNote->tieForNonPartial() && dstNote->tieForNonPartial()->generated()
+                       && dstNote->tieForNonPartial()->endNote()
+                       && dstNote->tieForNonPartial()->endNote()->tick() < rangeEndTick) {
+                    dstNote = dstNote->tieForNonPartial()->endNote();
+                }
+            }
+            return dstNote;
+        }
+        case ElementType::REST: {
+            Measure* dstM = score->tick2measure(destTick);
+            ChordRest* cr = dstM ? dstM->findChordRest(destTick, ref.track) : nullptr;
+            return (cr && cr->isRest() && !cr->isMeasureRepeat() && !toRest(cr)->isGap() && !toRest(cr)->isMMRest()) ? cr : nullptr;
+        }
+        case ElementType::CLEF:
+        case ElementType::KEYSIG:
+        case ElementType::TIMESIG: {
+            const SegmentType segMask = (ref.type == ElementType::CLEF) ? (SegmentType::Clef | SegmentType::HeaderClef)
+                                        : ((ref.type == ElementType::KEYSIG) ? SegmentType::KeySig : SegmentType::TimeSig);
+            Measure* dstM = score->tick2measure(destTick);
+            if (dstM) {
+                if (Segment* seg = dstM->findSegment(segMask, destTick)) {
+                    if (EngravingItem* cand = seg->element(ref.track); cand && cand->type() == ref.type) {
+                        return cand;
+                    }
+                }
+            }
+            if (ref.type == ElementType::CLEF) {
+                Measure* prevM = dstM ? dstM->prevMeasure() : score->lastMeasure();
+                if (prevM && prevM->endTick() == destTick) {
+                    if (Segment* seg = prevM->findSegment(SegmentType::Clef, destTick)) {
+                        if (EngravingItem* cand = seg->element(ref.track); cand && cand->isClef()) {
+                            return cand;
+                        }
+                    }
+                }
+            }
+            return nullptr;
+        }
+        case ElementType::BAR_LINE: {
+            Measure* dstM = score->tick2measure(destTick);
+            Measure* prevM = dstM ? dstM->prevMeasure() : score->lastMeasure();
+            for (Measure* candM : { dstM, (prevM && prevM->endTick() == destTick) ? prevM : nullptr }) {
+                if (!candM) {
+                    continue;
+                }
+                if (Segment* seg = candM->findSegment(SegmentType::BarLineTypes, destTick)) {
+                    if (EngravingItem* cand = seg->element(ref.track); cand && cand->isBarLine()) {
+                        return cand;
+                    }
+                }
+            }
+            return nullptr;
+        }
+        default:
+            return nullptr;
+        }
+    };
+
+    std::vector<Parenthesis*> restoredPrimaryParens(m_parenGroups.size(), nullptr);
+
+    for (size_t idx = 0; idx < m_parenGroups.size(); ++idx) {
+        const ParenGroupBackup& backup = m_parenGroups[idx];
+        const bool advanceRightBoundary = !backup.leftParen && backup.rightParen;
+
+        std::map<Measure*, std::vector<EngravingItem*> > byMeasure;
+        for (const ParenGroupMemberRef& ref : backup.members) {
+            EngravingItem* resolved = resolveMember(ref, advanceRightBoundary);
+            Measure* dstM = resolved ? resolved->findMeasure() : nullptr;
+            if (dstM && !muse::contains(byMeasure[dstM], resolved)) {
+                byMeasure[dstM].push_back(resolved);
+            }
+        }
+
+        for (auto& [dstM, dstElements] : byMeasure) {
+            std::sort(dstElements.begin(), dstElements.end(), ParenthesisGroup::elementIsBefore);
+
+            Parenthesis* mergeExistingLeft = nullptr;
+            const ParenthesisGroup* existing = dstM->findParenthesisGroupForItem(dstElements.front());
+            if (existing && existing->elements() == dstElements
+                && existing->leftParen() && !existing->rightParen()
+                && !backup.leftParen && backup.rightParen) {
+                // Joining measures can merge two tied halves carrying '[' and ']' onto the same note
+                mergeExistingLeft = existing->leftParen()->clone();
+                EditParentheses::removeElementsFromParenthesisGroup(dstM, dstElements);
+            } else {
+                dstElements.erase(std::remove_if(dstElements.begin(), dstElements.end(), [dstM](const EngravingItem* el) {
+                    return !el || dstM->findParenthesisGroupForItem(el) != nullptr;
+                }), dstElements.end());
+            }
+
+            if (dstElements.empty()) {
+                delete mergeExistingLeft;
+                continue;
+            }
+
+            const track_idx_t groupTrack = dstElements.front()->track();
+            staff_idx_t anchorStaff = muse::nidx;
+            for (const EngravingItem* el : dstElements) {
+                const staff_idx_t si = el->vStaffIdx() != muse::nidx ? el->vStaffIdx() : el->staffIdx();
+                if (si != muse::nidx && (anchorStaff == muse::nidx || si < anchorStaff)) {
+                    anchorStaff = si;
+                }
+            }
+            const track_idx_t spanTrack = (anchorStaff != muse::nidx) ? staff2track(anchorStaff) : trackZeroVoice(groupTrack);
+            const bool anyVisible = std::any_of(dstElements.begin(), dstElements.end(), [](const EngravingItem* el) {
+                return el && el->visible();
+            });
+
+            auto prepareParen = [&](Parenthesis* cloned) -> Parenthesis* {
+                if (!cloned) {
+                    return nullptr;
+                }
+                cloned->setScore(score);
+                cloned->setOwnershipParent(dstM);
+                cloned->setTrack(cloned->spanStaff() ? spanTrack : groupTrack);
+                cloned->setVisible(anyVisible && cloned->visible());
+                return cloned;
+            };
+
+            Parenthesis* newLeft = prepareParen(mergeExistingLeft ? mergeExistingLeft
+                                                : (backup.leftParen ? backup.leftParen->clone() : nullptr));
+            Parenthesis* newRight = prepareParen(backup.rightParen ? backup.rightParen->clone() : nullptr);
+            if (!newLeft && !newRight) {
+                continue;
+            }
+
+            EditParentheses::undoAddParenthesisGroup(dstM, newLeft, newRight, std::move(dstElements), /*addToLinked*/ true);
+            restoredPrimaryParens[idx] = newRight ? newRight : newLeft;
+        }
+    }
+
+    // Re-couple passage boundary pairs across rewritten measures (and with untouched external measures)
+    for (size_t idx = 0; idx < m_parenGroups.size(); ++idx) {
+        Parenthesis* selfParen = restoredPrimaryParens[idx];
+        if (!selfParen) {
+            continue;
+        }
+        const ParenGroupBackup& backup = m_parenGroups[idx];
+        if (backup.partnerGroupIdx >= 0 && static_cast<size_t>(backup.partnerGroupIdx) > idx) {
+            Parenthesis* partnerParen = restoredPrimaryParens[static_cast<size_t>(backup.partnerGroupIdx)];
+            if (partnerParen) {
+                Parenthesis* lp = (selfParen->direction() == DirectionH::LEFT) ? selfParen : partnerParen;
+                Parenthesis* rp = (lp == selfParen) ? partnerParen : selfParen;
+                EditParentheses::couplePassageBoundaryPair(lp, rp);
+            }
+        } else if (backup.externalPartner && backup.externalPartner->ownershipParentItem()
+                   && backup.externalPartner->ownershipParentItem()->type() != ElementType::DUMMY) {
+            Parenthesis* lp = (selfParen->direction() == DirectionH::LEFT) ? selfParen : backup.externalPartner;
+            Parenthesis* rp = (lp == selfParen) ? backup.externalPartner : selfParen;
+            EditParentheses::couplePassageBoundaryPair(lp, rp);
+        }
+    }
+}
+
+void ScoreRange::deleteParenGroups()
+{
+    for (ParenGroupBackup& backup : m_parenGroups) {
+        delete backup.leftParen;
+        delete backup.rightParen;
+    }
+    m_parenGroups.clear();
 }
 
 //---------------------------------------------------------

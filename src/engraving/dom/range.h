@@ -49,6 +49,7 @@ class BarLine;
 class Spacer;
 class Marker;
 class Volta;
+class Parenthesis;
 
 //---------------------------------------------------------
 //   TrackList
@@ -183,12 +184,36 @@ private:
     void backupStaveSharingStates(Segment* first, Segment* last);
     void restoreStaveSharingStates(Transaction& tx) const;
 
+    struct ParenGroupMemberRef
+    {
+        ElementType type = ElementType::INVALID;
+        Fraction relTick;
+        track_idx_t track = 0;
+        int graceIndex = -1; // -1: main chord, >= 0: grace index, -2: ornament cue chord
+        size_t noteIndex = 0;
+        int pitch = -1;
+    };
+
+    struct ParenGroupBackup
+    {
+        Parenthesis* leftParen = nullptr;
+        Parenthesis* rightParen = nullptr;
+        std::vector<ParenGroupMemberRef> members;
+        int partnerGroupIdx = -1;
+        Parenthesis* externalPartner = nullptr;
+    };
+
+    void backupParenGroups(Segment* first, Segment* last);
+    void restoreParenGroups(Score* score, const Fraction& tick) const;
+    void deleteParenGroups();
+
     friend class TrackList;
 
     std::vector<TrackList*> m_tracks;
     std::vector<Tie*> m_startTies;
     std::vector<SpacerBackup> m_spacers;
     std::vector<JumpsMarkersBackup> m_jumpsMarkers;
+    std::vector<ParenGroupBackup> m_parenGroups;
     Segment* m_first = nullptr;
     Segment* m_last = nullptr;
 };

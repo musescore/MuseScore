@@ -78,8 +78,8 @@ static const std::unordered_map<CommandType, CommandType> COMMAND_TYPE_INVERSION
     { CommandType::Link, CommandType::Unlink },
     { CommandType::Unlink, CommandType::Link },
 
-    { CommandType::AddNoteParenthesesInfo, CommandType::RemoveNoteParenthesesInfo },
-    { CommandType::RemoveNoteParenthesesInfo, CommandType::AddNoteParenthesesInfo },
+    { CommandType::AddParenthesisGroup, CommandType::RemoveParenthesisGroup },
+    { CommandType::RemoveParenthesisGroup, CommandType::AddParenthesisGroup },
 
     { CommandType::ConnectSharedPart, CommandType::DisconnectSharedPart },
     { CommandType::DisconnectSharedPart, CommandType::ConnectSharedPart },
@@ -479,6 +479,17 @@ UndoableTransaction::ChangesInfo UndoableTransaction::changesInfo(bool undo) con
             result.changedStyleIdSet.insert(styleIds.cbegin(), styleIds.cend());
         } else if (type == CommandType::TextEdit) {
             result.isTextEditing |= static_cast<const TextEditUndoableCommand*>(command)->cursor().editing();
+        } else if (type == CommandType::AddParenthesisGroup
+                   || type == CommandType::RemoveParenthesisGroup
+                   || type == CommandType::ModifyParenthesisGroup) {
+            result.changedPropertyIdSet.insert(Pid::HAS_PARENTHESES);
+        } else if (type == CommandType::AddElement || type == CommandType::RemoveElement) {
+            for (const EngravingObject* object : command->objectItems()) {
+                if (object && object->isParenthesis()) {
+                    result.changedPropertyIdSet.insert(Pid::HAS_PARENTHESES);
+                    break;
+                }
+            }
         }
 
         if (undo) {
