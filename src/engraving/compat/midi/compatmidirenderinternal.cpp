@@ -795,6 +795,12 @@ static int calculateTieLength(const Note* note, int tickOffset)
         if (!nel.empty() && (!n->chord()->isGrace())) {
             tieLen += nel[0].len() * n->chord()->actualTicks().ticks() / NoteEvent::NOTE_LENGTH;
         }
+
+        // An ornament covers the rest of the tie. The notes after a restricted one
+        // have their own events nevertheless, but they must not be added here
+        if (nel.size() > 1 && !n->playOnPasses().empty()) {
+            break;
+        }
     }
 
     return tieLen;
@@ -831,6 +837,27 @@ static bool isReplacedByLongerNote(const Note* note, int tickOffset)
     for (const Note* other : note->chord()->notes()) {
         if (other != note && !other->playOnPasses().empty() && other->play() && other->pitch() == note->pitch()
             && other->playTicks() > note->playTicks() && other->playsWithTickOffset(tickOffset)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+//! Whether the note is tied from a note without events, because a longer note with the same pitch is always
+//! played instead of it, while the continuation of that longer note is restricted.
+//! To be used if isReplacedByLongerNote() is false, i.e. the longer note has ended on this pass
+static bool isTiedFromReplacedNote(const Note* note)
+{
+    const Tie* tie = note->tieBackNonPartial();
+    const Note* previous = tie ? tie->startNote() : nullptr;
+    if (!previous || !previous->playEvents().empty()) {
+        return false;
+    }
+
+    for (const Note* other : note->chord()->notes()) {
+        if (other != note && !other->playOnPasses().empty() && other->pitch() == note->pitch()
+            && other->playTicks() > note->playTicks()) {
             return true;
         }
     }
@@ -906,7 +933,8 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
     const GuitarBend* bendBack = note->bendBack();
 
     // A note whose predecessor is not played on this pass is struck by itself
-    const bool struckByItself = note->tieBack() && isTiedFromSilentNote(note, tick1, noteParams.tickOffset);
+    const bool struckByItself = note->tieBack()
+                                && (isTiedFromSilentNote(note, tick1, noteParams.tickOffset) || isTiedFromReplacedNote(note));
 
     NoteEventList nel = note->playEvents();
     size_t nels = nel.size();

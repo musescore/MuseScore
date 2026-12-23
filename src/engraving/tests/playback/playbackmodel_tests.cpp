@@ -1943,6 +1943,35 @@ TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_TieIntoRepeatFromExcludedNote)
     }
 }
 
+//! Whole note A tied into the repeated section B, C, with C partially tied back to B. B has a glissando
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_GlissandoAfterTieIntoRepeat)
+{
+    m_defaultProfile->setPattern(ArticulationType::DiscreteGlissando, buildTestArticulationPattern());
+
+    for (bool restricted : { false, true }) {
+        Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-glissando-into-repeat.mscx"));
+        ASSERT_TRUE(score);
+
+        // [GIVEN] C is played on the second pass only
+        if (restricted) {
+            setPlayOnPasses(score, 2, { 2 });
+        }
+
+        std::vector<timestamp_t> startTimes;
+        for (const auto& timing : renderedNoteTimings(score)) {
+            startTimes.push_back(timing.first);
+        }
+
+        // [THEN] After the jump back, the first step of the glissando is only played if C is silent
+        EXPECT_EQ(muse::contains(startTimes, timestamp_t(6000000)), restricted);
+
+        // [THEN] On the first pass it is held from A
+        EXPECT_FALSE(muse::contains(startTimes, timestamp_t(2000000)));
+
+        delete score;
+    }
+}
+
 //! Half notes with tremolos, partially tied from the end of the repeated section to its start
 TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_TremoloOnPartiallyTiedNotes)
 {

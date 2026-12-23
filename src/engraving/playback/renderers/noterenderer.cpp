@@ -40,11 +40,6 @@ using namespace mu::engraving;
 using namespace muse;
 using namespace muse::mpe;
 
-static bool isSilent(const PartiallyTiedNoteInfo& info)
-{
-    return !info.note->playsWithTickOffset(info.repeat->utick - info.repeat->tick);
-}
-
 bool NoteRenderer::shouldRender(const Note* note, const RenderingContext& ctx, const muse::mpe::ArticulationMap& articulations)
 {
     if (!note->play()) {
@@ -64,15 +59,8 @@ bool NoteRenderer::shouldRender(const Note* note, const RenderingContext& ctx, c
             return false;
         }
 
-        if (tie->isPartialTie() || !notesInSameRepeat(ctx.score, note, startNote, ctx.positionTickOffset)) {
-            const PartiallyTiedNoteInfo outgoing = findOutgoingNoteInPreviousRepeat(ctx.score, note,
-                                                                                    ctx.nominalPositionStartTick + ctx.positionTickOffset);
-            // Play the partially tied note if there is no outgoing note sounding in the previous repeat
-            if (outgoing.isValid() ? isSilent(outgoing) : tie->isPartialTie()) {
-                return true;
-            }
-        } else if (!startNote->playsWithTickOffset(ctx.positionTickOffset)) {
-            // The note before is not played on this pass, so this one is struck by itself
+        // The note before is not played on its pass, so this one is struck by itself
+        if (isHeldFromSilentNote(note, ctx)) {
             return true;
         }
 
