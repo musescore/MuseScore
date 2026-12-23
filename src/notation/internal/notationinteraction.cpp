@@ -69,6 +69,7 @@
 #include "engraving/dom/mscore.h"
 #include "engraving/dom/page.h"
 #include "engraving/dom/pagelockindicator.h"
+#include "engraving/dom/parenthesis.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/pitchspelling.h"
 #include "engraving/dom/rangelock.h"
@@ -97,7 +98,6 @@
 #include "engraving/editing/edithairpin.h"
 #include "engraving/editing/editnote.h"
 #include "engraving/editing/editspanner.h"
-#include "engraving/editing/editaccidentalbrackets.h"
 #include "engraving/editing/editparentheses.h"
 #include "engraving/editing/editrehearsalmark.h"
 #include "engraving/editing/editvisibility.h"
@@ -273,6 +273,7 @@ NotationInteraction::NotationInteraction(Notation* notation, INotationUndoStackP
     });
 
     m_undoStack->undoRedoNotification().onNotify(this, [this]() {
+        m_selection->clearParenthesisIsolation();
         if (!isTextEditingStarted()) {
             endEditElement();
         }
@@ -1524,7 +1525,8 @@ bool NotationInteraction::updateDropSingle(const PointF& pos, notation::Keyboard
     case ElementType::FIGURED_BASS:
     case ElementType::LYRICS:
     case ElementType::FRET_DIAGRAM:
-    case ElementType::HARP_DIAGRAM: {
+    case ElementType::HARP_DIAGRAM:
+    case ElementType::PARENTHESIS: {
         return prepareDropStandardElement(pos, modifiers);
     }
     //! NOTE: See Measure::acceptDrop
@@ -1916,6 +1918,7 @@ bool NotationInteraction::doDropSingle(const PointF& pos, notation::KeyboardModi
     case ElementType::LYRICS:
     case ElementType::HARP_DIAGRAM:
     case ElementType::STAFFTYPE_CHANGE:
+    case ElementType::PARENTHESIS:
         accepted = doDropStandard(tx);
         break;
     case ElementType::SLUR:
@@ -2252,6 +2255,36 @@ bool NotationInteraction::doApplyPaletteElement(EngravingItem* element, notation
         return false;
     }
 
+    if (element->isParenthesis()) {
+        const Parenthesis* prototype = toParenthesis(element);
+        const bool isUniversalRange = sel.isRange() && prototype->paletteTargetType() == ElementType::INVALID;
+        std::vector<EngravingItem*> targets;
+        if (!isUniversalRange) {
+            targets = EditParentheses::collectTargetsForPrototype(score, sel, prototype);
+            if (targets.empty()) {
+                return false;
+            }
+        }
+
+        startEdit(TranslatableString("undoableAction", "Apply palette element: %1").arg(element->typeUserName()));
+        engraving::Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
+        const std::vector<EngravingItem*> applied = isUniversalRange
+                                                    ? EditParentheses::applyParenthesisToRange(tx, score, sel, prototype)
+                                                    : EditParentheses::applyParenthesisToItems(tx, targets, prototype);
+        if (applied.empty()) {
+            rollback();
+            return false;
+        }
+
+        m_notifyAboutDropChanged = true;
+        score->setSelectionChanged(true);
+        apply();
+
+        setDropTarget(nullptr);
+
+        return true;
+    }
+
     startEdit(TranslatableString("undoableAction", "Apply palette element: %1").arg(element->typeUserName()));
 
     if (sel.isList()) {
@@ -2372,11 +2405,26 @@ void NotationInteraction::applyPaletteElementToList(EngravingItem* element, mu::
             EditPageLocks::togglePageLock(tx, score, score->selection().pagesContainingSelection());
             return;
         }
-        case ActionIconType::PARENTHESES: {
+        case ActionIconType::PARENTHESES:
+        case ActionIconType::BRACKETS: {
+            const ParenthesisStyle style = icon->actionType() == ActionIconType::BRACKETS
+                                           ? ParenthesisStyle::BRACKET
+                                           : ParenthesisStyle::PARENTHESIS;
             if (!sel.noteList().empty()) {
-                EditParentheses::addParenthesesToNotes(tx, score);
+                EditParentheses::addParenthesesToNotes(tx, score, style);
                 return;
             }
+            std::vector<EngravingItem*> targets;
+            for (EngravingItem* el : sel.elements()) {
+                if (el && EditParentheses::canHaveParentheses(el)) {
+                    targets.push_back(el);
+                }
+            }
+            if (!targets.empty()) {
+                EditParentheses::addParenthesesToItems(tx, targets, style);
+                return;
+            }
+            break;
         }
         default:
             break;
@@ -2626,7 +2674,11 @@ void NotationInteraction::applyPaletteElementToRange(EngravingItem* element, mu:
             return;
         }
         case ActionIconType::PARENTHESES: {
-            EditParentheses::addParenthesesToNotes(tx, score);
+            EditParentheses::addParenthesesToNotes(tx, score, ParenthesisStyle::PARENTHESIS);
+            return;
+        }
+        case ActionIconType::BRACKETS: {
+            EditParentheses::addParenthesesToNotes(tx, score, ParenthesisStyle::BRACKET);
             return;
         }
         case ActionIconType::STAVE_SHARING_CHANGE: {
@@ -3969,7 +4021,20 @@ void NotationInteraction::nudge(MoveDirection d, bool quickly, const std::vector
     const bool horizontal = d == MoveDirection::Left || d == MoveDirection::Right;
     const muse::Orientation orientation = horizontal ? muse::Orientation::Horizontal : muse::Orientation::Vertical;
 
+    std::set<const EngravingItem*> handled;
     for (EngravingItem* el : elements) {
+        if (handled.count(el) > 0) {
+            continue;
+        }
+        if (el->isParenthesis()) {
+            const Parenthesis* paren = toParenthesis(el);
+            if (paren->syncPair() && !paren->isIsolatedInSelection()) {
+                if (const Parenthesis* partner = paren->matchingParenthesis()) {
+                    handled.insert(partner);
+                }
+            }
+        }
+
         const double step = nudgeDistance(el, quickly, gridRaster(el, orientation));
 
         switch (d) {
@@ -4053,6 +4118,7 @@ static bool isNudgeable(const EngravingItem* item)
            || item->isTuplet()
            || item->isImage()
            || item->isArpeggio()
+           || item->isParenthesis()
            || item->isLineSegment()
            || item->isSlurTieSegment();
 }
@@ -5558,17 +5624,12 @@ void NotationInteraction::addBracketsToSelection(BracketsType type)
     switch (type) {
     case BracketsType::Brackets:
         transaction(TranslatableString("undoableAction", "Add brackets"), [&](auto& tx) {
-            EditAccidentalBrackets::addBracket(tx, score());
-        });
-        break;
-    case BracketsType::Braces:
-        transaction(TranslatableString("undoableAction", "Add braces"), [&](auto& tx) {
-            EditAccidentalBrackets::addBraces(tx, score());
+            EditParentheses::toggleParentheses(tx, score(), ParenthesisStyle::BRACKET);
         });
         break;
     case BracketsType::Parentheses:
         transaction(TranslatableString("undoableAction", "Add parentheses"), [&](auto& tx) {
-            EditParentheses::toggleParentheses(tx, score());
+            EditParentheses::toggleParentheses(tx, score(), ParenthesisStyle::PARENTHESIS);
         });
         break;
     }

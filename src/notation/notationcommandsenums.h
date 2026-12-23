@@ -301,13 +301,6 @@ struct RespellPitchesModeContract {
     } };
 };
 
-struct AccidentalBracketsModeContract {
-    static constexpr EnumTable<AccidentalBracketsMode, 2> table { {
-        { "brackets", AccidentalBracketsMode::Brackets, "brackets" },
-        { "braces", AccidentalBracketsMode::Braces, "braces" },
-    } };
-};
-
 struct LayoutBreakModeContract {
     static constexpr EnumTable<LayoutBreakMode, 3> table { {
         { "system", LayoutBreakMode::System, "system break" },
@@ -582,7 +575,6 @@ DECLARE_ENUM_CONTRACT(mu::notation::BowTypeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::StaffImplodeExplodeModeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::EnharmonicSpellingModeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::RespellPitchesModeContract);
-DECLARE_ENUM_CONTRACT(mu::notation::AccidentalBracketsModeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::LayoutBreakModeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::AutoplaceScopeContract);
 DECLARE_ENUM_CONTRACT(mu::notation::VoiceAssignmentContract);

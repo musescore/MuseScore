@@ -29,6 +29,7 @@
 #include "engraving/dom/factory.h"
 #include "engraving/dom/fret.h"
 #include "engraving/dom/masterscore.h"
+#include "engraving/dom/parenthesis.h"
 #include "engraving/dom/textbase.h"
 #include "engraving/dom/tremolosinglechord.h"
 #include "engraving/dom/tremolotwochord.h"
@@ -62,6 +63,87 @@ static bool needsStaff(ElementPtr e)
     default:
         return false;
     }
+}
+
+const char* PaletteCell::parenthesisCellName(ElementType targetType, ParenthesisStyle style, ParenthesesMode mode)
+{
+    struct CellLabelEntry {
+        ElementType targetType;
+        const char* bothParen;
+        const char* bothBracket;
+        const char* leftParen;
+        const char* leftBracket;
+        const char* rightParen;
+        const char* rightBracket;
+    };
+
+    static constexpr CellLabelEntry ENTRIES[] = {
+        { ElementType::NOTE,
+          QT_TRANSLATE_NOOP("palette", "Notehead parentheses"),           QT_TRANSLATE_NOOP("palette", "Notehead brackets"),
+          QT_TRANSLATE_NOOP("palette", "Notehead left parenthesis"),      QT_TRANSLATE_NOOP("palette", "Notehead left bracket"),
+          QT_TRANSLATE_NOOP("palette", "Notehead right parenthesis"),     QT_TRANSLATE_NOOP("palette", "Notehead right bracket") },
+        { ElementType::ACCIDENTAL,
+          QT_TRANSLATE_NOOP("palette", "Accidental parentheses"),         QT_TRANSLATE_NOOP("palette", "Accidental brackets"),
+          QT_TRANSLATE_NOOP("palette", "Accidental left parenthesis"),    QT_TRANSLATE_NOOP("palette", "Accidental left bracket"),
+          QT_TRANSLATE_NOOP("palette", "Accidental right parenthesis"),   QT_TRANSLATE_NOOP("palette", "Accidental right bracket") },
+        { ElementType::CLEF,
+          QT_TRANSLATE_NOOP("palette", "Clef parentheses"),               QT_TRANSLATE_NOOP("palette", "Clef brackets"),
+          QT_TRANSLATE_NOOP("palette", "Clef left parenthesis"),          QT_TRANSLATE_NOOP("palette", "Clef left bracket"),
+          QT_TRANSLATE_NOOP("palette", "Clef right parenthesis"),         QT_TRANSLATE_NOOP("palette", "Clef right bracket") },
+        { ElementType::KEYSIG,
+          QT_TRANSLATE_NOOP("palette", "Key signature parentheses"),      QT_TRANSLATE_NOOP("palette", "Key signature brackets"),
+          QT_TRANSLATE_NOOP("palette", "Key signature left parenthesis"), QT_TRANSLATE_NOOP("palette", "Key signature left bracket"),
+          QT_TRANSLATE_NOOP("palette", "Key signature right parenthesis"), QT_TRANSLATE_NOOP("palette", "Key signature right bracket") },
+        { ElementType::TIMESIG,
+          QT_TRANSLATE_NOOP("palette", "Time signature parentheses"),     QT_TRANSLATE_NOOP("palette", "Time signature brackets"),
+          QT_TRANSLATE_NOOP("palette", "Time signature left parenthesis"), QT_TRANSLATE_NOOP("palette", "Time signature left bracket"),
+          QT_TRANSLATE_NOOP("palette", "Time signature right parenthesis"), QT_TRANSLATE_NOOP("palette", "Time signature right bracket") },
+        { ElementType::ARTICULATION,
+          QT_TRANSLATE_NOOP("palette", "Articulation parentheses"),       QT_TRANSLATE_NOOP("palette", "Articulation brackets"),
+          QT_TRANSLATE_NOOP("palette", "Articulation left parenthesis"),  QT_TRANSLATE_NOOP("palette", "Articulation left bracket"),
+          QT_TRANSLATE_NOOP("palette", "Articulation right parenthesis"), QT_TRANSLATE_NOOP("palette", "Articulation right bracket") },
+        { ElementType::ORNAMENT,
+          QT_TRANSLATE_NOOP("palette", "Ornament parentheses"),           QT_TRANSLATE_NOOP("palette", "Ornament brackets"),
+          QT_TRANSLATE_NOOP("palette", "Ornament left parenthesis"),      QT_TRANSLATE_NOOP("palette", "Ornament left bracket"),
+          QT_TRANSLATE_NOOP("palette", "Ornament right parenthesis"),     QT_TRANSLATE_NOOP("palette", "Ornament right bracket") },
+        { ElementType::FERMATA,
+          QT_TRANSLATE_NOOP("palette", "Fermata / breath parentheses"),   QT_TRANSLATE_NOOP("palette", "Fermata / breath brackets"),
+          QT_TRANSLATE_NOOP("palette", "Fermata / breath left parenthesis"), QT_TRANSLATE_NOOP("palette", "Fermata / breath left bracket"),
+          QT_TRANSLATE_NOOP("palette", "Fermata / breath right parenthesis"),
+          QT_TRANSLATE_NOOP("palette", "Fermata / breath right bracket") },
+        { ElementType::BAR_LINE,
+          QT_TRANSLATE_NOOP("palette", "Barline parentheses"),            QT_TRANSLATE_NOOP("palette", "Barline brackets"),
+          QT_TRANSLATE_NOOP("palette", "Barline left parenthesis"),       QT_TRANSLATE_NOOP("palette", "Barline left bracket"),
+          QT_TRANSLATE_NOOP("palette", "Barline right parenthesis"),      QT_TRANSLATE_NOOP("palette", "Barline right bracket") },
+        { ElementType::DYNAMIC,
+          QT_TRANSLATE_NOOP("palette", "Dynamic parentheses"),            QT_TRANSLATE_NOOP("palette", "Dynamic brackets"),
+          QT_TRANSLATE_NOOP("palette", "Dynamic left parenthesis"),       QT_TRANSLATE_NOOP("palette", "Dynamic left bracket"),
+          QT_TRANSLATE_NOOP("palette", "Dynamic right parenthesis"),      QT_TRANSLATE_NOOP("palette", "Dynamic right bracket") },
+    };
+
+    static constexpr CellLabelEntry DEFAULT_ENTRY {
+        ElementType::INVALID,
+        QT_TRANSLATE_NOOP("palette", "Parentheses"),       QT_TRANSLATE_NOOP("palette", "Brackets"),
+        QT_TRANSLATE_NOOP("palette", "Left parenthesis"),  QT_TRANSLATE_NOOP("palette", "Left bracket"),
+        QT_TRANSLATE_NOOP("palette", "Right parenthesis"), QT_TRANSLATE_NOOP("palette", "Right bracket")
+    };
+
+    const CellLabelEntry* match = &DEFAULT_ENTRY;
+    for (const CellLabelEntry& entry : ENTRIES) {
+        if (entry.targetType == targetType) {
+            match = &entry;
+            break;
+        }
+    }
+
+    const bool isBracket = style == ParenthesisStyle::BRACKET;
+    if (mode == ParenthesesMode::BOTH) {
+        return isBracket ? match->bothBracket : match->bothParen;
+    }
+    if (mode == ParenthesesMode::RIGHT) {
+        return isBracket ? match->rightBracket : match->rightParen;
+    }
+    return isBracket ? match->leftBracket : match->leftParen;
 }
 
 PaletteCell::PaletteCell(const muse::modularity::ContextPtr& iocCtx, QObject* parent)
@@ -311,7 +393,8 @@ PaletteCellPtr PaletteCell::fromMimeData(const QByteArray& data, const muse::mod
     return ::fromMimeData<PaletteCell>(data, "Cell", iocCtx);
 }
 
-PaletteCellPtr PaletteCell::fromElementMimeData(const QByteArray& data, const muse::modularity::ContextPtr& iocCtx)
+PaletteCellPtr PaletteCell::fromElementMimeData(const QByteArray& data, const muse::modularity::ContextPtr& iocCtx,
+                                                ElementType parenthesisTargetType)
 {
     PointF dragOffset;
     Fraction duration(1, 4);
@@ -328,9 +411,32 @@ PaletteCellPtr PaletteCell::fromElementMimeData(const QByteArray& data, const mu
         element->setTrack(0);
     }
 
-    const String name = (element->isFretDiagram()) ? toFretDiagram(element.get())->harmonyPlainText() : element->translatedTypeUserName();
+    String name;
+    if (element->isParenthesis()) {
+        Parenthesis* paren = toParenthesis(element.get());
+        const ParenthesesMode mode = paren->effectiveApplyMode();
+        paren->setPaletteMode(mode);
+        paren->setPaletteTargetType(parenthesisTargetType);
+        name = String::fromAscii(parenthesisCellName(parenthesisTargetType, paren->parenthesisStyle(), mode));
+    } else if (element->isFretDiagram()) {
+        name = toFretDiagram(element.get())->harmonyPlainText();
+    } else {
+        name = element->translatedTypeUserName();
+    }
 
     return std::make_shared<PaletteCell>(iocCtx, element, name);
+}
+
+std::shared_ptr<Parenthesis> PaletteCell::makeParenthesisPrototype(Score* score, ParenthesisStyle style, ParenthesesMode mode,
+                                                                   ElementType targetType)
+{
+    auto paren = std::shared_ptr<Parenthesis>(Factory::createParenthesis(score->dummy()));
+    paren->setParenthesisStyle(style);
+    paren->setDirection(mode == ParenthesesMode::RIGHT ? DirectionH::RIGHT : DirectionH::LEFT);
+    paren->setSyncPair(mode == ParenthesesMode::BOTH);
+    paren->setPaletteMode(mode);
+    paren->setPaletteTargetType(targetType);
+    return paren;
 }
 
 QByteArray PaletteCell::toMimeData() const

@@ -23,6 +23,8 @@
 
 #include <QPainter>
 
+#include "defer.h"
+
 #include "draw/painter.h"
 #include "draw/types/geometry.h"
 
@@ -65,6 +67,18 @@ void PaletteCellIconEngine::paintCell(Painter& painter, const RectF& rect, bool 
     if (!element) {
         return;
     }
+
+    // Ignore stored offsets on custom Parenthesis presets during preview rendering
+    const bool resetOffset = element->isParenthesis() && !element->offset().isNull();
+    const PointF savedOffset = resetOffset ? element->offset() : PointF();
+    if (resetOffset) {
+        element->setOffset(PointF());
+    }
+    DEFER {
+        if (resetOffset) {
+            element->setOffset(savedOffset);
+        }
+    };
 
     notation::EngravingItemPreviewPainter::PaintParams params;
     params.painter = &painter;

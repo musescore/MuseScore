@@ -150,6 +150,8 @@ qt_add_qml_module(notationscene_qml
         styledialog/notelinesectionmodel.h
         styledialog/notespagemodel.cpp
         styledialog/notespagemodel.h
+        styledialog/parenthesespagemodel.cpp
+        styledialog/parenthesespagemodel.h
         styledialog/repeatbarlinessectionmodel.cpp
         styledialog/repeatbarlinessectionmodel.h
         styledialog/repeatplaycounttextmodel.cpp
@@ -229,6 +231,7 @@ qt_add_qml_module(notationscene_qml
         styledialog/MeasureNumbersPage.qml
         styledialog/NoteFlagsTypeSelector.qml
         styledialog/NoteLineSection.qml
+        styledialog/ParenthesesPage.qml
         styledialog/RadioButtonSelectorWithReset.qml
         styledialog/RepeatBarlinesSection.qml
         styledialog/RepeatPage.qml
