@@ -33,6 +33,7 @@ class BarlineSettingsModel : public PropertiesPanelAbstractModel
     QML_UNCREATABLE("Not creatable from QML")
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * type READ type CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * playCount READ playCount CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * playCountText READ playCountText CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * playCountTextSetting READ playCountTextSetting CONSTANT)
@@ -51,6 +52,7 @@ public:
     Q_INVOKABLE void setSpanIntervalAsStaffDefault();
 
     PropertyItem* type() const;
+    PropertyItem* parentheses() const;
     PropertyItem* playCount() const;
     PropertyItem* playCountText() const;
     PropertyItem* playCountTextSetting() const;
@@ -81,6 +83,7 @@ private:
     void updateShowPlayCountSettings();
 
     PropertyItem* m_type = nullptr;
+    PropertyItem* m_parentheses = nullptr;
     PropertyItem* m_playCount = nullptr;
     PropertyItem* m_playCountText = nullptr;
     PropertyItem* m_playCountTextSetting = nullptr;

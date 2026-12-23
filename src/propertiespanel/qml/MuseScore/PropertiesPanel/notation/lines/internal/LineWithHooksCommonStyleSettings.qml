@@ -119,4 +119,13 @@ Column {
             { text: qsTrc("propertiespanel", "Below"), value: PropertiesPanelAbstractModel.POSITION_BELOW }
         ]
     }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: Math.max(placementSection.navigationRowEnd, positionSection.navigationRowEnd) + 1
+    }
 }

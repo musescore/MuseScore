@@ -57,6 +57,7 @@ class FretDiagramSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(QVariant fretDiagram READ fretDiagram NOTIFY fretDiagramChanged)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * showFingerings READ showFingerings CONSTANT)
     Q_PROPERTY(QStringList fingerings READ fingerings NOTIFY fingeringsChanged)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
 public:
     explicit FretDiagramSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
@@ -64,6 +65,8 @@ public:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     PropertyItem* scale() const;
     PropertyItem* stringsCount() const;
@@ -74,6 +77,7 @@ public:
     PropertyItem* orientation() const;
     PropertyItem* verticalAlign() const;
     PropertyItem* showFingerings() const;
+    PropertyItem* parentheses() const;
     QStringList fingerings() const;
 
     Q_INVOKABLE void setFingering(int string, int finger);
@@ -109,6 +113,7 @@ signals:
 
 private:
     void updateIsInFretBox();
+    QList<mu::engraving::EngravingItem*> parenthesesTargetElements() const override;
 
     PropertyItem* m_scale = nullptr;
     PropertyItem* m_stringsCount = nullptr;
@@ -120,6 +125,7 @@ private:
     PropertyItem* m_verticalAlign = nullptr;
     PropertyItem* m_showFingerings = nullptr;
     PropertyItem* m_fingerings = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 
     mu::engraving::FretDiagram* m_fretDiagram = nullptr;
 

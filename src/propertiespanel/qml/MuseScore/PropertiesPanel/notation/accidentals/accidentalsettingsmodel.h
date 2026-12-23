@@ -32,7 +32,7 @@ class AccidentalSettingsModel : public PropertiesPanelAbstractModel
     QML_ELEMENT;
     QML_UNCREATABLE("Not creatable from QML")
 
-    Q_PROPERTY(mu::propertiespanel::PropertyItem * bracketType READ bracketType CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * isSmall READ isSmall CONSTANT)
     Q_PROPERTY(bool isSmallAvailable READ isSmallAvailable NOTIFY isSmallAvailableChanged)
 
@@ -46,8 +46,10 @@ public:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
-    PropertyItem* bracketType() const;
+    PropertyItem* parentheses() const;
     PropertyItem* isSmall() const;
     PropertyItem* stackingOrderOffset() const;
     bool isStackingOrderAvailable() const;
@@ -69,7 +71,7 @@ private:
     void setIsStackingOrderEnabled(bool enabled);
 
 private:
-    PropertyItem* m_bracketType = nullptr;
+    PropertyItem* m_parentheses = nullptr;
     PropertyItem* m_isSmall = nullptr;
     bool m_isSmallAvailable = true;
 

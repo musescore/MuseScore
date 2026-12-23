@@ -5,7 +5,7 @@
  * MuseScore Studio
  * Music Composition & Notation
  *
- * Copyright (C) 2021 MuseScore Limited and others
+ * Copyright (C) 2026 MuseScore Limited and others
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as
@@ -19,24 +19,36 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+import QtQuick
 
-#pragma once
+import Muse.Ui
+import Muse.UiComponents
+import MuseScore.PropertiesPanel
 
-#include <qqmlintegration.h>
+import "../../common"
 
-#include "engraving/dom/accidental.h"
+Column {
+    id: root
 
-namespace mu::propertiespanel {
-namespace AccidentalTypes {
-Q_NAMESPACE;
-QML_ELEMENT;
+    spacing: 12
 
-enum class BracketType {
-    BRACKET_TYPE_NONE = int(engraving::AccidentalBracket::NONE),
-    BRACKET_TYPE_PARENTHESIS = int(engraving::AccidentalBracket::PARENTHESIS),
-    BRACKET_TYPE_BRACKET = int(engraving::AccidentalBracket::BRACKET)
-};
+    required property ArpeggioSettingsModel model
 
-Q_ENUM_NS(BracketType)
-}
+    property NavigationPanel navigationPanel: null
+    property int navigationRowStart: 1
+
+    objectName: "ArpeggioSettings"
+
+    function focusOnFirst() {
+        parenthesesSection.focusOnFirst()
+    }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: root.navigationRowStart
+    }
 }

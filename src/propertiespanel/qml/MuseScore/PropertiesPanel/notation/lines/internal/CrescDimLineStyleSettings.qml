@@ -86,4 +86,13 @@ Column {
         navigationPanel: root.navigationPanel
         navigationRowStart: hooksSection.navigationRowEnd + 1
     }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: lineStyleSection.navigationRowEnd + 1
+    }
 }

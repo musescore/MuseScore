@@ -48,6 +48,7 @@ class TextSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(PropertyItem * symbolSize READ symbolSize CONSTANT)
     Q_PROPERTY(PropertyItem * symbolScale READ symbolScale CONSTANT)
     Q_PROPERTY(PropertyItem * isSizeSpatiumDependent READ isSizeSpatiumDependent CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
     Q_PROPERTY(PropertyItem * frameType READ frameType CONSTANT)
     Q_PROPERTY(PropertyItem * frameBorderColor READ frameBorderColor CONSTANT)
     Q_PROPERTY(PropertyItem * frameFillColor READ frameFillColor CONSTANT)
@@ -105,6 +106,7 @@ public:
     PropertyItem* symbolSize() const;
     PropertyItem* symbolScale() const;
     PropertyItem* isSizeSpatiumDependent() const;
+    PropertyItem* parentheses() const;
     PropertyItem* frameType() const;
     PropertyItem* frameBorderColor() const;
     PropertyItem* frameFillColor() const;
@@ -183,6 +185,7 @@ private:
     void updateRightPositionText();
 
     void loadProperties(const mu::engraving::PropertyIdSet& propertyIdSet);
+    QList<mu::engraving::EngravingItem*> parenthesesTargetElements() const override;
 
     PropertyItem* m_fontFamily = nullptr;
     PropertyItem* m_fontStyle = nullptr;
@@ -196,6 +199,7 @@ private:
     PropertyItem* m_symbolSize = nullptr;
     PropertyItem* m_symbolScale = nullptr;
     PropertyItem* m_isSizeSpatiumDependent = nullptr;
+    PropertyItem* m_parentheses = nullptr;
     PropertyItem* m_frameType = nullptr;
     PropertyItem* m_frameBorderColor = nullptr;
     PropertyItem* m_frameFillColor = nullptr;

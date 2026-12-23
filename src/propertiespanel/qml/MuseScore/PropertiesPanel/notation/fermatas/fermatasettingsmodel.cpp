@@ -38,6 +38,7 @@ FermataSettingsModel::FermataSettingsModel(QObject* parent, const muse::modulari
 void FermataSettingsModel::createProperties()
 {
     m_placementType = buildPropertyItem(mu::engraving::Pid::PLACEMENT);
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void FermataSettingsModel::requestElements()
@@ -48,9 +49,27 @@ void FermataSettingsModel::requestElements()
 void FermataSettingsModel::loadProperties()
 {
     loadPropertyItem(m_placementType);
+    loadParenthesesPropertyItem(m_parentheses);
+}
+
+void FermataSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                             const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (muse::contains(changedPropertyIdSet, mu::engraving::Pid::PLACEMENT)) {
+        loadPropertyItem(m_placementType);
+    }
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 PropertyItem* FermataSettingsModel::placementType() const
 {
     return m_placementType;
+}
+
+PropertyItem* FermataSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }

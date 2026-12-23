@@ -21,11 +21,13 @@
  */
 #include "symbolsettingsmodel.h"
 
+#include "engraving/editing/editparentheses.h"
 #include "engraving/types/symnames.h"
 
 #include "translation.h"
 
 using namespace mu::propertiespanel;
+using namespace mu::engraving;
 
 SymbolSettingsModel::SymbolSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository)
     : PropertiesPanelAbstractModel(parent, iocCtx, repository)
@@ -49,6 +51,7 @@ void SymbolSettingsModel::createProperties()
         emit requestReloadPropertyItems();
     });
     m_symAngle = buildPropertyItem(mu::engraving::Pid::SYMBOL_ANGLE);
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void SymbolSettingsModel::requestElements()
@@ -66,6 +69,25 @@ void SymbolSettingsModel::loadProperties()
         return muse::DataFormatter::roundDouble(elementPropertyValue.toDouble()) * 100;
     });
     loadPropertyItem(m_symAngle);
+    loadParenthesesPropertyItem(m_parentheses);
+}
+
+void SymbolSettingsModel::onNotationChanged(const PropertyIdSet& changedPropertyIdSet, const StyleIdSet& changedStyleIdSet)
+{
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
+}
+
+QList<EngravingItem*> SymbolSettingsModel::parenthesesTargetElements() const
+{
+    QList<EngravingItem*> targets;
+    for (EngravingItem* item : m_elementList) {
+        if (EditParentheses::canHaveParentheses(item)) {
+            targets.push_back(item);
+        }
+    }
+    return targets;
 }
 
 PropertyItem* SymbolSettingsModel::sym() const
@@ -86,6 +108,11 @@ PropertyItem* SymbolSettingsModel::symbolSize() const
 PropertyItem* SymbolSettingsModel::symAngle() const
 {
     return m_symAngle;
+}
+
+PropertyItem* SymbolSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 QVariantList SymbolSettingsModel::symFonts()

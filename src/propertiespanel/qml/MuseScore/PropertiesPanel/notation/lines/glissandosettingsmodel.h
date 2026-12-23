@@ -41,6 +41,7 @@ class GlissandoSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(mu::propertiespanel::PropertyItem * lineStyle READ lineStyle CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * dashLineLength READ dashLineLength CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * dashGapLength READ dashGapLength CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
 public:
     explicit GlissandoSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
@@ -54,12 +55,15 @@ public:
     PropertyItem* lineStyle() const;
     PropertyItem* dashLineLength() const;
     PropertyItem* dashGapLength() const;
+    PropertyItem* parentheses() const;
 
     Q_INVOKABLE QVariantList possibleLineTypes() const;
 
 private:
     void createProperties() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
     void onUpdateGlissPropertiesAvailability();
 
     PropertyItem* m_lineType = nullptr;
@@ -71,5 +75,6 @@ private:
     PropertyItem* m_lineStyle = nullptr;
     PropertyItem* m_dashLineLength = nullptr;
     PropertyItem* m_dashGapLength = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 };
 }

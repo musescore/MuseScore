@@ -32,6 +32,7 @@ class TimeSignatureSettingsModel : public PropertiesPanelAbstractModel
     QML_ELEMENT;
     QML_UNCREATABLE("Not creatable from QML")
 
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * horizontalScale READ horizontalScale CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * verticalScale READ verticalScale CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * shouldShowCourtesy READ shouldShowCourtesy CONSTANT)
@@ -45,7 +46,10 @@ public:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
+    PropertyItem* parentheses() const;
     PropertyItem* horizontalScale() const;
     PropertyItem* verticalScale() const;
     PropertyItem* shouldShowCourtesy() const;
@@ -53,7 +57,7 @@ public:
     bool isGenerated() const { return m_isGenerated; }
 
 private:
-
+    PropertyItem* m_parentheses = nullptr;
     PropertyItem* m_horizontalScale = nullptr;
     PropertyItem* m_verticalScale = nullptr;
     PropertyItem* m_shouldShowCourtesy = nullptr;

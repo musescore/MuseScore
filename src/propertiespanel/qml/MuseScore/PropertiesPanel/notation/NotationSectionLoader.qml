@@ -37,6 +37,7 @@ import "markers"
 import "jumps"
 import "keysignatures"
 import "accidentals"
+import "arpeggios"
 import "fretdiagrams"
 import "spacers"
 import "clefs"
@@ -49,6 +50,7 @@ import "ambituses"
 import "images"
 import "chordsymbols"
 import "brackets"
+import "breaths"
 import "timesignatures"
 import "bends"
 import "tremolobars"
@@ -64,6 +66,7 @@ import "expressions"
 import "stringtunings"
 import "symbols"
 import "playcounttext"
+import "parentheses"
 
 Loader {
     id: root
@@ -89,7 +92,9 @@ Loader {
             case PropertiesPanelAbstractModel.TYPE_NOTEHEAD: return noteComp
             case PropertiesPanelAbstractModel.TYPE_STEM: return noteComp
             case PropertiesPanelAbstractModel.TYPE_HOOK: return noteComp
+            case PropertiesPanelAbstractModel.TYPE_NOTEDOT: return noteComp
             case PropertiesPanelAbstractModel.TYPE_FERMATA: return fermataComp
+            case PropertiesPanelAbstractModel.TYPE_BREATH_NOTATION: return breathComp
             case PropertiesPanelAbstractModel.TYPE_GLISSANDO: return glissandoComp
             case PropertiesPanelAbstractModel.TYPE_VIBRATO: return vibratoComp
             case PropertiesPanelAbstractModel.TYPE_BOXLINE: return boxLineComp
@@ -151,7 +156,9 @@ Loader {
             case PropertiesPanelAbstractModel.TYPE_STRING_TUNINGS: return stringTuningsComp
             case PropertiesPanelAbstractModel.TYPE_SYMBOL: return symbolComp
             case PropertiesPanelAbstractModel.TYPE_PLAY_COUNT_TEXT: return playCountTextComp
+            case PropertiesPanelAbstractModel.TYPE_ARPEGGIO_NOTATION: return arpeggioNotationComp
             case PropertiesPanelAbstractModel.TYPE_CHORD_BRACKET: return arpeggioComp
+            case PropertiesPanelAbstractModel.TYPE_PARENTHESIS: return parenthesisComp
             }
 
             return null
@@ -173,6 +180,15 @@ Loader {
         id: fermataComp
         FermataSettings { 
             model: root.model as FermataSettingsModel
+            navigationPanel: root.navigationPanel
+            navigationRowStart: root.navigationRowStart
+        }
+    }
+
+    Component {
+        id: breathComp
+        BreathSettings {
+            model: root.model as BreathSettingsModel
             navigationPanel: root.navigationPanel
             navigationRowStart: root.navigationRowStart
         }
@@ -593,9 +609,27 @@ Loader {
     }
 
     Component {
+        id: arpeggioNotationComp
+        ArpeggioSettings {
+            model: root.model as ArpeggioSettingsModel
+            navigationPanel: root.navigationPanel
+            navigationRowStart: root.navigationRowStart
+        }
+    }
+
+    Component {
         id: arpeggioComp
         ChordBracketSettings {
             model: root.model as ChordBracketSettingsModel
+            navigationPanel: root.navigationPanel
+            navigationRowStart: root.navigationRowStart
+        }
+    }
+
+    Component {
+        id: parenthesisComp
+        ParenthesisSettings {
+            model: root.model as ParenthesisSettingsModel
             navigationPanel: root.navigationPanel
             navigationRowStart: root.navigationRowStart
         }

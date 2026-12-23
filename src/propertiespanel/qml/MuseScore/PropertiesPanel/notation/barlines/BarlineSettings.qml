@@ -117,6 +117,15 @@ Column {
         navigationRowStart: playCount.navigationRowEnd + 1
     }
 
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: playCountSection.navigationRowEnd + 1
+    }
+
     ExpandableBlank {
         id: showItem
         isExpanded: false
@@ -126,7 +135,7 @@ Column {
         width: parent.width
 
         navigation.panel: root.navigationPanel
-        navigation.row: playCountSection.navigationRowEnd + 1
+        navigation.row: parenthesesSection.navigationRowEnd + 1
 
         contentItemComponent: Column {
             height: implicitHeight

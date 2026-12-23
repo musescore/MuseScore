@@ -37,6 +37,7 @@ class SymbolSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(mu::propertiespanel::PropertyItem * scoreFont READ scoreFont CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * symbolSize READ symbolSize CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * symAngle READ symAngle CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
     Q_PROPERTY(QVariantList symFonts READ symFonts NOTIFY symFontsChanged)
 
@@ -48,11 +49,14 @@ public:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     PropertyItem* sym() const;
     PropertyItem* scoreFont() const;
     PropertyItem* symbolSize() const;
     PropertyItem* symAngle() const;
+    PropertyItem* parentheses() const;
 
     QVariantList symFonts();
 
@@ -60,10 +64,13 @@ signals:
     void symFontsChanged();
 
 private:
+    QList<mu::engraving::EngravingItem*> parenthesesTargetElements() const override;
+
     PropertyItem* m_sym = nullptr;
     PropertyItem* m_scoreFont = nullptr;
     PropertyItem* m_symbolSize = nullptr;
     PropertyItem* m_symAngle = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 
     QVariantList m_symFonts;
 };
