@@ -91,7 +91,8 @@ void GeneralSettingsModel::requestElements()
             continue;
         }
 
-        EngravingItem* chord = element->findAncestor(ElementType::CHORD);
+        // Do not delegate "Cue size" from a selected parenthesis to its parent chord
+        EngravingItem* chord = element->isParenthesis() ? nullptr : element->findAncestor(ElementType::CHORD);
 
         if (chord) {
             elementsForIsSmallProperty.insert(chord);
