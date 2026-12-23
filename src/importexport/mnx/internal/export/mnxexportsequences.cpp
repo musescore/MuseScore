@@ -71,16 +71,16 @@ namespace mu::iex::mnxio {
 static void exportAccidentalDetails(mnx::sequence::Note& mnxNote, const Note* note)
 {
     if (Accidental* acc = note->accidental()) {
-        bool force = acc->role() == AccidentalRole::USER;
-        const AccidentalBracket bracket = acc->bracket();
-        if (force || bracket != AccidentalBracket::NONE) {
+        const bool force = acc->role() == AccidentalRole::USER;
+        const bool hasParens = acc->hasParentheses();
+        if (force || hasParens) {
             auto accDisp = mnxNote.ensure_accidentalDisplay(acc->visible());
             accDisp.set_force(force);
-            if (bracket != AccidentalBracket::NONE) {
-                auto mnxAcciBracket = bracket == AccidentalBracket::PARENTHESIS
-                                      ? mnx::BracketEnclosureSymbol::Parentheses
-                                      : mnx::BracketEnclosureSymbol::Brackets;
-                auto enclosure = accDisp.ensure_enclosure(mnxAcciBracket);
+            if (hasParens) {
+                const auto mnxAcciBracket = acc->parenthesisStyle() == ParenthesisStyle::BRACKET
+                                            ? mnx::BracketEnclosureSymbol::Brackets
+                                            : mnx::BracketEnclosureSymbol::Parentheses;
+                accDisp.ensure_enclosure(mnxAcciBracket);
             }
         }
     }
@@ -95,23 +95,28 @@ static void exportAccidentalDetails(mnx::sequence::Note& mnxNote, const Note* no
 template<typename MnxItem>
 static void exportEnclosure(MnxItem& mnxItem, const EngravingItem* item)
 {
-    // Layout adds generated parentheses of its own, so only the ones a user added are exported.
-    // A note keeps its user parentheses in HAS_PARENTHESES.
+    // Layout adds generated parentheses of its own, so only user-added group or direct parentheses are exported.
     ParenthesesMode mode = ParenthesesMode::NONE;
-    if (item->isNote()) {
-        mode = item->getProperty(Pid::HAS_PARENTHESES).value<ParenthesesMode>();
-    } else {
-        if (item->leftParen() && !item->leftParen()->generated()) {
-            mode |= ParenthesesMode::LEFT;
-        }
-        if (item->rightParen() && !item->rightParen()->generated()) {
-            mode |= ParenthesesMode::RIGHT;
-        }
+    ParenthesisStyle style = ParenthesisStyle::PARENTHESIS;
+    const ParenthesisGroup* group = item->elementParenthesisGroup();
+    const Parenthesis* leftParen = group ? group->leftParen() : item->leftParen();
+    const Parenthesis* rightParen = group ? group->rightParen() : item->rightParen();
+    if (leftParen && !leftParen->generated()) {
+        mode |= ParenthesesMode::LEFT;
+        style = leftParen->parenthesisStyle();
     }
+    if (rightParen && !rightParen->generated()) {
+        mode |= ParenthesesMode::RIGHT;
+        style = rightParen->parenthesisStyle();
+    }
+
+    const auto symbol = (style == ParenthesisStyle::BRACKET)
+                        ? mnx::BracketEnclosureSymbol::Brackets
+                        : mnx::BracketEnclosureSymbol::Parentheses;
 
     switch (mode) {
     case ParenthesesMode::BOTH:
-        mnxItem.ensure_markings().ensure_enclosure(mnx::BracketEnclosureSymbol::Parentheses);
+        mnxItem.ensure_markings().ensure_enclosure(symbol);
         break;
     case ParenthesesMode::LEFT:
     case ParenthesesMode::RIGHT:

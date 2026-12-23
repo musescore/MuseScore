@@ -146,6 +146,7 @@ void MeasureWrite::writeMeasure(const Measure* measure, XmlWriter& xml, WriteCon
     if (measure->first() && measure->last()) {
         TWrite::writeSegments(xml, ctx, strack, etrack, segmentsToWrite(measure), writeSystemElements, forceTimeSig);
     }
+    TWrite::writeParenGroups(measure, xml, ctx, staff);
 
     xml.endElement();
 }

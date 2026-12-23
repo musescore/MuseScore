@@ -22,10 +22,20 @@
 
 #include "readcontext.h"
 
+#include <algorithm>
+
+#include "global/containers.h"
+
+#include "dom/chord.h"
+#include "dom/factory.h"
+#include "dom/linkedobjects.h"
 #include "dom/masterscore.h"
 #include "dom/measure.h"
 #include "dom/note.h"
+#include "dom/parenthesis.h"
 #include "dom/score.h"
+#include "dom/segment.h"
+#include "editing/editparentheses.h"
 
 #include "log.h"
 
@@ -46,6 +56,11 @@ ReadContext::~ReadContext()
 
         m_incompleteNoteAnchoredSpanners.clear();
     }
+    for (PendingParenGroup& pending : m_pendingParenGroups) {
+        delete pending.leftParen;
+        delete pending.rightParen;
+    }
+    m_pendingParenGroups.clear();
 }
 
 Score* ReadContext::score() const
@@ -290,4 +305,193 @@ void ReadContext::connectNoteAnchoredSpanners()
         }
     }
     m_incompleteNoteAnchoredSpanners.clear();
+}
+
+void ReadContext::addPendingParenGroup(EngravingItem* owner, Parenthesis* leftParen, Parenthesis* rightParen,
+                                       std::vector<EID> elementEIDs, std::vector<EngravingItem*> directElements)
+{
+    PendingParenGroup pending;
+    pending.owner = owner;
+    pending.leftParen = leftParen;
+    pending.rightParen = rightParen;
+    pending.elementEIDs = std::move(elementEIDs);
+    pending.directElements = std::move(directElements);
+    m_pendingParenGroups.push_back(std::move(pending));
+}
+
+void ReadContext::addPendingPartnerParen(EID parenEid)
+{
+    if (parenEid.isValid() && !muse::contains(m_pendingPartnerParenEids, parenEid)) {
+        m_pendingPartnerParenEids.push_back(parenEid);
+    }
+}
+
+void ReadContext::resolvePendingParenGroups()
+{
+    EIDRegister* eidRegister = score()->masterScore()->eidRegister();
+    std::vector<PendingParenGroup> pendingGroups = std::move(m_pendingParenGroups);
+    m_pendingParenGroups.clear();
+
+    for (PendingParenGroup& pending : pendingGroups) {
+        std::vector<EngravingItem*> elements;
+        elements.reserve(pending.directElements.size() + pending.elementEIDs.size());
+
+        for (EngravingItem* el : pending.directElements) {
+            if (el) {
+                elements.push_back(el);
+            }
+        }
+        for (const EID& rawEid : pending.elementEIDs) {
+            EID eid = rawEid;
+            if (_pasteMode) {
+                auto it = m_pastedEIDs.find(rawEid);
+                if (it == m_pastedEIDs.end()) {
+                    continue;
+                }
+                eid = it->second;
+            }
+            EngravingObject* obj = eidRegister->itemFromEID(eid);
+            if (!obj || !obj->isEngravingItem()) {
+                LOGW() << "ParenGroup ElementEID not found or not an EngravingItem: " << eid.toStdString();
+                continue;
+            }
+            elements.push_back(toEngravingItem(obj));
+        }
+
+        EngravingItem* owner = pending.owner;
+        if (!owner && !elements.empty()) {
+            owner = elements.front()->findMeasure();
+        }
+
+        if (!owner || !owner->parenthesisGroups() || elements.empty()) {
+            delete pending.leftParen;
+            delete pending.rightParen;
+            continue;
+        }
+
+        elements.erase(std::remove_if(elements.begin(), elements.end(), [owner, this](const EngravingItem* el) {
+            if (!el || owner->findParenthesisGroupForItem(el) != nullptr) {
+                return true;
+            }
+            if (owner->isMeasure() && el->findMeasure() != owner) {
+                return true;
+            }
+            if (_pasteMode && owner->isMeasure()) {
+                // Guard against elements read and then removed before group resolution (e.g. overwritten by makeGapVoice)
+                const Segment* seg = toSegment(el->findAncestor(ElementType::SEGMENT));
+                if (!seg || seg->measure() != owner) {
+                    return true;
+                }
+                if (el->isNote() || el->isAccidental()) {
+                    const Note* note = el->isNote() ? toNote(el) : (el->ownershipParent()
+                                                                    && el->ownershipParent()->isNote() ? toNote(el->ownershipParent())
+                                                                    : nullptr);
+                    const Chord* chord = note ? note->chord() : nullptr;
+                    if (chord && chord->isTrillCueNote()) {
+                        return false;
+                    }
+                    const Chord* rootChord = (chord && chord->isGrace() && chord->ownershipParent()
+                                              && chord->ownershipParent()->isChord()) ? toChord(chord->ownershipParent()) : chord;
+                    if (!rootChord || seg->element(rootChord->track()) != rootChord) {
+                        return true;
+                    }
+                } else if (el->ownershipParent() == seg) {
+                    if (seg->element(el->track()) != el && !muse::contains(seg->annotations(), const_cast<EngravingItem*>(el))) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }), elements.end());
+
+        if (elements.empty()) {
+            delete pending.leftParen;
+            delete pending.rightParen;
+            continue;
+        }
+
+        const track_idx_t groupTrack = elements.front()->track();
+        Parenthesis* leftParen = pending.leftParen;
+        Parenthesis* rightParen = pending.rightParen;
+        if (!leftParen && !rightParen) {
+            leftParen = Factory::createParenthesis(owner);
+            leftParen->setTrack(groupTrack);
+            rightParen = Factory::createParenthesis(owner);
+            rightParen->setDirection(DirectionH::RIGHT);
+            rightParen->setTrack(groupTrack);
+        } else {
+            if (leftParen) {
+                leftParen->setOwnershipParent(owner);
+                if (_pasteMode || leftParen->track() == muse::nidx) {
+                    leftParen->setTrack(groupTrack);
+                }
+            }
+            if (rightParen) {
+                rightParen->setOwnershipParent(owner);
+                if (_pasteMode || rightParen->track() == muse::nidx) {
+                    rightParen->setTrack(groupTrack);
+                }
+            }
+        }
+
+        if (_pasteMode) {
+            EditParentheses::undoAddParenthesisGroup(owner, leftParen, rightParen, std::move(elements));
+        } else {
+            owner->addParenthesisGroup(new ParenthesisGroup(leftParen, rightParen, std::move(elements)));
+        }
+    }
+
+    std::vector<EID> pendingPartnerEids = std::move(m_pendingPartnerParenEids);
+    m_pendingPartnerParenEids.clear();
+    for (const EID& parenEid : pendingPartnerEids) {
+        EngravingObject* selfObj = parenEid.isValid() ? eidRegister->itemFromEID(parenEid) : nullptr;
+        Parenthesis* p = (selfObj && selfObj->isEngravingItem() && toEngravingItem(selfObj)->isParenthesis())
+                         ? toParenthesis(toEngravingItem(selfObj))
+                         : nullptr;
+        if (!p) {
+            continue;
+        }
+        EID resolvedEid = p->partnerEid();
+        if (_pasteMode) {
+            auto it = m_pastedEIDs.find(resolvedEid);
+            resolvedEid = (it != m_pastedEIDs.end()) ? it->second : EID::invalid();
+        }
+        EngravingObject* partnerObj = resolvedEid.isValid() ? eidRegister->itemFromEID(resolvedEid) : nullptr;
+        Parenthesis* partner = (partnerObj && partnerObj->isEngravingItem() && toEngravingItem(partnerObj)->isParenthesis())
+                               ? toParenthesis(toEngravingItem(partnerObj))
+                               : nullptr;
+        if (!partner || partner == p || partner->score() != p->score()) {
+            Parenthesis::ScopedPairSyncGuard guard;
+            p->setPartnerEid(EID::invalid());
+            p->setSyncPair(false);
+            continue;
+        }
+        p->setPartnerEid(resolvedEid);
+        if (_pasteMode) {
+            for (EngravingObject* lo : p->linkList()) {
+                Parenthesis* lp = (lo && lo != p && lo->isEngravingItem() && toEngravingItem(lo)->isParenthesis())
+                                  ? toParenthesis(toEngravingItem(lo))
+                                  : nullptr;
+                if (!lp || !lp->score()) {
+                    continue;
+                }
+                for (EngravingObject* ro : partner->linkList()) {
+                    Parenthesis* rp = (ro && ro != partner && ro->isEngravingItem() && toEngravingItem(ro)->isParenthesis())
+                                      ? toParenthesis(toEngravingItem(ro))
+                                      : nullptr;
+                    if (rp && rp->score() == lp->score() && rp->staffIdx() == lp->staffIdx()) {
+                        if (!lp->eid().isValid()) {
+                            lp->assignNewEID();
+                        }
+                        if (!rp->eid().isValid()) {
+                            rp->assignNewEID();
+                        }
+                        lp->setPartnerEid(rp->eid());
+                        rp->setPartnerEid(lp->eid());
+                        break;
+                    }
+                }
+            }
+        }
+    }
 }

@@ -52,6 +52,7 @@
 #include "engraving/dom/note.h"
 #include "engraving/dom/noteval.h"
 #include "engraving/dom/ottava.h"
+#include "engraving/dom/parenthesis.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/partialtie.h"
 #include "engraving/dom/pitchspelling.h"
@@ -482,6 +483,49 @@ void MnxImporter::createTies(const mnx::Array<mnx::sequence::Tie>& ties, engravi
 }
 
 //---------------------------------------------------------
+//   attachParenthesisGroup
+//   Attach parenthesis or bracket group to an engraving item.
+//---------------------------------------------------------
+
+static void setImportedParenthesisStyle(Parenthesis* paren, ParenthesisStyle style)
+{
+    if (!paren) {
+        return;
+    }
+    const PropertyValue defVal = paren->propertyDefault(Pid::PARENTHESIS_STYLE);
+    const ParenthesisStyle defStyle = defVal.isValid() ? defVal.value<ParenthesisStyle>() : ParenthesisStyle::PARENTHESIS;
+    paren->setParenthesisStyle(style);
+    paren->setPropertyFlags(Pid::PARENTHESIS_STYLE,
+                            style == defStyle ? PropertyFlags::STYLED : PropertyFlags::UNSTYLED);
+}
+
+static void attachParenthesisGroup(Measure* owner, EngravingItem* item, ParenthesisStyle style)
+{
+    if (!owner || !item) {
+        return;
+    }
+    if (owner->findParenthesisGroupForItem(item)) {
+        return;
+    }
+
+    auto makeParen = [&](DirectionH dir) {
+        Parenthesis* paren = Factory::createParenthesis(owner);
+        paren->setDirection(dir);
+        paren->setTrack(item->track());
+        return paren;
+    };
+
+    Parenthesis* leftParen = makeParen(DirectionH::LEFT);
+    Parenthesis* rightParen = makeParen(DirectionH::RIGHT);
+
+    std::vector<EngravingItem*> elements { item };
+    owner->addParenthesisGroup(new ParenthesisGroup(leftParen, rightParen, std::move(elements)));
+
+    setImportedParenthesisStyle(leftParen, style);
+    setImportedParenthesisStyle(rightParen, style);
+}
+
+//---------------------------------------------------------
 //   createAccidentals
 //   Apply MNX accidental display to a MuseScore note.
 //---------------------------------------------------------
@@ -517,17 +561,22 @@ void MnxImporter::createAccidentals(const mnx::sequence::Note& mnxNote, Note* no
     }
 
     AccidentalVal accVal = tpc2alter(note->tpc());
-    AccidentalType accType = Accidental::value2subtype(accVal);
+    AccidentalType accType = (accVal == AccidentalVal::NATURAL)
+                             ? AccidentalType::NATURAL
+                             : Accidental::value2subtype(accVal);
     Accidental* accidental = Factory::createAccidental(note);
     accidental->setAccidentalType(accType);
     accidental->setRole(AccidentalRole::USER);
     accidental->setVisible(showAccidental);
-    if (showAccidental && hasEnclosure) {
-        accidental->setBracket(enclosureSymbol == mnx::BracketEnclosureSymbol::Parentheses
-                               ? AccidentalBracket::PARENTHESIS
-                               : AccidentalBracket::BRACKET);
-    }
+
     note->add(accidental);
+
+    if (showAccidental && hasEnclosure) {
+        const ParenthesisStyle style = (enclosureSymbol == mnx::BracketEnclosureSymbol::Brackets)
+                                       ? ParenthesisStyle::BRACKET
+                                       : ParenthesisStyle::PARENTHESIS;
+        attachParenthesisGroup(measure, accidental, style);
+    }
 }
 
 //---------------------------------------------------------
@@ -549,11 +598,18 @@ static void importEnclosure(const MnxItem& mnxItem, EngravingItem* item)
     if (!enclosure) {
         return;
     }
-    if (enclosure->symbol() == mnx::BracketEnclosureSymbol::Brackets) {
-        LOGI() << "MuseScore cannot enclose a " << item->typeName() << " in square brackets; using parentheses: "
-               << mnxItem.pointer().to_string();
+
+    const ParenthesisStyle style = (enclosure->symbol() == mnx::BracketEnclosureSymbol::Brackets)
+                                   ? ParenthesisStyle::BRACKET
+                                   : ParenthesisStyle::PARENTHESIS;
+
+    if (Measure* m = item->findMeasure()) {
+        attachParenthesisGroup(m, item, style);
+    } else {
+        item->setParenthesesMode(ParenthesesMode::BOTH);
+        setImportedParenthesisStyle(item->leftParen(), style);
+        setImportedParenthesisStyle(item->rightParen(), style);
     }
-    item->setParenthesesMode(ParenthesesMode::BOTH);
 }
 
 //---------------------------------------------------------

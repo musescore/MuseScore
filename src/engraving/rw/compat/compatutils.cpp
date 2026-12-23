@@ -55,7 +55,6 @@
 #include "dom/tempotext.h"
 #include "dom/textline.h"
 
-#include "editing/editchord.h"
 #include "editing/editkeysig.h"
 #include "editing/transaction/transaction.h"
 #include "editing/transpose.h"
@@ -1086,21 +1085,24 @@ void CompatUtils::doMigrateNoteParens(EngravingItem* item)
         return;
     }
     Note* note = toNote(item);
-    if (!note->leftParen() && !note->rightParen()) {
+    Parenthesis* lp = note->leftParen();
+    Parenthesis* rp = note->rightParen();
+    if (!lp && !rp) {
         return;
     }
 
-    if (note->leftParen()) {
-        note->remove(note->leftParen());
+    const ParenthesesMode mode = (lp && rp) ? ParenthesesMode::BOTH
+                                 : (lp ? ParenthesesMode::LEFT : ParenthesesMode::RIGHT);
+    if (lp) {
+        note->remove(lp);
+        delete lp;
+    }
+    if (rp) {
+        note->remove(rp);
+        delete rp;
     }
 
-    if (note->rightParen()) {
-        note->remove(note->rightParen());
-    }
-
-    Chord* chord = note->chord();
-
-    EditChord::addChordParentheses(chord, { note });
+    note->setParenthesesMode(mode, /*addToLinked*/ true, /*generated*/ false);
 }
 
 static constexpr double PRE_470_DPI = 360;

@@ -339,14 +339,15 @@ static void readAccidental(Accidental* a, XmlReader& e, ReadContext& ctx)
         if (tag == "bracket") {
             int i = e.readInt();
             if (i == 0 || i == 1) {
-                a->setBracket(AccidentalBracket(i));
+                a->setProperty(Pid::ACCIDENTAL_BRACKET, i);
             }
         } else if (tag == "subtype") {
             String text(e.readText());
             bool isInt;
             int i = text.toInt(&isInt);
             if (isInt) {
-                a->setBracket(i & 0x8000 ? AccidentalBracket::PARENTHESIS : AccidentalBracket::BRACKET);
+                a->setProperty(Pid::ACCIDENTAL_BRACKET,
+                               int(i & 0x8000 ? AccidentalBracket::PARENTHESIS : AccidentalBracket::BRACKET));
                 i &= ~0x8000;
                 AccidentalType at;
                 switch (i) {
@@ -354,35 +355,35 @@ static void readAccidental(Accidental* a, XmlReader& e, ReadContext& ctx)
                     at = AccidentalType::NONE;
                     break;
                 case 6:
-                    a->setBracket(AccidentalBracket::PARENTHESIS);
+                    a->setProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket::PARENTHESIS));
                 // fall through
                 case 1:
                 case 11:
                     at = AccidentalType::SHARP;
                     break;
                 case 7:
-                    a->setBracket(AccidentalBracket::PARENTHESIS);
+                    a->setProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket::PARENTHESIS));
                 // fall through
                 case 2:
                 case 12:
                     at = AccidentalType::FLAT;
                     break;
                 case 8:
-                    a->setBracket(AccidentalBracket::PARENTHESIS);
+                    a->setProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket::PARENTHESIS));
                 // fall through
                 case 3:
                 case 13:
                     at = AccidentalType::SHARP2;
                     break;
                 case 9:
-                    a->setBracket(AccidentalBracket::PARENTHESIS);
+                    a->setProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket::PARENTHESIS));
                 // fall through
                 case 4:
                 case 14:
                     at = AccidentalType::FLAT2;
                     break;
                 case 10:
-                    a->setBracket(AccidentalBracket::PARENTHESIS);
+                    a->setProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket::PARENTHESIS));
                 // fall through
                 case 5:
                 case 15:
@@ -678,7 +679,7 @@ static void readNote(Note* note, XmlReader& e, ReadContext& ctx)
                 }
                 note->accidental()->setAccidentalType(at);
 
-                note->accidental()->setBracket(AccidentalBracket(bracket));
+                note->accidental()->setProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket(bracket)));
 
                 note->accidental()->setRole(AccidentalRole::USER);
                 hasAccidental = true; // we now have an accidental

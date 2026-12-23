@@ -2125,7 +2125,7 @@ bool MeiImporter::readNote(pugi::xml_node noteNode, Measure* measure, int track,
     Convert::colorFromMEI(accid, meiAccid);
     this->readXmlId(accid, meiAccid.m_xmlId);
     accid->setAccidentalType(pitchSt.accidType);
-    accid->setBracket(pitchSt.accidBracket);
+    accid->setProperty(Pid::ACCIDENTAL_BRACKET, int(pitchSt.accidBracket));
     accid->setRole(pitchSt.accidRole);
     note->add(accid);
 
