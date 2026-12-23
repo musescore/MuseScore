@@ -3930,15 +3930,39 @@ void MusicXmlParserDirection::direction(const String& partId,
             }
             desc.sp->setVisible(m_visible);
             if (spdesc.isStopped) {
+                TextLine* stoppedTextLine = desc.sp == spdesc.sp && desc.sp->isTextLine()
+                                            ? toTextLine(desc.sp) : nullptr;
+                const PlacementV stopPlacement = desc.sp->placement();
+
                 m_pass2.addSpanner(desc);
                 // handleSpannerStart and handleSpannerStop must be called in order
-                // due to allocation of elements in the map
+                // due to allocation of elements in the map.
                 handleSpannerStart(desc.sp, m_track, spannerPlacement, tick + m_offset, spanners);
+                const bool negate = beginHookUp
+                                    ? textLine->placement() == PlacementV::ABOVE
+                                    : textLine->placement() == PlacementV::BELOW;
+                if (negate) {
+                    textLine->setBeginHookHeight(-1 * textLine->beginHookHeight());
+                    textLine->setPropertyFlags(Pid::BEGIN_HOOK_HEIGHT, PropertyFlags::UNSTYLED);
+                }
+
+                if (stoppedTextLine && stoppedTextLine->endHookType() == HookType::HOOK_90
+                    && stoppedTextLine->placement() != stopPlacement) {
+                    stoppedTextLine->setEndHookHeight(-1 * stoppedTextLine->endHookHeight());
+                }
+
                 handleSpannerStop(spdesc.sp, spdesc.track2, spdesc.tick2, spanners);
                 m_pass2.clearSpanner(desc);
             } else {
                 m_pass2.addSpanner(desc);
                 handleSpannerStart(desc.sp, m_track, spannerPlacement, tick + m_offset, spanners);
+                const bool negate = beginHookUp
+                    ? textLine->placement() == PlacementV::ABOVE
+                    : textLine->placement() == PlacementV::BELOW;
+                if (negate) {
+                    textLine->setBeginHookHeight(-1 * textLine->beginHookHeight());
+                    textLine->setPropertyFlags(Pid::BEGIN_HOOK_HEIGHT, PropertyFlags::UNSTYLED);
+                }
                 spdesc.isStarted = true;
             }
         }
@@ -5236,7 +5260,6 @@ void MusicXmlParserDirection::bracket(const String& type, const int number,
                 textLine->setBeginHookType(HookType::HOOK_90);
             } else if (lineEnd == "down") {
                 textLine->setBeginHookType(HookType::HOOK_90);
-                textLine->setBeginHookHeight(-1 * textLine->beginHookHeight());
             } else if (lineEnd == "both") {
                 textLine->setBeginHookType(HookType::HOOK_90T);
             } else if (lineEnd == "arrow") {
@@ -5296,9 +5319,16 @@ void MusicXmlParserDirection::bracket(const String& type, const int number,
             }
             if (lineEnd == "up") {
                 textLine->setEndHookType(HookType::HOOK_90);
+                if (textLine->placement() == PlacementV::ABOVE) {
+                    textLine->setEndHookHeight(-1 * textLine->endHookHeight());
+                    textLine->setPropertyFlags(Pid::END_HOOK_HEIGHT, PropertyFlags::UNSTYLED);
+                }
             } else if (lineEnd == "down") {
                 textLine->setEndHookType(HookType::HOOK_90);
-                textLine->setEndHookHeight(-1 * textLine->endHookHeight());
+                if (textLine->placement() == PlacementV::BELOW) {
+                    textLine->setEndHookHeight(-1 * textLine->endHookHeight());
+                    textLine->setPropertyFlags(Pid::END_HOOK_HEIGHT, PropertyFlags::UNSTYLED);
+                }
             } else if (lineEnd == "both") {
                 textLine->setEndHookType(HookType::HOOK_90T);
             } else if (lineEnd == "arrow") {
