@@ -42,6 +42,7 @@ public:
     static void createStems(const Measure* measure, LayoutContext& ctx);
     static void setTrackForChordGraceNotes(Measure* measure, const DomAccessor& dom);
     static void sortMeasureSegments(Measure* measure, LayoutContext& ctx);
+    static void validateParenthesisGroups(Measure* measure);
 private:
     static void removeAndAddBeginSegments(Measure* measure);
 };

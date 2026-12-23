@@ -27,6 +27,7 @@
 
 #include "../dom/hairpin.h"
 #include "../dom/measure.h"
+#include "../dom/parenthesis.h"
 #include "../dom/staff.h"
 #include "../dom/system.h"
 #include "../types/typesconv.h"
@@ -58,6 +59,12 @@ void DynamicsLayout::doLayoutDynamic(Dynamic* item, Dynamic::LayoutData* ldata, 
     const StaffType* stType = item->staffType();
     if (stType && stType->isHiddenElementOnTab(Sid::dynamicsShowTabCommon, Sid::dynamicsShowTabSimple)) {
         ldata->setIsSkipDraw(true);
+        for (Parenthesis* p : { item->leftParen(), item->rightParen() }) {
+            if (p) {
+                p->mutldata()->reset();
+                p->mutldata()->setIsSkipDraw(true);
+            }
+        }
         return;
     }
     ldata->setIsSkipDraw(false);
@@ -148,7 +155,7 @@ void DynamicsLayout::layoutDynamicToEndOfPrevious(const Dynamic* item, TextBase:
     }
 
     double xDiff = curSegment->x() + curSegment->measure()->x() - (leftMostSegment->x() + leftMostSegment->measure()->x());
-    ldata->setPosX(-xDiff - ldata->bbox().right() - 0.50 * item->spatium());
+    ldata->setPosX(-xDiff - item->shape().bbox().right() - 0.50 * item->spatium());
 }
 
 void DynamicsLayout::manageBarlineCollisions(const Dynamic* item, TextBase::LayoutData* ldata)
@@ -195,7 +202,7 @@ void DynamicsLayout::manageBarlineCollisions(const Dynamic* item, TextBase::Layo
 
     const double minBarLineDistance = 0.25 * item->spatium();
 
-    RectF referenceBBox = ldata->bbox();
+    RectF referenceBBox = item->shape().bbox();
 
     // Check barlines to the right
     Segment* rightBarLineSegment = nullptr;

@@ -24,11 +24,14 @@
 #include "dom/arpeggio.h"
 #include "dom/chord.h"
 #include "dom/ledgerline.h"
+#include "dom/parenthesis.h"
 #include "dom/part.h"
 #include "dom/score.h"
 #include "dom/segment.h"
 #include "dom/staff.h"
+#include "dom/system.h"
 
+#include "chordlayout.h"
 #include "tlayout.h"
 
 using namespace mu::engraving;
@@ -208,6 +211,17 @@ void ArpeggioLayout::clearAccidentals(Arpeggio* item, LayoutContext& ctx)
     }
     if (!muse::RealIsNull(largestOverlap)) {
         item->mutldata()->moveX(largestOverlap);
+        if (item->leftParen() || item->rightParen()) {
+            for (track_idx_t trk = item->track(); trk < item->endTrack(); ++trk) {
+                EngravingItem* el = seg->element(trk);
+                if (el && el->isChord()) {
+                    Chord* c = toChord(el);
+                    if (c->arpeggio() == item || c->spanArpeggio() == item) {
+                        ChordLayout::fillShape(c, c->mutldata(), ctx.conf());
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -242,6 +256,11 @@ double ArpeggioLayout::insetDistance(const Arpeggio* item, const LayoutContext& 
     }
 
     if (accidentals.empty()) {
+        return 0.0;
+    }
+
+    // A right parenthesis closes the arpeggio's concave cutout on the chord side
+    if (const Parenthesis* rp = item->rightParen(); rp && rp->visible() && !rp->ldata()->isSkipDraw()) {
         return 0.0;
     }
 
@@ -313,12 +332,32 @@ double ArpeggioLayout::computeHeight(const Arpeggio* item)
     double y = chord->upNote()->pagePos().y() - chord->upNote()->headHeight() * .5;
 
     Note* downNote = chord->downNote();
-    EngravingItem* e = chord->segment()->element(item->track() + item->span() - 1);
+    const staff_idx_t startStaff = item->vStaffIdx();
+    staff_idx_t endStaff = startStaff;
+    const track_idx_t lastSpanTrack = item->track() + item->span() - 1;
+    EngravingItem* e = chord->segment()->element(lastSpanTrack);
     if (e && e->isChord()) {
         downNote = toChord(e)->downNote();
+        endStaff = e->vStaffIdx();
     }
-    double h = downNote->pagePos().y() + downNote->headHeight() * .5 - y;
-    return h;
+
+    double downY = downNote->pagePos().y() + downNote->headHeight() * .5;
+    if (e && e->isChord() && endStaff > startStaff && (item->leftParen() || item->rightParen())) {
+        const System* sys = chord->segment()->system();
+        const bool hasSpacedStaves = sys && startStaff < sys->staves().size()
+                                     && endStaff < sys->staves().size() && sys->staff(endStaff)->y() > sys->staff(startStaff)->y();
+        if (!hasSpacedStaves) {
+            // Before vertical staff spacing runs, estimate the inter-staff vertical span so pre-spacing
+            // parenthesis curvature/width matches the final cross-staff arpeggio height closely.
+            const double sp = item->spatium();
+            const Staff* stf = item->staff();
+            const double staffH = stf ? stf->staffHeight(item->tick()) : 4.0 * sp;
+            const double gap = item->style().styleAbsolute(Sid::akkoladeDistance);
+            downY += static_cast<double>(endStaff - startStaff) * (staffH + gap);
+        }
+    }
+
+    return downY - y;
 }
 
 double ArpeggioLayout::calcTop(const Arpeggio* item, const LayoutConfiguration& conf)

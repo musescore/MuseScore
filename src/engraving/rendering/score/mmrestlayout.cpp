@@ -28,12 +28,14 @@
 #include "dom/measure.h"
 #include "dom/mmrest.h"
 #include "dom/mmrestrange.h"
+#include "dom/parenthesis.h"
 #include "dom/score.h"
 #include "dom/segment.h"
 #include "dom/sharedpart.h"
 #include "dom/staff.h"
 
 #include "editing/editmeasures.h"
+#include "editing/editparentheses.h"
 
 #include "measurelayout.h"
 #include "tlayout.h"
@@ -222,6 +224,64 @@ void MMRestLayout::createMMRest(LayoutContext& ctx, Measure* firstMeasure, Measu
     ctx.mutDom().undo(new ChangeMMRestPrev(mmrMeasure, firstMeasure->prev()));
 }
 
+static void transferUserHeaderClef(Measure* src, Measure* dst, LayoutContext& ctx)
+{
+    if (!src || !dst || src == dst) {
+        return;
+    }
+    Segment* srcSeg = src->findSegmentR(SegmentType::HeaderClef, Fraction(0, 1));
+    if (!srcSeg) {
+        return;
+    }
+    for (size_t staffIdx = 0; staffIdx < ctx.dom().nstaves(); ++staffIdx) {
+        const track_idx_t track = staff2track(staffIdx);
+        EngravingItem* el = srcSeg->element(track);
+        if (!el || el->generated() || !el->visible()) {
+            continue;
+        }
+        const ParenthesisGroup* grp = src->findParenthesisGroupForItem(el);
+        if (!grp || !grp->anyParen() || grp->anyParen()->generated()) {
+            continue;
+        }
+        Segment* dstSeg = dst->undoGetSegmentR(SegmentType::HeaderClef, Fraction(0, 1));
+        dstSeg->setHeader(true);
+        dstSeg->setEnabled(srcSeg->enabled());
+        if (EngravingItem* existing = dstSeg->element(track); existing && existing != el) {
+            if (existing->generated()) {
+                dstSeg->remove(existing);
+                delete existing;
+            } else {
+                continue;
+            }
+        }
+        ctx.mutDom().undoChangeParent(el, dstSeg, el->staffIdx(), false);
+    }
+}
+
+static void transferMovedParenthesisGroups(Measure* src, Measure* dst, LayoutContext& ctx)
+{
+    if (!src || !dst || src == dst || !src->parenthesisGroups() || src->parenthesisGroups()->empty()) {
+        return;
+    }
+
+    const ParenthesisGroupList snapshot = *src->parenthesisGroups();
+    for (ParenthesisGroup* group : snapshot) {
+        if (!group || group->empty()) {
+            continue;
+        }
+        const Parenthesis* any = group->anyParen();
+        if (!any || any->generated()) {
+            continue;
+        }
+        const bool allInDst = std::all_of(group->elements().begin(), group->elements().end(), [dst](const EngravingItem* el) {
+            return el && el->findMeasure() == dst;
+        });
+        if (allInDst) {
+            ctx.mutDom().undo(new MoveParenthesisGroup(src, dst, group));
+        }
+    }
+}
+
 void MMRestLayout::changeMeasureElParents(Measure* firstMeasure, Measure* lastMeasure, Measure* mmrMeasure, LayoutContext& ctx)
 {
     // copy markers & jumps to mmrMeasure
@@ -288,6 +348,13 @@ void MMRestLayout::changeMeasureElParents(Measure* firstMeasure, Measure* lastMe
     if (underlyingKeySigSeg && mmrKeySigSeg) {
         mmrKeySigSeg->setEnabled(underlyingKeySigSeg->enabled());
         mmrKeySigSeg->setHeader(underlyingKeySigSeg->header());
+    }
+
+    // check for parenthesized header clefs
+    transferUserHeaderClef(firstMeasure, mmrMeasure, ctx);
+    transferMovedParenthesisGroups(firstMeasure, mmrMeasure, ctx);
+    if (lastMeasure != firstMeasure) {
+        transferMovedParenthesisGroups(lastMeasure, mmrMeasure, ctx);
     }
 
     mmrMeasure->checkHeader();
@@ -358,6 +425,13 @@ void MMRestLayout::restoreMeasureElParents(Measure* firstMeasure, Measure* lastM
     if (mmrKeySigSeg && firstMeasureKeySigSeg) {
         firstMeasureKeySigSeg->setEnabled(mmrKeySigSeg->enabled());
         firstMeasureKeySigSeg->setHeader(mmrKeySigSeg->header());
+    }
+
+    // restore parenthesized header clefs
+    transferUserHeaderClef(mmrMeasure, firstMeasure, ctx);
+    transferMovedParenthesisGroups(mmrMeasure, firstMeasure, ctx);
+    if (lastMeasure != firstMeasure) {
+        transferMovedParenthesisGroups(mmrMeasure, lastMeasure, ctx);
     }
 
     firstMeasure->checkHeader();

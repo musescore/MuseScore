@@ -308,44 +308,6 @@ void MaskLayout::maskTABStringLinesForFrets(StaffLines* staffLines, const Layout
         }
     };
 
-    auto maskParens = [&mask, linesThrough, padding, staffLinesPos] (Chord* chord) {
-        if (linesThrough) {
-            return;
-        }
-        for (const NoteParenthesisInfo* i : chord->noteParentheses()) {
-            const Parenthesis* leftParen = i->leftParen();
-            const Parenthesis* rightParen = i->rightParen();
-            bool allHidden = false;
-            for (const Note* note : i->notes()) {
-                if (!note->shouldHideFret()) {
-                    allHidden = false;
-                    break;
-                }
-            }
-
-            if (allHidden) {
-                continue;
-            }
-
-            // HACK: Overlapping mask regions which have the same y value and height cause errors
-            // Parentheses on single fret marks have the same height as the fret marks
-            static const double PAREN_PADDING_EPSILON = 1.0;
-            if (leftParen && leftParen->visible()) {
-                Shape leftParenShape = leftParen->ldata()->bbox().translated(leftParen->pagePos());
-                leftParenShape.pad(padding);
-                leftParenShape.adjust(0, -PAREN_PADDING_EPSILON, 0, PAREN_PADDING_EPSILON);
-                mask.add(leftParenShape.translated(-staffLinesPos));
-            }
-
-            if (rightParen && rightParen->visible()) {
-                Shape rightParenShape = rightParen->ldata()->bbox().translated(rightParen->pagePos());
-                rightParenShape.pad(padding);
-                rightParenShape.adjust(0, -PAREN_PADDING_EPSILON, 0, PAREN_PADDING_EPSILON);
-                mask.add(rightParenShape.translated(-staffLinesPos));
-            }
-        }
-    };
-
     const Measure* measure = staffLines->measure();
     for (Segment* seg = measure->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
         for (track_idx_t track = startTrack; track < endTrack; ++track) {
@@ -354,10 +316,37 @@ void MaskLayout::maskTABStringLinesForFrets(StaffLines* staffLines, const Layout
                 continue;
             }
             maskFret(toChord(el));
-            maskParens(toChord(el));
             for (Chord* grace : toChord(el)->graceNotes()) {
                 maskFret(grace);
-                maskParens(grace);
+            }
+        }
+    }
+
+    if (!linesThrough && measure->parenthesisGroups()) {
+        // HACK: Overlapping mask regions which have the same y value and height cause errors
+        // Parentheses on single fret marks have the same height as the fret marks
+        static const double PAREN_PADDING_EPSILON = 1.0;
+
+        for (const ParenthesisGroup* group : *measure->parenthesisGroups()) {
+            if (!group || group->empty()) {
+                continue;
+            }
+            const bool touchesStaff = std::any_of(group->elements().begin(), group->elements().end(),
+                                                  [staffIdx](const EngravingItem* el) {
+                return el && el->vStaffIdx() == staffIdx;
+            });
+            if (!touchesStaff) {
+                continue;
+            }
+
+            for (const Parenthesis* paren : { group->leftParen(), group->rightParen() }) {
+                if (!paren || !paren->visible() || paren->ldata()->isSkipDraw() || !paren->ldata()->bbox().isValid()) {
+                    continue;
+                }
+                Shape parenShape = paren->ldata()->bbox().translated(paren->pagePos());
+                parenShape.pad(padding);
+                parenShape.adjust(0, -PAREN_PADDING_EPSILON, 0, PAREN_PADDING_EPSILON);
+                mask.add(parenShape.translated(-staffLinesPos));
             }
         }
     }
@@ -403,6 +392,19 @@ void MaskLayout::computeSlurTieMasks(SlurTieSegment* slurTieSegment, bool maskOv
         PointF itemPos = item->pagePos();
         Shape itemShape = item->shape().translated(itemPos);
 
+        auto addParen = [&itemShape](const Parenthesis* paren) {
+            if (paren && paren->visible() && !paren->ldata()->isSkipDraw() && !paren->shape().empty()) {
+                itemShape.add(paren->shape().translated(paren->pagePos()));
+            }
+        };
+        if (const ParenthesisGroup* parenGroup = item->elementParenthesisGroup()) {
+            addParen(parenGroup->leftParen());
+            addParen(parenGroup->rightParen());
+        } else {
+            addParen(item->leftParen());
+            addParen(item->rightParen());
+        }
+
         if (!slurTieShape.bbox().intersects(itemShape.bbox().adjusted(-horizontalCollisionPadding, -verticalCollisionPadding,
                                                                       horizontalCollisionPadding, verticalCollisionPadding))) {
             continue;
@@ -419,6 +421,45 @@ void MaskLayout::computeSlurTieMasks(SlurTieSegment* slurTieSegment, bool maskOv
         filteredItemShape.translate(-slurTiePos);
 
         groups[item->tick()].add(filteredItemShape);
+    }
+
+    if (const System* sys = slurTieSegment->system()) {
+        for (const MeasureBase* mb : sys->measures()) {
+            if (!mb || !mb->isMeasure()) {
+                continue;
+            }
+            const Measure* m = toMeasure(mb);
+            const ParenthesisGroupList* pGroups = m->parenthesisGroups();
+            if (!pGroups) {
+                continue;
+            }
+            for (const ParenthesisGroup* grp : *pGroups) {
+                if (!grp || grp->empty()) {
+                    continue;
+                }
+                const EngravingItem* anchor = grp->elements().front();
+                if (!anchor || anchor->vStaffIdx() < startStaffIdx || anchor->vStaffIdx() > endStaffIdx) {
+                    continue;
+                }
+                Shape grpParenShape;
+                for (const Parenthesis* p : { grp->leftParen(), grp->rightParen() }) {
+                    if (p && p->visible() && !p->ldata()->isSkipDraw() && !p->shape().empty()) {
+                        grpParenShape.add(p->shape().translated(p->pagePos()));
+                    }
+                }
+                if (grpParenShape.empty() || !slurTieShape.bbox().intersects(grpParenShape.bbox().adjusted(
+                                                                                 -horizontalCollisionPadding, -verticalCollisionPadding,
+                                                                                 horizontalCollisionPadding, verticalCollisionPadding))) {
+                    continue;
+                }
+                Shape filtered = createFilteredItemShape(grpParenShape, slurTieShape, horizontalCollisionPadding, verticalCollisionPadding);
+                if (!filtered.empty()) {
+                    filtered.pad(maskPadding * 0.5);
+                    filtered.translate(-slurTiePos);
+                    groups[anchor->tick()].add(filtered);
+                }
+            }
+        }
     }
 
     std::vector<RectF> cuts;

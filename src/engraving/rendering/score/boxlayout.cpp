@@ -23,6 +23,7 @@
 #include "boxlayout.h"
 #include "dom/fret.h"
 #include "dom/harmony.h"
+#include "dom/parenthesis.h"
 #include "dom/system.h"
 #include "dom/text.h"
 #include "draw/fontmetrics.h"
@@ -171,6 +172,12 @@ void BoxLayout::layoutFBox(const FBox* item, FBox::LayoutData* ldata, LayoutCont
             if (!diagram->visible()) {
                 //! but we don't need to draw them, so let's add a skip
                 diagram->mutldata()->setIsSkipDraw(true);
+                if (diagram->leftParen()) {
+                    diagram->leftParen()->mutldata()->setIsSkipDraw(true);
+                }
+                if (diagram->rightParen()) {
+                    diagram->rightParen()->mutldata()->setIsSkipDraw(true);
+                }
                 diagram->harmony()->mutldata()->setIsSkipDraw(true);
                 continue;
             }
@@ -231,6 +238,12 @@ void BoxLayout::layoutFBox(const FBox* item, FBox::LayoutData* ldata, LayoutCont
 
         //! reset the skip which was added above
         fretDiagram->mutldata()->setIsSkipDraw(false);
+        if (fretDiagram->leftParen()) {
+            fretDiagram->leftParen()->mutldata()->setIsSkipDraw(false);
+        }
+        if (fretDiagram->rightParen()) {
+            fretDiagram->rightParen()->mutldata()->setIsSkipDraw(false);
+        }
         harmony->mutldata()->setIsSkipDraw(false);
 
         double width = fretDiagram->ldata()->bbox().width();
@@ -263,8 +276,15 @@ void BoxLayout::layoutFBox(const FBox* item, FBox::LayoutData* ldata, LayoutCont
 
             RectF fretRect = fretDiagram->ldata()->bbox();
 
-            const Harmony::LayoutData* harmonyLdata = fretDiagram->harmony()->ldata();
+            const Harmony* harmony = fretDiagram->harmony();
+            const Harmony::LayoutData* harmonyLdata = harmony->ldata();
             RectF harmonyRect = harmonyLdata->bbox().translated(harmonyLdata->pos());
+            if (const Parenthesis* lp = harmony->leftParen(); lp && !lp->ldata()->isSkipDraw()) {
+                harmonyRect.unite(lp->ldata()->bbox().translated(lp->pos() + harmonyLdata->pos()));
+            }
+            if (const Parenthesis* rp = harmony->rightParen(); rp && !rp->ldata()->isSkipDraw()) {
+                harmonyRect.unite(rp->ldata()->bbox().translated(rp->pos() + harmonyLdata->pos()));
+            }
 
             double height = fretRect.united(harmonyRect).height();
             maxRowHeight = std::max(maxRowHeight, height);
