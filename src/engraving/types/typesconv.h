@@ -313,6 +313,9 @@ public:
     static AsciiStringView toXml(ParenthesesMode pm);
     static ParenthesesMode fromXml(const AsciiStringView& str, ParenthesesMode def);
 
+    static AsciiStringView toXml(ParenthesisStyle ps);
+    static ParenthesisStyle fromXml(const AsciiStringView& str, ParenthesisStyle def);
+
     static const TranslatableString& userName(RepeatPlayCountPreset v);
     static String translatedUserName(RepeatPlayCountPreset v);
     static AsciiStringView toXml(RepeatPlayCountPreset repeatPreset);

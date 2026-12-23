@@ -87,6 +87,7 @@ enum class P_TYPE : unsigned char {
     NOTE_SPELLING_TYPE,
     CHORD_PRESET_TYPE,
     PARENTHESES_MODE,
+    PARENTHESIS_STYLE,
     PLAY_COUNT_PRESET,
 
     // Sound
@@ -265,6 +266,9 @@ public:
 
     PropertyValue(const ParenthesesMode& v)
         : m_type(P_TYPE::PARENTHESES_MODE), m_data(make_data<ParenthesesMode>(v)) {}
+
+    PropertyValue(const ParenthesisStyle& v)
+        : m_type(P_TYPE::PARENTHESIS_STYLE), m_data(make_data<ParenthesisStyle>(v)) {}
 
     PropertyValue(const RepeatPlayCountPreset& v)
         : m_type(P_TYPE::PLAY_COUNT_PRESET), m_data(make_data<RepeatPlayCountPreset>(v)) {}

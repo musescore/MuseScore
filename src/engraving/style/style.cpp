@@ -232,6 +232,9 @@ bool MStyle::readProperties(XmlReader& e)
             case P_TYPE::PARENTHESES_MODE:
                 set(idx, TConv::fromXml(e.readAsciiText(), ParenthesesMode::NONE));
                 break;
+            case P_TYPE::PARENTHESIS_STYLE:
+                set(idx, TConv::fromXml(e.readAsciiText(), ParenthesisStyle::PARENTHESIS));
+                break;
             case P_TYPE::LH_TAPPING_SYMBOL:
                 set(idx, TConv::fromXml(e.readAsciiText(), LHTappingSymbol::DOT));
                 break;
@@ -823,6 +826,8 @@ void MStyle::save(XmlWriter& xml, bool optimize)
             xml.tag(st.xmlName, TConv::toXml(value(idx).value<TextStyleType>()));
         } else if (P_TYPE::PARENTHESES_MODE == type) {
             xml.tag(st.xmlName, TConv::toXml(value(idx).value<ParenthesesMode>()));
+        } else if (P_TYPE::PARENTHESIS_STYLE == type) {
+            xml.tag(st.xmlName, TConv::toXml(value(idx).value<ParenthesisStyle>()));
         } else if (P_TYPE::PLAY_COUNT_PRESET == type) {
             xml.tag(st.xmlName, TConv::toXml(value(idx).value<RepeatPlayCountPreset>()));
         } else if (P_TYPE::MEASURE_NUMBER_PLACEMENT == type) {

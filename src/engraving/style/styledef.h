@@ -2233,10 +2233,6 @@ enum class Sid : short {
     showCourtesiesAfterCancellingOtherJumps,
     useParensOtherJumpCourtesiesAfterCancelling,
 
-    smallParens,
-
-    harmonyParenUseSmuflSym,
-
     repeatPlayCountPreset,
     repeatPlayCountShow,
     repeatPlayCountShowSingleRepeats,
@@ -2311,6 +2307,33 @@ enum class Sid : short {
     jianpuDurationLineThickness,
 
     oversizedNoteheads,
+
+    parenthesisStyleNotesAndRests,
+    parenthesisStyleAccidentals,
+    parenthesisStyleArticulations,
+    parenthesisStyleDynamics,
+    parenthesisStyleTempoAndExpression,
+    parenthesisStyleLinesAndSlurs,
+    parenthesisStyleClefsSignaturesAndBarlines,
+    parenthesisStyleChordSymbolsAndFretboards,
+    parenthesisStyleOther,
+    parenthesisInternalPadding,
+    parenthesisExternalPadding,
+    parenthesisVerticalExtension,
+    parenthesisMinHeight,
+    parenthesisEndWidth,
+    parenthesisMidWidth,
+    parenthesisCurvature,
+    parenthesisBracketLineWidth,
+    parenthesisBracketHookLen,
+    parenthesisScaleWithHeight,
+    parenthesisAccidentalUseSmuflSym,
+    parenthesisTimeSigUseSmuflSym,
+    parenthesisTimeSigSmuflPadding,
+    harmonyParenUseSmuflSym,
+    harmonyParenSmuflPadding,
+    smallParens,
+    parenthesisRepeatAtSystemBreak,
     STYLES
 };
 
