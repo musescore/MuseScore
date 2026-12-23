@@ -457,6 +457,9 @@ static const std::vector<Command> ALLOWED_IN_AUTOMATION_MODE_COMMANDS = joined(
     std::vector<Command> {
     ToggleAutomationCommand::id,
     SelectAutomationTypeCommand::id,
+    ChangeDynamicCommand::id,
+    IncreaseDynamicCommand::id,
+    DecreaseDynamicCommand::id,
 },
     UNDO_REDO_COMMANDS,
     VIEW_ZOOM_COMMANDS);
