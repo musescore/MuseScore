@@ -26,10 +26,14 @@
 #include "types/translatablestring.h"
 
 #include "actionicon.h"
+#include "factory.h"
+#include "measure.h"
 #include "note.h"
+#include "parenthesis.h"
 #include "score.h"
 
 #include "../editing/editnote.h"
+#include "../editing/editparentheses.h"
 
 #include "log.h"
 
@@ -271,10 +275,51 @@ SymId Accidental::symId() const
     return ACC_LIST[int(accidentalType())].sym;
 }
 
-bool Accidental::parentNoteHasParentheses() const
+bool Accidental::hasParentheses() const
 {
-    const EngravingObject* owner = ownershipParent();
-    return owner && owner->isNote() && toNote(owner)->parenthesisInfo();
+    if (const ParenthesisGroup* group = elementParenthesisGroup()) {
+        return group->anyParen() != nullptr;
+    }
+    return leftParen() != nullptr || rightParen() != nullptr;
+}
+
+std::optional<ParenthesisStyle> Accidental::parenthesisStyle() const
+{
+    const Parenthesis* paren = nullptr;
+    if (const ParenthesisGroup* group = elementParenthesisGroup()) {
+        paren = group->anyParen();
+    } else {
+        paren = leftParen() ? leftParen() : rightParen();
+    }
+    return paren ? std::optional<ParenthesisStyle>(paren->parenthesisStyle()) : std::nullopt;
+}
+
+void Accidental::promoteDirectParenthesesToMeasure()
+{
+    // Detached importers (MusicXML/MEI/MNX/OVE, legacy readers) set Pid::ACCIDENTAL_BRACKET
+    // before attaching to a Note/Measure; promote those direct parens once inside a Measure.
+    if (!note() || (!leftParen() && !rightParen())) {
+        return;
+    }
+
+    Measure* m = findMeasure();
+    if (!m || m->findParenthesisGroupForItem(this)) {
+        return;
+    }
+
+    Parenthesis* lp = leftParen();
+    Parenthesis* rp = rightParen();
+    if (lp) {
+        remove(lp);
+        lp->setOwnershipParent(m);
+        lp->setTrack(track());
+    }
+    if (rp) {
+        remove(rp);
+        rp->setOwnershipParent(m);
+        rp->setTrack(track());
+    }
+    m->addParenthesisGroup(new ParenthesisGroup(lp, rp, { this }));
 }
 
 //---------------------------------------------------------
@@ -443,14 +488,14 @@ bool Accidental::acceptDrop(EditData& data) const
                || type == ActionIconType::BRACKETS;
     }
 
-    return false;
+    return EngravingItem::acceptDrop(data);
 }
 
 //---------------------------------------------------------
 //   drop
 //---------------------------------------------------------
 
-EngravingItem* Accidental::drop(Transaction&, EditData& data)
+EngravingItem* Accidental::drop(Transaction& tx, EditData& data)
 {
     EngravingItem* e = data.dropElement;
     switch (e->type()) {
@@ -460,16 +505,18 @@ EngravingItem* Accidental::drop(Transaction&, EditData& data)
     case ElementType::ACTION_ICON:
         switch (toActionIcon(e)->actionType()) {
         case ActionIconType::PARENTHESES:
-            undoChangeProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket::PARENTHESIS), PropertyFlags::NOSTYLE);
+            EditParentheses::addParenthesesToItems(tx, { this }, ParenthesisStyle::PARENTHESIS);
             break;
         case ActionIconType::BRACKETS:
-            undoChangeProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket::BRACKET), PropertyFlags::NOSTYLE);
+            EditParentheses::addParenthesesToItems(tx, { this }, ParenthesisStyle::BRACKET);
             break;
         default:
             LOGD("unknown icon type");
             break;
         }
         break;
+    case ElementType::PARENTHESIS:
+        return EngravingItem::drop(tx, data);
     default:
         break;
     }
@@ -486,7 +533,13 @@ PropertyValue Accidental::getProperty(Pid propertyId) const
     switch (propertyId) {
     case Pid::ACCIDENTAL_TYPE:    return int(m_accidentalType);
     case Pid::SMALL:              return m_isSmall;
-    case Pid::ACCIDENTAL_BRACKET: return int(bracket());
+    case Pid::ACCIDENTAL_BRACKET: {
+        const std::optional<ParenthesisStyle> style = parenthesisStyle();
+        if (!style.has_value()) {
+            return int(AccidentalBracket::NONE);
+        }
+        return int(*style == ParenthesisStyle::BRACKET ? AccidentalBracket::BRACKET : AccidentalBracket::PARENTHESIS);
+    }
     case Pid::ACCIDENTAL_ROLE:    return role();
     case Pid::ACCIDENTAL_STACKING_ORDER_OFFSET: return stackingOrderOffset();
     default:
@@ -524,9 +577,73 @@ bool Accidental::setProperty(Pid propertyId, const PropertyValue& v)
     case Pid::SMALL:
         m_isSmall = v.toBool();
         break;
-    case Pid::ACCIDENTAL_BRACKET:
-        m_bracket = AccidentalBracket(v.toInt());
+    case Pid::ACCIDENTAL_BRACKET: {
+        // Stateless compatibility adapter for Plugin API v1 (accidentalBracket) and extensions;
+        // mutates DOM directly without pushing nested undo commands so ChangeProperty undo/redo stays symmetric.
+        const int val = v.toInt();
+        Measure* m = note() ? findMeasure() : nullptr;
+
+        auto clearExisting = [this, m]() {
+                if (m) {
+                    if (const ParenthesisGroup* cgroup = m->findParenthesisGroupForItem(this)) {
+                        if (ParenthesisGroup* group = m->findParenthesisGroup(cgroup->anyParen())) {
+                            if (group->size() == 1) {
+                                m->removeParenthesisGroup(group);
+                                delete group;
+                            } else {
+                                group->removeElement(this);
+                            }
+                        }
+                    }
+                }
+                if (Parenthesis* lp = leftParen()) {
+                    remove(lp);
+                    delete lp;
+                }
+                if (Parenthesis* rp = rightParen()) {
+                    remove(rp);
+                    delete rp;
+                }
+            };
+
+        if (val == int(AccidentalBracket::NONE)) {
+            clearExisting();
+            break;
+        }
+        if (val != int(AccidentalBracket::PARENTHESIS) && val != int(AccidentalBracket::BRACKET)) {
+            break;
+        }
+
+        const ParenthesisStyle targetStyle = (val == int(AccidentalBracket::BRACKET))
+                                             ? ParenthesisStyle::BRACKET
+                                             : ParenthesisStyle::PARENTHESIS;
+        const ParenthesisStyle defaultStyle = style().styleV(Sid::parenthesisStyleAccidentals).value<ParenthesisStyle>();
+        auto configureParen = [this, targetStyle, defaultStyle](Parenthesis* p, DirectionH dir) {
+                p->setDirection(dir);
+                p->setTrack(track());
+                p->setParenthesisStyle(targetStyle);
+                p->setPropertyFlags(Pid::PARENTHESIS_STYLE, targetStyle == defaultStyle ? PropertyFlags::STYLED : PropertyFlags::UNSTYLED);
+            };
+
+        clearExisting();
+        if (m) {
+            Parenthesis* lp = Factory::createParenthesis(m);
+            Parenthesis* rp = Factory::createParenthesis(m);
+            configureParen(lp, DirectionH::LEFT);
+            configureParen(rp, DirectionH::RIGHT);
+            m->addParenthesisGroup(new ParenthesisGroup(lp, rp, { this }));
+        } else {
+            Parenthesis* lp = Factory::createParenthesis(this);
+            Parenthesis* rp = Factory::createParenthesis(this);
+            configureParen(lp, DirectionH::LEFT);
+            configureParen(rp, DirectionH::RIGHT);
+            add(lp);
+            add(rp);
+            lp->styleChanged();
+            rp->styleChanged();
+        }
         break;
+    }
     case Pid::ACCIDENTAL_ROLE:
         m_role = v.value<AccidentalRole>();
         break;

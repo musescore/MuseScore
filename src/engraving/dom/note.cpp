@@ -27,6 +27,7 @@
 
 #include "note.h"
 
+#include <algorithm>
 #include <cassert>
 
 #include "translation.h"
@@ -35,7 +36,6 @@
 #include "iengravingfont.h"
 
 #include "../editing/addremoveelement.h"
-#include "../editing/editchord.h"
 #include "../editing/editnote.h"
 #include "../editing/editparentheses.h"
 #include "../editing/editstavesharing.h"
@@ -738,7 +738,6 @@ Note::Note(const Note& n, bool link)
     m_fixed             = n.m_fixed;
     m_fixedLine         = n.m_fixedLine;
     m_harmonic          = n.m_harmonic;
-    m_hasParens         = n.m_hasParens;
     m_hideGeneratedParens = n.m_hideGeneratedParens;
 
     if (n.m_accidental) {
@@ -1399,6 +1398,7 @@ void Note::add(EngravingItem* e)
     case ElementType::ACCIDENTAL:
         m_accidental = toAccidental(e);
         m_centOffset = Accidental::subtype2centOffset(toAccidental(e)->accidentalType());
+        m_accidental->promoteDirectParenthesesToMeasure();
         break;
     case ElementType::TEXTLINE:
     case ElementType::NOTELINE:
@@ -1603,36 +1603,6 @@ bool Note::shouldForceShowFret() const
            || hasVibratoLine() || chordHasDip;
 }
 
-void Note::setVisible(bool v)
-{
-    EngravingItem::setVisible(v);
-    if (!chord() || chord()->noteParentheses().empty()) {
-        return;
-    }
-
-    const NoteParenthesisInfo* noteParenInfo = chord()->findNoteParenthesisInfo(this);
-
-    if (!noteParenInfo) {
-        return;
-    }
-
-    const std::vector<Note*>& notes = noteParenInfo->notes();
-    bool visible = false;
-    for (const Note* note : notes) {
-        if (note->visible()) {
-            visible = true;
-            break;
-        }
-    }
-
-    if (noteParenInfo->leftParen()) {
-        noteParenInfo->leftParen()->setVisible(visible);
-    }
-    if (noteParenInfo->rightParen()) {
-        noteParenInfo->rightParen()->setVisible(visible);
-    }
-}
-
 bool Note::isExactUnison(Note* other)
 {
     return other->pitch() == m_pitch && other->tpc() == tpc();
@@ -1809,6 +1779,8 @@ bool Note::acceptDrop(EditData& data) const
         return true;
     case ElementType::BAGPIPE_EMBELLISHMENT:
         return noteType() == NoteType::NORMAL;
+    case ElementType::PARENTHESIS:
+        return EngravingItem::acceptDrop(data);
     case ElementType::ACTION_ICON: {
         switch (toActionIcon(e)->actionType()) {
         case ActionIconType::ACCIACCATURA:
@@ -1820,6 +1792,7 @@ bool Note::acceptDrop(EditData& data) const
         case ActionIconType::GRACE16_AFTER:
         case ActionIconType::GRACE32_AFTER:
         case ActionIconType::PARENTHESES:
+        case ActionIconType::BRACKETS:
         case ActionIconType::STANDARD_BEND:
         case ActionIconType::PRE_BEND:
         case ActionIconType::GRACE_NOTE_BEND:
@@ -1974,7 +1947,11 @@ EngravingItem* Note::drop(Transaction& tx, EditData& data)
         }
 
         case ActionIconType::PARENTHESES: {
-            EditParentheses::addParenthesesToNotes(tx, { this });
+            EditParentheses::addParenthesesToNotes(tx, { this }, ParenthesisStyle::PARENTHESIS);
+            break;
+        }
+        case ActionIconType::BRACKETS: {
+            EditParentheses::addParenthesesToNotes(tx, { this }, ParenthesisStyle::BRACKET);
             break;
         }
         case ActionIconType::STANDARD_BEND:
@@ -2142,6 +2119,9 @@ EngravingItem* Note::drop(Transaction& tx, EditData& data)
     case ElementType::CHORDLINE:
         toChordLine(e)->setNote(this);
         return ch->drop(tx, data);
+
+    case ElementType::PARENTHESIS:
+        return EngravingItem::drop(tx, data);
 
     default:
         Spanner* spanner;
@@ -2346,10 +2326,10 @@ void Note::scanElements(std::function<void(EngravingItem*)> func)
     }
 
     if (m_accidental) {
-        func(m_accidental);
+        m_accidental->scanElements(func);
     }
     for (NoteDot* dot : m_dots) {
-        func(dot);
+        dot->scanElements(func);
     }
     for (JianpuOctaveDot* od : m_jianpuOctaveDots) {
         func(od);
@@ -3144,8 +3124,6 @@ PropertyValue Note::getProperty(Pid propertyId) const
         return fixed();
     case Pid::FIXED_LINE:
         return fixedLine();
-    case Pid::HAS_PARENTHESES:
-        return m_hasParens ? ParenthesesMode::BOTH : ParenthesesMode::NONE;
     case Pid::HIDE_GENERATED_PARENTHESES:
         return m_hideGeneratedParens;
     case Pid::POSITION_LINKED_TO_MASTER:
@@ -3250,12 +3228,6 @@ bool Note::setProperty(Pid propertyId, const PropertyValue& v)
         break;
     case Pid::FIXED_LINE:
         setFixedLine(v.toInt());
-        break;
-    case Pid::HAS_PARENTHESES:
-        if (v.value<ParenthesesMode>() != ParenthesesMode::BOTH && v.value<ParenthesesMode>() != ParenthesesMode::NONE) {
-            ASSERT_X("Notes cannot set left & right parens individually");
-        }
-        m_hasParens = v.value<ParenthesesMode>() == ParenthesesMode::BOTH;
         break;
     case Pid::HIDE_GENERATED_PARENTHESES:
         setHideGeneratedParens(v.toBool());
@@ -4040,44 +4012,95 @@ bool Note::hasSlideFromNote() const
 
 void Note::setParenthesesMode(const ParenthesesMode& v, bool addToLinked, bool generated)
 {
-    IF_ASSERT_FAILED(v == ParenthesesMode::BOTH || v == ParenthesesMode::NONE) {
-        LOGE() << "Notes cannot set left & right parens individually";
+    Measure* m = findMeasure();
+    if (!m) {
+        // Note is not yet attached to a Measure (e.g. during legacy file read).
+        // Keep temporary direct parentheses until Chord::add / Segment::add promotes them.
+        const bool wantLeft = (v == ParenthesesMode::LEFT || v == ParenthesesMode::BOTH);
+        const bool wantRight = (v == ParenthesesMode::RIGHT || v == ParenthesesMode::BOTH);
+        auto syncDirect = [this, generated](DirectionH side, bool want) {
+            Parenthesis* existing = (side == DirectionH::LEFT) ? leftParen() : rightParen();
+            if (existing && existing->ownershipParent() != this) {
+                existing = nullptr;
+            }
+            if (want) {
+                if (!existing) {
+                    Parenthesis* p = Factory::createParenthesis(this);
+                    p->setDirection(side);
+                    p->setTrack(track());
+                    p->setGenerated(generated);
+                    EngravingItem::add(p);
+                } else if (!generated) {
+                    existing->setGenerated(false);
+                }
+            } else if (existing && (!generated || existing->generated())) {
+                EngravingItem::remove(existing);
+                delete existing;
+            }
+        };
+        syncDirect(DirectionH::LEFT, wantLeft);
+        syncDirect(DirectionH::RIGHT, wantRight);
         return;
     }
 
-    if ((m_hasParens && v == ParenthesesMode::BOTH) || (!m_hasParens && v == ParenthesesMode::NONE)) {
+    const ParenthesisGroup* group = m->findParenthesisGroupForItem(this);
+    const Parenthesis* anyParen = group ? group->anyParen() : nullptr;
+    const bool hasGeneratedParen = anyParen && anyParen->generated();
+    const bool hasUserParen = anyParen && !anyParen->generated();
+    const ParenthesesMode curMode = group ? group->parenthesesMode() : ParenthesesMode::NONE;
+
+    if (generated) {
+        if (hasUserParen || (hasGeneratedParen && curMode == v) || (!group && v == ParenthesesMode::NONE)) {
+            return;
+        }
+    } else if (hasUserParen && curMode == v) {
+        return;
+    } else if (!group && v == ParenthesesMode::NONE) {
         return;
     }
 
-    const NoteParenthesisInfo* noteParenInfo = parenthesisInfo();
+    if (group) {
+        EditParentheses::removeElementsFromParenthesisGroup(m, { this }, addToLinked, hasGeneratedParen);
+    }
 
-    Parenthesis* leftParen = noteParenInfo ? noteParenInfo->leftParen() : nullptr;
-
-    const bool hasGeneratedParen = leftParen && leftParen->generated();
-    const bool hasUserParen = leftParen && !leftParen->generated();
-
-    bool hasParen = v == ParenthesesMode::BOTH;
-
-    if (generated && hasParen == hasGeneratedParen) {
+    if (v == ParenthesesMode::NONE) {
         return;
     }
 
-    if (!generated && hasParen == hasUserParen) {
-        return;
-    }
-
-    m_hasParens = hasParen;
-
-    if (hasParen) {
-        EditChord::addChordParentheses(chord(), { this }, addToLinked, generated);
-    } else {
-        EditChord::removeChordParentheses(chord(), { this }, addToLinked, generated);
+    EditParentheses::addParenthesisGroup(m, { this }, addToLinked, generated);
+    if (v == ParenthesesMode::LEFT || v == ParenthesesMode::RIGHT) {
+        if (const ParenthesisGroup* created = m->findParenthesisGroupForItem(this)) {
+            Parenthesis* dropSide = (v == ParenthesesMode::LEFT) ? created->rightParen() : created->leftParen();
+            if (dropSide) {
+                EditParentheses::removeSingleGroupParenthesis(m, dropSide, addToLinked);
+            }
+        }
     }
 }
 
-const NoteParenthesisInfo* Note::parenthesisInfo() const
+void Note::promoteDirectParenthesesToMeasure()
 {
-    return chord() ? chord()->findNoteParenthesisInfo(this) : nullptr;
+    if (!findMeasure()) {
+        return;
+    }
+    Parenthesis* lp = (leftParen() && leftParen()->ownershipParent() == this) ? leftParen() : nullptr;
+    Parenthesis* rp = (rightParen() && rightParen()->ownershipParent() == this) ? rightParen() : nullptr;
+    if (!lp && !rp) {
+        return;
+    }
+
+    const bool isGen = (lp && lp->generated()) || (rp && rp->generated());
+    const ParenthesesMode mode = (lp && rp) ? ParenthesesMode::BOTH
+                                 : (lp ? ParenthesesMode::LEFT : ParenthesesMode::RIGHT);
+    if (lp) {
+        remove(lp);
+        delete lp;
+    }
+    if (rp) {
+        remove(rp);
+        delete rp;
+    }
+    setParenthesesMode(mode, /*addToLinked*/ false, isGen);
 }
 
 bool Note::isGrace() const

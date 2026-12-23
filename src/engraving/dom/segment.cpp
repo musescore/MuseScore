@@ -32,6 +32,7 @@
 #include "rendering/score/tlayout.h"
 
 #include "accidental.h"
+#include "arpeggio.h"
 #include "barline.h"
 #include "beam.h"
 #include "chord.h"
@@ -47,6 +48,7 @@
 #include "mscore.h"
 #include "note.h"
 #include "ornament.h"
+#include "parenthesis.h"
 #include "part.h"
 #include "rest.h"
 #include "score.h"
@@ -816,6 +818,21 @@ void Segment::add(EngravingItem* el)
     case ElementType::MMREST:
         assert(m_segmentType == SegmentType::ChordRest);
         {
+            if (el->isChord()) {
+                auto promoteChordDirectParens = [](Chord* c) {
+                    for (Note* n : c->notes()) {
+                        if (Accidental* acc = n->accidental()) {
+                            acc->promoteDirectParenthesesToMeasure();
+                        }
+                        n->promoteDirectParenthesesToMeasure();
+                    }
+                };
+                Chord* ch = toChord(el);
+                promoteChordDirectParens(ch);
+                for (Chord* gc : ch->graceNotes()) {
+                    promoteChordDirectParens(gc);
+                }
+            }
             if (track % VOICES) {
                 bool v;
                 if (el->isChord()) {
@@ -2607,6 +2624,281 @@ void Segment::createShapes()
     }
 }
 
+namespace {
+constexpr double DEFAULT_STAFF_HEIGHT_SP = 4.0;
+constexpr double SPAN_STAFF_SHAPE_MARGIN_SP = 0.25;
+
+bool isStaffVisibleForSegmentShape(const Measure* m, const Staff* staff, staff_idx_t staffIdx)
+{
+    const System* sys = m ? m->system() : nullptr;
+    return staff && staff->show() && (!sys || staffIdx >= sys->staves().size() || sys->staff(staffIdx)->show());
+}
+
+void addMeasureParenGroupsToChordRestShape(const Segment* seg, staff_idx_t staffIdx, Shape& s)
+{
+    const Measure* m = seg->measure();
+    if (!m || !m->parenthesisGroups() || m->parenthesisGroups()->empty()) {
+        return;
+    }
+
+    const Score* score = seg->score();
+    const size_t nstaves = score->nstaves();
+    const Staff* curStaff = (staffIdx < nstaves) ? score->staff(staffIdx) : nullptr;
+    const bool curStaffVisible = isStaffVisibleForSegmentShape(m, curStaff, staffIdx);
+    const double sp = seg->spatium();
+
+    for (const ParenthesisGroup* group : *m->parenthesisGroups()) {
+        if (!group || group->empty()) {
+            continue;
+        }
+        // Accidental groups are already included in Note::shape() (TLayout::fillNoteShape);
+        // single-chord non-spanStaff note groups are already included in Chord::shape() (ChordLayout::fillShape).
+        if (!group->anyParen() || !group->anyParen()->spanStaff()) {
+            const Chord* singleNoteChord = nullptr;
+            bool allNotesSameChord = true;
+            bool allAccidentals = true;
+            for (const EngravingItem* groupEl : group->elements()) {
+                if (!groupEl) {
+                    continue;
+                }
+                if (!groupEl->isAccidental()) {
+                    allAccidentals = false;
+                }
+                if (groupEl->isNote()) {
+                    const Chord* ch = toNote(groupEl)->chord();
+                    if (!ch || (singleNoteChord && singleNoteChord != ch)) {
+                        allNotesSameChord = false;
+                    } else {
+                        singleNoteChord = ch;
+                    }
+                } else {
+                    allNotesSameChord = false;
+                }
+            }
+            if (allAccidentals || (allNotesSameChord && singleNoteChord)) {
+                continue;
+            }
+        }
+
+        bool matchesSegment = false;
+        bool touchesStaff = false;
+        bool isCrossStaff = false;
+        staff_idx_t anchorStaff = muse::nidx;
+        double minY = DBL_MAX;
+        double maxY = -DBL_MAX;
+        for (const EngravingItem* groupEl : group->elements()) {
+            if (!groupEl || groupEl->ldata()->isSkipDraw()) {
+                continue;
+            }
+            // Exclude non-ChordRest groups (KeySig/Clef/TimeSig/BarLine) sharing rtick == 0
+            if (!groupEl->isNote() && !groupEl->isRest() && !groupEl->isAccidental()) {
+                continue;
+            }
+            if (groupEl->tick() != seg->tick()) {
+                continue;
+            }
+            matchesSegment = true;
+            const staff_idx_t elStaff = groupEl->vStaffIdx();
+            if (elStaff != muse::nidx && (anchorStaff == muse::nidx || elStaff < anchorStaff)) {
+                anchorStaff = elStaff;
+            }
+            if (elStaff == staffIdx) {
+                touchesStaff = true;
+                const RectF elBbox = groupEl->ldata()->bbox().translated(groupEl->pos());
+                if (elBbox.isValid()) {
+                    minY = std::min(minY, elBbox.top());
+                    maxY = std::max(maxY, elBbox.bottom());
+                }
+            } else if (elStaff != muse::nidx) {
+                isCrossStaff = true;
+            }
+        }
+        if (!matchesSegment) {
+            continue;
+        }
+
+        const Part* anchorPart = (anchorStaff != muse::nidx && anchorStaff < nstaves && score->staff(anchorStaff))
+                                 ? score->staff(anchorStaff)->part()
+                                 : nullptr;
+
+        for (Parenthesis* p : { group->leftParen(), group->rightParen() }) {
+            if (!p || !p->addToSkyline() || p->ldata()->isSkipDraw() || p->shape().empty()) {
+                continue;
+            }
+            if (p->spanStaff() && !curStaffVisible) {
+                continue;
+            }
+
+            bool spansThisStaff = false;
+            if (p->spanStaff() && anchorStaff != muse::nidx && nstaves > 0 && curStaff
+                && (!anchorPart || curStaff->part() == anchorPart)) {
+                const staff_idx_t lo = (anchorStaff >= static_cast<staff_idx_t>(p->spanStavesAbove()))
+                                       ? (anchorStaff - static_cast<staff_idx_t>(p->spanStavesAbove()))
+                                       : 0;
+                const staff_idx_t hi = std::min(anchorStaff + static_cast<staff_idx_t>(p->spanStavesBelow()),
+                                                nstaves - 1);
+                spansThisStaff = (staffIdx >= lo && staffIdx <= hi);
+            }
+
+            if (!touchesStaff && !spansThisStaff) {
+                continue;
+            }
+
+            // Subtract the anchor origin recorded when ParenthesisLayout positioned p so
+            // intermediate Segment X moves before final Measure layout never shift the shape.
+            const PointF localPos = p->pos() - p->ldata()->anchorOriginInMeasure;
+            const bool multiStaffSpan = p->spanStaff() && (p->spanStavesAbove() > 0 || p->spanStavesBelow() > 0);
+            if (!isCrossStaff && !multiStaffSpan) {
+                s.add(p->shape().translated(localPos));
+            } else if (p->spanStaff()) {
+                const RectF pBbox = p->ldata()->bbox().translated(localPos);
+                const double staffH = curStaff ? curStaff->staffHeight(seg->tick()) : DEFAULT_STAFF_HEIGHT_SP * sp;
+                const double margin = SPAN_STAFF_SHAPE_MARGIN_SP * sp;
+                s.add(RectF(pBbox.left(), -margin, pBbox.width(), staffH + 2.0 * margin), p);
+            } else {
+                const RectF pBbox = p->ldata()->bbox().translated(localPos);
+                const double yTop = (minY < maxY) ? minY : 0.0;
+                const double yHeight = (minY < maxY) ? std::max(maxY - minY, sp) : DEFAULT_STAFF_HEIGHT_SP * sp;
+                s.add(RectF(pBbox.left(), yTop, pBbox.width(), yHeight), p);
+            }
+        }
+    }
+}
+
+// Reserve horizontal space on staves spanned by a parenthesized cross-staff Arpeggio when this staff has no Chord with
+// spanArpeggio() (for example, when this staff contains a Rest).
+void addCrossStaffArpeggioToShape(const Segment* seg, staff_idx_t staffIdx, track_idx_t strack, track_idx_t etrack,
+                                  const std::vector<EngravingItem*>& elist, Shape& s)
+{
+    for (track_idx_t track = strack; track < etrack; ++track) {
+        const EngravingItem* e = elist[track];
+        if (e && e->isChord() && (toChord(e)->arpeggio() || toChord(e)->spanArpeggio())) {
+            return;
+        }
+    }
+
+    const Score* score = seg->score();
+    const Staff* curStaff = (staffIdx < score->nstaves()) ? score->staff(staffIdx) : nullptr;
+    const double staffH = curStaff ? curStaff->staffHeight(seg->tick()) : DEFAULT_STAFF_HEIGHT_SP* seg->spatium();
+    for (const EngravingItem* e : elist) {
+        if (!e || !e->isChord()) {
+            continue;
+        }
+        const Arpeggio* arp = toChord(e)->arpeggio();
+        if (!arp || (!arp->leftParen() && !arp->rightParen()) || !arp->addToSkyline() || arp->ldata()->isSkipDraw()) {
+            continue;
+        }
+        const staff_idx_t startStf = arp->vStaffIdx();
+        if (staffIdx < startStf) {
+            continue;
+        }
+        const staff_idx_t endStf = track2staff(arp->track() + arp->span() - 1);
+        bool reachesThisStaff = (staffIdx <= endStf);
+        if (!reachesThisStaff && arp->userLen2() > 0.0) {
+            const System* sys = seg->measure() ? seg->measure()->system() : nullptr;
+            if (sys && startStf < sys->staves().size() && staffIdx < sys->staves().size()
+                && sys->staff(staffIdx)->y() > sys->staff(startStf)->y()) {
+                const double arpBottomInSys = sys->staff(startStf)->y() + e->pos().y() + arp->pos().y()
+                                              + arp->shape().bbox().bottom();
+                reachesThisStaff = (arpBottomInSys > sys->staff(staffIdx)->y());
+            } else if (staffIdx == startStf + 1 && arp->userLen2() > staffH) {
+                reachesThisStaff = true;
+            }
+        }
+        if (reachesThisStaff) {
+            const double arpX = e->pos().x() + arp->pos().x();
+            const Shape arpShape = arp->shape();
+            for (const ShapeElement& arpEl : arpShape.elements()) {
+                s.add(RectF(arpX + arpEl.left(), 0.0, arpEl.width(), staffH), arpEl.item() ? arpEl.item() : arp);
+            }
+        }
+    }
+}
+
+void addMeasureParenGroupsToNonChordRestShape(const Segment* seg, staff_idx_t staffIdx, Shape& s)
+{
+    const Measure* m = seg->measure();
+    if (!m || !m->parenthesisGroups() || m->parenthesisGroups()->empty()) {
+        return;
+    }
+
+    const Score* score = seg->score();
+    const size_t nstaves = score->nstaves();
+    const Staff* curStaff = (staffIdx < nstaves) ? score->staff(staffIdx) : nullptr;
+    const bool curStaffVisible = isStaffVisibleForSegmentShape(m, curStaff, staffIdx);
+
+    for (const ParenthesisGroup* group : *m->parenthesisGroups()) {
+        if (!group || group->empty()) {
+            continue;
+        }
+        const EngravingItem* firstVisible = nullptr;
+        const EngravingItem* lastVisible = nullptr;
+        bool allBarLines = true;
+        bool hasBarLineInThisSeg = false;
+        staff_idx_t minBarStaff = muse::nidx;
+        staff_idx_t maxBarStaff = 0;
+
+        for (const EngravingItem* groupEl : group->elements()) {
+            if (!groupEl || groupEl->ldata()->isSkipDraw() || !groupEl->visible()) {
+                continue;
+            }
+            if (groupEl->isNote() || groupEl->isRest() || groupEl->isAccidental()) {
+                firstVisible = nullptr;
+                lastVisible = nullptr;
+                allBarLines = false;
+                break;
+            }
+            if (!groupEl->isBarLine()) {
+                allBarLines = false;
+            } else if (groupEl->ownershipParent() == seg) {
+                hasBarLineInThisSeg = true;
+                const staff_idx_t stf = groupEl->vStaffIdx();
+                if (stf != muse::nidx) {
+                    minBarStaff = (minBarStaff == muse::nidx) ? stf : std::min(minBarStaff, stf);
+                    maxBarStaff = std::max(maxBarStaff, stf);
+                }
+            }
+            if (!firstVisible) {
+                firstVisible = groupEl;
+            }
+            lastVisible = groupEl;
+        }
+
+        if (allBarLines && hasBarLineInThisSeg && minBarStaff != muse::nidx && minBarStaff < maxBarStaff) {
+            if (curStaffVisible && staffIdx >= minBarStaff && staffIdx <= maxBarStaff) {
+                const double staffH = curStaff ? curStaff->staffHeight(seg->tick()) : DEFAULT_STAFF_HEIGHT_SP* seg->spatium();
+                for (Parenthesis* p : { group->leftParen(), group->rightParen() }) {
+                    if (p && p->addToSkyline() && !p->ldata()->isSkipDraw() && !p->shape().empty()) {
+                        const RectF pBbox = p->ldata()->bbox().translated(p->pos() - p->ldata()->anchorOriginInMeasure);
+                        s.add(RectF(pBbox.left(), 0.0, pBbox.width(), staffH), p);
+                    }
+                }
+            }
+            continue;
+        }
+        if (!firstVisible || !lastVisible) {
+            continue;
+        }
+
+        auto belongsHere = [seg, staffIdx](const EngravingItem* el) {
+            return el && el->ownershipParent() == seg && el->vStaffIdx() == staffIdx
+                   && (!el->isTimeSig() || toTimeSig(el)->showOnThisStaff());
+        };
+
+        if (belongsHere(firstVisible)) {
+            if (Parenthesis* p = group->leftParen(); p && p->addToSkyline() && !p->ldata()->isSkipDraw() && !p->shape().empty()) {
+                s.add(p->shape().translated(p->pos() - p->ldata()->anchorOriginInMeasure));
+            }
+        }
+        if (belongsHere(lastVisible)) {
+            if (Parenthesis* p = group->rightParen(); p && p->addToSkyline() && !p->ldata()->isSkipDraw() && !p->shape().empty()) {
+                s.add(p->shape().translated(p->pos() - p->ldata()->anchorOriginInMeasure));
+            }
+        }
+    }
+}
+} // namespace
+
 //---------------------------------------------------------
 //   createShape
 //---------------------------------------------------------
@@ -2663,6 +2955,13 @@ void Segment::createShape(staff_idx_t staffIdx)
                 addArticulationsToShape(toChord(e), s);
             }
         }
+    }
+
+    if (isChordRestType()) {
+        addMeasureParenGroupsToChordRestShape(this, staffIdx, s);
+        addCrossStaffArpeggioToShape(this, staffIdx, strack, etrack, m_elist, s);
+    } else {
+        addMeasureParenGroupsToNonChordRestShape(this, staffIdx, s);
     }
 
     for (EngravingItem* e : m_annotations) {
@@ -2785,6 +3084,50 @@ void Segment::addArticulationsToShape(const Chord* chord, Shape& shape)
             shape.add(cueNoteChord->shape().translate(cueNoteChord->pos() + cueNoteChord->staffOffset()));
         }
     }
+
+    if (const ParenthesisGroupList* groups = chord->parenthesisGroups()) {
+        for (const ParenthesisGroup* group : *groups) {
+            if (!group || group->empty()) {
+                continue;
+            }
+            const bool hasNonLvArticulation = std::any_of(group->elements().begin(), group->elements().end(), [](const EngravingItem* el) {
+                return el && el->isArticulationFamily() && !toArticulation(el)->isLaissezVib();
+            });
+            if (!hasNonLvArticulation) {
+                continue;
+            }
+            for (Parenthesis* paren : { group->leftParen(), group->rightParen() }) {
+                if (paren && paren->ldata()->isSetShape() && paren->addToSkyline()) {
+                    shape.add(paren->shape().translated(paren->pos() + chord->pos() + chord->staffOffset()));
+                }
+            }
+        }
+    }
+}
+
+static bool isArticulationOrFermataElement(const EngravingItem* item)
+{
+    if (!item) {
+        return false;
+    }
+    if (item->isArticulationOrFermata()) {
+        return true;
+    }
+    if (item->isParenthesis()) {
+        const EngravingItem* owner = item->ownershipParentItem();
+        if (!owner) {
+            return false;
+        }
+        if (owner->isArticulationOrFermata()) {
+            return true;
+        }
+        if (const ParenthesisGroup* group = owner->findParenthesisGroup(toParenthesis(item))) {
+            return std::any_of(group->elements().begin(), group->elements().end(), [](const EngravingItem* el) {
+                return el && el->isArticulationOrFermata();
+            });
+        }
+    }
+    return false;
 }
 
 //---------------------------------------------------------
@@ -2796,7 +3139,7 @@ double Segment::minRight() const
 {
     double distance = 0.0;
     for (Shape sh : shapes()) {
-        sh.remove_if([](ShapeElement& el) { return el.item() && el.item()->isArticulationOrFermata(); });
+        sh.remove_if([](ShapeElement& el) { return isArticulationOrFermataElement(el.item()); });
         distance = std::max(distance, sh.right());
     }
     return distance;
@@ -2806,7 +3149,7 @@ double Segment::minLeft() const
 {
     double distance = DBL_MAX;
     for (Shape sh : shapes()) {
-        sh.remove_if([](ShapeElement& el) { return el.item() && el.item()->isArticulationOrFermata(); });
+        sh.remove_if([](ShapeElement& el) { return isArticulationOrFermataElement(el.item()); });
         double l = sh.left();
         if (l < distance) {
             distance = l;

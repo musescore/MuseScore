@@ -122,7 +122,7 @@ double Clef::mag() const
 
 bool Clef::acceptDrop(EditData& data) const
 {
-    return data.dropElement->isClef() || (/*!generated() &&*/ data.dropElement->isAmbitus());
+    return data.dropElement->isClef() || (/*!generated() &&*/ data.dropElement->isAmbitus()) || EngravingItem::acceptDrop(data);
 }
 
 //---------------------------------------------------------
@@ -152,6 +152,8 @@ EngravingItem* Clef::drop(Transaction& tx, EditData& data)
             r->setTrack(track());
             score()->undoAddElement(r);
         }
+    } else if (e->isParenthesis()) {
+        return EngravingItem::drop(tx, data);
     }
     delete e;
     return c;

@@ -397,6 +397,10 @@ void Arpeggio::spatiumChanged(double oldValue, double newValue)
 
 bool Arpeggio::acceptDrop(EditData& data) const
 {
+    if (data.dropElement && data.dropElement->isParenthesis()) {
+        return EngravingItem::acceptDrop(data);
+    }
+
     return data.dropElement->type() == ElementType::ARPEGGIO || data.dropElement->type() == ElementType::CHORD_BRACKET;
 }
 
@@ -404,10 +408,12 @@ bool Arpeggio::acceptDrop(EditData& data) const
 //   drop
 //---------------------------------------------------------
 
-EngravingItem* Arpeggio::drop(Transaction&, EditData& data)
+EngravingItem* Arpeggio::drop(Transaction& tx, EditData& data)
 {
     EngravingItem* e = data.dropElement;
     switch (e->type()) {
+    case ElementType::PARENTHESIS:
+        return EngravingItem::drop(tx, data);
     case ElementType::ARPEGGIO:
     case ElementType::CHORD_BRACKET:
     {

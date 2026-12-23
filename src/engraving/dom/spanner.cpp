@@ -23,6 +23,7 @@
 
 #include "translation.h"
 
+#include "../editing/editdata.h"
 #include "../editing/navigation.h"
 
 #include "anchors.h"
@@ -32,6 +33,7 @@
 #include "lyrics.h"
 #include "measure.h"
 #include "note.h"
+#include "parenthesis.h"
 #include "part.h"
 #include "score.h"
 #include "segment.h"
@@ -64,6 +66,17 @@ SpannerSegment::SpannerSegment(const SpannerSegment& s)
 
 SpannerSegment::~SpannerSegment()
 {
+    // Clear non-owning layout back-pointers on the spanner's canonical parentheses so reflow/destruction never leaves dangling anchors.
+    if (EngravingObject* owner = ownershipParent(); owner&& owner->isSpanner()) {
+        Spanner* sp = toSpanner(owner);
+        if (Parenthesis* lp = sp->leftParen(); lp && lp->spannerSegment() == this) {
+            lp->setSpannerSegment(nullptr);
+        }
+        if (Parenthesis* rp = sp->rightParen(); rp && rp->spannerSegment() == this) {
+            rp->setSpannerSegment(nullptr);
+        }
+    }
+
     // A system only places a segment, so it holds a plain back-reference to it: take
     // that reference with us, rather than relying on every deletion site to do it.
     moveToSystem(nullptr);
@@ -95,6 +108,58 @@ EngravingItem* SpannerSegment::accessibleParentItem() const
     }
 
     return EngravingItem::accessibleParentItem();
+}
+
+EngravingItemList SpannerSegment::accessibleChildren() const
+{
+    EngravingItemList children = EngravingItem::accessibleChildren();
+    if (Spanner* sp = spanner()) {
+        if (Parenthesis* lp = sp->leftParen(); lp && lp->spannerSegment() == this) {
+            children.push_back(lp);
+        }
+        if (Parenthesis* rp = sp->rightParen(); rp && rp->spannerSegment() == this) {
+            children.push_back(rp);
+        }
+    }
+
+    return children;
+}
+
+void SpannerSegment::scanElements(std::function<void(EngravingItem*)> func)
+{
+    if (Spanner* sp = spanner()) {
+        if (Parenthesis* lp = sp->leftParen(); lp && lp->spannerSegment() == this) {
+            lp->scanElements(func);
+        }
+        if (Parenthesis* rp = sp->rightParen(); rp && rp->spannerSegment() == this) {
+            rp->scanElements(func);
+        }
+    }
+
+    // Visits any layout-generated system-break parentheses owned by this segment, then this segment itself.
+    EngravingItem::scanElements(func);
+}
+
+bool SpannerSegment::acceptDrop(EditData& data) const
+{
+    if (data.dropElement && data.dropElement->isParenthesis()) {
+        if (Spanner* sp = spanner()) {
+            return sp->acceptDrop(data);
+        }
+    }
+
+    return EngravingItem::acceptDrop(data);
+}
+
+EngravingItem* SpannerSegment::drop(Transaction& tx, EditData& data)
+{
+    if (data.dropElement && data.dropElement->isParenthesis()) {
+        if (Spanner* sp = spanner()) {
+            return sp->drop(tx, data);
+        }
+    }
+
+    return EngravingItem::drop(tx, data);
 }
 
 //---------------------------------------------------------
@@ -504,6 +569,13 @@ double Spanner::mag() const
 
 void Spanner::add(EngravingItem* e)
 {
+    if (e->isParenthesis()) {
+        e->setOwnershipParent(this);
+        EngravingItem::add(e);
+        e->added();
+        return;
+    }
+
     SpannerSegment* ls = toSpannerSegment(e);
     ls->setSpanner(this);
     ls->setSelected(selected());
@@ -521,6 +593,13 @@ void Spanner::add(EngravingItem* e)
 
 void Spanner::remove(EngravingItem* e)
 {
+    if (e->isParenthesis()) {
+        toParenthesis(e)->setSpannerSegment(nullptr);
+        EngravingItem::remove(e);
+        e->removed();
+        return;
+    }
+
     SpannerSegment* ss = toSpannerSegment(e);
     if (ss->system()) {
         ss->system()->remove(ss);
@@ -530,6 +609,13 @@ void Spanner::remove(EngravingItem* e)
 
 void Spanner::removed()
 {
+    if (Parenthesis* lp = leftParen()) {
+        lp->setSpannerSegment(nullptr);
+    }
+    if (Parenthesis* rp = rightParen()) {
+        rp->setSpannerSegment(nullptr);
+    }
+
     for (SpannerSegment* seg : m_segments) {
         seg->moveToSystem(nullptr);
     }
@@ -541,11 +627,13 @@ void Spanner::removed()
 
 EngravingItemList Spanner::accessibleChildren() const
 {
-    // A segment that is placed on a system belongs to that system in the accessibility
-    // tree, even though this spanner is what owns it.
+    // A segment placed on a system belongs to that system in the accessibility tree,
+    // and canonical spanner parentheses anchored to a segment via non-owning m_spannerSegment
+    // belong to that segment; see SpannerSegment::accessibleChildren().
     EngravingItemList children = EngravingItem::accessibleChildren();
     muse::remove_if(children, [](EngravingItem* item) {
-        return item->isSpannerSegment() && toSpannerSegment(item)->system();
+        return (item->isSpannerSegment() && toSpannerSegment(item)->system())
+               || (item->isParenthesis() && toParenthesis(item)->spannerSegment());
     });
 
     return children;
@@ -1549,6 +1637,12 @@ void Spanner::pushUnusedSegment(SpannerSegment* seg)
 {
     if (!seg) {
         return;
+    }
+    if (Parenthesis* lp = leftParen(); lp && lp->spannerSegment() == seg) {
+        lp->setSpannerSegment(nullptr);
+    }
+    if (Parenthesis* rp = rightParen(); rp && rp->spannerSegment() == seg) {
+        rp->setSpannerSegment(nullptr);
     }
     seg->moveToSystem(nullptr);
     m_unusedSegments.push_back(seg);

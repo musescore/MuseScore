@@ -81,6 +81,10 @@ typedef std::shared_ptr<AccessibleItem> AccessibleItemPtr;
 enum class Pid : short;
 class StaffType;
 
+class InternalParenthesisList;
+class ParenthesisGroup;
+using ParenthesisGroupList = std::vector<ParenthesisGroup*>;
+
 //---------------------------------------------------------
 //   ElementFlag
 //---------------------------------------------------------
@@ -158,6 +162,9 @@ public:
 
     virtual EngravingItem* clone() const = 0;
     virtual EngravingItem* linkedClone();
+
+    void setScore(Score* s) override;
+    void undoUnlink() override;
 
     void deleteLater();
 
@@ -378,7 +385,7 @@ public:
  Reimplemented by elements that accept drops. Used to change cursor shape while
  dragging to indicate drop targets.
 */
-    virtual bool acceptDrop(EditData&) const { return false; }
+    virtual bool acceptDrop(EditData&) const;
 
 /**
  Handle a dropped element at canvas relative \a pos of given element
@@ -389,7 +396,7 @@ public:
 
  Reimplemented by elements that accept drops.
 */
-    virtual EngravingItem* drop(Transaction&, EditData&) { return 0; }
+    virtual EngravingItem* drop(Transaction&, EditData&);
 
     mutable bool itemDiscovered = false;       // helper flag for bsp
 
@@ -505,6 +512,22 @@ public:
     Parenthesis* rightParen() const { return m_rightParenthesis; }
     void setLeftParen(Parenthesis* paren) { m_leftParenthesis = paren; }
     void setRightParen(Parenthesis* paren) { m_rightParenthesis = paren; }
+
+    virtual const ParenthesisGroupList* parenthesisGroups() const { return nullptr; }
+    virtual void addParenthesisGroup(ParenthesisGroup* group);
+    virtual void removeParenthesisGroup(const ParenthesisGroup* group);
+
+    const ParenthesisGroup* findParenthesisGroupForItem(const EngravingItem* item) const;
+    const ParenthesisGroup* findParenthesisGroup(const Parenthesis* paren) const;
+    ParenthesisGroup* findParenthesisGroup(const Parenthesis* paren);
+    void addElementToParenthesisGroup(EngravingItem* item, const Parenthesis* paren);
+    void removeElementFromParenthesisGroup(EngravingItem* item, const Parenthesis* paren);
+    const ParenthesisGroup* elementParenthesisGroup() const;
+
+    virtual const InternalParenthesisList* internalParentheses() const { return nullptr; }
+    virtual InternalParenthesisList* internalParentheses() { return nullptr; }
+    virtual Parenthesis* matchingInternalParenthesis(const Parenthesis*) const;
+    virtual bool removeInternalParenthesis(Parenthesis*, bool /*removePair*/, bool /*removeLinked*/) { return false; }
 
     struct BarBeat
     {

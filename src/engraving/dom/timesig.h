@@ -23,8 +23,8 @@
 #pragma once
 
 #include "engravingitem.h"
-
 #include "groups.h"
+#include "parenthesis.h"
 
 namespace mu::engraving {
 class Segment;
@@ -61,6 +61,7 @@ public:
     String ssig() const;
     void setSSig(const String&);
 
+    TimeSig(const TimeSig&);
     TimeSig* clone() const override { return new TimeSig(*this); }
 
     TimeSigType timeSigType() const { return m_timeSigType; }
@@ -98,9 +99,6 @@ public:
     const String& denominatorString() const { return m_denominatorString; }
     void setDenominatorString(const String&);
 
-    bool largeParentheses() const { return m_largeParentheses; }
-    void setLargeParentheses(bool v) { m_largeParentheses = v; }
-
     void setFrom(const TimeSig*);
 
     PropertyValue getProperty(Pid propertyId) const override;
@@ -132,13 +130,22 @@ public:
     const ScaleF& scale() const { return m_scale; }
     void setScale(const ScaleF& s) { m_scale = s; } // TODO: think about what to do with this
 
+    const InternalParenthesisList* internalParentheses() const override { return &m_internalParens; }
+    InternalParenthesisList* internalParentheses() override { return &m_internalParens; }
+    bool removeInternalParenthesis(Parenthesis* paren, bool removePair, bool removeLinked) override;
+    void syncInternalParentheses();
+
+    struct GlyphRun {
+        SymIdList syms;
+        PointF pos;
+    };
+
     struct LayoutData : public EngravingItem::LayoutData {
         SymIdList ns;
         SymIdList ds;
         PointF pz;
         PointF pn;
-        PointF pointLargeLeftParen;
-        PointF pointLargeRightParen;
+        std::vector<GlyphRun> glyphRuns;
     };
     DECLARE_LAYOUTDATA_METHODS(TimeSig)
 
@@ -161,6 +168,7 @@ private:
     ScaleF m_scale = ScaleF(1.0, 1.0);
     TimeSigType m_timeSigType = TimeSigType::NORMAL;
     bool m_showCourtesySig = false;
-    bool m_largeParentheses = false;
+
+    InternalParenthesisList m_internalParens;
 };
 } // namespace mu::engraving
