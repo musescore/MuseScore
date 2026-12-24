@@ -40,7 +40,6 @@ while [[ "$#" -gt 0 ]]; do
         --crash_log_url) CRASH_REPORT_URL="$2"; BUILD_CRASHPAD_CLIENT=ON; shift ;;
         --debug_info) DEBUG_INFO="$2"; shift ;;
         --build_mode) BUILD_MODE="$2"; shift ;;
-        --arch) PACKARCH="$2"; shift ;;
         --build-pipewire) BUILD_PIPEWIRE=ON ;;
         *) echo "Unknown parameter passed: $1"; exit 1 ;;
     esac
@@ -69,11 +68,6 @@ echo "=== ENVIRONMENT === "
 cat $BUILD_TOOLS/environment.sh
 source $BUILD_TOOLS/environment.sh
 
-# disable update module due to current broken functionality
-if [ "$PACKARCH" == "aarch64" ]; then
-  MUSESCORE_BUILD_UPDATE_MODULE="OFF"
-fi
-
 echo "=== BUILD ==="
 
 MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
@@ -85,7 +79,6 @@ MUSESCORE_BUILD_NUMBER=$BUILD_NUMBER \
 MUSESCORE_REVISION=$MUSESCORE_REVISION \
 MUSESCORE_CRASHREPORT_URL=$CRASH_REPORT_URL \
 MUSESCORE_BUILD_CRASHPAD_CLIENT=$BUILD_CRASHPAD_CLIENT \
-MUSESCORE_BUILD_UPDATE_MODULE=${MUSESCORE_BUILD_UPDATE_MODULE:-"ON"} \
 MUSESCORE_BUILD_VST_MODULE="ON" \
 MUSESCORE_BUILD_WEBSOCKET="ON" \
 MUSESCORE_BUILD_PIPEWIRE_AUDIO_DRIVER=$BUILD_PIPEWIRE \
