@@ -50,6 +50,5 @@ CALL "%CMAKE_WRAPPER%" --fresh --preset %PRESET% ^
 CALL "%CMAKE_WRAPPER%" --build build.release || EXIT /b 1
 CALL "%CMAKE_WRAPPER%" --install build.release || EXIT /b 1
 
-bash ./buildscripts/ci/tools/make_release_channel_env.sh -c %MUSE_APP_BUILD_MODE%
 bash ./buildscripts/ci/tools/make_version_env.sh %BUILD_NUMBER%
 bash ./buildscripts/ci/tools/make_branch_env.sh
