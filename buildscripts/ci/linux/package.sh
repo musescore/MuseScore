@@ -49,12 +49,6 @@ if [ -z "$BUILD_VERSION" ]; then BUILD_VERSION=$(cat $ARTIFACTS_DIR/env/build_ve
 if [ -z "$BUILD_MODE" ]; then echo "error: not set BUILD_MODE"; exit 1; fi
 if [ -z "$BUILD_VERSION" ]; then echo "error: not set BUILD_VERSION"; exit 1; fi
 
-PACKTYPE=appimage
-if [ "$BUILD_MODE" == "devel" ]; then PACKTYPE=appimage; fi
-if [ "$BUILD_MODE" == "nightly" ]; then PACKTYPE=appimage; fi
-if [ "$BUILD_MODE" == "testing" ]; then PACKTYPE=appimage; fi
-if [ "$BUILD_MODE" == "stable" ]; then PACKTYPE=appimage; fi
-
 MAJOR_VERSION="${BUILD_VERSION%%.*}"
 
 if [ -z "$PACKARCH" ]; then PACKARCH="x86_64"; fi
@@ -62,7 +56,6 @@ if [ -z "$PACKARCH" ]; then PACKARCH="x86_64"; fi
 echo "BUILD_MODE: $BUILD_MODE"
 echo "BUILD_VERSION: $BUILD_VERSION"
 echo "MAJOR_VERSION: $MAJOR_VERSION"
-echo "PACKTYPE: $PACKTYPE"
 echo "PACKARCH: $PACKARCH"
 echo "INSTALL_DIR: $INSTALL_DIR"
 
@@ -76,30 +69,21 @@ else
   ARTIFACT_NAME=MuseScore-Studio-${BUILD_VERSION}-${PACKARCH}
 fi
 
-if [ "$PACKTYPE" == "7z" ]; then
-    mv $INSTALL_DIR $ARTIFACT_NAME
-    7z a $ARTIFACTS_DIR/$ARTIFACT_NAME.7z $ARTIFACT_NAME
-    bash ./buildscripts/ci/tools/make_artifact_name_env.sh $ARTIFACT_NAME.7z
-    chmod a+rw $ARTIFACT_NAME.7z
-fi
+# To enable automatic updates for AppImages, set UPDATE_INFORMATION according to
+# https://github.com/AppImage/AppImageSpec/blob/master/draft.md#update-information
+case "${BUILD_MODE}" in
+"stable")  export UPDATE_INFORMATION="gh-releases-zsync|musescore|MuseScore|latest|MuseScore-Studio-*${PACKARCH}.AppImage.zsync";;
+"nightly") export UPDATE_INFORMATION="zsync|https://ftp.osuosl.org/pub/musescore-nightlies/linux/${MAJOR_VERSION}x/nightly/MuseScore-Studio-Nightly-latest-${BUILD_BRANCH}-${PACKARCH}.AppImage.zsync";;
+*) unset UPDATE_INFORMATION;; # disable updates for other build modes
+esac
 
-if [ "$PACKTYPE" == "appimage" ]; then
-    # To enable automatic updates for AppImages, set UPDATE_INFORMATION according to
-    # https://github.com/AppImage/AppImageSpec/blob/master/draft.md#update-information
-    case "${BUILD_MODE}" in
-    "stable")  export UPDATE_INFORMATION="gh-releases-zsync|musescore|MuseScore|latest|MuseScore-Studio-*${PACKARCH}.AppImage.zsync";;
-    "nightly") export UPDATE_INFORMATION="zsync|https://ftp.osuosl.org/pub/musescore-nightlies/linux/${MAJOR_VERSION}x/nightly/MuseScore-Studio-Nightly-latest-${BUILD_BRANCH}-${PACKARCH}.AppImage.zsync";;
-    *) unset UPDATE_INFORMATION;; # disable updates for other build modes
-    esac
+bash ./buildscripts/ci/linux/tools/make_appimage.sh "${INSTALL_DIR}" "${ARTIFACT_NAME}.AppImage" "${PACKARCH}" ${BUILD_PIPEWIRE}
+mv "${INSTALL_DIR}/../${ARTIFACT_NAME}.AppImage" "${ARTIFACTS_DIR}/"
+bash ./buildscripts/ci/tools/make_artifact_name_env.sh $ARTIFACT_NAME.AppImage
 
-    bash ./buildscripts/ci/linux/tools/make_appimage.sh "${INSTALL_DIR}" "${ARTIFACT_NAME}.AppImage" "${PACKARCH}" ${BUILD_PIPEWIRE}
-    mv "${INSTALL_DIR}/../${ARTIFACT_NAME}.AppImage" "${ARTIFACTS_DIR}/"
-    bash ./buildscripts/ci/tools/make_artifact_name_env.sh $ARTIFACT_NAME.AppImage
-
-    if [ -v UPDATE_INFORMATION ]; then
-        # zsync file contains data for automatic delta updates
-        mv "${INSTALL_DIR}/../${ARTIFACT_NAME}.AppImage.zsync" "${ARTIFACTS_DIR}/"
-    fi
+if [ -v UPDATE_INFORMATION ]; then
+    # zsync file contains data for automatic delta updates
+    mv "${INSTALL_DIR}/../${ARTIFACT_NAME}.AppImage.zsync" "${ARTIFACTS_DIR}/"
 fi
 
 df -h .

@@ -50,6 +50,5 @@ if(MUSE_APP_BUILD_MODE MATCHES "release")
     set(MUSE_APP_RELEASE_CHANNEL "stable")
 endif()
 
-# Print variables which are needed by CI build scripts.
-message(STATUS "MUSE_APP_RELEASE_CHANNEL ${MUSE_APP_RELEASE_CHANNEL}")
+# Needed by CI build scripts
 message(STATUS "MUSE_APP_VERSION ${MUSE_APP_VERSION}")

@@ -27,34 +27,21 @@ df -h .
 
 BUILD_TOOLS=$HOME/build_tools
 ARTIFACTS_DIR=build.artifacts
-BUILD_MODE=""
-BUILD_VIDEOEXPORT="OFF"
 
 while [[ "$#" -gt 0 ]]; do
     case $1 in
         -n|--number) BUILD_NUMBER="$2"; shift ;;
-        --build_mode) BUILD_MODE="$2"; shift ;;
-        --build_videoexport) BUILD_VIDEOEXPORT="ON";;
         *) echo "Unknown parameter passed: $1"; exit 1 ;;
     esac
     shift
 done
 
 if [ -z "$BUILD_NUMBER" ]; then echo "error: not set BUILD_NUMBER"; exit 1; fi
-if [ -z "$BUILD_MODE" ]; then BUILD_MODE=$(cat $ARTIFACTS_DIR/env/build_mode.env); fi
 
-MUSE_APP_BUILD_MODE=dev
-
-case "${BUILD_MODE}" in
-"devel")   MUSE_APP_BUILD_MODE=dev;;
-"testing") MUSE_APP_BUILD_MODE=testing;;
-"stable")  MUSE_APP_BUILD_MODE=release;;
-esac
+MUSE_APP_BUILD_MODE=$(cat $ARTIFACTS_DIR/env/app_build_mode.env)
 
 echo "MUSE_APP_BUILD_MODE: $MUSE_APP_BUILD_MODE"
 echo "BUILD_NUMBER: $BUILD_NUMBER"
-echo "BUILD_MODE: $BUILD_MODE"
-echo "BUILD_VIDEOEXPORT: $BUILD_VIDEOEXPORT"
 
 echo "=== ENVIRONMENT === "
 
@@ -65,15 +52,15 @@ echo "=== BUILD ==="
 
 MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
 
-# Build 
-MUSE_APP_BUILD_MODE=$MUSE_APP_BUILD_MODE \
-MUSESCORE_BUILD_NUMBER=$BUILD_NUMBER \
-MUSESCORE_REVISION=$MUSESCORE_REVISION \
-MUSESCORE_BUILD_IMPEXP_VIDEOEXPORT_MODULE=$BUILD_VIDEOEXPORT \
-bash ./ninja_build.sh -t appimage
+cmake --fresh --preset ci-backend \
+    -DMUSE_APP_BUILD_MODE="$MUSE_APP_BUILD_MODE" \
+    -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
+    -DMUSESCORE_REVISION="$MUSESCORE_REVISION"
+cmake --build build.release
+cmake --install build.release --strip
 
+bash ./buildscripts/ci/linux/tools/prepare_appdir.sh build.release 4portable
 
-bash ./buildscripts/ci/tools/make_release_channel_env.sh -c $MUSE_APP_BUILD_MODE
 bash ./buildscripts/ci/tools/make_version_env.sh $BUILD_NUMBER
 bash ./buildscripts/ci/tools/make_revision_env.sh $MUSESCORE_REVISION
 bash ./buildscripts/ci/tools/make_branch_env.sh

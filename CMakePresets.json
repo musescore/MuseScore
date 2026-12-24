@@ -138,6 +138,184 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug"
             }
+        },
+        {
+            "name": "ci-base",
+            "description": "Common settings for CI builds. Expects Qt to be on the PATH.",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build.release",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "MUSE_ENABLE_UNIT_TESTS": "OFF"
+            }
+        },
+        {
+            "name": "ci-no-debug-info",
+            "description": "CMake's default RelWithDebInfo flags for GCC and Clang, without -g",
+            "hidden": true,
+            "cacheVariables": {
+                "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -DNDEBUG",
+                "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -DNDEBUG"
+            }
+        },
+        {
+            "name": "ci-macos",
+            "displayName": "CI macOS",
+            "description": "Universal macOS app",
+            "inherits": "ci-base",
+            "installDir": "${sourceDir}/applebuild",
+            "cacheVariables": {
+                "CMAKE_OSX_ARCHITECTURES": "arm64;x86_64",
+                "MUSE_MODULE_NETWORK_WEBSOCKET": "ON",
+                "MUSE_MODULE_VST": "ON"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Darwin"
+            }
+        },
+        {
+            "name": "ci-macos-no-debug-info",
+            "displayName": "CI macOS (no debug info)",
+            "inherits": [
+                "ci-macos",
+                "ci-no-debug-info"
+            ]
+        },
+        {
+            "name": "ci-appimage",
+            "description": "Common settings for builds that are packed into an AppImage",
+            "hidden": true,
+            "inherits": "ci-base",
+            "installDir": "${sourceDir}/MuseScore",
+            "cacheVariables": {
+                "CMAKE_SKIP_RPATH": "ON",
+                "MUSE_APP_INSTALL_SUFFIX": "4portable"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Linux"
+            }
+        },
+        {
+            "name": "ci-linux",
+            "displayName": "CI Linux",
+            "description": "Linux AppImage",
+            "inherits": "ci-appimage",
+            "cacheVariables": {
+                "MUSE_MODULE_NETWORK_WEBSOCKET": "ON",
+                "MUSE_MODULE_VST": "ON"
+            }
+        },
+        {
+            "name": "ci-linux-no-debug-info",
+            "displayName": "CI Linux (no debug info)",
+            "inherits": [
+                "ci-linux",
+                "ci-no-debug-info"
+            ]
+        },
+        {
+            "name": "ci-backend",
+            "displayName": "CI backend",
+            "description": "Linux AppImage for the converter backend",
+            "inherits": "ci-appimage"
+        },
+        {
+            "name": "ci-vtest",
+            "displayName": "CI visual tests",
+            "description": "Linux AppImage that generates the images for the visual tests",
+            "inherits": "ci-appimage",
+            "binaryDir": "${sourceDir}/build.debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "MUSESCORE_BUILD_CONFIGURATION": "vtest"
+            }
+        },
+        {
+            "name": "ci-utest",
+            "displayName": "CI unit tests",
+            "description": "Limits the number of link jobs, because linking many tests with ASan at once can exhaust the memory of the runner",
+            "inherits": "ci-base",
+            "binaryDir": "${sourceDir}/build.debug",
+            "installDir": "${sourceDir}/build.install",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_JOB_POOLS": "link=2",
+                "CMAKE_JOB_POOL_LINK": "link",
+                "MUE_DOWNLOAD_SOUNDFONT": "OFF",
+                "MUSE_ENABLE_UNIT_TESTS": "ON",
+                "MUSESCORE_BUILD_CONFIGURATION": "utest"
+            }
+        },
+        {
+            "name": "ci-utest-code-coverage",
+            "displayName": "CI unit tests (code coverage)",
+            "description": "Builds all modules, see SetupConfigure.cmake",
+            "inherits": "ci-utest",
+            "cacheVariables": {
+                "MUSE_ENABLE_UNIT_TESTS_CODE_COVERAGE": "ON",
+                "MUSE_MODULE_VST": "ON"
+            }
+        },
+        {
+            "name": "ci-wasm",
+            "displayName": "CI WebAssembly",
+            "description": "Web app. Expects CMAKE_TOOLCHAIN_FILE to be set to the toolchain file of Qt for WebAssembly.",
+            "inherits": "ci-base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "MUSESCORE_BUILD_CONFIGURATION": "app-web"
+            }
+        },
+        {
+            "name": "ci-windows",
+            "displayName": "CI Windows",
+            "description": "Windows app. Expects the Visual Studio environment to be set up.",
+            "inherits": "ci-base",
+            "installDir": "${sourceDir}/build.install",
+            "cacheVariables": {
+                "CMAKE_C_COMPILER": "cl.exe",
+                "CMAKE_CXX_COMPILER": "cl.exe",
+                "MUE_RUN_WINDEPLOYQT": "ON",
+                "MUSE_COMPILE_USE_PCH": "OFF",
+                "MUSE_MODULE_NETWORK_WEBSOCKET": "ON",
+                "MUSE_MODULE_VST": "ON"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Windows"
+            }
+        },
+        {
+            "name": "ci-windows-no-debug-info",
+            "displayName": "CI Windows (no debug info)",
+            "inherits": "ci-windows",
+            "cacheVariables": {
+                "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": ""
+            }
+        },
+        {
+            "name": "ci-windows-portable",
+            "displayName": "CI Windows portable",
+            "description": "Windows app for PortableApps.com",
+            "inherits": "ci-windows",
+            "installDir": "${sourceDir}/build.install/App/MuseScore",
+            "cacheVariables": {
+                "MUSESCORE_BUILD_CONFIGURATION": "app-portable"
+            }
+        },
+        {
+            "name": "ci-windows-portable-no-debug-info",
+            "displayName": "CI Windows portable (no debug info)",
+            "inherits": [
+                "ci-windows-portable",
+                "ci-windows-no-debug-info"
+            ]
         }
     ]
 }

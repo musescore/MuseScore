@@ -245,7 +245,7 @@ jobs:
 
     - name: Build
       run: |
-        bash ./buildscripts/ci/linux/build.sh -n "${BUILD_NUMBER}" --crash_log_url "${SENTRY_URL}" --arch ${{ matrix.arch }} --build-pipewire --debug_info ${{ env.DO_UPLOAD_SYMBOLS == 'true' && 'ON' || 'OFF' }}
+        bash ./buildscripts/ci/linux/build.sh -n "${BUILD_NUMBER}" --crash_log_url "${SENTRY_URL}" --build-pipewire --debug_info ${{ env.DO_UPLOAD_SYMBOLS == 'true' && 'ON' || 'OFF' }}
     - name: Show ccache stats
       run: |
         ccache -sv

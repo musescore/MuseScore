@@ -42,28 +42,18 @@ done
 cat $BUILD_TOOLS/environment.sh
 source $BUILD_TOOLS/environment.sh
 
-TESTS_ENABLE_CODE_COVERAGE=OFF
-TESTS_COMPILE_USE_UNITY=ON
-BUILD_VST_MODULE=OFF
-
-if [[ "$ENABLE_CODE_COVERAGE" == "true" ]]; then
-    TESTS_ENABLE_CODE_COVERAGE=ON
-    BUILD_VST_MODULE=ON # all modules are built for coverage, see SetupConfigure.cmake
-fi
+PRESET=ci-utest
+if [ "$ENABLE_CODE_COVERAGE" == "true" ]; then PRESET=ci-utest-code-coverage; fi
 
 echo "=== BUILD ==="
 
 MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
 
-MUSESCORE_BUILD_CONFIGURATION=utest \
-MUSE_APP_BUILD_MODE=dev \
-MUSESCORE_BUILD_NUMBER=$BUILD_NUMBER \
-MUSESCORE_REVISION=$MUSESCORE_REVISION \
-MUSESCORE_DOWNLOAD_SOUNDFONT=OFF \
-MUSESCORE_BUILD_UNIT_TESTS=ON \
-MUSESCORE_UNIT_TESTS_ENABLE_CODE_COVERAGE=$TESTS_ENABLE_CODE_COVERAGE \
-MUSESCORE_COMPILE_USE_UNITY=$TESTS_COMPILE_USE_UNITY \
-MUSESCORE_BUILD_VST_MODULE=$BUILD_VST_MODULE \
-bash ./ninja_build.sh -t installdebug
+# --fresh: switching presets must not leave behind values cached by the previous one
+cmake --fresh --preset "$PRESET" \
+    -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
+    -DMUSESCORE_REVISION="$MUSESCORE_REVISION"
+cmake --build build.debug
+cmake --install build.debug
 
 df -h .

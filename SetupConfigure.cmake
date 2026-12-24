@@ -30,10 +30,6 @@ if (NOT MUSE_APP_BUILD_MODE)
     set(MUSE_APP_BUILD_MODE "dev")
 endif()
 
-# Set revision for local builds
-# Before need run 'make revision' or 'msvc_build.bat revision'
-include(TryUseLocalRevision)
-
 message(STATUS "MUSESCORE_BUILD_CONFIGURATION: ${MUSESCORE_BUILD_CONFIGURATION}")
 message(STATUS "MUSE_APP_BUILD_MODE: ${MUSE_APP_BUILD_MODE}")
 message(STATUS "MUSESCORE_BUILD_NUMBER: ${CMAKE_BUILD_NUMBER}")
@@ -360,7 +356,7 @@ if (NOT MUSE_MODULE_UI_QML)
     set(MUE_BUILD_NOTATIONSCENE_QML OFF) # hard dependency
     set(MUE_BUILD_PALETTE_QML OFF) # hard dependency
     set(MUE_BUILD_PLAYBACK_QML OFF) # hard dependency
-    set(MUE_BUILD_PREFERENCES OFF) # hard dependency
+    set(MUE_BUILD_PREFERENCES_MODULE OFF) # hard dependency
     set(MUE_BUILD_PROJECT_QML OFF) # hard dependency
 endif()
 
