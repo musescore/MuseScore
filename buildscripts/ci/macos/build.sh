@@ -41,11 +41,7 @@ done
 if [ -z "$BUILD_NUMBER" ]; then echo "error: not set BUILD_NUMBER"; exit 1; fi
 if [ -z "$BUILD_MODE" ]; then echo "error: not set BUILD_MODE"; exit 1; fi
 
-MUSE_APP_BUILD_MODE=dev
-if [ "$BUILD_MODE" == "devel" ]; then MUSE_APP_BUILD_MODE=dev; fi
-if [ "$BUILD_MODE" == "nightly" ]; then MUSE_APP_BUILD_MODE=dev; fi
-if [ "$BUILD_MODE" == "testing" ]; then MUSE_APP_BUILD_MODE=testing; fi
-if [ "$BUILD_MODE" == "stable" ]; then MUSE_APP_BUILD_MODE=release; fi
+MUSE_APP_BUILD_MODE=$(bash ./buildscripts/ci/tools/get_app_build_mode.sh "$BUILD_MODE")
 
 echo "BUILD_MODE: $BUILD_MODE"
 echo "MUSE_APP_BUILD_MODE: $MUSE_APP_BUILD_MODE"
