@@ -19,15 +19,7 @@ IF NOT "%1" == "" GOTO GETOPTS
 
 IF %BUILD_NUMBER% == "" ( ECHO "error: not set BUILD_NUMBER" & EXIT /b 1)
 
-SET /p BUILD_MODE=<%ARTIFACTS_DIR%\env\build_mode.env
-SET "MUSE_APP_BUILD_MODE=dev"
-IF %BUILD_MODE% == devel   ( SET "MUSE_APP_BUILD_MODE=dev" ) ELSE (
-IF %BUILD_MODE% == nightly ( SET "MUSE_APP_BUILD_MODE=dev" ) ELSE (
-IF %BUILD_MODE% == testing ( SET "MUSE_APP_BUILD_MODE=testing" ) ELSE (
-IF %BUILD_MODE% == stable  ( SET "MUSE_APP_BUILD_MODE=release" ) ELSE (
-    ECHO "error: unknown BUILD_MODE: %BUILD_MODE%"
-    EXIT /b 1
-))))
+SET /p MUSE_APP_BUILD_MODE=<%ARTIFACTS_DIR%\env\app_build_mode.env
 
 ECHO "MUSE_APP_BUILD_MODE: %MUSE_APP_BUILD_MODE%"
 ECHO "BUILD_NUMBER: %BUILD_NUMBER%"

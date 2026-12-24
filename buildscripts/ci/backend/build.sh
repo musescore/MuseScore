@@ -38,19 +38,10 @@ done
 
 if [ -z "$BUILD_NUMBER" ]; then echo "error: not set BUILD_NUMBER"; exit 1; fi
 
-BUILD_MODE=$(cat $ARTIFACTS_DIR/env/build_mode.env)
-
-MUSE_APP_BUILD_MODE=dev
-
-case "${BUILD_MODE}" in
-"devel")   MUSE_APP_BUILD_MODE=dev;;
-"testing") MUSE_APP_BUILD_MODE=testing;;
-"stable")  MUSE_APP_BUILD_MODE=release;;
-esac
+MUSE_APP_BUILD_MODE=$(cat $ARTIFACTS_DIR/env/app_build_mode.env)
 
 echo "MUSE_APP_BUILD_MODE: $MUSE_APP_BUILD_MODE"
 echo "BUILD_NUMBER: $BUILD_NUMBER"
-echo "BUILD_MODE: $BUILD_MODE"
 
 echo "=== ENVIRONMENT === "
 

@@ -64,3 +64,13 @@ mkdir -p $ARTIFACTS_DIR/env
 echo $BUILD_MODE > $ARTIFACTS_DIR/env/build_mode.env
 echo "BUILD_MODE: $(cat $ARTIFACTS_DIR/env/build_mode.env)"
 
+# The corresponding value of the MUSE_APP_BUILD_MODE CMake option
+case "$BUILD_MODE" in
+"devel"|"nightly") MUSE_APP_BUILD_MODE=dev;;
+"testing")         MUSE_APP_BUILD_MODE=testing;;
+"stable")          MUSE_APP_BUILD_MODE=release;;
+esac
+
+echo $MUSE_APP_BUILD_MODE > $ARTIFACTS_DIR/env/app_build_mode.env
+echo "MUSE_APP_BUILD_MODE: $(cat $ARTIFACTS_DIR/env/app_build_mode.env)"
+
