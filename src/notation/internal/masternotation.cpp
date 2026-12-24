@@ -91,6 +91,17 @@ MasterNotation::MasterNotation(project::INotationProject* project, const muse::m
 
     m_notationAutomation = std::make_shared<NotationAutomation>(undoStack());
 
+    m_notationAutomation->automationModeEnabledChanged().onNotify(this, [this]() {
+        if (!m_notationAutomation->isAutomationModeEnabled()) {
+            return;
+        }
+
+        const INotationNoteInputPtr noteInput = interaction()->noteInput();
+        if (noteInput && noteInput->isNoteInputMode()) {
+            noteInput->endNoteInput();
+        }
+    });
+
     async::NotifyList<const Part*> partList = m_parts->partList();
 
     partList.onChanged(this, [this]() {
