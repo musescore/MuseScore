@@ -30,6 +30,7 @@
 #include "appfactory.h"
 #include "internal/commandlineparser.h"
 #include "global/iapplication.h"
+#include "global/internal/applicationeventcontroller.h"
 
 #include "muse_framework_config.h"
 #include "app_config.h"
@@ -188,10 +189,16 @@ int main(int argc, char** argv)
     // to be able to show a splash screen (on Linux, splash screen won't show without event loop).
     // All subsequent initialization steps will be executed as events in the event loop.
 
+    //! NOTE On macOS files and urls (e.g. from a browser) are opened with QEvent::FileOpen.
+    //! It may come on the first iterations of the event loop, before the application is set up,
+    //! so the controller is created before the loop starts and keeps the event until the context can handle it
+    auto eventController = std::make_shared<ApplicationEventController>();
+    eventController->setPendingEventTypes({ QEvent::FileOpen });
+
     std::shared_ptr<muse::IApplication> app;
-    QMetaObject::invokeMethod(qapp, [qapp, &app, &opt]() {
+    QMetaObject::invokeMethod(qapp, [qapp, &app, &opt, &eventController]() {
         AppFactory f;
-        app = f.newApp(opt);
+        app = f.newApp(opt, eventController);
         IF_ASSERT_FAILED(app) {
             return;
         }
