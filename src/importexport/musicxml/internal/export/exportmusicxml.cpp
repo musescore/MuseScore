@@ -3863,6 +3863,14 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
         if (nextCr) {
             b->calcBeamBreaks(nextCr, cr, i - 1, nextBreak16, nextBreak32);
         }
+        bool directionCurrBreak16 = false;
+        bool directionCurrBreak32 = false;
+        b->calcBeamBreaks(cr, prevCr, prevCr ? prevCr->beams() : 0, directionCurrBreak16, directionCurrBreak32);
+        bool directionNextBreak16 = false;
+        bool directionNextBreak32 = false;
+        if (nextCr) {
+            b->calcBeamBreaks(nextCr, cr, i - 1, directionNextBreak16, directionNextBreak32);
+        }
         if ((bmc == BeamMode::BEGIN16 && i > 1) || (bmc == BeamMode::BEGIN32 && i > 2)) {
             connectedToPrevious = false;
         }
@@ -3897,8 +3905,7 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
                 if (!tupletBoundary) {
                     const ChordRest* nextChordRest = elements[idx + 1];
                     if (!beamletBefore && nextChordRest->isChord()) {
-                        b->calcBeamBreaks(nextChordRest, cr, i - 1, nextBreak16, nextBreak32);
-                        if ((nextBreak16 && i - 1 >= 1) || (!currBreak16 && nextBreak32 && i - 1 >= 2)) {
+                        if ((directionNextBreak16 && i - 1 >= 1) || (!directionCurrBreak16 && directionNextBreak32 && i - 1 >= 2)) {
                             beamletBefore = true;
                         }
                     }
@@ -3912,17 +3919,10 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
                                 break;
                             }
                         }
-                        bool previousBreak16 = false;
-                        bool previousBreak32 = false;
-                        if (idx > 0) {
-                            const ChordRest* previousChordRest = elements[idx - 1];
-                            const ChordRest* previousPreviousChordRest = idx > 1 ? elements[idx - 2] : nullptr;
-                            b->calcBeamBreaks(previousChordRest, previousPreviousChordRest, i - 1, previousBreak16, previousBreak32);
-                            if (previousBreak16) {
-                                previousChordLevel = std::min(previousChordLevel, 1);
-                            } else if (previousBreak32) {
-                                previousChordLevel = std::min(previousChordLevel, 2);
-                            }
+                        if (directionCurrBreak16) {
+                            previousChordLevel = std::min(previousChordLevel, 1);
+                        } else if (directionCurrBreak32) {
+                            previousChordLevel = std::min(previousChordLevel, 2);
                         }
                         int nextChordLevel = -1;
                         for (size_t j = idx + 1; j < elements.size(); ++j) {
