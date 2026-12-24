@@ -1072,55 +1072,6 @@ void NotationAutomationController::applyAutomationChanges(const mu::engraving::A
     updatePolylinesGeometry();
 }
 
-static mu::engraving::AutomationPoint pointWithValue(const mu::engraving::AutomationPoint& existingPoint, PointData::PointType pointType,
-                                                     mu::engraving::real_t newValue)
-{
-    mu::engraving::AutomationPoint editedPoint = existingPoint;
-    const mu::engraving::AutomationPoint::Ease preservedEase
-        = mu::engraving::ease(editedPoint).value_or(mu::engraving::AutomationPoint::Ease::none());
-    if (pointType == PointData::PointType::IN) {
-        // The user explicitly chose this arrival value; it no longer follows whatever precedes it
-        editedPoint.value.inValue = mu::engraving::AutomationPoint::ExplicitArrival { newValue, preservedEase };
-    } else if (pointType == PointData::PointType::BOTH) {
-        editedPoint.value.outValue = newValue;
-        editedPoint.value.inValue = mu::engraving::AutomationPoint::ExplicitArrival { editedPoint.value.outValue, preservedEase };
-    } else {
-        editedPoint.value.outValue = newValue;
-    }
-    editedPoint.generated = false;
-
-    return editedPoint;
-}
-
-//! NOTE: Moving an IN/OUT point to another tick leaves a flat BOTH point behind at the old tick, and puts the moved value
-//! in a new BOTH point at the new tick
-static mu::engraving::AutomationPointEdits splitPointEdits(const mu::engraving::AutomationPoint& existingPoint,
-                                                           mu::engraving::real_t existingInValue, PointData::PointType pointType,
-                                                           int oldTick, int newTick, mu::engraving::real_t newValue)
-{
-    // oldTick becomes a flat BOTH point, so its inValue is frozen to outValue at edit time (it no
-    // longer live-tracks outValue if it's edited again later)
-    const mu::engraving::AutomationPoint::Ease originalEase
-        = mu::engraving::ease(existingPoint).value_or(mu::engraving::AutomationPoint::Ease::none());
-
-    mu::engraving::AutomationPoint updatedOldPoint = existingPoint;
-    if (pointType == PointData::PointType::OUT) {
-        updatedOldPoint.value.outValue = existingInValue;
-    }
-    updatedOldPoint.value.inValue = mu::engraving::AutomationPoint::ExplicitArrival { updatedOldPoint.value.outValue, originalEase };
-    updatedOldPoint.generated = false;
-
-    mu::engraving::AutomationPoint newPoint;
-    newPoint.value.outValue = newValue;
-    newPoint.value.inValue = mu::engraving::AutomationPoint::ExplicitArrival { newPoint.value.outValue, originalEase };
-    newPoint.itemId = existingPoint.itemId;
-
-    return {
-        { oldTick, SetPoint { updatedOldPoint } },
-        { newTick, SetPoint { newPoint } }
-    };
-}
-
 bool NotationAutomationController::requestEditPoint(const PointData& oldPointData, const PolylineKey& key, qreal x, qreal y)
 {
     // STEP 1 - Check that all of our parameters are valid...
@@ -1140,46 +1091,24 @@ bool NotationAutomationController::requestEditPoint(const PointData& oldPointDat
 
     // STEP 2 - Determine the new tick value based on the x parameter...
     const int newTick = data.region.tickAtX(x).value_or(oldPointData.tick);
-    const bool tickChanged = newTick != oldPointData.tick;
 
     // STEP 3 - Fetch the point being edited...
-    const mu::engraving::AutomationCurveKey curveKey = currentCurveKey(staff);
+    const mu::engraving::AutomationPointKey ref = pointKey(key, oldPointData);
 
-    const mu::engraving::AutomationCurve& curve = automationData()->curve(curveKey);
-    const auto existingIt = curve.find(oldPointData.tick);
-    IF_ASSERT_FAILED(existingIt != curve.end()) {
-        return false;
-    }
-    const mu::engraving::AutomationPoint& existingPoint = existingIt->second;
-    const mu::engraving::real_t existingInValue = mu::engraving::resolveInValue(curve, existingIt);
+    const mu::engraving::AutomationCurve& curve = automationData()->curve(ref.curveKey);
 
     //! NOTE: Point in/out values are rescaled to the display range - higher value == lower Y...
-    const mu::engraving::real_t referenceValue = pointType == PointData::PointType::IN ? existingInValue : existingPoint.value.outValue;
+    const std::optional<mu::engraving::real_t> referenceValue = mu::engraving::pointInOutValue(curve, oldPointData.tick, ref.inValue);
+    IF_ASSERT_FAILED(referenceValue) {
+        return false;
+    }
     const bool isMuseSampler = isMuseSamplerDynamics(staff, newTick);
     const mu::engraving::real_t newValue = NotationAutomationDisplayMapping::fromDisplay(currentAutomationType(), isMuseSampler, 1.0 - y,
-                                                                                         referenceValue);
+                                                                                         *referenceValue);
 
     // STEP 4 - Update the point's value, and move it to the new tick if necessary...
-
-    //! NOTE: Moving a BOTH point is the simplest case - we can update its value then simply change the tick.
-    //! Moving IN/OUT points is slightly more complex. In this case we need to set the in/out values to be
-    //! equal at oldTick (effectively converting the original point to a BOTH point) and create a new point
-    //! at newTick...
-
-    if (!tickChanged || pointType == PointData::PointType::BOTH) {
-        mu::engraving::AutomationPointEdits edits {
-            { newTick, MovePoint { pointWithValue(existingPoint, pointType, newValue), oldPointData.tick } }
-        };
-
-        editAutomationPoints(curveKey, edits);
-
-        return true;
-    }
-
-    mu::engraving::AutomationPointEdits edits = splitPointEdits(existingPoint, existingInValue, pointType, oldPointData.tick, newTick,
-                                                                newValue);
-
-    editAutomationPoints(curveKey, edits);
+    mu::engraving::AutomationPointEdits edits = mu::engraving::pointEdits(curve, ref, newTick, newValue);
+    editAutomationPoints(ref.curveKey, edits);
 
     return true;
 }
@@ -1304,6 +1233,13 @@ const mu::engraving::AutomationPoint* NotationAutomationController::automationPo
     }
 
     return &it->second;
+}
+
+mu::engraving::AutomationPointKey NotationAutomationController::pointKey(const PolylineKey& key, const PointData& pointData) const
+{
+    const Staff* staff = score() ? score()->staff(key.staffIdx) : nullptr;
+    const bool isIn = pointData.pointType == PointData::PointType::IN;
+    return mu::engraving::AutomationPointKey { currentCurveKey(staff), pointData.tick, isIn };
 }
 
 bool NotationAutomationController::isMuseSamplerDynamics(const Staff* staff, int tick) const
@@ -1493,7 +1429,8 @@ void NotationAutomationController::nudgeValue(MoveDirection direction, bool more
         //! NOTE: An IN and an OUT point can share a tick, in which case both changes go into one point
         const auto editedIt = editedPoints.find(pointData.tick);
         const mu::engraving::AutomationPoint& basePoint = editedIt != editedPoints.end() ? editedIt->second : curveIt->second;
-        editedPoints[pointData.tick] = pointWithValue(basePoint, pointData.pointType, newValue);
+        editedPoints[pointData.tick] = mu::engraving::withValue(basePoint, mu::engraving::isBothPoint(curve, pointData.tick),
+                                                                pointKey(key, pointData).inValue, newValue);
     }
 
     if (!editedPoints.empty()) {
@@ -1732,14 +1669,8 @@ void NotationAutomationController::nudgePosition(MoveDirection direction, bool m
             continue;
         }
 
-        if (pointData.pointType == PointData::PointType::BOTH) {
-            edits.push_back({ newTick, MovePoint { pointWithValue(existingPoint, pointData.pointType, *value), oldTick } });
-        } else {
-            const mu::engraving::AutomationPointEdits splitEdits
-                = splitPointEdits(existingPoint, mu::engraving::resolveInValue(curve, curveIt), pointData.pointType, oldTick, newTick,
-                                  *value);
-            edits.insert(edits.end(), splitEdits.begin(), splitEdits.end());
-        }
+        const mu::engraving::AutomationPointEdits pointEdits = mu::engraving::pointEdits(curve, pointKey(key, pointData), newTick, *value);
+        edits.insert(edits.end(), pointEdits.begin(), pointEdits.end());
 
         selectionAfter.emplace_back(newTick, PointData::PointType::BOTH);
         if (!announcedTick) {

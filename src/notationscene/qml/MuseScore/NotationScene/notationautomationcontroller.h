@@ -137,6 +137,7 @@ private:
     void setPolylinePointsData(const PolylineKey& key, const std::vector<PointData>& pointsData);
 
     const mu::engraving::AutomationPoint* automationPointAt(const PolylineKey& key, int tick) const;
+    mu::engraving::AutomationPointKey pointKey(const PolylineKey& key, const PointData& pointData) const;
 
     bool isMuseSamplerDynamics(const mu::engraving::Staff* staff, int tick) const;
 
