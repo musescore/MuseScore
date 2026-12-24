@@ -37,13 +37,13 @@
 #include "ui/iuiconfiguration.h"
 #include "ui/iuicontextconfiguration.h"
 #include "notation/notationtypes.h"
+#include "notation/inotationautomation.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/view/inotationviewconfiguration.h"
 #include "notation/inotationcontextconfiguration.h"
 #include "engraving/automation/automationdata.h"
 #include "engraving/automation/automationtypes.h"
 
-#include "automation/notationautomationnavigation.h"
 #include "automation/notationautomationtypes.h"
 
 namespace mu::engraving {
@@ -66,9 +66,9 @@ public:
     NotationAutomationController(QQuickItem* linesParent, const muse::modularity::ContextPtr& iocCtx);
 
     void init();
-    void setActionFuncs(const INotationAutomationPtr& notationAutomation);
-    void resetActionFuncs(const INotationAutomationPtr& notationAutomation);
     void setViewMatrix(const muse::draw::Transform& viewMatrix);
+
+    void onActionFinished(const AutomationActionResult& result);
 
     void setAccessibleParent(muse::ui::AccessibleItem* parent);
     void announceSelectedPoint();
@@ -128,8 +128,9 @@ private:
     void processPendingChanges();
     void applyAutomationChanges(const mu::engraving::AutomationChanges& changes);
 
-    bool requestEditPoint(const PointData& oldPointData, const PolylineKey& key, qreal x, qreal y);
-    bool requestAddPoint(const PolylineKey& key, qreal x, qreal y, bool useCurveValue);
+    std::optional<mu::engraving::AutomationPointKey> requestEditPoint(const PointData& oldPointData, const PolylineKey& key, qreal x,
+                                                                      qreal y);
+    std::optional<mu::engraving::AutomationPointKey> requestAddPoint(const PolylineKey& key, qreal x, qreal y, bool useCurveValue);
     bool requestRemovePoint(const PointData& pointData, const PolylineKey& key);
     void editAutomationPoints(const mu::engraving::AutomationCurveKey& key, mu::engraving::AutomationPointEdits& edits);
 
@@ -137,22 +138,25 @@ private:
     void setPolylinePointsData(const PolylineKey& key, const std::vector<PointData>& pointsData);
 
     const mu::engraving::AutomationPoint* automationPointAt(const PolylineKey& key, int tick) const;
-    mu::engraving::AutomationPointKey pointKey(const PolylineKey& key, const PointData& pointData) const;
 
     bool isMuseSamplerDynamics(const mu::engraving::Staff* staff, int tick) const;
 
     void updateEditedPoint(muse::uicomponents::PolylinePlot* polyline, qreal x, qreal y);
-    void navigate(MoveDirection direction, bool toTopBottom);
-    void nudge(MoveDirection direction, bool more);
-    void nudgeValue(MoveDirection direction, bool more);
-    void nudgePosition(MoveDirection direction, bool more);
-    void deleteSelectedPoints(MoveDirection selectDirection);
-    std::vector<int> reselectPointsAfterEdit(const PolylineKey& key, const std::vector<std::pair<int, PointData::PointType> >& points);
-    std::vector<NotationAutomationNavigation::Target> selectedPoints() const;
-    void selectPoint(const NotationAutomationNavigation::Target& target);
-    void clearSelectedPoints(const muse::uicomponents::PolylinePlot* except = nullptr);
-    void showPoint(const NotationAutomationNavigation::Target& target);
-    void announcePoint(const NotationAutomationNavigation::Target& target, bool includeScope, const muse::String& prefix = muse::String());
+
+    mu::engraving::AutomationPointKey pointKey(const PolylineKey& key, const PointData& pointData) const;
+    bool isInPolyline(const mu::engraving::AutomationPointKey& ref, const PolylineKey& key, const PolylineData& data) const;
+    std::optional<PolylineKey> findPolylinePoint(const mu::engraving::AutomationPointKey& ref, int& pointIdx) const;
+    std::optional<PolylineKey> firstSelectedPolylinePoint(int& pointIdx) const;
+    const mu::engraving::Staff* staffOfCurve(const mu::engraving::AutomationCurveKey& key) const;
+
+    void selectPoints(const std::vector<mu::engraving::AutomationPointKey>& points);
+    void onPolylineSelectionChanged(const PolylineKey& key);
+    void applySelectedPoints();
+    void applySelectedPoints(const std::vector<mu::engraving::AutomationPointKey>& selection, const PolylineKey& key,
+                             const PolylineData& data);
+
+    void showPoint(const PolylineKey& key, int pointIdx);
+    void announcePoint(const PolylineKey& key, int pointIdx, bool includeScope, const muse::String& prefix = muse::String());
     void announce(const muse::String& announcement);
     void showValueTooltip();
     void setScoreAccessibilityEnabled(bool enabled);
@@ -168,6 +172,7 @@ private:
     QPointer<muse::ui::AccessibleItem> m_accessibleItem;
 
     PolylineMap m_polylinesDataMap;
+    mu::engraving::AutomationCurveKeyList m_staffCurveKeys;
     muse::draw::Transform m_viewMatrix;
 
     mu::engraving::AutomationChanges m_pendingChanges;
@@ -175,6 +180,8 @@ private:
     bool m_updateScheduled = false;
 
     muse::uicomponents::PolylinePlot* m_currentlyEditedPolyline = nullptr;
+    const muse::uicomponents::PolylinePlot* m_selectionSourcePolyline = nullptr;
+    bool m_applyingSelection = false;
     bool m_valueTooltipShown = false;
 
     muse::async::Channel</*viewPos*/ const QPointF&, /*val*/ const QString&> m_editedPointDataChannel;
