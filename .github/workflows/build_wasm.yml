@@ -98,7 +98,7 @@ jobs:
       env:
         CMAKE_PREFIX_PATH: ${{env.QT_ROOT_DIR}}
       run: |
-        bash ./buildscripts/ci/wasm/build.sh -n ${{ env.BUILD_NUMBER }}
+        bash ./buildscripts/ci/wasm/build.sh -n ${{ env.BUILD_NUMBER }} --build_mode "${BUILD_MODE}"
     - name: Show ccache stats
       run: |
         ccache -sv

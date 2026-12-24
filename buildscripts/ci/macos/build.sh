@@ -22,13 +22,15 @@ echo "Build MuseScore"
 #set -x
 trap 'echo Build failed; exit 1' ERR
 
-ARTIFACTS_DIR=build.artifacts
+BUILD_NUMBER=""
+BUILD_MODE=""
 CRASH_REPORT_URL=""
 BUILD_CRASHPAD_CLIENT="OFF"
 
 while [[ "$#" -gt 0 ]]; do
     case $1 in
         -n|--number) BUILD_NUMBER="$2"; shift ;;
+        --build_mode) BUILD_MODE="$2"; shift ;;
         --crash_log_url) CRASH_REPORT_URL="$2"; BUILD_CRASHPAD_CLIENT=ON; shift ;;
         --debug_info) DEBUG_INFO="$2"; shift ;;
         *) echo "Unknown parameter passed: $1"; exit 1 ;;
@@ -37,14 +39,15 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 if [ -z "$BUILD_NUMBER" ]; then echo "error: not set BUILD_NUMBER"; exit 1; fi
+if [ -z "$BUILD_MODE" ]; then echo "error: not set BUILD_MODE"; exit 1; fi
 
-BUILD_MODE=$(cat $ARTIFACTS_DIR/env/build_mode.env)
 MUSE_APP_BUILD_MODE=dev
 if [ "$BUILD_MODE" == "devel" ]; then MUSE_APP_BUILD_MODE=dev; fi
 if [ "$BUILD_MODE" == "nightly" ]; then MUSE_APP_BUILD_MODE=dev; fi
 if [ "$BUILD_MODE" == "testing" ]; then MUSE_APP_BUILD_MODE=testing; fi
 if [ "$BUILD_MODE" == "stable" ]; then MUSE_APP_BUILD_MODE=release; fi
 
+echo "BUILD_MODE: $BUILD_MODE"
 echo "MUSE_APP_BUILD_MODE: $MUSE_APP_BUILD_MODE"
 echo "BUILD_NUMBER: $BUILD_NUMBER"
 echo "CRASH_REPORT_URL: $CRASH_REPORT_URL"

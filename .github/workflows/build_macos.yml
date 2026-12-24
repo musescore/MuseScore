@@ -233,7 +233,7 @@ jobs:
 
     - name: Build
       run: |
-        bash ./buildscripts/ci/macos/build.sh -n "${BUILD_NUMBER}" --crash_log_url "${SENTRY_URL}" --debug_info ${{ env.DO_UPLOAD_SYMBOLS == 'true' && 'ON' || 'OFF' }}
+        bash ./buildscripts/ci/macos/build.sh -n "${BUILD_NUMBER}" --build_mode "${BUILD_MODE}" --crash_log_url "${SENTRY_URL}" --debug_info ${{ env.DO_UPLOAD_SYMBOLS == 'true' && 'ON' || 'OFF' }}
     - name: Show ccache stats
       run: |
         ccache -sv
@@ -273,7 +273,7 @@ jobs:
         APPLE_USERNAME: ${{ secrets.APPLE_USERNAME }}
         APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
       run: |
-        PACKAGE_ARGS=()
+        PACKAGE_ARGS=(--build_mode "${BUILD_MODE}")
         if [ "$DO_SIGN" = "true" ]; then
           PACKAGE_ARGS+=(--sign)
         fi
@@ -300,7 +300,7 @@ jobs:
       env:
         OSUOSL_SSH_ENCRYPT_SECRET: ${{ secrets.OSUOSL_SSH_ENCRYPT_SECRET }}
       run: |
-        bash ./buildscripts/ci/tools/osuosl/publish.sh -s "${OSUOSL_SSH_ENCRYPT_SECRET}" --os macos -v 4
+        bash ./buildscripts/ci/tools/osuosl/publish.sh -s "${OSUOSL_SSH_ENCRYPT_SECRET}" --build_mode "${BUILD_MODE}" --os macos -v 4
     - name: Upload artifacts on GitHub
       uses: actions/upload-artifact@v7
       with:
