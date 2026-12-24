@@ -200,7 +200,7 @@ QStringList InstrumentsOnScoreListModel::orders() const
     result.reserve(static_cast<int>(m_scoreOrders.size()));
 
     for (const ScoreOrder& order: m_scoreOrders) {
-        result << order.getName().qTranslated();
+        result << order.getTranslatedName().toQString();
     }
 
     return result;

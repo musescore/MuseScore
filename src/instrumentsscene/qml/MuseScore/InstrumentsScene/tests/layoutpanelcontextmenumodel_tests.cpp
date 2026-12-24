@@ -84,7 +84,7 @@ protected:
     {
         ScoreOrder result;
         result.id = id;
-        result.name = TranslatableString::untranslatable(name);
+        result.name = name;
 
         return result;
     }

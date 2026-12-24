@@ -148,7 +148,8 @@ inline const ScoreOrder& customOrder()
 {
     static ScoreOrder order;
     order.id = u"custom";
-    order.name = muse::TranslatableString("engraving/scoreorder", "Custom");
+    //! NOTE It needs to end up in the .ts file for translation;
+    order.name = muse::TranslatableString("engraving/scoreorder", "Custom").untranslated();
 
     return order;
 }

@@ -752,7 +752,7 @@ MenuItemList AppMenuModel::makeExtensionsItems()
         std::string categoryStr = m.category.toStdString();
         if (!categoryStr.empty()) {
             if (!muse::contains(categories, categoryStr)) {
-                categories[categoryStr] = TranslatableString("extensions", m.category);
+                categories[categoryStr] = TranslatableString::untranslatable(m.category);
             }
             MenuItemList& items = categoriesMap[categoryStr];
             addMenuItems(items, m);

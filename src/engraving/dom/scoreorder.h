@@ -67,7 +67,7 @@ struct InstrumentOverwrite
 struct ScoreOrder
 {
     String id;
-    TranslatableString name;
+    String name;
     std::map<String, InstrumentOverwrite> instrumentMap;
     std::vector<ScoreGroup> groups;
     bool customized = false;
@@ -86,7 +86,8 @@ struct ScoreOrder
 
     bool isValid() const;
     bool isCustom() const;
-    TranslatableString getName() const;
+    String getName() const;
+    String getTranslatedName() const;
     String getFamilyName(const InstrumentTemplate* instrTemplate, bool soloist) const;
     ScoreGroup newUnsortedGroup(const String group, const String section) const;
     ScoreGroup getGroup(const String family, const String instrumentGroup) const;
