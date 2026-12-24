@@ -73,7 +73,7 @@ protected:
             points.emplace_back(static_cast<int>(i), ticks.at(i), muse::PointF(), PointData::PointType::BOTH);
         }
 
-        m_polylinesMap.emplace(key, PolylineData(new PolylinePlot(), points, nullptr, nullptr));
+        m_polylinesMap.emplace(key, PolylineData(new PolylinePlot(), points, AutomationRegion()));
     }
 
     std::optional<NotationAutomationNavigation::Target> findTarget(const std::vector<NotationAutomationNavigation::Target>& sel,

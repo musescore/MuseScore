@@ -23,9 +23,7 @@
 #include "notationautomationcontroller.h"
 
 #include "automation/notationautomationaccessibility.h"
-#include "notation/utilities/notationautomationdisplaymapping.h"
 #include "automation/notationautomationnavigation.h"
-#include "automation/notationautomationutils.h"
 
 #include <algorithm>
 #include <cmath>
@@ -37,6 +35,7 @@
 
 #include "engraving/iengravingconfiguration.h" // IWYU pragma: keep
 #include "engraving/automation/automationdata.h"
+#include "engraving/automation/automationregion.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/part.h"
@@ -51,6 +50,7 @@
 #include "notation/inotationautomation.h"
 #include "notation/inotationinteraction.h" // IWYU pragma: keep
 #include "notation/inotationelements.h" // IWYU pragma: keep
+#include "notation/utilities/notationautomationdisplaymapping.h"
 
 #include "project/inotationproject.h" // IWYU pragma: keep
 #include "project/iprojectaudiosettings.h"
@@ -222,21 +222,6 @@ static bool isStructuralChange(const mu::engraving::ScoreChanges& changes)
     return false;
 }
 
-static std::optional<std::pair<qreal, qreal> > pointXRange(const PolylineKey& key, const PolylineData& data)
-{
-    const muse::RectF regionRect = NotationAutomationUtils::regionCanvasRect(key.system, key.staffIdx, data.startMeasure,
-                                                                             data.endMeasure);
-    const Segment* firstSeg = data.startMeasure->first(SegmentType::Duration);
-    const Segment* lastSeg = data.endMeasure->last(SegmentType::Duration);
-    IF_ASSERT_FAILED(regionRect.isValid() && firstSeg && lastSeg) {
-        return std::nullopt;
-    }
-
-    const qreal minX = (firstSeg->canvasX() - regionRect.x()) / regionRect.width();
-    const qreal maxX = (lastSeg->canvasX() + lastSeg->width() - regionRect.x()) / regionRect.width();
-    return std::make_pair(minX, maxX);
-}
-
 NotationAutomationController::NotationAutomationController(QQuickItem* linesParent, const muse::modularity::ContextPtr& iocCtx)
     : muse::Contextable(iocCtx), m_linesParent(linesParent)
 {
@@ -375,49 +360,28 @@ void NotationAutomationController::buildAndAddPolylinesForStaff(const System* sy
         return;
     }
 
-    const Measure* startMeasure = nullptr;
-    const Measure* endMeasure = nullptr;
-    for (const MeasureBase* mb : system->measures()) {
-        if (mb->isMeasure()) {
-            if (!startMeasure) {
-                startMeasure = toMeasure(mb);
-            }
-            endMeasure = toMeasure(mb);
-        } else if (mb->isHBox() && startMeasure) {
-            // Horizontal boxes end the current region - anything after them belongs to the next one...
-            buildAndAddPolylineForStaffRegion(system, staff, startMeasure, endMeasure);
-            startMeasure = nullptr;
-            endMeasure = nullptr;
-        }
-    }
-
-    if (startMeasure) {
-        buildAndAddPolylineForStaffRegion(system, staff, startMeasure, endMeasure);
+    for (const AutomationRegion& region : AutomationRegion::regions(system)) {
+        buildAndAddPolylineForStaffRegion(staff, region);
     }
 }
 
-void NotationAutomationController::buildAndAddPolylineForStaffRegion(const System* system, const Staff* staff,
-                                                                     const Measure* startMeasure, const Measure* endMeasure)
+void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Staff* staff, const AutomationRegion& region)
 {
-    IF_ASSERT_FAILED(score() && system && staff && startMeasure && endMeasure && m_linesParent) {
+    IF_ASSERT_FAILED(score() && staff && region.isValid() && m_linesParent) {
         return;
     }
 
     const staff_idx_t staffIdx = staff->idx();
-    const muse::RectF regionRect = NotationAutomationUtils::regionCanvasRect(system, staffIdx, startMeasure, endMeasure);
-    IF_ASSERT_FAILED(regionRect.isValid()) {
+    IF_ASSERT_FAILED(region.canvasRect(staffIdx).isValid()) {
         return;
     }
 
-    const int startTick = startMeasure->tick().ticks();
-    const int endTick = NotationAutomationUtils::regionLastTick(endMeasure);
-
     PolylinePlot* polyline = new PolylinePlot(m_linesParent);
 
-    const std::vector<PointData> pointsData = pointsDataInStaffRegion(staff, regionRect, startTick, endTick);
+    const std::vector<PointData> pointsData = pointsDataInStaffRegion(staff, region);
 
-    const PolylineKey key(system, staffIdx, startTick);
-    const bool inserted = m_polylinesDataMap.emplace(key, PolylineData(polyline, pointsData, startMeasure, endMeasure)).second;
+    const PolylineKey key(region.system, staffIdx, region.startTick());
+    const bool inserted = m_polylinesDataMap.emplace(key, PolylineData(polyline, pointsData, region)).second;
     IF_ASSERT_FAILED(inserted) {
         delete polyline;
         return;
@@ -451,7 +415,7 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
 
         // Points can't be dragged past the region's first/last segments (TODO: we shouldn't need to enforce it like this,
         // the polyline should start end at the first/last segments)...
-        const std::optional<std::pair<qreal, qreal> > xRange = pointXRange(key, data);
+        const std::optional<std::pair<double, double> > xRange = data.region.pointXRange();
         IF_ASSERT_FAILED(xRange) {
             return;
         }
@@ -513,8 +477,8 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
             return;
         }
 
-        const int tick = NotationAutomationUtils::tickFromXInPolyline(key, data, x);
-        if (tick == -1) {
+        const std::optional<int> tick = data.region.tickAtX(x);
+        if (!tick) {
             return;
         }
 
@@ -523,10 +487,10 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
         std::vector<PointData> pointsData = data.pointsData;
 
         int insertIdx = 0;
-        while (insertIdx < static_cast<int>(pointsData.size()) && pointsData.at(insertIdx).tick < tick) {
+        while (insertIdx < static_cast<int>(pointsData.size()) && pointsData.at(insertIdx).tick < *tick) {
             ++insertIdx;
         }
-        pointsData.insert(pointsData.begin() + insertIdx, PointData(-1, tick, { x, y }, PointData::PointType::BOTH, /*isPending*/ true));
+        pointsData.insert(pointsData.begin() + insertIdx, PointData(-1, *tick, { x, y }, PointData::PointType::BOTH, /*isPending*/ true));
         setPolylinePointsData(key, pointsData);
 
         QVector<QPointF> points = polyline->points();
@@ -562,11 +526,11 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
     });
 }
 
-std::vector<PointData> NotationAutomationController::pointsDataInStaffRegion(
-    const mu::engraving::Staff* staff, const muse::RectF& regionRect, int startTick, int endTick) const
+std::vector<PointData> NotationAutomationController::pointsDataInStaffRegion(const mu::engraving::Staff* staff,
+                                                                             const AutomationRegion& region) const
 {
     std::vector<PointData> points;
-    IF_ASSERT_FAILED(staff && score() && automationData() && regionRect.isValid()) {
+    IF_ASSERT_FAILED(staff && automationData() && region.isValid()) {
         return points;
     }
 
@@ -579,25 +543,15 @@ std::vector<PointData> NotationAutomationController::pointsDataInStaffRegion(
     // Start at the first point >= startTick rather than curve.begin() - resolvedInValue() only ever
     // looks backward via std::prev(it), which works on any valid iterator, not just one reached by
     // walking from the beginning
-    for (auto it = curve.lower_bound(startTick); it != curve.end() && it->first <= endTick; ++it) {
+    for (auto it = curve.lower_bound(region.startTick()); it != curve.end() && it->first <= region.lastTick(); ++it) {
         const int tick = it->first;
         const bool isMuseSampler = isMuseSamplerDynamics(staff, tick);
 
-        const Fraction frac = Fraction::fromTicks(tick);
-        const Segment* seg = score()->tick2leftSegmentMM(frac);
-        if (!seg) { //! FIXME: fix automation curve on measure repeats
+        const std::optional<double> x = region.xAtTick(tick);
+        if (!x) { //! FIXME: fix automation curve on measure repeats
             continue;
         }
-
-        // The point's tick may not exactly match that of a segment. For this reason we can only calculate the x position
-        // of our points based on a "tickRatio". This ratio is based on the "tick difference" between the point tick and
-        // the segment's tick, and the duration of the segment (in ticks)...
-        const int tickDiff = tick - seg->tick().ticks();
-        const double tickRatio = static_cast<double>(tickDiff) / seg->ticks().ticks();
-        const double pointXInSeg = tickRatio * seg->width(); // The point's x relative to the segment
-
-        const double segXInRegion = seg->canvasX() - regionRect.x(); // The segment's x relative to the region
-        const double pointXInRegion = (segXInRegion + pointXInSeg) / regionRect.width();
+        const double pointXInRegion = *x;
 
         // Point in/out values are rescaled to the display range - higher value == lower Y...
         const mu::engraving::AutomationPoint& autoPoint = it->second;
@@ -709,8 +663,8 @@ void NotationAutomationController::applyPolylineColorsUnderLine(PolylinePlot* po
 
     //! NOTE: The first and last segments run to/from the points just outside the region (if any), which can be in other polylines...
     const AutomationCurve& curve = automationData()->curve(currentCurveKey(staff));
-    const int tickBeforeRegion = tickOfPointBefore(curve, data.startMeasure->tick().ticks());
-    const int tickAfterRegion = tickOfPointAfter(curve, NotationAutomationUtils::regionLastTick(data.endMeasure));
+    const int tickBeforeRegion = tickOfPointBefore(curve, data.region.startTick());
+    const int tickAfterRegion = tickOfPointAfter(curve, data.region.lastTick());
 
     QVector<QColor> colorsUnderLine;
     colorsUnderLine.reserve(pointsData.size() + 1); // +1 for the "trailing color" (see below)
@@ -748,9 +702,9 @@ void NotationAutomationController::applyPolylineEdgeValues(PolylinePlot* polylin
 
     //! NOTE: The curve carries on beyond the region, so the line at the region's edges is taken from the points either side
     //! of them (which may belong to other polylines) rather than from the points inside the region...
-    const int startTick = data.startMeasure->tick().ticks();
-    const int lastTick = NotationAutomationUtils::regionLastTick(data.endMeasure);
-    const int endTick = data.endMeasure->endTick().ticks();
+    const int startTick = data.region.startTick();
+    const int lastTick = data.region.lastTick();
+    const int endTick = data.region.endMeasure->endTick().ticks();
 
     if (curve.empty()) {
         polyline->setLeftEdgeValue(polyline->defaultValue());
@@ -812,8 +766,7 @@ void NotationAutomationController::updatePolylinesGeometry()
             continue;
         }
 
-        const muse::RectF regionRect = NotationAutomationUtils::regionCanvasRect(key.system, key.staffIdx, data.startMeasure,
-                                                                                 data.endMeasure);
+        const muse::RectF regionRect = data.region.canvasRect(key.staffIdx);
         const bool shown = visible && regionRect.isValid();
         polyline->setVisible(shown);
         if (!shown) {
@@ -987,8 +940,8 @@ void NotationAutomationController::processPendingChanges()
             continue;
         }
 
-        const int regionStartTick = data.startMeasure->tick().ticks();
-        const int regionEndTick = data.endMeasure->endTick().ticks();
+        const int regionStartTick = data.region.startTick();
+        const int regionEndTick = data.region.endMeasure->endTick().ticks();
         if (scoreState.boundary) {
             const TickStaffRange& range = *scoreState.boundary;
             if (staff->idx() < range.staffIdxFrom || staff->idx() > range.staffIdxTo) {
@@ -1046,16 +999,13 @@ void NotationAutomationController::rebuildPolylinePoints(const PolylineKey& key)
     }
 
     const Staff* staff = score() ? score()->staff(key.staffIdx) : nullptr;
-    const muse::RectF regionRect = staff ? NotationAutomationUtils::regionCanvasRect(key.system, key.staffIdx, data.startMeasure,
-                                                                                     data.endMeasure) : muse::RectF();
-    IF_ASSERT_FAILED(staff && regionRect.isValid()) {
+    IF_ASSERT_FAILED(staff && data.region.canvasRect(key.staffIdx).isValid()) {
         return;
     }
 
     //! NOTE: A polyline only holds the points inside its own region. Whatever lies outside it (which can still affect
     //! the polyline) is covered by the edge values...
-    const std::vector<PointData> pointsData = pointsDataInStaffRegion(staff, regionRect, data.startMeasure->tick().ticks(),
-                                                                      NotationAutomationUtils::regionLastTick(data.endMeasure));
+    const std::vector<PointData> pointsData = pointsDataInStaffRegion(staff, data.region);
     setPolylinePointsData(key, pointsData);
 
     polyline->setPoints(toQPointFs(pointsData));
@@ -1189,8 +1139,7 @@ bool NotationAutomationController::requestEditPoint(const PointData& oldPointDat
     }
 
     // STEP 2 - Determine the new tick value based on the x parameter...
-    const int resolvedTick = NotationAutomationUtils::tickFromXInPolyline(key, data, x);
-    const int newTick = resolvedTick != -1 ? resolvedTick : oldPointData.tick;
+    const int newTick = data.region.tickAtX(x).value_or(oldPointData.tick);
     const bool tickChanged = newTick != oldPointData.tick;
 
     // STEP 3 - Fetch the point being edited...
@@ -1251,9 +1200,9 @@ bool NotationAutomationController::requestAddPoint(const PolylineKey& key, qreal
         return false;
     }
 
-    //! NOTE: No need to clamp x here - tickFromXInPolyline can't resolve to a tick outside the region...
-    const int newTick = NotationAutomationUtils::tickFromXInPolyline(key, data, x);
-    if (newTick == -1) {
+    //! NOTE: No need to clamp x here - tickAtX can't resolve to a tick outside the region...
+    const std::optional<int> newTick = data.region.tickAtX(x);
+    if (!newTick) {
         return false;
     }
 
@@ -1262,9 +1211,9 @@ bool NotationAutomationController::requestAddPoint(const PolylineKey& key, qreal
 
     //! A click lands on the drawn line, which may be clamped, so keep the curve's own value. A dragged point
     //! is placed wherever the user dropped it, so its y is used instead...
-    const std::optional<muse::real_t> curveValue = useCurveValue ? mu::engraving::evaluateCurveAt(curve, newTick) : std::nullopt;
+    const std::optional<muse::real_t> curveValue = useCurveValue ? mu::engraving::evaluateCurveAt(curve, *newTick) : std::nullopt;
 
-    const bool isMuseSampler = isMuseSamplerDynamics(staff, newTick);
+    const bool isMuseSampler = isMuseSamplerDynamics(staff, *newTick);
 
     mu::engraving::AutomationPoint newPoint;
     newPoint.value.outValue = curveValue ? *curveValue
@@ -1274,7 +1223,7 @@ bool NotationAutomationController::requestAddPoint(const PolylineKey& key, qreal
     newPoint.generated = false;
 
     mu::engraving::AutomationPointEdits edits {
-        { newTick, SetPoint { newPoint } }
+        { *newTick, SetPoint { newPoint } }
     };
 
     editAutomationPoints(curveKey, edits);
@@ -1727,9 +1676,8 @@ void NotationAutomationController::nudgePosition(MoveDirection direction, bool m
         return;
     }
 
-    const std::optional<std::pair<qreal, qreal> > xRange = pointXRange(key, data);
-    const muse::RectF regionRect = NotationAutomationUtils::regionCanvasRect(key.system, key.staffIdx, data.startMeasure,
-                                                                             data.endMeasure);
+    const std::optional<std::pair<double, double> > xRange = data.region.pointXRange();
+    const muse::RectF regionRect = data.region.canvasRect(key.staffIdx);
     IF_ASSERT_FAILED(xRange && regionRect.isValid()) {
         return;
     }
@@ -1770,9 +1718,9 @@ void NotationAutomationController::nudgePosition(MoveDirection direction, bool m
             while (towardsEnd ? newX < xRange->second : newX > xRange->first) {
                 newX = std::clamp(newX + deltaX, xRange->first, xRange->second);
 
-                const int resolvedTick = NotationAutomationUtils::tickFromXInPolyline(key, data, newX);
-                if (resolvedTick != -1 && (towardsEnd ? resolvedTick > oldTick : resolvedTick < oldTick)) {
-                    newTick = resolvedTick;
+                const std::optional<int> resolvedTick = data.region.tickAtX(newX);
+                if (resolvedTick && (towardsEnd ? *resolvedTick > oldTick : *resolvedTick < oldTick)) {
+                    newTick = *resolvedTick;
                     break;
                 }
             }
@@ -1863,8 +1811,7 @@ void NotationAutomationController::showPoint(const NotationAutomationNavigation:
     const PolylineKey& key = target.key;
     const PolylineData& data = m_polylinesDataMap.at(key);
 
-    const muse::RectF regionRect = NotationAutomationUtils::regionCanvasRect(key.system, key.staffIdx, data.startMeasure,
-                                                                             data.endMeasure);
+    const muse::RectF regionRect = data.region.canvasRect(key.staffIdx);
     IF_ASSERT_FAILED(regionRect.isValid() && target.pointIdx >= 0 && target.pointIdx < static_cast<int>(data.pointsData.size())) {
         return;
     }

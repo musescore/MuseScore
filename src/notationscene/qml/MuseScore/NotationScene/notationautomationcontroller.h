@@ -97,8 +97,7 @@ private:
         std::optional<TickStaffRange> boundary;
     };
 
-    std::vector<PointData> pointsDataInStaffRegion(const mu::engraving::Staff* staff, const muse::RectF& regionRect, int startTick,
-                                                   int endTick) const;
+    std::vector<PointData> pointsDataInStaffRegion(const mu::engraving::Staff* staff, const mu::engraving::AutomationRegion& region) const;
 
     mu::engraving::AutomationType currentAutomationType() const;
     mu::engraving::AutomationCurveKey currentCurveKey(const mu::engraving::Staff* staff) const;
@@ -119,8 +118,7 @@ private:
     void rebuildAllPolylines();
     void buildAndAddPolylinesForSystem(const System* system);
     void buildAndAddPolylinesForStaff(const System* system, staff_idx_t staffIdx);
-    void buildAndAddPolylineForStaffRegion(const System* system, const mu::engraving::Staff* staff, const Measure* startMeasure,
-                                           const Measure* endMeasure);
+    void buildAndAddPolylineForStaffRegion(const mu::engraving::Staff* staff, const mu::engraving::AutomationRegion& region);
 
     void rebuildPolylinePoints(const PolylineKey& key);
 
