@@ -1176,12 +1176,10 @@ void PlaybackController::resetPlayback()
         m_isPlayingChanged.send(false);
     }
 
-    playback()->clearSources();
     playback()->sourceParamsChanged().disconnect(this);
     playback()->controlParamsChanged().disconnect(this);
     playback()->fxChainParamsChanged().disconnect(this);
     playback()->auxSendsParamsChanged().disconnect(this);
-    playback()->clearAllFx();
     playback()->masterControlParamsChanged().disconnect(this);
     playback()->masterFxChainParamsChanged().disconnect(this);
     playback()->masterAuxSendsParamsChanged().disconnect(this);
