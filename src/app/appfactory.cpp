@@ -3,6 +3,7 @@
 #include "internal/guiapp.h"
 #include "internal/consoleapp.h"
 
+#include "global/iapplicationeventcontroller.h"
 #include "global/runtime.h"
 
 #include "muse_framework_config.h"
@@ -293,10 +294,15 @@
 using namespace muse;
 using namespace mu::app;
 
-std::shared_ptr<muse::IApplication> AppFactory::newApp(const std::shared_ptr<MuseScoreCmdOptions>& options) const
+std::shared_ptr<muse::IApplication> AppFactory::newApp(const std::shared_ptr<MuseScoreCmdOptions>& options,
+                                                       const std::shared_ptr<IApplicationEventController>& eventController) const
 {
     IF_ASSERT_FAILED(options) {
         return nullptr;
+    }
+
+    if (eventController) {
+        modularity::globalIoc()->registerExport<IApplicationEventController>("app", eventController);
     }
 
     if (options->runMode == IApplication::RunMode::GuiApp) {

@@ -44,6 +44,7 @@
 #include "audio/main/isoundfontinstallscenario.h"
 #include "istartupscenario.h"
 #include "iapplication.h"
+#include "iapplicationeventcontroller.h"
 #include "extensions/iextensioninstaller.h"
 #include "playback/iplaybackcontroller.h"
 
@@ -52,6 +53,7 @@
 class QDragEnterEvent;
 class QDragMoveEvent;
 class QDropEvent;
+class QFileOpenEvent;
 
 namespace mu::appshell {
 struct ToggleDockCommand;
@@ -65,6 +67,7 @@ class AppshellCommandsController : public QObject, public IAppshellCommandsContr
     muse::GlobalInject<muse::IApplication> application;
     muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
     muse::GlobalInject<muse::update::IAppUpdateService> appUpdateService;
+    muse::GlobalInject<muse::IApplicationEventController> applicationEventController;
 
     muse::ContextInject<muse::extensions::IExtensionInstaller> extensionInstaller = { this };
     muse::ContextInject<muse::rcommand::ICommandDispatcher> commandDispatcher = { this };
@@ -86,6 +89,7 @@ public:
 
     void preInit();
     void init();
+    void processPendingEvents();
 
     // IAppshellCommandsController
     muse::async::Channel<DockName> dockToggleRequested() const override;
@@ -104,6 +108,8 @@ private:
     };
 
     bool eventFilter(QObject* watched, QEvent* event) override;
+
+    bool handleFileOpenEvent(const QFileOpenEvent* event);
 
     QWindow* qWindow() const;
 
