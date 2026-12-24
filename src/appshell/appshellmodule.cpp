@@ -23,9 +23,12 @@
 #include "appshellmodule.h"
 
 #include <QQmlEngine>
+#include <QCoreApplication>
+#include <QFileOpenEvent>
 #include <string>
 
 #include "modularity/ioc.h"
+#include "iapplicationeventcontroller.h"
 
 #include "interactive/iinteractiveuriregister.h"
 #include "rcommand/icommandsregister.h"
@@ -45,6 +48,8 @@
 #include "internal/platform/macos/macosappmenumodelhook.h"
 #else
 #include "internal/iappmenumodelhook.h"
+
+#include "log.h"
 #endif
 
 using namespace mu::appshell;
@@ -53,6 +58,25 @@ using namespace muse::modularity;
 using namespace muse::dock;
 using namespace muse::shortcuts;
 using namespace muse::extensions;
+
+//! TODO [FILEOPEN-DEBUG] temporary diagnostics, do not merge
+namespace {
+class FileOpenDebugLogger : public QObject
+{
+public:
+    using QObject::QObject;
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (watched == qApp && event->type() == QEvent::FileOpen) {
+            const QFileOpenEvent* e = static_cast<const QFileOpenEvent*>(event);
+            LOGI() << "[FILEOPEN-DEBUG] QEvent::FileOpen received by qApp, url: " << e->url().toString()
+                   << ", file: " << e->file();
+        }
+        return false;
+    }
+};
+}
 
 static const std::string mname("appshell");
 
@@ -91,17 +115,26 @@ void AppShellModule::resolveImports()
     }
 }
 
+void AppShellModule::onPreInit(const IApplication::RunMode& mode)
+{
+    if (mode != IApplication::RunMode::GuiApp) {
+        return;
+    }
+
+    //! NOTE On macOS files and urls (e.g. from a browser) are opened with QEvent::FileOpen.
+    //! It may come before the context is set up, so keep it until the context can handle it
+    auto eventController = globalIoc()->resolve<IApplicationEventController>(mname);
+    if (eventController) {
+        eventController->setPendingEventTypes({ QEvent::FileOpen });
+    }
+
+    qApp->installEventFilter(new FileOpenDebugLogger(qApp));
+    LOGI() << "[FILEOPEN-DEBUG] AppShellModule::onPreInit: pending FileOpen enabled, eventController: " << (eventController ? "yes" : "NO");
+}
+
 void AppShellModule::onInit(const IApplication::RunMode&)
 {
     m_appShellConfiguration->init();
-}
-
-void AppShellModule::onAllInited(const IApplication::RunMode&)
-{
-    //! NOTE: process QEvent::FileOpen as early as possible if it was postponed
-#ifdef Q_OS_MACOS
-    qApp->processEvents();
-#endif
 }
 
 // Context
@@ -155,6 +188,16 @@ void AppShellContext::onInit(const muse::IApplication::RunMode& mode)
     m_commandsController->init();
     m_extensionContextResolver->init();
     m_shortcutsScopes->init();
+}
+
+void AppShellContext::onAllInited(const muse::IApplication::RunMode& mode)
+{
+    if (mode != IApplication::RunMode::GuiApp) {
+        return;
+    }
+
+    LOGI() << "[FILEOPEN-DEBUG] AppShellContext::onAllInited: taking pending events";
+    m_commandsController->processPendingEvents();
 }
 
 void AppShellContext::onDeinit()
