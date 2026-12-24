@@ -3865,10 +3865,79 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
         if (!connectedToPrevious && connectedToNext) {
             text = u"begin";
         } else if (!connectedToPrevious && !connectedToNext) {
-            if (bln > 0) {
-                text = u"forward hook";
-            } else if (blp > 0) {
+            bool beamletBefore = false;
+            if (idx == 0) {
+                beamletBefore = false;
+            } else if (idx == elements.size() - 1) {
+                beamletBefore = true;
+            } else {
+                bool tupletBoundary = false;
+                Tuplet* tuplet = cr->tuplet();
+                if (tuplet && cr == tuplet->elements().front()) {
+                    beamletBefore = false;
+                    tupletBoundary = true;
+                } else if (tuplet && cr == tuplet->elements().back()) {
+                    beamletBefore = true;
+                    tupletBoundary = true;
+                }
+                if (!tupletBoundary) {
+                    const ChordRest* nextChordRest = elements[idx + 1];
+                    if (!beamletBefore && nextChordRest->isChord()) {
+                        bool nextBreak16 = false;
+                        bool nextBreak32 = false;
+                        bool currBreak16 = false;
+                        bool currBreak32 = false;
+                        b->calcBeamBreaks(cr, prevCr, prevCr ? prevCr->beams() : 0, currBreak16, currBreak32);
+                        b->calcBeamBreaks(nextChordRest, cr, i - 1, nextBreak16, nextBreak32);
+                        if ((nextBreak16 && i - 1 >= 1) || (!currBreak16 && nextBreak32 && i - 1 >= 2)) {
+                            beamletBefore = true;
+                        }
+                    }
+
+                    if (!beamletBefore) {
+                        int previousChordLevel = -1;
+                        for (size_t j = idx; j > 0;) {
+                            --j;
+                            if (elements[j]->isChord()) {
+                                previousChordLevel = elements[j]->beams();
+                                break;
+                            }
+                        }
+                        int nextChordLevel = -1;
+                        for (size_t j = idx + 1; j < elements.size(); ++j) {
+                            if (elements[j]->isChord()) {
+                                nextChordLevel = elements[j]->beams();
+                                break;
+                            }
+                        }
+                        if (nextChordLevel - previousChordLevel != 0) {
+                            beamletBefore = nextChordLevel - previousChordLevel < 0;
+                        } else if (cr->isChord()) {
+                            Fraction baseTick = tuplet ? tuplet->tick() : cr->measure()->tick();
+                            Fraction stretch = cr->staff()->timeStretch(baseTick);
+                            Fraction tickNext = (nextChordRest->tick() - baseTick) * stretch;
+                            if (tuplet) {
+                                Fraction ratio = tuplet->ratio();
+                                if (ratio.numerator() & 1) {
+                                    tickNext *= ratio;
+                                }
+                            }
+
+                            constexpr int beamTupletTolerance = 6;
+                            int tickLargeSize = cr->ticks().ticks() * 2;
+                            int remainder = tickNext.ticks() % tickLargeSize;
+                            if (remainder <= beamTupletTolerance || (tickLargeSize - remainder) <= beamTupletTolerance) {
+                                beamletBefore = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (beamletBefore) {
                 text = u"backward hook";
+            } else {
+                text = u"forward hook";
             }
         } else if (connectedToPrevious && !connectedToNext) {
             text = u"end";
