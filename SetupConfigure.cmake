@@ -30,9 +30,6 @@ if (NOT MUSE_APP_BUILD_MODE)
     set(MUSE_APP_BUILD_MODE "dev")
 endif()
 
-# If no revision is set, read it from local_build_revision.env, if that file exists
-include(TryUseLocalRevision)
-
 message(STATUS "MUSESCORE_BUILD_CONFIGURATION: ${MUSESCORE_BUILD_CONFIGURATION}")
 message(STATUS "MUSE_APP_BUILD_MODE: ${MUSE_APP_BUILD_MODE}")
 message(STATUS "MUSESCORE_BUILD_NUMBER: ${CMAKE_BUILD_NUMBER}")
