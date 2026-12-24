@@ -23,7 +23,7 @@
 #include "notationautomationcontroller.h"
 
 #include "automation/notationautomationaccessibility.h"
-#include "automation/notationautomationdisplaymapping.h"
+#include "notation/utilities/notationautomationdisplaymapping.h"
 #include "automation/notationautomationnavigation.h"
 #include "automation/notationautomationutils.h"
 
