@@ -122,6 +122,7 @@ set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/page_locks_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/savehiddenparts_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/automation/automation_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/automation/automationnavigation_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/automation/automationregion_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/automation/automationrw_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/automation/editautomationpoints_tests.cpp

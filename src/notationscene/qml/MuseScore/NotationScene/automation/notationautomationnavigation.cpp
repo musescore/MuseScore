@@ -32,6 +32,7 @@ bool NotationAutomationNavigation::hasNavigablePoints(const PolylineData& data)
     return data.polyline && !data.pointsData.empty();
 }
 
+//! PLACEHOLDER: we'll use Navigation::firstAutomationPoint instead
 std::optional<NotationAutomationNavigation::Target> NotationAutomationNavigation::firstNavigablePoint(const PolylineMap& polylines)
 {
     for (const auto& [key, data] : polylines) {
@@ -42,6 +43,7 @@ std::optional<NotationAutomationNavigation::Target> NotationAutomationNavigation
     return std::nullopt;
 }
 
+//! PLACEHOLDER: we'll use Navigation::nextAutomationPoint and Navigation::prevAutomationPoint instead
 std::optional<NotationAutomationNavigation::Target> NotationAutomationNavigation::stepAlongStaff(const PolylineMap& polylines,
                                                                                                  const Target& from, bool forwards)
 {
@@ -130,6 +132,7 @@ std::optional<PolylineKey> NotationAutomationNavigation::nextInColumn(const Poly
     return std::nullopt;
 }
 
+//! PLACEHOLDER: we'll use Navigation::automationPointAbove and Navigation::automationPointBelow instead
 std::optional<NotationAutomationNavigation::Target> NotationAutomationNavigation::stepAcrossStaves(const PolylineMap& polylines,
                                                                                                    const std::vector<Target>& selection,
                                                                                                    bool down, bool toTopBottom)
@@ -163,6 +166,7 @@ std::optional<NotationAutomationNavigation::Target> NotationAutomationNavigation
     return closestPointInPolyline(polylines, target.value(), range);
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::navigate instead
 std::optional<NotationAutomationNavigation::Target> NotationAutomationNavigation::findTarget(const PolylineMap& polylines,
                                                                                              const std::vector<Target>& selection,
                                                                                              MoveDirection direction, bool toTopBottom)

@@ -128,6 +128,7 @@ NotationScene::~NotationScene()
         view()->notation()->interaction()->setGetViewRectFunc(nullptr);
 
         if (m_notationAutomationController) {
+            //! PLACEHOLDER: we'll use NotationAutomation::actionFinished instead
             m_notationAutomationController->resetActionFuncs(notationAutomation());
         }
     }
@@ -325,6 +326,7 @@ void NotationScene::onLoadNotation(INotationPtr)
             return res;
         });
 
+        //! PLACEHOLDER: we'll use NotationAutomation::actionFinished instead
         m_notationAutomationController->setActionFuncs(notationAutomation());
     }
 
@@ -350,6 +352,7 @@ void NotationScene::onUnloadNotation(INotationPtr)
     if (isMainView()) {
         disconnect(this, &QQuickPaintedItem::focusChanged, this, nullptr);
         view()->notation()->accessibility()->setMapToScreenFunc(nullptr);
+        //! PLACEHOLDER: we'll use NotationAutomation::actionFinished instead
         m_notationAutomationController->resetActionFuncs(notationAutomation());
     }
 }

@@ -29,6 +29,7 @@
 #include "notationautomationtypes.h"
 
 namespace mu::notation {
+//! PLACEHOLDER: we'll use NotationAutomation::navigate instead
 class NotationAutomationNavigation
 {
 public:

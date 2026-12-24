@@ -60,6 +60,7 @@ public:
     virtual muse::Ret nudge(MoveDirection direction, bool more) = 0;
     virtual muse::Ret deleteSelected(MoveDirection selectDirection) = 0;
 
+    //! PLACEHOLDER: we'll use NotationAutomation::navigate, NotationAutomation::nudge and NotationAutomation::deleteSelected instead
     //! NOTE: Until the actions no longer depend on the view, they are carried out by the view
     virtual void setNavigateFunc(const std::function<void(MoveDirection direction, bool toTopBottom)>& func) = 0;
     virtual void setNudgeFunc(const std::function<void(MoveDirection direction, bool more)>& func) = 0;

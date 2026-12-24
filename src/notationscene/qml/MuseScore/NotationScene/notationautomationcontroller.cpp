@@ -292,6 +292,7 @@ void NotationAutomationController::init()
     }, Asyncable::Mode::SetReplace /* FIXME */);
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::actionFinished instead
 void NotationAutomationController::setActionFuncs(const INotationAutomationPtr& notationAutomation)
 {
     IF_ASSERT_FAILED(notationAutomation) {
@@ -311,6 +312,7 @@ void NotationAutomationController::setActionFuncs(const INotationAutomationPtr& 
     });
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::actionFinished instead
 void NotationAutomationController::resetActionFuncs(const INotationAutomationPtr& notationAutomation)
 {
     if (!notationAutomation) {
@@ -1336,6 +1338,7 @@ bool NotationAutomationController::selectPointAtPosition(const QPointF& viewPos)
     return false;
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::navigate instead
 void NotationAutomationController::navigate(MoveDirection direction, bool toTopBottom)
 {
     if (!m_linesParent || !m_linesParent->isVisible() || m_currentlyEditedPolyline) {
@@ -1362,6 +1365,7 @@ void NotationAutomationController::navigate(MoveDirection direction, bool toTopB
     announcePoint(target.value(), staffChanged);
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::nudge instead
 void NotationAutomationController::nudge(MoveDirection direction, bool more)
 {
     if (direction == MoveDirection::Up || direction == MoveDirection::Down) {
@@ -1371,6 +1375,7 @@ void NotationAutomationController::nudge(MoveDirection direction, bool more)
     }
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::nudge instead
 void NotationAutomationController::nudgeValue(MoveDirection direction, bool more)
 {
     if (!m_linesParent || !m_linesParent->isVisible() || m_currentlyEditedPolyline) {
@@ -1458,6 +1463,7 @@ void NotationAutomationController::nudgeValue(MoveDirection direction, bool more
     showValueTooltip();
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::deleteSelected instead
 void NotationAutomationController::deleteSelectedPoints(MoveDirection selectDirection)
 {
     if (!m_linesParent || !m_linesParent->isVisible() || m_currentlyEditedPolyline) {
@@ -1554,6 +1560,7 @@ void NotationAutomationController::deleteSelectedPoints(MoveDirection selectDire
     announcePoint(*selectedTarget, /*includeScope*/ false, NotationAutomationAccessibility::deletedDescription());
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::setSelectedPoints instead
 //! NOTE: An edit can change the number and order of the polyline's points (e.g. an IN and OUT point becoming one BOTH point,
 //! or a point moving past another), so the selection is restored by tick, preferring a point of the same type
 std::vector<int> NotationAutomationController::reselectPointsAfterEdit(
@@ -1593,6 +1600,7 @@ std::vector<int> NotationAutomationController::reselectPointsAfterEdit(
     return selectedIndices;
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::nudge instead
 void NotationAutomationController::nudgePosition(MoveDirection direction, bool more)
 {
     if (!m_linesParent || !m_linesParent->isVisible() || m_currentlyEditedPolyline) {
@@ -1698,6 +1706,7 @@ void NotationAutomationController::nudgePosition(MoveDirection direction, bool m
     showValueTooltip();
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::selectedPoints instead
 std::vector<NotationAutomationNavigation::Target> NotationAutomationController::selectedPoints() const
 {
     std::vector<NotationAutomationNavigation::Target> selected;
@@ -1717,6 +1726,7 @@ std::vector<NotationAutomationNavigation::Target> NotationAutomationController::
     return selected;
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::setSelectedPoints instead
 void NotationAutomationController::selectPoint(const NotationAutomationNavigation::Target& target)
 {
     PolylinePlot* polyline = m_polylinesDataMap.at(target.key).polyline;
@@ -1727,6 +1737,7 @@ void NotationAutomationController::selectPoint(const NotationAutomationNavigatio
     polyline->setSelectedPointsIndices({ target.pointIdx });
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::setSelectedPoints instead
 void NotationAutomationController::clearSelectedPoints(const PolylinePlot* except)
 {
     for (const auto& entry : m_polylinesDataMap) {

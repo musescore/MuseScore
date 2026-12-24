@@ -76,6 +76,7 @@ muse::async::Notification NotationAutomation::resetEditStateRequested() const
     return m_resetEditStateRequested;
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::navigate instead
 muse::Ret NotationAutomation::navigate(MoveDirection direction, bool toTopBottom)
 {
     if (!m_navigateFunc) {
@@ -86,6 +87,7 @@ muse::Ret NotationAutomation::navigate(MoveDirection direction, bool toTopBottom
     return muse::make_ok();
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::nudge instead
 muse::Ret NotationAutomation::nudge(MoveDirection direction, bool more)
 {
     if (!m_nudgeFunc) {
@@ -96,6 +98,7 @@ muse::Ret NotationAutomation::nudge(MoveDirection direction, bool more)
     return muse::make_ok();
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::deleteSelected instead
 muse::Ret NotationAutomation::deleteSelected(MoveDirection selectDirection)
 {
     if (!m_deleteSelectedFunc) {
@@ -106,6 +109,7 @@ muse::Ret NotationAutomation::deleteSelected(MoveDirection selectDirection)
     return muse::make_ok();
 }
 
+//! PLACEHOLDER: we'll use NotationAutomation::navigate, NotationAutomation::nudge and NotationAutomation::deleteSelected instead
 void NotationAutomation::setNavigateFunc(const std::function<void(MoveDirection direction, bool toTopBottom)>& func)
 {
     m_navigateFunc = func;

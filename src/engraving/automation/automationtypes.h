@@ -207,6 +207,9 @@ struct AutomationCurveKey {
 
 using AutomationCurveMap = muse::SharedMap<AutomationCurveKey, AutomationCurve>;
 
+//! NOTE: Indexed by staff - the automation curve shown on each staff, or an invalid key if there isn't one
+using AutomationCurveKeyList = std::vector<AutomationCurveKey>;
+
 inline const AutomationCurveKey TEMPO_KEY = AutomationCurveKey::global(AutomationType::Tempo);
 
 //! NOTE: A "both" point has equal resolved in and out values
