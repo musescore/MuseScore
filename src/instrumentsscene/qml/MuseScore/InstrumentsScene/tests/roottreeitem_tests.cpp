@@ -211,29 +211,6 @@ private:
 };
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentDown)
-{
-    // [GIVEN] Three instruments, system markings only on the top staff
-    const Part* flute = addPart(u"Flute");
-    const Part* oboe = addPart(u"Oboe");
-    const Part* clarinet = addPart(u"Clarinet");
-
-    appendMarkingsItem(flute->staff(0));
-    appendPartItem(flute);
-    appendPartItem(oboe);
-    appendPartItem(clarinet);
-
-    // [THEN] Flute goes between Oboe and Clarinet
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ oboe, flute, clarinet })));
-
-    // [WHEN] Flute is moved down by one row
-    moveRow(1, 3);
-
-    // [THEN] Flute is below Oboe
-    EXPECT_EQ(m_root->childCount(), 4);
-    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Oboe", "Flute", "Clarinet" }));
-}
-
 TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentPastMarkings)
 {
     // [GIVEN] Three instruments, system markings above Flute and Clarinet
@@ -316,7 +293,7 @@ TEST_F(InstrumentsScene_RootTreeItemTests, ApplyPanelOrderToScore_AfterDrag)
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Clarinet", "Markings (Oboe)", "Oboe" }));
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_TwoInstrumentsUp)
+TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_TwoInstruments)
 {
     // [GIVEN] Four instruments, system markings only on the top staff
     const Part* flute = addPart(u"Flute");
@@ -339,31 +316,16 @@ TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_TwoInstrumentsUp)
     // [THEN] Oboe and Clarinet are above Flute
     EXPECT_EQ(m_root->childCount(), 5);
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Oboe", "Clarinet", "Flute", "Bassoon" }));
-}
 
-TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_TwoInstrumentsDown)
-{
-    // [GIVEN] Four instruments, system markings only on the top staff
-    const Part* flute = addPart(u"Flute");
-    const Part* oboe = addPart(u"Oboe");
-    const Part* clarinet = addPart(u"Clarinet");
-    const Part* bassoon = addPart(u"Bassoon");
+    // [THEN] Oboe and Clarinet go back between Flute and Bassoon
+    EXPECT_CALL(*m_parts, setPartsLayout(layout({ flute, oboe, clarinet, bassoon })));
 
-    appendMarkingsItem(flute->staff(0));
-    appendPartItem(flute);
-    appendPartItem(oboe);
-    appendPartItem(clarinet);
-    appendPartItem(bassoon);
-
-    // [THEN] Flute and Oboe go between Clarinet and Bassoon
-    EXPECT_CALL(*m_parts, setPartsLayout(layout({ clarinet, flute, oboe, bassoon })));
-
-    // [WHEN] Flute and Oboe are moved down by one row
+    // [WHEN] Oboe and Clarinet are moved down by one row
     moveRows(1, 2, 4);
 
-    // [THEN] Flute and Oboe are below Clarinet
+    // [THEN] Oboe and Clarinet are below Flute
     EXPECT_EQ(m_root->childCount(), 5);
-    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Clarinet", "Flute", "Oboe", "Bassoon" }));
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe", "Clarinet", "Bassoon" }));
 }
 
 TEST_F(InstrumentsScene_RootTreeItemTests, MoveChildren_InstrumentToEnd)
@@ -822,7 +784,7 @@ TEST_F(InstrumentsScene_RootTreeItemTests, ResolveMove_Ends)
     EXPECT_EQ(m_root->resolveMove(2, 2, 1), (RowMove { 2, 1, 1 }));
 }
 
-TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild_AfterAppend)
+TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild)
 {
     // [GIVEN] Three instruments, system markings only on the top staff
     const Part* flute = addPart(u"Flute");
@@ -840,19 +802,6 @@ TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild_AfterAppend)
     for (int i = 0; i < items.size(); ++i) {
         EXPECT_EQ(items.at(i)->isLastChild(), i == items.size() - 1);
     }
-}
-
-TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild_LastInstrumentRemoved)
-{
-    // [GIVEN] Three instruments, system markings only on the top staff
-    const Part* flute = addPart(u"Flute");
-    const Part* oboe = addPart(u"Oboe");
-    const Part* clarinet = addPart(u"Clarinet");
-
-    appendMarkingsItem(flute->staff(0));
-    appendPartItem(flute);
-    appendPartItem(oboe);
-    appendPartItem(clarinet);
 
     // [WHEN] Clarinet is removed from the panel only
     m_root->removeChildren(3, 1);
@@ -860,7 +809,6 @@ TEST_F(InstrumentsScene_RootTreeItemTests, IsLastChild_LastInstrumentRemoved)
     // [THEN] Oboe is the last child
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe" }));
 
-    const QList<AbstractLayoutPanelTreeItem*>& items = m_root->childItems();
     for (int i = 0; i < items.size(); ++i) {
         EXPECT_EQ(items.at(i)->isLastChild(), i == items.size() - 1);
     }

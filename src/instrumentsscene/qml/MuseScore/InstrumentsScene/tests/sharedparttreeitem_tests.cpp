@@ -204,20 +204,15 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, Init_NotCombined)
     // [THEN] It isn't combined and can't collapse
     EXPECT_FALSE(item->isCombined());
     EXPECT_TRUE(item->isAlwaysExpanded());
-}
 
-TEST_F(InstrumentsScene_SharedPartTreeItemTests, Init_StaveSharingOff)
-{
-    // [GIVEN] A combined group, but stave sharing is off
+    // [WHEN] Stave sharing is off, and a combined group's row is built
     setStaveSharingEnabled(false);
-    const SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
+    const SharedPart* combinedPart = addSharedPart({ u"Trumpet 3", u"Trumpet 4" });
+    SharedPartTreeItem* combinedItem = buildSharedPartTreeItem(combinedPart);
 
-    // [WHEN] The group's row is built
-    SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
-
-    // [THEN] It isn't combined and can't collapse
-    EXPECT_FALSE(item->isCombined());
-    EXPECT_TRUE(item->isAlwaysExpanded());
+    // [THEN] It isn't combined and can't collapse either
+    EXPECT_FALSE(combinedItem->isCombined());
+    EXPECT_TRUE(combinedItem->isAlwaysExpanded());
 }
 
 TEST_F(InstrumentsScene_SharedPartTreeItemTests, OnScoreChanged_FollowsCombinedState)
@@ -283,24 +278,7 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, IsSelectedInScore_NotSelected)
     EXPECT_FALSE(item->isSelectedInScore({ addElement(sharedPart->originParts().at(0)->staff(0)) }));
 }
 
-TEST_F(InstrumentsScene_SharedPartTreeItemTests, ResolveMove_Instruments)
-{
-    // [GIVEN] A group of two trumpets
-    SharedPart* sharedPart = addSharedPart({ u"Trumpet 1", u"Trumpet 2" });
-    SharedPartTreeItem* item = buildSharedPartTreeItem(sharedPart);
-    appendPartItem(sharedPart->originParts().at(0), item);
-    appendPartItem(sharedPart->originParts().at(1), item);
-
-    // [THEN] The trumpets swap places
-    EXPECT_EQ(item->resolveMove(1, 1, 0), (RowMove { 1, 1, 0 }));
-    EXPECT_EQ(item->resolveMove(0, 0, 1), (RowMove { 0, 1, 2 }));
-
-    // [THEN] The first can't move up out of the group, nor the last one down
-    EXPECT_FALSE(item->resolveMove(0, 0, -1));
-    EXPECT_FALSE(item->resolveMove(1, 1, 2));
-}
-
-TEST_F(InstrumentsScene_SharedPartTreeItemTests, ResolveMove_MarkingsAtEdgesLeaveGroup)
+TEST_F(InstrumentsScene_SharedPartTreeItemTests, ResolveMove)
 {
     // [GIVEN] Flute, then a group of two trumpets, system markings above each trumpet
     const Part* flute = addPart(u"Flute");
@@ -324,6 +302,14 @@ TEST_F(InstrumentsScene_SharedPartTreeItemTests, ResolveMove_MarkingsAtEdgesLeav
     // [THEN] Markings between the trumpets stay in the group
     EXPECT_EQ(item->resolveMove(2, 2, 1), (RowMove { 2, 1, 1 }));
     EXPECT_EQ(item->resolveMove(0, 0, 1), (RowMove { 0, 1, 2 }));
+
+    // [THEN] The trumpets swap places
+    EXPECT_EQ(item->resolveMove(3, 3, 1), (RowMove { 3, 1, 1 }));
+    EXPECT_EQ(item->resolveMove(1, 1, 3), (RowMove { 1, 1, 4 }));
+
+    // [THEN] The first trumpet can't move up out of the group, nor the last one down
+    EXPECT_FALSE(item->resolveMove(1, 1, -1));
+    EXPECT_FALSE(item->resolveMove(3, 3, 4));
 }
 
 TEST_F(InstrumentsScene_SharedPartTreeItemTests, CanDragChildOut_NotLastInstrument)

@@ -134,7 +134,7 @@ private:
 };
 }
 
-TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_TopStaff)
+TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init)
 {
     // [WHEN] The row of the top staff's markings is built
     m_item->init(staff(0), {});
@@ -149,10 +149,7 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_TopStaff)
     EXPECT_FALSE(m_item->isSelectable());
     EXPECT_FALSE(m_item->isRemovable());
     EXPECT_FALSE(m_item->canAcceptDrop(m_item, LayoutPanelItemType::ON_ITEM_TOP_HALF));
-}
 
-TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_OtherStaff)
-{
     // [WHEN] The row of the second staff's markings is built
     m_item->init(staff(1), {});
 
@@ -161,20 +158,6 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Init_OtherStaff)
     EXPECT_TRUE(m_item->isSelectable());
     EXPECT_TRUE(m_item->isRemovable());
     EXPECT_TRUE(m_item->canAcceptDrop(m_item, LayoutPanelItemType::ON_ITEM_TOP_HALF));
-}
-
-TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, SetStaff_None)
-{
-    // [GIVEN] A markings row
-    m_item->init(staff(1), {});
-
-    // [WHEN] Its staff is cleared
-    m_item->setStaff(nullptr);
-
-    // [THEN] The row has no staff
-    EXPECT_EQ(m_item->staff(), nullptr);
-    EXPECT_EQ(m_item->id(), ID());
-    EXPECT_TRUE(m_item->staffId().isEmpty());
 }
 
 TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, CollectRemoval_Markings)
@@ -251,30 +234,46 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, Title_AllHidden)
     EXPECT_TRUE(m_item->settingsEnabled());
 }
 
-TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_AddElement)
+TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_AddAndRemoveElement)
 {
     // [GIVEN] A row of the top staff with a tempo marking
     m_item->init(staff(0), { group({ addTempo(staff(0)) }) });
 
     // [WHEN] A system text is added to the top staff
-    sendChanges(changes(addSystemText(staff(0)), CommandType::AddElement));
+    SystemText* text = addSystemText(staff(0));
+    sendChanges(changes(text, CommandType::AddElement));
 
     // [THEN] The row lists it
     EXPECT_EQ(m_item->title(), QString("Tempo(s) & system text(s)"));
+
+    // [WHEN] The system text is removed
+    sendChanges(changes(text, CommandType::RemoveElement));
+
+    // [THEN] The row lists only the tempo marking
+    EXPECT_EQ(m_item->title(), QString("Tempo(s)"));
 }
 
-TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_AddElementToEmptyRow)
+TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_AddAndRemoveOnlyElement)
 {
     // [GIVEN] A row of the top staff without markings
     m_item->init(staff(0), {});
 
     // [WHEN] A tempo marking is added to the top staff
-    sendChanges(changes(addTempo(staff(0)), CommandType::AddElement));
+    TempoText* tempo = addTempo(staff(0));
+    sendChanges(changes(tempo, CommandType::AddElement));
 
     // [THEN] The row is named after it, and is shown
     EXPECT_EQ(m_item->title(), QString("Tempo(s)"));
     EXPECT_TRUE(m_item->isVisible());
     EXPECT_TRUE(m_item->settingsEnabled());
+
+    // [WHEN] The tempo marking is removed
+    sendChanges(changes(tempo, CommandType::RemoveElement));
+
+    // [THEN] The row has no markings left
+    EXPECT_EQ(m_item->title(), QString("System markings"));
+    EXPECT_FALSE(m_item->isVisible());
+    EXPECT_FALSE(m_item->settingsEnabled());
 }
 
 TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_AddIgnoredElements)
@@ -317,34 +316,6 @@ TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_OutsideC
 
     // [THEN] The row doesn't change
     EXPECT_EQ(m_item->title(), QString("Tempo(s)"));
-}
-
-TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_RemoveElement)
-{
-    // [GIVEN] A row of the top staff with a tempo marking and a system text
-    SystemText* text = addSystemText(staff(0));
-    m_item->init(staff(0), { group({ addTempo(staff(0)) }), group({ text }) });
-
-    // [WHEN] The system text is removed
-    sendChanges(changes(text, CommandType::RemoveElement));
-
-    // [THEN] The row lists only the tempo marking
-    EXPECT_EQ(m_item->title(), QString("Tempo(s)"));
-}
-
-TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_RemoveLastElement)
-{
-    // [GIVEN] A row of the top staff with a tempo marking
-    TempoText* tempo = addTempo(staff(0));
-    m_item->init(staff(0), { group({ tempo }) });
-
-    // [WHEN] The tempo marking is removed
-    sendChanges(changes(tempo, CommandType::RemoveElement));
-
-    // [THEN] The row has no markings left
-    EXPECT_EQ(m_item->title(), QString("System markings"));
-    EXPECT_FALSE(m_item->isVisible());
-    EXPECT_FALSE(m_item->settingsEnabled());
 }
 
 TEST_F(InstrumentsScene_SystemObjectsLayerTreeItemTests, OnScoreChanged_HideElement)

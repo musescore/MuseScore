@@ -41,12 +41,18 @@ LayoutPanelGroupedRowDelegate {
 
         title: root.item?.title ?? ""
         isItemVisible: root.isInCombinedGroup ? Boolean(root.item?.parentItem?.isVisible) : Boolean(root.item?.isVisible)
-        linkLines: staffControls.staff?.linkLines ?? ({})
         linkDescription: staffControls.staff?.linkDescription ?? ""
         canChangeVisibility: !root.isInCombinedGroup
 
         navigationPanel: root.navigationPanel
         navigationRow: root.row
+
+        linkIndicator: {
+            const part = staffControls.staff?.parentItem as PartTreeItem
+            const hoveredStaff = root.rowContext.hoveredItem as StaffTreeItem
+            const hoveredGroupIndicators = part?.linkIndicators[hoveredStaff?.id]
+            return hoveredGroupIndicators?.[staffControls.staff?.id] ?? staffControls.staff?.linkIndicator ?? {}
+        }
 
         onVisibilityToggled: function(visible) {
             root.rowContext.visibilityRequested(root, visible)

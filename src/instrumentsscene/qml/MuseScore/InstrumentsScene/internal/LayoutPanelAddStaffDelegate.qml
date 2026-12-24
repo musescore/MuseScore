@@ -23,21 +23,31 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
+
+import Muse.Ui
+import Muse.UiComponents
 
 import MuseScore.InstrumentsScene
 
 LayoutPanelGroupedRowDelegate {
     id: root
 
-    content: LayoutPanelAddStaffButton {
-        text: root.item?.title || ""
-        isInCombinedGroup: root.isInCombinedGroup
-        isSelected: root.isSelected
+    isClickable: true
+    bottomRadius: root.rowContext.contentRadius
 
-        navigation.panel: root.navigationPanel
-        navigation.row: root.row
+    onClicked: {
+        root.item.appendNewItem()
+    }
 
-        bottomRadius: root.rowContext.contentRadius
+    FlatButton {
+        // Past the row's eye and expand buttons
+        Layout.leftMargin: 2 * ui.theme.defaultButtonSize + 6 + (root.isInCombinedGroup ? ui.theme.defaultButtonSize / 2 : 0)
+        Layout.preferredHeight: 24
+
+        icon: IconCode.PLUS
+        text: root.item?.title ?? ""
+        orientation: Qt.Horizontal
 
         onClicked: {
             root.item.appendNewItem()

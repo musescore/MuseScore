@@ -33,22 +33,27 @@ LayoutPanelGroupedRowDelegate {
     id: root
 
     property bool isStaveSharingEnabled: false
+    property var menuItems: []
 
     signal combinedRequested(bool combined)
-    signal ungroupRequested()
+    signal menuItemTriggered(string itemId)
     signal menuOpenedChanged(bool opened)
 
     topInset: root.rowContext.groupPadding
     bottomInset: root.rowContext.groupPadding + (root.expanded ? 0 : root.rowContext.itemSpacing)
 
     // Where the dragged group will land, the size of the collapsed group
-    dragPlaceholder: Rectangle {
-        radius: root.rowContext.groupRadius
-        color: "transparent"
-        border.width: root.rowContext.dropOutlineWidth
-        border.color: ui.theme.accentColor
+    dragPlaceholder: Item {
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -root.rowContext.groupPadding
+
+            radius: root.rowContext.groupRadius
+            color: "transparent"
+            border.width: root.rowContext.dropOutlineWidth
+            border.color: ui.theme.accentColor
+        }
     }
-    dragPlaceholderMargins: -root.rowContext.groupPadding
 
     // The group's background shows the header's state
     hasContentBackground: false
@@ -70,7 +75,7 @@ LayoutPanelGroupedRowDelegate {
 
         // An uncombined group can't collapse: its chevron is disabled
         isEnabled: prv.isCombined
-        isExpanded: root.expanded && prv.isCombined
+        isExpanded: root.expanded
 
         navigationPanel: root.navigationPanel
         navigationRow: root.row
@@ -101,9 +106,7 @@ LayoutPanelGroupedRowDelegate {
         navigation.row: root.row
 
         onClicked: {
-            groupMenu.toggleOpened([
-                { id: "ungroup-instruments", title: qsTrc("layoutpanel", "Ungroup instruments") }
-            ])
+            groupMenu.toggleOpened(root.menuItems)
         }
 
         StyledMenuLoader {
@@ -117,9 +120,7 @@ LayoutPanelGroupedRowDelegate {
             }
 
             onHandleMenuItem: function(itemId) {
-                if (itemId === "ungroup-instruments") {
-                    root.ungroupRequested()
-                }
+                root.menuItemTriggered(itemId)
             }
         }
     }

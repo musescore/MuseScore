@@ -62,11 +62,7 @@ LayoutPanelRowDelegate {
         readonly property bool joinsBelow: prv.joinsAbove || root.expanded
         readonly property bool isCardBottom: !root.expanded && (root.item === prv.part || Boolean(root.item?.isLastChild))
 
-        // A dragged header leaves its group, a dragged part keeps it
-        readonly property AbstractLayoutPanelTreeItem groupHeader: {
-            const header = prv.part?.sharedGroupHeader ?? null
-            return root.isDragged && header === root.item ? null : header
-        }
+        readonly property AbstractLayoutPanelTreeItem groupHeader: prv.part?.sharedGroupHeader ?? null
 
         readonly property bool isInGroup: Boolean(prv.groupHeader)
         readonly property bool isGroupTop: prv.isInGroup && root.item === prv.groupHeader
@@ -82,7 +78,8 @@ LayoutPanelRowDelegate {
         readonly property bool isDropTarget: prv.isInGroup && root.rowContext.dropTarget === prv.groupHeader
     }
 
-    background: prv.isInGroup ? groupBoxComp : null
+    // A dragged header shows only its placeholder, a dragged part keeps its group box
+    background: prv.isInGroup && !(root.isDragPlaceholder && prv.isGroupTop) ? groupBoxComp : null
 
     Component {
         id: groupBoxComp

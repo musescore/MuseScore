@@ -84,7 +84,6 @@ Rectangle {
         anchors.fill: parent
 
         readonly property int sideMargin: 12
-        readonly property int listPadding: 8
         spacing: 8
 
         StyledTextLabel {
@@ -201,8 +200,9 @@ Rectangle {
             id: showOtherInstrumentsButton
 
             Layout.fillWidth: true
-            Layout.leftMargin: contentColumn.listPadding
-            Layout.rightMargin: contentColumn.listPadding
+            Layout.topMargin: -4 // the last row's bottom inset is already 8
+            Layout.leftMargin: contentColumn.sideMargin
+            Layout.rightMargin: contentColumn.sideMargin
 
             visible: treeModel.hasHiddenOtherInstruments
 

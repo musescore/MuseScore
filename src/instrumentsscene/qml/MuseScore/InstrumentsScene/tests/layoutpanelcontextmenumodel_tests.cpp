@@ -108,6 +108,22 @@ protected:
         return m_model->items().front();
     }
 
+    using OrderItems = std::vector<std::pair<QString, bool> >;
+
+    OrderItems orderItems() const
+    {
+        const MenuItemList orders = orderingMenu()->subitems();
+
+        OrderItems result;
+        result.reserve(orders.size());
+
+        for (const MenuItem* item : orders) {
+            result.emplace_back(item->translatedTitle(), item->checked());
+        }
+
+        return result;
+    }
+
     LayoutPanelContextMenuModel* m_model = nullptr;
 
     std::shared_ptr<mu::project::ProjectSessionMock> m_session;
@@ -151,17 +167,7 @@ TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, Load_MainScore)
     EXPECT_EQ(items.at(3)->translatedTitle(), QString("Expand all instruments"));
 
     // [THEN] The orders are listed with "Custom" last, and the score's order is checked
-    const MenuItemList orders = items.at(0)->subitems();
-    ASSERT_EQ(orders.size(), 3);
-
-    EXPECT_EQ(orders.at(0)->translatedTitle(), QString("Orchestral"));
-    EXPECT_TRUE(orders.at(0)->checked());
-
-    EXPECT_EQ(orders.at(1)->translatedTitle(), QString("Choral"));
-    EXPECT_FALSE(orders.at(1)->checked());
-
-    EXPECT_EQ(orders.at(2)->translatedTitle(), QString("Custom"));
-    EXPECT_FALSE(orders.at(2)->checked());
+    EXPECT_EQ(orderItems(), (OrderItems { { "Orchestral", true }, { "Choral", false }, { "Custom", false } }));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, Load_PartScore)
@@ -198,11 +204,7 @@ TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, Load_CustomOrderInRepo
     m_model->load();
 
     // [THEN] "Custom" is listed once, last
-    const MenuItemList orders = orderingMenu()->subitems();
-    ASSERT_EQ(orders.size(), 3);
-
-    EXPECT_EQ(orders.at(2)->translatedTitle(), QString("Custom"));
-    EXPECT_FALSE(orders.at(2)->checked());
+    EXPECT_EQ(orderItems(), (OrderItems { { "Orchestral", true }, { "Choral", false }, { "Custom", false } }));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, Load_ScoreOrderNotInRepository)
@@ -214,20 +216,7 @@ TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, Load_ScoreOrderNotInRe
     m_model->load();
 
     // [THEN] The score's order is listed after "Custom", and is the only one checked
-    const MenuItemList orders = orderingMenu()->subitems();
-    ASSERT_EQ(orders.size(), 4);
-
-    EXPECT_EQ(orders.at(0)->translatedTitle(), QString("Orchestral"));
-    EXPECT_FALSE(orders.at(0)->checked());
-
-    EXPECT_EQ(orders.at(1)->translatedTitle(), QString("Choral"));
-    EXPECT_FALSE(orders.at(1)->checked());
-
-    EXPECT_EQ(orders.at(2)->translatedTitle(), QString("Custom"));
-    EXPECT_FALSE(orders.at(2)->checked());
-
-    EXPECT_EQ(orders.at(3)->translatedTitle(), QString("Band"));
-    EXPECT_TRUE(orders.at(3)->checked());
+    EXPECT_EQ(orderItems(), (OrderItems { { "Orchestral", false }, { "Choral", false }, { "Custom", false }, { "Band", true } }));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, Load_CustomizedScoreOrder)
@@ -239,20 +228,8 @@ TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, Load_CustomizedScoreOr
     m_model->load();
 
     // [THEN] The customized order follows the orchestral order, and is checked instead of it
-    const MenuItemList orders = orderingMenu()->subitems();
-    ASSERT_EQ(orders.size(), 4);
-
-    EXPECT_EQ(orders.at(0)->translatedTitle(), QString("Orchestral"));
-    EXPECT_FALSE(orders.at(0)->checked());
-
-    EXPECT_EQ(orders.at(1)->translatedTitle(), QString("Orchestral (Customized)"));
-    EXPECT_TRUE(orders.at(1)->checked());
-
-    EXPECT_EQ(orders.at(2)->translatedTitle(), QString("Choral"));
-    EXPECT_FALSE(orders.at(2)->checked());
-
-    EXPECT_EQ(orders.at(3)->translatedTitle(), QString("Custom"));
-    EXPECT_FALSE(orders.at(3)->checked());
+    EXPECT_EQ(orderItems(), (OrderItems {
+        { "Orchestral", false }, { "Orchestral (Customized)", true }, { "Choral", false }, { "Custom", false } }));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, CurrentNotationChanged)
@@ -278,17 +255,7 @@ TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, ScoreOrderChanged)
     m_scoreOrderChanged.notify();
 
     // [THEN] Only the choral order is checked
-    const MenuItemList orders = orderingMenu()->subitems();
-    ASSERT_EQ(orders.size(), 3);
-
-    EXPECT_EQ(orders.at(0)->translatedTitle(), QString("Orchestral"));
-    EXPECT_FALSE(orders.at(0)->checked());
-
-    EXPECT_EQ(orders.at(1)->translatedTitle(), QString("Choral"));
-    EXPECT_TRUE(orders.at(1)->checked());
-
-    EXPECT_EQ(orders.at(2)->translatedTitle(), QString("Custom"));
-    EXPECT_FALSE(orders.at(2)->checked());
+    EXPECT_EQ(orderItems(), (OrderItems { { "Orchestral", false }, { "Choral", true }, { "Custom", false } }));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, HandleMenuItem_Order)
@@ -303,17 +270,7 @@ TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, HandleMenuItem_Order)
     m_model->handleMenuItem("choral");
 
     // [THEN] Only the choral order is checked
-    const MenuItemList orders = orderingMenu()->subitems();
-    ASSERT_EQ(orders.size(), 3);
-
-    EXPECT_EQ(orders.at(0)->translatedTitle(), QString("Orchestral"));
-    EXPECT_FALSE(orders.at(0)->checked());
-
-    EXPECT_EQ(orders.at(1)->translatedTitle(), QString("Choral"));
-    EXPECT_TRUE(orders.at(1)->checked());
-
-    EXPECT_EQ(orders.at(2)->translatedTitle(), QString("Custom"));
-    EXPECT_FALSE(orders.at(2)->checked());
+    EXPECT_EQ(orderItems(), (OrderItems { { "Orchestral", false }, { "Choral", true }, { "Custom", false } }));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelContextMenuModelTests, HandleMenuItem_ExpandCollapseAll)

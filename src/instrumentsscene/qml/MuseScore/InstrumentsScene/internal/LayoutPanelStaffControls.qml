@@ -33,7 +33,7 @@ RowLayout {
 
     property string title: ""
     property bool isItemVisible: false
-    property var linkLines: ({})
+    property var linkIndicator: ({})
     property string linkDescription: ""
     required property bool canChangeVisibility
 
@@ -70,7 +70,7 @@ RowLayout {
         Loader {
             anchors.fill: linkCell
 
-            active: Boolean(root.linkLines.up || root.linkLines.down || root.linkLines.showsIcon)
+            active: Boolean(root.linkIndicator.up || root.linkIndicator.down || root.linkIndicator.showsIcon)
 
             sourceComponent: Item {
                 id: linkContent
@@ -79,9 +79,9 @@ RowLayout {
                     anchors.horizontalCenter: linkContent.horizontalCenter
                     y: 0
                     width: 1
-                    height: linkCell.height / 2 - (root.linkLines.showsIcon ? linkCell.iconGap : 0)
+                    height: linkCell.height / 2 - (root.linkIndicator.showsIcon ? linkCell.iconGap : 0)
 
-                    visible: root.linkLines.up ?? false
+                    visible: root.linkIndicator.up ?? false
                     color: ui.theme.fontPrimaryColor
                     opacity: 0.5
                 }
@@ -90,11 +90,11 @@ RowLayout {
                     id: lineDown
 
                     anchors.horizontalCenter: linkContent.horizontalCenter
-                    y: linkCell.height / 2 + (root.linkLines.showsIcon ? linkCell.iconGap : 0)
+                    y: linkCell.height / 2 + (root.linkIndicator.showsIcon ? linkCell.iconGap : 0)
                     width: 1
                     height: linkCell.height - lineDown.y
 
-                    visible: root.linkLines.down ?? false
+                    visible: root.linkIndicator.down ?? false
                     color: ui.theme.fontPrimaryColor
                     opacity: 0.5
                 }
@@ -104,8 +104,8 @@ RowLayout {
 
                     anchors.fill: linkContent
 
-                    visible: root.linkLines.showsIcon ?? false
-                    opacity: root.linkLines.dimmed ? 0.3 : 1
+                    visible: root.linkIndicator.showsIcon ?? false
+                    opacity: root.linkIndicator.dimmed ? 0.3 : 1
 
                     objectName: "LinkBtn"
                     navigation.panel: root.navigationPanel

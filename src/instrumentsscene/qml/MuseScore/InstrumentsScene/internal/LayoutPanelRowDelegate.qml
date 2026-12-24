@@ -30,12 +30,13 @@ import Muse.UiComponents
 
 import MuseScore.InstrumentsScene
 
-DropArea {
+Item {
     id: root
 
     required property int row
     required property bool expanded
     required property bool hasChildren
+    required property bool isDragged
     required property AbstractLayoutPanelTreeItem item
     required property LayoutPanelRowContext rowContext
 
@@ -51,8 +52,9 @@ DropArea {
     property real contentPadding: 0
     property alias contentSpacing: contentRow.spacing
 
-    // Takes drops and navigation
+    // Takes navigation and hover
     property bool isInteractive: true
+    property bool isClickable: root.isSelectable
 
     property bool hasContentBackground: true
     property color contentBackgroundColor: ui.theme.backgroundPrimaryColor
@@ -71,12 +73,13 @@ DropArea {
         border.width: root.rowContext.dropOutlineWidth
         border.color: ui.theme.accentColor
     }
-    property real dragPlaceholderMargins: 0
+
+    // Stands in for the dragged row in the list: content hidden
+    property bool isDragPlaceholder: root.isDragged
 
     readonly property alias isPooled: prv.isPooled
     readonly property bool isSelectable: Boolean(root.item?.isSelectable)
     readonly property bool isSelected: Boolean(root.item?.isSelected)
-    readonly property bool isDragged: root.isInteractive && Boolean(root.item) && root.item === root.rowContext.draggedItem
     readonly property bool isSettingsOpened: root.isInteractive && Boolean(root.item) && root.item === root.rowContext.settingsItem
 
     // Shows the row's settings button
@@ -84,26 +87,13 @@ DropArea {
 
     readonly property NavigationPanel navigationPanel: root.isInteractive ? root.rowContext.navigationPanel : null
 
+    signal clicked()
+
     function contentContains(position) {
         return contentRow.contains(contentRow.mapFromItem(root, position))
     }
 
     implicitHeight: root.topInset + root.rowContext.contentHeight + root.bottomInset
-
-    // Not enabled: false, it would grey out the drag preview's controls
-    keys: root.isInteractive ? [] : ["none"]
-
-    Keys.onShortcutOverride: function(event) {
-        switch (event.key) {
-        case Qt.Key_Backspace:
-        case Qt.Key_Delete:
-            event.accepted = true
-            root.rowContext.removeSelectedRowsRequested()
-            break
-        default:
-            break
-        }
-    }
 
     QtObject {
         id: prv
@@ -114,21 +104,7 @@ DropArea {
         readonly property bool isPressed: Boolean(contentLoader.item?.mouseArea.pressed)
         readonly property bool isHovered: root.isInteractive && Boolean(root.item) && root.item === root.rowContext.hoveredItem
 
-        readonly property bool usesRowHighlight: root.hasContentBackground && root.isSelectable
-
-        function dropPosition(drag) {
-            if (drag.y >= root.dropTargetHeight) {
-                return LayoutPanelItemType.BELOW_ITEM
-            }
-
-            return drag.y < root.dropTargetHeight / 2 ? LayoutPanelItemType.ON_ITEM_TOP_HALF : LayoutPanelItemType.ON_ITEM_BOTTOM_HALF
-        }
-    }
-
-    // The gaps around the content
-    MouseArea {
-        anchors.fill: parent
-        onClicked: root.rowContext.clearSelectionRequested()
+        readonly property bool usesRowHighlight: root.hasContentBackground && root.isClickable
     }
 
     Loader {
@@ -140,9 +116,9 @@ DropArea {
     // Rows are moved live, so the placeholder follows the drag
     Loader {
         anchors.fill: contentRow
-        anchors.margins: root.dragPlaceholderMargins - root.contentPadding
+        anchors.margins: -root.contentPadding
 
-        active: root.isDragged && !root.rowContext.dropTarget
+        active: root.isDragPlaceholder && !root.rowContext.dropTarget
         visible: !prv.isPooled
 
         sourceComponent: root.dragPlaceholder
@@ -179,11 +155,14 @@ DropArea {
                 if (root.isSelectable) {
                     root.rowContext.selectRequested(root, false)
                 }
+
+                root.clicked()
             }
 
             mouseArea.propagateComposedEvents: true
 
-            mouseArea.acceptedButtons: root.isSelectable ? Qt.LeftButton | Qt.RightButton : Qt.NoButton
+            mouseArea.acceptedButtons: root.isSelectable ? Qt.LeftButton | Qt.RightButton
+                                                         : root.isClickable ? Qt.LeftButton : Qt.NoButton
             mouseArea.onClicked: function(mouse) {
                 if (mouse.button === Qt.RightButton) {
                     const pos = control.mouseArea.mapToItem(root, mouse.x, mouse.y)
@@ -194,6 +173,8 @@ DropArea {
                 if (root.isSelectable) {
                     root.rowContext.selectRequested(root, mouse.modifiers === Qt.ShiftModifier)
                 }
+
+                root.clicked()
             }
             mouseArea.onDoubleClicked: function(mouse) {
                 if (mouse.button === Qt.LeftButton && root.hasChildren) {
@@ -289,22 +270,10 @@ DropArea {
         width: root.width - 2 * (root.sideInset + root.contentPadding)
         height: root.height - root.topInset - root.bottomInset - 2 * root.contentPadding
 
-        opacity: root.isDragged ? 0 : 1
+        opacity: root.isDragPlaceholder ? 0 : 1
         visible: !prv.isPooled
 
         spacing: 2
-    }
-
-    onEntered: function(drag) {
-        root.rowContext.dragMoved(root, prv.dropPosition(drag))
-    }
-
-    onPositionChanged: function(drag) {
-        root.rowContext.dragMoved(root, prv.dropPosition(drag))
-    }
-
-    onExited: {
-        root.rowContext.dragLeft(root)
     }
 
     TableView.onPooled: {

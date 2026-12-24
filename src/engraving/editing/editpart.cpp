@@ -577,7 +577,15 @@ void EditPart::removeParts(Transaction& tx, Score* score, const std::vector<Part
         return;
     }
 
+    std::set<String> removedIds;
+    for (const Part* part : parts) {
+        if (!part->isSharedPart()) {
+            removedIds.insert(part->instrument()->id());
+        }
+    }
+
     doRemoveParts(tx, score, parts);
+    renumberInstruments(tx, score, removedIds);
 
     if (score->isMaster()) {
         deleteExcerptsOfParts(tx, score->masterScore(), parts);
@@ -1602,7 +1610,14 @@ std::vector<Part*> EditPart::insertNewParts(Transaction& tx, Score* score, const
         insertionTemplates.push_back(tablatureOnly ? tablatureTemplate : entry.instrumentTemplate);
     }
 
-    const std::vector<int> numbers = resolveInstrumentNumbers(entries, insertionTemplates);
+    std::set<String> insertedIds;
+    for (const InstrumentTemplate* templ : insertionTemplates) {
+        if (templ) {
+            insertedIds.insert(templ->id);
+        }
+    }
+
+    const std::vector<int> numbers = resolveInstrumentNumbers(entries, insertionTemplates, insertedIds);
 
     for (size_t i = 0; i < entries.size(); ++i) {
         const PartEntry& entry = entries[i];
@@ -1630,10 +1645,36 @@ std::vector<Part*> EditPart::insertNewParts(Transaction& tx, Score* score, const
     return newParts;
 }
 
-std::vector<int> EditPart::resolveInstrumentNumbers(const std::vector<PartEntry>& entries,
-                                                    const std::vector<const InstrumentTemplate*>& insertionTemplates)
+void EditPart::renumberInstruments(Transaction& tx, Score* score, const std::set<String>& instrumentIds)
 {
-    // Kinds with an instrument being added are numbered in their (new) order, unless there's only one. Shared staves
+    if (instrumentIds.empty()) {
+        return;
+    }
+
+    std::vector<PartEntry> entries;
+    entries.reserve(score->parts().size());
+    for (Part* part : score->parts()) {
+        entries.push_back(PartEntry { .part = part });
+    }
+
+    const std::vector<const InstrumentTemplate*> noTemplates(entries.size(), nullptr);
+    const std::vector<int> numbers = resolveInstrumentNumbers(entries, noTemplates, instrumentIds);
+
+    for (size_t i = 0; i < entries.size(); ++i) {
+        Part* part = entries.at(i).part;
+        const int number = numbers.at(i);
+
+        if (number >= 0 && part->number() != number) {
+            setInstrumentNumber(tx, score, part, Part::MAIN_INSTRUMENT_TICK, number);
+        }
+    }
+}
+
+std::vector<int> EditPart::resolveInstrumentNumbers(const std::vector<PartEntry>& entries,
+                                                    const std::vector<const InstrumentTemplate*>& insertionTemplates,
+                                                    const std::set<String>& renumberedIds)
+{
+    // Kinds in renumberedIds are numbered in their (new) order, unless there's only one. Shared staves
     // and instruments numbered in their name (e.g. "Violins 1") aren't numbered, though the latter still count.
     // Returns the number for each instrument, or -1 to leave it as it is
     struct Counter {
@@ -1642,10 +1683,8 @@ std::vector<int> EditPart::resolveInstrumentNumbers(const std::vector<PartEntry>
     };
 
     std::map<String, Counter> counters;
-    for (const InstrumentTemplate* templ : insertionTemplates) {
-        if (templ) {
-            counters.try_emplace(templ->id);
-        }
+    for (const String& id : renumberedIds) {
+        counters.try_emplace(id);
     }
 
     std::vector<int> numbers;

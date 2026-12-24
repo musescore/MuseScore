@@ -110,7 +110,7 @@ void PartTreeItem::onChildrenChanged()
 {
     for (AbstractLayoutPanelTreeItem* child : childItems()) {
         if (child->type() == LayoutPanelItemType::STAFF) {
-            connect(child, &AbstractLayoutPanelTreeItem::isSelectedChanged, this, &PartTreeItem::updateLinkLines,
+            connect(child, &AbstractLayoutPanelTreeItem::isSelectedChanged, this, qOverload<>(&PartTreeItem::updateStaffLinkIndicators),
                     Qt::UniqueConnection);
         }
     }
@@ -322,69 +322,82 @@ void PartTreeItem::updateStaffLinks()
         row.item->setLinkedStaffTitles(linkedTitles);
     }
 
-    updateLinkLines();
-}
-
-QString PartTreeItem::hoveredStaffId() const
-{
-    return m_hoveredStaffId.isValid() ? m_hoveredStaffId.toQString() : QString();
-}
-
-void PartTreeItem::setHoveredStaffId(const QString& staffId)
-{
-    const ID id(staffId);
-    if (m_hoveredStaffId == id) {
-        return;
-    }
-
-    m_hoveredStaffId = id;
-    emit hoveredStaffIdChanged();
-    updateLinkLines();
-}
-
-void PartTreeItem::updateLinkLines()
-{
-    const std::vector<StaffRow> rows = staffRows();
-
-    const LinkedObjects* hoveredLinks = nullptr;
-    const LinkedObjects* selectedLinks = nullptr;
-    for (const StaffRow& row : rows) {
-        if (!row.item->isLinked()) {
+    QVariantMap linkIndicators;
+    for (auto it = linkGroups.cbegin(); it != linkGroups.cend(); ++it) {
+        if (it.value().size() < 2) { // a line needs two linked staves in this part
             continue;
         }
 
-        if (!hoveredLinks && row.item->id() == m_hoveredStaffId) {
-            hoveredLinks = row.links;
+        const std::vector<LinkIndicator> indicators = staffLinkIndicators(rows, it.key());
+        QVariantMap groupIndicators;
+        for (size_t i = 0; i < rows.size(); ++i) {
+            groupIndicators.insert(rows.at(i).item->id().toQString(), indicators.at(i).toMap());
         }
 
-        if (!selectedLinks && row.item->isSelected()) {
-            selectedLinks = row.links;
+        for (const StaffTreeItem* staff : it.value()) {
+            linkIndicators.insert(staff->id().toQString(), groupIndicators);
         }
     }
 
-    const LinkedObjects* activeLinks = hoveredLinks ? hoveredLinks : selectedLinks;
-
-    auto isActive = [activeLinks](const StaffRow& row) {
-        return activeLinks && row.links == activeLinks;
-    };
-
-    const auto first = std::find_if(rows.cbegin(), rows.cend(), isActive);
-    const auto last = std::find_if(rows.crbegin(), rows.crend(), isActive);
-    const int firstRow = first != rows.cend() ? static_cast<int>(std::distance(rows.cbegin(), first)) : -1;
-    const int lastRow = last != rows.crend() ? static_cast<int>(std::distance(last, rows.crend())) - 1 : -1;
-
-    for (int i = 0; i < static_cast<int>(rows.size()); ++i) {
-        StaffTreeItem* staffItem = rows[i].item;
-        const bool isConnected = isActive(rows[i]);
-
-        StaffTreeItem::LinkLines lines;
-        lines.up = firstRow >= 0 && i > firstRow && i <= lastRow;
-        lines.down = firstRow >= 0 && i >= firstRow && i < lastRow;
-        lines.showsIcon = staffItem->isLinked() && (isConnected || !lines.up || !lines.down);
-        lines.dimmed = activeLinks && !isConnected;
-
-        staffItem->setLinkLines(lines);
+    if (m_linkIndicators != linkIndicators) {
+        m_linkIndicators = linkIndicators;
+        emit linkIndicatorsChanged();
     }
+
+    updateStaffLinkIndicators(rows);
+}
+
+QVariantMap PartTreeItem::linkIndicators() const
+{
+    return m_linkIndicators;
+}
+
+void PartTreeItem::updateStaffLinkIndicators()
+{
+    updateStaffLinkIndicators(staffRows());
+}
+
+void PartTreeItem::updateStaffLinkIndicators(const std::vector<StaffRow>& rows)
+{
+    const auto selected = std::find_if(rows.cbegin(), rows.cend(), [](const StaffRow& row) {
+        return row.item->isLinked() && row.item->isSelected();
+    });
+    const LinkedObjects* selectedLinks = selected != rows.cend() ? selected->links : nullptr;
+
+    const std::vector<LinkIndicator> indicators = staffLinkIndicators(rows, selectedLinks);
+    for (size_t i = 0; i < rows.size(); ++i) {
+        rows.at(i).item->setLinkIndicator(indicators.at(i));
+    }
+}
+
+std::vector<LinkIndicator> PartTreeItem::staffLinkIndicators(const std::vector<StaffRow>& rows, const LinkedObjects* activeLinks)
+{
+    size_t firstRow = rows.size();
+    size_t lastRow = 0;
+    for (size_t i = 0; i < rows.size(); ++i) {
+        if (activeLinks && rows.at(i).links == activeLinks) {
+            firstRow = std::min(firstRow, i);
+            lastRow = i;
+        }
+    }
+
+    std::vector<LinkIndicator> indicators;
+    indicators.reserve(rows.size());
+
+    for (size_t i = 0; i < rows.size(); ++i) {
+        const bool isConnected = activeLinks && rows.at(i).links == activeLinks;
+        const bool up = i > firstRow && i <= lastRow;
+        const bool down = i >= firstRow && i < lastRow;
+
+        indicators.push_back(LinkIndicator {
+            .up = up,
+            .down = down,
+            .showsIcon = rows.at(i).item->isLinked() && (isConnected || !up || !down),
+            .dimmed = activeLinks && !isConnected,
+        });
+    }
+
+    return indicators;
 }
 
 QString PartTreeItem::instrumentId() const

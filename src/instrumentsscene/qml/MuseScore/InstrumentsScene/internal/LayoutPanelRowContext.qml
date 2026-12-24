@@ -34,7 +34,6 @@ QtObject {
     required property NavigationPanel navigationPanel
     required property int sideMargin
 
-    property AbstractLayoutPanelTreeItem draggedItem: null
     property AbstractLayoutPanelTreeItem dropTarget: null
 
     // Not the rows' own hover: recycled rows only update it when the mouse moves
@@ -54,8 +53,6 @@ QtObject {
     signal rowReleased()
 
     signal selectRequested(LayoutPanelRowDelegate delegate, bool extend)
-    signal clearSelectionRequested()
-    signal removeSelectedRowsRequested()
 
     signal visibilityRequested(LayoutPanelRowDelegate delegate, bool visible)
     signal expandRequested(LayoutPanelRowDelegate delegate, bool expand)
@@ -64,7 +61,4 @@ QtObject {
     signal contextMenuRequested(LayoutPanelRowDelegate delegate, real x, real y)
 
     signal navigationActivated(LayoutPanelRowDelegate delegate, string name)
-
-    signal dragMoved(LayoutPanelRowDelegate delegate, int position)
-    signal dragLeft(LayoutPanelRowDelegate delegate)
 }

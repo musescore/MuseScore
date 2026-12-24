@@ -62,6 +62,7 @@ using namespace muse::uicomponents;
 static const QString REMOVE_MENU_ITEM_ID("remove");
 static const QString MOVE_TO_GROUP_MENU_ITEM_ID("move-to-group");
 static const QString NEW_GROUP_MENU_ITEM_ID("move-to-new-group");
+static const QString UNGROUP_MENU_ITEM_ID("ungroup-instruments");
 
 static const QString TREE_NAVIGATION_PANEL_NAME("LayoutPanelTree");
 
@@ -495,34 +496,35 @@ void LayoutPanelTreeModel::toggleStaveSharing(bool on)
     updateIsStaveSharingEnabled();
 }
 
-void LayoutPanelTreeModel::ungroupSharedGroup(const QString& sharedPartId)
+QVariantList LayoutPanelTreeModel::sharedGroupMenuItems() const
 {
-    INotationPartsPtr parts = m_masterNotation ? m_masterNotation->parts() : nullptr;
-    if (!parts) {
-        return;
-    }
-
-    parts->ungroupSharedPart(ID(sharedPartId));
+    return {
+        QVariantMap { { "id", UNGROUP_MENU_ITEM_ID }, { "title", muse::qtrc("layoutpanel", "Ungroup instruments") } }
+    };
 }
 
-void LayoutPanelTreeModel::setSelectedSharedGroupsCombined(bool combined)
+void LayoutPanelTreeModel::handleSharedGroupMenuItem(const QString& sharedPartId, const QString& itemId)
 {
-    const QModelIndexList selectedIndices = m_selectionModel->selectedIndexes();
-    for (const QModelIndex& index : selectedIndices) {
-        setSharedGroupCombined(index, combined);
+    if (itemId == UNGROUP_MENU_ITEM_ID) {
+        INotationPartsPtr parts = m_masterNotation ? m_masterNotation->parts() : nullptr;
+        if (parts) {
+            parts->ungroupSharedPart(ID(sharedPartId));
+        }
     }
 }
 
 void LayoutPanelTreeModel::setSharedGroupCombined(const QModelIndex& index, bool combined)
 {
-    const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-    if (!item) {
-        return;
-    }
+    for (const QModelIndex& affectedIndex : affectedIndexes(index)) {
+        const AbstractLayoutPanelTreeItem* item = modelIndexToItem(affectedIndex);
+        if (!item) {
+            continue;
+        }
 
-    setLoadingBlocked(true);
-    m_notation->parts()->setSharedPartEnabled(item->id(), combined);
-    setLoadingBlocked(false);
+        setLoadingBlocked(true);
+        m_notation->parts()->setSharedPartEnabled(item->id(), combined);
+        setLoadingBlocked(false);
+    }
 }
 
 void LayoutPanelTreeModel::toggleHideEmptyStaves(bool on)
@@ -660,7 +662,7 @@ void LayoutPanelTreeModel::moveSelectedRows(bool up)
 
 void LayoutPanelTreeModel::removeSelectedRows()
 {
-    if (!m_isRemovingAvailable) {
+    if (!m_isRemovingAvailable || isDragInProgress()) {
         return;
     }
 
@@ -682,7 +684,7 @@ void LayoutPanelTreeModel::removeSelectedRows()
     const int count = selectedIndexList.size();
 
     askAboutRemovingInstruments(count).onResolve(this, [this, persistentIndexes](bool remove) {
-        if (!remove || !m_isRemovingAvailable) {
+        if (!remove || !m_isRemovingAvailable || isDragInProgress()) {
             return;
         }
 
@@ -973,6 +975,7 @@ void LayoutPanelTreeModel::startActiveDrag(const QModelIndex& draggedIndex)
     m_dragStartRow = draggedIndex.row();
     m_dragStartParent = dragged ? dragged->parentItem() : nullptr;
     emit draggedIndexChanged();
+    emit dataChanged(draggedIndex, draggedIndex, { IsDraggedRole });
 
     if (wasExpanded) {
         notifyExpanded(dragged);
@@ -995,10 +998,24 @@ void LayoutPanelTreeModel::dragEnter(const QModelIndex& index, LayoutPanelItemTy
     queueDragHover();
 }
 
-void LayoutPanelTreeModel::dragLeave(const QModelIndex& index)
+void LayoutPanelTreeModel::dragMove(const QModelIndex& index, qreal y, qreal dropTargetHeight)
 {
-    // Enter and leave of neighbouring rows can come in either order
-    if (!m_draggedIndex.isValid() || m_dragHoverIndex != index) {
+    if (!index.isValid()) {
+        dragLeave();
+        return;
+    }
+
+    if (y >= dropTargetHeight) {
+        dragEnter(index, LayoutPanelItemType::BELOW_ITEM);
+        return;
+    }
+
+    dragEnter(index, y < dropTargetHeight / 2 ? LayoutPanelItemType::ON_ITEM_TOP_HALF : LayoutPanelItemType::ON_ITEM_BOTTOM_HALF);
+}
+
+void LayoutPanelTreeModel::dragLeave()
+{
+    if (!m_draggedIndex.isValid() || !m_dragHoverIndex.isValid()) {
         return;
     }
 
@@ -1013,10 +1030,16 @@ bool LayoutPanelTreeModel::isDragInProgress() const
 
 void LayoutPanelTreeModel::resetDrag()
 {
+    const QModelIndex dragged = m_draggedIndex;
+
     m_draggedIndex = QPersistentModelIndex();
     m_dragStartRow = -1;
     m_dragStartParent = nullptr;
     emit draggedIndexChanged();
+
+    if (dragged.isValid()) {
+        emit dataChanged(dragged, dragged, { IsDraggedRole });
+    }
 }
 
 void LayoutPanelTreeModel::queueDragHover()
@@ -1025,7 +1048,7 @@ void LayoutPanelTreeModel::queueDragHover()
         return;
     }
 
-    // Not from inside the rows' drop handlers: a live move rebuilds them
+    // Not from inside the drop handler: a live move rebuilds the rows
     m_isDragHoverPending = true;
     QMetaObject::invokeMethod(this, &LayoutPanelTreeModel::applyDragHover, Qt::QueuedConnection);
 }
@@ -1189,22 +1212,58 @@ void LayoutPanelTreeModel::endActiveDrag()
     updateSystemObjectLayers();
 }
 
-void LayoutPanelTreeModel::changeVisibilityOfSelectedRows(bool visible)
+bool LayoutPanelTreeModel::cancelActiveDrag()
 {
-    const QModelIndexList selectedIndexes = m_selectionModel->selectedIndexes();
-    for (const QModelIndex& index : selectedIndexes) {
-        changeVisibility(index, visible);
+    if (!isDragInProgress()) {
+        return false;
     }
+
+    m_isDragHoverPending = false;
+    setDropTarget(nullptr);
+
+    AbstractLayoutPanelTreeItem* item = draggedItem();
+    AbstractLayoutPanelTreeItem* startParent = m_dragStartParent;
+    const int startRow = m_dragStartRow;
+
+    // Before the move: the view's rows keep their old indexes until it rebuilds
+    resetDrag();
+
+    // Only the dragged row was moved live, and only in the panel
+    if (item) {
+        const int row = item->row();
+        const bool down = item->parentItem() == startParent && startRow > row;
+        moveItemRows(item->parentItem(), row, 1, startParent, down ? startRow + 1 : startRow);
+    }
+
+    updateRearrangementAvailability();
+
+    if (item && isExpanded(item)) {
+        notifyExpanded(item);
+    }
+
+    return true;
 }
 
 void LayoutPanelTreeModel::changeVisibility(const QModelIndex& index, bool visible)
 {
-    setLoadingBlocked(true);
+    for (const QModelIndex& affectedIndex : affectedIndexes(index)) {
+        setLoadingBlocked(true);
 
-    AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
-    item->setIsVisible(visible);
+        AbstractLayoutPanelTreeItem* item = modelIndexToItem(affectedIndex);
+        item->setIsVisible(visible);
 
-    setLoadingBlocked(false);
+        setLoadingBlocked(false);
+    }
+}
+
+QModelIndexList LayoutPanelTreeModel::affectedIndexes(const QModelIndex& index) const
+{
+    const AbstractLayoutPanelTreeItem* item = modelIndexToItem(index);
+    if (item && item->isSelected()) {
+        return m_selectionModel->selectedIndexes();
+    }
+
+    return { index };
 }
 
 void LayoutPanelTreeModel::setExpanded(const QModelIndex& index, bool expand)
@@ -1299,6 +1358,7 @@ QVariant LayoutPanelTreeModel::data(const QModelIndex& index, int role) const
     switch (role) {
     case ItemRole: return QVariant::fromValue<AbstractLayoutPanelTreeItem*>(item);
     case ItemTypeRole: return static_cast<int>(item->type());
+    case IsDraggedRole: return m_draggedIndex == index;
     }
 
     return QVariant();
@@ -1308,7 +1368,8 @@ QHash<int, QByteArray> LayoutPanelTreeModel::roleNames() const
 {
     static const QHash<int, QByteArray> roles {
         { ItemRole, "item" },
-        { ItemTypeRole, "itemType" }
+        { ItemTypeRole, "itemType" },
+        { IsDraggedRole, "isDragged" }
     };
 
     return roles;

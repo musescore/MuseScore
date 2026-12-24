@@ -205,6 +205,11 @@ protected:
         return static_cast<StaffTreeItem*>(m_partItem->childAtRow(row));
     }
 
+    static QString key(const StaffTreeItem* staff)
+    {
+        return staff->id().toQString();
+    }
+
     IDList childIds() const
     {
         IDList ids;
@@ -262,22 +267,19 @@ TEST_F(InstrumentsScene_PartTreeItemTests, Init_PartInScore)
     EXPECT_TRUE(m_partItem->settingsEnabled());
     EXPECT_FALSE(m_partItem->isAlwaysExpanded());
     EXPECT_TRUE(m_partItem->isRemovable());
-}
 
-TEST_F(InstrumentsScene_PartTreeItemTests, Init_HiddenPart)
-{
     // [GIVEN] A hidden instrument
-    Part* part = addPart();
-    part->setShow(false);
+    Part* hiddenPart = addPart();
+    hiddenPart->setShow(false);
 
-    // [THEN] Building the row doesn't change the score
+    // [THEN] Building its row doesn't change the score
     EXPECT_CALL(*m_parts, setPartVisible(_, _)).Times(0);
 
     // [WHEN] Its row is built
-    m_partItem = appendPartItem(part);
+    const PartTreeItem* hiddenItem = appendPartItem(hiddenPart);
 
     // [THEN] The row is hidden
-    EXPECT_FALSE(m_partItem->isVisible());
+    EXPECT_FALSE(hiddenItem->isVisible());
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, Init_PartMissingFromPartScore)
@@ -302,7 +304,7 @@ TEST_F(InstrumentsScene_PartTreeItemTests, Init_PartMissingFromPartScore)
     EXPECT_FALSE(m_partItem->isAlwaysExpanded());
 }
 
-TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_StaffUpAndDown)
+TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_Staff)
 {
     // [GIVEN] An instrument with three staves
     const Part* part = addPart(3);
@@ -319,6 +321,7 @@ TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_StaffUpAndDown)
     // [THEN] Each move is sent to the score
     EXPECT_CALL(*m_parts, reorderStaves(IDList { s1, s0, s2 }));
     EXPECT_CALL(*m_parts, reorderStaves(IDList { s0, s1, s2 }));
+    EXPECT_CALL(*m_parts, reorderStaves(IDList { s1, s2, s0 }));
 
     // [WHEN] The first staff is moved down by one row
     moveRow(0, 2);
@@ -331,26 +334,8 @@ TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_StaffUpAndDown)
 
     // [THEN] It's first again
     EXPECT_EQ(childIds(), (IDList { s0, s1, s2, ID() }));
-}
 
-TEST_F(InstrumentsScene_PartTreeItemTests, MoveChildren_StaffToEnd)
-{
-    // [GIVEN] An instrument with three staves
-    const Part* part = addPart(3);
-    const ID s0 = part->staff(0)->id();
-    const ID s1 = part->staff(1)->id();
-    const ID s2 = part->staff(2)->id();
-
-    m_partItem = appendPartItem(part);
-    appendStaffItem(part->staff(0));
-    appendStaffItem(part->staff(1));
-    appendStaffItem(part->staff(2));
-    appendAddStaffItem();
-
-    // [THEN] The first staff goes last
-    EXPECT_CALL(*m_parts, reorderStaves(IDList { s1, s2, s0 }));
-
-    // [WHEN] The first staff is dragged below the last one
+    // [WHEN] It's dragged below the last staff
     moveRow(0, 3);
 
     // [THEN] The "add staff" row stays last
@@ -657,7 +642,7 @@ TEST_F(InstrumentsScene_PartTreeItemTests, UpdateStaffLinks_NumbersFollowMoves)
     EXPECT_EQ(second->title(), name + " (2)");
 }
 
-TEST_F(InstrumentsScene_PartTreeItemTests, UpdateStaffLinks_LinkedStaves)
+TEST_F(InstrumentsScene_PartTreeItemTests, StaffLinks)
 {
     // [GIVEN] An instrument with three staves, the first and last linked
     const Part* part = addPart(3);
@@ -669,9 +654,9 @@ TEST_F(InstrumentsScene_PartTreeItemTests, UpdateStaffLinks_LinkedStaves)
     appendStaffItem(part->staff(1));
     appendStaffItem(part->staff(2));
 
-    const StaffTreeItem* first = staffItem(0);
-    const StaffTreeItem* second = staffItem(1);
-    const StaffTreeItem* third = staffItem(2);
+    StaffTreeItem* first = staffItem(0);
+    StaffTreeItem* second = staffItem(1);
+    StaffTreeItem* third = staffItem(2);
 
     // [THEN] The linked staves name each other in the tooltip and for screen readers
     const QString name = first->staffName();
@@ -688,63 +673,30 @@ TEST_F(InstrumentsScene_PartTreeItemTests, UpdateStaffLinks_LinkedStaves)
     EXPECT_FALSE(second->isLinked());
     EXPECT_TRUE(second->linkDescription().isEmpty());
     EXPECT_EQ(second->accessibleTitle(), second->title());
-}
-
-TEST_F(InstrumentsScene_PartTreeItemTests, LinkLines_Selection)
-{
-    // [GIVEN] An instrument with three staves, the first and last linked
-    const Part* part = addPart(3);
-    part->staff(2)->linkTo(part->staff(0));
-
-    m_partItem = appendPartItem(part);
-    appendStaffItem(part->staff(0));
-    appendStaffItem(part->staff(1));
-    appendStaffItem(part->staff(2));
-
-    StaffTreeItem* first = staffItem(0);
-    StaffTreeItem* second = staffItem(1);
-    StaffTreeItem* third = staffItem(2);
 
     // [THEN] The linked staves show their icons, without lines
-    EXPECT_TRUE(first->linkLines().showsIcon);
-    EXPECT_FALSE(second->linkLines().showsIcon);
-    EXPECT_TRUE(third->linkLines().showsIcon);
-
-    for (const StaffTreeItem* item : { first, second, third }) {
-        EXPECT_FALSE(item->linkLines().up);
-        EXPECT_FALSE(item->linkLines().down);
-        EXPECT_FALSE(item->linkLines().dimmed);
-    }
-
-    // [WHEN] The staff between them is hovered
-    m_partItem->setHoveredStaffId(second->id().toQString());
-
-    // [THEN] Nothing changes: it isn't linked
-    EXPECT_FALSE(first->linkLines().down);
+    EXPECT_EQ(first->linkIndicator(), (LinkIndicator { .showsIcon = true }));
+    EXPECT_EQ(second->linkIndicator(), (LinkIndicator {}));
+    EXPECT_EQ(third->linkIndicator(), (LinkIndicator { .showsIcon = true }));
 
     // [WHEN] The first staff is selected
     first->setIsSelected(true);
 
-    // [THEN] A line joins the linked staves, through the staff between them
-    EXPECT_FALSE(first->linkLines().up);
-    EXPECT_TRUE(first->linkLines().down);
-    EXPECT_TRUE(second->linkLines().up);
-    EXPECT_TRUE(second->linkLines().down);
-    EXPECT_TRUE(third->linkLines().up);
-    EXPECT_FALSE(third->linkLines().down);
-
-    EXPECT_TRUE(first->linkLines().showsIcon);
-    EXPECT_TRUE(third->linkLines().showsIcon);
+    // [THEN] A line joins the linked staves, through the dimmed staff between them
+    EXPECT_EQ(first->linkIndicator(), (LinkIndicator { .down = true, .showsIcon = true }));
+    EXPECT_EQ(second->linkIndicator(), (LinkIndicator { .up = true, .down = true, .dimmed = true }));
+    EXPECT_EQ(third->linkIndicator(), (LinkIndicator { .up = true, .showsIcon = true }));
 
     // [WHEN] It's deselected
     first->setIsSelected(false);
 
     // [THEN] The line is gone
-    EXPECT_FALSE(first->linkLines().down);
-    EXPECT_FALSE(second->linkLines().up);
+    EXPECT_EQ(first->linkIndicator(), (LinkIndicator { .showsIcon = true }));
+    EXPECT_EQ(second->linkIndicator(), (LinkIndicator {}));
+    EXPECT_EQ(third->linkIndicator(), (LinkIndicator { .showsIcon = true }));
 }
 
-TEST_F(InstrumentsScene_PartTreeItemTests, LinkLines_HoverOverSelection)
+TEST_F(InstrumentsScene_PartTreeItemTests, LinkIndicators_TwoGroups)
 {
     // [GIVEN] Four staves: the 1st linked with the 3rd, the 2nd with the 4th
     const Part* part = addPart(4);
@@ -765,28 +717,20 @@ TEST_F(InstrumentsScene_PartTreeItemTests, LinkLines_HoverOverSelection)
     // [GIVEN] The 2nd staff is selected
     second->setIsSelected(true);
 
-    // [WHEN] The 1st staff is hovered
-    m_partItem->setHoveredStaffId(first->id().toQString());
+    // [THEN] The 1st staff's group lines (shown on hovering it) pass through the 2nd staff, hiding its icon;
+    // the other group is dimmed
+    EXPECT_EQ(m_partItem->linkIndicators().value(key(first)).toMap(), (QVariantMap {
+        { key(first), LinkIndicator { .down = true, .showsIcon = true }.toMap() },
+        { key(second), LinkIndicator { .up = true, .down = true, .dimmed = true }.toMap() },
+        { key(third), LinkIndicator { .up = true, .showsIcon = true }.toMap() },
+        { key(fourth), LinkIndicator { .showsIcon = true, .dimmed = true }.toMap() },
+    }));
 
-    // [THEN] The hovered staff's group is shown: its line passes through the 2nd staff, hiding its icon
-    EXPECT_TRUE(first->linkLines().down);
-    EXPECT_FALSE(second->linkLines().showsIcon);
-
-    // [THEN] The other group's icons are dimmed
-    EXPECT_TRUE(fourth->linkLines().showsIcon);
-    EXPECT_TRUE(fourth->linkLines().dimmed);
-    EXPECT_FALSE(first->linkLines().dimmed);
-    EXPECT_FALSE(third->linkLines().dimmed);
-
-    // [WHEN] The hover ends
-    m_partItem->setHoveredStaffId(QString());
-
-    // [THEN] The selected staff's group is shown instead
-    EXPECT_FALSE(first->linkLines().down);
-    EXPECT_TRUE(first->linkLines().dimmed);
-    EXPECT_TRUE(fourth->linkLines().up);
-    EXPECT_FALSE(fourth->linkLines().dimmed);
-    EXPECT_FALSE(third->linkLines().showsIcon);
+    // [THEN] The selected staff's group is shown: its line passes through the 3rd staff, the 1st group is dimmed
+    EXPECT_EQ(first->linkIndicator(), (LinkIndicator { .showsIcon = true, .dimmed = true }));
+    EXPECT_EQ(second->linkIndicator(), (LinkIndicator { .down = true, .showsIcon = true }));
+    EXPECT_EQ(third->linkIndicator(), (LinkIndicator { .up = true, .down = true, .dimmed = true }));
+    EXPECT_EQ(fourth->linkIndicator(), (LinkIndicator { .up = true, .showsIcon = true }));
 }
 
 TEST_F(InstrumentsScene_PartTreeItemTests, ReplaceInstrument)
@@ -800,8 +744,14 @@ TEST_F(InstrumentsScene_PartTreeItemTests, ReplaceInstrument)
         return key.partId == part->id() && key.instrumentId == u"flute" && key.tick == Part::MAIN_INSTRUMENT_TICK;
     };
 
-    // [THEN] The instrument dialog opens on the flute, and an oboe is picked
-    EXPECT_CALL(*m_selectInstrumentsScenario, selectInstrument(Truly(isFluteKey))).WillOnce(Invoke([](const InstrumentKey&) {
+    // [THEN] The instrument dialog opens on the flute each time: it's closed, then an oboe is picked
+    EXPECT_CALL(*m_selectInstrumentsScenario, selectInstrument(Truly(isFluteKey)))
+    .WillOnce(Invoke([](const InstrumentKey&) {
+        return async::make_promise<InstrumentTemplate>([](auto, auto reject) {
+            return reject(static_cast<int>(Ret::Code::Cancel), "cancel");
+        });
+    }))
+    .WillOnce(Invoke([](const InstrumentKey&) {
         InstrumentTemplate oboe;
         oboe.id = u"oboe";
 
@@ -810,30 +760,15 @@ TEST_F(InstrumentsScene_PartTreeItemTests, ReplaceInstrument)
         });
     }));
 
-    // [THEN] The flute is replaced by an oboe with the default staff type, on the main score
+    // [THEN] Only after the oboe is picked, the flute is replaced by it with the default staff type, on the main score
     EXPECT_CALL(*m_masterParts, replaceInstrument(Truly(isFluteKey), Property(&Instrument::id, String(u"oboe")),
                                                   StaffType::getDefaultPreset(StaffGroup::STANDARD)));
 
-    // [WHEN] The instrument is replaced
+    // [WHEN] The instrument is replaced, and the dialog is closed
     m_partItem->replaceInstrument();
     async::processMessages();
-}
 
-TEST_F(InstrumentsScene_PartTreeItemTests, ReplaceInstrument_Cancelled)
-{
-    // [GIVEN] An instrument
-    const Part* part = addPart();
-    m_partItem = appendPartItem(part);
-
-    // [THEN] Nothing is replaced when the dialog is closed
-    EXPECT_CALL(*m_selectInstrumentsScenario, selectInstrument(_)).WillOnce(Invoke([](const InstrumentKey&) {
-        return async::make_promise<InstrumentTemplate>([](auto, auto reject) {
-            return reject(static_cast<int>(Ret::Code::Cancel), "cancel");
-        });
-    }));
-    EXPECT_CALL(*m_masterParts, replaceInstrument(_, _, _)).Times(0);
-
-    // [WHEN] The instrument dialog is closed
+    // [WHEN] The instrument is replaced again, and an oboe is picked
     m_partItem->replaceInstrument();
     async::processMessages();
 }
@@ -848,46 +783,36 @@ TEST_F(InstrumentsScene_PartTreeItemTests, ResetAllFormatting)
         return IInteractive::ButtonData(button, "");
     });
 
-    // [THEN] The user is asked, and says yes
-    EXPECT_CALL(*m_interactive, question(_, _, _, _, _, _)).WillOnce(Invoke([](auto&&...) {
+    // [THEN] The user is asked twice, and says no, then yes
+    EXPECT_CALL(*m_interactive, question(_, _, _, _, _, _))
+    .WillOnce(Invoke([](auto&&...) {
+        return async::make_promise<IInteractive::Result>([](auto resolve, auto) {
+            return resolve(IInteractive::Result(static_cast<int>(IInteractive::Button::No)));
+        });
+    }))
+    .WillOnce(Invoke([](auto&&...) {
         return async::make_promise<IInteractive::Result>([](auto resolve, auto) {
             return resolve(IInteractive::Result(static_cast<int>(IInteractive::Button::Yes)));
         });
     }));
 
-    // [THEN] The part score's instrument is replaced by a copy of the main score's, without its shared part
+    // [THEN] After no, nothing is replaced
+    EXPECT_CALL(*m_parts, replacePart(_, _)).Times(0);
+
+    // [WHEN] All formatting is reset, and the user declines
+    m_partItem->resetAllFormatting();
+    async::processMessages();
+
+    ::testing::Mock::VerifyAndClearExpectations(m_parts.get());
+
+    // [THEN] After yes, the part score's instrument is replaced by a copy of the main score's, without its shared part
     EXPECT_CALL(*m_parts, replacePart(part->id(), NotNull())).WillOnce(Invoke([part](const ID&, Part* newPart) {
         EXPECT_NE(newPart, part);
         EXPECT_EQ(newPart->sharedPart(), nullptr);
         delete newPart;
     }));
 
-    // [WHEN] All formatting is reset
-    m_partItem->resetAllFormatting();
-    async::processMessages();
-}
-
-TEST_F(InstrumentsScene_PartTreeItemTests, ResetAllFormatting_Declined)
-{
-    // [GIVEN] An instrument
-    const Part* part = addPart();
-    m_partItem = appendPartItem(part);
-
-    ON_CALL(*m_interactive, buttonData(_)).WillByDefault([](IInteractive::Button button) {
-        return IInteractive::ButtonData(button, "");
-    });
-
-    // [THEN] The user is asked, and says no
-    EXPECT_CALL(*m_interactive, question(_, _, _, _, _, _)).WillOnce(Invoke([](auto&&...) {
-        return async::make_promise<IInteractive::Result>([](auto resolve, auto) {
-            return resolve(IInteractive::Result(static_cast<int>(IInteractive::Button::No)));
-        });
-    }));
-
-    // [THEN] Nothing is reset
-    EXPECT_CALL(*m_parts, replacePart(_, _)).Times(0);
-
-    // [WHEN] All formatting is reset
+    // [WHEN] All formatting is reset again, and the user confirms
     m_partItem->resetAllFormatting();
     async::processMessages();
 }

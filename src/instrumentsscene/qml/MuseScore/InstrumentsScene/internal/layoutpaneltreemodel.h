@@ -122,9 +122,10 @@ public:
     Q_INVOKABLE void showOtherInstruments();
 
     Q_INVOKABLE void toggleStaveSharing(bool on);
-    Q_INVOKABLE void ungroupSharedGroup(const QString& sharedPartId);
-    Q_INVOKABLE void setSelectedSharedGroupsCombined(bool combined);
     Q_INVOKABLE void setSharedGroupCombined(const QModelIndex& index, bool combined);
+
+    Q_INVOKABLE QVariantList sharedGroupMenuItems() const;
+    Q_INVOKABLE void handleSharedGroupMenuItem(const QString& sharedPartId, const QString& itemId);
 
     Q_INVOKABLE void toggleHideEmptyStaves(bool on);
     Q_INVOKABLE void setLayoutPanelVisible(bool visible);
@@ -142,7 +143,6 @@ public:
     Q_INVOKABLE QVariantList rowContextMenuItems() const;
     Q_INVOKABLE void handleRowContextMenuItem(const QString& itemId);
 
-    Q_INVOKABLE void changeVisibilityOfSelectedRows(bool visible);
     Q_INVOKABLE void changeVisibility(const QModelIndex& index, bool visible);
 
     Q_INVOKABLE void setExpanded(const QModelIndex& index, bool expand);
@@ -151,9 +151,10 @@ public:
     Q_INVOKABLE void restoreNavigation();
 
     Q_INVOKABLE void startActiveDrag(const QModelIndex& draggedIndex);
-    Q_INVOKABLE void dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position);
-    Q_INVOKABLE void dragLeave(const QModelIndex& index);
+    Q_INVOKABLE void dragMove(const QModelIndex& index, qreal y, qreal dropTargetHeight);
+    Q_INVOKABLE void dragLeave();
     Q_INVOKABLE void endActiveDrag();
+    Q_INVOKABLE bool cancelActiveDrag();
 
 signals:
     void isMovingUpAvailableChanged(bool isMovingUpAvailable);
@@ -188,7 +189,8 @@ private:
 
     enum RoleNames {
         ItemRole = Qt::UserRole + 1,
-        ItemTypeRole
+        ItemTypeRole,
+        IsDraggedRole
     };
 
     void onMasterNotationChanged();
@@ -197,6 +199,7 @@ private:
     bool shouldShowSystemObjectLayers() const;
 
     void setLoadingBlocked(bool blocked);
+    QModelIndexList affectedIndexes(const QModelIndex& index) const;
 
     using PartList = std::vector<const engraving::Part*>;
     static void sortParts(PartList& parts, const PartList& referenceParts);
@@ -251,6 +254,7 @@ private:
 
     bool isDragInProgress() const;
     void resetDrag();
+    void dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position);
     void queueDragHover();
     void applyDragHover();
     void dragOver(const QModelIndex& targetIndex, LayoutPanelItemType::DropPosition position);

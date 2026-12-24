@@ -310,17 +310,17 @@ protected:
         return m_model->rowCount(QModelIndex());
     }
 
-    //! Same as the dragged row entering a row, once the panel handles it
-    void dragEnter(const QModelIndex& index, LayoutPanelItemType::DropPosition position)
+    //! Same as the dragged row moving over a row, once the panel handles it
+    void dragMove(const QModelIndex& index, qreal y)
     {
-        m_model->dragEnter(index, position);
+        m_model->dragMove(index, y, ROW_HEIGHT);
         QCoreApplication::processEvents();
     }
 
-    //! Same as the dragged row leaving a row, once the panel handles it
-    void dragLeave(const QModelIndex& index)
+    //! Same as the dragged row leaving all rows, once the panel handles it
+    void dragLeave()
     {
-        m_model->dragLeave(index);
+        m_model->dragLeave();
         QCoreApplication::processEvents();
     }
 
@@ -437,6 +437,8 @@ protected:
 
         return types;
     }
+
+    static constexpr qreal ROW_HEIGHT = 100;
 
     MasterScore* m_score = nullptr;
     LayoutPanelTreeModel* m_model = nullptr;
@@ -750,7 +752,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ShowOtherInstruments)
     EXPECT_EQ(childTypes(2), (ItemTypes { ItemType::STAFF }));
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ShowOtherInstruments_KeptOnReload)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ShowOtherInstruments_KeptUntilNotationChanged)
 {
     // [GIVEN] A part score with Flute, and no Oboe; Oboe is shown
     const Part* flute = addPart(u"Flute");
@@ -767,16 +769,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ShowOtherInstruments_KeptOnRe
     // [THEN] The panel reloads, and Oboe stays listed
     EXPECT_EQ(*resets, 1);
     EXPECT_EQ(topLevelRows(), (Rows { "Flute", "Oboe" }));
-}
-
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ShowOtherInstruments_ResetOnNotationChanged)
-{
-    // [GIVEN] A part score with Flute, and no Oboe; Oboe is shown
-    const Part* flute = addPart(u"Flute");
-    addPart(u"Oboe");
-    showPartScore({ flute });
-    createModel();
-    m_model->showOtherInstruments(); // Flute, Oboe
 
     // [WHEN] Another score becomes current
     m_currentNotationChanged.notify();
@@ -861,6 +853,13 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsMovingUpAndDownAvailable_In
     EXPECT_TRUE(m_model->isMovingUpAvailable());
     EXPECT_FALSE(m_model->isMovingDownAvailable());
 
+    // [WHEN] Oboe and Clarinet are selected
+    selectRows({ row(2), row(3) });
+
+    // [THEN] They can only move up
+    EXPECT_TRUE(m_model->isMovingUpAvailable());
+    EXPECT_FALSE(m_model->isMovingDownAvailable());
+
     // [THEN] "Move down" changed only twice
     EXPECT_EQ(*downChanges, 2);
 }
@@ -882,22 +881,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsMovingUpAndDownAvailable_St
     m_model->selectRow(childRow(1, 2));
 
     // [THEN] It can't move below the "add staff" row
-    EXPECT_TRUE(m_model->isMovingUpAvailable());
-    EXPECT_FALSE(m_model->isMovingDownAvailable());
-}
-
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, IsMovingUpAndDownAvailable_AdjacentInstruments)
-{
-    // [GIVEN] Three instruments
-    addPart(u"Flute");
-    addPart(u"Oboe");
-    addPart(u"Clarinet");
-    createModel(); // Markings (Flute), Flute, Oboe, Clarinet
-
-    // [WHEN] Oboe and Clarinet are selected
-    selectRows({ row(2), row(3) });
-
-    // [THEN] They can only move up
     EXPECT_TRUE(m_model->isMovingUpAvailable());
     EXPECT_FALSE(m_model->isMovingDownAvailable());
 }
@@ -1103,58 +1086,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithoutPar
     EXPECT_EQ(*emptyChanges, 1);
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithParts_Confirmed)
-{
-    // [GIVEN] Two instruments and a part score
-    addPart(u"Flute");
-    addPart(u"Oboe");
-    addExcerpt();
-    createModel(); // Markings (Flute), Flute, Oboe
-
-    ON_CALL(*m_interactive, buttonData(_)).WillByDefault([](IInteractive::Button button) {
-        return IInteractive::ButtonData(button, "");
-    });
-
-    // [THEN] The user is asked, and says yes
-    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _))
-    .WillOnce(Return(dialogResult(IInteractive::Button::Yes)));
-    EXPECT_CALL(*m_masterParts, removeItems(_)).Times(1);
-
-    // [WHEN] Oboe is removed
-    m_model->selectRow(row(2));
-    m_model->removeSelectedRows();
-    async::processMessages(); // the answer
-
-    // [THEN] Its row is gone
-    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute" }));
-}
-
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithParts_Declined)
-{
-    // [GIVEN] Two instruments and a part score
-    addPart(u"Flute");
-    addPart(u"Oboe");
-    addExcerpt();
-    createModel(); // Markings (Flute), Flute, Oboe
-
-    ON_CALL(*m_interactive, buttonData(_)).WillByDefault([](IInteractive::Button button) {
-        return IInteractive::ButtonData(button, "");
-    });
-
-    // [THEN] The user is asked, and says no
-    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _))
-    .WillOnce(Return(dialogResult(IInteractive::Button::No)));
-    EXPECT_CALL(*m_masterParts, removeItems(_)).Times(0);
-
-    // [WHEN] Oboe is removed
-    m_model->selectRow(row(2));
-    m_model->removeSelectedRows();
-    async::processMessages(); // the answer
-
-    // [THEN] Its row stays
-    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe" }));
-}
-
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_MarkingsAndStavesWithParts)
 {
     // [GIVEN] Flute with two staves and Oboe, system markings above Flute and Oboe, and a part score
@@ -1247,7 +1178,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_NotAdjacen
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Oboe" }));
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_NotAdjacent_Confirmed)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_WithParts)
 {
     // [GIVEN] Three instruments and a part score
     const Part* flute = addPart(u"Flute");
@@ -1260,12 +1191,21 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RemoveSelectedRows_NotAdjacen
         return IInteractive::ButtonData(button, "");
     });
 
-    // [THEN] The user is asked, says yes, and they are removed in one step
+    // [THEN] The user is asked each time, says no and then yes, and they are removed once, in one step
     EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _))
-    .WillOnce(Return(dialogResult(IInteractive::Button::Yes)));
+    .WillOnce([](auto&&...) { return dialogResult(IInteractive::Button::No); })
+    .WillOnce([](auto&&...) { return dialogResult(IInteractive::Button::Yes); });
     EXPECT_CALL(*m_masterParts, removeItems(ItemsRemoval { { flute->id(), clarinet->id() }, {}, {} })).Times(1);
 
-    // [WHEN] Flute and Clarinet are removed
+    // [WHEN] Flute and Clarinet are removed, and the user says no
+    selectRows({ row(1), row(3) });
+    m_model->removeSelectedRows();
+    async::processMessages(); // the answer
+
+    // [THEN] Their rows stay
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Oboe", "Clarinet" }));
+
+    // [WHEN] They are removed again, and the user says yes
     selectRows({ row(1), row(3) });
     m_model->removeSelectedRows();
     async::processMessages(); // the answer
@@ -1393,24 +1333,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RowContextMenuItems_MoveToGro
     EXPECT_EQ(moveToGroupMenuIds(), QStringList { moveToGroupMenuId(reeds) });
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RowContextMenuItems_MoveToGroup_PartScore)
-{
-    // [GIVEN] A part score with Flute and Oboe; in the main score, Oboe is in a group
-    const Part* flute = addPart(u"Flute");
-    const Part* winds = addSharedPart(u"Winds");
-    const Part* oboe = addPart(u"Oboe");
-    addToSharedPart(winds, oboe);
-    showPartScore({ flute, oboe });
-    createModel(); // Flute, Oboe
-
-    // [WHEN] Flute is selected
-    m_model->selectRow(row(0));
-
-    // [THEN] Groups aren't offered in part scores
-    EXPECT_EQ(rowContextMenuTitles(), QStringList { QString("Remove instrument(s)") });
-}
-
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RowContextMenuItems_RemoveDisabled)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RowContextMenuItems_PartScore)
 {
     // [GIVEN] A part score with Flute, and no Oboe; Oboe is shown
     const Part* flute = addPart(u"Flute");
@@ -1422,7 +1345,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RowContextMenuItems_RemoveDis
     // [WHEN] Flute is selected
     m_model->selectRow(row(0));
 
-    // [THEN] It can be removed
+    // [THEN] It can be removed, and groups aren't offered in part scores
+    EXPECT_EQ(rowContextMenuTitles(), QStringList { QString("Remove instrument(s)") });
     EXPECT_TRUE(m_model->rowContextMenuItems().at(0).toMap().value("enabled").toBool());
 
     // [WHEN] Oboe is selected
@@ -1539,7 +1463,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffOutOfPart_NotM
 
     // [WHEN] A staff of Flute is dragged onto the markings row above Oboe, and dropped
     m_model->startActiveDrag(childRow(1, 0));
-    dragEnter(row(2), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(row(2), 25); // top half
     m_model->endActiveDrag();
 
     // [THEN] Nothing moves
@@ -1672,8 +1596,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_AppliesOrder)
 
     // [WHEN] Flute is dragged down onto Oboe, then onto Clarinet
     m_model->startActiveDrag(row(1));
-    dragEnter(row(2), LayoutPanelItemType::ON_ITEM_TOP_HALF);
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(row(2), 25); // top half
+    dragMove(row(3), 25); // top half
 
     Mock::VerifyAndClearExpectations(m_parts.get());
 
@@ -1708,6 +1632,48 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_WithoutMoves)
     // [WHEN] A drag ends without moving anything
     m_model->startActiveDrag(row(1));
     m_model->endActiveDrag();
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, CancelActiveDrag_RestoresOrder)
+{
+    // [GIVEN] Flute, Oboe and Clarinet in a shared-staves group, then Bassoon; Clarinet selected
+    addPart(u"Flute");
+    const Part* winds = addSharedPart(u"Winds");
+    const Part* oboe = addPart(u"Oboe");
+    const Part* clarinet = addPart(u"Clarinet");
+    addPart(u"Bassoon");
+
+    addToSharedPart(winds, oboe);
+    addToSharedPart(winds, clarinet);
+
+    createModel(); // Markings (Flute), Flute, Winds [Oboe, Clarinet], Bassoon
+    m_model->selectRow(childRow(2, 1));
+
+    // [THEN] Nothing is sent to the score
+    EXPECT_CALL(*m_parts, setPartsLayout(_)).Times(0);
+    EXPECT_CALL(*m_parts, movePartsToSharedPart(_, _)).Times(0);
+
+    // [WHEN] No drag is in progress
+    // [THEN] There's nothing to cancel
+    EXPECT_FALSE(m_model->cancelActiveDrag());
+
+    // [WHEN] Clarinet is dragged out of the group onto Bassoon, and the drag is cancelled
+    m_model->startActiveDrag(childRow(2, 1));
+    dragMove(row(3), 25); // top half
+    EXPECT_TRUE(m_model->cancelActiveDrag());
+
+    // [THEN] Clarinet is back in the group and still selected
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Bassoon" }));
+    EXPECT_EQ(groups(), (SharedGroups { { "Winds", { "Oboe", "Clarinet" } } }));
+    EXPECT_TRUE(itemAt(childRow(2, 1))->isSelected());
+
+    // [WHEN] Bassoon is dragged up onto Flute, and the drag is cancelled
+    m_model->startActiveDrag(row(3));
+    dragMove(row(1), 25); // top half
+    EXPECT_TRUE(m_model->cancelActiveDrag());
+
+    // [THEN] Bassoon is back at the end
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Bassoon" }));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsDown_MarkingsOntoMarkings)
@@ -1851,7 +1817,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffRow)
 
     // [WHEN] Flute's first staff is dragged onto its third, which has the group header's row number
     m_model->startActiveDrag(childRow(1, 0));
-    dragEnter(childRow(1, 2), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(1, 2), 25); // top half
 
     // [THEN] Only the staff moves, and the dragged row follows it
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Clarinet" }));
@@ -1863,7 +1829,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffRow)
 
     // [WHEN] The group header is dragged onto Flute's second staff
     m_model->startActiveDrag(row(2));
-    dragEnter(childRow(1, 1), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(1, 1), 25); // top half
 
     // [THEN] Same as onto Flute: the group moves above Flute, and the dragged row follows the header
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Winds", "Flute", "Clarinet" }));
@@ -1874,7 +1840,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffRow)
 
     // [WHEN] Clarinet is dragged onto Flute's last staff
     m_model->startActiveDrag(row(3));
-    dragEnter(childRow(2, 2), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(2, 2), 25); // top half
 
     // [THEN] Same as onto Flute: Clarinet moves above Flute, and there is no drop target
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Winds", "Clarinet", "Flute" }));
@@ -1886,7 +1852,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_StaffRow)
 
     // [WHEN] Clarinet is dragged onto Oboe's staff
     m_model->startActiveDrag(row(2));
-    dragEnter(childRow(childRow(1, 0), 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(childRow(1, 0), 0), 25); // top half
 
     // [THEN] Same as onto the group: nothing moves, and the group is the drop target
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Winds", "Clarinet", "Flute" }));
@@ -1906,7 +1872,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_OtherGroup_JoinsOnD
 
     // [WHEN] Clarinet is dragged onto Oboe
     m_model->startActiveDrag(row(3));
-    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(2, 0), 25); // top half
 
     // [THEN] Nothing moves, and the group is the drop target
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Clarinet" }));
@@ -1940,8 +1906,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_BackOntoOwnGrou
 
     // [WHEN] Clarinet is dragged onto Bassoon, out of the group, then back onto Oboe
     m_model->startActiveDrag(childRow(2, 1));
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM_TOP_HALF);
-    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(row(3), 25); // top half
+    dragMove(childRow(2, 0), 25); // top half
 
     // [THEN] The group is the drop target
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Bassoon", "Clarinet" }));
@@ -1972,7 +1938,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_BelowGroup_MovesAft
 
     // [WHEN] Clarinet is dragged into the gap below the group
     m_model->startActiveDrag(row(2));
-    dragEnter(childRow(3, 0), LayoutPanelItemType::BELOW_ITEM);
+    dragMove(childRow(3, 0), ROW_HEIGHT); // gap below the row
 
     // [THEN] Clarinet moves after the group, which isn't the drop target
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Clarinet" }));
@@ -2004,28 +1970,28 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_ExpandedGroup_Moves
 
     // [WHEN] Winds is dragged onto the top half of Trumpet, in the top half of Brass
     m_model->startActiveDrag(row(2));
-    dragEnter(childRow(3, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(3, 0), 25); // top half
 
     // [THEN] Nothing moves
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Brass" }));
     EXPECT_EQ(groups(), (SharedGroups { { "Winds", { "Oboe" } }, { "Brass", { "Trumpet", "Horn" } } }));
 
     // [WHEN] It's dragged onto the top half of Horn, in the bottom half of Brass
-    dragEnter(childRow(3, 1), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(3, 1), 25); // top half
 
     // [THEN] It moves below Brass
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Brass", "Winds" }));
     EXPECT_EQ(groups(), (SharedGroups { { "Brass", { "Trumpet", "Horn" } }, { "Winds", { "Oboe" } } }));
 
     // [WHEN] It's on the bottom half of Horn, now from below
-    dragEnter(childRow(2, 1), LayoutPanelItemType::ON_ITEM_BOTTOM_HALF);
+    dragMove(childRow(2, 1), 75); // bottom half
 
     // [THEN] It doesn't move back
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Brass", "Winds" }));
     EXPECT_EQ(groups(), (SharedGroups { { "Brass", { "Trumpet", "Horn" } }, { "Winds", { "Oboe" } } }));
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_OffGroup_ClearsDropTarget)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_OffGroup_NoGroupJoined)
 {
     // [GIVEN] Flute, Oboe in a shared-staves group, then Clarinet
     addPart(u"Flute");
@@ -2037,31 +2003,15 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_OffGroup_ClearsDrop
 
     // [WHEN] Clarinet is dragged onto Oboe, then back onto its own row
     m_model->startActiveDrag(row(3));
-    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(childRow(2, 0), 25); // top half
+    dragMove(row(3), 25); // top half
 
     // [THEN] The group is no longer the drop target
     EXPECT_EQ(m_model->dropTarget(), nullptr);
 
-    // [WHEN] Clarinet is dropped
-    EXPECT_CALL(*m_parts, movePartsToSharedPart(_, _)).Times(0);
-    m_model->endActiveDrag();
-}
-
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragLeave_NoGroupJoined)
-{
-    // [GIVEN] Flute, Oboe in a shared-staves group, then Clarinet
-    addPart(u"Flute");
-    const Part* winds = addSharedPart(u"Winds");
-    const Part* oboe = addPart(u"Oboe");
-    addPart(u"Clarinet");
-    addToSharedPart(winds, oboe);
-    createModel(); // Markings (Flute), Flute, Winds [Oboe], Clarinet
-
-    // [WHEN] Clarinet is dragged onto Oboe, then off all rows
-    m_model->startActiveDrag(row(3));
-    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
-    dragLeave(childRow(2, 0));
+    // [WHEN] Clarinet is dragged onto Oboe again, then off all rows
+    dragMove(childRow(2, 0), 25); // top half
+    dragLeave();
 
     // [THEN] The group is no longer the drop target
     EXPECT_EQ(m_model->dropTarget(), nullptr);
@@ -2087,7 +2037,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_MemberOutOfGroup)
 
     // [WHEN] Clarinet is dragged onto Bassoon
     m_model->startActiveDrag(childRow(2, 1));
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(row(3), 25); // top half
 
     // [THEN] Clarinet moves below Bassoon, out of the group, which the up/down buttons can't do
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Bassoon", "Clarinet" }));
@@ -2102,7 +2052,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_MemberOutOfGroup)
 
     // [WHEN] Oboe, the group's only instrument now, is dragged onto Bassoon
     m_model->startActiveDrag(childRow(2, 0));
-    dragEnter(row(3), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    dragMove(row(3), 25); // top half
 
     // [THEN] Oboe stays in the group
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Bassoon", "Clarinet" }));
@@ -2148,25 +2098,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsUp_MarkingsOu
     EXPECT_EQ(groups(), (SharedGroups { { "Winds", { "Oboe", "Clarinet" } } }));
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragLeave_PreviousRow_KeepsDropTarget)
-{
-    // [GIVEN] Flute, Oboe in a shared-staves group, then Clarinet
-    addPart(u"Flute");
-    const Part* winds = addSharedPart(u"Winds");
-    const Part* oboe = addPart(u"Oboe");
-    addPart(u"Clarinet");
-    addToSharedPart(winds, oboe);
-    createModel(); // Markings (Flute), Flute, Winds [Oboe], Clarinet
-
-    // [WHEN] Clarinet is dragged onto Oboe, and Clarinet's own row reports the leave after that
-    m_model->startActiveDrag(row(3));
-    dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
-    dragLeave(row(3));
-
-    // [THEN] The group is still the drop target
-    EXPECT_EQ(m_model->dropTarget(), item(2));
-}
-
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_PendingDragEnter_JoinsGroup)
 {
     // [GIVEN] Flute, Oboe in a shared-staves group, then Clarinet
@@ -2179,7 +2110,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, EndActiveDrag_PendingDragEnte
 
     // [GIVEN] Clarinet is dragged onto Oboe, and the panel hasn't handled it yet
     m_model->startActiveDrag(row(3));
-    m_model->dragEnter(childRow(2, 0), LayoutPanelItemType::ON_ITEM_TOP_HALF);
+    m_model->dragMove(childRow(2, 0), 25, ROW_HEIGHT); // top half
 
     // [THEN] On drop, Clarinet joins the group
     EXPECT_CALL(*m_parts, movePartsToSharedPart(IDList { clarinet->id() }, winds->id())).WillOnce(Return(true));
@@ -2218,13 +2149,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SelectRow_MarksItemsSelected)
     EXPECT_FALSE(m_model->isMovingUpAvailable());
     EXPECT_FALSE(m_model->isMovingDownAvailable());
     EXPECT_FALSE(m_model->isRemovingAvailable());
-}
-
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SelectRow_TopMarkingsNotMarkedSelected)
-{
-    // [GIVEN] An instrument
-    addPart(u"Flute");
-    createModel(); // Markings (Flute), Flute
 
     // [WHEN] The top markings row is selected
     m_model->selectRow(row(0));
@@ -2491,7 +2415,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnScoreChanged_UpdatesSetting
     EXPECT_EQ(*hideChanges, 1);
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnScoreChanged_CombinedGroupCollapses)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnScoreChanged_CombinedGroup)
 {
     // [GIVEN] An instrument and a shared-staves group, stave sharing off
     addPart(u"Flute");
@@ -2513,20 +2437,10 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnScoreChanged_CombinedGroupC
     EXPECT_TRUE(sharedPartItem(2)->isCombined());
     EXPECT_FALSE(m_model->isExpanded(item(2)));
     EXPECT_EQ(*expandedChanges, 1);
-}
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnScoreChanged_RecombinedGroupKeepsExpanded)
-{
-    // [GIVEN] An instrument and an expanded, combined shared-staves group
-    addPart(u"Flute");
-    const Part* winds = addSharedPart(u"Winds");
-    const Part* oboe = addPart(u"Oboe");
-    addToSharedPart(winds, oboe);
-    m_score->style().set(Sid::enableStaveSharing, true);
-    createModel(); // Markings (Flute), Flute, Winds [Oboe]
+    // [WHEN] The group is expanded, and the score turns stave sharing off and on again
     m_model->setExpanded(row(2), true);
 
-    // [WHEN] The score turns stave sharing off and on again
     m_score->style().set(Sid::enableStaveSharing, false);
     m_scoreChanges.send(ScoreChanges());
     m_score->style().set(Sid::enableStaveSharing, true);
@@ -2781,7 +2695,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ToggleHideEmptyStaves)
     addPart(u"Flute");
     createModel();
 
-    // [THEN] The style is changed in one undoable step
+    // [THEN] The style is changed once, in one undoable step
     {
         InSequence seq;
         EXPECT_CALL(*m_undoStack, prepareChanges(_));
@@ -2789,25 +2703,14 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ToggleHideEmptyStaves)
         EXPECT_CALL(*m_undoStack, commitChanges());
     }
 
+    // [WHEN] Empty staves are shown, as they already are
+    m_model->toggleHideEmptyStaves(false);
+
     // [WHEN] Empty staves are hidden
     m_model->toggleHideEmptyStaves(true);
 
     // [THEN] The panel follows
     EXPECT_TRUE(m_model->isHideEmptyStavesEnabled());
-}
-
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ToggleHideEmptyStaves_Unchanged)
-{
-    // [GIVEN] An instrument, empty staves shown
-    addPart(u"Flute");
-    createModel();
-
-    // [THEN] Nothing changes
-    EXPECT_CALL(*m_undoStack, prepareChanges(_)).Times(0);
-    EXPECT_CALL(*m_style, setStyleValue(_, _)).Times(0);
-
-    // [WHEN] Empty staves are shown
-    m_model->toggleHideEmptyStaves(false);
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ToggleStaveSharing)
@@ -2828,7 +2731,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ToggleStaveSharing)
     EXPECT_TRUE(m_model->isStaveSharingEnabled());
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ChangeVisibilityOfSelectedRows)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ChangeVisibility_SelectedRow_HidesSelection)
 {
     // [GIVEN] Three instruments, Flute and Oboe selected
     const Part* flute = addPart(u"Flute");
@@ -2846,8 +2749,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ChangeVisibilityOfSelectedRow
     EXPECT_CALL(*m_parts, setPartVisible(oboe->id(), false));
     EXPECT_CALL(*m_parts, setPartVisible(clarinet->id(), _)).Times(0);
 
-    // [WHEN] The selected rows are hidden
-    m_model->changeVisibilityOfSelectedRows(false);
+    // [WHEN] Flute is hidden
+    m_model->changeVisibility(row(1), false);
 
     // [THEN] The panel keeps its rows
     EXPECT_FALSE(item(1)->isVisible());
@@ -2856,7 +2759,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, ChangeVisibilityOfSelectedRow
     EXPECT_EQ(*resets, 0);
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetSelectedSharedGroupsCombined)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetSharedGroupCombined_SelectedRow_CombinesSelection)
 {
     // [GIVEN] An instrument and a shared-staves group that isn't combined, the group selected
     addPart(u"Flute");
@@ -2876,8 +2779,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, SetSelectedSharedGroupsCombin
         m_partsNotifier.changed();
     }));
 
-    // [WHEN] The selected groups are combined
-    m_model->setSelectedSharedGroupsCombined(true);
+    // [WHEN] The group is combined
+    m_model->setSharedGroupCombined(row(2), true);
 
     // [THEN] The panel keeps its rows, and the group row follows the score
     EXPECT_TRUE(sharedPartItem(2)->isCombined());
@@ -3010,49 +2913,27 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RestoreNavigation_AfterCollap
     m_model->restoreNavigation();
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RestoreNavigation_FocusOutsideTree)
-{
-    // [GIVEN] An instrument, and keyboard focus on a control outside the tree
-    addPart(u"Flute");
-    createModel(); // Markings (Flute), Flute
-    focusNavigationControl({ 2, 1 }, "Toolbar");
-
-    // [WHEN] The instrument is expanded
-    m_model->setExpanded(row(1), true);
-
-    // [THEN] There's nothing to bring back
-    EXPECT_CALL(*m_navigation, requestActivateByIndex(_, _, _)).Times(0);
-    m_model->restoreNavigation();
-}
-
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RestoreNavigation_NothingChanged)
-{
-    // [GIVEN] An expanded instrument, and keyboard focus on a control
-    addPart(u"Flute");
-    createModel(); // Markings (Flute), Flute
-    m_model->setExpanded(row(1), true);
-    focusNavigationControl({ 2, 1 });
-
-    // [WHEN] The instrument is expanded again
-    m_model->setExpanded(row(1), true);
-
-    // [THEN] There's nothing to bring back
-    EXPECT_CALL(*m_navigation, requestActivateByIndex(_, _, _)).Times(0);
-    m_model->restoreNavigation();
-}
-
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RestoreNavigation_AfterExpandingAll)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, RestoreNavigation_NothingToRestore)
 {
     // [GIVEN] An instrument, and keyboard focus on a control, e.g. in the menu
     addPart(u"Flute");
     createModel(); // Markings (Flute), Flute
     focusNavigationControl({ 2, 1 });
 
-    // [WHEN] Everything is expanded
-    m_model->setAllExpanded(true);
-
-    // [THEN] There's nothing to bring back: no row's own control was used
+    // [THEN] There's never anything to bring back
     EXPECT_CALL(*m_navigation, requestActivateByIndex(_, _, _)).Times(0);
+
+    // [WHEN] Everything is expanded: no row's own control was used
+    m_model->setAllExpanded(true);
+    m_model->restoreNavigation();
+
+    // [WHEN] The instrument is expanded again: nothing changed
+    m_model->setExpanded(row(1), true);
+    m_model->restoreNavigation();
+
+    // [WHEN] Focus is on a control outside the tree, and the instrument is collapsed
+    focusNavigationControl({ 2, 1 }, "Toolbar");
+    m_model->setExpanded(row(1), false);
     m_model->restoreNavigation();
 }
 
@@ -3098,7 +2979,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, AddInstrumentsKeyboardShortcu
     EXPECT_TRUE(m_model->addInstrumentsKeyboardShortcut().isEmpty());
 }
 
-TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, UngroupSharedGroup)
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, HandleSharedGroupMenuItem_Ungroup_UngroupsSharedPart)
 {
     // [GIVEN] An instrument and a shared-staves group
     addPart(u"Flute");
@@ -3108,6 +2989,6 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, UngroupSharedGroup)
     // [THEN] The group is removed from the main score
     EXPECT_CALL(*m_masterParts, ungroupSharedPart(winds->id())).Times(1);
 
-    // [WHEN] The group is ungrouped
-    m_model->ungroupSharedGroup(winds->id().toQString());
+    // [WHEN] "Ungroup instruments" is chosen in the group's menu
+    m_model->handleSharedGroupMenuItem(winds->id().toQString(), QString("ungroup-instruments"));
 }

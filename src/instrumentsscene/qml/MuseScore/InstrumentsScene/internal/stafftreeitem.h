@@ -29,13 +29,23 @@
 #include "notation/inotation.h"
 
 namespace mu::instrumentsscene {
+struct LinkIndicator {
+    bool up = false;
+    bool down = false;
+    bool showsIcon = false;
+    bool dimmed = false;
+
+    bool operator==(const LinkIndicator&) const = default;
+    QVariantMap toMap() const;
+};
+
 class StaffTreeItem : public AbstractLayoutPanelTreeItem
 {
     Q_OBJECT
 
     Q_PROPERTY(bool isLinked READ isLinked NOTIFY linkedStavesChanged FINAL)
     Q_PROPERTY(QString linkDescription READ linkDescription NOTIFY linkedStavesChanged FINAL)
-    Q_PROPERTY(QVariantMap linkLines READ linkLinesMap NOTIFY linkLinesChanged FINAL)
+    Q_PROPERTY(QVariantMap linkIndicator READ linkIndicatorMap NOTIFY linkIndicatorChanged FINAL)
 
     QML_ELEMENT;
     QML_UNCREATABLE("Must be created in C++ only")
@@ -51,24 +61,15 @@ public:
     QString linkDescription() const;
     void setLinkedStaffTitles(const QStringList& titles);
 
-    struct LinkLines {
-        bool up = false;
-        bool down = false;
-        bool showsIcon = false;
-        bool dimmed = false;
-
-        bool operator==(const LinkLines&) const = default;
-    };
-
-    const LinkLines& linkLines() const;
-    QVariantMap linkLinesMap() const;
-    void setLinkLines(const LinkLines& lines);
+    const LinkIndicator& linkIndicator() const;
+    QVariantMap linkIndicatorMap() const;
+    void setLinkIndicator(const LinkIndicator& indicator);
 
     void collectRemoval(notation::INotationParts::ItemsRemoval& removal) const override;
 
 signals:
     void linkedStavesChanged();
-    void linkLinesChanged();
+    void linkIndicatorChanged();
 
 private:
     void updateAccessibleTitle();
@@ -76,6 +77,6 @@ private:
     bool m_isInited = false;
     QString m_staffName;
     QStringList m_linkedStaffTitles;
-    LinkLines m_linkLines;
+    LinkIndicator m_linkIndicator;
 };
 }
