@@ -30,8 +30,7 @@ if (NOT MUSE_APP_BUILD_MODE)
     set(MUSE_APP_BUILD_MODE "dev")
 endif()
 
-# Set revision for local builds
-# Before need run 'make revision' or 'msvc_build.bat revision'
+# If no revision is set, read it from local_build_revision.env, if that file exists
 include(TryUseLocalRevision)
 
 message(STATUS "MUSESCORE_BUILD_CONFIGURATION: ${MUSESCORE_BUILD_CONFIGURATION}")
