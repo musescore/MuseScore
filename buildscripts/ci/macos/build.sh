@@ -21,7 +21,6 @@
 echo "Build MuseScore"
 #set -x
 trap 'echo Build failed; exit 1' ERR
-SKIP_ERR=true
 
 ARTIFACTS_DIR=build.artifacts
 CRASH_REPORT_URL=""
