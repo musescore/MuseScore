@@ -21,6 +21,7 @@
 echo "Publish MuseScore"
 
 ARTIFACTS_DIR=build.artifacts
+BUILD_MODE=""
 
 while [[ "$#" -gt 0 ]]; do
     case $1 in
@@ -28,7 +29,7 @@ while [[ "$#" -gt 0 ]]; do
         -s|--secret) OSUOSL_SSH_ENCRYPT_SECRET="$2"; shift ;;
         --os) OS="$2"; shift ;;
         --arch) PACKARCH="$2"; shift ;;
-        -m|--mode) BUILD_MODE="$2"; shift ;;
+        --build_mode) BUILD_MODE="$2"; shift ;;
         -v|--version) BUILD_VERSION="$2"; shift ;;
         *) echo "Unknown parameter passed: $1"; exit 1 ;;
     esac
@@ -36,7 +37,6 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 if [ -z "$ARTIFACT_NAME" ]; then ARTIFACT_NAME="$(cat $ARTIFACTS_DIR/env/artifact_name.env)"; fi
-if [ -z "$BUILD_MODE" ]; then BUILD_MODE=$(cat $ARTIFACTS_DIR/env/build_mode.env); fi
 if [ -z "$BUILD_VERSION" ]; then BUILD_VERSION=$(cat $ARTIFACTS_DIR/env/build_version.env); fi
 
 MAJOR_VERSION="${BUILD_VERSION%%.*}"

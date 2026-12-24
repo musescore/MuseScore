@@ -245,7 +245,7 @@ jobs:
 
     - name: Build
       run: |
-        bash ./buildscripts/ci/linux/build.sh -n "${BUILD_NUMBER}" --crash_log_url "${SENTRY_URL}" --build-pipewire --debug_info ${{ env.DO_UPLOAD_SYMBOLS == 'true' && 'ON' || 'OFF' }}
+        bash ./buildscripts/ci/linux/build.sh -n "${BUILD_NUMBER}" --build_mode "${BUILD_MODE}" --crash_log_url "${SENTRY_URL}" --build-pipewire --debug_info ${{ env.DO_UPLOAD_SYMBOLS == 'true' && 'ON' || 'OFF' }}
     - name: Show ccache stats
       run: |
         ccache -sv
@@ -264,7 +264,7 @@ jobs:
 
     - name: Package
       run: |
-        bash ./buildscripts/ci/linux/package.sh --arch ${{ matrix.arch }} --build-pipewire
+        bash ./buildscripts/ci/linux/package.sh --build_mode "${BUILD_MODE}" --arch ${{ matrix.arch }} --build-pipewire
     - name: Checksum
       run: |
         bash ./muse/buildscripts/ci/tools/checksum.sh
@@ -274,7 +274,7 @@ jobs:
       env:
         OSUOSL_SSH_ENCRYPT_SECRET: ${{ secrets.OSUOSL_SSH_ENCRYPT_SECRET }}
       run: |
-        bash ./buildscripts/ci/tools/osuosl/publish.sh -s "${OSUOSL_SSH_ENCRYPT_SECRET}" --os linux --arch ${{ matrix.arch }} -v 4
+        bash ./buildscripts/ci/tools/osuosl/publish.sh -s "${OSUOSL_SSH_ENCRYPT_SECRET}" --build_mode "${BUILD_MODE}" --os linux --arch ${{ matrix.arch }} -v 4
     - name: Upload artifacts on GitHub
       uses: actions/upload-artifact@v7
       with:

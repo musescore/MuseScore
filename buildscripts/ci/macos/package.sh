@@ -22,6 +22,7 @@ echo "Package MuseScore"
 trap 'echo Package failed; exit 1' ERR
 
 ARTIFACTS_DIR="build.artifacts"
+BUILD_MODE=""
 APPLE_TEAM_ID=""
 APPLE_USERNAME=""
 APPLE_PASSWORD=""
@@ -30,6 +31,7 @@ SIGN_ARGS=""
 
 while [[ "$#" -gt 0 ]]; do
     case $1 in
+        --build_mode) BUILD_MODE="$2"; shift ;;
         --sign) SIGN_ARGS="--sign" ;;
         --team-id) APPLE_TEAM_ID="$2"; shift ;;
         -u|--user) APPLE_USERNAME="$2"; shift ;;
@@ -39,7 +41,8 @@ while [[ "$#" -gt 0 ]]; do
     shift
 done
 
-BUILD_MODE=$(cat $ARTIFACTS_DIR/env/build_mode.env)
+if [ -z "$BUILD_MODE" ]; then echo "error: not set BUILD_MODE"; exit 1; fi
+
 BUILD_VERSION=$(cat $ARTIFACTS_DIR/env/build_version.env)
 BUILD_REVISION=$(cat $ARTIFACTS_DIR/env/build_revision.env)
 BUILD_NUMBER=$(cat $ARTIFACTS_DIR/env/build_number.env)

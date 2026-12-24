@@ -26,7 +26,7 @@ trap 'echo Build failed; exit 1' ERR
 df -h .
 
 BUILD_TOOLS=$HOME/build_tools
-ARTIFACTS_DIR=build.artifacts
+BUILD_NUMBER=""
 BUILD_MODE=""
 
 while [[ "$#" -gt 0 ]]; do
@@ -39,7 +39,7 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 if [ -z "$BUILD_NUMBER" ]; then echo "error: not set BUILD_NUMBER"; exit 1; fi
-if [ -z "$BUILD_MODE" ]; then BUILD_MODE=$(cat $ARTIFACTS_DIR/env/build_mode.env); fi
+if [ -z "$BUILD_MODE" ]; then echo "error: not set BUILD_MODE"; exit 1; fi
 
 MUSE_APP_BUILD_MODE=dev
 

@@ -13,7 +13,7 @@ SET BUILD_WIN_PORTABLE=OFF
 SET UPGRADE_UUID="11111111-1111-1111-1111-111111111111"
 
 :GETOPTS
-IF /I "%1" == "-m" SET BUILD_MODE=%2& SHIFT
+IF /I "%1" == "--build_mode" SET BUILD_MODE=%2& SHIFT
 IF /I "%1" == "--arch" SET TARGET_PROCESSOR_ARCH=%2& SHIFT
 IF /I "%1" == "--signkey" SET SIGN_KEY=%2& SHIFT
 IF /I "%1" == "--signsecret" SET SIGN_SECRET=%2& SHIFT
@@ -21,9 +21,6 @@ IF /I "%1" == "--portable" SET BUILD_WIN_PORTABLE=%2& SHIFT
 IF /I "%1" == "--guid" SET UPGRADE_UUID=%2& SHIFT
 SHIFT
 IF NOT "%1" == "" GOTO GETOPTS
-
-: Try get from env
-IF %BUILD_MODE% == "" ( SET /p BUILD_MODE=<%ARTIFACTS_DIR%\env\build_mode.env)
 
 : Check args
 IF %BUILD_MODE% == "" ( ECHO "error: not set BUILD_MODE" & GOTO END_ERROR)

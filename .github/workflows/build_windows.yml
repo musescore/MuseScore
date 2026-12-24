@@ -243,7 +243,7 @@ jobs:
         # Debug info is needed only for uploading symbols, without it the ccache is much smaller
         DEBUG_INFO: ${{ env.DO_UPLOAD_SYMBOLS == 'true' && 'ON' || 'OFF' }}
       run: |
-        buildscripts\ci\windows\build.bat -n %BUILD_NUMBER% --crash_log_url "%SENTRY_URL%" --debug_info %DEBUG_INFO%
+        buildscripts\ci\windows\build.bat -n %BUILD_NUMBER% --build_mode %BUILD_MODE% --crash_log_url "%SENTRY_URL%" --debug_info %DEBUG_INFO%
     - name: Show ccache stats
       shell: bash
       run: |
@@ -280,7 +280,7 @@ jobs:
         WIN_SIGN_S3_KEY: ${{ secrets.WIN_SIGN_S3_KEY }}
         WIN_MSI_GUID: ${{ env.BUILD_MODE == 'stable' && secrets.WIN_MSI_STABLE_MU4_GUID || secrets.WIN_MSI_TESTING_MU4_GUID }}
       run: |
-        buildscripts\ci\windows\package.bat --arch ${{ matrix.platform == 'windows_arm64' && 'aarch64' || 'x86_64' }} --signsecret "%WIN_SIGN_S3_SECRET%" --signkey "%WIN_SIGN_S3_KEY%" --guid %WIN_MSI_GUID%
+        buildscripts\ci\windows\package.bat --build_mode %BUILD_MODE% --arch ${{ matrix.platform == 'windows_arm64' && 'aarch64' || 'x86_64' }} --signsecret "%WIN_SIGN_S3_SECRET%" --signkey "%WIN_SIGN_S3_KEY%" --guid %WIN_MSI_GUID%
     - name: Checksum
       run: |
         bash ./muse/buildscripts/ci/tools/checksum.sh
@@ -291,7 +291,7 @@ jobs:
       env:
         OSUOSL_SSH_ENCRYPT_SECRET: ${{ secrets.OSUOSL_SSH_ENCRYPT_SECRET }}
       run: |
-        bash ./buildscripts/ci/tools/osuosl/publish.sh -s "${OSUOSL_SSH_ENCRYPT_SECRET}" --os windows --arch ${{ matrix.platform == 'windows_arm64' && 'aarch64' || 'x86_64' }} -v 4
+        bash ./buildscripts/ci/tools/osuosl/publish.sh -s "${OSUOSL_SSH_ENCRYPT_SECRET}" --build_mode "${BUILD_MODE}" --os windows --arch ${{ matrix.platform == 'windows_arm64' && 'aarch64' || 'x86_64' }} -v 4
     - name: Upload artifacts on GitHub
       if: ${{ always() }}
       uses: actions/upload-artifact@v7
@@ -443,7 +443,7 @@ jobs:
       # so crash reports from it would not be usable anyway.
       shell: cmd
       run: |
-        buildscripts\ci\windows\build.bat --portable ON -n %BUILD_NUMBER% --debug_info OFF
+        buildscripts\ci\windows\build.bat --portable ON -n %BUILD_NUMBER% --build_mode %BUILD_MODE% --debug_info OFF
     - name: Show ccache stats
       shell: bash
       run: |
@@ -455,7 +455,7 @@ jobs:
         WIN_SIGN_S3_SECRET: ${{ secrets.WIN_SIGN_S3_SECRET }}
         WIN_SIGN_S3_KEY: ${{ secrets.WIN_SIGN_S3_KEY }}
       run: |
-        buildscripts\ci\windows\package.bat --portable ON --signsecret "%WIN_SIGN_S3_SECRET%" --signkey "%WIN_SIGN_S3_KEY%"
+        buildscripts\ci\windows\package.bat --build_mode %BUILD_MODE% --portable ON --signsecret "%WIN_SIGN_S3_SECRET%" --signkey "%WIN_SIGN_S3_KEY%"
     - name: Checksum
       run: |
         bash ./muse/buildscripts/ci/tools/checksum.sh
@@ -465,7 +465,7 @@ jobs:
       env:
         OSUOSL_SSH_ENCRYPT_SECRET: ${{ secrets.OSUOSL_SSH_ENCRYPT_SECRET }}
       run: |
-        bash ./buildscripts/ci/tools/osuosl/publish.sh -s "${OSUOSL_SSH_ENCRYPT_SECRET}" --os windows -v 4 --arch x86_64
+        bash ./buildscripts/ci/tools/osuosl/publish.sh -s "${OSUOSL_SSH_ENCRYPT_SECRET}" --build_mode "${BUILD_MODE}" --os windows -v 4 --arch x86_64
     - name: Upload artifacts on GitHub
       if: ${{ always() }}
       uses: actions/upload-artifact@v7

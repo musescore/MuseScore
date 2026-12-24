@@ -26,7 +26,6 @@ trap 'echo Build failed; exit 1' ERR
 df -h .
 
 BUILD_TOOLS=$HOME/build_tools
-ARTIFACTS_DIR=build.artifacts
 CRASH_REPORT_URL=""
 BUILD_NUMBER=""
 BUILD_MODE=""
@@ -37,9 +36,9 @@ BUILD_PIPEWIRE=OFF
 while [[ "$#" -gt 0 ]]; do
     case $1 in
         -n|--number) BUILD_NUMBER="$2"; shift ;;
+        --build_mode) BUILD_MODE="$2"; shift ;;
         --crash_log_url) CRASH_REPORT_URL="$2"; BUILD_CRASHPAD_CLIENT=ON; shift ;;
         --debug_info) DEBUG_INFO="$2"; shift ;;
-        --build_mode) BUILD_MODE="$2"; shift ;;
         --build-pipewire) BUILD_PIPEWIRE=ON ;;
         *) echo "Unknown parameter passed: $1"; exit 1 ;;
     esac
@@ -47,7 +46,7 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 if [ -z "$BUILD_NUMBER" ]; then echo "error: not set BUILD_NUMBER"; exit 1; fi
-if [ -z "$BUILD_MODE" ]; then BUILD_MODE=$(cat $ARTIFACTS_DIR/env/build_mode.env); fi
+if [ -z "$BUILD_MODE" ]; then echo "error: not set BUILD_MODE"; exit 1; fi
 
 MUSE_APP_BUILD_MODE=dev
 
