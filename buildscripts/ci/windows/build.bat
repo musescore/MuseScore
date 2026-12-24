@@ -22,14 +22,9 @@ IF NOT "%1" == "" GOTO GETOPTS
 IF %BUILD_NUMBER% == "" ( ECHO "error: not set BUILD_NUMBER" & EXIT /b 1)
 IF %BUILD_MODE% == "" ( ECHO "error: not set BUILD_MODE" & EXIT /b 1)
 
-SET "MUSE_APP_BUILD_MODE=dev"
-IF %BUILD_MODE% == devel   ( SET "MUSE_APP_BUILD_MODE=dev" ) ELSE (
-IF %BUILD_MODE% == nightly ( SET "MUSE_APP_BUILD_MODE=dev" ) ELSE (
-IF %BUILD_MODE% == testing ( SET "MUSE_APP_BUILD_MODE=testing" ) ELSE (
-IF %BUILD_MODE% == stable  ( SET "MUSE_APP_BUILD_MODE=release" ) ELSE (
-    ECHO "error: unknown BUILD_MODE: %BUILD_MODE%"
-    EXIT /b 1
-))))
+SET MUSE_APP_BUILD_MODE=
+FOR /F %%i IN ('bash ./buildscripts/ci/tools/get_app_build_mode.sh "%BUILD_MODE%"') DO SET "MUSE_APP_BUILD_MODE=%%i"
+IF "%MUSE_APP_BUILD_MODE%" == "" EXIT /b 1
 
 ECHO "BUILD_MODE: %BUILD_MODE%"
 ECHO "MUSE_APP_BUILD_MODE: %MUSE_APP_BUILD_MODE%"

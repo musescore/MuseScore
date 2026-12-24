@@ -48,13 +48,13 @@ done
 if [ -z "$BUILD_NUMBER" ]; then echo "error: not set BUILD_NUMBER"; exit 1; fi
 if [ -z "$BUILD_MODE" ]; then echo "error: not set BUILD_MODE"; exit 1; fi
 
-MUSE_APP_BUILD_MODE=dev
+MUSE_APP_BUILD_MODE=$(bash ./buildscripts/ci/tools/get_app_build_mode.sh "$BUILD_MODE")
 
 case "${BUILD_MODE}" in
-"devel")   MUSE_APP_BUILD_MODE=dev; SUFFIX=dev;;
-"nightly") MUSE_APP_BUILD_MODE=dev; SUFFIX=nightly;;
-"testing") MUSE_APP_BUILD_MODE=testing; SUFFIX=testing;;
-"stable")  MUSE_APP_BUILD_MODE=release; SUFFIX="";;
+"devel")   SUFFIX=dev;;
+"nightly") SUFFIX=nightly;;
+"testing") SUFFIX=testing;;
+"stable")  SUFFIX="";;
 esac
 
 echo "MUSE_APP_BUILD_MODE: $MUSE_APP_BUILD_MODE"
