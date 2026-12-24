@@ -23,7 +23,6 @@ import QtQuick
 
 import Muse.Ui
 import Muse.UiComponents
-import Muse.UiComponents.LegacyTreeView
 
 import MuseScore.Engraving
 
@@ -91,97 +90,40 @@ Rectangle {
         }
     }
 
-    LegacyTreeView {
+    StyledTreeView {
         id: view
         anchors.top: tools.bottom
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        clip: true
-
-        headerVisible: false
 
         model: elementsModel
 
-        function positionViewAtIndex(index) {
-            var rows = -1
-            while (index.valid) {
-                var r = index.row + 1
-                rows += r
-                index = view.model.parent(index)
-            }
-
-            __listView.positionViewAtIndex(rows, ListView.Center)
-        }
-
-        function expandBranch(index) {
-            var idxs = []
-            var parent = view.model.parent(index)
-            while (parent.valid) {
-                idxs.push(parent)
-                parent = view.model.parent(parent)
-            }
-
-            for(var i = (idxs.length - 1); i >= 0; --i) {
-                var idx = idxs[i]
-                view.expand(idx)
-            }
-        }
-
-        function collapseBranch(index) {
-            var idxs = []
-            idxs.push(index)
-            var parent = view.model.parent(index)
-            while (parent.valid) {
-                idxs.push(parent)
-                parent = view.model.parent(parent)
-            }
-
-            for(var i = 0; i < idxs.length; ++i) {
-                var idx = idxs[i]
-                view.collapse(idx)
-            }
-        }
-
-        TableViewColumn {
-            role: "itemData"
-        }
-
-        style: LegacyTreeViewStyle {
-            rowDelegate: Rectangle {
-                height: 48
-                width: parent.width
-                color: styleData.row%2 == 0 ? root.color : ui.theme.backgroundSecondaryColor
-            }
-        }
-
-        itemDelegate: Item {
+        delegate: Rectangle {
             id: item
 
-            Rectangle {
-                anchors.fill: parent
-                visible: styleData.value.color ? true : false
-                color: styleData.value.color ? styleData.value.color : "#ffffff"
-            }
+            required property int depth
+            required property int row
+            required property var itemData
+
+            implicitWidth: view.width
+            implicitHeight: 48
+
+            color: item.itemData.color ? item.itemData.color
+                                       : (item.row % 2 === 0 ? root.color : ui.theme.backgroundSecondaryColor)
 
             StyledTextLabel {
-                id: secLabel
                 anchors.fill: parent
+                anchors.leftMargin: item.depth * 16
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: Text.AlignLeft
                 elide: Text.ElideNone
-                text: styleData.value.info
+                text: item.itemData.info
             }
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: {
-                    if (!styleData.isExpanded) {
-                        view.expand(styleData.index)
-                    } else {
-                        view.collapse(styleData.index)
-                    }
-                }
+                onClicked: view.toggleExpanded(item.row)
             }
 
             FlatButton {
@@ -192,7 +134,7 @@ Rectangle {
                 width: 32
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Btn1"
-                onClicked: elementsModel.click1(styleData.index)
+                onClicked: elementsModel.click1(view.index(item.row, 0))
             }
 
             FlatButton {
@@ -202,8 +144,8 @@ Rectangle {
                 height: 16
                 width: 32
                 anchors.verticalCenter: parent.verticalCenter
-                text: styleData.value.selected ? "Unsel" : "Sel"
-                onClicked: elementsModel.select(styleData.index, !styleData.value.selected)
+                text: item.itemData.selected ? "Unsel" : "Sel"
+                onClicked: elementsModel.select(view.index(item.row, 0), !item.itemData.selected)
             }
         }
     }
