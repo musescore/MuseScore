@@ -1,26 +1,12 @@
 @echo off
 ECHO "Setup Windows build environment"
 
-SET TARGET_PROCESSOR_BITS=64
 SET BUILD_WIN_PORTABLE=OFF
 
 :GETOPTS
-IF /I "%1" == "-b" SET TARGET_PROCESSOR_BITS=%2 & SHIFT
 IF /I "%1" == "--portable" SET BUILD_WIN_PORTABLE=%2 & SHIFT
 SHIFT
 IF NOT "%1" == "" GOTO GETOPTS
-
-IF NOT %TARGET_PROCESSOR_BITS% == 64 (
-    IF NOT %TARGET_PROCESSOR_BITS% == 32 (
-        ECHO "Error: TARGET_PROCESSOR_BITS not set, must be 32 or 64, current TARGET_PROCESSOR_BITS: %TARGET_PROCESSOR_BITS%"
-        EXIT /b 1
-    )
-)
-
-IF %TARGET_PROCESSOR_BITS% == 32 (
-    ECHO "Error: Build 32-bit not available"
-    EXIT /b 1
-)
 
 :: Install tools
 where /q git
