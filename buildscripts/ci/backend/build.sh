@@ -52,12 +52,14 @@ echo "=== BUILD ==="
 
 MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
 
-# Build 
-MUSE_APP_BUILD_MODE=$MUSE_APP_BUILD_MODE \
-MUSESCORE_BUILD_NUMBER=$BUILD_NUMBER \
-MUSESCORE_REVISION=$MUSESCORE_REVISION \
-bash ./ninja_build.sh -t appimage
+cmake --fresh --preset ci-backend \
+    -DMUSE_APP_BUILD_MODE="$MUSE_APP_BUILD_MODE" \
+    -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
+    -DMUSESCORE_REVISION="$MUSESCORE_REVISION"
+cmake --build build.release
+cmake --install build.release --strip
 
+bash ./buildscripts/ci/linux/tools/prepare_appdir.sh build.release 4portable
 
 bash ./buildscripts/ci/tools/make_release_channel_env.sh -c $MUSE_APP_BUILD_MODE
 bash ./buildscripts/ci/tools/make_version_env.sh $BUILD_NUMBER

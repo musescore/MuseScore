@@ -53,12 +53,11 @@ echo "=== BUILD MuseStudio ==="
 
 MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
 
-# Build portable AppImage
-MUSE_APP_BUILD_MODE=$MUSE_APP_BUILD_MODE \
-MUSESCORE_BUILD_CONFIGURATION="app-web" \
-MUSESCORE_BUILD_NUMBER=$BUILD_NUMBER \
-MUSESCORE_REVISION=$MUSESCORE_REVISION \
-bash ./ninja_build.sh -t release
+cmake --fresh --preset ci-wasm \
+    -DMUSE_APP_BUILD_MODE="$MUSE_APP_BUILD_MODE" \
+    -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
+    -DMUSESCORE_REVISION="$MUSESCORE_REVISION"
+cmake --build $BUILD_DIR
 
 bash ./buildscripts/ci/tools/make_release_channel_env.sh -c $MUSE_APP_BUILD_MODE
 bash ./buildscripts/ci/tools/make_version_env.sh $BUILD_NUMBER

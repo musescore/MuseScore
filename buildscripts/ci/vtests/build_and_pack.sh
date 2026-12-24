@@ -24,7 +24,6 @@ trap 'echo Build failed; exit 1' ERR
 BUILD_TOOLS=$HOME/build_tools
 ARTIFACTS_DIR=build.artifacts
 BUILD_DIR=build.debug
-INSTALL_DIR=build.install
 
 cat $BUILD_TOOLS/environment.sh
 source $BUILD_TOOLS/environment.sh
@@ -37,11 +36,14 @@ MUSE_APP_BUILD_MODE=$(cat ./$ARTIFACTS_DIR/env/app_build_mode.env)
 BUILD_NUMBER=$(cat ./$ARTIFACTS_DIR/env/build_number.env)
 MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
 
-bash ninja_build.sh -t clean
+cmake --fresh --preset ci-vtest \
+    -DMUSE_APP_BUILD_MODE="$MUSE_APP_BUILD_MODE" \
+    -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
+    -DMUSESCORE_REVISION="$MUSESCORE_REVISION"
+cmake --build $BUILD_DIR
+cmake --install $BUILD_DIR
 
-MUSESCORE_BUILD_CONFIGURATION="vtest" \
-MUSESCORE_REVISION=$MUSESCORE_REVISION \
-bash ninja_build.sh -t appimagedebug
+bash ./buildscripts/ci/linux/tools/prepare_appdir.sh $BUILD_DIR 4portable
 
 bash ./buildscripts/ci/tools/make_release_channel_env.sh -c $MUSE_APP_BUILD_MODE
 bash ./buildscripts/ci/tools/make_version_env.sh $BUILD_NUMBER

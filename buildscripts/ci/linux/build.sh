@@ -29,8 +29,8 @@ BUILD_TOOLS=$HOME/build_tools
 ARTIFACTS_DIR=build.artifacts
 CRASH_REPORT_URL=""
 BUILD_NUMBER=""
-SUFFIX="" # appended to `mscore` command name to avoid conflicts (e.g. `mscoredev`)
 BUILD_CRASHPAD_CLIENT="OFF"
+DEBUG_INFO="ON"
 BUILD_PIPEWIRE=OFF
 
 while [[ "$#" -gt 0 ]]; do
@@ -49,11 +49,12 @@ if [ -z "$BUILD_NUMBER" ]; then echo "error: not set BUILD_NUMBER"; exit 1; fi
 BUILD_MODE=$(cat $ARTIFACTS_DIR/env/build_mode.env)
 MUSE_APP_BUILD_MODE=$(cat $ARTIFACTS_DIR/env/app_build_mode.env)
 
+# appended to `mscore` command name to avoid conflicts (e.g. `mscore4portabledev`)
 case "${BUILD_MODE}" in
-"devel")   SUFFIX=dev;;
-"nightly") SUFFIX=nightly;;
-"testing") SUFFIX=testing;;
-"stable")  SUFFIX="";;
+"devel")   SUFFIX=4portabledev;;
+"nightly") SUFFIX=4portablenightly;;
+"testing") SUFFIX=4portabletesting;;
+"stable")  SUFFIX=4portable;;
 esac
 
 echo "MUSE_APP_BUILD_MODE: $MUSE_APP_BUILD_MODE"
@@ -71,18 +72,22 @@ echo "=== BUILD ==="
 MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
 
 # Build portable AppImage
-MUSE_APP_BUILD_MODE=$MUSE_APP_BUILD_MODE \
-MUSE_APP_INSTALL_SUFFIX=$SUFFIX \
-MUSESCORE_BUILD_NUMBER=$BUILD_NUMBER \
-MUSESCORE_REVISION=$MUSESCORE_REVISION \
-MUSESCORE_CRASHREPORT_URL=$CRASH_REPORT_URL \
-MUSESCORE_BUILD_CRASHPAD_CLIENT=$BUILD_CRASHPAD_CLIENT \
-MUSESCORE_BUILD_VST_MODULE="ON" \
-MUSESCORE_BUILD_WEBSOCKET="ON" \
-MUSESCORE_BUILD_PIPEWIRE_AUDIO_DRIVER=$BUILD_PIPEWIRE \
-MUSESCORE_DEBUG_INFO=${DEBUG_INFO:-"ON"} \
-bash ./ninja_build.sh -t appimage
+PRESET=ci-linux
+if [ "$DEBUG_INFO" == "OFF" ]; then PRESET=ci-linux-no-debug-info; fi
 
+# --fresh: switching presets must not leave behind values cached by the previous one
+cmake --fresh --preset "$PRESET" \
+    -DMUSE_APP_BUILD_MODE="$MUSE_APP_BUILD_MODE" \
+    -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
+    -DMUSE_APP_INSTALL_SUFFIX="$SUFFIX" \
+    -DMUSESCORE_REVISION="$MUSESCORE_REVISION" \
+    -DMUSE_MODULE_DIAGNOSTICS_CRASHPAD_CLIENT="$BUILD_CRASHPAD_CLIENT" \
+    -DMUSE_MODULE_DIAGNOSTICS_CRASHREPORT_URL="$CRASH_REPORT_URL" \
+    -DMUSE_MODULE_AUDIO_PIPEWIRE="$BUILD_PIPEWIRE"
+cmake --build build.release
+cmake --install build.release --strip
+
+bash ./buildscripts/ci/linux/tools/prepare_appdir.sh build.release "$SUFFIX"
 
 bash ./buildscripts/ci/tools/make_release_channel_env.sh -c $MUSE_APP_BUILD_MODE
 bash ./buildscripts/ci/tools/make_version_env.sh $BUILD_NUMBER
