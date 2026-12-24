@@ -32,16 +32,7 @@ mkdir -p build-check_build_without_qt
 cd build-check_build_without_qt
 
 cmake .. -GNinja -DCMAKE_BUILD_TYPE="Debug" 
-
-if [ $(which nproc) ]; then
-    JOBS=$(nproc --all)
-else
-    JOBS=4
-fi
-
-ninja -j $JOBS
+cmake --build .
 
 # The base scene of the notation works without Qt
 ./notation_view_check
-
-

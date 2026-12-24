@@ -70,11 +70,4 @@ mkdir -p $BUILD_DIR/museaudio
 cd $BUILD_DIR/museaudio
 
 cmake ../../src/web/audioengine -GNinja -DCMAKE_BUILD_TYPE="Release" 
-
-if [ $(which nproc) ]; then
-    JOBS=$(nproc --all)
-else
-    JOBS=4
-fi
-
-ninja -j $JOBS
+cmake --build .
