@@ -246,6 +246,7 @@ jobs:
       run: |
         cmake -DBIN=applebuild/mscore.app/Contents/MacOS/mscore \
               -DDSYM=applebuild/mscore.dSYM \
+              -DREQUIRED_SOURCE=src/app/main.cpp \
               -P ./muse/buildscripts/ci/macos/generate_dsym.cmake
 
     - name: Upload debug files
