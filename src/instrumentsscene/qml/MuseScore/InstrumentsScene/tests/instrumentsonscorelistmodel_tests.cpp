@@ -159,7 +159,7 @@ protected:
     {
         ScoreOrder result;
         result.id = id;
-        result.name = TranslatableString::untranslatable(name);
+        result.name = name;
 
         for (const String& family : families) {
             ScoreGroup group;

@@ -1491,7 +1491,7 @@ TEST_F(Engraving_ApiScoreTests, setScoreOrder)
     // Create a custom score order
     ScoreOrder testOrder;
     testOrder.id = u"test-order";
-    testOrder.name = TranslatableString::untranslatable("Test Order");
+    testOrder.name = u"Test Order";
 
     String originalOrderId = score->scoreOrder().id;
 
@@ -1530,7 +1530,7 @@ TEST_F(Engraving_ApiScoreTests, setScoreOrderApi)
     // Add a test order to the global list for API lookup
     ScoreOrder testOrder;
     testOrder.id = u"test-api-order";
-    testOrder.name = TranslatableString::untranslatable("Test API Order");
+    testOrder.name = u"Test API Order";
     instrumentOrders.push_back(testOrder);
 
     apiv1::Score apiScore(domScore);

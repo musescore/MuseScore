@@ -25,6 +25,7 @@
 #include "part.h"
 #include "segment.h"
 #include "sharedpart.h"
+#include "translation.h"
 
 using namespace mu::engraving;
 
@@ -67,7 +68,7 @@ String StaveSharingChange::accessibleInfo() const
 {
     const StaveSharingState* state = staveSharingState();
     if (state && state->isReset()) {
-        return TranslatableString("engraving", u"Stave sharing reset").translated();
+        return muse::mtrc("engraving", "Stave sharing reset");
     }
 
     return EngravingItem::accessibleInfo();

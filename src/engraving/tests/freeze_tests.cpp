@@ -77,7 +77,7 @@ static void freezeArticulationsAndCheckPositions(const Fraction& chordTick, bool
 
     for (size_t i = 0; i < articulations.size(); ++i) {
         const Articulation* a = articulations.at(i);
-        SCOPED_TRACE("articulation " + a->subtypeUserName().str.toStdString());
+        SCOPED_TRACE("articulation " + a->subtypeUserName().untranslated().toStdString());
         EXPECT_TRUE(muse::RealIsEqual(a->pagePos().y(), positionsBefore.at(i).y()));
     }
 
@@ -86,7 +86,7 @@ static void freezeArticulationsAndCheckPositions(const Fraction& chordTick, bool
 
     for (size_t i = 0; i < articulations.size(); ++i) {
         const Articulation* a = articulations.at(i);
-        SCOPED_TRACE("undo articulation " + a->subtypeUserName().str.toStdString());
+        SCOPED_TRACE("undo articulation " + a->subtypeUserName().untranslated().toStdString());
         EXPECT_TRUE(a->autoplace());
         EXPECT_EQ(a->offset(), offsetsBefore.at(i));
         EXPECT_EQ(a->pagePos(), positionsBefore.at(i));

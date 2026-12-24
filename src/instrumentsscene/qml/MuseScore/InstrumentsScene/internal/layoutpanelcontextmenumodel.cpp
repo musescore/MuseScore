@@ -159,7 +159,7 @@ MenuItem* LayoutPanelContextMenuModel::createInstrumentsOrderingItem()
     auto createNewItem = [currentOrder, this](const ScoreOrder& order, bool customized) {
         MenuItem* orderItem = new MenuItem(this);
         orderItem->setId(order.id);
-        orderItem->setTitle(order.getName());
+        orderItem->setTitle(TranslatableString::untranslatable(order.getTranslatedName()));
         orderItem->setCheckable(true);
         orderItem->setChecked(!customized && currentOrder.id == order.id);
         return orderItem;

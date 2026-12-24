@@ -1135,7 +1135,7 @@ PalettePtr PaletteCreator::newBagpipeEmbellishmentPalette()
         auto b = makeElement<BagpipeEmbellishment>(paletteScore());
         b->setEmbelType(EmbellishmentType(i));
         // TODO: pass TranslatableString
-        sp->appendElement(b, TConv::userName(static_cast<EmbellishmentType>(i)).str);
+        sp->appendElement(b, TConv::userName(static_cast<EmbellishmentType>(i)).untranslated());
     }
 
     return sp;

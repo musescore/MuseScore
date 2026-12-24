@@ -122,14 +122,14 @@ PaletteCellPtr Palette::insertElement(size_t idx, ElementPtr element, const QStr
 PaletteCellPtr Palette::insertElement(size_t idx, ElementPtr element, const muse::TranslatableString& name, qreal mag,
                                       const QPointF& offset, const QString& tag)
 {
-    return insertElement(idx, element, name.str, mag, offset, tag);
+    return insertElement(idx, element, name.untranslated(), mag, offset, tag);
 }
 
 PaletteCellPtr Palette::insertActionIcon(size_t idx, ActionIconType type, double mag)
 {
     auto icon = std::make_shared<ActionIcon>(paletteScoreProvider()->paletteScore()->dummy());
     icon->setActionType(type);
-    return insertElement(idx, icon, icon->title().qTranslated(), mag);
+    return insertElement(idx, icon, icon->title().untranslated(), mag);
 }
 
 PaletteCellPtr Palette::appendElement(ElementPtr element, const QString& name, qreal mag, const QPointF& offset, const QString& tag)
@@ -153,14 +153,14 @@ PaletteCellPtr Palette::appendElement(ElementPtr element, const QString& name, q
 PaletteCellPtr Palette::appendElement(ElementPtr element, const muse::TranslatableString& name, qreal mag, const QPointF& offset,
                                       const QString& tag)
 {
-    return appendElement(element, name.str, mag, offset, tag);
+    return appendElement(element, name.untranslated(), mag, offset, tag);
 }
 
 PaletteCellPtr Palette::appendActionIcon(ActionIconType type, double mag)
 {
     auto icon = std::make_shared<ActionIcon>(paletteScoreProvider()->paletteScore()->dummy());
     icon->setActionType(type);
-    return appendElement(icon, icon->title().qTranslated(), mag);
+    return appendElement(icon, icon->title().untranslated(), mag);
 }
 
 bool Palette::insertCell(size_t idx, PaletteCellPtr cell)
