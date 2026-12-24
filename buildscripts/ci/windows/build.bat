@@ -56,6 +56,5 @@ cmake --fresh --preset %PRESET% ^
 cmake --build build.release || EXIT /b 1
 cmake --install build.release || EXIT /b 1
 
-bash ./buildscripts/ci/tools/make_release_channel_env.sh -c %MUSE_APP_BUILD_MODE%
 bash ./buildscripts/ci/tools/make_version_env.sh %BUILD_NUMBER%
 bash ./buildscripts/ci/tools/make_branch_env.sh
