@@ -85,9 +85,7 @@ public:
     MOCK_METHOD(async::Promise<InputProcessingProgress>, inputProcessingProgress, (const TrackId trackId), (const, override));
 
     MOCK_METHOD(void, clearCache, (const TrackId trackId), (const, override));
-    MOCK_METHOD(void, clearSources, (), (override));
     MOCK_METHOD(void, clearMasterOutputParams, (), (override));
-    MOCK_METHOD(void, clearAllFx, (), (override));
 
     // Play
     MOCK_METHOD(std::shared_ptr<IPlayer>, player, (), (const, override));
