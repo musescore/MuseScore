@@ -208,18 +208,8 @@ case $TARGET in
 
         ninja install/strip
 
-        build_dir="$(pwd)"
-        install_dir="$(cat $build_dir/PREFIX.txt)"
-        cd $install_dir
-
-        ln -sf . usr # we installed into the root of our AppImage but some tools expect a "usr" subdirectory
-        mscore="mscore${MUSE_APP_INSTALL_SUFFIX}"
-        desktop="org.musescore.MuseScore${MUSE_APP_INSTALL_SUFFIX}.desktop"
-        icon="${mscore}.png"
-        mani="install_manifest.txt"
-        cp "share/applications/${desktop}" "${desktop}"
-        cp "share/icons/hicolor/128x128/apps/${icon}" "${icon}"
-        sed <"$build_dir/${mani}" >"${mani}" -rn 's/.*(share\/)(applications|icons|man|metainfo|mime)(.*)/\1\2\3/p'
+        cd ..
+        bash ./buildscripts/ci/linux/tools/prepare_appdir.sh "$OLDPWD" "$MUSE_APP_INSTALL_SUFFIX"
         ;;
 
     appimagedebug)
@@ -232,18 +222,8 @@ case $TARGET in
         do_build Debug
         ninja install
 
-        build_dir="$(pwd)"
-        install_dir="$(cat $build_dir/PREFIX.txt)"
-        cd $install_dir
-
-        ln -sf . usr # we installed into the root of our AppImage but some tools expect a "usr" subdirectory
-        mscore="mscore${MUSE_APP_INSTALL_SUFFIX}"
-        desktop="org.musescore.MuseScore${MUSE_APP_INSTALL_SUFFIX}.desktop"
-        icon="${mscore}.png"
-        mani="install_manifest.txt"
-        cp "share/applications/${desktop}" "${desktop}"
-        cp "share/icons/hicolor/128x128/apps/${icon}" "${icon}"
-        sed <"$build_dir/${mani}" >"${mani}" -rn 's/.*(share\/)(applications|icons|man|metainfo|mime)(.*)/\1\2\3/p'
+        cd ..
+        bash ./buildscripts/ci/linux/tools/prepare_appdir.sh "$OLDPWD" "$MUSE_APP_INSTALL_SUFFIX"
         ;;
 
     *)
