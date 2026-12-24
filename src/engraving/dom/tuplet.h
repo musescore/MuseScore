@@ -65,7 +65,7 @@ public:
     void resetNumberProperty();
     static void resetNumberProperty(Text* number);
 
-    static String typeUserName(int numerator);
+    static String nameFromNumerator(int numerator);
     static String numberText(const Fraction& ratio, TupletNumberType numberType, bool useSymbols);
 
     bool isEditable() const override;
