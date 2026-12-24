@@ -48,7 +48,7 @@ SET MUSESCORE_RUN_WINDEPLOYQT="ON"
 SET MUSESCORE_COMPILE_USE_PCH=OFF
 SET MUSESCORE_DEBUG_INFO=%DEBUG_INFO%
 
-CALL ninja_build.bat -t installrelwithdebinfo || exit \b 1
+CALL ninja_build.bat -t installrelwithdebinfo || EXIT /b 1
 
 bash ./buildscripts/ci/tools/make_release_channel_env.sh -c %MUSE_APP_BUILD_MODE%
 bash ./buildscripts/ci/tools/make_version_env.sh %BUILD_NUMBER%
