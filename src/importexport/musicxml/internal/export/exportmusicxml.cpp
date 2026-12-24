@@ -3853,21 +3853,26 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
     // find beam type and write
     for (int i = 1; i <= blc; ++i) {
         String text;
-        if ((blp < i && bln >= i)
-            || (bmc == BeamMode::BEGIN16 && i > 1)
-            || (bmc == BeamMode::BEGIN32 && i > 2)) {
+        bool connectedToPrevious = blp >= i;
+        bool connectedToNext = bln >= i;
+        if ((bmc == BeamMode::BEGIN16 && i > 1) || (bmc == BeamMode::BEGIN32 && i > 2)) {
+            connectedToPrevious = false;
+        }
+        if ((bmn == BeamMode::BEGIN16 && i > 1) || (bmn == BeamMode::BEGIN32 && i > 2)) {
+            connectedToNext = false;
+        }
+
+        if (!connectedToPrevious && connectedToNext) {
             text = u"begin";
-        } else if (blp < i && bln < i) {
+        } else if (!connectedToPrevious && !connectedToNext) {
             if (bln > 0) {
                 text = u"forward hook";
             } else if (blp > 0) {
                 text = u"backward hook";
             }
-        } else if ((blp >= i && bln < i)
-                   || (bmn == BeamMode::BEGIN16 && i > 1)
-                   || (bmn == BeamMode::BEGIN32 && i > 2)) {
+        } else if (connectedToPrevious && !connectedToNext) {
             text = u"end";
-        } else if (blp >= i && bln >= i) {
+        } else {
             text = u"continue";
         }
         if (!text.empty()) {
