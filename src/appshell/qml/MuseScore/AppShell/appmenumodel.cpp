@@ -44,7 +44,6 @@
 #include "update/updatecommands.h"
 #include "diagnostics/diagnosticscommands.h"
 #include "musesampler/musesamplercommands.h"
-#include "vst/vstcommands.h"
 #include "audio/main/audiocommands.h"
 #include "multiwindows/multiwindowscommands.h"
 #include "extensions/extensionscommands.h"
@@ -64,7 +63,6 @@ using namespace muse::dock;
 using namespace muse::update;
 using namespace muse::diagnostics;
 using namespace muse::musesampler;
-using namespace muse::vst;
 using namespace muse::audio;
 using namespace muse::mi;
 using namespace muse::testflow;
@@ -525,13 +523,6 @@ MenuItem* AppMenuModel::makeDiagnosticsMenu()
             makeMenuItem(OpenScriptsCommand::id),
         };
 
-#ifdef MUSE_MODULE_VST
-        MenuItemList vstItems = makeItems({
-            UseOldViewCommand::id,
-            UseNewViewCommand::id
-        });
-#endif
-
         MenuItemList audioItems = makeItems({
             UseDriverModeCommand::id,
             UseHybridModeCommand::id
@@ -543,10 +534,6 @@ MenuItem* AppMenuModel::makeDiagnosticsMenu()
               << makeMenu(TranslatableString("appshell/menu/diagnostics", "&Engraving"), engravingItems, "menu-diagnostics-engraving")
               << makeMenu(TranslatableString("appshell/menu/diagnostics", "E&xtensions"), extensionsItems, "menu-diagnostics-extensions")
               << makeMenu(TranslatableString("appshell/menu/diagnostics", "&Testflow"), testflowItems, "menu-diagnostics-testflow");
-
-#ifdef MUSE_MODULE_VST
-        items << makeMenu(TranslatableString("appshell/menu/diagnostics", "&VST"), vstItems, "menu-diagnostics-vst");
-#endif
 
         items << makeMenu(TranslatableString("appshell/menu/diagnostics", "&Audio"), audioItems, "menu-diagnostics-audio")
               << makeMenuItem(MULTIWINDOWS_DEV_SHOW_INFO_COMMAND);
