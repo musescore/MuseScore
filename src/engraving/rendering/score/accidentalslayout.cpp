@@ -21,6 +21,7 @@
  */
 #include <algorithm>
 #include <cfloat>
+#include <cmath>
 
 #include "accidentalslayout.h"
 #include "layoutcontext.h"
@@ -998,7 +999,7 @@ void AccidentalsLayout::collectVerticalSetsOfOffsetOctaves
                     continue;
                 }
                 double x2 = xPosRelativeToSegment(acc2);
-                bool alignOctave = abs(x1 - x2) < 2.0 * ctx.spatium();
+                bool alignOctave = std::abs(x1 - x2) < 2.0 * ctx.spatium();
                 acc2->ldata()->column.value();
                 if (alignOctave) {
                     std::vector<Accidental*>& verticalSet = verticalSets[acc1];
@@ -1042,7 +1043,8 @@ void AccidentalsLayout::collectVerticalSets(
             int column2 = acc2->ldata()->column;
             int verticalSub2 = acc2->ldata()->verticalSubgroup;
             double x2 = xPosRelativeToSegment(acc2);
-            bool alignAccidentals = column1 == column2 && verticalSub1 == verticalSub2 && abs(x1 - x2) < ctx.xVerticalAlignmentThreshold();
+            bool alignAccidentals = column1 == column2 && verticalSub1 == verticalSub2
+                                    && std::abs(x1 - x2) < ctx.xVerticalAlignmentThreshold();
             if (alignAccidentals) {
                 std::vector<Accidental*>& verticalSet = verticalSets[acc1];
                 if (verticalSet.empty()) {
