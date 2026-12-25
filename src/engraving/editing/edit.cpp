@@ -3744,7 +3744,7 @@ void Score::undoChangeBarLineType(Transaction& tx, BarLine* bl, BarLineType barT
                     if (!lbl) {
                         lbl = Factory::createBarLine(lsegment);
                         lbl->setTrack(ltrack);
-                        lbl->setSpanStaff(lstaff->barLineSpan());
+                        lbl->setSpanStaffDefault(lstaff->barLineSpan());
                         lbl->setSpanFrom(lstaff->barLineFrom());
                         lbl->setSpanTo(lstaff->barLineTo());
                         lbl->setBarLineType(barType);
